@@ -1042,3 +1042,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto (al copiar URLs a un diseño, contrastarlas con CLAUDE.md y los ADR de dominio) | implementación.
 - **Lección**: un test de «no aparece la palabra X» sobre un documento con textos validados da falsos positivos por subcadena («firma» dentro de «afirma», del `WARNING`; «cita» dentro del CSS `.cita-literal`). Se busca con límites de palabra (`\bfirma\b`) y solo en la parte que el criterio protege (el `<body>`, no el `<style>`). Y para extraer los módulos raíz de los `import` con regex, incluir dígitos (`base64`).
   - **Aplica a**: implementación y revisión (tests de vocabulario sobre HTML generado; #191 hará lo mismo sobre el dossier).
+## [2026-11-28] Historia #189 — Bloque «Normativa aplicable»
+
+- **Lección**: un texto público fijo que acompaña a datos de lugar (aquí «este tramo») no se valida con el filtro de palabras vetadas de los datos, sino con una huella sha256 del texto aprobado (`TextValidation`, patrón de #16). El test de «sin lugares» comprueba los **campos** del bloque (lista cerrada) y que el texto dependa solo del catálogo, no que la palabra «tramo» no aparezca: el texto aprobado la lleva.
+  - **Aplica a**: implementación (textos fijos aprobados por el fundador).
+- **Lección**: una función pura que devuelve `None` cuando no hay contenido deja la decisión de omitir la sección a quien la monta (#107); nunca devolver un bloque con solo el texto fijo.
+  - **Aplica a**: implementación y arquitecto (secciones opcionales del dossier).
