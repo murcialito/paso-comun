@@ -19,6 +19,7 @@ from parcel_intel.adapters.catastro.area_adapter import (
 )
 from parcel_intel.adapters.catastro.zoning_adapter import CatastroZoningAdapter
 from parcel_intel.adapters.comparison_files import (
+    CachedComparisonImageReader,
     JsonComparisonAvailabilityReader,
     JsonComparisonManifestReader,
     JsonComparisonManifestWriter,
@@ -1710,13 +1711,20 @@ DOSSIER_REMINDER = (
 
 
 def build_generate_dossier_use_case(
-    candidates_dir: Path, curated_dir: Path, output_dir: Path
+    candidates_dir: Path,
+    curated_dir: Path,
+    output_dir: Path,
+    comparison_dir: Path = Path("data/derived/comparacion"),
+    cache_dir: Path = Path("data/raw"),
 ) -> GenerateDossierUseCase:
-    """Composition root de `dossier` (historia #192). Solo ficheros: sin red, base de datos
-    ni LLM; escribe únicamente bajo `output_dir`."""
+    """Composition root de `dossier` (historias #192 y #193). Solo ficheros: sin red, base de
+    datos ni LLM; lee el manifiesto de `imagenes-comparacion` y sus imágenes de la caché
+    cruda (solo lectura, nunca descarga); escribe únicamente bajo `output_dir`."""
     return GenerateDossierUseCase(
         candidates=GeoJsonCutCandidateReader(candidates_dir),
         reviews=CuratedCandidateReviewFiles(curated_dir),
+        comparisons=JsonComparisonManifestReader(comparison_dir),
+        image_bytes=CachedComparisonImageReader(cache_dir),
         sink=FileDossierSink(output_dir),
     )
 
@@ -1726,7 +1734,9 @@ def _dossier(args: argparse.Namespace) -> int:
         if not args.tramo:
             print("Indica --tramo <candidate_id> (repetible).", file=sys.stderr)
             return 1
-        use_case = build_generate_dossier_use_case(args.entrada, args.curated, args.salida)
+        use_case = build_generate_dossier_use_case(
+            args.entrada, args.curated, args.salida, args.comparacion, args.cache
+        )
         result = use_case.execute(args.municipio, args.tramo, _today())
         for outcome in result.outcomes:
             if outcome.path is not None:
@@ -2827,6 +2837,18 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("curated/candidatos"),
         help="Entrada humana versionada: <ine>/revision.json",
+    )
+    dossier_parser.add_argument(
+        "--comparacion",
+        type=Path,
+        default=Path("data/derived/comparacion"),
+        help="Manifiestos internos <ine>.json de imagenes-comparacion (como --tramos de #168)",
+    )
+    dossier_parser.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("data/raw"),
+        help="Caché cruda con las imágenes (solo lectura; el comando nunca descarga)",
     )
     dossier_parser.set_defaults(func=_dossier)
 

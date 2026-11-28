@@ -22,13 +22,17 @@ from parcel_intel.domain.candidate_review import (
     is_provisional_review,
     reconcile,
 )
+from parcel_intel.domain.comparison_image import ComparisonManifest
+from parcel_intel.domain.cut_candidate import CutCandidate
 from parcel_intel.domain.dossier import (
     Dossier,
     DossierIdentification,
+    DossierImageSeries,
     DossierTooLargeError,
     InvalidDossierError,
 )
 from parcel_intel.domain.dossier_checks import check_dossier
+from parcel_intel.domain.dossier_images import build_dossier_images, build_dossier_map
 from parcel_intel.domain.dossier_render import render_dossier
 from parcel_intel.domain.public_candidate_card import (
     MissingCatastroDateError,
@@ -38,11 +42,21 @@ from parcel_intel.domain.published_candidate import (
     CANDIDATE_PUBLISHABLE_MUNICIPALITIES,
     public_candidate_ids,
 )
+from parcel_intel.domain.published_comparison import (
+    ComparisonManifestNotUsableError,
+    ComparisonNotPublishableError,
+    build_published_comparison,
+    check_comparison_manifest,
+)
 from parcel_intel.ports.candidate_review_source import CandidateReviewSource
+from parcel_intel.ports.comparison_image_bytes import ComparisonImageBytesSource
+from parcel_intel.ports.comparison_manifest_source import ComparisonManifestSource
 from parcel_intel.ports.cut_candidate_source import CutCandidateSource
 from parcel_intel.ports.dossier_sink import DossierSink
 from parcel_intel.ports.errors import (
     CandidateReviewFileError,
+    ComparisonImageUnavailableError,
+    ComparisonManifestFileError,
     CutCandidateFileError,
     DossierSinkError,
 )
@@ -89,10 +103,14 @@ class GenerateDossierUseCase:
         self,
         candidates: CutCandidateSource,
         reviews: CandidateReviewSource,
+        comparisons: ComparisonManifestSource,
+        image_bytes: ComparisonImageBytesSource,
         sink: DossierSink,
     ) -> None:
         self._candidates = candidates
         self._reviews = reviews
+        self._comparisons = comparisons
+        self._image_bytes = image_bytes
         self._sink = sink
 
     def execute(
@@ -110,9 +128,20 @@ class GenerateDossierUseCase:
                 tuple(DossierOutcome(_shown(i), reason=error.reason) for i in ids)
             )
         public_ids = public_candidate_ids(state.approved())
+        manifest: ComparisonManifest | str = self._manifest(municipality_code)
         return DossierBatchResult(
-            tuple(self._one(state, name, public_ids, i, generated_on) for i in ids)
+            tuple(self._one(state, name, public_ids, manifest, i, generated_on) for i in ids)
         )
+
+    def _manifest(self, code: str) -> ComparisonManifest | str:
+        """El manifiesto del municipio o el motivo (fijo) por el que no se puede usar."""
+        try:
+            manifest = self._comparisons.get_manifest(code)
+        except ComparisonManifestFileError as error:
+            return str(error)
+        if manifest is None:
+            return "sin manifiesto de imágenes de comparación; ejecuta imagenes-comparacion"
+        return manifest
 
     def _state(self, code: str) -> CandidateReviewState:
         try:
@@ -134,6 +163,7 @@ class GenerateDossierUseCase:
         state: CandidateReviewState,
         municipality_name: str,
         public_ids: dict[str, str],
+        manifest: ComparisonManifest | str,
         candidate_id: str,
         generated_on: date,
     ) -> DossierOutcome:
@@ -152,19 +182,29 @@ class GenerateDossierUseCase:
                 candidate_id,
                 "la revisión es provisional (de prueba): rehaz la revisión antes de generar",
             )
+        if isinstance(manifest, str):
+            return _fail(candidate_id, manifest)
         try:
             dossier = Dossier(
                 identification=DossierIdentification(
                     municipality_code=state.municipality_code,
                     municipality_name=municipality_name,
                     public_id=public_ids[candidate_id],
+                    map=build_dossier_map(reviewed.candidate.stretch),
                 ),
                 card=build_candidate_card(reviewed.candidate),
                 generated_on=generated_on,
+                images=self._series(reviewed.candidate, manifest),
             )
             html = render_dossier(dossier)
         except MissingCatastroDateError as error:
             return _fail(candidate_id, f"no publicable: {error}")
+        except ComparisonManifestNotUsableError as error:
+            return _fail(candidate_id, f"manifiesto de imágenes no utilizable: {error.reason}")
+        except ComparisonNotPublishableError as error:
+            return _fail(candidate_id, f"imágenes no publicables: {error.reason}")
+        except ComparisonImageUnavailableError as error:
+            return _fail(candidate_id, str(error))
         except (InvalidDossierError, DossierTooLargeError) as error:
             return _fail(candidate_id, str(error))
         violations = check_dossier(html)
@@ -176,6 +216,19 @@ class GenerateDossierUseCase:
         except DossierSinkError as error:
             return _fail(candidate_id, str(error))
         return DossierOutcome(candidate_id, path=path)
+
+    def _series(self, candidate: CutCandidate, manifest: ComparisonManifest) -> DossierImageSeries:
+        """Serie de imágenes del tramo: coherencia del manifiesto (#172), bytes de la caché
+        (solo lectura, sha256 comprobado) y construcción pura (#193)."""
+        notes = check_comparison_manifest(manifest, candidate.municipality_code)
+        comparison = manifest.stretch(candidate.candidate_id)
+        published = build_published_comparison(candidate.stretch, comparison)
+        assert comparison is not None  # build_published_comparison lo garantiza
+        content: dict[tuple[int, str], bytes] = {}
+        for index, window in enumerate(comparison.windows):
+            for image in window.images:
+                content[(index, image.slot)] = self._image_bytes.get_bytes(image)
+        return build_dossier_images(published, notes, lambda i, slot: content[(i, slot)])
 
 
 def _find(state: CandidateReviewState, candidate_id: str) -> ReviewedCandidate | None:

@@ -232,7 +232,12 @@ uv run python -m parcel_intel.cli.main publicar-candidatos --municipio 28043 [--
 # de revisión de prueba («de prueba» o «provisional», sin distinguir mayúsculas): sale con 1 y no escribe; no hay opción para saltársela. Propuestos,
 # rechazados, caducados, huérfanos e inexistentes también salen con 1 con su motivo y el candidate_id. La fecha de generación es la del día (reloj solo en
 # cli/). Imprime siempre en stderr el recordatorio de que el dossier no es un dictamen y solo debe entregarse tras revisión humana real. Sin --tramo sale con 1.
-uv run python -m parcel_intel.cli.main dossier --tramo <candidate_id> [--tramo ...] [--municipio 28043] [--salida data/derived/dossier] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos]
+# Serie de imágenes y mapa (historia #193): la sección «Serie de imágenes» incrusta como data URI las ortofotos del manifiesto INTERNO de `imagenes-comparacion`
+# (--comparacion, `<ine>.json`) leídas de la caché cruda (--cache) comprobando su sha256 y su tamaño; el comando NUNCA descarga ni llama a red. Cada vista lleva el
+# trazo en píxeles y cada imagen su atribución literal; las franjas sin cobertura y los huecos se declaran con los textos de #172. El mapa estático es un SVG
+# solo con el trazado (sin ortofoto de fondo) con barra de escala. Por tramo, todo o nada: manifiesto ausente o que no casa con el tramo, sin imágenes, imagen
+# ausente o con otro sha256 (el mensaje nombra la franja) o HTML de más de 8.000.000 bytes fallan sin escribir y el lote continúa. Nada va a `site/`.
+uv run python -m parcel_intel.cli.main dossier --tramo <candidate_id> [--tramo ...] [--municipio 28043] [--salida data/derived/dossier] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--comparacion data/derived/comparacion] [--cache data/raw]
 
 # Georreferenciación histórica por unidad (historia #139, ADR 0043/0044): entrada humana en curated/historico/<unit_id>/ (unidad.json,
 # puntos_control.csv, trazados.geojson) e imagen de trabajo en data/raw/ign_planimetrias/<unit_id>.png (+ .provenance.json). Opciones, con
