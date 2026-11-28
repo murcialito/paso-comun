@@ -278,7 +278,9 @@ def _image(image: DossierImage, window: DossierImageWindow) -> list[str]:
         f'<svg viewBox="{_view_box(window.width_px, window.height_px)}"'
         ' preserveAspectRatio="none" aria-hidden="true">',
     ]
-    lines.extend(f'<polyline class="trazo" points="{_points(part)}"/>' for part in window.stretch_px)
+    lines.extend(
+        f'<polyline class="trazo" points="{_points(part)}"/>' for part in window.stretch_px
+    )
     lines.extend(
         [
             "</svg>",

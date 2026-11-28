@@ -214,9 +214,7 @@ def test_ca2_sin_recursos_externos_ni_codigo() -> None:
         if dossier.images is not None:
             allowed |= {i.provenance.url for w in dossier.images.windows for i in w.images}
         if dossier.normative is not None:
-            allowed |= {
-                line for c in dossier.normative.citations for line in c.attribution
-            }
+            allowed |= {line for c in dossier.normative.citations for line in c.attribution}
         visible = "\n".join(parsed.texts)
         found = set(re.findall(r"https?://[^\s<>\"]+", visible))
         assert found <= allowed, found - allowed
@@ -397,8 +395,7 @@ def test_ca8_serie_de_imagenes_incrustada() -> None:
     expected = [imagen_1956(), imagen(), *second.images]
     assert [a["alt"] for a in imgs] == [i.alt_text for i in expected]
     assert [a["src"] for a in imgs] == [
-        f"data:{i.mime_type};base64,{base64.b64encode(i.content).decode('ascii')}"
-        for i in expected
+        f"data:{i.mime_type};base64,{base64.b64encode(i.content).decode('ascii')}" for i in expected
     ]
     for image in expected:
         assert f"<figcaption>{image.period} · {html.escape(image.attribution)}</figcaption>" in (
@@ -481,7 +478,9 @@ def test_ca11_procedencia_completa_y_omision() -> None:
     items = re.findall(r"<li>\n(.*?)</li>", section, re.DOTALL)
     card = dossier.card
     assert dossier.images is not None
-    images = [i for w in dossier.images.windows for i in sorted(w.images, key=lambda x: x.period_start)]
+    images = [
+        i for w in dossier.images.windows for i in sorted(w.images, key=lambda x: x.period_start)
+    ]
     assert len(items) == len(card.sources) + len(images)
     for item, source in zip(items, card.sources, strict=False):
         assert f"<p>{html.escape(source.label)}</p>" in item
@@ -532,23 +531,37 @@ def test_ca12_adr_del_formato_y_capas() -> None:
     adrs = [p for p in (ROOT / "docs/adr").glob("*.md") if "Historias: #190" in p.read_text()]
     assert len(adrs) == 1, adrs
     text = adrs[0].read_text(encoding="utf-8")
-    for needle in ("autocontenido", "imprimible", "@media print", "PDF generado", "Markdown",
-                   "Jinja", "Alternativas descartadas", "sin dependencias"):
+    for needle in (
+        "autocontenido",
+        "imprimible",
+        "@media print",
+        "PDF generado",
+        "Markdown",
+        "Jinja",
+        "Alternativas descartadas",
+        "sin dependencias",
+    ):
         assert needle in text, needle
     numbers = [p.name[:4] for p in (ROOT / "docs/adr").glob("[0-9][0-9][0-9][0-9]-*.md")]
     assert len(numbers) == len(set(numbers))
     allowed_roots = {
-        "base64", "dataclasses", "datetime", "hashlib", "html", "math", "re", "typing",
-        "collections", "parcel_intel",
+        "base64",
+        "dataclasses",
+        "datetime",
+        "hashlib",
+        "html",
+        "math",
+        "re",
+        "typing",
+        "collections",
+        "parcel_intel",
     }
     for module in (dossier_module, render_module):
         assert module.__file__ is not None
         source = Path(module.__file__).read_text(encoding="utf-8")
-        roots = set(re.findall(r"^(?:from|import) ([a-z_]+)", source, re.MULTILINE))
+        roots = set(re.findall(r"^(?:from|import) ([a-z_0-9]+)", source, re.MULTILINE))
         assert roots <= allowed_roots, roots - allowed_roots
-        assert set(re.findall(r"^from parcel_intel\.([a-z_]+)", source, re.MULTILINE)) == {
-            "domain"
-        }
+        assert set(re.findall(r"^from parcel_intel\.([a-z_]+)", source, re.MULTILINE)) == {"domain"}
 
 
 def test_ca13_aviso_linea_fija_y_url_una_vez() -> None:
@@ -616,7 +629,9 @@ def test_ca14_dos_vistas_trazo_de_dos_partes_y_orden() -> None:
         pytest.param(lambda: imagen_1956(content=PNG_MINIMO), id="firma-no-jpeg"),
         pytest.param(lambda: imagen(content=b""), id="vacia"),
         pytest.param(lambda: imagen(provenance=provenance_imagen(license=None)), id="sin-licencia"),
-        pytest.param(lambda: imagen(provenance=provenance_imagen(license=" ")), id="licencia-blanca"),
+        pytest.param(
+            lambda: imagen(provenance=provenance_imagen(license=" ")), id="licencia-blanca"
+        ),
         pytest.param(
             lambda: imagen(
                 provenance=provenance_imagen(redistribution=Redistribution.INTERNAL_ONLY)
@@ -664,7 +679,7 @@ def _rechazos() -> list[object]:
         lambda: imagen(alt_text=largo),
         lambda: dataclasses.replace(con_centinela, content=JPEG_MINIMO),
         lambda: dataclasses.replace(con_centinela, content=b""),
-        lambda: dataclasses.replace(con_centinela, mime_type="image/gif"),
+        lambda: dataclasses.replace(con_centinela, mime_type="image/gif"),  # type: ignore[arg-type]
         lambda: dataclasses.replace(con_centinela, provenance=provenance_imagen(license=None)),
         lambda: dataclasses.replace(
             con_centinela,
