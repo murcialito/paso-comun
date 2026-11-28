@@ -1040,6 +1040,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: la «Última actualización» de un texto consolidado del BOE sale de la página `act.php?id=…`, no del atributo `fecha_actualizacion` del XML (`xml.php?id=…`), que es de la ficha y cambia sin que cambie el texto. En el XML, el artículo es un `<p class="articulo">` seguido de `<p class="parrafo">` (sin bloques): se unen con salto de línea y no se corrige ninguna errata.
   - **Aplica a**: implementación (nuevas citas del catálogo de #187).
+## [2026-11-28] Historia #190 — Dossier de un tramo
+
+- **Lección**: un diseño que fija una URL absoluta «validada» puede quedar por detrás de un ADR aceptado el mismo día. El diseño de #190 citaba `murcialito.github.io/paso-comun/`, pero el fundador solo pidió «enlace al sitio» y el ADR 0053 manda que los dossiers usen `https://pasocomun.org/`. Antes de fijar una URL en una marca con huella, leer el comentario exacto del fundador (qué validó: la idea o el literal) y los ADR posteriores; si el literal no lo fijó él, manda el ADR, y se anota en el ADR nuevo y en la PR.
+  - **Aplica a**: arquitecto (al copiar URLs a un diseño, contrastarlas con CLAUDE.md y los ADR de dominio) | implementación.
+- **Lección**: un test de «no aparece la palabra X» sobre un documento con textos validados da falsos positivos por subcadena («firma» dentro de «afirma», del `WARNING`; «cita» dentro del CSS `.cita-literal`). Se busca con límites de palabra (`\bfirma\b`) y solo en la parte que el criterio protege (el `<body>`, no el `<style>`). Y para extraer los módulos raíz de los `import` con regex, incluir dígitos (`base64`).
+  - **Aplica a**: implementación y revisión (tests de vocabulario sobre HTML generado; #191 hará lo mismo sobre el dossier).
 ## [2026-11-28] Historia #189 — Bloque «Normativa aplicable»
 
 - **Lección**: un texto público fijo que acompaña a datos de lugar (aquí «este tramo») no se valida con el filtro de palabras vetadas de los datos, sino con una huella sha256 del texto aprobado (`TextValidation`, patrón de #16). El test de «sin lugares» comprueba los **campos** del bloque (lista cerrada) y que el texto dependa solo del catálogo, no que la palabra «tramo» no aparezca: el texto aprobado la lleva.
