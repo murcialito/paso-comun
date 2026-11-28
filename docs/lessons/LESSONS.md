@@ -1035,3 +1035,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: una tabla de datos del visor lleva `<caption>` con el título y `th scope="row"` por fila, con `table-layout: fixed` y `overflow-wrap: anywhere` para no desbordar en la hoja móvil. Si el fichero ya trae todo el texto redactado (valor, año, atribución, aviso), el controlador solo copia la lista blanca y la vista no añade rótulos de columna nuevos: así no hay texto público sin validar.
   - **Aplica a**: implementación (tablas y fichas nuevas del visor).
+
+## [2026-11-28] Historia #189 — Bloque «Normativa aplicable»
+
+- **Lección**: un texto público fijo que acompaña a datos de lugar (aquí «este tramo») no se valida con el filtro de palabras vetadas de los datos, sino con una huella sha256 del texto aprobado (`TextValidation`, patrón de #16). El test de «sin lugares» comprueba los **campos** del bloque (lista cerrada) y que el texto dependa solo del catálogo, no que la palabra «tramo» no aparezca: el texto aprobado la lleva.
+  - **Aplica a**: implementación (textos fijos aprobados por el fundador).
+- **Lección**: una función pura que devuelve `None` cuando no hay contenido deja la decisión de omitir la sección a quien la monta (#107); nunca devolver un bloque con solo el texto fijo.
+  - **Aplica a**: implementación y arquitecto (secciones opcionales del dossier).
