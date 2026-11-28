@@ -17,12 +17,17 @@ from pathlib import Path
 import pytest
 
 import parcel_intel.application.generate_dossier as generate_dossier
+from parcel_intel.adapters.comparison_files import (
+    CachedComparisonImageReader,
+    JsonComparisonManifestReader,
+)
 from parcel_intel.adapters.curated_candidates import CuratedCandidateReviewFiles
 from parcel_intel.adapters.cut_candidate_files import GeoJsonCutCandidateReader
 from parcel_intel.application.generate_dossier import GenerateDossierUseCase
 from parcel_intel.cli import main
 from parcel_intel.domain.dossier_checks import RULE_BANNED_WORD, DossierViolation
 from tests.fixtures.candidatos_revision import generar
+from tests.fixtures.dossier import comparacion
 
 pytestmark = pytest.mark.acceptance
 
@@ -35,6 +40,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def _inputs(base: Path, note: str | None = None) -> tuple[Path, Path]:
+    comparacion.write_inputs(base, CANDIDATES["aprobado"])  # imágenes de #193
     entrada = base / "candidatos"
     curated = base / "curated"
     shutil.copytree(FIXTURE / "candidatos", entrada)
@@ -54,6 +60,7 @@ def _run(base: Path, tramos: Sequence[str], *, note: str | None = None) -> tuple
     salida = base / "salida"
     args = ["dossier", "--entrada", str(entrada), "--curated", str(curated)]
     args += ["--salida", str(salida)]
+    args += ["--comparacion", str(base / "comparacion"), "--cache", str(base / "raw")]
     for tramo in tramos:
         args += ["--tramo", tramo]
     parsed = main._build_parser().parse_args(args)
@@ -153,6 +160,8 @@ def _use_case(base: Path, sink: _RecordingSink) -> GenerateDossierUseCase:
     return GenerateDossierUseCase(
         candidates=GeoJsonCutCandidateReader(entrada),
         reviews=CuratedCandidateReviewFiles(curated),
+        comparisons=JsonComparisonManifestReader(base / "comparacion"),
+        image_bytes=CachedComparisonImageReader(base / "raw"),
         sink=sink,
     )
 
@@ -246,7 +255,9 @@ def test_ca8_sin_red_ni_base_y_solo_escribe_en_salida(
     assert code == 0
     # Fuera de las entradas copiadas y de `--salida`, no hay nada en tmp_path.
     outside = [
-        p for p in _files(tmp_path) if not p.startswith(("salida/", "candidatos/", "curated/"))
+        p
+        for p in _files(tmp_path)
+        if not p.startswith(("salida/", "candidatos/", "curated/", "comparacion/", "raw/"))
     ]
     assert outside == []
     assert _files(salida) == [f"{INE}/{APPROVED_ID}.html"]

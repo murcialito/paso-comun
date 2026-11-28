@@ -1062,3 +1062,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (ids públicos con sufijo de colisión).
 - **Lección**: la negativa ante una revisión de prueba se decide por una marca en texto libre (`is_provisional_review`), no por una opción: así no hay forma de saltarla y desaparece sola cuando la revisión sea real. El diseño pedía una dependencia (`--medicion`, el informe de medición) que la ficha del dossier no usa; no se añadió una opción muerta.
   - **Aplica a**: arquitecto e implementación (puertas de seguridad; entradas del diseño que no se usan).
+
+## [2026-11-28] Historia #193 — Serie de imágenes y mapa del dossier
+
+- **Lección**: al exigir un colaborador nuevo en un caso de uso ya cubierto por tests de otra historia (aquí el manifiesto y las imágenes en `GenerateDossierUseCase`, de #192), esos tests no se parchean con dobles vacíos: se crea una fixture sintética compartida (`tests/fixtures/dossier/comparacion.py`) que construye el manifiesto con las funciones de dominio sobre el tramo y escribe la caché con el formato de `CachedRawFetcher`, de modo que sea coherente por construcción. Los tests que listan «lo que se escribe fuera de `--salida`» necesitan reconocer las entradas nuevas.
+  - **Aplica a**: implementación (historias que añaden una entrada obligatoria a un comando existente).
+- **Lección**: los data URI pesan ~4/3 del fichero y el tope de 8 MB del dossier se comprueba sobre el HTML ya renderizado, no sobre los bytes de las imágenes; el lector de la caché no limita tamaños (los comprueba contra el manifiesto) y deja que `render_dossier` lance `DossierTooLargeError` antes del sink.
+  - **Aplica a**: implementación (documentos autocontenidos con imágenes incrustadas).
