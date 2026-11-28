@@ -490,3 +490,12 @@ class PrivateDataArchiveError(Exception):
     def __init__(self, reason: str) -> None:
         super().__init__(f"archivo tar no válido: {reason}")
         self.reason = reason
+
+
+class DossierSinkError(Exception):
+    """No se pudo escribir el fichero de un dossier -- historia #192. El mensaje no
+    incluye rutas ni contenido, solo el motivo."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"No se pudo escribir el dossier: {reason}")
+        self.reason = reason

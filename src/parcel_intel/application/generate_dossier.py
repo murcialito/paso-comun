@@ -1,0 +1,193 @@
+"""Caso de uso: generar el dossier de uno o varios tramos a verificar aprobados
+(historia #192, ADR 0061 y 0048).
+
+Por tramo: `reconcile` → aprobado vigente → sin marca de revisión de prueba → ficha
+(`build_candidate_card`) → `render_dossier` (#190) → `check_dossier` (#191) → sink. Todo o
+nada por tramo; el lote continúa si uno falla. La fecha de generación llega inyectada: este
+módulo no lee el reloj.
+
+Los mensajes nombran el `candidate_id` (público en `revision.json`) y la regla; nunca el
+`trail_id`, la `review_note` ni el texto que activó una comprobación.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date
+
+from parcel_intel.domain.candidate_review import (
+    CandidateReviewState,
+    InvalidCandidateReviewError,
+    ReviewedCandidate,
+    is_candidate_id,
+    is_provisional_review,
+    reconcile,
+)
+from parcel_intel.domain.dossier import (
+    Dossier,
+    DossierIdentification,
+    DossierTooLargeError,
+    InvalidDossierError,
+)
+from parcel_intel.domain.dossier_checks import check_dossier
+from parcel_intel.domain.dossier_render import render_dossier
+from parcel_intel.domain.public_candidate_card import (
+    MissingCatastroDateError,
+    build_candidate_card,
+)
+from parcel_intel.domain.published_candidate import (
+    CANDIDATE_PUBLISHABLE_MUNICIPALITIES,
+    public_candidate_ids,
+)
+from parcel_intel.ports.candidate_review_source import CandidateReviewSource
+from parcel_intel.ports.cut_candidate_source import CutCandidateSource
+from parcel_intel.ports.dossier_sink import DossierSink
+from parcel_intel.ports.errors import (
+    CandidateReviewFileError,
+    CutCandidateFileError,
+    DossierSinkError,
+)
+
+_INVALID_ID = "(identificador no válido)"
+
+_STATUS_REASON = {
+    "proposed": "no está aprobado (propuesto)",
+    "rejected": "no está aprobado (rechazado)",
+    "stale": "la aprobación está caducada: la huella del candidato ya no coincide",
+}
+
+
+@dataclass(frozen=True)
+class DossierOutcome:
+    """Resultado de un tramo: `path` si se generó, `reason` si falló."""
+
+    candidate_id: str
+    path: str | None = None
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class DossierBatchResult:
+    outcomes: tuple[DossierOutcome, ...]
+
+    @property
+    def generated(self) -> tuple[DossierOutcome, ...]:
+        return tuple(o for o in self.outcomes if o.path is not None)
+
+    @property
+    def failed(self) -> tuple[DossierOutcome, ...]:
+        return tuple(o for o in self.outcomes if o.path is None)
+
+
+class _StateUnavailable(Exception):
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+class GenerateDossierUseCase:
+    def __init__(
+        self,
+        candidates: CutCandidateSource,
+        reviews: CandidateReviewSource,
+        sink: DossierSink,
+    ) -> None:
+        self._candidates = candidates
+        self._reviews = reviews
+        self._sink = sink
+
+    def execute(
+        self, municipality_code: str, candidate_ids: Sequence[str], generated_on: date
+    ) -> DossierBatchResult:
+        ids = list(dict.fromkeys(candidate_ids))
+        name = CANDIDATE_PUBLISHABLE_MUNICIPALITIES.get(municipality_code)
+        if name is None:
+            reason = "solo hay dossier de municipios con código de Catastro verificado"
+            return DossierBatchResult(tuple(DossierOutcome(_shown(i), reason=reason) for i in ids))
+        try:
+            state = self._state(municipality_code)
+        except _StateUnavailable as error:
+            return DossierBatchResult(
+                tuple(DossierOutcome(_shown(i), reason=error.reason) for i in ids)
+            )
+        public_ids = public_candidate_ids(state.approved())
+        return DossierBatchResult(
+            tuple(self._one(state, name, public_ids, i, generated_on) for i in ids)
+        )
+
+    def _state(self, code: str) -> CandidateReviewState:
+        try:
+            report = self._candidates.get_report(code)
+            if report is None:
+                raise _StateUnavailable("sin fichero de candidatos; ejecuta candidatos-corte")
+            if report.municipality_code != code:
+                raise _StateUnavailable(
+                    f"el fichero de candidatos es del municipio {report.municipality_code}"
+                )
+            return reconcile(report, self._reviews.reviews(code))
+        except (CutCandidateFileError, CandidateReviewFileError) as error:
+            raise _StateUnavailable(str(error)) from error
+        except InvalidCandidateReviewError as error:
+            raise _StateUnavailable(f"revisión no válida: {error}") from error
+
+    def _one(
+        self,
+        state: CandidateReviewState,
+        municipality_name: str,
+        public_ids: dict[str, str],
+        candidate_id: str,
+        generated_on: date,
+    ) -> DossierOutcome:
+        if not is_candidate_id(candidate_id):
+            return DossierOutcome(_INVALID_ID, reason="el identificador no es de 16 hexadecimales")
+        reviewed = _find(state, candidate_id)
+        if reviewed is None:
+            if any(r.candidate_id == candidate_id for r in state.orphans):
+                return _fail(candidate_id, "revisión huérfana: el candidato ya no existe")
+            return _fail(candidate_id, "no existe en el municipio")
+        if reviewed.status != "approved":
+            return _fail(candidate_id, _STATUS_REASON[reviewed.status])
+        note = reviewed.review.review_note if reviewed.review is not None else None
+        if is_provisional_review(note):
+            return _fail(
+                candidate_id,
+                "la revisión es provisional (de prueba): rehaz la revisión antes de generar",
+            )
+        try:
+            dossier = Dossier(
+                identification=DossierIdentification(
+                    municipality_code=state.municipality_code,
+                    municipality_name=municipality_name,
+                    public_id=public_ids[candidate_id],
+                ),
+                card=build_candidate_card(reviewed.candidate),
+                generated_on=generated_on,
+            )
+            html = render_dossier(dossier)
+        except MissingCatastroDateError as error:
+            return _fail(candidate_id, f"no publicable: {error}")
+        except (InvalidDossierError, DossierTooLargeError) as error:
+            return _fail(candidate_id, str(error))
+        violations = check_dossier(html)
+        if violations:
+            rules = ", ".join(sorted({v.rule for v in violations}))
+            return _fail(candidate_id, f"el dossier incumple las comprobaciones de texto: {rules}")
+        try:
+            path = self._sink.write(state.municipality_code, candidate_id, html)
+        except DossierSinkError as error:
+            return _fail(candidate_id, str(error))
+        return DossierOutcome(candidate_id, path=path)
+
+
+def _find(state: CandidateReviewState, candidate_id: str) -> ReviewedCandidate | None:
+    for item in state.candidates:
+        if item.candidate.candidate_id == candidate_id:
+            return item
+    return None
+
+
+def _shown(candidate_id: str) -> str:
+    return candidate_id if is_candidate_id(candidate_id) else _INVALID_ID
+
+
+def _fail(candidate_id: str, reason: str) -> DossierOutcome:
+    return DossierOutcome(candidate_id, reason=reason)
