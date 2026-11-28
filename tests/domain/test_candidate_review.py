@@ -13,6 +13,7 @@ from parcel_intel.domain.candidate_review import (
     StaleCandidateApprovalError,
     candidate_fingerprint,
     check_candidate_approvals_current,
+    is_provisional_review,
     reconcile,
 )
 from parcel_intel.domain.cut_candidate import CutCandidate
@@ -247,3 +248,18 @@ def test_rechazado_no_caduca() -> None:
 def test_reconcile_rechaza_ids_repetidos() -> None:
     with pytest.raises(InvalidCandidateReviewError, match=f"{CID}: candidate_id repetido"):
         reconcile(generar.report(), [_approved(), CandidateReview(CID, "proposed")])
+
+
+@pytest.mark.parametrize(
+    ("note", "expected"),
+    [
+        ("Aprobación provisional de prueba", True),
+        ("PROVISIONAL", True),
+        ("revisión De Prueba", True),
+        ("Comparado con la ortofoto: el trazado no se distingue.", False),
+        ("", False),
+        (None, False),
+    ],
+)
+def test_is_provisional_review(note: str | None, expected: bool) -> None:
+    assert is_provisional_review(note) is expected

@@ -68,6 +68,18 @@ def note_problem(note: object) -> str | None:
     return None
 
 
+PROVISIONAL_REVIEW_MARKS = ("de prueba", "provisional")
+
+
+def is_provisional_review(note: str | None) -> bool:
+    """La `review_note` lleva la marca de una revisión de prueba (historia #192): la
+    subcadena «de prueba» o «provisional», sin distinguir mayúsculas."""
+    if note is None:
+        return False
+    lowered = note.casefold()
+    return any(mark in lowered for mark in PROVISIONAL_REVIEW_MARKS)
+
+
 @dataclass(frozen=True)
 class CandidateReview:
     """Revisión de un candidato tal como la escribió una persona."""

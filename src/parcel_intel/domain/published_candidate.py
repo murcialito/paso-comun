@@ -15,7 +15,7 @@ conoce EPSG:4326: el tramo sigue en EPSG:25830. Solo stdlib.
 import hashlib
 import json
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from types import MappingProxyType
@@ -302,6 +302,19 @@ def public_candidate_id(candidate: CutCandidate) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
+def public_candidate_ids(approved: Sequence[CutCandidate]) -> dict[str, str]:
+    """`candidate_id` → id público (con el sufijo `-N` de colisión) de los aprobados
+    vigentes de un municipio, tomados en orden de `candidate_id` (ADR 0048 §4). Lo usan la
+    capa publicada y el dossier (#192) para que el id coincida con el del visor."""
+    seen: dict[str, int] = {}
+    ids: dict[str, str] = {}
+    for candidate in approved:
+        base = public_candidate_id(candidate)
+        seen[base] = seen.get(base, 0) + 1
+        ids[candidate.candidate_id] = base if seen[base] == 1 else f"{base}-{seen[base]}"
+    return ids
+
+
 def check_approved_publishable(state: CandidateReviewState, manifest: ComparisonManifest) -> None:
     """Las comprobaciones de #170 y #172 sobre los aprobados, sin la tabla de convergencia:
     revisiones vigentes, manifiesto utilizable, al menos un aprobado y, por aprobado,
@@ -379,7 +392,7 @@ def build_candidate_layer(
         raise CandidatesNotPublishableError(code, "ningún candidato aprobado")
     items: list[PublishedCandidate] = []
     used: list[ConvergenceTable] = []
-    seen: dict[str, int] = {}
+    public_ids = public_candidate_ids(approved)
     for candidate in approved:
         card, comparison = _card_and_comparison(code, candidate, manifest)
         table = tables.get(candidate.candidate_id)
@@ -391,12 +404,9 @@ def build_candidate_layer(
             )
         convergence = publish_convergence(table)
         used.append(table)
-        base = public_candidate_id(candidate)
-        seen[base] = seen.get(base, 0) + 1
-        public_id = base if seen[base] == 1 else f"{base}-{seen[base]}"
         items.append(
             PublishedCandidate(
-                public_id=public_id,
+                public_id=public_ids[candidate.candidate_id],
                 stretch=candidate.stretch,
                 card=card,
                 provenance=candidate.subject.source.provenance,

@@ -223,6 +223,17 @@ uv run python -m parcel_intel.cli.main medir-candidatos [--casos docs/validacion
 # Solo municipios con código de Catastro verificado (hoy, 28043); sin --municipio sale con 1; no hay --ambito. Se ejecuta en local.
 uv run python -m parcel_intel.cli.main publicar-candidatos --municipio 28043 [--medicion data/derived/validacion/medicion.json] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--comparacion data/derived/comparacion] [--salida site/datos] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--umbral-aparece 0.5]
 
+# Dossier de un tramo (historia #192, ADR 0061 y 0048): genera en LOCAL el HTML de un tramo a verificar ya aprobado a mano, en
+# <salida>/<ine>/<candidate_id>.html (por defecto data/derived/dossier, fuera de git; nada va a site/). --tramo es un candidate_id (16 hexadecimales)
+# y se repite para un lote; --municipio (código INE/Catastro verificado, por defecto 28043) acota dónde se busca. Lee el fichero interno de candidatos
+# (#128, --entrada) y curated/candidatos/<ine>/revision.json (#168, --curated); sin red, sin base, sin LLM. Por tramo, todo o nada: aprobación vigente
+# (huella igual a la actual) → ficha → HTML de #190 → `check_dossier` de #191 (las reglas incumplidas se nombran, nunca el texto) → escritura atómica;
+# el lote continúa si uno falla y el comando sale con 1 (resumen «N generados, M fallidos»). Se NIEGA a generar un tramo cuya `review_note` lleve la marca
+# de revisión de prueba («de prueba» o «provisional», sin distinguir mayúsculas): sale con 1 y no escribe; no hay opción para saltársela. Propuestos,
+# rechazados, caducados, huérfanos e inexistentes también salen con 1 con su motivo y el candidate_id. La fecha de generación es la del día (reloj solo en
+# cli/). Imprime siempre en stderr el recordatorio de que el dossier no es un dictamen y solo debe entregarse tras revisión humana real. Sin --tramo sale con 1.
+uv run python -m parcel_intel.cli.main dossier --tramo <candidate_id> [--tramo ...] [--municipio 28043] [--salida data/derived/dossier] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos]
+
 # Georreferenciación histórica por unidad (historia #139, ADR 0043/0044): entrada humana en curated/historico/<unit_id>/ (unidad.json,
 # puntos_control.csv, trazados.geojson) e imagen de trabajo en data/raw/ign_planimetrias/<unit_id>.png (+ .provenance.json). Opciones, con
 # sus valores por defecto: --curated curated/historico, --cache data/raw/ign_planimetrias, --sin-red (solo desde la caché).

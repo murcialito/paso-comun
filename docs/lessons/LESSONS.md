@@ -1055,3 +1055,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (filtros que transforman el HTML antes de varias reglas).
 - **Lección**: detectar una referencia catastral con espacios o guiones no puede unir ventanas de palabras cualesquiera («28043 Colmenar de Oreja» suma 20 caracteres con letras y dígitos). Se unen solo fichas contiguas separadas por espacios o guiones y se exige que la unión case entera con la forma estricta de 14 o 20 caracteres.
   - **Aplica a**: implementación (detectores de identificadores en texto libre).
+
+## [2026-11-28] Historia #192 — Comando `dossier`
+
+- **Lección**: cuando dos sitios necesitan el mismo identificador derivado con sufijo de colisión (aquí el id público del visor y el del dossier), no se copia el bucle: se extrae un helper puro (`public_candidate_ids`) y la capa publicada pasa a usarlo, con un test de que el resultado no cambia. Si no, el id del dossier y el del visor divergirían en silencio al cambiar uno.
+  - **Aplica a**: implementación (ids públicos con sufijo de colisión).
+- **Lección**: la negativa ante una revisión de prueba se decide por una marca en texto libre (`is_provisional_review`), no por una opción: así no hay forma de saltarla y desaparece sola cuando la revisión sea real. El diseño pedía una dependencia (`--medicion`, el informe de medición) que la ficha del dossier no usa; no se añadió una opción muerta.
+  - **Aplica a**: arquitecto e implementación (puertas de seguridad; entradas del diseño que no se usan).
