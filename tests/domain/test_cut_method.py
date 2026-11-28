@@ -6,6 +6,7 @@ import pytest
 
 from parcel_intel.domain.cut_candidate import SignalReading, SignalRef
 from parcel_intel.domain.cut_method import (
+    CANDIDATE_ID_METHOD,
     CUT_METHOD,
     SIGNAL_WEIGHTS,
     build_cut_candidates,
@@ -42,8 +43,10 @@ def _report(geometry: MultiLineGeometry | None) -> MunicipalDiscrepancyReport:
     return MunicipalDiscrepancyReport("28043", "x@1", (), (record,), False)
 
 
-def test_el_metodo_esta_en_version_1() -> None:
-    assert (CUT_METHOD.identifier, CUT_METHOD.version) == ("candidato_corte", 1)
+def test_el_metodo_esta_en_version_2_y_el_id_congelado_en_la_1() -> None:
+    # #218 (ADR 0062): la corroboración sube el método; el identificador queda congelado.
+    assert (CUT_METHOD.identifier, CUT_METHOD.version) == ("candidato_corte", 2)
+    assert (CANDIDATE_ID_METHOD.identifier, CANDIDATE_ID_METHOD.version) == ("candidato_corte", 1)
 
 
 def test_senal_sin_peso_lanza_error_explicito() -> None:

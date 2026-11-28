@@ -19,6 +19,7 @@ from parcel_intel.domain.cut_candidate import (
     CutCondition,
     SignalReading,
     SignalSupport,
+    is_condition_signal,
 )
 from parcel_intel.domain.discrepancy import (
     DiscrepancyKind,
@@ -44,7 +45,13 @@ from parcel_intel.domain.geometry import (
     segment_distance,
 )
 
-CUT_METHOD = CriterionRef("candidato_corte", 1)
+CUT_METHOD = CriterionRef("candidato_corte", 2)
+"""v2 (historia #218, ADR 0062): corroboración `limite_poligono_catastral` en el entorno."""
+
+CANDIDATE_ID_METHOD = CriterionRef("candidato_corte", 1)
+"""Congelado (ADR 0062 §5): el `candidate_id` identifica el tramo, no la versión del
+método. Una versión que no mueve tramos no deja huérfanas las revisiones (#168) ni los
+manifiestos de imágenes; la versión vive en `method` y en la huella de revisión."""
 
 BASE_KINDS: frozenset[DiscrepancyKind] = frozenset({"AUSENTE_EN_FUENTE", "SOLAPE"})
 """Tipos de discrepancia que pueden ser base. `DESPLAZAMIENTO` no: el trazado
@@ -61,11 +68,18 @@ MIN_LENGTH_M = 25.0  # un candidato de menos longitud se descarta
 SIGNAL_WEIGHTS: Mapping[str, float] = MappingProxyType(
     {
         "parcela_no_camino": 0.6,
+        "limite_poligono_catastral": 0.3,  # corroboración (ADR 0062): no habla del cierre
         "visibilidad_ortofoto": 0.5,  # propuesta: la fija la historia de la señal
         "serie_historica": 0.7,  # propuesta: la fija la historia de la señal
     }
 )
 """Peso `w_s` de cada señal. Una señal sin peso aquí es un error explícito."""
+
+CORROBORATION_CONTEXT_M = 100.0
+"""Entorno de una corroboración: las muestras del tramo y las del mismo trazado a como
+mucho esta distancia del tramo (ADR 0062 §3). Razonado, no calibrado."""
+
+CONTEXT_EVIDENCE = "longitud_entorno_m"
 
 COORDINATE_DECIMALS = 2  # 0,01 m en el identificador de candidato
 CLOSING = "Indicio a verificar, no es un dictamen."
@@ -231,7 +245,7 @@ def _candidate_id(
     municipality_code: str, kind: SourceKind, trail_id: str, stretch: MultiLineGeometry
 ) -> str:
     payload = {
-        "metodo": [CUT_METHOD.identifier, CUT_METHOD.version],
+        "metodo": [CANDIDATE_ID_METHOD.identifier, CANDIDATE_ID_METHOD.version],
         "municipio": municipality_code,
         "fuente": kind,
         "trazado": trail_id,
@@ -297,8 +311,11 @@ def build_cut_candidates(
 
         zones = [_in_zone(record, samples) for record in records]
         in_base = [any(flags[i] for flags in zones) for i in range(len(samples))]
+        # Solo las señales de condición forman rachas: una corroboración nunca crea un
+        # candidato (ADR 0062 §1).
+        condition_readings = [r for r in trail_readings if is_condition_signal(r.signal)]
         active = [
-            in_base[i] and any(r.verdicts[i] == "apoya" for r in trail_readings)
+            in_base[i] and any(r.verdicts[i] == "apoya" for r in condition_readings)
             for i in range(len(samples))
         ]
         for members in _fuse(samples, _runs(samples, active)):
@@ -337,20 +354,29 @@ def _make_candidate(
     base_samples = [i for i in range(len(samples)) if any(flags[i] for _, flags in touching)]
     base_confidence = max(record.discrepancy.confidence for record, _ in touching)
 
+    context: list[int] | None = None  # entorno, solo si hay alguna corroboración
     supports: list[SignalSupport] = []
     survival = 1.0
     for reading in trail_readings:
-        supported = [i for i in members if reading.verdicts[i] == "apoya"]
+        if is_condition_signal(reading.signal):
+            scope: Sequence[int] = members
+            scope_weight = total
+        else:
+            if context is None:
+                context = _context(samples, members, stretch)
+            scope = context
+            scope_weight = _weight_of(samples, context)
+        supported = [i for i in scope if reading.verdicts[i] == "apoya"]
         if not supported:
             continue
-        no_data = [i for i in members if reading.verdicts[i] == "sin_dato"]
-        fraction = _weight_of(samples, supported) / total
+        no_data = [i for i in scope if reading.verdicts[i] == "sin_dato"]
+        fraction = _weight_of(samples, supported) / scope_weight
         survival *= 1.0 - SIGNAL_WEIGHTS[reading.signal.identifier] * fraction
         supports.append(
             SignalSupport(
                 signal=reading.signal,
                 support_fraction=_rounded(fraction),
-                no_data_fraction=_rounded(_weight_of(samples, no_data) / total),
+                no_data_fraction=_rounded(_weight_of(samples, no_data) / scope_weight),
                 provenance=reading.provenance,
             )
         )
@@ -359,6 +385,13 @@ def _make_candidate(
     conditions: tuple[CutCondition, ...] = tuple(
         c for c in CONDITION_ORDER if any(s.signal.condition == c for s in supports)
     )
+    evidence = [
+        Measurement("longitud_tramo_m", _rounded(total), "m"),
+        Measurement("longitud_base_m", _rounded(_weight_of(samples, base_samples)), "m"),
+        Measurement("confianza_base", _rounded(base_confidence), "fraccion"),
+    ]
+    if context is not None and any(not is_condition_signal(s.signal) for s in supports):
+        evidence.append(Measurement(CONTEXT_EVIDENCE, _rounded(_weight_of(samples, context)), "m"))
     subject = touching[0][0].discrepancy.subject
     return CutCandidate(
         candidate_id=_candidate_id(municipality_code, kind, subject.trail_id, stretch),
@@ -369,13 +402,29 @@ def _make_candidate(
         conditions=conditions,
         signals=tuple(supports),
         confidence=confidence,
-        evidence=(
-            Measurement("longitud_tramo_m", _rounded(total), "m"),
-            Measurement("longitud_base_m", _rounded(_weight_of(samples, base_samples)), "m"),
-            Measurement("confianza_base", _rounded(base_confidence), "fraccion"),
-        ),
+        evidence=tuple(evidence),
         method=CUT_METHOD,
     )
+
+
+def _context(
+    samples: Sequence[TrailSample], members: Sequence[int], stretch: MultiLineGeometry
+) -> list[int]:
+    """Entorno de una corroboración (ADR 0062 §3): las muestras del tramo y las del mismo
+    trazado a como mucho `CORROBORATION_CONTEXT_M` del tramo, con prefiltro de bbox."""
+    inside = set(members)
+    box = expand_bbox(_run_bbox(samples, members), CORROBORATION_CONTEXT_M)
+    chosen: list[int] = []
+    for index, sample in enumerate(samples):
+        if index in inside:
+            chosen.append(index)
+            continue
+        x, y = sample.point
+        if not (box[0] <= x <= box[2] and box[1] <= y <= box[3]):
+            continue
+        if distance_point_to_shape(sample.point, stretch) <= CORROBORATION_CONTEXT_M:
+            chosen.append(index)
+    return chosen
 
 
 def describe_candidate(candidate: CutCandidate) -> str:

@@ -144,7 +144,11 @@ from parcel_intel.application.build_municipal_watercourse_easement_layers import
     BuildMunicipalWatercourseEasementLayersUseCase,
 )
 from parcel_intel.application.build_trail_evidence import BuildTrailEvidenceUseCase
-from parcel_intel.application.cut_signals import CadastralParcelSignalProvider
+from parcel_intel.application.cut_signals import (
+    CadastralParcelSignalProvider,
+    CadastralZoningSignalProvider,
+    CutSignalProvider,
+)
 from parcel_intel.application.detect_cut_candidates import DetectCutCandidatesUseCase
 from parcel_intel.application.detect_discrepancies import DetectDiscrepanciesUseCase
 from parcel_intel.application.detect_width_narrowing import DetectWidthNarrowingUseCase
@@ -166,7 +170,7 @@ from parcel_intel.application.publish_layers import (
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
-from parcel_intel.domain.cadastral_zoning import CadastralZoningLayer
+from parcel_intel.domain.cadastral_zoning import CadastralZone, CadastralZoningLayer
 from parcel_intel.domain.candidate_evaluation import (
     MATCH_CRITERION_V1,
     CandidateEvaluationInputError,
@@ -956,6 +960,21 @@ def _discrepancias(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+class _CachedZones:
+    """`CadastralZoningPort` sobre la caché cruda de Catastro (historia #218). Igual que
+    `_CachedParcels`: una tesela que falta en la caché (`--sin-red`) es «tesela sin datos»
+    y la corroboración queda `sin_datos` con su motivo, sin abortar el lote."""
+
+    def __init__(self, inner: CatastroZoningAdapter) -> None:
+        self._inner = inner
+
+    def get_zones_in_bbox(self, bbox: BBox) -> list[CadastralZone]:
+        try:
+            return self._inner.get_zones_in_bbox(bbox)
+        except RawCacheMissError as error:
+            raise CadastralServiceError(f"tesela no cacheada y sin red: {error}") from error
+
+
 class _CachedParcels:
     """`ParcelsInAreaPort` sobre la caché cruda de Catastro. Una tesela que falta
     en la caché (modo `--sin-red`) es «tesela sin datos», no un fallo del lote:
@@ -984,12 +1003,15 @@ def build_cut_candidate_use_case(
     today: Callable[[], date] = _today,
     sleep: Callable[[float], None] = time.sleep,
     boundaries: MunicipalBoundaryPort | None = None,
+    with_zoning: bool = True,
 ) -> DetectCutCandidatesUseCase:
     """Composition root de `candidatos-corte` (historia #128, ADR 0039 §8).
 
-    Lee el informe interno de discrepancias de `derived_dir/discrepancias/interno`
-    y las parcelas de Catastro (#37, interno) y escribe en `output_dir`. Sin LLM.
-    Con `offline=True` nada llama a la red: solo la caché cruda."""
+    Lee el informe interno de discrepancias de `derived_dir/discrepancias/interno`,
+    las parcelas de Catastro (#37, interno) y, con `with_zoning`, los polígonos
+    catastrales (#217, interno; la corroboración de #218, ADR 0062) sobre la misma caché,
+    y escribe en `output_dir`. Sin LLM. Con `offline=True` nada llama a la red: solo la
+    caché cruda."""
     catastro_fetcher = CachedRawFetcher(
         catastro_http_get, cache_dir / "catastro", today, sleep=sleep, offline=offline
     )
@@ -998,16 +1020,26 @@ def build_cut_candidate_use_case(
         boundaries = IgnAdministrativeUnitsAdapter(
             AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
         )
-    provider = CadastralParcelSignalProvider(
-        parcels_for=lambda code: _CachedParcels(
-            CatastroAreaAdapter(CUT_CANDIDATES_PROVINCE, code, catastro_fetcher)
-        ),
-        boundaries=boundaries,
-        tile_side_m=CATASTRO_WFS_TILE_SIDE_M,
-    )
+    providers: list[CutSignalProvider] = [
+        CadastralParcelSignalProvider(
+            parcels_for=lambda code: _CachedParcels(
+                CatastroAreaAdapter(CUT_CANDIDATES_PROVINCE, code, catastro_fetcher)
+            ),
+            boundaries=boundaries,
+            tile_side_m=CATASTRO_WFS_TILE_SIDE_M,
+        )
+    ]
+    if with_zoning:
+        providers.append(
+            CadastralZoningSignalProvider(
+                zoning=_CachedZones(CatastroZoningAdapter(catastro_fetcher)),
+                boundaries=boundaries,
+                tile_side_m=CATASTRO_WFS_TILE_SIDE_M,
+            )
+        )
     return DetectCutCandidatesUseCase(
         reports=GeoJsonDiscrepancyReportReader(derived_dir / "discrepancias" / "interno"),
-        providers=[provider],
+        providers=providers,
         sink=GeoJsonCutCandidateWriter(output_dir),
     )
 
