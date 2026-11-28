@@ -1040,3 +1040,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: la «Última actualización» de un texto consolidado del BOE sale de la página `act.php?id=…`, no del atributo `fecha_actualizacion` del XML (`xml.php?id=…`), que es de la ficha y cambia sin que cambie el texto. En el XML, el artículo es un `<p class="articulo">` seguido de `<p class="parrafo">` (sin bloques): se unen con salto de línea y no se corrige ninguna errata.
   - **Aplica a**: implementación (nuevas citas del catálogo de #187).
+## [2026-11-28] Historia #189 — Bloque «Normativa aplicable»
+
+- **Lección**: un texto público fijo que acompaña a datos de lugar (aquí «este tramo») no se valida con el filtro de palabras vetadas de los datos, sino con una huella sha256 del texto aprobado (`TextValidation`, patrón de #16). El test de «sin lugares» comprueba los **campos** del bloque (lista cerrada) y que el texto dependa solo del catálogo, no que la palabra «tramo» no aparezca: el texto aprobado la lleva.
+  - **Aplica a**: implementación (textos fijos aprobados por el fundador).
+- **Lección**: una función pura que devuelve `None` cuando no hay contenido deja la decisión de omitir la sección a quien la monta (#107); nunca devolver un bloque con solo el texto fijo.
+  - **Aplica a**: implementación y arquitecto (secciones opcionales del dossier).
