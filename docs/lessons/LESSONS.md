@@ -1035,3 +1035,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: una tabla de datos del visor lleva `<caption>` con el título y `th scope="row"` por fila, con `table-layout: fixed` y `overflow-wrap: anywhere` para no desbordar en la hoja móvil. Si el fichero ya trae todo el texto redactado (valor, año, atribución, aviso), el controlador solo copia la lista blanca y la vista no añade rótulos de columna nuevos: así no hay texto público sin validar.
   - **Aplica a**: implementación (tablas y fichas nuevas del visor).
+
+## [2026-11-28] Historia #188 — Contenido del catálogo normativo
+
+- **Lección**: la «Última actualización» de un texto consolidado del BOE sale de la página `act.php?id=…`, no del atributo `fecha_actualizacion` del XML (`xml.php?id=…`), que es de la ficha y cambia sin que cambie el texto. En el XML, el artículo es un `<p class="articulo">` seguido de `<p class="parrafo">` (sin bloques): se unen con salto de línea y no se corrige ninguna errata.
+  - **Aplica a**: implementación (nuevas citas del catálogo de #187).
