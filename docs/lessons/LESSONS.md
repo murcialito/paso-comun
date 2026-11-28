@@ -1052,3 +1052,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (textos fijos aprobados por el fundador).
 - **Lección**: una función pura que devuelve `None` cuando no hay contenido deja la decisión de omitir la sección a quien la monta (#107); nunca devolver un bloque con solo el texto fijo.
   - **Aplica a**: implementación y arquitecto (secciones opcionales del dossier).
+
+## [2026-11-28] Historia #191 — Comprobaciones de texto del dossier
+
+- **Lección**: al excluir el valor de los `src` de imágenes incrustadas antes de buscar texto, no se deja el atributo vacío: la regla de recursos externos revisa el mismo `src` y lo vería como «no es una imagen incrustada». Se sustituye el base64 por el prefijo admitido (`data:image/png;base64,`), que sigue pasando la regla de recursos y ya no puede dar falsos positivos de referencia, teléfono o palabra vetada.
+  - **Aplica a**: implementación (filtros que transforman el HTML antes de varias reglas).
+- **Lección**: detectar una referencia catastral con espacios o guiones no puede unir ventanas de palabras cualesquiera («28043 Colmenar de Oreja» suma 20 caracteres con letras y dígitos). Se unen solo fichas contiguas separadas por espacios o guiones y se exige que la unión case entera con la forma estricta de 14 o 20 caracteres.
+  - **Aplica a**: implementación (detectores de identificadores en texto libre).
