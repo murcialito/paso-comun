@@ -13,6 +13,7 @@ from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.public_candidate_card import (
     MissingCatastroDateError,
+    UncitedCatastroSignalError,
     build_candidate_card,
 )
 
@@ -90,3 +91,47 @@ def test_uso_interno_conserva_la_fuente_no_verificada() -> None:
     interna = build_candidate_card(cand, for_publication=False)
     assert len(interna.sources) == 1
     assert interna.omission_notice is None
+
+
+_ZONING = SignalRef("limite_poligono_catastral", 1, "existencia_previa")
+
+
+def test_corroboracion_de_catastro_sin_parcela_no_camino_no_da_ficha() -> None:
+    # Historia #218 (ADR 0062 §6): la confianza la sube Catastro y no hay texto que lo cite.
+    base = candidate(with_signal=False)
+    uncited = dataclasses.replace(
+        base,
+        signals=(
+            SignalSupport(_ZONING, 0.6, 0.0, (_catastro(27, "catastro_wfs_cp_zoning"),)),
+            *base.signals,
+        ),
+    )
+    with pytest.raises(UncitedCatastroSignalError, match="parcela_no_camino"):
+        build_candidate_card(uncited)
+    with pytest.raises(MissingCatastroDateError):
+        build_candidate_card(uncited, for_publication=False)
+
+
+def test_corroboracion_sin_procedencia_de_catastro_no_bloquea() -> None:
+    base = candidate(with_signal=False)
+    other = dataclasses.replace(
+        base, signals=(SignalSupport(_ZONING, 0.6, 0.0, ()), *base.signals)
+    )
+    assert build_candidate_card(other).text == build_candidate_card(base).text
+
+
+def test_corroboracion_con_parcela_no_camino_no_cambia_el_texto() -> None:
+    cited = candidate(provenance=(_catastro(26),))
+    with_zoning = dataclasses.replace(
+        cited,
+        signals=(
+            SignalSupport(_ZONING, 0.6, 0.0, (_catastro(28, "catastro_wfs_cp_zoning"),)),
+            *cited.signals,
+        ),
+    )
+    card, reference = build_candidate_card(with_zoning), build_candidate_card(cited)
+    assert (card.text, card.warning, card.sources) == (
+        reference.text,
+        reference.warning,
+        reference.sources,
+    )

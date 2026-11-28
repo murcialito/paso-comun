@@ -481,3 +481,38 @@ def test_discrepancias_y_convergencia_leen_las_mismas_capas(tmp_path: Path) -> N
         "catastro_vt": tmp_path / "catastro_caminos",
     }
     assert reader._complements == {"ign_red_transporte": tmp_path / "camino_asfaltado"}
+
+
+# --- `candidatos-corte` con la corroboración de polígonos (historia #218) ----------------
+
+
+def test_cached_zones_sin_red_es_tesela_sin_datos(tmp_path: Path) -> None:
+    from parcel_intel.adapters.catastro.zoning_adapter import CatastroZoningAdapter
+    from parcel_intel.adapters.raw_cache import CachedRawFetcher
+    from parcel_intel.ports.errors import CadastralServiceError
+
+    def no_network(url: str, params: dict[str, str]) -> bytes:
+        raise AssertionError("sin red")
+
+    fetcher = CachedRawFetcher(no_network, tmp_path, lambda: date(2026, 11, 28), offline=True)
+    zones = main._CachedZones(CatastroZoningAdapter(fetcher))
+    with pytest.raises(CadastralServiceError, match="sin red"):
+        zones.get_zones_in_bbox((0.0, 0.0, 900.0, 900.0))
+
+
+def test_candidatos_corte_inyecta_la_corroboracion_salvo_que_se_quite(tmp_path: Path) -> None:
+    from tests.cut_signal_support import Boundaries
+
+    def build(with_zoning: bool) -> list[str]:
+        use_case = main.build_cut_candidate_use_case(
+            tmp_path,
+            tmp_path / "salida",
+            tmp_path / "raw",
+            True,
+            boundaries=Boundaries((0.0, 0.0, 900.0, 900.0)),
+            with_zoning=with_zoning,
+        )
+        return [provider.signal.identifier for provider in use_case._providers]
+
+    assert build(True) == ["parcela_no_camino", "limite_poligono_catastral"]
+    assert build(False) == ["parcela_no_camino"]
