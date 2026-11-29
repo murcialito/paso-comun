@@ -4,12 +4,15 @@ import dataclasses
 import re
 
 from parcel_intel.domain.dossier import DOSSIER_MAX_BYTES, DossierImageSeries, DossierImageWindow
-from parcel_intel.domain.dossier_render import DOSSIER_CSS, render_dossier
+from parcel_intel.domain.dossier_render import DOSSIER_CSS, INVENTORY_CSS, render_dossier
 from tests.fixtures.dossier.sintetico import (
     dossier_sintetico,
     identificacion_sintetica,
     imagen,
+    inventario_completo,
+    inventario_minimo,
     mapa_sintetico,
+    serie_sintetica,
 )
 
 
@@ -78,3 +81,64 @@ def test_la_fecha_de_generacion_no_depende_del_reloj() -> None:
     a = render_dossier(dossier_sintetico(generated_on=date(2030, 1, 9)))
     assert a.count('<time datetime="2030-01-09">09/01/2030</time>') == 2
     assert dataclasses.replace(dossier_sintetico()).generated_on == date(2026, 11, 28)
+
+
+# --- Ficha de inventario (historia #289) -------------------------------------------
+def _ids(document: str) -> list[str]:
+    return re.findall(r'<section id="([a-z]+)"', document)
+
+
+def test_orden_de_secciones_con_y_sin_inventario() -> None:
+    without = render_dossier(dossier_sintetico())
+    assert _ids(without) == ["identificacion", "ficha", "imagenes", "aviso", "procedencia"]
+    with_sheet = render_dossier(dossier_sintetico(inventory=inventario_minimo()))
+    assert _ids(with_sheet) == [
+        "identificacion",
+        "ficha",
+        "inventario",
+        "imagenes",
+        "aviso",
+        "procedencia",
+    ]
+
+
+def test_css_del_inventario_solo_con_ficha() -> None:
+    without = render_dossier(dossier_sintetico())
+    assert INVENTORY_CSS not in without
+    assert f"<style>\n{DOSSIER_CSS}\n</style>" in without
+    with_sheet = render_dossier(dossier_sintetico(inventory=inventario_minimo()))
+    assert f"<style>\n{DOSSIER_CSS}\n{INVENTORY_CSS}\n</style>" in with_sheet
+    assert "url(" not in INVENTORY_CSS and "@import" not in INVENTORY_CSS
+    assert ".casilla { break-inside: avoid; }" in INVENTORY_CSS
+
+
+def test_casillas_y_leyenda() -> None:
+    document = render_dossier(dossier_sintetico(inventory=inventario_minimo()))
+    assert document.count('<dd class="casilla">') == 10
+    assert document.count('<p class="leyenda">a rellenar tras la visita</p>') == 1
+
+
+def test_fotografia_aerea_con_y_sin_serie() -> None:
+    with_series = render_dossier(
+        dossier_sintetico(images=serie_sintetica(), inventory=inventario_completo())
+    )
+    assert "<p>Las imágenes del tramo están en la sección «Serie de imágenes» de este" in (
+        with_series
+    )
+    no_series = render_dossier(dossier_sintetico(inventory=inventario_completo()))
+    section = re.search(r'<section id="inventario">(.*?)</section>', no_series, re.DOTALL)
+    assert section is not None
+    assert "<p>Este documento no incluye serie de imágenes del tramo.</p>" in section.group(1)
+    # La imagen no se duplica: una sola aparición del data URI por imagen de la serie.
+    total = sum(len(w.images) for w in serie_sintetica().windows)
+    assert with_series.count("data:image/") == total
+
+
+def test_documentacion_repite_fuentes_sin_url() -> None:
+    dossier = dossier_sintetico(inventory=inventario_minimo())
+    document = render_dossier(dossier)
+    section = re.search(r'<section id="inventario">(.*?)</section>', document, re.DOTALL)
+    assert section is not None
+    for source in dossier.card.sources:
+        assert source.url not in section.group(1)
+        assert source.source in section.group(1)

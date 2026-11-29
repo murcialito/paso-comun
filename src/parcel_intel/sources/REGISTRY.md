@@ -381,6 +381,24 @@ Los **tres** documentos se descargaron con `curl` (HTTP 200) y se leyeron entero
 
 **5. Estado de desbloqueo (CA4).** La licencia sí permite publicar derivados con atribución, así que no hace falta comentario en #196 ni bloquear las historias de derivar y publicar. Queda como condición previa de ellas leer la tabla `scne.es/productos.html` para fijar la cadena de atribución exacta.
 
+**6. Lectura de la tabla de productos del SCNE y publicación (historia #251, ADR 0072, leída el 2026-11-29).** `http://www.scne.es/tablaProductos.php` (con `WebFetch`; los primeros 100.000 de 113.949 caracteres, la fila está en esa parte): producto «Hidrografía» («Elementos de hidrografía, tanto naturales como artificiales, y red hidrográfica, con cobertura nacional escala 1:5000»), identificador `IGR_HIDROGRAFIA v1`, fecha `2023`, atribución variante 1 `IGR_HIDROGRAFIA v1 2023 CC-BY 4.0 scne.es`. La variante 2 (lista de productores, empieza por «Instituto Geográfico Nacional, Comunidad Autónoma de Andalucía, Comunidad Autónoma de Aragón, Dirección General del Agua…») no se devuelve entera: **no se usa**. Que `watercourse` es este producto: `https://api-features.idee.es/collections/watercourse?f=json` enlaza el registro `spaignHIDROGRAFIA_IGR` del CSW de IDEE («Hidrografia de España»). **Discrepancia anotada**: el metadato declara la licencia «IGR-HY CC BY 4.0 SCNE» y la tabla `IGR_HIDROGRAFIA v1`; el PDF de la licencia remite a la tabla para los valores, así que se usa la tabla (mismo criterio que `IGR-RT` en #24). Atribución fijada: `Obra derivada de IGR_HIDROGRAFIA v1 2023 CC-BY 4.0 scne.es`, literal de `NOTICE` y de `WATERCOURSE_EASEMENT_ATTRIBUTION`. Si el fundador prefiere la variante 2 con solo los productores de Madrid, se cambian la constante, `NOTICE` y `site/config.js`.
+
+`publicar-capas --capa servidumbre_cauces --ambito` publica `site/datos/servidumbre_cauces/<ine>.geojson` en EPSG:4326 con su `.procedencia.json`. Propiedades por feature: solo `nombre`, `anchura_usada`, `ancho_m` y `ficha`; la colección lleva `capa`, `municipio`, `nombre_municipio`, `atribucion`, `aviso`, `metodo` y `procedencia`. El sidecar lleva `metadatos_licencia` (resumen, linaje y restricciones de acceso con la atribución, condición (b) de #247). Un municipio sin cauces es una colección vacía en el derivado (ADR 0072) y no se publica.
+
+**Datos reales publicados el 2026-11-29 (#354, CA11).** Descarga real de IDEE (`servidumbre-cauces-municipios --ambito`, caché en `data/raw`) y `publicar-capas --capa servidumbre_cauces --ambito`. Ningún fichero pasa de 3.000.000 bytes y ninguno se simplificó. Volver a publicar no cambia `git status`.
+
+| Municipio | Franjas | Bytes | Simplificado | Ids reparados |
+| --- | --- | --- | --- | --- |
+| 28043 Colmenar de Oreja | 280 | 1.022.538 | no | `28043-25`, `28043-277` |
+| 28013 Aranjuez | 298 | 988.690 | no | `28013-128` |
+| 28052 Chinchón | 445 | 2.743.929 | no | — |
+| 28019 Belmonte de Tajo | 18 | 77.103 | no | — |
+| 28170 Villaconejos | 19 | 97.943 | no | — |
+| 28180 Villarejo de Salvanés | 145 | 683.157 | no | — |
+| 28157 Valdelaguna | 142 | 1.068.353 | no | — |
+
+Los siete municipios del ámbito tienen cauces: ninguno sale «capa vacía» con los datos reales. Los ids `<ine>-<k>` no son estables entre descargas.
+
 **Endpoint real:**
 
 | Endpoint | URL | Verificación |
@@ -652,6 +670,7 @@ Historia #35, ADR 0030. Petición real repetida el 2026-11-26 (la primera, el 20
 | Catastro (INSPIRE) | Vectorial | Se actualiza 2 veces al año según la página INSPIRE de Catastro (`asumido`, no comprobado contra datos) | Licencia propia v1.0 de julio de 2016. **No es CC BY** (`confirmado`, ver más abajo) | **Interno**. Solo se puede publicar un producto **transformado**, y nunca con el nombre "cartografía catastral" |
 | Vías pecuarias (IDEM) | Polígonos de franja (historia 0014) | Ficha de datos.gob.es con fecha de modificación **2014-11-29**. No consta fecha de digitalización por tramo | CC BY 4.0 Comunidad de Madrid (declarada en el `GetCapabilities` del WMS `Zonas`; ningún documento de licencia aparte) | **Publicar**, con atribución y con el aviso de que es cartografía informativa, no un deslinde |
 | Montes de utilidad pública (IDEM, `Zonas:IDEM_MA_MONTES_UP`) | Polígonos (solo anillos exteriores) | Sin fecha por monte (IDEM no la publica). Descargada el 2026-11-27 (#220) y el 2026-11-29 (#224) | CC BY 4.0 Comunidad de Madrid (`AccessConstraints` del workspace `Zonas`, `confirmado` en #220) | **Publicar** (#224, ADR 0067), con la atribución «CC BY 4.0 Comunidad de Madrid» y el aviso «cartografía informativa del catálogo de montes de utilidad pública». Sin ningún campo de titularidad |
+| Hidrografía del IGN (zona de servidumbre aproximada de los cauces, `watercourse` de IDEE) | Polígonos derivados de líneas (eje + semianchura + 5 m), solo anillos exteriores | Descarga paginada de #257; la fecha de descarga consta en la procedencia de cada fichero | CC BY 4.0 del IGN (`confirmado` en #247; tabla del SCNE leída el 2026-11-29 en #251) | **Publicar** (#251, ADR 0072) como capa de contexto, con la atribución «Obra derivada de IGR_HIDROGRAFIA v1 2023 CC-BY 4.0 scne.es» y el aviso «zona de servidumbre aproximada de las márgenes de los cauces; no es deslinde ni afirma nada sobre ninguna finca». No entra en el kit de campo |
 | PNOA LiDAR | 3.ª cobertura: densidad nominal de 5 puntos/m² (`asumido`, especificación del IGN) | **3.ª cobertura volada en 2024** sobre Colmenar (`confirmado` por la capa `infoExpeditasLIDAR`) | CC BY 4.0 (`asumido`: producto del CNIG cubierto por la orden del IGN, sin cita específica) | **Interno** de momento; su utilidad para detectar cierres está sin demostrar |
 | Ortofoto propia de la Comunidad de Madrid (IDEM `srvimagen2`) | 50 cm publicada (original de 30 cm reservado a la Comunidad y los ayuntamientos) | 2019, junio-julio (`confirmado`). El visor de IDEM nombra una capa "2025-CT-25cm" que no aparece en el `GetCapabilities` global (`bloqueado`) | Sin verificar | **No usar** hasta verificarla. Una ortofoto de 2025 a 25 cm sería más reciente que la del PNOA |
 | BOE — texto consolidado de la legislación citada | Texto (artículos) | Cada texto consolidado declara su «Última actualización» (Ley 3/1995: 23/12/2009, `confirmado` el 2026-11-27) | Condiciones de reutilización del BOE, aviso legal leído el 2026-11-27 (`confirmado`, sección «BOE», historia #187) | **Publicar** el texto literal de artículos, con la atribución del ADR 0060 (fuente, enlace, fechas y aviso de texto informativo) |
