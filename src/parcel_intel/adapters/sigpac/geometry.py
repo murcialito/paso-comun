@@ -3,8 +3,11 @@
 
 1. Clasificar por área con signo (convención Shapefile): horario = exterior, antihorario =
    hueco. Sin ningún anillo horario, todos son exteriores y el recinto queda reparado.
-2. Cada hueco va al exterior de menor área que contiene su `representative_point()`; un
-   hueco huérfano pasa a exterior y el recinto queda reparado.
+2. Cada hueco va al exterior de menor área que **cubre el hueco entero**; si ninguno lo cubre,
+   al de menor área que contiene su `representative_point()`; un hueco huérfano pasa a
+   exterior y el recinto queda reparado. (Solo el punto representativo, como decía el diseño,
+   asigna mal un hueco que rodea una isla anidada del mismo registro: el punto cae en la isla.
+   Desviación anotada en el ADR 0069.)
 3. Reproyectar con un único `Transformer` EPSG:4258 → EPSG:25830, `always_xy=True`.
 4. Si el `MultiPolygon` es válido, tal cual; si no, `make_valid` y solo las partes de
    dimensión 2, reparado. Sin ninguna parte, el recinto no es reparable.
@@ -90,12 +93,19 @@ def build_enclosure_geometry(rings: tuple[RawRing, ...]) -> EnclosureGeometry:
     exterior_polygons = [Polygon(ring) for ring in exteriors]
     assigned: list[list[RawRing]] = [[] for _ in exteriors]
     for hole in holes:
-        point = Polygon(hole).representative_point()
+        hole_polygon = Polygon(hole)
         containing = [
             (abs(_signed_area(exteriors[i])), i)
             for i, polygon in enumerate(exterior_polygons)
-            if polygon.contains(point)
+            if polygon.covers(hole_polygon)
         ]
+        if not containing:
+            point = hole_polygon.representative_point()
+            containing = [
+                (abs(_signed_area(exteriors[i])), i)
+                for i, polygon in enumerate(exterior_polygons)
+                if polygon.contains(point)
+            ]
         if containing:
             assigned[min(containing)[1]].append(hole)
         else:

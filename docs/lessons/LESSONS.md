@@ -1144,3 +1144,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (tests de tablas de resolución con desempate por clave secundaria).
 - **Lección**: los heredocs largos con Python dentro y las redirecciones `>>` a ficheros del repo se deniegan en la sesión del agente («Parser aborted», «needs approval»). Para sustituciones en varios ficheros, escribe el script con `Write` en `/tmp/...` y ejecútalo con `uv run python /tmp/...`. Para añadir código a un fichero, usa `Edit`.
   - **Aplica a**: implementación.
+
+## [2026-11-29] Historia #239 — Recintos SIGPAC como capa interna
+
+- **Lección**: una fixture de «geometría degenerada» en grados no sigue degenerada tras reproyectar. Cuatro puntos alineados sobre un paralelo dejan de estarlo en UTM y salen como un triángulo finísimo válido, así que el recinto «no reparable» no se descartaba. Para que siga sin área en cualquier CRS, el anillo va y vuelve sobre los mismos vértices (A, B, C, B, A).
+  - **Aplica a**: implementación (fixtures de geometrías inválidas que pasan por una reproyección).
+- **Lección**: asignar un hueco al exterior más pequeño que contiene su `representative_point()` falla con islas anidadas en el mismo registro (exterior, hueco, isla con su propio hueco): el punto del hueco grande cae dentro de la isla. Se comprueba primero que el exterior cubra el hueco entero (`covers`) y el punto queda como alternativa. En el dato real del ámbito las dos reglas dieron los mismos bytes: el caso solo lo destapó un test sintético anidado.
+  - **Aplica a**: arquitecto e implementación (reconstrucción de polígonos con huecos desde anillos sueltos: Shapefile, GML).
+- **Lección**: `monkeypatch.setattr(cli, "f", envoltorio)` dentro de un ayudante que se llama varias veces en el mismo test envuelve la versión ya parcheada en la segunda llamada (`unexpected keyword argument`). El original se guarda a nivel de módulo (`BUILD_LAYERS = cli.f`) antes de cualquier parche.
+  - **Aplica a**: implementación (tests de CLI que inyectan un `http_get` falso en la composition root).
+- **Lección**: el diseño citaba «ADR 0052», que ya existía en `main`; el siguiente libre, mirando también las PR abiertas (0064 de #104), era el 0069. El ADR lleva la correspondencia para que #241 y #245 no citen el equivocado.
+  - **Aplica a**: refinador y arquitecto (al redactar issues hijas, citar «el ADR de #239», no un número).
