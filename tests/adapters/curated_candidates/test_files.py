@@ -233,10 +233,21 @@ def test_lector_combina_heredadas_por_revisora_y_politica(tmp_path: Path) -> Non
     assert found.roster.double_required()
 
 
+def _distingue_mayusculas(directory: Path) -> bool:
+    """¿El sistema de ficheros de `directory` distingue `a` de `A`? En macOS (APFS por defecto)
+    no: `Revisora-A.json` sobrescribe `revisora-a.json` y nunca hay dos ficheros."""
+    (directory / "sonda-mayusculas").write_text("", encoding="utf-8")
+    return not (directory / "SONDA-MAYUSCULAS").exists()
+
+
 def test_dos_ficheros_de_la_misma_revisora_sin_candidato_comun(tmp_path: Path) -> None:
     files = CuratedCandidateReviewFiles(tmp_path)
     directory = tmp_path / INE / "revisiones"
     directory.mkdir(parents=True)
+    if not _distingue_mayusculas(tmp_path):
+        # El caso solo existe en un disco que distingue mayúsculas (Linux, el CI). En uno que no
+        # las distingue, git solo saca uno de los dos ficheros y el lector no puede ver el choque.
+        pytest.skip("el sistema de ficheros no distingue mayúsculas: no puede haber dos ficheros")
     (directory / "revisora-a.json").write_text(json.dumps(_doc(_entry())), encoding="utf-8")
     other = _entry(candidate_id="f" * 16, reviewed_by="Revisora-A")
     (directory / "Revisora-A.json").write_text(json.dumps(_doc(other)), encoding="utf-8")
