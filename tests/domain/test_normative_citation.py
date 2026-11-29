@@ -139,7 +139,7 @@ def test_payload_y_huella_coinciden_con_el_oraculo_independiente() -> None:
 def test_catalogo_vacio_y_por_fuente() -> None:
     catalog = build_catalog(1, [])
     assert catalog.citations == ()
-    assert len(catalog.by_source()) == 5
+    assert len(catalog.by_source()) == 6  # seis fuentes desde #221 (minutas)
     assert catalog.fingerprint == generar.catalog_fingerprint(1, [])
 
 

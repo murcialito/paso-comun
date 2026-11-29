@@ -1,5 +1,5 @@
-"""Trazado histórico vectorizado de una planimetría del IGN o del MTN50 —
-historia #19, ADR 0026.
+"""Trazado histórico vectorizado de una planimetría del IGN, del MTN50 o de una
+minuta del MTN50 — historia #19, ADR 0026 (minutas: historia #221, ADR 0066).
 
 Un `HistoricTrail` es un camino digitalizado a mano sobre un documento
 georreferenciado. Nace `proposed` y solo `approve`/`reject` lo revisan; solo
@@ -10,18 +10,34 @@ titularidad, referencia catastral ni parcela. Se *convierte* al trazado común
 
 import math
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime
+from types import MappingProxyType
 from typing import Literal, get_args
 
 from parcel_intel.domain.geometry import LineGeometry
 from parcel_intel.domain.provenance import Provenance
+from parcel_intel.domain.trail import SourceKind
 
 ReviewStatus = Literal["proposed", "approved", "rejected"]
 # "year": la fecha es genérica de la serie y solo vale como año (Chinchón,
 # `1870-01-01`, REGISTRY.md "Planimetrías del IGN por municipio").
 DatePrecision = Literal["day", "year"]
-HistoricDocumentKind = Literal["planimetria", "mtn50"]
+# "minuta_mtn50": minutas del MTN50 («catastrones») del IGN, 1:25.000, 1943-1964
+# en el ámbito (historia #221, ADR 0066).
+HistoricDocumentKind = Literal["planimetria", "mtn50", "minuta_mtn50"]
+
+HISTORIC_SOURCE_KIND: Mapping[HistoricDocumentKind, SourceKind] = MappingProxyType(
+    {
+        "planimetria": "planimetria_historica",
+        "mtn50": "mtn50_historico",
+        "minuta_mtn50": "minuta_mtn50_historica",
+    }
+)
+"""Correspondencia única tipo de documento -> fuente de trazado (#22). La conversión
+`HistoricTrail` -> `Trail` (ADR 0026, decisión 3), cuando llegue, la usa; nadie más
+la reescribe (ADR 0066)."""
 
 METRIC_SRID = 25830
 

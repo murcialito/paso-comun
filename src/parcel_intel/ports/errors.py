@@ -238,6 +238,20 @@ class TrailLayerUnavailableError(Exception):
         self.reason = reason
 
 
+class PublicUtilityForestLayerUnavailableError(Exception):
+    """No hay capa derivada de montes de utilidad pública para ese municipio (historia
+    #224, ADR 0067). Significa solo "no hay fichero"; un fichero que existe y no vale es
+    un fallo real del adapter, nunca "ausente"."""
+
+    def __init__(self, municipality_code: str, reason: str) -> None:
+        super().__init__(
+            f"Sin capa de montes de utilidad pública para el municipio {municipality_code}: "
+            f"{reason}"
+        )
+        self.municipality_code = municipality_code
+        self.reason = reason
+
+
 class TrailLayerFileError(Exception):
     """El fichero de una capa derivada existe pero no es válido (historia #315). `source` es
     el `SourceKind`. Vive aquí porque `publicar-candidatos` lo captura en `application/`,
@@ -282,13 +296,36 @@ class CutCandidateFileError(Exception):
         self.detail = detail
 
 
+class NetworkPriorityFileError(Exception):
+    """El informe de prioridad de red existe pero no se puede leer o no cumple el
+    formato -- historia #212, ADR 0065. No equivale a «sin fichero» (`None`)."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Informe de prioridad de red no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
 class CandidateReviewFileError(Exception):
-    """El fichero de revisión de candidatos (`curated/candidatos/<ine>/revision.json`)
-    no cumple el formato -- historia #168, ADR 0047. Se rechaza entero. El detalle
-    nombra campos, posiciones y `candidate_id` ya validados; nunca el valor rechazado."""
+    """Un fichero de revisión de candidatos no cumple el formato -- historias #168 y
+    #237, ADR 0047 y su enmienda: `curated/candidatos/<ine>/revision.json`,
+    `curated/candidatos/<ine>/revisiones/<usuario>.json` o
+    `curated/candidatos/revisoras.json`. Se rechaza entero. El detalle nombra campos,
+    posiciones y `candidate_id` ya validados; nunca el valor rechazado."""
 
     def __init__(self, path: str, detail: str) -> None:
         super().__init__(f"Fichero de revisión de candidatos no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
+class YearObservationFileError(Exception):
+    """El fichero de observaciones por vuelo (`curated/candidatos/<ine>/observaciones.json`)
+    no cumple el formato -- historia #252, ADR 0063. Se rechaza entero. El detalle nombra
+    campos, posiciones y `candidate_id` ya validados; nunca el valor rechazado."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Fichero de observaciones por vuelo no válido {path}: {detail}")
         self.path = path
         self.detail = detail
 
@@ -325,6 +362,16 @@ class ComparisonManifestFileError(Exception):
         super().__init__(f"Manifiesto de imágenes de comparación no válido {path}: {detail}")
         self.path = path
         self.detail = detail
+
+
+class ComparisonImageUnavailableError(Exception):
+    """Una imagen del manifiesto de comparación no está en la caché cruda o no coincide con
+    su sha256 -- historia #193. Nombra la franja y el motivo, nunca la ruta ni la URL."""
+
+    def __init__(self, slot: str, reason: str) -> None:
+        super().__init__(f"imagen de la franja {slot}: {reason}")
+        self.slot = slot
+        self.reason = reason
 
 
 class MeasurementReportUnavailableError(Exception):
@@ -490,3 +537,46 @@ class PrivateDataArchiveError(Exception):
     def __init__(self, reason: str) -> None:
         super().__init__(f"archivo tar no válido: {reason}")
         self.reason = reason
+
+
+class DossierSinkError(Exception):
+    """No se pudo escribir el fichero de un dossier -- historia #192. El mensaje no
+    incluye rutas ni contenido, solo el motivo."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"No se pudo escribir el dossier: {reason}")
+        self.reason = reason
+
+
+class SigpacSourceUnavailableError(Exception):
+    """Un recurso SIGPAC no está en la caché cruda con el modo sin red -- historia #239.
+    `resource` es «feed de servicio», «feed del municipio» o «ZIP»; el mensaje dice cuál falta
+    y su URL (CA3)."""
+
+    def __init__(self, ine_code: str, resource: str, url: str) -> None:
+        super().__init__(f"SIGPAC {ine_code}: falta en la caché el {resource} ({url})")
+        self.ine_code = ine_code
+        self.resource = resource
+        self.url = url
+
+
+class SigpacMunicipalityNotListedError(Exception):
+    """Los feeds ATOM de SIGPAC no permiten resolver el ZIP de un municipio: el feed de
+    servicio no lo lista, el código del título no coincide, el feed del municipio no trae
+    exactamente un enlace Shapefile o un enlace sale de la IDEM -- historia #239 (CA4)."""
+
+    def __init__(self, ine_code: str, detail: str) -> None:
+        super().__init__(f"SIGPAC {ine_code}: {detail}")
+        self.ine_code = ine_code
+        self.detail = detail
+
+
+class SigpacFormatError(Exception):
+    """El ZIP SIGPAC no tiene la forma esperada (miembros, `.prj` que no es ETRS89
+    geográficas, tipo de forma, número de registros, campo `USO_SIGPAC`, tamaño) --
+    historia #239. El mensaje nunca repite valores del DBF."""
+
+    def __init__(self, ine_code: str, detail: str) -> None:
+        super().__init__(f"SIGPAC {ine_code}: formato no válido: {detail}")
+        self.ine_code = ine_code
+        self.detail = detail

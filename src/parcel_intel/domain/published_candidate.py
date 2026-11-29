@@ -15,7 +15,7 @@ conoce EPSG:4326: el tramo sigue en EPSG:25830. Solo stdlib.
 import hashlib
 import json
 import math
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from types import MappingProxyType
@@ -28,6 +28,14 @@ from parcel_intel.domain.candidate_review import (
 from parcel_intel.domain.comparison_image import ComparisonManifest
 from parcel_intel.domain.convergence import ConvergenceTable
 from parcel_intel.domain.cut_candidate import CutCandidate
+from parcel_intel.domain.disappearance import (
+    DisappearanceInterval,
+    PublishedDisappearance,
+    YearObservation,
+    build_published_disappearance,
+    check_observations_current,
+    reconcile_candidate_observations,
+)
 from parcel_intel.domain.discrepancy_criterion import CriterionRef
 from parcel_intel.domain.discrepancy_policy import REDISTRIBUTABLE_SOURCES
 from parcel_intel.domain.geometry import MultiLineGeometry
@@ -236,6 +244,7 @@ class PublishedCandidate:
     provenance: Provenance  # la del trazado A (cumple HasProvenance para la puerta)
     comparison: PublishedComparison  # imágenes de comparación (#172, ADR 0049)
     convergence: PublishedConvergence  # tabla de convergencia (#315, ADR 0057), sin id interno
+    disappearance: PublishedDisappearance | None = None  # intervalo de desaparición (#253)
 
 
 @dataclass(frozen=True)
@@ -302,6 +311,19 @@ def public_candidate_id(candidate: CutCandidate) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
+def public_candidate_ids(approved: Sequence[CutCandidate]) -> dict[str, str]:
+    """`candidate_id` → id público (con el sufijo `-N` de colisión) de los aprobados
+    vigentes de un municipio, tomados en orden de `candidate_id` (ADR 0048 §4). Lo usan la
+    capa publicada y el dossier (#192) para que el id coincida con el del visor."""
+    seen: dict[str, int] = {}
+    ids: dict[str, str] = {}
+    for candidate in approved:
+        base = public_candidate_id(candidate)
+        seen[base] = seen.get(base, 0) + 1
+        ids[candidate.candidate_id] = base if seen[base] == 1 else f"{base}-{seen[base]}"
+    return ids
+
+
 def check_approved_publishable(state: CandidateReviewState, manifest: ComparisonManifest) -> None:
     """Las comprobaciones de #170 y #172 sobre los aprobados, sin la tabla de convergencia:
     revisiones vigentes, manifiesto utilizable, al menos un aprobado y, por aprobado,
@@ -352,6 +374,7 @@ def build_candidate_layer(
     manifest: ComparisonManifest,
     tables: Mapping[str, ConvergenceTable],
     table_failures: Mapping[str, str],
+    observations: Sequence[YearObservation] = (),
 ) -> CandidateLayerBuild:
     """Capa publicable con los candidatos aprobados vigentes de `state`, en orden de
     `candidate_id`.
@@ -370,7 +393,11 @@ def build_candidate_layer(
     La tabla de convergencia (#315, ADR 0057) sale de `tables`, por `candidate_id`, y se
     mira DESPUÉS de lo anterior, así que sus mensajes no cambian. Un aprobado sin tabla
     lanza `CandidateConvergenceMissingError` con el motivo de `table_failures`;
-    `ConvergenceNotPublishableError` si una tabla no pasa la barrera."""
+    `ConvergenceNotPublishableError` si una tabla no pasa la barrera.
+
+    Las observaciones por vuelo (#253, ADR 0063) se cruzan tras las comprobaciones de #170
+    y #172: `StaleYearObservationError` si alguna, de cualquier candidato del fichero, está
+    caducada o huérfana. Un aprobado con intervalo lleva `disappearance`; sin él, `None`."""
     code = state.municipality_code
     check_candidate_approvals_current(state)
     notes = check_comparison_manifest(manifest, code)
@@ -379,9 +406,15 @@ def build_candidate_layer(
         raise CandidatesNotPublishableError(code, "ningún candidato aprobado")
     items: list[PublishedCandidate] = []
     used: list[ConvergenceTable] = []
-    seen: dict[str, int] = {}
+    public_ids = public_candidate_ids(approved)
+    observed = reconcile_candidate_observations(
+        code, [c.candidate for c in state.candidates], manifest, observations
+    )
+    check_observations_current(observed)
+    results = {c.candidate_id: c.result for c in observed.candidates}
     for candidate in approved:
         card, comparison = _card_and_comparison(code, candidate, manifest)
+        result = results.get(candidate.candidate_id)
         table = tables.get(candidate.candidate_id)
         if table is None:
             raise CandidateConvergenceMissingError(
@@ -391,17 +424,19 @@ def build_candidate_layer(
             )
         convergence = publish_convergence(table)
         used.append(table)
-        base = public_candidate_id(candidate)
-        seen[base] = seen.get(base, 0) + 1
-        public_id = base if seen[base] == 1 else f"{base}-{seen[base]}"
         items.append(
             PublishedCandidate(
-                public_id=public_id,
+                public_id=public_ids[candidate.candidate_id],
                 stretch=candidate.stretch,
                 card=card,
                 provenance=candidate.subject.source.provenance,
                 comparison=comparison,
                 convergence=convergence,
+                disappearance=(
+                    build_published_disappearance(result)
+                    if isinstance(result, DisappearanceInterval)
+                    else None
+                ),
             )
         )
     content = PublishableLayer[PublishedCandidate](

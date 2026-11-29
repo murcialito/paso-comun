@@ -36,3 +36,21 @@ def test_clave_desconocida_es_error_no_none(tmp_path: Path) -> None:
     path.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(CutCandidateFileError):
         GeoJsonCutCandidateReader(tmp_path).get_report("28043")
+
+
+def test_existencia_previa_vale_en_una_senal_pero_no_como_condicion(tmp_path: Path) -> None:
+    # Historia #218 (ADR 0062): `existencia_previa` es una corroboración, nunca una condición.
+    GeoJsonCutCandidateWriter(tmp_path).write(sample_report())
+    path = tmp_path / "28043.geojson"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["features"][0]["properties"]["condiciones"] = ["existencia_previa"]
+    path.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(CutCandidateFileError):
+        GeoJsonCutCandidateReader(tmp_path).get_report("28043")
+
+    data["features"][0]["properties"]["condiciones"] = ["dentro_de_cierre"]
+    data["features"][0]["properties"]["senales"][0]["senal"]["condicion"] = "existencia_previa"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    # Una señal de corroboración como única señal: la entidad lo rechaza al leer.
+    with pytest.raises(CutCandidateFileError):
+        GeoJsonCutCandidateReader(tmp_path).get_report("28043")

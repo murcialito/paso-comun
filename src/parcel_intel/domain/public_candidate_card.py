@@ -94,6 +94,13 @@ class MissingCatastroDateError(ValueError):
     fecha de consulta: no se puede citar ni avisar, así que no se produce ficha."""
 
 
+class UncitedCatastroSignalError(MissingCatastroDateError):
+    """El candidato tiene una señal con procedencia de Catastro (p. ej. la corroboración
+    `limite_poligono_catastral`, ADR 0062) y no tiene `parcela_no_camino`, la única cuyo
+    texto aprobado cita a Catastro: su confianza está influida por Catastro y la ficha no
+    lo citaría, así que no se produce (ADR 0041 §2)."""
+
+
 @dataclass(frozen=True)
 class PublicCandidateCard:
     layer_name: str
@@ -149,6 +156,14 @@ def _latest_catastro_provenance(candidate: CutCandidate, support: SignalSupport)
     return max(entries, key=lambda item: item.retrieved_at)
 
 
+def _uses_catastro(candidate: CutCandidate) -> bool:
+    return any(
+        item.source.startswith(CATASTRO_PROVENANCE_PREFIX)
+        for support in candidate.signals
+        for item in support.provenance
+    )
+
+
 def _length(candidate: CutCandidate) -> int:
     for item in candidate.evidence:
         if item.name == LENGTH_MEASUREMENT:
@@ -165,6 +180,11 @@ def build_candidate_card(
     subject = candidate.subject.source
     publishable = not for_publication or _is_publishable(subject)
     support = _catastro_support(candidate)
+    if support is None and _uses_catastro(candidate):
+        raise UncitedCatastroSignalError(
+            f"El candidato {candidate.candidate_id} tiene una señal con datos de Catastro sin "
+            f"la señal {CATASTRO_SIGNAL_ID}: no hay texto aprobado que cite a Catastro."
+        )
     catastro = _latest_catastro_provenance(candidate, support) if support is not None else None
 
     values: dict[str, str] = {

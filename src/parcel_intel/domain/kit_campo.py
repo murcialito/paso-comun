@@ -42,7 +42,8 @@ ALLOWED_PROPERTIES: Mapping[KitLayerId, frozenset[str]] = MappingProxyType(
         # `convergencia` (#315, ADR 0057 §8) se admite y no se exporta.
         "discrepancias": _CARD_PROPERTIES
         | {"criterio", "descripcion_criterio", "tipo", "convergencia"},
-        "candidatos": _CARD_PROPERTIES | {"imagenes_comparacion", "convergencia"},
+        # `desaparicion` (#253, ADR 0063) también se admite y no se exporta.
+        "candidatos": _CARD_PROPERTIES | {"imagenes_comparacion", "convergencia", "desaparicion"},
     }
 )
 DEFAULT_NAME: Mapping[KitLayerId, str] = MappingProxyType(

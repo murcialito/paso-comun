@@ -37,7 +37,8 @@ from parcel_intel.application.cut_signals import CadastralParcelSignalProvider
 from parcel_intel.application.detect_cut_candidates import DetectCutCandidatesUseCase
 from parcel_intel.cli import main
 from parcel_intel.cli.main import AMBITO_HITO_INE
-from parcel_intel.domain.cut_method import BASE_COUNTERPARTS, CUT_METHOD
+from parcel_intel.domain.cut_method import BASE_COUNTERPARTS, CANDIDATE_ID_METHOD, CUT_METHOD
+from parcel_intel.domain.discrepancy_criterion import CriterionRef
 from parcel_intel.domain.geometry import Geometry
 from parcel_intel.domain.published_discrepancy import public_indicio_id
 from parcel_intel.domain.road_segment import RoadSurface
@@ -190,7 +191,9 @@ def test_ca4_candidatos_con_la_misma_contraparte(tmp_path: Path, salida: Path) -
     de Colmenar se miden en local (CA13)."""
     assert BASE_COUNTERPARTS == {"ign_red_transporte"}
     assert CUT_METHOD.identifier == "candidato_corte"
-    assert CUT_METHOD.version == 1
+    # #183 no movió el método (ADR 0050). Desde #218 (ADR 0062) `CUT_METHOD` es v2, pero el
+    # identificador de los candidatos sigue en la versión congelada de #183: sus ids no cambian.
+    assert CANDIDATE_ID_METHOD == CriterionRef("candidato_corte", 1)
 
     def candidates(discrepancy_dir: Path) -> list[Any]:
         port = ParcelsPort([parcel(ORDINARY, rect(449000, 4434000, 452000, 4440000))])

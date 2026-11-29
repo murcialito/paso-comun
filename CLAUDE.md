@@ -77,6 +77,16 @@ uv run python -m parcel_intel.cli.main vias-pecuarias-municipios --sin-red   # s
 # (Colmenar de Oreja) sale «sin montes» y no es fallo. Sin --municipio ni --ambito, el ámbito. Todo o nada: sale con 1 si falta algo en la caché o un límite.
 uv run python -m parcel_intel.cli.main montes-utilidad-publica-municipios [--municipio 28013 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/montes_utilidad_publica]
 
+# Capa INTERNA de recintos SIGPAC por municipio (historia #239, ADR 0069): feed ATOM de servicio → feed del municipio → ZIP Shapefile (los tres en la caché
+# cruda data/raw; la URL del ZIP sale siempre del feed y debe ser de https://idem.comunidad.madrid/), reproyectado de EPSG:4258 a 25830, en
+# data/derived/sigpac/<ine>.geojson. NUNCA se publica (licencia `asumido`, `redistribucion: solo_uso_interno`; `sigpac` no está en publicar-capas ni en el kit).
+# Lista blanca: geometría (con huecos y multipolígonos) y `uso_sigpac`, más `reparado`; ningún otro campo del DBF. El resumen cuenta reparados, con huecos,
+# usos vacíos o desconocidos y descartes por motivo (geometria_vacia, geometria_invalida_no_reparable, registro_borrado). Un municipio que falla no frena el lote
+# y sale con 1 (`FALLO <ine>: …`; con --sin-red dice qué falta: feed de servicio, feed del municipio o ZIP, con su URL); uno sin recintos es «sin recintos».
+# Sin --municipio ni --ambito sale con 1. Para una campaña nueva, borrar a mano sus entradas de la caché (REGISTRY.md).
+uv run python -m parcel_intel.cli.main sigpac-municipios --municipio 28043 [--municipio ...] [--sin-red] [--cache data/raw] [--salida data/derived/sigpac]
+uv run python -m parcel_intel.cli.main sigpac-municipios --ambito
+
 # Zona de servidumbre aproximada de los cauces por municipio (historia #250): colección `watercourse` de IDEE (descarga paginada y cacheada de #257), franja
 # «eje + semianchura + 5 m» (semianchura de `ancho_max`, o `ancho_min`, o 0; se anota en `anchura_usada`), recortada con el límite del IGN, en
 # data/derived/servidumbre_cauces/<ine>.geojson con procedencia (licencia CC BY 4.0, marca «Obra derivada de», método «no es deslinde»). Capa de contexto, no indicio;
@@ -109,6 +119,13 @@ uv run python -m parcel_intel.cli.main discrepancias --ambito                # l
 # con su .procedencia.json, e índice site/datos/indice.json. Sin red. Todo o nada: sale con 1 y no escribe si una capa falta o no es publicable.
 uv run python -m parcel_intel.cli.main publicar-capas --municipio 28043 [--municipio ...] [--capa vias_pecuarias|camino_actual]
 uv run python -m parcel_intel.cli.main publicar-capas --ambito
+# Montes de utilidad pública (historia #224, ADR 0067): `--capa montes_utilidad_publica` (sin --capa siguen siendo solo las dos de trazados) lee
+# data/derived/montes_utilidad_publica/<ine>.geojson (#220) y publica site/datos/montes_utilidad_publica/<ine>.geojson con solo codigo_monte, nombre,
+# fecha_dato y procedencia (lista blanca en el lector y en el sink; sin área ni titularidad). Un polígono que el redondeo invalida se repara de forma
+# determinista (`reparados tras redondear: <ids>` y `transformacion.poligonos_reparados`); si no se puede, sale con 1 nombrando capa, municipio e id.
+# Un municipio sin montes sale «capa vacía, no se publica». Capa ausente, corrupta o no redistribuible: sale con 1 con la pista
+# `regenera la capa con montes-utilidad-publica-municipios --sin-red` y no escribe nada.
+uv run python -m parcel_intel.cli.main publicar-capas --capa montes_utilidad_publica --ambito
 
 # Publicar la cobertura del visor (historia #185, ADR 0051): contornos de los municipios con datos en site/datos/cobertura.geojson
 # (EPSG:4326, solo ine y nombre, simplificados a 15 m) con su .procedencia.json, desde la caché cruda de límites del IGN. Volver a
@@ -161,8 +178,22 @@ uv run python -m parcel_intel.cli.main publicar-kit-campo-qfield --ambito
 # (#37, caché en data/raw/catastro) y escribe el fichero INTERNO data/derived/candidatos/interno/<ine>.geojson (EPSG:25830; deriva de Catastro: NUNCA se publica).
 # Un municipio sin informe de discrepancias se registra como «sin capas» (no escribe, no es fallo); uno que falla no frena el lote y hace salir con 1.
 # --sin-red: solo la caché; una tesela que falta deja la señal parcela_no_camino en sin_datos con su motivo. Sin --municipio ni --ambito sale con 1.
+# Corroboración (historia #218, ADR 0062, método candidato_corte@2): lee también los polígonos de `catastro-poligonos` (misma caché y rejilla) y la señal
+# `limite_poligono_catastral` (existencia_previa) sube la confianza, nunca crea un candidato; sin ellos sale `sin_datos` y los candidatos son los mismos.
+# El candidate_id sigue en candidato_corte@1 (congelado); las huellas de revisión caducan: renovarlas con `revision-candidatos` y volver a `medir-candidatos`.
 uv run python -m parcel_intel.cli.main candidatos-corte --municipio 28043 [--municipio ...] [--sin-red]
 uv run python -m parcel_intel.cli.main candidatos-corte --ambito
+
+# Prioridad de red de los candidatos a corte (historia #212, ADR 0065): orden INTERNO para revisar, no gravedad ni dictamen; no toca `confidence`,
+# el fichero de candidatos ni la huella de revisión. Lee data/derived/candidatos/interno/<ine>.geojson (#128), vias_pecuarias y la red del IGN
+# (camino_actual ∪ camino_asfaltado, ADR 0050) de --capas y el límite del IGN de la caché cruda, y escribe data/derived/prioridad_red/interno/<ine>.json
+# (lleva candidate_id: NUNCA se publica; nada va a site/). Grafo de piezas de 5 m: se bloquea el tramo y, si la red se parte, `une_partes` (+2) y +1 por
+# trozo aislado sin salida (`fondo_de_saco`; llegar al límite del término es salida); si no, `alternativa` o `sin_conexion` (0). Sin una capa o sin límite
+# (también un límite que falta en la caché con --sin-red) el municipio sale «sin datos» con su motivo (nunca 0) y se escribe igual; una capa vacía sí vale.
+# Sin fichero de candidatos: «sin candidatos», no escribe, no es fallo. Camino actual sin su fichero asfaltado (capa anterior a #183) o un fichero roto:
+# `FALLO <ine>: …`, el lote sigue y sale con 1. Sin --municipio ni --ambito sale con 1. No imprime trail_id ni procedencias. Sin LLM; sin red con --sin-red.
+uv run python -m parcel_intel.cli.main prioridad-red --municipio 28043 [--municipio ...] [--entrada data/derived/candidatos/interno] [--capas data/derived] [--salida data/derived/prioridad_red/interno] [--cache data/raw] [--sin-red]
+uv run python -m parcel_intel.cli.main prioridad-red --ambito --sin-red
 
 # Imágenes de comparación de los tramos de un municipio (historia #122, ADR 0042): descarga y comprueba las ortofotos en la caché cruda
 # data/raw y escribe el manifiesto INTERNO data/derived/comparacion/<ine>.json (URL canónica, sha256, atribución, píxeles del trazo). Entrada:
@@ -191,11 +222,29 @@ uv run python -m parcel_intel.cli.main imagenes-comparacion-indicios --ambito
 # editándolo en una PR; ningún agente marca aprobado ni rechazado) y el manifiesto de imagenes-comparacion. Sin red, sin base, no escribe nada.
 # Sale con 1 si hay aprobaciones caducadas, revisiones huérfanas o un municipio falla (fichero de revisión o manifiesto no válidos, código no
 # válido); un municipio sin fichero de candidatos sale «sin candidatos» y no es fallo. Sin --municipio ni --ambito sale con 1.
-uv run python -m parcel_intel.cli.main revision-candidatos --municipio 28043 [--municipio ...] [--curated curated/candidatos] [--entrada data/derived/candidatos/interno] [--comparacion data/derived/comparacion]
+uv run python -m parcel_intel.cli.main revision-candidatos --municipio 28043 [--municipio ...] [--curated curated/candidatos] [--entrada data/derived/candidatos/interno] [--comparacion data/derived/comparacion] [--prioridad data/derived/prioridad_red/interno]
+# Orden por prioridad de red (historia #215, ADR 0065): lee data/derived/prioridad_red/interno/<ine>.json (`prioridad-red`, #212; --prioridad) y lista los candidatos por `score` desc, luego `confidence` desc y `candidate_id` asc; cada línea añade `prioridad=<score> resultado=… pesos=…` y debajo la descripción y la evidencia (sin trail_id, nodos ni procedencias). Sin prioridad calculable (sin fichero, informe o candidato `sin_datos`, candidato ausente) va al final como `prioridad=sin prioridad (motivo)`; un score 0 es prioridad calculada. Un fichero roto falla ese municipio (exit 1). Solo cambia el orden de impresión: estados, huellas, caducidad y `confidence` no cambian; nada se escribe ni se publica. El resumen añade `sin_prioridad=N`.
 uv run python -m parcel_intel.cli.main revision-candidatos --ambito
+# Doble revisión (historia #237, ADR 0068): además de revision.json (que sigue valiendo como «revisión simple»), se leen curated/candidatos/<ine>/revisiones/<usuario>.json (una por revisora: solo aprobado/rechazado, reviewed_by = nombre del fichero) y curated/candidatos/revisoras.json (`{"revisoras": [...], "vigente_desde": "AAAA-MM-DD"}`; con dos o más, la doble es obligatoria; sin él, transición). Dos aprobaciones vigentes → aprobado; dos rechazos → rechazado; una y una → `en_disputa` (no publica, no caduca, no hace fallar el listado) hasta el desempate de `CANDIDATE_TIEBREAKERS`. Un fichero no válido falla el municipio sin repetir valores.
+# Concordancia entre revisoras (historia #242): solo en el listado interno, nunca en el sitio ni en `publicar-*`. Tras cada candidato aprobado/rechazado añade `revision=simple|doble|desempate` (`revision=-` si `en_disputa`) y una línea `  <usuario> <aprobado|rechazado> <reviewed_at>` por revisión decisiva (sin notas); el resumen añade `en_disputa=N` (las disputas se informan y NO hacen salir con 1). Por municipio imprime `concordancia <ine>: pares=N coinciden=K acuerdo=<%>` (o `no calculable (sin pares)`) y, por pareja de revisoras (orden alfabético), `kappa <A>+<B>: pares=… kappa=<valor|no calculable (sin variación)> a_aprobado=… a_rechazado=… b_aprobado=… b_rechazado=…`. Un candidato aporta un par con dos revisiones decisivas de dos personas (las dos primeras de `used`; el desempate no cuenta; las caducadas sí; las huérfanas no). Con pocos pares el kappa es poco fiable: mira los recuentos.
 # Código de inventario (historia #288, nota del ADR 0047): `revision-candidatos` también lee curated/candidatos/<ine>/inventario.json (código `COL-001` o
 # `COL-001-<nombre>` por candidate_id, asignado a mano; prefijo por municipio en `MUNICIPALITY_PREFIXES`) e imprime por tramo aprobado su código o «sin código»
 # y un resumen (asignados, sin_código, sobre_no_aprobados, huérfanos). Sale con 1 con códigos sobre tramos no aprobados, huérfanos o un fichero no válido; «sin código» no falla.
+
+# Observaciones por vuelo e intervalo de desaparición (historia #252, ADR 0063): lista, por candidato, su estado de revisión, cada vuelo de su serie
+# (los vuelos con imagen en el manifiesto de `imagenes-comparacion`, ordenados por el periodo de `FLIGHTS`) con franja, periodo, **huella actual** (la que se copia en
+# `imagen_sha256`) y lo observado o «sin observar», y el resultado: intervalo («visible en A, no visible en B»), sin cambio o no concluyente con su motivo
+# (`una_sola_observacion`, `sin_observaciones_concluyentes`, `ano_sin_observar`, `reaparece`, `periodos_solapados`); después las observaciones caducadas y huérfanas.
+# Lee el fichero interno de candidatos, curated/candidatos/<ine>/revision.json y observaciones.json (entrada humana en git bajo la guardia de curated/**: ningún agente
+# escribe observaciones reales) y el manifiesto de `imagenes-comparacion`. Sin red, sin base, sin LLM; no escribe nada. Sale con 1 con observaciones caducadas (huella
+# distinta de la actual) o huérfanas (candidato o vuelo que ya no está en la serie) o un municipio en fallo (fichero o manifiesto no válidos, sin manifiesto, código no válido,
+# sin repetir el valor); un municipio sin fichero de candidatos sale «sin candidatos» y no es fallo. No publica nada (el bloque público es #253). Sin --municipio ni --ambito sale con 1.
+# Formato de observaciones.json (cerrado; se rechaza entero ante cualquier desviación y ningún mensaje repite el valor rechazado):
+#   {"municipio": "28043", "observaciones": [{"candidate_id": "<16 hex>", "vuelo": "2006", "estado": "visible|no_visible|no_concluyente",
+#     "reviewed_by": "<usuario de GitHub>", "reviewed_at": "2026-11-28T10:00:00+01:00", "imagen_sha256": "<64 hex: la huella del listado>", "nota": "opcional"}]}
+# `vuelo` es la etiqueta de una clave de FLIGHTS ("2006", "OLISTAT", "AMS_1956-1957", "CM_1975"...); un par (candidate_id, vuelo) no se repite; `no_concluyente` cuenta como sin observar.
+uv run python -m parcel_intel.cli.main observaciones-candidatos --municipio 28043 [--municipio ...] [--curated curated/candidatos] [--entrada data/derived/candidatos/interno] [--comparacion data/derived/comparacion]
+uv run python -m parcel_intel.cli.main observaciones-candidatos --ambito
 
 # Medir los candidatos a corte (historia #111): ejecuta el arnés de #110 con MATCH_CRITERION_V1 sobre el conjunto de validación (casos.json,
 # con sus CONGELADO*.md en el mismo directorio) y los ficheros internos de candidatos (#128). Escribe el informe agregado en JSON (cobertura y
@@ -220,12 +269,36 @@ uv run python -m parcel_intel.cli.main medir-candidatos [--casos docs/validacion
 # con sus imágenes de --cache-historico, sin red (una unidad con veredicto negativo se omite y se informa: `unidad histórica omitida <id>: …`).
 # Los fallos de #170/#172 se informan antes y sin leer capas; una capa no válida, una unidad no utilizable o un aprobado sin tabla salen con 1
 # (`ERROR <ine>: [el candidato <id>: ]tabla de convergencia: <motivo>`). --umbral-aparece (0,5 por defecto) fuera de (0, 1] sale con 1.
+# Intervalo de desaparición (historia #253, ADR 0063): lee también curated/candidatos/<ine>/observaciones.json (de #252, entrada humana; sin fichero no
+# cambia nada) y, si un aprobado vigente tiene intervalo («visible en A, no visible en B»), su feature lleva `desaparicion` (política, desde_ano, hasta_ano,
+# texto fijo validado, y por extremo periodo, franja, atribución y las URLs de sus imágenes) y el .procedencia.json su bloque `desaparicion`. Sin intervalo
+# (sin observaciones, sin cambio o no concluyente) no hay bloque. Una observación caducada o huérfana (de cualquier candidato del fichero) o un fichero no
+# válido hacen fallar el municipio sin escribir nada, nombrando candidate_id y vuelo. Imprime cuántos tramos publicados llevan intervalo. Ni el usuario ni
+# la nota salen publicados; `publicar-kit-campo` admite el bloque y no lo exporta.
 # Solo municipios con código de Catastro verificado (hoy, 28043); sin --municipio sale con 1; no hay --ambito. Se ejecuta en local.
 uv run python -m parcel_intel.cli.main publicar-candidatos --municipio 28043 [--medicion data/derived/validacion/medicion.json] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--comparacion data/derived/comparacion] [--salida site/datos] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--umbral-aparece 0.5]
+
+# Dossier de un tramo (historia #192, ADR 0061 y 0048): genera en LOCAL el HTML de un tramo a verificar ya aprobado a mano, en
+# <salida>/<ine>/<candidate_id>.html (por defecto data/derived/dossier, fuera de git; nada va a site/). --tramo es un candidate_id (16 hexadecimales)
+# y se repite para un lote; --municipio (código INE/Catastro verificado, por defecto 28043) acota dónde se busca. Lee el fichero interno de candidatos
+# (#128, --entrada) y curated/candidatos/<ine>/revision.json (#168, --curated); sin red, sin base, sin LLM. Por tramo, todo o nada: aprobación vigente
+# (huella igual a la actual) → ficha → HTML de #190 → `check_dossier` de #191 (las reglas incumplidas se nombran, nunca el texto) → escritura atómica;
+# el lote continúa si uno falla y el comando sale con 1 (resumen «N generados, M fallidos»). Se NIEGA a generar un tramo cuya `review_note` lleve la marca
+# de revisión de prueba («de prueba» o «provisional», sin distinguir mayúsculas): sale con 1 y no escribe; no hay opción para saltársela. Propuestos,
+# rechazados, caducados, huérfanos e inexistentes también salen con 1 con su motivo y el candidate_id. La fecha de generación es la del día (reloj solo en
+# cli/). Imprime siempre en stderr el recordatorio de que el dossier no es un dictamen y solo debe entregarse tras revisión humana real. Sin --tramo sale con 1.
+# Serie de imágenes y mapa (historia #193): la sección «Serie de imágenes» incrusta como data URI las ortofotos del manifiesto INTERNO de `imagenes-comparacion`
+# (--comparacion, `<ine>.json`) leídas de la caché cruda (--cache) comprobando su sha256 y su tamaño; el comando NUNCA descarga ni llama a red. Cada vista lleva el
+# trazo en píxeles y cada imagen su atribución literal; las franjas sin cobertura y los huecos se declaran con los textos de #172. El mapa estático es un SVG
+# solo con el trazado (sin ortofoto de fondo) con barra de escala. Por tramo, todo o nada: manifiesto ausente o que no casa con el tramo, sin imágenes, imagen
+# ausente o con otro sha256 (el mensaje nombra la franja) o HTML de más de 8.000.000 bytes fallan sin escribir y el lote continúa. Nada va a `site/`.
+uv run python -m parcel_intel.cli.main dossier --tramo <candidate_id> [--tramo ...] [--municipio 28043] [--salida data/derived/dossier] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--comparacion data/derived/comparacion] [--cache data/raw]
 
 # Georreferenciación histórica por unidad (historia #139, ADR 0043/0044): entrada humana en curated/historico/<unit_id>/ (unidad.json,
 # puntos_control.csv, trazados.geojson) e imagen de trabajo en data/raw/ign_planimetrias/<unit_id>.png (+ .provenance.json). Opciones, con
 # sus valores por defecto: --curated curated/historico, --cache data/raw/ign_planimetrias, --sin-red (solo desde la caché).
+# Tipos de documento (historia #221, ADR 0066): `planimetria`, `mtn50` y `minuta_mtn50` (catastrones, 1:25.000). El `unit_id` de una minuta lleva
+# prefijo `c` (`c0606-w1`; el MTN50 de la misma hoja es `0606-w1`), escala 25000 y, si es render del WMS, `LAYERS=catastrones`.
 # `ajuste` no usa la base: imprime candidatos, retenidos, cuadrantes, RMSE, residuo máximo, RMSE LOO, umbrales, veredicto y una línea por punto
 # (puntos_sha256 es lo que se copia en control_points_sha256 al aprobar); sale con 1 si el veredicto es negativo.
 # `cargar` (requiere PostGIS) hace lo mismo y, si todo es válido, sincroniza en una transacción solo los trazados aprobados (insertados,

@@ -3,9 +3,10 @@
 
 Todas las tolerancias y constantes están **razonadas, no calibradas**: son
 umbrales de producto a revisar con el fundador y a calibrar contra el
-conjunto de validación antes de publicar nada (#16). Cualquier cambio en esta
-tabla, en las constantes o en el algoritmo de `domain/discrepancy.py` sube
-`CRITERION.version` en la misma PR.
+conjunto de validación antes de publicar nada (#16). Cambiar una fila existente
+de esta tabla, una constante o el algoritmo de `domain/discrepancy.py` sube
+`CRITERION.version` en la misma PR; añadir la fila de una fuente nueva, no,
+porque no cambia el resultado de ningún par existente (ADR 0066, decisión 5).
 """
 
 import math
@@ -50,6 +51,12 @@ SOURCE_PRECISION: Mapping[SourceKind, SourcePrecision] = MappingProxyType(
             "Escala 1:50.000 (error gráfico 0,2 mm = 10 m) más la georreferenciación de "
             "una hoja de 1881 (REGISTRY.md, historias 0021 y #17).",
         ),
+        "minuta_mtn50_historica": SourcePrecision(
+            30.0,
+            "Escala 1:25.000 (error gráfico 0,2 mm = 5 m), levantamiento de 1943-1964 y "
+            "georreferenciación aceptada con RMSE LOO <= 15 m, es decir 2 x LOO <= 30 m "
+            "(ADR 0043); render del WMS de 1 a 2 m/px (REGISTRY.md, historia #211).",
+        ),
     }
 )
 
@@ -60,6 +67,7 @@ SOURCE_LABEL: Mapping[SourceKind, str] = MappingProxyType(
         "ign_red_transporte": "red de transporte del IGN",
         "planimetria_historica": "planimetría del IGN",
         "mtn50_historico": "MTN50 histórico del IGN",
+        "minuta_mtn50_historica": "minuta del MTN50 del IGN",
     }
 )
 

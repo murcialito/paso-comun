@@ -1053,9 +1053,115 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: una función pura que devuelve `None` cuando no hay contenido deja la decisión de omitir la sección a quien la monta (#107); nunca devolver un bloque con solo el texto fijo.
   - **Aplica a**: implementación y arquitecto (secciones opcionales del dossier).
 
+## [2026-11-28] Historia #218 — Corroboración «límite de polígono catastral»
+
+- **Lección**: dos señales derivadas de la misma cartografía pueden excluirse por construcción. Las parcelas rústicas van dentro de su polígono, así que una muestra a ≥ m del borde de una parcela ordinaria (donde apoya `parcela_no_camino`) está a ≥ m del borde de su polígono: con el mismo margen, `limite_poligono_catastral` nunca apoya en esa muestra. Medida solo en el tramo, la corroboración valdría siempre 0 y no haría nada sin que ningún test fallara. Por eso se mide en el entorno de 100 m (ADR 0062 §3), y el oráculo del ejemplo trabajado (0,464 frente a 0,415) lo fija.
+  - **Aplica a**: arquitecto (antes de combinar dos señales de la misma fuente, comprobar si una implica la negación de la otra) | implementación (un oráculo numérico que distingue «con» y «sin» la señal).
+- **Lección**: subir `CUT_METHOD` rompe en cadena los tests que construyen candidatos en memoria con `CUT_METHOD` y los comparan con ficheros versionados de la versión anterior (huellas, ids públicos, `metodo_candidatos` de la medición): unas 85 fallas en #128, #168, #170, #172, #288, #315 y #316. Las fixtures son ficheros de un método anterior que el lector acepta: su generador fija su método (`FIXTURE_METHOD = candidato_corte@1`) en vez de leer `CUT_METHOD`, y los ficheros quedan byte a byte iguales. Los tests que comprueban «la versión de los informes leídos» pasan a derivarla de `CUT_METHOD`, sin relajarlos.
+  - **Aplica a**: implementación (antes de subir una versión de método, `grep` de `CUT_METHOD` en `tests/fixtures/` y de `candidato_corte@` en `tests/`) | arquitecto (listar en `Toca:` los generadores de fixtures que leen la constante).
+- **Lección**: el identificador público de un tramo (`public_candidate_id`, ADR 0048 §4) incluye el método, así que un `candidate_id` congelado no basta para que un tramo publicado conserve su id público al subir la versión. Si eso importa, se decide en el ADR del id público, no en el de la señal.
+  - **Aplica a**: arquitecto (al congelar un identificador interno, revisar los identificadores derivados que siguen leyendo la versión).
 ## [2026-11-28] Historia #191 — Comprobaciones de texto del dossier
 
 - **Lección**: al excluir el valor de los `src` de imágenes incrustadas antes de buscar texto, no se deja el atributo vacío: la regla de recursos externos revisa el mismo `src` y lo vería como «no es una imagen incrustada». Se sustituye el base64 por el prefijo admitido (`data:image/png;base64,`), que sigue pasando la regla de recursos y ya no puede dar falsos positivos de referencia, teléfono o palabra vetada.
   - **Aplica a**: implementación (filtros que transforman el HTML antes de varias reglas).
 - **Lección**: detectar una referencia catastral con espacios o guiones no puede unir ventanas de palabras cualesquiera («28043 Colmenar de Oreja» suma 20 caracteres con letras y dígitos). Se unen solo fichas contiguas separadas por espacios o guiones y se exige que la unión case entera con la forma estricta de 14 o 20 caracteres.
   - **Aplica a**: implementación (detectores de identificadores en texto libre).
+
+## [2026-11-28] Historia #192 — Comando `dossier`
+
+- **Lección**: cuando dos sitios necesitan el mismo identificador derivado con sufijo de colisión (aquí el id público del visor y el del dossier), no se copia el bucle: se extrae un helper puro (`public_candidate_ids`) y la capa publicada pasa a usarlo, con un test de que el resultado no cambia. Si no, el id del dossier y el del visor divergirían en silencio al cambiar uno.
+  - **Aplica a**: implementación (ids públicos con sufijo de colisión).
+- **Lección**: la negativa ante una revisión de prueba se decide por una marca en texto libre (`is_provisional_review`), no por una opción: así no hay forma de saltarla y desaparece sola cuando la revisión sea real. El diseño pedía una dependencia (`--medicion`, el informe de medición) que la ficha del dossier no usa; no se añadió una opción muerta.
+  - **Aplica a**: arquitecto e implementación (puertas de seguridad; entradas del diseño que no se usan).
+
+## [2026-11-28] Historia #193 — Serie de imágenes y mapa del dossier
+
+- **Lección**: al exigir un colaborador nuevo en un caso de uso ya cubierto por tests de otra historia (aquí el manifiesto y las imágenes en `GenerateDossierUseCase`, de #192), esos tests no se parchean con dobles vacíos: se crea una fixture sintética compartida (`tests/fixtures/dossier/comparacion.py`) que construye el manifiesto con las funciones de dominio sobre el tramo y escribe la caché con el formato de `CachedRawFetcher`, de modo que sea coherente por construcción. Los tests que listan «lo que se escribe fuera de `--salida`» necesitan reconocer las entradas nuevas.
+  - **Aplica a**: implementación (historias que añaden una entrada obligatoria a un comando existente).
+- **Lección**: los data URI pesan ~4/3 del fichero y el tope de 8 MB del dossier se comprueba sobre el HTML ya renderizado, no sobre los bytes de las imágenes; el lector de la caché no limita tamaños (los comprueba contra el manifiesto) y deja que `render_dossier` lance `DossierTooLargeError` antes del sink.
+  - **Aplica a**: implementación (documentos autocontenidos con imágenes incrustadas).
+
+## [2026-11-29] Historia #252 — Observaciones por vuelo e intervalo de desaparición
+
+- **Lección**: al crear un módulo de dominio que importa de otro (aquí `disappearance.py` importa `check_comparison_coherent` de `published_comparison.py`), comprobar antes si el diseño pide después lo contrario (`build_published_disappearance` «en el mismo módulo» que `published_comparison.py`): sería un import circular. El tipo público que depende de ambos va en un módulo propio (anotado en el ADR 0063 para #253).
+  - **Aplica a**: arquitecto e implementación (diseños que reparten funciones entre dos módulos de dominio).
+- **Lección**: el centinela de un test de «no repite el valor rechazado» debe ser inválido de verdad en el campo que se prueba: `valor-secreto-rechazado` es un usuario de GitHub válido y el fichero se aceptó (para `reviewed_by` hay que anteponer un guion); y `PARCEL_LOCATOR_RE` solo casa con `parcela=` en una URL, no con «parcela 15» en prosa.
+  - **Aplica a**: implementación (tests de rechazo con centinela).
+- **Lección**: `ruff format src` sin rutas reformateó 14 ficheros ajenos a la historia; formatear solo los ficheros propios (`ruff format <rutas>`) y revisar `git status` antes de commitear.
+  - **Aplica a**: implementación.
+
+## [2026-11-29] Historia #253 — Intervalo de desaparición en la ficha publicada
+
+- **Lección**: `build_candidate_layer` recibe el `CandidateReviewState`, no el informe de candidatos, así que no podía llamar a `reconcile_observations(report, …)`. En vez de cambiar la firma de #252 (y sus tests), se extrajo `reconcile_candidate_observations(código, candidatos, …)` y la antigua delega en ella. Un parámetro nuevo con valor por defecto (`observations=()`) mantiene los tests de #170 y #172 sin tocar y la salida idéntica byte a byte.
+  - **Aplica a**: implementación (historias que añaden una comprobación a una función ya cubierta por tests de otras).
+- **Lección**: se repitió el error de #252: `ruff format src tests` reformateó 43 ficheros ajenos. Hay que pasar solo las rutas propias; si ya ha pasado, revertir lo ajeno con `git checkout -- <rutas>` antes de seguir.
+  - **Aplica a**: implementación.
+
+## [2026-11-29] Historia #254 — Intervalo de desaparición en la ficha del visor
+
+- **Lección**: `porClase` de `tests/site/visor.test.mjs` compara la clase completa. Un bloque que lleva dos clases (`pc-detalle pc-comparacion`, como los `details` de las imágenes) no casa con una búsqueda por una de ellas: hay que partir `className` por espacios.
+  - **Aplica a**: tests de `tests/site/` (nuevos casos sobre fichas con varias clases).
+- **Lección**: para ver el visor con datos sintéticos sin Playwright ni subir nada a `docs/`, basta con copiar `site/` a un directorio temporal, poner la fixture como `datos/<capa>/<ine>.geojson` y añadir la capa al índice de esa copia; después `chromium --headless --dump-dom` sobre `?municipio=…&tramo=…` (con `--virtual-time-budget`) comprueba el DOM y `--screenshot` da la captura para revisar la maquetación. El servidor de la copia es `python -m http.server` sobre ese directorio.
+  - **Aplica a**: diseño y implementación (comprobación en navegador de cambios del visor).
+
+## [2026-11-29] Historia #212 — Prioridad de red de los candidatos a corte
+
+- **Lección**: un diseño que nombra «la red del IGN» con una sola capa (`camino_actual`) se escribió antes de que el ADR 0050 la ampliara con `camino_asfaltado`. En un cálculo de conectividad la red asfaltada no es opcional: sin ella, todo camino que desemboca en una carretera sale como fondo de saco. Se leyó la unión con el mismo `complements` que `discrepancias` y se anotó la diferencia en el ADR 0065 y en un test (E2 con la prolongación asfaltada → sin fondo de saco).
+  - **Aplica a**: arquitecto e implementación (antes de fijar las capas de entrada, `grep` de los ADR posteriores que redefinen la misma capa).
+- **Lección**: el «siguiente número libre» de ADR se comprueba también contra las PR abiertas (`gh pr list --json files`), no solo contra `docs/adr/` de `main`: el 0064 estaba libre en `main` pero lo ocupaba la PR de #104, y el código del primer intento ya citaba «ADR 0064» en una docena de docstrings.
+  - **Aplica a**: implementación (antes de escribir el número del ADR en el código).
+
+## [2026-11-29] Historia #221 — Minutas MTN50 como tipo de documento histórico
+
+- **Lección**: un diseño que enumera «dónde se usa el vocabulario» caduca con las historias que se fusionan mientras espera. El de #221 no nombraba `domain/historic_coverage.py` (#313, con una segunda copia de `HISTORIC_SOURCE_KIND` y su propio patrón de `unit_id`) ni `domain/convergence.py` (#240), cuyo test CA8 ya exigía «todo tipo histórico tiene su fila (#221 no puede añadir uno sin ella)». Antes de ampliar un `Literal`, `grep` de sus valores y de los patrones relacionados (`\[wh\]`) en `src/` **y** de los tests que recorren `get_args` del `Literal`; la segunda copia se sustituye por un alias explícito de la única tabla.
+  - **Aplica a**: arquitecto (al ampliar un `Literal` de dominio, listar en `Toca:` todo lo que lo recorre) | implementación.
+- **Lección**: los ayudantes de test que fijan «una entrada por tipo» a mano (`empty_coverages()` con dos claves) rompen en cascada (unas 30 fallas) en cuanto el tipo gana un valor. Se derivan del `Literal` (`{k: coverage(k) for k in get_args(...)}`) y los tests que cuentan filas se actualizan con el literal nuevo, sin relajarlos.
+  - **Aplica a**: implementación (ayudantes de tests sobre vocabularios cerrados).
+- **Lección**: un test de migración que deja filas del tipo nuevo rompe a otro que revierte sin vaciar tablas (`test_historia_19::test_ca6` llama a `down` sin `db_connection`), porque la reversión de `0007` se niega si hay minutas. Los tests de una migración que bloquea su `down` borran sus filas y vuelven a `up` en un `finally`.
+  - **Aplica a**: implementación (migraciones con `down` que falla ante datos).
+- **Lección**: el oráculo «igual que antes» de un criterio (CA8) se saca ejecutando el comando sobre un `git worktree` de `main` e importando su `src/` con `sys.path.insert` desde un script fuera del repo. Sin eso, `uv run` importa el paquete de la rama y el «antes» sale igual al «después» sin que nada lo delate (se vio porque la salida ya listaba la capa nueva).
+  - **Aplica a**: implementación (criterios de no regresión sobre la salida de un comando).
+
+## [2026-11-29] Historia #224 — Publicar la capa de montes de utilidad pública
+
+- **Lección**: un polígono válido en EPSG:25830 puede dejar de serlo al reproyectar y redondear a 6 decimales (≈0,1 m). Pasa con una astilla de borde de unos centímetros de ancho. No basta con comprobar la validez antes de escribir: hay que comprobarla **sobre lo que se publica**. El Bloque 0 lo encontró en una pieza real (Belmonte de Tajo, `182`) que el diseño no podía prever. Para reproducirlo en un test sintético basta un rectángulo con una muesca de 1-2 cm junto a un borde.
+  - **Aplica a**: implementación (toda publicación de polígonos con coordenadas redondeadas).
+- **Lección**: el test de #85 (CA8) recorre todo `site/datos` con una lista blanca de propiedades por directorio. Una capa publicada nueva con propiedades propias lo rompe si no se le añade su entrada, sin relajar las demás. Lo mismo pasa con `FUENTES_PUBLICABLES` de `test_historia_43.py` para cada fila «Publicar» nueva de `REGISTRY.md`.
+  - **Aplica a**: arquitecto e implementación (capas nuevas en `site/datos`).
+- **Lección**: para probar que los datos reales de una PR no salen de las fixtures, se vuelven a descargar con red en un directorio temporal y se publican sobre `site/datos`. Si `git status` no cambia, lo commiteado es reproducible desde la fuente. Que coincida byte a byte con la salida de las fixtures no es sospechoso cuando las fixtures son grabaciones de las mismas consultas y las fechas tienen la misma longitud.
+  - **Aplica a**: implementación (criterios `[datos reales]`).
+## [2026-11-29] Historia #225 — Unidad de la minuta MTN50 0606 (fixture sintética)
+
+- **Lección**: al clonar la fixture de un tipo de documento a otro, el `control_points_sha256` de los trazados aprobados solo vale si el CSV de puntos es byte a byte el mismo; si se cambian los puntos hay que recalcularlo (`sha256sum puntos_control.csv`).
+  - **Aplica a**: implementación (fixtures de georreferenciación).
+- **Lección**: `layer_attributions(unit)` devuelve también la atribución del PNOA de la evidencia; un test de la atribución de una capa histórica comprueba pertenencia (`in`), no igualdad.
+  - **Aplica a**: implementación (tests de atribución).
+
+## [2026-11-29] Historia #237 — Doble revisión independiente de candidatos
+
+- **Lección**: cambiar el tipo de retorno de un port obliga a cambiar **todos** sus dobles en `tests/` (mypy estricto también revisa `tests/`) y todas las anotaciones de ayudantes que devuelven lo que da el adapter, aunque el diseño solo nombre algunos. Aquí `Toca:` nombraba dos dobles y había cuatro (`test_generate_dossier.py` y `test_list_year_observations.py` también), y un ayudante de `test_historia_170.py` anotado con el tipo viejo. Por eso, antes de cambiar la firma, haz `grep -rn "def reviews(" tests/` y `grep -rn "<Adapter>(.*).<método>(" tests/`.
+  - **Aplica a**: arquitecto (al listar `Toca:` de un cambio de port) | implementación.
+- **Lección**: si un `Literal` de estados gana un valor, rompe en tiempo de ejecución los diccionarios sin tipar indexados por ese estado (`_STATUS_REASON[reviewed.status]` en `generate_dossier.py`), y mypy no lo detecta. Antes de ampliarlo, haz `grep` de los valores existentes (`"stale"`) en `src/` para encontrar cada tabla.
+  - **Aplica a**: implementación.
+- **Lección**: si se ordena por `(reviewed_at, usuario)`, un caso de prueba «a la misma hora» puede caer en otra rama de la tabla: `murcialito` va antes que `revisora-*`, así que la tercera revisión deja de ser la última. Para probar una rama concreta con instantes iguales, elige usuarios cuyo orden alfabético la produzca (`ana-…`, `luis-…`).
+  - **Aplica a**: implementación (tests de tablas de resolución con desempate por clave secundaria).
+- **Lección**: los heredocs largos con Python dentro y las redirecciones `>>` a ficheros del repo se deniegan en la sesión del agente («Parser aborted», «needs approval»). Para sustituciones en varios ficheros, escribe el script con `Write` en `/tmp/...` y ejecútalo con `uv run python /tmp/...`. Para añadir código a un fichero, usa `Edit`.
+  - **Aplica a**: implementación.
+
+## [2026-11-29] Historia #239 — Recintos SIGPAC como capa interna
+
+- **Lección**: una fixture de «geometría degenerada» en grados no sigue degenerada tras reproyectar. Cuatro puntos alineados sobre un paralelo dejan de estarlo en UTM y salen como un triángulo finísimo válido, así que el recinto «no reparable» no se descartaba. Para que siga sin área en cualquier CRS, el anillo va y vuelve sobre los mismos vértices (A, B, C, B, A).
+  - **Aplica a**: implementación (fixtures de geometrías inválidas que pasan por una reproyección).
+- **Lección**: asignar un hueco al exterior más pequeño que contiene su `representative_point()` falla con islas anidadas en el mismo registro (exterior, hueco, isla con su propio hueco): el punto del hueco grande cae dentro de la isla. Se comprueba primero que el exterior cubra el hueco entero (`covers`) y el punto queda como alternativa. En el dato real del ámbito las dos reglas dieron los mismos bytes: el caso solo lo destapó un test sintético anidado.
+  - **Aplica a**: arquitecto e implementación (reconstrucción de polígonos con huecos desde anillos sueltos: Shapefile, GML).
+- **Lección**: `monkeypatch.setattr(cli, "f", envoltorio)` dentro de un ayudante que se llama varias veces en el mismo test envuelve la versión ya parcheada en la segunda llamada (`unexpected keyword argument`). El original se guarda a nivel de módulo (`BUILD_LAYERS = cli.f`) antes de cualquier parche.
+  - **Aplica a**: implementación (tests de CLI que inyectan un `http_get` falso en la composition root).
+- **Lección**: el diseño citaba «ADR 0052», que ya existía en `main`; el siguiente libre, mirando también las PR abiertas (0064 de #104), era el 0069. El ADR lleva la correspondencia para que #241 y #245 no citen el equivocado.
+  - **Aplica a**: refinador y arquitecto (al redactar issues hijas, citar «el ADR de #239», no un número).
+## [2026-11-29] Historia #242 — Concordancia entre revisoras
+
+- **Lección**: añadir campos o líneas al listado de `revision-candidatos` rompe los tests de salida literal de historias anteriores (`test_historia_168.py::_expected_fixture_output` y un `in out.splitlines()` del resumen). Antes de cambiar el formato, haz `grep -rn "sin_imagenes=" tests/` y actualiza esos oráculos en la misma PR.
+  - **Aplica a**: arquitecto (`Toca:`) | implementación.
+- **Lección**: no ejecutes `ruff format src` sin ruta: reformatea ficheros ajenos a la historia y ensucia la PR. Formatea solo los ficheros que tocas (`ruff format <ficheros>`).
+  - **Aplica a**: implementación.

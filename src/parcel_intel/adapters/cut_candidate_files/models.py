@@ -33,7 +33,8 @@ class MeasurementModel(_Model):
 class SignalRefModel(_Model):
     identificador: str = Field(min_length=1)
     version: int = Field(ge=1)
-    condicion: Literal["no_se_distingue", "dentro_de_cierre"]
+    # `existencia_previa`: corroboración (historia #218, ADR 0062); nunca una condición.
+    condicion: Literal["no_se_distingue", "dentro_de_cierre", "existencia_previa"]
 
 
 class SupportModel(_Model):
@@ -51,6 +52,7 @@ class SubjectModel(_Model):
         "ign_red_transporte",
         "planimetria_historica",
         "mtn50_historico",
+        "minuta_mtn50_historica",
     ]
     procedencia: ProvenanceModel
     fecha_dato: date | None

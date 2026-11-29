@@ -281,7 +281,7 @@ def test_eje_de_imagen() -> None:
 
 # --- Fuentes de fila. -------------------------------------------------------------------
 def test_fuentes_de_fila_validas_e_invalidas() -> None:
-    assert len(CONVERGENCE_ROW_SOURCES) == 5 + len(COMPARISON_SLOTS)
+    assert len(CONVERGENCE_ROW_SOURCES) == 6 + len(COMPARISON_SLOTS)  # minutas desde #221
     with pytest.raises(ValueError, match="no admite"):
         LayerRowSource("planimetria_historica")
     with pytest.raises(ValueError, match="no admite"):
@@ -459,6 +459,7 @@ def test_tramo_demasiado_largo_sin_imagenes_solo_con_la_opcion() -> None:
         "catastro_vt",
         "planimetria_historica",
         "mtn50_historico",
+        "minuta_mtn50_historica",  # historia #221
     ]
 
 

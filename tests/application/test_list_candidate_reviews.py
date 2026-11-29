@@ -9,16 +9,20 @@ from parcel_intel.application.list_candidate_reviews import ListCandidateReviews
 from parcel_intel.domain.candidate_inventory import InventoryCode
 from parcel_intel.domain.candidate_review import (
     CandidateReview,
+    CandidateReviewSet,
     ManifestImageState,
     candidate_fingerprint,
 )
 from parcel_intel.domain.cut_candidate import MunicipalCutCandidateReport
+from parcel_intel.domain.network_priority import MunicipalNetworkPriorityReport
 from parcel_intel.ports.errors import (
     CandidateInventoryFileError,
     CandidateReviewFileError,
     ComparisonManifestFileError,
     CutCandidateFileError,
+    NetworkPriorityFileError,
 )
+from tests import priority_queue_support as ps
 from tests.fixtures.candidatos_revision import generar
 
 INE = generar.INE
@@ -44,11 +48,11 @@ class Reviews:
     def __init__(self, reviews: Mapping[str, tuple[CandidateReview, ...] | Exception]) -> None:
         self._reviews = reviews
 
-    def reviews(self, municipality_code: str) -> tuple[CandidateReview, ...]:
+    def reviews(self, municipality_code: str) -> CandidateReviewSet:
         found = self._reviews.get(municipality_code, ())
         if isinstance(found, Exception):
             raise found
-        return found
+        return CandidateReviewSet(found)
 
 
 class Images:
@@ -102,6 +106,23 @@ def test_caducadas_y_huerfanas_hacen_fallar_el_listado() -> None:
     orphan = CandidateReview("0" * 16, "proposed")
     (listing,) = _use_case({INE: generar.report()}, {INE: (orphan,)}).execute([INE])
     assert listing.outcome == "listado" and listing.failed
+
+
+def test_en_disputa_no_hace_fallar_el_listado() -> None:
+    """Historia #237: una disputa no caduca, así que el listado no falla por ella."""
+    rejection = CandidateReview(
+        APPROVED.candidate_id,
+        "rejected",
+        reviewed_by="otra",
+        reviewed_at=WHEN,
+        review_note="Se ve.",
+        origin="por_revisora",
+    )
+    (listing,) = _use_case({INE: generar.report()}, {INE: (_approval(), rejection)}).execute([INE])
+    assert listing.outcome == "listado" and not listing.failed
+    assert listing.state is not None
+    assert listing.state.disputed_ids() == (APPROVED.candidate_id,)
+    assert listing.state.approved() == ()
 
 
 def test_sin_candidatos_cuenta_revisiones_sin_comprobar() -> None:
@@ -215,3 +236,69 @@ def test_sin_candidatos_cuenta_codigos_sin_comprobar() -> None:
 def test_sin_port_de_inventario_no_hay_estado_de_inventario() -> None:
     (listing,) = _use_case({INE: generar.report()}).execute([INE])
     assert listing.inventory is None
+
+
+# --- Prioridad de red (historia #215) ---------------------------------------------
+
+
+class Priorities:
+    def __init__(self, found: MunicipalNetworkPriorityReport | Exception | None) -> None:
+        self._found = found
+
+    def get_report(self, municipality_code: str) -> MunicipalNetworkPriorityReport | None:
+        if isinstance(self._found, Exception):
+            raise self._found
+        return self._found
+
+
+def _with_priorities(
+    found: MunicipalNetworkPriorityReport | Exception | None,
+) -> ListCandidateReviewsUseCase:
+    return ListCandidateReviewsUseCase(
+        Candidates({INE: generar.report()}),
+        Reviews({}),
+        Images({}),
+        priorities=Priorities(found),
+    )
+
+
+def test_prioridad_ordena_por_score_confianza_e_id_y_sin_prioridad_al_final() -> None:
+    kinds = {
+        CANDIDATES["rechazado"].candidate_id: "alt",
+        CANDIDATES["propuesto"].candidate_id: "dead",
+        CANDIDATES["sin_revision"].candidate_id: "dead",
+        CANDIDATES["aprobado"].candidate_id: "joins",
+    }
+    (listing,) = _with_priorities(ps.report(INE, kinds)).execute([INE])
+    ranked = [c.candidate.candidate_id for c in listing.ranked_candidates]
+    assert ranked == [
+        CANDIDATES["sin_revision"].candidate_id,  # 3, confianza 0,55
+        CANDIDATES["propuesto"].candidate_id,  # 3, confianza 0,45
+        CANDIDATES["aprobado"].candidate_id,  # 2
+        CANDIDATES["rechazado"].candidate_id,  # 0 sigue siendo calculada
+        CANDIDATES["caducado"].candidate_id,  # ausente del informe: al final
+    ]
+    missing = listing.priorities[CANDIDATES["caducado"].candidate_id]
+    assert missing.priority is None and missing.reason == "no consta en el informe de prioridad"
+    assert listing.priorities[CANDIDATES["rechazado"].candidate_id].score == 0
+
+
+def test_sin_fichero_de_prioridad_todos_sin_prioridad() -> None:
+    (listing,) = _with_priorities(None).execute([INE])
+    assert listing.outcome == "listado"
+    assert {p.reason for p in listing.priorities.values()} == {"sin fichero de prioridad"}
+    assert all(p.score is None for p in listing.priorities.values())
+
+
+def test_fichero_roto_de_prioridad_falla_el_municipio() -> None:
+    (listing,) = _with_priorities(NetworkPriorityFileError("x.json", "roto")).execute([INE])
+    assert listing.outcome == "fallo" and listing.failed
+    assert listing.state is None and listing.ranked_candidates == ()
+
+
+def test_la_prioridad_no_cambia_state() -> None:
+    kinds = {c.candidate_id: "dead" for c in CANDIDATES.values()}
+    (with_priority,) = _with_priorities(ps.report(INE, kinds)).execute([INE])
+    (without,) = _use_case({INE: generar.report()}).execute([INE])
+    assert with_priority.state == without.state
+    assert without.priorities == {}

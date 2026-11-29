@@ -28,7 +28,7 @@ from parcel_intel.domain.georeferencing import (
 from parcel_intel.domain.historic_trail import DatePrecision, HistoricDocumentKind, ReviewStatus
 from parcel_intel.ports.errors import CuratedUnitNotFoundError
 
-_UNIT_ID_RE = re.compile(r"[0-9]{4,6}-[wh][0-9]+")
+_UNIT_ID_RE = re.compile(r"c?[0-9]{4,6}-[wh][0-9]+")  # prefijo `c`: minutas (ADR 0066)
 
 _UNIT_KEYS = frozenset(
     {
@@ -389,7 +389,7 @@ class CuratedHistoricFiles:
 
     def _read_bytes(self, unit_id: str, name: str) -> bytes:
         if not _UNIT_ID_RE.fullmatch(unit_id):
-            raise ValueError(f"unit_id no cumple ^[0-9]{{4,6}}-[wh][0-9]+$: {unit_id!r}")
+            raise ValueError(f"unit_id no cumple ^c?[0-9]{{4,6}}-[wh][0-9]+$: {unit_id!r}")
         directory = self._root / unit_id
         if not directory.is_dir():
             raise CuratedUnitNotFoundError(unit_id, f"no existe el directorio {directory}")

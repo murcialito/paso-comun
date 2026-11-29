@@ -16,7 +16,6 @@ from parcel_intel.domain.candidate_review import (
 )
 from parcel_intel.domain.comparison_image import ComparisonManifest
 from parcel_intel.domain.cut_candidate import CutCandidate
-from parcel_intel.domain.cut_method import CUT_METHOD
 from parcel_intel.domain.discrepancy_criterion import CriterionRef
 from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.provenance import Redistribution
@@ -41,6 +40,7 @@ from parcel_intel.domain.published_candidate import (
     build_candidate_layer,
     check_approved_publishable,
     public_candidate_id,
+    public_candidate_ids,
     summarize_measurement,
 )
 from parcel_intel.domain.published_comparison import ComparisonManifestNotUsableError
@@ -48,6 +48,9 @@ from parcel_intel.domain.published_convergence import ConvergenceNotPublishableE
 from tests.convergence_support import candidate_tables
 from tests.fixtures.candidatos_publicar import generar as publicar
 from tests.fixtures.candidatos_revision import generar
+
+# El método de los candidatos de la fixture (#168), anterior a #218 (ADR 0062).
+FIXTURE_METHOD = generar.FIXTURE_METHOD
 
 REVIEWED_AT = generar.REVIEWED_AT
 
@@ -90,7 +93,7 @@ def _layer(
         generar.report(), candidates=tuple(sorted(candidates, key=lambda c: c.candidate_id))
     )
     state = reconcile(report, [_approved(c) for c in (approve or candidates)])
-    summary = summarize_measurement(_report(), CUT_METHOD)
+    summary = summarize_measurement(_report(), FIXTURE_METHOD)
     manifest = publicar.manifest_for(candidates)
     return _build(state, manifest, "Colmenar de Oreja", summary)
 
@@ -106,7 +109,7 @@ def _build(
     tables, failures = candidate_tables(state.approved(), manifest)
     return build_candidate_layer(
         state,
-        summary or summarize_measurement(_report(), CUT_METHOD),
+        summary or summarize_measurement(_report(), FIXTURE_METHOD),
         name,
         manifest,
         tables,
@@ -122,7 +125,7 @@ def _manifest() -> ComparisonManifest:
 
 
 def test_resumen_redondea_a_entero_desde_los_recuentos() -> None:
-    summary = summarize_measurement(_report(), CUT_METHOD)
+    summary = summarize_measurement(_report(), FIXTURE_METHOD)
     assert summary.coverage_text == "50 %"
     assert summary.precision_text == "13 %"  # 12,5 % redondeado mitad hacia arriba
     assert summary.cases_in_scope == 2
@@ -145,7 +148,7 @@ def test_resumen_no_calculable_y_un_solo_caso() -> None:
         hit_candidates=0,
         precision=None,
     )
-    summary = summarize_measurement(report, CUT_METHOD)
+    summary = summarize_measurement(report, FIXTURE_METHOD)
     assert summary.coverage_text == NOT_COMPUTABLE
     assert summary.precision_text == NOT_COMPUTABLE
     assert summary.texts[2] == "Solo 1 caso en el ámbito, no es una estadística."
@@ -179,7 +182,7 @@ def test_resumen_no_calculable_y_un_solo_caso() -> None:
 )
 def test_resumen_rechaza_informes_no_utilizables(changes: dict[str, object], fragment: str) -> None:
     with pytest.raises(MeasurementNotUsableError) as error:
-        summarize_measurement(_report(**changes), CUT_METHOD)
+        summarize_measurement(_report(**changes), FIXTURE_METHOD)
     assert fragment in error.value.reason
 
 
@@ -374,7 +377,7 @@ def test_cada_aprobado_lleva_su_tabla_sin_id_y_la_capa_sus_notas() -> None:
         assert item.convergence.method == "convergencia_fuentes v2"
         assert item.convergence.criterion == "discrepancia_trazados v1"
         assert item.convergence.images_note is None
-        assert len(item.convergence.rows) == 12
+        assert len(item.convergence.rows) == 13  # la fila de minutas desde #221
     notes = build.publication.convergence_notes
     assert notes.appears_min_fraction == 0.5
     assert [key for key, _, _ in notes.sources][:3] == [
@@ -389,7 +392,7 @@ def test_aprobado_sin_tabla_falla_con_su_motivo_despues_de_lo_de_172() -> None:
     aprobado = found["aprobado"]
     report = dataclasses.replace(generar.report(), candidates=(aprobado,))
     state = reconcile(report, [_approved(aprobado)])
-    summary = summarize_measurement(_report(), CUT_METHOD)
+    summary = summarize_measurement(_report(), FIXTURE_METHOD)
     with pytest.raises(CandidateConvergenceMissingError) as error:
         build_candidate_layer(
             state, summary, "x", _manifest(), {}, {aprobado.candidate_id: "motivo fijo"}
@@ -422,7 +425,7 @@ def test_tablas_con_umbrales_distintos_no_se_publican_juntas() -> None:
     tables.update(other)
     with pytest.raises(ConvergenceNotPublishableError):
         build_candidate_layer(
-            state, summarize_measurement(_report(), CUT_METHOD), "x", manifest, tables, {}
+            state, summarize_measurement(_report(), FIXTURE_METHOD), "x", manifest, tables, {}
         )
 
 
@@ -438,3 +441,11 @@ def test_comprobacion_previa_repite_los_errores_de_170_y_172() -> None:
     assert "no redistribuible" in error.value.reason
     state = reconcile(generar.report(), [_approved(found["aprobado"])])
     check_approved_publishable(state, _manifest())  # sin error
+
+
+def test_public_candidate_ids_sufijo_de_colision_por_orden() -> None:
+    first = generar.candidates()["aprobado"]
+    twin = dataclasses.replace(first, candidate_id="f" * 16)
+    ids = public_candidate_ids([first, twin])
+    base = public_candidate_id(first)
+    assert ids == {first.candidate_id: base, twin.candidate_id: f"{base}-2"}

@@ -248,7 +248,7 @@ class ElementoFalso {
 
 function documentoFalso() {
   const elementos = {};
-  const capas = ["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"];
+  const capas = ["vias_pecuarias", "camino_actual", "montes_utilidad_publica", "discrepancias", "candidatos"];
   for (const id of [
     "mensaje", "aviso-base", "resumen-candidatos", "kit-campo", "kit-cuerpo",
     // Historia #185: buscador, ámbito, ficha en panel, hoja móvil y aviso flotante.
@@ -1268,11 +1268,13 @@ test("H165 CA1: estilo() es idéntico al del sistema de diseño en todas las com
   const original = await cargarOriginalDiseno();
   // #171 añade la clave `candidato`, que no existe en el sistema de diseño original: se compara
   // todo lo que el original define y se comprueba que `candidato` es lo único añadido.
-  const sinPropia = (o) => Object.fromEntries(Object.entries(plano(o)).filter(([k]) => k !== "candidato"));
+  // #226 añade también `montesUtilidadPublica`.
+  const PROPIAS = ["candidato", "montesUtilidadPublica"];
+  const sinPropia = (o) => Object.fromEntries(Object.entries(plano(o)).filter(([k]) => !PROPIAS.includes(k)));
   const sinCandidato = (porTema) => Object.fromEntries(Object.entries(plano(porTema)).map(([t, v]) => [t, typeof v === "object" ? sinPropia(v) : v]));
   assert.deepEqual(sinCandidato(BASE), plano(original.BASE));
   assert.deepEqual(sinCandidato(ESTILOS), plano(original.ESTILOS));
-  assert.deepEqual([...CLAVES].filter((c) => !(c in original.BASE.claro)), ["candidato"]);
+  assert.deepEqual([...CLAVES].filter((c) => !(c in original.BASE.claro)), ["candidato", "montesUtilidadPublica"]);
   for (const clave of ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta"]) {
     for (const e of ESTADOS) {
       for (const t of TEMAS) {
@@ -1426,13 +1428,13 @@ test("H165 CA4: opcionesDeEstilo traduce config.js; confianza desconocida da ind
 });
 
 test("H165 CA6: el módulo exporta lo acordado, congelado, y estilo() devuelve copias", () => {
-  assert.deepEqual([...CLAVES], ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta", "candidato"]);
+  assert.deepEqual([...CLAVES], ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta", "candidato", "montesUtilidadPublica"]);
   for (const nombre of ["BASE", "ESTILOS", "CLAVES", "RELLENO", "estilo", "estiloTrazado", "temaDe"]) {
     assert.ok(nombre in estilosMod, nombre);
   }
   const congelado = (o) => Object.isFrozen(o) && Object.values(o).every((v) => v === null || typeof v !== "object" || congelado(v));
   assert.ok(congelado(BASE), "BASE congelado en profundidad");
-  assert.deepEqual({ ...RELLENO }, { viasPecuarias: 0.15, indicioBaja: 0.1, indicioMedia: 0.1, indicioAlta: 0.1 });
+  assert.deepEqual({ ...RELLENO }, { viasPecuarias: 0.15, montesUtilidadPublica: 0.12, indicioBaja: 0.1, indicioMedia: 0.1, indicioAlta: 0.1 });
   for (const clave of CLAVES) assert.ok(ESTILOS.claro[clave].normal.linea && ESTILOS.oscuro[clave].seleccionado.halo, clave);
   const primero = estilo("indicioAlta", "hover", "oscuro");
   primero.linea.weight = 999;
@@ -1494,7 +1496,7 @@ test("H165 CA8: cada capa tiene su pane con zIndex 400 + orden, sea cual sea el 
   assert.equal(z("discrepancias"), 440);
   assert.ok(z("vias_pecuarias") < z("camino_actual") && z("camino_actual") < z("discrepancias"));
   for (const capa of reg.geojsons) assert.ok(capa.opciones.pane.startsWith("pc-capa-"));
-  assert.deepEqual(CONFIG.capas.map((c) => [c.id, c.orden]), [["vias_pecuarias", 10], ["camino_actual", 30], ["discrepancias", 40], ["candidatos", 50]]);
+  assert.deepEqual(CONFIG.capas.map((c) => [c.id, c.orden]), [["vias_pecuarias", 10], ["camino_actual", 30], ["montes_utilidad_publica", 20], ["discrepancias", 40], ["candidatos", 50]]);
   // Volver a dibujar una capa reutiliza su pane.
   const antes = reg.panes["pc-capa-camino_actual"];
   dibujar(mapa, reg, "camino_actual", coleccionDe(), { clave: "caminoActual", orden: 30 });
@@ -2693,4 +2695,248 @@ test("H248: el controlador añade `convergencia` al modelo de la ficha al pulsar
   assert.equal(porTag(await fichaPulsada(copia(PUBLICADO_CONV), props), "table").length, 1);
   delete props.convergencia;
   assert.equal(porTag(await fichaPulsada(copia(PUBLICADO_CONV), props), "table").length, 0);
+});
+
+// --- Historia #254: intervalo de desaparición en la ficha (nombres «H254 CA<n>:») -------------
+// Fixture sintética derivada de la de #178 (tests/fixtures/site/candidatos_desaparicion_28043):
+// el tramo 0 lleva el bloque `desaparicion` de #253 y el 1 no lo lleva.
+
+const PUBLICADO_DES = JSON.parse(await readFile(process.env.VISOR_CANDIDATOS_DESAPARICION, "utf8"));
+const CON_DES = PUBLICADO_DES.features[0].properties;
+const DESAP = CON_DES.desaparicion;
+const sinBloque = (props) => {
+  const c = copia(props);
+  delete c.desaparicion;
+  return c;
+};
+const seccionDes = (ficha) => hijos(ficha).find((n) => n.className === "pc-desaparicion");
+
+test("H254 CA1: con bloque, la ficha muestra el texto, periodo y atribución por extremo, enlaces por URL y el aviso", async () => {
+  const ficha = await fichaPulsada(PUBLICADO_DES, copia(CON_DES));
+  const sec = seccionDes(ficha);
+  assert.ok(sec, "hay sección de desaparición");
+  assert.equal(porClase(sec, "ficha-texto")[0].textContent, DESAP.texto);
+  const extremos = hijos(sec).filter((n) => n.className === "pc-desaparicion__extremo");
+  assert.equal(extremos.length, 2);
+  for (const [extremo, datos] of [[extremos[0], DESAP.visible], [extremos[1], DESAP.no_visible]]) {
+    assert.equal(porClase(extremo, "pc-desaparicion__periodo")[0].textContent, datos.periodo);
+    assert.ok(extremo.textContent.includes(datos.atribucion));
+    const links = enlaces(extremo);
+    assert.deepEqual(links.map((a) => a.atributos.href), datos.urls);
+    for (const a of links) {
+      assert.equal(a.textContent, datos.periodo, "el enlace se llama como su periodo");
+      assert.equal(a.atributos.rel, "noopener noreferrer");
+      assert.equal(a.atributos.target, "_blank");
+    }
+  }
+  assert.ok(ficha.textContent.includes(AVISO), "el aviso de #169 sigue visible");
+});
+
+test("H254 CA1: el bloque no quita ni cambia las imágenes de comparación", async () => {
+  const con = await fichaPulsada(PUBLICADO_DES, copia(CON_DES));
+  const sin = await fichaPulsada(PUBLICADO_DES, sinBloque(CON_DES));
+  assert.ok(porTag(con, "img").length > 0, "la fixture trae imágenes");
+  assert.equal(porTag(con, "img").length, porTag(sin, "img").length);
+  const comparacion = (f) => hijos(f).filter((n) => String(n.className).split(" ").includes("pc-comparacion"));
+  assert.equal(comparacion(con).length, 1);
+  assert.equal(comparacion(con).length, comparacion(sin).length);
+  assert.equal(
+    porTag(con, "figure").map((f) => f.textContent).join("|"),
+    porTag(sin, "figure").map((f) => f.textContent).join("|"),
+  );
+  // El bloque va antes de las imágenes en la ficha.
+  const t = con.textContent;
+  assert.ok(t.indexOf(DESAP.texto) < t.indexOf("Imágenes de comparación"));
+});
+
+test("H254 CA2: sin bloque o con bloque mal formado, la ficha es idéntica a la de antes", async () => {
+  const antes = (await fichaPulsada(PUBLICADO_DES, sinBloque(CON_DES))).textContent;
+  const malformados = [
+    null, "x", 5, [], {},
+    { ...copia(DESAP), texto: "" },
+    { ...copia(DESAP), texto: "   " },
+    { ...copia(DESAP), desde_ano: "1997" },
+    { ...copia(DESAP), hasta_ano: 2023.5 },
+    { ...copia(DESAP), desde_ano: 2030 },
+    { ...copia(DESAP), visible: { ...DESAP.visible, periodo: "" } },
+    { ...copia(DESAP), no_visible: { ...DESAP.no_visible, atribucion: "" } },
+    { ...copia(DESAP), visible: { ...DESAP.visible, urls: ["http://ejemplo.invalid/x"] } },
+    { ...copia(DESAP), no_visible: { ...DESAP.no_visible, urls: [] } },
+    { ...copia(DESAP), visible: null },
+  ];
+  for (const roto of malformados) {
+    const props = { ...sinBloque(CON_DES), desaparicion: copia(roto) };
+    const ficha = await fichaPulsada(PUBLICADO_DES, props);
+    assert.equal(ficha.textContent, antes, JSON.stringify(roto));
+    assert.equal(seccionDes(ficha), undefined, JSON.stringify(roto));
+  }
+  const sinNada = await fichaPulsada(PUBLICADO_DES, copia(PUBLICADO_DES.features[1].properties));
+  assert.equal(seccionDes(sinNada), undefined);
+  assert.equal(controladorMod.fichaDesaparicion(sinBloque(CON_DES)), null);
+  assert.equal(controladorMod.fichaDesaparicion(null), null);
+});
+
+test("H254 CA2: una URL http se omite y un extremo sin ninguna URL https invalida el bloque", () => {
+  const mixto = controladorMod.fichaDesaparicion({
+    desaparicion: { ...copia(DESAP), visible: { ...DESAP.visible, urls: ["http://x.invalid/a", DESAP.visible.urls[0]] } },
+  });
+  assert.deepEqual(mixto.visible.urls, DESAP.visible.urls);
+  assert.equal(
+    controladorMod.fichaDesaparicion({
+      desaparicion: { ...copia(DESAP), visible: { ...DESAP.visible, urls: ["javascript:alert(1)"] } },
+    }),
+    null,
+  );
+});
+
+test("H254 CA3: el texto de la sección sale solo del fichero y ninguna imagen se carga desde ella", async () => {
+  const ficha = await fichaPulsada(PUBLICADO_DES, copia(CON_DES));
+  const sec = seccionDes(ficha);
+  const permitidos = new Set([
+    DESAP.texto,
+    DESAP.visible.periodo,
+    DESAP.visible.atribucion,
+    DESAP.no_visible.periodo,
+    DESAP.no_visible.atribucion,
+  ]);
+  const textos = hijos(sec).filter((n) => n.tagName === "p" || n.tagName === "a");
+  assert.ok(textos.length >= 6);
+  for (const n of textos) assert.ok(permitidos.has(n.textContent), n.textContent);
+  assert.equal(porTag(sec, "img").length, 0);
+  assert.equal(porTag(sec, "button").length, 0);
+});
+
+test("H254: el controlador añade `desaparicion` al modelo de la ficha solo si el bloque es válido", async () => {
+  const con = await fichaPulsada(PUBLICADO_DES, copia(CON_DES));
+  assert.ok(seccionDes(con));
+  const roto = { ...copia(CON_DES), desaparicion: { ...copia(DESAP), texto: "" } };
+  assert.equal(seccionDes(await fichaPulsada(PUBLICADO_DES, roto)), undefined);
+});
+
+// --- Historia #226: montes de utilidad pública (capa de contexto) -----------------------------
+// Nombres «H226 CA<n>:». Fixture sintética en tests/fixtures/visor/montes.
+
+const MONTES = CONFIG.capas.find((c) => c.id === "montes_utilidad_publica");
+const RUTA_MONTES = "montes_utilidad_publica/99001.geojson";
+const MONTES_JSON = JSON.parse(await readFile(join(FIXTURES, "..", "montes", "99001.geojson"), "utf8"));
+
+function cargadorMontes({ enIndice = true } = {}) {
+  const llamadas = [];
+  const cargar = async (ruta) => {
+    llamadas.push(ruta);
+    if (ruta.endsWith("indice.json")) {
+      return {
+        municipios: INDICE.municipios.map((m, i) =>
+          i === 0 && enIndice ? { ...m, capas: { ...m.capas, montes_utilidad_publica: RUTA_MONTES } } : m,
+        ),
+      };
+    }
+    if (ruta.endsWith(RUTA_MONTES)) return JSON.parse(JSON.stringify(MONTES_JSON));
+    return cargarJsonFixture(ruta);
+  };
+  return { cargar, llamadas };
+}
+
+async function iniciarMontes(opciones) {
+  const { cargar, llamadas } = cargadorMontes(opciones);
+  const disponibilidad = [];
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  vista.ponerCapaDisponible = (id, ok) => disponibilidad.push([id, ok]);
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  await ctl.iniciar();
+  return { mapa, vista, ctl, llamadas, disponibilidad };
+}
+
+test("H226 CA1: la capa se ofrece apagada y solo carga el fichero del municipio visible", async () => {
+  assert.equal(MONTES.visibleInicial, false);
+  assert.equal(MONTES.titulo, "Montes de utilidad pública (catálogo)");
+  assert.equal(MONTES.tipo, "poligono");
+  const { mapa, vista, ctl, llamadas, disponibilidad } = await iniciarMontes();
+  assert.deepEqual(disponibilidad, [["montes_utilidad_publica", true]]);
+  await ctl.elegirMunicipio(ctl.estado.municipios[0].ine);
+  assert.deepEqual(llamadas.filter((r) => r.includes("montes_utilidad_publica")), [CONFIG.datos + RUTA_MONTES]);
+  assert.equal(mapa.presentes.get("montes_utilidad_publica"), false, "dibujada pero apagada");
+  assert.equal(mapa.r.anadidas.find((a) => a.id === "montes_utilidad_publica").opciones.clave, "montesUtilidadPublica");
+  // Otro municipio sin la capa: no se pide ningún fichero de montes.
+  llamadas.length = 0;
+  await ctl.elegirMunicipio(ctl.estado.municipios[1].ine);
+  assert.deepEqual(llamadas.filter((r) => r.includes("montes_utilidad_publica")), []);
+  assert.equal(vista.estados.montes_utilidad_publica, "vacia");
+});
+
+test("H226 CA2: la ficha muestra nombre, número de catálogo y atribución, y nada de titularidad", async () => {
+  const { mapa, vista, ctl } = await iniciarMontes();
+  await ctl.elegirMunicipio(ctl.estado.municipios[0].ine);
+  const dibujada = mapa.r.anadidas.find((a) => a.id === "montes_utilidad_publica");
+  const trampa = { ...MONTES_JSON.features[0].properties, titular: "Persona Inventada", refcat: "99999A00100001" };
+  dibujada.opciones.alPulsar(trampa, null);
+  const modelo = vista.ficha;
+  assert.equal(modelo.ficha.nombre, "Monte sintético A");
+  assert.equal(modelo.ficha.codigo, "182");
+  assert.equal(modelo.atribucion, "CC BY 4.0 Comunidad de Madrid");
+  assert.deepEqual(Object.keys(modelo.ficha).sort(), ["codigo", "fuente", "nombre", "titulo"]);
+  assert.ok(!JSON.stringify(modelo).includes("Persona Inventada"));
+  // La vista real lo pinta como texto.
+  const doc = documentoFalso();
+  crearVista(doc, CONFIG.textos).abrirFicha(modelo);
+  const t = panelDe(doc).textContent;
+  for (const s of ["Monte sintético A", "Número de catálogo: 182", "CC BY 4.0 Comunidad de Madrid"]) {
+    assert.ok(t.includes(s), s);
+  }
+  for (const prohibido of ["Persona Inventada", "99999A00100001", "titular", "propiet"]) {
+    assert.ok(!t.includes(prohibido), prohibido);
+  }
+  assert.equal(fichaDe(MONTES, { nombre: "X", codigo_monte: { a: 1 } }).codigo, undefined);
+  assert.equal(fichaDe(MONTES, { codigo_monte: 37 }).codigo, "37");
+});
+
+test("H226 CA3: la atribución sale en el pie solo con la capa activa y cargada", async () => {
+  const { mapa, ctl } = await iniciarMontes();
+  await ctl.elegirMunicipio(ctl.estado.municipios[0].ine);
+  const base = [...BASE_MUNICIPIO, VIAS.atribucion, CAMINO.atribucion];
+  assert.deepEqual(ultima(mapa.r.atribuciones), base);
+  ctl.cambiarCapa("montes_utilidad_publica", true);
+  assert.deepEqual(ultima(mapa.r.atribuciones), [...base, MONTES.atribucion]);
+  ctl.cambiarCapa("montes_utilidad_publica", false);
+  assert.deepEqual(ultima(mapa.r.atribuciones), base);
+});
+
+test("H226 CA4: un índice sin la capa funciona igual y no ofrece el interruptor", async () => {
+  const { vista, ctl, llamadas, disponibilidad } = await iniciarMontes({ enIndice: false });
+  await ctl.elegirMunicipio(ctl.estado.municipios[0].ine);
+  assert.deepEqual(disponibilidad, [["montes_utilidad_publica", false]]);
+  assert.ok(!llamadas.some((r) => r.includes("montes_utilidad_publica") && !r.endsWith("indice.json")));
+  assert.equal(vista.estados.vias_pecuarias, "ok");
+  assert.equal(vista.estados.camino_actual, "ok");
+  assert.deepEqual(CONFIG.capas.filter((c) => c.ocultarSiAusente).map((c) => c.id), ["montes_utilidad_publica"]);
+});
+
+test("H226 CA5: etiqueta y nota sin palabras vetadas ni afirmación sobre el régimen de paso", () => {
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
+  assert.ok(vetadas.length > 0);
+  assert.equal(MONTES.nota, "Capa de contexto. Consulta la normativa aplicable en cada caso");
+  const textos = [MONTES.titulo, MONTES.nota, MONTES.nombre, MONTES.kitNombre, MONTES.fuente, MONTES.atribucion, CONFIG.textos.codigoCatalogo];
+  const regimen = /(libre tr[aá]nsito|paso (libre|permitido|prohibido)|se puede (pasar|transitar)|prohib|permit|obligatori)/i;
+  for (const t of textos) {
+    assert.ok(!REFCAT.test(t), t);
+    assert.doesNotMatch(t, regimen);
+    for (const palabra of vetadas) assert.ok(!t.toLowerCase().includes(palabra), `${palabra}: ${t}`);
+  }
+});
+
+test("H226 CA6: la capa activa se dibuja con relleno tenue y contorno propio, sin halo de indicio", () => {
+  const { CLAVES: claves, RELLENO: relleno, estiloTrazado: et, ESTILOS: est } = estilosMod;
+  assert.ok(claves.includes("montesUtilidadPublica"));
+  assert.ok(relleno.montesUtilidadPublica > 0 && relleno.montesUtilidadPublica <= 0.2);
+  for (const tema of ["claro", "oscuro"]) {
+    const { linea } = et("montesUtilidadPublica", "normal", tema, true);
+    assert.equal(linea.fill, true);
+    assert.equal(linea.fillOpacity, relleno.montesUtilidadPublica);
+    assert.equal(linea.dashArray, null, "ni punteado ni raya: no es un indicio");
+    for (const otra of ["viasPecuarias", "caminoActual", "indicioMedia", "candidato"]) {
+      assert.notEqual(linea.color, est[tema][otra].normal.linea.color, `${tema}: color distinto de ${otra}`);
+    }
+    assert.ok(est[tema].montesUtilidadPublica.normal.halo.opacity <= 0.5, "halo discreto");
+  }
 });

@@ -33,6 +33,10 @@ from parcel_intel.domain.convergence import (
     InvalidConvergenceTableError,
     stretch_from_candidate,
 )
+from parcel_intel.domain.disappearance import (
+    InvalidYearObservationError,
+    StaleYearObservationError,
+)
 from parcel_intel.domain.public_candidate_card import MissingCatastroDateError
 from parcel_intel.domain.publication import NotRedistributableError
 from parcel_intel.domain.published_candidate import (
@@ -60,9 +64,11 @@ from parcel_intel.ports.errors import (
     HistoricCoverageError,
     MeasurementReportUnavailableError,
     TrailLayerFileError,
+    YearObservationFileError,
 )
 from parcel_intel.ports.measurement_report_source import MeasurementReportSource
 from parcel_intel.ports.published_candidate_sink import PublishedCandidateSink
+from parcel_intel.ports.year_observation_source import YearObservationSource
 
 
 @dataclass(frozen=True)
@@ -78,12 +84,17 @@ class CandidatePublicationResult:
     measurement_error: str | None  # si no hay informe utilizable, no se mira ningún municipio
     counts: tuple[tuple[str, int, int, int], ...]  # (ine, aprobados, propuestos, rechazados)
     measurement_texts: tuple[str, ...] = ()  # el resumen publicado (igual en todos)
+    with_interval: tuple[tuple[str, int], ...] = ()  # (ine, tramos publicados con intervalo)
 
 
 class _MunicipalityFailed(Exception):
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
         self.reason = reason
+
+
+def _pairs(pairs: Sequence[tuple[str, str]]) -> str:
+    return ", ".join(f"{candidate_id} {vintage}" for candidate_id, vintage in pairs) or "ninguna"
 
 
 _VERIFIED_CODES = ", ".join(sorted(CANDIDATE_PUBLISHABLE_MUNICIPALITIES))
@@ -100,8 +111,10 @@ class PublishCandidatesUseCase:
         comparisons: ComparisonManifestSource,
         sink: PublishedCandidateSink,
         convergence: BuildConvergenceTablesUseCase,
+        observations: YearObservationSource | None = None,
     ) -> None:
         self._measurement = measurement
+        self._observations = observations
         self._convergence = convergence
         self._candidates = candidates
         self._reviews = reviews
@@ -138,6 +151,13 @@ class PublishCandidatesUseCase:
             measurement_error=None,
             counts=counts,
             measurement_texts=texts,
+            with_interval=tuple(
+                (
+                    p.municipality_code,
+                    sum(1 for item in p.content.items if item.disappearance is not None),
+                )
+                for p in publications
+            ),
         )
 
     def _build(self, code: str, measurement: MeasurementReport) -> CandidateLayerBuild:
@@ -165,13 +185,31 @@ class PublishCandidatesUseCase:
             # Lo de #170 y #172 primero, sin leer capas ni curated/historico (CA12 de #315).
             check_approved_publishable(state, manifest)
             tables, failures = self._tables(code, state)
-            return build_candidate_layer(state, summary, name, manifest, tables, failures)
+            observations = self._observations.observations(code) if self._observations else ()
+            return build_candidate_layer(
+                state, summary, name, manifest, tables, failures, observations
+            )
         except (
             CutCandidateFileError,
             CandidateReviewFileError,
             ComparisonManifestFileError,
         ) as error:
             raise _MunicipalityFailed(str(error)) from error
+        except YearObservationFileError as error:
+            raise _MunicipalityFailed(
+                f"{error}; corrígelo en curated/candidatos/{code}/observaciones.json"
+            ) from error
+        except InvalidYearObservationError as error:
+            raise _MunicipalityFailed(
+                f"observación no válida: {error}; "
+                f"corrígela en curated/candidatos/{code}/observaciones.json"
+            ) from error
+        except StaleYearObservationError as error:
+            raise _MunicipalityFailed(
+                "observaciones por vuelo no vigentes; caducadas: "
+                f"{_pairs(error.stale)}; huérfanas: {_pairs(error.orphans)}; "
+                f"corrígelas en curated/candidatos/{code}/observaciones.json"
+            ) from error
         except ComparisonManifestNotUsableError as error:
             raise _MunicipalityFailed(
                 f"manifiesto de imágenes no utilizable: {error.reason}"

@@ -7,11 +7,23 @@ import pytest
 
 from parcel_intel.application.publish_layers import PublishLayersUseCase
 from parcel_intel.domain.discrepancy_report import TrailLayer
-from parcel_intel.domain.geometry import MultiLineGeometry
+from parcel_intel.domain.geometry import Geometry, MultiLineGeometry
 from parcel_intel.domain.provenance import Provenance, Redistribution
-from parcel_intel.domain.published_layers import PublishedFile, TrailLayerPublication
+from parcel_intel.domain.public_utility_forest import (
+    DerivedPublicUtilityForestLayer,
+    PublicUtilityForestPiece,
+)
+from parcel_intel.domain.published_layers import (
+    AreaLayerPublication,
+    LayerPublication,
+    PublishedFile,
+    TrailLayerPublication,
+)
 from parcel_intel.domain.trail import SourceKind, Trail
-from parcel_intel.ports.errors import TrailLayerUnavailableError
+from parcel_intel.ports.errors import (
+    PublicUtilityForestLayerUnavailableError,
+    TrailLayerUnavailableError,
+)
 
 VP: SourceKind = "via_pecuaria_oficial"
 RT: SourceKind = "ign_red_transporte"
@@ -52,9 +64,9 @@ class _Layers:
 
 class _Sink:
     def __init__(self) -> None:
-        self.calls: list[tuple[TrailLayerPublication, ...]] = []
+        self.calls: list[tuple[LayerPublication, ...]] = []
 
-    def publish(self, publications: Sequence[TrailLayerPublication]) -> tuple[PublishedFile, ...]:
+    def publish(self, publications: Sequence[LayerPublication]) -> tuple[PublishedFile, ...]:
         self.calls.append(tuple(publications))
         return tuple(
             PublishedFile(p.spec.layer_id, p.municipality_code, "x", 1, None, False)
@@ -214,3 +226,122 @@ def test_no_redistribuible_nombra_la_procedencia() -> None:
     assert reason.startswith("no redistribuible: procedencia ")
     assert "https://example.invalid/interna" in reason
     assert "solo_uso_interno" in reason
+
+
+# --- Montes de utilidad pública (historia #224, ADR 0067) ---------------------------------
+
+_SQUARE = (
+    (440000.0, 4400000.0),
+    (440010.0, 4400000.0),
+    (440010.0, 4400010.0),
+    (440000.0, 4400000.0),
+)
+
+
+def _piece(identifier: str = "208", provenance: Provenance = PUBLIC) -> PublicUtilityForestPiece:
+    return PublicUtilityForestPiece(
+        identifier=identifier,
+        forest_code=identifier.split("-")[0],
+        name="Monte sintético",
+        geometry=Geometry(rings=(_SQUARE,), srid=25830),
+        provenance=provenance,
+        data_date=None,
+    )
+
+
+class _Forests:
+    def __init__(self, layers: dict[str, DerivedPublicUtilityForestLayer | Exception]) -> None:
+        self._layers = layers
+        self.calls: list[str] = []
+
+    def get_layer(self, municipality_code: str) -> DerivedPublicUtilityForestLayer:
+        self.calls.append(municipality_code)
+        value = self._layers.get(municipality_code)
+        if value is None:
+            raise PublicUtilityForestLayerUnavailableError(municipality_code, "sin fichero")
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+
+def _forest_layer(
+    code: str, pieces: tuple[PublicUtilityForestPiece, ...] = (), provenance: Provenance = PUBLIC
+) -> DerivedPublicUtilityForestLayer:
+    return DerivedPublicUtilityForestLayer(code, "M", provenance, None, pieces)
+
+
+def test_montes_y_trazados_en_una_sola_llamada_al_sink() -> None:
+    sink = _Sink()
+    layers = _Layers({(VP, "28001"): _layer(VP, "28001")})
+    forests = _Forests({"28001": _forest_layer("28001", (_piece(),))})
+
+    result = PublishLayersUseCase(layers, sink, forests).execute(
+        ["28001"], ["vias_pecuarias", "montes_utilidad_publica"]
+    )
+
+    assert result.failures == ()
+    assert len(sink.calls) == 1
+    kinds = [type(p) for p in sink.calls[0]]
+    assert kinds == [TrailLayerPublication, AreaLayerPublication]
+    area = sink.calls[0][1]
+    assert isinstance(area, AreaLayerPublication)
+    assert area.spec.layer_id == "montes_utilidad_publica"
+    assert area.spec.attribution == "CC BY 4.0 Comunidad de Madrid"
+    assert [p.identifier for p in area.content.items] == ["208"]
+
+
+def test_montes_sin_lector_es_error_de_composicion_antes_de_leer() -> None:
+    layers = _Layers({})
+
+    with pytest.raises(ValueError, match="lector de montes"):
+        PublishLayersUseCase(layers, _Sink()).execute(["28001"], ["montes_utilidad_publica"])
+    assert layers.calls == []
+
+
+def test_montes_vacios_con_procedencia_interna_se_omiten() -> None:
+    internal = Provenance("ign", "https://example.invalid/limite", date(2026, 11, 26), "x")
+    sink = _Sink()
+    forests = _Forests({"28001": _forest_layer("28001", provenance=internal)})
+
+    result = PublishLayersUseCase(_Layers({}), sink, forests).execute(
+        ["28001"], ["montes_utilidad_publica"]
+    )
+
+    assert result.failures == ()
+    assert result.empty == (("montes_utilidad_publica", "28001"),)
+    assert sink.calls == []
+
+
+def test_montes_sin_capa_y_no_redistribuible_son_fallos_sin_llamar_al_sink() -> None:
+    internal = Provenance("idem", "https://example.invalid/interna", date(2026, 11, 26), "x")
+    sink = _Sink()
+    forests = _Forests(
+        {
+            "28002": _forest_layer("28002", (_piece(provenance=internal),)),
+            "28003": _forest_layer("28003", (_piece(),)),
+        }
+    )
+
+    result = PublishLayersUseCase(_Layers({}), sink, forests).execute(
+        ["28001", "28002", "28003"], ["montes_utilidad_publica"]
+    )
+
+    assert sink.calls == []
+    assert result.published == ()
+    assert [(f.layer_id, f.municipality_code) for f in result.failures] == [
+        ("montes_utilidad_publica", "28001"),
+        ("montes_utilidad_publica", "28002"),
+    ]
+    assert result.failures[0].reason.startswith("sin capa: ")
+    assert result.failures[1].reason.startswith("no redistribuible: procedencia 'idem'")
+
+
+def test_montes_un_fichero_corrupto_se_propaga() -> None:
+    sink = _Sink()
+    forests = _Forests({"28001": ValueError("corrupto")})
+
+    with pytest.raises(ValueError, match="corrupto"):
+        PublishLayersUseCase(_Layers({}), sink, forests).execute(
+            ["28001"], ["montes_utilidad_publica"]
+        )
+    assert sink.calls == []

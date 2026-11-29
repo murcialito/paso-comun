@@ -771,6 +771,40 @@ def zoning_tile_2_zones() -> tuple[SyntheticZone, ...]:
     )
 
 
+# --- Corroboración de los candidatos a corte (historia #218) -------------------
+# El ejemplo trabajado del ADR 0062 trasladado a Colmenar: vía pecuaria de (X, Y) a
+# (X + 200, Y), una parcela ordinaria en x ∈ [X+50, X+150] y un polígono de dos partes
+# (Z1 a la izquierda y Z2 a la derecha, 3 m al norte del eje). Coherente: la parcela no
+# cruza ningún borde de polígono.
+
+CORTE_ORIGIN_X = 450000.0
+CORTE_ORIGIN_Y = 4435000.0
+CORTE_PARCEL_REF = "99043A99100012"  # rústica ordinaria (parcela 12 < 9000), sintética
+CORTE_ZONE_LABEL = "991"
+
+
+def corte_parcels() -> tuple[SyntheticParcel, ...]:
+    x, y = CORTE_ORIGIN_X, CORTE_ORIGIN_Y
+    return (
+        _rectangle_parcel(CORTE_PARCEL_REF, rectangle(x + 50.0, y - 50.0, x + 150.0, y + 50.0)),
+    )
+
+
+def corte_zones() -> tuple[SyntheticZone, ...]:
+    x, y = CORTE_ORIGIN_X, CORTE_ORIGIN_Y
+    return (
+        SyntheticZone(
+            "99043A991",
+            CORTE_ZONE_LABEL,
+            "2ndOrder",
+            (
+                SyntheticSurface(rectangle(x - 100.0, y + 3.0, x + 50.0, y + 103.0)),
+                SyntheticSurface(rectangle(x + 150.0, y + 3.0, x + 300.0, y + 103.0)),
+            ),
+        ),
+    )
+
+
 def _zoning_limit_exception() -> bytes:
     """`ExceptionReport` con el texto en español que Catastro da a `CadastralZoning` cuando el
     bbox supera el límite (comprobado el 2026-11-27 contra el servicio real)."""
@@ -828,6 +862,8 @@ FIXTURES: Mapping[str, Callable[[], bytes]] = {
     "wfsCP_zoning_tesela1.xml": lambda: wfs_cz_collection(zoning_tile_1_zones()),
     "wfsCP_zoning_tesela2.xml": lambda: wfs_cz_collection(zoning_tile_2_zones()),
     "wfsCP_zoning_limite.xml": lambda: _zoning_limit_exception(),
+    "wfsCP_corte_parcelas.xml": lambda: wfs_cp_collection(corte_parcels()),
+    "wfsCP_corte_poligonos.xml": lambda: wfs_cz_collection(corte_zones()),
     "wfsCP_getcapabilities.xml": wfs_cp_capabilities,
     "wfsBU_getcapabilities.xml": wfs_bu_capabilities,
 }

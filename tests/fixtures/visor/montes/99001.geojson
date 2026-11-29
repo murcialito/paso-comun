@@ -1,0 +1,4 @@
+{"type":"FeatureCollection","features":[
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-3.42,40.08],[-3.41,40.08],[-3.41,40.09],[-3.42,40.09],[-3.42,40.08]]]},"properties":{"codigo_monte":"182","fecha_dato":null,"nombre":"Monte sintético A","procedencia":{"fecha_descarga":"2026-11-29","fuente":"idem","licencia":"CC BY 4.0 Comunidad de Madrid","redistribucion":"publicable","url":"https://idem.comunidad.madrid/geoidem/Zonas/wfs"}}},
+{"type":"Feature","geometry":{"type":"Polygon","coordinates":[[[-3.40,40.08],[-3.39,40.08],[-3.39,40.09],[-3.40,40.09],[-3.40,40.08]]]},"properties":{"codigo_monte":"37","fecha_dato":null,"nombre":"Monte sintético B","procedencia":{"fecha_descarga":"2026-11-29","fuente":"idem","licencia":"CC BY 4.0 Comunidad de Madrid","redistribucion":"publicable","url":"https://idem.comunidad.madrid/geoidem/Zonas/wfs"}}}
+]}

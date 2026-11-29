@@ -19,6 +19,7 @@ from parcel_intel.adapters.catastro.area_adapter import (
 )
 from parcel_intel.adapters.catastro.zoning_adapter import CatastroZoningAdapter
 from parcel_intel.adapters.comparison_files import (
+    CachedComparisonImageReader,
     JsonComparisonAvailabilityReader,
     JsonComparisonManifestReader,
     JsonComparisonManifestWriter,
@@ -30,6 +31,7 @@ from parcel_intel.adapters.comparison_windows.router import FlightRoutedWindowAd
 from parcel_intel.adapters.curated_candidates import (
     CuratedCandidateInventoryFiles,
     CuratedCandidateReviewFiles,
+    CuratedYearObservationFiles,
 )
 from parcel_intel.adapters.curated_historic import CuratedHistoricFiles
 from parcel_intel.adapters.cut_candidate_files import (
@@ -49,6 +51,7 @@ from parcel_intel.adapters.evidence import (
     default_png_http_get,
 )
 from parcel_intel.adapters.evidence.pnoa_png import NotPngResponseError
+from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.hydrography import client as hydrography_client
 from parcel_intel.adapters.hydrography.adapter import HydrographyAdapter
 from parcel_intel.adapters.idem_vuelos.window import IdemVuelosWindowAdapter
@@ -64,6 +67,10 @@ from parcel_intel.adapters.kit_campo import (
 )
 from parcel_intel.adapters.livestock_trails import client as livestock_client
 from parcel_intel.adapters.livestock_trails.adapter import LivestockTrailAdapter
+from parcel_intel.adapters.network_priority_files import (
+    JsonNetworkPriorityReader,
+    JsonNetworkPriorityWriter,
+)
 from parcel_intel.adapters.pnoa import client as pnoa_client
 from parcel_intel.adapters.pnoa.window import PnoaWindowAdapter
 from parcel_intel.adapters.postgis.connection import get_connection
@@ -96,6 +103,10 @@ from parcel_intel.adapters.road_layer_files import (
 from parcel_intel.adapters.road_layer_files.public_utility_forest_writer import (
     layer_to_geojson_text as forest_layer_to_geojson_text,
 )
+from parcel_intel.adapters.road_layer_files.sigpac_writer import (
+    GeoJsonSigpacLayerWriter,
+    SigpacLayerFileError,
+)
 from parcel_intel.adapters.road_layer_files.watercourse_easement_writer import (
     GeoJsonWatercourseEasementLayerWriter,
     WatercourseEasementFileError,
@@ -110,9 +121,13 @@ from parcel_intel.adapters.shapely_geometry import (
     ShapelyLineClipper,
     ShapelyPolygonClipper,
 )
+from parcel_intel.adapters.sigpac import client as sigpac_client
+from parcel_intel.adapters.sigpac.adapter import SigpacEnclosureAdapter
 from parcel_intel.adapters.trail_layers import (
     GeoJsonCadastralRoadWriter,
+    GeoJsonPublicUtilityForestLayerReader,
     GeoJsonTrailLayerReader,
+    PublicUtilityForestLayerFormatError,
     TrailLayerFormatError,
 )
 from parcel_intel.adapters.validation_cases.casos_json import parse_validation_cases
@@ -140,22 +155,36 @@ from parcel_intel.application.build_municipal_public_utility_forest_layers impor
     BuildMunicipalPublicUtilityForestLayersUseCase,
 )
 from parcel_intel.application.build_municipal_road_layers import BuildMunicipalRoadLayersUseCase
+from parcel_intel.application.build_municipal_sigpac_layers import (
+    BuildMunicipalSigpacLayersUseCase,
+)
 from parcel_intel.application.build_municipal_watercourse_easement_layers import (
     BuildMunicipalWatercourseEasementLayersUseCase,
 )
 from parcel_intel.application.build_trail_evidence import BuildTrailEvidenceUseCase
-from parcel_intel.application.cut_signals import CadastralParcelSignalProvider
+from parcel_intel.application.cut_signals import (
+    CadastralParcelSignalProvider,
+    CadastralZoningSignalProvider,
+    CutSignalProvider,
+)
 from parcel_intel.application.detect_cut_candidates import DetectCutCandidatesUseCase
 from parcel_intel.application.detect_discrepancies import DetectDiscrepanciesUseCase
 from parcel_intel.application.detect_width_narrowing import DetectWidthNarrowingUseCase
 from parcel_intel.application.evaluate_candidates import EvaluateCandidatesUseCase
+from parcel_intel.application.generate_dossier import GenerateDossierUseCase
 from parcel_intel.application.historic_coverage import CuratedHistoricCoverageSource
 from parcel_intel.application.kit_campo import PublishFieldKitUseCase, PublishFieldProjectUseCase
 from parcel_intel.application.list_candidate_reviews import (
     ListCandidateReviewsUseCase,
     MunicipalReviewListing,
+    ReviewPriority,
+)
+from parcel_intel.application.list_year_observations import (
+    ListYearObservationsUseCase,
+    MunicipalObservationListing,
 )
 from parcel_intel.application.load_historic_trails import HistoricUnitUseCase
+from parcel_intel.application.prioritize_candidates import PrioritizeCandidatesUseCase
 from parcel_intel.application.publish_candidates import PublishCandidatesUseCase
 from parcel_intel.application.publish_coverage import PublishCoverageUseCase
 from parcel_intel.application.publish_discrepancies import PublishDiscrepanciesUseCase
@@ -166,7 +195,7 @@ from parcel_intel.application.publish_layers import (
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
-from parcel_intel.domain.cadastral_zoning import CadastralZoningLayer
+from parcel_intel.domain.cadastral_zoning import CadastralZone, CadastralZoningLayer
 from parcel_intel.domain.candidate_evaluation import (
     MATCH_CRITERION_V1,
     CandidateEvaluationInputError,
@@ -174,6 +203,7 @@ from parcel_intel.domain.candidate_evaluation import (
     EvaluationResult,
 )
 from parcel_intel.domain.candidate_inventory import CandidateInventoryState
+from parcel_intel.domain.candidate_review import ReviewedCandidate
 from parcel_intel.domain.comparison_image import DegenerateStretchError, StretchComparison
 from parcel_intel.domain.convergence import (
     APPEARS_MIN_FRACTION,
@@ -181,6 +211,14 @@ from parcel_intel.domain.convergence import (
     check_appears_min_fraction,
 )
 from parcel_intel.domain.digitization import StaleApprovalError
+from parcel_intel.domain.disappearance import (
+    CandidateSeries,
+    DisappearanceInterval,
+    Inconclusive,
+    NoChange,
+    NotObserved,
+    vintage_label,
+)
 from parcel_intel.domain.discrepancy import DiscrepancyKind
 from parcel_intel.domain.discrepancy_report import LayerStatus
 from parcel_intel.domain.geometry import BBox, outward_integer_bbox, shape_bbox
@@ -197,15 +235,22 @@ from parcel_intel.domain.georeferencing import (
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
 from parcel_intel.domain.municipal_public_utility_forests import MunicipalPublicUtilityForestLayer
 from parcel_intel.domain.municipal_road_layer import MunicipalRoadLayerBatch
-from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
+from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES, MunicipalBoundary
+from parcel_intel.domain.network_priority import describe_priority
 from parcel_intel.domain.parcel import Parcel
 from parcel_intel.domain.private_catalog import SOURCE_RE, PrivateCatalogError, SyncSummary
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.publication import NotRedistributableError
 from parcel_intel.domain.published_discrepancy import OmittedByLicense
-from parcel_intel.domain.published_layers import PUBLISHED_LAYERS, PublishedLayerId
+from parcel_intel.domain.published_layers import (
+    PUBLISHABLE_LAYER_IDS,
+    PublishableLayerId,
+    is_area_layer,
+)
+from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
+from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
 from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasementLayer
 from parcel_intel.domain.width_signal import MunicipalWidthReport
 from parcel_intel.ports.errors import (
@@ -542,6 +587,74 @@ def _montes_utilidad_publica_municipios(args: argparse.Namespace) -> int:
             continue
         print(_format_forest_layer(layer))
         print(f"  fichero: {path}")
+    return 1 if failed else 0
+
+
+def _format_counts(counts: Mapping[str, int]) -> str:
+    return " ".join(f"{key}={value}" for key, value in counts.items()) or "ninguno"
+
+
+def _format_sigpac_layer(layer: MunicipalSigpacEnclosures) -> str:
+    """Resumen por stdout (historia #239): solo recuentos, nunca un campo del DBF."""
+    provenance = layer.provenance
+    lines = [
+        f"{layer.ine_code} {layer.name}",
+        f"  aviso: {layer.notice}",
+        f"  procedencia: {_format_provenance(provenance)} "
+        f"redistribucion={provenance.redistribution.value}",
+    ]
+    if not layer.enclosures:
+        lines.append("  sin recintos")
+    else:
+        lines.append(
+            f"  recintos: {len(layer.enclosures)} reparados: {layer.repaired_count} "
+            f"con_huecos: {layer.with_holes_count} uso_vacio: {layer.empty_use_count} "
+            f"usos_desconocidos: {_format_counts(layer.unknown_use_counts)}"
+        )
+    discarded = {reason.value: n for reason, n in layer.discarded_counts.items()}
+    lines.append(f"  descartados: {_format_counts(discarded)}")
+    return "\n".join(lines)
+
+
+def build_municipal_sigpac_layers(
+    cache_dir: Path,
+    offline: bool,
+    ine_codes: Sequence[str],
+    http_get: HttpGet = sigpac_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> SigpacLayerBatch:
+    """Composition root de la capa interna de recintos SIGPAC por municipio (historia #239).
+
+    Feeds y ZIP por la caché cruda común (inmutable; la clave es la URL). Con `offline=True`
+    nada llama a la red."""
+    fetcher = CachedRawFetcher(
+        http_get, cache_dir, today, sleep=sleep, min_interval_s=1.0, offline=offline
+    )
+    use_case = BuildMunicipalSigpacLayersUseCase(enclosures=SigpacEnclosureAdapter(fetcher))
+    return use_case.execute(ine_codes)
+
+
+def _sigpac_municipios(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <ine> (repetible) o --ambito", file=sys.stderr)
+        return 1
+    batch = build_municipal_sigpac_layers(args.cache, args.sin_red, codes)
+    writer = GeoJsonSigpacLayerWriter(args.salida)
+    failed = bool(batch.failures)
+    for layer in batch.layers:
+        try:
+            path = writer.write(layer)
+        except (OSError, SigpacLayerFileError) as error:
+            print(f"FALLO {layer.ine_code}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        print(_format_sigpac_layer(layer))
+        print(f"  fichero: {path}")
+    for failure in batch.failures:
+        print(f"FALLO {failure.ine_code}: {failure.reason}", file=sys.stderr)
     return 1 if failed else 0
 
 
@@ -956,6 +1069,21 @@ def _discrepancias(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+class _CachedZones:
+    """`CadastralZoningPort` sobre la caché cruda de Catastro (historia #218). Igual que
+    `_CachedParcels`: una tesela que falta en la caché (`--sin-red`) es «tesela sin datos»
+    y la corroboración queda `sin_datos` con su motivo, sin abortar el lote."""
+
+    def __init__(self, inner: CatastroZoningAdapter) -> None:
+        self._inner = inner
+
+    def get_zones_in_bbox(self, bbox: BBox) -> list[CadastralZone]:
+        try:
+            return self._inner.get_zones_in_bbox(bbox)
+        except RawCacheMissError as error:
+            raise CadastralServiceError(f"tesela no cacheada y sin red: {error}") from error
+
+
 class _CachedParcels:
     """`ParcelsInAreaPort` sobre la caché cruda de Catastro. Una tesela que falta
     en la caché (modo `--sin-red`) es «tesela sin datos», no un fallo del lote:
@@ -984,12 +1112,15 @@ def build_cut_candidate_use_case(
     today: Callable[[], date] = _today,
     sleep: Callable[[float], None] = time.sleep,
     boundaries: MunicipalBoundaryPort | None = None,
+    with_zoning: bool = True,
 ) -> DetectCutCandidatesUseCase:
     """Composition root de `candidatos-corte` (historia #128, ADR 0039 §8).
 
-    Lee el informe interno de discrepancias de `derived_dir/discrepancias/interno`
-    y las parcelas de Catastro (#37, interno) y escribe en `output_dir`. Sin LLM.
-    Con `offline=True` nada llama a la red: solo la caché cruda."""
+    Lee el informe interno de discrepancias de `derived_dir/discrepancias/interno`,
+    las parcelas de Catastro (#37, interno) y, con `with_zoning`, los polígonos
+    catastrales (#217, interno; la corroboración de #218, ADR 0062) sobre la misma caché,
+    y escribe en `output_dir`. Sin LLM. Con `offline=True` nada llama a la red: solo la
+    caché cruda."""
     catastro_fetcher = CachedRawFetcher(
         catastro_http_get, cache_dir / "catastro", today, sleep=sleep, offline=offline
     )
@@ -998,16 +1129,26 @@ def build_cut_candidate_use_case(
         boundaries = IgnAdministrativeUnitsAdapter(
             AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
         )
-    provider = CadastralParcelSignalProvider(
-        parcels_for=lambda code: _CachedParcels(
-            CatastroAreaAdapter(CUT_CANDIDATES_PROVINCE, code, catastro_fetcher)
-        ),
-        boundaries=boundaries,
-        tile_side_m=CATASTRO_WFS_TILE_SIDE_M,
-    )
+    providers: list[CutSignalProvider] = [
+        CadastralParcelSignalProvider(
+            parcels_for=lambda code: _CachedParcels(
+                CatastroAreaAdapter(CUT_CANDIDATES_PROVINCE, code, catastro_fetcher)
+            ),
+            boundaries=boundaries,
+            tile_side_m=CATASTRO_WFS_TILE_SIDE_M,
+        )
+    ]
+    if with_zoning:
+        providers.append(
+            CadastralZoningSignalProvider(
+                zoning=_CachedZones(CatastroZoningAdapter(catastro_fetcher)),
+                boundaries=boundaries,
+                tile_side_m=CATASTRO_WFS_TILE_SIDE_M,
+            )
+        )
     return DetectCutCandidatesUseCase(
         reports=GeoJsonDiscrepancyReportReader(derived_dir / "discrepancias" / "interno"),
-        providers=[provider],
+        providers=providers,
         sink=GeoJsonCutCandidateWriter(output_dir),
     )
 
@@ -1035,6 +1176,96 @@ def _candidatos_corte(args: argparse.Namespace) -> int:
             f"{code}: {len(report.candidates)} candidatos; "
             f"señales sin_datos: {', '.join(no_data) or 'ninguna'} -> {args.salida}"
         )
+    return 1 if failed else 0
+
+
+class _OfflineBoundaries:
+    """`MunicipalBoundaryPort` sobre la caché cruda del IGN (historia #212). Un límite que
+    falta en la caché (`--sin-red`) es «límite no utilizable»: la aplicación no conoce
+    `RawCacheMissError` (lecciones #127 y #128) y el municipio sale `sin_datos` con su
+    motivo en vez de abortar el lote."""
+
+    def __init__(self, inner: MunicipalBoundaryPort) -> None:
+        self._inner = inner
+
+    def get_municipal_boundaries(self, ine_codes: Sequence[str]) -> list[MunicipalBoundary]:
+        try:
+            return self._inner.get_municipal_boundaries(ine_codes)
+        except RawCacheMissError as error:
+            detail = f"límite no cacheado y sin red: {error}"
+            raise MunicipalBoundaryUnusableError(detail) from error
+
+
+def build_network_priority_use_case(
+    candidates_dir: Path,
+    derived_dir: Path,
+    output_dir: Path,
+    cache_dir: Path,
+    offline: bool,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+    boundaries: MunicipalBoundaryPort | None = None,
+) -> PrioritizeCandidatesUseCase:
+    """Composition root de `prioridad-red` (historia #212, ADR 0065).
+
+    Lee los candidatos de `candidates_dir` (#128), las vías pecuarias y la red del IGN
+    de `derived_dir` (camino actual ∪ camino asfaltado, como `discrepancias`: ADR 0050) y
+    el límite del IGN de la caché cruda, y escribe el informe INTERNO en `output_dir`.
+    Sin LLM. Con `offline=True` nada llama a la red."""
+    if boundaries is None:
+        ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=offline)
+        boundaries = IgnAdministrativeUnitsAdapter(
+            AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+        )
+    return PrioritizeCandidatesUseCase(
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        layers=GeoJsonTrailLayerReader(
+            {
+                "via_pecuaria_oficial": derived_dir / "vias_pecuarias",
+                "ign_red_transporte": derived_dir / "camino_actual",
+            },
+            # La red asfaltada también es red pública del IGN (#183, ADR 0050).
+            complements={"ign_red_transporte": derived_dir / "camino_asfaltado"},
+        ),
+        boundaries=_OfflineBoundaries(boundaries),
+        sink=JsonNetworkPriorityWriter(output_dir),
+    )
+
+
+def _prioridad_red(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_network_priority_use_case(
+        args.entrada, args.capas, args.salida, args.cache, args.sin_red
+    )
+    failed = False
+    for code in codes:
+        try:
+            report = use_case.execute(code)
+        except Exception as error:  # un municipio roto no frena el lote
+            print(f"FALLO {code}: {type(error).__name__}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        if report is None:
+            print(f"{code}: sin candidatos (sin fichero de candidatos); no se escribe fichero")
+            continue
+        count = len(report.priorities)
+        if report.status == "sin_datos":
+            print(
+                f"{code}: sin datos ({report.reason}); {count} candidatos sin prioridad "
+                f"-> {args.salida}"
+            )
+            continue
+        outcomes = Counter(p.outcome or "sin_datos" for p in report.priorities)
+        summary = " ".join(
+            f"{key}={outcomes[key]}"
+            for key in ("une_partes", "alternativa", "sin_conexion", "sin_datos")
+        )
+        print(f"{code}: {count} candidatos; {summary} -> {args.salida}")
     return 1 if failed else 0
 
 
@@ -1112,7 +1343,10 @@ def _estrechamiento_via_pecuaria(args: argparse.Namespace) -> int:
 
 
 def build_candidate_review_use_case(
-    curated_dir: Path, candidates_dir: Path, comparison_dir: Path
+    curated_dir: Path,
+    candidates_dir: Path,
+    comparison_dir: Path,
+    priority_dir: Path | None = None,
 ) -> ListCandidateReviewsUseCase:
     """Composition root de `revision-candidatos` (historia #168, ADR 0047). Solo
     lectores de ficheros: nada con red, base de datos ni LLM, y nada que escriba."""
@@ -1121,6 +1355,7 @@ def build_candidate_review_use_case(
         reviews=CuratedCandidateReviewFiles(curated_dir),
         images=JsonComparisonAvailabilityReader(comparison_dir),
         inventory=CuratedCandidateInventoryFiles(curated_dir),
+        priorities=(JsonNetworkPriorityReader(priority_dir) if priority_dir is not None else None),
     )
 
 
@@ -1129,6 +1364,7 @@ _REVIEW_LABEL = {
     "approved": "aprobado",
     "rejected": "rechazado",
     "stale": "caducado",
+    "en_disputa": "en_disputa",
 }
 
 
@@ -1149,35 +1385,111 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         return
     state = listing.state
     assert state is not None  # garantizado con "listado"
-    reviewed = sum(1 for item in state.candidates if item.review is not None)
+    reviewed = sum(1 for item in state.candidates if item.reviews)
     print(
         f"municipio {code}: {len(state.candidates)} candidatos, "
         f"{reviewed + len(state.orphans)} revisiones"
     )
     counts = Counter(item.status for item in state.candidates)
     without_images = 0
-    for item in state.candidates:
+    without_priority = 0
+    for item in listing.ranked_candidates:
         candidate_id = item.candidate.candidate_id
         images = listing.images[candidate_id]
         if images != "con_imagenes":
             without_images += 1
         approved = ""
-        if item.status == "stale" and item.review is not None:
-            approved = f" aprobada={item.review.candidate_sha256}"
+        stale = item.stale_approvals()
+        if item.status == "stale" and stale:
+            approved = f" aprobada={stale[-1].candidate_sha256}"
+        entry = listing.priorities.get(candidate_id)
+        shown = _priority_fields(entry) if entry is not None else ""
+        if entry is not None and entry.priority is None:
+            without_priority += 1
+        mode = ""
+        if item.status in ("approved", "rejected") and item.mode is not None:
+            mode = f" revision={item.mode}"
+        elif item.status == "en_disputa":
+            mode = " revision=-"
         print(
             f"{candidate_id} {_REVIEW_LABEL[item.status]} huella={item.fingerprint}"
-            f"{approved} imagenes={images}"
+            f"{approved}{mode} imagenes={images}{shown}"
         )
+        for line in _review_lines(item):
+            print(f"  {line}")
+        if entry is not None:
+            for line in _priority_detail(entry):
+                print(f"  {line}")
     for orphan in state.orphans:
         print(f"huérfana {orphan.candidate_id} {_REVIEW_LABEL[orphan.status]}")
     print(
         f"resumen {code}: propuestos={counts['proposed']} aprobados={counts['approved']} "
         f"rechazados={counts['rejected']} caducados={counts['stale']} "
         f"huérfanas={len(state.orphans)} sin_imagenes={without_images}"
+        + (f" sin_prioridad={without_priority}" if listing.priorities else "")
+        + f" en_disputa={counts['en_disputa']}"
     )
     if without_images:
         print(f"aviso {code}: {without_images} candidatos sin imágenes de comparación")
+    _print_agreement(code, listing.agreement)
     _print_inventory(code, listing.inventory)
+
+
+def _review_lines(item: ReviewedCandidate) -> list[str]:
+    """`<usuario> <aprobado|rechazado> <reviewed_at>` por revisión decisiva (#242). Sin
+    notas: solo lo que ya es público en git."""
+    decisive = [r for r in item.reviews if r.status in ("approved", "rejected")]
+    decisive.sort(
+        key=lambda r: (r.reviewed_at or datetime.min.replace(tzinfo=UTC), r.reviewed_by or "")
+    )
+    return [
+        f"{r.reviewed_by} {_REVIEW_LABEL[r.status]} "
+        f"{r.reviewed_at.isoformat() if r.reviewed_at is not None else '-'}"
+        for r in decisive
+    ]
+
+
+def _print_agreement(code: str, agreement: MunicipalAgreement | None) -> None:
+    """Concordancia entre revisoras (historia #242): solo listado interno, no se publica."""
+    if agreement is None:
+        return
+    if agreement.percent is None:
+        print(f"concordancia {code}: no calculable ({NO_PAIRS})")
+        return
+    print(
+        f"concordancia {code}: pares={agreement.pairs} coinciden={agreement.agreements} "
+        f"acuerdo={agreement.percent:.1f}%"
+    )
+    for pair in agreement.by_pair:
+        value = (
+            f"{pair.kappa:.3f}"
+            if pair.kappa is not None
+            else f"no calculable ({pair.kappa_reason})"
+        )
+        print(
+            f"kappa {pair.first}+{pair.second}: pares={pair.pairs} kappa={value} "
+            f"a_aprobado={pair.first_approved} a_rechazado={pair.first_rejected} "
+            f"b_aprobado={pair.second_approved} b_rechazado={pair.second_rejected}"
+        )
+
+
+def _priority_fields(entry: ReviewPriority) -> str:
+    """`prioridad=…` de la línea de un candidato (historia #215). Sin `trail_id`, nodos
+    ni procedencias."""
+    priority = entry.priority
+    if priority is None:
+        return f" prioridad=sin prioridad ({entry.reason})"
+    weights = ",".join(f"{w.key}*{w.weight * w.count}" for w in priority.weights) or "ninguno"
+    return f" prioridad={priority.score} resultado={priority.outcome} pesos={weights}"
+
+
+def _priority_detail(entry: ReviewPriority) -> list[str]:
+    priority = entry.priority
+    if priority is None:
+        return []
+    lines = [describe_priority(priority)]
+    lines.extend(f"{m.name}={m.value:g} {m.unit}" for m in priority.evidence)
+    return lines
 
 
 def _print_inventory(code: str, inventory: CandidateInventoryState | None) -> None:
@@ -1207,10 +1519,100 @@ def _revision_candidatos(args: argparse.Namespace) -> int:
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
-    use_case = build_candidate_review_use_case(args.curated, args.entrada, args.comparacion)
+    use_case = build_candidate_review_use_case(
+        args.curated, args.entrada, args.comparacion, args.prioridad
+    )
     listings = use_case.execute(codes)
     for listing in listings:
         _print_review_listing(listing)
+    return 1 if any(listing.failed for listing in listings) else 0
+
+
+def build_year_observation_use_case(
+    curated_dir: Path, candidates_dir: Path, comparison_dir: Path
+) -> ListYearObservationsUseCase:
+    """Composition root de `observaciones-candidatos` (historia #252, ADR 0063). Solo
+    lectores de ficheros: nada con red, base de datos ni LLM, y nada que escriba."""
+    return ListYearObservationsUseCase(
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        reviews=CuratedCandidateReviewFiles(curated_dir),
+        observations=CuratedYearObservationFiles(curated_dir),
+        comparisons=JsonComparisonManifestReader(comparison_dir),
+    )
+
+
+def _describe_result(item: CandidateSeries) -> str:
+    if item.series is None:
+        return f"sin serie ({item.unavailable_reason})"
+    result = item.result
+    if isinstance(result, DisappearanceInterval):
+        return (
+            f"intervalo {result.from_year} → {result.to_year} "
+            f"(visible en {result.visible.entry.period}, "
+            f"no visible en {result.not_visible.entry.period})"
+        )
+    if isinstance(result, NoChange):
+        return result.kind.replace("_", " ")
+    if isinstance(result, Inconclusive):
+        return f"no concluyente ({result.reason})"
+    assert isinstance(result, NotObserved)
+    return "sin observaciones"
+
+
+def _print_observation_listing(listing: MunicipalObservationListing) -> None:
+    """Salida del Diseño de #210. No imprime el usuario, la nota ni URLs."""
+    code = listing.municipality_code
+    if listing.outcome == "fallo":
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        print(f"municipio {shown}: fallo: {listing.error}", file=sys.stderr)
+        return
+    if listing.outcome == "sin_candidatos":
+        print(
+            f"{code}: sin candidatos ({listing.unchecked_observations} observaciones sin comprobar)"
+        )
+        return
+    state, review = listing.state, listing.review
+    assert state is not None and review is not None  # garantizado con "listado"
+    labels = {item.candidate.candidate_id: _REVIEW_LABEL[item.status] for item in review.candidates}
+    checked = [o for c in state.candidates for o in c.observations]
+    print(
+        f"{code}: {len(state.candidates)} candidatos; observaciones: "
+        f"{sum(1 for o in checked if o.status == 'vigente')} vigentes, "
+        f"{len(state.stale())} caducadas, {len(state.orphan_keys())} huérfanas"
+    )
+    for item in state.candidates:
+        print(f"  {item.candidate_id} {labels[item.candidate_id]}: {_describe_result(item)}")
+        observed = {vintage_label(o.observation.vintage): o for o in item.observations}
+        for entry in item.series or ():
+            found = observed.pop(vintage_label(entry.vintage), None)
+            if found is None:
+                shown = "sin observar"
+            elif found.status == "caducada":
+                shown = f"{found.observation.state} (caducada)"
+            else:
+                shown = found.observation.state
+            print(
+                f"    {vintage_label(entry.vintage)}  {entry.period}  {entry.slot}  "
+                f"{entry.fingerprint}  {shown}"
+            )
+        for label in observed:
+            print(f"    {label}  fuera de la serie (huérfana)")
+    if state.orphan_keys():
+        print("huérfanas: " + ", ".join(f"{c} {v}" for c, v in state.orphan_keys()))
+    if state.stale():
+        print("caducadas: " + ", ".join(f"{c} {v}" for c, v in state.stale()))
+
+
+def _observaciones_candidatos(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_year_observation_use_case(args.curated, args.entrada, args.comparacion)
+    listings = use_case.execute(codes)
+    for listing in listings:
+        _print_observation_listing(listing)
     return 1 if any(listing.failed for listing in listings) else 0
 
 
@@ -1366,10 +1768,11 @@ def build_publish_use_case(
     output_dir: Path,
     size_threshold_bytes: int = PUBLISH_SIZE_THRESHOLD_BYTES,
 ) -> PublishLayersUseCase:
-    """Composition root de `publicar-capas` (historia #84, ADR 0036).
+    """Composition root de `publicar-capas` (historias #84 y #224, ADR 0036 y 0067).
 
-    Lee las mismas capas derivadas que `discrepancias` y escribe en `output_dir`
-    (normalmente `site/datos`). Sin red."""
+    Lee las mismas capas derivadas que `discrepancias` y la de montes de
+    `montes-utilidad-publica-municipios`, y escribe en `output_dir` (normalmente
+    `site/datos`). Sin red."""
     return PublishLayersUseCase(
         layers=GeoJsonTrailLayerReader(
             {
@@ -1380,12 +1783,14 @@ def build_publish_use_case(
         sink=GeoJsonPublishedLayerSink(
             output_dir, REPOSITORY_URL, size_threshold_bytes=size_threshold_bytes
         ),
+        forests=GeoJsonPublicUtilityForestLayerReader(derived_dir / "montes_utilidad_publica"),
     )
 
 
 _REGENERATE_HINT = (
     "regenera la capa con vias-pecuarias-municipios --sin-red o camino-actual-municipios --sin-red"
 )
+_FOREST_REGENERATE_HINT = "regenera la capa con montes-utilidad-publica-municipios --sin-red"
 
 
 def build_publish_coverage_use_case(
@@ -1444,7 +1849,7 @@ def _publicar_capas(args: argparse.Namespace) -> int:
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 2
-    layer_ids: list[PublishedLayerId] = []
+    layer_ids: list[PublishableLayerId] = []
     for layer_id in args.capa or DEFAULT_LAYERS:
         if layer_id not in layer_ids:
             layer_ids.append(layer_id)
@@ -1460,12 +1865,22 @@ def _publicar_capas(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
+    except PublicUtilityForestLayerFormatError as error:
+        print(
+            f"ERROR fichero corrupto {error.path} (capa montes_utilidad_publica): "
+            f"{error.detail}; {_FOREST_REGENERATE_HINT}; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
     except (PublishedLayerError, OSError) as error:
         print(f"ERROR al publicar: {error}; no se ha publicado nada", file=sys.stderr)
         return 1
     for failure in result.failures:
         hint = ""
-        if failure.reason.startswith("no redistribuible"):
+        if is_area_layer(failure.layer_id):
+            # Montes (#224, CA4): la pista sale con «sin capa» y «no redistribuible».
+            hint = f"; {_FOREST_REGENERATE_HINT}"
+        elif failure.reason.startswith("no redistribuible"):
             hint = f"; {_REGENERATE_HINT}"
         print(
             f"ERROR {failure.layer_id} {failure.municipality_code}: {failure.reason}{hint}",
@@ -1483,6 +1898,8 @@ def _publicar_capas(args: argparse.Namespace) -> int:
                 f"  simplificada con tolerancia {published.simplification.tolerance_m} m "
                 f"(antes {published.simplification.bytes_before} bytes)"
             )
+        if published.repaired_ids:
+            print(f"  reparados tras redondear: {', '.join(published.repaired_ids)}")
         if published.over_threshold:
             print("  AVISO: sigue por encima del umbral")
     return 0
@@ -1641,6 +2058,7 @@ def build_publish_candidates_use_case(
             comparisons=comparisons,
             appears_min_fraction=appears_min_fraction,
         ),
+        observations=CuratedYearObservationFiles(curated_dir),
     )
 
 
@@ -1689,16 +2107,66 @@ def _publicar_candidatos(args: argparse.Namespace) -> int:
         print(nothing_written, file=sys.stderr)
         return 1
     counts = {code: (a, p, r) for code, a, p, r in result.counts}
+    intervals = dict(result.with_interval)
     for published in result.published:
         approved, proposed, rejected = counts[published.municipality_code]
         print(
             f"publicado {args.salida / published.path} {published.size_bytes} bytes: "
             f"{approved} tramos aprobados (sin publicar: {proposed} propuestos, "
-            f"{rejected} rechazados)"
+            f"{rejected} rechazados), "
+            f"{intervals.get(published.municipality_code, 0)} con intervalo de desaparición"
         )
     if result.measurement_texts:
         print("medición: " + " ".join(result.measurement_texts[:3]))
     return 0
+
+
+DOSSIER_REMINDER = (
+    "Recordatorio: el dossier no es un dictamen y solo debe entregarse tras una revisión "
+    "humana real."
+)
+
+
+def build_generate_dossier_use_case(
+    candidates_dir: Path,
+    curated_dir: Path,
+    output_dir: Path,
+    comparison_dir: Path = Path("data/derived/comparacion"),
+    cache_dir: Path = Path("data/raw"),
+) -> GenerateDossierUseCase:
+    """Composition root de `dossier` (historias #192 y #193). Solo ficheros: sin red, base de
+    datos ni LLM; lee el manifiesto de `imagenes-comparacion` y sus imágenes de la caché
+    cruda (solo lectura, nunca descarga); escribe únicamente bajo `output_dir`."""
+    return GenerateDossierUseCase(
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        reviews=CuratedCandidateReviewFiles(curated_dir),
+        comparisons=JsonComparisonManifestReader(comparison_dir),
+        image_bytes=CachedComparisonImageReader(cache_dir),
+        sink=FileDossierSink(output_dir),
+    )
+
+
+def _dossier(args: argparse.Namespace) -> int:
+    try:
+        if not args.tramo:
+            print("Indica --tramo <candidate_id> (repetible).", file=sys.stderr)
+            return 1
+        use_case = build_generate_dossier_use_case(
+            args.entrada, args.curated, args.salida, args.comparacion, args.cache
+        )
+        result = use_case.execute(args.municipio, args.tramo, _today())
+        for outcome in result.outcomes:
+            if outcome.path is not None:
+                print(f"generado {outcome.candidate_id}: {outcome.path}")
+            else:
+                print(f"fallido {outcome.candidate_id}: {outcome.reason}", file=sys.stderr)
+        print(
+            f"resumen: {len(result.generated)} generados, {len(result.failed)} fallidos",
+            file=sys.stderr,
+        )
+        return 1 if result.failed else 0
+    finally:
+        print(DOSSIER_REMINDER, file=sys.stderr)
 
 
 def build_field_kit_use_case(input_dir: Path, output_dir: Path) -> PublishFieldKitUseCase:
@@ -2228,6 +2696,34 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     montes_parser.set_defaults(func=_montes_utilidad_publica_municipios)
 
+    sigpac_parser = subparsers.add_parser(
+        "sigpac-municipios",
+        help="Capa INTERNA de recintos SIGPAC por municipio (nunca se publica)",
+    )
+    sigpac_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    sigpac_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    sigpac_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo la caché cruda; falla si falta algo"
+    )
+    sigpac_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    sigpac_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/sigpac"),
+        help="Directorio de los ficheros <codigo_ine>.geojson (capa interna)",
+    )
+    sigpac_parser.set_defaults(func=_sigpac_municipios)
+
     servidumbre_parser = subparsers.add_parser(
         "servidumbre-cauces-municipios",
         help="Capa derivada de la zona de servidumbre aproximada de los cauces, por municipio",
@@ -2419,6 +2915,50 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     candidatos_parser.set_defaults(func=_candidatos_corte)
 
+    prioridad_parser = subparsers.add_parser(
+        "prioridad-red",
+        help="Prioridad de red (conectividad) de los candidatos a corte, en un fichero interno "
+        "(no se publica)",
+    )
+    prioridad_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    prioridad_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    prioridad_parser.add_argument(
+        "--sin-red",
+        action="store_true",
+        help="Solo la caché cruda; un límite que falta deja el municipio sin_datos",
+    )
+    prioridad_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Directorio de los ficheros internos de candidatos <codigo_ine>.geojson",
+    )
+    prioridad_parser.add_argument(
+        "--capas",
+        type=Path,
+        default=Path("data/derived"),
+        help="Directorio con las capas derivadas (vias_pecuarias/, camino_actual/, "
+        "camino_asfaltado/)",
+    )
+    prioridad_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    prioridad_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/prioridad_red/interno"),
+        help="Directorio de salida de los informes internos <codigo_ine>.json",
+    )
+    prioridad_parser.set_defaults(func=_prioridad_red)
+
     estrechamiento_parser = subparsers.add_parser(
         "estrechamiento-via-pecuaria",
         help="Vías pecuarias donde la parcela de camino de Catastro es mucho más estrecha que la "
@@ -2481,7 +3021,48 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path("data/derived/comparacion"),
         help="Directorio de los manifiestos <codigo_ine>.json de imágenes de comparación",
     )
+    revision_parser.add_argument(
+        "--prioridad",
+        type=Path,
+        default=Path("data/derived/prioridad_red/interno"),
+        help="Directorio de los informes internos <codigo_ine>.json de `prioridad-red`: "
+        "ordena la cola de revisión (orden, no gravedad); sin fichero, sin prioridad",
+    )
     revision_parser.set_defaults(func=_revision_candidatos)
+
+    observaciones_parser = subparsers.add_parser(
+        "observaciones-candidatos",
+        help="Serie de vuelos de cada candidato, su huella y el intervalo de desaparición "
+        "que sale de lo observado (sin red; no escribe nada)",
+    )
+    observaciones_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible); uno no válido falla solo ese municipio",
+    )
+    observaciones_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    observaciones_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/candidatos"),
+        help="Entrada humana versionada: <ine>/revision.json y <ine>/observaciones.json",
+    )
+    observaciones_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Directorio con los ficheros internos <codigo_ine>.geojson de candidatos",
+    )
+    observaciones_parser.add_argument(
+        "--comparacion",
+        type=Path,
+        default=Path("data/derived/comparacion"),
+        help="Directorio de los manifiestos <codigo_ine>.json de imágenes de comparación",
+    )
+    observaciones_parser.set_defaults(func=_observaciones_candidatos)
 
     medir_parser = subparsers.add_parser(
         "medir-candidatos",
@@ -2509,7 +3090,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
     publicar_parser = subparsers.add_parser(
         "publicar-capas",
-        help="Publica vías pecuarias y camino actual en site/datos (EPSG:4326, con procedencia)",
+        help=(
+            "Publica vías pecuarias, camino actual o montes de utilidad pública en site/datos "
+            "(EPSG:4326, con procedencia)"
+        ),
     )
     publicar_parser.add_argument(
         "--municipio",
@@ -2523,16 +3107,19 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     publicar_parser.add_argument(
         "--capa",
-        choices=sorted(PUBLISHED_LAYERS),
+        choices=sorted(PUBLISHABLE_LAYER_IDS),
         action="append",
         default=[],
-        help="Capa a publicar (repetible; por defecto, todas)",
+        help="Capa a publicar (repetible; por defecto, vias_pecuarias y camino_actual)",
     )
     publicar_parser.add_argument(
         "--entrada",
         type=Path,
         default=Path("data/derived"),
-        help="Directorio con las capas derivadas (vias_pecuarias/, camino_actual/)",
+        help=(
+            "Directorio con las capas derivadas (vias_pecuarias/, camino_actual/, "
+            "montes_utilidad_publica/)"
+        ),
     )
     publicar_parser.add_argument(
         "--salida",
@@ -2755,6 +3342,51 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Fracción mínima del tramo para «Aparece», en (0, 1] (por defecto 0,5)",
     )
     tramos_parser.set_defaults(func=_publicar_candidatos)
+
+    dossier_parser = subparsers.add_parser(
+        "dossier",
+        help="Genera en local el dossier HTML de tramos a verificar aprobados a mano",
+    )
+    dossier_parser.add_argument(
+        "--tramo",
+        action="append",
+        default=[],
+        help="candidate_id (16 hexadecimales) de un tramo aprobado vigente (repetible)",
+    )
+    dossier_parser.add_argument(
+        "--municipio", default="28043", help="Código INE/Catastro verificado (por defecto 28043)"
+    )
+    dossier_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/dossier"),
+        help="Directorio de salida: <salida>/<ine>/<candidate_id>.html",
+    )
+    dossier_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Directorio con los ficheros internos <codigo_ine>.geojson de candidatos",
+    )
+    dossier_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/candidatos"),
+        help="Entrada humana versionada: <ine>/revision.json",
+    )
+    dossier_parser.add_argument(
+        "--comparacion",
+        type=Path,
+        default=Path("data/derived/comparacion"),
+        help="Manifiestos internos <ine>.json de imagenes-comparacion (como --tramos de #168)",
+    )
+    dossier_parser.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("data/raw"),
+        help="Caché cruda con las imágenes (solo lectura; el comando nunca descarga)",
+    )
+    dossier_parser.set_defaults(func=_dossier)
 
     comparacion_parser = subparsers.add_parser(
         "imagenes-comparacion",

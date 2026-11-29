@@ -550,6 +550,23 @@ Verificado el 2026-11-27 (peticiones reales; fixtures en `tests/fixtures/public_
 - **Anillos interiores**: las respuestas de Valdelaguna traen `gml:interior` (21 contra 28 `gml:exterior`). El parser solo lee `gml:exterior` (ADR 0011): el área de la pieza puede sobrestimar el monte si hay claros dentro. Pendiente si algún día se publica el área.
 - **No usado**: el catálogo nacional de MITECO; la capa autonómica es de la misma administración, ya en EPSG:25830 y con licencia leída.
 
+### Publicación (#224)
+
+`publicar-capas --capa montes_utilidad_publica --ambito` (ADR 0067) publica `site/datos/montes_utilidad_publica/<ine>.geojson` en EPSG:4326 con su procedencia. Propiedades por feature: solo `codigo_monte` (el `CD_UP`), `nombre`, `fecha_dato` y `procedencia`. No se publica `area_m2`. Atribución `CC BY 4.0 Comunidad de Madrid` y aviso «cartografía informativa del catálogo de montes de utilidad pública».
+
+Bloque 0 (2026-11-29): las 7 fixtures de #220 por el productor real y luego por `publicar-capas`. Después, el ámbito real descargado con red ese mismo día (IDEM y el IGN respondieron desde el runner de Actions). **Las dos salidas son idénticas byte a byte**: las fixtures son grabaciones de las mismas respuestas.
+
+| INE | Municipio | Features | Partes por feature | Bytes publicados | `poligonos_reparados` |
+| --- | --- | --- | --- | --- | --- |
+| 28013 | Aranjuez | 1 | `208`: 1 | 5 437 | — |
+| 28019 | Belmonte de Tajo | 1 | `182`: 7 (6 en el derivado) | 1 966 | `182` |
+| 28052 | Chinchón | 1 | `184`: 3 | 1 492 | — |
+| 28157 | Valdelaguna | 2 | `182`: 2; `184`: 26 | 124 559 | — |
+| 28043, 28170, 28180 | Colmenar de Oreja, Villaconejos, Villarejo de Salvanés | 0 | — | «capa vacía, no se publica» | — |
+
+- **Belmonte de Tajo (`182`)**: una de las 6 partes de la astilla de borde se autointersecta al redondear a 6 decimales. `make_valid` la parte en dos y la pieza se publica con 7 partes válidas. La astilla de Chinchón (122 m²) pasa sin reparar. Ninguna pieza real queda vacía ni inválida tras reparar.
+- Ningún fichero se acerca al umbral de 3 000 000 bytes: no se simplifica ninguno.
+
 ## Red Natura 2000 y espacios protegidos — IDEM, Comunidad de Madrid (Planes de Gestión)
 
 Verificado en profundidad el 2026-10-16, para la historia 0015, a partir de un hallazgo de pasada de la historia 0014 (`Zonas:IDEM_MA_RED_NATURA_PLAN`, mismo workspace `Zonas` del GeoServer de IDEM ya usado para vías pecuarias) — nunca dado por bueno solo por el nombre de la capa, verificado con el mismo rigor que el resto de fuentes.
@@ -634,6 +651,7 @@ Historia #35, ADR 0030. Petición real repetida el 2026-11-26 (la primera, el 20
 | Red de transporte del IGN (`roadlink`, OGC API Features) | Vectorial | 53 tramos en una ventana de 3×2 km de Colmenar; **41 sin asfaltar** (caminos). `fecha_alta` entre 2017 y 2026 (`confirmado`) | CC BY 4.0 (`confirmado` en la historia #24, sección «Red de transporte del IGN — roadlink»). Atribución: «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» | **Publicar**, como referencia de "camino actual", con esa atribución junto a la capa |
 | Catastro (INSPIRE) | Vectorial | Se actualiza 2 veces al año según la página INSPIRE de Catastro (`asumido`, no comprobado contra datos) | Licencia propia v1.0 de julio de 2016. **No es CC BY** (`confirmado`, ver más abajo) | **Interno**. Solo se puede publicar un producto **transformado**, y nunca con el nombre "cartografía catastral" |
 | Vías pecuarias (IDEM) | Polígonos de franja (historia 0014) | Ficha de datos.gob.es con fecha de modificación **2014-11-29**. No consta fecha de digitalización por tramo | CC BY 4.0 Comunidad de Madrid (declarada en el `GetCapabilities` del WMS `Zonas`; ningún documento de licencia aparte) | **Publicar**, con atribución y con el aviso de que es cartografía informativa, no un deslinde |
+| Montes de utilidad pública (IDEM, `Zonas:IDEM_MA_MONTES_UP`) | Polígonos (solo anillos exteriores) | Sin fecha por monte (IDEM no la publica). Descargada el 2026-11-27 (#220) y el 2026-11-29 (#224) | CC BY 4.0 Comunidad de Madrid (`AccessConstraints` del workspace `Zonas`, `confirmado` en #220) | **Publicar** (#224, ADR 0067), con la atribución «CC BY 4.0 Comunidad de Madrid» y el aviso «cartografía informativa del catálogo de montes de utilidad pública». Sin ningún campo de titularidad |
 | PNOA LiDAR | 3.ª cobertura: densidad nominal de 5 puntos/m² (`asumido`, especificación del IGN) | **3.ª cobertura volada en 2024** sobre Colmenar (`confirmado` por la capa `infoExpeditasLIDAR`) | CC BY 4.0 (`asumido`: producto del CNIG cubierto por la orden del IGN, sin cita específica) | **Interno** de momento; su utilidad para detectar cierres está sin demostrar |
 | Ortofoto propia de la Comunidad de Madrid (IDEM `srvimagen2`) | 50 cm publicada (original de 30 cm reservado a la Comunidad y los ayuntamientos) | 2019, junio-julio (`confirmado`). El visor de IDEM nombra una capa "2025-CT-25cm" que no aparece en el `GetCapabilities` global (`bloqueado`) | Sin verificar | **No usar** hasta verificarla. Una ortofoto de 2025 a 25 cm sería más reciente que la del PNOA |
 | BOE — texto consolidado de la legislación citada | Texto (artículos) | Cada texto consolidado declara su «Última actualización» (Ley 3/1995: 23/12/2009, `confirmado` el 2026-11-27) | Condiciones de reutilización del BOE, aviso legal leído el 2026-11-27 (`confirmado`, sección «BOE», historia #187) | **Publicar** el texto literal de artículos, con la atribución del ADR 0060 (fuente, enlace, fechas y aviso de texto informativo) |
@@ -1646,3 +1664,42 @@ Licencia de un conjunto de Extremadura: **no se encontró** (no se halló conjun
 ## Capa derivada de servidumbre de cauces (historia #250)
 
 Fuente: colección `watercourse` de IDEE (IGN, CC BY 4.0, ver #247 y #257). La capa derivada `data/derived/servidumbre_cauces/<ine>.geojson` es **una aproximación** (eje + semianchura + 5 m), no deslinde ni zona de policía, y de uso interno hasta #251. Lleva la marca «Obra derivada de»; la cadena exacta de atribución con la tabla de `scne.es` queda para #251. La semianchura sale de `ancho_max`, o de `ancho_min` si falta, o es 0 (anotado en `anchura_usada`).
+
+## Minuta MTN50 0606 Chinchón (1963): unidad de georreferenciación (historia #225)
+
+Unidad `c0606-w1` (tipo `minuta_mtn50`, 1963, escala 1:25.000, ADR 0066), imagen `wms_render` de la capa `catastrones` de `https://www.ign.es/wms/primera-edicion-mtn` (mosaico reproyectado, no el original; cobertura y licencia en «Catastrones», #211). Umbrales de #221: RMSE LOO ≤ 15 m, residuo máximo ≤ 35 m.
+
+- **Hecho**: la tubería (`historico ajuste`, `evidencia`, `cargar`) funciona con la unidad en `tests/fixtures/caminos/planimetrias/historico/c0606-w1/`. **Es sintética** (recorte real de `recorte_0606_1km_2mpx.png`; puntos y trazados inventados), como la de #62. Nada de ello está en `curated/historico/`.
+- **Pendiente, tarea humana**: leer los puntos de control sobre la minuta y el PNOA, digitalizar los trazados y aprobarlos en una PR en `curated/historico/c0606-w1/`. Ningún agente marca aprobado. El test `[integración]` (`red`) de `test_historia_225.py` comprueba la descarga real del `GetMap`.
+
+## Entrada humana: revisión de candidatos (`curated/candidatos/`) (historias #168 y #237)
+
+No hay fuente externa: es entrada humana versionada en git, bajo la guardia de `curated/**` (ADR 0047 y su enmienda, el ADR 0068). Ningún agente marca `aprobado` ni `rechazado`. Son tres ficheros con formato cerrado. Se leen con stdlib, y los mensajes de error no repiten valores:
+
+- `curated/candidatos/<ine>/revision.json` (#168): `{"municipio", "revisiones": [{"candidate_id", "review": "propuesto|aprobado|rechazado", "reviewed_by", "reviewed_at", "candidate_sha256", "review_note"}]}`. Sigue valiendo: cada entrada aprobada o rechazada cuenta como la revisión de su `reviewed_by` (origen `heredada`).
+- `curated/candidatos/<ine>/revisiones/<usuario>.json` (#237): el mismo formato, una por revisora. `review` solo puede ser `aprobado` o `rechazado`, `reviewed_by` es obligatorio e igual al nombre del fichero, y cada `candidate_id` aparece una vez como mucho. El nombre cumple el patrón de usuario de GitHub. La misma persona no puede revisar dos veces un candidato, sin distinguir mayúsculas y tampoco entre `revision.json` y `revisiones/`.
+- `curated/candidatos/revisoras.json` (#237, global): `{"revisoras": ["<usuario>", ...], "vigente_desde": "AAAA-MM-DD"}`. Con dos o más revisoras activas, la doble revisión es obligatoria. Sin el fichero, o con menos de dos, rige la transición (vale una sola revisión, «revisión simple»). **El repo no lo tiene todavía**: lo añadirá el fundador en su propia PR cuando haya dos revisoras.
+
+Resolución: con dos aprobaciones vigentes, `aprobado` (`doble`); con dos rechazos, `rechazado` (`doble`); con una y una, `en_disputa` (no se publica y no caduca). La disputa la resuelve una tercera revisión, posterior y con nota, de un desempatador del ADR 0068 (`desempate`). Fixtures sintéticas: `tests/fixtures/candidatos_revision/` (#168) y `tests/fixtures/candidatos_doble/` (#237).
+
+## SIGPAC de la Comunidad de Madrid: implementación de la capa interna (historia #239)
+
+Implementación de la fuente verificada en #216 (sección «SIGPAC de la Comunidad de Madrid», más arriba, que no cambia), ADR 0069. Comando `sigpac-municipios`; capa derivada `data/derived/sigpac/<ine>.geojson` (EPSG:25830, fuera de git), **solo de uso interno**: nunca se publica (`redistribucion: solo_uso_interno`, licencia `asumido`).
+
+- **Feed de dos niveles** (`confirmado`, 2026-11-29): `ds.cm_sigpac.xml` → la entrada con `inspire_dls:spatial_dataset_identifier_code` = `sigpac.<ine>` (título «Recintos SIGPAC de <NOMBRE> (<ine>)») → su `link rel="alternate"` al feed del municipio `dataset_feeds/sigpac.tm.<ine>.xml` → su único `link rel="section"` `type="application/x-shapefile"` al ZIP y su `<updated>`. Los 7 municipios del ámbito están en el feed. El feed de servicio sigue siendo el de #216 (358.671 bytes, sha256 `c289d729…d255f`); el feed de 28043 pesa 4.750 bytes (sha256 `7bf083c2…dcc89`). Fixtures: `tests/fixtures/sigpac/feed_servicio_extracto.xml` (cabecera real y entradas reales de 28013 y 28043, más una entrada sintética) y `feed_municipio_28043.xml` (copia del feed real).
+- **Lista blanca**: geometría y `USO_SIGPAC`. Del DBF solo se leen los descriptores (para el desplazamiento de ese campo), la marca de borrado y los bytes de `USO_SIGPAC`; ningún otro valor se decodifica. Sin `DN_PK`, `POLIGONO`, `PARCELA` ni `RECINTO`. La fixture `recintos_sintetico.zip` (generada por `generar_zip_sintetico.py`) lleva los 20 campos reales y un campo señuelo inventado, y un test comprueba que nada de eso llega a lo escrito.
+- **Huecos y reparación**: anillos horarios exteriores y antihorarios huecos; cada hueco al exterior más pequeño que lo cubre (o, si ninguno lo cubre entero, que contiene su punto representativo); sin anillo horario o con hueco huérfano, todo exterior. Geometría inválida: `make_valid`, solo partes de dimensión 2 y `reparado: true`; si no queda nada, descarte `geometria_invalida_no_reparable`. Forma nula: `geometria_vacia`; registro marcado como borrado: `registro_borrado`. Los usos vacíos o fuera de la tabla de #216 se conservan y se cuentan.
+- **Caché**: los dos feeds y el ZIP en `data/raw` (caché cruda común, clave = URL sin `?`). Es inmutable: para pasar a una campaña nueva hay que **borrar a mano** las entradas del feed de servicio, del feed del municipio y del ZIP (o usar otro `--cache`); si no, se sigue leyendo la campaña cacheada.
+- **Cifras del ámbito** (descarga del 2026-11-29, dato `2025-12-15T15:00:00Z` en los 7; `confirmado`):
+
+| Municipio | sha256 del ZIP | Recintos | Reparados | Con huecos | Uso vacío | Usos fuera de la tabla de #216 | Descartados |
+|---|---|---|---|---|---|---|---|
+| 28013 Aranjuez | `f015d880…7b24f` | 7.132 | 2 | 265 | 0 | ninguno | 0 |
+| 28019 Belmonte de Tajo | `a46f8237…e7479b` | 7.960 | 0 | 91 | 0 | ninguno | 0 |
+| 28043 Colmenar de Oreja | `74dfc29a…04c46f` (el de #216) | 21.633 | 4 | 381 | 0 | ninguno | 0 |
+| 28052 Chinchón | `59812d3e…0f58ff` | 22.730 | 9 | 598 | 0 | ninguno | 0 |
+| 28157 Valdelaguna | `5128d695…a73af6` | 10.807 | 4 | 140 | 0 | `FF` (1) | 0 |
+| 28170 Villaconejos | `62197e20…3f0827` | 6.999 | 0 | 97 | 0 | ninguno | 0 |
+| 28180 Villarejo de Salvanés | `57f451bb…7baf92` | 23.622 | 7 | 311 | 0 | ninguno | 0 |
+
+- La cifra de 28043 coincide con la de #216 (21.633). El código `FF` de Valdelaguna no está en la tabla de #216; su significado no se ha leído en esta pasada (`pendiente`) y #241 decide qué hace con él. El test `[integración]` de CA9 (`test_historia_239.py`, `red`) pasó con la red real el 2026-11-29.

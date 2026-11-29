@@ -8,6 +8,13 @@ aprobación vale para lo que vio quien aprobó: la **huella** del candidato
 aprobación está **caducada**; si el `candidate_id` deja de existir, la revisión
 queda **huérfana**.
 
+Doble revisión independiente (historia #237, ADR que enmienda el 0047): cada
+revisora escribe su propio fichero; dos aprobaciones vigentes aprueban, dos
+rechazos rechazan, una y una dejan el candidato `en_disputa` hasta que un
+desempatador de `CANDIDATE_TIEBREAKERS` lo resuelve con una tercera revisión.
+Mientras haya menos de dos revisoras activas (`ReviewerRoster`) vale una sola
+revisión («revisión simple»).
+
 La revisión vive en un fichero público de git: los mensajes de error nombran
 campos y `candidate_id` (ya validados), nunca el valor rechazado. Solo stdlib.
 """
@@ -17,13 +24,13 @@ import json
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal, get_args
 
 from parcel_intel.domain.cut_candidate import CutCandidate, MunicipalCutCandidateReport
 from parcel_intel.domain.cut_method import stretch_key
 from parcel_intel.domain.historic_trail import ReviewStatus
-from parcel_intel.domain.human_review import is_github_user
+from parcel_intel.domain.human_review import github_user_key, is_github_user
 from parcel_intel.domain.public_card import banned_words_in
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
 
@@ -33,11 +40,18 @@ FINGERPRINT_DECIMALS = 3
 CANDIDATE_ID_RE = re.compile(r"[0-9a-f]{16}")
 SHA256_RE = re.compile(r"[0-9a-f]{64}")
 
-EffectiveStatus = Literal["proposed", "approved", "rejected", "stale"]
+EffectiveStatus = Literal["proposed", "approved", "rejected", "stale", "en_disputa"]
+ReviewOrigin = Literal["heredada", "por_revisora"]  # revision.json | revisiones/<usuario>.json
+ReviewMode = Literal["simple", "doble", "desempate"]
 ManifestImageState = Literal["con_imagenes", "sin_imagenes", "tramo_demasiado_largo"]
 ImageAvailability = Literal[
     "con_imagenes", "sin_imagenes", "tramo_demasiado_largo", "no_en_manifiesto", "sin_manifiesto"
 ]
+
+
+CANDIDATE_TIEBREAKERS: frozenset[str] = frozenset({"murcialito"})
+"""Desempatadores (ADR de #237, §Desempate), como claves de `github_user_key`.
+Cambiarla exige tocar el ADR: un test comprueba que son el mismo conjunto (CA15)."""
 
 
 class InvalidCandidateReviewError(ValueError):
@@ -68,6 +82,18 @@ def note_problem(note: object) -> str | None:
     return None
 
 
+PROVISIONAL_REVIEW_MARKS = ("de prueba", "provisional")
+
+
+def is_provisional_review(note: str | None) -> bool:
+    """La `review_note` lleva la marca de una revisión de prueba (historia #192): la
+    subcadena «de prueba» o «provisional», sin distinguir mayúsculas."""
+    if note is None:
+        return False
+    lowered = note.casefold()
+    return any(mark in lowered for mark in PROVISIONAL_REVIEW_MARKS)
+
+
 @dataclass(frozen=True)
 class CandidateReview:
     """Revisión de un candidato tal como la escribió una persona."""
@@ -78,12 +104,17 @@ class CandidateReview:
     reviewed_at: datetime | None = None
     review_note: str | None = None
     candidate_sha256: str | None = None  # ^[0-9a-f]{64}$
+    origin: ReviewOrigin = "heredada"  # #237: de revision.json o de revisiones/<usuario>.json
 
     def __post_init__(self) -> None:
         if not is_candidate_id(self.candidate_id):
             raise InvalidCandidateReviewError("revisión: candidate_id no cumple ^[0-9a-f]{16}$")
         if self.status not in get_args(ReviewStatus):
             self._fail("estado de revisión desconocido")
+        if self.origin not in get_args(ReviewOrigin):
+            self._fail("origen de revisión desconocido")
+        if self.origin == "por_revisora" and self.status == "proposed":
+            self._fail("una revisión por revisora no puede ser propuesto")
         if self.review_note is not None:
             problem = note_problem(self.review_note)
             if problem is not None:
@@ -156,24 +187,85 @@ def candidate_fingerprint(candidate: CutCandidate) -> str:
 
 
 @dataclass(frozen=True)
+class ReviewerRoster:
+    """Revisoras activas (`curated/candidatos/revisoras.json`, #237). Vacía = transición.
+
+    Solo fija el régimen: con dos o más, la doble revisión es obligatoria. Una revisión
+    de alguien que no está en la lista se acepta igual. `effective_from` es informativa:
+    el régimen rige desde que se fusiona el fichero (el dominio no lee el reloj)."""
+
+    reviewers: tuple[str, ...] = ()  # usuarios de GitHub, en el orden del fichero
+    effective_from: date | None = None  # vigente_desde
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.reviewers, tuple):
+            raise InvalidCandidateReviewError("revisoras: debe ser una lista de usuarios")
+        seen: set[str] = set()
+        for position, user in enumerate(self.reviewers, start=1):
+            if not is_github_user(user):
+                raise InvalidCandidateReviewError(
+                    f"revisoras: la revisora {position} no es un usuario de GitHub válido"
+                )
+            key = github_user_key(user)
+            if key in seen:
+                raise InvalidCandidateReviewError(
+                    f"revisoras: la revisora {position} está repetida (sin distinguir mayúsculas)"
+                )
+            seen.add(key)
+        if self.effective_from is not None and (
+            not isinstance(self.effective_from, date) or isinstance(self.effective_from, datetime)
+        ):
+            raise InvalidCandidateReviewError("revisoras: vigente_desde debe ser una fecha")
+
+    def double_required(self) -> bool:
+        return len(self.reviewers) >= 2
+
+
+TRANSITION = ReviewerRoster()
+"""Política de transición: vale una sola revisión («revisión simple»)."""
+
+
+@dataclass(frozen=True)
+class CandidateReviewSet:
+    """Lo que devuelve el port: las revisiones de un municipio y la política vigente."""
+
+    reviews: tuple[CandidateReview, ...] = ()
+    roster: ReviewerRoster = TRANSITION
+
+
+@dataclass(frozen=True)
 class ReviewedCandidate:
     candidate: CutCandidate
     fingerprint: str  # la huella actual: la que se copia en candidate_sha256 al aprobar
     status: EffectiveStatus
-    review: CandidateReview | None  # None: sin entrada en el fichero (propuesto)
+    reviews: tuple[CandidateReview, ...]  # todas las del candidato, incluidas las propuestas
+    used: tuple[CandidateReview, ...]  # las que fijan el estado (tabla de #237)
+    mode: ReviewMode | None  # solo con approved/rejected; None en el resto
+
+    def stale_approvals(self) -> tuple[CandidateReview, ...]:
+        """Aprobaciones de `used` cuya `candidate_sha256` no es la huella actual."""
+        return tuple(
+            r
+            for r in self.used
+            if r.status == "approved" and r.candidate_sha256 != self.fingerprint
+        )
 
 
 @dataclass(frozen=True)
 class CandidateReviewState:
     municipality_code: str
     candidates: tuple[ReviewedCandidate, ...]  # por candidate_id
-    orphans: tuple[CandidateReview, ...]  # revisiones sin candidato, por candidate_id
+    orphans: tuple[CandidateReview, ...]  # revisiones sin candidato, por candidate_id y revisora
+    roster: ReviewerRoster = TRANSITION
 
     def stale_ids(self) -> tuple[str, ...]:
         return tuple(c.candidate.candidate_id for c in self.candidates if c.status == "stale")
 
+    def disputed_ids(self) -> tuple[str, ...]:
+        return tuple(c.candidate.candidate_id for c in self.candidates if c.status == "en_disputa")
+
     def is_current(self) -> bool:
-        """Sin aprobaciones caducadas ni revisiones huérfanas."""
+        """Sin aprobaciones caducadas ni revisiones huérfanas (`en_disputa` no caduca)."""
         return not self.stale_ids() and not self.orphans
 
     def approved(self) -> tuple[CutCandidate, ...]:
@@ -196,39 +288,128 @@ class StaleCandidateApprovalError(Exception):
         self.orphan_ids = tuple(orphan_ids)
 
 
-def _effective(review: CandidateReview | None, fingerprint: str) -> EffectiveStatus:
-    if review is None or review.status == "proposed":
-        return "proposed"
-    if review.status == "rejected":
-        return "rejected"  # un rechazo no caduca: no publicar es el lado seguro
-    return "approved" if review.candidate_sha256 == fingerprint else "stale"
+_Resolution = tuple[EffectiveStatus, tuple[CandidateReview, ...], ReviewMode | None]
+
+
+def _reviewer_key(review: CandidateReview) -> str:
+    return github_user_key(review.reviewed_by or "")
+
+
+def _decision_order(review: CandidateReview) -> tuple[datetime, str]:
+    assert review.reviewed_at is not None  # garantizado en una revisión no propuesta
+    return (review.reviewed_at, _reviewer_key(review))
+
+
+def _is_dispute(first: CandidateReview, second: CandidateReview) -> bool:
+    return {first.status, second.status} == {"approved", "rejected"}
+
+
+def _resolve(
+    candidate_id: str,
+    reviews: Sequence[CandidateReview],
+    fingerprint: str,
+    roster: ReviewerRoster,
+) -> _Resolution:
+    """Tabla de resolución del diseño de #237 (§1). Las revisiones `proposed`
+    heredadas no deciden nada; las decisivas se ordenan por `reviewed_at` y revisora."""
+    decisive = tuple(sorted((r for r in reviews if r.status != "proposed"), key=_decision_order))
+
+    def current(review: CandidateReview) -> bool:
+        return review.candidate_sha256 == fingerprint
+
+    if not decisive:
+        return "proposed", (), None
+    if len(decisive) == 1:
+        (only,) = decisive
+        if only.status == "approved" and not current(only):
+            return "stale", decisive, None
+        if roster.double_required():
+            return "proposed", decisive, None  # pendiente de segunda revisión
+        return ("approved" if only.status == "approved" else "rejected"), decisive, "simple"
+    if len(decisive) == 2:
+        first, second = decisive
+        if _is_dispute(first, second):
+            return "en_disputa", decisive, None  # no caduca: no publica nada
+        if first.status == "rejected":
+            return "rejected", decisive, "doble"  # un rechazo no caduca
+        if current(first) and current(second):
+            return "approved", decisive, "doble"
+        return "stale", decisive, None
+    if len(decisive) == 3:
+        first, second, third = decisive
+        assert second.reviewed_at is not None and third.reviewed_at is not None
+        if not _is_dispute(first, second):
+            raise InvalidCandidateReviewError(
+                f"{candidate_id}: tercera revisión sin disputa previa"
+            )
+        if not third.reviewed_at > second.reviewed_at:
+            raise InvalidCandidateReviewError(
+                f"{candidate_id}: la revisión de desempate debe ser posterior a las dos en disputa"
+            )
+        if _reviewer_key(third) not in CANDIDATE_TIEBREAKERS:
+            raise InvalidCandidateReviewError(
+                f"{candidate_id}: la revisión de desempate es de alguien fuera de la lista "
+                "de desempate"
+            )
+        if third.review_note is None:
+            raise InvalidCandidateReviewError(
+                f"{candidate_id}: la revisión de desempate necesita review_note"
+            )
+        if third.status == "rejected":
+            return "rejected", decisive, "desempate"
+        if current(third):
+            return "approved", decisive, "desempate"
+        return "stale", decisive, None
+    raise InvalidCandidateReviewError(f"{candidate_id}: más de tres revisiones")
+
+
+def _group(reviews: Sequence[CandidateReview]) -> dict[str, list[CandidateReview]]:
+    """Agrupa por `candidate_id` con las validaciones de conjunto: una sola revisión
+    heredada por candidato y una sola revisión por persona y candidato."""
+    by_id: dict[str, list[CandidateReview]] = {}
+    for review in reviews:
+        group = by_id.setdefault(review.candidate_id, [])
+        if review.origin == "heredada" and any(r.origin == "heredada" for r in group):
+            raise InvalidCandidateReviewError(f"{review.candidate_id}: candidate_id repetido")
+        if review.reviewed_by is not None and any(
+            r.reviewed_by is not None and _reviewer_key(r) == _reviewer_key(review) for r in group
+        ):
+            raise InvalidCandidateReviewError(
+                f"{review.candidate_id}: reviewed_by repetido para el mismo candidato"
+            )
+        group.append(review)
+    return by_id
 
 
 def reconcile(
-    report: MunicipalCutCandidateReport, reviews: Sequence[CandidateReview]
+    report: MunicipalCutCandidateReport,
+    reviews: CandidateReviewSet | Sequence[CandidateReview],
 ) -> CandidateReviewState:
-    """Cruza los candidatos de un municipio con sus revisiones. Un `candidate_id`
-    repetido en `reviews` lanza `InvalidCandidateReviewError`."""
-    by_id: dict[str, CandidateReview] = {}
-    for review in reviews:
-        if review.candidate_id in by_id:
-            raise InvalidCandidateReviewError(f"{review.candidate_id}: candidate_id repetido")
-        by_id[review.candidate_id] = review
+    """Cruza los candidatos de un municipio con sus revisiones y resuelve el estado de
+    cada uno (tabla de #237). Una secuencia suelta equivale a
+    `CandidateReviewSet(tuple(reviews), TRANSITION)`: así las llamadas de #168, #170 y
+    #172 siguen igual. Una revisión repetida o un desempate mal formado lanzan
+    `InvalidCandidateReviewError` (mensaje por `candidate_id`, sin valores)."""
+    review_set = (
+        reviews if isinstance(reviews, CandidateReviewSet) else CandidateReviewSet(tuple(reviews))
+    )
+    by_id = _group(review_set.reviews)
     reviewed: list[ReviewedCandidate] = []
     for candidate in sorted(report.candidates, key=lambda c: c.candidate_id):
         fingerprint = candidate_fingerprint(candidate)
-        found = by_id.get(candidate.candidate_id)
-        reviewed.append(
-            ReviewedCandidate(candidate, fingerprint, _effective(found, fingerprint), found)
-        )
+        found = tuple(by_id.get(candidate.candidate_id, ()))
+        status, used, mode = _resolve(candidate.candidate_id, found, fingerprint, review_set.roster)
+        reviewed.append(ReviewedCandidate(candidate, fingerprint, status, found, used, mode))
     present = {c.candidate_id for c in report.candidates}
     orphans = tuple(
         sorted(
-            (r for r in by_id.values() if r.candidate_id not in present),
-            key=lambda r: r.candidate_id,
+            (r for r in review_set.reviews if r.candidate_id not in present),
+            key=lambda r: (r.candidate_id, _reviewer_key(r)),
         )
     )
-    return CandidateReviewState(report.municipality_code, tuple(reviewed), orphans)
+    return CandidateReviewState(
+        report.municipality_code, tuple(reviewed), orphans, review_set.roster
+    )
 
 
 def check_candidate_approvals_current(state: CandidateReviewState) -> None:

@@ -1,0 +1,33 @@
+{
+ "municipio": "28043",
+ "revisiones": [
+  {
+   "candidate_id": "cb30d538bb5ea601",
+   "review": "aprobado",
+   "reviewed_by": "revisora-sintetica-b",
+   "reviewed_at": "2026-11-28T11:00:00+01:00",
+   "candidate_sha256": "4152fb777c2f06a1fed45b6b8557fce04fd439ae1cbc8bd2bbd1e86ce554e502"
+  },
+  {
+   "candidate_id": "7107a7aa44addbb3",
+   "review": "rechazado",
+   "reviewed_by": "revisora-sintetica-b",
+   "reviewed_at": "2026-11-28T10:00:00+01:00",
+   "review_note": "El camino se ve en la ortofoto reciente; sin corte aparente."
+  },
+  {
+   "candidate_id": "5f1f40660b686e00",
+   "review": "rechazado",
+   "reviewed_by": "revisora-sintetica-b",
+   "reviewed_at": "2026-11-28T10:00:00+01:00",
+   "review_note": "El camino se ve en la ortofoto reciente; sin corte aparente."
+  },
+  {
+   "candidate_id": "12b804770c6c38bd",
+   "review": "rechazado",
+   "reviewed_by": "revisora-sintetica-b",
+   "reviewed_at": "2026-11-28T10:00:00+01:00",
+   "review_note": "El camino se ve en la ortofoto reciente; sin corte aparente."
+  }
+ ]
+}

@@ -481,3 +481,152 @@ def test_discrepancias_y_convergencia_leen_las_mismas_capas(tmp_path: Path) -> N
         "catastro_vt": tmp_path / "catastro_caminos",
     }
     assert reader._complements == {"ign_red_transporte": tmp_path / "camino_asfaltado"}
+
+
+# --- `candidatos-corte` con la corroboración de polígonos (historia #218) ----------------
+
+
+def test_cached_zones_sin_red_es_tesela_sin_datos(tmp_path: Path) -> None:
+    from parcel_intel.adapters.catastro.zoning_adapter import CatastroZoningAdapter
+    from parcel_intel.adapters.raw_cache import CachedRawFetcher
+    from parcel_intel.ports.errors import CadastralServiceError
+
+    def no_network(url: str, params: dict[str, str]) -> bytes:
+        raise AssertionError("sin red")
+
+    fetcher = CachedRawFetcher(no_network, tmp_path, lambda: date(2026, 11, 28), offline=True)
+    zones = main._CachedZones(CatastroZoningAdapter(fetcher))
+    with pytest.raises(CadastralServiceError, match="sin red"):
+        zones.get_zones_in_bbox((0.0, 0.0, 900.0, 900.0))
+
+
+def test_candidatos_corte_inyecta_la_corroboracion_salvo_que_se_quite(tmp_path: Path) -> None:
+    from tests.cut_signal_support import Boundaries
+
+    def build(with_zoning: bool) -> list[str]:
+        use_case = main.build_cut_candidate_use_case(
+            tmp_path,
+            tmp_path / "salida",
+            tmp_path / "raw",
+            True,
+            boundaries=Boundaries((0.0, 0.0, 900.0, 900.0)),
+            with_zoning=with_zoning,
+        )
+        return [provider.signal.identifier for provider in use_case._providers]
+
+    assert build(True) == ["parcela_no_camino", "limite_poligono_catastral"]
+    assert build(False) == ["parcela_no_camino"]
+
+
+def _prioridad_red_args(tmp_path: Path, *extra: str) -> list[str]:
+    return [
+        "prioridad-red",
+        "--entrada",
+        str(tmp_path / "candidatos"),
+        "--capas",
+        str(tmp_path / "derived"),
+        "--salida",
+        str(tmp_path / "salida"),
+        "--cache",
+        str(tmp_path / "raw"),
+        "--sin-red",
+        *extra,
+    ]
+
+
+def test_prioridad_red_sin_limite_en_cache_sale_sin_datos(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Historia #212: con `--sin-red` y la caché de límites vacía, el municipio sale
+    `sin_datos` con su motivo (el composition root convierte `RawCacheMissError`)."""
+    import json
+
+    from tests import network_priority_support as s
+
+    s.write_candidates(tmp_path / "candidatos", [s.candidate(s.vp1_stretch())])
+    s.write_network(tmp_path / "derived", s.e1_trails())
+    args = main._build_parser().parse_args(_prioridad_red_args(tmp_path, "--municipio", s.CODE))
+    assert main._prioridad_red(args) == 0
+    out = capsys.readouterr().out
+    assert out.startswith(f"{s.CODE}: sin datos (sin límite municipal: ")
+    assert "1 candidatos sin prioridad" in out
+    written = json.loads((tmp_path / "salida" / f"{s.CODE}.json").read_text(encoding="utf-8"))
+    assert written["estado"] == "sin_datos"
+    assert written["prioridades"][0]["puntuacion"] is None
+
+
+def test_prioridad_red_resumen_por_municipio(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    from tests import network_priority_support as s
+
+    original = main.build_network_priority_use_case
+
+    def with_boundaries(
+        candidates_dir: Path, derived_dir: Path, output_dir: Path, cache_dir: Path, offline: bool
+    ) -> object:
+        return original(
+            candidates_dir, derived_dir, output_dir, cache_dir, offline, boundaries=s.Boundaries()
+        )
+
+    monkeypatch.setattr(main, "build_network_priority_use_case", with_boundaries)
+    s.write_candidates(
+        tmp_path / "candidatos",
+        [
+            s.candidate(s.vp1_stretch(), candidate_id="0000000000000001"),
+            s.e5_candidate(candidate_id="0000000000000002"),
+        ],
+    )
+    s.write_network(tmp_path / "derived", s.e3_trails())
+    args = main._build_parser().parse_args(_prioridad_red_args(tmp_path, "--municipio", s.CODE))
+    assert main._prioridad_red(args) == 0
+    out = capsys.readouterr().out.strip()
+    assert out == (
+        f"{s.CODE}: 2 candidatos; une_partes=0 alternativa=1 sin_conexion=1 sin_datos=0 "
+        f"-> {tmp_path / 'salida'}"
+    )
+    assert "VP-1" not in out and "H-1" not in out  # no imprime el trail_id del sujeto
+
+
+def test_prioridad_red_cuenta_la_red_asfaltada_del_ign(tmp_path: Path) -> None:
+    """Historia #212 con ADR 0050: la red asfaltada (`camino_asfaltado`) también es red
+    pública. En E2, si `E` sigue asfaltado hasta el límite, el trozo aislado tiene salida
+    y no suma «fondo de saco»; sin el fichero asfaltado el municipio falla (capa anterior
+    a #183), como en `discrepancias`."""
+    from parcel_intel.adapters.trail_layers.geojson_reader import IncompleteTrailLayerError
+    from tests import network_priority_support as s
+
+    s.write_candidates(tmp_path / "candidatos", [s.candidate(s.vp1_stretch())])
+    paved = [s.ign("P", (400.0, 0.0), (1000.0, 0.0))]
+    s.write_network(tmp_path / "derived", s.e2_trails(), paved=paved)
+
+    def run() -> object:
+        use_case = main.build_network_priority_use_case(
+            tmp_path / "candidatos",
+            tmp_path / "derived",
+            tmp_path / "salida",
+            tmp_path / "raw",
+            offline=True,
+            boundaries=s.Boundaries(),
+        )
+        return use_case.execute(s.CODE)
+
+    report = run()
+    assert report is not None
+    (priority,) = report.priorities  # type: ignore[attr-defined]
+    assert priority.outcome == "une_partes" and priority.score == 2
+
+    (tmp_path / "derived" / "camino_asfaltado" / f"{s.CODE}.geojson").unlink()
+    with pytest.raises(IncompleteTrailLayerError):
+        run()
+
+
+def test_prioridad_red_ambito_recorre_los_siete(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    args = main._build_parser().parse_args(_prioridad_red_args(tmp_path, "--ambito"))
+    assert main._prioridad_red(args) == 0
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert [line.split(":")[0] for line in lines] == list(main.AMBITO_HITO_INE)
+    assert all("sin candidatos" in line for line in lines)
+    assert not (tmp_path / "salida").exists()

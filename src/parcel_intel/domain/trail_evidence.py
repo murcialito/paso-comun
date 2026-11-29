@@ -10,11 +10,15 @@ No sabe nada de fincas ni de titulares.
 """
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 
 from parcel_intel.domain.digitization import DigitizedTrail
 from parcel_intel.domain.georeferencing import GeoreferenceUnit
+from parcel_intel.domain.historic_trail import HistoricDocumentKind
 from parcel_intel.domain.provenance import Provenance
+from parcel_intel.domain.public_card import MINUTA_MTN50_ATTRIBUTION
 
 EVIDENCE_MARGIN_PX = 200
 """Margen del recorte alrededor del trazado, en píxeles de la imagen de trabajo."""
@@ -34,16 +38,19 @@ PNOA_EVIDENCE_LICENSE = "CC BY 4.0"
 PNOA_EVIDENCE_ATTRIBUTION = "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
 """ADR 0043 («Licencia y publicación»): por las coordenadas de los puntos y la evidencia."""
 
-_LAYER_ATTRIBUTIONS = {
-    "planimetria": (
-        "Obra derivada de Planimetrías 1870-1950 CC-BY 4.0 "
-        "© Instituto Geográfico Nacional de España"
-    ),
-    "mtn50": (
-        "Obra derivada de Primera edición MTN50 1875-1968 CC-BY 4.0 "
-        "© Instituto Geográfico Nacional de España"
-    ),
-}
+_LAYER_ATTRIBUTIONS: Mapping[HistoricDocumentKind, str] = MappingProxyType(
+    {
+        "planimetria": (
+            "Obra derivada de Planimetrías 1870-1950 CC-BY 4.0 "
+            "© Instituto Geográfico Nacional de España"
+        ),
+        "mtn50": (
+            "Obra derivada de Primera edición MTN50 1875-1968 CC-BY 4.0 "
+            "© Instituto Geográfico Nacional de España"
+        ),
+        "minuta_mtn50": MINUTA_MTN50_ATTRIBUTION,  # historia #221, ADR 0066
+    }
+)
 
 
 @dataclass(frozen=True)

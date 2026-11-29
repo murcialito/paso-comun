@@ -29,9 +29,10 @@ from parcel_intel.domain.cut_candidate import (
     SignalRunSummary,
     SignalSupport,
 )
-from parcel_intel.domain.cut_method import CUT_METHOD, _candidate_id
+from parcel_intel.domain.cut_method import _candidate_id
 from parcel_intel.domain.cut_signal_parcel import PARCEL_SIGNAL
 from parcel_intel.domain.discrepancy import Measurement, SourceRef, TrailRef
+from parcel_intel.domain.discrepancy_criterion import CriterionRef
 from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.trail import SourceKind
@@ -42,6 +43,10 @@ X0, Y0 = 460000.0, 4436000.0
 CATASTRO_TRAIL_ID = "99999A00109101"  # forma de referencia catastral, sintética (prefijo 99999)
 REVIEWER = "revisora-sintetica"
 REVIEWED_AT = "2026-11-28T10:00:00+01:00"
+FIXTURE_METHOD = CriterionRef("candidato_corte", 1)
+"""Método de los ficheros versionados: el de antes de #218 (ADR 0062). Son ficheros de un
+método anterior que el lector acepta; se fijan aquí para que los candidatos en memoria
+sigan siendo los del fichero (mismas huellas y mismo id público) al subir `CUT_METHOD`."""
 
 VIA_PROVENANCE = Provenance(
     "idem_vias_pecuarias (sintético)",
@@ -92,7 +97,7 @@ def make_candidate(
             Measurement("longitud_base_m", round(length, 3), "m"),
             Measurement("confianza_base", 0.9, "fraccion"),
         ),
-        method=CUT_METHOD,
+        method=FIXTURE_METHOD,
     )
 
 
@@ -129,7 +134,7 @@ def report() -> MunicipalCutCandidateReport:
     found = candidates()
     return MunicipalCutCandidateReport(
         municipality_code=INE,
-        method=CUT_METHOD,
+        method=FIXTURE_METHOD,
         discrepancy_criterion_id="criterio_sintetico@1",
         base_record_ids=("aaaaaaaaaaaaaaaa",),
         signals=(SignalRunSummary(PARCEL_SIGNAL, "ejecutada", None, (CATASTRO_PROVENANCE,)),),

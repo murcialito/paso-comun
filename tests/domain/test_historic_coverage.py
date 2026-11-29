@@ -5,6 +5,7 @@ from datetime import date, datetime
 
 import pytest
 
+from parcel_intel.domain import historic_trail as historic_trail_module
 from parcel_intel.domain.geometry import Geometry, MultiLineGeometry
 from parcel_intel.domain.historic_coverage import (
     HISTORIC_SOURCE_KIND,
@@ -20,7 +21,9 @@ def test_fuente_de_cada_tipo_de_documento() -> None:
     assert dict(HISTORIC_SOURCE_KIND) == {
         "planimetria": "planimetria_historica",
         "mtn50": "mtn50_historico",
+        "minuta_mtn50": "minuta_mtn50_historica",  # historia #221, ADR 0066
     }
+    assert HISTORIC_SOURCE_KIND is historic_trail_module.HISTORIC_SOURCE_KIND  # una sola tabla
 
 
 def test_unidad_valida() -> None:
