@@ -109,6 +109,13 @@ uv run python -m parcel_intel.cli.main discrepancias --ambito                # l
 # con su .procedencia.json, e índice site/datos/indice.json. Sin red. Todo o nada: sale con 1 y no escribe si una capa falta o no es publicable.
 uv run python -m parcel_intel.cli.main publicar-capas --municipio 28043 [--municipio ...] [--capa vias_pecuarias|camino_actual]
 uv run python -m parcel_intel.cli.main publicar-capas --ambito
+# Montes de utilidad pública (historia #224, ADR 0067): `--capa montes_utilidad_publica` (sin --capa siguen siendo solo las dos de trazados) lee
+# data/derived/montes_utilidad_publica/<ine>.geojson (#220) y publica site/datos/montes_utilidad_publica/<ine>.geojson con solo codigo_monte, nombre,
+# fecha_dato y procedencia (lista blanca en el lector y en el sink; sin área ni titularidad). Un polígono que el redondeo invalida se repara de forma
+# determinista (`reparados tras redondear: <ids>` y `transformacion.poligonos_reparados`); si no se puede, sale con 1 nombrando capa, municipio e id.
+# Un municipio sin montes sale «capa vacía, no se publica». Capa ausente, corrupta o no redistribuible: sale con 1 con la pista
+# `regenera la capa con montes-utilidad-publica-municipios --sin-red` y no escribe nada.
+uv run python -m parcel_intel.cli.main publicar-capas --capa montes_utilidad_publica --ambito
 
 # Publicar la cobertura del visor (historia #185, ADR 0051): contornos de los municipios con datos en site/datos/cobertura.geojson
 # (EPSG:4326, solo ine y nombre, simplificados a 15 m) con su .procedencia.json, desde la caché cruda de límites del IGN. Volver a

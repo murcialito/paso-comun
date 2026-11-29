@@ -238,6 +238,20 @@ class TrailLayerUnavailableError(Exception):
         self.reason = reason
 
 
+class PublicUtilityForestLayerUnavailableError(Exception):
+    """No hay capa derivada de montes de utilidad pública para ese municipio (historia
+    #224, ADR 0067). Significa solo "no hay fichero"; un fichero que existe y no vale es
+    un fallo real del adapter, nunca "ausente"."""
+
+    def __init__(self, municipality_code: str, reason: str) -> None:
+        super().__init__(
+            f"Sin capa de montes de utilidad pública para el municipio {municipality_code}: "
+            f"{reason}"
+        )
+        self.municipality_code = municipality_code
+        self.reason = reason
+
+
 class TrailLayerFileError(Exception):
     """El fichero de una capa derivada existe pero no es válido (historia #315). `source` es
     el `SourceKind`. Vive aquí porque `publicar-candidatos` lo captura en `application/`,

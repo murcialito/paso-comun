@@ -1119,6 +1119,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el oráculo «igual que antes» de un criterio (CA8) se saca ejecutando el comando sobre un `git worktree` de `main` e importando su `src/` con `sys.path.insert` desde un script fuera del repo. Sin eso, `uv run` importa el paquete de la rama y el «antes» sale igual al «después» sin que nada lo delate (se vio porque la salida ya listaba la capa nueva).
   - **Aplica a**: implementación (criterios de no regresión sobre la salida de un comando).
 
+## [2026-11-29] Historia #224 — Publicar la capa de montes de utilidad pública
+
+- **Lección**: un polígono válido en EPSG:25830 puede dejar de serlo al reproyectar y redondear a 6 decimales (≈0,1 m). Pasa con una astilla de borde de unos centímetros de ancho. No basta con comprobar la validez antes de escribir: hay que comprobarla **sobre lo que se publica**. El Bloque 0 lo encontró en una pieza real (Belmonte de Tajo, `182`) que el diseño no podía prever. Para reproducirlo en un test sintético basta un rectángulo con una muesca de 1-2 cm junto a un borde.
+  - **Aplica a**: implementación (toda publicación de polígonos con coordenadas redondeadas).
+- **Lección**: el test de #85 (CA8) recorre todo `site/datos` con una lista blanca de propiedades por directorio. Una capa publicada nueva con propiedades propias lo rompe si no se le añade su entrada, sin relajar las demás. Lo mismo pasa con `FUENTES_PUBLICABLES` de `test_historia_43.py` para cada fila «Publicar» nueva de `REGISTRY.md`.
+  - **Aplica a**: arquitecto e implementación (capas nuevas en `site/datos`).
+- **Lección**: para probar que los datos reales de una PR no salen de las fixtures, se vuelven a descargar con red en un directorio temporal y se publican sobre `site/datos`. Si `git status` no cambia, lo commiteado es reproducible desde la fuente. Que coincida byte a byte con la salida de las fixtures no es sospechoso cuando las fixtures son grabaciones de las mismas consultas y las fechas tienen la misma longitud.
+  - **Aplica a**: implementación (criterios `[datos reales]`).
 ## [2026-11-29] Historia #225 — Unidad de la minuta MTN50 0606 (fixture sintética)
 
 - **Lección**: al clonar la fixture de un tipo de documento a otro, el `control_points_sha256` de los trazados aprobados solo vale si el CSV de puntos es byte a byte el mismo; si se cambian los puntos hay que recalcularlo (`sha256sum puntos_control.csv`).

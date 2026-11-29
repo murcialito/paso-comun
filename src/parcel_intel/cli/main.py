@@ -119,7 +119,9 @@ from parcel_intel.adapters.shapely_geometry import (
 )
 from parcel_intel.adapters.trail_layers import (
     GeoJsonCadastralRoadWriter,
+    GeoJsonPublicUtilityForestLayerReader,
     GeoJsonTrailLayerReader,
+    PublicUtilityForestLayerFormatError,
     TrailLayerFormatError,
 )
 from parcel_intel.adapters.validation_cases.casos_json import parse_validation_cases
@@ -230,7 +232,11 @@ from parcel_intel.domain.private_catalog import SOURCE_RE, PrivateCatalogError, 
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.publication import NotRedistributableError
 from parcel_intel.domain.published_discrepancy import OmittedByLicense
-from parcel_intel.domain.published_layers import PUBLISHED_LAYERS, PublishedLayerId
+from parcel_intel.domain.published_layers import (
+    PUBLISHABLE_LAYER_IDS,
+    PublishableLayerId,
+    is_area_layer,
+)
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
 from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasementLayer
@@ -1633,10 +1639,11 @@ def build_publish_use_case(
     output_dir: Path,
     size_threshold_bytes: int = PUBLISH_SIZE_THRESHOLD_BYTES,
 ) -> PublishLayersUseCase:
-    """Composition root de `publicar-capas` (historia #84, ADR 0036).
+    """Composition root de `publicar-capas` (historias #84 y #224, ADR 0036 y 0067).
 
-    Lee las mismas capas derivadas que `discrepancias` y escribe en `output_dir`
-    (normalmente `site/datos`). Sin red."""
+    Lee las mismas capas derivadas que `discrepancias` y la de montes de
+    `montes-utilidad-publica-municipios`, y escribe en `output_dir` (normalmente
+    `site/datos`). Sin red."""
     return PublishLayersUseCase(
         layers=GeoJsonTrailLayerReader(
             {
@@ -1647,12 +1654,14 @@ def build_publish_use_case(
         sink=GeoJsonPublishedLayerSink(
             output_dir, REPOSITORY_URL, size_threshold_bytes=size_threshold_bytes
         ),
+        forests=GeoJsonPublicUtilityForestLayerReader(derived_dir / "montes_utilidad_publica"),
     )
 
 
 _REGENERATE_HINT = (
     "regenera la capa con vias-pecuarias-municipios --sin-red o camino-actual-municipios --sin-red"
 )
+_FOREST_REGENERATE_HINT = "regenera la capa con montes-utilidad-publica-municipios --sin-red"
 
 
 def build_publish_coverage_use_case(
@@ -1711,7 +1720,7 @@ def _publicar_capas(args: argparse.Namespace) -> int:
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 2
-    layer_ids: list[PublishedLayerId] = []
+    layer_ids: list[PublishableLayerId] = []
     for layer_id in args.capa or DEFAULT_LAYERS:
         if layer_id not in layer_ids:
             layer_ids.append(layer_id)
@@ -1727,12 +1736,22 @@ def _publicar_capas(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
+    except PublicUtilityForestLayerFormatError as error:
+        print(
+            f"ERROR fichero corrupto {error.path} (capa montes_utilidad_publica): "
+            f"{error.detail}; {_FOREST_REGENERATE_HINT}; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
     except (PublishedLayerError, OSError) as error:
         print(f"ERROR al publicar: {error}; no se ha publicado nada", file=sys.stderr)
         return 1
     for failure in result.failures:
         hint = ""
-        if failure.reason.startswith("no redistribuible"):
+        if is_area_layer(failure.layer_id):
+            # Montes (#224, CA4): la pista sale con «sin capa» y «no redistribuible».
+            hint = f"; {_FOREST_REGENERATE_HINT}"
+        elif failure.reason.startswith("no redistribuible"):
             hint = f"; {_REGENERATE_HINT}"
         print(
             f"ERROR {failure.layer_id} {failure.municipality_code}: {failure.reason}{hint}",
@@ -1750,6 +1769,8 @@ def _publicar_capas(args: argparse.Namespace) -> int:
                 f"  simplificada con tolerancia {published.simplification.tolerance_m} m "
                 f"(antes {published.simplification.bytes_before} bytes)"
             )
+        if published.repaired_ids:
+            print(f"  reparados tras redondear: {', '.join(published.repaired_ids)}")
         if published.over_threshold:
             print("  AVISO: sigue por encima del umbral")
     return 0
@@ -2912,7 +2933,10 @@ def _build_parser() -> argparse.ArgumentParser:
 
     publicar_parser = subparsers.add_parser(
         "publicar-capas",
-        help="Publica vías pecuarias y camino actual en site/datos (EPSG:4326, con procedencia)",
+        help=(
+            "Publica vías pecuarias, camino actual o montes de utilidad pública en site/datos "
+            "(EPSG:4326, con procedencia)"
+        ),
     )
     publicar_parser.add_argument(
         "--municipio",
@@ -2926,16 +2950,19 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     publicar_parser.add_argument(
         "--capa",
-        choices=sorted(PUBLISHED_LAYERS),
+        choices=sorted(PUBLISHABLE_LAYER_IDS),
         action="append",
         default=[],
-        help="Capa a publicar (repetible; por defecto, todas)",
+        help="Capa a publicar (repetible; por defecto, vias_pecuarias y camino_actual)",
     )
     publicar_parser.add_argument(
         "--entrada",
         type=Path,
         default=Path("data/derived"),
-        help="Directorio con las capas derivadas (vias_pecuarias/, camino_actual/)",
+        help=(
+            "Directorio con las capas derivadas (vias_pecuarias/, camino_actual/, "
+            "montes_utilidad_publica/)"
+        ),
     )
     publicar_parser.add_argument(
         "--salida",

@@ -10,6 +10,7 @@ from dataclasses import replace
 from shapely.geometry import LineString, Polygon
 
 from parcel_intel.domain.geometry import Geometry, Line, MultiLineGeometry, Ring, TrailShape
+from parcel_intel.domain.public_utility_forest import PublicUtilityForestPiece
 from parcel_intel.domain.trail import Trail
 
 
@@ -37,11 +38,16 @@ def _line(line: Line, tolerance_m: float) -> Line:
     return coords if len(coords) >= 2 else line
 
 
+def simplify_polygon(geometry: Geometry, tolerance_m: float) -> Geometry:
+    """Anillo a anillo; conserva el número de partes (historias #84 y #224)."""
+    return Geometry(
+        rings=tuple(_ring(ring, tolerance_m) for ring in geometry.rings), srid=geometry.srid
+    )
+
+
 def simplify_shape(shape: TrailShape, tolerance_m: float) -> TrailShape:
     if isinstance(shape, Geometry):
-        return Geometry(
-            rings=tuple(_ring(ring, tolerance_m) for ring in shape.rings), srid=shape.srid
-        )
+        return simplify_polygon(shape, tolerance_m)
     return MultiLineGeometry(
         lines=tuple(_line(line, tolerance_m) for line in shape.lines), srid=shape.srid
     )
@@ -50,4 +56,13 @@ def simplify_shape(shape: TrailShape, tolerance_m: float) -> TrailShape:
 def simplify_layer(trails: tuple[Trail, ...], tolerance_m: float) -> tuple[Trail, ...]:
     return tuple(
         replace(trail, geometry=simplify_shape(trail.geometry, tolerance_m)) for trail in trails
+    )
+
+
+def simplify_pieces(
+    pieces: tuple[PublicUtilityForestPiece, ...], tolerance_m: float
+) -> tuple[PublicUtilityForestPiece, ...]:
+    """Piezas de monte simplificadas en EPSG:25830 (historia #224)."""
+    return tuple(
+        replace(piece, geometry=simplify_polygon(piece.geometry, tolerance_m)) for piece in pieces
     )
