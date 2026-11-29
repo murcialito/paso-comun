@@ -67,6 +67,7 @@ _STATUS_REASON = {
     "proposed": "no está aprobado (propuesto)",
     "rejected": "no está aprobado (rechazado)",
     "stale": "la aprobación está caducada: la huella del candidato ya no coincide",
+    "en_disputa": "no está aprobado (en disputa entre revisoras)",
 }
 
 
@@ -176,8 +177,8 @@ class GenerateDossierUseCase:
             return _fail(candidate_id, "no existe en el municipio")
         if reviewed.status != "approved":
             return _fail(candidate_id, _STATUS_REASON[reviewed.status])
-        note = reviewed.review.review_note if reviewed.review is not None else None
-        if is_provisional_review(note):
+        # #237: con doble revisión o desempate, basta una nota de prueba entre las usadas.
+        if any(is_provisional_review(review.review_note) for review in reviewed.used):
             return _fail(
                 candidate_id,
                 "la revisión es provisional (de prueba): rehaz la revisión antes de generar",

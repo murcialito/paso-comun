@@ -137,7 +137,7 @@ class ListCandidateReviewsUseCase:
                 return MunicipalReviewListing(
                     code,
                     "sin_candidatos",
-                    unchecked_reviews=len(reviews),
+                    unchecked_reviews=len(reviews.reviews),
                     unchecked_codes=len(codes),
                 )
             state = reconcile(report, reviews)

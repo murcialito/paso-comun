@@ -5,7 +5,11 @@ from collections.abc import Mapping
 from datetime import UTC, date, datetime
 
 from parcel_intel.application.generate_dossier import DossierBatchResult, GenerateDossierUseCase
-from parcel_intel.domain.candidate_review import CandidateReview, candidate_fingerprint
+from parcel_intel.domain.candidate_review import (
+    CandidateReview,
+    CandidateReviewSet,
+    candidate_fingerprint,
+)
 from parcel_intel.domain.comparison_image import ComparisonImage, ComparisonManifest
 from parcel_intel.domain.cut_candidate import MunicipalCutCandidateReport
 from parcel_intel.ports.errors import (
@@ -37,10 +41,10 @@ class _Reviews:
     def __init__(self, reviews: tuple[CandidateReview, ...] | Exception) -> None:
         self._reviews = reviews
 
-    def reviews(self, municipality_code: str) -> tuple[CandidateReview, ...]:
+    def reviews(self, municipality_code: str) -> CandidateReviewSet:
         if isinstance(self._reviews, Exception):
             raise self._reviews
-        return self._reviews
+        return CandidateReviewSet(self._reviews)
 
 
 class _Manifests:

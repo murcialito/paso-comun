@@ -9,6 +9,7 @@ from parcel_intel.application.list_candidate_reviews import ListCandidateReviews
 from parcel_intel.domain.candidate_inventory import InventoryCode
 from parcel_intel.domain.candidate_review import (
     CandidateReview,
+    CandidateReviewSet,
     ManifestImageState,
     candidate_fingerprint,
 )
@@ -47,11 +48,11 @@ class Reviews:
     def __init__(self, reviews: Mapping[str, tuple[CandidateReview, ...] | Exception]) -> None:
         self._reviews = reviews
 
-    def reviews(self, municipality_code: str) -> tuple[CandidateReview, ...]:
+    def reviews(self, municipality_code: str) -> CandidateReviewSet:
         found = self._reviews.get(municipality_code, ())
         if isinstance(found, Exception):
             raise found
-        return found
+        return CandidateReviewSet(found)
 
 
 class Images:

@@ -1,0 +1,13 @@
+{
+ "municipio": "28043",
+ "revisiones": [
+  {
+   "candidate_id": "12b804770c6c38bd",
+   "review": "aprobado",
+   "reviewed_by": "murcialito",
+   "reviewed_at": "2026-11-28T12:00:00+01:00",
+   "candidate_sha256": "9ffb26fe3cf70e3acea61c813fe6bca3dadd53ae255e4cbffc744056e3ccecd4",
+   "review_note": "Desempate: revisadas las dos decisiones y la serie de imágenes."
+  }
+ ]
+}

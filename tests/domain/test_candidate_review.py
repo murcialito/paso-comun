@@ -213,7 +213,8 @@ def test_reconcile_estados_huerfanas_y_orden() -> None:
     assert by_id[CANDIDATES["rechazado"].candidate_id].status == "rejected"
     assert by_id[CANDIDATES["propuesto"].candidate_id].status == "proposed"
     assert by_id[CANDIDATES["caducado"].candidate_id].status == "stale"
-    assert by_id[CANDIDATES["sin_revision"].candidate_id].review is None
+    assert by_id[CANDIDATES["sin_revision"].candidate_id].reviews == ()
+    assert by_id[CANDIDATES["sin_revision"].candidate_id].used == ()
     assert by_id[CANDIDATES["sin_revision"].candidate_id].status == "proposed"
     assert [o.candidate_id for o in state.orphans] == ["0" * 16]
     assert state.stale_ids() == (CANDIDATES["caducado"].candidate_id,)

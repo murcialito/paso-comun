@@ -7,6 +7,7 @@ from typing import Any
 import pytest
 
 from parcel_intel.adapters.curated_candidates import CuratedCandidateReviewFiles
+from parcel_intel.domain.candidate_review import TRANSITION, CandidateReviewSet
 from parcel_intel.ports.errors import CandidateReviewFileError
 from tests.fixtures.candidatos_revision import generar
 
@@ -28,7 +29,10 @@ def _doc(*revisions: object) -> dict[str, Any]:
 
 
 def test_lee_la_fixture() -> None:
-    reviews = CuratedCandidateReviewFiles(FIXTURE_ROOT).reviews(INE)
+    found = CuratedCandidateReviewFiles(FIXTURE_ROOT).reviews(INE)
+    assert found.roster == TRANSITION
+    reviews = found.reviews
+    assert {r.origin for r in reviews} == {"heredada"}
     assert [r.status for r in reviews] == [
         "approved",
         "rejected",
@@ -43,16 +47,18 @@ def test_lee_la_fixture() -> None:
 
 def test_sin_fichero_o_sin_directorio_devuelve_vacio(tmp_path: Path) -> None:
     files = CuratedCandidateReviewFiles(tmp_path / "no-existe")
-    assert files.reviews(INE) == ()
+    assert files.reviews(INE) == CandidateReviewSet()
     (tmp_path / INE).mkdir()
-    assert CuratedCandidateReviewFiles(tmp_path).reviews(INE) == ()
+    assert CuratedCandidateReviewFiles(tmp_path).reviews(INE) == CandidateReviewSet()
 
 
 def test_lista_vacia_y_null_como_ausente(tmp_path: Path) -> None:
-    assert _write(tmp_path, _doc()).reviews(INE) == ()
-    reviews = _write(
-        tmp_path, _doc({"candidate_id": CID, "review": "propuesto", "reviewed_by": None})
-    ).reviews(INE)
+    assert _write(tmp_path, _doc()).reviews(INE).reviews == ()
+    reviews = (
+        _write(tmp_path, _doc({"candidate_id": CID, "review": "propuesto", "reviewed_by": None}))
+        .reviews(INE)
+        .reviews
+    )
     assert reviews[0].status == "proposed" and reviews[0].reviewed_by is None
 
 
