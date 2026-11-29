@@ -86,7 +86,11 @@ def _run(
     args = main._build_parser().parse_args(argv)
     exit_code: int = args.func(args)
     captured = capsys.readouterr()
-    return exit_code, captured.out, captured.err
+    # Historia #215: sin fichero de prioridad (estas fixtures no lo traen) cada línea añade
+    # ` prioridad=sin prioridad (…)` y el resumen ` sin_prioridad=N`; se quitan: lo demás es #168.
+    out = re.sub(r" prioridad=sin prioridad \(sin fichero de prioridad\)", "", captured.out)
+    out = re.sub(r" sin_prioridad=\d+", "", out)
+    return exit_code, out, captured.err
 
 
 def _line_of(out: str, candidate_id: str) -> str:
@@ -352,7 +356,9 @@ def _expected_fixture_output() -> list[str]:
         "sin_revision": "propuesto",
     }
     lines = []
-    for role, candidate in sorted(CANDIDATES.items(), key=lambda item: item[1].candidate_id):
+    # Historia #215: sin prioridad, el orden de impresión es confianza desc y candidate_id asc.
+    ordered = sorted(CANDIDATES.items(), key=lambda i: (-i[1].confidence, i[1].candidate_id))
+    for role, candidate in ordered:
         extra = f" aprobada={candidate_fingerprint(stale)}" if role == "caducado" else ""
         lines.append(
             f"{candidate.candidate_id} {status[role]} huella={candidate_fingerprint(candidate)}"

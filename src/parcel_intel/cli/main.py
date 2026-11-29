@@ -67,7 +67,10 @@ from parcel_intel.adapters.kit_campo import (
 )
 from parcel_intel.adapters.livestock_trails import client as livestock_client
 from parcel_intel.adapters.livestock_trails.adapter import LivestockTrailAdapter
-from parcel_intel.adapters.network_priority_files import JsonNetworkPriorityWriter
+from parcel_intel.adapters.network_priority_files import (
+    JsonNetworkPriorityReader,
+    JsonNetworkPriorityWriter,
+)
 from parcel_intel.adapters.pnoa import client as pnoa_client
 from parcel_intel.adapters.pnoa.window import PnoaWindowAdapter
 from parcel_intel.adapters.postgis.connection import get_connection
@@ -163,6 +166,7 @@ from parcel_intel.application.kit_campo import PublishFieldKitUseCase, PublishFi
 from parcel_intel.application.list_candidate_reviews import (
     ListCandidateReviewsUseCase,
     MunicipalReviewListing,
+    ReviewPriority,
 )
 from parcel_intel.application.list_year_observations import (
     ListYearObservationsUseCase,
@@ -220,6 +224,7 @@ from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTra
 from parcel_intel.domain.municipal_public_utility_forests import MunicipalPublicUtilityForestLayer
 from parcel_intel.domain.municipal_road_layer import MunicipalRoadLayerBatch
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES, MunicipalBoundary
+from parcel_intel.domain.network_priority import describe_priority
 from parcel_intel.domain.parcel import Parcel
 from parcel_intel.domain.private_catalog import SOURCE_RE, PrivateCatalogError, SyncSummary
 from parcel_intel.domain.provenance import Provenance, Redistribution
@@ -1252,7 +1257,10 @@ def _estrechamiento_via_pecuaria(args: argparse.Namespace) -> int:
 
 
 def build_candidate_review_use_case(
-    curated_dir: Path, candidates_dir: Path, comparison_dir: Path
+    curated_dir: Path,
+    candidates_dir: Path,
+    comparison_dir: Path,
+    priority_dir: Path | None = None,
 ) -> ListCandidateReviewsUseCase:
     """Composition root de `revision-candidatos` (historia #168, ADR 0047). Solo
     lectores de ficheros: nada con red, base de datos ni LLM, y nada que escriba."""
@@ -1261,6 +1269,7 @@ def build_candidate_review_use_case(
         reviews=CuratedCandidateReviewFiles(curated_dir),
         images=JsonComparisonAvailabilityReader(comparison_dir),
         inventory=CuratedCandidateInventoryFiles(curated_dir),
+        priorities=(JsonNetworkPriorityReader(priority_dir) if priority_dir is not None else None),
     )
 
 
@@ -1296,7 +1305,8 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
     )
     counts = Counter(item.status for item in state.candidates)
     without_images = 0
-    for item in state.candidates:
+    without_priority = 0
+    for item in listing.ranked_candidates:
         candidate_id = item.candidate.candidate_id
         images = listing.images[candidate_id]
         if images != "con_imagenes":
@@ -1304,20 +1314,47 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         approved = ""
         if item.status == "stale" and item.review is not None:
             approved = f" aprobada={item.review.candidate_sha256}"
+        entry = listing.priorities.get(candidate_id)
+        shown = _priority_fields(entry) if entry is not None else ""
+        if entry is not None and entry.priority is None:
+            without_priority += 1
         print(
             f"{candidate_id} {_REVIEW_LABEL[item.status]} huella={item.fingerprint}"
-            f"{approved} imagenes={images}"
+            f"{approved} imagenes={images}{shown}"
         )
+        if entry is not None:
+            for line in _priority_detail(entry):
+                print(f"  {line}")
     for orphan in state.orphans:
         print(f"huérfana {orphan.candidate_id} {_REVIEW_LABEL[orphan.status]}")
     print(
         f"resumen {code}: propuestos={counts['proposed']} aprobados={counts['approved']} "
         f"rechazados={counts['rejected']} caducados={counts['stale']} "
         f"huérfanas={len(state.orphans)} sin_imagenes={without_images}"
+        + (f" sin_prioridad={without_priority}" if listing.priorities else "")
     )
     if without_images:
         print(f"aviso {code}: {without_images} candidatos sin imágenes de comparación")
     _print_inventory(code, listing.inventory)
+
+
+def _priority_fields(entry: ReviewPriority) -> str:
+    """`prioridad=…` de la línea de un candidato (historia #215). Sin `trail_id`, nodos
+    ni procedencias."""
+    priority = entry.priority
+    if priority is None:
+        return f" prioridad=sin prioridad ({entry.reason})"
+    weights = ",".join(f"{w.key}*{w.weight * w.count}" for w in priority.weights) or "ninguno"
+    return f" prioridad={priority.score} resultado={priority.outcome} pesos={weights}"
+
+
+def _priority_detail(entry: ReviewPriority) -> list[str]:
+    priority = entry.priority
+    if priority is None:
+        return []
+    lines = [describe_priority(priority)]
+    lines.extend(f"{m.name}={m.value:g} {m.unit}" for m in priority.evidence)
+    return lines
 
 
 def _print_inventory(code: str, inventory: CandidateInventoryState | None) -> None:
@@ -1347,7 +1384,9 @@ def _revision_candidatos(args: argparse.Namespace) -> int:
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
-    use_case = build_candidate_review_use_case(args.curated, args.entrada, args.comparacion)
+    use_case = build_candidate_review_use_case(
+        args.curated, args.entrada, args.comparacion, args.prioridad
+    )
     listings = use_case.execute(codes)
     for listing in listings:
         _print_review_listing(listing)
@@ -2803,6 +2842,13 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("data/derived/comparacion"),
         help="Directorio de los manifiestos <codigo_ine>.json de imágenes de comparación",
+    )
+    revision_parser.add_argument(
+        "--prioridad",
+        type=Path,
+        default=Path("data/derived/prioridad_red/interno"),
+        help="Directorio de los informes internos <codigo_ine>.json de `prioridad-red`: "
+        "ordena la cola de revisión (orden, no gravedad); sin fichero, sin prioridad",
     )
     revision_parser.set_defaults(func=_revision_candidatos)
 
