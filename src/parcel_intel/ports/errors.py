@@ -583,6 +583,25 @@ class SigpacMunicipalityNotListedError(Exception):
         self.detail = detail
 
 
+class SheetPdfFormatError(Exception):
+    """El PDF de una hoja de renovación no trae exactamente una imagen admitida
+    (`DCTDecode` sin filtros encadenados, sin `/Decode`, sin cifrar, con orientación EXIF 1
+    y por debajo del máximo de píxeles) -- historia #307, ADR 0074. El motivo va en el
+    mensaje; nunca se vuelcan bytes ni rutas."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"PDF de hoja no admitido: {reason}")
+        self.reason = reason
+
+
+class SheetSourceUnavailableError(Exception):
+    """Falta el PDF de una hoja de renovación -- historia #307, ADR 0074."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"Hoja de renovación no disponible: {reason}")
+        self.reason = reason
+
+
 class SigpacFormatError(Exception):
     """El ZIP SIGPAC no tiene la forma esperada (miembros, `.prj` que no es ETRS89
     geográficas, tipo de forma, número de registros, campo `USO_SIGPAC`, tamaño) --

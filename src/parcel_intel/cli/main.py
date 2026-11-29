@@ -18,6 +18,7 @@ from parcel_intel.adapters.catastro.area_adapter import (
     CatastroAreaAdapter,
 )
 from parcel_intel.adapters.catastro.zoning_adapter import CatastroZoningAdapter
+from parcel_intel.adapters.catastro_historico.extract import extract_working_image, is_valid_ine
 from parcel_intel.adapters.comparison_files import (
     CachedComparisonImageReader,
     JsonComparisonAvailabilityReader,
@@ -278,6 +279,8 @@ from parcel_intel.ports.errors import (
     PrivateDataUnavailable,
     RawImageMismatchError,
     RuleProposalNotFoundError,
+    SheetPdfFormatError,
+    SheetSourceUnavailableError,
     TruncatedAreaQueryError,
     WatercourseDownloadError,
     WatercourseLicenseMissingError,
@@ -2722,6 +2725,30 @@ def _datos_privados_sincronizar(args: argparse.Namespace) -> int:
     return 1 if summary.failed else 0
 
 
+def _catastro_historico_extraer(args: argparse.Namespace) -> int:
+    """`catastro-historico extraer` (historia #307, ADR 0074): saca la imagen de trabajo de un
+    PDF de hoja de renovación, tal cual, a `<salida>/<ine>/trabajo/`. Uso interno: nada va a
+    `site/` y la salida nunca lleva bytes de imagen."""
+    if not is_valid_ine(args.ine):
+        print("ERROR: --ine debe ser un código de cinco dígitos", file=sys.stderr)
+        return 1
+    try:
+        info, written = extract_working_image(args.pdf, args.ine, args.salida)
+    except (SheetPdfFormatError, SheetSourceUnavailableError) as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    if info.jpeg_dpi is None:
+        dpi_text = "ppp no declarados"
+    else:
+        dpi_text = f"ppp {info.jpeg_dpi[0]:g}x{info.jpeg_dpi[1]:g}"
+    print(f"pdf_sha256: {info.pdf_sha256}")
+    print(f"imagen_sha256: {info.image_sha256}")
+    print(f"imagen: {info.width_px}x{info.height_px} px; {dpi_text}")
+    print(f"rotate de la página: {info.page_rotate}")
+    print(f"escrito: {written}")
+    return 0
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="parcel_intel.cli.main")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -3633,6 +3660,27 @@ def _build_parser() -> argparse.ArgumentParser:
         "--sin-red", action="store_true", help="Solo las cachés; un hueco es un fallo"
     )
     evidencia_parser.set_defaults(func=_historico_evidencia)
+
+    catastro_historico_parser = subparsers.add_parser(
+        "catastro-historico",
+        help="Hojas de renovación del Catastro de rústica, solo uso interno (ADR 0074)",
+    )
+    catastro_historico_subparsers = catastro_historico_parser.add_subparsers(
+        dest="catastro_historico_command", required=True
+    )
+    extraer_parser = catastro_historico_subparsers.add_parser(
+        "extraer",
+        help="Sacar del PDF la imagen de trabajo de una hoja, tal cual, sin recodificar",
+    )
+    extraer_parser.add_argument("--pdf", type=Path, required=True, help="PDF de la hoja")
+    extraer_parser.add_argument("--ine", required=True, help="Código INE del municipio (5 dígitos)")
+    extraer_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/catastro_historico"),
+        help="Directorio de salida; la imagen va a <salida>/<ine>/trabajo/<sha256>.jpg",
+    )
+    extraer_parser.set_defaults(func=_catastro_historico_extraer)
 
     privados_parser = subparsers.add_parser(
         "datos-privados",

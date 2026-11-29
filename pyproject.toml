@@ -15,6 +15,7 @@ dependencies = [
     "pyproj>=3.6",
     "pydantic>=2.0",
     "shapely>=2.2.0",
+    "pillow>=13.0.0",
 ]
 
 [project.optional-dependencies]
@@ -92,4 +93,19 @@ forbidden_modules = [
     "tifffile",
     "pyproj",
     "shapely",
+    "PIL",
 ]
+
+[[tool.importlinter.contracts]]
+name = "Pillow solo se importa en los adapters"
+type = "forbidden"
+source_modules = [
+    "parcel_intel.domain",
+    "parcel_intel.ports",
+    "parcel_intel.application",
+    "parcel_intel.cli",
+    "parcel_intel.api",
+]
+forbidden_modules = ["PIL"]
+# Los adapters (que sí importan PIL) los importa el composition root: solo cuenta el import directo.
+allow_indirect_imports = true

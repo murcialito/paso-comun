@@ -3,3 +3,6 @@ docs/lessons/LESSONS.md merge=union
 # Los finales de línea cambiarían el sha256 de puntos_control.csv y caducarían las aprobaciones (ADR 0043).
 curated/historico/** -text
 tests/fixtures/caminos/planimetrias/historico/** -text
+# Hojas de renovación del Catastro (ADR 0074): el sha256 de los CSV y de los PDF sintéticos debe ser estable.
+curated/catastro_historico/** -text
+tests/fixtures/catastro_historico_cuadricula/** -text
