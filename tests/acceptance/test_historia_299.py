@@ -19,6 +19,9 @@ from parcel_intel.adapters.catastro.area_adapter import (
     CatastroAreaAdapter,
 )
 from parcel_intel.adapters.raw_cache import CachedRawFetcher
+from parcel_intel.application.cadastral_shapefile_report import (
+    BuildCadastralShapefileReportUseCase,
+)
 from parcel_intel.cli import main
 from parcel_intel.domain.geometry import BBox, municipality_tiles
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE
@@ -70,7 +73,7 @@ def _assert_clean(*texts: str) -> None:
 def _with_boundaries(monkeypatch: pytest.MonkeyPatch, boundaries: MunicipalBoundaryPort) -> None:
     def build(
         entrada: Path, comparar: Path | None, cache: Path
-    ) -> main.BuildCadastralShapefileReportUseCase:
+    ) -> BuildCadastralShapefileReportUseCase:
         return REAL_BUILD(entrada, comparar, cache, boundaries=boundaries)
 
     monkeypatch.setattr(main, "build_cadastral_shapefile_report", build)
@@ -216,7 +219,9 @@ def test_ca5_elemtex_recuento_y_ejemplos_de_lista_blanca(
     code, out, err = _run(["--entrada", str(plana), "--municipio", "99001"], capsys)
     assert code == 0, err
     assert "ELEMTEX: 30 rótulos vigentes" in out
-    examples = [line.removeprefix("      - ") for line in out.splitlines() if line.startswith("      - ")]
+    examples = [
+        line.removeprefix("      - ") for line in out.splitlines() if line.startswith("      - ")
+    ]
     assert 0 < len(examples) <= 20
     assert all(e.split()[0] in ("Camino", "CAÑADA", "Paraje") for e in examples)
     assert "no impresos (prefijo fuera de la lista o con dígitos): 3" in out
@@ -377,7 +382,8 @@ def test_ca11_no_comparable_con_motivo_y_sin_cifras_parciales(
     assert code == 1
     section = out.split("Comparación con la caché de #37 (serie 9000):", 1)[1].split("\n\n")[0]
     reason = {
-        "tesela": "no comparable: faltan 1 de 2 teselas en la caché de #37; ejecuta catastro-caminos",
+        "tesela": "no comparable: faltan 1 de 2 teselas en la caché de #37; "
+        "ejecuta catastro-caminos",
         "prj": "no comparable: PARCELA no está en EPSG:25830 (EPSG:4258): no se reproyecta",
         "limite": "no comparable: no hay límite del IGN del municipio 28043 en la caché",
     }[case]
@@ -422,15 +428,13 @@ def test_ca12_tres_disposiciones_mismo_informe_y_zip_partido(
     sale con 1."""
     outputs: dict[str, str] = {}
     for layout in ("plana", "por_capa", "zip"):
-        entrada = generar.generate(tmp_path / layout, layout)  # type: ignore[arg-type]
+        entrada = generar.generate(tmp_path / layout, layout)
         code, out, err = _run(["--entrada", str(entrada), "--municipio", "99001"], capsys)
         assert code == 0, (layout, err)
         outputs[layout] = out
     assert "Unidad 99_RA_01082026_SHP/99001" in outputs["plana"]
     assert "Unidad 99_RA_01082026_SHP/99001" in outputs["por_capa"]
-    assert (
-        f"Unidad {generar.REQUEST_ZIP}!/99_RA_01082026_SHP.zip!/99001.zip!" in outputs["zip"]
-    )
+    assert f"Unidad {generar.REQUEST_ZIP}!/99_RA_01082026_SHP.zip!/99001.zip!" in outputs["zip"]
     reference = _without_paths(outputs["plana"])
     assert _without_paths(outputs["por_capa"]) == reference
     assert _without_paths(outputs["zip"]) == reference
@@ -440,7 +444,10 @@ def test_ca12_tres_disposiciones_mismo_informe_y_zip_partido(
     (split / "20260801_PETICION.z01").write_bytes(b"")
     code, out, err = _run(["--entrada", str(split)], capsys)
     assert code == 1
-    assert "PROBLEMA: ZIP partido o ilegible: 20260801_PETICION.z01; une los volúmenes con 7-Zip" in err
+    assert (
+        "PROBLEMA: ZIP partido o ilegible: 20260801_PETICION.z01; une los volúmenes con 7-Zip"
+        in err
+    )
     assert "Problemas: 1 (detalle en stderr)" in out
 
 
@@ -495,7 +502,9 @@ def test_ca14_rotulos_con_digitos_y_tope_de_20_en_orden_estable(
     impreso»; más de 20 rótulos válidos dan exactamente 20 ejemplos, en orden estable."""
     code, out, _ = _run(["--entrada", str(plana), "--municipio", "99001"], capsys)
     assert code == 0
-    examples = [line.removeprefix("      - ") for line in out.splitlines() if line.startswith("      - ")]
+    examples = [
+        line.removeprefix("      - ") for line in out.splitlines() if line.startswith("      - ")
+    ]
     assert examples == [f"Camino Ficticio {chr(ord('A') + i)}" for i in range(20)]
     assert "Camino 9012" not in out
     # 27 admitidos (25 + Cañada + Paraje): 20 impresos y 7 no; 3 no admitidos (con «Camino 9012»).

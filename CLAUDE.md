@@ -108,6 +108,15 @@ uv run python -m parcel_intel.cli.main camino-actual-municipios --salida data/de
 uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "COLMENAR DE OREJA" --codigo 28043 --bbox 449341,4431623,470702,4442906
 uv run python -m parcel_intel.cli.main catastro-caminos ... --sin-red        # solo desde la caché
 
+# Informe agregado de la descarga Shapefile de Catastro (historia #299, ADR 0072): uso interno, solo stdout, sin red. Lo pasa el fundador en
+# local sobre su descarga (data/raw/catastro_shapefile/, fuera de git; carpeta o .zip, con ZIP anidados) y pega el informe en la issue. Sin
+# --municipio: unidades y capas con recuento, CRS del .prj, fecha y codificación. Con --municipio (código de Catastro, repetible): PARCELA
+# (serie 9000 vigente, artificio 09000, bajas, expedientes abiertos, huecos, multipartes, superficies), ELEMLIN por TTGGSS y ELEMTEX con hasta
+# 20 rótulos de lista blanca. --comparar (caché de #37; exige --municipio) casa la serie 9000 con INSPIRE, sin red; si falta una tesela, el
+# límite del IGN (--cache) o PARCELA no está en EPSG:25830, «no comparable». Lista blanca de campos: nunca imprime referencias, números de
+# parcela ni titularidad; los problemas van a stderr. Sale con 1 si hay problemas, comparación no disponible o la entrada no existe.
+uv run python -m parcel_intel.cli.main catastro-shapefile-informe --entrada data/raw/catastro_shapefile/28 [--municipio 28043 ...] [--comparar data/raw/catastro] [--cache data/raw]
+
 # Discrepancias entre capas de trazados por municipio (historia #32): lee data/derived/{vias_pecuarias,camino_actual,camino_asfaltado,catastro_caminos}/<ine>.geojson
 # y escribe data/derived/discrepancias/{interno,publicable}/<ine>.geojson (el interno NUNCA se publica). Sin red. Sale con 1 si algún municipio falla.
 # La red del IGN es camino_actual ∪ camino_asfaltado (#183, ADR 0050): los asfaltados cuentan como contraparte, nunca como sujeto. Si falta uno
