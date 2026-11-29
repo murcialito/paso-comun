@@ -1091,6 +1091,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: `ruff format src` sin rutas reformateó 14 ficheros ajenos a la historia; formatear solo los ficheros propios (`ruff format <rutas>`) y revisar `git status` antes de commitear.
   - **Aplica a**: implementación.
 
+## [2026-11-29] Historia #104 — ADR de coste de los avisos con foto
+
+- **Lección**: un borrador de ADR que el arquitecto contrastó con restricciones **provisionales** (los criterios de otra issue) no se copia tal cual cuando ya existe el ADR definitivo: hay que volver a juzgar cada celda contra el texto escrito. Aquí el ADR 0058 traía R1–R10 en vez de R1–R5, y la opción recomendada (a2, correo) pasó a incumplir R1 (el original con EXIF queda en el buzón), R5 (no se puede escribir un correo sin dar la dirección) y R7; la recomendación cambió a c1 y el ADR lo explica. Igual con «repo aparte» para las fotos publicadas: R4 prohíbe cualquier foto en git.
+  - **Aplica a**: implementación (historias de documentación que dependen de otro ADR) | arquitecto (marcar en el borrador qué veredictos dependen de lo provisional).
+- **Lección**: `banned_words_in` busca por subcadena, así que en un ADR no valen «propietarios» ni «titularidad» ni siquiera en una lista de comprobación interna (el borrador de #104 decía «comprobar caras, matrículas, propietarios»). Se reescribe («carteles con nombres», «quién posee la finca») antes de pasar el test.
+  - **Aplica a**: implementación (ADR con test de lenguaje).
+- **Lección**: una cifra que da el fundador («buzón incluido con el dominio») y que la página primaria no recoge (OVH lista Zimbra Starter a 0,30 €/mes + IVA) se usa con su salvedad: entra en la tabla la cifra de la página con su URL, y lo del fundador va en «No verificado».
+  - **Aplica a**: implementación y arquitecto (CA de «cada cifra con su fuente primaria»).
+
 ## [2026-11-29] Historia #253 — Intervalo de desaparición en la ficha publicada
 
 - **Lección**: `build_candidate_layer` recibe el `CandidateReviewState`, no el informe de candidatos, así que no podía llamar a `reconcile_observations(report, …)`. En vez de cambiar la firma de #252 (y sus tests), se extrajo `reconcile_candidate_observations(código, candidatos, …)` y la antigua delega en ella. Un parámetro nuevo con valor por defecto (`observations=()`) mantiene los tests de #170 y #172 sin tocar y la salida idéntica byte a byte.
