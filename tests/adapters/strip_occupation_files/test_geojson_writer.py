@@ -19,6 +19,7 @@ from parcel_intel.domain.strip_occupation import (
     NOTICE,
     OCCUPATION_METHOD,
     OCCUPATION_TEXT,
+    MunicipalOccupationOutcome,
     MunicipalOccupationReport,
     OccupationAssessment,
     PieceOccupationResult,
@@ -37,12 +38,12 @@ INDICIO = OccupationAssessment(
     agricultural_uses=(UseShare("TA", 0.5), UseShare("OV", 0.212345)),
     confidence="media",
 )
-SIN_INDICIO = OccupationAssessment(
-    "sin_indicio", 0.1, 0.9, 0.0, 0.0, (UseShare("TA", 0.1),)
-)
+SIN_INDICIO = OccupationAssessment("sin_indicio", 0.1, 0.9, 0.0, 0.0, (UseShare("TA", 0.1),))
 
 
-def _piece(piece_id: str, assessment: OccupationAssessment, rings: int = 1) -> PieceOccupationResult:
+def _piece(
+    piece_id: str, assessment: OccupationAssessment, rings: int = 1
+) -> PieceOccupationResult:
     geometry = Geometry(
         tuple(square(1000 * k, 0, 1000 * k + 100.004, 10) for k in range(rings)), 25830
     )
@@ -73,12 +74,21 @@ def test_solo_las_piezas_con_indicio_y_resumen_de_todas() -> None:
     assert feature["geometry"]["coordinates"][0][0][2] == [100.0, 10.0]
     props = feature["properties"]
     assert props["fraccion_agricola"] == 0.7123
-    assert props["usos"] == [{"codigo": "TA", "fraccion": 0.5}, {"codigo": "OV", "fraccion": 0.2123}]
+    assert props["usos"] == [
+        {"codigo": "TA", "fraccion": 0.5},
+        {"codigo": "OV", "fraccion": 0.2123},
+    ]
     assert props["confianza"] == "media" and props["texto"] == OCCUPATION_TEXT
     collection = data["properties"]
     assert collection["resumen"] == {
-        "piezas": 3, "indicio": 1, "sin_indicio": 1, "no_evaluable": 1,
-        "alta": 0, "media": 1, "baja": 0, "histograma": [0, 1, 0, 0, 0, 0, 0, 1, 0, 0],
+        "piezas": 3,
+        "indicio": 1,
+        "sin_indicio": 1,
+        "no_evaluable": 1,
+        "alta": 0,
+        "media": 1,
+        "baja": 0,
+        "histograma": [0, 1, 0, 0, 0, 0, 0, 1, 0, 0],
     }
     assert collection["procedencia_sigpac"]["sha256"] == SHA256
     assert collection["procedencia_sigpac"]["version"] == "2025-12-15T15:00:00Z"
@@ -94,10 +104,8 @@ def test_evaluado_sin_indicios_se_escribe_con_cero_features() -> None:
 
 
 @pytest.mark.parametrize("outcome", ["sin_vias", "sin_datos"])
-def test_no_escribe_informes_no_evaluados(outcome: str) -> None:
-    report = MunicipalOccupationReport(
-        "28043", outcome, OCCUPATION_METHOD, (), None, ()  # type: ignore[arg-type]
-    )
+def test_no_escribe_informes_no_evaluados(outcome: MunicipalOccupationOutcome) -> None:
+    report = MunicipalOccupationReport("28043", outcome, OCCUPATION_METHOD, (), None, ())
     with pytest.raises(StripOccupationFileError):
         report_to_geojson_text(report)
 

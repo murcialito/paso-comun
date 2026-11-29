@@ -32,8 +32,15 @@ def test_tablas_de_usos_disjuntas_y_cubren_los_codigos_conocidos() -> None:
 
 @pytest.mark.parametrize(
     ("code", "expected"),
-    [("TA", "agricola"), ("IV", "agricola"), ("CA", "no_agricola"), ("PR", "no_agricola"),
-     ("FF", "sin_clasificar"), ("", "sin_clasificar"), ("ta", "sin_clasificar")],
+    [
+        ("TA", "agricola"),
+        ("IV", "agricola"),
+        ("CA", "no_agricola"),
+        ("PR", "no_agricola"),
+        ("FF", "sin_clasificar"),
+        ("", "sin_clasificar"),
+        ("ta", "sin_clasificar"),
+    ],
 )
 def test_use_class(code: str, expected: str) -> None:
     assert use_class(code) == expected
@@ -46,8 +53,14 @@ def test_umbrales_ordenados() -> None:
 
 @pytest.mark.parametrize(
     ("fraction", "band"),
-    [(0.50, "baja"), (0.6499, "baja"), (0.65, "media"), (0.7999, "media"), (0.80, "alta"),
-     (1.0, "alta")],
+    [
+        (0.50, "baja"),
+        (0.6499, "baja"),
+        (0.65, "media"),
+        (0.7999, "media"),
+        (0.80, "alta"),
+        (1.0, "alta"),
+    ],
 )
 def test_confidence_band_en_los_bordes(fraction: float, band: str) -> None:
     assert confidence_band(fraction) == band
