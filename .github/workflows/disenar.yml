@@ -40,6 +40,14 @@ jobs:
 
       - id: agente
         uses: anthropics/claude-code-action@v1
+        env:
+          # Sin tareas en segundo plano: en un run headless, si el agente lanza los tests en segundo plano
+          # y acaba su turno para esperarlos, la sesión termina sin acabar (#104, 2026-11-29: tres veces
+          # «espero a que acabe la suite» y la PR en borrador). Con esto los comandos van en primer plano,
+          # con hasta 30 min por orden, lo que tarda la suite completa con margen.
+          CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1"
+          BASH_DEFAULT_TIMEOUT_MS: "1800000"
+          BASH_MAX_TIMEOUT_MS: "1800000"
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           allowed_bots: "claude[bot],github-actions[bot]"  # github-actions: lanzamientos de Fusionar y Desbloquear
