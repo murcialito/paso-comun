@@ -1166,6 +1166,19 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: no ejecutes `ruff format src` sin ruta: reformatea ficheros ajenos a la historia y ensucia la PR. Formatea solo los ficheros que tocas (`ruff format <ficheros>`).
   - **Aplica a**: implementación.
 
+## [2026-11-29] Tubería — la cola parada por zonas y agentes que no terminan
+
+- **Lección**: una zona que casi toda historia declara (aquí `docs/adr/`, porque casi todas añaden un ADR) bloquea la cola entera mientras una sola PR la ocupe, aunque esa PR solo espere a una persona. Esas zonas van en `COMPARTIDAS` de `elegir_historia.sh`, como las carpetas de tests, siempre que haya otra red que detecte el choque real (aquí el test de números de ADR únicos de #168).
+  - **Causa**: la noche del 28 al 29-11 las 7 a 13 historias en Ready salieron «toca zonas de una historia en curso» casi cada hora, por `docs/adr/` de #187 y #188, que esperaban la aprobación del fundador y `pendiente-local`. De 06:00 a 07:00 la cola llegó a 0 historias en desarrollo.
+  - **Aplica a**: workflows (`.github/`) | BA (al escribir `Toca:`, la carpeta `docs/adr` ya no reserva nada; un ADR concreto que se modifica, sí).
+- **Lección**: si Fusionar pone la rama al día después de la guardia de `curated/`, la puesta al día crea un commit nuevo e invalida la aprobación del fundador que acaba de llegar. La puesta al día va antes de la guardia.
+  - **Causa**: PR #333 (#187): aprobó a las 21:20 y Fusionar creó 38d7613; hubo que aprobar otra vez.
+  - **Aplica a**: workflows (`fusionar.yml`).
+- **Lección**: en un run headless de `claude-code-action`, un agente que lanza la suite en segundo plano y acaba su turno para esperarla termina la sesión sin acabar: el run sale en `success` y la historia vuelve a la cola. `Monitor` no está en `--allowedTools`, así que tampoco puede esperar. Los workflows de agente llevan `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1` y `BASH_DEFAULT_TIMEOUT_MS`/`BASH_MAX_TIMEOUT_MS` de 30 min, para que la suite corra en primer plano. `revisar.yml` se queda fuera a propósito: una PR que lo cambia no se puede revisar (la acción se salta si su workflow no coincide con `main`) y tendría que fusionarla el fundador a mano. Si el revisor también lo necesita, va en una PR aparte que solo toque `revisar.yml`.
+  - **Causa**: #104, tres ejecuciones seguidas (02:04, 02:16, 02:28) acabaron con «I'll wait for the acceptance run to finish before marking the PR ready» y la PR #344 en borrador. Se vio en el artefacto `transcripcion-desarrollar-<run>` (`permission_denials`: `Monitor`).
+  - **Aplica a**: workflows (`.github/`); para diagnosticar una historia «sin terminar», el resultado y las denegaciones están en ese artefacto, no en el log.
+- **Lección**: el `red-externa` en rojo de `test_historia_122` (CA7) del 29-11 no era una huella cambiada: el WMS de vuelos históricos de IDEM (`visorcartografia2`) no respondía a `GetMap` de 1975 ni de 1991 ni con 150 s, aunque `GetCapabilities` sí respondía. Antes de tocar un test `red`, repetir la petición a mano para distinguir una caída del servicio de un cambio en la fuente.
+  - **Aplica a**: implementación y tubería (tests `red`).
 ## [2026-11-29] Historia #244 — Modalidad de revisión en lo publicado
 
 - **Lección**: una propiedad nueva en los tramos publicados (`revision`) rompe tres sitios que repiten la lista blanca: el test de #315 (`FEATURE_KEYS_BEFORE | {...}`), el de #170 (`FEATURE_KEYS`/`COLLECTION_KEYS`) y `ALLOWED_PROPERTIES` del kit de campo (`domain/kit_campo.py`, que falla con una propiedad desconocida). Antes de añadirla, `grep -rn "imagenes_comparacion" src tests` y actualiza todos.
@@ -1187,3 +1200,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (tests de datos reales).
 - **Lección**: reincidí en `ruff format src/parcel_intel` sin ruta (ver #242): reformateó 12 ficheros ajenos y hubo que revertirlos con `git checkout`. Formatea solo los ficheros que tocas.
   - **Aplica a**: implementación.
+## [2026-11-29] Tests — sistemas de ficheros que no distinguen mayúsculas
+
+- **Lección**: un test que crea dos ficheros cuyo nombre solo cambia en mayúsculas (`revisora-a.json` y `Revisora-A.json`) solo vale en un disco que las distingue (Linux, el CI). En macOS (APFS por defecto) el segundo sobrescribe al primero y el test falla con otro error. Esos tests comprueban antes el disco con una sonda (`x` frente a `X`) y se saltan con el motivo si no las distingue. Para comprobar que siguen pasando en local, se crea un volumen temporal con `hdiutil create -fs "Case-sensitive APFS"` y se usa como `--basetemp`.
+  - **Causa**: `test_dos_ficheros_de_la_misma_revisora_sin_candidato_comun` (#237) fallaba en el Mac del fundador y pasaba en el CI.
+  - **Aplica a**: implementación (tests de lectores de `curated/` por nombre de fichero).
