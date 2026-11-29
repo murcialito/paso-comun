@@ -108,7 +108,7 @@ uv run python -m parcel_intel.cli.main camino-actual-municipios --salida data/de
 uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "COLMENAR DE OREJA" --codigo 28043 --bbox 449341,4431623,470702,4442906
 uv run python -m parcel_intel.cli.main catastro-caminos ... --sin-red        # solo desde la caché
 
-# Informe agregado de la descarga Shapefile de Catastro (historia #299, ADR 0072): uso interno, solo stdout, sin red. Lo pasa el fundador en
+# Informe agregado de la descarga Shapefile de Catastro (historia #299, ADR 0073): uso interno, solo stdout, sin red. Lo pasa el fundador en
 # local sobre su descarga (data/raw/catastro_shapefile/, fuera de git; carpeta o .zip, con ZIP anidados) y pega el informe en la issue. Sin
 # --municipio: unidades y capas con recuento, CRS del .prj, fecha y codificación. Con --municipio (código de Catastro, repetible): PARCELA
 # (serie 9000 vigente, artificio 09000, bajas, expedientes abiertos, huecos, multipartes, superficies), ELEMLIN por TTGGSS y ELEMTEX con hasta

@@ -1,4 +1,4 @@
-"""Ports de la descarga Shapefile de Catastro (historia #299, ADR 0072). Dos ports de un método
+"""Ports de la descarga Shapefile de Catastro (historia #299, ADR 0073). Dos ports de un método
 (criterio del ADR 0002): el inventario no lee registros; los registros solo se piden por
 municipio y con lista blanca de campos."""
 

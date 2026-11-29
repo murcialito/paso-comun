@@ -1,11 +1,13 @@
-# ADR 0072 — Lector del Shapefile de Catastro con la librería estándar e informe agregado local
+# ADR 0073 — Lector del Shapefile de Catastro con la librería estándar e informe agregado local
 
 - Estado: aceptada
 - Fecha: 2026-11-29
 - Historia: #299 (feature #298)
 
-El diseño de #299 pedía «el siguiente número libre al abrir la PR». El 0071 lo ocupan dos PR
-abiertas (#354 y #241), así que este es el 0072.
+El diseño de #299 pedía «el siguiente número libre al abrir la PR». Se propuso como 0072;
+renumerado a 0073 tras la revisión: el 0072 está en `main` (historia #354) y también lo propone la
+PR abierta #365, y el 0071 lo ocupa la PR abierta #360 (historia #241). Comprobadas el 2026-11-29
+`main` y las PR abiertas (#360, #365, #374): el 0073 está libre (lección de #212).
 
 ## Contexto
 

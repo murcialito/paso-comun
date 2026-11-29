@@ -1,4 +1,4 @@
-"""Informe agregado de la cartografía catastral en Shapefile (historia #299, ADR 0072).
+"""Informe agregado de la cartografía catastral en Shapefile (historia #299, ADR 0073).
 
 Hechos del «Modelo de datos de cartografía vectorial (formato Shapefile)», versión 2.0 (27-06-2014),
 https://www.catastro.hacienda.gob.es/ayuda/manual_descriptivo_shapefile.pdf, leído el 2026-11-29:

@@ -1,4 +1,4 @@
-"""`CatastroShapefileAdapter`: descarga Shapefile de Catastro (historia #299, ADR 0072).
+"""`CatastroShapefileAdapter`: descarga Shapefile de Catastro (historia #299, ADR 0073).
 
 Implementa `CadastralShapefileInventoryPort` y `CadastralShapefileRecordsPort`. Sin red: no
 importa `requests` ni la caché cruda. Solo lee la entrada; nada se extrae a disco.

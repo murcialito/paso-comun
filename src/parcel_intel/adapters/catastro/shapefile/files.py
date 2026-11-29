@@ -1,4 +1,4 @@
-"""Recorrido de la descarga (historia #299, ADR 0072 §5): una carpeta o un `.zip`, con ZIP
+"""Recorrido de la descarga (historia #299, ADR 0073 §5): una carpeta o un `.zip`, con ZIP
 anidados, sin extraer nada a disco y sin suponer ninguna disposición.
 
 Cada fichero se representa por su carpeta «visible» (relativa a la entrada; dentro de un ZIP,

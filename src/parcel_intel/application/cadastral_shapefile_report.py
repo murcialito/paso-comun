@@ -1,4 +1,4 @@
-"""Informe agregado de la descarga Shapefile de Catastro (historia #299, ADR 0072).
+"""Informe agregado de la descarga Shapefile de Catastro (historia #299, ADR 0073).
 
 Sin red, sin LLM y sin escribir nada: el CLI formatea el informe por stdout. Las referencias
 catastrales solo viven en variables locales de `_compare` (para casar con INSPIRE) y nunca salen

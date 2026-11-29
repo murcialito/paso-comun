@@ -1,4 +1,4 @@
-"""Lector dBase III con lista blanca (historia #299, ADR 0072).
+"""Lector dBase III con lista blanca (historia #299, ADR 0073).
 
 De la cabecera se leen el número de registros, las longitudes y el byte de idioma; de los
 descriptores, solo nombre, tipo y longitud de cada campo. De cada registro, `iter_dbf_fields`
