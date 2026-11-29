@@ -167,6 +167,24 @@ def test_wrangler_produccion() -> None:
     assert "routes" not in config and "route" not in config
 
 
+def test_entorno_de_pruebas_exige_host_y_accion_de_un_widget_real() -> None:
+    # Con las claves de prueba de Turnstile, siteverify devuelve hostname example.com y sin
+    # action (revisión de #368): la prueba manual usa un widget real con host localhost y la
+    # página local pruebas/token.html, con la misma acción que el Worker exige.
+    pruebas = _wrangler()["env"]["pruebas"]["vars"]
+    assert pruebas["HOSTNAME_TURNSTILE"] == "localhost"
+    assert pruebas["ACCION_TURNSTILE"] == _wrangler()["vars"]["ACCION_TURNSTILE"] == "aviso"
+    pagina = (WORKER / "pruebas" / "token.html").read_text(encoding="utf-8")
+    assert f'var ACCION = "{pruebas["ACCION_TURNSTILE"]}";' in pagina
+    assert "action: ACCION" in pagina
+    assert "innerHTML" not in pagina
+    runbook = (Path(__file__).resolve().parents[2] / "docs" / "runbook-avisos.md").read_text(
+        encoding="utf-8"
+    )
+    assert "DUMMY" not in runbook
+    assert "token.html" in runbook
+
+
 def test_ningun_workflow_despliega_el_worker() -> None:
     workflows = Path(__file__).resolve().parents[2] / ".github" / "workflows"
     for fichero in workflows.glob("*.yml"):
