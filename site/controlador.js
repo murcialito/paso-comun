@@ -310,6 +310,35 @@ export function fichaConvergencia(propiedades) {
   };
 }
 
+// Intervalo de desaparición de un tramo (historia #254, ADR 0063 §5, hija de #253). Pura y
+// tolerante, en la línea de `fichaComparacion`: copia lo publicado (texto, años, periodo,
+// atribución y URL) y no redacta nada. Devuelve null si falta el bloque o no cumple la forma
+// (texto vacío, años que no son enteros o desde > hasta, un extremo sin periodo, sin atribución
+// o sin ninguna URL https): la ficha queda como antes.
+const URL_HTTPS = /^https:\/\/\S/;
+const entero = (n) => Number.isInteger(n);
+
+function extremoDesaparicion(e) {
+  if (e === null || typeof e !== "object" || Array.isArray(e)) return null;
+  if (!cadenaNoVacia(e.periodo) || !cadenaNoVacia(e.atribucion)) return null;
+  const urls = (Array.isArray(e.urls) ? e.urls : []).filter(
+    (u) => typeof u === "string" && URL_HTTPS.test(u),
+  );
+  if (urls.length === 0) return null;
+  return { periodo: e.periodo, atribucion: e.atribucion, urls };
+}
+
+export function fichaDesaparicion(propiedades) {
+  const d = propiedades?.desaparicion;
+  if (d === null || typeof d !== "object" || Array.isArray(d)) return null;
+  if (!cadenaNoVacia(d.texto) || !entero(d.desde_ano) || !entero(d.hasta_ano)) return null;
+  if (d.desde_ano > d.hasta_ano) return null;
+  const visible = extremoDesaparicion(d.visible);
+  const noVisible = extremoDesaparicion(d.no_visible);
+  if (visible === null || noVisible === null) return null;
+  return { texto: d.texto, visible, noVisible };
+}
+
 // Una respuesta que no es un FeatureCollection es fallo, no «vacío».
 export function esFeatureCollection(json) {
   return (
@@ -438,6 +467,7 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
         ficha: fichaIndicio(propiedades, config),
         comparacion: esCandidato(capa) ? fichaComparacion(propiedades, notas, config) : null,
         convergencia: fichaConvergencia(propiedades),
+        desaparicion: fichaDesaparicion(propiedades),
       };
     }
     return {

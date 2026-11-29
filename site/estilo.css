@@ -291,6 +291,12 @@ body[data-ficha="abierta"] .leaflet-right { right: calc(var(--ficha-ancho) + var
 .pc-convergencia__detalle > * { display: block; margin: var(--space-1) 0 0; }
 .pc-convergencia__detalle > :first-child { margin-top: 0; }
 .pc-convergencia__detalle .ficha-enlace { display: inline-block; min-height: var(--tap); line-height: var(--tap); }
+.pc-desaparicion > * { margin: 0; }
+.pc-desaparicion > * + * { margin-top: var(--space-2); }
+.pc-desaparicion__extremo > * { margin: 0; }
+.pc-desaparicion__extremo > * + * { margin-top: var(--space-1); }
+.pc-desaparicion__periodo { font-weight: var(--weight-bold); }
+.pc-desaparicion__extremo .ficha-enlace { display: inline-block; min-height: var(--tap); line-height: var(--tap); margin-right: var(--space-3); }
 .pc-comparacion__control { margin-bottom: var(--space-2); }
 .pc-comparacion__rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); gap: var(--space-3); }
 .pc-comparacion__imagen { margin: 0; }

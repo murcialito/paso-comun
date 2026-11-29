@@ -1093,3 +1093,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (historias que añaden una comprobación a una función ya cubierta por tests de otras).
 - **Lección**: se repitió el error de #252: `ruff format src tests` reformateó 43 ficheros ajenos. Hay que pasar solo las rutas propias; si ya ha pasado, revertir lo ajeno con `git checkout -- <rutas>` antes de seguir.
   - **Aplica a**: implementación.
+
+## [2026-11-29] Historia #254 — Intervalo de desaparición en la ficha del visor
+
+- **Lección**: `porClase` de `tests/site/visor.test.mjs` compara la clase completa. Un bloque que lleva dos clases (`pc-detalle pc-comparacion`, como los `details` de las imágenes) no casa con una búsqueda por una de ellas: hay que partir `className` por espacios.
+  - **Aplica a**: tests de `tests/site/` (nuevos casos sobre fichas con varias clases).
+- **Lección**: para ver el visor con datos sintéticos sin Playwright ni subir nada a `docs/`, basta con copiar `site/` a un directorio temporal, poner la fixture como `datos/<capa>/<ine>.geojson` y añadir la capa al índice de esa copia; después `chromium --headless --dump-dom` sobre `?municipio=…&tramo=…` (con `--virtual-time-budget`) comprueba el DOM y `--screenshot` da la captura para revisar la maquetación. El servidor de la copia es `python -m http.server` sobre ese directorio.
+  - **Aplica a**: diseño y implementación (comprobación en navegador de cambios del visor).
