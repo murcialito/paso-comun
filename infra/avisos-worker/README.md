@@ -1,6 +1,6 @@
 # Receptor de avisos con foto (Cloudflare Worker)
 
-Historia #368, ADR 0076 (proveedor Cloudflare: Worker, R2 en la UE y Turnstile). Política de
+Historia #368, ADR 0077 (proveedor Cloudflare: Worker, R2 en la UE y Turnstile). Política de
 privacidad y moderación: ADR 0058. Decisión de alojamiento: ADR 0064 (opción c1).
 
 Es código JavaScript fuera de `src/parcel_intel/`: no forma parte de la arquitectura hexagonal de

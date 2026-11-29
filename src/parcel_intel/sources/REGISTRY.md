@@ -1725,7 +1725,7 @@ Implementación de la fuente verificada en #216 (sección «SIGPAC de la Comunid
 
 ## Servicios de terceros: Cloudflare (recepción de avisos) (historia #368)
 
-No es una fuente de datos: es el servicio que recibe los avisos con foto (ADR 0064, opción c1; proveedor en el ADR 0076). Ninguna capa se publica desde aquí y no entra en la tabla «Resumen». Código en `infra/avisos-worker/`; despliegue solo manual del fundador (`docs/runbook-avisos.md`). Cifras releídas en su página primaria:
+No es una fuente de datos: es el servicio que recibe los avisos con foto (ADR 0064, opción c1; proveedor en el ADR 0077). Ninguna capa se publica desde aquí y no entra en la tabla «Resumen». Código en `infra/avisos-worker/`; despliegue solo manual del fundador (`docs/runbook-avisos.md`). Cifras releídas en su página primaria:
 
 | Producto | Cifra | URL | Leída |
 |---|---|---|---|

@@ -1,6 +1,6 @@
 # Runbook del receptor de avisos (Cloudflare Worker + R2 UE + Turnstile)
 
-Historia #368, ADR 0076. Código en [`infra/avisos-worker/`](../infra/avisos-worker/README.md).
+Historia #368, ADR 0077. Código en [`infra/avisos-worker/`](../infra/avisos-worker/README.md).
 **Solo lo ejecuta el fundador, a mano, desde su equipo.** Ningún workflow despliega, no hay token
 de Cloudflare en los secretos de GitHub y ningún agente lanza estas órdenes. Desplegar el Worker
 **no abre los avisos al público**: el interruptor del visor (#369) sigue apagado hasta que exista
@@ -13,7 +13,7 @@ Ningún plan de pago se activa sin decisión del fundador.
 
 1. Iniciar sesión: `npx wrangler@4.169.1 login`.
 2. En el panel, **Storage & databases > R2 > Overview**, completar el *checkout* de la suscripción
-   a R2 (se factura el uso que pase de la capa gratuita; el diseño lo acota, ADR 0076 §11).
+   a R2 (se factura el uso que pase de la capa gratuita; el diseño lo acota, ADR 0077 §11).
 3. Anotar si el *checkout* pidió forma de pago y si hay alertas de uso de R2 (punto «No
    verificado» del ADR).
 
@@ -114,7 +114,7 @@ Después:
 3. Anotar la CPU del envío válido en las métricas del Worker (panel, **Metrics**: CPU time; no
    son registros). Mirar la mediana (p50) y el máximo del panel tras varios envíos válidos, no una
    sola invocación: el p99 local de `manejar` entero (22,7 ms en Node) es lo más parecido. Si el
-   máximo pasa de 10 ms, seguir el plan de «Medida de CPU» del ADR 0076.
+   máximo pasa de 10 ms, seguir el plan de «Medida de CPU» del ADR 0077.
 4. Si el envío válido da `403`, comprobar que la página se abrió en `localhost:8000`, que el
    widget de pruebas tiene el host `localhost`, que el secreto del entorno es el de ese widget y
    que el token no se había usado ni tenía más de 300 s. No se cambian `HOSTNAME_TURNSTILE` ni

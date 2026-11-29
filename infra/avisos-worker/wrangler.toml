@@ -1,4 +1,4 @@
-# Receptor de avisos con foto (historia #368, ADR 0076). Lo despliega SOLO el fundador, a mano,
+# Receptor de avisos con foto (historia #368, ADR 0077). Lo despliega SOLO el fundador, a mano,
 # con la versión de Wrangler fijada en README.md; ningún workflow despliega y en los secretos de
 # GitHub no hay ningún token de Cloudflare. Los secretos (TURNSTILE_SECRETO, LIMITE_SECRETO) se
 # ponen con `wrangler secret put`, nunca en este fichero.

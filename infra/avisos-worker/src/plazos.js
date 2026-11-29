@@ -11,7 +11,7 @@ export const PLAZOS_DIAS = Object.freeze({ pendientes: 88, contacto: 119, limite
 export const RETRASO_BORRADO_DIAS = 1;
 
 // Capa gratuita de almacenamiento de R2 (10 GB-mes), umbral de aviso (80 %) y reserva para
-// las fotos publicadas de #370 fijada en el ADR 0076.
+// las fotos publicadas de #370 fijada en el ADR 0077.
 export const CAPA_GRATUITA_BYTES = 10 * 1e9;
 export const UMBRAL_AVISO = 0.8;
 export const RESERVA_PUBLICADAS_BYTES = 2.5e9;

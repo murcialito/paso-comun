@@ -1,6 +1,6 @@
 """Lanza los tests del receptor de avisos (`infra/avisos-worker/test/*.test.mjs`) con `node --test`.
 
-Historia #368 (ADR 0076), mismo patrón que `tests/site/nodo.py`: si `node` no está en el `PATH`,
+Historia #368 (ADR 0077), mismo patrón que `tests/site/nodo.py`: si `node` no está en el `PATH`,
 el test **falla** con un mensaje claro; no se salta. Los tests de Node no usan la red: sustituyen
 el `fetch` global por una función que lanza y usan dobles de R2 y de Turnstile.
 
