@@ -1,6 +1,6 @@
 # ADR 0058 — Privacidad y moderación de los avisos con foto: sin metadatos, ubicación declarada, contacto opcional, tapado manual y nada publicado sin aprobación humana
 
-- Estado: propuesta (pendiente de validación del fundador: ver «Preguntas al fundador»)
+- Estado: aceptada el 2026-11-29 con las respuestas del fundador (https://github.com/murcialito/paso-comun/issues/108#issuecomment-7253263340); ver «Preguntas al fundador»
 - Fecha: 2026-11-27
 - Historias: #102 (feature #97, épica #7). Relacionado con ADR 0021 (coste casi cero), 0040 (purga del historial), 0047 (revisión humana en `curated/`) y la historia #16 (texto público validado).
 - Numeración: el diseño de la issue #102 lo llamaba «0052»; ese número y los siguientes hasta el 0057 ya estaban ocupados al crearlo (2026-11-28), así que es el 0058. «El ADR de privacidad de #102» = este ADR.
@@ -40,12 +40,12 @@ Minimizar en origen: se recibe lo justo para que un moderador pueda decidir, se 
 
 | Dato | Plazo máximo |
 | --- | --- |
-| Foto sin moderar | 60 días desde su recepción; después se borra sin publicar |
+| Foto sin moderar | 3 meses desde su recepción; después se borra sin publicar |
 | Foto rechazada | se borra en 7 días desde la decisión; solo queda un registro sin datos personales (código, tramo, fecha de decisión, motivo de la lista) |
-| Foto publicada (copia reducida y tapada) | mientras el tramo siga publicado y como máximo 3 años desde la visita; se retira antes si el tramo deja de publicarse |
+| Foto publicada (copia reducida y tapada) | sin caducidad: se retira si el tramo deja de publicarse o si quien la envió pide el borrado; la fecha de la visita se publica (con precisión de mes) para que se vea su antigüedad |
 | Original de una foto publicada | no se conserva: se borra al publicar la copia |
 | Punto marcado sobre el mapa | se borra al decidir el aviso |
-| Contacto | 30 días desde la decisión del aviso (o desde su caducidad sin moderar), y como máximo 90 días desde la recepción |
+| Contacto | 30 días desde la decisión del aviso (o desde su caducidad sin moderar), y como máximo 120 días desde la recepción |
 
 **Borrado a petición del autor**: con el código de aviso o desde el correo dado, sin más justificación (RGPD art. 17). Se atiende en un plazo máximo de un mes (RGPD art. 12.3): se borran foto, punto y contacto, y la copia publicada sale en la siguiente publicación del sitio. El almacenamiento que elija #104 tiene que permitir ese borrado efectivo; por eso ni fotos ni contacto viven en el historial de git (borrar de git exige purgarlo, ADR 0040).
 
@@ -66,7 +66,7 @@ Minimizar en origen: se recibe lo justo para que un moderador pueda decidir, se 
 
 ## Lenguaje del aviso
 
-Plantillas públicas, únicas formas en que se publica un aviso. **Pendientes de validación del fundador**: al validarlas se protegen con un hash de su forma canónica junto a la marca de validación, como los textos de #16 (`domain/public_card.py`).
+Plantillas públicas, únicas formas en que se publica un aviso. **Validadas por el fundador el 2026-11-29**, tal cual. La historia que las implemente las protege con un hash de su forma canónica junto a la marca de validación, como los textos de #16 (`domain/public_card.py`).
 
 - **Confirma**: «Aviso ciudadano ({mes_anyo}): quien lo envía indica que en su visita no se podía pasar por este tramo. Es un indicio más que hay que verificar; no es un dictamen.»
 - **Desmiente**: «Aviso ciudadano ({mes_anyo}): quien lo envía indica que en su visita el camino se podía recorrer por este tramo. El indicio puede no corresponder a un corte; hay que verificarlo.»
@@ -87,7 +87,7 @@ Lo que se aplica:
 1. **Son datos personales** (RGPD art. 4.1: «toda información sobre una persona física identificada o identificable»): el correo, la foto con personas o matrículas, el punto y la fecha de la visita.
 2. **No se aplica la exclusión doméstica** (art. 2.2.c, actividades «exclusivamente personales o domésticas»): se publica para cualquiera.
 3. **Minimización y limitación del plazo** (art. 5.1.c y 5.1.e): justifican descartar metadatos, contacto opcional y los plazos de «Conservación y borrado».
-4. **Base jurídica**: consentimiento de quien envía para sus propios datos (art. 6.1.a); a los terceros que aparecen por accidente se evita tratarlos, tapándolos o rechazando la foto. Si quedara algún dato de tercero, la base sería el interés legítimo (art. 6.1.f), que exige ponderación (pregunta al fundador).
+4. **Base jurídica**: consentimiento de quien envía para sus propios datos (art. 6.1.a); a los terceros que aparecen por accidente se evita tratarlos, tapándolos o rechazando la foto. Si quedara algún dato de tercero, la base sería el interés legítimo (art. 6.1.f), que exige ponderación (pregunta al fundador: respondió que no hace falta una revisión jurídica externa antes de abrir los avisos).
 5. **Protección de datos desde el diseño y por defecto** (art. 25).
 6. **Supresión** (art. 17) y plazo de respuesta de un mes (art. 12.3).
 7. **Información por capas** (LOPDGDD art. 11): junto al formulario, como mínimo la identidad del responsable, la finalidad y cómo ejercer los derechos de los art. 15 a 22 del RGPD, con enlace a la información completa.
@@ -99,14 +99,14 @@ No se ha consultado asesoría jurídica ni la guía de la AEPD sobre publicació
 
 ## Preguntas al fundador
 
-1. **Responsable del tratamiento**: ¿quién figura (el fundador como persona física, una asociación, otro)? Recomendación: decidirlo antes de #108; la información por capas no se puede publicar sin él.
-2. **Licencia de las fotos publicadas**: ¿cesión CC0, CC BY 4.0 con autoría «aviso ciudadano», u otra? Recomendación: CC0 o cesión a Paso Común para publicar bajo la licencia de datos del proyecto (ADR 0035) sin nombrar a quien la envía.
-3. **Moderadores**: ¿solo el fundador o personas designadas? Recomendación: lista de moderadores escrita en el repositorio, sin datos de contacto.
-4. **Plazos**: ¿se aceptan 60 días sin moderar, 7 tras rechazo, 3 años publicadas y 30/90 días de contacto? Recomendación: sí.
-5. **Interés legítimo y evaluación de impacto**: ¿se pide una revisión jurídica externa (gratuita, p. ej. de una asociación) antes de abrir los avisos? Recomendación: sí, antes de publicar el primer aviso.
-6. **Plantillas**: validar los tres textos de «Lenguaje del aviso». Recomendación: validarlos tal cual; están escritos con el mismo criterio que los textos de #16.
+1. **Responsable del tratamiento**: ¿quién figura (el fundador como persona física, una asociación, otro)? Recomendación: decidirlo antes de #108; la información por capas no se puede publicar sin él. **Respuesta (2026-11-29)**: una asociación, que hay que crear; es requisito antes de abrir los avisos.
+2. **Licencia de las fotos publicadas**: ¿cesión CC0, CC BY 4.0 con autoría «aviso ciudadano», u otra? Recomendación: CC0 o cesión a Paso Común para publicar bajo la licencia de datos del proyecto (ADR 0035) sin nombrar a quien la envía. **Respuesta (2026-11-29)**: CC0, sin nombrar a quien la envía.
+3. **Moderadores**: ¿solo el fundador o personas designadas? Recomendación: lista de moderadores escrita en el repositorio, sin datos de contacto. **Respuesta (2026-11-29)**: así, con las personas que designe el fundador.
+4. **Plazos**: ¿se aceptan 60 días sin moderar, 7 tras rechazo, 3 años publicadas y 30/90 días de contacto? Recomendación: sí. **Respuesta (2026-11-29)**: 3 meses sin moderar, 7 días tras rechazo, foto publicada sin caducidad (se retira con el tramo o a petición) y contacto 30 días tras la decisión con un máximo de 120 desde la recepción; ya están en «Conservación y borrado».
+5. **Interés legítimo y evaluación de impacto**: ¿se pide una revisión jurídica externa (gratuita, p. ej. de una asociación) antes de abrir los avisos? Recomendación: sí, antes de publicar el primer aviso. **Respuesta (2026-11-29)**: no hace falta.
+6. **Plantillas**: validar los tres textos de «Lenguaje del aviso». Recomendación: validarlos tal cual; están escritos con el mismo criterio que los textos de #16. **Respuesta (2026-11-29)**: validados tal cual.
 
-Mientras haya preguntas sin responder, este ADR queda en `propuesta` y la feature #108 no se diseña: su refinador pregunta lo que siga abierto.
+Las seis están respondidas desde el 2026-11-29 y el ADR está `aceptada`. Antes de abrir los avisos tiene que existir la asociación responsable del tratamiento.
 
 ## Restricciones para las historias del flujo de avisos
 
@@ -124,6 +124,6 @@ Mientras haya preguntas sin responder, este ADR queda en `propuesta` y la featur
 ## Consecuencias
 
 - #104 compara sus opciones contra R1–R10 y dice cuál incumple cada una (su CA7).
-- #108 no se refina hasta que este ADR esté aceptado o sus preguntas respondidas.
+- #108 ya puede refinarse: el ADR está aceptado. Los avisos no se abren hasta que exista la asociación responsable del tratamiento.
 - Las restricciones encarecen la moderación (tapado manual por aviso): #104 lo estima en su CA4.
 - `docs/vision.md` enlaza este ADR desde la línea de avisos con foto.
