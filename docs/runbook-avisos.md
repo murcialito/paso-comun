@@ -135,4 +135,4 @@ Después:
 
 | Fecha | Envío válido | Con EXIF | Sin token | `lifecycle list` | CPU del panel | Sin registros en el panel |
 |---|---|---|---|---|---|---|
-| pendiente | pendiente | pendiente | pendiente | pendiente | pendiente | pendiente |
+| 2026-11-29 | `201` con código, cuatro veces (cada uno con `aviso.json` y `foto-1.jpg` en `pendientes/`); el mismo token repetido, `403 verificacion_fallida` | `400 foto_no_valida` | `403 verificacion_fallida` | bucket de pruebas: `pendientes-88d` (`pendientes/`, 88 días), `contacto-119d` (`contacto/`, 119 días), `limite-1d` (`limite/`, 1 día) y la regla por defecto de Cloudflare de subidas multiparte (7 días) | p50 7,43 ms; p999 18,44 ms (unas 16 peticiones, foto de 247 KB): pasa de 10 ms, lo resuelve [#383](https://github.com/murcialito/paso-comun/issues/383) antes de abrir los avisos | sí: el panel muestra «Workers Observability is Disabled» |
