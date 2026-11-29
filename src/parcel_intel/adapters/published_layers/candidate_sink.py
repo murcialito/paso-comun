@@ -46,6 +46,7 @@ from parcel_intel.adapters.published_layers.index import (
 )
 from parcel_intel.adapters.published_layers.projection import DECIMALS, SOURCE_CRS, TARGET_CRS
 from parcel_intel.adapters.road_layer_files.common import write_atomic
+from parcel_intel.domain.disappearance import PublishedDisappearance, PublishedIntervalEnd
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.public_candidate_card import CANDIDATE_LAYER_NAME
 from parcel_intel.domain.public_card import WARNING, PublicSource
@@ -111,22 +112,45 @@ def _comparison_notes(notes: ComparisonNotes) -> dict[str, object]:
     }
 
 
+def _interval_end(end: PublishedIntervalEnd) -> dict[str, object]:
+    return {
+        "periodo": end.period,
+        "franja": end.slot,
+        "atribucion": end.attribution,
+        "urls": list(end.urls),
+    }
+
+
+def _disappearance(block: PublishedDisappearance) -> dict[str, object]:
+    return {
+        "politica": block.policy,
+        "desde_ano": block.from_year,
+        "hasta_ano": block.to_year,
+        "texto": block.text,
+        "visible": _interval_end(block.visible),
+        "no_visible": _interval_end(block.not_visible),
+    }
+
+
 def _feature(item: PublishedCandidate) -> dict[str, object]:
     card = item.card
+    properties: dict[str, object] = {
+        "etiqueta": card.label,
+        "texto": card.text,
+        "aviso": card.warning,
+        "confianza": card.confidence_level,
+        "evidencia": [evidence_document(source) for source in card.sources],
+        "aviso_omision": card.omission_notice,
+        "imagenes_comparacion": _images(item.comparison),
+    }
+    if item.disappearance is not None:
+        properties["desaparicion"] = _disappearance(item.disappearance)
+    properties["convergencia"] = convergence_document(item.convergence)
     return {
         "type": "Feature",
         "id": item.public_id,
         "geometry": shape_to_geojson(item.stretch, f"tramo {item.public_id!r}"),
-        "properties": {
-            "etiqueta": card.label,
-            "texto": card.text,
-            "aviso": card.warning,
-            "confianza": card.confidence_level,
-            "evidencia": [evidence_document(source) for source in card.sources],
-            "aviso_omision": card.omission_notice,
-            "imagenes_comparacion": _images(item.comparison),
-            "convergencia": convergence_document(item.convergence),
-        },
+        "properties": properties,
     }
 
 
@@ -247,6 +271,20 @@ def sidecar_document(
         for s in _sources(publication)
     }
     summary = publication.measurement
+    intervals = sum(1 for item in publication.content.items if item.disappearance is not None)
+    disappearance: dict[str, object] = {}
+    if intervals:
+        disappearance["desaparicion"] = {
+            "politica": next(
+                item.disappearance.policy
+                for item in publication.content.items
+                if item.disappearance is not None
+            ),
+            "tramos_con_intervalo": intervals,
+            "observaciones": (
+                f"a mano, en curated/candidatos/{publication.municipality_code}/observaciones.json"
+            ),
+        }
     return {
         **provenance_document(provenance),
         "capa": CANDIDATE_LAYER_ID,
@@ -272,6 +310,7 @@ def sidecar_document(
         ]
         + _image_sources(publication),
         "imagenes_comparacion": _image_block(publication),
+        **disappearance,
         "convergencia": convergence_sidecar(publication.convergence_notes),
         "transformacion": {
             "crs_origen": SOURCE_CRS,

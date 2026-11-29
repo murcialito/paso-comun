@@ -1086,3 +1086,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (tests de rechazo con centinela).
 - **Lección**: `ruff format src` sin rutas reformateó 14 ficheros ajenos a la historia; formatear solo los ficheros propios (`ruff format <rutas>`) y revisar `git status` antes de commitear.
   - **Aplica a**: implementación.
+
+## [2026-11-29] Historia #253 — Intervalo de desaparición en la ficha publicada
+
+- **Lección**: `build_candidate_layer` recibe el `CandidateReviewState`, no el informe de candidatos, así que no podía llamar a `reconcile_observations(report, …)`. En vez de cambiar la firma de #252 (y sus tests), se extrajo `reconcile_candidate_observations(código, candidatos, …)` y la antigua delega en ella. Un parámetro nuevo con valor por defecto (`observations=()`) mantiene los tests de #170 y #172 sin tocar y la salida idéntica byte a byte.
+  - **Aplica a**: implementación (historias que añaden una comprobación a una función ya cubierta por tests de otras).
+- **Lección**: se repitió el error de #252: `ruff format src tests` reformateó 43 ficheros ajenos. Hay que pasar solo las rutas propias; si ya ha pasado, revertir lo ajeno con `git checkout -- <rutas>` antes de seguir.
+  - **Aplica a**: implementación.

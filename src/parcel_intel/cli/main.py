@@ -1777,6 +1777,7 @@ def build_publish_candidates_use_case(
             comparisons=comparisons,
             appears_min_fraction=appears_min_fraction,
         ),
+        observations=CuratedYearObservationFiles(curated_dir),
     )
 
 
@@ -1825,12 +1826,14 @@ def _publicar_candidatos(args: argparse.Namespace) -> int:
         print(nothing_written, file=sys.stderr)
         return 1
     counts = {code: (a, p, r) for code, a, p, r in result.counts}
+    intervals = dict(result.with_interval)
     for published in result.published:
         approved, proposed, rejected = counts[published.municipality_code]
         print(
             f"publicado {args.salida / published.path} {published.size_bytes} bytes: "
             f"{approved} tramos aprobados (sin publicar: {proposed} propuestos, "
-            f"{rejected} rechazados)"
+            f"{rejected} rechazados), "
+            f"{intervals.get(published.municipality_code, 0)} con intervalo de desaparición"
         )
     if result.measurement_texts:
         print("medición: " + " ".join(result.measurement_texts[:3]))

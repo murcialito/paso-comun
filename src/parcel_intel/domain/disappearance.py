@@ -34,11 +34,13 @@ from parcel_intel.domain.comparison_image import (
     StretchComparison,
     attribution_for,
 )
-from parcel_intel.domain.cut_candidate import MunicipalCutCandidateReport
+from parcel_intel.domain.cut_candidate import CutCandidate, MunicipalCutCandidateReport
 from parcel_intel.domain.discrepancy_criterion import CriterionRef
 from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.human_review import is_github_user
 from parcel_intel.domain.orthophoto import HistoricalVintage
+from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
+from parcel_intel.domain.public_card import banned_words_in
 from parcel_intel.domain.published_comparison import (
     INCOHERENT,
     NOT_IN_MANIFEST,
@@ -384,6 +386,18 @@ def reconcile_observations(
 ) -> MunicipalObservationState:
     """Cruza los candidatos, la serie de cada uno y sus observaciones. Un par
     (`candidate_id`, vuelo) repetido lanza `InvalidYearObservationError`."""
+    return reconcile_candidate_observations(
+        report.municipality_code, report.candidates, manifest, observations
+    )
+
+
+def reconcile_candidate_observations(
+    municipality_code: str,
+    all_candidates: Sequence[CutCandidate],
+    manifest: ComparisonManifest,
+    observations: Sequence[YearObservation],
+) -> MunicipalObservationState:
+    """Lo mismo que `reconcile_observations`, desde los candidatos del fichero."""
     seen: set[tuple[str, HistoricalVintage]] = set()
     by_candidate: dict[str, list[YearObservation]] = {}
     for observation in observations:
@@ -395,7 +409,7 @@ def reconcile_observations(
         seen.add(key)
         by_candidate.setdefault(observation.candidate_id, []).append(observation)
     candidates: list[CandidateSeries] = []
-    for candidate in sorted(report.candidates, key=lambda c: c.candidate_id):
+    for candidate in sorted(all_candidates, key=lambda c: c.candidate_id):
         candidate_id = candidate.candidate_id
         series, reason = _series_for(candidate.stretch, manifest.stretch(candidate_id))
         own = by_candidate.get(candidate_id, [])
@@ -417,17 +431,72 @@ def reconcile_observations(
             compute_interval(series, valid) if series is not None else NotObserved()
         )
         candidates.append(CandidateSeries(candidate_id, series, reason, tuple(checked), result))
-    present = {c.candidate_id for c in report.candidates}
+    present = {c.candidate_id for c in all_candidates}
     orphans = tuple(
         sorted(
             (o for o in observations if o.candidate_id not in present),
             key=lambda o: (o.candidate_id, vintage_label(o.vintage)),
         )
     )
-    return MunicipalObservationState(report.municipality_code, tuple(candidates), orphans)
+    return MunicipalObservationState(municipality_code, tuple(candidates), orphans)
 
 
 def check_observations_current(state: MunicipalObservationState) -> None:
-    """Lanza `StaleYearObservationError` si hay caducadas o huérfanas (lo usará #253)."""
+    """Lanza `StaleYearObservationError` si hay caducadas o huérfanas (lo usa #253)."""
     if not state.is_current():
         raise StaleYearObservationError(state.stale(), state.orphan_keys())
+
+
+@dataclass(frozen=True)
+class PublishedIntervalEnd:
+    """Un extremo del intervalo tal como sale al fichero: sin usuario, nota ni huella."""
+
+    period: str
+    slot: str
+    attribution: str  # «Obra derivada de …»
+    urls: tuple[str, ...]  # las de las imágenes de ese vuelo, en orden de ventana
+
+
+@dataclass(frozen=True)
+class PublishedDisappearance:
+    """Bloque `desaparicion` de la ficha (historia #253, ADR 0063 §5)."""
+
+    policy: str  # «intervalo_desaparicion v1»
+    from_year: int
+    to_year: int
+    text: str  # `DISAPPEARANCE_TEXT` con solo los dos periodos
+    visible: PublishedIntervalEnd
+    not_visible: PublishedIntervalEnd
+
+
+def _published_end(end: IntervalEnd) -> PublishedIntervalEnd:
+    entry = end.entry
+    return PublishedIntervalEnd(
+        period=entry.period,
+        slot=entry.slot,
+        attribution=entry.attribution,
+        urls=tuple(image.url for image in sorted(entry.images, key=lambda i: i.window_index)),
+    )
+
+
+def build_published_disappearance(interval: DisappearanceInterval) -> PublishedDisappearance:
+    """El bloque publicable de un intervalo. El texto es la plantilla validada con solo los
+    dos periodos; si casa con una palabra vetada, una referencia catastral o un localizador
+    de parcela, lanza `ValueError`. La nota y el `reviewed_by` nunca llegan aquí."""
+    visible = _published_end(interval.visible)
+    not_visible = _published_end(interval.not_visible)
+    text = DISAPPEARANCE_TEXT.format(A=visible.period, B=not_visible.period)
+    if (
+        banned_words_in(text)
+        or CADASTRAL_REFERENCE_RE.search(text) is not None
+        or PARCEL_LOCATOR_RE.search(text) is not None
+    ):
+        raise ValueError("el texto del intervalo de desaparición no es publicable")
+    return PublishedDisappearance(
+        policy=f"{DISAPPEARANCE_POLICY.identifier} v{DISAPPEARANCE_POLICY.version}",
+        from_year=interval.from_year,
+        to_year=interval.to_year,
+        text=text,
+        visible=visible,
+        not_visible=not_visible,
+    )
