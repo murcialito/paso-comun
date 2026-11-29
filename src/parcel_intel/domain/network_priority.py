@@ -1,4 +1,4 @@
-"""Prioridad de red de un candidato a corte (historia #212, ADR 0064).
+"""Prioridad de red de un candidato a corte (historia #212, ADR 0065).
 
 Señal **interna** para ordenar la revisión humana de los candidatos: si el tramo de
 un candidato no se pudiera usar, ¿se parte la red pública (vías pecuarias y red del
@@ -56,7 +56,7 @@ NETWORK_SOURCES: tuple[SourceKind, ...] = ("ign_red_transporte", "via_pecuaria_o
 NETWORK_PRIORITY_WEIGHTS: Mapping[str, int] = MappingProxyType(
     {"une_partes": 2, "fondo_de_saco": 1}
 )
-"""Umbrales de producto razonados, no calibrados (ADR 0064, «a revisar con el fundador»)."""
+"""Umbrales de producto razonados, no calibrados (ADR 0065, «a revisar con el fundador»)."""
 
 MIN_PART_LENGTH_M = 25.0
 """Trozos más cortos se descartan como artefacto del borde del bloqueo."""
@@ -501,7 +501,7 @@ def _evidence(blocking_m: float, stretch_m: float, isolated_m: float) -> tuple[M
 
 
 def network_priority(graph: NetworkGraph, candidate: CutCandidate) -> NetworkPriority:
-    """Prioridad de red del candidato (ADR 0064 §5). No modifica el grafo ni el
+    """Prioridad de red del candidato (ADR 0065 §5). No modifica el grafo ni el
     candidato. `ValueError` si el candidato es de otro municipio."""
     if candidate.municipality_code != graph.municipality_code:
         raise ValueError("el candidato es de otro municipio que el grafo")

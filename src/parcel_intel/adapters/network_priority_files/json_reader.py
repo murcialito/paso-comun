@@ -1,4 +1,4 @@
-"""Lector del informe interno de prioridad de red (historia #212, ADR 0064).
+"""Lector del informe interno de prioridad de red (historia #212, ADR 0065).
 
 Reconstruye exactamente el `MunicipalNetworkPriorityReport` que escribió
 `JsonNetworkPriorityWriter`. Sin fichero: `None`. JSON ilegible, forma inválida, CRS

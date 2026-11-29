@@ -1116,7 +1116,7 @@ def build_network_priority_use_case(
     sleep: Callable[[float], None] = time.sleep,
     boundaries: MunicipalBoundaryPort | None = None,
 ) -> PrioritizeCandidatesUseCase:
-    """Composition root de `prioridad-red` (historia #212, ADR 0064).
+    """Composition root de `prioridad-red` (historia #212, ADR 0065).
 
     Lee los candidatos de `candidates_dir` (#128), las vías pecuarias y la red del IGN
     de `derived_dir` (camino actual ∪ camino asfaltado, como `discrepancias`: ADR 0050) y

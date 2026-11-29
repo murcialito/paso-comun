@@ -1,5 +1,5 @@
 """Escritor del informe INTERNO de prioridad de red de un municipio (historia #212,
-ADR 0064).
+ADR 0065).
 
 `<directorio>/<ine>.json`, UTF-8, orden de claves fijo, sin fecha de generación y con
 `\\n` final: escribir dos veces da los mismos bytes. Escritura atómica (temporal en el

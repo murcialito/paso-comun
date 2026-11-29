@@ -1,4 +1,4 @@
-"""Modelos pydantic del informe interno de prioridad de red (historia #212, ADR 0064).
+"""Modelos pydantic del informe interno de prioridad de red (historia #212, ADR 0065).
 
 Borde de validación del lector: `extra="forbid"` en todos los niveles.
 """

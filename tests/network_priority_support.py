@@ -26,7 +26,9 @@ from parcel_intel.domain.network_priority import MunicipalNetworkPriorityReport
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.trail import SourceKind, Trail
 from parcel_intel.ports.errors import MunicipalBoundaryNotFoundError
-from tests.trail_factories import line_shape, make_provenance, make_trail, strip_shape
+from tests.trail_factories import line_shape as line_shape
+from tests.trail_factories import make_provenance, make_trail
+from tests.trail_factories import strip_shape as strip_shape
 
 CODE = "28043"
 IGN: SourceKind = "ign_red_transporte"

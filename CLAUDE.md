@@ -167,6 +167,17 @@ uv run python -m parcel_intel.cli.main publicar-kit-campo-qfield --ambito
 uv run python -m parcel_intel.cli.main candidatos-corte --municipio 28043 [--municipio ...] [--sin-red]
 uv run python -m parcel_intel.cli.main candidatos-corte --ambito
 
+# Prioridad de red de los candidatos a corte (historia #212, ADR 0065): orden INTERNO para revisar, no gravedad ni dictamen; no toca `confidence`,
+# el fichero de candidatos ni la huella de revisión. Lee data/derived/candidatos/interno/<ine>.geojson (#128), vias_pecuarias y la red del IGN
+# (camino_actual ∪ camino_asfaltado, ADR 0050) de --capas y el límite del IGN de la caché cruda, y escribe data/derived/prioridad_red/interno/<ine>.json
+# (lleva candidate_id: NUNCA se publica; nada va a site/). Grafo de piezas de 5 m: se bloquea el tramo y, si la red se parte, `une_partes` (+2) y +1 por
+# trozo aislado sin salida (`fondo_de_saco`; llegar al límite del término es salida); si no, `alternativa` o `sin_conexion` (0). Sin una capa o sin límite
+# (también un límite que falta en la caché con --sin-red) el municipio sale «sin datos» con su motivo (nunca 0) y se escribe igual; una capa vacía sí vale.
+# Sin fichero de candidatos: «sin candidatos», no escribe, no es fallo. Camino actual sin su fichero asfaltado (capa anterior a #183) o un fichero roto:
+# `FALLO <ine>: …`, el lote sigue y sale con 1. Sin --municipio ni --ambito sale con 1. No imprime trail_id ni procedencias. Sin LLM; sin red con --sin-red.
+uv run python -m parcel_intel.cli.main prioridad-red --municipio 28043 [--municipio ...] [--entrada data/derived/candidatos/interno] [--capas data/derived] [--salida data/derived/prioridad_red/interno] [--cache data/raw] [--sin-red]
+uv run python -m parcel_intel.cli.main prioridad-red --ambito --sin-red
+
 # Imágenes de comparación de los tramos de un municipio (historia #122, ADR 0042): descarga y comprueba las ortofotos en la caché cruda
 # data/raw y escribe el manifiesto INTERNO data/derived/comparacion/<ine>.json (URL canónica, sha256, atribución, píxeles del trazo). Entrada:
 # GeoJSON de tramos en EPSG:25830 con properties.id de 16 hexadecimales. Nada va a site/. Todo o nada: sale con 1 y no escribe si una franja

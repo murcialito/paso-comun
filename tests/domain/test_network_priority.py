@@ -1,4 +1,4 @@
-"""Dominio de la prioridad de red (historia #212, ADR 0064). Todo sintético."""
+"""Dominio de la prioridad de red (historia #212, ADR 0065). Todo sintético."""
 
 import dataclasses
 
@@ -33,7 +33,7 @@ def _compute(trails: list[Trail], candidate: CutCandidate) -> NetworkPriority:
     return network_priority(build_network_graph(trails, s.boundary()), candidate)
 
 
-# --- Lista blanca de campos (ADR 0064, como ADR 0039 §5) ------------------------
+# --- Lista blanca de campos (ADR 0065, como ADR 0039 §5) ------------------------
 
 
 @pytest.mark.parametrize(
@@ -288,7 +288,7 @@ def test_trozo_incoherente_se_rechaza(changes: dict[str, object]) -> None:
 def test_referencia_de_red_solo_con_fuentes_de_red() -> None:
     for source in ("catastro_vt", "planimetria_historica", "mtn50_historico"):
         with pytest.raises(ValueError):
-            NetworkTrailRef(source, "x")  # type: ignore[arg-type]
+            NetworkTrailRef(source, "x")
     with pytest.raises(ValueError):
         NetworkTrailRef("ign_red_transporte", " ")
     with pytest.raises(ValueError):
@@ -329,7 +329,7 @@ def test_informe_incoherente_se_rechaza() -> None:
         {"priorities": (_priority(municipality_code="28013"),)},
     ):
         with pytest.raises(ValueError):
-            dataclasses.replace(base, **changes)  # type: ignore[arg-type]
+            dataclasses.replace(base, **changes)
     with pytest.raises(ValueError):
         NetworkLayerSummary("catastro_vt", 1, make_provenance(s.CATASTRO))
 

@@ -1,4 +1,4 @@
-"""Prioridad de red de los candidatos a corte de un municipio (historia #212, ADR 0064).
+"""Prioridad de red de los candidatos a corte de un municipio (historia #212, ADR 0065).
 
 Lee el informe interno de candidatos (#128), las dos capas de red (vías pecuarias y red
 del IGN) y el límite municipal, y escribe un informe INTERNO aparte: no toca el fichero
