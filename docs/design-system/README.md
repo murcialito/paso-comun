@@ -10,3 +10,17 @@ Entregado por Claude Design el 2026-11-26 a partir del encargo del fundador. Es 
 - `site/fonts/LEEME.md`: cómo generar los WOFF2 de Atkinson Hyperlegible (SIL OFL 1.1). Los ficheros de fuente no vienen incluidos.
 
 Licencia de los recursos de diseño: CC BY 4.0.
+
+## Formulario
+
+Componentes añadidos en `site/estilo.css` por la historia #369 (formulario de aviso con foto, ADR 0081). No están en el paquete original; usan solo tokens de `tokens.css`, que no cambia.
+
+- `pc-aviso`: el formulario dentro de la ficha (título, introducción, campos, información por capas y acciones). `pc-aviso__errores` es el resumen de errores (`role="alert"`, colores de nota, nunca rojo); `pc-aviso__estado`, el estado del envío (`aria-live="polite"`).
+- `pc-campo`: un campo con su `pc-campo__etiqueta` (siempre un `<label for>` o un `<legend>`), `pc-campo__ayuda` (texto de ayuda en `--color-muted`), `pc-campo__control` (selector, fichero y correo: alto mínimo `--tap`, borde `--color-muted`, que da 3:1 frente al fondo; `--color-line-strong` no) y `pc-campo__error` (asociado con `aria-describedby`; el control lleva `aria-invalid`).
+- `pc-opciones`: radios y casillas con su etiqueta en una fila de alto mínimo `--tap` (`pc-opciones__opcion`), marcados con `--color-accent`.
+- `pc-fotos` y `pc-foto`: vista previa de las fotos ya preparadas, con «Quitar la foto n».
+- `pc-codigo`: el código de aviso en la pantalla de éxito, en `--font-mono` sobre `--color-accent-soft`.
+- `pc-capas-info`: la información por capas (resumen visible y `<details>` con el resto).
+- `pc-boton--principal`: el botón «Enviar» (`--color-on-accent` sobre `--color-accent`). `pc-boton[aria-pressed="true"]` marca el modo punto activo.
+
+El foco es el anillo del sistema (`:focus-visible`, 3 px de `--color-focus`). Todo se maneja con teclado: Escape cancela el modo punto antes de cerrar la ficha.
