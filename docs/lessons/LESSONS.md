@@ -1175,6 +1175,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: no ejecutes `ruff format src` sin ruta: reformatea ficheros ajenos a la historia y ensucia la PR. Formatea solo los ficheros que tocas (`ruff format <ficheros>`).
   - **Aplica a**: implementación.
 
+## [2026-11-29] Historia #241 — Ocupación de la franja por recintos SIGPAC agrícolas
+
+- **Lección**: una rejilla sintética de usos para un oráculo de umbrales no basta con proponerla en el diseño: hay que ejecutarla antes de fijarla. Con el lado de 400 m del diseño no salía ninguna pieza `alta` ni `baja`, y con 450 o 500 m tampoco salían las tres bandas; hasta 700 m no aparecían todas, lejos de los umbrales. Se prueba con un bucle que cambia el lado (`modulo.SIDE_M = s; oraculo.main()`) y se anota en el ADR por qué se descartó cada valor.
+  - **Aplica a**: arquitecto (diseños de oráculos sintéticos) | implementación (Bloque 0).
+- **Lección**: el número de piezas de una fixture no se fija en el diseño a ojo. «Los 15 tramos de Colmenar» eran 14 piezas `via` en 28043, y una de ellas era una astilla de 0,73 m² de un tramo vecino. Cuenta las piezas reales con el filtro de la historia antes de escribir el criterio y aprovecha la astilla como caso real de «no evaluable».
+  - **Aplica a**: refinador y arquitecto.
+- **Lección**: las entidades de #239 ya validan su propio contrato (`SigpacEnclosure` exige EPSG:25830, `MunicipalSigpacEnclosures` exige recintos ordenados por registro y sin repetir), así que un test que pase un recinto en otro CRS o desordenado falla al construir el doble, no en el código que se prueba. Prueba el orden y el CRS donde aún pueden variar (la franja, el prefiltro del índice).
+  - **Aplica a**: implementación (tests sobre entidades que ya se validan en `__post_init__`).
 ## [2026-11-29] Historia #289 — Ficha de inventario en el dossier
 
 - **Lección**: una afirmación sobre coma flotante («`12.35 * 10` es 123,4999…, da 12,3») se comprueba ejecutándola antes de copiarla a un test o a un docstring. Aquí la fe de erratas de la issue estaba mal: el producto se redondea al `float` más cercano y da exactamente 123,5, así que sale «12,4», como decía el diseño original. Para fijar un redondeo, un test recorre todos los valores `x,x5` de un rango y compara con `Decimal` con `ROUND_HALF_UP`.
