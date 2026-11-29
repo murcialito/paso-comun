@@ -163,6 +163,12 @@ export function fichaDe(capa, propiedades) {
     const nombre = propiedades[capa.propiedadNombre];
     if (typeof nombre === "string" && nombre.trim() !== "") ficha.nombre = nombre.trim();
   }
+  // Historia #226: número de catálogo, solo si la capa nombra su propiedad.
+  if (capa.propiedadCodigo && propiedades !== null && typeof propiedades === "object") {
+    const codigo = propiedades[capa.propiedadCodigo];
+    if (typeof codigo === "string" && codigo.trim() !== "") ficha.codigo = codigo.trim();
+    else if (typeof codigo === "number" && Number.isFinite(codigo)) ficha.codigo = String(codigo);
+  }
   return ficha;
 }
 
@@ -636,6 +642,9 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
       return;
     }
     estado.municipios = municipios;
+    for (const capa of config.capas.filter((c) => c.ocultarSiAusente)) {
+      vista.ponerCapaDisponible?.(capa.id, municipios.some((m) => capa.id in m.capas));
+    }
     vista.ponerMunicipios(municipios.map((m) => ({ ine: m.ine, nombre: m.nombre })));
     vista.ponerResumenCobertura?.(conNumero(config.textos.resumenCobertura, municipios.length));
     await cargarCobertura();

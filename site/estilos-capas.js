@@ -13,6 +13,7 @@ export const CLAVES = Object.freeze([
   "indicioMedia",
   "indicioAlta",
   "candidato",
+  "montesUtilidadPublica",
 ]);
 
 const ESTADOS = Object.freeze(["normal", "hover", "seleccionado"]);
@@ -39,6 +40,9 @@ const claro = {
   // Tramos a verificar (historia #171): raya y punto en bermellón, distinta de las demás por
   // color y por patrón. No es parte del sistema de diseño original (docs/design-system).
   candidato: { color: "#d55e00", weight: 4, opacity: 1, dashArray: "14 6 2 6", lineCap: "butt", halo: { color: "#2b1100", extra: 3, opacity: 0.7, dashArray: "14 6 2 6" } },
+  // Montes de utilidad pública (historia #226): capa de contexto, no indicio. Contorno verde fino y
+  // continuo con relleno tenue y halo discreto; sin punteado.
+  montesUtilidadPublica: { color: "#3c8d4f", weight: 2, opacity: 0.95, dashArray: null, lineCap: "round", halo: { color: "#0f1f13", extra: 2, opacity: 0.4 } },
 };
 
 // Modo oscuro: la ortofoto se atenúa por CSS; las líneas suben un punto de luminosidad.
@@ -48,6 +52,7 @@ oscuro.caminoActual.color = "#fff6d6";
 oscuro.trazadoHistorico.color = "#edb9dd";
 for (const clave of ["indicioBaja", "indicioMedia", "indicioAlta"]) oscuro[clave].color = "#7cc8f0";
 oscuro.candidato.color = "#f08a3a";
+oscuro.montesUtilidadPublica.color = "#6fc185";
 
 export const BASE = congelar({
   claro,
@@ -58,6 +63,7 @@ export const BASE = congelar({
 // Opacidad del relleno de los polígonos (decisión de producto de #165, ADR 0046).
 export const RELLENO = congelar({
   viasPecuarias: 0.15,
+  montesUtilidadPublica: 0.12,
   indicioBaja: 0.1,
   indicioMedia: 0.1,
   indicioAlta: 0.1,

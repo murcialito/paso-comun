@@ -95,6 +95,26 @@ export const CONFIG = Object.freeze({
       estilo: Object.freeze({ clave: "caminoActual" }),
       orden: 30,
     }),
+    // Historia #226: montes de utilidad pública (#224, ADR 0067). Capa de contexto, apagada: no es un
+    // indicio (sin halo ni punteado) y no afirma qué régimen de paso tiene cada monte. Título y nota
+    // aprobados por el fundador el 2026-11-27 (también valen para #197).
+    Object.freeze({
+      id: "montes_utilidad_publica",
+      titulo: "Montes de utilidad pública (catálogo)",
+      nota: "Capa de contexto. Consulta la normativa aplicable en cada caso",
+      nombre: "Monte de utilidad pública",
+      kitNombre: "Montes de utilidad pública (catálogo)",
+      fuente: "Montes de utilidad pública, IDEM, Comunidad de Madrid",
+      atribucion: "CC BY 4.0 Comunidad de Madrid",
+      propiedadNombre: "nombre",
+      propiedadCodigo: "codigo_monte",
+      // Sin la capa en ningún municipio del índice, el panel no ofrece el interruptor (CA4 de #226).
+      ocultarSiAusente: true,
+      tipo: "poligono",
+      visibleInicial: false,
+      estilo: Object.freeze({ clave: "montesUtilidadPublica" }),
+      orden: 20,
+    }),
     // Historia #95: indicios de discrepancia publicados por #94 (ADR 0044). Nace apagada: un
     // indicio no debe ser lo primero que se lea del mapa. Su trazo punteado la distingue
     // de una vía pecuaria y del camino actual.
@@ -186,5 +206,7 @@ export const CONFIG = Object.freeze({
     copiarEnlace: "Copiar enlace",
     cerrar: "Cerrar la ficha",
     fuente: "Fuente",
+    // Historia #226: ficha de un monte de utilidad pública.
+    codigoCatalogo: "Número de catálogo",
   }),
 });
