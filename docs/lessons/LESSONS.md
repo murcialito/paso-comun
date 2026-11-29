@@ -1271,3 +1271,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: en Actions `sed -i`, las redirecciones y `mkdir` fuera de lo permitido se deniegan; para ficheros de apoyo usa `Edit`/`Write`, y para scripts cortos `uv run python - <<'EOF'`.
   - **Aplica a**: implementación.
+## [2026-11-29] Historia #290 — anchura oficial citada en la ficha de inventario
+
+- **Lección**: el ayudante del cotejo de integración de #188 (`_boe_article`) cortaba el artículo en el siguiente `<p class="articulo">`. Tras el último artículo de un capítulo vienen `titulo_num`, `titulo_tit` o `capitulo_num`, y con el art. 4 de la Ley 3/1995 el cuerpo se tragaba «TÍTULO I». El cuerpo de un artículo son solo los `parrafo*`: hay que parar en cualquier otra clase. Lo destapó pasar el test `fuera_de_ci` en la propia sesión con red antes de fiarse del texto copiado; sin eso, el fallo habría llegado cuando alguien lo pasara en local.
+  - **Aplica a**: implementación (nuevas citas del catálogo normativo; pasar `-m integration -k xml` con red al añadir una).
+- **Lección**: un criterio «el HTML sin la sección nueva es el de antes» se prueba también con las variantes que sí llevan la sección madre (ficha de inventario sin anchura), no solo con las huellas del dossier sin ficha. Se sacan con un script fuera del repo que importa el `src/` y el `tests/` de un `git worktree` de `main`, y que comprueba `parcel_intel.__file__` para no medir la rama por error (lección de #221).
+  - **Aplica a**: implementación (criterios de no regresión en documentos generados).
+- **Lección**: un recuento que se anota en `REGISTRY.md` («N piezas por la orden, M por la ley…») se calcula con el código y se fija en un test, no se escribe a ojo. El primer borrador decía 10/8/5 y eran 9/8/6, porque una pieza de un término vecino (`Colada-Abrevadero` de 28132) también cae en «sin dato».
+  - **Aplica a**: implementación y arquitecto (cifras de oráculos en documentación).

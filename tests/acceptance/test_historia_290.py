@@ -913,6 +913,17 @@ def test_ca19_oraculo_con_la_capa_real_de_chinchon() -> None:
     _assert_law(galiana, "Cordel")
     assert galiana.quote is not None and galiana.quote.startswith("b) Son cordeles")
 
+    # Recuento anotado en REGISTRY.md: 9 por la orden, 8 por la ley y 6 sin dato.
+    sources = [width_of(i) for i in features]
+    counts = {
+        "orden": sum(
+            1 for w in sources if w is not None and w.entries[0].values[0].source == "orden"
+        ),
+        "ley": sum(1 for w in sources if w is not None and w.entries[0].values[0].source == "ley"),
+        "sin dato": sum(1 for w in sources if w is None),
+    }
+    assert counts == {"orden": 9, "ley": 8, "sin dato": 6}
+
     # La ficha con todas las vías reales pasa las comprobaciones de #191.
     matches: list[LivestockTrailMatch] = [
         coincidencia(elemento(f["id"], f["nombre"], f["tipo"]))
