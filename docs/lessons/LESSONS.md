@@ -1100,3 +1100,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: tests de `tests/site/` (nuevos casos sobre fichas con varias clases).
 - **Lección**: para ver el visor con datos sintéticos sin Playwright ni subir nada a `docs/`, basta con copiar `site/` a un directorio temporal, poner la fixture como `datos/<capa>/<ine>.geojson` y añadir la capa al índice de esa copia; después `chromium --headless --dump-dom` sobre `?municipio=…&tramo=…` (con `--virtual-time-budget`) comprueba el DOM y `--screenshot` da la captura para revisar la maquetación. El servidor de la copia es `python -m http.server` sobre ese directorio.
   - **Aplica a**: diseño y implementación (comprobación en navegador de cambios del visor).
+
+## [2026-11-29] Historia #212 — Prioridad de red de los candidatos a corte
+
+- **Lección**: un diseño que nombra «la red del IGN» con una sola capa (`camino_actual`) se escribió antes de que el ADR 0050 la ampliara con `camino_asfaltado`. En un cálculo de conectividad la red asfaltada no es opcional: sin ella, todo camino que desemboca en una carretera sale como fondo de saco. Se leyó la unión con el mismo `complements` que `discrepancias` y se anotó la diferencia en el ADR 0065 y en un test (E2 con la prolongación asfaltada → sin fondo de saco).
+  - **Aplica a**: arquitecto e implementación (antes de fijar las capas de entrada, `grep` de los ADR posteriores que redefinen la misma capa).
+- **Lección**: el «siguiente número libre» de ADR se comprueba también contra las PR abiertas (`gh pr list --json files`), no solo contra `docs/adr/` de `main`: el 0064 estaba libre en `main` pero lo ocupaba la PR de #104, y el código del primer intento ya citaba «ADR 0064» en una docena de docstrings.
+  - **Aplica a**: implementación (antes de escribir el número del ADR en el código).

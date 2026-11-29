@@ -282,6 +282,16 @@ class CutCandidateFileError(Exception):
         self.detail = detail
 
 
+class NetworkPriorityFileError(Exception):
+    """El informe de prioridad de red existe pero no se puede leer o no cumple el
+    formato -- historia #212, ADR 0065. No equivale a «sin fichero» (`None`)."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Informe de prioridad de red no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
 class CandidateReviewFileError(Exception):
     """El fichero de revisión de candidatos (`curated/candidatos/<ine>/revision.json`)
     no cumple el formato -- historia #168, ADR 0047. Se rechaza entero. El detalle

@@ -67,6 +67,7 @@ from parcel_intel.adapters.kit_campo import (
 )
 from parcel_intel.adapters.livestock_trails import client as livestock_client
 from parcel_intel.adapters.livestock_trails.adapter import LivestockTrailAdapter
+from parcel_intel.adapters.network_priority_files import JsonNetworkPriorityWriter
 from parcel_intel.adapters.pnoa import client as pnoa_client
 from parcel_intel.adapters.pnoa.window import PnoaWindowAdapter
 from parcel_intel.adapters.postgis.connection import get_connection
@@ -168,6 +169,7 @@ from parcel_intel.application.list_year_observations import (
     MunicipalObservationListing,
 )
 from parcel_intel.application.load_historic_trails import HistoricUnitUseCase
+from parcel_intel.application.prioritize_candidates import PrioritizeCandidatesUseCase
 from parcel_intel.application.publish_candidates import PublishCandidatesUseCase
 from parcel_intel.application.publish_coverage import PublishCoverageUseCase
 from parcel_intel.application.publish_discrepancies import PublishDiscrepanciesUseCase
@@ -217,7 +219,7 @@ from parcel_intel.domain.georeferencing import (
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
 from parcel_intel.domain.municipal_public_utility_forests import MunicipalPublicUtilityForestLayer
 from parcel_intel.domain.municipal_road_layer import MunicipalRoadLayerBatch
-from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
+from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES, MunicipalBoundary
 from parcel_intel.domain.parcel import Parcel
 from parcel_intel.domain.private_catalog import SOURCE_RE, PrivateCatalogError, SyncSummary
 from parcel_intel.domain.provenance import Provenance, Redistribution
@@ -1083,6 +1085,96 @@ def _candidatos_corte(args: argparse.Namespace) -> int:
             f"{code}: {len(report.candidates)} candidatos; "
             f"señales sin_datos: {', '.join(no_data) or 'ninguna'} -> {args.salida}"
         )
+    return 1 if failed else 0
+
+
+class _OfflineBoundaries:
+    """`MunicipalBoundaryPort` sobre la caché cruda del IGN (historia #212). Un límite que
+    falta en la caché (`--sin-red`) es «límite no utilizable»: la aplicación no conoce
+    `RawCacheMissError` (lecciones #127 y #128) y el municipio sale `sin_datos` con su
+    motivo en vez de abortar el lote."""
+
+    def __init__(self, inner: MunicipalBoundaryPort) -> None:
+        self._inner = inner
+
+    def get_municipal_boundaries(self, ine_codes: Sequence[str]) -> list[MunicipalBoundary]:
+        try:
+            return self._inner.get_municipal_boundaries(ine_codes)
+        except RawCacheMissError as error:
+            detail = f"límite no cacheado y sin red: {error}"
+            raise MunicipalBoundaryUnusableError(detail) from error
+
+
+def build_network_priority_use_case(
+    candidates_dir: Path,
+    derived_dir: Path,
+    output_dir: Path,
+    cache_dir: Path,
+    offline: bool,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+    boundaries: MunicipalBoundaryPort | None = None,
+) -> PrioritizeCandidatesUseCase:
+    """Composition root de `prioridad-red` (historia #212, ADR 0065).
+
+    Lee los candidatos de `candidates_dir` (#128), las vías pecuarias y la red del IGN
+    de `derived_dir` (camino actual ∪ camino asfaltado, como `discrepancias`: ADR 0050) y
+    el límite del IGN de la caché cruda, y escribe el informe INTERNO en `output_dir`.
+    Sin LLM. Con `offline=True` nada llama a la red."""
+    if boundaries is None:
+        ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=offline)
+        boundaries = IgnAdministrativeUnitsAdapter(
+            AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+        )
+    return PrioritizeCandidatesUseCase(
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        layers=GeoJsonTrailLayerReader(
+            {
+                "via_pecuaria_oficial": derived_dir / "vias_pecuarias",
+                "ign_red_transporte": derived_dir / "camino_actual",
+            },
+            # La red asfaltada también es red pública del IGN (#183, ADR 0050).
+            complements={"ign_red_transporte": derived_dir / "camino_asfaltado"},
+        ),
+        boundaries=_OfflineBoundaries(boundaries),
+        sink=JsonNetworkPriorityWriter(output_dir),
+    )
+
+
+def _prioridad_red(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_network_priority_use_case(
+        args.entrada, args.capas, args.salida, args.cache, args.sin_red
+    )
+    failed = False
+    for code in codes:
+        try:
+            report = use_case.execute(code)
+        except Exception as error:  # un municipio roto no frena el lote
+            print(f"FALLO {code}: {type(error).__name__}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        if report is None:
+            print(f"{code}: sin candidatos (sin fichero de candidatos); no se escribe fichero")
+            continue
+        count = len(report.priorities)
+        if report.status == "sin_datos":
+            print(
+                f"{code}: sin datos ({report.reason}); {count} candidatos sin prioridad "
+                f"-> {args.salida}"
+            )
+            continue
+        outcomes = Counter(p.outcome or "sin_datos" for p in report.priorities)
+        summary = " ".join(
+            f"{key}={outcomes[key]}"
+            for key in ("une_partes", "alternativa", "sin_conexion", "sin_datos")
+        )
+        print(f"{code}: {count} candidatos; {summary} -> {args.salida}")
     return 1 if failed else 0
 
 
@@ -2605,6 +2697,50 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de salida de los ficheros internos <codigo_ine>.geojson",
     )
     candidatos_parser.set_defaults(func=_candidatos_corte)
+
+    prioridad_parser = subparsers.add_parser(
+        "prioridad-red",
+        help="Prioridad de red (conectividad) de los candidatos a corte, en un fichero interno "
+        "(no se publica)",
+    )
+    prioridad_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    prioridad_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    prioridad_parser.add_argument(
+        "--sin-red",
+        action="store_true",
+        help="Solo la caché cruda; un límite que falta deja el municipio sin_datos",
+    )
+    prioridad_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Directorio de los ficheros internos de candidatos <codigo_ine>.geojson",
+    )
+    prioridad_parser.add_argument(
+        "--capas",
+        type=Path,
+        default=Path("data/derived"),
+        help="Directorio con las capas derivadas (vias_pecuarias/, camino_actual/, "
+        "camino_asfaltado/)",
+    )
+    prioridad_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    prioridad_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/prioridad_red/interno"),
+        help="Directorio de salida de los informes internos <codigo_ine>.json",
+    )
+    prioridad_parser.set_defaults(func=_prioridad_red)
 
     estrechamiento_parser = subparsers.add_parser(
         "estrechamiento-via-pecuaria",
