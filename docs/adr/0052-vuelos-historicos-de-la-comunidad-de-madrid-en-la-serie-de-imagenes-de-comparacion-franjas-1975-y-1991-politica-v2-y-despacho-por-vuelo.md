@@ -44,5 +44,6 @@ No bloquean; cambiarlos solo toca este ADR, el dominio y sus tests.
 - Todo manifiesto v1 deja de publicarse; los tests de #121, #122, #168, #170, #172 y #178 se actualizan a la v2 sin relajarse.
 - `NOTICE` y `REGISTRY.md` dicen que 1975 y 1991 ya se enlazan en las fichas y 1956 no.
 - Sin dependencias nuevas, sin proveedor nuevo (IDEM ya registrada), sin coste recurrente y sin LLM.
+- La IDEM da bytes distintos para la misma URL de `GetMap`; su contrato de verificación en vivo está en la enmienda del 2026-11-29 del ADR 0042 (#385).
 - Riesgo residual: la IDEM cambia la capa, la URL o deja de responder. CA10 de #208 lo vigila en `red-externa`; el visor dice «Imagen no disponible».
 - Riesgo residual: la reserva de licencia de 1956 sigue abierta; incluir `CM_1956` exige su propia historia, subir la política a v3 y revisar los huecos.

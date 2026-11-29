@@ -408,6 +408,11 @@ uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data]
 # de CA8 de #187; si una huella no coincide, el mensaje da la calculada (texto_sha256 o huella_catalogo) para copiarla tras comprobar el texto. Cualquier
 # cambio de una cita sube `version` (y `version_catalogo` de todas).
 uv run pytest tests/acceptance/test_historia_187.py -m acceptance -k ca8
+
+# Receptor de avisos con foto (historia #368, ADR 0077): Worker de Cloudflare en JavaScript en infra/avisos-worker/ (fuera de src/parcel_intel/, sin
+# dependencias npm), R2 con jurisdicción UE y Turnstile. Sus tests corren sin red con `node --test` lanzado desde pytest (si falta `node`, fallan).
+# El despliegue es SOLO manual del fundador (docs/runbook-avisos.md, wrangler fijado en el README); ningún workflow ni agente despliega ni usa un token de Cloudflare.
+uv run pytest tests/infra/test_avisos_worker.py
 ```
 
 ## Contexto de negocio (resumen)

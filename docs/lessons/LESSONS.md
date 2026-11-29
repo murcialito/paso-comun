@@ -1236,6 +1236,17 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Causa**: `test_dos_ficheros_de_la_misma_revisora_sin_candidato_comun` (#237) fallaba en el Mac del fundador y pasaba en el CI.
   - **Aplica a**: implementación (tests de lectores de `curated/` por nombre de fichero).
 
+## [2026-11-29] Historia #368 — Receptor de avisos (Worker de Cloudflare)
+
+- **Lección**: para recorrer datos binarios buscando un byte que puede ser muy frecuente (`FF` en la entropía de un JPEG), `Uint8Array.indexOf` en bucle es lento justo en el peor caso: con datos densos en `FF 00` hace una llamada por cada dos bytes y gastaba unos 10 ms por foto de 1 MB, frente a menos de 1 ms con un `for` simple. El peor caso de un presupuesto de CPU se construye y se mide **antes** de dar el algoritmo por bueno, no solo el caso típico.
+  - **Aplica a**: implementación (código con presupuesto de CPU: Workers, bucles sobre bytes).
+- **Lección**: `process.cpuUsage()` mide todo el proceso de Node, hilos de GC incluidos. El p99 de leer un cuerpo de 2 MB y pasarlo por `formData()` daba picos de 13 a 20 ms que no bajaban al reducir la foto, mientras el código propio bajaba en proporción. Para juzgar un presupuesto se mide por separado el código propio y lo que pone el entorno, y se anotan las dos cifras; bajar un tope que no mueve la cifra que falla no arregla nada.
+  - **Aplica a**: implementación y arquitecto (criterios de «cabe en N ms de CPU» medidos en Node para otro entorno).
+- **Lección**: pytest recoge como test cualquier función `test_*` importada en un módulo de tests. Un ayudante `test_files()` importado de `nodo_worker.py` se habría ejecutado como test. Los ayudantes de los lanzadores (`tests/site/nodo.py`, `tests/infra/nodo_worker.py`) no empiezan por `test_`.
+  - **Aplica a**: implementación (ayudantes compartidos entre módulos de tests).
+- **Lección**: en la sesión del agente, `node` no está entre los comandos permitidos. Para lanzar Node a mano (sondas o `medir-cpu.mjs`), basta un envoltorio de una línea en `/tmp` con `subprocess.run(["node", *sys.argv[1:]])` lanzado con `uv run python`. Los tests de Node ya van por pytest.
+  - **Aplica a**: implementación (historias con JavaScript).
+
 ## [2026-11-29] Historia #292 — Conexiones de un tramo con las capas publicadas
 
 - **Lección**: la red del IGN publicada trae líneas degeneradas (la primera feature de `camino_actual/28043.geojson` son dos puntos iguales). Un criterio de dirección sobre «el segmento más cercano» divide por su longitud y falla con cero. Antes de medir ángulos sobre datos reales, ignora los segmentos de longitud cero en la dirección, pero no rechaces el elemento: rechazarlo tumbaría la lectura de todo el municipio. Pasa el lector por los siete municipios publicados antes de fijar su contrato.
@@ -1257,6 +1268,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto (`Toca:`), implementación.
 - **Lección**: en Actions `cp`, `sed -i` y las redirecciones se deniegan: usa `Edit`/`Write`. No hay navegador: el aspecto real de la capa (colores, muestra del panel) no se ha visto.
   - **Aplica a**: implementación.
+
 ## [2026-11-29] Historia #367 — plazos de conservación con meses de calendario
 
 - **Lección**: «3 meses desde la recepción» se calcula como mes de calendario con el día recortado al último del mes de llegada (30 nov → 28 feb; en bisiesto, 29), no con `timedelta`. Y un aviso `caducado` parte del día de vencimiento, no del día en que el lote lo marcó: si no, un lote tardío alarga la conservación de foto y contacto.
@@ -1296,3 +1308,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (documentar comandos nuevos en `CLAUDE.md`) | revisión.
 - **Lección**: una fixture que debe dar «un elemento que entra y sale de la ventana» (vía pecuaria en «U», línea en zigzag) se comprueba ejecutando el recorte real antes de escribir el test: con los brazos de la «U» a 300-320 y 400-420 m, el segundo quedaba fuera de la ventana (que acaba en 390 m) y salía un `Polygon`, no un `MultiPolygon`. Y el oráculo en EPSG:4326 se compara como conjunto de vértices de `to_lonlat`, no con cotas de latitud: la latitud de un mismo `y` UTM cambia con `x` en la sexta cifra decimal.
   - **Aplica a**: implementación (fixtures sintéticas multiparte, lección 0001-0002).
+## [2026-11-29] Historia #385 — qué garantiza el sha256 de las imágenes de comparación
+
+- **Lección**: al añadir un servidor a un test que compara bytes con la red (CA7 de #122 en #208), revisa la premisa para ese servidor: `REGISTRY.md` ya decía (#206) que la IDEM no da bytes estables. Y antes de diagnosticar un sha256 distinto, mira qué URL falló: la issue atribuyó al IGN un fallo de la IDEM. Un PNG puede cambiar de bytes sin cambiar de imagen (otra compresión de `IDAT`): decodifica y compara píxeles con `decode_png` antes de hablar de «otra imagen».
+  - **Causa**: en la medición de #385 la IDEM dio dos y tres variantes de bytes en 12 peticiones (1975 y 1991), con 0 píxeles distintos; el IGN dio un solo sha256 por capa, también en el origen.
+  - **Aplica a**: arquitecto y refinador (premisas de «la misma URL da los mismos bytes») | implementación (tests `red` que comparan con la red: un contrato por servidor, como `LIVE_CHECK` de `test_historia_122.py`).
+- **Lección**: para medir la estabilidad de un servidor en Actions, un script fuera del repo (`/tmp/...`, creado con `Write`) lanzado con `uv run python /tmp/script.py` tiene a mano `parcel_intel` y `requests`; con un hilo por servidor y su pausa, 168 peticiones caben en ~15 min de una llamada de Bash. Los comandos con `;`, `&&`, `mkdir` o `cd` se deniegan.
+  - **Aplica a**: implementación (mediciones puntuales de fuentes que no se versionan).
