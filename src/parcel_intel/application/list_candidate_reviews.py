@@ -23,6 +23,8 @@ from parcel_intel.domain.candidate_review import (
     reconcile,
 )
 from parcel_intel.domain.network_priority import NetworkPriority
+from parcel_intel.domain.review_agreement import MunicipalAgreement
+from parcel_intel.domain.review_agreement import agreement as review_agreement
 from parcel_intel.ports.candidate_inventory_source import CandidateInventorySource
 from parcel_intel.ports.candidate_review_source import CandidateReviewSource
 from parcel_intel.ports.comparison_availability import ComparisonAvailabilitySource
@@ -73,6 +75,11 @@ class MunicipalReviewListing:
         default_factory=dict
     )  # por candidate_id (#215)
     error: str | None = None  # solo con "fallo"
+
+    @property
+    def agreement(self) -> MunicipalAgreement | None:
+        """Concordancia entre revisoras (#242); solo con "listado". Solo para el listado."""
+        return review_agreement(self.state) if self.state is not None else None
 
     @property
     def ranked_candidates(self) -> tuple[ReviewedCandidate, ...]:

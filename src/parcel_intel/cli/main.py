@@ -194,6 +194,7 @@ from parcel_intel.domain.candidate_evaluation import (
     EvaluationResult,
 )
 from parcel_intel.domain.candidate_inventory import CandidateInventoryState
+from parcel_intel.domain.candidate_review import ReviewedCandidate
 from parcel_intel.domain.comparison_image import DegenerateStretchError, StretchComparison
 from parcel_intel.domain.convergence import (
     APPEARS_MIN_FRACTION,
@@ -237,6 +238,7 @@ from parcel_intel.domain.published_layers import (
     PublishableLayerId,
     is_area_layer,
 )
+from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
 from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasementLayer
@@ -1326,10 +1328,17 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         shown = _priority_fields(entry) if entry is not None else ""
         if entry is not None and entry.priority is None:
             without_priority += 1
+        mode = ""
+        if item.status in ("approved", "rejected") and item.mode is not None:
+            mode = f" revision={item.mode}"
+        elif item.status == "en_disputa":
+            mode = " revision=-"
         print(
             f"{candidate_id} {_REVIEW_LABEL[item.status]} huella={item.fingerprint}"
-            f"{approved} imagenes={images}{shown}"
+            f"{approved}{mode} imagenes={images}{shown}"
         )
+        for line in _review_lines(item):
+            print(f"  {line}")
         if entry is not None:
             for line in _priority_detail(entry):
                 print(f"  {line}")
@@ -1340,10 +1349,50 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         f"rechazados={counts['rejected']} caducados={counts['stale']} "
         f"huérfanas={len(state.orphans)} sin_imagenes={without_images}"
         + (f" sin_prioridad={without_priority}" if listing.priorities else "")
+        + f" en_disputa={counts['en_disputa']}"
     )
     if without_images:
         print(f"aviso {code}: {without_images} candidatos sin imágenes de comparación")
+    _print_agreement(code, listing.agreement)
     _print_inventory(code, listing.inventory)
+
+
+def _review_lines(item: ReviewedCandidate) -> list[str]:
+    """`<usuario> <aprobado|rechazado> <reviewed_at>` por revisión decisiva (#242). Sin
+    notas: solo lo que ya es público en git."""
+    decisive = [r for r in item.reviews if r.status in ("approved", "rejected")]
+    decisive.sort(
+        key=lambda r: (r.reviewed_at or datetime.min.replace(tzinfo=UTC), r.reviewed_by or "")
+    )
+    return [
+        f"{r.reviewed_by} {_REVIEW_LABEL[r.status]} "
+        f"{r.reviewed_at.isoformat() if r.reviewed_at is not None else '-'}"
+        for r in decisive
+    ]
+
+
+def _print_agreement(code: str, agreement: MunicipalAgreement | None) -> None:
+    """Concordancia entre revisoras (historia #242): solo listado interno, no se publica."""
+    if agreement is None:
+        return
+    if agreement.percent is None:
+        print(f"concordancia {code}: no calculable ({NO_PAIRS})")
+        return
+    print(
+        f"concordancia {code}: pares={agreement.pairs} coinciden={agreement.agreements} "
+        f"acuerdo={agreement.percent:.1f}%"
+    )
+    for pair in agreement.by_pair:
+        value = (
+            f"{pair.kappa:.3f}"
+            if pair.kappa is not None
+            else f"no calculable ({pair.kappa_reason})"
+        )
+        print(
+            f"kappa {pair.first}+{pair.second}: pares={pair.pairs} kappa={value} "
+            f"a_aprobado={pair.first_approved} a_rechazado={pair.first_rejected} "
+            f"b_aprobado={pair.second_approved} b_rechazado={pair.second_rejected}"
+        )
 
 
 def _priority_fields(entry: ReviewPriority) -> str:
