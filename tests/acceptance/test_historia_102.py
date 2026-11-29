@@ -36,6 +36,9 @@ ENCABEZADOS = (
 
 PLANTILLAS = ("Confirma", "Desmiente", "No concluyente")
 
+# Comentario con las respuestas del fundador a «Preguntas al fundador» (2026-11-29).
+RESPUESTAS_FUNDADOR = "https://github.com/murcialito/paso-comun/issues/108#issuecomment-7253263340"
+
 
 def _adr_paths() -> list[Path]:
     return sorted(
@@ -129,11 +132,11 @@ def test_ca4_plazos_de_conservacion_y_borrado_a_peticion() -> None:
     para fotos sin publicar, para publicadas y para contacto, y cómo se borra a petición del
     autor."""
     seccion = _sin_saltos(_seccion("Conservación y borrado"))
-    assert "| Foto sin moderar | 60 días desde su recepción" in seccion
+    assert "| Foto sin moderar | 3 meses desde su recepción" in seccion
     assert "| Foto rechazada | se borra en 7 días" in seccion
-    assert "como máximo 3 años desde la visita" in seccion
+    assert "| Foto publicada (copia reducida y tapada) | sin caducidad" in seccion
     assert "| Contacto | 30 días desde la decisión" in seccion
-    assert "como máximo 90 días desde la recepción" in seccion
+    assert "como máximo 120 días desde la recepción" in seccion
     assert "a petición del autor" in seccion
     assert "código de aviso" in seccion
     assert "un plazo máximo de un mes" in seccion
@@ -161,12 +164,12 @@ def test_ca5_moderacion_humana_lista_y_rechazados() -> None:
     assert "se borra en 7 días" in seccion
 
 
-def test_ca6_plantillas_sin_acusacion_pendientes_de_validacion() -> None:
+def test_ca6_plantillas_sin_acusacion_validadas() -> None:
     """CA6. Dado el ADR, cuando se lee la sección de lenguaje, entonces fija las plantillas de texto
     del aviso (confirma, desmiente, no concluyente) sin lenguaje de acusación, marcadas como
-    pendientes de validación del fundador."""
+    pendientes de validación del fundador. El fundador las validó tal cual el 2026-11-29."""
     seccion = _seccion("Lenguaje del aviso")
-    assert "Pendientes de validación del fundador" in seccion
+    assert "Validadas por el fundador el 2026-11-29" in seccion
     plantillas = _plantillas()
     assert set(plantillas) == set(PLANTILLAS)
     for texto in plantillas.values():
@@ -213,17 +216,18 @@ def test_ca8_coherente_con_claude_md_y_restricciones_r1_r10() -> None:
     assert "denunci" not in _sin_saltos(_seccion("Decisión")).lower()
 
 
-def test_ca9_estado_propuesta_cabecera_unica_y_recomendaciones() -> None:
+def test_ca9_estado_aceptada_cabecera_unica_y_respuestas() -> None:
     """CA9 (añadido por el arquitecto). Dado el ADR, cuando se lee su cabecera y su sección
     «Preguntas al fundador», entonces su estado es `propuesta` (no `aceptada`), la cabecera lleva
     la línea `- Historias: #102`, hay una sola entrada de ADR con ese número en `docs/adr/` y cada
-    pregunta abierta lleva la recomendación del arquitecto."""
+    pregunta abierta lleva la recomendación del arquitecto. Desde el 2026-11-29 el estado es
+    `aceptada`, con el enlace al comentario del fundador, y cada pregunta lleva su respuesta."""
     path = _adr_path()
     adr = _adr()
     estado = re.search(r"^- Estado: (.+)$", adr, flags=re.MULTILINE)
     assert estado is not None
-    assert estado.group(1).startswith("propuesta")
-    assert "aceptada" not in estado.group(1)
+    assert estado.group(1).startswith("aceptada el 2026-11-29")
+    assert RESPUESTAS_FUNDADOR in estado.group(1)
     assert any(line.startswith(CABECERA) for line in adr.splitlines())
     numero = path.name[:4]
     assert len(list(ADR_DIR.glob(f"{numero}-*.md"))) == 1
@@ -232,6 +236,7 @@ def test_ca9_estado_propuesta_cabecera_unica_y_recomendaciones() -> None:
     assert len(preguntas) >= 6
     for pregunta in preguntas:
         assert "Recomendación:" in pregunta, pregunta
+        assert "**Respuesta (2026-11-29)**:" in pregunta, pregunta
 
 
 def test_ca10_plantillas_sin_palabras_vetadas_ni_huecos_personales() -> None:
@@ -247,13 +252,13 @@ def test_ca10_plantillas_sin_palabras_vetadas_ni_huecos_personales() -> None:
         assert re.findall(r"\{([^}]*)\}", texto) == ["mes_anyo"], nombre
 
 
-def test_ca11_vision_enlaza_el_adr_como_propuesto() -> None:
+def test_ca11_vision_enlaza_el_adr_como_aceptado() -> None:
     """CA11 (añadido por el arquitecto). Dado `docs/vision.md`, cuando se lee la línea de «Avisos
     ciudadanos con foto» de las fases posteriores y la pregunta abierta sobre avisos, entonces
     enlazan al ADR nuevo y dicen que la política de privacidad está propuesta y pendiente de
-    validación del fundador."""
+    validación del fundador. Desde el 2026-11-29 dicen que está aceptada."""
     enlace = f"(adr/{_adr_path().name})"
-    frase = "política de privacidad y moderación propuesta, pendiente de validación del fundador"
+    frase = "política de privacidad y moderación aceptada por el fundador el 2026-11-29"
     lineas = VISION.read_text(encoding="utf-8").splitlines()
     fase = [linea for linea in lineas if linea.startswith("- **Avisos ciudadanos con foto**")]
     pregunta = [
