@@ -54,12 +54,12 @@ Lectura:
 - La comprobación de CA2 cabe con holgura: el código propio no pasa de 3,5 ms en el p99, por debajo de los 5 ms (la mitad del presupuesto) que fijó el diseño. La primera versión de `inspeccionarJpeg`, con un `indexOf` por cada `FF`, gastaba unos 10 ms por foto en el peor caso; el bucle simple la dejó en menos de 1,3 ms.
 - El p99 de los pasos 4 a 6 sí pasa de 5 ms, pero el exceso no viene del tamaño de la foto: con un tope de 500.000 bytes seguía en 13,8 ms, mientras el código propio bajaba a 1,0 ms. Son los picos del lector de cuerpos y del GC de Node, que el `cpuUsage` del proceso cuenta y que workerd no tiene igual. Por eso **no se baja el tope de foto**: no arreglaría lo que mide la prueba local.
 - Lo que decide es la CPU del panel de Workers en la prueba manual (`docs/runbook-avisos.md`). Si el panel supera los 10 ms, se baja el tope de foto y se rehace la cuenta del almacenamiento; si ni así cabe, se pregunta al fundador (Workers Paid, 5 $/mes) y no se activa nada.
-- CPU del panel en la prueba manual: pendiente; se anota en el registro del runbook.
+- CPU del panel en la prueba manual (2026-11-29, Worker de pruebas, unas 16 peticiones con una foto de 247 KB): p50 7,43 ms y p999 18,44 ms. Pasa de 10 ms, pero bajar el tope de foto no lo arreglaría, porque la foto ya era la cuarta parte del tope, y ningún envío falló. El fundador decidió fusionar así, ya que los avisos siguen cerrados al público, y resolverlo antes de abrirlos en [#383](https://github.com/murcialito/paso-comun/issues/383): medir separando el arranque en frío, bajar la CPU y, si no cabe, preguntarle por Workers Paid.
 
 ## No verificado
 
 - Que `[observability] enabled = false` apague también lo que la página no detalla (la página de Workers Logs no muestra cómo apagar `enabled`, solo `invocation_logs`): se comprueba en el panel en la prueba manual.
-- Si el *checkout* de R2 exige forma de pago (la página no lo dice) y si hay alertas de uso de R2 en el plan Free.
+- Si hay alertas de uso de R2 en el plan Free. El *checkout* de R2 sí pidió forma de pago: el fundador puso una tarjeta el 2026-11-29. Lo que pase de la capa gratuita se factura; el diseño acota el almacenamiento (punto 11).
 - El acuerdo de encargado del tratamiento (DPA) de la suscripción de autoservicio. Cloudflare trata la IP en su red como encargado; la información por capas de #369 lo nombra.
 - Qué segmentos escribe el canvas de cada navegador al codificar JPEG (lo graba #369).
 - Que la URL pública `r2.dev` valga para servir las fotos publicadas (la historia de publicación lo decide con el fundador).

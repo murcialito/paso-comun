@@ -1733,7 +1733,7 @@ No es una fuente de datos: es el servicio que recibe los avisos con foto (ADR 00
 | Workers Paid | Mínimo de 5 $/mes por cuenta (no se activa sin decisión del fundador) | https://developers.cloudflare.com/workers/platform/pricing/ | 2026-11-29 |
 | Workers Logs | Activado por defecto; 200.000 eventos al día y 3 días de retención en Free; `invocation_logs = false` | https://developers.cloudflare.com/workers/observability/logs/workers-logs/ | 2026-11-29 |
 | R2 | 10 GB-mes, 1 M de operaciones de clase A y 10 M de clase B al mes, salida gratis; fuera de la capa gratuita 0,015 $/GB-mes, 4,50 $ y 0,36 $ por millón | https://developers.cloudflare.com/r2/pricing/ | 2026-11-29 |
-| Suscripción a R2 | Se activa con un *checkout* en el panel; se factura el uso mensual (la página no dice si exige forma de pago) | https://developers.cloudflare.com/r2/get-started/ | 2026-11-29 |
+| Suscripción a R2 | Se activa con un *checkout* en el panel; se factura el uso mensual. El *checkout* pide forma de pago (comprobado por el fundador el 2026-11-29) | https://developers.cloudflare.com/r2/get-started/ | 2026-11-29 |
 | Ciclo de vida de R2 | Borrado «typically … within 24 hours» tras la caducidad; máximo de 1.000 reglas; `lifecycle add <BUCKET> [NAME] [PREFIX] --expire-days --jurisdiction` | https://developers.cloudflare.com/r2/buckets/object-lifecycles/ y https://developers.cloudflare.com/workers/wrangler/commands/r2/ | 2026-11-29 |
 | Jurisdicción de R2 | `jurisdiction = "eu"` en el binding; no se puede cambiar tras crear el bucket; endpoint S3 `https://<account_id>.eu.r2.cloudflarestorage.com` | https://developers.cloudflare.com/r2/reference/data-location/ | 2026-11-29 |
 | Turnstile | Gratis, 20 widgets, 10 nombres de host por widget; token de 300 s, de un solo uso y de hasta 2.048 caracteres; `siteverify` admite `idempotency_key` | https://developers.cloudflare.com/turnstile/plans/ y https://developers.cloudflare.com/turnstile/get-started/server-side-validation/ | 2026-11-29 |
@@ -1741,7 +1741,7 @@ No es una fuente de datos: es el servicio que recibe los avisos con foto (ADR 00
 | Wrangler | Versión fijada `4.169.1` (la última en npm) | https://registry.npmjs.org/wrangler/latest | 2026-11-29 |
 
 - **Datos que trata**: la foto ya reducida y sin metadatos, los campos del contrato `aviso@1` y, si se da, un correo (aparte, en `contacto/`). La IP solo como HMAC con secreto y fecha, en una clave que caduca en 1 día. Cloudflare trata la IP en su red como encargado; el DPA de la suscripción de autoservicio: `pendiente` (no verificado).
-- **Prueba real**: `pendiente` hasta que el fundador pase la prueba manual del runbook (CA8 de #368, etiqueta `pendiente-local`).
+- **Prueba real**: pasada por el fundador el 2026-11-29 contra el Worker de pruebas (CA8 de #368; detalle en el registro de `docs/runbook-avisos.md`). Envío válido `201`, con EXIF `400`, sin token y con token repetido `403`; ciclo de vida comprobado y observabilidad apagada. CPU del panel: p50 7,43 ms y p999 18,44 ms, por encima de los 10 ms de Workers Free; se resuelve antes de abrir los avisos ([#383](https://github.com/murcialito/paso-comun/issues/383)). El *checkout* de R2 pidió forma de pago y el fundador puso una tarjeta.
 
 ## Anchura legal curada de las vías pecuarias (historia #283)
 
