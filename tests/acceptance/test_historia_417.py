@@ -67,7 +67,11 @@ def test_ca3_cabeceras_comunes_sin_fugas() -> None:
     registro = (ROOT / "src" / "parcel_intel" / "sources" / "REGISTRY.md").read_text(
         encoding="utf-8"
     )
-    for host in ("https://www.ign.es", "https://idem.comunidad.madrid", "https://ovc.catastro.meh.es"):
+    for host in (
+        "https://www.ign.es",
+        "https://idem.comunidad.madrid",
+        "https://ovc.catastro.meh.es",
+    ):
         assert host in registro, host
     respuestas = (estatico.SRC / "respuestas.js").read_text(encoding="utf-8")
     assert "unsafe-inline" not in respuestas
@@ -138,6 +142,8 @@ def test_ca9_suite_por_pytest_con_recuento_y_nombres(monkeypatch: pytest.MonkeyP
     pasa la suite de `infra/revision-worker/test/` sin red, y el test de aceptación exige por cada
     CA1–CA8 un mínimo de casos `H417 CA<n>:` igual al número real escrito en los `.test.mjs`,
     comprobando además que cada nombre esperado está en esos ficheros (lección de #208)."""
+    import shutil
+
     from tests.infra import nodo_revision
 
     # Con node: la suite entera pasa y casa con los nombres escritos.
@@ -149,7 +155,7 @@ def test_ca9_suite_por_pytest_con_recuento_y_nombres(monkeypatch: pytest.MonkeyP
     assert sorted(resultado.passed) == sorted(escritos)
 
     # Sin node: falla con un mensaje claro (AssertionError), no se salta.
-    monkeypatch.setattr(nodo_revision.shutil, "which", lambda _nombre: None)
+    monkeypatch.setattr(shutil, "which", lambda _nombre: None)
     with pytest.raises(AssertionError, match=r"No se encuentra `node`"):
         nodo_revision.run_node_tests("^H417 CA1:")
 
