@@ -546,3 +546,37 @@ class DossierSinkError(Exception):
     def __init__(self, reason: str) -> None:
         super().__init__(f"No se pudo escribir el dossier: {reason}")
         self.reason = reason
+
+
+class SigpacSourceUnavailableError(Exception):
+    """Un recurso SIGPAC no está en la caché cruda con el modo sin red -- historia #239.
+    `resource` es «feed de servicio», «feed del municipio» o «ZIP»; el mensaje dice cuál falta
+    y su URL (CA3)."""
+
+    def __init__(self, ine_code: str, resource: str, url: str) -> None:
+        super().__init__(f"SIGPAC {ine_code}: falta en la caché el {resource} ({url})")
+        self.ine_code = ine_code
+        self.resource = resource
+        self.url = url
+
+
+class SigpacMunicipalityNotListedError(Exception):
+    """Los feeds ATOM de SIGPAC no permiten resolver el ZIP de un municipio: el feed de
+    servicio no lo lista, el código del título no coincide, el feed del municipio no trae
+    exactamente un enlace Shapefile o un enlace sale de la IDEM -- historia #239 (CA4)."""
+
+    def __init__(self, ine_code: str, detail: str) -> None:
+        super().__init__(f"SIGPAC {ine_code}: {detail}")
+        self.ine_code = ine_code
+        self.detail = detail
+
+
+class SigpacFormatError(Exception):
+    """El ZIP SIGPAC no tiene la forma esperada (miembros, `.prj` que no es ETRS89
+    geográficas, tipo de forma, número de registros, campo `USO_SIGPAC`, tamaño) --
+    historia #239. El mensaje nunca repite valores del DBF."""
+
+    def __init__(self, ine_code: str, detail: str) -> None:
+        super().__init__(f"SIGPAC {ine_code}: formato no válido: {detail}")
+        self.ine_code = ine_code
+        self.detail = detail

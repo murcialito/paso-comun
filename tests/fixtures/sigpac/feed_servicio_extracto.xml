@@ -1,0 +1,77 @@
+<?xml version='1.0' encoding='utf-8'?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:georss="http://www.georss.org/georss" xmlns:inspire_dls="http://inspire.ec.europa.eu/schemas/inspire_dls/1.0" xml:lang="es">
+	<title>Servicio de descarga ATOM de recintos SIGPAC de la Comunidad de Madrid</title>
+    <subtitle>Descargas para toda la Comunidad de Madrid, por municipio y tablas de códigos</subtitle>
+    <!-- Enlace a los metadatos del servicio de descarga según la ISO 19139 -->
+    <link href="https://idem.madrid.org/catalogocartografia/srv/spa/csw?SERVICE=CSW&amp;VERSION=2.0.2&amp;REQUEST=GetRecordById&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full&amp;ID=spacm_atom_sigpac" rel="describedby" type="application/xml"/>
+    <!-- Vínculo auto-referente a este feed -->
+    <link href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/ds.cm_sigpac.xml" rel="self" type="application/atom+xml" hreflang="es" title="Este documento"/>
+    <!-- Vínculo al fichero Open Search para el servicio -->
+    <link rel="search" href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/osd/opensearchdescription.xml" type="application/opensearchdescription+xml" title="Descripción del documento opensearch"/>
+    <!-- Como identificador del feed daremos la url del mismo, si por alguna razón la localización de este fichero cambiara el id debería dejarse igual -->
+    <id>https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/ds.cm_sigpac.xml</id>
+    <!-- Derechos de propiedad, restricciones de uso, etc -->
+    <rights>Según el Acuerdo de Distribución del FEGA, O.A. por el que se aprueban los criterios de acceso, formatos de entrega y condiciones.</rights>
+    <!-- fecha/hora de la última actualización del feed -->
+    <updated>2025-12-15T15:00:00Z</updated>
+    <!-- Información de contacto como mínimo dar nombre de autor y dirección de correo electrónico -->
+    <author> 
+       	<name>Dirección General de Agricultura, Ganadería y Alimentación. Comunidad de Madrid</name>
+        <uri>https://www.comunidad.madrid/servicios/medio-rural/sigpac</uri>
+		<email>dgagriculturayganaderia@madrid.org</email>
+    </author>
+    <!-- Por cada conjunto predefinido de datos/productos se genera un entry -->
+	<!-- Extracto (historia #239): cabecera real del feed y entradas reales de 28013 y 28043, descargado el 2026-11-29; resto de entradas omitidas -->
+	<entry>
+			<title>Recintos SIGPAC de ARANJUEZ (28013)</title>
+			<summary>Recintos SIGPAC de ARANJUEZ (28013)</summary>
+			<link href="https://idem.madrid.org/catalogocartografia/srv/spa/csw?SERVICE=CSW&amp;VERSION=2.0.2&amp;REQUEST=GetRecordById&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full&amp;ID=spacm_sigpac" rel="describedby" type="application/xml"/>
+			<link rel="alternate" href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/sigpac.tm.28013.xml" type="application/atom+xml" hreflang="es" title="Fuente con la información de descarga del conjunto de datos"/>
+			<id>https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/sigpac.tm.28013.xml</id>
+			<updated>2025-12-15T15:00:00Z</updated>
+			<inspire_dls:spatial_dataset_identifier_code>sigpac.28013</inspire_dls:spatial_dataset_identifier_code>
+			<inspire_dls:spatial_dataset_identifier_namespace>Comunidad de Madrid</inspire_dls:spatial_dataset_identifier_namespace>
+			<category term="EPSG:4258" scheme="http://www.opengis.net/def/crs/EPSG/0/4258" label="ETRS89"/>
+			<georss:polygon>-3.881526569293533 39.88464027886929 -3.881526569293533 40.13062903504843 -3.513542809399534 40.13062903504843 -3.513542809399534 39.88464027886929 -3.881526569293533 39.88464027886929</georss:polygon>
+			<summary>
+				<![CDATA[
+				<div>
+					<div><img width="230px" vspace="10" border="1" src="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/img/apcm_sigpac.png" alt="sigpac" title="sigpac"></div>
+					<div>Recintos SIGPAC de ARANJUEZ (28013) en formato shape</div>
+					<div>Formato de descarga: Shapefile (application/x-shapefile)</div>
+					<div>Acceso al feed de descarga<span><a href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/sigpac.tm.28013.xml" target="_blank">aquí</a></span></div>
+					
+				</div>
+				]]>
+			</summary>
+	</entry> 
+	<entry>
+			<title>Recintos SIGPAC de COLMENAR DE OREJA (28043)</title>
+			<summary>Recintos SIGPAC de COLMENAR DE OREJA (28043)</summary>
+			<link href="https://idem.madrid.org/catalogocartografia/srv/spa/csw?SERVICE=CSW&amp;VERSION=2.0.2&amp;REQUEST=GetRecordById&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full&amp;ID=spacm_sigpac" rel="describedby" type="application/xml"/>
+			<link rel="alternate" href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/sigpac.tm.28043.xml" type="application/atom+xml" hreflang="es" title="Fuente con la información de descarga del conjunto de datos"/>
+			<id>https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/sigpac.tm.28043.xml</id>
+			<updated>2025-12-15T15:00:00Z</updated>
+			<inspire_dls:spatial_dataset_identifier_code>sigpac.28043</inspire_dls:spatial_dataset_identifier_code>
+			<inspire_dls:spatial_dataset_identifier_namespace>Comunidad de Madrid</inspire_dls:spatial_dataset_identifier_namespace>
+			<category term="EPSG:4258" scheme="http://www.opengis.net/def/crs/EPSG/0/4258" label="ETRS89"/>
+			<georss:polygon>-3.5940496530562434 40.03417645784774 -3.5940496530562434 40.1361111353255 -3.3437852878144554 40.1361111353255 -3.3437852878144554 40.03417645784774 -3.5940496530562434 40.03417645784774</georss:polygon>
+			<summary>
+				<![CDATA[
+				<div>
+					<div><img width="230px" vspace="10" border="1" src="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/img/apcm_sigpac.png" alt="sigpac" title="sigpac"></div>
+					<div>Recintos SIGPAC de COLMENAR DE OREJA (28043) en formato shape</div>
+					<div>Formato de descarga: Shapefile (application/x-shapefile)</div>
+					<div>Acceso al feed de descarga<span><a href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/sigpac.tm.28043.xml" target="_blank">aquí</a></span></div>
+					
+				</div>
+				]]>
+			</summary>
+	</entry> 
+	<entry><!-- Entrada SINTÉTICA (historia #239): un código fuera del ámbito -->
+		<title>Recintos SIGPAC de MUNICIPIO SINTETICO (28999)</title>
+		<inspire_dls:spatial_dataset_identifier_code>sigpac.28999</inspire_dls:spatial_dataset_identifier_code>
+		<link rel="alternate" href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/sigpac.tm.28999.xml" type="application/atom+xml" hreflang="es"/>
+		<updated>2025-12-15T15:00:00Z</updated>
+	</entry>
+</feed>
