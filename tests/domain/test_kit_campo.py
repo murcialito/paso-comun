@@ -91,6 +91,18 @@ def test_capa_sin_elementos_da_capa_vacia() -> None:
     assert build_kit_layer(empty).tramos == ()
 
 
+def test_desaparicion_se_admite_en_candidatos_y_no_se_exporta() -> None:
+    """#253 (ADR 0063): el intervalo de desaparición entra en la lista blanca de los tramos a
+    verificar, pero no pasa a la descripción del tramo."""
+    block = {"politica": "intervalo_desaparicion v1", "texto": "En la ortofoto de 2006 el trazado"}
+    kit = build_kit_layer(file_of("candidatos", card(desaparicion=block)))
+    assert "ortofoto" not in kit.tramos[0].description
+    assert (
+        kit.tramos[0].description
+        == build_kit_layer(file_of("candidatos", card())).tramos[0].description
+    )
+
+
 @pytest.mark.parametrize("layer", ["discrepancias", "candidatos"])
 def test_convergencia_se_admite_y_no_se_exporta(layer: str) -> None:
     """#315 (ADR 0057 §8): la tabla de convergencia entra en la lista blanca de las dos

@@ -10,10 +10,16 @@ from parcel_intel.application.publish_candidates import PublishCandidatesUseCase
 from parcel_intel.domain.candidate_review import CandidateReview, candidate_fingerprint
 from parcel_intel.domain.comparison_image import ComparisonManifest
 from parcel_intel.domain.cut_candidate import MunicipalCutCandidateReport
+from parcel_intel.domain.disappearance import (
+    SeriesEntry,
+    YearObservation,
+    comparison_series,
+)
 from parcel_intel.domain.discrepancy_criterion import CriterionRef
 from parcel_intel.domain.discrepancy_report import TrailLayer
 from parcel_intel.domain.historic_coverage import HistoricCoverage
 from parcel_intel.domain.historic_trail import HistoricDocumentKind
+from parcel_intel.domain.orthophoto import HistoricalVintage
 from parcel_intel.domain.published_candidate import CandidateLayerPublication, MeasurementReport
 from parcel_intel.domain.published_layers import PublishedFile
 from parcel_intel.domain.trail import SourceKind
@@ -24,6 +30,7 @@ from parcel_intel.ports.errors import (
     HistoricCoverageError,
     MeasurementReportUnavailableError,
     TrailLayerFileError,
+    YearObservationFileError,
 )
 from tests.convergence_support import FakeHistoric, FakeLayers
 from tests.fixtures.candidatos_publicar import generar as publicar
@@ -134,6 +141,7 @@ def _use_case(
     manifest: ComparisonManifest | None | Exception = MANIFEST,
     layers: FakeLayers | None = None,
     historic: FakeHistoric | None = None,
+    observations: "tuple[YearObservation, ...] | Exception | None" = None,
 ) -> tuple[PublishCandidatesUseCase, _Candidates, _Sink]:
     candidates = _Candidates({INE: generar.report()} if reports is None else reports)
     sink = _Sink()
@@ -142,7 +150,13 @@ def _use_case(
         layers or FakeLayers(), historic or FakeHistoric(), comparisons
     )
     use_case = PublishCandidatesUseCase(
-        _Measurement(measurement), candidates, _Reviews(reviews), comparisons, sink, convergence
+        _Measurement(measurement),
+        candidates,
+        _Reviews(reviews),
+        comparisons,
+        sink,
+        convergence,
+        None if observations is None else _Observations(observations),
     )
     return use_case, candidates, sink
 
@@ -385,3 +399,69 @@ def test_aprobado_sin_tabla_nombra_su_id() -> None:
         f"el candidato {aprobado.candidate_id}: tabla de convergencia: sin manifiesto de "
         "imágenes de comparación; ejecuta imagenes-comparacion"
     )
+
+
+# --- Observaciones por vuelo (historia #253) ---------------------------------------------
+
+
+class _Observations:
+    def __init__(self, observations: tuple[YearObservation, ...] | Exception) -> None:
+        self._observations = observations
+
+    def observations(self, municipality_code: str) -> tuple[YearObservation, ...]:
+        if isinstance(self._observations, Exception):
+            raise self._observations
+        return self._observations
+
+
+def _series() -> tuple[SeriesEntry, ...]:
+    candidate = generar.candidates()["aprobado"]
+    comparison = MANIFEST.stretch(candidate.candidate_id)
+    assert comparison is not None
+    return comparison_series(candidate.stretch, comparison)
+
+
+def _observation(vintage: HistoricalVintage, state: str, sha: str | None = None) -> YearObservation:
+    entry = next(e for e in _series() if e.vintage == vintage)
+    return YearObservation(
+        candidate_id=generar.candidates()["aprobado"].candidate_id,
+        vintage=vintage,
+        state=state,  # type: ignore[arg-type]
+        reviewed_by=generar.REVIEWER,
+        reviewed_at=datetime.fromisoformat(generar.REVIEWED_AT),
+        image_sha256=sha or entry.fingerprint,
+    )
+
+
+def test_con_intervalo_cuenta_los_tramos_publicados_con_el_bloque() -> None:
+    observations = (_observation(2006, "visible"), _observation(2017, "no_visible"))
+    use_case, _, sink = _use_case(reviews=(_approval("aprobado"),), observations=observations)
+    result = use_case.execute([INE])
+    assert result.failures == ()
+    assert result.with_interval == ((INE, 1),)
+    (item,) = [i for i in sink.received[0][0].content.items if i.disappearance is not None]
+    assert item.disappearance is not None and item.disappearance.from_year == 2006
+
+
+def test_sin_intervalo_no_hay_bloque() -> None:
+    use_case, _, _ = _use_case(reviews=(_approval("aprobado"),), observations=())
+    assert use_case.execute([INE]).with_interval == ((INE, 0),)
+
+
+def test_observacion_caducada_falla_el_municipio_nombrando_par_y_fichero() -> None:
+    observations = (_observation(2006, "visible", "0" * 64),)
+    use_case, _, sink = _use_case(reviews=(_approval("aprobado"),), observations=observations)
+    result = use_case.execute([INE])
+    (failure,) = result.failures
+    candidate_id = generar.candidates()["aprobado"].candidate_id
+    assert f"caducadas: {candidate_id} 2006" in failure.reason
+    assert f"curated/candidatos/{INE}/observaciones.json" in failure.reason
+    assert result.published == () and sink.received == []
+
+
+def test_fichero_de_observaciones_no_valido_falla_el_municipio() -> None:
+    error = YearObservationFileError("curated/candidatos/28043/observaciones.json", "no es JSON")
+    use_case, _, sink = _use_case(reviews=(_approval("aprobado"),), observations=error)
+    (failure,) = use_case.execute([INE]).failures
+    assert "observaciones.json" in failure.reason
+    assert sink.received == []

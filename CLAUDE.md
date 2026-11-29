@@ -238,6 +238,12 @@ uv run python -m parcel_intel.cli.main medir-candidatos [--casos docs/validacion
 # con sus imágenes de --cache-historico, sin red (una unidad con veredicto negativo se omite y se informa: `unidad histórica omitida <id>: …`).
 # Los fallos de #170/#172 se informan antes y sin leer capas; una capa no válida, una unidad no utilizable o un aprobado sin tabla salen con 1
 # (`ERROR <ine>: [el candidato <id>: ]tabla de convergencia: <motivo>`). --umbral-aparece (0,5 por defecto) fuera de (0, 1] sale con 1.
+# Intervalo de desaparición (historia #253, ADR 0063): lee también curated/candidatos/<ine>/observaciones.json (de #252, entrada humana; sin fichero no
+# cambia nada) y, si un aprobado vigente tiene intervalo («visible en A, no visible en B»), su feature lleva `desaparicion` (política, desde_ano, hasta_ano,
+# texto fijo validado, y por extremo periodo, franja, atribución y las URLs de sus imágenes) y el .procedencia.json su bloque `desaparicion`. Sin intervalo
+# (sin observaciones, sin cambio o no concluyente) no hay bloque. Una observación caducada o huérfana (de cualquier candidato del fichero) o un fichero no
+# válido hacen fallar el municipio sin escribir nada, nombrando candidate_id y vuelo. Imprime cuántos tramos publicados llevan intervalo. Ni el usuario ni
+# la nota salen publicados; `publicar-kit-campo` admite el bloque y no lo exporta.
 # Solo municipios con código de Catastro verificado (hoy, 28043); sin --municipio sale con 1; no hay --ambito. Se ejecuta en local.
 uv run python -m parcel_intel.cli.main publicar-candidatos --municipio 28043 [--medicion data/derived/validacion/medicion.json] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--comparacion data/derived/comparacion] [--salida site/datos] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--umbral-aparece 0.5]
 

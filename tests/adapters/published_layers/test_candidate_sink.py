@@ -16,6 +16,11 @@ from parcel_intel.adapters.published_layers import (
 )
 from parcel_intel.domain.candidate_review import reconcile
 from parcel_intel.domain.convergence import ConvergenceRow
+from parcel_intel.domain.disappearance import (
+    DISAPPEARANCE_TEXT,
+    PublishedDisappearance,
+    PublishedIntervalEnd,
+)
 from parcel_intel.domain.published_candidate import (
     CandidateLayerPublication,
     build_candidate_layer,
@@ -57,6 +62,55 @@ def _with_label(publication: CandidateLayerPublication, label: str) -> Candidate
     item = dataclasses.replace(first, card=dataclasses.replace(first.card, label=label))
     content = dataclasses.replace(publication.content, items=(item, *rest))
     return dataclasses.replace(publication, content=content)
+
+
+def _with_interval(publication: CandidateLayerPublication) -> CandidateLayerPublication:
+    block = PublishedDisappearance(
+        policy="intervalo_desaparicion v1",
+        from_year=2006,
+        to_year=2017,
+        text=DISAPPEARANCE_TEXT.format(A="2006", B="2017"),
+        visible=PublishedIntervalEnd("2006", "2006-2011", "Obra derivada de A", ("https://a/1",)),
+        not_visible=PublishedIntervalEnd(
+            "2017", "2014-2020", "Obra derivada de B", ("https://b/1", "https://b/2")
+        ),
+    )
+    first, *rest = publication.content.items
+    item = dataclasses.replace(first, disappearance=block)
+    content = dataclasses.replace(publication.content, items=(item, *rest))
+    return dataclasses.replace(publication, content=content)
+
+
+def test_desaparicion_va_en_la_feature_y_con_su_bloque_en_la_procedencia(
+    tmp_path: Path,
+) -> None:
+    (published,) = GeoJsonPublishedCandidateSink(tmp_path, URL).publish(
+        [_with_interval(_publication())]
+    )
+    document = json.loads((tmp_path / published.path).read_text(encoding="utf-8"))
+    properties = document["features"][0]["properties"]
+    assert properties["desaparicion"]["no_visible"] == {
+        "periodo": "2017",
+        "franja": "2014-2020",
+        "atribucion": "Obra derivada de B",
+        "urls": ["https://b/1", "https://b/2"],
+    }
+    assert all("desaparicion" not in f["properties"] for f in document["features"][1:])
+    sidecar = json.loads(
+        (tmp_path / (published.path + ".procedencia.json")).read_text(encoding="utf-8")
+    )
+    assert sidecar["desaparicion"] == {
+        "politica": "intervalo_desaparicion v1",
+        "tramos_con_intervalo": 1,
+        "observaciones": "a mano, en curated/candidatos/28043/observaciones.json",
+    }
+
+
+def test_sin_intervalo_ni_feature_ni_procedencia_llevan_el_bloque(tmp_path: Path) -> None:
+    (published,) = GeoJsonPublishedCandidateSink(tmp_path, URL).publish([_publication()])
+    assert "desaparicion" not in (tmp_path / published.path).read_text(encoding="utf-8")
+    sidecar = (tmp_path / (published.path + ".procedencia.json")).read_text(encoding="utf-8")
+    assert "desaparicion" not in sidecar
 
 
 def test_los_ficheros_de_la_fixture_son_los_generados() -> None:
