@@ -294,6 +294,12 @@ def test_ca4_atribuciones_literales_de_notice_y_visibles_con_su_capa(tmp_path: P
             for texto in atribucion:
                 assert any(c in texto for c in capas) or f"`{texto}`" in notice, texto
             continue
+        if sidecar.parent.name == "servidumbre_cauces":
+            # #354 (ADR 0072): la capa se publica antes que su entrada en `config.js`, que
+            # añade la hija B de #251. Mientras tanto consta literalmente en NOTICE; cuando
+            # `config.js` la tenga, la comprobación general de abajo también se cumple.
+            assert f"`{atribucion}`" in notice, f"{sidecar.name}: {atribucion}"
+            continue
         assert atribucion in capas, f"{sidecar.name}: {atribucion}"
     # Las atribuciones no están escritas en el HTML (si no, no desaparecerían con su capa).
     html = (SITE / "index.html").read_text(encoding="utf-8")
@@ -398,6 +404,9 @@ def _comprobar_datos(datos: Path) -> None:
         if geojson.parent.name == "montes_utilidad_publica":
             # historia #224: lista blanca de la capa de montes (sin titularidad ni área)
             permitidas = {"codigo_monte", "nombre", "fecha_dato", "procedencia"}
+        if geojson.parent.name == "servidumbre_cauces":
+            # historia #251: lista blanca de la servidumbre aproximada (sin titularidad)
+            permitidas = {"nombre", "anchura_usada", "ancho_m", "ficha"}
         for feature in coleccion["features"]:
             assert set(feature["properties"]) <= permitidas, geojson
         for clave in re.findall(r'"([^"]+)"\s*:', geojson.read_text(encoding="utf-8")):

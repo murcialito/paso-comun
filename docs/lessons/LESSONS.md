@@ -1091,6 +1091,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: `ruff format src` sin rutas reformateó 14 ficheros ajenos a la historia; formatear solo los ficheros propios (`ruff format <rutas>`) y revisar `git status` antes de commitear.
   - **Aplica a**: implementación.
 
+## [2026-11-29] Historia #104 — ADR de coste de los avisos con foto
+
+- **Lección**: un borrador de ADR que el arquitecto contrastó con restricciones **provisionales** (los criterios de otra issue) no se copia tal cual cuando ya existe el ADR definitivo: hay que volver a juzgar cada celda contra el texto escrito. Aquí el ADR 0058 traía R1–R10 en vez de R1–R5, y la opción recomendada (a2, correo) pasó a incumplir R1 (el original con EXIF queda en el buzón), R5 (no se puede escribir un correo sin dar la dirección) y R7; la recomendación cambió a c1 y el ADR lo explica. Igual con «repo aparte» para las fotos publicadas: R4 prohíbe cualquier foto en git.
+  - **Aplica a**: implementación (historias de documentación que dependen de otro ADR) | arquitecto (marcar en el borrador qué veredictos dependen de lo provisional).
+- **Lección**: `banned_words_in` busca por subcadena, así que en un ADR no valen «propietarios» ni «titularidad» ni siquiera en una lista de comprobación interna (el borrador de #104 decía «comprobar caras, matrículas, propietarios»). Se reescribe («carteles con nombres», «quién posee la finca») antes de pasar el test.
+  - **Aplica a**: implementación (ADR con test de lenguaje).
+- **Lección**: una cifra que da el fundador («buzón incluido con el dominio») y que la página primaria no recoge (OVH lista Zimbra Starter a 0,30 €/mes + IVA) se usa con su salvedad: entra en la tabla la cifra de la página con su URL, y lo del fundador va en «No verificado».
+  - **Aplica a**: implementación y arquitecto (CA de «cada cifra con su fuente primaria»).
+
 ## [2026-11-29] Historia #253 — Intervalo de desaparición en la ficha publicada
 
 - **Lección**: `build_candidate_layer` recibe el `CandidateReviewState`, no el informe de candidatos, así que no podía llamar a `reconcile_observations(report, …)`. En vez de cambiar la firma de #252 (y sus tests), se extrajo `reconcile_candidate_observations(código, candidatos, …)` y la antigua delega en ella. Un parámetro nuevo con valor por defecto (`observations=()`) mantiene los tests de #170 y #172 sin tocar y la salida idéntica byte a byte.
@@ -1194,6 +1203,18 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un test que compara la ficha de un tramo con «cómo se veía antes» (`H178 CA5`) debe pasar al render de referencia el mismo campo nuevo del modelo (`revision`), o falla por un párrafo que ahora sí sale.
   - **Aplica a**: implementación (tests del visor).
 
+## [2026-11-29] Historia #354 — Publicar la zona de servidumbre de los cauces
+
+- **Lección**: el diseño llevaba el ADR «0068», pero en `main` ya estaban el 0068 y el 0069 y una PR abierta (#358) traía el 0070. Mira `git ls-tree origin/main docs/adr/` y los `docs/adr/` de las PR abiertas (`gh pr list --json files`) justo antes de numerar; el ADR deja constancia de la renumeración.
+  - **Aplica a**: arquitecto e implementación (reincidencia de #212 y #239).
+- **Lección**: un diseño que cita «`test_historia_250.py::test_ca3`» puede equivocarse de criterio (el de «sin cauces» era el `test_ca4`). Antes de enmendar un test ajeno, `grep -n "sin cauces"` en el fichero para dar con el que de verdad cambia de comportamiento, y deja el número real en el docstring.
+  - **Aplica a**: arquitecto (`Toca:`).
+- **Lección**: para el oráculo «igual que antes, byte a byte», basta `git worktree add /tmp/x origin/main`, `uv run --project /tmp/x python -m parcel_intel.cli.main …` con el mismo `--entrada`, y comparar los dos directorios de salida con un `filecmp.dircmp` recursivo. En Actions, `diff -r` sobre rutas fuera del repo se deniega: compara con `uv run python -c`.
+  - **Aplica a**: implementación.
+- **Lección**: en la descarga real, los siete municipios del ámbito tienen cauces (18–445 franjas), así que la rama «capa vacía» de la servidumbre solo se ejercita con datos sintéticos; no esperes verla en `site/datos`.
+  - **Aplica a**: implementación (tests de datos reales).
+- **Lección**: reincidí en `ruff format src/parcel_intel` sin ruta (ver #242): reformateó 12 ficheros ajenos y hubo que revertirlos con `git checkout`. Formatea solo los ficheros que tocas.
+  - **Aplica a**: implementación.
 ## [2026-11-29] Tests — sistemas de ficheros que no distinguen mayúsculas
 
 - **Lección**: un test que crea dos ficheros cuyo nombre solo cambia en mayúsculas (`revisora-a.json` y `Revisora-A.json`) solo vale en un disco que las distingue (Linux, el CI). En macOS (APFS por defecto) el segundo sobrescribe al primero y el test falla con otro error. Esos tests comprueban antes el disco con una sonda (`x` frente a `X`) y se saltan con el motivo si no las distingue. Para comprobar que siguen pasando en local, se crea un volumen temporal con `hdiutil create -fs "Case-sensitive APFS"` y se usa como `--basetemp`.

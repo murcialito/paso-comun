@@ -1,5 +1,5 @@
 """Caso de uso: publicar las capas de trazados (historia #84) y de superficies (historia
-#224, ADR 0067) de uno o varios municipios.
+#224 y #251, ADR 0067 y 0072) de uno o varios municipios.
 
 Toda capa con elementos pasa por `PublishableLayer` (ADR 0028) antes de llegar al
 sink. Las vacías se omiten antes de la puerta: no publican datos.
@@ -23,17 +23,21 @@ from parcel_intel.domain.published_layers import (
     PublishableLayerId,
     PublishedLayerId,
     TrailLayerPublication,
+    WatercourseEasementLayerPublication,
     is_area_layer,
     is_trail_layer,
 )
 from parcel_intel.domain.trail import Trail
+from parcel_intel.domain.watercourse_easement import WatercourseEasementPiece
 from parcel_intel.ports.errors import (
     PublicUtilityForestLayerUnavailableError,
     TrailLayerUnavailableError,
+    WatercourseEasementLayerUnavailableError,
 )
 from parcel_intel.ports.public_utility_forest_layer import MunicipalPublicUtilityForestLayerPort
 from parcel_intel.ports.published_layer_sink import PublishedLayerSink
 from parcel_intel.ports.trail_layer import MunicipalTrailLayerPort
+from parcel_intel.ports.watercourse_easement_layer import MunicipalWatercourseEasementLayerPort
 
 DEFAULT_LAYERS: tuple[PublishedLayerId, ...] = ("vias_pecuarias", "camino_actual")
 
@@ -51,10 +55,12 @@ class PublishLayersUseCase:
         layers: MunicipalTrailLayerPort,
         sink: PublishedLayerSink,
         forests: MunicipalPublicUtilityForestLayerPort | None = None,
+        easements: MunicipalWatercourseEasementLayerPort | None = None,
     ) -> None:
         self._layers = layers
         self._sink = sink
         self._forests = forests
+        self._easements = easements
 
     def execute(
         self,
@@ -63,8 +69,10 @@ class PublishLayersUseCase:
     ) -> PublicationResult:
         """Un `TrailLayerFormatError` (o cualquier fallo que no sea "sin capa") se
         propaga sin escribir nada: un fichero corrupto nunca es "ausente"."""
-        if self._forests is None and any(is_area_layer(layer_id) for layer_id in layer_ids):
+        if self._forests is None and "montes_utilidad_publica" in layer_ids:
             raise ValueError("se pide una capa de superficies sin lector de montes configurado")
+        if self._easements is None and "servidumbre_cauces" in layer_ids:
+            raise ValueError("se pide la capa servidumbre_cauces sin su lector configurado")
         publications: list[LayerPublication] = []
         empty: list[tuple[PublishableLayerId, str]] = []
         failures: list[PublicationFailure] = []
@@ -126,7 +134,9 @@ class PublishLayersUseCase:
 
     def _area_layer(
         self, layer_id: AreaLayerId, code: str
-    ) -> AreaLayerPublication | PublicationFailure | None:
+    ) -> AreaLayerPublication | WatercourseEasementLayerPublication | PublicationFailure | None:
+        if layer_id == "servidumbre_cauces":
+            return self._easement_layer(layer_id, code)
         assert self._forests is not None  # comprobado en `execute`
         try:
             layer = self._forests.get_layer(code)
@@ -145,6 +155,36 @@ class PublishLayersUseCase:
         except NotRedistributableError as error:
             return PublicationFailure(layer_id, code, _not_redistributable(error.provenance))
         return AreaLayerPublication(
+            spec=PUBLISHED_AREA_LAYERS[layer_id],
+            municipality_code=code,
+            municipality_name=layer.municipality_name,
+            content=content,
+            boundary_provenance=layer.boundary_provenance,
+        )
+
+    def _easement_layer(
+        self, layer_id: AreaLayerId, code: str
+    ) -> WatercourseEasementLayerPublication | PublicationFailure | None:
+        assert self._easements is not None  # comprobado en `execute`
+        try:
+            layer = self._easements.get_layer(code)
+        except WatercourseEasementLayerUnavailableError as error:
+            return PublicationFailure(layer_id, code, f"sin capa: {error.reason}")
+        if layer.municipality_code != code:
+            return PublicationFailure(layer_id, code, "la capa declara otro municipio")
+        if not layer.pieces:
+            # Sin cauces (#128, #86): colección vacía explícita; su procedencia es la del
+            # límite del IGN, interna; no pasa por la puerta.
+            return None
+        try:
+            content = PublishableLayer[WatercourseEasementPiece](
+                name=f"{layer_id}/{code}",
+                items=layer.pieces,
+                layer_provenance=layer.provenance,
+            )
+        except NotRedistributableError as error:
+            return PublicationFailure(layer_id, code, _not_redistributable(error.provenance))
+        return WatercourseEasementLayerPublication(
             spec=PUBLISHED_AREA_LAYERS[layer_id],
             municipality_code=code,
             municipality_name=layer.municipality_name,

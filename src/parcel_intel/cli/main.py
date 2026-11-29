@@ -129,8 +129,10 @@ from parcel_intel.adapters.trail_layers import (
     GeoJsonCadastralRoadWriter,
     GeoJsonPublicUtilityForestLayerReader,
     GeoJsonTrailLayerReader,
+    GeoJsonWatercourseEasementLayerReader,
     PublicUtilityForestLayerFormatError,
     TrailLayerFormatError,
+    WatercourseEasementLayerFormatError,
 )
 from parcel_intel.adapters.validation_cases.casos_json import parse_validation_cases
 from parcel_intel.adapters.validation_cases.congelacion import (
@@ -257,6 +259,7 @@ from parcel_intel.domain.publication import NotRedistributableError
 from parcel_intel.domain.published_discrepancy import OmittedByLicense
 from parcel_intel.domain.published_layers import (
     PUBLISHABLE_LAYER_IDS,
+    AreaLayerId,
     PublishableLayerId,
     is_area_layer,
 )
@@ -722,10 +725,10 @@ def _servidumbre_cauces_municipios(args: argparse.Namespace) -> int:
         codes = list(AMBITO_HITO_INE)
     try:
         layers = build_municipal_easement_layers(args.cache, args.sin_red, codes)
-        # Todo o nada: se serializan todas las capas con cauces antes de escribir ninguna.
+        # Todo o nada: se serializan todas las capas, también las vacías (#251), antes de
+        # escribir ninguna.
         for layer in layers:
-            if layer.strips:
-                easement_layer_to_geojson_text(layer)
+            easement_layer_to_geojson_text(layer)
     except (
         MunicipalBoundaryNotFoundError,
         MunicipalBoundaryUnusableError,
@@ -746,8 +749,6 @@ def _servidumbre_cauces_municipios(args: argparse.Namespace) -> int:
     failed = False
     for layer in layers:
         print(_format_easement_layer(layer))
-        if not layer.strips:
-            continue
         try:
             path = writer.write(layer)
         except OSError as error:
@@ -2011,6 +2012,7 @@ def build_publish_use_case(
             output_dir, REPOSITORY_URL, size_threshold_bytes=size_threshold_bytes
         ),
         forests=GeoJsonPublicUtilityForestLayerReader(derived_dir / "montes_utilidad_publica"),
+        easements=GeoJsonWatercourseEasementLayerReader(derived_dir / "servidumbre_cauces"),
     )
 
 
@@ -2018,6 +2020,11 @@ _REGENERATE_HINT = (
     "regenera la capa con vias-pecuarias-municipios --sin-red o camino-actual-municipios --sin-red"
 )
 _FOREST_REGENERATE_HINT = "regenera la capa con montes-utilidad-publica-municipios --sin-red"
+_EASEMENT_REGENERATE_HINT = "regenera la capa con servidumbre-cauces-municipios --sin-red"
+_AREA_REGENERATE_HINTS: dict[AreaLayerId, str] = {
+    "montes_utilidad_publica": _FOREST_REGENERATE_HINT,
+    "servidumbre_cauces": _EASEMENT_REGENERATE_HINT,
+}
 
 
 def build_publish_coverage_use_case(
@@ -2099,14 +2106,22 @@ def _publicar_capas(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
+    except WatercourseEasementLayerFormatError as error:
+        print(
+            f"ERROR fichero corrupto {error.path} (capa servidumbre_cauces): "
+            f"{error.detail}; {_EASEMENT_REGENERATE_HINT}; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
     except (PublishedLayerError, OSError) as error:
         print(f"ERROR al publicar: {error}; no se ha publicado nada", file=sys.stderr)
         return 1
     for failure in result.failures:
         hint = ""
         if is_area_layer(failure.layer_id):
-            # Montes (#224, CA4): la pista sale con «sin capa» y «no redistribuible».
-            hint = f"; {_FOREST_REGENERATE_HINT}"
+            # Superficies (#224 y #251): la pista de su capa sale con «sin capa» y
+            # «no redistribuible».
+            hint = f"; {_AREA_REGENERATE_HINTS[failure.layer_id]}"
         elif failure.reason.startswith("no redistribuible"):
             hint = f"; {_REGENERATE_HINT}"
         print(
@@ -3351,8 +3366,8 @@ def _build_parser() -> argparse.ArgumentParser:
     publicar_parser = subparsers.add_parser(
         "publicar-capas",
         help=(
-            "Publica vías pecuarias, camino actual o montes de utilidad pública en site/datos "
-            "(EPSG:4326, con procedencia)"
+            "Publica vías pecuarias, camino actual, montes de utilidad pública o la zona de "
+            "servidumbre aproximada de los cauces en site/datos (EPSG:4326, con procedencia)"
         ),
     )
     publicar_parser.add_argument(
@@ -3378,7 +3393,7 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path("data/derived"),
         help=(
             "Directorio con las capas derivadas (vias_pecuarias/, camino_actual/, "
-            "montes_utilidad_publica/)"
+            "montes_utilidad_publica/, servidumbre_cauces/)"
         ),
     )
     publicar_parser.add_argument(
