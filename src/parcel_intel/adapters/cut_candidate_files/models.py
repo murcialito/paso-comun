@@ -52,6 +52,7 @@ class SubjectModel(_Model):
         "ign_red_transporte",
         "planimetria_historica",
         "mtn50_historico",
+        "minuta_mtn50_historica",
     ]
     procedencia: ProvenanceModel
     fecha_dato: date | None
