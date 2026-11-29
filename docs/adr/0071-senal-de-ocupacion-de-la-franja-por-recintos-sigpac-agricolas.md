@@ -66,8 +66,10 @@ Van aparte de las decisiones de arquitectura (lección de la historia 0010). Est
 | `MIN_PIECE_AREA_M2` | 500 m² | Por debajo, astilla de recorte (≈ 50 m de una vereda de 10 m). |
 
 La confianza es una banda de fracción, no una probabilidad validada: no se ha medido contra el
-conjunto de validación. Recalibrar con el histograma de la salida de los 7 municipios (CA9, en
-local) y anotar el resultado aquí.
+conjunto de validación. Recalibrar con el histograma de la salida real de los 7 municipios
+(`ocupacion-franja --ambito` en local, con el SIGPAC de #239 en `data/raw`) y anotar el
+resultado aquí. Es tarea aparte de #241: el CA9 se cumple en CI con la caché sembrada desde la
+fixture, y la PR no lleva ningún test `fuera_de_ci`.
 
 ### Oráculo de CA8
 

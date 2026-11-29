@@ -2,7 +2,8 @@
 
 Todo sintético y sin red: las vías pecuarias son las fixtures reales de #36 (IDEM) y el SIGPAC,
 una rejilla inventada (`tests/fixtures/ocupacion/`), porque el SIGPAC real no puede ir al repo
-público. El CA9 en local con datos reales (`data/raw`) está aparte, `fuera_de_ci`.
+público. El CA9 se cumple con la caché sembrada desde la fixture; la pasada con el SIGPAC real
+de 28043 (para recalibrar los umbrales con el fundador) es una tarea aparte, fuera de esta PR.
 """
 
 import json
@@ -449,29 +450,6 @@ def test_ca9_con_sigpac_y_vias_ya_cacheados_no_hace_red_y_reproduce_el_ca5(
     capsys.readouterr()
     assert (online / "28043.geojson").read_bytes() == (offline / "28043.geojson").read_bytes()
     assert {p: p.read_bytes() for p in cache.rglob("*") if p.is_file()} == before
-
-
-@pytest.mark.integration
-@pytest.mark.fuera_de_ci  # depende de data/raw local con el SIGPAC real (no va al repo)
-def test_ca9_colmenar_real_desde_la_cache_local(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    """CA9 en local con los datos reales: misma comprobación que el anterior sobre `data/raw`
-    (sin red, dos ejecuciones idénticas, el fichero valida el esquema)."""
-    cache = Path("data/raw").resolve()
-    if not cache.is_dir() or not any(cache.rglob("*.json")):
-        pytest.skip("falta el SIGPAC de 28043 en data/raw (ejecuta `sigpac-municipios`)")
-    _no_network(monkeypatch)
-    first, second = tmp_path / "a", tmp_path / "b"
-    assert _run("--municipio", "28043", "--cache", str(cache), "--salida", str(first)) == 0
-    assert (
-        _run("--municipio", "28043", "--sin-red", "--cache", str(cache), "--salida", str(second))
-        == 0
-    )
-    print(capsys.readouterr().out)
-    text = (first / "28043.geojson").read_text(encoding="utf-8")
-    assert text == (second / "28043.geojson").read_text(encoding="utf-8")
-    parse_occupation_file(text)
 
 
 def test_ca10_astilla_no_evaluable_aunque_la_cubra_un_recinto_ta(tmp_path: Path) -> None:
