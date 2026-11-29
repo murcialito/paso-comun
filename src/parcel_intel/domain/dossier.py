@@ -3,7 +3,11 @@
 Un dossier junta la ficha ya validada de un tramo (`PublicCandidateCard` de #169 o
 `PublicCard` de #16), su identificación pública, la fecha de generación y, opcionalmente,
 una serie de imágenes (contrato que rellena #193) y un bloque de normativa ya redactado
-(#189). La plantilla HTML vive en `dossier_render`.
+(#189) y una ficha de inventario (`InventorySheet` de #289, ADR 0070; solo con la ficha
+de un tramo a verificar). La plantilla HTML vive en `dossier_render`.
+
+`InvalidDossierError` y las comprobaciones viven en `dossier_validation` (módulo hoja,
+para que `dossier_inventory` las use sin ciclo) y se reexportan aquí.
 
 Solo stdlib. La entidad **no tiene ningún campo** de titularidad, referencia catastral,
 persona, contacto ni firma. Todo se valida al construir: un dato inválido lanza
@@ -16,12 +20,23 @@ rótulos), propuestos por el arquitecto y pendientes de revisar con el fundador 
 """
 
 import hashlib
-import math
 import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
+from parcel_intel.domain.candidate_evaluation import has_cadastral_reference_shape
+from parcel_intel.domain.candidate_inventory import inventory_code_problem
+from parcel_intel.domain.dossier_inventory import InventorySheet
+from parcel_intel.domain.dossier_validation import MAX_SHORT_TEXT as MAX_SHORT_TEXT
+from parcel_intel.domain.dossier_validation import InvalidDossierError as InvalidDossierError
+from parcel_intel.domain.dossier_validation import (
+    check_int,
+    check_lines,
+    check_positive_float,
+    check_text,
+    check_tuple,
+)
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.public_candidate_card import PublicCandidateCard
@@ -122,7 +137,6 @@ DOSSIER_MAX_BYTES = 8_000_000
 PUBLIC_ID_RE = re.compile(r"[0-9a-f]{16}(?:-[1-9][0-9]*)?")
 """Id público de ADR 0044/0048 (con el sufijo `-N` de colisión); se usa con fullmatch."""
 MUNICIPALITY_CODE_RE = re.compile(r"[0-9]{5}")
-MAX_SHORT_TEXT = 200
 MAX_SVG_SIDE_PX = 4096
 
 ImageMime = Literal["image/png", "image/jpeg"]
@@ -134,17 +148,6 @@ IMAGE_SIGNATURES: dict[str, bytes] = {
 }
 
 
-class InvalidDossierError(ValueError):
-    """Un dato del dossier no es válido. Mensaje «dossier: <campo>: <motivo>».
-
-    Nunca repite el valor rechazado (CA16): solo el campo, su posición y el motivo."""
-
-    def __init__(self, field: str, reason: str) -> None:
-        self.field = field
-        self.reason = reason
-        super().__init__(f"dossier: {field}: {reason}")
-
-
 class DossierTooLargeError(ValueError):
     """El HTML del dossier pasa de `DOSSIER_MAX_BYTES`."""
 
@@ -154,57 +157,6 @@ class DossierTooLargeError(ValueError):
         super().__init__(
             f"dossier: el HTML ocupa {size_bytes} bytes y el tope es {max_bytes} bytes"
         )
-
-
-# --- Ayudantes de validación (mensajes sin el valor) --------------------------
-def _check_text(value: object, field: str, *, max_length: int | None = None) -> None:
-    if not isinstance(value, str):
-        raise InvalidDossierError(field, "no es un texto")
-    if not value.strip():
-        raise InvalidDossierError(field, "vacío")
-    if max_length is not None and len(value) > max_length:
-        raise InvalidDossierError(field, f"pasa de {max_length} caracteres")
-
-
-def _check_int(value: object, field: str, *, minimum: int, maximum: int | None = None) -> None:
-    if isinstance(value, bool) or not isinstance(value, int):
-        raise InvalidDossierError(field, "no es un entero")
-    if value < minimum or (maximum is not None and value > maximum):
-        limit = f"entre {minimum} y {maximum}" if maximum is not None else f">= {minimum}"
-        raise InvalidDossierError(field, f"fuera de rango (debe estar {limit})")
-
-
-def _check_positive_float(value: object, field: str) -> None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        raise InvalidDossierError(field, "no es un número")
-    if not math.isfinite(value) or value <= 0:
-        raise InvalidDossierError(field, "debe ser un número finito mayor que cero")
-
-
-def _check_lines(value: object, field: str) -> None:
-    if not isinstance(value, tuple) or not value:
-        raise InvalidDossierError(field, "debe tener al menos una parte")
-    for k, part in enumerate(value, start=1):
-        where = f"{field}, parte {k}"
-        if not isinstance(part, tuple) or len(part) < 2:
-            raise InvalidDossierError(where, "debe tener al menos dos puntos")
-        for j, point in enumerate(part, start=1):
-            if not isinstance(point, tuple) or len(point) != 2:
-                raise InvalidDossierError(f"{where}, punto {j}", "no es un par (x, y)")
-            for coordinate in point:
-                if (
-                    isinstance(coordinate, bool)
-                    or not isinstance(coordinate, int | float)
-                    or not math.isfinite(coordinate)
-                ):
-                    raise InvalidDossierError(f"{where}, punto {j}", "coordenada no finita")
-
-
-def _check_tuple(value: object, field: str, *, non_empty: bool) -> None:
-    if not isinstance(value, tuple):
-        raise InvalidDossierError(field, "debe ser una tupla")
-    if non_empty and not value:
-        raise InvalidDossierError(field, "vacío")
 
 
 # --- Entidades ----------------------------------------------------------------
@@ -219,11 +171,11 @@ class DossierMap:
     scale_bar_m: int
 
     def __post_init__(self) -> None:
-        _check_int(self.width_px, "mapa: ancho", minimum=1, maximum=MAX_SVG_SIDE_PX)
-        _check_int(self.height_px, "mapa: alto", minimum=1, maximum=MAX_SVG_SIDE_PX)
-        _check_lines(self.lines_px, "mapa: trazo")
-        _check_positive_float(self.scale_bar_px, "mapa: barra de escala en píxeles")
-        _check_int(self.scale_bar_m, "mapa: barra de escala en metros", minimum=1)
+        check_int(self.width_px, "mapa: ancho", minimum=1, maximum=MAX_SVG_SIDE_PX)
+        check_int(self.height_px, "mapa: alto", minimum=1, maximum=MAX_SVG_SIDE_PX)
+        check_lines(self.lines_px, "mapa: trazo")
+        check_positive_float(self.scale_bar_px, "mapa: barra de escala en píxeles")
+        check_int(self.scale_bar_m, "mapa: barra de escala en metros", minimum=1)
 
 
 @dataclass(frozen=True)
@@ -238,7 +190,7 @@ class DossierIdentification:
             self.municipality_code
         ):
             raise InvalidDossierError("código de municipio", "no son 5 dígitos")
-        _check_text(self.municipality_name, "nombre del municipio", max_length=MAX_SHORT_TEXT)
+        check_text(self.municipality_name, "nombre del municipio", max_length=MAX_SHORT_TEXT)
         if CADASTRAL_REFERENCE_RE.search(self.municipality_name):
             raise InvalidDossierError(
                 "nombre del municipio", "tiene la forma de una referencia catastral"
@@ -267,16 +219,16 @@ class DossierImage:
             raise InvalidDossierError("imagen: contenido", "vacío")
         if not self.content.startswith(IMAGE_SIGNATURES[self.mime_type]):
             raise InvalidDossierError("imagen: contenido", "no empieza por la firma de su MIME")
-        _check_text(self.alt_text, "imagen: texto alternativo", max_length=MAX_SHORT_TEXT)
-        _check_text(self.period, "imagen: periodo", max_length=MAX_SHORT_TEXT)
-        _check_int(self.period_start, "imagen: año inicial", minimum=1)
-        _check_positive_float(self.resolution_m, "imagen: resolución")
-        _check_text(self.attribution, "imagen: atribución")
+        check_text(self.alt_text, "imagen: texto alternativo", max_length=MAX_SHORT_TEXT)
+        check_text(self.period, "imagen: periodo", max_length=MAX_SHORT_TEXT)
+        check_int(self.period_start, "imagen: año inicial", minimum=1)
+        check_positive_float(self.resolution_m, "imagen: resolución")
+        check_text(self.attribution, "imagen: atribución")
         provenance = self.provenance
         if not isinstance(provenance, Provenance):
             raise InvalidDossierError("imagen: procedencia", "no es una Provenance")
-        _check_text(provenance.source, "imagen: procedencia: fuente")
-        _check_text(provenance.url, "imagen: procedencia: URL")
+        check_text(provenance.source, "imagen: procedencia: fuente")
+        check_text(provenance.url, "imagen: procedencia: URL")
         if type(provenance.retrieved_at) is not date:
             raise InvalidDossierError("imagen: procedencia: fecha de descarga", "no es una fecha")
         if provenance.license is None or not provenance.license.strip():
@@ -291,8 +243,8 @@ class DossierImageOmission:
     text: str
 
     def __post_init__(self) -> None:
-        _check_text(self.period, "omisión: periodo", max_length=MAX_SHORT_TEXT)
-        _check_text(self.text, "omisión: texto")
+        check_text(self.period, "omisión: periodo", max_length=MAX_SHORT_TEXT)
+        check_text(self.text, "omisión: texto")
 
 
 @dataclass(frozen=True)
@@ -304,11 +256,11 @@ class DossierImageWindow:
     omissions: tuple[DossierImageOmission, ...]
 
     def __post_init__(self) -> None:
-        _check_int(self.width_px, "vista: ancho", minimum=1, maximum=MAX_SVG_SIDE_PX)
-        _check_int(self.height_px, "vista: alto", minimum=1, maximum=MAX_SVG_SIDE_PX)
-        _check_lines(self.stretch_px, "vista: trazo")
-        _check_tuple(self.images, "vista: imágenes", non_empty=False)
-        _check_tuple(self.omissions, "vista: omisiones", non_empty=False)
+        check_int(self.width_px, "vista: ancho", minimum=1, maximum=MAX_SVG_SIDE_PX)
+        check_int(self.height_px, "vista: alto", minimum=1, maximum=MAX_SVG_SIDE_PX)
+        check_lines(self.stretch_px, "vista: trazo")
+        check_tuple(self.images, "vista: imágenes", non_empty=False)
+        check_tuple(self.omissions, "vista: omisiones", non_empty=False)
         if not self.images and not self.omissions:
             raise InvalidDossierError("vista", "sin imágenes ni omisiones")
         for k, image in enumerate(self.images, start=1):
@@ -325,13 +277,13 @@ class DossierImageSeries:
     notes: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        _check_tuple(self.windows, "serie de imágenes: vistas", non_empty=True)
+        check_tuple(self.windows, "serie de imágenes: vistas", non_empty=True)
         for k, window in enumerate(self.windows, start=1):
             if not isinstance(window, DossierImageWindow):
                 raise InvalidDossierError(f"vista {k}", "no es un DossierImageWindow")
-        _check_tuple(self.notes, "serie de imágenes: notas", non_empty=False)
+        check_tuple(self.notes, "serie de imágenes: notas", non_empty=False)
         for k, note in enumerate(self.notes, start=1):
-            _check_text(note, f"serie de imágenes: nota {k}")
+            check_text(note, f"serie de imágenes: nota {k}")
 
 
 @dataclass(frozen=True)
@@ -341,11 +293,11 @@ class DossierNormativeCitation:
     attribution: tuple[str, ...]
 
     def __post_init__(self) -> None:
-        _check_text(self.heading, "cita: encabezado", max_length=MAX_SHORT_TEXT)
-        _check_text(self.literal, "cita: texto literal")
-        _check_tuple(self.attribution, "cita: atribución", non_empty=True)
+        check_text(self.heading, "cita: encabezado", max_length=MAX_SHORT_TEXT)
+        check_text(self.literal, "cita: texto literal")
+        check_tuple(self.attribution, "cita: atribución", non_empty=True)
         for k, line in enumerate(self.attribution, start=1):
-            _check_text(line, f"cita: atribución, línea {k}")
+            check_text(line, f"cita: atribución, línea {k}")
 
 
 @dataclass(frozen=True)
@@ -354,8 +306,8 @@ class DossierNormativeBlock:
     citations: tuple[DossierNormativeCitation, ...]
 
     def __post_init__(self) -> None:
-        _check_text(self.intro, "normativa: introducción")
-        _check_tuple(self.citations, "normativa: citas", non_empty=True)
+        check_text(self.intro, "normativa: introducción")
+        check_tuple(self.citations, "normativa: citas", non_empty=True)
         for k, citation in enumerate(self.citations, start=1):
             if not isinstance(citation, DossierNormativeCitation):
                 raise InvalidDossierError(
@@ -366,17 +318,17 @@ class DossierNormativeBlock:
 def _check_card(card: object) -> None:
     if not isinstance(card, PublicCandidateCard | PublicCard):
         raise InvalidDossierError("ficha", "no es una ficha de tramo ni de indicio")
-    _check_text(card.label, "ficha: etiqueta")
-    _check_text(card.text, "ficha: texto")
+    check_text(card.label, "ficha: etiqueta")
+    check_text(card.text, "ficha: texto")
     if not isinstance(card.warning, str) or not card.warning.startswith(WARNING):
         raise InvalidDossierError("ficha: aviso", "no empieza por el aviso validado")
-    _check_tuple(card.sources, "ficha: fuentes", non_empty=True)
+    check_tuple(card.sources, "ficha: fuentes", non_empty=True)
     for k, item in enumerate(card.sources, start=1):
-        _check_text(item.label, f"ficha: fuente {k}: rótulo")
-        _check_text(item.source, f"ficha: fuente {k}: fuente")
-        _check_text(item.url, f"ficha: fuente {k}: URL")
-        _check_text(item.license, f"ficha: fuente {k}: licencia")
-        _check_text(item.attribution, f"ficha: fuente {k}: atribución")
+        check_text(item.label, f"ficha: fuente {k}: rótulo")
+        check_text(item.source, f"ficha: fuente {k}: fuente")
+        check_text(item.url, f"ficha: fuente {k}: URL")
+        check_text(item.license, f"ficha: fuente {k}: licencia")
+        check_text(item.attribution, f"ficha: fuente {k}: atribución")
         if type(item.retrieved_at) is not date:
             raise InvalidDossierError(f"ficha: fuente {k}: fecha de descarga", "no es una fecha")
 
@@ -388,6 +340,7 @@ class Dossier:
     generated_on: date
     images: DossierImageSeries | None = None
     normative: DossierNormativeBlock | None = None
+    inventory: InventorySheet | None = None  # ficha de inventario (#289, ADR 0070)
 
     def __post_init__(self) -> None:
         if not isinstance(self.identification, DossierIdentification):
@@ -400,3 +353,25 @@ class Dossier:
             raise InvalidDossierError("serie de imágenes", "no es un DossierImageSeries")
         if self.normative is not None and not isinstance(self.normative, DossierNormativeBlock):
             raise InvalidDossierError("normativa", "no es un DossierNormativeBlock")
+        if self.inventory is not None:
+            self._check_inventory(self.inventory)
+
+    def _check_inventory(self, inventory: object) -> None:
+        if not isinstance(inventory, InventorySheet):
+            raise InvalidDossierError("inventario", "no es un InventorySheet")
+        if not isinstance(self.card, PublicCandidateCard):
+            raise InvalidDossierError("inventario", "solo para la ficha de un tramo a verificar")
+        code = inventory.inventory_code
+        if code is None:
+            return
+        problem = inventory_code_problem(code, self.identification.municipality_code)
+        if problem is not None:
+            raise InvalidDossierError("inventario: código", problem)
+        # Guarda prudente (ADR 0070, riesgo R2): #191 une fichas separadas por espacios o
+        # guiones al buscar referencias; un código que así formara un bloque con forma de
+        # referencia se rechaza al construir, con un motivo claro, y no al final.
+        if has_cadastral_reference_shape(re.sub(r"[\s-]+", "", code)):
+            raise InvalidDossierError(
+                "inventario: código",
+                "sin espacios ni guiones tiene la forma de una referencia catastral",
+            )
