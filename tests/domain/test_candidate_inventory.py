@@ -8,6 +8,7 @@ from parcel_intel.domain.candidate_inventory import (
     MUNICIPALITY_PREFIXES,
     InvalidInventoryCodeError,
     InventoryCode,
+    inventory_code_problem,
     reconcile_inventory,
 )
 from parcel_intel.domain.candidate_review import (
@@ -114,3 +115,36 @@ def test_cruce_clasifica_asignados_sin_codigo_no_aprobados_y_huerfanos() -> None
     assert result.without_code == ()
     assert not result.is_consistent()
     assert reconcile_inventory(state, ()).without_code == (approved.candidate_id,)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "COL-001",
+        "COL-012-Camino de Uceda",
+        "COL-1000",
+        "VAL-001",
+        "COL-01",
+        "col-001",
+        "COL-000",
+        "COL-0001",
+        "COL-001-",
+        "COL-001-Camino_de_Uceda",
+        "COL-001-propietario",
+        "COL-001-99999A00109101",
+        "",
+    ],
+)
+@pytest.mark.parametrize("municipality", [INE, "28013"])
+def test_inventory_code_problem_da_los_mismos_motivos_que_from_text(
+    text: str, municipality: str
+) -> None:
+    """#289: el dossier usa la misma regla sin construir un `InventoryCode`."""
+    problem = inventory_code_problem(text, municipality)
+    if problem is None:
+        assert InventoryCode.from_text(ID, text, municipality).code == text
+        return
+    assert text not in problem or not text
+    with pytest.raises(InvalidInventoryCodeError) as error:
+        InventoryCode.from_text(ID, text, municipality)
+    assert str(error.value) == f"{ID}: codigo: {problem}"
