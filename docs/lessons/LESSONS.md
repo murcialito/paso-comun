@@ -1144,3 +1144,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (tests de tablas de resolución con desempate por clave secundaria).
 - **Lección**: los heredocs largos con Python dentro y las redirecciones `>>` a ficheros del repo se deniegan en la sesión del agente («Parser aborted», «needs approval»). Para sustituciones en varios ficheros, escribe el script con `Write` en `/tmp/...` y ejecútalo con `uv run python /tmp/...`. Para añadir código a un fichero, usa `Edit`.
   - **Aplica a**: implementación.
+
+## [2026-11-29] Historia #242 — Concordancia entre revisoras
+
+- **Lección**: añadir campos o líneas al listado de `revision-candidatos` rompe los tests de salida literal de historias anteriores (`test_historia_168.py::_expected_fixture_output` y un `in out.splitlines()` del resumen). Antes de cambiar el formato, haz `grep -rn "sin_imagenes=" tests/` y actualiza esos oráculos en la misma PR.
+  - **Aplica a**: arquitecto (`Toca:`) | implementación.
+- **Lección**: no ejecutes `ruff format src` sin ruta: reformatea ficheros ajenos a la historia y ensucia la PR. Formatea solo los ficheros que tocas (`ruff format <ficheros>`).
+  - **Aplica a**: implementación.
