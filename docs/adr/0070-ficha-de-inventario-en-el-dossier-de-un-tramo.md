@@ -75,6 +75,12 @@ entonces; al aprobarlos se rellena con la fecha, la URL del comentario y la huel
 `compute_inventory_text_hash()` (sha256 de las líneas `CLAVE|texto` ordenadas por clave). Si pide
 cambios, se cambian el texto, esta tabla y la huella.
 
+**Aprobados el 2026-11-29** por el fundador, tal cual, en
+https://github.com/murcialito/paso-comun/pull/358#issuecomment-7253263676 (también los dos umbrales
+de abajo). `INVENTORY_TEXT_VALIDATION` lleva esa fecha, esa URL y la huella
+`43444d1fed23f7c6d2675d463cce022ae70c21be6fcb310ea825732b9ae60c53`. Cambiar cualquier texto exige
+otra aprobación y otra huella.
+
 | Constante | Texto |
 |---|---|
 | `SECTION_INVENTORY` | Ficha de inventario |
@@ -115,8 +121,8 @@ cambios, se cambian el texto, esta tabla y la huella.
 | `LENGTH_TEXT` | {metros} m, medida sobre el trazado del tramo |
 | `AERIAL_TEXT` | Las imágenes del tramo están en la sección «{seccion}» de este documento. |
 
-También a revisar (umbrales de producto, no de arquitectura): la guarda de rango de EPSG:25830 y el
-tope de 12 conexiones (`MAX_INVENTORY_CONNECTIONS`).
+También a revisar (umbrales de producto, no de arquitectura; aprobados el 2026-11-29 en el mismo
+comentario): la guarda de rango de EPSG:25830 y el tope de 12 conexiones (`MAX_INVENTORY_CONNECTIONS`).
 
 ## Alternativas descartadas
 

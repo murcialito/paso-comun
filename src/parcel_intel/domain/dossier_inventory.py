@@ -12,9 +12,9 @@ EPSG:25830 (longitud, inicio y fin). Las conexiones con capas (#292) y la anchur
 (#290) entran ya redactadas. El código de inventario (#288) entra como texto; su formato
 y su prefijo los comprueba `Dossier`, que conoce el municipio.
 
-Textos fijos: propuestos por el arquitecto, **a revisar por el fundador**
-(`INVENTORY_TEXT_VALIDATION` es `None` hasta que los apruebe; entonces lleva la URL de su
-comentario y la huella de `compute_inventory_text_hash()`).
+Textos fijos: propuestos por el arquitecto y aprobados por el fundador el 2026-11-29
+(`INVENTORY_TEXT_VALIDATION` lleva la URL de su comentario y la huella de
+`compute_inventory_text_hash()`; cambiar un texto exige otra aprobación y otra huella).
 
 Importa solo `dossier_validation` (módulo hoja) y módulos que no importan `dossier`: sin
 ciclo `dossier` ↔ `dossier_inventory`. Solo stdlib. Los mensajes de error nombran campo y
@@ -24,6 +24,7 @@ motivo, nunca el valor rechazado (lección de #168).
 import hashlib
 import math
 from dataclasses import dataclass
+from datetime import date
 from typing import Literal
 
 from parcel_intel.domain.candidate_evaluation import has_cadastral_reference_shape
@@ -49,7 +50,7 @@ STRETCH_Y_RANGE_M = (3_900_000.0, 4_900_000.0)
 
 Stretch = tuple[tuple[tuple[float, float], ...], ...]
 
-# --- Textos fijos (propuestos por el arquitecto; ADR 0070, «a revisar por el fundador») --
+# --- Textos fijos (propuestos por el arquitecto; aprobados por el fundador, ADR 0070) ----
 SECTION_INVENTORY = "Ficha de inventario"
 INVENTORY_INTRO = (
     "Campos ordenados según la ficha de inventario de caminos de la guía de Ecologistas en "
@@ -133,8 +134,12 @@ INVENTORY_TEXTS: dict[str, str] = {
 }
 """Todos los textos fijos de la sección, por nombre de constante."""
 
-INVENTORY_TEXT_VALIDATION: TextValidation | None = None
-"""Marca de aprobación del fundador; `None` hasta que apruebe los textos (ADR 0070)."""
+INVENTORY_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 11, 29),
+    validation_url="https://github.com/murcialito/paso-comun/pull/358#issuecomment-7253263676",
+    text_hash="43444d1fed23f7c6d2675d463cce022ae70c21be6fcb310ea825732b9ae60c53",
+)
+"""Marca de aprobación del fundador de los textos de `INVENTORY_TEXTS` (ADR 0070)."""
 
 
 def inventory_text_fingerprint() -> str:
