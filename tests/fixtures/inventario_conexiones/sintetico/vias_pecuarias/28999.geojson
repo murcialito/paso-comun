@@ -1,0 +1,114 @@
+{
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       -3.469045,
+       40.064306
+      ],
+      [
+       -3.464354,
+       40.064325
+      ],
+      [
+       -3.464356,
+       40.064505
+      ],
+      [
+       -3.469046,
+       40.064486
+      ],
+      [
+       -3.469045,
+       40.064306
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "28999-01",
+   "properties": {
+    "extra": "propiedad sintética a descartar",
+    "fecha_dato": "2020-01-01",
+    "nombre": "Cañada sintética del Norte",
+    "procedencia": {
+     "fuente": "sintetico",
+     "licencia": "sintético",
+     "redistribucion": "publicable"
+    },
+    "tipo": "Cañada"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       [
+        -3.469075,
+        40.068811
+       ],
+       [
+        -3.467903,
+        40.068816
+       ],
+       [
+        -3.467904,
+        40.068996
+       ],
+       [
+        -3.469077,
+        40.068991
+       ],
+       [
+        -3.469075,
+        40.068811
+       ]
+      ]
+     ],
+     [
+      [
+       [
+        -3.465558,
+        40.068825
+       ],
+       [
+        -3.46204,
+        40.068839
+       ],
+       [
+        -3.462041,
+        40.069019
+       ],
+       [
+        -3.465559,
+        40.069005
+       ],
+       [
+        -3.465558,
+        40.068825
+       ]
+      ]
+     ]
+    ],
+    "type": "MultiPolygon"
+   },
+   "id": "28999-02",
+   "properties": {
+    "fecha_dato": "2020-01-01",
+    "nombre": "Vereda sintética de dos partes",
+    "procedencia": {
+     "fuente": "sintetico",
+     "licencia": "sintético",
+     "redistribucion": "publicable"
+    },
+    "tipo": "Vereda"
+   },
+   "type": "Feature"
+  }
+ ],
+ "type": "FeatureCollection"
+}
