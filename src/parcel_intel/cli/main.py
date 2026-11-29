@@ -17,6 +17,7 @@ from parcel_intel.adapters.catastro.area_adapter import (
     CATASTRO_WFS_TILE_SIDE_M,
     CatastroAreaAdapter,
 )
+from parcel_intel.adapters.catastro.shapefile import CatastroShapefileAdapter
 from parcel_intel.adapters.catastro.zoning_adapter import CatastroZoningAdapter
 from parcel_intel.adapters.catastro_historico.curated import CuratedSheetFiles
 from parcel_intel.adapters.catastro_historico.datum import PyprojDatumTransform
@@ -39,6 +40,7 @@ from parcel_intel.adapters.curated_candidates import (
     CuratedYearObservationFiles,
 )
 from parcel_intel.adapters.curated_historic import CuratedHistoricFiles
+from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
 from parcel_intel.adapters.cut_candidate_files import (
     GeoJsonCutCandidateReader,
     GeoJsonCutCandidateWriter,
@@ -127,6 +129,7 @@ from parcel_intel.adapters.shapely_geometry import (
     ShapelyLineClipper,
     ShapelyPolygonClipper,
 )
+from parcel_intel.adapters.shapely_geometry.difference import ShapelyPolygonDifference
 from parcel_intel.adapters.sigpac import client as sigpac_client
 from parcel_intel.adapters.sigpac.adapter import SigpacEnclosureAdapter
 from parcel_intel.adapters.strip_occupation_files import GeoJsonStripOccupationWriter
@@ -147,6 +150,10 @@ from parcel_intel.adapters.validation_cases.congelacion import (
     versiones,
 )
 from parcel_intel.adapters.width_signal_files import GeoJsonWidthSignalWriter
+from parcel_intel.application.associate_legal_widths import (
+    AssociateLegalWidthsUseCase,
+    MunicipalLegalWidthFailure,
+)
 from parcel_intel.application.author_rule_proposal import AuthorRuleProposalUseCase
 from parcel_intel.application.build_cadastral_road_layer import BuildCadastralRoadLayerUseCase
 from parcel_intel.application.build_comparison_images import BuildComparisonImagesUseCase
@@ -171,6 +178,9 @@ from parcel_intel.application.build_municipal_watercourse_easement_layers import
     BuildMunicipalWatercourseEasementLayersUseCase,
 )
 from parcel_intel.application.build_trail_evidence import BuildTrailEvidenceUseCase
+from parcel_intel.application.cadastral_shapefile_report import (
+    BuildCadastralShapefileReportUseCase,
+)
 from parcel_intel.application.cut_signals import (
     CadastralParcelSignalProvider,
     CadastralZoningSignalProvider,
@@ -206,6 +216,14 @@ from parcel_intel.application.publish_layers import (
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
+from parcel_intel.domain.cadastral_shapefile import (
+    NO_DESCRIPTION,
+    CadastralShapefileReport,
+    ComparisonUnavailable,
+    LayerCrs,
+    MunicipalityShapefileReport,
+    ShapefileLayerSummary,
+)
 from parcel_intel.domain.cadastral_zoning import CadastralZone, CadastralZoningLayer
 from parcel_intel.domain.candidate_evaluation import (
     MATCH_CRITERION_V1,
@@ -242,6 +260,12 @@ from parcel_intel.domain.georeferencing import (
     WorkingImage,
     occupied_quadrants,
     thresholds_m,
+)
+from parcel_intel.domain.legal_width import (
+    LegalWidthMatch,
+    LegalWidthUnitRef,
+    MunicipalLegalWidthReport,
+    describe_legal_width,
 )
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
 from parcel_intel.domain.municipal_public_utility_forests import MunicipalPublicUtilityForestLayer
@@ -284,6 +308,7 @@ from parcel_intel.ports.errors import (
     PrivateDataUnavailable,
     RawImageMismatchError,
     RuleProposalNotFoundError,
+    ShapefileInputError,
     SheetPdfFormatError,
     SheetSourceUnavailableError,
     TruncatedAreaQueryError,
@@ -516,6 +541,80 @@ def _vias_pecuarias_municipios(args: argparse.Namespace) -> int:
             continue
         print(_format_layer(layer))
         print(f"  fichero: {path}")
+    return 1 if failed else 0
+
+
+def _format_unit(unit: LegalWidthUnitRef) -> str:
+    section = "-" if unit.section is None else str(unit.section)
+    return f"{unit.order_id} «{unit.name}» tramo={section}"
+
+
+def _format_legal_width_match(match: LegalWidthMatch) -> str:
+    section = "-" if match.section is None else str(match.section)
+    head = (
+        f"  tramo CD_VP={match.trail_code} tipo={match.trail_type} «{match.idem_name}» "
+        f"tramo={section}: {match.outcome}"
+    )
+    if match.outcome == "casada":
+        assert match.unit is not None and match.width is not None and match.order is not None
+        line = (
+            f"{head} con {_format_unit(match.unit)}: "
+            f"{describe_legal_width(match.width, match.order)}"
+        )
+        if match.trail_code_discrepancy:
+            line += " [discrepancia CD_VP]"
+        return line
+    if match.outcome == "ambigua":
+        return f"{head} entre {'; '.join(_format_unit(u) for u in match.candidates)}"
+    return f"{head} ({match.reason})"
+
+
+def _format_legal_width_report(report: MunicipalLegalWidthReport) -> str:
+    lines = [
+        f"{report.municipality_code} {report.municipality_name}",
+        f"  orden curada: {'sí' if report.has_catalog else 'no'}",
+        f"  casada={report.count('casada')} ambigua={report.count('ambigua')} "
+        f"sin_casar={report.count('sin_casar')} huerfana={len(report.orphans)} "
+        f"otros_municipios={report.other_municipality_trails}",
+    ]
+    lines.extend(_format_legal_width_match(match) for match in report.matches)
+    lines.extend(f"  huerfana {_format_unit(unit)}" for unit in report.orphans)
+    return "\n".join(lines)
+
+
+def _anchuras_legales(args: argparse.Namespace) -> int:
+    """Historia #283 (ADR 0073): asocia la anchura legal curada con los tramos de la IDEM
+    y solo imprime. No escribe nada (ni en `site/` ni en `data/derived/`); sin LLM."""
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    try:
+        layers = build_municipal_layers(args.cache, args.sin_red)
+    except (
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        IncompleteWfsResponseError,
+        ClippedGeometryHasHolesError,
+        RawCacheMissError,
+        RawCacheCorruptError,
+    ) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    except requests.RequestException as error:
+        print(f"Error de red: {error}", file=sys.stderr)
+        return 1
+    use_case = AssociateLegalWidthsUseCase(CuratedLegalWidthCatalog(args.curated))
+    failed = False
+    for result in use_case.execute(layers, codes):
+        if isinstance(result, MunicipalLegalWidthFailure):
+            code = result.municipality_code
+            prefix = "FALLO" if code is None else f"FALLO {code}"
+            print(f"{prefix}: {result.reason}", file=sys.stderr)
+            failed = True
+            continue
+        print(_format_legal_width_report(result))
     return 1 if failed else 0
 
 
@@ -1207,6 +1306,219 @@ class _OfflineBoundaries:
         except RawCacheMissError as error:
             detail = f"límite no cacheado y sin red: {error}"
             raise MunicipalBoundaryUnusableError(detail) from error
+
+
+SHAPEFILE_REPORT_HEADER = (
+    "Informe agregado de la descarga Shapefile de Catastro (uso interno, licencia de descarga "
+    "DGC 2011).\n"
+    "Sin referencias catastrales, números de parcela ni datos de titularidad. Revisa los rótulos "
+    "de ejemplo antes de pegarlos en una issue pública."
+)
+SHAPEFILE_CODE_NOTE = (
+    "Supone que el código de Catastro coincide con el INE (verificado solo en 28043)."
+)
+
+
+def build_cadastral_shapefile_report(
+    entrada: Path,
+    comparar: Path | None,
+    cache: Path,
+    boundaries: MunicipalBoundaryPort | None = None,
+    catastro_http_get: HttpGet = catastro_client.default_http_getter,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    today: Callable[[], date] = _today,
+) -> BuildCadastralShapefileReportUseCase:
+    """Composition root de `catastro-shapefile-informe` (historia #299, ADR 0075). Sin red:
+    `--comparar` lee la caché cruda de #37 y el límite del IGN siempre con `offline=True`."""
+    adapter = CatastroShapefileAdapter(entrada)
+    parcels: _CachedParcels | None = None
+    if comparar is not None:
+        catastro_fetcher = CachedRawFetcher(catastro_http_get, comparar, today, offline=True)
+        parcels = _CachedParcels(
+            CatastroAreaAdapter(CUT_CANDIDATES_PROVINCE, "", catastro_fetcher)
+        )
+        if boundaries is None:
+            ign_fetcher = CachedRawFetcher(ign_http_get, cache, today, offline=True)
+            boundaries = _OfflineBoundaries(
+                IgnAdministrativeUnitsAdapter(
+                    AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+                )
+            )
+    return BuildCadastralShapefileReportUseCase(
+        inventory=adapter,
+        records=adapter,
+        difference=ShapelyPolygonDifference(),
+        parcels=parcels,
+        boundaries=boundaries if comparar is not None else None,
+        tile_side_m=CATASTRO_WFS_TILE_SIDE_M,
+    )
+
+
+def _m(value: float) -> str:
+    return f"{value:.1f}"
+
+
+def _crs_label(crs: LayerCrs | None) -> str:
+    if crs is None or (crs.name is None and crs.epsg is None):
+        return "sin .prj"
+    epsg = f"EPSG:{crs.epsg}" if crs.epsg is not None else "EPSG no reconocido"
+    return f"{crs.name or 'sin nombre'} ({epsg})"
+
+
+def _metric_or(crs: LayerCrs | None, value: float, unit: str) -> str:
+    if crs is None or not crs.metric:
+        return f"no calculada: CRS {_crs_label(crs)}"
+    return f"{_m(value)} {unit}"
+
+
+def _format_layer_summary(layer: ShapefileLayerSummary) -> str:
+    records = "sin .dbf" if layer.records is None else f"{layer.records} registros"
+    crs = (
+        "sin .prj"
+        if layer.crs_name is None and layer.epsg is None
+        else _crs_label(LayerCrs(layer.crs_name, layer.epsg, False))
+    )
+    bbox = (
+        "sin bbox"
+        if layer.bbox is None
+        else "bbox " + ", ".join(f"{value:.3f}" for value in layer.bbox)
+    )
+    file_date = layer.file_date.isoformat() if layer.file_date else "sin fecha"
+    missing = ", ".join(layer.missing_parts) or "ninguno"
+    return (
+        f"  capa {layer.name}: {records}; forma {layer.shape_type}; CRS {crs}; "
+        f"fecha de los ficheros {file_date}; codificación {layer.encoding}; "
+        f"campos del modelo {layer.model_fields_present}/{layer.model_fields_expected}; "
+        f"campos fuera del modelo {layer.extra_fields}; {bbox}; faltan: {missing}"
+    )
+
+
+def _format_municipality_report(item: MunicipalityShapefileReport) -> list[str]:
+    lines = [f"Municipio {item.municipality_code}"]
+    parcels = item.parcels
+    if parcels is None:
+        lines.append("  PARCELA: sin capa")
+    else:
+        kinds = ", ".join(f"{k or '(vacío)'}={n}" for k, n in parcels.current_by_kind) or "ninguna"
+        latest = parcels.latest_start_date
+        lines += [
+            f"  PARCELA (CRS {_crs_label(item.parcels_crs)}):",
+            f"    registros: {parcels.records}",
+            f"    no vigentes (FECHABAJA distinta de 99999999; fuera del resto): "
+            f"{parcels.not_current}",
+            f"    vigentes por TIPO: {kinds}",
+            f"    expediente abierto (FECHAALTA >= 30000000; vigentes, contadas también arriba): "
+            f"{parcels.pending}",
+            f"    artificio PARCELA = 09000 (vigentes; excluidas): {parcels.artifice_9000}",
+            f"    serie 9000 (vigentes, TIPO R, número > 9000): {parcels.series_9000}",
+            f"    serie 9000, superficie declarada (AREA): "
+            f"{_metric_or(item.parcels_crs, parcels.series_9000_declared_area_m2, 'm²')}",
+            f"    serie 9000, superficie geométrica (exteriores menos huecos): "
+            f"{_metric_or(item.parcels_crs, parcels.series_9000_geometry_area_m2, 'm²')}",
+            f"    serie 9000 con huecos: {parcels.series_9000_with_holes}",
+            f"    serie 9000 multiparte: {parcels.series_9000_multipart}",
+            "    FECHAALTA más reciente (vigentes, sin expediente abierto): "
+            + (str(latest) if latest is not None else "ninguna"),
+        ]
+    if item.lines is None:
+        lines.append("  ELEMLIN: sin capa")
+    else:
+        lines.append(f"  ELEMLIN (vigentes, por TTGGSS; CRS {_crs_label(item.lines_crs)}):")
+        if not item.lines:
+            lines.append("    ninguno")
+        for line_code in item.lines:
+            lines.append(
+                f"    {line_code.code} {line_code.description or NO_DESCRIPTION}: "
+                f"{line_code.count} elementos, "
+                f"{_metric_or(item.lines_crs, line_code.length_m, 'm')}"
+            )
+    labels = item.labels
+    if labels is None:
+        lines.append("  ELEMTEX: sin capa")
+    else:
+        lines.append(f"  ELEMTEX: {labels.total} rótulos vigentes")
+        for code, description, count in labels.by_code:
+            lines.append(f"    {code} {description or NO_DESCRIPTION}: {count}")
+        lines.append(
+            "    ejemplos (hasta 20; empiezan por un prefijo de camino o paraje y no llevan "
+            "dígitos):"
+        )
+        lines += [f"      - {text}" for text in labels.examples] or ["      ninguno"]
+        lines += [
+            f"    admitidos no impresos (pasan de 20 o repetidos): {labels.allowed_not_printed}",
+            f"    no impresos (prefijo fuera de la lista o con dígitos): {labels.not_printed}",
+            f"    con bytes no decodificables: {labels.undecodable}",
+        ]
+    comparison = item.comparison
+    if comparison is not None:
+        lines += ["  Comparación con la caché de #37 (serie 9000):", f"    {SHAPEFILE_CODE_NOTE}"]
+        if isinstance(comparison, ComparisonUnavailable):
+            lines.append(f"    no comparable: {comparison.reason}")
+        else:
+            lines += [
+                f"    teselas: {comparison.tiles}",
+                f"    INSPIRE, serie 9000 (número > 9000): {comparison.inspire_series_9000}",
+                f"    INSPIRE, número exactamente 9000 (fuera del casamiento): "
+                f"{comparison.inspire_artifice_9000}",
+                f"    Shapefile, serie 9000: {comparison.shapefile_series_9000}",
+                f"    coincidencias (misma referencia): {comparison.matched}",
+                f"    solo en el Shapefile: {comparison.only_shapefile}",
+                f"    solo en INSPIRE: {comparison.only_inspire}",
+                f"    diferencias de geometría > 1 m²: {comparison.geometry_differences}",
+                "    diferencia simétrica total: "
+                f"{_m(comparison.symmetric_difference_total_m2)} m²",
+                "    diferencia simétrica máxima: "
+                f"{_m(comparison.symmetric_difference_max_m2)} m²",
+                f"    superficie Shapefile (serie 9000): {_m(comparison.shapefile_area_m2)} m²",
+                f"    superficie INSPIRE (serie 9000): {_m(comparison.inspire_area_m2)} m²",
+            ]
+    return lines
+
+
+def format_cadastral_shapefile_report(report: CadastralShapefileReport) -> str:
+    """Texto de stdout. Por construcción solo lleva recuentos, superficies, longitudes,
+    códigos `TTGGSS`, rutas, fechas y rótulos ya filtrados."""
+    inventory = report.inventory
+    lines = [
+        SHAPEFILE_REPORT_HEADER,
+        "",
+        f"Entrada: {inventory.root}",
+        f"Unidades: {len(inventory.units)}",
+    ]
+    for unit in inventory.units:
+        generated = unit.generation_date.isoformat() if unit.generation_date else "desconocida"
+        lines += [
+            "",
+            f"Unidad {unit.path}",
+            f"  municipio: {unit.municipality_code or 'desconocido'}; "
+            f"tipo: {unit.kind or 'desconocido'}; fecha de generación: {generated}",
+        ]
+        lines += [_format_layer_summary(layer) for layer in unit.layers]
+    for item in report.municipalities:
+        lines += ["", *_format_municipality_report(item)]
+    problems = len(inventory.problems) + sum(len(i.problems) for i in report.municipalities)
+    lines += ["", f"Problemas: {problems}" + (" (detalle en stderr)" if problems else "")]
+    return "\n".join(lines)
+
+
+def _catastro_shapefile_informe(args: argparse.Namespace) -> int:
+    if args.comparar is not None and not args.municipio:
+        print("--comparar exige --municipio <código> (repetible).", file=sys.stderr)
+        return 1
+    codes = list(dict.fromkeys(args.municipio))
+    use_case = build_cadastral_shapefile_report(args.entrada, args.comparar, args.cache)
+    try:
+        report = use_case.execute(codes, compare=args.comparar is not None)
+    except ShapefileInputError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    print(format_cadastral_shapefile_report(report))
+    for problem in report.inventory.problems:
+        print(f"PROBLEMA: {problem}", file=sys.stderr)
+    for item in report.municipalities:
+        for problem in item.problems:
+            print(f"PROBLEMA {item.municipality_code}: {problem}", file=sys.stderr)
+    return 1 if report.has_problems else 0
 
 
 def build_network_priority_use_case(
@@ -3177,6 +3489,35 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     candidatos_parser.set_defaults(func=_candidatos_corte)
 
+    shapefile_parser = subparsers.add_parser(
+        "catastro-shapefile-informe",
+        help="Informe agregado de la descarga Shapefile de Catastro (uso interno, solo stdout, "
+        "sin red)",
+    )
+    shapefile_parser.add_argument(
+        "--entrada", type=Path, required=True, help="Carpeta o .zip de la descarga"
+    )
+    shapefile_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código de Catastro de 5 dígitos (repetible): recuentos de PARCELA, ELEMLIN y ELEMTEX",
+    )
+    shapefile_parser.add_argument(
+        "--comparar",
+        type=Path,
+        default=None,
+        help="Caché cruda de Catastro de #37 (p. ej. data/raw/catastro); exige --municipio",
+    )
+    shapefile_parser.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("data/raw"),
+        help="Caché cruda del límite del IGN (solo con --comparar)",
+    )
+    shapefile_parser.set_defaults(func=_catastro_shapefile_informe)
+
     prioridad_parser = subparsers.add_parser(
         "prioridad-red",
         help="Prioridad de red (conectividad) de los candidatos a corte, en un fichero interno "
@@ -3251,6 +3592,34 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de salida de los ficheros internos <codigo_ine>.geojson",
     )
     estrechamiento_parser.set_defaults(func=_estrechamiento_via_pecuaria)
+
+    anchuras_parser = subparsers.add_parser(
+        "anchuras-legales",
+        help="Asocia la anchura legal curada (órdenes del BOE) con los tramos de vías "
+        "pecuarias de la IDEM y la imprime; no escribe nada",
+    )
+    anchuras_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible); uno fuera del ámbito falla ese municipio",
+    )
+    anchuras_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    anchuras_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/vias_pecuarias"),
+        help="Directorio del dato curado <ine>/anchuras.json",
+    )
+    anchuras_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    anchuras_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo desde la caché cruda de IGN e IDEM"
+    )
+    anchuras_parser.set_defaults(func=_anchuras_legales)
 
     ocupacion_parser = subparsers.add_parser(
         "ocupacion-franja",

@@ -1723,6 +1723,62 @@ Implementación de la fuente verificada en #216 (sección «SIGPAC de la Comunid
 
 - La cifra de 28043 coincide con la de #216 (21.633). El código `FF` de Valdelaguna no está en la tabla de #216; su significado no se ha leído en esta pasada (`pendiente`) y #241 decide qué hace con él. El test `[integración]` de CA9 (`test_historia_239.py`, `red`) pasó con la red real el 2026-11-29.
 
+## Anchura legal curada de las vías pecuarias (historia #283)
+
+Dato curado en `curated/vias_pecuarias/<ine>/anchuras.json` (ADR 0073): la transcripción de las cuatro disposiciones de «Órdenes de clasificación leídas en el BOE — historia #281» (más arriba), con su orden, su estado y su procedencia (BOE, PDF, fecha de descarga 2026-11-27, condiciones de reutilización del BOE, uso interno). Ficheros: 28052, 28170 y 28180. Los otros cuatro municipios del ámbito no tienen fichero: «sin orden localizada en las fuentes consultadas» (#282, #284).
+
+- **Comprobado contra la imagen del PDF** (2026-11-29, `tests/fixtures/caminos/boe_BOE-A-*.pdf` leídos con la herramienta de PDF): los nombres de las 17 vías y las 20 anchuras, la frase de deslinde de Chinchón, Villarejo 1969 y Villaconejos, y su ausencia en la modificación de Villarejo de 1974. La imagen de Chinchón dice «Vereda de Molincaldo» (la IDEM dice «Vereda del Molino Caido»); la de Villarejo 1969, «Vereda del Cañuelo» (el texto extraído dice «Cañweio»).
+- **Estados**: 17 `pendiente_de_deslinde`, 1 `fijada_en_orden` (Vereda de las Asperillas, primer tramo, 33,43 m, modificación de 1974), 1 `variable_con_minimo` (Colada Toledana, mínimo 6 m) y 1 `sin_anchura_en_orden` (Vereda de las Asperillas, segundo tramo). Las superficies de los abrevaderos y descansaderos de Chinchón no entran.
+- **Asociación con la IDEM** (comando `anchuras-legales`, nombre normalizado y tramo exactos, sin parecido aproximado). Resultado del pipeline real (adapter + recorte de #36 + asociación) sobre las fixtures `wfs_getfeature_bbox_municipio_<ine>.xml`, 2026-11-29; coincide con el oráculo del diseño:
+
+| Municipio | casada | ambigua | sin_casar | huerfana |
+| --- | --- | --- | --- | --- |
+| 28052 Chinchón | 9 | 0 | 7 | 3 |
+| 28170 Villaconejos | 2 | 0 | 0 | 0 |
+| 28180 Villarejo de Salvanés | 4 | 0 | 0 | 2 |
+| 28043 Colmenar de Oreja (sin orden) | 0 | 0 | 15 | 0 |
+| 28013 Aranjuez (sin orden) | 0 | 0 | 19 | 0 |
+| 28019 Belmonte de Tajo (sin orden) | 0 | 0 | 0 | 0 |
+| 28157 Valdelaguna (sin orden) | 0 | 0 | 0 | 0 |
+
+- **No casadas en Chinchón**: los 4 `Abrevadero-Descansadero` (anejos: la orden da superficie, no anchura) y 3 sin coincidencia: «Vereda del Molino Caido» y «Senda Galiana o Cañada de las Merinas», tramos 1º y 2º. Huérfanas: «Cañada Galiana», tramos 1 y 2, y «Vereda de Molincaldo». En Villarejo, huérfanas «Vereda de las Esperillas» (orden de 1969) y «Colada Toledana» (la IDEM solo trae una «Vereda Toledana» con otro `CD_MUNI`, que no se asocia); «Vereda de las Asperillas» casa con la modificación de 1974 por nombre exacto.
+- **Hallazgo, sin corregir aquí**: «Cañada Galiana» / «Senda Galiana o Cañada de las Merinas» y «Molincaldo» / «Molino Caido» no casan por nombre exacto. Una tabla de equivalencias curada con revisión humana sería otra historia. No se ajustó ningún nombre para que casen.
+- `Abrevadero-Descansadero` entra en la tabla de papeles como `anejo` (los 4 tramos reales de Chinchón). `Colada-Abrevadero` (solo 28132, fuera del ámbito) no entra.
+- La anchura es dato de la orden: no prueba ninguna ocupación ni que el camino exista hoy con esa anchura. No se publica (uso interno) y el comando no escribe ningún fichero.
+
+## Cartografía vectorial en Shapefile (Catastro, historia #299)
+
+Historia #299 (feature #298, ADR 0075). Misma fuente que #37 (Catastro) con un mecanismo nuevo: la descarga por provincia de la Sede Electrónica. Exige certificado o Cl@ve y la acepta solo el fundador; vive en `data/raw/catastro_shapefile/` (fuera de git) y es de **uso interno**: «Licencia de descarga de productos catastrales» (DGC, 2011), la misma que se resume arriba para los servicios de datos no protegidos (sin difusión de la información original). Lleva referencias catastrales en `REFCAT`, `PCAT1`/`PCAT2` y en `MASA` + `PARCELA`. Ningún agente la puede abrir. Estado de toda la sección: **pendiente de verificar con la descarga**.
+
+Documentos leídos el 2026-11-29 (texto extraído con `pypdf`; las citas se copian de ese texto):
+
+- «Modelo de datos de cartografía vectorial (formato Shapefile)», versión 2.0 (27-06-2014), 23 páginas: https://www.catastro.hacienda.gob.es/ayuda/manual_descriptivo_shapefile.pdf
+- «Descargas de Cartografía en Formato Shapefile. Manual del Usuario», versión 1.2 (28-12-2023), 12 páginas: https://www.catastro.hacienda.gob.es/ayuda/manual_descargas_shapefile.pdf
+
+Lo que dicen los documentos (`leído`, no comprobado con una descarga):
+
+- **Entrega** (manual de descarga, pp. 8-12): por provincia y tipo, «Urbana sin historia» o «Rústica sin historia». El ZIP de petición se llama `<fecha y hora>_PETICION_DESCARGA_SHA.zip` y contiene ficheros como `40_UA_23062023_SHP.zip` (provincia, `UA`/`RA`, fecha de generación `DDMMAAAA`, `SHP`). «Se genera una carpeta por municipio». Se actualizan «la primera semana de febrero y la primera semana de agosto». Recomienda 7-Zip para descomprimir. El manual **no** habla de volúmenes partidos (`.z01`); el comando los trata como problema por si aparecen.
+- **Tablas** (modelo, pp. 5-12): 14 con descripción de campos (`ALTIPUN`, `CARVÍA`, `CONSTRU`, `EJES`, `ELEMLIN`, `ELEMPUN`, `ELEMTEX`, `ERRLIN`, `HOJAS`, `LIMITES`, `MAPA`, `MASA`, `PARCELA`, `SUBPARCE`).
+- **`PARCELA`** (p. 11): `NINTERNO, MAPA, DELEGACIO, MUNICIPIO, MASA, HOJA, TIPO, PARCELA, REFCAT, COORX, COORY, VÍA, NUMERO, NUMERODUP, NUMSYMBOL, AREA, FECHAALTA, FECHABAJA, PCAT1, PCAT2`. Sin campo de titularidad. `TIPO`: U, R, D y X («Domínio público y ajustes topográficos (parcela 09000)»).
+- **Parcelas `09000`** (p. 5): «no existen en realidad y son un artificio necesario dentro del sistema de información geográfica catastral para conseguir la continuidad de la cartografía rústica. Deben ser ignoradas». Lo mismo para `SUBPARCE`.
+- **Clase de cultivo** (p. 2, control de versiones): la v2.0 elimina la descripción de «Rucultivo y Rusubparcela», cuyos datos «se suministran el el formato CAT». `SUBPARCE` no trae la clase `VT`, así que el Shapefile **no reproduce el filtro de #37**; la comparación es de la serie de números > 9000, no de caminos.
+- **`ELEMLIN`, `ELEMTEX`, `EJES`** (pp. 7-8): sin `DELEGACIO` ni `MUNICIPIO`; el municipio sale de la carpeta. `ELEMTEX.ROTULO` es texto de 32 caracteres. Anexo II (pp. 16-21): `060402` «Margen de Camino, vía pecuaria», `060404` «Eje de Camino, vía pecuaria», `030102` «Curso fluvíal» (sic), `189803` «Texto de camino», `189203` «Texto de parajes y comarcas», `189401` «Texto de número de policía parcela».
+- **Historia** (anexo III, pp. 22-23): `FECHAALTA`/`FECHABAJA` numéricas `AAAAMMDD`; un elemento vigente tiene `FECHABAJA = 99999999`; mientras un expediente no se cierra, «los cambios que se realizan tienen sumados mil años a la fecha real» (`FECHAALTA = 3AAAMMDD`).
+
+Pendiente de verificar con la descarga (el comando lo informa):
+
+| Dato | Estado | Cómo lo dice el informe |
+|---|---|---|
+| CRS de cada capa (¿EPSG:25830?) | `pendiente` | CRS del `.prj` y EPSG reconocido por capa |
+| Estructura de carpetas dentro del ZIP | `pendiente` | ruta de cada unidad (`a.zip!/b/c`) |
+| Codificación de los `.dbf` | `pendiente` | `.cpg`, byte de idioma o «asumido» por capa |
+| Presencia de `.prj`, `.cpg`, `.shx` | `pendiente` | «faltan:» por capa |
+| Si «sin historia» deja todo con `FECHABAJA = 99999999` | `asumido` | «no vigentes» de `PARCELA` |
+| Si las parcelas `09000` aparecen también en INSPIRE (pregunta 5 de #298) | `pendiente` | «INSPIRE, número exactamente 9000» con `--comparar` |
+| Coincidencia de la serie > 9000 con la caché de #37 | `pendiente` | sección de comparación |
+
+Cómo verificarlo: `catastro-shapefile-informe` (en local, solo stdout, sin red; ver CLAUDE.md), con `--municipio 28043` y `--comparar data/raw/catastro`. El fundador pega el informe en #299 y se anota aquí; los rótulos de ejemplo se revisan antes de pegarlos.
+
 ## Hojas de renovación del Catastro: lectura de la imagen, localizador de cruces y datum (historia #307, ADR 0074)
 
 Piezas de lectura de las hojas de la 2.ª y la 3.ª renovación (sección «Catastro histórico de rústica», más arriba, que no cambia). **Solo uso interno**: la imagen de trabajo va a `data/derived/catastro_historico/<ine>/trabajo/<sha256>.jpg`, nunca a `site/` ni a git. Las fixtures (`tests/fixtures/catastro_historico_cuadricula/`) son **sintéticas**: una rejilla inventada, sin nada del Catastro. Los agentes no leen las hojas reales; qué traen de verdad (¿un único JPEG `DCTDecode`?) lo dirá la primera pasada local de #308 (riesgo R1 del diseño: si no es DCT, `extraer` falla nombrando el motivo y otra historia decide).

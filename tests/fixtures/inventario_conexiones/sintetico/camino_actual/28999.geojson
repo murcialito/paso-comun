@@ -1,0 +1,75 @@
+{
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.469106,
+      40.073316
+     ],
+     [
+      -3.466175,
+      40.073327
+     ],
+     [
+      -3.463243,
+      40.073339
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "28999-L1",
+   "properties": {
+    "fecha_dato": "2020-01-01",
+    "nombre": "Camino sintético con nombre",
+    "procedencia": {
+     "fuente": "sintetico",
+     "licencia": "sintético",
+     "redistribucion": "publicable"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       -3.469137,
+       40.07782
+      ],
+      [
+       -3.466792,
+       40.07783
+      ]
+     ],
+     [
+      [
+       -3.465619,
+       40.077834
+      ],
+      [
+       -3.463273,
+       40.077844
+      ]
+     ]
+    ],
+    "type": "MultiLineString"
+   },
+   "id": "28999-L2",
+   "properties": {
+    "fecha_dato": "2020-01-01",
+    "nombre": null,
+    "procedencia": {
+     "fuente": "sintetico",
+     "licencia": "sintético",
+     "redistribucion": "publicable"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  }
+ ],
+ "type": "FeatureCollection"
+}

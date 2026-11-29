@@ -1,0 +1,1239 @@
+{
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.484677,
+      40.064508
+     ],
+     [
+      -3.484672,
+      40.064454
+     ],
+     [
+      -3.484679,
+      40.06443
+     ],
+     [
+      -3.484635,
+      40.064384
+     ],
+     [
+      -3.484574,
+      40.064359
+     ],
+     [
+      -3.484123,
+      40.064285
+     ],
+     [
+      -3.483947,
+      40.064256
+     ],
+     [
+      -3.483777,
+      40.064227
+     ],
+     [
+      -3.482858,
+      40.064012
+     ],
+     [
+      -3.481978,
+      40.063838
+     ],
+     [
+      -3.481274,
+      40.063714
+     ],
+     [
+      -3.48073,
+      40.063603
+     ],
+     [
+      -3.480125,
+      40.063462
+     ],
+     [
+      -3.479734,
+      40.063354
+     ],
+     [
+      -3.479233,
+      40.063242
+     ],
+     [
+      -3.478667,
+      40.06313
+     ],
+     [
+      -3.478095,
+      40.063023
+     ],
+     [
+      -3.477639,
+      40.062932
+     ],
+     [
+      -3.477193,
+      40.062816
+     ],
+     [
+      -3.47661,
+      40.062653
+     ],
+     [
+      -3.476175,
+      40.062541
+     ],
+     [
+      -3.475675,
+      40.062451
+     ],
+     [
+      -3.47535,
+      40.062384
+     ],
+     [
+      -3.474971,
+      40.062373
+     ],
+     [
+      -3.474819,
+      40.062381
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430189506",
+   "properties": {
+    "fecha_dato": "2024-11-29",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.484355,
+      40.064742
+     ],
+     [
+      -3.484019,
+      40.065003
+     ],
+     [
+      -3.484055,
+      40.065143
+     ],
+     [
+      -3.484176,
+      40.065429
+     ],
+     [
+      -3.484341,
+      40.065812
+     ],
+     [
+      -3.484434,
+      40.066098
+     ],
+     [
+      -3.484414,
+      40.066166
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430189520",
+   "properties": {
+    "fecha_dato": "2024-11-29",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.484677,
+      40.064508
+     ],
+     [
+      -3.484355,
+      40.064742
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430189659",
+   "properties": {
+    "fecha_dato": "2024-11-29",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.484355,
+      40.064742
+     ],
+     [
+      -3.484177,
+      40.064802
+     ],
+     [
+      -3.483998,
+      40.064779
+     ],
+     [
+      -3.483617,
+      40.064997
+     ],
+     [
+      -3.482887,
+      40.065652
+     ],
+     [
+      -3.482581,
+      40.065914
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430189660",
+   "properties": {
+    "fecha_dato": "2024-11-29",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.48725,
+      40.05718
+     ],
+     [
+      -3.487237,
+      40.057178
+     ],
+     [
+      -3.487012,
+      40.057146
+     ],
+     [
+      -3.486859,
+      40.057084
+     ],
+     [
+      -3.486705,
+      40.056922
+     ],
+     [
+      -3.486505,
+      40.056788
+     ],
+     [
+      -3.486081,
+      40.056609
+     ],
+     [
+      -3.485822,
+      40.056412
+     ],
+     [
+      -3.485563,
+      40.05626
+     ],
+     [
+      -3.485246,
+      40.056181
+     ],
+     [
+      -3.484988,
+      40.056182
+     ],
+     [
+      -3.484169,
+      40.056365
+     ],
+     [
+      -3.482023,
+      40.056374
+     ],
+     [
+      -3.480604,
+      40.056371
+     ],
+     [
+      -3.479302,
+      40.056295
+     ],
+     [
+      -3.478821,
+      40.056243
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430205496",
+   "properties": {
+    "fecha_dato": "2017-03-17",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.487503,
+      40.06058
+     ],
+     [
+      -3.487499,
+      40.060585
+     ],
+     [
+      -3.48738,
+      40.060704
+     ],
+     [
+      -3.486673,
+      40.060964
+     ],
+     [
+      -3.485435,
+      40.061351
+     ],
+     [
+      -3.484533,
+      40.061472
+     ],
+     [
+      -3.484083,
+      40.061498
+     ],
+     [
+      -3.483701,
+      40.061521
+     ],
+     [
+      -3.483525,
+      40.06153
+     ],
+     [
+      -3.483015,
+      40.061565
+     ],
+     [
+      -3.482049,
+      40.061717
+     ],
+     [
+      -3.481521,
+      40.061692
+     ],
+     [
+      -3.481216,
+      40.061603
+     ],
+     [
+      -3.480323,
+      40.061988
+     ],
+     [
+      -3.479601,
+      40.062271
+     ],
+     [
+      -3.479305,
+      40.062401
+     ],
+     [
+      -3.478887,
+      40.06265
+     ],
+     [
+      -3.478791,
+      40.062719
+     ],
+     [
+      -3.478739,
+      40.062763
+     ],
+     [
+      -3.478698,
+      40.062842
+     ],
+     [
+      -3.478687,
+      40.062863
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430210541",
+   "properties": {
+    "fecha_dato": "2017-03-17",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.485138,
+      40.064109
+     ],
+     [
+      -3.485127,
+      40.064263
+     ],
+     [
+      -3.484915,
+      40.064383
+     ],
+     [
+      -3.484744,
+      40.064476
+     ],
+     [
+      -3.484677,
+      40.064508
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430211729",
+   "properties": {
+    "fecha_dato": "2026-02-13",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.501686,
+      40.058491
+     ],
+     [
+      -3.501478,
+      40.058463
+     ],
+     [
+      -3.501232,
+      40.058473
+     ],
+     [
+      -3.500799,
+      40.058619
+     ],
+     [
+      -3.50074,
+      40.058601
+     ],
+     [
+      -3.500627,
+      40.058573
+     ],
+     [
+      -3.500599,
+      40.058566
+     ],
+     [
+      -3.500458,
+      40.05853
+     ],
+     [
+      -3.500035,
+      40.058424
+     ],
+     [
+      -3.499367,
+      40.058454
+     ],
+     [
+      -3.498159,
+      40.058351
+     ],
+     [
+      -3.496223,
+      40.058143
+     ],
+     [
+      -3.495965,
+      40.058153
+     ],
+     [
+      -3.495638,
+      40.058317
+     ],
+     [
+      -3.494798,
+      40.058888
+     ],
+     [
+      -3.494732,
+      40.058932
+     ],
+     [
+      -3.494704,
+      40.058952
+     ],
+     [
+      -3.494599,
+      40.059024
+     ],
+     [
+      -3.493643,
+      40.059677
+     ],
+     [
+      -3.49328,
+      40.059859
+     ],
+     [
+      -3.491943,
+      40.059819
+     ],
+     [
+      -3.491603,
+      40.059776
+     ],
+     [
+      -3.491285,
+      40.059588
+     ],
+     [
+      -3.490637,
+      40.059086
+     ],
+     [
+      -3.490055,
+      40.058678
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430216253",
+   "properties": {
+    "fecha_dato": "2022-09-13",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.49583,
+      40.065827
+     ],
+     [
+      -3.495741,
+      40.065816
+     ],
+     [
+      -3.495508,
+      40.065785
+     ],
+     [
+      -3.493101,
+      40.065383
+     ],
+     [
+      -3.492482,
+      40.065275
+     ],
+     [
+      -3.492159,
+      40.065194
+     ],
+     [
+      -3.491349,
+      40.064991
+     ],
+     [
+      -3.491337,
+      40.064988
+     ],
+     [
+      -3.490687,
+      40.064888
+     ],
+     [
+      -3.490661,
+      40.064884
+     ],
+     [
+      -3.489828,
+      40.064764
+     ],
+     [
+      -3.489441,
+      40.064648
+     ],
+     [
+      -3.489224,
+      40.064609
+     ],
+     [
+      -3.488582,
+      40.06447
+     ],
+     [
+      -3.488226,
+      40.064423
+     ],
+     [
+      -3.488191,
+      40.064418
+     ],
+     [
+      -3.487804,
+      40.064353
+     ],
+     [
+      -3.487799,
+      40.064352
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430223889",
+   "properties": {
+    "fecha_dato": "2017-03-17",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.487367,
+      40.042196
+     ],
+     [
+      -3.487468,
+      40.04224
+     ],
+     [
+      -3.487527,
+      40.042352
+     ],
+     [
+      -3.487471,
+      40.042576
+     ],
+     [
+      -3.487159,
+      40.043208
+     ],
+     [
+      -3.487,
+      40.044037
+     ],
+     [
+      -3.486969,
+      40.044614
+     ],
+     [
+      -3.487019,
+      40.045037
+     ],
+     [
+      -3.487027,
+      40.046118
+     ],
+     [
+      -3.486958,
+      40.046362
+     ],
+     [
+      -3.486899,
+      40.046555
+     ],
+     [
+      -3.486892,
+      40.046581
+     ],
+     [
+      -3.48689,
+      40.046587
+     ],
+     [
+      -3.486852,
+      40.04671
+     ],
+     [
+      -3.486809,
+      40.046849
+     ],
+     [
+      -3.48681,
+      40.046903
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430224647",
+   "properties": {
+    "fecha_dato": "2017-03-17",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.489626,
+      40.060388
+     ],
+     [
+      -3.489938,
+      40.059702
+     ],
+     [
+      -3.490052,
+      40.05926
+     ],
+     [
+      -3.490055,
+      40.058678
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430233668",
+   "properties": {
+    "fecha_dato": "2017-03-17",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.490055,
+      40.058678
+     ],
+     [
+      -3.48987,
+      40.058386
+     ],
+     [
+      -3.48942,
+      40.058187
+     ],
+     [
+      -3.489171,
+      40.058071
+     ],
+     [
+      -3.488625,
+      40.057996
+     ],
+     [
+      -3.487505,
+      40.058112
+     ],
+     [
+      -3.487324,
+      40.058181
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430233669",
+   "properties": {
+    "fecha_dato": "2017-03-17",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.486554,
+      40.050481
+     ],
+     [
+      -3.486558,
+      40.050462
+     ],
+     [
+      -3.486569,
+      40.050415
+     ],
+     [
+      -3.486701,
+      40.049823
+     ],
+     [
+      -3.486759,
+      40.049624
+     ],
+     [
+      -3.486772,
+      40.049605
+     ],
+     [
+      -3.486944,
+      40.049353
+     ],
+     [
+      -3.486944,
+      40.049344
+     ],
+     [
+      -3.48696,
+      40.049234
+     ],
+     [
+      -3.486964,
+      40.049211
+     ],
+     [
+      -3.486967,
+      40.049191
+     ],
+     [
+      -3.486942,
+      40.049065
+     ],
+     [
+      -3.486881,
+      40.048759
+     ],
+     [
+      -3.486789,
+      40.047336
+     ],
+     [
+      -3.4868,
+      40.047121
+     ],
+     [
+      -3.48681,
+      40.046903
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430235762",
+   "properties": {
+    "fecha_dato": "2017-03-17",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.48681,
+      40.046903
+     ],
+     [
+      -3.486794,
+      40.046895
+     ],
+     [
+      -3.486755,
+      40.046873
+     ],
+     [
+      -3.48672,
+      40.046854
+     ],
+     [
+      -3.486515,
+      40.046856
+     ],
+     [
+      -3.486235,
+      40.046858
+     ],
+     [
+      -3.485674,
+      40.046863
+     ],
+     [
+      -3.484318,
+      40.046874
+     ],
+     [
+      -3.484184,
+      40.046914
+     ],
+     [
+      -3.483925,
+      40.046865
+     ],
+     [
+      -3.483799,
+      40.046841
+     ],
+     [
+      -3.483378,
+      40.046826
+     ],
+     [
+      -3.483268,
+      40.046822
+     ],
+     [
+      -3.483183,
+      40.046836
+     ],
+     [
+      -3.482508,
+      40.046948
+     ],
+     [
+      -3.480541,
+      40.047389
+     ],
+     [
+      -3.479628,
+      40.047546
+     ],
+     [
+      -3.479336,
+      40.047646
+     ],
+     [
+      -3.479207,
+      40.047746
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430235763",
+   "properties": {
+    "fecha_dato": "2017-03-17",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.491283,
+      40.05172
+     ],
+     [
+      -3.491267,
+      40.051717
+     ],
+     [
+      -3.490542,
+      40.051602
+     ],
+     [
+      -3.490181,
+      40.051589
+     ],
+     [
+      -3.489866,
+      40.051727
+     ],
+     [
+      -3.489157,
+      40.05195
+     ],
+     [
+      -3.488956,
+      40.052028
+     ],
+     [
+      -3.488791,
+      40.052093
+     ],
+     [
+      -3.488415,
+      40.052239
+     ],
+     [
+      -3.487864,
+      40.052377
+     ],
+     [
+      -3.487479,
+      40.052517
+     ],
+     [
+      -3.487109,
+      40.052652
+     ],
+     [
+      -3.487017,
+      40.052659
+     ],
+     [
+      -3.486964,
+      40.052662
+     ],
+     [
+      -3.486893,
+      40.052667
+     ],
+     [
+      -3.486863,
+      40.052669
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430236321",
+   "properties": {
+    "fecha_dato": "2017-03-17",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.486863,
+      40.052669
+     ],
+     [
+      -3.48623,
+      40.052751
+     ],
+     [
+      -3.485961,
+      40.052898
+     ],
+     [
+      -3.485435,
+      40.053125
+     ],
+     [
+      -3.485432,
+      40.053127
+     ],
+     [
+      -3.485028,
+      40.053341
+     ],
+     [
+      -3.484444,
+      40.053597
+     ],
+     [
+      -3.483953,
+      40.053766
+     ],
+     [
+      -3.483716,
+      40.053847
+     ],
+     [
+      -3.483223,
+      40.054057
+     ],
+     [
+      -3.482856,
+      40.054308
+     ],
+     [
+      -3.48242,
+      40.054535
+     ],
+     [
+      -3.482058,
+      40.05468
+     ],
+     [
+      -3.48125,
+      40.054882
+     ],
+     [
+      -3.480619,
+      40.055101
+     ],
+     [
+      -3.479743,
+      40.055636
+     ],
+     [
+      -3.479031,
+      40.05599
+     ],
+     [
+      -3.478821,
+      40.056243
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "280430236322",
+   "properties": {
+    "fecha_dato": "2017-03-17",
+    "nombre": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-27",
+     "fuente": "ign-roadlink",
+     "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+     "redistribucion": "publicable",
+     "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+    },
+    "tipo": null
+   },
+   "type": "Feature"
+  }
+ ],
+ "properties": {
+  "atribucion": "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional",
+  "aviso": "cartografía informativa",
+  "capa": "camino_actual",
+  "municipio": "28043",
+  "nombre_municipio": "Colmenar de Oreja",
+  "procedencia": {
+   "fecha_descarga": "2026-11-27",
+   "fuente": "ign-roadlink",
+   "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+   "redistribucion": "publicable",
+   "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+  }
+ },
+ "type": "FeatureCollection"
+}

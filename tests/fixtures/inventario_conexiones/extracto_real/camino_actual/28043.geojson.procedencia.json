@@ -1,0 +1,23 @@
+{
+ "atribucion": "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional",
+ "aviso": "cartografía informativa",
+ "capa": "camino_actual",
+ "fecha_descarga": "2026-11-27",
+ "fuente": "ign-roadlink",
+ "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
+ "municipio": "28043",
+ "procedencia_limite": {
+  "fecha_descarga": "2026-11-27",
+  "fuente": "ign_unidades_administrativas",
+  "licencia": "CC BY 4.0 ign.es",
+  "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
+ },
+ "redistribucion": "publicable",
+ "transformacion": {
+  "crs_destino": "EPSG:4326",
+  "crs_origen": "EPSG:25830",
+  "decimales": 6,
+  "simplificacion": null
+ },
+ "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+}

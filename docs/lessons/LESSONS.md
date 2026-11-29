@@ -1211,6 +1211,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un test que compara la ficha de un tramo con «cómo se veía antes» (`H178 CA5`) debe pasar al render de referencia el mismo campo nuevo del modelo (`revision`), o falla por un párrafo que ahora sí sale.
   - **Aplica a**: implementación (tests del visor).
 
+## [2026-11-29] Historia #283 — Anchura legal curada de las vías pecuarias
+
+- **Lección**: un comentario del fundador posterior al diseño puede pedir algo que el diseño no recoge (aquí, la categoría «sobrante/innecesaria» por tramo, del 28-11, frente a un diseño fechado el 27-11). Antes de ampliar un formato cerrado por cuenta propia, comprobar en la fuente primaria si el caso existe en los datos de la historia: en la imagen de las cuatro órdenes, todas las vías van bajo «Vías pecuarias necesarias», así que el campo no tenía ningún valor real que guardar. Se deja escrito en el ADR y en la PR, con lo comprobado, y se propone como historia aparte en vez de inventar un campo.
+  - **Aplica a**: implementación (comparar fechas de comentarios y diseño; leer la issue entera) | refinador y arquitecto (al refinar, citar los comentarios posteriores que cambian el diseño o decir por qué no entran).
+- **Lección**: una regla «ningún texto del módulo dice X» se prueba sobre el código fuente de cada módulo nuevo y sobre la salida real del comando, no solo sobre la función que redacta. Los docstrings también cuentan: el borrador del ADR usaba la palabra prohibida para explicar que no se usa, y copiarlo al docstring habría roto el test.
+  - **Aplica a**: implementación | revisión (tests de vocabulario prohibido).
+
 ## [2026-11-29] Historia #354 — Publicar la zona de servidumbre de los cauces
 
 - **Lección**: el diseño llevaba el ADR «0068», pero en `main` ya estaban el 0068 y el 0069 y una PR abierta (#358) traía el 0070. Mira `git ls-tree origin/main docs/adr/` y los `docs/adr/` de las PR abiertas (`gh pr list --json files`) justo antes de numerar; el ADR deja constancia de la renumeración.
@@ -1228,6 +1235,22 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un test que crea dos ficheros cuyo nombre solo cambia en mayúsculas (`revisora-a.json` y `Revisora-A.json`) solo vale en un disco que las distingue (Linux, el CI). En macOS (APFS por defecto) el segundo sobrescribe al primero y el test falla con otro error. Esos tests comprueban antes el disco con una sonda (`x` frente a `X`) y se saltan con el motivo si no las distingue. Para comprobar que siguen pasando en local, se crea un volumen temporal con `hdiutil create -fs "Case-sensitive APFS"` y se usa como `--basetemp`.
   - **Causa**: `test_dos_ficheros_de_la_misma_revisora_sin_candidato_comun` (#237) fallaba en el Mac del fundador y pasaba en el CI.
   - **Aplica a**: implementación (tests de lectores de `curated/` por nombre de fichero).
+
+## [2026-11-29] Historia #292 — Conexiones de un tramo con las capas publicadas
+
+- **Lección**: la red del IGN publicada trae líneas degeneradas (la primera feature de `camino_actual/28043.geojson` son dos puntos iguales). Un criterio de dirección sobre «el segmento más cercano» divide por su longitud y falla con cero. Antes de medir ángulos sobre datos reales, ignora los segmentos de longitud cero en la dirección, pero no rechaces el elemento: rechazarlo tumbaría la lectura de todo el municipio. Pasa el lector por los siete municipios publicados antes de fijar su contrato.
+  - **Aplica a**: implementación y arquitecto (geometría sobre `site/datos/`).
+- **Lección**: un umbral angular «inclusivo» comparado con `cos(30°)` falla justo en 30° con coordenadas UTM de seis cifras. Las piezas salen de restar números grandes y el coseno se desvía ~1e-11, así que un margen de 1e-12 no basta. Hace falta 1e-9, que son 2e-9 rad. Prueba la frontera con coordenadas reales (X ≈ 460000), no con el origen.
+  - **Aplica a**: implementación (umbrales de ángulo y distancia en EPSG:25830).
+- **Lección**: con la condición de dirección, dos piezas de la misma vía que se tocan pierden coincidencia en la unión, porque allí el borde más cercano es la tapa, que es perpendicular. Dos franjas de 20 m que suman 400 m dan «unos 380 m». Los tests de grupos de vías deben usar piezas que se toquen, y el límite va en el ADR.
+  - **Aplica a**: arquitecto e implementación (medidas por muestreo sobre franjas).
+- **Lección**: reincidencia con la numeración de ADR (#168, #212, #239, #354). El diseño decía 0072, `main` ya lo tenía y dos PR abiertas traían el 0073. Una de ellas (#374) también traía un 0072 que choca con `main`. `gh pr list --state open --json number,files` justo antes de numerar.
+## [2026-11-29] Historia #299 — Informe de la descarga Shapefile de Catastro
+
+- **Lección**: un diseño que resume un documento puede traer un dato que el documento no dice. El de #299 daba por hecho que la descarga llega «a veces partida en volúmenes `.z01`»; el manual de descarga v1.2 no lo menciona (solo recomienda 7-Zip). Antes de copiar a `REGISTRY.md` un hecho del diseño, se busca en el texto extraído del PDF; si no está, se anota como no leído y el código lo trata solo por precaución.
+  - **Aplica a**: arquitecto (citar la página de cada hecho) | implementación (contrastar cada hecho con el documento primario antes de registrarlo).
+- **Lección**: `uv run pytest -m acceptance` escrito tal cual ya no cabe en el límite de 30 minutos de una llamada de Bash del agente, porque incluye los `[integración]`/`red` contra servicios en vivo (lección de #83). Se ejecuta `-m "acceptance and not integration"` y se dice en la PR que la forma literal se cortó por tiempo.
+  - **Aplica a**: implementación (paso 6 del desarrollador).
 ## [2026-11-29] Historia #355 — una capa nueva del visor toca más tests de los que nombra la issue
 
 - **Lección**: añadir una capa al visor rompe, además de `test_historia_85`, los recuentos de `test_historia_165` (reglas `.pc-muestra--*`), `test_historia_166` (`<li>` del panel, controles nativos) y la copia fiel `site/css/tokens.css` ↔ `docs/design-system/site/css/tokens.css` (`test_historia_114` CA4: se editan a la vez). Si un test de la capa anterior (#226) compara con `deepEqual` las capas con `ocultarSiAusente`, hay que ajustarlo mínimamente (filtrar por su id): «sin cambios» no es posible con una segunda capa que use la misma bandera.
