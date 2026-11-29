@@ -336,7 +336,17 @@ def test_ca1_trazado_de_minuta_ida_y_vuelta_en_postgis(db_connection: psycopg.Co
     conserva su tipo de documento, su año y su procedencia, y no se confunde con `mtn50` ni
     con `planimetria`. [integración: PostGIS de CI]"""
     repository = PostgisHistoricTrailRepository(db_connection)
-    trail = _minuta_trail()
+    # La tabla `historic_trail` de #19 no guarda la marca de redistribución: al leer sale
+    # la de por defecto (`INTERNAL_ONLY`, ADR 0036), como en `test_historia_19`. La ida y
+    # vuelta se compara con esa marca; la del resto de la procedencia, campo a campo.
+    trail = _minuta_trail(
+        provenance=Provenance(
+            source=MINUTA_SOURCE,
+            url=MINUTA_URL,
+            retrieved_at=date(2026, 11, 27),
+            license=IGN_HISTORIC_LICENSE,
+        )
+    )
     try:
         repository.save_proposal(trail)
         read = repository.get(trail.identifier)
