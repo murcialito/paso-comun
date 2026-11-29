@@ -20,6 +20,7 @@ from parcel_intel.adapters.cut_candidate_files import (
 from parcel_intel.adapters.discrepancy_files import GeoJsonDiscrepancyWriter
 from parcel_intel.application.detect_cut_candidates import DetectCutCandidatesUseCase
 from parcel_intel.cli import main
+from parcel_intel.domain.cut_method import CUT_METHOD
 from parcel_intel.ports.errors import CutCandidateFileError
 from tests.adapters.cut_candidate_files.support import (
     PerMunicipalityReports,
@@ -74,7 +75,7 @@ def test_ca1_el_escritor_guarda_una_featurecollection_en_25830(tmp_path: Path) -
     assert props["confianza"] == candidate.confidence
     assert props["senales"] and props["evidencia"]
     top = data["properties"]
-    assert top["metodo"] == "candidato_corte@1"
+    assert top["metodo"] == f"{CUT_METHOD.identifier}@{CUT_METHOD.version}"  # v2 desde #218
     assert top["criterio_discrepancias"] == report.discrepancy_criterion_id
     assert top["registros_base"] == list(report.base_record_ids)
     assert top["senales"][0]["senal"]["identificador"] == "parcela_no_camino"
@@ -276,7 +277,11 @@ def test_ca10_sin_red_las_teselas_que_faltan_dejan_la_senal_sin_datos(tmp_path: 
     )
     result = use_case.execute("28043")
     assert calls == []
-    [summary] = result.signals
+    # Desde #218 también corre la corroboración de polígonos (ADR 0062): las dos sin datos.
+    summaries = {s.signal.identifier: s for s in result.signals}
+    assert set(summaries) == {"parcela_no_camino", "limite_poligono_catastral"}
+    assert summaries["limite_poligono_catastral"].status == "sin_datos"
+    summary = summaries["parcela_no_camino"]
     assert summary.status == "sin_datos"
     assert summary.reason and "sin red" in summary.reason
     assert result.candidates == ()

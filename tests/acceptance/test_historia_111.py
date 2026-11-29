@@ -9,6 +9,7 @@ from typing import Any
 import pytest
 
 from parcel_intel.domain.candidate_evaluation import has_cadastral_reference_shape
+from parcel_intel.domain.cut_method import CUT_METHOD
 from tests.medir_candidatos_support import (
     CONGELADO_EN,
     escribir_candidatos,
@@ -96,7 +97,8 @@ def test_ca4_el_informe_recoge_etiqueta_huella_fecha_y_versiones(tmp_path: Path)
     assert informe["congelado"] is True
     assert re.fullmatch(r"[0-9a-f]{64}", informe["sha256"])
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", informe["fecha"])
-    assert informe["metodo_candidatos"] == ["candidato_corte@1"]
+    # La versión de los informes leídos (escritos con `CUT_METHOD`, v2 desde #218).
+    assert informe["metodo_candidatos"] == [f"{CUT_METHOD.identifier}@{CUT_METHOD.version}"]
     assert informe["criterio_casamiento"]["identificador"] == "casamiento_candidato_caso"
     assert informe["criterio_casamiento"]["version"] == 1
     assert CONGELADO_EN.isoformat() in (casos.parent / "CONGELADO.md").read_text(encoding="utf-8")

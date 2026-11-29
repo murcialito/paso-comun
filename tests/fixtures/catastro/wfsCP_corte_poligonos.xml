@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<!-- FIXTURE SINTÉTICA generada por tests/fixtures/generate_catastro.py (historia #45). No es una respuesta de Catastro ni cartografía catastral. -->
+<FeatureCollection xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:cp="http://inspire.ec.europa.eu/schemas/cp/4.0" xmlns:gmd="http://www.isotc211.org/2005/gmd" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 http://schemas.opengis.net/wfs/2.0/wfs.xsd http://inspire.ec.europa.eu/schemas/cp/4.0 http://inspire.ec.europa.eu/schemas/cp/4.0/CadastralParcels.xsd" xmlns="http://www.opengis.net/wfs/2.0" timeStamp="2026-11-25T00:00:00" numberMatched="1" numberReturned="1">
+  <member>
+    <cp:CadastralZoning gml:id="ES.SDGC.CP.Z.99043A991">
+      <cp:estimatedAccuracy uom="m">1</cp:estimatedAccuracy>
+      <cp:geometry>
+        <gml:MultiSurface gml:id="MultiSurface_ES.SDGC.CP.Z.99043A991" srsName="http://www.opengis.net/def/crs/EPSG/0/25830">
+          <gml:surfaceMember>
+            <gml:Surface gml:id="Surface_ES.SDGC.CP.Z.99043A991.1" srsName="http://www.opengis.net/def/crs/EPSG/0/25830">
+              <gml:patches>
+                <gml:PolygonPatch>
+                <gml:exterior>
+                    <gml:LinearRing>
+                      <gml:posList srsDimension="2" count="5">449900.00 4435003.00 450050.00 4435003.00 450050.00 4435103.00 449900.00 4435103.00 449900.00 4435003.00</gml:posList>
+                    </gml:LinearRing>
+                </gml:exterior>
+                </gml:PolygonPatch>
+              </gml:patches>
+            </gml:Surface>
+          </gml:surfaceMember>
+          <gml:surfaceMember>
+            <gml:Surface gml:id="Surface_ES.SDGC.CP.Z.99043A991.2" srsName="http://www.opengis.net/def/crs/EPSG/0/25830">
+              <gml:patches>
+                <gml:PolygonPatch>
+                <gml:exterior>
+                    <gml:LinearRing>
+                      <gml:posList srsDimension="2" count="5">450150.00 4435003.00 450300.00 4435003.00 450300.00 4435103.00 450150.00 4435103.00 450150.00 4435003.00</gml:posList>
+                    </gml:LinearRing>
+                </gml:exterior>
+                </gml:PolygonPatch>
+              </gml:patches>
+            </gml:Surface>
+          </gml:surfaceMember>
+        </gml:MultiSurface>
+      </cp:geometry>
+      <cp:label>991</cp:label>
+      <cp:level xlink:href="http://inspire.ec.europa.eu/codelist/CadastralZoningLevelValue/2ndOrder"></cp:level>
+      <cp:levelName>
+        <gmd:LocalisedCharacterString locale="esp">POLIGONO </gmd:LocalisedCharacterString>
+      </cp:levelName>
+      <cp:nationalCadastalZoningReference>99043A991</cp:nationalCadastalZoningReference>
+      <cp:originalMapScaleDenominator>5000</cp:originalMapScaleDenominator>
+      <cp:referencePoint>
+        <gml:Point gml:id="ReferencePoint_ES.SDGC.CP.Z.99043A991" srsName="http://www.opengis.net/def/crs/EPSG/0/25830">
+          <gml:pos>450100.00 4435053.00</gml:pos>
+        </gml:Point>
+      </cp:referencePoint>
+    </cp:CadastralZoning>
+  </member>
+</FeatureCollection>

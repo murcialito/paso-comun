@@ -161,6 +161,9 @@ uv run python -m parcel_intel.cli.main publicar-kit-campo-qfield --ambito
 # (#37, caché en data/raw/catastro) y escribe el fichero INTERNO data/derived/candidatos/interno/<ine>.geojson (EPSG:25830; deriva de Catastro: NUNCA se publica).
 # Un municipio sin informe de discrepancias se registra como «sin capas» (no escribe, no es fallo); uno que falla no frena el lote y hace salir con 1.
 # --sin-red: solo la caché; una tesela que falta deja la señal parcela_no_camino en sin_datos con su motivo. Sin --municipio ni --ambito sale con 1.
+# Corroboración (historia #218, ADR 0062, método candidato_corte@2): lee también los polígonos de `catastro-poligonos` (misma caché y rejilla) y la señal
+# `limite_poligono_catastral` (existencia_previa) sube la confianza, nunca crea un candidato; sin ellos sale `sin_datos` y los candidatos son los mismos.
+# El candidate_id sigue en candidato_corte@1 (congelado); las huellas de revisión caducan: renovarlas con `revision-candidatos` y volver a `medir-candidatos`.
 uv run python -m parcel_intel.cli.main candidatos-corte --municipio 28043 [--municipio ...] [--sin-red]
 uv run python -m parcel_intel.cli.main candidatos-corte --ambito
 
