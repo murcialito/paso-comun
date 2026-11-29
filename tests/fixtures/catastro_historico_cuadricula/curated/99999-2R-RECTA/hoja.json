@@ -1,0 +1,26 @@
+{
+  "formato": "hoja_renovacion@1",
+  "unit_id": "99999-2R-RECTA",
+  "municipio_ine": "99999",
+  "producto": "2R",
+  "poligono": 1,
+  "hoja": "RECTA",
+  "pdf": "hoja_recta.pdf",
+  "pdf_sha256": "0b59ac8e74574f56f62073a5dca599dd1c7c2427dd082e5e0079afa99352df87",
+  "imagen_sha256": "7551582929e2d25263a2a7e28c0e5a50da57f1d8e683cd193847f21b0f369440",
+  "imagen_ancho_px": 3200,
+  "imagen_alto_px": 2400,
+  "procedencia": "sintetica.procedencia.json",
+  "fecha_acceso": "2026-11-29",
+  "escala": 5000,
+  "crs_declarado": "EPSG:23030",
+  "paso_rejilla_m": 500,
+  "deteccion": {
+    "radio_ancla_px": 60,
+    "radio_busqueda_px": 25,
+    "brazo_px": 24,
+    "puntuacion_minima": 0.5
+  },
+  "encajado_por": "fixture-sintetica",
+  "encajado_en": "2026-11-29T10:00:00+01:00"
+}

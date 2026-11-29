@@ -1,0 +1,26 @@
+{
+  "formato": "hoja_renovacion@1",
+  "unit_id": "99999-3R-DESPLAZADO",
+  "municipio_ine": "99999",
+  "producto": "3R",
+  "poligono": 1,
+  "hoja": "DESPLAZADO",
+  "pdf": "hoja_cruce_desplazado.pdf",
+  "pdf_sha256": "4f2fe5c9918310da91ffa448db51f8b7f3ae79b1e28ae0eaa296799cbbc87295",
+  "imagen_sha256": "a6ce95a9150df281d53eece4e263bed4b020027f8097603f1fe6a0e8d0cfea5c",
+  "imagen_ancho_px": 3200,
+  "imagen_alto_px": 2400,
+  "procedencia": "sintetica.procedencia.json",
+  "fecha_acceso": "2026-11-29",
+  "escala": 5000,
+  "crs_declarado": "EPSG:23030",
+  "paso_rejilla_m": 500,
+  "deteccion": {
+    "radio_ancla_px": 60,
+    "radio_busqueda_px": 25,
+    "brazo_px": 24,
+    "puntuacion_minima": 0.5
+  },
+  "encajado_por": "fixture-sintetica",
+  "encajado_en": "2026-11-29T10:00:00+01:00"
+}

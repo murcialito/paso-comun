@@ -122,3 +122,14 @@ control se leen sobre PNOA y se publican, y por eso prohíbe que vengan del Cata
 - Mínimo de 4 cruces en 3 cuadrantes, y descarte automático a partir de 3 veces la mediana y 0,3 mm de papel.
 - Respuesta mínima del detector de cruces 0,5 y radios de 60 px (anclas), 25 px (búsqueda) y brazo de 24 px:
   valores iniciales, sin calibrar sobre hojas reales.
+
+## Enmienda (#308, 2026-11-29)
+
+- La respuesta mínima del localizador es por unidad (`deteccion.puntuacion_minima` de `hoja.json`) y llega en
+  `SheetRasterPort.open(..., min_score)`; el umbral sigue dentro del localizador.
+- La reflexión no se puede ver en dos anclas (siempre admiten una semejanza sin reflejo): se vigila en la afín
+  final (determinante `b·f − c·e > 0` → «hoja reflejada: revisa las anclas»). Una imagen reflejada con las anclas
+  sobre un eje de simetría de la rejilla no se detecta por los cruces; la delata la comprobación sobre PNOA.
+- Si los puntos de comprobación (≥ 3) dan menor residuo con la hipótesis alternativa, el veredicto es negativo:
+  un encaje con el datum equivocado no se puede aprobar.
+- Con menos de 4 cruces no hay afín y el veredicto es negativo sin métricas.
