@@ -75,7 +75,7 @@ def test_nota_null_cuenta_como_ausente(tmp_path: Path) -> None:
         mutated(0, vuelo="2010"),
         mutated(0, reviewed_by=f"-{SECRET}"),
         mutated(0, candidate_id=SECRET),
-        mutated(0, nota=f"{SECRET} 28043A00100001"),
+        mutated(0, nota=f"{SECRET} 28043A99900001"),
         mutated(0, nota="vía cortada por el propietario"),
         mutated(0, nota=SECRET * 30),
         {**VALID, "municipio": "28013"},
@@ -94,7 +94,7 @@ def test_se_rechaza_el_fichero_entero_sin_repetir_el_valor(
         write(tmp_path, document).observations(INE)
     shown = str(caught.value) + capsys.readouterr().out + capsys.readouterr().err
     assert SECRET not in shown
-    assert "28043A00100001" not in shown
+    assert "28043A99900001" not in shown
 
 
 def test_json_roto_y_no_utf8(tmp_path: Path) -> None:

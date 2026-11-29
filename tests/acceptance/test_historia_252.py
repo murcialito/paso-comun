@@ -251,7 +251,7 @@ def test_ca8_lector_valida_el_fichero_entero(
         _document(vuelo=SECRET),
         repeated,
         {**obs_fixture.observations_document(), "municipio": "28013"},
-        _document(nota=f"{SECRET} 28043A00100001"),
+        _document(nota=f"{SECRET} 28043A99900001"),
         _document(nota=f"{SECRET} https://sede.invalido/?parcela=15"),
         _document(nota=f"{SECRET} del propietario"),
     ]
@@ -370,7 +370,7 @@ def test_ca10_caducadas_huerfanas_y_fallos(
     broken.observations.write_text("{" + SECRET, encoding="utf-8")
     code, out, err = _run(capsys, broken, "28013", INE)
     assert code == 1 and SECRET not in out + err
-    assert "28013: sin candidatos" in out or "28013" in err
+    assert "28013: sin candidatos" in out
 
 
 def test_ca11_vuelos_nuevos_solo_cambian_datos() -> None:
