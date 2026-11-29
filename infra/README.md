@@ -1,3 +1,8 @@
+# Infraestructura
+
+- `docker-compose.yml`: entorno local de base de datos (abajo).
+- [`avisos-worker/`](avisos-worker/README.md): receptor de avisos con foto (Cloudflare Worker + R2 UE + Turnstile; historia #368, ADR 0073). Solo lo despliega el fundador, a mano ([`docs/runbook-avisos.md`](../docs/runbook-avisos.md)).
+
 # Entorno local de base de datos
 
 ```bash

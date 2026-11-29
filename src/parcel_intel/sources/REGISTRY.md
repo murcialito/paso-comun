@@ -1703,3 +1703,23 @@ Implementación de la fuente verificada en #216 (sección «SIGPAC de la Comunid
 | 28180 Villarejo de Salvanés | `57f451bb…7baf92` | 23.622 | 7 | 311 | 0 | ninguno | 0 |
 
 - La cifra de 28043 coincide con la de #216 (21.633). El código `FF` de Valdelaguna no está en la tabla de #216; su significado no se ha leído en esta pasada (`pendiente`) y #241 decide qué hace con él. El test `[integración]` de CA9 (`test_historia_239.py`, `red`) pasó con la red real el 2026-11-29.
+
+## Servicios de terceros: Cloudflare (recepción de avisos) (historia #368)
+
+No es una fuente de datos: es el servicio que recibe los avisos con foto (ADR 0064, opción c1; proveedor en el ADR 0073). Ninguna capa se publica desde aquí y no entra en la tabla «Resumen». Código en `infra/avisos-worker/`; despliegue solo manual del fundador (`docs/runbook-avisos.md`). Cifras releídas en su página primaria:
+
+| Producto | Cifra | URL | Leída |
+|---|---|---|---|
+| Workers Free | 100.000 peticiones al día; 10 ms de CPU por petición; 50 subpeticiones; al pasar el límite diario, error 1027 | https://developers.cloudflare.com/workers/platform/limits/ | 2026-11-29 |
+| Workers Paid | Mínimo de 5 $/mes por cuenta (no se activa sin decisión del fundador) | https://developers.cloudflare.com/workers/platform/pricing/ | 2026-11-29 |
+| Workers Logs | Activado por defecto; 200.000 eventos al día y 3 días de retención en Free; `invocation_logs = false` | https://developers.cloudflare.com/workers/observability/logs/workers-logs/ | 2026-11-29 |
+| R2 | 10 GB-mes, 1 M de operaciones de clase A y 10 M de clase B al mes, salida gratis; fuera de la capa gratuita 0,015 $/GB-mes, 4,50 $ y 0,36 $ por millón | https://developers.cloudflare.com/r2/pricing/ | 2026-11-29 |
+| Suscripción a R2 | Se activa con un *checkout* en el panel; se factura el uso mensual (la página no dice si exige forma de pago) | https://developers.cloudflare.com/r2/get-started/ | 2026-11-29 |
+| Ciclo de vida de R2 | Borrado «typically … within 24 hours» tras la caducidad; máximo de 1.000 reglas; `lifecycle add <BUCKET> [NAME] [PREFIX] --expire-days --jurisdiction` | https://developers.cloudflare.com/r2/buckets/object-lifecycles/ y https://developers.cloudflare.com/workers/wrangler/commands/r2/ | 2026-11-29 |
+| Jurisdicción de R2 | `jurisdiction = "eu"` en el binding; no se puede cambiar tras crear el bucket; endpoint S3 `https://<account_id>.eu.r2.cloudflarestorage.com` | https://developers.cloudflare.com/r2/reference/data-location/ | 2026-11-29 |
+| Turnstile | Gratis, 20 widgets, 10 nombres de host por widget; token de 300 s, de un solo uso y de hasta 2.048 caracteres; `siteverify` admite `idempotency_key` | https://developers.cloudflare.com/turnstile/plans/ y https://developers.cloudflare.com/turnstile/get-started/server-side-validation/ | 2026-11-29 |
+| Claves de prueba de Turnstile | Secretos `1x…AA` (pasa), `2x…AA` (falla), `3x…AA` (ya usado); token `XXXX.DUMMY.TOKEN.XXXX` | https://developers.cloudflare.com/turnstile/troubleshooting/testing/ | 2026-11-29 |
+| Wrangler | Versión fijada `4.169.1` (la última en npm) | https://registry.npmjs.org/wrangler/latest | 2026-11-29 |
+
+- **Datos que trata**: la foto ya reducida y sin metadatos, los campos del contrato `aviso@1` y, si se da, un correo (aparte, en `contacto/`). La IP solo como HMAC con secreto y fecha, en una clave que caduca en 1 día. Cloudflare trata la IP en su red como encargado; el DPA de la suscripción de autoservicio: `pendiente` (no verificado).
+- **Prueba real**: `pendiente` hasta que el fundador pase la prueba manual del runbook (CA8 de #368, etiqueta `pendiente-local`).

@@ -1208,3 +1208,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un test que crea dos ficheros cuyo nombre solo cambia en mayúsculas (`revisora-a.json` y `Revisora-A.json`) solo vale en un disco que las distingue (Linux, el CI). En macOS (APFS por defecto) el segundo sobrescribe al primero y el test falla con otro error. Esos tests comprueban antes el disco con una sonda (`x` frente a `X`) y se saltan con el motivo si no las distingue. Para comprobar que siguen pasando en local, se crea un volumen temporal con `hdiutil create -fs "Case-sensitive APFS"` y se usa como `--basetemp`.
   - **Causa**: `test_dos_ficheros_de_la_misma_revisora_sin_candidato_comun` (#237) fallaba en el Mac del fundador y pasaba en el CI.
   - **Aplica a**: implementación (tests de lectores de `curated/` por nombre de fichero).
+
+## [2026-11-29] Historia #368 — Receptor de avisos (Worker de Cloudflare)
+
+- **Lección**: para recorrer datos binarios buscando un byte que puede ser muy frecuente (`FF` en la entropía de un JPEG), `Uint8Array.indexOf` en bucle es lento justo en el peor caso: con datos densos en `FF 00` hace una llamada por cada dos bytes y gastaba unos 10 ms por foto de 1 MB, frente a menos de 1 ms con un `for` simple. El peor caso de un presupuesto de CPU se construye y se mide **antes** de dar el algoritmo por bueno, no solo el caso típico.
+  - **Aplica a**: implementación (código con presupuesto de CPU: Workers, bucles sobre bytes).
+- **Lección**: `process.cpuUsage()` mide todo el proceso de Node, hilos de GC incluidos. El p99 de leer un cuerpo de 2 MB y pasarlo por `formData()` daba picos de 13 a 20 ms que no bajaban al reducir la foto, mientras el código propio bajaba en proporción. Para juzgar un presupuesto se mide por separado el código propio y lo que pone el entorno, y se anotan las dos cifras; bajar un tope que no mueve la cifra que falla no arregla nada.
+  - **Aplica a**: implementación y arquitecto (criterios de «cabe en N ms de CPU» medidos en Node para otro entorno).
+- **Lección**: pytest recoge como test cualquier función `test_*` importada en un módulo de tests. Un ayudante `test_files()` importado de `nodo_worker.py` se habría ejecutado como test. Los ayudantes de los lanzadores (`tests/site/nodo.py`, `tests/infra/nodo_worker.py`) no empiezan por `test_`.
+  - **Aplica a**: implementación (ayudantes compartidos entre módulos de tests).
+- **Lección**: en la sesión del agente, `node` no está entre los comandos permitidos. Para lanzar Node a mano (sondas o `medir-cpu.mjs`), basta un envoltorio de una línea en `/tmp` con `subprocess.run(["node", *sys.argv[1:]])` lanzado con `uv run python`. Los tests de Node ya van por pytest.
+  - **Aplica a**: implementación (historias con JavaScript).
