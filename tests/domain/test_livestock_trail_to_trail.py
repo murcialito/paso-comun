@@ -104,7 +104,8 @@ def test_geometria_sintetica_en_otro_crs_no_se_reproyecta_y_falla() -> None:
         livestock_trail_to_trail(source)
 
 
-def test_tabla_de_tipos_tiene_los_siete_valores_reales() -> None:
+def test_tabla_de_tipos_tiene_los_ocho_valores_reales() -> None:
+    # `Abrevadero-Descansadero` entra con la historia #283 (4 anejos reales de Chinchón).
     assert dict(LIVESTOCK_TRAIL_TYPE_ROLE) == {
         "Cañada": "via",
         "Cordel": "via",
@@ -113,6 +114,7 @@ def test_tabla_de_tipos_tiene_los_siete_valores_reales() -> None:
         "Abrevadero": "anejo",
         "Descansadero": "anejo",
         "Descansadero-Abrevadero": "anejo",
+        "Abrevadero-Descansadero": "anejo",
     }
 
 

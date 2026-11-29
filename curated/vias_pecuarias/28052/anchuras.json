@@ -1,0 +1,100 @@
+{
+  "municipio": "28052",
+  "ordenes": [
+    {
+      "id": "BOE-A-1974-44784",
+      "tipo": "clasificacion",
+      "fecha_orden": "1974-05-20",
+      "url_ficha": "https://www.boe.es/buscar/doc.php?id=BOE-A-1974-44784",
+      "url_pdf": "https://www.boe.es/boe/dias/1974/07/25/pdfs/A15414-15415.pdf",
+      "fecha_descarga": "2026-11-27",
+      "licencia": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024)",
+      "atribucion": "Basado en datos de la Agencia Estatal Boletín Oficial del Estado",
+      "frase_deslinde": true
+    }
+  ],
+  "vias": [
+    {
+      "nombre": "Cañada Galiana",
+      "clase": "cañada",
+      "orden": "BOE-A-1974-44784",
+      "anchuras": [
+        {"tramo": 1, "estado": "pendiente_de_deslinde", "metros": 37.61},
+        {"tramo": 2, "estado": "pendiente_de_deslinde", "metros": 75.22}
+      ]
+    },
+    {
+      "nombre": "Cordel llamado de La Julia",
+      "clase": "cordel",
+      "orden": "BOE-A-1974-44784",
+      "anchuras": [
+        {"tramo": 1, "estado": "pendiente_de_deslinde", "metros": 37.61}
+      ]
+    },
+    {
+      "nombre": "Vereda de La Blanca",
+      "clase": "vereda",
+      "orden": "BOE-A-1974-44784",
+      "anchuras": [
+        {"tramo": 1, "estado": "pendiente_de_deslinde", "metros": 6.69},
+        {"tramo": 2, "estado": "pendiente_de_deslinde", "metros": 20.89}
+      ]
+    },
+    {
+      "nombre": "Vereda de La Carcabilla y Mojón Alto",
+      "clase": "vereda",
+      "orden": "BOE-A-1974-44784",
+      "anchuras": [
+        {"tramo": 1, "estado": "pendiente_de_deslinde", "metros": 20.89}
+      ]
+    },
+    {
+      "nombre": "Vereda de Molincaldo",
+      "clase": "vereda",
+      "orden": "BOE-A-1974-44784",
+      "anchuras": [
+        {"tramo": 1, "estado": "pendiente_de_deslinde", "metros": 20.89}
+      ]
+    },
+    {
+      "nombre": "Vereda del Rosario, Rostro de Valquegigoso y Valladares",
+      "clase": "vereda",
+      "orden": "BOE-A-1974-44784",
+      "anchuras": [
+        {"tramo": 1, "estado": "pendiente_de_deslinde", "metros": 20.89}
+      ]
+    },
+    {
+      "nombre": "Vereda de La Cuesta del Gramoso",
+      "clase": "vereda",
+      "orden": "BOE-A-1974-44784",
+      "anchuras": [
+        {"tramo": 1, "estado": "pendiente_de_deslinde", "metros": 20.89}
+      ]
+    },
+    {
+      "nombre": "Vereda de Valdelazarza",
+      "clase": "vereda",
+      "orden": "BOE-A-1974-44784",
+      "anchuras": [
+        {"tramo": 1, "estado": "pendiente_de_deslinde", "metros": 20.89}
+      ]
+    },
+    {
+      "nombre": "Colada del Puente de Tablas o del Quiñón",
+      "clase": "colada",
+      "orden": "BOE-A-1974-44784",
+      "anchuras": [
+        {"tramo": 1, "estado": "pendiente_de_deslinde", "metros": 6.69}
+      ]
+    },
+    {
+      "nombre": "Colada del Serranillo",
+      "clase": "colada",
+      "orden": "BOE-A-1974-44784",
+      "anchuras": [
+        {"tramo": 1, "estado": "pendiente_de_deslinde", "metros": 12}
+      ]
+    }
+  ]
+}
