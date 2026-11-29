@@ -764,12 +764,15 @@ def test_ca8_hojas_reales_con_las_dos_hipotesis_anotadas(
     en la hoja y en la ortofoto PNOA actual). La hipótesis elegida es la de menor residuo y
     queda anotada en `REGISTRY.md` con la fecha, por producto; también se anota qué trae de
     verdad cada PDF (riesgo R1 de #307). Lo ejecuta el fundador o un agente local; mientras no
-    se haga, la PR lleva `pendiente-local`."""
+    se haga, la PR lleva `pendiente-local`.
+
+    Enmienda del fundador (2026-11-29): las hojas de 2R no llevan la cuadrícula impresa, así que
+    CA8 se cumple con la 3R (al menos dos hojas) y la fila de 2R queda «no aplicable» en
+    `REGISTRY.md`. Su encaje, con puntos de control, es la historia #384."""
     units = CuratedSheetFiles(REAL_CURATED, REAL_DATA).list_units()
     if not (REAL_DATA / "28043").is_dir() or not units:
         pytest.skip("sin hojas reales ni unidades curadas: se pasa en local (pendiente-local)")
-    by_product = {p: [u for u in units if f"-{p}-" in u] for p in ("2R", "3R")}
-    assert all(len(found) >= 2 for found in by_product.values())
+    assert len([u for u in units if "-3R-" in u]) >= 2
     argv = ["catastro-historico", "encaje", "--todas", "--curated", str(REAL_CURATED)]
     argv += ["--datos", str(REAL_DATA), "--salida", str(tmp_path / "salida")]
     _, stdout, _ = _run(argv, capsys)
@@ -783,8 +786,10 @@ def test_ca8_hojas_reales_con_las_dos_hipotesis_anotadas(
             for line in lines
         )
     section = _registry_section()
-    for product in ("2R", "3R"):
-        assert re.search(rf"\| {product} \| EPSG:(23030|25830) \| 2026-\d\d-\d\d \|", section)
+    assert re.search(r"\| 3R \| EPSG:(23030|25830) \| 2026-\d\d-\d\d \|", section)
+    assert re.search(
+        r"\| 2R \| no aplicable \(sin cuadrícula impresa; #384\) \| 2026-\d\d-\d\d \|", section
+    )
     assert "pendiente de la ejecución local" not in section
 
 

@@ -1257,3 +1257,5 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (casos de uso con un localizador detrás de un port).
 - **Lección**: en un dominio con `@dataclass(frozen=True)`, `dataclasses.replace` evita el `type: ignore` de un `**kwargs` genérico al cambiar un campo `Literal`; mypy comprueba los nombres.
   - **Aplica a**: implementación.
+- **Lección**: verifica la premisa del método con los datos reales antes de diseñarlo. #305 y #308 daban por hecho que las dos renovaciones llevaban impresa la cuadrícula UTM, y al ejecutarlo en local (2026-11-29) resultó que la 2.ª no tiene ni cruces ni marcas: CA8 no se podía cumplir para ese producto (#384). Además, los parámetros de detección pensados sobre hojas sintéticas (`puntuacion_minima` 0,5, `brazo_px` 24) no encuentran las cruces reales, que son más finas y claras; en Colmenar valen 0,2 y 18. Mira una hoja real de cada producto antes de fijar criterios y valores por defecto.
+  - **Aplica a**: refinador y arquitecto (criterios que dependen de cómo es el dato) | implementación (valores por defecto de detección).

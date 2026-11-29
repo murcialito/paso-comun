@@ -1738,11 +1738,13 @@ Piezas de lectura de las hojas de la 2.ª y la 3.ª renovación (sección «Cata
 
 Sobre las hojas sintéticas (`tests/fixtures/catastro_historico_cuadricula/curated/`): 12 de 12 cruces retenidos, RMSE ≈ 0,05 m, giro 180,00° y 1,50° detectados, el cruce desplazado 20 px se descarta (LOO 12,78 m > 4,10 m) y la comprobación da 0,03 m con EPSG:23030 frente a 234,63 m con EPSG:25830.
 
-**Hipótesis elegida por producto (CA8): pendiente de la ejecución local.** La rellena el fundador (o un agente local a petición suya) tras encajar al menos dos hojas de cada producto con ≥ 3 puntos de comprobación cada una; mientras tanto la PR de #308 lleva `pendiente-local` y el test `test_historia_308.py::test_ca8_*` se salta.
+**Hipótesis elegida por producto (CA8)**: ejecución local del 2026-11-29, hecha por Claude Code a petición del fundador. Sobre los datos descargados el 2026-11-27 (`data/raw/catastro_historico/28043/`, extraídos en `extraido/`), con PNOA 2023 (`pnoa-historico`, capa `PNOA2023`) como referencia de la comprobación. La entrada de cada hoja está en `curated/catastro_historico/28043-3R-POL12/` y `28043-3R-POL20/`. Detección: `puntuacion_minima` 0,2 y `brazo_px` 18, porque las cruces reales son más finas y claras que las sintéticas y con 0,5 no se encuentra ni el ancla. La aprobación de cada hoja (`aprobacion.json`) queda pendiente del fundador.
+
+**La 2.ª renovación no se puede encajar por la cuadrícula**: ninguna de sus 83 hojas lleva cruces ni marcas en el margen, solo las coordenadas escritas como texto junto al borde. Su encaje, con puntos de control sobre PNOA, queda para [#384](https://github.com/murcialito/paso-comun/issues/384). El fundador decidió el 2026-11-29 cerrar CA8 con la 3.ª.
 
 | Producto | Hipótesis (menor residuo) | Fecha | Hojas encajadas | RMSE comprobación declarada / alternativa | Qué trae cada PDF (riesgo R1) |
 |---|---|---|---|---|---|
-| 2R | — | — | — | — | — |
-| 3R | — | — | — | — | — |
+| 2R | no aplicable (sin cuadrícula impresa; #384) | 2026-11-29 | ninguna (revisadas las 83) | — | Un único JPEG `DCTDecode` por PDF, de 6.691 a 7.023 × 5.046 a 5.098 px, 200 ppp y `/Rotate` 0 (los 85 ficheros del 7z: 83 hojas, el distribuidor, de 6.706 × 9.457 px, y una hoja de la 1.ª renovación metida por error) |
+| 3R | EPSG:23030 | 2026-11-29 | polígonos 12 (29 de 48 cruces retenidos, RMSE 1,11 m) y 20 (30 de 54, RMSE 0,61 m) | 2,98 / 234,59 m (pol. 12); 2,91 / 234,92 m (pol. 20); 3 puntos por hoja | Un único JPEG `DCTDecode` por PDF, de 6.623 a 7.011 px de ancho y de 5.049 a 9.892 px de alto, 200 ppp y `/Rotate` 0 (34 ficheros). La hoja del polígono 5 está escaneada girada 180° |
 
-Al rellenarla, se borra la frase «pendiente de la ejecución local» y cada fila queda como `| 2R | EPSG:23030 | 2026-12-01 | … |`: es lo que comprueba el test de CA8.
+La 3.ª renovación está en ED50 / UTM 30N: con los puntos de comprobación, el residuo es de unos 3 m con EPSG:23030 y de unos 235 m con EPSG:25830.
