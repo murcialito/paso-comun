@@ -49,7 +49,7 @@ def test_capas_del_indice_son_las_de_trazados_mas_los_indicios() -> None:
 
 
 def test_catalogo_de_superficies_y_union_publicable() -> None:
-    """#224 y #251 (ADR 0067 y 0071): las capas de superficies, con la atribución literal de
+    """#224 y #251 (ADR 0067 y 0072): las capas de superficies, con la atribución literal de
     NOTICE."""
     notice = NOTICE.read_text(encoding="utf-8")
 

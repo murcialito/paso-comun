@@ -104,7 +104,7 @@ de memoria.
 - Qué se publica: la zona de servidumbre aproximada de las márgenes de los cauces (franja «eje
   del cauce + semianchura + 5 m») calculada a partir de la colección `watercourse` de IDEE
   (Hidrografía del IGN) y recortada al término de cada municipio con los límites del IGN
-  (historia #251, ADR 0071). Es una obra derivada.
+  (historia #251, ADR 0072). Es una obra derivada.
 - Licencia: CC BY 4.0, la del IGN (condiciones de uso de los productos del IGN/CNIG).
 - URL de licencia: https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf
 - Atribución: `Obra derivada de IGR_HIDROGRAFIA v1 2023 CC-BY 4.0 scne.es` (tabla de

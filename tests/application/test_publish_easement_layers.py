@@ -1,4 +1,4 @@
-"""`PublishLayersUseCase` con la capa de servidumbre (historia #354, ADR 0071). SINTÉTICO."""
+"""`PublishLayersUseCase` con la capa de servidumbre (historia #354, ADR 0072). SINTÉTICO."""
 
 from collections.abc import Sequence
 from datetime import date

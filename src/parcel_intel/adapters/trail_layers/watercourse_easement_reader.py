@@ -1,4 +1,4 @@
-"""Lector de la capa derivada de servidumbre aproximada de los cauces (historia #251, ADR 0071).
+"""Lector de la capa derivada de servidumbre aproximada de los cauces (historia #251, ADR 0072).
 
 Lee `<directorio>/<ine>.geojson`, el fichero que escribe `servidumbre-cauces-municipios`
 (#250), y lo convierte en `DerivedWatercourseEasementLayer`. Sin fichero:
@@ -165,11 +165,11 @@ class GeoJsonWatercourseEasementLayerReader:
 
         collection_provenance = provenance_from_model(properties.procedencia)
         pieces: list[WatercourseEasementPiece] = []
-        for feature in model.features:
+        for position, feature in enumerate(model.features, start=1):
             match = _FEATURE_ID_RE.fullmatch(feature.id)
             if match is None or match.group(1) != municipality_code:
                 raise WatercourseEasementLayerFormatError(
-                    path, f"feature {feature.id!r}: el id no casa con <ine>-<k>"
+                    path, f"feature nº {position}: el id no casa con <ine>-<k>"
                 )
             try:
                 pieces.append(

@@ -219,7 +219,7 @@ def test_ca4_municipio_sin_cauces_informa_y_escribe_capa_vacia(
     """Dado un municipio sin cauces en su término, cuando se ejecuta, entonces lo informa
     como «sin cauces», no escribe fichero y no es fallo.
 
-    Enmendado por #251 (ADR 0071): escribe una capa vacía (cero features y la procedencia
+    Enmendado por #251 (ADR 0072): escribe una capa vacía (cero features y la procedencia
     del límite del IGN), informa «sin cauces» y sale con 0. (El enunciado de #251 lo llama
     CA3; en este fichero el criterio es el CA4.)"""
     raw = tmp_path / "raw"

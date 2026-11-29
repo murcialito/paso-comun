@@ -1,4 +1,4 @@
-"""Entidades de la capa de servidumbre publicada (historia #354, ADR 0071). Datos SINTÉTICOS."""
+"""Entidades de la capa de servidumbre publicada (historia #354, ADR 0072). Datos SINTÉTICOS."""
 
 from dataclasses import replace
 from datetime import date

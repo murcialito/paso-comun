@@ -1,10 +1,10 @@
-# ADR 0071 — Publicación de la zona de servidumbre aproximada de los cauces: segunda capa de superficies, un port por capa y capa vacía explícita en el derivado
+# ADR 0072 — Publicación de la zona de servidumbre aproximada de los cauces: segunda capa de superficies, un port por capa y capa vacía explícita en el derivado
 
 - Estado: aceptada
 - Fecha: 2026-11-29
 - Historia: #354 (hija A de #251, épica #4, feature #196); amplía los ADR 0036 y 0067. Parte de #247 (licencia) y #250 (capa derivada)
 
-Nota de numeración: el diseño de #251 lo proponía como ADR 0068; ese número y el 0069 ya estaban ocupados en `main` y el 0070 en una PR abierta (#358), así que se crea como 0071 (lección de #212).
+Nota de numeración: el diseño de #251 lo proponía como ADR 0068; ese número y el 0069 ya estaban ocupados en `main` y el 0070 en una PR abierta (#358). Renumerado de 0071 a 0072 tras la revisión: la PR abierta #360 (historia #241) ya añade el ADR 0071. Comprobadas el 2026-11-29 todas las PR abiertas (#344, #358, #360, #364): ocupan 0064, 0070 y 0071; el 0072 está libre (lección de #212).
 
 ## Contexto
 

@@ -33,7 +33,7 @@ PublishedLayerId = Literal["vias_pecuarias", "camino_actual"]
 """Capas de trazados: nombre del directorio en `site/datos/` y en `data/derived/`."""
 
 AreaLayerId = Literal["montes_utilidad_publica", "servidumbre_cauces"]
-"""Capas de superficies que no son trazados (historias #224 y #251, ADR 0067 y 0071)."""
+"""Capas de superficies que no son trazados (historias #224 y #251, ADR 0067 y 0072)."""
 
 PublishableLayerId = PublishedLayerId | AreaLayerId
 """Lo que acepta `publicar-capas --capa`."""
@@ -47,7 +47,7 @@ IndexedLayerId = Literal[
     "servidumbre_cauces",
 ]
 """Directorios de `site/datos/` que entran en el índice (historias #94, #170, #224 y #251,
-ADR 0044, 0048, 0067 y 0071)."""
+ADR 0044, 0048, 0067 y 0072)."""
 
 INDEXED_LAYER_IDS: tuple[IndexedLayerId, ...] = (
     "camino_actual",
@@ -159,7 +159,7 @@ class AreaLayerPublication:
 @dataclass(frozen=True)
 class WatercourseEasementLayerPublication:
     """La zona de servidumbre de un municipio, ya por la puerta `PublishableLayer`
-    (historia #251, ADR 0071)."""
+    (historia #251, ADR 0072)."""
 
     spec: AreaLayerSpec
     municipality_code: str

@@ -1,5 +1,5 @@
 """Historia #354 (hija A de #251): `publicar-capas --capa servidumbre_cauces` publica la zona de
-servidumbre aproximada de los cauces en `site/datos/` (ADR 0071).
+servidumbre aproximada de los cauces en `site/datos/` (ADR 0072).
 
 Los derivados se escriben con el propio escritor de #250 sobre franjas SINTÉTICAS (un municipio
 de dos piezas, una pieza de dos partes, municipios sin cauces con la colección vacía).
@@ -658,6 +658,8 @@ def test_ca9_el_lector_es_estricto_y_no_repite_el_valor(case: str, tmp_path: Pat
         assert "'otro'" not in str(error.value)
     if case in ("id_que_no_casa", "id_de_otro_municipio"):
         assert error.value.detail
+        assert "28043-01" not in str(error.value)
+        assert "28013-1" not in str(error.value)
 
 
 def test_ca9_ida_y_vuelta_del_escritor_de_250(derived: Path) -> None:

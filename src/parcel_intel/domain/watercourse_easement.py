@@ -70,7 +70,7 @@ class MunicipalWatercourseEasementLayer:
 
 WATERCOURSE_EASEMENT_ATTRIBUTION = "Obra derivada de IGR_HIDROGRAFIA v1 2023 CC-BY 4.0 scne.es"
 """Atribución pública (licencia del IGN, punto 4; tabla del SCNE leída el 2026-11-29,
-historia #251, ADR 0071). Literal de `NOTICE`."""
+historia #251, ADR 0072). Literal de `NOTICE`."""
 
 WATERCOURSE_EASEMENT_CARD = (
     "Zona de servidumbre aproximada de la margen de un cauce (art. 6 TRLA), calculada a partir "

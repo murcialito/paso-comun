@@ -90,7 +90,7 @@ uv run python -m parcel_intel.cli.main sigpac-municipios --ambito
 # Zona de servidumbre aproximada de los cauces por municipio (historia #250): colección `watercourse` de IDEE (descarga paginada y cacheada de #257), franja
 # «eje + semianchura + 5 m» (semianchura de `ancho_max`, o `ancho_min`, o 0; se anota en `anchura_usada`), recortada con el límite del IGN, en
 # data/derived/servidumbre_cauces/<ine>.geojson con procedencia (licencia CC BY 4.0, marca «Obra derivada de», método «no es deslinde»). Capa de contexto, no indicio;
-# Se publica con `publicar-capas --capa servidumbre_cauces` (#354, ADR 0071). Propiedades: solo `nombre`, `anchura_usada`, `ancho_m`. Un municipio sin cauces sale «sin cauces» y escribe una capa vacía
+# Se publica con `publicar-capas --capa servidumbre_cauces` (#354, ADR 0072). Propiedades: solo `nombre`, `anchura_usada`, `ancho_m`. Un municipio sin cauces sale «sin cauces» y escribe una capa vacía
 # (cero features y la procedencia del límite del IGN; no es fallo). Todo o nada (también las vacías): sale con 1 y no escribe si falta la caché, un límite o la licencia de los cauces. Sin --municipio ni --ambito, el ámbito.
 uv run python -m parcel_intel.cli.main servidumbre-cauces-municipios [--municipio 28013 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/servidumbre_cauces]
 
@@ -126,7 +126,7 @@ uv run python -m parcel_intel.cli.main publicar-capas --ambito
 # Un municipio sin montes sale «capa vacía, no se publica». Capa ausente, corrupta o no redistribuible: sale con 1 con la pista
 # `regenera la capa con montes-utilidad-publica-municipios --sin-red` y no escribe nada.
 uv run python -m parcel_intel.cli.main publicar-capas --capa montes_utilidad_publica --ambito
-# Zona de servidumbre aproximada de los cauces (historia #354, ADR 0071): `--capa servidumbre_cauces` (sin --capa NO se publica) lee
+# Zona de servidumbre aproximada de los cauces (historia #354, ADR 0072): `--capa servidumbre_cauces` (sin --capa NO se publica) lee
 # data/derived/servidumbre_cauces/<ine>.geojson (#250) y publica site/datos/servidumbre_cauces/<ine>.geojson (EPSG:4326, polígonos válidos) con solo
 # `nombre`, `anchura_usada`, `ancho_m` y `ficha` (el texto aprobado en #196, constante WATERCOURSE_EASEMENT_CARD) por feature; la colección lleva `metodo` y el
 # .procedencia.json `metodo`, `ficha` y `metadatos_licencia` (resumen, linaje y restricciones con la atribución «Obra derivada de IGR_HIDROGRAFIA v1 2023 CC-BY 4.0 scne.es»).

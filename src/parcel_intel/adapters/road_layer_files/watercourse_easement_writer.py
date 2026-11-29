@@ -5,7 +5,7 @@ feature: lista blanca (`nombre`, `anchura_usada`, `ancho_m`). Nada de titularida
 referencia catastral: el dominio no la tiene. La colección lleva la procedencia de los
 cauces (con la licencia), la marca de obra derivada, el método y la del límite del IGN.
 Un municipio sin cauces escribe una colección sin features con la procedencia del límite
-(historia #251, ADR 0071).
+(historia #251, ADR 0072).
 """
 
 from pathlib import Path
@@ -62,7 +62,7 @@ def layer_to_geojson_text(layer: MunicipalWatercourseEasementLayer) -> str:
         if provenance.license is None:
             raise WatercourseEasementFileError("los cauces no traen licencia en su procedencia")
     else:
-        # Sin cauces (#251, ADR 0071): colección vacía con la procedencia del límite del IGN
+        # Sin cauces (#251, ADR 0072): colección vacía con la procedencia del límite del IGN
         # (interna), como montes y vías pecuarias. Así «sin fichero» = no generado.
         provenance = layer.municipality.provenance
     ine = layer.municipality.ine_code

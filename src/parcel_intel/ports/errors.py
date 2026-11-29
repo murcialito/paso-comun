@@ -254,7 +254,7 @@ class PublicUtilityForestLayerUnavailableError(Exception):
 
 class WatercourseEasementLayerUnavailableError(Exception):
     """No hay capa derivada de servidumbre de cauces para ese municipio (historia #251,
-    ADR 0071). Solo significa "no hay fichero"; uno que existe y no vale es un fallo real."""
+    ADR 0072). Solo significa "no hay fichero"; uno que existe y no vale es un fallo real."""
 
     def __init__(self, municipality_code: str, reason: str) -> None:
         super().__init__(

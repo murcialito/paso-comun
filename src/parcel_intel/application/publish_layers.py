@@ -1,5 +1,5 @@
 """Caso de uso: publicar las capas de trazados (historia #84) y de superficies (historia
-#224 y #251, ADR 0067 y 0071) de uno o varios municipios.
+#224 y #251, ADR 0067 y 0072) de uno o varios municipios.
 
 Toda capa con elementos pasa por `PublishableLayer` (ADR 0028) antes de llegar al
 sink. Las vacías se omiten antes de la puerta: no publican datos.

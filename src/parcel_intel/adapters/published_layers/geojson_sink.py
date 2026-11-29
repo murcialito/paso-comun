@@ -192,7 +192,7 @@ def easement_layer_document(
     pieces: tuple[WatercourseEasementPiece, ...],
 ) -> tuple[dict[str, object], tuple[str, ...]]:
     """Documento de la capa de servidumbre y los ids de las franjas reparadas tras
-    reproyectar y redondear (historia #251, ADR 0071)."""
+    reproyectar y redondear (historia #251, ADR 0072)."""
     layer = f"{publication.spec.layer_id}/{publication.municipality_code}"
     card = publication.spec.card
     if card is None:
