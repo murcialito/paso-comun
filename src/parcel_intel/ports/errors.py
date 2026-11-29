@@ -327,6 +327,16 @@ class ComparisonManifestFileError(Exception):
         self.detail = detail
 
 
+class ComparisonImageUnavailableError(Exception):
+    """Una imagen del manifiesto de comparación no está en la caché cruda o no coincide con
+    su sha256 -- historia #193. Nombra la franja y el motivo, nunca la ruta ni la URL."""
+
+    def __init__(self, slot: str, reason: str) -> None:
+        super().__init__(f"imagen de la franja {slot}: {reason}")
+        self.slot = slot
+        self.reason = reason
+
+
 class MeasurementReportUnavailableError(Exception):
     """El informe de medición de `medir-candidatos` no existe, no se puede leer o le
     falta alguna clave que se usa -- historia #170, ADR 0048. El detalle nombra la clave,
@@ -489,4 +499,13 @@ class PrivateDataArchiveError(Exception):
 
     def __init__(self, reason: str) -> None:
         super().__init__(f"archivo tar no válido: {reason}")
+        self.reason = reason
+
+
+class DossierSinkError(Exception):
+    """No se pudo escribir el fichero de un dossier -- historia #192. El mensaje no
+    incluye rutas ni contenido, solo el motivo."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"No se pudo escribir el dossier: {reason}")
         self.reason = reason

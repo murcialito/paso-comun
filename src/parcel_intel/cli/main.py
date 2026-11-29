@@ -19,6 +19,7 @@ from parcel_intel.adapters.catastro.area_adapter import (
 )
 from parcel_intel.adapters.catastro.zoning_adapter import CatastroZoningAdapter
 from parcel_intel.adapters.comparison_files import (
+    CachedComparisonImageReader,
     JsonComparisonAvailabilityReader,
     JsonComparisonManifestReader,
     JsonComparisonManifestWriter,
@@ -49,6 +50,7 @@ from parcel_intel.adapters.evidence import (
     default_png_http_get,
 )
 from parcel_intel.adapters.evidence.pnoa_png import NotPngResponseError
+from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.hydrography import client as hydrography_client
 from parcel_intel.adapters.hydrography.adapter import HydrographyAdapter
 from parcel_intel.adapters.idem_vuelos.window import IdemVuelosWindowAdapter
@@ -153,6 +155,7 @@ from parcel_intel.application.detect_cut_candidates import DetectCutCandidatesUs
 from parcel_intel.application.detect_discrepancies import DetectDiscrepanciesUseCase
 from parcel_intel.application.detect_width_narrowing import DetectWidthNarrowingUseCase
 from parcel_intel.application.evaluate_candidates import EvaluateCandidatesUseCase
+from parcel_intel.application.generate_dossier import GenerateDossierUseCase
 from parcel_intel.application.historic_coverage import CuratedHistoricCoverageSource
 from parcel_intel.application.kit_campo import PublishFieldKitUseCase, PublishFieldProjectUseCase
 from parcel_intel.application.list_candidate_reviews import (
@@ -1733,6 +1736,54 @@ def _publicar_candidatos(args: argparse.Namespace) -> int:
     return 0
 
 
+DOSSIER_REMINDER = (
+    "Recordatorio: el dossier no es un dictamen y solo debe entregarse tras una revisión "
+    "humana real."
+)
+
+
+def build_generate_dossier_use_case(
+    candidates_dir: Path,
+    curated_dir: Path,
+    output_dir: Path,
+    comparison_dir: Path = Path("data/derived/comparacion"),
+    cache_dir: Path = Path("data/raw"),
+) -> GenerateDossierUseCase:
+    """Composition root de `dossier` (historias #192 y #193). Solo ficheros: sin red, base de
+    datos ni LLM; lee el manifiesto de `imagenes-comparacion` y sus imágenes de la caché
+    cruda (solo lectura, nunca descarga); escribe únicamente bajo `output_dir`."""
+    return GenerateDossierUseCase(
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        reviews=CuratedCandidateReviewFiles(curated_dir),
+        comparisons=JsonComparisonManifestReader(comparison_dir),
+        image_bytes=CachedComparisonImageReader(cache_dir),
+        sink=FileDossierSink(output_dir),
+    )
+
+
+def _dossier(args: argparse.Namespace) -> int:
+    try:
+        if not args.tramo:
+            print("Indica --tramo <candidate_id> (repetible).", file=sys.stderr)
+            return 1
+        use_case = build_generate_dossier_use_case(
+            args.entrada, args.curated, args.salida, args.comparacion, args.cache
+        )
+        result = use_case.execute(args.municipio, args.tramo, _today())
+        for outcome in result.outcomes:
+            if outcome.path is not None:
+                print(f"generado {outcome.candidate_id}: {outcome.path}")
+            else:
+                print(f"fallido {outcome.candidate_id}: {outcome.reason}", file=sys.stderr)
+        print(
+            f"resumen: {len(result.generated)} generados, {len(result.failed)} fallidos",
+            file=sys.stderr,
+        )
+        return 1 if result.failed else 0
+    finally:
+        print(DOSSIER_REMINDER, file=sys.stderr)
+
+
 def build_field_kit_use_case(input_dir: Path, output_dir: Path) -> PublishFieldKitUseCase:
     """Composition root de `publicar-kit-campo` (historia #213): lee lo ya publicado en
     `input_dir` (normalmente `site/datos`) y escribe en `output_dir`. Sin red ni LLM."""
@@ -2787,6 +2838,51 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Fracción mínima del tramo para «Aparece», en (0, 1] (por defecto 0,5)",
     )
     tramos_parser.set_defaults(func=_publicar_candidatos)
+
+    dossier_parser = subparsers.add_parser(
+        "dossier",
+        help="Genera en local el dossier HTML de tramos a verificar aprobados a mano",
+    )
+    dossier_parser.add_argument(
+        "--tramo",
+        action="append",
+        default=[],
+        help="candidate_id (16 hexadecimales) de un tramo aprobado vigente (repetible)",
+    )
+    dossier_parser.add_argument(
+        "--municipio", default="28043", help="Código INE/Catastro verificado (por defecto 28043)"
+    )
+    dossier_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/dossier"),
+        help="Directorio de salida: <salida>/<ine>/<candidate_id>.html",
+    )
+    dossier_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Directorio con los ficheros internos <codigo_ine>.geojson de candidatos",
+    )
+    dossier_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/candidatos"),
+        help="Entrada humana versionada: <ine>/revision.json",
+    )
+    dossier_parser.add_argument(
+        "--comparacion",
+        type=Path,
+        default=Path("data/derived/comparacion"),
+        help="Manifiestos internos <ine>.json de imagenes-comparacion (como --tramos de #168)",
+    )
+    dossier_parser.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("data/raw"),
+        help="Caché cruda con las imágenes (solo lectura; el comando nunca descarga)",
+    )
+    dossier_parser.set_defaults(func=_dossier)
 
     comparacion_parser = subparsers.add_parser(
         "imagenes-comparacion",

@@ -40,6 +40,7 @@ from parcel_intel.domain.published_candidate import (
     build_candidate_layer,
     check_approved_publishable,
     public_candidate_id,
+    public_candidate_ids,
     summarize_measurement,
 )
 from parcel_intel.domain.published_comparison import ComparisonManifestNotUsableError
@@ -440,3 +441,11 @@ def test_comprobacion_previa_repite_los_errores_de_170_y_172() -> None:
     assert "no redistribuible" in error.value.reason
     state = reconcile(generar.report(), [_approved(found["aprobado"])])
     check_approved_publishable(state, _manifest())  # sin error
+
+
+def test_public_candidate_ids_sufijo_de_colision_por_orden() -> None:
+    first = generar.candidates()["aprobado"]
+    twin = dataclasses.replace(first, candidate_id="f" * 16)
+    ids = public_candidate_ids([first, twin])
+    base = public_candidate_id(first)
+    assert ids == {first.candidate_id: base, twin.candidate_id: f"{base}-2"}
