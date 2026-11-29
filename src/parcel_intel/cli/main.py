@@ -31,6 +31,7 @@ from parcel_intel.adapters.comparison_windows.router import FlightRoutedWindowAd
 from parcel_intel.adapters.curated_candidates import (
     CuratedCandidateInventoryFiles,
     CuratedCandidateReviewFiles,
+    CuratedYearObservationFiles,
 )
 from parcel_intel.adapters.curated_historic import CuratedHistoricFiles
 from parcel_intel.adapters.cut_candidate_files import (
@@ -162,6 +163,10 @@ from parcel_intel.application.list_candidate_reviews import (
     ListCandidateReviewsUseCase,
     MunicipalReviewListing,
 )
+from parcel_intel.application.list_year_observations import (
+    ListYearObservationsUseCase,
+    MunicipalObservationListing,
+)
 from parcel_intel.application.load_historic_trails import HistoricUnitUseCase
 from parcel_intel.application.publish_candidates import PublishCandidatesUseCase
 from parcel_intel.application.publish_coverage import PublishCoverageUseCase
@@ -188,6 +193,14 @@ from parcel_intel.domain.convergence import (
     check_appears_min_fraction,
 )
 from parcel_intel.domain.digitization import StaleApprovalError
+from parcel_intel.domain.disappearance import (
+    CandidateSeries,
+    DisappearanceInterval,
+    Inconclusive,
+    NoChange,
+    NotObserved,
+    vintage_label,
+)
 from parcel_intel.domain.discrepancy import DiscrepancyKind
 from parcel_intel.domain.discrepancy_report import LayerStatus
 from parcel_intel.domain.geometry import BBox, outward_integer_bbox, shape_bbox
@@ -1246,6 +1259,94 @@ def _revision_candidatos(args: argparse.Namespace) -> int:
     listings = use_case.execute(codes)
     for listing in listings:
         _print_review_listing(listing)
+    return 1 if any(listing.failed for listing in listings) else 0
+
+
+def build_year_observation_use_case(
+    curated_dir: Path, candidates_dir: Path, comparison_dir: Path
+) -> ListYearObservationsUseCase:
+    """Composition root de `observaciones-candidatos` (historia #252, ADR 0063). Solo
+    lectores de ficheros: nada con red, base de datos ni LLM, y nada que escriba."""
+    return ListYearObservationsUseCase(
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        reviews=CuratedCandidateReviewFiles(curated_dir),
+        observations=CuratedYearObservationFiles(curated_dir),
+        comparisons=JsonComparisonManifestReader(comparison_dir),
+    )
+
+
+def _describe_result(item: CandidateSeries) -> str:
+    if item.series is None:
+        return f"sin serie ({item.unavailable_reason})"
+    result = item.result
+    if isinstance(result, DisappearanceInterval):
+        return (
+            f"intervalo {result.from_year} → {result.to_year} "
+            f"(visible en {result.visible.entry.period}, "
+            f"no visible en {result.not_visible.entry.period})"
+        )
+    if isinstance(result, NoChange):
+        return result.kind.replace("_", " ")
+    if isinstance(result, Inconclusive):
+        return f"no concluyente ({result.reason})"
+    assert isinstance(result, NotObserved)
+    return "sin observaciones"
+
+
+def _print_observation_listing(listing: MunicipalObservationListing) -> None:
+    """Salida del Diseño de #210. No imprime el usuario, la nota ni URLs."""
+    code = listing.municipality_code
+    if listing.outcome == "fallo":
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        print(f"municipio {shown}: fallo: {listing.error}", file=sys.stderr)
+        return
+    if listing.outcome == "sin_candidatos":
+        print(
+            f"{code}: sin candidatos ({listing.unchecked_observations} observaciones sin comprobar)"
+        )
+        return
+    state, review = listing.state, listing.review
+    assert state is not None and review is not None  # garantizado con "listado"
+    labels = {item.candidate.candidate_id: _REVIEW_LABEL[item.status] for item in review.candidates}
+    checked = [o for c in state.candidates for o in c.observations]
+    print(
+        f"{code}: {len(state.candidates)} candidatos; observaciones: "
+        f"{sum(1 for o in checked if o.status == 'vigente')} vigentes, "
+        f"{len(state.stale())} caducadas, {len(state.orphan_keys())} huérfanas"
+    )
+    for item in state.candidates:
+        print(f"  {item.candidate_id} {labels[item.candidate_id]}: {_describe_result(item)}")
+        observed = {vintage_label(o.observation.vintage): o for o in item.observations}
+        for entry in item.series or ():
+            found = observed.pop(vintage_label(entry.vintage), None)
+            if found is None:
+                shown = "sin observar"
+            elif found.status == "caducada":
+                shown = f"{found.observation.state} (caducada)"
+            else:
+                shown = found.observation.state
+            print(
+                f"    {vintage_label(entry.vintage)}  {entry.period}  {entry.slot}  "
+                f"{entry.fingerprint}  {shown}"
+            )
+        for label in observed:
+            print(f"    {label}  fuera de la serie (huérfana)")
+    if state.orphan_keys():
+        print("huérfanas: " + ", ".join(f"{c} {v}" for c, v in state.orphan_keys()))
+    if state.stale():
+        print("caducadas: " + ", ".join(f"{c} {v}" for c, v in state.stale()))
+
+
+def _observaciones_candidatos(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_year_observation_use_case(args.curated, args.entrada, args.comparacion)
+    listings = use_case.execute(codes)
+    for listing in listings:
+        _print_observation_listing(listing)
     return 1 if any(listing.failed for listing in listings) else 0
 
 
@@ -2565,6 +2666,40 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de los manifiestos <codigo_ine>.json de imágenes de comparación",
     )
     revision_parser.set_defaults(func=_revision_candidatos)
+
+    observaciones_parser = subparsers.add_parser(
+        "observaciones-candidatos",
+        help="Serie de vuelos de cada candidato, su huella y el intervalo de desaparición "
+        "que sale de lo observado (sin red; no escribe nada)",
+    )
+    observaciones_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible); uno no válido falla solo ese municipio",
+    )
+    observaciones_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    observaciones_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/candidatos"),
+        help="Entrada humana versionada: <ine>/revision.json y <ine>/observaciones.json",
+    )
+    observaciones_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Directorio con los ficheros internos <codigo_ine>.geojson de candidatos",
+    )
+    observaciones_parser.add_argument(
+        "--comparacion",
+        type=Path,
+        default=Path("data/derived/comparacion"),
+        help="Directorio de los manifiestos <codigo_ine>.json de imágenes de comparación",
+    )
+    observaciones_parser.set_defaults(func=_observaciones_candidatos)
 
     medir_parser = subparsers.add_parser(
         "medir-candidatos",

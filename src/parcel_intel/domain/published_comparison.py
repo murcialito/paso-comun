@@ -156,7 +156,9 @@ def check_comparison_manifest(
     )
 
 
-def _check_coherent(stretch: MultiLineGeometry, comparison: StretchComparison) -> None:
+def check_comparison_coherent(stretch: MultiLineGeometry, comparison: StretchComparison) -> None:
+    """El manifiesto corresponde al tramo actual (ventanas y trazo en píxeles); si no,
+    `ComparisonNotPublishableError`. La usan la publicación (#172) y la serie (#252)."""
     try:
         expected = comparison_windows(stretch)
     except DegenerateStretchError as error:
@@ -238,7 +240,7 @@ def build_published_comparison(
         raise ComparisonNotPublishableError(NOT_IN_MANIFEST)
     if comparison.status == "tramo_demasiado_largo":
         raise ComparisonNotPublishableError(TOO_LONG)
-    _check_coherent(stretch, comparison)
+    check_comparison_coherent(stretch, comparison)
     windows = tuple(_published_window(window) for window in comparison.windows)
     if not any(window.images for window in windows):
         raise ComparisonNotPublishableError(NO_IMAGES)
