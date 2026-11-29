@@ -398,6 +398,9 @@ def _comprobar_datos(datos: Path) -> None:
         if geojson.parent.name == "montes_utilidad_publica":
             # historia #224: lista blanca de la capa de montes (sin titularidad ni área)
             permitidas = {"codigo_monte", "nombre", "fecha_dato", "procedencia"}
+        if geojson.parent.name == "servidumbre_cauces":
+            # historia #251: lista blanca de la servidumbre aproximada (sin titularidad)
+            permitidas = {"nombre", "anchura_usada", "ancho_m", "ficha"}
         for feature in coleccion["features"]:
             assert set(feature["properties"]) <= permitidas, geojson
         for clave in re.findall(r'"([^"]+)"\s*:', geojson.read_text(encoding="utf-8")):

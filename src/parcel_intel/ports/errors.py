@@ -252,6 +252,18 @@ class PublicUtilityForestLayerUnavailableError(Exception):
         self.reason = reason
 
 
+class WatercourseEasementLayerUnavailableError(Exception):
+    """No hay capa derivada de servidumbre de cauces para ese municipio (historia #251,
+    ADR 0071). Solo significa "no hay fichero"; uno que existe y no vale es un fallo real."""
+
+    def __init__(self, municipality_code: str, reason: str) -> None:
+        super().__init__(
+            f"Sin capa de servidumbre de cauces para el municipio {municipality_code}: {reason}"
+        )
+        self.municipality_code = municipality_code
+        self.reason = reason
+
+
 class TrailLayerFileError(Exception):
     """El fichero de una capa derivada existe pero no es válido (historia #315). `source` es
     el `SourceKind`. Vive aquí porque `publicar-candidatos` lo captura en `application/`,

@@ -12,6 +12,7 @@ from shapely.geometry import LineString, Polygon
 from parcel_intel.domain.geometry import Geometry, Line, MultiLineGeometry, Ring, TrailShape
 from parcel_intel.domain.public_utility_forest import PublicUtilityForestPiece
 from parcel_intel.domain.trail import Trail
+from parcel_intel.domain.watercourse_easement import WatercourseEasementPiece
 
 
 def _ring(ring: Ring, tolerance_m: float) -> Ring:
@@ -59,10 +60,10 @@ def simplify_layer(trails: tuple[Trail, ...], tolerance_m: float) -> tuple[Trail
     )
 
 
-def simplify_pieces(
-    pieces: tuple[PublicUtilityForestPiece, ...], tolerance_m: float
-) -> tuple[PublicUtilityForestPiece, ...]:
-    """Piezas de monte simplificadas en EPSG:25830 (historia #224)."""
+def simplify_pieces[P: (PublicUtilityForestPiece, WatercourseEasementPiece)](
+    pieces: tuple[P, ...], tolerance_m: float
+) -> tuple[P, ...]:
+    """Piezas de superficies simplificadas en EPSG:25830 (historias #224 y #251)."""
     return tuple(
         replace(piece, geometry=simplify_polygon(piece.geometry, tolerance_m)) for piece in pieces
     )

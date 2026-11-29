@@ -49,10 +49,14 @@ def test_capas_del_indice_son_las_de_trazados_mas_los_indicios() -> None:
 
 
 def test_catalogo_de_superficies_y_union_publicable() -> None:
-    """#224 (ADR 0067): una sola capa de superficies, con la atribución literal de NOTICE."""
+    """#224 y #251 (ADR 0067 y 0071): las capas de superficies, con la atribución literal de
+    NOTICE."""
     notice = NOTICE.read_text(encoding="utf-8")
 
-    assert set(PUBLISHED_AREA_LAYERS) == set(get_args(AreaLayerId)) == {"montes_utilidad_publica"}
+    assert set(PUBLISHED_AREA_LAYERS) == set(get_args(AreaLayerId)) == {
+        "montes_utilidad_publica",
+        "servidumbre_cauces",
+    }
     spec = PUBLISHED_AREA_LAYERS["montes_utilidad_publica"]
     assert spec.layer_id == "montes_utilidad_publica"
     assert spec.attribution == "CC BY 4.0 Comunidad de Madrid"
@@ -62,7 +66,13 @@ def test_catalogo_de_superficies_y_union_publicable() -> None:
     section = section.split("\n### ")[0]
     assert f"Atribución declarada por el servicio: `{spec.attribution}`" in section
     assert spec.notice in section
-    assert PUBLISHABLE_LAYER_IDS == ("vias_pecuarias", "camino_actual", "montes_utilidad_publica")
+    assert PUBLISHABLE_LAYER_IDS == (
+        "vias_pecuarias",
+        "camino_actual",
+        "montes_utilidad_publica",
+        "servidumbre_cauces",
+    )
+    assert spec.method is None and spec.card is None  # montes no cambia (#251 CA12)
     assert is_area_layer("montes_utilidad_publica")
     assert not is_area_layer("vias_pecuarias")
     assert is_trail_layer("camino_actual")

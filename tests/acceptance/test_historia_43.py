@@ -54,6 +54,8 @@ FUENTES_PUBLICABLES = {
     "Vías pecuarias (IDEM)": "Vías pecuarias",
     # Historia #224 (ADR 0067): capa de montes de utilidad pública.
     "Montes de utilidad pública (IDEM": "Montes de utilidad pública",
+    # Historia #251 (ADR 0071): zona de servidumbre aproximada de los cauces.
+    "Hidrografía del IGN (zona de servidumbre": "Hidrografía (zona de servidumbre aproximada",
     # Historia #187 (ADR 0060): texto literal de la legislación citada, del BOE.
     "BOE": "Boletín Oficial del Estado",
 }

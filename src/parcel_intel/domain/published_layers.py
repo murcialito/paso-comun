@@ -21,27 +21,40 @@ from parcel_intel.domain.public_utility_forest import (
 )
 from parcel_intel.domain.publication import PublishableLayer
 from parcel_intel.domain.trail import SourceKind, Trail
+from parcel_intel.domain.watercourse_easement import (
+    EASEMENT_METHOD,
+    EASEMENT_NOTICE,
+    WATERCOURSE_EASEMENT_ATTRIBUTION,
+    WATERCOURSE_EASEMENT_CARD,
+    WatercourseEasementPiece,
+)
 
 PublishedLayerId = Literal["vias_pecuarias", "camino_actual"]
 """Capas de trazados: nombre del directorio en `site/datos/` y en `data/derived/`."""
 
-AreaLayerId = Literal["montes_utilidad_publica"]
-"""Capas de superficies que no son trazados (historia #224, ADR 0067)."""
+AreaLayerId = Literal["montes_utilidad_publica", "servidumbre_cauces"]
+"""Capas de superficies que no son trazados (historias #224 y #251, ADR 0067 y 0071)."""
 
 PublishableLayerId = PublishedLayerId | AreaLayerId
 """Lo que acepta `publicar-capas --capa`."""
 
 IndexedLayerId = Literal[
-    "vias_pecuarias", "camino_actual", "discrepancias", "candidatos", "montes_utilidad_publica"
+    "vias_pecuarias",
+    "camino_actual",
+    "discrepancias",
+    "candidatos",
+    "montes_utilidad_publica",
+    "servidumbre_cauces",
 ]
-"""Directorios de `site/datos/` que entran en el índice (historias #94, #170 y #224,
-ADR 0044, 0048 y 0067)."""
+"""Directorios de `site/datos/` que entran en el índice (historias #94, #170, #224 y #251,
+ADR 0044, 0048, 0067 y 0071)."""
 
 INDEXED_LAYER_IDS: tuple[IndexedLayerId, ...] = (
     "camino_actual",
     "candidatos",
     "discrepancias",
     "montes_utilidad_publica",
+    "servidumbre_cauces",
     "vias_pecuarias",
 )
 """Única lista de capas del índice: las de trazados de `PUBLISHED_LAYERS`, las de
@@ -84,6 +97,8 @@ class AreaLayerSpec:
     layer_id: AreaLayerId
     attribution: str  # literal de NOTICE
     notice: str  # aviso de carácter del dato
+    method: str | None = None  # solo la servidumbre (#251): método de la aproximación
+    card: str | None = None  # solo la servidumbre (#251): texto de la ficha de cada feature
 
 
 PUBLISHED_AREA_LAYERS: MappingProxyType[AreaLayerId, AreaLayerSpec] = MappingProxyType(
@@ -92,6 +107,13 @@ PUBLISHED_AREA_LAYERS: MappingProxyType[AreaLayerId, AreaLayerSpec] = MappingPro
             layer_id="montes_utilidad_publica",
             attribution=PUBLIC_UTILITY_FOREST_LICENSE,
             notice=PUBLIC_UTILITY_FOREST_NOTICE,
+        ),
+        "servidumbre_cauces": AreaLayerSpec(
+            layer_id="servidumbre_cauces",
+            attribution=WATERCOURSE_EASEMENT_ATTRIBUTION,
+            notice=EASEMENT_NOTICE,
+            method=EASEMENT_METHOD,
+            card=WATERCOURSE_EASEMENT_CARD,
         ),
     }
 )
@@ -134,7 +156,21 @@ class AreaLayerPublication:
     boundary_provenance: Provenance | None
 
 
-LayerPublication = TrailLayerPublication | AreaLayerPublication
+@dataclass(frozen=True)
+class WatercourseEasementLayerPublication:
+    """La zona de servidumbre de un municipio, ya por la puerta `PublishableLayer`
+    (historia #251, ADR 0071)."""
+
+    spec: AreaLayerSpec
+    municipality_code: str
+    municipality_name: str
+    content: PublishableLayer[WatercourseEasementPiece]
+    boundary_provenance: Provenance | None
+
+
+LayerPublication = (
+    TrailLayerPublication | AreaLayerPublication | WatercourseEasementLayerPublication
+)
 
 
 @dataclass(frozen=True)
