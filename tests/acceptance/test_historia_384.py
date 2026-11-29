@@ -380,9 +380,9 @@ def test_ca6_entrada_no_valida_falla_sin_repetir_el_valor(
         _write_controls(curated, PUNTOS, rows)
         secret = reference
     elif edit == "referencia":
-        rows = _rows(curated, PUNTOS, "margen.csv")
-        rows[0] = rows[0].replace("M01,E", f"M01,{reference}")
-        _write(curated, PUNTOS, "margen.csv", MARGIN_HEADER, rows)
+        lines = _rows(curated, PUNTOS, "margen.csv")
+        lines[0] = lines[0].replace("M01,E", f"M01,{reference}")
+        _write(curated, PUNTOS, "margen.csv", MARGIN_HEADER, lines)
         secret = reference
     elif edit == "clave":
         data = json.loads(path.read_text("utf-8"))
@@ -390,13 +390,13 @@ def test_ca6_entrada_no_valida_falla_sin_repetir_el_valor(
         path.write_text(json.dumps(data), encoding="utf-8")
         secret = SENTINEL
     elif edit == "columna":
-        rows = _rows(curated, PUNTOS, "puntos_control.csv")
+        lines = _rows(curated, PUNTOS, "puntos_control.csv")
         _write(
             curated,
             PUNTOS,
             file,
             CONTROL_HEADER + ",titular",
-            [r + f",{SENTINEL}" for r in rows],
+            [r + f",{SENTINEL}" for r in lines],
         )
         secret = SENTINEL
     else:

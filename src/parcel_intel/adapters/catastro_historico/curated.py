@@ -376,6 +376,8 @@ class CuratedSheetFiles:
         if crs not in DECLARED_CRS_OPTIONS:
             raise UndeclaredCrsError()
         declared_crs: DeclaredCrs = _choice(crs, DECLARED_CRS_OPTIONS, "crs_declarado", path)
+        if data.get("formato") == SHEET_FORMAT:
+            raise _fail(path, f"formato debe ser {POINT_SHEET_FORMAT}")
         _keys(data, _POINT_SHEET_KEYS, frozenset(), path)
         if data["formato"] != POINT_SHEET_FORMAT:
             raise _fail(path, f"formato debe ser {POINT_SHEET_FORMAT}")

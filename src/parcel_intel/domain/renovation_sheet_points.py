@@ -497,9 +497,10 @@ def _cross(o: PixelPoint, a: PixelPoint, b: PixelPoint) -> float:
 
 
 def convex_hull(pixels: Sequence[PixelPoint]) -> tuple[PixelPoint, ...]:
-    """Envolvente convexa (cadena monótona de Andrew), sin puntos alineados en los lados, en
-    sentido antihorario en ejes (col, row) y empezando por el menor `(col, row)`. Fuera de ella
-    la afín extrapola (ADR 0043)."""
+    """Envolvente convexa (cadena monótona de Andrew), sin puntos alineados en los lados,
+    empezando por el menor `(col, row)`. Es antihoraria con (col, row) tomados como (x, y); vista
+    sobre la imagen, con la fila hacia abajo, gira en sentido horario. Fuera de ella la afín
+    extrapola (ADR 0043)."""
     unique = sorted({(p.col, p.row) for p in pixels})
     points = [PixelPoint(col, row) for col, row in unique]
     if len(points) < 3:

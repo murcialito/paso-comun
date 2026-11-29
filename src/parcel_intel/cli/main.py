@@ -3288,8 +3288,9 @@ def _point_sheet_lines(outcome: SheetOutcome, report: PointFitReport) -> list[st
 
 
 def _catastro_historico_encaje(args: argparse.Namespace) -> int:
-    """`catastro-historico encaje` (historia #308, ADR 0074): encaja las hojas de renovación
-    por la cuadrícula UTM impresa. Uso interno: escribe solo en `--salida`."""
+    """`catastro-historico encaje` (historias #308 y #384, ADR 0074 y 0079): encaja las hojas de
+    renovación por su método: la cuadrícula UTM impresa o puntos de control sobre PNOA, según el
+    `formato` de `hoja.json`. Uso interno: escribe solo en `--salida`."""
     if bool(args.unit_ids) == bool(args.todas):
         print("ERROR: indica una o más unidades o --todas (no las dos cosas)", file=sys.stderr)
         return 1
@@ -4304,7 +4305,10 @@ def _build_parser() -> argparse.ArgumentParser:
     extraer_parser.set_defaults(func=_catastro_historico_extraer)
     encaje_parser = catastro_historico_subparsers.add_parser(
         "encaje",
-        help="Encajar hojas de renovación por la cuadrícula UTM impresa (uso interno)",
+        help=(
+            "Encajar hojas de renovación por la cuadrícula UTM impresa o por puntos de control "
+            "sobre PNOA, según el formato de hoja.json (uso interno)"
+        ),
     )
     encaje_parser.add_argument(
         "unit_ids", nargs="*", metavar="UNIT_ID", help="Unidades (<ine>-<producto>-<hoja>)"

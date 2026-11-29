@@ -468,7 +468,9 @@ def _point_unit(
             state = "descartado,dudoso_en_pnoa"
         else:
             state = "retenido,"
-        controls.append(f"{point_id},{col:.2f},{row:.2f},{x:.3f},{y:.3f},PNOA 2009,{detail},{state}")
+        controls.append(
+            f"{point_id},{col:.2f},{row:.2f},{x:.3f},{y:.3f},PNOA 2009,{detail},{state}"
+        )
     checks = ["punto_id,col,row,x_25830,y_25830,fuente_coordenada"]
     for point_id, col, row in CHECK_PIXELS:
         x, y = _etrs89(transformer, affine, col, row)
