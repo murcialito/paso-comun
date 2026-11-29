@@ -115,6 +115,26 @@ export const CONFIG = Object.freeze({
       estilo: Object.freeze({ clave: "montesUtilidadPublica" }),
       orden: 20,
     }),
+    // Historia #355: zona de servidumbre aproximada de los cauces (#354, ADR 0068). Capa de contexto,
+    // apagada y debajo de todas. El texto de la ficha es el aprobado por el fundador en #196, literal
+    // (un test lo compara con el dominio y con lo publicado).
+    Object.freeze({
+      id: "servidumbre_cauces",
+      titulo: "Zona de servidumbre aproximada de los cauces",
+      nota: "Capa de contexto. Es una aproximación, no un deslinde",
+      nombre: "Zona de servidumbre aproximada",
+      kitNombre: "Zona de servidumbre aproximada de los cauces",
+      fuente: "Cursos de agua (Hidrografía), IGN",
+      atribucion: "Obra derivada de IGR_HIDROGRAFIA v1 2023 CC-BY 4.0 scne.es",
+      propiedadNombre: "nombre",
+      textoFicha:
+        "Zona de servidumbre aproximada de la margen de un cauce (art. 6 TRLA), calculada a partir del eje del cauce de la capa del IGN. Es una aproximación, no un deslinde.",
+      ocultarSiAusente: true,
+      tipo: "poligono",
+      visibleInicial: false,
+      estilo: Object.freeze({ clave: "servidumbreCauces" }),
+      orden: 5,
+    }),
     // Historia #95: indicios de discrepancia publicados por #94 (ADR 0044). Nace apagada: un
     // indicio no debe ser lo primero que se lea del mapa. Su trazo punteado la distingue
     // de una vía pecuaria y del camino actual.
