@@ -118,6 +118,7 @@ from parcel_intel.adapters.road_layer_files.watercourse_easement_writer import (
 from parcel_intel.adapters.road_network import client as roadlink_client
 from parcel_intel.adapters.road_network.adapter import RoadNetworkAdapter
 from parcel_intel.adapters.shapely_geometry import (
+    ShapelyEnclosureCover,
     ShapelyLineBuffer,
     ShapelyLineClipper,
     ShapelyPolygonClipper,
@@ -125,6 +126,7 @@ from parcel_intel.adapters.shapely_geometry import (
 from parcel_intel.adapters.shapely_geometry.difference import ShapelyPolygonDifference
 from parcel_intel.adapters.sigpac import client as sigpac_client
 from parcel_intel.adapters.sigpac.adapter import SigpacEnclosureAdapter
+from parcel_intel.adapters.strip_occupation_files import GeoJsonStripOccupationWriter
 from parcel_intel.adapters.trail_layers import (
     GeoJsonCadastralRoadWriter,
     GeoJsonPublicUtilityForestLayerReader,
@@ -176,6 +178,7 @@ from parcel_intel.application.cut_signals import (
 )
 from parcel_intel.application.detect_cut_candidates import DetectCutCandidatesUseCase
 from parcel_intel.application.detect_discrepancies import DetectDiscrepanciesUseCase
+from parcel_intel.application.detect_strip_occupation import DetectStripOccupationUseCase
 from parcel_intel.application.detect_width_narrowing import DetectWidthNarrowingUseCase
 from parcel_intel.application.evaluate_candidates import EvaluateCandidatesUseCase
 from parcel_intel.application.generate_dossier import GenerateDossierUseCase
@@ -267,6 +270,7 @@ from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
 from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
+from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
 from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasementLayer
 from parcel_intel.domain.width_signal import MunicipalWidthReport
 from parcel_intel.ports.errors import (
@@ -1567,6 +1571,82 @@ def _estrechamiento_via_pecuaria(args: argparse.Namespace) -> int:
             failed = True
             continue
         print(_format_width_report(code, report, args.salida))
+    return 1 if failed else 0
+
+
+def build_strip_occupation_use_case(
+    output_dir: Path,
+    cache_dir: Path,
+    offline: bool,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    idem_http_get: HttpGet = livestock_client.default_http_getter,
+    sigpac_http_get: HttpGet = sigpac_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> DetectStripOccupationUseCase:
+    """Composition root de `ocupacion-franja` (historia #241, ADR 0071). Mismas cachés crudas
+    que #243 (vías pecuarias y límites) y #239 (SIGPAC); con `offline=True` nada llama a la
+    red. Sin LLM."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    idem_fetcher = CachedRawFetcher(idem_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    sigpac_fetcher = CachedRawFetcher(
+        sigpac_http_get, cache_dir, today, sleep=sleep, min_interval_s=1.0, offline=offline
+    )
+    layers = BuildMunicipalLivestockTrailLayersUseCase(
+        boundaries=IgnAdministrativeUnitsAdapter(
+            AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+        ),
+        trails=LivestockTrailAdapter(fetcher=idem_fetcher, today=today),
+        clipper=ShapelyPolygonClipper(),
+    )
+    return DetectStripOccupationUseCase(
+        layers=_LivestockLayers(layers),
+        enclosures=SigpacEnclosureAdapter(sigpac_fetcher),
+        cover=ShapelyEnclosureCover(),
+        sink=GeoJsonStripOccupationWriter(output_dir),
+    )
+
+
+def _format_occupation_report(report: MunicipalOccupationReport, output_dir: Path) -> str:
+    """Resumen por stdout: solo recuentos, nunca fracciones por tramo ni datos de recinto."""
+    code = report.municipality_code
+    if report.outcome == "sin_vias":
+        return f"{code}: sin vías pecuarias; no se escribe fichero"
+    if report.outcome == "sin_datos":
+        return f"{code}: sin datos SIGPAC: {report.reason}; no se escribe fichero"
+    histogram = report.histogram
+    bins = " ".join(
+        f"[{k / 10:g},{(k + 1) / 10:g}{']' if k == 9 else ')'}={histogram[k]}" for k in range(10)
+    )
+    return (
+        f"{code}: {len(report.pieces)} piezas (indicio={report.count('indicio')}, "
+        f"sin_indicio={report.count('sin_indicio')}, "
+        f"no_evaluable={report.count('no_evaluable')}; "
+        f"alta={report.count_confidence('alta')}, media={report.count_confidence('media')}, "
+        f"baja={report.count_confidence('baja')}) -> {output_dir}\n"
+        f"  histograma: {bins}"
+    )
+
+
+def _ocupacion_franja(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    explicit = set(args.municipio)
+    use_case = build_strip_occupation_use_case(args.salida, args.cache, args.sin_red)
+    failed = False
+    for code in codes:
+        try:
+            report = use_case.execute(code)
+        except Exception as error:  # un municipio roto no frena el lote
+            print(f"FALLO {code}: {type(error).__name__}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        print(_format_occupation_report(report, args.salida))
+        if report.outcome == "sin_datos" and code in explicit:
+            failed = True
     return 1 if failed else 0
 
 
@@ -3264,6 +3344,37 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de salida de los ficheros internos <codigo_ine>.geojson",
     )
     estrechamiento_parser.set_defaults(func=_estrechamiento_via_pecuaria)
+
+    ocupacion_parser = subparsers.add_parser(
+        "ocupacion-franja",
+        help="Vías pecuarias cuya franja está en buena parte bajo recintos SIGPAC de uso "
+        "agrícola, en un fichero interno (no se publica)",
+    )
+    ocupacion_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    ocupacion_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    ocupacion_parser.add_argument(
+        "--sin-red",
+        action="store_true",
+        help="Solo la caché cruda; un municipio sin SIGPAC en caché queda sin_datos",
+    )
+    ocupacion_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    ocupacion_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/ocupacion/interno"),
+        help="Directorio de salida de los ficheros internos <codigo_ine>.geojson",
+    )
+    ocupacion_parser.set_defaults(func=_ocupacion_franja)
 
     revision_parser = subparsers.add_parser(
         "revision-candidatos",
