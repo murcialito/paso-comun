@@ -1118,3 +1118,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (migraciones con `down` que falla ante datos).
 - **Lección**: el oráculo «igual que antes» de un criterio (CA8) se saca ejecutando el comando sobre un `git worktree` de `main` e importando su `src/` con `sys.path.insert` desde un script fuera del repo. Sin eso, `uv run` importa el paquete de la rama y el «antes» sale igual al «después» sin que nada lo delate (se vio porque la salida ya listaba la capa nueva).
   - **Aplica a**: implementación (criterios de no regresión sobre la salida de un comando).
+
+## [2026-11-29] Historia #225 — Unidad de la minuta MTN50 0606 (fixture sintética)
+
+- **Lección**: al clonar la fixture de un tipo de documento a otro, el `control_points_sha256` de los trazados aprobados solo vale si el CSV de puntos es byte a byte el mismo; si se cambian los puntos hay que recalcularlo (`sha256sum puntos_control.csv`).
+  - **Aplica a**: implementación (fixtures de georreferenciación).
+- **Lección**: `layer_attributions(unit)` devuelve también la atribución del PNOA de la evidencia; un test de la atribución de una capa histórica comprueba pertenencia (`in`), no igualdad.
+  - **Aplica a**: implementación (tests de atribución).
