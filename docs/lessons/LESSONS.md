@@ -1289,3 +1289,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (reincidencia de #212, #239, #354 y #292).
 - **Lección**: en un test de «el texto recoge la regla X» sobre `CLAUDE.md` y `docs/proceso.md`, compara con expresiones que admitan las dos redacciones razonables («ningún agente en la política de Access» / «ningún agente figura en…») y comprueba también que la regla está en la sección del ADR de la que se copia; así el test no obliga a una frase literal y sigue atando los tres textos.
   - **Aplica a**: implementación (historias de documentación con reglas copiadas a varios ficheros).
+
+## [2026-11-29] Historia #393 — Paquete de evidencia por candidato
+
+- **Lección**: hay tests de otras historias que leen `CLAUDE.md` tomando **la primera línea que cita «#N»** (el CA12 de #292 busca «no tiene comando propio» en la primera línea con «#292»). Un bloque nuevo de comando que se coloca antes en el fichero y cita esa historia («conexiones (#292)») rompe ese test sin tocarlo. En el bloque de un comando nuevo se cita solo la historia propia y los ADR; lo demás se nombra por su comando o su concepto («anchura legal curada», «orden de la cola de `revision-candidatos`»).
+  - **Aplica a**: implementación (documentar comandos nuevos en `CLAUDE.md`) | revisión.
+- **Lección**: una fixture que debe dar «un elemento que entra y sale de la ventana» (vía pecuaria en «U», línea en zigzag) se comprueba ejecutando el recorte real antes de escribir el test: con los brazos de la «U» a 300-320 y 400-420 m, el segundo quedaba fuera de la ventana (que acaba en 390 m) y salía un `Polygon`, no un `MultiPolygon`. Y el oráculo en EPSG:4326 se compara como conjunto de vértices de `to_lonlat`, no con cotas de latitud: la latitud de un mismo `y` UTM cambia con `x` en la sexta cifra decimal.
+  - **Aplica a**: implementación (fixtures sintéticas multiparte, lección 0001-0002).

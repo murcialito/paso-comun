@@ -5,6 +5,7 @@ de 28043, ver su `generar.py`). Todas las opciones del comando apuntan a la fixt
 `tmp_path` (lección de #315). CA15 es `pendiente-local`: lo pasa el fundador con sus datos.
 """
 
+import argparse
 import json
 import re
 import shutil
@@ -244,7 +245,10 @@ def test_ca4_fuente_ausente_sin_datos_y_todo_o_nada(
         assert isinstance(capas, dict)
         for key in ("vias_pecuarias", "camino_actual", "camino_asfaltado"):
             assert capas[key] == {"estado": "sin_datos", "motivo": NO_LAYER.format(fuente=key)}
-        assert document["prioridad"] == {"estado": "sin_datos", "motivo": "sin fichero de prioridad"}
+        assert document["prioridad"] == {
+            "estado": "sin_datos",
+            "motivo": "sin fichero de prioridad",
+        }
         assert document["conexiones"] == {"estado": "sin_datos", "motivo": NO_PUBLISHED_LAYERS}
         for block in ("imagenes", "desaparicion"):
             value = document[block]
@@ -267,9 +271,16 @@ def test_ca4_fuente_ausente_sin_datos_y_todo_o_nada(
     (other / "interno" / f"{INE}.geojson").write_text(t(trimmed), encoding="utf-8")
     code, _, err = run(capsys, tmp_path, discrepancias=other / "interno", salida=tmp_path / "s2")
     assert code == 0, err
-    missing = next(c for c in generar.candidates().values() if c.discrepancy_ids[0] == report.records[0].record_id)
+    missing = next(
+        c
+        for c in generar.candidates().values()
+        if c.discrepancy_ids[0] == report.records[0].record_id
+    )
     document = load(tmp_path / "s2" / INE / f"{missing.candidate_id}.json")
-    assert document["discrepancias"] == {"estado": "sin_datos", "motivo": DISCREPANCIES_DO_NOT_MATCH}
+    assert document["discrepancias"] == {
+        "estado": "sin_datos",
+        "motivo": DISCREPANCIES_DO_NOT_MATCH,
+    }
     # Todo o nada: un fichero roto (prioridad) hace fallar el municipio y no escribe nada.
     broken = tmp_path / "rota"
     broken.mkdir()
@@ -353,9 +364,7 @@ def test_ca5_rechaza_claves_fuera_de_lista_y_lo_que_parece_titularidad(
     assert not (tmp_path / "hostil" / INE).exists()
 
 
-def test_ca6_nada_se_escribe_en_site(
-    capsys: pytest.CaptureFixture[str], tmp_path: Path
-) -> None:
+def test_ca6_nada_se_escribe_en_site(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
     """CA6. Nada se escribe en `site/`."""
     site = REPO / "site"
     before = {p: p.stat().st_mtime_ns for p in site.rglob("*")}
@@ -478,9 +487,7 @@ def test_ca8_huella_es_candidate_fingerprint(
     from dataclasses import replace
 
     simple = found["simple"]
-    found["simple"] = replace(
-        simple, signals=(replace(simple.signals[0], support_fraction=0.5),)
-    )
+    found["simple"] = replace(simple, signals=(replace(simple.signals[0], support_fraction=0.5),))
     entrada = tmp_path / "otra_senal"
     entrada.mkdir()
     (entrada / f"{INE}.geojson").write_text(
@@ -556,7 +563,9 @@ def test_ca10_candidato_con_sujeto_de_catastro(
     assert tramo["procedencia"]["aviso"] == CATASTRO_NOTICE
     for record in document["discrepancias"]["registros"]:  # type: ignore[index]
         assert record["zona"] is None and record["zona_omitida"] == ZONE_OMITTED
-    assert set(document["capas"]) == {"vias_pecuarias", "camino_actual", "camino_asfaltado"}  # type: ignore[arg-type]
+    capas = document["capas"]
+    assert isinstance(capas, dict)
+    assert set(capas) == {"vias_pecuarias", "camino_actual", "camino_asfaltado"}
     parcel_ring = generar._ring(generar._band(1000, -5, 125))
     parcel_lonlat = to_lonlat(tuple((x, y) for x, y in parcel_ring))
     trail_ids = [
@@ -630,9 +639,7 @@ def test_ca11_caso_no_trivial_multiparte(
     assert far["capas"]["camino_actual"]["elementos"] == []  # type: ignore[index]
 
 
-def test_ca12_reproducible_y_sin_restos(
-    capsys: pytest.CaptureFixture[str], tmp_path: Path
-) -> None:
+def test_ca12_reproducible_y_sin_restos(capsys: pytest.CaptureFixture[str], tmp_path: Path) -> None:
     """CA12. **Reproducible y sin restos.** Dos ejecuciones seguidas dan los mismos bytes
     (sha256 de cada fichero). Si un candidato desaparece del fichero de candidatos, su paquete
     viejo ya no está tras regenerar; si el municipio falla, el directorio anterior queda
@@ -708,11 +715,14 @@ def test_ca14_claude_md_documenta_el_comando_y_sale_con_0(
     ejecutado tal cual sobre las fixtures (con las rutas de la fixture), sale con 0."""
     command = _claude_command()
     documented = re.findall(r"(--[a-z-]+)", command)
+    subparsers = next(
+        action
+        for action in cli._build_parser()._actions
+        if isinstance(action, argparse._SubParsersAction)
+    )
     parser_options = {
         option
-        for action in cli._build_parser()._subparsers._group_actions[0].choices[  # type: ignore[union-attr]
-            "paquete-evidencia"
-        ]._actions
+        for action in subparsers.choices["paquete-evidencia"]._actions
         for option in action.option_strings
         if option.startswith("--") and option != "--help"
     }
