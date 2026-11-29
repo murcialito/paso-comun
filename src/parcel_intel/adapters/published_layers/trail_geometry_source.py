@@ -1,4 +1,4 @@
-"""Geometría métrica de las capas de trazados ya publicadas (historia #292, ADR 0073).
+"""Geometría métrica de las capas de trazados ya publicadas (historia #292, ADR 0074).
 
 Lee `site/datos/{vias_pecuarias,camino_actual}/<ine>.geojson` con el lector del kit de
 campo (#213), que ya comprueba la procedencia, la redistribución, la `FeatureCollection` y
@@ -29,6 +29,7 @@ from parcel_intel.domain.inventory_connections import (
 )
 from parcel_intel.domain.kit_campo import KitGeometry, forbidden_property_keys
 from parcel_intel.ports.published_trail_layers import PublishedLayerFileError
+
 
 def _optional_text(properties: Mapping[str, object], key: str, where: str) -> str | None:
     value = properties.get(key)

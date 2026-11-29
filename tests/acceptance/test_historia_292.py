@@ -8,8 +8,8 @@ extracto REAL de lo ya publicado en `site/datos/` para 28043: la Cañada de la A
 líneas del IGN de su entorno). Sin red ni PostGIS.
 
 Adaptaciones anotadas:
-- ADR: el diseño proponía el 0072, ya ocupado por #354; el siguiente libre es el 0073. El
-  test lo localiza por «Historias: #292».
+- ADR: el diseño proponía el 0072, ya ocupado por #354, y el 0073 lo traen dos PR abiertas
+  (#365, #375); el siguiente libre es el 0074. El test lo localiza por «Historias: #292».
 - CA14: el oráculo con shapely mide la intersección del trazado con el `buffer(15)` de la
   línea y con el de la unión de las 16 líneas; para la línea elegida coinciden (898,62 m →
   «unos 900 m»).
@@ -151,9 +151,7 @@ def test_ca1_coincidencia_con_via_pecuaria_poligono_y_multipoligono() -> None:
     assert descriptions(unnamed) == [CONNECTION_VP_MATCH_UNNAMED.format(metros="340")]
 
     # Multipolígono de dos partes: el trazado solo sigue la segunda.
-    multi = via(
-        rect(0, 500, 100, 520), rect(300, 500, 600, 520), name="Vereda de Dos Partes"
-    )
+    multi = via(rect(0, 500, 100, 520), rect(300, 500, 600, 520), name="Vereda de Dos Partes")
     on_second = compute_connections((line((320, 510), (580, 510)),), (multi,), ())
     assert descriptions(on_second) == [
         CONNECTION_VP_MATCH.format(nombre="Vereda de Dos Partes", metros="260")
@@ -485,8 +483,14 @@ def _hole(document: dict) -> None:  # type: ignore[type-arg]
     rings = document["features"][0]["geometry"]["coordinates"]
     outer = rings[0]
     lon0, lat0 = outer[0]
-    rings.append([[lon0 + 0.0001, lat0 + 0.00005], [lon0 + 0.0002, lat0 + 0.00005],
-                  [lon0 + 0.0002, lat0 + 0.0001], [lon0 + 0.0001, lat0 + 0.00005]])
+    rings.append(
+        [
+            [lon0 + 0.0001, lat0 + 0.00005],
+            [lon0 + 0.0002, lat0 + 0.00005],
+            [lon0 + 0.0002, lat0 + 0.0001],
+            [lon0 + 0.0001, lat0 + 0.00005],
+        ]
+    )
 
 
 def _titular(document: dict) -> None:  # type: ignore[type-arg]
@@ -498,12 +502,17 @@ def _out_of_range(document: dict) -> None:  # type: ignore[type-arg]
 
 
 def _metric_coordinates(document: dict) -> None:  # type: ignore[type-arg]
-    document["features"][0]["geometry"]["coordinates"] = [[460000.0, 4435000.0], [460100.0, 4435000.0]]
+    document["features"][0]["geometry"]["coordinates"] = [
+        [460000.0, 4435000.0],
+        [460100.0, 4435000.0],
+    ]
 
 
 def _line_in_livestock(document: dict) -> None:  # type: ignore[type-arg]
-    document["features"][0]["geometry"] = {"type": "LineString", "coordinates": [[-3.4, 40.0],
-                                           [-3.41, 40.0]]}
+    document["features"][0]["geometry"] = {
+        "type": "LineString",
+        "coordinates": [[-3.4, 40.0], [-3.41, 40.0]],
+    }
 
 
 def _polygon_in_network(document: dict) -> None:  # type: ignore[type-arg]
@@ -678,7 +687,12 @@ def test_ca11_textos_fijos_huella_y_adr() -> None:
         for template in (CONNECTION_VP_MATCH_UNNAMED, CONNECTION_IGN_MATCH):
             InventoryConnection(kind="via_pecuaria", description=template.format(metros=metros))
     InventoryConnection(kind="via_pecuaria", description=CONNECTION_VP_MORE.format(n=10**6))
-    _assert_clean([t.format(nombre="X", metros="50", extremo="inicio", n=2) for t in CONNECTION_TEXTS.values()])
+    _assert_clean(
+        [
+            t.format(nombre="X", metros="50", extremo="inicio", n=2)
+            for t in CONNECTION_TEXTS.values()
+        ]
+    )
 
     adrs = [p for p in (ROOT / "docs/adr").glob("*.md") if "Historias: #292" in p.read_text()]
     assert len(adrs) == 1, adrs

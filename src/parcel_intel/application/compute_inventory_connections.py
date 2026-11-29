@@ -1,4 +1,4 @@
-"""Caso de uso: conexiones y coincidencias de un tramo con las capas publicadas (#292, ADR 0073).
+"""Caso de uso: conexiones y coincidencias de un tramo con las capas publicadas (#292, ADR 0074).
 
 Lee por el port solo lo ya publicado (`vias_pecuarias` y `camino_actual` del municipio) y
 delega el cálculo en el dominio. Sin reloj, sin red, sin LLM. No tiene comando propio: lo

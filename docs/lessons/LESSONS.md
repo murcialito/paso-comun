@@ -1228,3 +1228,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un test que crea dos ficheros cuyo nombre solo cambia en mayúsculas (`revisora-a.json` y `Revisora-A.json`) solo vale en un disco que las distingue (Linux, el CI). En macOS (APFS por defecto) el segundo sobrescribe al primero y el test falla con otro error. Esos tests comprueban antes el disco con una sonda (`x` frente a `X`) y se saltan con el motivo si no las distingue. Para comprobar que siguen pasando en local, se crea un volumen temporal con `hdiutil create -fs "Case-sensitive APFS"` y se usa como `--basetemp`.
   - **Causa**: `test_dos_ficheros_de_la_misma_revisora_sin_candidato_comun` (#237) fallaba en el Mac del fundador y pasaba en el CI.
   - **Aplica a**: implementación (tests de lectores de `curated/` por nombre de fichero).
+
+## [2026-11-29] Historia #292 — Conexiones de un tramo con las capas publicadas
+
+- **Lección**: la red del IGN publicada trae líneas degeneradas (la primera feature de `camino_actual/28043.geojson` son dos puntos iguales). Un criterio de dirección sobre «el segmento más cercano» divide por su longitud y falla con cero. Antes de medir ángulos sobre datos reales, ignora los segmentos de longitud cero en la dirección, pero no rechaces el elemento: rechazarlo tumbaría la lectura de todo el municipio. Pasa el lector por los siete municipios publicados antes de fijar su contrato.
+  - **Aplica a**: implementación y arquitecto (geometría sobre `site/datos/`).
+- **Lección**: un umbral angular «inclusivo» comparado con `cos(30°)` falla justo en 30° con coordenadas UTM de seis cifras. Las piezas salen de restar números grandes y el coseno se desvía ~1e-11, así que un margen de 1e-12 no basta. Hace falta 1e-9, que son 2e-9 rad. Prueba la frontera con coordenadas reales (X ≈ 460000), no con el origen.
+  - **Aplica a**: implementación (umbrales de ángulo y distancia en EPSG:25830).
+- **Lección**: con la condición de dirección, dos piezas de la misma vía que se tocan pierden coincidencia en la unión, porque allí el borde más cercano es la tapa, que es perpendicular. Dos franjas de 20 m que suman 400 m dan «unos 380 m». Los tests de grupos de vías deben usar piezas que se toquen, y el límite va en el ADR.
+  - **Aplica a**: arquitecto e implementación (medidas por muestreo sobre franjas).
+- **Lección**: reincidencia con la numeración de ADR (#168, #212, #239, #354). El diseño decía 0072, `main` ya lo tenía y dos PR abiertas traían el 0073. Una de ellas (#374) también traía un 0072 que choca con `main`. `gh pr list --state open --json number,files` justo antes de numerar.
+  - **Aplica a**: implementación.

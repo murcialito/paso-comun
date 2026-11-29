@@ -1,4 +1,4 @@
-"""Conexiones y coincidencias de un tramo con las capas publicadas (historia #292, ADR 0073).
+"""Conexiones y coincidencias de un tramo con las capas publicadas (historia #292, ADR 0074).
 
 Produce la lista de `InventoryConnection` que la ficha de inventario del dossier (#289,
 ADR 0070) muestra en «Conexiones y coincidencias con las capas consultadas», a partir de lo
@@ -76,7 +76,9 @@ LENGTH_ROUNDING_M = 10
 """«unos N m»: `round_half_up(longitud / 10) * 10`."""
 
 _COS_MAX_ANGLE = math.cos(math.radians(PARALLEL_MAX_ANGLE_DEG))
-_ANGLE_EPSILON = 1e-12  # para que exactamente 30° siga contando pese al redondeo del coseno
+# Para que exactamente 30° siga contando: las piezas salen de restar coordenadas de seis
+# cifras y su coseno se desvía ~1e-11 (2e-9 rad de margen, despreciable).
+_ANGLE_EPSILON = 1e-9
 _POSITION_DECIMALS = 2
 _MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
 
@@ -89,9 +91,7 @@ CONNECTION_IGN_MATCH = (
 CONNECTION_VP_LINK = "En el {extremo} conecta con la vía pecuaria «{nombre}»"
 CONNECTION_VP_LINK_UNNAMED = "En el {extremo} conecta con una vía pecuaria"
 CONNECTION_IGN_LINK_ONE = "En el {extremo} conecta con un trazado sin asfaltar de la red del IGN"
-CONNECTION_IGN_LINK_MANY = (
-    "En el {extremo} conecta con {n} trazados sin asfaltar de la red del IGN"
-)
+CONNECTION_IGN_LINK_MANY = "En el {extremo} conecta con {n} trazados sin asfaltar de la red del IGN"
 CONNECTION_END_START = "inicio"
 CONNECTION_END_END = "fin"
 CONNECTION_VP_MORE = "Y {n} coincidencias o conexiones más con vías pecuarias"
@@ -173,18 +173,12 @@ class ConnectionsResult:
 
 # --- Validación de la entrada ------------------------------------------------------------
 def _is_number(value: object) -> bool:
-    return (
-        not isinstance(value, bool)
-        and isinstance(value, int | float)
-        and math.isfinite(value)
-    )
+    return not isinstance(value, bool) and isinstance(value, int | float) and math.isfinite(value)
 
 
 def check_connection_inputs(municipality_code: object, stretch_m: object) -> None:
     """Lanza `ConnectionsError` si el municipio o el trazado no son válidos."""
-    if not isinstance(municipality_code, str) or not _MUNICIPALITY_RE.fullmatch(
-        municipality_code
-    ):
+    if not isinstance(municipality_code, str) or not _MUNICIPALITY_RE.fullmatch(municipality_code):
         raise ConnectionsError("municipio", "no es un código INE de 5 cifras")
     _check_stretch(stretch_m)
 
@@ -405,9 +399,7 @@ def compute_connections(
         raise ConnectionsError("capas", "ninguna capa publicada")
     missing: tuple[ConnectionLayerId, ...] = tuple(
         layer
-        for layer, elements in zip(
-            CONNECTION_LAYERS, (livestock_trails, road_network), strict=True
-        )
+        for layer, elements in zip(CONNECTION_LAYERS, (livestock_trails, road_network), strict=True)
         if elements is None
     )
     for layer, elements in zip(CONNECTION_LAYERS, (livestock_trails, road_network), strict=True):
