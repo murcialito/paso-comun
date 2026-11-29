@@ -1187,3 +1187,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: un test que compara la ficha de un tramo con «cómo se veía antes» (`H178 CA5`) debe pasar al render de referencia el mismo campo nuevo del modelo (`revision`), o falla por un párrafo que ahora sí sale.
   - **Aplica a**: implementación (tests del visor).
+
+## [2026-11-29] Tests — sistemas de ficheros que no distinguen mayúsculas
+
+- **Lección**: un test que crea dos ficheros cuyo nombre solo cambia en mayúsculas (`revisora-a.json` y `Revisora-A.json`) solo vale en un disco que las distingue (Linux, el CI). En macOS (APFS por defecto) el segundo sobrescribe al primero y el test falla con otro error. Esos tests comprueban antes el disco con una sonda (`x` frente a `X`) y se saltan con el motivo si no las distingue. Para comprobar que siguen pasando en local, se crea un volumen temporal con `hdiutil create -fs "Case-sensitive APFS"` y se usa como `--basetemp`.
+  - **Causa**: `test_dos_ficheros_de_la_misma_revisora_sin_candidato_comun` (#237) fallaba en el Mac del fundador y pasaba en el CI.
+  - **Aplica a**: implementación (tests de lectores de `curated/` por nombre de fichero).
