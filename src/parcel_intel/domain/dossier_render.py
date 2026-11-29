@@ -58,6 +58,46 @@ from parcel_intel.domain.dossier import (
     DossierNormativeBlock,
     DossierTooLargeError,
 )
+from parcel_intel.domain.dossier_inventory import (
+    AERIAL_TEXT,
+    BLOCK_AERIAL,
+    BLOCK_BASIC,
+    BLOCK_ROUTE,
+    BLOCK_SURROUNDINGS,
+    BLOCK_TECHNICAL,
+    CRS_TEXT,
+    FIELD_CHECK_TEXT,
+    INVENTORY_INTRO,
+    LABEL_CONNECTIONS,
+    LABEL_CRS,
+    LABEL_DOCUMENTATION,
+    LABEL_END,
+    LABEL_FUNCTIONAL,
+    LABEL_INVENTORY_CODE,
+    LABEL_LENGTH,
+    LABEL_LOCATION,
+    LABEL_OBSERVATIONS,
+    LABEL_OFFICIAL_WIDTH,
+    LABEL_PARTS,
+    LABEL_PASSABILITY,
+    LABEL_PASSAGE_LIMITS,
+    LABEL_PLACES,
+    LABEL_REAL_WIDTH,
+    LABEL_SIGNAGE,
+    LABEL_SLOPES,
+    LABEL_START,
+    LABEL_SURFACE,
+    LABEL_SURROUNDINGS,
+    LABEL_WORKS,
+    NO_DATA_TEXT,
+    SECTION_INVENTORY,
+    VISIT_TEXT,
+    InventorySheet,
+    coordinates_text,
+    length_text,
+    parts_text,
+    start_end_points,
+)
 from parcel_intel.domain.public_candidate_card import PublicCandidateCard
 from parcel_intel.domain.public_card import UNKNOWN_YEAR, PublicSource
 
@@ -141,6 +181,21 @@ DOSSIER_CSS = "\n".join(
         "}",
     ]
 )
+
+
+INVENTORY_CSS = "\n".join(
+    [
+        ".casilla { border: 1px solid #8a8a8a; min-height: 2.5rem; padding: 0.2rem 0.4rem;"
+        " font-style: italic; color: #4a4a4a; }",
+        ".leyenda { font-style: italic; }",
+        "@media print {",
+        "  .casilla { break-inside: avoid; }",
+        "}",
+    ]
+)
+"""CSS de la ficha de inventario (#289). Se añade a `<style>` solo si el dossier la trae,
+para que un dossier sin ella sea byte a byte el de #190 (ADR 0070). Las casillas dejan
+hueco para escribir a mano sobre el papel."""
 
 
 def _e(value: str) -> str:
@@ -261,6 +316,116 @@ def _evidence(dossier: Dossier) -> list[str]:
         )
         lines.append(f"<p>{_e(card.criterion_description)}</p>")
     lines.append("</section>")
+    return lines
+
+
+def _dl_rows(rows: Iterable[tuple[str, str, str | None]]) -> list[str]:
+    """Como `_dl`, con una clase opcional por `dd` (la `casilla`)."""
+    lines = ["<dl>"]
+    for term, definition, css_class in rows:
+        opening = "<dd>" if css_class is None else f'<dd class="{_e(css_class)}">'
+        lines.append(f"<dt>{_e(term)}</dt>{opening}{definition}</dd>")
+    lines.append("</dl>")
+    return lines
+
+
+def _box(term: str, text: str) -> tuple[str, str, str | None]:
+    return (term, _e(text), "casilla")
+
+
+def _documentation(item: PublicSource) -> str:
+    year = str(item.data_year) if item.data_year is not None else UNKNOWN_YEAR
+    return (
+        f"<li>{_e(item.label)}: {_e(item.source)}; {_e(LABEL_DATA_YEAR)}: {_e(year)}; "
+        f"{_e(LABEL_RETRIEVED)}: {_format_date(item.retrieved_at)}</li>"
+    )
+
+
+def _inventory(dossier: Dossier, sheet: InventorySheet) -> list[str]:
+    ident = dossier.identification
+    code = (
+        f"<code>{_e(sheet.inventory_code)}</code>"
+        if sheet.inventory_code is not None
+        else _e(NO_DATA_TEXT)
+    )
+    documentation = "".join(
+        ["<ul>", *(_documentation(item) for item in dossier.card.sources), "</ul>"]
+    )
+    start, end = start_end_points(sheet.stretch_m)
+    connections = (
+        "".join(["<ul>", *(f"<li>{_e(c.description)}</li>" for c in sheet.connections), "</ul>"])
+        if sheet.connections
+        else _e(NO_DATA_TEXT)
+    )
+    width = sheet.official_width
+    official_width = (
+        _e(width.text)
+        + "".join(['<ul class="atribucion">', *(f"<li>{_e(a)}</li>" for a in width.attribution)])
+        + "</ul>"
+        if width is not None
+        else _e(NO_DATA_TEXT)
+    )
+    aerial = (
+        AERIAL_TEXT.format(seccion=SECTION_IMAGES)
+        if dossier.images is not None
+        else NO_IMAGE_SERIES_TEXT
+    )
+    lines = [
+        '<section id="inventario">',
+        f"<h2>{_e(SECTION_INVENTORY)}</h2>",
+        f"<p>{_e(INVENTORY_INTRO)}</p>",
+        f"<h3>{_e(BLOCK_BASIC)}</h3>",
+    ]
+    lines.extend(
+        _dl_rows(
+            [
+                (LABEL_INVENTORY_CODE, code, None),
+                (
+                    LABEL_LOCATION,
+                    f"{_e(ident.municipality_name)} ({_e(ident.municipality_code)})",
+                    None,
+                ),
+                (LABEL_DOCUMENTATION, documentation, None),
+                (LABEL_PARTS, _e(parts_text(sheet.stretch_m)), None),
+                _box(LABEL_SIGNAGE, FIELD_CHECK_TEXT),
+                _box(LABEL_PASSAGE_LIMITS, FIELD_CHECK_TEXT),
+                _box(LABEL_OBSERVATIONS, FIELD_CHECK_TEXT),
+            ]
+        )
+    )
+    lines.append(f"<h3>{_e(BLOCK_ROUTE)}</h3>")
+    lines.extend(
+        _dl_rows(
+            [
+                (LABEL_START, _e(coordinates_text(start)), None),
+                (LABEL_END, _e(coordinates_text(end)), None),
+                (LABEL_CRS, _e(CRS_TEXT), None),
+                (LABEL_PLACES, _e(NO_DATA_TEXT), None),
+                (LABEL_CONNECTIONS, connections, None),
+            ]
+        )
+    )
+    lines.append(f"<h3>{_e(BLOCK_TECHNICAL)}</h3>")
+    lines.extend(
+        _dl_rows(
+            [
+                (LABEL_LENGTH, _e(length_text(sheet.stretch_m)), None),
+                (LABEL_OFFICIAL_WIDTH, official_width, None),
+                _box(LABEL_REAL_WIDTH, VISIT_TEXT),
+                _box(LABEL_SURFACE, VISIT_TEXT),
+                _box(LABEL_SLOPES, VISIT_TEXT),
+                _box(LABEL_WORKS, VISIT_TEXT),
+                _box(LABEL_PASSABILITY, VISIT_TEXT),
+            ]
+        )
+    )
+    lines.extend(
+        [f"<h3>{_e(BLOCK_SURROUNDINGS)}</h3>", f'<p class="leyenda">{_e(VISIT_TEXT)}</p>']
+    )
+    lines.extend(
+        _dl_rows([_box(LABEL_SURROUNDINGS, VISIT_TEXT), _box(LABEL_FUNCTIONAL, VISIT_TEXT)])
+    )
+    lines.extend([f"<h3>{_e(BLOCK_AERIAL)}</h3>", f"<p>{_e(aerial)}</p>", "</section>"])
     return lines
 
 
@@ -407,6 +572,7 @@ def render_dossier(dossier: Dossier) -> str:
     Lanza `DossierTooLargeError` si el HTML pasa de `DOSSIER_MAX_BYTES` bytes en UTF-8
     (el tope es inclusivo: igual al tope, vale)."""
     title = f"{DOSSIER_SITE_NAME} · {dossier.card.label} · {dossier.identification.public_id}"
+    css = DOSSIER_CSS if dossier.inventory is None else f"{DOSSIER_CSS}\n{INVENTORY_CSS}"
     lines = [
         "<!doctype html>",
         '<html lang="es">',
@@ -414,7 +580,7 @@ def render_dossier(dossier: Dossier) -> str:
         '<meta charset="utf-8">',
         '<meta name="viewport" content="width=device-width, initial-scale=1">',
         f"<title>{_e(title)}</title>",
-        f"<style>\n{DOSSIER_CSS}\n</style>",
+        f"<style>\n{css}\n</style>",
         "</head>",
         "<body>",
     ]
@@ -422,6 +588,8 @@ def render_dossier(dossier: Dossier) -> str:
     lines.append("<main>")
     lines.extend(_identification(dossier))
     lines.extend(_evidence(dossier))
+    if dossier.inventory is not None:  # sin contenido, no hay sección (lección de #189)
+        lines.extend(_inventory(dossier, dossier.inventory))
     lines.extend(_images(dossier.images))
     if dossier.normative is not None:
         lines.extend(_normative(dossier.normative))

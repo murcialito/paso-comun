@@ -29,6 +29,11 @@ from parcel_intel.domain.dossier import (
     DossierNormativeBlock,
     DossierNormativeCitation,
 )
+from parcel_intel.domain.dossier_inventory import (
+    InventoryConnection,
+    InventorySheet,
+    InventoryWidth,
+)
 from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.public_candidate_card import PublicCandidateCard, build_candidate_card
@@ -203,6 +208,44 @@ def normativa_sintetica() -> DossierNormativeBlock:
 
 def identificacion_sintetica(**cambios: Any) -> DossierIdentification:
     base = DossierIdentification(MUNICIPIO_CODIGO, MUNICIPIO_NOMBRE, PUBLIC_ID)
+    return dataclasses.replace(base, **cambios)
+
+
+# --- Ficha de inventario (historia #289), SINTÉTICA ---------------------------------
+TRAZADO_TRES_PARTES: tuple[tuple[tuple[float, float], ...], ...] = (
+    ((450000.0, 4435000.0), (450300.0, 4435400.0)),  # 500 m
+    ((450300.0, 4435400.0), (450300.0, 4436000.0), (450900.0, 4436000.0)),  # 1.200 m
+    ((451000.0, 4436000.0), (451012.0, 4436005.0)),  # 13 m; hueco de 100 m sin contar
+)
+"""Oráculo del diseño de #289 (R6): «1.713,0 m», inicio X 450000 / Y 4435000, fin X 451012 /
+Y 4436005, «3 partes»."""
+
+CODIGO_CON_NOMBRE = "COL-002-Camino de Uceda"
+CONEXION_VIA = "Coincide con la Vereda sintética de prueba en 420 m del trazado."
+CONEXION_IGN = "Conecta con 2 tramos de la red del IGN en sus extremos."
+URL_ANCHURA = "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7119"
+ANCHURA_TEXTO = "20,89 m según la clasificación (texto sintético)."
+ANCHURA_ATRIBUCION = ("Fuente: clasificación sintética de prueba", URL_ANCHURA)
+
+
+def inventario_minimo(**cambios: Any) -> InventorySheet:
+    """Una parte de 2 puntos y nada más."""
+    base = InventorySheet(stretch_m=(((450000.0, 4435000.0), (450100.0, 4435000.0)),))
+    return dataclasses.replace(base, **cambios)
+
+
+def inventario_completo(**cambios: Any) -> InventorySheet:
+    """Código con nombre, tres partes, dos conexiones (una de cada tipo, con cifras) y una
+    anchura oficial sintética con su atribución."""
+    base = InventorySheet(
+        stretch_m=TRAZADO_TRES_PARTES,
+        inventory_code=CODIGO_CON_NOMBRE,
+        connections=(
+            InventoryConnection("via_pecuaria", CONEXION_VIA),
+            InventoryConnection("red_ign", CONEXION_IGN),
+        ),
+        official_width=InventoryWidth(ANCHURA_TEXTO, ANCHURA_ATRIBUCION),
+    )
     return dataclasses.replace(base, **cambios)
 
 

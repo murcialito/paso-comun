@@ -1166,6 +1166,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: no ejecutes `ruff format src` sin ruta: reformatea ficheros ajenos a la historia y ensucia la PR. Formatea solo los ficheros que tocas (`ruff format <ficheros>`).
   - **Aplica a**: implementación.
 
+## [2026-11-29] Historia #289 — Ficha de inventario en el dossier
+
+- **Lección**: una afirmación sobre coma flotante («`12.35 * 10` es 123,4999…, da 12,3») se comprueba ejecutándola antes de copiarla a un test o a un docstring. Aquí la fe de erratas de la issue estaba mal: el producto se redondea al `float` más cercano y da exactamente 123,5, así que sale «12,4», como decía el diseño original. Para fijar un redondeo, un test recorre todos los valores `x,x5` de un rango y compara con `Decimal` con `ROUND_HALF_UP`.
+  - **Aplica a**: arquitecto (oráculos de redondeo) | implementación.
+- **Lección**: si un criterio pide que el HTML sin la sección nueva sea «byte a byte el de antes», todo lo que la sección necesite va condicionado a que exista. Eso incluye el CSS: el diseño ponía las reglas en `DOSSIER_CSS` y eso habría cambiado todos los dossiers. Para probarlo, se sacan las huellas sha256 de la salida en un `git worktree` de `main` (con un script fuera del repo que hace `sys.path.insert` al `src/` del worktree, lección de #221) y el test las fija.
+  - **Aplica a**: arquitecto e implementación (secciones opcionales de documentos generados).
 ## [2026-11-29] Tubería — la cola parada por zonas y agentes que no terminan
 
 - **Lección**: una zona que casi toda historia declara (aquí `docs/adr/`, porque casi todas añaden un ADR) bloquea la cola entera mientras una sola PR la ocupe, aunque esa PR solo espere a una persona. Esas zonas van en `COMPARTIDAS` de `elegir_historia.sh`, como las carpetas de tests, siempre que haya otra red que detecte el choque real (aquí el test de números de ADR únicos de #168).
