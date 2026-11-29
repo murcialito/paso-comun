@@ -1310,3 +1310,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (Workers y clientes con plazo).
 - **Lección**: reincidencia de #83 y #355: `uv run pytest -m acceptance` literal se cortó a los 30 min. Se pasa la expresión del job de CI (`-m "acceptance and not fuera_de_ci and not red"`); sin PostGIS local, los `[integración: PostGIS]` dan `Connection refused`, y eso no es un fallo de la historia.
   - **Aplica a**: implementación.
+## [2026-11-29] Historia #385 — qué garantiza el sha256 de las imágenes de comparación
+
+- **Lección**: al añadir un servidor a un test que compara bytes con la red (CA7 de #122 en #208), revisa la premisa para ese servidor: `REGISTRY.md` ya decía (#206) que la IDEM no da bytes estables. Y antes de diagnosticar un sha256 distinto, mira qué URL falló: la issue atribuyó al IGN un fallo de la IDEM. Un PNG puede cambiar de bytes sin cambiar de imagen (otra compresión de `IDAT`): decodifica y compara píxeles con `decode_png` antes de hablar de «otra imagen».
+  - **Causa**: en la medición de #385 la IDEM dio dos y tres variantes de bytes en 12 peticiones (1975 y 1991), con 0 píxeles distintos; el IGN dio un solo sha256 por capa, también en el origen.
+  - **Aplica a**: arquitecto y refinador (premisas de «la misma URL da los mismos bytes») | implementación (tests `red` que comparan con la red: un contrato por servidor, como `LIVE_CHECK` de `test_historia_122.py`).
+- **Lección**: para medir la estabilidad de un servidor en Actions, un script fuera del repo (`/tmp/...`, creado con `Write`) lanzado con `uv run python /tmp/script.py` tiene a mano `parcel_intel` y `requests`; con un hilo por servidor y su pausa, 168 peticiones caben en ~15 min de una llamada de Bash. Los comandos con `;`, `&&`, `mkdir` o `cd` se deniegan.
+  - **Aplica a**: implementación (mediciones puntuales de fuentes que no se versionan).
