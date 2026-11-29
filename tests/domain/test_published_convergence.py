@@ -54,14 +54,15 @@ def _table(appears_min_fraction: float = 0.5) -> ConvergenceTable:
 
 
 def test_claves_rotulos_y_atribuciones_admitidas() -> None:
-    assert ROW_SOURCE_KEYS[:5] == (
+    assert ROW_SOURCE_KEYS[:6] == (
         "via_pecuaria_oficial",
         "ign_red_transporte",
         "catastro_vt",
         "planimetria_historica",
         "mtn50_historico",
+        "minuta_mtn50_historica",  # historia #221, ADR 0066
     )
-    assert ROW_SOURCE_KEYS[5:] == tuple(f"ortofoto:{slot.name}" for slot in COMPARISON_SLOTS)
+    assert ROW_SOURCE_KEYS[6:] == tuple(f"ortofoto:{slot.name}" for slot in COMPARISON_SLOTS)
     assert "Ortofoto reciente" in ROW_LABELS and "Camino actual (IGN)" in ROW_LABELS
     assert CATASTRO_ATTRIBUTION in ROW_ATTRIBUTIONS
     for vintage, flight in FLIGHTS.items():

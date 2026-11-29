@@ -44,6 +44,7 @@ _DATA_DATE: dict[SourceKind, date | None] = {
     "ign_red_transporte": date(2025, 3, 15),
     "planimetria_historica": date(1875, 1, 1),
     "mtn50_historico": date(1881, 1, 1),
+    "minuta_mtn50_historica": date(1963, 1, 1),  # historia #221
 }
 
 

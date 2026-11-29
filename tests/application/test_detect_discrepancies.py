@@ -59,4 +59,4 @@ def test_motivo_de_la_ausencia_viene_del_error_del_port() -> None:
     assert {s.missing_reason for s in report.layers} == {
         f"sin fichero de {s.source}" for s in report.layers
     }
-    assert len(port.requests) == 5
+    assert len(port.requests) == 6  # una por fuente; la minuta desde #221

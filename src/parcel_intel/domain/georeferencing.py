@@ -167,8 +167,8 @@ class UnitSpec:
         prefix = UNIT_ID_PREFIX[self.document_kind]
         if not self.unit_id.startswith(f"{prefix}{self.document_id}-"):
             raise ValueError(
-                f"unit_id {self.unit_id!r} debe empezar por {prefix!r} + document_id "
-                f"{self.document_id!r} ({self.document_kind})"
+                f"unit_id {self.unit_id!r} debe empezar por document_id {self.document_id!r} "
+                f"con el prefijo {prefix!r} de {self.document_kind}"
             )
         if not isinstance(self.municipality_code, str) or not _MUNICIPALITY_CODE_RE.fullmatch(
             self.municipality_code

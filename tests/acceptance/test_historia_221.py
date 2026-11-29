@@ -41,7 +41,6 @@ from parcel_intel.adapters.discrepancy_files import (
 )
 from parcel_intel.adapters.discrepancy_files.models import TrailModel
 from parcel_intel.adapters.postgis import migrate
-from parcel_intel.adapters.postgis.connection import get_connection
 from parcel_intel.adapters.postgis.georeference_repository import PostgisGeoreferenceRepository
 from parcel_intel.adapters.postgis.historic_trail_repository import (
     PostgisHistoricTrailRepository,
@@ -250,7 +249,9 @@ def _unit(spec: UnitSpec) -> GeoreferenceUnit:
 def _registry_attribution() -> str:
     """Atribución literal de los catastrones en REGISTRY.md (historia #211, CA3)."""
     text = REGISTRY.read_text(encoding="utf-8")
-    match = re.search(r"\*\*Atribución literal propuesta\*\* para lo que salga de catastrones: «([^»]+)»", text)
+    match = re.search(
+        r"\*\*Atribución literal propuesta\*\* para lo que salga de catastrones: «([^»]+)»", text
+    )
     assert match, "REGISTRY.md debe llevar la atribución literal de los catastrones (#211)"
     return match.group(1)
 
@@ -485,7 +486,9 @@ def test_ca3_tolerancia_propia_de_la_escala_1_25000() -> None:
 
     def against(kind: SourceKind, offset: float) -> Discrepancy | None:
         source = _source_ref(kind, 1963)
-        return compare_trail(subject, source, [ComparableTrail(TrailRef("H-1", source), _line(offset))])
+        return compare_trail(
+            subject, source, [ComparableTrail(TrailRef("H-1", source), _line(offset))]
+        )
 
     found = against(MINUTA, 40.0)
     assert found is not None
@@ -617,7 +620,16 @@ def _write_unit(curated: Path, cache: Path, **overrides: Any) -> str:
 
 def _run_ajuste(curated: Path, cache: Path, unit_id: str) -> int:
     args = main._build_parser().parse_args(
-        ["historico", "ajuste", unit_id, "--curated", str(curated), "--cache", str(cache), "--sin-red"]
+        [
+            "historico",
+            "ajuste",
+            unit_id,
+            "--curated",
+            str(curated),
+            "--cache",
+            str(cache),
+            "--sin-red",
+        ]
     )
     code: int = args.func(args)
     return code
@@ -718,22 +730,23 @@ def test_ca6_cada_tipo_tiene_prefijo_patron_y_atribucion() -> None:
     assert set(UNIT_ID_PREFIX) == kinds
     assert set(HISTORIC_SOURCE_KIND) == kinds
     assert set(_LAYER_ATTRIBUTIONS) == kinds
+    examples: dict[str, dict[str, Any]] = {
+        "planimetria": {
+            "unit_id": "280075-w1",
+            "document_id": "280075",
+            "image_url": "https://www.ign.es/wms/minutas-cartograficas?x=1",
+            "provenance_source": "Planimetría de Colmenar de Oreja, IGN, documento 280075",
+        },
+        "mtn50": {
+            "unit_id": "0606-w1",
+            "scale_denominator": 50000,
+            "provenance_source": "Primera edición MTN50, IGN, hoja 0606",
+        },
+        "minuta_mtn50": {},
+    }
+    assert set(examples) == kinds
     for kind in kinds:
-        overrides: dict[str, Any] = {
-            "planimetria": {
-                "unit_id": "280075-w1",
-                "document_id": "280075",
-                "image_url": "https://www.ign.es/wms/minutas-cartograficas?x=1",
-                "provenance_source": "Planimetría de Colmenar de Oreja, IGN, documento 280075",
-            },
-            "mtn50": {
-                "unit_id": "0606-w1",
-                "scale_denominator": 50000,
-                "provenance_source": "Primera edición MTN50, IGN, hoja 0606",
-            },
-            "minuta_mtn50": {},
-        }[kind]
-        assert _spec(document_kind=kind, **overrides).document_kind == kind
+        assert _spec(document_kind=kind, **examples[kind]).document_kind == kind
     sources = set(get_args(SourceKind))
     assert set(SOURCE_PRECISION) == sources
     assert set(SOURCE_LABEL) == sources

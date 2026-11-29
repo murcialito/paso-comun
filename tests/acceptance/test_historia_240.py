@@ -236,6 +236,7 @@ def test_ca3_filas_de_las_cinco_fuentes_e_historicas_sin_cobertura() -> None:
         "catastro_vt",
         "planimetria_historica",
         "mtn50_historico",
+        "minuta_mtn50_historica",  # historia #221, ADR 0066
     ]
     assert [row.label for row in table.rows] == [
         "Vía pecuaria oficial",
@@ -243,9 +244,11 @@ def test_ca3_filas_de_las_cinco_fuentes_e_historicas_sin_cobertura() -> None:
         "Catastro: vía de comunicación",
         "Planimetría del IGN",
         "MTN50, primera edición (IGN)",
+        "Minuta del MTN50 (IGN)",
     ]
     assert _row(table, "planimetria_historica").value == "sin_cobertura"
     assert _row(table, "mtn50_historico").value == "sin_cobertura"
+    assert _row(table, "minuta_mtn50_historica").value == "sin_cobertura"
 
     # Una unidad que solo tiene trazados propuestos no cuenta como trazado aprobado, y
     # HistoricCoverage ni siquiera admite construirse con ellos.
@@ -474,14 +477,15 @@ def test_ca8_fuente_nueva_anade_fila_sin_cambiar_las_demas() -> None:
         assert smaller.rows == full.rows[:index] + full.rows[index + 1 :]
 
     # Orden fijo y documentado.
-    assert CONVERGENCE_ROW_SOURCES[:5] == (
+    assert CONVERGENCE_ROW_SOURCES[:6] == (
         LayerRowSource("via_pecuaria_oficial"),
         LayerRowSource("ign_red_transporte"),
         LayerRowSource("catastro_vt"),
         HistoricRowSource("planimetria"),
         HistoricRowSource("mtn50"),
+        HistoricRowSource("minuta_mtn50"),  # historia #221, ADR 0066: tras el MTN50
     )
-    assert CONVERGENCE_ROW_SOURCES[5:] == tuple(
+    assert CONVERGENCE_ROW_SOURCES[6:] == tuple(
         OrthophotoRowSource(s.name) for s in COMPARISON_SLOTS
     )
     # Todo tipo de documento histórico tiene su fila (#221 no puede añadir uno sin ella).

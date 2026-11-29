@@ -8,6 +8,7 @@ la historia. Los identificadores de Catastro llevan el prefijo de municipio inex
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
+from typing import get_args
 
 from parcel_intel.domain.comparison_image import (
     COMPARISON_POLICY,
@@ -163,7 +164,8 @@ def coverage(
 
 
 def empty_coverages() -> dict[HistoricDocumentKind, HistoricCoverage]:
-    return {"planimetria": coverage("planimetria"), "mtn50": coverage("mtn50")}
+    """Una cobertura vacía por cada tipo de documento histórico (minutas desde #221)."""
+    return {kind: coverage(kind) for kind in get_args(HistoricDocumentKind)}
 
 
 # Lo que da cada franja en una comparación sintética: vuelo con imagen o None (omitida).
