@@ -1310,6 +1310,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (Workers y clientes con plazo).
 - **Lección**: reincidencia de #83 y #355: `uv run pytest -m acceptance` literal se cortó a los 30 min. Se pasa la expresión del job de CI (`-m "acceptance and not fuera_de_ci and not red"`); sin PostGIS local, los `[integración: PostGIS]` dan `Connection refused`, y eso no es un fallo de la historia.
   - **Aplica a**: implementación.
+
 ## [2026-11-29] Historia #385 — qué garantiza el sha256 de las imágenes de comparación
 
 - **Lección**: al añadir un servidor a un test que compara bytes con la red (CA7 de #122 en #208), revisa la premisa para ese servidor: `REGISTRY.md` ya decía (#206) que la IDEM no da bytes estables. Y antes de diagnosticar un sha256 distinto, mira qué URL falló: la issue atribuyó al IGN un fallo de la IDEM. Un PNG puede cambiar de bytes sin cambiar de imagen (otra compresión de `IDAT`): decodifica y compara píxeles con `decode_png` antes de hablar de «otra imagen».
