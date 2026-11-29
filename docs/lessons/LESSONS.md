@@ -1289,3 +1289,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (reincidencia de #212, #239, #354 y #292).
 - **Lección**: en un test de «el texto recoge la regla X» sobre `CLAUDE.md` y `docs/proceso.md`, compara con expresiones que admitan las dos redacciones razonables («ningún agente en la política de Access» / «ningún agente figura en…») y comprueba también que la regla está en la sección del ADR de la que se copia; así el test no obliga a una frase literal y sigue atando los tres textos.
   - **Aplica a**: implementación (historias de documentación con reglas copiadas a varios ficheros).
+
+## [2026-11-29] Historia #385 — qué garantiza el sha256 de las imágenes de comparación
+
+- **Lección**: al añadir un servidor a un test que compara bytes con la red (CA7 de #122 en #208), revisa la premisa para ese servidor: `REGISTRY.md` ya decía (#206) que la IDEM no da bytes estables. Y antes de diagnosticar un sha256 distinto, mira qué URL falló: la issue atribuyó al IGN un fallo de la IDEM. Un PNG puede cambiar de bytes sin cambiar de imagen (otra compresión de `IDAT`): decodifica y compara píxeles con `decode_png` antes de hablar de «otra imagen».
+  - **Causa**: en la medición de #385 la IDEM dio dos y tres variantes de bytes en 12 peticiones (1975 y 1991), con 0 píxeles distintos; el IGN dio un solo sha256 por capa, también en el origen.
+  - **Aplica a**: arquitecto y refinador (premisas de «la misma URL da los mismos bytes») | implementación (tests `red` que comparan con la red: un contrato por servidor, como `LIVE_CHECK` de `test_historia_122.py`).
+- **Lección**: para medir la estabilidad de un servidor en Actions, un script fuera del repo (`/tmp/...`, creado con `Write`) lanzado con `uv run python /tmp/script.py` tiene a mano `parcel_intel` y `requests`; con un hilo por servidor y su pausa, 168 peticiones caben en ~15 min de una llamada de Bash. Los comandos con `;`, `&&`, `mkdir` o `cd` se deniegan.
+  - **Aplica a**: implementación (mediciones puntuales de fuentes que no se versionan).

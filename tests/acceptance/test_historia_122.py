@@ -8,6 +8,10 @@ Desde #208 (política v2, CA14) la serie tiene siete franjas: las de 1975 y 1991
 la tesela real de la IDEM de #207 (`tesela_1975_colmenar_z18.png`, imagen no blanca) y van a
 su servidor. Los literales se han actualizado a la v2 sin relajarlos: los docstrings conservan
 el criterio original.
+
+Desde #385 (ADR 0042, enmienda del 2026-11-29) CA7 no exige el mismo sha256 a todos los
+servidores: aplica `LIVE_CHECK`, bytes idénticos en el IGN y píxeles idénticos en la IDEM, que
+da otras codificaciones PNG de la misma imagen para la misma URL (medido, `REGISTRY.md`).
 """
 
 from __future__ import annotations
@@ -29,6 +33,7 @@ from parcel_intel.adapters.comparison_files import (
     ManifestTooLargeError,
     read_stretches,
 )
+from parcel_intel.adapters.evidence.png import decode_png
 from parcel_intel.application.build_municipal_comparisons import MunicipalWindowLimitError
 from parcel_intel.cli import main
 from parcel_intel.domain.comparison_image import (
@@ -378,14 +383,59 @@ def test_ca7_integracion_tramo_real_corto(tmp_path: Path) -> None:
         "reciente",
     }
     for imagen in ventana["imagenes"]:
-        respuesta = requests.get(
-            imagen["procedencia"]["url"],
-            timeout=60,
-            headers={"User-Agent": "parcel-intel-verificacion/0.1"},
-        )
-        respuesta.raise_for_status()
-        assert hashlib.sha256(respuesta.content).hexdigest() == imagen["sha256"]
+        _check_live_image(imagen, cache)
     assert not Path("site/datos/comparacion").exists()
+
+
+LIVE_CHECK = {
+    "pnoa-historico": "bytes_identicos",  # medido estable (#385)
+    "idem-vuelos-historicos": "solo_codificacion",  # píxeles idénticos (#385, REGISTRY.md)
+}
+"""Contrato de verificación en vivo por servidor (ADR 0042, enmienda del 2026-11-29, #385).
+Clave: `procedencia.fuente` del manifiesto. Una fuente que no esté aquí hace fallar CA7: un
+servidor nuevo se mide antes de darlo por estable."""
+
+LIVE_SIGNATURE = {
+    "pnoa-historico": ("image/jpeg", b"\xff\xd8\xff"),
+    "idem-vuelos-historicos": ("image/png", b"\x89PNG\r\n\x1a\n"),
+}
+
+
+def _cached_body(cache: Path, url: str) -> bytes:
+    """Cuerpo de la caché cruda por su clave (`sha256(url)`), como `image_reader.py`; no se usa
+    `CachedComparisonImageReader` porque solo admite JPEG (#419)."""
+    key = hashlib.sha256(url.encode("utf-8")).hexdigest()
+    return (cache / key[:2] / f"{key}.body").read_bytes()
+
+
+def _check_live_image(imagen: Any, cache: Path) -> None:
+    fuente = imagen["procedencia"]["fuente"]
+    franja = imagen["franja"]
+    assert fuente in LIVE_CHECK, f"fuente sin contrato de verificación en vivo: {fuente}"
+    url = imagen["procedencia"]["url"]
+    respuesta = requests.get(
+        url, timeout=60, headers={"User-Agent": "parcel-intel-verificacion/0.1"}
+    )
+    assert respuesta.status_code == 200, f"franja {franja}: HTTP {respuesta.status_code}"
+    content_type, firma = LIVE_SIGNATURE[fuente]
+    assert respuesta.headers.get("content-type", "").startswith(content_type), franja
+    assert respuesta.content.startswith(firma), f"franja {franja}: firma distinta de {content_type}"
+    contrato = LIVE_CHECK[fuente]
+    if contrato == "bytes_identicos":
+        assert hashlib.sha256(respuesta.content).hexdigest() == imagen["sha256"], (
+            f"el IGN devuelve otros bytes para la franja {franja}: posible reprocesado de la "
+            "capa (ADR 0042, enmienda de #385)"
+        )
+        return
+    # IDEM: nunca se compara su sha256 con la red; se comparan los píxeles decodificados.
+    en_vivo = decode_png(respuesta.content)
+    cacheada = decode_png(_cached_body(cache, url))
+    assert en_vivo.shape == cacheada.shape, f"franja {franja}: forma distinta"
+    assert contrato == "solo_codificacion", f"contrato desconocido: {contrato}"
+    assert (en_vivo == cacheada).all(), (
+        f"la IDEM devuelve otros píxeles para la franja {franja}: ya no es solo otra "
+        "codificación (ADR 0042, enmienda de #385); vuelve a medir (REGISTRY.md)"
+    )
 
 
 def test_ca8_el_comando_figura_en_claude_md() -> None:
