@@ -35,12 +35,18 @@ from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.public_utility_forest import PublicUtilityForestPiece
 from parcel_intel.domain.published_layers import (
     AreaLayerPublication,
+    AreaLayerSpec,
     LayerPublication,
     PublishedFile,
     Simplification,
     TrailLayerPublication,
+    WatercourseEasementLayerPublication,
 )
 from parcel_intel.domain.trail import Trail
+from parcel_intel.domain.watercourse_easement import (
+    WATERCOURSE_EASEMENT_LINEAGE,
+    WatercourseEasementPiece,
+)
 
 DEFAULT_SIZE_THRESHOLD_BYTES = 3_000_000
 DEFAULT_SIMPLIFY_TOLERANCE_M = 2.0
@@ -104,6 +110,25 @@ def _piece_feature(
     }
 
 
+def _easement_feature(
+    piece: WatercourseEasementPiece, geometry: dict[str, object], card: str
+) -> dict[str, object]:
+    """Feature de una franja de servidumbre (historia #251): lista blanca `nombre`,
+    `anchura_usada`, `ancho_m` y `ficha`, construida campo a campo. Sin procedencia por
+    feature (va en la colección y en el sidecar), sin área ni nada de Catastro."""
+    return {
+        "type": "Feature",
+        "id": piece.identifier,
+        "geometry": geometry,
+        "properties": {
+            "nombre": piece.name,
+            "anchura_usada": piece.width.basis,
+            "ancho_m": round(piece.width.width_m, 2),
+            "ficha": card,
+        },
+    }
+
+
 def _layer_provenance(publication: LayerPublication) -> Provenance:
     provenance = publication.content.layer_provenance
     if provenance is None:
@@ -116,7 +141,7 @@ def _layer_provenance(publication: LayerPublication) -> Provenance:
 
 def _collection_properties(publication: LayerPublication) -> dict[str, object]:
     spec = publication.spec
-    return {
+    properties: dict[str, object] = {
         "capa": spec.layer_id,
         "municipio": publication.municipality_code,
         "nombre_municipio": publication.municipality_name,
@@ -124,6 +149,9 @@ def _collection_properties(publication: LayerPublication) -> dict[str, object]:
         "aviso": spec.notice,
         "procedencia": provenance_document(_layer_provenance(publication)),
     }
+    if isinstance(spec, AreaLayerSpec) and spec.method is not None:
+        properties["metodo"] = spec.method
+    return properties
 
 
 def layer_document(
@@ -159,6 +187,33 @@ def area_layer_document(
     return document, tuple(repaired)
 
 
+def easement_layer_document(
+    publication: WatercourseEasementLayerPublication,
+    pieces: tuple[WatercourseEasementPiece, ...],
+) -> tuple[dict[str, object], tuple[str, ...]]:
+    """Documento de la capa de servidumbre y los ids de las franjas reparadas tras
+    reproyectar y redondear (historia #251, ADR 0072)."""
+    layer = f"{publication.spec.layer_id}/{publication.municipality_code}"
+    card = publication.spec.card
+    if card is None:
+        raise PublishedLayerError(f"{layer}: capa sin texto de ficha")
+    features: list[dict[str, object]] = []
+    repaired: list[str] = []
+    for piece in pieces:
+        geometry, was_repaired = valid_polygon_geojson(
+            piece.geometry, f"{layer} feature {piece.identifier!r}"
+        )
+        if was_repaired:
+            repaired.append(piece.identifier)
+        features.append(_easement_feature(piece, geometry, card))
+    document: dict[str, object] = {
+        "type": "FeatureCollection",
+        "properties": _collection_properties(publication),
+        "features": features,
+    }
+    return document, tuple(repaired)
+
+
 def sidecar_document(
     publication: LayerPublication,
     simplification: dict[str, object] | None,
@@ -174,9 +229,23 @@ def sidecar_document(
         "decimales": DECIMALS,
         "simplificacion": simplification,
     }
-    if isinstance(publication, AreaLayerPublication):
+    extra: dict[str, object] = {}
+    if isinstance(publication, AreaLayerPublication | WatercourseEasementLayerPublication):
         transformation["poligonos_reparados"] = list(repaired_ids)
+    if isinstance(publication, WatercourseEasementLayerPublication):
+        # Licencia del IGN, punto 5: la atribución va en resumen, linaje y restricciones.
+        easement = publication.spec
+        extra = {
+            "metodo": easement.method,
+            "ficha": easement.card,
+            "metadatos_licencia": {
+                "resumen": f"{easement.card} {easement.attribution}",
+                "linaje": WATERCOURSE_EASEMENT_LINEAGE,
+                "restricciones_acceso": easement.attribution,
+            },
+        }
     return {
+        **extra,
         **provenance_document(_layer_provenance(publication)),
         "atribucion": spec.attribution,
         "aviso": spec.notice,
@@ -249,6 +318,11 @@ class GeoJsonPublishedLayerSink:
             if simplified:
                 pieces = simplify_pieces(pieces, self._tolerance)
             return area_layer_document(publication, pieces)
+        if isinstance(publication, WatercourseEasementLayerPublication):
+            strips = publication.content.items
+            if simplified:
+                strips = simplify_pieces(strips, self._tolerance)
+            return easement_layer_document(publication, strips)
         trails = publication.content.items
         if simplified:
             trails = simplify_layer(trails, self._tolerance)

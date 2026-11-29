@@ -213,11 +213,15 @@ def test_ca3_una_franja_de_un_cauce_vecino_queda_recortada_al_termino() -> None:
     assert min(xs) >= 0.0 and max(xs) == pytest.approx(2.0, abs=0.01)  # 5 m - 3 m
 
 
-def test_ca4_municipio_sin_cauces_informa_y_no_escribe(
+def test_ca4_municipio_sin_cauces_informa_y_escribe_capa_vacia(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Dado un municipio sin cauces en su término, cuando se ejecuta, entonces lo informa
-    como «sin cauces», no escribe fichero y no es fallo."""
+    como «sin cauces», no escribe fichero y no es fallo.
+
+    Enmendado por #251 (ADR 0072): escribe una capa vacía (cero features y la procedencia
+    del límite del IGN), informa «sin cauces» y sale con 0. (El enunciado de #251 lo llama
+    CA3; en este fichero el criterio es el CA4.)"""
     raw = tmp_path / "raw"
     _fill_cache(raw, empty=True)
     out = tmp_path / "salida"
@@ -228,7 +232,10 @@ def test_ca4_municipio_sin_cauces_informa_y_no_escribe(
 
     assert code == 0
     assert "sin cauces" in capsys.readouterr().out
-    assert not out.exists() or not list(out.glob("*"))
+    data: dict[str, Any] = json.loads((out / f"{ARANJUEZ}.geojson").read_text("utf-8"))
+    assert data["features"] == []
+    assert data["properties"]["procedencia"] == data["properties"]["procedencia_limite"]
+    assert data["properties"]["procedencia"]["fuente"] != "idee-watercourse"
 
 
 def test_ca5_solo_la_lista_blanca_de_propiedades(

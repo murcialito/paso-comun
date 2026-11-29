@@ -1175,6 +1175,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: no ejecutes `ruff format src` sin ruta: reformatea ficheros ajenos a la historia y ensucia la PR. Formatea solo los ficheros que tocas (`ruff format <ficheros>`).
   - **Aplica a**: implementación.
 
+## [2026-11-29] Historia #241 — Ocupación de la franja por recintos SIGPAC agrícolas
+
+- **Lección**: una rejilla sintética de usos para un oráculo de umbrales no basta con proponerla en el diseño: hay que ejecutarla antes de fijarla. Con el lado de 400 m del diseño no salía ninguna pieza `alta` ni `baja`, y con 450 o 500 m tampoco salían las tres bandas; hasta 700 m no aparecían todas, lejos de los umbrales. Se prueba con un bucle que cambia el lado (`modulo.SIDE_M = s; oraculo.main()`) y se anota en el ADR por qué se descartó cada valor.
+  - **Aplica a**: arquitecto (diseños de oráculos sintéticos) | implementación (Bloque 0).
+- **Lección**: el número de piezas de una fixture no se fija en el diseño a ojo. «Los 15 tramos de Colmenar» eran 14 piezas `via` en 28043, y una de ellas era una astilla de 0,73 m² de un tramo vecino. Cuenta las piezas reales con el filtro de la historia antes de escribir el criterio y aprovecha la astilla como caso real de «no evaluable».
+  - **Aplica a**: refinador y arquitecto.
+- **Lección**: las entidades de #239 ya validan su propio contrato (`SigpacEnclosure` exige EPSG:25830, `MunicipalSigpacEnclosures` exige recintos ordenados por registro y sin repetir), así que un test que pase un recinto en otro CRS o desordenado falla al construir el doble, no en el código que se prueba. Prueba el orden y el CRS donde aún pueden variar (la franja, el prefiltro del índice).
+  - **Aplica a**: implementación (tests sobre entidades que ya se validan en `__post_init__`).
 ## [2026-11-29] Historia #289 — Ficha de inventario en el dossier
 
 - **Lección**: una afirmación sobre coma flotante («`12.35 * 10` es 123,4999…, da 12,3») se comprueba ejecutándola antes de copiarla a un test o a un docstring. Aquí la fe de erratas de la issue estaba mal: el producto se redondea al `float` más cercano y da exactamente 123,5, así que sale «12,4», como decía el diseño original. Para fijar un redondeo, un test recorre todos los valores `x,x5` de un rango y compara con `Decimal` con `ROUND_HALF_UP`.
@@ -1203,6 +1211,18 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un test que compara la ficha de un tramo con «cómo se veía antes» (`H178 CA5`) debe pasar al render de referencia el mismo campo nuevo del modelo (`revision`), o falla por un párrafo que ahora sí sale.
   - **Aplica a**: implementación (tests del visor).
 
+## [2026-11-29] Historia #354 — Publicar la zona de servidumbre de los cauces
+
+- **Lección**: el diseño llevaba el ADR «0068», pero en `main` ya estaban el 0068 y el 0069 y una PR abierta (#358) traía el 0070. Mira `git ls-tree origin/main docs/adr/` y los `docs/adr/` de las PR abiertas (`gh pr list --json files`) justo antes de numerar; el ADR deja constancia de la renumeración.
+  - **Aplica a**: arquitecto e implementación (reincidencia de #212 y #239).
+- **Lección**: un diseño que cita «`test_historia_250.py::test_ca3`» puede equivocarse de criterio (el de «sin cauces» era el `test_ca4`). Antes de enmendar un test ajeno, `grep -n "sin cauces"` en el fichero para dar con el que de verdad cambia de comportamiento, y deja el número real en el docstring.
+  - **Aplica a**: arquitecto (`Toca:`).
+- **Lección**: para el oráculo «igual que antes, byte a byte», basta `git worktree add /tmp/x origin/main`, `uv run --project /tmp/x python -m parcel_intel.cli.main …` con el mismo `--entrada`, y comparar los dos directorios de salida con un `filecmp.dircmp` recursivo. En Actions, `diff -r` sobre rutas fuera del repo se deniega: compara con `uv run python -c`.
+  - **Aplica a**: implementación.
+- **Lección**: en la descarga real, los siete municipios del ámbito tienen cauces (18–445 franjas), así que la rama «capa vacía» de la servidumbre solo se ejercita con datos sintéticos; no esperes verla en `site/datos`.
+  - **Aplica a**: implementación (tests de datos reales).
+- **Lección**: reincidí en `ruff format src/parcel_intel` sin ruta (ver #242): reformateó 12 ficheros ajenos y hubo que revertirlos con `git checkout`. Formatea solo los ficheros que tocas.
+  - **Aplica a**: implementación.
 ## [2026-11-29] Tests — sistemas de ficheros que no distinguen mayúsculas
 
 - **Lección**: un test que crea dos ficheros cuyo nombre solo cambia en mayúsculas (`revisora-a.json` y `Revisora-A.json`) solo vale en un disco que las distingue (Linux, el CI). En macOS (APFS por defecto) el segundo sobrescribe al primero y el test falla con otro error. Esos tests comprueban antes el disco con una sonda (`x` frente a `X`) y se saltan con el motivo si no las distingue. Para comprobar que siguen pasando en local, se crea un volumen temporal con `hdiutil create -fs "Case-sensitive APFS"` y se usa como `--basetemp`.
@@ -1219,3 +1239,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (ayudantes compartidos entre módulos de tests).
 - **Lección**: en la sesión del agente, `node` no está entre los comandos permitidos. Para lanzar Node a mano (sondas o `medir-cpu.mjs`), basta un envoltorio de una línea en `/tmp` con `subprocess.run(["node", *sys.argv[1:]])` lanzado con `uv run python`. Los tests de Node ya van por pytest.
   - **Aplica a**: implementación (historias con JavaScript).
+## [2026-11-29] Historia #355 — una capa nueva del visor toca más tests de los que nombra la issue
+
+- **Lección**: añadir una capa al visor rompe, además de `test_historia_85`, los recuentos de `test_historia_165` (reglas `.pc-muestra--*`), `test_historia_166` (`<li>` del panel, controles nativos) y la copia fiel `site/css/tokens.css` ↔ `docs/design-system/site/css/tokens.css` (`test_historia_114` CA4: se editan a la vez). Si un test de la capa anterior (#226) compara con `deepEqual` las capas con `ocultarSiAusente`, hay que ajustarlo mínimamente (filtrar por su id): «sin cambios» no es posible con una segunda capa que use la misma bandera.
+  - **Aplica a**: arquitecto (`Toca:`), implementación.
+- **Lección**: en Actions `cp`, `sed -i` y las redirecciones se deniegan: usa `Edit`/`Write`. No hay navegador: el aspecto real de la capa (colores, muestra del panel) no se ha visto.
+  - **Aplica a**: implementación.

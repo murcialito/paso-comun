@@ -1,0 +1,33 @@
+{
+ "atribucion": "Obra derivada de IGR_HIDROGRAFIA v1 2023 CC-BY 4.0 scne.es",
+ "aviso": "zona de servidumbre aproximada de las márgenes de los cauces; no es deslinde ni afirma nada sobre ninguna finca",
+ "capa": "servidumbre_cauces",
+ "fecha_descarga": "2026-11-29",
+ "ficha": "Zona de servidumbre aproximada de la margen de un cauce (art. 6 TRLA), calculada a partir del eje del cauce de la capa del IGN. Es una aproximación, no un deslinde.",
+ "fuente": "idee-watercourse",
+ "licencia": "CC BY 4.0 — «Obra derivada de» al derivar (Condiciones de licencia de uso del IGN, REGISTRY.md, historia #247)",
+ "metadatos_licencia": {
+  "linaje": "Franja «eje del cauce + semianchura + 5 m» calculada a partir de la colección watercourse de IDEE (IGN), ajustada al término municipal con los límites del IGN y reproyectada a EPSG:4326. Obra derivada de IGR_HIDROGRAFIA v1 2023 CC-BY 4.0 scne.es",
+  "restricciones_acceso": "Obra derivada de IGR_HIDROGRAFIA v1 2023 CC-BY 4.0 scne.es",
+  "resumen": "Zona de servidumbre aproximada de la margen de un cauce (art. 6 TRLA), calculada a partir del eje del cauce de la capa del IGN. Es una aproximación, no un deslinde. Obra derivada de IGR_HIDROGRAFIA v1 2023 CC-BY 4.0 scne.es"
+ },
+ "metodo": "aproximación eje + semianchura + 5 m, no es deslinde",
+ "municipio": "28013",
+ "procedencia_limite": {
+  "fecha_descarga": "2026-11-29",
+  "fuente": "ign_unidades_administrativas",
+  "licencia": "CC BY 4.0 ign.es",
+  "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
+ },
+ "redistribucion": "publicable",
+ "transformacion": {
+  "crs_destino": "EPSG:4326",
+  "crs_origen": "EPSG:25830",
+  "decimales": 6,
+  "poligonos_reparados": [
+   "28013-128"
+  ],
+  "simplificacion": null
+ },
+ "url": "https://api-features.idee.es/collections/watercourse/items?bbox=424672.10479054373%2C4414771.891606754%2C456693.9524819986%2C4442916.443386027&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&limit=1000"
+}

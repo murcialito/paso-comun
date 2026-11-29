@@ -276,7 +276,7 @@ def test_ca4_atribuciones_literales_de_notice_y_visibles_con_su_capa(tmp_path: P
     # Cuatro capas desde #171 (vías pecuarias, camino actual, indicios de discrepancia y tramos a
     # verificar) y, desde #185, la cobertura; la base son los dos fondos (gris y ortofoto, con
     # los rótulos del IGN encima de la ortofoto).
-    assert len(capas) == 6 and len(base) == 4, (capas, base)  # #226: montes de utilidad pública
+    assert len(capas) == 7 and len(base) == 4, (capas, base)  # #226 montes; #355 servidumbre
     for texto in capas + base:
         assert f"`{texto}`" in notice, f"no consta literalmente en NOTICE: {texto}"
     for texto in base:
@@ -293,6 +293,12 @@ def test_ca4_atribuciones_literales_de_notice_y_visibles_con_su_capa(tmp_path: P
             assert isinstance(atribucion, list) and atribucion, sidecar.name
             for texto in atribucion:
                 assert any(c in texto for c in capas) or f"`{texto}`" in notice, texto
+            continue
+        if sidecar.parent.name == "servidumbre_cauces":
+            # #354 (ADR 0072): la capa se publica antes que su entrada en `config.js`, que
+            # añade la hija B de #251. Mientras tanto consta literalmente en NOTICE; cuando
+            # `config.js` la tenga, la comprobación general de abajo también se cumple.
+            assert f"`{atribucion}`" in notice, f"{sidecar.name}: {atribucion}"
             continue
         assert atribucion in capas, f"{sidecar.name}: {atribucion}"
     # Las atribuciones no están escritas en el HTML (si no, no desaparecerían con su capa).
@@ -398,6 +404,9 @@ def _comprobar_datos(datos: Path) -> None:
         if geojson.parent.name == "montes_utilidad_publica":
             # historia #224: lista blanca de la capa de montes (sin titularidad ni área)
             permitidas = {"codigo_monte", "nombre", "fecha_dato", "procedencia"}
+        if geojson.parent.name == "servidumbre_cauces":
+            # historia #251: lista blanca de la servidumbre aproximada (sin titularidad)
+            permitidas = {"nombre", "anchura_usada", "ancho_m", "ficha"}
         for feature in coleccion["features"]:
             assert set(feature["properties"]) <= permitidas, geojson
         for clave in re.findall(r'"([^"]+)"\s*:', geojson.read_text(encoding="utf-8")):
@@ -605,7 +614,7 @@ def test_ca15_accesibilidad_de_index_html() -> None:
     # España, ampliar y cerrar la ficha) son <button> nativos con texto o aria-label.
     controles = [(t, a) for t, a in tags if t in ("select", "input", "button", "textarea")]
     entradas = [(t, a) for t, a in controles if t != "button"]
-    assert len(entradas) == 8, entradas  # #226: interruptor de montes
+    assert len(entradas) == 9, entradas  # #226: montes; #355: servidumbre
     for tag, attrs in entradas:
         assert tag == "input", tag
         assert attrs.get("type") in ("search", "checkbox", "radio"), attrs

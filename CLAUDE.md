@@ -90,8 +90,8 @@ uv run python -m parcel_intel.cli.main sigpac-municipios --ambito
 # Zona de servidumbre aproximada de los cauces por municipio (historia #250): colección `watercourse` de IDEE (descarga paginada y cacheada de #257), franja
 # «eje + semianchura + 5 m» (semianchura de `ancho_max`, o `ancho_min`, o 0; se anota en `anchura_usada`), recortada con el límite del IGN, en
 # data/derived/servidumbre_cauces/<ine>.geojson con procedencia (licencia CC BY 4.0, marca «Obra derivada de», método «no es deslinde»). Capa de contexto, no indicio;
-# NO se publica hasta #251. Propiedades: solo `nombre`, `anchura_usada`, `ancho_m`. Un municipio sin cauces sale «sin cauces» (sin fichero, no es fallo). Todo o nada: sale con 1
-# y no escribe si falta la caché, un límite o la licencia de los cauces. Sin --municipio ni --ambito, el ámbito.
+# Se publica con `publicar-capas --capa servidumbre_cauces` (#354, ADR 0072). Propiedades: solo `nombre`, `anchura_usada`, `ancho_m`. Un municipio sin cauces sale «sin cauces» y escribe una capa vacía
+# (cero features y la procedencia del límite del IGN; no es fallo). Todo o nada (también las vacías): sale con 1 y no escribe si falta la caché, un límite o la licencia de los cauces. Sin --municipio ni --ambito, el ámbito.
 uv run python -m parcel_intel.cli.main servidumbre-cauces-municipios [--municipio 28013 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/servidumbre_cauces]
 
 # Capa de camino actual (red del IGN sin asfaltar) por municipio, en data/derived/camino_actual/<ine>.geojson (historia #27), y red
@@ -126,6 +126,13 @@ uv run python -m parcel_intel.cli.main publicar-capas --ambito
 # Un municipio sin montes sale «capa vacía, no se publica». Capa ausente, corrupta o no redistribuible: sale con 1 con la pista
 # `regenera la capa con montes-utilidad-publica-municipios --sin-red` y no escribe nada.
 uv run python -m parcel_intel.cli.main publicar-capas --capa montes_utilidad_publica --ambito
+# Zona de servidumbre aproximada de los cauces (historia #354, ADR 0072): `--capa servidumbre_cauces` (sin --capa NO se publica) lee
+# data/derived/servidumbre_cauces/<ine>.geojson (#250) y publica site/datos/servidumbre_cauces/<ine>.geojson (EPSG:4326, polígonos válidos) con solo
+# `nombre`, `anchura_usada`, `ancho_m` y `ficha` (el texto aprobado en #196, constante WATERCOURSE_EASEMENT_CARD) por feature; la colección lleva `metodo` y el
+# .procedencia.json `metodo`, `ficha` y `metadatos_licencia` (resumen, linaje y restricciones con la atribución «Obra derivada de IGR_HIDROGRAFIA v1 2023 CC-BY 4.0 scne.es»).
+# Lector estricto (lista blanca; ids `<ine>-<k>`; sin huecos). Un municipio sin cauces (colección vacía) sale «capa vacía, no se publica». Derivado ausente, corrupto, con una clave
+# fuera de la lista o no redistribuible: sale con 1 con la pista `regenera la capa con servidumbre-cauces-municipios --sin-red` y no escribe nada. No entra en el kit de campo.
+uv run python -m parcel_intel.cli.main publicar-capas --capa servidumbre_cauces --ambito
 
 # Publicar la cobertura del visor (historia #185, ADR 0051): contornos de los municipios con datos en site/datos/cobertura.geojson
 # (EPSG:4326, solo ine y nombre, simplificados a 15 m) con su .procedencia.json, desde la caché cruda de límites del IGN. Volver a
@@ -164,6 +171,16 @@ uv run python -m parcel_intel.cli.main publicar-kit-campo --ambito
 # --sin-red: solo la caché; una tesela que falta deja las piezas afectadas en sin_datos.
 uv run python -m parcel_intel.cli.main estrechamiento-via-pecuaria --municipio 28043 [--municipio ...] [--sin-red] [--cache data/raw] [--salida data/derived/estrechamiento/interno]
 uv run python -m parcel_intel.cli.main estrechamiento-via-pecuaria --ambito
+
+# Ocupación de la franja de las vías pecuarias por recintos SIGPAC agrícolas (historia #241, ADR 0071): por pieza `via` de #36, fracción EXACTA (shapely tras
+# `EnclosureCoverPort`) de su franja bajo recintos de uso agrícola de SIGPAC (#239, caché cruda; sin leer el GeoJSON derivado). Denominador = área de la pieza; lo
+# solapado cuenta para el primer recinto por registro; las cuatro fracciones (agrícola, no agrícola, sin clasificar —vacío o `FF`, nunca agrícola—, sin recinto) suman 1.
+# Umbrales (indicio 0,50; confianza media 0,65 y alta 0,80; pieza mínima 500 m², por debajo `no_evaluable`) = valores iniciales NO validados, a revisar con el fundador.
+# Escribe el fichero INTERNO data/derived/ocupacion/interno/<ine>.geojson (EPSG:25830, `solo_uso_interno`: NUNCA se publica; nada va a site/): una feature por pieza
+# con indicio (lista blanca, sin identificador de recinto ni titularidad) y en la colección umbrales, procedencias (SIGPAC con versión y sha256 del ZIP), resumen e
+# histograma; también con cero indicios. Reproducible byte a byte. Sin vías: «sin vías», no escribe. Sin SIGPAC en caché (con --sin-red): «sin datos SIGPAC: <motivo>»,
+# no escribe; sale con 1 solo si ese municipio se pidió con --municipio. Cualquier otro error: `FALLO <ine>: …`, el lote sigue y sale con 1. Sin --municipio ni --ambito sale con 1.
+uv run python -m parcel_intel.cli.main ocupacion-franja --municipio 28043 [--municipio ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/ocupacion/interno]
 
 # Proyecto de campo para QField (historia #222): lee lo ya publicado (como publicar-kit-campo, mismas comprobaciones: aviso, lista blanca, sin
 # titularidad ni referencia catastral) y escribe site/datos/kit/<ine>/qfield/paso_comun_<ine>.{gpkg,qgs,zip}, LEEME.txt y <zip>.procedencia.json:
