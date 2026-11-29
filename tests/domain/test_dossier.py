@@ -168,3 +168,36 @@ def test_ficha_con_fuente_incompleta_falla() -> None:
 def test_ficha_de_otro_tipo_falla() -> None:
     with pytest.raises(InvalidDossierError, match="ficha"):
         dossier_sintetico(card="no es una ficha")
+
+
+# --- Ficha de inventario (historia #289) -------------------------------------------
+def test_invalid_dossier_error_es_el_mismo_objeto_que_en_dossier_validation() -> None:
+    from parcel_intel.domain import dossier, dossier_validation
+
+    assert dossier.InvalidDossierError is dossier_validation.InvalidDossierError
+    assert dossier.MAX_SHORT_TEXT is dossier_validation.MAX_SHORT_TEXT
+    assert str(dossier_validation.InvalidDossierError("campo", "motivo")) == (
+        "dossier: campo: motivo"
+    )
+
+
+def test_inventario_solo_con_ficha_de_tramo_y_codigo_del_municipio() -> None:
+    from tests.fixtures.dossier.sintetico import inventario_completo, inventario_minimo
+
+    assert dossier_sintetico(inventory=inventario_completo()).inventory is not None
+    assert dossier_sintetico().inventory is None
+    with pytest.raises(InvalidDossierError, match="solo para la ficha de un tramo"):
+        dossier_sintetico(card=ficha_discrepancia(), inventory=inventario_minimo())
+    with pytest.raises(InvalidDossierError, match="no es un InventorySheet"):
+        dossier_sintetico(inventory=object())
+    # Un municipio sin prefijo fijado no admite código, aunque tenga buena forma.
+    with pytest.raises(InvalidDossierError, match="el municipio no tiene prefijo fijado"):
+        dossier_sintetico(
+            identification=identificacion_sintetica(municipality_code="28013"),
+            inventory=inventario_completo(),
+        )
+    # Sin código, cualquier municipio vale.
+    assert dossier_sintetico(
+        identification=identificacion_sintetica(municipality_code="28013"),
+        inventory=inventario_minimo(),
+    )
