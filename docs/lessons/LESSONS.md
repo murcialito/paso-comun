@@ -1036,6 +1036,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: una tabla de datos del visor lleva `<caption>` con el título y `th scope="row"` por fila, con `table-layout: fixed` y `overflow-wrap: anywhere` para no desbordar en la hoja móvil. Si el fichero ya trae todo el texto redactado (valor, año, atribución, aviso), el controlador solo copia la lista blanca y la vista no añade rótulos de columna nuevos: así no hay texto público sin validar.
   - **Aplica a**: implementación (tablas y fichas nuevas del visor).
 
+## [2026-11-28] Historia #188 — Contenido del catálogo normativo
+
+- **Lección**: la «Última actualización» de un texto consolidado del BOE sale de la página `act.php?id=…`, no del atributo `fecha_actualizacion` del XML (`xml.php?id=…`), que es de la ficha y cambia sin que cambie el texto. En el XML, el artículo es un `<p class="articulo">` seguido de `<p class="parrafo">` (sin bloques): se unen con salto de línea y no se corrige ninguna errata.
+  - **Aplica a**: implementación (nuevas citas del catálogo de #187).
 ## [2026-11-28] Historia #190 — Dossier de un tramo
 
 - **Lección**: un diseño que fija una URL absoluta «validada» puede quedar por detrás de un ADR aceptado el mismo día. El diseño de #190 citaba `murcialito.github.io/paso-comun/`, pero el fundador solo pidió «enlace al sitio» y el ADR 0053 manda que los dossiers usen `https://pasocomun.org/`. Antes de fijar una URL en una marca con huella, leer el comentario exacto del fundador (qué validó: la idea o el literal) y los ADR posteriores; si el literal no lo fijó él, manda el ADR, y se anota en el ADR nuevo y en la PR.
