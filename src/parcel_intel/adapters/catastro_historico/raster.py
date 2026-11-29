@@ -203,7 +203,11 @@ class PdfSheetRasterAdapter:
         self._data_root = data_root
         self._min_score = min_score
 
-    def open(self, pdf: str, pdf_sha256: str, image_sha256: str) -> NumpySheetRaster:
+    def open(
+        self, pdf: str, pdf_sha256: str, image_sha256: str, min_score: float | None = None
+    ) -> NumpySheetRaster:
+        """`min_score` es el de la hoja (enmienda #308 del ADR 0074); con `None`, el del
+        constructor."""
         path = PurePosixPath(pdf)
         if path.is_absolute() or ".." in path.parts or not pdf:
             raise SheetSourceUnavailableError("la ruta del PDF debe ser relativa y sin «..»")
@@ -232,4 +236,4 @@ class PdfSheetRasterAdapter:
             page_rotate=extracted.page_rotate,
             jpeg_dpi=header.dpi,
         )
-        return NumpySheetRaster(info, dark, self._min_score)
+        return NumpySheetRaster(info, dark, self._min_score if min_score is None else min_score)

@@ -1787,3 +1787,20 @@ Piezas de lectura de las hojas de la 2.ª y la 3.ª renovación (sección «Cata
 - **Oráculo del datum** (punto 468000, 4437000 en EPSG:23030): EPSG:25830 = (467890,5634581517; 4436792,4438126209), desplazamiento (−109,4365 m; −207,5562 m), **234,6 m** de módulo. La tubería literal coincide con la operación «(7)» de `TransformerGroup` a 0,000 m. Lo comprueba `test_historia_307.py::test_ca5_*`.
 - **`extraer`**: `catastro-historico extraer --pdf <ruta> --ine <ine> [--salida data/derived/catastro_historico]` copia el flujo JPEG tal cual (sin recodificar) e imprime `pdf_sha256`, `imagen_sha256`, tamaño, `/Rotate` y ppp. Rechaza, con el motivo y sin escribir: cero o varias imágenes, `/JPXDecode`, filtros encadenados, `/Decode`, cifrado, EXIF distinto de 1 y más de 200 Mpx.
 - **Localizador**: respuesta = mínimo de la oscuridad media de los cuatro semibrazos (t = 3…24 px) menos la mediana de la ventana; mínimo 0,5. Sobre las hojas sintéticas: error ≤ 0,14 px en recta y girada 180° y ≤ 0,02 px con giro de 1,5°, desde desplazamientos de hasta 20 px (radio de búsqueda 25 px); línea sola, «T» y esquina dan `None`.
+
+### Encaje de las hojas de renovación de Colmenar (historia #308)
+
+`catastro-historico encaje [UNIT_ID ...] [--todas]` encaja cada hoja por la cuadrícula UTM impresa desde dos anclas declaradas en `curated/catastro_historico/<unit_id>/` y escribe el informe **interno** `data/derived/catastro_historico/<ine>/<unit_id>.encaje.json` (nunca en `site/`). Ajusta las dos hipótesis de datum (declarada y alternativa) con los mismos cruces; solo la comprobación independiente sobre PNOA (`comprobacion.csv`, ≥ 3 puntos) las distingue, porque el RMSE de los cruces sale igual con las dos (hallazgo del diseño de #305). Si la comprobación prefiere la alternativa, el veredicto es negativo (CA13).
+
+Sobre las hojas sintéticas (`tests/fixtures/catastro_historico_cuadricula/curated/`): 12 de 12 cruces retenidos, RMSE ≈ 0,05 m, giro 180,00° y 1,50° detectados, el cruce desplazado 20 px se descarta (LOO 12,78 m > 4,10 m) y la comprobación da 0,03 m con EPSG:23030 frente a 234,63 m con EPSG:25830.
+
+**Hipótesis elegida por producto (CA8)**: ejecución local del 2026-11-29, hecha por Claude Code a petición del fundador. Sobre los datos descargados el 2026-11-27 (`data/raw/catastro_historico/28043/`, extraídos en `extraido/`), con PNOA 2023 (`pnoa-historico`, capa `PNOA2023`) como referencia de la comprobación. La entrada de cada hoja está en `curated/catastro_historico/28043-3R-POL12/` y `28043-3R-POL20/`. Detección: `puntuacion_minima` 0,2 y `brazo_px` 18, porque las cruces reales son más finas y claras que las sintéticas y con 0,5 no se encuentra ni el ancla. La aprobación de cada hoja (`aprobacion.json`) queda pendiente del fundador.
+
+**La 2.ª renovación no se puede encajar por la cuadrícula**: ninguna de sus 83 hojas lleva cruces ni marcas en el margen, solo las coordenadas escritas como texto junto al borde. Su encaje, con puntos de control sobre PNOA, queda para [#384](https://github.com/murcialito/paso-comun/issues/384). El fundador decidió el 2026-11-29 cerrar CA8 con la 3.ª.
+
+| Producto | Hipótesis (menor residuo) | Fecha | Hojas encajadas | RMSE comprobación declarada / alternativa | Qué trae cada PDF (riesgo R1) |
+|---|---|---|---|---|---|
+| 2R | no aplicable (sin cuadrícula impresa; #384) | 2026-11-29 | ninguna (revisadas las 83) | — | Un único JPEG `DCTDecode` por PDF, de 6.691 a 7.023 × 5.046 a 5.098 px, 200 ppp y `/Rotate` 0 (los 85 ficheros del 7z: 83 hojas, el distribuidor, de 6.706 × 9.457 px, y una hoja de la 1.ª renovación metida por error) |
+| 3R | EPSG:23030 | 2026-11-29 | polígonos 12 (29 de 48 cruces retenidos, RMSE 1,11 m) y 20 (30 de 54, RMSE 0,61 m) | 2,98 / 234,59 m (pol. 12); 2,91 / 234,92 m (pol. 20); 3 puntos por hoja | Un único JPEG `DCTDecode` por PDF, de 6.623 a 7.011 px de ancho y de 5.049 a 9.892 px de alto, 200 ppp y `/Rotate` 0 (34 ficheros). La hoja del polígono 5 está escaneada girada 180° |
+
+La 3.ª renovación está en ED50 / UTM 30N: con los puntos de comprobación, el residuo es de unos 3 m con EPSG:23030 y de unos 235 m con EPSG:25830.

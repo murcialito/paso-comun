@@ -1,0 +1,26 @@
+{
+  "formato": "hoja_renovacion@1",
+  "unit_id": "28043-3R-POL20",
+  "municipio_ine": "28043",
+  "producto": "3R",
+  "poligono": 20,
+  "hoja": "POL20",
+  "pdf": "28043/extraido/3R/3R_282043_00_POL20_00.PDF",
+  "pdf_sha256": "5904c4dcb8d973e284dd807ef7b48b5f68a2c8b74af35dd5a0206fb898dd69af",
+  "imagen_sha256": "21c5e6ff6c7c3a093a818434643227b56045f238f3e2a6523cf45e54fd3abed0",
+  "imagen_ancho_px": 6700,
+  "imagen_alto_px": 5083,
+  "procedencia": "28043/3R_282043_00_cartografia.procedencia.json",
+  "fecha_acceso": "2026-11-27",
+  "escala": 5000,
+  "crs_declarado": "EPSG:23030",
+  "paso_rejilla_m": 500,
+  "deteccion": {
+    "radio_ancla_px": 60,
+    "radio_busqueda_px": 25,
+    "brazo_px": 18,
+    "puntuacion_minima": 0.2
+  },
+  "encajado_por": "murcialito",
+  "encajado_en": "2026-11-29T20:30:00+01:00"
+}

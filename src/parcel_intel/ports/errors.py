@@ -615,6 +615,36 @@ class SheetSourceUnavailableError(Exception):
         self.reason = reason
 
 
+class CuratedSheetNotFoundError(Exception):
+    """Falta la entrada curada de una hoja de renovación (el directorio, `hoja.json` o
+    `cruces.csv`) -- historia #308, ADR 0074."""
+
+    def __init__(self, unit_id: str, detail: str) -> None:
+        super().__init__(f"Sin entrada curada para la hoja {unit_id}: {detail}")
+        self.unit_id = unit_id
+        self.detail = detail
+
+
+class CuratedSheetFormatError(Exception):
+    """Un fichero de la entrada curada de una hoja de renovación no tiene el formato cerrado
+    -- historia #308. `path` es el nombre del fichero dentro de la unidad y `detail` nombra
+    el campo; ninguno repite el valor rechazado."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"{path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
+class SheetFitSinkError(Exception):
+    """No se puede escribir el informe de encaje de una hoja (más de 200 000 bytes o ruta
+    fuera de la raíz) -- historia #308. No queda nada escrito."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"Informe de encaje no escrito: {reason}")
+        self.reason = reason
+
+
 class SigpacFormatError(Exception):
     """El ZIP SIGPAC no tiene la forma esperada (miembros, `.prj` que no es ETRS89
     geográficas, tipo de forma, número de registros, campo `USO_SIGPAC`, tamaño) --

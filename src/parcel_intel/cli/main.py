@@ -19,7 +19,11 @@ from parcel_intel.adapters.catastro.area_adapter import (
 )
 from parcel_intel.adapters.catastro.shapefile import CatastroShapefileAdapter
 from parcel_intel.adapters.catastro.zoning_adapter import CatastroZoningAdapter
+from parcel_intel.adapters.catastro_historico.curated import CuratedSheetFiles
+from parcel_intel.adapters.catastro_historico.datum import PyprojDatumTransform
 from parcel_intel.adapters.catastro_historico.extract import extract_working_image, is_valid_ine
+from parcel_intel.adapters.catastro_historico.fit_files import SheetFitFiles
+from parcel_intel.adapters.catastro_historico.raster import PdfSheetRasterAdapter
 from parcel_intel.adapters.comparison_files import (
     CachedComparisonImageReader,
     JsonComparisonAvailabilityReader,
@@ -187,6 +191,7 @@ from parcel_intel.application.detect_discrepancies import DetectDiscrepanciesUse
 from parcel_intel.application.detect_strip_occupation import DetectStripOccupationUseCase
 from parcel_intel.application.detect_width_narrowing import DetectWidthNarrowingUseCase
 from parcel_intel.application.evaluate_candidates import EvaluateCandidatesUseCase
+from parcel_intel.application.fit_renovation_sheet import FitRenovationSheets, SheetOutcome
 from parcel_intel.application.generate_dossier import GenerateDossierUseCase
 from parcel_intel.application.historic_coverage import CuratedHistoricCoverageSource
 from parcel_intel.application.kit_campo import PublishFieldKitUseCase, PublishFieldProjectUseCase
@@ -3061,6 +3066,137 @@ def _catastro_historico_extraer(args: argparse.Namespace) -> int:
     return 0
 
 
+def _renovation_sheet_use_case(args: argparse.Namespace) -> FitRenovationSheets:
+    """Único punto de construcción del encaje de hojas (lecciones de #139 y #140)."""
+    return FitRenovationSheets(
+        curated=CuratedSheetFiles(args.curated, args.datos),
+        rasters=PdfSheetRasterAdapter(args.datos),
+        datum=PyprojDatumTransform(),
+        sink=SheetFitFiles(args.salida),
+    )
+
+
+def _fmt(value: float) -> str:
+    text = f"{value:.2f}"
+    return "0.00" if text == "-0.00" else text
+
+
+def _renovation_sheet_lines(outcome: SheetOutcome) -> list[str]:
+    """Bloque de salida de una unidad (#305 §3, punto decimal y 2 decimales). Nunca imprime
+    la `nota` de la aprobación ni nada de la imagen."""
+    report = outcome.report
+    if report is None:
+        return [f"unidad {outcome.unit_id}", f"fallo: {outcome.message}"]
+    spec = report.spec
+    fit = report.fit
+    cross_set = report.cross_set
+    loo_limit, max_limit = thresholds_m(spec.scale_denominator)
+    scale = f"1:{spec.scale_denominator}"
+    lines = [f"unidad {spec.unit_id} ({spec.product}, polígono {spec.polygon}, {scale})"]
+    operation = fit.datum if fit is not None else None
+    if operation is not None:
+        accuracy = "?" if operation.accuracy_m is None else _fmt(operation.accuracy_m)
+        lines.append(
+            f"crs declarado: {spec.declared_crs} -> EPSG:25830 por {operation.name} (±{accuracy} m)"
+        )
+    else:
+        lines.append(f"crs declarado: {spec.declared_crs} -> EPSG:25830 (sin ajuste)")
+    image = f"imagen: {report.image.width_px}x{report.image.height_px} px"
+    if fit is not None:
+        rx, ry = fit.resolution_m_px
+        image += f"; giro {_fmt(fit.rotation_deg)}°; resolución {rx:.4f} x {ry:.4f} m/px"
+    lines.append(image)
+    lines.append(
+        f"cruces: previstos {report.predicted}, encontrados {report.found}, "
+        f"retenidos {len(cross_set.retained)}, descartados {cross_set.count('descartado')}, "
+        f"cuadrantes {report.quadrants}"
+    )
+    if fit is None:
+        lines.append("rmse: sin ajuste (menos de 4 cruces)")
+    else:
+        lines.append(
+            f"rmse {_fmt(fit.rmse_m)} m; residuo máximo {_fmt(fit.max_residual_m)} m; "
+            f"rmse LOO {_fmt(fit.loo_rmse_m)} m; umbrales LOO {_fmt(loo_limit)} m y residuo "
+            f"{_fmt(max_limit)} m ({scale})"
+        )
+    if report.verdict.ok:
+        lines.append("veredicto: aceptable")
+    else:
+        lines.append("veredicto: no aceptable: " + "; ".join(report.verdict.reasons))
+    for cross in cross_set.crosses:
+        x, y = cross.node.declared
+        head = f"cruce {cross.label} {cross.source} ({_fmt(x)}, {_fmt(y)})"
+        if cross.measurement is not None:
+            position = cross.measurement.position
+            head += f" píxel ({_fmt(position.col)}, {_fmt(position.row)})"
+        else:
+            head += " sin píxel"
+        if cross.status == "retenido":
+            residual = "-" if cross.residual_m is None else _fmt(cross.residual_m)
+            loo = "-" if cross.loo_residual_m is None else _fmt(cross.loo_residual_m)
+            head += f" retenido residuo {residual} m LOO {loo} m"
+        elif cross.status == "descartado":
+            head += f" descartado: {cross.discard_reason}"
+        else:
+            head += " no encontrado"
+        lines.append(head)
+    for result in report.checks:
+        role = "declarado" if result.declared else "alternativa"
+        if result.n == 0:
+            lines.append(f"comprobación {result.crs} ({role}): sin puntos")
+        elif result.rmse_m is None or result.max_m is None:
+            lines.append(f"comprobación {result.crs} ({role}): n={result.n}, sin ajuste")
+        else:
+            lines.append(
+                f"comprobación {result.crs} ({role}): n={result.n}, rmse {_fmt(result.rmse_m)} m, "
+                f"máximo {_fmt(result.max_m)} m"
+            )
+    if report.preferred is not None:
+        lines.append(f"comprobación: menor residuo con {report.preferred}")
+    elif min((r.n for r in report.checks), default=0) < 3 or any(
+        r.rmse_m is None for r in report.checks
+    ):
+        lines.append("comprobación: insuficiente (menos de 3 puntos)")
+    else:
+        lines.append("comprobación: sin preferencia (empate a 0.01 m)")
+    lines.append(f"huella: {report.fingerprint}")
+    if report.approval == "caducada":
+        lines.append(f"aprobación: caducada (aprobada {report.approved_fingerprint})")
+    else:
+        lines.append(f"aprobación: {report.approval}")
+    if outcome.status == "escrito":
+        lines.append(f"escrito: {outcome.written}")
+    else:
+        lines.append(f"no escrito: {outcome.message}")
+    return lines
+
+
+def _catastro_historico_encaje(args: argparse.Namespace) -> int:
+    """`catastro-historico encaje` (historia #308, ADR 0074): encaja las hojas de renovación
+    por la cuadrícula UTM impresa. Uso interno: escribe solo en `--salida`."""
+    if bool(args.unit_ids) == bool(args.todas):
+        print("ERROR: indica una o más unidades o --todas (no las dos cosas)", file=sys.stderr)
+        return 1
+    use_case = _renovation_sheet_use_case(args)
+    unit_ids = use_case.curated.list_units() if args.todas else tuple(args.unit_ids)
+    if not unit_ids:
+        print("ERROR: no hay unidades que encajar", file=sys.stderr)
+        return 1
+    outcomes = use_case.run(unit_ids)
+    for outcome in outcomes:
+        for line in _renovation_sheet_lines(outcome):
+            print(line)
+    counts = {
+        status: sum(1 for o in outcomes if o.status == status)
+        for status in ("escrito", "rechazado", "caducado", "fallo")
+    }
+    print(
+        f"resumen: escritas {counts['escrito']}, rechazadas {counts['rechazado']}, "
+        f"caducadas {counts['caducado']}, fallos {counts['fallo']}"
+    )
+    return 0 if counts["escrito"] == len(outcomes) else 1
+
+
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="parcel_intel.cli.main")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -4050,6 +4186,35 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de salida; la imagen va a <salida>/<ine>/trabajo/<sha256>.jpg",
     )
     extraer_parser.set_defaults(func=_catastro_historico_extraer)
+    encaje_parser = catastro_historico_subparsers.add_parser(
+        "encaje",
+        help="Encajar hojas de renovación por la cuadrícula UTM impresa (uso interno)",
+    )
+    encaje_parser.add_argument(
+        "unit_ids", nargs="*", metavar="UNIT_ID", help="Unidades (<ine>-<producto>-<hoja>)"
+    )
+    encaje_parser.add_argument(
+        "--todas", action="store_true", help="Todas las unidades del directorio curado"
+    )
+    encaje_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/catastro_historico"),
+        help="Entrada humana de las unidades",
+    )
+    encaje_parser.add_argument(
+        "--datos",
+        type=Path,
+        default=Path("data/raw/catastro_historico"),
+        help="Raíz de los PDF y de su procedencia (rutas de hoja.json)",
+    )
+    encaje_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/catastro_historico"),
+        help="Directorio de salida; el informe va a <salida>/<ine>/<unit_id>.encaje.json",
+    )
+    encaje_parser.set_defaults(func=_catastro_historico_encaje)
 
     privados_parser = subparsers.add_parser(
         "datos-privados",
