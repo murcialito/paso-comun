@@ -283,6 +283,7 @@ from parcel_intel.domain.published_layers import (
     PublishableLayerId,
     is_area_layer,
 )
+from parcel_intel.domain.renovation_sheet_points import PointFitReport
 from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
@@ -3087,6 +3088,8 @@ def _renovation_sheet_lines(outcome: SheetOutcome) -> list[str]:
     report = outcome.report
     if report is None:
         return [f"unidad {outcome.unit_id}", f"fallo: {outcome.message}"]
+    if isinstance(report, PointFitReport):
+        return _point_sheet_lines(outcome, report)
     spec = report.spec
     fit = report.fit
     cross_set = report.cross_set
@@ -3168,6 +3171,119 @@ def _renovation_sheet_lines(outcome: SheetOutcome) -> list[str]:
         lines.append(f"escrito: {outcome.written}")
     else:
         lines.append(f"no escrito: {outcome.message}")
+    return lines
+
+
+def _approval_and_outcome_lines(
+    outcome: SheetOutcome, approval: str, approved: str | None
+) -> list[str]:
+    if approval == "caducada":
+        lines = [f"aprobación: caducada (aprobada {approved})"]
+    else:
+        lines = [f"aprobación: {approval}"]
+    if outcome.status == "escrito":
+        lines.append(f"escrito: {outcome.written}")
+    else:
+        lines.append(f"no escrito: {outcome.message}")
+    return lines
+
+
+def _point_sheet_lines(outcome: SheetOutcome, report: PointFitReport) -> list[str]:
+    """Bloque de salida de una unidad por puntos de control sobre PNOA (#384, mismo estilo que
+    #308). Nunca imprime la `nota` de la aprobación ni nada de la imagen."""
+    spec = report.spec
+    fit = report.fit
+    loo_limit, max_limit = thresholds_m(spec.scale_denominator)
+    scale = f"1:{spec.scale_denominator}"
+    lines = [
+        f"unidad {spec.unit_id} ({spec.product}, polígono {spec.polygon}, {scale}, "
+        "puntos de control sobre PNOA)"
+    ]
+    image = f"imagen: {report.image.width_px}x{report.image.height_px} px"
+    if fit is not None:
+        rx, ry = fit.resolution_m_px
+        image += f"; giro {_fmt(fit.rotation_deg)}°; resolución {rx:.4f} x {ry:.4f} m/px"
+    lines.append(image)
+    lines.append(
+        f"puntos: declarados {len(report.control_points)}, retenidos {len(report.retained)}, "
+        f"descartados {report.discarded}, cuadrantes {report.quadrants}, "
+        f"reparto {_fmt(report.spread)}"
+    )
+    if fit is None:
+        lines.append(f"rmse: {report.fit_issue}")
+    else:
+        lines.append(
+            f"rmse {_fmt(fit.rmse_m)} m; residuo máximo {_fmt(fit.max_residual_m)} m; "
+            f"rmse LOO {_fmt(fit.loo_rmse_m)} m; umbrales LOO {_fmt(loo_limit)} m y residuo "
+            f"{_fmt(max_limit)} m ({scale})"
+        )
+    if report.verdict.ok:
+        lines.append("veredicto: aceptable")
+    else:
+        lines.append("veredicto: no aceptable: " + "; ".join(report.verdict.reasons))
+    residuals = {r.point_id: r for r in fit.residuals} if fit is not None else {}
+    for point in report.control_points:
+        x, y = point.target_25830
+        head = (
+            f"punto {point.point_id} {point.detail} píxel ({_fmt(point.pixel.col)}, "
+            f"{_fmt(point.pixel.row)}) -> ({_fmt(x)}, {_fmt(y)}) {point.coordinate_source}"
+        )
+        if point.status == "descartado":
+            head += f" descartado: {point.discard_reason}"
+        else:
+            residual = residuals.get(point.point_id)
+            value = "-" if residual is None else _fmt(residual.residual_m)
+            loo = (
+                "-"
+                if residual is None or residual.loo_residual_m is None
+                else _fmt(residual.loo_residual_m)
+            )
+            head += f" retenido residuo {value} m LOO {loo} m"
+        lines.append(head)
+    check_residuals = {r.point_id: r.residual_m for r in report.check.residuals}
+    for check_point in report.check_points:
+        residual_m = check_residuals.get(check_point.point_id)
+        text = "sin ajuste" if residual_m is None else f"residuo {_fmt(residual_m)} m"
+        lines.append(
+            f"comprobación {check_point.point_id} píxel ({_fmt(check_point.pixel.col)}, "
+            f"{_fmt(check_point.pixel.row)}) {text}"
+        )
+    check = report.check
+    if check.n == 0:
+        lines.append("comprobación: sin puntos")
+    elif check.rmse_m is None or check.max_m is None:
+        lines.append(f"comprobación: n={check.n}, sin ajuste")
+    else:
+        lines.append(
+            f"comprobación: n={check.n}, rmse {_fmt(check.rmse_m)} m, máximo "
+            f"{_fmt(check.max_m)} m (umbrales {_fmt(loo_limit)} m y {_fmt(max_limit)} m)"
+        )
+    margin = report.margin
+    alternative = "EPSG:25830" if margin.declared_crs == "EPSG:23030" else "EPSG:23030"
+    readings = {r.reading_id: r for r in report.margin_readings}
+    for margin_residual in margin.residuals:
+        reading = readings[margin_residual.reading_id]
+        lines.append(
+            f"margen {margin_residual.reading_id} {margin_residual.axis} {_fmt(reading.value)} "
+            f"píxel ({_fmt(reading.pixel.col)}, {_fmt(reading.pixel.row)}) residuo "
+            f"{margin.declared_crs} {_fmt(abs(margin_residual.declared_m))} m, "
+            f"{alternative} {_fmt(abs(margin_residual.alternative_m))} m"
+        )
+    tolerance = f"tolerancia {_fmt(margin.tolerance_m)} m"
+    if margin.state == "no_comprobada":
+        lines.append(f"margen: no comprobada: {margin.reason}")
+    elif margin.state == "confirmada":
+        lines.append(f"margen: confirmada {margin.declared_crs} ({tolerance})")
+    elif margin.state == "contradicha":
+        lines.append(
+            f"margen: contradicha {margin.declared_crs}, compatible con {alternative} ({tolerance})"
+        )
+    else:
+        lines.append(f"margen: incompatible: {margin.reason} ({tolerance})")
+    lines.append(f"huella: {report.fingerprint}")
+    lines.extend(
+        _approval_and_outcome_lines(outcome, report.approval, report.approved_fingerprint)
+    )
     return lines
 
 

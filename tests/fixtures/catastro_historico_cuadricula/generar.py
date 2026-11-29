@@ -7,6 +7,8 @@ se conoce exactamente. Los PDF resultantes están VERSIONADOS: el sha256 del JPE
 de la versión de libjpeg y no se puede regenerar en cada test.
 
 Uso: `uv run python tests/fixtures/catastro_historico_cuadricula/generar.py`.
+Las unidades por puntos de control de #384 (sin tocar los PDF):
+`uv run python tests/fixtures/catastro_historico_cuadricula/generar.py puntos`.
 
 También ofrece `build_pdf`, un constructor de PDF mínimo para los tests de formato
 (longitud indirecta, filtros en lista, JPX, Flate+DCT, /Decode, varias imágenes…).
@@ -341,6 +343,174 @@ def _write_fixture_pdfs() -> dict[str, dict[str, object]]:
     return sheets
 
 
+# --- Unidades por puntos de control sobre PNOA (historia #384) -------------------------------
+#
+# No regeneran los PDF (su sha256 depende de libjpeg, lección de #307): reutilizan
+# `hoja_recta.pdf` y `hoja_giro_leve.pdf`, sus sha256 y su `afin_pixel_a_ed50` de `verdad.json`.
+# Los puntos de control y de comprobación son píxeles inventados llevados a ED50 con la afín
+# verdadera y a EPSG:25830 con la tubería literal de EPSG:1632 (la del adapter); los de control
+# llevan un ruido determinista de 0,4 m. Las lecturas del margen se generan sobre el borde.
+
+POINT_UNITS_PREFIX = "99999-2R-PUNTOS"
+CONTROL_PIXELS: tuple[tuple[str, float, float, str], ...] = (
+    ("P01", 400.0, 350.0, "cruce_caminos"),
+    ("P02", 1600.0, 300.0, "esquina_edificio"),
+    ("P03", 2850.0, 420.0, "vertice_parcela"),
+    ("P04", 300.0, 1250.0, "hito"),
+    ("P05", 1650.0, 1150.0, "cruce_caminos"),
+    ("P06", 2950.0, 1300.0, "puente"),
+    ("P07", 450.0, 2100.0, "vertice_parcela"),
+    ("P08", 1500.0, 2150.0, "esquina_edificio"),
+    ("P09", 2800.0, 2050.0, "cruce_caminos"),  # descartado: dudoso_en_pnoa (desplazado 15 m)
+)
+CHECK_PIXELS: tuple[tuple[str, float, float], ...] = (
+    ("K01", 1000.0, 800.0),
+    ("K02", 2300.0, 1700.0),
+    ("K03", 900.0, 1750.0),
+)
+CONTROL_NOISE_M = 0.4
+DISCARDED_SHIFT_M = 15.0
+# Desplazamientos de la comprobación de la unidad «fuera de umbral» (CA11): rmse 3,51 m > 3 m.
+CHECK_OFFSETS_M = {"K01": (3.0, 3.0), "K02": (-3.0, 3.0), "K03": (0.0, -1.0)}
+MARGIN_E = 467000.0  # una vertical rotulada en el borde superior (fila 0)
+MARGIN_N = 4437500.0  # una horizontal rotulada en el borde izquierdo (columna 0)
+
+
+def _ed50(affine: list[float], col: float, row: float) -> tuple[float, float]:
+    """`afin_pixel_a_ed50` = [b, c, a, e, f, d]: E = b·col + c·fila + a; N = e·col + f·fila + d."""
+    return (
+        affine[0] * col + affine[1] * row + affine[2],
+        affine[3] * col + affine[4] * row + affine[5],
+    )
+
+
+def _transformer() -> Any:
+    from pyproj import Transformer
+
+    from parcel_intel.adapters.catastro_historico.datum import ED50_TO_ETRS89_1632
+
+    return Transformer.from_pipeline(ED50_TO_ETRS89_1632)
+
+
+def _etrs89(transformer: Any, affine: list[float], col: float, row: float) -> tuple[float, float]:
+    x, y = transformer.transform(*_ed50(affine, col, row))
+    return (float(x), float(y))
+
+
+def _solve_on_border(value_of: Any, target: float, start: float) -> float:
+    """Raíz de `value_of(t) = target` por secante (la función es casi lineal en t)."""
+    t0, t1 = start, start + 100.0
+    for _ in range(50):
+        f0, f1 = value_of(t0) - target, value_of(t1) - target
+        if f1 == f0:
+            break
+        t0, t1 = t1, t1 - f1 * (t1 - t0) / (f1 - f0)
+        if abs(t1 - t0) < 1e-9:
+            break
+    return t1
+
+
+def _margin_rows(transformer: Any, affine: list[float], crs: str) -> list[str]:
+    """M01: eje E en el borde superior; M02: eje N en el borde izquierdo. Los píxeles salen de la
+    afín verdadera en el sistema `crs` (EPSG:23030 o EPSG:25830)."""
+
+    def coords(col: float, row: float) -> tuple[float, float]:
+        if crs == "EPSG:23030":
+            return _ed50(affine, col, row)
+        return _etrs89(transformer, affine, col, row)
+
+    col = _solve_on_border(lambda c: coords(c, 0.0)[0], MARGIN_E, 600.0)
+    row = _solve_on_border(lambda r: coords(0.0, r)[1], MARGIN_N, 600.0)
+    return [f"M01,E,{col:.2f},0.00,{MARGIN_E:.0f}", f"M02,N,0.00,{row:.2f},{MARGIN_N:.0f}"]
+
+
+def _point_unit(
+    name: str,
+    sheet: str,
+    truth: dict[str, Any],
+    *,
+    margin_crs: str,
+    check_offsets: dict[str, tuple[float, float]] | None = None,
+) -> dict[str, bytes]:
+    data = truth["hojas"][sheet]
+    affine = data["afin_pixel_a_ed50"]
+    transformer = _transformer()
+    unit_id = f"{POINT_UNITS_PREFIX}{name}"
+    hoja = {
+        "formato": "hoja_renovacion_puntos@1",
+        "unit_id": unit_id,
+        "municipio_ine": "99999",
+        "producto": "2R",
+        "poligono": 1,
+        "hoja": unit_id.split("-")[-1],
+        "pdf": data["pdf"],
+        "pdf_sha256": data["pdf_sha256"],
+        "imagen_sha256": data["imagen_sha256"],
+        "imagen_ancho_px": truth["ancho_px"],
+        "imagen_alto_px": truth["alto_px"],
+        "procedencia": "sintetica.procedencia.json",
+        "fecha_acceso": "2026-11-29",
+        "escala": truth["escala"],
+        "crs_declarado": "EPSG:23030",
+        "encajado_por": "fixture-sintetica",
+        "encajado_en": "2026-11-29T10:00:00+01:00",
+    }
+    controls = [
+        "punto_id,col,row,x_25830,y_25830,fuente_coordenada,detalle,estado,motivo_descarte"
+    ]
+    for k, (point_id, col, row, detail) in enumerate(CONTROL_PIXELS):
+        x, y = _etrs89(transformer, affine, col, row)
+        angle = 2.1 * (k + 1)
+        x += CONTROL_NOISE_M * math.cos(angle)
+        y += CONTROL_NOISE_M * math.sin(angle)
+        if point_id == "P09":
+            x += DISCARDED_SHIFT_M
+            state = "descartado,dudoso_en_pnoa"
+        else:
+            state = "retenido,"
+        controls.append(f"{point_id},{col:.2f},{row:.2f},{x:.3f},{y:.3f},PNOA 2009,{detail},{state}")
+    checks = ["punto_id,col,row,x_25830,y_25830,fuente_coordenada"]
+    for point_id, col, row in CHECK_PIXELS:
+        x, y = _etrs89(transformer, affine, col, row)
+        dx, dy = (check_offsets or {}).get(point_id, (0.0, 0.0))
+        checks.append(f"{point_id},{col:.2f},{row:.2f},{x + dx:.3f},{y + dy:.3f},PNOA 2023")
+    margin = ["lectura_id,eje,col,row,valor", *_margin_rows(transformer, affine, margin_crs)]
+    return {
+        "hoja.json": (json.dumps(hoja, indent=2, ensure_ascii=False) + "\n").encode("utf-8"),
+        "puntos_control.csv": ("\n".join(controls) + "\n").encode("utf-8"),
+        "comprobacion.csv": ("\n".join(checks) + "\n").encode("utf-8"),
+        "margen.csv": ("\n".join(margin) + "\n").encode("utf-8"),
+    }
+
+
+def write_point_units(root: Path = HERE / "curated") -> list[str]:
+    """Escribe las tres unidades por puntos (#384) bajo `root` y devuelve sus `unit_id`:
+    - `99999-2R-PUNTOS` (giro leve): aceptable, margen en ED50 (`confirmada`);
+    - `99999-2R-PUNTOS_MARGEN25830` (recta): margen generado en EPSG:25830 (`contradicha`);
+    - `99999-2R-PUNTOS_COMPROBACION` (recta): comprobación fuera de umbral (CA11)."""
+    truth = json.loads((HERE / "verdad.json").read_text(encoding="utf-8"))
+    units = {
+        "": _point_unit("", "giro_leve", truth, margin_crs="EPSG:23030"),
+        "_MARGEN25830": _point_unit("_MARGEN25830", "recta", truth, margin_crs="EPSG:25830"),
+        "_COMPROBACION": _point_unit(
+            "_COMPROBACION",
+            "recta",
+            truth,
+            margin_crs="EPSG:23030",
+            check_offsets=CHECK_OFFSETS_M,
+        ),
+    }
+    written = []
+    for name, files in units.items():
+        unit_id = f"{POINT_UNITS_PREFIX}{name}"
+        directory = root / unit_id
+        directory.mkdir(parents=True, exist_ok=True)
+        for file_name, content in files.items():
+            (directory / file_name).write_bytes(content)
+        written.append(unit_id)
+    return written
+
+
 def main() -> None:
     truth = {
         "formato": "verdad_cuadricula_sintetica@1",
@@ -357,4 +527,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if sys.argv[1:] == ["puntos"]:
+        write_point_units()
+    else:
+        main()

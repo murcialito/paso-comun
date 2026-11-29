@@ -16,6 +16,7 @@ from parcel_intel.domain.renovation_sheet import (
     DeclaredCross,
     DeclaredCrs,
     DetectionParams,
+    FitMethod,
     GridAxes,
     PixelPoint,
     SheetApproval,
@@ -23,6 +24,12 @@ from parcel_intel.domain.renovation_sheet import (
     SheetImageInfo,
     SheetSpec,
     pixel_of,
+)
+from parcel_intel.domain.renovation_sheet_points import (
+    MarginReading,
+    PointFitReport,
+    PointSheetSpec,
+    SheetControlPoint,
 )
 from parcel_intel.ports.errors import CuratedSheetNotFoundError, SheetFitSinkError
 
@@ -73,6 +80,19 @@ class FakeCurated:
     def list_units(self) -> tuple[str, ...]:
         return tuple(sorted(self.specs))
 
+    # Métodos de #384 (encaje por puntos): estas unidades son todas por cuadrícula.
+    def read_method(self, unit_id: str) -> FitMethod:
+        return "cuadricula"
+
+    def read_point_sheet(self, unit_id: str) -> PointSheetSpec:
+        raise AssertionError("unidad por cuadrícula")
+
+    def read_control_points(self, unit_id: str) -> tuple[SheetControlPoint, ...]:
+        raise AssertionError("unidad por cuadrícula")
+
+    def read_margin_readings(self, unit_id: str) -> tuple[MarginReading, ...]:
+        raise AssertionError("unidad por cuadrícula")
+
     def read_sheet(self, unit_id: str) -> SheetSpec:
         if unit_id not in self.specs:
             raise CuratedSheetNotFoundError(unit_id, "no existe el directorio de la unidad")
@@ -87,7 +107,7 @@ class FakeCurated:
     def read_approval(self, unit_id: str) -> SheetApproval | None:
         return self.approvals.get(unit_id)
 
-    def check_provenance(self, spec: SheetSpec) -> None:
+    def check_provenance(self, spec: SheetSpec | PointSheetSpec) -> None:
         return None
 
 
@@ -148,6 +168,9 @@ class FakeSink:
         self.written.append(report.spec.unit_id)
         return f"salida/{report.spec.unit_id}"
 
+    def write_points(self, report: PointFitReport) -> str:
+        raise AssertionError("unidad por cuadrícula")
+
 
 def _use_case(
     curated: FakeCurated, raster: PerfectRaster | None = None, sink: FakeSink | None = None
@@ -165,7 +188,7 @@ def test_rejilla_perfecta_se_escribe_con_el_umbral_de_la_unidad() -> None:
     assert outcome.status == "escrito" and sink.written == [spec.unit_id]
     assert rasters.scores == [0.7]
     report = outcome.report
-    assert report is not None and report.fit is not None
+    assert isinstance(report, SheetFitReport) and report.fit is not None
     assert report.predicted == 12 and report.found == 12 and report.fit.n_retained == 12
     assert report.fit.rmse_m == pytest.approx(0, abs=1e-6)
     # Dos llamadas con el radio de ancla y el resto con el de búsqueda.
@@ -236,7 +259,7 @@ def test_controles(control: DeclaredCross, reason: str | None) -> None:
     use_case, _, _ = _use_case(curated)
     [outcome] = use_case.run([spec.unit_id])
     report = outcome.report
-    assert report is not None
+    assert isinstance(report, SheetFitReport)
     [entry] = [c for c in report.cross_set.crosses if c.cross_id == "C03"]
     if reason is None:
         assert entry.status == "retenido" and entry.source == "control"

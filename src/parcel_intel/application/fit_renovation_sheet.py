@@ -1,6 +1,10 @@
 """Encaje de las hojas de renovación del Catastro por la cuadrícula UTM impresa (historia #308,
 ADR 0074). Uso interno: nada se publica.
 
+Desde #384 (ADR 0079) cada unidad se encaja por su método, que fija el `formato` de `hoja.json`:
+las de puntos de control sobre PNOA se delegan en `FitRenovationSheetByPoints`, con los mismos
+ports, estados y fallos. `assess` sigue siendo solo cuadrícula.
+
 Por unidad, y todo se valida antes de escribir:
 1. entrada curada y procedencia;
 2. imagen (sha256 y dimensiones declaradas);
@@ -20,6 +24,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Literal
 
+from parcel_intel.application.fit_renovation_sheet_points import FitRenovationSheetByPoints
 from parcel_intel.domain.affine_fit import DegenerateAffineError, PixelTarget, solve_affine
 from parcel_intel.domain.georeferencing import AffineTransform
 from parcel_intel.domain.renovation_sheet import (
@@ -52,6 +57,7 @@ from parcel_intel.domain.renovation_sheet import (
     sheet_fingerprint,
     similarity_from_anchors,
 )
+from parcel_intel.domain.renovation_sheet_points import PointFitReport
 from parcel_intel.ports.errors import (
     CuratedSheetFormatError,
     CuratedSheetNotFoundError,
@@ -86,7 +92,7 @@ UNIT_FAILURES: tuple[type[Exception], ...] = (
 class SheetOutcome:
     unit_id: str
     status: SheetOutcomeStatus
-    report: SheetFitReport | None
+    report: SheetFitReport | PointFitReport | None
     message: str | None
     written: str | None
 
@@ -196,13 +202,25 @@ class FitRenovationSheets:
             image=info,
         )
 
+    def _by_points(self) -> FitRenovationSheetByPoints:
+        return FitRenovationSheetByPoints(self.curated, self.rasters, self.datum, self.sink)
+
+    def assess_any(self, unit_id: str) -> SheetFitReport | PointFitReport:
+        """El informe de una unidad por su método (#384), sin escribir nada; para #306."""
+        if self.curated.read_method(unit_id) == "puntos_control_pnoa":
+            return self._by_points().assess(unit_id)
+        return self.assess(unit_id)
+
     def _one(self, unit_id: str) -> SheetOutcome:
-        report = self.assess(unit_id)
+        report = self.assess_any(unit_id)
         if not report.verdict.ok:
             return SheetOutcome(unit_id, "rechazado", report, "veredicto no aceptable", None)
         if report.approval == "caducada":
             return SheetOutcome(unit_id, "caducado", report, "aprobación caducada", None)
-        written = self.sink.write(report)
+        if isinstance(report, PointFitReport):
+            written = self.sink.write_points(report)
+        else:
+            written = self.sink.write(report)
         return SheetOutcome(unit_id, "escrito", report, None, written)
 
 
