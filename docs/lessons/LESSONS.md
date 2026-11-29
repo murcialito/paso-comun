@@ -1245,6 +1245,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto (`Toca:`), implementación.
 - **Lección**: en Actions `cp`, `sed -i` y las redirecciones se deniegan: usa `Edit`/`Write`. No hay navegador: el aspecto real de la capa (colores, muestra del panel) no se ha visto.
   - **Aplica a**: implementación.
+
 ## [2026-11-29] Historia #367 — plazos de conservación con meses de calendario
 
 - **Lección**: «3 meses desde la recepción» se calcula como mes de calendario con el día recortado al último del mes de llegada (30 nov → 28 feb; en bisiesto, 29), no con `timedelta`. Y un aviso `caducado` parte del día de vencimiento, no del día en que el lote lo marcó: si no, un lote tardío alarga la conservación de foto y contacto.
