@@ -31,7 +31,11 @@ toca() {
 # líneas) y los resuelve Actualizar rama; Fusionar exige además la PR al día con main antes de fusionar.
 # Una carpeta de tests entera (tests/, tests/acceptance, tests/domain…) también es compartida: dos
 # historias que añaden ficheros de test distintos en ella no chocan. Un fichero concreto sí cuenta.
-COMPARTIDAS='^(src/parcel_intel/cli/main\.py|src/parcel_intel/ports/errors\.py|src/parcel_intel/sources/REGISTRY\.md|NOTICE|CLAUDE\.md|docs/lessons/LESSONS\.md|tests(/[a-z_]+)?)$'
+# Lo mismo `docs/adr`: casi toda historia añade un ADR nuevo, y con ella en exclusiva la cola se paró
+# varias horas la noche del 28 al 29-11. Dos ADR con el mismo número los detecta el test de números
+# únicos (test_historia_168, CA12) al poner la rama al día, y el corrector renumera. Un ADR concreto
+# (docs/adr/00NN-….md) sí cuenta.
+COMPARTIDAS='^(src/parcel_intel/cli/main\.py|src/parcel_intel/ports/errors\.py|src/parcel_intel/sources/REGISTRY\.md|NOTICE|CLAUDE\.md|docs/lessons/LESSONS\.md|docs/adr|tests(/[a-z_]+)?)$'
 
 # solapan <zonas-a> <zonas-b>: 0 si alguna zona de una contiene a (o es) alguna de la otra.
 solapan() {

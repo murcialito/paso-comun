@@ -49,7 +49,9 @@ def pr(*reviews: dict[str, object]) -> dict[str, object]:
 def guardia_del_workflow() -> str:
     texto = FUSIONAR.read_text(encoding="utf-8")
     inicio = texto.index("Guardia de curated/**")
-    return texto[inicio : texto.index("Con varias historias en paralelo", inicio)]
+    # Desde 2026-11-29 la puesta al día con main va antes de la guardia (la aprobación se pide sobre
+    # el commit ya al día), así que la guardia termina en su marcador de fin, justo antes del merge.
+    return texto[inicio : texto.index("Fin de la guardia de curated/**", inicio)]
 
 
 def test_ca1_codeowners_asigna_curated_al_fundador() -> None:
@@ -119,6 +121,16 @@ def test_ca5_sin_curated_el_comportamiento_no_cambia() -> None:
     assert '--squash --delete-branch --match-head-commit "$SHA"' in texto
     for condicion in ("checks revision", "veto", "cambios-pedidos", "behind_by"):
         assert condicion in texto
+
+
+def test_puesta_al_dia_antes_de_la_guardia() -> None:
+    """Mejora de la tubería (2026-11-29): Fusionar pone la PR al día con `main` antes de mirar la
+    guardia de `curated/`. Así la aprobación del fundador se pide sobre el commit ya al día y no
+    la invalida el commit de la puesta al día (le pasó a la PR #333)."""
+    texto = FUSIONAR.read_text(encoding="utf-8")
+    assert (
+        texto.index("behind_by") < texto.index("toca_curated.sh") < texto.index('gh pr merge "$pr"')
+    )
 
 
 def test_ca6_aprobacion_tardia_reevalua_fusionar() -> None:
