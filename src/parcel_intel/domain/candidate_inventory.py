@@ -82,25 +82,39 @@ class InventoryCode:
         """Valida el texto de un código del municipio (prefijo fijado, formato y nombre)."""
         if not is_candidate_id(candidate_id):
             raise InvalidInventoryCodeError("código: candidate_id no cumple ^[0-9a-f]{16}$")
-        expected = MUNICIPALITY_PREFIXES.get(municipality_code)
-        if expected is None:
-            raise InvalidInventoryCodeError(
-                f"{candidate_id}: codigo: el municipio no tiene prefijo fijado"
-            )
+        problem = inventory_code_problem(text, municipality_code)
+        if problem is not None:
+            raise InvalidInventoryCodeError(f"{candidate_id}: codigo: {problem}")
         found = _CODE_RE.fullmatch(text)
-        if found is None:
-            raise InvalidInventoryCodeError(
-                f"{candidate_id}: codigo: no cumple ^<prefijo>-[0-9]{{3,}}(-<nombre>)?$"
-            )
+        if found is None:  # no ocurre: ya lo comprobó inventory_code_problem
+            raise InvalidInventoryCodeError(f"{candidate_id}: codigo: no cumple el formato")
         prefix, digits, name = found.groups()
-        if prefix != expected:
-            raise InvalidInventoryCodeError(
-                f"{candidate_id}: codigo: prefijo distinto del fijado para el municipio"
-            )
-        number = int(digits)
-        if f"{number:0{MIN_NUMBER_DIGITS}d}" != digits:
-            raise InvalidInventoryCodeError(f"{candidate_id}: codigo: número con ceros de más")
-        return cls(candidate_id, prefix, number, name)
+        return cls(candidate_id, prefix, int(digits), name)
+
+
+def inventory_code_problem(text: str, municipality_code: str) -> str | None:
+    """Motivo por el que `text` no es un código de inventario válido del municipio, o None.
+
+    Mismas reglas y mismos motivos que `InventoryCode.from_text` (prefijo fijado, formato,
+    ceros de más, número positivo, `name_problem`), sin construir un `InventoryCode` (que
+    lleva el `candidate_id` interno). La usa el dossier (#289). Nunca cita el texto."""
+    expected = MUNICIPALITY_PREFIXES.get(municipality_code)
+    if expected is None:
+        return "el municipio no tiene prefijo fijado"
+    found = _CODE_RE.fullmatch(text) if isinstance(text, str) else None
+    if found is None:
+        return "no cumple ^<prefijo>-[0-9]{3,}(-<nombre>)?$"
+    prefix, digits, name = found.groups()
+    if prefix != expected:
+        return "prefijo distinto del fijado para el municipio"
+    number = int(digits)
+    if f"{number:0{MIN_NUMBER_DIGITS}d}" != digits:
+        return "número con ceros de más"
+    if number < 1:
+        return "número debe ser positivo"
+    if name is not None:
+        return name_problem(name)
+    return None
 
 
 def check_unique(codes: Sequence[InventoryCode]) -> None:
