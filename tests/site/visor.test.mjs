@@ -2694,3 +2694,119 @@ test("H248: el controlador añade `convergencia` al modelo de la ficha al pulsar
   delete props.convergencia;
   assert.equal(porTag(await fichaPulsada(copia(PUBLICADO_CONV), props), "table").length, 0);
 });
+
+// --- Historia #254: intervalo de desaparición en la ficha (nombres «H254 CA<n>:») -------------
+// Fixture sintética derivada de la de #178 (tests/fixtures/site/candidatos_desaparicion_28043):
+// el tramo 0 lleva el bloque `desaparicion` de #253 y el 1 no lo lleva.
+
+const PUBLICADO_DES = JSON.parse(await readFile(process.env.VISOR_CANDIDATOS_DESAPARICION, "utf8"));
+const CON_DES = PUBLICADO_DES.features[0].properties;
+const DESAP = CON_DES.desaparicion;
+const sinBloque = (props) => {
+  const c = copia(props);
+  delete c.desaparicion;
+  return c;
+};
+const seccionDes = (ficha) => hijos(ficha).find((n) => n.className === "pc-desaparicion");
+
+test("H254 CA1: con bloque, la ficha muestra el texto, periodo y atribución por extremo, enlaces por URL y el aviso", async () => {
+  const ficha = await fichaPulsada(PUBLICADO_DES, copia(CON_DES));
+  const sec = seccionDes(ficha);
+  assert.ok(sec, "hay sección de desaparición");
+  assert.equal(porClase(sec, "ficha-texto")[0].textContent, DESAP.texto);
+  const extremos = hijos(sec).filter((n) => n.className === "pc-desaparicion__extremo");
+  assert.equal(extremos.length, 2);
+  for (const [extremo, datos] of [[extremos[0], DESAP.visible], [extremos[1], DESAP.no_visible]]) {
+    assert.equal(porClase(extremo, "pc-desaparicion__periodo")[0].textContent, datos.periodo);
+    assert.ok(extremo.textContent.includes(datos.atribucion));
+    const links = enlaces(extremo);
+    assert.deepEqual(links.map((a) => a.atributos.href), datos.urls);
+    for (const a of links) {
+      assert.equal(a.textContent, datos.periodo, "el enlace se llama como su periodo");
+      assert.equal(a.atributos.rel, "noopener noreferrer");
+      assert.equal(a.atributos.target, "_blank");
+    }
+  }
+  assert.ok(ficha.textContent.includes(AVISO), "el aviso de #169 sigue visible");
+});
+
+test("H254 CA1: el bloque no quita ni cambia las imágenes de comparación", async () => {
+  const con = await fichaPulsada(PUBLICADO_DES, copia(CON_DES));
+  const sin = await fichaPulsada(PUBLICADO_DES, sinBloque(CON_DES));
+  assert.ok(porTag(con, "img").length > 0, "la fixture trae imágenes");
+  assert.equal(porTag(con, "img").length, porTag(sin, "img").length);
+  const comparacion = (f) => hijos(f).filter((n) => String(n.className).split(" ").includes("pc-comparacion"));
+  assert.equal(comparacion(con).length, 1);
+  assert.equal(comparacion(con).length, comparacion(sin).length);
+  assert.equal(
+    porTag(con, "figure").map((f) => f.textContent).join("|"),
+    porTag(sin, "figure").map((f) => f.textContent).join("|"),
+  );
+  // El bloque va antes de las imágenes en la ficha.
+  const t = con.textContent;
+  assert.ok(t.indexOf(DESAP.texto) < t.indexOf("Imágenes de comparación"));
+});
+
+test("H254 CA2: sin bloque o con bloque mal formado, la ficha es idéntica a la de antes", async () => {
+  const antes = (await fichaPulsada(PUBLICADO_DES, sinBloque(CON_DES))).textContent;
+  const malformados = [
+    null, "x", 5, [], {},
+    { ...copia(DESAP), texto: "" },
+    { ...copia(DESAP), texto: "   " },
+    { ...copia(DESAP), desde_ano: "1997" },
+    { ...copia(DESAP), hasta_ano: 2023.5 },
+    { ...copia(DESAP), desde_ano: 2030 },
+    { ...copia(DESAP), visible: { ...DESAP.visible, periodo: "" } },
+    { ...copia(DESAP), no_visible: { ...DESAP.no_visible, atribucion: "" } },
+    { ...copia(DESAP), visible: { ...DESAP.visible, urls: ["http://ejemplo.invalid/x"] } },
+    { ...copia(DESAP), no_visible: { ...DESAP.no_visible, urls: [] } },
+    { ...copia(DESAP), visible: null },
+  ];
+  for (const roto of malformados) {
+    const props = { ...sinBloque(CON_DES), desaparicion: copia(roto) };
+    const ficha = await fichaPulsada(PUBLICADO_DES, props);
+    assert.equal(ficha.textContent, antes, JSON.stringify(roto));
+    assert.equal(seccionDes(ficha), undefined, JSON.stringify(roto));
+  }
+  const sinNada = await fichaPulsada(PUBLICADO_DES, copia(PUBLICADO_DES.features[1].properties));
+  assert.equal(seccionDes(sinNada), undefined);
+  assert.equal(controladorMod.fichaDesaparicion(sinBloque(CON_DES)), null);
+  assert.equal(controladorMod.fichaDesaparicion(null), null);
+});
+
+test("H254 CA2: una URL http se omite y un extremo sin ninguna URL https invalida el bloque", () => {
+  const mixto = controladorMod.fichaDesaparicion({
+    desaparicion: { ...copia(DESAP), visible: { ...DESAP.visible, urls: ["http://x.invalid/a", DESAP.visible.urls[0]] } },
+  });
+  assert.deepEqual(mixto.visible.urls, DESAP.visible.urls);
+  assert.equal(
+    controladorMod.fichaDesaparicion({
+      desaparicion: { ...copia(DESAP), visible: { ...DESAP.visible, urls: ["javascript:alert(1)"] } },
+    }),
+    null,
+  );
+});
+
+test("H254 CA3: el texto de la sección sale solo del fichero y ninguna imagen se carga desde ella", async () => {
+  const ficha = await fichaPulsada(PUBLICADO_DES, copia(CON_DES));
+  const sec = seccionDes(ficha);
+  const permitidos = new Set([
+    DESAP.texto,
+    DESAP.visible.periodo,
+    DESAP.visible.atribucion,
+    DESAP.no_visible.periodo,
+    DESAP.no_visible.atribucion,
+  ]);
+  const textos = hijos(sec).filter((n) => n.tagName === "p" || n.tagName === "a");
+  assert.ok(textos.length >= 6);
+  for (const n of textos) assert.ok(permitidos.has(n.textContent), n.textContent);
+  assert.equal(porTag(sec, "img").length, 0);
+  assert.equal(porTag(sec, "button").length, 0);
+});
+
+test("H254: el controlador añade `desaparicion` al modelo de la ficha solo si el bloque es válido", async () => {
+  const con = await fichaPulsada(PUBLICADO_DES, copia(CON_DES));
+  assert.ok(seccionDes(con));
+  const roto = { ...copia(CON_DES), desaparicion: { ...copia(DESAP), texto: "" } };
+  assert.equal(seccionDes(await fichaPulsada(PUBLICADO_DES, roto)), undefined);
+});
