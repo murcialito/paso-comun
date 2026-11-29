@@ -1248,3 +1248,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: en Actions `sed -i`, las redirecciones y `mkdir` fuera de lo permitido se deniegan; para ficheros de apoyo usa `Edit`/`Write`, y para scripts cortos `uv run python - <<'EOF'`.
   - **Aplica a**: implementación.
+
+## [2026-11-29] Historia #308 — encaje de las hojas de renovación por la cuadrícula
+
+- **Lección**: el descarte por LOO con umbral `3 × mediana` pierde potencia con muchos atípicos: con 4 de 12 cruces movidos 20 px a lo largo de la rejilla, la mediana de los LOO sube tanto que no descarta ninguno (sale RMSE LOO y residuo máximo por encima, no «descartados > 25 %»). Para probar el tope de descartes hacen falta atípicos agrupados y en direcciones distintas; un test que suponga «N atípicos ⇒ N descartes» falla. Lo mismo con configuraciones dispersas (pocos cruces en un extremo): el apalancamiento infla el LOO de todos.
+  - **Aplica a**: arquitecto (umbrales de descarte por mediana) | implementación (tests de veredicto).
+- **Lección**: para probar por el comando hojas «con pocos cruces» o «con ruido» sin fabricar PDF nuevos (el sha256 del JPEG depende de libjpeg), basta un doble del `SheetRasterPort` que envuelve el ráster real y oculta o mueve lo que devuelve `locate_cross`, inyectado sustituyendo el único constructor del composition root (`_renovation_sheet_use_case`). Las dos primeras llamadas son las anclas: dejarlas pasar.
+  - **Aplica a**: implementación (casos de uso con un localizador detrás de un port).
+- **Lección**: en un dominio con `@dataclass(frozen=True)`, `dataclasses.replace` evita el `type: ignore` de un `**kwargs` genérico al cambiar un campo `Literal`; mypy comprueba los nombres.
+  - **Aplica a**: implementación.

@@ -746,8 +746,8 @@ REAL_DATA = ROOT / "data" / "raw" / "catastro_historico"
 def _registry_section() -> str:
     text = REGISTRY.read_text(encoding="utf-8")
     start = text.index("### Encaje de las hojas de renovación de Colmenar (historia #308)")
-    end = text.find("\n### ", start + 1)
-    return text[start : end if end != -1 else len(text)]
+    ends = [e for e in (text.find("\n### ", start + 1), text.find("\n## ", start + 1)) if e != -1]
+    return text[start : min(ends) if ends else len(text)]
 
 
 @pytest.mark.integration
