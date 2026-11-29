@@ -1,0 +1,455 @@
+"""Anchura legal de las vías pecuarias según su orden de clasificación — historia #283,
+ADR 0073.
+
+El dato es la transcripción humana de las órdenes del BOE leídas en #281, curada en git
+(`curated/vias_pecuarias/<ine>/anchuras.json`). La anchura es dato de la orden: no prueba
+ninguna ocupación ni que el camino exista hoy con esa anchura, y nunca se presenta sin su
+estado (`describe_legal_width` es la única fuente de texto).
+
+La asociación con los tramos de la IDEM es determinista y exacta: nombre normalizado y
+número de tramo. Nunca se asocia por parecido ni con un LLM, y `CD_VP` no decide.
+"""
+
+import math
+import re
+import unicodedata
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date
+from typing import Literal, get_args
+
+from parcel_intel.domain.livestock_trail import LivestockTrail, livestock_trail_role
+from parcel_intel.domain.provenance import Provenance, Redistribution
+
+LegalWidthStatus = Literal[
+    "fijada_en_orden", "pendiente_de_deslinde", "variable_con_minimo", "sin_anchura_en_orden"
+]
+LivestockTrailClass = Literal["cañada", "cordel", "vereda", "colada"]
+OrderKind = Literal["clasificacion", "modificacion"]
+AssociationOutcome = Literal["casada", "ambigua", "sin_casar"]
+
+LEGAL_WIDTH_STATUSES: tuple[LegalWidthStatus, ...] = get_args(LegalWidthStatus)
+LIVESTOCK_TRAIL_CLASSES: tuple[LivestockTrailClass, ...] = get_args(LivestockTrailClass)
+ORDER_KINDS: tuple[OrderKind, ...] = get_args(OrderKind)
+
+BOE_SOURCE = "BOE"
+BOE_REUSE_LICENSE = (
+    "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024)"
+)
+BOE_ATTRIBUTION = "Basado en datos de la Agencia Estatal Boletín Oficial del Estado"
+REASON_NO_ORDER = "sin orden localizada en las fuentes consultadas"
+REASON_ANEJO = "anejo: la orden da superficie, no anchura"
+REASON_NO_MATCH = "ningún nombre y tramo de la orden coincide"
+REASON_TRAMO_CONFLICT = "tramo distinto en el nombre y en CD_VP"
+
+BOE_IDENTIFIER_RE = re.compile(r"BOE-A-\d{4}-\d+")
+BOE_PDF_URL_RE = re.compile(r"https://www\.boe\.es/boe/dias/\d{4}/\d{2}/\d{2}/pdfs/A\d+-\d+\.pdf")
+IDEM_TRAIL_CODE_RE = re.compile(r"[0-9]{5}[0-9A-Z]{2}")
+_MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
+_IDEM_SECTION_RE = re.compile(r"[\s.,;:]*\(?\s*tramo\s+(\d+)\s*[ºª°]?\s*\)?\s*$", re.IGNORECASE)
+_TRAIL_CODE_SECTION_RE = re.compile(r",(\d+)$")
+_EDGE_CHARACTERS = " .,;:()-«»\"'"
+_WITH_FIGURE: frozenset[LegalWidthStatus] = frozenset({"fijada_en_orden", "pendiente_de_deslinde"})
+
+
+class InvalidLegalWidthError(ValueError):
+    """Una anchura, orden, vía o catálogo no cumple sus invariantes. El mensaje nombra
+    el campo y nunca repite el valor rechazado."""
+
+
+def boe_record_url(identifier: str) -> str:
+    """URL de la ficha del BOE de una disposición."""
+    return f"https://www.boe.es/buscar/doc.php?id={identifier}"
+
+
+def _check_municipality(code: object) -> None:
+    if not isinstance(code, str) or not _MUNICIPALITY_RE.fullmatch(code):
+        raise InvalidLegalWidthError("municipality_code debe ser un código INE de 5 dígitos")
+
+
+def _positive_figure(value: float | None, field: str) -> None:
+    if (
+        value is None
+        or isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+        or value <= 0
+    ):
+        raise InvalidLegalWidthError(f"{field} debe ser un número mayor que 0")
+    if round(value, 2) != value:
+        raise InvalidLegalWidthError(f"{field} lleva más de dos decimales")
+
+
+@dataclass(frozen=True)
+class ClassificationOrder:
+    """Disposición del BOE que clasifica (o modifica la clasificación de) las vías
+    pecuarias de un término. `survey_clause` es verdadero si su texto dice que la
+    anchura «quedará definitivamente fijada al practicarse el deslinde»."""
+
+    identifier: str
+    kind: OrderKind
+    order_date: date
+    record_url: str
+    pdf_url: str
+    attribution: str
+    survey_clause: bool
+    provenance: Provenance
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.identifier, str) or not BOE_IDENTIFIER_RE.fullmatch(self.identifier):
+            raise InvalidLegalWidthError("identifier no cumple ^BOE-A-AAAA-N$")
+        if self.kind not in ORDER_KINDS:
+            raise InvalidLegalWidthError("kind no reconocido")
+        if self.record_url != boe_record_url(self.identifier):
+            raise InvalidLegalWidthError("record_url no es la ficha del BOE de la orden")
+        if not isinstance(self.pdf_url, str) or not BOE_PDF_URL_RE.fullmatch(self.pdf_url):
+            raise InvalidLegalWidthError("pdf_url no es un PDF de la sede del BOE")
+        if self.attribution != BOE_ATTRIBUTION:
+            raise InvalidLegalWidthError("attribution no es la del BOE")
+        if not isinstance(self.survey_clause, bool):
+            raise InvalidLegalWidthError("survey_clause debe ser booleano")
+        provenance = self.provenance
+        if (
+            provenance.source != BOE_SOURCE
+            or provenance.url != self.pdf_url
+            or provenance.license != BOE_REUSE_LICENSE
+            or provenance.redistribution is not Redistribution.INTERNAL_ONLY
+        ):
+            raise InvalidLegalWidthError(
+                "provenance debe ser la del BOE: fuente, PDF, licencia y uso interno"
+            )
+        if provenance.retrieved_at < self.order_date:
+            raise InvalidLegalWidthError("la fecha de descarga es anterior a la de la orden")
+
+
+@dataclass(frozen=True)
+class LegalWidth:
+    """Anchura de un tramo de la orden, siempre con su estado.
+
+    - `fijada_en_orden` y `pendiente_de_deslinde`: `metres` > 0, sin mínimo.
+    - `variable_con_minimo`: `minimum_m` > 0, sin `metres`.
+    - `sin_anchura_en_orden`: ni `metres` ni mínimo."""
+
+    section: int
+    status: LegalWidthStatus
+    metres: float | None = None
+    minimum_m: float | None = None
+
+    def __post_init__(self) -> None:
+        if isinstance(self.section, bool) or not isinstance(self.section, int):
+            raise InvalidLegalWidthError("section debe ser un entero")
+        if self.section < 1:
+            raise InvalidLegalWidthError("section empieza en 1")
+        if self.status not in LEGAL_WIDTH_STATUSES:
+            raise InvalidLegalWidthError("status no reconocido")
+        if self.status in _WITH_FIGURE:
+            _positive_figure(self.metres, "metres")
+            if self.minimum_m is not None:
+                raise InvalidLegalWidthError("minimum_m solo vale en variable_con_minimo")
+        elif self.status == "variable_con_minimo":
+            _positive_figure(self.minimum_m, "minimum_m")
+            if self.metres is not None:
+                raise InvalidLegalWidthError("metres no vale en variable_con_minimo")
+        elif self.metres is not None or self.minimum_m is not None:
+            raise InvalidLegalWidthError("sin_anchura_en_orden no lleva cifra")
+
+
+@dataclass(frozen=True)
+class ClassifiedLivestockTrail:
+    """Vía pecuaria tal como la recoge una orden: nombre como en la imagen del PDF,
+    clase, anchuras por tramo (todas, en orden; nunca se reducen a una) y la orden."""
+
+    name: str
+    trail_class: LivestockTrailClass
+    municipality_code: str
+    widths: tuple[LegalWidth, ...]
+    order: ClassificationOrder
+    idem_trail_code: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.name, str) or not normalize_trail_name(self.name):
+            raise InvalidLegalWidthError("name vacío")
+        if self.trail_class not in LIVESTOCK_TRAIL_CLASSES:
+            raise InvalidLegalWidthError("trail_class no reconocida")
+        _check_municipality(self.municipality_code)
+        if not self.widths:
+            raise InvalidLegalWidthError("widths necesita al menos una anchura")
+        if [w.section for w in self.widths] != list(range(1, len(self.widths) + 1)):
+            raise InvalidLegalWidthError("los tramos deben ser 1..n consecutivos y en orden")
+        statuses = {w.status for w in self.widths}
+        if self.order.survey_clause and "fijada_en_orden" in statuses:
+            raise InvalidLegalWidthError(
+                "en una orden con la frase de deslinde, toda anchura con cifra es "
+                "pendiente_de_deslinde"
+            )
+        if not self.order.survey_clause and "pendiente_de_deslinde" in statuses:
+            raise InvalidLegalWidthError(
+                "pendiente_de_deslinde exige una orden con la frase de deslinde"
+            )
+        if self.idem_trail_code is not None and not IDEM_TRAIL_CODE_RE.fullmatch(
+            self.idem_trail_code
+        ):
+            raise InvalidLegalWidthError("idem_trail_code no tiene la forma de un CD_VP")
+
+
+@dataclass(frozen=True)
+class LegalWidthCatalog:
+    """Dato curado de un municipio: sus órdenes (cada una citada por alguna vía) y sus
+    vías (nombres únicos por orden, ya normalizados)."""
+
+    municipality_code: str
+    orders: tuple[ClassificationOrder, ...]
+    trails: tuple[ClassifiedLivestockTrail, ...]
+
+    def __post_init__(self) -> None:
+        _check_municipality(self.municipality_code)
+        if not self.orders:
+            raise InvalidLegalWidthError("el catálogo necesita al menos una orden")
+        if not self.trails:
+            raise InvalidLegalWidthError("el catálogo necesita al menos una vía")
+        identifiers = [order.identifier for order in self.orders]
+        if len(set(identifiers)) != len(identifiers):
+            raise InvalidLegalWidthError("identificador de orden repetido")
+        cited: set[str] = set()
+        names: set[tuple[str, str]] = set()
+        for trail in self.trails:
+            if trail.municipality_code != self.municipality_code:
+                raise InvalidLegalWidthError("una vía es de otro municipio")
+            if trail.order not in self.orders:
+                raise InvalidLegalWidthError("una vía cita una orden que el catálogo no declara")
+            key = (trail.order.identifier, normalize_trail_name(trail.name))
+            if key in names:
+                raise InvalidLegalWidthError(
+                    "dos vías de la misma orden con el mismo nombre normalizado"
+                )
+            names.add(key)
+            cited.add(trail.order.identifier)
+        if cited != set(identifiers):
+            raise InvalidLegalWidthError("una orden no la cita ninguna vía")
+
+
+@dataclass(frozen=True)
+class LegalWidthUnitRef:
+    """Unidad asociable del catálogo: (vía, tramo), o (vía, None) si la vía tiene una
+    sola anchura. `name` es el de la orden."""
+
+    order_id: str
+    name: str
+    section: int | None
+
+    def sort_key(self) -> tuple[str, str, int]:
+        return (self.order_id, self.name, self.section or 0)
+
+
+@dataclass(frozen=True)
+class LegalWidthMatch:
+    """Resultado de un tramo de la IDEM. `unit` y `width` solo si `casada`;
+    `candidates` (≥ 2) solo si `ambigua`; `reason` (una de las `REASON_*`) solo si
+    `sin_casar`. `trail_code_discrepancy` no cambia el resultado."""
+
+    trail_code: str
+    idem_name: str
+    trail_type: str
+    section: int | None
+    outcome: AssociationOutcome
+    reason: str | None = None
+    unit: LegalWidthUnitRef | None = None
+    width: LegalWidth | None = None
+    order: ClassificationOrder | None = None
+    candidates: tuple[LegalWidthUnitRef, ...] = ()
+    trail_code_discrepancy: bool = False
+
+
+@dataclass(frozen=True)
+class MunicipalLegalWidthReport:
+    """Asociación de un municipio: un resultado por tramo de la IDEM del mismo `CD_MUNI`
+    (ordenados por `trail_code`), las unidades huérfanas y cuántos tramos de otro
+    `CD_MUNI` tienen pieza en el término (no se asocian)."""
+
+    municipality_code: str
+    municipality_name: str
+    has_catalog: bool
+    matches: tuple[LegalWidthMatch, ...]
+    orphans: tuple[LegalWidthUnitRef, ...]
+    other_municipality_trails: int
+
+    def count(self, outcome: AssociationOutcome) -> int:
+        return sum(1 for match in self.matches if match.outcome == outcome)
+
+
+def normalize_trail_name(name: str) -> str:
+    """NFC → NFD sin marcas combinantes (ñ→n, á→a) → casefold → espacios internos
+    colapsados → sin puntuación ni espacios de borde. Las comas internas se conservan."""
+    decomposed = unicodedata.normalize("NFD", unicodedata.normalize("NFC", name))
+    stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
+    collapsed = " ".join(stripped.casefold().split())
+    return collapsed.strip(_EDGE_CHARACTERS)
+
+
+def split_idem_section(name: str, trail_code: str) -> tuple[str, int | None, bool]:
+    """Quita el sufijo de tramo («. Tramo 1º», «.(Tramo 1)») del nombre de la IDEM y lee
+    el tramo de `CD_VP` («,1»). Devuelve (nombre sin sufijo, tramo, conflicto): si hay
+    tramo en los dos sitios y difieren, conflicto y tramo `None`; si solo hay uno, ese."""
+    nfc = unicodedata.normalize("NFC", name)
+    name_match = _IDEM_SECTION_RE.search(nfc)
+    code_match = _TRAIL_CODE_SECTION_RE.search(trail_code)
+    base = nfc[: name_match.start()] if name_match else nfc
+    from_name = int(name_match.group(1)) if name_match else None
+    from_code = int(code_match.group(1)) if code_match else None
+    if from_name is not None and from_code is not None and from_name != from_code:
+        return base, None, True
+    return base, from_name if from_name is not None else from_code, False
+
+
+def _units(
+    catalog: LegalWidthCatalog,
+) -> dict[
+    tuple[str, int | None], list[tuple[LegalWidthUnitRef, LegalWidth, ClassifiedLivestockTrail]]
+]:
+    by_key: dict[
+        tuple[str, int | None],
+        list[tuple[LegalWidthUnitRef, LegalWidth, ClassifiedLivestockTrail]],
+    ] = {}
+    for trail in catalog.trails:
+        normalized = normalize_trail_name(trail.name)
+        single = len(trail.widths) == 1
+        for width in trail.widths:
+            section = None if single else width.section
+            unit = LegalWidthUnitRef(trail.order.identifier, trail.name, section)
+            by_key.setdefault((normalized, section), []).append((unit, width, trail))
+    return by_key
+
+
+def _match(
+    trail: LivestockTrail,
+    section: int | None,
+    outcome: AssociationOutcome,
+    *,
+    reason: str | None = None,
+    unit: LegalWidthUnitRef | None = None,
+    width: LegalWidth | None = None,
+    order: ClassificationOrder | None = None,
+    candidates: tuple[LegalWidthUnitRef, ...] = (),
+    discrepancy: bool = False,
+) -> LegalWidthMatch:
+    return LegalWidthMatch(
+        trail_code=trail.trail_code,
+        idem_name=trail.name,
+        trail_type=trail.trail_type,
+        section=section,
+        outcome=outcome,
+        reason=reason,
+        unit=unit,
+        width=width,
+        order=order,
+        candidates=candidates,
+        trail_code_discrepancy=discrepancy,
+    )
+
+
+def associate_legal_widths(
+    municipality_code: str,
+    trails: Sequence[LivestockTrail],
+    catalog: LegalWidthCatalog | None,
+) -> tuple[tuple[LegalWidthMatch, ...], tuple[LegalWidthUnitRef, ...]]:
+    """Asocia cada tramo de la IDEM del municipio con el dato curado (ADR 0073).
+
+    1. Solo los tramos con `municipality_code` igual, sin repetir `trail_code`.
+    2. Sin catálogo, todos `sin_casar` con `REASON_NO_ORDER` (anejos incluidos), sin
+       clasificar el tipo y sin huérfanas.
+    3. Con catálogo, un anejo sale `sin_casar` con `REASON_ANEJO`; un `DS_TIPO`
+       desconocido propaga `UnknownLivestockTrailTypeError`.
+    4. Tramo contradictorio entre nombre y `CD_VP`: `sin_casar` con `REASON_TRAMO_CONFLICT`.
+    5. Igualdad exacta de clave (nombre normalizado, tramo): 0 → `sin_casar`,
+       1 → `casada`, ≥ 2 → `ambigua` con todas las candidatas, sin elegir.
+    6. `trail_code_discrepancy` si está casada y el `CD_VP` curado difiere.
+    7. Huérfanas: unidades que no salen en ninguna casada ni como candidata."""
+    _check_municipality(municipality_code)
+    own: dict[str, LivestockTrail] = {}
+    for trail in trails:
+        if trail.municipality_code == municipality_code and trail.trail_code not in own:
+            own[trail.trail_code] = trail
+    ordered = [own[code] for code in sorted(own)]
+
+    if catalog is None:
+        matches = tuple(
+            _match(
+                trail,
+                split_idem_section(trail.name, trail.trail_code)[1],
+                "sin_casar",
+                reason=REASON_NO_ORDER,
+            )
+            for trail in ordered
+        )
+        return matches, ()
+    if catalog.municipality_code != municipality_code:
+        raise InvalidLegalWidthError("el catálogo es de otro municipio")
+
+    units = _units(catalog)
+    used: set[LegalWidthUnitRef] = set()
+    results: list[LegalWidthMatch] = []
+    for trail in ordered:
+        base, section, conflict = split_idem_section(trail.name, trail.trail_code)
+        if livestock_trail_role(trail.trail_type, trail.trail_code) == "anejo":
+            results.append(_match(trail, section, "sin_casar", reason=REASON_ANEJO))
+            continue
+        if conflict:
+            results.append(_match(trail, section, "sin_casar", reason=REASON_TRAMO_CONFLICT))
+            continue
+        found = units.get((normalize_trail_name(base), section), [])
+        if not found:
+            results.append(_match(trail, section, "sin_casar", reason=REASON_NO_MATCH))
+        elif len(found) == 1:
+            [(unit, width, curated)] = found
+            used.add(unit)
+            discrepancy = (
+                curated.idem_trail_code is not None
+                and curated.idem_trail_code != trail.trail_code.split(",")[0]
+            )
+            results.append(
+                _match(
+                    trail,
+                    section,
+                    "casada",
+                    unit=unit,
+                    width=width,
+                    order=curated.order,
+                    discrepancy=discrepancy,
+                )
+            )
+        else:
+            candidates = tuple(sorted((u for u, _, _ in found), key=LegalWidthUnitRef.sort_key))
+            used.update(candidates)
+            results.append(_match(trail, section, "ambigua", candidates=candidates))
+    orphans = tuple(
+        sorted(
+            (unit for found in units.values() for unit, _, _ in found if unit not in used),
+            key=LegalWidthUnitRef.sort_key,
+        )
+    )
+    return tuple(results), orphans
+
+
+def _format_metres(value: float) -> str:
+    return f"{value:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def describe_legal_width(width: LegalWidth, order: ClassificationOrder) -> str:
+    """Única fuente de texto de una anchura: siempre con su estado y su orden."""
+    identifier = order.identifier
+    if width.status == "pendiente_de_deslinde":
+        assert width.metres is not None
+        return (
+            f"{_format_metres(width.metres)} m según la orden {identifier}; la orden dice que "
+            "la anchura quedará definitivamente fijada al practicarse el deslinde"
+        )
+    if width.status == "fijada_en_orden":
+        assert width.metres is not None
+        return f"{_format_metres(width.metres)} m según la orden {identifier}"
+    if width.status == "variable_con_minimo":
+        assert width.minimum_m is not None
+        return (
+            f"variable, mínimo {_format_metres(width.minimum_m)} m según la orden "
+            f"{identifier}; la determina el deslinde"
+        )
+    return f"la orden {identifier} no da anchura"
