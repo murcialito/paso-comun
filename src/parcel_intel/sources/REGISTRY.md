@@ -1654,3 +1654,10 @@ Licencia de un conjunto de Extremadura: **no se encontró** (no se halló conjun
 ## Capa derivada de servidumbre de cauces (historia #250)
 
 Fuente: colección `watercourse` de IDEE (IGN, CC BY 4.0, ver #247 y #257). La capa derivada `data/derived/servidumbre_cauces/<ine>.geojson` es **una aproximación** (eje + semianchura + 5 m), no deslinde ni zona de policía, y de uso interno hasta #251. Lleva la marca «Obra derivada de»; la cadena exacta de atribución con la tabla de `scne.es` queda para #251. La semianchura sale de `ancho_max`, o de `ancho_min` si falta, o es 0 (anotado en `anchura_usada`).
+
+## Minuta MTN50 0606 Chinchón (1963): unidad de georreferenciación (historia #225)
+
+Unidad `c0606-w1` (tipo `minuta_mtn50`, 1963, escala 1:25.000, ADR 0066), imagen `wms_render` de la capa `catastrones` de `https://www.ign.es/wms/primera-edicion-mtn` (mosaico reproyectado, no el original; cobertura y licencia en «Catastrones», #211). Umbrales de #221: RMSE LOO ≤ 15 m, residuo máximo ≤ 35 m.
+
+- **Hecho**: la tubería (`historico ajuste`, `evidencia`, `cargar`) funciona con la unidad en `tests/fixtures/caminos/planimetrias/historico/c0606-w1/`. **Es sintética** (recorte real de `recorte_0606_1km_2mpx.png`; puntos y trazados inventados), como la de #62. Nada de ello está en `curated/historico/`.
+- **Pendiente, tarea humana**: leer los puntos de control sobre la minuta y el PNOA, digitalizar los trazados y aprobarlos en una PR en `curated/historico/c0606-w1/`. Ningún agente marca aprobado. El test `[integración]` (`red`) de `test_historia_225.py` comprueba la descarga real del `GetMap`.

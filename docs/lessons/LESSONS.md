@@ -1127,3 +1127,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto e implementación (capas nuevas en `site/datos`).
 - **Lección**: para probar que los datos reales de una PR no salen de las fixtures, se vuelven a descargar con red en un directorio temporal y se publican sobre `site/datos`. Si `git status` no cambia, lo commiteado es reproducible desde la fuente. Que coincida byte a byte con la salida de las fixtures no es sospechoso cuando las fixtures son grabaciones de las mismas consultas y las fechas tienen la misma longitud.
   - **Aplica a**: implementación (criterios `[datos reales]`).
+## [2026-11-29] Historia #225 — Unidad de la minuta MTN50 0606 (fixture sintética)
+
+- **Lección**: al clonar la fixture de un tipo de documento a otro, el `control_points_sha256` de los trazados aprobados solo vale si el CSV de puntos es byte a byte el mismo; si se cambian los puntos hay que recalcularlo (`sha256sum puntos_control.csv`).
+  - **Aplica a**: implementación (fixtures de georreferenciación).
+- **Lección**: `layer_attributions(unit)` devuelve también la atribución del PNOA de la evidencia; un test de la atribución de una capa histórica comprueba pertenencia (`in`), no igualdad.
+  - **Aplica a**: implementación (tests de atribución).
