@@ -583,6 +583,25 @@ class SigpacMunicipalityNotListedError(Exception):
         self.detail = detail
 
 
+class SheetPdfFormatError(Exception):
+    """El PDF de una hoja de renovación no trae exactamente una imagen admitida
+    (`DCTDecode` sin filtros encadenados, sin `/Decode`, sin cifrar, con orientación EXIF 1
+    y por debajo del máximo de píxeles) -- historia #307, ADR 0074. El motivo va en el
+    mensaje; nunca se vuelcan bytes ni rutas."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"PDF de hoja no admitido: {reason}")
+        self.reason = reason
+
+
+class SheetSourceUnavailableError(Exception):
+    """Falta el PDF de una hoja de renovación -- historia #307, ADR 0074."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"Hoja de renovación no disponible: {reason}")
+        self.reason = reason
+
+
 class SigpacFormatError(Exception):
     """El ZIP SIGPAC no tiene la forma esperada (miembros, `.prj` que no es ETRS89
     geográficas, tipo de forma, número de registros, campo `USO_SIGPAC`, tamaño) --
@@ -592,3 +611,44 @@ class SigpacFormatError(Exception):
         super().__init__(f"SIGPAC {ine_code}: formato no válido: {detail}")
         self.ine_code = ine_code
         self.detail = detail
+
+
+class ShapefileInputError(Exception):
+    """La entrada de `catastro-shapefile-informe` no existe o no tiene ningún `.shp` --
+    historia #299 (CA7). El mensaje nombra la ruta, nunca un valor de un registro."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+class ShapefileFormatError(Exception):
+    """Una capa de la descarga Shapefile de Catastro no se puede leer (DBF corrupto, recuentos
+    distintos entre `.shp` y `.dbf`, campo de la lista blanca ausente, tipo de forma) --
+    historia #299 (CA13). El mensaje nombra ruta, capa, campo o posición, nunca un valor."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+class ShapefileMunicipalityNotFoundError(Exception):
+    """Ninguna unidad de la descarga tiene ese código de municipio -- historia #299."""
+
+    def __init__(self, municipality_code: str) -> None:
+        super().__init__(f"ninguna unidad de la descarga es del municipio {municipality_code}")
+        self.municipality_code = municipality_code
+
+
+class ShapefileAmbiguousMunicipalityError(Exception):
+    """Dos unidades del mismo municipio y tipo (p. ej. dos descargas de fechas distintas) --
+    historia #299 (CA13). El mensaje nombra las rutas."""
+
+    def __init__(self, municipality_code: str, kind: str, paths: tuple[str, ...]) -> None:
+        super().__init__(
+            f"dos descargas del municipio {municipality_code} ({kind}): {', '.join(paths)}; "
+            "deja solo una o pasa otra --entrada"
+        )
+        self.municipality_code = municipality_code
+        self.kind = kind
+        self.paths = paths

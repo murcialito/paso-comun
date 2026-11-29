@@ -1722,3 +1722,45 @@ Implementación de la fuente verificada en #216 (sección «SIGPAC de la Comunid
 | 28180 Villarejo de Salvanés | `57f451bb…7baf92` | 23.622 | 7 | 311 | 0 | ninguno | 0 |
 
 - La cifra de 28043 coincide con la de #216 (21.633). El código `FF` de Valdelaguna no está en la tabla de #216; su significado no se ha leído en esta pasada (`pendiente`) y #241 decide qué hace con él. El test `[integración]` de CA9 (`test_historia_239.py`, `red`) pasó con la red real el 2026-11-29.
+
+## Cartografía vectorial en Shapefile (Catastro, historia #299)
+
+Historia #299 (feature #298, ADR 0075). Misma fuente que #37 (Catastro) con un mecanismo nuevo: la descarga por provincia de la Sede Electrónica. Exige certificado o Cl@ve y la acepta solo el fundador; vive en `data/raw/catastro_shapefile/` (fuera de git) y es de **uso interno**: «Licencia de descarga de productos catastrales» (DGC, 2011), la misma que se resume arriba para los servicios de datos no protegidos (sin difusión de la información original). Lleva referencias catastrales en `REFCAT`, `PCAT1`/`PCAT2` y en `MASA` + `PARCELA`. Ningún agente la puede abrir. Estado de toda la sección: **pendiente de verificar con la descarga**.
+
+Documentos leídos el 2026-11-29 (texto extraído con `pypdf`; las citas se copian de ese texto):
+
+- «Modelo de datos de cartografía vectorial (formato Shapefile)», versión 2.0 (27-06-2014), 23 páginas: https://www.catastro.hacienda.gob.es/ayuda/manual_descriptivo_shapefile.pdf
+- «Descargas de Cartografía en Formato Shapefile. Manual del Usuario», versión 1.2 (28-12-2023), 12 páginas: https://www.catastro.hacienda.gob.es/ayuda/manual_descargas_shapefile.pdf
+
+Lo que dicen los documentos (`leído`, no comprobado con una descarga):
+
+- **Entrega** (manual de descarga, pp. 8-12): por provincia y tipo, «Urbana sin historia» o «Rústica sin historia». El ZIP de petición se llama `<fecha y hora>_PETICION_DESCARGA_SHA.zip` y contiene ficheros como `40_UA_23062023_SHP.zip` (provincia, `UA`/`RA`, fecha de generación `DDMMAAAA`, `SHP`). «Se genera una carpeta por municipio». Se actualizan «la primera semana de febrero y la primera semana de agosto». Recomienda 7-Zip para descomprimir. El manual **no** habla de volúmenes partidos (`.z01`); el comando los trata como problema por si aparecen.
+- **Tablas** (modelo, pp. 5-12): 14 con descripción de campos (`ALTIPUN`, `CARVÍA`, `CONSTRU`, `EJES`, `ELEMLIN`, `ELEMPUN`, `ELEMTEX`, `ERRLIN`, `HOJAS`, `LIMITES`, `MAPA`, `MASA`, `PARCELA`, `SUBPARCE`).
+- **`PARCELA`** (p. 11): `NINTERNO, MAPA, DELEGACIO, MUNICIPIO, MASA, HOJA, TIPO, PARCELA, REFCAT, COORX, COORY, VÍA, NUMERO, NUMERODUP, NUMSYMBOL, AREA, FECHAALTA, FECHABAJA, PCAT1, PCAT2`. Sin campo de titularidad. `TIPO`: U, R, D y X («Domínio público y ajustes topográficos (parcela 09000)»).
+- **Parcelas `09000`** (p. 5): «no existen en realidad y son un artificio necesario dentro del sistema de información geográfica catastral para conseguir la continuidad de la cartografía rústica. Deben ser ignoradas». Lo mismo para `SUBPARCE`.
+- **Clase de cultivo** (p. 2, control de versiones): la v2.0 elimina la descripción de «Rucultivo y Rusubparcela», cuyos datos «se suministran el el formato CAT». `SUBPARCE` no trae la clase `VT`, así que el Shapefile **no reproduce el filtro de #37**; la comparación es de la serie de números > 9000, no de caminos.
+- **`ELEMLIN`, `ELEMTEX`, `EJES`** (pp. 7-8): sin `DELEGACIO` ni `MUNICIPIO`; el municipio sale de la carpeta. `ELEMTEX.ROTULO` es texto de 32 caracteres. Anexo II (pp. 16-21): `060402` «Margen de Camino, vía pecuaria», `060404` «Eje de Camino, vía pecuaria», `030102` «Curso fluvíal» (sic), `189803` «Texto de camino», `189203` «Texto de parajes y comarcas», `189401` «Texto de número de policía parcela».
+- **Historia** (anexo III, pp. 22-23): `FECHAALTA`/`FECHABAJA` numéricas `AAAAMMDD`; un elemento vigente tiene `FECHABAJA = 99999999`; mientras un expediente no se cierra, «los cambios que se realizan tienen sumados mil años a la fecha real» (`FECHAALTA = 3AAAMMDD`).
+
+Pendiente de verificar con la descarga (el comando lo informa):
+
+| Dato | Estado | Cómo lo dice el informe |
+|---|---|---|
+| CRS de cada capa (¿EPSG:25830?) | `pendiente` | CRS del `.prj` y EPSG reconocido por capa |
+| Estructura de carpetas dentro del ZIP | `pendiente` | ruta de cada unidad (`a.zip!/b/c`) |
+| Codificación de los `.dbf` | `pendiente` | `.cpg`, byte de idioma o «asumido» por capa |
+| Presencia de `.prj`, `.cpg`, `.shx` | `pendiente` | «faltan:» por capa |
+| Si «sin historia» deja todo con `FECHABAJA = 99999999` | `asumido` | «no vigentes» de `PARCELA` |
+| Si las parcelas `09000` aparecen también en INSPIRE (pregunta 5 de #298) | `pendiente` | «INSPIRE, número exactamente 9000» con `--comparar` |
+| Coincidencia de la serie > 9000 con la caché de #37 | `pendiente` | sección de comparación |
+
+Cómo verificarlo: `catastro-shapefile-informe` (en local, solo stdout, sin red; ver CLAUDE.md), con `--municipio 28043` y `--comparar data/raw/catastro`. El fundador pega el informe en #299 y se anota aquí; los rótulos de ejemplo se revisan antes de pegarlos.
+
+## Hojas de renovación del Catastro: lectura de la imagen, localizador de cruces y datum (historia #307, ADR 0074)
+
+Piezas de lectura de las hojas de la 2.ª y la 3.ª renovación (sección «Catastro histórico de rústica», más arriba, que no cambia). **Solo uso interno**: la imagen de trabajo va a `data/derived/catastro_historico/<ine>/trabajo/<sha256>.jpg`, nunca a `site/` ni a git. Las fixtures (`tests/fixtures/catastro_historico_cuadricula/`) son **sintéticas**: una rejilla inventada, sin nada del Catastro. Los agentes no leen las hojas reales; qué traen de verdad (¿un único JPEG `DCTDecode`?) lo dirá la primera pasada local de #308 (riesgo R1 del diseño: si no es DCT, `extraer` falla nombrando el motivo y otra historia decide).
+
+- **Operaciones ED50 → ETRS89 que ofrece `TransformerGroup("EPSG:23030", "EPSG:25830", always_xy=True)`** (PROJ 9.8.1, pyproj 3.8.0, entorno de CI, 2026-11-29): disponibles `(10)` (2,0 m), `(7)` (1,5 m), `(1)` (1,0 m), `(8)` (1,5 m), `(5)` (1,0 m) y «Ballpark» (sin precisión); **no disponibles** `(12)` y `(16)` (0,2 m: las mallas NTv2 no vienen en las ruedas). Por eso la operación se fija a mano (EPSG:1632, «(7)») con una tubería PROJ literal y no se deja que pyproj elija.
+- **Oráculo del datum** (punto 468000, 4437000 en EPSG:23030): EPSG:25830 = (467890,5634581517; 4436792,4438126209), desplazamiento (−109,4365 m; −207,5562 m), **234,6 m** de módulo. La tubería literal coincide con la operación «(7)» de `TransformerGroup` a 0,000 m. Lo comprueba `test_historia_307.py::test_ca5_*`.
+- **`extraer`**: `catastro-historico extraer --pdf <ruta> --ine <ine> [--salida data/derived/catastro_historico]` copia el flujo JPEG tal cual (sin recodificar) e imprime `pdf_sha256`, `imagen_sha256`, tamaño, `/Rotate` y ppp. Rechaza, con el motivo y sin escribir: cero o varias imágenes, `/JPXDecode`, filtros encadenados, `/Decode`, cifrado, EXIF distinto de 1 y más de 200 Mpx.
+- **Localizador**: respuesta = mínimo de la oscuridad media de los cuatro semibrazos (t = 3…24 px) menos la mediana de la ventana; mínimo 0,5. Sobre las hojas sintéticas: error ≤ 0,14 px en recta y girada 180° y ≤ 0,02 px con giro de 1,5°, desde desplazamientos de hasta 20 px (radio de búsqueda 25 px); línea sola, «T» y esquina dan `None`.

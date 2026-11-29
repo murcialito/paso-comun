@@ -1,0 +1,14 @@
+{
+ "type": "FeatureCollection",
+ "capa": "servidumbre_cauces",
+ "municipio": "99001",
+ "nombre_municipio": "Municipio sintético A",
+ "atribucion": "Obra derivada de IGR_HIDROGRAFIA v1 2023 CC-BY 4.0 scne.es",
+ "aviso": "Zona de servidumbre aproximada de las márgenes de los cauces; no es deslinde.",
+ "metodo": "Franja eje del cauce + semianchura + 5 m; no es deslinde.",
+ "procedencia": {"fuente": "idee-watercourse", "url": "https://api-features.idee.es/collections/watercourse", "fecha_descarga": "2026-11-29", "licencia": "CC BY 4.0", "redistribucion": "publicable"},
+ "features": [
+  {"type": "Feature", "id": "99001-1", "geometry": {"type": "Polygon", "coordinates": [[[-3.42, 40.08], [-3.41, 40.08], [-3.41, 40.09], [-3.42, 40.09], [-3.42, 40.08]]]}, "properties": {"nombre": "Arroyo sintético", "anchura_usada": "ancho_max", "ancho_m": 5.0, "ficha": "Zona de servidumbre aproximada de la margen de un cauce (art. 6 TRLA), calculada a partir del eje del cauce de la capa del IGN. Es una aproximación, no un deslinde."}},
+  {"type": "Feature", "id": "99001-2", "geometry": {"type": "Polygon", "coordinates": [[[-3.40, 40.08], [-3.39, 40.08], [-3.39, 40.09], [-3.40, 40.09], [-3.40, 40.08]]]}, "properties": {"nombre": null, "anchura_usada": "ninguna", "ancho_m": 5.0, "ficha": "Zona de servidumbre aproximada de la margen de un cauce (art. 6 TRLA), calculada a partir del eje del cauce de la capa del IGN. Es una aproximación, no un deslinde."}}
+ ]
+}

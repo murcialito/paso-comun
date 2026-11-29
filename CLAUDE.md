@@ -108,6 +108,15 @@ uv run python -m parcel_intel.cli.main camino-actual-municipios --salida data/de
 uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "COLMENAR DE OREJA" --codigo 28043 --bbox 449341,4431623,470702,4442906
 uv run python -m parcel_intel.cli.main catastro-caminos ... --sin-red        # solo desde la caché
 
+# Informe agregado de la descarga Shapefile de Catastro (historia #299, ADR 0075): uso interno, solo stdout, sin red. Lo pasa el fundador en
+# local sobre su descarga (data/raw/catastro_shapefile/, fuera de git; carpeta o .zip, con ZIP anidados) y pega el informe en la issue. Sin
+# --municipio: unidades y capas con recuento, CRS del .prj, fecha y codificación. Con --municipio (código de Catastro, repetible): PARCELA
+# (serie 9000 vigente, artificio 09000, bajas, expedientes abiertos, huecos, multipartes, superficies), ELEMLIN por TTGGSS y ELEMTEX con hasta
+# 20 rótulos de lista blanca. --comparar (caché de #37; exige --municipio) casa la serie 9000 con INSPIRE, sin red; si falta una tesela, el
+# límite del IGN (--cache) o PARCELA no está en EPSG:25830, «no comparable». Lista blanca de campos: nunca imprime referencias, números de
+# parcela ni titularidad; los problemas van a stderr. Sale con 1 si hay problemas, comparación no disponible o la entrada no existe.
+uv run python -m parcel_intel.cli.main catastro-shapefile-informe --entrada data/raw/catastro_shapefile/28 [--municipio 28043 ...] [--comparar data/raw/catastro] [--cache data/raw]
+
 # Discrepancias entre capas de trazados por municipio (historia #32): lee data/derived/{vias_pecuarias,camino_actual,camino_asfaltado,catastro_caminos}/<ine>.geojson
 # y escribe data/derived/discrepancias/{interno,publicable}/<ine>.geojson (el interno NUNCA se publica). Sin red. Sale con 1 si algún municipio falla.
 # La red del IGN es camino_actual ∪ camino_asfaltado (#183, ADR 0050): los asfaltados cuentan como contraparte, nunca como sujeto. Si falta uno
@@ -334,6 +343,13 @@ uv run python -m parcel_intel.cli.main historico cargar 280075-w1 --curated test
 # <curated>/<unit_id>/evidencia/. Los aprobados y rechazados no se tocan. Sin base de datos. Sale con 1, sin escribir, si la unidad no es
 # aceptable o tiene aprobaciones caducadas. La imagen de trabajo sale de --cache y PNOA de --cache-pnoa; --sin-red: solo desde las cachés.
 uv run python -m parcel_intel.cli.main historico evidencia <unit_id> [--curated curated/historico] [--cache data/raw/ign_planimetrias] [--cache-pnoa data/raw/pnoa_ma] [--sin-red]
+
+# Hojas de renovación del Catastro de rústica, solo uso interno (historia #307, ADR 0074): `extraer` saca del PDF de una hoja (2.ª o 3.ª renovación) el flujo JPEG
+# tal cual, sin recodificar, a <salida>/<ine>/trabajo/<imagen_sha256>.jpg (escritura atómica; una segunda ejecución da los mismos bytes y la misma salida) e imprime
+# pdf_sha256, imagen_sha256, ancho x alto, el /Rotate de la página y los ppp del JPEG si los declara. Se trabaja siempre en los píxeles de ese JPEG. Solo admite un PDF
+# con exactamente una imagen DCTDecode (sin filtros encadenados, sin /Decode, sin cifrar, EXIF 1, hasta 200 Mpx); si no, sale con 1 nombrando el motivo y sin escribir
+# nada. La salida nunca lleva bytes de imagen ni referencias catastrales; nada va a site/. El encaje por la cuadrícula impresa (`encaje`) llega con #308.
+uv run python -m parcel_intel.cli.main catastro-historico extraer --pdf <ruta.pdf> --ine 28043 [--salida data/derived/catastro_historico]
 
 # Sincronización de bajada de los datos privados (historia #295, ADR 0055 y 0059). La lanza el fundador desde su terminal o, en local, Claude Code solo
 # si el fundador se lo pide en esa sesión; ningún workflow ni agente autónomo (ni en Actions ni por iniciativa propia) la ejecuta. Lee con el `gh` del usuario (>= 2.28, sesión de `gh auth login`; el comando no lee ni pasa credenciales)
