@@ -293,6 +293,17 @@ class CandidateReviewFileError(Exception):
         self.detail = detail
 
 
+class YearObservationFileError(Exception):
+    """El fichero de observaciones por vuelo (`curated/candidatos/<ine>/observaciones.json`)
+    no cumple el formato -- historia #252, ADR 0063. Se rechaza entero. El detalle nombra
+    campos, posiciones y `candidate_id` ya validados; nunca el valor rechazado."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Fichero de observaciones por vuelo no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
 class NormativeCatalogFileError(Exception):
     """El catálogo de citas normativas (`curated/normativa/catalogo.json`) falta o no
     cumple el formato -- historia #187, ADR 0060. Se rechaza entero (todo o nada). El

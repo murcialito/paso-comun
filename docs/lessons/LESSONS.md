@@ -1077,3 +1077,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (historias que añaden una entrada obligatoria a un comando existente).
 - **Lección**: los data URI pesan ~4/3 del fichero y el tope de 8 MB del dossier se comprueba sobre el HTML ya renderizado, no sobre los bytes de las imágenes; el lector de la caché no limita tamaños (los comprueba contra el manifiesto) y deja que `render_dossier` lance `DossierTooLargeError` antes del sink.
   - **Aplica a**: implementación (documentos autocontenidos con imágenes incrustadas).
+
+## [2026-11-29] Historia #252 — Observaciones por vuelo e intervalo de desaparición
+
+- **Lección**: al crear un módulo de dominio que importa de otro (aquí `disappearance.py` importa `check_comparison_coherent` de `published_comparison.py`), comprobar antes si el diseño pide después lo contrario (`build_published_disappearance` «en el mismo módulo» que `published_comparison.py`): sería un import circular. El tipo público que depende de ambos va en un módulo propio (anotado en el ADR 0063 para #253).
+  - **Aplica a**: arquitecto e implementación (diseños que reparten funciones entre dos módulos de dominio).
+- **Lección**: el centinela de un test de «no repite el valor rechazado» debe ser inválido de verdad en el campo que se prueba: `valor-secreto-rechazado` es un usuario de GitHub válido y el fichero se aceptó (para `reviewed_by` hay que anteponer un guion); y `PARCEL_LOCATOR_RE` solo casa con `parcela=` en una URL, no con «parcela 15» en prosa.
+  - **Aplica a**: implementación (tests de rechazo con centinela).
+- **Lección**: `ruff format src` sin rutas reformateó 14 ficheros ajenos a la historia; formatear solo los ficheros propios (`ruff format <rutas>`) y revisar `git status` antes de commitear.
+  - **Aplica a**: implementación.

@@ -200,6 +200,21 @@ uv run python -m parcel_intel.cli.main revision-candidatos --ambito
 # `COL-001-<nombre>` por candidate_id, asignado a mano; prefijo por municipio en `MUNICIPALITY_PREFIXES`) e imprime por tramo aprobado su código o «sin código»
 # y un resumen (asignados, sin_código, sobre_no_aprobados, huérfanos). Sale con 1 con códigos sobre tramos no aprobados, huérfanos o un fichero no válido; «sin código» no falla.
 
+# Observaciones por vuelo e intervalo de desaparición (historia #252, ADR 0063): lista, por candidato, su estado de revisión, cada vuelo de su serie
+# (los vuelos con imagen en el manifiesto de `imagenes-comparacion`, ordenados por el periodo de `FLIGHTS`) con franja, periodo, **huella actual** (la que se copia en
+# `imagen_sha256`) y lo observado o «sin observar», y el resultado: intervalo («visible en A, no visible en B»), sin cambio o no concluyente con su motivo
+# (`una_sola_observacion`, `sin_observaciones_concluyentes`, `ano_sin_observar`, `reaparece`, `periodos_solapados`); después las observaciones caducadas y huérfanas.
+# Lee el fichero interno de candidatos, curated/candidatos/<ine>/revision.json y observaciones.json (entrada humana en git bajo la guardia de curated/**: ningún agente
+# escribe observaciones reales) y el manifiesto de `imagenes-comparacion`. Sin red, sin base, sin LLM; no escribe nada. Sale con 1 con observaciones caducadas (huella
+# distinta de la actual) o huérfanas (candidato o vuelo que ya no está en la serie) o un municipio en fallo (fichero o manifiesto no válidos, sin manifiesto, código no válido,
+# sin repetir el valor); un municipio sin fichero de candidatos sale «sin candidatos» y no es fallo. No publica nada (el bloque público es #253). Sin --municipio ni --ambito sale con 1.
+# Formato de observaciones.json (cerrado; se rechaza entero ante cualquier desviación y ningún mensaje repite el valor rechazado):
+#   {"municipio": "28043", "observaciones": [{"candidate_id": "<16 hex>", "vuelo": "2006", "estado": "visible|no_visible|no_concluyente",
+#     "reviewed_by": "<usuario de GitHub>", "reviewed_at": "2026-11-28T10:00:00+01:00", "imagen_sha256": "<64 hex: la huella del listado>", "nota": "opcional"}]}
+# `vuelo` es la etiqueta de una clave de FLIGHTS ("2006", "OLISTAT", "AMS_1956-1957", "CM_1975"...); un par (candidate_id, vuelo) no se repite; `no_concluyente` cuenta como sin observar.
+uv run python -m parcel_intel.cli.main observaciones-candidatos --municipio 28043 [--municipio ...] [--curated curated/candidatos] [--entrada data/derived/candidatos/interno] [--comparacion data/derived/comparacion]
+uv run python -m parcel_intel.cli.main observaciones-candidatos --ambito
+
 # Medir los candidatos a corte (historia #111): ejecuta el arnés de #110 con MATCH_CRITERION_V1 sobre el conjunto de validación (casos.json,
 # con sus CONGELADO*.md en el mismo directorio) y los ficheros internos de candidatos (#128). Escribe el informe agregado en JSON (cobertura y
 # precisión —cota inferior— con sus recuentos, no evaluables con motivo, etiqueta, huella, fecha y versiones) y un resumen por stdout. Sin red.

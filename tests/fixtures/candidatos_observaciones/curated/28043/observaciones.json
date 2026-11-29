@@ -1,0 +1,37 @@
+{
+  "municipio": "28043",
+  "observaciones": [
+    {
+      "candidate_id": "cb30d538bb5ea601",
+      "vuelo": "OLISTAT",
+      "estado": "visible",
+      "reviewed_by": "revisora-sintetica",
+      "reviewed_at": "2026-11-28T10:00:00+01:00",
+      "imagen_sha256": "d62d90139b82428b2fcb8426d4b960bf860a05ccc954969ff18eb8e61ca2d462"
+    },
+    {
+      "candidate_id": "cb30d538bb5ea601",
+      "vuelo": "2006",
+      "estado": "visible",
+      "reviewed_by": "revisora-sintetica",
+      "reviewed_at": "2026-11-28T10:00:00+01:00",
+      "imagen_sha256": "e2ec815d671718aab6824c56671913f3a25b3f75fd0dfea9fc758c0fe5fe603a"
+    },
+    {
+      "candidate_id": "cb30d538bb5ea601",
+      "vuelo": "2017",
+      "estado": "no_visible",
+      "reviewed_by": "revisora-sintetica",
+      "reviewed_at": "2026-11-28T10:00:00+01:00",
+      "imagen_sha256": "d2e35baa445a80582617d759102c5b9ef1229d44ba32f3318129388f3b2e72e1"
+    },
+    {
+      "candidate_id": "cb30d538bb5ea601",
+      "vuelo": "2023",
+      "estado": "no_visible",
+      "reviewed_by": "revisora-sintetica",
+      "reviewed_at": "2026-11-28T10:00:00+01:00",
+      "imagen_sha256": "90aefa34a5ae5f554f42f833e7aea9817926af785086d42784a1019ed39f3b5e"
+    }
+  ]
+}
