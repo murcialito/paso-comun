@@ -99,6 +99,19 @@ de memoria.
 - Atribución declarada por el servicio: `CC BY 4.0 ign.es`.
 - Formato de obra derivada con producto y fecha: pendiente de verificar.
 
+### IGN/CNIG — Hidrografía (zona de servidumbre aproximada de los cauces)
+
+- Qué se publica: la zona de servidumbre aproximada de las márgenes de los cauces (franja «eje
+  del cauce + semianchura + 5 m») calculada a partir de la colección `watercourse` de IDEE
+  (Hidrografía del IGN) y recortada al término de cada municipio con los límites del IGN
+  (historia #251, ADR 0072). Es una obra derivada.
+- Licencia: CC BY 4.0, la del IGN (condiciones de uso de los productos del IGN/CNIG).
+- URL de licencia: https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf
+- Atribución: `Obra derivada de IGR_HIDROGRAFIA v1 2023 CC-BY 4.0 scne.es` (tabla de
+  productos del SCNE, `http://www.scne.es/tablaProductos.php`, leída el 2026-11-29).
+- Aviso obligatorio: zona de servidumbre aproximada de las márgenes de los cauces; no es
+  deslinde ni afirma nada sobre ninguna finca.
+
 ### Comunidad de Madrid — Vías pecuarias (IDEM)
 
 - Licencia: CC BY 4.0 Comunidad de Madrid, declarada por el servicio WMS del espacio de

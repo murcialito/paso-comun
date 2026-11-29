@@ -8,12 +8,18 @@ from parcel_intel.adapters.trail_layers.public_utility_forest_reader import (
     GeoJsonPublicUtilityForestLayerReader,
     PublicUtilityForestLayerFormatError,
 )
+from parcel_intel.adapters.trail_layers.watercourse_easement_reader import (
+    GeoJsonWatercourseEasementLayerReader,
+    WatercourseEasementLayerFormatError,
+)
 
 __all__ = [
     "GeoJsonCadastralRoadWriter",
     "GeoJsonPublicUtilityForestLayerReader",
     "GeoJsonTrailLayerReader",
+    "GeoJsonWatercourseEasementLayerReader",
     "IncompleteTrailLayerError",
     "PublicUtilityForestLayerFormatError",
     "TrailLayerFormatError",
+    "WatercourseEasementLayerFormatError",
 ]

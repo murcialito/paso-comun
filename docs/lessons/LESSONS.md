@@ -1203,6 +1203,18 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un test que compara la ficha de un tramo con «cómo se veía antes» (`H178 CA5`) debe pasar al render de referencia el mismo campo nuevo del modelo (`revision`), o falla por un párrafo que ahora sí sale.
   - **Aplica a**: implementación (tests del visor).
 
+## [2026-11-29] Historia #354 — Publicar la zona de servidumbre de los cauces
+
+- **Lección**: el diseño llevaba el ADR «0068», pero en `main` ya estaban el 0068 y el 0069 y una PR abierta (#358) traía el 0070. Mira `git ls-tree origin/main docs/adr/` y los `docs/adr/` de las PR abiertas (`gh pr list --json files`) justo antes de numerar; el ADR deja constancia de la renumeración.
+  - **Aplica a**: arquitecto e implementación (reincidencia de #212 y #239).
+- **Lección**: un diseño que cita «`test_historia_250.py::test_ca3`» puede equivocarse de criterio (el de «sin cauces» era el `test_ca4`). Antes de enmendar un test ajeno, `grep -n "sin cauces"` en el fichero para dar con el que de verdad cambia de comportamiento, y deja el número real en el docstring.
+  - **Aplica a**: arquitecto (`Toca:`).
+- **Lección**: para el oráculo «igual que antes, byte a byte», basta `git worktree add /tmp/x origin/main`, `uv run --project /tmp/x python -m parcel_intel.cli.main …` con el mismo `--entrada`, y comparar los dos directorios de salida con un `filecmp.dircmp` recursivo. En Actions, `diff -r` sobre rutas fuera del repo se deniega: compara con `uv run python -c`.
+  - **Aplica a**: implementación.
+- **Lección**: en la descarga real, los siete municipios del ámbito tienen cauces (18–445 franjas), así que la rama «capa vacía» de la servidumbre solo se ejercita con datos sintéticos; no esperes verla en `site/datos`.
+  - **Aplica a**: implementación (tests de datos reales).
+- **Lección**: reincidí en `ruff format src/parcel_intel` sin ruta (ver #242): reformateó 12 ficheros ajenos y hubo que revertirlos con `git checkout`. Formatea solo los ficheros que tocas.
+  - **Aplica a**: implementación.
 ## [2026-11-29] Tests — sistemas de ficheros que no distinguen mayúsculas
 
 - **Lección**: un test que crea dos ficheros cuyo nombre solo cambia en mayúsculas (`revisora-a.json` y `Revisora-A.json`) solo vale en un disco que las distingue (Linux, el CI). En macOS (APFS por defecto) el segundo sobrescribe al primero y el test falla con otro error. Esos tests comprueban antes el disco con una sonda (`x` frente a `X`) y se saltan con el motivo si no las distingue. Para comprobar que siguen pasando en local, se crea un volumen temporal con `hdiutil create -fs "Case-sensitive APFS"` y se usa como `--basetemp`.
