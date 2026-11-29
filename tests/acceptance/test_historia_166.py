@@ -175,11 +175,12 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
     raiz = _arbol()
     titulos = _titulos_config()
     # #171 añade la cuarta capa, «candidatos».
-    # #226 añade la quinta, «montes_utilidad_publica».
+    # #226 añade la quinta, «montes_utilidad_publica»; #355 la sexta, «servidumbre_cauces».
     assert set(titulos) == {
         "vias_pecuarias",
         "camino_actual",
         "montes_utilidad_publica",
+        "servidumbre_cauces",
         "discrepancias",
         "candidatos",
     }
@@ -189,9 +190,10 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
         "discrepancias": "indicio",
         "candidatos": "candidato",
         "montes_utilidad_publica": "monte",
+        "servidumbre_cauces": "servidumbre",
     }
     capas = _buscar(raiz, "li", "pc-capa")
-    assert len(capas) == 5
+    assert len(capas) == 6
     visto = []
     for li in capas:
         filas = [h for h in li.hijos if h.tag == "label"]
@@ -238,6 +240,7 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
         "vias_pecuarias",
         "camino_actual",
         "montes_utilidad_publica",
+        "servidumbre_cauces",
         "discrepancias",
         "candidatos",
     ]
@@ -247,7 +250,7 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
     # dos fondos; los botones son <button type="button"> con texto o aria-label.
     nativos = ("select", "input", "textarea")
     controles = [n for n in raiz.descendientes() if n.tag in nativos]
-    assert len(controles) == 8  # #226: interruptor de montes de utilidad pública
+    assert len(controles) == 9  # #226: montes de utilidad pública; #355: servidumbre
     etiquetas = {n.attrs.get("for") for n in _buscar(raiz, "label")}
     for c in controles:
         assert c.attrs.get("id") in etiquetas
