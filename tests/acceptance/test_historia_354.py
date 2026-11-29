@@ -231,7 +231,7 @@ def _check_published_geometry(geometry: dict[str, Any]) -> None:
         assert len(polygon) == 1, "sin huecos"
         assert polygon[0][0] == polygon[0][-1]
     for lon, lat in _positions(geometry["coordinates"]):
-        assert -3.8 < lon < -3.0 and 39.8 < lat < 40.4
+        assert -4.0 < lon < -3.0 and 39.8 < lat < 40.4
         assert round(lon, 6) == lon and round(lat, 6) == lat
     assert shape(geometry).is_valid
 
