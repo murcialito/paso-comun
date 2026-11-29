@@ -84,6 +84,7 @@ de memoria.
 - URL de licencia: https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf
 - Atribución del MTN50: `Obra derivada de Primera edición MTN50 1875-1968 CC-BY 4.0 © Instituto Geográfico Nacional de España`
 - Atribución del MTN25: pendiente de verificar.
+- Atribución de las minutas MTN50 (catastrones): `Obra derivada de Minutas MTN50 (catastrones) 1910-1970 CC-BY 4.0 © Instituto Geográfico Nacional de España` (historia #211, ADR 0066)
 
 ### IGN/CNIG — Red de transporte (roadlink)
 
@@ -105,6 +106,18 @@ de memoria.
   documento de licencia aparte.
 - Atribución declarada por el servicio: `CC BY 4.0 Comunidad de Madrid`.
 - Aviso obligatorio: es cartografía de carácter informativo, no un deslinde.
+
+### Comunidad de Madrid — Montes de utilidad pública (IDEM)
+
+- Qué se publica: el contorno de cada monte de utilidad pública del catálogo de la Comunidad de
+  Madrid (capa `Zonas:IDEM_MA_MONTES_UP`), recortado al término de cada municipio con los
+  límites del IGN, con su código de catálogo (`CD_UP`) y su nombre (historias #220 y #224,
+  ADR 0067). Solo esos dos atributos: ningún otro campo del servicio se lee ni se publica.
+- Licencia: CC BY 4.0 Comunidad de Madrid, declarada por el servicio WMS del espacio de
+  trabajo `Zonas` del GeoServer de IDEM (https://idem.comunidad.madrid/geoidem/). No hay
+  documento de licencia aparte.
+- Atribución declarada por el servicio: `CC BY 4.0 Comunidad de Madrid`.
+- Aviso obligatorio: cartografía informativa del catálogo de montes de utilidad pública.
 
 ### Agencia Estatal Boletín Oficial del Estado — texto de la legislación citada (historia #187, ADR 0060)
 

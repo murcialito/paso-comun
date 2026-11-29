@@ -377,7 +377,7 @@ def test_cada_aprobado_lleva_su_tabla_sin_id_y_la_capa_sus_notas() -> None:
         assert item.convergence.method == "convergencia_fuentes v2"
         assert item.convergence.criterion == "discrepancia_trazados v1"
         assert item.convergence.images_note is None
-        assert len(item.convergence.rows) == 12
+        assert len(item.convergence.rows) == 13  # la fila de minutas desde #221
     notes = build.publication.convergence_notes
     assert notes.appears_min_fraction == 0.5
     assert [key for key, _, _ in notes.sources][:3] == [
@@ -449,3 +449,17 @@ def test_public_candidate_ids_sufijo_de_colision_por_orden() -> None:
     ids = public_candidate_ids([first, twin])
     base = public_candidate_id(first)
     assert ids == {first.candidate_id: base, twin.candidate_id: f"{base}-2"}
+
+
+def test_la_transicion_publica_en_simple_y_cuenta_por_modalidad() -> None:
+    build = _layer(list(generar.candidates().values()), [generar.candidates()["aprobado"]])
+    assert [i.review_mode for i in build.publication.content.items] == ["simple"]
+    assert build.count_by_mode() == (1, 0, 0)
+    assert (build.pending_second, build.disputed) == (0, 0)
+
+
+def test_modalidad_de_revision_fuera_del_conjunto_no_se_construye() -> None:
+    build = _layer([generar.candidates()["aprobado"]])
+    item = build.publication.content.items[0]
+    with pytest.raises(ValueError, match="modalidad"):
+        dataclasses.replace(item, review_mode="otra")  # type: ignore[arg-type]

@@ -39,6 +39,9 @@ def test_matriz_de_ausencias_exacta_y_sin_pares_simetricos() -> None:
         ("planimetria_historica", "ign_red_transporte"),
         ("mtn50_historico", "catastro_vt"),
         ("mtn50_historico", "ign_red_transporte"),
+        ("via_pecuaria_oficial", "minuta_mtn50_historica"),  # historia #221, ADR 0066
+        ("minuta_mtn50_historica", "catastro_vt"),
+        ("minuta_mtn50_historica", "ign_red_transporte"),
     }
     assert all((b, a) not in ABSENCE_PAIRS for a, b in ABSENCE_PAIRS)
     assert all(a in get_args(SourceKind) and b in get_args(SourceKind) for a, b in ABSENCE_PAIRS)
@@ -51,6 +54,7 @@ def test_redistribuibles_deniega_catastro_por_defecto() -> None:
         "ign_red_transporte",
         "planimetria_historica",
         "mtn50_historico",
+        "minuta_mtn50_historica",  # CC BY 4.0 IGN (#211, ADR 0066)
     }
 
 

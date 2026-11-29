@@ -20,8 +20,9 @@ SourceKind = Literal[
     "via_pecuaria_oficial",  # IDEM Zonas:IDEM_MA_VIAS_PECUARIAS
     "catastro_vt",  # parcelas 9xxx con subparcela VT
     "ign_red_transporte",  # roadlink, OGC API Features
-    "planimetria_historica",  # planimetrías/minutas IGN 1870-1880, vectorizadas
+    "planimetria_historica",  # planimetrías IGN 1870-1880, vectorizadas
     "mtn50_historico",  # MTN50 1.ª edición (1881…), vectorizado
+    "minuta_mtn50_historica",  # minutas MTN50 (catastrones) IGN 1:25.000, 1943-1964, vectorizadas
 ]
 """Vocabulario único de fuentes de trazado (#14 y #22). La cadena es el valor
 que se escribe en ficheros y define el orden canónico (`sorted()`)."""

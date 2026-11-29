@@ -23,15 +23,19 @@ from parcel_intel.adapters.published_layers.index import (
     entry_from_document,
     read_existing_entries,
 )
+from parcel_intel.adapters.published_layers.polygons import valid_polygon_geojson
 from parcel_intel.adapters.published_layers.projection import (
     DECIMALS,
     SOURCE_CRS,
     TARGET_CRS,
 )
-from parcel_intel.adapters.published_layers.simplification import simplify_layer
+from parcel_intel.adapters.published_layers.simplification import simplify_layer, simplify_pieces
 from parcel_intel.adapters.road_layer_files.common import write_atomic
 from parcel_intel.domain.provenance import Provenance
+from parcel_intel.domain.public_utility_forest import PublicUtilityForestPiece
 from parcel_intel.domain.published_layers import (
+    AreaLayerPublication,
+    LayerPublication,
     PublishedFile,
     Simplification,
     TrailLayerPublication,
@@ -82,7 +86,25 @@ def _feature(trail: Trail) -> dict[str, object]:
     }
 
 
-def _layer_provenance(publication: TrailLayerPublication) -> Provenance:
+def _piece_feature(
+    piece: PublicUtilityForestPiece, geometry: dict[str, object]
+) -> dict[str, object]:
+    """Feature de una pieza de monte (historia #224): propiedades construidas campo a
+    campo, nunca copiadas. Sin `area_m2` ni municipio (va en la colección)."""
+    return {
+        "type": "Feature",
+        "id": piece.identifier,
+        "geometry": geometry,
+        "properties": {
+            "codigo_monte": piece.forest_code,
+            "nombre": piece.name,
+            "fecha_dato": piece.data_date.isoformat() if piece.data_date is not None else None,
+            "procedencia": provenance_document(piece.provenance),
+        },
+    }
+
+
+def _layer_provenance(publication: LayerPublication) -> Provenance:
     provenance = publication.content.layer_provenance
     if provenance is None:
         raise PublishedLayerError(
@@ -92,30 +114,68 @@ def _layer_provenance(publication: TrailLayerPublication) -> Provenance:
     return provenance
 
 
+def _collection_properties(publication: LayerPublication) -> dict[str, object]:
+    spec = publication.spec
+    return {
+        "capa": spec.layer_id,
+        "municipio": publication.municipality_code,
+        "nombre_municipio": publication.municipality_name,
+        "atribucion": spec.attribution,
+        "aviso": spec.notice,
+        "procedencia": provenance_document(_layer_provenance(publication)),
+    }
+
+
 def layer_document(
     publication: TrailLayerPublication, trails: tuple[Trail, ...]
 ) -> dict[str, object]:
-    spec = publication.spec
     return {
         "type": "FeatureCollection",
-        "properties": {
-            "capa": spec.layer_id,
-            "municipio": publication.municipality_code,
-            "nombre_municipio": publication.municipality_name,
-            "atribucion": spec.attribution,
-            "aviso": spec.notice,
-            "procedencia": provenance_document(_layer_provenance(publication)),
-        },
+        "properties": _collection_properties(publication),
         "features": [_feature(trail) for trail in trails],
     }
 
 
+def area_layer_document(
+    publication: AreaLayerPublication, pieces: tuple[PublicUtilityForestPiece, ...]
+) -> tuple[dict[str, object], tuple[str, ...]]:
+    """Documento de una capa de superficies y los ids de las piezas reparadas tras
+    reproyectar y redondear (historia #224, ADR 0067)."""
+    layer = f"{publication.spec.layer_id}/{publication.municipality_code}"
+    features: list[dict[str, object]] = []
+    repaired: list[str] = []
+    for piece in pieces:
+        geometry, was_repaired = valid_polygon_geojson(
+            piece.geometry, f"{layer} feature {piece.identifier!r}"
+        )
+        if was_repaired:
+            repaired.append(piece.identifier)
+        features.append(_piece_feature(piece, geometry))
+    document: dict[str, object] = {
+        "type": "FeatureCollection",
+        "properties": _collection_properties(publication),
+        "features": features,
+    }
+    return document, tuple(repaired)
+
+
 def sidecar_document(
-    publication: TrailLayerPublication,
+    publication: LayerPublication,
     simplification: dict[str, object] | None,
+    repaired_ids: tuple[str, ...] = (),
 ) -> dict[str, object]:
+    """Procedencia del fichero. Solo las capas de superficies llevan
+    `transformacion.poligonos_reparados` (las de trazados no cambian, #84)."""
     spec = publication.spec
     boundary = publication.boundary_provenance
+    transformation: dict[str, object] = {
+        "crs_origen": SOURCE_CRS,
+        "crs_destino": TARGET_CRS,
+        "decimales": DECIMALS,
+        "simplificacion": simplification,
+    }
+    if isinstance(publication, AreaLayerPublication):
+        transformation["poligonos_reparados"] = list(repaired_ids)
     return {
         **provenance_document(_layer_provenance(publication)),
         "atribucion": spec.attribution,
@@ -132,12 +192,7 @@ def sidecar_document(
             if boundary is not None
             else None
         ),
-        "transformacion": {
-            "crs_origen": SOURCE_CRS,
-            "crs_destino": TARGET_CRS,
-            "decimales": DECIMALS,
-            "simplificacion": simplification,
-        },
+        "transformacion": transformation,
     }
 
 
@@ -164,7 +219,7 @@ class GeoJsonPublishedLayerSink:
         self._threshold = size_threshold_bytes
         self._tolerance = simplify_tolerance_m
 
-    def publish(self, publications: Sequence[TrailLayerPublication]) -> tuple[PublishedFile, ...]:
+    def publish(self, publications: Sequence[LayerPublication]) -> tuple[PublishedFile, ...]:
         if not publications:
             return ()
         serialized = [self._serialize(publication) for publication in publications]
@@ -184,16 +239,30 @@ class GeoJsonPublishedLayerSink:
         write_atomic(self._directory, INDEX_FILENAME + PROVENANCE_SUFFIX, index_provenance_text)
         return tuple(item.file for item in serialized)
 
-    def _serialize(self, publication: TrailLayerPublication) -> _Serialized:
+    def _document(
+        self, publication: LayerPublication, simplified: bool
+    ) -> tuple[dict[str, object], tuple[str, ...]]:
+        """Trazados por el camino de #84 sin ningún cambio de bytes; superficies con
+        comprobación de validez (historia #224)."""
+        if isinstance(publication, AreaLayerPublication):
+            pieces = publication.content.items
+            if simplified:
+                pieces = simplify_pieces(pieces, self._tolerance)
+            return area_layer_document(publication, pieces)
         trails = publication.content.items
-        document = layer_document(publication, trails)
+        if simplified:
+            trails = simplify_layer(trails, self._tolerance)
+        return layer_document(publication, trails), ()
+
+    def _serialize(self, publication: LayerPublication) -> _Serialized:
+        document, repaired = self._document(publication, simplified=False)
         text = dump_compact(document)
         size = len(text.encode("utf-8"))
         simplification: Simplification | None = None
         simplification_doc: dict[str, object] | None = None
         if size > self._threshold:
             before = size
-            document = layer_document(publication, simplify_layer(trails, self._tolerance))
+            document, repaired = self._document(publication, simplified=True)
             text = dump_compact(document)
             size = len(text.encode("utf-8"))
             simplification = Simplification(tolerance_m=self._tolerance, bytes_before=before)
@@ -216,9 +285,9 @@ class GeoJsonPublishedLayerSink:
                 size_bytes=size,
                 simplification=simplification,
                 over_threshold=size > self._threshold,
+                repaired_ids=repaired,
             ),
             text=text,
-            sidecar=dump_provenance(sidecar_document(publication, simplification_doc)),
+            sidecar=dump_provenance(sidecar_document(publication, simplification_doc, repaired)),
             entry=entry,
         )
-

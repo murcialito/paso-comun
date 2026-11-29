@@ -163,6 +163,12 @@ export function fichaDe(capa, propiedades) {
     const nombre = propiedades[capa.propiedadNombre];
     if (typeof nombre === "string" && nombre.trim() !== "") ficha.nombre = nombre.trim();
   }
+  // Historia #226: número de catálogo, solo si la capa nombra su propiedad.
+  if (capa.propiedadCodigo && propiedades !== null && typeof propiedades === "object") {
+    const codigo = propiedades[capa.propiedadCodigo];
+    if (typeof codigo === "string" && codigo.trim() !== "") ficha.codigo = codigo.trim();
+    else if (typeof codigo === "number" && Number.isFinite(codigo)) ficha.codigo = String(codigo);
+  }
   return ficha;
 }
 
@@ -310,6 +316,35 @@ export function fichaConvergencia(propiedades) {
   };
 }
 
+// Intervalo de desaparición de un tramo (historia #254, ADR 0063 §5, hija de #253). Pura y
+// tolerante, en la línea de `fichaComparacion`: copia lo publicado (texto, años, periodo,
+// atribución y URL) y no redacta nada. Devuelve null si falta el bloque o no cumple la forma
+// (texto vacío, años que no son enteros o desde > hasta, un extremo sin periodo, sin atribución
+// o sin ninguna URL https): la ficha queda como antes.
+const URL_HTTPS = /^https:\/\/\S/;
+const entero = (n) => Number.isInteger(n);
+
+function extremoDesaparicion(e) {
+  if (e === null || typeof e !== "object" || Array.isArray(e)) return null;
+  if (!cadenaNoVacia(e.periodo) || !cadenaNoVacia(e.atribucion)) return null;
+  const urls = (Array.isArray(e.urls) ? e.urls : []).filter(
+    (u) => typeof u === "string" && URL_HTTPS.test(u),
+  );
+  if (urls.length === 0) return null;
+  return { periodo: e.periodo, atribucion: e.atribucion, urls };
+}
+
+export function fichaDesaparicion(propiedades) {
+  const d = propiedades?.desaparicion;
+  if (d === null || typeof d !== "object" || Array.isArray(d)) return null;
+  if (!cadenaNoVacia(d.texto) || !entero(d.desde_ano) || !entero(d.hasta_ano)) return null;
+  if (d.desde_ano > d.hasta_ano) return null;
+  const visible = extremoDesaparicion(d.visible);
+  const noVisible = extremoDesaparicion(d.no_visible);
+  if (visible === null || noVisible === null) return null;
+  return { texto: d.texto, visible, noVisible };
+}
+
 // Una respuesta que no es un FeatureCollection es fallo, no «vacío».
 export function esFeatureCollection(json) {
   return (
@@ -354,6 +389,14 @@ export function resumenMedicion(propiedadesColeccion) {
     throw new Error("sin medición o sin «revisado a mano»");
   }
   return { frases: [...frases], revisadoAMano: p.revisado_a_mano };
+}
+
+// Marca de revisión de un tramo (historia #244): el texto aprobado de su modalidad, o `null` si
+// falta o no es un valor conocido (el visor falla cerrado: ese tramo no se pinta).
+export function marcaRevision(propiedades, config) {
+  const valor = propiedades?.revision;
+  const marcas = config.textos.marcasRevision;
+  return typeof valor === "string" && Object.hasOwn(marcas, valor) ? marcas[valor] : null;
 }
 
 export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnlace }) {
@@ -422,6 +465,15 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
     if (!esFeatureCollection(json)) throw new Error("no es un FeatureCollection");
     // Sin medición no se enseña ningún tramo: la capa va a error (CA4 de #171).
     const resumen = esCandidato(capa) ? resumenMedicion(json.properties) : null;
+    // Sin una modalidad conocida el tramo no se pinta y se registra el error (CA8 de #244).
+    if (esCandidato(capa)) {
+      const validos = json.features.filter((f) => {
+        if (marcaRevision(f?.properties, config) !== null) return true;
+        console.error(`Tramo ${String(f?.id)} sin modalidad de revisión válida: no se muestra`);
+        return false;
+      });
+      return { json: { ...json, features: validos }, resumen };
+    }
     return { json, resumen };
   }
 
@@ -438,6 +490,8 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
         ficha: fichaIndicio(propiedades, config),
         comparacion: esCandidato(capa) ? fichaComparacion(propiedades, notas, config) : null,
         convergencia: fichaConvergencia(propiedades),
+        desaparicion: fichaDesaparicion(propiedades),
+        revision: esCandidato(capa) ? marcaRevision(propiedades, config) : null,
       };
     }
     return {
@@ -606,6 +660,9 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
       return;
     }
     estado.municipios = municipios;
+    for (const capa of config.capas.filter((c) => c.ocultarSiAusente)) {
+      vista.ponerCapaDisponible?.(capa.id, municipios.some((m) => capa.id in m.capas));
+    }
     vista.ponerMunicipios(municipios.map((m) => ({ ine: m.ine, nombre: m.nombre })));
     vista.ponerResumenCobertura?.(conNumero(config.textos.resumenCobertura, municipios.length));
     await cargarCobertura();

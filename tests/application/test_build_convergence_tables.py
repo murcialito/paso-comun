@@ -65,7 +65,7 @@ def test_carga_cada_fuente_una_vez_por_municipio() -> None:
         ("ign_red_transporte", INE),
         ("catastro_vt", INE),
     ]
-    assert historic.calls == ["planimetria", "mtn50"]
+    assert historic.calls == ["planimetria", "mtn50", "minuta_mtn50"]  # minutas desde #221
     assert comparisons.calls == [INE]
     table = result.results[0].table
     assert table is not None
@@ -166,5 +166,5 @@ def test_sin_imagenes_si_es_demasiado_largo() -> None:
     first, second = use_case.execute(INE, [A, B]).results
     assert first.table is not None and first.table.images_unavailable
     assert all(row.evidence_kind == "trazado" for row in first.table.rows)
-    assert len(first.table.rows) == 5
+    assert len(first.table.rows) == 6  # seis filas de trazado desde #221
     assert second.table is not None and not second.table.images_unavailable

@@ -40,7 +40,12 @@ class HttpGet(Protocol):
 
 def canonical_url(url: str, params: Mapping[str, str]) -> str:
     """URL con la query canónica (parámetros ordenados): la clave de la caché y la URL
-    que se guarda como procedencia. Única definición (ADR 0049 §2)."""
+    que se guarda como procedencia. Única definición (ADR 0049 §2).
+
+    Sin parámetros, la URL tal cual, sin `?` colgando (historia #239, ADR 0069): ningún
+    llamador anterior pedía sin parámetros, así que ninguna clave de caché ya guardada cambia."""
+    if not params:
+        return url
     return f"{url}?{urlencode(sorted(params.items()))}"
 
 

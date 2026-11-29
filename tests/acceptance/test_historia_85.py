@@ -276,7 +276,7 @@ def test_ca4_atribuciones_literales_de_notice_y_visibles_con_su_capa(tmp_path: P
     # Cuatro capas desde #171 (vías pecuarias, camino actual, indicios de discrepancia y tramos a
     # verificar) y, desde #185, la cobertura; la base son los dos fondos (gris y ortofoto, con
     # los rótulos del IGN encima de la ortofoto).
-    assert len(capas) == 5 and len(base) == 4, (capas, base)
+    assert len(capas) == 6 and len(base) == 4, (capas, base)  # #226: montes de utilidad pública
     for texto in capas + base:
         assert f"`{texto}`" in notice, f"no consta literalmente en NOTICE: {texto}"
     for texto in base:
@@ -395,6 +395,9 @@ def _comprobar_datos(datos: Path) -> None:
         permitidas = _INDICIO_PROPS if geojson.parent.name == "discrepancias" else _FEATURE_PROPS
         if geojson.name == "cobertura.geojson":
             permitidas = {"ine", "nombre"}  # historia #185: contorno de cada municipio cubierto
+        if geojson.parent.name == "montes_utilidad_publica":
+            # historia #224: lista blanca de la capa de montes (sin titularidad ni área)
+            permitidas = {"codigo_monte", "nombre", "fecha_dato", "procedencia"}
         for feature in coleccion["features"]:
             assert set(feature["properties"]) <= permitidas, geojson
         for clave in re.findall(r'"([^"]+)"\s*:', geojson.read_text(encoding="utf-8")):
@@ -602,7 +605,7 @@ def test_ca15_accesibilidad_de_index_html() -> None:
     # España, ampliar y cerrar la ficha) son <button> nativos con texto o aria-label.
     controles = [(t, a) for t, a in tags if t in ("select", "input", "button", "textarea")]
     entradas = [(t, a) for t, a in controles if t != "button"]
-    assert len(entradas) == 7, entradas
+    assert len(entradas) == 8, entradas  # #226: interruptor de montes
     for tag, attrs in entradas:
         assert tag == "input", tag
         assert attrs.get("type") in ("search", "checkbox", "radio"), attrs

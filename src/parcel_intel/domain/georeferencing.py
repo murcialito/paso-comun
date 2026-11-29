@@ -15,10 +15,12 @@ Catastro.
 import math
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
+from types import MappingProxyType
 from typing import Literal, get_args
+from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
 from parcel_intel.domain.geometry import Geometry, Point
 from parcel_intel.domain.historic_trail import DatePrecision, HistoricDocumentKind
@@ -40,7 +42,22 @@ _DEGENERACY_TOLERANCE = 1e-12
 WorkingImageKind = Literal["wms_render", "original_cnig"]
 ImageFormat = Literal["image/png", "image/jpeg"]
 
-_UNIT_ID_RE = re.compile(r"[0-9]{4,6}-[wh][0-9]+")
+# Prefijo del `unit_id` por tipo de documento (ADR 0066): la minuta y el MTN50
+# comparten número de hoja, así que la minuta 0606 es `c0606-w1` y el MTN50 0606,
+# `0606-w1`. Un tipo nuevo sin entrada aquí falla con `KeyError` en los tests.
+UNIT_ID_PREFIX: Mapping[HistoricDocumentKind, str] = MappingProxyType(
+    {"planimetria": "", "mtn50": "", "minuta_mtn50": "c"}
+)
+# Invariantes de una minuta (REGISTRY.md, «Catastrones (minutas MTN50 del IGN)»,
+# historia #211): escala 1:25.000 y, si la imagen es un render, la capa
+# `catastrones` del WMS de la primera edición (el mismo número de hoja sirve
+# también el MTN50 de 1881 en la capa `MTN50`).
+MINUTA_SCALE_DENOMINATOR = 25_000
+MINUTA_WMS_URL = "https://www.ign.es/wms/primera-edicion-mtn"
+MINUTA_WMS_LAYER = "catastrones"
+_MINUTA_DOCUMENT_ID_RE = re.compile(r"[0-9]{4}")
+
+_UNIT_ID_RE = re.compile(r"c?[0-9]{4,6}-[wh][0-9]+")
 _MUNICIPALITY_CODE_RE = re.compile(r"[0-9]{5}")
 _POINT_ID_RE = re.compile(r"P[0-9]{2,3}")
 _SHA256_RE = re.compile(r"[0-9a-f]{64}")
@@ -143,14 +160,16 @@ class UnitSpec:
 
     def __post_init__(self) -> None:
         if not isinstance(self.unit_id, str) or not _UNIT_ID_RE.fullmatch(self.unit_id):
-            raise ValueError(f"unit_id no cumple ^[0-9]{{4,6}}-[wh][0-9]+$: {self.unit_id!r}")
+            raise ValueError(f"unit_id no cumple ^c?[0-9]{{4,6}}-[wh][0-9]+$: {self.unit_id!r}")
         _require_text(self.document_id, "document_id")
-        if not self.unit_id.startswith(f"{self.document_id}-"):
-            raise ValueError(
-                f"unit_id {self.unit_id!r} debe empezar por document_id {self.document_id!r}"
-            )
         if self.document_kind not in get_args(HistoricDocumentKind):
             raise ValueError(f"document_kind no reconocido: {self.document_kind!r}")
+        prefix = UNIT_ID_PREFIX[self.document_kind]
+        if not self.unit_id.startswith(f"{prefix}{self.document_id}-"):
+            raise ValueError(
+                f"unit_id {self.unit_id!r} debe empezar por document_id {self.document_id!r} "
+                f"con el prefijo {prefix!r} de {self.document_kind}"
+            )
         if not isinstance(self.municipality_code, str) or not _MUNICIPALITY_CODE_RE.fullmatch(
             self.municipality_code
         ):
@@ -175,6 +194,8 @@ class UnitSpec:
             raise ValueError(f"image_sha256 debe ser 64 hex minúsculas: {self.image_sha256!r}")
         _require_finite_nonnegative_int(self.image_width_px, "image_width_px")
         _require_finite_nonnegative_int(self.image_height_px, "image_height_px")
+        if self.document_kind == "minuta_mtn50":
+            self._check_minuta()
         self._check_provenance_source()
         if not is_github_user(self.georeferenced_by):
             raise ValueError(
@@ -183,17 +204,55 @@ class UnitSpec:
         if not isinstance(self.georeferenced_at, datetime) or self.georeferenced_at.tzinfo is None:
             raise ValueError("georeferenced_at debe ser un datetime con zona horaria")
 
+    def _check_minuta(self) -> None:
+        """Invariantes de una minuta MTN50 (ADR 0066, decisión 3)."""
+        if not _MINUTA_DOCUMENT_ID_RE.fullmatch(self.document_id):
+            raise ValueError(
+                f"document_id de una minuta_mtn50 debe ser una hoja de 4 dígitos: "
+                f"{self.document_id!r}"
+            )
+        if self.scale_denominator != MINUTA_SCALE_DENOMINATOR:
+            raise ValueError(
+                f"scale_denominator de una minuta_mtn50 debe ser {MINUTA_SCALE_DENOMINATOR}: "
+                f"{self.scale_denominator!r}"
+            )
+        if self.image_kind != "wms_render":
+            return  # descarga humana del CNIG (ADR 0043, rama B): sin URL que comprobar
+        parts = urlsplit(self.image_url)
+        base = urlunsplit((parts.scheme, parts.netloc, parts.path, "", ""))
+        if base != MINUTA_WMS_URL:
+            raise ValueError(
+                f"image_url de una minuta_mtn50 debe ser del WMS {MINUTA_WMS_URL}: "
+                f"{self.image_url!r}"
+            )
+        layers = [value for key, value in parse_qsl(parts.query) if key.casefold() == "layers"]
+        if layers != [MINUTA_WMS_LAYER]:
+            raise ValueError(
+                f"image_url de una minuta_mtn50 debe pedir LAYERS={MINUTA_WMS_LAYER}: "
+                f"{self.image_url!r}"
+            )
+
     def _check_provenance_source(self) -> None:
         source = self.provenance_source
-        if self.document_kind == "planimetria":
-            pattern = rf"Planimetría de .+, IGN, documento {re.escape(self.document_id)}"
-        else:
-            pattern = rf"Primera edición MTN50, IGN, hoja {re.escape(self.document_id)}"
+        pattern = _PROVENANCE_SOURCE_PATTERNS[self.document_kind].format(
+            document_id=re.escape(self.document_id)
+        )
         if not isinstance(source, str) or not re.fullmatch(pattern, source):
             raise ValueError(
                 f"provenance_source no sigue el patrón de {self.document_kind} "
                 f"({pattern!r}): {source!r}"
             )
+
+
+# Patrón de `provenance_source` por tipo (`{document_id}` va escapado). Tabla y no
+# `if/else`: un tipo nuevo sin patrón falla con `KeyError` (ADR 0066).
+_PROVENANCE_SOURCE_PATTERNS: Mapping[HistoricDocumentKind, str] = MappingProxyType(
+    {
+        "planimetria": r"Planimetría de .+, IGN, documento {document_id}",
+        "mtn50": r"Primera edición MTN50, IGN, hoja {document_id}",
+        "minuta_mtn50": r"Minuta MTN50, IGN, hoja {document_id}",
+    }
+)
 
 
 def _normalized(text: str) -> str:

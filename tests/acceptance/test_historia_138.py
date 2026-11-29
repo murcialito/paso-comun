@@ -250,6 +250,8 @@ def test_ca1_migracion_up_down_up(db_connection: psycopg.Connection) -> None:
     assert _schema_state(conn) == {"table": True, "column": True, "fk": 1, "index": 1}
 
     PostgisHistoricTrailRepository(conn).save_proposal(make_synthetic_historic_trail())
+    migrate.down(conn)  # revierte 0007 (#221): la tabla y la columna siguen
+    assert _schema_state(conn) == {"table": True, "column": True, "fk": 1, "index": 1}
     migrate.down(conn)  # revierte 0006
     assert _schema_state(conn) == {"table": False, "column": False, "fk": 0, "index": 0}
     assert _count(conn, "historic_trail") == 1

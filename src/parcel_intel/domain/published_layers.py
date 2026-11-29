@@ -9,31 +9,45 @@ reproyección es del adapter de salida.
 
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import Literal
+from typing import Literal, TypeGuard
 
 from parcel_intel.domain.livestock_trail import LIVESTOCK_TRAIL_CHARACTER
 from parcel_intel.domain.municipal_road_layer import ROAD_LAYER_NOTICE
 from parcel_intel.domain.provenance import Provenance
+from parcel_intel.domain.public_utility_forest import (
+    PUBLIC_UTILITY_FOREST_LICENSE,
+    PUBLIC_UTILITY_FOREST_NOTICE,
+    PublicUtilityForestPiece,
+)
 from parcel_intel.domain.publication import PublishableLayer
 from parcel_intel.domain.trail import SourceKind, Trail
 
 PublishedLayerId = Literal["vias_pecuarias", "camino_actual"]
-"""Nombre del directorio en `site/datos/` y en `data/derived/`."""
+"""Capas de trazados: nombre del directorio en `site/datos/` y en `data/derived/`."""
 
-IndexedLayerId = Literal["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]
-"""Directorios de `site/datos/` que entran en el índice (historias #94 y #170, ADR 0044
-y 0048)."""
+AreaLayerId = Literal["montes_utilidad_publica"]
+"""Capas de superficies que no son trazados (historia #224, ADR 0067)."""
+
+PublishableLayerId = PublishedLayerId | AreaLayerId
+"""Lo que acepta `publicar-capas --capa`."""
+
+IndexedLayerId = Literal[
+    "vias_pecuarias", "camino_actual", "discrepancias", "candidatos", "montes_utilidad_publica"
+]
+"""Directorios de `site/datos/` que entran en el índice (historias #94, #170 y #224,
+ADR 0044, 0048 y 0067)."""
 
 INDEXED_LAYER_IDS: tuple[IndexedLayerId, ...] = (
     "camino_actual",
     "candidatos",
     "discrepancias",
+    "montes_utilidad_publica",
     "vias_pecuarias",
 )
-"""Única lista de capas del índice: las de trazados de `PUBLISHED_LAYERS` más la de
-indicios (`discrepancias`) y la de tramos a verificar (`candidatos`), que no son capas
-de trazados de una sola fuente. Los tres sinks reconstruyen el índice con ella, así
-ningún comando borra la capa de otro."""
+"""Única lista de capas del índice: las de trazados de `PUBLISHED_LAYERS`, las de
+superficies de `PUBLISHED_AREA_LAYERS`, la de indicios (`discrepancias`) y la de tramos
+a verificar (`candidatos`). Los tres sinks reconstruyen el índice con ella, así ningún
+comando borra la capa de otro."""
 
 
 @dataclass(frozen=True)
@@ -64,6 +78,41 @@ PUBLISHED_LAYERS: MappingProxyType[PublishedLayerId, PublishedLayerSpec] = Mappi
 
 
 @dataclass(frozen=True)
+class AreaLayerSpec:
+    """Capa de superficies publicable (historia #224, ADR 0067)."""
+
+    layer_id: AreaLayerId
+    attribution: str  # literal de NOTICE
+    notice: str  # aviso de carácter del dato
+
+
+PUBLISHED_AREA_LAYERS: MappingProxyType[AreaLayerId, AreaLayerSpec] = MappingProxyType(
+    {
+        "montes_utilidad_publica": AreaLayerSpec(
+            layer_id="montes_utilidad_publica",
+            attribution=PUBLIC_UTILITY_FOREST_LICENSE,
+            notice=PUBLIC_UTILITY_FOREST_NOTICE,
+        ),
+    }
+)
+"""Única lista de capas de superficies publicables. Añadir una exige ADR (ADR 0036)."""
+
+PUBLISHABLE_LAYER_IDS: tuple[PublishableLayerId, ...] = (
+    *PUBLISHED_LAYERS,
+    *PUBLISHED_AREA_LAYERS,
+)
+"""Lo que acepta `publicar-capas --capa`: trazados y superficies."""
+
+
+def is_area_layer(layer_id: PublishableLayerId) -> TypeGuard[AreaLayerId]:
+    return layer_id in PUBLISHED_AREA_LAYERS
+
+
+def is_trail_layer(layer_id: PublishableLayerId) -> TypeGuard[PublishedLayerId]:
+    return layer_id in PUBLISHED_LAYERS
+
+
+@dataclass(frozen=True)
 class TrailLayerPublication:
     """Una capa de un municipio que ya pasó la puerta `PublishableLayer`."""
 
@@ -72,6 +121,20 @@ class TrailLayerPublication:
     municipality_name: str
     content: PublishableLayer[Trail]  # layer_provenance = procedencia de la capa
     boundary_provenance: Provenance | None
+
+
+@dataclass(frozen=True)
+class AreaLayerPublication:
+    """Una capa de superficies de un municipio que ya pasó la puerta `PublishableLayer`."""
+
+    spec: AreaLayerSpec
+    municipality_code: str
+    municipality_name: str
+    content: PublishableLayer[PublicUtilityForestPiece]  # layer_provenance = la de la colección
+    boundary_provenance: Provenance | None
+
+
+LayerPublication = TrailLayerPublication | AreaLayerPublication
 
 
 @dataclass(frozen=True)
@@ -88,11 +151,13 @@ class PublishedFile:
     size_bytes: int
     simplification: Simplification | None
     over_threshold: bool  # sigue por encima del umbral tras simplificar
+    # Superficies (#224): ids de las piezas reparadas tras reproyectar y redondear.
+    repaired_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
 class PublicationFailure:
-    layer_id: PublishedLayerId
+    layer_id: PublishableLayerId
     municipality_code: str
     reason: str  # "sin capa: …", "no redistribuible: …"
 
@@ -100,5 +165,5 @@ class PublicationFailure:
 @dataclass(frozen=True)
 class PublicationResult:
     published: tuple[PublishedFile, ...]
-    empty: tuple[tuple[PublishedLayerId, str], ...]  # (capa, ine) vacías, no publicadas
+    empty: tuple[tuple[PublishableLayerId, str], ...]  # (capa, ine) vacías, no publicadas
     failures: tuple[PublicationFailure, ...]  # si hay alguna, `published` es ()

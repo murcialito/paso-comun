@@ -274,7 +274,7 @@ def test_ca1_cada_aprobado_lleva_su_tabla_y_la_lista_blanca_crece_solo_en_conver
     tables = {r.stretch_id: r.table for r in result.results}
     for role, feature in _by_role(published["document"]).items():
         properties = feature["properties"]
-        assert set(properties) == FEATURE_KEYS_BEFORE | {"convergencia"}
+        assert set(properties) == FEATURE_KEYS_BEFORE | {"convergencia", "revision"}
         table = properties["convergencia"]
         assert set(table) == set(ADR_TABLE_KEYS)  # el JSON publicado ordena las claves
         for row in table["filas"]:
@@ -625,7 +625,7 @@ def test_ca8_tramo_demasiado_largo_sin_filas_de_imagen() -> None:
     )
     assert table.images_unavailable is True
     assert all(row.evidence_kind == "trazado" for row in table.rows)
-    assert [row.source_key for row in table.rows] == list(ROW_SOURCE_KEYS[:5])
+    assert [row.source_key for row in table.rows] == list(ROW_SOURCE_KEYS[:6])  # 6 desde #221
     assert publish_convergence(table).images_note == "Imagen no disponible"
     # Otro motivo se sigue propagando con la opción activa.
     with pytest.raises(StretchNotComputableError) as error:

@@ -72,20 +72,11 @@ jobs:
             if [ "$estado" != "SUCCESS" ]; then echo "Check '$check' en $estado: se espera."; exit 0; fi
           done
 
-          # Guardia de curated/** (ADR 0024, enmienda): las aprobaciones humanas de trazados históricos
-          # las da el fundador. Si la PR toca curated/, hace falta su review APPROVED sobre este commit.
-          # Ficheros por la API REST paginada (gh pr view --json files se corta en 100), contando el
-          # nombre anterior de los renombrados, para que nada en curated/ se escape.
-          ficheros=$(gh api --paginate "repos/$REPO/pulls/$pr/files" --jq '.[] | {path: .filename}, (select(.previous_filename) | {path: .previous_filename})' | jq -s '{files: .}')
-          if jq -r '.files[].path' <<<"$ficheros" | bash .github/scripts/toca_curated.sh; then
-            if ! bash .github/scripts/aprobada_por_fundador.sh <<<"$datos"; then
-              echo "PR #$pr toca curated/**: falta la aprobación de murcialito sobre ${SHA:0:7}; no se fusiona."; exit 0
-            fi
-          fi
-
           # Con varias historias en paralelo, otra PR puede haber entrado en main después de que corriera
           # el CI de esta: sus checks no cubren la combinación real. Si va por detrás de main, se pone al
           # día (con PROJECT_TOKEN, para que el push dispare CI y Revisar) y se decide con los checks nuevos.
+          # Va ANTES de la guardia de curated/: así la aprobación del fundador se pide sobre el commit ya
+          # al día. Al revés, la puesta al día creaba un commit nuevo e invalidaba su aprobación (PR #333).
           detras=$(gh api "repos/$REPO/compare/main...$SHA" --jq .behind_by)
           if [ "$detras" -gt 0 ]; then
             if [ -z "${PROYECTO_TOKEN:-}" ]; then echo "::error::PR #$pr va $detras commits por detrás de main y no hay PROJECT_TOKEN para ponerla al día."; exit 1; fi
@@ -96,6 +87,18 @@ jobs:
             fi
             exit 0
           fi
+
+          # Guardia de curated/** (ADR 0024, enmienda): las aprobaciones humanas de trazados históricos
+          # las da el fundador. Si la PR toca curated/, hace falta su review APPROVED sobre este commit.
+          # Ficheros por la API REST paginada (gh pr view --json files se corta en 100), contando el
+          # nombre anterior de los renombrados, para que nada en curated/ se escape.
+          ficheros=$(gh api --paginate "repos/$REPO/pulls/$pr/files" --jq '.[] | {path: .filename}, (select(.previous_filename) | {path: .previous_filename})' | jq -s '{files: .}')
+          if jq -r '.files[].path' <<<"$ficheros" | bash .github/scripts/toca_curated.sh; then
+            if ! bash .github/scripts/aprobada_por_fundador.sh <<<"$datos"; then
+              echo "PR #$pr toca curated/**: falta la aprobación de murcialito sobre ${SHA:0:7}; no se fusiona."; exit 0
+            fi
+          fi
+          # Fin de la guardia de curated/**.
           gh pr merge "$pr" -R "$REPO" --squash --delete-branch --match-head-commit "$SHA"
           # Un merge hecho con GITHUB_TOKEN no siempre cierra las issues de "Closes #n": se cierran aquí.
           historia=$(jq -r '.closingIssuesReferences[0].number // empty' <<<"$datos")

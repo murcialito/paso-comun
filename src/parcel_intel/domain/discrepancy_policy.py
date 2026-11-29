@@ -16,7 +16,11 @@ from parcel_intel.domain.discrepancy_report import (
 from parcel_intel.domain.geometry import Geometry, TrailShape
 from parcel_intel.domain.trail import METRIC_SRID, SourceKind
 
-_HISTORICAL: tuple[SourceKind, ...] = ("planimetria_historica", "mtn50_historico")
+_HISTORICAL: tuple[SourceKind, ...] = (
+    "planimetria_historica",
+    "mtn50_historico",
+    "minuta_mtn50_historica",  # ADR 0066
+)
 
 ABSENCE_PAIRS: frozenset[tuple[SourceKind, SourceKind]] = frozenset(
     {
@@ -25,6 +29,7 @@ ABSENCE_PAIRS: frozenset[tuple[SourceKind, SourceKind]] = frozenset(
         ("via_pecuaria_oficial", "ign_red_transporte"),
         ("via_pecuaria_oficial", "planimetria_historica"),
         ("via_pecuaria_oficial", "mtn50_historico"),
+        ("via_pecuaria_oficial", "minuta_mtn50_historica"),
         ("catastro_vt", "ign_red_transporte"),
         *((h, "catastro_vt") for h in _HISTORICAL),
         *((h, "ign_red_transporte") for h in _HISTORICAL),
@@ -42,6 +47,7 @@ REDISTRIBUTABLE_SOURCES: frozenset[SourceKind] = frozenset(
         "ign_red_transporte",  # CC BY 4.0 IGN (confirmado en #24)
         "planimetria_historica",  # CC BY 4.0 IGN
         "mtn50_historico",  # CC BY 4.0 IGN
+        "minuta_mtn50_historica",  # CC BY 4.0 IGN (#211)
     }
 )
 """Denegar por defecto: lo que no está aquí no se redistribuye. `catastro_vt`

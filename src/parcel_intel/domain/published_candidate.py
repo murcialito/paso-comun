@@ -19,7 +19,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from types import MappingProxyType
-from typing import Final
+from typing import Final, Literal, get_args
 
 from parcel_intel.domain.candidate_review import (
     CandidateReviewState,
@@ -80,7 +80,21 @@ MEASUREMENT_SCOPE_ONE = "Solo 1 caso en el ámbito, no es una estadística."
 MEASUREMENT_SCOPE = "Solo {casos} casos en el ámbito, no es una estadística."
 MEASUREMENT_DATE = "Medición del {fecha} con el conjunto {conjunto} y el método {metodo}."
 NOT_COMPUTABLE = "no calculable"
-REVIEWED_BY_HAND = "Revisado a mano: cada tramo publicado lo ha aprobado una persona tras mirarlo."
+REVIEWED_BY_HAND = (
+    "Revisado a mano: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; "
+    "la marca de cada tramo dice cuántas."
+)
+
+# Modalidad de revisión de cada tramo publicado (historia #244, ADR 0048 y 0068): conjunto
+# cerrado y texto fijo, sin nombres ni fechas (aprobado por el fundador el 2026-11-29).
+PublishedReviewMode = Literal["simple", "doble", "desempate"]
+REVIEW_MODE_TEXTS: Mapping[str, str] = MappingProxyType(
+    {
+        "simple": "Revisión simple: aprobado por una persona.",
+        "doble": "Doble revisión: aprobado por dos personas de forma independiente.",
+        "desempate": "Revisión con desempate: dos revisoras discreparon y una tercera decidió.",
+    }
+)
 
 LOWER_BOUND = "inferior"
 
@@ -245,6 +259,11 @@ class PublishedCandidate:
     comparison: PublishedComparison  # imágenes de comparación (#172, ADR 0049)
     convergence: PublishedConvergence  # tabla de convergencia (#315, ADR 0057), sin id interno
     disappearance: PublishedDisappearance | None = None  # intervalo de desaparición (#253)
+    review_mode: PublishedReviewMode = "simple"  # modalidad de revisión (#244)
+
+    def __post_init__(self) -> None:
+        if self.review_mode not in get_args(PublishedReviewMode):
+            raise ValueError("modalidad de revisión no válida")
 
 
 @dataclass(frozen=True)
@@ -262,8 +281,19 @@ class CandidateLayerPublication:
 class CandidateLayerBuild:
     publication: CandidateLayerPublication
     approved: int
-    proposed: int  # propuestos sin publicar
+    proposed: int  # propuestos sin publicar y sin ninguna revisión decisiva
     rejected: int
+    pending_second: int = 0  # con una sola revisión en régimen de doble revisión (#244)
+    disputed: int = 0  # en disputa: dos revisoras discrepan y falta el desempate (#244)
+
+    def count_by_mode(self) -> tuple[int, int, int]:
+        """Publicados por modalidad: (simple, doble, desempate)."""
+        items = self.publication.content.items
+        return (
+            sum(1 for item in items if item.review_mode == "simple"),
+            sum(1 for item in items if item.review_mode == "doble"),
+            sum(1 for item in items if item.review_mode == "desempate"),
+        )
 
 
 NO_CONVERGENCE_TABLE = "sin tabla de convergencia"
@@ -412,8 +442,14 @@ def build_candidate_layer(
     )
     check_observations_current(observed)
     results = {c.candidate_id: c.result for c in observed.candidates}
+    modes = {c.candidate.candidate_id: c.mode for c in state.candidates}
     for candidate in approved:
         card, comparison = _card_and_comparison(code, candidate, manifest)
+        mode = modes[candidate.candidate_id]
+        if mode is None:
+            raise CandidatesNotPublishableError(
+                code, f"el candidato {candidate.candidate_id} no tiene modalidad de revisión"
+            )
         result = results.get(candidate.candidate_id)
         table = tables.get(candidate.candidate_id)
         if table is None:
@@ -437,6 +473,7 @@ def build_candidate_layer(
                     if isinstance(result, DisappearanceInterval)
                     else None
                 ),
+                review_mode=mode,
             )
         )
     content = PublishableLayer[PublishedCandidate](
@@ -453,6 +490,8 @@ def build_candidate_layer(
             convergence_notes=convergence_notes(used),
         ),
         approved=len(items),
-        proposed=sum(1 for c in state.candidates if c.status == "proposed"),
+        proposed=sum(1 for c in state.candidates if c.status == "proposed" and not c.used),
         rejected=sum(1 for c in state.candidates if c.status == "rejected"),
+        pending_second=sum(1 for c in state.candidates if c.status == "proposed" and c.used),
+        disputed=sum(1 for c in state.candidates if c.status == "en_disputa"),
     )

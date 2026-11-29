@@ -60,3 +60,14 @@ def test_canonical_url_es_la_de_la_respuesta(tmp_path: Path) -> None:
     params = {"b": "2", "a": "x,y", "c": ""}
     assert canonical_url(URL, params) == f"{URL}?a=x%2Cy&b=2&c="
     assert _fetcher(tmp_path, []).fetch(URL, params).url == canonical_url(URL, params)
+
+
+def test_canonical_url_sin_parametros_no_lleva_interrogacion(tmp_path: Path) -> None:
+    """#239 (CA11): sin parámetros, la URL tal cual; la respuesta lleva la misma."""
+    assert canonical_url(URL, {}) == URL
+    assert _fetcher(tmp_path, []).fetch(URL, {}).url == URL
+
+
+def test_canonical_url_con_parametros_no_cambia() -> None:
+    """#239 (CA11): las claves con parámetros (IGN, IDEM, Catastro, PNOA) siguen igual."""
+    assert canonical_url(URL, {"z": "1", "a": "b c"}) == f"{URL}?a=b+c&z=1"

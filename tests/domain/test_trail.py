@@ -51,10 +51,11 @@ def test_trail_es_inmutable() -> None:
         trail.identifier = "otro"  # type: ignore[misc]
 
 
-def test_source_kind_tiene_las_cinco_fuentes() -> None:
+def test_source_kind_tiene_las_seis_fuentes() -> None:
     assert sorted(get_args(SourceKind)) == [
         "catastro_vt",
         "ign_red_transporte",
+        "minuta_mtn50_historica",  # historia #221, ADR 0066
         "mtn50_historico",
         "planimetria_historica",
         "via_pecuaria_oficial",

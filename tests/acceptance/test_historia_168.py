@@ -86,7 +86,11 @@ def _run(
     args = main._build_parser().parse_args(argv)
     exit_code: int = args.func(args)
     captured = capsys.readouterr()
-    return exit_code, captured.out, captured.err
+    # Historia #215: sin fichero de prioridad (estas fixtures no lo traen) cada línea añade
+    # ` prioridad=sin prioridad (…)` y el resumen ` sin_prioridad=N`; se quitan: lo demás es #168.
+    out = re.sub(r" prioridad=sin prioridad \(sin fichero de prioridad\)", "", captured.out)
+    out = re.sub(r" sin_prioridad=\d+", "", out)
+    return exit_code, out, captured.err
 
 
 def _line_of(out: str, candidate_id: str) -> str:
@@ -352,19 +356,27 @@ def _expected_fixture_output() -> list[str]:
         "sin_revision": "propuesto",
     }
     lines = []
-    for role, candidate in sorted(CANDIDATES.items(), key=lambda item: item[1].candidate_id):
+    # Historia #215: sin prioridad, el orden de impresión es confianza desc y candidate_id asc.
+    ordered = sorted(CANDIDATES.items(), key=lambda i: (-i[1].confidence, i[1].candidate_id))
+    for role, candidate in ordered:
         extra = f" aprobada={candidate_fingerprint(stale)}" if role == "caducado" else ""
+        # Historia #242: modalidad en aprobados/rechazados y una línea por revisión decisiva.
+        mode = " revision=simple" if role in ("aprobado", "rechazado") else ""
         lines.append(
             f"{candidate.candidate_id} {status[role]} huella={candidate_fingerprint(candidate)}"
-            f"{extra} imagenes={images[role]}"
+            f"{extra}{mode} imagenes={images[role]}"
         )
+        if role in ("aprobado", "rechazado", "caducado"):
+            verdict = "rechazado" if role == "rechazado" else "aprobado"
+            lines.append(f"  revisora-sintetica {verdict} 2026-11-28T10:00:00+01:00")
     return [
         f"municipio {INE}: 5 candidatos, 5 revisiones",
         *lines,
         f"huérfana {generar.orphan_id()} aprobado",
         f"resumen {INE}: propuestos=2 aprobados=1 rechazados=1 caducados=1 huérfanas=1 "
-        "sin_imagenes=3",
+        "sin_imagenes=3 en_disputa=0",
         f"aviso {INE}: 3 candidatos sin imágenes de comparación",
+        f"concordancia {INE}: no calculable (sin pares)",
         # Historia #288: sin inventario.json, el aprobado sale «sin código».
         f"codigo {CANDIDATES['aprobado'].candidate_id} sin código",
         f"resumen códigos {INE}: asignados=0 sin_código=1 sobre_no_aprobados=0 huérfanos=0",
@@ -399,7 +411,7 @@ def test_ca6_salida_literal_con_huella_actual_y_disponibilidad_de_imagenes(
     assert f"aviso {INE}: 5 candidatos sin imágenes de comparación" in out.splitlines()
     assert (
         f"resumen {INE}: propuestos=4 aprobados=1 rechazados=0 caducados=0 huérfanas=0 "
-        "sin_imagenes=5" in out.splitlines()
+        "sin_imagenes=5 en_disputa=0" in out.splitlines()
     )
 
     # Manifiesto ilegible o de otro municipio: fallo.

@@ -154,6 +154,13 @@ CATASTRO_ATTRIBUTION = (
     "haber cambiado desde la consulta."
 )
 
+MINUTA_MTN50_ATTRIBUTION = (
+    "Obra derivada de Minutas MTN50 (catastrones) 1910-1970 CC-BY 4.0 "
+    "© Instituto Geográfico Nacional de España"
+)
+"""Literal de REGISTRY.md, «Catastrones (minutas MTN50 del IGN)», historia #211
+(CA3); ADR 0066, decisión 7. Una sola copia: la evidencia la importa de aquí."""
+
 SOURCE_POLICY: Mapping[SourceKind, PublicSourcePolicy] = MappingProxyType(
     {
         "via_pecuaria_oficial": PublicSourcePolicy(
@@ -180,6 +187,9 @@ SOURCE_POLICY: Mapping[SourceKind, PublicSourcePolicy] = MappingProxyType(
             SOURCE_LABEL["mtn50_historico"],
             True,
             "Obra derivada de MTN50 del IGN CC-BY 4.0 scne.es",
+        ),
+        "minuta_mtn50_historica": PublicSourcePolicy(
+            SOURCE_LABEL["minuta_mtn50_historica"], True, MINUTA_MTN50_ATTRIBUTION
         ),
     }
 )

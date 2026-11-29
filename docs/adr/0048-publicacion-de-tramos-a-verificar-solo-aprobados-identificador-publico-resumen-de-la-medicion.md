@@ -26,7 +26,7 @@ Con los datos reales, `medir-candidatos` no leía el fichero de Colmenar. El con
    - «Solo {casos} casos en el ámbito, no es una estadística.» (con 1: «Solo 1 caso en el ámbito, no es una estadística.»)
    - «Medición del {fecha} con el conjunto {conjunto} y el método {metodo}.» (fecha `dd/mm/aaaa`; método `<identificador> v<versión>`)
 
-   Y `revisado_a_mano`: «Revisado a mano: cada tramo publicado lo ha aprobado una persona tras mirarlo.» El visor lo muestra tal cual y no calcula nada.
+   Y `revisado_a_mano`: «Revisado a mano: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; la marca de cada tramo dice cuántas.» (redacción vigente desde #244; antes decía «una persona») El visor lo muestra tal cual y no calcula nada.
 4. **Identificador público**: los 16 primeros hex del sha256 del JSON canónico de método y versión, municipio, fuente del trazado A y tramo redondeado a 0,1 m en EPSG:25830, con sufijo `-2`, `-3`… por orden de `candidate_id` si colisiona. No usa `trail_id`, `candidate_id` ni la huella: solo datos que ya se publican.
 5. **Lista blanca cerrada.** De cada tramo salen el id público, la geometría del tramo del trazado A en EPSG:4326 y la ficha de #169: `etiqueta`, `texto`, `aviso`, `confianza` en palabras, `evidencia` con el formato de #94 y `aviso_omision`. No salen la huella, el `candidate_id`, la confianza numérica, las fracciones, las condiciones, los registros base, los datos de revisión ni nada de parcelas. La geometría sale con `shape_to_geojson`, como los indicios de #94: `LineString` si el tramo tiene una pieza y `MultiLineString` si tiene varias.
 6. **Licencia del trazado A.** Su fuente debe estar en `REDISTRIBUTABLE_SOURCES`, la ficha no puede llevar aviso de omisión y su procedencia debe pasar `PublishableLayer`. Si no, **falla el municipio** (no se omite en silencio): un aprobado no publicable es un error de revisión que debe verse.
@@ -44,6 +44,20 @@ No bloquean. Cambiarlos solo exige tocar este ADR y sus tests.
 - El rechazo de un informe de medición no congelado.
 - Que un aprobado con trazado no redistribuible haga fallar todo el municipio en lugar de omitirse.
 - Publicar, como evidencia de Catastro, la URL de la tesela WFS consultada (viene de la ficha de #169).
+
+### Enmienda (#244): modalidad de revisión de cada tramo
+
+Cada tramo publicado lleva `revision`, un valor cerrado: `simple`, `doble` o `desempate` (el `mode` de
+`ReviewedCandidate`, ADR 0068). Nunca sale quién revisó, cuándo ni la nota. Los textos, aprobados por el
+fundador el 2026-11-29, son literales y sin nombres ni fechas:
+
+- `simple`: «Revisión simple: aprobado por una persona.»
+- `doble`: «Doble revisión: aprobado por dos personas de forma independiente.»
+- `desempate`: «Revisión con desempate: dos revisoras discreparon y una tercera decidió.»
+
+La colección y el `.procedencia.json` llevan `revision` con el recuento por modalidad
+(`revision_simple`, `doble_revision`, `revision_desempate`). El visor falla cerrado: un tramo sin modalidad
+conocida no se pinta. `publicar-kit-campo` admite la propiedad y no la exporta.
 
 ## Consecuencias
 

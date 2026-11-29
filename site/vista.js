@@ -167,6 +167,14 @@ export function crearVista(documento, textos) {
     contenedor.appendChild(plegable);
   }
 
+  // Historia #226: un interruptor de capa sin datos en el índice no se ofrece (se oculta su fila).
+  function ponerCapaDisponible(id, disponible) {
+    const fila = documento.getElementById(`capa-${id}`)?.closest?.("li");
+    if (!fila) return;
+    if (disponible) fila.removeAttribute("hidden");
+    else fila.setAttribute("hidden", "");
+  }
+
   function ponerRecuentoCapa(id, n) {
     const elemento = documento.getElementById(`recuento-${id}`);
     if (elemento) elemento.textContent = typeof n === "number" && n > 0 ? String(n) : "";
@@ -274,9 +282,10 @@ export function crearVista(documento, textos) {
 
   // --- ficha ---------------------------------------------------------------------------
   // Ficha de un trazado de referencia (vía pecuaria, camino actual): fuente y atribución.
-  function nodoFicha({ titulo, fuente, nombre }, atribucion = "") {
+  function nodoFicha({ titulo, fuente, nombre, codigo }, atribucion = "") {
     const ficha = crear("div", "ficha");
     if (nombre) ficha.appendChild(parrafo("ficha-capa", titulo));
+    if (codigo) ficha.appendChild(parrafo("ficha-fuente", `${textos.codigoCatalogo}: ${codigo}`));
     ficha.appendChild(parrafo("ficha-fuente", `${textos.fuente}: ${fuente}`));
     if (atribucion) ficha.appendChild(parrafo("ficha-fuente", atribucion));
     return ficha;
@@ -434,6 +443,29 @@ export function crearVista(documento, textos) {
     return bloque;
   }
 
+  // Intervalo de desaparición (historia #254, ADR 0063 §5): el `texto` tal cual y, por extremo,
+  // su periodo y su atribución, con un enlace por URL cuyo texto es el periodo. No añade rótulos
+  // ni separadores: cada dato va en su párrafo. Las URL se pintan solo si son https.
+  function nodoDesaparicion(desaparicion) {
+    const bloque = crear("div", "pc-desaparicion");
+    bloque.appendChild(parrafo("ficha-texto", desaparicion.texto));
+    for (const extremo of [desaparicion.visible, desaparicion.noVisible]) {
+      const seccion = crear("div", "pc-desaparicion__extremo");
+      seccion.appendChild(parrafo("pc-desaparicion__periodo", extremo.periodo));
+      seccion.appendChild(parrafo("ficha-fuente", extremo.atribucion));
+      for (const url of extremo.urls) {
+        if (!ENLACE_SEGURO.test(url)) continue;
+        const enlace = crear("a", "ficha-enlace", extremo.periodo);
+        enlace.setAttribute("href", url);
+        enlace.setAttribute("rel", "noopener noreferrer");
+        enlace.setAttribute("target", "_blank");
+        seccion.appendChild(enlace);
+      }
+      bloque.appendChild(seccion);
+    }
+    return bloque;
+  }
+
   function nodoFuentes(evidencia) {
     const seccion = detalle(`${textos.fuentes} (${evidencia.length})`, "pc-fuentes");
     const lista = crear("ul", "ficha-fuentes");
@@ -477,7 +509,13 @@ export function crearVista(documento, textos) {
 
   // Cuerpo de la ficha de un indicio o tramo (historias #95, #171, #185). Primero el resumen
   // (texto validado, confianza y aviso, que nunca se pliega); después el detalle plegable.
-  function nodoFichaIndicio(ficha, comparacion = null, convergencia = null) {
+  function nodoFichaIndicio(
+    ficha,
+    comparacion = null,
+    convergencia = null,
+    desaparicion = null,
+    revision = null,
+  ) {
     const nodo = crear("div", "ficha ficha-indicio");
     if (!ficha.disponible) {
       nodo.appendChild(parrafo("", textos.fichaNoDisponible));
@@ -493,6 +531,10 @@ export function crearVista(documento, textos) {
     }
     nodo.appendChild(parrafo("ficha-aviso", ficha.aviso));
     if (ficha.avisoOmision !== null) nodo.appendChild(parrafo("ficha-aviso", ficha.avisoOmision));
+    // Intervalo de desaparición (#254): tras el texto y el aviso, antes de las imágenes.
+    if (desaparicion !== null) nodo.appendChild(nodoDesaparicion(desaparicion));
+    // Marca de revisión del tramo (#244): una frase fija, con textContent.
+    if (revision !== null) nodo.appendChild(parrafo("ficha-revision", revision));
     nodo.appendChild(nodoAcciones());
     if (convergencia !== null) nodo.appendChild(nodoConvergencia(convergencia));
     if (comparacion !== null) nodo.appendChild(nodoComparacion(comparacion));
@@ -520,7 +562,13 @@ export function crearVista(documento, textos) {
       cuerpo = nodoFicha(modelo.ficha, modelo.atribucion);
     } else {
       titulo = modelo.ficha.disponible && modelo.ficha.etiqueta ? modelo.ficha.etiqueta : modelo.nombreCapa;
-      cuerpo = nodoFichaIndicio(modelo.ficha, modelo.comparacion, modelo.convergencia ?? null);
+      cuerpo = nodoFichaIndicio(
+        modelo.ficha,
+        modelo.comparacion,
+        modelo.convergencia ?? null,
+        modelo.desaparicion ?? null,
+        modelo.revision ?? null,
+      );
     }
     porId("ficha-titulo").textContent = titulo;
     porId("ficha-cuerpo").replaceChildren(cuerpo);
@@ -567,6 +615,7 @@ export function crearVista(documento, textos) {
     nodoEtiquetaHito,
     ponerEstadoCapa,
     ponerResumenCapa,
+    ponerCapaDisponible,
     ponerRecuentoCapa,
     ponerKit,
     marcarCapa,

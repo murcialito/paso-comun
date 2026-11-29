@@ -12,8 +12,14 @@ from parcel_intel.adapters.published_layers.projection import to_lonlat
 from parcel_intel.adapters.published_layers.simplification import simplify_shape
 from parcel_intel.domain.geometry import Geometry, MultiLineGeometry, TrailShape
 from parcel_intel.domain.provenance import Provenance, Redistribution
+from parcel_intel.domain.public_utility_forest import PublicUtilityForestPiece
 from parcel_intel.domain.publication import PublishableLayer
-from parcel_intel.domain.published_layers import PUBLISHED_LAYERS, TrailLayerPublication
+from parcel_intel.domain.published_layers import (
+    PUBLISHED_AREA_LAYERS,
+    PUBLISHED_LAYERS,
+    AreaLayerPublication,
+    TrailLayerPublication,
+)
 from parcel_intel.domain.trail import SourceKind, Trail
 
 PUBLIC = Provenance(
@@ -241,3 +247,124 @@ def test_sink_reemplaza_la_capa_del_mismo_municipio_y_conserva_las_demas(tmp_pat
     assert [m["nombre"] for m in index["municipios"]] == ["Dos", "Uno"]
     layer = json.loads((tmp_path / "vias_pecuarias" / "28001.geojson").read_text("utf-8"))
     assert [f["id"] for f in layer["features"]] == ["T2"]
+
+
+# --- Historia #224: capas de superficies (montes de utilidad pública) ----------------------
+
+SLIVER = (
+    (X, Y),
+    (X + 100, Y),
+    (X + 100, Y + 10),
+    (X, Y + 10),
+    (X, Y + 0.02),
+    (X + 99, Y + 0.01),
+    (X, Y),
+)
+
+
+def _piece(identifier: str, *rings: tuple[tuple[float, float], ...]) -> PublicUtilityForestPiece:
+    return PublicUtilityForestPiece(
+        identifier=identifier,
+        forest_code=identifier.split("-")[0],
+        name="Monte SINTÉTICO",
+        geometry=Geometry(rings=rings, srid=25830),
+        provenance=PUBLIC,
+        data_date=None,
+    )
+
+
+def _closed(ring: tuple[tuple[float, float], ...]) -> tuple[tuple[float, float], ...]:
+    return (*ring, ring[0])
+
+
+def _area_publication(*pieces: PublicUtilityForestPiece) -> AreaLayerPublication:
+    return AreaLayerPublication(
+        spec=PUBLISHED_AREA_LAYERS["montes_utilidad_publica"],
+        municipality_code="28997",
+        municipality_name="Sintético",
+        content=PublishableLayer[PublicUtilityForestPiece](
+            name="montes_utilidad_publica/28997", items=pieces, layer_provenance=PUBLIC
+        ),
+        boundary_provenance=None,
+    )
+
+
+def test_sink_superficies_lista_blanca_y_procedencia_con_reparados(tmp_path: Path) -> None:
+    sink = GeoJsonPublishedLayerSink(tmp_path, "u")
+    pieces = (_piece("182", _closed(_square())), _piece("184", SLIVER, _closed(_square(300))))
+
+    [published] = sink.publish([_area_publication(*pieces)])
+
+    assert published.path == "montes_utilidad_publica/28997.geojson"
+    assert published.repaired_ids == ("184",)
+    document = json.loads((tmp_path / published.path).read_text(encoding="utf-8"))
+    assert document["properties"]["capa"] == "montes_utilidad_publica"
+    assert document["properties"]["atribucion"] == "CC BY 4.0 Comunidad de Madrid"
+    assert [f["id"] for f in document["features"]] == ["182", "184"]
+    for feature in document["features"]:
+        assert set(feature["properties"]) == {"codigo_monte", "nombre", "fecha_dato", "procedencia"}
+        assert feature["properties"]["fecha_dato"] is None
+    sidecar = json.loads(
+        (tmp_path / f"{published.path}.procedencia.json").read_text(encoding="utf-8")
+    )
+    assert sidecar["transformacion"]["poligonos_reparados"] == ["184"]
+    index = json.loads((tmp_path / "indice.json").read_text(encoding="utf-8"))
+    assert index["municipios"][0]["capas"] == {
+        "montes_utilidad_publica": "montes_utilidad_publica/28997.geojson"
+    }
+
+
+def test_sink_trazados_no_ganan_poligonos_reparados(tmp_path: Path) -> None:
+    sink = GeoJsonPublishedLayerSink(tmp_path, "u")
+    square = Geometry(rings=(_square(),), srid=25830)
+
+    [published] = sink.publish([_publication("vias_pecuarias", (_trail(square),))])
+
+    sidecar = json.loads(
+        (tmp_path / f"{published.path}.procedencia.json").read_text(encoding="utf-8")
+    )
+    assert "poligonos_reparados" not in sidecar["transformacion"]
+    assert published.repaired_ids == ()
+
+
+def test_sink_superficies_simplifica_conservando_partes(tmp_path: Path) -> None:
+    sink = GeoJsonPublishedLayerSink(tmp_path, "u", size_threshold_bytes=100)
+    dense = tuple((X + i, Y + (0.3 if i % 2 else -0.3)) for i in range(200))
+    ring = (*dense, (X + 199, Y + 50), (X, Y + 50), dense[0])
+    piece = _piece("184", ring, _closed(_square(400)))
+
+    [published] = sink.publish([_area_publication(piece)])
+
+    assert published.simplification is not None
+    assert published.simplification.tolerance_m == 2.0
+    document = json.loads((tmp_path / published.path).read_text(encoding="utf-8"))
+    geometry = document["features"][0]["geometry"]
+    assert geometry["type"] == "MultiPolygon" and len(geometry["coordinates"]) == 2
+
+
+def test_sink_superficies_y_trazados_juntos_en_una_sola_publicacion(tmp_path: Path) -> None:
+    sink = GeoJsonPublishedLayerSink(tmp_path, "u")
+    square = Geometry(rings=(_square(),), srid=25830)
+    speck = ((X, Y), (X + 0.01, Y), (X + 0.01, Y + 0.01), (X, Y))
+
+    with pytest.raises(PublishedLayerError, match="montes_utilidad_publica/28997 feature '901'"):
+        sink.publish(
+            [
+                _publication("vias_pecuarias", (_trail(square),)),
+                _area_publication(_piece("901", speck)),
+            ]
+        )
+    assert list(tmp_path.iterdir()) == []  # todo o nada
+
+    files = sink.publish(
+        [
+            _publication("vias_pecuarias", (_trail(square),)),
+            _area_publication(_piece("182", _closed(_square()))),
+        ]
+    )
+    assert [f.path for f in files] == [
+        "vias_pecuarias/28997.geojson",
+        "montes_utilidad_publica/28997.geojson",
+    ]
+    index = json.loads((tmp_path / "indice.json").read_text(encoding="utf-8"))
+    assert set(index["municipios"][0]["capas"]) == {"vias_pecuarias", "montes_utilidad_publica"}

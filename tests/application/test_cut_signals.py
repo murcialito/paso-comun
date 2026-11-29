@@ -165,6 +165,7 @@ def test_zoning_aplica_a_las_mismas_fuentes_que_las_parcelas() -> None:
         "via_pecuaria_oficial",
         "planimetria_historica",
         "mtn50_historico",
+        "minuta_mtn50_historica",  # historia #221, ADR 0066
     }
     assert not provider.applies_to("catastro_vt")
     assert provider.signal.condition == "existencia_previa"

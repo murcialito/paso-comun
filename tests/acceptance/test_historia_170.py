@@ -49,7 +49,7 @@ from parcel_intel.adapters.published_layers.projection import to_lonlat
 from parcel_intel.adapters.validation_cases.congelacion import congelar
 from parcel_intel.cli import main
 from parcel_intel.domain.candidate_review import (
-    CandidateReview,
+    CandidateReviewSet,
     candidate_fingerprint,
     reconcile,
 )
@@ -101,6 +101,7 @@ FEATURE_KEYS = {
     "aviso_omision",
     "imagenes_comparacion",
     "convergencia",  # #315
+    "revision",  # #244
 }
 COLLECTION_KEYS = {
     "capa",
@@ -110,6 +111,7 @@ COLLECTION_KEYS = {
     "metodo",
     "aviso",
     "revisado_a_mano",
+    "revision",  # #244: recuento por modalidad
     "medicion",
     "comparacion",
     "atribucion",
@@ -288,7 +290,11 @@ def test_ca1_publica_geojson_en_4326_con_procedencia(published: dict[str, Any]) 
         for lon, lat in flat:
             assert -4.0 < lon < -3.0 and 39.5 < lat < 40.5
     assert f"publicado {published['site'] / 'candidatos' / '28043.geojson'}" in published["out"]
-    assert "3 tramos aprobados (sin publicar: 1 propuestos, 1 rechazados)" in published["out"]
+    assert (
+        "3 tramos aprobados (revisión simple: 3, doble revisión: 0, con desempate: 0; "
+        "sin publicar: 1 propuestos, 0 pendientes de segunda revisión, 0 en disputa, "
+        "1 rechazados)"
+    ) in published["out"]
 
 
 def test_ca2_sin_informe_de_medicion_sale_con_1_y_nombra_el_fichero(
@@ -553,7 +559,7 @@ def test_ca9_sin_referencias_ni_parcelas_ni_palabras_vetadas_y_barrera_del_sink(
         assert _snapshot(site) == before
 
 
-def _fixture_reviews() -> tuple[CandidateReview, ...]:
+def _fixture_reviews() -> CandidateReviewSet:
     from parcel_intel.adapters.curated_candidates import CuratedCandidateReviewFiles
 
     return CuratedCandidateReviewFiles(CURATED_DIR).reviews(INE)
