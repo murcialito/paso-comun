@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:georss="http://www.georss.org/georss" xmlns:gml="http://www.opengis.net/gml" xml:lang="es">
+    <!-- Titulo del feed -->
+    <title>Recintos SIGPAC de COLMENAR DE OREJA (28043)</title>
+    <!-- Vinculo auto-referente a este feed -->
+    <!-- Las rutas no son definitivas pueden cambiar una vez que se ponga en producción el servicio -->
+    <link href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/sigpac.tm.28043.xml" rel="self" type="application/atom+xml" hreflang="es" title="Este documento"/>
+    <!-- En el caso de que este feed existiese en otros idiomas se informaría así, prestar atención a como cambian los valores de hreflang -->  
+    <!-- <link href="https://idem.madrid.org/recursos_cat_geo/Catalogo/atom/dataset_feeds/nombrefichero.en.xml" rel="alternate" type="application/atom+xml" hreflang="en" title="Una versión del documento en inglés"/> -->
+    <!-- Vínculo al feed del servicio -->
+    <link href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/sigpac.tm.28043.xml" rel="up" type="application/atom+xml" hreflang="es" title="Fuente del servicio de descarga"/>  
+    <!-- Como identificador del feed daremos la url del mismo, si por alguna razón la localización de este fichero cambiara el id debería dejarse igual -->
+    <id>https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/sigpac.tm.28043.xml</id>
+    <!-- Derechos de propiedad, restricciones de uso, etc -->
+    <rights>El uso, delimitación gráfica u otros atributos de los recintos que aparecen en el SIGPAC tienen por objeto facilitar al agricultor la cumplimentación de su solicitud de ayudas a la PAC. Cuando el uso que aparece en el SIGPAC sea distinto del uso real, el agricultor debe realizar su solicitud de ayuda en base a este último, el real, debiendo comunicar la incidencia al servicio competente de su Comunidad Autónoma.</rights>
+    <!-- Última actualización de la fuente -->
+    <updated>2025-12-15T15:00:00Z</updated>
+    <!-- Tipos de objetos espaciales del registro de INSPIRE contenido en el conjunto de datos -->
+    <link rel="describedby" href="https://inspire.ec.europa.eu/featureconcept/ExistingLandUseDataSet" type="text/html" title="Conjunto de datos de uso del suelo existente"/>
+    <!-- Información de contacto como mínimo dar nombre de autor y dirección de correo electrónico -->
+    <author> 
+        <name>Dirección General de Agricultura, Ganadería y Alimentación. Comunidad de Madrid</name>
+        <uri>https://www.comunidad.madrid/servicios/medio-rural/sigpac</uri>
+		<email>dgagriculturayganaderia@madrid.org</email>
+    </author>
+    <!-- Una entrada por cada sistema de referencia y formato -->
+    <entry>
+        <!-- CRS --> 
+        <category term="https://www.opengis.net/def/crs/EPSG/0/4258" label="EPSG:4258 (ETRS89 coordenadas geográficas)"/> 
+        <title>Recintos SIGPAC de COLMENAR DE OREJA (28043)|application/x-shapefile| ETRS89 / coordenadas geográficas</title> 
+        <updated>2025-12-15T15:00:00Z</updated>
+        <!-- Como identificador daremos la url del feed seguida del código EPSG del sistema de referencia y el formato -->
+        <id>https://idem.madrid.org/atom/dataset_feeds/sigpac.tm.28043_4258_shp</id>
+        <!-- Indicar la localización del fichero -->
+		<content>Recintos SIGPAC de COLMENAR DE OREJA (28043)</content>
+        <link rel="section" href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/recursos/UsoDelSuelo/spacm_sigpac.tm.28043.zip" type="application/x-shapefile" hreflang="es" title="Recintos SIGPAC de COLMENAR DE OREJA (28043) en formato shape" bbox="27 -19 44 5"/> 
+        <summary type="html">
+            <![CDATA[
+            	<div> 
+                	<div>Archivo ZIP que contiene los Recintos SIGPAC de COLMENAR DE OREJA (28043).Los datos se ofrecen en formato Shape dentro de un fichero comprimido Zip</div>
+                	<div><a href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/recursos/UsoDelSuelo/spacm_sigpac.tm.28043.zip"> Descargar </a></div>
+                	<div><img width="230px" vspace="10" border="1" src="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/img/spacm_sigpac.PNG" alt="UsoDelSuelo" title="sigpac.cm"></div>
+                </div>
+            ]]> 
+        </summary>
+        <georss:polygon>-3.5940496530562434 40.03417645784774 -3.5940496530562434 40.1361111353255 -3.3437852878144554 40.1361111353255 -3.3437852878144554 40.03417645784774 -3.5940496530562434 40.03417645784774</georss:polygon>
+    </entry>
+</feed>

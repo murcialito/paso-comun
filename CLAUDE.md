@@ -77,6 +77,16 @@ uv run python -m parcel_intel.cli.main vias-pecuarias-municipios --sin-red   # s
 # (Colmenar de Oreja) sale «sin montes» y no es fallo. Sin --municipio ni --ambito, el ámbito. Todo o nada: sale con 1 si falta algo en la caché o un límite.
 uv run python -m parcel_intel.cli.main montes-utilidad-publica-municipios [--municipio 28013 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/montes_utilidad_publica]
 
+# Capa INTERNA de recintos SIGPAC por municipio (historia #239, ADR 0069): feed ATOM de servicio → feed del municipio → ZIP Shapefile (los tres en la caché
+# cruda data/raw; la URL del ZIP sale siempre del feed y debe ser de https://idem.comunidad.madrid/), reproyectado de EPSG:4258 a 25830, en
+# data/derived/sigpac/<ine>.geojson. NUNCA se publica (licencia `asumido`, `redistribucion: solo_uso_interno`; `sigpac` no está en publicar-capas ni en el kit).
+# Lista blanca: geometría (con huecos y multipolígonos) y `uso_sigpac`, más `reparado`; ningún otro campo del DBF. El resumen cuenta reparados, con huecos,
+# usos vacíos o desconocidos y descartes por motivo (geometria_vacia, geometria_invalida_no_reparable, registro_borrado). Un municipio que falla no frena el lote
+# y sale con 1 (`FALLO <ine>: …`; con --sin-red dice qué falta: feed de servicio, feed del municipio o ZIP, con su URL); uno sin recintos es «sin recintos».
+# Sin --municipio ni --ambito sale con 1. Para una campaña nueva, borrar a mano sus entradas de la caché (REGISTRY.md).
+uv run python -m parcel_intel.cli.main sigpac-municipios --municipio 28043 [--municipio ...] [--sin-red] [--cache data/raw] [--salida data/derived/sigpac]
+uv run python -m parcel_intel.cli.main sigpac-municipios --ambito
+
 # Zona de servidumbre aproximada de los cauces por municipio (historia #250): colección `watercourse` de IDEE (descarga paginada y cacheada de #257), franja
 # «eje + semianchura + 5 m» (semianchura de `ancho_max`, o `ancho_min`, o 0; se anota en `anchura_usada`), recortada con el límite del IGN, en
 # data/derived/servidumbre_cauces/<ine>.geojson con procedencia (licencia CC BY 4.0, marca «Obra derivada de», método «no es deslinde»). Capa de contexto, no indicio;

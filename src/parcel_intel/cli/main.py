@@ -103,6 +103,10 @@ from parcel_intel.adapters.road_layer_files import (
 from parcel_intel.adapters.road_layer_files.public_utility_forest_writer import (
     layer_to_geojson_text as forest_layer_to_geojson_text,
 )
+from parcel_intel.adapters.road_layer_files.sigpac_writer import (
+    GeoJsonSigpacLayerWriter,
+    SigpacLayerFileError,
+)
 from parcel_intel.adapters.road_layer_files.watercourse_easement_writer import (
     GeoJsonWatercourseEasementLayerWriter,
     WatercourseEasementFileError,
@@ -117,6 +121,8 @@ from parcel_intel.adapters.shapely_geometry import (
     ShapelyLineClipper,
     ShapelyPolygonClipper,
 )
+from parcel_intel.adapters.sigpac import client as sigpac_client
+from parcel_intel.adapters.sigpac.adapter import SigpacEnclosureAdapter
 from parcel_intel.adapters.trail_layers import (
     GeoJsonCadastralRoadWriter,
     GeoJsonPublicUtilityForestLayerReader,
@@ -149,6 +155,9 @@ from parcel_intel.application.build_municipal_public_utility_forest_layers impor
     BuildMunicipalPublicUtilityForestLayersUseCase,
 )
 from parcel_intel.application.build_municipal_road_layers import BuildMunicipalRoadLayersUseCase
+from parcel_intel.application.build_municipal_sigpac_layers import (
+    BuildMunicipalSigpacLayersUseCase,
+)
 from parcel_intel.application.build_municipal_watercourse_easement_layers import (
     BuildMunicipalWatercourseEasementLayersUseCase,
 )
@@ -241,6 +250,7 @@ from parcel_intel.domain.published_layers import (
 from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
+from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
 from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasementLayer
 from parcel_intel.domain.width_signal import MunicipalWidthReport
 from parcel_intel.ports.errors import (
@@ -577,6 +587,74 @@ def _montes_utilidad_publica_municipios(args: argparse.Namespace) -> int:
             continue
         print(_format_forest_layer(layer))
         print(f"  fichero: {path}")
+    return 1 if failed else 0
+
+
+def _format_counts(counts: Mapping[str, int]) -> str:
+    return " ".join(f"{key}={value}" for key, value in counts.items()) or "ninguno"
+
+
+def _format_sigpac_layer(layer: MunicipalSigpacEnclosures) -> str:
+    """Resumen por stdout (historia #239): solo recuentos, nunca un campo del DBF."""
+    provenance = layer.provenance
+    lines = [
+        f"{layer.ine_code} {layer.name}",
+        f"  aviso: {layer.notice}",
+        f"  procedencia: {_format_provenance(provenance)} "
+        f"redistribucion={provenance.redistribution.value}",
+    ]
+    if not layer.enclosures:
+        lines.append("  sin recintos")
+    else:
+        lines.append(
+            f"  recintos: {len(layer.enclosures)} reparados: {layer.repaired_count} "
+            f"con_huecos: {layer.with_holes_count} uso_vacio: {layer.empty_use_count} "
+            f"usos_desconocidos: {_format_counts(layer.unknown_use_counts)}"
+        )
+    discarded = {reason.value: n for reason, n in layer.discarded_counts.items()}
+    lines.append(f"  descartados: {_format_counts(discarded)}")
+    return "\n".join(lines)
+
+
+def build_municipal_sigpac_layers(
+    cache_dir: Path,
+    offline: bool,
+    ine_codes: Sequence[str],
+    http_get: HttpGet = sigpac_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> SigpacLayerBatch:
+    """Composition root de la capa interna de recintos SIGPAC por municipio (historia #239).
+
+    Feeds y ZIP por la caché cruda común (inmutable; la clave es la URL). Con `offline=True`
+    nada llama a la red."""
+    fetcher = CachedRawFetcher(
+        http_get, cache_dir, today, sleep=sleep, min_interval_s=1.0, offline=offline
+    )
+    use_case = BuildMunicipalSigpacLayersUseCase(enclosures=SigpacEnclosureAdapter(fetcher))
+    return use_case.execute(ine_codes)
+
+
+def _sigpac_municipios(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <ine> (repetible) o --ambito", file=sys.stderr)
+        return 1
+    batch = build_municipal_sigpac_layers(args.cache, args.sin_red, codes)
+    writer = GeoJsonSigpacLayerWriter(args.salida)
+    failed = bool(batch.failures)
+    for layer in batch.layers:
+        try:
+            path = writer.write(layer)
+        except (OSError, SigpacLayerFileError) as error:
+            print(f"FALLO {layer.ine_code}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        print(_format_sigpac_layer(layer))
+        print(f"  fichero: {path}")
+    for failure in batch.failures:
+        print(f"FALLO {failure.ine_code}: {failure.reason}", file=sys.stderr)
     return 1 if failed else 0
 
 
@@ -2617,6 +2695,34 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de los ficheros <codigo_ine>.geojson",
     )
     montes_parser.set_defaults(func=_montes_utilidad_publica_municipios)
+
+    sigpac_parser = subparsers.add_parser(
+        "sigpac-municipios",
+        help="Capa INTERNA de recintos SIGPAC por municipio (nunca se publica)",
+    )
+    sigpac_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    sigpac_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    sigpac_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo la caché cruda; falla si falta algo"
+    )
+    sigpac_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    sigpac_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/sigpac"),
+        help="Directorio de los ficheros <codigo_ine>.geojson (capa interna)",
+    )
+    sigpac_parser.set_defaults(func=_sigpac_municipios)
 
     servidumbre_parser = subparsers.add_parser(
         "servidumbre-cauces-municipios",

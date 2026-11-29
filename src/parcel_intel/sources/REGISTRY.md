@@ -1671,3 +1671,25 @@ No hay fuente externa: es entrada humana versionada en git, bajo la guardia de `
 - `curated/candidatos/revisoras.json` (#237, global): `{"revisoras": ["<usuario>", ...], "vigente_desde": "AAAA-MM-DD"}`. Con dos o más revisoras activas, la doble revisión es obligatoria. Sin el fichero, o con menos de dos, rige la transición (vale una sola revisión, «revisión simple»). **El repo no lo tiene todavía**: lo añadirá el fundador en su propia PR cuando haya dos revisoras.
 
 Resolución: con dos aprobaciones vigentes, `aprobado` (`doble`); con dos rechazos, `rechazado` (`doble`); con una y una, `en_disputa` (no se publica y no caduca). La disputa la resuelve una tercera revisión, posterior y con nota, de un desempatador del ADR 0068 (`desempate`). Fixtures sintéticas: `tests/fixtures/candidatos_revision/` (#168) y `tests/fixtures/candidatos_doble/` (#237).
+
+## SIGPAC de la Comunidad de Madrid: implementación de la capa interna (historia #239)
+
+Implementación de la fuente verificada en #216 (sección «SIGPAC de la Comunidad de Madrid», más arriba, que no cambia), ADR 0069. Comando `sigpac-municipios`; capa derivada `data/derived/sigpac/<ine>.geojson` (EPSG:25830, fuera de git), **solo de uso interno**: nunca se publica (`redistribucion: solo_uso_interno`, licencia `asumido`).
+
+- **Feed de dos niveles** (`confirmado`, 2026-11-29): `ds.cm_sigpac.xml` → la entrada con `inspire_dls:spatial_dataset_identifier_code` = `sigpac.<ine>` (título «Recintos SIGPAC de <NOMBRE> (<ine>)») → su `link rel="alternate"` al feed del municipio `dataset_feeds/sigpac.tm.<ine>.xml` → su único `link rel="section"` `type="application/x-shapefile"` al ZIP y su `<updated>`. Los 7 municipios del ámbito están en el feed. El feed de servicio sigue siendo el de #216 (358.671 bytes, sha256 `c289d729…d255f`); el feed de 28043 pesa 4.750 bytes (sha256 `7bf083c2…dcc89`). Fixtures: `tests/fixtures/sigpac/feed_servicio_extracto.xml` (cabecera real y entradas reales de 28013 y 28043, más una entrada sintética) y `feed_municipio_28043.xml` (copia del feed real).
+- **Lista blanca**: geometría y `USO_SIGPAC`. Del DBF solo se leen los descriptores (para el desplazamiento de ese campo), la marca de borrado y los bytes de `USO_SIGPAC`; ningún otro valor se decodifica. Sin `DN_PK`, `POLIGONO`, `PARCELA` ni `RECINTO`. La fixture `recintos_sintetico.zip` (generada por `generar_zip_sintetico.py`) lleva los 20 campos reales y un campo señuelo inventado, y un test comprueba que nada de eso llega a lo escrito.
+- **Huecos y reparación**: anillos horarios exteriores y antihorarios huecos; cada hueco al exterior más pequeño que lo cubre (o, si ninguno lo cubre entero, que contiene su punto representativo); sin anillo horario o con hueco huérfano, todo exterior. Geometría inválida: `make_valid`, solo partes de dimensión 2 y `reparado: true`; si no queda nada, descarte `geometria_invalida_no_reparable`. Forma nula: `geometria_vacia`; registro marcado como borrado: `registro_borrado`. Los usos vacíos o fuera de la tabla de #216 se conservan y se cuentan.
+- **Caché**: los dos feeds y el ZIP en `data/raw` (caché cruda común, clave = URL sin `?`). Es inmutable: para pasar a una campaña nueva hay que **borrar a mano** las entradas del feed de servicio, del feed del municipio y del ZIP (o usar otro `--cache`); si no, se sigue leyendo la campaña cacheada.
+- **Cifras del ámbito** (descarga del 2026-11-29, dato `2025-12-15T15:00:00Z` en los 7; `confirmado`):
+
+| Municipio | sha256 del ZIP | Recintos | Reparados | Con huecos | Uso vacío | Usos fuera de la tabla de #216 | Descartados |
+|---|---|---|---|---|---|---|---|
+| 28013 Aranjuez | `f015d880…7b24f` | 7.132 | 2 | 265 | 0 | ninguno | 0 |
+| 28019 Belmonte de Tajo | `a46f8237…e7479b` | 7.960 | 0 | 91 | 0 | ninguno | 0 |
+| 28043 Colmenar de Oreja | `74dfc29a…04c46f` (el de #216) | 21.633 | 4 | 381 | 0 | ninguno | 0 |
+| 28052 Chinchón | `59812d3e…0f58ff` | 22.730 | 9 | 598 | 0 | ninguno | 0 |
+| 28157 Valdelaguna | `5128d695…a73af6` | 10.807 | 4 | 140 | 0 | `FF` (1) | 0 |
+| 28170 Villaconejos | `62197e20…3f0827` | 6.999 | 0 | 97 | 0 | ninguno | 0 |
+| 28180 Villarejo de Salvanés | `57f451bb…7baf92` | 23.622 | 7 | 311 | 0 | ninguno | 0 |
+
+- La cifra de 28043 coincide con la de #216 (21.633). El código `FF` de Valdelaguna no está en la tabla de #216; su significado no se ha leído en esta pasada (`pendiente`) y #241 decide qué hace con él. El test `[integración]` de CA9 (`test_historia_239.py`, `red`) pasó con la red real el 2026-11-29.
