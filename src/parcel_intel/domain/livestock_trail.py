@@ -28,7 +28,7 @@ LIVESTOCK_TRAIL_TYPE_ROLE: Mapping[str, TrailRole] = MappingProxyType(
 """Los 8 valores reales de `DS_TIPO` observados (REGISTRY.md, hallazgo 1).
 Tabla cerrada: un valor nuevo detiene el lote (ADR 0029) y se añade aquí
 junto con la fixture que lo muestra. `Abrevadero-Descansadero` (historia #283,
-ADR 0072) es el mismo elemento que `Descansadero-Abrevadero` con las palabras al
+ADR 0073) es el mismo elemento que `Descansadero-Abrevadero` con las palabras al
 revés; lo muestran los 4 anejos de Chinchón en
 `tests/fixtures/livestock_trails/wfs_getfeature_bbox_municipio_28052.xml`.
 `Colada-Abrevadero` (solo en 28132, fuera del ámbito) no entra."""

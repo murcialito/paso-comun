@@ -357,7 +357,7 @@ class NormativeCatalogFileError(Exception):
 class LegalWidthCatalogFileError(Exception):
     """El fichero de anchuras legales de un municipio
     (`curated/vias_pecuarias/<ine>/anchuras.json`) existe y no cumple el formato --
-    historia #283, ADR 0072. Se rechaza entero; no equivale a «sin orden localizada»
+    historia #283, ADR 0073. Se rechaza entero; no equivale a «sin orden localizada»
     (`None`). El detalle nombra el campo y la posición («orden 2», «vía 3»); nunca el
     valor rechazado."""
 

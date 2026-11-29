@@ -1,5 +1,5 @@
 """Anchura legal de las vías pecuarias según su orden de clasificación — historia #283,
-ADR 0072.
+ADR 0073.
 
 El dato es la transcripción humana de las órdenes del BOE leídas en #281, curada en git
 (`curated/vias_pecuarias/<ine>/anchuras.json`). La anchura es dato de la orden: no prueba
@@ -352,7 +352,7 @@ def associate_legal_widths(
     trails: Sequence[LivestockTrail],
     catalog: LegalWidthCatalog | None,
 ) -> tuple[tuple[LegalWidthMatch, ...], tuple[LegalWidthUnitRef, ...]]:
-    """Asocia cada tramo de la IDEM del municipio con el dato curado (ADR 0072).
+    """Asocia cada tramo de la IDEM del municipio con el dato curado (ADR 0073).
 
     1. Solo los tramos con `municipality_code` igual, sin repetir `trail_code`.
     2. Sin catálogo, todos `sin_casar` con `REASON_NO_ORDER` (anejos incluidos), sin

@@ -557,7 +557,7 @@ def _format_legal_width_report(report: MunicipalLegalWidthReport) -> str:
 
 
 def _anchuras_legales(args: argparse.Namespace) -> int:
-    """Historia #283 (ADR 0072): asocia la anchura legal curada con los tramos de la IDEM
+    """Historia #283 (ADR 0073): asocia la anchura legal curada con los tramos de la IDEM
     y solo imprime. No escribe nada (ni en `site/` ni en `data/derived/`); sin LLM."""
     codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
     codes.extend(code for code in args.municipio if code not in codes)

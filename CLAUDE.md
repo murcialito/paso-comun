@@ -72,7 +72,7 @@ uv run python -m parcel_intel.cli.main review reject <identifier>
 uv run python -m parcel_intel.cli.main vias-pecuarias-municipios             # descarga y cachea en data/raw
 uv run python -m parcel_intel.cli.main vias-pecuarias-municipios --sin-red   # solo desde la caché
 
-# Anchura legal de las vías pecuarias (historia #283, ADR 0072): lee curated/vias_pecuarias/<ine>/anchuras.json (transcripción de las órdenes
+# Anchura legal de las vías pecuarias (historia #283, ADR 0073): lee curated/vias_pecuarias/<ine>/anchuras.json (transcripción de las órdenes
 # de clasificación del BOE; entrada humana bajo la guardia de curated/**) y la asocia, por nombre normalizado y tramo EXACTOS, con los tramos de la
 # IDEM de la capa de #36 (misma caché cruda). Solo imprime: por municipio, cabecera, `orden curada: sí/no`, recuento casada/ambigua/sin_casar/huerfana/
 # otros_municipios, una línea por tramo (CD_VP, tipo, nombre, tramo, resultado y la anchura con su estado y su orden, el motivo o las candidatas) y las

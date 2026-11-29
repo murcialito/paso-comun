@@ -1,5 +1,5 @@
 """Lectura estricta de la anchura legal curada de las vías pecuarias — historia #283,
-ADR 0072.
+ADR 0073.
 
 `<root>/<ine>/anchuras.json` (por defecto `curated/vias_pecuarias/`) es la transcripción
 humana de las órdenes de clasificación del BOE, versionada en un repo **público**.
