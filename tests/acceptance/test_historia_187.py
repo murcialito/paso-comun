@@ -156,7 +156,7 @@ def test_ca3_carga_por_tipo_de_fuente_ordenada_y_sin_lugar() -> None:
     assert ids == ["sintetica-art-01", "sintetica-art-02", "sintetica-art-10"]
     by_source = catalog.by_source()
     assert list(by_source) == sorted(by_source)
-    assert len(by_source) == 5
+    assert len(by_source) == 6  # seis fuentes desde #221 (minutas)
     vp: SourceKind = "via_pecuaria_oficial"
     vt: SourceKind = "catastro_vt"
     assert [c.citation_id for c in by_source[vp]] == ["sintetica-art-01", "sintetica-art-02"]

@@ -49,7 +49,12 @@ from parcel_intel.ports.errors import (
 from parcel_intel.ports.municipal_boundary import MunicipalBoundaryPort
 
 PARCEL_SIGNAL_SOURCES: frozenset[SourceKind] = frozenset(
-    {"via_pecuaria_oficial", "planimetria_historica", "mtn50_historico"}
+    {
+        "via_pecuaria_oficial",
+        "planimetria_historica",
+        "mtn50_historico",
+        "minuta_mtn50_historica",  # ADR 0066: CUT_METHOD.version no sube
+    }
 )
 """Fuentes a las que se aplica `parcela_no_camino`. Nunca `catastro_vt`, que por
 definición es una parcela de camino."""

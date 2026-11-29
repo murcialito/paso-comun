@@ -12,25 +12,20 @@ ellos. Solo stdlib; ningún dato de titularidad.
 
 import math
 import re
-from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import date, datetime
-from types import MappingProxyType
 from typing import get_args
 
 from parcel_intel.domain.geometry import Geometry, MultiLineGeometry
+from parcel_intel.domain.historic_trail import (
+    HISTORIC_SOURCE_KIND as HISTORIC_SOURCE_KIND,  # una sola tabla (ADR 0066)
+)
 from parcel_intel.domain.historic_trail import HistoricDocumentKind, HistoricTrail
 from parcel_intel.domain.provenance import Provenance
-from parcel_intel.domain.trail import SourceKind
 
 METRIC_SRID = 25830
 
-_UNIT_ID_RE = re.compile(r"[0-9]{4,6}-[wh][0-9]+")
-
-HISTORIC_SOURCE_KIND: Mapping[HistoricDocumentKind, SourceKind] = MappingProxyType(
-    {"planimetria": "planimetria_historica", "mtn50": "mtn50_historico"}
-)
-"""Fuente de trazado (vocabulario de #22) de cada tipo de documento histórico."""
+_UNIT_ID_RE = re.compile(r"c?[0-9]{4,6}-[wh][0-9]+")  # prefijo `c`: minutas (ADR 0066)
 
 
 def _require_date(value: object, field: str) -> None:
@@ -58,7 +53,7 @@ def _check_footprint(footprint: object, unit_id: str) -> None:
 class HistoricUnitCoverage:
     """Zona que cubre una unidad georreferenciada aceptada (ADR 0043)."""
 
-    unit_id: str  # ^[0-9]{4,6}-[wh][0-9]+$
+    unit_id: str  # ^c?[0-9]{4,6}-[wh][0-9]+$
     document_kind: HistoricDocumentKind
     document_date: date
     footprint: Geometry  # un anillo, EPSG:25830 (`unit_footprint`)
@@ -66,7 +61,7 @@ class HistoricUnitCoverage:
 
     def __post_init__(self) -> None:
         if not isinstance(self.unit_id, str) or not _UNIT_ID_RE.fullmatch(self.unit_id):
-            raise ValueError(f"unit_id no cumple ^[0-9]{{4,6}}-[wh][0-9]+$: {self.unit_id!r}")
+            raise ValueError(f"unit_id no cumple ^c?[0-9]{{4,6}}-[wh][0-9]+$: {self.unit_id!r}")
         if self.document_kind not in get_args(HistoricDocumentKind):
             raise ValueError(f"document_kind no reconocido: {self.document_kind!r}")
         _require_date(self.document_date, "document_date")

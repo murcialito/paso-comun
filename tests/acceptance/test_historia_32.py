@@ -445,8 +445,9 @@ def test_ca9_sin_catastro_ni_historico_las_capas_constan_como_ausentes(tmp_path:
         collection = document["properties"]
         assert isinstance(collection, dict)
         capas = {layer["fuente"]: layer for layer in collection["capas"]}
-        assert set(capas) == {VIA, IGN, CATASTRO, "planimetria_historica", "mtn50_historico"}
-        for source in (CATASTRO, "planimetria_historica", "mtn50_historico"):
+        historicas = ("planimetria_historica", "mtn50_historico", "minuta_mtn50_historica")
+        assert set(capas) == {VIA, IGN, CATASTRO, *historicas}  # la minuta desde #221
+        for source in (CATASTRO, *historicas):
             assert capas[source]["estado"] == "ausente"
             assert capas[source]["motivo_ausencia"]
             assert capas[source]["procedencia"] is None

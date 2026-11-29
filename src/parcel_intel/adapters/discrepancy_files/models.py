@@ -25,6 +25,7 @@ SourceKindModel = Literal[
     "ign_red_transporte",
     "planimetria_historica",
     "mtn50_historico",
+    "minuta_mtn50_historica",
 ]
 KindModel = Literal["AUSENTE_EN_FUENTE", "DESPLAZAMIENTO", "SOLAPE"]
 

@@ -139,6 +139,8 @@ LAYER_ROW_LABEL: Mapping[SourceKind, str] = MappingProxyType(
         "catastro_vt": CATASTRO_ROW_LABEL,
         "planimetria_historica": "Planimetría del IGN",
         "mtn50_historico": "MTN50, primera edición (IGN)",
+        # Historia #221 (ADR 0066): rótulo propuesto, a revisar con el fundador.
+        "minuta_mtn50_historica": "Minuta del MTN50 (IGN)",
     }
 )
 ORTHOPHOTO_ROW_LABEL = "Ortofoto {franja}"  # «Ortofoto 1956-1957» … «Ortofoto reciente»
@@ -494,6 +496,7 @@ CONVERGENCE_ROW_SOURCES: tuple[RowSource, ...] = (
     LayerRowSource("catastro_vt"),
     HistoricRowSource("planimetria"),
     HistoricRowSource("mtn50"),
+    HistoricRowSource("minuta_mtn50"),  # historia #221, ADR 0066: tras el MTN50 (§8)
     *(OrthophotoRowSource(slot.name) for slot in COMPARISON_SLOTS),  # orden cronológico de #172
 )
 """Orden fijo de filas (ADR 0054 §8). Una fuente nueva se añade sin mover las demás: un tipo

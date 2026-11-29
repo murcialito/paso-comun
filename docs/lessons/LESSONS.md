@@ -1107,3 +1107,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto e implementación (antes de fijar las capas de entrada, `grep` de los ADR posteriores que redefinen la misma capa).
 - **Lección**: el «siguiente número libre» de ADR se comprueba también contra las PR abiertas (`gh pr list --json files`), no solo contra `docs/adr/` de `main`: el 0064 estaba libre en `main` pero lo ocupaba la PR de #104, y el código del primer intento ya citaba «ADR 0064» en una docena de docstrings.
   - **Aplica a**: implementación (antes de escribir el número del ADR en el código).
+
+## [2026-11-29] Historia #221 — Minutas MTN50 como tipo de documento histórico
+
+- **Lección**: un diseño que enumera «dónde se usa el vocabulario» caduca con las historias que se fusionan mientras espera. El de #221 no nombraba `domain/historic_coverage.py` (#313, con una segunda copia de `HISTORIC_SOURCE_KIND` y su propio patrón de `unit_id`) ni `domain/convergence.py` (#240), cuyo test CA8 ya exigía «todo tipo histórico tiene su fila (#221 no puede añadir uno sin ella)». Antes de ampliar un `Literal`, `grep` de sus valores y de los patrones relacionados (`\[wh\]`) en `src/` **y** de los tests que recorren `get_args` del `Literal`; la segunda copia se sustituye por un alias explícito de la única tabla.
+  - **Aplica a**: arquitecto (al ampliar un `Literal` de dominio, listar en `Toca:` todo lo que lo recorre) | implementación.
+- **Lección**: los ayudantes de test que fijan «una entrada por tipo» a mano (`empty_coverages()` con dos claves) rompen en cascada (unas 30 fallas) en cuanto el tipo gana un valor. Se derivan del `Literal` (`{k: coverage(k) for k in get_args(...)}`) y los tests que cuentan filas se actualizan con el literal nuevo, sin relajarlos.
+  - **Aplica a**: implementación (ayudantes de tests sobre vocabularios cerrados).
+- **Lección**: un test de migración que deja filas del tipo nuevo rompe a otro que revierte sin vaciar tablas (`test_historia_19::test_ca6` llama a `down` sin `db_connection`), porque la reversión de `0007` se niega si hay minutas. Los tests de una migración que bloquea su `down` borran sus filas y vuelven a `up` en un `finally`.
+  - **Aplica a**: implementación (migraciones con `down` que falla ante datos).
+- **Lección**: el oráculo «igual que antes» de un criterio (CA8) se saca ejecutando el comando sobre un `git worktree` de `main` e importando su `src/` con `sys.path.insert` desde un script fuera del repo. Sin eso, `uv run` importa el paquete de la rama y el «antes» sale igual al «después» sin que nada lo delate (se vio porque la salida ya listaba la capa nueva).
+  - **Aplica a**: implementación (criterios de no regresión sobre la salida de un comando).

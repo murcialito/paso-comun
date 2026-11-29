@@ -142,7 +142,7 @@ def test_ca1_compara_cada_par_de_fuentes_y_devuelve_discrepancias_de_14() -> Non
         ("AUSENTE_EN_FUENTE", "via_pecuaria_oficial", "catastro_vt"),
         ("AUSENTE_EN_FUENTE", "via_pecuaria_oficial", "ign_red_transporte"),
     }
-    # Pide las cinco fuentes, en orden canónico, del municipio pedido.
+    # Pide las seis fuentes (la minuta desde #221), en orden canónico, del municipio pedido.
     assert port.requests == [
         (source, MUNICIPALITY)
         for source in sorted(
@@ -152,6 +152,7 @@ def test_ca1_compara_cada_par_de_fuentes_y_devuelve_discrepancias_de_14() -> Non
                 "ign_red_transporte",
                 "planimetria_historica",
                 "mtn50_historico",
+                "minuta_mtn50_historica",
             ]
         )
     ]
