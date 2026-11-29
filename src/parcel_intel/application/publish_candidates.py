@@ -78,6 +78,20 @@ class CandidatePublicationFailure:
 
 
 @dataclass(frozen=True)
+class CandidateReviewCounts:
+    """Recuentos de revisión de un municipio (#244). Solo números: ni tramos ni personas."""
+
+    municipality_code: str
+    simple: int  # aprobados por modalidad
+    double: int
+    tiebreak: int
+    proposed: int
+    pending_second: int
+    disputed: int
+    rejected: int
+
+
+@dataclass(frozen=True)
 class CandidatePublicationResult:
     published: tuple[PublishedFile, ...]  # () si hay cualquier fallo
     failures: tuple[CandidatePublicationFailure, ...]
@@ -85,6 +99,7 @@ class CandidatePublicationResult:
     counts: tuple[tuple[str, int, int, int], ...]  # (ine, aprobados, propuestos, rechazados)
     measurement_texts: tuple[str, ...] = ()  # el resumen publicado (igual en todos)
     with_interval: tuple[tuple[str, int], ...] = ()  # (ine, tramos publicados con intervalo)
+    review_counts: tuple[CandidateReviewCounts, ...] = ()  # por municipio (#244)
 
 
 class _MunicipalityFailed(Exception):
@@ -95,6 +110,20 @@ class _MunicipalityFailed(Exception):
 
 def _pairs(pairs: Sequence[tuple[str, str]]) -> str:
     return ", ".join(f"{candidate_id} {vintage}" for candidate_id, vintage in pairs) or "ninguna"
+
+
+def _review_counts(build: CandidateLayerBuild) -> CandidateReviewCounts:
+    simple, double, tiebreak = build.count_by_mode()
+    return CandidateReviewCounts(
+        municipality_code=build.publication.municipality_code,
+        simple=simple,
+        double=double,
+        tiebreak=tiebreak,
+        proposed=build.proposed,
+        pending_second=build.pending_second,
+        disputed=build.disputed,
+        rejected=build.rejected,
+    )
 
 
 _VERIFIED_CODES = ", ".join(sorted(CANDIDATE_PUBLISHABLE_MUNICIPALITIES))
@@ -138,9 +167,14 @@ class PublishCandidatesUseCase:
         counts = tuple(
             (b.publication.municipality_code, b.approved, b.proposed, b.rejected) for b in builds
         )
+        review_counts = tuple(_review_counts(b) for b in builds)
         if failures:
             return CandidatePublicationResult(
-                published=(), failures=tuple(failures), measurement_error=None, counts=counts
+                published=(),
+                failures=tuple(failures),
+                measurement_error=None,
+                counts=counts,
+                review_counts=review_counts,
             )
         publications: list[CandidateLayerPublication] = [b.publication for b in builds]
         published = self._sink.publish(publications) if publications else ()
@@ -150,6 +184,7 @@ class PublishCandidatesUseCase:
             failures=(),
             measurement_error=None,
             counts=counts,
+            review_counts=review_counts,
             measurement_texts=texts,
             with_interval=tuple(
                 (

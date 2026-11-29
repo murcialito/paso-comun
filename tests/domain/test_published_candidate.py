@@ -449,3 +449,17 @@ def test_public_candidate_ids_sufijo_de_colision_por_orden() -> None:
     ids = public_candidate_ids([first, twin])
     base = public_candidate_id(first)
     assert ids == {first.candidate_id: base, twin.candidate_id: f"{base}-2"}
+
+
+def test_la_transicion_publica_en_simple_y_cuenta_por_modalidad() -> None:
+    build = _layer(list(generar.candidates().values()), [generar.candidates()["aprobado"]])
+    assert [i.review_mode for i in build.publication.content.items] == ["simple"]
+    assert build.count_by_mode() == (1, 0, 0)
+    assert (build.pending_second, build.disputed) == (0, 0)
+
+
+def test_modalidad_de_revision_fuera_del_conjunto_no_se_construye() -> None:
+    build = _layer([generar.candidates()["aprobado"]])
+    item = build.publication.content.items[0]
+    with pytest.raises(ValueError, match="modalidad"):
+        dataclasses.replace(item, review_mode="otra")  # type: ignore[arg-type]

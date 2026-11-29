@@ -988,7 +988,7 @@ function panelDe(doc) {
   return panel;
 }
 
-function nodoDe(propiedades, comparacion = null) {
+function nodoDe(propiedades, comparacion = null, revision = null) {
   const doc = documentoFalso();
   const vista = crearVista(doc, CONFIG.textos);
   vista.abrirFicha({
@@ -998,6 +998,7 @@ function nodoDe(propiedades, comparacion = null) {
     nombreCapa: "Indicio a verificar",
     ficha: fichaIndicio(propiedades, CONFIG),
     comparacion,
+    revision,
   });
   return panelDe(doc);
 }
@@ -1950,7 +1951,7 @@ test("H178 CA4: huecos, franjas omitidas y nota de quién sirve las imágenes, c
 
 test("H178 CA5: un tramo sin imagenes_comparacion, o con un campo roto, se ve como antes y sin error", async () => {
   // #185: se compara el cuerpo de la ficha (la cabecera lleva la etiqueta en los dos casos).
-  const cuerpoDe = (props) => nodoDe(props).children[2];
+  const cuerpoDe = (props) => nodoDe(props, null, CONFIG.textos.marcasRevision[props.revision] ?? null).children[2];
   const antes = cuerpoDe(SIN_IMG).textContent;
   const ficha = await fichaPulsada(PUBLICADO_IMG, copia(SIN_IMG));
   assert.equal(ficha.textContent, antes);
@@ -2939,4 +2940,71 @@ test("H226 CA6: la capa activa se dibuja con relleno tenue y contorno propio, si
     }
     assert.ok(est[tema].montesUtilidadPublica.normal.halo.opacity <= 0.5, "halo discreto");
   }
+});
+
+// --- Historia #244: marca de revisión por tramo --------------------------------------------
+
+const MARCAS_244 = {
+  simple: "Revisión simple: aprobado por una persona.",
+  doble: "Doble revisión: aprobado por dos personas de forma independiente.",
+  desempate: "Revisión con desempate: dos revisoras discreparon y una tercera decidió.",
+};
+
+test("H244 CA8: la ficha muestra la marca aprobada de cada modalidad, con textContent", async () => {
+  assert.deepEqual({ ...CONFIG.textos.marcasRevision }, MARCAS_244);
+  const publicado = copia(PUBLICADO);
+  const modos = ["simple", "doble", "desempate"];
+  publicado.features.forEach((f, i) => {
+    f.properties.revision = modos[i];
+  });
+  const { cargar } = cargadorCandidatos(publicado);
+  const { mapa, vista } = await iniciado(cargar);
+  const dibujada = mapa.r.anadidas.find((a) => a.id === "candidatos");
+  assert.equal(dibujada.geojson.features.length, 3);
+  publicado.features.forEach((f, i) => {
+    dibujada.opciones.alPulsar(f.properties, f.id);
+    assert.equal(vista.ficha.revision, MARCAS_244[modos[i]]);
+    // La vista real la pinta como texto, nunca como HTML.
+    const doc = documentoFalso();
+    crearVista(doc, CONFIG.textos).abrirFicha({
+      tipo: "candidato",
+      capaId: "candidatos",
+      id: f.id,
+      nombreCapa: "Tramos",
+      ficha: fichaIndicio(f.properties, CONFIG),
+      comparacion: null,
+      revision: "<b>x</b> " + MARCAS_244[modos[i]],
+    });
+    assert.ok(panelDe(doc).textContent.includes("<b>x</b> " + MARCAS_244[modos[i]]));
+  });
+});
+
+test("H244 CA8: sin modalidad o con un valor desconocido el tramo no se pinta y se registra", async () => {
+  const publicado = copia(PUBLICADO);
+  delete publicado.features[0].properties.revision;
+  publicado.features[1].properties.revision = "triple";
+  publicado.features[2].properties.revision = ["simple"];
+  const { cargar } = cargadorCandidatos(publicado);
+  const original = console.error;
+  const registrados = [];
+  console.error = (...args) => registrados.push(args.join(" "));
+  try {
+    const { mapa, vista } = await iniciado(cargar);
+    const dibujada = mapa.r.anadidas.find((a) => a.id === "candidatos");
+    assert.ok(!dibujada || dibujada.geojson.features.length === 0, "ningún tramo se pinta");
+    assert.notEqual(vista.estados.candidatos, "ok");
+  } finally {
+    console.error = original;
+  }
+  assert.equal(registrados.length, 3);
+  assert.ok(registrados.every((r) => !r.includes("triple")), "no repite el valor rechazado");
+});
+
+test("H244 CA9: el visor muestra la frase de colección tal cual, sin «una persona»", async () => {
+  const { cargar } = cargadorCandidatos(copia(PUBLICADO));
+  const { vista } = await iniciado(cargar);
+  assert.equal(
+    vista.resumenes.candidatos.revisadoAMano,
+    "Revisado a mano: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; la marca de cada tramo dice cuántas.",
+  );
 });

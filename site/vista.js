@@ -509,7 +509,13 @@ export function crearVista(documento, textos) {
 
   // Cuerpo de la ficha de un indicio o tramo (historias #95, #171, #185). Primero el resumen
   // (texto validado, confianza y aviso, que nunca se pliega); después el detalle plegable.
-  function nodoFichaIndicio(ficha, comparacion = null, convergencia = null, desaparicion = null) {
+  function nodoFichaIndicio(
+    ficha,
+    comparacion = null,
+    convergencia = null,
+    desaparicion = null,
+    revision = null,
+  ) {
     const nodo = crear("div", "ficha ficha-indicio");
     if (!ficha.disponible) {
       nodo.appendChild(parrafo("", textos.fichaNoDisponible));
@@ -527,6 +533,8 @@ export function crearVista(documento, textos) {
     if (ficha.avisoOmision !== null) nodo.appendChild(parrafo("ficha-aviso", ficha.avisoOmision));
     // Intervalo de desaparición (#254): tras el texto y el aviso, antes de las imágenes.
     if (desaparicion !== null) nodo.appendChild(nodoDesaparicion(desaparicion));
+    // Marca de revisión del tramo (#244): una frase fija, con textContent.
+    if (revision !== null) nodo.appendChild(parrafo("ficha-revision", revision));
     nodo.appendChild(nodoAcciones());
     if (convergencia !== null) nodo.appendChild(nodoConvergencia(convergencia));
     if (comparacion !== null) nodo.appendChild(nodoComparacion(comparacion));
@@ -559,6 +567,7 @@ export function crearVista(documento, textos) {
         modelo.comparacion,
         modelo.convergencia ?? null,
         modelo.desaparicion ?? null,
+        modelo.revision ?? null,
       );
     }
     porId("ficha-titulo").textContent = titulo;

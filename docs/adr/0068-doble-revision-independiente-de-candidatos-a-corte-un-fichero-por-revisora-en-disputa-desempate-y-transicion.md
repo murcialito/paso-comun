@@ -88,6 +88,14 @@ No bloquean; cambiarlas solo exige tocar este ADR y sus tests.
   candidato fallan nombrando el `candidate_id` y `reviewed_by`; si no comparten candidato, fallan con
   «dos ficheros de la misma revisora» y la ruta del directorio.
 
+### Publicación (#244)
+
+`publicar-candidatos` no cambia de regla: solo sale lo que `CandidateReviewState.approved()` devuelve
+resuelto. Se añade la marca pública por tramo (`revision`: `simple`, `doble` o `desempate`, con las frases
+del ADR 0048, enmienda de #244) y el comando cuenta aparte los candidatos pendientes de segunda revisión
+(una sola revisión decisiva con doble revisión obligatoria) y los `en_disputa`; ninguno hace fallar el
+municipio ni sale en el fichero. Los recuentos por modalidad no identifican tramos ni personas.
+
 ## Consecuencias
 
 - Los ficheros por revisora son públicos, como `revision.json`: dicen quién revisó qué y cuándo, nunca

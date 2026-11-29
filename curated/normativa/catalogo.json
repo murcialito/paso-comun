@@ -1,5 +1,74 @@
 {
-  "version": 1,
-  "huella_catalogo": "f9320d3a08e783a247b3847acec7e77ec3b5d5288c7e2375c2114300c0cc55ad",
-  "citas": []
+  "version": 2,
+  "huella_catalogo": "0b5fb68c44cd039f685202dc4e0ca969d5d038aa4bfeaab05bb49a87ab6b4a22",
+  "citas": [
+    {
+      "id": "ley-3-1995-art-02",
+      "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+      "identificador": "BOE-A-1995-7241",
+      "articulo": "Artículo 2. Naturaleza jurídica de las vías pecuarias",
+      "fecha_norma": "1995-03-23",
+      "ultima_actualizacion": "2009-12-23",
+      "texto": "Las vías pecuarias son bienes de dominio público de las Comunidades Autónomas y, en consecuencia, inalineables, imprescriptibles e inembargables.",
+      "texto_sha256": "1f6e0e2ede4a62c7bd622d39fca9e529b2ef8c0f3e71c35e44f76eb9af6f941e",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a2",
+      "consultado": "2026-11-28",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 2,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-3-1995-art-07",
+      "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+      "identificador": "BOE-A-1995-7241",
+      "articulo": "Artículo 7. Acto de clasificación",
+      "fecha_norma": "1995-03-23",
+      "ultima_actualizacion": "2009-12-23",
+      "texto": "La clasificación es el acto administrativo de carácter declarativo en virtud del cual se determina la existencia, anchura, trazado y demás características físicas generales de cada vía pecuaria.",
+      "texto_sha256": "62e7017070bf1112566df151c61c867a1921888579840bcd648b28302ea6f02d",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a7",
+      "consultado": "2026-11-28",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 2,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-3-1995-art-08",
+      "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+      "identificador": "BOE-A-1995-7241",
+      "articulo": "Artículo 8. Deslinde",
+      "fecha_norma": "1995-03-23",
+      "ultima_actualizacion": "2009-12-23",
+      "texto": "1. El deslinde es el acto administrativo por el que se definen los límites de las vías pecuarias de conformidad con lo establecido en el acto de la clasificación.\n2. El expediente de deslinde incluirá necesariamente la relación de ocupaciones, intrusiones y colindancias.\n3. El deslinde aprobado declara la posesión y la titularidad demanial a favor de la Comunidad Autónoma, dando lugar al amojonamiento y sin que las inscripciones del Registro de la Propiedad puedan prevalecer frente a la naturaleza demanial de los bienes deslindados.\n4. La resolución de aprobación del deslinde será título suficiente para rectificar, en la forma y condiciones que se determinen reglamentariamente, las situaciones jurídicas registrales contradictorias con el deslinde. Dicha resolución será título suficiente para que la Comunidad Autónoma proceda a la inmatriculación de los bienes de dominio público cuando lo estime conveniente. En todo caso, quienes se consideren afectados por la resolución aprobatoria del deslinde podrán ejercitar las acciones que estimen pertinentes en defensa de sus derechos y solicitar la anotación preventiva de la correspondiente reclamación judicial.\n5. Cuando los interesados en un expediente de deslinde aporten títulos inscritos en el Registro de la Propiedad sobre terrenos que pudieran resultar incluidos en el dominio público, el órgano que tramite dicho expediente lo pondrá en conocimiento del Registrador a fin de que por éste se practique la anotación marginal preventiva de esa circunstancia.\n6. Las acciones civiles sobre derechos relativos a terrenos incluidos en el dominio público deslindado prescriben a los cinco años, computados a partir de la fecha de la aprobación del deslinde.\n7. En el procedimiento se dará audiencia al Ayuntamiento correspondiente, a los propietarios colindantes, previa notificación, y a las organizaciones o colectivos interesados cuyo fin sea la defensa del medio ambiente.",
+      "texto_sha256": "1f3bb4efcb19fa76738d90d8bb38a74dd2411d02923cd93a59ddbcf097c51d24",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a8",
+      "consultado": "2026-11-28",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 2,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-8-1998-art-03",
+      "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOE-A-1998-20648",
+      "articulo": "Artículo 3. Naturaleza jurídica",
+      "fecha_norma": "1998-06-15",
+      "ultima_actualizacion": "2026-06-15",
+      "texto": "Las vías pecuarias cuyo itinerario discurre por el ámbito territorial de la Comunidad de Madrid son bienes de dominio público de esta Comunidad y, en consecuencia, inalienables, imprescriptibles e inembargables.",
+      "texto_sha256": "100a22ba7dea6e95c3cd826e41ad6ac6e90877ed27f88c6285aa0974e04b0150",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a3",
+      "consultado": "2026-11-28",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 2,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    }
+  ]
 }

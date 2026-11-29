@@ -391,6 +391,14 @@ export function resumenMedicion(propiedadesColeccion) {
   return { frases: [...frases], revisadoAMano: p.revisado_a_mano };
 }
 
+// Marca de revisión de un tramo (historia #244): el texto aprobado de su modalidad, o `null` si
+// falta o no es un valor conocido (el visor falla cerrado: ese tramo no se pinta).
+export function marcaRevision(propiedades, config) {
+  const valor = propiedades?.revision;
+  const marcas = config.textos.marcasRevision;
+  return typeof valor === "string" && Object.hasOwn(marcas, valor) ? marcas[valor] : null;
+}
+
 export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnlace }) {
   const estado = {
     municipios: [],
@@ -457,6 +465,15 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
     if (!esFeatureCollection(json)) throw new Error("no es un FeatureCollection");
     // Sin medición no se enseña ningún tramo: la capa va a error (CA4 de #171).
     const resumen = esCandidato(capa) ? resumenMedicion(json.properties) : null;
+    // Sin una modalidad conocida el tramo no se pinta y se registra el error (CA8 de #244).
+    if (esCandidato(capa)) {
+      const validos = json.features.filter((f) => {
+        if (marcaRevision(f?.properties, config) !== null) return true;
+        console.error(`Tramo ${String(f?.id)} sin modalidad de revisión válida: no se muestra`);
+        return false;
+      });
+      return { json: { ...json, features: validos }, resumen };
+    }
     return { json, resumen };
   }
 
@@ -474,6 +491,7 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
         comparacion: esCandidato(capa) ? fichaComparacion(propiedades, notas, config) : null,
         convergencia: fichaConvergencia(propiedades),
         desaparicion: fichaDesaparicion(propiedades),
+        revision: esCandidato(capa) ? marcaRevision(propiedades, config) : null,
       };
     }
     return {
