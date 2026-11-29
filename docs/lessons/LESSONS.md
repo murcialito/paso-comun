@@ -1099,6 +1099,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (ADR con test de lenguaje).
 - **Lección**: una cifra que da el fundador («buzón incluido con el dominio») y que la página primaria no recoge (OVH lista Zimbra Starter a 0,30 €/mes + IVA) se usa con su salvedad: entra en la tabla la cifra de la página con su URL, y lo del fundador va en «No verificado».
   - **Aplica a**: implementación y arquitecto (CA de «cada cifra con su fuente primaria»).
+
 ## [2026-11-29] Historia #253 — Intervalo de desaparición en la ficha publicada
 
 - **Lección**: `build_candidate_layer` recibe el `CandidateReviewState`, no el informe de candidatos, así que no podía llamar a `reconcile_observations(report, …)`. En vez de cambiar la firma de #252 (y sus tests), se extrajo `reconcile_candidate_observations(código, candidatos, …)` y la antigua delega en ella. Un parámetro nuevo con valor por defecto (`observations=()`) mantiene los tests de #170 y #172 sin tocar y la salida idéntica byte a byte.
