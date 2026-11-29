@@ -175,15 +175,23 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
     raiz = _arbol()
     titulos = _titulos_config()
     # #171 añade la cuarta capa, «candidatos».
-    assert set(titulos) == {"vias_pecuarias", "camino_actual", "discrepancias", "candidatos"}
+    # #226 añade la quinta, «montes_utilidad_publica».
+    assert set(titulos) == {
+        "vias_pecuarias",
+        "camino_actual",
+        "montes_utilidad_publica",
+        "discrepancias",
+        "candidatos",
+    }
     familias = {
         "vias_pecuarias": "vias",
         "camino_actual": "camino",
         "discrepancias": "indicio",
         "candidatos": "candidato",
+        "montes_utilidad_publica": "monte",
     }
     capas = _buscar(raiz, "li", "pc-capa")
-    assert len(capas) == 4
+    assert len(capas) == 5
     visto = []
     for li in capas:
         filas = [h for h in li.hijos if h.tag == "label"]
@@ -226,14 +234,20 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
                 assert nivel in item.contenido().lower()
         else:
             assert niveles == []
-    assert visto == ["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]
+    assert visto == [
+        "vias_pecuarias",
+        "camino_actual",
+        "montes_utilidad_publica",
+        "discrepancias",
+        "candidatos",
+    ]
     html = INDEX.read_text(encoding="utf-8")
     assert "historico" not in html.lower() and "histórico" not in html.lower()
     # Controles nativos con su <label for> (#85 CA15). #185: buscador, cuatro interruptores y
     # dos fondos; los botones son <button type="button"> con texto o aria-label.
     nativos = ("select", "input", "textarea")
     controles = [n for n in raiz.descendientes() if n.tag in nativos]
-    assert len(controles) == 7
+    assert len(controles) == 8  # #226: interruptor de montes de utilidad pública
     etiquetas = {n.attrs.get("for") for n in _buscar(raiz, "label")}
     for c in controles:
         assert c.attrs.get("id") in etiquetas

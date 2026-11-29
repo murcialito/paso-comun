@@ -171,6 +171,8 @@ legend { padding: 0; font-size: var(--text-xs); font-weight: var(--weight-bold);
 .pc-muestra--vias .l { stroke: var(--capa-vias); stroke-width: 6; }
 .pc-muestra--camino .h { stroke: var(--capa-camino-halo); stroke-opacity: 0.75; stroke-width: 5.5; stroke-linecap: round; }
 .pc-muestra--camino .l { stroke: var(--capa-camino); stroke-width: 2.5; stroke-linecap: round; }
+.pc-muestra--monte .h { stroke: var(--capa-monte-halo); stroke-opacity: 0.4; stroke-width: 6; stroke-linecap: round; }
+.pc-muestra--monte .l { stroke: var(--capa-monte); stroke-width: 2; stroke-linecap: round; }
 .pc-muestra--indicio .h, .pc-muestra--indicio .l { stroke-linecap: round; }
 .pc-muestra--indicio .h { stroke: var(--capa-indicio-halo); }
 .pc-muestra--indicio .l { stroke: var(--capa-indicio); }
