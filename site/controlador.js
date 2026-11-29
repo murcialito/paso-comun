@@ -169,6 +169,8 @@ export function fichaDe(capa, propiedades) {
     if (typeof codigo === "string" && codigo.trim() !== "") ficha.codigo = codigo.trim();
     else if (typeof codigo === "number" && Number.isFinite(codigo)) ficha.codigo = String(codigo);
   }
+  // Historia #355: texto aprobado de la ficha, de la configuración y no del dato.
+  if (typeof capa.textoFicha === "string" && capa.textoFicha.trim() !== "") ficha.texto = capa.textoFicha;
   return ficha;
 }
 

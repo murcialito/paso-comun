@@ -14,6 +14,7 @@ export const CLAVES = Object.freeze([
   "indicioAlta",
   "candidato",
   "montesUtilidadPublica",
+  "servidumbreCauces",
 ]);
 
 const ESTADOS = Object.freeze(["normal", "hover", "seleccionado"]);
@@ -43,6 +44,9 @@ const claro = {
   // Montes de utilidad pública (historia #226): capa de contexto, no indicio. Contorno verde fino y
   // continuo con relleno tenue y halo discreto; sin punteado.
   montesUtilidadPublica: { color: "#3c8d4f", weight: 2, opacity: 0.95, dashArray: null, lineCap: "round", halo: { color: "#0f1f13", extra: 2, opacity: 0.4 } },
+  // Zona de servidumbre aproximada de los cauces (historia #355): contexto, la más fina de todas.
+  // Gris azulado apagado, continuo, con relleno tenue; ni punteado ni raya.
+  servidumbreCauces: { color: "#5b7f95", weight: 1.5, opacity: 0.9, dashArray: null, lineCap: "round", halo: { color: "#101a20", extra: 2, opacity: 0.35 } },
 };
 
 // Modo oscuro: la ortofoto se atenúa por CSS; las líneas suben un punto de luminosidad.
@@ -53,6 +57,7 @@ oscuro.trazadoHistorico.color = "#edb9dd";
 for (const clave of ["indicioBaja", "indicioMedia", "indicioAlta"]) oscuro[clave].color = "#7cc8f0";
 oscuro.candidato.color = "#f08a3a";
 oscuro.montesUtilidadPublica.color = "#6fc185";
+oscuro.servidumbreCauces.color = "#9dbfd3";
 
 export const BASE = congelar({
   claro,
@@ -64,6 +69,7 @@ export const BASE = congelar({
 export const RELLENO = congelar({
   viasPecuarias: 0.15,
   montesUtilidadPublica: 0.12,
+  servidumbreCauces: 0.1,
   indicioBaja: 0.1,
   indicioMedia: 0.1,
   indicioAlta: 0.1,

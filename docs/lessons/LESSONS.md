@@ -1235,3 +1235,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto (citar la página de cada hecho) | implementación (contrastar cada hecho con el documento primario antes de registrarlo).
 - **Lección**: `uv run pytest -m acceptance` escrito tal cual ya no cabe en el límite de 30 minutos de una llamada de Bash del agente, porque incluye los `[integración]`/`red` contra servicios en vivo (lección de #83). Se ejecuta `-m "acceptance and not integration"` y se dice en la PR que la forma literal se cortó por tiempo.
   - **Aplica a**: implementación (paso 6 del desarrollador).
+## [2026-11-29] Historia #355 — una capa nueva del visor toca más tests de los que nombra la issue
+
+- **Lección**: añadir una capa al visor rompe, además de `test_historia_85`, los recuentos de `test_historia_165` (reglas `.pc-muestra--*`), `test_historia_166` (`<li>` del panel, controles nativos) y la copia fiel `site/css/tokens.css` ↔ `docs/design-system/site/css/tokens.css` (`test_historia_114` CA4: se editan a la vez). Si un test de la capa anterior (#226) compara con `deepEqual` las capas con `ocultarSiAusente`, hay que ajustarlo mínimamente (filtrar por su id): «sin cambios» no es posible con una segunda capa que use la misma bandera.
+  - **Aplica a**: arquitecto (`Toca:`), implementación.
+- **Lección**: en Actions `cp`, `sed -i` y las redirecciones se deniegan: usa `Edit`/`Write`. No hay navegador: el aspecto real de la capa (colores, muestra del panel) no se ha visto.
+  - **Aplica a**: implementación.
+## [2026-11-29] Historia #367 — plazos de conservación con meses de calendario
+
+- **Lección**: «3 meses desde la recepción» se calcula como mes de calendario con el día recortado al último del mes de llegada (30 nov → 28 feb; en bisiesto, 29), no con `timedelta`. Y un aviso `caducado` parte del día de vencimiento, no del día en que el lote lo marcó: si no, un lote tardío alarga la conservación de foto y contacto.
+  - **Aplica a**: implementación (plazos del ADR 0058; #368 y el proceso por lotes de borrado deben usar `retention_deadlines`).
