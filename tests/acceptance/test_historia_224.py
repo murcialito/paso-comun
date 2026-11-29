@@ -22,7 +22,7 @@ import sys
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
-from typing import Any
+from typing import Any, Final
 
 import pytest
 from shapely.geometry import Polygon, shape
@@ -48,7 +48,7 @@ pytestmark = pytest.mark.acceptance
 ROOT = Path(__file__).resolve().parents[2]
 SITE = ROOT / "site"
 SITE_INDEX_HTML = SITE / "index.html"
-LAYER = "montes_utilidad_publica"
+LAYER: Final = "montes_utilidad_publica"
 D1 = date(2026, 11, 27)
 ATTRIBUTION = "CC BY 4.0 Comunidad de Madrid"
 NOTICE_TEXT = "cartografía informativa del catálogo de montes de utilidad pública"

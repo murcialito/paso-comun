@@ -395,6 +395,9 @@ def _comprobar_datos(datos: Path) -> None:
         permitidas = _INDICIO_PROPS if geojson.parent.name == "discrepancias" else _FEATURE_PROPS
         if geojson.name == "cobertura.geojson":
             permitidas = {"ine", "nombre"}  # historia #185: contorno de cada municipio cubierto
+        if geojson.parent.name == "montes_utilidad_publica":
+            # historia #224: lista blanca de la capa de montes (sin titularidad ni área)
+            permitidas = {"codigo_monte", "nombre", "fecha_dato", "procedencia"}
         for feature in coleccion["features"]:
             assert set(feature["properties"]) <= permitidas, geojson
         for clave in re.findall(r'"([^"]+)"\s*:', geojson.read_text(encoding="utf-8")):
