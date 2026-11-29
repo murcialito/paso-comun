@@ -1188,6 +1188,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un test que compara la ficha de un tramo con «cómo se veía antes» (`H178 CA5`) debe pasar al render de referencia el mismo campo nuevo del modelo (`revision`), o falla por un párrafo que ahora sí sale.
   - **Aplica a**: implementación (tests del visor).
 
+## [2026-11-29] Historia #283 — Anchura legal curada de las vías pecuarias
+
+- **Lección**: un comentario del fundador posterior al diseño puede pedir algo que el diseño no recoge (aquí, la categoría «sobrante/innecesaria» por tramo, del 28-11, frente a un diseño fechado el 27-11). Antes de ampliar un formato cerrado por cuenta propia, comprobar en la fuente primaria si el caso existe en los datos de la historia: en la imagen de las cuatro órdenes, todas las vías van bajo «Vías pecuarias necesarias», así que el campo no tenía ningún valor real que guardar. Se deja escrito en el ADR y en la PR, con lo comprobado, y se propone como historia aparte en vez de inventar un campo.
+  - **Aplica a**: implementación (comparar fechas de comentarios y diseño; leer la issue entera) | refinador y arquitecto (al refinar, citar los comentarios posteriores que cambian el diseño o decir por qué no entran).
+- **Lección**: una regla «ningún texto del módulo dice X» se prueba sobre el código fuente de cada módulo nuevo y sobre la salida real del comando, no solo sobre la función que redacta. Los docstrings también cuentan: el borrador del ADR usaba la palabra prohibida para explicar que no se usa, y copiarlo al docstring habría roto el test.
+  - **Aplica a**: implementación | revisión (tests de vocabulario prohibido).
+
 ## [2026-11-29] Tests — sistemas de ficheros que no distinguen mayúsculas
 
 - **Lección**: un test que crea dos ficheros cuyo nombre solo cambia en mayúsculas (`revisora-a.json` y `Revisora-A.json`) solo vale en un disco que las distingue (Linux, el CI). En macOS (APFS por defecto) el segundo sobrescribe al primero y el test falla con otro error. Esos tests comprueban antes el disco con una sonda (`x` frente a `X`) y se saltan con el motivo si no las distingue. Para comprobar que siguen pasando en local, se crea un volumen temporal con `hdiutil create -fs "Case-sensitive APFS"` y se usa como `--basetemp`.
