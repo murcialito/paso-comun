@@ -1241,3 +1241,17 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto (`Toca:`), implementación.
 - **Lección**: en Actions `cp`, `sed -i` y las redirecciones se deniegan: usa `Edit`/`Write`. No hay navegador: el aspecto real de la capa (colores, muestra del panel) no se ha visto.
   - **Aplica a**: implementación.
+## [2026-11-29] Historia #367 — plazos de conservación con meses de calendario
+
+- **Lección**: «3 meses desde la recepción» se calcula como mes de calendario con el día recortado al último del mes de llegada (30 nov → 28 feb; en bisiesto, 29), no con `timedelta`. Y un aviso `caducado` parte del día de vencimiento, no del día en que el lote lo marcó: si no, un lote tardío alarga la conservación de foto y contacto.
+  - **Aplica a**: implementación (plazos del ADR 0058; #368 y el proceso por lotes de borrado deben usar `retention_deadlines`).
+## [2026-11-29] Historia #307 — hojas de renovación: PDF, Pillow y datum
+
+- **Lección**: un contrato de import-linter de tipo `forbidden` es transitivo: prohibir `PIL` a `parcel_intel.cli` falla porque `cli → adapters → PIL`. Para «solo en los adapters» hace falta `allow_indirect_imports = true`, que deja contado solo el import directo.
+  - **Aplica a**: arquitecto, implementación (cualquier librería de terceros que deba quedar confinada en `adapters/`).
+- **Lección**: un localizador que devuelve siempre «el mejor candidato» no distingue un cruce de una línea sola; el umbral de respuesta debe estar dentro del localizador (`None` bajo el mínimo), no en quien lo llama. Y la expresión `/Length N` de un PDF necesita `(?![0-9])` tras el número, o `66 0 R` se lee como longitud 6.
+  - **Aplica a**: implementación (#308 llama al localizador con `min_score` de `DetectionParams`: se pasa al construir `PdfSheetRasterAdapter`).
+- **Lección**: el número del ADR «siguiente libre» puede estar ya cogido por la rama de otra PR abierta (#368 usa el 0073). Mira `git ls-tree` de las ramas `claude/historia-*` antes de elegirlo y vuelve a comprobarlo al fusionar `main`.
+  - **Aplica a**: implementación.
+- **Lección**: en Actions `sed -i`, las redirecciones y `mkdir` fuera de lo permitido se deniegan; para ficheros de apoyo usa `Edit`/`Write`, y para scripts cortos `uv run python - <<'EOF'`.
+  - **Aplica a**: implementación.
