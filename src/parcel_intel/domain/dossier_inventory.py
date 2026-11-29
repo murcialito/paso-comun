@@ -9,7 +9,7 @@ calificación jurídica y le toca al ayuntamiento (ADR 0070).
 
 El dominio recibe todo calculado salvo lo geométrico simple sobre el trazado en
 EPSG:25830 (longitud, inicio y fin). Las conexiones con capas (#292) y la anchura oficial
-(#290) entran ya redactadas. El código de inventario (#288) entra como texto; su formato
+(#290, ADR 0077) entran ya redactadas. El código de inventario (#288) entra como texto; su formato
 y su prefijo los comprueba `Dossier`, que conoce el municipio.
 
 Textos fijos: propuestos por el arquitecto y aprobados por el fundador el 2026-11-29
@@ -23,6 +23,7 @@ motivo, nunca el valor rechazado (lección de #168).
 
 import hashlib
 import math
+import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal
@@ -178,22 +179,122 @@ class InventoryConnection:
             raise InvalidDossierError("inventario: conexión", "con palabras vetadas")
 
 
-@dataclass(frozen=True)
-class InventoryWidth:
-    """Anchura oficial citada (contrato ORIENTATIVO para #290, que puede ampliarlo en su PR
-    y anotarlo en el ADR 0070). Sin filtro de palabras vetadas: puede ser un literal."""
+InventoryWidthSource = Literal["orden", "ley"]
+INVENTORY_WIDTH_SOURCES: tuple[InventoryWidthSource, ...] = ("orden", "ley")
+MAX_INVENTORY_WIDTH_VALUES = 6
+"""Tope de anchuras de una vía; más hace fallar el cálculo, nunca se recorta (#290)."""
 
+_BOE_ID_IN_TEXT_RE = re.compile(r"BOE-A-\d{4}-\d+")
+_DOT_DECIMAL_RE = re.compile(r"\d\.\d")
+_LONG_DECIMAL_RE = re.compile(r",\d{3}")
+
+
+def _check_figures(value: str, field: str) -> None:
+    """Cifras con coma decimal y sin más de dos decimales (CA10 de #290)."""
+    if _DOT_DECIMAL_RE.search(value):
+        raise InvalidDossierError(field, "cifra con punto decimal")
+    if _LONG_DECIMAL_RE.search(value):
+        raise InvalidDossierError(field, "cifra con más de dos decimales")
+
+
+@dataclass(frozen=True)
+class InventoryWidthValue:
+    """Una anchura citada con su fuente (historia #290, ADR 0077; sustituye al contrato
+    orientativo de ADR 0070 §5).
+
+    - `orden`: `text` es `describe_legal_width` (con «Tramo n de la orden: » delante si la
+      orden da anchuras por tramo) y lleva el identificador BOE de la orden; sin `quote`.
+    - `ley`: `text` es el texto fijo que dice que es el máximo de la ley para el tipo, no la
+      anchura del tramo; `quote` es la línea literal del art. 4 (sin filtro de palabras
+      vetadas: es literal), la única que lleva la cifra.
+
+    `attribution` (≥ 1 línea): ficha, PDF y condiciones del BOE, o la cita del catálogo."""
+
+    source: InventoryWidthSource
     text: str
+    quote: str | None
     attribution: tuple[str, ...]
 
     def __post_init__(self) -> None:
-        check_text(self.text, "inventario: anchura oficial")
-        _check_free_text(self.text, "inventario: anchura oficial")
-        check_tuple(self.attribution, "inventario: anchura oficial: atribución", non_empty=True)
+        where = "inventario: anchura oficial"
+        if self.source not in INVENTORY_WIDTH_SOURCES:
+            raise InvalidDossierError(f"{where}: fuente", "no es una fuente admitida")
+        check_text(self.text, where)
+        _check_free_text(self.text, where)
+        if banned_words_in(self.text):
+            raise InvalidDossierError(where, "con palabras vetadas")
+        _check_figures(self.text, where)
+        if self.source == "orden":
+            if not _BOE_ID_IN_TEXT_RE.search(self.text):
+                raise InvalidDossierError(where, "una anchura de orden sin su identificador BOE")
+            if self.quote is not None:
+                raise InvalidDossierError(f"{where}: cita", "una anchura de orden no lleva cita")
+        else:
+            if self.quote is None:
+                raise InvalidDossierError(f"{where}: cita", "una anchura de ley exige su cita")
+            check_text(self.quote, f"{where}: cita")
+            _check_free_text(self.quote, f"{where}: cita")
+            _check_figures(self.quote, f"{where}: cita")
+        check_tuple(self.attribution, f"{where}: atribución", non_empty=True)
         for k, line in enumerate(self.attribution, start=1):
-            where = f"inventario: anchura oficial: atribución, línea {k}"
-            check_text(line, where)
-            _check_free_text(line, where)
+            line_where = f"{where}: atribución, línea {k}"
+            check_text(line, line_where)
+            _check_free_text(line, line_where)
+
+
+@dataclass(frozen=True)
+class InventoryWidthEntry:
+    """Anchura oficial de una vía pecuaria coincidente. `trail_name` `None` → «una vía
+    pecuaria»; `trail_type` es el `tipo` común del grupo (`None` si no hay uno solo);
+    `note` solo es el texto de varias anchuras de la orden; `values` vacío = «sin dato en
+    las fuentes consultadas». Todos los valores son de la misma fuente."""
+
+    trail_name: str | None
+    trail_type: str | None
+    note: str | None
+    values: tuple[InventoryWidthValue, ...]
+
+    def __post_init__(self) -> None:
+        where = "inventario: anchura oficial: vía"
+        for field, label in (("nombre", self.trail_name), ("tipo", self.trail_type)):
+            if label is None:
+                continue
+            check_text(label, f"{where}: {field}", max_length=MAX_SHORT_TEXT)
+            _check_free_text(label, f"{where}: {field}")
+            if banned_words_in(label):
+                raise InvalidDossierError(f"{where}: {field}", "con palabras vetadas")
+        if self.note is not None:
+            check_text(self.note, f"{where}: nota")
+        check_tuple(self.values, f"{where}: anchuras", non_empty=False)
+        if len(self.values) > MAX_INVENTORY_WIDTH_VALUES:
+            raise InvalidDossierError(f"{where}: anchuras", f"más de {MAX_INVENTORY_WIDTH_VALUES}")
+        for k, value in enumerate(self.values, start=1):
+            if not isinstance(value, InventoryWidthValue):
+                raise InvalidDossierError(f"{where}: anchura {k}", "no es un InventoryWidthValue")
+        if len({value.source for value in self.values}) > 1:
+            raise InvalidDossierError(f"{where}: anchuras", "mezcla fuentes")
+        if self.note is not None and not self.values:
+            raise InvalidDossierError(f"{where}: nota", "sin anchuras")
+
+
+@dataclass(frozen=True)
+class InventoryWidth:
+    """Anchura oficial citada de las vías pecuarias coincidentes, una entrada por vía en
+    el orden de las conexiones (historia #290, ADR 0077). Al menos una entrada con
+    anchura: si ninguna la tiene, `InventorySheet.official_width` es `None`."""
+
+    entries: tuple[InventoryWidthEntry, ...]
+
+    def __post_init__(self) -> None:
+        where = "inventario: anchura oficial"
+        check_tuple(self.entries, f"{where}: vías", non_empty=True)
+        if len(self.entries) > MAX_INVENTORY_CONNECTIONS:
+            raise InvalidDossierError(f"{where}: vías", f"más de {MAX_INVENTORY_CONNECTIONS}")
+        for k, entry in enumerate(self.entries, start=1):
+            if not isinstance(entry, InventoryWidthEntry):
+                raise InvalidDossierError(f"{where}: vía {k}", "no es un InventoryWidthEntry")
+        if not any(entry.values for entry in self.entries):
+            raise InvalidDossierError(f"{where}: vías", "ninguna con anchura")
 
 
 @dataclass(frozen=True)

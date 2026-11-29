@@ -93,10 +93,18 @@ from parcel_intel.domain.dossier_inventory import (
     SECTION_INVENTORY,
     VISIT_TEXT,
     InventorySheet,
+    InventoryWidth,
+    InventoryWidthEntry,
     coordinates_text,
     length_text,
     parts_text,
     start_end_points,
+)
+from parcel_intel.domain.inventory_official_width import (
+    WIDTH_TRAIL,
+    WIDTH_TRAIL_NO_TYPE,
+    WIDTH_TRAIL_UNNAMED,
+    WIDTH_TRAIL_UNNAMED_NO_TYPE,
 )
 from parcel_intel.domain.public_candidate_card import PublicCandidateCard
 from parcel_intel.domain.public_card import UNKNOWN_YEAR, PublicSource
@@ -341,6 +349,43 @@ def _documentation(item: PublicSource) -> str:
     )
 
 
+def _width_trail(entry: InventoryWidthEntry) -> str:
+    name, kind = entry.trail_name, entry.trail_type
+    if name is not None and kind is not None:
+        return WIDTH_TRAIL.format(nombre=name, tipo=kind)
+    if name is not None:
+        return WIDTH_TRAIL_NO_TYPE.format(nombre=name)
+    if kind is not None:
+        return WIDTH_TRAIL_UNNAMED.format(tipo=kind)
+    return WIDTH_TRAIL_UNNAMED_NO_TYPE
+
+
+def _official_width(width: InventoryWidth) -> str:
+    """Anchura oficial citada (#290, ADR 0077): una entrada por vía, solo `ul`, `li` y
+    `blockquote`, sin clases nuevas ni enlaces (las URL van en texto)."""
+    parts = ["<ul>"]
+    for entry in width.entries:
+        parts.extend([f"<li>{_e(_width_trail(entry))}", "<ul>"])
+        if entry.note is not None:
+            parts.append(f"<li>{_e(entry.note)}</li>")
+        if not entry.values:
+            parts.append(f"<li>{_e(NO_DATA_TEXT)}</li>")
+        for value in entry.values:
+            parts.append(f"<li>{_e(value.text)}")
+            if value.quote is not None:
+                parts.append(f"<blockquote>{_e(value.quote)}</blockquote>")
+            parts.extend(
+                [
+                    '<ul class="atribucion">',
+                    *(f"<li>{_e(line)}</li>" for line in value.attribution),
+                    "</ul></li>",
+                ]
+            )
+        parts.append("</ul></li>")
+    parts.append("</ul>")
+    return "".join(parts)
+
+
 def _inventory(dossier: Dossier, sheet: InventorySheet) -> list[str]:
     ident = dossier.identification
     code = (
@@ -358,13 +403,7 @@ def _inventory(dossier: Dossier, sheet: InventorySheet) -> list[str]:
         else _e(NO_DATA_TEXT)
     )
     width = sheet.official_width
-    official_width = (
-        _e(width.text)
-        + "".join(['<ul class="atribucion">', *(f"<li>{_e(a)}</li>" for a in width.attribution)])
-        + "</ul>"
-        if width is not None
-        else _e(NO_DATA_TEXT)
-    )
+    official_width = _official_width(width) if width is not None else _e(NO_DATA_TEXT)
     aerial = (
         AERIAL_TEXT.format(seccion=SECTION_IMAGES)
         if dossier.images is not None
@@ -419,9 +458,7 @@ def _inventory(dossier: Dossier, sheet: InventorySheet) -> list[str]:
             ]
         )
     )
-    lines.extend(
-        [f"<h3>{_e(BLOCK_SURROUNDINGS)}</h3>", f'<p class="leyenda">{_e(VISIT_TEXT)}</p>']
-    )
+    lines.extend([f"<h3>{_e(BLOCK_SURROUNDINGS)}</h3>", f'<p class="leyenda">{_e(VISIT_TEXT)}</p>'])
     lines.extend(
         _dl_rows([_box(LABEL_SURROUNDINGS, VISIT_TEXT), _box(LABEL_FUNCTIONAL, VISIT_TEXT)])
     )

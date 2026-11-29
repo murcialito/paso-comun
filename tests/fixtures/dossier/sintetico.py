@@ -33,6 +33,8 @@ from parcel_intel.domain.dossier_inventory import (
     InventoryConnection,
     InventorySheet,
     InventoryWidth,
+    InventoryWidthEntry,
+    InventoryWidthValue,
 )
 from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.provenance import Provenance, Redistribution
@@ -224,8 +226,17 @@ CODIGO_CON_NOMBRE = "COL-002-Camino de Uceda"
 CONEXION_VIA = "Coincide con la Vereda sintética de prueba en 420 m del trazado."
 CONEXION_IGN = "Conecta con 2 tramos de la red del IGN en sus extremos."
 URL_ANCHURA = "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7119"
-ANCHURA_TEXTO = "20,89 m según la clasificación (texto sintético)."
+ANCHURA_VIA = "Vereda sintética"
+ANCHURA_TIPO = "Vereda"
+# Forma de #290 (ADR 0077): una vía con una anchura de orden (lleva su identificador BOE).
+ANCHURA_TEXTO = "20,89 m según la orden BOE-A-9999-1 (texto sintético)"
 ANCHURA_ATRIBUCION = ("Fuente: clasificación sintética de prueba", URL_ANCHURA)
+
+
+def anchura_sintetica() -> InventoryWidth:
+    """Anchura oficial sintética con la forma de #290: una vía y una anchura de orden."""
+    value = InventoryWidthValue("orden", ANCHURA_TEXTO, None, ANCHURA_ATRIBUCION)
+    return InventoryWidth((InventoryWidthEntry(ANCHURA_VIA, ANCHURA_TIPO, None, (value,)),))
 
 
 def inventario_minimo(**cambios: Any) -> InventorySheet:
@@ -244,7 +255,7 @@ def inventario_completo(**cambios: Any) -> InventorySheet:
             InventoryConnection("via_pecuaria", CONEXION_VIA),
             InventoryConnection("red_ign", CONEXION_IGN),
         ),
-        official_width=InventoryWidth(ANCHURA_TEXTO, ANCHURA_ATRIBUCION),
+        official_width=anchura_sintetica(),
     )
     return dataclasses.replace(base, **cambios)
 

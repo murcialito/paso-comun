@@ -1,6 +1,6 @@
 {
-  "version": 2,
-  "huella_catalogo": "0b5fb68c44cd039f685202dc4e0ca969d5d038aa4bfeaab05bb49a87ab6b4a22",
+  "version": 3,
+  "huella_catalogo": "375bf1210206eece069e769b74322470fcf985d086dd5b0b55d88d54db08098f",
   "citas": [
     {
       "id": "ley-3-1995-art-02",
@@ -14,7 +14,24 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a2",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 2,
+      "version_catalogo": 3,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-3-1995-art-04",
+      "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+      "identificador": "BOE-A-1995-7241",
+      "articulo": "Artículo 4. Tipos de vías pecuarias",
+      "fecha_norma": "1995-03-23",
+      "ultima_actualizacion": "2009-12-23",
+      "texto": "1. Las vías pecuarias se denominan, con carácter general: cañadas, cordeles y veredas.\na) Las cañadas son aquellas vías cuya anchura no exceda de los 75 metros.\nb) Son cordeles, cuando su anchura no sobrepase los 37,5 metros.\nc) Veredas son las vías que tienen una anchura no superior a los 20 metros.\n2. Dichas denominaciones son compatibles con otras de índole consuetudinaria, tales como azagadores, cabañeras, caminos ganaderos, carreradas, galianas, ramales, traviesas y otras que reciban en las demás lenguas españolas oficiales.\n3. Los abrevaderos, descansaderos, majadas y demás lugares asociados al tránsito ganadero tendrán la superficie que determine el acto administrativo de clasificación de vías pecuarias. Asimismo, la anchura de las coladas será determinada por dicho acto de clasificación.",
+      "texto_sha256": "ea17efe8c371a148b492e7e5ab0b69bc10f9730a180d238de0f0508e49ff314d",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4",
+      "consultado": "2026-11-29",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 3,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
@@ -31,7 +48,7 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a7",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 2,
+      "version_catalogo": 3,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
@@ -48,7 +65,7 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a8",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 2,
+      "version_catalogo": 3,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
@@ -65,7 +82,7 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a3",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 2,
+      "version_catalogo": 3,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]

@@ -301,15 +301,13 @@ def split_idem_section(name: str, trail_code: str) -> tuple[str, int | None, boo
     return base, from_name if from_name is not None else from_code, False
 
 
-def _units(
-    catalog: LegalWidthCatalog,
-) -> dict[
+_Units = dict[
     tuple[str, int | None], list[tuple[LegalWidthUnitRef, LegalWidth, ClassifiedLivestockTrail]]
-]:
-    by_key: dict[
-        tuple[str, int | None],
-        list[tuple[LegalWidthUnitRef, LegalWidth, ClassifiedLivestockTrail]],
-    ] = {}
+]
+
+
+def _units(catalog: LegalWidthCatalog) -> _Units:
+    by_key: _Units = {}
     for trail in catalog.trails:
         normalized = normalize_trail_name(trail.name)
         single = len(trail.widths) == 1
@@ -321,7 +319,9 @@ def _units(
 
 
 def _match(
-    trail: LivestockTrail,
+    trail_code: str,
+    idem_name: str,
+    trail_type: str,
     section: int | None,
     outcome: AssociationOutcome,
     *,
@@ -333,9 +333,9 @@ def _match(
     discrepancy: bool = False,
 ) -> LegalWidthMatch:
     return LegalWidthMatch(
-        trail_code=trail.trail_code,
-        idem_name=trail.name,
-        trail_type=trail.trail_type,
+        trail_code=trail_code,
+        idem_name=idem_name,
+        trail_type=trail_type,
         section=section,
         outcome=outcome,
         reason=reason,
@@ -345,6 +345,82 @@ def _match(
         candidates=candidates,
         trail_code_discrepancy=discrepancy,
     )
+
+
+def _match_section(
+    trail_code: str, idem_name: str, trail_type: str, units: _Units
+) -> LegalWidthMatch:
+    """Reglas 3–6 de `associate_legal_widths` para un tramo, con catálogo."""
+    base, section, conflict = split_idem_section(idem_name, trail_code)
+    if livestock_trail_role(trail_type, trail_code) == "anejo":
+        return _match(trail_code, idem_name, trail_type, section, "sin_casar", reason=REASON_ANEJO)
+    if conflict:
+        return _match(
+            trail_code, idem_name, trail_type, section, "sin_casar", reason=REASON_TRAMO_CONFLICT
+        )
+    found = units.get((normalize_trail_name(base), section), [])
+    if not found:
+        return _match(
+            trail_code, idem_name, trail_type, section, "sin_casar", reason=REASON_NO_MATCH
+        )
+    if len(found) == 1:
+        [(unit, width, curated)] = found
+        discrepancy = (
+            curated.idem_trail_code is not None
+            and curated.idem_trail_code != trail_code.split(",")[0]
+        )
+        return _match(
+            trail_code,
+            idem_name,
+            trail_type,
+            section,
+            "casada",
+            unit=unit,
+            width=width,
+            order=curated.order,
+            discrepancy=discrepancy,
+        )
+    candidates = tuple(sorted((u for u, _, _ in found), key=LegalWidthUnitRef.sort_key))
+    return _match(trail_code, idem_name, trail_type, section, "ambigua", candidates=candidates)
+
+
+def match_idem_section(
+    municipality_code: str,
+    trail_code: str,
+    idem_name: str,
+    trail_type: str,
+    catalog: LegalWidthCatalog | None,
+) -> LegalWidthMatch:
+    """Asociación exacta de UN tramo de la IDEM del municipio con el dato curado: las
+    reglas 2–6 de `associate_legal_widths` (historia #290, ADR 0077). Quien llama decide
+    que el tramo es del municipio. Sin catálogo, `sin_casar` con `REASON_NO_ORDER` sin
+    clasificar el tipo; un `DS_TIPO` desconocido propaga `UnknownLivestockTrailTypeError`."""
+    _check_municipality(municipality_code)
+    if catalog is None:
+        section = split_idem_section(idem_name, trail_code)[1]
+        return _match(
+            trail_code, idem_name, trail_type, section, "sin_casar", reason=REASON_NO_ORDER
+        )
+    if catalog.municipality_code != municipality_code:
+        raise InvalidLegalWidthError("el catálogo es de otro municipio")
+    return _match_section(trail_code, idem_name, trail_type, _units(catalog))
+
+
+def unit_legal_width(
+    catalog: LegalWidthCatalog, unit: LegalWidthUnitRef
+) -> tuple[LegalWidth, ClassificationOrder]:
+    """Anchura y orden de una unidad del catálogo (las candidatas de un `ambigua`).
+    `InvalidLegalWidthError` si la unidad no es del catálogo."""
+    for trail in catalog.trails:
+        if trail.order.identifier != unit.order_id or trail.name != unit.name:
+            continue
+        if unit.section is None and len(trail.widths) == 1:
+            return trail.widths[0], trail.order
+        if unit.section is not None and len(trail.widths) > 1:
+            for width in trail.widths:
+                if width.section == unit.section:
+                    return width, trail.order
+    raise InvalidLegalWidthError("la unidad no es del catálogo")
 
 
 def associate_legal_widths(
@@ -363,7 +439,9 @@ def associate_legal_widths(
     5. Igualdad exacta de clave (nombre normalizado, tramo): 0 → `sin_casar`,
        1 → `casada`, ≥ 2 → `ambigua` con todas las candidatas, sin elegir.
     6. `trail_code_discrepancy` si está casada y el `CD_VP` curado difiere.
-    7. Huérfanas: unidades que no salen en ninguna casada ni como candidata."""
+    7. Huérfanas: unidades que no salen en ninguna casada ni como candidata.
+
+    Las reglas 2–6 de un tramo son `match_idem_section` (#290)."""
     _check_municipality(municipality_code)
     own: dict[str, LivestockTrail] = {}
     for trail in trails:
@@ -373,11 +451,8 @@ def associate_legal_widths(
 
     if catalog is None:
         matches = tuple(
-            _match(
-                trail,
-                split_idem_section(trail.name, trail.trail_code)[1],
-                "sin_casar",
-                reason=REASON_NO_ORDER,
+            match_idem_section(
+                municipality_code, trail.trail_code, trail.name, trail.trail_type, None
             )
             for trail in ordered
         )
@@ -389,38 +464,11 @@ def associate_legal_widths(
     used: set[LegalWidthUnitRef] = set()
     results: list[LegalWidthMatch] = []
     for trail in ordered:
-        base, section, conflict = split_idem_section(trail.name, trail.trail_code)
-        if livestock_trail_role(trail.trail_type, trail.trail_code) == "anejo":
-            results.append(_match(trail, section, "sin_casar", reason=REASON_ANEJO))
-            continue
-        if conflict:
-            results.append(_match(trail, section, "sin_casar", reason=REASON_TRAMO_CONFLICT))
-            continue
-        found = units.get((normalize_trail_name(base), section), [])
-        if not found:
-            results.append(_match(trail, section, "sin_casar", reason=REASON_NO_MATCH))
-        elif len(found) == 1:
-            [(unit, width, curated)] = found
-            used.add(unit)
-            discrepancy = (
-                curated.idem_trail_code is not None
-                and curated.idem_trail_code != trail.trail_code.split(",")[0]
-            )
-            results.append(
-                _match(
-                    trail,
-                    section,
-                    "casada",
-                    unit=unit,
-                    width=width,
-                    order=curated.order,
-                    discrepancy=discrepancy,
-                )
-            )
-        else:
-            candidates = tuple(sorted((u for u, _, _ in found), key=LegalWidthUnitRef.sort_key))
-            used.update(candidates)
-            results.append(_match(trail, section, "ambigua", candidates=candidates))
+        match = _match_section(trail.trail_code, trail.name, trail.trail_type, units)
+        if match.unit is not None:
+            used.add(match.unit)
+        used.update(match.candidates)
+        results.append(match)
     orphans = tuple(
         sorted(
             (unit for found in units.values() for unit, _, _ in found if unit not in used),

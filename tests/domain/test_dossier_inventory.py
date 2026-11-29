@@ -14,6 +14,8 @@ from parcel_intel.domain.dossier_inventory import (
     InventoryConnection,
     InventorySheet,
     InventoryWidth,
+    InventoryWidthEntry,
+    InventoryWidthValue,
     compute_inventory_text_hash,
     coordinates_text,
     format_coordinate_m,
@@ -163,14 +165,18 @@ def test_conexiones() -> None:
 
 
 def test_anchura_oficial() -> None:
+    """Forma de #290 (ADR 0077); los casos finos están en `test_inventory_official_width.py`."""
+    texto = "10 m según la orden BOE-A-9999-1"
     with pytest.raises(InvalidDossierError, match="atribución, línea 2"):
-        InventoryWidth("10 m", ("Fuente", " "))
+        InventoryWidthValue("orden", texto, None, ("Fuente", " "))
     with pytest.raises(InvalidDossierError, match="anchura oficial"):
-        InventoryWidth("", ("Fuente",))
+        InventoryWidthValue("orden", "", None, ("Fuente",))
     with pytest.raises(InvalidDossierError, match="no es un InventoryWidth"):
         InventorySheet(UNA_PARTE, official_width="10 m")  # type: ignore[arg-type]
-    # Sin filtro de palabras vetadas: puede ser un literal citado.
-    assert InventoryWidth("texto con ilegal citado", ("Fuente",))
+    # La cita literal de la ley no pasa el filtro de palabras vetadas: es un literal.
+    assert InventoryWidthValue("ley", "Máximo de la ley", "literal con ilegal citado", ("F",))
+    value = InventoryWidthValue("orden", texto, None, ("Fuente",))
+    assert InventoryWidth((InventoryWidthEntry(None, None, None, (value,)),))
 
 
 def test_ficha_completa_es_valida() -> None:
