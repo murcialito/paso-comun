@@ -167,6 +167,14 @@ export function crearVista(documento, textos) {
     contenedor.appendChild(plegable);
   }
 
+  // Historia #226: un interruptor de capa sin datos en el índice no se ofrece (se oculta su fila).
+  function ponerCapaDisponible(id, disponible) {
+    const fila = documento.getElementById(`capa-${id}`)?.closest?.("li");
+    if (!fila) return;
+    if (disponible) fila.removeAttribute("hidden");
+    else fila.setAttribute("hidden", "");
+  }
+
   function ponerRecuentoCapa(id, n) {
     const elemento = documento.getElementById(`recuento-${id}`);
     if (elemento) elemento.textContent = typeof n === "number" && n > 0 ? String(n) : "";
@@ -274,9 +282,10 @@ export function crearVista(documento, textos) {
 
   // --- ficha ---------------------------------------------------------------------------
   // Ficha de un trazado de referencia (vía pecuaria, camino actual): fuente y atribución.
-  function nodoFicha({ titulo, fuente, nombre }, atribucion = "") {
+  function nodoFicha({ titulo, fuente, nombre, codigo }, atribucion = "") {
     const ficha = crear("div", "ficha");
     if (nombre) ficha.appendChild(parrafo("ficha-capa", titulo));
+    if (codigo) ficha.appendChild(parrafo("ficha-fuente", `${textos.codigoCatalogo}: ${codigo}`));
     ficha.appendChild(parrafo("ficha-fuente", `${textos.fuente}: ${fuente}`));
     if (atribucion) ficha.appendChild(parrafo("ficha-fuente", atribucion));
     return ficha;
@@ -597,6 +606,7 @@ export function crearVista(documento, textos) {
     nodoEtiquetaHito,
     ponerEstadoCapa,
     ponerResumenCapa,
+    ponerCapaDisponible,
     ponerRecuentoCapa,
     ponerKit,
     marcarCapa,
