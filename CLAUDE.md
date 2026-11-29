@@ -180,6 +180,16 @@ uv run python -m parcel_intel.cli.main publicar-kit-campo --ambito
 uv run python -m parcel_intel.cli.main estrechamiento-via-pecuaria --municipio 28043 [--municipio ...] [--sin-red] [--cache data/raw] [--salida data/derived/estrechamiento/interno]
 uv run python -m parcel_intel.cli.main estrechamiento-via-pecuaria --ambito
 
+# Ocupación de la franja de las vías pecuarias por recintos SIGPAC agrícolas (historia #241, ADR 0071): por pieza `via` de #36, fracción EXACTA (shapely tras
+# `EnclosureCoverPort`) de su franja bajo recintos de uso agrícola de SIGPAC (#239, caché cruda; sin leer el GeoJSON derivado). Denominador = área de la pieza; lo
+# solapado cuenta para el primer recinto por registro; las cuatro fracciones (agrícola, no agrícola, sin clasificar —vacío o `FF`, nunca agrícola—, sin recinto) suman 1.
+# Umbrales (indicio 0,50; confianza media 0,65 y alta 0,80; pieza mínima 500 m², por debajo `no_evaluable`) = valores iniciales NO validados, a revisar con el fundador.
+# Escribe el fichero INTERNO data/derived/ocupacion/interno/<ine>.geojson (EPSG:25830, `solo_uso_interno`: NUNCA se publica; nada va a site/): una feature por pieza
+# con indicio (lista blanca, sin identificador de recinto ni titularidad) y en la colección umbrales, procedencias (SIGPAC con versión y sha256 del ZIP), resumen e
+# histograma; también con cero indicios. Reproducible byte a byte. Sin vías: «sin vías», no escribe. Sin SIGPAC en caché (con --sin-red): «sin datos SIGPAC: <motivo>»,
+# no escribe; sale con 1 solo si ese municipio se pidió con --municipio. Cualquier otro error: `FALLO <ine>: …`, el lote sigue y sale con 1. Sin --municipio ni --ambito sale con 1.
+uv run python -m parcel_intel.cli.main ocupacion-franja --municipio 28043 [--municipio ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/ocupacion/interno]
+
 # Proyecto de campo para QField (historia #222): lee lo ya publicado (como publicar-kit-campo, mismas comprobaciones: aviso, lista blanca, sin
 # titularidad ni referencia catastral) y escribe site/datos/kit/<ine>/qfield/paso_comun_<ine>.{gpkg,qgs,zip}, LEEME.txt y <zip>.procedencia.json:
 # GeoPackage (sqlite3) con una tabla por capa publicada y la capa editable vacía `incidencias` (tipo, estado, fecha, nota corta, foto opcional),
