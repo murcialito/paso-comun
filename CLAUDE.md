@@ -334,6 +334,13 @@ uv run python -m parcel_intel.cli.main historico cargar 280075-w1 --curated test
 # aceptable o tiene aprobaciones caducadas. La imagen de trabajo sale de --cache y PNOA de --cache-pnoa; --sin-red: solo desde las cachés.
 uv run python -m parcel_intel.cli.main historico evidencia <unit_id> [--curated curated/historico] [--cache data/raw/ign_planimetrias] [--cache-pnoa data/raw/pnoa_ma] [--sin-red]
 
+# Hojas de renovación del Catastro de rústica, solo uso interno (historia #307, ADR 0074): `extraer` saca del PDF de una hoja (2.ª o 3.ª renovación) el flujo JPEG
+# tal cual, sin recodificar, a <salida>/<ine>/trabajo/<imagen_sha256>.jpg (escritura atómica; una segunda ejecución da los mismos bytes y la misma salida) e imprime
+# pdf_sha256, imagen_sha256, ancho x alto, el /Rotate de la página y los ppp del JPEG si los declara. Se trabaja siempre en los píxeles de ese JPEG. Solo admite un PDF
+# con exactamente una imagen DCTDecode (sin filtros encadenados, sin /Decode, sin cifrar, EXIF 1, hasta 200 Mpx); si no, sale con 1 nombrando el motivo y sin escribir
+# nada. La salida nunca lleva bytes de imagen ni referencias catastrales; nada va a site/. El encaje por la cuadrícula impresa (`encaje`) llega con #308.
+uv run python -m parcel_intel.cli.main catastro-historico extraer --pdf <ruta.pdf> --ine 28043 [--salida data/derived/catastro_historico]
+
 # Sincronización de bajada de los datos privados (historia #295, ADR 0055 y 0059). La lanza el fundador desde su terminal o, en local, Claude Code solo
 # si el fundador se lo pide en esa sesión; ningún workflow ni agente autónomo (ni en Actions ni por iniciativa propia) la ejecuta. Lee con el `gh` del usuario (>= 2.28, sesión de `gh auth login`; el comando no lee ni pasa credenciales)
 # todos los catálogos del repo privado, los valida enteros antes de descargar nada (lista blanca de claves, rutas bajo raw/ o derived/, sin titularidad ni

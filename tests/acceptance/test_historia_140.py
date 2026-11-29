@@ -471,5 +471,9 @@ def test_ca11_claude_md_documenta_el_comando_y_no_hay_dependencias_nuevas(setup:
     assert "--cache-pnoa" in claude
     pyproject = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))
     dependencies = " ".join(pyproject["project"]["dependencies"]).lower()
-    assert "pillow" not in dependencies and "imageio" not in dependencies
+    # Pillow entró con #307 (ADR 0074), confinado a `adapters/` por import-linter; la evidencia
+    # de #140 sigue escribiendo el PNG con su codificador propio, sin Pillow ni imageio.
+    assert "imageio" not in dependencies
+    evidence_sources = (REPO / "src" / "parcel_intel" / "adapters" / "evidence").rglob("*.py")
+    assert all("PIL" not in path.read_text(encoding="utf-8") for path in evidence_sources)
     assert HttpStatusError is not None
