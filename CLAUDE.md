@@ -398,6 +398,12 @@ uv run pytest tests/acceptance/test_historia_187.py -m acceptance -k ca8
 # dependencias npm), R2 con jurisdicción UE y Turnstile. Sus tests corren sin red con `node --test` lanzado desde pytest (si falta `node`, fallan).
 # El despliegue es SOLO manual del fundador (docs/runbook-avisos.md, wrangler fijado en el README); ningún workflow ni agente despliega ni usa un token de Cloudflare.
 uv run pytest tests/infra/test_avisos_worker.py
+
+# Backoffice de revisión, esqueleto (historia #417, ADR 0078): Worker `paso-comun-revision` en JavaScript en infra/revision-worker/ (sin dependencias npm),
+# activos estáticos detrás de Cloudflare Access con `run_worker_first = true`; el Worker vuelve a verificar el JWT de Access (RS256, iss, aud, exp, email)
+# y la huella del correo en el secreto REVISORAS en cada petición; sin eso, 403 vacío. Tests sin red con `node --test` desde pytest (necesitan `node`; sin él, fallan).
+# El despliegue, las altas y las bajas son SOLO manuales del fundador según docs/runbook-backoffice.md (wrangler fijado); ningún workflow despliega.
+uv run pytest tests/infra/test_revision_worker.py
 ```
 
 ## Contexto de negocio (resumen)
