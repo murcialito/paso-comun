@@ -1,10 +1,10 @@
 # ADR 0064 — Coste y alojamiento de los avisos con foto: opciones y estimación
 
-- Estado: propuesta (pendiente del fundador)
+- Estado: aceptada el 2026-11-29 con la decisión del fundador (https://github.com/murcialito/paso-comun/issues/104#issuecomment-7253140256): opción c1
 - Fecha: 2026-11-29
 - Historia: #104 (feature #98, épica #7). Relacionado con ADR 0021 (coste casi cero), 0035 (licencia de datos), 0037 (visor en GitHub Pages), 0040 (purga del historial), 0047 (revisión humana en `curated/`), 0053 (dominio propio) y 0058 (privacidad y moderación de los avisos, historia #102).
 - Numeración: el diseño de la issue #104 decía «el siguiente libre»; al crearlo (2026-11-29) es el 0064.
-- Decisión del fundador: pendiente. El fundador respondió a la pregunta del buzón ([comentario](https://github.com/murcialito/paso-comun/issues/104#issuecomment-7224132464), 2026-11-27) y dejó abiertas la de qué opción elegir y la de los supuestos de volumen ([pregunta del arquitecto](https://github.com/murcialito/paso-comun/issues/104#issuecomment-7222307917)).
+- Decisión del fundador: elige **c1** (Cloudflare Worker + R2 en jurisdicción UE + Turnstile), con las fotos publicadas en un bucket de R2 y nunca en git, y da por buenos los supuestos de volumen ([comentario](https://github.com/murcialito/paso-comun/issues/104#issuecomment-7253140256), 2026-11-29). Antes había respondido a la pregunta del buzón ([comentario](https://github.com/murcialito/paso-comun/issues/104#issuecomment-7224132464), 2026-11-27).
 
 ## Contexto
 
@@ -15,15 +15,17 @@ casi cero y se reserva la decisión de backend y coste. El visor es estático en
 dominio `pasocomun.org` (ADR 0053).
 
 La política de privacidad y moderación es el ADR 0058 (`0058-privacidad-y-moderacion-de-avisos-con-foto.md`, historia
-#102, cerrada). Ese ADR sigue en `propuesta` porque el fundador no ha validado aún sus preguntas; este ADR contrasta
-con sus restricciones R1–R10 tal como están escritas. Si el fundador cambia alguna, se revisan aquí los veredictos.
-Este ADR solo compara cómo recibir, guardar y moderar, y cuánto cuesta. No implementa nada.
+#102, cerrada), aceptado el 2026-11-29; este ADR contrasta con sus restricciones R1–R10 tal como quedaron al
+aceptarlo. Las respuestas del fundador a ese ADR que tocan a este: las fotos sin moderar se borran a los 3 meses, la
+copia publicada no caduca (se retira con el tramo o a petición), el contacto dura como máximo 120 días y las fotos
+publicadas se ceden en CC0. Este ADR compara cómo recibir, guardar y moderar, y cuánto cuesta. No implementa nada.
 
 Nada de lo que sigue llama a un LLM: ni en la recepción, ni en la moderación, ni en la publicación.
 
-### Supuestos (a revisar con el fundador)
+### Supuestos
 
-Son umbrales de producto, no decisiones de arquitectura (pregunta 3 del arquitecto, sin respuesta).
+Son umbrales de producto, no decisiones de arquitectura. Confirmados por el fundador tal cual (pregunta 3 del
+arquitecto, [respuesta](https://github.com/murcialito/paso-comun/issues/104#issuecomment-7253140256)).
 
 | Supuesto | pocos | base | muchos |
 |---|---|---|---|
@@ -113,7 +115,10 @@ Con los supuestos de arriba. Coste en la capa gratuita salvo que se indique.
 | c2 | ≈ 6,64 € con IVA | ≈ 6,64 € | ≈ 6,64 € o plan mayor | Mantenimiento del servidor |
 
 En c1, las operaciones están muy lejos de los límites: «muchos» son unas 600 escrituras (A) y unas 150.000 lecturas
-(B) al mes si las fotos publicadas se sirven desde R2, frente a 1 M y 10 M gratis. c2 = 5,49 € × 1,21 de IVA.
+(B) al mes si las fotos publicadas se sirven desde R2, frente a 1 M y 10 M gratis. Como la copia publicada no caduca
+(ADR 0058, «Conservación y borrado»), las publicadas se acumulan: en «muchos», unos 756 MB al año, así que los 10 GB
+gratis de R2 dan para unos 13 años; los pendientes (como máximo 3 meses, unos 0,6 GB en «muchos») apenas cuentan.
+c2 = 5,49 € × 1,21 de IVA.
 
 ## Almacenamiento
 
@@ -125,7 +130,7 @@ ni contacto en git).
 
 | Dónde | Coste | Licencia | Historial de git | Borrado | R4 (ADR 0058) |
 |---|---|---|---|---|---|
-| repo | 0 €; el repo y Pages tienen 1 GB recomendado y máximo publicado: «muchos» lo alcanza en poco más de un año | La foto entra en el repo bajo la licencia de datos del proyecto (ADR 0035): el autor debe cederla con una licencia compatible (pregunta 2 del ADR 0058) | Cada foto queda en el historial para siempre | Borrar a petición exige reescribir el historial (ADR 0040) y no alcanza a los clones ni a las cachés | incumple |
+| repo | 0 €; el repo y Pages tienen 1 GB recomendado y máximo publicado: «muchos» lo alcanza en poco más de un año | La foto entra en el repo; quien la envía la cede en CC0 (respuesta a la pregunta 2 del ADR 0058), compatible con la licencia de datos del proyecto (ADR 0035) | Cada foto queda en el historial para siempre | Borrar a petición exige reescribir el historial (ADR 0040) y no alcanza a los clones ni a las cachés | incumple |
 | repo aparte de fotos publicadas, con historial aplanado | 0 € | Igual que repo | Un solo commit; se reescribe con `push --force` en cada publicación o borrado | Borrar es un commit nuevo aplanado; no alcanza a clones previos ni a cachés | incumple |
 | objetos (R2, bucket privado de pendientes y público de publicadas) | 0 € hasta 10 GB-mes | Igual; la licencia va en la procedencia de cada foto | Fuera de git: en git solo va la referencia (id, sha256, licencia, fecha) | Borrado real por objeto, inmediato; los pendientes caducan solos con una regla de ciclo de vida | cumple |
 | no se guardan | 0 € | Igual | Nada en git salvo la reducida publicada, si se publica | El original y lo rechazado se borran al moderar; solo existe la reducida publicada | incumple si la reducida se publica desde Pages (es git); cumple solo combinada con objetos |
@@ -160,7 +165,7 @@ catastral y lenguaje, **tapar a mano con un rectángulo opaco** lo identificable
 
 Cálculo: horas = avisos al mes × minutos / 60. Escala lineal: no hay economía de escala porque cada foto se mira y
 se tapa a mano. Con una persona, «base» es asumible (unas 4 h al mes) y «muchos» no (25–60 h al mes): necesita
-moderadores designados por el fundador (pregunta 3 del ADR 0058) con permiso solo sobre `curated/avisos/`, o un tope
+moderadores designados por el fundador (lista en el repositorio, respuesta a la pregunta 3 del ADR 0058) con permiso solo sobre `curated/avisos/`, o un tope
 de avisos al mes por municipio.
 
 ## Riesgos
@@ -212,40 +217,36 @@ Notas:
 
 - b2 cumple R1 porque no recibe fotos: no sirve para avisos con foto.
 - c1 cumple R1 porque el navegador recodifica antes de enviar y, al recibir, el Worker rechaza cualquier fichero con metadatos; la recodificación «al recibir» que pide el ADR 0058 §3 la hace la herramienta de moderación antes de publicar. Si el fundador exige recodificar en el propio Worker, depende de la medida de CPU de «No verificado».
-- c1 cumple R7 con reglas de ciclo de vida de R2 (pendientes a los 60 días, rechazadas a los 7) y el borrado por objeto a petición con el código de aviso, que genera el visor.
+- c1 cumple R7 con reglas de ciclo de vida de R2 (pendientes a los 3 meses, rechazadas a los 7 días; ADR 0058, «Conservación y borrado») y el borrado por objeto a petición con el código de aviso, que genera el visor.
 - c2 cumple todo, pero con coste fijo y un servidor que mantener.
 
 ## Decisión
 
 ### Recomendación
 
-Recomendación del desarrollador sobre el borrador del arquitecto, **pendiente del fundador**. El arquitecto
-recomendaba empezar con a2 (correo); al contrastarla con el ADR 0058 ya escrito, a2 incumple R1, R5 y R7, así que la
-recomendación cambia:
+La recomendación se dejó **pendiente del fundador** y él la ha aceptado: el ADR está `aceptada`. El arquitecto
+recomendaba empezar con a2 (correo); al contrastarla con el ADR 0058, a2 incumple R1, R5 y R7, así que la
+recomendación pasó a c1, y es la que el fundador elige:
 
 1. **c1 (Cloudflare Worker + R2 en jurisdicción UE + Turnstile)**: coste 0 € en los tres escenarios, la única opción
    gratuita que cumple R1–R10, la foto sale del móvil ya sin EXIF y reducida, los pendientes caducan solos y el
    borrado es real. Exige su propio ADR de proveedor (Cloudflare) y unas tres historias en la feature #108
    (formulario del visor, Worker, herramienta de moderación).
-2. **Fotos publicadas en un bucket público de R2**, nunca en git (R4): en git y en Pages solo la referencia (id,
+2. **Fotos publicadas en un bucket público de R2, nunca en git** (R4): en git y en Pages solo la referencia (id,
    sha256, licencia, fecha).
-3. **a2 (correo) no sirve como receptor de avisos** mientras el ADR 0058 diga lo que dice, ni siquiera para empezar.
-   El buzón `contacto@pasocomun.org` sirve para pedir el borrado sin código y para consultas, no para recibir fotos.
-   Si el fundador quiere empezar sin código, la alternativa es relajar R1, R5 y R7 en el ADR 0058, y eso lo decide él.
+3. **a2 (correo) queda como alternativa descrita, no como paso inicial**: incumple R1, R5 y R7 del ADR 0058. El buzón
+   `contacto@pasocomun.org` sirve para pedir el borrado sin código y para consultas, no para recibir fotos.
 4. Descartadas: a1 y a3 (publican antes de moderar), b1 (guarda originales con EXIF en un tercero), b2 (sin fotos
    gratis), b3 (obliga a dejar Pages, no comprueba nada al recibir y su capa gratuita no aguanta «muchos»), c2 (coste
    fijo y mantenimiento sin ventaja sobre c1).
 
-Preguntas al fundador:
-
-1. ¿Qué opción eliges (c1, otra o ninguna todavía)? Si eliges a2, hay que cambiar antes R1, R5 y R7 del ADR 0058.
-2. ¿Valen los supuestos de volumen de «Supuestos (a revisar con el fundador)»?
-
-Decisión del fundador: pendiente (comentario en la issue #104). Este ADR no pasa a `aceptada` hasta que responda.
+Decisión del fundador: aceptada, opción c1, el 2026-11-29 ([comentario en la issue #104](https://github.com/murcialito/paso-comun/issues/104#issuecomment-7253140256)).
+Los supuestos de volumen quedan confirmados tal cual.
 
 ## Consecuencias
 
-- La opción elegida se implementa en la feature #108; un proveedor nuevo (Cloudflare con c1) trae su propio ADR en esa historia.
+- La implementación de c1 (formulario del visor, Worker, herramienta de moderación por CLI) sale en la feature #108, con su ADR de proveedor (Cloudflare) en esa historia.
+- Antes de abrir los avisos tiene que existir la asociación responsable del tratamiento (ADR 0058, «Preguntas al fundador»).
 - Las cifras de capa gratuita caducan: cualquier historia que implemente la opción vuelve a comprobarlas en la página primaria y actualiza esta tabla.
 - Ningún plan de pago se activa sin decisión del fundador.
-- Si el fundador cambia alguna restricción del ADR 0058 al validarlo, se revisa la tabla de «Cumplimiento de privacidad» y la recomendación.
+- Si cambia alguna restricción del ADR 0058, se revisa la tabla de «Cumplimiento de privacidad» y la decisión.

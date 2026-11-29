@@ -96,7 +96,9 @@ def test_ca2_coste_mensual_con_supuestos_y_tres_escenarios() -> None:
     escenarios (pocos, base, muchos) y los límites de la capa gratuita con la fuente primaria
     consultada y su fecha."""
     supuestos = _seccion("Supuestos")
-    assert supuestos.startswith("### Supuestos (a revisar con el fundador)")
+    # Confirmados por el fundador: la subsección ya no dice «(a revisar con el fundador)».
+    assert supuestos.splitlines()[0] == "### Supuestos"
+    assert "Confirmados por el fundador" in supuestos
     cabecera, datos = _tabla(supuestos)
     assert cabecera == ["Supuesto", "pocos", "base", "muchos"]
     nombres = [fila[0] for fila in datos]
@@ -195,16 +197,27 @@ def test_ca6_recomendacion_y_decision_pendiente_del_fundador() -> None:
     responda."""
     adr = _adr()
     cabecera = adr.split("## Contexto", 1)[0]
-    pendiente = "- Estado: propuesta (pendiente del fundador)" in cabecera.splitlines()
-    aceptada = "- Estado: aceptada" in cabecera.splitlines() and re.search(
-        r"https://github\.com/murcialito/paso-comun/issues/104#issuecomment-\d+", cabecera
+    estado = next(linea for linea in cabecera.splitlines() if linea.startswith("- Estado: "))
+    decision = re.compile(
+        r"https://github\.com/murcialito/paso-comun/issues/104#issuecomment-\d+"
     )
-    assert pendiente or aceptada
     recomendacion = _seccion("Recomendación")
     assert "**pendiente del fundador**" in recomendacion
     propuestas = re.findall(r"^1\. \*\*(\w\d)", recomendacion, flags=re.MULTILINE)
     assert propuestas and propuestas[0] in OPCIONES
-    assert "Decisión del fundador: pendiente" in recomendacion
+    if estado == "- Estado: propuesta (pendiente del fundador)":
+        assert "Decisión del fundador: pendiente" in recomendacion
+    else:
+        # El fundador respondió: estado aceptada con enlace a su comentario, y la opción
+        # elegida es la que se propuso.
+        assert estado.startswith("- Estado: aceptada"), estado
+        assert decision.search(estado)
+        linea = next(
+            linea for linea in recomendacion.splitlines()
+            if linea.startswith("Decisión del fundador: aceptada")
+        )
+        assert f"opción {propuestas[0]}" in linea
+        assert decision.search(linea)
 
 
 def _restricciones_privacidad() -> list[str]:
