@@ -1155,3 +1155,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (tests de CLI que inyectan un `http_get` falso en la composition root).
 - **Lección**: el diseño citaba «ADR 0052», que ya existía en `main`; el siguiente libre, mirando también las PR abiertas (0064 de #104), era el 0069. El ADR lleva la correspondencia para que #241 y #245 no citen el equivocado.
   - **Aplica a**: refinador y arquitecto (al redactar issues hijas, citar «el ADR de #239», no un número).
+## [2026-11-29] Historia #242 — Concordancia entre revisoras
+
+- **Lección**: añadir campos o líneas al listado de `revision-candidatos` rompe los tests de salida literal de historias anteriores (`test_historia_168.py::_expected_fixture_output` y un `in out.splitlines()` del resumen). Antes de cambiar el formato, haz `grep -rn "sin_imagenes=" tests/` y actualiza esos oráculos en la misma PR.
+  - **Aplica a**: arquitecto (`Toca:`) | implementación.
+- **Lección**: no ejecutes `ruff format src` sin ruta: reformatea ficheros ajenos a la historia y ensucia la PR. Formatea solo los ficheros que tocas (`ruff format <ficheros>`).
+  - **Aplica a**: implementación.
