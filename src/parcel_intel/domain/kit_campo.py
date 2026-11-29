@@ -152,16 +152,19 @@ def _normalize(text: str) -> str:
     return "".join(ch for ch in decomposed if unicodedata.category(ch) != "Mn")
 
 
-def _forbidden_keys(value: object) -> list[str]:
+def forbidden_property_keys(value: object) -> list[str]:
+    """Claves (también anidadas) de titularidad o referencia catastral en `value`.
+
+    La comparten el kit de campo (#213) y el lector de capas de trazados de #292."""
     found: list[str] = []
     if isinstance(value, Mapping):
         for key, inner in value.items():
             if any(part in _normalize(str(key)) for part in _FORBIDDEN_KEY_PARTS):
                 found.append(str(key))
-            found.extend(_forbidden_keys(inner))
+            found.extend(forbidden_property_keys(inner))
     elif isinstance(value, list | tuple):
         for inner in value:
-            found.extend(_forbidden_keys(inner))
+            found.extend(forbidden_property_keys(inner))
     return found
 
 
@@ -219,7 +222,7 @@ def build_kit_layer(file: PublishedLayerFile) -> KitLayer:
     tramos: list[KitTramo] = []
     for feature in file.features:
         where = f"{file.layer}/{file.municipality_code} {feature.identifier or '?'}"
-        forbidden = _forbidden_keys(feature.properties)
+        forbidden = forbidden_property_keys(feature.properties)
         if forbidden:
             raise KitExportError(
                 f"{where}: propiedad de titularidad o referencia catastral: "

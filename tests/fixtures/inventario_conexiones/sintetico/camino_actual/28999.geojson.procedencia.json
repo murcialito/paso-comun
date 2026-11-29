@@ -1,0 +1,17 @@
+{
+ "atribucion": "sintético",
+ "aviso": "fixture sintética",
+ "capa": "camino_actual",
+ "fecha_descarga": "2026-11-26",
+ "fuente": "sintetico",
+ "licencia": "sintético",
+ "municipio": "28999",
+ "redistribucion": "publicable",
+ "transformacion": {
+  "crs_destino": "EPSG:4326",
+  "crs_origen": "EPSG:25830",
+  "decimales": 6,
+  "simplificacion": null
+ },
+ "url": "https://example.invalid/sintetico"
+}
