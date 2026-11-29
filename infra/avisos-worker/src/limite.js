@@ -1,4 +1,4 @@
-// Límites diarios por IP y en total (historia #368, CA4; ADR 0073).
+// Límites diarios por IP y en total (historia #368, CA4; ADR 0076).
 //
 // La IP nunca se guarda en claro: solo su HMAC-SHA256 con un secreto y la fecha, recortado a
 // 32 caracteres hexadecimales, como parte de una clave bajo `limite/<día>/` que el ciclo de

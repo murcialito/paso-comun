@@ -1,9 +1,9 @@
-# ADR 0073 — Proveedor Cloudflare para el receptor de avisos: Worker, R2 en la UE, Turnstile y contrato del envío
+# ADR 0076 — Proveedor Cloudflare para el receptor de avisos: Worker, R2 en la UE, Turnstile y contrato del envío
 
 - Estado: propuesta
 - Fecha: 2026-11-29
 - Historias: #368 (feature #108, épica #7). Se apoya en el ADR 0064 (opción c1, aceptada el 2026-11-29) y cumple el ADR 0058 (R1–R10). Relacionado con ADR 0021 (coste casi cero), 0053 (dominio en OVH) y 0055 (nada de credenciales en Actions).
-- Numeración: «el ADR de #368» o «el ADR de proveedor (Cloudflare)» en las issues de #108 = este ADR. El diseño de la issue decía «hoy sería el 0071»; al crearlo, el 0071 y el 0072 los ocupaban las PR abiertas de #241 y #283, así que es el 0073.
+- Numeración: «el ADR de #368» o «el ADR de proveedor (Cloudflare)» en las issues de #108 = este ADR. El diseño de la issue decía «hoy sería el 0071»; al crearlo, el 0071 y el 0072 los ocupaban las PR abiertas de #241 y #283, así que se creó como 0073. Renumerado a **0076** al fusionar `main` (2026-11-29): en `main` ya estaban el 0073 (historia #283), el 0074 (historia #307) y el 0075 (historia #299), y la PR abierta #376 propone otro 0074.
 
 ## Contexto
 

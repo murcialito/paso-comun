@@ -1,4 +1,4 @@
-// Verificación de Turnstile en el servidor (historia #368, CA1; ADR 0073).
+// Verificación de Turnstile en el servidor (historia #368, CA1; ADR 0076).
 //
 // No envía la IP de quien avisa (minimización). Da `ok` solo si Cloudflare responde
 // `success === true` con el `hostname` y la `action` configurados. Un error de red o una

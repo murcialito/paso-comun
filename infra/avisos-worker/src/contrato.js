@@ -1,4 +1,4 @@
-// Contrato `aviso@1` del envío de un aviso con foto (historia #368, ADR 0073).
+// Contrato `aviso@1` del envío de un aviso con foto (historia #368, ADR 0076).
 //
 // Es la fuente única del contrato: el formulario del visor (#369), el dominio (#367) y la
 // herramienta de moderación (#370) lo leen de aquí. Ningún valor recibido se repite hacia

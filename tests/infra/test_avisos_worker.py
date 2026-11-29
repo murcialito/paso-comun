@@ -1,4 +1,4 @@
-"""Tests del receptor de avisos (historia #368, ADR 0073): la suite completa de Node y las
+"""Tests del receptor de avisos (historia #368, ADR 0076): la suite completa de Node y las
 comprobaciones estáticas sobre el código y la configuración del Worker. Sin red."""
 
 from __future__ import annotations

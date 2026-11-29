@@ -6,7 +6,7 @@
 //   - pasos 4 a 6: lectura del cuerpo, partes (`leerMultipart`), contrato y fotos;
 //   - el código propio de los pasos 5 y 6, sin el lector del cuerpo de Node;
 //   - `manejar` entero con dobles de R2 y de Turnstile (añade HMAC, sha256 y escrituras).
-// Imprime la mediana y el p99 en ms. El resultado va al ADR 0073 («Medida de CPU»).
+// Imprime la mediana y el p99 en ms. El resultado va al ADR 0076 («Medida de CPU»).
 
 import { validarAviso } from "./src/contrato.js";
 import { inspeccionarJpeg } from "./src/jpeg.js";

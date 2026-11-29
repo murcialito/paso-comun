@@ -1,4 +1,4 @@
-// Manejador del receptor de avisos (historia #368, ADR 0073).
+// Manejador del receptor de avisos (historia #368, ADR 0076).
 //
 // Orden fijo, lo barato primero y ninguna operación de R2 antes de Turnstile (CA9):
 //   1. ruta y método            5. partes y contrato (400)

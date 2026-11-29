@@ -1211,6 +1211,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un test que compara la ficha de un tramo con «cómo se veía antes» (`H178 CA5`) debe pasar al render de referencia el mismo campo nuevo del modelo (`revision`), o falla por un párrafo que ahora sí sale.
   - **Aplica a**: implementación (tests del visor).
 
+## [2026-11-29] Historia #283 — Anchura legal curada de las vías pecuarias
+
+- **Lección**: un comentario del fundador posterior al diseño puede pedir algo que el diseño no recoge (aquí, la categoría «sobrante/innecesaria» por tramo, del 28-11, frente a un diseño fechado el 27-11). Antes de ampliar un formato cerrado por cuenta propia, comprobar en la fuente primaria si el caso existe en los datos de la historia: en la imagen de las cuatro órdenes, todas las vías van bajo «Vías pecuarias necesarias», así que el campo no tenía ningún valor real que guardar. Se deja escrito en el ADR y en la PR, con lo comprobado, y se propone como historia aparte en vez de inventar un campo.
+  - **Aplica a**: implementación (comparar fechas de comentarios y diseño; leer la issue entera) | refinador y arquitecto (al refinar, citar los comentarios posteriores que cambian el diseño o decir por qué no entran).
+- **Lección**: una regla «ningún texto del módulo dice X» se prueba sobre el código fuente de cada módulo nuevo y sobre la salida real del comando, no solo sobre la función que redacta. Los docstrings también cuentan: el borrador del ADR usaba la palabra prohibida para explicar que no se usa, y copiarlo al docstring habría roto el test.
+  - **Aplica a**: implementación | revisión (tests de vocabulario prohibido).
+
 ## [2026-11-29] Historia #354 — Publicar la zona de servidumbre de los cauces
 
 - **Lección**: el diseño llevaba el ADR «0068», pero en `main` ya estaban el 0068 y el 0069 y una PR abierta (#358) traía el 0070. Mira `git ls-tree origin/main docs/adr/` y los `docs/adr/` de las PR abiertas (`gh pr list --json files`) justo antes de numerar; el ADR deja constancia de la renumeración.
