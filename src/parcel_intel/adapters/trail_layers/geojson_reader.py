@@ -44,7 +44,9 @@ class TrailLayerFormatError(TrailLayerFileError):
         self.detail = detail
 
 
-def _provenance(model: ProvenanceModel) -> Provenance:
+def provenance_from_model(model: ProvenanceModel) -> Provenance:
+    """`ProvenanceModel` → `Provenance`; sin marca, solo uso interno. La comparte el
+    lector de montes (#224)."""
     return Provenance(
         source=model.fuente,
         url=model.url,
@@ -180,7 +182,7 @@ class GeoJsonTrailLayerReader:
         try:
             model = LayerFileModel.model_validate(raw)
         except ValidationError as error:
-            raise TrailLayerFormatError(source, path, _summarize(error)) from error
+            raise TrailLayerFormatError(source, path, summarize_validation_error(error)) from error
 
         if not model.crs.properties.name.endswith(("EPSG::25830", "EPSG:25830")):
             raise TrailLayerFormatError(
@@ -202,7 +204,7 @@ class GeoJsonTrailLayerReader:
         if surface is not None:
             _check_surface(source, path, model, surface)
 
-        layer_provenance = _provenance(model.properties.procedencia)
+        layer_provenance = provenance_from_model(model.properties.procedencia)
         character = model.properties.aviso or _DEFAULT_CHARACTER
         trails: list[Trail] = []
         for feature in model.features:
@@ -217,7 +219,7 @@ class GeoJsonTrailLayerReader:
                         municipality_code=municipality_code,
                         geometry=_shape(feature),
                         provenance=(
-                            _provenance(feature.properties.procedencia)
+                            provenance_from_model(feature.properties.procedencia)
                             if feature.properties.procedencia is not None
                             else layer_provenance
                         ),
@@ -236,7 +238,7 @@ class GeoJsonTrailLayerReader:
             trails=tuple(trails),
             municipality_name=model.properties.nombre_municipio or None,
             boundary_provenance=(
-                _provenance(model.properties.procedencia_limite)
+                provenance_from_model(model.properties.procedencia_limite)
                 if model.properties.procedencia_limite is not None
                 else None
             ),
@@ -300,7 +302,9 @@ def _union(
     )
 
 
-def _summarize(error: ValidationError) -> str:
+def summarize_validation_error(error: ValidationError) -> str:
+    """Campo y tipo del primer error, nunca el valor de entrada (pydantic lo guarda en
+    `input`): así un valor rechazado no sale por stderr (#224, CA3)."""
     first = error.errors()[0]
     location = ".".join(str(part) for part in first["loc"])
     return f"{location}: {first['msg']}"
