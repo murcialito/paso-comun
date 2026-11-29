@@ -1,4 +1,4 @@
-"""Conexiones y coincidencias de un tramo con las capas publicadas (historia #292, ADR 0074).
+"""Conexiones y coincidencias de un tramo con las capas publicadas (historia #292, ADR 0076).
 
 Produce la lista de `InventoryConnection` que la ficha de inventario del dossier (#289,
 ADR 0070) muestra en «Conexiones y coincidencias con las capas consultadas», a partir de lo

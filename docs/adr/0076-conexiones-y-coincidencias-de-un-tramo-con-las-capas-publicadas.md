@@ -1,10 +1,10 @@
-# ADR 0074 — Conexiones y coincidencias de un tramo con las capas publicadas: muestreo con condición de dirección, vías por nombre y la red del IGN como una red
+# ADR 0076 — Conexiones y coincidencias de un tramo con las capas publicadas: muestreo con condición de dirección, vías por nombre y la red del IGN como una red
 
 Estado: propuesto
 Fecha: 2026-11-29
 Historias: #292 (feature #277; ficha de inventario del ADR 0070; consumidor #192)
 
-Numeración: el diseño de la issue proponía el 0072. Al abrir la PR, el 0072 ya estaba en `main` (#354) y el 0073 lo traen dos PR abiertas (#365 y #375), así que este ADR toma el 0074 (lección de #354).
+Numeración: el diseño de la issue proponía el 0072. Al abrir la PR, el 0072 ya estaba en `main` (#354) y el 0073 lo traen dos PR abiertas (#365 y #375), así que este ADR tomó el 0074. Al actualizar la rama con `main`, el 0074 (#307) y el 0075 (#299) ya estaban fusionados, y pasó a ser el 0076 (lección de #354).
 
 ## Contexto
 

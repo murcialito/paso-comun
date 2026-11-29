@@ -97,7 +97,7 @@ def test_vias_con_el_mismo_nombre_normalizado_son_un_grupo() -> None:
     b = via(rect(190, -10, 420, 10), "Vereda del Cristo", "a")
     result = compute_connections(stretch, (a, b), None)
     # Una sola entrada. En la unión de las dos piezas se pierden ~10 m a cada lado: el borde
-    # más cercano es la tapa, perpendicular (límite anotado en el ADR 0074).
+    # más cercano es la tapa, perpendicular (límite anotado en el ADR 0076).
     assert [c.description for c in result.connections] == [
         CONNECTION_VP_MATCH.format(nombre="Vereda del Cristo", metros="380")
     ]

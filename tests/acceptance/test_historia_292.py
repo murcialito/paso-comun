@@ -9,7 +9,8 @@ líneas del IGN de su entorno). Sin red ni PostGIS.
 
 Adaptaciones anotadas:
 - ADR: el diseño proponía el 0072, ya ocupado por #354, y el 0073 lo traen dos PR abiertas
-  (#365, #375); el siguiente libre es el 0074. El test lo localiza por «Historias: #292».
+  (#365, #375), y el 0074 y el 0075 llegaron a main con #307 y #299; queda el 0076. El
+  test lo localiza por «Historias: #292».
 - CA14: el oráculo con shapely mide la intersección del trazado con el `buffer(15)` de la
   línea y con el de la unión de las 16 líneas; para la línea elegida coinciden (898,62 m →
   «unos 900 m»).

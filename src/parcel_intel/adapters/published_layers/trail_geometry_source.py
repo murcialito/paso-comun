@@ -1,4 +1,4 @@
-"""Geometría métrica de las capas de trazados ya publicadas (historia #292, ADR 0074).
+"""Geometría métrica de las capas de trazados ya publicadas (historia #292, ADR 0076).
 
 Lee `site/datos/{vias_pecuarias,camino_actual}/<ine>.geojson` con el lector del kit de
 campo (#213), que ya comprueba la procedencia, la redistribución, la `FeatureCollection` y
