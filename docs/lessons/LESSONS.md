@@ -1235,6 +1235,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un test que crea dos ficheros cuyo nombre solo cambia en mayúsculas (`revisora-a.json` y `Revisora-A.json`) solo vale en un disco que las distingue (Linux, el CI). En macOS (APFS por defecto) el segundo sobrescribe al primero y el test falla con otro error. Esos tests comprueban antes el disco con una sonda (`x` frente a `X`) y se saltan con el motivo si no las distingue. Para comprobar que siguen pasando en local, se crea un volumen temporal con `hdiutil create -fs "Case-sensitive APFS"` y se usa como `--basetemp`.
   - **Causa**: `test_dos_ficheros_de_la_misma_revisora_sin_candidato_comun` (#237) fallaba en el Mac del fundador y pasaba en el CI.
   - **Aplica a**: implementación (tests de lectores de `curated/` por nombre de fichero).
+
+## [2026-11-29] Historia #299 — Informe de la descarga Shapefile de Catastro
+
+- **Lección**: un diseño que resume un documento puede traer un dato que el documento no dice. El de #299 daba por hecho que la descarga llega «a veces partida en volúmenes `.z01`»; el manual de descarga v1.2 no lo menciona (solo recomienda 7-Zip). Antes de copiar a `REGISTRY.md` un hecho del diseño, se busca en el texto extraído del PDF; si no está, se anota como no leído y el código lo trata solo por precaución.
+  - **Aplica a**: arquitecto (citar la página de cada hecho) | implementación (contrastar cada hecho con el documento primario antes de registrarlo).
+- **Lección**: `uv run pytest -m acceptance` escrito tal cual ya no cabe en el límite de 30 minutos de una llamada de Bash del agente, porque incluye los `[integración]`/`red` contra servicios en vivo (lección de #83). Se ejecuta `-m "acceptance and not integration"` y se dice en la PR que la forma literal se cortó por tiempo.
+  - **Aplica a**: implementación (paso 6 del desarrollador).
 ## [2026-11-29] Historia #355 — una capa nueva del visor toca más tests de los que nombra la issue
 
 - **Lección**: añadir una capa al visor rompe, además de `test_historia_85`, los recuentos de `test_historia_165` (reglas `.pc-muestra--*`), `test_historia_166` (`<li>` del panel, controles nativos) y la copia fiel `site/css/tokens.css` ↔ `docs/design-system/site/css/tokens.css` (`test_historia_114` CA4: se editan a la vez). Si un test de la capa anterior (#226) compara con `deepEqual` las capas con `ocultarSiAusente`, hay que ajustarlo mínimamente (filtrar por su id): «sin cambios» no es posible con una segunda capa que use la misma bandera.
