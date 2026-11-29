@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import pytest
 
 from parcel_intel.application.list_year_observations import ListYearObservationsUseCase
-from parcel_intel.domain.candidate_review import CandidateReview
+from parcel_intel.domain.candidate_review import CandidateReviewSet
 from parcel_intel.domain.comparison_image import ComparisonManifest
 from parcel_intel.domain.cut_candidate import MunicipalCutCandidateReport
 from parcel_intel.domain.disappearance import (
@@ -51,10 +51,10 @@ class Reviews:
     def __init__(self, error: Exception | None = None) -> None:
         self._error = error
 
-    def reviews(self, municipality_code: str) -> tuple[CandidateReview, ...]:
+    def reviews(self, municipality_code: str) -> CandidateReviewSet:
         if self._error is not None:
             raise self._error
-        return ()
+        return CandidateReviewSet()
 
 
 class Observations:

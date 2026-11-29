@@ -307,9 +307,11 @@ class NetworkPriorityFileError(Exception):
 
 
 class CandidateReviewFileError(Exception):
-    """El fichero de revisión de candidatos (`curated/candidatos/<ine>/revision.json`)
-    no cumple el formato -- historia #168, ADR 0047. Se rechaza entero. El detalle
-    nombra campos, posiciones y `candidate_id` ya validados; nunca el valor rechazado."""
+    """Un fichero de revisión de candidatos no cumple el formato -- historias #168 y
+    #237, ADR 0047 y su enmienda: `curated/candidatos/<ine>/revision.json`,
+    `curated/candidatos/<ine>/revisiones/<usuario>.json` o
+    `curated/candidatos/revisoras.json`. Se rechaza entero. El detalle nombra campos,
+    posiciones y `candidate_id` ya validados; nunca el valor rechazado."""
 
     def __init__(self, path: str, detail: str) -> None:
         super().__init__(f"Fichero de revisión de candidatos no válido {path}: {detail}")

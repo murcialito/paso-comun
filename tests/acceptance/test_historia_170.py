@@ -49,7 +49,7 @@ from parcel_intel.adapters.published_layers.projection import to_lonlat
 from parcel_intel.adapters.validation_cases.congelacion import congelar
 from parcel_intel.cli import main
 from parcel_intel.domain.candidate_review import (
-    CandidateReview,
+    CandidateReviewSet,
     candidate_fingerprint,
     reconcile,
 )
@@ -553,7 +553,7 @@ def test_ca9_sin_referencias_ni_parcelas_ni_palabras_vetadas_y_barrera_del_sink(
         assert _snapshot(site) == before
 
 
-def _fixture_reviews() -> tuple[CandidateReview, ...]:
+def _fixture_reviews() -> CandidateReviewSet:
     from parcel_intel.adapters.curated_candidates import CuratedCandidateReviewFiles
 
     return CuratedCandidateReviewFiles(CURATED_DIR).reviews(INE)

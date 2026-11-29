@@ -1284,6 +1284,7 @@ _REVIEW_LABEL = {
     "approved": "aprobado",
     "rejected": "rechazado",
     "stale": "caducado",
+    "en_disputa": "en_disputa",
 }
 
 
@@ -1304,7 +1305,7 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         return
     state = listing.state
     assert state is not None  # garantizado con "listado"
-    reviewed = sum(1 for item in state.candidates if item.review is not None)
+    reviewed = sum(1 for item in state.candidates if item.reviews)
     print(
         f"municipio {code}: {len(state.candidates)} candidatos, "
         f"{reviewed + len(state.orphans)} revisiones"
@@ -1318,8 +1319,9 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         if images != "con_imagenes":
             without_images += 1
         approved = ""
-        if item.status == "stale" and item.review is not None:
-            approved = f" aprobada={item.review.candidate_sha256}"
+        stale = item.stale_approvals()
+        if item.status == "stale" and stale:
+            approved = f" aprobada={stale[-1].candidate_sha256}"
         entry = listing.priorities.get(candidate_id)
         shown = _priority_fields(entry) if entry is not None else ""
         if entry is not None and entry.priority is None:

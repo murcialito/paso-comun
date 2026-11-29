@@ -9,6 +9,7 @@ from parcel_intel.application.list_candidate_reviews import ListCandidateReviews
 from parcel_intel.domain.candidate_inventory import InventoryCode
 from parcel_intel.domain.candidate_review import (
     CandidateReview,
+    CandidateReviewSet,
     ManifestImageState,
     candidate_fingerprint,
 )
@@ -47,11 +48,11 @@ class Reviews:
     def __init__(self, reviews: Mapping[str, tuple[CandidateReview, ...] | Exception]) -> None:
         self._reviews = reviews
 
-    def reviews(self, municipality_code: str) -> tuple[CandidateReview, ...]:
+    def reviews(self, municipality_code: str) -> CandidateReviewSet:
         found = self._reviews.get(municipality_code, ())
         if isinstance(found, Exception):
             raise found
-        return found
+        return CandidateReviewSet(found)
 
 
 class Images:
@@ -105,6 +106,23 @@ def test_caducadas_y_huerfanas_hacen_fallar_el_listado() -> None:
     orphan = CandidateReview("0" * 16, "proposed")
     (listing,) = _use_case({INE: generar.report()}, {INE: (orphan,)}).execute([INE])
     assert listing.outcome == "listado" and listing.failed
+
+
+def test_en_disputa_no_hace_fallar_el_listado() -> None:
+    """Historia #237: una disputa no caduca, así que el listado no falla por ella."""
+    rejection = CandidateReview(
+        APPROVED.candidate_id,
+        "rejected",
+        reviewed_by="otra",
+        reviewed_at=WHEN,
+        review_note="Se ve.",
+        origin="por_revisora",
+    )
+    (listing,) = _use_case({INE: generar.report()}, {INE: (_approval(), rejection)}).execute([INE])
+    assert listing.outcome == "listado" and not listing.failed
+    assert listing.state is not None
+    assert listing.state.disputed_ids() == (APPROVED.candidate_id,)
+    assert listing.state.approved() == ()
 
 
 def test_sin_candidatos_cuenta_revisiones_sin_comprobar() -> None:
