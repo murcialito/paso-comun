@@ -81,6 +81,22 @@ def _with_interval(publication: CandidateLayerPublication) -> CandidateLayerPubl
     return dataclasses.replace(publication, content=content)
 
 
+def test_revision_va_en_cada_tramo_y_el_recuento_en_la_coleccion_y_el_sidecar(
+    tmp_path: Path,
+) -> None:
+    publication = _publication()
+    (published,) = GeoJsonPublishedCandidateSink(tmp_path, URL).publish([publication])
+    document = json.loads((tmp_path / published.path).read_text(encoding="utf-8"))
+    sidecar = json.loads(
+        (tmp_path / (published.path + ".procedencia.json")).read_text(encoding="utf-8")
+    )
+    assert {f["properties"]["revision"] for f in document["features"]} == {"simple"}
+    total = len(document["features"])
+    counts = {"revision_simple": total, "doble_revision": 0, "revision_desempate": 0}
+    assert document["properties"]["revision"] == counts
+    assert sidecar["revision"] == counts
+
+
 def test_desaparicion_va_en_la_feature_y_con_su_bloque_en_la_procedencia(
     tmp_path: Path,
 ) -> None:

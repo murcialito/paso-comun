@@ -6,7 +6,8 @@ compacto y determinista, con su `.procedencia.json`, e índice regenerado entero
 blanca cerrada: de cada tramo solo salen su geometría (la del trazado A), la ficha de
 #169 y sus imágenes de comparación (enlaces al WMS del IGN o de la IDEM con el trazo en
 píxeles, #172 y #208) y su tabla de convergencia de fuentes (`convergencia`, #315, ADR
-0057), sin el id interno.
+0057), sin el id interno. Cada tramo lleva su `revision` (simple, doble o desempate; #244) y la
+colección y el sidecar el recuento por modalidad.
 La colección lleva el resumen de la medición ya redactado, «revisado a mano» y el bloque
 `comparacion`. Sin simplificación. Todo o nada, y nunca borra lo publicado. Un fichero
 por encima del umbral de peso no se escribe (ADR 0049 §7). Última barrera: si algún
@@ -54,6 +55,7 @@ from parcel_intel.domain.published_candidate import (
     CANDIDATE_LAYER_ID,
     CANDIDATE_LAYER_LICENSE,
     CANDIDATE_LAYER_SOURCE,
+    REVIEW_MODE_TEXTS,
     REVIEWED_BY_HAND,
     CandidateLayerPublication,
     MeasurementSummary,
@@ -132,6 +134,24 @@ def _disappearance(block: PublishedDisappearance) -> dict[str, object]:
     }
 
 
+def _review_mode(item: PublishedCandidate) -> str:
+    """La modalidad, de un conjunto cerrado (CA5 de #244): nunca quién revisó."""
+    if item.review_mode not in REVIEW_MODE_TEXTS:
+        raise PublishedLayerError(
+            f"tramo {item.public_id!r}: modalidad de revisión no válida; no se publica nada"
+        )
+    return item.review_mode
+
+
+def _review_counts(publication: CandidateLayerPublication) -> dict[str, object]:
+    items = publication.content.items
+    return {
+        "revision_simple": sum(1 for i in items if i.review_mode == "simple"),
+        "doble_revision": sum(1 for i in items if i.review_mode == "doble"),
+        "revision_desempate": sum(1 for i in items if i.review_mode == "desempate"),
+    }
+
+
 def _feature(item: PublishedCandidate) -> dict[str, object]:
     card = item.card
     properties: dict[str, object] = {
@@ -141,6 +161,7 @@ def _feature(item: PublishedCandidate) -> dict[str, object]:
         "confianza": card.confidence_level,
         "evidencia": [evidence_document(source) for source in card.sources],
         "aviso_omision": card.omission_notice,
+        "revision": _review_mode(item),
         "imagenes_comparacion": _images(item.comparison),
     }
     if item.disappearance is not None:
@@ -254,6 +275,7 @@ def layer_document(
             "metodo": publication.method,
             "aviso": WARNING,
             "revisado_a_mano": REVIEWED_BY_HAND,
+            "revision": _review_counts(publication),
             "medicion": _measurement(publication.measurement),
             "comparacion": _comparison_notes(publication.comparison_notes),
             "atribucion": _attributions(publication),
@@ -292,6 +314,7 @@ def sidecar_document(
         "metodo": publication.method,
         "aviso": WARNING,
         "revisado_a_mano": REVIEWED_BY_HAND,
+        "revision": _review_counts(publication),
         "medicion": {
             "fecha": summary.run_date.isoformat(),
             "conjunto": summary.validation_label,

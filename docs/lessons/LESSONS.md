@@ -1161,3 +1161,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto (`Toca:`) | implementación.
 - **Lección**: no ejecutes `ruff format src` sin ruta: reformatea ficheros ajenos a la historia y ensucia la PR. Formatea solo los ficheros que tocas (`ruff format <ficheros>`).
   - **Aplica a**: implementación.
+
+## [2026-11-29] Historia #244 — Modalidad de revisión en lo publicado
+
+- **Lección**: una propiedad nueva en los tramos publicados (`revision`) rompe tres sitios que repiten la lista blanca: el test de #315 (`FEATURE_KEYS_BEFORE | {...}`), el de #170 (`FEATURE_KEYS`/`COLLECTION_KEYS`) y `ALLOWED_PROPERTIES` del kit de campo (`domain/kit_campo.py`, que falla con una propiedad desconocida). Antes de añadirla, `grep -rn "imagenes_comparacion" src tests` y actualiza todos.
+  - **Aplica a**: arquitecto (`Toca:`) | implementación.
+- **Lección**: las fixtures del visor `tests/fixtures/site/candidatos*.geojson` no comparten formato (dos compactas con claves ordenadas, dos con `indent=2`). Para modificarlas, reescríbelas con el mismo `json.dumps` que reproduce el fichero byte a byte (compruébalo antes) para que el diff solo muestre lo nuevo.
+  - **Aplica a**: implementación.
+- **Lección**: un test que compara la ficha de un tramo con «cómo se veía antes» (`H178 CA5`) debe pasar al render de referencia el mismo campo nuevo del modelo (`revision`), o falla por un párrafo que ahora sí sale.
+  - **Aplica a**: implementación (tests del visor).

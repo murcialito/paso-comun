@@ -274,7 +274,7 @@ def test_ca1_cada_aprobado_lleva_su_tabla_y_la_lista_blanca_crece_solo_en_conver
     tables = {r.stretch_id: r.table for r in result.results}
     for role, feature in _by_role(published["document"]).items():
         properties = feature["properties"]
-        assert set(properties) == FEATURE_KEYS_BEFORE | {"convergencia"}
+        assert set(properties) == FEATURE_KEYS_BEFORE | {"convergencia", "revision"}
         table = properties["convergencia"]
         assert set(table) == set(ADR_TABLE_KEYS)  # el JSON publicado ordena las claves
         for row in table["filas"]:

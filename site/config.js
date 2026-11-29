@@ -167,6 +167,13 @@ export const CONFIG = Object.freeze({
     mostrarTrazo: "Mostrar el trazo sobre las imágenes",
     imagenNoDisponible: "Imagen no disponible",
     fichaNoDisponible: "ficha no disponible",
+    // Historia #244: marca de revisión de cada tramo (valores cerrados; frases aprobadas por el
+    // fundador el 2026-11-29, sin nombres ni fechas). Un test las compara con el dominio.
+    marcasRevision: Object.freeze({
+      simple: "Revisión simple: aprobado por una persona.",
+      doble: "Doble revisión: aprobado por dos personas de forma independiente.",
+      desempate: "Revisión con desempate: dos revisoras discreparon y una tercera decidió.",
+    }),
     // Copia literal del aviso de #16 (ficha pública; también en cada feature y en el sidecar de
     // `datos/discrepancias/`). Un test lo compara con el fichero publicado.
     avisoIndicio:

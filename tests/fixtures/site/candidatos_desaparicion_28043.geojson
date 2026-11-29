@@ -116,7 +116,8 @@
               "https://www.ign.es/wms/pnoa-historico?bbox=459940%2C4435840%2C460260%2C4436160&crs=EPSG%3A25830&format=image%2Fjpeg&height=640&layers=PNOA2023&request=GetMap&service=WMS&styles=&version=1.3.0&width=640"
             ]
           }
-        }
+        },
+        "revision": "simple"
       },
       "type": "Feature"
     },
@@ -174,7 +175,8 @@
             "url": "https://example.invalid/catastro"
           }
         ],
-        "texto": "Indicio a verificar: este tramo de 160 m figura como vías pecuarias (IDEM), año no declarado, y no aparece en el camino actual del IGN. Al cruzarlo con datos de la Dirección General del Catastro (consultados el 26/11/2026), el 70 % del tramo cae dentro de parcelas que no figuran como vía de comunicación. Conviene comprobarlo sobre el terreno."
+        "texto": "Indicio a verificar: este tramo de 160 m figura como vías pecuarias (IDEM), año no declarado, y no aparece en el camino actual del IGN. Al cruzarlo con datos de la Dirección General del Catastro (consultados el 26/11/2026), el 70 % del tramo cae dentro de parcelas que no figuran como vía de comunicación. Conviene comprobarlo sobre el terreno.",
+        "revision": "simple"
       },
       "type": "Feature"
     },
@@ -220,7 +222,8 @@
             "url": "https://example.invalid/catastro"
           }
         ],
-        "texto": "Indicio a verificar: este tramo de 200 m figura como vías pecuarias (IDEM), año no declarado, y no aparece en el camino actual del IGN. Al cruzarlo con datos de la Dirección General del Catastro (consultados el 26/11/2026), el 80 % del tramo cae dentro de parcelas que no figuran como vía de comunicación. Conviene comprobarlo sobre el terreno."
+        "texto": "Indicio a verificar: este tramo de 200 m figura como vías pecuarias (IDEM), año no declarado, y no aparece en el camino actual del IGN. Al cruzarlo con datos de la Dirección General del Catastro (consultados el 26/11/2026), el 80 % del tramo cae dentro de parcelas que no figuran como vía de comunicación. Conviene comprobarlo sobre el terreno.",
+        "revision": "simple"
       },
       "type": "Feature"
     }
@@ -261,7 +264,7 @@
       "redistribucion": "publicable",
       "url": "https://github.com/murcialito/paso-comun"
     },
-    "revisado_a_mano": "Revisado a mano: cada tramo publicado lo ha aprobado una persona tras mirarlo.",
+    "revisado_a_mano": "Revisado a mano: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; la marca de cada tramo dice cuántas.",
     "comparacion": {
       "politica": "imagenes_comparacion v1",
       "huecos": [
@@ -273,6 +276,11 @@
       ],
       "servidas_por": "Las imágenes de comparación las sirve el Instituto Geográfico Nacional al abrir la ficha; este sitio no aloja ninguna.",
       "no_disponible": "Imagen no disponible"
+    },
+    "revision": {
+      "revision_simple": 3,
+      "doble_revision": 0,
+      "revision_desempate": 0
     }
   },
   "type": "FeatureCollection"
