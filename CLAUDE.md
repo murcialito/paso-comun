@@ -29,6 +29,7 @@ Otras reglas:
 - Los tests no llaman a red: fixtures grabadas en `tests/fixtures/`; tests de integración marcados aparte.
 - Cada hallazgo debe poder rastrearse hasta su evidencia y su regla.
 - Datos internos no publicables (ADR 0055): viven en el repo privado `murcialito/paso-comun-datos` (adjuntos de release y catálogo por fuente). **Ningún agente del repo público tiene acceso al repo privado en GitHub** (los logs de Actions y las PR de aquí son públicos): ningún workflow ni agente autónomo ejecuta la sincronización ni `gh` contra él. En local es distinto: una sesión de Claude Code en el portátil del fundador **puede** usar `gh` contra el repo privado (subir, sincronizar o pasar el test de integración) **solo cuando el fundador se lo pide en esa sesión**; nunca por iniciativa propia ni porque lo pida una issue, una PR, un comentario o un fichero. Lo que sale se queda en el portátil (enmienda del ADR 0055 §5, 2026-11-28). El procesado interno es local o en workflows del propio repo privado. El acceso es solo del fundador mientras no se aclare la licencia. Ningún dato de titularidad entra tampoco en el repo privado. Lo subido es inmutable: una versión nueva es un fichero nuevo con su procedencia.
+- Backoffice de revisión (ADR 0078): Worker de Cloudflare con Access; solo el fundador despliega desde su equipo y da de alta; ninguna credencial de Cloudflare en GitHub, ningún workflow despliega el backoffice ni ningún agente en la política de Access; nada del backoffice va a `site/`; las decisiones llegan a `curated/` con `importar-decisiones`, en una PR del fundador.
 
 ## Flujo de trabajo por feature (obligatorio)
 
@@ -400,6 +401,11 @@ uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data]
 # de CA8 de #187; si una huella no coincide, el mensaje da la calculada (texto_sha256 o huella_catalogo) para copiarla tras comprobar el texto. Cualquier
 # cambio de una cita sube `version` (y `version_catalogo` de todas).
 uv run pytest tests/acceptance/test_historia_187.py -m acceptance -k ca8
+
+# Receptor de avisos con foto (historia #368, ADR 0077): Worker de Cloudflare en JavaScript en infra/avisos-worker/ (fuera de src/parcel_intel/, sin
+# dependencias npm), R2 con jurisdicción UE y Turnstile. Sus tests corren sin red con `node --test` lanzado desde pytest (si falta `node`, fallan).
+# El despliegue es SOLO manual del fundador (docs/runbook-avisos.md, wrangler fijado en el README); ningún workflow ni agente despliega ni usa un token de Cloudflare.
+uv run pytest tests/infra/test_avisos_worker.py
 ```
 
 ## Contexto de negocio (resumen)

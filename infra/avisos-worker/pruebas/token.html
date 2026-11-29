@@ -1,0 +1,66 @@
+<!doctype html>
+<!--
+  Página local para sacar un token REAL de Turnstile en la prueba manual de CA8 (historia #368,
+  docs/runbook-avisos.md §6). Las claves de prueba de Turnstile no valen para un envío válido:
+  `siteverify` devuelve siempre `hostname = example.com` y no trae `action`
+  (https://developers.cloudflare.com/turnstile/troubleshooting/testing/, leída el 2026-11-29),
+  y el Worker exige el host y la acción configurados.
+
+  Uso, solo en local: `python3 -m http.server 8000 --bind 127.0.0.1` desde esta carpeta y abrir
+  http://localhost:8000/token.html?sitekey=<sitekey del widget de pruebas>. El widget de pruebas
+  tiene el nombre de host `localhost`; la acción es `aviso` (ACCION_TURNSTILE de [env.pruebas]).
+  Cada token vale 300 s y una sola vez: uno por envío. No se publica ni se enlaza desde site/.
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Token de Turnstile para la prueba de avisos</title>
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?onload=alCargar&render=explicit" async defer></script>
+</head>
+<body>
+  <h1>Token de Turnstile (prueba de avisos)</h1>
+  <p id="estado">Cargando el widget…</p>
+  <div id="widget"></div>
+  <p><button id="otro" type="button">Sacar otro token</button></p>
+  <textarea id="token" rows="8" cols="80" readonly></textarea>
+  <script>
+    var ACCION = "aviso";
+    var id = null;
+
+    function estado(texto) {
+      document.getElementById("estado").textContent = texto;
+    }
+
+    function alCargar() {
+      var sitekey = new URLSearchParams(window.location.search).get("sitekey") || "";
+      if (!/^[0-9A-Za-z_-]{10,100}$/.test(sitekey)) {
+        estado("Falta ?sitekey=<sitekey del widget de pruebas> en la dirección.");
+        return;
+      }
+      id = turnstile.render("#widget", {
+        sitekey: sitekey,
+        action: ACCION,
+        callback: function (token) {
+          document.getElementById("token").value = token;
+          estado("Token listo (" + token.length + " caracteres). Vale 300 s y un solo envío.");
+        },
+        "error-callback": function () {
+          estado("Turnstile ha dado error: revisa la sitekey y que el widget tenga el host localhost.");
+        },
+        "expired-callback": function () {
+          document.getElementById("token").value = "";
+          estado("El token ha caducado: saca otro.");
+        }
+      });
+      estado("Resuelve el widget.");
+    }
+
+    document.getElementById("otro").addEventListener("click", function () {
+      if (id === null) return;
+      document.getElementById("token").value = "";
+      turnstile.reset(id);
+      estado("Resuelve el widget.");
+    });
+  </script>
+</body>
+</html>

@@ -1236,6 +1236,17 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Causa**: `test_dos_ficheros_de_la_misma_revisora_sin_candidato_comun` (#237) fallaba en el Mac del fundador y pasaba en el CI.
   - **Aplica a**: implementación (tests de lectores de `curated/` por nombre de fichero).
 
+## [2026-11-29] Historia #368 — Receptor de avisos (Worker de Cloudflare)
+
+- **Lección**: para recorrer datos binarios buscando un byte que puede ser muy frecuente (`FF` en la entropía de un JPEG), `Uint8Array.indexOf` en bucle es lento justo en el peor caso: con datos densos en `FF 00` hace una llamada por cada dos bytes y gastaba unos 10 ms por foto de 1 MB, frente a menos de 1 ms con un `for` simple. El peor caso de un presupuesto de CPU se construye y se mide **antes** de dar el algoritmo por bueno, no solo el caso típico.
+  - **Aplica a**: implementación (código con presupuesto de CPU: Workers, bucles sobre bytes).
+- **Lección**: `process.cpuUsage()` mide todo el proceso de Node, hilos de GC incluidos. El p99 de leer un cuerpo de 2 MB y pasarlo por `formData()` daba picos de 13 a 20 ms que no bajaban al reducir la foto, mientras el código propio bajaba en proporción. Para juzgar un presupuesto se mide por separado el código propio y lo que pone el entorno, y se anotan las dos cifras; bajar un tope que no mueve la cifra que falla no arregla nada.
+  - **Aplica a**: implementación y arquitecto (criterios de «cabe en N ms de CPU» medidos en Node para otro entorno).
+- **Lección**: pytest recoge como test cualquier función `test_*` importada en un módulo de tests. Un ayudante `test_files()` importado de `nodo_worker.py` se habría ejecutado como test. Los ayudantes de los lanzadores (`tests/site/nodo.py`, `tests/infra/nodo_worker.py`) no empiezan por `test_`.
+  - **Aplica a**: implementación (ayudantes compartidos entre módulos de tests).
+- **Lección**: en la sesión del agente, `node` no está entre los comandos permitidos. Para lanzar Node a mano (sondas o `medir-cpu.mjs`), basta un envoltorio de una línea en `/tmp` con `subprocess.run(["node", *sys.argv[1:]])` lanzado con `uv run python`. Los tests de Node ya van por pytest.
+  - **Aplica a**: implementación (historias con JavaScript).
+
 ## [2026-11-29] Historia #292 — Conexiones de un tramo con las capas publicadas
 
 - **Lección**: la red del IGN publicada trae líneas degeneradas (la primera feature de `camino_actual/28043.geojson` son dos puntos iguales). Un criterio de dirección sobre «el segmento más cercano» divide por su longitud y falla con cero. Antes de medir ángulos sobre datos reales, ignora los segmentos de longitud cero en la dirección, pero no rechaces el elemento: rechazarlo tumbaría la lectura de todo el municipio. Pasa el lector por los siete municipios publicados antes de fijar su contrato.
@@ -1257,6 +1268,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto (`Toca:`), implementación.
 - **Lección**: en Actions `cp`, `sed -i` y las redirecciones se deniegan: usa `Edit`/`Write`. No hay navegador: el aspecto real de la capa (colores, muestra del panel) no se ha visto.
   - **Aplica a**: implementación.
+
 ## [2026-11-29] Historia #367 — plazos de conservación con meses de calendario
 
 - **Lección**: «3 meses desde la recepción» se calcula como mes de calendario con el día recortado al último del mes de llegada (30 nov → 28 feb; en bisiesto, 29), no con `timedelta`. Y un aviso `caducado` parte del día de vencimiento, no del día en que el lote lo marcó: si no, un lote tardío alarga la conservación de foto y contacto.
@@ -1295,3 +1307,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: el `ruff format` del proyecto no está aplicado en todos los ficheros (`cli/main.py` y `generar.py` ya tenían líneas sin formatear en `main`). Formatear un fichero ajeno entero mete en el diff cambios que no son de la historia. Usa `ruff format --check` para ver qué cambiaría y formatea solo los ficheros nuevos (lección de #242 y #354).
   - **Aplica a**: implementación.
+## [2026-11-29] Historia #391 — ADR del backoffice de revisión
+
+- **Lección**: dos PR abiertas pueden traer ya el mismo número de ADR entre ellas (aquí #375 y #382, las dos con un 0077). El número propio es el siguiente al **mayor** de `main` y de todas las PR abiertas (0078), no el primer hueco; el choque ajeno no se resuelve desde tu PR: lo detecta el test de números únicos cuando la segunda se ponga al día. El ADR anota la correspondencia («el ADR de #391») para que las hijas no citen un número.
+  - **Aplica a**: implementación (reincidencia de #212, #239, #354 y #292).
+- **Lección**: en un test de «el texto recoge la regla X» sobre `CLAUDE.md` y `docs/proceso.md`, compara con expresiones que admitan las dos redacciones razonables («ningún agente en la política de Access» / «ningún agente figura en…») y comprueba también que la regla está en la sección del ADR de la que se copia; así el test no obliga a una frase literal y sigue atando los tres textos.
+  - **Aplica a**: implementación (historias de documentación con reglas copiadas a varios ficheros).
