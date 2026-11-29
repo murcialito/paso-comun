@@ -273,6 +273,16 @@ Documento primario: el aviso legal del BOE, apartado «Condiciones de reutilizac
 
 **Canal leído sin condiciones de reutilización — BOCM:** el aviso legal del BOCM (https://www.bocm.es/aviso-legal, leído por el arquitecto el 2026-11-27) no tiene condiciones de reutilización; solo dice que la reproducción, distribución o transformación no autorizadas, salvo para uso personal y privado, infringen la propiedad intelectual. Por eso el catálogo admite solo URLs del BOE; la Ley 8/1998 de Madrid también está en el BOE (`BOE-A-1998-20648`).
 
+### Contenido del catálogo — historia #188
+
+Lectura del 2026-11-28, `curated/normativa/catalogo.json` versión 2, cuatro citas literales asociadas solo a `via_pecuaria_oficial`. Documento primario: XML del BOE (`https://www.boe.es/diario_boe/xml.php?id=<id>`); la «Última actualización» sale de la página consolidada (`https://www.boe.es/buscar/act.php?id=<id>`), no del atributo `fecha_actualizacion` del XML (que es de la ficha).
+
+- **Ley 3/1995** (`BOE-A-1995-7241`, de 23-03-1995, BOE núm. 71 de 24-03-1995; última actualización 23-12-2009): arts. 2, 7 y 8. El XML trae «inalineables» en el art. 2; se copia tal cual.
+- **Ley 8/1998** (`BOE-A-1998-20648`, de 15-06-1998, BOE núm. 206 de 28-08-1998; última actualización 15-06-2026): art. 3. La cabecera consolidada remite al «BOCM» núm. 147, de 23-06-1998 (más correcciones de errores en BOCM núm. 162 y 182); queda resuelta la discrepancia con el núm. 128.
+- **Decisión: no se cita la Ley 33/2003 ni la Ley 7/1985.** Los arts. 5, 6 y 30 de la Ley 33/2003 fijan la demanialidad de bienes que ya son de titularidad pública y están afectados; una parcela de camino de Catastro, la red del IGN o una planimetría histórica no acreditan esa titularidad ni afectación, y citarlos sugeriría una conclusión que el sistema no puede sostener. Lectura del artículo 79 de la Ley 7/1985 (`BOE-A-1985-5392`): define los bienes de dominio público como «los destinados a un uso o servicio público»; depende de que el destino público esté probado, que ninguna de esas fuentes acredita, así que tampoco se cita. Por tanto `catastro_vt`, `ign_red_transporte`, `planimetria_historica` y `mtn50_historico` quedan sin citas.
+- **Canales leídos:** XML del BOE de las tres leyes y página consolidada de las leyes 3/1995 y 8/1998. **Canales no legibles / no usados:** BOCM (sin condiciones de reutilización, ADR 0060; solo se anota su número de boletín).
+- **Cotejo con el XML del BOE (CA3, `fuera_de_ci`)**: en verde en local el 2026-11-29 sobre el commit `ce32efb` (`test_ca3_texto_coincide_con_el_xml_del_boe`, `1 passed`). El texto de las cuatro citas coincide carácter a carácter con el del XML del BOE, incluidos los apartados 4 a 7 del art. 8 de la Ley 3/1995 y el art. 3 de la Ley 8/1998.
+
 ---
 
 ## BOCM

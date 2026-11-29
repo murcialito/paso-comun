@@ -2186,14 +2186,18 @@ def _publicar_candidatos(args: argparse.Namespace) -> int:
     if result.failures:
         print(nothing_written, file=sys.stderr)
         return 1
-    counts = {code: (a, p, r) for code, a, p, r in result.counts}
+    reviews = {r.municipality_code: r for r in result.review_counts}
     intervals = dict(result.with_interval)
     for published in result.published:
-        approved, proposed, rejected = counts[published.municipality_code]
+        review = reviews[published.municipality_code]
+        approved = review.simple + review.double + review.tiebreak
         print(
             f"publicado {args.salida / published.path} {published.size_bytes} bytes: "
-            f"{approved} tramos aprobados (sin publicar: {proposed} propuestos, "
-            f"{rejected} rechazados), "
+            f"{approved} tramos aprobados (revisión simple: {review.simple}, "
+            f"doble revisión: {review.double}, con desempate: {review.tiebreak}; "
+            f"sin publicar: {review.proposed} propuestos, "
+            f"{review.pending_second} pendientes de segunda revisión, "
+            f"{review.disputed} en disputa, {review.rejected} rechazados), "
             f"{intervals.get(published.municipality_code, 0)} con intervalo de desaparición"
         )
     if result.measurement_texts:
