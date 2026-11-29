@@ -26,9 +26,11 @@ La ficha de inventario del dossier (ADR 0070) tiene el campo «Conexiones y coin
 
 Valores iniciales no validados, a calibrar con la medición de #111: `MATCH_TOLERANCE_M` = 15 m, `MIN_OVERLAP_M` = 50 m, `ENDPOINT_TOLERANCE_M` = 25 m, `PARALLEL_MAX_ANGLE_DEG` = 30° y el redondeo a 10 m (`LENGTH_ROUNDING_M`). Los cuatro umbrales son inclusivos; el del ángulo lleva un margen de 1e-9 en el coseno para que exactamente 30° siga contando (las piezas salen de restar coordenadas de seis cifras y su coseno se desvía ~1e-11; 1e-12 no bastaba).
 
-### Textos de producto a revisar por el fundador
+### Textos de producto (visto bueno del fundador)
 
-Todos los de `CONNECTION_TEXTS` en `domain/inventory_connections.py`. Los propuso el arquitecto. No se fusionan sin visto bueno explícito del fundador (#277). `CONNECTION_TEXT_VALIDATION` queda `None` hasta entonces; al aprobarlos se rellena con la fecha, la URL del comentario y la huella de `compute_connection_text_hash()`, que hoy es `a1693bdce7e86d2780e5f63f0950d45d6d64b87c5a125274581cf6552e4b7e08`. #192 no los usa en un dossier mientras sea `None`.
+Todos los de `CONNECTION_TEXTS` en `domain/inventory_connections.py`. Los propuso el arquitecto y tienen el visto bueno del fundador del 2026-11-29 (#277, https://github.com/murcialito/paso-comun/pull/376#issuecomment-7259191040) con dos cambios: los extremos pasan de «inicio»/«fin» a «extremo inicial»/«extremo final» (la plantilla `En el {extremo} conecta…` no cambia) y se añade la variante singular `CONNECTION_VP_MORE_ONE` para n = 1 (`CONNECTION_VP_MORE` queda para n ≥ 2). `CONNECTION_TEXT_VALIDATION` lleva esa fecha, esa URL y la huella de `compute_connection_text_hash()`: `f6cc53ff9a1c29fd808073c199e62fca67a1ba8d6e38324c0e89a3ea371258c3`. Cualquier cambio de un texto cambia la huella y exige un visto bueno nuevo.
+
+Con el tope del punto 5, cuando las vías no caben se omiten siempre al menos dos (se quitan las que sobran y una más para dejar sitio a la línea final), así que hoy `CONNECTION_VP_MORE_ONE` no se llega a usar; queda aprobado por si cambia el tope.
 
 | Constante | Texto |
 |---|---|
@@ -39,9 +41,10 @@ Todos los de `CONNECTION_TEXTS` en `domain/inventory_connections.py`. Los propus
 | `CONNECTION_VP_LINK_UNNAMED` | En el {extremo} conecta con una vía pecuaria |
 | `CONNECTION_IGN_LINK_ONE` | En el {extremo} conecta con un trazado sin asfaltar de la red del IGN |
 | `CONNECTION_IGN_LINK_MANY` | En el {extremo} conecta con {n} trazados sin asfaltar de la red del IGN |
-| `CONNECTION_END_START` | inicio |
-| `CONNECTION_END_END` | fin |
+| `CONNECTION_END_START` | extremo inicial |
+| `CONNECTION_END_END` | extremo final |
 | `CONNECTION_VP_MORE` | Y {n} coincidencias o conexiones más con vías pecuarias |
+| `CONNECTION_VP_MORE_ONE` | Y 1 coincidencia o conexión más con vías pecuarias |
 
 ## Alternativas descartadas
 

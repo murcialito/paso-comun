@@ -14,6 +14,10 @@ Adaptaciones anotadas:
 - CA14: el oráculo con shapely mide la intersección del trazado con el `buffer(15)` de la
   línea y con el de la unión de las 16 líneas; para la línea elegida coinciden (898,62 m →
   «unos 900 m»).
+- CA11: el criterio pedía `CONNECTION_TEXT_VALIDATION = None` y textos «a revisar por el
+  fundador»; el fundador los aprobó en la PR (#277) con los extremos «extremo inicial» y
+  «extremo final» y la variante singular `CONNECTION_VP_MORE_ONE`, así que el test comprueba
+  ahora la marca de aprobación y su huella.
 """
 
 import ast
@@ -21,6 +25,7 @@ import json
 import math
 import re
 import shutil
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -52,6 +57,7 @@ from parcel_intel.domain.inventory_connections import (
     CONNECTION_VP_MATCH,
     CONNECTION_VP_MATCH_UNNAMED,
     CONNECTION_VP_MORE,
+    CONNECTION_VP_MORE_ONE,
     ConnectionLayerElement,
     ConnectionLayerId,
     ConnectionsError,
@@ -671,10 +677,21 @@ def test_ca11_textos_fijos_huella_y_adr() -> None:
         "CONNECTION_END_START": CONNECTION_END_START,
         "CONNECTION_END_END": CONNECTION_END_END,
         "CONNECTION_VP_MORE": CONNECTION_VP_MORE,
+        "CONNECTION_VP_MORE_ONE": CONNECTION_VP_MORE_ONE,
     }
-    assert CONNECTION_TEXT_VALIDATION is None
+    # Visto bueno del fundador (#277) con dos cambios: los extremos y la variante singular.
+    assert CONNECTION_END_START == "extremo inicial"
+    assert CONNECTION_END_END == "extremo final"
+    assert CONNECTION_VP_MORE_ONE == "Y 1 coincidencia o conexión más con vías pecuarias"
     digest = compute_connection_text_hash()
     assert re.fullmatch(r"[0-9a-f]{64}", digest)
+    assert CONNECTION_TEXT_VALIDATION is not None
+    assert CONNECTION_TEXT_VALIDATION.text_hash == digest
+    assert CONNECTION_TEXT_VALIDATION.validated_by_founder == date(2026, 11, 29)
+    assert CONNECTION_TEXT_VALIDATION.validation_url == (
+        "https://github.com/murcialito/paso-comun/pull/376#issuecomment-7259191040"
+    )
+    InventoryConnection(kind="via_pecuaria", description=CONNECTION_VP_MORE_ONE)
 
     # Los textos sin nombre nunca fallan, ni con los números más largos.
     for word in (CONNECTION_END_START, CONNECTION_END_END):
@@ -698,7 +715,8 @@ def test_ca11_textos_fijos_huella_y_adr() -> None:
     adrs = [p for p in (ROOT / "docs/adr").glob("*.md") if "Historias: #292" in p.read_text()]
     assert len(adrs) == 1, adrs
     adr = adrs[0].read_text(encoding="utf-8")
-    assert "a revisar por el fundador" in adr
+    assert "visto bueno del fundador" in adr
+    assert CONNECTION_TEXT_VALIDATION.validation_url in adr
     assert "CONNECTION_TEXT_VALIDATION" in adr
     assert "compute_connection_text_hash()" in adr
     assert digest in adr
@@ -739,7 +757,7 @@ def test_ca12_capas_y_documentacion() -> None:
     dominio solo con stdlib, caso de uso solo con `ports` y `domain`, pyproj solo en el
     adapter, sin red ni PostGIS en ningún test; `CLAUDE.md` documenta que el caso de uso no
     tiene comando propio y que lo consume #192."""
-    stdlib = {"dataclasses", "hashlib", "math", "re", "typing"}
+    stdlib = {"dataclasses", "datetime", "hashlib", "math", "re", "typing"}
     domain = _imports("parcel_intel.domain.inventory_connections")
     assert {m for m in domain if not m.startswith("parcel_intel.")} <= stdlib
     assert all(m.startswith("parcel_intel.domain.") for m in domain if m.startswith("parcel_intel"))

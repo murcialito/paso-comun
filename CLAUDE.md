@@ -323,7 +323,7 @@ uv run python -m parcel_intel.cli.main publicar-candidatos --municipio 28043 [--
 # solo con el trazado (sin ortofoto de fondo) con barra de escala. Por tramo, todo o nada: manifiesto ausente o que no casa con el tramo, sin imágenes, imagen
 # ausente o con otro sha256 (el mensaje nombra la franja) o HTML de más de 8.000.000 bytes fallan sin escribir y el lote continúa. Nada va a `site/`.
 uv run python -m parcel_intel.cli.main dossier --tramo <candidate_id> [--tramo ...] [--municipio 28043] [--salida data/derived/dossier] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--comparacion data/derived/comparacion] [--cache data/raw]
-# Conexiones de la ficha de inventario (historia #292, ADR 0076): el caso de uso `ComputeInventoryConnectionsUseCase` no tiene comando propio; lee solo site/datos/{vias_pecuarias,camino_actual} y lo consume `dossier` (#192); sus textos (`CONNECTION_TEXTS`) no se usan en un dossier hasta que el fundador los apruebe (`CONNECTION_TEXT_VALIDATION`).
+# Conexiones de la ficha de inventario (historia #292, ADR 0076): el caso de uso `ComputeInventoryConnectionsUseCase` no tiene comando propio; lee solo site/datos/{vias_pecuarias,camino_actual} y lo consume `dossier` (#192); sus textos (`CONNECTION_TEXTS`) tienen el visto bueno del fundador (`CONNECTION_TEXT_VALIDATION`, 2026-11-29); cambiar uno cambia la huella y exige uno nuevo.
 
 # Georreferenciación histórica por unidad (historia #139, ADR 0043/0044): entrada humana en curated/historico/<unit_id>/ (unidad.json,
 # puntos_control.csv, trazados.geojson) e imagen de trabajo en data/raw/ign_planimetrias/<unit_id>.png (+ .provenance.json). Opciones, con

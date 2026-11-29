@@ -20,8 +20,9 @@ no cubierto en mitad de un segmento del trazado da un error de como mucho una pi
 vía que sigue en el municipio vecino se ve solo hasta el límite del término.
 
 Los umbrales son valores iniciales NO calibrados («a calibrar con la medición de #111»).
-Los textos fijos los propuso el arquitecto y están **a revisar por el fundador**
-(`CONNECTION_TEXT_VALIDATION = None`): #192 no los usa en un dossier mientras sea `None`.
+Los textos fijos los propuso el arquitecto y los aprobó el fundador el 2026-11-29, con los
+extremos «extremo inicial»/«extremo final» y la variante singular `CONNECTION_VP_MORE_ONE`
+(`CONNECTION_TEXT_VALIDATION`).
 
 Solo stdlib. Los mensajes de error nombran campo y motivo, nunca el valor (lección de #168).
 """
@@ -30,6 +31,7 @@ import hashlib
 import math
 import re
 from dataclasses import dataclass
+from datetime import date
 from typing import Literal
 
 from parcel_intel.domain.discrepancy import TrailSample, trail_samples
@@ -82,7 +84,7 @@ _ANGLE_EPSILON = 1e-9
 _POSITION_DECIMALS = 2
 _MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
 
-# --- Textos fijos (propuestos por el arquitecto; A REVISAR POR EL FUNDADOR) ---------------
+# --- Textos fijos (aprobados por el fundador, #277) ---------------------------------------
 CONNECTION_VP_MATCH = "Coincide con la vía pecuaria «{nombre}» a lo largo de unos {metros} m"
 CONNECTION_VP_MATCH_UNNAMED = "Coincide con una vía pecuaria a lo largo de unos {metros} m"
 CONNECTION_IGN_MATCH = (
@@ -92,9 +94,11 @@ CONNECTION_VP_LINK = "En el {extremo} conecta con la vía pecuaria «{nombre}»"
 CONNECTION_VP_LINK_UNNAMED = "En el {extremo} conecta con una vía pecuaria"
 CONNECTION_IGN_LINK_ONE = "En el {extremo} conecta con un trazado sin asfaltar de la red del IGN"
 CONNECTION_IGN_LINK_MANY = "En el {extremo} conecta con {n} trazados sin asfaltar de la red del IGN"
-CONNECTION_END_START = "inicio"
-CONNECTION_END_END = "fin"
+CONNECTION_END_START = "extremo inicial"
+CONNECTION_END_END = "extremo final"
+CONNECTION_VP_MORE_ONE = "Y 1 coincidencia o conexión más con vías pecuarias"
 CONNECTION_VP_MORE = "Y {n} coincidencias o conexiones más con vías pecuarias"
+"""Para n ≥ 2; con n = 1 sale `CONNECTION_VP_MORE_ONE`."""
 
 CONNECTION_TEXTS: dict[str, str] = {
     "CONNECTION_VP_MATCH": CONNECTION_VP_MATCH,
@@ -107,11 +111,16 @@ CONNECTION_TEXTS: dict[str, str] = {
     "CONNECTION_END_START": CONNECTION_END_START,
     "CONNECTION_END_END": CONNECTION_END_END,
     "CONNECTION_VP_MORE": CONNECTION_VP_MORE,
+    "CONNECTION_VP_MORE_ONE": CONNECTION_VP_MORE_ONE,
 }
 """Todos los textos fijos de la lista, por nombre de constante."""
 
-CONNECTION_TEXT_VALIDATION: TextValidation | None = None
-"""Marca de aprobación del fundador de `CONNECTION_TEXTS`. `None` hasta su visto bueno."""
+CONNECTION_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 11, 29),
+    validation_url="https://github.com/murcialito/paso-comun/pull/376#issuecomment-7259191040",
+    text_hash="f6cc53ff9a1c29fd808073c199e62fca67a1ba8d6e38324c0e89a3ea371258c3",
+)
+"""Marca de aprobación del fundador de `CONNECTION_TEXTS` (#277)."""
 
 
 def connection_text_fingerprint() -> str:
@@ -526,7 +535,10 @@ def compute_connections(
         livestock = [
             *livestock[:kept],
             InventoryConnection(
-                kind="via_pecuaria", description=CONNECTION_VP_MORE.format(n=omitted)
+                kind="via_pecuaria",
+                description=(
+                    CONNECTION_VP_MORE_ONE if omitted == 1 else CONNECTION_VP_MORE.format(n=omitted)
+                ),
             ),
         ]
     return ConnectionsResult(
@@ -550,6 +562,7 @@ __all__ = [
     "CONNECTION_VP_MATCH",
     "CONNECTION_VP_MATCH_UNNAMED",
     "CONNECTION_VP_MORE",
+    "CONNECTION_VP_MORE_ONE",
     "ENDPOINT_TOLERANCE_M",
     "LENGTH_ROUNDING_M",
     "MATCH_TOLERANCE_M",

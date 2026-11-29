@@ -144,4 +144,15 @@ def test_las_dos_capas_ausentes() -> None:
 def test_huella_canonica_ordenada() -> None:
     keys = [line.split("|", 1)[0] for line in connection_text_fingerprint().splitlines()]
     assert keys == sorted(keys)
-    assert len(keys) == 10
+    assert len(keys) == 11
+
+
+def test_textos_aprobados_redactan_los_extremos() -> None:
+    """Visto bueno del fundador (#277): «En el extremo inicial/final conecta…»."""
+    stretch: Stretch = (line((0, 0), (300, 0)),)
+    network = (red(line((0, 5), (0, 300))), red(line((300, 5), (300, 300))))
+    texts = [c.description for c in compute_connections(stretch, None, network).connections]
+    assert texts == [
+        "En el extremo inicial conecta con un trazado sin asfaltar de la red del IGN",
+        "En el extremo final conecta con un trazado sin asfaltar de la red del IGN",
+    ]
