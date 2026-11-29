@@ -261,9 +261,10 @@ def format_coordinate_m(value: float) -> str:
 def format_length_m(value: float) -> str:
     """Metros con un decimal, coma decimal y punto de miles («1.713,0»).
 
-    Las décimas son `floor(value * 10 + 0.5)` sobre el `float`: un valor cuya décima cae
-    justo en la mitad puede no estar representado exactamente (12,35 * 10 es
-    123,4999…, y da «12,3»)."""
+    Las décimas son `floor(value * 10 + 0.5)` sobre el `float`, sin `Decimal`. El producto
+    `value * 10` se redondea al `float` más cercano, así que los valores escritos con dos
+    decimales acabados en 5 suben (12,35 → «12,4»: `12.35 * 10` da exactamente 123,5); un
+    valor calculado justo por debajo de la mitad (10,049999…) baja («10,0»)."""
     tenths = math.floor(value * 10 + 0.5)
     whole, decimal = divmod(tenths, 10)
     return f"{whole:,}".replace(",", ".") + f",{decimal}"
