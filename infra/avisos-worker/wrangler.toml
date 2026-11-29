@@ -1,0 +1,59 @@
+# Receptor de avisos con foto (historia #368, ADR 0077). Lo despliega SOLO el fundador, a mano,
+# con la versión de Wrangler fijada en README.md; ningún workflow despliega y en los secretos de
+# GitHub no hay ningún token de Cloudflare. Los secretos (TURNSTILE_SECRETO, LIMITE_SECRETO) se
+# ponen con `wrangler secret put`, nunca en este fichero.
+#
+# LIMITE_DIARIO_IP y LIMITE_DIARIO_TOTAL son valores iniciales NO validados. Cambiarlos exige
+# rehacer la cuenta del almacenamiento (CA10 de #368; un test la calcula desde este fichero).
+
+name = "paso-comun-avisos"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+[[r2_buckets]]
+binding = "PENDIENTES"
+bucket_name = "paso-comun-avisos-pendientes"
+jurisdiction = "eu"
+
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false
+
+[vars]
+ORIGEN_PERMITIDO = "https://pasocomun.org"
+HOSTNAME_TURNSTILE = "pasocomun.org"
+ACCION_TURNSTILE = "aviso"
+LIMITE_DIARIO_IP = "10"
+LIMITE_DIARIO_TOTAL = "30"
+
+# Entorno de pruebas (prueba manual de docs/runbook-avisos.md). Los bindings y las variables no
+# se heredan entre entornos: se repiten todos. Las claves de prueba de Turnstile son las de
+# https://developers.cloudflare.com/turnstile/troubleshooting/testing/ (leídas el 2026-11-29).
+[env.pruebas]
+name = "paso-comun-avisos-pruebas"
+workers_dev = true
+preview_urls = false
+
+[[env.pruebas.r2_buckets]]
+binding = "PENDIENTES"
+bucket_name = "paso-comun-avisos-pruebas"
+jurisdiction = "eu"
+
+[env.pruebas.observability]
+enabled = false
+
+[env.pruebas.observability.logs]
+enabled = false
+invocation_logs = false
+
+[env.pruebas.vars]
+ORIGEN_PERMITIDO = "http://localhost:8000"
+HOSTNAME_TURNSTILE = "localhost"
+ACCION_TURNSTILE = "aviso"
+LIMITE_DIARIO_IP = "10"
+LIMITE_DIARIO_TOTAL = "30"
