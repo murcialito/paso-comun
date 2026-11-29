@@ -1725,7 +1725,7 @@ Implementación de la fuente verificada en #216 (sección «SIGPAC de la Comunid
 
 ## Cartografía vectorial en Shapefile (Catastro, historia #299)
 
-Historia #299 (feature #298, ADR 0073). Misma fuente que #37 (Catastro) con un mecanismo nuevo: la descarga por provincia de la Sede Electrónica. Exige certificado o Cl@ve y la acepta solo el fundador; vive en `data/raw/catastro_shapefile/` (fuera de git) y es de **uso interno**: «Licencia de descarga de productos catastrales» (DGC, 2011), la misma que se resume arriba para los servicios de datos no protegidos (sin difusión de la información original). Lleva referencias catastrales en `REFCAT`, `PCAT1`/`PCAT2` y en `MASA` + `PARCELA`. Ningún agente la puede abrir. Estado de toda la sección: **pendiente de verificar con la descarga**.
+Historia #299 (feature #298, ADR 0075). Misma fuente que #37 (Catastro) con un mecanismo nuevo: la descarga por provincia de la Sede Electrónica. Exige certificado o Cl@ve y la acepta solo el fundador; vive en `data/raw/catastro_shapefile/` (fuera de git) y es de **uso interno**: «Licencia de descarga de productos catastrales» (DGC, 2011), la misma que se resume arriba para los servicios de datos no protegidos (sin difusión de la información original). Lleva referencias catastrales en `REFCAT`, `PCAT1`/`PCAT2` y en `MASA` + `PARCELA`. Ningún agente la puede abrir. Estado de toda la sección: **pendiente de verificar con la descarga**.
 
 Documentos leídos el 2026-11-29 (texto extraído con `pypdf`; las citas se copian de ese texto):
 

@@ -1,13 +1,16 @@
-# ADR 0073 — Lector del Shapefile de Catastro con la librería estándar e informe agregado local
+# ADR 0075 — Lector del Shapefile de Catastro con la librería estándar e informe agregado local
 
 - Estado: aceptada
 - Fecha: 2026-11-29
 - Historia: #299 (feature #298)
 
-El diseño de #299 pedía «el siguiente número libre al abrir la PR». Se propuso como 0072;
-renumerado a 0073 tras la revisión: el 0072 está en `main` (historia #354) y también lo propone la
-PR abierta #365, y el 0071 lo ocupa la PR abierta #360 (historia #241). Comprobadas el 2026-11-29
-`main` y las PR abiertas (#360, #365, #374): el 0073 está libre (lección de #212).
+Número del ADR: el diseño de #299 pedía «el siguiente número libre al abrir la PR». Se propuso como
+0072 y se renumeró a 0073, pero los dos chocaban. Segunda renumeración, a 0075, comprobada el
+2026-11-29 con `git ls-tree origin/main docs/adr/` y `gh pr list --state open --json number,files`:
+en `main` están el 0071 (historia #241, PR #360 ya fusionada) y el 0072 (historia #354); de las PR
+abiertas, #365 (historia #283) propone el 0073 y #375 (historia #368) también el 0073, que tendrá
+que moverse y previsiblemente cogerá el 0074; #376 y #377 no traen ADR. El 0075 queda libre sin
+pisar a ninguna (lecciones de #212 y `LESSONS.md` sobre numeración).
 
 ## Contexto
 

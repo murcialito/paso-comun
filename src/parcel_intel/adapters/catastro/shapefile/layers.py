@@ -1,4 +1,4 @@
-"""Listas blancas por tabla (historia #299, ADR 0073): la única fuente de los campos que se leen.
+"""Listas blancas por tabla (historia #299, ADR 0075): la única fuente de los campos que se leen.
 
 Del `.dbf` solo se piden estos campos (`dbf.iter_dbf_fields`); cualquier otro (también los de
 titularidad o un NIF, si una descarga los trajera) ni se decodifica ni se nombra. `REFCAT` solo

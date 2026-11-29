@@ -1235,7 +1235,7 @@ def build_cadastral_shapefile_report(
     ign_http_get: HttpGet = ign_client.default_http_getter,
     today: Callable[[], date] = _today,
 ) -> BuildCadastralShapefileReportUseCase:
-    """Composition root de `catastro-shapefile-informe` (historia #299, ADR 0073). Sin red:
+    """Composition root de `catastro-shapefile-informe` (historia #299, ADR 0075). Sin red:
     `--comparar` lee la caché cruda de #37 y el límite del IGN siempre con `offline=True`."""
     adapter = CatastroShapefileAdapter(entrada)
     parcels: _CachedParcels | None = None

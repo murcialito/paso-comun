@@ -1,4 +1,4 @@
-"""Lector `.shp` con la librería estándar (historia #299, ADR 0073).
+"""Lector `.shp` con la librería estándar (historia #299, ADR 0075).
 
 Cabecera de 100 bytes (código 9994 big-endian, tipo de forma little-endian en el byte 32, bbox en
 36-67). Registros: cabecera big-endian (número, longitud en palabras de 16 bits) y contenido
