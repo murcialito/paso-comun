@@ -1661,3 +1661,13 @@ Unidad `c0606-w1` (tipo `minuta_mtn50`, 1963, escala 1:25.000, ADR 0066), imagen
 
 - **Hecho**: la tubería (`historico ajuste`, `evidencia`, `cargar`) funciona con la unidad en `tests/fixtures/caminos/planimetrias/historico/c0606-w1/`. **Es sintética** (recorte real de `recorte_0606_1km_2mpx.png`; puntos y trazados inventados), como la de #62. Nada de ello está en `curated/historico/`.
 - **Pendiente, tarea humana**: leer los puntos de control sobre la minuta y el PNOA, digitalizar los trazados y aprobarlos en una PR en `curated/historico/c0606-w1/`. Ningún agente marca aprobado. El test `[integración]` (`red`) de `test_historia_225.py` comprueba la descarga real del `GetMap`.
+
+## Entrada humana: revisión de candidatos (`curated/candidatos/`) (historias #168 y #237)
+
+No hay fuente externa: es entrada humana versionada en git, bajo la guardia de `curated/**` (ADR 0047 y su enmienda, el ADR 0068). Ningún agente marca `aprobado` ni `rechazado`. Son tres ficheros con formato cerrado. Se leen con stdlib, y los mensajes de error no repiten valores:
+
+- `curated/candidatos/<ine>/revision.json` (#168): `{"municipio", "revisiones": [{"candidate_id", "review": "propuesto|aprobado|rechazado", "reviewed_by", "reviewed_at", "candidate_sha256", "review_note"}]}`. Sigue valiendo: cada entrada aprobada o rechazada cuenta como la revisión de su `reviewed_by` (origen `heredada`).
+- `curated/candidatos/<ine>/revisiones/<usuario>.json` (#237): el mismo formato, una por revisora. `review` solo puede ser `aprobado` o `rechazado`, `reviewed_by` es obligatorio e igual al nombre del fichero, y cada `candidate_id` aparece una vez como mucho. El nombre cumple el patrón de usuario de GitHub. La misma persona no puede revisar dos veces un candidato, sin distinguir mayúsculas y tampoco entre `revision.json` y `revisiones/`.
+- `curated/candidatos/revisoras.json` (#237, global): `{"revisoras": ["<usuario>", ...], "vigente_desde": "AAAA-MM-DD"}`. Con dos o más revisoras activas, la doble revisión es obligatoria. Sin el fichero, o con menos de dos, rige la transición (vale una sola revisión, «revisión simple»). **El repo no lo tiene todavía**: lo añadirá el fundador en su propia PR cuando haya dos revisoras.
+
+Resolución: con dos aprobaciones vigentes, `aprobado` (`doble`); con dos rechazos, `rechazado` (`doble`); con una y una, `en_disputa` (no se publica y no caduca). La disputa la resuelve una tercera revisión, posterior y con nota, de un desempatador del ADR 0068 (`desempate`). Fixtures sintéticas: `tests/fixtures/candidatos_revision/` (#168) y `tests/fixtures/candidatos_doble/` (#237).

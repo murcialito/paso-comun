@@ -1133,3 +1133,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (fixtures de georreferenciación).
 - **Lección**: `layer_attributions(unit)` devuelve también la atribución del PNOA de la evidencia; un test de la atribución de una capa histórica comprueba pertenencia (`in`), no igualdad.
   - **Aplica a**: implementación (tests de atribución).
+
+## [2026-11-29] Historia #237 — Doble revisión independiente de candidatos
+
+- **Lección**: cambiar el tipo de retorno de un port obliga a cambiar **todos** sus dobles en `tests/` (mypy estricto también revisa `tests/`) y todas las anotaciones de ayudantes que devuelven lo que da el adapter, aunque el diseño solo nombre algunos. Aquí `Toca:` nombraba dos dobles y había cuatro (`test_generate_dossier.py` y `test_list_year_observations.py` también), y un ayudante de `test_historia_170.py` anotado con el tipo viejo. Por eso, antes de cambiar la firma, haz `grep -rn "def reviews(" tests/` y `grep -rn "<Adapter>(.*).<método>(" tests/`.
+  - **Aplica a**: arquitecto (al listar `Toca:` de un cambio de port) | implementación.
+- **Lección**: si un `Literal` de estados gana un valor, rompe en tiempo de ejecución los diccionarios sin tipar indexados por ese estado (`_STATUS_REASON[reviewed.status]` en `generate_dossier.py`), y mypy no lo detecta. Antes de ampliarlo, haz `grep` de los valores existentes (`"stale"`) en `src/` para encontrar cada tabla.
+  - **Aplica a**: implementación.
+- **Lección**: si se ordena por `(reviewed_at, usuario)`, un caso de prueba «a la misma hora» puede caer en otra rama de la tabla: `murcialito` va antes que `revisora-*`, así que la tercera revisión deja de ser la última. Para probar una rama concreta con instantes iguales, elige usuarios cuyo orden alfabético la produzca (`ana-…`, `luis-…`).
+  - **Aplica a**: implementación (tests de tablas de resolución con desempate por clave secundaria).
+- **Lección**: los heredocs largos con Python dentro y las redirecciones `>>` a ficheros del repo se deniegan en la sesión del agente («Parser aborted», «needs approval»). Para sustituciones en varios ficheros, escribe el script con `Write` en `/tmp/...` y ejecútalo con `uv run python /tmp/...`. Para añadir código a un fichero, usa `Edit`.
+  - **Aplica a**: implementación.

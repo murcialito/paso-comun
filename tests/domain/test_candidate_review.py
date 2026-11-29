@@ -7,9 +7,14 @@ from typing import Any
 import pytest
 
 from parcel_intel.domain.candidate_review import (
+    CANDIDATE_TIEBREAKERS,
     MAX_NOTE_LENGTH,
+    TRANSITION,
     CandidateReview,
+    CandidateReviewSet,
     InvalidCandidateReviewError,
+    ReviewedCandidate,
+    ReviewerRoster,
     StaleCandidateApprovalError,
     candidate_fingerprint,
     check_candidate_approvals_current,
@@ -264,3 +269,126 @@ def test_reconcile_rechaza_ids_repetidos() -> None:
 )
 def test_is_provisional_review(note: str | None, expected: bool) -> None:
     assert is_provisional_review(note) is expected
+
+
+# -- Doble revisión (historia #237) ------------------------------------------------------
+
+
+def _by(user: str, status: str = "approved", **changes: Any) -> CandidateReview:
+    review = _approved(reviewed_by=user, origin="por_revisora")
+    if status == "rejected":
+        review = dataclasses.replace(
+            review, status="rejected", candidate_sha256=None, review_note="Se ve."
+        )
+    return dataclasses.replace(review, **changes) if changes else review
+
+
+DOUBLE = ReviewerRoster(("revisora-a", "revisora-b"))
+
+
+def _one(*reviews: CandidateReview, roster: ReviewerRoster = DOUBLE) -> ReviewedCandidate:
+    state = reconcile(generar.report(), CandidateReviewSet(reviews, roster))
+    return next(c for c in state.candidates if c.candidate.candidate_id == CID)
+
+
+def test_origen_por_revisora_no_admite_propuesto_ni_origen_desconocido() -> None:
+    with pytest.raises(InvalidCandidateReviewError, match="no puede ser propuesto"):
+        CandidateReview(CID, "proposed", origin="por_revisora")
+    with pytest.raises(InvalidCandidateReviewError, match="origen de revisión desconocido"):
+        CandidateReview(CID, "proposed", origin="otro")  # type: ignore[arg-type]
+    assert CandidateReview(CID, "proposed").origin == "heredada"
+
+
+@pytest.mark.parametrize(
+    ("reviewers", "expected"),
+    [
+        (("revisora-a", "-mal"), "la revisora 2 no es un usuario de GitHub válido"),
+        (("revisora-a", 7), "la revisora 2 no es un usuario de GitHub válido"),
+        (("Revisora-A", "revisora-a"), "la revisora 2 está repetida"),
+        (["revisora-a"], "debe ser una lista"),
+    ],
+)
+def test_revisoras_no_validas(reviewers: Any, expected: str) -> None:
+    with pytest.raises(InvalidCandidateReviewError, match=expected) as error:
+        ReviewerRoster(reviewers)
+    assert str(error.value).startswith("revisoras: ")
+    assert "mal" not in str(error.value) and "Revisora-A" not in str(error.value)
+
+
+def test_revisoras_fecha_y_regimen() -> None:
+    assert not TRANSITION.double_required()
+    assert not ReviewerRoster(("revisora-a",)).double_required()
+    assert DOUBLE.double_required()
+    assert ReviewerRoster((), date(2026, 12, 1)).effective_from == date(2026, 12, 1)
+    with pytest.raises(InvalidCandidateReviewError, match="vigente_desde"):
+        ReviewerRoster((), datetime(2026, 12, 1, tzinfo=UTC))  # datetime es un date
+    assert CandidateReviewSet() == CandidateReviewSet((), TRANSITION)
+
+
+def test_tabla_de_resolucion() -> None:
+    later = WHEN.replace(hour=12)
+    old = "e" * 64
+    assert (_one().status, _one().used, _one().mode) == ("proposed", (), None)
+    assert _one(CandidateReview(CID, "proposed")).status == "proposed"
+    assert (_one(_by("a"), roster=TRANSITION).mode, _one(_by("a")).status) == (
+        "simple",
+        "proposed",
+    )
+    assert _one(_by("a", candidate_sha256=old)).status == "stale"
+    assert _one(_by("a"), _by("b")).mode == "doble"
+    assert _one(_by("a"), _by("b", candidate_sha256=old)).status == "stale"
+    assert _one(_by("a", "rejected"), _by("b", "rejected")).mode == "doble"
+    disputed = _one(_by("a", candidate_sha256=old), _by("b", "rejected"))
+    assert (disputed.status, disputed.mode, len(disputed.used)) == ("en_disputa", None, 2)
+    tiebreak = _one(
+        _by("a"), _by("b", "rejected"), _by("Murcialito", reviewed_at=later, review_note="Visto.")
+    )
+    assert (tiebreak.status, tiebreak.mode) == ("approved", "desempate")
+    # La nota es opcional en las dos primeras y obligatoria en la de desempate.
+    with pytest.raises(InvalidCandidateReviewError, match="necesita review_note"):
+        _one(_by("a"), _by("b", "rejected"), _by("murcialito", reviewed_at=later, review_note=None))
+
+
+def test_desempate_con_mayusculas_y_rechazo_y_aprobacion_caducada() -> None:
+    later = WHEN.replace(hour=12)
+    note = {"review_note": "Desempate."}
+    rejected = _one(
+        _by("a"), _by("b", "rejected"), _by("MURCIALITO", "rejected", reviewed_at=later)
+    )
+    assert (rejected.status, rejected.mode) == ("rejected", "desempate")
+    stale = _one(
+        _by("a"),
+        _by("b", "rejected"),
+        _by("murcialito", reviewed_at=later, candidate_sha256="e" * 64, **note),
+    )
+    assert (stale.status, stale.mode) == ("stale", None)
+    assert stale.stale_approvals()[-1].reviewed_by == "murcialito"
+    assert "murcialito" in CANDIDATE_TIEBREAKERS
+
+
+def test_validaciones_de_conjunto() -> None:
+    with pytest.raises(InvalidCandidateReviewError, match="reviewed_by repetido") as error:
+        _one(_by("Revisora-Sintetica-A"), _by("revisora-sintetica-a", "rejected"))
+    assert "evisora" not in str(error.value)
+    # Una heredada propuesta y las de las revisoras conviven.
+    assert _one(CandidateReview(CID, "proposed"), _by("a"), _by("b")).status == "approved"
+    # Dos heredadas del mismo candidato siguen siendo «candidate_id repetido».
+    with pytest.raises(InvalidCandidateReviewError, match="candidate_id repetido"):
+        _one(_approved(), CandidateReview(CID, "proposed"))
+
+
+def test_huerfanas_por_candidato_y_revisora_y_estado() -> None:
+    orphan = generar.orphan_id()
+    reviews = (
+        _by("revisora-b", candidate_id=orphan),
+        _by("Revisora-A", candidate_id=orphan),
+        _by("a"),
+        _by("b", "rejected"),
+    )
+    state = reconcile(generar.report(), CandidateReviewSet(reviews, DOUBLE))
+    assert [o.reviewed_by for o in state.orphans] == ["Revisora-A", "revisora-b"]
+    assert state.disputed_ids() == (CID,)
+    assert state.roster == DOUBLE
+    assert state.approved() == ()
+    # Una secuencia suelta es transición.
+    assert reconcile(generar.report(), [_approved()]).roster == TRANSITION

@@ -136,6 +136,22 @@ def test_nota_provisional_se_niega_sin_citar_la_nota() -> None:
     assert "Provisional, de prueba" not in outcome.reason
 
 
+def test_en_disputa_o_doble_con_una_nota_de_prueba_no_genera() -> None:
+    """Historia #237: un tramo en disputa no está aprobado; en una doble aprobación basta
+    que una de las dos notas sea de prueba para negarse."""
+    second = dataclasses.replace(_approval(None), reviewed_by="otra", origin="por_revisora")
+    rejection = dataclasses.replace(
+        second, status="rejected", candidate_sha256=None, review_note="Se ve."
+    )
+    disputed = _run(_Sink(), [APPROVED.candidate_id], reviews=(_approval(None), rejection))
+    (outcome,) = disputed.failed
+    assert outcome.reason is not None and "en disputa" in outcome.reason
+    double = (_approval("Provisional, de prueba"), second)
+    (outcome,) = _run(_Sink(), [APPROVED.candidate_id], reviews=double).failed
+    assert outcome.reason is not None and "provisional" in outcome.reason
+    assert _run(_Sink(), [APPROVED.candidate_id], reviews=(_approval(None), second)).generated
+
+
 def test_sin_nota_no_es_provisional() -> None:
     assert _run(_Sink(), [APPROVED.candidate_id], reviews=(_approval(None),)).generated
 
