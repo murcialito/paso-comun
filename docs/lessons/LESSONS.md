@@ -1424,6 +1424,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: con umbrales en metros absolutos, una fixture «aceptable solo con los laxos» se calibra ejecutándola (lección de #384): los primeros desplazamientos de 3-5 m dieron un LOO de 6,37 m, por encima de 6; con 2-3,5 m sale 4,74 m. El LOO de 9 puntos con 6 parámetros es ~1,5 × el RMSE.
   - **Aplica a**: implementación (fixtures de frontera de un veredicto).
+
 ## [2026-11-30] Historia #406 — Vías pecuarias globales en el visor
 
 - **Lección**: los ids de feature de los ficheros por municipio se repiten en las lindes (`2801301` está en 28043 y en 28013), así que al juntar municipios en una capa del mapa el id lleva el prefijo `<ine>:` y la ficha recibe el id original más el `ine`; los ficheros publicados no se tocan. Comprobar la unicidad de ids entre municipios antes de juntar cualquier capa.
