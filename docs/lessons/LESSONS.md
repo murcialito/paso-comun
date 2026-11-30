@@ -1308,6 +1308,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (documentar comandos nuevos en `CLAUDE.md`) | revisión.
 - **Lección**: una fixture que debe dar «un elemento que entra y sale de la ventana» (vía pecuaria en «U», línea en zigzag) se comprueba ejecutando el recorte real antes de escribir el test: con los brazos de la «U» a 300-320 y 400-420 m, el segundo quedaba fuera de la ventana (que acaba en 390 m) y salía un `Polygon`, no un `MultiPolygon`. Y el oráculo en EPSG:4326 se compara como conjunto de vértices de `to_lonlat`, no con cotas de latitud: la latitud de un mismo `y` UTM cambia con `x` en la sexta cifra decimal.
   - **Aplica a**: implementación (fixtures sintéticas multiparte, lección 0001-0002).
+## [2026-11-29] Historia #417 — Esqueleto del backoffice (Worker con Access)
+
+- **Lección**: un diseño con dos ramas («si #368 está en `main`… si no…») se escribe antes de que la dependencia se fusione y puede quedar desfasado el mismo día. Antes de elegir rama, `git log --oneline -5` y `ls` de lo que la otra historia crea. Aquí #368 ya estaba en `main`: se reutilizaron su versión de Wrangler y su `compatibility_date` (con un test que exige que coincidan) y se comprobó si su lanzador admitía el directorio (no lo admite: lanzador propio, como preveía el diseño).
+  - **Aplica a**: implementación | arquitecto (las ramas condicionales del diseño, con la comprobación que decide cuál vale).
+- **Lección**: para probar un plazo (`AbortSignal.timeout`) sin inyectar el temporizador, el doble de la red devuelve una promesa que solo se rechaza al llegar el `abort` del `signal` recibido; el caso dura el plazo real (3 s) y mide que la respuesta llega entre el plazo y el plazo + 2 s. Es un solo caso; los demás fallos de red se simulan lanzando al momento.
+  - **Aplica a**: implementación (Workers y clientes con plazo).
+- **Lección**: reincidencia de #83 y #355: `uv run pytest -m acceptance` literal se cortó a los 30 min. Se pasa la expresión del job de CI (`-m "acceptance and not fuera_de_ci and not red"`); sin PostGIS local, los `[integración: PostGIS]` dan `Connection refused`, y eso no es un fallo de la historia.
+  - **Aplica a**: implementación.
+
 ## [2026-11-29] Historia #385 — qué garantiza el sha256 de las imágenes de comparación
 
 - **Lección**: al añadir un servidor a un test que compara bytes con la red (CA7 de #122 en #208), revisa la premisa para ese servidor: `REGISTRY.md` ya decía (#206) que la IDEM no da bytes estables. Y antes de diagnosticar un sha256 distinto, mira qué URL falló: la issue atribuyó al IGN un fallo de la IDEM. Un PNG puede cambiar de bytes sin cambiar de imagen (otra compresión de `IDAT`): decodifica y compara píxeles con `decode_png` antes de hablar de «otra imagen».

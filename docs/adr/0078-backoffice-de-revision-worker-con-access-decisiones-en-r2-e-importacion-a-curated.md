@@ -190,7 +190,17 @@ No bloquean; cambiarlas solo exige tocar este ADR y las hijas.
 - Si el plan Zero Trust Free admite OTP: la página del OTP no habla de planes. Se comprueba al dar de alta el plan.
 - La retención exacta de los registros de Access en Free: la página de planes da «Up to 24 hours» para los registros en general.
 - Si Cloudflare ofrece en autoservicio el acuerdo de encargado del tratamiento (DPA), como en #368.
-- Si, con la versión de Wrangler fijada, `run_worker_first` aplica la verificación a todos los activos: lo comprueba #417.
+- Si, con la versión de Wrangler fijada, `run_worker_first` aplica la verificación a todos los activos: comprobado en el código por #417; pendiente la prueba real del fundador (runbook §3).
+
+## Notas de implementación de #417 (esqueleto)
+
+- **Versión de Wrangler**: `4.169.1` (la `latest` de npm el 2026-11-29), fijada en `infra/revision-worker/README.md` y en `docs/runbook-backoffice.md`; es la misma que la de `infra/avisos-worker/` (#368 ya estaba en `main` al implementar #417, y su `compatibility_date` `2026-11-01` también se reutiliza). Su lanzador `tests/infra/nodo_worker.py` tiene el directorio fijo, así que #417 trae `tests/infra/nodo_revision.py`; unificarlos es una limpieza posterior.
+- **`run_worker_first`**: forma booleana `true` (todas las rutas). La forma de lista exige Wrangler ≥ 4.20.0; la booleana es anterior y `4.169.1` admite las dos. En el código, un test comprueba que sin JWT ninguna ruta llega a `ASSETS`. La prueba real (desplegar sin secretos y ver 403 en `/`, `/index.html` y `/robots.txt` antes de crear la aplicación de Access) es del fundador y consta en el runbook con fecha.
+- **JWT**: solo la cabecera `Cf-Access-Jwt-Assertion` (no la cookie). `alg` exactamente `RS256`; `iss` = `https://<equipo>.cloudflareaccess.com`; `aud` cadena o lista que contiene el AUD; `exp` estricto; `nbf` con 60 s de holgura; `email` obligatorio (sin *service tokens* en la fase 1); hasta 8192 caracteres.
+- **Claves**: de `https://<equipo>.cloudflareaccess.com/cdn-cgi/access/certs`, solo `keys` y por `kid` (nunca `public_cert`). Caché en memoria por isolate de 1 h; un `kid` desconocido refresca como mucho una vez por minuto; plazo de 3 s. Sin claves y sin caché vigente, 403. `ACCESS_EQUIPO` debe casar `^[a-z0-9-]{1,63}$`.
+- **`REVISORAS`**: lista JSON no vacía de objetos con exactamente `correo_sha256` (64 hex minúsculas del sha256 de `correo.toLowerCase()` en UTF-8), `alias` (el patrón de `GITHUB_USER_RE`) y `roles` (no vacía, sin repetidos, de `revisora`, `desempate`, `exportar`); sin huellas ni alias repetidos. Cualquier desviación, o el secreto ausente, cierra el acceso a todo el mundo.
+- **CSP**: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://www.ign.es https://idem.comunidad.madrid https://ovc.catastro.meh.es; connect-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`. Además `X-Content-Type-Options: nosniff` y `Referrer-Policy: no-referrer`. Un host nuevo lo añade la historia que lo necesite, con su entrada en `REGISTRY.md`.
+- **Orden de cada petición**: configuración → JWT → `REVISORAS` → rutas reservadas `/avisos` y `/dossier` (404) → `/api` (404 hasta #396) → solo `GET`/`HEAD` (405) → activos (un 4xx de los activos sale como 404 vacío). Cualquier excepción, 403.
 
 ## Consecuencias
 
