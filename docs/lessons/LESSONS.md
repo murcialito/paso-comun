@@ -1423,6 +1423,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: al volver global una capa, los tests del controlador que daban por 404 el fichero de un municipio (la fixture de #85 CA9) fallan en todos los arranques; la fixture sirve una colección vacía por defecto y el 404 es un cargador explícito (`cargarJsonConViasDeCRotas`).
   - **Aplica a**: implementación.
 
+## [2026-11-30] Historia #407 — Camino actual e indicios por zona en el visor
+
+- **Lección**: una capa por zona es una sola colección en el mapa (id de capa de `config.js`, ids de rasgo `<ine>:<id>`) que se redibuja entera cuando entra o sale un municipio, y no una capa de mapa por municipio: así siguen valiendo `orden`, la selección por id y el `capaId` de la ficha. Al redibujar hay que volver a marcar la selección (`mapa.quitarCapa` la suelta) o cerrar la ficha si su rasgo ya no está. Todo lo que lea el id de un rasgo (enlace, aviso, `abrirTramo`) pasa por `origenDe(capaId, idMapa)`; el enlace solo lleva el tramo si es del municipio elegido.
+  - **Aplica a**: implementación | revisor (cualquier capa que cruce municipios).
+- **Lección**: una carga anulable no basta con comprobar `estado.peticion` al final: el resultado de una carga por zona es válido para cualquier elección que aún quiera ese municipio, así que se guarda solo si el municipio sigue en `zonaConservar` y la ficha de la petición (`zonaEnCurso`) es la misma. Lo que se descarta no se guarda ni se avisa. Un fallo solo se reintenta si el municipio salió de pantalla y volvió (`zonaVista`) o si la persona lo elige.
+  - **Aplica a**: implementación.
+- **Lección**: los tests del controlador que daban por hecho el orden de llegada de las capas (`[vías, camino, indicios]` en `reg.geojsons`) o los ids sin prefijo se rompen al pasar capas a por zona; se toman por pane (`pc-capa-<id>`) y los ids se comparan con el prefijo. Los índices sintéticos de la fixture de #85 no se tocan entre sí con un margen del 10 %: los tests de zona traen su propio índice con municipios en fila.
+  - **Aplica a**: implementación.
+
 ## [2026-11-30] Historia #381 — El comando `dossier` monta la ficha de inventario
 
 - **Lección**: no ejecutes `ruff format .` sobre todo el repo: reescribe decenas de ficheros ajenos (ADR incluidos). Usa `ruff check --fix` y revisa `git diff --stat` antes del commit; si se te ha ido la mano, `git checkout -- <rutas ajenas>`.

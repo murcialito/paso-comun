@@ -68,6 +68,7 @@ const mapa = crearMapa(document.getElementById("mapa"), {
   encuadreInicial: CONFIG.espana,
   alFallarTesela: () => controlador?.falloTesela(),
   alPulsarFondo: () => controlador?.cerrarFicha(),
+  alTerminarMovimiento: () => controlador?.alTerminarMovimiento(),
   tema: temaActual(),
   relleno,
   animar: !sinMovimiento,
