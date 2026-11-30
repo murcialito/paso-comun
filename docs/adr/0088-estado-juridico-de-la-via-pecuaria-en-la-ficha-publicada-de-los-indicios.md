@@ -39,7 +39,10 @@ de reutilización: el ADR 0082 marcó sus disposiciones como de uso interno, «s
    sigue siendo el texto interno de la CLI.
 5. **Nada se degrada a «sin datos»**: un fichero curado no válido, un conflicto de tramo, un `DS_TIPO` desconocido o
    una capa ausente, antigua o que no casa con el informe hacen fallar el municipio entero (todo o nada). Que falte
-   el dato (sin fichero, sin pareja exacta) sí es `sin_datos`.
+   el dato (sin fichero, sin pareja exacta) sí es `sin_datos`. El `DS_TIPO` desconocido solo hace fallar en un tramo
+   del ámbito: fuera de él no hay dato curado posible y la pieza sale `sin_datos`, de modo que un tipo que la tabla
+   cerrada deja fuera a propósito (`Colada-Abrevadero`, de 28132, en la capa de Chinchón) no bloquea la publicación.
+   Una resolución con precisión de mes se publica «resolución de mm-aaaa, …», y la última barrera acepta esa forma.
 6. **Solo datos de cita**: de cada disposición se publican tipo de acto, fecha, cita (identificador, o fecha y
    página del BOPM) y URL canónica; nunca su texto ni `tramo_descrito`. Sus procedencias, con la licencia literal de
    cada boletín, van al bloque `estado_juridico` del `.procedencia.json` con la marca de validación y un aviso de

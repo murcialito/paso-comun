@@ -120,6 +120,42 @@ def test_deslinde_sin_tramo_exige_resolucion() -> None:
     assert info.value.reason == pls.REASON_PARTIAL_WITHOUT_RESOLUTION
 
 
+@pytest.mark.parametrize(
+    ("state", "scope", "expected"),
+    [
+        (
+            "deslindada",
+            VIA,
+            "Vía deslindada (resolución de 02-1913, BOPM de 31-05-1913, p. 3)",
+        ),
+        (
+            "deslinde_sin_tramo_asignado",
+            SIN,
+            "Vía con deslinde de una parte (resolución de 02-1913, BOPM de 31-05-1913, p. 3); "
+            "tramo no localizado en las fuentes consultadas",
+        ),
+    ],
+)
+def test_resolucion_del_bopm_con_precision_de_mes_pasa_la_barrera(
+    state: str, scope: ActScope, expected: str
+) -> None:
+    """Revisión de la PR #439: un `deslinde_aprobado` con `precision: mes` no revienta la
+    última barrera; generador y barrera coinciden en la forma «mm-aaaa»."""
+    approved = _act("deslinde_aprobado", date(1913, 2, 1), "BOPM-19130531-p3", scope, "mes")
+    (status,) = publish_legal_statuses([LegalStatusUnit("Cordel de Prueba", state, (approved,))])  # type: ignore[arg-type]
+    assert status.text == expected
+    assert status.acts[0].date_text == "1913-02"
+    check_published_legal_status(status)
+    # Con la fecha en forma de día, la resolución ya no está entre sus actos.
+    forged = replace(status, text=expected.replace("02-1913", "1-02-1913"))
+    with pytest.raises(LegalStatusNotPublishableError):
+        check_published_legal_status(forged)
+    # Una fecha de acto mal formada falla limpia, sin ValueError genérico.
+    broken = replace(status, acts=(replace(status.acts[0], date_text="1913"),))
+    with pytest.raises(LegalStatusNotPublishableError):
+        check_published_legal_status(broken)
+
+
 def test_antecedente_usa_el_ultimo_acuerdo() -> None:
     old = _act(
         "antecedente_acuerdo_municipal", date(1913, 2, 1), "BOPM-19130531-p3", precision="mes"

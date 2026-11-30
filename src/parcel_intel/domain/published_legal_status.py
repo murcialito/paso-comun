@@ -107,7 +107,8 @@ _ISO_DAY_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _ISO_MONTH_RE = re.compile(r"[0-9]{4}-[0-9]{2}")
 _PUBLIC_DAY = r"[1-9][0-9]?-[0-9]{2}-[0-9]{4}"
 _BOPM_CITATION_RE = re.compile(rf"BOPM de {_PUBLIC_DAY}, p\. [1-9][0-9]*")
-_RESOLUTION_RE = re.compile(rf"resolución de ({_PUBLIC_DAY}), ([^;()]+)")
+_PUBLIC_MONTH = r"[0-9]{2}-[0-9]{4}"
+_RESOLUTION_RE = re.compile(rf"resolución de ({_PUBLIC_DAY}|{_PUBLIC_MONTH}), ([^;()]+)")
 _PRECEDENT_RE = re.compile(
     r"acuerdo municipal de deslindar \(([0-9]{4})\); sin deslinde aprobado localizado"
 )
@@ -384,8 +385,15 @@ def _resolution_texts(acts: Sequence[PublishedLegalAct]) -> set[tuple[str, str]]
     for act in acts:
         if act.kind != "deslinde_aprobado":
             continue
-        year, month, day = act.date_text.split("-")
-        found.add((f"{int(day)}-{month}-{year}", act.citation))
+        parts = act.date_text.split("-")
+        if len(parts) == 3:  # AAAA-MM-DD -> «8-03-2013»
+            year, month, day = parts
+            found.add((f"{int(day)}-{month}-{year}", act.citation))
+        elif len(parts) == 2:  # AAAA-MM (precisión de mes) -> «02-1913», como public_act_date
+            year, month = parts
+            found.add((f"{month}-{year}", act.citation))
+        else:
+            _fail("fecha de acto sin la forma AAAA-MM-DD ni AAAA-MM")
     return found
 
 
