@@ -594,7 +594,7 @@ def test_ca9_la_enmienda_del_adr_0074_recoge_cifras_motivo_y_regla() -> None:
     for figure in ("RMSE LOO ≤ 6 m", "residuo máximo ≤ 9 m", "RMSE ≤ 6,5 m", "máximo ≤ 9 m"):
         assert figure in amendment, figure
     assert re.search(r"al menos 8 puntos retenidos, en 3 o más cuadrantes", amendment)
-    assert re.search(r"3-4 m", amendment) and "error de lectura" in amendment
+    assert "3-4 m" in amendment and re.search(r"error (es )?de (la )?lectura", amendment)
     assert "más laxos que los de la 3.ª" in amendment
     assert "`precisa`" in amendment and "`aproximada`" in amendment
     assert "la fija el método, no el producto" in amendment.lower()

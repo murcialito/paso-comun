@@ -1394,3 +1394,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: comparar el dominio con el Worker por los bytes y no por el código. `tests/infra/nodo_worker.py` gana `jpeg_samples()` (los JPEG de `jpeg-sintetico.mjs` con lo que dice `inspeccionarJpeg`) y `written_notices()` (lo que `guardarAviso` escribe de verdad), de modo que un desfase entre `almacen.js`/`jpeg.js` y el dominio rompe un test. La lista blanca de APP0 se tuvo que ajustar: un JFIF con miniatura tiene longitud ≠ 16 y es `miniatura`, no `segmento_no_permitido`.
   - **Aplica a**: implementación (todo contrato duplicado entre Node y Python se prueba con las mismas entradas en los dos lados).
+
+## [2026-11-30] Historia #437 — Clase de exactitud y «encaje aproximado»
+
+- **Lección**: para fijar en un test la huella «de antes» (la de una `aprobacion.json` que debe caducar), no reconstruyas la función vieja a mano: ejecuta el código de `main` sobre la misma fixture con `git stash push src/` y un script en `/tmp`, y luego `git stash pop`. Así la constante es la que de verdad calculaba #384, y de paso salen los veredictos y huellas de las unidades que no deben cambiar.
+  - **Aplica a**: implementación (cambios de formato de huella con aprobaciones vigentes).
+- **Lección**: un test de «nada de X en `site/`» no puede buscar una palabra común: «aproximada» ya sale en lo publicado («zona de servidumbre aproximada»). Busca claves y formatos propios (`"exactitud"`, `aproximada@1`, `encaje_hoja`).
+  - **Aplica a**: implementación y revisión (tests de no publicación).
+- **Lección**: en Actions, un `uv run python - <<'EOF'` muy largo hace abortar el analizador de permisos (`Parser aborted`) y no se ejecuta nada; los `>>` a un fichero del repo se deniegan. Para cambios grandes, `Edit` por trozos o un script escrito con `Write` en `/tmp`.
+  - **Aplica a**: implementación.
+- **Lección**: con umbrales en metros absolutos, una fixture «aceptable solo con los laxos» se calibra ejecutándola (lección de #384): los primeros desplazamientos de 3-5 m dieron un LOO de 6,37 m, por encima de 6; con 2-3,5 m sale 4,74 m. El LOO de 9 puntos con 6 parámetros es ~1,5 × el RMSE.
+  - **Aplica a**: implementación (fixtures de frontera de un veredicto).
