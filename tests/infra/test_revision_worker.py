@@ -165,9 +165,7 @@ def ficheros_de_texto_propios_de_public() -> list[Path]:
     return sorted(
         p
         for p in PUBLIC.rglob("*")
-        if p.is_file()
-        and p.suffix in TEXTO_PUBLIC
-        and "vendor" not in p.relative_to(PUBLIC).parts
+        if p.is_file() and p.suffix in TEXTO_PUBLIC and "vendor" not in p.relative_to(PUBLIC).parts
     )
 
 

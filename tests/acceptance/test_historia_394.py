@@ -47,7 +47,7 @@ PUBLIC = WORKER / "public"
 JS = PUBLIC / "js"
 SITE = ROOT / "site"
 FIXTURES = generar.DIRECTORY
-CAPTURAS = ROOT / "docs" / "diseno" / "capturas"
+CAPTURAS = ROOT / "docs" / "diseno" / "capturas" / "ficha-backoffice"
 DISENO = ROOT / "docs" / "diseno" / "ficha-backoffice.md"
 
 CABECERA = ("esquema", "aviso", "municipio", "candidate_id", "candidate_sha256", "metodo")
@@ -223,25 +223,49 @@ def test_ca5_vocabulario_de_indicios() -> None:
         assert not banned_words_in(texto), (nombre, banned_words_in(texto))
 
 
+def _capturas_del_documento() -> list[str]:
+    return re.findall(r"capturas/ficha-backoffice/(ficha-backoffice-[a-z-]+\.png)", _diseno())
+
+
+def _diseno() -> str:
+    return DISENO.read_text(encoding="utf-8")
+
+
+@pytest.mark.fuera_de_ci
 def test_ca6_capturas_de_escritorio_y_movil() -> None:
     """CA6. Se comprueba con capturas del navegador (escritorio y móvil) de una ficha completa y
-    de una con datos que faltan."""
-    pngs = sorted(CAPTURAS.glob("ficha-backoffice-*.png"))
-    nombres = {p.stem for p in pngs}
-    for escena in ("completa", "faltan"):
-        for pantalla in ("escritorio", "movil"):
-            assert any(n.startswith(f"ficha-backoffice-{escena}-{pantalla}") for n in nombres), (
-                escena,
-                pantalla,
-            )
-    assert len(pngs) <= 8
+    de una con datos que faltan.
+
+    `fuera_de_ci` y `pendiente-local`: en las Actions del agente el navegador (y `npm install`
+    de Playwright) piden aprobación; las capturas las saca el fundador en local con
+    `infra/revision-worker/test/capturar-ficha.mjs` y las versiona en la PR."""
+    nombres = _capturas_del_documento()
+    pngs = sorted(CAPTURAS.glob("*.png"))
+    assert [p.name for p in pngs] == sorted(nombres)
     for png in pngs:
         assert png.read_bytes()[:8] == b"\x89PNG\r\n\x1a\n", png.name
         assert png.stat().st_size < 400_000, png.name
-    texto = DISENO.read_text(encoding="utf-8")
-    assert "imagen de prueba" in texto
-    for png in pngs:
-        assert png.name in texto, png.name
+    errores = CAPTURAS / "errores.txt"
+    assert not errores.exists() or errores.read_text(encoding="utf-8") == ""
+
+
+def test_ca6_guion_y_documento_de_las_capturas() -> None:
+    """CA6 (parte que no necesita navegador): el documento de diseño lista ocho capturas, de
+    escritorio y móvil, de la ficha completa y de la de datos que faltan; el script las saca con
+    los servicios oficiales desviados a una imagen neutra «imagen de prueba» (lección de #185)."""
+    nombres = _capturas_del_documento()
+    assert len(nombres) == len(set(nombres)) <= 8
+    for escena in ("completa", "faltan"):
+        for pantalla in ("escritorio", "movil"):
+            assert any(n.startswith(f"ficha-backoffice-{escena}-{pantalla}-") for n in nombres)
+    assert "imagen de prueba" in _diseno()
+    guion = (WORKER / "test" / "capturar-ficha.mjs").read_text(encoding="utf-8")
+    assert "imagen de prueba" in guion
+    for host in ("www.ign.es", "idem.comunidad.madrid", "ovc.catastro.meh.es"):
+        assert f'"{host}"' in guion, host
+    assert "ruta.fulfill(" in guion and "--reales" in guion
+    # Las capturas de #394 van en su subdirectorio: #185 limita a 8 las de `capturas/*.png`.
+    assert CAPTURAS.parent.name == "capturas" and CAPTURAS.name == "ficha-backoffice"
 
 
 def test_ca7_cobertura_del_paquete() -> None:
@@ -278,9 +302,7 @@ def test_ca9_entradas_validadas() -> None:
     casan con la URL y bloques `con_datos`/`sin_datos`; el candidato en el índice con la misma
     huella; si no, mensaje fijo sin repetir ningún valor leído."""
     _casos(9)
-    errores = [
-        t for t in (_js("config.TEXTOS.errorFicha"), _js("config.TEXTOS.errorLista")) if t
-    ]
+    errores = [t for t in (_js("config.TEXTOS.errorFicha"), _js("config.TEXTOS.errorLista")) if t]
     assert len(errores) == 2
     for texto in errores:
         assert isinstance(texto, str) and not re.search(r"\d", texto)
@@ -299,8 +321,12 @@ def test_ca10_solo_servicios_oficiales() -> None:
     for fichero in _propios_js():
         texto = fichero.read_text(encoding="utf-8")
         imagenes = len(re.findall(r'createElement\("img"\)', texto))
-        assert texto.count('setAttribute("referrerpolicy", "no-referrer")') >= imagenes, fichero.name
-    registro = (ROOT / "src" / "parcel_intel" / "sources" / "REGISTRY.md").read_text(encoding="utf-8")
+        assert texto.count('setAttribute("referrerpolicy", "no-referrer")') >= imagenes, (
+            fichero.name
+        )
+    registro = (ROOT / "src" / "parcel_intel" / "sources" / "REGISTRY.md").read_text(
+        encoding="utf-8"
+    )
     for host in hosts:
         assert f"https://{host}" in registro, host
 
@@ -393,8 +419,11 @@ def test_ca14_fixtures_producidas_por_el_codigo_real() -> None:
     for conjunto in generar.SETS:
         for p in sorted((FIXTURES / conjunto / base.INE).glob("*.json")):
             documento = json.loads(p.read_text(encoding="utf-8"))
-            tipo = "indice" if p.name == "indice.json" else "paquete"
-            assert package_document_problems(documento, tipo) == (), (conjunto, p.name)
+            if p.name == "indice.json":
+                problemas = package_document_problems(documento, "indice")
+            else:
+                problemas = package_document_problems(documento, "paquete")
+            assert problemas == (), (conjunto, p.name)
     ids = {r: c.candidate_id for r, c in base.candidates().items()}
     completa = {p["candidate_id"]: p for p in _paquetes("completa")}
     dos_partes = completa[ids["dos_partes"]]
@@ -406,7 +435,9 @@ def test_ca14_fixtures_producidas_por_el_codigo_real() -> None:
         assert bloque["estado"] == esperado, ruta
     assert len(dos_partes["capas"]["vias_pecuarias"]["elementos"]) >= 2
     catastro = completa[ids["catastro"]]
-    assert all(r["zona"] is None and r["zona_omitida"] for r in catastro["discrepancias"]["registros"])
+    assert all(
+        r["zona"] is None and r["zona_omitida"] for r in catastro["discrepancias"]["registros"]
+    )
     assert any(p["conexiones"].get("elementos") for p in completa.values())
     for paquete in _paquetes("faltan"):
         for ruta, bloque in _bloques(paquete).items():
