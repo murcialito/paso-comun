@@ -94,6 +94,10 @@ from parcel_intel.adapters.published_layers import (
     JsonMeasurementReportReader,
     PublishedLayerError,
 )
+from parcel_intel.adapters.published_layers.route_sink import JsonLivestockTrailRouteSink
+from parcel_intel.adapters.published_layers.trail_geometry_source import (
+    PublishedTrailGeometrySource,
+)
 from parcel_intel.adapters.raw_cache import (
     CachedRawFetcher,
     HttpGet,
@@ -213,6 +217,9 @@ from parcel_intel.application.publish_layers import (
     DEFAULT_LAYERS,
     PublishLayersUseCase,
 )
+from parcel_intel.application.publish_livestock_trail_routes import (
+    PublishLivestockTrailRoutesUseCase,
+)
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
@@ -267,6 +274,11 @@ from parcel_intel.domain.legal_width import (
     MunicipalLegalWidthReport,
     describe_legal_width,
 )
+from parcel_intel.domain.livestock_trail_route import (
+    RouteBuildError,
+    RouteConsistencyError,
+    RouteSet,
+)
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
 from parcel_intel.domain.municipal_public_utility_forests import MunicipalPublicUtilityForestLayer
 from parcel_intel.domain.municipal_road_layer import MunicipalRoadLayerBatch
@@ -318,7 +330,7 @@ from parcel_intel.ports.errors import (
 )
 from parcel_intel.ports.georeference_repository import GeoreferenceRepositoryPort
 from parcel_intel.ports.historic_coverage import HistoricCoverageSource
-from parcel_intel.ports.kit_campo import KitSinkError
+from parcel_intel.ports.kit_campo import KitSinkError, PublishedLayerFileError
 from parcel_intel.ports.municipal_boundary import MunicipalBoundaryPort
 
 _LAYER_CHOICES = ["dph_cauce", "via_pecuaria", "red_natura_plan"]
@@ -2250,6 +2262,90 @@ def _publicar_cobertura(args: argparse.Namespace) -> int:
     return 0
 
 
+def publish_livestock_trail_routes(
+    cache_dir: Path,
+    published_dir: Path,
+    output_dir: Path,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    idem_http_get: HttpGet = livestock_client.default_http_getter,
+) -> int:
+    """Composition root de `publicar-vias` (historia #404, ADR 0083). Siempre los 7
+    municipios y siempre sin red: la caché cruda se lee con `offline=True`, fijo."""
+    try:
+        layers = build_municipal_layers(
+            cache_dir, offline=True, ign_http_get=ign_http_get, idem_http_get=idem_http_get
+        )
+    except (RawCacheMissError, RawCacheCorruptError) as error:
+        print(
+            "ERROR: falta la caché de vías pecuarias o límites: ejecuta "
+            f"vias-pecuarias-municipios ({error}); no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
+    except (
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        IncompleteWfsResponseError,
+        ClippedGeometryHasHolesError,
+    ) as error:
+        print(f"ERROR: {error}; no se ha publicado nada", file=sys.stderr)
+        return 1
+    use_case = PublishLivestockTrailRoutesUseCase(
+        published=PublishedTrailGeometrySource(published_dir),
+        sink=JsonLivestockTrailRouteSink(output_dir),
+    )
+    try:
+        routes, published = use_case.execute(layers)
+    except RouteConsistencyError as error:
+        print(
+            f"ERROR {error.municipality_code}: la capa publicada no corresponde a la caché "
+            f"({error.reason}); vuelve a publicar con publicar-capas --ambito; "
+            "no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
+    except (
+        RouteBuildError,
+        PublishedLayerFileError,
+        PublishedLayerError,
+        NotRedistributableError,
+        OSError,
+    ) as error:
+        print(f"ERROR: {error}; no se ha publicado nada", file=sys.stderr)
+        return 1
+    for line in _route_summary(routes):
+        print(line)
+    print(f"fichero: {output_dir / published.path} ({published.size_bytes} bytes)")
+    return 0
+
+
+def _route_summary(routes: RouteSet) -> list[str]:
+    pieces = [piece for route in routes.routes for piece in route.pieces]
+    crossing = [r for r in routes.routes if len({p.municipality_code for p in r.pieces}) > 1]
+    spanning = [r for r in routes.routes if len(r.municipalities) > 1]
+    lines = [
+        f"vías: {len(routes.routes)} (trozos: {len(pieces)}, "
+        f"astillas: {sum(1 for p in pieces if p.sliver)})",
+        f"con trozos en varios municipios: {len(crossing)}",
+        f"recorren varios municipios: {len(spanning)}",
+        f"solo astillas: {sum(1 for r in routes.routes if not r.municipalities)}",
+    ]
+    lines.extend(
+        f"{r.route_id} «{r.name}»: {', '.join(r.municipalities)}"
+        for r in sorted(spanning, key=lambda r: r.route_id)
+    )
+    lines.extend(
+        f"mismo nombre, código distinto: «{g.normalized_name}» {', '.join(g.trail_codes)} "
+        f"({', '.join(g.municipalities)})"
+        for g in routes.same_name_groups
+    )
+    return lines
+
+
+def _publicar_vias(args: argparse.Namespace) -> int:
+    return publish_livestock_trail_routes(args.cache, args.publicado, args.salida)
+
+
 def _publicar_capas(args: argparse.Namespace) -> int:
     codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
     codes.extend(code for code in args.municipio if code not in codes)
@@ -3790,6 +3886,24 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio publicado del sitio",
     )
     publicar_parser.set_defaults(func=_publicar_capas)
+
+    vias_parser = subparsers.add_parser(
+        "publicar-vias",
+        help="Une las vías pecuarias por CD_VP y publica site/datos/vias.json (siempre sin red)",
+    )
+    vias_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    vias_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Directorio con las capas ya publicadas (vias_pecuarias/<ine>.geojson)",
+    )
+    vias_parser.add_argument(
+        "--salida", type=Path, default=Path("site/datos"), help="Directorio publicado del sitio"
+    )
+    vias_parser.set_defaults(func=_publicar_vias)
 
     cobertura_parser = subparsers.add_parser(
         "publicar-cobertura",
