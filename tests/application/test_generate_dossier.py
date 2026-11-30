@@ -1,10 +1,24 @@
 """Caso de uso `GenerateDossierUseCase` (historia #192) con dobles en memoria."""
 
 import dataclasses
+import tempfile
 from collections.abc import Mapping
 from datetime import UTC, date, datetime
+from pathlib import Path
 
+from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
+from parcel_intel.adapters.curated_normative import CuratedNormativeCatalogFile
+from parcel_intel.adapters.published_layers.trail_geometry_source import (
+    PublishedTrailGeometrySource,
+)
+from parcel_intel.application.compute_inventory_connections import (
+    ComputeInventoryConnectionsUseCase,
+)
+from parcel_intel.application.compute_inventory_official_width import (
+    ComputeInventoryOfficialWidthUseCase,
+)
 from parcel_intel.application.generate_dossier import DossierBatchResult, GenerateDossierUseCase
+from parcel_intel.domain.candidate_inventory import InventoryCode
 from parcel_intel.domain.candidate_review import (
     CandidateReview,
     CandidateReviewSet,
@@ -13,6 +27,7 @@ from parcel_intel.domain.candidate_review import (
 from parcel_intel.domain.comparison_image import ComparisonImage, ComparisonManifest
 from parcel_intel.domain.cut_candidate import MunicipalCutCandidateReport
 from parcel_intel.ports.errors import (
+    CandidateInventoryFileError,
     CandidateReviewFileError,
     ComparisonImageUnavailableError,
     ComparisonManifestFileError,
@@ -20,7 +35,7 @@ from parcel_intel.ports.errors import (
     DossierSinkError,
 )
 from tests.fixtures.candidatos_revision import generar
-from tests.fixtures.dossier import comparacion
+from tests.fixtures.dossier import comparacion, ficha
 
 INE = generar.INE
 APPROVED = generar.candidates()["aprobado"]
@@ -73,6 +88,32 @@ class _ImageBytes:
         return self._contents[url]
 
 
+class _Inventory:
+    def __init__(self, codes: tuple[InventoryCode, ...] | Exception) -> None:
+        self._codes = codes
+
+    def codes(self, municipality_code: str) -> tuple[InventoryCode, ...]:
+        if isinstance(self._codes, Exception):
+            raise self._codes
+        return self._codes
+
+
+_BASE = Path(tempfile.mkdtemp(prefix="dossier-ficha-"))
+ficha.write_ficha_inputs(_BASE, with_code=False)
+_CODE = (InventoryCode(APPROVED.candidate_id, "COL", 1),)
+
+
+def _connections(base: Path = _BASE) -> ComputeInventoryConnectionsUseCase:
+    return ComputeInventoryConnectionsUseCase(PublishedTrailGeometrySource(base / "publicado"))
+
+
+def _width(base: Path = _BASE) -> ComputeInventoryOfficialWidthUseCase:
+    return ComputeInventoryOfficialWidthUseCase(
+        CuratedLegalWidthCatalog(base / "anchuras"),
+        CuratedNormativeCatalogFile(ficha.NORMATIVE_DIR),
+    )
+
+
 _COMPARISON, _CONTENTS = comparacion.comparison_for(APPROVED)
 MANIFEST = comparacion.manifest_of(INE, [_COMPARISON])
 
@@ -109,6 +150,7 @@ def _run(
     code: str = INE,
     manifest: ComparisonManifest | Exception | None = MANIFEST,
     images: _ImageBytes | None = None,
+    codes: tuple[InventoryCode, ...] | Exception | None = None,
 ) -> DossierBatchResult:
     use_case = GenerateDossierUseCase(
         _Candidates(generar.report() if report is None else report),
@@ -116,6 +158,9 @@ def _run(
         _Manifests(manifest),
         _ImageBytes(_CONTENTS) if images is None else images,
         sink,
+        _Inventory(_CODE if codes is None else codes),
+        _connections(),
+        _width(),
     )
     return use_case.execute(code, ids, DATE)
 
@@ -184,6 +229,9 @@ def test_sin_fichero_de_candidatos_o_ficheros_rotos() -> None:
             _Manifests(MANIFEST),
             _ImageBytes(_CONTENTS),
             sink,
+            _Inventory(()),
+            _connections(),
+            _width(),
         )
         result = use_case.execute(INE, [APPROVED.candidate_id], DATE)
         assert len(result.failed) == 1
@@ -219,3 +267,73 @@ def test_manifiesto_sin_el_tramo_falla_sin_pedir_imagenes() -> None:
     (outcome,) = _run(_Sink(), [APPROVED.candidate_id], manifest=empty, images=images).failed
     assert outcome.reason is not None and "imágenes no publicables" in outcome.reason
     assert images.requested == []
+
+
+class _CapturingSink(_Sink):
+    def __init__(self) -> None:
+        super().__init__()
+        self.html = ""
+
+    def write(self, municipality_code: str, candidate_id: str, html: str) -> str:
+        self.html = html
+        return super().write(municipality_code, candidate_id, html)
+
+
+def test_la_ficha_lleva_codigo_conexiones_y_anchura() -> None:
+    sink = _CapturingSink()
+    result = _run(sink, [APPROVED.candidate_id])
+    assert result.generated and not result.failed
+    assert "Ficha de inventario" in sink.html
+    assert "COL-001" in sink.html and ficha.TRAIL_NAME.upper() not in sink.html
+    assert "Anchura oficial" in sink.html
+    assert APPROVED.candidate_id not in sink.html
+
+
+def test_sin_codigo_sale_sin_dato() -> None:
+    sink = _CapturingSink()
+    assert _run(sink, [APPROVED.candidate_id], codes=()).generated
+    assert "COL-001" not in sink.html and "sin dato en las fuentes consultadas" in sink.html
+
+
+def test_inventario_roto_falla_el_tramo_sin_el_valor() -> None:
+    sink = _Sink()
+    error = CandidateInventoryFileError("x", "campo codigo no válido")
+    (outcome,) = _run(sink, [APPROVED.candidate_id], codes=error).failed
+    assert sink.calls == []
+    assert outcome.reason is not None and "campo codigo" in outcome.reason
+
+
+def test_capa_que_falta_se_avisa_y_se_genera() -> None:
+    base = Path(tempfile.mkdtemp(prefix="dossier-ficha-"))
+    ficha.write_ficha_inputs(base, layers=("vias_pecuarias",), with_code=False)
+    use_case = GenerateDossierUseCase(
+        _Candidates(generar.report()),
+        _Reviews((_approval(),)),
+        _Manifests(MANIFEST),
+        _ImageBytes(_CONTENTS),
+        _Sink(),
+        _Inventory(_CODE),
+        _connections(base),
+        _width(base),
+    )
+    (outcome,) = use_case.execute(INE, [APPROVED.candidate_id], DATE).generated
+    assert outcome.notes == ("capas no publicadas: camino_actual",)
+
+
+def test_sin_ninguna_capa_falla_el_tramo() -> None:
+    base = Path(tempfile.mkdtemp(prefix="dossier-ficha-"))
+    ficha.write_ficha_inputs(base, layers=(), with_code=False)
+    sink = _Sink()
+    use_case = GenerateDossierUseCase(
+        _Candidates(generar.report()),
+        _Reviews((_approval(),)),
+        _Manifests(MANIFEST),
+        _ImageBytes(_CONTENTS),
+        sink,
+        _Inventory(_CODE),
+        _connections(base),
+        _width(base),
+    )
+    (outcome,) = use_case.execute(INE, [APPROVED.candidate_id], DATE).failed
+    assert sink.calls == []
+    assert outcome.reason is not None and "ninguna capa publicada" in outcome.reason

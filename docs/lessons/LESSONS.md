@@ -1283,6 +1283,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: en Actions `sed -i`, las redirecciones y `mkdir` fuera de lo permitido se deniegan; para ficheros de apoyo usa `Edit`/`Write`, y para scripts cortos `uv run python - <<'EOF'`.
   - **Aplica a**: implementación.
+## [2026-11-29] Historia #290 — anchura oficial citada en la ficha de inventario
+
+- **Lección**: el ayudante del cotejo de integración de #188 (`_boe_article`) cortaba el artículo en el siguiente `<p class="articulo">`. Tras el último artículo de un capítulo vienen `titulo_num`, `titulo_tit` o `capitulo_num`, y con el art. 4 de la Ley 3/1995 el cuerpo se tragaba «TÍTULO I». El cuerpo de un artículo son solo los `parrafo*`: hay que parar en cualquier otra clase. Lo destapó pasar el test `fuera_de_ci` en la propia sesión con red antes de fiarse del texto copiado; sin eso, el fallo habría llegado cuando alguien lo pasara en local.
+  - **Aplica a**: implementación (nuevas citas del catálogo normativo; pasar `-m integration -k xml` con red al añadir una).
+- **Lección**: un criterio «el HTML sin la sección nueva es el de antes» se prueba también con las variantes que sí llevan la sección madre (ficha de inventario sin anchura), no solo con las huellas del dossier sin ficha. Se sacan con un script fuera del repo que importa el `src/` y el `tests/` de un `git worktree` de `main`, y que comprueba `parcel_intel.__file__` para no medir la rama por error (lección de #221).
+  - **Aplica a**: implementación (criterios de no regresión en documentos generados).
+- **Lección**: un recuento que se anota en `REGISTRY.md` («N piezas por la orden, M por la ley…») se calcula con el código y se fija en un test, no se escribe a ojo. El primer borrador decía 10/8/5 y eran 9/8/6, porque una pieza de un término vecino (`Colada-Abrevadero` de 28132) también cae en «sin dato».
+  - **Aplica a**: implementación y arquitecto (cifras de oráculos en documentación).
 
 ## [2026-11-29] Historia #308 — encaje de las hojas de renovación por la cuadrícula
 
@@ -1312,6 +1320,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: en los tests `red`, un timeout, un error de conexión o un HTTP 5xx/429 se omite tras reintentar (`tests/conftest.py`, `tests/red_support.py`); solo falla lo que llega con respuesta y no vale. No captures excepciones de red dentro de un test `red` para convertirlas en otra cosa que pierda la cadena `__cause__`: el clasificador recorre esa cadena.
   - **Causa**: tres tests `red` fallaron con `Read timed out` de IDEE en la PR #365 y el aviso del job trataba igual caída y cambio real, de modo que el rojo se ignoraba.
   - **Aplica a**: implementación (los adapters que envuelven errores de `requests` deben usar `raise ... from exc`) | review.
+
 ## [2026-11-29] Historia #391 — ADR del backoffice de revisión
 
 - **Lección**: dos PR abiertas pueden traer ya el mismo número de ADR entre ellas (aquí #375 y #382, las dos con un 0077). El número propio es el siguiente al **mayor** de `main` y de todas las PR abiertas (0078), no el primer hueco; el choque ajeno no se resuelve desde tu PR: lo detecta el test de números únicos cuando la segunda se ponga al día. El ADR anota la correspondencia («el ADR de #391») para que las hijas no citen un número.
@@ -1323,6 +1332,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: una tarea de documentación de talla S se quedó sin terminar tres veces porque el agente intentó, una y otra vez, `uv run pytest -m acceptance` entero en el runner. Sin PostGIS levantado, los tests `integration` se cuelgan y la suite pasa de 30 minutos. Al acabar, el token de GitHub del entorno había caducado (401), así que no pudo subir la rama, y el trabajo hecho se perdió. En el runner, pasa `-m "acceptance and not integration"` y los tests de tu historia. La suite con PostGIS la cubre el job `checks` de CI. Sube la rama (`git push`) en cuanto los tests de tu historia estén en verde, antes de lanzar nada largo.
   - **Aplica a**: implementación (y `desarrollador.md`, que hoy pide la suite de aceptación completa).
+
 ## [2026-11-29] Historia #393 — Paquete de evidencia por candidato
 
 - **Lección**: hay tests de otras historias que leen `CLAUDE.md` tomando **la primera línea que cita «#N»** (el CA12 de #292 busca «no tiene comando propio» en la primera línea con «#292»). Un bloque nuevo de comando que se coloca antes en el fichero y cita esa historia («conexiones (#292)») rompe ese test sin tocarlo. En el bloque de un comando nuevo se cita solo la historia propia y los ADR; lo demás se nombra por su comando o su concepto («anchura legal curada», «orden de la cola de `revision-candidatos`»).
@@ -1347,6 +1357,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: para medir la estabilidad de un servidor en Actions, un script fuera del repo (`/tmp/...`, creado con `Write`) lanzado con `uv run python /tmp/script.py` tiene a mano `parcel_intel` y `requests`; con un hilo por servidor y su pausa, 168 peticiones caben en ~15 min de una llamada de Bash. Los comandos con `;`, `&&`, `mkdir` o `cd` se deniegan.
   - **Aplica a**: implementación (mediciones puntuales de fuentes que no se versionan).
 
+## [2026-11-30] Historia #369 — formulario de aviso con foto en el visor
+
+- **Lección**: antes de poner nombre a un bloque CSS nuevo, busca el nombre en `site/estilo.css` y en `docs/design-system/site/css/componentes.css`: `pc-aviso` ya es la nota fija «no es un deslinde» del sistema de diseño. Reutilizarlo para el formulario pisaba su `display` y además rompía #166 CA3, que prohíbe cualquier `display: none` en un selector que empiece por `.pc-aviso` (aquí `.pc-aviso__estado:empty`). El bloque del formulario se llama `pc-envio`. El fallo solo salió en la suite completa: los tests de la propia historia pasaban.
+  - **Aplica a**: implementación y diseño (clases nuevas del visor; pasa `uv run pytest` entero antes de dar por buena una pieza del visor).
+- **Lección**: `uv run pytest -m acceptance` a secas recoge también los de `integration` (PostGIS) y `red`; sin la base ni red falla o se cuelga. En local se pasa sin ellos, como el job `checks` de CI: `uv run pytest -m "acceptance and not integration"`.
+  - **Aplica a**: implementación (verificación local fuera de CI).
+
 ## [2026-11-30] Historia #390 — Estado jurídico curado de las vías pecuarias
 
 - **Lección**: una regla «ningún texto del módulo dice X» choca con la lista que veta esas mismas palabras (aquí `PERSON_MARKERS` lleva «finca» y «parcela» para rechazarlas en `tramo_descrito`). El test de vocabulario recorre las cadenas del fuente con `ast` y excluye solo la asignación de esa constante; los comentarios se miran aparte. Así el veto queda en un único sitio y el resto del módulo sigue vigilado.
@@ -1355,11 +1372,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto e implementación.
 - **Lección**: cuando un criterio exige que el error nombre «el fichero» pero el error lo produce el dominio (una clasificación que cita una orden ausente se descubre al resolver contra `anchuras.json`, no al leer), el caso de uso no puede importar la ruta del adapter. Se añade al port un `location(ine)` que el caso de uso usa como prefijo; el test de aplicación lo fija con un port falso.
   - **Aplica a**: arquitecto e implementación (mensajes de error que cruzan dos lectores).
+
 ## [2026-11-30] Historia #419 — PNG de la IDEM en la serie del dossier
 
 - **Lección**: el tipo MIME de una imagen sale de su firma, no de una constante. La serie fijaba `image/jpeg` para toda imagen y el lector solo aceptaba la firma JPEG: una franja PNG válida (1975 y 1991, que la IDEM sirve en PNG) hacía fallar el tramo entero con un mensaje que apuntaba al formato equivocado.
   - **Causa**: `#193` omitía la franja 1975 por defecto en todos sus tests (`omit=("1975",)`), así que la ruta que fallaba nunca se ejecutaba. Una omisión por defecto en un test esconde justo el caso que falla: hace falta al menos un caso que la incluya.
   - **Aplica a**: implementación (cualquier contenido con tipo declarado: el tipo se deduce de los bytes o se comprueba contra ellos) | revisión (un test que omite por defecto un caso que la fuente real sí da).
+
 ## [2026-11-30] Historia #414 — Zona edificada por trozo de indicio
 
 - **Lección**: el pseudo-eje de una franja (`image_axis` de una `Geometry`) **no** vuelve a su primer punto: `trail_samples` desplaza cada lado por su propia normal, así que el final del anillo y su arranque quedan a unos metros (h·√2 en una esquina recta). Una regla «circular si primer punto = último» no lo trata como un lazo y parte en dos cualquier medida a lo largo de él que cruce el arranque del anillo (aquí, una racha junto a la tapa oeste daba `no` y la misma en la tapa este, `si`). Lo mismo pasa al encadenar trozos por igualdad exacta de extremos. Se resolvió tratando como lazo cada trozo de una zona `Geometry` (`loops=True`) y se escribió en el ADR 0084 §4.
@@ -1405,3 +1424,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: con umbrales en metros absolutos, una fixture «aceptable solo con los laxos» se calibra ejecutándola (lección de #384): los primeros desplazamientos de 3-5 m dieron un LOO de 6,37 m, por encima de 6; con 2-3,5 m sale 4,74 m. El LOO de 9 puntos con 6 parámetros es ~1,5 × el RMSE.
   - **Aplica a**: implementación (fixtures de frontera de un veredicto).
+## [2026-11-30] Historia #381 — El comando `dossier` monta la ficha de inventario
+
+- **Lección**: no ejecutes `ruff format .` sobre todo el repo: reescribe decenas de ficheros ajenos (ADR incluidos). Usa `ruff check --fix` y revisa `git diff --stat` antes del commit; si se te ha ido la mano, `git checkout -- <rutas ajenas>`.
+  - **Aplica a**: implementación.
+- **Lección**: al conectar un caso de uso a un comando con varios arneses de test (#192, #193, #419), la fixture coherente vive en un solo módulo (`tests/fixtures/dossier/ficha.py`: capas publicadas, carpeta de anchuras e `inventario.json` alrededor del mismo trazado) con `write_ficha_inputs` y `ficha_args`; cada arnés añade dos líneas en vez de fabricar dobles vacíos. Y cuidado al editar `CLAUDE.md`: varios tests de aceptación buscan la primera línea que nombra «#292», «#290»…; una línea nueva antes que la suya con ese número los rompe.
+  - **Aplica a**: implementación.

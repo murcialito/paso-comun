@@ -35,6 +35,13 @@ VENDOR = SITE / "vendor"
 WMTS_PERMITIDO = "https://www.ign.es/wmts/pnoa-ma"
 # Historia #185 (ADR 0051): segundo fondo, el mapa gris de IGN-Base (REGISTRY.md).
 WMTS_IGN_BASE = "https://www.ign.es/wmts/ign-base"
+# Historia #369 (ADR 0081): el script de Turnstile, el receptor de avisos y el comentario de
+# validación de sus textos, SOLO en config.js.
+TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/api.js"
+RECEPTOR_AVISOS = re.compile(r"^https://paso-comun-avisos\.[a-z0-9-]+\.workers\.dev/avisos$")
+VALIDACION_AVISOS = re.compile(
+    r"^https://github\.com/murcialito/paso-comun/issues/\d+#issuecomment-\d+$"
+)
 USER_AGENT = "parcel-intel-verificacion/0.1"
 LEAFLET_SHA1 = "23fae724e282fa25745aff82ca4d394748db7d8d"
 
@@ -135,9 +142,7 @@ def _get(url: str, **kwargs: Any) -> requests.Response:
     ultimo: Exception | None = None
     for intento in range(4):
         try:
-            respuesta = requests.get(
-                url, headers={"User-Agent": USER_AGENT}, timeout=60, **kwargs
-            )
+            respuesta = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=60, **kwargs)
             if respuesta.status_code < 500:
                 return respuesta
             ultimo = RuntimeError(f"HTTP {respuesta.status_code}")
@@ -218,10 +223,19 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
         for url in re.findall(r"""(?:[a-z]+:)?//[^\s"'`)]+""", texto, re.IGNORECASE):
             if url.startswith("//"):
                 continue  # comentario de línea
+            if modulo.name == "config.js" and (
+                url.startswith(TURNSTILE)
+                or RECEPTOR_AVISOS.fullmatch(url)
+                or VALIDACION_AVISOS.fullmatch(url)
+            ):
+                continue  # historia #369: Turnstile, receptor y validación, solo aquí
             assert url.startswith((WMTS_PERMITIDO, WMTS_IGN_BASE)), f"{modulo.name}: {url}"
     # Historia #165: mapa.js y app.js importan además estilos-capas.js (módulo puro).
     # Historia #185: app.js importa además enlace.js (estado en la URL, módulo puro).
+    # Historia #369: app.js importa avisos.js (puro) y vista-avisos.js (formulario de avisos).
     assert importados == {
+        "avisos.js",
+        "vista-avisos.js",
         "config.js",
         "controlador.js",
         "enlace.js",
@@ -320,8 +334,17 @@ def test_ca5_aviso_de_vias_pecuarias_e_indicios_en_html_estatico() -> None:
     assert "indicios a verificar" in texto
     # No depende de ningún estado: no está en ningún elemento que el JS reescriba.
     # #185: el selector pasa a buscador y la ficha a un panel; ninguno lleva el aviso.
-    reescritos = {"mensaje", "aviso-base", "sugerencias", "ambito-nombre", "ficha-cuerpo",
-                  "estado-vias_pecuarias", "estado-camino_actual", "estado-discrepancias", "mapa"}
+    reescritos = {
+        "mensaje",
+        "aviso-base",
+        "sugerencias",
+        "ambito-nombre",
+        "ficha-cuerpo",
+        "estado-vias_pecuarias",
+        "estado-camino_actual",
+        "estado-discrepancias",
+        "mapa",
+    }
     html = (SITE / "index.html").read_text(encoding="utf-8")
     for ident in reescritos:
         bloque = re.search(rf'<[^>]*id="{ident}"[^>]*>(.*?)</', html, re.DOTALL)
@@ -461,9 +484,7 @@ def test_ca10_fondo_neutro_y_fallo_de_teselas(tmp_path: Path) -> None:
     assert regla is not None and "background-color" in regla.group(1)
     assert any(t == "div" and a.get("id") == "mapa" for t, a in _html().tags)
     # La URL de config.js existe en el capabilities grabado (2026-11-26) y su licencia.
-    capabilities = (PNOA_FIXTURES / "wmts_pnoa_ma_getcapabilities.xml").read_text(
-        encoding="utf-8"
-    )
+    capabilities = (PNOA_FIXTURES / "wmts_pnoa_ma_getcapabilities.xml").read_text(encoding="utf-8")
     url = _url_teselas()
     assert url.startswith(WMTS_PERMITIDO + "?")
     parametros = dict(p.split("=", 1) for p in url.split("?", 1)[1].split("&"))
@@ -564,8 +585,10 @@ def test_ca12_licencia_de_leaflet_viaja_con_la_copia() -> None:
     licencia = (carpeta / "LICENSE").read_text(encoding="utf-8")
     assert licencia.startswith("BSD 2-Clause License")
     assert "Agafonkin" in licencia
-    assert (carpeta / "leaflet.js").read_text(encoding="utf-8").startswith(
-        "/* @preserve\n * Leaflet 1.9.4,"
+    assert (
+        (carpeta / "leaflet.js")
+        .read_text(encoding="utf-8")
+        .startswith("/* @preserve\n * Leaflet 1.9.4,")
     )
     assert (carpeta / "leaflet.css").is_file()
     # Solo dist/ mínimo: ni fuentes sin minificar ni source maps.

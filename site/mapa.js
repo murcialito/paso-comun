@@ -19,11 +19,18 @@
 //   Mapa.mostrarCapa(id, visible)
 //   Mapa.encuadrar([oeste, sur, este, norte])           // lon/lat EPSG:4326
 //   Mapa.ponerAtribuciones(textos)                      // lista completa, en texto plano
+//   Mapa.pedirPunto(alPulsar)       // un clic devuelve [lon, lat] y sale del modo (#369)
+//   Mapa.cancelarPunto()            // sale del modo punto sin llamar a nada (Escape, en app.js)
+//   Mapa.ponerMarcaPunto([lon, lat] | null)
+//   Mapa.geometriaDe(capaId, idRasgo) -> geometría GeoJSON | null
 //
 // Sin popups: al pulsar un trazado se llama a `alPulsar` y la ficha la pinta la vista en su
 // panel (historia #185).
 
 import { CLAVES, COBERTURA, estiloTrazado } from "./estilos-capas.js";
+
+// Marca del punto de un aviso: el estilo del tramo seleccionado, en círculo (historia #369).
+const CLAVE_MARCA_PUNTO = "candidato";
 
 const esPoligono = (feature) =>
   ["Polygon", "MultiPolygon"].includes(feature?.geometry?.type);
@@ -88,7 +95,27 @@ export function crearMapa(contenedor, opciones) {
   L.control?.zoom?.({ position: "bottomright" })?.addTo(mapa);
   const control = L.control.attribution({ prefix: false, position: "bottomright" });
   control.addTo(mapa);
-  if (typeof alPulsarFondo === "function") mapa.on?.("click", () => alPulsarFondo());
+  // Modo punto (historia #369): el siguiente clic, sobre el fondo o sobre un trazado, da el punto.
+  let alPulsarPunto = null;
+  const elementoMapa = () => mapa.getContainer?.() ?? null;
+  // Devuelve si el modo punto estaba activo.
+  function salirDelModoPunto() {
+    const activo = alPulsarPunto !== null;
+    alPulsarPunto = null;
+    elementoMapa()?.classList?.remove("pc-mapa--punto");
+    return activo;
+  }
+  function entregarPunto(evento) {
+    const destino = alPulsarPunto;
+    salirDelModoPunto();
+    const lat = evento?.latlng?.lat;
+    const lon = evento?.latlng?.lng;
+    if (Number.isFinite(lon) && Number.isFinite(lat)) destino([lon, lat]);
+  }
+  mapa.on?.("click", (evento) => {
+    if (alPulsarPunto !== null) entregarPunto(evento);
+    else if (typeof alPulsarFondo === "function") alPulsarFondo();
+  });
 
   const opcionesEncuadre = () => {
     const r = relleno();
@@ -212,6 +239,7 @@ export function crearMapa(contenedor, opciones) {
           id: feature.id === undefined || feature.id === null ? null : String(feature.id),
           clave: claveDeFeature(feature),
           poligono: esPoligono(feature),
+          geometria: feature.geometry ?? null,
           estado: "normal",
           halo: halos.get(feature),
           linea: layer,
@@ -227,6 +255,10 @@ export function crearMapa(contenedor, opciones) {
         layer.on("click", (evento) => {
           // Que el clic no llegue al mapa (que cerraría la ficha recién abierta).
           if (evento && L.DomEvent?.stopPropagation) L.DomEvent.stopPropagation(evento);
+          if (alPulsarPunto !== null) {
+            entregarPunto(evento);
+            return;
+          }
           marcar(trazado);
           if (typeof alPulsar === "function") alPulsar(feature.properties ?? {}, trazado.id);
         });
@@ -252,8 +284,34 @@ export function crearMapa(contenedor, opciones) {
     mapa.fitBounds(trazado.linea.getBounds(), { ...opcionesEncuadre(), maxZoom: 17 });
   }
 
+  // --- punto de un aviso (historia #369) ------------------------------------------------
+  function pedirPunto(alPulsar) {
+    if (typeof alPulsar !== "function") return;
+    alPulsarPunto = alPulsar;
+    elementoMapa()?.classList?.add("pc-mapa--punto");
+  }
+
+  let marcaPunto = null;
+  function estiloMarca() {
+    const { linea } = estiloTrazado(CLAVE_MARCA_PUNTO, "seleccionado", tema, false);
+    return { radius: 9, color: linea.color, weight: 3, opacity: 1, fillColor: linea.color, fillOpacity: 0.35 };
+  }
+  function ponerMarcaPunto(lonlat) {
+    if (marcaPunto !== null && mapa.hasLayer(marcaPunto)) mapa.removeLayer(marcaPunto);
+    marcaPunto = null;
+    if (!Array.isArray(lonlat) || typeof L.circleMarker !== "function") return;
+    const pane = "pc-aviso-punto";
+    const elemento = mapa.getPane(pane) ?? mapa.createPane(pane);
+    elemento.style.zIndex = "650";
+    marcaPunto = L.circleMarker([lonlat[1], lonlat[0]], { ...estiloMarca(), pane, interactive: false });
+    marcaPunto.addTo(mapa);
+  }
+
+  const geometriaDe = (capaId, idRasgo) => trazadoDe(capaId, idRasgo)?.geometria ?? null;
+
   function ponerTema(nuevo) {
     tema = nuevo;
+    marcaPunto?.setStyle?.(estiloMarca());
     for (const { trazados } of capas.values()) {
       for (const trazado of trazados) pintar(trazado, trazado.estado);
     }
@@ -379,5 +437,9 @@ export function crearMapa(contenedor, opciones) {
     deseleccionar,
     ponerCobertura,
     resaltarMunicipio,
+    pedirPunto,
+    cancelarPunto: salirDelModoPunto,
+    ponerMarcaPunto,
+    geometriaDe,
   };
 }
