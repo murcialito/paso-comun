@@ -1313,3 +1313,27 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (reincidencia de #212, #239, #354 y #292).
 - **Lección**: en un test de «el texto recoge la regla X» sobre `CLAUDE.md` y `docs/proceso.md`, compara con expresiones que admitan las dos redacciones razonables («ningún agente en la política de Access» / «ningún agente figura en…») y comprueba también que la regla está en la sección del ADR de la que se copia; así el test no obliga a una frase literal y sigue atando los tres textos.
   - **Aplica a**: implementación (historias de documentación con reglas copiadas a varios ficheros).
+
+## [2026-11-29] Historia #417 — Esqueleto del backoffice (Worker con Access)
+
+- **Lección**: un diseño con dos ramas («si #368 está en `main`… si no…») se escribe antes de que la dependencia se fusione y puede quedar desfasado el mismo día. Antes de elegir rama, `git log --oneline -5` y `ls` de lo que la otra historia crea. Aquí #368 ya estaba en `main`: se reutilizaron su versión de Wrangler y su `compatibility_date` (con un test que exige que coincidan) y se comprobó si su lanzador admitía el directorio (no lo admite: lanzador propio, como preveía el diseño).
+  - **Aplica a**: implementación | arquitecto (las ramas condicionales del diseño, con la comprobación que decide cuál vale).
+- **Lección**: para probar un plazo (`AbortSignal.timeout`) sin inyectar el temporizador, el doble de la red devuelve una promesa que solo se rechaza al llegar el `abort` del `signal` recibido; el caso dura el plazo real (3 s) y mide que la respuesta llega entre el plazo y el plazo + 2 s. Es un solo caso; los demás fallos de red se simulan lanzando al momento.
+  - **Aplica a**: implementación (Workers y clientes con plazo).
+- **Lección**: reincidencia de #83 y #355: `uv run pytest -m acceptance` literal se cortó a los 30 min. Se pasa la expresión del job de CI (`-m "acceptance and not fuera_de_ci and not red"`); sin PostGIS local, los `[integración: PostGIS]` dan `Connection refused`, y eso no es un fallo de la historia.
+  - **Aplica a**: implementación.
+
+## [2026-11-29] Historia #385 — qué garantiza el sha256 de las imágenes de comparación
+
+- **Lección**: al añadir un servidor a un test que compara bytes con la red (CA7 de #122 en #208), revisa la premisa para ese servidor: `REGISTRY.md` ya decía (#206) que la IDEM no da bytes estables. Y antes de diagnosticar un sha256 distinto, mira qué URL falló: la issue atribuyó al IGN un fallo de la IDEM. Un PNG puede cambiar de bytes sin cambiar de imagen (otra compresión de `IDAT`): decodifica y compara píxeles con `decode_png` antes de hablar de «otra imagen».
+  - **Causa**: en la medición de #385 la IDEM dio dos y tres variantes de bytes en 12 peticiones (1975 y 1991), con 0 píxeles distintos; el IGN dio un solo sha256 por capa, también en el origen.
+  - **Aplica a**: arquitecto y refinador (premisas de «la misma URL da los mismos bytes») | implementación (tests `red` que comparan con la red: un contrato por servidor, como `LIVE_CHECK` de `test_historia_122.py`).
+- **Lección**: para medir la estabilidad de un servidor en Actions, un script fuera del repo (`/tmp/...`, creado con `Write`) lanzado con `uv run python /tmp/script.py` tiene a mano `parcel_intel` y `requests`; con un hilo por servidor y su pausa, 168 peticiones caben en ~15 min de una llamada de Bash. Los comandos con `;`, `&&`, `mkdir` o `cd` se deniegan.
+  - **Aplica a**: implementación (mediciones puntuales de fuentes que no se versionan).
+
+## [2026-11-30] Historia #404 — Vías unidas por CD_VP
+
+- **Lección**: para probar por el comando los casos de «todo o nada» que dependen de datos de la caché cruda (un `CD_VP` sin forma, una licencia distinta, datos de la IDEM que no casan) no hace falta fabricar XML: basta sustituir con `monkeypatch` la única función del composition root que construye las capas (`cli.build_municipal_layers`) por otra que devuelve las capas reales con un campo cambiado (`dataclasses.replace`). Los casos de «lo publicado no corresponde» sí se prueban editando el GeoJSON publicado en una copia del directorio.
+  - **Aplica a**: implementación (comandos que leen la caché cruda y comprueban contra lo publicado).
+- **Lección**: al mover una función de un adapter al dominio «sin cambios», la excepción que lanzaba es del adapter y el dominio no puede importarla. Se define una excepción de dominio y el adapter la traduce a la suya, para que sus tests (aquí #83, `LivestockTrailLayerFileError`) sigan en verde sin tocarlos.
+  - **Aplica a**: implementación (extracciones de helpers de adapters a `domain/`).

@@ -1,3 +1,4 @@
+from collections import Counter
 from dataclasses import dataclass
 
 from parcel_intel.domain.geometry import Geometry
@@ -36,3 +37,26 @@ class MunicipalLivestockTrailLayer:
     municipality: MunicipalBoundary
     trails: tuple[ClippedLivestockTrail, ...]
     notice: str = LIVESTOCK_TRAIL_CHARACTER
+
+
+class DuplicateLivestockTrailPieceIdError(ValueError):
+    """Dos piezas de un municipio darían el mismo `id` de feature."""
+
+
+def livestock_trail_piece_ids(pieces: tuple[ClippedLivestockTrail, ...]) -> list[str]:
+    """`id` de feature de cada pieza de una capa municipal (historia #83; extraída en #404
+    para que el escritor de la capa y la unión de vías usen la misma función).
+
+    `trail_code` (CD_VP) si ese código aparece una sola vez en el municipio; si genera
+    varias piezas, `<trail_code>-<k>` con k = 1, 2... en el orden de la capa. Un id repetido
+    (un sufijo que choca con otro código) lanza `DuplicateLivestockTrailPieceIdError`."""
+    counts = Counter(piece.source.trail_code for piece in pieces)
+    seen: Counter[str] = Counter()
+    ids: list[str] = []
+    for piece in pieces:
+        code = piece.source.trail_code
+        seen[code] += 1
+        ids.append(code if counts[code] == 1 else f"{code}-{seen[code]}")
+    if len(set(ids)) != len(ids):
+        raise DuplicateLivestockTrailPieceIdError("identificadores de feature repetidos")
+    return ids
