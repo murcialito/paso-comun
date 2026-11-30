@@ -321,6 +321,71 @@ export function crearMapa(contenedor, opciones) {
     marcaPunto.addTo(mapa);
   }
 
+  // --- posición de la persona (historia #408) -------------------------------------------
+  // Capa propia: un punto y el círculo de la precisión declarada. No toca las demás capas.
+  let posicion = null; // { punto, circulo }
+  let movidoAMano = false; // la persona movió el mapa: no se recentra por su cuenta
+  const COLOR_POSICION = "#1a5fb4";
+  mapa.on?.("dragstart", () => {
+    if (posicion !== null) movidoAMano = true;
+  });
+
+  function quitarPosicion() {
+    if (posicion === null) return;
+    for (const capa of [posicion.punto, posicion.circulo]) {
+      if (capa && mapa.hasLayer(capa)) mapa.removeLayer(capa);
+    }
+    posicion = null;
+    movidoAMano = false;
+  }
+
+  // `lonlat` [lon, lat]; `precisionM` radio del círculo (o null); `centrar`: llevar la vista a la
+  // posición si queda fuera de lo visible y la persona no ha movido el mapa.
+  function ponerPosicion(lonlat, precisionM, centrar = false) {
+    if (!Array.isArray(lonlat) || typeof L.circleMarker !== "function") return;
+    const latlng = [lonlat[1], lonlat[0]];
+    if (posicion === null) {
+      const pane = "pc-posicion";
+      const elemento = mapa.getPane(pane) ?? mapa.createPane(pane);
+      elemento.style.zIndex = "660";
+      const circulo =
+        typeof L.circle === "function" && typeof precisionM === "number"
+          ? L.circle(latlng, {
+              radius: precisionM,
+              pane,
+              interactive: false,
+              color: COLOR_POSICION,
+              weight: 1,
+              opacity: 0.8,
+              fillColor: COLOR_POSICION,
+              fillOpacity: 0.15,
+            })
+          : null;
+      const punto = L.circleMarker(latlng, {
+        radius: 8,
+        pane,
+        interactive: false,
+        color: "#ffffff",
+        weight: 3,
+        opacity: 1,
+        fillColor: COLOR_POSICION,
+        fillOpacity: 1,
+      });
+      circulo?.addTo(mapa);
+      punto.addTo(mapa);
+      posicion = { punto, circulo };
+    } else {
+      posicion.punto.setLatLng(latlng);
+      if (posicion.circulo !== null) {
+        posicion.circulo.setLatLng(latlng);
+        if (typeof precisionM === "number") posicion.circulo.setRadius(precisionM);
+      }
+    }
+    if (centrar && !movidoAMano && typeof mapa.getBounds === "function") {
+      if (!mapa.getBounds().contains(latlng)) mapa.panTo(latlng);
+    }
+  }
+
   const geometriaDe = (capaId, idRasgo) => trazadoDe(capaId, idRasgo)?.geometria ?? null;
 
   function ponerTema(nuevo) {
@@ -455,6 +520,8 @@ export function crearMapa(contenedor, opciones) {
     pedirPunto,
     cancelarPunto: salirDelModoPunto,
     ponerMarcaPunto,
+    ponerPosicion,
+    quitarPosicion,
     geometriaDe,
   };
 }

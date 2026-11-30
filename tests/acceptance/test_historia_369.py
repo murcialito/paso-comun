@@ -62,6 +62,17 @@ def _sin_comentarios(codigo: str) -> str:
     return re.sub(r"^\s*//.*$", "", codigo, flags=re.MULTILINE)
 
 
+def _sin_modo_recorrer(codigo: str) -> str:
+    """Quita de app.js el montaje del modo recorrer (historia #408), que sí usa la geolocalización
+    del navegador (solo para mostrar la posición de quien lo activa); el formulario de avisos no."""
+    return re.sub(
+        r"const recorrido = crearRecorrido\(.*?recorrido\.alternar\(\)\);",
+        "",
+        codigo,
+        flags=re.DOTALL,
+    )
+
+
 def _funcion(codigo: str, nombre: str) -> str:
     """Cuerpo de `function <nombre>(...) {...}` de nivel superior, por llaves equilibradas."""
     m = re.search(rf"^(?:async )?function {nombre}\(", codigo, re.MULTILINE)
@@ -245,7 +256,7 @@ def test_ca2_la_foto_se_recodifica_y_sale_sin_metadatos(tmp_path: Path) -> None:
     for modulo in (APP_JS, AVISOS_JS, VISTA_AVISOS_JS):
         codigo = _sin_comentarios(_leer(modulo))
         assert "FileReader" not in codigo and "exif" not in codigo.lower(), modulo.name
-        assert "geolocation" not in codigo, modulo.name
+        assert "geolocation" not in _sin_modo_recorrer(codigo), modulo.name
 
 
 def test_ca3_el_formulario_pide_lo_justo_y_no_hay_texto_libre(tmp_path: Path) -> None:
@@ -259,7 +270,7 @@ def test_ca3_el_formulario_pide_lo_justo_y_no_hay_texto_libre(tmp_path: Path) ->
     assert '"text"' not in codigo
     assert "contenteditable" not in codigo.lower()
     # El punto sale del clic en el mapa, nunca del GPS del dispositivo.
-    assert "geolocation" not in _leer(APP_JS) + _leer(SITE / "mapa.js")
+    assert "geolocation" not in _sin_modo_recorrer(_leer(APP_JS)) + _leer(SITE / "mapa.js")
 
 
 def test_ca4_informacion_por_capas_plazos_y_cesion_junto_al_formulario(tmp_path: Path) -> None:

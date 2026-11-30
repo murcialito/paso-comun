@@ -6,6 +6,7 @@
 // Los nombres empiezan por "CA<n>:" o "unidad:" para poder filtrarlos con --test-name-pattern.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -4361,4 +4362,398 @@ test("H407: mapa.js avisa una vez por movimiento terminado y da el encuadre visi
   assert.equal(mapa.encuadreActual(), null, "sin vista todavía");
   otro.getBounds = () => ({ getWest: () => -3.5, getSouth: () => 40, getEast: () => -3.3, getNorth: () => 40.2 });
   assert.deepEqual(mapa.encuadreActual(), [-3.5, 40, -3.3, 40.2]);
+});
+
+// --- Historia #408: modo recorrer ---------------------------------------------------------
+// Fixtures sintéticas en EPSG:4326 alrededor de (-3.40, 40.10). Los metros se pasan a grados con
+// la misma proyección plana que usa el visor; la tolerancia de 1 m se cumple de sobra.
+const recorrerMod = await importar("recorrer.js");
+const { distanciaAVias, dentroDelAmbito, mensajeRecorrer, evaluarPosicion, crearRecorrido } = recorrerMod;
+const RC = CONFIG.recorrer;
+const LAT0 = 40.1005;
+const M_LAT = 111_320;
+const mLon = (lat) => M_LAT * Math.cos((lat * Math.PI) / 180);
+const dLon = (m, lat = LAT0) => m / mLon(lat);
+const dLat = (m) => m / M_LAT;
+const caja = (oeste, sur, este, norte) => [[[oeste, sur], [este, sur], [este, norte], [oeste, norte], [oeste, sur]]];
+const VIA_A_ESTE = -3.4;
+const viaA = {
+  type: "Feature",
+  id: "28043:1",
+  properties: { nombre: "Cañada Real Galiana" },
+  geometry: { type: "Polygon", coordinates: caja(-3.401, 40.1, VIA_A_ESTE, 40.101) },
+};
+const viaB = {
+  type: "Feature",
+  id: "28043:2",
+  properties: { nombre: "Vereda del Pozo" },
+  geometry: { type: "Polygon", coordinates: caja(VIA_A_ESTE + dLon(45), 40.1, VIA_A_ESTE + dLon(130), 40.101) },
+};
+const COLECCION_VIAS = { type: "FeatureCollection", features: [viaA, viaB] };
+const MUNICIPIOS_R = [{ ine: "28043", nombre: "X", bbox: [-3.5, 40.0, -3.3, 40.2] }];
+const UMBRALES = { cercaM: RC.cercaM, margenAmbitoM: RC.margenAmbitoM };
+const TEXTOS_R = { ...RC.textos, precisionBajaM: RC.precisionBajaM };
+const posicion = (lon, lat, accuracy = 10) => ({ coords: { longitude: lon, latitude: lat, accuracy } });
+const textosVistaR = { ...CONFIG.textos, recorrerBoton: RC.textos.boton, recorrerBotonActivo: RC.textos.botonActivo };
+
+function geolocalizacionDoble() {
+  const g = {
+    llamadasWatch: 0,
+    opciones: null,
+    ok: null,
+    error: null,
+    clears: [],
+    watchPosition(ok, error, opciones) {
+      g.llamadasWatch += 1;
+      g.ok = ok;
+      g.error = error;
+      g.opciones = opciones;
+      return 41;
+    },
+    clearWatch(id) {
+      g.clears.push(id);
+    },
+  };
+  return g;
+}
+
+function recorridoDoble({ geo = geolocalizacionDoble(), vias = () => COLECCION_VIAS, geolocalizacion = geo } = {}) {
+  const mapa = {
+    posiciones: [],
+    quitadas: 0,
+    ponerPosicion: (lonlat, precision, centrar) => mapa.posiciones.push({ lonlat, precision, centrar }),
+    quitarPosicion: () => (mapa.quitadas += 1),
+  };
+  const vista = {
+    estado: [],
+    mensajes: [],
+    ponerRecorrer: (e) => vista.estado.push(e),
+    mostrarRecorrer: (t) => vista.mensajes.push(t),
+  };
+  const r = crearRecorrido({ geolocalizacion, vias, municipios: () => MUNICIPIOS_R, mapa, vista, config: RC });
+  return { geo, mapa, vista, r, ultimoMensaje: () => vista.mensajes.at(-1) };
+}
+
+function documentoRecorrer() {
+  const doc = documentoFalso();
+  doc.elementos.recorrer = new ElementoFalso("button");
+  doc.elementos["recorrer-mensaje"] = new ElementoFalso("p");
+  return doc;
+}
+
+test("H408 CA1: «Recorrer» llama a watchPosition una vez, muestra la búsqueda y cambia el botón", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  assert.equal(d.geo.llamadasWatch, 1);
+  assert.equal(d.geo.opciones.enableHighAccuracy, true);
+  assert.equal(d.ultimoMensaje(), "Buscando tu posición…");
+  assert.deepEqual(d.vista.estado.at(-1), { activo: true, disponible: true });
+  d.r.iniciar(); // pulsar otra vez estando activo no abre un segundo seguimiento
+  assert.equal(d.geo.llamadasWatch, 1);
+  const doc = documentoRecorrer();
+  const vista = crearVista(doc, textosVistaR);
+  vista.ponerRecorrer({ activo: true, disponible: true });
+  assert.equal(doc.elementos.recorrer.textContent, "Dejar de recorrer");
+  assert.equal(doc.elementos.recorrer.getAttribute("aria-pressed"), "true");
+  vista.ponerRecorrer({ activo: false, disponible: true });
+  assert.equal(doc.elementos.recorrer.textContent, "Recorrer");
+});
+
+test("H408 CA2: a 15 m de una vía, el mensaje nombra la más cercana", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0));
+  assert.equal(d.ultimoMensaje(), "Estás a 15 m de la Cañada Real Galiana.");
+  // A 10 m de B y a 35 m de A: gana B.
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(35), LAT0));
+  assert.equal(d.ultimoMensaje(), "Estás a 10 m de la Vereda del Pozo.");
+});
+
+test("H408 CA3: dentro de la geometría de una vía, «dentro de la franja»; con líneas, distancia < 1 m", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(VIA_A_ESTE - dLon(40), LAT0));
+  assert.equal(d.ultimoMensaje(), "Estás dentro de la franja de la Cañada Real Galiana.");
+  const linea = {
+    type: "FeatureCollection",
+    features: [{ type: "Feature", properties: { nombre: "Cordel L" }, geometry: { type: "LineString", coordinates: [[-3.41, LAT0], [-3.39, LAT0]] } }],
+  };
+  const medida = distanciaAVias([-3.4, LAT0 + dLat(0.5)], linea);
+  assert.ok(medida.distancia < 1 && medida.dentro === false);
+});
+
+test("H408 CA4: a más de 100 m de toda vía pero dentro del ámbito, «lejos de cualquier vía»", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(-3.35, LAT0));
+  assert.equal(d.ultimoMensaje(), "Estás lejos de cualquier vía pecuaria del mapa.");
+  const cerca = evaluarPosicion({ punto: [-3.401 - dLon(99), LAT0], precision: 5 }, [COLECCION_VIAS], MUNICIPIOS_R, UMBRALES);
+  assert.equal(cerca.estado, "cerca");
+  const lejos = evaluarPosicion({ punto: [-3.401 - dLon(105), LAT0], precision: 5 }, [COLECCION_VIAS], MUNICIPIOS_R, UMBRALES);
+  assert.equal(lejos.estado, "lejos");
+});
+
+test("H408 CA5: fuera del bbox de los municipios (más 500 m), «fuera de la zona» y sin distancia", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(-3.0, 40.1));
+  assert.equal(d.ultimoMensaje(), "Estás fuera de la zona con datos del visor.");
+  assert.equal(dentroDelAmbito([-3.5 - dLon(400, 40.1), 40.1], MUNICIPIOS_R, 500), true);
+  assert.equal(dentroDelAmbito([-3.5 - dLon(600, 40.1), 40.1], MUNICIPIOS_R, 500), false);
+  const r = evaluarPosicion({ punto: [-3.0, 40.1], precision: 5 }, [COLECCION_VIAS], MUNICIPIOS_R, UMBRALES);
+  assert.deepEqual(r, { estado: "fuera", precision: 5 });
+});
+
+test("H408 CA6: permiso denegado, mensaje de permiso, modo desactivado y se puede volver a pulsar", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  assert.doesNotThrow(() => d.geo.error({ code: 1 }));
+  assert.equal(d.ultimoMensaje(), "Para ver tu posición, permite el acceso a la ubicación en el navegador.");
+  assert.equal(d.r.estaActivo(), false);
+  assert.deepEqual(d.vista.estado.at(-1), { activo: false, disponible: true });
+  d.r.alternar();
+  assert.equal(d.geo.llamadasWatch, 2);
+  assert.equal(d.r.estaActivo(), true);
+});
+
+test("H408 CA6: un permiso denegado de forma síncrona no deja el modo activo", () => {
+  const geo = geolocalizacionDoble();
+  geo.watchPosition = (ok, error) => {
+    error({ code: 1 });
+    return 9;
+  };
+  const d = recorridoDoble({ geo });
+  assert.doesNotThrow(() => d.r.alternar());
+  assert.equal(d.r.estaActivo(), false);
+  assert.equal(d.ultimoMensaje(), "Para ver tu posición, permite el acceso a la ubicación en el navegador.");
+  assert.deepEqual(geo.clears, [9]);
+});
+
+test("H408 CA7: sin navigator.geolocation, botón desactivado, mensaje y sin errores", () => {
+  const d = recorridoDoble({ geolocalizacion: null });
+  assert.deepEqual(d.vista.estado.at(-1), { activo: false, disponible: false });
+  assert.equal(d.ultimoMensaje(), "Este dispositivo no permite obtener la ubicación.");
+  assert.doesNotThrow(() => d.r.alternar());
+  assert.equal(d.r.estaActivo(), false);
+  const doc = documentoRecorrer();
+  crearVista(doc, textosVistaR).ponerRecorrer({ activo: false, disponible: false });
+  assert.equal(doc.elementos.recorrer.getAttribute("disabled"), "");
+});
+
+test("H408 CA8: posición no disponible y tiempo agotado dan un mensaje y el seguimiento continúa", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  assert.doesNotThrow(() => d.geo.error({ code: 2 }));
+  assert.match(d.ultimoMensaje(), /No se puede obtener tu posición/);
+  assert.equal(d.r.estaActivo(), true);
+  assert.doesNotThrow(() => d.geo.error({ code: 3 }));
+  assert.match(d.ultimoMensaje(), /Tardamos en obtener tu posición/);
+  assert.equal(d.r.estaActivo(), true);
+  assert.deepEqual(d.geo.clears, []);
+  assert.doesNotThrow(() => d.geo.error(undefined));
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0));
+  assert.equal(d.ultimoMensaje(), "Estás a 15 m de la Cañada Real Galiana.");
+});
+
+test("H408 CA9: «Dejar de recorrer» llama a clearWatch con el id, quita todo y no procesa más posiciones", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0));
+  const antes = d.mapa.posiciones.length;
+  d.r.alternar();
+  assert.deepEqual(d.geo.clears, [41]);
+  assert.equal(d.mapa.quitadas, 1);
+  assert.equal(d.ultimoMensaje(), "");
+  assert.equal(d.r.estaActivo(), false);
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0)); // llegada tardía
+  assert.equal(d.mapa.posiciones.length, antes);
+  assert.equal(d.ultimoMensaje(), "");
+});
+
+test("H408 CA10: punto y círculo de la precisión; precisión baja en el mensaje; sin recentrar a mano", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0, 20));
+  assert.equal(d.mapa.posiciones.at(-1).precision, 20);
+  assert.equal(d.ultimoMensaje(), "Estás a 15 m de la Cañada Real Galiana.");
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0, 80));
+  assert.equal(d.ultimoMensaje(), "Estás a 15 m de la Cañada Real Galiana. Precisión baja (±80 m).");
+  assert.equal(d.mapa.posiciones[0].centrar, true);
+  assert.equal(d.mapa.posiciones[1].centrar, false);
+
+  const { reg, mapa, m } = mapaReal();
+  class Marca {
+    constructor(tipo, latlng, opciones) {
+      Object.assign(this, { tipo, latlng, opciones });
+    }
+    addTo(mp) {
+      mp.addLayer(this);
+      return this;
+    }
+    setLatLng(l) {
+      this.latlng = l;
+      return this;
+    }
+    setRadius(r) {
+      this.opciones = { ...this.opciones, radius: r };
+      return this;
+    }
+  }
+  globalThis.L.circleMarker = (l, o) => new Marca("punto", l, o);
+  globalThis.L.circle = (l, o) => new Marca("circulo", l, o);
+  m.getBounds = () => ({ contains: () => false });
+  m.panTo = (l) => {
+    m.centradoEn = l;
+  };
+  mapa.ponerPosicion([-3.4, 40.1], 20, true);
+  const dibujadas = [...m.presentes].filter((c) => c instanceof Marca);
+  assert.deepEqual(dibujadas.map((c) => c.tipo).sort(), ["circulo", "punto"]);
+  assert.equal(dibujadas.find((c) => c.tipo === "circulo").opciones.radius, 20);
+  assert.deepEqual(m.centradoEn, [40.1, -3.4]);
+  m.centradoEn = null;
+  m.eventos.dragstart(); // la persona mueve el mapa a mano
+  mapa.ponerPosicion([-3.41, 40.1], 20, true);
+  assert.equal(m.centradoEn, null, "no se recentra tras mover el mapa");
+  mapa.quitarPosicion();
+  assert.equal([...m.presentes].filter((c) => c instanceof Marca).length, 0);
+  assert.notEqual(reg.panes["pc-posicion"], undefined);
+});
+
+test("H408 CA11: ninguna API de red, almacenamiento, historial o cookie recibe la posición", () => {
+  const llamadas = [];
+  const espia = (nombre) => (...args) => llamadas.push([nombre, args]);
+  const guardados = {};
+  const poner = (nombre, valor) => {
+    guardados[nombre] = Object.getOwnPropertyDescriptor(globalThis, nombre);
+    Object.defineProperty(globalThis, nombre, { value: valor, configurable: true, writable: true });
+  };
+  const almacen = (n) =>
+    new Proxy({}, {
+      get: (_, p) => espia(`${n}.${String(p)}`),
+      set: () => {
+        llamadas.push([`${n}.set`]);
+        return true;
+      },
+    });
+  poner("fetch", espia("fetch"));
+  poner("XMLHttpRequest", function XHR() {
+    llamadas.push(["XMLHttpRequest"]);
+  });
+  poner("navigator", { sendBeacon: espia("sendBeacon") });
+  poner("localStorage", almacen("localStorage"));
+  poner("sessionStorage", almacen("sessionStorage"));
+  poner("history", { pushState: espia("pushState"), replaceState: espia("replaceState") });
+  poner("document", {
+    get cookie() {
+      llamadas.push(["cookie.get"]);
+      return "";
+    },
+    set cookie(_v) {
+      llamadas.push(["cookie.set"]);
+    },
+  });
+  try {
+    const doc = documentoRecorrer();
+    const vista = crearVista(doc, textosVistaR);
+    const d = recorridoDoble();
+    const r = crearRecorrido({ geolocalizacion: d.geo, vias: () => COLECCION_VIAS, municipios: () => MUNICIPIOS_R, mapa: d.mapa, vista, config: RC });
+    r.alternar();
+    for (let i = 0; i < 4; i += 1) d.geo.ok(posicion(VIA_A_ESTE + dLon(15 + i), LAT0, 12));
+    r.alternar();
+    assert.deepEqual(llamadas, []);
+  } finally {
+    for (const [nombre, descriptor] of Object.entries(guardados)) {
+      if (descriptor) Object.defineProperty(globalThis, nombre, descriptor);
+      else delete globalThis[nombre];
+    }
+  }
+});
+
+test("H408 CA11: la posición y la distancia solo aparecen en el mensaje y el mapa", () => {
+  const doc = documentoRecorrer();
+  const vista = crearVista(doc, textosVistaR);
+  const d = recorridoDoble();
+  const r = crearRecorrido({ geolocalizacion: d.geo, vias: () => COLECCION_VIAS, municipios: () => MUNICIPIOS_R, mapa: d.mapa, vista, config: RC });
+  r.alternar();
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0, 12));
+  assert.equal(doc.elementos["recorrer-mensaje"].textContent, "Estás a 15 m de la Cañada Real Galiana.");
+  for (const [id, e] of Object.entries(doc.elementos)) {
+    if (id === "recorrer-mensaje") continue;
+    assert.doesNotMatch(JSON.stringify([e.textContent, e.atributos ?? {}, e.dataset]), /15 m|-3\.4|40\.10/, id);
+  }
+  const fuente = readFileSync(join(VISOR_DIR, "recorrer.js"), "utf8");
+  for (const prohibido of ["fetch", "XMLHttpRequest", "sendBeacon", "localStorage", "sessionStorage", "pushState", "replaceState", "cookie", "document", "alCambiarEnlace", "console."]) {
+    assert.ok(!fuente.includes(prohibido), `recorrer.js no debe mencionar ${prohibido}`);
+  }
+});
+
+test("H408 CA12: distancias punto-línea, punto-polígono (dentro y fuera), huecos y multipolígonos", () => {
+  const lineaFc = (coords) => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: { nombre: "L" }, geometry: { type: "LineString", coordinates: coords } }] });
+  const l = distanciaAVias([-3.4, LAT0 + dLat(30)], lineaFc([[-3.41, LAT0], [-3.39, LAT0]]));
+  assert.ok(Math.abs(l.distancia - 30) < 1 && !l.dentro);
+  const e = distanciaAVias([-3.39 + dLon(40), LAT0], lineaFc([[-3.41, LAT0], [-3.39, LAT0]]));
+  assert.ok(Math.abs(e.distancia - 40) < 1, "más allá del extremo: distancia al extremo");
+  const dentro = distanciaAVias([-3.4005, LAT0], COLECCION_VIAS);
+  assert.deepEqual([dentro.dentro, dentro.distancia], [true, 0]);
+  const fuera = distanciaAVias([VIA_A_ESTE + dLon(15), LAT0], { features: [viaA] });
+  assert.ok(Math.abs(fuera.distancia - 15) < 1 && !fuera.dentro);
+  // Polígono con hueco: dentro del hueco está fuera, a la distancia del borde del hueco.
+  const hueco = {
+    type: "Feature",
+    properties: { nombre: "H" },
+    geometry: { type: "Polygon", coordinates: [...caja(-3.4, 40.1, -3.39, 40.102), ...caja(-3.396, 40.1005, -3.394, 40.1015)] },
+  };
+  const centro = distanciaAVias([-3.395, 40.101], { features: [hueco] });
+  assert.equal(centro.dentro, false);
+  assert.ok(Math.abs(centro.distancia - 0.0005 * M_LAT) < 1);
+  assert.equal(distanciaAVias([-3.3985, 40.1005], { features: [hueco] }).dentro, true);
+  // Multipolígono: gana el trozo más cercano.
+  const multi = { type: "Feature", properties: { nombre: "M" }, geometry: { type: "MultiPolygon", coordinates: [caja(-3.3, 40.0, -3.29, 40.01), caja(-3.4, 40.1, -3.399, 40.101)] } };
+  const m = distanciaAVias([-3.399 + dLon(12), LAT0], { features: [multi] });
+  assert.ok(Math.abs(m.distancia - 12) < 1);
+  // Capa vacía o ausente: ninguna vía propuesta y mensaje de «lejos».
+  assert.equal(distanciaAVias([-3.4, LAT0], { features: [] }), null);
+  assert.equal(distanciaAVias([-3.4, LAT0], null), null);
+  const vacia = evaluarPosicion({ punto: [-3.4, LAT0], precision: 5 }, [{ features: [] }], MUNICIPIOS_R, UMBRALES);
+  assert.equal(mensajeRecorrer(vacia, TEXTOS_R), "Estás lejos de cualquier vía pecuaria del mapa.");
+  const sin = evaluarPosicion({ punto: [VIA_A_ESTE + dLon(20), LAT0], precision: 5 }, [{ features: [{ ...viaA, properties: {} }] }], MUNICIPIOS_R, UMBRALES);
+  assert.equal(mensajeRecorrer(sin, TEXTOS_R), "Estás a 20 m de la vía pecuaria.");
+});
+
+test("H408 CA13: la distancia solo mira las vías pecuarias cargadas; nunca otras capas", async () => {
+  const { ctl } = await iniciado();
+  const vias = ctl.estado.datos.vias_pecuarias;
+  assert.ok(vias.features.length > 0);
+  assert.ok(!readFileSync(join(VISOR_DIR, "controlador.js"), "utf8").includes("recorrer"), "el controlador no sabe del modo recorrer");
+  const consultadas = [];
+  const d = recorridoDoble({
+    vias: () => {
+      consultadas.push("vias_pecuarias");
+      return vias;
+    },
+  });
+  d.r.alternar();
+  d.geo.ok(posicion(-3.4, LAT0));
+  assert.deepEqual([...new Set(consultadas)], ["vias_pecuarias"]);
+  const sinCargar = recorridoDoble({ vias: () => null });
+  sinCargar.r.alternar();
+  sinCargar.geo.ok(posicion(-3.4, LAT0));
+  assert.equal(sinCargar.ultimoMensaje(), "Las vías pecuarias aún se están cargando.");
+});
+
+test("H408 CA14: el modo recorrer no añade URLs ni `connect-src`", () => {
+  const html = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "index.html"), "utf8");
+  assert.ok(!/connect-src|Content-Security-Policy/i.test(html));
+  assert.doesNotMatch(readFileSync(join(VISOR_DIR, "recorrer.js"), "utf8"), /https?:\/\//);
+  assert.doesNotMatch(JSON.stringify(RC), /https?:\/\//);
+});
+
+test("H408 unidad: redondeo de metros y mensaje de precisión", () => {
+  assert.equal(recorrerMod.redondearMetros(0.2), 1);
+  assert.equal(recorrerMod.redondearMetros(14.6), 15);
+  assert.equal(recorrerMod.redondearMetros(102.4), 100);
+  assert.equal(recorrerMod.redondearMetros(103), 105);
+  assert.equal(mensajeRecorrer({ estado: "buscando" }, TEXTOS_R), "Buscando tu posición…");
+  assert.equal(mensajeRecorrer({ estado: "lejos", precision: 51 }, TEXTOS_R), "Estás lejos de cualquier vía pecuaria del mapa. Precisión baja (±51 m).");
+  assert.equal(mensajeRecorrer({ estado: "lejos", precision: 50 }, TEXTOS_R), "Estás lejos de cualquier vía pecuaria del mapa.");
 });

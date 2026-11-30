@@ -39,6 +39,7 @@ MODULOS = (
     "enlace.js",
     "estilos-capas.js",
     "mapa.js",
+    "recorrer.js",
     "vista-avisos.js",
     "vista.js",
 )
