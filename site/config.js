@@ -78,6 +78,11 @@ export const CONFIG = Object.freeze({
     }),
   }),
 
+  // Historia #407: carga por zona de las capas con `ambito: "zona"`. `margen` es la fracción del
+  // encuadre con que se amplía para decidir qué municipios entran; `retardoMs`, la espera tras
+  // parar el movimiento antes de cargar.
+  zona: Object.freeze({ margen: 0.1, retardoMs: 300 }),
+
   capas: Object.freeze([
     Object.freeze({
       id: "vias_pecuarias",
@@ -105,6 +110,8 @@ export const CONFIG = Object.freeze({
       tipo: "linea",
       estilo: Object.freeze({ clave: "caminoActual" }),
       orden: 30,
+      // Historia #407: se carga por zona (el municipio elegido y los que entran en pantalla).
+      ambito: "zona",
     }),
     // Historia #226: montes de utilidad pública (#224, ADR 0067). Capa de contexto, apagada: no es un
     // indicio (sin halo ni punteado) y no afirma qué régimen de paso tiene cada monte. Título y nota
@@ -170,6 +177,7 @@ export const CONFIG = Object.freeze({
         defecto: "indicioBaja",
       }),
       orden: 40,
+      ambito: "zona",
     }),
     // Historia #171: tramos a verificar aprobados a mano y publicados por #170 (ADR 0048). Nace
     // apagada, como los indicios; su ficha es la de los indicios (misma forma, ADR 0044).

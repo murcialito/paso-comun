@@ -19,6 +19,8 @@
 //   Mapa.mostrarCapa(id, visible)
 //   Mapa.encuadrar([oeste, sur, este, norte])           // lon/lat EPSG:4326
 //   Mapa.ponerAtribuciones(textos)                      // lista completa, en texto plano
+//   Mapa.encuadreActual() -> [oeste, sur, este, norte] | null   // lo que se ve ahora (#407)
+//   (opción `alTerminarMovimiento()`: se llama al terminar cada movimiento o zoom, #407)
 //   Mapa.pedirPunto(alPulsar)       // un clic devuelve [lon, lat] y sale del modo (#369)
 //   Mapa.cancelarPunto()            // sale del modo punto sin llamar a nada (Escape, en app.js)
 //   Mapa.ponerMarcaPunto([lon, lat] | null)
@@ -81,6 +83,7 @@ export function crearMapa(contenedor, opciones) {
     alFallarTesela,
     tema: temaInicial = "claro",
     alPulsarFondo,
+    alTerminarMovimiento,
     relleno = () => ({ arriba: 0, derecha: 0, abajo: 0, izquierda: 0 }),
     animar = true,
   } = opciones;
@@ -116,6 +119,17 @@ export function crearMapa(contenedor, opciones) {
     if (alPulsarPunto !== null) entregarPunto(evento);
     else if (typeof alPulsarFondo === "function") alPulsarFondo();
   });
+
+  // Historia #407: un solo aviso al terminar de moverse (no en cada evento intermedio).
+  if (typeof alTerminarMovimiento === "function") mapa.on?.("moveend", () => alTerminarMovimiento());
+
+  // Encuadre visible como [oeste, sur, este, norte] (EPSG:4326), o null si aún no hay vista.
+  function encuadreActual() {
+    const b = mapa.getBounds?.();
+    if (!b || typeof b.getWest !== "function") return null;
+    const caja = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+    return caja.every((n) => Number.isFinite(n)) ? caja : null;
+  }
 
   const opcionesEncuadre = () => {
     const r = relleno();
@@ -430,6 +444,7 @@ export function crearMapa(contenedor, opciones) {
     quitarCapa,
     mostrarCapa,
     encuadrar,
+    encuadreActual,
     encuadrarRasgo,
     ponerAtribuciones,
     ponerFondo,
