@@ -768,12 +768,17 @@ def test_ca8_hojas_reales_con_las_dos_hipotesis_anotadas(
 
     Enmienda del fundador (2026-11-29): las hojas de 2R no llevan la cuadrícula impresa, así que
     CA8 se cumple con la 3R (al menos dos hojas) y la fila de 2R queda «no aplicable» en
-    `REGISTRY.md`. Su encaje, con puntos de control, es la historia #384."""
-    units = CuratedSheetFiles(REAL_CURATED, REAL_DATA).list_units()
-    if not (REAL_DATA / "28043").is_dir() or not units:
+    `REGISTRY.md`. Su encaje, con puntos de control, es la historia #384.
+
+    Enmienda del fundador a CA15 de #384 (2026-11-30): a `encaje` solo se le pasan las unidades
+    del método por cuadrícula, en lugar de `--todas`; las de puntos de control (#384) tienen su
+    propia salida y las vigila `test_historia_384.py`."""
+    files = CuratedSheetFiles(REAL_CURATED, REAL_DATA)
+    if not (REAL_DATA / "28043").is_dir() or not files.list_units():
         pytest.skip("sin hojas reales ni unidades curadas: se pasa en local (pendiente-local)")
+    units = tuple(u for u in files.list_units() if files.read_method(u) == "cuadricula")
     assert len([u for u in units if "-3R-" in u]) >= 2
-    argv = ["catastro-historico", "encaje", "--todas", "--curated", str(REAL_CURATED)]
+    argv = ["catastro-historico", "encaje", *units, "--curated", str(REAL_CURATED)]
     argv += ["--datos", str(REAL_DATA), "--salida", str(tmp_path / "salida")]
     _, stdout, _ = _run(argv, capsys)
     for unit in units:

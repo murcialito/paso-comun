@@ -1,0 +1,11 @@
+punto_id,col,row,x_25830,y_25830,fuente_coordenada,detalle,estado,motivo_descarte
+P01,3720.60,1662.80,465878.910,4432685.800,PNOA 2006,cruce_caminos,descartado,detalle_cambiado
+P02,3369.50,1746.10,465648.970,4432629.780,PNOA 2006,otro,retenido,
+P03,3470.60,2531.80,465709.510,4432136.780,PNOA 2006,otro,retenido,
+P04,4243.60,1572.30,466201.160,4432745.700,PNOA 2006,cruce_caminos,retenido,
+P05,3209.10,1957.60,465547.640,4432497.570,PNOA 2006,cruce_caminos,retenido,
+P06,3505.50,2797.70,465728.720,4431968.290,PNOA 2006,vertice_parcela,retenido,
+P07,4020.30,1779.90,466058.020,4432609.820,PNOA 2006,vertice_parcela,retenido,
+P08,3952.00,2329.00,466013.680,4432257.950,PNOA 2006,cruce_caminos,retenido,
+P09,4326.40,2768.40,466251.890,4431978.860,PNOA 2006,cruce_caminos,retenido,
+P10,4525.50,2935.80,466375.910,4431874.180,PNOA 2006,vertice_parcela,retenido,

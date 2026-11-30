@@ -1,0 +1,19 @@
+{
+  "formato": "hoja_renovacion_puntos@1",
+  "unit_id": "28043-2R-POL12",
+  "municipio_ine": "28043",
+  "producto": "2R",
+  "poligono": 12,
+  "hoja": "POL12",
+  "pdf": "28043/extraido/2R/2R_282043_00_POL12_00.PDF",
+  "pdf_sha256": "a8cd837ccc9054644c7335b45b068b9dbff633c51c6b2d83f190a466c84a60d6",
+  "imagen_sha256": "f813cc2f10585d8fd35b66489c6878d09f7dbc48b8e5ce48dc480d13d3c0809e",
+  "imagen_ancho_px": 6825,
+  "imagen_alto_px": 5063,
+  "procedencia": "28043/2R_282043_00_cartografia.procedencia.json",
+  "fecha_acceso": "2026-11-27",
+  "escala": 5000,
+  "crs_declarado": "EPSG:23030",
+  "encajado_por": "murcialito",
+  "encajado_en": "2026-11-30T13:30:00+01:00"
+}

@@ -30,6 +30,8 @@ from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE
 
 RenovationProduct = Literal["2R", "3R"]
 DeclaredCrs = Literal["EPSG:23030", "EPSG:25830"]
+# Método de encaje de una unidad (historia #384): lo fija el `formato` de `hoja.json`.
+FitMethod = Literal["cuadricula", "puntos_control_pnoa"]
 
 # Años de levantamiento de cada producto (REGISTRY.md, historia #287).
 PRODUCT_PERIOD: Mapping[RenovationProduct, tuple[int, int]] = {
@@ -108,6 +110,15 @@ _CHECK_ID_RE = re.compile(r"K[0-9]{2}")
 _PNOA_SOURCE_RE = re.compile(r"PNOA [0-9]{4}|PNOA AMS 1956-1957")
 _X_RANGE = (0.0, 1_000_000.0)
 _Y_RANGE = (3_000_000.0, 5_000_000.0)
+# Los mismos, para los puntos de control de #384 (`renovation_sheet_points`).
+PNOA_SOURCE_RE = _PNOA_SOURCE_RE
+X_RANGE_25830 = _X_RANGE
+Y_RANGE_25830 = _Y_RANGE
+
+
+def is_finite_number(value: object) -> bool:
+    """Número finito que no es un `bool`."""
+    return _finite(value)
 
 
 class InvalidSheetSpecError(ValueError):
@@ -202,40 +213,78 @@ class SheetSpec:
     def __post_init__(self) -> None:
         if self.declared_crs not in DECLARED_CRS_OPTIONS:
             raise UndeclaredCrsError()
-        if not isinstance(self.municipality_code, str) or not _INE_RE.fullmatch(
-            self.municipality_code
-        ):
-            raise InvalidSheetSpecError("municipio_ine debe ser un código de cinco dígitos")
-        if self.product not in PRODUCTS:
-            raise InvalidSheetSpecError("producto debe ser 2R o 3R")
-        if not isinstance(self.sheet_label, str) or not _SHEET_LABEL_RE.fullmatch(self.sheet_label):
-            raise InvalidSheetSpecError("hoja debe cumplir ^[A-Za-z0-9_]{1,40}$")
-        if self.unit_id != f"{self.municipality_code}-{self.product}-{self.sheet_label}":
-            raise InvalidSheetSpecError("unit_id debe ser <municipio_ine>-<producto>-<hoja>")
-        self._integer_in("poligono", self.polygon, 1, 999)
-        self._integer_in("escala", self.scale_denominator, 1000, 10_000)
-        self._integer_in("paso_rejilla_m", self.grid_step_m, 100, 2000)
-        self._integer_in("imagen_ancho_px", self.image_width_px, 1, 100_000)
-        self._integer_in("imagen_alto_px", self.image_height_px, 1, 100_000)
-        for name, value in (("pdf_sha256", self.pdf_sha256), ("imagen_sha256", self.image_sha256)):
-            if not isinstance(value, str) or not _SHA256_RE.fullmatch(value):
-                raise InvalidSheetSpecError(f"{name} debe ser 64 hexadecimales en minúscula")
-        for name, value in (("pdf", self.pdf), ("procedencia", self.provenance_file)):
-            if not _relative_path_ok(value):
-                raise InvalidSheetSpecError(f"{name} debe ser una ruta relativa y sin «..»")
-        if not isinstance(self.accessed_at, date) or isinstance(self.accessed_at, datetime):
-            raise InvalidSheetSpecError("fecha_acceso debe ser una fecha")
+        check_sheet_header(
+            unit_id=self.unit_id,
+            municipality_code=self.municipality_code,
+            product=self.product,
+            polygon=self.polygon,
+            sheet_label=self.sheet_label,
+            pdf=self.pdf,
+            pdf_sha256=self.pdf_sha256,
+            image_sha256=self.image_sha256,
+            image_width_px=self.image_width_px,
+            image_height_px=self.image_height_px,
+            provenance_file=self.provenance_file,
+            accessed_at=self.accessed_at,
+            scale_denominator=self.scale_denominator,
+            fitted_by=self.fitted_by,
+            fitted_at=self.fitted_at,
+        )
+        _integer_in("paso_rejilla_m", self.grid_step_m, 100, 2000)
         if not isinstance(self.detection, DetectionParams):
             raise InvalidSheetSpecError("deteccion no válida")
-        if not is_github_user(self.fitted_by):
-            raise InvalidSheetSpecError("encajado_por debe ser un usuario de GitHub")
-        if not isinstance(self.fitted_at, datetime) or self.fitted_at.tzinfo is None:
-            raise InvalidSheetSpecError("encajado_en debe ser un instante ISO 8601 con zona")
 
-    @staticmethod
-    def _integer_in(name: str, value: object, low: int, high: int) -> None:
-        if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high:
-            raise InvalidSheetSpecError(f"{name} debe ser un entero de {low} a {high}")
+
+def _integer_in(name: str, value: object, low: int, high: int) -> None:
+    if not isinstance(value, int) or isinstance(value, bool) or not low <= value <= high:
+        raise InvalidSheetSpecError(f"{name} debe ser un entero de {low} a {high}")
+
+
+def check_sheet_header(
+    *,
+    unit_id: str,
+    municipality_code: str,
+    product: str,
+    polygon: int,
+    sheet_label: str,
+    pdf: str,
+    pdf_sha256: str,
+    image_sha256: str,
+    image_width_px: int,
+    image_height_px: int,
+    provenance_file: str,
+    accessed_at: date,
+    scale_denominator: int,
+    fitted_by: str,
+    fitted_at: datetime,
+) -> None:
+    """Comprobaciones comunes de la declaración de una hoja, por cuadrícula (#308) o por puntos
+    de control (#384), con los mismos mensajes y en el mismo orden que tenía `SheetSpec`. Lanza
+    `InvalidSheetSpecError` sin repetir el valor."""
+    if not isinstance(municipality_code, str) or not _INE_RE.fullmatch(municipality_code):
+        raise InvalidSheetSpecError("municipio_ine debe ser un código de cinco dígitos")
+    if product not in PRODUCTS:
+        raise InvalidSheetSpecError("producto debe ser 2R o 3R")
+    if not isinstance(sheet_label, str) or not _SHEET_LABEL_RE.fullmatch(sheet_label):
+        raise InvalidSheetSpecError("hoja debe cumplir ^[A-Za-z0-9_]{1,40}$")
+    if unit_id != f"{municipality_code}-{product}-{sheet_label}":
+        raise InvalidSheetSpecError("unit_id debe ser <municipio_ine>-<producto>-<hoja>")
+    _integer_in("poligono", polygon, 1, 999)
+    _integer_in("escala", scale_denominator, 1000, 10_000)
+    _integer_in("imagen_ancho_px", image_width_px, 1, 100_000)
+    _integer_in("imagen_alto_px", image_height_px, 1, 100_000)
+    for name, value in (("pdf_sha256", pdf_sha256), ("imagen_sha256", image_sha256)):
+        if not isinstance(value, str) or not _SHA256_RE.fullmatch(value):
+            raise InvalidSheetSpecError(f"{name} debe ser 64 hexadecimales en minúscula")
+    for name, value in (("pdf", pdf), ("procedencia", provenance_file)):
+        if not _relative_path_ok(value):
+            raise InvalidSheetSpecError(f"{name} debe ser una ruta relativa y sin «..»")
+    if not isinstance(accessed_at, date) or isinstance(accessed_at, datetime):
+        raise InvalidSheetSpecError("fecha_acceso debe ser una fecha")
+    if not is_github_user(fitted_by):
+        raise InvalidSheetSpecError("encajado_por debe ser un usuario de GitHub")
+    if not isinstance(fitted_at, datetime) or fitted_at.tzinfo is None:
+        raise InvalidSheetSpecError("encajado_en debe ser un instante ISO 8601 con zona")
 
 
 CrossKind = Literal["ancla", "control"]
