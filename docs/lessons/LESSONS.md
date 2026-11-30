@@ -1300,6 +1300,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: en los tests `red`, un timeout, un error de conexión o un HTTP 5xx/429 se omite tras reintentar (`tests/conftest.py`, `tests/red_support.py`); solo falla lo que llega con respuesta y no vale. No captures excepciones de red dentro de un test `red` para convertirlas en otra cosa que pierda la cadena `__cause__`: el clasificador recorre esa cadena.
   - **Causa**: tres tests `red` fallaron con `Read timed out` de IDEE en la PR #365 y el aviso del job trataba igual caída y cambio real, de modo que el rojo se ignoraba.
   - **Aplica a**: implementación (los adapters que envuelven errores de `requests` deben usar `raise ... from exc`) | review.
+
 ## [2026-11-29] Historia #391 — ADR del backoffice de revisión
 
 - **Lección**: dos PR abiertas pueden traer ya el mismo número de ADR entre ellas (aquí #375 y #382, las dos con un 0077). El número propio es el siguiente al **mayor** de `main` y de todas las PR abiertas (0078), no el primer hueco; el choque ajeno no se resuelve desde tu PR: lo detecta el test de números únicos cuando la segunda se ponga al día. El ADR anota la correspondencia («el ADR de #391») para que las hijas no citen un número.
@@ -1351,6 +1352,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto e implementación.
 - **Lección**: cuando un criterio exige que el error nombre «el fichero» pero el error lo produce el dominio (una clasificación que cita una orden ausente se descubre al resolver contra `anchuras.json`, no al leer), el caso de uso no puede importar la ruta del adapter. Se añade al port un `location(ine)` que el caso de uso usa como prefijo; el test de aplicación lo fija con un port falso.
   - **Aplica a**: arquitecto e implementación (mensajes de error que cruzan dos lectores).
+
 ## [2026-11-30] Historia #419 — PNG de la IDEM en la serie del dossier
 
 - **Lección**: el tipo MIME de una imagen sale de su firma, no de una constante. La serie fijaba `image/jpeg` para toda imagen y el lector solo aceptaba la firma JPEG: una franja PNG válida (1975 y 1991, que la IDEM sirve en PNG) hacía fallar el tramo entero con un mensaje que apuntaba al formato equivocado.
