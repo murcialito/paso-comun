@@ -72,7 +72,7 @@ NEW_MODULES = (
 )
 FORBIDDEN = ("invasión", "invasion", "ocupación ilegal", "usurpación", "usurpacion", "ilegal")
 RUSTIC_REFERENCE = re.compile(r"\d{5}[A-Z]\d{8}")
-APPROX = {"abs": 1e-9}
+TOL = 1e-9
 
 
 def _use_case(
@@ -98,11 +98,11 @@ def _case(case: str) -> ParcelStripAssessment:
 
 def _check_oracle(case: str, assessment: ParcelStripAssessment) -> None:
     road, non_road, other, unparcelled, core, patch, count, outcome, band = ORACLE[case]
-    assert assessment.road_fraction == pytest.approx(road, **APPROX), case
-    assert assessment.non_road_fraction == pytest.approx(non_road, **APPROX), case
-    assert assessment.other_fraction == pytest.approx(other, **APPROX), case
-    assert assessment.unparcelled_fraction == pytest.approx(unparcelled, **APPROX), case
-    assert assessment.core_fraction == pytest.approx(core, **APPROX), case
+    assert assessment.road_fraction == pytest.approx(road, abs=TOL), case
+    assert assessment.non_road_fraction == pytest.approx(non_road, abs=TOL), case
+    assert assessment.other_fraction == pytest.approx(other, abs=TOL), case
+    assert assessment.unparcelled_fraction == pytest.approx(unparcelled, abs=TOL), case
+    assert assessment.core_fraction == pytest.approx(core, abs=TOL), case
     assert assessment.largest_core_patch_m2 == pytest.approx(patch, abs=1e-6), case
     assert assessment.non_road_parcel_count == count, case
     assert assessment.outcome == outcome, case
@@ -128,11 +128,11 @@ def test_ca1_cuatro_fracciones_que_suman_1_con_prioridad_en_lo_solapado() -> Non
     y no camino 0,40."""
     for case in ORACLE:
         assessment = _case(case)
-        assert _four(assessment) == pytest.approx(1.0, **APPROX), case
+        assert _four(assessment) == pytest.approx(1.0, abs=TOL), case
         _check_oracle(case, assessment)
     solape = _case("solape")
-    assert solape.road_fraction == pytest.approx(0.60, **APPROX)
-    assert solape.non_road_fraction == pytest.approx(0.40, **APPROX)
+    assert solape.road_fraction == pytest.approx(0.60, abs=TOL)
+    assert solape.non_road_fraction == pytest.approx(0.40, abs=TOL)
 
     # Prioridad no camino > otra: una urbana bajo una rústica no camino no cuenta dos veces.
     parcels = [
@@ -140,9 +140,9 @@ def test_ca1_cuatro_fracciones_que_suman_1_con_prioridad_en_lo_solapado() -> Non
         parcel("1234567VK1234S", rect(-100, -100, 600, 20)),
     ]
     [result] = _use_case(layer_of(strip_piece()), ParcelsPort(parcels)).execute("28043").pieces
-    assert result.assessment.non_road_fraction == pytest.approx(0.5, **APPROX)
-    assert result.assessment.other_fraction == pytest.approx(0.5, **APPROX)
-    assert _four(result.assessment) == pytest.approx(1.0, **APPROX)
+    assert result.assessment.non_road_fraction == pytest.approx(0.5, abs=TOL)
+    assert result.assessment.other_fraction == pytest.approx(0.5, abs=TOL)
+    assert _four(result.assessment) == pytest.approx(1.0, abs=TOL)
 
 
 def test_ca2_indicio_por_nucleo_con_banda_evidencia_y_procedencia(tmp_path: Path) -> None:
@@ -166,10 +166,10 @@ def test_ca2_indicio_por_nucleo_con_banda_evidencia_y_procedencia(tmp_path: Path
     by_id = {f["id"]: f["properties"] for f in data["features"]}
     for case in ("baja", "media", "alta"):
         props = by_id[f"VP-{case}"]
-        _, _, _, _, core, patch, count, _, band = ORACLE[case]
-        assert props["resultado"] == "indicio" and props["confianza"] == band
-        assert props["fraccion_nucleo_no_camino"] == pytest.approx(core, **APPROX)
-        assert props["mayor_mancha_nucleo_m2"] == pytest.approx(patch, **APPROX)
+        core, patch, count = ORACLE[case][4:7]
+        assert props["resultado"] == "indicio" and props["confianza"] == ORACLE[case][8]
+        assert props["fraccion_nucleo_no_camino"] == pytest.approx(core, abs=TOL)
+        assert props["mayor_mancha_nucleo_m2"] == pytest.approx(patch, abs=TOL)
         assert props["parcelas_no_camino"] == count
         total = sum(
             props[k]
@@ -207,10 +207,10 @@ def test_ca3_sin_indicio_en_camino_sin_parcela_o_por_debajo_de_la_banda() -> Non
     road = [parcel(road_ref(1), rect(-100, -100, 600, 120))]
     [result] = _use_case(layer_of(strip_piece()), ParcelsPort(road)).execute("28043").pieces
     assert result.assessment.outcome == "sin_indicio"
-    assert result.assessment.road_fraction == pytest.approx(1.0, **APPROX)
+    assert result.assessment.road_fraction == pytest.approx(1.0, abs=TOL)
     borde = _case("borde")
-    assert borde.non_road_fraction == pytest.approx(0.10, **APPROX)
-    assert borde.core_fraction == pytest.approx(0.0, **APPROX)
+    assert borde.non_road_fraction == pytest.approx(0.10, abs=TOL)
+    assert borde.core_fraction == pytest.approx(0.0, abs=TOL)
 
 
 def test_ca4_pieza_pequena_no_evaluable_sin_pedir_teselas() -> None:
@@ -456,14 +456,14 @@ def test_ca9_union_antes_de_erosionar_y_dilucion_en_pieza_larga() -> None:
     entonces sale `sin_indicio` con núcleo 0,1128, `mayor_mancha_nucleo_m2` = 1128 y no camino
     0,15. Es el caso «local», que documenta la dilución."""
     alta = _case("alta")
-    assert alta.core_fraction == pytest.approx(1.0, **APPROX)
+    assert alta.core_fraction == pytest.approx(1.0, abs=TOL)
     assert alta.non_road_parcel_count == 2
     assert alta.largest_core_patch_m2 == pytest.approx(10000.0, abs=1e-6)
     local = _case("local")
     assert local.outcome == "sin_indicio"
-    assert local.core_fraction == pytest.approx(0.1128, **APPROX)
+    assert local.core_fraction == pytest.approx(0.1128, abs=TOL)
     assert local.largest_core_patch_m2 == pytest.approx(1128.0, abs=1e-6)
-    assert local.non_road_fraction == pytest.approx(0.15, **APPROX)
+    assert local.non_road_fraction == pytest.approx(0.15, abs=TOL)
     _check_oracle("alta", alta)
     _check_oracle("local", local)
 
@@ -474,16 +474,16 @@ def test_ca10_parcela_urbana_cuenta_como_otra_y_nunca_como_no_camino() -> None:
     0,60, camino 0,40, `sin_indicio`."""
     otra = _case("otra")
     _check_oracle("otra", otra)
-    assert otra.other_fraction == pytest.approx(0.60, **APPROX)
-    assert otra.road_fraction == pytest.approx(0.40, **APPROX)
-    assert otra.non_road_fraction == pytest.approx(0.0, **APPROX)
-    assert otra.core_fraction == pytest.approx(0.0, **APPROX)
+    assert otra.other_fraction == pytest.approx(0.60, abs=TOL)
+    assert otra.road_fraction == pytest.approx(0.40, abs=TOL)
+    assert otra.non_road_fraction == pytest.approx(0.0, abs=TOL)
+    assert otra.core_fraction == pytest.approx(0.0, abs=TOL)
     assert otra.outcome == "sin_indicio"
     # Una referencia ilegible también es «otra».
     parcels = [parcel("no-es-una-referencia", rect(-100, -100, 600, 120))]
     [result] = _use_case(layer_of(strip_piece()), ParcelsPort(parcels)).execute("28043").pieces
-    assert result.assessment.other_fraction == pytest.approx(1.0, **APPROX)
-    assert result.assessment.core_fraction == pytest.approx(0.0, **APPROX)
+    assert result.assessment.other_fraction == pytest.approx(1.0, abs=TOL)
+    assert result.assessment.core_fraction == pytest.approx(0.0, abs=TOL)
 
 
 def test_ca11_adapter_sobre_pieza_real_coincide_con_oraculo_independiente() -> None:
