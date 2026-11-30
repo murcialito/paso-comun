@@ -26,6 +26,7 @@ export function crearVista(documento, textos) {
     sin_candidatos: textos.sinCandidatos,
     sin_municipio: textos.sinMunicipio,
     error: textos.errorCapa,
+    error_parcial: textos.errorCapaParcial,
   };
 
   // Acciones que la ficha y el buscador llaman; las conecta app.js.

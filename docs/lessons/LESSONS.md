@@ -1424,6 +1424,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: con umbrales en metros absolutos, una fixture «aceptable solo con los laxos» se calibra ejecutándola (lección de #384): los primeros desplazamientos de 3-5 m dieron un LOO de 6,37 m, por encima de 6; con 2-3,5 m sale 4,74 m. El LOO de 9 puntos con 6 parámetros es ~1,5 × el RMSE.
   - **Aplica a**: implementación (fixtures de frontera de un veredicto).
+## [2026-11-30] Historia #406 — Vías pecuarias globales en el visor
+
+- **Lección**: los ids de feature de los ficheros por municipio se repiten en las lindes (`2801301` está en 28043 y en 28013), así que al juntar municipios en una capa del mapa el id lleva el prefijo `<ine>:` y la ficha recibe el id original más el `ine`; los ficheros publicados no se tocan. Comprobar la unicidad de ids entre municipios antes de juntar cualquier capa.
+  - **Aplica a**: implementación (cualquier capa que cruce municipios, p. ej. la carga por zona).
+- **Lección**: una capa cargada una vez no pasa por el ciclo de `elegirMunicipio`, que llama a `limpiarMensaje()`: el fallo parcial se guarda en `estado.erroresGlobales` y se vuelve a mostrar tras cada limpieza, o se oculta en el primer cambio de municipio. Además, `test_historia_166` extrae `id`/`titulo` de `config.js` por regex de líneas contiguas: las claves nuevas de una capa van después de `orden`, no entre `id` y `titulo`.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: al volver global una capa, los tests del controlador que daban por 404 el fichero de un municipio (la fixture de #85 CA9) fallan en todos los arranques; la fixture sirve una colección vacía por defecto y el 404 es un cargador explícito (`cargarJsonConViasDeCRotas`).
+  - **Aplica a**: implementación.
+
 ## [2026-11-30] Historia #381 — El comando `dossier` monta la ficha de inventario
 
 - **Lección**: no ejecutes `ruff format .` sobre todo el repo: reescribe decenas de ficheros ajenos (ADR incluidos). Usa `ruff check --fix` y revisa `git diff --stat` antes del commit; si se te ha ido la mano, `git checkout -- <rutas ajenas>`.
