@@ -3148,3 +3148,698 @@ test("H244 CA9: el visor muestra la frase de colección tal cual, sin «una pers
     "Revisado a mano: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; la marca de cada tramo dice cuántas.",
   );
 });
+
+// --- historia #369: formulario de aviso con foto -----------------------------------------
+// Los nombres empiezan por "H369 CA<n>:" para filtrarlos desde tests/acceptance/test_historia_369.py.
+// VISOR_WORKER: copia de infra/avisos-worker/src/{contrato,jpeg}.js; VISOR_PLANTILLAS y VISOR_MESES:
+// las de `domain/notice.py`; VISOR_AVISOS_FIXTURES: tests/fixtures/avisos (JPEG de cámara sintéticos).
+
+const avisosMod = await importar("avisos.js");
+const { crearFormularioAviso } = await importar("vista-avisos.js");
+const configMod = await importar("config.js");
+const WORKER = process.env.VISOR_WORKER;
+const { CONTRATO, validarAviso } = await import(pathToFileURL(join(WORKER, "contrato.js")).href);
+const { inspeccionarJpeg } = await import(pathToFileURL(join(WORKER, "jpeg.js")).href);
+const AVISOS = CONFIG.avisos;
+const TXT = AVISOS.textos;
+const CAMARA = new Uint8Array(await readFile(join(process.env.VISOR_AVISOS_FIXTURES, "camara.jpg")));
+const CAMARA_PROG = new Uint8Array(
+  await readFile(join(process.env.VISOR_AVISOS_FIXTURES, "camara-progresiva.jpg")),
+);
+const ID_AVISO = "0123456789abcdef";
+
+// Marcadores de los segmentos de un JPEG (fuera de la entropía), en orden.
+function marcadores(bytes) {
+  const lista = [];
+  let i = 2;
+  while (i < bytes.length) {
+    while (bytes[i] === 0xff && bytes[i + 1] === 0xff) i += 1;
+    const m = bytes[i + 1];
+    lista.push(m);
+    if (m === 0xd9) break;
+    const largo = (bytes[i + 2] << 8) | bytes[i + 3];
+    i += 2 + largo;
+    if (m === 0xda) {
+      while (i < bytes.length - 1 && !(bytes[i] === 0xff && bytes[i + 1] !== 0 && !(bytes[i + 1] >= 0xd0 && bytes[i + 1] <= 0xd7))) i += 1;
+    }
+  }
+  return lista;
+}
+const METADATOS = (m) => (m >= 0xe1 && m <= 0xef) || m === 0xfe;
+
+// JPEG estructurales (no decodificables), como los de infra/avisos-worker/test/jpeg-sintetico.mjs.
+function seg(marcador, cuerpo) {
+  const largo = cuerpo.length + 2;
+  return [0xff, marcador, largo >> 8, largo & 0xff, ...cuerpo];
+}
+const ascii = (t) => [...t].map((c) => c.charCodeAt(0));
+const APP0_OK = seg(0xe0, [...ascii("JFIF\0"), 1, 1, 0, 0, 1, 0, 1, 0, 0]);
+const APP0_MINI = seg(0xe0, [...ascii("JFIF\0"), 1, 1, 0, 0, 1, 0, 1, 1, 1, 9, 9, 9]);
+const EXIF_GPS = seg(0xe1, [...ascii("Exif\0\0MM"), 0, 0x2a, ...ascii("GPS40N20W")]);
+const XMP = seg(0xe1, ascii("http:" + "//ns.adobe.com/xap/1.0/\0<x/>"));
+const ICC = seg(0xe2, [...ascii("ICC_PROFILE\0"), 1, 1]);
+const IPTC = seg(0xed, ascii("Photoshop 3.0\x008BIM"));
+const COMENTARIO = seg(0xfe, ascii("comentario"));
+const DQT = seg(0xdb, [0, ...new Array(64).fill(1)]);
+const DHT = seg(0xc4, [0, 1, ...new Array(15).fill(0), 0]);
+const sofDe = (m, ancho, alto) => seg(m, [8, alto >> 8, alto & 0xff, ancho >> 8, ancho & 0xff, 1, 1, 0x11, 0]);
+const SOS = seg(0xda, [1, 1, 0, 0, 0x3f, 0]);
+const ENTROPIA = [1, 2, 0xff, 0x00, 3, 0xff, 0xd0, 4, 5];
+function jpegSintetico({ antes = [APP0_OK], sof = 0xc0, ancho = 1200, alto = 900, entre = null, tras = [] } = {}) {
+  const partes = [0xff, 0xd8, ...antes.flat(), ...DQT, ...sofDe(sof, ancho, alto), ...DHT, ...SOS, ...ENTROPIA];
+  if (entre) partes.push(...entre, ...DHT, ...SOS, ...ENTROPIA);
+  partes.push(0xff, 0xd9, ...tras);
+  return Uint8Array.from(partes);
+}
+
+// Entorno falso de `prepararFoto`: el original es un Proxy que falla si se lee cualquier cosa.
+function originalIntocable() {
+  return new Proxy({}, {
+    get(_o, clave) {
+      throw new Error(`se ha leído ${String(clave)} del fichero original`);
+    },
+  });
+}
+function entornoFalso({ ancho = 4032, alto = 3024, salida = () => CAMARA, fallaDecodificar = false } = {}) {
+  const r = { decodificados: [], codificaciones: [], liberadas: 0 };
+  return {
+    r,
+    async decodificar(original) {
+      r.decodificados.push(original);
+      if (fallaDecodificar) throw new Error("no decodifica");
+      return { ancho, alto, dibujable: { imagen: true }, liberar: () => (r.liberadas += 1) };
+    },
+    async codificar(dibujable, a, b, calidad) {
+      r.codificaciones.push({ dibujable, ancho: a, alto: b, calidad });
+      return salida(calidad);
+    },
+  };
+}
+
+// Controlador con el interruptor encendido o apagado y un municipio con indicios (con id).
+async function iniciadoConAvisos(abiertos, coleccionIndicios = conIds(coleccion(propsIndicio(), propsIndicio()), ID_A, "no-es-un-id")) {
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  const { cargar } = cargadorIndicios(coleccionIndicios);
+  const cambios = [];
+  const ctl = crearControlador({
+    mapa,
+    cargarJson: cargar,
+    vista,
+    config: CONFIG,
+    avisos: { abiertos, avisable: avisosMod.avisable, alCambiarFicha: () => cambios.push(true) },
+  });
+  await ctl.iniciar();
+  await ctl.elegirMunicipio(ctl.estado.municipios[0].ine);
+  ctl.cambiarCapa("discrepancias", true);
+  return { mapa, vista, ctl, cambios };
+}
+
+function documentoAvisos() {
+  const doc = documentoFalso();
+  return doc;
+}
+const MODELO_FORM = Object.freeze({
+  meses: avisosMod.mesesDeVisita(new Date(2026, 10, 29), AVISOS.meses),
+  plantillas: AVISOS.plantillas,
+  nombresMes: AVISOS.meses,
+  responsable: "Asociación de prueba",
+  informacionCompleta: "privacidad.html",
+});
+function formularioAbierto(acciones = {}) {
+  const doc = documentoAvisos();
+  const llamadas = [];
+  const registrar = (nombre) => (...args) => llamadas.push([nombre, ...args]);
+  const form = crearFormularioAviso(doc, TXT, {
+    alElegirFotos: registrar("fotos"),
+    alQuitarFoto: registrar("quitarFoto"),
+    alPedirPunto: registrar("punto"),
+    alQuitarPunto: registrar("quitarPunto"),
+    alEnviar: registrar("enviar"),
+    alVolver: registrar("volver"),
+    alCopiarCodigo: registrar("copiar"),
+    ...acciones,
+  });
+  form.mostrar(MODELO_FORM);
+  const cuerpo = doc.elementos["ficha-cuerpo"];
+  return { doc, form, cuerpo, llamadas, todos: () => hijos(cuerpo) };
+}
+const porAtributo = (nodos, nombre, valor) => nodos.filter((n) => n.getAttribute?.(nombre) === valor);
+const conId = (nodos, id) => porAtributo(nodos, "id", id)[0];
+
+// --- CA1 -----------------------------------------------------------------------------------
+
+test("H369 CA1: con el interruptor encendido, la ficha de un indicio publicado es avisable y la de un trazado no", async () => {
+  const { mapa, vista } = await iniciadoConAvisos(true);
+  pulsar(mapa, "discrepancias", 0);
+  assert.equal(vista.ficha.avisable, true);
+  pulsar(mapa, "discrepancias", 1); // id que no es un id público: no avisable
+  assert.equal(vista.ficha.avisable, false);
+  pulsar(mapa, "vias_pecuarias", 0);
+  assert.equal(vista.ficha.tipo, "trazado");
+  assert.notEqual(vista.ficha.avisable, true);
+});
+
+test("H369 CA1: «Enviar un aviso» abre el formulario con el id público del tramo; lo no publicado no se abre", async () => {
+  const { mapa, vista, ctl } = await iniciadoConAvisos(true);
+  pulsar(mapa, "discrepancias", 0);
+  const destino = ctl.abrirAviso();
+  assert.equal(destino.trailId, ID_A);
+  assert.equal(destino.capa, "discrepancias");
+  assert.equal(destino.municipio, ctl.estado.actual);
+  assert.equal(destino.geometria.type, "LineString");
+  // El tramo desaparece de lo publicado (otra carga): ya no se abre y se dice.
+  ctl.estado.datos.discrepancias = { type: "FeatureCollection", features: [] };
+  assert.equal(ctl.abrirAviso(), null);
+  assert.equal(vista.mensaje, CONFIG.textos.tramoNoPublicado);
+  // Un id que no es público tampoco.
+  ctl.estado.datos.discrepancias = conIds(coleccion(propsIndicio(), propsIndicio()), ID_A, "no-es-un-id");
+  pulsar(mapa, "discrepancias", 1);
+  assert.equal(ctl.abrirAviso(), null);
+  assert.throws(() => avisosMod.construirAviso({ municipio: "28043", capa: "vias_pecuarias", trailId: ID_A, sentido: "confirma", mes: "2026-11", mayor14: true, turnstile: "t" }));
+});
+
+test("H369 CA1: la vista pinta «Enviar un aviso» solo si es avisable y el botón llama a la acción", () => {
+  const doc = documentoFalso();
+  const vista = crearVista(doc, { ...CONFIG.textos, enviarAviso: TXT.boton });
+  let pulsado = 0;
+  vista.conectar({ alAvisar: () => (pulsado += 1) });
+  const modelo = { tipo: "indicio", capaId: "discrepancias", id: ID_A, nombreCapa: "Indicio", ficha: fichaIndicio(propsIndicio(), CONFIG), comparacion: null };
+  vista.abrirFicha({ ...modelo, avisable: true });
+  const boton = hijos(doc.elementos["ficha-cuerpo"]).find((h) => h.tagName === "button" && h.textContent === TXT.boton);
+  assert.ok(boton, "hay botón");
+  assert.equal(boton.getAttribute("type"), "button");
+  boton.disparar("click");
+  assert.equal(pulsado, 1);
+  vista.abrirFicha({ ...modelo, avisable: false });
+  assert.ok(!hijos(doc.elementos["ficha-cuerpo"]).some((h) => h.textContent === TXT.boton));
+});
+
+test("H369 CA1: volver a la ficha la repinta igual y avisa al formulario al cambiar o cerrar la ficha", async () => {
+  const { mapa, vista, ctl, cambios } = await iniciadoConAvisos(true);
+  pulsar(mapa, "discrepancias", 0);
+  const antes = cambios.length;
+  ctl.cerrarAviso();
+  assert.equal(vista.ficha.id, ID_A);
+  assert.equal(vista.ficha.avisable, true);
+  ctl.cerrarFicha();
+  assert.ok(cambios.length > antes);
+});
+
+// --- CA2 -----------------------------------------------------------------------------------
+
+test("H369 CA2: una foto vertical de 3024×4032 se codifica a 1200×1600 y una de 800×600 no se amplía", () => {
+  assert.deepEqual(avisosMod.medidasDestino(3024, 4032), { ancho: 1200, alto: 1600 });
+  assert.deepEqual(avisosMod.medidasDestino(4032, 3024), { ancho: 1600, alto: 1200 });
+  assert.deepEqual(avisosMod.medidasDestino(800, 600), { ancho: 800, alto: 600 });
+  assert.deepEqual(avisosMod.medidasDestino(1600, 1600), { ancho: 1600, alto: 1600 });
+  assert.deepEqual(avisosMod.medidasDestino(10000, 3), { ancho: 1600, alto: 1 });
+});
+
+test("H369 CA2: prepararFoto no lee el original, aplica las medidas de la imagen ya orientada y quita los metadatos", async () => {
+  // El decodificador del navegador ya aplica la orientación 6: la foto de 4032×3024 sale vertical.
+  const entorno = entornoFalso({ ancho: 3024, alto: 4032 });
+  const original = originalIntocable();
+  const r = await avisosMod.prepararFoto(original, entorno);
+  assert.equal(r.ok, true);
+  assert.equal(entorno.r.decodificados[0], original, "el original solo va al decodificador");
+  assert.deepEqual(
+    entorno.r.codificaciones.map((c) => [c.ancho, c.alto, c.calidad]),
+    [[1200, 1600, 0.85]],
+  );
+  assert.equal(entorno.r.liberadas, 1);
+  const lista = marcadores(r.bytes);
+  assert.ok(!lista.some(METADATOS), lista.map((m) => m.toString(16)).join(" "));
+  assert.deepEqual(inspeccionarJpeg(r.bytes), { ok: true, ancho: 320, alto: 240 });
+  const texto = Buffer.from(r.bytes).toString("latin1");
+  for (const huella of ["Exif", "GPS", "xap", "ICC_PROFILE", "Photoshop", "Camara de prueba", "comentario"]) {
+    assert.ok(!texto.includes(huella), huella);
+  }
+});
+
+test("H369 CA2: el filtro quita EXIF con GPS, XMP, ICC, IPTC, COM y el APP0 con miniatura; la salida pasa inspeccionarJpeg", () => {
+  const entrada = jpegSintetico({ antes: [APP0_MINI, EXIF_GPS, XMP, ICC, IPTC, COMENTARIO] });
+  assert.equal(inspeccionarJpeg(entrada).ok, false, "el Worker la rechazaría tal cual");
+  const limpio = avisosMod.limpiarJpeg(entrada);
+  assert.ok(limpio instanceof Uint8Array);
+  assert.deepEqual(marcadores(limpio), [0xdb, 0xc0, 0xc4, 0xda, 0xd9]);
+  assert.deepEqual(inspeccionarJpeg(limpio), { ok: true, ancho: 1200, alto: 900 });
+  assert.ok(!Buffer.from(limpio).toString("latin1").includes("GPS40N20W"));
+  // Una salida ya limpia no cambia.
+  const ya = jpegSintetico();
+  assert.deepEqual(avisosMod.limpiarJpeg(ya), ya);
+});
+
+test("H369 CA2: un progresivo con un APPn entre barridos lo pierde; la entropía (RST y FF 00) se copia tal cual", () => {
+  const entrada = jpegSintetico({ sof: 0xc2, entre: EXIF_GPS });
+  const limpio = avisosMod.limpiarJpeg(entrada);
+  assert.deepEqual(marcadores(limpio), [0xe0, 0xdb, 0xc2, 0xc4, 0xda, 0xc4, 0xda, 0xd9]);
+  assert.equal(inspeccionarJpeg(limpio).ok, true);
+  assert.equal(limpio.length, entrada.length - EXIF_GPS.length);
+});
+
+test("H369 CA2: SOF3, más de 1600 px, bytes tras el EOI o un JPEG roto", () => {
+  assert.equal(avisosMod.limpiarJpeg(jpegSintetico({ sof: 0xc3 })), null);
+  assert.equal(avisosMod.limpiarJpeg(jpegSintetico({ ancho: 1601 })), null);
+  assert.equal(avisosMod.limpiarJpeg(Uint8Array.from([0x89, 0x50, 0x4e, 0x47])), null);
+  assert.equal(avisosMod.limpiarJpeg(jpegSintetico().subarray(0, 40)), null);
+  assert.equal(avisosMod.limpiarJpeg("no son bytes"), null);
+  const conCola = avisosMod.limpiarJpeg(jpegSintetico({ tras: [1, 2, 3] }));
+  assert.deepEqual(conCola, jpegSintetico(), "lo que sigue al EOI no se copia");
+});
+
+test("H369 CA2: los JPEG de cámara sintéticos (baseline y progresivo) salen sin metadatos y pasan el Worker", () => {
+  for (const foto of [CAMARA, CAMARA_PROG]) {
+    assert.ok(marcadores(foto).some(METADATOS), "la fixture trae metadatos");
+    const limpio = avisosMod.limpiarJpeg(foto);
+    assert.ok(!marcadores(limpio).some(METADATOS));
+    assert.equal(marcadores(limpio)[0], 0xe0, "conserva el APP0 JFIF admitido");
+    assert.deepEqual(inspeccionarJpeg(limpio), { ok: true, ancho: 320, alto: 240 });
+  }
+});
+
+test("H369 CA2: escalera de calidades 0,85 → 0,75 → 0,6 y rechazo si no cabe en 1.000.000 bytes", async () => {
+  const grande = jpegSintetico();
+  const enorme = new Uint8Array(1_100_000);
+  enorme.set(grande.subarray(0, grande.length - 2));
+  // Rellena de entropía «válida» y cierra con EOI: un JPEG limpio de más de 1 MB.
+  for (let i = grande.length - 2; i < enorme.length - 2; i += 1) enorme[i] = 7;
+  enorme.set([0xff, 0xd9], enorme.length - 2);
+  assert.ok(avisosMod.limpiarJpeg(enorme).length > 1_000_000);
+
+  const siempre = entornoFalso({ salida: () => enorme });
+  const r = await avisosMod.prepararFoto(originalIntocable(), siempre);
+  assert.deepEqual(r, { ok: false, motivo: "demasiado_grande" });
+  assert.deepEqual(siempre.r.codificaciones.map((c) => c.calidad), [0.85, 0.75, 0.6]);
+  assert.equal(siempre.r.liberadas, 1);
+
+  const ala2 = entornoFalso({ salida: (calidad) => (calidad === 0.85 ? enorme : CAMARA) });
+  const r2 = await avisosMod.prepararFoto(originalIntocable(), ala2);
+  assert.equal(r2.ok, true);
+  assert.deepEqual(ala2.r.codificaciones.map((c) => c.calidad), [0.85, 0.75]);
+});
+
+test("H369 CA2: una foto que no se decodifica, no se codifica o no es admisible se rechaza y se libera", async () => {
+  const noDecodifica = entornoFalso({ fallaDecodificar: true });
+  assert.deepEqual(await avisosMod.prepararFoto(originalIntocable(), noDecodifica), { ok: false, motivo: "no_decodificable" });
+  const sof3 = entornoFalso({ salida: () => jpegSintetico({ sof: 0xc3 }) });
+  assert.deepEqual(await avisosMod.prepararFoto(originalIntocable(), sof3), { ok: false, motivo: "no_admisible" });
+  assert.equal(sof3.r.liberadas, 1);
+  const lanza = entornoFalso({ salida: () => { throw new Error("toBlob"); } });
+  assert.deepEqual(await avisosMod.prepararFoto(originalIntocable(), lanza), { ok: false, motivo: "no_codificable" });
+  assert.equal(lanza.r.liberadas, 1);
+  const cero = entornoFalso({ ancho: 0, alto: 0 });
+  assert.equal((await avisosMod.prepararFoto(originalIntocable(), cero)).ok, false);
+  assert.equal(cero.r.liberadas, 1);
+});
+
+// --- CA3 -----------------------------------------------------------------------------------
+
+test("H369 CA3: el formulario pide sentido, mes, fotos, punto, correo y edad, sin texto libre", () => {
+  const { todos } = formularioAbierto();
+  const nodos = todos();
+  const radios = porAtributo(nodos, "type", "radio");
+  assert.deepEqual(radios.map((r) => r.getAttribute("value")), ["desmiente", "confirma", "no_concluyente"]);
+  assert.ok(nodos.some((n) => n.tagName === "fieldset") && nodos.some((n) => n.tagName === "legend"));
+  const mes = conId(nodos, "aviso-mes");
+  assert.equal(mes.tagName, "select");
+  const fotos = conId(nodos, "aviso-fotos");
+  assert.equal(fotos.getAttribute("type"), "file");
+  assert.equal(fotos.getAttribute("accept"), "image/*");
+  assert.equal(fotos.getAttribute("multiple"), "");
+  assert.equal(conId(nodos, "aviso-punto").tagName, "button");
+  assert.equal(conId(nodos, "aviso-correo").getAttribute("type"), "email");
+  assert.equal(conId(nodos, "aviso-mayor14").getAttribute("type"), "checkbox");
+  // Sin texto libre: ni textarea ni input de texto.
+  assert.ok(!nodos.some((n) => n.tagName === "textarea"));
+  const tipos = nodos.filter((n) => n.tagName === "input").map((n) => n.getAttribute("type")).sort();
+  assert.deepEqual(tipos, ["checkbox", "email", "file", "radio", "radio", "radio"]);
+});
+
+test("H369 CA3: el mes va sin día, del actual hacia atrás 24 meses, con el rótulo «noviembre de 2026»", () => {
+  const meses = avisosMod.mesesDeVisita(new Date(2026, 10, 29, 23, 30), AVISOS.meses);
+  assert.equal(meses.length, 24);
+  assert.deepEqual(meses[0], { valor: "2026-11", rotulo: "noviembre de 2026" });
+  assert.deepEqual(meses[10], { valor: "2026-01", rotulo: "enero de 2026" });
+  assert.deepEqual(meses[11], { valor: "2025-12", rotulo: "diciembre de 2025" });
+  assert.equal(meses.at(-1).valor, "2024-12");
+  assert.ok(meses.every((m) => /^\d{4}-\d{2}$/.test(m.valor)));
+  assert.equal(avisosMod.mesesDeVisita(new Date(2000, 2, 1), AVISOS.meses).length, 3, "nunca antes de 2000-01");
+  const { todos } = formularioAbierto();
+  const opciones = todos().filter((n) => n.tagName === "option");
+  assert.equal(opciones.length, 24);
+  assert.equal(opciones[0].textContent, "noviembre de 2026");
+});
+
+test("H369 CA3: la plantilla pública del sentido elegido se ve y sigue al mes", () => {
+  const { todos } = formularioAbierto();
+  const nodos = todos();
+  const plantilla = () => nodos.find((n) => n.className === "ficha-texto" && n.getAttribute("aria-live") === "polite");
+  assert.equal(plantilla().textContent, "");
+  const confirma = conId(nodos, "aviso-sentido-confirma");
+  confirma.checked = true;
+  confirma.disparar("change");
+  assert.equal(plantilla().textContent, AVISOS.plantillas.confirma.replace("{mes_anyo}", "noviembre de 2026"));
+  const mes = conId(nodos, "aviso-mes");
+  mes.value = "2025-03";
+  mes.disparar("change");
+  assert.equal(plantilla().textContent, AVISOS.plantillas.confirma.replace("{mes_anyo}", "marzo de 2025"));
+  assert.ok(nodos.some((n) => n.textContent === TXT.plantillaPrevia));
+});
+
+test("H369 CA3: validarFormulario exige sentido, mes, 1–2 fotos y la casilla de 14 años; correo y punto opcionales", () => {
+  const bien = { sentido: "desmiente", mes_visita: "2026-11", fotos: 1, mayor_14: true, correo: "", punto: null };
+  assert.deepEqual(avisosMod.validarFormulario(bien, TXT), { ok: true });
+  assert.deepEqual(avisosMod.validarFormulario({ ...bien, fotos: 2, correo: "a@b.es", punto: [-3.4, 40.1] }, TXT), { ok: true });
+  const mal = avisosMod.validarFormulario({ sentido: "libre", mes_visita: "2026-11-29", fotos: 3, mayor_14: false, correo: "sin arroba", punto: [10, 10] }, TXT);
+  assert.equal(mal.ok, false);
+  assert.deepEqual(mal.errores.map((e) => e.campo), ["sentido", "mes_visita", "fotos", "punto", "correo", "mayor_14"]);
+  assert.deepEqual(avisosMod.validarFormulario({ ...bien, fotos: 0 }, TXT).errores, [{ campo: "fotos", texto: TXT.errorFotos }]);
+  assert.equal(avisosMod.validarFormulario({ ...bien, correo: `${"a".repeat(250)}@b.es` }, TXT).ok, false);
+});
+
+test("H369 CA3: el punto se admite a 50 m del tramo como mucho; dentro de un polígono cuenta como 0 m", () => {
+  const linea = { type: "LineString", coordinates: [[-3.4, 40.0], [-3.39, 40.0]] };
+  const grado = 111_195; // metros por grado de latitud
+  assert.ok(Math.abs(avisosMod.distanciaATramoM([-3.395, 40.0 + 30 / grado], linea) - 30) < 0.5);
+  assert.equal(avisosMod.puntoAdmitido([-3.395, 40.0 + 49 / grado], linea), true);
+  assert.equal(avisosMod.puntoAdmitido([-3.395, 40.0 + 51 / grado], linea), false);
+  assert.equal(avisosMod.puntoAdmitido([-3.38, 40.0], linea), false, "más allá del extremo");
+  const multi = { type: "MultiLineString", coordinates: [[[0, 0], [0.001, 0]], linea.coordinates] };
+  assert.equal(avisosMod.puntoAdmitido([-3.395, 40.0], multi), true);
+  const cuadrado = [[-3.4, 40.0], [-3.39, 40.0], [-3.39, 40.01], [-3.4, 40.01], [-3.4, 40.0]];
+  assert.equal(avisosMod.distanciaATramoM([-3.395, 40.005], { type: "Polygon", coordinates: [cuadrado] }), 0);
+  const hueco = [[-3.397, 40.003], [-3.393, 40.003], [-3.393, 40.007], [-3.397, 40.007], [-3.397, 40.003]];
+  assert.ok(avisosMod.distanciaATramoM([-3.395, 40.005], { type: "Polygon", coordinates: [cuadrado, hueco] }) > 100);
+  assert.equal(avisosMod.distanciaATramoM([-3.395, 40.005], { type: "MultiPolygon", coordinates: [[cuadrado]] }), 0);
+  assert.equal(avisosMod.puntoAdmitido([-3.4, 40.0], { type: "Point", coordinates: [-3.4, 40.0] }), false);
+  assert.equal(avisosMod.puntoAdmitido([-3.4, 40.0], null), false);
+  assert.equal(avisosMod.puntoAdmitido([Number.NaN, 40.0], linea), false);
+});
+
+test("H369 CA3: mapa.js en modo punto da [lon, lat] al pulsar el fondo o un trazado, sin abrir ficha ni cerrarla", () => {
+  const fondo = [];
+  const { reg, mapa, m } = mapaReal({ alPulsarFondo: () => fondo.push(true) });
+  const fichas = [];
+  mapa.anadirCapa("discrepancias", conIds(coleccion(propsIndicio()), ID_A), { clave: "candidato", alPulsar: (p, id) => fichas.push(id) });
+  assert.equal(mapa.geometriaDe("discrepancias", ID_A).type, "LineString");
+  assert.equal(mapa.geometriaDe("discrepancias", "otro"), null);
+  const puntos = [];
+  mapa.pedirPunto((p) => puntos.push(p));
+  m.eventos.click({ latlng: { lat: 40.085, lng: -3.395 } });
+  assert.deepEqual(puntos, [[-3.395, 40.085]]);
+  assert.equal(fondo.length, 0, "el clic del punto no cierra la ficha");
+  m.eventos.click({ latlng: { lat: 40, lng: -3 } });
+  assert.equal(fondo.length, 1, "fuera del modo, el clic vuelve a ser del fondo");
+  mapa.pedirPunto((p) => puntos.push(p));
+  const linea = reg.geojsons.at(-1).subcapas[0];
+  linea.eventos.click({ latlng: { lat: 40.08, lng: -3.4 } });
+  assert.deepEqual(puntos.at(-1), [-3.4, 40.08]);
+  assert.equal(fichas.length, 0, "en modo punto el trazado no abre su ficha");
+  mapa.pedirPunto((p) => puntos.push(p));
+  assert.equal(mapa.cancelarPunto(), true);
+  assert.equal(mapa.cancelarPunto(), false);
+  m.eventos.click({ latlng: { lat: 40, lng: -3 } });
+  assert.equal(puntos.length, 2);
+});
+
+test("H369 CA3: mapa.js pone y quita la marca circular del punto, sin icono externo", () => {
+  const { reg, mapa, m } = mapaReal();
+  const circulos = [];
+  globalThis.L.circleMarker = (latlng, opciones) => {
+    const c = { latlng, opciones, addTo(x) { x.addLayer(c); return c; }, setStyle(e) { c.estilo = e; } };
+    circulos.push(c);
+    return c;
+  };
+  mapa.ponerMarcaPunto([-3.395, 40.085]);
+  assert.deepEqual(circulos[0].latlng, [40.085, -3.395]);
+  assert.equal(circulos[0].opciones.interactive, false);
+  assert.ok(m.hasLayer(circulos[0]));
+  assert.equal(circulos[0].opciones.color, estilosMod.estiloTrazado("candidato", "seleccionado", "claro", false).linea.color);
+  mapa.ponerMarcaPunto(null);
+  assert.ok(!m.hasLayer(circulos[0]));
+  assert.ok(reg.panes["pc-aviso-punto"]);
+});
+
+// --- CA4 -----------------------------------------------------------------------------------
+
+test("H369 CA4: junto al formulario, la información por capas, los plazos, el aviso de no dictamen y la cesión CC0", () => {
+  const { todos, cuerpo } = formularioAbierto();
+  const texto = cuerpo.textContent;
+  assert.ok(texto.includes("Responsable: Asociación de prueba."));
+  assert.ok(texto.includes("Finalidad:"));
+  assert.ok(texto.includes("art. 15 a 22 del RGPD"));
+  assert.ok(texto.includes("3 meses") && texto.includes("7 días") && texto.includes("120 días"));
+  assert.ok(texto.includes("no es un dictamen ni una acusación"));
+  assert.ok(texto.includes("CC0") && texto.includes("no lleva tu nombre"));
+  assert.ok(texto.includes("Turnstile"));
+  const enlace = todos().find((n) => n.tagName === "a");
+  assert.equal(enlace.getAttribute("href"), "privacidad.html");
+  assert.equal(enlace.textContent, TXT.capasEnlace);
+  assert.ok(todos().some((n) => n.tagName === "details"));
+  assert.ok(!texto.toLowerCase().includes("denuncia"));
+  // Una ruta no relativa no se enlaza.
+  const doc = documentoFalso();
+  crearFormularioAviso(doc, TXT, {}).mostrar({ ...MODELO_FORM, informacionCompleta: "javascript:alert(1)" });
+  assert.ok(!hijos(doc.elementos["ficha-cuerpo"]).some((n) => n.tagName === "a"));
+});
+
+// --- CA5 -----------------------------------------------------------------------------------
+
+test("H369 CA5: un 201 con código muestra el código, cómo pedir el borrado y que nada se publica sin moderación", () => {
+  assert.deepEqual(avisosMod.interpretarRespuesta(201, { codigo: "0A1B-2C3D-4E5F" }), { ok: true, codigo: "0A1B-2C3D-4E5F" });
+  const { form, cuerpo, llamadas } = formularioAbierto();
+  form.mostrarExito("0A1B-2C3D-4E5F");
+  const texto = cuerpo.textContent;
+  assert.ok(texto.includes("Tu código es 0A1B-2C3D-4E5F."));
+  assert.ok(texto.includes("pedir que se borre tu aviso"));
+  assert.ok(texto.includes("Nada se publica sin que lo revise una persona"));
+  assert.ok(texto.includes("no se guarda en este dispositivo"));
+  const codigo = hijos(cuerpo).find((n) => n.tagName === "code");
+  assert.equal(codigo.textContent, "0A1B-2C3D-4E5F");
+  assert.equal(codigo.className, "pc-codigo");
+  const botones = hijos(cuerpo).filter((n) => n.tagName === "button");
+  botones.find((b) => b.textContent === TXT.copiarCodigo).disparar("click");
+  assert.deepEqual(llamadas.at(-1), ["copiar", "0A1B-2C3D-4E5F"]);
+  botones.find((b) => b.textContent === TXT.volver).disparar("click");
+  assert.deepEqual(llamadas.at(-1), ["volver"]);
+});
+
+// --- CA6 -----------------------------------------------------------------------------------
+
+test("H369 CA6: cualquier otra respuesta es «no disponible»", () => {
+  for (const [estado, cuerpo] of [
+    [400, { error: "fuera_de_contrato" }],
+    [403, { error: "verificacion_fallida" }],
+    [429, { error: "limite_diario" }],
+    [503, { error: "no_disponible" }],
+    [201, {}],
+    [201, { codigo: "0A1B-2C3D-4E5I" }],
+    [201, { codigo: "abcd-efgh-jkmn" }],
+    [200, { codigo: "0A1B-2C3D-4E5F" }],
+    [201, null],
+    [201, "0A1B-2C3D-4E5F"],
+  ]) {
+    assert.deepEqual(avisosMod.interpretarRespuesta(estado, cuerpo), { ok: false }, `${estado}`);
+  }
+});
+
+test("H369 CA6: el fallo muestra el mismo mensaje, sin ofrecer el correo, y conserva lo rellenado", () => {
+  const { form, cuerpo, todos } = formularioAbierto();
+  const nodos = todos();
+  conId(nodos, "aviso-sentido-confirma").checked = true;
+  conId(nodos, "aviso-correo").value = "persona@ejemplo.es";
+  form.ponerFoto(0, "blob:foto-1");
+  form.mostrarEnviando();
+  const enviar = nodos.find((n) => n.getAttribute("type") === "submit");
+  assert.equal(enviar.getAttribute("disabled"), "");
+  form.mostrarNoDisponible();
+  assert.equal(enviar.getAttribute("disabled"), null);
+  const estado = nodos.find((n) => n.className === "pc-envio__estado");
+  assert.equal(estado.textContent, TXT.noDisponible);
+  assert.equal(TXT.noDisponible, "El envío no está disponible ahora mismo. Puedes intentarlo más tarde.");
+  assert.ok(!/@|correo|mailto/i.test(TXT.noDisponible));
+  // El formulario sigue ahí, con lo rellenado y la foto preparada.
+  assert.ok(hijos(cuerpo).includes(conId(nodos, "aviso-correo")));
+  assert.equal(conId(nodos, "aviso-correo").value, "persona@ejemplo.es");
+  assert.equal(conId(nodos, "aviso-sentido-confirma").checked, true);
+  assert.ok(hijos(cuerpo).some((n) => n.tagName === "img" && n.getAttribute("src") === "blob:foto-1"));
+});
+
+// --- CA7 -----------------------------------------------------------------------------------
+
+test("H369 CA7: con el interruptor apagado (por defecto) ninguna ficha es avisable ni lleva el botón", async () => {
+  assert.equal(configMod.AVISOS_ABIERTOS, false);
+  assert.equal(configMod.AVISOS_TEXTOS_VALIDACION, null);
+  const { mapa, vista } = await iniciadoConAvisos(false);
+  pulsar(mapa, "discrepancias", 0);
+  assert.equal(vista.ficha.avisable, false);
+  // Sin `avisos` inyectado (los tests anteriores), igual.
+  const sin = await iniciado(cargadorIndicios(conIds(coleccion(propsIndicio()), ID_A)).cargar);
+  sin.ctl.cambiarCapa("discrepancias", true);
+  pulsar(sin.mapa, "discrepancias", 0);
+  assert.equal(sin.vista.ficha.avisable, false);
+  assert.equal(sin.ctl.abrirAviso(), null);
+  // La vista de la ficha, con su modelo, no pinta el botón.
+  const doc = documentoFalso();
+  const v = crearVista(doc, { ...CONFIG.textos, enviarAviso: TXT.boton });
+  v.abrirFicha(vista.ficha);
+  assert.ok(!hijos(doc.elementos["ficha-cuerpo"]).some((h) => h.textContent === TXT.boton));
+});
+
+// --- CA8 -----------------------------------------------------------------------------------
+
+test("H369 CA8: cada control tiene etiqueta y los errores van por aria-describedby, aria-invalid, un resumen role=alert y el foco", () => {
+  const enfocados = [];
+  const { form, todos } = formularioAbierto();
+  const nodos = todos();
+  for (const n of nodos) n.focus = () => enfocados.push(n.getAttribute("id"));
+  const etiquetas = nodos.filter((n) => n.tagName === "label").map((n) => n.getAttribute("for"));
+  for (const control of nodos.filter((n) => ["input", "select"].includes(n.tagName))) {
+    assert.ok(etiquetas.includes(control.getAttribute("id")), control.getAttribute("id"));
+  }
+  const describidos = nodos.filter((n) => n.getAttribute("aria-describedby"));
+  assert.ok(describidos.length >= 6);
+  for (const d of describidos) {
+    for (const id of d.getAttribute("aria-describedby").split(" ")) assert.ok(conId(nodos, id), id);
+  }
+  form.mostrarErrores([
+    { campo: "fotos", texto: TXT.errorFotos },
+    { campo: "mayor_14", texto: TXT.errorEdad },
+  ]);
+  assert.equal(conId(nodos, "aviso-fotos").getAttribute("aria-invalid"), "true");
+  assert.equal(conId(nodos, "aviso-mayor14").getAttribute("aria-invalid"), "true");
+  assert.equal(conId(nodos, "aviso-correo").getAttribute("aria-invalid"), null);
+  assert.equal(conId(nodos, "aviso-error-fotos").textContent, TXT.errorFotos);
+  assert.equal(conId(nodos, "aviso-error-fotos").getAttribute("hidden"), null);
+  const resumen = nodos.find((n) => n.getAttribute("role") === "alert");
+  assert.ok(resumen.textContent.includes(TXT.errorEdad));
+  assert.equal(enfocados.at(-1), "aviso-fotos", "el foco va al primer campo con error");
+  form.mostrarErrores([]);
+  assert.equal(conId(nodos, "aviso-fotos").getAttribute("aria-invalid"), null);
+  assert.equal(resumen.getAttribute("hidden"), "");
+  const estado = nodos.find((n) => n.className === "pc-envio__estado");
+  assert.equal(estado.getAttribute("aria-live"), "polite");
+});
+
+test("H369 CA8: enviar recoge solo sentido, mes, correo y edad (fotos y punto los lleva app.js)", () => {
+  const { todos, llamadas } = formularioAbierto();
+  const nodos = todos();
+  conId(nodos, "aviso-sentido-no_concluyente").checked = true;
+  conId(nodos, "aviso-mayor14").checked = true;
+  const formulario = nodos.find((n) => n.tagName === "form");
+  let prevenido = false;
+  formulario.oyentes.submit({ preventDefault: () => (prevenido = true) });
+  assert.ok(prevenido);
+  assert.deepEqual(llamadas.at(-1), ["enviar", { sentido: "no_concluyente", mes_visita: "2026-11", correo: "", mayor_14: true }]);
+  // Elegir fotos pasa la lista y vacía el selector (el nombre del fichero no se lee aquí).
+  const fotos = conId(nodos, "aviso-fotos");
+  fotos.files = ["f1", "f2"];
+  fotos.value = "C:\\fakepath\\x.jpg";
+  fotos.disparar("change");
+  assert.deepEqual(llamadas.at(-1), ["fotos", ["f1", "f2"]]);
+  assert.equal(fotos.value, "");
+});
+
+// --- CA9 -----------------------------------------------------------------------------------
+
+test("H369 CA9: el JSON del aviso lleva solo las claves de aviso@1; correo y punto se omiten si no se dan", () => {
+  const base = { municipio: "28043", capa: "candidatos", trailId: ID_A, sentido: "confirma", mes: "2026-11", mayor14: true, turnstile: "token" };
+  const minimo = JSON.parse(avisosMod.construirAviso(base));
+  assert.deepEqual(Object.keys(minimo), ["contrato", "municipio", "capa", "trail_public_id", "sentido", "mes_visita", "mayor_14", "turnstile"]);
+  assert.equal(minimo.contrato, "aviso@1");
+  const vacios = JSON.parse(avisosMod.construirAviso({ ...base, correo: "  ", punto: null }));
+  assert.ok(!("correo" in vacios) && !("punto" in vacios));
+  const completo = JSON.parse(avisosMod.construirAviso({ ...base, correo: " a@b.es ", punto: [-3.123456789, 40.987654321] }));
+  assert.deepEqual(Object.keys(completo).sort(), [...CONTRATO.obligatorias, ...CONTRATO.opcionales].sort());
+  assert.equal(completo.correo, "a@b.es");
+  assert.deepEqual(completo.punto, [-3.123457, 40.987654]);
+  assert.ok(Object.values(completo).every((v) => v !== null));
+  // Lo acepta el validador del Worker, con y sin las opcionales.
+  assert.equal(validarAviso(completo, new Date()).ok, true);
+  assert.equal(validarAviso(minimo, new Date()).ok, true);
+  assert.throws(() => avisosMod.construirAviso({ ...base, turnstile: "x".repeat(2049) }));
+  assert.throws(() => avisosMod.construirAviso({ ...base, mes: "2026-13" }));
+  assert.throws(() => avisosMod.construirAviso({ ...base, mayor14: false }));
+  assert.throws(() => avisosMod.construirAviso({ ...base, correo: "no" }));
+  assert.equal(avisosMod.bytesUtf8("añ€😀"), 1 + 2 + 3 + 4);
+});
+
+test("H369 CA9: un aviso que pasa de 4.096 bytes en UTF-8 se rechaza antes de enviarlo", () => {
+  const base = { municipio: "28043", capa: "candidatos", trailId: ID_A, sentido: "confirma", mes: "2026-11", mayor14: true };
+  assert.ok(avisosMod.construirAviso({ ...base, turnstile: "t".repeat(2048), correo: `${"a".repeat(64)}@${"b".repeat(180)}.es` }));
+  // Con un contrato que admitiera más, el tope seguiría mandando (bytesUtf8 de un JSON grande).
+  assert.ok(avisosMod.bytesUtf8(JSON.stringify({ x: "ñ".repeat(2100) })) > CONTRATO.tope_aviso_bytes);
+});
+
+// --- CA12 ----------------------------------------------------------------------------------
+
+test("H369 CA12: las constantes del contrato que usa el visor son las de contrato.js", () => {
+  const visor = avisosMod.CONTRATO_VISOR;
+  for (const clave of Object.keys(visor)) {
+    assert.deepEqual(plano(visor[clave]), plano(CONTRATO[clave]), clave);
+  }
+  for (const clave of ["version", "obligatorias", "opcionales", "capas", "sentidos", "municipio_re", "trail_public_id_re", "mes_re", "correo_re", "correo_max", "turnstile_max", "punto", "partes", "tope_aviso_bytes", "tope_foto_bytes", "lado_max_px", "codigo_re"]) {
+    assert.ok(Object.hasOwn(visor, clave), clave);
+  }
+  assert.equal(avisosMod.CODIGO_RE.source, CONTRATO.codigo_re);
+});
+
+test("H369 CA12: las plantillas y los meses del visor son copia literal del dominio", () => {
+  assert.deepEqual(plano(AVISOS.plantillas), JSON.parse(process.env.VISOR_PLANTILLAS));
+  assert.deepEqual(plano(AVISOS.meses), JSON.parse(process.env.VISOR_MESES));
+  assert.equal(
+    avisosMod.textoPlantilla("desmiente", "2026-03", AVISOS.plantillas, AVISOS.meses),
+    JSON.parse(process.env.VISOR_PLANTILLAS).desmiente.replace("{mes_anyo}", "marzo de 2026"),
+  );
+  assert.equal(avisosMod.textoPlantilla("libre", "2026-03", AVISOS.plantillas, AVISOS.meses), "");
+  assert.equal(avisosMod.textoPlantilla("confirma", "", AVISOS.plantillas, AVISOS.meses), "");
+});
+
+test("H369 CA12: toda foto que sale de prepararFoto pasa inspeccionarJpeg del Worker", async () => {
+  const salidas = [CAMARA, CAMARA_PROG, jpegSintetico({ antes: [APP0_MINI, EXIF_GPS, ICC] }), jpegSintetico({ sof: 0xc2, entre: XMP }), jpegSintetico({ sof: 0xc1, antes: [] })];
+  for (const salida of salidas) {
+    const r = await avisosMod.prepararFoto(originalIntocable(), entornoFalso({ salida: () => salida }));
+    assert.equal(r.ok, true);
+    assert.equal(inspeccionarJpeg(r.bytes).ok, true);
+  }
+});
+
+// --- unidades ------------------------------------------------------------------------------
+
+test("unidad: avisable exige capa de indicios o tramos, id público y municipio", () => {
+  assert.equal(avisosMod.avisable("candidatos", ID_A, "28043"), true);
+  assert.equal(avisosMod.avisable("discrepancias", `${ID_A}-2`, "28043"), true);
+  assert.equal(avisosMod.avisable("vias_pecuarias", ID_A, "28043"), false);
+  assert.equal(avisosMod.avisable("candidatos", ID_A.toUpperCase(), "28043"), false);
+  assert.equal(avisosMod.avisable("candidatos", `${ID_A}-0`, "28043"), false);
+  assert.equal(avisosMod.avisable("candidatos", ID_A, null), false);
+  assert.equal(avisosMod.avisable("candidatos", null, "28043"), false);
+});
+
+test("unidad: el formulario muestra y quita las fotos preparadas y el punto", () => {
+  const { form, cuerpo, llamadas } = formularioAbierto();
+  form.ponerFoto(0, "blob:a");
+  form.ponerFoto(1, "blob:b");
+  let imgs = hijos(cuerpo).filter((n) => n.tagName === "img");
+  assert.deepEqual(imgs.map((i) => i.getAttribute("alt")), ["Foto 1, ya preparada para el envío", "Foto 2, ya preparada para el envío"]);
+  hijos(cuerpo).find((n) => n.tagName === "button" && n.textContent === "Quitar la foto 2").disparar("click");
+  assert.deepEqual(llamadas.at(-1), ["quitarFoto", 1]);
+  form.ponerFoto(1, null);
+  imgs = hijos(cuerpo).filter((n) => n.tagName === "img");
+  assert.equal(imgs.length, 1);
+  const quitar = hijos(cuerpo).find((n) => n.tagName === "button" && n.textContent === TXT.puntoQuitar);
+  assert.equal(quitar.getAttribute("hidden"), "");
+  form.pidiendoPunto(true);
+  assert.ok(cuerpo.textContent.includes(TXT.puntoInstrucciones));
+  form.ponerPunto([-3.4, 40.1]);
+  assert.equal(quitar.getAttribute("hidden"), null);
+  assert.ok(cuerpo.textContent.includes(TXT.puntoMarcado));
+  quitar.disparar("click");
+  assert.deepEqual(llamadas.at(-1), ["quitarPunto"]);
+  form.ponerPunto(null);
+  assert.equal(quitar.getAttribute("hidden"), "");
+  form.cerrar();
+  form.ponerFoto(0, "blob:c"); // sin formulario abierto no hace nada
+  assert.ok(form.contenedorVerificacion() === null);
+});

@@ -495,7 +495,9 @@ export function crearVista(documento, textos) {
     return seccion;
   }
 
-  function nodoAcciones() {
+  // `avisable` (historia #369): añade «Enviar un aviso», solo si el controlador lo permite (el
+  // interruptor encendido y un indicio o tramo publicado).
+  function nodoAcciones(avisable = false) {
     const barra = crear("div", "pc-ficha__acciones");
     const acercar = crear("button", "pc-boton", textos.acercar);
     acercar.setAttribute("type", "button");
@@ -505,6 +507,12 @@ export function crearVista(documento, textos) {
     copiar.addEventListener("click", () => acciones.alCopiarEnlace?.());
     barra.appendChild(acercar);
     barra.appendChild(copiar);
+    if (avisable === true && typeof textos.enviarAviso === "string") {
+      const avisar = crear("button", "pc-boton", textos.enviarAviso);
+      avisar.setAttribute("type", "button");
+      avisar.addEventListener("click", () => acciones.alAvisar?.());
+      barra.appendChild(avisar);
+    }
     return barra;
   }
 
@@ -516,6 +524,7 @@ export function crearVista(documento, textos) {
     convergencia = null,
     desaparicion = null,
     revision = null,
+    avisable = false,
   ) {
     const nodo = crear("div", "ficha ficha-indicio");
     if (!ficha.disponible) {
@@ -536,7 +545,7 @@ export function crearVista(documento, textos) {
     if (desaparicion !== null) nodo.appendChild(nodoDesaparicion(desaparicion));
     // Marca de revisión del tramo (#244): una frase fija, con textContent.
     if (revision !== null) nodo.appendChild(parrafo("ficha-revision", revision));
-    nodo.appendChild(nodoAcciones());
+    nodo.appendChild(nodoAcciones(avisable));
     if (convergencia !== null) nodo.appendChild(nodoConvergencia(convergencia));
     if (comparacion !== null) nodo.appendChild(nodoComparacion(comparacion));
     nodo.appendChild(nodoFuentes(ficha.evidencia));
@@ -569,6 +578,7 @@ export function crearVista(documento, textos) {
         modelo.convergencia ?? null,
         modelo.desaparicion ?? null,
         modelo.revision ?? null,
+        modelo.avisable === true,
       );
     }
     porId("ficha-titulo").textContent = titulo;
