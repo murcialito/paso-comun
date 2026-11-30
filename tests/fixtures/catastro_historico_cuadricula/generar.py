@@ -370,7 +370,7 @@ CHECK_PIXELS: tuple[tuple[str, float, float], ...] = (
 )
 CONTROL_NOISE_M = 0.4
 DISCARDED_SHIFT_M = 15.0
-# Desplazamientos de la comprobación de la unidad «fuera de umbral» (CA11): rmse 3,51 m > 3 m.
+# Desplazamientos de la comprobación de la unidad «fuera de umbral» (CA11): rmse 3,62 m > 3 m.
 CHECK_OFFSETS_M = {"K01": (3.0, 3.0), "K02": (-3.0, 3.0), "K03": (0.0, -1.0)}
 MARGIN_E = 467000.0  # una vertical rotulada en el borde superior (fila 0)
 MARGIN_N = 4437500.0  # una horizontal rotulada en el borde izquierdo (columna 0)

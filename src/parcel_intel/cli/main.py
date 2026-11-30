@@ -305,6 +305,7 @@ from parcel_intel.domain.published_layers import (
     PublishableLayerId,
     is_area_layer,
 )
+from parcel_intel.domain.renovation_sheet import other_crs
 from parcel_intel.domain.renovation_sheet_points import PointFitReport
 from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
@@ -3556,7 +3557,7 @@ def _point_sheet_lines(outcome: SheetOutcome, report: PointFitReport) -> list[st
             f"{_fmt(check.max_m)} m (umbrales {_fmt(loo_limit)} m y {_fmt(max_limit)} m)"
         )
     margin = report.margin
-    alternative = "EPSG:25830" if margin.declared_crs == "EPSG:23030" else "EPSG:23030"
+    alternative = other_crs(margin.declared_crs)
     readings = {r.reading_id: r for r in report.margin_readings}
     for margin_residual in margin.residuals:
         reading = readings[margin_residual.reading_id]

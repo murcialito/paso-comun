@@ -758,7 +758,11 @@ def test_ca15_las_unidades_por_cuadricula_no_cambian(
     """CA15. Dado las unidades por cuadrícula ya existentes (fixtures de #307/#308 y
     `curated/catastro_historico/28043-3R-*`), cuando se ejecuta el encaje tras esta historia,
     entonces su huella, su salida y su `encaje.json` no cambian byte a byte (las aprobaciones de
-    la 3.ª siguen vigentes) y `test_historia_308.py` pasa sin tocarlo."""
+    la 3.ª siguen vigentes) y `test_historia_308.py` pasa sin tocarlo.
+
+    Enmienda del fundador (2026-11-30): se admite un cambio mínimo en
+    `test_historia_308.py::test_ca8`, que pasa a `encaje` solo las unidades del método por
+    cuadrícula (`read_method(u) == "cuadricula"`) en lugar de `--todas`."""
     units = sorted(GRID_FINGERPRINTS)
     curated = _copy(tmp_path, *units)
     out = tmp_path / "salida"
