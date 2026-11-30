@@ -1330,6 +1330,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: para medir la estabilidad de un servidor en Actions, un script fuera del repo (`/tmp/...`, creado con `Write`) lanzado con `uv run python /tmp/script.py` tiene a mano `parcel_intel` y `requests`; con un hilo por servidor y su pausa, 168 peticiones caben en ~15 min de una llamada de Bash. Los comandos con `;`, `&&`, `mkdir` o `cd` se deniegan.
   - **Aplica a**: implementación (mediciones puntuales de fuentes que no se versionan).
 
+## [2026-11-30] Historia #419 — PNG de la IDEM en la serie del dossier
+
+- **Lección**: el tipo MIME de una imagen sale de su firma, no de una constante. La serie fijaba `image/jpeg` para toda imagen y el lector solo aceptaba la firma JPEG: una franja PNG válida (1975 y 1991, que la IDEM sirve en PNG) hacía fallar el tramo entero con un mensaje que apuntaba al formato equivocado.
+  - **Causa**: `#193` omitía la franja 1975 por defecto en todos sus tests (`omit=("1975",)`), así que la ruta que fallaba nunca se ejecutaba. Una omisión por defecto en un test esconde justo el caso que falla: hace falta al menos un caso que la incluya.
+  - **Aplica a**: implementación (cualquier contenido con tipo declarado: el tipo se deduce de los bytes o se comprueba contra ellos) | revisión (un test que omite por defecto un caso que la fuente real sí da).
 ## [2026-11-30] Historia #414 — Zona edificada por trozo de indicio
 
 - **Lección**: el pseudo-eje de una franja (`image_axis` de una `Geometry`) **no** vuelve a su primer punto: `trail_samples` desplaza cada lado por su propia normal, así que el final del anillo y su arranque quedan a unos metros (h·√2 en una esquina recta). Una regla «circular si primer punto = último» no lo trata como un lazo y parte en dos cualquier medida a lo largo de él que cruce el arranque del anillo (aquí, una racha junto a la tapa oeste daba `no` y la misma en la tapa este, `si`). Lo mismo pasa al encadenar trozos por igualdad exacta de extremos. Se resolvió tratando como lazo cada trozo de una zona `Geometry` (`loops=True`) y se escribió en el ADR 0084 §4.
