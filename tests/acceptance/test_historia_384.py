@@ -481,9 +481,11 @@ def test_ca8_registry_anota_el_metodo_de_la_segunda_renovacion() -> None:
     row = re.search(r"^\| 2R \(puntos de control sobre PNOA, #384\) \|.*$", section, re.M)
     assert row is not None
     cells = [c.strip() for c in row.group(0).strip("|").split("|")]
-    assert cells[1] == "EPSG:23030 (por comprobar con el margen)"
+    hypothesis = r"EPSG:23030 \((por comprobar|confirmada|contradicha) con el margen\)"
+    assert re.fullmatch(hypothesis, cells[1])
     assert re.fullmatch(r"2026-\d\d-\d\d", cells[2])
-    assert "pendiente-local" in row.group(0)
+    # Estado de la comprobación: pendiente-local hasta la primera hoja real, luego confirmada o no.
+    assert re.search(r"pendiente-local|no confirmada|\*\*confirmada\*\*", row.group(0))
     assert "encaje_hoja_puntos@1" in section
 
 
