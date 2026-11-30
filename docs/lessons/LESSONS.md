@@ -1306,6 +1306,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: una tarea de documentación de talla S se quedó sin terminar tres veces porque el agente intentó, una y otra vez, `uv run pytest -m acceptance` entero en el runner. Sin PostGIS levantado, los tests `integration` se cuelgan y la suite pasa de 30 minutos. Al acabar, el token de GitHub del entorno había caducado (401), así que no pudo subir la rama, y el trabajo hecho se perdió. En el runner, pasa `-m "acceptance and not integration"` y los tests de tu historia. La suite con PostGIS la cubre el job `checks` de CI. Sube la rama (`git push`) en cuanto los tests de tu historia estén en verde, antes de lanzar nada largo.
   - **Aplica a**: implementación (y `desarrollador.md`, que hoy pide la suite de aceptación completa).
+
 ## [2026-11-29] Historia #393 — Paquete de evidencia por candidato
 
 - **Lección**: hay tests de otras historias que leen `CLAUDE.md` tomando **la primera línea que cita «#N»** (el CA12 de #292 busca «no tiene comando propio» en la primera línea con «#292»). Un bloque nuevo de comando que se coloca antes en el fichero y cita esa historia («conexiones (#292)») rompe ese test sin tocarlo. En el bloque de un comando nuevo se cita solo la historia propia y los ADR; lo demás se nombra por su comando o su concepto («anchura legal curada», «orden de la cola de `revision-candidatos`»).
