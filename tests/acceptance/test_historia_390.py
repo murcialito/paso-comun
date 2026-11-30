@@ -318,9 +318,9 @@ def test_ca6_asociacion_exacta_y_nombres_unicos(tmp_path: Path) -> None:
     `huerfana`, nunca por parecido; una vía sin entrada es `sin_datos`, no «sin deslinde».
     Dos vías del fichero con el mismo nombre normalizado rechazan el fichero entero (así
     `ambigua` no puede darse y el recuento lo muestra a 0)."""
-    assert legal_status.normalize_trail_name is legal_width.normalize_trail_name
-    assert legal_status.split_idem_section is legal_width.split_idem_section
-    assert legal_status.livestock_trail_role is livestock_trail.livestock_trail_role
+    assert vars(legal_status)["normalize_trail_name"] is legal_width.normalize_trail_name
+    assert vars(legal_status)["split_idem_section"] is legal_width.split_idem_section
+    assert vars(legal_status)["livestock_trail_role"] is livestock_trail.livestock_trail_role
     write_both(tmp_path)
     statuses = _read(tmp_path)
     matches, orphans = associate_legal_statuses(
@@ -645,10 +645,10 @@ def test_ca13_sin_estado_juridico_todo_sin_datos(
     todos sus tramos `sin_casar` con estado `sin_datos`: la clasificación nunca se deduce de
     `anchuras.json` sin un acto curado."""
     curated = tmp_path / "curated"
-    for code in ("28052", "28170"):
-        (curated / code).mkdir(parents=True)
-        source = CURATED / code / "anchuras.json"
-        (curated / code / "anchuras.json").write_bytes(source.read_bytes())
+    for ine in ("28052", "28170"):
+        (curated / ine).mkdir(parents=True)
+        source = CURATED / ine / "anchuras.json"
+        (curated / ine / "anchuras.json").write_bytes(source.read_bytes())
     code, out, err = _run(
         capsys,
         "--municipio",

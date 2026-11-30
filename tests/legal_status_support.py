@@ -18,6 +18,7 @@ from tests.legal_width_support import write_catalog as write_widths
 
 __all__ = [
     "BOPM_URL",
+    "acts",
     "colmenar_document",
     "document",
     "trails",

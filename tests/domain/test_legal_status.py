@@ -370,7 +370,7 @@ def test_textos_de_cada_estado() -> None:
         "antecedente_sin_deslinde_aprobado",
     ):
         with pytest.raises(InvalidLegalStatusError):
-            describe_legal_status(state, ())  # type: ignore[arg-type]
+            describe_legal_status(state, ())
 
 
 def test_bopm_con_precision_de_mes() -> None:

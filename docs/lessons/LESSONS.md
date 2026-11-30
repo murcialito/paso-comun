@@ -1318,3 +1318,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto y refinador (premisas de «la misma URL da los mismos bytes») | implementación (tests `red` que comparan con la red: un contrato por servidor, como `LIVE_CHECK` de `test_historia_122.py`).
 - **Lección**: para medir la estabilidad de un servidor en Actions, un script fuera del repo (`/tmp/...`, creado con `Write`) lanzado con `uv run python /tmp/script.py` tiene a mano `parcel_intel` y `requests`; con un hilo por servidor y su pausa, 168 peticiones caben en ~15 min de una llamada de Bash. Los comandos con `;`, `&&`, `mkdir` o `cd` se deniegan.
   - **Aplica a**: implementación (mediciones puntuales de fuentes que no se versionan).
+
+## [2026-11-30] Historia #390 — Estado jurídico curado de las vías pecuarias
+
+- **Lección**: una regla «ningún texto del módulo dice X» choca con la lista que veta esas mismas palabras (aquí `PERSON_MARKERS` lleva «finca» y «parcela» para rechazarlas en `tramo_descrito`). El test de vocabulario recorre las cadenas del fuente con `ast` y excluye solo la asignación de esa constante; los comentarios se miran aparte. Así el veto queda en un único sitio y el resto del módulo sigue vigilado.
+  - **Aplica a**: implementación y revisión (tests de vocabulario sobre el fuente con listas de palabras vetadas).
+- **Lección**: el diseño reservaba el ADR 0077, y al implementar ya estaban ocupados el 0077 y el 0078 en `main` y del 0079 al 0081 en PR abiertas (otra PR trae un segundo 0077). Reincidencia de #212, #239 y #354: numera justo antes de escribir el ADR, con `gh pr list --json files` y `git log --remotes=origin/claude/* --name-only -- docs/adr/00NN*` (sin tuberías, que Actions deniega).
+  - **Aplica a**: arquitecto e implementación.
+- **Lección**: cuando un criterio exige que el error nombre «el fichero» pero el error lo produce el dominio (una clasificación que cita una orden ausente se descubre al resolver contra `anchuras.json`, no al leer), el caso de uso no puede importar la ruta del adapter. Se añade al port un `location(ine)` que el caso de uso usa como prefijo; el test de aplicación lo fija con un port falso.
+  - **Aplica a**: arquitecto e implementación (mensajes de error que cruzan dos lectores).
