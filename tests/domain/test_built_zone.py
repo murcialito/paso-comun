@@ -98,8 +98,8 @@ def test_index_descarta_huellas_sin_segmentos_y_deduplica() -> None:
 def test_is_near_dentro_de_la_huella_es_cero_y_frontera_inclusiva() -> None:
     index = index_footprints([footprint(rect(X, Y, X + 10.0, Y + 10.0))])
     assert is_near((X + 5.0, Y + 5.0), index)
-    assert is_near((X + 20.0, Y + 5.0), index)  # exactamente a 10 m
-    assert not is_near((X + 20.5, Y + 5.0), index)
+    assert is_near((X + 35.0, Y + 5.0), index)  # exactamente a 25 m
+    assert not is_near((X + 35.5, Y + 5.0), index)
 
 
 def test_is_near_mira_todos_los_anillos() -> None:
@@ -196,8 +196,8 @@ def test_footprint_y_stretch_validan() -> None:
 
 def test_report_valida_municipio_y_teselas() -> None:
     provenance = Provenance("x", "https://example.invalid", date(2026, 11, 30))
-    MunicipalBuiltZoneReport("28043", "zona_edificada@1", "c@1", 0, (provenance,), 2, 1, ())
+    MunicipalBuiltZoneReport("28043", "zona_edificada@2", "c@1", 0, (provenance,), 2, 1, ())
     with pytest.raises(ValueError):
-        MunicipalBuiltZoneReport("2804", "zona_edificada@1", "c@1", 0, (), 0, 0, ())
+        MunicipalBuiltZoneReport("2804", "zona_edificada@2", "c@1", 0, (), 0, 0, ())
     with pytest.raises(ValueError):
-        MunicipalBuiltZoneReport("28043", "zona_edificada@1", "c@1", 0, (), 1, 2, ())
+        MunicipalBuiltZoneReport("28043", "zona_edificada@2", "c@1", 0, (), 1, 2, ())

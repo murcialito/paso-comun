@@ -241,9 +241,9 @@ uv run python -m parcel_intel.cli.main prioridad-red --municipio 28043 [--munici
 uv run python -m parcel_intel.cli.main prioridad-red --ambito --sin-red
 
 # Zona edificada por trozo de indicio (historia #414, ADR 0084): marca INTERNA `si`/`no`/`sin_datos` por trozo (`indicio_pieces` = líneas de `image_axis`)
-# de cada indicio publicable del informe INTERNO de discrepancias (--entrada). `si` = un tramo CONTINUO de >= 100 m a <= 10 m de alguna construcción
+# de cada indicio publicable del informe INTERNO de discrepancias (--entrada). `si` = un tramo CONTINUO de >= 100 m a <= 25 m de alguna construcción
 # de Catastro (`bu:Building`, `bu:OtherConstruction` y las `bu:BuildingPart` con plantas sobre rasante —no las de solo sótano— de wfsBU.aspx, por las
-# teselas de la rejilla de #37 que tocan algún trozo ampliado 10 m, misma caché data/raw/catastro; wfsBU no trae numberMatched/numberReturned: una
+# teselas de la rejilla de #37 que tocan algún trozo ampliado 25 m, misma caché data/raw/catastro; wfsBU no trae numberMatched/numberReturned: una
 # respuesta válida sin ellos se da por completa, el límite es de área); umbrales = valores iniciales NO validados. Trozos encadenados (último punto = primero) y franjas (pseudo-eje de cada anillo)
 # se miden como una racha seguida. Una tesela que falla o falta en la caché (--sin-red) o un límite del IGN que falta dejan `sin_datos` con su motivo
 # (nunca `no`); se avisa en stderr y no hace salir con 1. Escribe data/derived/zona_edificada/interno/<ine>.json (deriva de Catastro: NUNCA se publica;

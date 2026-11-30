@@ -27,9 +27,11 @@ from parcel_intel.domain.geometry import (
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.spatial_index import GridIndex
 
-BUILT_ZONE_METHOD = "zona_edificada@1"
-BUILT_ZONE_DISTANCE_M = 10.0
-"""Distancia máxima (inclusiva) a una construcción. Decisión del fundador 2026-11-29 (#328)."""
+BUILT_ZONE_METHOD = "zona_edificada@2"
+BUILT_ZONE_DISTANCE_M = 25.0
+"""Distancia máxima (inclusiva) a una construcción. Decisión del fundador 2026-11-29 (#328) con
+10 m; sube a 25 m el 2026-11-30 tras la primera ejecución real (CA7, PR de #414): la referencia
+de Colmenar pasa entre chalés a 15–25 m, detrás de su jardín (método `zona_edificada@2`)."""
 BUILT_ZONE_MIN_RUN_M = 100.0
 """Longitud continua mínima (inclusiva) del tramo cercano. Ídem."""
 BUILT_ZONE_STEP_M = 1.0

@@ -25,7 +25,7 @@ PROVENANCE = Provenance(
 def _report() -> MunicipalBuiltZoneReport:
     return MunicipalBuiltZoneReport(
         "28043",
-        "zona_edificada@1",
+        "zona_edificada@2",
         "discrepancia_trazados@1",
         2,
         (PROVENANCE,),

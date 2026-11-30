@@ -842,7 +842,7 @@ class SyntheticConstruction:
 ZONA_E1 = SyntheticConstruction(
     "9900301ZZ0000S", (rectangle(450400.0, 4435605.0, 450550.0, 4435620.0),)
 )
-"""Edificio a 5 m al norte del primer indicio, 150 m de frente: racha ≈ 167 m."""
+"""Edificio a 5 m al norte del primer indicio, 150 m de frente: racha 150 + 2·√600 ≈ 199 m."""
 ZONA_E2 = SyntheticConstruction(
     "9900302ZZ0000S", (rectangle(451100.0, 4435590.0, 451200.0, 4435595.0),)
 )
@@ -856,12 +856,13 @@ ZONA_E3 = SyntheticConstruction(
 )
 """Edificio de dos cuerpos: solo el segundo está cerca del primer indicio."""
 ZONA_O1 = SyntheticConstruction(
-    "9900304ZZ0000S", (rectangle(450400.0, 4435905.0, 450460.0, 4435915.0),)
+    "9900304ZZ0000S", (rectangle(450400.0, 4435905.0, 450440.0, 4435915.0),)
 )
 ZONA_O2 = SyntheticConstruction(
-    "9900305ZZ0000S", (rectangle(450520.0, 4435905.0, 450580.0, 4435915.0),)
+    "9900305ZZ0000S", (rectangle(450520.0, 4435905.0, 450560.0, 4435915.0),)
 )
-"""Dos otras construcciones a 5 m del segundo indicio: dos rachas de ≈ 77 m separadas ≈ 43 m."""
+"""Dos otras construcciones de 40 m a 5 m del segundo indicio (distancia 25 m): dos rachas de
+40 + 2·√600 ≈ 89 m separadas ≈ 31 m (178 m en total, ninguna de 100 m seguidos)."""
 ZONA_P1 = SyntheticConstruction(
     "9900301ZZ0000S-1", (rectangle(450420.0, 4435607.0, 450530.0, 4435618.0),), 2
 )

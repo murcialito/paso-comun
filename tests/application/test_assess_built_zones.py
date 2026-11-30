@@ -107,7 +107,7 @@ def test_informe_publicable_es_un_error() -> None:
 
 def test_pide_cada_tesela_que_toca_un_trozo_ampliado_una_vez() -> None:
     constructions = _Constructions()
-    # Trozo 1 en la tesela izquierda a 5 m del borde: ampliado 10 m toca la derecha.
+    # Trozo 1 en la tesela izquierda a 5 m del borde: ampliado 25 m toca la derecha.
     # Trozo 2 también en la izquierda: la izquierda no se repite.
     use_case, sink = _use_case(
         _report(line((100.0, 100.0), (895.0, 100.0)), line((100.0, 300.0), (200.0, 300.0))),

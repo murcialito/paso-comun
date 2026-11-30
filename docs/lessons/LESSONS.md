@@ -1331,6 +1331,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación y arquitecto (adapters de servicios nuevos o capas nuevas de un servicio ya conocido).
 - **Lección**: no supongas que una subdivisión cae dentro de su padre: en el casco de Colmenar, 28 `bu:BuildingPart` con plantas sobre rasante sobresalían hasta 8 m de la huella de su `bu:Building`. Si una medida de distancia depende de esa suposición, compruébala con datos reales antes de omitir la capa hija.
   - **Aplica a**: arquitecto e implementación.
+- **Lección**: un umbral de distancia a construcciones fijado sin datos (10 m) no recogió ni el caso de referencia: en una urbanización de chalés las casas quedan a 15–25 m del camino, detrás de su jardín, y Colmenar dio 0 `si` de 377 trozos. Antes de fijar un umbral geométrico sobre un caso real, se mide la curva «racha máxima frente a umbral» (aquí 54, 59, 70, 222 y 227 m a 10, 15, 20, 25 y 30 m) sobre ese caso; el salto de la curva dice dónde está el valor útil. Las fixtures sintéticas que fijan la frontera (rachas de «casi 100 m») dependen del umbral: al cambiarlo hay que recolocarlas, no solo cambiar el número.
+  - **Aplica a**: arquitecto y refinador (umbrales iniciales de señales por trozo: #415 y siguientes) | implementación (fixtures de frontera).
 
 ## [2026-11-30] Historia #404 — Vías unidas por CD_VP
 

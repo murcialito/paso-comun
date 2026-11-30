@@ -16,7 +16,7 @@
             <gml:PolygonPatch>
               <gml:exterior>
                   <gml:LinearRing>
-                    <gml:posList srsDimension="2" count="5">450400.00 4435905.00 450460.00 4435905.00 450460.00 4435915.00 450400.00 4435915.00 450400.00 4435905.00</gml:posList>
+                    <gml:posList srsDimension="2" count="5">450400.00 4435905.00 450440.00 4435905.00 450440.00 4435915.00 450400.00 4435915.00 450400.00 4435905.00</gml:posList>
                   </gml:LinearRing>
               </gml:exterior>
             </gml:PolygonPatch>
@@ -41,7 +41,7 @@
             <gml:PolygonPatch>
               <gml:exterior>
                   <gml:LinearRing>
-                    <gml:posList srsDimension="2" count="5">450520.00 4435905.00 450580.00 4435905.00 450580.00 4435915.00 450520.00 4435915.00 450520.00 4435905.00</gml:posList>
+                    <gml:posList srsDimension="2" count="5">450520.00 4435905.00 450560.00 4435905.00 450560.00 4435915.00 450520.00 4435915.00 450520.00 4435905.00</gml:posList>
                   </gml:LinearRing>
               </gml:exterior>
             </gml:PolygonPatch>

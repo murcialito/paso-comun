@@ -6,6 +6,10 @@ escenario de la CLI usa la rejilla real de #37 sobre el límite del IGN de la fi
 `caminos/ign_au_ambito_7_municipios.xml` (teselas A y B de `generate_catastro`) y escribe el
 informe interno de discrepancias con el escritor real (productor → consumidor, lección de
 #160); `zona-edificada --sin-red` lee después la misma caché cruda.
+
+Distancia: los criterios se escribieron con 10 m; el fundador la subió a 25 m el 2026-11-30
+tras pasar CA7 en local (PR #433; método `zona_edificada@2`, ADR 0084 §6). Los docstrings de CA1,
+CA6, CA11 y CA12 ya dicen 25 m (la issue lleva la misma enmienda) y CA9 explica sus longitudes.
 """
 
 import ast
@@ -314,26 +318,32 @@ def _files(directory: Path) -> set[Path]:
 # --- CA1 ----------------------------------------------------------------------------------
 
 
-def test_ca1_racha_continua_de_100_m_a_10_m_da_si() -> None:
+def test_ca1_racha_continua_de_100_m_a_25_m_da_si() -> None:
     """CA1. Dado un trozo de indicio y las construcciones de Catastro de su entorno, cuando
     se calcula la marca, entonces `zona_edificada` es `si` si hay un tramo continuo de al menos
-    100 m del trozo a menos de 10 m de alguna construcción, y `no` en otro caso."""
+    100 m del trozo a menos de 25 m de alguna construcción, y `no` en otro caso.
+
+    (El criterio decía 10 m; el fundador subió la distancia a 25 m el 2026-11-30 tras pasar CA7
+    en local, comentario en la PR #433.)"""
+    assert BUILT_ZONE_DISTANCE_M == 25.0
     piece = horizontal(X, X + 300.0)
-    # Edificio que cruza el trozo (x 100..180): cerca de x 90 a 190, exactamente 100 m
+    # Edificio que cruza el trozo (x 100..150): cerca de x 75 a 175, exactamente 100 m
     # (umbrales inclusivos; la frontera de distancia cae en x entero, los puntos medios en x,5).
-    (exact,) = assess([piece], [building(rect(X + 100.0, Y - 5.0, X + 180.0, Y + 5.0))])
+    (exact,) = assess([piece], [building(rect(X + 100.0, Y - 5.0, X + 150.0, Y + 5.0))])
     assert exact.mark == "si"
     assert exact.longest_run_m == pytest.approx(100.0)
     # Un metro menos de construcción: 99 m continuos, `no`.
-    (short,) = assess([piece], [building(rect(X + 100.0, Y - 5.0, X + 179.0, Y + 5.0))])
+    (short,) = assess([piece], [building(rect(X + 100.0, Y - 5.0, X + 149.0, Y + 5.0))])
     assert short.mark == "no"
     assert short.longest_run_m == pytest.approx(99.0)
-    # Edificio a 5 m del trozo y 150 m de frente: 150 + 2·√75 ≈ 167 m.
+    # Edificio a 5 m del trozo y 150 m de frente: 150 + 2·√600 ≈ 199 m.
     (beside,) = assess([piece], [building(rect(X + 50.0, Y + 5.0, X + 200.0, Y + 20.0))])
     assert beside.mark == "si"
-    assert beside.longest_run_m == pytest.approx(150.0 + 2 * 75**0.5, abs=1.0)
-    # Una construcción a 10,5 m no cuenta.
-    (far,) = assess([piece], [building(rect(X, Y + 10.5, X + 300.0, Y + 30.0))])
+    assert beside.longest_run_m == pytest.approx(150.0 + 2 * 600**0.5, abs=1.0)
+    # Una construcción a 25,5 m no cuenta; a 20 m (las traseras de chalés de CA7), sí.
+    (far,) = assess([piece], [building(rect(X, Y + 25.5, X + 300.0, Y + 40.0))])
+    (garden,) = assess([piece], [building(rect(X, Y + 20.0, X + 300.0, Y + 40.0))])
+    assert garden.mark == "si"
     assert (far.mark, far.longest_run_m) == ("no", 0.0)
     # Sin construcciones, `no` con 0 m.
     (empty,) = assess([piece], [])
@@ -349,13 +359,13 @@ def test_ca2_la_longitud_es_continua_no_acumulada() -> None:
     100 m pero ninguno llega a 100 m seguidos, entonces es `no` (la longitud es continua, no
     acumulada)."""
     piece = horizontal(X, X + 300.0)
-    # Tres edificios de 40 m sobre el trozo: rachas de 60 m separadas 20 m (180 m en total).
+    # Tres edificios de 40 m sobre el trozo: rachas de 90 m separadas 10 m (270 m en total).
     footprints = [
-        building(rect(X + a, Y - 5.0, X + a + 40.0, Y + 5.0)) for a in (20.0, 100.0, 180.0)
+        building(rect(X + a, Y - 5.0, X + a + 40.0, Y + 5.0)) for a in (30.0, 130.0, 230.0)
     ]
     (result,) = assess([piece], footprints)
     assert result.mark == "no"
-    assert result.longest_run_m == pytest.approx(60.0)
+    assert result.longest_run_m == pytest.approx(90.0)
     # Con los huecos cerrados la misma longitud sí es continua.
     (joined,) = assess([piece], [building(rect(X + 20.0, Y - 5.0, X + 220.0, Y + 5.0))])
     assert joined.mark == "si"
@@ -469,8 +479,8 @@ def test_ca4_formato_del_informe_interno(
         assert trozo["longitud_minima_m"] == BUILT_ZONE_MIN_RUN_M
         assert trozo["motivo"] is None
     by_id = {t["indicio"]: t for t in data["trozos"]}
-    assert by_id[I1]["metros_continuos_max_m"] == pytest.approx(167.0, abs=1.0)
-    assert by_id[I2]["metros_continuos_max_m"] == pytest.approx(77.0, abs=1.0)
+    assert by_id[I1]["metros_continuos_max_m"] == pytest.approx(199.0, abs=1.0)
+    assert by_id[I2]["metros_continuos_max_m"] == pytest.approx(89.0, abs=1.0)
     assert by_id[I1]["longitud_m"] == 1200.0
     assert data["resumen"] == {"si": 1, "no": 1, "sin_datos": 0}
     # Sin geometría, sin referencias, sin identificadores de construcción ni titularidad.
@@ -511,12 +521,15 @@ def test_ca5_el_publicable_no_cambia(
 def test_ca6_determinista_sin_llm_y_umbrales_en_la_procedencia(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """CA6. El cálculo es determinista, sin LLM, y los umbrales (10 m, 100 m) son constantes
+    """CA6. El cálculo es determinista, sin LLM, y los umbrales (25 m, 100 m) son constantes
     con la nota «valores iniciales no validados» y se anotan en la procedencia del informe
-    interno."""
-    assert (BUILT_ZONE_DISTANCE_M, BUILT_ZONE_MIN_RUN_M) == (10.0, 100.0)
+    interno.
+
+    (El criterio decía 10 m; 25 m desde la decisión del fundador del 2026-11-30, PR #433. El
+    cambio sube el método a `zona_edificada@2`, ADR 0084 §6.)"""
+    assert (BUILT_ZONE_DISTANCE_M, BUILT_ZONE_MIN_RUN_M) == (25.0, 100.0)
     assert BUILT_ZONE_THRESHOLDS_NOTE == "valores iniciales no validados"
-    assert BUILT_ZONE_METHOD == "zona_edificada@1"
+    assert BUILT_ZONE_METHOD == "zona_edificada@2"
     write_reports(tmp_path)
     warm(tmp_path, CatastroHttp())
     run_cli(monkeypatch, capsys, cli_args(tmp_path))
@@ -526,7 +539,7 @@ def test_ca6_determinista_sin_llm_y_umbrales_en_la_procedencia(
     data = json.loads(first)
     assert data["metodo"] == BUILT_ZONE_METHOD
     assert data["umbrales"] == {
-        "distancia_m": 10.0,
+        "distancia_m": 25.0,
         "longitud_minima_m": 100.0,
         "paso_m": BUILT_ZONE_STEP_M,
         "nota": "valores iniciales no validados",
@@ -641,16 +654,20 @@ def test_ca9_franja_se_mide_sobre_el_pseudo_eje() -> None:
     """CA9. Dado un indicio cuya zona es una franja (vía pecuaria `AUSENTE_EN_FUENTE` o
     `DESPLAZAMIENTO`, `Geometry`), entonces sus trozos son los del pseudo-eje (`image_axis`,
     ADR 0054 §5) y la racha se mide a lo largo de él: un tramo construido de 120 m en mitad de
-    la franja da `si`; uno de 60 m en mitad, `no`; uno de 60 m que llega a la tapa del extremo
+    la franja da `si`; uno de 30 m en mitad, `no`; uno de 30 m que llega a la tapa del extremo
     da `si` (el pseudo-eje la recorre de ida y vuelta: sesgo conservador, escrito en el ADR).
-    Un trozo cerrado (primer punto = último) es circular: la racha puede cruzar su unión."""
+    Un trozo cerrado (primer punto = último) es circular: la racha puede cruzar su unión.
+
+    (El criterio decía 60 m para los dos últimos casos, pensados con 10 m de distancia; con
+    los 25 m de la decisión del fundador del 2026-11-30, PR #433, un tramo de 60 m en mitad ya
+    da una racha de 110 m, así que el caso `no` usa 30 m: racha de 80 m.)"""
     strip = rect(X, Y, X + 400.0, Y + 20.0)
     assert indicio_pieces(strip) == image_axis(strip).lines
     assert strip_marks(building(rect(X + 140.0, Y + 2.0, X + 260.0, Y + 18.0))) == ["si"]
-    assert strip_marks(building(rect(X + 170.0, Y + 2.0, X + 230.0, Y + 18.0))) == ["no"]
-    assert strip_marks(building(rect(X + 340.0, Y + 2.0, X + 400.0, Y + 18.0))) == ["si"]
+    assert strip_marks(building(rect(X + 185.0, Y + 2.0, X + 215.0, Y + 18.0))) == ["no"]
+    assert strip_marks(building(rect(X + 370.0, Y + 2.0, X + 400.0, Y + 18.0))) == ["si"]
     # También en la tapa del arranque del anillo: la racha cruza la unión del pseudo-eje.
-    assert strip_marks(building(rect(X, Y + 2.0, X + 40.0, Y + 18.0))) == ["si"]
+    assert strip_marks(building(rect(X, Y + 2.0, X + 30.0, Y + 18.0))) == ["si"]
     # Un trozo cerrado sobre sí mismo es circular: la racha cruza su unión.
     loop: Line = (
         (X + 60.0, Y),
@@ -694,7 +711,7 @@ def test_ca10_dos_trozos_encadenados_comparten_la_racha() -> None:
 
 def test_ca11_construccion_de_varias_partes_y_borde_de_tesela() -> None:
     """CA11. Dada una construcción de varias partes (`Geometry` de dos anillos) en la que solo
-    la segunda queda a menos de 10 m del trozo, entonces cuenta (lección 0001). Una
+    la segunda queda a menos de 25 m del trozo, entonces cuenta (lección 0001). Una
     construcción que cruza el borde de dos teselas aparece en las dos y cuenta una sola vez."""
     piece = horizontal(X, X + 300.0)
     two_parts = building(
@@ -735,7 +752,7 @@ def test_ca12_solo_las_teselas_de_la_rejilla_que_tocan_los_trozos(
 ) -> None:
     """CA12. Dado un municipio, entonces solo se piden las teselas de la rejilla
     `municipality_tiles` (la de #37, #128 y #218: mismo bbox exacto, misma caché
-    `data/raw/catastro`) que tocan algún trozo ampliado 10 m, cada una una sola vez y por tipo;
+    `data/raw/catastro`) que tocan algún trozo ampliado 25 m, cada una una sola vez y por tipo;
     un test fija que la URL cacheada de una tesela es la de la rejilla de #37 (lección de #160)
     y otro que con `--sin-red` y caché completa no hay ninguna llamada de red."""
     write_reports(tmp_path)
