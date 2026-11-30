@@ -91,6 +91,8 @@ export const CONFIG = Object.freeze({
       // Los colores y trazos viven en estilos-capas.js (#165); aquí solo se nombra la clave.
       estilo: Object.freeze({ clave: "viasPecuarias" }),
       orden: 10,
+      // Historia #406: se carga una vez para todo el ámbito (sin corte en las lindes).
+      ambito: "global",
     }),
     Object.freeze({
       id: "camino_actual",
@@ -307,6 +309,8 @@ export const CONFIG = Object.freeze({
       "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.",
     sinTrazados: "sin trazados de esta capa en el municipio",
     errorCapa: "no se pudo cargar",
+    // Historia #406: capa global de la que fallan algunos municipios (se muestran los demás).
+    errorCapaParcial: "no se pudo cargar en algunos municipios",
     cargando: "cargando…",
     mapaBaseNoDisponible:
       "Mapa base no disponible ahora mismo: las capas se dibujan sobre fondo neutro.",
