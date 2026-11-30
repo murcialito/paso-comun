@@ -1333,3 +1333,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (comandos que leen la caché cruda y comprueban contra lo publicado).
 - **Lección**: al mover una función de un adapter al dominio «sin cambios», la excepción que lanzaba es del adapter y el dominio no puede importarla. Se define una excepción de dominio y el adapter la traduce a la suya, para que sus tests (aquí #83, `LivestockTrailLayerFileError`) sigan en verde sin tocarlos.
   - **Aplica a**: implementación (extracciones de helpers de adapters a `domain/`).
+
+## [2026-11-30] Historia #427 — Dominio de la moderación de avisos y tapado de fotos
+
+- **Lección**: un criterio que fija valores iniciales y manda medirlos (Bloque 0) se cumple con un oráculo que use el adapter real, no una reimplementación. Aquí `OPACITY_INSET_PX = 3` y `OPAQUE_MAX_CHANNEL = 40` pasaron con ruido blanco saturado (cada canal a 0 o 255) alrededor de zonas de 40 × 40 sobre 1600 × 1200 → 1024 × 768, con LANCZOS y JPEG calidad 85 en 4:2:0: el máximo de canal medido en la caja recortada fue de 15 a 27 (con 4 px, 15 a 26). No hizo falta subir ningún valor. La caja mide 18–19 px de lado, así que no hay que probar con zonas más pequeñas de 40 px.
+  - **Causa**: sin medir, el recorte se habría elegido a ojo; el ringing del JPEG y el submuestreo de croma 4:2:0 manchan unos 2–3 px hacia dentro de un borde de contraste máximo.
+  - **Aplica a**: arquitecto | implementación (cualquier umbral «opaco», «idéntico» o «sin pérdida» sobre una imagen recodificada se mide sobre la salida decodificada y con el peor ruido posible).
+
+- **Lección**: si un criterio pide que el adapter limpie una entrada «saltándose el filtro previo», el adapter no puede exigir él mismo ese filtro. Aquí el diseño decía que `PillowPhotoRedactor` exigía `inspect_jpeg(...).ok` y el CA3 pide pasarle una entrada con ICC, EXIF y comentario: se resolvió comprobando en el adapter solo formato y lado ≤ 1600, y dejando la lista blanca de segmentos al caso de uso (sobre la entrada) y a `inspect_jpeg` de la salida.
+  - **Causa**: la garantía de «sin metadatos» está en reconstruir la imagen con `Image.frombytes`, no en rechazar entradas sucias.
+  - **Aplica a**: arquitecto | revisor (al ver «el adapter exige X» y «un test lo salta», decidir quién comprueba X).
+
+- **Lección**: comparar el dominio con el Worker por los bytes y no por el código. `tests/infra/nodo_worker.py` gana `jpeg_samples()` (los JPEG de `jpeg-sintetico.mjs` con lo que dice `inspeccionarJpeg`) y `written_notices()` (lo que `guardarAviso` escribe de verdad), de modo que un desfase entre `almacen.js`/`jpeg.js` y el dominio rompe un test. La lista blanca de APP0 se tuvo que ajustar: un JFIF con miniatura tiene longitud ≠ 16 y es `miniatura`, no `segmento_no_permitido`.
+  - **Aplica a**: implementación (todo contrato duplicado entre Node y Python se prueba con las mismas entradas en los dos lados).
