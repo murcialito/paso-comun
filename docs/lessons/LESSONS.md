@@ -1413,3 +1413,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: comparar el dominio con el Worker por los bytes y no por el código. `tests/infra/nodo_worker.py` gana `jpeg_samples()` (los JPEG de `jpeg-sintetico.mjs` con lo que dice `inspeccionarJpeg`) y `written_notices()` (lo que `guardarAviso` escribe de verdad), de modo que un desfase entre `almacen.js`/`jpeg.js` y el dominio rompe un test. La lista blanca de APP0 se tuvo que ajustar: un JFIF con miniatura tiene longitud ≠ 16 y es `miniatura`, no `segmento_no_permitido`.
   - **Aplica a**: implementación (todo contrato duplicado entre Node y Python se prueba con las mismas entradas en los dos lados).
+
+## [2026-11-30] Historia #381 — El comando `dossier` monta la ficha de inventario
+
+- **Lección**: no ejecutes `ruff format .` sobre todo el repo: reescribe decenas de ficheros ajenos (ADR incluidos). Usa `ruff check --fix` y revisa `git diff --stat` antes del commit; si se te ha ido la mano, `git checkout -- <rutas ajenas>`.
+  - **Aplica a**: implementación.
+- **Lección**: al conectar un caso de uso a un comando con varios arneses de test (#192, #193, #419), la fixture coherente vive en un solo módulo (`tests/fixtures/dossier/ficha.py`: capas publicadas, carpeta de anchuras e `inventario.json` alrededor del mismo trazado) con `write_ficha_inputs` y `ficha_args`; cada arnés añade dos líneas en vez de fabricar dobles vacíos. Y cuidado al editar `CLAUDE.md`: varios tests de aceptación buscan la primera línea que nombra «#292», «#290»…; una línea nueva antes que la suya con ese número los rompe.
+  - **Aplica a**: implementación.

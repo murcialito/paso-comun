@@ -44,6 +44,7 @@ from parcel_intel.adapters.curated_candidates import (
 from parcel_intel.adapters.curated_historic import CuratedHistoricFiles
 from parcel_intel.adapters.curated_legal_status import CuratedLegalStatusCatalog
 from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
+from parcel_intel.adapters.curated_normative import CuratedNormativeCatalogFile
 from parcel_intel.adapters.cut_candidate_files import (
     GeoJsonCutCandidateReader,
     GeoJsonCutCandidateWriter,
@@ -198,6 +199,9 @@ from parcel_intel.application.cadastral_shapefile_report import (
 )
 from parcel_intel.application.compute_inventory_connections import (
     ComputeInventoryConnectionsUseCase,
+)
+from parcel_intel.application.compute_inventory_official_width import (
+    ComputeInventoryOfficialWidthUseCase,
 )
 from parcel_intel.application.cut_signals import (
     CadastralParcelSignalProvider,
@@ -2937,16 +2941,27 @@ def build_generate_dossier_use_case(
     output_dir: Path,
     comparison_dir: Path = Path("data/derived/comparacion"),
     cache_dir: Path = Path("data/raw"),
+    published_dir: Path = Path("site/datos"),
+    curated_widths_dir: Path = Path("curated/vias_pecuarias"),
+    curated_normative_dir: Path = Path("curated/normativa"),
 ) -> GenerateDossierUseCase:
     """Composition root de `dossier` (historias #192 y #193). Solo ficheros: sin red, base de
     datos ni LLM; lee el manifiesto de `imagenes-comparacion` y sus imágenes de la caché
-    cruda (solo lectura, nunca descarga); escribe únicamente bajo `output_dir`."""
+    cruda (solo lectura, nunca descarga); para la ficha de inventario (#381) lee además lo
+    publicado, los códigos de `curated_dir`, las anchuras y el catálogo normativo; escribe
+    únicamente bajo `output_dir`."""
     return GenerateDossierUseCase(
         candidates=GeoJsonCutCandidateReader(candidates_dir),
         reviews=CuratedCandidateReviewFiles(curated_dir),
         comparisons=JsonComparisonManifestReader(comparison_dir),
         image_bytes=CachedComparisonImageReader(cache_dir),
         sink=FileDossierSink(output_dir),
+        inventory=CuratedCandidateInventoryFiles(curated_dir),
+        connections=ComputeInventoryConnectionsUseCase(PublishedTrailGeometrySource(published_dir)),
+        official_width=ComputeInventoryOfficialWidthUseCase(
+            CuratedLegalWidthCatalog(curated_widths_dir),
+            CuratedNormativeCatalogFile(curated_normative_dir),
+        ),
     )
 
 
@@ -2956,12 +2971,21 @@ def _dossier(args: argparse.Namespace) -> int:
             print("Indica --tramo <candidate_id> (repetible).", file=sys.stderr)
             return 1
         use_case = build_generate_dossier_use_case(
-            args.entrada, args.curated, args.salida, args.comparacion, args.cache
+            args.entrada,
+            args.curated,
+            args.salida,
+            args.comparacion,
+            args.cache,
+            args.publicado,
+            args.curated_anchuras,
+            args.curated_normativa,
         )
         result = use_case.execute(args.municipio, args.tramo, _today())
         for outcome in result.outcomes:
             if outcome.path is not None:
                 print(f"generado {outcome.candidate_id}: {outcome.path}")
+                for note in outcome.notes:
+                    print(f"aviso {outcome.candidate_id}: {note}", file=sys.stderr)
             else:
                 print(f"fallido {outcome.candidate_id}: {outcome.reason}", file=sys.stderr)
         print(
@@ -4664,6 +4688,24 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("data/raw"),
         help="Caché cruda con las imágenes (solo lectura; el comando nunca descarga)",
+    )
+    dossier_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Capas publicadas (vias_pecuarias, camino_actual) para la ficha de inventario",
+    )
+    dossier_parser.add_argument(
+        "--curated-anchuras",
+        type=Path,
+        default=Path("curated/vias_pecuarias"),
+        help="Anchuras legales curadas <ine>/anchuras.json (solo lectura)",
+    )
+    dossier_parser.add_argument(
+        "--curated-normativa",
+        type=Path,
+        default=Path("curated/normativa"),
+        help="Catálogo de citas normativas catalogo.json (solo lectura)",
     )
     dossier_parser.set_defaults(func=_dossier)
 

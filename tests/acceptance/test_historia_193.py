@@ -33,7 +33,7 @@ from parcel_intel.domain.published_comparison import (
     check_comparison_manifest,
 )
 from tests.fixtures.candidatos_revision import generar
-from tests.fixtures.dossier import comparacion
+from tests.fixtures.dossier import comparacion, ficha
 from tests.fixtures.dossier.sintetico import dossier_sintetico, serie_sintetica
 
 pytestmark = pytest.mark.acceptance
@@ -55,7 +55,9 @@ def _run(
     comparacion.write_inputs(base, CANDIDATE, omit=omit, png=png)
     shutil.copytree(FIXTURE / "candidatos", base / "candidatos", dirs_exist_ok=True)
     shutil.copytree(FIXTURE / "curated", base / "curated", dirs_exist_ok=True)
+    ficha.write_ficha_inputs(base)
     args = ["dossier", "--entrada", str(base / "candidatos"), "--curated", str(base / "curated")]
+    args += ficha.ficha_args(base)
     args += ["--salida", str(base / "salida")]
     args += ["--comparacion", str(base / "comparacion"), "--cache", str(base / "raw")]
     for tramo in tramos if tramos is not None else (APPROVED_ID,):
@@ -203,7 +205,9 @@ def test_ca4_sha256_distinto_falla_nombrando_la_franja_y_el_lote_continua(
 def _run_existing(base: Path, tramos: tuple[str, ...]) -> tuple[int, Path]:
     shutil.copytree(FIXTURE / "candidatos", base / "candidatos", dirs_exist_ok=True)
     shutil.copytree(FIXTURE / "curated", base / "curated", dirs_exist_ok=True)
+    ficha.write_ficha_inputs(base)
     args = ["dossier", "--entrada", str(base / "candidatos"), "--curated", str(base / "curated")]
+    args += ficha.ficha_args(base)
     args += ["--salida", str(base / "salida")]
     args += ["--comparacion", str(base / "comparacion"), "--cache", str(base / "raw")]
     for tramo in tramos:
