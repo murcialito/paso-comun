@@ -649,6 +649,25 @@ class CuratedSheetFormatError(Exception):
         self.detail = detail
 
 
+class FittedSheetNotFoundError(Exception):
+    """No hay `encaje.json` de una unidad en `data/derived/catastro_historico/<ine>/` --
+    historia #437."""
+
+    def __init__(self, unit_id: str) -> None:
+        super().__init__(f"Sin encaje escrito para la hoja {unit_id}")
+        self.unit_id = unit_id
+
+
+class FittedSheetFormatError(Exception):
+    """Un `encaje.json` no tiene el formato cerrado que lee #306 -- historia #437. `path` es
+    `<unit_id>.encaje.json` y `detail` nombra el campo; ninguno repite el valor rechazado."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"{path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
 class SheetFitSinkError(Exception):
     """No se puede escribir el informe de encaje de una hoja (más de 200 000 bytes o ruta
     fuera de la raíz) -- historia #308. No queda nada escrito."""
