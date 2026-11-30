@@ -68,12 +68,25 @@ def test_tamano_distinto(tmp_path: Path) -> None:
         CachedComparisonImageReader(cache).get_bytes(other)
 
 
-def test_no_jpeg(tmp_path: Path) -> None:
+def _with_body(tmp_path: Path, content: bytes) -> tuple[ComparisonImage, Path]:
+    """Sustituye el cuerpo cacheado por `content`, con sidecar, sha256 y tamaño coherentes."""
     image, cache = _setup(tmp_path)
-    png = b"\x89PNG\r\n\x1a\n" + b"x" * 20
     body, sidecar = _files(image, cache)
-    body.write_bytes(png)
-    sidecar.write_text(f'{{"sha256": "{hashlib.sha256(png).hexdigest()}"}}', encoding="utf-8")
-    other = dataclasses.replace(image, sha256=hashlib.sha256(png).hexdigest(), byte_size=len(png))
-    with pytest.raises(ComparisonImageUnavailableError, match="JPEG"):
-        CachedComparisonImageReader(cache).get_bytes(other)
+    body.write_bytes(content)
+    digest = hashlib.sha256(content).hexdigest()
+    sidecar.write_text(f'{{"sha256": "{digest}"}}', encoding="utf-8")
+    other = dataclasses.replace(image, sha256=digest, byte_size=len(content))
+    return other, cache
+
+
+def test_acepta_un_png_con_firma_y_sha256_correctos(tmp_path: Path) -> None:
+    png = b"\x89PNG\r\n\x1a\n" + b"x" * 20
+    image, cache = _with_body(tmp_path, png)
+    assert CachedComparisonImageReader(cache).get_bytes(image) == png
+
+
+@pytest.mark.parametrize("content", [b"<html>error</html>", b"<?xml version='1.0'?>"])
+def test_rechaza_lo_que_no_es_jpeg_ni_png(tmp_path: Path, content: bytes) -> None:
+    image, cache = _with_body(tmp_path, content)
+    with pytest.raises(ComparisonImageUnavailableError, match="no es una imagen JPEG ni PNG"):
+        CachedComparisonImageReader(cache).get_bytes(image)

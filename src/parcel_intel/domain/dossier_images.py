@@ -11,12 +11,14 @@ import math
 from collections.abc import Callable
 
 from parcel_intel.domain.dossier import (
+    IMAGE_SIGNATURES,
     MAX_SVG_SIDE_PX,
     DossierImage,
     DossierImageOmission,
     DossierImageSeries,
     DossierImageWindow,
     DossierMap,
+    ImageMime,
     InvalidDossierError,
 )
 from parcel_intel.domain.geometry import MultiLineGeometry
@@ -40,6 +42,16 @@ def _period_start(period: str) -> int:
     return int(digits)
 
 
+def image_mime_of(content: bytes) -> ImageMime:
+    """MIME de una imagen según su firma (historia #419): JPEG o PNG. Nunca supone uno por
+    defecto: unos bytes sin ninguna de las dos firmas son un error de la serie."""
+    if content.startswith(IMAGE_SIGNATURES["image/png"]):
+        return "image/png"
+    if content.startswith(IMAGE_SIGNATURES["image/jpeg"]):
+        return "image/jpeg"
+    raise InvalidDossierError("imagen: contenido", "no empieza por la firma de JPEG ni PNG")
+
+
 def build_dossier_images(
     published: PublishedComparison,
     notes: ComparisonNotes,
@@ -53,10 +65,11 @@ def build_dossier_images(
     for index, window in enumerate(published.windows):
         images = []
         for image in window.images:
+            content = bytes_of(index, image.slot)
             images.append(
                 DossierImage(
-                    content=bytes_of(index, image.slot),
-                    mime_type="image/jpeg",
+                    content=content,
+                    mime_type=image_mime_of(content),
                     alt_text=image.alt_text,
                     period=image.period,
                     period_start=_period_start(image.period),

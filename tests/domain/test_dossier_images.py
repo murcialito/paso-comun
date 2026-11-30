@@ -3,7 +3,7 @@
 import pytest
 
 from parcel_intel.domain.dossier import InvalidDossierError
-from parcel_intel.domain.dossier_images import build_dossier_map
+from parcel_intel.domain.dossier_images import build_dossier_map, image_mime_of
 from parcel_intel.domain.geometry import MultiLineGeometry
 
 
@@ -40,3 +40,20 @@ def test_mapa_ignora_partes_de_un_punto_y_rechaza_lo_no_medible() -> None:
 def test_mapa_exige_epsg_25830() -> None:
     with pytest.raises(InvalidDossierError, match="EPSG:25830"):
         build_dossier_map(_stretch(((0.0, 0.0), (1.0, 1.0)), srid=4326))
+
+
+@pytest.mark.parametrize(
+    ("content", "mime"),
+    [
+        (b"\xff\xd8\xff\xe0resto", "image/jpeg"),
+        (b"\x89PNG\r\n\x1a\nresto", "image/png"),
+    ],
+)
+def test_el_mime_sale_de_la_firma(content: bytes, mime: str) -> None:
+    assert image_mime_of(content) == mime
+
+
+@pytest.mark.parametrize("content", [b"", b"GIF89a", b"<html>", b"\x89PNG"])
+def test_sin_firma_conocida_falla_sin_suponer_jpeg(content: bytes) -> None:
+    with pytest.raises(InvalidDossierError, match="JPEG ni PNG"):
+        image_mime_of(content)

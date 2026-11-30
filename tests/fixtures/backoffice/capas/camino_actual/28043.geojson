@@ -1,0 +1,64 @@
+{
+ "crs": {
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::25830"
+  },
+  "type": "name"
+ },
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      459700.0,
+      4436050.0
+     ],
+     [
+      460000.0,
+      4436050.0
+     ],
+     [
+      460000.0,
+      4436300.0
+     ],
+     [
+      460200.0,
+      4436300.0
+     ],
+     [
+      460200.0,
+      4436050.0
+     ],
+     [
+      460300.0,
+      4436050.0
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "IGN-BO-ZIGZAG",
+   "properties": {
+    "fecha_dato": "2024-05-01",
+    "papel": "via",
+    "superficie": "unpaved",
+    "tipo": "camino"
+   },
+   "type": "Feature"
+  }
+ ],
+ "properties": {
+  "aviso": "Capa SINTÉTICA de la fixture de #393.",
+  "fuente": "ign_red_transporte",
+  "municipio": "28043",
+  "nombre_municipio": "Colmenar de Oreja",
+  "procedencia": {
+   "fecha_descarga": "2026-11-26",
+   "fuente": "ign_red_transporte (sintético)",
+   "licencia": "licencia sintética",
+   "redistribucion": "publicable",
+   "url": "https://example.invalid/capas"
+  },
+  "superficie": "unpaved"
+ },
+ "type": "FeatureCollection"
+}

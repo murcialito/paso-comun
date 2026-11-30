@@ -184,6 +184,18 @@ Condiciones previas a crear el repo privado, ambas **hechas el 2026-11-27**:
 1. `PROJECT_TOKEN` reemitido como token clásico con solo `public_repo` y `project`, sin `repo` (caduca hacia el 2027-11-27). El antiguo con `repo` está borrado.
 2. App de Claude instalada con «Only select repositories», solo con `murcialito/paso-comun` y sin `paso-comun-datos`.
 
+## Backoffice de revisión
+
+El backoffice donde las revisoras aprueban o rechazan candidatos a corte es un Worker de Cloudflare protegido con Cloudflare Access; las decisiones se guardan en un bucket R2 de la UE y llegan a `curated/` con el comando local `importar-decisiones`, en una PR del fundador ([ADR 0078](adr/0078-backoffice-de-revision-worker-con-access-decisiones-en-r2-e-importacion-a-curated.md)). Reglas de acceso (§8 del ADR):
+
+- Ninguna credencial de Cloudflare en los secretos de GitHub del repo público.
+- Ningún workflow despliega el backoffice ni el Worker de avisos.
+- Solo el fundador despliega desde su equipo, da de alta y de baja a las personas, y descarga la exportación de decisiones.
+- Ningún agente figura en la política de Access ni tiene alias en `REVISORAS`.
+- Una sesión local de Claude Code solo puede desplegar o exportar si el fundador se lo pide en esa sesión, igual que con el repo privado (enmienda del ADR 0055 §5).
+- Nada del backoffice va a `site/`, y el backoffice no sirve datos al visor público.
+- Los agentes pueden escribir el código de `infra/revision-worker/` (es público), probado solo con fixtures sintéticas.
+
 ## Coste
 
 Los agentes usan la suscripción de Claude del fundador mediante `CLAUDE_CODE_OAUTH_TOKEN`, sin API de pago aparte. GitHub Actions es gratis en repos públicos. Los límites de la suscripción marcan el ritmo: si se agotan, los workflows fallan y se reintentan en la siguiente pasada horaria.
