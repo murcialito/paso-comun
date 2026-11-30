@@ -40,7 +40,18 @@ const [A, B, C, D] = INDICE.municipios;
 
 // --- dobles -----------------------------------------------------------------------------
 
+// Historia #406: las vías pecuarias se cargan de todos los municipios al arrancar, así que el
+// fichero que falta en la fixture (vías de C, el 404 sintético de #85 CA9) daría un error en
+// todos los tests. Por defecto, C sirve una colección vacía; `cargarJsonConViasDeCRotas` es el 404.
+const VIAS_DE_C = "vias_pecuarias/99003.geojson";
+const coleccionVaciaDeC = () => ({ type: "FeatureCollection", features: [] });
+
 async function cargarJsonFixture(ruta) {
+  if (ruta.endsWith(VIAS_DE_C)) return coleccionVaciaDeC();
+  return cargarJsonConViasDeCRotas(ruta);
+}
+
+async function cargarJsonConViasDeCRotas(ruta) {
   const relativa = ruta.replace(/^datos\//, "");
   let texto;
   try {
@@ -553,8 +564,13 @@ test("CA4: la atribución de una capa se ve solo mientras está activa; la base,
 });
 
 test("CA4: una capa que no carga no muestra su atribución", async () => {
-  const { mapa, ctl } = await iniciado();
-  await ctl.elegirMunicipio(C.ine); // vías pecuarias de C da 404
+  // Historia #406: las vías pecuarias son globales; si no carga ningún municipio, no hay atribución.
+  const sinVias = async (ruta) => {
+    if (ruta.includes("vias_pecuarias/")) throw new Error(`HTTP 404 en ${ruta}`);
+    return cargarJsonFixture(ruta);
+  };
+  const { mapa, ctl } = await iniciado(sinVias);
+  await ctl.elegirMunicipio(C.ine);
   assert.deepEqual(ultima(mapa.r.atribuciones), [...BASE_MUNICIPIO, CAMINO.atribucion]);
 });
 
@@ -658,12 +674,13 @@ test("CA6: mapa.js no abre popups: al pulsar llama a alPulsar con las propiedade
 // --- CA9 --------------------------------------------------------------------------------
 
 test("CA9: una capa con 404 da un error que nombra capa y municipio; la otra se dibuja", async () => {
-  const { mapa, vista, ctl } = await iniciado();
+  // Historia #406: la capa de vías es global; el 404 de las de C es un error parcial y se ven las demás.
+  const { mapa, vista, ctl } = await iniciado(cargarJsonConViasDeCRotas);
   const desde = mapa.r.anadidas.length;
   await ctl.elegirMunicipio(C.ine);
   assert.ok(vista.mensaje.includes(VIAS.titulo), vista.mensaje);
   assert.ok(vista.mensaje.includes(C.nombre), vista.mensaje);
-  assert.equal(vista.estados.vias_pecuarias, "error");
+  assert.equal(vista.estados.vias_pecuarias, "error_parcial");
   assert.equal(vista.estados.camino_actual, "ok");
   assert.deepEqual(anadidasDesde(mapa, desde).map((a) => a.id), ["camino_actual"]);
 });
@@ -676,20 +693,18 @@ test("CA9: un JSON inválido da error de esa capa; la otra se dibuja", async () 
   assert.ok(vista.mensaje.includes(D.nombre), vista.mensaje);
   assert.equal(vista.estados.camino_actual, "error");
   assert.equal(vista.estados.vias_pecuarias, "ok");
-  assert.deepEqual(anadidasDesde(mapa, desde).map((a) => a.id), ["vias_pecuarias"]);
+  // Las vías ya estaban cargadas (#406): elegir D solo recarga el camino actual, que falla.
+  assert.deepEqual(anadidasDesde(mapa, desde).map((a) => a.id), []);
 });
 
 test("CA9: elegir otro municipio funciona y borra el mensaje", async () => {
   const { mapa, vista, ctl } = await iniciado();
-  await ctl.elegirMunicipio(C.ine);
+  await ctl.elegirMunicipio(D.ine);
   assert.notEqual(vista.mensaje, "");
   const desde = mapa.r.anadidas.length;
   await ctl.elegirMunicipio(A.ine);
   assert.equal(vista.mensaje, "");
-  assert.deepEqual(anadidasDesde(mapa, desde).map((a) => a.id).sort(), [
-    "camino_actual",
-    "vias_pecuarias",
-  ]);
+  assert.deepEqual(anadidasDesde(mapa, desde).map((a) => a.id).sort(), ["camino_actual"]);
   assert.equal(vista.estados.vias_pecuarias, "ok");
 });
 
@@ -750,7 +765,10 @@ test("CA10: el controlador avisa una vez del mapa base caído sin tocar las capa
 // --- CA13 -------------------------------------------------------------------------------
 
 test("CA13: una capa vacía no es error, indica «sin trazados» y su interruptor funciona", async () => {
-  const { mapa, vista, ctl } = await iniciado();
+  // Historia #406: las vías son globales; «vacía» es que ningún municipio tiene trazados.
+  const todasVacias = async (ruta) =>
+    ruta.includes("vias_pecuarias/") ? coleccionVaciaDeC() : cargarJsonFixture(ruta);
+  const { mapa, vista, ctl } = await iniciado(todasVacias);
   await ctl.elegirMunicipio(B.ine);
   assert.equal(vista.mensaje, "");
   assert.equal(vista.estados.vias_pecuarias, "vacia");
@@ -793,7 +811,12 @@ test("CA14: un MultiPolygon y un MultiLineString de 2 partes llegan enteros al m
   const multiLin = camino.features.find((f) => f.geometry.type === "MultiLineString");
   assert.equal(multiPol.geometry.coordinates.length, 2);
   assert.equal(multiLin.geometry.coordinates.length, 2);
-  assert.deepEqual(vias, await leer(A.capas.vias_pecuarias));
+  // Historia #406: la capa de vías junta todos los municipios, con el `ine` en el id del mapa.
+  const esperadas = [];
+  for (const m of [A, B, D]) {
+    for (const f of (await leer(m.capas.vias_pecuarias)).features) esperadas.push({ ...f, id: `${m.ine}:${f.id}` });
+  }
+  assert.deepEqual(vias.features, esperadas);
   assert.deepEqual(camino, await leer(A.capas.camino_actual));
 });
 
@@ -855,6 +878,7 @@ test("unidad: una elección antigua que termina tarde no pisa la más reciente",
   const cargar = (ruta) => {
     if (ruta.endsWith("indice.json")) return Promise.resolve(INDICE);
     if (ruta.endsWith("cobertura.geojson")) return cargarJsonFixture(ruta); // #185
+    if (ruta.includes("vias_pecuarias/")) return cargarJsonFixture(ruta); // global (#406)
     return new Promise((resolve, reject) => {
       esperas.push(() => cargarJsonFixture(ruta).then(resolve, reject));
     });
@@ -867,8 +891,8 @@ test("unidad: una elección antigua que termina tarde no pisa la más reciente",
   // Se espera a que A haya pedido sus dos capas (antes van el índice y la cobertura).
   // Por tiempo y no por vueltas: la cobertura se lee de disco y en CI tarda más.
   const limite = Date.now() + 2000;
-  while (esperas.length < 2 && Date.now() < limite) await new Promise((r) => setTimeout(r, 5));
-  assert.equal(esperas.length, 2);
+  while (esperas.length < 1 && Date.now() < limite) await new Promise((r) => setTimeout(r, 5));
+  assert.equal(esperas.length, 1, "A pide solo su camino actual: las vías son globales (#406)");
   const deA = esperas.splice(0);
   const eleccionC = ctl.elegirMunicipio(C.ine);
   await new Promise((r) => setImmediate(r));
@@ -876,8 +900,9 @@ test("unidad: una elección antigua que termina tarde no pisa la más reciente",
   await eleccionC;
   for (const soltar of deA) soltar();
   await inicio;
-  assert.deepEqual(mapa.r.anadidas.map((a) => a.geojson.properties.municipio), ["99003"]);
-  assert.ok(vista.mensaje.includes(C.nombre));
+  const porMunicipio = mapa.r.anadidas.filter((a) => a.id !== "vias_pecuarias");
+  assert.deepEqual(porMunicipio.map((a) => a.geojson.properties.municipio), ["99003"]);
+  assert.equal(ctl.estado.actual, C.ine);
 });
 
 test("unidad: atribucionesVisibles exige capa cargada y visible", () => {
@@ -2074,12 +2099,15 @@ test("H185 CA1: al arrancar sin enlace se ve España con el fondo gris, la cober
   assert.equal(ctl.estado.actual, null);
   assert.deepEqual(ultima(mapa.r.encuadres), CONFIG.espana);
   assert.equal(ultima(mapa.r.fondos), "mapa");
-  assert.equal(mapa.r.anadidas.length, 0, "ninguna capa de trazados sin municipio");
+  // Historia #406: solo la capa global de vías pecuarias, sin municipio elegido.
+  assert.deepEqual(mapa.r.anadidas.map((a) => a.id), ["vias_pecuarias"]);
   assert.equal(mapa.r.cobertura.geojson.features.length, INDICE.municipios.length);
   assert.deepEqual(mapa.r.cobertura.opciones.etiqueta, { etiqueta: `Primer hito · ${INDICE.municipios.length} municipios` });
   assert.equal(vista.resumenCobertura, CONFIG.textos.resumenCobertura.replace("{n}", String(INDICE.municipios.length)));
-  for (const capa of CONFIG.capas) assert.equal(vista.estados[capa.id], "sin_municipio");
-  assert.deepEqual(ultima(mapa.r.atribuciones), [...MAPA.atribuciones, CONFIG.cobertura.atribucion]);
+  for (const capa of CONFIG.capas) {
+    assert.equal(vista.estados[capa.id], capa.ambito === "global" ? "ok" : "sin_municipio");
+  }
+  assert.deepEqual(ultima(mapa.r.atribuciones), [...MAPA.atribuciones, CONFIG.cobertura.atribucion, VIAS.atribucion]);
 });
 
 test("H185 CA1: si la cobertura no carga, el visor sigue y lo dice sin error de capa", async () => {
@@ -2090,7 +2118,7 @@ test("H185 CA1: si la cobertura no carga, el visor sigue y lo dice sin error de 
   await ctl.iniciar();
   assert.equal(vista.avisoBase, CONFIG.textos.errorCobertura);
   assert.equal(mapa.r.cobertura, undefined);
-  assert.deepEqual(ultima(mapa.r.atribuciones), [...MAPA.atribuciones]);
+  assert.deepEqual(ultima(mapa.r.atribuciones), [...MAPA.atribuciones, VIAS.atribucion]);
   await ctl.elegirMunicipio(A.ine);
   assert.ok(mapa.r.anadidas.some((a) => a.id === "vias_pecuarias"));
 });
@@ -3842,4 +3870,142 @@ test("unidad: el formulario muestra y quita las fotos preparadas y el punto", ()
   form.cerrar();
   form.ponerFoto(0, "blob:c"); // sin formulario abierto no hace nada
   assert.ok(form.contenedorVerificacion() === null);
+});
+
+// --- historia #406: vías pecuarias de todos los municipios, siempre cargadas ------------------
+// Los nombres empiezan por "H406 CA<n>:" para filtrarlos desde tests/acceptance/test_historia_406.py.
+
+const pedidasVias = [];
+const cargadorVias = (extra = {}) => async (ruta) => {
+  if (ruta.includes("vias_pecuarias/")) {
+    pedidasVias.push(ruta);
+    const fichero = ruta.split("/").at(-1);
+    if (extra[fichero]) return extra[fichero](ruta);
+  }
+  return cargarJsonFixture(ruta);
+};
+const nuevoControlador = (cargarJson) => {
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  return { mapa, vista, ctl: crearControlador({ mapa, cargarJson, vista, config: CONFIG }) };
+};
+const deVias = (mapa) => mapa.r.anadidas.filter((a) => a.id === "vias_pecuarias");
+
+test("H406 CA1: al iniciar se cargan y dibujan una vez las vías de todos los municipios, antes de elegir ninguno", async () => {
+  for (const arranque of [{}, { municipio: B.ine }]) {
+    pedidasVias.length = 0;
+    const { mapa, ctl } = nuevoControlador(cargadorVias());
+    await ctl.iniciar(arranque);
+    assert.equal(deVias(mapa).length, 1, "una sola vez");
+    assert.equal(pedidasVias.length, INDICE.municipios.length, "un fichero por municipio, una vez");
+    assert.equal(mapa.r.anadidas[0].id, "vias_pecuarias", "antes que cualquier capa por municipio");
+    assert.equal(deVias(mapa)[0].geojson.features.length, 3);
+  }
+  // Sin municipio elegido ya están dibujadas.
+  const { mapa, ctl } = nuevoControlador(cargadorVias());
+  await ctl.iniciar();
+  assert.equal(ctl.estado.actual, null);
+  assert.equal(deVias(mapa).length, 1);
+});
+
+test("H406 CA2: cambiar de municipio o volver a España no quita ni vuelve a pedir las vías; las demás capas sí", async () => {
+  pedidasVias.length = 0;
+  const { mapa, ctl } = nuevoControlador(cargadorVias());
+  await ctl.iniciar({ municipio: A.ine });
+  await ctl.elegirMunicipio(B.ine);
+  ctl.verEspana();
+  await ctl.elegirMunicipio(C.ine); // el camino actual de D es un JSON roto en la fixture
+  assert.ok(!mapa.r.quitadas.includes("vias_pecuarias"));
+  assert.equal(deVias(mapa).length, 1);
+  assert.equal(pedidasVias.length, INDICE.municipios.length);
+  assert.equal(mapa.presentes.get("vias_pecuarias"), true);
+  for (const capa of CONFIG.capas.filter((c) => c.ambito !== "global")) {
+    assert.ok(mapa.r.quitadas.includes(capa.id), `se quita ${capa.id}`);
+  }
+  assert.equal(mapa.r.anadidas.filter((a) => a.id === "camino_actual").length, 3, "el camino actual se recarga");
+});
+
+test("H406 CA3: una vía en la linde se dibuja continua: los ids repetidos entre municipios no se pisan", async () => {
+  const deA = await leer(A.capas.vias_pecuarias);
+  const copiaDeA = () => deA;
+  const { mapa, ctl } = nuevoControlador(cargadorVias({ "99002.geojson": copiaDeA }));
+  await ctl.iniciar();
+  const ids = deVias(mapa)[0].geojson.features.map((f) => f.id);
+  assert.equal(new Set(ids).size, ids.length, "ids únicos en el mapa");
+  assert.equal(ids.length, 2 + 2 + 1, "las dos copias de A y la de D");
+  // Se ven con cualquiera de los dos municipios elegidos y con ninguno.
+  for (const ine of [A.ine, B.ine]) {
+    await ctl.elegirMunicipio(ine);
+    assert.equal(deVias(mapa).length, 1);
+    assert.equal(mapa.presentes.get("vias_pecuarias"), true);
+  }
+});
+
+test("H406 CA4: la ficha del tramo es la de hoy y el municipio es un dato del tramo, sin mostrarlo", async () => {
+  const { mapa, vista, ctl } = nuevoControlador(cargadorVias());
+  await ctl.iniciar({ municipio: A.ine });
+  const pos = deVias(mapa)[0].geojson.features.findIndex((f) => f.id === "99004:via-sintetica-3");
+  assert.ok(pos >= 0);
+  pulsar(mapa, "vias_pecuarias", pos);
+  assert.equal(vista.ficha.tipo, "trazado");
+  assert.equal(vista.ficha.id, "via-sintetica-3", "el id del fichero publicado");
+  assert.equal(vista.ficha.municipio, D.ine);
+  assert.equal(vista.ficha.atribucion, VIAS.atribucion);
+  assert.deepEqual(vista.ficha.ficha, { titulo: VIAS.titulo, fuente: VIAS.fuente, nombre: "Colada sintética" });
+});
+
+test("H406 CA5: el interruptor actúa sobre todas las vías; el recuento es el total; la atribución sigue la regla", async () => {
+  const { mapa, vista, ctl } = nuevoControlador(cargadorVias());
+  await ctl.iniciar();
+  assert.equal(vista.recuentos.vias_pecuarias, 3);
+  assert.ok(ultima(mapa.r.atribuciones).includes(VIAS.atribucion));
+  ctl.cambiarCapa("vias_pecuarias", false);
+  assert.deepEqual(ultima(mapa.r.mostradas), ["vias_pecuarias", false]);
+  assert.ok(!ultima(mapa.r.atribuciones).includes(VIAS.atribucion));
+  ctl.cambiarCapa("vias_pecuarias", true);
+  assert.deepEqual(ultima(mapa.r.mostradas), ["vias_pecuarias", true]);
+  assert.ok(ultima(mapa.r.atribuciones).includes(VIAS.atribucion));
+  await ctl.elegirMunicipio(B.ine);
+  assert.equal(vista.recuentos.vias_pecuarias, 3, "el recuento no depende del municipio elegido");
+  assert.equal(deVias(mapa).length, 1);
+});
+
+test("H406 CA6: si falla un municipio se muestran las demás vías, se nombra el municipio y el estado es de error parcial", async () => {
+  const rota = () => Promise.reject(new Error("HTTP 500"));
+  const { mapa, vista, ctl } = nuevoControlador(cargadorVias({ "99002.geojson": rota }));
+  await ctl.iniciar();
+  assert.equal(deVias(mapa)[0].geojson.features.length, 3, "las de los demás");
+  assert.ok(vista.mensaje.includes(B.nombre), vista.mensaje);
+  assert.ok(vista.mensaje.includes(VIAS.titulo), vista.mensaje);
+  assert.equal(vista.estados.vias_pecuarias, "error_parcial");
+  assert.equal(ctl.estado.capas.vias_pecuarias.cargada, true);
+  await ctl.elegirMunicipio(A.ine);
+  assert.ok(vista.mensaje.includes(B.nombre), "el fallo no se oculta al elegir municipio");
+  // Si fallan todos, es un error de la capa y no se dibuja nada.
+  const todas = { "99001.geojson": rota, "99002.geojson": rota, "99003.geojson": rota, "99004.geojson": rota };
+  const sin = nuevoControlador(cargadorVias(todas));
+  await sin.ctl.iniciar();
+  assert.equal(sin.vista.estados.vias_pecuarias, "error");
+  assert.equal(deVias(sin.mapa).length, 0);
+  assert.equal(sin.ctl.estado.capas.vias_pecuarias.cargada, false);
+  // El estado parcial tiene su texto en la vista.
+  const doc = documentoFalso();
+  crearVista(doc, CONFIG.textos).ponerEstadoCapa("vias_pecuarias", "error_parcial");
+  assert.equal(doc.elementos["estado-vias_pecuarias"].textContent, CONFIG.textos.errorCapaParcial);
+});
+
+test("H406 CA7: ?municipio=&tramo= sigue abriendo ese municipio y ese tramo, con las vías ya cargadas", async () => {
+  const { cargar } = cargadorIndicios(conIds(coleccion(propsIndicio(), propsIndicio({ confianza: "alta" })), ID_A, ID_B));
+  const { mapa, vista, ctl } = nuevoControlador(cargar);
+  await ctl.iniciar({ municipio: A.ine, tramo: ID_B });
+  assert.equal(ctl.estado.actual, A.ine);
+  assert.deepEqual(ultima(mapa.r.selecciones), ["discrepancias", ID_B]);
+  assert.equal(vista.ficha.ficha.confianza, "confianza alta");
+  assert.equal(deVias(mapa).length, 1);
+  assert.equal(ctl.estado.capas.vias_pecuarias.cargada, true);
+});
+
+test("H406: la capa global se marca en la config", () => {
+  assert.equal(VIAS.ambito, "global");
+  assert.deepEqual(CONFIG.capas.filter((c) => c.ambito === "global").map((c) => c.id), ["vias_pecuarias"]);
 });
