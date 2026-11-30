@@ -1320,6 +1320,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: en los tests `red`, un timeout, un error de conexión o un HTTP 5xx/429 se omite tras reintentar (`tests/conftest.py`, `tests/red_support.py`); solo falla lo que llega con respuesta y no vale. No captures excepciones de red dentro de un test `red` para convertirlas en otra cosa que pierda la cadena `__cause__`: el clasificador recorre esa cadena.
   - **Causa**: tres tests `red` fallaron con `Read timed out` de IDEE en la PR #365 y el aviso del job trataba igual caída y cambio real, de modo que el rojo se ignoraba.
   - **Aplica a**: implementación (los adapters que envuelven errores de `requests` deben usar `raise ... from exc`) | review.
+
 ## [2026-11-29] Historia #391 — ADR del backoffice de revisión
 
 - **Lección**: dos PR abiertas pueden traer ya el mismo número de ADR entre ellas (aquí #375 y #382, las dos con un 0077). El número propio es el siguiente al **mayor** de `main` y de todas las PR abiertas (0078), no el primer hueco; el choque ajeno no se resuelve desde tu PR: lo detecta el test de números únicos cuando la segunda se ponga al día. El ADR anota la correspondencia («el ADR de #391») para que las hijas no citen un número.
@@ -1331,6 +1332,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: una tarea de documentación de talla S se quedó sin terminar tres veces porque el agente intentó, una y otra vez, `uv run pytest -m acceptance` entero en el runner. Sin PostGIS levantado, los tests `integration` se cuelgan y la suite pasa de 30 minutos. Al acabar, el token de GitHub del entorno había caducado (401), así que no pudo subir la rama, y el trabajo hecho se perdió. En el runner, pasa `-m "acceptance and not integration"` y los tests de tu historia. La suite con PostGIS la cubre el job `checks` de CI. Sube la rama (`git push`) en cuanto los tests de tu historia estén en verde, antes de lanzar nada largo.
   - **Aplica a**: implementación (y `desarrollador.md`, que hoy pide la suite de aceptación completa).
+
 ## [2026-11-29] Historia #393 — Paquete de evidencia por candidato
 
 - **Lección**: hay tests de otras historias que leen `CLAUDE.md` tomando **la primera línea que cita «#N»** (el CA12 de #292 busca «no tiene comando propio» en la primera línea con «#292»). Un bloque nuevo de comando que se coloca antes en el fichero y cita esa historia («conexiones (#292)») rompe ese test sin tocarlo. En el bloque de un comando nuevo se cita solo la historia propia y los ADR; lo demás se nombra por su comando o su concepto («anchura legal curada», «orden de la cola de `revision-candidatos`»).
@@ -1355,6 +1357,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: para medir la estabilidad de un servidor en Actions, un script fuera del repo (`/tmp/...`, creado con `Write`) lanzado con `uv run python /tmp/script.py` tiene a mano `parcel_intel` y `requests`; con un hilo por servidor y su pausa, 168 peticiones caben en ~15 min de una llamada de Bash. Los comandos con `;`, `&&`, `mkdir` o `cd` se deniegan.
   - **Aplica a**: implementación (mediciones puntuales de fuentes que no se versionan).
 
+## [2026-11-30] Historia #369 — formulario de aviso con foto en el visor
+
+- **Lección**: antes de poner nombre a un bloque CSS nuevo, busca el nombre en `site/estilo.css` y en `docs/design-system/site/css/componentes.css`: `pc-aviso` ya es la nota fija «no es un deslinde» del sistema de diseño. Reutilizarlo para el formulario pisaba su `display` y además rompía #166 CA3, que prohíbe cualquier `display: none` en un selector que empiece por `.pc-aviso` (aquí `.pc-aviso__estado:empty`). El bloque del formulario se llama `pc-envio`. El fallo solo salió en la suite completa: los tests de la propia historia pasaban.
+  - **Aplica a**: implementación y diseño (clases nuevas del visor; pasa `uv run pytest` entero antes de dar por buena una pieza del visor).
+- **Lección**: `uv run pytest -m acceptance` a secas recoge también los de `integration` (PostGIS) y `red`; sin la base ni red falla o se cuelga. En local se pasa sin ellos, como el job `checks` de CI: `uv run pytest -m "acceptance and not integration"`.
+  - **Aplica a**: implementación (verificación local fuera de CI).
+
 ## [2026-11-30] Historia #390 — Estado jurídico curado de las vías pecuarias
 
 - **Lección**: una regla «ningún texto del módulo dice X» choca con la lista que veta esas mismas palabras (aquí `PERSON_MARKERS` lleva «finca» y «parcela» para rechazarlas en `tramo_descrito`). El test de vocabulario recorre las cadenas del fuente con `ast` y excluye solo la asignación de esa constante; los comentarios se miran aparte. Así el veto queda en un único sitio y el resto del módulo sigue vigilado.
@@ -1363,11 +1372,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto e implementación.
 - **Lección**: cuando un criterio exige que el error nombre «el fichero» pero el error lo produce el dominio (una clasificación que cita una orden ausente se descubre al resolver contra `anchuras.json`, no al leer), el caso de uso no puede importar la ruta del adapter. Se añade al port un `location(ine)` que el caso de uso usa como prefijo; el test de aplicación lo fija con un port falso.
   - **Aplica a**: arquitecto e implementación (mensajes de error que cruzan dos lectores).
+
 ## [2026-11-30] Historia #419 — PNG de la IDEM en la serie del dossier
 
 - **Lección**: el tipo MIME de una imagen sale de su firma, no de una constante. La serie fijaba `image/jpeg` para toda imagen y el lector solo aceptaba la firma JPEG: una franja PNG válida (1975 y 1991, que la IDEM sirve en PNG) hacía fallar el tramo entero con un mensaje que apuntaba al formato equivocado.
   - **Causa**: `#193` omitía la franja 1975 por defecto en todos sus tests (`omit=("1975",)`), así que la ruta que fallaba nunca se ejecutaba. Una omisión por defecto en un test esconde justo el caso que falla: hace falta al menos un caso que la incluya.
   - **Aplica a**: implementación (cualquier contenido con tipo declarado: el tipo se deduce de los bytes o se comprueba contra ellos) | revisión (un test que omite por defecto un caso que la fuente real sí da).
+
 ## [2026-11-30] Historia #414 — Zona edificada por trozo de indicio
 
 - **Lección**: el pseudo-eje de una franja (`image_axis` de una `Geometry`) **no** vuelve a su primer punto: `trail_samples` desplaza cada lado por su propia normal, así que el final del anillo y su arranque quedan a unos metros (h·√2 en una esquina recta). Una regla «circular si primer punto = último» no lo trata como un lazo y parte en dos cualquier medida a lo largo de él que cruce el arranque del anillo (aquí, una racha junto a la tapa oeste daba `no` y la misma en la tapa este, `si`). Lo mismo pasa al encadenar trozos por igualdad exacta de extremos. Se resolvió tratando como lazo cada trozo de una zona `Geometry` (`loops=True`) y se escribió en el ADR 0084 §4.

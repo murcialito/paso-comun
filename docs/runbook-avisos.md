@@ -131,6 +131,50 @@ Después:
 - Del todo: `npx wrangler@4.169.1 delete` (y `--env pruebas` para el de pruebas). Los buckets no se
   borran solos: sus objetos caducan por el ciclo de vida.
 
+## 8. Prueba del formulario del visor
+
+Criterio CA13 de #369 (ADR 0081). Se hace contra el Worker de pruebas (`[env.pruebas]`, apartado
+6, con el widget de pruebas de host `localhost`) y **no** abre los avisos: el interruptor solo se
+enciende en la copia local y ese cambio **nunca se sube** (CA10 de #369 lo haría fallar en CI).
+
+**Aplazada y obligatoria antes de abrir los avisos.** El fundador decidió el 2026-11-30 fusionar la PR de
+#369 sin esta prueba, porque con el interruptor apagado no cambia nada público. Queda en
+[#440](https://github.com/murcialito/paso-comun/issues/440): ninguna PR enciende `AVISOS_ABIERTOS`
+hasta que esa issue esté cerrada con las cuatro filas de la tabla de abajo en verde.
+
+1. Servir el sitio desde la raíz del repo: `cd site && python3 -m http.server 8000`, y abrir
+   `http://localhost:8000/` (con `localhost`: el Worker de pruebas solo admite ese origen).
+2. Solo en local y sin commit, en `site/config.js`: `AVISOS_ABIERTOS = true`, `receptor` con la URL
+   `workers.dev` del entorno de pruebas terminada en `/avisos`, `sitekey` la del widget de pruebas y
+   un `responsable` cualquiera. Comprobar con `git diff` que no se queda nada sin deshacer al terminar.
+3. Desde cada navegador (Chrome y Firefox de escritorio, Safari de iOS y Chrome de Android; en los
+   móviles no vale abrir la IP del portátil, porque el origen debe ser `http://localhost:8000`: se
+   usa el reenvío de puertos de la depuración remota, `adb reverse tcp:8000 tcp:8000` en Android o
+   la del Safari de escritorio con iOS): elegir un municipio, abrir un
+   indicio o tramo, «Enviar un aviso», una foto de cámara **vertical y con GPS** (de una pared o del
+   suelo, sin personas, matrículas ni carteles), marcar un punto sobre el tramo y enviar.
+   Debe salir el código de aviso.
+4. Bajar la foto guardada y comprobarla (desde `infra/avisos-worker/`):
+
+```bash
+npx wrangler@4.169.1 r2 object get paso-comun-avisos-pruebas/pendientes/<código>/foto-1.jpg --file ../../tests/fixtures/avisos/navegadores/<navegador>.jpg --jurisdiction eu --remote
+uv run pytest tests/acceptance/test_historia_369.py -k ca13
+```
+
+   El test exige que cada foto de `tests/fixtures/avisos/navegadores/` pase el filtro del visor sin
+   perder nada (ya llega limpia) y `inspeccionarJpeg` del Worker, y que mida como mucho 1600 px.
+   Mirar además a ojo que sale **derecha** (la orientación aplicada). Si una foto no es de una
+   pared o del suelo sin personas, se comprueba igual pero **no** se sube: se borra al terminar.
+5. Deshacer el cambio de `site/config.js`, anotar la fila de cada navegador abajo, subir las fotos
+   que valgan en una PR y cerrar #440.
+
+| Navegador | Versión | Fecha | Resultado |
+|---|---|---|---|
+| Chrome de escritorio | pendiente | pendiente | pendiente |
+| Firefox de escritorio | pendiente | pendiente | pendiente |
+| Safari de iOS | pendiente | pendiente | pendiente |
+| Chrome de Android | pendiente | pendiente | pendiente |
+
 ## Registro de pruebas manuales
 
 | Fecha | Envío válido | Con EXIF | Sin token | `lifecycle list` | CPU del panel | Sin registros en el panel |

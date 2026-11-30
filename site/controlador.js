@@ -401,7 +401,16 @@ export function marcaRevision(propiedades, config) {
   return typeof valor === "string" && Object.hasOwn(marcas, valor) ? marcas[valor] : null;
 }
 
-export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnlace }) {
+// `avisos` (historia #369): `{abiertos, avisable(capaId, id, municipio), alCambiarFicha()}`. Lo
+// inyecta app.js desde config.js y avisos.js; por defecto está cerrado y ninguna ficha es avisable.
+export function crearControlador({
+  mapa,
+  cargarJson,
+  vista,
+  config,
+  alCambiarEnlace,
+  avisos = { abiertos: false },
+}) {
   const estado = {
     municipios: [],
     actual: null, // ine del municipio abierto; null = vista de España
@@ -481,6 +490,14 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
 
   // Modelo de la ficha de un trazado, para el panel (historia #185). Los indicios y tramos
   // llevan la ficha de #94/#169 y los tramos además sus imágenes de comparación (#178).
+  // Se puede enviar un aviso sobre un indicio o tramo publicado del municipio abierto, solo con
+  // el interruptor encendido (CA1 y CA7 de #369).
+  const esAvisable = (capa, id) =>
+    avisos.abiertos === true &&
+    esIndicio(capa) &&
+    typeof avisos.avisable === "function" &&
+    avisos.avisable(capa.id, id, estado.actual) === true;
+
   function modeloFicha(capa, json, propiedades, id) {
     if (esIndicio(capa)) {
       const notas = esCandidato(capa) ? notasComparacion(json?.properties) : null;
@@ -488,6 +505,7 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
         tipo: capa.tipo,
         capaId: capa.id,
         id,
+        avisable: esAvisable(capa, id),
         nombreCapa: capa.nombre ?? capa.titulo,
         ficha: fichaIndicio(propiedades, config),
         comparacion: esCandidato(capa) ? fichaComparacion(propiedades, notas, config) : null,
@@ -507,6 +525,7 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
   }
 
   function abrirFicha(capa, propiedades, id) {
+    avisos.alCambiarFicha?.();
     estado.seleccion = { capaId: capa.id, id };
     vista.abrirFicha(modeloFicha(capa, estado.datos[capa.id], propiedades, id));
     avisarEnlace();
@@ -514,6 +533,7 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
 
   function cerrarFicha() {
     if (estado.seleccion === null) return;
+    avisos.alCambiarFicha?.();
     estado.seleccion = null;
     mapa.deseleccionar();
     vista.cerrarFicha();
@@ -533,6 +553,7 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
   function verEspana() {
     ++estado.peticion; // anula cargas en curso
     if (estado.seleccion !== null) {
+      avisos.alCambiarFicha?.();
       estado.seleccion = null;
       vista.cerrarFicha();
     }
@@ -571,6 +592,7 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
     }
     const peticion = ++estado.peticion;
     if (estado.seleccion !== null) {
+      avisos.alCambiarFicha?.();
       estado.seleccion = null;
       vista.cerrarFicha();
     }
@@ -645,6 +667,43 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
     vista.mostrarMensaje(config.textos.tramoNoPublicado);
     avisarEnlace();
     return false;
+  }
+
+  // La feature seleccionada, solo si sigue publicada en el municipio abierto.
+  function featureSeleccionada() {
+    const s = estado.seleccion;
+    if (s === null) return null;
+    const capa = capaPorId(s.capaId);
+    const json = estado.datos[s.capaId];
+    const feature = json?.features.find((f) => String(f.id) === String(s.id));
+    return capa && feature ? { capa, feature } : null;
+  }
+
+  // Historia #369: datos del tramo sobre el que se abre el formulario de aviso, o null (y el
+  // mensaje «ya no está publicado») si ya no está publicado o no es avisable (CA1).
+  function abrirAviso() {
+    const elegida = featureSeleccionada();
+    if (elegida === null || !esAvisable(elegida.capa, estado.seleccion.id)) {
+      vista.mostrarMensaje(config.textos.tramoNoPublicado);
+      return null;
+    }
+    return {
+      municipio: estado.actual,
+      capa: elegida.capa.id,
+      trailId: estado.seleccion.id,
+      geometria: elegida.feature.geometry ?? null,
+    };
+  }
+
+  // Vuelve del formulario a la ficha del mismo tramo (o la cierra si ya no está publicado).
+  function cerrarAviso() {
+    const elegida = featureSeleccionada();
+    if (elegida === null) {
+      cerrarFicha();
+      return;
+    }
+    const { capa, feature } = elegida;
+    vista.abrirFicha(modeloFicha(capa, estado.datos[capa.id], feature.properties ?? {}, estado.seleccion.id));
   }
 
   function acercarSeleccion() {
@@ -724,6 +783,8 @@ export function crearControlador({ mapa, cargarJson, vista, config, alCambiarEnl
     cambiarCapa,
     cambiarFondo: (id) => ponerFondo(id, true),
     cerrarFicha,
+    abrirAviso,
+    cerrarAviso,
     acercarSeleccion,
     buscar,
     falloTesela,
