@@ -27,6 +27,7 @@ from parcel_intel.domain.legal_status import (
     legal_state,
     resolve_legal_statuses,
 )
+from parcel_intel.domain.provenance import Provenance
 from parcel_intel.ports.errors import LegalStatusCatalogFileError
 from tests.legal_status_support import (
     acts,
@@ -263,6 +264,7 @@ def test_ca4_estado_cerrado_con_prioridad_y_amojonamiento_coherente(tmp_path: Pa
             published_on=date(2010, 4, 20),
             page=None,
             section_description=None,
+            provenance=Provenance("x", "https://example.invalid", date(2026, 11, 29)),
         )
 
     unassigned = ActScope("sin_tramo_asignado")
@@ -367,6 +369,7 @@ def test_ca7_textos_cerrados_con_disposicion_y_no_localizado() -> None:
             published_on=date(2011, 1, 14),
             page=None,
             section_description=None,
+            provenance=Provenance("x", "https://example.invalid", date(2026, 11, 29)),
         )
 
     cited = {
@@ -396,8 +399,11 @@ def test_ca7_textos_cerrados_con_disposicion_y_no_localizado() -> None:
         "src/parcel_intel/cli/main.py",
         "src/parcel_intel/domain/legal_status.py",
     ]
+    # Desde #399 (ADR 0085) el estado jurídico se publica con sus textos PÚBLICOS
+    # (`published_legal_status`); los internos de esta historia siguen sin publicarse.
     for p in (REPO / "src").rglob("*.py"):
-        if "legal_status" in p.read_text(encoding="utf-8"):
+        text = p.read_text(encoding="utf-8")
+        if "describe_legal_status" in text or "cite_legal_act" in text:
             assert "publish" not in p.stem and "sink" not in p.stem, p
 
 

@@ -83,6 +83,7 @@ def _act(
         published_on=None if identifier.startswith("BOE") else date(2013, 4, 17),
         page=None,
         section_description=None,
+        provenance=Provenance("x", "https://example.invalid", date(2026, 11, 29)),
     )
 
 
@@ -385,6 +386,7 @@ def test_bopm_con_precision_de_mes() -> None:
         published_on=date(1913, 5, 31),
         page=3,
         section_description=None,
+        provenance=Provenance("x", "https://example.invalid", date(2026, 11, 29)),
     )
     assert format_act_date(act.act_date, "mes") == "febrero de 1913"
     assert describe_legal_status("antecedente_sin_deslinde_aprobado", [act]) == (

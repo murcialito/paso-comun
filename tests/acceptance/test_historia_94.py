@@ -78,6 +78,7 @@ FEATURE_KEYS = {
     "descripcion_criterio",
     "aviso_omision",
     "convergencia",  # #316: la lista blanca solo crece en la tabla de convergencia
+    "estado_juridico",  # #399: y en el estado jurídico de la vía pecuaria (ADR 0085)
 }
 EVIDENCE_KEYS = {
     "papel",
@@ -693,8 +694,10 @@ def test_ca15_datos_reales_de_colmenar_en_el_repo() -> None:
     assert CADASTRAL_REFERENCE_RE.search(text) is None
     for feature in document["features"]:
         # Los ficheros de `site/datos/` se regeneran con la tabla después de fusionar #316
-        # (fuera de su alcance): valen con y sin `convergencia`, y nada más.
-        assert FEATURE_KEYS - {"convergencia"} <= set(feature["properties"]) <= FEATURE_KEYS
+        # y con el estado jurídico después de #399 (fuera de su alcance): valen con y sin
+        # `convergencia` y `estado_juridico` (solo en los indicios sobre vías), y nada más.
+        optional = {"convergencia", "estado_juridico"}
+        assert FEATURE_KEYS - optional <= set(feature["properties"]) <= FEATURE_KEYS
         assert feature["properties"]["texto"].startswith("Indicio a verificar:")
         assert banned_words_in(json.dumps(feature, ensure_ascii=False)) == ()
     (entry,) = [m for m in _load(SITE_DATOS / "indice.json")["municipios"] if m["ine"] == "28043"]

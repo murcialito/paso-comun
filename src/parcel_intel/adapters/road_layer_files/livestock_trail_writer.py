@@ -11,6 +11,8 @@ Reglas propias de esta capa:
   consulta del municipio). Una capa vacía no tiene pieza de IDEM de la que tomarla:
   entonces es la del límite del IGN, que es lo único que consultó.
 - `fecha_dato`: IDEM no publica fecha del dato; se escribe `null` (no se inventa).
+- `municipio_tramo` (#399): el `CD_MUNI` del tramo de la IDEM, que puede ser de un municipio
+  vecino. Una capa sin él es anterior a #399.
 - `papel` no se escribe: el lector lo toma como `via` (CA2). El `tipo` va en cada feature;
   clasificar abrevaderos/descansaderos como `anejo` queda pendiente (la tabla de dominio no
   cubre aún 'Abrevadero-Descansadero' ni 'Colada-Abrevadero', que sí traen las fuentes reales).
@@ -71,6 +73,9 @@ def _feature(piece: ClippedLivestockTrail, identifier: str) -> dict[str, object]
             "codigo_via": source.trail_code,
             "nombre": source.name,
             "tipo": source.trail_type,
+            # `CD_MUNI` del tramo de la IDEM (#399, ADR 0085 §2): la pieza se asocia con el
+            # estado jurídico curado de ese municipio, que puede ser un vecino.
+            "municipio_tramo": source.municipality_code,
             "area_m2": round(piece.area_m2, 2),
             "parte_del_tramo": round(piece.share_of_source, 4),
             "fecha_dato": None,

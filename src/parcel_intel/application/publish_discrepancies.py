@@ -11,7 +11,9 @@ Orden por municipio (CA12 de #316): primero las reglas de #94 sobre el publicabl
 sus mensajes de siempre y sin lecturas caras; un municipio sin indicios publicables sale
 «vacío» sin leer nada más. Solo entonces se lee el informe **interno** (casado con el
 publicable), el manifiesto de imágenes de los indicios (#314), las capas derivadas y
-`curated/historico/` para la tabla.
+`curated/historico/` para la tabla. Después, solo si algún indicio toca vías pecuarias, la
+capa de piezas de vías pecuarias y el dato curado de su estado jurídico (#399, ADR 0085).
+Orden de los fallos: #94 → interno → tabla → estado jurídico.
 
 Ningún mensaje lleva un `record_id`: solo el `public_id`, que ya es público.
 """
@@ -21,6 +23,10 @@ from collections.abc import Sequence
 from parcel_intel.application.build_convergence_tables import (
     NO_MANIFEST,
     BuildConvergenceTablesUseCase,
+)
+from parcel_intel.application.build_indicio_legal_statuses import (
+    BuildIndicioLegalStatusesUseCase,
+    IndicioLegalStatusError,
 )
 from parcel_intel.domain.convergence import (
     ConvergenceNotComputableError,
@@ -42,9 +48,11 @@ from parcel_intel.domain.published_discrepancy import (
     OmittedByLicense,
     build_discrepancy_layer,
     check_internal_report,
+    indicio_livestock_trail_ids,
     indicio_stretches,
     published_indicio_ids,
 )
+from parcel_intel.domain.published_legal_status import LegalStatusNotPublishableError
 from parcel_intel.ports.discrepancy_report_source import DiscrepancyReportSource
 from parcel_intel.ports.errors import (
     ComparisonManifestFileError,
@@ -59,6 +67,7 @@ INDICIO_NO_MANIFEST = (
     f"sin manifiesto de imágenes de comparación; ejecuta {INDICIO_COMPARISON_COMMAND}"
 )
 _TABLE = "tabla de convergencia"
+_LEGAL_STATUS = "estado jurídico"
 _INVALID_ROW = "fila no válida"
 _RERUN_SUFFIXES = ("ejecuta imagenes-comparacion", "ejecutar imagenes-comparacion")
 
@@ -84,11 +93,13 @@ class PublishDiscrepanciesUseCase:
         sink: PublishedDiscrepancySink,
         internal_reports: DiscrepancyReportSource,
         convergence: BuildConvergenceTablesUseCase,
+        legal_statuses: BuildIndicioLegalStatusesUseCase,
     ) -> None:
         self._reports = reports
         self._sink = sink
         self._internal_reports = internal_reports
         self._convergence = convergence
+        self._legal_statuses = legal_statuses
 
     def execute(self, municipality_codes: Sequence[str]) -> DiscrepancyPublicationResult:
         publications: list[DiscrepancyLayerPublication] = []
@@ -148,13 +159,21 @@ class PublishDiscrepanciesUseCase:
             raise _MunicipalityFailed(error.reason) from error  # sin «no publicable:»
         tables = self._tables(code, report, internal, dict(ids))
         try:
-            return build_discrepancy_layer(report, tables)
+            statuses = self._legal_statuses.execute(
+                code, indicio_livestock_trail_ids(report, internal)
+            )
+        except IndicioLegalStatusError as error:
+            raise _MunicipalityFailed(f"{_LEGAL_STATUS}: {error.reason}") from error
+        try:
+            return build_discrepancy_layer(report, tables, statuses)
         except NotPublishableReportError as error:
             raise _MunicipalityFailed(f"no publicable: {error.reason}") from error
         except NotRedistributableError as error:
             raise _MunicipalityFailed(_not_redistributable(error)) from error
         except ConvergenceNotPublishableError as error:
             raise _MunicipalityFailed(f"{_TABLE}: {error.reason}") from error
+        except LegalStatusNotPublishableError as error:
+            raise _MunicipalityFailed(f"{_LEGAL_STATUS}: {error.reason}") from error
 
     def _tables(
         self,

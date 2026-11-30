@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from parcel_intel.domain.candidate_evaluation import has_cadastral_reference_shape
 from parcel_intel.domain.dossier import DOSSIER_SITE_URL, DOSSIER_SUPPORT_LINE
 from parcel_intel.domain.dossier_render import DOSSIER_IMAGE_SRC_PREFIXES
+from parcel_intel.domain.ownership_terms import OWNERSHIP_TERMS as OWNERSHIP_TERMS
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE
 from parcel_intel.domain.public_card import BANNED_WORDS, WARNING
 
@@ -48,16 +49,6 @@ DOSSIER_RULES: tuple[str, ...] = (
 EXTRA_BANNED_TERMS: tuple[str, ...] = ("incumple", "infringe", "incumplimiento")
 """Términos de juicio que también se vetan en el dossier, además de `BANNED_WORDS`."""
 
-OWNERSHIP_TERMS: tuple[str, ...] = (
-    "titularidad",
-    "propiedad de",
-    "a nombre de",
-    "parcela de",
-    "titular",
-    "propietario",
-    "dueño",
-)
-"""Términos de titularidad propios de esta comprobación (no tocan `BANNED_WORDS`)."""
 
 MIN_FORBIDDEN_STRING_LENGTH = 4
 

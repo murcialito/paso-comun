@@ -151,6 +151,9 @@ from parcel_intel.adapters.trail_layers import (
     TrailLayerFormatError,
     WatercourseEasementLayerFormatError,
 )
+from parcel_intel.adapters.trail_layers.livestock_trail_pieces_reader import (
+    GeoJsonLivestockTrailPiecesReader,
+)
 from parcel_intel.adapters.validation_cases.casos_json import parse_validation_cases
 from parcel_intel.adapters.validation_cases.congelacion import (
     ErrorCongelacion,
@@ -174,6 +177,9 @@ from parcel_intel.application.build_comparison_images import BuildComparisonImag
 from parcel_intel.application.build_convergence_tables import BuildConvergenceTablesUseCase
 from parcel_intel.application.build_evidence_packages import BuildEvidencePackagesUseCase
 from parcel_intel.application.build_indicio_comparisons import BuildIndicioComparisonsUseCase
+from parcel_intel.application.build_indicio_legal_statuses import (
+    BuildIndicioLegalStatusesUseCase,
+)
 from parcel_intel.application.build_municipal_comparisons import (
     BuildMunicipalComparisonsUseCase,
     ComparisonFailuresError,
@@ -1442,9 +1448,7 @@ def build_cadastral_shapefile_report(
     parcels: _CachedParcels | None = None
     if comparar is not None:
         catastro_fetcher = CachedRawFetcher(catastro_http_get, comparar, today, offline=True)
-        parcels = _CachedParcels(
-            CatastroAreaAdapter(CUT_CANDIDATES_PROVINCE, "", catastro_fetcher)
-        )
+        parcels = _CachedParcels(CatastroAreaAdapter(CUT_CANDIDATES_PROVINCE, "", catastro_fetcher))
         if boundaries is None:
             ign_fetcher = CachedRawFetcher(ign_http_get, cache, today, offline=True)
             boundaries = _OfflineBoundaries(
@@ -1575,8 +1579,7 @@ def _format_municipality_report(item: MunicipalityShapefileReport) -> list[str]:
                 f"    diferencias de geometría > 1 m²: {comparison.geometry_differences}",
                 "    diferencia simétrica total: "
                 f"{_m(comparison.symmetric_difference_total_m2)} m²",
-                "    diferencia simétrica máxima: "
-                f"{_m(comparison.symmetric_difference_max_m2)} m²",
+                f"    diferencia simétrica máxima: {_m(comparison.symmetric_difference_max_m2)} m²",
                 f"    superficie Shapefile (serie 9000): {_m(comparison.shapefile_area_m2)} m²",
                 f"    superficie INSPIRE (serie 9000): {_m(comparison.inspire_area_m2)} m²",
             ]
@@ -2607,15 +2610,19 @@ def build_publish_discrepancies_use_case(
     output_dir: Path,
     derived_dir: Path,
     historic: HistoricCoverageSource,
+    curated_trails_dir: Path,
     appears_min_fraction: float = APPEARS_MIN_FRACTION,
     size_threshold_bytes: int = PUBLISH_SIZE_THRESHOLD_BYTES,
 ) -> PublishDiscrepanciesUseCase:
-    """Composition root de `publicar-discrepancias` (historias #94 y #316, ADR 0044 y 0057).
+    """Composition root de `publicar-discrepancias` (historias #94, #316 y #399, ADR 0044,
+    0057 y 0085).
 
     Lee el fichero publicable de `discrepancias` en `input_dir`, el interno casado en
     `internal_dir`, el manifiesto de `imagenes-comparacion-indicios` en `comparison_dir`,
-    las capas derivadas de `derived_dir` y la cobertura histórica de `historic`, y escribe
-    en `output_dir` (normalmente `site/datos`). Sin red ni LLM."""
+    las capas derivadas de `derived_dir` (también las piezas de vías pecuarias de
+    `vias_pecuarias/`), la cobertura histórica de `historic` y el estado jurídico curado de
+    `curated_trails_dir` (`<ine>/estado_juridico.json` y `anchuras.json`), y escribe en
+    `output_dir` (normalmente `site/datos`). Sin red ni LLM."""
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),
         sink=GeoJsonPublishedDiscrepancySink(
@@ -2629,6 +2636,13 @@ def build_publish_discrepancies_use_case(
             appears_min_fraction=appears_min_fraction,
             # Un indicio demasiado largo sale sin filas de ortofoto (ADR 0057 §4).
             without_images_if_too_long=True,
+        ),
+        legal_statuses=BuildIndicioLegalStatusesUseCase(
+            GeoJsonLivestockTrailPiecesReader(derived_dir / "vias_pecuarias"),
+            AssociateLegalStatusesUseCase(
+                CuratedLegalStatusCatalog(curated_trails_dir),
+                CuratedLegalWidthCatalog(curated_trails_dir),
+            ),
         ),
     )
 
@@ -2662,6 +2676,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         args.salida,
         args.capas,
         historic,
+        args.curated_vias,
         appears_min_fraction=threshold,
     )
     try:
@@ -4338,6 +4353,13 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("data/raw/ign_planimetrias"),
         help="Caché de las imágenes de trabajo de las unidades históricas (sin red)",
+    )
+    indicios_parser.add_argument(
+        "--curated-vias",
+        type=Path,
+        default=Path("curated/vias_pecuarias"),
+        help="Estado jurídico curado de las vías pecuarias (<ine>/estado_juridico.json y "
+        "anchuras.json; entrada humana versionada)",
     )
     indicios_parser.add_argument(
         "--umbral-aparece",
