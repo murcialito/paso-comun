@@ -983,6 +983,8 @@ Frase de deslinde: afecta a las dos (ver «Regla común»). La orden no recoge d
 | Villarejo de Salvanés | sin deslinde publicado (no verificado) |
 | Valdelaguna | sin deslinde publicado (no verificado) |
 
+Actualización (2026-11-30): los deslindes y antecedentes localizados después en el BOCM y el BOPM, y el método con que se buscaron, están en «Estado jurídico curado de las vías pecuarias (historia #390)», más abajo. Esta tabla no se ha cambiado.
+
 Lo que sí está `confirmado`: ninguna geometría de deslinde en las fuentes consultadas. La única geometría de vías pecuarias es la cartografía informativa de IDEM (sección "Vías pecuarias — IDEM" arriba), que es polígono de franja sin fecha de deslinde ni campo de estado.
 
 ### Conclusiones — `confirmado` salvo que se indique
@@ -1792,6 +1794,54 @@ Dato curado en `curated/vias_pecuarias/<ine>/anchuras.json` (ADR 0073): la trans
 - **Hallazgo, sin corregir aquí**: «Cañada Galiana» / «Senda Galiana o Cañada de las Merinas» y «Molincaldo» / «Molino Caido» no casan por nombre exacto. Una tabla de equivalencias curada con revisión humana sería otra historia. No se ajustó ningún nombre para que casen.
 - `Abrevadero-Descansadero` entra en la tabla de papeles como `anejo` (los 4 tramos reales de Chinchón). `Colada-Abrevadero` (solo 28132, fuera del ámbito) no entra.
 - La anchura es dato de la orden: no prueba ninguna ocupación ni que el camino exista hoy con esa anchura. No se publica (uso interno) y el comando no escribe ningún fichero.
+
+## Estado jurídico curado de las vías pecuarias (historia #390)
+
+Dato curado en `curated/vias_pecuarias/<ine>/estado_juridico.json` (ADR 0082), hermano de `anchuras.json`: por vía, los actos de clasificación, deslinde (inicio, información pública, aprobación), amojonamiento y antecedente municipal, cada uno con su disposición, su fecha y su alcance por tramo de la IDEM. Lo lee el comando `estado-juridico-vias`, que solo imprime. Uso interno: no se publica (eso es #399, con el visto bueno del fundador). Los PDF de las disposiciones siguen en la caché cruda interna `data/raw/bocm_deslindes/` y `data/raw/bopm/` (`publicable: false`, porque las resoluciones nombran a particulares que alegaron) y no entran en git; del texto solo se guardan datos de cita: identificador, fechas, tipo de acto y tramo descrito.
+
+Estado de los ficheros: **pendiente de transcribir** (`pendiente-local`). Los escribe y los comprueba una persona contra los PDF de la caché interna, en la misma PR de #390; el agente no escribe en `curated/**`. Hasta entonces, todos los municipios salen «fichero: no» y sus tramos `sin_datos`.
+
+### Método de búsqueda
+
+- **BOCM** (desde 1983; su buscador solo devuelve resultados desde 2009): búsqueda avanzada `https://www.bocm.es/advanced-search?search_api_views_fulltext_1=<término>` con **frase exacta** (el término entre `%22`) y con el nombre de cada vía del ámbito junto a su municipio. Como en #282, un resultado solo vale como negativo si el control positivo sale el primero (Chapinería, Orden 3/2011, con frase exacta); el texto libre no sirve para afirmar ausencias. Cada disposición se comprobó en el XML hermano del PDF (`https://www.bocm.es/boletin/CM_Orden_BOCM/AAAA/MM/DD/<id>.xml`, leído el 2026-11-29: título, fecha, acto y tramo; no se copió ningún nombre). La URL canónica del PDF es la de `url_pdf` del XML, con la extensión en mayúsculas (`…/BOCM-20130417-22.PDF`). El campo `fecha_disposicion` de esos metadatos viene vacío: la fecha del acto se toma del texto y es distinta de la de publicación (la del identificador).
+- **BOPM** (Boletín Oficial de la Provincia de Madrid, 1833–1983), digitalizado en la **Biblioteca Digital de Madrid** (`https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/bib/554.do`): buscador a texto completo sobre el **OCR** (`POST /bib/results.do` con `busq_general`, `ocr=true` y `queryType=TEXT`; admite frases entre comillas). Control positivo: 62 números con «deslinde de las vías pecuarias» y 196 con «clasificación de las vías pecuarias», entre 1863 y 1981. Los candidatos salieron de combinar «deslinde», «amojonamiento» o «pecuaria» con «término municipal de <municipio>», y el nombre de cada vía con su municipio. La descarga de cada número pide captcha y la hizo el fundador a mano (comentario del 2026-11-29 en #366); cada coincidencia se comprobó en la imagen de la página, no solo en el OCR. De los 10 números descargados, 6 no tratan de vías del ámbito.
+
+### Disposiciones verificadas (2026-11-29)
+
+| Disposición | Acto (fecha en el texto) | Vías y tramo según el texto |
+| --- | --- | --- |
+| BOCM-20100826-21 (BOCM n.º 204) | acuerdo de iniciación del deslinde, 5-07-2010 | Vereda del Cañuelo y Vereda de San José (Villarejo de Salvanés); no identifica tramos |
+| BOCM-20120726-25 (BOCM n.º 177) | resolución de información pública, 25-06-2012 | Cañuelo y San José; no identifica tramos |
+| BOCM-20130417-22 (BOCM n.º 90) | resolución de aprobación del deslinde, 8-03-2013 | Cañuelo y San José; no da puntos de inicio y fin |
+| BOCM-20100420-5 (BOCM n.º 93) | acuerdo de información pública, 8-02-2010 | Vereda de las Asperillas (Villarejo de Salvanés), desde la raya de Fuentidueña de Tajo hasta la zona concentrada de Villamanrique de Tajo (paraje Barranco de San Pedro) |
+| BOCM-20110114-14 (BOCM n.º 11) | resolución de aprobación del deslinde, 3-12-2010 | Asperillas, mismo tramo |
+| BOPM de 31-05-1913, p. 3 (id propio `BOPM-19130531-p3`) | extracto de sesiones del Ayuntamiento de Colmenar de Oreja de febrero de 1913: se designa una comisión para deslindar la vereda de la Mesa | Vereda de la Mesa (Colmenar de Oreja); es un **antecedente** (acuerdo municipal de deslindar), no un deslinde aprobado |
+
+- **Qué tramo de la IDEM es el deslindado de las Asperillas no se puede saber con el texto**: la IDEM tiene dos tramos («Vereda de las Asperillas.(Tramo 1)» y «.(Tramo 2)», `2818003,1` y `2818003,2`); la modificación de 1974 sitúa el primero «entre los términos municipales de Villarrubia de Santiago y Villamanrique de Tajo» y el segundo con «recorrido rectificado», y el deslinde va «desde la raya de Fuentidueña». Lo decide quien transcribe con el PDF y su plano; si no puede, el acto va con `alcance: "sin_tramo_asignado"` y los dos tramos salen `deslinde_sin_tramo_asignado`.
+- Las clasificaciones de Chinchón, Villaconejos y Villarejo de Salvanés ya están en `anchuras.json` (#281, #283); un acto `clasificacion` las cita por identificador y no las copia.
+
+### Canales consultados y no consultados
+
+| Canal | Estado |
+| --- | --- |
+| BOCM, búsqueda avanzada (2009 en adelante) | consultado, con frase exacta y control positivo (#282, #366) |
+| BOPM en la Biblioteca Digital de Madrid (1833–1983) | consultado sobre el OCR, con control positivo y comprobación en la imagen (#366) |
+| BOCM de 1983 a 2009 | no se pudo consultar: el buscador solo devuelve resultados desde 2009 y no hay otro canal leído (#282) |
+| Archivo municipal de Colmenar de Oreja (actas de 1913, expediente del deslinde de la Vereda de la Mesa) | no se pudo consultar: no está en línea; la consulta es externa y la decide el fundador |
+| Archivo Regional de la Comunidad de Madrid | no se pudo consultar: no está en línea |
+| Fondo Documental de Vías Pecuarias | no se pudo consultar: solicitud pendiente (borrador en #284) |
+
+Con estas búsquedas no se localizó ningún deslinde de vía pecuaria en el BOPM para Aranjuez, Belmonte de Tajo, Villaconejos, Villarejo de Salvanés ni Valdelaguna. **La ausencia no está comprobada**: «no localizado» describe lo buscado, no lo que hay, y los canales de arriba que no se pudieron consultar pueden tener deslindes que aquí no constan. Por eso el dato tiene un estado propio para la ausencia (`clasificada_sin_deslinde_localizado`, `sin_datos`) y nunca la deduce de que falte una entrada.
+
+### Antecedente de la comarca (solo contexto)
+
+Fuera del ámbito, el BOPM recoge que la clasificación de Perales de Tajuña (orden de 13-10-1962, BOPM de 19-11-1962) se hizo «tomando como base los deslindes y amojonamientos practicados en las vías pecuarias los años 1862 y 1904», y la de Titulcia (orden de 25-10-1962, BOPM de 24-11-1962) cita un expediente de señalamiento de servidumbre de vías pecuarias de 1862. Sugiere una campaña de deslindes en la zona en 1862 y otra hacia 1904; si alcanzó a los municipios del ámbito, sus expedientes estarían en los archivos de la tabla anterior. **No se cura como dato de ninguna vía del ámbito.**
+
+### Licencias
+
+- **BOCM**: su aviso legal (`https://www.bocm.es/aviso-legal`, leído el 2026-11-29) no publica condiciones de reutilización. Solo se guardan datos de cita, con procedencia de uso interno (`Redistribution.INTERNAL_ONLY`) y la licencia literal `BOCM_LICENSE`.
+- **BOPM**: la ficha de la publicación en la Biblioteca Digital de Madrid (`bib/554.do`) lo declara «Obra de dominio público» (Public Domain Mark 1.0). Aun así el dato se guarda de uso interno hasta #399.
+- **BOE** (clasificaciones): las condiciones de reutilización del BOE, como en #283.
 
 ## Cartografía vectorial en Shapefile (Catastro, historia #299)
 
