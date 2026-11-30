@@ -414,7 +414,13 @@ def test_ca7_fichero_real_17_vias_y_20_anchuras() -> None:
     entran como anchura. Los nombres de personas que aparecen en las páginas del BOE no
     entran en ningún campo (el conjunto de nombres de vía es exactamente el de las tablas de
     `REGISTRY.md`)."""
-    assert sorted(p.name for p in CURATED.iterdir()) == ["28052", "28170", "28180"]
+    # Desde #390 hay municipios con solo `estado_juridico.json` (Colmenar, 28043): se cuentan
+    # los que tienen `anchuras.json`, que es lo que vigila este criterio.
+    assert sorted(p.parent.name for p in CURATED.glob("*/anchuras.json")) == [
+        "28052",
+        "28170",
+        "28180",
+    ]
     catalogs = {code: _real_catalog(code) for code in ("28052", "28170", "28180")}
     per_order: dict[tuple[str, str], tuple[int, int]] = {}
     names: dict[tuple[str, str], set[str]] = {}

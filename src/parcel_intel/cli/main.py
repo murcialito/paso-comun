@@ -42,6 +42,7 @@ from parcel_intel.adapters.curated_candidates import (
     CuratedYearObservationFiles,
 )
 from parcel_intel.adapters.curated_historic import CuratedHistoricFiles
+from parcel_intel.adapters.curated_legal_status import CuratedLegalStatusCatalog
 from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
 from parcel_intel.adapters.cut_candidate_files import (
     GeoJsonCutCandidateReader,
@@ -159,6 +160,10 @@ from parcel_intel.adapters.validation_cases.congelacion import (
 )
 from parcel_intel.adapters.width_signal_files import GeoJsonWidthSignalWriter
 from parcel_intel.application.assess_built_zones import AssessBuiltZonesUseCase
+from parcel_intel.application.associate_legal_statuses import (
+    AssociateLegalStatusesUseCase,
+    MunicipalLegalStatusFailure,
+)
 from parcel_intel.application.associate_legal_widths import (
     AssociateLegalWidthsUseCase,
     MunicipalLegalWidthFailure,
@@ -277,6 +282,14 @@ from parcel_intel.domain.georeferencing import (
     WorkingImage,
     occupied_quadrants,
     thresholds_m,
+)
+from parcel_intel.domain.legal_status import (
+    TRAIL_LEGAL_STATES,
+    LegalStatusMatch,
+    LegalStatusUnitRef,
+    MunicipalLegalStatusReport,
+    cite_legal_act,
+    describe_legal_status,
 )
 from parcel_intel.domain.legal_width import (
     LegalWidthMatch,
@@ -637,6 +650,79 @@ def _anchuras_legales(args: argparse.Namespace) -> int:
             failed = True
             continue
         print(_format_legal_width_report(result))
+    return 1 if failed else 0
+
+
+def _format_legal_status_unit(unit: LegalStatusUnitRef) -> str:
+    section = "-" if unit.section is None else str(unit.section)
+    return f"«{unit.name}» tramo={section}"
+
+
+def _format_legal_status_match(match: LegalStatusMatch) -> list[str]:
+    section = "-" if match.section is None else str(match.section)
+    head = (
+        f"  tramo CD_VP={match.trail_code} tipo={match.trail_type} «{match.idem_name}» "
+        f"tramo={section}: {match.outcome}"
+    )
+    text = describe_legal_status(match.state, match.acts)
+    if match.outcome == "casada":
+        assert match.unit is not None
+        lines = [f"{head} con {_format_legal_status_unit(match.unit)}: {match.state}: {text}"]
+        lines.extend(f"    acto {cite_legal_act(act)}" for act in match.acts)
+        return lines
+    return [f"{head} ({match.reason}): {match.state}: {text}"]
+
+
+def _format_legal_status_report(report: MunicipalLegalStatusReport) -> str:
+    lines = [
+        f"{report.municipality_code} {report.municipality_name}",
+        f"  fichero: {'sí' if report.has_file else 'no'}",
+        "  " + " ".join(f"{state}={report.count_state(state)}" for state in TRAIL_LEGAL_STATES),
+        f"  casada={report.count('casada')} ambigua={report.count('ambigua')} "
+        f"sin_casar={report.count('sin_casar')} huerfana={len(report.orphans)} "
+        f"otros_municipios={report.other_municipality_trails}",
+    ]
+    for match in report.matches:
+        lines.extend(_format_legal_status_match(match))
+    lines.extend(f"  huerfana {_format_legal_status_unit(unit)}" for unit in report.orphans)
+    return "\n".join(lines)
+
+
+def _estado_juridico_vias(args: argparse.Namespace) -> int:
+    """Historia #390 (ADR 0082): asocia el estado jurídico curado con los tramos de la IDEM
+    y solo imprime. No escribe nada (ni en `site/` ni en `data/derived/`); sin LLM."""
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    try:
+        layers = build_municipal_layers(args.cache, args.sin_red)
+    except (
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        IncompleteWfsResponseError,
+        ClippedGeometryHasHolesError,
+        RawCacheMissError,
+        RawCacheCorruptError,
+    ) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    except requests.RequestException as error:
+        print(f"Error de red: {error}", file=sys.stderr)
+        return 1
+    use_case = AssociateLegalStatusesUseCase(
+        CuratedLegalStatusCatalog(args.curated), CuratedLegalWidthCatalog(args.curated)
+    )
+    failed = False
+    for result in use_case.execute(layers, codes):
+        if isinstance(result, MunicipalLegalStatusFailure):
+            code = result.municipality_code
+            prefix = "FALLO" if code is None else f"FALLO {code}"
+            print(f"{prefix}: {result.reason}", file=sys.stderr)
+            failed = True
+            continue
+        print(_format_legal_status_report(result))
     return 1 if failed else 0
 
 
@@ -3954,6 +4040,34 @@ def _build_parser() -> argparse.ArgumentParser:
         "--sin-red", action="store_true", help="Solo desde la caché cruda de IGN e IDEM"
     )
     anchuras_parser.set_defaults(func=_anchuras_legales)
+
+    estado_parser = subparsers.add_parser(
+        "estado-juridico-vias",
+        help="Asocia el estado jurídico curado (clasificación, deslinde, amojonamiento) con "
+        "los tramos de vías pecuarias de la IDEM y lo imprime; no escribe nada",
+    )
+    estado_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible); uno fuera del ámbito falla ese municipio",
+    )
+    estado_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    estado_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/vias_pecuarias"),
+        help="Directorio del dato curado <ine>/estado_juridico.json y <ine>/anchuras.json",
+    )
+    estado_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    estado_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo desde la caché cruda de IGN e IDEM"
+    )
+    estado_parser.set_defaults(func=_estado_juridico_vias)
 
     ocupacion_parser = subparsers.add_parser(
         "ocupacion-franja",

@@ -367,6 +367,19 @@ class LegalWidthCatalogFileError(Exception):
         self.detail = detail
 
 
+class LegalStatusCatalogFileError(Exception):
+    """El fichero de estado jurídico de un municipio
+    (`curated/vias_pecuarias/<ine>/estado_juridico.json`) existe y no cumple el formato --
+    historia #390, ADR 0082. Se rechaza entero; no equivale a «sin datos» (`None`). El
+    detalle nombra el campo y la posición («disposición 2», «vía 1, acto 3»); nunca el
+    valor rechazado."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Fichero de estado jurídico no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
 class CandidateInventoryFileError(Exception):
     """El fichero de códigos de inventario (`curated/candidatos/<ine>/inventario.json`)
     no cumple el formato -- historia #288, ADR 0047. Se rechaza entero. El detalle
