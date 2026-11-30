@@ -1,0 +1,394 @@
+{
+ "crs": {
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::25830"
+  },
+  "type": "name"
+ },
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       460000.0,
+       4436000.0
+      ],
+      [
+       460100.0,
+       4436000.0
+      ]
+     ],
+     [
+      [
+       460130.0,
+       4436000.0
+      ],
+      [
+       460190.0,
+       4436000.0
+      ]
+     ]
+    ],
+    "type": "MultiLineString"
+   },
+   "id": "a1a1a1a1a1a1a1a1",
+   "properties": {
+    "confianza": 0.691,
+    "criterio": "discrepancia_trazados@1",
+    "evidencia": [
+     {
+      "medida": "longitud_m",
+      "unidad": "m",
+      "valor": 160.0
+     },
+     {
+      "medida": "radio_busqueda_m",
+      "unidad": "m",
+      "valor": 25.0
+     }
+    ],
+    "fecha_dato_b": "2024-05-01",
+    "fuente_a": "via_pecuaria_oficial",
+    "fuente_b": "ign_red_transporte",
+    "medidas": {
+     "longitud_m": 160.0,
+     "radio_busqueda_m": 25.0
+    },
+    "procedencia_b": {
+     "fecha_descarga": "2026-11-26",
+     "fuente": "ign_roadlink (sintético)",
+     "licencia": "licencia sintética",
+     "redistribucion": "publicable",
+     "url": "https://example.invalid/ign"
+    },
+    "tipo": "AUSENTE_EN_FUENTE",
+    "trazados": [
+     {
+      "fecha_dato": null,
+      "fuente": "via_pecuaria_oficial",
+      "geometria": {
+       "coordinates": [
+        [
+         [
+          460000.0,
+          4436000.0
+         ],
+         [
+          460100.0,
+          4436000.0
+         ]
+        ],
+        [
+         [
+          460130.0,
+          4436000.0
+         ],
+         [
+          460190.0,
+          4436000.0
+         ]
+        ]
+       ],
+       "type": "MultiLineString"
+      },
+      "id": "VP-BO-1",
+      "lado": "A",
+      "procedencia": {
+       "fecha_descarga": "2026-11-26",
+       "fuente": "idem_vias_pecuarias (sintético)",
+       "licencia": "licencia sintética",
+       "redistribucion": "publicable",
+       "url": "https://example.invalid/idem"
+      }
+     }
+    ],
+    "zona_omitida_por_licencia": false
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      460000.0,
+      4437000.0
+     ],
+     [
+      460120.0,
+      4437000.0
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "b2b2b2b2b2b2b2b2",
+   "properties": {
+    "confianza": 0.691,
+    "criterio": "discrepancia_trazados@1",
+    "evidencia": [
+     {
+      "medida": "longitud_m",
+      "unidad": "m",
+      "valor": 120.0
+     },
+     {
+      "medida": "radio_busqueda_m",
+      "unidad": "m",
+      "valor": 25.0
+     }
+    ],
+    "fecha_dato_b": "2024-05-01",
+    "fuente_a": "catastro_vt",
+    "fuente_b": "ign_red_transporte",
+    "medidas": {
+     "longitud_m": 120.0,
+     "radio_busqueda_m": 25.0
+    },
+    "procedencia_b": {
+     "fecha_descarga": "2026-11-26",
+     "fuente": "ign_roadlink (sintético)",
+     "licencia": "licencia sintética",
+     "redistribucion": "publicable",
+     "url": "https://example.invalid/ign"
+    },
+    "tipo": "AUSENTE_EN_FUENTE",
+    "trazados": [
+     {
+      "fecha_dato": "2026-11-01",
+      "fuente": "catastro_vt",
+      "geometria": {
+       "coordinates": [
+        [
+         460000.0,
+         4437000.0
+        ],
+        [
+         460120.0,
+         4437000.0
+        ]
+       ],
+       "type": "LineString"
+      },
+      "id": "99999A00109101",
+      "lado": "A",
+      "procedencia": {
+       "fecha_descarga": "2026-11-26",
+       "fuente": "catastro_wfs_cp (sintético)",
+       "licencia": "licencia sintética",
+       "redistribucion": "solo_uso_interno",
+       "url": "https://example.invalid/catastro"
+      }
+     }
+    ],
+    "zona_omitida_por_licencia": false
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      460000.0,
+      4438000.0
+     ],
+     [
+      460150.0,
+      4438000.0
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "c3c3c3c3c3c3c3c3",
+   "properties": {
+    "confianza": 0.691,
+    "criterio": "discrepancia_trazados@1",
+    "evidencia": [
+     {
+      "medida": "longitud_m",
+      "unidad": "m",
+      "valor": 150.0
+     },
+     {
+      "medida": "radio_busqueda_m",
+      "unidad": "m",
+      "valor": 25.0
+     }
+    ],
+    "fecha_dato_b": "2024-05-01",
+    "fuente_a": "via_pecuaria_oficial",
+    "fuente_b": "ign_red_transporte",
+    "medidas": {
+     "longitud_m": 150.0,
+     "radio_busqueda_m": 25.0
+    },
+    "procedencia_b": {
+     "fecha_descarga": "2026-11-26",
+     "fuente": "ign_roadlink (sintético)",
+     "licencia": "licencia sintética",
+     "redistribucion": "publicable",
+     "url": "https://example.invalid/ign"
+    },
+    "tipo": "AUSENTE_EN_FUENTE",
+    "trazados": [
+     {
+      "fecha_dato": null,
+      "fuente": "via_pecuaria_oficial",
+      "geometria": {
+       "coordinates": [
+        [
+         460000.0,
+         4438000.0
+        ],
+        [
+         460150.0,
+         4438000.0
+        ]
+       ],
+       "type": "LineString"
+      },
+      "id": "VP-BO-3",
+      "lado": "A",
+      "procedencia": {
+       "fecha_descarga": "2026-11-26",
+       "fuente": "idem_vias_pecuarias (sintético)",
+       "licencia": "licencia sintética",
+       "redistribucion": "publicable",
+       "url": "https://example.invalid/idem"
+      }
+     }
+    ],
+    "zona_omitida_por_licencia": false
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      460000.0,
+      4439000.0
+     ],
+     [
+      460090.0,
+      4439000.0
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "d4d4d4d4d4d4d4d4",
+   "properties": {
+    "confianza": 0.691,
+    "criterio": "discrepancia_trazados@1",
+    "evidencia": [
+     {
+      "medida": "longitud_m",
+      "unidad": "m",
+      "valor": 90.0
+     },
+     {
+      "medida": "radio_busqueda_m",
+      "unidad": "m",
+      "valor": 25.0
+     }
+    ],
+    "fecha_dato_b": "2024-05-01",
+    "fuente_a": "via_pecuaria_oficial",
+    "fuente_b": "ign_red_transporte",
+    "medidas": {
+     "longitud_m": 90.0,
+     "radio_busqueda_m": 25.0
+    },
+    "procedencia_b": {
+     "fecha_descarga": "2026-11-26",
+     "fuente": "ign_roadlink (sintético)",
+     "licencia": "licencia sintética",
+     "redistribucion": "publicable",
+     "url": "https://example.invalid/ign"
+    },
+    "tipo": "AUSENTE_EN_FUENTE",
+    "trazados": [
+     {
+      "fecha_dato": null,
+      "fuente": "via_pecuaria_oficial",
+      "geometria": {
+       "coordinates": [
+        [
+         460000.0,
+         4439000.0
+        ],
+        [
+         460090.0,
+         4439000.0
+        ]
+       ],
+       "type": "LineString"
+      },
+      "id": "VP-BO-4",
+      "lado": "A",
+      "procedencia": {
+       "fecha_descarga": "2026-11-26",
+       "fuente": "idem_vias_pecuarias (sintético)",
+       "licencia": "licencia sintética",
+       "redistribucion": "publicable",
+       "url": "https://example.invalid/idem"
+      }
+     }
+    ],
+    "zona_omitida_por_licencia": false
+   },
+   "type": "Feature"
+  }
+ ],
+ "properties": {
+  "aviso": "Indicios automáticos a verificar; no son un dictamen.",
+  "capas": [
+   {
+    "estado": "disponible",
+    "fuente": "catastro_vt",
+    "ids_sin_geometria": [],
+    "motivo_ausencia": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-26",
+     "fuente": "catastro_wfs_cp (sintético)",
+     "licencia": "licencia sintética",
+     "redistribucion": "solo_uso_interno",
+     "url": "https://example.invalid/catastro"
+    },
+    "trazados": 1
+   },
+   {
+    "estado": "disponible",
+    "fuente": "ign_red_transporte",
+    "ids_sin_geometria": [],
+    "motivo_ausencia": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-26",
+     "fuente": "ign_roadlink (sintético)",
+     "licencia": "licencia sintética",
+     "redistribucion": "publicable",
+     "url": "https://example.invalid/ign"
+    },
+    "trazados": 1
+   },
+   {
+    "estado": "disponible",
+    "fuente": "via_pecuaria_oficial",
+    "ids_sin_geometria": [],
+    "motivo_ausencia": null,
+    "procedencia": {
+     "fecha_descarga": "2026-11-26",
+     "fuente": "idem_vias_pecuarias (sintético)",
+     "licencia": "licencia sintética",
+     "redistribucion": "publicable",
+     "url": "https://example.invalid/idem"
+    },
+    "trazados": 3
+   }
+  ],
+  "criterio": "discrepancia_trazados@1",
+  "municipio": "28043",
+  "nombre_municipio": "Colmenar de Oreja",
+  "publicable": false
+ },
+ "type": "FeatureCollection"
+}

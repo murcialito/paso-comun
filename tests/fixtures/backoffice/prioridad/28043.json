@@ -1,0 +1,218 @@
+{
+  "tipo": "prioridad_red_interna",
+  "crs": "EPSG:25830",
+  "municipio": "28043",
+  "metodo": "prioridad_red/1",
+  "metodo_candidatos": "candidato_corte/1",
+  "estado": "calculada",
+  "motivo": null,
+  "pesos": {
+    "une_partes": 2,
+    "fondo_de_saco": 1
+  },
+  "capas": [
+    {
+      "fuente": "ign_red_transporte",
+      "trazados": 2,
+      "procedencia": {
+        "fuente": "ign_roadlink (sintético)",
+        "url": "https://example.invalid/ign",
+        "fecha_descarga": "2026-11-26",
+        "licencia": "licencia sintética",
+        "redistribucion": "publicable"
+      }
+    },
+    {
+      "fuente": "via_pecuaria_oficial",
+      "trazados": 3,
+      "procedencia": {
+        "fuente": "idem_vias_pecuarias (sintético)",
+        "url": "https://example.invalid/idem",
+        "fecha_descarga": "2026-11-26",
+        "licencia": "licencia sintética",
+        "redistribucion": "publicable"
+      }
+    }
+  ],
+  "procedencia_limite": {
+    "fuente": "ign_roadlink (sintético)",
+    "url": "https://example.invalid/ign",
+    "fecha_descarga": "2026-11-26",
+    "licencia": "licencia sintética",
+    "redistribucion": "publicable"
+  },
+  "prioridades": [
+    {
+      "candidate_id": "86222d6687cc556a",
+      "estado": "calculada",
+      "resultado": "une_partes",
+      "puntuacion": 3,
+      "pesos_aplicados": [
+        {
+          "clave": "une_partes",
+          "peso": 2,
+          "veces": 1
+        },
+        {
+          "clave": "fondo_de_saco",
+          "peso": 1,
+          "veces": 1
+        }
+      ],
+      "parte_principal_m": 900.0,
+      "partes_aisladas": [
+        {
+          "longitud_m": 320.0,
+          "tiene_salida": false,
+          "fondo_de_saco": true,
+          "tramos": [
+            {
+              "fuente": "ign_red_transporte",
+              "id": "IGN-BO-AISLADO"
+            }
+          ],
+          "nodos": [
+            [
+              460005.0,
+              4436005.0
+            ]
+          ]
+        }
+      ],
+      "partes_descartadas": 0,
+      "evidencia": [
+        {
+          "medida": "distancia_bloqueo_m",
+          "valor": 5.0,
+          "unidad": "m"
+        },
+        {
+          "medida": "pieza_m",
+          "valor": 5.0,
+          "unidad": "m"
+        },
+        {
+          "medida": "parte_minima_m",
+          "valor": 25.0,
+          "unidad": "m"
+        },
+        {
+          "medida": "longitud_tramo_m",
+          "valor": 160.0,
+          "unidad": "m"
+        },
+        {
+          "medida": "longitud_aislada_m",
+          "valor": 320.0,
+          "unidad": "m"
+        }
+      ],
+      "motivo": null
+    },
+    {
+      "candidate_id": "9c56850443fa6b27",
+      "estado": "calculada",
+      "resultado": "une_partes",
+      "puntuacion": 3,
+      "pesos_aplicados": [
+        {
+          "clave": "une_partes",
+          "peso": 2,
+          "veces": 1
+        },
+        {
+          "clave": "fondo_de_saco",
+          "peso": 1,
+          "veces": 1
+        }
+      ],
+      "parte_principal_m": 900.0,
+      "partes_aisladas": [
+        {
+          "longitud_m": 320.0,
+          "tiene_salida": false,
+          "fondo_de_saco": true,
+          "tramos": [
+            {
+              "fuente": "ign_red_transporte",
+              "id": "IGN-BO-AISLADO"
+            }
+          ],
+          "nodos": [
+            [
+              460005.0,
+              4436005.0
+            ]
+          ]
+        }
+      ],
+      "partes_descartadas": 0,
+      "evidencia": [
+        {
+          "medida": "distancia_bloqueo_m",
+          "valor": 5.0,
+          "unidad": "m"
+        },
+        {
+          "medida": "pieza_m",
+          "valor": 5.0,
+          "unidad": "m"
+        },
+        {
+          "medida": "parte_minima_m",
+          "valor": 25.0,
+          "unidad": "m"
+        },
+        {
+          "medida": "longitud_tramo_m",
+          "valor": 90.0,
+          "unidad": "m"
+        },
+        {
+          "medida": "longitud_aislada_m",
+          "valor": 320.0,
+          "unidad": "m"
+        }
+      ],
+      "motivo": null
+    },
+    {
+      "candidate_id": "d4130b427bc790b8",
+      "estado": "calculada",
+      "resultado": "alternativa",
+      "puntuacion": 0,
+      "pesos_aplicados": [],
+      "parte_principal_m": null,
+      "partes_aisladas": [],
+      "partes_descartadas": 0,
+      "evidencia": [
+        {
+          "medida": "distancia_bloqueo_m",
+          "valor": 5.0,
+          "unidad": "m"
+        },
+        {
+          "medida": "pieza_m",
+          "valor": 5.0,
+          "unidad": "m"
+        },
+        {
+          "medida": "parte_minima_m",
+          "valor": 25.0,
+          "unidad": "m"
+        },
+        {
+          "medida": "longitud_tramo_m",
+          "valor": 120.0,
+          "unidad": "m"
+        },
+        {
+          "medida": "longitud_aislada_m",
+          "valor": 0.0,
+          "unidad": "m"
+        }
+      ],
+      "motivo": null
+    }
+  ]
+}

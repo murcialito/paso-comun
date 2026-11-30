@@ -36,6 +36,7 @@ Son las que convierten en norma las decisiones del ADR 0056:
 - **Independencia**: no se aceptan fondos de quien tenga interés directo en un tramo señalado, y ningún financiador puede influir en el método ni en los resultados.
 - **Transparencia**: las cuentas anuales se publican con cada ingreso y gasto. No se aceptan ingresos que no se puedan publicar.
 - **Privacidad**: la asociación no trata datos de titularidad de fincas ni publica nombres de propietarios.
+- **Confidencialidad y uso de datos con licencia**: los socios pueden acceder a los datos con licencia de la asociación solo para sus fines, sin redistribuirlos ni publicarlos, y pierden el acceso al darse de baja. El acceso es por persona concreta dada de alta, con registro de quién accede, también cuando el socio es otra asociación: cada persona de esa asociación que acceda se da de alta por separado y acepta la norma interna de uso de datos.
 - **Disolución**: el patrimonio restante pasa a otra entidad sin ánimo de lucro con fines parecidos, nunca a los socios.
 
 ## Obligaciones una vez constituida

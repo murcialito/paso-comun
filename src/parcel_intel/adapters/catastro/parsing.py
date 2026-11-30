@@ -153,6 +153,62 @@ def parse_wfs_zoning_collection(xml_bytes: bytes) -> RawZoningCollection:
     }
 
 
+class RawConstruction(TypedDict):
+    rings: tuple[Ring, ...]
+    floors_above_ground: int | None
+    """Solo se lee en `BuildingPart` (`numberOfFloorsAboveGround`); `None` en los demás
+    tipos y si falta o no es un entero."""
+
+
+class RawConstructionCollection(TypedDict):
+    number_matched: int | None
+    number_returned: int | None
+    exception_text: str | None
+    constructions: list[RawConstruction]
+
+
+def _floors_above_ground(feature: ET.Element) -> int | None:
+    for child in feature.iter():
+        if _local_name(child.tag) == "numberOfFloorsAboveGround":
+            return _optional_int(child.text)
+    return None
+
+
+def parse_wfs_construction_collection(
+    xml_bytes: bytes, local_name: str
+) -> RawConstructionCollection:
+    """`GetFeature` del WFS de edificios (historia #414): los anillos EXTERIORES de cada
+    elemento de nombre local `local_name` (`Building`, `OtherConstruction`, `BuildingPart`;
+    Catastro responde con prefijo `bu-ext2d:`, REGISTRY.md), con los contadores si vienen
+    (`wfsBU.aspx` no los trae) y, si el servicio respondió con un `ExceptionReport`, su texto.
+    Lista blanca (lección de #220): nunca lee `gml:id`, referencia, superficie, año ni ningún
+    otro campo; de una `BuildingPart`, además, solo `numberOfFloorsAboveGround`."""
+    root = ET.fromstring(xml_bytes)
+    if _local_name(root.tag) == "ExceptionReport":
+        text = " ".join(t.strip() for t in root.itertext() if t.strip())
+        return {
+            "number_matched": None,
+            "number_returned": None,
+            "exception_text": text or "ExceptionReport",
+            "constructions": [],
+        }
+    read_floors = local_name == "BuildingPart"
+    constructions: list[RawConstruction] = [
+        {
+            "rings": _exterior_rings_from_feature(feature),
+            "floors_above_ground": _floors_above_ground(feature) if read_floors else None,
+        }
+        for feature in root.iter()
+        if _local_name(feature.tag) == local_name
+    ]
+    return {
+        "number_matched": _optional_int(root.get("numberMatched")),
+        "number_returned": _optional_int(root.get("numberReturned")),
+        "exception_text": None,
+        "constructions": constructions,
+    }
+
+
 def parse_wfs_parcels(xml_bytes: bytes) -> list[RawParcel]:
     """Parsea un `GetFeature` de `cp:CadastralParcel` a una lista de dicts planos
     (solo anillos exteriores)."""

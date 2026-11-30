@@ -1,0 +1,26 @@
+{
+  "formato": "hoja_renovacion@1",
+  "unit_id": "99999-2R-GIRO180",
+  "municipio_ine": "99999",
+  "producto": "2R",
+  "poligono": 1,
+  "hoja": "GIRO180",
+  "pdf": "hoja_giro_180.pdf",
+  "pdf_sha256": "4a50d448b03b362db8ddafa26ef84d2f0d2da136051561e50ff259eccfe0466a",
+  "imagen_sha256": "42704617fe4dd0f47bbeae24f2c08cf2da3938a7c6a9e5ce42983d951c32f1a0",
+  "imagen_ancho_px": 3200,
+  "imagen_alto_px": 2400,
+  "procedencia": "sintetica.procedencia.json",
+  "fecha_acceso": "2026-11-29",
+  "escala": 5000,
+  "crs_declarado": "EPSG:23030",
+  "paso_rejilla_m": 500,
+  "deteccion": {
+    "radio_ancla_px": 60,
+    "radio_busqueda_px": 25,
+    "brazo_px": 24,
+    "puntuacion_minima": 0.5
+  },
+  "encajado_por": "fixture-sintetica",
+  "encajado_en": "2026-11-29T10:00:00+01:00"
+}

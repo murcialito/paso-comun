@@ -1,0 +1,373 @@
+{
+ "crs": {
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::25830"
+  },
+  "type": "name"
+ },
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       460000.0,
+       4436000.0
+      ],
+      [
+       460100.0,
+       4436000.0
+      ]
+     ],
+     [
+      [
+       460130.0,
+       4436000.0
+      ],
+      [
+       460190.0,
+       4436000.0
+      ]
+     ]
+    ],
+    "type": "MultiLineString"
+   },
+   "id": "86222d6687cc556a",
+   "properties": {
+    "candidate_id": "86222d6687cc556a",
+    "condiciones": [
+     "dentro_de_cierre"
+    ],
+    "confianza": 0.45,
+    "evidencia": [
+     {
+      "medida": "longitud_tramo_m",
+      "unidad": "m",
+      "valor": 160.0
+     },
+     {
+      "medida": "longitud_base_m",
+      "unidad": "m",
+      "valor": 160.0
+     },
+     {
+      "medida": "confianza_base",
+      "unidad": "fraccion",
+      "valor": 0.9
+     }
+    ],
+    "metodo": "candidato_corte@1",
+    "municipality_code": "28043",
+    "registros_base": [
+     "a1a1a1a1a1a1a1a1"
+    ],
+    "senales": [
+     {
+      "fraccion_apoyo": 0.7,
+      "fraccion_sin_dato": 0.0,
+      "procedencia": [
+       {
+        "fecha_descarga": "2026-11-26",
+        "fuente": "catastro_wfs_cp (sintético)",
+        "licencia": "licencia sintética",
+        "redistribucion": "solo_uso_interno",
+        "url": "https://example.invalid/catastro"
+       }
+      ],
+      "senal": {
+       "condicion": "dentro_de_cierre",
+       "identificador": "parcela_no_camino",
+       "version": 1
+      }
+     }
+    ],
+    "trazado": {
+     "fecha_dato": null,
+     "fuente": "via_pecuaria_oficial",
+     "id": "VP-BO-1",
+     "procedencia": {
+      "fecha_descarga": "2026-11-26",
+      "fuente": "idem_vias_pecuarias (sintético)",
+      "licencia": "licencia sintética",
+      "redistribucion": "publicable",
+      "url": "https://example.invalid/idem"
+     }
+    }
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       460000.0,
+       4439000.0
+      ],
+      [
+       460090.0,
+       4439000.0
+      ]
+     ]
+    ],
+    "type": "MultiLineString"
+   },
+   "id": "9c56850443fa6b27",
+   "properties": {
+    "candidate_id": "9c56850443fa6b27",
+    "condiciones": [
+     "dentro_de_cierre"
+    ],
+    "confianza": 0.55,
+    "evidencia": [
+     {
+      "medida": "longitud_tramo_m",
+      "unidad": "m",
+      "valor": 90.0
+     },
+     {
+      "medida": "longitud_base_m",
+      "unidad": "m",
+      "valor": 90.0
+     },
+     {
+      "medida": "confianza_base",
+      "unidad": "fraccion",
+      "valor": 0.9
+     }
+    ],
+    "metodo": "candidato_corte@1",
+    "municipality_code": "28043",
+    "registros_base": [
+     "d4d4d4d4d4d4d4d4"
+    ],
+    "senales": [
+     {
+      "fraccion_apoyo": 0.9,
+      "fraccion_sin_dato": 0.0,
+      "procedencia": [
+       {
+        "fecha_descarga": "2026-11-26",
+        "fuente": "catastro_wfs_cp (sintético)",
+        "licencia": "licencia sintética",
+        "redistribucion": "solo_uso_interno",
+        "url": "https://example.invalid/catastro"
+       }
+      ],
+      "senal": {
+       "condicion": "dentro_de_cierre",
+       "identificador": "parcela_no_camino",
+       "version": 1
+      }
+     }
+    ],
+    "trazado": {
+     "fecha_dato": null,
+     "fuente": "via_pecuaria_oficial",
+     "id": "VP-BO-4",
+     "procedencia": {
+      "fecha_descarga": "2026-11-26",
+      "fuente": "idem_vias_pecuarias (sintético)",
+      "licencia": "licencia sintética",
+      "redistribucion": "publicable",
+      "url": "https://example.invalid/idem"
+     }
+    }
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       460000.0,
+       4437000.0
+      ],
+      [
+       460120.0,
+       4437000.0
+      ]
+     ]
+    ],
+    "type": "MultiLineString"
+   },
+   "id": "d4130b427bc790b8",
+   "properties": {
+    "candidate_id": "d4130b427bc790b8",
+    "condiciones": [
+     "dentro_de_cierre"
+    ],
+    "confianza": 0.4,
+    "evidencia": [
+     {
+      "medida": "longitud_tramo_m",
+      "unidad": "m",
+      "valor": 120.0
+     },
+     {
+      "medida": "longitud_base_m",
+      "unidad": "m",
+      "valor": 120.0
+     },
+     {
+      "medida": "confianza_base",
+      "unidad": "fraccion",
+      "valor": 0.9
+     }
+    ],
+    "metodo": "candidato_corte@1",
+    "municipality_code": "28043",
+    "registros_base": [
+     "b2b2b2b2b2b2b2b2"
+    ],
+    "senales": [
+     {
+      "fraccion_apoyo": 0.6,
+      "fraccion_sin_dato": 0.0,
+      "procedencia": [
+       {
+        "fecha_descarga": "2026-11-26",
+        "fuente": "catastro_wfs_cp (sintético)",
+        "licencia": "licencia sintética",
+        "redistribucion": "solo_uso_interno",
+        "url": "https://example.invalid/catastro"
+       }
+      ],
+      "senal": {
+       "condicion": "dentro_de_cierre",
+       "identificador": "parcela_no_camino",
+       "version": 1
+      }
+     }
+    ],
+    "trazado": {
+     "fecha_dato": "2026-11-01",
+     "fuente": "catastro_vt",
+     "id": "99999A00109101",
+     "procedencia": {
+      "fecha_descarga": "2026-11-26",
+      "fuente": "catastro_wfs_cp (sintético)",
+      "licencia": "licencia sintética",
+      "redistribucion": "solo_uso_interno",
+      "url": "https://example.invalid/catastro"
+     }
+    }
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       460000.0,
+       4438000.0
+      ],
+      [
+       460150.0,
+       4438000.0
+      ]
+     ]
+    ],
+    "type": "MultiLineString"
+   },
+   "id": "e0371ba6ffb5f340",
+   "properties": {
+    "candidate_id": "e0371ba6ffb5f340",
+    "condiciones": [
+     "dentro_de_cierre"
+    ],
+    "confianza": 0.95,
+    "evidencia": [
+     {
+      "medida": "longitud_tramo_m",
+      "unidad": "m",
+      "valor": 150.0
+     },
+     {
+      "medida": "longitud_base_m",
+      "unidad": "m",
+      "valor": 150.0
+     },
+     {
+      "medida": "confianza_base",
+      "unidad": "fraccion",
+      "valor": 0.9
+     }
+    ],
+    "metodo": "candidato_corte@1",
+    "municipality_code": "28043",
+    "registros_base": [
+     "c3c3c3c3c3c3c3c3"
+    ],
+    "senales": [
+     {
+      "fraccion_apoyo": 0.8,
+      "fraccion_sin_dato": 0.0,
+      "procedencia": [
+       {
+        "fecha_descarga": "2026-11-26",
+        "fuente": "catastro_wfs_cp (sintético)",
+        "licencia": "licencia sintética",
+        "redistribucion": "solo_uso_interno",
+        "url": "https://example.invalid/catastro"
+       }
+      ],
+      "senal": {
+       "condicion": "dentro_de_cierre",
+       "identificador": "parcela_no_camino",
+       "version": 1
+      }
+     }
+    ],
+    "trazado": {
+     "fecha_dato": null,
+     "fuente": "via_pecuaria_oficial",
+     "id": "VP-BO-3",
+     "procedencia": {
+      "fecha_descarga": "2026-11-26",
+      "fuente": "idem_vias_pecuarias (sintético)",
+      "licencia": "licencia sintética",
+      "redistribucion": "publicable",
+      "url": "https://example.invalid/idem"
+     }
+    }
+   },
+   "type": "Feature"
+  }
+ ],
+ "properties": {
+  "aviso": "Indicios automáticos a verificar; no son un dictamen. Fichero interno: no se publica.",
+  "criterio_discrepancias": "discrepancia_trazados@1",
+  "metodo": "candidato_corte@1",
+  "municipio": "28043",
+  "registros_base": [
+   "a1a1a1a1a1a1a1a1",
+   "b2b2b2b2b2b2b2b2",
+   "c3c3c3c3c3c3c3c3",
+   "d4d4d4d4d4d4d4d4"
+  ],
+  "senales": [
+   {
+    "estado": "ejecutada",
+    "motivo": null,
+    "procedencia": [
+     {
+      "fecha_descarga": "2026-11-26",
+      "fuente": "catastro_wfs_cp (sintético)",
+      "licencia": "licencia sintética",
+      "redistribucion": "solo_uso_interno",
+      "url": "https://example.invalid/catastro"
+     }
+    ],
+    "senal": {
+     "condicion": "dentro_de_cierre",
+     "identificador": "parcela_no_camino",
+     "version": 1
+    }
+   }
+  ]
+ },
+ "type": "FeatureCollection"
+}

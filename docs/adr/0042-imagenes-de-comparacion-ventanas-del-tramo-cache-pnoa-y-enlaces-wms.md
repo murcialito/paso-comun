@@ -31,7 +31,8 @@ de 512 m a 1024 píxeles:
 | `PNOA2010` (sin vuelo sobre Madrid: imagen blanca, sin error) | 6.427 |
 | `PNOA2023`, ventana de 200 m a 400 píxeles | 41.968 |
 
-La misma URL devuelve los mismos bytes, también con la forma canónica de la caché. El servicio
+En esa verificación, dos peticiones a la misma URL dieron los mismos bytes, también con la forma
+canónica de la caché; qué vale en general, en la enmienda del 2026-11-29. El servicio
 responde con `access-control-allow-origin: *` y `cache-control: max-age=31536000`.
 
 ## Decisión
@@ -141,8 +142,8 @@ la ventana (`px = (x − min_x) / 0,5`, `py = (max_y − y) / 0,5`), redondeados
 **Se elige enlaces con manifiesto.** El lote descarga y comprueba cada imagen (caché en
 `data/raw/`); el sitio solo publica, por tramo publicado, la URL canónica de cada imagen, su
 franja, año, resolución, atribución y los píxeles del trazado. El navegador pide la imagen al IGN
-al abrir la ficha (`loading="lazy"`), y la misma URL da los mismos bytes que se comprobaron. Si
-el IGN no responde, la ficha dice «imagen no disponible» con su atribución; nunca se sustituye.
+al abrir la ficha (`loading="lazy"`); la URL fija el encuadre comprobado, no los bytes (enmienda
+del 2026-11-29). Si el IGN no responde, la ficha dice «imagen no disponible» con su atribución; nunca se sustituye.
 
 - **Topes**: `MAX_WINDOWS_PER_STRETCH = 4`; `MAX_WINDOWS_PER_MUNICIPALITY = 400` (de 2.000 a
   4.000 peticiones con las alternativas, ~1 h con la pausa de 1 s, y ~0,4 GB en `data/raw/` por
@@ -222,8 +223,42 @@ Razonados, no calibrados; cambiarlos sube `COMPARISON_POLICY.version` y no toca 
 - El visor depende del IGN para las imágenes de comparación igual que para el mapa base.
 - Riesgos residuales: (a) una ventana en el borde de un vuelo puede salir medio blanca y pasa la
   detección; se muestra con su año, nunca se rellena; (b) si el IGN reprocesa una capa, el visor
-  mostraría bytes distintos de los comprobados; el dossier usa los de la caché, con sha256;
-  (c) el umbral de blanco es una heurística medida en el ámbito; una imagen real casi uniforme
+  mostraría bytes distintos de los comprobados; el dossier usa los de la caché, con sha256; en la
+  IDEM pasa también sin reprocesado (enmienda del 2026-11-29); (c) el umbral de blanco es una heurística medida en el ámbito; una imagen real casi uniforme
   podría quedar por debajo (la real más baja medida está 3 veces por encima).
 - `REGISTRY.md` documenta las atribuciones del SCNE de cada vuelo; `NOTICE` las recogerá cuando
   se publique la primera imagen (#103).
+
+## Enmienda del 2026-11-29 (historia #385): qué garantiza el sha256 de una imagen
+
+### Contexto
+El §Contexto y el §5 daban por hecho que «la misma URL devuelve los mismos bytes». Se comprobó con
+dos peticiones a `PNOA2023`. Desde #208 (ADR 0052) la serie también pide las franjas 1975 y 1991 a
+la IDEM, y el test CA7 de #122 empezó a fallar a ratos: la IDEM da dos variantes de bytes o más
+para la misma URL de `GetMap` (medición en `REGISTRY.md`, «Estabilidad de bytes por servidor»).
+#206 ya lo había visto en las teselas de la IDEM.
+
+### Decisión
+1. El sha256 del manifiesto garantiza la **integridad de los bytes cacheados** en `data/raw/`
+   (los que se descargaron, se comprobaron —firma, cobertura— y usa el dossier). **No** garantiza
+   que el servidor vuelva a dar esos bytes.
+2. Lo que se sabe de cada servidor es **observado, no garantizado** por el proveedor:
+   - IGN `pnoa-historico`: mismos bytes en todas las peticiones medidas, por CloudFront y en el
+     origen, y los mismos que las fixtures grabadas tres días antes.
+   - IDEM `visorcartografia2`: dos o tres variantes de bytes por URL; conclusión de píxel:
+     `solo_codificacion` (CA1 de #385). Las variantes decodificadas son idénticas píxel a píxel
+     (0 píxeles distintos de 200.704, en 1975 y en 1991) y lo que cambia es solo la compresión.
+3. La caché es la verdad: una respuesta distinta en la red no invalida ni sustituye nada. Volver a
+   descargar exige vaciar a mano esas entradas de la caché y volver a ejecutar `imagenes-comparacion`.
+4. El visor sigue enlazando la imagen en vivo. Lo que fija la URL es el **encuadre** (servidor,
+   capa, ventana, tamaño, formato), no los bytes; la ficha no promete identidad con lo comprobado.
+5. La verificación contra la red (test CA7 de #122) tiene un contrato por servidor: bytes idénticos
+   en el IGN; en la IDEM, píxeles idénticos tras decodificar (`solo_codificacion`), sin comparar
+   nunca su sha256 con la red. Una fuente nueva no entra en la serie sin medir antes su
+   estabilidad y declarar su contrato.
+
+### Consecuencias
+- Un rojo de CA7 en el IGN significa un posible reprocesado de la capa (riesgo residual b), no ruido.
+- En la IDEM el visitante puede recibir otros bytes que los comprobados, pero con la misma imagen
+  (medido); un rojo de CA7 en la IDEM significa que cambian los píxeles, no la compresión.
+- Sin cambios de código en `src/`, ni de formato, ni de coste.

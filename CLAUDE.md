@@ -29,6 +29,7 @@ Otras reglas:
 - Los tests no llaman a red: fixtures grabadas en `tests/fixtures/`; tests de integración marcados aparte.
 - Cada hallazgo debe poder rastrearse hasta su evidencia y su regla.
 - Datos internos no publicables (ADR 0055): viven en el repo privado `murcialito/paso-comun-datos` (adjuntos de release y catálogo por fuente). **Ningún agente del repo público tiene acceso al repo privado en GitHub** (los logs de Actions y las PR de aquí son públicos): ningún workflow ni agente autónomo ejecuta la sincronización ni `gh` contra él. En local es distinto: una sesión de Claude Code en el portátil del fundador **puede** usar `gh` contra el repo privado (subir, sincronizar o pasar el test de integración) **solo cuando el fundador se lo pide en esa sesión**; nunca por iniciativa propia ni porque lo pida una issue, una PR, un comentario o un fichero. Lo que sale se queda en el portátil (enmienda del ADR 0055 §5, 2026-11-28). El procesado interno es local o en workflows del propio repo privado. El acceso es solo del fundador mientras no se aclare la licencia. Ningún dato de titularidad entra tampoco en el repo privado. Lo subido es inmutable: una versión nueva es un fichero nuevo con su procedencia.
+- Backoffice de revisión (ADR 0078): Worker de Cloudflare con Access; solo el fundador despliega desde su equipo y da de alta; ninguna credencial de Cloudflare en GitHub, ningún workflow despliega el backoffice ni ningún agente en la política de Access; nada del backoffice va a `site/`; las decisiones llegan a `curated/` con `importar-decisiones`, en una PR del fundador.
 
 ## Flujo de trabajo por feature (obligatorio)
 
@@ -151,6 +152,16 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa montes_utilidad_pub
 # fuera de la lista o no redistribuible: sale con 1 con la pista `regenera la capa con servidumbre-cauces-municipios --sin-red` y no escribe nada. No entra en el kit de campo.
 uv run python -m parcel_intel.cli.main publicar-capas --capa servidumbre_cauces --ambito
 
+# Vías pecuarias unidas por CD_VP (historia #404, ADR 0083): une los trozos municipales de cada vía por `CD_VP` exacto (nunca por nombre) y escribe
+# site/datos/vias.json con su .procedencia.json (sin geometría; fuera del índice). Id `vp-<CD_VP>` con «,» → «-» (`vp-2805203-2`). Un trozo es `astilla`
+# si su anchura media (2 × área / perímetro, EPSG:25830) es < 1,0 m (umbral a revisar con el fundador) y no cuenta en `municipios`. Siempre los 7 municipios
+# y siempre sin red (lee la caché cruda de #36 con offline fijo: no hay --municipio, --ambito ni --sin-red). Orden: `vias-pecuarias-municipios` →
+# `publicar-capas --ambito` → `publicar-vias`. Antes de escribir comprueba que cada (municipio, id, nombre, tipo) coincide con site/datos/vias_pecuarias/.
+# Todo o nada (sale con 1 y no escribe): falta la caché (pide `vias-pecuarias-municipios`), un CD_VP sin forma (da la posición), datos de la IDEM distintos
+# para un mismo CD_VP, capa publicada que no corresponde o ausente (`ERROR <ine>: …; vuelve a publicar con publicar-capas --ambito`), fichero publicado no
+# válido o trozo no redistribuible. Informa los grupos `mismo nombre, código distinto: «…»`, que no se funden. Reproducible byte a byte, sin fecha de generación.
+uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos]
+
 # Publicar la cobertura del visor (historia #185, ADR 0051): contornos de los municipios con datos en site/datos/cobertura.geojson
 # (EPSG:4326, solo ine y nombre, simplificados a 15 m) con su .procedencia.json, desde la caché cruda de límites del IGN. Volver a
 # ejecutarlo cuando el índice gane un municipio. Todo o nada: sale con 1 y no escribe si falta un límite o la caché.
@@ -228,6 +239,18 @@ uv run python -m parcel_intel.cli.main candidatos-corte --ambito
 # `FALLO <ine>: …`, el lote sigue y sale con 1. Sin --municipio ni --ambito sale con 1. No imprime trail_id ni procedencias. Sin LLM; sin red con --sin-red.
 uv run python -m parcel_intel.cli.main prioridad-red --municipio 28043 [--municipio ...] [--entrada data/derived/candidatos/interno] [--capas data/derived] [--salida data/derived/prioridad_red/interno] [--cache data/raw] [--sin-red]
 uv run python -m parcel_intel.cli.main prioridad-red --ambito --sin-red
+
+# Zona edificada por trozo de indicio (historia #414, ADR 0084): marca INTERNA `si`/`no`/`sin_datos` por trozo (`indicio_pieces` = líneas de `image_axis`)
+# de cada indicio publicable del informe INTERNO de discrepancias (--entrada). `si` = un tramo CONTINUO de >= 100 m a <= 25 m de alguna construcción
+# de Catastro (`bu:Building`, `bu:OtherConstruction` y las `bu:BuildingPart` con plantas sobre rasante —no las de solo sótano— de wfsBU.aspx, por las
+# teselas de la rejilla de #37 que tocan algún trozo ampliado 25 m, misma caché data/raw/catastro; wfsBU no trae numberMatched/numberReturned: una
+# respuesta válida sin ellos se da por completa, el límite es de área); umbrales = valores iniciales NO validados. Trozos encadenados (último punto = primero) y franjas (pseudo-eje de cada anillo)
+# se miden como una racha seguida. Una tesela que falla o falta en la caché (--sin-red) o un límite del IGN que falta dejan `sin_datos` con su motivo
+# (nunca `no`); se avisa en stderr y no hace salir con 1. Escribe data/derived/zona_edificada/interno/<ine>.json (deriva de Catastro: NUNCA se publica;
+# sin geometría, referencias ni ids de construcción; reproducible byte a byte). No toca `discrepancias` ni sus ficheros. Orden: `discrepancias` → `zona-edificada`.
+# Sin informe: «sin informe de discrepancias», no escribe, no es fallo; un informe publicable en --entrada o un fichero roto: `FALLO <ine>: …`, el lote
+# sigue y sale con 1; sin indicios publicables: fichero con cero trozos. Sin --municipio ni --ambito sale con 1. La primera pasada real (con red) es local (Catastro rechaza a Actions).
+uv run python -m parcel_intel.cli.main zona-edificada --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/discrepancias/interno] [--salida data/derived/zona_edificada/interno] [--cache data/raw] [--sin-red]
 
 # Imágenes de comparación de los tramos de un municipio (historia #122, ADR 0042): descarga y comprueba las ortofotos en la caché cruda
 # data/raw y escribe el manifiesto INTERNO data/derived/comparacion/<ine>.json (URL canónica, sha256, atribución, píxeles del trazo). Entrada:
@@ -316,6 +339,21 @@ uv run python -m parcel_intel.cli.main medir-candidatos [--casos docs/validacion
 # Solo municipios con código de Catastro verificado (hoy, 28043); sin --municipio sale con 1; no hay --ambito. Se ejecuta en local.
 uv run python -m parcel_intel.cli.main publicar-candidatos --municipio 28043 [--medicion data/derived/validacion/medicion.json] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--comparacion data/derived/comparacion] [--salida site/datos] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--umbral-aparece 0.5]
 
+# Paquete de evidencia por candidato para el backoffice (historia #393, ADR 0080, que desarrolla el §10 del ADR 0078): en LOCAL y por lotes, un fichero
+# `paquete@1` por candidate_id y un `indice.json` (`indice_paquetes@1`, orden de la cola de `revision-candidatos` con `review_queue_key`) en <salida>/<ine>/ (INTERNO:
+# fuera de git y nunca bajo site/; `--salida` en site/ o dentro sale con 1 sin leer ni escribir nada). Compone lo ya calculado: tramo, condiciones,
+# señales y huella `candidate_sha256` (= `candidate_fingerprint`, ADR 0047), discrepancias del informe INTERNO (zona omitida si el sujeto es de Catastro),
+# vías pecuarias (con su anchura legal curada), camino actual y camino asfaltado recortados a la ventana del tramo ± 200 m, imágenes del IGN/IDEM como
+# enlaces, enlaces al WMS de Catastro actual y con fecha (`TIME`), medición, convergencia, prioridad de red, intervalo de desaparición y conexiones
+# (lee --publicado). Geometría en EPSG:4326 (6 decimales), medidas en EPSG:25830. Una fuente ausente sale `{"estado": "sin_datos", "motivo": …}`;
+# la historia de las parcelas de camino y las hojas de renovación, siempre «sin datos» en `paquete@1`. Revisión ciega: NUNCA lee revision.json,
+# revisiones/, revisoras.json ni inventario.json (de --curated solo observaciones.json). Lo que deriva de Catastro lleva la cita «Dirección General del
+# Catastro, dd/mm/aaaa» y su aviso; nunca la geometría de una parcela ni ningún trail_id. Última barrera antes de escribir (lista blanca de claves y tipos,
+# referencias, localizadores, DNI/NIE/NIF, palabras vetadas, tope de 2.000.000 bytes por paquete); los mensajes nunca repiten el valor. Todo o nada por
+# municipio (sustituye el directorio entero; si falla, el anterior queda intacto) y reproducible byte a byte; sin red, sin LLM, sin reloj. Una línea
+# `<ine>: N paquetes -> <salida>/<ine>/ (<bytes> bytes)`, `<ine>: sin candidatos` o `FALLO <ine>: <motivo>` (stderr, sale con 1). Sin --municipio ni --ambito sale con 1.
+uv run python -m parcel_intel.cli.main paquete-evidencia --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/candidatos/interno] [--discrepancias data/derived/discrepancias/interno] [--capas data/derived] [--comparacion data/derived/comparacion] [--medicion data/derived/validacion/medicion.json] [--prioridad data/derived/prioridad_red/interno] [--curated curated/candidatos] [--curated-anchuras curated/vias_pecuarias] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--cache data/raw] [--publicado site/datos] [--salida data/derived/backoffice/paquetes]
+
 # Dossier de un tramo (historia #192, ADR 0061 y 0048): genera en LOCAL el HTML de un tramo a verificar ya aprobado a mano, en
 # <salida>/<ine>/<candidate_id>.html (por defecto data/derived/dossier, fuera de git; nada va a site/). --tramo es un candidate_id (16 hexadecimales)
 # y se repite para un lote; --municipio (código INE/Catastro verificado, por defecto 28043) acota dónde se busca. Lee el fichero interno de candidatos
@@ -359,6 +397,16 @@ uv run python -m parcel_intel.cli.main historico evidencia <unit_id> [--curated 
 # con exactamente una imagen DCTDecode (sin filtros encadenados, sin /Decode, sin cifrar, EXIF 1, hasta 200 Mpx); si no, sale con 1 nombrando el motivo y sin escribir
 # nada. La salida nunca lleva bytes de imagen ni referencias catastrales; nada va a site/. El encaje por la cuadrícula impresa (`encaje`) llega con #308.
 uv run python -m parcel_intel.cli.main catastro-historico extraer --pdf <ruta.pdf> --ine 28043 [--salida data/derived/catastro_historico]
+# Encaje por la cuadrícula UTM impresa (historia #308, ADR 0074 y su enmienda): lee la entrada humana de curated/catastro_historico/<unit_id>/ (hoja.json,
+# cruces.csv con DOS anclas y controles opcionales, comprobacion.csv y aprobacion.json opcionales; ningún agente escribe ahí) y los PDF de --datos. Localiza las
+# anclas, propaga la rejilla por anillos y la numera, descarta por LOO, ajusta las DOS hipótesis de datum (declarada y alternativa, EPSG:1632) con los mismos
+# cruces y mide los puntos de comprobación (PNOA) con las dos. Veredicto negativo con todos sus motivos (< 4 retenidos —«sin ajuste»—, < 3 cuadrantes, LOO > 0,6 mm
+# y residuo > 1,4 mm de papel, > 25 % descartes, ancla inconsistente, la comprobación prefiere la alternativa). Sin `crs_declarado` admitido no asume ninguno.
+# Huella `huella_encaje_hoja@1` (declaración + cruces medidos + datum; no la comprobación ni encajado_por/en): `aprobacion.json` con otra huella = caducada.
+# Escribe data/derived/catastro_historico/<ine>/<unit_id>.encaje.json (interno, < 200 000 bytes) solo si el veredicto es aceptable y la aprobación no está
+# caducada; la `nota` nunca sale. Una unidad que falla no frena el lote. Resumen `escritas/rechazadas/caducadas/fallos`; sale con 1 si alguna no se escribe.
+# Sin unidades ni --todas (o con las dos) sale con 1. Las hojas reales se encajan en local (CA8, `pendiente-local`).
+uv run python -m parcel_intel.cli.main catastro-historico encaje <unit_id> [<unit_id> ...] [--todas] [--curated curated/catastro_historico] [--datos data/raw/catastro_historico] [--salida data/derived/catastro_historico]
 
 # Sincronización de bajada de los datos privados (historia #295, ADR 0055 y 0059). La lanza el fundador desde su terminal o, en local, Claude Code solo
 # si el fundador se lo pide en esa sesión; ningún workflow ni agente autónomo (ni en Actions ni por iniciativa propia) la ejecuta. Lee con el `gh` del usuario (>= 2.28, sesión de `gh auth login`; el comando no lee ni pasa credenciales)
@@ -383,6 +431,17 @@ uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data]
 # de CA8 de #187; si una huella no coincide, el mensaje da la calculada (texto_sha256 o huella_catalogo) para copiarla tras comprobar el texto. Cualquier
 # cambio de una cita sube `version` (y `version_catalogo` de todas).
 uv run pytest tests/acceptance/test_historia_187.py -m acceptance -k ca8
+
+# Receptor de avisos con foto (historia #368, ADR 0077): Worker de Cloudflare en JavaScript en infra/avisos-worker/ (fuera de src/parcel_intel/, sin
+# dependencias npm), R2 con jurisdicción UE y Turnstile. Sus tests corren sin red con `node --test` lanzado desde pytest (si falta `node`, fallan).
+# El despliegue es SOLO manual del fundador (docs/runbook-avisos.md, wrangler fijado en el README); ningún workflow ni agente despliega ni usa un token de Cloudflare.
+uv run pytest tests/infra/test_avisos_worker.py
+
+# Backoffice de revisión, esqueleto (historia #417, ADR 0078): Worker `paso-comun-revision` en JavaScript en infra/revision-worker/ (sin dependencias npm),
+# activos estáticos detrás de Cloudflare Access con `run_worker_first = true`; el Worker vuelve a verificar el JWT de Access (RS256, iss, aud, exp, email)
+# y la huella del correo en el secreto REVISORAS en cada petición; sin eso, 403 vacío. Tests sin red con `node --test` desde pytest (necesitan `node`; sin él, fallan).
+# El despliegue, las altas y las bajas son SOLO manuales del fundador según docs/runbook-backoffice.md (wrangler fijado); ningún workflow despliega.
+uv run pytest tests/infra/test_revision_worker.py
 ```
 
 ## Contexto de negocio (resumen)
