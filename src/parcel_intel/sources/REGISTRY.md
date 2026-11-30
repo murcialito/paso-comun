@@ -1851,3 +1851,23 @@ Sobre las hojas sintéticas (`tests/fixtures/catastro_historico_cuadricula/curat
 | 3R | EPSG:23030 | 2026-11-29 | polígonos 12 (29 de 48 cruces retenidos, RMSE 1,11 m) y 20 (30 de 54, RMSE 0,61 m) | 2,98 / 234,59 m (pol. 12); 2,91 / 234,92 m (pol. 20); 3 puntos por hoja | Un único JPEG `DCTDecode` por PDF, de 6.623 a 7.011 px de ancho y de 5.049 a 9.892 px de alto, 200 ppp y `/Rotate` 0 (34 ficheros). La hoja del polígono 5 está escaneada girada 180° |
 
 La 3.ª renovación está en ED50 / UTM 30N: con los puntos de comprobación, el residuo es de unos 3 m con EPSG:23030 y de unos 235 m con EPSG:25830.
+
+## Catastro INSPIRE: construcciones por tesela (historia #414)
+
+Estado: `pendiente-local`. La marca interna de zona edificada (`zona-edificada`, ADR 0083) pide al WFS de edificios (`https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx`) `bu:Building` y `bu:OtherConstruction` por las teselas de 900 m de la rejilla de #37 (`municipality_tiles`, misma caché `data/raw/catastro`), solo las que tocan algún trozo de indicio ampliado 10 m. Uso interno (licencia INSPIRE, `solo_uso_interno`): de cada construcción solo se leen su tipo y sus anillos exteriores; nunca se publica nada de esta capa.
+
+No se ha podido pedir desde GitHub Actions: el 2026-11-29 `wfsBU.aspx` devolvió al runner la página «No se puede procesar su petición», como el WFS de parcelas en #37. Las fixtures de `tests/fixtures/catastro/wfsBU_zona_*.xml` son **sintéticas** (`generate_catastro.py`) y suponen lo que hay que confirmar aquí.
+
+Comprobaciones de la primera ejecución real (las completa el fundador al pasar CA7 en local, con `uv run python -m parcel_intel.cli.main zona-edificada --municipio 28043` y después `uv run pytest -m "acceptance and integration" tests/acceptance/test_historia_414.py`):
+
+| Comprobación | Resultado |
+|---|---|
+| ¿`wfsBU.aspx` acepta teselas de 900 m para `bu:Building`? Si no, texto real de la excepción de área (lección de #217) | pendiente |
+| ¿Y para `bu:OtherConstruction`? Si no, texto real de la excepción | pendiente |
+| ¿La respuesta trae `numberMatched` y `numberReturned` en las dos capas? (sin ellos la tesela sale `sin_datos`) | pendiente |
+| Mayor `numberMatched` de las teselas de Colmenar de Oreja (28043) por capa, y si alguna sale truncada (`numberReturned` < `numberMatched`) | pendiente |
+| El nombre local real de cada elemento (se espera `Building` y `OtherConstruction` con prefijo `bu-ext2d:`; si difiere, se cambia `CONSTRUCTION_TYPENAMES`) | pendiente |
+| En una tesela urbana (casco de Colmenar), ¿todo `bu:BuildingPart` cae dentro de la huella de algún `bu:Building`? (por eso se omiten las partes, Diseño §2 de #414) | pendiente |
+| Resultado de CA7: trozos `si` y `no` del indicio público `70c67d8a76453f80` | pendiente |
+
+Si alguna tesela sale truncada en el casco, sus trozos quedan `sin_datos` (nunca `no`) y se abre una historia aparte para partirla; la rejilla no cambia aquí, porque sus claves de caché son las de #37.

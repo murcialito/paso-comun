@@ -11,12 +11,14 @@ from pathlib import Path
 
 import requests
 
+from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter
 from parcel_intel.adapters.catastro import client as catastro_client
 from parcel_intel.adapters.catastro.area_adapter import (
     CATASTRO_INSPIRE_LICENSE,
     CATASTRO_WFS_TILE_SIDE_M,
     CatastroAreaAdapter,
 )
+from parcel_intel.adapters.catastro.construction_adapter import CatastroConstructionAdapter
 from parcel_intel.adapters.catastro.shapefile import CatastroShapefileAdapter
 from parcel_intel.adapters.catastro.zoning_adapter import CatastroZoningAdapter
 from parcel_intel.adapters.catastro_historico.curated import CuratedSheetFiles
@@ -150,6 +152,7 @@ from parcel_intel.adapters.validation_cases.congelacion import (
     versiones,
 )
 from parcel_intel.adapters.width_signal_files import GeoJsonWidthSignalWriter
+from parcel_intel.application.assess_built_zones import AssessBuiltZonesUseCase
 from parcel_intel.application.associate_legal_widths import (
     AssociateLegalWidthsUseCase,
     MunicipalLegalWidthFailure,
@@ -215,6 +218,7 @@ from parcel_intel.application.publish_layers import (
 )
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
+from parcel_intel.domain.built_zone import ConstructionsInArea, MunicipalBuiltZoneReport
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
 from parcel_intel.domain.cadastral_shapefile import (
     NO_DESCRIPTION,
@@ -1591,6 +1595,94 @@ def _prioridad_red(args: argparse.Namespace) -> int:
             for key in ("une_partes", "alternativa", "sin_conexion", "sin_datos")
         )
         print(f"{code}: {count} candidatos; {summary} -> {args.salida}")
+    return 1 if failed else 0
+
+
+class _CachedConstructions:
+    """`ConstructionsInAreaPort` sobre la caché cruda de Catastro (historia #414). Como
+    `_CachedParcels`: una tesela que falta en la caché (`--sin-red`) es «tesela sin datos» y
+    sus trozos salen `sin_datos` con su motivo, sin abortar el lote."""
+
+    def __init__(self, inner: CatastroConstructionAdapter) -> None:
+        self._inner = inner
+
+    def get_constructions_in_bbox(self, bbox: BBox) -> ConstructionsInArea:
+        try:
+            return self._inner.get_constructions_in_bbox(bbox)
+        except RawCacheMissError as error:
+            raise CadastralServiceError(f"tesela no cacheada y sin red: {error}") from error
+
+
+def build_built_zone_use_case(
+    entrada: Path,
+    salida: Path,
+    cache_dir: Path,
+    offline: bool,
+    catastro_http_get: HttpGet = catastro_client.default_http_getter,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+    boundaries: MunicipalBoundaryPort | None = None,
+) -> AssessBuiltZonesUseCase:
+    """Composition root de `zona-edificada` (historia #414, ADR 0083).
+
+    Lee el informe INTERNO de discrepancias de `entrada`, las construcciones de Catastro de
+    la caché de #37 (`cache_dir/catastro`, la misma rejilla) y el límite del IGN de la caché
+    cruda, y escribe el informe INTERNO en `salida`. Sin LLM. Con `offline=True` nada llama a
+    la red."""
+    catastro_fetcher = CachedRawFetcher(
+        catastro_http_get, cache_dir / "catastro", today, sleep=sleep, offline=offline
+    )
+    if boundaries is None:
+        ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=offline)
+        boundaries = IgnAdministrativeUnitsAdapter(
+            AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+        )
+    return AssessBuiltZonesUseCase(
+        reports=GeoJsonDiscrepancyReportReader(entrada),
+        constructions=_CachedConstructions(CatastroConstructionAdapter(catastro_fetcher)),
+        boundaries=_OfflineBoundaries(boundaries),
+        sink=JsonBuiltZoneWriter(salida),
+        tile_side_m=CATASTRO_WFS_TILE_SIDE_M,
+    )
+
+
+def _format_built_zone_report(
+    code: str, report: MunicipalBuiltZoneReport, output_dir: Path
+) -> tuple[str, str | None]:
+    marks = Counter(s.assessment.mark for s in report.stretches)
+    line = (
+        f"{code}: {len(report.stretches)} trozos (si={marks['si']} no={marks['no']} "
+        f"sin_datos={marks['sin_datos']}) -> {output_dir / f'{code}.json'}"
+    )
+    if not marks["sin_datos"]:
+        return line, None
+    first = next(s.assessment.reason for s in report.stretches if s.assessment.reason)
+    return line, f"aviso {code}: {marks['sin_datos']} trozos sin_datos: {first}"
+
+
+def _zona_edificada(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_built_zone_use_case(args.entrada, args.salida, args.cache, args.sin_red)
+    failed = False
+    for code in codes:
+        try:
+            report = use_case.execute(code)
+        except Exception as error:  # un municipio roto no frena el lote
+            print(f"FALLO {code}: {type(error).__name__}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        if report is None:
+            print(f"{code}: sin informe de discrepancias; no se escribe fichero")
+            continue
+        line, warning = _format_built_zone_report(code, report, args.salida)
+        print(line)
+        if warning is not None:
+            print(warning, file=sys.stderr)
     return 1 if failed else 0
 
 
@@ -3561,6 +3653,43 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de salida de los informes internos <codigo_ine>.json",
     )
     prioridad_parser.set_defaults(func=_prioridad_red)
+
+    zona_parser = subparsers.add_parser(
+        "zona-edificada",
+        help="Marca interna de zona edificada por trozo de indicio (construcciones de "
+        "Catastro), en un fichero interno (no se publica)",
+    )
+    zona_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    zona_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    zona_parser.add_argument(
+        "--sin-red",
+        action="store_true",
+        help="Solo la caché cruda; una tesela que falta deja sus trozos sin_datos",
+    )
+    zona_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/discrepancias/interno"),
+        help="Directorio de los informes INTERNOS de discrepancias <codigo_ine>.geojson",
+    )
+    zona_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/zona_edificada/interno"),
+        help="Directorio de salida de los informes internos <codigo_ine>.json",
+    )
+    zona_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    zona_parser.set_defaults(func=_zona_edificada)
 
     estrechamiento_parser = subparsers.add_parser(
         "estrechamiento-via-pecuaria",

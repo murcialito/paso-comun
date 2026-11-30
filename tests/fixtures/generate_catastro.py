@@ -820,6 +820,119 @@ def _zoning_limit_exception() -> bytes:
     return ("\n".join(lines) + "\n").encode("latin-1")
 
 
+# --- Construcciones por tesela (historia #414) --------------------------------
+#
+# Respuestas de `wfsBU.aspx` por tesela de la rejilla de #37 de Colmenar (bbox del límite del
+# IGN de la fixture `caminos/ign_au_ambito_7_municipios.xml`). Tesela A = (450241, 4435223,
+# 451141, 4436123) y tesela B, su vecina al este. Todo es sintético: las referencias son de la
+# provincia 99 y los atributos llevan `ZONA_CENTINELA`, que no debe salir en nada derivado.
+
+ZONA_TILE_A = (450241.0, 4435223.0, 451141.0, 4436123.0)
+ZONA_TILE_B = (451141.0, 4435223.0, 452041.0, 4436123.0)
+ZONA_CENTINELA = "CENTINELA-414"
+
+
+@dataclass(frozen=True)
+class SyntheticConstruction:
+    reference: str
+    rings: tuple[Ring, ...]
+
+
+ZONA_E1 = SyntheticConstruction(
+    "9900301ZZ0000S", (rectangle(450400.0, 4435605.0, 450550.0, 4435620.0),)
+)
+"""Edificio a 5 m al norte del primer indicio, 150 m de frente: racha ≈ 167 m."""
+ZONA_E2 = SyntheticConstruction(
+    "9900302ZZ0000S", (rectangle(451100.0, 4435590.0, 451200.0, 4435595.0),)
+)
+"""Edificio que cruza el borde de las teselas A y B (x = 451141): sale en las dos."""
+ZONA_E3 = SyntheticConstruction(
+    "9900303ZZ0000S",
+    (
+        rectangle(450700.0, 4435700.0, 450720.0, 4435720.0),
+        rectangle(450800.0, 4435603.0, 450830.0, 4435610.0),
+    ),
+)
+"""Edificio de dos cuerpos: solo el segundo está cerca del primer indicio."""
+ZONA_O1 = SyntheticConstruction(
+    "9900304ZZ0000S", (rectangle(450400.0, 4435905.0, 450460.0, 4435915.0),)
+)
+ZONA_O2 = SyntheticConstruction(
+    "9900305ZZ0000S", (rectangle(450520.0, 4435905.0, 450580.0, 4435915.0),)
+)
+"""Dos otras construcciones a 5 m del segundo indicio: dos rachas de ≈ 77 m separadas ≈ 43 m."""
+
+_BU_TILE_PREFIX = {"Building": "bu-ext2d", "OtherConstruction": "bu-ext2d"}
+
+
+def _construction_member(local_name: str, item: SyntheticConstruction) -> list[str]:
+    prefix = _BU_TILE_PREFIX[local_name]
+    gml_id = f"ES.SDGC.BU.{item.reference}"
+    lines = [
+        "  <wfs:member>",
+        f'    <{prefix}:{local_name} gml:id="{gml_id}">',
+        "      <bu-core2d:inspireId>",
+        "        <base:Identifier>",
+        f"          <base:localId>{item.reference}</base:localId>",
+        "          <base:namespace>ES.SDGC.BU</base:namespace>",
+        "        </base:Identifier>",
+        "      </bu-core2d:inspireId>",
+        f"      <bu-core2d:name>{ZONA_CENTINELA}</bu-core2d:name>",
+        "      <bu-ext2d:geometry>",
+        f'        <gml:Surface gml:id="Surface_{gml_id}" srsName="{_SRS_BU}">',
+        "          <gml:patches>",
+    ]
+    for ring in item.rings:
+        lines.append("            <gml:PolygonPatch>")
+        lines += _linear_ring("exterior", ring, "              ")
+        lines.append("            </gml:PolygonPatch>")
+    lines += [
+        "          </gml:patches>",
+        "        </gml:Surface>",
+        "      </bu-ext2d:geometry>",
+        f'      <bu-ext2d:value uom="m2">{ZONA_CENTINELA}</bu-ext2d:value>',
+        f"    </{prefix}:{local_name}>",
+        "  </wfs:member>",
+    ]
+    return lines
+
+
+def wfs_bu_tile_collection(
+    local_name: str,
+    items: Sequence[SyntheticConstruction],
+    matched: int | None = None,
+) -> bytes:
+    """`GetFeature` de una tesela de `wfsBU.aspx` (WFS 2.0) con `numberMatched` y
+    `numberReturned`; `matched` mayor que los devueltos simula una respuesta truncada."""
+    returned = len(items)
+    lines = [
+        '<?xml version="1.0" encoding="ISO-8859-1"?>',
+        HEADER_COMMENT,
+        f'<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" '
+        f'numberMatched="{returned if matched is None else matched}" '
+        f'numberReturned="{returned}" timeStamp="{_TIMESTAMP}" {_BU_NAMESPACES}>',
+    ]
+    for item in items:
+        lines += _construction_member(local_name, item)
+    lines.append("</wfs:FeatureCollection>")
+    return ("\n".join(lines) + "\n").encode("latin-1")
+
+
+def _construction_limit_exception() -> bytes:
+    """`ExceptionReport` de bbox demasiado grande con el texto de las parcelas («out of
+    limits»); el de `wfsBU.aspx` está por comprobar en local (CA8 de #414)."""
+    lines = [
+        '<?xml version=\'1.0\' encoding="ISO-8859-1" standalone="no"?>',
+        HEADER_COMMENT,
+        '<ExceptionReport xmlns="http://www.opengis.net/ows/1.1" version="2.0.0">',
+        '<Exception exceptionCode="OperationProcessingFailed">',
+        "<ExceptionText><![CDATA[Area of extension out of limits]]></ExceptionText>",
+        "</Exception>",
+        "</ExceptionReport>",
+    ]
+    return ("\n".join(lines) + "\n").encode("latin-1")
+
+
 def _cpmrc_of(parcel: SyntheticParcel, ldt: str) -> bytes:
     x, y = _center_of(_envelope_of([s.exterior for s in parcel.surfaces]))
     return cpmrc_found(parcel.reference, x, y, ldt)
@@ -866,6 +979,16 @@ FIXTURES: Mapping[str, Callable[[], bytes]] = {
     "wfsCP_corte_poligonos.xml": lambda: wfs_cz_collection(corte_zones()),
     "wfsCP_getcapabilities.xml": wfs_cp_capabilities,
     "wfsBU_getcapabilities.xml": wfs_bu_capabilities,
+    "wfsBU_zona_edificios_tesela_a.xml": lambda: wfs_bu_tile_collection(
+        "Building", (ZONA_E1, ZONA_E2, ZONA_E3)
+    ),
+    "wfsBU_zona_edificios_tesela_b.xml": lambda: wfs_bu_tile_collection("Building", (ZONA_E2,)),
+    "wfsBU_zona_otras_tesela_a.xml": lambda: wfs_bu_tile_collection(
+        "OtherConstruction", (ZONA_O1, ZONA_O2)
+    ),
+    "wfsBU_zona_vacia.xml": lambda: wfs_bu_tile_collection("OtherConstruction", ()),
+    "wfsBU_zona_truncada.xml": lambda: wfs_bu_tile_collection("Building", (ZONA_E2,), matched=3),
+    "wfsBU_zona_limite.xml": _construction_limit_exception,
 }
 
 
