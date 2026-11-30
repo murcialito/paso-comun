@@ -6,6 +6,7 @@
 // Los nombres empiezan por "CA<n>:" o "unidad:" para poder filtrarlos con --test-name-pattern.
 
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -21,7 +22,7 @@ if (!VISOR_DIR || !FIXTURES) throw new Error("faltan VISOR_DIR o VISOR_FIXTURES"
 const importar = (nombre) => import(pathToFileURL(join(VISOR_DIR, nombre)).href);
 const { CONFIG } = await importar("config.js");
 const controladorMod = await importar("controlador.js");
-const { crearControlador, validarIndice, validarIndiceKit, tamanoLegible, fichaDe, atribucionesVisibles, filtrarMunicipios, normalizar } = controladorMod;
+const { ampliarBbox, municipiosEnZona, crearControlador, validarIndice, validarIndiceKit, tamanoLegible, fichaDe, atribucionesVisibles, filtrarMunicipios, normalizar } = controladorMod;
 const { crearMapa, escaparTexto } = await importar("mapa.js");
 const estilosMod = await importar("estilos-capas.js");
 const { crearVista } = await importar("vista.js");
@@ -40,7 +41,18 @@ const [A, B, C, D] = INDICE.municipios;
 
 // --- dobles -----------------------------------------------------------------------------
 
+// Historia #406: las vías pecuarias se cargan de todos los municipios al arrancar, así que el
+// fichero que falta en la fixture (vías de C, el 404 sintético de #85 CA9) daría un error en
+// todos los tests. Por defecto, C sirve una colección vacía; `cargarJsonConViasDeCRotas` es el 404.
+const VIAS_DE_C = "vias_pecuarias/99003.geojson";
+const coleccionVaciaDeC = () => ({ type: "FeatureCollection", features: [] });
+
 async function cargarJsonFixture(ruta) {
+  if (ruta.endsWith(VIAS_DE_C)) return coleccionVaciaDeC();
+  return cargarJsonConViasDeCRotas(ruta);
+}
+
+async function cargarJsonConViasDeCRotas(ruta) {
   const relativa = ruta.replace(/^datos\//, "");
   let texto;
   try {
@@ -553,8 +565,13 @@ test("CA4: la atribución de una capa se ve solo mientras está activa; la base,
 });
 
 test("CA4: una capa que no carga no muestra su atribución", async () => {
-  const { mapa, ctl } = await iniciado();
-  await ctl.elegirMunicipio(C.ine); // vías pecuarias de C da 404
+  // Historia #406: las vías pecuarias son globales; si no carga ningún municipio, no hay atribución.
+  const sinVias = async (ruta) => {
+    if (ruta.includes("vias_pecuarias/")) throw new Error(`HTTP 404 en ${ruta}`);
+    return cargarJsonFixture(ruta);
+  };
+  const { mapa, ctl } = await iniciado(sinVias);
+  await ctl.elegirMunicipio(C.ine);
   assert.deepEqual(ultima(mapa.r.atribuciones), [...BASE_MUNICIPIO, CAMINO.atribucion]);
 });
 
@@ -658,12 +675,13 @@ test("CA6: mapa.js no abre popups: al pulsar llama a alPulsar con las propiedade
 // --- CA9 --------------------------------------------------------------------------------
 
 test("CA9: una capa con 404 da un error que nombra capa y municipio; la otra se dibuja", async () => {
-  const { mapa, vista, ctl } = await iniciado();
+  // Historia #406: la capa de vías es global; el 404 de las de C es un error parcial y se ven las demás.
+  const { mapa, vista, ctl } = await iniciado(cargarJsonConViasDeCRotas);
   const desde = mapa.r.anadidas.length;
   await ctl.elegirMunicipio(C.ine);
   assert.ok(vista.mensaje.includes(VIAS.titulo), vista.mensaje);
   assert.ok(vista.mensaje.includes(C.nombre), vista.mensaje);
-  assert.equal(vista.estados.vias_pecuarias, "error");
+  assert.equal(vista.estados.vias_pecuarias, "error_parcial");
   assert.equal(vista.estados.camino_actual, "ok");
   assert.deepEqual(anadidasDesde(mapa, desde).map((a) => a.id), ["camino_actual"]);
 });
@@ -676,20 +694,18 @@ test("CA9: un JSON inválido da error de esa capa; la otra se dibuja", async () 
   assert.ok(vista.mensaje.includes(D.nombre), vista.mensaje);
   assert.equal(vista.estados.camino_actual, "error");
   assert.equal(vista.estados.vias_pecuarias, "ok");
-  assert.deepEqual(anadidasDesde(mapa, desde).map((a) => a.id), ["vias_pecuarias"]);
+  // Las vías ya estaban cargadas (#406): elegir D solo recarga el camino actual, que falla.
+  assert.deepEqual(anadidasDesde(mapa, desde).map((a) => a.id), []);
 });
 
 test("CA9: elegir otro municipio funciona y borra el mensaje", async () => {
   const { mapa, vista, ctl } = await iniciado();
-  await ctl.elegirMunicipio(C.ine);
+  await ctl.elegirMunicipio(D.ine);
   assert.notEqual(vista.mensaje, "");
   const desde = mapa.r.anadidas.length;
   await ctl.elegirMunicipio(A.ine);
   assert.equal(vista.mensaje, "");
-  assert.deepEqual(anadidasDesde(mapa, desde).map((a) => a.id).sort(), [
-    "camino_actual",
-    "vias_pecuarias",
-  ]);
+  assert.deepEqual(anadidasDesde(mapa, desde).map((a) => a.id).sort(), ["camino_actual"]);
   assert.equal(vista.estados.vias_pecuarias, "ok");
 });
 
@@ -750,7 +766,10 @@ test("CA10: el controlador avisa una vez del mapa base caído sin tocar las capa
 // --- CA13 -------------------------------------------------------------------------------
 
 test("CA13: una capa vacía no es error, indica «sin trazados» y su interruptor funciona", async () => {
-  const { mapa, vista, ctl } = await iniciado();
+  // Historia #406: las vías son globales; «vacía» es que ningún municipio tiene trazados.
+  const todasVacias = async (ruta) =>
+    ruta.includes("vias_pecuarias/") ? coleccionVaciaDeC() : cargarJsonFixture(ruta);
+  const { mapa, vista, ctl } = await iniciado(todasVacias);
   await ctl.elegirMunicipio(B.ine);
   assert.equal(vista.mensaje, "");
   assert.equal(vista.estados.vias_pecuarias, "vacia");
@@ -793,8 +812,15 @@ test("CA14: un MultiPolygon y un MultiLineString de 2 partes llegan enteros al m
   const multiLin = camino.features.find((f) => f.geometry.type === "MultiLineString");
   assert.equal(multiPol.geometry.coordinates.length, 2);
   assert.equal(multiLin.geometry.coordinates.length, 2);
-  assert.deepEqual(vias, await leer(A.capas.vias_pecuarias));
-  assert.deepEqual(camino, await leer(A.capas.camino_actual));
+  // Historia #406: la capa de vías junta todos los municipios, con el `ine` en el id del mapa.
+  const esperadas = [];
+  for (const m of [A, B, D]) {
+    for (const f of (await leer(m.capas.vias_pecuarias)).features) esperadas.push({ ...f, id: `${m.ine}:${f.id}` });
+  }
+  assert.deepEqual(vias.features, esperadas);
+  // Historia #407: el camino actual es por zona; con A elegido (sus vecinos no entran) son los suyos.
+  const deA = await leer(A.capas.camino_actual);
+  assert.deepEqual(camino.features, deA.features.map((f) => ({ ...f, id: `${A.ine}:${f.id}` })));
 });
 
 test("CA14: mapa.js da una única ficha por trazado multiparte, igual en todas sus partes", async () => {
@@ -855,6 +881,7 @@ test("unidad: una elección antigua que termina tarde no pisa la más reciente",
   const cargar = (ruta) => {
     if (ruta.endsWith("indice.json")) return Promise.resolve(INDICE);
     if (ruta.endsWith("cobertura.geojson")) return cargarJsonFixture(ruta); // #185
+    if (ruta.includes("vias_pecuarias/")) return cargarJsonFixture(ruta); // global (#406)
     return new Promise((resolve, reject) => {
       esperas.push(() => cargarJsonFixture(ruta).then(resolve, reject));
     });
@@ -867,8 +894,8 @@ test("unidad: una elección antigua que termina tarde no pisa la más reciente",
   // Se espera a que A haya pedido sus dos capas (antes van el índice y la cobertura).
   // Por tiempo y no por vueltas: la cobertura se lee de disco y en CI tarda más.
   const limite = Date.now() + 2000;
-  while (esperas.length < 2 && Date.now() < limite) await new Promise((r) => setTimeout(r, 5));
-  assert.equal(esperas.length, 2);
+  while (esperas.length < 1 && Date.now() < limite) await new Promise((r) => setTimeout(r, 5));
+  assert.equal(esperas.length, 1, "A pide solo su camino actual: las vías son globales (#406)");
   const deA = esperas.splice(0);
   const eleccionC = ctl.elegirMunicipio(C.ine);
   await new Promise((r) => setImmediate(r));
@@ -876,8 +903,11 @@ test("unidad: una elección antigua que termina tarde no pisa la más reciente",
   await eleccionC;
   for (const soltar of deA) soltar();
   await inicio;
-  assert.deepEqual(mapa.r.anadidas.map((a) => a.geojson.properties.municipio), ["99003"]);
-  assert.ok(vista.mensaje.includes(C.nombre));
+  const porMunicipio = mapa.r.anadidas.filter((a) => a.id !== "vias_pecuarias");
+  // Historia #407: la capa por zona es una colección de rasgos con el `ine` en el id del mapa.
+  const ines = new Set(porMunicipio.flatMap((a) => a.geojson.features.map((f) => String(f.id).split(":")[0])));
+  assert.deepEqual([...ines], ["99003"]);
+  assert.equal(ctl.estado.actual, C.ine);
 });
 
 test("unidad: atribucionesVisibles exige capa cargada y visible", () => {
@@ -1375,7 +1405,11 @@ test("H165 CA4: cada capa usa su clave, con halo debajo y línea encima en el mi
   // Historia #185: antes de las capas, la cobertura dibuja tres GeoJSON (velo, halo y bordes).
   const trazados = reg.geojsons.filter((g) => !String(g.opciones.pane).startsWith("pc-cobertura"));
   assert.equal(trazados.length, 6, "tres capas, dos dibujos cada una");
-  const [viasH, viasL, camH, camL, indH, indL] = trazados;
+  // Historia #407: las capas por zona terminan de cargar en cualquier orden; se toman por pane.
+  const dePane = (id) => trazados.filter((g) => g.opciones.pane === `pc-capa-${id}`);
+  const [viasH, viasL] = dePane("vias_pecuarias");
+  const [camH, camL] = dePane("camino_actual");
+  const [indH, indL] = dePane("discrepancias");
 
   for (const [halo, linea] of [[viasH, viasL], [camH, camL], [indH, indL]]) {
     assert.equal(halo.opciones.interactive, false);
@@ -2074,12 +2108,15 @@ test("H185 CA1: al arrancar sin enlace se ve España con el fondo gris, la cober
   assert.equal(ctl.estado.actual, null);
   assert.deepEqual(ultima(mapa.r.encuadres), CONFIG.espana);
   assert.equal(ultima(mapa.r.fondos), "mapa");
-  assert.equal(mapa.r.anadidas.length, 0, "ninguna capa de trazados sin municipio");
+  // Historia #406: solo la capa global de vías pecuarias, sin municipio elegido.
+  assert.deepEqual(mapa.r.anadidas.map((a) => a.id), ["vias_pecuarias"]);
   assert.equal(mapa.r.cobertura.geojson.features.length, INDICE.municipios.length);
   assert.deepEqual(mapa.r.cobertura.opciones.etiqueta, { etiqueta: `Primer hito · ${INDICE.municipios.length} municipios` });
   assert.equal(vista.resumenCobertura, CONFIG.textos.resumenCobertura.replace("{n}", String(INDICE.municipios.length)));
-  for (const capa of CONFIG.capas) assert.equal(vista.estados[capa.id], "sin_municipio");
-  assert.deepEqual(ultima(mapa.r.atribuciones), [...MAPA.atribuciones, CONFIG.cobertura.atribucion]);
+  for (const capa of CONFIG.capas) {
+    assert.equal(vista.estados[capa.id], capa.ambito === "global" ? "ok" : "sin_municipio");
+  }
+  assert.deepEqual(ultima(mapa.r.atribuciones), [...MAPA.atribuciones, CONFIG.cobertura.atribucion, VIAS.atribucion]);
 });
 
 test("H185 CA1: si la cobertura no carga, el visor sigue y lo dice sin error de capa", async () => {
@@ -2090,7 +2127,7 @@ test("H185 CA1: si la cobertura no carga, el visor sigue y lo dice sin error de 
   await ctl.iniciar();
   assert.equal(vista.avisoBase, CONFIG.textos.errorCobertura);
   assert.equal(mapa.r.cobertura, undefined);
-  assert.deepEqual(ultima(mapa.r.atribuciones), [...MAPA.atribuciones]);
+  assert.deepEqual(ultima(mapa.r.atribuciones), [...MAPA.atribuciones, VIAS.atribucion]);
   await ctl.elegirMunicipio(A.ine);
   assert.ok(mapa.r.anadidas.some((a) => a.id === "vias_pecuarias"));
 });
@@ -2250,8 +2287,11 @@ test("H185 CA4: un enlace con tramo abre el municipio, enciende su capa, lo sele
   assert.equal(ctl.estado.actual, A.ine);
   assert.equal(ctl.estado.capas.discrepancias.visible, true, "la capa nace apagada pero el enlace la enciende");
   assert.equal(vista.marcadas.discrepancias, true);
-  assert.deepEqual(ultima(mapa.r.selecciones), ["discrepancias", ID_B]);
-  assert.deepEqual(ultima(mapa.r.encuadresRasgo), ["discrepancias", ID_B]);
+  // Historia #407: el id del mapa lleva el municipio; la ficha, el id del fichero y el `ine`.
+  assert.deepEqual(ultima(mapa.r.selecciones), ["discrepancias", `${A.ine}:${ID_B}`]);
+  assert.deepEqual(ultima(mapa.r.encuadresRasgo), ["discrepancias", `${A.ine}:${ID_B}`]);
+  assert.equal(vista.ficha.id, ID_B);
+  assert.equal(vista.ficha.municipio, A.ine);
   assert.equal(vista.ficha.ficha.confianza, "confianza alta");
 });
 
@@ -3842,4 +3882,878 @@ test("unidad: el formulario muestra y quita las fotos preparadas y el punto", ()
   form.cerrar();
   form.ponerFoto(0, "blob:c"); // sin formulario abierto no hace nada
   assert.ok(form.contenedorVerificacion() === null);
+});
+
+// --- historia #406: vías pecuarias de todos los municipios, siempre cargadas ------------------
+// Los nombres empiezan por "H406 CA<n>:" para filtrarlos desde tests/acceptance/test_historia_406.py.
+
+const pedidasVias = [];
+const cargadorVias = (extra = {}) => async (ruta) => {
+  if (ruta.includes("vias_pecuarias/")) {
+    pedidasVias.push(ruta);
+    const fichero = ruta.split("/").at(-1);
+    if (extra[fichero]) return extra[fichero](ruta);
+  }
+  return cargarJsonFixture(ruta);
+};
+const nuevoControlador = (cargarJson) => {
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  return { mapa, vista, ctl: crearControlador({ mapa, cargarJson, vista, config: CONFIG }) };
+};
+const deVias = (mapa) => mapa.r.anadidas.filter((a) => a.id === "vias_pecuarias");
+
+test("H406 CA1: al iniciar se cargan y dibujan una vez las vías de todos los municipios, antes de elegir ninguno", async () => {
+  for (const arranque of [{}, { municipio: B.ine }]) {
+    pedidasVias.length = 0;
+    const { mapa, ctl } = nuevoControlador(cargadorVias());
+    await ctl.iniciar(arranque);
+    assert.equal(deVias(mapa).length, 1, "una sola vez");
+    assert.equal(pedidasVias.length, INDICE.municipios.length, "un fichero por municipio, una vez");
+    assert.equal(mapa.r.anadidas[0].id, "vias_pecuarias", "antes que cualquier capa por municipio");
+    assert.equal(deVias(mapa)[0].geojson.features.length, 3);
+  }
+  // Sin municipio elegido ya están dibujadas.
+  const { mapa, ctl } = nuevoControlador(cargadorVias());
+  await ctl.iniciar();
+  assert.equal(ctl.estado.actual, null);
+  assert.equal(deVias(mapa).length, 1);
+});
+
+test("H406 CA2: cambiar de municipio o volver a España no quita ni vuelve a pedir las vías; las demás capas sí", async () => {
+  pedidasVias.length = 0;
+  const { mapa, ctl } = nuevoControlador(cargadorVias());
+  await ctl.iniciar({ municipio: A.ine });
+  await ctl.elegirMunicipio(B.ine);
+  ctl.verEspana();
+  await ctl.elegirMunicipio(C.ine); // el camino actual de D es un JSON roto en la fixture
+  assert.ok(!mapa.r.quitadas.includes("vias_pecuarias"));
+  assert.equal(deVias(mapa).length, 1);
+  assert.equal(pedidasVias.length, INDICE.municipios.length);
+  assert.equal(mapa.presentes.get("vias_pecuarias"), true);
+  for (const capa of CONFIG.capas.filter((c) => c.ambito !== "global")) {
+    assert.ok(mapa.r.quitadas.includes(capa.id), `se quita ${capa.id}`);
+  }
+  assert.equal(mapa.r.anadidas.filter((a) => a.id === "camino_actual").length, 3, "el camino actual se recarga");
+});
+
+test("H406 CA3: una vía en la linde se dibuja continua: los ids repetidos entre municipios no se pisan", async () => {
+  const deA = await leer(A.capas.vias_pecuarias);
+  const copiaDeA = () => deA;
+  const { mapa, ctl } = nuevoControlador(cargadorVias({ "99002.geojson": copiaDeA }));
+  await ctl.iniciar();
+  const ids = deVias(mapa)[0].geojson.features.map((f) => f.id);
+  assert.equal(new Set(ids).size, ids.length, "ids únicos en el mapa");
+  assert.equal(ids.length, 2 + 2 + 1, "las dos copias de A y la de D");
+  // Se ven con cualquiera de los dos municipios elegidos y con ninguno.
+  for (const ine of [A.ine, B.ine]) {
+    await ctl.elegirMunicipio(ine);
+    assert.equal(deVias(mapa).length, 1);
+    assert.equal(mapa.presentes.get("vias_pecuarias"), true);
+  }
+});
+
+test("H406 CA4: la ficha del tramo es la de hoy y el municipio es un dato del tramo, sin mostrarlo", async () => {
+  const { mapa, vista, ctl } = nuevoControlador(cargadorVias());
+  await ctl.iniciar({ municipio: A.ine });
+  const pos = deVias(mapa)[0].geojson.features.findIndex((f) => f.id === "99004:via-sintetica-3");
+  assert.ok(pos >= 0);
+  pulsar(mapa, "vias_pecuarias", pos);
+  assert.equal(vista.ficha.tipo, "trazado");
+  assert.equal(vista.ficha.id, "via-sintetica-3", "el id del fichero publicado");
+  assert.equal(vista.ficha.municipio, D.ine);
+  assert.equal(vista.ficha.atribucion, VIAS.atribucion);
+  assert.deepEqual(vista.ficha.ficha, { titulo: VIAS.titulo, fuente: VIAS.fuente, nombre: "Colada sintética" });
+});
+
+test("H406 CA5: el interruptor actúa sobre todas las vías; el recuento es el total; la atribución sigue la regla", async () => {
+  const { mapa, vista, ctl } = nuevoControlador(cargadorVias());
+  await ctl.iniciar();
+  assert.equal(vista.recuentos.vias_pecuarias, 3);
+  assert.ok(ultima(mapa.r.atribuciones).includes(VIAS.atribucion));
+  ctl.cambiarCapa("vias_pecuarias", false);
+  assert.deepEqual(ultima(mapa.r.mostradas), ["vias_pecuarias", false]);
+  assert.ok(!ultima(mapa.r.atribuciones).includes(VIAS.atribucion));
+  ctl.cambiarCapa("vias_pecuarias", true);
+  assert.deepEqual(ultima(mapa.r.mostradas), ["vias_pecuarias", true]);
+  assert.ok(ultima(mapa.r.atribuciones).includes(VIAS.atribucion));
+  await ctl.elegirMunicipio(B.ine);
+  assert.equal(vista.recuentos.vias_pecuarias, 3, "el recuento no depende del municipio elegido");
+  assert.equal(deVias(mapa).length, 1);
+});
+
+test("H406 CA6: si falla un municipio se muestran las demás vías, se nombra el municipio y el estado es de error parcial", async () => {
+  const rota = () => Promise.reject(new Error("HTTP 500"));
+  const { mapa, vista, ctl } = nuevoControlador(cargadorVias({ "99002.geojson": rota }));
+  await ctl.iniciar();
+  assert.equal(deVias(mapa)[0].geojson.features.length, 3, "las de los demás");
+  assert.ok(vista.mensaje.includes(B.nombre), vista.mensaje);
+  assert.ok(vista.mensaje.includes(VIAS.titulo), vista.mensaje);
+  assert.equal(vista.estados.vias_pecuarias, "error_parcial");
+  assert.equal(ctl.estado.capas.vias_pecuarias.cargada, true);
+  await ctl.elegirMunicipio(A.ine);
+  assert.ok(vista.mensaje.includes(B.nombre), "el fallo no se oculta al elegir municipio");
+  // Si fallan todos, es un error de la capa y no se dibuja nada.
+  const todas = { "99001.geojson": rota, "99002.geojson": rota, "99003.geojson": rota, "99004.geojson": rota };
+  const sin = nuevoControlador(cargadorVias(todas));
+  await sin.ctl.iniciar();
+  assert.equal(sin.vista.estados.vias_pecuarias, "error");
+  assert.equal(deVias(sin.mapa).length, 0);
+  assert.equal(sin.ctl.estado.capas.vias_pecuarias.cargada, false);
+  // El estado parcial tiene su texto en la vista.
+  const doc = documentoFalso();
+  crearVista(doc, CONFIG.textos).ponerEstadoCapa("vias_pecuarias", "error_parcial");
+  assert.equal(doc.elementos["estado-vias_pecuarias"].textContent, CONFIG.textos.errorCapaParcial);
+});
+
+test("H406 CA7: ?municipio=&tramo= sigue abriendo ese municipio y ese tramo, con las vías ya cargadas", async () => {
+  const { cargar } = cargadorIndicios(conIds(coleccion(propsIndicio(), propsIndicio({ confianza: "alta" })), ID_A, ID_B));
+  const { mapa, vista, ctl } = nuevoControlador(cargar);
+  await ctl.iniciar({ municipio: A.ine, tramo: ID_B });
+  assert.equal(ctl.estado.actual, A.ine);
+  assert.deepEqual(ultima(mapa.r.selecciones), ["discrepancias", `${A.ine}:${ID_B}`]);
+  assert.equal(vista.ficha.ficha.confianza, "confianza alta");
+  assert.equal(deVias(mapa).length, 1);
+  assert.equal(ctl.estado.capas.vias_pecuarias.cargada, true);
+});
+
+test("H406: la capa global se marca en la config", () => {
+  assert.equal(VIAS.ambito, "global");
+  assert.deepEqual(CONFIG.capas.filter((c) => c.ambito === "global").map((c) => c.id), ["vias_pecuarias"]);
+});
+
+// --- Historia #407: camino actual e indicios por zona -----------------------------------------
+// Índice sintético con cuatro municipios en fila: M1 y M2 se tocan en la linde; M3 está lejos y M4,
+// más aún. Los ids de rasgo se repiten adrede entre municipios (`t1`, `t2`), como en las lindes.
+const Z = (n) => `9000${n}`;
+const INDICE_Z = {
+  municipios: [
+    [0, 1],
+    [1, 2],
+    [5, 6],
+    [9, 10],
+  ].map(([oeste, este], i) => ({
+    ine: Z(i + 1),
+    nombre: `Zona ${i + 1}`,
+    bbox: [oeste, 0, este, 1],
+    capas: {
+      camino_actual: `camino_actual/${Z(i + 1)}.geojson`,
+      discrepancias: `discrepancias/${Z(i + 1)}.geojson`,
+    },
+  })),
+};
+const lineaZ = (id, x) => ({
+  type: "Feature",
+  id,
+  properties: { nombre: `tramo ${id}` },
+  geometry: { type: "LineString", coordinates: [[x, 0.5], [x + 0.1, 0.5]] },
+});
+const sinPrefijo = (ruta) => ruta.replace(/^datos\//, "");
+
+// Cargador de la zona: cuenta lo pedido, hace fallar rutas y retiene otras hasta soltarlas.
+function cargadorZona({ fallan = [], retenidas = [] } = {}) {
+  const pedidas = [];
+  const fallos = new Set(fallan);
+  const esperas = new Map();
+  const soltar = {};
+  for (const ruta of retenidas) {
+    esperas.set(ruta, new Promise((r) => { soltar[ruta] = r; }));
+  }
+  const cargar = async (ruta) => {
+    const rel = sinPrefijo(ruta);
+    if (rel.startsWith("kit/")) return { municipios: [] };
+    if (rel === "indice.json") return INDICE_Z;
+    if (rel === "cobertura.geojson") return { type: "FeatureCollection", features: [] };
+    pedidas.push(rel);
+    if (esperas.has(rel)) await esperas.get(rel);
+    if (fallos.has(rel)) throw new Error("HTTP 500");
+    const ine = rel.match(/(\d{5})\.geojson$/)[1];
+    const x = Number(ine.slice(-1)) * 0.01;
+    if (rel.startsWith("discrepancias/")) {
+      return { type: "FeatureCollection", features: [{ ...lineaZ("t1", x), properties: propsIndicio() }] };
+    }
+    return { type: "FeatureCollection", features: [lineaZ("t1", x), lineaZ("t2", x + 0.2)] };
+  };
+  return { cargar, pedidas, soltar };
+}
+
+function controladorZona(opciones = {}) {
+  const carga = cargadorZona(opciones);
+  const mapa = crearMapaDoble();
+  let encuadre = null;
+  mapa.encuadreActual = () => encuadre;
+  const vista = crearVistaDoble();
+  const temporizadores = [];
+  const reloj = {
+    poner: (fn, ms) => {
+      temporizadores.push({ fn, ms });
+      return temporizadores.length;
+    },
+    quitar: (id) => {
+      temporizadores[id - 1] = null;
+    },
+  };
+  const enlaces = [];
+  const ctl = crearControlador({
+    mapa,
+    cargarJson: carga.cargar,
+    vista,
+    config: CONFIG,
+    reloj,
+    alCambiarEnlace: (e) => enlaces.push(e),
+  });
+  return {
+    ...carga,
+    mapa,
+    vista,
+    ctl,
+    enlaces,
+    temporizadores,
+    mover: (caja) => {
+      encuadre = caja;
+      ctl.alTerminarMovimiento();
+    },
+    // Dispara los temporizadores vivos y espera a que terminen las cargas.
+    async vencer() {
+      for (const t of temporizadores.filter(Boolean)) t.fn();
+      await new Promise((r) => setTimeout(r, 10));
+    },
+  };
+}
+const peticiones = (z, capa) => z.pedidas.filter((r) => r.startsWith(`${capa}/`));
+const dibujada = (mapa, id) => mapa.r.anadidas.filter((a) => a.id === id).at(-1)?.geojson;
+const inesDe = (geojson) => [...new Set(geojson.features.map((f) => String(f.id).split(":")[0]))];
+const rutaZ = (capa, n) => `${capa}/${Z(n)}.geojson`;
+const mensajeErrorCapaDe = (capa, municipio) => `No se pudo cargar la capa «${capa.titulo}» de ${municipio.nombre}.`;
+const esperarUnPoco = () => new Promise((r) => setTimeout(r, 10));
+
+test("H407: las capas de zona están marcadas en la config y las demás no cambian", () => {
+  assert.deepEqual(CONFIG.capas.filter((c) => c.ambito === "zona").map((c) => c.id), ["camino_actual", "discrepancias"]);
+  assert.equal(CONFIG.zona.margen, 0.1);
+});
+
+test("H407: ampliarBbox y municipiosEnZona son puras y cuentan el borde", () => {
+  assert.deepEqual(ampliarBbox([0, 0, 10, 20], 0.1), [-1, -2, 11, 22]);
+  assert.deepEqual(municipiosEnZona(INDICE_Z.municipios, [0.2, 0.2, 0.8, 0.8]).map((m) => m.ine), [Z(1)]);
+  assert.deepEqual(municipiosEnZona(INDICE_Z.municipios, [0.5, 0, 1, 1]).map((m) => m.ine), [Z(1), Z(2)]);
+  assert.deepEqual(municipiosEnZona(INDICE_Z.municipios, [2.5, 0, 4, 1]).map((m) => m.ine), []);
+  // El 10 % del ancho (1,9 → 0,19 por lado) alcanza el oeste de M3 (5) con 4,9 pero no con 4,6.
+  assert.deepEqual(municipiosEnZona(INDICE_Z.municipios, [3, 0, 4.6, 1], 0.1).map((m) => m.ine), []);
+  assert.deepEqual(municipiosEnZona(INDICE_Z.municipios, [3, 0, 4.9, 1], 0.1).map((m) => m.ine), [Z(3)]);
+});
+
+test("H407 CA1: al elegir un municipio se cargan sus capas por zona y las de los vecinos que entran, y solo esas", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  for (const capa of ["camino_actual", "discrepancias"]) {
+    assert.deepEqual(peticiones(z, capa).sort(), [rutaZ(capa, 1), rutaZ(capa, 2)]);
+    assert.deepEqual(inesDe(dibujada(z.mapa, capa)), [Z(1), Z(2)]);
+  }
+  assert.equal(z.ctl.estado.capas.camino_actual.cargada, true);
+});
+
+test("H407 CA1: en un movimiento se cargan los municipios del encuadre ampliado un 10 %", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  z.pedidas.length = 0;
+  await z.ctl.cargarZona([3, 0, 4.6, 1]);
+  assert.deepEqual(z.pedidas, []);
+  await z.ctl.cargarZona([3, 0, 4.9, 1]);
+  assert.deepEqual(z.pedidas.sort(), [rutaZ("camino_actual", 3), rutaZ("discrepancias", 3)]);
+});
+
+test("H407 CA2: un municipio que entra se carga una vez y se dibuja continuo con los ya cargados", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  z.mover([0.5, 0, 5.5, 1]);
+  await z.vencer();
+  assert.deepEqual(peticiones(z, "camino_actual").sort(), [1, 2, 3].map((n) => rutaZ("camino_actual", n)));
+  assert.deepEqual(inesDe(dibujada(z.mapa, "camino_actual")), [Z(1), Z(2), Z(3)]);
+  assert.equal(dibujada(z.mapa, "camino_actual").features.length, 6);
+});
+
+test("H407 CA2: varios movimientos seguidos dan una sola carga, con el retardo de la config", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  z.mover([0, 0, 1, 1]);
+  z.mover([0, 0, 2, 1]);
+  z.mover([0.5, 0, 5.5, 1]);
+  assert.equal(z.temporizadores.filter(Boolean).length, 1, "los anteriores se cancelan");
+  assert.equal(z.temporizadores.at(-1).ms, CONFIG.zona.retardoMs);
+  z.pedidas.length = 0;
+  await z.vencer();
+  assert.equal(peticiones(z, "camino_actual").length, 1, "solo M3 es nuevo");
+});
+
+test("H407 CA2: sin municipio elegido, mover el mapa no carga nada", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  z.pedidas.length = 0;
+  z.mover([0, 0, 10, 1]);
+  await z.vencer();
+  assert.deepEqual(z.pedidas, []);
+});
+
+test("H407 CA3: un municipio ya cargado que sigue o vuelve a entrar no se vuelve a pedir", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  await z.ctl.cargarZona([0.5, 0, 5.5, 1]);
+  const antes = z.pedidas.length;
+  await z.ctl.cargarZona([0.5, 0, 5.5, 1]);
+  await z.ctl.cargarZona([5, 0, 6, 1]); // M2 sale de pantalla pero sigue conservado (vecino del elegido)
+  await z.ctl.cargarZona([0.5, 0, 5.5, 1]); // y vuelve a entrar
+  assert.equal(z.pedidas.length, antes);
+  await z.ctl.elegirMunicipio(Z(2)); // el vecino ya cargado tampoco pide nada
+  assert.equal(z.pedidas.length, antes);
+});
+
+test("H407 CA3: una carga en curso no se duplica y una elección posterior la anula", async () => {
+  const z = controladorZona({ retenidas: [rutaZ("camino_actual", 2)] });
+  await z.ctl.iniciar();
+  const eleccion = z.ctl.elegirMunicipio(Z(1)); // queda esperando a M2
+  await esperarUnPoco();
+  const pidiendo = z.ctl.cargarZona([0, 0, 2, 1]);
+  await esperarUnPoco();
+  assert.equal(peticiones(z, "camino_actual").filter((r) => r.includes(Z(2))).length, 1, "no se duplica");
+  await z.ctl.elegirMunicipio(Z(4)); // lejos: lo de M1 y M2 ya no interesa
+  z.soltar[rutaZ("camino_actual", 2)]();
+  await Promise.all([eleccion, pidiendo]);
+  assert.deepEqual(inesDe(dibujada(z.mapa, "camino_actual")), [Z(4)]);
+  assert.equal(z.ctl.estado.actual, Z(4));
+  assert.ok(![...z.ctl.estado.zonaCargada.keys()].some((k) => k.endsWith(Z(2))), "lo anulado no se guarda");
+});
+
+test("H407 CA4: lo que sale de pantalla lejos del elegido se libera; el elegido y sus vecinos no", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  await z.ctl.cargarZona([4.5, 0, 9.5, 1]); // entran M3 y M4
+  assert.deepEqual(inesDe(dibujada(z.mapa, "camino_actual")), [Z(1), Z(2), Z(3), Z(4)]);
+  await z.ctl.cargarZona([0, 0, 1, 1]);
+  assert.deepEqual(inesDe(dibujada(z.mapa, "camino_actual")), [Z(1), Z(2)], "M3 y M4 liberados");
+  assert.equal(z.vista.recuentos.camino_actual, 4);
+  z.pedidas.length = 0;
+  await z.ctl.cargarZona([4.5, 0, 5.5, 1]); // se había liberado: se pide otra vez
+  assert.deepEqual(peticiones(z, "camino_actual"), [rutaZ("camino_actual", 3)]);
+});
+
+test("H407 CA4: el municipio elegido no se quita aunque la vista esté en otro sitio", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  await z.ctl.cargarZona([5, 0, 6, 1]);
+  assert.deepEqual(inesDe(dibujada(z.mapa, "camino_actual")), [Z(1), Z(2), Z(3)]);
+});
+
+test("H407 CA5: la ficha de un tramo de un vecino es la de hoy y lleva el municipio de origen; el recuento es el de lo cargado", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  const capa = z.mapa.r.anadidas.filter((a) => a.id === "camino_actual").at(-1);
+  const delVecino = capa.geojson.features.find((f) => f.id === `${Z(2)}:t2`);
+  capa.opciones.alPulsar(delVecino.properties, delVecino.id);
+  assert.equal(z.vista.ficha.tipo, "trazado");
+  assert.equal(z.vista.ficha.id, "t2");
+  assert.equal(z.vista.ficha.municipio, Z(2));
+  assert.equal(z.vista.ficha.ficha.titulo, CAMINO.titulo);
+  assert.equal(z.vista.recuentos.camino_actual, 4);
+  assert.equal(z.vista.recuentos.discrepancias, 2);
+  await z.ctl.cargarZona([0.5, 0, 5.5, 1]);
+  assert.equal(z.vista.recuentos.camino_actual, 6, "se actualiza al cargar");
+  assert.deepEqual(ultima(z.mapa.r.selecciones), ["camino_actual", `${Z(2)}:t2`], "la ficha abierta sigue marcada");
+});
+
+test("H407 CA5: la ficha de un indicio de un vecino lleva su id y su municipio de origen", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  const capa = z.mapa.r.anadidas.filter((a) => a.id === "discrepancias").at(-1);
+  const delVecino = capa.geojson.features.find((f) => f.id === `${Z(2)}:t1`);
+  capa.opciones.alPulsar(delVecino.properties, delVecino.id);
+  assert.equal(z.vista.ficha.tipo, "indicio");
+  assert.equal(z.vista.ficha.id, "t1");
+  assert.equal(z.vista.ficha.municipio, Z(2));
+});
+
+test("H407 CA6: el enlace señala solo el municipio elegido, aunque haya vecinos cargados", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  const capa = z.mapa.r.anadidas.filter((a) => a.id === "discrepancias").at(-1);
+  const propio = capa.geojson.features.find((f) => f.id === `${Z(1)}:t1`);
+  capa.opciones.alPulsar(propio.properties, propio.id);
+  assert.deepEqual(ultima(z.enlaces), { municipio: Z(1), tramo: "t1" });
+  const vecino = capa.geojson.features.find((f) => f.id === `${Z(2)}:t1`);
+  capa.opciones.alPulsar(vecino.properties, vecino.id);
+  assert.deepEqual(ultima(z.enlaces), { municipio: Z(1), tramo: null }, "el tramo de un vecino no entra");
+});
+
+test("H407 CA6: ?municipio=&tramo= abre el municipio y el tramo del elegido, no el homónimo de un vecino", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar({ municipio: Z(2), tramo: "t1" });
+  assert.equal(z.ctl.estado.actual, Z(2));
+  assert.deepEqual(ultima(z.mapa.r.selecciones), ["discrepancias", `${Z(2)}:t1`]);
+  assert.equal(z.vista.ficha.municipio, Z(2));
+  assert.deepEqual(ultima(z.enlaces), { municipio: Z(2), tramo: "t1" });
+});
+
+test("H407 CA7: si falla la capa de un vecino se dibujan las demás y se avisa con municipio y capa; se reintenta al volver a entrar", async () => {
+  const z = controladorZona({ fallan: [rutaZ("camino_actual", 2)] });
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  assert.deepEqual(inesDe(dibujada(z.mapa, "camino_actual")), [Z(1)]);
+  assert.deepEqual(inesDe(dibujada(z.mapa, "discrepancias")), [Z(1), Z(2)]);
+  assert.ok(z.vista.mensaje.includes(mensajeErrorCapaDe(CAMINO, INDICE_Z.municipios[1])), z.vista.mensaje);
+  assert.equal(z.vista.estados.camino_actual, "error_parcial");
+  z.pedidas.length = 0;
+  await z.ctl.cargarZona([0, 0, 2, 1]); // sigue en pantalla: no se reintenta
+  assert.deepEqual(z.pedidas, []);
+  await z.ctl.cargarZona([5, 0, 6, 1]); // sale de pantalla...
+  z.pedidas.length = 0;
+  await z.ctl.cargarZona([0, 0, 2, 1]); // ...y vuelve a entrar: se reintenta
+  assert.deepEqual(peticiones(z, "camino_actual"), [rutaZ("camino_actual", 2)]);
+});
+
+test("H407 CA7: un fallo de zona sigue avisado tras elegir otro municipio y no se pierde el de capas por municipio", async () => {
+  const z = controladorZona({ fallan: [rutaZ("camino_actual", 2)] });
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  await z.ctl.elegirMunicipio(Z(2)); // elegir explícitamente reintenta; sigue fallando
+  assert.ok(z.vista.mensaje.includes("Zona 2"));
+  assert.equal(z.vista.estados.camino_actual, "error_parcial");
+});
+
+test("H407 CA8: el municipio elegido se resalta y ningún tramo vecino se oculta", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  assert.equal(ultima(z.mapa.r.resaltados), Z(1));
+  const ids = dibujada(z.mapa, "camino_actual").features.map((f) => f.id);
+  assert.ok(ids.some((id) => id.startsWith(`${Z(1)}:`)) && ids.some((id) => id.startsWith(`${Z(2)}:`)));
+  assert.equal(z.mapa.presentes.get("camino_actual"), true);
+});
+
+test("H407: volver a España quita las capas por zona y anula lo que carga", async () => {
+  const z = controladorZona({ retenidas: [rutaZ("camino_actual", 2)] });
+  await z.ctl.iniciar();
+  const eleccion = z.ctl.elegirMunicipio(Z(1));
+  await esperarUnPoco();
+  z.ctl.verEspana();
+  z.soltar[rutaZ("camino_actual", 2)]();
+  await eleccion;
+  assert.equal(z.ctl.estado.capas.camino_actual.cargada, false);
+  assert.equal(z.mapa.presentes.has("camino_actual"), false);
+  assert.equal(z.vista.estados.camino_actual, "sin_municipio");
+  assert.equal(z.ctl.estado.zonaCargada.size, 0);
+});
+
+test("H407: mapa.js avisa una vez por movimiento terminado y da el encuadre visible", () => {
+  let avisos = 0;
+  const { m } = mapaReal({ alTerminarMovimiento: () => (avisos += 1) });
+  assert.equal(typeof m.eventos.moveend, "function");
+  m.eventos.moveend();
+  assert.equal(avisos, 1);
+  const { mapa, m: otro } = mapaReal();
+  assert.equal(mapa.encuadreActual(), null, "sin vista todavía");
+  otro.getBounds = () => ({ getWest: () => -3.5, getSouth: () => 40, getEast: () => -3.3, getNorth: () => 40.2 });
+  assert.deepEqual(mapa.encuadreActual(), [-3.5, 40, -3.3, 40.2]);
+});
+
+// --- Historia #408: modo recorrer ---------------------------------------------------------
+// Fixtures sintéticas en EPSG:4326 alrededor de (-3.40, 40.10). Los metros se pasan a grados con
+// la misma proyección plana que usa el visor; la tolerancia de 1 m se cumple de sobra.
+const recorrerMod = await importar("recorrer.js");
+const { distanciaAVias, dentroDelAmbito, mensajeRecorrer, evaluarPosicion, crearRecorrido } = recorrerMod;
+const RC = CONFIG.recorrer;
+const LAT0 = 40.1005;
+const M_LAT = 111_320;
+const mLon = (lat) => M_LAT * Math.cos((lat * Math.PI) / 180);
+const dLon = (m, lat = LAT0) => m / mLon(lat);
+const dLat = (m) => m / M_LAT;
+const caja = (oeste, sur, este, norte) => [[[oeste, sur], [este, sur], [este, norte], [oeste, norte], [oeste, sur]]];
+const VIA_A_ESTE = -3.4;
+const viaA = {
+  type: "Feature",
+  id: "28043:1",
+  properties: { nombre: "Cañada Real Galiana" },
+  geometry: { type: "Polygon", coordinates: caja(-3.401, 40.1, VIA_A_ESTE, 40.101) },
+};
+const viaB = {
+  type: "Feature",
+  id: "28043:2",
+  properties: { nombre: "Vereda del Pozo" },
+  geometry: { type: "Polygon", coordinates: caja(VIA_A_ESTE + dLon(45), 40.1, VIA_A_ESTE + dLon(130), 40.101) },
+};
+const COLECCION_VIAS = { type: "FeatureCollection", features: [viaA, viaB] };
+const MUNICIPIOS_R = [{ ine: "28043", nombre: "X", bbox: [-3.5, 40.0, -3.3, 40.2] }];
+const UMBRALES = { cercaM: RC.cercaM, margenAmbitoM: RC.margenAmbitoM };
+const TEXTOS_R = { ...RC.textos, precisionBajaM: RC.precisionBajaM };
+const posicion = (lon, lat, accuracy = 10) => ({ coords: { longitude: lon, latitude: lat, accuracy } });
+const textosVistaR = { ...CONFIG.textos, recorrerBoton: RC.textos.boton, recorrerBotonActivo: RC.textos.botonActivo };
+
+function geolocalizacionDoble() {
+  const g = {
+    llamadasWatch: 0,
+    opciones: null,
+    ok: null,
+    error: null,
+    clears: [],
+    watchPosition(ok, error, opciones) {
+      g.llamadasWatch += 1;
+      g.ok = ok;
+      g.error = error;
+      g.opciones = opciones;
+      return 41;
+    },
+    clearWatch(id) {
+      g.clears.push(id);
+    },
+  };
+  return g;
+}
+
+function recorridoDoble({ geo = geolocalizacionDoble(), vias = () => COLECCION_VIAS, geolocalizacion = geo } = {}) {
+  const mapa = {
+    posiciones: [],
+    quitadas: 0,
+    ponerPosicion: (lonlat, precision, centrar) => mapa.posiciones.push({ lonlat, precision, centrar }),
+    quitarPosicion: () => (mapa.quitadas += 1),
+  };
+  const vista = {
+    estado: [],
+    mensajes: [],
+    ponerRecorrer: (e) => vista.estado.push(e),
+    mostrarRecorrer: (t) => vista.mensajes.push(t),
+  };
+  const r = crearRecorrido({ geolocalizacion, vias, municipios: () => MUNICIPIOS_R, mapa, vista, config: RC });
+  return { geo, mapa, vista, r, ultimoMensaje: () => vista.mensajes.at(-1) };
+}
+
+function documentoRecorrer() {
+  const doc = documentoFalso();
+  doc.elementos.recorrer = new ElementoFalso("button");
+  doc.elementos["recorrer-mensaje"] = new ElementoFalso("p");
+  return doc;
+}
+
+test("H408 CA1: «Recorrer» llama a watchPosition una vez, muestra la búsqueda y cambia el botón", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  assert.equal(d.geo.llamadasWatch, 1);
+  assert.equal(d.geo.opciones.enableHighAccuracy, true);
+  assert.equal(d.ultimoMensaje(), "Buscando tu posición…");
+  assert.deepEqual(d.vista.estado.at(-1), { activo: true, disponible: true });
+  d.r.iniciar(); // pulsar otra vez estando activo no abre un segundo seguimiento
+  assert.equal(d.geo.llamadasWatch, 1);
+  const doc = documentoRecorrer();
+  const vista = crearVista(doc, textosVistaR);
+  vista.ponerRecorrer({ activo: true, disponible: true });
+  assert.equal(doc.elementos.recorrer.textContent, "Dejar de recorrer");
+  assert.equal(doc.elementos.recorrer.getAttribute("aria-pressed"), "true");
+  vista.ponerRecorrer({ activo: false, disponible: true });
+  assert.equal(doc.elementos.recorrer.textContent, "Recorrer");
+});
+
+test("H408 CA2: a 15 m de una vía, el mensaje nombra la más cercana", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0));
+  assert.equal(d.ultimoMensaje(), "Estás a 15 m de la Cañada Real Galiana.");
+  // A 10 m de B y a 35 m de A: gana B.
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(35), LAT0));
+  assert.equal(d.ultimoMensaje(), "Estás a 10 m de la Vereda del Pozo.");
+});
+
+test("H408 CA3: dentro de la geometría de una vía, «dentro de la franja»; con líneas, distancia < 1 m", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(VIA_A_ESTE - dLon(40), LAT0));
+  assert.equal(d.ultimoMensaje(), "Estás dentro de la franja de la Cañada Real Galiana.");
+  const linea = {
+    type: "FeatureCollection",
+    features: [{ type: "Feature", properties: { nombre: "Cordel L" }, geometry: { type: "LineString", coordinates: [[-3.41, LAT0], [-3.39, LAT0]] } }],
+  };
+  const medida = distanciaAVias([-3.4, LAT0 + dLat(0.5)], linea);
+  assert.ok(medida.distancia < 1 && medida.dentro === false);
+});
+
+test("H408 CA4: a más de 100 m de toda vía pero dentro del ámbito, «lejos de cualquier vía»", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(-3.35, LAT0));
+  assert.equal(d.ultimoMensaje(), "Estás lejos de cualquier vía pecuaria del mapa.");
+  const cerca = evaluarPosicion({ punto: [-3.401 - dLon(99), LAT0], precision: 5 }, [COLECCION_VIAS], MUNICIPIOS_R, UMBRALES);
+  assert.equal(cerca.estado, "cerca");
+  const lejos = evaluarPosicion({ punto: [-3.401 - dLon(105), LAT0], precision: 5 }, [COLECCION_VIAS], MUNICIPIOS_R, UMBRALES);
+  assert.equal(lejos.estado, "lejos");
+});
+
+test("H408 CA5: fuera del bbox de los municipios (más 500 m), «fuera de la zona» y sin distancia", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(-3.0, 40.1));
+  assert.equal(d.ultimoMensaje(), "Estás fuera de la zona con datos del visor.");
+  assert.equal(dentroDelAmbito([-3.5 - dLon(400, 40.1), 40.1], MUNICIPIOS_R, 500), true);
+  assert.equal(dentroDelAmbito([-3.5 - dLon(600, 40.1), 40.1], MUNICIPIOS_R, 500), false);
+  const r = evaluarPosicion({ punto: [-3.0, 40.1], precision: 5 }, [COLECCION_VIAS], MUNICIPIOS_R, UMBRALES);
+  assert.deepEqual(r, { estado: "fuera", precision: 5 });
+});
+
+test("H408 CA6: permiso denegado, mensaje de permiso, modo desactivado y se puede volver a pulsar", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  assert.doesNotThrow(() => d.geo.error({ code: 1 }));
+  assert.equal(d.ultimoMensaje(), "Para ver tu posición, permite el acceso a la ubicación en el navegador.");
+  assert.equal(d.r.estaActivo(), false);
+  assert.deepEqual(d.vista.estado.at(-1), { activo: false, disponible: true });
+  d.r.alternar();
+  assert.equal(d.geo.llamadasWatch, 2);
+  assert.equal(d.r.estaActivo(), true);
+});
+
+test("H408 CA6: un permiso denegado de forma síncrona no deja el modo activo", () => {
+  const geo = geolocalizacionDoble();
+  geo.watchPosition = (ok, error) => {
+    error({ code: 1 });
+    return 9;
+  };
+  const d = recorridoDoble({ geo });
+  assert.doesNotThrow(() => d.r.alternar());
+  assert.equal(d.r.estaActivo(), false);
+  assert.equal(d.ultimoMensaje(), "Para ver tu posición, permite el acceso a la ubicación en el navegador.");
+  assert.deepEqual(geo.clears, [9]);
+});
+
+test("H408 CA7: sin navigator.geolocation, botón desactivado, mensaje y sin errores", () => {
+  const d = recorridoDoble({ geolocalizacion: null });
+  assert.deepEqual(d.vista.estado.at(-1), { activo: false, disponible: false });
+  assert.equal(d.ultimoMensaje(), "Este dispositivo no permite obtener la ubicación.");
+  assert.doesNotThrow(() => d.r.alternar());
+  assert.equal(d.r.estaActivo(), false);
+  const doc = documentoRecorrer();
+  crearVista(doc, textosVistaR).ponerRecorrer({ activo: false, disponible: false });
+  assert.equal(doc.elementos.recorrer.getAttribute("disabled"), "");
+});
+
+test("H408 CA8: posición no disponible y tiempo agotado dan un mensaje y el seguimiento continúa", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  assert.doesNotThrow(() => d.geo.error({ code: 2 }));
+  assert.match(d.ultimoMensaje(), /No se puede obtener tu posición/);
+  assert.equal(d.r.estaActivo(), true);
+  assert.doesNotThrow(() => d.geo.error({ code: 3 }));
+  assert.match(d.ultimoMensaje(), /Tardamos en obtener tu posición/);
+  assert.equal(d.r.estaActivo(), true);
+  assert.deepEqual(d.geo.clears, []);
+  assert.doesNotThrow(() => d.geo.error(undefined));
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0));
+  assert.equal(d.ultimoMensaje(), "Estás a 15 m de la Cañada Real Galiana.");
+});
+
+test("H408 CA9: «Dejar de recorrer» llama a clearWatch con el id, quita todo y no procesa más posiciones", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0));
+  const antes = d.mapa.posiciones.length;
+  d.r.alternar();
+  assert.deepEqual(d.geo.clears, [41]);
+  assert.equal(d.mapa.quitadas, 1);
+  assert.equal(d.ultimoMensaje(), "");
+  assert.equal(d.r.estaActivo(), false);
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0)); // llegada tardía
+  assert.equal(d.mapa.posiciones.length, antes);
+  assert.equal(d.ultimoMensaje(), "");
+});
+
+test("H408 CA10: punto y círculo de la precisión; precisión baja en el mensaje; sin recentrar a mano", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0, 20));
+  assert.equal(d.mapa.posiciones.at(-1).precision, 20);
+  assert.equal(d.ultimoMensaje(), "Estás a 15 m de la Cañada Real Galiana.");
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0, 80));
+  assert.equal(d.ultimoMensaje(), "Estás a 15 m de la Cañada Real Galiana. Precisión baja (±80 m).");
+  assert.equal(d.mapa.posiciones[0].centrar, true);
+  assert.equal(d.mapa.posiciones[1].centrar, false);
+
+  const { reg, mapa, m } = mapaReal();
+  class Marca {
+    constructor(tipo, latlng, opciones) {
+      Object.assign(this, { tipo, latlng, opciones });
+    }
+    addTo(mp) {
+      mp.addLayer(this);
+      return this;
+    }
+    setLatLng(l) {
+      this.latlng = l;
+      return this;
+    }
+    setRadius(r) {
+      this.opciones = { ...this.opciones, radius: r };
+      return this;
+    }
+  }
+  globalThis.L.circleMarker = (l, o) => new Marca("punto", l, o);
+  globalThis.L.circle = (l, o) => new Marca("circulo", l, o);
+  m.getBounds = () => ({ contains: () => false });
+  m.panTo = (l) => {
+    m.centradoEn = l;
+  };
+  mapa.ponerPosicion([-3.4, 40.1], 20, true);
+  const dibujadas = [...m.presentes].filter((c) => c instanceof Marca);
+  assert.deepEqual(dibujadas.map((c) => c.tipo).sort(), ["circulo", "punto"]);
+  assert.equal(dibujadas.find((c) => c.tipo === "circulo").opciones.radius, 20);
+  assert.deepEqual(m.centradoEn, [40.1, -3.4]);
+  m.centradoEn = null;
+  m.eventos.dragstart(); // la persona mueve el mapa a mano
+  mapa.ponerPosicion([-3.41, 40.1], 20, true);
+  assert.equal(m.centradoEn, null, "no se recentra tras mover el mapa");
+  mapa.quitarPosicion();
+  assert.equal([...m.presentes].filter((c) => c instanceof Marca).length, 0);
+  assert.notEqual(reg.panes["pc-posicion"], undefined);
+});
+
+test("H408 CA11: ninguna API de red, almacenamiento, historial o cookie recibe la posición", () => {
+  const llamadas = [];
+  const espia = (nombre) => (...args) => llamadas.push([nombre, args]);
+  const guardados = {};
+  const poner = (nombre, valor) => {
+    guardados[nombre] = Object.getOwnPropertyDescriptor(globalThis, nombre);
+    Object.defineProperty(globalThis, nombre, { value: valor, configurable: true, writable: true });
+  };
+  const almacen = (n) =>
+    new Proxy({}, {
+      get: (_, p) => espia(`${n}.${String(p)}`),
+      set: () => {
+        llamadas.push([`${n}.set`]);
+        return true;
+      },
+    });
+  poner("fetch", espia("fetch"));
+  poner("XMLHttpRequest", function XHR() {
+    llamadas.push(["XMLHttpRequest"]);
+  });
+  poner("navigator", { sendBeacon: espia("sendBeacon") });
+  poner("localStorage", almacen("localStorage"));
+  poner("sessionStorage", almacen("sessionStorage"));
+  poner("history", { pushState: espia("pushState"), replaceState: espia("replaceState") });
+  poner("document", {
+    get cookie() {
+      llamadas.push(["cookie.get"]);
+      return "";
+    },
+    set cookie(_v) {
+      llamadas.push(["cookie.set"]);
+    },
+  });
+  try {
+    const doc = documentoRecorrer();
+    const vista = crearVista(doc, textosVistaR);
+    const d = recorridoDoble();
+    const r = crearRecorrido({ geolocalizacion: d.geo, vias: () => COLECCION_VIAS, municipios: () => MUNICIPIOS_R, mapa: d.mapa, vista, config: RC });
+    r.alternar();
+    for (let i = 0; i < 4; i += 1) d.geo.ok(posicion(VIA_A_ESTE + dLon(15 + i), LAT0, 12));
+    r.alternar();
+    assert.deepEqual(llamadas, []);
+  } finally {
+    for (const [nombre, descriptor] of Object.entries(guardados)) {
+      if (descriptor) Object.defineProperty(globalThis, nombre, descriptor);
+      else delete globalThis[nombre];
+    }
+  }
+});
+
+test("H408 CA11: la posición y la distancia solo aparecen en el mensaje y el mapa", () => {
+  const doc = documentoRecorrer();
+  const vista = crearVista(doc, textosVistaR);
+  const d = recorridoDoble();
+  const r = crearRecorrido({ geolocalizacion: d.geo, vias: () => COLECCION_VIAS, municipios: () => MUNICIPIOS_R, mapa: d.mapa, vista, config: RC });
+  r.alternar();
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0, 12));
+  assert.equal(doc.elementos["recorrer-mensaje"].textContent, "Estás a 15 m de la Cañada Real Galiana.");
+  for (const [id, e] of Object.entries(doc.elementos)) {
+    if (id === "recorrer-mensaje") continue;
+    assert.doesNotMatch(JSON.stringify([e.textContent, e.atributos ?? {}, e.dataset]), /15 m|-3\.4|40\.10/, id);
+  }
+  const fuente = readFileSync(join(VISOR_DIR, "recorrer.js"), "utf8");
+  for (const prohibido of ["fetch", "XMLHttpRequest", "sendBeacon", "localStorage", "sessionStorage", "pushState", "replaceState", "cookie", "document", "alCambiarEnlace", "console."]) {
+    assert.ok(!fuente.includes(prohibido), `recorrer.js no debe mencionar ${prohibido}`);
+  }
+});
+
+test("H408 CA12: distancias punto-línea, punto-polígono (dentro y fuera), huecos y multipolígonos", () => {
+  const lineaFc = (coords) => ({ type: "FeatureCollection", features: [{ type: "Feature", properties: { nombre: "L" }, geometry: { type: "LineString", coordinates: coords } }] });
+  const l = distanciaAVias([-3.4, LAT0 + dLat(30)], lineaFc([[-3.41, LAT0], [-3.39, LAT0]]));
+  assert.ok(Math.abs(l.distancia - 30) < 1 && !l.dentro);
+  const e = distanciaAVias([-3.39 + dLon(40), LAT0], lineaFc([[-3.41, LAT0], [-3.39, LAT0]]));
+  assert.ok(Math.abs(e.distancia - 40) < 1, "más allá del extremo: distancia al extremo");
+  const dentro = distanciaAVias([-3.4005, LAT0], COLECCION_VIAS);
+  assert.deepEqual([dentro.dentro, dentro.distancia], [true, 0]);
+  const fuera = distanciaAVias([VIA_A_ESTE + dLon(15), LAT0], { features: [viaA] });
+  assert.ok(Math.abs(fuera.distancia - 15) < 1 && !fuera.dentro);
+  // Polígono con hueco: dentro del hueco está fuera, a la distancia del borde del hueco.
+  const hueco = {
+    type: "Feature",
+    properties: { nombre: "H" },
+    geometry: { type: "Polygon", coordinates: [...caja(-3.4, 40.1, -3.39, 40.102), ...caja(-3.396, 40.1005, -3.394, 40.1015)] },
+  };
+  const centro = distanciaAVias([-3.395, 40.101], { features: [hueco] });
+  assert.equal(centro.dentro, false);
+  assert.ok(Math.abs(centro.distancia - 0.0005 * M_LAT) < 1);
+  assert.equal(distanciaAVias([-3.3985, 40.1005], { features: [hueco] }).dentro, true);
+  // Multipolígono: gana el trozo más cercano.
+  const multi = { type: "Feature", properties: { nombre: "M" }, geometry: { type: "MultiPolygon", coordinates: [caja(-3.3, 40.0, -3.29, 40.01), caja(-3.4, 40.1, -3.399, 40.101)] } };
+  const m = distanciaAVias([-3.399 + dLon(12), LAT0], { features: [multi] });
+  assert.ok(Math.abs(m.distancia - 12) < 1);
+  // Capa vacía o ausente: ninguna vía propuesta y mensaje de «lejos».
+  assert.equal(distanciaAVias([-3.4, LAT0], { features: [] }), null);
+  assert.equal(distanciaAVias([-3.4, LAT0], null), null);
+  const vacia = evaluarPosicion({ punto: [-3.4, LAT0], precision: 5 }, [{ features: [] }], MUNICIPIOS_R, UMBRALES);
+  assert.equal(mensajeRecorrer(vacia, TEXTOS_R), "Estás lejos de cualquier vía pecuaria del mapa.");
+  const sin = evaluarPosicion({ punto: [VIA_A_ESTE + dLon(20), LAT0], precision: 5 }, [{ features: [{ ...viaA, properties: {} }] }], MUNICIPIOS_R, UMBRALES);
+  assert.equal(mensajeRecorrer(sin, TEXTOS_R), "Estás a 20 m de la vía pecuaria.");
+});
+
+test("H408 CA13: la distancia solo mira las vías pecuarias cargadas; nunca otras capas", async () => {
+  const { ctl } = await iniciado();
+  const vias = ctl.estado.datos.vias_pecuarias;
+  assert.ok(vias.features.length > 0);
+  assert.ok(!readFileSync(join(VISOR_DIR, "controlador.js"), "utf8").includes("recorrer"), "el controlador no sabe del modo recorrer");
+  const consultadas = [];
+  const d = recorridoDoble({
+    vias: () => {
+      consultadas.push("vias_pecuarias");
+      return vias;
+    },
+  });
+  d.r.alternar();
+  d.geo.ok(posicion(-3.4, LAT0));
+  assert.deepEqual([...new Set(consultadas)], ["vias_pecuarias"]);
+  const sinCargar = recorridoDoble({ vias: () => null });
+  sinCargar.r.alternar();
+  sinCargar.geo.ok(posicion(-3.4, LAT0));
+  assert.equal(sinCargar.ultimoMensaje(), "Las vías pecuarias aún se están cargando.");
+});
+
+test("H408 CA14: el modo recorrer no añade URLs ni `connect-src`", () => {
+  const html = readFileSync(join(FIXTURES, "..", "..", "..", "..", "site", "index.html"), "utf8");
+  assert.ok(!/connect-src|Content-Security-Policy/i.test(html));
+  assert.doesNotMatch(readFileSync(join(VISOR_DIR, "recorrer.js"), "utf8"), /https?:\/\//);
+  assert.doesNotMatch(JSON.stringify(RC), /https?:\/\//);
+});
+
+test("H408 unidad: redondeo de metros y mensaje de precisión", () => {
+  assert.equal(recorrerMod.redondearMetros(0.2), 1);
+  assert.equal(recorrerMod.redondearMetros(14.6), 15);
+  assert.equal(recorrerMod.redondearMetros(102.4), 100);
+  assert.equal(recorrerMod.redondearMetros(103), 105);
+  assert.equal(mensajeRecorrer({ estado: "buscando" }, TEXTOS_R), "Buscando tu posición…");
+  assert.equal(mensajeRecorrer({ estado: "lejos", precision: 51 }, TEXTOS_R), "Estás lejos de cualquier vía pecuaria del mapa. Precisión baja (±51 m).");
+  assert.equal(mensajeRecorrer({ estado: "lejos", precision: 50 }, TEXTOS_R), "Estás lejos de cualquier vía pecuaria del mapa.");
 });

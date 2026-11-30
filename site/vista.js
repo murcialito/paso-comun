@@ -26,6 +26,7 @@ export function crearVista(documento, textos) {
     sin_candidatos: textos.sinCandidatos,
     sin_municipio: textos.sinMunicipio,
     error: textos.errorCapa,
+    error_parcial: textos.errorCapaParcial,
   };
 
   // Acciones que la ficha y el buscador llaman; las conecta app.js.
@@ -615,8 +616,27 @@ export function crearVista(documento, textos) {
     documento.body?.setAttribute?.("data-panel", abierto ? "abierto" : "plegado");
   }
 
+  // --- modo recorrer (historia #408) ----------------------------------------------------
+  // El mensaje es el único sitio del DOM donde aparece la posición o la distancia.
+  function ponerRecorrer({ activo, disponible }) {
+    const boton = documento.getElementById("recorrer");
+    if (!boton) return;
+    boton.textContent = activo ? textos.recorrerBotonActivo : textos.recorrerBoton;
+    boton.setAttribute("aria-pressed", String(Boolean(activo)));
+    if (disponible === false) boton.setAttribute("disabled", "");
+    else boton.removeAttribute("disabled");
+    documento.body?.setAttribute?.("data-recorrer", activo ? "activo" : "inactivo");
+  }
+
+  function mostrarRecorrer(texto) {
+    const zona = documento.getElementById("recorrer-mensaje");
+    if (zona) zona.textContent = texto;
+  }
+
   return {
     conectar,
+    ponerRecorrer,
+    mostrarRecorrer,
     ponerMunicipios,
     mostrarSugerencias,
     cerrarSugerencias,

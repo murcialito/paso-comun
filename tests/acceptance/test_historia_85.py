@@ -241,6 +241,7 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
         "enlace.js",
         "estilos-capas.js",
         "mapa.js",
+        "recorrer.js",  # historia #408: modo recorrer (módulo puro, sin DOM ni red)
         "vista.js",
     }, importados
 
@@ -645,7 +646,8 @@ def test_ca15_accesibilidad_de_index_html() -> None:
         assert attrs.get("id") in etiquetas, f"{tag} sin <label>: {attrs}"
         assert attrs.get("tabindex") in (None, "0"), attrs
     botones = [a for t, a in controles if t == "button"]
-    assert len(botones) == 4, botones
+    # Historia #408: además, el botón «Recorrer» (con texto visible).
+    assert len(botones) == 5, botones
     for attrs in botones:
         assert attrs.get("type") == "button", attrs
     html = (SITE / "index.html").read_text(encoding="utf-8")

@@ -1414,6 +1414,24 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: comparar el dominio con el Worker por los bytes y no por el código. `tests/infra/nodo_worker.py` gana `jpeg_samples()` (los JPEG de `jpeg-sintetico.mjs` con lo que dice `inspeccionarJpeg`) y `written_notices()` (lo que `guardarAviso` escribe de verdad), de modo que un desfase entre `almacen.js`/`jpeg.js` y el dominio rompe un test. La lista blanca de APP0 se tuvo que ajustar: un JFIF con miniatura tiene longitud ≠ 16 y es `miniatura`, no `segmento_no_permitido`.
   - **Aplica a**: implementación (todo contrato duplicado entre Node y Python se prueba con las mismas entradas en los dos lados).
 
+## [2026-11-30] Historia #406 — Vías pecuarias globales en el visor
+
+- **Lección**: los ids de feature de los ficheros por municipio se repiten en las lindes (`2801301` está en 28043 y en 28013), así que al juntar municipios en una capa del mapa el id lleva el prefijo `<ine>:` y la ficha recibe el id original más el `ine`; los ficheros publicados no se tocan. Comprobar la unicidad de ids entre municipios antes de juntar cualquier capa.
+  - **Aplica a**: implementación (cualquier capa que cruce municipios, p. ej. la carga por zona).
+- **Lección**: una capa cargada una vez no pasa por el ciclo de `elegirMunicipio`, que llama a `limpiarMensaje()`: el fallo parcial se guarda en `estado.erroresGlobales` y se vuelve a mostrar tras cada limpieza, o se oculta en el primer cambio de municipio. Además, `test_historia_166` extrae `id`/`titulo` de `config.js` por regex de líneas contiguas: las claves nuevas de una capa van después de `orden`, no entre `id` y `titulo`.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: al volver global una capa, los tests del controlador que daban por 404 el fichero de un municipio (la fixture de #85 CA9) fallan en todos los arranques; la fixture sirve una colección vacía por defecto y el 404 es un cargador explícito (`cargarJsonConViasDeCRotas`).
+  - **Aplica a**: implementación.
+
+## [2026-11-30] Historia #407 — Camino actual e indicios por zona en el visor
+
+- **Lección**: una capa por zona es una sola colección en el mapa (id de capa de `config.js`, ids de rasgo `<ine>:<id>`) que se redibuja entera cuando entra o sale un municipio, y no una capa de mapa por municipio: así siguen valiendo `orden`, la selección por id y el `capaId` de la ficha. Al redibujar hay que volver a marcar la selección (`mapa.quitarCapa` la suelta) o cerrar la ficha si su rasgo ya no está. Todo lo que lea el id de un rasgo (enlace, aviso, `abrirTramo`) pasa por `origenDe(capaId, idMapa)`; el enlace solo lleva el tramo si es del municipio elegido.
+  - **Aplica a**: implementación | revisor (cualquier capa que cruce municipios).
+- **Lección**: una carga anulable no basta con comprobar `estado.peticion` al final: el resultado de una carga por zona es válido para cualquier elección que aún quiera ese municipio, así que se guarda solo si el municipio sigue en `zonaConservar` y la ficha de la petición (`zonaEnCurso`) es la misma. Lo que se descarta no se guarda ni se avisa. Un fallo solo se reintenta si el municipio salió de pantalla y volvió (`zonaVista`) o si la persona lo elige.
+  - **Aplica a**: implementación.
+- **Lección**: los tests del controlador que daban por hecho el orden de llegada de las capas (`[vías, camino, indicios]` en `reg.geojsons`) o los ids sin prefijo se rompen al pasar capas a por zona; se toman por pane (`pc-capa-<id>`) y los ids se comparan con el prefijo. Los índices sintéticos de la fixture de #85 no se tocan entre sí con un margen del 10 %: los tests de zona traen su propio índice con municipios en fila.
+  - **Aplica a**: implementación.
+
 ## [2026-11-30] Historia #381 — El comando `dossier` monta la ficha de inventario
 
 - **Lección**: no ejecutes `ruff format .` sobre todo el repo: reescribe decenas de ficheros ajenos (ADR incluidos). Usa `ruff check --fix` y revisa `git diff --stat` antes del commit; si se te ha ido la mano, `git checkout -- <rutas ajenas>`.
@@ -1429,3 +1447,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: dar a una capa derivada una propiedad nueva que un comando posterior exige (`municipio_tramo`) rompe las fixtures sintéticas de otras historias que escriben esa capa a mano (`tests/fixtures/discrepancias_publicar/`, `candidatos_publicar/generar.py`): búscalas con `grep -rln vias_pecuarias tests/fixtures` antes de empezar y añádelas a la línea `Toca:`.
   - **Aplica a**: arquitecto e implementación.
+
+## [2026-11-30] Historia #408 — Modo recorrer (geolocalización en el navegador)
+
+- **Lección**: la geolocalización se prueba con dobles inyectados (`watchPosition`/`clearWatch` que guardan los callbacks), no con globales: `crearRecorrido` recibe `geolocalizacion`, `vias()`, `municipios()`, `mapa` y `vista`. Dos trampas: un parámetro por defecto de JS se activa con `undefined` (para simular «sin geolocalización» pasa `null`) y un error de permiso puede llegar de forma síncrona, antes de conocer el id del seguimiento (hay que apagar el modo y llamar a `clearWatch` después). La garantía de privacidad se prueba con espías sobre `fetch`, `XMLHttpRequest`, `sendBeacon`, almacenamiento, `history` y `cookie` más una comprobación estática del código fuente de `recorrer.js`.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: `app.js` ya no puede estar libre de «geolocation» (test de #369 CA2/CA3): el montaje del modo recorrer se excluye por regex en ese test. Si añades otro uso legítimo, ajusta `_sin_modo_recorrer`, no relajes la comprobación. Y un módulo nuevo de `site/` entra en `MODULOS` de `tests/site/nodo.py` y en el conjunto de módulos de #85 CA1.
+  - **Aplica a**: implementación.
