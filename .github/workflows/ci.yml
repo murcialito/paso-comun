@@ -90,10 +90,14 @@ jobs:
       - name: Tests contra servicios públicos en vivo
         run: |
           set +e
-          uv run pytest -m "acceptance and red and not fuera_de_ci"
-          code=$?
+          # -rsf: el resumen corto lista omitidos (servicio no disponible, tras 2 reintentos) y fallos.
+          uv run pytest -m "acceptance and red and not fuera_de_ci" -rsf | tee red.log
+          code=${PIPESTATUS[0]}
           if [ "$code" -eq 5 ]; then exit 0; fi
-          if [ "$code" -ne 0 ]; then
-            echo "::warning::Fallan tests contra servicios públicos en vivo. No bloquea el merge: mira si es una caída del servicio o un cambio real de su respuesta."
+          omitidos=$(grep -c '^SKIPPED.*servicio no disponible' red.log || true)
+          fallos=$(grep -c '^FAILED' red.log || true)
+          echo "red-externa: ${omitidos} omitidos por servicio no disponible, ${fallos} fallos por cambio real"
+          if [ "$fallos" -gt 0 ]; then
+            echo "::warning::${fallos} fallos por cambio real en tests contra servicios públicos en vivo. No bloquea el merge: el servicio respondió y la respuesta ya no es la esperada."
           fi
           exit "$code"
