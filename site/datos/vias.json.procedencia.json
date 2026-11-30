@@ -1,0 +1,85 @@
+{
+ "atribucion": "CC BY 4.0 Comunidad de Madrid",
+ "aviso": "cartografía informativa, no deslinde",
+ "capa": "vias",
+ "criterio_astilla": {
+  "anchura_media_max_m": 1.0,
+  "medida": "2 × superficie / perímetro de la pieza recortada, EPSG:25830"
+ },
+ "fecha_descarga": "2026-11-30",
+ "fuente": "idem",
+ "licencia": "CC BY 4.0 Comunidad de Madrid",
+ "metodo": "via_por_cd_vp@1",
+ "procedencia_limites": {
+  "28013": {
+   "fecha_descarga": "2026-11-30",
+   "fuente": "ign_unidades_administrativas",
+   "licencia": "CC BY 4.0 ign.es",
+   "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
+  },
+  "28019": {
+   "fecha_descarga": "2026-11-30",
+   "fuente": "ign_unidades_administrativas",
+   "licencia": "CC BY 4.0 ign.es",
+   "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
+  },
+  "28043": {
+   "fecha_descarga": "2026-11-30",
+   "fuente": "ign_unidades_administrativas",
+   "licencia": "CC BY 4.0 ign.es",
+   "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
+  },
+  "28052": {
+   "fecha_descarga": "2026-11-30",
+   "fuente": "ign_unidades_administrativas",
+   "licencia": "CC BY 4.0 ign.es",
+   "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
+  },
+  "28157": {
+   "fecha_descarga": "2026-11-30",
+   "fuente": "ign_unidades_administrativas",
+   "licencia": "CC BY 4.0 ign.es",
+   "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
+  },
+  "28170": {
+   "fecha_descarga": "2026-11-30",
+   "fuente": "ign_unidades_administrativas",
+   "licencia": "CC BY 4.0 ign.es",
+   "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
+  },
+  "28180": {
+   "fecha_descarga": "2026-11-30",
+   "fuente": "ign_unidades_administrativas",
+   "licencia": "CC BY 4.0 ign.es",
+   "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
+  }
+ },
+ "procedencias": {
+  "28013": {
+   "fecha_descarga": "2026-11-30",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=425170.10479054373%2C4415269.891606754%2C456195.9524819986%2C4442418.443386027%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+  },
+  "28043": {
+   "fecha_descarga": "2026-11-30",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+  },
+  "28052": {
+   "fecha_descarga": "2026-11-30",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=450481.2643447236%2C4438903.484455425%2C467201.7415247015%2C4452070.124828265%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+  },
+  "28157": {
+   "fecha_descarga": "2026-11-30",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=463991.92430815106%2C4442657.263763404%2C472727.6139578066%2C4452142.9347686665%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+  },
+  "28170": {
+   "fecha_descarga": "2026-11-30",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=453172.18168090016%2C4437295.510828527%2C461568.46545723954%2C4443411.475342063%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+  },
+  "28180": {
+   "fecha_descarga": "2026-11-30",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=470173.1391980562%2C4433515.89948871%2C483164.45611997315%2C4451633.093908208%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+  }
+ },
+ "redistribucion": "publicable",
+ "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs"
+}

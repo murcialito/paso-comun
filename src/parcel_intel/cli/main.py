@@ -58,6 +58,8 @@ from parcel_intel.adapters.evidence import (
     default_png_http_get,
 )
 from parcel_intel.adapters.evidence.pnoa_png import NotPngResponseError
+from parcel_intel.adapters.evidence_packages import JsonEvidencePackageSink
+from parcel_intel.adapters.evidence_packages.json_sink import is_under_site
 from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.hydrography import client as hydrography_client
 from parcel_intel.adapters.hydrography.adapter import HydrographyAdapter
@@ -93,6 +95,10 @@ from parcel_intel.adapters.published_layers import (
     GeoJsonPublishedLayerSink,
     JsonMeasurementReportReader,
     PublishedLayerError,
+)
+from parcel_intel.adapters.published_layers.route_sink import JsonLivestockTrailRouteSink
+from parcel_intel.adapters.published_layers.trail_geometry_source import (
+    PublishedTrailGeometrySource,
 )
 from parcel_intel.adapters.raw_cache import (
     CachedRawFetcher,
@@ -158,6 +164,7 @@ from parcel_intel.application.author_rule_proposal import AuthorRuleProposalUseC
 from parcel_intel.application.build_cadastral_road_layer import BuildCadastralRoadLayerUseCase
 from parcel_intel.application.build_comparison_images import BuildComparisonImagesUseCase
 from parcel_intel.application.build_convergence_tables import BuildConvergenceTablesUseCase
+from parcel_intel.application.build_evidence_packages import BuildEvidencePackagesUseCase
 from parcel_intel.application.build_indicio_comparisons import BuildIndicioComparisonsUseCase
 from parcel_intel.application.build_municipal_comparisons import (
     BuildMunicipalComparisonsUseCase,
@@ -180,6 +187,9 @@ from parcel_intel.application.build_municipal_watercourse_easement_layers import
 from parcel_intel.application.build_trail_evidence import BuildTrailEvidenceUseCase
 from parcel_intel.application.cadastral_shapefile_report import (
     BuildCadastralShapefileReportUseCase,
+)
+from parcel_intel.application.compute_inventory_connections import (
+    ComputeInventoryConnectionsUseCase,
 )
 from parcel_intel.application.cut_signals import (
     CadastralParcelSignalProvider,
@@ -212,6 +222,9 @@ from parcel_intel.application.publish_discrepancies import PublishDiscrepanciesU
 from parcel_intel.application.publish_layers import (
     DEFAULT_LAYERS,
     PublishLayersUseCase,
+)
+from parcel_intel.application.publish_livestock_trail_routes import (
+    PublishLivestockTrailRoutesUseCase,
 )
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
@@ -267,6 +280,11 @@ from parcel_intel.domain.legal_width import (
     MunicipalLegalWidthReport,
     describe_legal_width,
 )
+from parcel_intel.domain.livestock_trail_route import (
+    RouteBuildError,
+    RouteConsistencyError,
+    RouteSet,
+)
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
 from parcel_intel.domain.municipal_public_utility_forests import MunicipalPublicUtilityForestLayer
 from parcel_intel.domain.municipal_road_layer import MunicipalRoadLayerBatch
@@ -318,7 +336,7 @@ from parcel_intel.ports.errors import (
 )
 from parcel_intel.ports.georeference_repository import GeoreferenceRepositoryPort
 from parcel_intel.ports.historic_coverage import HistoricCoverageSource
-from parcel_intel.ports.kit_campo import KitSinkError
+from parcel_intel.ports.kit_campo import KitSinkError, PublishedLayerFileError
 from parcel_intel.ports.municipal_boundary import MunicipalBoundaryPort
 
 _LAYER_CHOICES = ["dph_cauce", "via_pecuaria", "red_natura_plan"]
@@ -2250,6 +2268,90 @@ def _publicar_cobertura(args: argparse.Namespace) -> int:
     return 0
 
 
+def publish_livestock_trail_routes(
+    cache_dir: Path,
+    published_dir: Path,
+    output_dir: Path,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    idem_http_get: HttpGet = livestock_client.default_http_getter,
+) -> int:
+    """Composition root de `publicar-vias` (historia #404, ADR 0083). Siempre los 7
+    municipios y siempre sin red: la caché cruda se lee con `offline=True`, fijo."""
+    try:
+        layers = build_municipal_layers(
+            cache_dir, offline=True, ign_http_get=ign_http_get, idem_http_get=idem_http_get
+        )
+    except (RawCacheMissError, RawCacheCorruptError) as error:
+        print(
+            "ERROR: falta la caché de vías pecuarias o límites: ejecuta "
+            f"vias-pecuarias-municipios ({error}); no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
+    except (
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        IncompleteWfsResponseError,
+        ClippedGeometryHasHolesError,
+    ) as error:
+        print(f"ERROR: {error}; no se ha publicado nada", file=sys.stderr)
+        return 1
+    use_case = PublishLivestockTrailRoutesUseCase(
+        published=PublishedTrailGeometrySource(published_dir),
+        sink=JsonLivestockTrailRouteSink(output_dir),
+    )
+    try:
+        routes, published = use_case.execute(layers)
+    except RouteConsistencyError as error:
+        print(
+            f"ERROR {error.municipality_code}: la capa publicada no corresponde a la caché "
+            f"({error.reason}); vuelve a publicar con publicar-capas --ambito; "
+            "no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
+    except (
+        RouteBuildError,
+        PublishedLayerFileError,
+        PublishedLayerError,
+        NotRedistributableError,
+        OSError,
+    ) as error:
+        print(f"ERROR: {error}; no se ha publicado nada", file=sys.stderr)
+        return 1
+    for line in _route_summary(routes):
+        print(line)
+    print(f"fichero: {output_dir / published.path} ({published.size_bytes} bytes)")
+    return 0
+
+
+def _route_summary(routes: RouteSet) -> list[str]:
+    pieces = [piece for route in routes.routes for piece in route.pieces]
+    crossing = [r for r in routes.routes if len({p.municipality_code for p in r.pieces}) > 1]
+    spanning = [r for r in routes.routes if len(r.municipalities) > 1]
+    lines = [
+        f"vías: {len(routes.routes)} (trozos: {len(pieces)}, "
+        f"astillas: {sum(1 for p in pieces if p.sliver)})",
+        f"con trozos en varios municipios: {len(crossing)}",
+        f"recorren varios municipios: {len(spanning)}",
+        f"solo astillas: {sum(1 for r in routes.routes if not r.municipalities)}",
+    ]
+    lines.extend(
+        f"{r.route_id} «{r.name}»: {', '.join(r.municipalities)}"
+        for r in sorted(spanning, key=lambda r: r.route_id)
+    )
+    lines.extend(
+        f"mismo nombre, código distinto: «{g.normalized_name}» {', '.join(g.trail_codes)} "
+        f"({', '.join(g.municipalities)})"
+        for g in routes.same_name_groups
+    )
+    return lines
+
+
+def _publicar_vias(args: argparse.Namespace) -> int:
+    return publish_livestock_trail_routes(args.cache, args.publicado, args.salida)
+
+
 def _publicar_capas(args: argparse.Namespace) -> int:
     codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
     codes.extend(code for code in args.municipio if code not in codes)
@@ -2538,6 +2640,109 @@ def _publicar_candidatos(args: argparse.Namespace) -> int:
     if result.measurement_texts:
         print("medición: " + " ".join(result.measurement_texts[:3]))
     return 0
+
+
+def build_evidence_packages_use_case(
+    candidates_dir: Path,
+    discrepancies_dir: Path,
+    derived_dir: Path,
+    comparison_dir: Path,
+    measurement_path: Path,
+    priority_dir: Path,
+    curated_dir: Path,
+    curated_widths_dir: Path,
+    historic: HistoricCoverageSource,
+    published_dir: Path,
+    output_dir: Path,
+) -> BuildEvidencePackagesUseCase:
+    """Composition root de `paquete-evidencia` (historia #393, ADR 0080). Solo ficheros: sin
+    red, base de datos ni LLM. De `curated_dir` solo se leen las observaciones por vuelo; nunca
+    las revisiones (revisión ciega, CA7). `published_dir` (`site/datos`) solo se lee."""
+    comparisons = JsonComparisonManifestReader(comparison_dir)
+    layers = _trail_layer_reader(derived_dir)
+    return BuildEvidencePackagesUseCase(
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        discrepancies=GeoJsonDiscrepancyReportReader(discrepancies_dir),
+        layers=layers,
+        line_clipping=ShapelyLineClipper(),
+        polygon_clipping=ShapelyPolygonClipper(),
+        comparisons=comparisons,
+        measurement=JsonMeasurementReportReader(measurement_path),
+        priorities=JsonNetworkPriorityReader(priority_dir),
+        observations=CuratedYearObservationFiles(curated_dir),
+        convergence=BuildConvergenceTablesUseCase(
+            layers=layers,
+            historic=historic,
+            comparisons=comparisons,
+            without_images_if_too_long=True,
+        ),
+        connections=ComputeInventoryConnectionsUseCase(PublishedTrailGeometrySource(published_dir)),
+        legal_widths=AssociateLegalWidthsUseCase(CuratedLegalWidthCatalog(curated_widths_dir)),
+        sink=JsonEvidencePackageSink(output_dir),
+    )
+
+
+def _evidence_livestock_layers(cache_dir: Path) -> tuple[MunicipalLivestockTrailLayer, ...] | None:
+    """Las capas de #36 desde la caché, sin red, para la anchura legal; si falta la caché o un
+    límite, None (la anchura sale «sin datos»): no es un fallo."""
+    try:
+        return build_municipal_layers(cache_dir, True)
+    except (
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        IncompleteWfsResponseError,
+        ClippedGeometryHasHolesError,
+        RawCacheMissError,
+        RawCacheCorruptError,
+    ):
+        return None
+
+
+def _paquete_evidencia(args: argparse.Namespace) -> int:
+    """Historia #393 (ADR 0080): un paquete de evidencia por candidato e índice de la cola, en
+    `--salida/<ine>/`. Interno: nunca bajo `site/`. Sin red ni LLM."""
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    if is_under_site(args.salida):
+        print("ERROR --salida: los paquetes son internos; nunca bajo site/", file=sys.stderr)
+        return 1
+    historic = build_historic_coverage_source(args.curated_historico, args.cache_historico)
+    use_case = build_evidence_packages_use_case(
+        args.entrada,
+        args.discrepancias,
+        args.capas,
+        args.comparacion,
+        args.medicion,
+        args.prioridad,
+        args.curated,
+        args.curated_anchuras,
+        historic,
+        args.publicado,
+        args.salida,
+    )
+    try:
+        results = use_case.execute(codes, _evidence_livestock_layers(args.cache))
+    finally:
+        for unit_id, reasons in historic.skipped_units():
+            print(f"unidad histórica omitida {unit_id}: {'; '.join(reasons)}")
+    failed = False
+    for result in results:
+        code = result.municipality_code
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        if result.outcome == "escrito" and result.written is not None:
+            print(
+                f"{code}: {result.packages} paquetes -> {args.salida / result.written.directory}/ "
+                f"({result.written.size_bytes} bytes)"
+            )
+        elif result.outcome == "sin_candidatos":
+            print(f"{code}: sin candidatos")
+        else:
+            failed = True
+            print(f"FALLO {shown}: {result.reason}", file=sys.stderr)
+    return 1 if failed else 0
 
 
 DOSSIER_REMINDER = (
@@ -3791,6 +3996,24 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     publicar_parser.set_defaults(func=_publicar_capas)
 
+    vias_parser = subparsers.add_parser(
+        "publicar-vias",
+        help="Une las vías pecuarias por CD_VP y publica site/datos/vias.json (siempre sin red)",
+    )
+    vias_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    vias_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Directorio con las capas ya publicadas (vias_pecuarias/<ine>.geojson)",
+    )
+    vias_parser.add_argument(
+        "--salida", type=Path, default=Path("site/datos"), help="Directorio publicado del sitio"
+    )
+    vias_parser.set_defaults(func=_publicar_vias)
+
     cobertura_parser = subparsers.add_parser(
         "publicar-cobertura",
         help="Publica en site/datos los contornos de los municipios cubiertos (visor)",
@@ -4004,6 +4227,39 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Fracción mínima del tramo para «Aparece», en (0, 1] (por defecto 0,5)",
     )
     tramos_parser.set_defaults(func=_publicar_candidatos)
+
+    paquete_parser = subparsers.add_parser(
+        "paquete-evidencia",
+        help="Reúne en local el paquete de evidencia de cada candidato para el backoffice "
+        "(interno; nunca en site/)",
+    )
+    paquete_parser.add_argument(
+        "--municipio", action="append", default=[], help="Código INE (repetible)"
+    )
+    paquete_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    for option, default, text in (
+        ("--entrada", "data/derived/candidatos/interno", "Ficheros internos de candidatos"),
+        (
+            "--discrepancias",
+            "data/derived/discrepancias/interno",
+            "Informes INTERNOS de discrepancias",
+        ),
+        ("--capas", "data/derived", "Capas derivadas (vías pecuarias, camino actual, …)"),
+        ("--comparacion", "data/derived/comparacion", "Manifiestos de `imagenes-comparacion`"),
+        ("--medicion", "data/derived/validacion/medicion.json", "Informe de `medir-candidatos`"),
+        ("--prioridad", "data/derived/prioridad_red/interno", "Informes de `prioridad-red`"),
+        ("--curated", "curated/candidatos", "Solo <ine>/observaciones.json (nunca revisiones)"),
+        ("--curated-anchuras", "curated/vias_pecuarias", "Anchura legal curada (#283)"),
+        ("--curated-historico", "curated/historico", "Unidades históricas georreferenciadas"),
+        ("--cache-historico", "data/raw/ign_planimetrias", "Imágenes de trabajo históricas"),
+        ("--cache", "data/raw", "Caché cruda (vías pecuarias de la IDEM, sin red)"),
+        ("--publicado", "site/datos", "Capas publicadas (solo lectura) para las conexiones"),
+        ("--salida", "data/derived/backoffice/paquetes", "Directorio de salida (nunca site/)"),
+    ):
+        paquete_parser.add_argument(option, type=Path, default=Path(default), help=text)
+    paquete_parser.set_defaults(func=_paquete_evidencia)
 
     dossier_parser = subparsers.add_parser(
         "dossier",

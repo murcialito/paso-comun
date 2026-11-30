@@ -203,6 +203,21 @@ Verificación para el ADR 0042 (ventanas de un tramo y franjas de vuelo). Petici
   - **Respuesta**: `200 image/png`, **369.049 bytes**, sha256 `5134e3f3a768c2f471566ad5a4bcab9f963b24ee8aa66ff63128ca5fc995c063`, 400 × 352 px. **Tipo de color 2 (RGB), 8 bits por canal, no entrelazado**, todas las filas con filtro 0 y 47 bloques `IDAT`; el decodificador propio (`adapters/evidence/png.py`) la lee. Es la fixture `tests/fixtures/caminos/planimetrias/historico/pnoa_ma_280075-w1_T003.png`. La primera prueba (200 × 200 px, `466200,4439450,466400,4439650`) dio 104.085 B.
   - CA10 de #140 (`pytest -m integration tests/acceptance/test_historia_140.py`) vuelve a pedirla a la red real y la decodifica.
   - Atribución de la evidencia: `Obra derivada de PNOA 2023 CC-BY 4.0 scne.es` (ADR 0043), con licencia `CC BY 4.0`.
+- **Estabilidad de bytes por servidor (historia #385)** — medición del 2026-11-29, 22:14–22:30 UTC, desde GitHub Actions con `User-Agent: paso-comun-verificacion/0.1` y 6,5 s entre peticiones a un mismo servidor. Ventana de CA7 de #122: `bbox=469928,4439888,470152,4440112` (EPSG:25830), 448 × 448 px, URL canónica del manifiesto que dio `imagenes-comparacion` con red en ese momento. Cada franja se pidió 12 veces con la URL canónica y, en el IGN, otras 12 con un parámetro extra distinto por petición (`m385=<marca>`) para saltar CloudFront y llegar al origen. Sin errores: las 168 respuestas fueron 200. Las respuestas se guardaron en una carpeta temporal fuera de git y se borraron; no se versionan.
+
+  | Servidor y capa (franja) | Peticiones | sha256 distintos | Igual al del manifiesto | Cabeceras que cambian |
+  | --- | --- | --- | --- | --- |
+  | IGN `pnoa-historico` `AMS_1956-1957` (1956-1957) | 12 + 12 al origen | 1 (`768956d2260b…`, 27.053 B) | 24 de 24 | `age`, `via` (CloudFront); al origen, `via` y `date` |
+  | IGN `SIGPAC` (1997-2003) | 12 + 12 al origen | 1 (`3520202c03d9…`, 32.908 B) | 24 de 24 | ídem |
+  | IGN `PNOA2009` (2006-2011) | 12 + 12 al origen | 1 (`ec50e5db51c7…`, 43.930 B) | 24 de 24 | ídem |
+  | IGN `PNOA2017` (2014-2020) | 12 + 12 al origen | 1 (`48b0dedf37c4…`, 29.646 B) | 24 de 24 | ídem |
+  | IGN `PNOA2023` (reciente) | 12 + 12 al origen | 1 (`cf351511caae…`, 44.674 B) | 24 de 24 | ídem |
+  | IDEM `fotosAereasHistoricas_1970-1979_orto-1975-ed50` (1975) | 12 | **2**: `d62afda79b91…` 257.201 B ×10, `89ce55180c85…` 236.522 B ×2 | 10 de 12 | `last-modified`, `content-length`, `date` |
+  | IDEM `fotosAereasHistoricas_1990-1999_orto-1991-ed50` (1991) | 12 | **3**: `59225586162b…` 206.010 B ×7, `2708766e6fcc…` 211.808 B ×4, `16bb92d77b95…` 216.616 B ×1 | 7 de 12 | `last-modified`, `content-length`, `date` |
+
+  - **IGN**: `server: Apache/2.4.6 (CentOS) mod_fcgid/2.3.9`, `cache-control: max-age=31536000`, sin `etag` ni `last-modified`; con la URL canónica, `x-cache: Hit from cloudfront` (con `age` de unos 255.000 s); con el parámetro extra, `Miss from cloudfront` (respuesta del origen). Los sha256 de `AMS_1956-1957`, `SIGPAC` y `PNOA2023` son los de las fixtures `window_224_ams.jpg`, `window_224_sigpac.jpg` y `window_224_pnoa2023.jpg`, grabadas el 2026-11-26. **Conclusión: `bytes_identicos`** (observado, no garantizado por el IGN).
+  - **IDEM**: siempre `200 image/png`, `cache-control: max-age=86400`, sin `server`, `etag`, `age`, `via` ni `x-cache` (sin CDN). `last-modified` alterna entre dos fechas (24 y 25 de marzo de 2026, al menos dos servidores detrás), pero la variante de bytes **no** depende de él: en 1975 y en 1991 cada variante sale con las dos fechas. Decodificadas con `adapters/evidence/png.py::decode_png` (las variantes y el cuerpo de la caché cruda del manifiesto): todas 448 × 448, RGB de 8 bits, sin entrelazar, solo `IHDR`, `IDAT` (26 a 32 bloques) e `IEND`, y no blancas según `is_blank`. Entre cada par de variantes (y frente a la caché): **0 píxeles distintos de 200.704**, diferencia absoluta máxima 0 y media 0 en los tres canales. Lo que cambia es solo la compresión de `IDAT`. **Conclusión: `solo_codificacion`** (píxeles idénticos). El sha256 de la IDEM no se compara nunca con la red; el test CA7 de #122 compara los píxeles decodificados (ADR 0042, enmienda del 2026-11-29).
+  - Medición previa del arquitecto, 20:15–20:35 UTC del mismo día (10 peticiones por capa de la IDEM, 12 + 10 al origen en el IGN), con el mismo resultado: un sha256 por capa en el IGN, dos variantes en 1975 y en 1991 en la IDEM. Los dos sha256 de 1991 que vio la PR #380 (`59225586162b…` y `2708766e6fcc…`) son dos de estas variantes: aquel fallo de CA7 era de la IDEM, no del IGN.
 - **Sin fuentes nuevas ni licencias nuevas**: todo es PNOA (actual e histórico), CC BY 4.0, ya en la tabla resumen de licencias, que no cambia (`NOTICE`, historia #43). `NOTICE` recogerá estas atribuciones cuando se publique la primera imagen (#103).
 
 ---
@@ -1271,7 +1286,7 @@ El WMS de la IDEM publica las mismas tres capas, con el **mismo identificador** 
 
 - **Consecuencia para #207**: hay ventana directa por `GetMap` en EPSG:25830 con 0,5 m por píxel, igual que el WMS del IGN de #122/#124; **no hace falta mosaico y recorte de teselas**. Las teselas WMTS (solo KVP, `EPSG3857` o `VGCM:epsg:25830`) quedan como alternativa. Hay que aplicar a cada respuesta la comprobación de varianza, porque fuera de cobertura el servicio responde 200 con una imagen blanca. No se ha probado el límite de tamaño de ventana de este WMS.
 - **COG**: la ficha de 1956 lista «ortofotos en formato tiff, ecw, cog» pero «Vuelo no disponible para descarga»; no se ha probado ni se usa. Las de 1975 y 1991 solo listan «mosaico en formato ecw».
-- **Uso en #208** (ADR 0052): 1975 (`CM_1975`) y 1991 (`CM_1991`) entran en la serie de imágenes de comparación como franjas propias y se enlazan en las fichas de tramos a verificar con la atribución literal precedida de «Obra derivada de» y el aviso de carácter informativo. 1956 (`CM_1956`) queda fuera de la serie hasta confirmar la licencia del CECAF (decisión del fundador en #208). Medidas de `GetMap` del arquitecto, 2026-11-27: 1024 × 1024 px en `CM_1975` → 200 `image/png`, 1.488.555 bytes, idénticos en dos peticiones; `CM_1991` en la ventana `463638,4437138,463862,4437362` (448 px) → 200 `image/png`, 218.049 bytes, imagen real. Esa ventana es la del test de integración de #208 (CA10, marcador `red`).
+- **Uso en #208** (ADR 0052): 1975 (`CM_1975`) y 1991 (`CM_1991`) entran en la serie de imágenes de comparación como franjas propias y se enlazan en las fichas de tramos a verificar con la atribución literal precedida de «Obra derivada de» y el aviso de carácter informativo. 1956 (`CM_1956`) queda fuera de la serie hasta confirmar la licencia del CECAF (decisión del fundador en #208). Medidas de `GetMap` del arquitecto, 2026-11-27: 1024 × 1024 px en `CM_1975` → 200 `image/png`, 1.488.555 bytes, idénticos en esas dos peticiones; con más peticiones la misma URL da dos variantes o más, con los mismos píxeles (#385, «Estabilidad de bytes por servidor» en «Imágenes de comparación»); `CM_1991` en la ventana `463638,4437138,463862,4437362` (448 px) → 200 `image/png`, 218.049 bytes, imagen real. Esa ventana es la del test de integración de #208 (CA10, marcador `red`).
 
 ### Fecha y cobertura de cada vuelo (CA6)
 
@@ -1723,6 +1738,38 @@ Implementación de la fuente verificada en #216 (sección «SIGPAC de la Comunid
 
 - La cifra de 28043 coincide con la de #216 (21.633). El código `FF` de Valdelaguna no está en la tabla de #216; su significado no se ha leído en esta pasada (`pendiente`) y #241 decide qué hace con él. El test `[integración]` de CA9 (`test_historia_239.py`, `red`) pasó con la red real el 2026-11-29.
 
+## Servicios de terceros: Cloudflare (recepción de avisos) (historia #368)
+
+No es una fuente de datos: es el servicio que recibe los avisos con foto (ADR 0064, opción c1; proveedor en el ADR 0077). Ninguna capa se publica desde aquí y no entra en la tabla «Resumen». Código en `infra/avisos-worker/`; despliegue solo manual del fundador (`docs/runbook-avisos.md`). Cifras releídas en su página primaria:
+
+| Producto | Cifra | URL | Leída |
+|---|---|---|---|
+| Workers Free | 100.000 peticiones al día; 10 ms de CPU por petición; 50 subpeticiones; al pasar el límite diario, error 1027 | https://developers.cloudflare.com/workers/platform/limits/ | 2026-11-29 |
+| Workers Paid | Mínimo de 5 $/mes por cuenta (no se activa sin decisión del fundador) | https://developers.cloudflare.com/workers/platform/pricing/ | 2026-11-29 |
+| Workers Logs | Activado por defecto; 200.000 eventos al día y 3 días de retención en Free; `invocation_logs = false` | https://developers.cloudflare.com/workers/observability/logs/workers-logs/ | 2026-11-29 |
+| R2 | 10 GB-mes, 1 M de operaciones de clase A y 10 M de clase B al mes, salida gratis; fuera de la capa gratuita 0,015 $/GB-mes, 4,50 $ y 0,36 $ por millón | https://developers.cloudflare.com/r2/pricing/ | 2026-11-29 |
+| Suscripción a R2 | Se activa con un *checkout* en el panel; se factura el uso mensual. El *checkout* pide forma de pago (comprobado por el fundador el 2026-11-29) | https://developers.cloudflare.com/r2/get-started/ | 2026-11-29 |
+| Ciclo de vida de R2 | Borrado «typically … within 24 hours» tras la caducidad; máximo de 1.000 reglas; `lifecycle add <BUCKET> [NAME] [PREFIX] --expire-days --jurisdiction` | https://developers.cloudflare.com/r2/buckets/object-lifecycles/ y https://developers.cloudflare.com/workers/wrangler/commands/r2/ | 2026-11-29 |
+| Jurisdicción de R2 | `jurisdiction = "eu"` en el binding; no se puede cambiar tras crear el bucket; endpoint S3 `https://<account_id>.eu.r2.cloudflarestorage.com` | https://developers.cloudflare.com/r2/reference/data-location/ | 2026-11-29 |
+| Turnstile | Gratis, 20 widgets, 10 nombres de host por widget; token de 300 s, de un solo uso y de hasta 2.048 caracteres; `siteverify` admite `idempotency_key` | https://developers.cloudflare.com/turnstile/plans/ y https://developers.cloudflare.com/turnstile/get-started/server-side-validation/ | 2026-11-29 |
+| Claves de prueba de Turnstile | Secretos `1x…AA` (pasa), `2x…AA` (falla), `3x…AA` (ya usado); token `XXXX.DUMMY.TOKEN.XXXX`. Con un secreto de prueba, `siteverify` devuelve siempre `hostname = example.com` y sin `action`: no valen para el envío válido de la prueba manual, que usa un widget real con el host `localhost` | https://developers.cloudflare.com/turnstile/troubleshooting/testing/ | 2026-11-29 |
+| Wrangler | Versión fijada `4.169.1` (la última en npm) | https://registry.npmjs.org/wrangler/latest | 2026-11-29 |
+
+- **Datos que trata**: la foto ya reducida y sin metadatos, los campos del contrato `aviso@1` y, si se da, un correo (aparte, en `contacto/`). La IP solo como HMAC con secreto y fecha, en una clave que caduca en 1 día. Cloudflare trata la IP en su red como encargado; el DPA de la suscripción de autoservicio: `pendiente` (no verificado).
+- **Prueba real**: pasada por el fundador el 2026-11-29 contra el Worker de pruebas (CA8 de #368; detalle en el registro de `docs/runbook-avisos.md`). Envío válido `201`, con EXIF `400`, sin token y con token repetido `403`; ciclo de vida comprobado y observabilidad apagada. CPU del panel: p50 7,43 ms y p999 18,44 ms, por encima de los 10 ms de Workers Free; se resuelve antes de abrir los avisos ([#383](https://github.com/murcialito/paso-comun/issues/383)). El *checkout* de R2 pidió forma de pago y el fundador puso una tarjeta.
+
+## Cloudflare Access: claves de firma del JWT (backoffice, #417)
+
+No es una fuente de datos ni se cachea en `data/`: son las claves públicas con las que el Worker del backoffice (`infra/revision-worker/`, ADR 0078) vuelve a verificar el JWT de Access en cada petición. Despliegue solo manual del fundador (`docs/runbook-backoffice.md`).
+
+| Qué | Detalle | URL | Leída |
+|---|---|---|---|
+| Validar el JWT de Access | Cabecera `Cf-Access-Jwt-Assertion` (la cookie `CF_Authorization` no está garantizada: no se lee); RS256; `iss` = `https://<equipo>.cloudflareaccess.com`; `aud` contiene el AUD de la aplicación; casar por `kid` y no fiarse de `public_cert`; la clave rota cada 6 semanas y la anterior vale 7 días más | https://developers.cloudflare.com/cloudflare-one/identity/authorization-cookie/validating-json/ | 2026-11-29 |
+| Endpoint de claves | `https://<equipo>.cloudflareaccess.com/cdn-cgi/access/certs`: devuelve `keys` (JWK con `kid`), `public_cert` y `public_certs`. Se usa **solo `keys`, por `kid`**; caché en memoria por isolate de 1 h, refresco por `kid` desconocido como mucho una vez por minuto, plazo de 3 s | (la misma página) | 2026-11-29 |
+| `run_worker_first` | `boolean \| string[]`, por defecto `false`; la forma de lista exige Wrangler ≥ 4.20.0. Se usa el booleano `true`. `observability.enabled` es `true` por defecto en Workers nuevos y `preview_urls` no cambia si se omite: los dos se escriben | https://developers.cloudflare.com/workers/wrangler/configuration/ y https://developers.cloudflare.com/workers/static-assets/routing/worker-script/ | 2026-11-29 |
+
+- **CSP del backoffice** (`img-src`): solo los hosts de los WMS oficiales ya registrados aquí: `https://www.ign.es` (PNOA actual e histórico, minutas y primera edición del MTN; secciones «PNOA — ortofoto actual e histórica» y «Catastrones»), `https://idem.comunidad.madrid` («Vuelos históricos de la Comunidad de Madrid») y `https://ovc.catastro.meh.es` (WMS de Catastro, «Catastro a una fecha», #236). La CSP casa por host, no por ruta. Un host nuevo lo añade la historia que lo necesite, con su entrada aquí y una nota en el ADR 0078.
+
 ## Anchura legal curada de las vías pecuarias (historia #283)
 
 Dato curado en `curated/vias_pecuarias/<ine>/anchuras.json` (ADR 0073): la transcripción de las cuatro disposiciones de «Órdenes de clasificación leídas en el BOE — historia #281» (más arriba), con su orden, su estado y su procedencia (BOE, PDF, fecha de descarga 2026-11-27, condiciones de reutilización del BOE, uso interno). Ficheros: 28052, 28170 y 28180. Los otros cuatro municipios del ámbito no tienen fichero: «sin orden localizada en las fuentes consultadas» (#282, #284).
@@ -1804,3 +1851,19 @@ Sobre las hojas sintéticas (`tests/fixtures/catastro_historico_cuadricula/curat
 | 3R | EPSG:23030 | 2026-11-29 | polígonos 12 (29 de 48 cruces retenidos, RMSE 1,11 m) y 20 (30 de 54, RMSE 0,61 m) | 2,98 / 234,59 m (pol. 12); 2,91 / 234,92 m (pol. 20); 3 puntos por hoja | Un único JPEG `DCTDecode` por PDF, de 6.623 a 7.011 px de ancho y de 5.049 a 9.892 px de alto, 200 ppp y `/Rotate` 0 (34 ficheros). La hoja del polígono 5 está escaneada girada 180° |
 
 La 3.ª renovación está en ED50 / UTM 30N: con los puntos de comprobación, el residuo es de unos 3 m con EPSG:23030 y de unos 235 m con EPSG:25830.
+
+## Vías unidas por CD_VP (historia #404, ADR 0083)
+
+`publicar-vias` une los trozos municipales de cada vía pecuaria por `CD_VP` exacto y publica `site/datos/vias.json` (IDEM, CC BY 4.0 Comunidad de Madrid; sin geometría, sin Catastro). No hay fuente nueva: lee la caché cruda de #36 sin red.
+
+| Recuento | Fixtures de #36 (Bloque 0) | Caché real del 2026-11-30 |
+|---|---|---|
+| Vías (`CD_VP` distintos) | 67 | 67 |
+| Trozos | 79 | 79 |
+| Astillas (anchura media 2·A/P < 1,0 m) | 14 (máx. 0,22 m) | 14 |
+| Vías solo con astillas | 8 | 8 |
+| Códigos con trozos en varios municipios | 11 | 11 |
+| Vías que recorren varios municipios (sin astillas) | 6 | 6 |
+| Grupos «mismo nombre, código distinto» | 1 («cordel de la galiana», 2813201 y 2814701, en 28052) | 1 |
+
+La pieza real más estrecha mide 3,15 m (`281470B` en 28013). La IDEM no había cambiado el 2026-11-30: los ids, nombres y tipos de la caché nueva coinciden con `site/datos/vias_pecuarias/` (publicado con la descarga del 2026-11-26), así que `vias.json` lleva `fecha_descarga` 2026-11-30 y las capas siguen con la suya.

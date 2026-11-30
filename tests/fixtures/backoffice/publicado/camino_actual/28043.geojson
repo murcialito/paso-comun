@@ -1,0 +1,25 @@
+{
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      -3.468236,
+      40.100348
+     ],
+     [
+      -3.468261,
+      40.103952
+     ]
+    ],
+    "type": "LineString"
+   },
+   "id": "28043-L1",
+   "properties": {
+    "tipo": null
+   },
+   "type": "Feature"
+  }
+ ],
+ "type": "FeatureCollection"
+}

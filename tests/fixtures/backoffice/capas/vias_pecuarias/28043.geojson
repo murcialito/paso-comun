@@ -1,0 +1,220 @@
+{
+ "crs": {
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::25830"
+  },
+  "type": "name"
+ },
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       459990.0,
+       4435990.0
+      ],
+      [
+       460200.0,
+       4435990.0
+      ],
+      [
+       460200.0,
+       4436010.0
+      ],
+      [
+       459990.0,
+       4436010.0
+      ],
+      [
+       459990.0,
+       4435990.0
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "VP-BO-1",
+   "properties": {
+    "nombre": "Vereda sintética de dos partes",
+    "papel": "via",
+    "tipo": "Vereda"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       460250.0,
+       4436500.0
+      ],
+      [
+       460250.0,
+       4435600.0
+      ],
+      [
+       460360.0,
+       4435600.0
+      ],
+      [
+       460360.0,
+       4436500.0
+      ],
+      [
+       460340.0,
+       4436500.0
+      ],
+      [
+       460340.0,
+       4435620.0
+      ],
+      [
+       460270.0,
+       4435620.0
+      ],
+      [
+       460270.0,
+       4436500.0
+      ],
+      [
+       460250.0,
+       4436500.0
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "VP-BO-U",
+   "properties": {
+    "nombre": "Vereda sintética en U",
+    "papel": "via",
+    "tipo": "Vereda"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       459990.0,
+       4437990.0
+      ],
+      [
+       460160.0,
+       4437990.0
+      ],
+      [
+       460160.0,
+       4438010.0
+      ],
+      [
+       459990.0,
+       4438010.0
+      ],
+      [
+       459990.0,
+       4437990.0
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "VP-BO-3",
+   "properties": {
+    "nombre": "Vereda sintética sin prioridad",
+    "papel": "via",
+    "tipo": "Vereda"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       459990.0,
+       4438990.0
+      ],
+      [
+       460100.0,
+       4438990.0
+      ],
+      [
+       460100.0,
+       4439010.0
+      ],
+      [
+       459990.0,
+       4439010.0
+      ],
+      [
+       459990.0,
+       4438990.0
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "VP-BO-4",
+   "properties": {
+    "nombre": "Vereda sintética simple",
+    "papel": "via",
+    "tipo": "Vereda"
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       465000.0,
+       4441990.0
+      ],
+      [
+       465200.0,
+       4441990.0
+      ],
+      [
+       465200.0,
+       4442010.0
+      ],
+      [
+       465000.0,
+       4442010.0
+      ],
+      [
+       465000.0,
+       4441990.0
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "VP-BO-LEJOS",
+   "properties": {
+    "nombre": "Vereda sintética lejana",
+    "papel": "via",
+    "tipo": "Vereda"
+   },
+   "type": "Feature"
+  }
+ ],
+ "properties": {
+  "aviso": "Capa SINTÉTICA de la fixture de #393.",
+  "fuente": "via_pecuaria_oficial",
+  "municipio": "28043",
+  "nombre_municipio": "Colmenar de Oreja",
+  "procedencia": {
+   "fecha_descarga": "2026-11-26",
+   "fuente": "via_pecuaria_oficial (sintético)",
+   "licencia": "licencia sintética",
+   "redistribucion": "publicable",
+   "url": "https://example.invalid/capas"
+  }
+ },
+ "type": "FeatureCollection"
+}
