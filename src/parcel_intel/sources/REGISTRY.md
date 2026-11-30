@@ -1758,6 +1758,18 @@ No es una fuente de datos: es el servicio que recibe los avisos con foto (ADR 00
 - **Datos que trata**: la foto ya reducida y sin metadatos, los campos del contrato `aviso@1` y, si se da, un correo (aparte, en `contacto/`). La IP solo como HMAC con secreto y fecha, en una clave que caduca en 1 día. Cloudflare trata la IP en su red como encargado; el DPA de la suscripción de autoservicio: `pendiente` (no verificado).
 - **Prueba real**: pasada por el fundador el 2026-11-29 contra el Worker de pruebas (CA8 de #368; detalle en el registro de `docs/runbook-avisos.md`). Envío válido `201`, con EXIF `400`, sin token y con token repetido `403`; ciclo de vida comprobado y observabilidad apagada. CPU del panel: p50 7,43 ms y p999 18,44 ms, por encima de los 10 ms de Workers Free; se resuelve antes de abrir los avisos ([#383](https://github.com/murcialito/paso-comun/issues/383)). El *checkout* de R2 pidió forma de pago y el fundador puso una tarjeta.
 
+## Cloudflare Access: claves de firma del JWT (backoffice, #417)
+
+No es una fuente de datos ni se cachea en `data/`: son las claves públicas con las que el Worker del backoffice (`infra/revision-worker/`, ADR 0078) vuelve a verificar el JWT de Access en cada petición. Despliegue solo manual del fundador (`docs/runbook-backoffice.md`).
+
+| Qué | Detalle | URL | Leída |
+|---|---|---|---|
+| Validar el JWT de Access | Cabecera `Cf-Access-Jwt-Assertion` (la cookie `CF_Authorization` no está garantizada: no se lee); RS256; `iss` = `https://<equipo>.cloudflareaccess.com`; `aud` contiene el AUD de la aplicación; casar por `kid` y no fiarse de `public_cert`; la clave rota cada 6 semanas y la anterior vale 7 días más | https://developers.cloudflare.com/cloudflare-one/identity/authorization-cookie/validating-json/ | 2026-11-29 |
+| Endpoint de claves | `https://<equipo>.cloudflareaccess.com/cdn-cgi/access/certs`: devuelve `keys` (JWK con `kid`), `public_cert` y `public_certs`. Se usa **solo `keys`, por `kid`**; caché en memoria por isolate de 1 h, refresco por `kid` desconocido como mucho una vez por minuto, plazo de 3 s | (la misma página) | 2026-11-29 |
+| `run_worker_first` | `boolean \| string[]`, por defecto `false`; la forma de lista exige Wrangler ≥ 4.20.0. Se usa el booleano `true`. `observability.enabled` es `true` por defecto en Workers nuevos y `preview_urls` no cambia si se omite: los dos se escriben | https://developers.cloudflare.com/workers/wrangler/configuration/ y https://developers.cloudflare.com/workers/static-assets/routing/worker-script/ | 2026-11-29 |
+
+- **CSP del backoffice** (`img-src`): solo los hosts de los WMS oficiales ya registrados aquí: `https://www.ign.es` (PNOA actual e histórico, minutas y primera edición del MTN; secciones «PNOA — ortofoto actual e histórica» y «Catastrones»), `https://idem.comunidad.madrid` («Vuelos históricos de la Comunidad de Madrid») y `https://ovc.catastro.meh.es` (WMS de Catastro, «Catastro a una fecha», #236). La CSP casa por host, no por ruta. Un host nuevo lo añade la historia que lo necesite, con su entrada aquí y una nota en el ADR 0078.
+
 ## Anchura legal curada de las vías pecuarias (historia #283)
 
 Dato curado en `curated/vias_pecuarias/<ine>/anchuras.json` (ADR 0073): la transcripción de las cuatro disposiciones de «Órdenes de clasificación leídas en el BOE — historia #281» (más arriba), con su orden, su estado y su procedencia (BOE, PDF, fecha de descarga 2026-11-27, condiciones de reutilización del BOE, uso interno). Ficheros: 28052, 28170 y 28180. Los otros cuatro municipios del ámbito no tienen fichero: «sin orden localizada en las fuentes consultadas» (#282, #284).
@@ -1839,3 +1851,19 @@ Sobre las hojas sintéticas (`tests/fixtures/catastro_historico_cuadricula/curat
 | 3R | EPSG:23030 | 2026-11-29 | polígonos 12 (29 de 48 cruces retenidos, RMSE 1,11 m) y 20 (30 de 54, RMSE 0,61 m) | 2,98 / 234,59 m (pol. 12); 2,91 / 234,92 m (pol. 20); 3 puntos por hoja | Un único JPEG `DCTDecode` por PDF, de 6.623 a 7.011 px de ancho y de 5.049 a 9.892 px de alto, 200 ppp y `/Rotate` 0 (34 ficheros). La hoja del polígono 5 está escaneada girada 180° |
 
 La 3.ª renovación está en ED50 / UTM 30N: con los puntos de comprobación, el residuo es de unos 3 m con EPSG:23030 y de unos 235 m con EPSG:25830.
+
+## Vías unidas por CD_VP (historia #404, ADR 0083)
+
+`publicar-vias` une los trozos municipales de cada vía pecuaria por `CD_VP` exacto y publica `site/datos/vias.json` (IDEM, CC BY 4.0 Comunidad de Madrid; sin geometría, sin Catastro). No hay fuente nueva: lee la caché cruda de #36 sin red.
+
+| Recuento | Fixtures de #36 (Bloque 0) | Caché real del 2026-11-30 |
+|---|---|---|
+| Vías (`CD_VP` distintos) | 67 | 67 |
+| Trozos | 79 | 79 |
+| Astillas (anchura media 2·A/P < 1,0 m) | 14 (máx. 0,22 m) | 14 |
+| Vías solo con astillas | 8 | 8 |
+| Códigos con trozos en varios municipios | 11 | 11 |
+| Vías que recorren varios municipios (sin astillas) | 6 | 6 |
+| Grupos «mismo nombre, código distinto» | 1 («cordel de la galiana», 2813201 y 2814701, en 28052) | 1 |
+
+La pieza real más estrecha mide 3,15 m (`281470B` en 28013). La IDEM no había cambiado el 2026-11-30: los ids, nombres y tipos de la caché nueva coinciden con `site/datos/vias_pecuarias/` (publicado con la descarga del 2026-11-26), así que `vias.json` lleva `fecha_descarga` 2026-11-30 y las capas siguen con la suya.

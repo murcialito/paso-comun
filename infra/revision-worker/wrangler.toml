@@ -1,0 +1,34 @@
+# Backoffice de revisión (historia #417, ADR 0078). Lo despliega SOLO el fundador, a mano, con
+# la versión de Wrangler fijada en README.md (docs/runbook-backoffice.md); ningún workflow
+# despliega y en los secretos de GitHub no hay ningún token de Cloudflare.
+#
+# Secretos, solo con `wrangler secret put` (nunca en este fichero ni en [vars]):
+# ACCESS_EQUIPO, ACCESS_AUD y REVISORAS.
+
+name = "paso-comun-revision"
+main = "src/worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+preview_urls = false
+
+# run_worker_first = true (booleano, todas las rutas): el Worker verifica el JWT de Access
+# antes de servir cualquier activo de public/.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+not_found_handling = "none"
+html_handling = "auto-trailing-slash"
+
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false
+
+# Lo usa #396 (decisiones); se crea y se enlaza ya para que la fase 1 quede completa.
+[[r2_buckets]]
+binding = "DECISIONES"
+bucket_name = "paso-comun-revision"
+jurisdiction = "eu"

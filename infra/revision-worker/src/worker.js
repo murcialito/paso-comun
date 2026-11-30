@@ -1,0 +1,89 @@
+// Composition root del backoffice de revisión (historia #417, ADR 0078).
+//
+// Único sitio con la red real, `crypto.subtle`, el reloj y `env`. Con `run_worker_first = true`
+// (wrangler.toml) toda petición, también la de un activo estático, pasa por aquí, y el orden de
+// comprobaciones es el mismo sea cual sea la ruta o el método. Cualquier excepción, 403: falla
+// cerrado. Sin registros ni cuerpos de error.
+
+import { verificarJwt } from "./acceso.js";
+import { crearAlmacenClaves } from "./claves.js";
+import { buscarRevisora, leerRevisoras } from "./revisoras.js";
+import { conCabeceras, vacia } from "./respuestas.js";
+import { esApi, esReservada } from "./rutas.js";
+
+const EQUIPO_RE = /^[a-z0-9-]{1,63}$/;
+
+export function crearManejador({ pedir, subtle, ahoraMs }) {
+  // Caché de claves por isolate, indexada por equipo. No se persiste.
+  const almacenes = new Map();
+
+  function almacenPara(equipo) {
+    let almacen = almacenes.get(equipo);
+    if (almacen === undefined) {
+      almacen = crearAlmacenClaves({ pedir, subtle, ahoraMs, equipo });
+      almacenes.set(equipo, almacen);
+    }
+    return almacen;
+  }
+
+  async function atender(request, env) {
+    // 1. Configuración, antes de pedir nada a la red.
+    const equipo = env?.ACCESS_EQUIPO;
+    const aud = env?.ACCESS_AUD;
+    if (typeof equipo !== "string" || !EQUIPO_RE.test(equipo)) return vacia(403);
+    if (typeof aud !== "string" || aud.length === 0) return vacia(403);
+
+    // 2. JWT de Access.
+    const acceso = await verificarJwt(request.headers.get("Cf-Access-Jwt-Assertion"), {
+      equipo,
+      aud,
+      claves: almacenPara(equipo),
+      subtle,
+      ahoraS: Math.floor(ahoraMs() / 1000),
+    });
+    if (!acceso.ok) return vacia(403);
+
+    // 3. Lista de revisoras. Desde aquí solo viaja la revisora (alias y roles), no el correo.
+    const revisora = await buscarRevisora(leerRevisoras(env.REVISORAS), acceso.correo, subtle);
+    if (revisora === null) return vacia(403);
+
+    const ruta = new URL(request.url).pathname;
+    // 4. Rutas reservadas para las fases 2 y 3.
+    if (esReservada(ruta)) return vacia(404);
+    // 5. API: llega con #396, que añadirá aquí su enrutado (siempre después del paso 3).
+    if (esApi(ruta)) return vacia(404);
+    // 6. Activos: solo lectura.
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      return vacia(405, { Allow: "GET, HEAD" });
+    }
+    // 7. Activos estáticos de public/.
+    const respuesta = await env.ASSETS.fetch(request);
+    if (respuesta.status >= 400) return vacia(404);
+    return conCabeceras(respuesta);
+  }
+
+  return async function manejar(request, env, _ctx) {
+    try {
+      return await atender(request, env);
+    } catch {
+      return vacia(403);
+    }
+  };
+}
+
+// Se crea en la primera petición (una vez por isolate), para que importar este módulo en los
+// tests no dependa del `crypto` global.
+let real = null;
+
+export default {
+  fetch(request, env, ctx) {
+    if (real === null) {
+      real = crearManejador({
+        pedir: (url, opciones) => fetch(url, opciones),
+        subtle: crypto.subtle,
+        ahoraMs: () => Date.now(),
+      });
+    }
+    return real(request, env, ctx);
+  },
+};
