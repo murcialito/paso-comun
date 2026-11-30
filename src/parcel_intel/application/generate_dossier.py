@@ -6,6 +6,11 @@ Por tramo: `reconcile` → aprobado vigente → sin marca de revisión de prueba
 nada por tramo; el lote continúa si uno falla. La fecha de generación llega inyectada: este
 módulo no lee el reloj.
 
+Ficha de inventario (#381, ADR 0070 §8, ADR 0076 §9): el dossier lleva la sección con el
+trazado del candidato, su código (`reconcile_inventory`, #288), las conexiones (#292) y la
+anchura oficial (#290). Un fallo de cualquiera de las fuentes es fallo del tramo; las capas
+no publicadas y los nombres de vía retirados salen como avisos del resultado.
+
 Los mensajes nombran el `candidate_id` (público en `revision.json`) y la regla; nunca el
 `trail_id`, la `review_note` ni el texto que activó una comprobación.
 """
@@ -14,6 +19,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 
+from parcel_intel.application.compute_inventory_connections import (
+    ComputeInventoryConnectionsUseCase,
+)
+from parcel_intel.application.compute_inventory_official_width import (
+    ComputeInventoryOfficialWidthUseCase,
+)
+from parcel_intel.domain.candidate_inventory import InvalidInventoryCodeError, reconcile_inventory
 from parcel_intel.domain.candidate_review import (
     CandidateReviewState,
     InvalidCandidateReviewError,
@@ -33,7 +45,10 @@ from parcel_intel.domain.dossier import (
 )
 from parcel_intel.domain.dossier_checks import check_dossier
 from parcel_intel.domain.dossier_images import build_dossier_images, build_dossier_map
+from parcel_intel.domain.dossier_inventory import InventorySheet, Stretch
 from parcel_intel.domain.dossier_render import render_dossier
+from parcel_intel.domain.inventory_connections import ConnectionsError
+from parcel_intel.domain.inventory_official_width import OfficialWidthError
 from parcel_intel.domain.public_candidate_card import (
     MissingCatastroDateError,
     build_candidate_card,
@@ -48,18 +63,21 @@ from parcel_intel.domain.published_comparison import (
     build_published_comparison,
     check_comparison_manifest,
 )
+from parcel_intel.ports.candidate_inventory_source import CandidateInventorySource
 from parcel_intel.ports.candidate_review_source import CandidateReviewSource
 from parcel_intel.ports.comparison_image_bytes import ComparisonImageBytesSource
 from parcel_intel.ports.comparison_manifest_source import ComparisonManifestSource
 from parcel_intel.ports.cut_candidate_source import CutCandidateSource
 from parcel_intel.ports.dossier_sink import DossierSink
 from parcel_intel.ports.errors import (
+    CandidateInventoryFileError,
     CandidateReviewFileError,
     ComparisonImageUnavailableError,
     ComparisonManifestFileError,
     CutCandidateFileError,
     DossierSinkError,
 )
+from parcel_intel.ports.published_trail_layers import PublishedLayerFileError
 
 _INVALID_ID = "(identificador no válido)"
 
@@ -78,6 +96,8 @@ class DossierOutcome:
     candidate_id: str
     path: str | None = None
     reason: str | None = None
+    notes: tuple[str, ...] = ()
+    """Avisos de un tramo generado (capas sin publicar, nombres retirados); sin nombres."""
 
 
 @dataclass(frozen=True)
@@ -107,12 +127,18 @@ class GenerateDossierUseCase:
         comparisons: ComparisonManifestSource,
         image_bytes: ComparisonImageBytesSource,
         sink: DossierSink,
+        inventory: CandidateInventorySource,
+        connections: ComputeInventoryConnectionsUseCase,
+        official_width: ComputeInventoryOfficialWidthUseCase,
     ) -> None:
         self._candidates = candidates
         self._reviews = reviews
         self._comparisons = comparisons
         self._image_bytes = image_bytes
         self._sink = sink
+        self._inventory = inventory
+        self._connections = connections
+        self._official_width = official_width
 
     def execute(
         self, municipality_code: str, candidate_ids: Sequence[str], generated_on: date
@@ -129,9 +155,10 @@ class GenerateDossierUseCase:
                 tuple(DossierOutcome(_shown(i), reason=error.reason) for i in ids)
             )
         public_ids = public_candidate_ids(state.approved())
+        codes = self._codes(state)
         manifest: ComparisonManifest | str = self._manifest(municipality_code)
         return DossierBatchResult(
-            tuple(self._one(state, name, public_ids, manifest, i, generated_on) for i in ids)
+            tuple(self._one(state, name, public_ids, manifest, codes, i, generated_on) for i in ids)
         )
 
     def _manifest(self, code: str) -> ComparisonManifest | str:
@@ -143,6 +170,14 @@ class GenerateDossierUseCase:
         if manifest is None:
             return "sin manifiesto de imágenes de comparación; ejecuta imagenes-comparacion"
         return manifest
+
+    def _codes(self, state: CandidateReviewState) -> dict[str, str] | str:
+        """Código de inventario por `candidate_id` (solo aprobados vigentes) o el motivo."""
+        try:
+            listing = reconcile_inventory(state, self._inventory.codes(state.municipality_code))
+        except (CandidateInventoryFileError, InvalidInventoryCodeError) as error:
+            return f"inventario de candidatos no válido: {error}"
+        return {item.candidate_id: item.code for item in listing.assigned}
 
     def _state(self, code: str) -> CandidateReviewState:
         try:
@@ -165,6 +200,7 @@ class GenerateDossierUseCase:
         municipality_name: str,
         public_ids: dict[str, str],
         manifest: ComparisonManifest | str,
+        codes: dict[str, str] | str,
         candidate_id: str,
         generated_on: date,
     ) -> DossierOutcome:
@@ -185,6 +221,14 @@ class GenerateDossierUseCase:
             )
         if isinstance(manifest, str):
             return _fail(candidate_id, manifest)
+        if isinstance(codes, str):
+            return _fail(candidate_id, codes)
+        try:
+            sheet, notes = self._sheet(reviewed.candidate, codes.get(candidate_id))
+        except (ConnectionsError, OfficialWidthError, InvalidDossierError) as error:
+            return _fail(candidate_id, f"ficha de inventario: {error}")
+        except PublishedLayerFileError as error:
+            return _fail(candidate_id, f"ficha de inventario: capa publicada no válida: {error}")
         try:
             dossier = Dossier(
                 identification=DossierIdentification(
@@ -196,6 +240,7 @@ class GenerateDossierUseCase:
                 card=build_candidate_card(reviewed.candidate),
                 generated_on=generated_on,
                 images=self._series(reviewed.candidate, manifest),
+                inventory=sheet,
             )
             html = render_dossier(dossier)
         except MissingCatastroDateError as error:
@@ -216,7 +261,32 @@ class GenerateDossierUseCase:
             path = self._sink.write(state.municipality_code, candidate_id, html)
         except DossierSinkError as error:
             return _fail(candidate_id, str(error))
-        return DossierOutcome(candidate_id, path=path)
+        return DossierOutcome(candidate_id, path=path, notes=notes)
+
+    def _sheet(
+        self, candidate: CutCandidate, code: str | None
+    ) -> tuple[InventorySheet, tuple[str, ...]]:
+        """Ficha de inventario del tramo (#381) y los avisos de lo que faltó o se retiró."""
+        stretch: Stretch = tuple(
+            tuple((float(x), float(y)) for x, y in line)
+            for line in candidate.stretch.lines
+            if len(line) >= 2
+        )
+        found = self._connections.execute(candidate.municipality_code, stretch)
+        width = self._official_width.execute(candidate.municipality_code, found.livestock_matches)
+        notes: list[str] = []
+        if found.missing_layers:
+            notes.append(f"capas no publicadas: {', '.join(found.missing_layers)}")
+        withheld = found.names_withheld + width.names_withheld
+        if withheld:
+            notes.append(f"nombres de vía retirados: {withheld}")
+        sheet = InventorySheet(
+            stretch_m=stretch,
+            inventory_code=code,
+            connections=found.connections,
+            official_width=width.width,
+        )
+        return sheet, tuple(notes)
 
     def _series(self, candidate: CutCandidate, manifest: ComparisonManifest) -> DossierImageSeries:
         """Serie de imágenes del tramo: coherencia del manifiesto (#172), bytes de la caché
