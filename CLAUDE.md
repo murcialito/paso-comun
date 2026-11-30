@@ -81,6 +81,17 @@ uv run python -m parcel_intel.cli.main vias-pecuarias-municipios --sin-red   # s
 # fuera del ámbito o un DS_TIPO desconocido en un municipio con orden fallan ese municipio (el lote sigue) y salen con 1. Sin --municipio ni --ambito sale con 1.
 uv run python -m parcel_intel.cli.main anchuras-legales --municipio 28052 [--municipio ...] [--ambito] [--curated curated/vias_pecuarias] [--cache data/raw] [--sin-red]
 
+# Estado jurídico de las vías pecuarias (historia #390, ADR 0082): lee curated/vias_pecuarias/<ine>/estado_juridico.json (entrada humana bajo la guardia
+# de curated/**: disposiciones BOE/BOCM/BOPM con URL canónica, fecha de descarga y licencia literal; por vía, actos cerrados —clasificacion, deslinde_inicio,
+# deslinde_informacion_publica, deslinde_aprobado, amojonamiento, antecedente_acuerdo_municipal— con fecha del acto y alcance via_completa | [tramos] |
+# sin_tramo_asignado; único texto libre `tramo_descrito`) y lo asocia con los tramos de la IDEM como `anchuras-legales` (nombre normalizado y tramo exactos).
+# Una `clasificacion` cita una orden de anchuras.json por id (no lleva fecha); sin esa orden o sin anchuras.json, el municipio falla. Estado por tramo, con
+# prioridad: deslindada, deslinde_sin_tramo_asignado, deslinde_en_tramitacion, clasificada_sin_deslinde_localizado, antecedente_sin_deslinde_aprobado, sin_datos
+# (textos internos de `describe_legal_status`: «no localizado», nunca una ausencia afirmada). Solo imprime: `fichero: sí/no`, recuento por estado, casada/ambigua/
+# sin_casar/huerfana/otros_municipios, una línea por tramo y sus actos citados. No escribe nada; sin LLM. Sin fichero = todo `sin_datos` (no se lee anchuras.json).
+# Un fichero no válido falla ese municipio (el lote sigue) y sale con 1; sin --municipio ni --ambito sale con 1. Uso interno hasta #399.
+uv run python -m parcel_intel.cli.main estado-juridico-vias --municipio 28180 [--municipio ...] [--ambito] [--curated curated/vias_pecuarias] [--cache data/raw] [--sin-red]
+
 # Capa de montes de utilidad pública por municipio (historia #220): IDEM `Zonas:IDEM_MA_MONTES_UP`, recorte con los límites del IGN, en
 # data/derived/montes_utilidad_publica/<ine>.geojson con procedencia. Nunca lee ni escribe los campos de titularidad (lista blanca). Un municipio sin montes
 # (Colmenar de Oreja) sale «sin montes» y no es fallo. Sin --municipio ni --ambito, el ámbito. Todo o nada: sale con 1 si falta algo en la caché o un límite.

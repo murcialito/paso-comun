@@ -1,0 +1,26 @@
+{
+  "municipio": "28043",
+  "disposiciones": [
+    {
+      "id": "BOPM-19130531-p3",
+      "boletin": "BOPM",
+      "url": "https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/media/group/1109449.do",
+      "fecha_descarga": "2026-11-29",
+      "licencia": "Obra de dominio público (Public Domain Mark 1.0), Biblioteca Digital de Madrid"
+    }
+  ],
+  "vias": [
+    {
+      "nombre": "Vereda de la Mesa",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "antecedente_acuerdo_municipal",
+          "disposicion": "BOPM-19130531-p3",
+          "fecha": "1913-02-04",
+          "alcance": "via_completa"
+        }
+      ]
+    }
+  ]
+}
