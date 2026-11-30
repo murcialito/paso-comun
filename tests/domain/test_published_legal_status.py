@@ -1,4 +1,4 @@
-"""Estado jurídico publicable de las vías pecuarias de un indicio (historia #399, ADR 0086)."""
+"""Estado jurídico publicable de las vías pecuarias de un indicio (historia #399, ADR 0088)."""
 
 from dataclasses import replace
 from datetime import date

@@ -12,7 +12,7 @@ sus mensajes de siempre y sin lecturas caras; un municipio sin indicios publicab
 «vacío» sin leer nada más. Solo entonces se lee el informe **interno** (casado con el
 publicable), el manifiesto de imágenes de los indicios (#314), las capas derivadas y
 `curated/historico/` para la tabla. Después, solo si algún indicio toca vías pecuarias, la
-capa de piezas de vías pecuarias y el dato curado de su estado jurídico (#399, ADR 0086).
+capa de piezas de vías pecuarias y el dato curado de su estado jurídico (#399, ADR 0088).
 Orden de los fallos: #94 → interno → tabla → estado jurídico.
 
 Ningún mensaje lleva un `record_id`: solo el `public_id`, que ya es público.

@@ -1,4 +1,4 @@
-"""Caso de uso del estado jurídico de los indicios (historia #399, ADR 0086)."""
+"""Caso de uso del estado jurídico de los indicios (historia #399, ADR 0088)."""
 
 import json
 from pathlib import Path

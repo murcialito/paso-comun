@@ -1,5 +1,5 @@
 """Historia #399 — el estado jurídico de la vía pecuaria entra en la ficha del indicio
-(ADR 0086).
+(ADR 0088).
 
 Escenario sintético (lección 0012): las capas de #94 (`tests/fixtures/discrepancias_publicar`,
 28043) con sus cuatro indicios publicados, que tocan `VP-2` (dos, como sujeto) y `VP-3` (uno
@@ -518,7 +518,7 @@ def test_ca4_que_falte_el_dato_no_es_fallo(
         assert item == {**NO_DATA, "via": item["via"]}
 
     # Sin pareja exacta (VP-3) y fuera del ámbito (VP-2, de 28132, con un DS_TIPO que la tabla
-    # cerrada no recoge: no hay dato curado posible, ADR 0086 §3).
+    # cerrada no recoge: no hay dato curado posible, ADR 0088 §3).
     pieces_case = {
         "VP-2": {**ASPERILLAS_1, "municipio_tramo": "28132", "tipo": "Colada-Abrevadero"},
         "VP-3": {**MESA, "nombre": "Vereda de la Mesilla"},

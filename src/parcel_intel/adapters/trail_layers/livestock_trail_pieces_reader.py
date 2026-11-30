@@ -1,4 +1,4 @@
-"""Lector de las piezas de la capa derivada de vías pecuarias (historia #399, ADR 0086).
+"""Lector de las piezas de la capa derivada de vías pecuarias (historia #399, ADR 0088).
 
 Lee `<directorio>/<ine>.geojson` (la capa de #36/#83, la misma que leyó `discrepancias`) y
 devuelve, por feature, su `id` y su tramo de la IDEM: `codigo_via`, `nombre`, `tipo` y

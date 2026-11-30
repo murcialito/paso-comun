@@ -1,5 +1,5 @@
 """Caso de uso: estado jurídico publicable de los indicios que tocan vías pecuarias
-(historia #399, ADR 0086).
+(historia #399, ADR 0088).
 
 Recibe, por indicio publicado, los ids de sus piezas de vías pecuarias (los `trail_id` del
 informe INTERNO de discrepancias, que son los `id` de la capa derivada de #83). Lee esa

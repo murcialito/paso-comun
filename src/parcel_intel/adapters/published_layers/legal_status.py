@@ -1,4 +1,4 @@
-"""Serialización del estado jurídico publicado de los indicios (historia #399, ADR 0086).
+"""Serialización del estado jurídico publicado de los indicios (historia #399, ADR 0088).
 
 Lista blanca cerrada: cada elemento lleva `via`, `estado`, `texto` y `actos`; cada acto,
 `tipo`, `fecha`, `cita` y `url` (solo datos de cita). El bloque `estado_juridico` del

@@ -1454,7 +1454,9 @@ def build_cadastral_shapefile_report(
     parcels: _CachedParcels | None = None
     if comparar is not None:
         catastro_fetcher = CachedRawFetcher(catastro_http_get, comparar, today, offline=True)
-        parcels = _CachedParcels(CatastroAreaAdapter(CUT_CANDIDATES_PROVINCE, "", catastro_fetcher))
+        parcels = _CachedParcels(
+            CatastroAreaAdapter(CUT_CANDIDATES_PROVINCE, "", catastro_fetcher)
+        )
         if boundaries is None:
             ign_fetcher = CachedRawFetcher(ign_http_get, cache, today, offline=True)
             boundaries = _OfflineBoundaries(
@@ -1585,7 +1587,8 @@ def _format_municipality_report(item: MunicipalityShapefileReport) -> list[str]:
                 f"    diferencias de geometría > 1 m²: {comparison.geometry_differences}",
                 "    diferencia simétrica total: "
                 f"{_m(comparison.symmetric_difference_total_m2)} m²",
-                f"    diferencia simétrica máxima: {_m(comparison.symmetric_difference_max_m2)} m²",
+                "    diferencia simétrica máxima: "
+                f"{_m(comparison.symmetric_difference_max_m2)} m²",
                 f"    superficie Shapefile (serie 9000): {_m(comparison.shapefile_area_m2)} m²",
                 f"    superficie INSPIRE (serie 9000): {_m(comparison.inspire_area_m2)} m²",
             ]
@@ -2621,7 +2624,7 @@ def build_publish_discrepancies_use_case(
     size_threshold_bytes: int = PUBLISH_SIZE_THRESHOLD_BYTES,
 ) -> PublishDiscrepanciesUseCase:
     """Composition root de `publicar-discrepancias` (historias #94, #316 y #399, ADR 0044,
-    0057 y 0085).
+    0057 y 0088).
 
     Lee el fichero publicable de `discrepancias` en `input_dir`, el interno casado en
     `internal_dir`, el manifiesto de `imagenes-comparacion-indicios` en `comparison_dir`,

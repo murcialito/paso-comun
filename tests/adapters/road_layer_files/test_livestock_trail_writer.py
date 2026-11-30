@@ -114,7 +114,7 @@ def test_capa_vacia_usa_la_procedencia_del_limite_y_no_tiene_features() -> None:
 
 
 def test_cada_pieza_lleva_el_municipio_de_su_tramo() -> None:
-    """#399 (ADR 0086 §2): `municipio_tramo` = `CD_MUNI` del tramo de la IDEM; los ids no
+    """#399 (ADR 0088 §2): `municipio_tramo` = `CD_MUNI` del tramo de la IDEM; los ids no
     cambian."""
     features = _features(_layer(_piece("A", _SQUARE), _piece("A", _OTHER), _piece("B", _SQUARE)))
 
