@@ -430,7 +430,8 @@ def test_ca8_colmenar_real_resumen_para_anotar_en_la_issue(
     indicio `871f6390ff108be1` se mira como ejemplo, no como caso de validación."""
     if not Path("data/raw/catastro").is_dir():
         pytest.skip("falta la caché de Catastro en data/raw (ejecuta `catastro-caminos`)")
-    code = _run("--municipio", "28043", "--salida", str(tmp_path))
+    # Sin red: la caché la llena antes `parcela-en-franja --municipio 28043` con red.
+    code = _run("--municipio", "28043", "--sin-red", "--salida", str(tmp_path))
     out = capsys.readouterr().out
     assert code == 0
     text = (tmp_path / "28043.geojson").read_text(encoding="utf-8")
