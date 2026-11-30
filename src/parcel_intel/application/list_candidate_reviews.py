@@ -22,7 +22,7 @@ from parcel_intel.domain.candidate_review import (
     ReviewedCandidate,
     reconcile,
 )
-from parcel_intel.domain.network_priority import NetworkPriority
+from parcel_intel.domain.network_priority import NetworkPriority, review_queue_key
 from parcel_intel.domain.review_agreement import MunicipalAgreement
 from parcel_intel.domain.review_agreement import agreement as review_agreement
 from parcel_intel.ports.candidate_inventory_source import CandidateInventorySource
@@ -93,12 +93,7 @@ class MunicipalReviewListing:
             candidate = item.candidate
             entry = self.priorities.get(candidate.candidate_id)
             score = entry.score if entry is not None else None
-            return (
-                1 if score is None else 0,
-                -(score or 0),
-                -candidate.confidence,
-                candidate.candidate_id,
-            )
+            return review_queue_key(score, candidate.confidence, candidate.candidate_id)
 
         return tuple(sorted(self.state.candidates, key=key))
 

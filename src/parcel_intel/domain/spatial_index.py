@@ -8,7 +8,7 @@ terceros).
 import math
 from collections.abc import Sequence
 
-from parcel_intel.domain.geometry import BBox
+from parcel_intel.domain.geometry import BBox, TrailShape, expand_bbox, shape_segments
 
 CELL_SIZE_M = 250.0
 
@@ -55,6 +55,21 @@ class GridIndex[T]:
             for position in sorted(positions)
             if _touches(self._items[position][0], bbox)
         )
+
+
+def tiles_touching(
+    tiles: Sequence[BBox], shapes: Sequence[TrailShape], side_m: float, pad_m: float = 0.0
+) -> list[BBox]:
+    """Teselas de `tiles` que tocan alguna forma (cada segmento ampliado `pad_m`), sin repetir
+    y en el orden de `tiles`. Única definición (historias #128, #218 y #414): la usan las
+    señales de los candidatos a corte y la marca de zona edificada."""
+    index = GridIndex.build([(tile, tile) for tile in tiles], side_m)
+    touched: set[BBox] = set()
+    for shape in shapes:
+        for (x1, y1), (x2, y2) in shape_segments(shape):
+            box = (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
+            touched.update(index.query(expand_bbox(box, pad_m)))
+    return [tile for tile in tiles if tile in touched]
 
 
 def _cells_of(bbox: BBox, cell_size_m: float) -> list[_Cell]:

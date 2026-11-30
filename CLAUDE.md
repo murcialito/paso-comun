@@ -240,6 +240,18 @@ uv run python -m parcel_intel.cli.main candidatos-corte --ambito
 uv run python -m parcel_intel.cli.main prioridad-red --municipio 28043 [--municipio ...] [--entrada data/derived/candidatos/interno] [--capas data/derived] [--salida data/derived/prioridad_red/interno] [--cache data/raw] [--sin-red]
 uv run python -m parcel_intel.cli.main prioridad-red --ambito --sin-red
 
+# Zona edificada por trozo de indicio (historia #414, ADR 0084): marca INTERNA `si`/`no`/`sin_datos` por trozo (`indicio_pieces` = líneas de `image_axis`)
+# de cada indicio publicable del informe INTERNO de discrepancias (--entrada). `si` = un tramo CONTINUO de >= 100 m a <= 25 m de alguna construcción
+# de Catastro (`bu:Building`, `bu:OtherConstruction` y las `bu:BuildingPart` con plantas sobre rasante —no las de solo sótano— de wfsBU.aspx, por las
+# teselas de la rejilla de #37 que tocan algún trozo ampliado 25 m, misma caché data/raw/catastro; wfsBU no trae numberMatched/numberReturned: una
+# respuesta válida sin ellos se da por completa, el límite es de área); umbrales = valores iniciales NO validados. Trozos encadenados (último punto = primero) y franjas (pseudo-eje de cada anillo)
+# se miden como una racha seguida. Una tesela que falla o falta en la caché (--sin-red) o un límite del IGN que falta dejan `sin_datos` con su motivo
+# (nunca `no`); se avisa en stderr y no hace salir con 1. Escribe data/derived/zona_edificada/interno/<ine>.json (deriva de Catastro: NUNCA se publica;
+# sin geometría, referencias ni ids de construcción; reproducible byte a byte). No toca `discrepancias` ni sus ficheros. Orden: `discrepancias` → `zona-edificada`.
+# Sin informe: «sin informe de discrepancias», no escribe, no es fallo; un informe publicable en --entrada o un fichero roto: `FALLO <ine>: …`, el lote
+# sigue y sale con 1; sin indicios publicables: fichero con cero trozos. Sin --municipio ni --ambito sale con 1. La primera pasada real (con red) es local (Catastro rechaza a Actions).
+uv run python -m parcel_intel.cli.main zona-edificada --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/discrepancias/interno] [--salida data/derived/zona_edificada/interno] [--cache data/raw] [--sin-red]
+
 # Imágenes de comparación de los tramos de un municipio (historia #122, ADR 0042): descarga y comprueba las ortofotos en la caché cruda
 # data/raw y escribe el manifiesto INTERNO data/derived/comparacion/<ine>.json (URL canónica, sha256, atribución, píxeles del trazo). Entrada:
 # GeoJSON de tramos en EPSG:25830 con properties.id de 16 hexadecimales. Nada va a site/. Todo o nada: sale con 1 y no escribe si una franja
@@ -326,6 +338,21 @@ uv run python -m parcel_intel.cli.main medir-candidatos [--casos docs/validacion
 # pendientes y en disputa no salen ni hacen fallar el municipio. El visor no pinta un tramo sin modalidad conocida.
 # Solo municipios con código de Catastro verificado (hoy, 28043); sin --municipio sale con 1; no hay --ambito. Se ejecuta en local.
 uv run python -m parcel_intel.cli.main publicar-candidatos --municipio 28043 [--medicion data/derived/validacion/medicion.json] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--comparacion data/derived/comparacion] [--salida site/datos] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--umbral-aparece 0.5]
+
+# Paquete de evidencia por candidato para el backoffice (historia #393, ADR 0080, que desarrolla el §10 del ADR 0078): en LOCAL y por lotes, un fichero
+# `paquete@1` por candidate_id y un `indice.json` (`indice_paquetes@1`, orden de la cola de `revision-candidatos` con `review_queue_key`) en <salida>/<ine>/ (INTERNO:
+# fuera de git y nunca bajo site/; `--salida` en site/ o dentro sale con 1 sin leer ni escribir nada). Compone lo ya calculado: tramo, condiciones,
+# señales y huella `candidate_sha256` (= `candidate_fingerprint`, ADR 0047), discrepancias del informe INTERNO (zona omitida si el sujeto es de Catastro),
+# vías pecuarias (con su anchura legal curada), camino actual y camino asfaltado recortados a la ventana del tramo ± 200 m, imágenes del IGN/IDEM como
+# enlaces, enlaces al WMS de Catastro actual y con fecha (`TIME`), medición, convergencia, prioridad de red, intervalo de desaparición y conexiones
+# (lee --publicado). Geometría en EPSG:4326 (6 decimales), medidas en EPSG:25830. Una fuente ausente sale `{"estado": "sin_datos", "motivo": …}`;
+# la historia de las parcelas de camino y las hojas de renovación, siempre «sin datos» en `paquete@1`. Revisión ciega: NUNCA lee revision.json,
+# revisiones/, revisoras.json ni inventario.json (de --curated solo observaciones.json). Lo que deriva de Catastro lleva la cita «Dirección General del
+# Catastro, dd/mm/aaaa» y su aviso; nunca la geometría de una parcela ni ningún trail_id. Última barrera antes de escribir (lista blanca de claves y tipos,
+# referencias, localizadores, DNI/NIE/NIF, palabras vetadas, tope de 2.000.000 bytes por paquete); los mensajes nunca repiten el valor. Todo o nada por
+# municipio (sustituye el directorio entero; si falla, el anterior queda intacto) y reproducible byte a byte; sin red, sin LLM, sin reloj. Una línea
+# `<ine>: N paquetes -> <salida>/<ine>/ (<bytes> bytes)`, `<ine>: sin candidatos` o `FALLO <ine>: <motivo>` (stderr, sale con 1). Sin --municipio ni --ambito sale con 1.
+uv run python -m parcel_intel.cli.main paquete-evidencia --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/candidatos/interno] [--discrepancias data/derived/discrepancias/interno] [--capas data/derived] [--comparacion data/derived/comparacion] [--medicion data/derived/validacion/medicion.json] [--prioridad data/derived/prioridad_red/interno] [--curated curated/candidatos] [--curated-anchuras curated/vias_pecuarias] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--cache data/raw] [--publicado site/datos] [--salida data/derived/backoffice/paquetes]
 
 # Dossier de un tramo (historia #192, ADR 0061 y 0048): genera en LOCAL el HTML de un tramo a verificar ya aprobado a mano, en
 # <salida>/<ine>/<candidate_id>.html (por defecto data/derived/dossier, fuera de git; nada va a site/). --tramo es un candidate_id (16 hexadecimales)
