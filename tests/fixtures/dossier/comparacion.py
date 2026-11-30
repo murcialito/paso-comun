@@ -39,11 +39,20 @@ def jpeg_bytes(tag: str) -> bytes:
     return b"\xff\xd8\xff\xe0" + tag.encode("ascii").ljust(60, b"\x00") + b"\xff\xd9"
 
 
+def png_bytes(tag: str) -> bytes:
+    """Cabecera PNG (la firma de 8 bytes) y relleno: como `jpeg_bytes`, el dominio solo mira
+    la firma; nunca se decodifica."""
+    return b"\x89PNG\r\n\x1a\n" + tag.encode("ascii").ljust(60, b"\x00") + b"IEND\xaeB`\x82"
+
+
 def comparison_for(
-    candidate: CutCandidate, *, omit: Sequence[str] = ("1975",)
+    candidate: CutCandidate,
+    *,
+    omit: Sequence[str] = ("1975",),
+    png: Sequence[str] = (),
 ) -> tuple[StretchComparison, dict[str, bytes]]:
     """Comparación del tramo (todas las franjas con imagen salvo `omit`, sin cobertura) y los
-    bytes por URL canónica."""
+    bytes por URL canónica. Las franjas de `png` se sirven como PNG (historia #419)."""
     windows = comparison_windows(candidate.stretch)
     assert windows is not None
     contents: dict[str, bytes] = {}
@@ -58,7 +67,8 @@ def comparison_for(
                 continue
             flight = FLIGHTS[vintage]
             url = comparison_window_url(window, vintage)
-            body = jpeg_bytes(f"{w_index}-{slot.name}")
+            make = png_bytes if slot.name in png else jpeg_bytes
+            body = make(f"{w_index}-{slot.name}")
             contents[url] = body
             images.append(
                 ComparisonImage(
@@ -119,10 +129,14 @@ def write_cache(cache_dir: Path, contents: dict[str, bytes]) -> None:
 
 
 def write_inputs(
-    base: Path, candidate: CutCandidate, *, omit: Sequence[str] = ("1975",)
+    base: Path,
+    candidate: CutCandidate,
+    *,
+    omit: Sequence[str] = ("1975",),
+    png: Sequence[str] = (),
 ) -> tuple[Path, Path]:
     """Escribe `base/comparacion/<ine>.json` y la caché `base/raw`; devuelve ambos."""
-    comparison, contents = comparison_for(candidate, omit=omit)
+    comparison, contents = comparison_for(candidate, omit=omit, png=png)
     comparison_dir = base / "comparacion"
     comparison_dir.mkdir(parents=True, exist_ok=True)
     text = manifest_text(candidate.municipality_code, [comparison])

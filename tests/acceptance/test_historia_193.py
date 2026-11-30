@@ -46,9 +46,13 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def _run(
-    base: Path, *, omit: tuple[str, ...] = ("1975",), tramos: tuple[str, ...] | None = None
+    base: Path,
+    *,
+    omit: tuple[str, ...] = ("1975",),
+    tramos: tuple[str, ...] | None = None,
+    png: tuple[str, ...] = (),
 ) -> tuple[int, Path]:
-    comparacion.write_inputs(base, CANDIDATE, omit=omit)
+    comparacion.write_inputs(base, CANDIDATE, omit=omit, png=png)
     shutil.copytree(FIXTURE / "candidatos", base / "candidatos", dirs_exist_ok=True)
     shutil.copytree(FIXTURE / "curated", base / "curated", dirs_exist_ok=True)
     args = ["dossier", "--entrada", str(base / "candidatos"), "--curated", str(base / "curated")]
@@ -94,6 +98,19 @@ def test_ca1_serie_cronologica_con_data_uri_alt_y_atribucion(tmp_path: Path) -> 
         assert image.attribution in html
     assert "pnoa-historico" in html and "CC BY 4.0" in html
     assert "0.5 m por píxel" in html or "0,5 m por píxel" in html
+
+
+def test_con_1975_en_png_la_serie_la_incluye_sin_omitirla(tmp_path: Path) -> None:
+    """Historia #419, CA5: la franja 1975 en PNG (de la IDEM) no se omite; el dossier se
+    escribe y la incrusta como `data:image/png;base64,`."""
+    code, path = _run(tmp_path, omit=(), png=("1975",))
+    assert code == 0
+    html = path.read_text(encoding="utf-8")
+    section = html.split('<section id="imagenes">')[1].split("</section>")[0]
+    assert '<img src="data:image/png;base64,' in section
+    comparison, _ = comparacion.comparison_for(CANDIDATE, omit=(), png=("1975",))
+    period = next(i.period for i in comparison.windows[0].images if i.slot == "1975")
+    assert IMAGE_ALT_TEXT.format(periodo=period) in section
 
 
 def test_ca2_un_bloque_por_ventana_con_el_trazo_en_pixeles() -> None:

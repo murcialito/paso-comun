@@ -3,7 +3,8 @@
 Implementa `ComparisonImageBytesSource` sobre la caché cruda de #34 (`data/raw`): clave =
 sha256 de la URL canónica (`image.provenance.url`), cuerpo `<clave>.body` y sidecar
 `<clave>.json`. Nunca descarga ni escribe: es el mismo formato que `CachedRawFetcher`, leído
-sin red. Comprueba la cabecera JPEG, el sidecar y el sha256 y el tamaño del manifiesto.
+sin red. Comprueba la cabecera (JPEG o PNG: la IDEM sirve PNG en las franjas de 1975 y 1991,
+historia #419), el sidecar y el sha256 y el tamaño del manifiesto.
 """
 
 import hashlib
@@ -13,7 +14,7 @@ from pathlib import Path
 from parcel_intel.domain.comparison_image import ComparisonImage
 from parcel_intel.ports.errors import ComparisonImageUnavailableError
 
-_JPEG_SIGNATURE = b"\xff\xd8\xff"
+_IMAGE_SIGNATURES = (b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")  # JPEG, PNG
 _RERUN = "ejecuta imagenes-comparacion"
 
 
@@ -53,6 +54,6 @@ class CachedComparisonImageReader:
             raise ComparisonImageUnavailableError(
                 slot, f"el tamaño no coincide con el del manifiesto; {_RERUN}"
             )
-        if not content.startswith(_JPEG_SIGNATURE):
-            raise ComparisonImageUnavailableError(slot, "no es una imagen JPEG")
+        if not content.startswith(_IMAGE_SIGNATURES):
+            raise ComparisonImageUnavailableError(slot, "no es una imagen JPEG ni PNG")
         return content

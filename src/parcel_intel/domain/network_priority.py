@@ -650,6 +650,16 @@ def no_data_priority(candidate: CutCandidate, reason: str) -> NetworkPriority:
     )
 
 
+def review_queue_key(
+    score: int | None, confidence: float, candidate_id: str
+) -> tuple[int, int, float, str]:
+    """Orden de la cola (#215, ADR 0065 y 0078 §10): prioridad calculada primero por score
+    desc; luego confidence desc y candidate_id asc. Sin prioridad (score None), al final con
+    el mismo desempate. La usan `revision-candidatos` y el índice de los paquetes de
+    evidencia (#393): un cambio del orden de la cola es un cambio de esta función."""
+    return (1 if score is None else 0, -(score or 0), -confidence, candidate_id)
+
+
 DESCRIPTION_TEMPLATES: Mapping[str, str] = MappingProxyType(
     {
         "une_partes": (

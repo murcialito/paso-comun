@@ -8,7 +8,7 @@ from parcel_intel.domain.geometry import (
     bbox_of,
     expand_bbox,
 )
-from parcel_intel.domain.spatial_index import CELL_SIZE_M, GridIndex
+from parcel_intel.domain.spatial_index import CELL_SIZE_M, GridIndex, tiles_touching
 
 
 def test_indice_vacio_no_devuelve_nada() -> None:
@@ -80,3 +80,22 @@ def test_bbox_of_linea_de_menos_de_dos_puntos_tiene_bbox() -> None:
 
 def test_expand_bbox() -> None:
     assert expand_bbox((1.0, 2.0, 3.0, 4.0), 2.0) == (-1.0, 0.0, 5.0, 6.0)
+
+
+_TILES = ((0.0, 0.0, 100.0, 100.0), (100.0, 0.0, 200.0, 100.0), (200.0, 0.0, 300.0, 100.0))
+
+
+def test_tiles_touching_en_el_orden_de_la_rejilla_y_sin_repetir() -> None:
+    """Historia #414: `tiles_touching` sustituye a `cut_signals._zone_tiles` sin cambiarlo."""
+    shapes = [
+        MultiLineGeometry((((250.0, 50.0), (260.0, 50.0)),), 25830),
+        MultiLineGeometry((((10.0, 50.0), (20.0, 50.0)), ((250.0, 60.0), (255.0, 60.0))), 25830),
+    ]
+    assert tiles_touching(_TILES, shapes, 100.0) == [_TILES[0], _TILES[2]]
+
+
+def test_tiles_touching_amplia_los_segmentos() -> None:
+    shape = MultiLineGeometry((((10.0, 50.0), (95.0, 50.0)),), 25830)
+    assert tiles_touching(_TILES, [shape], 100.0) == [_TILES[0]]
+    assert tiles_touching(_TILES, [shape], 100.0, pad_m=10.0) == [_TILES[0], _TILES[1]]
+    assert tiles_touching(_TILES, [MultiLineGeometry((((5.0, 5.0),),), 25830)], 100.0) == []
