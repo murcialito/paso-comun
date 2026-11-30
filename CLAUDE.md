@@ -152,6 +152,16 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa montes_utilidad_pub
 # fuera de la lista o no redistribuible: sale con 1 con la pista `regenera la capa con servidumbre-cauces-municipios --sin-red` y no escribe nada. No entra en el kit de campo.
 uv run python -m parcel_intel.cli.main publicar-capas --capa servidumbre_cauces --ambito
 
+# Vías pecuarias unidas por CD_VP (historia #404, ADR 0083): une los trozos municipales de cada vía por `CD_VP` exacto (nunca por nombre) y escribe
+# site/datos/vias.json con su .procedencia.json (sin geometría; fuera del índice). Id `vp-<CD_VP>` con «,» → «-» (`vp-2805203-2`). Un trozo es `astilla`
+# si su anchura media (2 × área / perímetro, EPSG:25830) es < 1,0 m (umbral a revisar con el fundador) y no cuenta en `municipios`. Siempre los 7 municipios
+# y siempre sin red (lee la caché cruda de #36 con offline fijo: no hay --municipio, --ambito ni --sin-red). Orden: `vias-pecuarias-municipios` →
+# `publicar-capas --ambito` → `publicar-vias`. Antes de escribir comprueba que cada (municipio, id, nombre, tipo) coincide con site/datos/vias_pecuarias/.
+# Todo o nada (sale con 1 y no escribe): falta la caché (pide `vias-pecuarias-municipios`), un CD_VP sin forma (da la posición), datos de la IDEM distintos
+# para un mismo CD_VP, capa publicada que no corresponde o ausente (`ERROR <ine>: …; vuelve a publicar con publicar-capas --ambito`), fichero publicado no
+# válido o trozo no redistribuible. Informa los grupos `mismo nombre, código distinto: «…»`, que no se funden. Reproducible byte a byte, sin fecha de generación.
+uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos]
+
 # Publicar la cobertura del visor (historia #185, ADR 0051): contornos de los municipios con datos en site/datos/cobertura.geojson
 # (EPSG:4326, solo ine y nombre, simplificados a 15 m) con su .procedencia.json, desde la caché cruda de límites del IGN. Volver a
 # ejecutarlo cuando el índice gane un municipio. Todo o nada: sale con 1 y no escribe si falta un límite o la caché.

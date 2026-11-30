@@ -1871,3 +1871,19 @@ Comprobaciones de la primera ejecución real (las completa el fundador al pasar 
 | Resultado de CA7: trozos `si` y `no` del indicio público `70c67d8a76453f80` | pendiente |
 
 Si alguna tesela sale truncada en el casco, sus trozos quedan `sin_datos` (nunca `no`) y se abre una historia aparte para partirla; la rejilla no cambia aquí, porque sus claves de caché son las de #37.
+
+## Vías unidas por CD_VP (historia #404, ADR 0083)
+
+`publicar-vias` une los trozos municipales de cada vía pecuaria por `CD_VP` exacto y publica `site/datos/vias.json` (IDEM, CC BY 4.0 Comunidad de Madrid; sin geometría, sin Catastro). No hay fuente nueva: lee la caché cruda de #36 sin red.
+
+| Recuento | Fixtures de #36 (Bloque 0) | Caché real del 2026-11-30 |
+|---|---|---|
+| Vías (`CD_VP` distintos) | 67 | 67 |
+| Trozos | 79 | 79 |
+| Astillas (anchura media 2·A/P < 1,0 m) | 14 (máx. 0,22 m) | 14 |
+| Vías solo con astillas | 8 | 8 |
+| Códigos con trozos en varios municipios | 11 | 11 |
+| Vías que recorren varios municipios (sin astillas) | 6 | 6 |
+| Grupos «mismo nombre, código distinto» | 1 («cordel de la galiana», 2813201 y 2814701, en 28052) | 1 |
+
+La pieza real más estrecha mide 3,15 m (`281470B` en 28013). La IDEM no había cambiado el 2026-11-30: los ids, nombres y tipos de la caché nueva coinciden con `site/datos/vias_pecuarias/` (publicado con la descarga del 2026-11-26), así que `vias.json` lleva `fecha_descarga` 2026-11-30 y las capas siguen con la suya.
