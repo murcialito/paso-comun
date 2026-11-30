@@ -16,21 +16,37 @@ export function diaUtc(ahora) {
   return ahora.toISOString().slice(0, 10);
 }
 
-export async function huellaIp(secreto, dia, ip) {
-  const codificador = new TextEncoder();
-  const clave = await crypto.subtle.importKey(
+// La `CryptoKey` se importa una sola vez por aislado y se reutiliza mientras el secreto no cambie
+// (historia #383): importarla en cada petición era CPU gastada sin ganar nada. Se guarda la
+// promesa para que dos peticiones simultáneas no la importen dos veces; si falla, se descarta.
+let claveEnCache = null;
+const HEX = Array.from({ length: 256 }, (_, n) => n.toString(16).padStart(2, "0"));
+
+function claveHmac(secreto) {
+  if (claveEnCache !== null && claveEnCache.secreto === secreto) return claveEnCache.promesa;
+  const promesa = crypto.subtle.importKey(
     "raw",
-    codificador.encode(secreto),
+    new TextEncoder().encode(secreto),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
   );
+  const entrada = { secreto, promesa };
+  claveEnCache = entrada;
+  promesa.catch(() => {
+    if (claveEnCache === entrada) claveEnCache = null;
+  });
+  return promesa;
+}
+
+export async function huellaIp(secreto, dia, ip) {
+  const clave = await claveHmac(secreto);
   const firma = new Uint8Array(
-    await crypto.subtle.sign("HMAC", clave, codificador.encode(`${dia}|${ip}`)),
+    await crypto.subtle.sign("HMAC", clave, new TextEncoder().encode(`${dia}|${ip}`)),
   );
   let hex = "";
-  for (const byte of firma) hex += byte.toString(16).padStart(2, "0");
-  return hex.slice(0, 32);
+  for (let k = 0; k < 16; k += 1) hex += HEX[firma[k]];
+  return hex;
 }
 
 function entero(texto) {
