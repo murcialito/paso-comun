@@ -27,6 +27,7 @@ from parcel_intel.domain.legal_status import (
     TrailLegalStatus,
     acts_for,
     associate_legal_statuses,
+    associate_trail_legal_status,
     bocm_pdf_url,
     cite_legal_act,
     describe_legal_status,
@@ -439,6 +440,62 @@ def test_asociacion_sin_fichero_y_tipo_desconocido() -> None:
     assert {m.reason for m in matches} == {REASON_NO_FILE} and orphans == ()
     with pytest.raises(UnknownLivestockTrailTypeError):
         associate_legal_statuses("28180", trails, ())
+
+
+def test_resolver_rellena_la_procedencia_de_cada_acto() -> None:
+    """#399: cada acto lleva la procedencia de su disposición, o la de la orden de
+    `anchuras.json` en una clasificación (va al `.procedencia.json`)."""
+    widths = parse_legal_widths(json.dumps(widths_document()), "28180")
+    disposition = _bocm()
+    catalog = LegalStatusCatalog(
+        "28180",
+        (disposition,),
+        (
+            CuratedTrailLegalStatus(
+                "Vereda del Cañuelo",
+                1,
+                (
+                    CuratedLegalAct("clasificacion", "BOE-A-1969-49149", VIA, None),
+                    CuratedLegalAct("deslinde_aprobado", "BOCM-20130417-22", VIA, date(2013, 3, 8)),
+                ),
+            ),
+        ),
+    )
+    [status] = resolve_legal_statuses(catalog, widths)
+    classification, approved = status.acts
+    [order] = [o for o in widths.orders if o.identifier == "BOE-A-1969-49149"]
+    assert classification.provenance == order.provenance
+    assert approved.provenance == disposition.provenance
+
+
+def test_asociacion_por_tramo_igual_que_el_bucle() -> None:
+    """#399: `associate_trail_legal_status` da, tramo a tramo, lo mismo que
+    `associate_legal_statuses` (que la usa)."""
+    approved = _act("deslinde_aprobado", ActScope("tramos", (2,)))
+    statuses = (
+        TrailLegalStatus("Vereda X", 2, (approved,)),
+        TrailLegalStatus("Vereda Sola", 1, (_act("deslinde_aprobado"),)),
+    )
+    trails = [
+        idem_trail("2818001,1", "Vereda X. Tramo 1º"),
+        idem_trail("2818001,2", "Vereda X.(Tramo 2)"),
+        idem_trail("2818002", "Vereda sola"),
+        idem_trail("2818003", "Vereda Parecida"),
+        idem_trail("2818004,1", "Vereda X.(Tramo 2)"),
+        idem_trail("281800A", "Abrevadero", trail_type="Abrevadero"),
+    ]
+    for curated in (statuses, None):
+        matches, _ = associate_legal_statuses("28180", trails, curated)
+        by_code = {m.trail_code: m for m in matches}
+        for trail in trails:
+            single = associate_trail_legal_status(
+                trail.trail_code, trail.name, trail.trail_type, curated
+            )
+            assert single == by_code[trail.trail_code]
+    with pytest.raises(UnknownLivestockTrailTypeError):
+        associate_trail_legal_status("2818009", "Raro", "Raro", statuses)
+    # Sin fichero no se mira el tipo (como el bucle).
+    assert associate_trail_legal_status("2818009", "Raro", "Raro", None).reason == REASON_NO_FILE
 
 
 # --- Vocabulario (lección de #283) --------------------------------------------

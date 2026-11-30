@@ -276,7 +276,7 @@ class TrailLayerFileError(Exception):
 
 class LivestockTrailLayerOutdatedError(TrailLayerFileError):
     """La capa derivada de vías pecuarias es anterior a #399: alguna pieza no trae
-    `codigo_via` o `municipio_tramo` (ADR 0085 §2). Se regenera con
+    `codigo_via` o `municipio_tramo` (ADR 0086 §2). Se regenera con
     `vias-pecuarias-municipios --sin-red`, que no cambia los ids."""
 
     def __init__(self, municipality_code: str) -> None:

@@ -399,7 +399,7 @@ def test_ca7_textos_cerrados_con_disposicion_y_no_localizado() -> None:
         "src/parcel_intel/cli/main.py",
         "src/parcel_intel/domain/legal_status.py",
     ]
-    # Desde #399 (ADR 0085) el estado jurídico se publica con sus textos PÚBLICOS
+    # Desde #399 (ADR 0086) el estado jurídico se publica con sus textos PÚBLICOS
     # (`published_legal_status`); los internos de esta historia siguen sin publicarse.
     for p in (REPO / "src").rglob("*.py"):
         text = p.read_text(encoding="utf-8")

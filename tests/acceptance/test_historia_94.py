@@ -78,7 +78,7 @@ FEATURE_KEYS = {
     "descripcion_criterio",
     "aviso_omision",
     "convergencia",  # #316: la lista blanca solo crece en la tabla de convergencia
-    "estado_juridico",  # #399: y en el estado jurídico de la vía pecuaria (ADR 0085)
+    "estado_juridico",  # #399: y en el estado jurídico de la vía pecuaria (ADR 0086)
 }
 EVIDENCE_KEYS = {
     "papel",

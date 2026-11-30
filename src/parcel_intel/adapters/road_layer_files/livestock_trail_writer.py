@@ -73,7 +73,7 @@ def _feature(piece: ClippedLivestockTrail, identifier: str) -> dict[str, object]
             "codigo_via": source.trail_code,
             "nombre": source.name,
             "tipo": source.trail_type,
-            # `CD_MUNI` del tramo de la IDEM (#399, ADR 0085 §2): la pieza se asocia con el
+            # `CD_MUNI` del tramo de la IDEM (#399, ADR 0086 §2): la pieza se asocia con el
             # estado jurídico curado de ese municipio, que puede ser un vecino.
             "municipio_tramo": source.municipality_code,
             "area_m2": round(piece.area_m2, 2),
