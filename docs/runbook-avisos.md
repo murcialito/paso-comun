@@ -137,6 +137,11 @@ Criterio CA13 de #369 (ADR 0081). Se hace contra el Worker de pruebas (`[env.pru
 6, con el widget de pruebas de host `localhost`) y **no** abre los avisos: el interruptor solo se
 enciende en la copia local y ese cambio **nunca se sube** (CA10 de #369 lo haría fallar en CI).
 
+**Aplazada y obligatoria antes de abrir los avisos.** El fundador decidió el 2026-11-30 fusionar la PR de
+#369 sin esta prueba, porque con el interruptor apagado no cambia nada público. Queda en
+[#440](https://github.com/murcialito/paso-comun/issues/440): ninguna PR enciende `AVISOS_ABIERTOS`
+hasta que esa issue esté cerrada con las cuatro filas de la tabla de abajo en verde.
+
 1. Servir el sitio desde la raíz del repo: `cd site && python3 -m http.server 8000`, y abrir
    `http://localhost:8000/` (con `localhost`: el Worker de pruebas solo admite ese origen).
 2. Solo en local y sin commit, en `site/config.js`: `AVISOS_ABIERTOS = true`, `receptor` con la URL
@@ -161,7 +166,7 @@ uv run pytest tests/acceptance/test_historia_369.py -k ca13
    Mirar además a ojo que sale **derecha** (la orientación aplicada). Si una foto no es de una
    pared o del suelo sin personas, se comprueba igual pero **no** se sube: se borra al terminar.
 5. Deshacer el cambio de `site/config.js`, anotar la fila de cada navegador abajo, subir las fotos
-   que valgan y quitar la etiqueta `pendiente-local` de la PR de #369.
+   que valgan en una PR y cerrar #440.
 
 | Navegador | Versión | Fecha | Resultado |
 |---|---|---|---|

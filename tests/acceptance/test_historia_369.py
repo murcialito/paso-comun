@@ -605,7 +605,7 @@ def test_ca13_prueba_en_navegadores_reales(tmp_path: Path) -> None:
     fotos = sorted(p for p in NAVEGADORES.glob("*") if p.suffix.lower() in (".jpg", ".jpeg"))
     if not fotos:
         pytest.skip(
-            "pendiente-local: el fundador prueba el formulario en navegadores reales contra el "
+            "aplazada a #440: el fundador prueba el formulario en navegadores reales contra el "
             "Worker de pruebas (docs/runbook-avisos.md) y graba las fotos en "
             "tests/fixtures/avisos/navegadores/"
         )
