@@ -231,14 +231,18 @@ def _diseno() -> str:
     return DISENO.read_text(encoding="utf-8")
 
 
+@pytest.mark.integration
 @pytest.mark.fuera_de_ci
 def test_ca6_capturas_de_escritorio_y_movil() -> None:
     """CA6. Se comprueba con capturas del navegador (escritorio y móvil) de una ficha completa y
     de una con datos que faltan.
 
-    `fuera_de_ci` y `pendiente-local`: en las Actions del agente el navegador (y `npm install`
-    de Playwright) piden aprobación; las capturas las saca el fundador en local con
-    `infra/revision-worker/test/capturar-ficha.mjs` y las versiona en la PR."""
+    `pendiente-local`: en las Actions del agente el navegador (y `npm install` de Playwright)
+    piden aprobación; las capturas las saca el fundador en local con
+    `infra/revision-worker/test/capturar-ficha.mjs` y las versiona en la PR. Va marcado
+    `integration` (necesita un navegador real) y `fuera_de_ci` para que ni `uv run pytest` ni el
+    job de aceptación lo recojan; en local:
+    `uv run pytest -m "acceptance and fuera_de_ci" tests/acceptance/test_historia_394.py`."""
     nombres = _capturas_del_documento()
     pngs = sorted(CAPTURAS.glob("*.png"))
     assert [p.name for p in pngs] == sorted(nombres)
