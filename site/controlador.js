@@ -423,6 +423,9 @@ export function crearControlador({
     fondoElegido: false, // la persona eligió fondo: ya no se cambia solo
     cobertura: false,
     kit: new Map(), // ine -> entrada validada del índice del kit (#223)
+    // Historia #406: capas de ámbito global (cargadas una vez, de todos los municipios).
+    origen: {}, // id de capa global -> Map(id de feature en el mapa -> { ine, id del fichero })
+    erroresGlobales: [], // mensajes de las cargas globales fallidas (se mantienen a la vista)
   };
   for (const capa of config.capas) {
     estado.capas[capa.id] = { cargada: false, visible: capa.visibleInicial ?? true };
@@ -433,6 +436,8 @@ export function crearControlador({
   const estadoVacio = (capa) =>
     esCandidato(capa) ? "sin_candidatos" : esIndicio(capa) ? "sin_indicios" : "vacia";
   const capaPorId = (id) => config.capas.find((c) => c.id === id);
+  const esGlobal = (capa) => capa.ambito === "global";
+  const capasPorMunicipio = config.capas.filter((c) => !esGlobal(c));
 
   function actualizarAtribuciones() {
     const lista = atribucionesVisibles(config, estado);
@@ -514,10 +519,14 @@ export function crearControlador({
         revision: esCandidato(capa) ? marcaRevision(propiedades, config) : null,
       };
     }
+    // Capa global (#406): el id del mapa lleva el municipio; la ficha recibe el id del fichero
+    // y el `ine` como dato del tramo (la vista no lo muestra).
+    const origen = estado.origen[capa.id]?.get(String(id));
     return {
       tipo: "trazado",
       capaId: capa.id,
-      id,
+      id: origen ? origen.id : id,
+      ...(origen ? { municipio: origen.ine } : {}),
       nombreCapa: capa.nombre ?? capa.titulo,
       ficha: fichaDe(capa, propiedades),
       atribucion: capa.atribucion,
@@ -541,13 +550,75 @@ export function crearControlador({
   }
 
   function quitarCapasDelMunicipio() {
-    for (const capa of config.capas) {
+    for (const capa of capasPorMunicipio) {
       mapa.quitarCapa(capa.id);
       estado.capas[capa.id].cargada = false;
       delete estado.datos[capa.id];
       if (esCandidato(capa)) vista.ponerResumenCapa(capa.id, null);
       vista.ponerRecuentoCapa?.(capa.id, null);
     }
+  }
+
+  // El fallo de una capa global sigue a la vista al cambiar de municipio (#406, CA6).
+  function mostrarErroresGlobales(extra = []) {
+    const todos = [...estado.erroresGlobales, ...extra];
+    if (todos.length > 0) vista.mostrarMensaje(todos.join(" "));
+  }
+
+  // Historia #406: una vez, todos los municipios del índice que listan la capa, en una sola
+  // colección. Los ids de feature se repiten entre municipios (una vía en la linde está en los
+  // dos ficheros), así que en el mapa llevan el `ine` como prefijo; los ficheros no cambian.
+  async function cargarCapasGlobales() {
+    for (const capa of config.capas.filter(esGlobal)) {
+      const con = estado.municipios.filter((m) => capa.id in m.capas);
+      if (con.length === 0) {
+        vista.ponerEstadoCapa(capa.id, estadoVacio(capa));
+        continue;
+      }
+      vista.ponerEstadoCapa(capa.id, "cargando");
+      const resultados = await Promise.allSettled(con.map((m) => cargarCapa(capa, m.capas[capa.id])));
+      const origen = new Map();
+      const features = [];
+      const errores = [];
+      resultados.forEach((resultado, i) => {
+        const municipio = con[i];
+        if (resultado.status === "rejected") {
+          errores.push(mensajeErrorCapa(capa, municipio));
+          return;
+        }
+        for (const f of resultado.value.json.features) {
+          if (f?.id === undefined || f?.id === null) {
+            features.push(f);
+            continue;
+          }
+          const idMapa = `${municipio.ine}:${f.id}`;
+          origen.set(idMapa, { ine: municipio.ine, id: String(f.id) });
+          features.push({ ...f, id: idMapa });
+        }
+      });
+      estado.erroresGlobales.push(...errores);
+      if (errores.length === con.length) {
+        vista.ponerEstadoCapa(capa.id, "error");
+        continue;
+      }
+      const geojson = { type: "FeatureCollection", features };
+      estado.origen[capa.id] = origen;
+      estado.datos[capa.id] = geojson;
+      mapa.anadirCapa(capa.id, geojson, {
+        ...opcionesDeEstilo(capa),
+        orden: capa.orden,
+        alPulsar: (propiedades, id) => abrirFicha(capa, propiedades, id),
+      });
+      mapa.mostrarCapa(capa.id, estado.capas[capa.id].visible);
+      estado.capas[capa.id].cargada = true;
+      vista.ponerEstadoCapa(
+        capa.id,
+        errores.length > 0 ? "error_parcial" : features.length === 0 ? estadoVacio(capa) : "ok",
+      );
+      vista.ponerRecuentoCapa?.(capa.id, features.length);
+    }
+    mostrarErroresGlobales();
+    actualizarAtribuciones();
   }
 
   function verEspana() {
@@ -559,8 +630,9 @@ export function crearControlador({
     }
     estado.actual = null;
     vista.limpiarMensaje();
+    mostrarErroresGlobales();
     quitarCapasDelMunicipio();
-    for (const capa of config.capas) vista.ponerEstadoCapa(capa.id, "sin_municipio");
+    for (const capa of capasPorMunicipio) vista.ponerEstadoCapa(capa.id, "sin_municipio");
     vista.seleccionarMunicipio(null);
     mostrarKit();
     mapa.resaltarMunicipio?.(null);
@@ -598,6 +670,7 @@ export function crearControlador({
     }
     estado.actual = municipio.ine;
     vista.limpiarMensaje();
+    mostrarErroresGlobales();
     vista.seleccionarMunicipio(municipio.ine, municipio.nombre);
     mostrarKit();
     mapa.resaltarMunicipio?.(municipio.ine);
@@ -607,8 +680,8 @@ export function crearControlador({
     mapa.encuadrar(municipio.bbox);
     avisarEnlace();
 
-    const pendientes = config.capas.filter((capa) => capa.id in municipio.capas);
-    for (const capa of config.capas) {
+    const pendientes = capasPorMunicipio.filter((capa) => capa.id in municipio.capas);
+    for (const capa of capasPorMunicipio) {
       // Una capa que el índice no lista no se publicó: #84 no publica capas vacías.
       vista.ponerEstadoCapa(capa.id, capa.id in municipio.capas ? "cargando" : estadoVacio(capa));
     }
@@ -643,7 +716,10 @@ export function crearControlador({
       vista.ponerRecuentoCapa?.(capa.id, geojson.features.length);
       if (resumen) vista.ponerResumenCapa(capa.id, resumen);
     });
-    if (errores.length > 0) vista.mostrarMensaje(errores.join(" "));
+    if (errores.length > 0) {
+      vista.limpiarMensaje();
+      mostrarErroresGlobales(errores);
+    }
     actualizarAtribuciones();
     if (tramo !== null) abrirTramo(tramo);
   }
@@ -726,8 +802,10 @@ export function crearControlador({
     }
     vista.ponerMunicipios(municipios.map((m) => ({ ine: m.ine, nombre: m.nombre })));
     vista.ponerResumenCobertura?.(conNumero(config.textos.resumenCobertura, municipios.length));
+    const globalesCargadas = cargarCapasGlobales(); // en paralelo a la cobertura (#406)
     await cargarCobertura();
     await kitCargado;
+    await globalesCargadas;
     if (municipio !== null && municipios.some((m) => m.ine === municipio)) {
       await elegirMunicipio(municipio, { tramo });
     } else {
