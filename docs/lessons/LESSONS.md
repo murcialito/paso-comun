@@ -1325,3 +1325,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto y refinador (premisas de «la misma URL da los mismos bytes») | implementación (tests `red` que comparan con la red: un contrato por servidor, como `LIVE_CHECK` de `test_historia_122.py`).
 - **Lección**: para medir la estabilidad de un servidor en Actions, un script fuera del repo (`/tmp/...`, creado con `Write`) lanzado con `uv run python /tmp/script.py` tiene a mano `parcel_intel` y `requests`; con un hilo por servidor y su pausa, 168 peticiones caben en ~15 min de una llamada de Bash. Los comandos con `;`, `&&`, `mkdir` o `cd` se deniegan.
   - **Aplica a**: implementación (mediciones puntuales de fuentes que no se versionan).
+
+## [2026-11-30] Historia #404 — Vías unidas por CD_VP
+
+- **Lección**: para probar por el comando los casos de «todo o nada» que dependen de datos de la caché cruda (un `CD_VP` sin forma, una licencia distinta, datos de la IDEM que no casan) no hace falta fabricar XML: basta sustituir con `monkeypatch` la única función del composition root que construye las capas (`cli.build_municipal_layers`) por otra que devuelve las capas reales con un campo cambiado (`dataclasses.replace`). Los casos de «lo publicado no corresponde» sí se prueban editando el GeoJSON publicado en una copia del directorio.
+  - **Aplica a**: implementación (comandos que leen la caché cruda y comprueban contra lo publicado).
+- **Lección**: al mover una función de un adapter al dominio «sin cambios», la excepción que lanzaba es del adapter y el dominio no puede importarla. Se define una excepción de dominio y el adapter la traduce a la suya, para que sus tests (aquí #83, `LivestockTrailLayerFileError`) sigan en verde sin tocarlos.
+  - **Aplica a**: implementación (extracciones de helpers de adapters a `domain/`).

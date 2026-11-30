@@ -16,7 +16,6 @@ Reglas propias de esta capa:
   cubre aún 'Abrevadero-Descansadero' ni 'Colada-Abrevadero', que sí traen las fuentes reales).
 """
 
-from collections import Counter
 from pathlib import Path
 
 from parcel_intel.adapters.road_layer_files.common import (
@@ -29,7 +28,9 @@ from parcel_intel.adapters.road_layer_files.common import (
 from parcel_intel.domain.geometry import Geometry
 from parcel_intel.domain.municipal_livestock_trails import (
     ClippedLivestockTrail,
+    DuplicateLivestockTrailPieceIdError,
     MunicipalLivestockTrailLayer,
+    livestock_trail_piece_ids,
 )
 
 SOURCE_KIND = "via_pecuaria_oficial"
@@ -54,16 +55,10 @@ def _geometry(geometry: Geometry) -> dict[str, object]:
 
 
 def _ids(pieces: tuple[ClippedLivestockTrail, ...]) -> list[str]:
-    counts = Counter(piece.source.trail_code for piece in pieces)
-    seen: Counter[str] = Counter()
-    ids: list[str] = []
-    for piece in pieces:
-        code = piece.source.trail_code
-        seen[code] += 1
-        ids.append(code if counts[code] == 1 else f"{code}-{seen[code]}")
-    if len(set(ids)) != len(ids):
-        raise LivestockTrailLayerFileError("identificadores de feature repetidos")
-    return ids
+    try:
+        return livestock_trail_piece_ids(pieces)
+    except DuplicateLivestockTrailPieceIdError as error:
+        raise LivestockTrailLayerFileError(str(error)) from error
 
 
 def _feature(piece: ClippedLivestockTrail, identifier: str) -> dict[str, object]:
