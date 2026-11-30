@@ -1,0 +1,40 @@
+{
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       -3.469409,
+       40.100253
+      ],
+      [
+       -3.468118,
+       40.100258
+      ],
+      [
+       -3.468119,
+       40.100439
+      ],
+      [
+       -3.46941,
+       40.100433
+      ],
+      [
+       -3.469409,
+       40.100253
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "28043-01",
+   "properties": {
+    "nombre": "Vereda sintética simple",
+    "tipo": "Vereda"
+   },
+   "type": "Feature"
+  }
+ ],
+ "type": "FeatureCollection"
+}

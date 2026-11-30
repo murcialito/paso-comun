@@ -708,3 +708,26 @@ class ShapefileAmbiguousMunicipalityError(Exception):
         self.municipality_code = municipality_code
         self.kind = kind
         self.paths = paths
+
+
+class EvidencePackageRejectedError(Exception):
+    """Los paquetes de evidencia de un municipio no pasan la última barrera (lista blanca,
+    formas de referencia, DNI/NIE/NIF, palabras vetadas o tope de bytes) -- historia #393,
+    ADR 0080. Los problemas ya vienen sin valores: nombran el `candidate_id` y la ruta de la
+    clave. No se ha escrito nada."""
+
+    def __init__(self, municipality_code: str, problems: tuple[str, ...]) -> None:
+        super().__init__(f"paquetes de {municipality_code} rechazados: " + "; ".join(problems[:20]))
+        self.municipality_code = municipality_code
+        self.problems = problems
+
+
+class EvidencePackageWriteError(Exception):
+    """No se pudieron escribir los paquetes de evidencia de un municipio -- historia #393.
+    `detail` es fijo (el tipo de error), sin la ruta absoluta. El directorio anterior del
+    municipio queda intacto."""
+
+    def __init__(self, municipality_code: str, detail: str) -> None:
+        super().__init__(f"no se pudieron escribir los paquetes de {municipality_code}: {detail}")
+        self.municipality_code = municipality_code
+        self.detail = detail

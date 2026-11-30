@@ -1,0 +1,66 @@
+{
+ "crs": {
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::25830"
+  },
+  "type": "name"
+ },
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       [
+        459995.0,
+        4436990.0
+       ],
+       [
+        460125.0,
+        4436990.0
+       ],
+       [
+        460125.0,
+        4437010.0
+       ],
+       [
+        459995.0,
+        4437010.0
+       ],
+       [
+        459995.0,
+        4436990.0
+       ]
+      ]
+     ]
+    ],
+    "type": "MultiPolygon"
+   },
+   "id": "99999A00109102",
+   "properties": {
+    "area_m2": 2600.0,
+    "clases": [
+     "VT"
+    ],
+    "fecha_dato": "2026-11-01",
+    "papel": "via",
+    "tipo": "camino de Catastro (VT)"
+   },
+   "type": "Feature"
+  }
+ ],
+ "properties": {
+  "aviso": "Capa SINTÉTICA de la fixture de #393.",
+  "fuente": "catastro_vt",
+  "municipio": "28043",
+  "nombre_municipio": "Colmenar de Oreja",
+  "procedencia": {
+   "fecha_descarga": "2026-11-26",
+   "fuente": "catastro_vt (sintético)",
+   "licencia": "licencia sintética",
+   "redistribucion": "solo_uso_interno",
+   "url": "https://example.invalid/capas"
+  }
+ },
+ "type": "FeatureCollection"
+}
