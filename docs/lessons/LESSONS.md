@@ -1303,6 +1303,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: verifica la premisa del método con los datos reales antes de diseñarlo. #305 y #308 daban por hecho que las dos renovaciones llevaban impresa la cuadrícula UTM, y al ejecutarlo en local (2026-11-29) resultó que la 2.ª no tiene ni cruces ni marcas: CA8 no se podía cumplir para ese producto (#384). Además, los parámetros de detección pensados sobre hojas sintéticas (`puntuacion_minima` 0,5, `brazo_px` 24) no encuentran las cruces reales, que son más finas y claras; en Colmenar valen 0,2 y 18. Mira una hoja real de cada producto antes de fijar criterios y valores por defecto.
   - **Aplica a**: refinador y arquitecto (criterios que dependen de cómo es el dato) | implementación (valores por defecto de detección).
 
+## [2026-11-29] Historia #386 — Tests `red`: servicio caído frente a cambio real
+
+- **Lección**: en los tests `red`, un timeout, un error de conexión o un HTTP 5xx/429 se omite tras reintentar (`tests/conftest.py`, `tests/red_support.py`); solo falla lo que llega con respuesta y no vale. No captures excepciones de red dentro de un test `red` para convertirlas en otra cosa que pierda la cadena `__cause__`: el clasificador recorre esa cadena.
+  - **Causa**: tres tests `red` fallaron con `Read timed out` de IDEE en la PR #365 y el aviso del job trataba igual caída y cambio real, de modo que el rojo se ignoraba.
+  - **Aplica a**: implementación (los adapters que envuelven errores de `requests` deben usar `raise ... from exc`) | review.
 ## [2026-11-29] Historia #391 — ADR del backoffice de revisión
 
 - **Lección**: dos PR abiertas pueden traer ya el mismo número de ADR entre ellas (aquí #375 y #382, las dos con un 0077). El número propio es el siguiente al **mayor** de `main` y de todas las PR abiertas (0078), no el primer hueco; el choque ajeno no se resuelve desde tu PR: lo detecta el test de números únicos cuando la segunda se ponga al día. El ADR anota la correspondencia («el ADR de #391») para que las hijas no citen un número.
