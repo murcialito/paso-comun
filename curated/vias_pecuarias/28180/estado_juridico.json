@@ -1,0 +1,125 @@
+{
+  "municipio": "28180",
+  "disposiciones": [
+    {
+      "id": "BOCM-20100826-21",
+      "boletin": "BOCM",
+      "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2010/08/26/BOCM-20100826-21.PDF",
+      "fecha_descarga": "2026-11-30",
+      "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
+    },
+    {
+      "id": "BOCM-20120726-25",
+      "boletin": "BOCM",
+      "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2012/07/26/BOCM-20120726-25.PDF",
+      "fecha_descarga": "2026-11-30",
+      "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
+    },
+    {
+      "id": "BOCM-20130417-22",
+      "boletin": "BOCM",
+      "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2013/04/17/BOCM-20130417-22.PDF",
+      "fecha_descarga": "2026-11-29",
+      "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
+    },
+    {
+      "id": "BOCM-20100420-5",
+      "boletin": "BOCM",
+      "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2010/04/20/BOCM-20100420-5.PDF",
+      "fecha_descarga": "2026-11-30",
+      "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
+    },
+    {
+      "id": "BOCM-20110114-14",
+      "boletin": "BOCM",
+      "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2011/01/14/BOCM-20110114-14.PDF",
+      "fecha_descarga": "2026-11-29",
+      "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
+    }
+  ],
+  "vias": [
+    {
+      "nombre": "Vereda del Cañuelo",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "BOE-A-1969-49149",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_inicio",
+          "disposicion": "BOCM-20100826-21",
+          "fecha": "2010-07-05",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_informacion_publica",
+          "disposicion": "BOCM-20120726-25",
+          "fecha": "2012-06-25",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "BOCM-20130417-22",
+          "fecha": "2013-03-08",
+          "alcance": "via_completa"
+        }
+      ]
+    },
+    {
+      "nombre": "Vereda de San José",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "BOE-A-1969-49149",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_inicio",
+          "disposicion": "BOCM-20100826-21",
+          "fecha": "2010-07-05",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_informacion_publica",
+          "disposicion": "BOCM-20120726-25",
+          "fecha": "2012-06-25",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "BOCM-20130417-22",
+          "fecha": "2013-03-08",
+          "alcance": "via_completa"
+        }
+      ]
+    },
+    {
+      "nombre": "Vereda de las Asperillas",
+      "numero_tramos": 2,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "BOE-A-1974-44786",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_informacion_publica",
+          "disposicion": "BOCM-20100420-5",
+          "fecha": "2010-02-08",
+          "alcance": "sin_tramo_asignado",
+          "tramo_descrito": "desde la raya jurisdiccional de Fuentidueña de Tajo hasta la zona concentrada de Villamanrique de Tajo"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "BOCM-20110114-14",
+          "fecha": "2010-12-03",
+          "alcance": "sin_tramo_asignado",
+          "tramo_descrito": "desde la raya jurisdiccional de Fuentidueña de Tajo hasta la zona concentrada de Villamanrique de Tajo"
+        }
+      ]
+    }
+  ]
+}
