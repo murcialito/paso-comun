@@ -1426,3 +1426,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación y refinador (criterios de capturas fuera de `rol:disenador`, cuyo workflow sí instala Playwright).
 - **Lección**: las reglas estáticas sobre `public/` del backoffice («sin `console.`», «sin `innerHTML`») chocan con la copia fiel de Leaflet, que trae ambos. Se aplican al código propio (`js/` sin `estilos-capas.js`, HTML y CSS) y la copia de terceros se ata por bytes al original de `site/`.
   - **Aplica a**: implementación (reglas de estilo de código sobre directorios con copias de terceros).
+## [2026-11-30] Historia #381 — El comando `dossier` monta la ficha de inventario
+
+- **Lección**: no ejecutes `ruff format .` sobre todo el repo: reescribe decenas de ficheros ajenos (ADR incluidos). Usa `ruff check --fix` y revisa `git diff --stat` antes del commit; si se te ha ido la mano, `git checkout -- <rutas ajenas>`.
+  - **Aplica a**: implementación.
+- **Lección**: al conectar un caso de uso a un comando con varios arneses de test (#192, #193, #419), la fixture coherente vive en un solo módulo (`tests/fixtures/dossier/ficha.py`: capas publicadas, carpeta de anchuras e `inventario.json` alrededor del mismo trazado) con `write_ficha_inputs` y `ficha_args`; cada arnés añade dos líneas en vez de fabricar dobles vacíos. Y cuidado al editar `CLAUDE.md`: varios tests de aceptación buscan la primera línea que nombra «#292», «#290»…; una línea nueva antes que la suya con ese número los rompe.
+  - **Aplica a**: implementación.

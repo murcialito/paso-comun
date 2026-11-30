@@ -23,7 +23,7 @@ from parcel_intel.domain.published_comparison import (
 )
 from parcel_intel.ports.errors import ComparisonImageUnavailableError
 from tests.fixtures.candidatos_revision import generar
-from tests.fixtures.dossier import comparacion
+from tests.fixtures.dossier import comparacion, ficha
 
 pytestmark = pytest.mark.acceptance
 
@@ -121,8 +121,10 @@ def _run_dossier(base: Path, *, png: tuple[str, ...]) -> tuple[int, Path]:
     comparacion.write_inputs(base, CANDIDATE, omit=(), png=png)
     shutil.copytree(FIXTURE / "candidatos", base / "candidatos", dirs_exist_ok=True)
     shutil.copytree(FIXTURE / "curated", base / "curated", dirs_exist_ok=True)
+    ficha.write_ficha_inputs(base)
     args = [
         "dossier",
+        *ficha.ficha_args(base),
         "--entrada",
         str(base / "candidatos"),
         "--curated",

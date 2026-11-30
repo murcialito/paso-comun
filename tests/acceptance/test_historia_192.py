@@ -21,13 +21,27 @@ from parcel_intel.adapters.comparison_files import (
     CachedComparisonImageReader,
     JsonComparisonManifestReader,
 )
-from parcel_intel.adapters.curated_candidates import CuratedCandidateReviewFiles
+from parcel_intel.adapters.curated_candidates import (
+    CuratedCandidateInventoryFiles,
+    CuratedCandidateReviewFiles,
+)
+from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
+from parcel_intel.adapters.curated_normative import CuratedNormativeCatalogFile
 from parcel_intel.adapters.cut_candidate_files import GeoJsonCutCandidateReader
+from parcel_intel.adapters.published_layers.trail_geometry_source import (
+    PublishedTrailGeometrySource,
+)
+from parcel_intel.application.compute_inventory_connections import (
+    ComputeInventoryConnectionsUseCase,
+)
+from parcel_intel.application.compute_inventory_official_width import (
+    ComputeInventoryOfficialWidthUseCase,
+)
 from parcel_intel.application.generate_dossier import GenerateDossierUseCase
 from parcel_intel.cli import main
 from parcel_intel.domain.dossier_checks import RULE_BANNED_WORD, DossierViolation
 from tests.fixtures.candidatos_revision import generar
-from tests.fixtures.dossier import comparacion
+from tests.fixtures.dossier import comparacion, ficha
 
 pytestmark = pytest.mark.acceptance
 
@@ -45,6 +59,7 @@ def _inputs(base: Path, note: str | None = None) -> tuple[Path, Path]:
     curated = base / "curated"
     shutil.copytree(FIXTURE / "candidatos", entrada)
     shutil.copytree(FIXTURE / "curated", curated)
+    ficha.write_ficha_inputs(base)
     if note is not None:
         path = curated / INE / "revision.json"
         document = json.loads(path.read_text(encoding="utf-8"))
@@ -61,6 +76,7 @@ def _run(base: Path, tramos: Sequence[str], *, note: str | None = None) -> tuple
     args = ["dossier", "--entrada", str(entrada), "--curated", str(curated)]
     args += ["--salida", str(salida)]
     args += ["--comparacion", str(base / "comparacion"), "--cache", str(base / "raw")]
+    args += ficha.ficha_args(base)
     for tramo in tramos:
         args += ["--tramo", tramo]
     parsed = main._build_parser().parse_args(args)
@@ -163,6 +179,14 @@ def _use_case(base: Path, sink: _RecordingSink) -> GenerateDossierUseCase:
         comparisons=JsonComparisonManifestReader(base / "comparacion"),
         image_bytes=CachedComparisonImageReader(base / "raw"),
         sink=sink,
+        inventory=CuratedCandidateInventoryFiles(curated),
+        connections=ComputeInventoryConnectionsUseCase(
+            PublishedTrailGeometrySource(base / "publicado")
+        ),
+        official_width=ComputeInventoryOfficialWidthUseCase(
+            CuratedLegalWidthCatalog(base / "anchuras"),
+            CuratedNormativeCatalogFile(ficha.NORMATIVE_DIR),
+        ),
     )
 
 
@@ -257,7 +281,9 @@ def test_ca8_sin_red_ni_base_y_solo_escribe_en_salida(
     outside = [
         p
         for p in _files(tmp_path)
-        if not p.startswith(("salida/", "candidatos/", "curated/", "comparacion/", "raw/"))
+        if not p.startswith(
+            ("salida/", "candidatos/", "curated/", "comparacion/", "raw/", "publicado/")
+        )
     ]
     assert outside == []
     assert _files(salida) == [f"{INE}/{APPROVED_ID}.html"]
