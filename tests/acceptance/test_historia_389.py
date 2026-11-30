@@ -41,11 +41,7 @@ def _seccion() -> str:
 
 def _clausulas() -> list[str]:
     """Cada viñeta de la sección, sin el guion inicial."""
-    return [
-        linea[2:].strip()
-        for linea in _seccion().splitlines()
-        if linea.startswith("- ")
-    ]
+    return [linea[2:].strip() for linea in _seccion().splitlines() if linea.startswith("- ")]
 
 
 def _clausula_nueva() -> str:
@@ -55,7 +51,10 @@ def _clausula_nueva() -> str:
 
 
 def test_ca1_clausula_confidencialidad_uso_datos_con_licencia() -> None:
-    """CA1. Dado `docs/asociacion.md` cuando se lee la lista «Cláusulas que deben estar en los estatutos» entonces incluye una cláusula **Confidencialidad y uso de datos con licencia**: los socios pueden acceder a datos con licencia de la asociación solo para sus fines, sin redistribuirlos, y pierden el acceso al darse de baja."""
+    """CA1. Dado `docs/asociacion.md` cuando se lee la lista «Cláusulas que deben estar en los
+    estatutos» entonces incluye una cláusula **Confidencialidad y uso de datos con licencia**:
+    los socios pueden acceder a datos con licencia de la asociación solo para sus fines, sin
+    redistribuirlos, y pierden el acceso al darse de baja."""
     clausula = _clausula_nueva()
     assert "datos con licencia" in clausula
     assert "solo para sus fines" in clausula
@@ -64,7 +63,8 @@ def test_ca1_clausula_confidencialidad_uso_datos_con_licencia() -> None:
 
 
 def test_ca2_acceso_por_persona_dada_de_alta_con_registro() -> None:
-    """CA2. La cláusula dice que el acceso es por persona concreta dada de alta, con registro, también cuando el socio es otra asociación."""
+    """CA2. La cláusula dice que el acceso es por persona concreta dada de alta, con registro,
+    también cuando el socio es otra asociación."""
     clausula = _clausula_nueva()
     assert "por persona concreta" in clausula
     assert "dada de alta" in clausula
