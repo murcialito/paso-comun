@@ -133,3 +133,7 @@ control se leen sobre PNOA y se publican, y por eso prohíbe que vengan del Cata
 - Si los puntos de comprobación (≥ 3) dan menor residuo con la hipótesis alternativa, el veredicto es negativo:
   un encaje con el datum equivocado no se puede aprobar.
 - Con menos de 4 cruces no hay afín y el veredicto es negativo sin métricas.
+
+## Enmienda (#384, 2026-11-29)
+
+- Las hojas sin cuadrícula impresa (las 83 de la 2.ª renovación de Colmenar) se encajan por puntos de control sobre PNOA con el segundo método del [ADR 0079](0079-encaje-de-hojas-de-renovacion-por-puntos-de-control-sobre-pnoa.md); este ADR sigue rigiendo el método por cuadrícula, sin cambios.
