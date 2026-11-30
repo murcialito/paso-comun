@@ -78,6 +78,11 @@ export const CONFIG = Object.freeze({
     }),
   }),
 
+  // Historia #407: carga por zona de las capas con `ambito: "zona"`. `margen` es la fracción del
+  // encuadre con que se amplía para decidir qué municipios entran; `retardoMs`, la espera tras
+  // parar el movimiento antes de cargar.
+  zona: Object.freeze({ margen: 0.1, retardoMs: 300 }),
+
   capas: Object.freeze([
     Object.freeze({
       id: "vias_pecuarias",
@@ -91,6 +96,8 @@ export const CONFIG = Object.freeze({
       // Los colores y trazos viven en estilos-capas.js (#165); aquí solo se nombra la clave.
       estilo: Object.freeze({ clave: "viasPecuarias" }),
       orden: 10,
+      // Historia #406: se carga una vez para todo el ámbito (sin corte en las lindes).
+      ambito: "global",
     }),
     Object.freeze({
       id: "camino_actual",
@@ -103,6 +110,8 @@ export const CONFIG = Object.freeze({
       tipo: "linea",
       estilo: Object.freeze({ clave: "caminoActual" }),
       orden: 30,
+      // Historia #407: se carga por zona (el municipio elegido y los que entran en pantalla).
+      ambito: "zona",
     }),
     // Historia #226: montes de utilidad pública (#224, ADR 0067). Capa de contexto, apagada: no es un
     // indicio (sin halo ni punteado) y no afirma qué régimen de paso tiene cada monte. Título y nota
@@ -168,6 +177,7 @@ export const CONFIG = Object.freeze({
         defecto: "indicioBaja",
       }),
       orden: 40,
+      ambito: "zona",
     }),
     // Historia #171: tramos a verificar aprobados a mano y publicados por #170 (ADR 0048). Nace
     // apagada, como los indicios; su ficha es la de los indicios (misma forma, ADR 0044).
@@ -284,6 +294,33 @@ export const CONFIG = Object.freeze({
     }),
   }),
 
+  // Historia #408: modo recorrer. Umbrales: valores iniciales, no validados. Los textos no
+  // mencionan fincas, propietarios ni cortes. `{n}` son metros; `{nombre}`, el de la vía.
+  recorrer: Object.freeze({
+    cercaM: 100,
+    margenAmbitoM: 500,
+    precisionBajaM: 50,
+    maximumAgeMs: 5000,
+    timeoutMs: 20000,
+    textos: Object.freeze({
+      boton: "Recorrer",
+      botonActivo: "Dejar de recorrer",
+      buscando: "Buscando tu posición…",
+      cerca: "Estás a {n} m de la {nombre}.",
+      dentro: "Estás dentro de la franja de la {nombre}.",
+      lejos: "Estás lejos de cualquier vía pecuaria del mapa.",
+      fuera: "Estás fuera de la zona con datos del visor.",
+      permiso: "Para ver tu posición, permite el acceso a la ubicación en el navegador.",
+      sinGeolocalizacion: "Este dispositivo no permite obtener la ubicación.",
+      noDisponible: "No se puede obtener tu posición ahora mismo. Seguimos intentándolo.",
+      tiempoAgotado: "Tardamos en obtener tu posición. Seguimos intentándolo.",
+      viasSinCargar: "Las vías pecuarias aún se están cargando.",
+      viaSinNombre: "vía pecuaria",
+      precisionBaja: "Precisión baja (±{n} m).",
+      nota: "La posición se calcula en tu teléfono y no se envía ni se guarda. La cartografía es orientativa.",
+    }),
+  }),
+
   textos: Object.freeze({
     sinIndicios: "sin indicios publicados",
     sinCandidatos: "sin tramos a verificar publicados",
@@ -307,6 +344,8 @@ export const CONFIG = Object.freeze({
       "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.",
     sinTrazados: "sin trazados de esta capa en el municipio",
     errorCapa: "no se pudo cargar",
+    // Historia #406: capa global de la que fallan algunos municipios (se muestran los demás).
+    errorCapaParcial: "no se pudo cargar en algunos municipios",
     cargando: "cargando…",
     mapaBaseNoDisponible:
       "Mapa base no disponible ahora mismo: las capas se dibujan sobre fondo neutro.",

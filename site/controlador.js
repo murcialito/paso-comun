@@ -21,6 +21,26 @@ function bboxValido(bbox) {
   return oeste < este && sur < norte && sur >= -90 && norte <= 90 && oeste >= -180 && este <= 180;
 }
 
+// Historia #407: encuadres como [oeste, sur, este, norte] (EPSG:4326). Pura.
+// Amplía la caja una fracción de su ancho y alto por cada lado.
+export function ampliarBbox(bbox, margen) {
+  const [oeste, sur, este, norte] = bbox;
+  const dx = (este - oeste) * margen;
+  const dy = (norte - sur) * margen;
+  return [oeste - dx, sur - dy, este + dx, norte + dy];
+}
+
+// Dos cajas se cortan si comparten área o borde.
+export function bboxesSeCortan(a, b) {
+  return a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
+}
+
+// Municipios del índice (en su orden) cuyo `bbox` corta el encuadre ampliado. Pura.
+export function municipiosEnZona(municipios, encuadre, margen = 0) {
+  const caja = ampliarBbox(encuadre, margen);
+  return municipios.filter((m) => bboxesSeCortan(m.bbox, caja));
+}
+
 // Valida `datos/indice.json` y devuelve la lista de municipios en el orden del índice.
 // Lanza Error si la forma no es la del contrato de #84.
 export function validarIndice(json) {
@@ -410,6 +430,11 @@ export function crearControlador({
   config,
   alCambiarEnlace,
   avisos = { abiertos: false },
+  // Reloj inyectable: el retardo tras parar el mapa se prueba sin esperar (#407).
+  reloj = {
+    poner: (fn, ms) => setTimeout(fn, ms),
+    quitar: (id) => clearTimeout(id),
+  },
 }) {
   const estado = {
     municipios: [],
@@ -423,6 +448,17 @@ export function crearControlador({
     fondoElegido: false, // la persona eligió fondo: ya no se cambia solo
     cobertura: false,
     kit: new Map(), // ine -> entrada validada del índice del kit (#223)
+    // Historia #406: capas de ámbito global (cargadas una vez, de todos los municipios).
+    origen: {}, // id de capa global -> Map(id de feature en el mapa -> { ine, id del fichero })
+    erroresGlobales: [], // mensajes de las cargas globales fallidas (se mantienen a la vista)
+    // Historia #407: capas por zona. Una entrada por (capa, municipio) en `zonaCargada`.
+    zonaCargada: new Map(), // `capa|ine` -> features del fichero, tal cual
+    zonaEnCurso: new Map(), // `capa|ine` -> ficha de la petición (anulable)
+    zonaFallida: new Map(), // `capa|ine` -> mensaje de error
+    zonaConservar: new Set(), // ine cuyas cargas se aceptan y se conservan
+    zonaVista: new Set(), // ine que cortaban el encuadre en la última pasada
+    erroresMunicipio: [], // fallos de las capas por municipio elegido (montes, cauces, tramos)
+    temporizador: null,
   };
   for (const capa of config.capas) {
     estado.capas[capa.id] = { cargada: false, visible: capa.visibleInicial ?? true };
@@ -433,6 +469,18 @@ export function crearControlador({
   const estadoVacio = (capa) =>
     esCandidato(capa) ? "sin_candidatos" : esIndicio(capa) ? "sin_indicios" : "vacia";
   const capaPorId = (id) => config.capas.find((c) => c.id === id);
+  const esGlobal = (capa) => capa.ambito === "global";
+  const esZona = (capa) => capa.ambito === "zona";
+  const capasZona = config.capas.filter(esZona);
+  const capasPorMunicipio = config.capas.filter((c) => !esGlobal(c) && !esZona(c));
+  const margenZona = config.zona?.margen ?? 0.1;
+  const retardoZona = config.zona?.retardoMs ?? 300;
+  const claveZona = (capaId, ine) => `${capaId}|${ine}`;
+  // Id de un rasgo en el mapa -> `{ine, id}` del fichero de origen. En las capas globales y por
+  // zona el id del mapa lleva el prefijo `<ine>:` (los ids se repiten en las lindes); en las demás
+  // capas es el del fichero y el municipio es el elegido.
+  const origenDe = (capaId, idMapa) =>
+    estado.origen[capaId]?.get(String(idMapa)) ?? { ine: estado.actual, id: idMapa };
 
   function actualizarAtribuciones() {
     const lista = atribucionesVisibles(config, estado);
@@ -457,8 +505,12 @@ export function crearControlador({
 
   function avisarEnlace() {
     if (typeof alCambiarEnlace !== "function") return;
-    const tramo =
-      estado.seleccion && esIndicio(capaPorId(estado.seleccion.capaId)) ? estado.seleccion.id : null;
+    // El enlace señala un único municipio: un tramo de un vecino no entra (#407, CA6).
+    let tramo = null;
+    if (estado.seleccion && esIndicio(capaPorId(estado.seleccion.capaId))) {
+      const origen = origenDe(estado.seleccion.capaId, estado.seleccion.id);
+      if (origen.ine === estado.actual) tramo = origen.id;
+    }
     alCambiarEnlace({ municipio: estado.actual, tramo });
   }
 
@@ -492,19 +544,25 @@ export function crearControlador({
   // llevan la ficha de #94/#169 y los tramos además sus imágenes de comparación (#178).
   // Se puede enviar un aviso sobre un indicio o tramo publicado del municipio abierto, solo con
   // el interruptor encendido (CA1 y CA7 de #369).
-  const esAvisable = (capa, id) =>
-    avisos.abiertos === true &&
-    esIndicio(capa) &&
-    typeof avisos.avisable === "function" &&
-    avisos.avisable(capa.id, id, estado.actual) === true;
+  const esAvisable = (capa, idMapa) => {
+    const origen = origenDe(capa.id, idMapa);
+    return (
+      avisos.abiertos === true &&
+      esIndicio(capa) &&
+      typeof avisos.avisable === "function" &&
+      avisos.avisable(capa.id, origen.id, origen.ine) === true
+    );
+  };
 
   function modeloFicha(capa, json, propiedades, id) {
     if (esIndicio(capa)) {
       const notas = esCandidato(capa) ? notasComparacion(json?.properties) : null;
+      const delFichero = estado.origen[capa.id]?.get(String(id));
       return {
         tipo: capa.tipo,
         capaId: capa.id,
-        id,
+        id: delFichero ? delFichero.id : id,
+        ...(delFichero ? { municipio: delFichero.ine } : {}),
         avisable: esAvisable(capa, id),
         nombreCapa: capa.nombre ?? capa.titulo,
         ficha: fichaIndicio(propiedades, config),
@@ -514,10 +572,14 @@ export function crearControlador({
         revision: esCandidato(capa) ? marcaRevision(propiedades, config) : null,
       };
     }
+    // Capa global (#406): el id del mapa lleva el municipio; la ficha recibe el id del fichero
+    // y el `ine` como dato del tramo (la vista no lo muestra).
+    const origen = estado.origen[capa.id]?.get(String(id));
     return {
       tipo: "trazado",
       capaId: capa.id,
-      id,
+      id: origen ? origen.id : id,
+      ...(origen ? { municipio: origen.ine } : {}),
       nombreCapa: capa.nombre ?? capa.titulo,
       ficha: fichaDe(capa, propiedades),
       atribucion: capa.atribucion,
@@ -541,13 +603,247 @@ export function crearControlador({
   }
 
   function quitarCapasDelMunicipio() {
-    for (const capa of config.capas) {
+    for (const capa of capasPorMunicipio) {
       mapa.quitarCapa(capa.id);
       estado.capas[capa.id].cargada = false;
       delete estado.datos[capa.id];
       if (esCandidato(capa)) vista.ponerResumenCapa(capa.id, null);
       vista.ponerRecuentoCapa?.(capa.id, null);
     }
+  }
+
+  // El fallo de una capa global sigue a la vista al cambiar de municipio (#406, CA6).
+  function mostrarErroresGlobales(extra = []) {
+    const todos = [...estado.erroresGlobales, ...estado.zonaFallida.values(), ...extra];
+    if (todos.length > 0) vista.mostrarMensaje(todos.join(" "));
+  }
+
+  // Tras cambiar los fallos de la zona (nuevo, reintentado o liberado), el mensaje se rehace con
+  // todo lo que sigue fallando. Sin fallos no se toca (puede haber otro aviso a la vista).
+  let hayErroresZonaMostrados = false;
+  function refrescarMensajes() {
+    const hay = estado.zonaFallida.size > 0;
+    if (!hay && !hayErroresZonaMostrados) return;
+    hayErroresZonaMostrados = hay;
+    vista.limpiarMensaje();
+    mostrarErroresGlobales(estado.erroresMunicipio);
+  }
+
+  // Historia #406: una vez, todos los municipios del índice que listan la capa, en una sola
+  // colección. Los ids de feature se repiten entre municipios (una vía en la linde está en los
+  // dos ficheros), así que en el mapa llevan el `ine` como prefijo; los ficheros no cambian.
+  async function cargarCapasGlobales() {
+    for (const capa of config.capas.filter(esGlobal)) {
+      const con = estado.municipios.filter((m) => capa.id in m.capas);
+      if (con.length === 0) {
+        vista.ponerEstadoCapa(capa.id, estadoVacio(capa));
+        continue;
+      }
+      vista.ponerEstadoCapa(capa.id, "cargando");
+      const resultados = await Promise.allSettled(con.map((m) => cargarCapa(capa, m.capas[capa.id])));
+      const origen = new Map();
+      const features = [];
+      const errores = [];
+      resultados.forEach((resultado, i) => {
+        const municipio = con[i];
+        if (resultado.status === "rejected") {
+          errores.push(mensajeErrorCapa(capa, municipio));
+          return;
+        }
+        for (const f of resultado.value.json.features) {
+          if (f?.id === undefined || f?.id === null) {
+            features.push(f);
+            continue;
+          }
+          const idMapa = `${municipio.ine}:${f.id}`;
+          origen.set(idMapa, { ine: municipio.ine, id: String(f.id) });
+          features.push({ ...f, id: idMapa });
+        }
+      });
+      estado.erroresGlobales.push(...errores);
+      if (errores.length === con.length) {
+        vista.ponerEstadoCapa(capa.id, "error");
+        continue;
+      }
+      const geojson = { type: "FeatureCollection", features };
+      estado.origen[capa.id] = origen;
+      estado.datos[capa.id] = geojson;
+      mapa.anadirCapa(capa.id, geojson, {
+        ...opcionesDeEstilo(capa),
+        orden: capa.orden,
+        alPulsar: (propiedades, id) => abrirFicha(capa, propiedades, id),
+      });
+      mapa.mostrarCapa(capa.id, estado.capas[capa.id].visible);
+      estado.capas[capa.id].cargada = true;
+      vista.ponerEstadoCapa(
+        capa.id,
+        errores.length > 0 ? "error_parcial" : features.length === 0 ? estadoVacio(capa) : "ok",
+      );
+      vista.ponerRecuentoCapa?.(capa.id, features.length);
+    }
+    mostrarErroresGlobales();
+    actualizarAtribuciones();
+  }
+
+  // --- capas por zona (historia #407) ------------------------------------------------------
+  const municipiosCargados = (capa) =>
+    estado.municipios.filter((m) => estado.zonaCargada.has(claveZona(capa.id, m.ine)));
+
+  // Estado de la capa en el panel, a partir de lo cargado, lo que carga y lo que falla.
+  function actualizarVistaZona(capa) {
+    const total = estado.datos[capa.id]?.features.length ?? 0;
+    const delElegido = claveZona(capa.id, estado.actual);
+    const fallos = [...estado.zonaFallida.keys()].some((k) => k.startsWith(`${capa.id}|`));
+    let valor;
+    if (estado.zonaEnCurso.has(delElegido)) valor = "cargando";
+    else if (fallos) valor = total > 0 ? "error_parcial" : "error";
+    else if (total === 0) valor = estadoVacio(capa);
+    else valor = "ok";
+    vista.ponerEstadoCapa(capa.id, valor);
+  }
+
+  function quitarCapaZona(capa) {
+    mapa.quitarCapa(capa.id);
+    estado.capas[capa.id].cargada = false;
+    delete estado.datos[capa.id];
+    delete estado.origen[capa.id];
+    vista.ponerRecuentoCapa?.(capa.id, null);
+  }
+
+  // Una sola colección por capa con todo lo cargado, en el orden del índice: el trazo es continuo
+  // en las lindes y se conservan el orden de dibujo y la selección por id. Los ids llevan el
+  // prefijo `<ine>:` (se repiten entre municipios); los ficheros no cambian.
+  function dibujarZona(capa) {
+    const municipios = municipiosCargados(capa);
+    if (municipios.length === 0) {
+      quitarCapaZona(capa);
+      if (estado.seleccion?.capaId === capa.id) cerrarFicha();
+      actualizarVistaZona(capa);
+      actualizarAtribuciones();
+      return;
+    }
+    const origen = new Map();
+    const features = [];
+    for (const m of municipios) {
+      for (const f of estado.zonaCargada.get(claveZona(capa.id, m.ine))) {
+        if (f?.id === undefined || f?.id === null) {
+          features.push(f);
+          continue;
+        }
+        const idMapa = `${m.ine}:${f.id}`;
+        origen.set(idMapa, { ine: m.ine, id: String(f.id) });
+        features.push({ ...f, id: idMapa });
+      }
+    }
+    const geojson = { type: "FeatureCollection", features };
+    estado.origen[capa.id] = origen;
+    estado.datos[capa.id] = geojson;
+    mapa.anadirCapa(capa.id, geojson, {
+      ...opcionesDeEstilo(capa),
+      orden: capa.orden,
+      alPulsar: (propiedades, id) => abrirFicha(capa, propiedades, id),
+    });
+    mapa.mostrarCapa(capa.id, estado.capas[capa.id].visible);
+    estado.capas[capa.id].cargada = true;
+    if (estado.seleccion?.capaId === capa.id) {
+      // La ficha abierta sigue marcada al redibujar; si su rasgo ya no está, se cierra.
+      if (origen.has(String(estado.seleccion.id))) mapa.seleccionar(capa.id, estado.seleccion.id);
+      else cerrarFicha();
+    }
+    vista.ponerRecuentoCapa?.(capa.id, features.length);
+    actualizarVistaZona(capa);
+    actualizarAtribuciones();
+  }
+
+  async function cargarClaveZona(capa, municipio) {
+    const clave = claveZona(capa.id, municipio.ine);
+    const ficha = {};
+    estado.zonaEnCurso.set(clave, ficha);
+    estado.zonaFallida.delete(clave);
+    let features = null;
+    let fallo = false;
+    try {
+      features = (await cargarCapa(capa, municipio.capas[capa.id])).json.features;
+    } catch {
+      fallo = true;
+    }
+    if (estado.zonaEnCurso.get(clave) !== ficha) return; // anulada: se limpió la zona
+    estado.zonaEnCurso.delete(clave);
+    if (!estado.zonaConservar.has(municipio.ine)) {
+      // Ya no interesa (otro municipio elegido o salió de pantalla): no se guarda ni se avisa.
+      actualizarVistaZona(capa);
+      return;
+    }
+    if (fallo) estado.zonaFallida.set(clave, mensajeErrorCapa(capa, municipio));
+    else estado.zonaCargada.set(clave, features);
+    dibujarZona(capa);
+    refrescarMensajes();
+  }
+
+  // Libera lo cargado (y lo fallido) de los municipios que ya no se conservan.
+  function soltarZona() {
+    const afectadas = new Set();
+    for (const claves of [estado.zonaCargada, estado.zonaFallida]) {
+      for (const clave of [...claves.keys()]) {
+        const [capaId, ine] = clave.split("|");
+        if (estado.zonaConservar.has(ine)) continue;
+        claves.delete(clave);
+        afectadas.add(capaId);
+      }
+    }
+    for (const capaId of afectadas) dibujarZona(capaPorId(capaId));
+    if (afectadas.size > 0) refrescarMensajes();
+  }
+
+  // Carga lo que falta de las capas por zona: el municipio elegido y los municipios cuyo `bbox`
+  // corta el encuadre ampliado (`bbox`, EPSG:4326). Lo ya cargado o en curso no se vuelve a pedir;
+  // lo que falló solo se reintenta si el municipio vuelve a entrar. Sin municipio elegido, nada.
+  async function cargarZona(bbox) {
+    const elegido = estado.municipios.find((m) => m.ine === estado.actual);
+    if (!elegido) return;
+    const enZona = municipiosEnZona(estado.municipios, bbox, margenZona).map((m) => m.ine);
+    const quiere = [elegido.ine, ...enZona.filter((ine) => ine !== elegido.ine)];
+    const vecinos = municipiosEnZona(estado.municipios, elegido.bbox, margenZona).map((m) => m.ine);
+    estado.zonaConservar = new Set([...quiere, ...vecinos]);
+    const previos = estado.zonaVista;
+    estado.zonaVista = new Set(enZona);
+    soltarZona();
+
+    const cargas = [];
+    for (const ine of quiere) {
+      const municipio = estado.municipios.find((m) => m.ine === ine);
+      for (const capa of capasZona) {
+        if (!(capa.id in municipio.capas)) continue;
+        const clave = claveZona(capa.id, ine);
+        if (estado.zonaCargada.has(clave) || estado.zonaEnCurso.has(clave)) continue;
+        if (estado.zonaFallida.has(clave) && previos.has(ine)) continue; // sigue en pantalla
+        cargas.push(cargarClaveZona(capa, municipio));
+      }
+    }
+    for (const capa of capasZona) actualizarVistaZona(capa);
+    await Promise.all(cargas);
+  }
+
+  // Vacía la zona: se vuelve a la vista de España.
+  function limpiarZona() {
+    estado.zonaCargada.clear();
+    estado.zonaEnCurso.clear();
+    estado.zonaFallida.clear();
+    estado.zonaConservar = new Set();
+    estado.zonaVista = new Set();
+    for (const capa of capasZona) quitarCapaZona(capa);
+  }
+
+  // Fin de un movimiento del mapa: con un municipio elegido, carga lo que entra en pantalla
+  // pasado un pequeño retardo (varios movimientos seguidos dan una sola carga).
+  function alTerminarMovimiento() {
+    if (estado.temporizador !== null) reloj.quitar(estado.temporizador);
+    estado.temporizador = reloj.poner(() => {
+      estado.temporizador = null;
+      if (estado.actual === null) return;
+      const encuadre = mapa.encuadreActual?.();
+      if (encuadre) cargarZona(encuadre);
+    }, retardoZona);
   }
 
   function verEspana() {
@@ -558,9 +854,13 @@ export function crearControlador({
       vista.cerrarFicha();
     }
     estado.actual = null;
+    estado.erroresMunicipio = [];
+    limpiarZona();
     vista.limpiarMensaje();
+    hayErroresZonaMostrados = false;
+    mostrarErroresGlobales();
     quitarCapasDelMunicipio();
-    for (const capa of config.capas) vista.ponerEstadoCapa(capa.id, "sin_municipio");
+    for (const capa of [...capasZona, ...capasPorMunicipio]) vista.ponerEstadoCapa(capa.id, "sin_municipio");
     vista.seleccionarMunicipio(null);
     mostrarKit();
     mapa.resaltarMunicipio?.(null);
@@ -597,7 +897,13 @@ export function crearControlador({
       vista.cerrarFicha();
     }
     estado.actual = municipio.ine;
+    estado.erroresMunicipio = [];
+    // Elegir un municipio vuelve a pedir lo que falló: es una petición explícita de la persona.
+    estado.zonaFallida.clear();
+    estado.zonaVista = new Set();
     vista.limpiarMensaje();
+    hayErroresZonaMostrados = false;
+    mostrarErroresGlobales();
     vista.seleccionarMunicipio(municipio.ine, municipio.nombre);
     mostrarKit();
     mapa.resaltarMunicipio?.(municipio.ine);
@@ -607,14 +913,17 @@ export function crearControlador({
     mapa.encuadrar(municipio.bbox);
     avisarEnlace();
 
-    const pendientes = config.capas.filter((capa) => capa.id in municipio.capas);
-    for (const capa of config.capas) {
+    const pendientes = capasPorMunicipio.filter((capa) => capa.id in municipio.capas);
+    for (const capa of capasPorMunicipio) {
       // Una capa que el índice no lista no se publicó: #84 no publica capas vacías.
       vista.ponerEstadoCapa(capa.id, capa.id in municipio.capas ? "cargando" : estadoVacio(capa));
     }
+    // Capas por zona (#407): el elegido y los vecinos que entran en el encuadre de destino.
+    const zona = cargarZona(municipio.bbox);
     const resultados = await Promise.allSettled(
       pendientes.map((capa) => cargarCapa(capa, municipio.capas[capa.id])),
     );
+    await zona;
     if (peticion !== estado.peticion) return; // otra elección más reciente manda
 
     const errores = [];
@@ -643,7 +952,12 @@ export function crearControlador({
       vista.ponerRecuentoCapa?.(capa.id, geojson.features.length);
       if (resumen) vista.ponerResumenCapa(capa.id, resumen);
     });
-    if (errores.length > 0) vista.mostrarMensaje(errores.join(" "));
+    estado.erroresMunicipio = errores;
+    if (errores.length > 0 || estado.zonaFallida.size > 0) {
+      vista.limpiarMensaje();
+      hayErroresZonaMostrados = estado.zonaFallida.size > 0;
+      mostrarErroresGlobales(errores);
+    }
     actualizarAtribuciones();
     if (tramo !== null) abrirTramo(tramo);
   }
@@ -652,16 +966,18 @@ export function crearControlador({
   function abrirTramo(id) {
     for (const capa of config.capas.filter(esIndicio)) {
       const json = estado.datos[capa.id];
-      const feature = json?.features.find((f) => String(f.id) === String(id));
+      // En las capas por zona el id del mapa lleva el municipio elegido (el enlace solo señala uno).
+      const idMapa = esZona(capa) ? `${estado.actual}:${id}` : String(id);
+      const feature = json?.features.find((f) => String(f.id) === idMapa);
       if (!feature) continue;
       if (!estado.capas[capa.id].visible) {
         cambiarCapa(capa.id, true);
         vista.marcarCapa?.(capa.id, true);
       }
-      mapa.seleccionar(capa.id, String(id));
+      mapa.seleccionar(capa.id, idMapa);
       // Primero la ficha: así el encuadre ya cuenta con el panel o la hoja que ocupa.
-      abrirFicha(capa, feature.properties ?? {}, String(id));
-      mapa.encuadrarRasgo?.(capa.id, String(id));
+      abrirFicha(capa, feature.properties ?? {}, idMapa);
+      mapa.encuadrarRasgo?.(capa.id, idMapa);
       return true;
     }
     vista.mostrarMensaje(config.textos.tramoNoPublicado);
@@ -687,10 +1003,11 @@ export function crearControlador({
       vista.mostrarMensaje(config.textos.tramoNoPublicado);
       return null;
     }
+    const origen = origenDe(elegida.capa.id, estado.seleccion.id);
     return {
-      municipio: estado.actual,
+      municipio: origen.ine,
       capa: elegida.capa.id,
-      trailId: estado.seleccion.id,
+      trailId: origen.id,
       geometria: elegida.feature.geometry ?? null,
     };
   }
@@ -726,8 +1043,10 @@ export function crearControlador({
     }
     vista.ponerMunicipios(municipios.map((m) => ({ ine: m.ine, nombre: m.nombre })));
     vista.ponerResumenCobertura?.(conNumero(config.textos.resumenCobertura, municipios.length));
+    const globalesCargadas = cargarCapasGlobales(); // en paralelo a la cobertura (#406)
     await cargarCobertura();
     await kitCargado;
+    await globalesCargadas;
     if (municipio !== null && municipios.some((m) => m.ine === municipio)) {
       await elegirMunicipio(municipio, { tramo });
     } else {
@@ -788,6 +1107,8 @@ export function crearControlador({
     acercarSeleccion,
     buscar,
     falloTesela,
+    cargarZona,
+    alTerminarMovimiento,
     estado,
   };
 }
