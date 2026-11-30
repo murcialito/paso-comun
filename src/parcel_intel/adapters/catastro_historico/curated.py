@@ -1,8 +1,12 @@
-"""Entrada humana de una hoja de renovación (historia #308, ADR 0074).
+"""Entrada humana de una hoja de renovación (historias #308 y #384; ADR 0074 y 0079).
 
-`curated/catastro_historico/<unit_id>/` tiene `hoja.json` y `cruces.csv` (obligatorios) y
-`comprobacion.csv` y `aprobacion.json` (opcionales), todos de formato cerrado. La escribe una
-persona en una PR revisada; ningún agente escribe aquí.
+`curated/catastro_historico/<unit_id>/` tiene `hoja.json` y, según su `formato`:
+- `hoja_renovacion@1` (cuadrícula, #308): `cruces.csv` (obligatorio);
+- `hoja_renovacion_puntos@1` (puntos de control sobre PNOA, #384): `puntos_control.csv`
+  (obligatorio) y `margen.csv` (opcional);
+y, en los dos, `comprobacion.csv` y `aprobacion.json` (opcionales). Todos son de formato cerrado.
+Una unidad con ficheros del otro método falla. La escribe una persona en una PR revisada; ningún
+agente escribe aquí.
 
 Validación con stdlib (lección de #168): los mensajes nombran solo el fichero y el campo,
 nunca el valor; las claves desconocidas se cuentan, no se nombran. Los CSV se leen como bytes
@@ -17,6 +21,7 @@ import re
 from datetime import date, datetime
 from pathlib import Path, PurePosixPath
 
+from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE
 from parcel_intel.domain.renovation_sheet import (
     DECLARED_CRS_OPTIONS,
     PRODUCTS,
@@ -26,11 +31,22 @@ from parcel_intel.domain.renovation_sheet import (
     DeclaredCross,
     DeclaredCrs,
     DetectionParams,
+    FitMethod,
     PixelPoint,
     RenovationProduct,
     SheetApproval,
     SheetSpec,
     UndeclaredCrsError,
+)
+from parcel_intel.domain.renovation_sheet_points import (
+    CONTROL_DETAILS,
+    CONTROL_STATUSES,
+    DISCARD_REASONS,
+    MARGIN_AXES,
+    ControlDiscardReason,
+    MarginReading,
+    PointSheetSpec,
+    SheetControlPoint,
 )
 from parcel_intel.ports.errors import (
     CuratedSheetFormatError,
@@ -44,8 +60,11 @@ SHEET_FILE = "hoja.json"
 CROSSES_FILE = "cruces.csv"
 CHECKS_FILE = "comprobacion.csv"
 APPROVAL_FILE = "aprobacion.json"
+CONTROL_POINTS_FILE = "puntos_control.csv"
+MARGIN_FILE = "margen.csv"
 
 SHEET_FORMAT = "hoja_renovacion@1"
+POINT_SHEET_FORMAT = "hoja_renovacion_puntos@1"
 APPROVAL_FORMAT = "aprobacion_encaje@1"
 
 _SHEET_KEYS = frozenset(
@@ -72,6 +91,7 @@ _SHEET_KEYS = frozenset(
     }
 )
 _SHEET_OPTIONAL = frozenset({"deteccion"})
+_POINT_SHEET_KEYS = _SHEET_KEYS - {"paso_rejilla_m", "deteccion"}
 _DETECTION_KEYS = {
     "radio_ancla_px": "anchor_radius_px",
     "radio_busqueda_px": "search_radius_px",
@@ -84,6 +104,23 @@ _APPROVAL_KEYS = frozenset(
 _APPROVAL_OPTIONAL = frozenset({"nota"})
 CROSSES_HEADER = ["cruce_id", "tipo", "col", "row", "x", "y"]
 CHECKS_HEADER = ["punto_id", "col", "row", "x_25830", "y_25830", "fuente_coordenada"]
+CONTROL_POINTS_HEADER = [
+    "punto_id",
+    "col",
+    "row",
+    "x_25830",
+    "y_25830",
+    "fuente_coordenada",
+    "detalle",
+    "estado",
+    "motivo_descarte",
+]
+MARGIN_HEADER = ["lectura_id", "eje", "col", "row", "valor"]
+# Ficheros propios de cada método (CA13 de #384).
+_METHOD_FILES: dict[FitMethod, tuple[str, ...]] = {
+    "cuadricula": (CROSSES_FILE,),
+    "puntos_control_pnoa": (CONTROL_POINTS_FILE, MARGIN_FILE),
+}
 _CROSS_KINDS: tuple[CrossKind, ...] = ("ancla", "control")
 _APPROVAL_STATES: tuple[ApprovalStatus, ...] = ("aprobado", "rechazado")
 
@@ -198,6 +235,15 @@ def _csv_number(value: str, column: str, number: int, path: str) -> float:
     return parsed
 
 
+def _no_cadastral_reference(row: list[str], header: list[str], number: int, path: str) -> None:
+    """Ninguna celda puede llevar una referencia catastral (CA6 de #384)."""
+    for column, value in zip(header, row, strict=True):
+        if CADASTRAL_REFERENCE_RE.search(value):
+            raise _fail(
+                path, f"fila {number}, campo {column}: no puede llevar una referencia catastral"
+            )
+
+
 class CuratedSheetFiles:
     """`RenovationSheetInputPort` sobre `root` (= `curated/catastro_historico/`). Las rutas
     `pdf` y `procedencia` de `hoja.json` son relativas a `data_root`."""
@@ -233,6 +279,28 @@ class CuratedSheetFiles:
             return None
         return file.read_bytes()
 
+    # -- método (#384) ----------------------------------------------------------------------
+
+    def read_method(self, unit_id: str) -> FitMethod:
+        raw = self._read(unit_id, SHEET_FILE, required=True)
+        assert raw is not None
+        data = _json_object(raw, SHEET_FILE)
+        method: FitMethod
+        if data.get("formato") == SHEET_FORMAT:
+            method = "cuadricula"
+        elif data.get("formato") == POINT_SHEET_FORMAT:
+            method = "puntos_control_pnoa"
+        else:
+            raise _fail(SHEET_FILE, "formato no admitido")
+        directory = self._unit_dir(unit_id)
+        for other, names in _METHOD_FILES.items():
+            if other == method:
+                continue
+            for name in names:
+                if (directory / name).exists():
+                    raise _fail(name, "no corresponde al método de la unidad")
+        return method
+
     # -- hoja.json ------------------------------------------------------------------------
 
     def read_sheet(self, unit_id: str) -> SheetSpec:
@@ -240,6 +308,8 @@ class CuratedSheetFiles:
         assert raw is not None
         path = SHEET_FILE
         data = _json_object(raw, path)
+        if data.get("formato") == POINT_SHEET_FORMAT:
+            raise _fail(path, f"formato debe ser {SHEET_FORMAT}")
         # CA3: sin crs admitido no se asume ninguno; se comprueba antes que el resto.
         crs = data.get("crs_declarado")
         if crs not in DECLARED_CRS_OPTIONS:
@@ -294,6 +364,118 @@ class CuratedSheetFiles:
             return DetectionParams(**params)
         except ValueError as exc:
             raise _fail(path, str(exc)) from exc
+
+    def read_point_sheet(self, unit_id: str) -> PointSheetSpec:
+        """`hoja.json` de una unidad por puntos de control (#384): las claves de #308 sin
+        `paso_rejilla_m` ni `deteccion`, que aquí son claves desconocidas."""
+        raw = self._read(unit_id, SHEET_FILE, required=True)
+        assert raw is not None
+        path = SHEET_FILE
+        data = _json_object(raw, path)
+        crs = data.get("crs_declarado")
+        if crs not in DECLARED_CRS_OPTIONS:
+            raise UndeclaredCrsError()
+        declared_crs: DeclaredCrs = _choice(crs, DECLARED_CRS_OPTIONS, "crs_declarado", path)
+        if data.get("formato") == SHEET_FORMAT:
+            raise _fail(path, f"formato debe ser {POINT_SHEET_FORMAT}")
+        _keys(data, _POINT_SHEET_KEYS, frozenset(), path)
+        if data["formato"] != POINT_SHEET_FORMAT:
+            raise _fail(path, f"formato debe ser {POINT_SHEET_FORMAT}")
+        product: RenovationProduct = _choice(data["producto"], PRODUCTS, "producto", path)
+        try:
+            spec = PointSheetSpec(
+                unit_id=_text(data, "unit_id", path),
+                municipality_code=_text(data, "municipio_ine", path),
+                product=product,
+                polygon=_integer(data, "poligono", path),
+                sheet_label=_text(data, "hoja", path),
+                pdf=_relative(data, "pdf", path),
+                pdf_sha256=_text(data, "pdf_sha256", path),
+                image_sha256=_text(data, "imagen_sha256", path),
+                image_width_px=_integer(data, "imagen_ancho_px", path),
+                image_height_px=_integer(data, "imagen_alto_px", path),
+                provenance_file=_relative(data, "procedencia", path),
+                accessed_at=_date(data, "fecha_acceso", path),
+                scale_denominator=_integer(data, "escala", path),
+                declared_crs=declared_crs,
+                fitted_by=_text(data, "encajado_por", path),
+                fitted_at=_instant(data, "encajado_en", path),
+            )
+        except UndeclaredCrsError:
+            raise
+        except ValueError as exc:  # invariantes del dominio, sin valores en el mensaje
+            raise _fail(path, str(exc)) from exc
+        if spec.unit_id != unit_id:
+            raise _fail(path, "unit_id no coincide con el directorio de la unidad")
+        return spec
+
+    # -- puntos_control.csv y margen.csv (#384) --------------------------------------------
+
+    def read_control_points(self, unit_id: str) -> tuple[SheetControlPoint, ...]:
+        raw = self._read(unit_id, CONTROL_POINTS_FILE, required=True)
+        assert raw is not None
+        path = CONTROL_POINTS_FILE
+        points: list[SheetControlPoint] = []
+        seen: set[str] = set()
+        for number, row in enumerate(_csv_rows(raw, CONTROL_POINTS_HEADER, path), start=2):
+            _no_cadastral_reference(row, CONTROL_POINTS_HEADER, number, path)
+            point_id, col, row_px, x, y, source, detail, status, reason = row
+            discard: ControlDiscardReason | None = None
+            if reason:
+                discard = _choice(
+                    reason, DISCARD_REASONS, f"fila {number}, campo motivo_descarte", path
+                )
+            try:
+                point = SheetControlPoint(
+                    point_id=point_id,
+                    pixel=PixelPoint(
+                        col=_csv_number(col, "col", number, path),
+                        row=_csv_number(row_px, "row", number, path),
+                    ),
+                    target_25830=(
+                        _csv_number(x, "x_25830", number, path),
+                        _csv_number(y, "y_25830", number, path),
+                    ),
+                    coordinate_source=source,
+                    detail=_choice(detail, CONTROL_DETAILS, f"fila {number}, campo detalle", path),
+                    status=_choice(status, CONTROL_STATUSES, f"fila {number}, campo estado", path),
+                    discard_reason=discard,
+                )
+            except ValueError as exc:
+                raise _fail(path, f"fila {number}: {exc}") from exc
+            if point.point_id in seen:
+                raise _fail(path, f"fila {number}: punto_id repetido")
+            seen.add(point.point_id)
+            points.append(point)
+        return tuple(sorted(points, key=lambda p: p.point_id))
+
+    def read_margin_readings(self, unit_id: str) -> tuple[MarginReading, ...]:
+        raw = self._read(unit_id, MARGIN_FILE, required=False)
+        if raw is None:
+            return ()
+        path = MARGIN_FILE
+        readings: list[MarginReading] = []
+        seen: set[str] = set()
+        for number, row in enumerate(_csv_rows(raw, MARGIN_HEADER, path), start=2):
+            _no_cadastral_reference(row, MARGIN_HEADER, number, path)
+            reading_id, axis, col, row_px, value = row
+            try:
+                reading = MarginReading(
+                    reading_id=reading_id,
+                    axis=_choice(axis, MARGIN_AXES, f"fila {number}, campo eje", path),
+                    pixel=PixelPoint(
+                        col=_csv_number(col, "col", number, path),
+                        row=_csv_number(row_px, "row", number, path),
+                    ),
+                    value=_csv_number(value, "valor", number, path),
+                )
+            except ValueError as exc:
+                raise _fail(path, f"fila {number}: {exc}") from exc
+            if reading.reading_id in seen:
+                raise _fail(path, f"fila {number}: lectura_id repetido")
+            seen.add(reading.reading_id)
+            readings.append(reading)
+        return tuple(sorted(readings, key=lambda r: r.reading_id))
 
     # -- cruces.csv -----------------------------------------------------------------------
 
@@ -389,7 +571,7 @@ class CuratedSheetFiles:
 
     # -- procedencia ----------------------------------------------------------------------
 
-    def check_provenance(self, spec: SheetSpec) -> None:
+    def check_provenance(self, spec: SheetSpec | PointSheetSpec) -> None:
         file = self._data_root.joinpath(*PurePosixPath(spec.provenance_file).parts)
         try:
             raw = file.read_bytes()

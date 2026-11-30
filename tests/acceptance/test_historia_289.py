@@ -53,6 +53,8 @@ from parcel_intel.domain.dossier_inventory import (
     InventoryConnection,
     InventorySheet,
     InventoryWidth,
+    InventoryWidthEntry,
+    InventoryWidthValue,
     compute_inventory_text_hash,
     format_length_m,
     stretch_length_m,
@@ -63,6 +65,8 @@ from parcel_intel.domain.public_card import WARNING, banned_words_in
 from tests.fixtures.dossier.sintetico import (
     ANCHURA_ATRIBUCION,
     ANCHURA_TEXTO,
+    ANCHURA_TIPO,
+    ANCHURA_VIA,
     CODIGO_CON_NOMBRE,
     CONEXION_IGN,
     CONEXION_VIA,
@@ -354,9 +358,15 @@ def test_ca4_caracteristicas_tecnicas() -> None:
         "Transitabilidad",
     ]
     assert rows["Longitud"] == (None, "1.713,0 m, medida sobre el trazado del tramo")
+    # Forma de #290 (ADR 0085): una entrada por vía con su anchura y su atribución.
     width = rows["Anchura oficial"][1]
-    assert width.startswith(html.escape(ANCHURA_TEXTO))
-    assert re.findall(r"<li>(.*?)</li>", width) == [html.escape(a) for a in ANCHURA_ATRIBUCION]
+    assert width == (
+        f"<ul><li>Vía pecuaria «{html.escape(ANCHURA_VIA)}» ({ANCHURA_TIPO})<ul>"
+        f"<li>{html.escape(ANCHURA_TEXTO)}"
+        '<ul class="atribucion">'
+        + "".join(f"<li>{html.escape(a)}</li>" for a in ANCHURA_ATRIBUCION)
+        + "</ul></li></ul></li></ul>"
+    )
     for label in ("Anchura real (máxima y mínima)", "Pavimento", "Pendientes", "Obras"):
         assert rows[label] == ("casilla", VISIT_TEXT)
     assert rows["Transitabilidad"] == ("casilla", VISIT_TEXT)
@@ -548,7 +558,7 @@ def _invalid_cases() -> list[tuple[str, object]]:
         ),
         (
             "anchura sin atribución",
-            lambda: InventoryWidth(ANCHURA_TEXTO, ()),
+            lambda: InventoryWidthValue("orden", ANCHURA_TEXTO, None, ()),
         ),
         (
             "ficha que no es de tramo",
@@ -654,7 +664,13 @@ def test_ca9_sigue_cumpliendo_190_y_pasa_las_comprobaciones_de_191() -> None:
             allowed |= {line for c in dossier.normative.citations for line in c.attribution}
         assert dossier.inventory is not None
         if dossier.inventory.official_width is not None:
-            allowed |= set(dossier.inventory.official_width.attribution)
+            allowed |= {
+                url
+                for entry in dossier.inventory.official_width.entries
+                for value in entry.values
+                for line in value.attribution
+                for url in re.findall(r"https?://[^\s<>\"]+", line)
+            }
         visible = "\n".join(parsed.texts)
         found = set(re.findall(r"https?://[^\s<>\"]+", visible))
         assert found <= allowed, found - allowed
@@ -668,7 +684,16 @@ def test_ca9_sigue_cumpliendo_190_y_pasa_las_comprobaciones_de_191() -> None:
     hostil = "Vereda <script>alert(\"x\")</script> & 'c' <b onclick=x>"
     sheet = inventario_completo(
         connections=(InventoryConnection("via_pecuaria", hostil),),
-        official_width=InventoryWidth(hostil, (hostil,)),
+        official_width=InventoryWidth(
+            (
+                InventoryWidthEntry(
+                    hostil,
+                    None,
+                    None,
+                    (InventoryWidthValue("orden", f"{hostil} BOE-A-9999-1", None, (hostil,)),),
+                ),
+            )
+        ),
     )
     document = render_dossier(dossier_sintetico(inventory=sheet))
     assert "<script" not in document and "<b " not in document

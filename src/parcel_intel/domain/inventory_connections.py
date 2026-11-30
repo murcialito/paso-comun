@@ -171,6 +171,31 @@ class ConnectionLayerElement:
 
 
 @dataclass(frozen=True)
+class MatchedLivestockElement:
+    """Elemento de la capa publicada que participa en una coincidencia (historia #290,
+    ADR 0085). `identifier` es el `id` de la feature (= `CD_VP` de la IDEM) y nunca sale en
+    un texto; `name` es el `nombre` de la capa tal cual y `trail_type` su `tipo` (DS_TIPO)."""
+
+    identifier: str | None
+    name: str | None
+    trail_type: str | None
+
+    def sort_key(self) -> tuple[str, str, str]:
+        return (self.identifier or "", self.name or "", self.trail_type or "")
+
+
+@dataclass(frozen=True)
+class LivestockTrailMatch:
+    """Vía pecuaria con la que el tramo coincide, en el orden de su línea en `connections`
+    (historia #290, ADR 0085). `name`: el nombre normalizado del grupo, o `None` si no
+    tiene o #292 lo retiró. `elements` (≥ 1): los que cubren alguna pieza de un recorrido
+    válido, ordenados por `MatchedLivestockElement.sort_key`."""
+
+    name: str | None
+    elements: tuple[MatchedLivestockElement, ...]
+
+
+@dataclass(frozen=True)
 class ConnectionsResult:
     connections: tuple[InventoryConnection, ...]
     """Ya ordenadas y con el tope aplicado: lo que va a `InventorySheet.connections`."""
@@ -178,6 +203,9 @@ class ConnectionsResult:
     """Capas no publicadas para el municipio, en el orden de `CONNECTION_LAYERS`."""
     names_withheld: int = 0
     """Entradas cuyo nombre de vía se sustituyó por «una vía pecuaria»."""
+    livestock_matches: tuple[LivestockTrailMatch, ...] = ()
+    """Una por cada línea «Coincide con …vía pecuaria…» que quedó en `connections`, en su
+    orden (#290); ninguna por los enlaces en un extremo ni por las que el tope resume."""
 
 
 # --- Validación de la entrada ------------------------------------------------------------
@@ -357,6 +385,7 @@ class _Entry:
     name: str
     identifier: str
     connection: InventoryConnection
+    livestock_match: LivestockTrailMatch | None = None  # solo `coincide` de vías (#290)
 
     def key(self) -> tuple[int, float, int, str, str, str]:
         return (
@@ -449,6 +478,17 @@ def compute_connections(
                 metros=format_rounded_length(match.length_m),
             )
             names_withheld += withheld
+            matched = sorted(
+                (
+                    MatchedLivestockElement(
+                        identifier=group[i].element.identifier,
+                        name=group[i].element.name,
+                        trail_type=group[i].element.trail_type,
+                    )
+                    for i in match.participants
+                ),
+                key=MatchedLivestockElement.sort_key,
+            )
             entries.append(
                 _Entry(
                     "vias_pecuarias",
@@ -457,6 +497,7 @@ def compute_connections(
                     name or "",
                     identifier,
                     connection,
+                    LivestockTrailMatch(name=None if withheld else name, elements=tuple(matched)),
                 )
             )
             continue
@@ -526,12 +567,15 @@ def compute_connections(
                 )
             )
 
-    livestock = [entry.connection for entry in sorted(entries, key=_Entry.key)]
+    ordered = sorted(entries, key=_Entry.key)
+    livestock = [entry.connection for entry in ordered]
     road = [entry.connection for entry in sorted(road_entries, key=_Entry.key)]
     slots = MAX_INVENTORY_CONNECTIONS - len(road)
+    shown = ordered
     if len(livestock) > slots:
         kept = slots - 1
         omitted = len(livestock) - kept
+        shown = ordered[:kept]
         livestock = [
             *livestock[:kept],
             InventoryConnection(
@@ -545,6 +589,9 @@ def compute_connections(
         connections=(*livestock, *road),
         missing_layers=missing,
         names_withheld=names_withheld,
+        livestock_matches=tuple(
+            entry.livestock_match for entry in shown if entry.livestock_match is not None
+        ),
     )
 
 
@@ -573,6 +620,8 @@ __all__ = [
     "ConnectionLayerId",
     "ConnectionsError",
     "ConnectionsResult",
+    "LivestockTrailMatch",
+    "MatchedLivestockElement",
     "check_connection_inputs",
     "compute_connections",
     "compute_connection_text_hash",

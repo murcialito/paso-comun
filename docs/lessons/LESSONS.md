@@ -1283,6 +1283,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: en Actions `sed -i`, las redirecciones y `mkdir` fuera de lo permitido se deniegan; para ficheros de apoyo usa `Edit`/`Write`, y para scripts cortos `uv run python - <<'EOF'`.
   - **Aplica a**: implementación.
+## [2026-11-29] Historia #290 — anchura oficial citada en la ficha de inventario
+
+- **Lección**: el ayudante del cotejo de integración de #188 (`_boe_article`) cortaba el artículo en el siguiente `<p class="articulo">`. Tras el último artículo de un capítulo vienen `titulo_num`, `titulo_tit` o `capitulo_num`, y con el art. 4 de la Ley 3/1995 el cuerpo se tragaba «TÍTULO I». El cuerpo de un artículo son solo los `parrafo*`: hay que parar en cualquier otra clase. Lo destapó pasar el test `fuera_de_ci` en la propia sesión con red antes de fiarse del texto copiado; sin eso, el fallo habría llegado cuando alguien lo pasara en local.
+  - **Aplica a**: implementación (nuevas citas del catálogo normativo; pasar `-m integration -k xml` con red al añadir una).
+- **Lección**: un criterio «el HTML sin la sección nueva es el de antes» se prueba también con las variantes que sí llevan la sección madre (ficha de inventario sin anchura), no solo con las huellas del dossier sin ficha. Se sacan con un script fuera del repo que importa el `src/` y el `tests/` de un `git worktree` de `main`, y que comprueba `parcel_intel.__file__` para no medir la rama por error (lección de #221).
+  - **Aplica a**: implementación (criterios de no regresión en documentos generados).
+- **Lección**: un recuento que se anota en `REGISTRY.md` («N piezas por la orden, M por la ley…») se calcula con el código y se fija en un test, no se escribe a ojo. El primer borrador decía 10/8/5 y eran 9/8/6, porque una pieza de un término vecino (`Colada-Abrevadero` de 28132) también cae en «sin dato».
+  - **Aplica a**: implementación y arquitecto (cifras de oráculos en documentación).
 
 ## [2026-11-29] Historia #308 — encaje de las hojas de renovación por la cuadrícula
 
@@ -1295,6 +1303,18 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: verifica la premisa del método con los datos reales antes de diseñarlo. #305 y #308 daban por hecho que las dos renovaciones llevaban impresa la cuadrícula UTM, y al ejecutarlo en local (2026-11-29) resultó que la 2.ª no tiene ni cruces ni marcas: CA8 no se podía cumplir para ese producto (#384). Además, los parámetros de detección pensados sobre hojas sintéticas (`puntuacion_minima` 0,5, `brazo_px` 24) no encuentran las cruces reales, que son más finas y claras; en Colmenar valen 0,2 y 18. Mira una hoja real de cada producto antes de fijar criterios y valores por defecto.
   - **Aplica a**: refinador y arquitecto (criterios que dependen de cómo es el dato) | implementación (valores por defecto de detección).
 
+## [2026-11-29] Historia #384 — encaje de la 2.ª renovación por puntos de control
+
+- **Lección**: dos criterios de una misma historia pueden chocar con un test ajeno. CA8 pedía que la fila «no aplicable» de la 2.ª en `REGISTRY.md` cambiara, y CA15 que `test_historia_308.py` pasara sin tocarlo, pero ese test exige la fila tal cual con una expresión regular. Antes de editar un texto que un criterio manda cambiar, `grep` en `tests/` por ese texto. Aquí se dejó la fila del método por cuadrícula y se añadió debajo la del método nuevo, y se explicó en la PR.
+  - **Aplica a**: refinador y arquitecto (criterios sobre ficheros que otros tests ya leen) | implementación.
+- **Lección**: el nombre de fichero de un ADR nuevo también puede romper un test ajeno. `test_historia_307.py` busca su ADR por las palabras «renovacion» y «cuadricula» del nombre y exige que haya uno solo, y el nombre del diseño («…-sin-cuadricula-…») lo duplicaba. Antes de nombrar un ADR, `grep -rn "docs\" / \"adr\"" tests/` y mira qué palabras buscan los tests de los ADR vecinos.
+  - **Aplica a**: arquitecto (nombre del ADR en el diseño) | implementación.
+- **Lección**: un criterio que dice «coordenadas intercambiadas» (CA16) puede ser imposible de construir con datos válidos. Intercambiar E y N absolutos en EPSG:25830 los saca del rango que el lector valida, y la unidad falla antes de ajustar. La misma simetría se obtiene intercambiando los desplazamientos respecto al centroide. Prueba el caso con el lector real antes de suponer que el dominio llega a verlo.
+  - **Aplica a**: arquitecto (casos de error que deben llegar al veredicto) | implementación.
+- **Lección**: un valor esperado calculado a mano para un test (aquí el reparto `sqrt(λmin/λmax)` de tres puntos) se comprueba ejecutándolo antes de escribirlo. Mi cuenta daba 0,04 y el valor era 0,06 (lección de #289).
+  - **Aplica a**: implementación.
+- **Lección**: el `ruff format` del proyecto no está aplicado en todos los ficheros (`cli/main.py` y `generar.py` ya tenían líneas sin formatear en `main`). Formatear un fichero ajeno entero mete en el diff cambios que no son de la historia. Usa `ruff format --check` para ver qué cambiaría y formatea solo los ficheros nuevos (lección de #242 y #354).
+  - **Aplica a**: implementación.
 ## [2026-11-29] Historia #386 — Tests `red`: servicio caído frente a cambio real
 
 - **Lección**: en los tests `red`, un timeout, un error de conexión o un HTTP 5xx/429 se omite tras reintentar (`tests/conftest.py`, `tests/red_support.py`); solo falla lo que llega con respuesta y no vale. No captures excepciones de red dentro de un test `red` para convertirlas en otra cosa que pierda la cadena `__cause__`: el clasificador recorre esa cadena.
