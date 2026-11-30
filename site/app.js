@@ -20,6 +20,7 @@ import { crearControlador } from "./controlador.js";
 import { escribirEnlace, leerEnlace } from "./enlace.js";
 import { temaDe } from "./estilos-capas.js";
 import { crearMapa } from "./mapa.js";
+import { crearRecorrido } from "./recorrer.js";
 import { crearFormularioAviso } from "./vista-avisos.js";
 import { crearVista } from "./vista.js";
 
@@ -59,7 +60,12 @@ function relleno() {
   };
 }
 
-const vista = crearVista(document, { ...CONFIG.textos, enviarAviso: CONFIG.avisos.textos.boton });
+const vista = crearVista(document, {
+  ...CONFIG.textos,
+  enviarAviso: CONFIG.avisos.textos.boton,
+  recorrerBoton: CONFIG.recorrer.textos.boton,
+  recorrerBotonActivo: CONFIG.recorrer.textos.botonActivo,
+});
 let controlador = null;
 let avisos = null; // formulario de avisos, solo con el interruptor encendido
 const mapa = crearMapa(document.getElementById("mapa"), {
@@ -159,6 +165,20 @@ document.addEventListener("keydown", (evento) => {
   if (avisos?.cancelarPunto()) return; // Escape primero cancela el modo punto
   if (document.body.dataset.ficha === "abierta") controlador.cerrarFicha();
 });
+
+// --- modo recorrer (historia #408) --------------------------------------------------------
+// La geolocalización del navegador entra aquí como dependencia; la posición no sale de recorrer.js,
+// el mapa y la vista. Solo se lee la colección de vías pecuarias ya cargada (nunca otras capas).
+document.getElementById("recorrer-nota").textContent = CONFIG.recorrer.textos.nota;
+const recorrido = crearRecorrido({
+  geolocalizacion: globalThis.navigator?.geolocation,
+  vias: () => (controlador.estado.capas.vias_pecuarias?.cargada ? controlador.estado.datos.vias_pecuarias : null),
+  municipios: () => controlador.estado.municipios,
+  mapa,
+  vista,
+  config: CONFIG.recorrer,
+});
+document.getElementById("recorrer").addEventListener("click", () => recorrido.alternar());
 
 // --- avisos con foto (historia #369) -----------------------------------------------------
 // Solo con `AVISOS_ABIERTOS`: con el interruptor apagado no se crea el formulario, no se pinta el

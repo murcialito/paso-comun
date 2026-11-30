@@ -1438,3 +1438,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: al conectar un caso de uso a un comando con varios arneses de test (#192, #193, #419), la fixture coherente vive en un solo módulo (`tests/fixtures/dossier/ficha.py`: capas publicadas, carpeta de anchuras e `inventario.json` alrededor del mismo trazado) con `write_ficha_inputs` y `ficha_args`; cada arnés añade dos líneas en vez de fabricar dobles vacíos. Y cuidado al editar `CLAUDE.md`: varios tests de aceptación buscan la primera línea que nombra «#292», «#290»…; una línea nueva antes que la suya con ese número los rompe.
   - **Aplica a**: implementación.
+
+## [2026-11-30] Historia #408 — Modo recorrer (geolocalización en el navegador)
+
+- **Lección**: la geolocalización se prueba con dobles inyectados (`watchPosition`/`clearWatch` que guardan los callbacks), no con globales: `crearRecorrido` recibe `geolocalizacion`, `vias()`, `municipios()`, `mapa` y `vista`. Dos trampas: un parámetro por defecto de JS se activa con `undefined` (para simular «sin geolocalización» pasa `null`) y un error de permiso puede llegar de forma síncrona, antes de conocer el id del seguimiento (hay que apagar el modo y llamar a `clearWatch` después). La garantía de privacidad se prueba con espías sobre `fetch`, `XMLHttpRequest`, `sendBeacon`, almacenamiento, `history` y `cookie` más una comprobación estática del código fuente de `recorrer.js`.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: `app.js` ya no puede estar libre de «geolocation» (test de #369 CA2/CA3): el montaje del modo recorrer se excluye por regex en ese test. Si añades otro uso legítimo, ajusta `_sin_modo_recorrer`, no relajes la comprobación. Y un módulo nuevo de `site/` entra en `MODULOS` de `tests/site/nodo.py` y en el conjunto de módulos de #85 CA1.
+  - **Aplica a**: implementación.
