@@ -1302,6 +1302,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: en un test de «el texto recoge la regla X» sobre `CLAUDE.md` y `docs/proceso.md`, compara con expresiones que admitan las dos redacciones razonables («ningún agente en la política de Access» / «ningún agente figura en…») y comprueba también que la regla está en la sección del ADR de la que se copia; así el test no obliga a una frase literal y sigue atando los tres textos.
   - **Aplica a**: implementación (historias de documentación con reglas copiadas a varios ficheros).
 
+## [2026-11-29] Historia #393 — Paquete de evidencia por candidato
+
+- **Lección**: hay tests de otras historias que leen `CLAUDE.md` tomando **la primera línea que cita «#N»** (el CA12 de #292 busca «no tiene comando propio» en la primera línea con «#292»). Un bloque nuevo de comando que se coloca antes en el fichero y cita esa historia («conexiones (#292)») rompe ese test sin tocarlo. En el bloque de un comando nuevo se cita solo la historia propia y los ADR; lo demás se nombra por su comando o su concepto («anchura legal curada», «orden de la cola de `revision-candidatos`»).
+  - **Aplica a**: implementación (documentar comandos nuevos en `CLAUDE.md`) | revisión.
+- **Lección**: una fixture que debe dar «un elemento que entra y sale de la ventana» (vía pecuaria en «U», línea en zigzag) se comprueba ejecutando el recorte real antes de escribir el test: con los brazos de la «U» a 300-320 y 400-420 m, el segundo quedaba fuera de la ventana (que acaba en 390 m) y salía un `Polygon`, no un `MultiPolygon`. Y el oráculo en EPSG:4326 se compara como conjunto de vértices de `to_lonlat`, no con cotas de latitud: la latitud de un mismo `y` UTM cambia con `x` en la sexta cifra decimal.
+  - **Aplica a**: implementación (fixtures sintéticas multiparte, lección 0001-0002).
+
 ## [2026-11-29] Historia #417 — Esqueleto del backoffice (Worker con Access)
 
 - **Lección**: un diseño con dos ramas («si #368 está en `main`… si no…») se escribe antes de que la dependencia se fusione y puede quedar desfasado el mismo día. Antes de elegir rama, `git log --oneline -5` y `ls` de lo que la otra historia crea. Aquí #368 ya estaba en `main`: se reutilizaron su versión de Wrangler y su `compatibility_date` (con un test que exige que coincidan) y se comprobó si su lanzador admitía el directorio (no lo admite: lanzador propio, como preveía el diseño).
@@ -1324,3 +1331,37 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el tipo MIME de una imagen sale de su firma, no de una constante. La serie fijaba `image/jpeg` para toda imagen y el lector solo aceptaba la firma JPEG: una franja PNG válida (1975 y 1991, que la IDEM sirve en PNG) hacía fallar el tramo entero con un mensaje que apuntaba al formato equivocado.
   - **Causa**: `#193` omitía la franja 1975 por defecto en todos sus tests (`omit=("1975",)`), así que la ruta que fallaba nunca se ejecutaba. Una omisión por defecto en un test esconde justo el caso que falla: hace falta al menos un caso que la incluya.
   - **Aplica a**: implementación (cualquier contenido con tipo declarado: el tipo se deduce de los bytes o se comprueba contra ellos) | revisión (un test que omite por defecto un caso que la fuente real sí da).
+## [2026-11-30] Historia #414 — Zona edificada por trozo de indicio
+
+- **Lección**: el pseudo-eje de una franja (`image_axis` de una `Geometry`) **no** vuelve a su primer punto: `trail_samples` desplaza cada lado por su propia normal, así que el final del anillo y su arranque quedan a unos metros (h·√2 en una esquina recta). Una regla «circular si primer punto = último» no lo trata como un lazo y parte en dos cualquier medida a lo largo de él que cruce el arranque del anillo (aquí, una racha junto a la tapa oeste daba `no` y la misma en la tapa este, `si`). Lo mismo pasa al encadenar trozos por igualdad exacta de extremos. Se resolvió tratando como lazo cada trozo de una zona `Geometry` (`loops=True`) y se escribió en el ADR 0084 §4.
+  - **Aplica a**: arquitecto e implementación (medidas continuas a lo largo de `image_axis` o de `trail_samples` de una franja: #415 y las señales por trozo).
+- **Lección**: `GeoJsonDiscrepancyWriter(..., publishable=True)` se niega a escribir un informe sin redactar (`UnredactedReportError`). Para fabricar en un test el par interno + publicable, el publicable se escribe con `redact_for_publication(report)` (`domain/discrepancy_policy.py`), no con el mismo objeto.
+  - **Aplica a**: implementación (tests que necesitan los dos informes de discrepancias).
+- **Lección**: reincidencia con la numeración de ADR (#212, #239, #292, #354, #391): al empezar, el siguiente libre era el 0083; una PR abierta mientras se implementaba (#432) lo cogió. Vuelve a mirar `gh pr list --state open --json number,files` justo antes de crear el fichero y de escribir el número en el código, no solo al principio.
+  - **Aplica a**: implementación.
+- **Lección**: `wfsBU.aspx` (edificios de Catastro) **no** devuelve `numberMatched` ni `numberReturned`, aunque el WFS de parcelas sí. Exigirlos por analogía con los adapters hermanos dejó en la primera pasada real todas las teselas `sin_datos` y nada en la caché (`CachedRawFetcher` no guarda lo que `validate` rechaza). Una comprobación de completitud copiada de otro servicio se marca como supuesto en la fixture sintética y se verifica con la primera respuesta real antes de hacerla obligatoria; su límite real es de área (excepción «out of limits»).
+  - **Aplica a**: implementación y arquitecto (adapters de servicios nuevos o capas nuevas de un servicio ya conocido).
+- **Lección**: no supongas que una subdivisión cae dentro de su padre: en el casco de Colmenar, 28 `bu:BuildingPart` con plantas sobre rasante sobresalían hasta 8 m de la huella de su `bu:Building`. Si una medida de distancia depende de esa suposición, compruébala con datos reales antes de omitir la capa hija.
+  - **Aplica a**: arquitecto e implementación.
+- **Lección**: un umbral de distancia a construcciones fijado sin datos (10 m) no recogió ni el caso de referencia: en una urbanización de chalés las casas quedan a 15–25 m del camino, detrás de su jardín, y Colmenar dio 0 `si` de 377 trozos. Antes de fijar un umbral geométrico sobre un caso real, se mide la curva «racha máxima frente a umbral» (aquí 54, 59, 70, 222 y 227 m a 10, 15, 20, 25 y 30 m) sobre ese caso; el salto de la curva dice dónde está el valor útil. Las fixtures sintéticas que fijan la frontera (rachas de «casi 100 m») dependen del umbral: al cambiarlo hay que recolocarlas, no solo cambiar el número.
+  - **Aplica a**: arquitecto y refinador (umbrales iniciales de señales por trozo: #415 y siguientes) | implementación (fixtures de frontera).
+
+## [2026-11-30] Historia #404 — Vías unidas por CD_VP
+
+- **Lección**: para probar por el comando los casos de «todo o nada» que dependen de datos de la caché cruda (un `CD_VP` sin forma, una licencia distinta, datos de la IDEM que no casan) no hace falta fabricar XML: basta sustituir con `monkeypatch` la única función del composition root que construye las capas (`cli.build_municipal_layers`) por otra que devuelve las capas reales con un campo cambiado (`dataclasses.replace`). Los casos de «lo publicado no corresponde» sí se prueban editando el GeoJSON publicado en una copia del directorio.
+  - **Aplica a**: implementación (comandos que leen la caché cruda y comprueban contra lo publicado).
+- **Lección**: al mover una función de un adapter al dominio «sin cambios», la excepción que lanzaba es del adapter y el dominio no puede importarla. Se define una excepción de dominio y el adapter la traduce a la suya, para que sus tests (aquí #83, `LivestockTrailLayerFileError`) sigan en verde sin tocarlos.
+  - **Aplica a**: implementación (extracciones de helpers de adapters a `domain/`).
+
+## [2026-11-30] Historia #427 — Dominio de la moderación de avisos y tapado de fotos
+
+- **Lección**: un criterio que fija valores iniciales y manda medirlos (Bloque 0) se cumple con un oráculo que use el adapter real, no una reimplementación. Aquí `OPACITY_INSET_PX = 3` y `OPAQUE_MAX_CHANNEL = 40` pasaron con ruido blanco saturado (cada canal a 0 o 255) alrededor de zonas de 40 × 40 sobre 1600 × 1200 → 1024 × 768, con LANCZOS y JPEG calidad 85 en 4:2:0: el máximo de canal medido en la caja recortada fue de 15 a 27 (con 4 px, 15 a 26). No hizo falta subir ningún valor. La caja mide 18–19 px de lado, así que no hay que probar con zonas más pequeñas de 40 px.
+  - **Causa**: sin medir, el recorte se habría elegido a ojo; el ringing del JPEG y el submuestreo de croma 4:2:0 manchan unos 2–3 px hacia dentro de un borde de contraste máximo.
+  - **Aplica a**: arquitecto | implementación (cualquier umbral «opaco», «idéntico» o «sin pérdida» sobre una imagen recodificada se mide sobre la salida decodificada y con el peor ruido posible).
+
+- **Lección**: si un criterio pide que el adapter limpie una entrada «saltándose el filtro previo», el adapter no puede exigir él mismo ese filtro. Aquí el diseño decía que `PillowPhotoRedactor` exigía `inspect_jpeg(...).ok` y el CA3 pide pasarle una entrada con ICC, EXIF y comentario: se resolvió comprobando en el adapter solo formato y lado ≤ 1600, y dejando la lista blanca de segmentos al caso de uso (sobre la entrada) y a `inspect_jpeg` de la salida.
+  - **Causa**: la garantía de «sin metadatos» está en reconstruir la imagen con `Image.frombytes`, no en rechazar entradas sucias.
+  - **Aplica a**: arquitecto | revisor (al ver «el adapter exige X» y «un test lo salta», decidir quién comprueba X).
+
+- **Lección**: comparar el dominio con el Worker por los bytes y no por el código. `tests/infra/nodo_worker.py` gana `jpeg_samples()` (los JPEG de `jpeg-sintetico.mjs` con lo que dice `inspeccionarJpeg`) y `written_notices()` (lo que `guardarAviso` escribe de verdad), de modo que un desfase entre `almacen.js`/`jpeg.js` y el dominio rompe un test. La lista blanca de APP0 se tuvo que ajustar: un JFIF con miniatura tiene longitud ≠ 16 y es `miniatura`, no `segmento_no_permitido`.
+  - **Aplica a**: implementación (todo contrato duplicado entre Node y Python se prueba con las mismas entradas en los dos lados).

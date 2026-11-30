@@ -31,14 +31,12 @@ from parcel_intel.domain.discrepancy_criterion import SourceKind, pair_tolerance
 from parcel_intel.domain.geometry import (
     BBox,
     TrailShape,
-    expand_bbox,
     municipality_tiles,
     shape_bbox,
-    shape_segments,
 )
 from parcel_intel.domain.parcel import Parcel
 from parcel_intel.domain.provenance import Provenance
-from parcel_intel.domain.spatial_index import GridIndex
+from parcel_intel.domain.spatial_index import GridIndex, tiles_touching
 from parcel_intel.ports.cadastral_parcels import ParcelsInAreaPort
 from parcel_intel.ports.cadastral_zoning import CadastralZoningPort
 from parcel_intel.ports.errors import (
@@ -106,14 +104,8 @@ def _zone_tiles(
     tiles: Sequence[BBox], zones: Sequence[TrailShape], side_m: float, pad_m: float = 0.0
 ) -> list[BBox]:
     """Teselas que tocan alguna zona (cada segmento ampliado `pad_m`), sin repetir y en el
-    orden de `tiles`."""
-    index = GridIndex.build([(tile, tile) for tile in tiles], side_m)
-    touched: set[BBox] = set()
-    for zone in zones:
-        for (x1, y1), (x2, y2) in shape_segments(zone):
-            box = (min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2))
-            touched.update(index.query(expand_bbox(box, pad_m)))
-    return [tile for tile in tiles if tile in touched]
+    orden de `tiles`. Delega en `tiles_touching` (dominio, historia #414)."""
+    return tiles_touching(tiles, zones, side_m, pad_m)
 
 
 def _sorted_provenance(items: set[Provenance]) -> tuple[Provenance, ...]:
