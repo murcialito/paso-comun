@@ -58,6 +58,8 @@ from parcel_intel.adapters.evidence import (
     default_png_http_get,
 )
 from parcel_intel.adapters.evidence.pnoa_png import NotPngResponseError
+from parcel_intel.adapters.evidence_packages import JsonEvidencePackageSink
+from parcel_intel.adapters.evidence_packages.json_sink import is_under_site
 from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.hydrography import client as hydrography_client
 from parcel_intel.adapters.hydrography.adapter import HydrographyAdapter
@@ -162,6 +164,7 @@ from parcel_intel.application.author_rule_proposal import AuthorRuleProposalUseC
 from parcel_intel.application.build_cadastral_road_layer import BuildCadastralRoadLayerUseCase
 from parcel_intel.application.build_comparison_images import BuildComparisonImagesUseCase
 from parcel_intel.application.build_convergence_tables import BuildConvergenceTablesUseCase
+from parcel_intel.application.build_evidence_packages import BuildEvidencePackagesUseCase
 from parcel_intel.application.build_indicio_comparisons import BuildIndicioComparisonsUseCase
 from parcel_intel.application.build_municipal_comparisons import (
     BuildMunicipalComparisonsUseCase,
@@ -184,6 +187,9 @@ from parcel_intel.application.build_municipal_watercourse_easement_layers import
 from parcel_intel.application.build_trail_evidence import BuildTrailEvidenceUseCase
 from parcel_intel.application.cadastral_shapefile_report import (
     BuildCadastralShapefileReportUseCase,
+)
+from parcel_intel.application.compute_inventory_connections import (
+    ComputeInventoryConnectionsUseCase,
 )
 from parcel_intel.application.cut_signals import (
     CadastralParcelSignalProvider,
@@ -2636,6 +2642,109 @@ def _publicar_candidatos(args: argparse.Namespace) -> int:
     return 0
 
 
+def build_evidence_packages_use_case(
+    candidates_dir: Path,
+    discrepancies_dir: Path,
+    derived_dir: Path,
+    comparison_dir: Path,
+    measurement_path: Path,
+    priority_dir: Path,
+    curated_dir: Path,
+    curated_widths_dir: Path,
+    historic: HistoricCoverageSource,
+    published_dir: Path,
+    output_dir: Path,
+) -> BuildEvidencePackagesUseCase:
+    """Composition root de `paquete-evidencia` (historia #393, ADR 0080). Solo ficheros: sin
+    red, base de datos ni LLM. De `curated_dir` solo se leen las observaciones por vuelo; nunca
+    las revisiones (revisión ciega, CA7). `published_dir` (`site/datos`) solo se lee."""
+    comparisons = JsonComparisonManifestReader(comparison_dir)
+    layers = _trail_layer_reader(derived_dir)
+    return BuildEvidencePackagesUseCase(
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        discrepancies=GeoJsonDiscrepancyReportReader(discrepancies_dir),
+        layers=layers,
+        line_clipping=ShapelyLineClipper(),
+        polygon_clipping=ShapelyPolygonClipper(),
+        comparisons=comparisons,
+        measurement=JsonMeasurementReportReader(measurement_path),
+        priorities=JsonNetworkPriorityReader(priority_dir),
+        observations=CuratedYearObservationFiles(curated_dir),
+        convergence=BuildConvergenceTablesUseCase(
+            layers=layers,
+            historic=historic,
+            comparisons=comparisons,
+            without_images_if_too_long=True,
+        ),
+        connections=ComputeInventoryConnectionsUseCase(PublishedTrailGeometrySource(published_dir)),
+        legal_widths=AssociateLegalWidthsUseCase(CuratedLegalWidthCatalog(curated_widths_dir)),
+        sink=JsonEvidencePackageSink(output_dir),
+    )
+
+
+def _evidence_livestock_layers(cache_dir: Path) -> tuple[MunicipalLivestockTrailLayer, ...] | None:
+    """Las capas de #36 desde la caché, sin red, para la anchura legal; si falta la caché o un
+    límite, None (la anchura sale «sin datos»): no es un fallo."""
+    try:
+        return build_municipal_layers(cache_dir, True)
+    except (
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        IncompleteWfsResponseError,
+        ClippedGeometryHasHolesError,
+        RawCacheMissError,
+        RawCacheCorruptError,
+    ):
+        return None
+
+
+def _paquete_evidencia(args: argparse.Namespace) -> int:
+    """Historia #393 (ADR 0080): un paquete de evidencia por candidato e índice de la cola, en
+    `--salida/<ine>/`. Interno: nunca bajo `site/`. Sin red ni LLM."""
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    if is_under_site(args.salida):
+        print("ERROR --salida: los paquetes son internos; nunca bajo site/", file=sys.stderr)
+        return 1
+    historic = build_historic_coverage_source(args.curated_historico, args.cache_historico)
+    use_case = build_evidence_packages_use_case(
+        args.entrada,
+        args.discrepancias,
+        args.capas,
+        args.comparacion,
+        args.medicion,
+        args.prioridad,
+        args.curated,
+        args.curated_anchuras,
+        historic,
+        args.publicado,
+        args.salida,
+    )
+    try:
+        results = use_case.execute(codes, _evidence_livestock_layers(args.cache))
+    finally:
+        for unit_id, reasons in historic.skipped_units():
+            print(f"unidad histórica omitida {unit_id}: {'; '.join(reasons)}")
+    failed = False
+    for result in results:
+        code = result.municipality_code
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        if result.outcome == "escrito" and result.written is not None:
+            print(
+                f"{code}: {result.packages} paquetes -> {args.salida / result.written.directory}/ "
+                f"({result.written.size_bytes} bytes)"
+            )
+        elif result.outcome == "sin_candidatos":
+            print(f"{code}: sin candidatos")
+        else:
+            failed = True
+            print(f"FALLO {shown}: {result.reason}", file=sys.stderr)
+    return 1 if failed else 0
+
+
 DOSSIER_REMINDER = (
     "Recordatorio: el dossier no es un dictamen y solo debe entregarse tras una revisión "
     "humana real."
@@ -4118,6 +4227,39 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Fracción mínima del tramo para «Aparece», en (0, 1] (por defecto 0,5)",
     )
     tramos_parser.set_defaults(func=_publicar_candidatos)
+
+    paquete_parser = subparsers.add_parser(
+        "paquete-evidencia",
+        help="Reúne en local el paquete de evidencia de cada candidato para el backoffice "
+        "(interno; nunca en site/)",
+    )
+    paquete_parser.add_argument(
+        "--municipio", action="append", default=[], help="Código INE (repetible)"
+    )
+    paquete_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    for option, default, text in (
+        ("--entrada", "data/derived/candidatos/interno", "Ficheros internos de candidatos"),
+        (
+            "--discrepancias",
+            "data/derived/discrepancias/interno",
+            "Informes INTERNOS de discrepancias",
+        ),
+        ("--capas", "data/derived", "Capas derivadas (vías pecuarias, camino actual, …)"),
+        ("--comparacion", "data/derived/comparacion", "Manifiestos de `imagenes-comparacion`"),
+        ("--medicion", "data/derived/validacion/medicion.json", "Informe de `medir-candidatos`"),
+        ("--prioridad", "data/derived/prioridad_red/interno", "Informes de `prioridad-red`"),
+        ("--curated", "curated/candidatos", "Solo <ine>/observaciones.json (nunca revisiones)"),
+        ("--curated-anchuras", "curated/vias_pecuarias", "Anchura legal curada (#283)"),
+        ("--curated-historico", "curated/historico", "Unidades históricas georreferenciadas"),
+        ("--cache-historico", "data/raw/ign_planimetrias", "Imágenes de trabajo históricas"),
+        ("--cache", "data/raw", "Caché cruda (vías pecuarias de la IDEM, sin red)"),
+        ("--publicado", "site/datos", "Capas publicadas (solo lectura) para las conexiones"),
+        ("--salida", "data/derived/backoffice/paquetes", "Directorio de salida (nunca site/)"),
+    ):
+        paquete_parser.add_argument(option, type=Path, default=Path(default), help=text)
+    paquete_parser.set_defaults(func=_paquete_evidencia)
 
     dossier_parser = subparsers.add_parser(
         "dossier",
