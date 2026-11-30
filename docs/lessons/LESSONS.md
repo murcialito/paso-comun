@@ -1338,6 +1338,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto e implementación.
 - **Lección**: cuando un criterio exige que el error nombre «el fichero» pero el error lo produce el dominio (una clasificación que cita una orden ausente se descubre al resolver contra `anchuras.json`, no al leer), el caso de uso no puede importar la ruta del adapter. Se añade al port un `location(ine)` que el caso de uso usa como prefijo; el test de aplicación lo fija con un port falso.
   - **Aplica a**: arquitecto e implementación (mensajes de error que cruzan dos lectores).
+## [2026-11-30] Historia #419 — PNG de la IDEM en la serie del dossier
+
+- **Lección**: el tipo MIME de una imagen sale de su firma, no de una constante. La serie fijaba `image/jpeg` para toda imagen y el lector solo aceptaba la firma JPEG: una franja PNG válida (1975 y 1991, que la IDEM sirve en PNG) hacía fallar el tramo entero con un mensaje que apuntaba al formato equivocado.
+  - **Causa**: `#193` omitía la franja 1975 por defecto en todos sus tests (`omit=("1975",)`), así que la ruta que fallaba nunca se ejecutaba. Una omisión por defecto en un test esconde justo el caso que falla: hace falta al menos un caso que la incluya.
+  - **Aplica a**: implementación (cualquier contenido con tipo declarado: el tipo se deduce de los bytes o se comprueba contra ellos) | revisión (un test que omite por defecto un caso que la fuente real sí da).
 ## [2026-11-30] Historia #414 — Zona edificada por trozo de indicio
 
 - **Lección**: el pseudo-eje de una franja (`image_axis` de una `Geometry`) **no** vuelve a su primer punto: `trail_samples` desplaza cada lado por su propia normal, así que el final del anillo y su arranque quedan a unos metros (h·√2 en una esquina recta). Una regla «circular si primer punto = último» no lo trata como un lazo y parte en dos cualquier medida a lo largo de él que cruce el arranque del anillo (aquí, una racha junto a la tapa oeste daba `no` y la misma en la tapa este, `si`). Lo mismo pasa al encadenar trozos por igualdad exacta de extremos. Se resolvió tratando como lazo cada trozo de una zona `Geometry` (`loops=True`) y se escribió en el ADR 0084 §4.
