@@ -240,6 +240,18 @@ uv run python -m parcel_intel.cli.main candidatos-corte --ambito
 uv run python -m parcel_intel.cli.main prioridad-red --municipio 28043 [--municipio ...] [--entrada data/derived/candidatos/interno] [--capas data/derived] [--salida data/derived/prioridad_red/interno] [--cache data/raw] [--sin-red]
 uv run python -m parcel_intel.cli.main prioridad-red --ambito --sin-red
 
+# Zona edificada por trozo de indicio (historia #414, ADR 0084): marca INTERNA `si`/`no`/`sin_datos` por trozo (`indicio_pieces` = líneas de `image_axis`)
+# de cada indicio publicable del informe INTERNO de discrepancias (--entrada). `si` = un tramo CONTINUO de >= 100 m a <= 25 m de alguna construcción
+# de Catastro (`bu:Building`, `bu:OtherConstruction` y las `bu:BuildingPart` con plantas sobre rasante —no las de solo sótano— de wfsBU.aspx, por las
+# teselas de la rejilla de #37 que tocan algún trozo ampliado 25 m, misma caché data/raw/catastro; wfsBU no trae numberMatched/numberReturned: una
+# respuesta válida sin ellos se da por completa, el límite es de área); umbrales = valores iniciales NO validados. Trozos encadenados (último punto = primero) y franjas (pseudo-eje de cada anillo)
+# se miden como una racha seguida. Una tesela que falla o falta en la caché (--sin-red) o un límite del IGN que falta dejan `sin_datos` con su motivo
+# (nunca `no`); se avisa en stderr y no hace salir con 1. Escribe data/derived/zona_edificada/interno/<ine>.json (deriva de Catastro: NUNCA se publica;
+# sin geometría, referencias ni ids de construcción; reproducible byte a byte). No toca `discrepancias` ni sus ficheros. Orden: `discrepancias` → `zona-edificada`.
+# Sin informe: «sin informe de discrepancias», no escribe, no es fallo; un informe publicable en --entrada o un fichero roto: `FALLO <ine>: …`, el lote
+# sigue y sale con 1; sin indicios publicables: fichero con cero trozos. Sin --municipio ni --ambito sale con 1. La primera pasada real (con red) es local (Catastro rechaza a Actions).
+uv run python -m parcel_intel.cli.main zona-edificada --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/discrepancias/interno] [--salida data/derived/zona_edificada/interno] [--cache data/raw] [--sin-red]
+
 # Imágenes de comparación de los tramos de un municipio (historia #122, ADR 0042): descarga y comprueba las ortofotos en la caché cruda
 # data/raw y escribe el manifiesto INTERNO data/derived/comparacion/<ine>.json (URL canónica, sha256, atribución, píxeles del trazo). Entrada:
 # GeoJSON de tramos en EPSG:25830 con properties.id de 16 hexadecimales. Nada va a site/. Todo o nada: sale con 1 y no escribe si una franja
