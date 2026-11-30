@@ -165,7 +165,7 @@ def test_conexiones() -> None:
 
 
 def test_anchura_oficial() -> None:
-    """Forma de #290 (ADR 0077); los casos finos están en `test_inventory_official_width.py`."""
+    """Forma de #290 (ADR 0085); los casos finos están en `test_inventory_official_width.py`."""
     texto = "10 m según la orden BOE-A-9999-1"
     with pytest.raises(InvalidDossierError, match="atribución, línea 2"):
         InventoryWidthValue("orden", texto, None, ("Fuente", " "))

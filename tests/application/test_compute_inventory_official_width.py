@@ -5,6 +5,7 @@ import pytest
 from parcel_intel.application.compute_inventory_official_width import (
     ComputeInventoryOfficialWidthUseCase,
 )
+from parcel_intel.domain import inventory_official_width as official_width
 from parcel_intel.domain.legal_width import LegalWidthCatalog
 from parcel_intel.domain.normative_citation import NormativeCatalog
 from parcel_intel.ports.errors import LegalWidthCatalogFileError, NormativeCatalogFileError
@@ -62,7 +63,8 @@ def test_municipio_no_valido_antes_de_leer() -> None:
     assert widths.calls == []
 
 
-def test_sin_visto_bueno_no_lee_nada() -> None:
+def test_sin_visto_bueno_no_lee_nada(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(official_width, "OFFICIAL_WIDTH_TEXT_VALIDATION", None)
     widths, normative = Widths(None), Normative()
     with pytest.raises(Exception, match="textos fijos"):
         ComputeInventoryOfficialWidthUseCase(widths, normative).execute("28180", MATCHES)

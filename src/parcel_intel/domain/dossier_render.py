@@ -361,7 +361,7 @@ def _width_trail(entry: InventoryWidthEntry) -> str:
 
 
 def _official_width(width: InventoryWidth) -> str:
-    """Anchura oficial citada (#290, ADR 0077): una entrada por vía, solo `ul`, `li` y
+    """Anchura oficial citada (#290, ADR 0085): una entrada por vía, solo `ul`, `li` y
     `blockquote`, sin clases nuevas ni enlaces (las URL van en texto)."""
     parts = ["<ul>"]
     for entry in width.entries:

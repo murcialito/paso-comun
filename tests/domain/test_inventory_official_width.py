@@ -1,4 +1,4 @@
-"""Anchura oficial citada en la ficha de inventario (historia #290, ADR 0077). Casos finos
+"""Anchura oficial citada en la ficha de inventario (historia #290, ADR 0085). Casos finos
 del dominio; los criterios van en `tests/acceptance/test_historia_290.py`."""
 
 import html

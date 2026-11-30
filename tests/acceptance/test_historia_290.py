@@ -1,7 +1,10 @@
-"""Historia #290: ficha de inventario — anchura oficial citada (ADR 0077).
+"""Historia #290: ficha de inventario — anchura oficial citada (ADR 0085).
 
 Un test por criterio. Todos sin red, con fixtures sintéticas, el dato curado real de 28052
 y el catálogo normativo real. Ninguno es de integración.
+
+- CA11: el fundador aprobó los once textos tal cual en la PR (#382, 2026-11-30), así que el
+  test comprueba ahora la marca de aprobación, su huella y que el ADR la recoge.
 """
 
 import ast
@@ -589,8 +592,18 @@ def test_ca11_textos_solo_con_el_visto_bueno_y_su_huella(monkeypatch: pytest.Mon
     }
     digest = compute_official_width_text_hash()
     assert re.fullmatch(r"[0-9a-f]{64}", digest)
-    if OFFICIAL_WIDTH_TEXT_VALIDATION is not None:
-        assert OFFICIAL_WIDTH_TEXT_VALIDATION.text_hash == digest
+    assert OFFICIAL_WIDTH_TEXT_VALIDATION is not None
+    assert OFFICIAL_WIDTH_TEXT_VALIDATION.text_hash == digest
+    assert OFFICIAL_WIDTH_TEXT_VALIDATION.validated_by_founder == date(2026, 11, 30)
+    assert OFFICIAL_WIDTH_TEXT_VALIDATION.validation_url == (
+        "https://github.com/murcialito/paso-comun/pull/382#issuecomment-7279646984"
+    )
+    adrs = [p for p in (ROOT / "docs/adr").glob("*.md") if "Historias: #290" in p.read_text()]
+    assert len(adrs) == 1, adrs
+    adr = adrs[0].read_text(encoding="utf-8")
+    assert "visto bueno del fundador" in adr
+    assert OFFICIAL_WIDTH_TEXT_VALIDATION.validation_url in adr
+    assert digest in adr
     for text in OFFICIAL_WIDTH_TEXTS.values():
         assert banned_words_in(text) == ()
         for term in ("finca", "cumple", "incumple", "propiedad", "titular", "definitiva"):

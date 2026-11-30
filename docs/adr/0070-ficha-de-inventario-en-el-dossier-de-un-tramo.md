@@ -48,7 +48,7 @@ afirma una ilegalidad y no se copia.
    estar vacía, pasar de 200 caracteres, llevar palabras vetadas ni la forma de una referencia
    catastral o un localizador de parcela. `InventoryWidth(text, attribution)` para #290, orientativo
    (#290 puede ampliarlo en su PR y lo anota aquí); sin filtro de palabras vetadas, porque puede ser
-   un literal citado. *Nota de #290*: el contrato de `InventoryWidth` lo fija ahora el ADR 0077
+   un literal citado. *Nota de #290*: el contrato de `InventoryWidth` lo fija ahora el ADR 0085
    (`InventoryWidth(entries)`, una `InventoryWidthEntry` por vía coincidente y valores
    `InventoryWidthValue` de una sola fuente, `orden` o `ley`; solo la cita literal de la ley queda sin
    filtro de palabras vetadas). El código entra como texto y se valida con `inventory_code_problem` de #288

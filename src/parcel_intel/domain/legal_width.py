@@ -392,7 +392,7 @@ def match_idem_section(
     catalog: LegalWidthCatalog | None,
 ) -> LegalWidthMatch:
     """Asociación exacta de UN tramo de la IDEM del municipio con el dato curado: las
-    reglas 2–6 de `associate_legal_widths` (historia #290, ADR 0077). Quien llama decide
+    reglas 2–6 de `associate_legal_widths` (historia #290, ADR 0085). Quien llama decide
     que el tramo es del municipio. Sin catálogo, `sin_casar` con `REASON_NO_ORDER` sin
     clasificar el tipo; un `DS_TIPO` desconocido propaga `UnknownLivestockTrailTypeError`."""
     _check_municipality(municipality_code)

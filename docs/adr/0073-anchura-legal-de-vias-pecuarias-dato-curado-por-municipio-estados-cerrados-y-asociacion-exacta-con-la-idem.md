@@ -50,7 +50,7 @@ no de la orden. Los otros cuatro municipios del ámbito no tienen orden localiza
    fuera del ámbito se valida en el caso de uso (no en `argparse`) y falla solo ese municipio sin repetir el código.
 8. **Uso interno**: la procedencia de cada orden queda `INTERNAL_ONLY`. Publicar la anchura (visor, ficha #290,
    dossier) es otra historia que citará las condiciones de reutilización del BOE.
-   *Nota de #290 (ADR 0077)*: la ficha de inventario del dossier (local, entregado tras revisión humana) cita ya la
+   *Nota de #290 (ADR 0085)*: la ficha de inventario del dossier (local, entregado tras revisión humana) cita ya la
    anchura de la orden con su ficha, su PDF, la atribución y las condiciones de reutilización del BOE del dato curado;
    el PDF no se copia. `match_idem_section` (las reglas 2–6 para un tramo) y `unit_legal_width` (las candidatas de un
    `ambigua`) se extrajeron de `associate_legal_widths` sin cambiar su resultado. Sigue sin publicarse en el visor ni

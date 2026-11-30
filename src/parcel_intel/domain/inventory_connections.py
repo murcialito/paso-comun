@@ -173,7 +173,7 @@ class ConnectionLayerElement:
 @dataclass(frozen=True)
 class MatchedLivestockElement:
     """Elemento de la capa publicada que participa en una coincidencia (historia #290,
-    ADR 0077). `identifier` es el `id` de la feature (= `CD_VP` de la IDEM) y nunca sale en
+    ADR 0085). `identifier` es el `id` de la feature (= `CD_VP` de la IDEM) y nunca sale en
     un texto; `name` es el `nombre` de la capa tal cual y `trail_type` su `tipo` (DS_TIPO)."""
 
     identifier: str | None
@@ -187,7 +187,7 @@ class MatchedLivestockElement:
 @dataclass(frozen=True)
 class LivestockTrailMatch:
     """Vía pecuaria con la que el tramo coincide, en el orden de su línea en `connections`
-    (historia #290, ADR 0077). `name`: el nombre normalizado del grupo, o `None` si no
+    (historia #290, ADR 0085). `name`: el nombre normalizado del grupo, o `None` si no
     tiene o #292 lo retiró. `elements` (≥ 1): los que cubren alguna pieza de un recorrido
     válido, ordenados por `MatchedLivestockElement.sort_key`."""
 

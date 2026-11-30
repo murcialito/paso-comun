@@ -9,7 +9,7 @@ calificación jurídica y le toca al ayuntamiento (ADR 0070).
 
 El dominio recibe todo calculado salvo lo geométrico simple sobre el trazado en
 EPSG:25830 (longitud, inicio y fin). Las conexiones con capas (#292) y la anchura oficial
-(#290, ADR 0077) entran ya redactadas. El código de inventario (#288) entra como texto; su formato
+(#290, ADR 0085) entran ya redactadas. El código de inventario (#288) entra como texto; su formato
 y su prefijo los comprueba `Dossier`, que conoce el municipio.
 
 Textos fijos: propuestos por el arquitecto y aprobados por el fundador el 2026-11-29
@@ -199,7 +199,7 @@ def _check_figures(value: str, field: str) -> None:
 
 @dataclass(frozen=True)
 class InventoryWidthValue:
-    """Una anchura citada con su fuente (historia #290, ADR 0077; sustituye al contrato
+    """Una anchura citada con su fuente (historia #290, ADR 0085; sustituye al contrato
     orientativo de ADR 0070 §5).
 
     - `orden`: `text` es `describe_legal_width` (con «Tramo n de la orden: » delante si la
@@ -280,7 +280,7 @@ class InventoryWidthEntry:
 @dataclass(frozen=True)
 class InventoryWidth:
     """Anchura oficial citada de las vías pecuarias coincidentes, una entrada por vía en
-    el orden de las conexiones (historia #290, ADR 0077). Al menos una entrada con
+    el orden de las conexiones (historia #290, ADR 0085). Al menos una entrada con
     anchura: si ninguna la tiene, `InventorySheet.official_width` es `None`."""
 
     entries: tuple[InventoryWidthEntry, ...]

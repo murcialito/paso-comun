@@ -1,4 +1,4 @@
-"""Caso de uso: anchura oficial citada de las vías pecuarias coincidentes (#290, ADR 0077).
+"""Caso de uso: anchura oficial citada de las vías pecuarias coincidentes (#290, ADR 0085).
 
 Recibe las vías con las que el tramo coincide (`ConnectionsResult.livestock_matches` de
 #292), lee por sus ports la anchura curada del municipio (#283) y el catálogo normativo

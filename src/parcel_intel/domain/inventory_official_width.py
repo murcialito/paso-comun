@@ -1,4 +1,4 @@
-"""Anchura oficial citada en la ficha de inventario (historia #290, ADR 0077).
+"""Anchura oficial citada en la ficha de inventario (historia #290, ADR 0085).
 
 Para cada vía pecuaria con la que el tramo **coincide** (`LivestockTrailMatch` de #292,
 nunca un enlace en un extremo) se cita una sola fuente, por este orden de preferencia:
@@ -70,7 +70,7 @@ que sale en la ficha es la línea del catálogo (CA17)."""
 _CD_VP_RE = re.compile(r"[0-9]{5}[0-9A-Z]{2}(?:,[0-9]+)?")
 _MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
 
-# --- Textos fijos (propuestos por el arquitecto; pendientes del visto bueno del fundador) --
+# --- Textos fijos (propuestos por el arquitecto; visto bueno del fundador, 2026-11-30) -----
 WIDTH_TRAIL = "Vía pecuaria «{nombre}» ({tipo})"
 WIDTH_TRAIL_NO_TYPE = "Vía pecuaria «{nombre}»"
 WIDTH_TRAIL_UNNAMED = "Una vía pecuaria ({tipo})"
@@ -107,7 +107,11 @@ OFFICIAL_WIDTH_TEXTS: dict[str, str] = {
 """Todos los textos fijos de la anchura oficial, por nombre de constante. Huella propia:
 no entran en `INVENTORY_TEXTS` (cambiaría la huella aprobada de #289)."""
 
-OFFICIAL_WIDTH_TEXT_VALIDATION: TextValidation | None = None
+OFFICIAL_WIDTH_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 11, 30),
+    validation_url="https://github.com/murcialito/paso-comun/pull/382#issuecomment-7279646984",
+    text_hash="549086ab7606f55692148104fa60f86b840fbdb7453f358a2f82e51f69664c47",
+)
 """Marca de aprobación del fundador de `OFFICIAL_WIDTH_TEXTS` (fecha, URL de su comentario
 y huella de `compute_official_width_text_hash()`). Sin ella, el caso de uso no produce
 ninguna anchura (CA11)."""

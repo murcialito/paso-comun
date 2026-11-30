@@ -228,7 +228,7 @@ CONEXION_IGN = "Conecta con 2 tramos de la red del IGN en sus extremos."
 URL_ANCHURA = "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7119"
 ANCHURA_VIA = "Vereda sintética"
 ANCHURA_TIPO = "Vereda"
-# Forma de #290 (ADR 0077): una vía con una anchura de orden (lleva su identificador BOE).
+# Forma de #290 (ADR 0085): una vía con una anchura de orden (lleva su identificador BOE).
 ANCHURA_TEXTO = "20,89 m según la orden BOE-A-9999-1 (texto sintético)"
 ANCHURA_ATRIBUCION = ("Fuente: clasificación sintética de prueba", URL_ANCHURA)
 

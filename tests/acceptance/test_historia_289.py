@@ -358,7 +358,7 @@ def test_ca4_caracteristicas_tecnicas() -> None:
         "Transitabilidad",
     ]
     assert rows["Longitud"] == (None, "1.713,0 m, medida sobre el trazado del tramo")
-    # Forma de #290 (ADR 0077): una entrada por vía con su anchura y su atribución.
+    # Forma de #290 (ADR 0085): una entrada por vía con su anchura y su atribución.
     width = rows["Anchura oficial"][1]
     assert width == (
         f"<ul><li>Vía pecuaria «{html.escape(ANCHURA_VIA)}» ({ANCHURA_TIPO})<ul>"

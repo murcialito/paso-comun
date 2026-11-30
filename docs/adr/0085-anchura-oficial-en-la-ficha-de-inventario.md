@@ -1,10 +1,10 @@
-# ADR 0077 — Anchura oficial en la ficha de inventario: vías coincidentes de #292, asociación por `CD_VP` publicado, una fuente por vía y cita literal del art. 4
+# ADR 0085 — Anchura oficial en la ficha de inventario: vías coincidentes de #292, asociación por `CD_VP` publicado, una fuente por vía y cita literal del art. 4
 
 Estado: propuesto
 Fecha: 2026-11-29
 Historias: #290 (feature #277; ficha de ADR 0070, anchura curada de ADR 0073, conexiones de ADR 0076, catálogo de ADR 0060). La conecta al comando `dossier` #381.
 
-Numeración: 0077 era el siguiente libre en `main` y en las ramas abiertas al abrir la PR. La PR #375 trae un 0076 que choca con el de `main` (#292); quien fusione después renumera (lección de #354).
+Numeración: se abrió como 0077, el siguiente libre al abrir la PR. #375 se fusionó antes con su propio 0077 (receptor de avisos), así que al poner la rama al día pasó al 0085, el siguiente al mayor de `main` (0084) y de las PR abiertas (0082) (lección de #354).
 
 ## Contexto
 
@@ -62,10 +62,11 @@ texto. La capa publicada no trae `CD_MUNI`, y el catálogo normativo no tenía e
    añade port, adapter ni fuente. Sin red ni LLM. Si no hay vías coincidentes, no lee nada. Un fichero curado no
    válido es un fallo, no «sin orden».
 
-### Textos de producto (pendientes del visto bueno del fundador)
+### Textos de producto (con el visto bueno del fundador)
 
-`OFFICIAL_WIDTH_TEXT_VALIDATION = None` hasta que el fundador los apruebe en la PR. Entonces se rellena con la fecha,
-la URL de su comentario y la huella de `compute_official_width_text_hash()`, hoy
+El fundador dio su visto bueno a los once textos tal cual, sin cambios (incluido `WIDTH_ORDER_SEVERAL`), el
+2026-11-30 en https://github.com/murcialito/paso-comun/pull/382#issuecomment-7279646984.
+`OFFICIAL_WIDTH_TEXT_VALIDATION` lleva esa fecha, esa URL y la huella de `compute_official_width_text_hash()`:
 `549086ab7606f55692148104fa60f86b840fbdb7453f358a2f82e51f69664c47`. Cualquier cambio de un texto cambia la huella y
 exige un visto bueno nuevo.
 
