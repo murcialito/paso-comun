@@ -1302,6 +1302,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: en un test de «el texto recoge la regla X» sobre `CLAUDE.md` y `docs/proceso.md`, compara con expresiones que admitan las dos redacciones razonables («ningún agente en la política de Access» / «ningún agente figura en…») y comprueba también que la regla está en la sección del ADR de la que se copia; así el test no obliga a una frase literal y sigue atando los tres textos.
   - **Aplica a**: implementación (historias de documentación con reglas copiadas a varios ficheros).
 
+## [2026-11-30] Historia #389 — cláusula de confidencialidad y uso de datos con licencia
+
+- **Lección**: una tarea de documentación de talla S se quedó sin terminar tres veces porque el agente intentó, una y otra vez, `uv run pytest -m acceptance` entero en el runner. Sin PostGIS levantado, los tests `integration` se cuelgan y la suite pasa de 30 minutos. Al acabar, el token de GitHub del entorno había caducado (401), así que no pudo subir la rama, y el trabajo hecho se perdió. En el runner, pasa `-m "acceptance and not integration"` y los tests de tu historia. La suite con PostGIS la cubre el job `checks` de CI. Sube la rama (`git push`) en cuanto los tests de tu historia estén en verde, antes de lanzar nada largo.
+  - **Aplica a**: implementación (y `desarrollador.md`, que hoy pide la suite de aceptación completa).
 ## [2026-11-29] Historia #393 — Paquete de evidencia por candidato
 
 - **Lección**: hay tests de otras historias que leen `CLAUDE.md` tomando **la primera línea que cita «#N»** (el CA12 de #292 busca «no tiene comando propio» en la primera línea con «#292»). Un bloque nuevo de comando que se coloca antes en el fichero y cita esa historia («conexiones (#292)») rompe ese test sin tocarlo. En el bloque de un comando nuevo se cita solo la historia propia y los ADR; lo demás se nombra por su comando o su concepto («anchura legal curada», «orden de la cola de `revision-candidatos`»).
