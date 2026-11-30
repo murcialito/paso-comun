@@ -88,7 +88,7 @@ def _image(image: PublishedImage) -> dict[str, object]:
     return document
 
 
-def _images(comparison: PublishedComparison) -> list[dict[str, object]]:
+def images_document(comparison: PublishedComparison) -> list[dict[str, object]]:
     return [
         {
             "ancho_px": window.width_px,
@@ -123,7 +123,7 @@ def _interval_end(end: PublishedIntervalEnd) -> dict[str, object]:
     }
 
 
-def _disappearance(block: PublishedDisappearance) -> dict[str, object]:
+def disappearance_document(block: PublishedDisappearance) -> dict[str, object]:
     return {
         "politica": block.policy,
         "desde_ano": block.from_year,
@@ -162,10 +162,10 @@ def _feature(item: PublishedCandidate) -> dict[str, object]:
         "evidencia": [evidence_document(source) for source in card.sources],
         "aviso_omision": card.omission_notice,
         "revision": _review_mode(item),
-        "imagenes_comparacion": _images(item.comparison),
+        "imagenes_comparacion": images_document(item.comparison),
     }
     if item.disappearance is not None:
-        properties["desaparicion"] = _disappearance(item.disappearance)
+        properties["desaparicion"] = disappearance_document(item.disappearance)
     properties["convergencia"] = convergence_document(item.convergence)
     return {
         "type": "Feature",
@@ -175,7 +175,7 @@ def _feature(item: PublishedCandidate) -> dict[str, object]:
     }
 
 
-def _measurement(summary: MeasurementSummary) -> dict[str, object]:
+def measurement_document(summary: MeasurementSummary) -> dict[str, object]:
     return {
         "fecha": summary.run_date.isoformat(),
         "conjunto": summary.validation_label,
@@ -276,7 +276,7 @@ def layer_document(
             "aviso": WARNING,
             "revisado_a_mano": REVIEWED_BY_HAND,
             "revision": _review_counts(publication),
-            "medicion": _measurement(publication.measurement),
+            "medicion": measurement_document(publication.measurement),
             "comparacion": _comparison_notes(publication.comparison_notes),
             "atribucion": _attributions(publication),
             "procedencia": provenance_document(provenance),
