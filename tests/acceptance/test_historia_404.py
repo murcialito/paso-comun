@@ -363,8 +363,8 @@ def test_ca2_mismo_nombre_codigo_distinto_no_se_funden(
     vecinos, sin contacto geométrico, en dos vías y con la línea informada."""
     # Caso real.
     assert GALIANA_LINE + "\n" in ambito.stdout
-    for code in ("2813201", "2814701"):
-        via = ambito.routes[f"vp-{code}"]
+    for trail_code in ("2813201", "2814701"):
+        via = ambito.routes[f"vp-{trail_code}"]
         assert via["nombre"] == "Cordel de la Galiana"
         assert via["municipios"] == []
         assert [t["municipio"] for t in via["trozos"]] == ["28052"]
@@ -464,7 +464,8 @@ def test_ca5_contenido(ambito: Ambito) -> None:
     `astilla` y `procedencia` (`fuente`, `url`, `fecha_descarga`, `licencia`). La colección lleva
     exactamente `metodo`, `criterio_astilla`, `aviso`, `atribucion`, `municipios_ambito` y
     `vias`. Ninguna clave ni valor casa con
-    `catastr|titular|propietari|refcat|referencia_catastral`. El test compara con listas blancas de claves (como conjunto; lección de #315)."""
+    `catastr|titular|propietari|refcat|referencia_catastral`. El test compara con listas blancas
+    de claves (como conjunto; lección de #315)."""
     document = ambito.document
     assert set(document) == COLLECTION_KEYS
     assert document["metodo"] == "via_por_cd_vp@1"
@@ -794,11 +795,9 @@ def test_ca11_arquitectura() -> None:
     # Una sola función de ids, usada por el escritor y por la unión.
     from parcel_intel.domain import livestock_trail_route
 
-    assert (
-        livestock_trail_writer.livestock_trail_piece_ids
-        is municipal_livestock_trails.livestock_trail_piece_ids
-        is livestock_trail_route.livestock_trail_piece_ids
-    )
+    shared = municipal_livestock_trails.livestock_trail_piece_ids
+    assert vars(livestock_trail_writer)["livestock_trail_piece_ids"] is shared
+    assert vars(livestock_trail_route)["livestock_trail_piece_ids"] is shared
     writer_source = Path(livestock_trail_writer.__file__).read_text(encoding="utf-8")
     assert "Counter" not in writer_source
     # Los ids del escritor son los de los trozos, con un caso de varias piezas del mismo código.

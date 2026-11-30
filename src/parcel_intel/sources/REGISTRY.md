@@ -1851,3 +1851,19 @@ Sobre las hojas sintéticas (`tests/fixtures/catastro_historico_cuadricula/curat
 | 3R | EPSG:23030 | 2026-11-29 | polígonos 12 (29 de 48 cruces retenidos, RMSE 1,11 m) y 20 (30 de 54, RMSE 0,61 m) | 2,98 / 234,59 m (pol. 12); 2,91 / 234,92 m (pol. 20); 3 puntos por hoja | Un único JPEG `DCTDecode` por PDF, de 6.623 a 7.011 px de ancho y de 5.049 a 9.892 px de alto, 200 ppp y `/Rotate` 0 (34 ficheros). La hoja del polígono 5 está escaneada girada 180° |
 
 La 3.ª renovación está en ED50 / UTM 30N: con los puntos de comprobación, el residuo es de unos 3 m con EPSG:23030 y de unos 235 m con EPSG:25830.
+
+## Vías unidas por CD_VP (historia #404, ADR 0083)
+
+`publicar-vias` une los trozos municipales de cada vía pecuaria por `CD_VP` exacto y publica `site/datos/vias.json` (IDEM, CC BY 4.0 Comunidad de Madrid; sin geometría, sin Catastro). No hay fuente nueva: lee la caché cruda de #36 sin red.
+
+| Recuento | Fixtures de #36 (Bloque 0) | Caché real del 2026-11-30 |
+|---|---|---|
+| Vías (`CD_VP` distintos) | 67 | 67 |
+| Trozos | 79 | 79 |
+| Astillas (anchura media 2·A/P < 1,0 m) | 14 (máx. 0,22 m) | 14 |
+| Vías solo con astillas | 8 | 8 |
+| Códigos con trozos en varios municipios | 11 | 11 |
+| Vías que recorren varios municipios (sin astillas) | 6 | 6 |
+| Grupos «mismo nombre, código distinto» | 1 («cordel de la galiana», 2813201 y 2814701, en 28052) | 1 |
+
+La pieza real más estrecha mide 3,15 m (`281470B` en 28013). La IDEM no había cambiado el 2026-11-30: los ids, nombres y tipos de la caché nueva coinciden con `site/datos/vias_pecuarias/` (publicado con la descarga del 2026-11-26), así que `vias.json` lleva `fecha_descarga` 2026-11-30 y las capas siguen con la suya.
