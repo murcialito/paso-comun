@@ -1,4 +1,4 @@
-"""Marca interna de «zona edificada» por trozo de indicio (historia #414, ADR 0083).
+"""Marca interna de «zona edificada» por trozo de indicio (historia #414, ADR 0084).
 
 Lee el informe INTERNO de discrepancias (las zonas completas; nunca se publica), pide las
 construcciones de Catastro de las teselas de la rejilla de #37 que tocan algún trozo

@@ -1,6 +1,6 @@
 """Catastro: huellas de las construcciones de un bbox (WFS INSPIRE de edificios).
 
-Historia #414, ADR 0083. Por tesela, un `GetFeature` de `bu:Building` y otro de
+Historia #414, ADR 0084. Por tesela, un `GetFeature` de `bu:Building` y otro de
 `bu:OtherConstruction` a `wfsBU.aspx`, por la caché cruda de #37 (`CachedRawFetcher`, clave
 con URL y parámetros: no choca con las parcelas). `bu:BuildingPart` se omite: las partes
 subdividen el edificio y su huella está dentro de la del `Building` (se comprueba en la

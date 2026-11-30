@@ -1,5 +1,5 @@
 """Historia #414: marca interna de «zona edificada» por trozo de indicio (construcciones de
-Catastro). ADR 0083 (el «ADR de #414»).
+Catastro). ADR 0084 (el «ADR de #414»).
 
 Todo es sintético salvo CA7 (caché real de Colmenar, local) y CA8 (`REGISTRY.md`). El
 escenario de la CLI usa la rejilla real de #37 sobre el límite del IGN de la fixture

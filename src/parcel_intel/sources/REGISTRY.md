@@ -1854,7 +1854,7 @@ La 3.ª renovación está en ED50 / UTM 30N: con los puntos de comprobación, el
 
 ## Catastro INSPIRE: construcciones por tesela (historia #414)
 
-Estado: `pendiente-local`. La marca interna de zona edificada (`zona-edificada`, ADR 0083) pide al WFS de edificios (`https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx`) `bu:Building` y `bu:OtherConstruction` por las teselas de 900 m de la rejilla de #37 (`municipality_tiles`, misma caché `data/raw/catastro`), solo las que tocan algún trozo de indicio ampliado 10 m. Uso interno (licencia INSPIRE, `solo_uso_interno`): de cada construcción solo se leen su tipo y sus anillos exteriores; nunca se publica nada de esta capa.
+Estado: `pendiente-local`. La marca interna de zona edificada (`zona-edificada`, ADR 0084) pide al WFS de edificios (`https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx`) `bu:Building` y `bu:OtherConstruction` por las teselas de 900 m de la rejilla de #37 (`municipality_tiles`, misma caché `data/raw/catastro`), solo las que tocan algún trozo de indicio ampliado 10 m. Uso interno (licencia INSPIRE, `solo_uso_interno`): de cada construcción solo se leen su tipo y sus anillos exteriores; nunca se publica nada de esta capa.
 
 No se ha podido pedir desde GitHub Actions: el 2026-11-29 `wfsBU.aspx` devolvió al runner la página «No se puede procesar su petición», como el WFS de parcelas en #37. Las fixtures de `tests/fixtures/catastro/wfsBU_zona_*.xml` son **sintéticas** (`generate_catastro.py`) y suponen lo que hay que confirmar aquí.
 

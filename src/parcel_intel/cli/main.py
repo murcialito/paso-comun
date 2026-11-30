@@ -1624,7 +1624,7 @@ def build_built_zone_use_case(
     sleep: Callable[[float], None] = time.sleep,
     boundaries: MunicipalBoundaryPort | None = None,
 ) -> AssessBuiltZonesUseCase:
-    """Composition root de `zona-edificada` (historia #414, ADR 0083).
+    """Composition root de `zona-edificada` (historia #414, ADR 0084).
 
     Lee el informe INTERNO de discrepancias de `entrada`, las construcciones de Catastro de
     la caché de #37 (`cache_dir/catastro`, la misma rejilla) y el límite del IGN de la caché

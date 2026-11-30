@@ -1318,3 +1318,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto y refinador (premisas de «la misma URL da los mismos bytes») | implementación (tests `red` que comparan con la red: un contrato por servidor, como `LIVE_CHECK` de `test_historia_122.py`).
 - **Lección**: para medir la estabilidad de un servidor en Actions, un script fuera del repo (`/tmp/...`, creado con `Write`) lanzado con `uv run python /tmp/script.py` tiene a mano `parcel_intel` y `requests`; con un hilo por servidor y su pausa, 168 peticiones caben en ~15 min de una llamada de Bash. Los comandos con `;`, `&&`, `mkdir` o `cd` se deniegan.
   - **Aplica a**: implementación (mediciones puntuales de fuentes que no se versionan).
+
+## [2026-11-30] Historia #414 — Zona edificada por trozo de indicio
+
+- **Lección**: el pseudo-eje de una franja (`image_axis` de una `Geometry`) **no** vuelve a su primer punto: `trail_samples` desplaza cada lado por su propia normal, así que el final del anillo y su arranque quedan a unos metros (h·√2 en una esquina recta). Una regla «circular si primer punto = último» no lo trata como un lazo y parte en dos cualquier medida a lo largo de él que cruce el arranque del anillo (aquí, una racha junto a la tapa oeste daba `no` y la misma en la tapa este, `si`). Lo mismo pasa al encadenar trozos por igualdad exacta de extremos. Se resolvió tratando como lazo cada trozo de una zona `Geometry` (`loops=True`) y se escribió en el ADR 0084 §4.
+  - **Aplica a**: arquitecto e implementación (medidas continuas a lo largo de `image_axis` o de `trail_samples` de una franja: #415 y las señales por trozo).
+- **Lección**: `GeoJsonDiscrepancyWriter(..., publishable=True)` se niega a escribir un informe sin redactar (`UnredactedReportError`). Para fabricar en un test el par interno + publicable, el publicable se escribe con `redact_for_publication(report)` (`domain/discrepancy_policy.py`), no con el mismo objeto.
+  - **Aplica a**: implementación (tests que necesitan los dos informes de discrepancias).
+- **Lección**: reincidencia con la numeración de ADR (#212, #239, #292, #354, #391): al empezar, el siguiente libre era el 0083; una PR abierta mientras se implementaba (#432) lo cogió. Vuelve a mirar `gh pr list --state open --json number,files` justo antes de crear el fichero y de escribir el número en el código, no solo al principio.
+  - **Aplica a**: implementación.

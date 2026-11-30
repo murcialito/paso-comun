@@ -1,4 +1,4 @@
-"""Trozos de un indicio de discrepancia (historia #414, ADR 0083).
+"""Trozos de un indicio de discrepancia (historia #414, ADR 0084).
 
 Definición única de «trozo» para las señales por trozo (#414 zona edificada, #415
 planeamiento, #416 retirada de trozos): la reutilizan todas en vez de recalcularla

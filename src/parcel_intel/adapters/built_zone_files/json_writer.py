@@ -1,4 +1,4 @@
-"""Escritor del informe INTERNO de zona edificada de un municipio (historia #414, ADR 0083).
+"""Escritor del informe INTERNO de zona edificada de un municipio (historia #414, ADR 0084).
 
 `<directorio>/<ine>.json`, UTF-8, claves ordenadas, sin fecha de generación y con `\\n` final:
 escribir dos veces da los mismos bytes. Escritura atómica (temporal en el mismo directorio +

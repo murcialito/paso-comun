@@ -1,4 +1,4 @@
-"""Marca interna de «zona edificada» por trozo de indicio (historia #414, ADR 0083).
+"""Marca interna de «zona edificada» por trozo de indicio (historia #414, ADR 0084).
 
 Un trozo de un indicio (`indicio_pieces`) es zona edificada (`si`) si tiene un tramo
 CONTINUO de al menos `BUILT_ZONE_MIN_RUN_M` a no más de `BUILT_ZONE_DISTANCE_M` de alguna
@@ -298,7 +298,7 @@ def assess_indicio(
     circulares). Un trozo cerrado sobre sí mismo es un ciclo de uno. Con `loops` (los trozos
     son el pseudo-eje de los anillos de una franja, que da la vuelta entera) cada trozo es un
     ciclo de uno aunque su primer y su último punto no coincidan: la racha puede cruzar el
-    arranque del anillo (sesgo hacia `si`, ADR 0083 §4).
+    arranque del anillo (sesgo hacia `si`, ADR 0084 §4).
 
     `longest_run_m` de un trozo = máximo de `longest_runs` sobre sus piezas. Si un trozo de
     una cadena está sin datos (`unavailable[i]` con su motivo), toda la cadena sale
