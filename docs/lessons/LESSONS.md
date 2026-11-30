@@ -1308,6 +1308,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (documentar comandos nuevos en `CLAUDE.md`) | revisión.
 - **Lección**: una fixture que debe dar «un elemento que entra y sale de la ventana» (vía pecuaria en «U», línea en zigzag) se comprueba ejecutando el recorte real antes de escribir el test: con los brazos de la «U» a 300-320 y 400-420 m, el segundo quedaba fuera de la ventana (que acaba en 390 m) y salía un `Polygon`, no un `MultiPolygon`. Y el oráculo en EPSG:4326 se compara como conjunto de vértices de `to_lonlat`, no con cotas de latitud: la latitud de un mismo `y` UTM cambia con `x` en la sexta cifra decimal.
   - **Aplica a**: implementación (fixtures sintéticas multiparte, lección 0001-0002).
+
 ## [2026-11-29] Historia #417 — Esqueleto del backoffice (Worker con Access)
 
 - **Lección**: un diseño con dos ramas («si #368 está en `main`… si no…») se escribe antes de que la dependencia se fusione y puede quedar desfasado el mismo día. Antes de elegir rama, `git log --oneline -5` y `ls` de lo que la otra historia crea. Aquí #368 ya estaba en `main`: se reutilizaron su versión de Wrangler y su `compatibility_date` (con un test que exige que coincidan) y se comprobó si su lanzador admitía el directorio (no lo admite: lanzador propio, como preveía el diseño).
