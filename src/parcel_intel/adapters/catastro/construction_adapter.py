@@ -1,11 +1,18 @@
 """Catastro: huellas de las construcciones de un bbox (WFS INSPIRE de edificios).
 
-Historia #414, ADR 0084. Por tesela, un `GetFeature` de `bu:Building` y otro de
-`bu:OtherConstruction` a `wfsBU.aspx`, por la caché cruda de #37 (`CachedRawFetcher`, clave
-con URL y parámetros: no choca con las parcelas). `bu:BuildingPart` se omite: las partes
-subdividen el edificio y su huella está dentro de la del `Building` (se comprueba en la
-primera ejecución real, REGISTRY.md). Capa de uso interno (licencia INSPIRE): nunca se
-publica; de cada construcción solo salen su tipo y sus anillos exteriores.
+Historia #414, ADR 0084. Por tesela, un `GetFeature` de `bu:Building`, otro de
+`bu:OtherConstruction` y otro de `bu:BuildingPart` a `wfsBU.aspx`, por la caché cruda de #37
+(`CachedRawFetcher`, clave con URL y parámetros: no choca con las parcelas). De las partes
+solo cuentan las que tienen plantas sobre rasante: en la primera ejecución real (2026-11-30)
+28 partes con plantas sobre rasante sobresalían hasta unos 8 m de la huella de su edificio
+(decisión del fundador en la PR; REGISTRY.md). Las de solo sótano (0 plantas sobre rasante)
+se ignoran; una parte sin el dato cuenta (sesgo hacia `si`, como el resto del método).
+
+`wfsBU.aspx` no devuelve `numberMatched`/`numberReturned`: una respuesta válida sin ellos se
+da por completa (el límite real es de área y se detecta por su excepción; no se observó
+truncado). Si vinieran, se sigue comprobando `numberReturned < numberMatched`. Capa de uso
+interno (licencia INSPIRE): nunca se publica; de cada construcción solo salen su tipo y sus
+anillos exteriores.
 """
 
 from parcel_intel.adapters.catastro.area_adapter import CATASTRO_INSPIRE_LICENSE
@@ -31,22 +38,29 @@ from parcel_intel.ports.errors import (
 CONSTRUCTION_TYPENAMES: tuple[tuple[str, ConstructionKind], ...] = (
     ("bu:Building", "edificio"),
     ("bu:OtherConstruction", "otra_construccion"),
+    ("bu:BuildingPart", "parte_edificio"),
 )
-"""Tipos pedidos y su clase. Si el nombre real de las otras construcciones difiere (CA8 de
-#414, en local), se cambia aquí."""
+"""Tipos pedidos y su clase. Nombres locales comprobados contra el servicio real el
+2026-11-30 (`bu-ext2d:Building`, `bu-ext2d:OtherConstruction`, `bu-ext2d:BuildingPart`)."""
 
 CONSTRUCTION_SOURCES: dict[ConstructionKind, str] = {
     "edificio": "catastro_wfs_bu_edificios",
     "otra_construccion": "catastro_wfs_bu_otras_construcciones",
+    "parte_edificio": "catastro_wfs_bu_partes_edificio",
 }
 
-# Parcelas responden «out of limits»; polígonos, «fuera de los límites» (lección de #217). El
-# texto real de `wfsBU.aspx` está por comprobar en local (CA8): se reconocen los dos.
+# `wfsBU.aspx` responde «Area of extension out of limits» (comprobado el 2026-11-30, como las
+# parcelas); los polígonos, «fuera de los límites» (lección de #217): se reconocen los dos.
 _AREA_LIMIT_TEXTS = ("out of limits", "fuera de los límites", "fuera de los limites")
 
 
 def _local_name(type_name: str) -> str:
     return type_name.split(":", 1)[-1]
+
+
+def _counts(kind: ConstructionKind, floors_above_ground: int | None) -> bool:
+    """Una parte de edificio cuenta salvo si consta sin plantas sobre rasante (solo sótano)."""
+    return kind != "parte_edificio" or floors_above_ground is None or floors_above_ground > 0
 
 
 class CatastroConstructionAdapter:
@@ -69,9 +83,8 @@ class CatastroConstructionAdapter:
                         raise AreaQueryLimitExceededError(bbox)
                     raise CadastralServiceError(text)
                 matched, returned = collection["number_matched"], collection["number_returned"]
-                if matched is None or returned is None:
-                    raise CadastralServiceError("respuesta sin numberMatched/numberReturned")
-                if returned < matched:
+                # Sin contadores (lo normal en `wfsBU.aspx`): se da por completa.
+                if matched is not None and returned is not None and returned < matched:
                     raise TruncatedAreaQueryError(bbox, matched, returned)
 
             response = self._fetcher.fetch(
@@ -91,5 +104,6 @@ class CatastroConstructionAdapter:
                 for raw in parse_wfs_construction_collection(response.content, local_name)[
                     "constructions"
                 ]
+                if _counts(kind, raw["floors_above_ground"])
             )
         return ConstructionsInArea(tuple(footprints), tuple(provenance))

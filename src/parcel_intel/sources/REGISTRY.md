@@ -1852,26 +1852,6 @@ Sobre las hojas sintéticas (`tests/fixtures/catastro_historico_cuadricula/curat
 
 La 3.ª renovación está en ED50 / UTM 30N: con los puntos de comprobación, el residuo es de unos 3 m con EPSG:23030 y de unos 235 m con EPSG:25830.
 
-## Catastro INSPIRE: construcciones por tesela (historia #414)
-
-Estado: `pendiente-local`. La marca interna de zona edificada (`zona-edificada`, ADR 0084) pide al WFS de edificios (`https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx`) `bu:Building` y `bu:OtherConstruction` por las teselas de 900 m de la rejilla de #37 (`municipality_tiles`, misma caché `data/raw/catastro`), solo las que tocan algún trozo de indicio ampliado 10 m. Uso interno (licencia INSPIRE, `solo_uso_interno`): de cada construcción solo se leen su tipo y sus anillos exteriores; nunca se publica nada de esta capa.
-
-No se ha podido pedir desde GitHub Actions: el 2026-11-29 `wfsBU.aspx` devolvió al runner la página «No se puede procesar su petición», como el WFS de parcelas en #37. Las fixtures de `tests/fixtures/catastro/wfsBU_zona_*.xml` son **sintéticas** (`generate_catastro.py`) y suponen lo que hay que confirmar aquí.
-
-Comprobaciones de la primera ejecución real (las completa el fundador al pasar CA7 en local, con `uv run python -m parcel_intel.cli.main zona-edificada --municipio 28043` y después `uv run pytest -m "acceptance and integration" tests/acceptance/test_historia_414.py`):
-
-| Comprobación | Resultado |
-|---|---|
-| ¿`wfsBU.aspx` acepta teselas de 900 m para `bu:Building`? Si no, texto real de la excepción de área (lección de #217) | pendiente |
-| ¿Y para `bu:OtherConstruction`? Si no, texto real de la excepción | pendiente |
-| ¿La respuesta trae `numberMatched` y `numberReturned` en las dos capas? (sin ellos la tesela sale `sin_datos`) | pendiente |
-| Mayor `numberMatched` de las teselas de Colmenar de Oreja (28043) por capa, y si alguna sale truncada (`numberReturned` < `numberMatched`) | pendiente |
-| El nombre local real de cada elemento (se espera `Building` y `OtherConstruction` con prefijo `bu-ext2d:`; si difiere, se cambia `CONSTRUCTION_TYPENAMES`) | pendiente |
-| En una tesela urbana (casco de Colmenar), ¿todo `bu:BuildingPart` cae dentro de la huella de algún `bu:Building`? (por eso se omiten las partes, Diseño §2 de #414) | pendiente |
-| Resultado de CA7: trozos `si` y `no` del indicio público `70c67d8a76453f80` | pendiente |
-
-Si alguna tesela sale truncada en el casco, sus trozos quedan `sin_datos` (nunca `no`) y se abre una historia aparte para partirla; la rejilla no cambia aquí, porque sus claves de caché son las de #37.
-
 ## Vías unidas por CD_VP (historia #404, ADR 0083)
 
 `publicar-vias` une los trozos municipales de cada vía pecuaria por `CD_VP` exacto y publica `site/datos/vias.json` (IDEM, CC BY 4.0 Comunidad de Madrid; sin geometría, sin Catastro). No hay fuente nueva: lee la caché cruda de #36 sin red.
@@ -1887,3 +1867,25 @@ Si alguna tesela sale truncada en el casco, sus trozos quedan `sin_datos` (nunca
 | Grupos «mismo nombre, código distinto» | 1 («cordel de la galiana», 2813201 y 2814701, en 28052) | 1 |
 
 La pieza real más estrecha mide 3,15 m (`281470B` en 28013). La IDEM no había cambiado el 2026-11-30: los ids, nombres y tipos de la caché nueva coinciden con `site/datos/vias_pecuarias/` (publicado con la descarga del 2026-11-26), así que `vias.json` lleva `fecha_descarga` 2026-11-30 y las capas siguen con la suya.
+
+## Catastro INSPIRE: construcciones por tesela (historia #414)
+
+Estado: `pendiente-local` (faltan el mayor número de elementos por tesela de Colmenar y el resultado de CA7). La marca interna de zona edificada (`zona-edificada`, ADR 0084) pide al WFS de edificios (`https://ovc.catastro.meh.es/INSPIRE/wfsBU.aspx`) `bu:Building`, `bu:OtherConstruction` y `bu:BuildingPart` por las teselas de 900 m de la rejilla de #37 (`municipality_tiles`, misma caché `data/raw/catastro`), solo las que tocan algún trozo de indicio ampliado 10 m. Uso interno (licencia INSPIRE, `solo_uso_interno`): de cada construcción solo se leen su tipo y sus anillos exteriores (y de una parte, `numberOfFloorsAboveGround`); nunca se publica nada de esta capa.
+
+No se ha podido pedir desde GitHub Actions: el 2026-11-29 `wfsBU.aspx` devolvió al runner la página «No se puede procesar su petición», como el WFS de parcelas en #37. Las fixtures de `tests/fixtures/catastro/wfsBU_zona_*.xml` son **sintéticas** (`generate_catastro.py`); desde el 2026-11-30 imitan lo comprobado abajo (sin contadores, prefijo `bu-ext2d:`).
+
+Primera ejecución real, en local, por el fundador el **2026-11-30** (mismos parámetros que `wfs_getfeature_params`). La primera pasada de `zona-edificada --municipio 28043` dejó todas las teselas `sin_datos` porque el adapter exigía los contadores; de ahí las dos decisiones de abajo.
+
+| Comprobación | Resultado |
+|---|---|
+| ¿`wfsBU.aspx` acepta teselas de 900 m para `bu:Building`? | Sí. Tesela del casco 466441,4438823–467341,4439723: 200, 3,6 MB, 783 edificios (1.061 anillos exteriores). |
+| ¿Y para `bu:OtherConstruction`? | Sí. Misma tesela: 200, 24 elementos. |
+| Límite de área y texto real de la excepción (lección de #217) | Entre 1 y 2 km²: un cuadrado de 1.000 m responde; uno de 1.414 m, 1.500 m o más da `ExceptionReport` con `exceptionCode="OperationProcessingFailed"` y el texto «Area of extension out of limits» (ya reconocido, `out of limits`). |
+| ¿La respuesta trae `numberMatched` y `numberReturned`? | **No**, en ninguna capa: `gml:FeatureCollection gml:id="ES.SDGC.BU"` sin contadores. Decisión del fundador: una respuesta válida sin ellos se da por completa; si vinieran, se sigue comprobando `numberReturned < numberMatched` (anotado en la procedencia de cada consulta, `completitud`). |
+| ¿Alguna tesela sale truncada? | No se observa: los 783 edificios de la tesela del casco son exactamente los mismos `gml:id` que la unión de sus cuatro cuartos de 450 m. |
+| Mayor número de elementos de las teselas de Colmenar de Oreja (28043) por capa (se cuenta en la caché, porque no hay `numberMatched`) | pendiente |
+| El nombre local real de cada elemento | `bu-ext2d:Building`, `bu-ext2d:OtherConstruction` y `bu-ext2d:BuildingPart`: `CONSTRUCTION_TYPENAMES` es correcto. |
+| En una tesela urbana (casco de Colmenar), ¿todo `bu:BuildingPart` cae dentro de la huella de algún `bu:Building`? | **No siempre.** De 2.450 partes, 65 tienen más de 0,5 m² fuera de toda huella de edificio: 35 solo bajo rasante (sobre = 0, bajo = 1; 1.219 m²), una con 0/0 (244 m²) y **28 con plantas sobre rasante**, que sobresalen 361 m² en total, hasta unos 8 m. Decisión del fundador: se piden también las partes y cuentan las que tienen `numberOfFloorsAboveGround` > 0 (una petición más por tesela, unos 6 MB en el casco). |
+| Resultado de CA7: trozos `si` y `no` del indicio público `70c67d8a76453f80` | pendiente |
+
+Si alguna tesela sale truncada en el casco, sus trozos quedan `sin_datos` (nunca `no`) y se abre una historia aparte para partirla; la rejilla no cambia aquí, porque sus claves de caché son las de #37.

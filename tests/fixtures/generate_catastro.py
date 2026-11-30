@@ -836,6 +836,7 @@ ZONA_CENTINELA = "CENTINELA-414"
 class SyntheticConstruction:
     reference: str
     rings: tuple[Ring, ...]
+    floors_above_ground: int | None = None  # solo en `BuildingPart`; None = sin el elemento
 
 
 ZONA_E1 = SyntheticConstruction(
@@ -861,8 +862,25 @@ ZONA_O2 = SyntheticConstruction(
     "9900305ZZ0000S", (rectangle(450520.0, 4435905.0, 450580.0, 4435915.0),)
 )
 """Dos otras construcciones a 5 m del segundo indicio: dos rachas de ≈ 77 m separadas ≈ 43 m."""
+ZONA_P1 = SyntheticConstruction(
+    "9900301ZZ0000S-1", (rectangle(450420.0, 4435607.0, 450530.0, 4435618.0),), 2
+)
+"""Parte con plantas sobre rasante, dentro de la huella de E1: cuenta, sin cambiar nada."""
+ZONA_P2 = SyntheticConstruction(
+    "9900306ZZ0000S-1", (rectangle(450600.0, 4435905.0, 450720.0, 4435915.0),), 0
+)
+"""Parte de solo sótano a 5 m del segundo indicio, junto a O2: si contara, uniría las rachas
+cortas en una de más de 100 m; como no tiene plantas sobre rasante, se ignora."""
+ZONA_P3 = SyntheticConstruction(
+    "9900301ZZ0000S-2", (rectangle(450440.0, 4435609.0, 450460.0, 4435615.0),)
+)
+"""Parte sin `numberOfFloorsAboveGround`, dentro de E1: cuenta (sesgo hacia `si`)."""
 
-_BU_TILE_PREFIX = {"Building": "bu-ext2d", "OtherConstruction": "bu-ext2d"}
+_BU_TILE_PREFIX = {
+    "Building": "bu-ext2d",
+    "OtherConstruction": "bu-ext2d",
+    "BuildingPart": "bu-ext2d",
+}
 
 
 def _construction_member(local_name: str, item: SyntheticConstruction) -> list[str]:
@@ -891,6 +909,14 @@ def _construction_member(local_name: str, item: SyntheticConstruction) -> list[s
         "        </gml:Surface>",
         "      </bu-ext2d:geometry>",
         f'      <bu-ext2d:value uom="m2">{ZONA_CENTINELA}</bu-ext2d:value>',
+    ]
+    if item.floors_above_ground is not None:
+        lines += [
+            "      <bu-ext2d:numberOfFloorsAboveGround>"
+            f"{item.floors_above_ground}</bu-ext2d:numberOfFloorsAboveGround>",
+            "      <bu-ext2d:numberOfFloorsBelowGround>1</bu-ext2d:numberOfFloorsBelowGround>",
+        ]
+    lines += [
         f"    </{prefix}:{local_name}>",
         "  </wfs:member>",
     ]
@@ -901,16 +927,22 @@ def wfs_bu_tile_collection(
     local_name: str,
     items: Sequence[SyntheticConstruction],
     matched: int | None = None,
+    counters: bool = False,
 ) -> bytes:
-    """`GetFeature` de una tesela de `wfsBU.aspx` (WFS 2.0) con `numberMatched` y
-    `numberReturned`; `matched` mayor que los devueltos simula una respuesta truncada."""
+    """`GetFeature` de una tesela de `wfsBU.aspx` (WFS 2.0). Como el servicio real
+    (2026-11-30), sin `numberMatched` ni `numberReturned`, salvo con `counters`; `matched`
+    (implica `counters`) mayor que los devueltos simula una respuesta truncada."""
     returned = len(items)
+    counted = (
+        f'numberMatched="{returned if matched is None else matched}" numberReturned="{returned}" '
+        if counters or matched is not None
+        else ""
+    )
     lines = [
         '<?xml version="1.0" encoding="ISO-8859-1"?>',
         HEADER_COMMENT,
         f'<wfs:FeatureCollection xmlns:wfs="http://www.opengis.net/wfs/2.0" '
-        f'numberMatched="{returned if matched is None else matched}" '
-        f'numberReturned="{returned}" timeStamp="{_TIMESTAMP}" {_BU_NAMESPACES}>',
+        f'{counted}timeStamp="{_TIMESTAMP}" {_BU_NAMESPACES}>',
     ]
     for item in items:
         lines += _construction_member(local_name, item)
@@ -920,7 +952,7 @@ def wfs_bu_tile_collection(
 
 def _construction_limit_exception() -> bytes:
     """`ExceptionReport` de bbox demasiado grande con el texto de las parcelas («out of
-    limits»); el de `wfsBU.aspx` está por comprobar en local (CA8 de #414)."""
+    limits»), el mismo que devuelve `wfsBU.aspx` (comprobado el 2026-11-30)."""
     lines = [
         '<?xml version=\'1.0\' encoding="ISO-8859-1" standalone="no"?>',
         HEADER_COMMENT,
@@ -985,6 +1017,12 @@ FIXTURES: Mapping[str, Callable[[], bytes]] = {
     "wfsBU_zona_edificios_tesela_b.xml": lambda: wfs_bu_tile_collection("Building", (ZONA_E2,)),
     "wfsBU_zona_otras_tesela_a.xml": lambda: wfs_bu_tile_collection(
         "OtherConstruction", (ZONA_O1, ZONA_O2)
+    ),
+    "wfsBU_zona_partes_tesela_a.xml": lambda: wfs_bu_tile_collection(
+        "BuildingPart", (ZONA_P1, ZONA_P2, ZONA_P3)
+    ),
+    "wfsBU_zona_con_contadores.xml": lambda: wfs_bu_tile_collection(
+        "Building", (ZONA_E1, ZONA_E2, ZONA_E3), counters=True
     ),
     "wfsBU_zona_vacia.xml": lambda: wfs_bu_tile_collection("OtherConstruction", ()),
     "wfsBU_zona_truncada.xml": lambda: wfs_bu_tile_collection("Building", (ZONA_E2,), matched=3),

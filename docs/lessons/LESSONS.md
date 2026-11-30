@@ -1327,6 +1327,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (tests que necesitan los dos informes de discrepancias).
 - **Lección**: reincidencia con la numeración de ADR (#212, #239, #292, #354, #391): al empezar, el siguiente libre era el 0083; una PR abierta mientras se implementaba (#432) lo cogió. Vuelve a mirar `gh pr list --state open --json number,files` justo antes de crear el fichero y de escribir el número en el código, no solo al principio.
   - **Aplica a**: implementación.
+- **Lección**: `wfsBU.aspx` (edificios de Catastro) **no** devuelve `numberMatched` ni `numberReturned`, aunque el WFS de parcelas sí. Exigirlos por analogía con los adapters hermanos dejó en la primera pasada real todas las teselas `sin_datos` y nada en la caché (`CachedRawFetcher` no guarda lo que `validate` rechaza). Una comprobación de completitud copiada de otro servicio se marca como supuesto en la fixture sintética y se verifica con la primera respuesta real antes de hacerla obligatoria; su límite real es de área (excepción «out of limits»).
+  - **Aplica a**: implementación y arquitecto (adapters de servicios nuevos o capas nuevas de un servicio ya conocido).
+- **Lección**: no supongas que una subdivisión cae dentro de su padre: en el casco de Colmenar, 28 `bu:BuildingPart` con plantas sobre rasante sobresalían hasta 8 m de la huella de su `bu:Building`. Si una medida de distancia depende de esa suposición, compruébala con datos reales antes de omitir la capa hija.
+  - **Aplica a**: arquitecto e implementación.
+
 ## [2026-11-30] Historia #404 — Vías unidas por CD_VP
 
 - **Lección**: para probar por el comando los casos de «todo o nada» que dependen de datos de la caché cruda (un `CD_VP` sin forma, una licencia distinta, datos de la IDEM que no casan) no hace falta fabricar XML: basta sustituir con `monkeypatch` la única función del composition root que construye las capas (`cli.build_municipal_layers`) por otra que devuelve las capas reales con un campo cambiado (`dataclasses.replace`). Los casos de «lo publicado no corresponde» sí se prueban editando el GeoJSON publicado en una copia del directorio.

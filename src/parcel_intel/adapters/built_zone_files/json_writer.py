@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 
 from parcel_intel.domain.built_zone import (
+    BUILT_ZONE_COMPLETENESS_NOTE,
     BUILT_ZONE_DISTANCE_M,
     BUILT_ZONE_MIN_RUN_M,
     BUILT_ZONE_STEP_M,
@@ -38,6 +39,7 @@ def _provenance(provenance: Provenance) -> dict[str, object]:
         "fecha_descarga": provenance.retrieved_at.isoformat(),
         "licencia": provenance.license,
         "redistribucion": provenance.redistribution.value,
+        "completitud": BUILT_ZONE_COMPLETENESS_NOTE,
     }
 
 

@@ -6,6 +6,7 @@ from pathlib import Path
 
 from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter, report_to_json_text
 from parcel_intel.domain.built_zone import (
+    BUILT_ZONE_COMPLETENESS_NOTE,
     BuiltZoneAssessment,
     MunicipalBuiltZoneReport,
     StretchBuiltZone,
@@ -56,6 +57,7 @@ def test_formato_cerrado_y_redondeo(tmp_path: Path) -> None:
             "fecha_descarga": "2026-11-30",
             "licencia": "INSPIRE",
             "redistribucion": "solo_uso_interno",
+            "completitud": BUILT_ZONE_COMPLETENESS_NOTE,
         }
     ]
     first, _second, third = data["trozos"]

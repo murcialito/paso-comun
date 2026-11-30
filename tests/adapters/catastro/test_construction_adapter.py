@@ -27,8 +27,12 @@ def _xml(name: str) -> bytes:
 
 
 class _Http:
-    def __init__(self, building: bytes, other: bytes) -> None:
-        self._by_type = {"bu:Building": building, "bu:OtherConstruction": other}
+    def __init__(self, building: bytes, other: bytes, parts: bytes | None = None) -> None:
+        self._by_type = {
+            "bu:Building": building,
+            "bu:OtherConstruction": other,
+            "bu:BuildingPart": _xml("wfsBU_zona_vacia.xml") if parts is None else parts,
+        }
         self.calls: list[tuple[str, str]] = []
 
     def __call__(self, url: str, params: dict[str, str]) -> bytes:
@@ -42,7 +46,11 @@ def _adapter(tmp_path: Path, http: _Http) -> CatastroConstructionAdapter:
 
 
 def _ok_http() -> _Http:
-    return _Http(_xml("wfsBU_zona_edificios_tesela_a.xml"), _xml("wfsBU_zona_otras_tesela_a.xml"))
+    return _Http(
+        _xml("wfsBU_zona_edificios_tesela_a.xml"),
+        _xml("wfsBU_zona_otras_tesela_a.xml"),
+        _xml("wfsBU_zona_partes_tesela_a.xml"),
+    )
 
 
 def test_pide_edificios_y_otras_construcciones_y_las_clasifica(tmp_path: Path) -> None:
@@ -51,14 +59,19 @@ def test_pide_edificios_y_otras_construcciones_y_las_clasifica(tmp_path: Path) -
     assert http.calls == [
         (WFS_BUILDING_URL, "bu:Building"),
         (WFS_BUILDING_URL, "bu:OtherConstruction"),
+        (WFS_BUILDING_URL, "bu:BuildingPart"),
     ]
-    assert [f.kind for f in result.footprints] == ["edificio"] * 3 + ["otra_construccion"] * 2
+    # De las tres partes, la de solo sótano (P2) no cuenta.
+    assert [f.kind for f in result.footprints] == (
+        ["edificio"] * 3 + ["otra_construccion"] * 2 + ["parte_edificio"] * 2
+    )
     # El edificio de dos cuerpos conserva los dos anillos (lección 0001).
-    assert [len(f.geometry.rings) for f in result.footprints] == [1, 1, 2, 1, 1]
+    assert [len(f.geometry.rings) for f in result.footprints] == [1, 1, 2, 1, 1, 1, 1]
     assert all(f.geometry.srid == 25830 for f in result.footprints)
     assert [p.source for p in result.provenance] == [
         "catastro_wfs_bu_edificios",
         "catastro_wfs_bu_otras_construcciones",
+        "catastro_wfs_bu_partes_edificio",
     ]
     for provenance in result.provenance:
         assert provenance.url.startswith(WFS_BUILDING_URL + "?")
@@ -71,14 +84,20 @@ def test_tesela_vacia_trae_procedencia(tmp_path: Path) -> None:
     empty = _xml("wfsBU_zona_vacia.xml")
     result = _adapter(tmp_path, _Http(empty, empty)).get_constructions_in_bbox(BBOX)
     assert result.footprints == ()
-    assert len(result.provenance) == 2
+    assert len(result.provenance) == 3
 
 
 def test_el_parser_solo_lee_los_anillos(tmp_path: Path) -> None:
     """Lista blanca (lección de #220): ni `gml:id`, ni referencia, ni atributos."""
-    raw = parse_wfs_construction_collection(_xml("wfsBU_zona_edificios_tesela_a.xml"), "Building")
+    raw = parse_wfs_construction_collection(_xml("wfsBU_zona_con_contadores.xml"), "Building")
     assert raw["number_matched"] == raw["number_returned"] == 3
-    assert all(set(item) == {"rings"} for item in raw["constructions"])
+    assert all(set(item) == {"rings", "floors_above_ground"} for item in raw["constructions"])
+    # Las plantas solo se leen en las partes de edificio.
+    assert all(item["floors_above_ground"] is None for item in raw["constructions"])
+    parts = parse_wfs_construction_collection(
+        _xml("wfsBU_zona_partes_tesela_a.xml"), "BuildingPart"
+    )
+    assert [item["floors_above_ground"] for item in parts["constructions"]] == [2, 0, None]
     result = _adapter(tmp_path, _ok_http()).get_constructions_in_bbox(BBOX)
     text = repr(result)
     for sentinel in (
@@ -133,7 +152,30 @@ def test_una_capa_que_falla_tumba_la_tesela(tmp_path: Path) -> None:
         _adapter(tmp_path, http).get_constructions_in_bbox(BBOX)
 
 
-def test_respuesta_sin_contadores_es_error(tmp_path: Path) -> None:
-    xml = _xml("wfsBU_zona_vacia.xml").replace(b'numberMatched="0" ', b"")
-    with pytest.raises(CadastralServiceError, match="numberMatched"):
-        _adapter(tmp_path, _Http(xml, xml)).get_constructions_in_bbox(BBOX)
+def test_respuesta_sin_contadores_se_da_por_completa(tmp_path: Path) -> None:
+    """`wfsBU.aspx` no trae `numberMatched`/`numberReturned` (2026-11-30): una respuesta
+    válida sin ellos se acepta y se cachea (decisión del fundador en la PR de #414)."""
+    raw = parse_wfs_construction_collection(_xml("wfsBU_zona_edificios_tesela_a.xml"), "Building")
+    assert (raw["number_matched"], raw["number_returned"]) == (None, None)
+    result = _adapter(tmp_path, _ok_http()).get_constructions_in_bbox(BBOX)
+    assert len(result.footprints) == 7
+    assert len(list(tmp_path.rglob("*.json"))) == 3
+
+
+def test_con_contadores_completos_tambien_vale(tmp_path: Path) -> None:
+    http = _Http(_xml("wfsBU_zona_con_contadores.xml"), _xml("wfsBU_zona_vacia.xml"))
+    result = _adapter(tmp_path, http).get_constructions_in_bbox(BBOX)
+    assert [f.kind for f in result.footprints] == ["edificio"] * 3
+
+
+def test_parte_de_solo_sotano_no_cuenta_y_con_plantas_si(tmp_path: Path) -> None:
+    """Solo cuentan las `bu:BuildingPart` con plantas sobre rasante (decisión del fundador,
+    2026-11-30); una sin el dato cuenta (sesgo hacia `si`)."""
+    empty = _xml("wfsBU_zona_vacia.xml")
+    http = _Http(empty, empty, _xml("wfsBU_zona_partes_tesela_a.xml"))
+    result = _adapter(tmp_path, http).get_constructions_in_bbox(BBOX)
+    bboxes = [f.geometry.rings[0] for f in result.footprints]
+    assert [f.kind for f in result.footprints] == ["parte_edificio"] * 2
+    xs = sorted({x for ring in bboxes for x, _y in ring})
+    # P1 (450420–450530) y P3 (450440–450460); P2 (450600–450720), de solo sótano, fuera.
+    assert min(xs) == 450420.0 and max(xs) == 450530.0

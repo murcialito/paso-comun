@@ -38,8 +38,20 @@ BUILT_ZONE_THRESHOLDS_NOTE = "valores iniciales no validados"
 """Los tres valores anteriores se revisan con el fundador sobre los casos reales; cambiar
 cualquiera sube la versión de `BUILT_ZONE_METHOD`."""
 
+BUILT_ZONE_COMPLETENESS_NOTE = (
+    "respuesta válida sin numberMatched/numberReturned se da por completa: el límite del"
+    " servicio es de área y se detecta por su excepción; si trae los contadores, se"
+    " comprueba numberReturned < numberMatched"
+)
+"""Criterio de completitud de cada consulta de construcciones: `wfsBU.aspx` no devuelve los
+contadores (primera ejecución real, 2026-11-30; decisión del fundador en la PR de #414). Se
+anota en la procedencia de cada consulta del informe interno."""
+
 BuiltZoneMark = Literal["si", "no", "sin_datos"]
-ConstructionKind = Literal["edificio", "otra_construccion"]
+ConstructionKind = Literal["edificio", "otra_construccion", "parte_edificio"]
+"""`parte_edificio`: `bu:BuildingPart` con plantas sobre rasante (las de solo sótano no se
+cuentan); algunas sobresalen de la huella de su `bu:Building` (decisión del fundador,
+2026-11-30)."""
 
 _METRIC_SRID = 25830
 _RECORD_ID_RE = re.compile(r"[0-9a-f]{16}")

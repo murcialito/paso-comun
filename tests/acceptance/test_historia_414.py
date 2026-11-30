@@ -29,6 +29,7 @@ from parcel_intel.adapters.raw_cache.cache import HttpGet, canonical_url
 from parcel_intel.application.assess_built_zones import AssessBuiltZonesUseCase
 from parcel_intel.cli import main
 from parcel_intel.domain.built_zone import (
+    BUILT_ZONE_COMPLETENESS_NOTE,
     BUILT_ZONE_DISTANCE_M,
     BUILT_ZONE_METHOD,
     BUILT_ZONE_MIN_RUN_M,
@@ -182,6 +183,9 @@ def _fixture(name: str) -> bytes:
     return (CATASTRO_FIXTURES / name).read_bytes()
 
 
+CONSTRUCTION_TYPES = ("bu:Building", "bu:OtherConstruction", "bu:BuildingPart")
+
+
 def _bbox(params: dict[str, str]) -> BBox:
     values = [float(v) for v in params["bbox"].split(",")[:4]]
     return (values[0], values[1], values[2], values[3])
@@ -195,8 +199,11 @@ class CatastroHttp:
         self.responses = {
             (TILE_A, "bu:Building"): "wfsBU_zona_edificios_tesela_a.xml",
             (TILE_A, "bu:OtherConstruction"): "wfsBU_zona_otras_tesela_a.xml",
+            # Con una parte de solo sótano junto a I2: no cuenta (decisión del fundador).
+            (TILE_A, "bu:BuildingPart"): "wfsBU_zona_partes_tesela_a.xml",
             (TILE_B, "bu:Building"): tile_b_buildings,
             (TILE_B, "bu:OtherConstruction"): "wfsBU_zona_vacia.xml",
+            (TILE_B, "bu:BuildingPart"): "wfsBU_zona_vacia.xml",
         }
         self.calls: list[tuple[BBox, str]] = []
 
@@ -525,7 +532,14 @@ def test_ca6_determinista_sin_llm_y_umbrales_en_la_procedencia(
         "nota": "valores iniciales no validados",
     }
     fuentes = {p["fuente"] for p in data["procedencia_construcciones"]}
-    assert fuentes == {"catastro_wfs_bu_edificios", "catastro_wfs_bu_otras_construcciones"}
+    assert fuentes == {
+        "catastro_wfs_bu_edificios",
+        "catastro_wfs_bu_otras_construcciones",
+        "catastro_wfs_bu_partes_edificio",
+    }
+    assert all(
+        p["completitud"] == BUILT_ZONE_COMPLETENESS_NOTE for p in data["procedencia_construcciones"]
+    )
     assert all(
         p["redistribucion"] == "solo_uso_interno" for p in data["procedencia_construcciones"]
     )
@@ -728,8 +742,7 @@ def test_ca12_solo_las_teselas_de_la_rejilla_que_tocan_los_trozos(
     http = CatastroHttp()
     report = warm(tmp_path, http)
     assert sorted(http.calls) == sorted(
-        [(TILE_A, "bu:Building"), (TILE_A, "bu:OtherConstruction")]
-        + [(TILE_B, "bu:Building"), (TILE_B, "bu:OtherConstruction")]
+        [(tile, t) for tile in (TILE_A, TILE_B) for t in CONSTRUCTION_TYPES]
     )
     assert report.tiles_requested == 2
     # Las teselas son las de la rejilla de #37 sobre el límite del IGN.
@@ -748,7 +761,7 @@ def test_ca12_solo_las_teselas_de_la_rejilla_que_tocan_los_trozos(
     expected = {
         canonical_url(WFS_BUILDING_URL, wfs_getfeature_params(type_name, tile))
         for tile in (TILE_A, TILE_B)
-        for type_name in ("bu:Building", "bu:OtherConstruction")
+        for type_name in CONSTRUCTION_TYPES
     }
     assert cached == expected
     urls = {p.url for p in report.construction_provenance}
