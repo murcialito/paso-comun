@@ -75,7 +75,8 @@ def test_ca2_lector_rechaza_lo_que_no_es_jpeg_ni_png_sin_repetir_el_contenido(
     comparacion.write_cache(tmp_path, contents)
     image = _first_image(comparison, "1975")
     other = _rewrite_body(image, tmp_path, b"<html>error del servicio</html>")
-    with pytest.raises(ComparisonImageUnavailableError, match="no es una imagen JPEG ni PNG") as info:
+    motivo = "no es una imagen JPEG ni PNG"
+    with pytest.raises(ComparisonImageUnavailableError, match=motivo) as info:
         CachedComparisonImageReader(tmp_path).get_bytes(other)
     assert "error del servicio" not in str(info.value)
 
@@ -112,9 +113,7 @@ def test_ca4_la_serie_declara_el_mime_segun_la_firma_de_cada_imagen() -> None:
             expected = "image/png" if image.content.startswith(PNG_SIGNATURE) else "image/jpeg"
             assert image.mime_type == expected
     assert seen == sum(len(w.images) for w in comparison.windows)
-    png_count = sum(
-        1 for w in series.windows for i in w.images if i.mime_type == "image/png"
-    )
+    png_count = sum(1 for w in series.windows for i in w.images if i.mime_type == "image/png")
     assert png_count == len(PNG_SLOTS) * len(comparison.windows)
 
 
