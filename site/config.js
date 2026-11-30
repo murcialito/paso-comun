@@ -4,6 +4,15 @@
 // (tests/acceptance/test_historia_85.py, CA4) los compara con `NOTICE`: si uno cambia sin el
 // otro, CI falla. No se generan para no necesitar un paso de compilación ni un `.json` más.
 
+// Historia #369: interruptor de los avisos con foto. APAGADO hasta que exista la asociación
+// responsable del tratamiento (docs/asociacion.md). Se enciende solo con una PR que cumpla CA10.
+export const AVISOS_ABIERTOS = false;
+
+// Marca de validación del fundador de `CONFIG.avisos.textos`: `null` hasta que los valide; luego
+// `Object.freeze({ fecha: "AAAA-MM-DD", comentario: "<enlace al comentario de la issue>",
+// sha256: "<huella>" })`.
+export const AVISOS_TEXTOS_VALIDACION = null;
+
 export const CONFIG = Object.freeze({
   // Índice de municipios publicado por `publicar-capas` (#84). Rutas relativas al sitio.
   indice: "datos/indice.json",
@@ -176,6 +185,104 @@ export const CONFIG = Object.freeze({
       orden: 50,
     }),
   ]),
+
+  // Historia #369 (ADR 0058, ADR 0077 y el ADR de #369): formulario de avisos con foto. Detrás del
+  // interruptor `AVISOS_ABIERTOS` (abajo), apagado hasta que exista la asociación responsable.
+  // Encenderlo exige una PR con `receptor` (el Worker de #368), `sitekey` de Turnstile,
+  // `responsable`, `informacionCompleta` (ruta de una página de `site/`) y la marca de validación
+  // del fundador de `textos` (`AVISOS_TEXTOS_VALIDACION`); un test lo comprueba (CA10).
+  avisos: Object.freeze({
+    receptor: null,
+    sitekey: null,
+    // Script de Turnstile: debe cargarse de su origen, sin proxy ni caché (ADR de #369). Solo se
+    // inserta al abrir el formulario por primera vez con el interruptor encendido.
+    scriptTurnstile: "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit",
+    accionTurnstile: "aviso",
+    responsable: null,
+    informacionCompleta: null,
+    // Plantillas públicas y nombres de mes: copia LITERAL de `domain/notice.py` (`PUBLIC_TEMPLATES`,
+    // `MONTH_NAMES`; validadas en el ADR 0058). Un test las compara (CA12).
+    plantillas: Object.freeze({
+      confirma:
+        "Aviso ciudadano ({mes_anyo}): quien lo envía indica que en su visita no se podía pasar por este tramo. Es un indicio más que hay que verificar; no es un dictamen.",
+      desmiente:
+        "Aviso ciudadano ({mes_anyo}): quien lo envía indica que en su visita el camino se podía recorrer por este tramo. El indicio puede no corresponder a un corte; hay que verificarlo.",
+      no_concluyente:
+        "Aviso ciudadano ({mes_anyo}): la visita no permitió saber si se puede pasar por este tramo. Hace falta verificarlo sobre el terreno.",
+    }),
+    meses: Object.freeze([
+      "enero",
+      "febrero",
+      "marzo",
+      "abril",
+      "mayo",
+      "junio",
+      "julio",
+      "agosto",
+      "septiembre",
+      "octubre",
+      "noviembre",
+      "diciembre",
+    ]),
+    // Textos del formulario: BORRADOR pendiente de validación del fundador (diseño de #369). Su
+    // huella (sha256 del JSON con claves ordenadas, sin espacios y sin escapar lo no ASCII) va en
+    // `AVISOS_TEXTOS_VALIDACION` al validarlos; cambiar uno exige validarlos otra vez.
+    textos: Object.freeze({
+      boton: "Enviar un aviso",
+      titulo: "Aviso sobre este tramo",
+      introduccion:
+        "Cuéntanos qué viste en tu visita. Un aviso no es un dictamen ni una acusación contra nadie: es información para verificar el tramo. Nada se publica sin que lo revise una persona.",
+      sentidoLeyenda: "¿Qué viste?",
+      // En el orden en que se muestran.
+      sentidos: Object.freeze({
+        desmiente: "Se podía pasar",
+        confirma: "No se podía pasar",
+        no_concluyente: "No pude saberlo",
+      }),
+      plantillaPrevia: "Si se publica, se leerá así:",
+      mesEtiqueta: "Mes de la visita",
+      fotosEtiqueta: "Fotos del tramo (1 o 2)",
+      fotosAyuda:
+        "Antes de enviarlas, el navegador las reduce y les quita la ubicación, la fecha y los datos del dispositivo. Evita que salgan personas, matrículas o carteles con nombres.",
+      fotoAlt: "Foto {n}, ya preparada para el envío",
+      quitarFoto: "Quitar la foto {n}",
+      preparandoFoto: "Preparando la foto…",
+      fotoNoPreparada: "No se ha podido preparar esta foto. Prueba con otra.",
+      puntoMarcar: "Marcar un punto en el mapa (opcional)",
+      puntoQuitar: "Quitar el punto",
+      puntoInstrucciones: "Pulsa sobre el tramo en el mapa. Con Escape se cancela.",
+      puntoMarcado: "Punto marcado en el mapa.",
+      puntoFuera: "Marca el punto sobre el tramo.",
+      correoEtiqueta: "Correo (opcional)",
+      correoAyuda: "Solo para preguntarte por este aviso y decirte qué se decidió. Nunca se publica.",
+      edad: "Tengo 14 años o más.",
+      cesion:
+        "Si se publica, la foto se cede con licencia CC0 (dominio público) y no lleva tu nombre: figura como «aviso ciudadano».",
+      // `{responsable}` y `{enlace}` (enlace a `informacionCompleta` con el texto `capasEnlace`).
+      capasResumen:
+        "Responsable: {responsable}. Finalidad: revisar tu aviso y, si se aprueba, publicar la foto (con caras y matrículas tapadas) y el texto de arriba junto al tramo. Derechos: puedes acceder, rectificar, suprimir, limitar u oponerte y pedir la portabilidad (art. 15 a 22 del RGPD); con tu código de aviso puedes pedir el borrado sin dar más datos. Información completa: {enlace}.",
+      capasEnlace: "cómo tratamos tus datos",
+      capasMas: "Dónde se guardan tus datos y cuánto tiempo",
+      capasDetalle:
+        "Los avisos se reciben y guardan en Cloudflare, en servidores de la Unión Europea; al abrir este formulario se carga su verificación contra abusos (Turnstile). Plazos: una foto sin revisar se borra a los 3 meses; una rechazada, en 7 días; la publicada sigue mientras el tramo esté publicado o hasta que pidas retirarla; el punto se borra al decidir el aviso; el correo, 30 días después de la decisión y nunca más de 120 días después del envío. También puedes reclamar ante la Agencia Española de Protección de Datos.",
+      enviar: "Enviar",
+      volver: "Volver a la ficha",
+      enviando: "Enviando el aviso…",
+      noDisponible: "El envío no está disponible ahora mismo. Puedes intentarlo más tarde.",
+      erroresResumen: "Revisa estos campos:",
+      errorSentido: "Elige qué viste en tu visita.",
+      errorMes: "Elige el mes de la visita.",
+      errorFotos: "Añade una o dos fotos.",
+      errorCorreo: "Escribe un correo válido o deja el campo vacío.",
+      errorEdad: "Para enviar un aviso tienes que tener 14 años o más.",
+      exitoTitulo: "Aviso recibido",
+      // `{codigo}` es el código que devuelve el receptor; no se guarda en el navegador.
+      exito:
+        "Aviso recibido. Tu código es {codigo}. Guárdalo: con él puedes pedir que se borre tu aviso, sin dar más datos. Nada se publica sin que lo revise una persona. Este código no se guarda en este dispositivo.",
+      copiarCodigo: "Copiar el código",
+      codigoCopiado: "Código copiado",
+    }),
+  }),
 
   textos: Object.freeze({
     sinIndicios: "sin indicios publicados",

@@ -1,11 +1,26 @@
 // Composición del visor (historia #85, ADR 0037; rediseño #185, ADR 0051): único sitio que junta
 // `document`, `fetch`, `location`, mapa.js, controlador.js, vista.js, enlace.js y config.js.
+// Historia #369: también el formulario de avisos (avisos.js y vista-avisos.js), el lienzo que
+// recodifica las fotos y Turnstile, todo detrás de `AVISOS_ABIERTOS` (apagado).
 
-import { CONFIG } from "./config.js";
+import {
+  avisable,
+  construirAviso,
+  interpretarRespuesta,
+  mesesDeVisita,
+  prepararFoto,
+  puntoAdmitido,
+  redondearPunto,
+  validarFormulario,
+  CONTRATO_VISOR,
+  TOLERANCIA_PUNTO_M,
+} from "./avisos.js";
+import { AVISOS_ABIERTOS, CONFIG } from "./config.js";
 import { crearControlador } from "./controlador.js";
 import { escribirEnlace, leerEnlace } from "./enlace.js";
 import { temaDe } from "./estilos-capas.js";
 import { crearMapa } from "./mapa.js";
+import { crearFormularioAviso } from "./vista-avisos.js";
 import { crearVista } from "./vista.js";
 
 async function cargarJson(ruta) {
@@ -44,8 +59,9 @@ function relleno() {
   };
 }
 
-const vista = crearVista(document, CONFIG.textos);
+const vista = crearVista(document, { ...CONFIG.textos, enviarAviso: CONFIG.avisos.textos.boton });
 let controlador = null;
+let avisos = null; // formulario de avisos, solo con el interruptor encendido
 const mapa = crearMapa(document.getElementById("mapa"), {
   fondos: CONFIG.fondos,
   fondoInicial: CONFIG.fondoInicial,
@@ -63,6 +79,11 @@ controlador = crearControlador({
   cargarJson,
   vista,
   config: CONFIG,
+  avisos: {
+    abiertos: AVISOS_ABIERTOS,
+    avisable,
+    alCambiarFicha: () => avisos?.descartar(),
+  },
   // El enlace se reescribe sin añadir entradas al historial.
   alCambiarEnlace: (estado) => {
     const busqueda = escribirEnlace(estado);
@@ -97,6 +118,7 @@ vista.conectar({
       vista.avisar(location.href);
     }
   },
+  alAvisar: () => avisos?.abrir(),
 });
 entrada.addEventListener("input", sugerir);
 entrada.addEventListener("focus", sugerir);
@@ -132,9 +154,344 @@ ampliar.addEventListener("click", () => {
   vista.ampliarFicha(ampliar.getAttribute("aria-expanded") !== "true");
 });
 document.addEventListener("keydown", (evento) => {
-  if (evento.key === "Escape" && document.body.dataset.ficha === "abierta") {
-    controlador.cerrarFicha();
-  }
+  if (evento.key !== "Escape") return;
+  if (avisos?.cancelarPunto()) return; // Escape primero cancela el modo punto
+  if (document.body.dataset.ficha === "abierta") controlador.cerrarFicha();
 });
+
+// --- avisos con foto (historia #369) -----------------------------------------------------
+// Solo con `AVISOS_ABIERTOS`: con el interruptor apagado no se crea el formulario, no se pinta el
+// botón (el controlador no marca nada como avisable) y no se pide nada a Cloudflare.
+
+// Lee los bytes de la SALIDA del lienzo. Es el único sitio que lee bytes de un Blob: el fichero
+// original de la foto nunca se lee, solo entra al decodificador del navegador.
+async function leerSalidaCanvas(blob) {
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
+// Entorno real de `prepararFoto`: un HTMLImageElement decodifica (y aplica la orientación EXIF,
+// `image-orientation: from-image`) y un lienzo dibuja a la medida y codifica en JPEG.
+const entornoFoto = Object.freeze({
+  async decodificar(original) {
+    const enlace = URL.createObjectURL(original);
+    const imagen = new Image();
+    imagen.decoding = "async";
+    try {
+      imagen.src = enlace;
+      await imagen.decode();
+    } finally {
+      URL.revokeObjectURL(enlace);
+    }
+    return {
+      ancho: imagen.naturalWidth,
+      alto: imagen.naturalHeight,
+      dibujable: imagen,
+      liberar: () => imagen.removeAttribute("src"),
+    };
+  },
+  async codificar(imagen, ancho, alto, calidad) {
+    const lienzo = document.createElement("canvas");
+    lienzo.width = ancho;
+    lienzo.height = alto;
+    const contexto = lienzo.getContext("2d");
+    if (!contexto) throw new Error("sin lienzo");
+    contexto.fillStyle = "white"; // un PNG con transparencia no sale negro
+    contexto.fillRect(0, 0, ancho, alto);
+    contexto.imageSmoothingQuality = "high";
+    contexto.drawImage(imagen, 0, 0, ancho, alto);
+    const blob = await new Promise((resolver, rechazar) => {
+      lienzo.toBlob((b) => (b ? resolver(b) : rechazar(new Error("sin JPEG"))), "image/jpeg", calidad);
+    });
+    lienzo.width = 0;
+    lienzo.height = 0;
+    return await leerSalidaCanvas(blob);
+  },
+});
+
+function montarAvisos() {
+  const cfg = CONFIG.avisos;
+  const textos = cfg.textos;
+  const ESPERA_MS = 30_000;
+  let destino = null; // {municipio, capa, trailId, geometria} del formulario abierto
+  let fotos = []; // [{bytes, enlace}] ya preparadas
+  let punto = null;
+  let enviando = false;
+  let verificacion = null; // {api, widget, pendiente}
+  let script = null; // promesa de la carga de Turnstile
+
+  const formulario = crearFormularioAviso(document, textos, {
+    alElegirFotos: elegirFotos,
+    alQuitarFoto: quitarFoto,
+    alPedirPunto: pedirPunto,
+    alQuitarPunto: () => ponerPunto(null),
+    alEnviar: enviar,
+    alVolver: volver,
+    alCopiarCodigo: async (codigo) => {
+      try {
+        await navigator.clipboard.writeText(codigo);
+        vista.avisar(textos.codigoCopiado);
+      } catch {
+        // Sin portapapeles: el código sigue a la vista para copiarlo a mano.
+      }
+    },
+  });
+
+  // Turnstile: el script se inserta la primera vez que se abre el formulario, nunca al cargar.
+  function cargarTurnstile() {
+    if (script !== null) return script;
+    const carga = new Promise((resolver, rechazar) => {
+      const etiqueta = document.createElement("script");
+      etiqueta.src = cfg.scriptTurnstile;
+      etiqueta.async = true;
+      etiqueta.addEventListener("load", () => {
+        if (globalThis.turnstile) resolver(globalThis.turnstile);
+        else rechazar(new Error("Turnstile sin cargar"));
+      });
+      etiqueta.addEventListener("error", () => rechazar(new Error("Turnstile sin cargar")));
+      document.head.appendChild(etiqueta);
+    });
+    // Si falla, el siguiente intento lo vuelve a pedir.
+    carga.catch(() => {
+      if (script === carga) script = null;
+    });
+    script = carga;
+    return carga;
+  }
+
+  async function prepararVerificacion() {
+    const contenedor = formulario.contenedorVerificacion();
+    if (contenedor === null) return;
+    const api = await cargarTurnstile();
+    if (formulario.contenedorVerificacion() !== contenedor) return; // se cerró mientras cargaba
+    const estado = { api, widget: null, pendiente: null };
+    const terminar = (token, fallo) => {
+      const pendiente = estado.pendiente;
+      estado.pendiente = null;
+      if (pendiente && fallo) pendiente.rechazar(fallo);
+      else if (pendiente) pendiente.resolver(token);
+    };
+    estado.widget = api.render(contenedor, {
+      sitekey: cfg.sitekey,
+      action: cfg.accionTurnstile,
+      execution: "execute",
+      appearance: "interaction-only",
+      language: "es",
+      "response-field": false,
+      callback: (token) => terminar(token, null),
+      "error-callback": () => terminar(null, new Error("verificación fallida")),
+      "expired-callback": () => api.reset(estado.widget),
+    });
+    verificacion = estado;
+  }
+
+  async function pedirToken() {
+    if (verificacion === null) await prepararVerificacion();
+    if (verificacion === null) throw new Error("sin verificación");
+    const estado = verificacion;
+    return await new Promise((resolver, rechazar) => {
+      estado.pendiente = { resolver, rechazar };
+      estado.api.execute(estado.widget);
+    });
+  }
+
+  function quitarVerificacion() {
+    if (verificacion !== null) {
+      try {
+        verificacion.api.remove(verificacion.widget);
+      } catch {
+        // El widget ya no existe.
+      }
+    }
+    verificacion = null;
+  }
+
+  function soltarFotos() {
+    for (const foto of fotos) URL.revokeObjectURL(foto.enlace);
+    fotos = [];
+  }
+
+  function pintarFotos() {
+    for (let i = 0; i < CONTRATO_VISOR.partes.foto_max; i += 1) {
+      formulario.ponerFoto(i, fotos[i]?.enlace ?? null);
+    }
+  }
+
+  async function elegirFotos(ficheros) {
+    const libres = CONTRATO_VISOR.partes.foto_max - fotos.length;
+    if (libres <= 0 || ficheros.length > libres) {
+      formulario.mostrarErrorFoto(textos.errorFotos);
+      return;
+    }
+    const abierto = destino;
+    for (const original of ficheros) {
+      formulario.ponerEstadoFotos(textos.preparandoFoto);
+      const preparada = await prepararFoto(original, entornoFoto);
+      if (destino !== abierto) return; // el formulario se cerró mientras se preparaba
+      formulario.ponerEstadoFotos("");
+      if (!preparada.ok) {
+        formulario.mostrarErrorFoto(textos.fotoNoPreparada);
+        continue;
+      }
+      const enlace = URL.createObjectURL(new Blob([preparada.bytes], { type: "image/jpeg" }));
+      fotos = [...fotos, { bytes: preparada.bytes, enlace }];
+      pintarFotos();
+    }
+  }
+
+  function quitarFoto(i) {
+    const foto = fotos[i];
+    if (!foto) return;
+    URL.revokeObjectURL(foto.enlace);
+    fotos = fotos.filter((_, k) => k !== i);
+    pintarFotos();
+  }
+
+  function ponerPunto(nuevo) {
+    punto = nuevo;
+    mapa.ponerMarcaPunto(nuevo);
+    formulario.ponerPunto(nuevo);
+  }
+
+  function pedirPunto() {
+    if (destino === null) return;
+    if (esMovil()) vista.ampliarFicha(false); // en móvil la hoja se pliega para ver el mapa
+    formulario.pidiendoPunto(true);
+    mapa.pedirPunto((lonlat) => {
+      formulario.pidiendoPunto(false);
+      if (destino === null) return;
+      const geometria = destino.geometria ?? mapa.geometriaDe(destino.capa, destino.trailId);
+      if (puntoAdmitido(lonlat, geometria, TOLERANCIA_PUNTO_M)) {
+        ponerPunto(redondearPunto(lonlat));
+      } else {
+        formulario.mostrarErrores([{ campo: "punto", texto: textos.puntoFuera }]);
+      }
+    });
+  }
+
+  async function enviar(valores) {
+    if (destino === null || enviando) return;
+    const resultado = validarFormulario({ ...valores, fotos: fotos.length, punto }, textos);
+    if (!resultado.ok) {
+      formulario.mostrarErrores(resultado.errores);
+      return;
+    }
+    formulario.mostrarErrores([]);
+    formulario.mostrarEnviando();
+    enviando = true;
+    const abierto = destino;
+    const control = new AbortController();
+    const reloj = setTimeout(() => control.abort(), ESPERA_MS);
+    let respuesta = { ok: false };
+    try {
+      const token = await Promise.race([
+        pedirToken(),
+        new Promise((_, rechazar) => {
+          control.signal.addEventListener("abort", () => rechazar(new Error("tiempo agotado")));
+        }),
+      ]);
+      const datos = new FormData();
+      datos.append(
+        "aviso",
+        construirAviso({
+          municipio: abierto.municipio,
+          capa: abierto.capa,
+          trailId: abierto.trailId,
+          sentido: valores.sentido,
+          mes: valores.mes_visita,
+          mayor14: valores.mayor_14,
+          correo: valores.correo,
+          punto,
+          turnstile: token,
+        }),
+      );
+      fotos.forEach((foto, i) => {
+        datos.append("foto", new Blob([foto.bytes], { type: "image/jpeg" }), `foto-${i + 1}.jpg`);
+      });
+      const r = await fetch(cfg.receptor, {
+        method: "POST",
+        body: datos,
+        mode: "cors",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        cache: "no-store",
+        signal: control.signal,
+      });
+      let cuerpo = null;
+      try {
+        cuerpo = await r.json();
+      } catch {
+        cuerpo = null;
+      }
+      respuesta = interpretarRespuesta(r.status, cuerpo);
+    } catch {
+      respuesta = { ok: false };
+    } finally {
+      clearTimeout(reloj);
+      enviando = false;
+      // El token es de un solo uso: el widget se reinicia tras cada intento.
+      try {
+        verificacion?.api.reset(verificacion.widget);
+      } catch {
+        verificacion = null;
+      }
+    }
+    if (destino !== abierto) return;
+    if (respuesta.ok) {
+      // Lo enviado se descarta; el código solo vive en la pantalla de éxito.
+      soltarFotos();
+      ponerPunto(null);
+      quitarVerificacion();
+      formulario.mostrarExito(respuesta.codigo);
+    } else {
+      formulario.mostrarNoDisponible();
+    }
+  }
+
+  // Limpia todo lo del formulario: fotos, punto, modo punto y widget.
+  function descartar() {
+    if (destino === null) return;
+    destino = null;
+    mapa.cancelarPunto();
+    soltarFotos();
+    punto = null;
+    mapa.ponerMarcaPunto(null);
+    quitarVerificacion();
+    formulario.cerrar();
+  }
+
+  function volver() {
+    descartar();
+    controlador.cerrarAviso();
+  }
+
+  function abrir() {
+    const elegido = controlador.abrirAviso();
+    if (elegido === null) return;
+    descartar();
+    destino = elegido;
+    formulario.mostrar({
+      meses: mesesDeVisita(new Date(), cfg.meses),
+      plantillas: cfg.plantillas,
+      nombresMes: cfg.meses,
+      responsable: cfg.responsable,
+      informacionCompleta: cfg.informacionCompleta,
+    });
+    // Si Turnstile no carga, el envío dirá «no disponible» (CA11).
+    prepararVerificacion().catch(() => {
+      verificacion = null;
+    });
+  }
+
+  function cancelarPunto() {
+    if (destino === null || !mapa.cancelarPunto()) return false;
+    formulario.pidiendoPunto(false);
+    return true;
+  }
+
+  return { abrir, descartar, cancelarPunto };
+}
+// --- fin de los avisos -------------------------------------------------------------------
+
+if (AVISOS_ABIERTOS) avisos = montarAvisos();
 
 controlador.iniciar(leerEnlace(location.search));

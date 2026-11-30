@@ -8,6 +8,7 @@ Historia #85 (ADR 0037): los módulos de `site/` se copian a un directorio tempo
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -16,6 +17,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from parcel_intel.domain.notice import MONTH_NAMES, PUBLIC_TEMPLATES
 from parcel_intel.domain.public_card import BANNED_WORDS
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
 
@@ -30,7 +32,20 @@ CANDIDATOS_DESAPARICION = (
     ROOT / "tests" / "fixtures" / "site" / "candidatos_desaparicion_28043.geojson"
 )
 DISENO = ROOT / "docs" / "design-system" / "site" / "js" / "estilos-capas.js"
-MODULOS = ("config.js", "controlador.js", "enlace.js", "estilos-capas.js", "mapa.js", "vista.js")
+MODULOS = (
+    "avisos.js",
+    "config.js",
+    "controlador.js",
+    "enlace.js",
+    "estilos-capas.js",
+    "mapa.js",
+    "vista-avisos.js",
+    "vista.js",
+)
+# Historia #369: el contrato y el inspector de JPEG del Worker, para la comprobación cruzada (CA12).
+WORKER_SRC = ROOT / "infra" / "avisos-worker" / "src"
+WORKER_MODULOS = ("contrato.js", "jpeg.js")
+AVISOS_FIXTURES = ROOT / "tests" / "fixtures" / "avisos"
 
 
 @dataclass(frozen=True)
@@ -53,11 +68,7 @@ def run_node_tests(pattern: str, workdir: Path) -> NodeResult:
         "No se encuentra `node` en el PATH: los tests del visor (historia #85) lo necesitan. "
         "En CI viene en la imagen ubuntu-latest; en local, instala Node >= 18."
     )
-    copia = workdir / "visor"
-    copia.mkdir(parents=True, exist_ok=True)
-    for nombre in MODULOS:
-        shutil.copyfile(SITE / nombre, copia / nombre)
-    (copia / "package.json").write_text(json.dumps({"type": "module"}), encoding="utf-8")
+    copia = copiar_visor(workdir)
     env = {
         **os.environ,
         "VISOR_DIR": str(copia),
@@ -75,6 +86,13 @@ def run_node_tests(pattern: str, workdir: Path) -> NodeResult:
         "VISOR_DISENO": str(DISENO),
         "VISOR_REFCAT_RE": CADASTRAL_REFERENCE_RE.pattern,
         "VISOR_BANNED_WORDS": json.dumps([w.lower() for w in BANNED_WORDS]),
+        # Historia #369: Worker copiado, plantillas y meses del dominio, JPEG de cámara sintéticos.
+        "VISOR_WORKER": str(copia / "worker"),
+        "VISOR_PLANTILLAS": json.dumps(
+            {s.value: texto for s, texto in PUBLIC_TEMPLATES.items()}, ensure_ascii=False
+        ),
+        "VISOR_MESES": json.dumps(list(MONTH_NAMES), ensure_ascii=False),
+        "VISOR_AVISOS_FIXTURES": str(AVISOS_FIXTURES),
     }
     proceso = subprocess.run(
         [
@@ -98,6 +116,101 @@ def run_node_tests(pattern: str, workdir: Path) -> NodeResult:
         passed=_count(salida, "pass"),
         failed=_count(salida, "fail"),
     )
+
+
+def copiar_visor(workdir: Path) -> Path:
+    """Copia los módulos del visor (y el contrato y el inspector del Worker, en `worker/`) a un
+    directorio con `package.json` `{"type": "module"}`."""
+    copia = workdir / "visor"
+    (copia / "worker").mkdir(parents=True, exist_ok=True)
+    for nombre in MODULOS:
+        shutil.copyfile(SITE / nombre, copia / nombre)
+    for nombre in WORKER_MODULOS:
+        shutil.copyfile(WORKER_SRC / nombre, copia / "worker" / nombre)
+    for carpeta in (copia, copia / "worker"):
+        (carpeta / "package.json").write_text(json.dumps({"type": "module"}), encoding="utf-8")
+    return copia
+
+
+def _node_json(workdir: Path, guion: str, entrada: str = "") -> object:
+    node = shutil.which("node")
+    assert node is not None, "No se encuentra `node` en el PATH."
+    copia = copiar_visor(workdir)
+    proceso = subprocess.run(
+        [node, "--input-type=module", "-e", guion],
+        input=entrada,
+        capture_output=True,
+        text=True,
+        cwd=copia,
+        timeout=60,
+        check=False,
+    )
+    assert proceso.returncode == 0, proceso.stderr
+    return json.loads(proceso.stdout)
+
+
+_LIMPIAR = (
+    'import { limpiarJpeg } from "./avisos.js";'
+    'import { inspeccionarJpeg } from "./worker/jpeg.js";'
+    'import { readFileSync } from "node:fs";'
+    "const entrada = JSON.parse(readFileSync(0, 'utf8'));"
+    "console.log(JSON.stringify(entrada.map((b64) => {"
+    "  const limpio = limpiarJpeg(new Uint8Array(Buffer.from(b64, 'base64')));"
+    "  return limpio === null ? null"
+    "    : { bytes: Buffer.from(limpio).toString('base64'), worker: inspeccionarJpeg(limpio) };"
+    "})));"
+)
+
+
+@dataclass(frozen=True)
+class CleanedJpeg:
+    data: bytes
+    worker: dict[str, object]
+
+
+def clean_jpegs(workdir: Path, imagenes: list[bytes]) -> list[CleanedJpeg | None]:
+    """Pasa cada JPEG por `limpiarJpeg` del visor y su salida por `inspeccionarJpeg` del Worker."""
+    entrada = json.dumps([base64.b64encode(b).decode("ascii") for b in imagenes])
+    salida = _node_json(workdir, _LIMPIAR, entrada)
+    assert isinstance(salida, list)
+    return [
+        None if r is None else CleanedJpeg(base64.b64decode(r["bytes"]), dict(r["worker"]))
+        for r in salida
+    ]
+
+
+def dump_viewer_contract(workdir: Path) -> dict[str, object]:
+    """`CONTRATO_VISOR` de `site/avisos.js` como JSON (CA12 de #369)."""
+    guion = (
+        'import { CONTRATO_VISOR } from "./avisos.js";console.log(JSON.stringify(CONTRATO_VISOR));'
+    )
+    salida = _node_json(workdir, guion)
+    assert isinstance(salida, dict)
+    return salida
+
+
+def dump_notice_config(workdir: Path, config: Path = SITE / "config.js") -> dict[str, object]:
+    """`AVISOS_ABIERTOS`, `AVISOS_TEXTOS_VALIDACION` y `CONFIG.avisos` de un `config.js`."""
+    copia = copiar_visor(workdir)
+    shutil.copyfile(config, copia / "config.js")
+    guion = (
+        'import { AVISOS_ABIERTOS, AVISOS_TEXTOS_VALIDACION, CONFIG } from "./config.js";'
+        "console.log(JSON.stringify({ abiertos: AVISOS_ABIERTOS,"
+        " validacion: AVISOS_TEXTOS_VALIDACION, avisos: CONFIG.avisos }));"
+    )
+    node = shutil.which("node")
+    assert node is not None, "No se encuentra `node` en el PATH."
+    proceso = subprocess.run(
+        [node, "--input-type=module", "-e", guion],
+        capture_output=True,
+        text=True,
+        cwd=copia,
+        timeout=60,
+        check=False,
+    )
+    assert proceso.returncode == 0, proceso.stderr
+    salida: dict[str, object] = json.loads(proceso.stdout)
+    return salida
 
 
 def assert_node_tests_pass(pattern: str, workdir: Path, minimum: int = 1) -> NodeResult:
