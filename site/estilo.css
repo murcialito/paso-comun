@@ -273,15 +273,15 @@ body[data-ficha="abierta"] .leaflet-right { right: calc(var(--ficha-ancho) + var
 
 /* --- Formulario de aviso con foto (historia #369; docs/design-system/README.md, «Formulario») ---
    Solo tokens; controles con borde `--color-muted` (3:1, lección de #114) y objetivos de 44 px. */
-.pc-aviso { display: flex; flex-direction: column; gap: var(--space-3); }
-.pc-aviso__titulo { margin: 0; font-size: var(--text-lg); line-height: var(--leading-tight); }
-.pc-aviso__errores { padding: var(--space-2) var(--space-3); border: 1px solid var(--color-nota-border); border-left-width: 3px; border-radius: var(--radius-md); background: var(--color-nota-bg); color: var(--color-nota-fg); font-size: var(--text-sm); }
-.pc-aviso__errores p, .pc-aviso__errores ul { margin: 0; }
-.pc-aviso__errores ul { padding-left: var(--space-4); }
-.pc-aviso__estado { margin: 0; font-size: var(--text-sm); color: var(--color-fg); }
-.pc-aviso__estado:empty, .pc-aviso__verificacion:empty { display: none; }
-.pc-aviso__plantilla { margin-top: var(--space-2); }
-.pc-aviso__plantilla .ficha-texto { margin: var(--space-1) 0 0; padding-left: var(--space-3); border-left: 3px solid var(--color-accent); }
+.pc-envio { display: flex; flex-direction: column; gap: var(--space-3); }
+.pc-envio__titulo { margin: 0; font-size: var(--text-lg); line-height: var(--leading-tight); }
+.pc-envio__errores { padding: var(--space-2) var(--space-3); border: 1px solid var(--color-nota-border); border-left-width: 3px; border-radius: var(--radius-md); background: var(--color-nota-bg); color: var(--color-nota-fg); font-size: var(--text-sm); }
+.pc-envio__errores p, .pc-envio__errores ul { margin: 0; }
+.pc-envio__errores ul { padding-left: var(--space-4); }
+.pc-envio__estado { margin: 0; font-size: var(--text-sm); color: var(--color-fg); }
+.pc-envio__estado:empty, .pc-envio__verificacion:empty { display: none; }
+.pc-envio__plantilla { margin-top: var(--space-2); }
+.pc-envio__plantilla .ficha-texto { margin: var(--space-1) 0 0; padding-left: var(--space-3); border-left: 3px solid var(--color-accent); }
 .pc-campo { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; }
 .pc-campo__etiqueta { font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-fg); }
 .pc-campo legend.pc-campo__etiqueta { float: none; margin-bottom: var(--space-1); letter-spacing: normal; text-transform: none; font-size: var(--text-sm); color: var(--color-fg); }

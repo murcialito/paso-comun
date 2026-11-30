@@ -1309,3 +1309,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto y refinador (premisas de «la misma URL da los mismos bytes») | implementación (tests `red` que comparan con la red: un contrato por servidor, como `LIVE_CHECK` de `test_historia_122.py`).
 - **Lección**: para medir la estabilidad de un servidor en Actions, un script fuera del repo (`/tmp/...`, creado con `Write`) lanzado con `uv run python /tmp/script.py` tiene a mano `parcel_intel` y `requests`; con un hilo por servidor y su pausa, 168 peticiones caben en ~15 min de una llamada de Bash. Los comandos con `;`, `&&`, `mkdir` o `cd` se deniegan.
   - **Aplica a**: implementación (mediciones puntuales de fuentes que no se versionan).
+
+## [2026-11-30] Historia #369 — formulario de aviso con foto en el visor
+
+- **Lección**: antes de poner nombre a un bloque CSS nuevo, busca el nombre en `site/estilo.css` y en `docs/design-system/site/css/componentes.css`: `pc-aviso` ya es la nota fija «no es un deslinde» del sistema de diseño. Reutilizarlo para el formulario pisaba su `display` y además rompía #166 CA3, que prohíbe cualquier `display: none` en un selector que empiece por `.pc-aviso` (aquí `.pc-aviso__estado:empty`). El bloque del formulario se llama `pc-envio`. El fallo solo salió en la suite completa: los tests de la propia historia pasaban.
+  - **Aplica a**: implementación y diseño (clases nuevas del visor; pasa `uv run pytest` entero antes de dar por buena una pieza del visor).
+- **Lección**: `uv run pytest -m acceptance` a secas recoge también los de `integration` (PostGIS) y `red`; sin la base ni red falla o se cuelga. En local se pasa sin ellos, como el job `checks` de CI: `uv run pytest -m "acceptance and not integration"`.
+  - **Aplica a**: implementación (verificación local fuera de CI).

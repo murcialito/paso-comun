@@ -3655,7 +3655,7 @@ test("H369 CA6: el fallo muestra el mismo mensaje, sin ofrecer el correo, y cons
   assert.equal(enviar.getAttribute("disabled"), "");
   form.mostrarNoDisponible();
   assert.equal(enviar.getAttribute("disabled"), null);
-  const estado = nodos.find((n) => n.className === "pc-aviso__estado");
+  const estado = nodos.find((n) => n.className === "pc-envio__estado");
   assert.equal(estado.textContent, TXT.noDisponible);
   assert.equal(TXT.noDisponible, "El envío no está disponible ahora mismo. Puedes intentarlo más tarde.");
   assert.ok(!/@|correo|mailto/i.test(TXT.noDisponible));
@@ -3718,7 +3718,7 @@ test("H369 CA8: cada control tiene etiqueta y los errores van por aria-described
   form.mostrarErrores([]);
   assert.equal(conId(nodos, "aviso-fotos").getAttribute("aria-invalid"), null);
   assert.equal(resumen.getAttribute("hidden"), "");
-  const estado = nodos.find((n) => n.className === "pc-aviso__estado");
+  const estado = nodos.find((n) => n.className === "pc-envio__estado");
   assert.equal(estado.getAttribute("aria-live"), "polite");
 });
 

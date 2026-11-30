@@ -220,7 +220,7 @@ def test_ca2_la_foto_se_recodifica_y_sale_sin_metadatos(tmp_path: Path) -> None:
         imagen = Image.open(io.BytesIO(limpia.data))
         assert not imagen.getexif(), "sin EXIF"
         assert "icc_profile" not in imagen.info and "comment" not in imagen.info
-        assert not any(k.startswith(("xmp", "XML", "photoshop")) for k in imagen.info)
+        assert not any(str(k).startswith(("xmp", "XML", "photoshop")) for k in imagen.info)
         for huella in (b"Exif\x00", b"http://ns.adobe.com/xap", b"ICC_PROFILE", b"Photoshop 3.0"):
             assert huella not in limpia.data, huella
         # Quitar segmentos no toca la imagen: decodifica a los mismos píxeles.
@@ -404,13 +404,13 @@ def test_ca9_multipart_minimo_y_nada_guardado_en_el_navegador(tmp_path: Path) ->
     app = _leer(APP_JS)
     lectora = _funcion(app, "leerSalidaCanvas")
     assert "blob.arrayBuffer()" in lectora
-    for modulo, codigo in (
+    for nombre, codigo in (
         ("app.js", app.replace(lectora, "")),
         ("avisos.js", _leer(AVISOS_JS)),
         ("vista-avisos.js", _leer(VISTA_AVISOS_JS)),
     ):
         for lectura in (".arrayBuffer(", ".slice(", ".stream(", ".text("):
-            assert lectura not in codigo, (modulo, lectura)
+            assert lectura not in codigo, (nombre, lectura)
     # `leerSalidaCanvas` solo se llama con la salida del lienzo.
     assert re.findall(r"leerSalidaCanvas\((\w+)\)", app.replace(lectora, "")) == ["blob"]
     montar = _funcion(app, "montarAvisos")

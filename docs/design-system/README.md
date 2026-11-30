@@ -15,7 +15,7 @@ Licencia de los recursos de diseño: CC BY 4.0.
 
 Componentes añadidos en `site/estilo.css` por la historia #369 (formulario de aviso con foto, ADR 0081). No están en el paquete original; usan solo tokens de `tokens.css`, que no cambia.
 
-- `pc-aviso`: el formulario dentro de la ficha (título, introducción, campos, información por capas y acciones). `pc-aviso__errores` es el resumen de errores (`role="alert"`, colores de nota, nunca rojo); `pc-aviso__estado`, el estado del envío (`aria-live="polite"`).
+- `pc-envio`: el formulario dentro de la ficha (título, introducción, campos, información por capas y acciones). `pc-envio__errores` es el resumen de errores (`role="alert"`, colores de nota, nunca rojo); `pc-envio__estado`, el estado del envío (`aria-live="polite"`). No se llama `pc-aviso`: ese nombre es la nota fija «no es un deslinde» del sistema de diseño, que ninguna regla puede ocultar (#166 CA3).
 - `pc-campo`: un campo con su `pc-campo__etiqueta` (siempre un `<label for>` o un `<legend>`), `pc-campo__ayuda` (texto de ayuda en `--color-muted`), `pc-campo__control` (selector, fichero y correo: alto mínimo `--tap`, borde `--color-muted`, que da 3:1 frente al fondo; `--color-line-strong` no) y `pc-campo__error` (asociado con `aria-describedby`; el control lleva `aria-invalid`).
 - `pc-opciones`: radios y casillas con su etiqueta en una fila de alto mínimo `--tap` (`pc-opciones__opcion`), marcados con `--color-accent`.
 - `pc-fotos` y `pc-foto`: vista previa de las fotos ya preparadas, con «Quitar la foto n».

@@ -88,16 +88,16 @@ export function crearFormularioAviso(documento, textos, acciones) {
 
   function mostrar(modelo) {
     const cuerpo = porId("ficha-cuerpo");
-    const formulario = crear("form", "pc-aviso");
+    const formulario = crear("form", "pc-envio");
     formulario.setAttribute("novalidate", "");
     formulario.setAttribute("aria-labelledby", "aviso-titulo");
-    const titulo = crear("h3", "pc-aviso__titulo", textos.titulo);
+    const titulo = crear("h3", "pc-envio__titulo", textos.titulo);
     titulo.setAttribute("id", "aviso-titulo");
     titulo.setAttribute("tabindex", "-1");
     formulario.appendChild(titulo);
     formulario.appendChild(crear("p", "ficha-aviso", textos.introduccion));
 
-    const resumenErrores = crear("div", "pc-aviso__errores");
+    const resumenErrores = crear("div", "pc-envio__errores");
     resumenErrores.setAttribute("role", "alert");
     resumenErrores.setAttribute("tabindex", "-1");
     resumenErrores.setAttribute("hidden", "");
@@ -125,7 +125,7 @@ export function crearFormularioAviso(documento, textos, acciones) {
       sentido.appendChild(opcion);
       radios[s] = radio;
     }
-    const bloquePlantilla = crear("div", "pc-aviso__plantilla");
+    const bloquePlantilla = crear("div", "pc-envio__plantilla");
     bloquePlantilla.setAttribute("hidden", "");
     bloquePlantilla.appendChild(crear("p", "pc-campo__ayuda", textos.plantillaPrevia));
     const plantilla = crear("p", "ficha-texto");
@@ -238,10 +238,10 @@ export function crearFormularioAviso(documento, textos, acciones) {
     formulario.appendChild(nodoCapasInfo(modelo));
 
     // Verificación contra abusos (Turnstile la pinta aquí, solo si hace falta interacción).
-    const verificacion = crear("div", "pc-aviso__verificacion");
+    const verificacion = crear("div", "pc-envio__verificacion");
     formulario.appendChild(verificacion);
 
-    const estado = crear("p", "pc-aviso__estado");
+    const estado = crear("p", "pc-envio__estado");
     estado.setAttribute("aria-live", "polite");
     formulario.appendChild(estado);
 
@@ -416,8 +416,8 @@ export function crearFormularioAviso(documento, textos, acciones) {
   function mostrarExito(codigo) {
     const cuerpo = porId("ficha-cuerpo");
     r = null;
-    const exito = crear("div", "pc-aviso pc-aviso--exito");
-    const titulo = crear("h3", "pc-aviso__titulo", textos.exitoTitulo);
+    const exito = crear("div", "pc-envio pc-envio--exito");
+    const titulo = crear("h3", "pc-envio__titulo", textos.exitoTitulo);
     titulo.setAttribute("tabindex", "-1");
     exito.appendChild(titulo);
     const [antes, despues = ""] = textos.exito.split("{codigo}");
