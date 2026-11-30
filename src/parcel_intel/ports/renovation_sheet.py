@@ -1,4 +1,4 @@
-"""Ports de las hojas de renovación del Catastro (historias #307 y #308, ADR 0074)."""
+"""Ports de las hojas de renovación del Catastro (historias #307, #308 y #384; ADR 0074 y 0079)."""
 
 from collections.abc import Sequence
 from typing import Protocol
@@ -9,12 +9,19 @@ from parcel_intel.domain.renovation_sheet import (
     DatumOperation,
     DeclaredCross,
     DeclaredCrs,
+    FitMethod,
     GridAxes,
     PixelPoint,
     SheetApproval,
     SheetFitReport,
     SheetImageInfo,
     SheetSpec,
+)
+from parcel_intel.domain.renovation_sheet_points import (
+    MarginReading,
+    PointFitReport,
+    PointSheetSpec,
+    SheetControlPoint,
 )
 
 
@@ -56,6 +63,12 @@ class RenovationSheetInputPort(Protocol):
 
     def list_units(self) -> tuple[str, ...]: ...
 
+    def read_method(self, unit_id: str) -> FitMethod:
+        """Por el `formato` de `hoja.json`. Lanza CuratedSheetFormatError si hay ficheros del
+        otro método (`cruces.csv` en una unidad por puntos; `puntos_control.csv` o `margen.csv`
+        en una por cuadrícula)."""
+        ...
+
     def read_sheet(self, unit_id: str) -> SheetSpec: ...
 
     def read_declared_crosses(self, unit_id: str) -> tuple[DeclaredCross, ...]: ...
@@ -66,7 +79,15 @@ class RenovationSheetInputPort(Protocol):
 
     def read_approval(self, unit_id: str) -> SheetApproval | None: ...
 
-    def check_provenance(self, spec: SheetSpec) -> None:
+    def read_point_sheet(self, unit_id: str) -> PointSheetSpec: ...
+
+    def read_control_points(self, unit_id: str) -> tuple[SheetControlPoint, ...]: ...
+
+    def read_margin_readings(self, unit_id: str) -> tuple[MarginReading, ...]:
+        """`()` si la unidad no tiene `margen.csv`."""
+        ...
+
+    def check_provenance(self, spec: SheetSpec | PointSheetSpec) -> None:
         """El `.procedencia.json` existe y lleva `"publicable": false`."""
         ...
 
@@ -76,4 +97,8 @@ class RenovationFitSinkPort(Protocol):
 
     def write(self, report: SheetFitReport) -> str:
         """Devuelve la ruta escrita."""
+        ...
+
+    def write_points(self, report: PointFitReport) -> str:
+        """El informe de una unidad por puntos de control (`encaje_hoja_puntos@1`)."""
         ...

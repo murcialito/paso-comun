@@ -20,7 +20,12 @@ La ficha de inventario del dossier (ADR 0070) tiene el campo «Conexiones y coin
 6. **Capas ausentes**: `missing_layers` en el resultado; sin ninguna, `ConnectionsError` con el municipio. Un fichero roto no es una capa ausente: su error se propaga.
 7. **Nombres**: el de la vía pecuaria sale tal cual de la capa (nombre oficial); si la descripción no pasaría la validación de `InventoryConnection` (palabra vetada, forma de referencia catastral o más de 200 caracteres), sale «una vía pecuaria» y se cuenta en `names_withheld` (una por entrada construida, antes del tope). Ningún mensaje repite el nombre.
 8. **Entrada**: `check_connection_inputs` valida el municipio (cinco cifras ASCII) y el trazado (partes de ≥ 2 puntos, pares numéricos finitos no `bool`, dentro del rango de EPSG:25830 de #289) con `ConnectionsError(campo, motivo)` antes de leer ninguna capa.
-9. Sin comando: lo consume #192 en `cli/` con `ComputeInventoryConnectionsUseCase(PublishedTrailGeometrySource(Path("site/datos")))`, que pasa `result.connections` a `InventorySheet.connections` e imprime `missing_layers` y `names_withheld` como aviso.
+9. *Nota de #290 (ADR 0085)*: `ConnectionsResult` gana `livestock_matches` (valor por defecto `()`): una
+   `LivestockTrailMatch` por cada línea «Coincide con …vía pecuaria…» que queda en `connections` tras el tope, en su
+   orden, con los elementos que participan en la coincidencia (`MatchedLivestockElement`: `id`, `nombre`, `tipo` de la
+   capa) y el nombre del grupo, o `None` si se retiró. Ninguna por los enlaces en un extremo. `connections`,
+   `missing_layers` y `names_withheld` no cambian.
+10. Sin comando: lo consume #192 en `cli/` con `ComputeInventoryConnectionsUseCase(PublishedTrailGeometrySource(Path("site/datos")))`, que pasa `result.connections` a `InventorySheet.connections` e imprime `missing_layers` y `names_withheld` como aviso.
 
 ### Umbrales a calibrar (producto, no arquitectura)
 

@@ -26,7 +26,16 @@ pytestmark = pytest.mark.acceptance
 
 REPO = Path(__file__).resolve().parents[2]
 REGISTRY = REPO / "src" / "parcel_intel" / "sources" / "REGISTRY.md"
-IDS = ["ley-3-1995-art-02", "ley-3-1995-art-07", "ley-3-1995-art-08", "ley-8-1998-art-03"]
+IDS = [
+    "ley-3-1995-art-02",
+    "ley-3-1995-art-04",
+    "ley-3-1995-art-07",
+    "ley-3-1995-art-08",
+    "ley-8-1998-art-03",
+]
+# Fecha de consulta de cada cita: las cuatro de #188 el 2026-11-28; el art. 4 (#290), el
+# 2026-11-29.
+RETRIEVED = {cid: date(2026, 11, 28) for cid in IDS} | {"ley-3-1995-art-04": date(2026, 11, 29)}
 OTHER_KINDS: tuple[SourceKind, ...] = (
     "catastro_vt",
     "ign_red_transporte",
@@ -39,24 +48,28 @@ def _catalog() -> NormativeCatalog:
     return CuratedNormativeCatalogFile(REPO / "curated" / "normativa").catalog()
 
 
-def test_ca1_catalogo_real_carga_version_2_con_huellas_y_orden() -> None:
+def test_ca1_catalogo_real_carga_version_3_con_huellas_y_orden() -> None:
     """Dado el catálogo real `curated/normativa/catalogo.json` cuando corre el test de CA8
     de #187 entonces carga sin errores, con `version` 2, todas las citas con
-    `version_catalogo` 2, `huella_catalogo` y `texto_sha256` correctas y orden por `id`."""
+    `version_catalogo` 2, `huella_catalogo` y `texto_sha256` correctas y orden por `id`.
+
+    Actualizado por #290 (CA9): la cita del art. 4 sube el catálogo a la versión 3."""
     catalog = _catalog()
-    assert catalog.version == 2
-    assert all(c.catalog_version == 2 for c in catalog.citations)
+    assert catalog.version == 3
+    assert all(c.catalog_version == 3 for c in catalog.citations)
     assert all(c.text_sha256 == text_fingerprint(c.text) for c in catalog.citations)
-    assert catalog.fingerprint == catalog_fingerprint(2, catalog.citations)
+    assert catalog.fingerprint == catalog_fingerprint(3, catalog.citations)
     ids = [c.citation_id for c in catalog.citations]
     assert ids == sorted(ids)
 
 
-def test_ca2_cuatro_citas_solo_para_via_pecuaria_oficial() -> None:
+def test_ca2_cinco_citas_solo_para_via_pecuaria_oficial() -> None:
     """Dado el catálogo cuando se carga entonces contiene exactamente las citas
     `ley-3-1995-art-02`, `ley-3-1995-art-07`, `ley-3-1995-art-08`, `ley-8-1998-art-03`, cada
     una asociada solo a `via_pecuaria_oficial`, y `for_source` devuelve las cuatro para
-    `via_pecuaria_oficial` y ninguna para las demás fuentes."""
+    `via_pecuaria_oficial` y ninguna para las demás fuentes.
+
+    Actualizado por #290 (CA9): cinco citas, con `ley-3-1995-art-04`."""
     catalog = _catalog()
     assert [c.citation_id for c in catalog.citations] == IDS
     assert all(c.source_kinds == ("via_pecuaria_oficial",) for c in catalog.citations)
@@ -95,7 +108,9 @@ def _boe_article(boe_id: str, number: int) -> str:
     )
     body: list[str] = []
     for cls, value in paragraphs[start + 1 :]:
-        if cls == "articulo":
+        # El art. 4 de la Ley 3/1995 (#290) va seguido de «TÍTULO I» y «CAPÍTULO I»
+        # (`titulo_num`, `capitulo_tit`...), no de otro artículo: el cuerpo son solo párrafos.
+        if not (cls or "").startswith("parrafo"):
             break
         body.append(value)
     return "\n".join(body)
@@ -116,7 +131,9 @@ def test_ca3_texto_coincide_con_el_xml_del_boe() -> None:
 def test_ca4_procedencia_de_cada_cita() -> None:
     """Dado cada cita cuando se lee entonces lleva `identificador`, `fecha_norma`,
     `ultima_actualizacion` leída de la página consolidada, `consultado` con la fecha real de
-    la lectura, `url` con ancla `#a<n>` y la licencia cerrada de ADR 0060."""
+    la lectura, `url` con ancla `#a<n>` y la licencia cerrada de ADR 0060.
+
+    Actualizado por #290 (CA9): la fecha de consulta es la de cada cita."""
     expected = {
         "ley-3-1995": ("BOE-A-1995-7241", date(1995, 3, 23), date(2009, 12, 23)),
         "ley-8-1998": ("BOE-A-1998-20648", date(1998, 6, 15), date(2026, 6, 15)),
@@ -127,7 +144,7 @@ def test_ca4_procedencia_de_cada_cita() -> None:
         assert citation.boe_id == boe_id
         assert citation.norm_date == norm_date
         assert citation.last_updated == updated
-        assert citation.retrieved_at == date(2026, 11, 28)
+        assert citation.retrieved_at == RETRIEVED[citation.citation_id]
         assert citation.url == f"https://www.boe.es/buscar/act.php?id={boe_id}#a{number}"
         assert citation.license == BOE_REUSE_LICENSE
 

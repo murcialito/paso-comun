@@ -1,0 +1,120 @@
+{
+  "origen": "site/datos/vias_pecuarias/28052.geojson (historia #84): id, nombre y tipo de cada feature, sin geometría ni procedencia (historia #290, CA19)",
+  "features": [
+    {
+      "id": "2804009",
+      "nombre": "Vereda del Cacerón de Matalobos",
+      "tipo": "Vereda"
+    },
+    {
+      "id": "2805201,1",
+      "nombre": "Senda Galiana o Cañada de las Merinas. Tramo 1º",
+      "tipo": "Cañada"
+    },
+    {
+      "id": "2805201,2",
+      "nombre": "Senda Galiana o Cañada de las Merinas. Tramo 2º",
+      "tipo": "Cañada"
+    },
+    {
+      "id": "2805202",
+      "nombre": "Cordel llamado de la Julia",
+      "tipo": "Cordel"
+    },
+    {
+      "id": "2805203,1",
+      "nombre": "Vereda de la Blanca. Tramo 1º",
+      "tipo": "Vereda"
+    },
+    {
+      "id": "2805203,2",
+      "nombre": "Vereda de la Blanca. Tramo 2º",
+      "tipo": "Vereda"
+    },
+    {
+      "id": "2805204",
+      "nombre": "Vereda de la Carcabilla y Mojón Alto",
+      "tipo": "Vereda"
+    },
+    {
+      "id": "2805205",
+      "nombre": "Vereda del Molino Caido",
+      "tipo": "Vereda"
+    },
+    {
+      "id": "2805206",
+      "nombre": "Vereda del Rosario, Rostro de Valquegigoso y Valladares",
+      "tipo": "Vereda"
+    },
+    {
+      "id": "2805207",
+      "nombre": "Vereda de la Cuesta del Gramoso",
+      "tipo": "Vereda"
+    },
+    {
+      "id": "2805208",
+      "nombre": "Vereda de Valdelazarza",
+      "tipo": "Vereda"
+    },
+    {
+      "id": "2805209",
+      "nombre": "Colada del Puente de Tablas o del Quiñón",
+      "tipo": "Colada"
+    },
+    {
+      "id": "280520A",
+      "nombre": "Abrevadero-Descansadero de la Fuente del Valle",
+      "tipo": "Abrevadero-Descansadero"
+    },
+    {
+      "id": "280520B",
+      "nombre": "Abrevadero-Descansadero de Valquegigoso",
+      "tipo": "Abrevadero-Descansadero"
+    },
+    {
+      "id": "280520C",
+      "nombre": "Abrevadero-Descansadero de Valdelaspozas",
+      "tipo": "Abrevadero-Descansadero"
+    },
+    {
+      "id": "280520D",
+      "nombre": "Abrevadero-Descansadero de Valdelazarza",
+      "tipo": "Abrevadero-Descansadero"
+    },
+    {
+      "id": "2805210",
+      "nombre": "Colada del Serranillo",
+      "tipo": "Colada"
+    },
+    {
+      "id": "2809109",
+      "nombre": "Colada Cochinera",
+      "tipo": "Colada"
+    },
+    {
+      "id": "2813201",
+      "nombre": "Cordel de la Galiana",
+      "tipo": "Cordel"
+    },
+    {
+      "id": "2813203",
+      "nombre": "Colada y Abrevadero de la Raya de Chinchón",
+      "tipo": "Colada-Abrevadero"
+    },
+    {
+      "id": "2814701",
+      "nombre": "Cordel de la Galiana",
+      "tipo": "Cordel"
+    },
+    {
+      "id": "281470B",
+      "nombre": "Cordel de los Manchegos",
+      "tipo": "Cordel"
+    },
+    {
+      "id": "2817002",
+      "nombre": "Vereda del Rosario",
+      "tipo": "Vereda"
+    }
+  ]
+}

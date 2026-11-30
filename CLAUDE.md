@@ -381,6 +381,7 @@ uv run python -m parcel_intel.cli.main paquete-evidencia --municipio 28043 [--mu
 # ausente o con otro sha256 (el mensaje nombra la franja) o HTML de más de 8.000.000 bytes fallan sin escribir y el lote continúa. Nada va a `site/`.
 uv run python -m parcel_intel.cli.main dossier --tramo <candidate_id> [--tramo ...] [--municipio 28043] [--salida data/derived/dossier] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--comparacion data/derived/comparacion] [--cache data/raw]
 # Conexiones de la ficha de inventario (historia #292, ADR 0076): el caso de uso `ComputeInventoryConnectionsUseCase` no tiene comando propio; lee solo site/datos/{vias_pecuarias,camino_actual} y lo consume `dossier` (#192); sus textos (`CONNECTION_TEXTS`) tienen el visto bueno del fundador (`CONNECTION_TEXT_VALIDATION`, 2026-11-29); cambiar uno cambia la huella y exige uno nuevo.
+# Anchura oficial de la ficha de inventario (historia #290, ADR 0085): el caso de uso `ComputeInventoryOfficialWidthUseCase` no tiene comando propio (lo conecta #381); recibe `livestock_matches` de #292 y lee curated/vias_pecuarias/<ine>/anchuras.json y curated/normativa/catalogo.json (versión 3, con `ley-3-1995-art-04`). Una fuente por vía: orden > art. 4 > «sin dato». Sus textos (`OFFICIAL_WIDTH_TEXTS`) tienen el visto bueno del fundador (`OFFICIAL_WIDTH_TEXT_VALIDATION`, 2026-11-30); cambiar uno cambia la huella, exige uno nuevo y, sin él, el caso de uso falla.
 
 # Georreferenciación histórica por unidad (historia #139, ADR 0043/0044): entrada humana en curated/historico/<unit_id>/ (unidad.json,
 # puntos_control.csv, trazados.geojson) e imagen de trabajo en data/raw/ign_planimetrias/<unit_id>.png (+ .provenance.json). Opciones, con
@@ -416,6 +417,14 @@ uv run python -m parcel_intel.cli.main catastro-historico extraer --pdf <ruta.pd
 # Escribe data/derived/catastro_historico/<ine>/<unit_id>.encaje.json (interno, < 200 000 bytes) solo si el veredicto es aceptable y la aprobación no está
 # caducada; la `nota` nunca sale. Una unidad que falla no frena el lote. Resumen `escritas/rechazadas/caducadas/fallos`; sale con 1 si alguna no se escribe.
 # Sin unidades ni --todas (o con las dos) sale con 1. Las hojas reales se encajan en local (CA8, `pendiente-local`).
+# Método por puntos de control sobre PNOA (historia #384, ADR 0079), para las hojas sin cuadrícula (la 2.ª renovación): mismo comando, unidad y aprobación;
+# lo elige el `formato` de hoja.json (`hoja_renovacion@1` = cuadrícula; `hoja_renovacion_puntos@1` = puntos, sin paso_rejilla_m ni deteccion). Lleva
+# puntos_control.csv (punto_id P01.., col, row, x_25830, y_25830 leídos sobre PNOA, fuente_coordenada, detalle y motivo_descarte cerrados, estado), comprobacion.csv
+# (≥ 3 obligatorios, a ≥ 1 mm de papel de todo punto de control o la unidad falla) y margen.csv opcional (lectura_id M01.., eje E/N, col, row del borde, valor en el CRS
+# declarado). Una sola afín directa a EPSG:25830 (`fit_affine_pairs`, sin descarte automático): ≥ 6 retenidos, ≥ 3 cuadrantes, reparto ≥ 0,20, LOO y residuo y la
+# comprobación (rmse y máximo) con los umbrales de #308, ≤ 25 % descartes, no reflejada. El margen nunca entra en el ajuste: confirma (o contradice/es incompatible:
+# veredicto negativo) la hipótesis de datum con tolerancia 10 mm de papel; sin lecturas o sin una por eje, `no_comprobada`. Huella `huella_encaje_hoja_puntos@1`
+# (incluye comprobación y margen). Salida `encaje_hoja_puntos@1` con las claves comunes y `envolvente_px`. Ficheros del otro método en la unidad = fallo.
 uv run python -m parcel_intel.cli.main catastro-historico encaje <unit_id> [<unit_id> ...] [--todas] [--curated curated/catastro_historico] [--datos data/raw/catastro_historico] [--salida data/derived/catastro_historico]
 
 # Sincronización de bajada de los datos privados (historia #295, ADR 0055 y 0059). La lanza el fundador desde su terminal o, en local, Claude Code solo
