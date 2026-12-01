@@ -1585,3 +1585,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto | implementación.
 - **Lección**: para atenuar sin recrear la capa, `mapa.anadirCapa` recibe `atenuar(feature)` y `mapa.reestilar(capaId, atenuar)` repinta solo lo que cambia; la función del controlador (`atenuadoZona`) lee `estado.actual` en cada llamada. Solo el estado «normal» se atenúa: hover y seleccionado mantienen su estilo, así la ficha abierta se ve igual. Como el trazo atenuado es más fino, las capas con `atenuar` llevan una «diana» invisible (tercer `geoJSON`, `opacity: 0`, ancho del halo normal, mínimo 10 px) que recibe el clic y el toque; un test que cuente los `geoJSON` de la capa debe contar esa diana (`H165 CA4` pasó de 6 a 8). Los factores de `ATENUADO` son valores iniciales no validados; se espejan en `docs/design-system/site/js/estilos-capas.js`.
   - **Aplica a**: implementación | revisor.
+
+## [2026-12-01] Historia #480 — Medición de visitas del visor (GoatCounter)
+
+- **Lección**: `app.js` no se ejecuta en los tests de Node (es el composition root con DOM), así que una lógica que «vive en app.js» solo se puede probar leyendo el código fuente. Para probar con dobles el comportamiento (una visita, sin reintentos, ninguna promesa rechazada, tope de eventos, modo recorrer), se compone en el módulo puro (`crearMedidor` de `medicion.js`) con el entorno y la petición **inyectados**. A `app.js` solo le quedan `fetch` y la lectura de `location`, `navigator` y `document.referrer`, que se comprueban en el fuente.
+  - **Aplica a**: implementación | arquitecto (diseños del visor que ponen lógica en `app.js`).
+- **Lección**: el número de ADR «siguiente libre» del diseño ya estaba usado por una PR abierta (#482 con 0094). Justo antes de crear el fichero, mira los ADR de las PR abiertas con `gh pr list --state open --json number,files`.
+  - **Aplica a**: implementación.
+- **Lección**: un criterio `[pendiente-local]` que solo se puede probar **después** de encender en una PR posterior no lleva la etiqueta `pendiente-local` en la PR de la historia (Fusionar no la fusionaría nunca). El test va con `integration` y `fuera_de_ci`, comprueba la sección del runbook y se salta mientras su registro esté vacío, como #369 CA13.
+  - **Aplica a**: implementación | arquitecto.
