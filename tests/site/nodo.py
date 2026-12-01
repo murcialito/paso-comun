@@ -40,6 +40,7 @@ MODULOS = (
     "estilos-capas.js",
     "gpx.js",
     "mapa.js",
+    "medicion.js",
     "recorrer-aviso.js",
     "recorrer.js",
     "vista-avisos.js",
@@ -200,6 +201,30 @@ def dump_notice_config(workdir: Path, config: Path = SITE / "config.js") -> dict
         'import { AVISOS_ABIERTOS, AVISOS_TEXTOS_VALIDACION, CONFIG } from "./config.js";'
         "console.log(JSON.stringify({ abiertos: AVISOS_ABIERTOS,"
         " validacion: AVISOS_TEXTOS_VALIDACION, avisos: CONFIG.avisos }));"
+    )
+    node = shutil.which("node")
+    assert node is not None, "No se encuentra `node` en el PATH."
+    proceso = subprocess.run(
+        [node, "--input-type=module", "-e", guion],
+        capture_output=True,
+        text=True,
+        cwd=copia,
+        timeout=60,
+        check=False,
+    )
+    assert proceso.returncode == 0, proceso.stderr
+    salida: dict[str, object] = json.loads(proceso.stdout)
+    return salida
+
+
+def dump_measurement_config(workdir: Path, config: Path = SITE / "config.js") -> dict[str, object]:
+    """`MEDICION_ACTIVA`, `MEDICION_TEXTOS_VALIDACION` y `CONFIG.medicion` de un `config.js` (#480)."""
+    copia = copiar_visor(workdir)
+    shutil.copyfile(config, copia / "config.js")
+    guion = (
+        'import { MEDICION_ACTIVA, MEDICION_TEXTOS_VALIDACION, CONFIG } from "./config.js";'
+        "console.log(JSON.stringify({ activa: MEDICION_ACTIVA,"
+        " validacion: MEDICION_TEXTOS_VALIDACION, medicion: CONFIG.medicion }));"
     )
     node = shutil.which("node")
     assert node is not None, "No se encuentra `node` en el PATH."
