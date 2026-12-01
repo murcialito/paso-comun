@@ -1555,3 +1555,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | revisor.
 - **Lección**: el aviso va fuera del `<details>` de la sección (un `<p>` hermano antes del desplegable), porque dentro quedaría oculto con la sección cerrada.
   - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #469 — Anchura legal publicada en `vias.json`
+
+- **Lección**: añadir a un fichero publicado un bloque con citas (fechas de las órdenes y de su descarga) rompe los tests ajenos que dicen «las únicas fechas del fichero son las de descarga» (`test_historia_404` CA8), además de la lista blanca de claves que ya preveía el diseño. Antes de añadir datos fechados a un fichero publicado, `grep -rn 'd{4}-' tests/acceptance/test_historia_<historia del fichero>.py` y quita el bloque nuevo antes de esa comprobación, en vez de relajarla.
+  - **Aplica a**: arquitecto (`Toca:`) | implementación.
+- **Lección**: para probar la última barrera de un sink cuando la entidad del dominio ya valida su texto en `__post_init__`, se fabrica la entidad con `object.__new__` y `object.__setattr__` (etiquetada «sintética») en lugar de relajar el dominio; y para las claves fuera de lista blanca se sustituye con `monkeypatch` la función del sink que serializa ese nivel.
+  - **Aplica a**: implementación (tests de barreras dobles dominio + sink).
+- **Lección**: en Actions, un `cat >> fichero <<'EOF'` con `{**x}` o `f"{...}"` dentro lo deniega el analizador («brace with quote character»). Para añadir un test largo a un fichero, `Edit` sobre su última línea.
+  - **Aplica a**: implementación.
