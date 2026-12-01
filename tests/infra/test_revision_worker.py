@@ -6,6 +6,7 @@ from __future__ import annotations
 import json
 import re
 import tomllib
+from pathlib import Path
 from typing import Any
 
 from tests.infra.nodo_revision import (
@@ -154,8 +155,22 @@ def test_hay_modulos_propios() -> None:
     }
 
 
+TEXTO_PUBLIC = (".html", ".js", ".css", ".txt")
+
+
+def ficheros_de_texto_propios_de_public() -> list[Path]:
+    """Los `.html`, `.js`, `.css` y `.txt` de `public/` salvo `vendor/` (historia #394: las
+    fuentes y los binarios no se leen como texto; Leaflet es una copia fiel de terceros, que
+    trae su propio `console.`)."""
+    return sorted(
+        p
+        for p in PUBLIC.rglob("*")
+        if p.is_file() and p.suffix in TEXTO_PUBLIC and "vendor" not in p.relative_to(PUBLIC).parts
+    )
+
+
 def test_ningun_console_en_src_ni_public() -> None:
-    for fichero in [*PROPIOS, *sorted(p for p in PUBLIC.rglob("*") if p.is_file())]:
+    for fichero in [*PROPIOS, *ficheros_de_texto_propios_de_public()]:
         assert "console." not in fichero.read_text(encoding="utf-8"), fichero.name
 
 
@@ -196,14 +211,35 @@ def test_ningun_workflow_lanza_wrangler_ni_usa_credenciales_de_cloudflare() -> N
             assert termino not in texto, (fichero.name, termino)
 
 
-def test_pagina_vacia_sin_scripts_ni_urls_externas() -> None:
-    html = (PUBLIC / "index.html").read_text(encoding="utf-8")
-    assert '<html lang="es">' in html
-    assert '<meta name="robots" content="noindex">' in html
-    assert "<title>Paso Común — revisión</title>" in html
-    assert "Backoffice de revisión: en construcción" in html
-    for prohibido in ("<script", "style=", "<style", "http://", "https://", "//"):
-        assert prohibido not in html, prohibido
+SCRIPT_RE = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.DOTALL | re.IGNORECASE)
+SCRIPTS_CLASICOS = {"vendor/leaflet/leaflet.js"}
+
+
+def test_paginas_sin_script_en_linea_estilos_ni_urls_externas() -> None:
+    """Historia #394 reescribe el test de la página vacía de #417 con la invariante real: ningún
+    HTML de `public/` lleva script en línea, `style`, manejadores `on…=` ni URLs absolutas; los
+    `<script>` solo con `src` relativo y `type="module"` (o el `leaflet.js` copiado)."""
+    paginas = sorted(PUBLIC.glob("*.html"))
+    assert {p.name for p in paginas} == {"index.html", "ficha.html"}
+    for pagina in paginas:
+        html = pagina.read_text(encoding="utf-8")
+        assert '<html lang="es">' in html, pagina.name
+        assert '<meta name="robots" content="noindex">' in html, pagina.name
+        assert "<title>" in html and "Paso Común — revisión</title>" in html, pagina.name
+        for prohibido in ("style=", "<style", "http://", "https://", "//", "javascript:"):
+            assert prohibido not in html, (pagina.name, prohibido)
+        assert not re.search(r"\son[a-z]+\s*=", html, re.IGNORECASE), pagina.name
+        scripts = SCRIPT_RE.findall(html)
+        assert scripts, pagina.name
+        for atributos, cuerpo in scripts:
+            assert cuerpo.strip() == "", pagina.name
+            src = re.search(r'\bsrc="([^"]+)"', atributos)
+            assert src, pagina.name
+            ruta = src.group(1)
+            assert not ruta.startswith("/") and ":" not in ruta, ruta
+            assert (PUBLIC / ruta).is_file(), ruta
+            if ruta not in SCRIPTS_CLASICOS:
+                assert 'type="module"' in atributos, ruta
     assert (PUBLIC / "robots.txt").read_text(encoding="utf-8") == "User-agent: *\nDisallow: /\n"
 
 
