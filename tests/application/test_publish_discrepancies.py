@@ -58,6 +58,11 @@ from tests.convergence_support import (
     comparison_for,
     manifest,
 )
+from tests.legal_status_publication_support import (
+    FakePieces,
+    legal_statuses_use_case,
+    pieces_for,
+)
 
 ID_A = "00000000000000a1"
 ID_B = "00000000000000b2"
@@ -194,6 +199,7 @@ class _Setup:
         comparisons: FakeComparisons | None = None,
         layers: FakeLayers | None = None,
         historic: FakeHistoric | None = None,
+        pieces: FakePieces | None = None,
     ) -> None:
         self.reports = _Reports({p.municipality_code: p for p, _ in pairs})
         self.internal = _Reports(
@@ -206,6 +212,8 @@ class _Setup:
         self.layers = layers or FakeLayers()
         self.historic = historic or FakeHistoric()
         self.sink = _Sink()
+        # Piezas de vías pecuarias de fuera del ámbito: «Sin datos de estado jurídico» (#399).
+        self.pieces = pieces or FakePieces(pieces_for(*(i for _, i in pairs)))
         self.use_case = PublishDiscrepanciesUseCase(
             self.reports,
             self.sink,
@@ -216,6 +224,7 @@ class _Setup:
                 comparisons=self.comparisons,
                 without_images_if_too_long=True,
             ),
+            legal_statuses=legal_statuses_use_case(self.pieces),
         )
 
     def reads(self) -> int:
@@ -224,6 +233,7 @@ class _Setup:
             + len(self.layers.calls)
             + len(self.historic.calls)
             + len(self.comparisons.calls)
+            + len(self.pieces.calls)
         )
 
 

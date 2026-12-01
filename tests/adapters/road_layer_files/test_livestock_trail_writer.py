@@ -113,6 +113,18 @@ def test_capa_vacia_usa_la_procedencia_del_limite_y_no_tiene_features() -> None:
     assert collection["properties"]["procedencia"]["fuente"] == "ign-unidades-administrativas"
 
 
+def test_cada_pieza_lleva_el_municipio_de_su_tramo() -> None:
+    """#399 (ADR 0088 §2): `municipio_tramo` = `CD_MUNI` del tramo de la IDEM; los ids no
+    cambian."""
+    features = _features(_layer(_piece("A", _SQUARE), _piece("A", _OTHER), _piece("B", _SQUARE)))
+
+    assert [f["id"] for f in features] == ["A-1", "A-2", "B"]
+    for feature in features:
+        properties = feature["properties"]
+        assert properties["municipio_tramo"] == "28043"  # type: ignore[index]
+        assert properties["codigo_via"] in ("A", "B")  # type: ignore[index]
+
+
 def test_sin_titularidad_en_ninguna_propiedad() -> None:
     text = livestock_layer_to_geojson_text(_layer(_piece("A", _SQUARE)))
 

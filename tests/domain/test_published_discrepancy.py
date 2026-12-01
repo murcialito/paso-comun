@@ -33,11 +33,13 @@ from parcel_intel.domain.published_discrepancy import (
     NotPublishableReportError,
     build_discrepancy_layer,
     check_internal_report,
+    indicio_livestock_trail_ids,
     indicio_stretches,
     public_indicio_id,
     published_indicio_ids,
 )
 from parcel_intel.domain.trail import SourceKind
+from tests import indicio_comparison_support as support
 from tests.convergence_support import indicio_tables
 
 LINE = MultiLineGeometry(lines=(((465000.0, 4440000.0), (465200.0, 4440000.0)),), srid=25830)
@@ -420,3 +422,42 @@ def test_un_indicio_no_publicado_puede_diferir() -> None:
         third, discrepancy=dataclasses.replace(third.discrepancy, zone=OTHER_LINE)
     )
     check_internal_report(report, _replace_record(internal, 2, moved))
+
+
+# --- Piezas de vías pecuarias de cada indicio (historia #399) --------------------------
+
+
+def test_indicio_livestock_trail_ids_sujeto_contraparte_y_ninguno() -> None:
+    subject = support.record(
+        "00000000000000b1", support.line(460000.0, 4436000.0), subject_trail_id="VP-2"
+    )
+    counterpart = support.record(
+        "00000000000000b2",
+        support.line(461000.0, 4436000.0),
+        subject_kind="ign_red_transporte",
+        counterpart_kind="via_pecuaria_oficial",
+    )
+    vp = counterpart.discrepancy.counterpart_source
+    counterpart = dataclasses.replace(
+        counterpart,
+        discrepancy=dataclasses.replace(
+            counterpart.discrepancy,
+            counterpart_trails=(TrailRef("VP-3", vp), TrailRef("VP-1", vp), TrailRef("VP-3", vp)),
+        ),
+    )
+    neither = support.record(
+        "00000000000000b3",
+        support.line(462000.0, 4436000.0),
+        subject_kind="ign_red_transporte",
+        counterpart_kind="catastro_vt",
+    )
+    internal = support.report(subject, counterpart, neither)
+    public = redact_for_publication(internal)
+    found = indicio_livestock_trail_ids(public, internal)
+    assert [(record_id, pieces) for record_id, _, pieces in found] == [
+        ("00000000000000b1", ("VP-2",)),
+        ("00000000000000b2", ("VP-1", "VP-3")),
+    ]
+    public_ids = dict(published_indicio_ids(public))
+    for record_id, public_id, _ in found:
+        assert public_ids[record_id] == public_id
