@@ -6,6 +6,7 @@
 // cerrado. Sin registros ni cuerpos de error.
 
 import { verificarJwt } from "./acceso.js";
+import { crearApi } from "./api.js";
 import { crearAlmacenClaves } from "./claves.js";
 import { buscarRevisora, leerRevisoras } from "./revisoras.js";
 import { conCabeceras, vacia } from "./respuestas.js";
@@ -13,7 +14,13 @@ import { esApi, esReservada } from "./rutas.js";
 
 const EQUIPO_RE = /^[a-z0-9-]{1,63}$/;
 
-export function crearManejador({ pedir, subtle, ahoraMs }) {
+export function crearManejador({
+  pedir,
+  subtle,
+  ahoraMs,
+  aleatorio = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n)),
+}) {
+  const api = crearApi({ ahoraMs, aleatorio });
   // Caché de claves por isolate, indexada por equipo. No se persiste.
   const almacenes = new Map();
 
@@ -32,6 +39,9 @@ export function crearManejador({ pedir, subtle, ahoraMs }) {
     const aud = env?.ACCESS_AUD;
     if (typeof equipo !== "string" || !EQUIPO_RE.test(equipo)) return vacia(403);
     if (typeof aud !== "string" || aud.length === 0) return vacia(403);
+    // REVISION_DOBLE (#463, CA11): solo "0" (transición) o "1" (doble revisión); otro valor no
+    // rebaja en silencio la doble revisión, cierra el acceso.
+    if (env.REVISION_DOBLE !== "0" && env.REVISION_DOBLE !== "1") return vacia(403);
 
     // 2. JWT de Access.
     const acceso = await verificarJwt(request.headers.get("Cf-Access-Jwt-Assertion"), {
@@ -50,8 +60,8 @@ export function crearManejador({ pedir, subtle, ahoraMs }) {
     const ruta = new URL(request.url).pathname;
     // 4. Rutas reservadas para las fases 2 y 3.
     if (esReservada(ruta)) return vacia(404);
-    // 5. API: llega con #396, que añadirá aquí su enrutado (siempre después del paso 3).
-    if (esApi(ruta)) return vacia(404);
+    // 5. API de decisiones (#463): siempre después del paso 3; sus rutas y métodos, en api.js.
+    if (esApi(ruta)) return await api(request, env, revisora);
     // 6. Activos: solo lectura.
     if (request.method !== "GET" && request.method !== "HEAD") {
       return vacia(405, { Allow: "GET, HEAD" });

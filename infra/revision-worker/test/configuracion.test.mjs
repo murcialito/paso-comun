@@ -19,7 +19,7 @@ after(() => restaurar());
 
 const RUTAS = ["/", "/index.html", "/robots.txt", "/api/decisiones", "/avisos/x", "/no-existe"];
 
-test("H417 CA4: del entorno solo se leen ACCESS_EQUIPO, ACCESS_AUD, REVISORAS y ASSETS", async () => {
+test("H417 CA4: del entorno solo se leen ACCESS_EQUIPO, ACCESS_AUD, REVISION_DOBLE, REVISORAS y ASSETS", async () => {
   const e = await escenario({ claves });
   const leidas = new Set();
   const espia = new Proxy(e.env, {
@@ -36,7 +36,7 @@ test("H417 CA4: del entorno solo se leen ACCESS_EQUIPO, ACCESS_AUD, REVISORAS y 
       await manejar(new Request("https://x.workers.dev" + ruta, { headers: cabecera }), espia, {});
     }
   }
-  assert.deepEqual([...leidas].sort(), ["ACCESS_AUD", "ACCESS_EQUIPO", "ASSETS", "REVISORAS"]);
+  assert.deepEqual([...leidas].sort(), ["ACCESS_AUD", "ACCESS_EQUIPO", "ASSETS", "REVISION_DOBLE", "REVISORAS"]);
 });
 
 test("H417 CA5: ningún módulo escribe en la consola en ningún camino", async () => {

@@ -1500,6 +1500,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: cada botón nuevo de `index.html` cambia el recuento fijo de #85 CA15 (hoy 9) y debe llevar texto o `aria-label` en el propio marcado (#185 CA6), aunque luego lo rellene el JS; el módulo nuevo entra también en `MODULOS` de `tests/site/nodo.py` y en el conjunto de #85 CA1. El sistema de diseño exige `:focus-visible` (#166 CA7): no pongas `outline: none` en `:focus`; un fondo translúcido se hace con `color-mix` sobre un token, no con `rgba`.
   - **Aplica a**: implementación | revisor.
 
+## [2026-12-01] Historia #463 — API de decisiones del backoffice
+
+- **Lección**: una API del Worker que lee cientos de objetos de R2 no puede hacer un `get` por objeto (tope de 20 operaciones por petición): lo que hace falta para decidir y exportar (decisión, huella, si hay nota) va en `customMetadata` al hacer el `put`, y se lee con `list({include: ["customMetadata"]})` (hasta 1000 objetos por página). La nota real se queda en el cuerpo del objeto. Ese comportamiento de R2 no está probado contra el servicio (ADR 0089, «No verificado»): el doble `bucketFalso` de `dobles.mjs` lo imita.
+  - **Aplica a**: implementación | arquitecto.
+- **Lección**: las comparaciones JS↔Python (constantes, regex, palabras vetadas) se hacen con `node_eval_json` desde el test de aceptación, pasando las mismas cadenas por las dos implementaciones; los escenarios que se convierten a `CandidateReview` salen de un módulo `test/*.mjs` que no es un test (no acaba en `.test.mjs`) y se lanza con `run_node_script`. En la puerta de la doble revisión, quien cambia de opinión no cuenta como «otra» para sí misma.
+  - **Aplica a**: implementación | revisor.
 ## [2026-12-01] Historia #405 — Ficha de la vía en el visor
 
 - **Lección**: una petición nueva en `iniciar()` rompe los tests con un cargador que retiene toda ruta desconocida (#85, «una elección antigua…»): si `iniciar` espera `vias.json`, el runner de Node se cuelga hasta su timeout de 120 s. `vias.json` se pide en paralelo y solo se espera si hay un `?tramo=` (CA6). Otro test vigila que `vista.js` no nombre `vias.json` ni siquiera en un comentario: la vista recibe el modelo ya hecho.

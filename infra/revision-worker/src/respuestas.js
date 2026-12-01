@@ -21,6 +21,14 @@ export function vacia(estado, extra = {}) {
   return new Response(null, { status: estado, headers: { ...CABECERAS, ...extra } });
 }
 
+// Respuesta JSON de la API (historia #463): las cabeceras comunes y un cuerpo cerrado.
+export function json(estado, objeto, extra = {}) {
+  return new Response(JSON.stringify(objeto), {
+    status: estado,
+    headers: { ...CABECERAS, "Content-Type": "application/json; charset=utf-8", ...extra },
+  });
+}
+
 // Las cabeceras de una respuesta de ASSETS son inmutables: se copia y se PONEN (set, no
 // append) las comunes. Una `Set-Cookie` que viniera se borra.
 export function conCabeceras(respuesta) {
