@@ -259,7 +259,15 @@ def _write_pair(base: Path, rep: MunicipalDiscrepancyReport) -> Path:
 def _aprobado_indicio(base: Path) -> Path:
     """Un indicio vía pecuaria → IGN con el mismo tramo (multilínea) que el candidato
     `aprobado` de #315."""
-    rep = report(record(INDICIO_ID, APROBADO.stretch, subject_kind=APROBADO.subject.source.kind))
+    # `VP-SINT-1`: una pieza de la capa de vías pecuarias de #315 (#399 lee sus piezas).
+    rep = report(
+        record(
+            INDICIO_ID,
+            APROBADO.stretch,
+            subject_kind=APROBADO.subject.source.kind,
+            subject_trail_id="VP-SINT-1",
+        )
+    )
     return _write_pair(base, rep)
 
 
@@ -290,7 +298,8 @@ def test_ca1_cada_indicio_lleva_su_tabla_y_la_lista_blanca_crece_solo_en_converg
     assert len(features) == 4  # oráculo de #94
     for (record_id, _), feature in zip(ids, features, strict=True):
         properties = feature["properties"]
-        assert set(properties) == FEATURE_KEYS_BEFORE | {"convergencia"}
+        # #399: los cuatro indicios tocan vías pecuarias y llevan además `estado_juridico`.
+        assert set(properties) == FEATURE_KEYS_BEFORE | {"convergencia", "estado_juridico"}
         table = properties["convergencia"]
         assert set(table) == set(ADR_TABLE_KEYS)  # el JSON publicado ordena las claves
         assert [row["fuente"] for row in table["filas"]] == list(ROW_SOURCE_KEYS)
@@ -641,7 +650,8 @@ def test_ca6_indicio_demasiado_largo_sin_filas_de_imagen(
     """CA6. Un indicio `tramo_demasiado_largo` se publica con la tabla sin filas de ortofoto e
     `imagenes: "Imagen no disponible"` (`NOT_AVAILABLE_TEXT`), y no es un fallo."""
     base = _write_pair(
-        tmp_path / "largo", report(record(LONG_ID, line(460000.0, 4438000.0, 3000.0)))
+        tmp_path / "largo",
+        report(record(LONG_ID, line(460000.0, 4438000.0, 3000.0), subject_trail_id="VP-SINT-1")),
     )
     site = tmp_path / "site"
     assert _publicar(base, site, capas=CAPAS_315) == 0, capsys.readouterr().err
@@ -717,6 +727,7 @@ def test_ca8_por_encima_del_umbral_de_peso_falla_y_no_escribe(
         tmp_path / "pesado",
         FIXTURES,
         main.build_historic_coverage_source(tmp_path / "nada", tmp_path / "nada"),
+        tmp_path / "sin_curated_vias",  # #399: sin estado jurídico curado
         size_threshold_bytes=size - 1,
     )
     with pytest.raises(PublishedLayerError) as error:
@@ -791,11 +802,15 @@ def test_ca10_los_tests_de_otras_historias_usan_los_productores_reales() -> None
     for story in ("96", "183"):
         source = (acceptance / f"test_historia_{story}.py").read_text(encoding="utf-8")
         assert "work=tmp_path" in source, story
-    # Sin relajar: la lista blanca de la feature de #94 solo gana `convergencia`.
+    # Sin relajar: la lista blanca de la feature de #94 solo gana `convergencia` (y, desde
+    # #399, `estado_juridico`).
     source_94 = (acceptance / "test_historia_94.py").read_text(encoding="utf-8")
     keys_94 = source_94.split("FEATURE_KEYS = {")[1].split("}")[0]
     assert '"convergencia",  # #316' in keys_94
-    assert set(re.findall(r'"([a-z_]+)"', keys_94)) == FEATURE_KEYS_BEFORE | {"convergencia"}
+    assert set(re.findall(r'"([a-z_]+)"', keys_94)) == FEATURE_KEYS_BEFORE | {
+        "convergencia",
+        "estado_juridico",
+    }
 
 
 # --- CA11 -----------------------------------------------------------------------------
@@ -1006,8 +1021,9 @@ def test_ca13_el_kit_de_campo_no_exporta_convergencia(
         content = file.read_bytes()
         for marker in markers:
             assert marker.encode("utf-8") not in content, (file.name, marker)
-    # #85 CA8: la lista blanca de indicios gana `convergencia` y nada más.
-    assert historia_85._INDICIO_PROPS == FEATURE_KEYS_BEFORE | {"convergencia"}
+    # #85 CA8: la lista blanca de indicios gana `convergencia` y nada más (y, desde #399,
+    # `estado_juridico`).
+    assert historia_85._INDICIO_PROPS == FEATURE_KEYS_BEFORE | {"convergencia", "estado_juridico"}
     # Y el fichero de este sink la cumple.
     for feature in published["document"]["features"]:
         assert set(feature["properties"]) <= historia_85._INDICIO_PROPS

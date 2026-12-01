@@ -219,6 +219,7 @@ def test_escribe_el_informe_por_puntos(curated: Path, tmp_path: Path) -> None:
             "comprobacion",
             "crs_declarado",
             "envolvente_px",
+            "exactitud",
             "formato",
             "hoja",
             "huella",
@@ -237,17 +238,24 @@ def test_escribe_el_informe_por_puntos(curated: Path, tmp_path: Path) -> None:
             "veredicto",
         ]
     )
-    assert document["formato"] == "encaje_hoja_puntos@1"
+    assert document["formato"] == "encaje_hoja_puntos@2"  # historia #437
+    assert document["exactitud"] == {
+        "clase": "aproximada",
+        "perfil": "aproximada@1",
+        "rmse_loo_m": round(report.fit.loo_rmse_m, 4),
+    }
     assert document["metodo"] == "puntos_control_pnoa"
     assert document["aprobacion"] == "pendiente" and document["huella_aprobada"] is None
     assert document["periodo"] == [1994, 2005]
     metrics = document["metricas"]
     assert (metrics["n"], metrics["retenidos"], metrics["descartados"]) == (9, 8, 1)
     assert metrics["cuadrantes"] == 4 and metrics["umbral_reparto"] == 0.2
-    assert (metrics["umbral_loo_m"], metrics["umbral_residuo_m"]) == (3.0, 7.0)
+    # Perfil «encaje aproximado» (#437).
+    assert (metrics["umbral_loo_m"], metrics["umbral_residuo_m"]) == (6.0, 9.0)
+    assert metrics["umbral_retenidos"] == 8
     check = document["comprobacion"]
     assert check["n"] == 3 and [p["id"] for p in check["puntos"]] == ["K01", "K02", "K03"]
-    assert (check["umbral_rmse_m"], check["umbral_max_m"]) == (3.0, 7.0)
+    assert (check["umbral_rmse_m"], check["umbral_max_m"]) == (6.5, 9.0)
     margin = document["margen"]
     assert margin["estado"] == "confirmada" and margin["crs_alternativo"] == "EPSG:25830"
     assert [r["id"] for r in margin["lecturas"]] == ["M01", "M02"]

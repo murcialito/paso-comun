@@ -60,13 +60,19 @@ def record(
     zone: TrailShape,
     subject_kind: SourceKind = "via_pecuaria_oficial",
     counterpart_kind: SourceKind = "ign_red_transporte",
+    *,
+    subject_trail_id: str | None = None,
 ) -> DiscrepancyRecord:
+    """`subject_trail_id` (historia #399): el id del trazado A; por defecto
+    `99999-<record_id>`. Un indicio sobre vías pecuarias que se publica con una capa de
+    piezas necesita el `id` de una pieza de esa capa."""
+    trail_id = subject_trail_id or f"99999-{record_id}"
     subject_source = source(subject_kind)
     counterpart = source(counterpart_kind)
     discrepancy = Discrepancy(
         kind="AUSENTE_EN_FUENTE",
         zone=zone,
-        subject=TrailRef(f"99999-{record_id}", subject_source),
+        subject=TrailRef(trail_id, subject_source),
         counterpart_source=counterpart,
         counterpart_trails=(),
         confidence=0.5,
@@ -74,7 +80,7 @@ def record(
         criterion=CRITERION,
     )
     trail = TrailEvidence(
-        f"99999-{record_id}",
+        trail_id,
         subject_kind,
         subject_source.provenance,
         subject_source.data_date,
