@@ -1,4 +1,4 @@
-"""Esqueleto de Voronoi de una parte de franja (historia #458, ADR 0090)."""
+"""Esqueleto de Voronoi de una parte de franja (historia #458, ADR 0091)."""
 
 import pytest
 

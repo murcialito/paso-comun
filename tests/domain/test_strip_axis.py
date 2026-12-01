@@ -1,4 +1,4 @@
-"""Eje de una franja (historia #458, ADR 0090): grafo de aristas sintéticas, sin shapely."""
+"""Eje de una franja (historia #458, ADR 0091): grafo de aristas sintéticas, sin shapely."""
 
 from parcel_intel.domain import strip_axis as sa
 from parcel_intel.domain.geometry import Line
@@ -38,7 +38,7 @@ def test_poda_los_espolones_cortos_y_conserva_la_rama_mas_larga_del_extremo() ->
 
 
 def test_union_con_dos_espinas_cortas_y_dos_aristas_que_siguen_se_limpia() -> None:
-    # Precisión del ADR 0090 §2: la unión sigue en mitad del camino; no se conserva ninguna.
+    # Precisión del ADR 0091 §2: la unión sigue en mitad del camino; no se conserva ninguna.
     edges = path_edges((X, Y), (X + 100, Y), (X + 200, Y))
     edges += path_edges((X + 100, Y), (X + 102, Y + 3))
     edges += path_edges((X + 100, Y), (X + 103, Y - 2))

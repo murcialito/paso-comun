@@ -1847,7 +1847,7 @@ def build_indicio_stretches_use_case(
     ign_http_get: HttpGet = ign_client.default_http_getter,
     idem_http_get: HttpGet = livestock_client.default_http_getter,
 ) -> ComputeIndicioStretchesUseCase:
-    """Composition root de `tramos-indicio` (historia #458, ADR 0090). Lee el informe INTERNO
+    """Composition root de `tramos-indicio` (historia #458, ADR 0091). Lee el informe INTERNO
     de discrepancias de `entrada` y la caché cruda de vías pecuarias y límites del IGN (#36)
     con `offline=True`, fijo; escribe el informe INTERNO en `salida`. Sin red ni LLM."""
     return ComputeIndicioStretchesUseCase(

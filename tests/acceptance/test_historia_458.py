@@ -1,5 +1,5 @@
 """Historia #458: tramos continuos y ordenados de cada indicio sobre el eje de su vía (interno).
-ADR 0090.
+ADR 0091.
 
 Tres escenarios:
 - `escenario` (CA1, CA3, CA4, CA5, CA7, CA8, CA11, CA12): las 7 respuestas reales de la IDEM
@@ -406,7 +406,7 @@ def test_ca6_pasada_real_del_ambito(tmp_path: Path, capsys: pytest.CaptureFixtur
 
     En local (pendiente-local), tras `vias-pecuarias-municipios --sin-red` y `discrepancias
     --ambito`: `uv run pytest -m "acceptance and integration" tests/acceptance/
-    test_historia_458.py -k ca6 -s`; se anota la salida en el ADR 0090 («Pasada real»)."""
+    test_historia_458.py -k ca6 -s`; se anota la salida en el ADR 0091 («Pasada real»)."""
     interno = ROOT / "data" / "derived" / "discrepancias" / "interno"
     raw = ROOT / "data" / "raw"
     if not (interno / f"{INE}.geojson").exists():
@@ -503,7 +503,7 @@ def test_ca8_sin_informe_fichero_roto_y_sin_municipio(
 
 # --- CA9 ---------------------------------------------------------------------------------
 
-# Oráculo del Bloque 0 (ADR 0090, «Medición»): por CD_VP, el detalle si no hay eje o la
+# Oráculo del Bloque 0 (ADR 0091, «Medición»): por CD_VP, el detalle si no hay eje o la
 # razón longitud_eje_m / NM_LONG (NM_LONG es el perímetro del polígono: ≈ 0,5 es lo normal).
 BLOQUE0_SIN_EJE = {
     "2801305": "ramificado",

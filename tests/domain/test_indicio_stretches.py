@@ -1,4 +1,4 @@
-"""Tramos de indicio sobre el eje (historia #458, ADR 0090): dominio puro, eje sintético."""
+"""Tramos de indicio sobre el eje (historia #458, ADR 0091): dominio puro, eje sintético."""
 
 import math
 
