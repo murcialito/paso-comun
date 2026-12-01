@@ -130,7 +130,10 @@ def _encendido(tmp_path: Path, **cambios: str) -> Path:
         **cambios,
     }
     sustituciones = [
-        ("export const MEDICION_ACTIVA = false;", f"export const MEDICION_ACTIVA = {valores['activa']};"),
+        (
+            "export const MEDICION_ACTIVA = false;",
+            f"export const MEDICION_ACTIVA = {valores['activa']};",
+        ),
         (
             "export const MEDICION_TEXTOS_VALIDACION = null;",
             f"export const MEDICION_TEXTOS_VALIDACION = {valores['validacion']};",
@@ -270,8 +273,8 @@ def test_ca3_nota_de_privacidad_en_el_pie(tmp_path: Path) -> None:
 
 def test_ca4_el_adr_documenta_eleccion_datos_coste_cierre_y_retirada() -> None:
     """CA4. Dado el ADR, cuando se lee, entonces documenta la elección (y por qué no Cloudflare Web
-    Analytics ni el proxy), los datos que recoge el proveedor, dónde se guardan, el coste (cero), qué
-    pasa si el servicio cierra y cómo quitarlo."""
+    Analytics ni el proxy), los datos que recoge el proveedor, dónde se guardan, el coste (cero),
+    qué pasa si el servicio cierra y cómo quitarlo."""
     adr = _adr()
     assert "- Historia: #480" in adr
     assert "- Estado: aceptado" in adr
@@ -292,11 +295,12 @@ def test_ca4_el_adr_documenta_eleccion_datos_coste_cierre_y_retirada() -> None:
 
 def test_ca5_un_evento_por_estado_del_enlace(tmp_path: Path) -> None:
     """CA5. Dado cómo el visor guarda el estado en la URL, cuando cambia (`alCambiarEnlace`),
-    entonces se envía un **evento** (`e=true`) cuyo nombre sale solo de `escribirEnlace`/`leerEnlace`
-    por la función pura `eventoDeEstado` de `site/medicion.js`: `municipio-<ine>`, `ficha-<16 hex>`
-    (indicio o tramo a verificar) o `via-<CD_VP>` (con «,» → «-»). Cada nombre se envía como mucho
-    una vez por carga de página y nunca más de `CONFIG.medicion.maxEventos` (30) en total. Un estado
-    que no tiene la forma esperada no envía nada."""
+    entonces se envía un **evento** (`e=true`) cuyo nombre sale solo de
+    `escribirEnlace`/`leerEnlace` por la función pura `eventoDeEstado` de `site/medicion.js`:
+    `municipio-<ine>`, `ficha-<16 hex>` (indicio o tramo a verificar) o `via-<CD_VP>` (con «,» →
+    «-»). Cada nombre se envía como mucho una vez por carga de página y nunca más de
+    `CONFIG.medicion.maxEventos` (30) en total. Un estado que no tiene la forma esperada no envía
+    nada."""
     assert_node_tests_pass("^H480 CA5:", tmp_path, minimum=3)
     app = _sin_comentarios(_leer(APP_JS))
     cuerpo = _al_cambiar_enlace(app)
@@ -356,10 +360,10 @@ def test_ca6_solo_app_js_pide_y_nada_de_avisos_ni_posicion_llega(tmp_path: Path)
 @pytest.mark.fuera_de_ci
 def test_ca7_prueba_real_con_el_panel_de_goatcounter() -> None:
     """CA7. [integración] `[pendiente-local]` Dado el despliegue con la medición encendida, cuando
-    el fundador abre el panel de GoatCounter, entonces ve la visita y los eventos de una prueba hecha
-    desde el móvil y desde el ordenador (abriendo un municipio, un indicio y una vía), y comprueba en
-    las herramientas del navegador que no hay cookies ni almacenamiento de `pasocomun.org` ni de
-    `goatcounter.com`."""
+    el fundador abre el panel de GoatCounter, entonces ve la visita y los eventos de una prueba
+    hecha desde el móvil y desde el ordenador (abriendo un municipio, un indicio y una vía), y
+    comprueba en las herramientas del navegador que no hay cookies ni almacenamiento de
+    `pasocomun.org` ni de `goatcounter.com`."""
     runbook = _leer(RUNBOOK)
     cabecera = re.search(r"^## (?:\d+\. )?Prueba real \(CA7\)$", runbook, re.MULTILINE)
     assert cabecera is not None, "falta la sección de la prueba real en el runbook"
@@ -368,7 +372,10 @@ def test_ca7_prueba_real_con_el_panel_de_goatcounter() -> None:
     for paso in ("municipio", "indicio", "vía", "cookies", "Almacenamiento", "goatcounter.com"):
         assert paso in seccion, paso
     tabla = runbook[registro:]
-    assert "| Dispositivo | Navegador | Fecha | Visita | Eventos | Sin cookies ni almacenamiento |" in tabla
+    assert (
+        "| Dispositivo | Navegador | Fecha | Visita | Eventos | Sin cookies ni almacenamiento |"
+        in tabla
+    )
     filas = [
         linea
         for linea in tabla.splitlines()
@@ -389,15 +396,17 @@ def test_ca8_encender_exige_endpoint_dominio_y_validacion(tmp_path: Path) -> Non
     """CA8. Dado `MEDICION_ACTIVA` en `site/config.js`, cuando pasa la suite, entonces: con `false`
     no sale ninguna petición de medición y el desplegable de CA3 queda oculto; con `true`, un test
     exige que `CONFIG.medicion.endpoint` case `^https://[a-z0-9-]+\\.goatcounter\\.com/count$`,
-    `dominio` sea `"pasocomun.org"` y `MEDICION_TEXTOS_VALIDACION` lleve una huella igual a la de los
-    textos de ahora (cambiar un texto la invalida). Encender sin cualquiera de ellos hace fallar CI y
-    dice cuál falta (como #369 CA10)."""
+    `dominio` sea `"pasocomun.org"` y `MEDICION_TEXTOS_VALIDACION` lleve una huella igual a la de
+    los textos de ahora (cambiar un texto la invalida). Encender sin cualquiera de ellos hace fallar
+    CI y dice cuál falta (como #369 CA10)."""
     # La configuración real: o apagada, o encendida con todo (si no, CI falla aquí).
     real = dump_measurement_config(tmp_path / "real")
     assert problemas_para_encender(real) == []
     if real["activa"] is False:
         assert "export const MEDICION_ACTIVA = false;" in _leer(CONFIG_JS)
-        assert 'hidden><summary>Privacidad</summary><div id="privacidad-texto"></div>' in _leer(INDEX)
+        assert 'hidden><summary>Privacidad</summary><div id="privacidad-texto"></div>' in _leer(
+            INDEX
+        )
     assert_node_tests_pass("^H480 CA8:", tmp_path / "nodo", minimum=1)
     # Encendida con todo: pasa.
     completa = dump_measurement_config(tmp_path / "completa", _encendido(tmp_path / "e0"))
@@ -448,8 +457,8 @@ def test_ca9_sin_medir_fuera_del_dominio_ni_con_gpc_dnt_o_webdriver(tmp_path: Pa
     """CA9. Dado el visor con la medición encendida, cuando `location.hostname` no es exactamente
     `CONFIG.medicion.dominio` (local, `localhost`, la URL antigua de Pages antes de redirigir),
     `navigator.webdriver` es `true`, `navigator.globalPrivacyControl` es `true` o
-    `navigator.doNotTrack` es `"1"`, entonces no sale ninguna petición (ni la visita ni los eventos).
-    La decisión la toma la función pura `puedeMedir`, con esos valores inyectados."""
+    `navigator.doNotTrack` es `"1"`, entonces no sale ninguna petición (ni la visita ni los
+    eventos). La decisión la toma la función pura `puedeMedir`, con esos valores inyectados."""
     assert_node_tests_pass("^H480 CA9:", tmp_path, minimum=1)
     montar = _funcion(_sin_comentarios(_leer(APP_JS)), "montarMedicion")
     for lectura in (

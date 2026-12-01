@@ -218,7 +218,8 @@ def dump_notice_config(workdir: Path, config: Path = SITE / "config.js") -> dict
 
 
 def dump_measurement_config(workdir: Path, config: Path = SITE / "config.js") -> dict[str, object]:
-    """`MEDICION_ACTIVA`, `MEDICION_TEXTOS_VALIDACION` y `CONFIG.medicion` de un `config.js` (#480)."""
+    """`MEDICION_ACTIVA`, `MEDICION_TEXTOS_VALIDACION` y `CONFIG.medicion` de un `config.js`
+    (historia #480)."""
     copia = copiar_visor(workdir)
     shutil.copyfile(config, copia / "config.js")
     guion = (
