@@ -84,6 +84,7 @@ from parcel_intel.adapters.network_priority_files import (
     JsonNetworkPriorityReader,
     JsonNetworkPriorityWriter,
 )
+from parcel_intel.adapters.parcel_strip_files import GeoJsonParcelStripWriter
 from parcel_intel.adapters.pnoa import client as pnoa_client
 from parcel_intel.adapters.pnoa.window import PnoaWindowAdapter
 from parcel_intel.adapters.postgis.connection import get_connection
@@ -137,6 +138,7 @@ from parcel_intel.adapters.shapely_geometry import (
     ShapelyEnclosureCover,
     ShapelyLineBuffer,
     ShapelyLineClipper,
+    ShapelyParcelStripCover,
     ShapelyPolygonClipper,
 )
 from parcel_intel.adapters.shapely_geometry.difference import ShapelyPolygonDifference
@@ -216,6 +218,7 @@ from parcel_intel.application.cut_signals import (
 )
 from parcel_intel.application.detect_cut_candidates import DetectCutCandidatesUseCase
 from parcel_intel.application.detect_discrepancies import DetectDiscrepanciesUseCase
+from parcel_intel.application.detect_parcel_in_strip import DetectParcelInStripUseCase
 from parcel_intel.application.detect_strip_occupation import DetectStripOccupationUseCase
 from parcel_intel.application.detect_width_narrowing import DetectWidthNarrowingUseCase
 from parcel_intel.application.evaluate_candidates import EvaluateCandidatesUseCase
@@ -318,6 +321,7 @@ from parcel_intel.domain.municipal_road_layer import MunicipalRoadLayerBatch
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES, MunicipalBoundary
 from parcel_intel.domain.network_priority import describe_priority
 from parcel_intel.domain.parcel import Parcel
+from parcel_intel.domain.parcel_strip import MunicipalParcelStripReport
 from parcel_intel.domain.private_catalog import SOURCE_RE, PrivateCatalogError, SyncSummary
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.publication import NotRedistributableError
@@ -1948,6 +1952,88 @@ def _ocupacion_franja(args: argparse.Namespace) -> int:
         print(_format_occupation_report(report, args.salida))
         if report.outcome == "sin_datos" and code in explicit:
             failed = True
+    return 1 if failed else 0
+
+
+def build_parcel_strip_use_case(
+    output_dir: Path,
+    cache_dir: Path,
+    offline: bool,
+    catastro_http_get: HttpGet = catastro_client.default_http_getter,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    idem_http_get: HttpGet = livestock_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> DetectParcelInStripUseCase:
+    """Composition root de `parcela-en-franja` (historia #443, ADR 0087). Mismas cachés crudas
+    que #243 (vías pecuarias, límites del IGN y teselas de Catastro de #37); con `offline=True`
+    nada llama a la red. Sin LLM."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    idem_fetcher = CachedRawFetcher(idem_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    catastro_fetcher = CachedRawFetcher(
+        catastro_http_get, cache_dir / "catastro", today, sleep=sleep, offline=offline
+    )
+    layers = BuildMunicipalLivestockTrailLayersUseCase(
+        boundaries=IgnAdministrativeUnitsAdapter(
+            AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+        ),
+        trails=LivestockTrailAdapter(fetcher=idem_fetcher, today=today),
+        clipper=ShapelyPolygonClipper(),
+    )
+    return DetectParcelInStripUseCase(
+        layers=_LivestockLayers(layers),
+        parcels_for=lambda code: _CachedParcels(
+            CatastroAreaAdapter(CUT_CANDIDATES_PROVINCE, code, catastro_fetcher)
+        ),
+        cover=ShapelyParcelStripCover(),
+        sink=GeoJsonParcelStripWriter(output_dir),
+        tile_side_m=CATASTRO_WFS_TILE_SIDE_M,
+    )
+
+
+def _format_parcel_strip_report(
+    report: MunicipalParcelStripReport, output_dir: Path
+) -> tuple[str, str | None]:
+    """Resumen por stdout (solo recuentos) y, si hay piezas sin datos, el aviso para stderr."""
+    code = report.municipality_code
+    if report.outcome == "sin_vias":
+        return f"{code}: sin vías pecuarias; no se escribe fichero", None
+    histogram = report.core_histogram
+    bins = " ".join(
+        f"[{k / 10:g},{(k + 1) / 10:g}{']' if k == 9 else ')'}={histogram[k]}" for k in range(10)
+    )
+    line = (
+        f"{code}: {len(report.pieces)} piezas (indicio={report.count('indicio')}, "
+        f"sin_indicio={report.count('sin_indicio')}, "
+        f"no_evaluable={report.count('no_evaluable')}, sin_datos={report.count('sin_datos')}; "
+        f"alta={report.count_confidence('alta')}, media={report.count_confidence('media')}, "
+        f"baja={report.count_confidence('baja')}) -> {output_dir}\n"
+        f"  histograma núcleo: {bins}"
+    )
+    missing = report.count("sin_datos")
+    warning = f"AVISO {code}: {missing} piezas sin datos de Catastro" if missing else None
+    return line, warning
+
+
+def _parcela_en_franja(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_parcel_strip_use_case(args.salida, args.cache, args.sin_red)
+    failed = False
+    for code in codes:
+        try:
+            report = use_case.execute(code)
+        except Exception as error:  # un municipio roto no frena el lote
+            print(f"FALLO {code}: {type(error).__name__}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        line, warning = _format_parcel_strip_report(report, args.salida)
+        print(line)
+        if warning is not None:
+            print(warning, file=sys.stderr)
     return 1 if failed else 0
 
 
@@ -4280,6 +4366,38 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de salida de los ficheros internos <codigo_ine>.geojson",
     )
     ocupacion_parser.set_defaults(func=_ocupacion_franja)
+
+    parcela_franja_parser = subparsers.add_parser(
+        "parcela-en-franja",
+        help="Señal «parcela en la franja»: fracción de la franja de cada vía pecuaria en "
+        "parcelas de Catastro que no son camino, tras una banda de tolerancia; indicio a "
+        "verificar, en un fichero interno (no se publica)",
+    )
+    parcela_franja_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    parcela_franja_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    parcela_franja_parser.add_argument(
+        "--sin-red",
+        action="store_true",
+        help="Solo la caché cruda; una tesela que falta deja las piezas afectadas sin_datos",
+    )
+    parcela_franja_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    parcela_franja_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/parcela_franja/interno"),
+        help="Directorio de salida de los ficheros internos <codigo_ine>.geojson",
+    )
+    parcela_franja_parser.set_defaults(func=_parcela_en_franja)
 
     revision_parser = subparsers.add_parser(
         "revision-candidatos",
