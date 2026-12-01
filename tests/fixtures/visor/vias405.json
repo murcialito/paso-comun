@@ -1,0 +1,31 @@
+{
+ "atribucion": "CC BY 4.0 Comunidad de Madrid",
+ "aviso": "cartografía informativa, no deslinde",
+ "metodo": "via_por_cd_vp@1",
+ "vias": [
+  {
+   "id": "vp-sint-a",
+   "longitud_idem_m": 14083.71,
+   "municipios": ["99001", "99004"],
+   "nombre": "Cordel sintético de prueba",
+   "parte_en_ambito": 1.0,
+   "tipo": "Cordel",
+   "trozos": [
+    {"astilla": false, "id": "via-sintetica-1", "municipio": "99001", "parte_del_tramo": 0.6},
+    {"astilla": false, "id": "via-sintetica-3", "municipio": "99004", "parte_del_tramo": 0.39},
+    {"astilla": true, "id": "via-sintetica-9", "municipio": "99002", "parte_del_tramo": 0.01}
+   ]
+  },
+  {
+   "id": "vp-sint-b",
+   "longitud_idem_m": 2388.0,
+   "municipios": ["99001"],
+   "nombre": "Vereda sintética multiparte",
+   "parte_en_ambito": 0.6,
+   "tipo": "Vereda",
+   "trozos": [
+    {"astilla": false, "id": "via-sintetica-2", "municipio": "99001", "parte_del_tramo": 1.0}
+   ]
+  }
+ ]
+}

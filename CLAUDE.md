@@ -232,6 +232,19 @@ uv run python -m parcel_intel.cli.main estrechamiento-via-pecuaria --ambito
 # no escribe; sale con 1 solo si ese municipio se pidió con --municipio. Cualquier otro error: `FALLO <ine>: …`, el lote sigue y sale con 1. Sin --municipio ni --ambito sale con 1.
 uv run python -m parcel_intel.cli.main ocupacion-franja --municipio 28043 [--municipio ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/ocupacion/interno]
 
+# Parcela en la franja de las vías pecuarias (historia #443, ADR 0087): por pieza `via` de la capa de vías pecuarias, qué fracción de su franja (superficie de la
+# IDEM, no deslinde) cae en parcelas de Catastro de camino (rústica >= 9000), que no son camino (rústica < 9000), «otra» (referencia no rústica) y sin parcela
+# (suman 1; lo solapado, por prioridad camino > no camino > otra), y el **núcleo**: la región no camino (unida antes de erosionar) erosionada 3 m y recortada a la
+# franja. Indicio si el núcleo >= 0,15 (confianza media 0,30, alta 0,50; pieza mínima 500 m², por debajo `no_evaluable` sin pedir teselas) = valores iniciales NO
+# validados (se calibran en #444). Shapely tras `ParcelStripCoverPort`; las referencias no cruzan el port. Parcelas por las teselas de la rejilla de Catastro
+# (misma caché data/raw/catastro) que tocan la pieza ampliada 3 m; una tesela que falla o falta (--sin-red) deja la pieza `sin_datos` (nunca «sin indicio»), con
+# `AVISO <ine>: N piezas sin datos de Catastro` en stderr, sin salir con 1. Escribe el fichero INTERNO data/derived/parcela_franja/interno/<ine>.geojson (EPSG:25830,
+# `solo_uso_interno`: NUNCA se publica; ni en site/, ni en publicar-capas, ni en el kit): una feature por pieza con cualquier resultado, solo la geometría de la
+# pieza de la IDEM y la lista blanca (cuatro fracciones, núcleo, mayor mancha del núcleo en m², parcelas no camino; nunca referencias, números ni geometrías de
+# Catastro); reproducible byte a byte. Sin vías: «sin vías pecuarias; no se escribe fichero», no es fallo. Un fallo: `FALLO <ine>: …`, el lote sigue y sale con 1.
+# Sin --municipio ni --ambito sale con 1. La primera pasada real (con red) es local (Catastro rechaza a Actions).
+uv run python -m parcel_intel.cli.main parcela-en-franja --municipio 28043 [--municipio ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/parcela_franja/interno]
+
 # Proyecto de campo para QField (historia #222): lee lo ya publicado (como publicar-kit-campo, mismas comprobaciones: aviso, lista blanca, sin
 # titularidad ni referencia catastral) y escribe site/datos/kit/<ine>/qfield/paso_comun_<ine>.{gpkg,qgs,zip}, LEEME.txt y <zip>.procedencia.json:
 # GeoPackage (sqlite3) con una tabla por capa publicada y la capa editable vacía `incidencias` (tipo, estado, fecha, nota corta, foto opcional),
@@ -396,6 +409,7 @@ uv run python -m parcel_intel.cli.main dossier --tramo <candidate_id> [--tramo .
 # `camino_actual`) y la anchura oficial (ADR 0085: `--curated-anchuras` y el catálogo de `--curated-normativa`). Sin red ni LLM; solo escribe en --salida. Una capa publicada que falta
 # no frena el tramo: stderr dice `aviso <id>: capas no publicadas: …` y cuántos `nombres de vía retirados` (nunca los nombres). Sin ninguna de las dos capas, una capa o un fichero
 # curado no válido, un inventario no válido o un catálogo sin la cita del art. 4, ese tramo falla con campo y motivo (nunca el valor), no se escribe y el lote sigue.
+# Parcelas dentro de la franja por tramo (historia #467, ADR 0090): el caso de uso `ReadStripParcelSourcesUseCase` no tiene comando propio ni publica nada; lee los ficheros internos de `parcela-en-franja` (#443) y `ocupacion-franja` (#241) con `GeoJsonParcelStripReader` y `GeoJsonStripOccupationReader` y, por tramo, devuelve la lectura por pieza `via` (coincidencia interna `convergente`/`solo_catastro`/…). La sección pública `PublicStripParcelSection` sale solo de Catastro, con texto aprobado por el fundador (`STRIP_PARCELS_TEXT_VALIDATION`, 2026-12-01); cambiar un texto cambia la huella y exige un visto bueno nuevo. Sus consumidores son #468 (paquete de evidencia) y #446 (publicación).
 # Conexiones de la ficha de inventario (historia #292, ADR 0076): el caso de uso `ComputeInventoryConnectionsUseCase` no tiene comando propio; lee solo site/datos/{vias_pecuarias,camino_actual} y lo consume `dossier` (#192); sus textos (`CONNECTION_TEXTS`) tienen el visto bueno del fundador (`CONNECTION_TEXT_VALIDATION`, 2026-11-29); cambiar uno cambia la huella y exige uno nuevo.
 # Anchura oficial de la ficha de inventario (historia #290, ADR 0085): el caso de uso `ComputeInventoryOfficialWidthUseCase` no tiene comando propio (lo conecta #381); recibe `livestock_matches` de #292 y lee curated/vias_pecuarias/<ine>/anchuras.json y curated/normativa/catalogo.json (versión 3, con `ley-3-1995-art-04`). Una fuente por vía: orden > art. 4 > «sin dato». Sus textos (`OFFICIAL_WIDTH_TEXTS`) tienen el visto bueno del fundador (`OFFICIAL_WIDTH_TEXT_VALIDATION`, 2026-11-30); cambiar uno cambia la huella, exige uno nuevo y, sin él, el caso de uso falla.
 

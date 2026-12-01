@@ -107,6 +107,14 @@ function crearMapaDoble() {
     resaltarMunicipio(ine) {
       r.resaltados = [...(r.resaltados ?? []), ine];
     },
+    // Historia #405: la vía entera resaltada.
+    resaltarVia(capaId, ids) {
+      r.vias = [...(r.vias ?? []), [capaId, [...ids]]];
+      return true;
+    },
+    quitarResaltadoVia() {
+      r.viasQuitadas = (r.viasQuitadas ?? 0) + 1;
+    },
   };
 }
 
@@ -301,6 +309,9 @@ function instalarLFalso() {
     setStyle(estilo) {
       this.estilos = [...(this.estilos ?? []), estilo];
       return this;
+    }
+    getBounds() {
+      return { union: (this.datos?.features ?? []).map((f) => f.geometry) };
     }
   }
   globalThis.L = {
@@ -882,6 +893,7 @@ test("unidad: una elección antigua que termina tarde no pisa la más reciente",
     if (ruta.endsWith("indice.json")) return Promise.resolve(INDICE);
     if (ruta.endsWith("cobertura.geojson")) return cargarJsonFixture(ruta); // #185
     if (ruta.includes("vias_pecuarias/")) return cargarJsonFixture(ruta); // global (#406)
+    if (ruta.endsWith("vias.json")) return cargarJsonFixture(ruta); // global (#405)
     return new Promise((resolve, reject) => {
       esperas.push(() => cargarJsonFixture(ruta).then(resolve, reject));
     });
@@ -2215,11 +2227,12 @@ test("H185 CA3: pulsar un indicio abre su ficha en el panel; cerrarla suelta la 
   assert.equal(vista.ficha, null);
   assert.equal(mapa.r.deselecciones, 1);
   assert.deepEqual(ultima(enlaces), { municipio: A.ine, tramo: null });
-  // Una vía pecuaria abre su ficha corta y no pone tramo en el enlace.
+  // Una vía pecuaria abre su ficha corta (sin `vias.json` en la fixture) y, desde #405, el enlace
+  // lleva el id de su trozo.
   pulsar(mapa, "vias_pecuarias", 0);
   assert.equal(vista.ficha.tipo, "trazado");
   assert.equal(vista.ficha.atribucion, VIAS.atribucion);
-  assert.deepEqual(ultima(enlaces), { municipio: A.ine, tramo: null });
+  assert.deepEqual(ultima(enlaces), { municipio: A.ine, tramo: "via-sintetica-1" });
   // Apagar la capa del trazado abierto cierra su ficha.
   ctl.cambiarCapa("vias_pecuarias", false);
   assert.equal(vista.ficha, null);
@@ -5139,4 +5152,229 @@ test("H410 CA7: solo guarda un booleano «visto», tolera un almacenamiento bloq
     assert.ok(!fuente.includes(prohibido), `recorrer-aviso.js no debe mencionar ${prohibido}`);
   }
   assert.doesNotMatch(fuente, /https?:\/\//);
+});
+
+
+// --- historia #405: ficha de la vía entera ------------------------------------------------
+const FICHA_VIA = CONFIG.fichaVia;
+const { fichaVia, validarVias } = controladorMod;
+const VIAS405 = JSON.parse(await readFile(join(FIXTURES, "..", "vias405.json"), "utf8"));
+const NOMBRES405 = [A, D].map((m) => ({ ine: m.ine, nombre: m.nombre }));
+
+// `vias`: el contenido de vias.json, o "404" / "roto" para que falle la petición.
+function cargadorVias405(vias = VIAS405, peticiones = []) {
+  return async (ruta) => {
+    peticiones.push(ruta);
+    if (ruta.endsWith("vias.json")) {
+      if (vias === "404") throw new Error("HTTP 404 en vias.json");
+      if (vias === "roto") throw new SyntaxError("JSON roto");
+      return vias;
+    }
+    return cargarJsonFixture(ruta);
+  };
+}
+
+async function iniciado405(vias = VIAS405, opciones = {}) {
+  const peticiones = [];
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  const enlaces = [];
+  const ctl = crearControlador({
+    mapa,
+    cargarJson: cargadorVias405(vias, peticiones),
+    vista,
+    config: CONFIG,
+    alCambiarEnlace: (e) => enlaces.push(e),
+  });
+  await ctl.iniciar({ municipio: A.ine, ...opciones });
+  return { mapa, vista, ctl, enlaces, peticiones };
+}
+
+test("H405 CA1: la ficha de un trozo muestra la vía entera: nombre, tipo, municipios y longitud", async () => {
+  const d = await iniciado405();
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  assert.equal(d.vista.ficha.tipo, "via");
+  const via = d.vista.ficha.via;
+  assert.equal(via.nombre, "Cordel sintético de prueba");
+  assert.equal(via.tipo, "Cordel");
+  assert.equal(via.recorre, "Recorre: Municipio sintético A, Municipio sintético D.");
+  assert.equal(via.longitud, "Longitud total según la IDEM: 14.084 m (de toda la vía, no solo de la parte visible).");
+  assert.equal(d.vista.ficha.id, "via-sintetica-1");
+  assert.equal(d.vista.ficha.municipio, A.ine);
+});
+
+test("H405 CA1: con el vias.json publicado, vp-2801301 recorre Aranjuez y Colmenar de Oreja, en orden del índice", async () => {
+  const vias = JSON.parse(await readFile(join(DATOS, "vias.json"), "utf8"));
+  const indice = JSON.parse(await readFile(join(DATOS, "indice.json"), "utf8"));
+  const validas = validarVias(vias, CONFIG);
+  assert.notEqual(validas, null);
+  const via = validas.porTrozo.get("28043|2801301");
+  assert.equal(via.id, "vp-2801301");
+  const ficha = fichaVia(via, indice.municipios, validas.aviso, CONFIG);
+  assert.equal(ficha.recorre, "Recorre: Aranjuez, Colmenar de Oreja.");
+  assert.match(ficha.longitud, /14\.084 m/);
+  assert.equal(ficha.continuacion, null, "parte_en_ambito = 1");
+});
+
+test("H405 CA2: el municipio de una astilla no aparece en la lista", () => {
+  const via = VIAS405.vias[0];
+  assert.ok(via.trozos.some((t) => t.astilla && t.municipio === "99002"));
+  const todos = [A, B, D].map((m) => ({ ine: m.ine, nombre: m.nombre }));
+  const ficha = fichaVia(via, todos, VIAS405.aviso, CONFIG);
+  assert.equal(ficha.recorre, "Recorre: Municipio sintético A, Municipio sintético D.");
+  assert.ok(!ficha.recorre.includes(B.nombre));
+  // Una vía solo con astillas no tiene municipios: no abre ficha de vía.
+  assert.equal(fichaVia({ ...via, municipios: [] }, todos, VIAS405.aviso, CONFIG), null);
+  assert.equal(fichaVia(null, todos, VIAS405.aviso, CONFIG), null);
+  assert.equal(fichaVia({ ...via, municipios: ["00000"] }, todos, VIAS405.aviso, CONFIG), null);
+});
+
+test("H405 CA3: «continúa fuera de la zona con datos» solo por debajo del umbral y con el porcentaje", async () => {
+  const d = await iniciado405();
+  pulsar(d.mapa, "vias_pecuarias", 1); // vía B: parte_en_ambito 0,6
+  assert.equal(d.vista.ficha.tipo, "via");
+  assert.equal(d.vista.ficha.via.continuacion, "Esta vía continúa fuera de la zona con datos del visor (aquí se muestra el 60 % de su longitud).");
+  pulsar(d.mapa, "vias_pecuarias", 0); // vía A: 1
+  assert.equal(d.vista.ficha.via.continuacion, null);
+  const via = VIAS405.vias[0];
+  const con = (parte) => fichaVia({ ...via, parte_en_ambito: parte }, NOMBRES405, "x", CONFIG).continuacion;
+  assert.equal(FICHA_VIA.umbralContinuacion, 0.98);
+  assert.equal(con(0.98), null, "el umbral es exclusivo");
+  assert.match(con(0.9799), /el 97 %/);
+  assert.equal(con(1), null);
+});
+
+test("H405 CA4: anchura «sin dato», competencia y aviso siempre; ningún texto habla de fincas, propietarios ni cortes", async () => {
+  const d = await iniciado405();
+  for (const i of [0, 1]) {
+    pulsar(d.mapa, "vias_pecuarias", i);
+    const via = d.vista.ficha.via;
+    assert.equal(via.anchura, "Anchura legal: sin dato.");
+    assert.equal(via.competencia, "Las vías pecuarias son bienes de dominio público de la Comunidad de Madrid. Los caminos municipales dependen del ayuntamiento.");
+    assert.equal(via.aviso, "cartografía informativa, no deslinde");
+    assert.equal(via.boton, "Ver entera");
+  }
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
+  assert.ok(vetadas.length > 0);
+  const norm = (t) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const todo = norm(JSON.stringify(FICHA_VIA.textos));
+  for (const palabra of [...vetadas, "finca", "propietari", "corte", "cortad", "ilegal"]) {
+    assert.ok(!todo.includes(norm(palabra)), `palabra vetada en los textos: ${palabra}`);
+  }
+  assert.equal(FICHA_VIA.validacion, "2026-12-01");
+});
+
+test("H405 CA5: «Ver entera» resalta y encuadra los trozos no astilla de todos los municipios sin pedir nada más", async () => {
+  const d = await iniciado405();
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  const antes = d.peticiones.length;
+  const elegido = d.ctl.estado.actual;
+  assert.equal(d.ctl.verViaEntera(), true);
+  assert.deepEqual(d.mapa.r.vias, [["vias_pecuarias", ["99001:via-sintetica-1", "99004:via-sintetica-3"]]]);
+  assert.equal(d.ctl.estado.actual, elegido, "el municipio elegido no cambia");
+  assert.equal(d.peticiones.length, antes, "ninguna petición nueva");
+});
+
+test("H405 CA5: mapa.js une las geometrías de los trozos, las pinta como seleccionadas y las quita", () => {
+  const { reg, mapa, m } = mapaReal();
+  const rasgo = (id) => ({ ...feat(lineaDe(SEGMENTO), {}), id });
+  const geo = coleccionDe(rasgo("99001:a"), rasgo("99004:b"), rasgo("99004:c"));
+  dibujar(mapa, reg, "vias_pecuarias", geo, { clave: "viasPecuarias" });
+  const antes = reg.geojsons.length;
+  assert.equal(mapa.resaltarVia("vias_pecuarias", ["99001:a", "99004:b"]), true);
+  const unidas = reg.geojsons[antes];
+  assert.equal(unidas.datos.features.length, 2, "solo los trozos pedidos");
+  assert.ok(m.presentes.has(unidas));
+  assert.equal(m.encuadres.at(-1).union.length, 2, "encuadra la unión");
+  mapa.quitarResaltadoVia();
+  assert.ok(!m.presentes.has(unidas));
+  assert.equal(mapa.resaltarVia("vias_pecuarias", ["99009:no-existe"]), false);
+});
+
+test("H405 CA6: el enlace a un trozo abre su ficha de vía y el enlace escrito lleva el id del trozo", async () => {
+  const d = await iniciado405(VIAS405, { tramo: "via-sintetica-2" });
+  assert.equal(d.vista.ficha.tipo, "via");
+  assert.equal(d.vista.ficha.via.nombre, "Vereda sintética multiparte");
+  assert.deepEqual(d.mapa.r.selecciones.at(-1), ["vias_pecuarias", "99001:via-sintetica-2"]);
+  assert.deepEqual(d.enlaces.at(-1), { municipio: A.ine, tramo: "via-sintetica-2" });
+  assert.ok(!JSON.stringify(d.enlaces).includes("vp-"), "sin ids de vía");
+  // Formato del enlace: los ids de trozo reales valen y los antiguos siguen valiendo.
+  assert.equal(escribirEnlace({ municipio: "28043", tramo: "2801301" }), "?municipio=28043&tramo=2801301");
+  assert.deepEqual(leerEnlace("?municipio=28052&tramo=2805203%2C1"), { municipio: "28052", tramo: "2805203,1" });
+  assert.deepEqual(leerEnlace("?municipio=28043&tramo=280430A"), { municipio: "28043", tramo: "280430A" });
+  assert.deepEqual(leerEnlace("?municipio=28043&tramo=4bb7d47423d242f7"), { municipio: "28043", tramo: "4bb7d47423d242f7" });
+  assert.deepEqual(leerEnlace("?municipio=28043&tramo=<script>"), { municipio: "28043", tramo: null });
+});
+
+test("H405 CA7: sin vias.json válido se abre la ficha del trazado con el aviso, sin excepciones", async () => {
+  for (const vias of ["404", "roto", { ...VIAS405, metodo: "otro@1" }, null, []]) {
+    const d = await iniciado405(vias);
+    assert.doesNotThrow(() => pulsar(d.mapa, "vias_pecuarias", 0));
+    assert.equal(d.vista.ficha.tipo, "trazado");
+    assert.equal(d.vista.ficha.ficha.titulo, VIAS.titulo);
+    assert.equal(d.vista.ficha.ficha.nombre, "Cordel sintético de prueba");
+    assert.equal(d.vista.ficha.nota, "La ficha de la vía no está disponible ahora mismo.");
+    assert.equal(d.ctl.verViaEntera(), false);
+  }
+});
+
+test("H405 CA7: la vista pinta la nota en un párrafo y la ficha de vía con el botón «Ver entera»", () => {
+  const doc = documentoFalso();
+  const vista = crearVista(doc, { ...CONFIG.textos });
+  const clics = [];
+  vista.conectar({ alVerViaEntera: () => clics.push(true) });
+  const ficha = fichaDe(VIAS, { nombre: "X" });
+  vista.abrirFicha({ tipo: "trazado", nombreCapa: "Vía pecuaria", ficha, atribucion: VIAS.atribucion, nota: "aviso de prueba" });
+  const cuerpo = doc.elementos["ficha-cuerpo"].children[0];
+  assert.ok(hijos(cuerpo).some((n) => n.textContent === "aviso de prueba"));
+  const modelo = fichaVia(VIAS405.vias[0], NOMBRES405, VIAS405.aviso, CONFIG);
+  vista.abrirFicha({ tipo: "via", nombreCapa: "Vía pecuaria", ficha, atribucion: VIAS.atribucion, via: modelo });
+  assert.equal(doc.elementos["ficha-titulo"].textContent, "Cordel sintético de prueba");
+  const nodo = doc.elementos["ficha-cuerpo"].children[0];
+  const textos = hijos(nodo).map((n) => n.textContent);
+  for (const esperado of [modelo.recorre, modelo.longitud, modelo.anchura, modelo.competencia, modelo.aviso]) {
+    assert.ok(textos.includes(esperado), esperado);
+  }
+  const boton = hijos(nodo).find((n) => n.tagName === "button" && n.textContent === "Ver entera");
+  assert.ok(boton);
+  assert.match(boton.className, /pc-boton/);
+  boton.disparar("click");
+  assert.deepEqual(clics, [true]);
+});
+
+test("H405 CA8: un trozo que no está en vias.json abre la ficha del trazado sin error ni aviso", async () => {
+  const sinTrozo = { ...VIAS405, vias: VIAS405.vias.filter((v) => v.id !== "vp-sint-b") };
+  const d = await iniciado405(sinTrozo);
+  assert.doesNotThrow(() => pulsar(d.mapa, "vias_pecuarias", 1));
+  assert.equal(d.vista.ficha.tipo, "trazado");
+  assert.equal(d.vista.ficha.nota, undefined);
+  assert.equal(d.ctl.verViaEntera(), false);
+});
+
+test("H405 CA9: al abrir otra ficha o cerrar, se quita el resaltado de la vía anterior", async () => {
+  const d = await iniciado405();
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  d.ctl.verViaEntera();
+  assert.equal(d.mapa.r.viasQuitadas ?? 0, 0);
+  pulsar(d.mapa, "vias_pecuarias", 1);
+  assert.equal(d.mapa.r.viasQuitadas, 1);
+  assert.equal(d.vista.ficha.via.nombre, "Vereda sintética multiparte");
+  d.ctl.verViaEntera();
+  d.ctl.cerrarFicha();
+  assert.equal(d.mapa.r.viasQuitadas, 2);
+  assert.equal(d.vista.ficha, null);
+  // Sin vía resaltada, cerrar no toca el mapa.
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  d.ctl.cerrarFicha();
+  assert.equal(d.mapa.r.viasQuitadas, 2);
+});
+
+test("H405 CA10: los textos salen de config.js y los módulos no los repiten; el HTML no relaja la CSP", () => {
+  for (const nombre of ["controlador.js", "vista.js", "mapa.js"]) {
+    const codigo = readFileSync(join(VISOR_DIR, nombre), "utf8");
+    for (const texto of Object.values(FICHA_VIA.textos)) {
+      assert.ok(!codigo.includes(texto), `${nombre} repite un texto de config.js`);
+    }
+  }
+  assert.doesNotMatch(HTML_VISOR, /unsafe-inline|unsafe-eval/);
 });

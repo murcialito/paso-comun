@@ -146,6 +146,10 @@ vista.conectar({
   },
   alAvisar: () => avisos?.abrir(),
   alDescargarGpx: () => controlador.descargarGpx(),
+  alVerViaEntera: () => {
+    if (esMovil()) vista.ampliarFicha(false);
+    controlador.verViaEntera();
+  },
 });
 entrada.addEventListener("input", sugerir);
 entrada.addEventListener("focus", sugerir);
