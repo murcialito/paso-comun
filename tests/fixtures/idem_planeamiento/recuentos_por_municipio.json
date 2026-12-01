@@ -1,0 +1,67 @@
+{
+  "fecha_consulta": "2026-12-01",
+  "url": "https://idem.comunidad.madrid/geoidem/UsoDelSuelo/wfs",
+  "filtro": "CD_MUNICIPIO=<codigo de 3 digitos>",
+  "recuentos": {
+    "VPLA_V_CLASIFICACION": {
+      "28043": {
+        "features": 23,
+        "parcelaciones_catalogadas": 3
+      },
+      "28013": {
+        "features": 171,
+        "parcelaciones_catalogadas": 0
+      },
+      "28052": {
+        "features": 60,
+        "parcelaciones_catalogadas": 0
+      },
+      "28019": {
+        "features": 37,
+        "parcelaciones_catalogadas": 0
+      },
+      "28170": {
+        "features": 25,
+        "parcelaciones_catalogadas": 0
+      },
+      "28180": {
+        "features": 39,
+        "parcelaciones_catalogadas": 0
+      },
+      "28157": {
+        "features": 49,
+        "parcelaciones_catalogadas": 0
+      }
+    },
+    "VPLA_V_CLASIFICACION_REF_25": {
+      "28043": {
+        "features": 0,
+        "parcelaciones_catalogadas": 0
+      },
+      "28013": {
+        "features": 174,
+        "parcelaciones_catalogadas": 0
+      },
+      "28052": {
+        "features": 82,
+        "parcelaciones_catalogadas": 0
+      },
+      "28019": {
+        "features": 41,
+        "parcelaciones_catalogadas": 0
+      },
+      "28170": {
+        "features": 27,
+        "parcelaciones_catalogadas": 0
+      },
+      "28180": {
+        "features": 51,
+        "parcelaciones_catalogadas": 0
+      },
+      "28157": {
+        "features": 49,
+        "parcelaciones_catalogadas": 0
+      }
+    }
+  }
+}
