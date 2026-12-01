@@ -4436,6 +4436,10 @@ function recorridoDoble({ geo = geolocalizacionDoble(), vias = () => COLECCION_V
     quitadas: 0,
     ponerPosicion: (lonlat, precision, centrar) => mapa.posiciones.push({ lonlat, precision, centrar }),
     quitarPosicion: () => (mapa.quitadas += 1),
+    estilo: [], // historia #409: llamadas a ponerEstiloRecorrer y destacarViaRecorrer
+    destacadas: [],
+    ponerEstiloRecorrer: (capaId) => mapa.estilo.push(capaId),
+    destacarViaRecorrer: (id) => mapa.destacadas.push(id),
   };
   const vista = {
     estado: [],
@@ -5377,4 +5381,207 @@ test("H405 CA10: los textos salen de config.js y los módulos no los repiten; el
     }
   }
   assert.doesNotMatch(HTML_VISOR, /unsafe-inline|unsafe-eval/);
+});
+
+// --- Historia #409: modo recorrer — franja resaltada y aviso de precisión -------------------
+const { estiloFranjaRecorrer, RECORRER } = estilosMod;
+const viaC = {
+  type: "Feature",
+  id: "28043:3",
+  properties: { nombre: "Colada del Hueco" },
+  geometry: {
+    type: "MultiPolygon",
+    coordinates: [
+      [caja(-3.39, 40.1, -3.389, 40.101)[0], caja(-3.3897, 40.1003, -3.3893, 40.1007)[0]],
+      caja(-3.388, 40.1, -3.387, 40.101),
+    ],
+  },
+};
+const COLECCION_409 = { type: "FeatureCollection", features: [viaA, viaB, viaC] };
+
+function mapaConVias() {
+  const { reg, mapa, m } = mapaReal();
+  mapa.anadirCapa("vias_pecuarias", COLECCION_409, { clave: "viasPecuarias" });
+  const lineas = reg.geojsons[1].subcapas; // [0] es el halo, [1] la línea
+  const porId = (id) => lineas.find((s) => String(s.feature.id) === id);
+  return { reg, mapa, m, lineas, porId };
+}
+const estiloActual = (sub) => sub.ultimoEstilo;
+
+test("H409 CA1: con el modo activo las vías se dibujan como franja y la más cercana se distingue", () => {
+  const { mapa, lineas, porId } = mapaConVias();
+  const normal = { ...estiloActual(porId("28043:1")) };
+  mapa.ponerEstiloRecorrer("vias_pecuarias");
+  mapa.destacarViaRecorrer("28043:1");
+  const cercana = estiloActual(porId("28043:1"));
+  const general = estiloActual(porId("28043:2"));
+  assert.ok(general.fillOpacity > normal.fillOpacity, "relleno más visible que el normal");
+  assert.ok(general.weight > normal.weight, "borde más grueso que el normal");
+  assert.ok(cercana.weight > general.weight && cercana.fillOpacity > general.fillOpacity);
+  assert.notEqual(cercana.color, general.color);
+  assert.deepEqual(general, estiloFranjaRecorrer(false, "claro", true).linea);
+  assert.deepEqual(cercana, estiloFranjaRecorrer(true, "claro", true).linea);
+  assert.equal(lineas.length, 3);
+  for (const tema of ["claro", "oscuro"]) assert.ok(RECORRER[tema].cercana.weight > RECORRER[tema].general.weight);
+});
+
+test("H409 CA2: al cambiar de vía más cercana el resalte pasa a la nueva; lejos, ninguna", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  assert.deepEqual(d.mapa.estilo, ["vias_pecuarias"]);
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0)); // junto a la A
+  assert.equal(d.mapa.destacadas.at(-1), "28043:1");
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(150), LAT0)); // junto a la B
+  assert.equal(d.mapa.destacadas.at(-1), "28043:2");
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(900), LAT0)); // lejos (> 100 m)
+  assert.equal(d.mapa.destacadas.at(-1), null);
+  d.geo.ok(posicion(-3.0, 40.1)); // fuera del ámbito
+  assert.equal(d.mapa.destacadas.at(-1), null);
+
+  const { mapa, porId } = mapaConVias();
+  mapa.ponerEstiloRecorrer("vias_pecuarias");
+  mapa.destacarViaRecorrer("28043:1");
+  mapa.destacarViaRecorrer("28043:2");
+  assert.deepEqual(estiloActual(porId("28043:1")), estiloFranjaRecorrer(false, "claro", true).linea);
+  assert.deepEqual(estiloActual(porId("28043:2")), estiloFranjaRecorrer(true, "claro", true).linea);
+  mapa.destacarViaRecorrer(null);
+  assert.deepEqual(estiloActual(porId("28043:2")), estiloFranjaRecorrer(false, "claro", true).linea);
+});
+
+test("H409 CA3: «Dejar de recorrer» o un permiso denegado devuelven todo al estilo normal", () => {
+  const { mapa, lineas } = mapaConVias();
+  const normales = lineas.map((s) => ({ ...estiloActual(s) }));
+  mapa.ponerEstiloRecorrer("vias_pecuarias");
+  mapa.destacarViaRecorrer("28043:2");
+  mapa.ponerEstiloRecorrer(null);
+  assert.deepEqual(lineas.map(estiloActual), normales);
+  mapa.destacarViaRecorrer("28043:1"); // sin modo activo no pinta nada
+  assert.deepEqual(lineas.map(estiloActual), normales);
+
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.r.alternar();
+  assert.equal(d.mapa.estilo.at(-1), null);
+  const e = recorridoDoble();
+  e.r.alternar();
+  e.geo.error({ code: 1 });
+  assert.equal(e.mapa.estilo.at(-1), null);
+  assert.equal(e.r.estaActivo(), false);
+});
+
+test("H409 CA4: el aviso de precisión está siempre en el panel, fijo y sin aria-live insistente", () => {
+  const texto = CONFIG.recorrer.avisoPrecision.texto;
+  assert.equal(
+    texto,
+    "La franja dibujada es la de la cartografía informativa de la Comunidad de Madrid (IDEM): no es un deslinde y puede no coincidir con el terreno. Un desvío aparente puede seguir dentro de la anchura legal de la vía.",
+  );
+  const p = HTML_VISOR.match(/<p[^>]*id="recorrer-precision"[^>]*>/)?.[0];
+  assert.ok(p, "existe el párrafo del aviso");
+  assert.match(p, /aria-live="off"/);
+  const tarjeta = HTML_VISOR.slice(HTML_VISOR.indexOf("pc-recorrer__tarjeta"));
+  assert.ok(tarjeta.indexOf("recorrer-precision") < tarjeta.indexOf("</div>"), "dentro de la tarjeta");
+  const app = readFileSync(join(SITE_DIR, "app.js"), "utf8");
+  assert.match(app, /recorrer-precision"\)\.textContent = CONFIG\.recorrer\.avisoPrecision\.texto/);
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0));
+  assert.ok(d.vista.mensajes.every((t) => !t.includes("deslinde")), "no pasa por el mensaje que cambia");
+});
+
+test("H409 CA5: el texto no lleva palabras vetadas ni «denuncia» y trae su visto bueno", () => {
+  const { texto, validacion } = CONFIG.recorrer.avisoPrecision;
+  assert.equal(validacion.fecha, "2026-12-01");
+  assert.ok(validacion.comentario.includes("#409"));
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
+  assert.ok(vetadas.length > 0);
+  const norm = (t) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  for (const palabra of [...vetadas, "denuncia", "finca", "propietari", "corte", "cortad"]) {
+    assert.ok(!norm(texto).includes(norm(palabra)), `palabra vetada: ${palabra}`);
+  }
+});
+
+test("H409 CA6: ninguna cifra de anchura legal y el resalte no depende de la anchura", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0));
+  d.geo.ok(posicion(VIA_A_ESTE - dLon(5), LAT0));
+  assert.ok(d.vista.mensajes.every((t) => !/anchura/i.test(t)));
+  const texto = CONFIG.recorrer.avisoPrecision.texto;
+  assert.equal(texto.match(/\d+\s*m\b/g), null, "el aviso no cita metros");
+  assert.equal(texto.match(/anchura/gi).length, 1, "solo la palabra del texto aprobado");
+  const { mapa, porId } = mapaConVias();
+  mapa.ponerEstiloRecorrer("vias_pecuarias");
+  mapa.destacarViaRecorrer("28043:3");
+  assert.ok(estiloActual(porId("28043:3")).weight > 0, "las features no traen anchura y se resaltan igual");
+});
+
+test("H409 CA7: el resalte y el aviso no usan red, almacenamiento, cookies ni el enlace", () => {
+  const llamadas = [];
+  const espia = (n) => (...args) => llamadas.push([n, args]);
+  const guardados = {};
+  const poner = (nombre, valor) => {
+    guardados[nombre] = Object.getOwnPropertyDescriptor(globalThis, nombre);
+    Object.defineProperty(globalThis, nombre, { value: valor, configurable: true, writable: true });
+  };
+  const { mapa } = mapaConVias();
+  const d = recorridoDoble();
+  poner("fetch", espia("fetch"));
+  poner("XMLHttpRequest", function XHR() {
+    llamadas.push(["XMLHttpRequest"]);
+  });
+  poner("localStorage", new Proxy({}, { get: (_, p) => espia(`localStorage.${String(p)}`), set: () => (llamadas.push(["ls.set"]), true) }));
+  poner("history", { pushState: espia("pushState"), replaceState: espia("replaceState") });
+  try {
+    const r = crearRecorrido({ geolocalizacion: d.geo, vias: () => COLECCION_409, municipios: () => MUNICIPIOS_R, mapa, vista: d.vista, config: RC });
+    r.alternar();
+    d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0));
+    r.alternar();
+  } finally {
+    for (const [n, desc] of Object.entries(guardados)) {
+      if (desc) Object.defineProperty(globalThis, n, desc);
+      else delete globalThis[n];
+    }
+  }
+  assert.deepEqual(llamadas, []);
+  const codigo = readFileSync(join(SITE_DIR, "estilos-capas.js"), "utf8");
+  assert.ok(!/fetch|localStorage|cookie|history/.test(codigo));
+});
+
+test("H409 CA8: MultiPolygon y huecos se resaltan enteros con relleno evenodd; la vía más cercana es la de #408", () => {
+  const { mapa, porId } = mapaConVias();
+  mapa.ponerEstiloRecorrer("vias_pecuarias");
+  mapa.destacarViaRecorrer("28043:3");
+  const e = estiloActual(porId("28043:3"));
+  assert.equal(e.fillRule, "evenodd");
+  assert.equal(e.fill, true);
+  assert.equal(porId("28043:3").feature.geometry.coordinates.length, 2, "la geometría no se toca");
+  const enHueco = [-3.3895, 40.1005];
+  const via = distanciaAVias(enHueco, COLECCION_409);
+  assert.equal(via.id, "28043:3");
+  assert.equal(via.dentro, false);
+  const d = recorridoDoble({ vias: () => COLECCION_409 });
+  d.r.alternar();
+  d.geo.ok(posicion(enHueco[0], enHueco[1]));
+  assert.equal(d.mapa.destacadas.at(-1), via.id);
+});
+
+test("H409 CA9: la CSP del index.html no se relaja", () => {
+  assert.doesNotMatch(HTML_VISOR, /unsafe-inline|unsafe-eval/);
+});
+
+test("H409 CA10: contraste del borde con su halo y sin animaciones nuevas", () => {
+  const luz = (hex) => {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const contraste = (a, b) => (Math.max(luz(a), luz(b)) + 0.05) / (Math.min(luz(a), luz(b)) + 0.05);
+  for (const tema of ["claro", "oscuro"]) {
+    for (const destacada of [false, true]) {
+      const { halo, linea } = estiloFranjaRecorrer(destacada, tema, true);
+      assert.ok(contraste(linea.color, halo.color) >= 3, `${tema} ${destacada}`);
+    }
+  }
+  const css = readFileSync(join(SITE_DIR, "estilo.css"), "utf8");
+  const i = css.indexOf(".pc-recorrer__precision");
+  assert.doesNotMatch(css.slice(i, i + 80), /animation|transition/);
 });
