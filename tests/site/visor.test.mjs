@@ -77,6 +77,10 @@ function crearMapaDoble() {
       r.quitadas.push(id);
       presentes.delete(id);
     },
+    // Historia #478: el doble guarda la última función de atenuado de cada capa.
+    reestilar(id, atenuar) {
+      r.reestiladas = [...(r.reestiladas ?? []), { id, atenuar }];
+    },
     mostrarCapa(id, visible) {
       r.mostradas.push([id, visible]);
       if (presentes.has(id)) presentes.set(id, visible);
@@ -1416,7 +1420,8 @@ test("H165 CA4: cada capa usa su clave, con halo debajo y línea encima en el mi
   await ctl.iniciar({ municipio: INDICE.municipios[0].ine });
   // Historia #185: antes de las capas, la cobertura dibuja tres GeoJSON (velo, halo y bordes).
   const trazados = reg.geojsons.filter((g) => !String(g.opciones.pane).startsWith("pc-cobertura"));
-  assert.equal(trazados.length, 6, "tres capas, dos dibujos cada una");
+  // Historia #478: las dos capas por zona llevan además una diana invisible (área pulsable).
+  assert.equal(trazados.length, 8, "tres capas, dos dibujos cada una y una diana en las dos de zona");
   // Historia #407: las capas por zona terminan de cargar en cualquier orden; se toman por pane.
   const dePane = (id) => trazados.filter((g) => g.opciones.pane === `pc-capa-${id}`);
   const [viasH, viasL] = dePane("vias_pecuarias");
@@ -4249,7 +4254,7 @@ test("H407 CA4: lo que sale de pantalla lejos del elegido se libera; el elegido 
   assert.deepEqual(inesDe(dibujada(z.mapa, "camino_actual")), [Z(1), Z(2), Z(3), Z(4)]);
   await z.ctl.cargarZona([0, 0, 1, 1]);
   assert.deepEqual(inesDe(dibujada(z.mapa, "camino_actual")), [Z(1), Z(2)], "M3 y M4 liberados");
-  assert.equal(z.vista.recuentos.camino_actual, 4);
+  assert.equal(z.vista.recuentos.camino_actual, 2, "#478: solo los del elegido");
   z.pedidas.length = 0;
   await z.ctl.cargarZona([4.5, 0, 5.5, 1]); // se había liberado: se pide otra vez
   assert.deepEqual(peticiones(z, "camino_actual"), [rutaZ("camino_actual", 3)]);
@@ -4263,7 +4268,7 @@ test("H407 CA4: el municipio elegido no se quita aunque la vista esté en otro s
   assert.deepEqual(inesDe(dibujada(z.mapa, "camino_actual")), [Z(1), Z(2), Z(3)]);
 });
 
-test("H407 CA5: la ficha de un tramo de un vecino es la de hoy y lleva el municipio de origen; el recuento es el de lo cargado", async () => {
+test("H407 CA5: la ficha de un tramo de un vecino es la de hoy y lleva el municipio de origen; el recuento es el del elegido (#478)", async () => {
   const z = controladorZona();
   await z.ctl.iniciar();
   await z.ctl.elegirMunicipio(Z(1));
@@ -4274,10 +4279,10 @@ test("H407 CA5: la ficha de un tramo de un vecino es la de hoy y lleva el munici
   assert.equal(z.vista.ficha.id, "t2");
   assert.equal(z.vista.ficha.municipio, Z(2));
   assert.equal(z.vista.ficha.ficha.titulo, CAMINO.titulo);
-  assert.equal(z.vista.recuentos.camino_actual, 4);
-  assert.equal(z.vista.recuentos.discrepancias, 2);
+  assert.equal(z.vista.recuentos.camino_actual, 2, "#478: solo los del elegido, no los 4 cargados");
+  assert.equal(z.vista.recuentos.discrepancias, 1);
   await z.ctl.cargarZona([0.5, 0, 5.5, 1]);
-  assert.equal(z.vista.recuentos.camino_actual, 6, "se actualiza al cargar");
+  assert.equal(z.vista.recuentos.camino_actual, 2, "cargar más vecinos no cambia el recuento");
   assert.deepEqual(ultima(z.mapa.r.selecciones), ["camino_actual", `${Z(2)}:t2`], "la ficha abierta sigue marcada");
 });
 
@@ -5944,4 +5949,180 @@ test("H457 CA6: el texto nuevo no lleva palabras vetadas ni referencias catastra
     assert.ok(!REFCAT.test(t), t);
     for (const palabra of vetadas) assert.ok(!t.toLowerCase().includes(palabra), `${palabra}: ${t}`);
   }
+});
+
+// --- Historia #478: camino actual e indicios de los municipios vecinos, atenuados ---------------
+const { ATENUADO } = estilosMod;
+const CLAVES_ZONA_478 = ["caminoActual", "indicioBaja", "indicioMedia", "indicioAlta"];
+
+test("H478 CA1: el estilo atenuado es más fino y más translúcido en línea y halo; sin la marca, igual que hoy", () => {
+  for (const t of TEMAS) {
+    for (const clave of CLAVES) {
+      assert.deepEqual(plano(estilo(clave, "normal", t, false)), plano(ESTILOS[t][clave].normal), `${clave} ${t}: sin marca no cambia`);
+      const n = estilo(clave, "normal", t);
+      const a = estilo(clave, "normal", t, true);
+      assert.ok(a.linea.weight < n.linea.weight && a.linea.opacity < n.linea.opacity, `${clave} ${t} línea`);
+      assert.ok(a.halo.weight < n.halo.weight && a.halo.opacity < n.halo.opacity, `${clave} ${t} halo`);
+      assert.ok(a.halo.weight > a.linea.weight, "el halo sigue rodeando la línea");
+      assert.equal(a.linea.color, n.linea.color);
+      assert.equal(a.linea.dashArray, n.linea.dashArray);
+    }
+  }
+  assert.ok(Object.isFrozen(ATENUADO.claro) && Object.isFrozen(ATENUADO.oscuro));
+});
+
+test("H478 CA2: los indicios atenuados conservan su diferencia de confianza por patrón y grosor", () => {
+  for (const t of TEMAS) {
+    const [b, m, a] = ["indicioBaja", "indicioMedia", "indicioAlta"].map((c) => estilo(c, "normal", t, true));
+    assert.ok(b.linea.weight < m.linea.weight && m.linea.weight < a.linea.weight, t);
+    assert.equal(new Set([b, m, a].map((e) => e.linea.dashArray)).size, 3, "tres patrones distintos");
+    assert.notEqual(estilo("caminoActual", "normal", t, true).linea.dashArray, b.linea.dashArray);
+  }
+});
+
+test("H478 CA4: hover y seleccionado no se atenúan (la ficha abierta se ve como siempre)", () => {
+  for (const t of TEMAS) {
+    for (const clave of CLAVES_ZONA_478) {
+      for (const e of ["hover", "seleccionado"]) {
+        assert.deepEqual(plano(estilo(clave, e, t, true)), plano(estilo(clave, e, t)), `${clave} ${e} ${t}`);
+      }
+    }
+  }
+});
+
+test("H478 CA5: el atenuado sigue siendo visible (opacidad mínima) y distinto del normal en los dos temas", () => {
+  for (const t of TEMAS) {
+    for (const clave of CLAVES_ZONA_478) {
+      const a = estilo(clave, "normal", t, true);
+      assert.ok(a.linea.opacity >= 0.4, `${clave} ${t}`);
+      assert.ok(a.linea.weight >= 1.5, `${clave} ${t}`);
+      assert.ok(estilo(clave, "normal", t).linea.opacity - a.linea.opacity >= 0.2, "diferencia perceptible");
+    }
+  }
+});
+
+test("H478 CA10: el estilo atenuado es idéntico en el espejo del sistema de diseño", async () => {
+  const original = await cargarOriginalDiseno();
+  for (const clave of ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta"]) {
+    for (const e of ESTADOS) {
+      for (const t of TEMAS) {
+        assert.deepEqual(plano(estilo(clave, e, t, true)), plano(original.estilo(clave, e, t, true)), `${clave} ${e} ${t}`);
+      }
+    }
+  }
+  assert.deepEqual(plano(ATENUADO), plano(original.ATENUADO));
+});
+
+const atenuadoPor = (z, capaId, idMapa) => {
+  const entrada = z.mapa.r.anadidas.filter((a) => a.id === capaId).at(-1);
+  return entrada.opciones.atenuar({ id: idMapa });
+};
+
+test("H478 CA1: camino actual e indicios: atenuados los de vecinos, normales los del elegido", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  for (const capa of ["camino_actual", "discrepancias"]) {
+    assert.equal(atenuadoPor(z, capa, `${Z(1)}:t1`), false, `${capa} elegido`);
+    assert.equal(atenuadoPor(z, capa, `${Z(2)}:t1`), true, `${capa} vecino`);
+  }
+});
+
+test("H478 CA3: cambiar de municipio con vecinos cargados intercambia el estilo sin pedir nada de lo ya cargado", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  const anadidas = z.mapa.r.anadidas.length;
+  z.pedidas.length = 0;
+  await z.ctl.elegirMunicipio(Z(2));
+  for (const capa of ["camino_actual", "discrepancias"]) {
+    const rea = z.mapa.r.reestiladas.filter((x) => x.id === capa).at(-1);
+    assert.equal(rea.atenuar({ id: `${Z(1)}:t1` }), true, "el antiguo elegido pasa a atenuado");
+    assert.equal(rea.atenuar({ id: `${Z(2)}:t1` }), false, "el nuevo, a normal");
+    assert.ok(!peticiones(z, capa).includes(rutaZ(capa, 1)) && !peticiones(z, capa).includes(rutaZ(capa, 2)), "lo cargado no se pide otra vez");
+  }
+  assert.equal(z.mapa.r.anadidas.length, anadidas, "no se redibuja ninguna capa de zona por el cambio");
+});
+
+test("H478 CA6: el recuento es el del elegido y se actualiza al cambiar sin pedir de nuevo", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  assert.equal(z.vista.recuentos.camino_actual, 2, "no los 4 cargados");
+  assert.equal(z.vista.recuentos.discrepancias, 1);
+  z.pedidas.length = 0;
+  await z.ctl.elegirMunicipio(Z(2));
+  assert.equal(z.vista.recuentos.camino_actual, 2);
+  assert.equal(z.vista.recuentos.discrepancias, 1);
+  assert.deepEqual(peticiones(z, "camino_actual").filter((r) => r === rutaZ("camino_actual", 1) || r === rutaZ("camino_actual", 2)), []);
+});
+
+test("H478 CA7: vías pecuarias y capas por municipio no se atenúan ni se reestilan", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  await z.ctl.elegirMunicipio(Z(2));
+  for (const a of z.mapa.r.anadidas.filter((x) => x.id !== "camino_actual" && x.id !== "discrepancias")) {
+    assert.equal(a.opciones.atenuar, undefined, a.id);
+  }
+  assert.deepEqual([...new Set(z.mapa.r.reestiladas.map((x) => x.id))].sort(), ["camino_actual", "discrepancias"]);
+});
+
+test("H478 CA8/CA9: el enlace sigue señalando un municipio y un fallo de un vecino se avisa igual", async () => {
+  const z = controladorZona({ fallan: [rutaZ("camino_actual", 2)] });
+  await z.ctl.iniciar({ municipio: Z(1), tramo: "t1" });
+  assert.deepEqual(ultima(z.enlaces), { municipio: Z(1), tramo: "t1" });
+  assert.ok(z.vista.mensaje.includes(mensajeErrorCapaDe(CAMINO, INDICE_Z.municipios[1])), z.vista.mensaje);
+  assert.equal(z.vista.estados.camino_actual, "error_parcial");
+});
+
+function capaAtenuable() {
+  const { reg, mapa } = mapaReal();
+  const geojson = coleccionDe(
+    { ...feat(lineaDe(SEGMENTO)), id: "a:1" },
+    { ...feat(lineaDe(SEGMENTO)), id: "b:1" },
+  );
+  const pulsadas = [];
+  const desde = reg.geojsons.length;
+  mapa.anadirCapa("camino_actual", geojson, {
+    clave: "caminoActual",
+    alPulsar: (p, id) => pulsadas.push(id),
+    atenuar: (f) => f.id.startsWith("b:"),
+  });
+  const [halo, linea, diana] = reg.geojsons.slice(desde);
+  return { mapa, halo, linea, diana, pulsadas };
+}
+
+test("H478 CA1/CA3: el mapa pinta atenuados los rasgos marcados y reestilar los intercambia sin recrear la capa", () => {
+  const c = capaAtenuable();
+  const n = estiloTrazado("caminoActual", "normal", "claro", false);
+  const a = estiloTrazado("caminoActual", "normal", "claro", false, true);
+  assert.deepEqual(plano(c.linea.subcapas[0].ultimoEstilo), plano(n.linea));
+  assert.deepEqual(plano(c.linea.subcapas[1].ultimoEstilo), plano(a.linea));
+  assert.deepEqual(plano(c.halo.subcapas[1].ultimoEstilo), plano(a.halo));
+  c.mapa.reestilar("camino_actual", (f) => f.id.startsWith("a:"));
+  assert.deepEqual(plano(c.linea.subcapas[0].ultimoEstilo), plano(a.linea));
+  assert.deepEqual(plano(c.linea.subcapas[1].ultimoEstilo), plano(n.linea));
+  assert.deepEqual(plano(c.halo.subcapas[0].ultimoEstilo), plano(a.halo));
+});
+
+test("H478 CA4: pulsar un rasgo atenuado (también su diana ancha) abre la ficha y lo pinta como seleccionado normal", () => {
+  const c = capaAtenuable();
+  const normal = ESTILOS.claro.caminoActual.normal;
+  const sub = c.diana.subcapas[1];
+  assert.equal(sub.estiloInicial.opacity, 0, "la diana es invisible");
+  assert.ok(sub.estiloInicial.weight >= normal.halo.weight, "no menos área pulsable que el trazo normal con su halo");
+  assert.ok(sub.estiloInicial.weight >= 10);
+  sub.disparar("click");
+  assert.deepEqual(c.pulsadas, ["b:1"]);
+  assert.deepEqual(plano(c.linea.subcapas[1].ultimoEstilo), plano(estiloTrazado("caminoActual", "seleccionado", "claro", false).linea));
+  c.mapa.deseleccionar();
+  assert.deepEqual(plano(c.linea.subcapas[1].ultimoEstilo), plano(estiloTrazado("caminoActual", "normal", "claro", false, true).linea));
+});
+
+test("H478: una capa sin `atenuar` no lleva diana ni cambia de estructura", () => {
+  const { reg, mapa } = mapaReal();
+  const desde = reg.geojsons.length;
+  mapa.anadirCapa("vias_pecuarias", coleccionDe({ ...feat(lineaDe(SEGMENTO)), id: "1" }), { clave: "viasPecuarias", alPulsar: () => null });
+  assert.equal(reg.geojsons.length - desde, 2);
 });

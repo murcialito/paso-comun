@@ -1578,3 +1578,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (tests de barreras dobles dominio + sink).
 - **Lección**: en Actions, un `cat >> fichero <<'EOF'` con `{**x}` o `f"{...}"` dentro lo deniega el analizador («brace with quote character»). Para añadir un test largo a un fichero, `Edit` sobre su última línea.
   - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #478 — Camino actual e indicios de vecinos atenuados
+
+- **Decisión de recuento**: el recuento de `camino_actual` y de indicios en el panel pasa a contar solo los rasgos del municipio elegido (los vecinos son contexto atenuado). Se retira el «es el de lo cargado» del CA5 de #407; los estados del panel (`cargando`, `error_parcial`…) siguen mirando lo cargado de todos.
+  - **Aplica a**: arquitecto | implementación.
+- **Lección**: para atenuar sin recrear la capa, `mapa.anadirCapa` recibe `atenuar(feature)` y `mapa.reestilar(capaId, atenuar)` repinta solo lo que cambia; la función del controlador (`atenuadoZona`) lee `estado.actual` en cada llamada. Solo el estado «normal» se atenúa: hover y seleccionado mantienen su estilo, así la ficha abierta se ve igual. Como el trazo atenuado es más fino, las capas con `atenuar` llevan una «diana» invisible (tercer `geoJSON`, `opacity: 0`, ancho del halo normal, mínimo 10 px) que recibe el clic y el toque; un test que cuente los `geoJSON` de la capa debe contar esa diana (`H165 CA4` pasó de 6 a 8). Los factores de `ATENUADO` son valores iniciales no validados; se espejan en `docs/design-system/site/js/estilos-capas.js`.
+  - **Aplica a**: implementación | revisor.
