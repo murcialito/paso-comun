@@ -1491,3 +1491,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: cada botón nuevo de `index.html` cambia el recuento fijo de #85 CA15 (hoy 9) y debe llevar texto o `aria-label` en el propio marcado (#185 CA6), aunque luego lo rellene el JS; el módulo nuevo entra también en `MODULOS` de `tests/site/nodo.py` y en el conjunto de #85 CA1. El sistema de diseño exige `:focus-visible` (#166 CA7): no pongas `outline: none` en `:focus`; un fondo translúcido se hace con `color-mix` sobre un token, no con `rgba`.
   - **Aplica a**: implementación | revisor.
+
+## [2026-12-01] Historia #388 — Verificar `UsoDelSuelo` (planeamiento IDEM)
+
+- **Lección**: una capa «más reciente» de IDEM puede ser peor que la base: `VPLA_V_CLASIFICACION_REF_25` ya no devuelve Colmenar de Oreja (0 por `CD_MUNICIPIO`, por nombre y por bbox) y no trae `DS_DOCU`/`FC_AC`/`FC_BOCM`/`FC_BOE`; la base `VPLA_V_CLASIFICACION` cubre los 7 municipios con instrumento y fecha. Se elige por lo que devuelve en el ámbito y por si dice qué documento es, no por la fecha de referencia. El valor de las parcelaciones catalogadas va sin tilde en el servicio («Catalogo»).
+  - **Aplica a**: arquitecto | implementación (cualquier capa de planeamiento que se publique).
+- **Lección**: los nombres de municipio no se deducen del código: 28170 es Villaconejos y 28180 Villarejo de Salvanés. Se leen de `DS_MUNICIPIO` de la propia capa.
+  - **Aplica a**: implementación.
