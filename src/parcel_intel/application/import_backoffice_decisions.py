@@ -1,0 +1,275 @@
+"""Importar las decisiones exportadas del backoffice a `revisiones/<alias>.json` —
+historia #418, ADR 0094 (desarrolla el §5 del ADR 0078).
+
+Por municipio, todo o nada: se valida la exportación, la huella actual de cada candidato, lo
+que ya hay en `curated/` (con el mismo lector que `revision-candidatos`), los choques con
+revisiones heredadas o con mayúsculas, y el conjunto final con `reconcile`; solo entonces se
+escribe. Sin red, sin reloj, sin LLM. Ningún mensaje repite un valor del fichero: solo
+campos, posiciones, `candidate_id` y valores cerrados.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from parcel_intel.domain.backoffice_export import (
+    BackofficeExport,
+    ImportOutcome,
+    InvalidBackofficeExportError,
+    MergedReviewerFile,
+    merge_reviewer_file,
+    to_candidate_review,
+)
+from parcel_intel.domain.candidate_review import (
+    CandidateReview,
+    CandidateReviewSet,
+    InvalidCandidateReviewError,
+    candidate_fingerprint,
+    reconcile,
+)
+from parcel_intel.domain.human_review import github_user_key
+from parcel_intel.ports.backoffice_export_source import BackofficeExportSource
+from parcel_intel.ports.candidate_review_sink import CandidateReviewSink
+from parcel_intel.ports.candidate_review_source import CandidateReviewSource
+from parcel_intel.ports.cut_candidate_source import CutCandidateSource
+from parcel_intel.ports.errors import (
+    BackofficeExportFileError,
+    CandidateReviewFileError,
+    CandidateReviewSinkError,
+    CutCandidateFileError,
+)
+
+
+@dataclass(frozen=True)
+class ImportCounts:
+    new: int = 0
+    updated: int = 0
+    unchanged: int = 0
+    kept: int = 0
+
+
+@dataclass(frozen=True)
+class MunicipalImport:
+    municipality_code: str
+    decisions: int  # len(export.decisions)
+    files_written: int  # ficheros con alguna nueva o actualizada
+    counts: ImportCounts
+    warnings: tuple[str, ...]  # sin valores libres (CA6, CA10)
+
+
+@dataclass(frozen=True)
+class FailedEntry:
+    position: int  # 1-based, la de `--entrada`
+    reason: str
+
+
+@dataclass(frozen=True)
+class FailedMunicipality:
+    municipality_code: str
+    reason: str
+
+
+@dataclass(frozen=True)
+class ImportResult:
+    imported: tuple[MunicipalImport, ...]
+    failed_entries: tuple[FailedEntry, ...]
+    failed_municipalities: tuple[FailedMunicipality, ...]
+
+    def ok(self) -> bool:
+        return not self.failed_entries and not self.failed_municipalities
+
+
+class _Failure(Exception):
+    """Motivo de fallo de un municipio, ya sin valores."""
+
+
+def _count(merged: Sequence[MergedReviewerFile]) -> ImportCounts:
+    outcomes: list[ImportOutcome] = [o for m in merged for _, o in m.outcomes]
+    return ImportCounts(
+        new=outcomes.count("nueva"),
+        updated=outcomes.count("actualizada"),
+        unchanged=outcomes.count("sin_cambios"),
+        kept=outcomes.count("conservada"),
+    )
+
+
+class ImportBackofficeDecisionsUseCase:
+    def __init__(
+        self,
+        exports: BackofficeExportSource,
+        candidates: CutCandidateSource,
+        reviews: CandidateReviewSource,
+        sink: CandidateReviewSink,
+    ) -> None:
+        self._exports = exports
+        self._candidates = candidates
+        self._reviews = reviews
+        self._sink = sink
+
+    def execute(self, municipality_codes: Sequence[str], entries: Sequence[str]) -> ImportResult:
+        codes = tuple(dict.fromkeys(municipality_codes))
+        failed_entries: list[FailedEntry] = []
+        by_code: dict[str, list[BackofficeExport]] = {}
+        for position, entry in enumerate(entries, start=1):
+            try:
+                export = self._exports.read(entry)
+            except BackofficeExportFileError as error:
+                failed_entries.append(FailedEntry(position, error.detail))
+                continue
+            except InvalidBackofficeExportError as error:
+                failed_entries.append(FailedEntry(position, str(error)))
+                continue
+            if export.municipality_code not in codes:
+                failed_entries.append(
+                    FailedEntry(position, "municipio no coincide con --municipio")
+                )
+                continue
+            by_code.setdefault(export.municipality_code, []).append(export)
+        imported: list[MunicipalImport] = []
+        failed: list[FailedMunicipality] = []
+        for code in codes:
+            found = by_code.get(code, [])
+            if not found:
+                failed.append(FailedMunicipality(code, "sin exportación válida"))
+                continue
+            if len(found) > 1:
+                failed.append(FailedMunicipality(code, "más de una exportación del municipio"))
+                continue
+            try:
+                imported.append(self._import(found[0]))
+            except _Failure as error:
+                failed.append(FailedMunicipality(code, str(error)))
+        return ImportResult(tuple(imported), tuple(failed_entries), tuple(failed))
+
+    def _import(self, export: BackofficeExport) -> MunicipalImport:
+        code = export.municipality_code
+        try:
+            report = self._candidates.get_report(code)
+        except CutCandidateFileError as error:
+            raise _Failure(f"fichero interno de candidatos no válido: {error.detail}") from error
+        if report is None:
+            raise _Failure("sin fichero interno de candidatos")
+        fingerprints = {c.candidate_id: candidate_fingerprint(c) for c in report.candidates}
+        missing = sorted(
+            {d.candidate_id for d in export.decisions if d.candidate_id not in fingerprints}
+        )
+        stale = sorted(
+            {
+                d.candidate_id
+                for d in export.decisions
+                if d.candidate_id in fingerprints
+                and d.candidate_sha256 != fingerprints[d.candidate_id]
+            }
+        )
+        if missing or stale:
+            parts = []
+            if stale:
+                parts.append(
+                    "huella distinta de la del fichero interno de candidatos: " + ", ".join(stale)
+                )
+            if missing:
+                parts.append("candidatos que ya no existen: " + ", ".join(missing))
+            raise _Failure("; ".join(parts) + "; vuelve a exportar tras desplegar los paquetes")
+        try:
+            review_set = self._reviews.reviews(code)
+        except CandidateReviewFileError as error:
+            raise _Failure(f"fichero de revisión no válido: {error.detail}") from error
+        self._check_clashes(export, review_set.reviews)
+        merged = self._merge(export, review_set.reviews)
+        aliases = {m.file.reviewer for m in merged}
+        final = tuple(
+            r
+            for r in review_set.reviews
+            if not (r.origin == "por_revisora" and r.reviewed_by in aliases)
+        ) + tuple(r for m in merged for r in m.file.reviews)
+        try:
+            state = reconcile(report, CandidateReviewSet(final, review_set.roster))
+        except InvalidCandidateReviewError as error:
+            raise _Failure(str(error)) from error
+        warnings = [
+            f"aviso {code}: {cid}: revisiones/{m.file.reviewer}.json tiene una entrada "
+            "posterior a la exportada; se conserva"
+            for m in merged
+            for cid, outcome in m.outcomes
+            if outcome == "conservada"
+        ]
+        roster_regime = "doble" if review_set.roster.double_required() else "transicion"
+        if export.regime != roster_regime:
+            warnings.append(
+                f"aviso {code}: régimen de la exportación {export.regime}, "
+                f"revisoras.json {roster_regime}"
+            )
+        modes = {d.candidate_id: d.mode for d in export.decisions}
+        for item in state.candidates:
+            cid = item.candidate.candidate_id
+            if cid not in modes:
+                continue
+            if item.status not in ("approved", "rejected") or item.mode != modes[cid]:
+                warnings.append(
+                    f"aviso {code}: {cid}: estado {item.status} modalidad {item.mode or '-'}; "
+                    f"la exportación dice {modes[cid]}"
+                )
+        changed = [m.file for m in merged if m.changed]
+        if changed:
+            try:
+                self._sink.write_reviewer_files(code, changed)
+            except CandidateReviewSinkError as error:
+                raise _Failure(error.detail) from error
+        return MunicipalImport(
+            municipality_code=code,
+            decisions=len(export.decisions),
+            files_written=len(changed),
+            counts=_count(merged),
+            warnings=tuple(warnings),
+        )
+
+    @staticmethod
+    def _check_clashes(export: BackofficeExport, existing: Sequence[CandidateReview]) -> None:
+        """CA9: una revisión heredada de la misma persona sobre el mismo candidato, o un alias
+        que solo coincide sin distinguir mayúsculas con el de otro fichero de `revisiones/`."""
+        inherited = sorted(
+            {
+                d.candidate_id
+                for d in export.decisions
+                for r in existing
+                if r.origin == "heredada"
+                and r.candidate_id == d.candidate_id
+                and r.reviewed_by is not None
+                and github_user_key(r.reviewed_by) == github_user_key(d.reviewer)
+            }
+        )
+        if inherited:
+            raise _Failure(
+                "revision.json ya tiene una revisión heredada de la misma persona: "
+                + ", ".join(inherited)
+                + "; retírala a mano en una PR antes de importar"
+            )
+        aliases = {d.reviewer for d in export.decisions}
+        if len({github_user_key(a) for a in aliases}) != len(aliases):
+            raise _Failure("dos alias de la exportación solo se distinguen por las mayúsculas")
+        files = {r.reviewed_by for r in existing if r.origin == "por_revisora" and r.reviewed_by}
+        for decision in export.decisions:
+            for name in files:
+                if (
+                    github_user_key(name) == github_user_key(decision.reviewer)
+                    and name != decision.reviewer
+                ):
+                    raise _Failure(
+                        "un alias de la exportación coincide sin distinguir mayúsculas con "
+                        "otro fichero de revisiones/"
+                    )
+
+    @staticmethod
+    def _merge(
+        export: BackofficeExport, existing: Sequence[CandidateReview]
+    ) -> tuple[MergedReviewerFile, ...]:
+        by_alias: dict[str, list[CandidateReview]] = {}
+        for decision in export.decisions:
+            by_alias.setdefault(decision.reviewer, []).append(to_candidate_review(decision))
+        merged: list[MergedReviewerFile] = []
+        for alias in sorted(by_alias):
+            current = [r for r in existing if r.origin == "por_revisora" and r.reviewed_by == alias]
+            try:
+                merged.append(merge_reviewer_file(alias, current, by_alias[alias]))
+            except InvalidBackofficeExportError as error:
+                raise _Failure(str(error)) from error
+        return tuple(merged)

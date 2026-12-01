@@ -11,6 +11,7 @@ from pathlib import Path
 
 import requests
 
+from parcel_intel.adapters.backoffice_export.json_file import BackofficeExportFiles
 from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter
 from parcel_intel.adapters.catastro import client as catastro_client
 from parcel_intel.adapters.catastro.area_adapter import (
@@ -41,6 +42,7 @@ from parcel_intel.adapters.curated_candidates import (
     CuratedCandidateReviewFiles,
     CuratedYearObservationFiles,
 )
+from parcel_intel.adapters.curated_candidates.review_sink import CuratedReviewerFilesWriter
 from parcel_intel.adapters.curated_historic import CuratedHistoricFiles
 from parcel_intel.adapters.curated_legal_status import CuratedLegalStatusCatalog
 from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
@@ -234,6 +236,10 @@ from parcel_intel.application.evaluate_candidates import EvaluateCandidatesUseCa
 from parcel_intel.application.fit_renovation_sheet import FitRenovationSheets, SheetOutcome
 from parcel_intel.application.generate_dossier import GenerateDossierUseCase
 from parcel_intel.application.historic_coverage import CuratedHistoricCoverageSource
+from parcel_intel.application.import_backoffice_decisions import (
+    ImportBackofficeDecisionsUseCase,
+    ImportResult,
+)
 from parcel_intel.application.kit_campo import PublishFieldKitUseCase, PublishFieldProjectUseCase
 from parcel_intel.application.list_candidate_reviews import (
     ListCandidateReviewsUseCase,
@@ -259,6 +265,7 @@ from parcel_intel.application.publish_livestock_trail_routes import (
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
+from parcel_intel.domain.backoffice_export import MUNICIPALITY_RE
 from parcel_intel.domain.built_zone import ConstructionsInArea, MunicipalBuiltZoneReport
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
 from parcel_intel.domain.cadastral_shapefile import (
@@ -415,6 +422,11 @@ PRIVATE_DATA_ENV_GUARD = ("CI", "GITHUB_ACTIONS")
 `CLAUDECODE` desde la enmienda del 2026-11-28: en local, Claude Code puede lanzarlo si el
 fundador se lo pide."""
 PRIVATE_DATA_STORE_FAILURE = "no se pudieron leer los catálogos del repo de datos privados"
+IMPORT_DECISIONS_REFUSAL = (
+    "la importación de decisiones del backoffice solo la lanza el fundador desde su terminal"
+)
+"""`importar-decisiones` (historia #418, ADR 0094) se niega con este texto si cualquier variable
+de `PRIVATE_DATA_ENV_GUARD` está definida: ningún workflow ni agente autónomo lo lanza."""
 
 
 def _author(args: argparse.Namespace) -> int:
@@ -3727,6 +3739,55 @@ def _datos_privados_sincronizar(args: argparse.Namespace) -> int:
     return 1 if summary.failed else 0
 
 
+def build_import_decisions(curated: Path, candidates_dir: Path) -> ImportBackofficeDecisionsUseCase:
+    """Composition root de `importar-decisiones` (historia #418, ADR 0094)."""
+    return ImportBackofficeDecisionsUseCase(
+        exports=BackofficeExportFiles(),
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        reviews=CuratedCandidateReviewFiles(curated),
+        sink=CuratedReviewerFilesWriter(curated),
+    )
+
+
+def _print_import_result(result: ImportResult, curated: Path) -> None:
+    for failed_entry in result.failed_entries:
+        print(f"FALLO entrada {failed_entry.position}: {failed_entry.reason}", file=sys.stderr)
+    for failed in result.failed_municipalities:
+        print(f"FALLO {failed.municipality_code}: {failed.reason}", file=sys.stderr)
+    for item in result.imported:
+        counts = item.counts
+        directory = curated / item.municipality_code / "revisiones"
+        print(
+            f"{item.municipality_code}: {item.decisions} decisiones, "
+            f"{item.files_written} ficheros -> {directory}/"
+        )
+        print(
+            f"  nuevas={counts.new} actualizadas={counts.updated} "
+            f"sin_cambios={counts.unchanged} conservadas={counts.kept}"
+        )
+        for warning in item.warnings:
+            print(warning)
+
+
+def _importar_decisiones(args: argparse.Namespace) -> int:
+    if _private_data_guard_active():
+        print(IMPORT_DECISIONS_REFUSAL, file=sys.stderr)
+        return 1
+    if not args.municipio or not args.entrada:
+        print(
+            "importar-decisiones necesita al menos un --municipio y una --entrada",
+            file=sys.stderr,
+        )
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    use_case = build_import_decisions(args.curated, args.entrada_candidatos)
+    result = use_case.execute(args.municipio, args.entrada)
+    _print_import_result(result, args.curated)
+    return 0 if result.ok() else 1
+
+
 def _catastro_historico_extraer(args: argparse.Namespace) -> int:
     """`catastro-historico extraer` (historia #307, ADR 0074): saca la imagen de trabajo de un
     PDF de hoja de renovación, tal cual, a `<salida>/<ine>/trabajo/`. Uso interno: nada va a
@@ -5262,6 +5323,40 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de salida; el informe va a <salida>/<ine>/<unit_id>.encaje.json",
     )
     encaje_parser.set_defaults(func=_catastro_historico_encaje)
+
+    importar_parser = subparsers.add_parser(
+        "importar-decisiones",
+        help="Importar a curated/candidatos/<ine>/revisiones/ las decisiones exportadas del "
+        "backoffice (historia #418, ADR 0094). Solo el fundador, en local; ningún agente ni "
+        "workflow lo ejecuta. Sin red",
+    )
+    importar_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (obligatorio, repetible); debe casar con el del fichero",
+    )
+    importar_parser.add_argument(
+        "--entrada",
+        action="append",
+        default=[],
+        help="Fichero exportacion@1 descargado de /api/exportar (obligatorio, repetible), "
+        "normalmente en data/raw/backoffice/",
+    )
+    importar_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/candidatos"),
+        help="Entrada humana versionada; solo se escribe en <curated>/<ine>/revisiones/",
+    )
+    importar_parser.add_argument(
+        "--entrada-candidatos",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Directorio con los ficheros internos <codigo_ine>.geojson de candidatos "
+        "(las huellas exportadas deben ser las actuales)",
+    )
+    importar_parser.set_defaults(func=_importar_decisiones)
 
     privados_parser = subparsers.add_parser(
         "datos-privados",

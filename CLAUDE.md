@@ -514,6 +514,22 @@ uv run python -m parcel_intel.cli.main catastro-historico encaje <unit_id> [<uni
 # se pasa a mano en local con PASO_COMUN_DATOS_PRIVADOS=1.
 uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data] [--fuente catastro_historico ...]
 
+# Importar las decisiones del backoffice (historia #418, ADR 0094, que desarrolla el §5 del ADR 0078): lee ficheros `exportacion@1` (ADR 0089 §5) que el
+# fundador descarga de /api/exportar a data/raw/backoffice/ y escribe SOLO curated/candidatos/<ine>/revisiones/<alias>.json (formato de la doble revisión, que
+# leen `revision-candidatos` y `publicar-candidatos` sin cambios); el fundador abre después la PR de curated/. Lo lanza el fundador en local o, si él lo pide en
+# esa sesión, Claude Code; ningún workflow ni agente autónomo lo ejecuta: con `CI` o `GITHUB_ACTIONS` definidas (aunque vacías) se niega y sale con 1. Sin red,
+# sin LLM, sin reloj. `--municipio` y `--entrada` son obligatorios y repetibles; el municipio del fichero debe casar. Validación entera antes de nada (sin repetir
+# valores): tope de 2.000.000 bytes, UTF-8, ningún `@` ni forma de referencia catastral o localizador, claves sin duplicar y en lista cerrada (una `nota` se
+# rechaza), solo `aprobado`/`rechazado`, instantes `AAAA-MM-DDTHH:MM:SSZ`, `modalidad` coherente y `resumen` que cuadra. Las huellas deben ser las del fichero
+# interno de candidatos de hoy (si no, falla el municipio con los candidate_id). `reviewed_at` = `decidido_en` con `+00:00`; `review_note` = «Motivo en el
+# registro privado del backoffice (decisión <decision_id>).» en rechazos y desempates. Reimportar fusiona por (alias, candidato): nueva, sin cambios,
+# actualizada (la existente es anterior) o conservada (posterior; `aviso`); mismo instante y distinta, fallo. Falla el municipio sin escribir: una revisión
+# heredada de revision.json de la misma persona (se retira a mano), un alias que solo cambia en mayúsculas, lo existente no válido o un conjunto que `reconcile`
+# rechaza; un régimen o un estado que no casa con la modalidad solo avisa. Todo o nada por municipio (sustitución del directorio revisiones/ con vuelta atrás;
+# la zona .revisiones-importando/ se borra siempre). Salida: `<ine>: N decisiones, M ficheros -> <curated>/<ine>/revisiones/` y `  nuevas=… actualizadas=…
+# sin_cambios=… conservadas=…`; fallos `FALLO entrada <k>: …` y `FALLO <ine>: …` en stderr y sale con 1. Reimportar el mismo fichero da los mismos bytes.
+uv run python -m parcel_intel.cli.main importar-decisiones --municipio 28043 [--municipio ...] --entrada data/raw/backoffice/<fichero>.json [--entrada ...] [--curated curated/candidatos] [--entrada-candidatos data/derived/candidatos/interno]
+
 # Catálogo de citas normativas (historia #187, ADR 0060): curated/normativa/catalogo.json se edita a mano en una PR (guardia de curated/**), sin comando.
 # Solo texto literal del texto consolidado del BOE (https://www.boe.es/buscar/act.php?id=BOE-A-…[#ancla]), con su procedencia y huellas. Lo valida el test
 # de CA8 de #187; si una huella no coincide, el mensaje da la calculada (texto_sha256 o huella_catalogo) para copiarla tras comprobar el texto. Cualquier
@@ -524,6 +540,12 @@ uv run pytest tests/acceptance/test_historia_187.py -m acceptance -k ca8
 # dependencias npm), R2 con jurisdicción UE y Turnstile. Sus tests corren sin red con `node --test` lanzado desde pytest (si falta `node`, fallan).
 # El despliegue es SOLO manual del fundador (docs/runbook-avisos.md, wrangler fijado en el README); ningún workflow ni agente despliega ni usa un token de Cloudflare.
 uv run pytest tests/infra/test_avisos_worker.py
+
+# Medición de visitas del visor (historia #480, ADR 0095): GoatCounter sin script de terceros. site/medicion.js (puro) decide qué se cuenta (visita `p=/`
+# y eventos municipio-<ine>, ficha-<id>, via-<CD_VP>) y app.js hace un GET sin cookies. APAGADA (`MEDICION_ACTIVA = false`); encender es una PR del
+# fundador con endpoint, dominio y la marca `MEDICION_TEXTOS_VALIDACION` (CA8 lo exige) según docs/runbook-medicion.md. No mide fuera de pasocomun.org,
+# con webdriver, GPC, DNT ni en el modo recorrer.
+uv run pytest tests/acceptance/test_historia_480.py
 
 # Backoffice de revisión, esqueleto (historia #417, ADR 0078): Worker `paso-comun-revision` en JavaScript en infra/revision-worker/ (sin dependencias npm),
 # activos estáticos detrás de Cloudflare Access con `run_worker_first = true`; el Worker vuelve a verificar el JWT de Access (RS256, iss, aud, exp, email)
