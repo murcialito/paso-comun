@@ -202,6 +202,13 @@ No bloquean; cambiarlas solo exige tocar este ADR y las hijas.
 - **CSP**: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' https://www.ign.es https://idem.comunidad.madrid https://ovc.catastro.meh.es; connect-src 'self'; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`. Además `X-Content-Type-Options: nosniff` y `Referrer-Policy: no-referrer`. Un host nuevo lo añade la historia que lo necesite, con su entrada en `REGISTRY.md`.
 - **Orden de cada petición**: configuración → JWT → `REVISORAS` → rutas reservadas `/avisos` y `/dossier` (404) → `/api` (404 hasta #396) → solo `GET`/`HEAD` (405) → activos (un 4xx de los activos sale como 404 vacío). Cualquier excepción, 403.
 
+## Notas de implementación de #436 (armar el despliegue con datos)
+
+- **Comando**: `armar-backoffice --municipio <INE>` (repetible, obligatorio) copia byte a byte `wrangler.toml`, `package.json`, `src/` y `public/` de `infra/revision-worker/` (no `test/` ni `README.md`) y añade `public/paquetes/<ine>/` (índice y paquetes de `paquete-evidencia`) en `data/derived/backoffice/despliegue/`. Se arma en `.despliegue-preparacion/` junto a la salida y se sustituye el directorio entero; un fallo deja el anterior intacto.
+- **Validación previa**: `package_document_problems` a cada paquete (`paquete@2`) y al índice, el tope de `PACKAGE_MAX_BYTES` y la función pura `index_package_problems` (cada `fichero` existe, no sobra ninguno, `candidate_id`, `municipio` y `candidate_sha256` casan). Los mensajes nombran fichero y ruta de clave, nunca el valor.
+- **Negativas**: `--salida` bajo `site/` o dentro de `infra/`, o `public/paquetes` ya presente en los activos de origen, salen con 1 sin leer paquetes. Límites de Workers Free (20.000 ficheros, 25 MiB por fichero) comprobados sobre el árbol preparado antes de sustituir.
+- **Ruta de la ficha**: `/paquetes/<ine>/indice.json` y `/paquetes/<ine>/<candidate_id>.json`, la que lee #394.
+
 ## Consecuencias
 
 - El fundador sigue siendo la única persona que despliega y da altas. Si deja de poder hacerlo, el backoffice se queda congelado, pero lo publicado no cambia.

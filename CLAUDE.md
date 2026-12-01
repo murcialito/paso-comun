@@ -530,6 +530,15 @@ uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data]
 # sin_cambios=… conservadas=…`; fallos `FALLO entrada <k>: …` y `FALLO <ine>: …` en stderr y sale con 1. Reimportar el mismo fichero da los mismos bytes.
 uv run python -m parcel_intel.cli.main importar-decisiones --municipio 28043 [--municipio ...] --entrada data/raw/backoffice/<fichero>.json [--entrada ...] [--curated curated/candidatos] [--entrada-candidatos data/derived/candidatos/interno]
 
+# Armar el despliegue del backoffice con datos (historia #436, ADR 0078 §6 y 0080): en LOCAL, copia byte a byte `wrangler.toml`, `package.json`, `src/` y `public/` de
+# --worker y añade `public/paquetes/<ine>/` (índice y paquetes de `paquete-evidencia`) en --salida (INTERNO: fuera de git; se niega, sin leer nada, bajo `site/` o dentro de
+# `infra/`, o si los activos de origen ya traen `paquetes/`). Antes de escribir pasa `package_document_problems` a cada paquete y al índice, el tope de bytes por paquete y la
+# comprobación índice ↔ paquetes (`fichero` existe y no sobra ninguno; `candidate_id`, `municipio` y `candidate_sha256` casan); límites de Workers Free (20.000 ficheros, 25 MiB
+# por fichero). Todo o nada (zona de preparación y sustitución del directorio entero; el anterior queda intacto) y reproducible byte a byte. Sale con 1 nombrando fichero y ruta
+# de clave, nunca el valor; sin --municipio, o con un municipio sin paquetes (pide `paquete-evidencia`), también. Sin red ni LLM; ningún workflow lo ejecuta ni despliega.
+# Después, el fundador despliega desde el directorio armado: `npx wrangler@4.169.1 deploy` (docs/runbook-backoffice.md §11). Orden: `paquete-evidencia` → `armar-backoffice`.
+uv run python -m parcel_intel.cli.main armar-backoffice --municipio 28043 [--municipio ...] [--paquetes data/derived/backoffice/paquetes] [--worker infra/revision-worker] [--salida data/derived/backoffice/despliegue]
+
 # Catálogo de citas normativas (historia #187, ADR 0060): curated/normativa/catalogo.json se edita a mano en una PR (guardia de curated/**), sin comando.
 # Solo texto literal del texto consolidado del BOE (https://www.boe.es/buscar/act.php?id=BOE-A-…[#ancla]), con su procedencia y huellas. Lo valida el test
 # de CA8 de #187; si una huella no coincide, el mensaje da la calculada (texto_sha256 o huella_catalogo) para copiarla tras comprobar el texto. Cualquier

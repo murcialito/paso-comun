@@ -1,0 +1,139 @@
+"""Directorio de despliegue del backoffice (historia #436, ADR 0078 §6 y 0080).
+
+Copia byte a byte `wrangler.toml`, `package.json`, `src/` y `public/` del Worker y añade
+`public/paquetes/<ine>/` con el índice y los paquetes de cada municipio. Todo o nada: se arma
+en una zona de preparación junto a la salida y solo si todo vale (límites de Workers Free
+incluidos) se sustituye el directorio entero; si algo falla, el anterior queda intacto.
+Reproducible: mismas entradas, mismos bytes (los ficheros se copian en orden y sin metadatos).
+"""
+
+import json
+import os
+import shutil
+from pathlib import Path
+
+from parcel_intel.domain.evidence_package import INDEX_FILE_NAME, deployment_limit_problems
+from parcel_intel.ports.backoffice_deployment import MunicipalDeployment, MunicipalPackageFiles
+from parcel_intel.ports.errors import BackofficeDeploymentRejectedError
+
+WORKER_FILES = ("wrangler.toml", "package.json")
+WORKER_DIRECTORIES = ("src", "public")
+PACKAGES_DIRECTORY = "paquetes"
+STAGING_NAME = ".despliegue-preparacion"
+
+
+def _under(path: Path, root: Path) -> bool:
+    resolved, base = path.resolve(), root.resolve()
+    return resolved == base or base in resolved.parents
+
+
+def is_forbidden_output(output: Path) -> bool:
+    """CA4: `site/` o algo dentro de `site/` o de `infra/`."""
+    return _under(output, Path("site")) or _under(output, Path("infra"))
+
+
+def _files(root: Path) -> list[Path]:
+    return sorted(p for p in root.rglob("*") if p.is_file() and not p.is_symlink())
+
+
+def _read_json(path: Path) -> dict[str, object] | None:
+    if not path.is_file() or path.is_symlink():
+        return None
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return value if isinstance(value, dict) else None
+
+
+class FileBackofficeDeploymentDirectory:
+    def __init__(self, packages_dir: Path, worker_dir: Path, output_dir: Path) -> None:
+        if is_forbidden_output(output_dir):
+            raise ValueError("el despliegue no puede ir bajo site/ ni dentro de infra/")
+        self._packages = packages_dir
+        self._worker = worker_dir
+        self._output = output_dir
+
+    def source_problems(self) -> tuple[str, ...]:
+        problems = [
+            f"{name}: falta en el Worker"
+            for name in WORKER_FILES
+            if not (self._worker / name).is_file()
+        ]
+        problems += [
+            f"{name}/: falta en el Worker"
+            for name in WORKER_DIRECTORIES
+            if not (self._worker / name).is_dir()
+        ]
+        if (self._worker / "public" / PACKAGES_DIRECTORY).exists():
+            problems.append("public/paquetes: los activos de origen no pueden traer paquetes")
+        for name in WORKER_DIRECTORIES:
+            root = self._worker / name
+            if root.is_dir():
+                problems += [
+                    f"{name}/{p.relative_to(root).as_posix()}: enlace simbólico"
+                    for p in sorted(root.rglob("*"))
+                    if p.is_symlink()
+                ]
+        return tuple(problems)
+
+    def read_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
+        directory = self._packages / municipality_code
+        if not directory.is_dir():
+            return None
+        documents: dict[str, dict[str, object] | None] = {}
+        sizes: dict[str, int] = {}
+        for entry in sorted(directory.iterdir()):
+            if entry.is_file() and not entry.is_symlink():
+                sizes[entry.name] = entry.stat().st_size
+            if entry.name != INDEX_FILE_NAME:
+                documents[entry.name] = _read_json(entry)
+        return MunicipalPackageFiles(
+            index=_read_json(directory / INDEX_FILE_NAME), documents=documents, sizes=sizes
+        )
+
+    def assemble(self, municipality_codes: tuple[str, ...]) -> tuple[MunicipalDeployment, ...]:
+        staging = self._output.parent / STAGING_NAME
+        previous = self._output.parent / f"{STAGING_NAME}.anterior"
+        try:
+            for leftover in (staging, previous):
+                if leftover.exists():
+                    shutil.rmtree(leftover)
+            staging.mkdir(parents=True)
+            for name in WORKER_FILES:
+                shutil.copyfile(self._worker / name, staging / name)
+            for name in WORKER_DIRECTORIES:
+                root = self._worker / name
+                for source in _files(root):
+                    target = staging / name / source.relative_to(root)
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source, target)
+            deployed: list[MunicipalDeployment] = []
+            for code in municipality_codes:
+                source_dir = self._packages / code
+                copied = _files(source_dir)
+                for source in copied:
+                    target = staging / "public" / PACKAGES_DIRECTORY / code / source.name
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source, target)
+                deployed.append(
+                    MunicipalDeployment(code, len(copied), sum(p.stat().st_size for p in copied))
+                )
+            sizes = {p.relative_to(staging).as_posix(): p.stat().st_size for p in _files(staging)}
+            problems = deployment_limit_problems(sizes)
+            if problems:
+                raise BackofficeDeploymentRejectedError(problems)
+            if self._output.exists():
+                os.replace(self._output, previous)
+            os.replace(staging, self._output)
+            if previous.exists():
+                shutil.rmtree(previous)
+        except OSError as error:
+            if previous.exists() and not self._output.exists():
+                os.replace(previous, self._output)
+            raise BackofficeDeploymentRejectedError(
+                (f"no se pudo escribir el despliegue: {type(error).__name__}",)
+            ) from error
+        finally:
+            shutil.rmtree(staging, ignore_errors=True)
+        return tuple(deployed)

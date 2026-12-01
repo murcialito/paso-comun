@@ -1,0 +1,41 @@
+"""Port del directorio de despliegue del backoffice (historia #436, ADR 0078 §6)."""
+
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Protocol
+
+
+@dataclass(frozen=True)
+class MunicipalPackageFiles:
+    """Lo leído del directorio de paquetes de un municipio. `index` es `None` si falta o no es
+    un JSON legible; en `documents` va cada otro fichero (`None` si no es un JSON legible);
+    `sizes` da los bytes de cada fichero, índice incluido."""
+
+    index: Mapping[str, object] | None
+    documents: Mapping[str, Mapping[str, object] | None]
+    sizes: Mapping[str, int]
+
+
+@dataclass(frozen=True)
+class MunicipalDeployment:
+    municipality_code: str
+    files: int
+    size_bytes: int
+
+
+class BackofficeDeploymentDirectory(Protocol):
+    """Capacidad: leer los paquetes y armar el directorio de despliegue, todo o nada."""
+
+    def source_problems(self) -> tuple[str, ...]:
+        """Problemas de los activos de origen (p. ej. ya traen `paquetes/`); sin valores."""
+        ...
+
+    def read_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
+        """Los ficheros del municipio, o `None` si no tiene directorio de paquetes."""
+        ...
+
+    def assemble(self, municipality_codes: tuple[str, ...]) -> tuple[MunicipalDeployment, ...]:
+        """Arma el despliegue en una zona de preparación, comprueba los límites y sustituye el
+        directorio entero. Lanza `BackofficeDeploymentRejectedError` (nada escrito, el
+        despliegue anterior intacto)."""
+        ...

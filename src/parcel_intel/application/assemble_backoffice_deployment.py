@@ -1,0 +1,63 @@
+"""Armar el directorio de despliegue del backoffice (historia #436, ADR 0078 §6 y 0080).
+
+Valida cada paquete y cada índice con `package_document_problems`, casa el índice con sus
+paquetes y solo entonces pide al port armar el directorio. Sin red ni LLM."""
+
+from dataclasses import dataclass
+
+from parcel_intel.domain.evidence_package import (
+    INDEX_FILE_NAME,
+    PACKAGE_MAX_BYTES,
+    index_package_problems,
+    package_document_problems,
+)
+from parcel_intel.ports.backoffice_deployment import (
+    BackofficeDeploymentDirectory,
+    MunicipalDeployment,
+)
+from parcel_intel.ports.errors import (
+    BackofficeDeploymentMissingPackagesError,
+    BackofficeDeploymentRejectedError,
+)
+
+
+@dataclass(frozen=True)
+class AssembleResult:
+    municipalities: tuple[MunicipalDeployment, ...]
+    total_files: int
+
+
+class AssembleBackofficeDeploymentUseCase:
+    def __init__(self, directory: BackofficeDeploymentDirectory) -> None:
+        self._directory = directory
+
+    def execute(self, municipality_codes: tuple[str, ...]) -> AssembleResult:
+        problems = list(self._directory.source_problems())
+        if problems:
+            raise BackofficeDeploymentRejectedError(tuple(problems))
+        for code in municipality_codes:
+            files = self._directory.read_packages(code)
+            if files is None:
+                raise BackofficeDeploymentMissingPackagesError(code)
+            if files.index is None:
+                problems.append(f"{code}/{INDEX_FILE_NAME}: falta o no es un JSON legible")
+                continue
+            found = [
+                f"{INDEX_FILE_NAME}: {p}" for p in package_document_problems(files.index, "indice")
+            ]
+            for name, document in sorted(files.documents.items()):
+                if document is not None:
+                    found += [
+                        f"{name}: {p}" for p in package_document_problems(document, "paquete")
+                    ]
+            found += index_package_problems(files.index, files.documents)
+            found += [
+                f"{name}: pesa {size} bytes, por encima del tope de {PACKAGE_MAX_BYTES}"
+                for name, size in sorted(files.sizes.items())
+                if size > PACKAGE_MAX_BYTES
+            ]
+            problems += [f"{code}/{item}" for item in found]
+        if problems:
+            raise BackofficeDeploymentRejectedError(tuple(problems))
+        deployed = self._directory.assemble(municipality_codes)
+        return AssembleResult(deployed, sum(item.files for item in deployed))
