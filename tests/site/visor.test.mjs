@@ -6126,3 +6126,336 @@ test("H478: una capa sin `atenuar` no lleva diana ni cambia de estructura", () =
   mapa.anadirCapa("vias_pecuarias", coleccionDe({ ...feat(lineaDe(SEGMENTO)), id: "1" }), { clave: "viasPecuarias", alPulsar: () => null });
   assert.equal(reg.geojsons.length - desde, 2);
 });
+
+// --- historia #480: medición de visitas (medicion.js, puro) -----------------------------------
+
+const medicionMod = await importar("medicion.js");
+const ENDPOINT_PRUEBA = "https://prueba.goatcounter.com/count";
+const CONFIG_MEDICION = Object.freeze({ ...CONFIG.medicion, endpoint: ENDPOINT_PRUEBA });
+const ENTORNO_OK = Object.freeze({
+  hostname: "pasocomun.org",
+  webdriver: false,
+  gpc: undefined,
+  dnt: null,
+  recorriendo: false,
+  referrer: "",
+});
+
+function medidorDoble({ entorno = {}, enviar = null, activa = true, config = CONFIG_MEDICION } = {}) {
+  const urls = [];
+  const actual = { ...ENTORNO_OK, ...entorno };
+  const medidor = medicionMod.crearMedidor({
+    config,
+    activa,
+    entorno: () => actual,
+    enviar: enviar ?? ((url) => {
+      urls.push(url);
+      return Promise.resolve();
+    }),
+  });
+  return { medidor, urls, actual };
+}
+
+function conEspias(cuerpo) {
+  const llamadas = [];
+  const espia = (nombre) => (...args) => llamadas.push([nombre, args]);
+  const guardados = {};
+  const poner = (nombre, valor) => {
+    guardados[nombre] = Object.getOwnPropertyDescriptor(globalThis, nombre);
+    Object.defineProperty(globalThis, nombre, { value: valor, configurable: true, writable: true });
+  };
+  const almacen = (n) =>
+    new Proxy({}, {
+      get: (_, p) => espia(`${n}.${String(p)}`),
+      set: () => {
+        llamadas.push([`${n}.set`]);
+        return true;
+      },
+    });
+  poner("fetch", espia("fetch"));
+  poner("XMLHttpRequest", function XHR() {
+    llamadas.push(["XMLHttpRequest"]);
+  });
+  poner("navigator", { sendBeacon: espia("sendBeacon") });
+  poner("localStorage", almacen("localStorage"));
+  poner("sessionStorage", almacen("sessionStorage"));
+  poner("indexedDB", almacen("indexedDB"));
+  poner("document", {
+    get cookie() {
+      llamadas.push(["cookie.get"]);
+      return "";
+    },
+    set cookie(_v) {
+      llamadas.push(["cookie.set"]);
+    },
+  });
+  try {
+    cuerpo();
+  } finally {
+    for (const [nombre, descriptor] of Object.entries(guardados)) {
+      if (descriptor) Object.defineProperty(globalThis, nombre, descriptor);
+      else delete globalThis[nombre];
+    }
+  }
+  return llamadas;
+}
+
+test("H480 CA1: una sola visita con p=/ y nada en cookies ni almacenamiento", () => {
+  let d;
+  const llamadas = conEspias(() => {
+    d = medidorDoble();
+    d.medidor.visita();
+    d.medidor.visita(); // una por carga
+  });
+  assert.deepEqual(llamadas, [], "ni fetch global, ni cookies, ni almacenamiento");
+  assert.deepEqual(d.urls, [`${ENDPOINT_PRUEBA}?p=%2F`]);
+  const url = new URL(d.urls[0]);
+  assert.deepEqual([...url.searchParams.keys()], ["p"]);
+  assert.equal(url.searchParams.get("p"), "/");
+});
+
+test("H480 CA1: la visita no lleva la consulta, la dirección ni el título", () => {
+  const d = medidorDoble({ entorno: { referrer: "https://pasocomun.org/?municipio=28043&tramo=0123456789abcdef" } });
+  d.medidor.visita();
+  assert.equal(d.urls.length, 1);
+  assert.ok(!d.urls[0].includes("municipio"), d.urls[0]);
+  assert.ok(!d.urls[0].includes("28043"), d.urls[0]);
+  assert.ok(!/[?&](t|q|s|b)=/.test(d.urls[0]), d.urls[0]);
+});
+
+test("H480 CA2: un fetch que rechaza, que lanza o que tarda no rompe nada ni se reintenta", async () => {
+  const rechazos = [];
+  const oyente = (motivo) => rechazos.push(motivo);
+  process.on("unhandledRejection", oyente);
+  try {
+    let intentos = 0;
+    const rechaza = medidorDoble({
+      enviar: () => {
+        intentos += 1;
+        return Promise.reject(new TypeError("Failed to fetch"));
+      },
+    });
+    rechaza.medidor.visita();
+    rechaza.medidor.estado({ municipio: "28043", tramo: null });
+    let lanzadas = 0;
+    const lanza = medidorDoble({
+      enviar: () => {
+        lanzadas += 1;
+        throw new TypeError("bloqueada");
+      },
+    });
+    assert.doesNotThrow(() => lanza.medidor.visita());
+    assert.doesNotThrow(() => lanza.medidor.estado({ municipio: "28043", tramo: null }));
+    assert.doesNotThrow(() => lanza.medidor.estado({ municipio: "28043", tramo: null }));
+    let pendiente = 0;
+    const tarda = medidorDoble({
+      enviar: () => {
+        pendiente += 1;
+        return new Promise(() => {}); // nunca termina
+      },
+    });
+    const r = tarda.medidor.visita();
+    assert.equal(r, undefined, "la carga no espera a la medición");
+    const roto = medicionMod.crearMedidor({
+      config: CONFIG_MEDICION,
+      activa: true,
+      entorno: () => {
+        throw new Error("entorno roto");
+      },
+      enviar: () => Promise.resolve(),
+    });
+    assert.doesNotThrow(() => roto.visita());
+    assert.doesNotThrow(() => roto.estado({ municipio: "28043", tramo: null }));
+    await new Promise((resolver) => setTimeout(resolver, 20));
+    assert.equal(intentos, 2, "visita y evento, sin reintentos");
+    assert.equal(lanzadas, 2, "el mismo evento no se repite y no se reintenta");
+    assert.equal(pendiente, 1);
+    assert.deepEqual(rechazos, []);
+  } finally {
+    process.off("unhandledRejection", oyente);
+  }
+});
+
+test("H480 CA5: eventoDeEstado da municipio, ficha o vía y null con otra forma", () => {
+  const { eventoDeEstado } = medicionMod;
+  assert.equal(eventoDeEstado({ municipio: "28043", tramo: null }), "municipio-28043");
+  assert.equal(eventoDeEstado({ municipio: "28043" }), "municipio-28043");
+  assert.equal(eventoDeEstado({ municipio: "28043", tramo: "0123456789abcdef" }), "ficha-0123456789abcdef");
+  assert.equal(eventoDeEstado({ municipio: "28043", tramo: "2805203" }), "via-2805203");
+  assert.equal(eventoDeEstado({ municipio: "28043", tramo: "2805203,2" }), "via-2805203-2");
+  for (const malo of [
+    {},
+    { municipio: null, tramo: null },
+    { municipio: null, tramo: "0123456789abcdef" },
+    { municipio: "2804", tramo: null },
+    { municipio: "28043x", tramo: null },
+    { municipio: 28043, tramo: null },
+    { municipio: "28043", tramo: "0123456789ABCDEF" },
+    { municipio: "28043", tramo: "0123456789abcde" },
+    { municipio: "28043", tramo: "2805203,123" },
+    { municipio: "28043", tramo: "280520" },
+    { municipio: "28043", tramo: "../x" },
+    { municipio: "28043", tramo: 7 },
+  ]) {
+    assert.equal(eventoDeEstado(malo), null, JSON.stringify(malo));
+  }
+  assert.equal(eventoDeEstado(), null);
+});
+
+test("H480 CA5: eventoDeEstado coincide con lo que admite enlace.js", () => {
+  const { eventoDeEstado } = medicionMod;
+  const municipios = ["28043", "2804", "280430", "abcde", ""];
+  const tramos = [null, "0123456789abcdef", "0123456789ABCDEF", "2805203", "2805203,2", "2805203,22", "2805203,222", "28052O3", "x"];
+  for (const municipio of municipios) {
+    for (const tramo of tramos) {
+      // El enlace conserva el estado tal cual ⇔ hay evento.
+      const leido = leerEnlace(escribirEnlace({ municipio, tramo }));
+      const conservado = leido.municipio === municipio && leido.tramo === tramo;
+      const nombre = eventoDeEstado({ municipio, tramo });
+      assert.equal(nombre !== null, conservado, JSON.stringify({ municipio, tramo }));
+    }
+  }
+  const enlace = readFileSync(join(SITE_DIR, "enlace.js"), "utf8");
+  const medicion = readFileSync(join(SITE_DIR, "medicion.js"), "utf8");
+  assert.ok(enlace.includes("const INE = /^\\d{5}$/;"));
+  assert.ok(enlace.includes("const TRAMO = /^(?:[0-9a-f]{16}|[0-9A-Z]{7}(?:,\\d{1,2})?)$/;"));
+  assert.ok(medicion.includes("const INE = /^\\d{5}$/;"));
+  assert.ok(medicion.includes("const FICHA = /^[0-9a-f]{16}$/;"));
+  assert.ok(medicion.includes("const VIA = /^[0-9A-Z]{7}(?:,\\d{1,2})?$/;"));
+});
+
+test("H480 CA5: cada nombre una vez por carga y como mucho maxEventos en total", () => {
+  assert.equal(CONFIG.medicion.maxEventos, 30);
+  const d = medidorDoble();
+  d.medidor.estado({ municipio: "28043", tramo: null });
+  d.medidor.estado({ municipio: "28043", tramo: null });
+  d.medidor.estado({ municipio: "28043", tramo: "2805203,2" });
+  d.medidor.estado({ municipio: "28043", tramo: "0123456789abcdef" });
+  d.medidor.estado({ municipio: "28043", tramo: "no-vale" });
+  d.medidor.estado({ municipio: null, tramo: null });
+  assert.deepEqual(d.urls, [
+    `${ENDPOINT_PRUEBA}?p=municipio-28043&e=true`,
+    `${ENDPOINT_PRUEBA}?p=via-2805203-2&e=true`,
+    `${ENDPOINT_PRUEBA}?p=ficha-0123456789abcdef&e=true`,
+  ]);
+  for (let i = 0; i < 40; i += 1) {
+    d.medidor.estado({ municipio: "28043", tramo: i.toString(16).padStart(16, "0") });
+  }
+  assert.equal(d.urls.length, 30);
+  const registro = medicionMod.crearRegistroEventos(2);
+  assert.deepEqual(["a", "a", "b", "c", "b"].map((n) => registro.admitir(n)), [true, false, true, false, false]);
+  for (const url of d.urls) {
+    const u = new URL(url);
+    assert.deepEqual([...u.searchParams.keys()], ["p", "e"], "los eventos nunca llevan r");
+  }
+});
+
+test("H480 CA6: medicion.js es puro y urlDeMedicion solo admite p, e y r", () => {
+  const fuente = readFileSync(join(SITE_DIR, "medicion.js"), "utf8").replace(/^\s*\/\/.*$/gm, "");
+  for (const prohibido of [
+    "fetch", "document", "navigator", "location", "geolocation", "localStorage", "sessionStorage",
+    "indexedDB", "cookie", "XMLHttpRequest", "sendBeacon", "import ", "import(", "globalThis", "window",
+    "history", "goatcounter",
+  ]) {
+    assert.ok(!fuente.includes(prohibido), prohibido);
+  }
+  const { urlDeMedicion } = medicionMod;
+  assert.equal(urlDeMedicion(ENDPOINT_PRUEBA, { ruta: "/" }), `${ENDPOINT_PRUEBA}?p=%2F`);
+  assert.equal(urlDeMedicion(ENDPOINT_PRUEBA, { ruta: "/", referente: "www.ejemplo.org" }), `${ENDPOINT_PRUEBA}?p=%2F&r=www.ejemplo.org`);
+  assert.equal(urlDeMedicion(ENDPOINT_PRUEBA, { ruta: "municipio-28043", evento: true }), `${ENDPOINT_PRUEBA}?p=municipio-28043&e=true`);
+  const malos = [
+    [ENDPOINT_PRUEBA, { ruta: "/", t: "título" }],
+    [ENDPOINT_PRUEBA, { ruta: "/", s: "1920,1080" }],
+    [ENDPOINT_PRUEBA, { ruta: "/", posicion: [-3.4, 40.1] }],
+    [ENDPOINT_PRUEBA, { ruta: "/?municipio=28043" }],
+    [ENDPOINT_PRUEBA, { ruta: "/x" }],
+    [ENDPOINT_PRUEBA, { ruta: "municipio-28043" }],
+    [ENDPOINT_PRUEBA, { ruta: "/", evento: true }],
+    [ENDPOINT_PRUEBA, { ruta: "aviso-123", evento: true }],
+    [ENDPOINT_PRUEBA, { ruta: "municipio-28043", evento: true, referente: "a.org" }],
+    [ENDPOINT_PRUEBA, { ruta: "/", referente: "https://a.org/x" }],
+    [ENDPOINT_PRUEBA, { ruta: "/", evento: "true" }],
+    [`${ENDPOINT_PRUEBA}?x=1`, { ruta: "/" }],
+    ["http://prueba.goatcounter.com/count", { ruta: "/" }],
+    [null, { ruta: "/" }],
+  ];
+  for (const [endpoint, opciones] of malos) {
+    assert.throws(() => urlDeMedicion(endpoint, opciones), JSON.stringify(opciones));
+  }
+});
+
+test("H480 CA6: con el modo recorrer activo no sale ningún evento ni la visita", () => {
+  const d = medidorDoble({ entorno: { recorriendo: true } });
+  d.medidor.visita();
+  d.medidor.estado({ municipio: "28043", tramo: "2805203" });
+  assert.deepEqual(d.urls, []);
+  // Se lee en cada envío: al dejar de recorrer vuelve a contar.
+  d.actual.recorriendo = false;
+  d.medidor.estado({ municipio: "28043", tramo: "2805203" });
+  assert.deepEqual(d.urls, [`${ENDPOINT_PRUEBA}?p=via-2805203&e=true`]);
+  d.actual.recorriendo = true;
+  d.medidor.estado({ municipio: "28043", tramo: null });
+  assert.equal(d.urls.length, 1);
+});
+
+test("H480 CA8: con el interruptor apagado o sin endpoint no sale ninguna petición", () => {
+  const apagado = medidorDoble({ activa: false });
+  apagado.medidor.visita();
+  apagado.medidor.estado({ municipio: "28043", tramo: null });
+  assert.deepEqual(apagado.urls, []);
+  const sinEndpoint = medidorDoble({ config: CONFIG.medicion });
+  assert.equal(CONFIG.medicion.endpoint, null);
+  sinEndpoint.medidor.visita();
+  sinEndpoint.medidor.estado({ municipio: "28043", tramo: null });
+  assert.deepEqual(sinEndpoint.urls, []);
+});
+
+test("H480 CA9: puedeMedir solo con el dominio exacto, sin webdriver, GPC, DNT ni modo recorrer", () => {
+  const { puedeMedir } = medicionMod;
+  const base = { activa: true, dominio: "pasocomun.org", hostname: "pasocomun.org", webdriver: false, gpc: false, dnt: null, recorriendo: false };
+  assert.equal(puedeMedir(base), true);
+  assert.equal(puedeMedir({ ...base, webdriver: undefined, gpc: undefined, dnt: "0" }), true);
+  for (const cambio of [
+    { activa: false },
+    { activa: "true" },
+    { hostname: "localhost" },
+    { hostname: "127.0.0.1" },
+    { hostname: "murcialito.github.io" },
+    { hostname: "www.pasocomun.org" },
+    { hostname: "pasocomun.org.ejemplo.com" },
+    { hostname: "" },
+    { dominio: "" },
+    { webdriver: true },
+    { gpc: true },
+    { dnt: "1" },
+    { recorriendo: true },
+  ]) {
+    assert.equal(puedeMedir({ ...base, ...cambio }), false, JSON.stringify(cambio));
+  }
+  assert.equal(puedeMedir(), false);
+  for (const entorno of [{ hostname: "localhost" }, { webdriver: true }, { gpc: true }, { dnt: "1" }]) {
+    const d = medidorDoble({ entorno });
+    d.medidor.visita();
+    d.medidor.estado({ municipio: "28043", tramo: null });
+    assert.deepEqual(d.urls, [], JSON.stringify(entorno));
+  }
+});
+
+test("H480 CA10: el referente se recorta a su host y solo si es de otro sitio", () => {
+  const { hostReferente } = medicionMod;
+  assert.equal(hostReferente("https://www.ejemplo.org/a?b", "pasocomun.org"), "www.ejemplo.org");
+  assert.equal(hostReferente("http://Foro.Ejemplo.ORG:8080/hilo#x", "pasocomun.org"), "foro.ejemplo.org");
+  for (const malo of ["", null, undefined, "no es una url", "/relativa", "https://pasocomun.org/?municipio=28043", "javascript:alert(1)", "data:text/plain,hola", "file:///etc/passwd"]) {
+    assert.equal(hostReferente(malo, "pasocomun.org"), null, String(malo));
+  }
+  const d = medidorDoble({ entorno: { referrer: "https://www.ejemplo.org/a?b" } });
+  d.medidor.visita();
+  d.medidor.estado({ municipio: "28043", tramo: null });
+  assert.deepEqual(d.urls, [
+    `${ENDPOINT_PRUEBA}?p=%2F&r=www.ejemplo.org`,
+    `${ENDPOINT_PRUEBA}?p=municipio-28043&e=true`,
+  ]);
+  const propio = medidorDoble({ entorno: { referrer: "https://pasocomun.org/?municipio=28043" } });
+  propio.medidor.visita();
+  assert.deepEqual(propio.urls, [`${ENDPOINT_PRUEBA}?p=%2F`]);
+});

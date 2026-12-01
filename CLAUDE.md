@@ -525,6 +525,12 @@ uv run pytest tests/acceptance/test_historia_187.py -m acceptance -k ca8
 # El despliegue es SOLO manual del fundador (docs/runbook-avisos.md, wrangler fijado en el README); ningún workflow ni agente despliega ni usa un token de Cloudflare.
 uv run pytest tests/infra/test_avisos_worker.py
 
+# Medición de visitas del visor (historia #480, ADR 0095): GoatCounter sin script de terceros. site/medicion.js (puro) decide qué se cuenta (visita `p=/`
+# y eventos municipio-<ine>, ficha-<id>, via-<CD_VP>) y app.js hace un GET sin cookies. APAGADA (`MEDICION_ACTIVA = false`); encender es una PR del
+# fundador con endpoint, dominio y la marca `MEDICION_TEXTOS_VALIDACION` (CA8 lo exige) según docs/runbook-medicion.md. No mide fuera de pasocomun.org,
+# con webdriver, GPC, DNT ni en el modo recorrer.
+uv run pytest tests/acceptance/test_historia_480.py
+
 # Backoffice de revisión, esqueleto (historia #417, ADR 0078): Worker `paso-comun-revision` en JavaScript en infra/revision-worker/ (sin dependencias npm),
 # activos estáticos detrás de Cloudflare Access con `run_worker_first = true`; el Worker vuelve a verificar el JWT de Access (RS256, iss, aud, exp, email)
 # y la huella del correo en el secreto REVISORAS en cada petición; sin eso, 403 vacío. Tests sin red con `node --test` desde pytest (necesitan `node`; sin él, fallan).
