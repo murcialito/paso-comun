@@ -27,16 +27,31 @@
   BASE.oscuro.trazadoHistorico.color = '#edb9dd';
   ['indicioBaja', 'indicioMedia', 'indicioAlta'].forEach(function (k) { BASE.oscuro[k].color = '#7cc8f0'; });
 
+  /* Atenuado de los rasgos de los municipios vecinos (historia #478): factores sobre el estilo
+     normal, por tema. Valores iniciales no validados. Solo afecta al estado 'normal'. */
+  var ATENUADO = {
+    claro:  { grosor: 0.6, opacidad: 0.5,  haloOpacidad: 0.4 },
+    oscuro: { grosor: 0.6, opacidad: 0.55, haloOpacidad: 0.45 }
+  };
+  function redondear(n) { return Math.round(n * 100) / 100; }
+
   function clonar(o) { return JSON.parse(JSON.stringify(o)); }
 
   /* Devuelve { halo, linea } listos para L.Path#setStyle.
      estado: 'normal' | 'hover' | 'seleccionado' */
-  function estilo(capa, estado, tema) {
+  function estilo(capa, estado, tema, atenuado) {
     tema = tema || temaActual();
     var b = BASE[tema][capa];
     if (!b) throw new Error('Capa desconocida: ' + capa);
     var linea = { color: b.color, weight: b.weight, opacity: b.opacity, dashArray: b.dashArray, lineCap: b.lineCap, lineJoin: 'round' };
     var halo = { color: b.halo.color, weight: b.weight + b.halo.extra, opacity: b.halo.opacity, dashArray: b.halo.dashArray || null, lineCap: b.lineCap, lineJoin: 'round', interactive: false };
+    if (atenuado === true && estado === 'normal') {
+      var f = ATENUADO[tema];
+      linea.weight = redondear(b.weight * f.grosor);
+      linea.opacity = redondear(b.opacity * f.opacidad);
+      halo.weight = redondear(linea.weight + b.halo.extra * f.grosor);
+      halo.opacity = redondear(b.halo.opacity * f.haloOpacidad);
+    }
     if (estado === 'hover') {
       linea.weight += 2; linea.opacity = 1;
       halo.weight += 2; halo.opacity = Math.min(1, halo.opacity + 0.15);
@@ -103,5 +118,5 @@
      }, { alSeleccionar: abrirFicha }).addTo(mapa);
      Orden recomendado (de abajo arriba): vías pecuarias, histórico, camino actual, indicios. */
 
-  global.PasoComunEstilos = { BASE: BASE, ESTILOS: ESTILOS, estilo: estilo, temaActual: temaActual, capaConHalo: capaConHalo };
+  global.PasoComunEstilos = { BASE: BASE, ATENUADO: ATENUADO, ESTILOS: ESTILOS, estilo: estilo, temaActual: temaActual, capaConHalo: capaConHalo };
 })(window);
