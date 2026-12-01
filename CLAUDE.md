@@ -300,6 +300,20 @@ uv run python -m parcel_intel.cli.main prioridad-red --ambito --sin-red
 # sigue y sale con 1; sin indicios publicables: fichero con cero trozos. Sin --municipio ni --ambito sale con 1. La primera pasada real (con red) es local (Catastro rechaza a Actions).
 uv run python -m parcel_intel.cli.main zona-edificada --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/discrepancias/interno] [--salida data/derived/zona_edificada/interno] [--cache data/raw] [--sin-red]
 
+# Tramos de indicio sobre el eje de la vía (historia #458, ADR 0091): cada indicio publicable del informe INTERNO (--entrada) cuyo sujeto es una vía pecuaria
+# se calcula como tramos continuos y ordenados sobre el eje de su vía (`vp-<CD_VP>`): `km_inicio` < `km_fin` (metros, EPSG:25830), id `ti-<16 hex>` y la tabla
+# (`record_id`, k de `indicio_pieces`) → tramo (o sin tramo con motivo). Eje = camino del esqueleto de Voronoi podado del elemento COMPLETO de la IDEM (caché cruda de
+# #36; `ShapelyStripSkeleton` tras `StripSkeletonPort`, poda y encadenado de partes en `domain/strip_axis.py`), km 0 al oeste; los km son de la vía, no del ámbito.
+# Sin eje no se fuerza: el indicio conserva sus trozos con motivo (`sin_eje_via_no_pecuaria`, `sin_eje_anejo`, `sin_eje_tipo_desconocido`, `sin_eje_sin_geometria`,
+# `sin_eje_no_ordenable` con detalle `ramificado`/`bucle`/`partes_no_encadenables`/`esqueleto_no_disponible`, `sin_tramos_sobre_eje`). Umbrales (fusión 25 m, `muy_corto`
+# < 50 m, distancia al eje, salto, poda, hueco entre partes 250 m) = valores iniciales NO validados. Siempre sin red (no hay --sin-red). Escribe el fichero INTERNO
+# data/derived/tramos_indicio/interno/<ine>.json (lleva record_id: NUNCA se publica; nada va a site/), con la geometría de cada tramo tomada del eje (IDEM), sin Catastro
+# ni titularidad; reproducible byte a byte. Por municipio imprime indicios con y sin eje por motivo, tramos, `muy_corto`, trozos sin tramo y el histograma de longitudes.
+# Sin informe: «sin informe de discrepancias», no escribe, no es fallo; sin indicios sobre vías no lee la caché de vías. Un informe publicable, un fichero roto, una caché de
+# vías que falta o que no corresponde al informe (`vuelve a ejecutar vias-pecuarias-municipios y discrepancias`): `FALLO <ine>: …`, el lote sigue y sale con 1. Sin --municipio
+# ni --ambito sale con 1. Orden: `vias-pecuarias-municipios` → `discrepancias` → `tramos-indicio`.
+uv run python -m parcel_intel.cli.main tramos-indicio --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/discrepancias/interno] [--cache data/raw] [--salida data/derived/tramos_indicio/interno]
+
 # Imágenes de comparación de los tramos de un municipio (historia #122, ADR 0042): descarga y comprueba las ortofotos en la caché cruda
 # data/raw y escribe el manifiesto INTERNO data/derived/comparacion/<ine>.json (URL canónica, sha256, atribución, píxeles del trazo). Entrada:
 # GeoJSON de tramos en EPSG:25830 con properties.id de 16 hexadecimales. Nada va a site/. Todo o nada: sale con 1 y no escribe si una franja

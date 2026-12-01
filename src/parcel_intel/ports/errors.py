@@ -763,6 +763,40 @@ class EvidencePackageWriteError(Exception):
         self.detail = detail
 
 
+class StripSkeletonUnavailableError(Exception):
+    """No se puede calcular el esqueleto de una parte de una franja: tras repararla no queda
+    exactamente un polígono -- historia #458. Motivo fijo, sin coordenadas."""
+
+    def __init__(self) -> None:
+        super().__init__("esqueleto no disponible: la parte no es un único polígono válido")
+
+
+class LivestockTrailCacheUnavailableError(Exception):
+    """Falta o está rota la caché cruda de vías pecuarias o de límites del IGN -- historia
+    #458. El composition root la traduce desde los errores de la caché (la aplicación no
+    conoce errores de adapter, lección de #127)."""
+
+    def __init__(self, municipality_code: str, detail: str) -> None:
+        super().__init__(
+            f"{municipality_code}: falta la caché de vías pecuarias o límites ({detail}); "
+            "vuelve a ejecutar vias-pecuarias-municipios y discrepancias"
+        )
+        self.municipality_code = municipality_code
+        self.detail = detail
+
+
+class LayerMismatchError(Exception):
+    """El informe de discrepancias cita una pieza de vía pecuaria que la caché no da para ese
+    municipio -- historia #458. Motivo fijo: nunca repite un identificador."""
+
+    def __init__(self, municipality_code: str) -> None:
+        super().__init__(
+            f"{municipality_code}: la caché de vías pecuarias no corresponde al informe; "
+            "vuelve a ejecutar vias-pecuarias-municipios y discrepancias"
+        )
+        self.municipality_code = municipality_code
+
+
 class StripSignalUnavailableError(Exception):
     """No hay fichero interno de una señal de franja para ese municipio -- historia #467.
     Significa solo «sin fichero»; uno que existe y no vale es `StripSignalFileError`."""
