@@ -1519,6 +1519,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: los nombres de municipio no se deducen del código: 28170 es Villaconejos y 28180 Villarejo de Salvanés. Se leen de `DS_MUNICIPIO` de la propia capa.
   - **Aplica a**: implementación.
 
+## [2026-12-01] Historia #458 — Tramos de indicio sobre el eje de la vía
+
+- **Lección**: la regla de poda «si en una unión todas sus ramas terminales son cortas, se conserva la más larga» falla en un esqueleto de Voronoi real. En una unión intermedia (entre otras uniones), el espolón corto es su única rama terminal, así que se conservaba siempre y dejaba un nodo de grado 3 (`ramificado` en vías sin ramas). Solo se conserva la más larga si quitarlas todas dejaría la unión como extremo (le queda como mucho una arista que no es rama terminal). Una regla de grafo del diseño se prueba con aristas sintéticas de forma de peine, no solo con una «Y».
+  - **Aplica a**: arquitecto | implementación (poda de esqueletos y grafos).
+- **Lección**: `NM_LONG` de las vías pecuarias de la IDEM es el **perímetro** del polígono, no la longitud de la vía: el eje de una franja alargada mide ≈ 0,5 × `NM_LONG`. No lo uses como longitud de la vía sin dividir.
+  - **Aplica a**: arquitecto | implementación (cualquier cálculo con la longitud de la IDEM).
+- **Lección**: el número de ADR del diseño (0089) ya estaba ocupado por la PR #465, y el siguiente intento encontró el 0090 ocupado por la #470: un intento que se corta antes de crear el fichero del ADR no reserva el número. Mira `gh pr list --state open --json number,files` justo antes de **crear** el fichero, también al retomar una rama, y cambia todas las referencias en el código (`git grep "ADR 00XX"`).
 ## [2026-12-01] Historia #467 — Lectura por tramo de las señales de parcela en la franja
 
 - **Lección**: el número de ADR libre se decide al crear el fichero (`ls docs/adr` y `gh pr diff <n> --name-only` de las PR abiertas): el diseño decía «el siguiente» y #465 ya traía el 0089, así que este es el 0090. Reincidencia de la de #443.
