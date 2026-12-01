@@ -966,6 +966,27 @@ export function crearControlador({
     vista.ponerEstadoCapa(capa.id, valor);
   }
 
+  // Historia #478: un rasgo de una capa por zona se atenúa si su municipio de origen no es el
+  // elegido. Lee `estado.actual` en cada llamada, así que sirve tal cual tras cambiar de municipio.
+  const atenuadoZona = (capaId) => (feature) => {
+    const origen = estado.origen[capaId]?.get(String(feature?.id));
+    return origen !== undefined && origen.ine !== estado.actual;
+  };
+
+  // Recuento del panel: solo los rasgos del municipio elegido (los vecinos son contexto).
+  function actualizarRecuentoZona(capa) {
+    const delElegido = estado.zonaCargada.get(claveZona(capa.id, estado.actual));
+    vista.ponerRecuentoCapa?.(capa.id, delElegido ? delElegido.length : null);
+  }
+
+  // Al elegir otro municipio se intercambia el estilo de lo ya cargado, sin pedir ni redibujar nada.
+  function reestilarZona() {
+    for (const capa of capasZona) {
+      mapa.reestilar?.(capa.id, atenuadoZona(capa.id));
+      actualizarRecuentoZona(capa);
+    }
+  }
+
   function quitarCapaZona(capa) {
     mapa.quitarCapa(capa.id);
     estado.capas[capa.id].cargada = false;
@@ -1006,6 +1027,7 @@ export function crearControlador({
       ...opcionesDeEstilo(capa),
       orden: capa.orden,
       alPulsar: (propiedades, id) => abrirFicha(capa, propiedades, id),
+      atenuar: atenuadoZona(capa.id),
     });
     mapa.mostrarCapa(capa.id, estado.capas[capa.id].visible);
     estado.capas[capa.id].cargada = true;
@@ -1014,7 +1036,7 @@ export function crearControlador({
       if (origen.has(String(estado.seleccion.id))) mapa.seleccionar(capa.id, estado.seleccion.id);
       else cerrarFicha();
     }
-    vista.ponerRecuentoCapa?.(capa.id, features.length);
+    actualizarRecuentoZona(capa);
     actualizarVistaZona(capa);
     actualizarAtribuciones();
   }
@@ -1171,6 +1193,7 @@ export function crearControlador({
     vista.seleccionarMunicipio(municipio.ine, municipio.nombre);
     mostrarKit();
     mapa.resaltarMunicipio?.(municipio.ine);
+    reestilarZona();
     quitarCapasDelMunicipio();
     if (!estado.fondoElegido) ponerFondo(config.fondoMunicipio);
     actualizarAtribuciones();
