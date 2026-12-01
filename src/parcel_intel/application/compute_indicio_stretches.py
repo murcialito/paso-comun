@@ -1,5 +1,5 @@
 """Tramos continuos y ordenados de cada indicio sobre el eje de su vía (historia #458,
-ADR 0089).
+ADR 0090).
 
 Lee el informe INTERNO de discrepancias (las zonas completas; nunca se publica) y, solo si
 algún indicio publicable tiene por sujeto una vía pecuaria, las capas de vías pecuarias del

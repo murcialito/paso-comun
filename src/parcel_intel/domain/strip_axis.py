@@ -1,4 +1,4 @@
-"""Eje de una franja de vía pecuaria (historia #458, ADR 0089).
+"""Eje de una franja de vía pecuaria (historia #458, ADR 0090).
 
 El eje de cada parte de un elemento de la IDEM es el camino que queda del esqueleto de
 Voronoi (aristas que da `StripSkeletonPort`) tras podar las ramas terminales cortas. Las
@@ -20,7 +20,7 @@ Segment = tuple[Point, Point]
 
 AXIS_METHOD = "eje_franja_voronoi@1"
 
-# --- Umbrales: valores iniciales NO validados, a revisar con el fundador (ADR 0089) ---------
+# --- Umbrales: valores iniciales NO validados, a revisar con el fundador (ADR 0090) ---------
 AXIS_DENSIFY_STEP_M = 2.0
 """Paso de densificación del contorno para el Voronoi."""
 AXIS_SPUR_FACTOR = 2.0
@@ -135,11 +135,11 @@ def _terminal_branches(graph: _Graph) -> dict[Point, list[tuple[float, Point, li
 
 
 def _prune(graph: _Graph, threshold_m: float) -> None:
-    """Poda por rondas (ADR 0089 §2): en cada ronda se quitan todas las ramas terminales
+    """Poda por rondas (ADR 0090 §2): en cada ronda se quitan todas las ramas terminales
     más cortas que el umbral; si en una unión todas sus ramas terminales son cortas y
     quitarlas todas la dejaría como extremo (le queda como mucho una arista que no es rama
     terminal), se conserva la más larga (empate: la de hoja de menor clave). Si le quedan dos
-    o más, la unión sigue en mitad del camino y se quitan todas (precisión de ADR 0089 §2)."""
+    o más, la unión sigue en mitad del camino y se quitan todas (precisión de ADR 0090 §2)."""
     while True:
         removed = False
         for junction, found in sorted(_terminal_branches(graph).items()):

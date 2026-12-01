@@ -1,4 +1,4 @@
-"""Escritor del informe INTERNO de tramos de indicio de un municipio (historia #458, ADR 0089).
+"""Escritor del informe INTERNO de tramos de indicio de un municipio (historia #458, ADR 0090).
 
 `<directorio>/<ine>.json`, UTF-8, claves ordenadas, sin fecha de generación y con `\\n` final:
 escribir dos veces da los mismos bytes. Escritura atómica (temporal en el mismo directorio +

@@ -1,4 +1,4 @@
-"""Esqueleto de Voronoi de una parte de franja (historia #458, ADR 0089).
+"""Esqueleto de Voronoi de una parte de franja (historia #458, ADR 0090).
 
 Implementa `StripSkeletonPort` con `shapely` (ya dependencia, ADR 0032): contorno densificado
 cada `step_m`, aristas de Voronoi de esos puntos y solo las que la parte cubre. Extremos

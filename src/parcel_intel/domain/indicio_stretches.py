@@ -1,4 +1,4 @@
-"""Tramos continuos y ordenados de un indicio sobre el eje de su vía (historia #458, ADR 0089).
+"""Tramos continuos y ordenados de un indicio sobre el eje de su vía (historia #458, ADR 0090).
 
 Cada trozo del indicio (`indicio_pieces`, #414) se trocea en piezas de `STRETCH_STEP_M`; cada
 pieza se proyecta sobre el eje de la vía (`strip_axis`) y aporta un intervalo de km. Los
@@ -27,7 +27,7 @@ STRETCH_METHOD = "tramos_indicio@1"
 STRETCH_ID_PREFIX = "ti-"
 STRETCH_ID_RE = re.compile(r"ti-[0-9a-f]{16}")
 
-# --- Umbrales: valores iniciales NO validados, a revisar con el fundador (ADR 0089) ---------
+# --- Umbrales: valores iniciales NO validados, a revisar con el fundador (ADR 0090) ---------
 STRETCH_STEP_M = 1.0
 """Troceo de cada trozo (como ADR 0084 §4)."""
 STRETCH_MAX_OFFSET_FACTOR = 1.0
@@ -225,7 +225,7 @@ def compute_stretches(
     route_municipalities: tuple[str, ...],
     projector: AxisProjector | None = None,
 ) -> IndicioStretches:
-    """Tramos de un indicio sobre el eje de su vía y la tabla trozo → tramo (ADR 0089 §5)."""
+    """Tramos de un indicio sobre el eje de su vía y la tabla trozo → tramo (ADR 0090 §5)."""
     projector = projector if projector is not None else AxisProjector(axis)
     radius = max_offset_m(element_mean_width_m)
     cache: dict[Point, tuple[float, float]] = {}
