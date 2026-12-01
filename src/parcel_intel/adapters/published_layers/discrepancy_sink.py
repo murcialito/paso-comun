@@ -3,13 +3,15 @@
 
 Mismo formato que las capas de trazados (ADR 0036): GeoJSON RFC 7946 en EPSG:4326,
 compacto y determinista, con su `.procedencia.json`, e índice regenerado entero. Lista
-blanca cerrada: de cada indicio solo salen la zona, la ficha pública de #16 y su tabla de
-convergencia de fuentes (`convergencia`, #316). Sin simplificación (las zonas son trozos
-de trazados ya publicados). Todo o nada, y nunca borra lo publicado. Un fichero por
-encima del umbral de peso no se escribe (ADR 0057 §8). Última barrera: si algún texto del
-fichero, su `.procedencia.json`, el índice o su procedencia casa con la forma de una
-referencia catastral o de un localizador de parcela, o lleva una palabra vetada, no se
-escribe nada; antes, cada tabla pasa `check_published_convergence`.
+blanca cerrada: de cada indicio solo salen la zona, la ficha pública de #16, su tabla de
+convergencia de fuentes (`convergencia`, #316) y, si toca vías pecuarias, su estado
+jurídico (`estado_juridico`, #399; con su bloque en el `.procedencia.json`). Sin
+simplificación (las zonas son trozos de trazados ya publicados). Todo o nada, y nunca
+borra lo publicado. Un fichero por encima del umbral de peso no se escribe (ADR 0057 §8).
+Última barrera: si algún texto del fichero, su `.procedencia.json`, el índice o su
+procedencia casa con la forma de una referencia catastral o de un localizador de parcela,
+o lleva una palabra vetada, no se escribe nada; antes, cada tabla pasa
+`check_published_convergence` y cada estado jurídico `check_published_legal_status`.
 """
 
 from collections.abc import Sequence
@@ -36,6 +38,10 @@ from parcel_intel.adapters.published_layers.index import (
     entry_from_document,
     read_existing_entries,
 )
+from parcel_intel.adapters.published_layers.legal_status import (
+    legal_status_document,
+    legal_status_sidecar,
+)
 from parcel_intel.adapters.published_layers.projection import DECIMALS, SOURCE_CRS, TARGET_CRS
 from parcel_intel.adapters.road_layer_files.common import write_atomic
 from parcel_intel.domain.provenance import Provenance, Redistribution
@@ -54,6 +60,10 @@ from parcel_intel.domain.published_discrepancy import (
     PublishedDiscrepancy,
 )
 from parcel_intel.domain.published_layers import PublishedFile
+from parcel_intel.domain.published_legal_status import (
+    LegalStatusNotPublishableError,
+    check_published_legal_status,
+)
 
 
 def _criterion_label(criterion_id: str) -> str:
@@ -78,22 +88,25 @@ def evidence_document(source: PublicSource) -> dict[str, object]:
 
 def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
     card = item.card
+    properties: dict[str, object] = {
+        "tipo": card.kind,
+        "etiqueta": card.label,
+        "texto": card.text,
+        "aviso": card.warning,
+        "confianza": card.confidence_level,
+        "evidencia": [evidence_document(source) for source in card.sources],
+        "criterio": card.criterion,
+        "descripcion_criterio": card.criterion_description,
+        "aviso_omision": card.omission_notice,
+        "convergencia": convergence_document(item.convergence),
+    }
+    if item.legal_status:  # solo si el indicio toca vías pecuarias (#399)
+        properties["estado_juridico"] = legal_status_document(item.legal_status)
     return {
         "type": "Feature",
         "id": item.public_id,
         "geometry": shape_to_geojson(item.zone, f"indicio {item.public_id!r}"),
-        "properties": {
-            "tipo": card.kind,
-            "etiqueta": card.label,
-            "texto": card.text,
-            "aviso": card.warning,
-            "confianza": card.confidence_level,
-            "evidencia": [evidence_document(source) for source in card.sources],
-            "criterio": card.criterion,
-            "descripcion_criterio": card.criterion_description,
-            "aviso_omision": card.omission_notice,
-            "convergencia": convergence_document(item.convergence),
-        },
+        "properties": properties,
     }
 
 
@@ -152,7 +165,7 @@ def sidecar_document(
         (s.source, s.url, s.retrieved_at.isoformat(), s.license, s.attribution)
         for s in _sources(publication)
     }
-    return {
+    document: dict[str, object] = {
         **provenance_document(provenance),
         "capa": DISCREPANCY_LAYER_ID,
         "municipio": publication.municipality_code,
@@ -177,6 +190,9 @@ def sidecar_document(
             "simplificacion": None,
         },
     }
+    if publication.legal_status_notes is not None:  # solo si algún indicio lo lleva (#399)
+        document["estado_juridico"] = legal_status_sidecar(publication.legal_status_notes)
+    return document
 
 
 def check_no_parcel_identifiers(label: str, text: str) -> None:
@@ -260,6 +276,13 @@ class GeoJsonPublishedDiscrepancySink:
                 raise PublishedLayerError(
                     f"{label}: tabla de convergencia: {error.reason}"
                 ) from error
+            for status in item.legal_status:
+                try:
+                    check_published_legal_status(status)
+                except LegalStatusNotPublishableError as error:
+                    raise PublishedLayerError(
+                        f"{label}: estado jurídico: {error.reason}"
+                    ) from error
         provenance = layer_provenance(publication, self._repository_url)
         document = layer_document(publication, provenance)
         text = dump_compact(document)

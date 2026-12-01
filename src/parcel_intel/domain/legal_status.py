@@ -23,7 +23,6 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal, get_args
 
-from parcel_intel.domain.dossier_checks import OWNERSHIP_TERMS
 from parcel_intel.domain.legal_width import (
     BOE_IDENTIFIER_RE,
     BOE_REUSE_LICENSE,
@@ -38,6 +37,7 @@ from parcel_intel.domain.legal_width import (
     split_idem_section,
 )
 from parcel_intel.domain.livestock_trail import LivestockTrail, livestock_trail_role
+from parcel_intel.domain.ownership_terms import OWNERSHIP_TERMS
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.public_card import banned_words_in
@@ -522,6 +522,9 @@ class LegalAct:
     published_on: date | None
     page: int | None
     section_description: str | None
+    provenance: Provenance
+    """La de la `BulletinDisposition`, o la de la orden de `anchuras.json` en una
+    clasificación (#399: va al bloque `estado_juridico` del `.procedencia.json`)."""
 
     def sort_key(self) -> tuple[date, int, str]:
         return (self.act_date, LEGAL_ACT_KINDS.index(self.kind), self.identifier)
@@ -571,6 +574,7 @@ def resolve_legal_statuses(
                         published_on=None,
                         page=None,
                         section_description=act.section_description,
+                        provenance=order.provenance,
                     )
                 )
                 continue
@@ -588,6 +592,7 @@ def resolve_legal_statuses(
                     published_on=disposition.published_on,
                     page=disposition.page,
                     section_description=act.section_description,
+                    provenance=disposition.provenance,
                 )
             )
         acts.sort(key=LegalAct.sort_key)
@@ -689,26 +694,65 @@ def _units(
     return units
 
 
-def _match(
-    trail: LivestockTrail,
-    section: int | None,
-    outcome: AssociationOutcome,
-    state: TrailLegalState = "sin_datos",
-    *,
-    reason: str | None = None,
-    unit: LegalStatusUnitRef | None = None,
-    acts: tuple[LegalAct, ...] = (),
+def _associate(
+    trail_code: str,
+    idem_name: str,
+    trail_type: str,
+    statuses: tuple[TrailLegalStatus, ...] | None,
+    units: dict[tuple[str, int | None], tuple[LegalStatusUnitRef, TrailLegalStatus]],
 ) -> LegalStatusMatch:
-    return LegalStatusMatch(
-        trail_code=trail.trail_code,
-        idem_name=trail.name,
-        trail_type=trail.trail_type,
-        section=section,
-        outcome=outcome,
-        state=state,
-        reason=reason,
-        unit=unit,
-        acts=acts,
+    base, section, conflict = split_idem_section(idem_name, trail_code)
+
+    def match(
+        outcome: AssociationOutcome,
+        state: TrailLegalState = "sin_datos",
+        *,
+        reason: str | None = None,
+        unit: LegalStatusUnitRef | None = None,
+        acts: tuple[LegalAct, ...] = (),
+    ) -> LegalStatusMatch:
+        return LegalStatusMatch(
+            trail_code=trail_code,
+            idem_name=idem_name,
+            trail_type=trail_type,
+            section=section,
+            outcome=outcome,
+            state=state,
+            reason=reason,
+            unit=unit,
+            acts=acts,
+        )
+
+    if statuses is None:
+        return match("sin_casar", reason=REASON_NO_FILE)
+    if livestock_trail_role(trail_type, trail_code) == "anejo":
+        return match("sin_casar", reason=REASON_ANEJO)
+    if conflict:
+        return match("sin_casar", reason=REASON_TRAMO_CONFLICT)
+    found = units.get((normalize_trail_name(base), section))
+    if found is None:
+        return match("sin_casar", reason=REASON_NO_MATCH)
+    unit, status = found
+    reached = acts_for(status, section)
+    return match("casada", _state(reached), unit=unit, acts=reached)
+
+
+def associate_trail_legal_status(
+    trail_code: str,
+    idem_name: str,
+    trail_type: str,
+    statuses: tuple[TrailLegalStatus, ...] | None,
+) -> LegalStatusMatch:
+    """Pasos 2–5 de `associate_legal_statuses` para un tramo (sin huérfanas) — #399.
+
+    `statuses` es el dato curado ya resuelto del municipio del tramo (`CD_MUNI`), o None
+    si no hay fichero. Propaga `UnknownLivestockTrailTypeError` con fichero."""
+    return _associate(
+        trail_code,
+        idem_name,
+        trail_type,
+        statuses,
+        _units(statuses) if statuses is not None else {},
     )
 
 
@@ -735,44 +779,21 @@ def associate_legal_statuses(
             own[trail.trail_code] = trail
     ordered = [own[code] for code in sorted(own)]
 
+    units = _units(statuses) if statuses is not None else {}
+    results = tuple(
+        _associate(trail.trail_code, trail.name, trail.trail_type, statuses, units)
+        for trail in ordered
+    )
     if statuses is None:
-        matches = tuple(
-            _match(
-                trail,
-                split_idem_section(trail.name, trail.trail_code)[1],
-                "sin_casar",
-                reason=REASON_NO_FILE,
-            )
-            for trail in ordered
-        )
-        return matches, ()
-
-    units = _units(statuses)
-    used: set[LegalStatusUnitRef] = set()
-    results: list[LegalStatusMatch] = []
-    for trail in ordered:
-        base, section, conflict = split_idem_section(trail.name, trail.trail_code)
-        if livestock_trail_role(trail.trail_type, trail.trail_code) == "anejo":
-            results.append(_match(trail, section, "sin_casar", reason=REASON_ANEJO))
-            continue
-        if conflict:
-            results.append(_match(trail, section, "sin_casar", reason=REASON_TRAMO_CONFLICT))
-            continue
-        found = units.get((normalize_trail_name(base), section))
-        if found is None:
-            results.append(_match(trail, section, "sin_casar", reason=REASON_NO_MATCH))
-            continue
-        unit, status = found
-        used.add(unit)
-        reached = acts_for(status, section)
-        results.append(_match(trail, section, "casada", _state(reached), unit=unit, acts=reached))
+        return results, ()
+    used = {match.unit for match in results if match.unit is not None}
     orphans = tuple(
         sorted(
             (unit for unit, _ in units.values() if unit not in used),
             key=LegalStatusUnitRef.sort_key,
         )
     )
-    return tuple(results), orphans
+    return results, orphans
 
 
 def format_act_date(act_date: date, precision: DatePrecision) -> str:

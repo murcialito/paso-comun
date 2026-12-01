@@ -274,6 +274,17 @@ class TrailLayerFileError(Exception):
     source: str
 
 
+class LivestockTrailLayerOutdatedError(TrailLayerFileError):
+    """La capa derivada de vías pecuarias es anterior a #399: alguna pieza no trae
+    `codigo_via` o `municipio_tramo` (ADR 0088 §2). Se regenera con
+    `vias-pecuarias-municipios --sin-red`, que no cambia los ids."""
+
+    def __init__(self, municipality_code: str) -> None:
+        super().__init__(f"la capa de vías pecuarias de {municipality_code} es anterior a #399")
+        self.source = "via_pecuaria_oficial"
+        self.municipality_code = municipality_code
+
+
 class DiscrepancyReportUnavailableError(Exception):
     """No hay informe de discrepancias escrito para ese municipio -- historia
     #94. Significa solo "no hay fichero"; un fichero corrupto es otro error."""
