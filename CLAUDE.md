@@ -173,7 +173,13 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa servidumbre_cauces 
 # Todo o nada (sale con 1 y no escribe): falta la caché (pide `vias-pecuarias-municipios`), un CD_VP sin forma (da la posición), datos de la IDEM distintos
 # para un mismo CD_VP, capa publicada que no corresponde o ausente (`ERROR <ine>: …; vuelve a publicar con publicar-capas --ambito`), fichero publicado no
 # válido o trozo no redistribuible. Informa los grupos `mismo nombre, código distinto: «…»`, que no se funden. Reproducible byte a byte, sin fecha de generación.
-uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos]
+# Anchura legal en vias.json (historia #469, ADR 0093): cada vía lleva `anchura_legal` = {resultado, texto, anchuras}; `resultado` cerrado
+# (con_cifra, variable_con_minimo, sin_anchura_en_orden, ambigua, sin_dato), `texto` aprobado por el fundador (PUBLISHED_LEGAL_WIDTH_TEXT_VALIDATION; sin marca
+# o con otra huella no se publica) y cada anchura con tramo_orden, estado, metros, minimo_m y la cita de su orden del BOE. Asociación exacta con
+# --curated-vias/<ine>/anchuras.json por el CD_MUNI del tramo de la IDEM; sin orden, sin casar, anejo o fuera del ámbito: «Anchura legal: sin dato.» (nunca el
+# art. 4). El .procedencia.json gana el bloque `anchura_legal` con las órdenes citadas. Lee los 7 ficheros curados: uno no válido o un DS_TIPO desconocido en
+# un tramo del ámbito con orden salen con 1 (`ERROR <ine>: anchura legal: …; no se ha publicado nada`) y no escribe. `metodo` sigue en via_por_cd_vp@1.
+uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos] [--curated-vias curated/vias_pecuarias]
 
 # Publicar la cobertura del visor (historia #185, ADR 0051): contornos de los municipios con datos en site/datos/cobertura.geojson
 # (EPSG:4326, solo ine y nombre, simplificados a 15 m) con su .procedencia.json, desde la caché cruda de límites del IGN. Volver a
