@@ -1447,6 +1447,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (fábricas de parcelas sintéticas de Catastro).
 - **Lección**: el número de ADR del diseño (0086) ya lo tenía la PR abierta #448. Es la sexta reincidencia (#212, #239, #292, #354, #391, #414): `gh pr list --state open --json number,files` justo antes de crear el fichero.
   - **Aplica a**: implementación.
+## [2026-11-30] Historia #399 — Estado jurídico de la vía pecuaria en la ficha del indicio
+
+- **Lección**: un módulo de dominio nuevo que importa una constante de `dossier_checks` (aquí `OWNERSHIP_TERMS`) desde algo que acaba importando `published_discrepancy` forma un ciclo de imports (`dossier_checks` → `dossier` → … → `published_discrepancy`), que solo se ve al importar en otro orden. Las constantes compartidas de vocabulario viven en un módulo hoja sin imports del dominio (`domain/ownership_terms.py`) y el módulo antiguo las reexporta (`import X as X`), para no tocar a sus llamantes.
+  - **Aplica a**: implementación (constantes de vocabulario o de textos que usan a la vez el dossier y la publicación).
+- **Lección**: reincidencia con la numeración de ADR: el diseño decía 0085; al retomar la rama, #290 ya había fusionado su 0085 y las PR abiertas #448 y #451 tenían 0086 y 0087. La rama traía 0086 escrito en 16 ficheros: renumerar es reemplazar `ADR 0086` en código y tests, y conviene hacerlo como último paso antes de sacar la PR de borrador.
+  - **Aplica a**: implementación.
+- **Lección**: dar a una capa derivada una propiedad nueva que un comando posterior exige (`municipio_tramo`) rompe las fixtures sintéticas de otras historias que escriben esa capa a mano (`tests/fixtures/discrepancias_publicar/`, `candidatos_publicar/generar.py`): búscalas con `grep -rln vias_pecuarias tests/fixtures` antes de empezar y añádelas a la línea `Toca:`.
+  - **Aplica a**: arquitecto e implementación.
 
 ## [2026-11-30] Historia #408 — Modo recorrer (geolocalización en el navegador)
 

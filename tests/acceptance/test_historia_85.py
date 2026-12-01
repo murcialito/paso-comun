@@ -403,6 +403,7 @@ _INDICIO_PROPS = {
     "descripcion_criterio",
     "aviso_omision",
     "convergencia",  # #316: tabla de convergencia; nada más nuevo (CA13)
+    "estado_juridico",  # #399 (ADR 0088): estado jurídico de la vía pecuaria, si la toca
 }
 _PROHIBIDAS = re.compile(r"catastr|titular|propietari|refcat|referencia_catastral", re.IGNORECASE)
 

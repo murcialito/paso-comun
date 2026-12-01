@@ -12,6 +12,7 @@ from parcel_intel.application.associate_legal_widths import REASON_NO_LAYER, REA
 from parcel_intel.domain.legal_status import (
     InvalidLegalStatusError,
     MunicipalLegalStatusReport,
+    TrailLegalStatus,
     associate_legal_statuses,
     resolve_legal_statuses,
 )
@@ -52,6 +53,30 @@ class AssociateLegalStatusesUseCase:
         by_code = {layer.municipality.ine_code: layer for layer in layers}
         return tuple(self._one(code, by_code) for code in municipality_codes)
 
+    def load_statuses(
+        self, code: str
+    ) -> tuple[TrailLegalStatus, ...] | None | MunicipalLegalStatusFailure:
+        """Dato curado resuelto del municipio `code` (None sin fichero), o su fallo. Lee
+        `anchuras.json` solo si hay alguna clasificación (CA13 de #390). Lo reutiliza
+        `BuildIndicioLegalStatusesUseCase` (#399) por el municipio de cada tramo."""
+        try:
+            catalog = self._statuses.get_catalog(code)
+        except LegalStatusCatalogFileError as error:
+            return MunicipalLegalStatusFailure(code, str(error))
+        if catalog is None:
+            return None
+        widths = None
+        if any(act.kind == "clasificacion" for t in catalog.trails for act in t.acts):
+            try:
+                widths = self._widths.get_catalog(code)
+            except LegalWidthCatalogFileError as error:
+                return MunicipalLegalStatusFailure(code, str(error))
+        try:
+            return resolve_legal_statuses(catalog, widths)
+        except InvalidLegalStatusError as error:
+            location = self._statuses.location(code)
+            return MunicipalLegalStatusFailure(code, f"{location}: {error}")
+
     def _one(
         self, code: str, by_code: dict[str, MunicipalLivestockTrailLayer]
     ) -> MunicipalLegalStatusReport | MunicipalLegalStatusFailure:
@@ -60,24 +85,10 @@ class AssociateLegalStatusesUseCase:
         layer = by_code.get(code)
         if layer is None:
             return MunicipalLegalStatusFailure(code, REASON_NO_LAYER)
-        try:
-            catalog = self._statuses.get_catalog(code)
-        except LegalStatusCatalogFileError as error:
-            return MunicipalLegalStatusFailure(code, str(error))
-        statuses = None
-        if catalog is not None:
-            # Sin fichero de estado jurídico no se lee anchuras.json (CA13).
-            widths = None
-            if any(act.kind == "clasificacion" for t in catalog.trails for act in t.acts):
-                try:
-                    widths = self._widths.get_catalog(code)
-                except LegalWidthCatalogFileError as error:
-                    return MunicipalLegalStatusFailure(code, str(error))
-            try:
-                statuses = resolve_legal_statuses(catalog, widths)
-            except InvalidLegalStatusError as error:
-                location = self._statuses.location(code)
-                return MunicipalLegalStatusFailure(code, f"{location}: {error}")
+        loaded = self.load_statuses(code)
+        if isinstance(loaded, MunicipalLegalStatusFailure):
+            return loaded
+        statuses = loaded
         sources = [piece.source for piece in layer.trails]
         others = {s.trail_code for s in sources if s.municipality_code != code}
         try:
@@ -87,7 +98,7 @@ class AssociateLegalStatusesUseCase:
         return MunicipalLegalStatusReport(
             municipality_code=code,
             municipality_name=layer.municipality.name,
-            has_file=catalog is not None,
+            has_file=statuses is not None,
             matches=matches,
             orphans=orphans,
             other_municipality_trails=len(others),
