@@ -4,10 +4,12 @@ from parcel_intel.adapters.shapely_geometry.clipping import (
     ShapelyPolygonClipper,
 )
 from parcel_intel.adapters.shapely_geometry.enclosure_cover import ShapelyEnclosureCover
+from parcel_intel.adapters.shapely_geometry.parcel_strip_cover import ShapelyParcelStripCover
 
 __all__ = [
     "ShapelyEnclosureCover",
     "ShapelyLineBuffer",
     "ShapelyLineClipper",
+    "ShapelyParcelStripCover",
     "ShapelyPolygonClipper",
 ]
