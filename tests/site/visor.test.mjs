@@ -4757,3 +4757,386 @@ test("H408 unidad: redondeo de metros y mensaje de precisión", () => {
   assert.equal(mensajeRecorrer({ estado: "lejos", precision: 51 }, TEXTOS_R), "Estás lejos de cualquier vía pecuaria del mapa. Precisión baja (±51 m).");
   assert.equal(mensajeRecorrer({ estado: "lejos", precision: 50 }, TEXTOS_R), "Estás lejos de cualquier vía pecuaria del mapa.");
 });
+
+// --- Historia #412: GPX de un tramo, generado en el navegador -------------------------------------
+const gpxMod = await importar("gpx.js");
+const { crearGpx, procedenciaUtil, escaparXml, nombreFichero, segmentosDe, ErrorGpx } = gpxMod;
+const PROC_412 = {
+  atribucion: "CC BY 4.0 Comunidad de Madrid",
+  fecha_descarga: "2026-11-26",
+  fuente: "idem",
+  licencia: "CC BY 4.0 Comunidad de Madrid",
+  redistribucion: "publicable",
+};
+const FECHA_412 = "2026-11-30";
+const LINEA_412 = { type: "LineString", coordinates: [[-3.4, 40.1], [-3.39, 40.11]] };
+const via412 = (propiedades = {}, geometry = LINEA_412) => ({
+  type: "Feature",
+  id: "via-1",
+  properties: { nombre: "Cañada Real", tipo: "Cañada", fecha_dato: "2026-11-26", procedencia: { fuente: "idem" }, ...propiedades },
+  geometry,
+});
+const generar412 = (feature, extra = {}) =>
+  crearGpx({ capaId: "vias_pecuarias", municipio: "28043", id: "via-1", feature, procedencia: PROC_412, fecha: FECHA_412, ...extra });
+const codigo412 = (f) => {
+  try {
+    f();
+  } catch (e) {
+    assert.ok(e instanceof ErrorGpx, String(e));
+    return e;
+  }
+  assert.fail("debía lanzar ErrorGpx");
+};
+
+// Controlador con `gpx` inyectado: cuenta las peticiones y las entregas.
+async function iniciado412({ procedencia = PROC_412, sinProcedencia = false } = {}) {
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  vista.gpxVisible = false;
+  vista.ponerGpx = (v) => {
+    vista.gpxVisible = v;
+  };
+  const pedidas = [];
+  const entregas = [];
+  const cargarJson = async (ruta) => {
+    pedidas.push(ruta);
+    if (ruta.endsWith(".procedencia.json")) {
+      if (sinProcedencia) throw new Error("HTTP 404");
+      return procedencia;
+    }
+    return cargarJsonFixture(ruta);
+  };
+  const ctl = crearControlador({
+    mapa,
+    cargarJson,
+    vista,
+    config: CONFIG,
+    gpx: { crear: crearGpx, procedenciaUtil, hoy: () => FECHA_412, entregar: (n, x) => entregas.push({ n, x }) },
+  });
+  await ctl.iniciar();
+  await ctl.elegirMunicipio(ctl.estado.municipios[0].ine);
+  return { mapa, vista, ctl, pedidas, entregas };
+}
+const asentar412 = () => new Promise((r) => setTimeout(r, 5));
+
+test("H412 CA1: «Descargar GPX» entrega un GPX 1.1 con trk/trkseg/trkpt y sin peticiones nuevas", async () => {
+  const { mapa, vista, ctl, pedidas, entregas } = await iniciado412();
+  pulsar(mapa, "vias_pecuarias", 0);
+  await asentar412();
+  assert.equal(vista.gpxVisible, true);
+  const antes = pedidas.length;
+  assert.equal(ctl.descargarGpx(), true);
+  assert.equal(pedidas.length, antes, "pulsar el botón no pide nada");
+  assert.equal(entregas.length, 1);
+  const { x, n } = entregas[0];
+  assert.match(x, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<gpx version="1.1" /);
+  assert.match(x, /<trk>[\s\S]*<trkseg>\s*<trkpt lat="\d+\.\d{6}" lon="-\d+\.\d{6}" \/>/);
+  assert.match(n, /^paso-comun_vias_pecuarias_99001_[A-Za-z0-9_-]+\.gpx$/);
+  for (const capa of CONFIG.gpx.capas) assert.ok(Object.hasOwn(gpxMod.PROPIEDADES_PERMITIDAS, capa), capa);
+});
+
+test("H412 CA2: metadata lleva nombre, creador, aviso literal, fecha y fuente, licencia y atribución", () => {
+  const { xml } = generar412(via412());
+  const meta = xml.slice(xml.indexOf("<metadata>"), xml.indexOf("</metadata>"));
+  assert.match(meta, /<name>Paso Común — Vías pecuarias — Cañada Real<\/name>/);
+  assert.match(xml, /creator="Paso Común"/);
+  assert.ok(meta.includes("no son un dictamen ni un deslinde"));
+  assert.ok(meta.includes(gpxMod.GPX_AVISO));
+  assert.ok(meta.includes("<time>2026-11-30T00:00:00Z</time>"));
+  assert.ok(meta.includes("Generado el 2026-11-30"));
+  assert.ok(meta.includes("fuente idem; licencia CC BY 4.0 Comunidad de Madrid; atribución: CC BY 4.0 Comunidad de Madrid"));
+  assert.equal(CONFIG.gpx.textos.aviso, gpxMod.GPX_AVISO);
+});
+
+test("H412 CA3: una propiedad fuera de la lista blanca o de titularidad no genera nada ni se repite", async () => {
+  for (const extra of [{ secreto_xyz: "valor-raro" }, { titular: "valor-raro" }, { nombre: "Ref 12345A12345678" }]) {
+    const e = codigo412(() => generar412(via412(extra)));
+    assert.ok(["propiedad", "titularidad"].includes(e.codigo));
+    assert.ok(!e.message.includes("raro") && !e.message.includes("12345"));
+  }
+  codigo412(() => generar412(via412({ procedencia: { propietario: "x" } })));
+  // En el controlador: el fallo es genérico y no se entrega nada.
+  const { mapa, vista, ctl, entregas } = await iniciado412();
+  pulsar(mapa, "vias_pecuarias", 0);
+  await asentar412();
+  const primera = ctl.estado.datos.vias_pecuarias.features[0];
+  primera.properties = { ...primera.properties, owner_secreto: "valor-raro" };
+  assert.equal(ctl.descargarGpx(), false);
+  assert.equal(entregas.length, 0);
+  assert.equal(vista.mensaje, CONFIG.gpx.textos.fallo);
+  assert.ok(!vista.mensaje.includes("raro"));
+});
+
+test("H412 CA4: sin procedencia o no redistribuible, el botón no aparece", async () => {
+  assert.equal(procedenciaUtil({ ...PROC_412, redistribucion: "solo_uso_interno" }), null);
+  assert.equal(procedenciaUtil({ ...PROC_412, licencia: "" }), null);
+  assert.equal(procedenciaUtil(null), null);
+  assert.equal(procedenciaUtil({ ...PROC_412, atribucion: ["A", "B"] }).atribucion.length, 2);
+  codigo412(() => generar412(via412(), { procedencia: { ...PROC_412, redistribucion: "solo_uso_interno" } }));
+  for (const opciones of [{ sinProcedencia: true }, { procedencia: { ...PROC_412, redistribucion: "solo_uso_interno" } }]) {
+    const { mapa, vista } = await iniciado412(opciones);
+    pulsar(mapa, "vias_pecuarias", 0);
+    await asentar412();
+    assert.equal(vista.gpxVisible, false);
+  }
+});
+
+test("H412 CA5: una línea por trkseg; sin geometría no se descarga y se avisa", async () => {
+  const multi = { type: "MultiLineString", coordinates: [[[-3.4, 40.1], [-3.39, 40.1]], [[-3.38, 40.1], [-3.37, 40.1]]] };
+  assert.equal((generar412(via412({}, multi)).xml.match(/<trkseg>/g) ?? []).length, 2);
+  const poligono = { type: "Polygon", coordinates: [[[-3.4, 40.1], [-3.39, 40.1], [-3.39, 40.11], [-3.4, 40.1]]] };
+  assert.equal((generar412(via412({}, poligono)).xml.match(/<trkseg>/g) ?? []).length, 1);
+  for (const vacia of [null, { type: "LineString", coordinates: [] }, { type: "MultiLineString", coordinates: [[]] }]) {
+    assert.equal(codigo412(() => generar412(via412({}, vacia))).codigo, "vacia");
+  }
+  assert.equal(codigo412(() => segmentosDe({ type: "LineString", coordinates: [[200, 0], [1, 1]] })).codigo, "geometria");
+  assert.equal(codigo412(() => segmentosDe({ type: "Point", coordinates: [1, 1] })).codigo, "geometria");
+  const { mapa, vista, ctl, entregas } = await iniciado412();
+  pulsar(mapa, "vias_pecuarias", 0);
+  await asentar412();
+  ctl.estado.datos.vias_pecuarias.features[0].geometry = { type: "LineString", coordinates: [] };
+  assert.equal(ctl.descargarGpx(), false);
+  assert.equal(entregas.length, 0);
+  assert.equal(vista.mensaje, CONFIG.gpx.textos.vacio);
+});
+
+test("H412 CA6: el nombre del fichero es seguro y el XML escapa todo texto", () => {
+  assert.equal(nombreFichero("vias_pecuarias", "28043", "../a b/<x>"), "paso-comun_vias_pecuarias_28043_a-b-x.gpx");
+  assert.equal(nombreFichero("camino_actual", "28043", "///"), "paso-comun_camino_actual_28043_tramo.gpx");
+  assert.equal(escaparXml(`<a href="x">&'\u0001`), "&lt;a href=&quot;x&quot;&gt;&amp;&apos;");
+  const { xml } = generar412(via412({ nombre: `Vía <b>"&'` }));
+  assert.ok(xml.includes("Vía &lt;b&gt;&quot;&amp;&apos;"));
+  assert.ok(!xml.includes("<b>"));
+});
+
+test("H412 CA7: botón accesible junto al aviso, sin innerHTML, con el objetivo táctil de .pc-boton", () => {
+  const doc = documentoFalso();
+  const vista = crearVista(doc, { ...CONFIG.textos, gpxBoton: CONFIG.gpx.textos.boton, gpxAviso: CONFIG.gpx.textos.aviso });
+  const pulsaciones = [];
+  vista.conectar({ alDescargarGpx: () => pulsaciones.push(1) });
+  vista.abrirFicha({ tipo: "trazado", capaId: "vias_pecuarias", id: "x", nombreCapa: "Vía", ficha: { titulo: "T", fuente: "F", nombre: "N" }, atribucion: "A" });
+  const bloque = hijos(doc.elementos["ficha-cuerpo"]).find((n) => n.className === "pc-ficha__gpx");
+  assert.equal(bloque.getAttribute("hidden"), "", "oculto hasta que el controlador lo muestra");
+  vista.ponerGpx(true);
+  assert.equal(bloque.getAttribute("hidden"), null);
+  const [boton, aviso] = bloque.children;
+  assert.equal(boton.tagName, "button");
+  assert.equal(boton.getAttribute("type"), "button");
+  assert.equal(boton.textContent, "Descargar GPX");
+  assert.equal(boton.getAttribute("aria-describedby"), aviso.getAttribute("id"));
+  assert.ok(aviso.textContent.includes("no son un dictamen ni un deslinde"));
+  boton.disparar("click");
+  assert.equal(pulsaciones.length, 1);
+  vista.ponerGpx(false);
+  assert.equal(bloque.getAttribute("hidden"), "");
+});
+
+test("H412 CA8: con la misma fecha, el GPX sale idéntico byte a byte", () => {
+  const a = generar412(via412());
+  const b = generar412(via412());
+  assert.equal(a.xml, b.xml);
+  assert.notEqual(generar412(via412(), { fecha: "2026-12-01" }).xml, a.xml);
+  codigo412(() => generar412(via412(), { fecha: "30/11/2026" }));
+});
+
+test("H412 unidad: indicios y tramos usan solo su ficha; capas fuera de la lista no se generan", () => {
+  const indicio = {
+    type: "Feature",
+    id: "4bb7d47423d242f7",
+    properties: { etiqueta: "Trazado en una fuente y no en otra", texto: "Texto.", aviso: "Esto no es un dictamen.", confianza: "alta", criterio: "c", descripcion_criterio: "d", evidencia: [{ fuente: "idem", url: "https://x.test/?bbox=1" }], tipo: "t" },
+    geometry: LINEA_412,
+  };
+  const { xml } = generar412(indicio, { capaId: "discrepancias" });
+  assert.ok(xml.includes("Confianza: alta."));
+  assert.ok(xml.includes("<name>Trazado en una fuente y no en otra</name>"));
+  codigo412(() => generar412(indicio, { capaId: "montes_utilidad_publica" }));
+  codigo412(() => generar412({ ...indicio, properties: { ...indicio.properties, confianza: "x" } }, { capaId: "discrepancias" }));
+});
+
+// --- Historia #410: aviso de seguridad y respeto del modo recorrer ------------------------
+const avisoMod = await importar("recorrer-aviso.js");
+const { crearAvisoRecorrer, AVISO_RECORRER_TEXTOS, AVISO_RECORRER_ROTULOS, CLAVE_VISTO } = avisoMod;
+const SITE_DIR = join(FIXTURES, "..", "..", "..", "..", "site");
+const HTML_VISOR = readFileSync(join(SITE_DIR, "index.html"), "utf8");
+
+function almacenDoble({ falla = false } = {}) {
+  const a = {
+    datos: {},
+    getItem: (k) => {
+      if (falla) throw new Error("bloqueado");
+      return a.datos[k] ?? null;
+    },
+    setItem: (k, v) => {
+      if (falla) throw new Error("bloqueado");
+      a.datos[k] = String(v);
+    },
+  };
+  return a;
+}
+
+function avisoDoble({ almacen = almacenDoble(), puede = false } = {}) {
+  const vista = {
+    abiertas: [],
+    cierres: 0,
+    mostrarAvisoRecorrer: (m) => vista.abiertas.push(m),
+    ocultarAvisoRecorrer: () => (vista.cierres += 1),
+  };
+  const enviados = [];
+  const a = crearAvisoRecorrer({ almacen: () => almacen, vista, puedeAvisar: () => puede, abrirAviso: () => enviados.push("abrir") });
+  return { a, vista, almacen, enviados };
+}
+
+test("H410 CA1: la primera vez se muestra el aviso y la ubicación no se pide hasta «Entendido»", () => {
+  const d = avisoDoble();
+  const geo = geolocalizacionDoble();
+  const r = recorridoDoble({ geo }).r;
+  d.a.antesDeRecorrer(() => r.iniciar());
+  assert.equal(d.vista.abiertas.length, 1);
+  assert.equal(geo.llamadasWatch, 0, "sin «Entendido» no hay llamada a la geolocalización");
+  d.a.cerrar(); // cerrar sin entender tampoco la pide ni guarda «visto»
+  assert.equal(geo.llamadasWatch, 0);
+  assert.equal(d.a.visto(), false);
+  d.a.antesDeRecorrer(() => r.iniciar());
+  d.a.entender();
+  assert.equal(geo.llamadasWatch, 1);
+  assert.equal(d.almacen.datos[CLAVE_VISTO], "1");
+  // Aperturas siguientes (otra instancia, como en una sesión nueva): el aviso no sale solo.
+  const d2 = avisoDoble({ almacen: d.almacen });
+  const geo2 = geolocalizacionDoble();
+  d2.a.antesDeRecorrer(() => recorridoDoble({ geo: geo2 }).r.iniciar());
+  assert.equal(d2.vista.abiertas.length, 0);
+  assert.equal(geo2.llamadasWatch, 1, "la ubicación se pide por la acción de pulsar «Recorrer»");
+});
+
+test("H410 CA2: el control «Aviso de respeto» está siempre visible, con etiqueta, y gestiona el foco", () => {
+  assert.match(HTML_VISOR, /id="recorrer-aviso-control"[^>]*>Aviso de respeto</);
+  assert.equal(AVISO_RECORRER_ROTULOS.control, "Aviso de respeto");
+  assert.match(HTML_VISOR, /id="recorrer-aviso"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="recorrer-aviso-titulo"/);
+  assert.match(HTML_VISOR, /<button type="button"[^>]*id="recorrer-aviso-cerrar"[^>]*aria-label=/);
+  const d = avisoDoble();
+  d.a.antesDeRecorrer(() => {});
+  d.a.entender();
+  d.a.abrir(); // releerlo no marca nada ni activa nada
+  assert.equal(d.vista.abiertas.length, 2);
+  // Vista: foco al título al abrir y de vuelta al control al cerrar; Tab circula dentro.
+  const doc = documentoFalso();
+  const ids = ["recorrer-aviso", "recorrer-aviso-titulo", "recorrer-aviso-cuerpo", "recorrer-aviso-enlace", "recorrer-aviso-entendido", "recorrer-aviso-cerrar", "recorrer-aviso-control"];
+  const enfocados = [];
+  for (const id of ids) {
+    const e = new ElementoFalso(id.endsWith("titulo") ? "h2" : "button");
+    e.focus = () => {
+      enfocados.push(id);
+      doc.activeElement = e;
+    };
+    doc.elementos[id] = e;
+  }
+  doc.elementos["recorrer-aviso"].setAttribute("hidden", "");
+  doc.elementos["recorrer-aviso-enlace"].setAttribute("hidden", "");
+  doc.activeElement = doc.elementos["recorrer-aviso-control"];
+  const vista = crearVista(doc, textosVistaR);
+  vista.mostrarAvisoRecorrer({ ...AVISO_RECORRER_TEXTOS, conEnlace: false, rotulos: AVISO_RECORRER_ROTULOS });
+  assert.equal(doc.elementos["recorrer-aviso"].getAttribute("hidden"), null);
+  assert.equal(enfocados.at(-1), "recorrer-aviso-titulo");
+  assert.equal(doc.elementos["recorrer-aviso-cuerpo"].children.length, 3);
+  let prevenido = 0;
+  const tab = (shiftKey) => vista.teclaAvisoRecorrer({ key: "Tab", shiftKey, preventDefault: () => (prevenido += 1) });
+  doc.activeElement = doc.elementos["recorrer-aviso-entendido"];
+  tab(false);
+  assert.equal(enfocados.at(-1), "recorrer-aviso-cerrar", "Tab desde el último vuelve al primero");
+  tab(true);
+  assert.equal(enfocados.at(-1), "recorrer-aviso-entendido");
+  assert.equal(prevenido, 2);
+  vista.ocultarAvisoRecorrer();
+  assert.equal(doc.elementos["recorrer-aviso"].getAttribute("hidden"), "");
+  assert.equal(enfocados.at(-1), "recorrer-aviso-control");
+});
+
+test("H410 CA3: el texto es el aprobado y no contiene palabras vetadas ni «denuncia»", () => {
+  assert.equal(AVISO_RECORRER_TEXTOS.titulo, "Antes de salir");
+  assert.deepEqual([...AVISO_RECORRER_TEXTOS.parrafos], [
+    "Que un trazado figure en el mapa no da permiso para entrar en una finca cerrada. Si hay una puerta cerrada, una valla o un cercado, no pases ni los saltes.",
+    "Si el paso parece cortado, anota dónde y cuándo y haz una foto desde donde puedas estar. No discutas con nadie.",
+    "El mapa es orientativo: lo que ves es un indicio a verificar, y tu posición puede fallar varios metros.",
+  ]);
+  assert.equal(AVISO_RECORRER_TEXTOS.enlaceAviso, "¿Has encontrado el paso cortado? Envía un aviso");
+  assert.equal(avisoMod.AVISO_RECORRER_VALIDACION.fecha, "2026-11-29");
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
+  assert.ok(vetadas.length > 0);
+  const norm = (t) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const todo = norm(JSON.stringify([AVISO_RECORRER_TEXTOS, AVISO_RECORRER_ROTULOS]));
+  for (const palabra of [...vetadas, "denuncia"]) {
+    assert.ok(!todo.includes(norm(palabra)), `palabra vetada: ${palabra}`);
+  }
+});
+
+test("H410 CA4: con avisos cerrados el aviso no lleva enlace ni botón de avisos", () => {
+  assert.equal(CONFIG.avisos.receptor, null);
+  const d = avisoDoble({ puede: false });
+  d.a.abrir();
+  assert.equal(d.vista.abiertas[0].conEnlace, false);
+  d.a.enviarAviso();
+  assert.deepEqual(d.enviados, [], "sin enlace, no hay camino al formulario");
+  const doc = documentoFalso();
+  for (const id of ["recorrer-aviso", "recorrer-aviso-titulo", "recorrer-aviso-cuerpo", "recorrer-aviso-enlace", "recorrer-aviso-entendido", "recorrer-aviso-cerrar"]) {
+    doc.elementos[id] = new ElementoFalso("div");
+  }
+  crearVista(doc, textosVistaR).mostrarAvisoRecorrer({ ...AVISO_RECORRER_TEXTOS, conEnlace: false, rotulos: AVISO_RECORRER_ROTULOS });
+  assert.equal(doc.elementos["recorrer-aviso-enlace"].getAttribute("hidden"), "");
+  assert.match(HTML_VISOR, /id="recorrer-aviso-enlace"[^>]*hidden/, "oculto en el marcado");
+});
+
+test("H410 CA5: con avisos abiertos y un tramo publicado elegido, el aviso enlaza con el formulario", async () => {
+  const d = avisoDoble({ puede: true });
+  d.a.abrir();
+  assert.equal(d.vista.abiertas[0].conEnlace, true);
+  d.a.enviarAviso();
+  assert.deepEqual(d.enviados, ["abrir"]);
+  assert.equal(d.a.estaAbierto(), false, "el aviso se cierra al ir al formulario");
+  // Sin tramo avisable (no publicado o sin selección), no hay enlace.
+  const sin = avisoDoble({ puede: false });
+  sin.a.abrir();
+  assert.equal(sin.vista.abiertas[0].conEnlace, false);
+  // El controlador solo dice «sí» con un tramo publicado y avisable seleccionado.
+  const { ctl } = await iniciado();
+  assert.equal(ctl.puedeAvisar(), false, "sin selección y con avisos cerrados");
+});
+
+test("H410 CA6: el aviso cabe en 360 px y usa tokens, tamaño táctil y reduce movimiento", () => {
+  const css = readFileSync(join(SITE_DIR, "estilo.css"), "utf8");
+  const bloque = css.slice(css.indexOf("/* --- Aviso de seguridad y respeto del modo recorrer"));
+  assert.match(bloque, /\.pc-recorrer-aviso__caja \{[^}]*width: min\(32rem, 100%\)[^}]*max-height: 100%[^}]*overflow-y: auto/);
+  assert.match(bloque, /padding-right: calc\(var\(--tap\)/, "deja sitio al control de cerrar");
+  assert.match(bloque, /\.pc-recorrer-aviso__cerrar \{[^}]*position: absolute/);
+  assert.match(bloque, /overflow-wrap: anywhere/);
+  assert.doesNotMatch(bloque.replace(/\/\*.*?\*\//g, ""), /#[0-9a-fA-F]{3,6}\b|rgba?\(/, "colores solo con tokens");
+  assert.doesNotMatch(bloque, /transition|animation/, "sin movimiento propio");
+  assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.match(css, /\.pc-boton \{[^}]*min-height: var\(--tap\)/);
+});
+
+test("H410 CA7: solo guarda un booleano «visto», tolera un almacenamiento bloqueado y no usa la red", () => {
+  const bloqueado = avisoDoble({ almacen: almacenDoble({ falla: true }) });
+  const geo = geolocalizacionDoble();
+  const r = recorridoDoble({ geo }).r;
+  assert.doesNotThrow(() => bloqueado.a.antesDeRecorrer(() => r.iniciar()));
+  assert.equal(bloqueado.vista.abiertas.length, 1, "el aviso se muestra igual");
+  assert.doesNotThrow(() => bloqueado.a.entender());
+  assert.equal(geo.llamadasWatch, 1, "y se puede seguir");
+  const sinAlmacen = crearAvisoRecorrer({
+    almacen: () => {
+      throw new Error("sin acceso");
+    },
+    vista: bloqueado.vista,
+  });
+  assert.doesNotThrow(() => sinAlmacen.antesDeRecorrer(() => {}));
+  // Solo se escribe una clave y su valor es «1».
+  const d = avisoDoble();
+  d.a.antesDeRecorrer(() => {});
+  d.a.entender();
+  assert.deepEqual(d.almacen.datos, { [CLAVE_VISTO]: "1" });
+  const fuente = readFileSync(join(VISOR_DIR, "recorrer-aviso.js"), "utf8");
+  for (const prohibido of ["fetch", "XMLHttpRequest", "sendBeacon", "geolocation", "watchPosition", "document", "sessionStorage", "cookie", "console.", "navigator"]) {
+    assert.ok(!fuente.includes(prohibido), `recorrer-aviso.js no debe mencionar ${prohibido}`);
+  }
+  assert.doesNotMatch(fuente, /https?:\/\//);
+});
