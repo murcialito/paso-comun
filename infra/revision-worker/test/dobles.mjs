@@ -243,7 +243,7 @@ export async function escenario({ claves, env = {}, pedir, revisoras, paquetes =
       ? revisoras
       : await revisorasPara([{ correo: CORREO, alias: "murcialito", roles: ["revisora"] }]);
   const entorno = aplicar(
-    { ACCESS_EQUIPO: EQUIPO, ACCESS_AUD: AUD, REVISORAS: textoRevisoras, ASSETS: assets, DECISIONES: decisiones },
+    { ACCESS_EQUIPO: EQUIPO, ACCESS_AUD: AUD, REVISORAS: textoRevisoras, REVISION_DOBLE: "0", ASSETS: assets, DECISIONES: decisiones },
     env,
   );
   let contador = 0;

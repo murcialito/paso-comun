@@ -45,7 +45,7 @@ async function montar({ doble = "1", indices = { [INE]: INDICE } } = {}) {
     claves,
     revisoras: await revisorasPara(PERSONAS),
     indices,
-    env: doble === null ? {} : { REVISION_DOBLE: doble },
+    env: { REVISION_DOBLE: doble ?? "0" },
   });
   const yo = (alias) => ({
     decidir: async (cuerpo, { cabeceras = {}, texto } = {}) => {
@@ -516,4 +516,46 @@ test("H463 CA10: una ruta o método que no es de la API da 404 vacío", async ()
     assert.equal(r.status, 404, ruta);
     assert.equal((await r.text()).length, 0);
   }
+});
+
+// --- CA11 ---------------------------------------------------------------------------------------
+
+test("H463 CA11: REVISION_DOBLE ausente o distinto de «0» y «1» cierra la API con 403 vacío", async () => {
+  for (const valor of [undefined, "", "true", "2", "01", " 1"]) {
+    const e = await escenario({
+      claves,
+      revisoras: await revisorasPara(PERSONAS),
+      indices: { [INE]: INDICE },
+      env: { REVISION_DOBLE: valor },
+    });
+    const rutas = [
+      [`/api/exportar?municipio=${INE}`, "GET"],
+      [`/api/mis-decisiones?municipio=${INE}`, "GET"],
+      ["/api/decisiones", "POST"],
+    ];
+    for (const [ruta, metodo] of rutas) {
+      const r = await e.pedir(ruta, { jwt: jwts.murcialito, metodo });
+      assert.equal(r.status, 403, `${valor} ${ruta}`);
+      assert.equal((await r.text()).length, 0);
+    }
+    assert.equal(e.decisiones.objetos.size, 0);
+  }
+});
+
+test("H463 CA11: REVISION_DOBLE «0» y «1» abren la API", async () => {
+  for (const valor of ["0", "1"]) {
+    const { yo } = await montar({ doble: valor });
+    assert.equal((await yo("murcialito").exportar()).status, 200, valor);
+  }
+});
+
+test("H463 CA11: REVISORAS con dos alias iguales sin distinguir mayúsculas cierra el acceso", async () => {
+  const personas = [
+    { correo: "ana@ejemplo.test", alias: "Ana", roles: ["revisora"] },
+    { correo: "beto@ejemplo.test", alias: "ana", roles: ["revisora"] },
+  ];
+  const e = await escenario({ claves, revisoras: await revisorasPara(personas), indices: { [INE]: INDICE } });
+  const r = await e.pedir(`/api/mis-decisiones?municipio=${INE}`, { jwt: jwts["pc-1"] });
+  assert.equal(r.status, 403);
+  assert.equal((await r.text()).length, 0);
 });

@@ -88,3 +88,8 @@ Cada petición hace como máximo **20 operaciones** de R2 y `ASSETS` (cada `list
 - La interfaz de la cola (otra hija de #396) solo necesita estas tres rutas.
 - `REVISION_DOBLE` pasa a ser la única variable no secreta del Worker: está en `wrangler.toml` y cambiarla es un despliegue manual del fundador.
 - La importación (#418) lee `exportacion@1`; cualquier cambio de ese formato sube la versión del esquema.
+- `REVISION_DOBLE` se valida en el paso 1 del Worker (CA11): solo `"0"` o `"1"`; ausente o cualquier otro valor da `403` vacío en toda petición, para que un error de escritura no rebaje en silencio la doble revisión. Los alias de `REVISORAS` se comparan sin distinguir mayúsculas (como `clavePersona`); dos iguales cierran el acceso.
+
+## Riesgo conocido
+
+- Dos `POST` simultáneos de personas distintas sobre el mismo candidato pueden superar la puerta de doble revisión (`list` y `put` no son atómicos). No corrompe nada: la exportación lo resuelve como `inconsistente` y no sale.

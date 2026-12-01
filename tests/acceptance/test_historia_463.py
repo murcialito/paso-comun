@@ -49,7 +49,7 @@ ADR = next((ROOT / "docs" / "adr").glob("0089-*.md"))
 RUNBOOK = ROOT / "docs" / "runbook-backoffice.md"
 
 # Casos de Node escritos hoy por criterio (CA6 es solo de Python).
-CASOS = {1: 2, 2: 2, 3: 2, 4: 4, 5: 5, 7: 3, 8: 6, 9: 3, 10: 4}
+CASOS = {1: 2, 2: 2, 3: 2, 4: 4, 5: 5, 7: 3, 8: 6, 9: 3, 10: 4, 11: 3}
 
 
 def _casos(criterio: int) -> None:
@@ -271,6 +271,13 @@ def test_ca10_cabeceras_sin_red_y_con_tope_de_operaciones() -> None:
         assert re.search(r"(?<![.\w])fetch\s*\(", codigo) is None, nombre
         for permitido in re.findall(r"env\.([A-Z_]+)", texto):
             assert permitido in {"ASSETS", "DECISIONES", "REVISION_DOBLE"}, (nombre, permitido)
+
+
+def test_ca11_configuracion_no_valida_cierra_el_acceso() -> None:
+    """CA11. Con `REVISION_DOBLE` distinto de `"0"` y `"1"` (o ausente) la API responde `403`
+    vacío, y con `REVISORAS` con dos alias iguales sin distinguir mayúsculas se cierra el
+    acceso: la doble revisión no se rebaja en silencio."""
+    _casos(11)
 
 
 def test_el_adr_0089_documenta_la_api() -> None:

@@ -39,6 +39,9 @@ export function crearManejador({
     const aud = env?.ACCESS_AUD;
     if (typeof equipo !== "string" || !EQUIPO_RE.test(equipo)) return vacia(403);
     if (typeof aud !== "string" || aud.length === 0) return vacia(403);
+    // REVISION_DOBLE (#463, CA11): solo "0" (transición) o "1" (doble revisión); otro valor no
+    // rebaja en silencio la doble revisión, cierra el acceso.
+    if (env.REVISION_DOBLE !== "0" && env.REVISION_DOBLE !== "1") return vacia(403);
 
     // 2. JWT de Access.
     const acceso = await verificarJwt(request.headers.get("Cf-Access-Jwt-Assertion"), {
