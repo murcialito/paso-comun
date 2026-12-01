@@ -1462,6 +1462,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: al conectar un caso de uso a un comando con varios arneses de test (#192, #193, #419), la fixture coherente vive en un solo módulo (`tests/fixtures/dossier/ficha.py`: capas publicadas, carpeta de anchuras e `inventario.json` alrededor del mismo trazado) con `write_ficha_inputs` y `ficha_args`; cada arnés añade dos líneas en vez de fabricar dobles vacíos. Y cuidado al editar `CLAUDE.md`: varios tests de aceptación buscan la primera línea que nombra «#292», «#290»…; una línea nueva antes que la suya con ese número los rompe.
   - **Aplica a**: implementación.
 
+## [2026-11-30] Historia #443 — Parcela en la franja de las vías pecuarias
+
+- **Lección**: un oráculo «independiente» de una erosión no puede volver a llamar a `buffer(-t)`. Una forma distinta y exacta es restar a la región el `buffer(+t)` de su complemento dentro de una caja grande. Las dos coinciden al 1e-6 m² solo si los arcos no entran en juego (región convexa o con las esquinas reflejas lejos de la franja): las dos aproximan los arcos con segmentos distintos. Por eso las parcelas sintéticas de CA11 son dos semiplanos paralelos que cortan la pieza real en diagonal.
+  - **Aplica a**: arquitecto e implementación (oráculos de buffers y erosiones con shapely).
+- **Lección**: si el caso de uso deduplica parcelas por referencia («gana la primera»), los casos de un oráculo que se desplazan para ir juntos en un mismo municipio necesitan referencias distintas por desplazamiento. Si no, el segundo caso hereda en silencio la geometría del primero. `oracle_parcels(case, dx)` deriva el número de parcela de `dx`.
+  - **Aplica a**: implementación (fábricas de parcelas sintéticas de Catastro).
+- **Lección**: el número de ADR del diseño (0086) ya lo tenía la PR abierta #448. Es la sexta reincidencia (#212, #239, #292, #354, #391, #414): `gh pr list --state open --json number,files` justo antes de crear el fichero.
+  - **Aplica a**: implementación.
 ## [2026-11-30] Historia #399 — Estado jurídico de la vía pecuaria en la ficha del indicio
 
 - **Lección**: un módulo de dominio nuevo que importa una constante de `dossier_checks` (aquí `OWNERSHIP_TERMS`) desde algo que acaba importando `published_discrepancy` forma un ciclo de imports (`dossier_checks` → `dossier` → … → `published_discrepancy`), que solo se ve al importar en otro orden. Las constantes compartidas de vocabulario viven en un módulo hoja sin imports del dominio (`domain/ownership_terms.py`) y el módulo antiguo las reexporta (`import X as X`), para no tocar a sus llamantes.

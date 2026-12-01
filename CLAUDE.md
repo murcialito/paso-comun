@@ -232,6 +232,19 @@ uv run python -m parcel_intel.cli.main estrechamiento-via-pecuaria --ambito
 # no escribe; sale con 1 solo si ese municipio se pidió con --municipio. Cualquier otro error: `FALLO <ine>: …`, el lote sigue y sale con 1. Sin --municipio ni --ambito sale con 1.
 uv run python -m parcel_intel.cli.main ocupacion-franja --municipio 28043 [--municipio ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/ocupacion/interno]
 
+# Parcela en la franja de las vías pecuarias (historia #443, ADR 0087): por pieza `via` de la capa de vías pecuarias, qué fracción de su franja (superficie de la
+# IDEM, no deslinde) cae en parcelas de Catastro de camino (rústica >= 9000), que no son camino (rústica < 9000), «otra» (referencia no rústica) y sin parcela
+# (suman 1; lo solapado, por prioridad camino > no camino > otra), y el **núcleo**: la región no camino (unida antes de erosionar) erosionada 3 m y recortada a la
+# franja. Indicio si el núcleo >= 0,15 (confianza media 0,30, alta 0,50; pieza mínima 500 m², por debajo `no_evaluable` sin pedir teselas) = valores iniciales NO
+# validados (se calibran en #444). Shapely tras `ParcelStripCoverPort`; las referencias no cruzan el port. Parcelas por las teselas de la rejilla de Catastro
+# (misma caché data/raw/catastro) que tocan la pieza ampliada 3 m; una tesela que falla o falta (--sin-red) deja la pieza `sin_datos` (nunca «sin indicio»), con
+# `AVISO <ine>: N piezas sin datos de Catastro` en stderr, sin salir con 1. Escribe el fichero INTERNO data/derived/parcela_franja/interno/<ine>.geojson (EPSG:25830,
+# `solo_uso_interno`: NUNCA se publica; ni en site/, ni en publicar-capas, ni en el kit): una feature por pieza con cualquier resultado, solo la geometría de la
+# pieza de la IDEM y la lista blanca (cuatro fracciones, núcleo, mayor mancha del núcleo en m², parcelas no camino; nunca referencias, números ni geometrías de
+# Catastro); reproducible byte a byte. Sin vías: «sin vías pecuarias; no se escribe fichero», no es fallo. Un fallo: `FALLO <ine>: …`, el lote sigue y sale con 1.
+# Sin --municipio ni --ambito sale con 1. La primera pasada real (con red) es local (Catastro rechaza a Actions).
+uv run python -m parcel_intel.cli.main parcela-en-franja --municipio 28043 [--municipio ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/parcela_franja/interno]
+
 # Proyecto de campo para QField (historia #222): lee lo ya publicado (como publicar-kit-campo, mismas comprobaciones: aviso, lista blanca, sin
 # titularidad ni referencia catastral) y escribe site/datos/kit/<ine>/qfield/paso_comun_<ine>.{gpkg,qgs,zip}, LEEME.txt y <zip>.procedencia.json:
 # GeoPackage (sqlite3) con una tabla por capa publicada y la capa editable vacía `incidencias` (tipo, estado, fecha, nota corta, foto opcional),
