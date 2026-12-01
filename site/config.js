@@ -302,6 +302,15 @@ export const CONFIG = Object.freeze({
     precisionBajaM: 50,
     maximumAgeMs: 5000,
     timeoutMs: 20000,
+    // Historia #409: capa que se resalta como franja en modo recorrer y aviso de precisión. El texto es
+    // LITERAL, aprobado por el fundador en la issue #409 (2026-12-01): cambiar una palabra exige una
+    // aprobación nueva (como `CONNECTION_TEXT_VALIDATION`). No menciona fincas, propietarios ni cortes.
+    capaViasId: "vias_pecuarias",
+    avisoPrecision: Object.freeze({
+      texto:
+        "La franja dibujada es la de la cartografía informativa de la Comunidad de Madrid (IDEM): no es un deslinde y puede no coincidir con el terreno. Un desvío aparente puede seguir dentro de la anchura legal de la vía.",
+      validacion: Object.freeze({ fecha: "2026-12-01", comentario: "comentario del fundador en la issue #409" }),
+    }),
     textos: Object.freeze({
       boton: "Recorrer",
       botonActivo: "Dejar de recorrer",

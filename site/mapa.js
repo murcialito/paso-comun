@@ -30,7 +30,7 @@
 // Sin popups: al pulsar un trazado se llama a `alPulsar` y la ficha la pinta la vista en su
 // panel (historia #185).
 
-import { CLAVES, COBERTURA, estiloTrazado } from "./estilos-capas.js";
+import { CLAVES, COBERTURA, estiloFranjaRecorrer, estiloTrazado } from "./estilos-capas.js";
 
 // Marca del punto de un aviso: el estilo del tramo seleccionado, en círculo (historia #369).
 const CLAVE_MARCA_PUNTO = "candidato";
@@ -189,9 +189,17 @@ export function crearMapa(contenedor, opciones) {
   let tema = temaInicial;
   let seleccionado = null; // selección única de todo el mapa
 
+  // Modo recorrer (historia #409): la capa de vías pecuarias se pinta con el estilo de franja y una
+  // vía (por id de mapa) destacada. Solo afecta al estado «normal»; hover y selección mandan.
+  let recorrerCapa = null;
+  let recorrerDestacada = null;
+
   function pintar(trazado, estado) {
     trazado.estado = estado;
-    const estilos = estiloTrazado(trazado.clave, estado, tema, trazado.poligono);
+    const enRecorrer = estado === "normal" && recorrerCapa !== null && trazado.capaId === recorrerCapa;
+    const estilos = enRecorrer
+      ? estiloFranjaRecorrer(trazado.id !== null && trazado.id === recorrerDestacada, tema, trazado.poligono)
+      : estiloTrazado(trazado.clave, estado, tema, trazado.poligono);
     trazado.halo.setStyle(estilos.halo);
     trazado.linea.setStyle(estilos.linea);
   }
@@ -282,6 +290,31 @@ export function crearMapa(contenedor, opciones) {
     const grupo = L.layerGroup([capaHalo, capaLinea]);
     capas.set(id, { grupo, trazados, porId });
     grupo.addTo(mapa);
+    if (recorrerCapa === id) for (const trazado of trazados) pintar(trazado, trazado.estado);
+  }
+
+  // Activa (`capaId`) o desactiva (`null`) el estilo de franja de recorrer; al desactivar todo
+  // vuelve exactamente al estilo normal y no queda ningún resalte.
+  function ponerEstiloRecorrer(capaId) {
+    const anterior = recorrerCapa;
+    recorrerCapa = capaId ?? null;
+    recorrerDestacada = null;
+    for (const id of new Set([anterior, recorrerCapa])) {
+      for (const trazado of capas.get(id)?.trazados ?? []) pintar(trazado, trazado.estado);
+    }
+  }
+
+  // Destaca una vía por su id de mapa (o ninguna con `null`); solo repinta lo que cambia.
+  function destacarViaRecorrer(idRasgo) {
+    const nuevo = idRasgo === null || idRasgo === undefined ? null : String(idRasgo);
+    if (nuevo === recorrerDestacada) return;
+    const anterior = recorrerDestacada;
+    recorrerDestacada = nuevo;
+    if (recorrerCapa === null) return;
+    for (const id of [anterior, nuevo]) {
+      const trazado = id === null ? null : trazadoDe(recorrerCapa, id);
+      if (trazado) pintar(trazado, trazado.estado);
+    }
   }
 
   const trazadoDe = (capaId, idRasgo) => capas.get(capaId)?.porId.get(String(idRasgo)) ?? null;
@@ -559,6 +592,8 @@ export function crearMapa(contenedor, opciones) {
     ponerMarcaPunto,
     ponerPosicion,
     quitarPosicion,
+    ponerEstiloRecorrer,
+    destacarViaRecorrer,
     geometriaDe,
   };
 }
