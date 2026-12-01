@@ -84,7 +84,10 @@ from parcel_intel.adapters.network_priority_files import (
     JsonNetworkPriorityReader,
     JsonNetworkPriorityWriter,
 )
-from parcel_intel.adapters.parcel_strip_files import GeoJsonParcelStripWriter
+from parcel_intel.adapters.parcel_strip_files import (
+    GeoJsonParcelStripReader,
+    GeoJsonParcelStripWriter,
+)
 from parcel_intel.adapters.pnoa import client as pnoa_client
 from parcel_intel.adapters.pnoa.window import PnoaWindowAdapter
 from parcel_intel.adapters.postgis.connection import get_connection
@@ -144,7 +147,10 @@ from parcel_intel.adapters.shapely_geometry import (
 from parcel_intel.adapters.shapely_geometry.difference import ShapelyPolygonDifference
 from parcel_intel.adapters.sigpac import client as sigpac_client
 from parcel_intel.adapters.sigpac.adapter import SigpacEnclosureAdapter
-from parcel_intel.adapters.strip_occupation_files import GeoJsonStripOccupationWriter
+from parcel_intel.adapters.strip_occupation_files import (
+    GeoJsonStripOccupationReader,
+    GeoJsonStripOccupationWriter,
+)
 from parcel_intel.adapters.trail_layers import (
     GeoJsonCadastralRoadWriter,
     GeoJsonPublicUtilityForestLayerReader,
@@ -248,6 +254,7 @@ from parcel_intel.application.publish_livestock_trail_routes import (
     PublishLivestockTrailRoutesUseCase,
 )
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
+from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
 from parcel_intel.domain.built_zone import ConstructionsInArea, MunicipalBuiltZoneReport
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
@@ -2942,6 +2949,8 @@ def build_evidence_packages_use_case(
     historic: HistoricCoverageSource,
     published_dir: Path,
     output_dir: Path,
+    parcel_strip_dir: Path,
+    occupation_dir: Path,
 ) -> BuildEvidencePackagesUseCase:
     """Composition root de `paquete-evidencia` (historia #393, ADR 0080). Solo ficheros: sin
     red, base de datos ni LLM. De `curated_dir` solo se leen las observaciones por vuelo; nunca
@@ -2966,6 +2975,11 @@ def build_evidence_packages_use_case(
         ),
         connections=ComputeInventoryConnectionsUseCase(PublishedTrailGeometrySource(published_dir)),
         legal_widths=AssociateLegalWidthsUseCase(CuratedLegalWidthCatalog(curated_widths_dir)),
+        strip_sources=ReadStripParcelSourcesUseCase(
+            GeoJsonLivestockTrailPiecesReader(derived_dir / "vias_pecuarias"),
+            GeoJsonParcelStripReader(parcel_strip_dir),
+            GeoJsonStripOccupationReader(occupation_dir),
+        ),
         sink=JsonEvidencePackageSink(output_dir),
     )
 
@@ -3010,6 +3024,8 @@ def _paquete_evidencia(args: argparse.Namespace) -> int:
         historic,
         args.publicado,
         args.salida,
+        args.parcela_franja,
+        args.ocupacion,
     )
     try:
         results = use_case.execute(codes, _evidence_livestock_layers(args.cache))
@@ -4805,6 +4821,16 @@ def _build_parser() -> argparse.ArgumentParser:
         ("--cache-historico", "data/raw/ign_planimetrias", "Imágenes de trabajo históricas"),
         ("--cache", "data/raw", "Caché cruda (vías pecuarias de la IDEM, sin red)"),
         ("--publicado", "site/datos", "Capas publicadas (solo lectura) para las conexiones"),
+        (
+            "--parcela-franja",
+            "data/derived/parcela_franja/interno",
+            "Ficheros internos de `parcela-en-franja` (#443)",
+        ),
+        (
+            "--ocupacion",
+            "data/derived/ocupacion/interno",
+            "Ficheros internos de `ocupacion-franja` (#241)",
+        ),
         ("--salida", "data/derived/backoffice/paquetes", "Directorio de salida (nunca site/)"),
     ):
         paquete_parser.add_argument(option, type=Path, default=Path(default), help=text)

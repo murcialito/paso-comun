@@ -1,7 +1,7 @@
 """Sink de los paquetes de evidencia: `<salida>/<ine>/<candidate_id>.json` e `indice.json`
 (historia #393, ADR 0080).
 
-Serializa `paquete@1` e `indice_paquetes@1` reproyectando a EPSG:4326 (`shape_to_geojson`,
+Serializa `paquete@2` e `indice_paquetes@1` reproyectando a EPSG:4326 (`shape_to_geojson`,
 `[lon, lat]` a 6 decimales) y con `dump_compact` (claves ordenadas, separadores compactos, `\\n`
 final): dos ejecuciones sobre las mismas entradas dan los mismos bytes. Reutiliza los
 serializadores de lo publicado (`convergence_document`, `images_document`,
@@ -41,9 +41,11 @@ from parcel_intel.domain.evidence_package import (
     NoData,
     PackageLayer,
     PackageProvenance,
+    PackageStripParcels,
     package_document_problems,
 )
 from parcel_intel.domain.geometry import TrailShape
+from parcel_intel.domain.strip_parcel_sources import SourceReading
 from parcel_intel.ports.errors import EvidencePackageRejectedError, EvidencePackageWriteError
 from parcel_intel.ports.evidence_package_sink import WrittenPackages
 
@@ -119,12 +121,49 @@ def _layer(block: PackageLayer | NoData, label: str) -> dict[str, object]:
     }
 
 
+_FRACTION_DECIMALS = 4
+
+
+def _reading(reading: SourceReading, fraction_key: str) -> dict[str, object]:
+    fraction = None if reading.fraction is None else round(reading.fraction, _FRACTION_DECIMALS)
+    return {
+        "valor": reading.value,
+        "confianza": reading.confidence,
+        fraction_key: fraction,
+        "motivo": reading.reason,
+    }
+
+
+def _strip_parcels(block: PackageStripParcels) -> dict[str, object]:
+    return {
+        "estado": "con_datos",
+        "titulo": block.title,
+        "coincidencia": "convergente" if block.convergent else "no_convergente",
+        "piezas": [
+            {
+                "via": piece.name,
+                "codigo_via": piece.trail_code,
+                "coincidencia": piece.coincidence,
+                "catastro": _reading(piece.catastro, "fraccion_nucleo"),
+                "sigpac": _reading(piece.sigpac, "fraccion_agricola"),
+            }
+            for piece in block.pieces
+        ],
+        "metodo": block.method,
+        "metodo_catastro": block.catastro_method,
+        "metodo_sigpac": block.sigpac_method,
+        "procedencia_catastro": [_provenance(p) for p in block.catastro_provenance],
+        "procedencia_sigpac": [_provenance(p) for p in block.sigpac_provenance],
+        "aviso": block.notice,
+    }
+
+
 def _with_data(block: Mapping[str, object]) -> dict[str, object]:
     return {"estado": "con_datos", **block}
 
 
 def package_document(package: EvidencePackage) -> dict[str, object]:
-    """El documento `paquete@1` de un candidato (claves de la lista blanca)."""
+    """El documento `paquete@2` de un candidato (claves de la lista blanca)."""
     label = f"paquete {package.candidate_id}"
     discrepancies: dict[str, object]
     if isinstance(package.discrepancies, NoData):
@@ -239,6 +278,11 @@ def package_document(package: EvidencePackage) -> dict[str, object]:
             _no_data(package.convergence)
             if isinstance(package.convergence, NoData)
             else _with_data(convergence_document(package.convergence))
+        ),
+        "parcelas_franja": (
+            _no_data(package.strip_parcels)
+            if isinstance(package.strip_parcels, NoData)
+            else _strip_parcels(package.strip_parcels)
         ),
         "prioridad": priority,
         "desaparicion": (

@@ -1,0 +1,317 @@
+{
+ "crs": {
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::25830"
+  },
+  "type": "name"
+ },
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       460000.0,
+       4436000.0
+      ],
+      [
+       460100.0,
+       4436000.0
+      ],
+      [
+       460100.0,
+       4436010.0
+      ],
+      [
+       460000.0,
+       4436010.0
+      ],
+      [
+       460000.0,
+       4436000.0
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "VP-BO-1",
+   "properties": {
+    "area_m2": 1000.0,
+    "codigo_via": "CD-BO-1",
+    "confianza": "media",
+    "fraccion_camino": 0.1,
+    "fraccion_no_camino": 0.7,
+    "fraccion_nucleo_no_camino": 0.4,
+    "fraccion_parcela_otra": 0.1,
+    "fraccion_sin_parcela": 0.1,
+    "mayor_mancha_nucleo_m2": 300.0,
+    "motivo": null,
+    "nombre": "Vereda sintética de dos partes",
+    "parcelas_no_camino": 2,
+    "resultado": "indicio",
+    "senal": "parcela_en_franja",
+    "texto": "Una parte de la franja de la vía pecuaria (cartografía de la IDEM, no deslinde) cae dentro de parcelas de Catastro que no figuran como camino, más allá de una banda de tolerancia. Los linderos de Catastro no son fehacientes y pueden desviarse varios metros: indicio a verificar sobre el terreno, no es un dictamen."
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       460000.0,
+       4436000.0
+      ],
+      [
+       460100.0,
+       4436000.0
+      ],
+      [
+       460100.0,
+       4436010.0
+      ],
+      [
+       460000.0,
+       4436010.0
+      ],
+      [
+       460000.0,
+       4436000.0
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "VP-BO-3",
+   "properties": {
+    "area_m2": null,
+    "codigo_via": "CD-BO-3",
+    "confianza": null,
+    "fraccion_camino": null,
+    "fraccion_no_camino": null,
+    "fraccion_nucleo_no_camino": null,
+    "fraccion_parcela_otra": null,
+    "fraccion_sin_parcela": null,
+    "mayor_mancha_nucleo_m2": null,
+    "motivo": "falta una tesela de Catastro",
+    "nombre": "Vereda sintética sin prioridad",
+    "parcelas_no_camino": null,
+    "resultado": "sin_datos",
+    "senal": "parcela_en_franja",
+    "texto": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       460000.0,
+       4436000.0
+      ],
+      [
+       460100.0,
+       4436000.0
+      ],
+      [
+       460100.0,
+       4436010.0
+      ],
+      [
+       460000.0,
+       4436010.0
+      ],
+      [
+       460000.0,
+       4436000.0
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "VP-BO-4",
+   "properties": {
+    "area_m2": 1000.0,
+    "codigo_via": "CD-BO-4",
+    "confianza": "media",
+    "fraccion_camino": 0.1,
+    "fraccion_no_camino": 0.7,
+    "fraccion_nucleo_no_camino": 0.4,
+    "fraccion_parcela_otra": 0.1,
+    "fraccion_sin_parcela": 0.1,
+    "mayor_mancha_nucleo_m2": 300.0,
+    "motivo": null,
+    "nombre": "Vereda sintética simple",
+    "parcelas_no_camino": 2,
+    "resultado": "indicio",
+    "senal": "parcela_en_franja",
+    "texto": "Una parte de la franja de la vía pecuaria (cartografía de la IDEM, no deslinde) cae dentro de parcelas de Catastro que no figuran como camino, más allá de una banda de tolerancia. Los linderos de Catastro no son fehacientes y pueden desviarse varios metros: indicio a verificar sobre el terreno, no es un dictamen."
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       460000.0,
+       4436000.0
+      ],
+      [
+       460100.0,
+       4436000.0
+      ],
+      [
+       460100.0,
+       4436010.0
+      ],
+      [
+       460000.0,
+       4436010.0
+      ],
+      [
+       460000.0,
+       4436000.0
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "VP-BO-LEJOS",
+   "properties": {
+    "area_m2": 1000.0,
+    "codigo_via": "CD-BO-LEJOS",
+    "confianza": null,
+    "fraccion_camino": 0.9,
+    "fraccion_no_camino": 0.05,
+    "fraccion_nucleo_no_camino": 0.0,
+    "fraccion_parcela_otra": 0.0,
+    "fraccion_sin_parcela": 0.05,
+    "mayor_mancha_nucleo_m2": 0.0,
+    "motivo": null,
+    "nombre": "Vereda sintética lejana",
+    "parcelas_no_camino": 0,
+    "resultado": "sin_indicio",
+    "senal": "parcela_en_franja",
+    "texto": null
+   },
+   "type": "Feature"
+  },
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       460000.0,
+       4436000.0
+      ],
+      [
+       460100.0,
+       4436000.0
+      ],
+      [
+       460100.0,
+       4436010.0
+      ],
+      [
+       460000.0,
+       4436010.0
+      ],
+      [
+       460000.0,
+       4436000.0
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "VP-BO-U",
+   "properties": {
+    "area_m2": 1000.0,
+    "codigo_via": "CD-BO-U",
+    "confianza": null,
+    "fraccion_camino": 0.9,
+    "fraccion_no_camino": 0.05,
+    "fraccion_nucleo_no_camino": 0.0,
+    "fraccion_parcela_otra": 0.0,
+    "fraccion_sin_parcela": 0.05,
+    "mayor_mancha_nucleo_m2": 0.0,
+    "motivo": null,
+    "nombre": "Vereda sintética en U",
+    "parcelas_no_camino": 0,
+    "resultado": "sin_indicio",
+    "senal": "parcela_en_franja",
+    "texto": null
+   },
+   "type": "Feature"
+  }
+ ],
+ "properties": {
+  "aviso": "Indicio automático a verificar; no es un dictamen. Los linderos de Catastro no son fehacientes. Fichero interno: deriva de Catastro (licencia INSPIRE) y no se publica.",
+  "franja": "idem_vias_pecuarias (sintético)",
+  "metodo": "parcela_en_franja@1",
+  "municipio": "28043",
+  "procedencia_catastro": [
+   {
+    "fecha_descarga": "2026-11-26",
+    "fuente": "catastro_wfs_cp (sintético)",
+    "licencia": "licencia sintética",
+    "redistribucion": "solo_uso_interno",
+    "url": "https://example.invalid/catastro"
+   }
+  ],
+  "procedencia_vias": [
+   {
+    "fecha_descarga": "2026-11-26",
+    "fuente": "idem_vias_pecuarias (sintético)",
+    "licencia": "licencia sintética",
+    "redistribucion": "publicable",
+    "url": "https://example.invalid/idem"
+   }
+  ],
+  "redistribucion": "solo_uso_interno",
+  "resumen": {
+   "alta": 0,
+   "baja": 0,
+   "histograma_no_camino": [
+    2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0
+   ],
+   "histograma_nucleo": [
+    2,
+    0,
+    0,
+    0,
+    2,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "indicio": 2,
+   "media": 2,
+   "no_evaluable": 0,
+   "piezas": 5,
+   "sin_datos": 1,
+   "sin_indicio": 2
+  },
+  "umbrales": {
+   "area_minima_m2": 500.0,
+   "confianza_alta": 0.5,
+   "confianza_media": 0.3,
+   "indicio": 0.15,
+   "tolerancia_m": 3.0
+  }
+ },
+ "type": "FeatureCollection"
+}

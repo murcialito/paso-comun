@@ -335,7 +335,7 @@ test("H394 CA3: procedencias sin repetir, con la URL como texto si no es https",
 });
 
 test("H394 CA3: en móvil las secciones 6 a 14 van plegadas y en escritorio abiertas", async () => {
-  const plegables = ["senales", "discrepancias", "medicion", "convergencia", "prioridad", "desaparicion", "conexiones", "hojas_renovacion", "procedencias"];
+  const plegables = ["senales", "discrepancias", "medicion", "convergencia", "parcelas_franja", "prioridad", "desaparicion", "conexiones", "hojas_renovacion", "procedencias"];
   const movil = await pintar({ abiertas: false });
   const escritorio = await pintar({ abiertas: true });
   for (const id of plegables) {
@@ -386,7 +386,7 @@ test("H394 CA7: un paquete con un bloque de primer nivel desconocido no se pinta
 
 // --- CA8: «Sin datos» siempre visible ------------------------------------------------------------
 
-const BLOQUES_SIN_DATOS = ["discrepancias", "imagenes", "medicion", "convergencia", "prioridad", "desaparicion", "conexiones", "hojas_renovacion"];
+const BLOQUES_SIN_DATOS = ["discrepancias", "imagenes", "medicion", "convergencia", "parcelas_franja", "prioridad", "desaparicion", "conexiones", "hojas_renovacion"];
 
 test("H394 CA8: con la fixture «faltan datos», cada bloque sale «Sin datos: <motivo>» tal cual", async () => {
   for (const id of candidatosDe("faltan")) {
@@ -423,6 +423,7 @@ test("H394 CA8: ninguna sección se omite ni queda vacía, con o sin datos", asy
       "discrepancias",
       "medicion",
       "convergencia",
+      "parcelas_franja",
       "prioridad",
       "desaparicion",
       "conexiones",
@@ -484,7 +485,7 @@ test("H394 CA9: paquete o índice que no cargan (404, red, JSON roto) dan el men
 
 test("H394 CA9: esquema, municipio, candidato o bloque que no casan dan el mensaje fijo sin valores", async () => {
   const cambios = [
-    (p) => (p.esquema = "paquete@2"),
+    (p) => (p.esquema = "paquete@1"),
     (p) => (p.municipio = "28052"),
     (p) => (p.candidate_id = SIN_PRIORIDAD),
     (p) => (p.medicion = { estado: "quizas", motivo: "x" }),
@@ -499,7 +500,7 @@ test("H394 CA9: esquema, municipio, candidato o bloque que no casan dan el mensa
     cambiar(p);
     const r = await pintar({ respuestas: { [RUTA_PAQUETE(DOS_PARTES)]: p } });
     assert.ok(esError(r), String(cambiar));
-    for (const valor of ["paquete@2", "28052", SIN_PRIORIDAD, "quizas", DOS_PARTES]) {
+    for (const valor of ["paquete@1", "28052", SIN_PRIORIDAD, "quizas", DOS_PARTES]) {
       assert.ok(!textoDe(r.raiz).includes(valor), valor);
     }
   }
@@ -641,4 +642,68 @@ test("H394 CA12: el modelo no mide nada: la longitud sale del índice, tal cual"
   const p = paqueteDe("completa", DOS_PARTES);
   const modelo = modeloFicha(p, { longitud_m: 12345 });
   assert.equal(modelo.resumen.longitud, "12.345 m");
+});
+
+// --- Historia #468: parcelas dentro de la franja (paquete@2) -------------------------------------
+
+test("H468 CA5: una fila por pieza con la vía, el valor y la confianza de cada fuente, la coincidencia y el aviso", async () => {
+  const { raiz } = await pintar();
+  const s = seccion(raiz, "parcelas_franja");
+  const b = paqueteDe("completa", DOS_PARTES).parcelas_franja;
+  assert.equal(b.estado, "con_datos");
+  const [tabla] = porEtiqueta(s, "table");
+  assert.equal(textoDe(porEtiqueta(tabla, "caption")[0]), b.titulo);
+  const filas = porEtiqueta(porEtiqueta(tabla, "tbody")[0], "tr");
+  assert.equal(filas.length, b.piezas.length);
+  filas.forEach((tr, i) => {
+    const pieza = b.piezas[i];
+    const texto = textoDe(tr);
+    assert.equal(porEtiqueta(tr, "th")[0].getAttribute("scope"), "row");
+    assert.ok(texto.includes(pieza.via) && texto.includes(pieza.codigo_via));
+    assert.ok(texto.includes(TEXTOS.franja.valores[pieza.catastro.valor]));
+    assert.ok(texto.includes(TEXTOS.franja.valores[pieza.sigpac.valor]));
+    assert.ok(texto.includes(TEXTOS.franja.coincidencias[pieza.coincidencia]));
+    if (pieza.catastro.confianza) assert.ok(texto.includes(pieza.catastro.confianza));
+  });
+  assert.ok(textoDe(s).includes(b.aviso));
+  assert.ok(textoDe(s).includes(TEXTOS.franja.coincidencias[b.coincidencia]));
+  assert.equal(b.coincidencia, "convergente");
+});
+
+test("H468 CA5: un candidato sin piezas de vía pecuaria sale «Sin datos: <motivo>»", async () => {
+  const { raiz } = await pintar({ id: CATASTRO });
+  const b = paqueteDe("completa", CATASTRO).parcelas_franja;
+  assert.equal(b.estado, "sin_datos");
+  const s = seccion(raiz, "parcelas_franja");
+  assert.ok(porClase(s, "pc-ficha-sin-datos").some((n) => textoDe(n) === TEXTOS.sinDatos + b.motivo));
+});
+
+test("H468 CA5: todo valor y coincidencia de las fixtures tiene su rótulo", () => {
+  for (const conjunto of ["completa", "faltan"]) {
+    for (const id of candidatosDe(conjunto)) {
+      const b = paqueteDe(conjunto, id).parcelas_franja;
+      if (b.estado !== "con_datos") continue;
+      assert.ok(b.coincidencia in TEXTOS.franja.coincidencias);
+      for (const p of b.piezas) {
+        assert.ok(p.coincidencia in TEXTOS.franja.coincidencias);
+        assert.ok(p.catastro.valor in TEXTOS.franja.valores);
+        assert.ok(p.sigpac.valor in TEXTOS.franja.valores);
+      }
+    }
+  }
+});
+
+test("H468 CA5: un bloque parcelas_franja que no es con_datos ni sin_datos no se pinta", async () => {
+  const p = paqueteDe("completa", DOS_PARTES);
+  p.parcelas_franja = { estado: "otro" };
+  assert.ok(esError(await pintar({ respuestas: { [RUTA_PAQUETE(DOS_PARTES)]: p } })));
+});
+
+test("H468 CA5: un paquete paquete@1 se rechaza con el mensaje fijo de esquema", async () => {
+  const p = paqueteDe("completa", DOS_PARTES);
+  p.esquema = "paquete@1";
+  delete p.parcelas_franja;
+  const r = await pintar({ respuestas: { [RUTA_PAQUETE(DOS_PARTES)]: p } });
+  assert.ok(esError(r));
+  assert.ok(!textoDe(r.raiz).includes("paquete@1"));
 });

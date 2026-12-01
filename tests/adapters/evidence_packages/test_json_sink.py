@@ -38,6 +38,7 @@ def _packages(roles: tuple[str, ...] = ("simple", "catastro")) -> MunicipalEvide
                 images=NoData("i"),
                 measurement=NoData("m"),
                 convergence=NoData("v"),
+                strip_parcels=NoData("f"),
                 priority=NoData("p"),
                 disappearance=NoData("x"),
                 connections=NoData("n"),

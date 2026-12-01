@@ -1,14 +1,14 @@
 // Paquete de evidencia → modelo de la ficha (historia #394, ADR 0086). Módulo puro: sin DOM, sin
 // la librería de mapas, sin red y sin globales del navegador.
 //
-// La única fuente es `paquete@1` y su índice `indice_paquetes@1` (ADR 0080). Aquí no se mide ni
+// La única fuente es `paquete@2` y su índice `indice_paquetes@1` (ADR 0080). Aquí no se mide ni
 // se reproyecta nada: las cifras métricas ya vienen medidas en EPSG:25830 y la geometría en
 // EPSG:4326. Toda validación devuelve `{ ok: false }` sin motivo: los mensajes de error de la
 // página son fijos y nunca repiten un valor leído (CA9).
 
 import { CORTES_CONFIANZA, ROTULOS_SENAL, TEXTOS } from "./config.js";
 
-export const ESQUEMA_PAQUETE = "paquete@1";
+export const ESQUEMA_PAQUETE = "paquete@2";
 export const ESQUEMA_INDICE = "indice_paquetes@1";
 
 // Hosts de las imágenes que se cargan: exactamente el `img-src` de la CSP del Worker
@@ -25,7 +25,7 @@ export const CABECERA = Object.freeze([
   "metodo",
 ]);
 
-// Orden de la ficha (CA7): con CABECERA, todas las claves de primer nivel de `paquete@1`. Un
+// Orden de la ficha (CA7): con CABECERA, todas las claves de primer nivel de `paquete@2`. Un
 // test lo cruza con PACKAGE_KEYS del dominio: un bloque nuevo rompe el test hasta pintarlo.
 export const SECCIONES = Object.freeze([
   "condiciones",
@@ -39,6 +39,7 @@ export const SECCIONES = Object.freeze([
   "discrepancias",
   "medicion",
   "convergencia",
+  "parcelas_franja",
   "prioridad",
   "desaparicion",
   "conexiones",
@@ -52,6 +53,7 @@ const BLOQUES = Object.freeze([
   "imagenes",
   "medicion",
   "convergencia",
+  "parcelas_franja",
   "prioridad",
   "desaparicion",
   "conexiones",
@@ -146,6 +148,10 @@ const CONTENIDO = Object.freeze({
     ),
   medicion: (b) => listaDe(b.texto, esTexto),
   convergencia: (b) => esTexto(b.titulo) && listaDe(b.filas, esObjeto),
+  parcelas_franja: (b) =>
+    esTexto(b.titulo) &&
+    esTexto(b.coincidencia) &&
+    listaDe(b.piezas, (x) => esObjeto(x) && esObjeto(x.catastro) && esObjeto(x.sigpac)),
   prioridad: (b) => esEntero(b.puntuacion) && listaDe(b.pesos, esObjeto),
   desaparicion: (b) => esTexto(b.texto) && esObjeto(b.visible) && esObjeto(b.no_visible),
   conexiones: (b) => listaDe(b.elementos, esObjeto),
@@ -515,6 +521,34 @@ function convergenciaModelo(b) {
   };
 }
 
+function lecturaFranja(l, claveFraccion) {
+  return {
+    valor: esTexto(l.valor) ? l.valor : "—",
+    confianza: esTexto(l.confianza) ? l.confianza : null,
+    fraccion: esNumero(l[claveFraccion]) ? numeroTexto(l[claveFraccion]) : null,
+    motivo: esTexto(l.motivo) ? l.motivo : null,
+  };
+}
+
+function parcelasFranjaModelo(b) {
+  const m = { sinDatos: sinDatos(b) };
+  if (m.sinDatos !== null) return m;
+  return {
+    sinDatos: null,
+    titulo: b.titulo,
+    coincidencia: b.coincidencia,
+    aviso: esTexto(b.aviso) ? b.aviso : "",
+    metodo: esTexto(b.metodo) ? b.metodo : "",
+    piezas: b.piezas.map((x) => ({
+      via: esTexto(x.via) ? x.via : "—",
+      codigo: esTexto(x.codigo_via) ? x.codigo_via : "—",
+      coincidencia: esTexto(x.coincidencia) ? x.coincidencia : "—",
+      catastro: lecturaFranja(x.catastro, "fraccion_nucleo"),
+      sigpac: lecturaFranja(x.sigpac, "fraccion_agricola"),
+    })),
+  };
+}
+
 function prioridadModelo(b) {
   const m = { sinDatos: sinDatos(b) };
   if (m.sinDatos !== null) return m;
@@ -586,6 +620,7 @@ export function modeloFicha(paquete, entrada) {
     discrepancias: discrepanciasModelo(p.discrepancias),
     medicion: medicionModelo(p.medicion),
     convergencia: convergenciaModelo(p.convergencia),
+    parcelasFranja: parcelasFranjaModelo(p.parcelas_franja),
     prioridad: prioridadModelo(p.prioridad),
     desaparicion: desaparicionModelo(p.desaparicion),
     conexiones: conexionesModelo(p.conexiones),

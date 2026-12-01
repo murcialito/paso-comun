@@ -32,8 +32,8 @@ Páginas estáticas en `public/`, servidas por el mismo Worker (que no cambia) d
 | Ruta | Fichero | Qué |
 |---|---|---|
 | `/` | `index.html` + `js/inicio.js` | Lista provisional de candidatos por municipio, en el orden de `indice.json` (#396 la sustituye por la cola). |
-| `/ficha?municipio=<ine>&candidato=<candidate_id>` | `ficha.html` + `js/ficha.js` | La ficha: mapa, serie de ortofotos, parcelario de Catastro por fecha, señales, discrepancias, medición, convergencia, prioridad, intervalo, conexiones, hojas y procedencias. |
-| `/paquetes/<ine>/indice.json`, `/paquetes/<ine>/<candidate_id>.json` | **no están en el repo** | `paquete@1` de `paquete-evidencia` (ADR 0080); los junta el armado del despliegue (#436). |
+| `/ficha?municipio=<ine>&candidato=<candidate_id>` | `ficha.html` + `js/ficha.js` | La ficha: mapa, serie de ortofotos, parcelario de Catastro por fecha, señales, discrepancias, medición, convergencia, parcelas en la franja, prioridad, intervalo, conexiones, hojas y procedencias. |
+| `/paquetes/<ine>/indice.json`, `/paquetes/<ine>/<candidate_id>.json` | **no están en el repo** | `paquete@2` de `paquete-evidencia` (ADR 0080); los junta el armado del despliegue (#436). |
 
 | Módulo de `public/js/` | Qué hace |
 |---|---|
