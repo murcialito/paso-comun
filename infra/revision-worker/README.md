@@ -23,6 +23,36 @@ Nada llama a un LLM, no hay ningún `console.` y la observabilidad está apagada
 Secretos (nunca en `wrangler.toml`): `ACCESS_EQUIPO`, `ACCESS_AUD` y `REVISORAS`. Sin cualquiera
 de ellos, o con uno mal formado, el Worker responde 403 a todo.
 
+## Ficha del candidato (historia #394, ADR 0086)
+
+Páginas estáticas en `public/`, servidas por el mismo Worker (que no cambia) detrás de Access:
+
+| Ruta | Fichero | Qué |
+|---|---|---|
+| `/` | `index.html` + `js/inicio.js` | Lista provisional de candidatos por municipio, en el orden de `indice.json` (#396 la sustituye por la cola). |
+| `/ficha?municipio=<ine>&candidato=<candidate_id>` | `ficha.html` + `js/ficha.js` | La ficha: mapa, serie de ortofotos, parcelario de Catastro por fecha, señales, discrepancias, medición, convergencia, prioridad, intervalo, conexiones, hojas y procedencias. |
+| `/paquetes/<ine>/indice.json`, `/paquetes/<ine>/<candidate_id>.json` | **no están en el repo** | `paquete@1` de `paquete-evidencia` (ADR 0080); los junta el armado del despliegue (#436). |
+
+| Módulo de `public/js/` | Qué hace |
+|---|---|
+| `config.js` | Solo datos: `MUNICIPIOS`, fondos (copia de `site/config.js`), textos, `ROTULOS_SENAL`, `CORTES_CONFIANZA`. |
+| `paquete.js` | Puro: valida parámetros, paquete e índice; `HOSTS_IMAGEN` (= `img-src` de la CSP); `SECCIONES`; modelo de la ficha y de la lista. |
+| `vista-ficha.js`, `vista-inicio.js` | Pintan el modelo con `createElement` y `textContent` (documento inyectado). |
+| `mapa-ficha.js` | Mapa con Leaflet inyectado; tooltips como nodos y atribuciones escapadas. |
+| `pagina-ficha.js`, `pagina-inicio.js` | Flujo de cada página, con `pedir` inyectado. |
+| `ficha.js`, `inicio.js` | Composition roots: los únicos con `fetch`, `location`, `window` y `document` reales. |
+| `estilos-capas.js` | Copia fiel de `site/estilos-capas.js`. |
+
+`vendor/leaflet/`, `fonts/` y `css/tokens.css` son copias byte a byte de `site/` (un test las
+compara). En `public/` no hay ningún `.json` ni datos.
+
+Las capturas de la ficha (CA6) se sacan en local con Playwright, con los WMS desviados a una
+imagen neutra «imagen de prueba» (ver `docs/diseno/ficha-backoffice.md`):
+
+```bash
+PW_DIR=<dir con playwright> node infra/revision-worker/test/capturar-ficha.mjs
+```
+
 ## Tests
 
 Corren sin red con `node --test` (claves RSA y JWT sintéticos generados en el propio test),
@@ -31,7 +61,11 @@ lanzados desde pytest; sin `node` fallan, no se saltan:
 ```bash
 uv run pytest tests/infra/test_revision_worker.py
 uv run pytest tests/acceptance/test_historia_417.py -m acceptance
+uv run pytest tests/acceptance/test_historia_394.py -m "acceptance and not fuera_de_ci"
 ```
+
+Las fixtures de la ficha (`tests/fixtures/backoffice_ficha/`) las produce el código real de
+`paquete-evidencia`: `uv run python -m tests.fixtures.backoffice_ficha.generar`.
 
 ## Despliegue (solo el fundador, a mano)
 

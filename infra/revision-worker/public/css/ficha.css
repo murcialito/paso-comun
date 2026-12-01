@@ -1,0 +1,216 @@
+/* Ficha del candidato y lista provisional del backoffice (historia #394, ADR 0086).
+   Solo tokens de css/tokens.css (copia fiel del visor): ningún color literal. Sin estilos en
+   línea en el HTML ni en el JS (CSP style-src 'self'). Escritorio: secciones abiertas y la serie
+   de ortofotos en rejilla; móvil (< 48rem): secciones 6 a 14 plegadas y la serie en tira. */
+
+* { box-sizing: border-box; }
+html { background: var(--color-bg); }
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--color-accent); }
+a:hover { color: var(--color-accent-hover); }
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* --- Barra y contenedor ------------------------------------------------------------------ */
+.pc-barra {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-header);
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-line);
+}
+.pc-barra__marca { color: var(--color-fg); font-weight: var(--weight-bold); text-decoration: none; }
+.pc-ficha {
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: var(--space-4);
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* --- Avisos y estados -------------------------------------------------------------------- */
+.pc-ficha-aviso {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-nota-bg);
+  color: var(--color-nota-fg);
+  border: 1px solid var(--color-nota-border);
+  border-radius: var(--radius-md);
+  font-weight: var(--weight-bold);
+}
+.pc-ficha-cargando { color: var(--color-muted); }
+.pc-ficha-error {
+  padding: var(--space-3) var(--space-4);
+  border-left: 4px solid var(--color-nota-border);
+  background: var(--color-surface);
+}
+.pc-ficha-sin-datos {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface-2);
+  border: 1px dashed var(--color-muted);
+  border-radius: var(--radius-sm);
+  color: var(--color-fg);
+}
+.pc-ficha-nota { color: var(--color-muted); font-size: var(--text-sm); }
+.pc-ficha-cita { margin: 0; font-weight: var(--weight-bold); }
+
+/* --- Cabecera ---------------------------------------------------------------------------- */
+.pc-ficha-cabecera { display: grid; gap: var(--space-3); }
+.pc-ficha-titulo { margin: 0; font-size: var(--text-xl); line-height: var(--leading-tight); }
+.pc-ficha-mono { font-family: var(--font-mono); overflow-wrap: anywhere; }
+
+/* --- Secciones ---------------------------------------------------------------------------- */
+.pc-ficha-seccion {
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-1);
+  min-width: 0;
+}
+.pc-ficha-seccion__titulo { margin: 0 0 var(--space-3); font-size: var(--text-lg); }
+.pc-ficha-plegable > summary { cursor: pointer; list-style-position: inside; min-height: var(--tap); }
+.pc-ficha-plegable > summary .pc-ficha-seccion__h { display: inline; font-size: var(--text-lg); margin: 0; }
+.pc-ficha-plegable:not([open]) > summary { margin-bottom: 0; }
+.pc-ficha-subtitulo { margin: var(--space-4) 0 var(--space-2); font-size: var(--text-md); }
+
+.pc-ficha-datos { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: var(--space-1) var(--space-3); margin: 0; }
+.pc-ficha-datos dt { color: var(--color-muted); }
+.pc-ficha-datos dd { margin: 0; overflow-wrap: anywhere; }
+.pc-ficha-datos--fila { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); }
+.pc-ficha-datos--fila dt::after { content: ":"; }
+.pc-ficha-datos--fila dd { margin-right: var(--space-3); }
+
+.pc-ficha-lista { margin: 0; padding-left: var(--space-5); display: grid; gap: var(--space-2); }
+.pc-ficha-procedencias { padding-left: 0; list-style: none; }
+.pc-ficha-procedencia { padding: var(--space-2) 0; border-top: 1px solid var(--color-line); }
+.pc-ficha-etiquetas { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-3); padding: 0; list-style: none; }
+.pc-ficha-etiqueta {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-fg);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.pc-ficha-senal, .pc-ficha-registro { padding: var(--space-2) 0; }
+.pc-ficha-senal__titulo { margin: 0 0 var(--space-2); font-weight: var(--weight-bold); }
+.pc-ficha-enlace { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: var(--text-sm); }
+
+/* --- Mapa --------------------------------------------------------------------------------- */
+.pc-ficha-mapa {
+  height: 28rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background-color: var(--color-surface-2);
+  font-family: var(--font-sans);
+}
+.pc-ficha-mapa .pc-fondo--ortofoto { filter: var(--map-tiles-filter); }
+.pc-ficha-mapa .pc-fondo--mapa { filter: var(--map-mapa-filter); }
+.pc-ficha-mapa__aviso { margin: 0 0 var(--space-2); color: var(--color-nota-fg); }
+.pc-ficha-controles { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-3); }
+.pc-ficha-control { border: 1px solid var(--color-line); border-radius: var(--radius-md); margin: 0; padding: var(--space-2) var(--space-3); }
+.pc-ficha-opcion { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); }
+.pc-ficha-muestra { display: inline-block; width: 2rem; height: 0; border-top: 4px solid var(--color-muted); }
+.pc-ficha-muestra--tramo { border-top: 4px dashed var(--capa-candidato); }
+.pc-ficha-muestra--vias_pecuarias { border-top: 6px solid var(--capa-vias); }
+.pc-ficha-muestra--camino_actual { border-top: 3px solid var(--capa-camino-halo); }
+.pc-ficha-muestra--camino_asfaltado { border-top: 5px dashed var(--color-muted); }
+.pc-ficha-muestra--zonas { border-top: 6px dotted var(--capa-indicio); }
+.pc-ficha-leyenda .pc-ficha-lista { font-size: var(--text-sm); }
+/* Camino asfaltado: no tiene clave en estilos-capas.js (copia fiel); color por clase. */
+.pc-ficha-mapa path.pc-ficha-asfaltado { stroke: var(--color-muted); }
+.pc-ficha-tooltip p { margin: 0; }
+
+/* --- Serie de ortofotos y parcelario ------------------------------------------------------- */
+.pc-ficha-interruptor { margin-bottom: var(--space-2); }
+.pc-ficha-serie {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-3);
+}
+.pc-ficha-serie:focus-visible { outline-offset: 4px; }
+.pc-ficha-figura { margin: 0; display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
+.pc-ficha-imagen {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  background: var(--color-surface-2);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.pc-ficha-serie--catastro .pc-ficha-imagen { aspect-ratio: auto; min-height: 8rem; background: var(--color-bg); border: 1px solid var(--color-line); }
+.pc-ficha-imagen img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pc-ficha-serie--catastro .pc-ficha-imagen img { height: auto; object-fit: contain; }
+.pc-ficha-imagen__aviso { margin: 0; padding: var(--space-3); color: var(--color-muted); text-align: center; font-size: var(--text-sm); }
+.pc-trazo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pc-trazo__linea { fill: none; stroke: var(--capa-candidato); stroke-width: 6; stroke-dasharray: 14 6 2 6; vector-effect: non-scaling-stroke; }
+.pc-ficha-serie--sin-trazo .pc-trazo { display: none; }
+.pc-ficha-pie { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.pc-ficha-periodo { font-size: var(--text-md); }
+.pc-ficha-pie__dato, .pc-ficha-pie__atribucion, .pc-ficha-pie__aviso { color: var(--color-muted); overflow-wrap: anywhere; }
+.pc-ficha-omitidas { margin-top: var(--space-3); font-size: var(--text-sm); color: var(--color-muted); }
+.pc-ficha-extremos { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-4); }
+.pc-ficha-miniaturas { display: grid; grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: var(--space-2); }
+
+/* --- Tablas (lección de #248) --------------------------------------------------------------- */
+.pc-ficha-tabla { overflow-x: auto; }
+.pc-ficha-convergencia, .pc-ficha-pesos, .pc-lista {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--text-sm);
+}
+.pc-ficha-convergencia caption, .pc-ficha-pesos caption, .pc-lista caption {
+  text-align: left;
+  font-weight: var(--weight-bold);
+  padding-bottom: var(--space-2);
+}
+.pc-ficha-convergencia th, .pc-ficha-convergencia td,
+.pc-ficha-pesos th, .pc-ficha-pesos td,
+.pc-lista th, .pc-lista td {
+  padding: var(--space-2);
+  border-top: 1px solid var(--color-line);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.pc-ficha-celda { margin: 0 0 var(--space-1); }
+.pc-ficha-valor--aparece, .pc-ficha-valor--imagen_disponible { color: var(--color-accent); }
+.pc-ficha-valor--sin_cobertura { color: var(--color-muted); }
+
+/* --- Móvil ---------------------------------------------------------------------------------- */
+@media (max-width: 47.99rem) {
+  .pc-ficha { padding: var(--space-3); gap: var(--space-3); }
+  .pc-ficha-seccion { padding: var(--space-3); }
+  .pc-ficha-mapa { height: 20rem; }
+  .pc-ficha-datos { grid-template-columns: 1fr; }
+  /* Tira horizontal: dos imágenes por pantalla, el periodo siempre legible. */
+  .pc-ficha-serie {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
+  .pc-ficha-serie > .pc-ficha-figura { flex: 0 0 calc(50% - var(--space-1)); scroll-snap-align: start; }
+  .pc-lista { table-layout: auto; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pc-ficha-serie { scroll-behavior: smooth; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+}

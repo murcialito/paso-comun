@@ -13,6 +13,7 @@ patrón no casa con ninguno. Por eso aquí se cuentan los casos por nombre en la
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -25,7 +26,7 @@ TEST_DIR = WORKER / "test"
 
 _OK_RE = re.compile(r"^\s*ok \d+ - (.+?)(?: # (SKIP|TODO).*)?$", re.MULTILINE)
 _NOT_OK_RE = re.compile(r"^\s*not ok \d+ - (.+)$", re.MULTILINE)
-_NOMBRE_RE = re.compile(r"""\btest\(\s*"(H417 CA(\d+): [^"]+)\"""")
+_NOMBRE_RE = re.compile(r"""\btest\(\s*"(H(\d+) CA(\d+): [^"]+)\"""")
 
 
 @dataclass(frozen=True)
@@ -85,11 +86,46 @@ def assert_node_tests_pass(pattern: str, minimum: int) -> NodeResult:
     return resultado
 
 
-def written_case_names(criterio: int) -> list[str]:
-    """Nombres `H417 CA<n>: …` escritos en los `.test.mjs`, en orden de aparición."""
+def written_case_names(criterio: int, historia: int = 417) -> list[str]:
+    """Nombres `H<historia> CA<n>: …` escritos en los `.test.mjs`, en orden de aparición
+    (historia #394: la historia es un parámetro; por defecto, #417)."""
     nombres: list[str] = []
     for fichero in revision_test_files():
         for m in _NOMBRE_RE.finditer(fichero.read_text(encoding="utf-8")):
-            if int(m.group(2)) == criterio:
+            if int(m.group(2)) == historia and int(m.group(3)) == criterio:
                 nombres.append(m.group(1))
     return nombres
+
+
+def run_node_script(script: Path, *args: str) -> str:
+    """Ejecuta un módulo de Node (no un test) desde el directorio del Worker y devuelve su
+    salida estándar; falla si sale con un código distinto de 0 (historia #394)."""
+    node = shutil.which("node")
+    assert node is not None, "No se encuentra `node` en el PATH (historia #394)."
+    proceso = subprocess.run(
+        [node, str(script), *args],
+        capture_output=True,
+        text=True,
+        cwd=WORKER,
+        timeout=120,
+        check=False,
+    )
+    assert proceso.returncode == 0, proceso.stdout + proceso.stderr
+    return proceso.stdout
+
+
+def node_eval_json(codigo: str) -> object:
+    """Evalúa `codigo` como módulo ES desde el directorio del Worker (los `import` son
+    relativos a él) y devuelve el JSON que escribe en la salida estándar."""
+    node = shutil.which("node")
+    assert node is not None, "No se encuentra `node` en el PATH (historia #394)."
+    proceso = subprocess.run(
+        [node, "--input-type=module", "-e", codigo],
+        capture_output=True,
+        text=True,
+        cwd=WORKER,
+        timeout=60,
+        check=False,
+    )
+    assert proceso.returncode == 0, proceso.stdout + proceso.stderr
+    return json.loads(proceso.stdout)

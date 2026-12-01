@@ -1,0 +1,612 @@
+// Paquete de evidencia → modelo de la ficha (historia #394, ADR 0086). Módulo puro: sin DOM, sin
+// la librería de mapas, sin red y sin globales del navegador.
+//
+// La única fuente es `paquete@1` y su índice `indice_paquetes@1` (ADR 0080). Aquí no se mide ni
+// se reproyecta nada: las cifras métricas ya vienen medidas en EPSG:25830 y la geometría en
+// EPSG:4326. Toda validación devuelve `{ ok: false }` sin motivo: los mensajes de error de la
+// página son fijos y nunca repiten un valor leído (CA9).
+
+import { CORTES_CONFIANZA, ROTULOS_SENAL, TEXTOS } from "./config.js";
+
+export const ESQUEMA_PAQUETE = "paquete@1";
+export const ESQUEMA_INDICE = "indice_paquetes@1";
+
+// Hosts de las imágenes que se cargan: exactamente el `img-src` de la CSP del Worker
+// (src/respuestas.js) sin 'self'. Un test lo compara (CA10).
+export const HOSTS_IMAGEN = Object.freeze(["www.ign.es", "idem.comunidad.madrid", "ovc.catastro.meh.es"]);
+
+// Claves de cabecera del paquete, siempre visibles arriba.
+export const CABECERA = Object.freeze([
+  "esquema",
+  "aviso",
+  "municipio",
+  "candidate_id",
+  "candidate_sha256",
+  "metodo",
+]);
+
+// Orden de la ficha (CA7): con CABECERA, todas las claves de primer nivel de `paquete@1`. Un
+// test lo cruza con PACKAGE_KEYS del dominio: un bloque nuevo rompe el test hasta pintarlo.
+export const SECCIONES = Object.freeze([
+  "condiciones",
+  "confianza",
+  "tramo",
+  "capas",
+  "imagenes",
+  "parcelas_camino",
+  "senales",
+  "evidencia",
+  "discrepancias",
+  "medicion",
+  "convergencia",
+  "prioridad",
+  "desaparicion",
+  "conexiones",
+  "hojas_renovacion",
+]);
+
+export const CAPAS = Object.freeze(["vias_pecuarias", "camino_actual", "camino_asfaltado"]);
+
+const BLOQUES = Object.freeze([
+  "discrepancias",
+  "imagenes",
+  "medicion",
+  "convergencia",
+  "prioridad",
+  "desaparicion",
+  "conexiones",
+  "hojas_renovacion",
+]);
+
+const MUNICIPIO_RE = /^[0-9]{5}$/;
+const CANDIDATO_RE = /^[0-9a-f]{16}$/;
+const SHA256_RE = /^[0-9a-f]{64}$/;
+const TIPOS_GEOMETRIA = new Set(["Point", "LineString", "MultiLineString", "Polygon", "MultiPolygon"]);
+
+const esObjeto = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+const esTexto = (x) => typeof x === "string";
+const esTextoNoVacio = (x) => typeof x === "string" && x.trim() !== "";
+const esNumero = (x) => typeof x === "number" && Number.isFinite(x);
+const esEntero = (x) => Number.isInteger(x);
+const esLista = Array.isArray;
+const listaDe = (x, f) => esLista(x) && x.every(f);
+const textoONulo = (x) => x === null || esTexto(x);
+
+// --- Parámetros de la URL ---------------------------------------------------------------
+
+// `busqueda` es `location.search` (con o sin «?»). Nada se pide si esto no vale (CA9).
+export function validarParametros(busqueda) {
+  let parametros;
+  try {
+    parametros = new URLSearchParams(typeof busqueda === "string" ? busqueda : "");
+  } catch {
+    return { ok: false };
+  }
+  const municipios = parametros.getAll("municipio");
+  const candidatos = parametros.getAll("candidato");
+  if (municipios.length !== 1 || candidatos.length !== 1) return { ok: false };
+  const [municipio] = municipios;
+  const [candidato] = candidatos;
+  if (!MUNICIPIO_RE.test(municipio) || !CANDIDATO_RE.test(candidato)) return { ok: false };
+  return { ok: true, municipio, candidato };
+}
+
+export function rutaPaquete(base, municipio, candidato) {
+  return `${base}${municipio}/${candidato}.json`;
+}
+
+export function rutaIndice(base, municipio) {
+  return `${base}${municipio}/indice.json`;
+}
+
+export function enlaceFicha(municipio, candidato) {
+  const parametros = new URLSearchParams({ municipio, candidato });
+  return `/ficha?${parametros.toString()}`;
+}
+
+// --- Validación del paquete y del índice -------------------------------------------------
+
+function geometriaValida(g) {
+  return esObjeto(g) && TIPOS_GEOMETRIA.has(g.type) && esLista(g.coordinates);
+}
+
+// Un bloque es `{estado: "sin_datos", motivo}` o un objeto `{estado: "con_datos", …}`.
+function bloqueValido(b, conDatos = () => true) {
+  if (!esObjeto(b)) return false;
+  if (b.estado === "sin_datos") return esTextoNoVacio(b.motivo);
+  if (b.estado === "con_datos") return conDatos(b);
+  return false;
+}
+
+function capaValida(capa, conAnchura) {
+  return bloqueValido(
+    capa,
+    (c) =>
+      esObjeto(c.procedencia) &&
+      listaDe(
+        c.elementos,
+        (e) => esObjeto(e) && geometriaValida(e.geometria) && (!conAnchura || bloqueValido(e.anchura_legal)),
+      ),
+  );
+}
+
+const CONTENIDO = Object.freeze({
+  discrepancias: (b) =>
+    listaDe(b.registros, (r) => esObjeto(r) && esTexto(r.tipo) && esTexto(r.descripcion) && esNumero(r.confianza)),
+  imagenes: (b) =>
+    listaDe(
+      b.ventanas,
+      (v) =>
+        esObjeto(v) &&
+        esEntero(v.ancho_px) &&
+        esEntero(v.alto_px) &&
+        esLista(v.trazo_px) &&
+        listaDe(v.imagenes, esObjeto) &&
+        listaDe(v.omitidas, esObjeto),
+    ),
+  medicion: (b) => listaDe(b.texto, esTexto),
+  convergencia: (b) => esTexto(b.titulo) && listaDe(b.filas, esObjeto),
+  prioridad: (b) => esEntero(b.puntuacion) && listaDe(b.pesos, esObjeto),
+  desaparicion: (b) => esTexto(b.texto) && esObjeto(b.visible) && esObjeto(b.no_visible),
+  conexiones: (b) => listaDe(b.elementos, esObjeto),
+  hojas_renovacion: () => true,
+});
+
+// CA9: esquema, identificadores que casan con la URL y cada bloque `con_datos` o `sin_datos`.
+export function validarPaquete(json, { municipio, candidato }) {
+  try {
+    if (!esObjeto(json)) return { ok: false };
+    const claves = Object.keys(json).sort();
+    const esperadas = [...CABECERA, ...SECCIONES].sort();
+    if (claves.length !== esperadas.length || claves.some((c, i) => c !== esperadas[i])) return { ok: false };
+    if (json.esquema !== ESQUEMA_PAQUETE) return { ok: false };
+    if (json.municipio !== municipio || json.candidate_id !== candidato) return { ok: false };
+    if (!esTexto(json.candidate_sha256) || !SHA256_RE.test(json.candidate_sha256)) return { ok: false };
+    if (!esTextoNoVacio(json.aviso) || !esTexto(json.metodo)) return { ok: false };
+    if (!esObjeto(json.tramo) || !geometriaValida(json.tramo.geometria) || !esObjeto(json.tramo.procedencia)) {
+      return { ok: false };
+    }
+    if (!listaDe(json.condiciones, esTexto) || !esNumero(json.confianza)) return { ok: false };
+    if (!listaDe(json.evidencia, esObjeto) || !listaDe(json.senales, esObjeto)) return { ok: false };
+    if (!esObjeto(json.capas)) return { ok: false };
+    for (const id of CAPAS) {
+      if (!capaValida(json.capas[id], id === "vias_pecuarias")) return { ok: false };
+    }
+    const parcelas = json.parcelas_camino;
+    if (!esObjeto(parcelas) || !listaDe(parcelas.wms, esObjeto) || !bloqueValido(parcelas.historia)) {
+      return { ok: false };
+    }
+    for (const id of BLOQUES) {
+      if (!bloqueValido(json[id], CONTENIDO[id])) return { ok: false };
+    }
+    return { ok: true, paquete: json };
+  } catch {
+    return { ok: false };
+  }
+}
+
+export function validarIndice(json, municipio) {
+  try {
+    if (!esObjeto(json) || json.esquema !== ESQUEMA_INDICE || json.municipio !== municipio) return { ok: false };
+    const valido = listaDe(
+      json.candidatos,
+      (c) =>
+        esObjeto(c) &&
+        esTexto(c.candidate_id) &&
+        CANDIDATO_RE.test(c.candidate_id) &&
+        esTexto(c.candidate_sha256) &&
+        SHA256_RE.test(c.candidate_sha256) &&
+        c.fichero === `${c.candidate_id}.json` &&
+        (c.puntuacion === null || esEntero(c.puntuacion)) &&
+        textoONulo(c.sin_prioridad) &&
+        esNumero(c.confianza) &&
+        esNumero(c.longitud_m) &&
+        listaDe(c.condiciones, esTexto),
+    );
+    if (!valido) return { ok: false };
+    const ids = json.candidatos.map((c) => c.candidate_id);
+    if (new Set(ids).size !== ids.length) return { ok: false };
+    return { ok: true, indice: json };
+  } catch {
+    return { ok: false };
+  }
+}
+
+// La entrada del índice del candidato, solo si su huella es la misma que la del paquete.
+export function entradaDelIndice(indice, candidato, sha256) {
+  const entrada = indice?.candidatos?.find((c) => c.candidate_id === candidato) ?? null;
+  if (entrada === null || entrada.candidate_sha256 !== sha256) return null;
+  return entrada;
+}
+
+// --- Imágenes -----------------------------------------------------------------------------
+
+// CA10: solo `https:` y un host de HOSTS_IMAGEN, sin credenciales ni puerto propio.
+export function esUrlImagenAdmitida(url) {
+  if (!esTexto(url)) return false;
+  let u;
+  try {
+    u = new URL(url);
+  } catch {
+    return false;
+  }
+  return u.protocol === "https:" && HOSTS_IMAGEN.includes(u.hostname) && u.port === "" && u.username === "" && u.password === "";
+}
+
+const imagen = (url) => (esUrlImagenAdmitida(url) ? { url, admitida: true } : { url: null, admitida: false });
+
+// --- Formato (es-ES) -----------------------------------------------------------------------
+
+const FORMATO_DOS = new Intl.NumberFormat("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const FORMATO_METROS = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 0 });
+const FORMATO_PORCIENTO = new Intl.NumberFormat("es-ES", { style: "percent", maximumFractionDigits: 1 });
+const FORMATO_NUMERO = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 3 });
+
+export function confianzaTexto(x) {
+  return esNumero(x) ? FORMATO_DOS.format(x) : "—";
+}
+
+export function metrosTexto(x) {
+  return esNumero(x) ? `${FORMATO_METROS.format(x)} m` : "—";
+}
+
+export function fraccionTexto(x) {
+  return esNumero(x) ? FORMATO_PORCIENTO.format(x) : "—";
+}
+
+export function numeroTexto(x) {
+  return esNumero(x) ? FORMATO_NUMERO.format(x) : esTexto(x) ? x : "—";
+}
+
+// Una medida `{nombre, valor, unidad}`: «m» en metros, «fraccion» en %.
+export function medidaTexto(m) {
+  if (!esObjeto(m)) return { nombre: "—", valor: "—" };
+  const nombre = esTexto(m.nombre) ? m.nombre : "—";
+  let valor;
+  if (m.unidad === "m") valor = metrosTexto(m.valor);
+  else if (m.unidad === "fraccion") valor = fraccionTexto(m.valor);
+  else valor = `${numeroTexto(m.valor)}${esTextoNoVacio(m.unidad) ? " " + m.unidad : ""}`;
+  return { nombre, valor };
+}
+
+export const sinDatosTexto = (motivo) => TEXTOS.sinDatos + (esTexto(motivo) ? motivo : "");
+
+// `null` si el bloque trae datos; si no, «Sin datos: <motivo>» tal cual (CA8).
+function sinDatos(bloque) {
+  return bloque?.estado === "con_datos" ? null : sinDatosTexto(bloque?.motivo);
+}
+
+// --- Geometría (solo para encuadrar; sin medidas) ------------------------------------------
+
+export function limites(geometria) {
+  let oeste = Infinity;
+  let sur = Infinity;
+  let este = -Infinity;
+  let norte = -Infinity;
+  const recorrer = (c) => {
+    if (!esLista(c)) return;
+    if (c.length >= 2 && esNumero(c[0]) && esNumero(c[1])) {
+      oeste = Math.min(oeste, c[0]);
+      este = Math.max(este, c[0]);
+      sur = Math.min(sur, c[1]);
+      norte = Math.max(norte, c[1]);
+      return;
+    }
+    for (const x of c) recorrer(x);
+  };
+  recorrer(geometria?.coordinates);
+  if (!Number.isFinite(oeste)) return null;
+  return [
+    [sur, oeste],
+    [norte, este],
+  ];
+}
+
+export function nivelConfianza(x) {
+  if (!esNumero(x) || x < CORTES_CONFIANZA.media) return "indicioBaja";
+  return x < CORTES_CONFIANZA.alta ? "indicioMedia" : "indicioAlta";
+}
+
+// --- Procedencias -----------------------------------------------------------------------------
+
+function procedenciaModelo(p) {
+  if (!esObjeto(p)) return null;
+  const url = esTexto(p.url) ? p.url : "";
+  return {
+    fuente: esTexto(p.fuente) ? p.fuente : "—",
+    url,
+    enlace: /^https:\/\/\S+$/.test(url),
+    fecha: esTexto(p.fecha_descarga) ? p.fecha_descarga : "—",
+    licencia: esTexto(p.licencia) ? p.licencia : null,
+    cita: esTexto(p.cita) ? p.cita : null,
+    aviso: esTexto(p.aviso) ? p.aviso : null,
+  };
+}
+
+// Texto de atribución de una capa en el mapa: fuente, licencia y, si deriva de Catastro, cita.
+export function atribucionDe(p) {
+  const m = procedenciaModelo(p);
+  if (m === null) return null;
+  return [m.fuente, m.licencia, m.cita].filter((x) => esTextoNoVacio(x)).join(" · ");
+}
+
+function todasLasProcedencias(paquete) {
+  const encontradas = [];
+  const recorrer = (x) => {
+    if (esLista(x)) {
+      for (const y of x) recorrer(y);
+    } else if (esObjeto(x)) {
+      if (esTexto(x.fuente) && esTexto(x.url) && esTexto(x.fecha_descarga) && "redistribucion" in x) {
+        encontradas.push(x);
+      }
+      for (const y of Object.values(x)) recorrer(y);
+    }
+  };
+  recorrer(paquete);
+  const vistas = new Set();
+  const unicas = [];
+  for (const p of encontradas) {
+    const m = procedenciaModelo(p);
+    const clave = JSON.stringify(m);
+    if (vistas.has(clave)) continue;
+    vistas.add(clave);
+    unicas.push(m);
+  }
+  return unicas;
+}
+
+// --- Modelo de la ficha ----------------------------------------------------------------------
+
+function capaModelo(id, capa) {
+  const base = { id, titulo: TEXTOS.capas[id], sinDatos: sinDatos(capa), elementos: [], atribucion: null };
+  if (base.sinDatos !== null) return base;
+  base.atribucion = atribucionDe(capa.procedencia);
+  base.elementos = capa.elementos.map((e) => {
+    const elemento = {
+      geometria: e.geometria,
+      nombre: esTexto(e.nombre) ? e.nombre : null,
+      tipo: esTexto(e.tipo) ? e.tipo : null,
+      anchura: null,
+    };
+    if (id === "vias_pecuarias") {
+      const a = e.anchura_legal;
+      elemento.anchura =
+        a?.estado === "con_datos"
+          ? esTextoNoVacio(a.texto)
+            ? a.texto
+            : sinDatosTexto(a.motivo)
+          : sinDatosTexto(a?.motivo);
+    }
+    return elemento;
+  });
+  return base;
+}
+
+function mapaModelo(p) {
+  const zonas = { sinDatos: sinDatos(p.discrepancias), elementos: [] };
+  if (zonas.sinDatos === null) {
+    zonas.elementos = p.discrepancias.registros
+      .filter((r) => geometriaValida(r.zona))
+      .map((r) => ({ geometria: r.zona, nivel: nivelConfianza(r.confianza) }));
+  }
+  return {
+    tramo: {
+      geometria: p.tramo.geometria,
+      atribucion: atribucionDe(p.tramo.procedencia),
+      fuente: esTexto(p.tramo.fuente) ? p.tramo.fuente : "—",
+    },
+    capas: CAPAS.map((id) => capaModelo(id, p.capas[id])),
+    zonas,
+    limites: limites(p.tramo.geometria),
+  };
+}
+
+const resolucionTexto = (x) => (esNumero(x) ? TEXTOS.metrosPorPixel.replace("{n}", numeroTexto(x)) : null);
+
+function imagenesModelo(b) {
+  const m = { sinDatos: sinDatos(b), ventanas: [] };
+  if (m.sinDatos !== null) return m;
+  m.ventanas = b.ventanas.map((v) => ({
+    ancho: v.ancho_px,
+    alto: v.alto_px,
+    trazo: v.trazo_px.filter((parte) => listaDe(parte, (pt) => esLista(pt) && esNumero(pt[0]) && esNumero(pt[1]))),
+    imagenes: v.imagenes.map((i) => ({
+      ...imagen(i.url),
+      periodo: esTexto(i.periodo) ? i.periodo : "—",
+      franja: esTexto(i.franja) ? i.franja : "—",
+      resolucion: resolucionTexto(i.resolucion_m),
+      atribucion: esTexto(i.atribucion) ? i.atribucion : "",
+      aviso: esTexto(i.aviso_fuente) ? i.aviso_fuente : null,
+      alt: esTexto(i.texto_alternativo) ? i.texto_alternativo : "",
+    })),
+    omitidas: v.omitidas.map((o) => ({
+      franja: esTexto(o.franja) ? o.franja : "—",
+      texto: esTexto(o.texto) ? o.texto : "",
+    })),
+  }));
+  return m;
+}
+
+function parcelasModelo(b) {
+  return {
+    imagenes: b.wms.map((w) => ({ ...imagen(w.url), fecha: esTexto(w.fecha) ? w.fecha : TEXTOS.actual })),
+    cita: esTexto(b.cita) ? b.cita : "",
+    aviso: esTexto(b.aviso) ? b.aviso : "",
+    historia: b.historia?.estado === "con_datos" ? null : sinDatosTexto(b.historia?.motivo),
+  };
+}
+
+function senalesModelo(p) {
+  return p.senales.map((s) => ({
+    codigo: esTexto(s.senal) ? s.senal : "—",
+    rotulo: Object.hasOwn(ROTULOS_SENAL, s.senal) ? ROTULOS_SENAL[s.senal] : null,
+    version: esEntero(s.version) ? String(s.version) : "—",
+    apoya: esTexto(s.apoya) ? s.apoya : "—",
+    fraccionApoyo: fraccionTexto(s.fraccion_apoyo),
+    fraccionSinDato: fraccionTexto(s.fraccion_sin_dato),
+    procedencias: (esLista(s.procedencia) ? s.procedencia : []).map(procedenciaModelo).filter(Boolean),
+  }));
+}
+
+function discrepanciasModelo(b) {
+  const m = { sinDatos: sinDatos(b), registros: [] };
+  if (m.sinDatos !== null) return m;
+  m.registros = b.registros.map((r) => {
+    const c = esObjeto(r.contraparte) ? r.contraparte : {};
+    const fuente = esTexto(c.fuente) ? c.fuente : "—";
+    return {
+      tipo: r.tipo,
+      descripcion: r.descripcion,
+      confianza: confianzaTexto(r.confianza),
+      evidencia: (esLista(r.evidencia) ? r.evidencia : []).map(medidaTexto),
+      contraparte: esTexto(c.fecha_dato) ? `${fuente} (${c.fecha_dato})` : fuente,
+      zonaOmitida: esTexto(r.zona_omitida) ? r.zona_omitida : null,
+    };
+  });
+  return m;
+}
+
+const CIFRAS_MEDICION = Object.freeze([
+  ["fecha", "fecha"],
+  ["conjunto", "conjunto"],
+  ["metodo", "método"],
+  ["casos_en_ambito", "casos en el ámbito"],
+  ["casos_evaluables", "casos evaluables"],
+  ["casos_senalados", "casos señalados"],
+  ["candidatos_evaluables", "tramos evaluables"],
+  ["candidatos_que_casan", "tramos que casan con un caso"],
+  ["cobertura", "cobertura"],
+  ["precision_cota_inferior", "precisión (cota inferior)"],
+]);
+
+function medicionModelo(b) {
+  const m = { sinDatos: sinDatos(b), cifras: [], texto: [] };
+  if (m.sinDatos !== null) return m;
+  m.cifras = CIFRAS_MEDICION.filter(([clave]) => clave in b).map(([clave, rotulo]) => ({
+    rotulo,
+    valor: numeroTexto(b[clave]),
+  }));
+  m.texto = [...b.texto];
+  return m;
+}
+
+function convergenciaModelo(b) {
+  const m = { sinDatos: sinDatos(b) };
+  if (m.sinDatos !== null) return m;
+  return {
+    sinDatos: null,
+    titulo: b.titulo,
+    aviso: esTexto(b.aviso) ? b.aviso : "",
+    metodo: esTexto(b.metodo) ? b.metodo : "",
+    criterio: esTexto(b.criterio) ? b.criterio : "",
+    imagenes: esTexto(b.imagenes) ? b.imagenes : null,
+    filas: b.filas.map((f) => ({
+      rotulo: esTexto(f.rotulo) ? f.rotulo : "—",
+      valor: esTexto(f.valor) ? f.valor : "",
+      texto: esTexto(f.texto) ? f.texto : "",
+      anio: esTexto(f.anio) ? f.anio : null,
+      fechaConsulta: esTexto(f.fecha_consulta) ? f.fecha_consulta : null,
+      enlaces: (esLista(f.enlaces) ? f.enlaces : []).filter(esTexto).map((url) => ({
+        url,
+        enlace: /^https:\/\/\S+$/.test(url),
+      })),
+      atribucion: (esLista(f.atribucion) ? f.atribucion : []).filter(esTexto),
+    })),
+  };
+}
+
+function prioridadModelo(b) {
+  const m = { sinDatos: sinDatos(b) };
+  if (m.sinDatos !== null) return m;
+  return {
+    sinDatos: null,
+    resultado: esTexto(b.resultado) ? b.resultado : "—",
+    puntuacion: String(b.puntuacion),
+    descripcion: esTexto(b.descripcion) ? b.descripcion : "",
+    pesos: b.pesos.map((p) => ({
+      clave: esTexto(p.clave) ? p.clave : "—",
+      peso: numeroTexto(p.peso),
+      veces: numeroTexto(p.veces),
+    })),
+  };
+}
+
+function extremo(rotulo, e) {
+  return {
+    rotulo,
+    periodo: esTexto(e.periodo) ? e.periodo : "—",
+    franja: esTexto(e.franja) ? e.franja : "—",
+    atribucion: esTexto(e.atribucion) ? e.atribucion : "",
+    imagenes: (esLista(e.urls) ? e.urls : []).map(imagen),
+  };
+}
+
+function desaparicionModelo(b) {
+  const m = { sinDatos: sinDatos(b) };
+  if (m.sinDatos !== null) return m;
+  return {
+    sinDatos: null,
+    texto: b.texto,
+    extremos: [extremo(TEXTOS.visible, b.visible), extremo(TEXTOS.noVisible, b.no_visible)],
+  };
+}
+
+function conexionesModelo(b) {
+  const m = { sinDatos: sinDatos(b), elementos: [] };
+  if (m.sinDatos !== null) return m;
+  m.elementos = b.elementos.map((e) => ({
+    tipo: esTexto(e.tipo) ? e.tipo : "—",
+    descripcion: esTexto(e.descripcion) ? e.descripcion : "",
+  }));
+  return m;
+}
+
+// `entrada` es la del índice (CA9): de ella sale la longitud, que nunca se mide aquí.
+export function modeloFicha(paquete, entrada) {
+  const p = paquete;
+  return {
+    cabecera: {
+      aviso: p.aviso,
+      municipio: p.municipio,
+      candidato: p.candidate_id,
+      huella: p.candidate_sha256,
+      huellaCorta: p.candidate_sha256.slice(0, 12),
+      metodo: p.metodo,
+    },
+    resumen: {
+      condiciones: [...p.condiciones],
+      confianza: confianzaTexto(p.confianza),
+      longitud: metrosTexto(entrada?.longitud_m),
+    },
+    mapa: mapaModelo(p),
+    imagenes: imagenesModelo(p.imagenes),
+    parcelas: parcelasModelo(p.parcelas_camino),
+    senales: senalesModelo(p),
+    evidencia: p.evidencia.map(medidaTexto),
+    discrepancias: discrepanciasModelo(p.discrepancias),
+    medicion: medicionModelo(p.medicion),
+    convergencia: convergenciaModelo(p.convergencia),
+    prioridad: prioridadModelo(p.prioridad),
+    desaparicion: desaparicionModelo(p.desaparicion),
+    conexiones: conexionesModelo(p.conexiones),
+    hojas: { sinDatos: sinDatos(p.hojas_renovacion) },
+    procedencias: todasLasProcedencias(p),
+  };
+}
+
+// --- Modelo de la lista (/) -------------------------------------------------------------------
+
+export function modeloInicio(indice) {
+  return {
+    municipio: indice.municipio,
+    aviso: esTexto(indice.aviso) ? indice.aviso : TEXTOS.aviso,
+    filas: indice.candidatos.map((c) => ({
+      candidato: c.candidate_id,
+      enlace: enlaceFicha(indice.municipio, c.candidate_id),
+      prioridad: c.puntuacion === null ? TEXTOS.sinPrioridad + (c.sin_prioridad ?? "") : String(c.puntuacion),
+      confianza: confianzaTexto(c.confianza),
+      longitud: metrosTexto(c.longitud_m),
+      condiciones: c.condiciones.join(", "),
+    })),
+  };
+}
