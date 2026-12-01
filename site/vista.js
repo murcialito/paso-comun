@@ -573,7 +573,13 @@ export function crearVista(documento, textos) {
     if (revision !== null) nodo.appendChild(parrafo("ficha-revision", revision));
     nodo.appendChild(nodoAcciones(avisable));
     if (convergencia !== null) nodo.appendChild(nodoConvergencia(convergencia));
-    if (comparacion !== null) nodo.appendChild(nodoComparacion(comparacion));
+    if (comparacion !== null) {
+      // Indicios (#457): el aviso va fuera del desplegable, siempre visible junto a las imágenes.
+      if (typeof comparacion.aviso === "string" && comparacion.aviso !== "") {
+        nodo.appendChild(parrafo("ficha-aviso pc-comparacion__aviso", comparacion.aviso));
+      }
+      nodo.appendChild(nodoComparacion(comparacion));
+    }
     nodo.appendChild(nodoFuentes(ficha.evidencia));
     // Los tramos a verificar (#171) no traen criterio: no se pintan párrafos vacíos.
     if (ficha.criterio !== "" || ficha.descripcionCriterio !== "") {

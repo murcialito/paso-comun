@@ -1548,3 +1548,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | revisor.
 - **Lección**: un intento que se corta con la PR en borrador puede dejar tests unitarios desfasados aunque los de aceptación pasen (aquí, el del sink seguía esperando la fecha de la evidencia sin la de las imágenes y la lista de propiedades sin la clave nueva). Al retomar una rama, pasa la suite entera (`uv run pytest`) antes de seguir, no solo `test_historia_<n>.py`.
   - **Aplica a**: desarrollador.
+
+## [2026-12-01] Historia #457 — «Antes y ahora» en la ficha del indicio
+
+- **Lección**: el bloque `imagenes_comparacion` es una lista en los tramos a verificar (#172) y un objeto `{aviso, ventanas, no_disponible}` en los indicios (#456). El visor lo distingue por el tipo de capa y cada lector rechaza la forma del otro (`fichaComparacion` exige lista; `fichaImagenesIndicio` exige objeto): no unifiques los lectores, porque el del indicio es estricto (aviso literal de `config.textos.avisoImagenesLimitadas`, franjas `1956-1957`/`reciente`, servidores del IGN y la IDEM, atribución «Obra derivada de») y el del tramo es tolerante. Si cambia el aviso en el dominio (`INDICIO_IMAGES_WARNING`), hay que cambiarlo también en `site/config.js`: sin coincidencia exacta, el visor no pinta nada.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: el aviso va fuera del `<details>` de la sección (un `<p>` hermano antes del desplegable), porque dentro quedaría oculto con la sección cerrada.
+  - **Aplica a**: implementación.
