@@ -613,7 +613,7 @@ export function crearVista(documento, textos) {
       );
     }
     porId("ficha-titulo").textContent = titulo;
-    cuerpo.appendChild(nodoGpx());
+    cuerpo.appendChild(nodoGpx(modelo.tipo === "via"));
     porId("ficha-cuerpo").replaceChildren(cuerpo);
     panel.dataset.tipo = modelo.tipo;
     panel.removeAttribute("hidden");
@@ -630,8 +630,10 @@ export function crearVista(documento, textos) {
   // Bloque oculto al final de cada ficha; el controlador lo muestra (`ponerGpx(true)`) cuando el
   // tramo es descargable. Botón y aviso van juntos, con createElement/textContent.
   let bloqueGpx = null;
-  function nodoGpx() {
+  let botonGpxVia = null;
+  function nodoGpx(conVia = false) {
     bloqueGpx = null;
+    botonGpxVia = null;
     if (typeof textos.gpxBoton !== "string") return crear("div", "pc-ficha__gpx");
     const bloque = crear("div", "pc-ficha__gpx");
     bloque.setAttribute("hidden", "");
@@ -642,6 +644,16 @@ export function crearVista(documento, textos) {
     aviso.setAttribute("id", "ficha-gpx-aviso");
     boton.setAttribute("aria-describedby", "ficha-gpx-aviso");
     bloque.appendChild(boton);
+    // Historia #413: segundo botón, distinto y oculto hasta que el controlador lo muestra.
+    if (conVia && typeof textos.gpxBotonVia === "string") {
+      const botonVia = crear("button", "pc-boton pc-ficha__gpx-boton pc-ficha__gpx-via", textos.gpxBotonVia);
+      botonVia.setAttribute("type", "button");
+      botonVia.setAttribute("hidden", "");
+      botonVia.setAttribute("aria-describedby", "ficha-gpx-aviso");
+      botonVia.addEventListener("click", () => acciones.alDescargarGpxVia?.());
+      bloque.appendChild(botonVia);
+      botonGpxVia = botonVia;
+    }
     bloque.appendChild(aviso);
     bloqueGpx = bloque;
     return bloque;
@@ -653,8 +665,15 @@ export function crearVista(documento, textos) {
     else bloqueGpx.setAttribute("hidden", "");
   }
 
+  function ponerGpxVia(visible) {
+    if (botonGpxVia === null) return;
+    if (visible === true) botonGpxVia.removeAttribute("hidden");
+    else botonGpxVia.setAttribute("hidden", "");
+  }
+
   function cerrarFicha() {
     bloqueGpx = null;
+    botonGpxVia = null;
     const panel = porId("ficha");
     panel.setAttribute("hidden", "");
     porId("ficha-cuerpo").replaceChildren();
@@ -769,6 +788,7 @@ export function crearVista(documento, textos) {
     nodoFichaIndicio,
     abrirFicha,
     ponerGpx,
+    ponerGpxVia,
     cerrarFicha,
     ampliarFicha,
     plegarPanel,

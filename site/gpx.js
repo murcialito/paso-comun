@@ -167,14 +167,18 @@ export function nombreFichero(capaId, municipio, id) {
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 const punto = (n) => n.toFixed(6);
 
-// GPX 1.1 de un tramo. `entrada`: `{ capaId, municipio, id, feature, procedencia, fecha }`.
-// `procedencia` es la ya cargada del `.procedencia.json` (se vuelve a validar aquí), `fecha` un
-// «AAAA-MM-DD» que pone quien llama. Devuelve `{ xml, nombre }` o lanza `ErrorGpx`.
-export function crearGpx({ capaId, municipio, id, feature, procedencia, fecha }) {
-  if (!Object.hasOwn(PROPIEDADES_PERMITIDAS, capaId)) throw new ErrorGpx("capa");
+// Validaciones comunes a un tramo y a una vía entera: capa, fecha, procedencia y la feature (lista
+// blanca de propiedades, sin titularidad, con líneas). Devuelve lo que necesita quien monta el fichero.
+function comprobarFecha(fecha) {
   if (typeof fecha !== "string" || !FECHA.test(fecha)) throw new ErrorGpx("fecha");
+}
+function comprobarProcedencia(procedencia) {
   const util = procedenciaUtil(procedencia);
   if (util === null) throw new ErrorGpx("procedencia");
+  return util;
+}
+function comprobarFeature(capaId, feature) {
+  if (!Object.hasOwn(PROPIEDADES_PERMITIDAS, capaId)) throw new ErrorGpx("capa");
   const propiedades = feature?.properties;
   if (propiedades === null || typeof propiedades !== "object" || Array.isArray(propiedades)) {
     throw new ErrorGpx("propiedad");
@@ -182,15 +186,16 @@ export function crearGpx({ capaId, municipio, id, feature, procedencia, fecha })
   if (hayTitularidad(propiedades)) throw new ErrorGpx("titularidad");
   const permitidas = PROPIEDADES_PERMITIDAS[capaId];
   if (Object.keys(propiedades).some((k) => !permitidas.includes(k))) throw new ErrorGpx("propiedad");
-  const segmentos = segmentosDe(feature.geometry);
-  const { nombre, descripcion } = describir(capaId, propiedades);
+  return { propiedades, segmentos: segmentosDe(feature.geometry) };
+}
+const lineaProcedencia = (capaId, util) =>
+  `${TITULO_CAPA[capaId]}: fuente ${util.fuente}; licencia ${util.licencia}; atribución: ${util.atribucion.join(" | ")}`;
 
+// Monta el documento. `procedencias`: líneas ya sin repetir; `descripcion` sin la atribución.
+function ensamblar({ capaId, nombre, descripcion, atribuciones, segmentos, fecha, lineas }) {
   const titulo = `Paso Común — ${TITULO_CAPA[capaId]} — ${nombre}`;
-  const lineas = [
-    `${TITULO_CAPA[capaId]}: fuente ${util.fuente}; licencia ${util.licencia}; atribución: ${util.atribucion.join(" | ")}`,
-  ];
   const meta = [GPX_AVISO, `Generado el ${fecha}.`, ...lineas].join("\n");
-  const xml = [
+  return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<gpx version="1.1" creator="${escaparXml(GPX_CREADOR)}" xmlns="http://www.topografix.com/GPX/1/1">`,
     " <metadata>",
@@ -203,7 +208,7 @@ export function crearGpx({ capaId, municipio, id, feature, procedencia, fecha })
     " </metadata>",
     " <trk>",
     `  <name>${escaparXml(nombre)}</name>`,
-    `  <desc>${escaparXml(`${descripcion}\nAtribución: ${util.atribucion.join(" | ")}`)}</desc>`,
+    `  <desc>${escaparXml(`${descripcion}\nAtribución: ${atribuciones.join(" | ")}`)}</desc>`,
     `  <type>${escaparXml(capaId)}</type>`,
     ...segmentos.flatMap((s) => [
       "  <trkseg>",
@@ -214,5 +219,54 @@ export function crearGpx({ capaId, municipio, id, feature, procedencia, fecha })
     "</gpx>",
     "",
   ].join("\n");
+}
+
+// GPX 1.1 de un tramo. `entrada`: `{ capaId, municipio, id, feature, procedencia, fecha }`.
+// `procedencia` es la ya cargada del `.procedencia.json` (se vuelve a validar aquí), `fecha` un
+// «AAAA-MM-DD» que pone quien llama. Devuelve `{ xml, nombre }` o lanza `ErrorGpx`.
+export function crearGpx({ capaId, municipio, id, feature, procedencia, fecha }) {
+  if (!Object.hasOwn(PROPIEDADES_PERMITIDAS, capaId)) throw new ErrorGpx("capa");
+  comprobarFecha(fecha);
+  const util = comprobarProcedencia(procedencia);
+  const { propiedades, segmentos } = comprobarFeature(capaId, feature);
+  const { nombre, descripcion } = describir(capaId, propiedades);
+  const xml = ensamblar({
+    capaId,
+    nombre,
+    descripcion,
+    atribuciones: util.atribucion,
+    segmentos,
+    fecha,
+    lineas: [lineaProcedencia(capaId, util)],
+  });
   return { xml, nombre: nombreFichero(capaId, municipio, id) };
+}
+
+// GPX 1.1 de una vía pecuaria entera (historia #413): una sola `trk` con el nombre de la vía y un
+// `trkseg` por anillo de cada trozo, en el orden recibido y con las coordenadas tal cual (no se unen,
+// simplifican ni inventan). `via`: `{ id, nombre }`; `trozos`: `[{ municipio, feature }]` ya ordenados;
+// `procedencias`: `municipio -> .procedencia.json`; `continuacion`: el texto aprobado o `null`.
+export function crearGpxVia({ via, trozos, procedencias, continuacion = null, fecha }) {
+  const capaId = "vias_pecuarias";
+  comprobarFecha(fecha);
+  if (via === null || typeof via !== "object") throw new ErrorGpx("propiedad");
+  if (!Array.isArray(trozos) || trozos.length === 0) throw new ErrorGpx("vacia");
+  const utiles = new Map();
+  const segmentos = [];
+  for (const { municipio, feature } of trozos) {
+    if (!utiles.has(municipio)) {
+      const procedencia = procedencias instanceof Map ? procedencias.get(municipio) : procedencias?.[municipio];
+      utiles.set(municipio, comprobarProcedencia(procedencia ?? null));
+    }
+    const { propiedades, segmentos: lineas } = comprobarFeature(capaId, feature);
+    describir(capaId, propiedades);
+    segmentos.push(...lineas);
+  }
+  const nombre = texto(via, "nombre") ?? NOMBRE_DEFECTO[capaId];
+  const partes = [`${TITULO_CAPA[capaId]}.`, GPX_AVISO];
+  if (typeof continuacion === "string" && continuacion.trim() !== "") partes.push(continuacion.trim());
+  const lineas = [...new Set([...utiles.values()].map((u) => lineaProcedencia(capaId, u)))];
+  const atribuciones = [...new Set([...utiles.values()].flatMap((u) => u.atribucion))];
+  const xml = ensamblar({ capaId, nombre, descripcion: partes.join("\n"), atribuciones, segmentos, fecha, lineas });
+  return { xml, nombre: `paso-comun_${segura(capaId, 32)}_via_${segura(via.id)}.gpx` };
 }
