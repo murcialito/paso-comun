@@ -21,15 +21,16 @@ from datetime import date, datetime
 from typing import Literal
 
 from parcel_intel.domain.affine_fit import DegenerateAffineError, PixelTarget, fit_affine_pairs
-from parcel_intel.domain.georeferencing import AffineTransform, PointResidual, Verdict, thresholds_m
+from parcel_intel.domain.georeferencing import AffineTransform, PointResidual, Verdict
 from parcel_intel.domain.renovation_sheet import (
+    ACCURACY_BY_METHOD,
     DECLARED_CRS_OPTIONS,
     MAX_DISCARDED_FRACTION,
     MIN_CHECK_POINTS,
-    MIN_QUADRANTS,
     PNOA_SOURCE_RE,
     X_RANGE_25830,
     Y_RANGE_25830,
+    AccuracyClass,
     ApprovalState,
     CheckPoint,
     DatumOperation,
@@ -39,6 +40,7 @@ from parcel_intel.domain.renovation_sheet import (
     RenovationProduct,
     SheetImageInfo,
     UndeclaredCrsError,
+    accuracy_profile,
     check_sheet_header,
     is_finite_number,
     is_reflected,
@@ -71,10 +73,12 @@ DISCARD_REASONS: tuple[ControlDiscardReason, ...] = (
 MARGIN_AXES: tuple[MarginAxis, ...] = ("E", "N")
 
 POINT_FIT_METHOD = "encaje_puntos_control@1"  # entra en la huella: cambiar el cálculo caduca
-POINT_FINGERPRINT_FORMAT = "huella_encaje_hoja_puntos@1"
+# @2 (historia #437): la huella lleva la clase de exactitud y el perfil de umbrales.
+POINT_FINGERPRINT_FORMAT = "huella_encaje_hoja_puntos@2"
 
-# Umbrales de producto (ADR 0079): valores iniciales, sin calibrar sobre hojas reales.
-MIN_CONTROL_POINTS = 6  # ADR 0043
+# Umbrales de producto (ADR 0079): valores iniciales, sin calibrar sobre hojas reales. Los de
+# RMSE, residuo, comprobación y retenidos del veredicto son los del perfil `aproximada` (#437).
+MIN_CONTROL_POINTS = 6  # ADR 0043: mínimo del ajuste, no del veredicto
 MIN_SPREAD = 0.20  # sqrt(λmin/λmax) de los píxeles retenidos
 CHECK_INDEPENDENCE_MM_ON_PAPER = 1.0  # 5 m a 1:5000
 MARGIN_TOLERANCE_MM_ON_PAPER = 10.0  # 50 m a 1:5000
@@ -298,6 +302,11 @@ class PointFitReport:
     @property
     def spread(self) -> float:
         return spread_ratio([p.pixel for p in self.retained])
+
+    @property
+    def accuracy(self) -> AccuracyClass:
+        """Siempre `aproximada`: la fija el método por puntos de control (#437)."""
+        return ACCURACY_BY_METHOD["puntos_control_pnoa"]
 
 
 # --- funciones puras ------------------------------------------------------------------------
@@ -527,28 +536,31 @@ def check_point_sheet_acceptable(
     margin: MarginCheck,
 ) -> Verdict:
     """Acumula todos los motivos del veredicto, con 2 decimales y su umbral, en el orden del
-    diseño de #384."""
-    loo_limit, max_limit = thresholds_m(spec.scale_denominator)
-    scale = f"1:{spec.scale_denominator}"
+    diseño de #384, con los umbrales del perfil `aproximada` (enmienda #437 del ADR 0074)."""
+    profile = accuracy_profile(ACCURACY_BY_METHOD["puntos_control_pnoa"], spec.scale_denominator)
+    loo_limit, max_limit = profile.loo_m, profile.max_residual_m
+    check_rmse_limit = profile.check_rmse_m if profile.check_rmse_m is not None else loo_limit
+    check_max_limit = profile.check_max_m if profile.check_max_m is not None else max_limit
+    label = profile.label
     reasons: list[str] = []
     retained = retained_points(points)
     pixels = [p.pixel for p in retained]
     if fit_issue is not None:
         reasons.append(fit_issue)
-    if len(retained) < MIN_CONTROL_POINTS:
-        reasons.append(f"retenidos {len(retained)} < {MIN_CONTROL_POINTS}")
+    if len(retained) < profile.min_retained:
+        reasons.append(f"retenidos {len(retained)} < {profile.min_retained}")
     quadrants = quadrants_of(pixels, spec.image_width_px, spec.image_height_px)
-    if quadrants < MIN_QUADRANTS:
-        reasons.append(f"cuadrantes ocupados {quadrants} < mínimo {MIN_QUADRANTS}")
+    if quadrants < profile.min_quadrants:
+        reasons.append(f"cuadrantes ocupados {quadrants} < mínimo {profile.min_quadrants}")
     spread = spread_ratio(pixels)
     if spread < MIN_SPREAD:
         reasons.append(f"puntos casi alineados: reparto {spread:.2f} < mínimo {MIN_SPREAD:.2f}")
     if fit is not None:
         if fit.loo_rmse_m > loo_limit:
-            reasons.append(f"rmse_loo {fit.loo_rmse_m:.2f} m > umbral {loo_limit:.2f} m ({scale})")
+            reasons.append(f"rmse_loo {fit.loo_rmse_m:.2f} m > umbral {loo_limit:.2f} m ({label})")
         if fit.max_residual_m > max_limit:
             reasons.append(
-                f"residuo_max {fit.max_residual_m:.2f} m > umbral {max_limit:.2f} m ({scale})"
+                f"residuo_max {fit.max_residual_m:.2f} m > umbral {max_limit:.2f} m ({label})"
             )
     discarded = sum(1 for p in points if p.status == "descartado")
     if points:
@@ -562,13 +574,15 @@ def check_point_sheet_acceptable(
     if check.n < MIN_CHECK_POINTS:
         reasons.append(f"comprobación insuficiente: {check.n} puntos < {MIN_CHECK_POINTS}")
     elif check.rmse_m is not None and check.max_m is not None:
-        if check.rmse_m > loo_limit:
+        if check.rmse_m > check_rmse_limit:
             reasons.append(
-                f"comprobación rmse {check.rmse_m:.2f} m > umbral {loo_limit:.2f} m ({scale})"
+                f"comprobación rmse {check.rmse_m:.2f} m > umbral {check_rmse_limit:.2f} m "
+                f"({label})"
             )
-        if check.max_m > max_limit:
+        if check.max_m > check_max_limit:
             reasons.append(
-                f"comprobación máximo {check.max_m:.2f} m > umbral {max_limit:.2f} m ({scale})"
+                f"comprobación máximo {check.max_m:.2f} m > umbral {check_max_limit:.2f} m "
+                f"({label})"
             )
     if margin.state == "contradicha":
         reasons.append(
@@ -617,8 +631,11 @@ def point_sheet_fingerprint(
     datum: DatumOperation,
 ) -> str:
     """sha256 del JSON canónico de lo que se vio. A diferencia de #308, la comprobación y el
-    margen entran en la huella: aquí sostienen el veredicto. La imagen entra por sus sha256 y el
-    cálculo por `POINT_FIT_METHOD`."""
+    margen entran en la huella: aquí sostienen el veredicto. La imagen entra por sus sha256, el
+    cálculo por `POINT_FIT_METHOD` y, desde #437, la clase de exactitud y su perfil de umbrales
+    (`huella_encaje_hoja_puntos@2`): cambiar una cifra del perfil caduca las aprobaciones."""
+    accuracy = ACCURACY_BY_METHOD["puntos_control_pnoa"]
+    profile = accuracy_profile(accuracy, spec.scale_denominator)
     document = {
         "comprobacion": [
             {
@@ -632,6 +649,7 @@ def point_sheet_fingerprint(
             for c in sorted(checks, key=lambda c: c.point_id)
         ],
         "datum": datum.name,
+        "exactitud": {"clase": accuracy, "perfil": profile.profile_id},
         "formato": POINT_FINGERPRINT_FORMAT,
         "hoja": point_sheet_json(spec),
         "margen": [

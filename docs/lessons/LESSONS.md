@@ -1414,6 +1414,17 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: comparar el dominio con el Worker por los bytes y no por el código. `tests/infra/nodo_worker.py` gana `jpeg_samples()` (los JPEG de `jpeg-sintetico.mjs` con lo que dice `inspeccionarJpeg`) y `written_notices()` (lo que `guardarAviso` escribe de verdad), de modo que un desfase entre `almacen.js`/`jpeg.js` y el dominio rompe un test. La lista blanca de APP0 se tuvo que ajustar: un JFIF con miniatura tiene longitud ≠ 16 y es `miniatura`, no `segmento_no_permitido`.
   - **Aplica a**: implementación (todo contrato duplicado entre Node y Python se prueba con las mismas entradas en los dos lados).
 
+## [2026-11-30] Historia #437 — Clase de exactitud y «encaje aproximado»
+
+- **Lección**: para fijar en un test la huella «de antes» (la de una `aprobacion.json` que debe caducar), no reconstruyas la función vieja a mano: ejecuta el código de `main` sobre la misma fixture con `git stash push src/` y un script en `/tmp`, y luego `git stash pop`. Así la constante es la que de verdad calculaba #384, y de paso salen los veredictos y huellas de las unidades que no deben cambiar.
+  - **Aplica a**: implementación (cambios de formato de huella con aprobaciones vigentes).
+- **Lección**: un test de «nada de X en `site/`» no puede buscar una palabra común: «aproximada» ya sale en lo publicado («zona de servidumbre aproximada»). Busca claves y formatos propios (`"exactitud"`, `aproximada@1`, `encaje_hoja`).
+  - **Aplica a**: implementación y revisión (tests de no publicación).
+- **Lección**: en Actions, un `uv run python - <<'EOF'` muy largo hace abortar el analizador de permisos (`Parser aborted`) y no se ejecuta nada; los `>>` a un fichero del repo se deniegan. Para cambios grandes, `Edit` por trozos o un script escrito con `Write` en `/tmp`.
+  - **Aplica a**: implementación.
+- **Lección**: con umbrales en metros absolutos, una fixture «aceptable solo con los laxos» se calibra ejecutándola (lección de #384): los primeros desplazamientos de 3-5 m dieron un LOO de 6,37 m, por encima de 6; con 2-3,5 m sale 4,74 m. El LOO de 9 puntos con 6 parámetros es ~1,5 × el RMSE.
+  - **Aplica a**: implementación (fixtures de frontera de un veredicto).
+
 ## [2026-11-30] Historia #406 — Vías pecuarias globales en el visor
 
 - **Lección**: los ids de feature de los ficheros por municipio se repiten en las lindes (`2801301` está en 28043 y en 28013), así que al juntar municipios en una capa del mapa el id lleva el prefijo `<ine>:` y la ficha recibe el id original más el `ine`; los ficheros publicados no se tocan. Comprobar la unicidad de ids entre municipios antes de juntar cualquier capa.
@@ -1438,6 +1449,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: al conectar un caso de uso a un comando con varios arneses de test (#192, #193, #419), la fixture coherente vive en un solo módulo (`tests/fixtures/dossier/ficha.py`: capas publicadas, carpeta de anchuras e `inventario.json` alrededor del mismo trazado) con `write_ficha_inputs` y `ficha_args`; cada arnés añade dos líneas en vez de fabricar dobles vacíos. Y cuidado al editar `CLAUDE.md`: varios tests de aceptación buscan la primera línea que nombra «#292», «#290»…; una línea nueva antes que la suya con ese número los rompe.
   - **Aplica a**: implementación.
+
+## [2026-11-30] Historia #399 — Estado jurídico de la vía pecuaria en la ficha del indicio
+
+- **Lección**: un módulo de dominio nuevo que importa una constante de `dossier_checks` (aquí `OWNERSHIP_TERMS`) desde algo que acaba importando `published_discrepancy` forma un ciclo de imports (`dossier_checks` → `dossier` → … → `published_discrepancy`), que solo se ve al importar en otro orden. Las constantes compartidas de vocabulario viven en un módulo hoja sin imports del dominio (`domain/ownership_terms.py`) y el módulo antiguo las reexporta (`import X as X`), para no tocar a sus llamantes.
+  - **Aplica a**: implementación (constantes de vocabulario o de textos que usan a la vez el dossier y la publicación).
+- **Lección**: reincidencia con la numeración de ADR: el diseño decía 0085; al retomar la rama, #290 ya había fusionado su 0085 y las PR abiertas #448 y #451 tenían 0086 y 0087. La rama traía 0086 escrito en 16 ficheros: renumerar es reemplazar `ADR 0086` en código y tests, y conviene hacerlo como último paso antes de sacar la PR de borrador.
+  - **Aplica a**: implementación.
+- **Lección**: dar a una capa derivada una propiedad nueva que un comando posterior exige (`municipio_tramo`) rompe las fixtures sintéticas de otras historias que escriben esa capa a mano (`tests/fixtures/discrepancias_publicar/`, `candidatos_publicar/generar.py`): búscalas con `grep -rln vias_pecuarias tests/fixtures` antes de empezar y añádelas a la línea `Toca:`.
+  - **Aplica a**: arquitecto e implementación.
 
 ## [2026-11-30] Historia #408 — Modo recorrer (geolocalización en el navegador)
 

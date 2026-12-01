@@ -339,7 +339,8 @@ def capas_documents() -> dict[str, dict[str, object]]:
     """Capas derivadas SINTÉTICAS de 28043 en el formato común (ADR 0030), por directorio.
 
     - `vias_pecuarias`: los trazados de las tres vías aprobadas (`aprobado`, `propuesto` y
-      `caducado`), tal cual: su fila sale «Aparece».
+      `caducado`), tal cual: su fila sale «Aparece». Con `codigo_via`, `tipo` y
+      `municipio_tramo`, como la capa de #83 desde #399.
     - `camino_actual`: un camino sin asfaltar que solapa el 60 % del tramo de `aprobado`
       (x de 0 a 120 de 200 m): «Aparece» con el umbral 0,5 y «No aparece» con 0,8 (CA5).
     - `camino_asfaltado`: una carretera lejos de los tramos (la capa complementaria exige
@@ -348,10 +349,18 @@ def capas_documents() -> dict[str, dict[str, object]]:
       identificador con forma de referencia catastral (prefijo 99999) y atributos, para
       comprobar que nada suyo se publica (CA2).
     """
+    # `codigo_via`, `tipo` y `municipio_tramo` (historia #399): la capa de #83 los lleva y
+    # `publicar-discrepancias` los lee para el estado jurídico de los indicios.
     vias = [
-        _line_feature("VP-SINT-1", [_xy(0, 0), _xy(200, 0)], nombre="Vía sintética 1"),
-        _line_feature("VP-SINT-2", [_xy(0, 1000), _xy(190, 1000)], nombre="Vía sintética 2"),
-        _line_feature("VP-SINT-3", [_xy(0, 1500), _xy(150, 1500)], nombre="Vía sintética 3"),
+        _line_feature(
+            f"VP-SINT-{k}",
+            [_xy(0, y), _xy(length, y)],
+            nombre=f"Vía sintética {k}",
+            codigo_via=f"999999{k}",
+            tipo="Vereda",
+            municipio_tramo=INE,
+        )
+        for k, y, length in ((1, 0, 200), (2, 1000, 190), (3, 1500, 150))
     ]
     camino = [
         _line_feature(

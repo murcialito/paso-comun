@@ -22,10 +22,17 @@ from parcel_intel.domain.discrepancy import Discrepancy, Measurement, SourceRef,
 from parcel_intel.domain.discrepancy_criterion import CRITERION
 from parcel_intel.domain.discrepancy_report import DiscrepancyRecord, MunicipalDiscrepancyReport
 from parcel_intel.domain.geometry import Geometry
+from parcel_intel.domain.legal_status import ActScope, LegalAct
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.published_discrepancy import (
     DiscrepancyLayerPublication,
     build_discrepancy_layer,
+)
+from parcel_intel.domain.published_legal_status import (
+    LEGAL_STATUS_TEXT_VALIDATION,
+    LegalStatusUnit,
+    legal_status_notes,
+    publish_legal_statuses,
 )
 from tests.convergence_support import indicio_tables
 
@@ -200,6 +207,100 @@ def test_tabla_no_validada_no_escribe_nada(tmp_path: Path) -> None:
     with pytest.raises(
         PublishedLayerError,
         match="discrepancias/28043: tabla de convergencia: el título no es el validado",
+    ):
+        GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish(
+            [dataclasses.replace(publication, content=content)]
+        )
+    assert list(tmp_path.iterdir()) == []
+
+
+def _with_legal_status(publication: DiscrepancyLayerPublication) -> DiscrepancyLayerPublication:
+    """La publicación con un estado jurídico sintético en su indicio (#399)."""
+    bopm = Provenance("SINTÉTICO BOPM", "https://example.invalid/bopm", date(2026, 11, 29), "SINT")
+    act = LegalAct(
+        kind="antecedente_acuerdo_municipal",
+        act_date=date(1913, 2, 1),
+        date_precision="mes",
+        scope=ActScope("via_completa"),
+        identifier="BOPM-19130531-p3",
+        bulletin="BOPM",
+        url="https://example.invalid/bopm/1913",
+        published_on=date(1913, 5, 31),
+        page=3,
+        section_description=None,
+        provenance=bopm,
+    )
+    statuses = publish_legal_statuses(
+        [LegalStatusUnit("Vereda de la Mesa", "antecedente_sin_deslinde_aprobado", (act,))]
+    )
+    (item,) = publication.content.items
+    content = dataclasses.replace(
+        publication.content, items=(dataclasses.replace(item, legal_status=statuses),)
+    )
+    return dataclasses.replace(
+        publication, content=content, legal_status_notes=legal_status_notes([statuses])
+    )
+
+
+def test_estado_juridico_en_la_feature_y_en_la_procedencia(tmp_path: Path) -> None:
+    """#399: la propiedad y el bloque solo salen si el indicio lo lleva, con su lista blanca."""
+    GeoJsonPublishedDiscrepancySink(tmp_path / "sin", REPO).publish([_publication()])
+    plain = (tmp_path / "sin" / "discrepancias" / "28043.geojson").read_text(encoding="utf-8")
+    plain_sidecar = tmp_path / "sin" / "discrepancias" / "28043.geojson.procedencia.json"
+    assert "estado_juridico" not in plain
+    assert "estado_juridico" not in plain_sidecar.read_text(encoding="utf-8")
+
+    GeoJsonPublishedDiscrepancySink(tmp_path / "con", REPO).publish(
+        [_with_legal_status(_publication())]
+    )
+    layer = _load(tmp_path / "con" / "discrepancias" / "28043.geojson")
+    features = layer["features"]
+    assert isinstance(features, list)
+    assert features[0]["properties"]["estado_juridico"] == [
+        {
+            "via": "Vereda de la Mesa",
+            "estado": "antecedente_sin_deslinde_aprobado",
+            "texto": "acuerdo municipal de deslindar (1913); sin deslinde aprobado localizado",
+            "actos": [
+                {
+                    "tipo": "antecedente_acuerdo_municipal",
+                    "fecha": "1913-02",
+                    "cita": "BOPM de 31-05-1913, p. 3",
+                    "url": "https://example.invalid/bopm/1913",
+                }
+            ],
+        }
+    ]
+    sidecar = _load(tmp_path / "con" / "discrepancias" / "28043.geojson.procedencia.json")
+    block = sidecar["estado_juridico"]
+    assert isinstance(block, dict)
+    assert block["disposiciones"] == [
+        {
+            "boletin": "BOPM",
+            "cita": "BOPM de 31-05-1913, p. 3",
+            "origen": "SINTÉTICO BOPM",
+            "url": "https://example.invalid/bopm/1913",
+            "fecha_descarga": "2026-11-29",
+            "licencia": "SINT",
+        }
+    ]
+    assert block["textos"]["huella"] == LEGAL_STATUS_TEXT_VALIDATION.text_hash
+    # Lo demás del .procedencia.json, igual.
+    del sidecar["estado_juridico"]
+    assert sidecar == json.loads(plain_sidecar.read_text(encoding="utf-8"))
+
+
+def test_estado_juridico_no_validado_no_escribe_nada(tmp_path: Path) -> None:
+    publication = _with_legal_status(_publication())
+    (item,) = publication.content.items
+    (status,) = item.legal_status
+    broken = dataclasses.replace(status, text="acuerdo municipal de deslindar (1999); otro")
+    content = dataclasses.replace(
+        publication.content, items=(dataclasses.replace(item, legal_status=(broken,)),)
+    )
+    with pytest.raises(
+        PublishedLayerError,
+        match="discrepancias/28043: estado jurídico: texto que no tiene la forma aprobada",
     ):
         GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish(
             [dataclasses.replace(publication, content=content)]

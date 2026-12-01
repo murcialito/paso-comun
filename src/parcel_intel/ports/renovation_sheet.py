@@ -1,4 +1,5 @@
-"""Ports de las hojas de renovación del Catastro (historias #307, #308 y #384; ADR 0074 y 0079)."""
+"""Ports de las hojas de renovación del Catastro (historias #307, #308, #384 y #437; ADR 0074 y
+0079)."""
 
 from collections.abc import Sequence
 from typing import Protocol
@@ -10,6 +11,7 @@ from parcel_intel.domain.renovation_sheet import (
     DeclaredCross,
     DeclaredCrs,
     FitMethod,
+    FittedSheet,
     GridAxes,
     PixelPoint,
     SheetApproval,
@@ -100,5 +102,18 @@ class RenovationFitSinkPort(Protocol):
         ...
 
     def write_points(self, report: PointFitReport) -> str:
-        """El informe de una unidad por puntos de control (`encaje_hoja_puntos@1`)."""
+        """El informe de una unidad por puntos de control (`encaje_hoja_puntos@2`)."""
         ...
+
+
+class FittedSheetSourcePort(Protocol):
+    """Lee los `encaje.json` aceptables de `data/derived/catastro_historico/` (historia #437; lo
+    consume #306). Lanza FittedSheetNotFoundError o FittedSheetFormatError; ningún mensaje
+    repite el valor rechazado."""
+
+    def list_units(self, municipality_code: str) -> tuple[str, ...]:
+        """`unit_id` con `<unit_id>.encaje.json` en `<raíz>/<ine>/`, ordenados; `()` si no hay
+        directorio. Ignora los temporales `.<unit_id>.encaje.json.tmp`."""
+        ...
+
+    def read(self, municipality_code: str, unit_id: str) -> FittedSheet: ...

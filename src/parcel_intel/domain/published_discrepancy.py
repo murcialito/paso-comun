@@ -26,6 +26,7 @@ import hashlib
 import json
 from collections.abc import Mapping
 from dataclasses import dataclass
+from types import MappingProxyType
 from typing import Final
 
 from parcel_intel.domain.convergence import (
@@ -52,6 +53,11 @@ from parcel_intel.domain.published_convergence import (
     publish_convergence,
 )
 from parcel_intel.domain.published_layers import PublishedFile
+from parcel_intel.domain.published_legal_status import (
+    LegalStatusNotes,
+    PublishedLegalStatus,
+    legal_status_notes,
+)
 from parcel_intel.domain.trail import SourceKind
 
 DISCREPANCY_LAYER_ID: Final = "discrepancias"
@@ -89,6 +95,8 @@ class PublishedDiscrepancy:
     card: PublicCard  # build_card(discrepancy) tal cual
     provenance: Provenance  # la del trazado A, de donde sale la zona (cumple HasProvenance)
     convergence: PublishedConvergence  # tabla de #240 sin id, municipio ni umbral (#316)
+    # Estado jurídico de las vías pecuarias que toca (#399); vacío si no toca ninguna.
+    legal_status: tuple[PublishedLegalStatus, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -108,6 +116,8 @@ class DiscrepancyLayerPublication:
     criterion_id: str  # "discrepancia_trazados@1"
     content: PublishableLayer[PublishedDiscrepancy]  # pasa la puerta de ADR 0028
     convergence_notes: ConvergenceNotes  # bloque `convergencia` del .procedencia.json
+    # Bloque `estado_juridico` del .procedencia.json (#399); None si ningún indicio lo lleva.
+    legal_status_notes: LegalStatusNotes | None = None
 
 
 @dataclass(frozen=True)
@@ -265,11 +275,37 @@ def indicio_stretches(
     )
 
 
+LIVESTOCK_TRAIL_SOURCE: SourceKind = "via_pecuaria_oficial"
+
+
+def indicio_livestock_trail_ids(
+    report: MunicipalDiscrepancyReport, internal: MunicipalDiscrepancyReport
+) -> tuple[tuple[str, str, tuple[str, ...]], ...]:
+    """(`record_id`, `public_id`, ids de pieza) de cada indicio publicado que toca alguna
+    pieza de vías pecuarias (sujeto o contrapartes), en el orden de `published_indicio_ids`,
+    desde el registro INTERNO; ids ordenados y sin repetir (#399). Precondición:
+    `check_internal_report` ya pasó."""
+    found: list[tuple[str, str, tuple[str, ...]]] = []
+    for index, record, public_id in _publishable_records(report):
+        discrepancy = internal.records[index].discrepancy
+        ids: set[str] = set()
+        if discrepancy.subject.source.kind == LIVESTOCK_TRAIL_SOURCE:
+            ids.add(discrepancy.subject.trail_id)
+        if discrepancy.counterpart_source.kind == LIVESTOCK_TRAIL_SOURCE:
+            ids.update(trail.trail_id for trail in discrepancy.counterpart_trails)
+        if ids:
+            found.append((record.record_id, public_id, tuple(sorted(ids))))
+    return tuple(found)
+
+
 def build_discrepancy_layer(
-    report: MunicipalDiscrepancyReport, tables: Mapping[str, ConvergenceTable]
+    report: MunicipalDiscrepancyReport,
+    tables: Mapping[str, ConvergenceTable],
+    legal_statuses: Mapping[str, tuple[PublishedLegalStatus, ...]] = MappingProxyType({}),
 ) -> DiscrepancyLayerBuild:
     """Indicios publicables de `report`, en su orden canónico, cada uno con su tabla de
-    convergencia (`tables`, por `record_id`).
+    convergencia (`tables`, por `record_id`) y, si toca vías pecuarias, su estado jurídico
+    (`legal_statuses`, por `record_id`; un indicio ausente del mapa no lo lleva, #399).
 
     Lanza `NotPublishableReportError` si el informe no es la variante publicable,
     si le falta el nombre del municipio, si un registro no redactado tiene una
@@ -302,6 +338,7 @@ def build_discrepancy_layer(
                 card=build_card(discrepancy),
                 provenance=discrepancy.subject.source.provenance,
                 convergence=publish_convergence(table),
+                legal_status=legal_statuses.get(record.record_id, ()),
             )
         )
     content = PublishableLayer[PublishedDiscrepancy](
@@ -314,6 +351,7 @@ def build_discrepancy_layer(
             criterion_id=report.criterion_id,
             content=content,
             convergence_notes=convergence_notes(used),
+            legal_status_notes=legal_status_notes([item.legal_status for item in items]),
         ),
         omitted=omitted,
     )
