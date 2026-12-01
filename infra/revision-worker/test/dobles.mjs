@@ -128,7 +128,7 @@ function leerDe(base, ruta) {
 // a `/` (aquí con una Set-Cookie, para probar que se borra). Historia #394: sirve además
 // cualquier fichero de `public/` (`/ficha` es `ficha.html`) y, con `paquetes` (URL de un
 // directorio con `<ine>/…json`), los paquetes en `/paquetes/…`, como el armado de #436.
-export function assetsFalso({ paquetes = null } = {}) {
+export function assetsFalso({ paquetes = null, indices = {} } = {}) {
   const llamadas = [];
   return {
     llamadas,
@@ -150,6 +150,10 @@ export function assetsFalso({ paquetes = null } = {}) {
       if (ruta === "/robots.txt") {
         return new Response(ROBOTS_TXT, { status: 200, headers: { "Content-Type": "text/plain" } });
       }
+      const mi = /^\/paquetes\/([0-9]{5})\/indice\.json$/.exec(ruta);
+      if (mi && Object.hasOwn(indices, mi[1])) {
+        return new Response(JSON.stringify(indices[mi[1]]), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
       let datos = null;
       let fichero = ruta;
       if (ruta.startsWith("/paquetes/")) {
@@ -165,6 +169,43 @@ export function assetsFalso({ paquetes = null } = {}) {
       return new Response("no encontrado", { status: 404, headers: { "Set-Cookie": "x=1" } });
     },
   };
+}
+
+// Bucket R2 falso (historia #463): `put` con `onlyIf.etagDoesNotMatch = "*"` (null si ya existe),
+// `list` con prefijo, cursor, límite y `customMetadata`, y `get`. Cuenta cada operación.
+export function bucketFalso() {
+  const objetos = new Map();
+  const bucket = {
+    operaciones: 0,
+    objetos,
+    async put(clave, valor, opciones = {}) {
+      bucket.operaciones += 1;
+      if (opciones.onlyIf?.etagDoesNotMatch === "*" && objetos.has(clave)) return null;
+      objetos.set(clave, { valor, customMetadata: opciones.customMetadata });
+      return { key: clave };
+    },
+    async get(clave) {
+      bucket.operaciones += 1;
+      const o = objetos.get(clave);
+      return o === undefined ? null : { text: async () => o.valor };
+    },
+    async list({ prefix = "", limit = 1000, cursor, include = [] } = {}) {
+      bucket.operaciones += 1;
+      const claves = [...objetos.keys()].filter((k) => k.startsWith(prefix)).sort();
+      const desde = cursor === undefined ? 0 : Number(cursor);
+      const pagina = claves.slice(desde, desde + limit);
+      const truncated = desde + limit < claves.length;
+      return {
+        objects: pagina.map((key) => ({
+          key,
+          ...(include.includes("customMetadata") ? { customMetadata: objetos.get(key).customMetadata } : {}),
+        })),
+        truncated,
+        cursor: truncated ? String(desde + limit) : undefined,
+      };
+    },
+  };
+  return bucket;
 }
 
 export async function huella(correo) {
@@ -192,28 +233,39 @@ export function reloj(inicio = INICIO_MS) {
 }
 
 // Escenario completo: manejador con dobles, entorno y ASSETS falsos.
-export async function escenario({ claves, env = {}, pedir, revisoras, paquetes = null } = {}) {
+export async function escenario({ claves, env = {}, pedir, revisoras, paquetes = null, indices = {} } = {}) {
   const tiempo = reloj();
   const certs = pedir ?? pedirCertsFalso({ claves: [claves] });
-  const assets = assetsFalso({ paquetes });
+  const assets = assetsFalso({ paquetes, indices });
+  const decisiones = bucketFalso();
   const textoRevisoras =
     revisoras !== undefined
       ? revisoras
       : await revisorasPara([{ correo: CORREO, alias: "murcialito", roles: ["revisora"] }]);
   const entorno = aplicar(
-    { ACCESS_EQUIPO: EQUIPO, ACCESS_AUD: AUD, REVISORAS: textoRevisoras, ASSETS: assets },
+    { ACCESS_EQUIPO: EQUIPO, ACCESS_AUD: AUD, REVISORAS: textoRevisoras, ASSETS: assets, DECISIONES: decisiones },
     env,
   );
-  const manejar = crearManejador({ pedir: certs, subtle, ahoraMs: tiempo.ahoraMs });
+  let contador = 0;
+  const aleatorio = (n) => {
+    contador += 1;
+    const bytes = new Uint8Array(n);
+    for (let i = 0; i < n; i += 1) bytes[i] = (contador * 37 + i * 11) % 256;
+    return bytes;
+  };
+  const manejar = crearManejador({ pedir: certs, subtle, ahoraMs: tiempo.ahoraMs, aleatorio });
   return {
     tiempo,
     certs,
     assets,
+    decisiones,
     env: entorno,
-    pedir: (ruta, { jwt, metodo = "GET", cabeceras = {} } = {}) => {
+    pedir: (ruta, { jwt, metodo = "GET", cabeceras = {}, cuerpo: texto } = {}) => {
       const h = new Headers(cabeceras);
       if (jwt !== undefined) h.set("Cf-Access-Jwt-Assertion", jwt);
-      return manejar(new Request("https://paso-comun-revision.ejemplo.workers.dev" + ruta, { method: metodo, headers: h }), entorno, {});
+      const init = { method: metodo, headers: h };
+      if (texto !== undefined) init.body = texto;
+      return manejar(new Request("https://paso-comun-revision.ejemplo.workers.dev" + ruta, init), entorno, {});
     },
   };
 }

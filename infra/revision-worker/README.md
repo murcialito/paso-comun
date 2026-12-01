@@ -13,12 +13,14 @@ Nada llama a un LLM, no hay ningún `console.` y la observabilidad está apagada
 
 | Módulo | Qué hace |
 |---|---|
-| `src/worker.js` | Composition root: único sitio con la red real, `crypto.subtle`, el reloj y `env`. Orden fijo: configuración → JWT → `REVISORAS` → `/avisos` y `/dossier` (404) → `/api` (404 hasta #396) → solo `GET`/`HEAD` (405) → activos. Cualquier excepción, 403. |
+| `src/worker.js` | Composition root: único sitio con la red real, `crypto.subtle`, el reloj y `env`. Orden fijo: configuración → JWT → `REVISORAS` → `/avisos` y `/dossier` (404) → `/api` (`src/api.js`, #463) → solo `GET`/`HEAD` (405) → activos. Cualquier excepción, 403. |
 | `src/acceso.js` | `verificarJwt`: `alg` exactamente `RS256`, `kid`, `iss`, `aud`, `exp`, `nbf` (60 s de holgura), `email` y la firma. |
 | `src/claves.js` | Claves de `https://<equipo>.cloudflareaccess.com/cdn-cgi/access/certs` (solo `keys`, por `kid`), en caché por isolate 1 h; un `kid` desconocido refresca como mucho una vez por minuto; plazo de 3 s. |
 | `src/revisoras.js` | Lectura estricta del secreto `REVISORAS` y búsqueda por la huella del correo. |
 | `src/respuestas.js` | Cabeceras comunes (`Cache-Control: private, no-store`, `X-Robots-Tag: noindex`, CSP…) y respuestas vacías. |
 | `src/rutas.js` | Rutas reservadas y `/api`. |
+| `src/api.js` | API de decisiones (#463, ADR 0089): `POST /api/decisiones`, `GET /api/mis-decisiones` y `GET /api/exportar`. Solo toca `ASSETS` y `DECISIONES`, con tope de 20 operaciones por petición. |
+| `src/decisiones.js` | Reglas puras: validación del cuerpo y de la nota, claves de R2 y resolución de la doble revisión. Sus constantes se comparan por test con las de Python. |
 
 Secretos (nunca en `wrangler.toml`): `ACCESS_EQUIPO`, `ACCESS_AUD` y `REVISORAS`. Sin cualquiera
 de ellos, o con uno mal formado, el Worker responde 403 a todo.
