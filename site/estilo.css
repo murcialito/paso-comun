@@ -467,6 +467,8 @@ body[data-ficha="abierta"] .leaflet-container .leaflet-right .leaflet-control-at
 .pc-recorrer { position: absolute; z-index: var(--z-map-controls); right: var(--hueco); bottom: var(--hueco); display: flex; flex-direction: column-reverse; align-items: flex-end; gap: var(--space-2); max-width: min(24rem, calc(100% - 2 * var(--hueco))); pointer-events: none; }
 .pc-recorrer > * { pointer-events: auto; }
 body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 2 * var(--hueco)); }
+.pc-recorrer__botones { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-3); }
+.pc-recorrer__aviso-control { min-height: var(--tap); padding: 0 var(--space-2); background: var(--color-surface); border-radius: var(--radius-pill); }
 .pc-recorrer__boton { box-shadow: var(--shadow-2); }
 .pc-recorrer__boton[aria-pressed="true"] { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
 .pc-recorrer__boton:disabled { cursor: not-allowed; opacity: 0.6; }
@@ -479,3 +481,13 @@ body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 2 * v
   body[data-ficha="abierta"] .pc-recorrer { right: var(--hueco); }
   .pc-recorrer__tarjeta { align-self: stretch; }
 }
+
+/* --- Aviso de seguridad y respeto del modo recorrer (historia #410) --------------------------- */
+.pc-recorrer-aviso { position: absolute; inset: 0; z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; padding: var(--hueco); background: color-mix(in srgb, var(--color-fg) 45%, transparent); }
+.pc-recorrer-aviso__caja { position: relative; display: flex; flex-direction: column; gap: var(--space-3); box-sizing: border-box; width: min(32rem, 100%); max-height: 100%; overflow-y: auto; padding: var(--space-4); padding-right: calc(var(--tap) + var(--space-2)); color: var(--color-fg); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-md); box-shadow: var(--shadow-2); }
+.pc-recorrer-aviso__cerrar { position: absolute; top: var(--space-2); right: var(--space-2); }
+.pc-recorrer-aviso__titulo { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.pc-recorrer-aviso__parrafo { margin: 0 0 var(--space-2); overflow-wrap: anywhere; }
+.pc-recorrer-aviso__enlace { align-self: flex-start; min-height: var(--tap); text-align: left; }
+.pc-recorrer-aviso__entendido { align-self: flex-start; color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
+.pc-recorrer-aviso__entendido:hover { background: var(--color-accent-hover); }

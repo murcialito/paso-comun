@@ -1452,3 +1452,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (cualquier descarga o enlace que dependa de la procedencia de una capa).
 - **Lección**: dos tests antiguos vigilan `site/`: #85 CA1 rechaza cualquier URL absoluta en un módulo (el espacio de nombres `http://www.topografix.com/GPX/1/1` lleva una excepción acotada a `gpx.js`) y #369 CA9 prohíbe `.slice(` en `app.js` (la fecha del día se saca con `split("T")[0]`). Y al insertar una clave en `config.js` con un script, comprueba el `git diff`: `textos: Object.freeze({` también casa dentro de `avisos` y `recorrer`.
   - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #410 — Aviso de seguridad y respeto del modo recorrer
+
+- **Lección**: un módulo nuevo del visor que toca el almacenamiento (`recorrer-aviso.js`) no lo nombra: `app.js` inyecta `almacen: () => globalThis.localStorage` en una sola línea y el test de #369 CA9 (que prohíbe `localStorage` en todo `site/`) solo admite esa cadena exacta. Y `_sin_modo_recorrer` de #369 recorta el montaje del modo recorrer de `app.js` hasta la última línea del aviso (`document.getElementById("recorrer-aviso")…`): si añades más cableado después, ajusta esa regex, no la comprobación de `geolocation`.
+  - **Aplica a**: implementación.
+- **Lección**: cada botón nuevo de `index.html` cambia el recuento fijo de #85 CA15 (hoy 9) y debe llevar texto o `aria-label` en el propio marcado (#185 CA6), aunque luego lo rellene el JS; el módulo nuevo entra también en `MODULOS` de `tests/site/nodo.py` y en el conjunto de #85 CA1. El sistema de diseño exige `:focus-visible` (#166 CA7): no pongas `outline: none` en `:focus`; un fondo translúcido se hace con `color-mix` sobre un token, no con `rgba`.
+  - **Aplica a**: implementación | revisor.

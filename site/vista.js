@@ -662,10 +662,60 @@ export function crearVista(documento, textos) {
     if (zona) zona.textContent = texto;
   }
 
+  // --- aviso del modo recorrer (historia #410) -------------------------------------------
+  // Todo el texto entra con `textContent`. El foco pasa al título al abrir y vuelve al control que
+  // lo abrió al cerrar; Tab no sale del aviso mientras está abierto.
+  let focoPrevio = null;
+  const elementoAviso = (id) => documento.getElementById(id);
+
+  function mostrarAvisoRecorrer({ titulo, parrafos, enlaceAviso, conEnlace, rotulos }) {
+    const caja = elementoAviso("recorrer-aviso");
+    if (!caja) return;
+    focoPrevio = documento.activeElement ?? null;
+    elementoAviso("recorrer-aviso-titulo").textContent = titulo;
+    const cuerpo = elementoAviso("recorrer-aviso-cuerpo");
+    cuerpo.replaceChildren(...parrafos.map((texto) => crear("p", "pc-recorrer-aviso__parrafo", texto)));
+    const enlace = elementoAviso("recorrer-aviso-enlace");
+    enlace.textContent = enlaceAviso;
+    if (conEnlace) enlace.removeAttribute("hidden");
+    else enlace.setAttribute("hidden", "");
+    elementoAviso("recorrer-aviso-entendido").textContent = rotulos.entendido;
+    elementoAviso("recorrer-aviso-cerrar").setAttribute("aria-label", rotulos.cerrar);
+    caja.removeAttribute("hidden");
+    elementoAviso("recorrer-aviso-titulo").focus?.();
+  }
+
+  function ocultarAvisoRecorrer() {
+    const caja = elementoAviso("recorrer-aviso");
+    if (!caja) return;
+    caja.setAttribute("hidden", "");
+    const destino = focoPrevio;
+    focoPrevio = null;
+    if (destino && typeof destino.focus === "function") destino.focus();
+    else elementoAviso("recorrer-aviso-control")?.focus?.();
+  }
+
+  // Tab y Mayús+Tab circulan entre los controles visibles del aviso.
+  function teclaAvisoRecorrer(evento) {
+    if (evento.key !== "Tab") return;
+    const controles = ["recorrer-aviso-cerrar", "recorrer-aviso-enlace", "recorrer-aviso-entendido"]
+      .map(elementoAviso)
+      .filter((e) => e && e.getAttribute("hidden") === null);
+    if (controles.length === 0) return;
+    const activo = documento.activeElement;
+    const i = controles.indexOf(activo);
+    const siguiente = evento.shiftKey ? (i <= 0 ? controles.length - 1 : i - 1) : i === -1 || i === controles.length - 1 ? 0 : i + 1;
+    evento.preventDefault();
+    controles[siguiente].focus?.();
+  }
+
   return {
     conectar,
     ponerRecorrer,
     mostrarRecorrer,
+    mostrarAvisoRecorrer,
+    ocultarAvisoRecorrer,
+    teclaAvisoRecorrer,
     ponerMunicipios,
     mostrarSugerencias,
     cerrarSugerencias,

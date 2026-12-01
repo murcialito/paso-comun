@@ -1054,6 +1054,12 @@ export function crearControlador({
     return capa && feature ? { capa, feature } : null;
   }
 
+  // Historia #410: ¿hay un tramo publicado y avisable elegido? Sin efectos (no muestra mensajes).
+  function puedeAvisar() {
+    const elegida = featureSeleccionada();
+    return elegida !== null && esAvisable(elegida.capa, estado.seleccion.id);
+  }
+
   // Historia #369: datos del tramo sobre el que se abre el formulario de aviso, o null (y el
   // mensaje «ya no está publicado») si ya no está publicado o no es avisable (CA1).
   function abrirAviso() {
@@ -1163,6 +1169,7 @@ export function crearControlador({
     cambiarFondo: (id) => ponerFondo(id, true),
     cerrarFicha,
     abrirAviso,
+    puedeAvisar,
     cerrarAviso,
     descargarGpx,
     acercarSeleccion,
