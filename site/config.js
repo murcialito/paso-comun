@@ -13,6 +13,16 @@ export const AVISOS_ABIERTOS = false;
 // sha256: "<huella>" })`.
 export const AVISOS_TEXTOS_VALIDACION = null;
 
+// Historia #480 (ADR 0095): medición de visitas con GoatCounter. APAGADA hasta que el fundador cree
+// la cuenta y valide los textos de la nota de privacidad. Se enciende solo con una PR que cumpla
+// CA8 (`docs/runbook-medicion.md`).
+export const MEDICION_ACTIVA = false;
+
+// Marca de validación del fundador de `CONFIG.medicion.textos`: `null` hasta que los valide; luego
+// la misma forma que `AVISOS_TEXTOS_VALIDACION` (fecha, enlace al comentario y sha256 de la forma
+// canónica de los textos). Cambiar un texto la invalida.
+export const MEDICION_TEXTOS_VALIDACION = null;
+
 export const CONFIG = Object.freeze({
   // Índice de municipios publicado por `publicar-capas` (#84). Rutas relativas al sitio.
   indice: "datos/indice.json",
@@ -291,6 +301,27 @@ export const CONFIG = Object.freeze({
         "Aviso recibido. Tu código es {codigo}. Guárdalo: con él puedes pedir que se borre tu aviso, sin dar más datos. Nada se publica sin que lo revise una persona. Este código no se guarda en este dispositivo.",
       copiarCodigo: "Copiar el código",
       codigoCopiado: "Código copiado",
+    }),
+  }),
+
+  // Historia #480 (ADR 0095): medición de visitas sin cookies. Detrás de `MEDICION_ACTIVA`
+  // (apagado). Encender exige `endpoint` (el `/count` de la cuenta de GoatCounter, único origen
+  // externo nuevo y solo aquí), `dominio` y la marca `MEDICION_TEXTOS_VALIDACION`; un test lo
+  // comprueba (CA8). `maxEventos`: tope de eventos por carga de página.
+  medicion: Object.freeze({
+    endpoint: null,
+    dominio: "pasocomun.org",
+    maxEventos: 30,
+    // Nota de privacidad del pie: BORRADOR pendiente de validación del fundador (diseño de #480).
+    textos: Object.freeze({
+      resumen: "Privacidad",
+      parrafos: Object.freeze([
+        "Para saber si este mapa le sirve a alguien, contamos las visitas con GoatCounter, un servicio de estadísticas de código abierto que guarda los datos en servidores de la Unión Europea (Finlandia y Alemania).",
+        "Se cuentan, solo en totales: las visitas al mapa; qué municipios, indicios, tramos y vías pecuarias se abren; el sitio web desde el que se llega, sin la dirección completa de la página; y el navegador, el sistema, el idioma y el país aproximado.",
+        "No usamos cookies ni guardamos nada en tu navegador para contar. GoatCounter no guarda tu dirección IP ni la identificación completa de tu navegador; solo las usa unas horas, sin escribirlas en disco, para no contar dos veces la misma visita.",
+        "No se cuenta nada si tu navegador pide no ser rastreado (Global Privacy Control o «Do Not Track»), ni mientras usas el modo recorrer. Tu posición en ese modo nunca sale de tu dispositivo, y los avisos con foto no se cuentan.",
+        "Si bloqueas el contador, el mapa funciona igual.",
+      ]),
     }),
   }),
 
