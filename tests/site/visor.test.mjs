@@ -4970,6 +4970,35 @@ test("H412 unidad: indicios y tramos usan solo su ficha; capas fuera de la lista
   codigo412(() => generar412({ ...indicio, properties: { ...indicio.properties, confianza: "x" } }, { capaId: "discrepancias" }));
 });
 
+test("H456 CA8: el GPX de un indicio admite imagenes_comparacion y estado_juridico y no los exporta", () => {
+  const base = {
+    type: "Feature",
+    id: "4bb7d47423d242f7",
+    properties: { etiqueta: "Trazado en una fuente y no en otra", texto: "Texto.", aviso: "Esto no es un dictamen.", confianza: "alta", criterio: "c", descripcion_criterio: "d", evidencia: [{ fuente: "idem", url: "https://x.test/?bbox=1" }], tipo: "t" },
+    geometry: LINEA_412,
+  };
+  const bloque = {
+    aviso: "Imágenes limitadas: este indicio no ha sido revisado por una persona.",
+    ventanas: [
+      {
+        ancho_px: 448,
+        alto_px: 448,
+        trazo_px: [[[10.5, 20.5], [30.5, 40.5]]],
+        imagenes: [{ url: "https://www.ign.es/wms/pnoa-historico?LAYERS=AMS_1956-1957", franja: "1956-1957", periodo: "1956-1957", resolucion_m: 0.5, atribucion: "Obra derivada de Orto-AMS MARCA456", texto_alternativo: "Ortofoto de 1956-1957 con el indicio marcado" }],
+        omitidas: [{ franja: "reciente", texto: "sin cobertura de ese vuelo" }],
+      },
+    ],
+    no_disponible: null,
+  };
+  const con = { ...base, properties: { ...base.properties, imagenes_comparacion: bloque, estado_juridico: [{ via: "v", estado: "sin_datos", texto: "MARCA456 estado", actos: [] }] } };
+  const sin = generar412(base, { capaId: "discrepancias" });
+  const conBloque = generar412(con, { capaId: "discrepancias" });
+  assert.equal(conBloque.xml, sin.xml);
+  for (const marca of ["MARCA456", "pnoa-historico", "Imágenes limitadas", "trazo_px"]) {
+    assert.ok(!conBloque.xml.includes(marca), marca);
+  }
+});
+
 // --- Historia #410: aviso de seguridad y respeto del modo recorrer ------------------------
 const avisoMod = await importar("recorrer-aviso.js");
 const { crearAvisoRecorrer, AVISO_RECORRER_TEXTOS, AVISO_RECORRER_ROTULOS, CLAVE_VISTO } = avisoMod;
@@ -5799,4 +5828,120 @@ test("H413 CA7: el rótulo sale de config.js y el tramo y la vía comparten vali
   const codigoGpx = readFileSync(join(VISOR_DIR, "gpx.js"), "utf8");
   assert.equal((codigoGpx.match(/hayTitularidad\(propiedades\)/g) ?? []).length, 1, "una sola comprobación de titularidad");
   assert.ok(!readFileSync(join(VISOR_DIR, "vista.js"), "utf8").includes("Descargar GPX de la vía entera"));
+});
+
+// --- Historia #457: «antes y ahora» en la ficha del indicio (nombres «H457 CA<n>:») ----------
+
+const AVISO_457 =
+  "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; no prueban nada.";
+const IMG_457 = (franja, periodo) => ({
+  url: `https://www.ign.es/wms/pnoa-historico?layers=${franja}&request=GetMap`,
+  franja,
+  periodo,
+  resolucion_m: 1.0,
+  atribucion: `Obra derivada de Vuelo ${periodo} CC-BY 4.0 scne.es`,
+  texto_alternativo: `Ortofoto de ${periodo} con el indicio marcado`,
+});
+const BLOQUE_457 = () => ({
+  aviso: AVISO_457,
+  ventanas: [
+    {
+      ancho_px: 640,
+      alto_px: 640,
+      trazo_px: [[[120.0, 320.0], [520.0, 320.0]]],
+      imagenes: [IMG_457("1956-1957", "1956-1957"), IMG_457("reciente", "2023")],
+      omitidas: [],
+    },
+  ],
+  no_disponible: null,
+});
+
+async function fichaIndicio457(bloque) {
+  const props = { ...propsIndicio() };
+  if (bloque !== undefined) props.imagenes_comparacion = bloque;
+  const col = coleccion(props);
+  col.properties = { ...(col.properties ?? {}), comparacion: copia(NOTAS) };
+  const { cargar } = cargadorIndicios(col);
+  const mapa = crearMapaDoble();
+  const doc = documentoFalso();
+  const vista = crearVista(doc, CONFIG.textos);
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  await ctl.iniciar({ municipio: INDICE.municipios[0].ine });
+  const dibujada = mapa.r.anadidas.find((a) => a.id === "discrepancias");
+  dibujada.opciones.alPulsar(props, "0123456789abcdef");
+  return doc.elementos["ficha-cuerpo"];
+}
+
+test("H457 CA1: la ficha del indicio con bloque muestra las dos épocas, el trazo, el año y la atribución", async () => {
+  const ficha = await fichaIndicio457(BLOQUE_457());
+  const imgs = porTag(ficha, "img");
+  assert.equal(imgs.length, 2);
+  const svgs = porTag(ficha, "svg").filter((n) => n.atributos?.class === "pc-comparacion__trazo");
+  assert.equal(svgs.length, 2);
+  const texto = ficha.textContent;
+  assert.ok(texto.includes(CONFIG.textos.tituloComparacion));
+  for (const p of ["1956-1957", "2023"]) {
+    assert.ok(texto.includes(`Obra derivada de Vuelo ${p} CC-BY 4.0 scne.es`));
+  }
+  assert.ok(texto.indexOf("Vuelo 1956-1957") < texto.indexOf("Vuelo 2023"));
+  for (const i of imgs) assert.ok(i.atributos.alt.startsWith("Ortofoto de"));
+});
+
+test("H457 CA2: el aviso literal aprobado va fuera de cualquier desplegable, junto a las imágenes", async () => {
+  const ficha = await fichaIndicio457(BLOQUE_457());
+  const avisos = hijos(ficha).filter((n) => String(n.className).includes("pc-comparacion__aviso"));
+  assert.equal(avisos.length, 1);
+  assert.equal(avisos[0].textContent, AVISO_457);
+  assert.equal(CONFIG.textos.avisoImagenesLimitadas, AVISO_457);
+  const dentro = hijos(ficha).filter((n) => n.tagName === "details" && hijos(n).includes(avisos[0]));
+  assert.equal(dentro.length, 0, "no está dentro de un <details>");
+});
+
+test("H457 CA3: una época omitida se declara en la ficha, no deja un hueco", async () => {
+  const b = BLOQUE_457();
+  b.ventanas[0].imagenes = [b.ventanas[0].imagenes[1]];
+  b.ventanas[0].omitidas = [{ franja: "1956-1957", texto: "Sin cobertura de ese vuelo." }];
+  const ficha = await fichaIndicio457(b);
+  assert.equal(porTag(ficha, "img").length, 1);
+  assert.ok(ficha.textContent.includes("1956-1957: Sin cobertura de ese vuelo."));
+});
+
+test("H457 CA4: sin bloque, o con uno que no valida, no hay sección ni error ni se pinta nada fuera de la lista blanca", async () => {
+  const base = (await fichaIndicio457(undefined)).textContent;
+  assert.ok(!base.includes(CONFIG.textos.tituloComparacion));
+  const malos = [null, {}, "x", [], BLOQUE_457().ventanas];
+  const mutar = (f) => {
+    const b = BLOQUE_457();
+    f(b);
+    malos.push(b);
+  };
+  mutar((b) => { b.aviso = "otro texto"; });
+  mutar((b) => { b.ventanas = []; });
+  mutar((b) => { b.ventanas[0].imagenes[0].url = "https://ejemplo.org/x.png"; });
+  mutar((b) => { b.ventanas[0].imagenes[0].url = "javascript:alert(1)"; });
+  mutar((b) => { b.ventanas[0].imagenes[1].atribucion = "Cualquier cosa"; });
+  mutar((b) => { b.ventanas[0].imagenes[0].franja = "1975"; });
+  for (const m of malos) {
+    const ficha = await fichaIndicio457(m);
+    assert.equal(ficha.textContent, base);
+    assert.equal(porTag(ficha, "img").length, 0);
+  }
+});
+
+test("H457 CA5: la ficha de un tramo a verificar sigue igual: sin aviso de imágenes limitadas", async () => {
+  const ficha = await fichaPulsada(PUBLICADO_IMG, copia(CON_IMG));
+  assert.equal(porTag(ficha, "img").length, 2);
+  assert.ok(!ficha.textContent.includes("Imágenes limitadas"));
+  // Un tramo no admite el bloque de indicio (objeto) en lugar de su lista de ventanas.
+  const p = { ...copia(SIN_IMG), imagenes_comparacion: BLOQUE_457() };
+  assert.equal(porTag(await fichaPulsada(PUBLICADO_IMG, p), "img").length, 0);
+});
+
+test("H457 CA6: el texto nuevo no lleva palabras vetadas ni referencias catastrales", async () => {
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
+  const ficha = await fichaIndicio457(BLOQUE_457());
+  for (const t of [ficha.textContent, CONFIG.textos.avisoImagenesLimitadas]) {
+    assert.ok(!REFCAT.test(t), t);
+    for (const palabra of vetadas) assert.ok(!t.toLowerCase().includes(palabra), `${palabra}: ${t}`);
+  }
 });

@@ -359,6 +359,42 @@ export function fichaComparacion(propiedades, notas, config) {
   };
 }
 
+// Imágenes «antes y ahora» de un indicio (historia #457, ADR 0092). El bloque es un objeto
+// `{aviso, ventanas, no_disponible}`. Estricto: sin el aviso aprobado literal, sin ventanas válidas,
+// con una franja fuera de las dos épocas, una URL fuera de los servidores del IGN y la IDEM o una
+// atribución sin «Obra derivada de», no se pinta nada (`null`).
+const FRANJAS_INDICIO = new Set(["1956-1957", "reciente"]);
+const SERVIDOR_IMAGEN = /^https:\/\/(www\.ign\.es|idem\.comunidad\.madrid)\//;
+const imagenIndicioValida = (i) =>
+  i !== null &&
+  typeof i === "object" &&
+  FRANJAS_INDICIO.has(i.franja) &&
+  typeof i.url === "string" &&
+  SERVIDOR_IMAGEN.test(i.url) &&
+  typeof i.atribucion === "string" &&
+  i.atribucion.startsWith("Obra derivada de ");
+
+export function fichaImagenesIndicio(propiedades, notas, config) {
+  const b = propiedades?.imagenes_comparacion;
+  if (b === null || typeof b !== "object" || Array.isArray(b)) return null;
+  if (b.aviso !== config.textos.avisoImagenesLimitadas) return null;
+  if (!Array.isArray(b.ventanas) || b.ventanas.length === 0) return null;
+  for (const v of b.ventanas) {
+    if (v === null || typeof v !== "object") return null;
+    if (!(Array.isArray(v.imagenes) ? v.imagenes : []).every(imagenIndicioValida)) return null;
+    if (!(Array.isArray(v.omitidas) ? v.omitidas : []).every((o) => o !== null && typeof o === "object" && FRANJAS_INDICIO.has(o.franja))) return null;
+  }
+  const ventanas = b.ventanas.map(ventanaComparacion).filter((v) => v !== null);
+  if (ventanas.length === 0) return null;
+  return {
+    ventanas,
+    huecos: [],
+    servidasPor: notas?.servidasPor ?? "",
+    noDisponible: cadenaNoVacia(b.no_disponible) ? b.no_disponible : config.textos.imagenNoDisponible,
+    aviso: b.aviso,
+  };
+}
+
 // Tabla «Qué fuentes muestran este trazado» (historia #248, ADR 0057). Lista blanca cerrada:
 // de la tabla se copian `titulo`, `filas`, `imagenes` y `aviso`; de cada fila, `rotulo`, `texto`,
 // `anio`, `fecha_consulta`, `enlaces` y `atribucion`. Todo tal cual y en el orden del fichero:
@@ -626,7 +662,7 @@ export function crearControlador({
 
   function modeloFicha(capa, json, propiedades, id) {
     if (esIndicio(capa)) {
-      const notas = esCandidato(capa) ? notasComparacion(json?.properties) : null;
+      const notas = notasComparacion(json?.properties);
       const delFichero = estado.origen[capa.id]?.get(String(id));
       return {
         tipo: capa.tipo,
@@ -636,7 +672,9 @@ export function crearControlador({
         avisable: esAvisable(capa, id),
         nombreCapa: capa.nombre ?? capa.titulo,
         ficha: fichaIndicio(propiedades, config),
-        comparacion: esCandidato(capa) ? fichaComparacion(propiedades, notas, config) : null,
+        comparacion: esCandidato(capa)
+          ? fichaComparacion(propiedades, notas, config)
+          : fichaImagenesIndicio(propiedades, notas, config),
         convergencia: fichaConvergencia(propiedades),
         desaparicion: fichaDesaparicion(propiedades),
         revision: esCandidato(capa) ? marcaRevision(propiedades, config) : null,

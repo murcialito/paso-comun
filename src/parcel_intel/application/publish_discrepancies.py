@@ -13,7 +13,9 @@ sus mensajes de siempre y sin lecturas caras; un municipio sin indicios publicab
 publicable), el manifiesto de imágenes de los indicios (#314), las capas derivadas y
 `curated/historico/` para la tabla. Después, solo si algún indicio toca vías pecuarias, la
 capa de piezas de vías pecuarias y el dato curado de su estado jurídico (#399, ADR 0088).
-Orden de los fallos: #94 → interno → tabla → estado jurídico.
+Las imágenes «antes y ahora» de cada indicio (#456, ADR 0092) salen del MISMO manifiesto,
+leído otra vez tras la tabla para no cambiar sus mensajes.
+Orden de los fallos: #94 → interno → tabla → imágenes → estado jurídico.
 
 Ningún mensaje lleva un `record_id`: solo el `public_id`, que ya es público.
 """
@@ -34,9 +36,21 @@ from parcel_intel.domain.convergence import (
     InvalidConvergenceRowError,
     InvalidConvergenceStretchError,
     InvalidConvergenceTableError,
+    image_axis,
 )
 from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport
+from parcel_intel.domain.indicio_images import (
+    IndicioImages,
+    IndicioImagesNotes,
+    build_indicio_images,
+    indicio_images_notes,
+)
 from parcel_intel.domain.publication import NotRedistributableError
+from parcel_intel.domain.published_comparison import (
+    ComparisonManifestNotUsableError,
+    ComparisonNotPublishableError,
+    check_comparison_manifest,
+)
 from parcel_intel.domain.published_convergence import ConvergenceNotPublishableError
 from parcel_intel.domain.published_discrepancy import (
     INTERNAL_MISSING,
@@ -53,6 +67,7 @@ from parcel_intel.domain.published_discrepancy import (
     published_indicio_ids,
 )
 from parcel_intel.domain.published_legal_status import LegalStatusNotPublishableError
+from parcel_intel.ports.comparison_manifest_source import ComparisonManifestSource
 from parcel_intel.ports.discrepancy_report_source import DiscrepancyReportSource
 from parcel_intel.ports.errors import (
     ComparisonManifestFileError,
@@ -67,6 +82,7 @@ INDICIO_NO_MANIFEST = (
     f"sin manifiesto de imágenes de comparación; ejecuta {INDICIO_COMPARISON_COMMAND}"
 )
 _TABLE = "tabla de convergencia"
+_IMAGES = "imágenes de comparación"
 _LEGAL_STATUS = "estado jurídico"
 _INVALID_ROW = "fila no válida"
 _RERUN_SUFFIXES = ("ejecuta imagenes-comparacion", "ejecutar imagenes-comparacion")
@@ -94,12 +110,14 @@ class PublishDiscrepanciesUseCase:
         internal_reports: DiscrepancyReportSource,
         convergence: BuildConvergenceTablesUseCase,
         legal_statuses: BuildIndicioLegalStatusesUseCase,
+        comparisons: ComparisonManifestSource,
     ) -> None:
         self._reports = reports
         self._sink = sink
         self._internal_reports = internal_reports
         self._convergence = convergence
         self._legal_statuses = legal_statuses
+        self._comparisons = comparisons
 
     def execute(self, municipality_codes: Sequence[str]) -> DiscrepancyPublicationResult:
         publications: list[DiscrepancyLayerPublication] = []
@@ -131,6 +149,14 @@ class PublishDiscrepanciesUseCase:
                 (p.municipality_code, tuple(item.card.kind for item in p.content.items))
                 for p in publications
             ),
+            image_counts=tuple(
+                (
+                    p.municipality_code,
+                    sum(1 for item in p.content.items if item.images.window is not None),
+                    sum(1 for item in p.content.items if item.images.window is None),
+                )
+                for p in publications
+            ),
         )
 
     def _build(self, code: str) -> DiscrepancyLayerBuild:
@@ -158,6 +184,7 @@ class PublishDiscrepanciesUseCase:
         except NotPublishableReportError as error:
             raise _MunicipalityFailed(error.reason) from error  # sin «no publicable:»
         tables = self._tables(code, report, internal, dict(ids))
+        images, images_notes = self._images(code, report, internal, ids)
         try:
             statuses = self._legal_statuses.execute(
                 code, indicio_livestock_trail_ids(report, internal)
@@ -165,7 +192,9 @@ class PublishDiscrepanciesUseCase:
         except IndicioLegalStatusError as error:
             raise _MunicipalityFailed(f"{_LEGAL_STATUS}: {error.reason}") from error
         try:
-            return build_discrepancy_layer(report, tables, statuses)
+            return build_discrepancy_layer(
+                report, tables, statuses, images=images, images_notes=images_notes
+            )
         except NotPublishableReportError as error:
             raise _MunicipalityFailed(f"no publicable: {error.reason}") from error
         except NotRedistributableError as error:
@@ -211,6 +240,38 @@ class PublishDiscrepanciesUseCase:
                 raise _MunicipalityFailed(INDICIO_NO_MANIFEST)
             raise _MunicipalityFailed(f"indicio {public_id}: {_TABLE}: {_for_indicios(failure)}")
         return {r.stretch_id: r.table for r in result.results if r.table is not None}
+
+    def _images(
+        self,
+        code: str,
+        report: MunicipalDiscrepancyReport,
+        internal: MunicipalDiscrepancyReport,
+        ids: tuple[tuple[str, str], ...],
+    ) -> tuple[dict[str, IndicioImages], IndicioImagesNotes]:
+        """Imágenes «antes y ahora» de cada indicio, por `record_id`, y sus notas (#456).
+        Precondición: `check_internal_report` ya pasó."""
+        try:
+            manifest = self._comparisons.get_manifest(code)
+        except ComparisonManifestFileError as error:
+            raise _MunicipalityFailed(str(error)) from error  # la ruta, sin ids
+        if manifest is None:
+            raise _MunicipalityFailed(INDICIO_NO_MANIFEST)
+        try:
+            notes = check_comparison_manifest(manifest, code)
+        except ComparisonManifestNotUsableError as error:
+            raise _MunicipalityFailed(f"{_IMAGES}: {_for_indicios(error.reason)}") from error
+        stretches = indicio_stretches(report, internal)
+        images: dict[str, IndicioImages] = {}
+        for (record_id, public_id), stretch in zip(ids, stretches, strict=True):
+            try:
+                images[record_id] = build_indicio_images(
+                    image_axis(stretch.shape), manifest.stretch(record_id)
+                )
+            except ComparisonNotPublishableError as error:
+                raise _MunicipalityFailed(
+                    f"indicio {public_id}: {_IMAGES}: {_for_indicios(error.reason)}"
+                ) from error
+        return images, indicio_images_notes(notes)
 
 
 def _not_redistributable(error: NotRedistributableError) -> str:

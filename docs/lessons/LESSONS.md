@@ -1548,3 +1548,26 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: `crearGpx` y `crearGpxVia` comparten `comprobarFeature`, `comprobarProcedencia`, `comprobarFecha` y `ensamblar` en `site/gpx.js`: una validación nueva se añade ahí y vale para los dos. El orden de los trozos lo fija el controlador (`viaDeSeleccion`: municipios de `via.municipios`, luego `id`); `gpx.js` respeta el recibido y no une ni simplifica geometrías. Las procedencias de todos los municipios que aportan trozos se piden al abrir la ficha, no al pulsar; si falta una, no sale el botón de la vía.
   - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #456 — Imágenes «antes y ahora» en el fichero publicado de los indicios
+
+- **Lección**: en `publicar-discrepancias` la tabla de convergencia lee el manifiesto antes que cualquier paso posterior y ya rechaza una imagen con otro periodo, vuelo o atribución: un test de extremo a extremo con un manifiesto roto nunca llega al paso nuevo (sale con `tabla de convergencia: …`). Para probar los mensajes de un paso que relee la misma fuente, usa un doble que dé el manifiesto bueno en la primera lectura y el roto en la segunda, y deja otro test que fije el orden de los fallos.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: un intento que se corta con la PR en borrador puede dejar tests unitarios desfasados aunque los de aceptación pasen (aquí, el del sink seguía esperando la fecha de la evidencia sin la de las imágenes y la lista de propiedades sin la clave nueva). Al retomar una rama, pasa la suite entera (`uv run pytest`) antes de seguir, no solo `test_historia_<n>.py`.
+  - **Aplica a**: desarrollador.
+
+## [2026-12-01] Historia #457 — «Antes y ahora» en la ficha del indicio
+
+- **Lección**: el bloque `imagenes_comparacion` es una lista en los tramos a verificar (#172) y un objeto `{aviso, ventanas, no_disponible}` en los indicios (#456). El visor lo distingue por el tipo de capa y cada lector rechaza la forma del otro (`fichaComparacion` exige lista; `fichaImagenesIndicio` exige objeto): no unifiques los lectores, porque el del indicio es estricto (aviso literal de `config.textos.avisoImagenesLimitadas`, franjas `1956-1957`/`reciente`, servidores del IGN y la IDEM, atribución «Obra derivada de») y el del tramo es tolerante. Si cambia el aviso en el dominio (`INDICIO_IMAGES_WARNING`), hay que cambiarlo también en `site/config.js`: sin coincidencia exacta, el visor no pinta nada.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: el aviso va fuera del `<details>` de la sección (un `<p>` hermano antes del desplegable), porque dentro quedaría oculto con la sección cerrada.
+  - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #469 — Anchura legal publicada en `vias.json`
+
+- **Lección**: añadir a un fichero publicado un bloque con citas (fechas de las órdenes y de su descarga) rompe los tests ajenos que dicen «las únicas fechas del fichero son las de descarga» (`test_historia_404` CA8), además de la lista blanca de claves que ya preveía el diseño. Antes de añadir datos fechados a un fichero publicado, `grep -rn 'd{4}-' tests/acceptance/test_historia_<historia del fichero>.py` y quita el bloque nuevo antes de esa comprobación, en vez de relajarla.
+  - **Aplica a**: arquitecto (`Toca:`) | implementación.
+- **Lección**: para probar la última barrera de un sink cuando la entidad del dominio ya valida su texto en `__post_init__`, se fabrica la entidad con `object.__new__` y `object.__setattr__` (etiquetada «sintética») en lugar de relajar el dominio; y para las claves fuera de lista blanca se sustituye con `monkeypatch` la función del sink que serializa ese nivel.
+  - **Aplica a**: implementación (tests de barreras dobles dominio + sink).
+- **Lección**: en Actions, un `cat >> fichero <<'EOF'` con `{**x}` o `f"{...}"` dentro lo deniega el analizador («brace with quote character»). Para añadir un test largo a un fichero, `Edit` sobre su última línea.
+  - **Aplica a**: implementación.
