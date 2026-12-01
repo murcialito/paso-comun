@@ -92,6 +92,7 @@ from parcel_intel.adapters.network_priority_files import (
     JsonNetworkPriorityWriter,
 )
 from parcel_intel.adapters.parcel_strip_files import (
+    GeoJsonParcelStripCalibrationReader,
     GeoJsonParcelStripReader,
     GeoJsonParcelStripWriter,
 )
@@ -173,6 +174,7 @@ from parcel_intel.adapters.trail_layers.livestock_trail_pieces_reader import (
 )
 from parcel_intel.adapters.validation_cases.casos_json import parse_validation_cases
 from parcel_intel.adapters.validation_cases.congelacion import (
+    Congelado,
     ErrorCongelacion,
     calcular_huella,
     cargar_casos,
@@ -221,6 +223,10 @@ from parcel_intel.application.build_municipal_watercourse_easement_layers import
 from parcel_intel.application.build_trail_evidence import BuildTrailEvidenceUseCase
 from parcel_intel.application.cadastral_shapefile_report import (
     BuildCadastralShapefileReportUseCase,
+)
+from parcel_intel.application.calibrate_parcel_in_strip import (
+    CalibrateParcelInStripUseCase,
+    ParcelStripMeasurement,
 )
 from parcel_intel.application.compute_indicio_stretches import ComputeIndicioStretchesUseCase
 from parcel_intel.application.compute_inventory_connections import (
@@ -289,6 +295,7 @@ from parcel_intel.domain.candidate_evaluation import (
     CandidateEvaluationInputError,
     EvaluableCandidate,
     EvaluationResult,
+    ValidationCase,
 )
 from parcel_intel.domain.candidate_inventory import CandidateInventoryState
 from parcel_intel.domain.candidate_review import ReviewedCandidate
@@ -347,7 +354,15 @@ from parcel_intel.domain.municipal_road_layer import MunicipalRoadLayerBatch
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES, MunicipalBoundary
 from parcel_intel.domain.network_priority import describe_priority
 from parcel_intel.domain.parcel import Parcel
-from parcel_intel.domain.parcel_strip import MunicipalParcelStripReport
+from parcel_intel.domain.parcel_strip import (
+    HIGH_CONFIDENCE_FRACTION,
+    MEDIUM_CONFIDENCE_FRACTION,
+    MIN_PIECE_AREA_M2,
+    PARCEL_STRIP_THRESHOLD,
+    PARCEL_STRIP_TOLERANCE_M,
+    MunicipalParcelStripReport,
+)
+from parcel_intel.domain.parcel_strip_calibration import MunicipalCalibration
 from parcel_intel.domain.private_catalog import SOURCE_RE, PrivateCatalogError, SyncSummary
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.publication import NotRedistributableError
@@ -2524,16 +2539,19 @@ def _percent(entry: object) -> str:
     return "no calculable" if value is None else f"{value * 100:.1f} %"
 
 
-def _medir_candidatos(args: argparse.Namespace) -> int:
-    """Composition root de `medir-candidatos` (historia #111). Sin red ni LLM."""
-    casos_path: Path = args.casos
+def _load_validation_set(
+    casos_path: Path,
+) -> tuple[list[ValidationCase], str, Congelado | None, bool] | None:
+    """Casos, huella, última versión congelada y si la huella coincide (`medir-candidatos`
+    #111 y `calibrar-parcela-franja` #444). Avisa en stderr si no está congelado; con un
+    conjunto no válido imprime el error y devuelve `None`."""
     try:
         raw_cases = cargar_casos(casos_path)
         frozen_versions = versiones(casos_path.parent)
         cases = parse_validation_cases({"casos": raw_cases})
     except (ErrorCongelacion, ValueError, OSError) as error:
         print(f"ERROR en el conjunto de validación: {error}", file=sys.stderr)
-        return 1
+        return None
     sha256 = calcular_huella(casos_path)
     current = frozen_versions[-1] if frozen_versions else None
     frozen = current is not None and current.sha256 == sha256
@@ -2544,6 +2562,15 @@ def _medir_candidatos(args: argparse.Namespace) -> int:
             else f"la huella no coincide con la de {current.etiqueta}"
         )
         print(f"AVISO: conjunto no congelado: {reason}", file=sys.stderr)
+    return list(cases), sha256, current, frozen
+
+
+def _medir_candidatos(args: argparse.Namespace) -> int:
+    """Composition root de `medir-candidatos` (historia #111). Sin red ni LLM."""
+    loaded = _load_validation_set(args.casos)
+    if loaded is None:
+        return 1
+    cases, sha256, current, frozen = loaded
 
     reader = GeoJsonCutCandidateReader(args.entrada)
     candidates: list[EvaluableCandidate] = []
@@ -2595,6 +2622,134 @@ def _medir_candidatos(args: argparse.Namespace) -> int:
     print(
         f"Casos: {len(cases)}; evaluables: {len(result.evaluable_case_ids)}; "
         f"no evaluables: {no_eval['total']} {no_eval['por_motivo']}\n"
+        f"Cobertura: {_percent(report_data['cobertura'])} "
+        f"({len(result.flagged_case_ids)}/{len(result.evaluable_case_ids)} casos)\n"
+        f"Precisión (cota inferior): {_percent(report_data['precision'])} "
+        f"({result.hit_candidates}/{result.evaluable_candidates} candidatos)\n"
+        f"-> {args.salida}"
+    )
+    return 0
+
+
+def _histogram_text(histogram: tuple[int, ...]) -> str:
+    return " ".join(
+        f"[{k / 10:g},{(k + 1) / 10:g}{']' if k == 9 else ')'}={histogram[k]}" for k in range(10)
+    )
+
+
+def _calibration_entry(calibration: MunicipalCalibration) -> dict[str, object]:
+    """Solo agregados: recuentos e histogramas por décimas (lista blanca, CA1)."""
+    return {
+        "piezas": calibration.pieces,
+        "indicio": calibration.indicio,
+        "sin_indicio": calibration.sin_indicio,
+        "no_evaluable": calibration.no_evaluable,
+        "sin_datos": calibration.sin_datos,
+        "confianza": dict(calibration.confidence),
+        "histograma_nucleo_no_camino": list(calibration.core_histogram),
+        "histograma_no_camino": list(calibration.non_road_histogram),
+        "histograma_camino": list(calibration.road_histogram),
+        "histograma_parcela_otra": list(calibration.other_histogram),
+        "histograma_sin_parcela": list(calibration.unparcelled_histogram),
+    }
+
+
+def build_parcel_strip_measurement_report(
+    measurement: ParcelStripMeasurement,
+    *,
+    label: str | None,
+    sha256: str,
+    frozen: bool,
+    run_date: date,
+    total_cases: int,
+) -> dict[str, object]:
+    """Informe de `calibrar-parcela-franja` (historia #444): el de `medir-candidatos`
+    (mismo arnés, método propio) más la calibración. Solo agregados."""
+    report = build_measurement_report(
+        measurement.evaluation,
+        label=label,
+        sha256=sha256,
+        frozen=frozen,
+        run_date=run_date,
+        candidate_methods=[measurement.method],
+        total_cases=total_cases,
+    )
+    report["umbrales"] = {
+        "indicio": PARCEL_STRIP_THRESHOLD,
+        "confianza_media": MEDIUM_CONFIDENCE_FRACTION,
+        "confianza_alta": HIGH_CONFIDENCE_FRACTION,
+        "tolerancia_m": PARCEL_STRIP_TOLERANCE_M,
+        "area_minima_m2": MIN_PIECE_AREA_M2,
+        "validados": False,
+    }
+    report["calibracion"] = {
+        "total": _calibration_entry(measurement.total),
+        "municipios": {
+            m.municipality_code: (
+                _calibration_entry(m.calibration) if m.calibration is not None else m.status
+            )
+            for m in measurement.municipalities
+        },
+    }
+    if not frozen:
+        report["aviso"] = "conjunto no congelado: la huella no coincide con la vigente"
+    return report
+
+
+def _calibrar_parcela_franja(args: argparse.Namespace) -> int:
+    """Composition root de `calibrar-parcela-franja` (historia #444, ADR 0087). Sin red ni
+    LLM; solo lee ficheros internos y escribe un informe agregado interno."""
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    loaded = _load_validation_set(args.casos)
+    if loaded is None:
+        return 1
+    cases, sha256, current, frozen = loaded
+    try:
+        measurement = CalibrateParcelInStripUseCase(
+            GeoJsonParcelStripCalibrationReader(args.entrada)
+        ).execute(codes, cases, MATCH_CRITERION_V1)
+    except CandidateEvaluationInputError as error:
+        print(f"ERROR en la evaluación: {error}; no se ha escrito el informe.", file=sys.stderr)
+        return 1
+    for item in measurement.municipalities:
+        if item.status == "fallo":
+            print(f"FALLO {item.municipality_code}: fichero no válido", file=sys.stderr)
+        elif item.status == "sin_fichero":
+            print(f"{item.municipality_code}: sin fichero de la señal")
+        elif item.calibration is not None:
+            c = item.calibration
+            print(
+                f"{item.municipality_code}: {c.pieces} piezas (indicio={c.indicio}, "
+                f"sin_indicio={c.sin_indicio}, no_evaluable={c.no_evaluable}, "
+                f"sin_datos={c.sin_datos})\n"
+                f"  histograma núcleo: {_histogram_text(c.core_histogram)}\n"
+                f"  histograma no camino: {_histogram_text(c.non_road_histogram)}\n"
+                f"  histograma camino: {_histogram_text(c.road_histogram)}\n"
+                f"  histograma parcela otra: {_histogram_text(c.other_histogram)}\n"
+                f"  histograma sin parcela: {_histogram_text(c.unparcelled_histogram)}"
+            )
+    if measurement.failed:
+        print("No se ha escrito el informe.", file=sys.stderr)
+        return 1
+    report_data = build_parcel_strip_measurement_report(
+        measurement,
+        label=current.etiqueta if frozen and current is not None else None,
+        sha256=sha256,
+        frozen=frozen,
+        run_date=_today(),
+        total_cases=len(cases),
+    )
+    args.salida.parent.mkdir(parents=True, exist_ok=True)
+    args.salida.write_text(
+        json.dumps(report_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    result = measurement.evaluation
+    print(
+        f"Casos: {len(cases)}; evaluables: {len(result.evaluable_case_ids)}\n"
         f"Cobertura: {_percent(report_data['cobertura'])} "
         f"({len(result.flagged_case_ids)}/{len(result.evaluable_case_ids)} casos)\n"
         f"Precisión (cota inferior): {_percent(report_data['precision'])} "
@@ -4807,6 +4962,41 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Informe agregado en JSON (fichero de datos, no se publica)",
     )
     medir_parser.set_defaults(func=_medir_candidatos)
+
+    calibrar_parser = subparsers.add_parser(
+        "calibrar-parcela-franja",
+        help="Calibra y mide la señal «parcela en la franja»: histogramas por fracción y "
+        "cobertura y precisión (cota inferior) frente al conjunto de validación; interno",
+    )
+    calibrar_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    calibrar_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    calibrar_parser.add_argument(
+        "--casos",
+        type=Path,
+        default=Path("docs/validacion/casos.json"),
+        help="casos.json; los CONGELADO*.md se buscan en su directorio",
+    )
+    calibrar_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/parcela_franja/interno"),
+        help="Ficheros internos <codigo_ine>.geojson de `parcela-en-franja`",
+    )
+    calibrar_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/validacion/parcela_franja.json"),
+        help="Informe agregado en JSON (interno; no se publica ni pisa medicion.json)",
+    )
+    calibrar_parser.set_defaults(func=_calibrar_parcela_franja)
 
     publicar_parser = subparsers.add_parser(
         "publicar-capas",
