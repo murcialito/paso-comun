@@ -370,8 +370,26 @@ CHECK_PIXELS: tuple[tuple[str, float, float], ...] = (
 )
 CONTROL_NOISE_M = 0.4
 DISCARDED_SHIFT_M = 15.0
-# Desplazamientos de la comprobación de la unidad «fuera de umbral» (CA11): rmse 3,62 m > 3 m.
-CHECK_OFFSETS_M = {"K01": (3.0, 3.0), "K02": (-3.0, 3.0), "K03": (0.0, -1.0)}
+# Desplazamientos de la comprobación de la unidad «fuera de umbral» (CA11 de #384, CA13 de #437):
+# ~7,5 m, por encima del umbral de 6,5 m del «encaje aproximado» y por debajo del máximo de 9 m.
+CHECK_OFFSETS_M = {"K01": (5.3, 5.3), "K02": (-5.3, 5.3), "K03": (0.0, -7.5)}
+# Unidad «encaje aproximado» (historia #437): un punto de control más (P10, retenido), así que
+# 9 retenidos y 1 descartado en 4 cuadrantes; los objetivos de control llevan un error de lectura
+# determinista de 2-3,5 m y los de comprobación ~6 m. Las cifras se fijaron ejecutándolo: RMSE
+# 3,06 m, residuo máximo 4,43 m, RMSE LOO 4,74 m y comprobación 5,75 m (máximo 5,85 m).
+APPROX_EXTRA_CONTROL = ("P10", 2200.0, 700.0, "vertice_parcela")
+APPROX_CONTROL_OFFSETS_M = {
+    "P01": (3.0, -1.5),
+    "P02": (-2.5, -2.0),
+    "P03": (2.0, 2.5),
+    "P04": (-3.0, 1.0),
+    "P05": (2.5, 2.0),
+    "P06": (-1.5, -3.0),
+    "P07": (3.0, 0.5),
+    "P08": (-2.5, 2.0),
+    "P10": (-1.0, -3.0),
+}
+APPROX_CHECK_OFFSETS_M = {"K01": (4.5, -4.0), "K02": (-4.0, -4.5), "K03": (4.0, 4.5)}
 MARGIN_E = 467000.0  # una vertical rotulada en el borde superior (fila 0)
 MARGIN_N = 4437500.0  # una horizontal rotulada en el borde izquierdo (columna 0)
 
@@ -431,6 +449,8 @@ def _point_unit(
     *,
     margin_crs: str,
     check_offsets: dict[str, tuple[float, float]] | None = None,
+    control_offsets: dict[str, tuple[float, float]] | None = None,
+    extra_controls: tuple[tuple[str, float, float, str], ...] = (),
 ) -> dict[str, bytes]:
     data = truth["hojas"][sheet]
     affine = data["afin_pixel_a_ed50"]
@@ -458,11 +478,14 @@ def _point_unit(
     controls = [
         "punto_id,col,row,x_25830,y_25830,fuente_coordenada,detalle,estado,motivo_descarte"
     ]
-    for k, (point_id, col, row, detail) in enumerate(CONTROL_PIXELS):
+    for k, (point_id, col, row, detail) in enumerate(CONTROL_PIXELS + extra_controls):
         x, y = _etrs89(transformer, affine, col, row)
         angle = 2.1 * (k + 1)
         x += CONTROL_NOISE_M * math.cos(angle)
         y += CONTROL_NOISE_M * math.sin(angle)
+        dx, dy = (control_offsets or {}).get(point_id, (0.0, 0.0))
+        x += dx
+        y += dy
         if point_id == "P09":
             x += DISCARDED_SHIFT_M
             state = "descartado,dudoso_en_pnoa"
@@ -486,10 +509,12 @@ def _point_unit(
 
 
 def write_point_units(root: Path = HERE / "curated") -> list[str]:
-    """Escribe las tres unidades por puntos (#384) bajo `root` y devuelve sus `unit_id`:
+    """Escribe las unidades por puntos (#384 y #437) bajo `root` y devuelve sus `unit_id`:
     - `99999-2R-PUNTOS` (giro leve): aceptable, margen en ED50 (`confirmada`);
     - `99999-2R-PUNTOS_MARGEN25830` (recta): margen generado en EPSG:25830 (`contradicha`);
-    - `99999-2R-PUNTOS_COMPROBACION` (recta): comprobación fuera de umbral (CA11)."""
+    - `99999-2R-PUNTOS_COMPROBACION` (recta): comprobación fuera de umbral (CA11, CA13 de #437);
+    - `99999-2R-PUNTOS_APROX` (giro leve): errores de lectura de 3-5 m, aceptable solo como
+      «encaje aproximado» (#437)."""
     truth = json.loads((HERE / "verdad.json").read_text(encoding="utf-8"))
     units = {
         "": _point_unit("", "giro_leve", truth, margin_crs="EPSG:23030"),
@@ -500,6 +525,15 @@ def write_point_units(root: Path = HERE / "curated") -> list[str]:
             truth,
             margin_crs="EPSG:23030",
             check_offsets=CHECK_OFFSETS_M,
+        ),
+        "_APROX": _point_unit(
+            "_APROX",
+            "giro_leve",
+            truth,
+            margin_crs="EPSG:23030",
+            check_offsets=APPROX_CHECK_OFFSETS_M,
+            control_offsets=APPROX_CONTROL_OFFSETS_M,
+            extra_controls=(APPROX_EXTRA_CONTROL,),
         ),
     }
     written = []

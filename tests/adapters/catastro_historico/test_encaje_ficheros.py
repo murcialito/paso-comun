@@ -189,7 +189,10 @@ def test_escribe_el_informe_de_forma_atomica_y_determinista(curated: Path, tmp_p
     raw = written.read_bytes()
     assert raw.endswith(b"\n") and len(raw) < MAX_BYTES
     document = json.loads(raw)
-    assert document["formato"] == "encaje_hoja_renovacion@1"
+    assert document["formato"] == "encaje_hoja_renovacion@2"  # historia #437
+    assert document["exactitud"]["clase"] == "precisa"
+    assert document["exactitud"]["perfil"] == "precisa@1"
+    assert document["exactitud"]["rmse_loo_m"] == round(report.fit.loo_rmse_m, 4)
     assert document["procedencia"]["publicable"] is False
     assert document["periodo"] == [1994, 2005]
     assert document["aprobacion"] == "pendiente"
