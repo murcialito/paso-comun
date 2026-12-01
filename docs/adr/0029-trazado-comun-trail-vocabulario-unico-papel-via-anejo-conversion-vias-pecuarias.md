@@ -40,3 +40,7 @@ Las vías pecuarias de IDEM traen en la misma capa vías (`Cañada`, `Cordel`, `
 - #23/#36 convierten cada pieza recortada con `replace(livestock_trail_to_trail(piece.source), geometry=…, municipality_code=…)`. La clave única de un trazado es `(source, municipality_code, identifier)`.
 - Un `DS_TIPO` nuevo, al ampliar el ámbito, detiene el lote con un error explícito; se añade a la tabla junto con la fixture que lo muestra.
 - Coste: ninguno. Solo stdlib, sin red ni almacenamiento.
+
+## Enmienda (historia #477, 2026-12-01): `Colada-Abrevadero` es `via`
+
+La tabla pasa a 9 valores: `Colada-Abrevadero` → `via`. Por qué: las dos piezas reales (`2813203` «Colada y Abrevadero de la Raya de Chinchón» y `2813204` «Colada y Abrevadero de la Barranca», de 28132, en la fixture de Chinchón) son franjas lineales de 4-6 m de anchura media y de 0,9 a 8 km de largo, y su nombre es «Colada y Abrevadero de…». Los anejos reales (`Abrevadero`, `Descansadero`…) son polígonos pequeños y compactos. Es una lectura de la geometría y del nombre, no de una norma. Como `anejo` quedarían sin eje y sin indicios. La tabla sigue cerrada: un valor nuevo sigue deteniendo el lote. Sin dato curado en 28132 (fuera del ámbito), la anchura legal y el estado jurídico de estas piezas salen «sin dato» y no fallan.

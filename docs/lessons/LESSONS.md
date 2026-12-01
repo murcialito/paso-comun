@@ -1564,3 +1564,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (tests de barreras dobles dominio + sink).
 - **Lección**: en Actions, un `cat >> fichero <<'EOF'` con `{**x}` o `f"{...}"` dentro lo deniega el analizador («brace with quote character»). Para añadir un test largo a un fichero, `Edit` sobre su última línea.
   - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #477 — `Colada-Abrevadero` entra en la tabla de papeles
+
+- **Lección**: un tipo de ejemplo «desconocido» en un test no debe ser un valor real de la fuente: acaba entrando en la tabla y rompe tests ajenos (aquí 8 ficheros). Usa un valor sintético inexistente (`Tipo-Inventado`) para probar la tabla cerrada.
+  - **Aplica a**: implementación.
+- **Lección**: una pieza de la fixture cruda puede no estar en la capa recortada: `2813204` está en el XML de Chinchón pero fuera del término, y solo `2813203` sobrevive al recorte. Para convertir todas las piezas hay que parsear la fixture cruda, no la capa.
+  - **Aplica a**: implementación.

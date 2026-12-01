@@ -23,15 +23,19 @@ LIVESTOCK_TRAIL_TYPE_ROLE: Mapping[str, TrailRole] = MappingProxyType(
         "Descansadero": "anejo",
         "Descansadero-Abrevadero": "anejo",
         "Abrevadero-Descansadero": "anejo",
+        "Colada-Abrevadero": "via",
     }
 )
-"""Los 8 valores reales de `DS_TIPO` observados (REGISTRY.md, hallazgo 1).
+"""Los 9 valores reales de `DS_TIPO` observados (REGISTRY.md, hallazgo 1).
 Tabla cerrada: un valor nuevo detiene el lote (ADR 0029) y se añade aquí
 junto con la fixture que lo muestra. `Abrevadero-Descansadero` (historia #283,
 ADR 0073) es el mismo elemento que `Descansadero-Abrevadero` con las palabras al
 revés; lo muestran los 4 anejos de Chinchón en
 `tests/fixtures/livestock_trails/wfs_getfeature_bbox_municipio_28052.xml`.
-`Colada-Abrevadero` (solo en 28132, fuera del ámbito) no entra."""
+`Colada-Abrevadero` (historia #477, enmienda del ADR 0029) entra como `via`: las dos piezas
+reales (2813203 y 2813204, de 28132, en la capa de Chinchón) son franjas lineales de 4-6 m de
+anchura media y 0,9-8 km de largo, y se llaman «Colada y Abrevadero de…». Es una lectura de la
+geometría y del nombre, no de una norma."""
 
 
 @dataclass(frozen=True)
