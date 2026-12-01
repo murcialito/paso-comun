@@ -4970,6 +4970,35 @@ test("H412 unidad: indicios y tramos usan solo su ficha; capas fuera de la lista
   codigo412(() => generar412({ ...indicio, properties: { ...indicio.properties, confianza: "x" } }, { capaId: "discrepancias" }));
 });
 
+test("H456 CA8: el GPX de un indicio admite imagenes_comparacion y estado_juridico y no los exporta", () => {
+  const base = {
+    type: "Feature",
+    id: "4bb7d47423d242f7",
+    properties: { etiqueta: "Trazado en una fuente y no en otra", texto: "Texto.", aviso: "Esto no es un dictamen.", confianza: "alta", criterio: "c", descripcion_criterio: "d", evidencia: [{ fuente: "idem", url: "https://x.test/?bbox=1" }], tipo: "t" },
+    geometry: LINEA_412,
+  };
+  const bloque = {
+    aviso: "Imágenes limitadas: este indicio no ha sido revisado por una persona.",
+    ventanas: [
+      {
+        ancho_px: 448,
+        alto_px: 448,
+        trazo_px: [[[10.5, 20.5], [30.5, 40.5]]],
+        imagenes: [{ url: "https://www.ign.es/wms/pnoa-historico?LAYERS=AMS_1956-1957", franja: "1956-1957", periodo: "1956-1957", resolucion_m: 0.5, atribucion: "Obra derivada de Orto-AMS MARCA456", texto_alternativo: "Ortofoto de 1956-1957 con el indicio marcado" }],
+        omitidas: [{ franja: "reciente", texto: "sin cobertura de ese vuelo" }],
+      },
+    ],
+    no_disponible: null,
+  };
+  const con = { ...base, properties: { ...base.properties, imagenes_comparacion: bloque, estado_juridico: [{ via: "v", estado: "sin_datos", texto: "MARCA456 estado", actos: [] }] } };
+  const sin = generar412(base, { capaId: "discrepancias" });
+  const conBloque = generar412(con, { capaId: "discrepancias" });
+  assert.equal(conBloque.xml, sin.xml);
+  for (const marca of ["MARCA456", "pnoa-historico", "Imágenes limitadas", "trazo_px"]) {
+    assert.ok(!conBloque.xml.includes(marca), marca);
+  }
+});
+
 // --- Historia #410: aviso de seguridad y respeto del modo recorrer ------------------------
 const avisoMod = await importar("recorrer-aviso.js");
 const { crearAvisoRecorrer, AVISO_RECORRER_TEXTOS, AVISO_RECORRER_ROTULOS, CLAVE_VISTO } = avisoMod;

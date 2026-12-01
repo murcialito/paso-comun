@@ -17,7 +17,16 @@ const FICHA = ["etiqueta", "texto", "aviso", "confianza", "evidencia", "aviso_om
 export const PROPIEDADES_PERMITIDAS = Object.freeze({
   vias_pecuarias: Object.freeze(["nombre", "tipo", "fecha_dato", "procedencia"]),
   camino_actual: Object.freeze(["nombre", "tipo", "fecha_dato", "procedencia"]),
-  discrepancias: Object.freeze([...FICHA, "criterio", "descripcion_criterio", "tipo", "convergencia"]),
+  // `estado_juridico` (#399) e `imagenes_comparacion` (#456) se admiten y no se exportan.
+  discrepancias: Object.freeze([
+    ...FICHA,
+    "criterio",
+    "descripcion_criterio",
+    "tipo",
+    "convergencia",
+    "estado_juridico",
+    "imagenes_comparacion",
+  ]),
   candidatos: Object.freeze([
     ...FICHA,
     "imagenes_comparacion",

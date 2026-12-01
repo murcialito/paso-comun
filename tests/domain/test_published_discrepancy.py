@@ -40,7 +40,7 @@ from parcel_intel.domain.published_discrepancy import (
 )
 from parcel_intel.domain.trail import SourceKind
 from tests import indicio_comparison_support as support
-from tests.convergence_support import indicio_tables
+from tests.convergence_support import indicio_images, indicio_tables
 
 LINE = MultiLineGeometry(lines=(((465000.0, 4440000.0), (465200.0, 4440000.0)),), srid=25830)
 
@@ -99,8 +99,12 @@ def _report(*records: DiscrepancyRecord, **changes: object) -> MunicipalDiscrepa
 
 
 def _build(report: MunicipalDiscrepancyReport) -> DiscrepancyLayerBuild:
-    """`build_discrepancy_layer` con la tabla de convergencia de cada indicio (#316)."""
-    return build_discrepancy_layer(report, indicio_tables(report))
+    """`build_discrepancy_layer` con la tabla de convergencia (#316) y las imágenes (#456)
+    de cada indicio."""
+    images, notes = indicio_images(report)
+    return build_discrepancy_layer(
+        report, indicio_tables(report), images=images, images_notes=notes
+    )
 
 
 # --- Patrones de última barrera ---------------------------------------------------------
@@ -299,7 +303,8 @@ def _internal_pair() -> tuple[MunicipalDiscrepancyReport, MunicipalDiscrepancyRe
 def test_cada_indicio_lleva_su_tabla_y_la_publicacion_sus_notas() -> None:
     report, _ = _internal_pair()
     tables = indicio_tables(report)
-    build = build_discrepancy_layer(report, tables)
+    images, notes = indicio_images(report)
+    build = build_discrepancy_layer(report, tables, images=images, images_notes=notes)
     assert build.publication is not None
     items = build.publication.content.items
     ids = published_indicio_ids(report)
@@ -329,8 +334,9 @@ def test_falta_la_tabla_de_un_indicio() -> None:
     tables = indicio_tables(report)
     (record_id, public_id), _ = published_indicio_ids(report)
     del tables[record_id]
+    images, notes = indicio_images(report)
     with pytest.raises(NotPublishableReportError) as error:
-        build_discrepancy_layer(report, tables)
+        build_discrepancy_layer(report, tables, images=images, images_notes=notes)
     assert error.value.reason == f"indicio {public_id}: {NO_CONVERGENCE_TABLE}"
     assert record_id not in error.value.reason
 

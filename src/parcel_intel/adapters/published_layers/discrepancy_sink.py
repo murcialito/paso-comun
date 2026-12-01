@@ -4,20 +4,34 @@
 Mismo formato que las capas de trazados (ADR 0036): GeoJSON RFC 7946 en EPSG:4326,
 compacto y determinista, con su `.procedencia.json`, e índice regenerado entero. Lista
 blanca cerrada: de cada indicio solo salen la zona, la ficha pública de #16, su tabla de
-convergencia de fuentes (`convergencia`, #316) y, si toca vías pecuarias, su estado
-jurídico (`estado_juridico`, #399; con su bloque en el `.procedencia.json`). Sin
+convergencia de fuentes (`convergencia`, #316), sus imágenes «antes y ahora»
+(`imagenes_comparacion`, #456, ADR 0092: un objeto con el aviso aprobado, cero o una ventana
+con la forma de los tramos a verificar y «Imagen no disponible» si no hay ventana; con su
+bloque `comparacion` en la colección y `imagenes_comparacion` en el `.procedencia.json`) y,
+si toca vías pecuarias, su estado jurídico (`estado_juridico`, #399; con su bloque en el
+`.procedencia.json`). Ninguna imagen se aloja en el sitio: son enlaces al WMS. Sin
 simplificación (las zonas son trozos de trazados ya publicados). Todo o nada, y nunca
 borra lo publicado. Un fichero por encima del umbral de peso no se escribe (ADR 0057 §8).
 Última barrera: si algún texto del fichero, su `.procedencia.json`, el índice o su
 procedencia casa con la forma de una referencia catastral o de un localizador de parcela,
 o lleva una palabra vetada, no se escribe nada; antes, cada tabla pasa
-`check_published_convergence` y cada estado jurídico `check_published_legal_status`.
+`check_published_convergence`, cada bloque de imágenes `check_indicio_images` y la lista
+cerrada de sus claves, y cada estado jurídico `check_published_legal_status`.
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from parcel_intel.adapters.published_layers.comparison import (
+    IMAGE_KEYS,
+    OMISSION_KEYS,
+    OPTIONAL_IMAGE_KEYS,
+    WINDOW_KEYS,
+    image_sources,
+    server_of,
+    window_document,
+)
 from parcel_intel.adapters.published_layers.convergence import (
     convergence_document,
     convergence_sidecar,
@@ -44,8 +58,18 @@ from parcel_intel.adapters.published_layers.legal_status import (
 )
 from parcel_intel.adapters.published_layers.projection import DECIMALS, SOURCE_CRS, TARGET_CRS
 from parcel_intel.adapters.road_layer_files.common import write_atomic
+from parcel_intel.domain.indicio_images import (
+    INDICIO_IMAGE_SLOTS,
+    IndicioImages,
+    IndicioImagesNotes,
+    check_indicio_images,
+)
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.public_card import WARNING, PublicSource, banned_words_in
+from parcel_intel.domain.published_comparison import (
+    ComparisonNotPublishableError,
+    PublishedImage,
+)
 from parcel_intel.domain.published_convergence import (
     ConvergenceNotPublishableError,
     check_published_convergence,
@@ -86,6 +110,42 @@ def evidence_document(source: PublicSource) -> dict[str, object]:
     }
 
 
+IMAGES_BLOCK_KEYS = ("aviso", "ventanas", "no_disponible")
+"""Lista cerrada del bloque `imagenes_comparacion` de un indicio (ADR 0092 §3)."""
+_INVALID_KEYS = "claves fuera de la lista cerrada"
+_INVALID_SLOT = "franja fuera de las dos épocas"
+
+
+def indicio_images_document(images: IndicioImages) -> dict[str, object]:
+    return {
+        "aviso": images.warning,
+        "ventanas": [window_document(images.window)] if images.window is not None else [],
+        "no_disponible": images.not_available,
+    }
+
+
+def _check_images_document(document: dict[str, object]) -> None:
+    """Última barrera del bloque publicado: claves cerradas y solo las dos franjas. Lanza
+    `ValueError` con un motivo fijo."""
+    if set(document) != set(IMAGES_BLOCK_KEYS):
+        raise ValueError(_INVALID_KEYS)
+    windows = document["ventanas"]
+    assert isinstance(windows, list)
+    for window in windows:
+        if set(window) != set(WINDOW_KEYS):
+            raise ValueError(_INVALID_KEYS)
+        for image in window["imagenes"]:
+            if not set(IMAGE_KEYS) <= set(image) <= set(IMAGE_KEYS + OPTIONAL_IMAGE_KEYS):
+                raise ValueError(_INVALID_KEYS)
+            if image["franja"] not in INDICIO_IMAGE_SLOTS:
+                raise ValueError(_INVALID_SLOT)
+        for omitted in window["omitidas"]:
+            if set(omitted) != set(OMISSION_KEYS):
+                raise ValueError(_INVALID_KEYS)
+            if omitted["franja"] not in INDICIO_IMAGE_SLOTS:
+                raise ValueError(_INVALID_SLOT)
+
+
 def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
     card = item.card
     properties: dict[str, object] = {
@@ -99,6 +159,7 @@ def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
         "descripcion_criterio": card.criterion_description,
         "aviso_omision": card.omission_notice,
         "convergencia": convergence_document(item.convergence),
+        "imagenes_comparacion": indicio_images_document(item.images),
     }
     if item.legal_status:  # solo si el indicio toca vías pecuarias (#399)
         properties["estado_juridico"] = legal_status_document(item.legal_status)
@@ -114,30 +175,65 @@ def _sources(publication: DiscrepancyLayerPublication) -> list[PublicSource]:
     return [source for item in publication.content.items for source in item.card.sources]
 
 
+def _published_images(publication: DiscrepancyLayerPublication) -> list[PublishedImage]:
+    return [image for item in publication.content.items for image in item.images.images()]
+
+
 def layer_provenance(publication: DiscrepancyLayerPublication, repository_url: str) -> Provenance:
     """Procedencia de la capa publicada: Parcel Intel, CC BY 4.0 (ADR 0035 §2), con la
-    fecha de descarga más reciente de la evidencia citada."""
+    fecha de descarga más reciente de la evidencia citada y de las imágenes publicadas."""
     sources = _sources(publication)
     if not sources:
         raise PublishedLayerError(
             f"{DISCREPANCY_LAYER_ID}/{publication.municipality_code}: indicios sin evidencia"
         )
+    dates = [source.retrieved_at for source in sources]
+    dates += [image.retrieved_at for image in _published_images(publication)]
     return Provenance(
         source=DISCREPANCY_LAYER_SOURCE,
         url=repository_url,
-        retrieved_at=max(source.retrieved_at for source in sources),
+        retrieved_at=max(dates),
         license=DISCREPANCY_LAYER_LICENSE,
         redistribution=Redistribution.PUBLIC,
     )
 
 
 def _attributions(publication: DiscrepancyLayerPublication) -> list[str]:
-    """Las de las fichas y las de las filas de la tabla de convergencia (todas de la lista
-    cerrada `ROW_ATTRIBUTIONS`), ordenadas y sin repetir."""
+    """Las de las fichas, las de las filas de la tabla de convergencia (todas de la lista
+    cerrada `ROW_ATTRIBUTIONS`) y las de las imágenes publicadas (#456), ordenadas y sin
+    repetir."""
     found = {source.attribution for source in _sources(publication) if source.attribution}
     for _, attributions, _ in publication.convergence_notes.sources:
         found.update(attributions)
+    found |= {image.attribution for image in _published_images(publication)}
     return sorted(found)
+
+
+def _comparison_notes(notes: IndicioImagesNotes) -> dict[str, object]:
+    """Bloque `comparacion` de la colección (#456): sin huecos, que con dos épocas los
+    explica el aviso."""
+    return {
+        "politica": notes.policy,
+        "seleccion": notes.selection,
+        "servidas_por": notes.served_by,
+        "no_disponible": notes.not_available,
+    }
+
+
+def _images_sidecar(publication: DiscrepancyLayerPublication) -> dict[str, object]:
+    notes = publication.images_notes
+    images = _published_images(publication)
+    return {
+        "seleccion": notes.selection,
+        "criterio": notes.criterion,
+        "franjas": list(notes.slots),
+        "periodos": list(notes.periods),
+        "politica": notes.policy,
+        "aviso": notes.warning,
+        "servidores": sorted({server_of(image.url) for image in images}),
+        "alojadas_en_el_sitio": False,
+        "atribucion": sorted({image.attribution for image in images}),
+    }
 
 
 def layer_document(
@@ -151,6 +247,7 @@ def layer_document(
             "nombre_municipio": publication.municipality_name,
             "criterio": _criterion_label(publication.criterion_id),
             "aviso": WARNING,
+            "comparacion": _comparison_notes(publication.images_notes),
             "atribucion": _attributions(publication),
             "procedencia": provenance_document(provenance),
         },
@@ -181,7 +278,9 @@ def sidecar_document(
                 "atribucion": attribution,
             }
             for origin, url, retrieved_at, license, attribution in sorted(sources)
-        ],
+        ]
+        + image_sources(_published_images(publication)),
+        "imagenes_comparacion": _images_sidecar(publication),
         "convergencia": convergence_sidecar(publication.convergence_notes),
         "transformacion": {
             "crs_origen": SOURCE_CRS,
@@ -276,6 +375,15 @@ class GeoJsonPublishedDiscrepancySink:
                 raise PublishedLayerError(
                     f"{label}: tabla de convergencia: {error.reason}"
                 ) from error
+            try:
+                check_indicio_images(item.images)
+                _check_images_document(indicio_images_document(item.images))
+            except ComparisonNotPublishableError as error:
+                raise PublishedLayerError(
+                    f"{label}: imágenes de comparación: {error.reason}"
+                ) from error
+            except ValueError as error:
+                raise PublishedLayerError(f"{label}: imágenes de comparación: {error}") from error
             for status in item.legal_status:
                 try:
                     check_published_legal_status(status)

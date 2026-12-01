@@ -1541,3 +1541,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: `crearGpx` y `crearGpxVia` comparten `comprobarFeature`, `comprobarProcedencia`, `comprobarFecha` y `ensamblar` en `site/gpx.js`: una validación nueva se añade ahí y vale para los dos. El orden de los trozos lo fija el controlador (`viaDeSeleccion`: municipios de `via.municipios`, luego `id`); `gpx.js` respeta el recibido y no une ni simplifica geometrías. Las procedencias de todos los municipios que aportan trozos se piden al abrir la ficha, no al pulsar; si falta una, no sale el botón de la vía.
   - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #456 — Imágenes «antes y ahora» en el fichero publicado de los indicios
+
+- **Lección**: en `publicar-discrepancias` la tabla de convergencia lee el manifiesto antes que cualquier paso posterior y ya rechaza una imagen con otro periodo, vuelo o atribución: un test de extremo a extremo con un manifiesto roto nunca llega al paso nuevo (sale con `tabla de convergencia: …`). Para probar los mensajes de un paso que relee la misma fuente, usa un doble que dé el manifiesto bueno en la primera lectura y el roto en la segunda, y deja otro test que fije el orden de los fallos.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: un intento que se corta con la PR en borrador puede dejar tests unitarios desfasados aunque los de aceptación pasen (aquí, el del sink seguía esperando la fecha de la evidencia sin la de las imágenes y la lista de propiedades sin la clave nueva). Al retomar una rama, pasa la suite entera (`uv run pytest`) antes de seguir, no solo `test_historia_<n>.py`.
+  - **Aplica a**: desarrollador.
