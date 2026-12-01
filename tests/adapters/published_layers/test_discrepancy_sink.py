@@ -249,7 +249,7 @@ def test_tabla_no_validada_no_escribe_nada(tmp_path: Path) -> None:
 
 
 def _with_images(
-    publication: DiscrepancyLayerPublication, images: object
+    publication: DiscrepancyLayerPublication, images: IndicioImages
 ) -> DiscrepancyLayerPublication:
     (item,) = publication.content.items
     content = dataclasses.replace(
@@ -298,7 +298,9 @@ def test_indicio_demasiado_largo_publica_el_bloque_sin_ventanas(tmp_path: Path) 
     too_long = IndicioImages(None, INDICIO_IMAGES_WARNING, NOT_AVAILABLE_TEXT)
     GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish([_with_images(publication, too_long)])
     document = _load(tmp_path / "discrepancias" / "28043.geojson")
-    (feature,) = document["features"]  # type: ignore[misc]
+    features = document["features"]
+    assert isinstance(features, list)
+    (feature,) = features
     assert feature["properties"]["imagenes_comparacion"] == {
         "aviso": INDICIO_IMAGES_WARNING,
         "ventanas": [],

@@ -116,9 +116,10 @@ def test_el_aviso_es_el_aprobado_y_su_huella_coincide() -> None:
         "el terreno; no prueban nada."
     )
     assert indicio_images_text_fingerprint() == f"INDICIO_IMAGES_WARNING|{INDICIO_IMAGES_WARNING}"
-    assert compute_indicio_images_text_hash() == hashlib.sha256(
-        indicio_images_text_fingerprint().encode("utf-8")
-    ).hexdigest()
+    assert (
+        compute_indicio_images_text_hash()
+        == hashlib.sha256(indicio_images_text_fingerprint().encode("utf-8")).hexdigest()
+    )
     assert INDICIO_IMAGES_TEXT_VALIDATION.text_hash == compute_indicio_images_text_hash()
     assert indicio_images_texts_approved()
     assert "issues/447#issuecomment-" in INDICIO_IMAGES_TEXT_VALIDATION.validation_url
@@ -259,8 +260,7 @@ def test_imagen_con_otra_atribucion_en_cualquier_ventana_hace_fallar() -> None:
     comparison = comparison_for(LONG)
     last = comparison.windows[-1]
     images = tuple(
-        dataclasses.replace(i, attribution="x") if i.slot == "2006-2011" else i
-        for i in last.images
+        dataclasses.replace(i, attribution="x") if i.slot == "2006-2011" else i for i in last.images
     )
     windows = (*comparison.windows[:-1], dataclasses.replace(last, images=images))
     with pytest.raises(ComparisonNotPublishableError) as error:

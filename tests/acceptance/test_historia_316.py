@@ -808,13 +808,14 @@ def test_ca10_los_tests_de_otras_historias_usan_los_productores_reales() -> None
         source = (acceptance / f"test_historia_{story}.py").read_text(encoding="utf-8")
         assert "work=tmp_path" in source, story
     # Sin relajar: la lista blanca de la feature de #94 solo gana `convergencia` (y, desde
-    # #399, `estado_juridico`).
+    # #399, `estado_juridico`, y desde #456, `imagenes_comparacion`).
     source_94 = (acceptance / "test_historia_94.py").read_text(encoding="utf-8")
     keys_94 = source_94.split("FEATURE_KEYS = {")[1].split("}")[0]
     assert '"convergencia",  # #316' in keys_94
     assert set(re.findall(r'"([a-z_]+)"', keys_94)) == FEATURE_KEYS_BEFORE | {
         "convergencia",
         "estado_juridico",
+        "imagenes_comparacion",
     }
 
 

@@ -201,6 +201,13 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # sin record_id, trail_id ni valores curados): capa ausente, no válida, que no casa con el informe o anterior a #399 (`regenera con vias-pecuarias-municipios
 # --sin-red`), un dato curado no válido (también el de un vecino), un conflicto de tramo, un DS_TIPO desconocido o un estado sin texto aprobado. Orden:
 # `vias-pecuarias-municipios --sin-red` → `discrepancias` → `imagenes-comparacion-indicios` → `publicar-discrepancias`.
+# Imágenes «antes y ahora» (historia #456, ADR 0092): del MISMO manifiesto de indicios, cada indicio lleva `imagenes_comparacion` = {aviso, ventanas, no_disponible}:
+# UNA ventana (la de mayor longitud del trazo recortado a ella, prefiriendo las que tienen las dos épocas; empate, la primera del manifiesto) con DOS épocas
+# (franjas 1956-1957 y reciente, enlaces al WMS con la forma de los candidatos; la que falte, «sin cobertura de ese vuelo») y el aviso aprobado INDICIO_IMAGES_WARNING
+# (huella INDICIO_IMAGES_TEXT_VALIDATION; sin visto bueno no se publica). Un tramo demasiado largo sale sin ventana y con «Imagen no disponible». La colección lleva
+# `comparacion` y el .procedencia.json el bloque `imagenes_comparacion` y una fuente por vuelo; ninguna imagen se aloja en site/. Cualquier imagen mala en cualquier
+# ventana del indicio falla el municipio (`ERROR <ine>: indicio <public_id>: imágenes de comparación: <motivo>`). La línea de resumen añade `N con imágenes, M sin
+# imágenes (tramo demasiado largo)`. El kit, QField y site/gpx.js admiten el bloque y no lo exportan.
 uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 

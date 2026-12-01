@@ -503,12 +503,9 @@ def test_imagen_fuera_de_la_lista_blanca_falla_el_municipio() -> None:
     (comparison,) = good.stretches
     (window,) = comparison.windows
     images = tuple(
-        dataclasses.replace(i, period="1960") if i.slot == "1956-1957" else i
-        for i in window.images
+        dataclasses.replace(i, period="1960") if i.slot == "1956-1957" else i for i in window.images
     )
-    broken = dataclasses.replace(
-        comparison, windows=(dataclasses.replace(window, images=images),)
-    )
+    broken = dataclasses.replace(comparison, windows=(dataclasses.replace(window, images=images),))
     ((_, public_a),) = published_indicio_ids(publishable)
     # Orden de los fallos: la tabla lee antes el manifiesto y su mensaje no cambia.
     setup = _Setup([(publishable, internal)], comparisons=FakeComparisons(manifest(broken)))
