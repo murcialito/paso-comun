@@ -1506,3 +1506,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto | implementación (cualquier capa de planeamiento que se publique).
 - **Lección**: los nombres de municipio no se deducen del código: 28170 es Villaconejos y 28180 Villarejo de Salvanés. Se leen de `DS_MUNICIPIO` de la propia capa.
   - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #467 — Lectura por tramo de las señales de parcela en la franja
+
+- **Lección**: el número de ADR libre se decide al crear el fichero (`ls docs/adr` y `gh pr diff <n> --name-only` de las PR abiertas): el diseño decía «el siguiente» y #465 ya traía el 0089, así que este es el 0090. Reincidencia de la de #443.
+  - **Aplica a**: desarrollador.
+- **Lección**: `uv run ruff format src` reformatea ficheros ajenos a la historia (16 en este repo). Pasa `ruff format` solo por los ficheros que has tocado, o revierte los demás con `git checkout` antes del commit.
+  - **Aplica a**: implementación.
+- **Lección**: un fichero de señal que lista «todas las piezas» (#443) y uno que lista «solo indicios» (#241) no son iguales ante una pieza ausente: en el primero es un desajuste (el fichero es de otra capa) y en el segundo es «no es indicio». Va en el contrato (`lists_all_pieces`), no en un `if` por fuente.
+  - **Aplica a**: arquitecto | implementación.
+- **Lección**: la capa de Chinchón trae un `DS_TIPO` (`Colada-Abrevadero`) fuera de la tabla cerrada; un test que calcule el papel de todas las piezas de las fixtures reales debe tolerarlo (como #399 fuera del ámbito), o fallará en ese municipio.
+  - **Aplica a**: implementación.

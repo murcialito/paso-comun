@@ -1,3 +1,6 @@
+from parcel_intel.adapters.strip_occupation_files.geojson_reader import (
+    GeoJsonStripOccupationReader,
+)
 from parcel_intel.adapters.strip_occupation_files.geojson_writer import (
     GeoJsonStripOccupationWriter,
     StripOccupationFileError,
@@ -9,6 +12,7 @@ from parcel_intel.adapters.strip_occupation_files.models import (
 )
 
 __all__ = [
+    "GeoJsonStripOccupationReader",
     "GeoJsonStripOccupationWriter",
     "OccupationFileModel",
     "StripOccupationFileError",
