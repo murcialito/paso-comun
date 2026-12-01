@@ -391,6 +391,58 @@ export function crearVistaFicha(documento, textos) {
     return raiz;
   }
 
+  function lecturaFranja(l) {
+    const f = textos.franja;
+    const partes = [f.valores[l.valor] ?? l.valor];
+    if (l.confianza) partes.push(`${f.confianza} ${l.confianza}`);
+    if (l.fraccion) partes.push(`${f.fraccion} ${l.fraccion}`);
+    if (l.motivo) partes.push(l.motivo);
+    return partes.join(" · ");
+  }
+
+  function parcelasFranja(m, opciones) {
+    const { raiz, cuerpo } = seccion("parcelas_franja", textos.secciones.parcelas_franja, opciones);
+    if (m.sinDatos !== null) {
+      cuerpo.appendChild(sinDatos(m.sinDatos));
+      return raiz;
+    }
+    const f = textos.franja;
+    const contenedor = el("div", "pc-ficha-tabla");
+    const tabla = el("table", "pc-ficha-franja");
+    tabla.appendChild(el("caption", null, m.titulo));
+    const cabecera = el("tr");
+    for (const rotulo of [f.via, f.catastro, f.sigpac, f.coincidencia]) {
+      const th = el("th", null, rotulo);
+      th.setAttribute("scope", "col");
+      cabecera.appendChild(th);
+    }
+    tabla.appendChild(hijos(el("thead"), cabecera));
+    const cuerpoTabla = el("tbody");
+    for (const p of m.piezas) {
+      const tr = el("tr");
+      const th = el("th", null, `${p.via} (${p.codigo})`);
+      th.setAttribute("scope", "row");
+      hijos(
+        tr,
+        th,
+        el("td", null, lecturaFranja(p.catastro)),
+        el("td", null, lecturaFranja(p.sigpac)),
+        el("td", null, f.coincidencias[p.coincidencia] ?? p.coincidencia),
+      );
+      cuerpoTabla.appendChild(tr);
+    }
+    tabla.appendChild(cuerpoTabla);
+    contenedor.appendChild(tabla);
+    hijos(
+      cuerpo,
+      contenedor,
+      el("p", null, `${f.tramo}: ${f.coincidencias[m.coincidencia] ?? m.coincidencia}`),
+      el("p", "pc-ficha-nota", m.aviso),
+      definiciones([[textos.metodo, m.metodo]]),
+    );
+    return raiz;
+  }
+
   function prioridad(m, opciones) {
     const { raiz, cuerpo } = seccion("prioridad", textos.secciones.prioridad, opciones);
     if (m.sinDatos !== null) {
@@ -504,6 +556,7 @@ export function crearVistaFicha(documento, textos) {
       discrepancias(modelo.discrepancias, opciones),
       medicion(modelo.medicion, opciones),
       convergencia(modelo.convergencia, opciones),
+      parcelasFranja(modelo.parcelasFranja, opciones),
       prioridad(modelo.prioridad, opciones),
       desaparicion(modelo.desaparicion, opciones),
       conexiones(modelo.conexiones, opciones),

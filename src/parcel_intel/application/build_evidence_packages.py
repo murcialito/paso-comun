@@ -3,8 +3,9 @@
 Compone, por municipio y candidato, lo que ya calculan otras historias: candidatos (#128),
 discrepancias del informe INTERNO (#94), capas derivadas recortadas a una ventana (#36, #27,
 #183), anchura legal (#283), imágenes de comparación (#122, #172), medición (#111),
-convergencia (#240, #315), prioridad de red (#212), intervalo de desaparición (#252, #253) y
-conexiones (#292). Sin red, sin LLM y sin reloj: nada depende de la fecha del día.
+convergencia (#240, #315), parcelas en la franja (#467, #468), prioridad de red (#212),
+intervalo de desaparición (#252, #253) y conexiones (#292). Sin red, sin LLM y sin reloj: nada
+depende de la fecha del día.
 
 Revisión ciega (CA7): no recibe ningún port de revisiones; nunca lee `revision.json`,
 `revisiones/`, `revisoras.json` ni `inventario.json`.
@@ -37,6 +38,10 @@ from parcel_intel.application.list_candidate_reviews import (
     NO_PRIORITY_FILE,
     NOT_IN_PRIORITY_REPORT,
 )
+from parcel_intel.application.read_strip_parcel_sources import (
+    ReadStripParcelSourcesUseCase,
+    StripParcelSourcesError,
+)
 from parcel_intel.domain.comparison_image import ComparisonManifest
 from parcel_intel.domain.convergence import (
     ConvergenceNotComputableError,
@@ -68,6 +73,7 @@ from parcel_intel.domain.evidence_package import (
     NO_LAYER,
     NO_LEGAL_WIDTH_LAYER,
     NO_LEGAL_WIDTH_ORDER,
+    NO_LIVESTOCK_PIECES,
     NO_MEASUREMENT,
     NO_OBSERVATIONS,
     NO_PUBLISHED_LAYERS,
@@ -82,10 +88,12 @@ from parcel_intel.domain.evidence_package import (
     PackageLayerElement,
     PackageLayerKey,
     PackageLegalWidth,
+    PackageStripParcels,
     build_evidence_index,
     build_evidence_package,
     disappearance_no_data,
     package_provenance,
+    package_strip_parcels,
     package_window,
     window_geometry,
 )
@@ -118,6 +126,10 @@ from parcel_intel.domain.published_convergence import (
     ConvergenceNotPublishableError,
     PublishedConvergence,
     publish_convergence,
+)
+from parcel_intel.domain.strip_parcel_sources import (
+    TramoStripSources,
+    discrepancy_livestock_piece_ids,
 )
 from parcel_intel.domain.trail import Trail
 from parcel_intel.ports.comparison_manifest_source import ComparisonManifestSource
@@ -203,6 +215,7 @@ class BuildEvidencePackagesUseCase:
         convergence: BuildConvergenceTablesUseCase,
         connections: ComputeInventoryConnectionsUseCase,
         legal_widths: AssociateLegalWidthsUseCase,
+        strip_sources: ReadStripParcelSourcesUseCase,
         sink: EvidencePackageSink,
     ) -> None:
         self._candidates = candidates
@@ -217,6 +230,7 @@ class BuildEvidencePackagesUseCase:
         self._convergence = convergence
         self._connections = connections
         self._legal_widths = legal_widths
+        self._strip_sources = strip_sources
         self._sink = sink
 
     def execute(
@@ -283,6 +297,7 @@ class BuildEvidencePackagesUseCase:
         observations = self._observation_state(code, report, manifest)
         summary = self._measurement_summary(measurement, report)
         convergence = self._convergence_by_candidate(code, report)
+        strip_parcels = self._strip_parcels_by_candidate(code, report, discrepancies)
 
         packages: list[EvidencePackage] = []
         for candidate in sorted(report.candidates, key=lambda c: c.candidate_id):
@@ -294,6 +309,7 @@ class BuildEvidencePackagesUseCase:
                     images=self._images(candidate, manifest),
                     measurement=summary,
                     convergence=convergence[candidate.candidate_id],
+                    strip_parcels=strip_parcels[candidate.candidate_id],
                     priority=priorities[candidate.candidate_id],
                     disappearance=self._disappearance(candidate, observations),
                     connections=self._candidate_connections(code, candidate),
@@ -484,6 +500,42 @@ class BuildEvidencePackagesUseCase:
         except (InvalidConvergenceRowError, InvalidConvergenceTableError) as error:
             raise _MunicipalityFailed(f"{_TABLE}: fila no válida") from error
         return {r.stretch_id: _published_convergence(r) for r in result.results}
+
+    def _strip_parcels_by_candidate(
+        self,
+        code: str,
+        report: MunicipalCutCandidateReport,
+        discrepancies: MunicipalDiscrepancyReport | NoData,
+    ) -> dict[str, PackageStripParcels | NoData]:
+        """Una sola lectura (#467) con las piezas `via` de los registros base de cada
+        candidato. Sin informe o sin los registros base, el mismo motivo que `discrepancias`."""
+        if isinstance(discrepancies, NoData):
+            return {c.candidate_id: discrepancies for c in report.candidates}
+        by_id = {record.record_id: record for record in discrepancies.records}
+        out: dict[str, PackageStripParcels | NoData] = {}
+        tramos: list[tuple[str, tuple[str, ...]]] = []
+        for candidate in report.candidates:
+            if any(record_id not in by_id for record_id in candidate.discrepancy_ids):
+                out[candidate.candidate_id] = NoData(DISCREPANCIES_DO_NOT_MATCH)
+                continue
+            tramos.append(
+                (
+                    candidate.candidate_id,
+                    discrepancy_livestock_piece_ids(
+                        by_id[record_id].discrepancy for record_id in candidate.discrepancy_ids
+                    ),
+                )
+            )
+        try:
+            read: dict[str, TramoStripSources] = self._strip_sources.execute(code, tramos)
+        except StripParcelSourcesError as error:
+            raise _MunicipalityFailed(f"parcelas en la franja: {error.reason}") from error
+        for candidate_id, _ in tramos:
+            tramo = read.get(candidate_id)
+            out[candidate_id] = (
+                package_strip_parcels(tramo) if tramo is not None else NoData(NO_LIVESTOCK_PIECES)
+            )
+        return out
 
     # --- Por candidato --------------------------------------------------------------------
 

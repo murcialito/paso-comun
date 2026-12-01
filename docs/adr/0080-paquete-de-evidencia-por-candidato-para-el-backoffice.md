@@ -50,3 +50,13 @@ No bloquean; cambiarlos es tocar una constante y anotarlo aquí.
 
 - El tamaño máximo de imagen que admite el GetMap del WMS de Catastro: lo comprueba el fundador en local (CA15 de #393).
 - El peso real de los paquetes de Colmenar con datos reales (CA15 de #393).
+
+## Enmienda: paquete@2 (historia #468)
+
+- **§2 pasa a `paquete@2`.** El formato sigue cerrado; `EVIDENCE_PACKAGE_SCHEMA` es `paquete@2` y un `paquete@1` ya no vale (la ficha lo rechaza con su mensaje fijo de esquema). El índice sigue siendo `indice_paquetes@1`: su forma no cambia. Hay que regenerar los paquetes y volver a desplegar la ficha (ADR 0078, despliegue manual del fundador).
+- **§3 gana el bloque `parcelas_franja`**, justo después de `convergencia`: qué piezas `via` de la vía pecuaria de los registros base del candidato tienen indicio de parcela en la franja según Catastro (#443, ADR 0087) y según SIGPAC (#241, ADR 0071), y si coinciden (lectura por tramo de #467, ADR 0090). Por pieza lleva el nombre y el `CD_VP` de la IDEM (nunca el id de pieza), la lectura de cada fuente (valor, confianza, fracción redondeada a 4 decimales y motivo fijo) y la coincidencia; en el bloque, la coincidencia del tramo (`convergente` o `no_convergente`), los métodos, la procedencia de cada fuente (la de Catastro con su cita) y un aviso fijo.
+- **Qué no lleva**: geometría, usos SIGPAC, identificadores de recinto o de parcela, referencias catastrales ni número de parcelas. La lista blanca de `PACKAGE_KEYS` y `package_document_problems` rechazan cualquiera de ellos.
+- **Medida de la pieza entera.** La medida es de la pieza entera de la vía en el municipio, no del tramo, y la señal de Catastro sale indicio en 13 de 14 piezas de Colmenar con umbrales sin calibrar (#444): el aviso del bloque lo dice y la confianza de cada fuente se ve por separado. No se suman confianzas ni cambia la `confianza` del candidato ni el orden de la cola.
+- **Sin datos**: un candidato sin piezas `via` sale `NO_LIVESTOCK_PIECES`; sin informe de discrepancias (o sin sus registros base), con el mismo motivo que `discrepancias`. Una pieza sin datos de Catastro o sin fichero de #443 es `sin_cobertura` con motivo, nunca «sin indicio». Un fichero de #443 o #241 no válido o que no casa con la capa hace fallar el municipio (`parcelas en la franja: <motivo>`).
+- **Interno**: SIGPAC es de uso interno y el paquete nunca va a `site/` (§1). Los textos del bloque son internos y no necesitan el visto bueno del fundador que sí tiene la sección pública de #467.
+- `paquete-evidencia` acepta `--parcela-franja` (por defecto `data/derived/parcela_franja/interno`) y `--ocupacion` (por defecto `data/derived/ocupacion/interno`).

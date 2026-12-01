@@ -1544,6 +1544,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el `index.html` del visor no lleva hoy ninguna CSP: un criterio de «no relajar la CSP» se comprueba con la ausencia de `unsafe-inline`/`unsafe-eval`. Y `caja()` de los tests de #408 devuelve un anillo envuelto en un array: para un polígono con hueco hay que pasar `caja(...)[0]` de cada anillo.
   - **Aplica a**: implementación.
 
+## [2026-12-01] Historia #468 — Parcelas en la franja en el paquete de evidencia (paquete@2)
+
+- **Lección**: subir el esquema de un paquete obliga a regenerar a la vez las fixtures de la ficha (`tests/fixtures/backoffice_ficha/generar.py`), las listas de secciones de los tests de Node de #394 y el ejemplo de «esquema que no casa» (que era `paquete@2` y pasa a ser `paquete@1`); y la fixture base de #393 no traía `codigo_via` ni `municipio_tramo` en sus vías pecuarias, así que cualquier caso de uso que lea las piezas de #399 la rechaza como «anterior a #399» hasta añadirlos.
+  - **Aplica a**: implementación.
+- **Lección**: si una fixture sintética usa el mismo valor para el id de pieza y para el `CD_VP`, un test que compruebe «el id no sale» (CA10 de #393 busca `VP-BO-`) falla en cuanto el `CD_VP` público sale en el paquete. Dar al `CD_VP` un valor distinto (`CD-BO-…`) mantiene los dos tests honestos.
+  - **Aplica a**: implementación.
+- **Lección**: no ejecutes `ruff format .` en todo el repo: reformatea decenas de ficheros ajenos al cambio. Formatea solo los ficheros que tocas (`ruff format <ficheros>`) y revisa `git diff --stat` antes de hacer commit.
 ## [2026-12-01] Historia #413 — GPX de la vía pecuaria entera
 
 - **Lección**: `crearGpx` y `crearGpxVia` comparten `comprobarFeature`, `comprobarProcedencia`, `comprobarFecha` y `ensamblar` en `site/gpx.js`: una validación nueva se añade ahí y vale para los dos. El orden de los trozos lo fija el controlador (`viaDeSeleccion`: municipios de `via.municipios`, luego `id`); `gpx.js` respeta el recibido y no une ni simplifica geometrías. Las procedencias de todos los municipios que aportan trozos se piden al abrir la ficha, no al pulsar; si falta una, no sale el botón de la vía.
