@@ -5585,3 +5585,218 @@ test("H409 CA10: contraste del borde con su halo y sin animaciones nuevas", () =
   const i = css.indexOf(".pc-recorrer__precision");
   assert.doesNotMatch(css.slice(i, i + 80), /animation|transition/);
 });
+
+// --- Historia #413: GPX de la vía pecuaria entera --------------------------------------------
+const { crearGpxVia } = gpxMod;
+const PROC_413 = { ...PROC_412, atribucion: "CC BY 4.0 Comunidad de Madrid" };
+const PROC_413_D = { ...PROC_412, fuente: "idem-d", atribucion: ["Otra atribución"] };
+const anilloDe = (x, y) => ({ type: "Polygon", coordinates: [[[x, y], [x + 0.001, y], [x + 0.001, y + 0.001], [x, y]]] });
+const trozo413 = (id, geometry, propiedades = {}) => ({
+  type: "Feature",
+  id,
+  properties: { nombre: "Cordel", tipo: "Cordel", fecha_dato: null, procedencia: { fuente: "idem" }, ...propiedades },
+  geometry,
+});
+const VIA_413 = { id: "vp-sint-a", nombre: 'Cordel <sintético> & "prueba"' };
+const trozos413 = () => [
+  { municipio: "99001", feature: trozo413("99001:via-sintetica-1", anilloDe(-3.4, 40.08)) },
+  { municipio: "99004", feature: trozo413("99004:via-sintetica-3", anilloDe(-3.3, 40.06)) },
+];
+const procs413 = () => new Map([["99001", PROC_413], ["99004", PROC_413_D]]);
+const generar413 = (extra = {}) =>
+  crearGpxVia({ via: VIA_413, trozos: trozos413(), procedencias: procs413(), continuacion: null, fecha: FECHA_412, ...extra });
+
+async function iniciado413({ procedencias = {}, vias = VIAS405 } = {}) {
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  vista.viaVisible = false;
+  vista.ponerGpx = () => {};
+  vista.ponerGpxVia = (v) => {
+    vista.viaVisible = v;
+  };
+  const pedidas = [];
+  const entregas = [];
+  const cargarJson = async (ruta) => {
+    pedidas.push(ruta);
+    const m = ruta.match(/vias_pecuarias\/(\d+)\.geojson\.procedencia\.json$/);
+    if (m) {
+      const p = procedencias[m[1]];
+      if (p === undefined) return PROC_413;
+      if (p === "404") throw new Error("HTTP 404");
+      return p;
+    }
+    if (ruta.endsWith("vias.json")) return vias;
+    return cargarJsonFixture(ruta);
+  };
+  const ctl = crearControlador({
+    mapa,
+    cargarJson,
+    vista,
+    config: CONFIG,
+    gpx: { crear: crearGpx, crearVia: crearGpxVia, procedenciaUtil, hoy: () => FECHA_412, entregar: (n, x) => entregas.push({ n, x }) },
+  });
+  await ctl.iniciar({ municipio: A.ine });
+  return { mapa, vista, ctl, pedidas, entregas };
+}
+
+test("H413 CA1: una sola trk con el nombre de la vía y un trkseg por anillo, en orden y sin tocar las coordenadas", async () => {
+  const { xml, nombre } = generar413();
+  assert.equal((xml.match(/<trk>/g) ?? []).length, 1);
+  assert.equal((xml.match(/<trkseg>/g) ?? []).length, 2);
+  assert.ok(xml.includes("<name>Cordel &lt;sintético&gt; &amp; &quot;prueba&quot;</name>"));
+  assert.ok(xml.indexOf('lat="40.080000" lon="-3.400000"') < xml.indexOf('lat="40.060000" lon="-3.300000"'));
+  assert.equal(nombre, "paso-comun_vias_pecuarias_via_vp-sint-a.gpx");
+  assert.equal(((generar413({ trozos: [trozos413()[0]] }).xml).match(/<trkpt /g) ?? []).length, 4, "sin añadir ni quitar puntos");
+  // En el controlador: sin peticiones al pulsar y un solo fichero.
+  const d = await iniciado413();
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  await asentar412();
+  assert.equal(d.vista.viaVisible, true);
+  const antes = d.pedidas.length;
+  assert.equal(d.ctl.descargarGpxVia(), true);
+  assert.equal(d.pedidas.length, antes);
+  assert.equal(d.entregas.length, 1);
+  const x = d.entregas[0].x;
+  assert.match(x, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<gpx version="1.1" /);
+  assert.equal((x.match(/<trk>/g) ?? []).length, 1);
+  assert.ok(x.includes("<name>Cordel sintético de prueba</name>"));
+  assert.equal(d.entregas[0].n, "paso-comun_vias_pecuarias_via_vp-sint-a.gpx");
+});
+
+test("H413 CA1: el orden es el de via.municipios y, dentro de cada municipio, por id", async () => {
+  const via = { ...VIAS405.vias[0], municipios: ["99004", "99001"], trozos: [
+    { astilla: false, id: "via-sintetica-1", municipio: "99001" },
+    { astilla: false, id: "via-sintetica-3", municipio: "99004" },
+    { astilla: true, id: "via-sintetica-9", municipio: "99002" },
+  ] };
+  const d = await iniciado413({ vias: { ...VIAS405, vias: [via, VIAS405.vias[1]] } });
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  await asentar412();
+  assert.equal(d.ctl.descargarGpxVia(), true);
+  const geoms = d.ctl.estado.datos.vias_pecuarias.features;
+  const primero = geoms.find((f) => String(f.id) === "99004:via-sintetica-3").geometry.coordinates[0][0];
+  const segundo = geoms.find((f) => String(f.id) === "99001:via-sintetica-1").geometry.coordinates[0][0];
+  const x = d.entregas[0].x;
+  const pos = (p) => x.indexOf(`lat="${p[1].toFixed(6)}" lon="${p[0].toFixed(6)}"`);
+  assert.ok(pos(primero) >= 0 && pos(segundo) >= 0);
+  assert.ok(pos(primero) < pos(segundo), "99004 antes que 99001, como via.municipios");
+});
+
+test("H413 CA2: aviso, fecha y, por municipio, fuente, licencia y atribución sin repetir líneas idénticas", async () => {
+  const { xml } = generar413();
+  const meta = xml.slice(xml.indexOf("<metadata>"), xml.indexOf("</metadata>"));
+  const trk = xml.slice(xml.indexOf("<trk>"));
+  assert.ok(meta.includes(gpxMod.GPX_AVISO));
+  assert.ok(trk.includes(gpxMod.GPX_AVISO));
+  assert.ok(meta.includes("Generado el 2026-11-30") && meta.includes("<time>2026-11-30T00:00:00Z</time>"));
+  assert.ok(meta.includes("fuente idem;"));
+  assert.ok(meta.includes("fuente idem-d;"));
+  const igual = generar413({ procedencias: new Map([["99001", PROC_413], ["99004", PROC_413]]) }).xml;
+  const metaIgual = igual.slice(igual.indexOf("<metadata>"), igual.indexOf("</metadata>"));
+  assert.equal(metaIgual.split("fuente idem;").length - 1, 1, "línea idéntica una sola vez");
+  for (const mala of [null, { ...PROC_413, redistribucion: "solo_uso_interno" }]) {
+    const e = codigo412(() => generar413({ procedencias: new Map([["99001", PROC_413], ["99004", mala]]) }));
+    assert.equal(e.codigo, "procedencia");
+  }
+  for (const procedencias of [{ 99004: "404" }, { 99004: { ...PROC_413, redistribucion: "solo_uso_interno" } }, { 99004: { fuente: "x" } }]) {
+    const d = await iniciado413({ procedencias });
+    pulsar(d.mapa, "vias_pecuarias", 0);
+    await asentar412();
+    assert.equal(d.vista.viaVisible, false);
+  }
+});
+
+test("H413 CA3: por debajo del umbral, la descripción de la trk lleva el texto de continuación con el porcentaje", async () => {
+  const d = await iniciado413();
+  pulsar(d.mapa, "vias_pecuarias", 1); // vía B: parte_en_ambito 0,6
+  await asentar412();
+  assert.equal(d.ctl.descargarGpxVia(), true);
+  const texto = "Esta vía continúa fuera de la zona con datos del visor (aquí se muestra el 60 % de su longitud).";
+  assert.ok(d.entregas[0].x.slice(d.entregas[0].x.indexOf("<trk>")).includes(texto));
+  assert.equal(d.vista.ficha.via.continuacion, texto, "la ficha lo sigue mostrando");
+  pulsar(d.mapa, "vias_pecuarias", 0); // vía A: cabe entera
+  await asentar412();
+  assert.equal(d.ctl.descargarGpxVia(), true);
+  assert.ok(!d.entregas[1].x.includes("continúa fuera"));
+  assert.ok(!generar413().xml.includes("continúa fuera"));
+});
+
+test("H413 CA4: lista blanca, titularidad, nombre seguro, XML escapado y misma salida byte a byte", () => {
+  const malos = [{ secreto_xyz: "valor-raro" }, { titular: "valor-raro" }, { nombre: "Ref 12345A12345678" }];
+  for (const extra of malos) {
+    const t = trozos413();
+    t[1].feature.properties = { ...t[1].feature.properties, ...extra };
+    const e = codigo412(() => generar413({ trozos: t }));
+    assert.ok(["propiedad", "titularidad"].includes(e.codigo));
+    assert.ok(!e.message.includes("raro") && !e.message.includes("12345"));
+  }
+  const raro = crearGpxVia({ via: { id: "../a b/<x>", nombre: "N" }, trozos: trozos413(), procedencias: procs413(), fecha: FECHA_412 });
+  assert.equal(raro.nombre, "paso-comun_vias_pecuarias_via_a-b-x.gpx");
+  assert.match(raro.nombre, /^paso-comun_vias_pecuarias_via_[A-Za-z0-9_-]+\.gpx$/);
+  assert.ok(!generar413().xml.includes("<sintético>"));
+  assert.equal(generar413().xml, generar413().xml);
+  assert.notEqual(generar413({ fecha: "2026-12-01" }).xml, generar413().xml);
+  codigo412(() => generar413({ fecha: "30/11/2026" }));
+  const codigoGpx = readFileSync(join(VISOR_DIR, "gpx.js"), "utf8");
+  assert.doesNotMatch(codigoGpx, /\bfetch\s*\(|\bDate\b|XMLHttpRequest|\bdocument\b/);
+});
+
+test("H413 CA5: sin un trozo cargado o con geometría no válida no se entrega un fichero parcial", async () => {
+  const d = await iniciado413();
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  await asentar412();
+  const datos = d.ctl.estado.datos.vias_pecuarias;
+  const quitado = datos.features.find((f) => String(f.id) === "99004:via-sintetica-3");
+  datos.features = datos.features.filter((f) => f !== quitado);
+  assert.equal(d.ctl.descargarGpxVia(), false);
+  assert.equal(d.entregas.length, 0);
+  assert.equal(d.vista.mensaje, CONFIG.gpx.textos.falloVia);
+  datos.features.push({ ...quitado, geometry: { type: "Polygon", coordinates: [[[500, 0], [1, 1]]] } });
+  assert.equal(d.ctl.descargarGpxVia(), false);
+  assert.equal(d.entregas.length, 0);
+  assert.equal(codigo412(() => generar413({ trozos: [{ municipio: "99001", feature: trozo413("x", null) }] })).codigo, "vacia");
+});
+
+test("H413 CA6: dos botones distintos en la ficha de vía y solo uno en la del trazado", () => {
+  const textos = { ...CONFIG.textos, gpxBoton: CONFIG.gpx.textos.boton, gpxBotonVia: CONFIG.gpx.textos.botonVia, gpxAviso: CONFIG.gpx.textos.aviso };
+  const abrir = (tipo) => {
+    const doc = documentoFalso();
+    const vista = crearVista(doc, textos);
+    const pulsaciones = [];
+    vista.conectar({ alDescargarGpx: () => pulsaciones.push("tramo"), alDescargarGpxVia: () => pulsaciones.push("via") });
+    const ficha = fichaDe(VIAS, { nombre: "X" });
+    const base = { tipo, nombreCapa: "Vía pecuaria", ficha, atribucion: VIAS.atribucion };
+    vista.abrirFicha(tipo === "via" ? { ...base, via: fichaVia(VIAS405.vias[0], NOMBRES405, VIAS405.aviso, CONFIG) } : base);
+    const bloque = hijos(doc.elementos["ficha-cuerpo"]).find((n) => n.className === "pc-ficha__gpx");
+    return { vista, bloque, pulsaciones };
+  };
+  const conVia = abrir("via");
+  const botones = conVia.bloque.children.filter((n) => n.tagName === "button");
+  assert.deepEqual(botones.map((b) => b.textContent), ["Descargar GPX", "Descargar GPX de la vía entera"]);
+  assert.equal(botones[1].getAttribute("hidden"), "", "oculto hasta que el controlador lo muestra");
+  conVia.vista.ponerGpxVia(true);
+  assert.equal(botones[1].getAttribute("hidden"), null);
+  botones[1].disparar("click");
+  botones[0].disparar("click");
+  assert.deepEqual(conVia.pulsaciones, ["via", "tramo"]);
+  const sinVia = abrir("trazado");
+  assert.deepEqual(sinVia.bloque.children.filter((n) => n.tagName === "button").map((b) => b.textContent), ["Descargar GPX"]);
+  assert.doesNotThrow(() => sinVia.vista.ponerGpxVia(true));
+});
+
+test("H413 CA6: sin vias.json la ficha es la del trazado y no ofrece la vía entera", async () => {
+  const d = await iniciado413({ vias: null });
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  await asentar412();
+  assert.equal(d.vista.ficha.tipo, "trazado");
+  assert.equal(d.vista.viaVisible, false);
+  assert.equal(d.ctl.descargarGpxVia(), false);
+  assert.equal(d.entregas.length, 0);
+});
+
+test("H413 CA7: el rótulo sale de config.js y el tramo y la vía comparten validaciones", () => {
+  assert.equal(CONFIG.gpx.textos.botonVia, "Descargar GPX de la vía entera");
+  const codigoGpx = readFileSync(join(VISOR_DIR, "gpx.js"), "utf8");
+  assert.equal((codigoGpx.match(/hayTitularidad\(propiedades\)/g) ?? []).length, 1, "una sola comprobación de titularidad");
+  assert.ok(!readFileSync(join(VISOR_DIR, "vista.js"), "utf8").includes("Descargar GPX de la vía entera"));
+});

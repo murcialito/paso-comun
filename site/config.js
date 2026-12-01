@@ -358,8 +358,10 @@ export const CONFIG = Object.freeze({
     capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]),
     textos: Object.freeze({
       boton: "Descargar GPX",
+      botonVia: "Descargar GPX de la vía entera",
       aviso: "Indicios y trazados a verificar sobre el terreno; no son un dictamen ni un deslinde.",
       fallo: "No se ha podido generar el GPX de este tramo.",
+      falloVia: "No se ha podido generar el GPX de la vía entera.",
       vacio: "Este tramo no tiene líneas que descargar.",
     }),
   }),

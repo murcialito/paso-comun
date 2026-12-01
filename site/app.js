@@ -20,7 +20,7 @@ import { crearControlador } from "./controlador.js";
 import { escribirEnlace, leerEnlace } from "./enlace.js";
 import { temaDe } from "./estilos-capas.js";
 import { crearMapa } from "./mapa.js";
-import { crearGpx, procedenciaUtil } from "./gpx.js";
+import { crearGpx, crearGpxVia, procedenciaUtil } from "./gpx.js";
 import { crearRecorrido } from "./recorrer.js";
 import { crearAvisoRecorrer } from "./recorrer-aviso.js";
 import { crearFormularioAviso } from "./vista-avisos.js";
@@ -80,6 +80,7 @@ const vista = crearVista(document, {
   ...CONFIG.textos,
   enviarAviso: CONFIG.avisos.textos.boton,
   gpxBoton: CONFIG.gpx.textos.boton,
+  gpxBotonVia: CONFIG.gpx.textos.botonVia,
   gpxAviso: CONFIG.gpx.textos.aviso,
   recorrerBoton: CONFIG.recorrer.textos.boton,
   recorrerBotonActivo: CONFIG.recorrer.textos.botonActivo,
@@ -104,7 +105,7 @@ controlador = crearControlador({
   cargarJson,
   vista,
   config: CONFIG,
-  gpx: { crear: crearGpx, procedenciaUtil, hoy: fechaDeHoy, entregar: descargarFichero },
+  gpx: { crear: crearGpx, crearVia: crearGpxVia, procedenciaUtil, hoy: fechaDeHoy, entregar: descargarFichero },
   avisos: {
     abiertos: AVISOS_ABIERTOS,
     avisable,
@@ -146,6 +147,7 @@ vista.conectar({
   },
   alAvisar: () => avisos?.abrir(),
   alDescargarGpx: () => controlador.descargarGpx(),
+  alDescargarGpxVia: () => controlador.descargarGpxVia(),
   alVerViaEntera: () => {
     if (esMovil()) vista.ampliarFicha(false);
     controlador.verViaEntera();
