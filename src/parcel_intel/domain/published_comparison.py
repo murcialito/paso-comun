@@ -182,7 +182,9 @@ def _check_slots(window: ComparisonWindow) -> None:
         )
 
 
-def _published_image(window: ComparisonWindow, index: int) -> PublishedImage:
+def _published_image(
+    window: ComparisonWindow, index: int, alt_text_template: str
+) -> PublishedImage:
     image = window.images[index]
     where = f"la imagen de la franja {image.slot}"
     if image.vintage not in _SLOT_VINTAGES[image.slot]:
@@ -207,17 +209,23 @@ def _published_image(window: ComparisonWindow, index: int) -> PublishedImage:
         period=image.period,
         resolution_m=image.resolution_m,
         attribution=image.attribution,
-        alt_text=IMAGE_ALT_TEXT.format(periodo=image.period),
+        alt_text=alt_text_template.format(periodo=image.period),
         retrieved_at=provenance.retrieved_at,
         source=flight.source,
         notice=flight.notice,
     )
 
 
-def _published_window(window: ComparisonWindow) -> PublishedWindow:
+def publish_window(
+    window: ComparisonWindow, alt_text_template: str = IMAGE_ALT_TEXT
+) -> PublishedWindow:
+    """Una ventana del manifiesto tal como se publica, tras comprobar sus franjas (todas una
+    vez, ninguna `fallo`) y cada imagen (vuelo, periodo, resolución, atribución, servicio,
+    licencia y redistribución). La comparten los tramos a verificar (#172) y los indicios
+    (#456, con su propio texto alternativo)."""
     _check_slots(window)
     images = sorted(
-        (_published_image(window, i) for i in range(len(window.images))),
+        (_published_image(window, i, alt_text_template) for i in range(len(window.images))),
         key=lambda image: _SLOT_INDEX[image.slot],
     )
     omitted = sorted(window.omitted, key=lambda o: _SLOT_INDEX[o.slot])
@@ -241,7 +249,7 @@ def build_published_comparison(
     if comparison.status == "tramo_demasiado_largo":
         raise ComparisonNotPublishableError(TOO_LONG)
     check_comparison_coherent(stretch, comparison)
-    windows = tuple(_published_window(window) for window in comparison.windows)
+    windows = tuple(publish_window(window) for window in comparison.windows)
     if not any(window.images for window in windows):
         raise ComparisonNotPublishableError(NO_IMAGES)
     return PublishedComparison(windows=windows)

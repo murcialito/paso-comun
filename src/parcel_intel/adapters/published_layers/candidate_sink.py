@@ -20,6 +20,13 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from parcel_intel.adapters.published_layers.comparison import (
+    image_sources,
+    server_of,
+)
+from parcel_intel.adapters.published_layers.comparison import (
+    images_document as images_document,
+)
 from parcel_intel.adapters.published_layers.convergence import (
     convergence_document,
     convergence_sidecar,
@@ -61,46 +68,12 @@ from parcel_intel.domain.published_candidate import (
     MeasurementSummary,
     PublishedCandidate,
 )
-from parcel_intel.domain.published_comparison import (
-    COMPARISON_LICENSE,
-    ComparisonNotes,
-    PublishedComparison,
-    PublishedImage,
-)
+from parcel_intel.domain.published_comparison import ComparisonNotes, PublishedImage
 from parcel_intel.domain.published_convergence import (
     ConvergenceNotPublishableError,
     check_published_convergence,
 )
 from parcel_intel.domain.published_layers import PublishedFile
-
-
-def _image(image: PublishedImage) -> dict[str, object]:
-    document: dict[str, object] = {
-        "url": image.url,
-        "franja": image.slot,
-        "periodo": image.period,
-        "resolucion_m": image.resolution_m,
-        "atribucion": image.attribution,
-        "texto_alternativo": image.alt_text,
-    }
-    if image.notice is not None:
-        document["aviso_fuente"] = image.notice
-    return document
-
-
-def images_document(comparison: PublishedComparison) -> list[dict[str, object]]:
-    return [
-        {
-            "ancho_px": window.width_px,
-            "alto_px": window.height_px,
-            "trazo_px": [[[x, y] for x, y in part] for part in window.stretch_px],
-            "imagenes": [_image(image) for image in window.images],
-            "omitidas": [
-                {"franja": omitted.slot, "texto": omitted.text} for omitted in window.omitted
-            ],
-        }
-        for window in comparison.windows
-    ]
 
 
 def _comparison_notes(notes: ComparisonNotes) -> dict[str, object]:
@@ -199,11 +172,6 @@ def _published_images(publication: CandidateLayerPublication) -> list[PublishedI
     return [image for item in publication.content.items for image in item.comparison.images()]
 
 
-def _server(url: str) -> str:
-    """El servidor de una URL de imagen: lo que va antes de `?`."""
-    return url.split("?", 1)[0]
-
-
 def layer_provenance(publication: CandidateLayerPublication, repository_url: str) -> Provenance:
     """Procedencia de la capa publicada: Paso Común, CC BY 4.0 (ADR 0035 §2), con la
     fecha de descarga más reciente de la evidencia citada y de las imágenes."""
@@ -229,33 +197,10 @@ def _attributions(publication: CandidateLayerPublication) -> list[str]:
     return sorted(found)
 
 
-def _image_sources(publication: CandidateLayerPublication) -> list[dict[str, object]]:
-    """Una fuente por vuelo publicado, `(origen, servidor, periodo)`, con su fecha de
-    descarga más reciente. El periodo distingue 1975 y 1991, que comparten atribución
-    (#208). Orden: servidor, periodo y atribución."""
-    latest: dict[tuple[str, str, str], PublishedImage] = {}
-    for image in _published_images(publication):
-        key = (image.source, _server(image.url), image.period)
-        if key not in latest or image.retrieved_at > latest[key].retrieved_at:
-            latest[key] = image
-    ordered = sorted(latest.items(), key=lambda item: (item[0][1], item[0][2], item[1].attribution))
-    return [
-        {
-            "origen": origin,
-            "url": server,
-            "periodo": period,
-            "fecha_descarga": image.retrieved_at.isoformat(),
-            "licencia": COMPARISON_LICENSE,
-            "atribucion": image.attribution,
-        }
-        for (origin, server, period), image in ordered
-    ]
-
-
 def _image_block(publication: CandidateLayerPublication) -> dict[str, object]:
     images = _published_images(publication)
     return {
-        "servidores": sorted({_server(image.url) for image in images}),
+        "servidores": sorted({server_of(image.url) for image in images}),
         "alojadas_en_el_sitio": False,
         "politica": publication.comparison_notes.policy,
         "atribucion": sorted({image.attribution for image in images}),
@@ -331,7 +276,7 @@ def sidecar_document(
             }
             for origin, url, retrieved_at, license, attribution in sorted(sources)
         ]
-        + _image_sources(publication),
+        + image_sources(_published_images(publication)),
         "imagenes_comparacion": _image_block(publication),
         **disappearance,
         "convergencia": convergence_sidecar(publication.convergence_notes),

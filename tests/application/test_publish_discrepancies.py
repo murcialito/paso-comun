@@ -225,6 +225,7 @@ class _Setup:
                 without_images_if_too_long=True,
             ),
             legal_statuses=legal_statuses_use_case(self.pieces),
+            comparisons=self.comparisons,  # el MISMO lector que la tabla (#456)
         )
 
     def reads(self) -> int:

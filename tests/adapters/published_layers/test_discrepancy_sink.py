@@ -34,7 +34,7 @@ from parcel_intel.domain.published_legal_status import (
     legal_status_notes,
     publish_legal_statuses,
 )
-from tests.convergence_support import indicio_tables
+from tests.convergence_support import indicio_images, indicio_tables
 
 REPO = "https://example.invalid/repo"
 
@@ -72,7 +72,10 @@ def _publication(url: str = "https://example.invalid/vias") -> DiscrepancyLayerP
         True,
         "Colmenar de Oreja",
     )
-    publication = build_discrepancy_layer(report, indicio_tables(report)).publication
+    images, notes = indicio_images(report)
+    publication = build_discrepancy_layer(
+        report, indicio_tables(report), images=images, images_notes=notes
+    ).publication
     assert publication is not None
     return publication
 

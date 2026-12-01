@@ -298,8 +298,13 @@ def test_ca1_cada_indicio_lleva_su_tabla_y_la_lista_blanca_crece_solo_en_converg
     assert len(features) == 4  # oráculo de #94
     for (record_id, _), feature in zip(ids, features, strict=True):
         properties = feature["properties"]
-        # #399: los cuatro indicios tocan vías pecuarias y llevan además `estado_juridico`.
-        assert set(properties) == FEATURE_KEYS_BEFORE | {"convergencia", "estado_juridico"}
+        # #399: los cuatro indicios tocan vías pecuarias y llevan además `estado_juridico`;
+        # #456: y todos llevan `imagenes_comparacion`.
+        assert set(properties) == FEATURE_KEYS_BEFORE | {
+            "convergencia",
+            "estado_juridico",
+            "imagenes_comparacion",
+        }
         table = properties["convergencia"]
         assert set(table) == set(ADR_TABLE_KEYS)  # el JSON publicado ordena las claves
         assert [row["fuente"] for row in table["filas"]] == list(ROW_SOURCE_KEYS)
@@ -1022,8 +1027,12 @@ def test_ca13_el_kit_de_campo_no_exporta_convergencia(
         for marker in markers:
             assert marker.encode("utf-8") not in content, (file.name, marker)
     # #85 CA8: la lista blanca de indicios gana `convergencia` y nada más (y, desde #399,
-    # `estado_juridico`).
-    assert historia_85._INDICIO_PROPS == FEATURE_KEYS_BEFORE | {"convergencia", "estado_juridico"}
+    # `estado_juridico`; desde #456, `imagenes_comparacion`).
+    assert historia_85._INDICIO_PROPS == FEATURE_KEYS_BEFORE | {
+        "convergencia",
+        "estado_juridico",
+        "imagenes_comparacion",
+    }
     # Y el fichero de este sink la cumple.
     for feature in published["document"]["features"]:
         assert set(feature["properties"]) <= historia_85._INDICIO_PROPS
