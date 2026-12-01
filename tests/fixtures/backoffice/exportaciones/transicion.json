@@ -1,0 +1,39 @@
+{
+  "esquema": "exportacion@1",
+  "municipio": "28043",
+  "exportado_en": "2026-12-01T12:00:00Z",
+  "regimen": "transicion",
+  "decisiones": [
+    {
+      "candidate_id": "7107a7aa44addbb3",
+      "candidate_sha256": "f13639beef5a4e35ca6e88d2d550504fea81ba7f95bf3935695736a0ee5c6f7c",
+      "decision": "rechazado",
+      "revisora": "revisora-sintetica-a",
+      "decidido_en": "2026-12-01T09:10:00Z",
+      "decision_id": "a000000000000012",
+      "modalidad": "simple"
+    },
+    {
+      "candidate_id": "cb30d538bb5ea601",
+      "candidate_sha256": "4152fb777c2f06a1fed45b6b8557fce04fd439ae1cbc8bd2bbd1e86ce554e502",
+      "decision": "aprobado",
+      "revisora": "revisora-sintetica-a",
+      "decidido_en": "2026-12-01T09:00:00Z",
+      "decision_id": "a000000000000011",
+      "modalidad": "simple"
+    }
+  ],
+  "resumen": {
+    "candidatos_con_decisiones": 2,
+    "candidatos_exportados": 2,
+    "decisiones_exportadas": 2,
+    "no_exportados": {
+      "dudoso": 0,
+      "una_sola_decision": 0,
+      "disputa_sin_desempate": 0,
+      "huella_caducada": 0,
+      "fuera_del_indice": 0,
+      "inconsistente": 0
+    }
+  }
+}
