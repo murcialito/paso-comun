@@ -38,6 +38,7 @@ MODULOS = (
     "controlador.js",
     "enlace.js",
     "estilos-capas.js",
+    "gpx.js",
     "mapa.js",
     "recorrer.js",
     "vista-avisos.js",
