@@ -12,6 +12,7 @@
 //   Mapa.seleccionar(capaId, idRasgo) -> boolean         // resalta un trazado; false si no está
 //   Mapa.deseleccionar()
 //   Mapa.encuadrarRasgo(capaId, idRasgo)
+//   Mapa.resaltarVia(capaId, [idRasgo]) -> boolean  // #405: resalta y encuadra varios; quitarResaltadoVia()
 //   Mapa.ponerCobertura(geojson, { etiqueta, zoomEtiqueta, alPulsarMunicipio, alPulsarEtiqueta })
 //   Mapa.resaltarMunicipio(ine | null)
 //   Mapa.ponerTema("claro" | "oscuro")
@@ -298,6 +299,40 @@ export function crearMapa(contenedor, opciones) {
     mapa.fitBounds(trazado.linea.getBounds(), { ...opcionesEncuadre(), maxZoom: 17 });
   }
 
+  // --- vía entera (historia #405) -------------------------------------------------------
+  // Resalta, con el estilo de «seleccionado», las geometrías de varios trazados de una capa (los
+  // trozos de una vía, de cualquier municipio) y encuadra su unión. Una capa encima de las
+  // existentes: no toca la selección ni los datos. Devuelve false si no hay nada que resaltar.
+  let viaResaltada = null;
+
+  function quitarResaltadoVia() {
+    if (viaResaltada === null) return;
+    if (mapa.hasLayer(viaResaltada)) mapa.removeLayer(viaResaltada);
+    viaResaltada = null;
+  }
+
+  function resaltarVia(capaId, ids) {
+    quitarResaltadoVia();
+    const trazados = ids.map((id) => trazadoDe(capaId, id)).filter((t) => t !== null && t.geometria);
+    if (trazados.length === 0) return false;
+    const pane = "pc-capa-" + capaId;
+    const unidos = L.geoJSON(
+      {
+        type: "FeatureCollection",
+        features: trazados.map((t) => ({ type: "Feature", properties: {}, geometry: t.geometria })),
+      },
+      {
+        pane,
+        interactive: false,
+        style: () => estiloTrazado(trazados[0].clave, "seleccionado", tema, trazados[0].poligono).linea,
+      },
+    );
+    viaResaltada = unidos;
+    mapa.addLayer(unidos);
+    mapa.fitBounds(unidos.getBounds(), { ...opcionesEncuadre(), maxZoom: 17 });
+    return true;
+  }
+
   // --- punto de un aviso (historia #369) ------------------------------------------------
   function pedirPunto(alPulsar) {
     if (typeof alPulsar !== "function") return;
@@ -511,6 +546,8 @@ export function crearMapa(contenedor, opciones) {
     encuadrar,
     encuadreActual,
     encuadrarRasgo,
+    resaltarVia,
+    quitarResaltadoVia,
     ponerAtribuciones,
     ponerFondo,
     seleccionar,

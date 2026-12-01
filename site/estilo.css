@@ -274,6 +274,10 @@ body[data-ficha="abierta"] .leaflet-right { right: calc(var(--ficha-ancho) + var
 .pc-ficha__gpx[hidden] { display: none; }
 .pc-ficha__gpx-aviso { margin: 0; }
 .pc-ficha__acciones { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* Ficha de la vía entera (#405): el botón «Ver entera» usa el tamaño táctil de .pc-boton (--tap). */
+.ficha-via { display: flex; flex-direction: column; gap: var(--space-2); }
+.ficha-via p { margin: 0; overflow-wrap: anywhere; }
+.pc-ficha__entera { min-height: var(--tap); }
 
 /* --- Formulario de aviso con foto (historia #369; docs/design-system/README.md, «Formulario») ---
    Solo tokens; controles con borde `--color-muted` (3:1, lección de #114) y objetivos de 44 px. */

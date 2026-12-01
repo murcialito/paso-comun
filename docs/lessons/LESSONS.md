@@ -1459,3 +1459,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: cada botón nuevo de `index.html` cambia el recuento fijo de #85 CA15 (hoy 9) y debe llevar texto o `aria-label` en el propio marcado (#185 CA6), aunque luego lo rellene el JS; el módulo nuevo entra también en `MODULOS` de `tests/site/nodo.py` y en el conjunto de #85 CA1. El sistema de diseño exige `:focus-visible` (#166 CA7): no pongas `outline: none` en `:focus`; un fondo translúcido se hace con `color-mix` sobre un token, no con `rgba`.
   - **Aplica a**: implementación | revisor.
+
+## [2026-12-01] Historia #405 — Ficha de la vía en el visor
+
+- **Lección**: una petición nueva en `iniciar()` rompe los tests con un cargador que retiene toda ruta desconocida (#85, «una elección antigua…»): si `iniciar` espera `vias.json`, el runner de Node se cuelga hasta su timeout de 120 s. `vias.json` se pide en paralelo y solo se espera si hay un `?tramo=` (CA6). Otro test vigila que `vista.js` no nombre `vias.json` ni siquiera en un comentario: la vista recibe el modelo ya hecho.
+  - **Aplica a**: implementación.
+- **Lección**: el enlace `?tramo=` solo admitía 16 hexadecimales, pero los ids de trozo de vía pecuaria son el CD_VP (7 caracteres, a veces con «,n»). La historia decía que `enlace.js` no cambiaba; hubo que ampliar su patrón (los enlaces antiguos siguen valiendo). Comprueba la forma real de los ids publicados antes de dar por bueno un formato de enlace.
+  - **Aplica a**: refinador | implementación.

@@ -194,6 +194,55 @@ export function fichaDe(capa, propiedades) {
   return ficha;
 }
 
+// Historia #405: `site/datos/vias.json` (`via_por_cd_vp@1`, ADR 0083). Devuelve el índice
+// `(municipio, id del trozo) -> vía` y el aviso de la raíz, o `null` si el fichero no tiene la forma
+// o el método esperados (la ficha de la vía no se ofrece; la del trazado sigue). No lee geometría.
+export function validarVias(json, config) {
+  if (json === null || typeof json !== "object" || json.metodo !== config.fichaVia.metodo) return null;
+  if (!Array.isArray(json.vias) || typeof json.aviso !== "string" || json.aviso.trim() === "") return null;
+  const porTrozo = new Map();
+  for (const via of json.vias) {
+    if (via === null || typeof via !== "object" || !Array.isArray(via.trozos)) continue;
+    for (const trozo of via.trozos) {
+      if (trozo === null || typeof trozo !== "object") continue;
+      if (typeof trozo.municipio !== "string" || typeof trozo.id !== "string") continue;
+      porTrozo.set(`${trozo.municipio}|${trozo.id}`, via);
+    }
+  }
+  return { aviso: json.aviso.trim(), porTrozo };
+}
+
+const conMiles = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+
+// Ficha de una vía pecuaria entera (historia #405). Pura: los textos salen de config.js y solo el
+// aviso sale del dato. Los municipios salen de `via.municipios` (sin astillas), en el orden del
+// índice. Sin municipios (solo astillas) o sin forma esperada: `null` y se cae a la ficha del trazado.
+export function fichaVia(via, municipios, aviso, config) {
+  if (via === null || typeof via !== "object" || !Array.isArray(via.municipios)) return null;
+  const textos = config.fichaVia.textos;
+  const nombres = municipios.filter((m) => via.municipios.includes(m.ine)).map((m) => m.nombre);
+  if (nombres.length === 0) return null;
+  const nombre = typeof via.nombre === "string" && via.nombre.trim() !== "" ? via.nombre.trim() : null;
+  const tipo = typeof via.tipo === "string" && via.tipo.trim() !== "" ? via.tipo.trim() : null;
+  const largo = Number(via.longitud_idem_m);
+  const parte = Number(via.parte_en_ambito);
+  const continua =
+    Number.isFinite(parte) && parte >= 0 && parte < config.fichaVia.umbralContinuacion;
+  return {
+    id: String(via.id),
+    nombre,
+    tipo,
+    recorre: textos.municipios.replace("{lista}", nombres.join(", ")),
+    longitud:
+      Number.isFinite(largo) && largo >= 0 ? conNumero(textos.longitud, conMiles(largo)) : null,
+    anchura: textos.anchura,
+    competencia: textos.competencia,
+    continuacion: continua ? conNumero(textos.continuacion, Math.floor(parte * 100)) : null,
+    aviso,
+    boton: textos.verEntera,
+  };
+}
+
 const CONFIANZAS = new Set(["baja", "media", "alta"]);
 
 const texto = (valor) => (typeof valor === "string" ? valor : "");
@@ -462,6 +511,9 @@ export function crearControlador({
     procedencias: new Map(), // `capa|ine` -> `.procedencia.json` válida o null (#412)
     erroresMunicipio: [], // fallos de las capas por municipio elegido (montes, cauces, tramos)
     temporizador: null,
+    // Historia #405: `null` = aún sin cargar; `false` = no disponible; si no, `validarVias`.
+    vias: null,
+    viaResaltada: false,
   };
   for (const capa of config.capas) {
     estado.capas[capa.id] = { cargada: false, visible: capa.visibleInicial ?? true };
@@ -506,11 +558,26 @@ export function crearControlador({
     }
   }
 
+  // Se enlazan los indicios y tramos y, desde #405, los trozos de vía pecuaria (con su id de trozo).
+  const admiteEnlace = (capa) => esIndicio(capa) || capa.id === config.fichaVia.capaId;
+
+  // Historia #405: se pide una vez, al arrancar. Si falta, no es JSON o no es `via_por_cd_vp@1`,
+  // las fichas siguen siendo las del trazado, con su aviso.
+  let viasPendiente = Promise.resolve();
+  async function cargarVias() {
+    try {
+      const validas = validarVias(await cargarJson(config.datos + config.fichaVia.ruta), config);
+      estado.vias = validas ?? false;
+    } catch {
+      estado.vias = false;
+    }
+  }
+
   function avisarEnlace() {
     if (typeof alCambiarEnlace !== "function") return;
     // El enlace señala un único municipio: un tramo de un vecino no entra (#407, CA6).
     let tramo = null;
-    if (estado.seleccion && esIndicio(capaPorId(estado.seleccion.capaId))) {
+    if (estado.seleccion && admiteEnlace(capaPorId(estado.seleccion.capaId))) {
       const origen = origenDe(estado.seleccion.capaId, estado.seleccion.id);
       if (origen.ine === estado.actual) tramo = origen.id;
     }
@@ -578,7 +645,7 @@ export function crearControlador({
     // Capa global (#406): el id del mapa lleva el municipio; la ficha recibe el id del fichero
     // y el `ine` como dato del tramo (la vista no lo muestra).
     const origen = estado.origen[capa.id]?.get(String(id));
-    return {
+    const modelo = {
       tipo: "trazado",
       capaId: capa.id,
       id: origen ? origen.id : id,
@@ -587,10 +654,42 @@ export function crearControlador({
       ficha: fichaDe(capa, propiedades),
       atribucion: capa.atribucion,
     };
+    if (capa.id !== config.fichaVia.capaId || !origen) return modelo;
+    // Historia #405: la vía entera si `vias.json` la conoce; si no carga, la ficha del trazado con
+    // un aviso; si el trozo no está en el fichero (o la vía no tiene municipios), la del trazado.
+    if (estado.vias === false) return { ...modelo, nota: config.fichaVia.textos.noDisponible };
+    if (estado.vias === null) return modelo;
+    const via = estado.vias.porTrozo.get(`${origen.ine}|${origen.id}`);
+    const ficha = via ? fichaVia(via, estado.municipios, estado.vias.aviso, config) : null;
+    return ficha === null ? modelo : { ...modelo, tipo: "via", via: ficha };
+  }
+
+  // Historia #405: la vía resaltada deja de estarlo al abrir otra ficha o cerrarla.
+  function quitarResaltadoVia() {
+    if (!estado.viaResaltada) return;
+    estado.viaResaltada = false;
+    mapa.quitarResaltadoVia?.();
+  }
+
+  // El botón de la vía entera: resalta y encuadra todos los trozos no astilla de la vía de la ficha abierta, de
+  // cualquier municipio (las vías ya están cargadas). No cambia el municipio ni pide nada.
+  function verViaEntera() {
+    const s = estado.seleccion;
+    if (s === null || s.capaId !== config.fichaVia.capaId || !estado.vias) return false;
+    const origen = origenDe(s.capaId, s.id);
+    const via = estado.vias.porTrozo.get(`${origen.ine}|${origen.id}`);
+    if (!via) return false;
+    const ids = via.trozos
+      .filter((t) => t.astilla !== true && estado.origen[s.capaId]?.has(`${t.municipio}:${t.id}`))
+      .map((t) => `${t.municipio}:${t.id}`);
+    if (ids.length === 0 || typeof mapa.resaltarVia !== "function") return false;
+    estado.viaResaltada = mapa.resaltarVia(s.capaId, ids) === true;
+    return estado.viaResaltada;
   }
 
   function abrirFicha(capa, propiedades, id) {
     avisos.alCambiarFicha?.();
+    quitarResaltadoVia();
     estado.seleccion = { capaId: capa.id, id };
     vista.abrirFicha(modeloFicha(capa, estado.datos[capa.id], propiedades, id));
     avisarEnlace();
@@ -655,6 +754,7 @@ export function crearControlador({
   function cerrarFicha() {
     if (estado.seleccion === null) return;
     avisos.alCambiarFicha?.();
+    quitarResaltadoVia();
     estado.seleccion = null;
     mapa.deseleccionar();
     vista.cerrarFicha();
@@ -1018,15 +1118,20 @@ export function crearControlador({
       mostrarErroresGlobales(errores);
     }
     actualizarAtribuciones();
-    if (tramo !== null) abrirTramo(tramo);
+    if (tramo !== null) {
+      // Un enlace a un trozo de vía abre su ficha de vía: espera a `vias.json` (#405, CA6).
+      await viasPendiente;
+      if (peticion !== estado.peticion) return;
+      abrirTramo(tramo);
+    }
   }
 
   // Abre por id un indicio o tramo del municipio actual; enciende su capa si estaba apagada.
   function abrirTramo(id) {
-    for (const capa of config.capas.filter(esIndicio)) {
+    for (const capa of config.capas.filter(admiteEnlace)) {
       const json = estado.datos[capa.id];
-      // En las capas por zona el id del mapa lleva el municipio elegido (el enlace solo señala uno).
-      const idMapa = esZona(capa) ? `${estado.actual}:${id}` : String(id);
+      // En las capas globales y por zona el id del mapa lleva el municipio elegido (el enlace solo señala uno).
+      const idMapa = esZona(capa) || esGlobal(capa) ? `${estado.actual}:${id}` : String(id);
       const feature = json?.features.find((f) => String(f.id) === idMapa);
       if (!feature) continue;
       if (!estado.capas[capa.id].visible) {
@@ -1110,6 +1215,7 @@ export function crearControlador({
     vista.ponerMunicipios(municipios.map((m) => ({ ine: m.ine, nombre: m.nombre })));
     vista.ponerResumenCobertura?.(conNumero(config.textos.resumenCobertura, municipios.length));
     const globalesCargadas = cargarCapasGlobales(); // en paralelo a la cobertura (#406)
+    viasPendiente = cargarVias(); // #405; nunca rechaza, y nada de lo demás la espera
     await cargarCobertura();
     await kitCargado;
     await globalesCargadas;
@@ -1172,6 +1278,7 @@ export function crearControlador({
     puedeAvisar,
     cerrarAviso,
     descargarGpx,
+    verViaEntera,
     acercarSeleccion,
     buscar,
     falloTesela,
