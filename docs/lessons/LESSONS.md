@@ -1498,3 +1498,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: el enlace `?tramo=` solo admitía 16 hexadecimales, pero los ids de trozo de vía pecuaria son el CD_VP (7 caracteres, a veces con «,n»). La historia decía que `enlace.js` no cambiaba; hubo que ampliar su patrón (los enlaces antiguos siguen valiendo). Comprueba la forma real de los ids publicados antes de dar por bueno un formato de enlace.
   - **Aplica a**: refinador | implementación.
+## [2026-12-01] Historia #388 — Verificar `UsoDelSuelo` (planeamiento IDEM)
+
+- **Lección**: una capa «más reciente» de IDEM puede ser peor que la base: `VPLA_V_CLASIFICACION_REF_25` ya no devuelve Colmenar de Oreja (0 por `CD_MUNICIPIO`, por nombre y por bbox) y no trae `DS_DOCU`/`FC_AC`/`FC_BOCM`/`FC_BOE`; la base `VPLA_V_CLASIFICACION` cubre los 7 municipios con instrumento y fecha. Se elige por lo que devuelve en el ámbito y por si dice qué documento es, no por la fecha de referencia. El valor de las parcelaciones catalogadas va sin tilde en el servicio («Catalogo»).
+  - **Aplica a**: arquitecto | implementación (cualquier capa de planeamiento que se publique).
+- **Lección**: los nombres de municipio no se deducen del código: 28170 es Villaconejos y 28180 Villarejo de Salvanés. Se leen de `DS_MUNICIPIO` de la propia capa.
+  - **Aplica a**: implementación.
