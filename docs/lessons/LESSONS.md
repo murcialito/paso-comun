@@ -1544,4 +1544,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: si una fixture sintética usa el mismo valor para el id de pieza y para el `CD_VP`, un test que compruebe «el id no sale» (CA10 de #393 busca `VP-BO-`) falla en cuanto el `CD_VP` público sale en el paquete. Dar al `CD_VP` un valor distinto (`CD-BO-…`) mantiene los dos tests honestos.
   - **Aplica a**: implementación.
 - **Lección**: no ejecutes `ruff format .` en todo el repo: reformatea decenas de ficheros ajenos al cambio. Formatea solo los ficheros que tocas (`ruff format <ficheros>`) y revisa `git diff --stat` antes de hacer commit.
+## [2026-12-01] Historia #413 — GPX de la vía pecuaria entera
+
+- **Lección**: `crearGpx` y `crearGpxVia` comparten `comprobarFeature`, `comprobarProcedencia`, `comprobarFecha` y `ensamblar` en `site/gpx.js`: una validación nueva se añade ahí y vale para los dos. El orden de los trozos lo fija el controlador (`viaDeSeleccion`: municipios de `via.municipios`, luego `id`); `gpx.js` respeta el recibido y no une ni simplifica geometrías. Las procedencias de todos los municipios que aportan trozos se piden al abrir la ficha, no al pulsar; si falta una, no sale el botón de la vía.
   - **Aplica a**: implementación.
