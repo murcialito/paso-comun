@@ -1529,3 +1529,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto | implementación.
 - **Lección**: la capa de Chinchón trae un `DS_TIPO` (`Colada-Abrevadero`) fuera de la tabla cerrada; un test que calcule el papel de todas las piezas de las fixtures reales debe tolerarlo (como #399 fuera del ámbito), o fallará en ese municipio.
   - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #409 — Franja resaltada y aviso de precisión del modo recorrer
+
+- **Lección**: `infra/revision-worker/public/js/estilos-capas.js` es copia byte a byte de `site/estilos-capas.js` (#394 CA12): cualquier cambio en los estilos del visor se repite en esa copia en el mismo commit, o falla un test que `tests/site` no ejecuta. La línea `Toca:` de una historia sobre `site/estilos-capas.js` debe nombrar también esa copia.
+  - **Aplica a**: refinador | implementación.
+- **Lección**: el `index.html` del visor no lleva hoy ninguna CSP: un criterio de «no relajar la CSP» se comprueba con la ausencia de `unsafe-inline`/`unsafe-eval`. Y `caja()` de los tests de #408 devuelve un anillo envuelto en un array: para un polígono con hueco hay que pasar `caja(...)[0]` de cada anillo.
+  - **Aplica a**: implementación.
