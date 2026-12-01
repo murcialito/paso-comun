@@ -198,6 +198,7 @@ document.addEventListener("keydown", (evento) => {
 // La geolocalización del navegador entra aquí como dependencia; la posición no sale de recorrer.js,
 // el mapa y la vista. Solo se lee la colección de vías pecuarias ya cargada (nunca otras capas).
 document.getElementById("recorrer-nota").textContent = CONFIG.recorrer.textos.nota;
+document.getElementById("recorrer-precision").textContent = CONFIG.recorrer.avisoPrecision.texto; // fijo, no se re-anuncia
 const recorrido = crearRecorrido({
   geolocalizacion: globalThis.navigator?.geolocation,
   vias: () => (controlador.estado.capas.vias_pecuarias?.cargada ? controlador.estado.datos.vias_pecuarias : null),

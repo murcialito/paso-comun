@@ -33,7 +33,7 @@ export function leerRevisoras(texto) {
   if (!Array.isArray(lista) || lista.length === 0) return null;
   if (!lista.every(entradaValida)) return null;
   const huellas = new Set(lista.map((e) => e.correo_sha256));
-  const alias = new Set(lista.map((e) => e.alias));
+  const alias = new Set(lista.map((e) => e.alias.toLowerCase()));
   if (huellas.size !== lista.length || alias.size !== lista.length) return null;
   return Object.freeze(
     lista.map((e) =>

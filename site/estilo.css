@@ -480,6 +480,7 @@ body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 2 * v
 .pc-recorrer__tarjeta:has(.pc-recorrer__mensaje:empty) { display: none; }
 .pc-recorrer__mensaje { margin: 0; font-size: 1rem; font-weight: var(--weight-bold); }
 .pc-recorrer__nota { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--color-muted); }
+.pc-recorrer__precision { color: var(--color-fg); }
 @media (max-width: 899px) {
   .pc-recorrer { top: calc(var(--hueco) + 120px); bottom: auto; left: var(--hueco); right: var(--hueco); max-width: none; flex-direction: column; align-items: flex-end; }
   body[data-ficha="abierta"] .pc-recorrer { right: var(--hueco); }

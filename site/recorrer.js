@@ -89,7 +89,7 @@ function medirGeometria(geometria, proyectar) {
 }
 
 // Vía más cercana al punto [lon, lat] entre las colecciones GeoJSON dadas (o una sola). Devuelve
-// `{ distancia (m, sin redondear), dentro, nombre }` o `null` si no hay ninguna vía medible
+// `{ distancia (m, sin redondear), dentro, nombre, id (el de la feature, o null) }` o `null` si no hay ninguna vía medible
 // (colecciones vacías o ausentes). Un polígono con el punto dentro mide 0 y `dentro: true`; fuera,
 // la distancia a su borde (también desde un hueco). Pura: sin DOM ni red.
 export function distanciaAVias(punto, colecciones) {
@@ -107,6 +107,7 @@ export function distanciaAVias(punto, colecciones) {
         mejor = {
           distancia: medida.distancia,
           dentro: medida.dentro,
+          id: rasgo.id === undefined || rasgo.id === null ? null : String(rasgo.id),
           nombre: typeof nombre === "string" && nombre.trim() !== "" ? nombre.trim() : null,
         };
       }
@@ -139,15 +140,16 @@ export function redondearMetros(metros) {
 }
 
 // Clasifica una posición y devuelve el resultado que `mensajeRecorrer` convierte en texto:
-// `{ estado: "fuera" | "dentro" | "cerca" | "lejos", metros?, nombre?, precision }`. Pura.
+// `{ estado: "fuera" | "dentro" | "cerca" | "lejos", metros?, nombre?, id?, precision }`. Pura.
+// `id` es la vía más cercana (solo «dentro» y «cerca»): es la que el mapa destaca (#409).
 export function evaluarPosicion({ punto, precision }, colecciones, municipios, umbrales) {
   const base = { precision: esNumero(precision) ? precision : null };
   if (!dentroDelAmbito(punto, municipios, umbrales.margenAmbitoM)) return { ...base, estado: "fuera" };
   const via = distanciaAVias(punto, colecciones);
   if (via === null) return { ...base, estado: "lejos" };
-  if (via.dentro) return { ...base, estado: "dentro", nombre: via.nombre };
+  if (via.dentro) return { ...base, estado: "dentro", nombre: via.nombre, id: via.id };
   if (via.distancia <= umbrales.cercaM) {
-    return { ...base, estado: "cerca", nombre: via.nombre, metros: redondearMetros(via.distancia) };
+    return { ...base, estado: "cerca", nombre: via.nombre, id: via.id, metros: redondearMetros(via.distancia) };
   }
   return { ...base, estado: "lejos" };
 }
@@ -193,7 +195,9 @@ function errorDe(error, textos) {
 //   geolocalizacion  `navigator.geolocation` o undefined
 //   vias()           colección GeoJSON de vías pecuarias ya cargada en el visor, o null si aún no
 //   municipios()     municipios del índice, con `bbox`
-//   mapa             { ponerPosicion(lonlat, precisionM, centrar), quitarPosicion() }
+//   mapa             { ponerPosicion(lonlat, precisionM, centrar), quitarPosicion(),
+//                      ponerEstiloRecorrer(capaId | null), destacarViaRecorrer(id | null) } (los dos
+//                      últimos, de #409, son opcionales)
 //   vista            { ponerRecorrer({ activo, disponible }), mostrarRecorrer(texto) }
 //   config           CONFIG.recorrer
 export function crearRecorrido({ geolocalizacion, vias, municipios, mapa, vista, config }) {
@@ -223,7 +227,10 @@ export function crearRecorrido({ geolocalizacion, vias, municipios, mapa, vista,
       }
       id = null;
     }
-    if (estabaActivo) mapa.quitarPosicion();
+    if (estabaActivo) {
+      mapa.quitarPosicion();
+      mapa.ponerEstiloRecorrer?.(null); // todo vuelve al estilo normal
+    }
     vista.ponerRecorrer({ activo: false, disponible });
   }
 
@@ -237,10 +244,12 @@ export function crearRecorrido({ geolocalizacion, vias, municipios, mapa, vista,
     primera = false;
     const coleccion = vias();
     if (coleccion === null || coleccion === undefined) {
+      mapa.destacarViaRecorrer?.(null);
       vista.mostrarRecorrer(textos.viasSinCargar);
       return;
     }
     const resultado = evaluarPosicion({ punto, precision }, [coleccion], municipios(), umbrales);
+    mapa.destacarViaRecorrer?.(resultado.id ?? null); // sin posición cercana, ninguna destacada
     vista.mostrarRecorrer(mensajeRecorrer(resultado, textosMensaje));
   }
 
@@ -264,6 +273,7 @@ export function crearRecorrido({ geolocalizacion, vias, municipios, mapa, vista,
     activo = true;
     primera = true;
     vista.ponerRecorrer({ activo: true, disponible: true });
+    mapa.ponerEstiloRecorrer?.(config.capaViasId);
     vista.mostrarRecorrer(mensajeRecorrer({ estado: "buscando" }, textosMensaje));
     let nuevo;
     try {
@@ -274,6 +284,7 @@ export function crearRecorrido({ geolocalizacion, vias, municipios, mapa, vista,
       });
     } catch {
       activo = false;
+      mapa.ponerEstiloRecorrer?.(null);
       vista.ponerRecorrer({ activo: false, disponible });
       vista.mostrarRecorrer(textos.noDisponible);
       return;

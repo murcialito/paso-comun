@@ -1500,6 +1500,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: cada botón nuevo de `index.html` cambia el recuento fijo de #85 CA15 (hoy 9) y debe llevar texto o `aria-label` en el propio marcado (#185 CA6), aunque luego lo rellene el JS; el módulo nuevo entra también en `MODULOS` de `tests/site/nodo.py` y en el conjunto de #85 CA1. El sistema de diseño exige `:focus-visible` (#166 CA7): no pongas `outline: none` en `:focus`; un fondo translúcido se hace con `color-mix` sobre un token, no con `rgba`.
   - **Aplica a**: implementación | revisor.
 
+## [2026-12-01] Historia #463 — API de decisiones del backoffice
+
+- **Lección**: una API del Worker que lee cientos de objetos de R2 no puede hacer un `get` por objeto (tope de 20 operaciones por petición): lo que hace falta para decidir y exportar (decisión, huella, si hay nota) va en `customMetadata` al hacer el `put`, y se lee con `list({include: ["customMetadata"]})` (hasta 1000 objetos por página). La nota real se queda en el cuerpo del objeto. Ese comportamiento de R2 no está probado contra el servicio (ADR 0089, «No verificado»): el doble `bucketFalso` de `dobles.mjs` lo imita.
+  - **Aplica a**: implementación | arquitecto.
+- **Lección**: las comparaciones JS↔Python (constantes, regex, palabras vetadas) se hacen con `node_eval_json` desde el test de aceptación, pasando las mismas cadenas por las dos implementaciones; los escenarios que se convierten a `CandidateReview` salen de un módulo `test/*.mjs` que no es un test (no acaba en `.test.mjs`) y se lanza con `run_node_script`. En la puerta de la doble revisión, quien cambia de opinión no cuenta como «otra» para sí misma.
+  - **Aplica a**: implementación | revisor.
 ## [2026-12-01] Historia #405 — Ficha de la vía en el visor
 
 - **Lección**: una petición nueva en `iniciar()` rompe los tests con un cargador que retiene toda ruta desconocida (#85, «una elección antigua…»): si `iniciar` espera `vias.json`, el runner de Node se cuelga hasta su timeout de 120 s. `vias.json` se pide en paralelo y solo se espera si hay un `?tramo=` (CA6). Otro test vigila que `vista.js` no nombre `vias.json` ni siquiera en un comentario: la vista recibe el modelo ya hecho.
@@ -1520,4 +1526,20 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: `NM_LONG` de las vías pecuarias de la IDEM es el **perímetro** del polígono, no la longitud de la vía: el eje de una franja alargada mide ≈ 0,5 × `NM_LONG`. No lo uses como longitud de la vía sin dividir.
   - **Aplica a**: arquitecto | implementación (cualquier cálculo con la longitud de la IDEM).
 - **Lección**: el número de ADR del diseño (0089) ya estaba ocupado por la PR #465, y el siguiente intento encontró el 0090 ocupado por la #470: un intento que se corta antes de crear el fichero del ADR no reserva el número. Mira `gh pr list --state open --json number,files` justo antes de **crear** el fichero, también al retomar una rama, y cambia todas las referencias en el código (`git grep "ADR 00XX"`).
+## [2026-12-01] Historia #467 — Lectura por tramo de las señales de parcela en la franja
+
+- **Lección**: el número de ADR libre se decide al crear el fichero (`ls docs/adr` y `gh pr diff <n> --name-only` de las PR abiertas): el diseño decía «el siguiente» y #465 ya traía el 0089, así que este es el 0090. Reincidencia de la de #443.
+  - **Aplica a**: desarrollador.
+- **Lección**: `uv run ruff format src` reformatea ficheros ajenos a la historia (16 en este repo). Pasa `ruff format` solo por los ficheros que has tocado, o revierte los demás con `git checkout` antes del commit.
+  - **Aplica a**: implementación.
+- **Lección**: un fichero de señal que lista «todas las piezas» (#443) y uno que lista «solo indicios» (#241) no son iguales ante una pieza ausente: en el primero es un desajuste (el fichero es de otra capa) y en el segundo es «no es indicio». Va en el contrato (`lists_all_pieces`), no en un `if` por fuente.
+  - **Aplica a**: arquitecto | implementación.
+- **Lección**: la capa de Chinchón trae un `DS_TIPO` (`Colada-Abrevadero`) fuera de la tabla cerrada; un test que calcule el papel de todas las piezas de las fixtures reales debe tolerarlo (como #399 fuera del ámbito), o fallará en ese municipio.
+  - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #409 — Franja resaltada y aviso de precisión del modo recorrer
+
+- **Lección**: `infra/revision-worker/public/js/estilos-capas.js` es copia byte a byte de `site/estilos-capas.js` (#394 CA12): cualquier cambio en los estilos del visor se repite en esa copia en el mismo commit, o falla un test que `tests/site` no ejecuta. La línea `Toca:` de una historia sobre `site/estilos-capas.js` debe nombrar también esa copia.
+  - **Aplica a**: refinador | implementación.
+- **Lección**: el `index.html` del visor no lleva hoy ninguna CSP: un criterio de «no relajar la CSP» se comprueba con la ausencia de `unsafe-inline`/`unsafe-eval`. Y `caja()` de los tests de #408 devuelve un anillo envuelto en un array: para un polígono con hueco hay que pasar `caja(...)[0]` de cada anillo.
   - **Aplica a**: implementación.

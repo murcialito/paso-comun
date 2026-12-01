@@ -1,3 +1,4 @@
+from parcel_intel.adapters.parcel_strip_files.geojson_reader import GeoJsonParcelStripReader
 from parcel_intel.adapters.parcel_strip_files.geojson_writer import (
     GeoJsonParcelStripWriter,
     ParcelStripFileError,
@@ -9,6 +10,7 @@ from parcel_intel.adapters.parcel_strip_files.models import (
 )
 
 __all__ = [
+    "GeoJsonParcelStripReader",
     "GeoJsonParcelStripWriter",
     "ParcelStripFileError",
     "ParcelStripFileModel",

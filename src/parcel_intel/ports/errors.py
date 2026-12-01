@@ -795,3 +795,19 @@ class LayerMismatchError(Exception):
             "vuelve a ejecutar vias-pecuarias-municipios y discrepancias"
         )
         self.municipality_code = municipality_code
+
+
+class StripSignalUnavailableError(Exception):
+    """No hay fichero interno de una señal de franja para ese municipio -- historia #467.
+    Significa solo «sin fichero»; uno que existe y no vale es `StripSignalFileError`."""
+
+    def __init__(self) -> None:
+        super().__init__("sin fichero de la señal de franja")
+
+
+class StripSignalFileError(Exception):
+    """El fichero de una señal de franja existe pero no es válido, es de otro municipio o
+    de otro método -- historia #467. Mensaje fijo: sin ruta, ids ni valores."""
+
+    def __init__(self) -> None:
+        super().__init__("fichero de la señal de franja no válido")

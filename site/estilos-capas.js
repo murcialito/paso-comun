@@ -126,6 +126,40 @@ export function estiloTrazado(clave, estado, tema, poligono) {
   return { halo, linea };
 }
 
+// Franja de las vías pecuarias en modo recorrer (historia #409): relleno y borde más visibles que
+// el estilo normal para leerse a pleno sol; la vía más cercana a la posición, aún más. Valores
+// iniciales, no validados. El relleno usa `evenodd` para respetar huecos y multipolígonos. No
+// depende de ningún dato de anchura: es la misma geometría ya publicada.
+export const RECORRER = congelar({
+  claro: {
+    general: { fillOpacity: 0.3, weight: 8, opacity: 1 },
+    cercana: { fillOpacity: 0.5, weight: 11, opacity: 1, color: "#ffe14d" },
+  },
+  oscuro: {
+    general: { fillOpacity: 0.35, weight: 8, opacity: 1 },
+    cercana: { fillOpacity: 0.55, weight: 11, opacity: 1, color: "#fff0a8" },
+  },
+});
+
+// { halo, linea } de un trazado de vía pecuaria con el modo recorrer activo (`destacada`: la más
+// cercana). Parte del estilo normal de la capa y solo cambia relleno, grosor y, si está
+// destacada, color. Los demás estados (hover, seleccionado) siguen mandando sobre este.
+export function estiloFranjaRecorrer(destacada, tema, poligono = true) {
+  const { halo, linea } = estiloTrazado("viasPecuarias", "normal", tema, poligono);
+  const r = RECORRER[tema][destacada ? "cercana" : "general"];
+  linea.weight = r.weight;
+  linea.opacity = r.opacity;
+  if (r.color !== undefined) linea.color = r.color;
+  halo.weight = r.weight + 3;
+  if (poligono) {
+    linea.fill = true;
+    linea.fillColor = r.color ?? linea.color;
+    linea.fillOpacity = r.fillOpacity;
+    linea.fillRule = "evenodd";
+  }
+  return { halo, linea };
+}
+
 // El tema forzado por la persona gana; si no, manda la preferencia del sistema.
 export function temaDe(forzado, prefiereOscuro) {
   if (forzado === "claro" || forzado === "oscuro") return forzado;
