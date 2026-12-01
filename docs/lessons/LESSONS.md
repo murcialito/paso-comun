@@ -1500,6 +1500,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: cada botón nuevo de `index.html` cambia el recuento fijo de #85 CA15 (hoy 9) y debe llevar texto o `aria-label` en el propio marcado (#185 CA6), aunque luego lo rellene el JS; el módulo nuevo entra también en `MODULOS` de `tests/site/nodo.py` y en el conjunto de #85 CA1. El sistema de diseño exige `:focus-visible` (#166 CA7): no pongas `outline: none` en `:focus`; un fondo translúcido se hace con `color-mix` sobre un token, no con `rgba`.
   - **Aplica a**: implementación | revisor.
 
+## [2026-12-01] Historia #405 — Ficha de la vía en el visor
+
+- **Lección**: una petición nueva en `iniciar()` rompe los tests con un cargador que retiene toda ruta desconocida (#85, «una elección antigua…»): si `iniciar` espera `vias.json`, el runner de Node se cuelga hasta su timeout de 120 s. `vias.json` se pide en paralelo y solo se espera si hay un `?tramo=` (CA6). Otro test vigila que `vista.js` no nombre `vias.json` ni siquiera en un comentario: la vista recibe el modelo ya hecho.
+  - **Aplica a**: implementación.
+- **Lección**: el enlace `?tramo=` solo admitía 16 hexadecimales, pero los ids de trozo de vía pecuaria son el CD_VP (7 caracteres, a veces con «,n»). La historia decía que `enlace.js` no cambiaba; hubo que ampliar su patrón (los enlaces antiguos siguen valiendo). Comprueba la forma real de los ids publicados antes de dar por bueno un formato de enlace.
+  - **Aplica a**: refinador | implementación.
 ## [2026-12-01] Historia #388 — Verificar `UsoDelSuelo` (planeamiento IDEM)
 
 - **Lección**: una capa «más reciente» de IDEM puede ser peor que la base: `VPLA_V_CLASIFICACION_REF_25` ya no devuelve Colmenar de Oreja (0 por `CD_MUNICIPIO`, por nombre y por bbox) y no trae `DS_DOCU`/`FC_AC`/`FC_BOCM`/`FC_BOE`; la base `VPLA_V_CLASIFICACION` cubre los 7 municipios con instrumento y fecha. Se elige por lo que devuelve en el ámbito y por si dice qué documento es, no por la fecha de referencia. El valor de las parcelaciones catalogadas va sin tilde en el servicio («Catalogo»).
