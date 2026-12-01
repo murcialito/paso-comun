@@ -64,7 +64,11 @@ from parcel_intel.adapters.evidence import (
     default_png_http_get,
 )
 from parcel_intel.adapters.evidence.pnoa_png import NotPngResponseError
-from parcel_intel.adapters.evidence_packages import JsonEvidencePackageSink
+from parcel_intel.adapters.evidence_packages import (
+    FileBackofficeDeploymentDirectory,
+    JsonEvidencePackageSink,
+)
+from parcel_intel.adapters.evidence_packages.deployment_directory import is_forbidden_output
 from parcel_intel.adapters.evidence_packages.json_sink import is_under_site
 from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.hydrography import client as hydrography_client
@@ -175,6 +179,9 @@ from parcel_intel.adapters.validation_cases.congelacion import (
     versiones,
 )
 from parcel_intel.adapters.width_signal_files import GeoJsonWidthSignalWriter
+from parcel_intel.application.assemble_backoffice_deployment import (
+    AssembleBackofficeDeploymentUseCase,
+)
 from parcel_intel.application.assess_built_zones import AssessBuiltZonesUseCase
 from parcel_intel.application.associate_legal_statuses import (
     AssociateLegalStatusesUseCase,
@@ -363,6 +370,8 @@ from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasemen
 from parcel_intel.domain.width_signal import MunicipalWidthReport
 from parcel_intel.ports.errors import (
     AreaQueryLimitExceededError,
+    BackofficeDeploymentMissingPackagesError,
+    BackofficeDeploymentRejectedError,
     CadastralServiceError,
     ClippedGeometryHasHolesError,
     CuratedUnitNotFoundError,
@@ -3217,6 +3226,42 @@ def _paquete_evidencia(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def _armar_backoffice(args: argparse.Namespace) -> int:
+    """Historia #436 (ADR 0078 §6): arma `--salida` con el Worker, sus activos y los paquetes
+    de evidencia de los municipios pedidos. Interno: nunca bajo `site/` ni dentro de `infra/`.
+    Sin red ni LLM; ningún workflow lo ejecuta."""
+    if not args.municipio:
+        print("Indica --municipio <INE> (repetible).", file=sys.stderr)
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    if is_forbidden_output(args.salida):
+        print(
+            "ERROR --salida: el despliegue es interno; nunca bajo site/ ni dentro de infra/",
+            file=sys.stderr,
+        )
+        return 1
+    codes = tuple(dict.fromkeys(args.municipio))
+    use_case = AssembleBackofficeDeploymentUseCase(
+        FileBackofficeDeploymentDirectory(args.paquetes, args.worker, args.salida)
+    )
+    try:
+        result = use_case.execute(codes)
+    except BackofficeDeploymentMissingPackagesError as error:
+        print(f"FALLO {error.municipality_code}: {error}", file=sys.stderr)
+        return 1
+    except BackofficeDeploymentRejectedError as error:
+        for problem in error.problems:
+            print(f"FALLO {problem}", file=sys.stderr)
+        print("No se ha escrito nada; el despliegue anterior queda intacto.", file=sys.stderr)
+        return 1
+    for item in result.municipalities:
+        print(f"{item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
+    print(f"despliegue: {result.total_files} paquetes e índices -> {args.salida}/")
+    return 0
+
+
 DOSSIER_REMINDER = (
     "Recordatorio: el dossier no es un dictamen y solo debe entregarse tras una revisión "
     "humana real."
@@ -5357,6 +5402,34 @@ def _build_parser() -> argparse.ArgumentParser:
         "(las huellas exportadas deben ser las actuales)",
     )
     importar_parser.set_defaults(func=_importar_decisiones)
+
+    armar_parser = subparsers.add_parser(
+        "armar-backoffice",
+        help="Armar el directorio de despliegue del backoffice: Worker, activos y paquetes de "
+        "evidencia (historia #436, ADR 0078 §6). Interno; sin red. Solo lo despliega el fundador",
+    )
+    armar_parser.add_argument(
+        "--municipio", action="append", default=[], help="Código INE (obligatorio, repetible)"
+    )
+    armar_parser.add_argument(
+        "--paquetes",
+        type=Path,
+        default=Path("data/derived/backoffice/paquetes"),
+        help="Salida de paquete-evidencia",
+    )
+    armar_parser.add_argument(
+        "--worker",
+        type=Path,
+        default=Path("infra/revision-worker"),
+        help="Directorio del Worker (wrangler.toml, package.json, src/ y public/)",
+    )
+    armar_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/backoffice/despliegue"),
+        help="Directorio de despliegue (nunca bajo site/ ni dentro de infra/)",
+    )
+    armar_parser.set_defaults(func=_armar_backoffice)
 
     privados_parser = subparsers.add_parser(
         "datos-privados",
