@@ -2,7 +2,8 @@
 // un ASSETS falso que registra sus llamadas y una petición de claves falsa. Sin red.
 
 import { webcrypto } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
+import { extname } from "node:path";
 
 import { urlCerts } from "../src/claves.js";
 import { crearManejador } from "../src/worker.js";
@@ -100,9 +101,34 @@ export function pedirCertsFalso({ claves = [], responder } = {}) {
   return pedir;
 }
 
+const PUBLIC = new URL("../public/", import.meta.url);
+const TIPOS = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain",
+};
+
+// Fichero de `base` para `ruta`, sin salir de `base`; `null` si no existe.
+function leerDe(base, ruta) {
+  if (ruta.includes("..") || ruta.includes("\\") || ruta.includes("//")) return null;
+  const url = new URL("." + ruta, base);
+  if (!url.href.startsWith(base.href)) return null;
+  try {
+    if (!statSync(url).isFile()) return null;
+    return readFileSync(url);
+  } catch {
+    return null;
+  }
+}
+
 // Imita al binding ASSETS con html_handling = "auto-trailing-slash": `/index.html` redirige
-// a `/` (aquí con una Set-Cookie, para probar que se borra).
-export function assetsFalso() {
+// a `/` (aquí con una Set-Cookie, para probar que se borra). Historia #394: sirve además
+// cualquier fichero de `public/` (`/ficha` es `ficha.html`) y, con `paquetes` (URL de un
+// directorio con `<ine>/…json`), los paquetes en `/paquetes/…`, como el armado de #436.
+export function assetsFalso({ paquetes = null } = {}) {
   const llamadas = [];
   return {
     llamadas,
@@ -123,6 +149,18 @@ export function assetsFalso() {
       }
       if (ruta === "/robots.txt") {
         return new Response(ROBOTS_TXT, { status: 200, headers: { "Content-Type": "text/plain" } });
+      }
+      let datos = null;
+      let fichero = ruta;
+      if (ruta.startsWith("/paquetes/")) {
+        if (paquetes !== null) datos = leerDe(paquetes, ruta.slice("/paquetes".length));
+      } else {
+        fichero = ruta === "/ficha" ? "/ficha.html" : ruta;
+        datos = leerDe(PUBLIC, fichero);
+      }
+      if (datos !== null) {
+        const tipo = TIPOS[extname(fichero)] ?? "application/octet-stream";
+        return new Response(request.method === "HEAD" ? null : datos, { status: 200, headers: { "Content-Type": tipo } });
       }
       return new Response("no encontrado", { status: 404, headers: { "Set-Cookie": "x=1" } });
     },
@@ -154,10 +192,10 @@ export function reloj(inicio = INICIO_MS) {
 }
 
 // Escenario completo: manejador con dobles, entorno y ASSETS falsos.
-export async function escenario({ claves, env = {}, pedir, revisoras } = {}) {
+export async function escenario({ claves, env = {}, pedir, revisoras, paquetes = null } = {}) {
   const tiempo = reloj();
   const certs = pedir ?? pedirCertsFalso({ claves: [claves] });
-  const assets = assetsFalso();
+  const assets = assetsFalso({ paquetes });
   const textoRevisoras =
     revisoras !== undefined
       ? revisoras

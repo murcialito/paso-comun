@@ -1414,6 +1414,18 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: comparar el dominio con el Worker por los bytes y no por el código. `tests/infra/nodo_worker.py` gana `jpeg_samples()` (los JPEG de `jpeg-sintetico.mjs` con lo que dice `inspeccionarJpeg`) y `written_notices()` (lo que `guardarAviso` escribe de verdad), de modo que un desfase entre `almacen.js`/`jpeg.js` y el dominio rompe un test. La lista blanca de APP0 se tuvo que ajustar: un JFIF con miniatura tiene longitud ≠ 16 y es `miniatura`, no `segmento_no_permitido`.
   - **Aplica a**: implementación (todo contrato duplicado entre Node y Python se prueba con las mismas entradas en los dos lados).
 
+## [2026-11-30] Historia #394 — Ficha del candidato en el backoffice
+
+- **Lección**: en un objeto literal de JavaScript una clave repetida no da error: gana la última. En `TEXTOS` de la ficha, `aviso` era a la vez el aviso del paquete y el rótulo «aviso» de una procedencia, y la cabecera de la página de error pintaba «aviso». Solo lo cazó el test que compara el literal con `PACKAGE_NOTICE`. Todo texto fijo que copia una constante del dominio se compara por test con ella, y los rótulos cortos llevan un nombre propio (`avisoRotulo`).
+  - **Aplica a**: implementación (configuración en JS con muchos textos).
+- **Lección**: el paso «Tests unitarios» de CI es `uv run pytest` a secas, que excluye `integration` pero **no** `fuera_de_ci`. Un test `pendiente-local` que no llama a red (aquí, las capturas de un navegador) y solo lleva `fuera_de_ci` rompe CI. Se marca además `integration` (o se salta con `pytest.skip`, como el CA15 de #393), y se dice en el docstring el comando para pasarlo en local.
+  - **Aplica a**: implementación (criterios que solo se pueden cumplir en local).
+- **Lección**: `test_historia_185` limita a 8 los PNG de `docs/diseno/capturas/*.png` (y ya hay 8). Las capturas de otra pantalla van en un subdirectorio (`capturas/ficha-backoffice/`), que el `glob` no recorre.
+  - **Aplica a**: diseño e implementación (capturas nuevas en `docs/diseno/`).
+- **Lección**: en la sesión del desarrollador en Actions, `chromium`, `google-chrome` y `npm install` piden aprobación y no hay `PW_DIR`: las capturas de CA6 no se pueden sacar. Se deja un guion (`infra/revision-worker/test/capturar-ficha.mjs`) que el fundador lanza en local y la PR va con `pendiente-local`. Lanzar el navegador por un envoltorio de Python sería saltarse una denegación: no se hace.
+  - **Aplica a**: implementación y refinador (criterios de capturas fuera de `rol:disenador`, cuyo workflow sí instala Playwright).
+- **Lección**: las reglas estáticas sobre `public/` del backoffice («sin `console.`», «sin `innerHTML`») chocan con la copia fiel de Leaflet, que trae ambos. Se aplican al código propio (`js/` sin `estilos-capas.js`, HTML y CSS) y la copia de terceros se ata por bytes al original de `site/`.
+  - **Aplica a**: implementación (reglas de estilo de código sobre directorios con copias de terceros).
 ## [2026-11-30] Historia #437 — Clase de exactitud y «encaje aproximado»
 
 - **Lección**: para fijar en un test la huella «de antes» (la de una `aprobacion.json` que debe caducar), no reconstruyas la función vieja a mano: ejecuta el código de `main` sobre la misma fixture con `git stash push src/` y un script en `/tmp`, y luego `git stash pop`. Así la constante es la que de verdad calculaba #384, y de paso salen los veredictos y huellas de las unidades que no deben cambiar.
