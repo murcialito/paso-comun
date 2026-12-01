@@ -151,7 +151,7 @@ def test_ambigua_desordenada_falla() -> None:
         "Anchura legal: meramente aproximativa.",
         "Anchura legal: del titular.",
         "Anchura legal: ocupación ilegal.",
-        "Anchura legal: 28043A00100001.",
+        "Anchura legal: 28043A99109101.",
         "Anchura legal: ver ?parcela=1.",
     ],
 )

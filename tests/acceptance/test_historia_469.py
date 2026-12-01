@@ -651,7 +651,7 @@ def test_ca11_ultima_barrera_del_sink(tmp_path: Path, monkeypatch: pytest.Monkey
     for bad in (
         "Anchura legal: según MITECO.",
         "Anchura legal: meramente aproximativa.",
-        "Anchura legal: 28043A00100001.",
+        "Anchura legal: 28043A99109101.",
         "Anchura legal: ver https://x/?refcat=1.",
         "Anchura legal: a nombre de alguien.",
         "Anchura legal: una usurpación.",
