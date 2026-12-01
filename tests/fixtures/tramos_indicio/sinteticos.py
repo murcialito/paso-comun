@@ -26,6 +26,7 @@ from parcel_intel.domain.municipal_livestock_trails import (
 from parcel_intel.domain.municipality import MunicipalBoundary
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.ports.errors import LivestockTrailCacheUnavailableError
+from parcel_intel.ports.strip_skeleton import StripSkeletonPort
 from tests.cut_signal_support import ReportSource
 
 INE = "28043"
@@ -161,13 +162,14 @@ def use_case(
     layers: FakeLayers,
     sink: MemorySink | None = None,
     scope: tuple[str, ...] = (INE,),
+    skeleton: StripSkeletonPort | None = None,
 ) -> tuple[ComputeIndicioStretchesUseCase, MemorySink]:
     sink = sink if sink is not None else MemorySink()
     return (
         ComputeIndicioStretchesUseCase(
             reports=ReportSource(discrepancies),
             layers=layers,
-            skeleton=ShapelyStripSkeleton(),
+            skeleton=skeleton if skeleton is not None else ShapelyStripSkeleton(),
             sink=sink,
             scope=scope,
         ),
