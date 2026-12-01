@@ -1,6 +1,6 @@
-"""Sink de indicios publicados (historias #94 y #316): lista blanca, tabla de convergencia,
-barreras de referencias y palabras vetadas, umbral de peso e índice compartido. Datos
-SINTÉTICOS."""
+"""Sink de indicios publicados (historias #94, #316 y #456): lista blanca, tabla de
+convergencia, imágenes «antes y ahora», barreras de referencias y palabras vetadas, umbral
+de peso e índice compartido. Datos SINTÉTICOS."""
 
 import dataclasses
 import json
@@ -18,12 +18,19 @@ from parcel_intel.adapters.published_layers.convergence import (
     TABLE_KEYS,
     convergence_document,
 )
+from parcel_intel.adapters.published_layers.discrepancy_sink import IMAGES_BLOCK_KEYS
 from parcel_intel.domain.discrepancy import Discrepancy, Measurement, SourceRef, TrailRef
 from parcel_intel.domain.discrepancy_criterion import CRITERION
 from parcel_intel.domain.discrepancy_report import DiscrepancyRecord, MunicipalDiscrepancyReport
 from parcel_intel.domain.geometry import Geometry
+from parcel_intel.domain.indicio_images import (
+    INDICIO_IMAGE_SLOTS,
+    INDICIO_IMAGES_WARNING,
+    IndicioImages,
+)
 from parcel_intel.domain.legal_status import ActScope, LegalAct
 from parcel_intel.domain.provenance import Provenance, Redistribution
+from parcel_intel.domain.published_comparison import NOT_AVAILABLE_TEXT, SERVED_BY_TEXT
 from parcel_intel.domain.published_discrepancy import (
     DiscrepancyLayerPublication,
     build_discrepancy_layer,
@@ -97,11 +104,18 @@ def test_publica_la_lista_blanca_con_anillos_cerrados_y_procedencia(tmp_path: Pa
     assert props["procedencia"] == {
         "fuente": "Parcel Intel, indicios de discrepancia entre trazados",
         "url": REPO,
-        "fecha_descarga": "2026-11-22",
+        # La más reciente entre la evidencia (2026-11-22) y las imágenes publicadas (#456).
+        "fecha_descarga": "2026-11-27",
         "licencia": "CC BY 4.0",
         "redistribucion": "publicable",
     }
     assert props["criterio"] == "discrepancia_trazados v1"
+    assert props["comparacion"] == {
+        "politica": "imagenes_comparacion v2",
+        "seleccion": "ventana_antes_ahora v1",
+        "servidas_por": SERVED_BY_TEXT,
+        "no_disponible": NOT_AVAILABLE_TEXT,
+    }
     features = document["features"]
     assert isinstance(features, list)
     (feature,) = features
@@ -120,17 +134,34 @@ def test_publica_la_lista_blanca_con_anillos_cerrados_y_procedencia(tmp_path: Pa
         "descripcion_criterio",
         "aviso_omision",
         "convergencia",  # #316
+        "imagenes_comparacion",  # #456
     }
     publication = _publication()
     (item,) = publication.content.items
     assert feature["properties"]["convergencia"] == convergence_document(item.convergence)
+    block = feature["properties"]["imagenes_comparacion"]
+    assert set(block) == set(IMAGES_BLOCK_KEYS)
+    assert block["aviso"] == INDICIO_IMAGES_WARNING and block["no_disponible"] is None
+    (window,) = block["ventanas"]
+    assert [i["franja"] for i in window["imagenes"]] == list(INDICIO_IMAGE_SLOTS)
     assert set(feature["properties"]["convergencia"]) == set(TABLE_KEYS)
     text = (tmp_path / published.path).read_text(encoding="utf-8")
     assert "VP-2" not in text and "33.541" not in text and "0.7" not in text
     assert "00000000000000a1" not in text  # el record_id no sale
     sidecar = _load(tmp_path / "discrepancias" / "28043.geojson.procedencia.json")
     assert sidecar["redistribucion"] == "publicable"
-    assert len(sidecar["fuentes"]) == 2  # type: ignore[arg-type]
+    # Dos de la evidencia y una por vuelo publicado (AMS y PNOA 2023, #456).
+    assert len(sidecar["fuentes"]) == 4  # type: ignore[arg-type]
+    images_block = sidecar["imagenes_comparacion"]
+    assert isinstance(images_block, dict)
+    assert images_block["franjas"] == list(INDICIO_IMAGE_SLOTS)
+    assert images_block["periodos"] == ["1956-1957", "2023"]
+    assert images_block["aviso"] == INDICIO_IMAGES_WARNING
+    assert images_block["alojadas_en_el_sitio"] is False
+    assert images_block["atribucion"] == [
+        "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+        "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es",
+    ]
     block = sidecar["convergencia"]
     assert isinstance(block, dict) and set(block) == set(SIDECAR_KEYS)
     assert block["umbral_aparece"] == 0.5
@@ -215,6 +246,69 @@ def test_tabla_no_validada_no_escribe_nada(tmp_path: Path) -> None:
             [dataclasses.replace(publication, content=content)]
         )
     assert list(tmp_path.iterdir()) == []
+
+
+def _with_images(
+    publication: DiscrepancyLayerPublication, images: object
+) -> DiscrepancyLayerPublication:
+    (item,) = publication.content.items
+    content = dataclasses.replace(
+        publication.content, items=(dataclasses.replace(item, images=images),)
+    )
+    return dataclasses.replace(publication, content=content)
+
+
+def _bypassed(images: IndicioImages, **changes: object) -> IndicioImages:
+    """Un bloque que se salta las invariantes de la entidad (para probar la última barrera)."""
+    broken = object.__new__(IndicioImages)
+    for name in ("window", "warning", "not_available"):
+        object.__setattr__(broken, name, changes.get(name, getattr(images, name)))
+    return broken
+
+
+def test_bloque_de_imagenes_con_otro_aviso_no_escribe_nada(tmp_path: Path) -> None:
+    publication = _publication()
+    (item,) = publication.content.items
+    broken = _bypassed(item.images, warning="Otro aviso")
+    with pytest.raises(
+        PublishedLayerError,
+        match="discrepancias/28043: imágenes de comparación: el aviso de las imágenes no tiene",
+    ) as error:
+        GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish([_with_images(publication, broken)])
+    assert "Otro aviso" not in str(error.value)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_bloque_de_imagenes_con_otra_franja_no_escribe_nada(tmp_path: Path) -> None:
+    publication = _publication()
+    (item,) = publication.content.items
+    window = item.images.window
+    assert window is not None
+    image = dataclasses.replace(window.images[0], slot="1997-2003")
+    broken = _bypassed(
+        item.images, window=dataclasses.replace(window, images=(image, window.images[1]))
+    )
+    with pytest.raises(PublishedLayerError, match="imágenes de comparación: bloque de imágenes"):
+        GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish([_with_images(publication, broken)])
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_indicio_demasiado_largo_publica_el_bloque_sin_ventanas(tmp_path: Path) -> None:
+    publication = _publication()
+    too_long = IndicioImages(None, INDICIO_IMAGES_WARNING, NOT_AVAILABLE_TEXT)
+    GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish([_with_images(publication, too_long)])
+    document = _load(tmp_path / "discrepancias" / "28043.geojson")
+    (feature,) = document["features"]  # type: ignore[misc]
+    assert feature["properties"]["imagenes_comparacion"] == {
+        "aviso": INDICIO_IMAGES_WARNING,
+        "ventanas": [],
+        "no_disponible": NOT_AVAILABLE_TEXT,
+    }
+    sidecar = _load(tmp_path / "discrepancias" / "28043.geojson.procedencia.json")
+    block = sidecar["imagenes_comparacion"]
+    assert isinstance(block, dict)
+    assert block["servidores"] == [] and block["atribucion"] == []
+    assert len(sidecar["fuentes"]) == 2  # type: ignore[arg-type]
 
 
 def _with_legal_status(publication: DiscrepancyLayerPublication) -> DiscrepancyLayerPublication:
