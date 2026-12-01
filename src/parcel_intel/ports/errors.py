@@ -274,6 +274,17 @@ class TrailLayerFileError(Exception):
     source: str
 
 
+class LivestockTrailLayerOutdatedError(TrailLayerFileError):
+    """La capa derivada de vías pecuarias es anterior a #399: alguna pieza no trae
+    `codigo_via` o `municipio_tramo` (ADR 0088 §2). Se regenera con
+    `vias-pecuarias-municipios --sin-red`, que no cambia los ids."""
+
+    def __init__(self, municipality_code: str) -> None:
+        super().__init__(f"la capa de vías pecuarias de {municipality_code} es anterior a #399")
+        self.source = "via_pecuaria_oficial"
+        self.municipality_code = municipality_code
+
+
 class DiscrepancyReportUnavailableError(Exception):
     """No hay informe de discrepancias escrito para ese municipio -- historia
     #94. Significa solo "no hay fichero"; un fichero corrupto es otro error."""
@@ -642,6 +653,25 @@ class CuratedSheetFormatError(Exception):
     """Un fichero de la entrada curada de una hoja de renovación no tiene el formato cerrado
     -- historia #308. `path` es el nombre del fichero dentro de la unidad y `detail` nombra
     el campo; ninguno repite el valor rechazado."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"{path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
+class FittedSheetNotFoundError(Exception):
+    """No hay `encaje.json` de una unidad en `data/derived/catastro_historico/<ine>/` --
+    historia #437."""
+
+    def __init__(self, unit_id: str) -> None:
+        super().__init__(f"Sin encaje escrito para la hoja {unit_id}")
+        self.unit_id = unit_id
+
+
+class FittedSheetFormatError(Exception):
+    """Un `encaje.json` no tiene el formato cerrado que lee #306 -- historia #437. `path` es
+    `<unit_id>.encaje.json` y `detail` nombra el campo; ninguno repite el valor rechazado."""
 
     def __init__(self, path: str, detail: str) -> None:
         super().__init__(f"{path}: {detail}")

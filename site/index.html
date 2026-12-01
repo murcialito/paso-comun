@@ -148,6 +148,25 @@
   </aside>
 
   <div class="pc-avisos" role="note" aria-label="Avisos"><p class="pc-aviso"><strong>Cartografía informativa, no es un deslinde.</strong> Indicios a verificar, no ilegalidades.</p></div>
+  <div class="pc-recorrer">
+    <div class="pc-recorrer__botones">
+      <button type="button" class="pc-boton pc-boton--texto pc-recorrer__aviso-control" id="recorrer-aviso-control" aria-haspopup="dialog" aria-controls="recorrer-aviso">Aviso de respeto</button>
+      <button type="button" class="pc-boton pc-recorrer__boton" id="recorrer" aria-pressed="false">Recorrer</button>
+    </div>
+    <div class="pc-recorrer__tarjeta">
+      <p class="pc-recorrer__mensaje" id="recorrer-mensaje" role="status" aria-live="polite"></p>
+      <p class="pc-recorrer__nota" id="recorrer-nota"></p>
+    </div>
+  </div>
+  <div class="pc-recorrer-aviso" id="recorrer-aviso" role="dialog" aria-modal="true" aria-labelledby="recorrer-aviso-titulo" hidden>
+    <div class="pc-recorrer-aviso__caja">
+      <button type="button" class="pc-boton pc-boton--icono pc-recorrer-aviso__cerrar" id="recorrer-aviso-cerrar" aria-label="Cerrar el aviso"><svg aria-hidden="true" viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+      <h2 class="pc-recorrer-aviso__titulo" id="recorrer-aviso-titulo" tabindex="-1"></h2>
+      <div class="pc-recorrer-aviso__cuerpo" id="recorrer-aviso-cuerpo"></div>
+      <button type="button" class="pc-boton pc-boton--texto pc-recorrer-aviso__enlace" id="recorrer-aviso-enlace" hidden>¿Has encontrado el paso cortado? Envía un aviso</button>
+      <button type="button" class="pc-boton pc-recorrer-aviso__entendido" id="recorrer-aviso-entendido">Entendido</button>
+    </div>
+  </div>
   <div id="aviso-flotante" class="pc-toast" role="status" aria-live="polite"></div>
 </main>
 

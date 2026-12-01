@@ -70,6 +70,7 @@ uv run python -m parcel_intel.cli.main review approve <identifier>
 uv run python -m parcel_intel.cli.main review reject <identifier>
 
 # Capa de vías pecuarias por municipio del ámbito (historias #36, #83): recorte con los límites del IGN, en data/derived/vias_pecuarias/<ine>.geojson
+# Cada pieza lleva `codigo_via` (CD_VP), `nombre`, `tipo` y, desde #399 (ADR 0088), `municipio_tramo` (CD_MUNI del tramo); regenerar no cambia los `id`.
 uv run python -m parcel_intel.cli.main vias-pecuarias-municipios             # descarga y cachea en data/raw
 uv run python -m parcel_intel.cli.main vias-pecuarias-municipios --sin-red   # solo desde la caché
 
@@ -89,7 +90,8 @@ uv run python -m parcel_intel.cli.main anchuras-legales --municipio 28052 [--mun
 # prioridad: deslindada, deslinde_sin_tramo_asignado, deslinde_en_tramitacion, clasificada_sin_deslinde_localizado, antecedente_sin_deslinde_aprobado, sin_datos
 # (textos internos de `describe_legal_status`: «no localizado», nunca una ausencia afirmada). Solo imprime: `fichero: sí/no`, recuento por estado, casada/ambigua/
 # sin_casar/huerfana/otros_municipios, una línea por tramo y sus actos citados. No escribe nada; sin LLM. Sin fichero = todo `sin_datos` (no se lee anchuras.json).
-# Un fichero no válido falla ese municipio (el lote sigue) y sale con 1; sin --municipio ni --ambito sale con 1. Uso interno hasta #399.
+# Un fichero no válido falla ese municipio (el lote sigue) y sale con 1; sin --municipio ni --ambito sale con 1. Este comando es interno; desde #399
+# el estado se publica, con textos propios aprobados, en la ficha de los indicios (ver `publicar-discrepancias`).
 uv run python -m parcel_intel.cli.main estado-juridico-vias --municipio 28180 [--municipio ...] [--ambito] [--curated curated/vias_pecuarias] [--cache data/raw] [--sin-red]
 
 # Capa de montes de utilidad pública por municipio (historia #220): IDEM `Zonas:IDEM_MA_MONTES_UP`, recorte con los límites del IGN, en
@@ -190,7 +192,16 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # con 1 (`ERROR <ine>: [indicio <public_id>: ]tabla de convergencia: <motivo>` o el motivo del municipio; nunca un record_id). Un indicio demasiado
 # largo sale con la tabla sin filas de ortofoto («Imagen no disponible»). Por encima de 3.000.000 bytes falla sin escribir. --umbral-aparece como en
 # `publicar-candidatos`; las unidades con veredicto negativo se omiten y se informan (`unidad histórica omitida <id>: …`).
-uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--umbral-aparece 0.5] [--salida site/datos]
+# Estado jurídico de la vía pecuaria (historia #399, ADR 0088): cada indicio cuyo sujeto o contraparte es una pieza de vías pecuarias lleva `estado_juridico`
+# (un elemento por vía y estado: `via`, `estado`, `texto` aprobado por el fundador con su marca LEGAL_STATUS_TEXT_VALIDATION y `actos` con solo tipo, fecha,
+# cita y url) y el .procedencia.json un bloque `estado_juridico` (marca de los textos, aviso de uso y cada disposición con boletín, URL, fecha de descarga y
+# licencia literal). No cambia `confianza` ni `convergencia`. Lee las piezas de --capas/vias_pecuarias/<ine>.geojson (con `municipio_tramo`) y, por pieza, el
+# dato curado del municipio de SU tramo en --curated-vias (estado_juridico.json y anchuras.json); fuera del ámbito o sin pareja exacta, «Sin datos de estado
+# jurídico»; un anejo no aporta elemento. Sin indicios sobre vías no lee nada y no cambia nada. Falla el municipio entero (`ERROR <ine>: estado jurídico: <motivo>`,
+# sin record_id, trail_id ni valores curados): capa ausente, no válida, que no casa con el informe o anterior a #399 (`regenera con vias-pecuarias-municipios
+# --sin-red`), un dato curado no válido (también el de un vecino), un conflicto de tramo, un DS_TIPO desconocido o un estado sin texto aprobado. Orden:
+# `vias-pecuarias-municipios --sin-red` → `discrepancias` → `imagenes-comparacion-indicios` → `publicar-discrepancias`.
+uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 
 # Kit de campo (historia #213): exporta lo ya publicado en site/datos/<capa>/<ine>.geojson (vias_pecuarias, camino_actual, discrepancias y, si existe,
@@ -426,10 +437,15 @@ uv run python -m parcel_intel.cli.main catastro-historico extraer --pdf <ruta.pd
 # lo elige el `formato` de hoja.json (`hoja_renovacion@1` = cuadrícula; `hoja_renovacion_puntos@1` = puntos, sin paso_rejilla_m ni deteccion). Lleva
 # puntos_control.csv (punto_id P01.., col, row, x_25830, y_25830 leídos sobre PNOA, fuente_coordenada, detalle y motivo_descarte cerrados, estado), comprobacion.csv
 # (≥ 3 obligatorios, a ≥ 1 mm de papel de todo punto de control o la unidad falla) y margen.csv opcional (lectura_id M01.., eje E/N, col, row del borde, valor en el CRS
-# declarado). Una sola afín directa a EPSG:25830 (`fit_affine_pairs`, sin descarte automático): ≥ 6 retenidos, ≥ 3 cuadrantes, reparto ≥ 0,20, LOO y residuo y la
-# comprobación (rmse y máximo) con los umbrales de #308, ≤ 25 % descartes, no reflejada. El margen nunca entra en el ajuste: confirma (o contradice/es incompatible:
-# veredicto negativo) la hipótesis de datum con tolerancia 10 mm de papel; sin lecturas o sin una por eje, `no_comprobada`. Huella `huella_encaje_hoja_puntos@1`
-# (incluye comprobación y margen). Salida `encaje_hoja_puntos@1` con las claves comunes y `envolvente_px`. Ficheros del otro método en la unidad = fallo.
+# declarado). Una sola afín directa a EPSG:25830 (`fit_affine_pairs`, sin descarte automático; el ajuste pide ≥ 6 retenidos), ≥ 3 cuadrantes, reparto ≥ 0,20, LOO,
+# residuo y comprobación (rmse y máximo) con los umbrales de «encaje aproximado», ≤ 25 % descartes, no reflejada. El margen nunca entra en el ajuste: confirma (o contradice/es incompatible:
+# veredicto negativo) la hipótesis de datum con tolerancia 10 mm de papel; sin lecturas o sin una por eje, `no_comprobada`. Huella `huella_encaje_hoja_puntos@2`
+# (incluye comprobación, margen, clase y perfil). Salida `encaje_hoja_puntos@2` con las claves comunes y `envolvente_px`. Ficheros del otro método en la unidad = fallo.
+# Clase de exactitud (historia #437, enmienda del ADR 0074): la fija el método, no el producto: cuadrícula = `precisa` (umbrales de arriba, huella `huella_encaje_hoja@1`
+# sin cambios), puntos = `aproximada` («encaje aproximado»: LOO ≤ 6 m, residuo ≤ 9 m, comprobación rmse ≤ 6,5 m y máximo ≤ 9 m, ≥ 8 retenidos en ≥ 3 cuadrantes; absolutos,
+# perfil `aproximada@1` en la huella). El `encaje.json` es `encaje_hoja_renovacion@2` / `encaje_hoja_puntos@2` con el bloque obligatorio `exactitud` (clase, perfil, rmse_loo_m);
+# los `@1` se regeneran con `--todas`. La salida imprime `exactitud: …` con los umbrales y el resumen añade `escritas por exactitud: precisa P, aproximada A`. El lector
+# para #306 es `FittedSheetFiles` (`FittedSheetSourcePort`): rechaza los `@1`, una clase ausente, fuera de `precisa`/`aproximada` o que no corresponde al método, sin repetir el valor.
 uv run python -m parcel_intel.cli.main catastro-historico encaje <unit_id> [<unit_id> ...] [--todas] [--curated curated/catastro_historico] [--datos data/raw/catastro_historico] [--salida data/derived/catastro_historico]
 
 # Sincronización de bajada de los datos privados (historia #295, ADR 0055 y 0059). La lanza el fundador desde su terminal o, en local, Claude Code solo

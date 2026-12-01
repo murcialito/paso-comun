@@ -152,6 +152,9 @@ from parcel_intel.adapters.trail_layers import (
     TrailLayerFormatError,
     WatercourseEasementLayerFormatError,
 )
+from parcel_intel.adapters.trail_layers.livestock_trail_pieces_reader import (
+    GeoJsonLivestockTrailPiecesReader,
+)
 from parcel_intel.adapters.validation_cases.casos_json import parse_validation_cases
 from parcel_intel.adapters.validation_cases.congelacion import (
     ErrorCongelacion,
@@ -175,6 +178,9 @@ from parcel_intel.application.build_comparison_images import BuildComparisonImag
 from parcel_intel.application.build_convergence_tables import BuildConvergenceTablesUseCase
 from parcel_intel.application.build_evidence_packages import BuildEvidencePackagesUseCase
 from parcel_intel.application.build_indicio_comparisons import BuildIndicioComparisonsUseCase
+from parcel_intel.application.build_indicio_legal_statuses import (
+    BuildIndicioLegalStatusesUseCase,
+)
 from parcel_intel.application.build_municipal_comparisons import (
     BuildMunicipalComparisonsUseCase,
     ComparisonFailuresError,
@@ -322,7 +328,7 @@ from parcel_intel.domain.published_layers import (
     PublishableLayerId,
     is_area_layer,
 )
-from parcel_intel.domain.renovation_sheet import other_crs
+from parcel_intel.domain.renovation_sheet import accuracy_profile, other_crs
 from parcel_intel.domain.renovation_sheet_points import PointFitReport
 from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
@@ -2613,15 +2619,19 @@ def build_publish_discrepancies_use_case(
     output_dir: Path,
     derived_dir: Path,
     historic: HistoricCoverageSource,
+    curated_trails_dir: Path,
     appears_min_fraction: float = APPEARS_MIN_FRACTION,
     size_threshold_bytes: int = PUBLISH_SIZE_THRESHOLD_BYTES,
 ) -> PublishDiscrepanciesUseCase:
-    """Composition root de `publicar-discrepancias` (historias #94 y #316, ADR 0044 y 0057).
+    """Composition root de `publicar-discrepancias` (historias #94, #316 y #399, ADR 0044,
+    0057 y 0088).
 
     Lee el fichero publicable de `discrepancias` en `input_dir`, el interno casado en
     `internal_dir`, el manifiesto de `imagenes-comparacion-indicios` en `comparison_dir`,
-    las capas derivadas de `derived_dir` y la cobertura histórica de `historic`, y escribe
-    en `output_dir` (normalmente `site/datos`). Sin red ni LLM."""
+    las capas derivadas de `derived_dir` (también las piezas de vías pecuarias de
+    `vias_pecuarias/`), la cobertura histórica de `historic` y el estado jurídico curado de
+    `curated_trails_dir` (`<ine>/estado_juridico.json` y `anchuras.json`), y escribe en
+    `output_dir` (normalmente `site/datos`). Sin red ni LLM."""
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),
         sink=GeoJsonPublishedDiscrepancySink(
@@ -2635,6 +2645,13 @@ def build_publish_discrepancies_use_case(
             appears_min_fraction=appears_min_fraction,
             # Un indicio demasiado largo sale sin filas de ortofoto (ADR 0057 §4).
             without_images_if_too_long=True,
+        ),
+        legal_statuses=BuildIndicioLegalStatusesUseCase(
+            GeoJsonLivestockTrailPiecesReader(derived_dir / "vias_pecuarias"),
+            AssociateLegalStatusesUseCase(
+                CuratedLegalStatusCatalog(curated_trails_dir),
+                CuratedLegalWidthCatalog(curated_trails_dir),
+            ),
         ),
     )
 
@@ -2668,6 +2685,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         args.salida,
         args.capas,
         historic,
+        args.curated_vias,
         appears_min_fraction=threshold,
     )
     try:
@@ -3530,6 +3548,7 @@ def _renovation_sheet_lines(outcome: SheetOutcome) -> list[str]:
             f"rmse LOO {_fmt(fit.loo_rmse_m)} m; umbrales LOO {_fmt(loo_limit)} m y residuo "
             f"{_fmt(max_limit)} m ({scale})"
         )
+    lines.append(f"exactitud: {report.accuracy}")
     if report.verdict.ok:
         lines.append("veredicto: aceptable")
     else:
@@ -3601,12 +3620,20 @@ def _point_sheet_lines(outcome: SheetOutcome, report: PointFitReport) -> list[st
     #308). Nunca imprime la `nota` de la aprobación ni nada de la imagen."""
     spec = report.spec
     fit = report.fit
-    loo_limit, max_limit = thresholds_m(spec.scale_denominator)
+    profile = accuracy_profile(report.accuracy, spec.scale_denominator)
+    loo_limit, max_limit = profile.loo_m, profile.max_residual_m
+    check_rmse_limit = profile.check_rmse_m if profile.check_rmse_m is not None else loo_limit
+    check_max_limit = profile.check_max_m if profile.check_max_m is not None else max_limit
     scale = f"1:{spec.scale_denominator}"
     lines = [
         f"unidad {spec.unit_id} ({spec.product}, polígono {spec.polygon}, {scale}, "
         "puntos de control sobre PNOA)"
     ]
+    thresholds = (
+        f"umbrales: LOO {_fmt(loo_limit)} m, residuo {_fmt(max_limit)} m, comprobación rmse "
+        f"{_fmt(check_rmse_limit)} m y máximo {_fmt(check_max_limit)} m, mínimo "
+        f"{profile.min_retained} retenidos en {profile.min_quadrants} cuadrantes"
+    )
     image = f"imagen: {report.image.width_px}x{report.image.height_px} px"
     if fit is not None:
         rx, ry = fit.resolution_m_px
@@ -3619,12 +3646,14 @@ def _point_sheet_lines(outcome: SheetOutcome, report: PointFitReport) -> list[st
     )
     if fit is None:
         lines.append(f"rmse: {report.fit_issue}")
+        lines.append(f"exactitud: {report.accuracy} (sin ajuste; {thresholds})")
     else:
         lines.append(
             f"rmse {_fmt(fit.rmse_m)} m; residuo máximo {_fmt(fit.max_residual_m)} m; "
             f"rmse LOO {_fmt(fit.loo_rmse_m)} m; umbrales LOO {_fmt(loo_limit)} m y residuo "
-            f"{_fmt(max_limit)} m ({scale})"
+            f"{_fmt(max_limit)} m ({profile.label})"
         )
+        lines.append(f"exactitud: {report.accuracy} (±{_fmt(fit.loo_rmse_m)} m; {thresholds})")
     if report.verdict.ok:
         lines.append("veredicto: aceptable")
     else:
@@ -3664,7 +3693,8 @@ def _point_sheet_lines(outcome: SheetOutcome, report: PointFitReport) -> list[st
     else:
         lines.append(
             f"comprobación: n={check.n}, rmse {_fmt(check.rmse_m)} m, máximo "
-            f"{_fmt(check.max_m)} m (umbrales {_fmt(loo_limit)} m y {_fmt(max_limit)} m)"
+            f"{_fmt(check.max_m)} m (umbrales {_fmt(check_rmse_limit)} m y "
+            f"{_fmt(check_max_limit)} m)"
         )
     margin = report.margin
     alternative = other_crs(margin.declared_crs)
@@ -3715,9 +3745,18 @@ def _catastro_historico_encaje(args: argparse.Namespace) -> int:
         status: sum(1 for o in outcomes if o.status == status)
         for status in ("escrito", "rechazado", "caducado", "fallo")
     }
+    by_accuracy = {
+        accuracy: sum(
+            1
+            for o in outcomes
+            if o.status == "escrito" and o.report is not None and o.report.accuracy == accuracy
+        )
+        for accuracy in ("precisa", "aproximada")
+    }
     print(
         f"resumen: escritas {counts['escrito']}, rechazadas {counts['rechazado']}, "
-        f"caducadas {counts['caducado']}, fallos {counts['fallo']}"
+        f"caducadas {counts['caducado']}, fallos {counts['fallo']}; escritas por exactitud: "
+        f"precisa {by_accuracy['precisa']}, aproximada {by_accuracy['aproximada']}"
     )
     return 0 if counts["escrito"] == len(outcomes) else 1
 
@@ -4480,6 +4519,13 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("data/raw/ign_planimetrias"),
         help="Caché de las imágenes de trabajo de las unidades históricas (sin red)",
+    )
+    indicios_parser.add_argument(
+        "--curated-vias",
+        type=Path,
+        default=Path("curated/vias_pecuarias"),
+        help="Estado jurídico curado de las vías pecuarias (<ine>/estado_juridico.json y "
+        "anchuras.json; entrada humana versionada)",
     )
     indicios_parser.add_argument(
         "--umbral-aparece",

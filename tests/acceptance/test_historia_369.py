@@ -62,6 +62,18 @@ def _sin_comentarios(codigo: str) -> str:
     return re.sub(r"^\s*//.*$", "", codigo, flags=re.MULTILINE)
 
 
+def _sin_modo_recorrer(codigo: str) -> str:
+    """Quita de app.js el montaje del modo recorrer (historia #408), que sí usa la geolocalización
+    del navegador (solo para mostrar la posición de quien lo activa); el formulario de avisos no."""
+    return re.sub(
+        r"const recorrido = crearRecorrido\(.*?"
+        r'document\.getElementById\("recorrer-aviso"\)\.addEventListener\([^\n]*\n',
+        "",
+        codigo,
+        flags=re.DOTALL,
+    )
+
+
 def _funcion(codigo: str, nombre: str) -> str:
     """Cuerpo de `function <nombre>(...) {...}` de nivel superior, por llaves equilibradas."""
     m = re.search(rf"^(?:async )?function {nombre}\(", codigo, re.MULTILINE)
@@ -245,7 +257,7 @@ def test_ca2_la_foto_se_recodifica_y_sale_sin_metadatos(tmp_path: Path) -> None:
     for modulo in (APP_JS, AVISOS_JS, VISTA_AVISOS_JS):
         codigo = _sin_comentarios(_leer(modulo))
         assert "FileReader" not in codigo and "exif" not in codigo.lower(), modulo.name
-        assert "geolocation" not in codigo, modulo.name
+        assert "geolocation" not in _sin_modo_recorrer(codigo), modulo.name
 
 
 def test_ca3_el_formulario_pide_lo_justo_y_no_hay_texto_libre(tmp_path: Path) -> None:
@@ -259,7 +271,7 @@ def test_ca3_el_formulario_pide_lo_justo_y_no_hay_texto_libre(tmp_path: Path) ->
     assert '"text"' not in codigo
     assert "contenteditable" not in codigo.lower()
     # El punto sale del clic en el mapa, nunca del GPS del dispositivo.
-    assert "geolocation" not in _leer(APP_JS) + _leer(SITE / "mapa.js")
+    assert "geolocation" not in _sin_modo_recorrer(_leer(APP_JS)) + _leer(SITE / "mapa.js")
 
 
 def test_ca4_informacion_por_capas_plazos_y_cesion_junto_al_formulario(tmp_path: Path) -> None:
@@ -391,7 +403,9 @@ def test_ca9_multipart_minimo_y_nada_guardado_en_el_navegador(tmp_path: Path) ->
     URL para guardar el código, el correo o el punto."""
     assert_node_tests_pass("^H369 CA9:", tmp_path, minimum=2)
     for modulo in sorted(SITE.glob("*.js")):
-        codigo = _leer(modulo)
+        # Historia #410: el único uso permitido es el indicador booleano «visto» del aviso del modo
+        # recorrer (`globalThis.localStorage` en app.js, que lo inyecta); nada del formulario.
+        codigo = _leer(modulo).replace("globalThis.localStorage", "")
         for prohibido in (
             "localStorage",
             "sessionStorage",

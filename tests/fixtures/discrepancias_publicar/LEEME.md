@@ -11,7 +11,7 @@ longitudes y latitudes creíbles. No se tocan las fixtures de #32 (`../discrepan
 
 | Fichero | Contenido |
 | --- | --- |
-| `vias_pecuarias/28043.geojson` | `VP-1` `Polygon` (franja de 200 × 10 m), `VP-2` `MultiPolygon` de 2 partes, `VP-3` `LineString`; `fecha_dato` 2014-01-01, `publicable` |
+| `vias_pecuarias/28043.geojson` | `VP-1` `Polygon` (franja de 200 × 10 m), `VP-2` `MultiPolygon` de 2 partes, `VP-3` `LineString`; `fecha_dato` 2014-01-01, `publicable`; `codigo_via` sintético (`9904391`…`9904393`) y `municipio_tramo` `28043` (historia #399) |
 | `camino_actual/28043.geojson` | `R-1` sobre el eje de `VP-1`, `R-3` paralela a `VP-3` a 12,5 m, `R-2` lejos; `fecha_dato` 2025-03-15, `publicable` |
 | `catastro_caminos/28043.geojson` | `99043A00109001` igual a `VP-1`, `99043A00109002` sin equivalente; referencias rústicas sintéticas de provincia 99; `solo_uso_interno` |
 | `catastro_caminos/28045.geojson`, `camino_actual/28045.geojson` | un camino de Catastro y uno del IGN a 1 km: todo indicio tiene Catastro en el lado A (caso vacío de CA8) |
@@ -51,3 +51,12 @@ imágenes: los genera en `tmp_path` el productor real, con un `http_get` falso
 (`tests/indicio_publication_support.py`). La cobertura histórica sale vacía (directorios que
 no existen). Los cuatro indicios publicados de 28043 llevan su tabla; el oráculo de #94 no
 cambia.
+
+## Uso en #399 (estado jurídico)
+
+Desde #399, `publicar-discrepancias` lee también las piezas de `vias_pecuarias/` (con
+`codigo_via` y `municipio_tramo`) y el estado jurídico curado de `--curated-vias`. Los tests
+lo apuntan a un directorio vacío (`tests/indicio_publication_support.py`): los tres indicios
+publicados sobre `VP-*` llevan `estado_juridico` = «Sin datos de estado jurídico»; el
+`DESPLAZAMIENTO` IGN → vías pecuarias también (la vía es la contraparte). El oráculo de #94
+no cambia.
