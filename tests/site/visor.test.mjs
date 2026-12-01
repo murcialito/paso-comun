@@ -4952,3 +4952,191 @@ test("H412 unidad: indicios y tramos usan solo su ficha; capas fuera de la lista
   codigo412(() => generar412(indicio, { capaId: "montes_utilidad_publica" }));
   codigo412(() => generar412({ ...indicio, properties: { ...indicio.properties, confianza: "x" } }, { capaId: "discrepancias" }));
 });
+
+// --- Historia #410: aviso de seguridad y respeto del modo recorrer ------------------------
+const avisoMod = await importar("recorrer-aviso.js");
+const { crearAvisoRecorrer, AVISO_RECORRER_TEXTOS, AVISO_RECORRER_ROTULOS, CLAVE_VISTO } = avisoMod;
+const SITE_DIR = join(FIXTURES, "..", "..", "..", "..", "site");
+const HTML_VISOR = readFileSync(join(SITE_DIR, "index.html"), "utf8");
+
+function almacenDoble({ falla = false } = {}) {
+  const a = {
+    datos: {},
+    getItem: (k) => {
+      if (falla) throw new Error("bloqueado");
+      return a.datos[k] ?? null;
+    },
+    setItem: (k, v) => {
+      if (falla) throw new Error("bloqueado");
+      a.datos[k] = String(v);
+    },
+  };
+  return a;
+}
+
+function avisoDoble({ almacen = almacenDoble(), puede = false } = {}) {
+  const vista = {
+    abiertas: [],
+    cierres: 0,
+    mostrarAvisoRecorrer: (m) => vista.abiertas.push(m),
+    ocultarAvisoRecorrer: () => (vista.cierres += 1),
+  };
+  const enviados = [];
+  const a = crearAvisoRecorrer({ almacen: () => almacen, vista, puedeAvisar: () => puede, abrirAviso: () => enviados.push("abrir") });
+  return { a, vista, almacen, enviados };
+}
+
+test("H410 CA1: la primera vez se muestra el aviso y la ubicación no se pide hasta «Entendido»", () => {
+  const d = avisoDoble();
+  const geo = geolocalizacionDoble();
+  const r = recorridoDoble({ geo }).r;
+  d.a.antesDeRecorrer(() => r.iniciar());
+  assert.equal(d.vista.abiertas.length, 1);
+  assert.equal(geo.llamadasWatch, 0, "sin «Entendido» no hay llamada a la geolocalización");
+  d.a.cerrar(); // cerrar sin entender tampoco la pide ni guarda «visto»
+  assert.equal(geo.llamadasWatch, 0);
+  assert.equal(d.a.visto(), false);
+  d.a.antesDeRecorrer(() => r.iniciar());
+  d.a.entender();
+  assert.equal(geo.llamadasWatch, 1);
+  assert.equal(d.almacen.datos[CLAVE_VISTO], "1");
+  // Aperturas siguientes (otra instancia, como en una sesión nueva): el aviso no sale solo.
+  const d2 = avisoDoble({ almacen: d.almacen });
+  const geo2 = geolocalizacionDoble();
+  d2.a.antesDeRecorrer(() => recorridoDoble({ geo: geo2 }).r.iniciar());
+  assert.equal(d2.vista.abiertas.length, 0);
+  assert.equal(geo2.llamadasWatch, 1, "la ubicación se pide por la acción de pulsar «Recorrer»");
+});
+
+test("H410 CA2: el control «Aviso de respeto» está siempre visible, con etiqueta, y gestiona el foco", () => {
+  assert.match(HTML_VISOR, /id="recorrer-aviso-control"[^>]*>Aviso de respeto</);
+  assert.equal(AVISO_RECORRER_ROTULOS.control, "Aviso de respeto");
+  assert.match(HTML_VISOR, /id="recorrer-aviso"[^>]*role="dialog"[^>]*aria-modal="true"[^>]*aria-labelledby="recorrer-aviso-titulo"/);
+  assert.match(HTML_VISOR, /<button type="button"[^>]*id="recorrer-aviso-cerrar"[^>]*aria-label=/);
+  const d = avisoDoble();
+  d.a.antesDeRecorrer(() => {});
+  d.a.entender();
+  d.a.abrir(); // releerlo no marca nada ni activa nada
+  assert.equal(d.vista.abiertas.length, 2);
+  // Vista: foco al título al abrir y de vuelta al control al cerrar; Tab circula dentro.
+  const doc = documentoFalso();
+  const ids = ["recorrer-aviso", "recorrer-aviso-titulo", "recorrer-aviso-cuerpo", "recorrer-aviso-enlace", "recorrer-aviso-entendido", "recorrer-aviso-cerrar", "recorrer-aviso-control"];
+  const enfocados = [];
+  for (const id of ids) {
+    const e = new ElementoFalso(id.endsWith("titulo") ? "h2" : "button");
+    e.focus = () => {
+      enfocados.push(id);
+      doc.activeElement = e;
+    };
+    doc.elementos[id] = e;
+  }
+  doc.elementos["recorrer-aviso"].setAttribute("hidden", "");
+  doc.elementos["recorrer-aviso-enlace"].setAttribute("hidden", "");
+  doc.activeElement = doc.elementos["recorrer-aviso-control"];
+  const vista = crearVista(doc, textosVistaR);
+  vista.mostrarAvisoRecorrer({ ...AVISO_RECORRER_TEXTOS, conEnlace: false, rotulos: AVISO_RECORRER_ROTULOS });
+  assert.equal(doc.elementos["recorrer-aviso"].getAttribute("hidden"), null);
+  assert.equal(enfocados.at(-1), "recorrer-aviso-titulo");
+  assert.equal(doc.elementos["recorrer-aviso-cuerpo"].children.length, 3);
+  let prevenido = 0;
+  const tab = (shiftKey) => vista.teclaAvisoRecorrer({ key: "Tab", shiftKey, preventDefault: () => (prevenido += 1) });
+  doc.activeElement = doc.elementos["recorrer-aviso-entendido"];
+  tab(false);
+  assert.equal(enfocados.at(-1), "recorrer-aviso-cerrar", "Tab desde el último vuelve al primero");
+  tab(true);
+  assert.equal(enfocados.at(-1), "recorrer-aviso-entendido");
+  assert.equal(prevenido, 2);
+  vista.ocultarAvisoRecorrer();
+  assert.equal(doc.elementos["recorrer-aviso"].getAttribute("hidden"), "");
+  assert.equal(enfocados.at(-1), "recorrer-aviso-control");
+});
+
+test("H410 CA3: el texto es el aprobado y no contiene palabras vetadas ni «denuncia»", () => {
+  assert.equal(AVISO_RECORRER_TEXTOS.titulo, "Antes de salir");
+  assert.deepEqual([...AVISO_RECORRER_TEXTOS.parrafos], [
+    "Que un trazado figure en el mapa no da permiso para entrar en una finca cerrada. Si hay una puerta cerrada, una valla o un cercado, no pases ni los saltes.",
+    "Si el paso parece cortado, anota dónde y cuándo y haz una foto desde donde puedas estar. No discutas con nadie.",
+    "El mapa es orientativo: lo que ves es un indicio a verificar, y tu posición puede fallar varios metros.",
+  ]);
+  assert.equal(AVISO_RECORRER_TEXTOS.enlaceAviso, "¿Has encontrado el paso cortado? Envía un aviso");
+  assert.equal(avisoMod.AVISO_RECORRER_VALIDACION.fecha, "2026-11-29");
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
+  assert.ok(vetadas.length > 0);
+  const norm = (t) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const todo = norm(JSON.stringify([AVISO_RECORRER_TEXTOS, AVISO_RECORRER_ROTULOS]));
+  for (const palabra of [...vetadas, "denuncia"]) {
+    assert.ok(!todo.includes(norm(palabra)), `palabra vetada: ${palabra}`);
+  }
+});
+
+test("H410 CA4: con avisos cerrados el aviso no lleva enlace ni botón de avisos", () => {
+  assert.equal(CONFIG.avisos.receptor, null);
+  const d = avisoDoble({ puede: false });
+  d.a.abrir();
+  assert.equal(d.vista.abiertas[0].conEnlace, false);
+  d.a.enviarAviso();
+  assert.deepEqual(d.enviados, [], "sin enlace, no hay camino al formulario");
+  const doc = documentoFalso();
+  for (const id of ["recorrer-aviso", "recorrer-aviso-titulo", "recorrer-aviso-cuerpo", "recorrer-aviso-enlace", "recorrer-aviso-entendido", "recorrer-aviso-cerrar"]) {
+    doc.elementos[id] = new ElementoFalso("div");
+  }
+  crearVista(doc, textosVistaR).mostrarAvisoRecorrer({ ...AVISO_RECORRER_TEXTOS, conEnlace: false, rotulos: AVISO_RECORRER_ROTULOS });
+  assert.equal(doc.elementos["recorrer-aviso-enlace"].getAttribute("hidden"), "");
+  assert.match(HTML_VISOR, /id="recorrer-aviso-enlace"[^>]*hidden/, "oculto en el marcado");
+});
+
+test("H410 CA5: con avisos abiertos y un tramo publicado elegido, el aviso enlaza con el formulario", async () => {
+  const d = avisoDoble({ puede: true });
+  d.a.abrir();
+  assert.equal(d.vista.abiertas[0].conEnlace, true);
+  d.a.enviarAviso();
+  assert.deepEqual(d.enviados, ["abrir"]);
+  assert.equal(d.a.estaAbierto(), false, "el aviso se cierra al ir al formulario");
+  // Sin tramo avisable (no publicado o sin selección), no hay enlace.
+  const sin = avisoDoble({ puede: false });
+  sin.a.abrir();
+  assert.equal(sin.vista.abiertas[0].conEnlace, false);
+  // El controlador solo dice «sí» con un tramo publicado y avisable seleccionado.
+  const { ctl } = await iniciado();
+  assert.equal(ctl.puedeAvisar(), false, "sin selección y con avisos cerrados");
+});
+
+test("H410 CA6: el aviso cabe en 360 px y usa tokens, tamaño táctil y reduce movimiento", () => {
+  const css = readFileSync(join(SITE_DIR, "estilo.css"), "utf8");
+  const bloque = css.slice(css.indexOf("/* --- Aviso de seguridad y respeto del modo recorrer"));
+  assert.match(bloque, /\.pc-recorrer-aviso__caja \{[^}]*width: min\(32rem, 100%\)[^}]*max-height: 100%[^}]*overflow-y: auto/);
+  assert.match(bloque, /padding-right: calc\(var\(--tap\)/, "deja sitio al control de cerrar");
+  assert.match(bloque, /\.pc-recorrer-aviso__cerrar \{[^}]*position: absolute/);
+  assert.match(bloque, /overflow-wrap: anywhere/);
+  assert.doesNotMatch(bloque.replace(/\/\*.*?\*\//g, ""), /#[0-9a-fA-F]{3,6}\b|rgba?\(/, "colores solo con tokens");
+  assert.doesNotMatch(bloque, /transition|animation/, "sin movimiento propio");
+  assert.match(css, /prefers-reduced-motion: reduce/);
+  assert.match(css, /\.pc-boton \{[^}]*min-height: var\(--tap\)/);
+});
+
+test("H410 CA7: solo guarda un booleano «visto», tolera un almacenamiento bloqueado y no usa la red", () => {
+  const bloqueado = avisoDoble({ almacen: almacenDoble({ falla: true }) });
+  const geo = geolocalizacionDoble();
+  const r = recorridoDoble({ geo }).r;
+  assert.doesNotThrow(() => bloqueado.a.antesDeRecorrer(() => r.iniciar()));
+  assert.equal(bloqueado.vista.abiertas.length, 1, "el aviso se muestra igual");
+  assert.doesNotThrow(() => bloqueado.a.entender());
+  assert.equal(geo.llamadasWatch, 1, "y se puede seguir");
+  const sinAlmacen = crearAvisoRecorrer({
+    almacen: () => {
+      throw new Error("sin acceso");
+    },
+    vista: bloqueado.vista,
+  });
+  assert.doesNotThrow(() => sinAlmacen.antesDeRecorrer(() => {}));
+  // Solo se escribe una clave y su valor es «1».
+  const d = avisoDoble();
+  d.a.antesDeRecorrer(() => {});
+  d.a.entender();
+  assert.deepEqual(d.almacen.datos, { [CLAVE_VISTO]: "1" });
+  const fuente = readFileSync(join(VISOR_DIR, "recorrer-aviso.js"), "utf8");
+  for (const prohibido of ["fetch", "XMLHttpRequest", "sendBeacon", "geolocation", "watchPosition", "document", "sessionStorage", "cookie", "console.", "navigator"]) {
+    assert.ok(!fuente.includes(prohibido), `recorrer-aviso.js no debe mencionar ${prohibido}`);
+  }
+  assert.doesNotMatch(fuente, /https?:\/\//);
+});
