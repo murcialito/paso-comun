@@ -437,10 +437,15 @@ uv run python -m parcel_intel.cli.main catastro-historico extraer --pdf <ruta.pd
 # lo elige el `formato` de hoja.json (`hoja_renovacion@1` = cuadrícula; `hoja_renovacion_puntos@1` = puntos, sin paso_rejilla_m ni deteccion). Lleva
 # puntos_control.csv (punto_id P01.., col, row, x_25830, y_25830 leídos sobre PNOA, fuente_coordenada, detalle y motivo_descarte cerrados, estado), comprobacion.csv
 # (≥ 3 obligatorios, a ≥ 1 mm de papel de todo punto de control o la unidad falla) y margen.csv opcional (lectura_id M01.., eje E/N, col, row del borde, valor en el CRS
-# declarado). Una sola afín directa a EPSG:25830 (`fit_affine_pairs`, sin descarte automático): ≥ 6 retenidos, ≥ 3 cuadrantes, reparto ≥ 0,20, LOO y residuo y la
-# comprobación (rmse y máximo) con los umbrales de #308, ≤ 25 % descartes, no reflejada. El margen nunca entra en el ajuste: confirma (o contradice/es incompatible:
-# veredicto negativo) la hipótesis de datum con tolerancia 10 mm de papel; sin lecturas o sin una por eje, `no_comprobada`. Huella `huella_encaje_hoja_puntos@1`
-# (incluye comprobación y margen). Salida `encaje_hoja_puntos@1` con las claves comunes y `envolvente_px`. Ficheros del otro método en la unidad = fallo.
+# declarado). Una sola afín directa a EPSG:25830 (`fit_affine_pairs`, sin descarte automático; el ajuste pide ≥ 6 retenidos), ≥ 3 cuadrantes, reparto ≥ 0,20, LOO,
+# residuo y comprobación (rmse y máximo) con los umbrales de «encaje aproximado», ≤ 25 % descartes, no reflejada. El margen nunca entra en el ajuste: confirma (o contradice/es incompatible:
+# veredicto negativo) la hipótesis de datum con tolerancia 10 mm de papel; sin lecturas o sin una por eje, `no_comprobada`. Huella `huella_encaje_hoja_puntos@2`
+# (incluye comprobación, margen, clase y perfil). Salida `encaje_hoja_puntos@2` con las claves comunes y `envolvente_px`. Ficheros del otro método en la unidad = fallo.
+# Clase de exactitud (historia #437, enmienda del ADR 0074): la fija el método, no el producto: cuadrícula = `precisa` (umbrales de arriba, huella `huella_encaje_hoja@1`
+# sin cambios), puntos = `aproximada` («encaje aproximado»: LOO ≤ 6 m, residuo ≤ 9 m, comprobación rmse ≤ 6,5 m y máximo ≤ 9 m, ≥ 8 retenidos en ≥ 3 cuadrantes; absolutos,
+# perfil `aproximada@1` en la huella). El `encaje.json` es `encaje_hoja_renovacion@2` / `encaje_hoja_puntos@2` con el bloque obligatorio `exactitud` (clase, perfil, rmse_loo_m);
+# los `@1` se regeneran con `--todas`. La salida imprime `exactitud: …` con los umbrales y el resumen añade `escritas por exactitud: precisa P, aproximada A`. El lector
+# para #306 es `FittedSheetFiles` (`FittedSheetSourcePort`): rechaza los `@1`, una clase ausente, fuera de `precisa`/`aproximada` o que no corresponde al método, sin repetir el valor.
 uv run python -m parcel_intel.cli.main catastro-historico encaje <unit_id> [<unit_id> ...] [--todas] [--curated curated/catastro_historico] [--datos data/raw/catastro_historico] [--salida data/derived/catastro_historico]
 
 # Sincronización de bajada de los datos privados (historia #295, ADR 0055 y 0059). La lanza el fundador desde su terminal o, en local, Claude Code solo

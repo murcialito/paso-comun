@@ -7,8 +7,15 @@ regeneran) y las unidades por puntos, también sintéticas, las escribe
 `generar.py puntos` en `tests/fixtures/catastro_historico_cuadricula/curated/`:
 - `99999-2R-PUNTOS` (giro leve): aceptable, margen en ED50 (`confirmada`);
 - `99999-2R-PUNTOS_MARGEN25830` (recta): margen generado en EPSG:25830 (`contradicha`);
-- `99999-2R-PUNTOS_COMPROBACION` (recta): comprobación fuera de umbral (rmse 3,62 m).
+- `99999-2R-PUNTOS_COMPROBACION` (recta): comprobación fuera de umbral (rmse 7,60 m desde #437;
+  antes 3,62 m).
 El resto de casos se construye en `tmp_path` desde la aceptable.
+
+Historia #437 (enmienda del ADR 0074): el método por puntos usa los umbrales de «encaje
+aproximado» (LOO 6 m, residuo 9 m, comprobación 6,5 m y 9 m, ≥ 8 retenidos) y escribe
+`encaje_hoja_puntos@2`; la cuadrícula escribe `encaje_hoja_renovacion@2`. Este fichero se tocó
+solo en esas cifras, en los formatos y en `GRID_FILES_SHA256` (CA2, CA3, CA11, CA14 y CA15); el
+docstring de CA3 ya admitía «umbrales propios justificados en el ADR».
 
 Notas sobre lo real frente al texto:
 - CA16 dice «E y N intercambiados». Intercambiar las coordenadas absolutas las saca del rango
@@ -41,6 +48,7 @@ from parcel_intel.domain import renovation_sheet_points
 from parcel_intel.domain.affine_fit import PixelTarget, fit_affine_pairs
 from parcel_intel.domain.georeferencing import thresholds_m
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE
+from parcel_intel.domain.renovation_sheet import accuracy_profile
 from parcel_intel.domain.renovation_sheet_points import (
     PointFitReport,
     point_sheet_fingerprint,
@@ -234,7 +242,7 @@ def test_ca2_pocos_puntos_o_mal_repartidos(tmp_path: Path) -> None:
     assert isinstance(report, PointFitReport)
     assert outcome.status == "rechazado" and report.fit is None
     assert "sin ajuste: menos de 6 puntos retenidos: 5" in report.verdict.reasons
-    assert "retenidos 5 < 6" in report.verdict.reasons
+    assert "retenidos 5 < 8" in report.verdict.reasons  # perfil `aproximada` (#437)
     assert _written(out) == []
 
     # Solo la mitad izquierda de la imagen: dos cuadrantes.
@@ -262,6 +270,10 @@ def test_ca3_comprobacion_independiente_con_los_umbrales_de_308(
     assert code == 1
     loo_limit, max_limit = thresholds_m(5000)
     assert (loo_limit, max_limit) == (3.0, 7.0)  # los de #308 (0,6 mm y 1,4 mm de papel)
+    # Desde #437 la comprobación por puntos usa los del «encaje aproximado» (ADR 0074, enmienda),
+    # más laxos y dichos en el ADR: 6,5 m y 9 m.
+    profile = accuracy_profile("aproximada", 5000)
+    assert (profile.check_rmse_m, profile.check_max_m) == (6.5, 9.0)
     good = _assess(curated, PUNTOS)
     block = _block(stdout, PUNTOS)
     for residual in good.check.residuals:
@@ -271,10 +283,13 @@ def test_ca3_comprobacion_independiente_con_los_umbrales_de_308(
             block,
             re.M,
         )
-    assert "comprobación: n=3, rmse " in block and "(umbrales 3.00 m y 7.00 m)" in block
+    assert "comprobación: n=3, rmse " in block and "(umbrales 6.50 m y 9.00 m)" in block
     bad = _block(stdout, COMPROBACION)
     assert "comprobación K01 píxel" in bad and "comprobación K03 píxel" in bad
-    assert "veredicto: no aceptable: comprobación rmse 3.62 m > umbral 3.00 m (1:5000)" in bad
+    assert (
+        "veredicto: no aceptable: comprobación rmse 7.60 m > umbral 6.50 m (encaje aproximado)"
+        in bad
+    )
 
 
 # --- CA4 ------------------------------------------------------------------------------------
@@ -583,20 +598,27 @@ def test_ca11_comprobacion_fuera_de_umbral(tmp_path: Path) -> None:
     0,6 mm × escala (3 m a 1:5000) o un máximo por encima de 1,4 mm × escala (7 m), aunque el
     ajuste de los puntos de control esté dentro de los umbrales, cuando se ajusta, entonces el
     veredicto es negativo con `comprobación rmse <x> m > umbral 3.00 m (1:5000)` o `comprobación
-    máximo <x> m > umbral 7.00 m (1:5000)`."""
+    máximo <x> m > umbral 7.00 m (1:5000)`.
+
+    Desde #437 los umbrales del método por puntos son los del «encaje aproximado» (6,5 m y 9 m):
+    la fixture se regeneró con la comprobación a ~7,5 m y aquí se desplaza 12 m (antes 8)."""
     curated = _copy(tmp_path, COMPROBACION, PUNTOS)
     report = _assess(curated, COMPROBACION)
     assert report.fit is not None and report.fit.loo_rmse_m < 3.0
     assert report.fit.max_residual_m < 7.0
-    assert report.verdict.reasons == ("comprobación rmse 3.62 m > umbral 3.00 m (1:5000)",)
+    assert report.verdict.reasons == (
+        "comprobación rmse 7.60 m > umbral 6.50 m (encaje aproximado)",
+    )
 
     checks = [r.split(",") for r in _rows(curated, PUNTOS, "comprobacion.csv")]
-    checks[0][3] = f"{float(checks[0][3]) + 8.0:.3f}"
+    checks[0][3] = f"{float(checks[0][3]) + 12.0:.3f}"
     _write(curated, PUNTOS, "comprobacion.csv", CHECK_HEADER, [",".join(r) for r in checks])
     report = _assess(curated, PUNTOS)
-    assert report.check.max_m is not None and report.check.max_m > 7.0
+    assert report.check.max_m is not None and report.check.max_m > 9.0
     assert any(
-        re.fullmatch(r"comprobación máximo \d+\.\d\d m > umbral 7\.00 m \(1:5000\)", r)
+        re.fullmatch(
+            r"comprobación máximo \d+\.\d\d m > umbral 9\.00 m \(encaje aproximado\)", r
+        )
         for r in report.verdict.reasons
     )
     assert any(r.startswith("comprobación rmse ") for r in report.verdict.reasons)
@@ -699,9 +721,10 @@ def test_ca14_todas_con_los_dos_metodos(tmp_path: Path, capsys: pytest.CaptureFi
     assert "cruces: previstos 12" in _block(stdout, RECTA)
     points = json.loads((out / "99999" / f"{PUNTOS}.encaje.json").read_text())
     grid = json.loads((out / "99999" / f"{RECTA}.encaje.json").read_text())
-    assert points["formato"] == "encaje_hoja_puntos@1"
+    # `@2` desde #437 (bloque `exactitud`).
+    assert points["formato"] == "encaje_hoja_puntos@2"
     assert points["metodo"] == "puntos_control_pnoa"
-    assert grid["formato"] == "encaje_hoja_renovacion@1"
+    assert grid["formato"] == "encaje_hoja_renovacion@2"
     common = {
         "unit_id",
         "municipio_ine",
@@ -743,11 +766,14 @@ GRID_FINGERPRINTS = {
     "99999-2R-GIRO180": "853b65848e858accefcfe8038ccdbcec767d37afaa48068810a69ca8477d4393",
     "99999-3R-DESPLAZADO": "9b6370394858cf7a0e3703d32713d7fd3012bd8e5c334fa08b156111d8467f4b",
 }
+# Historia #437: el `encaje.json` de cuadrícula pasa a `encaje_hoja_renovacion@2` con el bloque
+# `exactitud`, así que su sha256 cambia (no su huella: `GRID_FINGERPRINTS` sigue igual). Sacados
+# con el mismo comando tras #437.
 GRID_FILES_SHA256 = {
-    "99999-2R-RECTA": "2b566a28bee28ac8d8271c4a78eaaaa18eff7ce6209dc75ccc1b08c42bb6a27f",
-    "99999-2R-GIROLEVE": "cec32eff921ca99b96e81bdeab1ac26f98d926df0e532f22cb51b70d930d897d",
-    "99999-2R-GIRO180": "fbc6ee10040179d7bc3b5e3af478eb1c1ed688e6a01488efad4cd8580a47565b",
-    "99999-3R-DESPLAZADO": "4d53bd7f4ba2fae9e0cd107377aa69b4dc9cb5cb508ef965f72a5c9fb0a2aede",
+    "99999-2R-RECTA": "7a52ea132cc52feb2d7a84573aa000dcec08345290257948827fa55d7072c570",
+    "99999-2R-GIROLEVE": "bbb5ecc2c1e71c7f75e1759e0532cf11af48ebe96b832d71f6558004e4e4f72b",
+    "99999-2R-GIRO180": "75aafcd7877b41d2521058ba182c6c1c96f3d7c38dccc05b9c8958c6533a962a",
+    "99999-3R-DESPLAZADO": "be5f53d742f4d688a18ff5282e1f4111ed64bca7340f3a36c59e60b06b679610",
 }
 REAL_CURATED = ROOT / "curated" / "catastro_historico"
 

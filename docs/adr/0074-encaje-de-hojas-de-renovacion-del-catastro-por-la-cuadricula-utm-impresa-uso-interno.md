@@ -137,3 +137,62 @@ control se leen sobre PNOA y se publican, y por eso prohíbe que vengan del Cata
 ## Enmienda (#384, 2026-11-29)
 
 - Las hojas sin cuadrícula impresa (las 83 de la 2.ª renovación de Colmenar) se encajan por puntos de control sobre PNOA con el segundo método del [ADR 0079](0079-encaje-de-hojas-de-renovacion-por-puntos-de-control-sobre-pnoa.md); este ADR sigue rigiendo el método por cuadrícula, sin cambios.
+
+## Enmienda (2026-11-30, historia #437): clase de exactitud y umbrales de «encaje aproximado»
+
+Decisión del fundador del 2026-11-30 (issue #437).
+
+### Contexto
+
+La primera hoja real de la 2.ª renovación encajada por puntos de control sobre PNOA (polígono 12 de
+Colmenar, ADR 0079) salió no aceptable con los umbrales de este ADR: 9 de 10 puntos retenidos, residuo
+máximo 4,47 m, RMSE LOO 5,01 m y comprobación independiente de 6,06 m (máximo 7,82 m), frente a 3 m y 7 m
+a 1:5000. El margen confirma ED50 y la afín es correcta: el error es de lectura. Casar una linde
+catastral con el borde de un campo o un camino en PNOA tiene un error de unos 3-4 m (riesgo R4 de #384).
+Es estructural del método por puntos y no se arregla midiendo más. Los umbrales de este ADR se
+pensaron para cruces impresos que se localizan casi al píxel.
+
+### Decisión
+
+1. **Clase de exactitud.** Todo encaje lleva una clase cerrada: `precisa` o `aproximada`. La fija
+   el método, no el producto. `cuadricula` (este ADR) es siempre `precisa`, y `puntos_control_pnoa`
+   (ADR 0079) es siempre `aproximada`. Hoy eso significa 3.ª = `precisa` y 2.ª = `aproximada`.
+2. **Umbrales de «encaje aproximado» (perfil `aproximada@1`), más laxos que los de la 3.ª.** Se
+   dan en metros sobre el terreno, no en mm de papel, porque el error es de la lectura sobre PNOA:
+   - RMSE LOO ≤ 6 m y residuo máximo ≤ 9 m sobre los puntos de control;
+   - comprobación independiente (≥ 3 puntos, ADR 0079): RMSE ≤ 6,5 m y máximo ≤ 9 m;
+   - al menos 8 puntos retenidos, en 3 o más cuadrantes. El ajuste sigue exigiendo 6 (ADR 0043):
+     con 6 o 7 se miden y se informan, pero el veredicto es negativo.
+   El resto de condiciones del ADR 0079 no cambia: reparto ≥ 0,20, ≤ 25 % de descartes, no
+   reflejada, independencia de 1 mm de papel y estados del margen. Los motivos llevan el sufijo
+   «(encaje aproximado)» en lugar de la escala.
+3. **Los umbrales de la 3.ª no cambian** (perfil `precisa@1`): 0,6 mm y 1,4 mm × escala (3 m y 7 m
+   a 1:5000), ≥ 4 cruces retenidos en ≥ 3 cuadrantes, y la comprobación elige la hipótesis de datum.
+4. **Huella.** La del método por puntos pasa a `huella_encaje_hoja_puntos@2`, con la clase y el perfil
+   (`aproximada@1`), así que toda aprobación anterior caduca. Cambiar una cifra del perfil es un
+   perfil nuevo (`aproximada@2`) y también caduca las aprobaciones. La huella por cuadrícula
+   (`huella_encaje_hoja@1`) no cambia: su clase es constante y la fija su `formato`, que ya entra en
+   la huella. Así las aprobaciones vigentes de la 3.ª se mantienen. Si una unidad por cuadrícula
+   pudiera llegar a ser `aproximada`, su huella pasaría a `@2`.
+5. **`encaje.json`.** Pasa a `encaje_hoja_renovacion@2` y `encaje_hoja_puntos@2`, con el bloque
+   obligatorio `exactitud` (`clase`, `perfil`, `rmse_loo_m`). El lector (`FittedSheetSourcePort`)
+   rechaza los `@1`, una clase ausente o fuera del conjunto y una clase que no corresponde al método.
+   Nunca repite el valor.
+6. **Regla de uso en #306.** Para una hoja `aproximada`, el recorte muestra «encaje aproximado
+   (±<RMSE LOO> m)» y dibuja el trazado con un halo de esa anchura. Solo se admite «consta» o
+   «no consta» si la persona anota que el trazado queda a más del doble del RMSE LOO de cualquier
+   lindera dudosa. Si no, el único resultado posible es «no concluyente». Nada de esto va a `site/`.
+
+### Consecuencias
+
+- La hoja del polígono 12 de la 2.ª (5,01 / 4,47 / 6,06 / 7,82 m, 9 puntos) es aceptable como
+  `aproximada`. Su aprobación sigue siendo humana (ADR 0047).
+- Un encaje `aproximado` sirve para decir si un trazado consta o no en la hoja cuando está lejos de
+  las linderas. No sirve para medir anchuras ni para afirmar desplazamientos de pocos metros.
+- Cambia el sha256 del `encaje.json` de las unidades por cuadrícula, pero no su huella. Los
+  `encaje.json` `@1` ya escritos se regeneran con `catastro-historico encaje --todas`.
+- La salida del comando imprime la clase y los umbrales aplicados, y el resumen cuenta las unidades
+  escritas por clase.
+- Los umbrales de `aproximada` son absolutos: no se reescalan con la escala de la hoja. Si se
+  encajan hojas a otra escala, se revisan en otra enmienda.
+- Sin dependencia, proveedor ni coste nuevos.

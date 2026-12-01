@@ -369,7 +369,7 @@ def test_veredicto_aceptable_y_orden_de_los_motivos() -> None:
     )
     assert verdict.reasons == (
         "sin ajuste: menos de 6 puntos retenidos: 3",
-        "retenidos 3 < 6",
+        "retenidos 3 < 8",  # mínimo del perfil `aproximada` (#437); el ajuste sigue con 6
         "cuadrantes ocupados 1 < mínimo 3",
         "puntos casi alineados: reparto 0.06 < mínimo 0.20",  # sqrt(22,2 / 6666,7)
         "descartados 40.00 % > umbral 25.00 %",
@@ -387,7 +387,7 @@ def test_veredicto_con_ajuste_malo_y_reflejado() -> None:
         _spec(), noisy, fit, issue, check_point_residuals(fit, _checks()), _no_margin()
     )
     assert any(
-        r.startswith("rmse_loo ") and r.endswith("> umbral 3.00 m (1:5000)")
+        r.startswith("rmse_loo ") and r.endswith("> umbral 6.00 m (encaje aproximado)")
         for r in verdict.reasons
     )
     assert any(r.startswith("residuo_max ") for r in verdict.reasons)
