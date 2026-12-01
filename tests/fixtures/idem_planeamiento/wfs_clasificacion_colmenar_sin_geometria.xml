@@ -1,0 +1,470 @@
+<?xml version="1.0" encoding="UTF-8"?><wfs:FeatureCollection xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:wfs="http://www.opengis.net/wfs/2.0" xmlns:gml="http://www.opengis.net/gml/3.2" xmlns:UsoDelSuelo="UsoDelSuelo" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" numberMatched="23" numberReturned="23" timeStamp="2026-12-01T06:36:53.997Z" xsi:schemaLocation="http://www.opengis.net/wfs/2.0 https://idem.comunidad.madrid/geoidem/schemas/wfs/2.0/wfs.xsd http://www.opengis.net/gml/3.2 https://idem.comunidad.madrid/geoidem/schemas/gml/3.2.1/gml.xsd UsoDelSuelo https://idem.comunidad.madrid/geoidem/UsoDelSuelo/wfs?service=WFS&amp;version=2.0.0&amp;request=DescribeFeatureType&amp;typeName=UsoDelSuelo%3AVPLA_V_CLASIFICACION">
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7949">
+<UsoDelSuelo:CDID>103130</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo No Urbanizable Especialmente Protegido</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo No Urbanizable Protegido</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SNUP</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:NM_LONGITUD>46265.3305146484</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>1.82098673373843E7</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7948">
+<UsoDelSuelo:CDID>103125</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo No Urbanizable Especialmente Protegido</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo No Urbanizable Protegido</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SNUP</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:NM_LONGITUD>5053.24918626962</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>978436.910768859</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7947">
+<UsoDelSuelo:CDID>103133</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbano</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SU</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:NM_LONGITUD>7782.77481121284</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>824720.532622787</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7946">
+<UsoDelSuelo:CDID>103126</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbano</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SU</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:NM_LONGITUD>811.838065187375</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>33090.7859227729</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7945">
+<UsoDelSuelo:CDID>103134</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo no urbanizable común</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo No Urbanizable Común</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUBNS</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:NM_LONGITUD>73039.4031922815</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>7.77289904580554E7</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7944">
+<UsoDelSuelo:CDID>103127</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo No Urbanizable Común</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUBNS</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:NM_LONGITUD>433.191471028355</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>10814.9968972303</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7943">
+<UsoDelSuelo:CDID>103128</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>No urbanizable incluido en Catalogo de parcelaciones ilegales</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo No Urbanizable Común</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUBNS</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:NM_LONGITUD>10174.800239345</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>3022847.78058773</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7942">
+<UsoDelSuelo:CDID>103129</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>No urbanizable incluido en Catalogo de parcelaciones ilegales</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo No Urbanizable Común</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUBNS</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:NM_LONGITUD>4705.19752260183</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>653948.301872728</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7941">
+<UsoDelSuelo:CDID>103131</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>No urbanizable incluido en Catalogo de parcelaciones ilegales</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo No Urbanizable Común</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUBNS</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:NM_LONGITUD>3960.30975243629</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>448253.217086562</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7940">
+<UsoDelSuelo:CDID>103132</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo no urbanizable común</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo No Urbanizable Común</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUBNS</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:NM_LONGITUD>24919.0838133235</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>2.42199349507347E7</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-793f">
+<UsoDelSuelo:CDID>103147</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo Urbanizable</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbanizable</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUBS</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:NM_LONGITUD>599.221636030049</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>20431.0963729997</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-793e">
+<UsoDelSuelo:CDID>103146</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo Urbanizable</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbanizable</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUBS</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:NM_LONGITUD>534.665413631934</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>17797.975536171</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-793d">
+<UsoDelSuelo:CDID>103140</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo Urbano</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbano</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUNC</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:DS_NOTAS>ALTURA 2 PL. PARCELA MINIMA 250 M2. OCUPACION 40%. USOS COMPATIBLES SEGÚN CATEGORIAS. La superficie de cesión Residencial no se ha podido localizar en el plano, por lo que se refleja como Sistema General sin especificar si es interior o exterior.</UsoDelSuelo:DS_NOTAS>
+<UsoDelSuelo:NM_LONGITUD>633.319213859047</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>17266.2258858277</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-793c">
+<UsoDelSuelo:CDID>103139</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo Urbano</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbano</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUNC</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:DS_NOTAS>ALTURA 2 PL. PARCELA MINIMA 250 M2. OCUPACION 40%. USOS COMPATIBLES SEGÚN CATEGORIAS.</UsoDelSuelo:DS_NOTAS>
+<UsoDelSuelo:NM_LONGITUD>480.024426073052</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>13141.8099731378</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-793b">
+<UsoDelSuelo:CDID>103138</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo Urbano</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbano</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUNC</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:DS_NOTAS>ALTURA 2 PL. PARCELA MINIMA 250 M2. OCUPACION 40%. USOS COMPATIBLES SEGÚN CATEGORIAS.</UsoDelSuelo:DS_NOTAS>
+<UsoDelSuelo:NM_LONGITUD>402.053289917229</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>7649.04038075646</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-793a">
+<UsoDelSuelo:CDID>103137</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo Urbano</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbano</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUNC</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:DS_NOTAS>ALTURA 2 PL. PARCELA MINIMA 250 M2. OCUPACION 40%. USOS COMPATIBLES SEGÚN CATEGORIAS.</UsoDelSuelo:DS_NOTAS>
+<UsoDelSuelo:NM_LONGITUD>288.804040743866</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>5201.03890020358</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7939">
+<UsoDelSuelo:CDID>103136</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo Urbano</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbano</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUNC</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:DS_NOTAS>ALTURA 2 PL. PARCELA MINIMA 250 M2. OCUPACION 40%. USOS COMPATIBLES SEGÚN CATEGORIAS.</UsoDelSuelo:DS_NOTAS>
+<UsoDelSuelo:NM_LONGITUD>999.181021118576</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>42675.6738585353</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7938">
+<UsoDelSuelo:CDID>103135</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo Urbano</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbano</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUNC</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:DS_NOTAS>ALTURA 2 PL. PARCELA MINIMA 500 M2. OCUPACION 50%. USOS COMPATIBLES SEGÚN CATEGORIAS.</UsoDelSuelo:DS_NOTAS>
+<UsoDelSuelo:NM_LONGITUD>614.760629363625</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>17952.4050835974</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7937">
+<UsoDelSuelo:CDID>103145</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo Urbano</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbano</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUNC</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:DS_NOTAS>ALTURA 2 PL. PARCELA MINIMA 250 M2. OCUPACION 40%. USOS COMPATIBLES SEGÚN CATEGORIAS.</UsoDelSuelo:DS_NOTAS>
+<UsoDelSuelo:NM_LONGITUD>606.912440717822</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>15787.2356931937</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7936">
+<UsoDelSuelo:CDID>103144</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo Urbano</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbano</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUNC</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:DS_NOTAS>ALTURA 2 PL. PARCELA MINIMA 250 M2. OCUPACION 40%. USOS COMPATIBLES SEGÚN CATEGORIAS.</UsoDelSuelo:DS_NOTAS>
+<UsoDelSuelo:NM_LONGITUD>297.006084723288</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>5234.3993850588</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7935">
+<UsoDelSuelo:CDID>103143</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo Urbano</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbano</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUNC</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:DS_NOTAS>ALTURA 2 PL. PARCELA MINIMA 100 M2. OCUPACION 60%. USOS COMPATIBLES SEGÚN CATEGORIAS.</UsoDelSuelo:DS_NOTAS>
+<UsoDelSuelo:NM_LONGITUD>271.008331616435</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>1848.75506818686</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7934">
+<UsoDelSuelo:CDID>103142</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo Urbano</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbano</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUNC</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:DS_NOTAS>ALTURA 2 PL. PARCELA MINIMA 100 M2. OCUPACION 60%. USOS COMPATIBLES SEGÚN CATEGORIAS.</UsoDelSuelo:DS_NOTAS>
+<UsoDelSuelo:NM_LONGITUD>220.423507663734</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>1821.12499207193</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+<wfs:member>
+<UsoDelSuelo:VPLA_V_CLASIFICACION gml:id="VPLA_V_CLASIFICACION.fid--5939455d_1a22fffd8db_-7933">
+<UsoDelSuelo:CDID>103141</UsoDelSuelo:CDID>
+<UsoDelSuelo:CD_MUNICIPIO>043</UsoDelSuelo:CD_MUNICIPIO>
+<UsoDelSuelo:DS_MUNICIPIO>COLMENAR DE OREJA</UsoDelSuelo:DS_MUNICIPIO>
+<UsoDelSuelo:CD_REUR>58</UsoDelSuelo:CD_REUR>
+<UsoDelSuelo:DS_CLASIF_DET>Suelo Urbano</UsoDelSuelo:DS_CLASIF_DET>
+<UsoDelSuelo:DS_CLASIF_GEN>Suelo Urbano</UsoDelSuelo:DS_CLASIF_GEN>
+<UsoDelSuelo:CD_SIGLAS>SUNC</UsoDelSuelo:CD_SIGLAS>
+<UsoDelSuelo:DS_NOTAS>NORMATIVA SEGÚN PLAN PARCIAL APROBADO EL 2/5/74  Y PUBLIVADO EN BOP 23/6/74</UsoDelSuelo:DS_NOTAS>
+<UsoDelSuelo:NM_LONGITUD>686.889634237867</UsoDelSuelo:NM_LONGITUD>
+<UsoDelSuelo:NM_AREA>25771.6243344844</UsoDelSuelo:NM_AREA>
+<UsoDelSuelo:GEOMETRY1/>
+<UsoDelSuelo:FC_AC>1985-01-30Z</UsoDelSuelo:FC_AC>
+<UsoDelSuelo:FC_BOCM>1985-02-21Z</UsoDelSuelo:FC_BOCM>
+<UsoDelSuelo:FC_BOE>1985-06-13Z</UsoDelSuelo:FC_BOE>
+<UsoDelSuelo:DS_DOCU>NORMAS SUBSIDIARIAS</UsoDelSuelo:DS_DOCU>
+<UsoDelSuelo:DS_PLANEAM_GRAL>MATRIZ</UsoDelSuelo:DS_PLANEAM_GRAL>
+<UsoDelSuelo:DS_LEY>CM Ley 4/1984, E RDL 1/1992</UsoDelSuelo:DS_LEY>
+</UsoDelSuelo:VPLA_V_CLASIFICACION>
+</wfs:member>
+</wfs:FeatureCollection>

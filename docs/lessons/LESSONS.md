@@ -1462,6 +1462,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: al conectar un caso de uso a un comando con varios arneses de test (#192, #193, #419), la fixture coherente vive en un solo módulo (`tests/fixtures/dossier/ficha.py`: capas publicadas, carpeta de anchuras e `inventario.json` alrededor del mismo trazado) con `write_ficha_inputs` y `ficha_args`; cada arnés añade dos líneas en vez de fabricar dobles vacíos. Y cuidado al editar `CLAUDE.md`: varios tests de aceptación buscan la primera línea que nombra «#292», «#290»…; una línea nueva antes que la suya con ese número los rompe.
   - **Aplica a**: implementación.
 
+## [2026-11-30] Historia #443 — Parcela en la franja de las vías pecuarias
+
+- **Lección**: un oráculo «independiente» de una erosión no puede volver a llamar a `buffer(-t)`. Una forma distinta y exacta es restar a la región el `buffer(+t)` de su complemento dentro de una caja grande. Las dos coinciden al 1e-6 m² solo si los arcos no entran en juego (región convexa o con las esquinas reflejas lejos de la franja): las dos aproximan los arcos con segmentos distintos. Por eso las parcelas sintéticas de CA11 son dos semiplanos paralelos que cortan la pieza real en diagonal.
+  - **Aplica a**: arquitecto e implementación (oráculos de buffers y erosiones con shapely).
+- **Lección**: si el caso de uso deduplica parcelas por referencia («gana la primera»), los casos de un oráculo que se desplazan para ir juntos en un mismo municipio necesitan referencias distintas por desplazamiento. Si no, el segundo caso hereda en silencio la geometría del primero. `oracle_parcels(case, dx)` deriva el número de parcela de `dx`.
+  - **Aplica a**: implementación (fábricas de parcelas sintéticas de Catastro).
+- **Lección**: el número de ADR del diseño (0086) ya lo tenía la PR abierta #448. Es la sexta reincidencia (#212, #239, #292, #354, #391, #414): `gh pr list --state open --json number,files` justo antes de crear el fichero.
+  - **Aplica a**: implementación.
 ## [2026-11-30] Historia #399 — Estado jurídico de la vía pecuaria en la ficha del indicio
 
 - **Lección**: un módulo de dominio nuevo que importa una constante de `dossier_checks` (aquí `OWNERSHIP_TERMS`) desde algo que acaba importando `published_discrepancy` forma un ciclo de imports (`dossier_checks` → `dossier` → … → `published_discrepancy`), que solo se ve al importar en otro orden. Las constantes compartidas de vocabulario viven en un módulo hoja sin imports del dominio (`domain/ownership_terms.py`) y el módulo antiguo las reexporta (`import X as X`), para no tocar a sus llamantes.
@@ -1491,3 +1499,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: cada botón nuevo de `index.html` cambia el recuento fijo de #85 CA15 (hoy 9) y debe llevar texto o `aria-label` en el propio marcado (#185 CA6), aunque luego lo rellene el JS; el módulo nuevo entra también en `MODULOS` de `tests/site/nodo.py` y en el conjunto de #85 CA1. El sistema de diseño exige `:focus-visible` (#166 CA7): no pongas `outline: none` en `:focus`; un fondo translúcido se hace con `color-mix` sobre un token, no con `rgba`.
   - **Aplica a**: implementación | revisor.
+
+## [2026-12-01] Historia #405 — Ficha de la vía en el visor
+
+- **Lección**: una petición nueva en `iniciar()` rompe los tests con un cargador que retiene toda ruta desconocida (#85, «una elección antigua…»): si `iniciar` espera `vias.json`, el runner de Node se cuelga hasta su timeout de 120 s. `vias.json` se pide en paralelo y solo se espera si hay un `?tramo=` (CA6). Otro test vigila que `vista.js` no nombre `vias.json` ni siquiera en un comentario: la vista recibe el modelo ya hecho.
+  - **Aplica a**: implementación.
+- **Lección**: el enlace `?tramo=` solo admitía 16 hexadecimales, pero los ids de trozo de vía pecuaria son el CD_VP (7 caracteres, a veces con «,n»). La historia decía que `enlace.js` no cambiaba; hubo que ampliar su patrón (los enlaces antiguos siguen valiendo). Comprueba la forma real de los ids publicados antes de dar por bueno un formato de enlace.
+  - **Aplica a**: refinador | implementación.
+## [2026-12-01] Historia #388 — Verificar `UsoDelSuelo` (planeamiento IDEM)
+
+- **Lección**: una capa «más reciente» de IDEM puede ser peor que la base: `VPLA_V_CLASIFICACION_REF_25` ya no devuelve Colmenar de Oreja (0 por `CD_MUNICIPIO`, por nombre y por bbox) y no trae `DS_DOCU`/`FC_AC`/`FC_BOCM`/`FC_BOE`; la base `VPLA_V_CLASIFICACION` cubre los 7 municipios con instrumento y fecha. Se elige por lo que devuelve en el ámbito y por si dice qué documento es, no por la fecha de referencia. El valor de las parcelaciones catalogadas va sin tilde en el servicio («Catalogo»).
+  - **Aplica a**: arquitecto | implementación (cualquier capa de planeamiento que se publique).
+- **Lección**: los nombres de municipio no se deducen del código: 28170 es Villaconejos y 28180 Villarejo de Salvanés. Se leen de `DS_MUNICIPIO` de la propia capa.
+  - **Aplica a**: implementación.
