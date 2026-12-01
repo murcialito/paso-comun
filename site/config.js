@@ -321,6 +321,28 @@ export const CONFIG = Object.freeze({
     }),
   }),
 
+  // Historia #405: ficha de la vía pecuaria entera (`site/datos/vias.json`, ADR 0083). Valores
+  // iniciales: textos y umbral aprobados por el fundador el 2026-12-01 (`FICHA_VIA_VALIDACION`);
+  // cambiar uno exige un visto bueno nuevo. «{n}» y «{lista}» los pone el controlador.
+  fichaVia: Object.freeze({
+    ruta: "vias.json",
+    metodo: "via_por_cd_vp@1",
+    capaId: "vias_pecuarias",
+    umbralContinuacion: 0.98,
+    validacion: "2026-12-01",
+    textos: Object.freeze({
+      competencia:
+        "Las vías pecuarias son bienes de dominio público de la Comunidad de Madrid. Los caminos municipales dependen del ayuntamiento.",
+      continuacion:
+        "Esta vía continúa fuera de la zona con datos del visor (aquí se muestra el {n} % de su longitud).",
+      longitud: "Longitud total según la IDEM: {n} m (de toda la vía, no solo de la parte visible).",
+      anchura: "Anchura legal: sin dato.",
+      municipios: "Recorre: {lista}.",
+      verEntera: "Ver entera",
+      noDisponible: "La ficha de la vía no está disponible ahora mismo.",
+    }),
+  }),
+
   // Historia #412: GPX de un tramo generado en el navegador (`gpx.js`). Solo las capas de la lista;
   // el aviso del fichero es el de #213 (`GPX_AVISO`) y no se escribe texto nuevo sobre fincas o cortes.
   gpx: Object.freeze({

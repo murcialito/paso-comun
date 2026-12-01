@@ -425,9 +425,10 @@ def test_ca3_los_enlaces_y_los_ficheros_actuales_no_cambian(ambito: Ambito) -> N
         assert ROUTE_ID_RE.match(route_id), route_id
         assert not PIECE_ID_RE.match(route_id)
         assert route_id not in feature_ids
-    # Las fuentes del visor no mencionan los ids de vía: `?tramo=` resuelve igual.
+    # Las fuentes del visor no usan los ids de vía (`vp-…`): `?tramo=` lleva el id del trozo. Desde
+    # #405 el visor sí lee `vias.json` (ficha de la vía), pero nunca escribe ni enlaza esos ids.
     for path in [*SITE.glob("*.js"), SITE / "index.html"]:
-        assert "vias.json" not in path.read_text(encoding="utf-8"), path
+        assert not re.search(r"\bvp-\d", path.read_text(encoding="utf-8")), path
 
 
 def test_ca4_informe_de_medicion_en_el_adr() -> None:

@@ -293,6 +293,31 @@ export function crearVista(documento, textos) {
     return ficha;
   }
 
+  // Ficha de una vía pecuaria entera (historia #405). Todo con textContent; el aviso de la raíz del
+  // fichero de vías va siempre. El botón de la vía entera es un botón táctil que el controlador atiende.
+  function nodoFichaVia(via, ficha, atribucion = "") {
+    const nodo = crear("div", "ficha ficha-via");
+    if (via.tipo !== null) nodo.appendChild(parrafo("ficha-capa", via.tipo));
+    nodo.appendChild(parrafo("ficha-texto ficha-via__recorre", via.recorre));
+    if (via.longitud !== null) nodo.appendChild(parrafo("ficha-texto ficha-via__longitud", via.longitud));
+    nodo.appendChild(parrafo("ficha-texto ficha-via__anchura", via.anchura));
+    if (via.continuacion !== null) {
+      nodo.appendChild(parrafo("ficha-aviso ficha-via__continuacion", via.continuacion));
+    }
+    nodo.appendChild(parrafo("ficha-texto ficha-via__competencia", via.competencia));
+    const barra = crear("div", "pc-ficha__acciones");
+    const entera = crear("button", "pc-boton pc-ficha__entera", via.boton);
+    entera.setAttribute("type", "button");
+    entera.addEventListener("click", () => acciones.alVerViaEntera?.());
+    barra.appendChild(entera);
+    nodo.appendChild(barra);
+    nodo.appendChild(parrafo("ficha-aviso", via.aviso));
+    nodo.appendChild(parrafo("ficha-fuente", `${textos.fuente}: ${ficha.fuente}`));
+    if (atribucion) nodo.appendChild(parrafo("ficha-fuente", atribucion));
+    nodo.appendChild(nodoAcciones(false));
+    return nodo;
+  }
+
   // Muestra de la confianza: la misma línea punteada que en el mapa y la leyenda.
   function muestraConfianza(nivel) {
     const svg = documento.createElementNS(SVG_NS, "svg");
@@ -568,9 +593,14 @@ export function crearVista(documento, textos) {
     porId("ficha-tipo").textContent = modelo.nombreCapa;
     let titulo;
     let cuerpo;
-    if (modelo.tipo === "trazado") {
+    if (modelo.tipo === "via") {
+      titulo = modelo.via.nombre ?? modelo.ficha.nombre ?? modelo.ficha.titulo;
+      cuerpo = nodoFichaVia(modelo.via, modelo.ficha, modelo.atribucion);
+    } else if (modelo.tipo === "trazado") {
       titulo = modelo.ficha.nombre ?? modelo.ficha.titulo;
       cuerpo = nodoFicha(modelo.ficha, modelo.atribucion);
+      // Historia #405: la ficha de la vía no está disponible (un párrafo, con textContent).
+      if (typeof modelo.nota === "string") cuerpo.appendChild(parrafo("ficha-aviso", modelo.nota));
     } else {
       titulo = modelo.ficha.disponible && modelo.ficha.etiqueta ? modelo.ficha.etiqueta : modelo.nombreCapa;
       cuerpo = nodoFichaIndicio(
