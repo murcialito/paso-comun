@@ -628,20 +628,3 @@ export function modeloFicha(paquete, entrada) {
     procedencias: todasLasProcedencias(p),
   };
 }
-
-// --- Modelo de la lista (/) -------------------------------------------------------------------
-
-export function modeloInicio(indice) {
-  return {
-    municipio: indice.municipio,
-    aviso: esTexto(indice.aviso) ? indice.aviso : TEXTOS.aviso,
-    filas: indice.candidatos.map((c) => ({
-      candidato: c.candidate_id,
-      enlace: enlaceFicha(indice.municipio, c.candidate_id),
-      prioridad: c.puntuacion === null ? TEXTOS.sinPrioridad + (c.sin_prioridad ?? "") : String(c.puntuacion),
-      confianza: confianzaTexto(c.confianza),
-      longitud: metrosTexto(c.longitud_m),
-      condiciones: c.condiciones.join(", "),
-    })),
-  };
-}

@@ -6,7 +6,9 @@
 // → entrada del índice con la misma huella → pintar. Cualquier fallo: mensaje fijo, nada más.
 
 import { FONDO_INICIAL, FONDOS, RUTA_PAQUETES, TEXTOS } from "./config.js";
+import { validarMisDecisiones } from "./cola.js";
 import { crearMapaFicha } from "./mapa-ficha.js";
+import { crearControlDecision, rutaMisDecisiones } from "./pagina-decision.js";
 import {
   entradaDelIndice,
   modeloFicha,
@@ -16,6 +18,7 @@ import {
   validarPaquete,
   validarParametros,
 } from "./paquete.js";
+import { crearVistaDecision } from "./vista-decision.js";
 import { crearVistaFicha } from "./vista-ficha.js";
 
 // JSON de una ruta propia; `null` si no carga (404, red, JSON roto).
@@ -42,9 +45,10 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
   const { municipio, candidato } = parametros;
 
   vista.pintarCargando(raiz);
-  const [json, jsonIndice] = await Promise.all([
+  const [json, jsonIndice, jsonMis] = await Promise.all([
     pedirJson(pedir, rutaPaquete(RUTA_PAQUETES, municipio, candidato)),
     pedirJson(pedir, rutaIndice(RUTA_PAQUETES, municipio)),
+    pedirJson(pedir, rutaMisDecisiones(municipio)),
   ]);
   const paquete = validarPaquete(json, { municipio, candidato });
   if (!paquete.ok) return error();
@@ -54,6 +58,16 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
   if (entrada === null) return error();
 
   const modelo = modeloFicha(paquete.paquete, entrada);
+  // Tu decisión (#464): la huella enviada es la del paquete abierto, no la del índice de ahora.
+  const vistaDecision = crearVistaDecision(documento, TEXTOS);
+  const decision = crearControlDecision({
+    vista: vistaDecision,
+    pedir,
+    municipio,
+    candidato,
+    huella: paquete.paquete.candidate_sha256,
+    mis: validarMisDecisiones(jsonMis, municipio),
+  });
   let mapa = null;
   const pintada = vista.pintarFicha(raiz, modelo, {
     fondos: FONDOS,
@@ -61,6 +75,7 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
     abiertas,
     alCambiarFondo: (id) => mapa?.ponerFondo(id),
     alCambiarCapa: (id, visible) => mapa?.mostrarCapa(id, visible),
+    decision: vistaDecision.raiz,
   });
   if (L) {
     mapa = crearMapaFicha(L, pintada.contenedorMapa, modelo.mapa, {
@@ -72,5 +87,5 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
       alFallarTesela: () => pintada.avisarFondo(),
     });
   }
-  return { estado: "ficha", modelo, mapa };
+  return { estado: "ficha", modelo, mapa, decision, vistaDecision };
 }

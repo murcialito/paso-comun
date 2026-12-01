@@ -38,11 +38,11 @@ export const copia = (x) => JSON.parse(JSON.stringify(x));
 // (ruta → objeto JSON, texto crudo, número de estado o función que lanza). Registra las rutas.
 export function pedirFalso(conjunto = "completa", respuestas = {}) {
   const llamadas = [];
-  const pedir = async (ruta) => {
+  const pedir = async (ruta, init) => {
     llamadas.push(ruta);
     if (Object.hasOwn(respuestas, ruta)) {
       const r = respuestas[ruta];
-      if (typeof r === "function") return r();
+      if (typeof r === "function") return r(init);
       if (typeof r === "number") return new Response("", { status: r });
       if (typeof r === "string") return new Response(r, { status: 200 });
       return new Response(JSON.stringify(r), { status: 200 });

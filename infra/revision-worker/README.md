@@ -31,17 +31,18 @@ Páginas estáticas en `public/`, servidas por el mismo Worker (que no cambia) d
 
 | Ruta | Fichero | Qué |
 |---|---|---|
-| `/` | `index.html` + `js/inicio.js` | Lista provisional de candidatos por municipio, en el orden de `indice.json` (#396 la sustituye por la cola). |
+| `/` | `index.html` + `js/inicio.js` | La cola de revisión (#464): candidatos por municipio en el orden de `indice.json`, con tu estado en cada uno, resumen por estado y filtro «solo pendientes». |
 | `/ficha?municipio=<ine>&candidato=<candidate_id>` | `ficha.html` + `js/ficha.js` | La ficha: mapa, serie de ortofotos, parcelario de Catastro por fecha, señales, discrepancias, medición, convergencia, parcelas en la franja, prioridad, intervalo, conexiones, hojas y procedencias. |
 | `/paquetes/<ine>/indice.json`, `/paquetes/<ine>/<candidate_id>.json` | **no están en el repo** | `paquete@2` de `paquete-evidencia` (ADR 0080); los junta el armado del despliegue (#436). |
 
 | Módulo de `public/js/` | Qué hace |
 |---|---|
 | `config.js` | Solo datos: `MUNICIPIOS`, fondos (copia de `site/config.js`), textos, `ROTULOS_SENAL`, `CORTES_CONFIANZA`. |
-| `paquete.js` | Puro: valida parámetros, paquete e índice; `HOSTS_IMAGEN` (= `img-src` de la CSP); `SECCIONES`; modelo de la ficha y de la lista. |
-| `vista-ficha.js`, `vista-inicio.js` | Pintan el modelo con `createElement` y `textContent` (documento inyectado). |
+| `paquete.js` | Puro: valida parámetros, paquete e índice; `HOSTS_IMAGEN` (= `img-src` de la CSP); `SECCIONES`; modelo de la ficha. |
+| `cola.js`, `decision.js` | Puros (#464): estado de cada candidato para quien mira (`mis_decisiones@1` + índice) y validación de la decisión antes de enviar. |
+| `vista-ficha.js`, `vista-cola.js`, `vista-decision.js` | Pintan el modelo con `createElement` y `textContent` (documento inyectado). |
 | `mapa-ficha.js` | Mapa con Leaflet inyectado; tooltips como nodos y atribuciones escapadas. |
-| `pagina-ficha.js`, `pagina-inicio.js` | Flujo de cada página, con `pedir` inyectado. |
+| `pagina-ficha.js`, `pagina-cola.js`, `pagina-decision.js` | Flujo de cada página y de «Tu decisión», con `pedir(ruta, init)` inyectado. |
 | `ficha.js`, `inicio.js` | Composition roots: los únicos con `fetch`, `location`, `window` y `document` reales. |
 | `estilos-capas.js` | Copia fiel de `site/estilos-capas.js`. |
 
@@ -53,6 +54,7 @@ imagen neutra «imagen de prueba» (ver `docs/diseno/ficha-backoffice.md`):
 
 ```bash
 PW_DIR=<dir con playwright> node infra/revision-worker/test/capturar-ficha.mjs
+PW_DIR=<dir con playwright> node infra/revision-worker/test/capturar-cola.mjs   # cola y decisión (#464), con la API simulada
 ```
 
 ## Tests
