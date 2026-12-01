@@ -19,6 +19,8 @@
 //   Mapa.mostrarCapa(id, visible)
 //   Mapa.encuadrar([oeste, sur, este, norte])           // lon/lat EPSG:4326
 //   Mapa.ponerAtribuciones(textos)                      // lista completa, en texto plano
+//   Mapa.encuadreActual() -> [oeste, sur, este, norte] | null   // lo que se ve ahora (#407)
+//   (opción `alTerminarMovimiento()`: se llama al terminar cada movimiento o zoom, #407)
 //   Mapa.pedirPunto(alPulsar)       // un clic devuelve [lon, lat] y sale del modo (#369)
 //   Mapa.cancelarPunto()            // sale del modo punto sin llamar a nada (Escape, en app.js)
 //   Mapa.ponerMarcaPunto([lon, lat] | null)
@@ -81,6 +83,7 @@ export function crearMapa(contenedor, opciones) {
     alFallarTesela,
     tema: temaInicial = "claro",
     alPulsarFondo,
+    alTerminarMovimiento,
     relleno = () => ({ arriba: 0, derecha: 0, abajo: 0, izquierda: 0 }),
     animar = true,
   } = opciones;
@@ -116,6 +119,17 @@ export function crearMapa(contenedor, opciones) {
     if (alPulsarPunto !== null) entregarPunto(evento);
     else if (typeof alPulsarFondo === "function") alPulsarFondo();
   });
+
+  // Historia #407: un solo aviso al terminar de moverse (no en cada evento intermedio).
+  if (typeof alTerminarMovimiento === "function") mapa.on?.("moveend", () => alTerminarMovimiento());
+
+  // Encuadre visible como [oeste, sur, este, norte] (EPSG:4326), o null si aún no hay vista.
+  function encuadreActual() {
+    const b = mapa.getBounds?.();
+    if (!b || typeof b.getWest !== "function") return null;
+    const caja = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
+    return caja.every((n) => Number.isFinite(n)) ? caja : null;
+  }
 
   const opcionesEncuadre = () => {
     const r = relleno();
@@ -307,6 +321,71 @@ export function crearMapa(contenedor, opciones) {
     marcaPunto.addTo(mapa);
   }
 
+  // --- posición de la persona (historia #408) -------------------------------------------
+  // Capa propia: un punto y el círculo de la precisión declarada. No toca las demás capas.
+  let posicion = null; // { punto, circulo }
+  let movidoAMano = false; // la persona movió el mapa: no se recentra por su cuenta
+  const COLOR_POSICION = "#1a5fb4";
+  mapa.on?.("dragstart", () => {
+    if (posicion !== null) movidoAMano = true;
+  });
+
+  function quitarPosicion() {
+    if (posicion === null) return;
+    for (const capa of [posicion.punto, posicion.circulo]) {
+      if (capa && mapa.hasLayer(capa)) mapa.removeLayer(capa);
+    }
+    posicion = null;
+    movidoAMano = false;
+  }
+
+  // `lonlat` [lon, lat]; `precisionM` radio del círculo (o null); `centrar`: llevar la vista a la
+  // posición si queda fuera de lo visible y la persona no ha movido el mapa.
+  function ponerPosicion(lonlat, precisionM, centrar = false) {
+    if (!Array.isArray(lonlat) || typeof L.circleMarker !== "function") return;
+    const latlng = [lonlat[1], lonlat[0]];
+    if (posicion === null) {
+      const pane = "pc-posicion";
+      const elemento = mapa.getPane(pane) ?? mapa.createPane(pane);
+      elemento.style.zIndex = "660";
+      const circulo =
+        typeof L.circle === "function" && typeof precisionM === "number"
+          ? L.circle(latlng, {
+              radius: precisionM,
+              pane,
+              interactive: false,
+              color: COLOR_POSICION,
+              weight: 1,
+              opacity: 0.8,
+              fillColor: COLOR_POSICION,
+              fillOpacity: 0.15,
+            })
+          : null;
+      const punto = L.circleMarker(latlng, {
+        radius: 8,
+        pane,
+        interactive: false,
+        color: "#ffffff",
+        weight: 3,
+        opacity: 1,
+        fillColor: COLOR_POSICION,
+        fillOpacity: 1,
+      });
+      circulo?.addTo(mapa);
+      punto.addTo(mapa);
+      posicion = { punto, circulo };
+    } else {
+      posicion.punto.setLatLng(latlng);
+      if (posicion.circulo !== null) {
+        posicion.circulo.setLatLng(latlng);
+        if (typeof precisionM === "number") posicion.circulo.setRadius(precisionM);
+      }
+    }
+    if (centrar && !movidoAMano && typeof mapa.getBounds === "function") {
+      if (!mapa.getBounds().contains(latlng)) mapa.panTo(latlng);
+    }
+  }
+
   const geometriaDe = (capaId, idRasgo) => trazadoDe(capaId, idRasgo)?.geometria ?? null;
 
   function ponerTema(nuevo) {
@@ -430,6 +509,7 @@ export function crearMapa(contenedor, opciones) {
     quitarCapa,
     mostrarCapa,
     encuadrar,
+    encuadreActual,
     encuadrarRasgo,
     ponerAtribuciones,
     ponerFondo,
@@ -440,6 +520,8 @@ export function crearMapa(contenedor, opciones) {
     pedirPunto,
     cancelarPunto: salirDelModoPunto,
     ponerMarcaPunto,
+    ponerPosicion,
+    quitarPosicion,
     geometriaDe,
   };
 }
