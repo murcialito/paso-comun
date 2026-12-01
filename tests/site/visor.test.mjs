@@ -4970,6 +4970,35 @@ test("H412 unidad: indicios y tramos usan solo su ficha; capas fuera de la lista
   codigo412(() => generar412({ ...indicio, properties: { ...indicio.properties, confianza: "x" } }, { capaId: "discrepancias" }));
 });
 
+test("H456 CA8: el GPX de un indicio admite imagenes_comparacion y estado_juridico y no los exporta", () => {
+  const base = {
+    type: "Feature",
+    id: "4bb7d47423d242f7",
+    properties: { etiqueta: "Trazado en una fuente y no en otra", texto: "Texto.", aviso: "Esto no es un dictamen.", confianza: "alta", criterio: "c", descripcion_criterio: "d", evidencia: [{ fuente: "idem", url: "https://x.test/?bbox=1" }], tipo: "t" },
+    geometry: LINEA_412,
+  };
+  const bloque = {
+    aviso: "Imágenes limitadas: este indicio no ha sido revisado por una persona.",
+    ventanas: [
+      {
+        ancho_px: 448,
+        alto_px: 448,
+        trazo_px: [[[10.5, 20.5], [30.5, 40.5]]],
+        imagenes: [{ url: "https://www.ign.es/wms/pnoa-historico?LAYERS=AMS_1956-1957", franja: "1956-1957", periodo: "1956-1957", resolucion_m: 0.5, atribucion: "Obra derivada de Orto-AMS MARCA456", texto_alternativo: "Ortofoto de 1956-1957 con el indicio marcado" }],
+        omitidas: [{ franja: "reciente", texto: "sin cobertura de ese vuelo" }],
+      },
+    ],
+    no_disponible: null,
+  };
+  const con = { ...base, properties: { ...base.properties, imagenes_comparacion: bloque, estado_juridico: [{ via: "v", estado: "sin_datos", texto: "MARCA456 estado", actos: [] }] } };
+  const sin = generar412(base, { capaId: "discrepancias" });
+  const conBloque = generar412(con, { capaId: "discrepancias" });
+  assert.equal(conBloque.xml, sin.xml);
+  for (const marca of ["MARCA456", "pnoa-historico", "Imágenes limitadas", "trazo_px"]) {
+    assert.ok(!conBloque.xml.includes(marca), marca);
+  }
+});
+
 // --- Historia #410: aviso de seguridad y respeto del modo recorrer ------------------------
 const avisoMod = await importar("recorrer-aviso.js");
 const { crearAvisoRecorrer, AVISO_RECORRER_TEXTOS, AVISO_RECORRER_ROTULOS, CLAVE_VISTO } = avisoMod;
@@ -5584,4 +5613,335 @@ test("H409 CA10: contraste del borde con su halo y sin animaciones nuevas", () =
   const css = readFileSync(join(SITE_DIR, "estilo.css"), "utf8");
   const i = css.indexOf(".pc-recorrer__precision");
   assert.doesNotMatch(css.slice(i, i + 80), /animation|transition/);
+});
+
+// --- Historia #413: GPX de la vía pecuaria entera --------------------------------------------
+const { crearGpxVia } = gpxMod;
+const PROC_413 = { ...PROC_412, atribucion: "CC BY 4.0 Comunidad de Madrid" };
+const PROC_413_D = { ...PROC_412, fuente: "idem-d", atribucion: ["Otra atribución"] };
+const anilloDe = (x, y) => ({ type: "Polygon", coordinates: [[[x, y], [x + 0.001, y], [x + 0.001, y + 0.001], [x, y]]] });
+const trozo413 = (id, geometry, propiedades = {}) => ({
+  type: "Feature",
+  id,
+  properties: { nombre: "Cordel", tipo: "Cordel", fecha_dato: null, procedencia: { fuente: "idem" }, ...propiedades },
+  geometry,
+});
+const VIA_413 = { id: "vp-sint-a", nombre: 'Cordel <sintético> & "prueba"' };
+const trozos413 = () => [
+  { municipio: "99001", feature: trozo413("99001:via-sintetica-1", anilloDe(-3.4, 40.08)) },
+  { municipio: "99004", feature: trozo413("99004:via-sintetica-3", anilloDe(-3.3, 40.06)) },
+];
+const procs413 = () => new Map([["99001", PROC_413], ["99004", PROC_413_D]]);
+const generar413 = (extra = {}) =>
+  crearGpxVia({ via: VIA_413, trozos: trozos413(), procedencias: procs413(), continuacion: null, fecha: FECHA_412, ...extra });
+
+async function iniciado413({ procedencias = {}, vias = VIAS405 } = {}) {
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  vista.viaVisible = false;
+  vista.ponerGpx = () => {};
+  vista.ponerGpxVia = (v) => {
+    vista.viaVisible = v;
+  };
+  const pedidas = [];
+  const entregas = [];
+  const cargarJson = async (ruta) => {
+    pedidas.push(ruta);
+    const m = ruta.match(/vias_pecuarias\/(\d+)\.geojson\.procedencia\.json$/);
+    if (m) {
+      const p = procedencias[m[1]];
+      if (p === undefined) return PROC_413;
+      if (p === "404") throw new Error("HTTP 404");
+      return p;
+    }
+    if (ruta.endsWith("vias.json")) return vias;
+    return cargarJsonFixture(ruta);
+  };
+  const ctl = crearControlador({
+    mapa,
+    cargarJson,
+    vista,
+    config: CONFIG,
+    gpx: { crear: crearGpx, crearVia: crearGpxVia, procedenciaUtil, hoy: () => FECHA_412, entregar: (n, x) => entregas.push({ n, x }) },
+  });
+  await ctl.iniciar({ municipio: A.ine });
+  return { mapa, vista, ctl, pedidas, entregas };
+}
+
+test("H413 CA1: una sola trk con el nombre de la vía y un trkseg por anillo, en orden y sin tocar las coordenadas", async () => {
+  const { xml, nombre } = generar413();
+  assert.equal((xml.match(/<trk>/g) ?? []).length, 1);
+  assert.equal((xml.match(/<trkseg>/g) ?? []).length, 2);
+  assert.ok(xml.includes("<name>Cordel &lt;sintético&gt; &amp; &quot;prueba&quot;</name>"));
+  assert.ok(xml.indexOf('lat="40.080000" lon="-3.400000"') < xml.indexOf('lat="40.060000" lon="-3.300000"'));
+  assert.equal(nombre, "paso-comun_vias_pecuarias_via_vp-sint-a.gpx");
+  assert.equal(((generar413({ trozos: [trozos413()[0]] }).xml).match(/<trkpt /g) ?? []).length, 4, "sin añadir ni quitar puntos");
+  // En el controlador: sin peticiones al pulsar y un solo fichero.
+  const d = await iniciado413();
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  await asentar412();
+  assert.equal(d.vista.viaVisible, true);
+  const antes = d.pedidas.length;
+  assert.equal(d.ctl.descargarGpxVia(), true);
+  assert.equal(d.pedidas.length, antes);
+  assert.equal(d.entregas.length, 1);
+  const x = d.entregas[0].x;
+  assert.match(x, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<gpx version="1.1" /);
+  assert.equal((x.match(/<trk>/g) ?? []).length, 1);
+  assert.ok(x.includes("<name>Cordel sintético de prueba</name>"));
+  assert.equal(d.entregas[0].n, "paso-comun_vias_pecuarias_via_vp-sint-a.gpx");
+});
+
+test("H413 CA1: el orden es el de via.municipios y, dentro de cada municipio, por id", async () => {
+  const via = { ...VIAS405.vias[0], municipios: ["99004", "99001"], trozos: [
+    { astilla: false, id: "via-sintetica-1", municipio: "99001" },
+    { astilla: false, id: "via-sintetica-3", municipio: "99004" },
+    { astilla: true, id: "via-sintetica-9", municipio: "99002" },
+  ] };
+  const d = await iniciado413({ vias: { ...VIAS405, vias: [via, VIAS405.vias[1]] } });
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  await asentar412();
+  assert.equal(d.ctl.descargarGpxVia(), true);
+  const geoms = d.ctl.estado.datos.vias_pecuarias.features;
+  const primero = geoms.find((f) => String(f.id) === "99004:via-sintetica-3").geometry.coordinates[0][0];
+  const segundo = geoms.find((f) => String(f.id) === "99001:via-sintetica-1").geometry.coordinates[0][0];
+  const x = d.entregas[0].x;
+  const pos = (p) => x.indexOf(`lat="${p[1].toFixed(6)}" lon="${p[0].toFixed(6)}"`);
+  assert.ok(pos(primero) >= 0 && pos(segundo) >= 0);
+  assert.ok(pos(primero) < pos(segundo), "99004 antes que 99001, como via.municipios");
+});
+
+test("H413 CA2: aviso, fecha y, por municipio, fuente, licencia y atribución sin repetir líneas idénticas", async () => {
+  const { xml } = generar413();
+  const meta = xml.slice(xml.indexOf("<metadata>"), xml.indexOf("</metadata>"));
+  const trk = xml.slice(xml.indexOf("<trk>"));
+  assert.ok(meta.includes(gpxMod.GPX_AVISO));
+  assert.ok(trk.includes(gpxMod.GPX_AVISO));
+  assert.ok(meta.includes("Generado el 2026-11-30") && meta.includes("<time>2026-11-30T00:00:00Z</time>"));
+  assert.ok(meta.includes("fuente idem;"));
+  assert.ok(meta.includes("fuente idem-d;"));
+  const igual = generar413({ procedencias: new Map([["99001", PROC_413], ["99004", PROC_413]]) }).xml;
+  const metaIgual = igual.slice(igual.indexOf("<metadata>"), igual.indexOf("</metadata>"));
+  assert.equal(metaIgual.split("fuente idem;").length - 1, 1, "línea idéntica una sola vez");
+  for (const mala of [null, { ...PROC_413, redistribucion: "solo_uso_interno" }]) {
+    const e = codigo412(() => generar413({ procedencias: new Map([["99001", PROC_413], ["99004", mala]]) }));
+    assert.equal(e.codigo, "procedencia");
+  }
+  for (const procedencias of [{ 99004: "404" }, { 99004: { ...PROC_413, redistribucion: "solo_uso_interno" } }, { 99004: { fuente: "x" } }]) {
+    const d = await iniciado413({ procedencias });
+    pulsar(d.mapa, "vias_pecuarias", 0);
+    await asentar412();
+    assert.equal(d.vista.viaVisible, false);
+  }
+});
+
+test("H413 CA3: por debajo del umbral, la descripción de la trk lleva el texto de continuación con el porcentaje", async () => {
+  const d = await iniciado413();
+  pulsar(d.mapa, "vias_pecuarias", 1); // vía B: parte_en_ambito 0,6
+  await asentar412();
+  assert.equal(d.ctl.descargarGpxVia(), true);
+  const texto = "Esta vía continúa fuera de la zona con datos del visor (aquí se muestra el 60 % de su longitud).";
+  assert.ok(d.entregas[0].x.slice(d.entregas[0].x.indexOf("<trk>")).includes(texto));
+  assert.equal(d.vista.ficha.via.continuacion, texto, "la ficha lo sigue mostrando");
+  pulsar(d.mapa, "vias_pecuarias", 0); // vía A: cabe entera
+  await asentar412();
+  assert.equal(d.ctl.descargarGpxVia(), true);
+  assert.ok(!d.entregas[1].x.includes("continúa fuera"));
+  assert.ok(!generar413().xml.includes("continúa fuera"));
+});
+
+test("H413 CA4: lista blanca, titularidad, nombre seguro, XML escapado y misma salida byte a byte", () => {
+  const malos = [{ secreto_xyz: "valor-raro" }, { titular: "valor-raro" }, { nombre: "Ref 12345A12345678" }];
+  for (const extra of malos) {
+    const t = trozos413();
+    t[1].feature.properties = { ...t[1].feature.properties, ...extra };
+    const e = codigo412(() => generar413({ trozos: t }));
+    assert.ok(["propiedad", "titularidad"].includes(e.codigo));
+    assert.ok(!e.message.includes("raro") && !e.message.includes("12345"));
+  }
+  const raro = crearGpxVia({ via: { id: "../a b/<x>", nombre: "N" }, trozos: trozos413(), procedencias: procs413(), fecha: FECHA_412 });
+  assert.equal(raro.nombre, "paso-comun_vias_pecuarias_via_a-b-x.gpx");
+  assert.match(raro.nombre, /^paso-comun_vias_pecuarias_via_[A-Za-z0-9_-]+\.gpx$/);
+  assert.ok(!generar413().xml.includes("<sintético>"));
+  assert.equal(generar413().xml, generar413().xml);
+  assert.notEqual(generar413({ fecha: "2026-12-01" }).xml, generar413().xml);
+  codigo412(() => generar413({ fecha: "30/11/2026" }));
+  const codigoGpx = readFileSync(join(VISOR_DIR, "gpx.js"), "utf8");
+  assert.doesNotMatch(codigoGpx, /\bfetch\s*\(|\bDate\b|XMLHttpRequest|\bdocument\b/);
+});
+
+test("H413 CA5: sin un trozo cargado o con geometría no válida no se entrega un fichero parcial", async () => {
+  const d = await iniciado413();
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  await asentar412();
+  const datos = d.ctl.estado.datos.vias_pecuarias;
+  const quitado = datos.features.find((f) => String(f.id) === "99004:via-sintetica-3");
+  datos.features = datos.features.filter((f) => f !== quitado);
+  assert.equal(d.ctl.descargarGpxVia(), false);
+  assert.equal(d.entregas.length, 0);
+  assert.equal(d.vista.mensaje, CONFIG.gpx.textos.falloVia);
+  datos.features.push({ ...quitado, geometry: { type: "Polygon", coordinates: [[[500, 0], [1, 1]]] } });
+  assert.equal(d.ctl.descargarGpxVia(), false);
+  assert.equal(d.entregas.length, 0);
+  assert.equal(codigo412(() => generar413({ trozos: [{ municipio: "99001", feature: trozo413("x", null) }] })).codigo, "vacia");
+});
+
+test("H413 CA6: dos botones distintos en la ficha de vía y solo uno en la del trazado", () => {
+  const textos = { ...CONFIG.textos, gpxBoton: CONFIG.gpx.textos.boton, gpxBotonVia: CONFIG.gpx.textos.botonVia, gpxAviso: CONFIG.gpx.textos.aviso };
+  const abrir = (tipo) => {
+    const doc = documentoFalso();
+    const vista = crearVista(doc, textos);
+    const pulsaciones = [];
+    vista.conectar({ alDescargarGpx: () => pulsaciones.push("tramo"), alDescargarGpxVia: () => pulsaciones.push("via") });
+    const ficha = fichaDe(VIAS, { nombre: "X" });
+    const base = { tipo, nombreCapa: "Vía pecuaria", ficha, atribucion: VIAS.atribucion };
+    vista.abrirFicha(tipo === "via" ? { ...base, via: fichaVia(VIAS405.vias[0], NOMBRES405, VIAS405.aviso, CONFIG) } : base);
+    const bloque = hijos(doc.elementos["ficha-cuerpo"]).find((n) => n.className === "pc-ficha__gpx");
+    return { vista, bloque, pulsaciones };
+  };
+  const conVia = abrir("via");
+  const botones = conVia.bloque.children.filter((n) => n.tagName === "button");
+  assert.deepEqual(botones.map((b) => b.textContent), ["Descargar GPX", "Descargar GPX de la vía entera"]);
+  assert.equal(botones[1].getAttribute("hidden"), "", "oculto hasta que el controlador lo muestra");
+  conVia.vista.ponerGpxVia(true);
+  assert.equal(botones[1].getAttribute("hidden"), null);
+  botones[1].disparar("click");
+  botones[0].disparar("click");
+  assert.deepEqual(conVia.pulsaciones, ["via", "tramo"]);
+  const sinVia = abrir("trazado");
+  assert.deepEqual(sinVia.bloque.children.filter((n) => n.tagName === "button").map((b) => b.textContent), ["Descargar GPX"]);
+  assert.doesNotThrow(() => sinVia.vista.ponerGpxVia(true));
+});
+
+test("H413 CA6: sin vias.json la ficha es la del trazado y no ofrece la vía entera", async () => {
+  const d = await iniciado413({ vias: null });
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  await asentar412();
+  assert.equal(d.vista.ficha.tipo, "trazado");
+  assert.equal(d.vista.viaVisible, false);
+  assert.equal(d.ctl.descargarGpxVia(), false);
+  assert.equal(d.entregas.length, 0);
+});
+
+test("H413 CA7: el rótulo sale de config.js y el tramo y la vía comparten validaciones", () => {
+  assert.equal(CONFIG.gpx.textos.botonVia, "Descargar GPX de la vía entera");
+  const codigoGpx = readFileSync(join(VISOR_DIR, "gpx.js"), "utf8");
+  assert.equal((codigoGpx.match(/hayTitularidad\(propiedades\)/g) ?? []).length, 1, "una sola comprobación de titularidad");
+  assert.ok(!readFileSync(join(VISOR_DIR, "vista.js"), "utf8").includes("Descargar GPX de la vía entera"));
+});
+
+// --- Historia #457: «antes y ahora» en la ficha del indicio (nombres «H457 CA<n>:») ----------
+
+const AVISO_457 =
+  "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; no prueban nada.";
+const IMG_457 = (franja, periodo) => ({
+  url: `https://www.ign.es/wms/pnoa-historico?layers=${franja}&request=GetMap`,
+  franja,
+  periodo,
+  resolucion_m: 1.0,
+  atribucion: `Obra derivada de Vuelo ${periodo} CC-BY 4.0 scne.es`,
+  texto_alternativo: `Ortofoto de ${periodo} con el indicio marcado`,
+});
+const BLOQUE_457 = () => ({
+  aviso: AVISO_457,
+  ventanas: [
+    {
+      ancho_px: 640,
+      alto_px: 640,
+      trazo_px: [[[120.0, 320.0], [520.0, 320.0]]],
+      imagenes: [IMG_457("1956-1957", "1956-1957"), IMG_457("reciente", "2023")],
+      omitidas: [],
+    },
+  ],
+  no_disponible: null,
+});
+
+async function fichaIndicio457(bloque) {
+  const props = { ...propsIndicio() };
+  if (bloque !== undefined) props.imagenes_comparacion = bloque;
+  const col = coleccion(props);
+  col.properties = { ...(col.properties ?? {}), comparacion: copia(NOTAS) };
+  const { cargar } = cargadorIndicios(col);
+  const mapa = crearMapaDoble();
+  const doc = documentoFalso();
+  const vista = crearVista(doc, CONFIG.textos);
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  await ctl.iniciar({ municipio: INDICE.municipios[0].ine });
+  const dibujada = mapa.r.anadidas.find((a) => a.id === "discrepancias");
+  dibujada.opciones.alPulsar(props, "0123456789abcdef");
+  return doc.elementos["ficha-cuerpo"];
+}
+
+test("H457 CA1: la ficha del indicio con bloque muestra las dos épocas, el trazo, el año y la atribución", async () => {
+  const ficha = await fichaIndicio457(BLOQUE_457());
+  const imgs = porTag(ficha, "img");
+  assert.equal(imgs.length, 2);
+  const svgs = porTag(ficha, "svg").filter((n) => n.atributos?.class === "pc-comparacion__trazo");
+  assert.equal(svgs.length, 2);
+  const texto = ficha.textContent;
+  assert.ok(texto.includes(CONFIG.textos.tituloComparacion));
+  for (const p of ["1956-1957", "2023"]) {
+    assert.ok(texto.includes(`Obra derivada de Vuelo ${p} CC-BY 4.0 scne.es`));
+  }
+  assert.ok(texto.indexOf("Vuelo 1956-1957") < texto.indexOf("Vuelo 2023"));
+  for (const i of imgs) assert.ok(i.atributos.alt.startsWith("Ortofoto de"));
+});
+
+test("H457 CA2: el aviso literal aprobado va fuera de cualquier desplegable, junto a las imágenes", async () => {
+  const ficha = await fichaIndicio457(BLOQUE_457());
+  const avisos = hijos(ficha).filter((n) => String(n.className).includes("pc-comparacion__aviso"));
+  assert.equal(avisos.length, 1);
+  assert.equal(avisos[0].textContent, AVISO_457);
+  assert.equal(CONFIG.textos.avisoImagenesLimitadas, AVISO_457);
+  const dentro = hijos(ficha).filter((n) => n.tagName === "details" && hijos(n).includes(avisos[0]));
+  assert.equal(dentro.length, 0, "no está dentro de un <details>");
+});
+
+test("H457 CA3: una época omitida se declara en la ficha, no deja un hueco", async () => {
+  const b = BLOQUE_457();
+  b.ventanas[0].imagenes = [b.ventanas[0].imagenes[1]];
+  b.ventanas[0].omitidas = [{ franja: "1956-1957", texto: "Sin cobertura de ese vuelo." }];
+  const ficha = await fichaIndicio457(b);
+  assert.equal(porTag(ficha, "img").length, 1);
+  assert.ok(ficha.textContent.includes("1956-1957: Sin cobertura de ese vuelo."));
+});
+
+test("H457 CA4: sin bloque, o con uno que no valida, no hay sección ni error ni se pinta nada fuera de la lista blanca", async () => {
+  const base = (await fichaIndicio457(undefined)).textContent;
+  assert.ok(!base.includes(CONFIG.textos.tituloComparacion));
+  const malos = [null, {}, "x", [], BLOQUE_457().ventanas];
+  const mutar = (f) => {
+    const b = BLOQUE_457();
+    f(b);
+    malos.push(b);
+  };
+  mutar((b) => { b.aviso = "otro texto"; });
+  mutar((b) => { b.ventanas = []; });
+  mutar((b) => { b.ventanas[0].imagenes[0].url = "https://ejemplo.org/x.png"; });
+  mutar((b) => { b.ventanas[0].imagenes[0].url = "javascript:alert(1)"; });
+  mutar((b) => { b.ventanas[0].imagenes[1].atribucion = "Cualquier cosa"; });
+  mutar((b) => { b.ventanas[0].imagenes[0].franja = "1975"; });
+  for (const m of malos) {
+    const ficha = await fichaIndicio457(m);
+    assert.equal(ficha.textContent, base);
+    assert.equal(porTag(ficha, "img").length, 0);
+  }
+});
+
+test("H457 CA5: la ficha de un tramo a verificar sigue igual: sin aviso de imágenes limitadas", async () => {
+  const ficha = await fichaPulsada(PUBLICADO_IMG, copia(CON_IMG));
+  assert.equal(porTag(ficha, "img").length, 2);
+  assert.ok(!ficha.textContent.includes("Imágenes limitadas"));
+  // Un tramo no admite el bloque de indicio (objeto) en lugar de su lista de ventanas.
+  const p = { ...copia(SIN_IMG), imagenes_comparacion: BLOQUE_457() };
+  assert.equal(porTag(await fichaPulsada(PUBLICADO_IMG, p), "img").length, 0);
+});
+
+test("H457 CA6: el texto nuevo no lleva palabras vetadas ni referencias catastrales", async () => {
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
+  const ficha = await fichaIndicio457(BLOQUE_457());
+  for (const t of [ficha.textContent, CONFIG.textos.avisoImagenesLimitadas]) {
+    assert.ok(!REFCAT.test(t), t);
+    for (const palabra of vetadas) assert.ok(!t.toLowerCase().includes(palabra), `${palabra}: ${t}`);
+  }
 });

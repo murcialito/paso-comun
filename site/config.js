@@ -358,8 +358,10 @@ export const CONFIG = Object.freeze({
     capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]),
     textos: Object.freeze({
       boton: "Descargar GPX",
+      botonVia: "Descargar GPX de la vía entera",
       aviso: "Indicios y trazados a verificar sobre el terreno; no son un dictamen ni un deslinde.",
       fallo: "No se ha podido generar el GPX de este tramo.",
+      falloVia: "No se ha podido generar el GPX de la vía entera.",
       vacio: "Este tramo no tiene líneas que descargar.",
     }),
   }),
@@ -373,6 +375,10 @@ export const CONFIG = Object.freeze({
     tituloComparacion: "Imágenes de comparación",
     mostrarTrazo: "Mostrar el trazo sobre las imágenes",
     imagenNoDisponible: "Imagen no disponible",
+    // Historia #457: aviso aprobado por el fundador (INDICIO_IMAGES_WARNING, #456, ADR 0092); el
+    // visor solo pinta el bloque de un indicio si el fichero trae exactamente este texto.
+    avisoImagenesLimitadas:
+      "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; no prueban nada.",
     fichaNoDisponible: "ficha no disponible",
     // Historia #244: marca de revisión de cada tramo (valores cerrados; frases aprobadas por el
     // fundador el 2026-11-29, sin nombres ni fechas). Un test las compara con el dominio.

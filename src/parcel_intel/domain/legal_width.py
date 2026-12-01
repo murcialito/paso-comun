@@ -478,7 +478,8 @@ def associate_legal_widths(
     return tuple(results), orphans
 
 
-def _format_metres(value: float) -> str:
+def format_metres(value: float) -> str:
+    """Cifra con coma decimal y como mucho dos decimales («20,89», «6»)."""
     return f"{value:.2f}".rstrip("0").rstrip(".").replace(".", ",")
 
 
@@ -488,16 +489,16 @@ def describe_legal_width(width: LegalWidth, order: ClassificationOrder) -> str:
     if width.status == "pendiente_de_deslinde":
         assert width.metres is not None
         return (
-            f"{_format_metres(width.metres)} m según la orden {identifier}; la orden dice que "
+            f"{format_metres(width.metres)} m según la orden {identifier}; la orden dice que "
             "la anchura quedará definitivamente fijada al practicarse el deslinde"
         )
     if width.status == "fijada_en_orden":
         assert width.metres is not None
-        return f"{_format_metres(width.metres)} m según la orden {identifier}"
+        return f"{format_metres(width.metres)} m según la orden {identifier}"
     if width.status == "variable_con_minimo":
         assert width.minimum_m is not None
         return (
-            f"variable, mínimo {_format_metres(width.minimum_m)} m según la orden "
+            f"variable, mínimo {format_metres(width.minimum_m)} m según la orden "
             f"{identifier}; la determina el deslinde"
         )
     return f"la orden {identifier} no da anchura"

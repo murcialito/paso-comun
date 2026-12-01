@@ -5,6 +5,7 @@ SINTÉTICOS: coordenadas inventadas cerca de `X0, Y0` de `tests/convergence_supp
 import dataclasses
 from collections.abc import Sequence
 from datetime import date
+from types import MappingProxyType
 
 import pytest
 
@@ -17,6 +18,7 @@ from parcel_intel.application.publish_discrepancies import (
     PublishDiscrepanciesUseCase,
     _for_indicios,
 )
+from parcel_intel.domain import indicio_images
 from parcel_intel.domain.comparison_image import ComparisonManifest
 from parcel_intel.domain.convergence import image_axis, stretch_from_discrepancy
 from parcel_intel.domain.discrepancy import Discrepancy, Measurement, SourceRef, TrailRef
@@ -26,6 +28,7 @@ from parcel_intel.domain.discrepancy_report import DiscrepancyRecord, MunicipalD
 from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.historic_coverage import HistoricCoverage
 from parcel_intel.domain.historic_trail import HistoricDocumentKind
+from parcel_intel.domain.indicio_images import IMAGES_WARNING_NOT_APPROVED, INDICIO_IMAGE_SLOTS
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.published_comparison import (
     INCOHERENT,
@@ -225,6 +228,7 @@ class _Setup:
                 without_images_if_too_long=True,
             ),
             legal_statuses=legal_statuses_use_case(self.pieces),
+            comparisons=self.comparisons,  # el MISMO lector que la tabla (#456)
         )
 
     def reads(self) -> int:
@@ -455,6 +459,73 @@ def test_indicio_demasiado_largo_sale_sin_imagenes_y_no_falla() -> None:
     ((item,),) = [p.content.items for p in setup.sink.calls[0]]
     assert item.convergence.images_note == "Imagen no disponible"
     assert all(row.evidence_kind == "trazado" for row in item.convergence.rows)
+    # Imágenes «antes y ahora» (#456): sin ventana y con la omisión declarada.
+    assert item.images.window is None and item.images.not_available == "Imagen no disponible"
+    assert result.image_counts == (("28043", 0, 1),)
+
+
+# --- Imágenes «antes y ahora» (#456) ----------------------------------------------------
+
+
+def test_cada_indicio_lleva_una_ventana_y_dos_epocas() -> None:
+    setup = _Setup([_pair("28043", _record(), _record(ID_B, offset=300.0))])
+    result = setup.use_case.execute(["28043"])
+    assert result.failures == ()
+    assert result.image_counts == (("28043", 2, 0),)
+    (publication,) = setup.sink.calls[0]
+    for item in publication.content.items:
+        assert item.images.window is not None
+        assert [i.slot for i in item.images.window.images] == list(INDICIO_IMAGE_SLOTS)
+    assert publication.images_notes.selection == "ventana_antes_ahora v1"
+    # El MISMO lector, una vez para la tabla y otra para las imágenes.
+    assert setup.comparisons.calls == ["28043", "28043"]
+
+
+def test_aviso_sin_visto_bueno_falla_con_el_public_id_y_sin_el_texto(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    publishable, internal = _pair("28043", _record())
+    setup = _Setup([(publishable, internal)])
+    monkeypatch.setattr(
+        indicio_images,
+        "INDICIO_IMAGES_TEXTS",
+        MappingProxyType({"INDICIO_IMAGES_WARNING": "Aviso cambiado."}),
+    )
+    reason = _failure(setup)
+    ((_, public_a),) = published_indicio_ids(publishable)
+    assert reason == f"indicio {public_a}: imágenes de comparación: {IMAGES_WARNING_NOT_APPROVED}"
+    assert ID_A not in reason and "Aviso cambiado" not in reason
+
+
+def test_imagen_fuera_de_la_lista_blanca_falla_el_municipio() -> None:
+    publishable, internal = _pair("28043", _record())
+    good = _manifest_for(internal)
+    (comparison,) = good.stretches
+    (window,) = comparison.windows
+    images = tuple(
+        dataclasses.replace(i, period="1960") if i.slot == "1956-1957" else i for i in window.images
+    )
+    broken = dataclasses.replace(comparison, windows=(dataclasses.replace(window, images=images),))
+    ((_, public_a),) = published_indicio_ids(publishable)
+    # Orden de los fallos: la tabla lee antes el manifiesto y su mensaje no cambia.
+    setup = _Setup([(publishable, internal)], comparisons=FakeComparisons(manifest(broken)))
+    reason = _failure(setup)
+    assert reason.startswith(f"indicio {public_a}: tabla de convergencia: "), reason
+
+    class _SecondReadBroken(FakeComparisons):
+        """La primera lectura (tabla) da el bueno; la segunda (imágenes), el roto."""
+
+        def get_manifest(self, municipality_code: str) -> ComparisonManifest | None:
+            self.calls.append(municipality_code)
+            return good if len(self.calls) == 1 else manifest(broken)
+
+    setup = _Setup([(publishable, internal)], comparisons=_SecondReadBroken(good))
+    reason = _failure(setup)
+    assert reason == (
+        f"indicio {public_a}: imágenes de comparación: "
+        "la imagen de la franja 1956-1957 no lleva el periodo de su vuelo"
+    )
+    assert ID_A not in reason and "1960" not in reason
 
 
 def test_otro_municipio_falla_y_no_escribe_ninguno() -> None:

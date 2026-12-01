@@ -39,6 +39,7 @@ from parcel_intel.domain.discrepancy_detection import zone_coordinates
 from parcel_intel.domain.discrepancy_policy import REDISTRIBUTABLE_SOURCES
 from parcel_intel.domain.discrepancy_report import DiscrepancyRecord, MunicipalDiscrepancyReport
 from parcel_intel.domain.geometry import Geometry, TrailShape
+from parcel_intel.domain.indicio_images import IndicioImages, IndicioImagesNotes
 from parcel_intel.domain.parcel_identifiers import (
     CADASTRAL_REFERENCE_RE as CADASTRAL_REFERENCE_RE,
 )
@@ -76,6 +77,7 @@ INTERNAL_MISMATCH = (
     "el informe interno no corresponde al publicable; vuelve a ejecutar discrepancias"
 )
 NO_CONVERGENCE_TABLE = "sin tabla de convergencia"
+NO_INDICIO_IMAGES = "sin imágenes de comparación"
 
 
 class NotPublishableReportError(ValueError):
@@ -95,6 +97,7 @@ class PublishedDiscrepancy:
     card: PublicCard  # build_card(discrepancy) tal cual
     provenance: Provenance  # la del trazado A, de donde sale la zona (cumple HasProvenance)
     convergence: PublishedConvergence  # tabla de #240 sin id, municipio ni umbral (#316)
+    images: IndicioImages  # una ventana «antes y ahora» con su aviso (#456, ADR 0092)
     # Estado jurídico de las vías pecuarias que toca (#399); vacío si no toca ninguna.
     legal_status: tuple[PublishedLegalStatus, ...] = ()
 
@@ -116,6 +119,8 @@ class DiscrepancyLayerPublication:
     criterion_id: str  # "discrepancia_trazados@1"
     content: PublishableLayer[PublishedDiscrepancy]  # pasa la puerta de ADR 0028
     convergence_notes: ConvergenceNotes  # bloque `convergencia` del .procedencia.json
+    # Bloque `imagenes_comparacion` del .procedencia.json y `comparacion` de la colección (#456).
+    images_notes: IndicioImagesNotes
     # Bloque `estado_juridico` del .procedencia.json (#399); None si ningún indicio lo lleva.
     legal_status_notes: LegalStatusNotes | None = None
 
@@ -140,6 +145,8 @@ class DiscrepancyPublicationResult:
     failures: tuple[DiscrepancyPublicationFailure, ...]  # si hay alguno, `published` es ()
     # Tipo de cada indicio publicado, por municipio y en orden (para el resumen de la CLI).
     kinds: tuple[tuple[str, tuple[DiscrepancyKind, ...]], ...] = ()
+    # Por municipio publicado: (indicios con imágenes, sin imágenes por tramo demasiado largo).
+    image_counts: tuple[tuple[str, int, int], ...] = ()
 
 
 def _base_public_id(discrepancy: Discrepancy) -> str:
@@ -302,16 +309,22 @@ def build_discrepancy_layer(
     report: MunicipalDiscrepancyReport,
     tables: Mapping[str, ConvergenceTable],
     legal_statuses: Mapping[str, tuple[PublishedLegalStatus, ...]] = MappingProxyType({}),
+    *,
+    images: Mapping[str, IndicioImages] = MappingProxyType({}),
+    images_notes: IndicioImagesNotes | None = None,
 ) -> DiscrepancyLayerBuild:
     """Indicios publicables de `report`, en su orden canónico, cada uno con su tabla de
-    convergencia (`tables`, por `record_id`) y, si toca vías pecuarias, su estado jurídico
-    (`legal_statuses`, por `record_id`; un indicio ausente del mapa no lo lleva, #399).
+    convergencia (`tables`, por `record_id`), sus imágenes «antes y ahora» (`images`, por
+    `record_id`, con `images_notes` para la capa; #456) y, si toca vías pecuarias, su estado
+    jurídico (`legal_statuses`, por `record_id`; un indicio ausente del mapa no lo lleva, #399).
 
     Lanza `NotPublishableReportError` si el informe no es la variante publicable,
     si le falta el nombre del municipio, si un registro no redactado tiene una
-    fuente A no redistribuible o una zona vacía, o si a un indicio le falta su tabla.
-    Un trazado A cuya procedencia no sea `PUBLIC` hace fallar la puerta
-    `PublishableLayer` (`NotRedistributableError`). Sin indicios no mira `tables`.
+    fuente A no redistribuible o una zona vacía, o si a un indicio le falta su tabla o sus
+    imágenes. Un trazado A cuya procedencia no sea `PUBLIC` hace fallar la puerta
+    `PublishableLayer` (`NotRedistributableError`). Sin indicios no mira `tables`, `images`
+    ni `images_notes`; con indicios y `images_notes` None es un error de programación
+    (`ValueError`).
     """
     name = _check_publishable_report(report)
     code = report.municipality_code
@@ -323,12 +336,17 @@ def build_discrepancy_layer(
     )
     if not selected:
         return DiscrepancyLayerBuild(publication=None, omitted=omitted)
+    if images_notes is None:
+        raise ValueError("build_discrepancy_layer: faltan las notas de las imágenes")
     items: list[PublishedDiscrepancy] = []
     used: list[ConvergenceTable] = []
     for _, record, public_id in selected:
         table = tables.get(record.record_id)
         if table is None:
             raise NotPublishableReportError(code, f"indicio {public_id}: {NO_CONVERGENCE_TABLE}")
+        indicio_images = images.get(record.record_id)
+        if indicio_images is None:
+            raise NotPublishableReportError(code, f"indicio {public_id}: {NO_INDICIO_IMAGES}")
         discrepancy = record.discrepancy
         used.append(table)
         items.append(
@@ -338,6 +356,7 @@ def build_discrepancy_layer(
                 card=build_card(discrepancy),
                 provenance=discrepancy.subject.source.provenance,
                 convergence=publish_convergence(table),
+                images=indicio_images,
                 legal_status=legal_statuses.get(record.record_id, ()),
             )
         )
@@ -351,6 +370,7 @@ def build_discrepancy_layer(
             criterion_id=report.criterion_id,
             content=content,
             convergence_notes=convergence_notes(used),
+            images_notes=images_notes,
             legal_status_notes=legal_status_notes([item.legal_status for item in items]),
         ),
         omitted=omitted,

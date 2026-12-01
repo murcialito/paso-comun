@@ -26,7 +26,7 @@ from parcel_intel.domain.published_comparison import (
     ComparisonNotPublishableError,
     build_published_comparison,
 )
-from tests.convergence_support import indicio_tables
+from tests.convergence_support import indicio_images, indicio_tables
 from tests.fixtures.candidatos_publicar import generar_idem
 from tests.indicio_comparison_support import (
     INE,
@@ -211,7 +211,10 @@ def test_ca3_indicio_no_publicable_no_entra_ni_genera_peticiones(
     # La misma función decide en la capa publicada.
     publishable = redact_for_publication(_mixed_report())
     # Desde #316 la capa lleva la tabla de convergencia de cada indicio publicado.
-    layer = published_discrepancy.build_discrepancy_layer(publishable, indicio_tables(publishable))
+    images, notes = indicio_images(publishable)
+    layer = published_discrepancy.build_discrepancy_layer(
+        publishable, indicio_tables(publishable), images=images, images_notes=notes
+    )
     assert layer.omitted.counterpart == 1 and layer.omitted.subject == 1
 
 

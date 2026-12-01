@@ -39,7 +39,7 @@ from parcel_intel.domain.published_discrepancy import (
     DiscrepancyLayerPublication,
     build_discrepancy_layer,
 )
-from tests.convergence_support import indicio_tables
+from tests.convergence_support import indicio_images, indicio_tables
 from tests.fixtures.published_layers import write_real_derived_layers
 from tests.municipal_forest_fixtures import prepare_forest_cache
 
@@ -592,7 +592,10 @@ def _discrepancy_publication() -> DiscrepancyLayerPublication:
         True,
         "Colmenar de Oreja",
     )
-    publication = build_discrepancy_layer(report, indicio_tables(report)).publication
+    images, notes = indicio_images(report)
+    publication = build_discrepancy_layer(
+        report, indicio_tables(report), images=images, images_notes=notes
+    ).publication
     assert publication is not None
     return publication
 
