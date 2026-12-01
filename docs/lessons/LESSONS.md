@@ -1579,6 +1579,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: en Actions, un `cat >> fichero <<'EOF'` con `{**x}` o `f"{...}"` dentro lo deniega el analizador («brace with quote character»). Para añadir un test largo a un fichero, `Edit` sobre su última línea.
   - **Aplica a**: implementación.
 
+## [2026-12-01] Historia #418 — Importar las decisiones del backoffice a curated
+
+- **Lección**: una barrera «sobre el texto entero» (aquí, «ningún `@`» para que no pase un correo) hay que probarla contra un fichero **válido** antes de fijarla: el propio `"esquema": "exportacion@1"` lleva una `@` y la regla literal del diseño rechazaba todas las exportaciones. Se aplica a las claves y textos del documento ya analizado, salvo el valor que se compara entero con una constante. Las regex de referencia catastral y localizador sí van sobre el texto entero (ningún valor fijo las dispara).
+  - **Aplica a**: arquitecto (barreras de texto sobre formatos con valores fijos) | implementación.
+- **Lección**: en una sustitución de directorio con dos `os.replace` y vuelta atrás, no borres en el `finally` la copia «anterior» si el directorio de destino no existe: si falló también la vuelta atrás, es la única copia. Y al empezar, un «anterior» sin destino es un corte de una ejecución previa: se falla y se pide devolverlo a mano, no se borra como resto. Para probar la vuelta atrás, el doble de `os.replace` falla solo en la llamada concreta (por el nombre del origen), no en todas: si fallan todas, también falla la propia vuelta atrás.
+  - **Aplica a**: implementación (escrituras todo o nada de directorios, patrón de `evidence_packages/json_sink.py`).
 ## [2026-12-01] Historia #478 — Camino actual e indicios de vecinos atenuados
 
 - **Decisión de recuento**: el recuento de `camino_actual` y de indicios en el panel pasa a contar solo los rasgos del municipio elegido (los vecinos son contexto atenuado). Se retira el «es el de lo cargado» del CA5 de #407; los estados del panel (`cargando`, `error_parcial`…) siguen mirando lo cargado de todos.

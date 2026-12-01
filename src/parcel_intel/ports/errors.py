@@ -811,3 +811,23 @@ class StripSignalFileError(Exception):
 
     def __init__(self) -> None:
         super().__init__("fichero de la señal de franja no válido")
+
+
+class BackofficeExportFileError(Exception):
+    """Una exportación del backoffice (`exportacion@1`) no se puede leer o no cumple el
+    formato -- historia #418. Se rechaza entera. El mensaje público es solo `detail` (sin la
+    ruta ni ningún valor del fichero); `entry` es para quien depura en local."""
+
+    def __init__(self, entry: str, detail: str) -> None:
+        super().__init__(detail)
+        self.entry = entry
+        self.detail = detail
+
+
+class CandidateReviewSinkError(Exception):
+    """No se pudieron escribir los ficheros `revisiones/<revisora>.json` de un municipio --
+    historia #418. `revisiones/` queda como estaba. Motivo fijo, sin valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
