@@ -60,7 +60,7 @@ Re-verificado el 2026-10-16 **en detalle** para la historia 0011 (cliente de cla
 - **Autenticación:** ninguna.
 - **Formato de respuesta:** `GetFeatureInfo` → texto plano clave=valor; WFS `GetFeature` → GML 3.2; `DescribeFeatureType` → XML Schema (XSD).
 - **CRS nativo:** `EPSG:25830` (coincide exactamente con el CRS de almacenamiento del proyecto, sin reproyección). También acepta `EPSG:4326`, pero en WMS 1.3.0 el orden de ejes del bbox es `lat,lon` (no `lon,lat`) — fuente de errores si no se tiene en cuenta. **Confirmado en esta pasada:** el filtro espacial `BBOX` del WFS 2.0.0 se codifica como KVP plano `bbox=minx,miny,maxx,maxy,EPSG:25830` (GET, sin necesidad de `srsName` aparte) y el servicio responde con la geometría ya en ese mismo CRS — ninguna reproyección necesaria en el cliente.
-- **Licencia:** sigue sin verificarse explícitamente (`asumido`); no es objeto de esta historia (ver "Fuera de alcance" de la historia 0011).
+- **Licencia:** `confirmado` por el `GetCapabilities` el 2026-12-01 (historia #388): `CC BY 4.0 Comunidad de Madrid`; ver la sección «Verificación de `UsoDelSuelo`» más abajo.
 - **Estado:** `confirmado`, con el nivel de detalle de BOE/BOCM.
 - **Cobertura de Colmenar de Oreja y Villaconejos:** confirmada explícitamente, con dato real.
 
@@ -111,6 +111,34 @@ Es decir, el mismo bbox pequeño (parcela real + 2 m) intersecta **tres polígon
 | WFS — `GetFeature` con `CQL_FILTER` por municipio (método **descartado** para el cliente, ver hallazgo 0 y "Fuera de alcance" de la historia 0011) | mismo WFS | `confirmado` que sigue funcionando (52/52 reales, re-verificado) → fixture corregida `wfs_getfeature_cql_colmenar_municipio_completo.xml`, sustituye a la fixture truncada de la historia 0001. No se usa en el cliente porque es impreciso frente a una geometría de parcela concreta (no aísla qué polígono(s) cubren exactamente esa parcela) — el bbox de la parcela sí lo hace. |
 
 **Nota para el cliente de planeamiento (historia 0011):** existen múltiples capas de clasificación versionadas (`VPLA_V_CLASIFICACION`, `..._MODIF`, `..._REF_19`, `..._REF_23`, `..._REF_25`); `VPLA_V_CLASIFICACION_REF_25` es la más reciente (datos a 31/12/2025) y la única verificada en esta pasada — las demás quedan fuera de alcance explícito.
+
+#### Verificación de `UsoDelSuelo`: licencia, capa elegida, vigencia y campos (historia #388)
+
+Consultado el 2026-12-01 contra la red real. Fixtures en `tests/fixtures/idem_planeamiento/` (`wfs_getcapabilities_recortado.xml`, `wfs_clasificacion_colmenar_sin_geometria.xml`, `recuentos_por_municipio.json`).
+
+**Licencia (CA1).** `GET https://idem.comunidad.madrid/geoidem/UsoDelSuelo/wfs?service=WFS&request=GetCapabilities` → `200 OK`, legible. `ServiceIdentification` dice literalmente `<ows:Fees>NONE</ows:Fees>` y `<ows:AccessConstraints>CC BY 4.0 Comunidad de Madrid</ows:AccessConstraints>`. Licencia: **CC BY 4.0** (`confirmado` en el servicio, antes `asumido`); atribución literal: «Comunidad de Madrid». El servicio no trae un texto de licencia más largo ni una cláusula de atribución adicional: no se ha leído el texto legal de la CC BY 4.0 de la Comunidad ni el catálogo (`https://idem.comunidad.madrid/catalogocartografia/…`, ficha por capa; es una aplicación de página única que no se pudo leer sin navegador). Una capa derivada se publicaría con esa atribución, pero la decisión de publicar es de #328/#398.
+
+**Qué devuelve cada capa por municipio (CA2).** `GetFeature` WFS 2.0.0 con `CQL_FILTER=CD_MUNICIPIO='<3 dígitos>'`, número de polígonos:
+
+| Municipio | INE | `VPLA_V_CLASIFICACION` | `VPLA_V_CLASIFICACION_REF_25` |
+| --- | --- | --- | --- |
+| Colmenar de Oreja | 28043 | 23 | **0** |
+| Chinchón | 28052 | 60 | 82 |
+| Aranjuez | 28013 | 171 | 174 |
+| Belmonte de Tajo | 28019 | 37 | 41 |
+| Villaconejos | 28170 | 25 | 27 |
+| Villarejo de Salvanés | 28180 | 39 | 51 |
+| Valdelaguna | 28157 | 49 | 49 |
+
+(Nombres según `DS_MUNICIPIO` de la propia capa; los códigos son los de `HITO_MUNICIPALITY_CODES`.) `REF_25` **no devuelve Colmenar de Oreja**: ni por `CD_MUNICIPIO='043'` ni por `DS_MUNICIPIO='COLMENAR DE OREJA'` (0 y 0), ni por bbox del término (`449341,4431623,470702,4442906,EPSG:25830`: 103 polígonos, todos de municipios vecinos; ninguno de Colmenar). La capa base `VPLA_V_CLASIFICACION` sí lo devuelve (por bbox del término, 128 polígonos de 9 municipios, entre ellos `COLMENAR DE OREJA`). El 2026-10-16 `REF_25` sí tenía Colmenar (52 polígonos, hallazgo 0 de la historia 0011): el servicio ha cambiado.
+
+**Elección justificada.** Para Colmenar de Oreja, la única capa utilizable hoy es `VPLA_V_CLASIFICACION` (base). Además, `REF_25` no trae los campos de instrumento y fechas (`DS_DOCU`, `FC_AC`, `FC_BOCM`, `FC_BOE`, `DS_PLANEAM_GRAL`, `DS_LEY`: cero valores en los 6 municipios donde responde), que la base sí trae en los 7. Se elige la **base** para los 7 municipios, con un solo esquema y con vigencia declarada; `REF_25` (datos a 31/12/2025) solo sería más reciente en seis municipios y sin instrumento ni fecha, así que no permite decir qué documento se está leyendo. Cada polígono publicado debería llevar su instrumento y fecha; la elección se revisa si `REF_25` vuelve a incluir Colmenar y esos campos.
+
+**Colmenar de Oreja: instrumento y campos de fecha (CA3).** La capa base da en los 23 polígonos: `DS_DOCU=NORMAS SUBSIDIARIAS`, `DS_PLANEAM_GRAL=MATRIZ`, `DS_LEY=CM Ley 4/1984, E RDL 1/1992`, `FC_AC=1985-01-30Z` (aprobación definitiva, acuerdo), `FC_BOCM=1985-02-21Z`, `FC_BOE=1985-06-13Z`. Los otros seis municipios tienen un solo instrumento cada uno (Aranjuez Plan General 1996-09-04; Chinchón NNSS 1985-05-22; Belmonte NNSS 1999-02-03; Villaconejos NNSS 1984-11-14; Villarejo de Salvanés NNSS 2003-03-19; Valdelaguna NNSS 1999-02-03). **Esos campos dan la fecha del instrumento de la capa, no su vigencia actual**: la capa no dice si hay modificaciones o un plan posterior. Campos de la capa base (verificados con las 23 features): `CDID`, `CD_MUNICIPIO`, `DS_MUNICIPIO`, `CD_REUR`, `DS_CLASIF_DET`, `DS_CLASIF_GEN`, `CD_SIGLAS`, `NM_LONGITUD`, `NM_AREA`, `GEOMETRY1` (`MultiSurface`, EPSG:25830, con anillos interiores), `FC_AC`, `FC_BOCM`, `FC_BOE`, `DS_DOCU`, `DS_PLANEAM_GRAL`, `DS_LEY`, `DS_NOTAS`. Las fechas llevan sufijo `Z`.
+
+Instrumento de Colmenar según el documento primario: **no leído**. Canales: (a) el BOCM del 1985-02-21 no se pudo localizar (la URL con el patrón actual `…/CM_Orden_BOCM/1985/02/21/…` da `404`, y `https://www.bocm.es/boletines.php?fecha=1985-02-21` también); queda pendiente de buscar en la hemeroteca del BOCM; (b) una búsqueda web del 2026-12-01 (`Colmenar de Oreja plan especial regularización parcelaciones ilegales Normas Subsidiarias BOCM`) no devolvió ningún documento primario sobre un plan especial de regularización: solo un plan especial de infraestructuras de abastecimiento (BOCM 2024-07-10) y proyectos energéticos, ajenos a la regularización. **No localizado no significa que no exista**: la existencia de un plan especial de regularización posterior a 1985 queda abierta, sin dato en las fuentes consultadas. Los datos de la capa se citan como «Normas Subsidiarias, aprobación 1985-01-30, BOCM 1985-02-21, según la capa IDEM».
+
+**Parcelaciones catalogadas y fixture (CA4).** El campo `DS_CLASIF_DET` trae el valor `No urbanizable incluido en Catalogo de parcelaciones ilegales` (sin tilde en «Catalogo»; en `DS_CLASIF_GEN` esos polígonos son `Suelo No Urbanizable Común`, siglas `SUBNS`). Recuento de polígonos con ese valor (fixture `recuentos_por_municipio.json`): Colmenar de Oreja 3 (de 23); los otros seis municipios, 0, en la capa base y en `REF_25`. Los 23 polígonos de Colmenar están en `wfs_clasificacion_colmenar_sin_geometria.xml` (sin geometría, para no pesar). Que un polígono figure en el catálogo es un dato de planeamiento de 1985; no es un dato de parcelas ni de personas.
 
 ---
 
