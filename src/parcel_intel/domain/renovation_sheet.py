@@ -32,6 +32,29 @@ RenovationProduct = Literal["2R", "3R"]
 DeclaredCrs = Literal["EPSG:23030", "EPSG:25830"]
 # Método de encaje de una unidad (historia #384): lo fija el `formato` de `hoja.json`.
 FitMethod = Literal["cuadricula", "puntos_control_pnoa"]
+FIT_METHODS: tuple[FitMethod, ...] = ("cuadricula", "puntos_control_pnoa")
+
+# Clase de exactitud de un encaje (historia #437, enmienda del ADR 0074): la fija el método,
+# no el producto. La cuadrícula impresa se localiza casi al píxel (`precisa`); casar una linde
+# con PNOA tiene ~3-4 m de error de lectura (`aproximada`).
+AccuracyClass = Literal["precisa", "aproximada"]
+ACCURACY_CLASSES: tuple[AccuracyClass, ...] = ("precisa", "aproximada")
+ACCURACY_BY_METHOD: Mapping[FitMethod, AccuracyClass] = {
+    "cuadricula": "precisa",
+    "puntos_control_pnoa": "aproximada",
+}
+
+# Umbrales de «encaje aproximado» (ADR 0074, enmienda de #437; decisión del fundador del
+# 2026-11-30). Metros sobre el terreno, no mm de papel: no se reescalan con la escala de la
+# hoja. Más laxos que los de la 3.ª.
+APPROXIMATE_LOO_M = 6.0
+APPROXIMATE_MAX_RESIDUAL_M = 9.0
+APPROXIMATE_CHECK_RMSE_M = 6.5
+APPROXIMATE_CHECK_MAX_M = 9.0
+APPROXIMATE_MIN_RETAINED = 8
+APPROXIMATE_PROFILE_ID = "aproximada@1"  # entra en la huella de puntos: cambiar una cifra = @2
+PRECISE_PROFILE_ID = "precisa@1"
+APPROXIMATE_LABEL = "encaje aproximado"
 
 # Años de levantamiento de cada producto (REGISTRY.md, historia #287).
 PRODUCT_PERIOD: Mapping[RenovationProduct, tuple[int, int]] = {
@@ -151,6 +174,11 @@ class InvalidCheckPointError(ValueError):
 
 class InvalidApprovalError(ValueError):
     """`aprobacion.json` no cumple sus invariantes."""
+
+
+class InvalidFittedSheetError(ValueError):
+    """Un encaje leído no cumple sus invariantes (clase fuera del conjunto o que no corresponde
+    al método, LOO no finito o negativo...). Nunca repite el valor (historia #437)."""
 
 
 def _finite(value: object) -> bool:
@@ -466,6 +494,126 @@ class SheetFitReport:
         return occupied_quadrants(
             self.cross_set, self.spec.image_width_px, self.spec.image_height_px
         )
+
+    @property
+    def accuracy(self) -> AccuracyClass:
+        """Siempre `precisa`: la fija el método por cuadrícula (#437)."""
+        return ACCURACY_BY_METHOD["cuadricula"]
+
+
+# --- Clase de exactitud (historia #437) ------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class AccuracyProfile:
+    """Umbrales del veredicto de una clase de exactitud, en metros sobre el terreno."""
+
+    accuracy: AccuracyClass
+    profile_id: str
+    loo_m: float
+    max_residual_m: float
+    # None en `precisa` por cuadrícula: allí la comprobación elige la hipótesis de datum
+    # (ADR 0074 §7) y no tiene umbral propio.
+    check_rmse_m: float | None
+    check_max_m: float | None
+    min_retained: int
+    min_quadrants: int
+    label: str  # sufijo de los motivos: "1:5000" o "encaje aproximado"
+
+
+def accuracy_profile(accuracy: AccuracyClass, scale_denominator: int) -> AccuracyProfile:
+    """`precisa`: `thresholds_m(escala)` (0,6 y 1,4 mm de papel), sin umbral de comprobación,
+    `MIN_RETAINED_CROSSES` y `MIN_QUADRANTS`. `aproximada`: las constantes `APPROXIMATE_*`
+    (absolutas, no se reescalan). Una clase fuera del conjunto: `ValueError`."""
+    if accuracy == "precisa":
+        loo_limit, max_limit = thresholds_m(scale_denominator)
+        return AccuracyProfile(
+            accuracy="precisa",
+            profile_id=PRECISE_PROFILE_ID,
+            loo_m=loo_limit,
+            max_residual_m=max_limit,
+            check_rmse_m=None,
+            check_max_m=None,
+            min_retained=MIN_RETAINED_CROSSES,
+            min_quadrants=MIN_QUADRANTS,
+            label=f"1:{scale_denominator}",
+        )
+    if accuracy == "aproximada":
+        return AccuracyProfile(
+            accuracy="aproximada",
+            profile_id=APPROXIMATE_PROFILE_ID,
+            loo_m=APPROXIMATE_LOO_M,
+            max_residual_m=APPROXIMATE_MAX_RESIDUAL_M,
+            check_rmse_m=APPROXIMATE_CHECK_RMSE_M,
+            check_max_m=APPROXIMATE_CHECK_MAX_M,
+            min_retained=APPROXIMATE_MIN_RETAINED,
+            min_quadrants=MIN_QUADRANTS,
+            label=APPROXIMATE_LABEL,
+        )
+    raise ValueError("clase de exactitud no admitida")
+
+
+FittedApproval = Literal["aprobado", "pendiente"]
+FITTED_APPROVALS: tuple[FittedApproval, ...] = ("aprobado", "pendiente")
+
+
+@dataclass(frozen=True)
+class FittedSheet:
+    """Lo que #306 necesita de un `encaje.json` aceptable (historia #437): la clase de exactitud
+    y el RMSE LOO (el halo de un encaje `aproximada`), la afín píxel continuo -> EPSG:25830 y la
+    envolvente de los puntos (`()` en cuadrícula)."""
+
+    unit_id: str
+    municipality_code: str
+    product: RenovationProduct
+    polygon: int
+    sheet_label: str
+    period: tuple[int, int]
+    method: FitMethod
+    accuracy: AccuracyClass
+    loo_rmse_m: float
+    transform: AffineTransform
+    hull_px: tuple[PixelPoint, ...]
+    fingerprint: str
+    approved_fingerprint: str | None
+    approval: FittedApproval
+
+    def __post_init__(self) -> None:
+        if self.method not in FIT_METHODS:
+            raise InvalidFittedSheetError("metodo no admitido")
+        if self.accuracy not in ACCURACY_CLASSES:
+            raise InvalidFittedSheetError("exactitud.clase falta o no es precisa ni aproximada")
+        if self.accuracy != ACCURACY_BY_METHOD[self.method]:
+            raise InvalidFittedSheetError("exactitud.clase no corresponde al método")
+        if not _finite(self.loo_rmse_m) or self.loo_rmse_m < 0:
+            raise InvalidFittedSheetError("exactitud.rmse_loo_m debe ser un número finito >= 0")
+        if self.product not in PRODUCTS:
+            raise InvalidFittedSheetError("producto no admitido")
+        if self.approval not in FITTED_APPROVALS:
+            raise InvalidFittedSheetError("aprobacion debe ser aprobado o pendiente")
+        if not isinstance(self.fingerprint, str) or not _SHA256_RE.fullmatch(self.fingerprint):
+            raise InvalidFittedSheetError("huella debe ser 64 hexadecimales en minúscula")
+        if self.approved_fingerprint is not None and (
+            not isinstance(self.approved_fingerprint, str)
+            or not _SHA256_RE.fullmatch(self.approved_fingerprint)
+        ):
+            raise InvalidFittedSheetError("huella_aprobada debe ser 64 hexadecimales o null")
+        if self.approval == "aprobado" and self.approved_fingerprint != self.fingerprint:
+            raise InvalidFittedSheetError("huella_aprobada no coincide con huella")
+        if not all(
+            _finite(v)
+            for v in (
+                self.transform.a,
+                self.transform.b,
+                self.transform.c,
+                self.transform.d,
+                self.transform.e,
+                self.transform.f,
+            )
+        ):
+            raise InvalidFittedSheetError("transformacion debe llevar a..f finitos")
+        if not all(_finite(p.col) and _finite(p.row) for p in self.hull_px):
+            raise InvalidFittedSheetError("envolvente_px debe llevar pares finitos")
 
 
 # --- funciones puras ------------------------------------------------------------------------
@@ -826,9 +974,11 @@ def check_sheet_acceptable(
     checks: Sequence[CheckResult],
     preferred: DeclaredCrs | None,
 ) -> Verdict:
-    """Acumula todos los motivos del veredicto, con 2 decimales y su umbral."""
-    loo_limit, max_limit = thresholds_m(spec.scale_denominator)
-    scale = f"1:{spec.scale_denominator}"
+    """Acumula todos los motivos del veredicto, con 2 decimales y su umbral (perfil `precisa`,
+    historia #437: las mismas cifras y los mismos textos que #308)."""
+    profile = accuracy_profile(ACCURACY_BY_METHOD["cuadricula"], spec.scale_denominator)
+    loo_limit, max_limit = profile.loo_m, profile.max_residual_m
+    scale = profile.label
     reasons: list[str] = []
     retained = len(cross_set.retained)
     if fit is None:

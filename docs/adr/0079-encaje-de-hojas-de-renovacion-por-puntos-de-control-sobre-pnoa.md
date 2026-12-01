@@ -43,6 +43,9 @@ el Catastro. Aquí la imagen es del Catastro y todo es interno.
    de 1 mm de papel de uno de control (retenido o descartado) no es independiente y hace fallar la unidad,
    nombrando los dos identificadores. No se relaja ningún umbral: la comprobación de la 3.ª dio 2,9-3,0 m,
    así que puede que hojas reales no pasen; si ocurre, se decidirá con esos datos en otra enmienda.
+   Enmendado el 2026-11-30 (#437): el método por puntos es de clase `aproximada` y usa los umbrales de
+   «encaje aproximado» de la enmienda del ADR 0074 (LOO 6 m, residuo 9 m, comprobación 6,5 m y 9 m,
+   ≥ 8 retenidos).
 5. **Coordenadas del margen: comprobación, nunca control.** Cada lectura (eje E o N, píxel del borde al que
    apunta el rótulo y valor en el CRS declarado) se compara con el ajuste bajo las dos hipótesis
    (declarada y alternativa, con EPSG:1632 como en el ADR 0074 §6), con tolerancia 10 mm × escala (50 m a
