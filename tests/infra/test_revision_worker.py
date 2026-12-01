@@ -85,8 +85,10 @@ def test_wrangler_nombre_y_urls() -> None:
     assert config["main"] == "src/worker.js"
     assert config["workers_dev"] is True
     assert config["preview_urls"] is False
-    for clave in ("route", "routes", "account_id", "env", "vars"):
+    for clave in ("route", "routes", "account_id", "env"):
         assert clave not in config, clave
+    # Historia #463: la única variable no secreta es el régimen de revisión.
+    assert config["vars"] == {"REVISION_DOBLE": "0"}
 
 
 def test_wrangler_misma_fecha_de_compatibilidad_que_avisos() -> None:
@@ -152,6 +154,8 @@ def test_hay_modulos_propios() -> None:
         "revisoras.js",
         "respuestas.js",
         "rutas.js",
+        "decisiones.js",  # historia #463
+        "api.js",  # historia #463
     }
 
 
