@@ -20,6 +20,7 @@ import { crearControlador } from "./controlador.js";
 import { escribirEnlace, leerEnlace } from "./enlace.js";
 import { temaDe } from "./estilos-capas.js";
 import { crearMapa } from "./mapa.js";
+import { crearGpx, procedenciaUtil } from "./gpx.js";
 import { crearRecorrido } from "./recorrer.js";
 import { crearFormularioAviso } from "./vista-avisos.js";
 import { crearVista } from "./vista.js";
@@ -60,9 +61,25 @@ function relleno() {
   };
 }
 
+// Descarga en el navegador: Blob y URL temporal, revocada después. Sin ninguna petición de red.
+function descargarFichero(nombre, contenido) {
+  const url = URL.createObjectURL(new Blob([contenido], { type: "application/gpx+xml;charset=utf-8" }));
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombre;
+  enlace.setAttribute("hidden", "");
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const fechaDeHoy = () => new Date().toISOString().split("T")[0];
+
 const vista = crearVista(document, {
   ...CONFIG.textos,
   enviarAviso: CONFIG.avisos.textos.boton,
+  gpxBoton: CONFIG.gpx.textos.boton,
+  gpxAviso: CONFIG.gpx.textos.aviso,
   recorrerBoton: CONFIG.recorrer.textos.boton,
   recorrerBotonActivo: CONFIG.recorrer.textos.botonActivo,
 });
@@ -86,6 +103,7 @@ controlador = crearControlador({
   cargarJson,
   vista,
   config: CONFIG,
+  gpx: { crear: crearGpx, procedenciaUtil, hoy: fechaDeHoy, entregar: descargarFichero },
   avisos: {
     abiertos: AVISOS_ABIERTOS,
     avisable,
@@ -126,6 +144,7 @@ vista.conectar({
     }
   },
   alAvisar: () => avisos?.abrir(),
+  alDescargarGpx: () => controlador.descargarGpx(),
 });
 entrada.addEventListener("input", sugerir);
 entrada.addEventListener("focus", sugerir);

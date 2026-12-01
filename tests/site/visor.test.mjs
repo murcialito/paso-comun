@@ -4757,3 +4757,198 @@ test("H408 unidad: redondeo de metros y mensaje de precisión", () => {
   assert.equal(mensajeRecorrer({ estado: "lejos", precision: 51 }, TEXTOS_R), "Estás lejos de cualquier vía pecuaria del mapa. Precisión baja (±51 m).");
   assert.equal(mensajeRecorrer({ estado: "lejos", precision: 50 }, TEXTOS_R), "Estás lejos de cualquier vía pecuaria del mapa.");
 });
+
+// --- Historia #412: GPX de un tramo, generado en el navegador -------------------------------------
+const gpxMod = await importar("gpx.js");
+const { crearGpx, procedenciaUtil, escaparXml, nombreFichero, segmentosDe, ErrorGpx } = gpxMod;
+const PROC_412 = {
+  atribucion: "CC BY 4.0 Comunidad de Madrid",
+  fecha_descarga: "2026-11-26",
+  fuente: "idem",
+  licencia: "CC BY 4.0 Comunidad de Madrid",
+  redistribucion: "publicable",
+};
+const FECHA_412 = "2026-11-30";
+const LINEA_412 = { type: "LineString", coordinates: [[-3.4, 40.1], [-3.39, 40.11]] };
+const via412 = (propiedades = {}, geometry = LINEA_412) => ({
+  type: "Feature",
+  id: "via-1",
+  properties: { nombre: "Cañada Real", tipo: "Cañada", fecha_dato: "2026-11-26", procedencia: { fuente: "idem" }, ...propiedades },
+  geometry,
+});
+const generar412 = (feature, extra = {}) =>
+  crearGpx({ capaId: "vias_pecuarias", municipio: "28043", id: "via-1", feature, procedencia: PROC_412, fecha: FECHA_412, ...extra });
+const codigo412 = (f) => {
+  try {
+    f();
+  } catch (e) {
+    assert.ok(e instanceof ErrorGpx, String(e));
+    return e;
+  }
+  assert.fail("debía lanzar ErrorGpx");
+};
+
+// Controlador con `gpx` inyectado: cuenta las peticiones y las entregas.
+async function iniciado412({ procedencia = PROC_412, sinProcedencia = false } = {}) {
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  vista.gpxVisible = false;
+  vista.ponerGpx = (v) => {
+    vista.gpxVisible = v;
+  };
+  const pedidas = [];
+  const entregas = [];
+  const cargarJson = async (ruta) => {
+    pedidas.push(ruta);
+    if (ruta.endsWith(".procedencia.json")) {
+      if (sinProcedencia) throw new Error("HTTP 404");
+      return procedencia;
+    }
+    return cargarJsonFixture(ruta);
+  };
+  const ctl = crearControlador({
+    mapa,
+    cargarJson,
+    vista,
+    config: CONFIG,
+    gpx: { crear: crearGpx, procedenciaUtil, hoy: () => FECHA_412, entregar: (n, x) => entregas.push({ n, x }) },
+  });
+  await ctl.iniciar();
+  await ctl.elegirMunicipio(ctl.estado.municipios[0].ine);
+  return { mapa, vista, ctl, pedidas, entregas };
+}
+const asentar412 = () => new Promise((r) => setTimeout(r, 5));
+
+test("H412 CA1: «Descargar GPX» entrega un GPX 1.1 con trk/trkseg/trkpt y sin peticiones nuevas", async () => {
+  const { mapa, vista, ctl, pedidas, entregas } = await iniciado412();
+  pulsar(mapa, "vias_pecuarias", 0);
+  await asentar412();
+  assert.equal(vista.gpxVisible, true);
+  const antes = pedidas.length;
+  assert.equal(ctl.descargarGpx(), true);
+  assert.equal(pedidas.length, antes, "pulsar el botón no pide nada");
+  assert.equal(entregas.length, 1);
+  const { x, n } = entregas[0];
+  assert.match(x, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<gpx version="1.1" /);
+  assert.match(x, /<trk>[\s\S]*<trkseg>\s*<trkpt lat="\d+\.\d{6}" lon="-\d+\.\d{6}" \/>/);
+  assert.match(n, /^paso-comun_vias_pecuarias_99001_[A-Za-z0-9_-]+\.gpx$/);
+  for (const capa of CONFIG.gpx.capas) assert.ok(Object.hasOwn(gpxMod.PROPIEDADES_PERMITIDAS, capa), capa);
+});
+
+test("H412 CA2: metadata lleva nombre, creador, aviso literal, fecha y fuente, licencia y atribución", () => {
+  const { xml } = generar412(via412());
+  const meta = xml.slice(xml.indexOf("<metadata>"), xml.indexOf("</metadata>"));
+  assert.match(meta, /<name>Paso Común — Vías pecuarias — Cañada Real<\/name>/);
+  assert.match(xml, /creator="Paso Común"/);
+  assert.ok(meta.includes("no son un dictamen ni un deslinde"));
+  assert.ok(meta.includes(gpxMod.GPX_AVISO));
+  assert.ok(meta.includes("<time>2026-11-30T00:00:00Z</time>"));
+  assert.ok(meta.includes("Generado el 2026-11-30"));
+  assert.ok(meta.includes("fuente idem; licencia CC BY 4.0 Comunidad de Madrid; atribución: CC BY 4.0 Comunidad de Madrid"));
+  assert.equal(CONFIG.gpx.textos.aviso, gpxMod.GPX_AVISO);
+});
+
+test("H412 CA3: una propiedad fuera de la lista blanca o de titularidad no genera nada ni se repite", async () => {
+  for (const extra of [{ secreto_xyz: "valor-raro" }, { titular: "valor-raro" }, { nombre: "Ref 12345A12345678" }]) {
+    const e = codigo412(() => generar412(via412(extra)));
+    assert.ok(["propiedad", "titularidad"].includes(e.codigo));
+    assert.ok(!e.message.includes("raro") && !e.message.includes("12345"));
+  }
+  codigo412(() => generar412(via412({ procedencia: { propietario: "x" } })));
+  // En el controlador: el fallo es genérico y no se entrega nada.
+  const { mapa, vista, ctl, entregas } = await iniciado412();
+  pulsar(mapa, "vias_pecuarias", 0);
+  await asentar412();
+  const primera = ctl.estado.datos.vias_pecuarias.features[0];
+  primera.properties = { ...primera.properties, owner_secreto: "valor-raro" };
+  assert.equal(ctl.descargarGpx(), false);
+  assert.equal(entregas.length, 0);
+  assert.equal(vista.mensaje, CONFIG.gpx.textos.fallo);
+  assert.ok(!vista.mensaje.includes("raro"));
+});
+
+test("H412 CA4: sin procedencia o no redistribuible, el botón no aparece", async () => {
+  assert.equal(procedenciaUtil({ ...PROC_412, redistribucion: "solo_uso_interno" }), null);
+  assert.equal(procedenciaUtil({ ...PROC_412, licencia: "" }), null);
+  assert.equal(procedenciaUtil(null), null);
+  assert.equal(procedenciaUtil({ ...PROC_412, atribucion: ["A", "B"] }).atribucion.length, 2);
+  codigo412(() => generar412(via412(), { procedencia: { ...PROC_412, redistribucion: "solo_uso_interno" } }));
+  for (const opciones of [{ sinProcedencia: true }, { procedencia: { ...PROC_412, redistribucion: "solo_uso_interno" } }]) {
+    const { mapa, vista } = await iniciado412(opciones);
+    pulsar(mapa, "vias_pecuarias", 0);
+    await asentar412();
+    assert.equal(vista.gpxVisible, false);
+  }
+});
+
+test("H412 CA5: una línea por trkseg; sin geometría no se descarga y se avisa", async () => {
+  const multi = { type: "MultiLineString", coordinates: [[[-3.4, 40.1], [-3.39, 40.1]], [[-3.38, 40.1], [-3.37, 40.1]]] };
+  assert.equal((generar412(via412({}, multi)).xml.match(/<trkseg>/g) ?? []).length, 2);
+  const poligono = { type: "Polygon", coordinates: [[[-3.4, 40.1], [-3.39, 40.1], [-3.39, 40.11], [-3.4, 40.1]]] };
+  assert.equal((generar412(via412({}, poligono)).xml.match(/<trkseg>/g) ?? []).length, 1);
+  for (const vacia of [null, { type: "LineString", coordinates: [] }, { type: "MultiLineString", coordinates: [[]] }]) {
+    assert.equal(codigo412(() => generar412(via412({}, vacia))).codigo, "vacia");
+  }
+  assert.equal(codigo412(() => segmentosDe({ type: "LineString", coordinates: [[200, 0], [1, 1]] })).codigo, "geometria");
+  assert.equal(codigo412(() => segmentosDe({ type: "Point", coordinates: [1, 1] })).codigo, "geometria");
+  const { mapa, vista, ctl, entregas } = await iniciado412();
+  pulsar(mapa, "vias_pecuarias", 0);
+  await asentar412();
+  ctl.estado.datos.vias_pecuarias.features[0].geometry = { type: "LineString", coordinates: [] };
+  assert.equal(ctl.descargarGpx(), false);
+  assert.equal(entregas.length, 0);
+  assert.equal(vista.mensaje, CONFIG.gpx.textos.vacio);
+});
+
+test("H412 CA6: el nombre del fichero es seguro y el XML escapa todo texto", () => {
+  assert.equal(nombreFichero("vias_pecuarias", "28043", "../a b/<x>"), "paso-comun_vias_pecuarias_28043_a-b-x.gpx");
+  assert.equal(nombreFichero("camino_actual", "28043", "///"), "paso-comun_camino_actual_28043_tramo.gpx");
+  assert.equal(escaparXml(`<a href="x">&'\u0001`), "&lt;a href=&quot;x&quot;&gt;&amp;&apos;");
+  const { xml } = generar412(via412({ nombre: `Vía <b>"&'` }));
+  assert.ok(xml.includes("Vía &lt;b&gt;&quot;&amp;&apos;"));
+  assert.ok(!xml.includes("<b>"));
+});
+
+test("H412 CA7: botón accesible junto al aviso, sin innerHTML, con el objetivo táctil de .pc-boton", () => {
+  const doc = documentoFalso();
+  const vista = crearVista(doc, { ...CONFIG.textos, gpxBoton: CONFIG.gpx.textos.boton, gpxAviso: CONFIG.gpx.textos.aviso });
+  const pulsaciones = [];
+  vista.conectar({ alDescargarGpx: () => pulsaciones.push(1) });
+  vista.abrirFicha({ tipo: "trazado", capaId: "vias_pecuarias", id: "x", nombreCapa: "Vía", ficha: { titulo: "T", fuente: "F", nombre: "N" }, atribucion: "A" });
+  const bloque = hijos(doc.elementos["ficha-cuerpo"]).find((n) => n.className === "pc-ficha__gpx");
+  assert.equal(bloque.getAttribute("hidden"), "", "oculto hasta que el controlador lo muestra");
+  vista.ponerGpx(true);
+  assert.equal(bloque.getAttribute("hidden"), null);
+  const [boton, aviso] = bloque.children;
+  assert.equal(boton.tagName, "button");
+  assert.equal(boton.getAttribute("type"), "button");
+  assert.equal(boton.textContent, "Descargar GPX");
+  assert.equal(boton.getAttribute("aria-describedby"), aviso.getAttribute("id"));
+  assert.ok(aviso.textContent.includes("no son un dictamen ni un deslinde"));
+  boton.disparar("click");
+  assert.equal(pulsaciones.length, 1);
+  vista.ponerGpx(false);
+  assert.equal(bloque.getAttribute("hidden"), "");
+});
+
+test("H412 CA8: con la misma fecha, el GPX sale idéntico byte a byte", () => {
+  const a = generar412(via412());
+  const b = generar412(via412());
+  assert.equal(a.xml, b.xml);
+  assert.notEqual(generar412(via412(), { fecha: "2026-12-01" }).xml, a.xml);
+  codigo412(() => generar412(via412(), { fecha: "30/11/2026" }));
+});
+
+test("H412 unidad: indicios y tramos usan solo su ficha; capas fuera de la lista no se generan", () => {
+  const indicio = {
+    type: "Feature",
+    id: "4bb7d47423d242f7",
+    properties: { etiqueta: "Trazado en una fuente y no en otra", texto: "Texto.", aviso: "Esto no es un dictamen.", confianza: "alta", criterio: "c", descripcion_criterio: "d", evidencia: [{ fuente: "idem", url: "https://x.test/?bbox=1" }], tipo: "t" },
+    geometry: LINEA_412,
+  };
+  const { xml } = generar412(indicio, { capaId: "discrepancias" });
+  assert.ok(xml.includes("Confianza: alta."));
+  assert.ok(xml.includes("<name>Trazado en una fuente y no en otra</name>"));
+  codigo412(() => generar412(indicio, { capaId: "montes_utilidad_publica" }));
+  codigo412(() => generar412({ ...indicio, properties: { ...indicio.properties, confianza: "x" } }, { capaId: "discrepancias" }));
+});

@@ -430,6 +430,8 @@ export function crearControlador({
   config,
   alCambiarEnlace,
   avisos = { abiertos: false },
+  // Historia #412: `{ crear, procedenciaUtil, hoy, entregar }` (gpx.js y el navegador). Sin él, no hay botón.
+  gpx = null,
   // Reloj inyectable: el retardo tras parar el mapa se prueba sin esperar (#407).
   reloj = {
     poner: (fn, ms) => setTimeout(fn, ms),
@@ -457,6 +459,7 @@ export function crearControlador({
     zonaFallida: new Map(), // `capa|ine` -> mensaje de error
     zonaConservar: new Set(), // ine cuyas cargas se aceptan y se conservan
     zonaVista: new Set(), // ine que cortaban el encuadre en la última pasada
+    procedencias: new Map(), // `capa|ine` -> `.procedencia.json` válida o null (#412)
     erroresMunicipio: [], // fallos de las capas por municipio elegido (montes, cauces, tramos)
     temporizador: null,
   };
@@ -591,6 +594,62 @@ export function crearControlador({
     estado.seleccion = { capaId: capa.id, id };
     vista.abrirFicha(modeloFicha(capa, estado.datos[capa.id], propiedades, id));
     avisarEnlace();
+    prepararGpx(capa, id);
+  }
+
+  // --- GPX de un tramo (historia #412) ----------------------------------------------------
+  // El `.procedencia.json` del fichero del tramo se pide una vez al abrir su ficha (y se guarda);
+  // al pulsar el botón no hay ninguna petición. Sin procedencia válida y publicable, no hay botón.
+  async function procedenciaGpx(capa, ine) {
+    const clave = claveZona(capa.id, ine);
+    if (estado.procedencias.has(clave)) return estado.procedencias.get(clave);
+    const ruta = estado.municipios.find((m) => m.ine === ine)?.capas?.[capa.id];
+    let json = null;
+    if (typeof ruta === "string") {
+      try {
+        const leida = await cargarJson(`${config.datos}${ruta}.procedencia.json`);
+        json = gpx.procedenciaUtil(leida) === null ? null : leida;
+      } catch {
+        json = null; // sin procedencia legible no se ofrece la descarga
+      }
+    }
+    estado.procedencias.set(clave, json);
+    return json;
+  }
+
+  async function prepararGpx(capa, idMapa) {
+    if (gpx === null || !config.gpx.capas.includes(capa.id)) return;
+    const procedencia = await procedenciaGpx(capa, origenDe(capa.id, idMapa).ine);
+    const s = estado.seleccion;
+    if (procedencia === null || s === null || s.capaId !== capa.id || s.id !== idMapa) return;
+    vista.ponerGpx?.(true);
+  }
+
+  // Genera y entrega el GPX del tramo seleccionado. Un fallo es siempre el mismo mensaje genérico.
+  function descargarGpx() {
+    const textos = config.gpx.textos;
+    const elegida = gpx === null ? null : featureSeleccionada();
+    if (elegida === null) {
+      vista.mostrarMensaje(config.textos.tramoNoPublicado);
+      return false;
+    }
+    const { capa, feature } = elegida;
+    const origen = origenDe(capa.id, estado.seleccion.id);
+    try {
+      const { xml, nombre } = gpx.crear({
+        capaId: capa.id,
+        municipio: origen.ine,
+        id: origen.id,
+        feature,
+        procedencia: estado.procedencias.get(claveZona(capa.id, origen.ine)) ?? null,
+        fecha: gpx.hoy(),
+      });
+      gpx.entregar(nombre, xml);
+      return true;
+    } catch (error) {
+      vista.mostrarMensaje(error?.codigo === "vacia" ? textos.vacio : textos.fallo);
+      return false;
+    }
   }
 
   function cerrarFicha() {
@@ -1021,6 +1080,7 @@ export function crearControlador({
     }
     const { capa, feature } = elegida;
     vista.abrirFicha(modeloFicha(capa, estado.datos[capa.id], feature.properties ?? {}, estado.seleccion.id));
+    prepararGpx(capa, estado.seleccion.id);
   }
 
   function acercarSeleccion() {
@@ -1104,6 +1164,7 @@ export function crearControlador({
     cerrarFicha,
     abrirAviso,
     cerrarAviso,
+    descargarGpx,
     acercarSeleccion,
     buscar,
     falloTesela,

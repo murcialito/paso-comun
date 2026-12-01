@@ -321,6 +321,18 @@ export const CONFIG = Object.freeze({
     }),
   }),
 
+  // Historia #412: GPX de un tramo generado en el navegador (`gpx.js`). Solo las capas de la lista;
+  // el aviso del fichero es el de #213 (`GPX_AVISO`) y no se escribe texto nuevo sobre fincas o cortes.
+  gpx: Object.freeze({
+    capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]),
+    textos: Object.freeze({
+      boton: "Descargar GPX",
+      aviso: "Indicios y trazados a verificar sobre el terreno; no son un dictamen ni un deslinde.",
+      fallo: "No se ha podido generar el GPX de este tramo.",
+      vacio: "Este tramo no tiene líneas que descargar.",
+    }),
+  }),
+
   textos: Object.freeze({
     sinIndicios: "sin indicios publicados",
     sinCandidatos: "sin tramos a verificar publicados",

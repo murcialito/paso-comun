@@ -583,6 +583,7 @@ export function crearVista(documento, textos) {
       );
     }
     porId("ficha-titulo").textContent = titulo;
+    cuerpo.appendChild(nodoGpx());
     porId("ficha-cuerpo").replaceChildren(cuerpo);
     panel.dataset.tipo = modelo.tipo;
     panel.removeAttribute("hidden");
@@ -595,7 +596,35 @@ export function crearVista(documento, textos) {
     }
   }
 
+  // --- GPX de un tramo (historia #412) ------------------------------------------------------
+  // Bloque oculto al final de cada ficha; el controlador lo muestra (`ponerGpx(true)`) cuando el
+  // tramo es descargable. Botón y aviso van juntos, con createElement/textContent.
+  let bloqueGpx = null;
+  function nodoGpx() {
+    bloqueGpx = null;
+    if (typeof textos.gpxBoton !== "string") return crear("div", "pc-ficha__gpx");
+    const bloque = crear("div", "pc-ficha__gpx");
+    bloque.setAttribute("hidden", "");
+    const boton = crear("button", "pc-boton pc-ficha__gpx-boton", textos.gpxBoton);
+    boton.setAttribute("type", "button");
+    boton.addEventListener("click", () => acciones.alDescargarGpx?.());
+    const aviso = crear("p", "ficha-aviso pc-ficha__gpx-aviso", textos.gpxAviso ?? "");
+    aviso.setAttribute("id", "ficha-gpx-aviso");
+    boton.setAttribute("aria-describedby", "ficha-gpx-aviso");
+    bloque.appendChild(boton);
+    bloque.appendChild(aviso);
+    bloqueGpx = bloque;
+    return bloque;
+  }
+
+  function ponerGpx(visible) {
+    if (bloqueGpx === null) return;
+    if (visible === true) bloqueGpx.removeAttribute("hidden");
+    else bloqueGpx.setAttribute("hidden", "");
+  }
+
   function cerrarFicha() {
+    bloqueGpx = null;
     const panel = porId("ficha");
     panel.setAttribute("hidden", "");
     porId("ficha-cuerpo").replaceChildren();
@@ -659,6 +688,7 @@ export function crearVista(documento, textos) {
     nodoFicha,
     nodoFichaIndicio,
     abrirFicha,
+    ponerGpx,
     cerrarFicha,
     ampliarFicha,
     plegarPanel,

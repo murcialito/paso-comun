@@ -1445,3 +1445,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | revisor.
 - **Lección**: `app.js` ya no puede estar libre de «geolocation» (test de #369 CA2/CA3): el montaje del modo recorrer se excluye por regex en ese test. Si añades otro uso legítimo, ajusta `_sin_modo_recorrer`, no relajes la comprobación. Y un módulo nuevo de `site/` entra en `MODULOS` de `tests/site/nodo.py` y en el conjunto de módulos de #85 CA1.
   - **Aplica a**: implementación.
+
+## [2026-11-30] Historia #412 — GPX de un tramo en el navegador
+
+- **Lección**: el visor no cargaba ningún `.procedencia.json`, así que «tomadas del `.procedencia.json` ya cargado» exige pedirlo: se pide una vez al abrir la ficha (y se guarda por capa y municipio) para que pulsar el botón no haga ninguna petición, y sin procedencia legible, completa y `publicable` no sale el botón. La procedencia de las fixtures de #85 no trae `atribucion`; los tests de #412 traen la suya. El controlador no importa nada: `gpx.js` entra por inyección (`crearControlador({ gpx })`) y la descarga con `Blob` vive en `app.js`.
+  - **Aplica a**: implementación (cualquier descarga o enlace que dependa de la procedencia de una capa).
+- **Lección**: dos tests antiguos vigilan `site/`: #85 CA1 rechaza cualquier URL absoluta en un módulo (el espacio de nombres `http://www.topografix.com/GPX/1/1` lleva una excepción acotada a `gpx.js`) y #369 CA9 prohíbe `.slice(` en `app.js` (la fecha del día se saca con `split("T")[0]`). Y al insertar una clave en `config.js` con un script, comprueba el `git diff`: `textos: Object.freeze({` también casa dentro de `avisos` y `recorrer`.
+  - **Aplica a**: implementación.
