@@ -229,6 +229,8 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
                 or VALIDACION_AVISOS.fullmatch(url)
             ):
                 continue  # historia #369: Turnstile, receptor y validación, solo aquí
+            if modulo.name == "gpx.js" and url == "http://www.topografix.com/GPX/1/1":
+                continue  # historia #412: espacio de nombres de GPX 1.1, no una petición
             assert url.startswith((WMTS_PERMITIDO, WMTS_IGN_BASE)), f"{modulo.name}: {url}"
     # Historia #165: mapa.js y app.js importan además estilos-capas.js (módulo puro).
     # Historia #185: app.js importa además enlace.js (estado en la URL, módulo puro).
@@ -240,7 +242,9 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
         "controlador.js",
         "enlace.js",
         "estilos-capas.js",
+        "gpx.js",  # historia #412: GPX de un tramo (módulo puro, sin DOM ni red)
         "mapa.js",
+        "recorrer-aviso.js",  # historia #410: aviso del modo recorrer (módulo puro, sin DOM ni red)
         "recorrer.js",  # historia #408: modo recorrer (módulo puro, sin DOM ni red)
         "vista.js",
     }, importados
@@ -645,8 +649,9 @@ def test_ca15_accesibilidad_de_index_html() -> None:
         assert attrs.get("id") in etiquetas, f"{tag} sin <label>: {attrs}"
         assert attrs.get("tabindex") in (None, "0"), attrs
     botones = [a for t, a in controles if t == "button"]
-    # Historia #408: además, el botón «Recorrer» (con texto visible).
-    assert len(botones) == 5, botones
+    # Historia #408: además, el botón «Recorrer» (con texto visible). Historia #410: «Aviso de
+    # respeto», y en el aviso, cerrar, enviar un aviso y «Entendido» (todos con texto o aria-label).
+    assert len(botones) == 9, botones
     for attrs in botones:
         assert attrs.get("type") == "button", attrs
     html = (SITE / "index.html").read_text(encoding="utf-8")

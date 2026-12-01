@@ -583,6 +583,7 @@ export function crearVista(documento, textos) {
       );
     }
     porId("ficha-titulo").textContent = titulo;
+    cuerpo.appendChild(nodoGpx());
     porId("ficha-cuerpo").replaceChildren(cuerpo);
     panel.dataset.tipo = modelo.tipo;
     panel.removeAttribute("hidden");
@@ -595,7 +596,35 @@ export function crearVista(documento, textos) {
     }
   }
 
+  // --- GPX de un tramo (historia #412) ------------------------------------------------------
+  // Bloque oculto al final de cada ficha; el controlador lo muestra (`ponerGpx(true)`) cuando el
+  // tramo es descargable. Botón y aviso van juntos, con createElement/textContent.
+  let bloqueGpx = null;
+  function nodoGpx() {
+    bloqueGpx = null;
+    if (typeof textos.gpxBoton !== "string") return crear("div", "pc-ficha__gpx");
+    const bloque = crear("div", "pc-ficha__gpx");
+    bloque.setAttribute("hidden", "");
+    const boton = crear("button", "pc-boton pc-ficha__gpx-boton", textos.gpxBoton);
+    boton.setAttribute("type", "button");
+    boton.addEventListener("click", () => acciones.alDescargarGpx?.());
+    const aviso = crear("p", "ficha-aviso pc-ficha__gpx-aviso", textos.gpxAviso ?? "");
+    aviso.setAttribute("id", "ficha-gpx-aviso");
+    boton.setAttribute("aria-describedby", "ficha-gpx-aviso");
+    bloque.appendChild(boton);
+    bloque.appendChild(aviso);
+    bloqueGpx = bloque;
+    return bloque;
+  }
+
+  function ponerGpx(visible) {
+    if (bloqueGpx === null) return;
+    if (visible === true) bloqueGpx.removeAttribute("hidden");
+    else bloqueGpx.setAttribute("hidden", "");
+  }
+
   function cerrarFicha() {
+    bloqueGpx = null;
     const panel = porId("ficha");
     panel.setAttribute("hidden", "");
     porId("ficha-cuerpo").replaceChildren();
@@ -633,10 +662,60 @@ export function crearVista(documento, textos) {
     if (zona) zona.textContent = texto;
   }
 
+  // --- aviso del modo recorrer (historia #410) -------------------------------------------
+  // Todo el texto entra con `textContent`. El foco pasa al título al abrir y vuelve al control que
+  // lo abrió al cerrar; Tab no sale del aviso mientras está abierto.
+  let focoPrevio = null;
+  const elementoAviso = (id) => documento.getElementById(id);
+
+  function mostrarAvisoRecorrer({ titulo, parrafos, enlaceAviso, conEnlace, rotulos }) {
+    const caja = elementoAviso("recorrer-aviso");
+    if (!caja) return;
+    focoPrevio = documento.activeElement ?? null;
+    elementoAviso("recorrer-aviso-titulo").textContent = titulo;
+    const cuerpo = elementoAviso("recorrer-aviso-cuerpo");
+    cuerpo.replaceChildren(...parrafos.map((texto) => crear("p", "pc-recorrer-aviso__parrafo", texto)));
+    const enlace = elementoAviso("recorrer-aviso-enlace");
+    enlace.textContent = enlaceAviso;
+    if (conEnlace) enlace.removeAttribute("hidden");
+    else enlace.setAttribute("hidden", "");
+    elementoAviso("recorrer-aviso-entendido").textContent = rotulos.entendido;
+    elementoAviso("recorrer-aviso-cerrar").setAttribute("aria-label", rotulos.cerrar);
+    caja.removeAttribute("hidden");
+    elementoAviso("recorrer-aviso-titulo").focus?.();
+  }
+
+  function ocultarAvisoRecorrer() {
+    const caja = elementoAviso("recorrer-aviso");
+    if (!caja) return;
+    caja.setAttribute("hidden", "");
+    const destino = focoPrevio;
+    focoPrevio = null;
+    if (destino && typeof destino.focus === "function") destino.focus();
+    else elementoAviso("recorrer-aviso-control")?.focus?.();
+  }
+
+  // Tab y Mayús+Tab circulan entre los controles visibles del aviso.
+  function teclaAvisoRecorrer(evento) {
+    if (evento.key !== "Tab") return;
+    const controles = ["recorrer-aviso-cerrar", "recorrer-aviso-enlace", "recorrer-aviso-entendido"]
+      .map(elementoAviso)
+      .filter((e) => e && e.getAttribute("hidden") === null);
+    if (controles.length === 0) return;
+    const activo = documento.activeElement;
+    const i = controles.indexOf(activo);
+    const siguiente = evento.shiftKey ? (i <= 0 ? controles.length - 1 : i - 1) : i === -1 || i === controles.length - 1 ? 0 : i + 1;
+    evento.preventDefault();
+    controles[siguiente].focus?.();
+  }
+
   return {
     conectar,
     ponerRecorrer,
     mostrarRecorrer,
+    mostrarAvisoRecorrer,
+    ocultarAvisoRecorrer,
+    teclaAvisoRecorrer,
     ponerMunicipios,
     mostrarSugerencias,
     cerrarSugerencias,
@@ -659,6 +738,7 @@ export function crearVista(documento, textos) {
     nodoFicha,
     nodoFichaIndicio,
     abrirFicha,
+    ponerGpx,
     cerrarFicha,
     ampliarFicha,
     plegarPanel,

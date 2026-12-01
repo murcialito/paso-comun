@@ -66,7 +66,8 @@ def _sin_modo_recorrer(codigo: str) -> str:
     """Quita de app.js el montaje del modo recorrer (historia #408), que sí usa la geolocalización
     del navegador (solo para mostrar la posición de quien lo activa); el formulario de avisos no."""
     return re.sub(
-        r"const recorrido = crearRecorrido\(.*?recorrido\.alternar\(\)\);",
+        r"const recorrido = crearRecorrido\(.*?"
+        r'document\.getElementById\("recorrer-aviso"\)\.addEventListener\([^\n]*\n',
         "",
         codigo,
         flags=re.DOTALL,
@@ -402,7 +403,9 @@ def test_ca9_multipart_minimo_y_nada_guardado_en_el_navegador(tmp_path: Path) ->
     URL para guardar el código, el correo o el punto."""
     assert_node_tests_pass("^H369 CA9:", tmp_path, minimum=2)
     for modulo in sorted(SITE.glob("*.js")):
-        codigo = _leer(modulo)
+        # Historia #410: el único uso permitido es el indicador booleano «visto» del aviso del modo
+        # recorrer (`globalThis.localStorage` en app.js, que lo inyecta); nada del formulario.
+        codigo = _leer(modulo).replace("globalThis.localStorage", "")
         for prohibido in (
             "localStorage",
             "sessionStorage",

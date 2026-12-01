@@ -20,7 +20,9 @@ import { crearControlador } from "./controlador.js";
 import { escribirEnlace, leerEnlace } from "./enlace.js";
 import { temaDe } from "./estilos-capas.js";
 import { crearMapa } from "./mapa.js";
+import { crearGpx, procedenciaUtil } from "./gpx.js";
 import { crearRecorrido } from "./recorrer.js";
+import { crearAvisoRecorrer } from "./recorrer-aviso.js";
 import { crearFormularioAviso } from "./vista-avisos.js";
 import { crearVista } from "./vista.js";
 
@@ -60,9 +62,25 @@ function relleno() {
   };
 }
 
+// Descarga en el navegador: Blob y URL temporal, revocada después. Sin ninguna petición de red.
+function descargarFichero(nombre, contenido) {
+  const url = URL.createObjectURL(new Blob([contenido], { type: "application/gpx+xml;charset=utf-8" }));
+  const enlace = document.createElement("a");
+  enlace.href = url;
+  enlace.download = nombre;
+  enlace.setAttribute("hidden", "");
+  document.body.appendChild(enlace);
+  enlace.click();
+  enlace.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+const fechaDeHoy = () => new Date().toISOString().split("T")[0];
+
 const vista = crearVista(document, {
   ...CONFIG.textos,
   enviarAviso: CONFIG.avisos.textos.boton,
+  gpxBoton: CONFIG.gpx.textos.boton,
+  gpxAviso: CONFIG.gpx.textos.aviso,
   recorrerBoton: CONFIG.recorrer.textos.boton,
   recorrerBotonActivo: CONFIG.recorrer.textos.botonActivo,
 });
@@ -86,6 +104,7 @@ controlador = crearControlador({
   cargarJson,
   vista,
   config: CONFIG,
+  gpx: { crear: crearGpx, procedenciaUtil, hoy: fechaDeHoy, entregar: descargarFichero },
   avisos: {
     abiertos: AVISOS_ABIERTOS,
     avisable,
@@ -126,6 +145,7 @@ vista.conectar({
     }
   },
   alAvisar: () => avisos?.abrir(),
+  alDescargarGpx: () => controlador.descargarGpx(),
 });
 entrada.addEventListener("input", sugerir);
 entrada.addEventListener("focus", sugerir);
@@ -162,6 +182,10 @@ ampliar.addEventListener("click", () => {
 });
 document.addEventListener("keydown", (evento) => {
   if (evento.key !== "Escape") return;
+  if (avisoRecorrer.estaAbierto()) {
+    avisoRecorrer.cerrar(); // Escape cierra primero el aviso del modo recorrer
+    return;
+  }
   if (avisos?.cancelarPunto()) return; // Escape primero cancela el modo punto
   if (document.body.dataset.ficha === "abierta") controlador.cerrarFicha();
 });
@@ -178,7 +202,25 @@ const recorrido = crearRecorrido({
   vista,
   config: CONFIG.recorrer,
 });
-document.getElementById("recorrer").addEventListener("click", () => recorrido.alternar());
+
+// Aviso de seguridad y respeto (historia #410): la primera vez se muestra antes de pedir la ubicación.
+// Lo único que se guarda es el indicador «visto». El enlace al formulario solo existe con avisos
+// abiertos, el formulario montado y un tramo publicado elegido.
+const avisoRecorrer = crearAvisoRecorrer({
+  almacen: () => globalThis.localStorage,
+  vista,
+  puedeAvisar: () => AVISOS_ABIERTOS && avisos !== null && controlador.puedeAvisar(),
+  abrirAviso: () => avisos?.abrir(),
+});
+document.getElementById("recorrer").addEventListener("click", () => {
+  if (recorrido.estaActivo()) recorrido.parar();
+  else avisoRecorrer.antesDeRecorrer(() => recorrido.iniciar());
+});
+document.getElementById("recorrer-aviso-control").addEventListener("click", () => avisoRecorrer.abrir());
+document.getElementById("recorrer-aviso-entendido").addEventListener("click", () => avisoRecorrer.entender());
+document.getElementById("recorrer-aviso-cerrar").addEventListener("click", () => avisoRecorrer.cerrar());
+document.getElementById("recorrer-aviso-enlace").addEventListener("click", () => avisoRecorrer.enviarAviso());
+document.getElementById("recorrer-aviso").addEventListener("keydown", (evento) => vista.teclaAvisoRecorrer(evento));
 
 // --- avisos con foto (historia #369) -----------------------------------------------------
 // Solo con `AVISOS_ABIERTOS`: con el interruptor apagado no se crea el formulario, no se pinta el
