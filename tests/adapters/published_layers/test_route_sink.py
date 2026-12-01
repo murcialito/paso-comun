@@ -16,17 +16,27 @@ from parcel_intel.adapters.published_layers.route_sink import (
     routes_to_texts,
 )
 from parcel_intel.domain.livestock_trail_route import RouteSet, build_routes
+from parcel_intel.domain.published_legal_width import NO_LEGAL_WIDTH
 from tests.domain.test_livestock_trail_route import PROVENANCE, SLIVER, WIDE, layer, piece
+
+
+def with_no_legal_width(routes: RouteSet) -> RouteSet:
+    """Lo que hace el caso de uso sin dato curado (#469): toda vía «sin dato»."""
+    return replace(
+        routes, routes=tuple(replace(r, legal_width=NO_LEGAL_WIDTH) for r in routes.routes)
+    )
 
 
 def _routes(url: str = PROVENANCE.url) -> RouteSet:
     provenance = replace(PROVENANCE, url=url)
-    return build_routes(
-        [
-            layer("28013", piece("2805203,2", WIDE, share=0.123456, provenance=provenance)),
-            layer("28052", piece("2805203,2", SLIVER, share=0.00001)),
-            layer("28019"),
-        ]
+    return with_no_legal_width(
+        build_routes(
+            [
+                layer("28013", piece("2805203,2", WIDE, share=0.123456, provenance=provenance)),
+                layer("28052", piece("2805203,2", SLIVER, share=0.00001)),
+                layer("28019"),
+            ]
+        )
     )
 
 
@@ -75,11 +85,15 @@ def test_varias_bases_de_url_fallan_sin_escribir(tmp_path: Path) -> None:
 
 def test_sin_trozos_falla(tmp_path: Path) -> None:
     with pytest.raises(PublishedLayerError, match="ninguna vía"):
-        JsonLivestockTrailRouteSink(tmp_path).publish(build_routes([layer("28019")]))
+        JsonLivestockTrailRouteSink(tmp_path).publish(
+            with_no_legal_width(build_routes([layer("28019")]))
+        )
 
 
 def test_palabra_prohibida_falla(tmp_path: Path) -> None:
-    routes = build_routes([layer("28013", piece("2801301", WIDE, name="Vereda del Titular"))])
+    routes = with_no_legal_width(
+        build_routes([layer("28013", piece("2801301", WIDE, name="Vereda del Titular"))])
+    )
     with pytest.raises(PublishedLayerError, match="no admitido"):
         JsonLivestockTrailRouteSink(tmp_path).publish(routes)
     assert list(tmp_path.iterdir()) == []

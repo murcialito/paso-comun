@@ -313,6 +313,7 @@ from parcel_intel.domain.legal_width import (
 from parcel_intel.domain.livestock_trail_route import (
     RouteBuildError,
     RouteConsistencyError,
+    RouteLegalWidthError,
     RouteSet,
 )
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
@@ -332,6 +333,7 @@ from parcel_intel.domain.published_layers import (
     PublishableLayerId,
     is_area_layer,
 )
+from parcel_intel.domain.published_legal_width import PUBLISHED_WIDTH_OUTCOMES
 from parcel_intel.domain.renovation_sheet import accuracy_profile, other_crs
 from parcel_intel.domain.renovation_sheet_points import PointFitReport
 from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
@@ -2547,9 +2549,11 @@ def publish_livestock_trail_routes(
     output_dir: Path,
     ign_http_get: HttpGet = ign_client.default_http_getter,
     idem_http_get: HttpGet = livestock_client.default_http_getter,
+    curated_dir: Path = Path("curated/vias_pecuarias"),
 ) -> int:
     """Composition root de `publicar-vias` (historia #404, ADR 0083). Siempre los 7
-    municipios y siempre sin red: la caché cruda se lee con `offline=True`, fijo."""
+    municipios y siempre sin red: la caché cruda se lee con `offline=True`, fijo. Desde #469
+    (ADR 0093) inyecta la anchura legal curada de `curated_dir`."""
     try:
         layers = build_municipal_layers(
             cache_dir, offline=True, ign_http_get=ign_http_get, idem_http_get=idem_http_get
@@ -2572,9 +2576,17 @@ def publish_livestock_trail_routes(
     use_case = PublishLivestockTrailRoutesUseCase(
         published=PublishedTrailGeometrySource(published_dir),
         sink=JsonLivestockTrailRouteSink(output_dir),
+        legal_widths=CuratedLegalWidthCatalog(curated_dir),
     )
     try:
         routes, published = use_case.execute(layers)
+    except RouteLegalWidthError as error:
+        where = f"ERROR {error.municipality_code}" if error.municipality_code else "ERROR"
+        print(
+            f"{where}: anchura legal: {error.reason}; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
     except RouteConsistencyError as error:
         print(
             f"ERROR {error.municipality_code}: la capa publicada no corresponde a la caché "
@@ -2608,6 +2620,8 @@ def _route_summary(routes: RouteSet) -> list[str]:
         f"con trozos en varios municipios: {len(crossing)}",
         f"recorren varios municipios: {len(spanning)}",
         f"solo astillas: {sum(1 for r in routes.routes if not r.municipalities)}",
+        _legal_width_summary(routes),
+        "órdenes citadas: " + (", ".join(_cited_orders(routes)) or "ninguna"),
     ]
     lines.extend(
         f"{r.route_id} «{r.name}»: {', '.join(r.municipalities)}"
@@ -2621,8 +2635,28 @@ def _route_summary(routes: RouteSet) -> list[str]:
     return lines
 
 
+def _legal_width_summary(routes: RouteSet) -> str:
+    counts = Counter(r.legal_width.outcome for r in routes.routes if r.legal_width is not None)
+    return "anchura legal: " + " ".join(
+        f"{outcome}={counts[outcome]}" for outcome in PUBLISHED_WIDTH_OUTCOMES
+    )
+
+
+def _cited_orders(routes: RouteSet) -> list[str]:
+    return sorted(
+        {
+            value.order.identifier
+            for route in routes.routes
+            if route.legal_width is not None
+            for value in route.legal_width.values
+        }
+    )
+
+
 def _publicar_vias(args: argparse.Namespace) -> int:
-    return publish_livestock_trail_routes(args.cache, args.publicado, args.salida)
+    return publish_livestock_trail_routes(
+        args.cache, args.publicado, args.salida, curated_dir=args.curated_vias
+    )
 
 
 def _publicar_capas(args: argparse.Namespace) -> int:
@@ -4554,6 +4588,12 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     vias_parser.add_argument(
         "--salida", type=Path, default=Path("site/datos"), help="Directorio publicado del sitio"
+    )
+    vias_parser.add_argument(
+        "--curated-vias",
+        type=Path,
+        default=Path("curated/vias_pecuarias"),
+        help="Directorio con la anchura legal curada (<ine>/anchuras.json; historia #469)",
     )
     vias_parser.set_defaults(func=_publicar_vias)
 
