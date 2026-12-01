@@ -46,7 +46,7 @@ from parcel_intel.domain.geometry import bbox_with_margin
 from parcel_intel.domain.indicio_pieces import indicio_pieces
 from parcel_intel.domain.livestock_trail import LIVESTOCK_TRAIL_TYPE_ROLE, LivestockTrail
 from parcel_intel.domain.livestock_trail_route import build_routes, route_id
-from parcel_intel.domain.published_discrepancy import is_publishable_indicio
+from parcel_intel.domain.published_discrepancy import is_publishable_indicio, public_indicio_id
 from parcel_intel.ports.errors import StripSkeletonUnavailableError
 from tests.fixtures.tramos_indicio import escenario as esc
 from tests.fixtures.tramos_indicio import sinteticos as syn
@@ -420,10 +420,19 @@ def test_ca6_pasada_real_del_ambito(tmp_path: Path, capsys: pytest.CaptureFixtur
     assert sum(1 for line in lines if LINE_RE.match(line)) == 7
     assert sum(1 for line in lines if HIST_RE.match(line)) == 7
     data = _load(tmp_path / f"{INE}.json")
-    [mesa] = [i for i in data["indicios"] if i["indicio"] == "70c67d8a76453f80"]
+    # `70c67d8a76453f80` es el id **público** del indicio; el informe interno usa el `record_id`
+    # (como en el CA7 de #414): se casan con `public_indicio_id`.
+    [mesa_id] = [
+        r.record_id
+        for r in GeoJsonDiscrepancyReportReader(interno).get_report(INE).records
+        if public_indicio_id(r.discrepancy) == "70c67d8a76453f80"
+    ]
+    [mesa] = [i for i in data["indicios"] if i["indicio"] == mesa_id]
     print("70c67d8a76453f80:", len(mesa["trozos"]), "trozos ->", len(mesa["tramos"]), "tramos")
     assert mesa["via"] == MESA_ROUTE and mesa["motivo"] is None
-    assert 0 < len(mesa["tramos"]) <= len(mesa["trozos"]) // 3
+    # Pasada real del 2026-12-01 (ADR 0091): 27 trozos -> 16 tramos con huecos reales de cientos de
+    # metros; el fundador aceptó ese resultado y el criterio pasa a «menos tramos que trozos».
+    assert 0 < len(mesa["tramos"]) < len(mesa["trozos"])
 
 
 # --- CA7 ---------------------------------------------------------------------------------

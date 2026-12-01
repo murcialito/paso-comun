@@ -111,7 +111,21 @@ Lectura: las vías con eje dan razones entre 0,47 y 0,52, coherentes con un eje 
 
 ### Pasada real (local, CA6)
 
-Pendiente de la pasada local del fundador (`pendiente-local`): `uv run pytest -m "acceptance and integration" tests/acceptance/test_historia_458.py -k ca6 -s` tras `vias-pecuarias-municipios --sin-red` y `discrepancias --ambito`. Se anotan aquí, por municipio, los indicios con y sin eje por motivo, los tramos, los `muy_corto` y el histograma, y para `70c67d8a76453f80` trozos → tramos. Hasta entonces los umbrales de tramos (`STRETCH_*`) solo están medidos sobre el escenario sintético de los tests.
+Ejecutada en local por Claude Code a petición del fundador el 2026-12-01, con la caché cruda y `discrepancias --ambito` regenerado ese día: `uv run pytest -m "acceptance and integration" tests/acceptance/test_historia_458.py -k ca6 -s`.
+
+| Municipio | Indicios | Con eje | Sin eje (motivo) | Tramos | `muy_corto` | Trozos (sin tramo) | <25 | 25-50 | 50-100 | 100-250 | 250-500 | 500-1000 | ≥1000 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 28043 | 32 | 21 | 11 (anejo 5, no ordenable 4, vía no pecuaria 2) | 121 | 44 | 377 (125: sin eje 124, sin longitud 1) | 29 | 15 | 26 | 23 | 9 | 12 | 7 |
+| 28013 | 27 | 13 | 14 (anejo 7, no ordenable 3, vía no pecuaria 4) | 49 | 17 | 215 (115: sin eje 112, sin longitud 3) | 10 | 7 | 10 | 9 | 6 | 5 | 2 |
+| 28052 | 17 | 10 | 7 (anejo 4, no ordenable 2, tipo desconocido 1) | 56 | 33 | 158 (68: sin eje 67, sin longitud 1) | 26 | 7 | 8 | 7 | 1 | 3 | 4 |
+| 28170 | 2 | 1 | 1 (no ordenable 1) | 1 | 0 | 12 (11: sin eje 11) | 0 | 0 | 0 | 1 | 0 | 0 | 0 |
+| 28180 | 5 | 3 | 2 (no ordenable 1, vía no pecuaria 1) | 8 | 2 | 40 (20: sin eje 20) | 1 | 1 | 0 | 4 | 0 | 2 | 0 |
+| 28019 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| 28157 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+
+**`70c67d8a76453f80` (Vereda de la Mesa, `vp-2804303`): 27 trozos → 16 tramos**, ordenados del km 0 al 9,67, con eje y sin motivo. Siete son `muy_corto` (de 0 a 46 m). Entre tramos consecutivos quedan huecos reales de 27 a 2.501 m (mediana de unos 200 m); solo dos están por debajo de 100 m (27 y 56 m).
+
+**Umbrales.** Se mantienen `STRETCH_MERGE_GAP_M = 25` y `STRETCH_MIN_LENGTH_M = 50`. Para bajar la Mesa a unos 9 tramos habría que fundir huecos de cientos de metros, y eso dibujaría como continuo un indicio que no lo es. El fundador decidió el 2026-12-01 aceptar los 16 tramos: el CA6 pasa a exigir menos tramos que trozos (antes, como mucho un tercio, cifra que salía del escenario sintético).
 
 ## Alternativas descartadas
 
