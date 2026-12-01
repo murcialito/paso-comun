@@ -1450,3 +1450,24 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: al conectar un caso de uso a un comando con varios arneses de test (#192, #193, #419), la fixture coherente vive en un solo módulo (`tests/fixtures/dossier/ficha.py`: capas publicadas, carpeta de anchuras e `inventario.json` alrededor del mismo trazado) con `write_ficha_inputs` y `ficha_args`; cada arnés añade dos líneas en vez de fabricar dobles vacíos. Y cuidado al editar `CLAUDE.md`: varios tests de aceptación buscan la primera línea que nombra «#292», «#290»…; una línea nueva antes que la suya con ese número los rompe.
   - **Aplica a**: implementación.
+
+## [2026-11-30] Historia #408 — Modo recorrer (geolocalización en el navegador)
+
+- **Lección**: la geolocalización se prueba con dobles inyectados (`watchPosition`/`clearWatch` que guardan los callbacks), no con globales: `crearRecorrido` recibe `geolocalizacion`, `vias()`, `municipios()`, `mapa` y `vista`. Dos trampas: un parámetro por defecto de JS se activa con `undefined` (para simular «sin geolocalización» pasa `null`) y un error de permiso puede llegar de forma síncrona, antes de conocer el id del seguimiento (hay que apagar el modo y llamar a `clearWatch` después). La garantía de privacidad se prueba con espías sobre `fetch`, `XMLHttpRequest`, `sendBeacon`, almacenamiento, `history` y `cookie` más una comprobación estática del código fuente de `recorrer.js`.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: `app.js` ya no puede estar libre de «geolocation» (test de #369 CA2/CA3): el montaje del modo recorrer se excluye por regex en ese test. Si añades otro uso legítimo, ajusta `_sin_modo_recorrer`, no relajes la comprobación. Y un módulo nuevo de `site/` entra en `MODULOS` de `tests/site/nodo.py` y en el conjunto de módulos de #85 CA1.
+  - **Aplica a**: implementación.
+
+## [2026-11-30] Historia #412 — GPX de un tramo en el navegador
+
+- **Lección**: el visor no cargaba ningún `.procedencia.json`, así que «tomadas del `.procedencia.json` ya cargado» exige pedirlo: se pide una vez al abrir la ficha (y se guarda por capa y municipio) para que pulsar el botón no haga ninguna petición, y sin procedencia legible, completa y `publicable` no sale el botón. La procedencia de las fixtures de #85 no trae `atribucion`; los tests de #412 traen la suya. El controlador no importa nada: `gpx.js` entra por inyección (`crearControlador({ gpx })`) y la descarga con `Blob` vive en `app.js`.
+  - **Aplica a**: implementación (cualquier descarga o enlace que dependa de la procedencia de una capa).
+- **Lección**: dos tests antiguos vigilan `site/`: #85 CA1 rechaza cualquier URL absoluta en un módulo (el espacio de nombres `http://www.topografix.com/GPX/1/1` lleva una excepción acotada a `gpx.js`) y #369 CA9 prohíbe `.slice(` en `app.js` (la fecha del día se saca con `split("T")[0]`). Y al insertar una clave en `config.js` con un script, comprueba el `git diff`: `textos: Object.freeze({` también casa dentro de `avisos` y `recorrer`.
+  - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #410 — Aviso de seguridad y respeto del modo recorrer
+
+- **Lección**: un módulo nuevo del visor que toca el almacenamiento (`recorrer-aviso.js`) no lo nombra: `app.js` inyecta `almacen: () => globalThis.localStorage` en una sola línea y el test de #369 CA9 (que prohíbe `localStorage` en todo `site/`) solo admite esa cadena exacta. Y `_sin_modo_recorrer` de #369 recorta el montaje del modo recorrer de `app.js` hasta la última línea del aviso (`document.getElementById("recorrer-aviso")…`): si añades más cableado después, ajusta esa regex, no la comprobación de `geolocation`.
+  - **Aplica a**: implementación.
+- **Lección**: cada botón nuevo de `index.html` cambia el recuento fijo de #85 CA15 (hoy 9) y debe llevar texto o `aria-label` en el propio marcado (#185 CA6), aunque luego lo rellene el JS; el módulo nuevo entra también en `MODULOS` de `tests/site/nodo.py` y en el conjunto de #85 CA1. El sistema de diseño exige `:focus-visible` (#166 CA7): no pongas `outline: none` en `:focus`; un fondo translúcido se hace con `color-mix` sobre un token, no con `rgba`.
+  - **Aplica a**: implementación | revisor.
