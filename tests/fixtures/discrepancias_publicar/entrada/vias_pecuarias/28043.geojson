@@ -30,7 +30,9 @@
      "licencia": "SINTÉTICA CC BY 4.0, solo para pruebas",
      "redistribucion": "publicable"
     },
+    "codigo_via": "9904391",
     "fecha_dato": "2014-01-01",
+    "municipio_tramo": "28043",
     "nombre": "Vereda sintética 1",
     "tipo": "Vereda"
    }
@@ -53,7 +55,9 @@
      "licencia": "SINTÉTICA CC BY 4.0, solo para pruebas",
      "redistribucion": "publicable"
     },
+    "codigo_via": "9904392",
     "fecha_dato": "2014-01-01",
+    "municipio_tramo": "28043",
     "nombre": "Colada sintética 2",
     "tipo": "Colada"
    }
@@ -70,7 +74,9 @@
      "licencia": "SINTÉTICA CC BY 4.0, solo para pruebas",
      "redistribucion": "publicable"
     },
+    "codigo_via": "9904393",
     "fecha_dato": "2014-01-01",
+    "municipio_tramo": "28043",
     "nombre": "Cordel sintético 3",
     "tipo": "Cordel"
    }

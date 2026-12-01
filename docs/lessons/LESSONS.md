@@ -1450,6 +1450,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: al conectar un caso de uso a un comando con varios arneses de test (#192, #193, #419), la fixture coherente vive en un solo módulo (`tests/fixtures/dossier/ficha.py`: capas publicadas, carpeta de anchuras e `inventario.json` alrededor del mismo trazado) con `write_ficha_inputs` y `ficha_args`; cada arnés añade dos líneas en vez de fabricar dobles vacíos. Y cuidado al editar `CLAUDE.md`: varios tests de aceptación buscan la primera línea que nombra «#292», «#290»…; una línea nueva antes que la suya con ese número los rompe.
   - **Aplica a**: implementación.
 
+## [2026-11-30] Historia #399 — Estado jurídico de la vía pecuaria en la ficha del indicio
+
+- **Lección**: un módulo de dominio nuevo que importa una constante de `dossier_checks` (aquí `OWNERSHIP_TERMS`) desde algo que acaba importando `published_discrepancy` forma un ciclo de imports (`dossier_checks` → `dossier` → … → `published_discrepancy`), que solo se ve al importar en otro orden. Las constantes compartidas de vocabulario viven en un módulo hoja sin imports del dominio (`domain/ownership_terms.py`) y el módulo antiguo las reexporta (`import X as X`), para no tocar a sus llamantes.
+  - **Aplica a**: implementación (constantes de vocabulario o de textos que usan a la vez el dossier y la publicación).
+- **Lección**: reincidencia con la numeración de ADR: el diseño decía 0085; al retomar la rama, #290 ya había fusionado su 0085 y las PR abiertas #448 y #451 tenían 0086 y 0087. La rama traía 0086 escrito en 16 ficheros: renumerar es reemplazar `ADR 0086` en código y tests, y conviene hacerlo como último paso antes de sacar la PR de borrador.
+  - **Aplica a**: implementación.
+- **Lección**: dar a una capa derivada una propiedad nueva que un comando posterior exige (`municipio_tramo`) rompe las fixtures sintéticas de otras historias que escriben esa capa a mano (`tests/fixtures/discrepancias_publicar/`, `candidatos_publicar/generar.py`): búscalas con `grep -rln vias_pecuarias tests/fixtures` antes de empezar y añádelas a la línea `Toca:`.
+  - **Aplica a**: arquitecto e implementación.
+
 ## [2026-11-30] Historia #408 — Modo recorrer (geolocalización en el navegador)
 
 - **Lección**: la geolocalización se prueba con dobles inyectados (`watchPosition`/`clearWatch` que guardan los callbacks), no con globales: `crearRecorrido` recibe `geolocalizacion`, `vias()`, `municipios()`, `mapa` y `vista`. Dos trampas: un parámetro por defecto de JS se activa con `undefined` (para simular «sin geolocalización» pasa `null`) y un error de permiso puede llegar de forma síncrona, antes de conocer el id del seguimiento (hay que apagar el modo y llamar a `clearWatch` después). La garantía de privacidad se prueba con espías sobre `fetch`, `XMLHttpRequest`, `sendBeacon`, almacenamiento, `history` y `cookie` más una comprobación estática del código fuente de `recorrer.js`.

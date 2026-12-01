@@ -38,7 +38,10 @@
    },
    "properties": {
     "papel": "via",
-    "nombre": "Vía sintética 1"
+    "nombre": "Vía sintética 1",
+    "codigo_via": "9999991",
+    "tipo": "Vereda",
+    "municipio_tramo": "28043"
    }
   },
   {
@@ -59,7 +62,10 @@
    },
    "properties": {
     "papel": "via",
-    "nombre": "Vía sintética 2"
+    "nombre": "Vía sintética 2",
+    "codigo_via": "9999992",
+    "tipo": "Vereda",
+    "municipio_tramo": "28043"
    }
   },
   {
@@ -80,7 +86,10 @@
    },
    "properties": {
     "papel": "via",
-    "nombre": "Vía sintética 3"
+    "nombre": "Vía sintética 3",
+    "codigo_via": "9999993",
+    "tipo": "Vereda",
+    "municipio_tramo": "28043"
    }
   }
  ]

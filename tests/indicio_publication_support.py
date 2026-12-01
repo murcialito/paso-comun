@@ -12,7 +12,10 @@ opciones nuevas a `tmp_path` o a la fixture, de forma explícita:
   `http_get` falso (`FakeServers` de #208: JPEG «con contenido» del IGN y la tesela real de
   la IDEM) y una caché propia en `tmp_path`;
 - `--curated-historico` y `--cache-historico` apuntan a directorios que no existen: la
-  cobertura histórica sale vacía («Sin cobertura»).
+  cobertura histórica sale vacía («Sin cobertura»);
+- `--curated-vias` (historia #399) apunta a un directorio que no existe: ningún test depende
+  del estado jurídico curado real, y los indicios sobre vías pecuarias llevan «Sin datos de
+  estado jurídico».
 
 Nada es real: las imágenes son las respuestas falsas de `FakeServers`.
 """
@@ -99,4 +102,6 @@ def indicio_publication_options(
         str(base / "sin_curated_historico"),
         "--cache-historico",
         str(base / "sin_cache_historico"),
+        "--curated-vias",
+        str(base / "sin_curated_vias"),
     ]

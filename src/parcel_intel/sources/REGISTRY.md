@@ -1845,6 +1845,10 @@ Fuera del ámbito, el BOPM recoge que la clasificación de Perales de Tajuña (o
 - **BOPM**: la ficha de la publicación en la Biblioteca Digital de Madrid (`bib/554.do`) lo declara «Obra de dominio público» (Public Domain Mark 1.0). Aun así el dato se guarda de uso interno hasta #399.
 - **BOE** (clasificaciones): las condiciones de reutilización del BOE, como en #283.
 
+### Publicación de los datos de cita (historia #399, ADR 0088)
+
+Desde #399, `publicar-discrepancias` publica en la ficha de cada indicio sobre vías pecuarias el estado jurídico con textos aprobados por el fundador y, de cada disposición del BOE, el BOCM y el BOPM, **solo sus datos de cita**: tipo de acto, fecha, cita (identificador del BOE o del BOCM; «BOPM de d-mm-aaaa, p. N») y URL canónica. Nunca el texto del documento ni `tramo_descrito`. La procedencia de cada disposición, con su licencia literal, va al bloque `estado_juridico` del `.procedencia.json`; los documentos siguen sin redistribuirse (`Redistribution.INTERNAL_ONLY` en el dato curado). No hay fuente nueva.
+
 ## Cartografía vectorial en Shapefile (Catastro, historia #299)
 
 Historia #299 (feature #298, ADR 0075). Misma fuente que #37 (Catastro) con un mecanismo nuevo: la descarga por provincia de la Sede Electrónica. Exige certificado o Cl@ve y la acepta solo el fundador; vive en `data/raw/catastro_shapefile/` (fuera de git) y es de **uso interno**: «Licencia de descarga de productos catastrales» (DGC, 2011), la misma que se resume arriba para los servicios de datos no protegidos (sin difusión de la información original). Lleva referencias catastrales en `REFCAT`, `PCAT1`/`PCAT2` y en `MASA` + `PARCELA`. Ningún agente la puede abrir. Estado de toda la sección: **pendiente de verificar con la descarga**.
