@@ -18,6 +18,7 @@ from parcel_intel.domain.evidence_package import (
     CATASTRO_WMS_URL,
     DISAPPEARANCE_NO_DATA,
     INDEX_KEYS,
+    NO_LIVESTOCK_PIECES,
     NO_OBSERVATIONS,
     PACKAGE_LAYER_KEYS,
     RENOVATION_SHEETS_PENDING,
@@ -60,6 +61,7 @@ def _package(role: str = "simple", **overrides: object):  # type: ignore[no-unty
         "images": NoData("sin manifiesto"),
         "measurement": NoData("sin medición"),
         "convergence": NoData("sin tabla"),
+        "strip_parcels": NoData(NO_LIVESTOCK_PIECES),
         "priority": NoData("sin prioridad"),
         "disappearance": NoData("sin observaciones"),
         "connections": NoData("sin capas publicadas"),
@@ -299,7 +301,7 @@ def test_indice_hostil(mutate, expected: str) -> None:  # type: ignore[no-untype
 
 def test_bloque_sin_datos_exacto_y_geometria_solo_type_y_coordinates() -> None:
     document: dict[str, object] = {
-        "esquema": "paquete@1",
+        "esquema": "paquete@2",
         "medicion": {"estado": "sin_datos", "motivo": "m", "extra": 1},
         "conexiones": {"estado": "quizá"},
         "hojas_renovacion": {"estado": "sin_datos"},
@@ -312,9 +314,9 @@ def test_bloque_sin_datos_exacto_y_geometria_solo_type_y_coordinates() -> None:
     assert "tramo.geometria.crs: clave fuera de la lista blanca" in problems
     tipo = {"tramo": {"geometria": {"type": "GeometryCollection", "coordinates": []}}}
     assert "tramo.geometria.type: tipo de geometría no admitido" in package_document_problems(
-        {"esquema": "paquete@1", **tipo}, "paquete"
+        {"esquema": "paquete@2", **tipo}, "paquete"
     )
     nan = {"tramo": {"geometria": {"type": "Point", "coordinates": [1, float("nan")]}}}
     assert "tramo.geometria.coordinates: coordenadas no válidas" in package_document_problems(
-        {"esquema": "paquete@1", **nan}, "paquete"
+        {"esquema": "paquete@2", **nan}, "paquete"
     )

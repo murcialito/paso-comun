@@ -57,3 +57,7 @@ No bloquean; cambiarlos es tocar una constante y anotarlo aquí.
 - Que la CSP real de Cloudflare no bloquee nada de Leaflet en producción (solo comprobado por test estático y en capturas sin el Worker): lo comprueba el fundador en el primer despliegue con datos (#436).
 - Si los WMS del IGN, la IDEM y Catastro sirven las imágenes con `Referer` vacío sin problemas en todos los navegadores.
 - El aspecto en un navegador real: en las Actions del agente el navegador pide aprobación; las capturas quedan para el fundador en local (`pendiente-local`).
+
+## Nota (historia #468)
+
+Desde #468 la ficha lee `paquete@2` (ADR 0080, enmienda «paquete@2»): `ESQUEMA_PAQUETE` es `paquete@2`, `SECCIONES` incluye `parcelas_franja` justo después de `convergencia` y un `paquete@1` se rechaza con el mensaje fijo de esquema. Hay que volver a desplegar la ficha y regenerar los paquetes.

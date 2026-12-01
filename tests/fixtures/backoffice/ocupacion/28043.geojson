@@ -1,0 +1,110 @@
+{
+ "crs": {
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::25830"
+  },
+  "type": "name"
+ },
+ "features": [
+  {
+   "geometry": {
+    "coordinates": [
+     [
+      [
+       460000.0,
+       4436000.0
+      ],
+      [
+       460100.0,
+       4436000.0
+      ],
+      [
+       460100.0,
+       4436010.0
+      ],
+      [
+       460000.0,
+       4436010.0
+      ],
+      [
+       460000.0,
+       4436000.0
+      ]
+     ]
+    ],
+    "type": "Polygon"
+   },
+   "id": "VP-BO-1",
+   "properties": {
+    "codigo_via": "CD-BO-1",
+    "confianza": "media",
+    "fraccion_agricola": 0.6,
+    "fraccion_no_agricola": 0.2,
+    "fraccion_sin_clasificar": 0.1,
+    "fraccion_sin_recinto": 0.1,
+    "nombre": "Vereda sintética de dos partes",
+    "senal": "ocupacion_franja_sigpac",
+    "texto": "Una parte de la franja de la vía pecuaria coincide con recintos de uso agrícola en SIGPAC. El uso de SIGPAC es orientativo (declaración de ayudas PAC) y puede no coincidir con el uso real: indicio a verificar sobre el terreno, no es un dictamen.",
+    "usos": [
+     {
+      "codigo": "TA",
+      "fraccion": 0.6
+     }
+    ]
+   },
+   "type": "Feature"
+  }
+ ],
+ "properties": {
+  "aviso": "Indicio automático a verificar; no es un dictamen. Uso SIGPAC orientativo. Fichero interno: deriva de SIGPAC (licencia asumida) y no se publica.",
+  "metodo": "ocupacion_franja_sigpac@1",
+  "municipio": "28043",
+  "procedencia_sigpac": {
+   "fecha_descarga": "2026-11-29",
+   "fuente": "sigpac",
+   "licencia": "asumido",
+   "redistribucion": "solo_uso_interno",
+   "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "url": "https://example.invalid/sigpac",
+   "version": "2025-12-15T15:00:00Z"
+  },
+  "procedencia_vias": [
+   {
+    "fecha_descarga": "2026-11-26",
+    "fuente": "idem_vias_pecuarias (sintético)",
+    "licencia": "licencia sintética",
+    "redistribucion": "publicable",
+    "url": "https://example.invalid/idem"
+   }
+  ],
+  "redistribucion": "solo_uso_interno",
+  "resumen": {
+   "alta": 0,
+   "baja": 0,
+   "histograma": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    0,
+    0,
+    0
+   ],
+   "indicio": 1,
+   "media": 1,
+   "no_evaluable": 0,
+   "piezas": 1,
+   "sin_indicio": 0
+  },
+  "umbrales": {
+   "area_minima_m2": 500.0,
+   "confianza_alta": 0.8,
+   "confianza_media": 0.65,
+   "indicio": 0.5
+  }
+ },
+ "type": "FeatureCollection"
+}

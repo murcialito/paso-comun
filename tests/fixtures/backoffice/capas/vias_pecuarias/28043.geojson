@@ -36,6 +36,8 @@
    },
    "id": "VP-BO-1",
    "properties": {
+    "codigo_via": "CD-BO-1",
+    "municipio_tramo": "28043",
     "nombre": "Vereda sintética de dos partes",
     "papel": "via",
     "tipo": "Vereda"
@@ -88,6 +90,8 @@
    },
    "id": "VP-BO-U",
    "properties": {
+    "codigo_via": "CD-BO-U",
+    "municipio_tramo": "28043",
     "nombre": "Vereda sintética en U",
     "papel": "via",
     "tipo": "Vereda"
@@ -124,6 +128,8 @@
    },
    "id": "VP-BO-3",
    "properties": {
+    "codigo_via": "CD-BO-3",
+    "municipio_tramo": "28043",
     "nombre": "Vereda sintética sin prioridad",
     "papel": "via",
     "tipo": "Vereda"
@@ -160,6 +166,8 @@
    },
    "id": "VP-BO-4",
    "properties": {
+    "codigo_via": "CD-BO-4",
+    "municipio_tramo": "28043",
     "nombre": "Vereda sintética simple",
     "papel": "via",
     "tipo": "Vereda"
@@ -196,6 +204,8 @@
    },
    "id": "VP-BO-LEJOS",
    "properties": {
+    "codigo_via": "CD-BO-LEJOS",
+    "municipio_tramo": "28043",
     "nombre": "Vereda sintética lejana",
     "papel": "via",
     "tipo": "Vereda"

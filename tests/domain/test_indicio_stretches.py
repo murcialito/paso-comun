@@ -1,0 +1,137 @@
+"""Tramos de indicio sobre el eje (historia #458, ADR 0091): dominio puro, eje sintético."""
+
+import math
+
+import pytest
+
+from parcel_intel.domain import indicio_stretches as st
+from parcel_intel.domain.geometry import Line
+from parcel_intel.domain.strip_axis import StripAxis
+
+X, Y = 460000.0, 4436000.0
+RID = "a" * 16
+
+
+def axis(*points: tuple[float, float]) -> StripAxis:
+    length = sum(math.dist(a, b) for a, b in zip(points, points[1:], strict=False))
+    return StripAxis("vp-2804399", tuple(points), length, 1, 0, (), 2 * length)
+
+
+STRAIGHT = axis((X, Y), (X + 1000, Y))
+
+
+def compute(*pieces: Line, ax: StripAxis = STRAIGHT, width: float = 20.0) -> st.IndicioStretches:
+    return st.compute_stretches(
+        RID, "SOLAPE", "ign_red_transporte", pieces, ax, width, "28043", ("28043",)
+    )
+
+
+def test_proyeccion_punto_mas_cercano_y_empate_al_menor_km() -> None:
+    projector = st.AxisProjector(axis((X, Y), (X + 100, Y), (X + 100, Y + 100), (X, Y + 100)))
+    m, distance = projector.project((X + 50, Y + 3), 10.0)
+    assert m == pytest.approx(50.0) and distance == pytest.approx(3.0)
+    # Centro del cuadrado: a 50 m de los tres lados (km 50, 150 y 250): gana el menor km.
+    m, distance = projector.project((X + 50, Y + 50), 60.0)
+    assert (m, distance) == (50.0, 50.0)
+    m, distance = projector.project((X + 50, Y + 500), 10.0)
+    assert math.isinf(distance)
+
+
+def test_sub_line_interpola_los_extremos() -> None:
+    projector = st.AxisProjector(axis((X, Y), (X + 100, Y), (X + 100, Y + 100)))
+    assert projector.sub_line(50.0, 150.0) == ((X + 50, Y), (X + 100, Y), (X + 100, Y + 50))
+    assert projector.sub_line(10.0, 20.0) == ((X + 10, Y), (X + 20, Y))
+
+
+def test_dos_bordes_dan_un_solo_tramo() -> None:
+    result = compute(((X + 100, Y - 5), (X + 400, Y - 5)), ((X + 400, Y + 5), (X + 100, Y + 5)))
+    [stretch] = result.stretches
+    assert (stretch.km_start, stretch.km_end, stretch.length_m) == (100.0, 400.0, 300.0)
+    assert stretch.line == ((X + 100, Y), (X + 400, Y))
+    assert [p.stretch_id for p in result.pieces] == [stretch.stretch_id] * 2
+    assert result.no_axis_reason is None
+
+
+def test_hueco_de_fusion_inclusivo() -> None:
+    gap = st.STRETCH_MERGE_GAP_M
+    joined = compute(((X + 100, Y), (X + 200, Y)), ((X + 200 + gap, Y), (X + 300, Y)))
+    assert len(joined.stretches) == 1
+    split = compute(((X + 100, Y), (X + 200, Y)), ((X + 200 + gap + 0.5, Y), (X + 300, Y)))
+    assert len(split.stretches) == 2
+
+
+def test_muy_corto_estricto() -> None:
+    result = compute(((X + 100, Y), (X + 150, Y)), ((X + 500, Y), (X + 549, Y)))
+    assert [s.too_short for s in result.stretches] == [False, True]
+
+
+def test_salto_de_proyeccion_y_fuera_del_eje() -> None:
+    # Codo en L: un trozo que cruza el codo por fuera salta en la proyección.
+    elbow = axis((X, Y), (X + 100, Y), (X + 100, Y + 100))
+    result = compute(
+        ((X + 10, Y), (X + 90, Y)),
+        ((X + 300, Y + 300), (X + 310, Y + 300)),
+        ax=elbow,
+    )
+    assert result.pieces[1].reason == "fuera_del_eje"
+    jump = st.compute_stretches(
+        RID,
+        "SOLAPE",
+        "ign_red_transporte",
+        (((X + 50, Y + 50), (X + 50, Y + 52)),),  # equidistante: proyecta a los dos lados
+        elbow,
+        200.0,
+        "28043",
+        (),
+    )
+    assert jump.pieces[0].reason in {"salto_de_proyeccion", None}
+
+
+def test_trozo_sin_longitud() -> None:
+    result = compute(((X + 10, Y), (X + 10, Y)), ((X + 100, Y), (X + 300, Y)))
+    assert result.pieces[0].reason == "sin_longitud_sobre_eje"
+    assert result.pieces[1].stretch_id == result.stretches[0].stretch_id
+
+
+def test_sin_tramos_sobre_el_eje_conserva_los_trozos() -> None:
+    result = compute(((X + 100, Y + 500), (X + 300, Y + 500)))
+    assert result.no_axis_reason == "sin_tramos_sobre_eje"
+    assert result.stretches == ()
+    assert result.pieces[0].reason == "fuera_del_eje"
+
+
+def test_trozo_que_toca_dos_tramos() -> None:
+    piece: Line = (
+        (X + 100, Y),
+        (X + 200, Y),
+        (X + 200, Y + 300),
+        (X + 600, Y + 300),
+        (X + 600, Y),
+        (X + 620, Y),
+    )
+    result = compute(piece)
+    assert len(result.stretches) == 2
+    mapping = result.pieces[0]
+    assert mapping.stretch_id == result.stretches[0].stretch_id  # 100 m frente a 20 m
+    assert mapping.other_stretch_ids == (result.stretches[1].stretch_id,)
+
+
+def test_without_axis() -> None:
+    result = st.without_axis(
+        RID,
+        "AUSENTE_EN_FUENTE",
+        "catastro_vt",
+        (((X, Y), (X + 3, Y + 4)),),
+        None,
+        "sin_eje_via_no_pecuaria",
+        None,
+    )
+    assert result.stretches == ()
+    assert result.pieces == (st.PieceMapping(0, 5.0, None, (), "indicio_sin_eje"),)
+
+
+def test_id_de_tramo() -> None:
+    value = st.stretch_id(RID, "vp-2804399", 99.5, 200.49)
+    assert st.STRETCH_ID_RE.fullmatch(value)
+    assert value == st.stretch_id(RID, "vp-2804399", 100.4, 199.5)
+    assert value != st.stretch_id("b" * 16, "vp-2804399", 100.0, 200.0)

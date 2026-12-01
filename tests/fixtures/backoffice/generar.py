@@ -45,7 +45,13 @@ from parcel_intel.adapters.discrepancy_files.geojson_writer import (
     report_to_geojson_text as discrepancy_text,
 )
 from parcel_intel.adapters.network_priority_files.json_writer import report_to_json_text
+from parcel_intel.adapters.parcel_strip_files.geojson_writer import (
+    report_to_geojson_text as parcel_strip_text,
+)
 from parcel_intel.adapters.published_layers.projection import to_lonlat
+from parcel_intel.adapters.strip_occupation_files.geojson_writer import (
+    report_to_geojson_text as occupation_text,
+)
 from parcel_intel.domain.cut_candidate import (
     CutCandidate,
     MunicipalCutCandidateReport,
@@ -63,7 +69,7 @@ from parcel_intel.domain.discrepancy_report import (
     MunicipalDiscrepancyReport,
     TrailEvidence,
 )
-from parcel_intel.domain.geometry import MultiLineGeometry
+from parcel_intel.domain.geometry import Geometry, MultiLineGeometry
 from parcel_intel.domain.network_priority import (
     NETWORK_PRIORITY_METHOD,
     NETWORK_PRIORITY_WEIGHTS,
@@ -74,7 +80,21 @@ from parcel_intel.domain.network_priority import (
     NetworkPriority,
     NetworkTrailRef,
 )
+from parcel_intel.domain.parcel_strip import (
+    PARCEL_STRIP_METHOD,
+    MunicipalParcelStripReport,
+    ParcelStripAssessment,
+    PieceParcelStripResult,
+)
 from parcel_intel.domain.provenance import Provenance, Redistribution
+from parcel_intel.domain.strip_occupation import (
+    OCCUPATION_METHOD,
+    MunicipalOccupationReport,
+    OccupationAssessment,
+    PieceOccupationResult,
+    SigpacVersion,
+    UseShare,
+)
 from parcel_intel.domain.trail import SourceKind
 from tests.fixtures.candidatos_publicar.generar import manifest_text_for
 
@@ -369,12 +389,24 @@ def _layer(
     }
 
 
+def trail_code(piece_id: str) -> str:
+    """`CD_VP` sintético de una pieza: distinto del id de pieza (que es el `trail_id` del
+    informe de discrepancias) para que un test pueda comprobar que el id no sale."""
+    return piece_id.replace("VP-BO-", "CD-BO-")
+
+
 def _polygon(identifier: str, ring: list[tuple[float, float]], name: str) -> dict[str, object]:
     return {
         "type": "Feature",
         "id": identifier,
         "geometry": {"type": "Polygon", "coordinates": [_ring(ring)]},
-        "properties": {"papel": "via", "nombre": name, "tipo": "Vereda"},
+        "properties": {
+            "papel": "via",
+            "nombre": name,
+            "tipo": "Vereda",
+            "codigo_via": trail_code(identifier),
+            "municipio_tramo": INE,
+        },
     }
 
 
@@ -457,6 +489,77 @@ def capas_documents() -> dict[str, dict[str, object]]:
     }
 
 
+# --- Señales internas de parcela en la franja (#443 y #241) --------------------------------
+SIGPAC_PROVENANCE = Provenance(
+    "sigpac",
+    "https://example.invalid/sigpac",
+    date(2026, 11, 29),
+    "asumido",
+    Redistribution.INTERNAL_ONLY,
+)
+STRIP_CATASTRO_PROVENANCE = Provenance(
+    "catastro_wfs_cp (sintético)",
+    "https://example.invalid/catastro",
+    date(2026, 11, 26),
+    "licencia sintética",
+    Redistribution.INTERNAL_ONLY,
+)
+STRIP_PIECES: tuple[tuple[str, str], ...] = (
+    ("VP-BO-1", "Vereda sintética de dos partes"),
+    ("VP-BO-3", "Vereda sintética sin prioridad"),
+    ("VP-BO-4", "Vereda sintética simple"),
+    ("VP-BO-LEJOS", "Vereda sintética lejana"),
+    ("VP-BO-U", "Vereda sintética en U"),
+)
+
+
+def _piece_square() -> Geometry:
+    ring = ((X0, Y0), (X0 + 100.0, Y0), (X0 + 100.0, Y0 + 10.0), (X0, Y0 + 10.0), (X0, Y0))
+    return Geometry(rings=(ring,), srid=25830)
+
+
+def _catastro_assessment(code: str) -> ParcelStripAssessment:
+    if code in ("VP-BO-1", "VP-BO-4"):
+        return ParcelStripAssessment("indicio", 1000.0, 0.1, 0.7, 0.1, 0.1, 0.4, 300.0, 2, "media")
+    if code == "VP-BO-3":
+        return ParcelStripAssessment("sin_datos", reason="falta una tesela de Catastro")
+    return ParcelStripAssessment("sin_indicio", 1000.0, 0.9, 0.05, 0.0, 0.05, 0.0, 0.0, 0)
+
+
+def parcel_strip_report() -> MunicipalParcelStripReport:
+    """#443: `VP-BO-1` y `VP-BO-4` con indicio, `VP-BO-3` sin datos, el resto sin indicio."""
+    return MunicipalParcelStripReport(
+        municipality_code=INE,
+        outcome="evaluado",
+        method=PARCEL_STRIP_METHOD,
+        strip_source="idem_vias_pecuarias (sintético)",
+        trail_provenance=(VIA_PROVENANCE,),
+        cadastral_provenance=(STRIP_CATASTRO_PROVENANCE,),
+        pieces=tuple(
+            PieceParcelStripResult(
+                code, trail_code(code), name, _piece_square(), _catastro_assessment(code)
+            )
+            for code, name in STRIP_PIECES
+        ),
+    )
+
+
+def occupation_report() -> MunicipalOccupationReport:
+    """#241: solo `VP-BO-1` con indicio (el fichero lista solo indicios)."""
+    code, name = STRIP_PIECES[0]
+    assessment = OccupationAssessment(
+        "indicio", 0.6, 0.2, 0.1, 0.1, (UseShare("TA", 0.6),), "media"
+    )
+    return MunicipalOccupationReport(
+        municipality_code=INE,
+        outcome="evaluado",
+        method=OCCUPATION_METHOD,
+        trail_provenance=(VIA_PROVENANCE,),
+        sigpac=SigpacVersion(SIGPAC_PROVENANCE, "2025-12-15T15:00:00Z", "a" * 64),
+        pieces=(PieceOccupationResult(code, trail_code(code), name, _piece_square(), assessment),),
+    )
+
+
 # --- Lo «publicado» (EPSG:4326) para las conexiones ----------------------------------------
 def _sidecar(layer: str) -> dict[str, object]:
     return {
@@ -523,6 +626,8 @@ def texts() -> dict[Path, str]:
         ),
         Path("comparacion") / f"{INE}.json": manifest,
         Path("prioridad") / f"{INE}.json": report_to_json_text(priority_report()),
+        Path("parcela_franja") / f"{INE}.geojson": parcel_strip_text(parcel_strip_report()),
+        Path("ocupacion") / f"{INE}.geojson": occupation_text(occupation_report()),
     }
     for directory, document in capas_documents().items():
         files[Path("capas") / directory / f"{INE}.geojson"] = _json(document)

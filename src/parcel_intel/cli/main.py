@@ -73,6 +73,7 @@ from parcel_intel.adapters.ign_admin_units import client as ign_client
 from parcel_intel.adapters.ign_historic import HttpGet as HistoricHttpGet
 from parcel_intel.adapters.ign_historic import IgnHistoricImageAdapter
 from parcel_intel.adapters.ign_historic import default_http_get as historic_default_http_get
+from parcel_intel.adapters.indicio_stretch_files.json_writer import JsonIndicioStretchWriter
 from parcel_intel.adapters.kit_campo import (
     FileFieldKitSink,
     FileFieldProjectSink,
@@ -84,7 +85,10 @@ from parcel_intel.adapters.network_priority_files import (
     JsonNetworkPriorityReader,
     JsonNetworkPriorityWriter,
 )
-from parcel_intel.adapters.parcel_strip_files import GeoJsonParcelStripWriter
+from parcel_intel.adapters.parcel_strip_files import (
+    GeoJsonParcelStripReader,
+    GeoJsonParcelStripWriter,
+)
 from parcel_intel.adapters.pnoa import client as pnoa_client
 from parcel_intel.adapters.pnoa.window import PnoaWindowAdapter
 from parcel_intel.adapters.postgis.connection import get_connection
@@ -142,9 +146,13 @@ from parcel_intel.adapters.shapely_geometry import (
     ShapelyPolygonClipper,
 )
 from parcel_intel.adapters.shapely_geometry.difference import ShapelyPolygonDifference
+from parcel_intel.adapters.shapely_geometry.strip_skeleton import ShapelyStripSkeleton
 from parcel_intel.adapters.sigpac import client as sigpac_client
 from parcel_intel.adapters.sigpac.adapter import SigpacEnclosureAdapter
-from parcel_intel.adapters.strip_occupation_files import GeoJsonStripOccupationWriter
+from parcel_intel.adapters.strip_occupation_files import (
+    GeoJsonStripOccupationReader,
+    GeoJsonStripOccupationWriter,
+)
 from parcel_intel.adapters.trail_layers import (
     GeoJsonCadastralRoadWriter,
     GeoJsonPublicUtilityForestLayerReader,
@@ -205,6 +213,7 @@ from parcel_intel.application.build_trail_evidence import BuildTrailEvidenceUseC
 from parcel_intel.application.cadastral_shapefile_report import (
     BuildCadastralShapefileReportUseCase,
 )
+from parcel_intel.application.compute_indicio_stretches import ComputeIndicioStretchesUseCase
 from parcel_intel.application.compute_inventory_connections import (
     ComputeInventoryConnectionsUseCase,
 )
@@ -248,6 +257,7 @@ from parcel_intel.application.publish_livestock_trail_routes import (
     PublishLivestockTrailRoutesUseCase,
 )
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
+from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
 from parcel_intel.domain.built_zone import ConstructionsInArea, MunicipalBuiltZoneReport
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
@@ -296,6 +306,7 @@ from parcel_intel.domain.georeferencing import (
     occupied_quadrants,
     thresholds_m,
 )
+from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
 from parcel_intel.domain.legal_status import (
     TRAIL_LEGAL_STATES,
     LegalStatusMatch,
@@ -355,6 +366,7 @@ from parcel_intel.ports.errors import (
     InternalReportRequiredError,
     InvalidLlmProposalError,
     InvalidRuleLayerError,
+    LivestockTrailCacheUnavailableError,
     MunicipalBoundaryNotFoundError,
     MunicipalBoundaryUnusableError,
     PrivateDataStoreError,
@@ -1805,6 +1817,120 @@ def _zona_edificada(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+class _ScopeLivestockLayers:
+    """`MunicipalLivestockTrailLayerPort` de `tramos-indicio` (historia #458): las capas de
+    los 7 municipios desde la caché cruda de #36, SIEMPRE sin red, construidas una vez por
+    ejecución. Traduce los errores de la caché a `LivestockTrailCacheUnavailableError`."""
+
+    def __init__(self, cache_dir: Path, ign_http_get: HttpGet, idem_http_get: HttpGet) -> None:
+        self._cache_dir = cache_dir
+        self._ign_http_get = ign_http_get
+        self._idem_http_get = idem_http_get
+        self._layers: dict[str, MunicipalLivestockTrailLayer] | None = None
+
+    def get_layer(self, municipality_code: str) -> MunicipalLivestockTrailLayer:
+        if self._layers is None:
+            try:
+                layers = build_municipal_layers(
+                    self._cache_dir,
+                    offline=True,
+                    ign_http_get=self._ign_http_get,
+                    idem_http_get=self._idem_http_get,
+                )
+            except (RawCacheMissError, RawCacheCorruptError) as error:
+                raise LivestockTrailCacheUnavailableError(
+                    municipality_code, type(error).__name__
+                ) from error
+            self._layers = {layer.municipality.ine_code: layer for layer in layers}
+        layer = self._layers.get(municipality_code)
+        if layer is None:
+            raise LivestockTrailCacheUnavailableError(
+                municipality_code, "municipio fuera del ámbito"
+            )
+        return layer
+
+
+def build_indicio_stretches_use_case(
+    entrada: Path,
+    salida: Path,
+    cache_dir: Path,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    idem_http_get: HttpGet = livestock_client.default_http_getter,
+) -> ComputeIndicioStretchesUseCase:
+    """Composition root de `tramos-indicio` (historia #458, ADR 0091). Lee el informe INTERNO
+    de discrepancias de `entrada` y la caché cruda de vías pecuarias y límites del IGN (#36)
+    con `offline=True`, fijo; escribe el informe INTERNO en `salida`. Sin red ni LLM."""
+    return ComputeIndicioStretchesUseCase(
+        reports=GeoJsonDiscrepancyReportReader(entrada),
+        layers=_ScopeLivestockLayers(cache_dir, ign_http_get, idem_http_get),
+        skeleton=ShapelyStripSkeleton(),
+        sink=JsonIndicioStretchWriter(salida),
+        scope=AMBITO_HITO_INE,
+    )
+
+
+STRETCH_LENGTH_BINS: tuple[tuple[str, float, float], ...] = (
+    ("<25", 0.0, 25.0),
+    ("25-50", 25.0, 50.0),
+    ("50-100", 50.0, 100.0),
+    ("100-250", 100.0, 250.0),
+    ("250-500", 250.0, 500.0),
+    ("500-1000", 500.0, 1000.0),
+    (">=1000", 1000.0, float("inf")),
+)
+
+
+def _format_indicio_stretch_report(
+    code: str, report: MunicipalIndicioStretchReport, output_dir: Path
+) -> tuple[str, str]:
+    without = Counter(str(i.no_axis_reason) for i in report.indicios if i.no_axis_reason)
+    unmapped = Counter(str(p.reason) for i in report.indicios for p in i.pieces if p.reason)
+    stretches = [s for i in report.indicios for s in i.stretches]
+    pieces = sum(len(i.pieces) for i in report.indicios)
+
+    def detail(counts: Counter[str]) -> str:
+        if not counts:
+            return ""
+        return ": " + ", ".join(f"{reason}={n}" for reason, n in sorted(counts.items()))
+
+    without_total = sum(without.values())
+    line = (
+        f"{code}: {len(report.indicios)} indicios (con eje={len(report.indicios) - without_total}, "
+        f"sin eje={without_total}{detail(without)}), "
+        f"{len(stretches)} tramos (muy_corto={sum(1 for s in stretches if s.too_short)}), "
+        f"trozos={pieces} (sin tramo={sum(unmapped.values())}{detail(unmapped)}) "
+        f"-> {output_dir / f'{code}.json'}"
+    )
+    bins = " ".join(
+        f"{label}={sum(1 for s in stretches if low <= s.length_m < high)}"
+        for label, low, high in STRETCH_LENGTH_BINS
+    )
+    return line, f"{code}: longitudes de tramo: {bins}"
+
+
+def _tramos_indicio(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_indicio_stretches_use_case(args.entrada, args.salida, args.cache)
+    failed = False
+    for code in codes:
+        try:
+            report = use_case.execute(code)
+        except Exception as error:  # un municipio roto no frena el lote
+            print(f"FALLO {code}: {type(error).__name__}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        if report is None:
+            print(f"{code}: sin informe de discrepancias; no se escribe fichero")
+            continue
+        for line in _format_indicio_stretch_report(code, report, args.salida):
+            print(line)
+    return 1 if failed else 0
+
+
 class _LivestockLayers:
     """`MunicipalLivestockTrailLayerPort` sobre el caso de uso de #83 (IDEM + límites del IGN)."""
 
@@ -2979,6 +3105,8 @@ def build_evidence_packages_use_case(
     historic: HistoricCoverageSource,
     published_dir: Path,
     output_dir: Path,
+    parcel_strip_dir: Path,
+    occupation_dir: Path,
 ) -> BuildEvidencePackagesUseCase:
     """Composition root de `paquete-evidencia` (historia #393, ADR 0080). Solo ficheros: sin
     red, base de datos ni LLM. De `curated_dir` solo se leen las observaciones por vuelo; nunca
@@ -3003,6 +3131,11 @@ def build_evidence_packages_use_case(
         ),
         connections=ComputeInventoryConnectionsUseCase(PublishedTrailGeometrySource(published_dir)),
         legal_widths=AssociateLegalWidthsUseCase(CuratedLegalWidthCatalog(curated_widths_dir)),
+        strip_sources=ReadStripParcelSourcesUseCase(
+            GeoJsonLivestockTrailPiecesReader(derived_dir / "vias_pecuarias"),
+            GeoJsonParcelStripReader(parcel_strip_dir),
+            GeoJsonStripOccupationReader(occupation_dir),
+        ),
         sink=JsonEvidencePackageSink(output_dir),
     )
 
@@ -3047,6 +3180,8 @@ def _paquete_evidencia(args: argparse.Namespace) -> int:
         historic,
         args.publicado,
         args.salida,
+        args.parcela_franja,
+        args.ocupacion,
     )
     try:
         results = use_case.execute(codes, _evidence_livestock_layers(args.cache))
@@ -4284,6 +4419,41 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     zona_parser.set_defaults(func=_zona_edificada)
 
+    tramos_parser = subparsers.add_parser(
+        "tramos-indicio",
+        help="Tramos continuos y ordenados de cada indicio sobre el eje de su vía pecuaria, "
+        "en un fichero interno (no se publica); siempre sin red",
+    )
+    tramos_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    tramos_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    tramos_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/discrepancias/interno"),
+        help="Directorio de los informes INTERNOS de discrepancias <codigo_ine>.geojson",
+    )
+    tramos_parser.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("data/raw"),
+        help="Directorio de la caché cruda de vías pecuarias y límites (#36), sin red",
+    )
+    tramos_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/tramos_indicio/interno"),
+        help="Directorio de salida de los informes internos <codigo_ine>.json",
+    )
+    tramos_parser.set_defaults(func=_tramos_indicio)
+
     estrechamiento_parser = subparsers.add_parser(
         "estrechamiento-via-pecuaria",
         help="Vías pecuarias donde la parcela de camino de Catastro es mucho más estrecha que la "
@@ -4846,6 +5016,16 @@ def _build_parser() -> argparse.ArgumentParser:
         ("--cache-historico", "data/raw/ign_planimetrias", "Imágenes de trabajo históricas"),
         ("--cache", "data/raw", "Caché cruda (vías pecuarias de la IDEM, sin red)"),
         ("--publicado", "site/datos", "Capas publicadas (solo lectura) para las conexiones"),
+        (
+            "--parcela-franja",
+            "data/derived/parcela_franja/interno",
+            "Ficheros internos de `parcela-en-franja` (#443)",
+        ),
+        (
+            "--ocupacion",
+            "data/derived/ocupacion/interno",
+            "Ficheros internos de `ocupacion-franja` (#241)",
+        ),
         ("--salida", "data/derived/backoffice/paquetes", "Directorio de salida (nunca site/)"),
     ):
         paquete_parser.add_argument(option, type=Path, default=Path(default), help=text)
