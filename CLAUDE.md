@@ -99,6 +99,16 @@ uv run python -m parcel_intel.cli.main estado-juridico-vias --municipio 28180 [-
 # (Colmenar de Oreja) sale «sin montes» y no es fallo. Sin --municipio ni --ambito, el ámbito. Todo o nada: sale con 1 si falta algo en la caché o un límite.
 uv run python -m parcel_intel.cli.main montes-utilidad-publica-municipios [--municipio 28013 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/montes_utilidad_publica]
 
+# Capa de planeamiento (clasificación del suelo) por municipio (historia #398): IDEM `UsoDelSuelo:VPLA_V_CLASIFICACION` (la capa base elegida en #388; `REF_25` no devuelve
+# Colmenar), todo el municipio con `CQL_FILTER=CD_MUNICIPIO='<3 dígitos>'`, recorte con el límite del IGN, en data/derived/planeamiento/<ine>.geojson (EPSG:25830) con procedencia.
+# Capa de contexto, no indicio. Por feature, lista blanca: `categoria` (cerrada: urbano, urbanizable, no_urbanizable, parcelacion_catalogada —detalle «Catálogo de parcelaciones
+# ilegales»—; un valor de clasificación desconocido falla en vez de adivinarse), `clasificacion_general`, `clasificacion_detalle`, `instrumento`, `fecha_aprobacion`, `fecha_bocm`
+# y `procedencia`; id = CDID de IDEM. Sin titularidad ni otros campos de la capa. La fecha es la del instrumento de la capa, no su vigencia actual. Solo se anota
+# `redistribucion: publicable` si la licencia leída es «CC BY 4.0 Comunidad de Madrid» (REGISTRY.md, #388); con otra queda `solo_uso_interno`. Los anillos interiores del GML no
+# se modelan (como en montes). Un municipio sin polígonos sale «sin planeamiento» (no es fallo). Todo o nada: sale con 1 y no escribe si falta la caché, un límite o la respuesta
+# no es coherente (municipio distinto, id repetido, `numberMatched` distinto). No se publica en `site/` (es #401). Sin --municipio ni --ambito, el ámbito.
+uv run python -m parcel_intel.cli.main planeamiento-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/planeamiento]
+
 # Capa INTERNA de recintos SIGPAC por municipio (historia #239, ADR 0069): feed ATOM de servicio → feed del municipio → ZIP Shapefile (los tres en la caché
 # cruda data/raw; la URL del ZIP sale siempre del feed y debe ser de https://idem.comunidad.madrid/), reproyectado de EPSG:4258 a 25830, en
 # data/derived/sigpac/<ine>.geojson. NUNCA se publica (licencia `asumido`, `redistribucion: solo_uso_interno`; `sigpac` no está en publicar-capas ni en el kit).

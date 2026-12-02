@@ -1632,3 +1632,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | revisor.
 - **Lección**: un `candidate_id` o una hoja inexistentes en las anotaciones **fallan el municipio** (CA3), mientras que una huella distinta solo las marca caducadas (CA4); ambas salen con 1. Una anotación sobre un par que no se cruza también falla: si no hay recorte que mirar, no hay anotación posible.
   - **Aplica a**: implementación.
+
+## [2026-12-02] Historia #398 — Capa derivada de planeamiento por municipio
+
+- **Lección**: la clasificación del suelo de IDEM no es un vocabulario cerrado («Suelo Urbano (APLAZADO)», «Suelo Apto Para Urbanizar», «Urbanizable No Programado»…). `classify_planning` normaliza (sin tildes ni mayúsculas) y comprueba «no urbanizable» **antes** que «urbanizable» (es subcadena suya); un valor que no encaja falla en vez de caer en una categoría por defecto. Antes de fijar una categoría cerrada, lista los valores reales de los siete municipios, no solo del que tienes en la fixture.
+  - **Aplica a**: implementación | arquitecto.
+- **Lección**: no ejecutes `ruff format` sobre `src tests` enteros: el repo no está formateado de forma uniforme y toca decenas de ficheros ajenos. Formatea solo los ficheros de la historia.
+  - **Aplica a**: implementación.
