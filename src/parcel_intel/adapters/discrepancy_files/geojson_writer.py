@@ -15,6 +15,8 @@ from pathlib import Path
 
 from parcel_intel.domain.discrepancy import Measurement
 from parcel_intel.domain.discrepancy_report import (
+    CriterionAppearedRow,
+    CriterionChange,
     DiscrepancyRecord,
     LayerSummary,
     MunicipalDiscrepancyReport,
@@ -119,6 +121,8 @@ def _feature(record: DiscrepancyRecord) -> dict[str, object]:
             ],
             "criterio": f"{discrepancy.criterion.identifier}@{discrepancy.criterion.version}",
             "zona_omitida_por_licencia": record.zone_redacted,
+            # Id público del mismo indicio con el criterio anterior (ADR 0101 §5).
+            "predecesor": record.predecessor_public_id,
             "trazados": [
                 _trail(evidence, "A" if index == 0 else "B")
                 for index, evidence in enumerate(record.trails)
@@ -138,6 +142,47 @@ def _layer(summary: LayerSummary) -> dict[str, object]:
     }
 
 
+_METRES_DECIMALS = 3  # metros del bloque `cambio_criterio`
+
+
+def _appeared(row: CriterionAppearedRow) -> dict[str, object]:
+    return {
+        "fuente_a": row.source_a,
+        "fuente_b": row.source_b,
+        "tipo": row.kind,
+        "indicios": row.count,
+        "metros": round(row.metres, _METRES_DECIMALS),
+    }
+
+
+def _criterion_change(change: CriterionChange | None) -> dict[str, object] | None:
+    """Bloque agregado `cambio_criterio` (ADR 0101 §5): sin ids; `items` nunca se escribe."""
+    if change is None:
+        return None
+    return {
+        "criterio_anterior": change.previous_criterion,
+        "filas": [
+            {
+                "fuente_a": row.source_a,
+                "fuente_b": row.source_b,
+                "tipo_anterior": row.previous_kind,
+                "anteriores": row.previous_count,
+                "sin_cambios": row.unchanged,
+                "cambian_tipo": row.kind_changed,
+                "cambian_zona": row.zone_changed,
+                "cambian_confianza": row.confidence_changed,
+                "cambian_otros": row.other_changed,
+                "desaparecen": row.disappeared,
+                "metros_desaparecen": round(row.disappeared_m, _METRES_DECIMALS),
+                "metros_perdidos": round(row.lost_m, _METRES_DECIMALS),
+            }
+            for row in change.rows
+        ],
+        "aparecen": [_appeared(row) for row in change.appeared],
+        "camino_sin_asfaltar_en_franja": [_appeared(row) for row in change.unpaved_inside],
+    }
+
+
 def report_to_geojson_text(report: MunicipalDiscrepancyReport) -> str:
     collection = {
         "type": "FeatureCollection",
@@ -149,6 +194,7 @@ def report_to_geojson_text(report: MunicipalDiscrepancyReport) -> str:
             "publicable": report.redacted,
             "aviso": NOTICE,
             "capas": [_layer(summary) for summary in report.layers],
+            "cambio_criterio": _criterion_change(report.criterion_change),
         },
         "features": [_feature(record) for record in report.records],
     }

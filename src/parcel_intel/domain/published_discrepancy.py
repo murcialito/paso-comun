@@ -22,8 +22,6 @@ ADR 0057 §1). Ningún motivo de error lleva un `record_id`.
 El dominio no conoce EPSG:4326: la zona sigue en EPSG:25830.
 """
 
-import hashlib
-import json
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -36,8 +34,14 @@ from parcel_intel.domain.convergence import (
     stretch_from_discrepancy,
 )
 from parcel_intel.domain.discrepancy import Discrepancy, DiscrepancyKind
-from parcel_intel.domain.discrepancy_detection import zone_coordinates
+from parcel_intel.domain.discrepancy_detection import indicio_public_base_id
+from parcel_intel.domain.discrepancy_policy import (
+    PUBLISHABLE_COUNTERPART_SOURCES as PUBLISHABLE_COUNTERPART_SOURCES,
+)
 from parcel_intel.domain.discrepancy_policy import REDISTRIBUTABLE_SOURCES
+from parcel_intel.domain.discrepancy_policy import (
+    is_publishable_indicio as is_publishable_indicio,
+)
 from parcel_intel.domain.discrepancy_report import DiscrepancyRecord, MunicipalDiscrepancyReport
 from parcel_intel.domain.geometry import Geometry, MultiLineGeometry, TrailShape
 from parcel_intel.domain.indicio_images import IndicioImages, IndicioImagesNotes
@@ -77,11 +81,6 @@ DISCREPANCY_LAYER_ID: Final = "discrepancias"
 DISCREPANCY_LAYER_SOURCE = "Parcel Intel, indicios de discrepancia entre trazados"
 DISCREPANCY_LAYER_LICENSE = "CC BY 4.0"  # ADR 0035 §2: datos derivados publicados
 
-PUBLISHABLE_COUNTERPART_SOURCES: frozenset[SourceKind] = REDISTRIBUTABLE_SOURCES | {"catastro_vt"}
-"""Fuentes que pueden ser contraparte de un indicio publicado. Catastro entra por el
-ADR 0041: se publica el indicio y su evidencia derivada, nunca su geometría (que es
-la del lado B y no se publica) ni sus referencias."""
-
 # Motivos fijos de #316 (ADR 0057): ninguno lleva un `record_id`.
 INTERNAL_MISSING = "sin informe interno; ejecuta discrepancias"
 INTERNAL_REDACTED = "el informe interno está redactado; usa data/derived/discrepancias/interno"
@@ -94,6 +93,8 @@ NO_INDICIO_IMAGES = "sin imágenes de comparación"
 NO_INDICIO_STRETCHES = "indicio sin tramos en el fichero; vuelve a ejecutar tramos-indicio"
 DUPLICATE_FEATURE_ID = "id de tramo repetido en el fichero"
 FEATURE_ID_IN_PREVIOUS = "un id de tramo está en los ids anteriores de otro"
+# Motivo fijo de #542 (ADR 0101 §6): sin ids.
+PREDECESSOR_SHARED = "un id anterior está en los ids anteriores de dos indicios distintos"
 
 
 class NotPublishableReportError(ValueError):
@@ -113,7 +114,8 @@ class PublishedDiscrepancy:
 
     public_id: str  # id de la feature: el de tramo o, sin eje, el del indicio
     indicio_id: str  # id público del indicio (ADR 0044 §3)
-    previous_ids: tuple[str, ...]  # (indicio_id,) en cada tramo; () sin eje
+    # (indicio_id[, predecesor]) en cada tramo; sin eje, (predecesor,) o () (ADR 0101 §6).
+    previous_ids: tuple[str, ...]
     placement: PublishedStretch | PublishedNoStretch
     zone: TrailShape  # EPSG:25830: la línea del tramo o, sin eje, la zona del lado A
     card: PublicCard  # build_card(discrepancy) tal cual, la del indicio
@@ -138,7 +140,7 @@ class OmittedByLicense:
 class DiscrepancyLayerPublication:
     municipality_code: str
     municipality_name: str
-    criterion_id: str  # "discrepancia_trazados@1"
+    criterion_id: str  # "discrepancia_trazados@2"
     content: PublishableLayer[PublishedDiscrepancy]  # pasa la puerta de ADR 0028
     convergence_notes: ConvergenceNotes  # bloque `convergencia` del .procedencia.json
     # Bloque `imagenes_comparacion` del .procedencia.json y `comparacion` de la colección (#456).
@@ -174,40 +176,14 @@ class DiscrepancyPublicationResult:
     stretch_counts: tuple[tuple[str, int, int, int, tuple[tuple[str, int], ...]], ...] = ()
 
 
-def _base_public_id(discrepancy: Discrepancy) -> str:
-    """Solo datos ya públicos: criterio, tipo, fuentes y zona redondeada. No usa
-    `record_id`, cuyo hash lleva identificadores de trazado (posibles referencias
-    de Catastro) y se podría invertir por fuerza bruta."""
-    payload = {
-        "criterio": [discrepancy.criterion.identifier, discrepancy.criterion.version],
-        "tipo": discrepancy.kind,
-        "fuente_a": discrepancy.subject.source.kind,
-        "fuente_b": discrepancy.counterpart_source.kind,
-        "zona": zone_coordinates(discrepancy),
-    }
-    text = json.dumps(payload, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
-
-
 def public_indicio_id(discrepancy: Discrepancy) -> str:
     """Identificador público de un indicio (sin sufijo de colisión)."""
-    return _base_public_id(discrepancy)
+    return indicio_public_base_id(discrepancy)
 
 
 def _has_parts(shape: TrailShape) -> bool:
     parts = shape.rings if isinstance(shape, Geometry) else shape.lines
     return any(parts)
-
-
-def is_publishable_indicio(discrepancy: Discrepancy) -> bool:
-    """Fuente A redistribuible y contraparte en `PUBLISHABLE_COUNTERPART_SOURCES`.
-
-    Es la regla de publicación de un indicio (ADR 0044 §4, ADR 0041): la usan
-    `build_discrepancy_layer` y el manifiesto de imágenes de los indicios (#314)."""
-    return (
-        discrepancy.subject.source.kind in REDISTRIBUTABLE_SOURCES
-        and discrepancy.counterpart_source.kind in PUBLISHABLE_COUNTERPART_SOURCES
-    )
 
 
 def _check_publishable_report(report: MunicipalDiscrepancyReport) -> str:
@@ -250,7 +226,7 @@ def _publishable_records(
             continue
         if not _has_parts(discrepancy.zone):
             raise NotPublishableReportError(code, "registro sin redactar con la zona vacía")
-        base = _base_public_id(discrepancy)
+        base = indicio_public_base_id(discrepancy)
         seen[base] = seen.get(base, 0) + 1
         public_id = base if seen[base] == 1 else f"{base}-{seen[base]}"
         found.append((index, record, public_id))
@@ -344,6 +320,10 @@ def _indicio_items(
     Ficha, tabla y estado jurídico son los del indicio, iguales en cada tramo (CA6)."""
     discrepancy = record.discrepancy
     provenance = discrepancy.subject.source.provenance
+    predecessor = record.predecessor_public_id
+    # ADR 0097 §5 precisado por el ADR 0101 §6: el id del mismo indicio con el criterio
+    # anterior (el de los enlaces ya publicados) también lleva a sus tramos.
+    inherited = (predecessor,) if predecessor is not None and predecessor != public_id else ()
     if not entry.stretches:
         if len(images) != 1 or entry.no_axis_reason is None:
             raise ValueError("build_discrepancy_layer: imágenes o tramos incoherentes")
@@ -351,7 +331,7 @@ def _indicio_items(
             PublishedDiscrepancy(
                 public_id=public_id,
                 indicio_id=public_id,
-                previous_ids=(),
+                previous_ids=inherited,
                 placement=PublishedNoStretch(
                     entry.route_id, entry.no_axis_reason, entry.no_axis_detail
                 ),
@@ -376,7 +356,7 @@ def _indicio_items(
                     public_id, entry.route_id, placement.km_start_m, placement.km_end_m
                 ),
                 indicio_id=public_id,
-                previous_ids=(public_id,),
+                previous_ids=(public_id, *inherited),
                 placement=placement,
                 zone=MultiLineGeometry((stretch.line,), discrepancy.zone.srid),
                 card=card,
@@ -397,7 +377,8 @@ def _stretch_key(item: PublishedDiscrepancy) -> tuple[str, int, int, str]:
 
 
 def _check_feature_ids(items: list[PublishedDiscrepancy]) -> None:
-    """Ids de feature únicos y ninguno en los `previous_ids` de otra (ADR 0097 §5)."""
+    """Ids de feature únicos, ninguno en los `previous_ids` de otra (ADR 0097 §5) y ningún id
+    anterior en los `previous_ids` de dos indicios distintos (ADR 0101 §6)."""
     ids = [item.public_id for item in items]
     if len(set(ids)) != len(ids):
         raise StretchNotPublishableError(DUPLICATE_FEATURE_ID)
@@ -405,6 +386,11 @@ def _check_feature_ids(items: list[PublishedDiscrepancy]) -> None:
     for item in items:
         if any(prev in present and prev != item.public_id for prev in item.previous_ids):
             raise StretchNotPublishableError(FEATURE_ID_IN_PREVIOUS)
+    owner: dict[str, str] = {}
+    for item in items:
+        for prev in item.previous_ids:
+            if owner.setdefault(prev, item.indicio_id) != item.indicio_id:
+                raise StretchNotPublishableError(PREDECESSOR_SHARED)
 
 
 def stretch_notes(items: Sequence[PublishedDiscrepancy]) -> StretchNotes:

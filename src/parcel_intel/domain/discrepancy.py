@@ -28,15 +28,19 @@ from parcel_intel.domain.discrepancy_criterion import (
     DECIMALS,
     METRIC_SRID,
     MIN_SIGNIFICANT_LENGTH_M,
+    PREVIOUS_CRITERION,
     SAMPLE_STEP_M,
     SOURCE_LABEL,
+    STRIP_COVER_COUNTERPARTS,
     CriterionRef,
     SourceKind,
     pair_tolerance_m,
     search_radius_m,
+    strip_border_margin_m,
 )
 from parcel_intel.domain.geometry import (
     BBox,
+    Geometry,
     Line,
     MultiLineGeometry,
     Point,
@@ -48,6 +52,7 @@ from parcel_intel.domain.geometry import (
     shape_segments,
 )
 from parcel_intel.domain.provenance import Provenance
+from parcel_intel.domain.strip_cover import strip_cover, strip_sections
 
 DiscrepancyKind = Literal["AUSENTE_EN_FUENTE", "DESPLAZAMIENTO", "SOLAPE"]
 
@@ -76,6 +81,9 @@ class TrailRef:
 class ComparableTrail:
     ref: TrailRef
     shape: TrailShape  # EPSG:25830
+    # Carretera asfaltada de la red del IGN (`Trail.counterpart_only`, ADR 0050): la única
+    # contraparte que puede cubrir una franja por dentro (historia #542, ADR 0101).
+    paved_road: bool = False
 
 
 @dataclass(frozen=True)
@@ -94,7 +102,7 @@ class Discrepancy:
     counterpart_trails: tuple[TrailRef, ...]  # de B, ordenados por trail_id; vacío si AUSENTE
     confidence: float  # [0, 1], redondeada a 3 decimales; orden relativo, no probabilidad
     evidence: tuple[Measurement, ...]  # orden fijo
-    criterion: CriterionRef  # siempre discrepancy_criterion.CRITERION
+    criterion: CriterionRef  # CRITERION; PREVIOUS_CRITERION solo en `TrailComparison.previous`
 
     def measurement(self, name: str) -> float:
         """Valor de la medida `name` de la evidencia; `KeyError` si no está."""
@@ -237,21 +245,25 @@ def _rounded(value: float) -> float:
     return round(value, DECIMALS)
 
 
-def compare_trail(
+@dataclass(frozen=True)
+class _Context:
+    """Pasos 1-5 del criterio, comunes a @1 y @2: se calculan una sola vez."""
+
+    subject: ComparableTrail
+    counterpart_source: SourceRef
+    tolerance: float
+    radius: float
+    samples: tuple[TrailSample, ...]
+    candidates: tuple[ComparableTrail, ...]
+    distances: tuple[float, ...]
+    nearest: tuple[int | None, ...]
+
+
+def _context(
     subject: ComparableTrail,
     counterpart_source: SourceRef,
     counterpart_trails: Sequence[ComparableTrail],
-) -> Discrepancy | None:
-    """¿Está el trazado `subject` (fuente A) en la fuente B? Compara en UN
-    sentido; recorrer los dos sentidos y todos los pares de fuentes es del
-    caso de uso (#15). Devuelve `None` si no hay discrepancia o si el
-    sujeto no tiene ningún trazado medible (geometría vacía).
-
-    Determinista: el resultado no depende del orden de `counterpart_trails`
-    (CA12). Lanza `NonMetricCrsError` si algún trazado no está en
-    EPSG:25830 y `ValueError` si alguna contraparte no es de
-    `counterpart_source`. Algoritmo en ADR 0025 y en la historia #14 (§1c).
-    """
+) -> _Context | None:
     # 1. CRS.
     _check_crs(subject.shape)
     for trail in counterpart_trails:
@@ -293,9 +305,37 @@ def compare_trail(
                 best, best_index = distance, index
         distances.append(best)
         nearest.append(best_index)
+    return _Context(
+        subject=subject,
+        counterpart_source=counterpart_source,
+        tolerance=tolerance,
+        radius=radius,
+        samples=samples,
+        candidates=tuple(candidates),
+        distances=tuple(distances),
+        nearest=tuple(nearest),
+    )
 
+
+@dataclass(frozen=True)
+class _StripExtra:
+    """Lo que @2 añade a @1 cuando la franja cubre algo (ADR 0101 §3)."""
+
+    counterpart_indices: frozenset[int]
+    margin_m: float
+    strip_length_m: float  # pesos de las muestras cubiertas por franja y no por @1
+
+
+def _classify(
+    ctx: _Context,
+    covered: Sequence[bool],
+    criterion: CriterionRef,
+    strip: _StripExtra | None,
+) -> Discrepancy | None:
+    """Pasos 6-10 del criterio con la cobertura `covered` (por muestra)."""
+    samples, distances = ctx.samples, ctx.distances
+    tolerance, radius = ctx.tolerance, ctx.radius
     # 6. Clasificación, contando muestras.
-    covered = [d <= tolerance for d in distances]
     total_length = math.fsum(s.weight for s in samples)
     covered_length = math.fsum(s.weight for s, c in zip(samples, covered, strict=True) if c)
     uncovered_length = total_length - covered_length
@@ -321,16 +361,18 @@ def compare_trail(
         kind = "DESPLAZAMIENTO" if median <= radius else "AUSENTE_EN_FUENTE"
 
     # 7. Zona (siempre del lado del sujeto).
-    zone: TrailShape = _uncovered_zone(samples, covered) if kind == "SOLAPE" else subject.shape
+    zone: TrailShape = _uncovered_zone(samples, covered) if kind == "SOLAPE" else ctx.subject.shape
 
-    # 8. Trazados de B implicados.
+    # 8. Trazados de B implicados (con @2, también los que cubren por franja).
     implicated: tuple[TrailRef, ...] = ()
     if kind != "AUSENTE_EN_FUENTE":
         refs = {
-            candidates[index].ref
-            for index, distance in zip(nearest, distances, strict=True)
+            ctx.candidates[index].ref
+            for index, distance in zip(ctx.nearest, distances, strict=True)
             if index is not None and distance <= radius
         }
+        if strip is not None:
+            refs.update(ctx.candidates[index].ref for index in strip.counterpart_indices)
         implicated = tuple(sorted(refs, key=lambda ref: ref.trail_id))
 
     # 9. Evidencia.
@@ -360,6 +402,13 @@ def compare_trail(
                 Measurement("longitud_no_coincidente_m", _rounded(uncovered_length), "m"),
             ]
         )
+    if strip is not None:
+        evidence.extend(
+            [
+                Measurement("margen_borde_m", _rounded(strip.margin_m), "m"),
+                Measurement("longitud_cubierta_por_franja_m", _rounded(strip.strip_length_m), "m"),
+            ]
+        )
 
     # 10. Confianza: baja estrictamente al crecer la tolerancia del par.
     precision_factor = CONFIDENCE_SCALE_M / (CONFIDENCE_SCALE_M + tolerance)
@@ -371,13 +420,129 @@ def compare_trail(
     return Discrepancy(
         kind=kind,
         zone=zone,
-        subject=subject.ref,
-        counterpart_source=counterpart_source,
+        subject=ctx.subject.ref,
+        counterpart_source=ctx.counterpart_source,
         counterpart_trails=implicated,
         confidence=_rounded(strength * precision_factor),
         evidence=tuple(evidence),
-        criterion=CRITERION,
+        criterion=criterion,
     )
+
+
+@dataclass(frozen=True)
+class TrailComparison:
+    """Un sujeto con el criterio actual y con el anterior (ADR 0101)."""
+
+    current: Discrepancy | None  # criterio CRITERION (@2)
+    previous: Discrepancy | None  # criterio PREVIOUS_CRITERION (@1), idéntico al de antes
+    # Bbox (EPSG:25830) de las piezas que pasan a cubiertas con @2; None si ninguna.
+    newly_covered_bbox: BBox | None = None
+    # Metros (pesos 0,5·L/n) que siguen sin cubrir con @2 pero que un camino SIN asfaltar
+    # recorre por dentro de la franja: solo se cuentan, nunca tapan el indicio (decisión del
+    # fundador en #542). 0 si no aplica.
+    unpaved_strip_m: float = 0.0
+
+
+def strip_cover_applies(subject: ComparableTrail, counterpart_source: SourceRef) -> bool:
+    """La regla de franja aplica a un sujeto polígono contra una fuente B de
+    `STRIP_COVER_COUNTERPARTS` (ADR 0101 §1)."""
+    return isinstance(subject.shape, Geometry) and (
+        counterpart_source.kind in STRIP_COVER_COUNTERPARTS
+    )
+
+
+def _samples_bbox(samples: Sequence[TrailSample], selected: Sequence[bool]) -> BBox | None:
+    xs: list[float] = []
+    ys: list[float] = []
+    for sample, flag in zip(samples, selected, strict=True):
+        if flag:
+            xs.extend((sample.start[0], sample.end[0]))
+            ys.extend((sample.start[1], sample.end[1]))
+    if not xs:
+        return None
+    return (min(xs), min(ys), max(xs), max(ys))
+
+
+def compare_trail_versions(
+    subject: ComparableTrail,
+    counterpart_source: SourceRef,
+    counterpart_trails: Sequence[ComparableTrail],
+) -> TrailComparison:
+    """El criterio actual (@2) y el anterior (@1) con las mismas distancias (ADR 0101 §4).
+
+    @1 = ADR 0025 tal cual. @2 = @1 más el cubrimiento por franja (`strip_cover`) de las
+    contrapartes `paved_road`, solo si `strip_cover_applies`. Si @1 no ve discrepancia, @2
+    tampoco (la cobertura solo crece) y no se calculan secciones."""
+    ctx = _context(subject, counterpart_source, counterpart_trails)
+    if ctx is None:
+        return TrailComparison(current=None, previous=None)
+    covered_v1 = [d <= ctx.tolerance for d in ctx.distances]
+    previous = _classify(ctx, covered_v1, PREVIOUS_CRITERION, None)
+    if previous is None:
+        return TrailComparison(current=None, previous=None)
+    if not isinstance(subject.shape, Geometry) or not strip_cover_applies(
+        subject, counterpart_source
+    ):
+        current = _classify(ctx, covered_v1, CRITERION, None)
+        return TrailComparison(current=current, previous=previous)
+
+    sections = strip_sections(subject.shape)
+    parts = [sample.part for sample in ctx.samples]
+    margin = strip_border_margin_m(counterpart_source.kind)
+    paved = [(i, c.shape) for i, c in enumerate(ctx.candidates) if c.paved_road]
+    unpaved = [(i, c.shape) for i, c in enumerate(ctx.candidates) if not c.paved_road]
+
+    strip: _StripExtra | None = None
+    covered_v2 = covered_v1
+    newly: BBox | None = None
+    if paved:
+        cover = strip_cover(sections, parts, paved, margin)
+        gained = [c and not v1 for c, v1 in zip(cover.covered, covered_v1, strict=True)]
+        if any(gained):
+            covered_v2 = [v1 or c for v1, c in zip(covered_v1, cover.covered, strict=True)]
+            strip = _StripExtra(
+                counterpart_indices=cover.counterpart_indices,
+                margin_m=margin,
+                strip_length_m=math.fsum(
+                    s.weight for s, g in zip(ctx.samples, gained, strict=True) if g
+                ),
+            )
+            newly = _samples_bbox(ctx.samples, gained)
+    current = _classify(ctx, covered_v2, CRITERION, strip)
+
+    unpaved_m = 0.0
+    if current is not None and unpaved:
+        dirt = strip_cover(sections, parts, unpaved, margin)
+        unpaved_m = math.fsum(
+            s.weight
+            for s, c, d in zip(ctx.samples, covered_v2, dirt.covered, strict=True)
+            if d and not c
+        )
+    return TrailComparison(
+        current=current,
+        previous=previous,
+        newly_covered_bbox=newly,
+        unpaved_strip_m=_rounded(unpaved_m),
+    )
+
+
+def compare_trail(
+    subject: ComparableTrail,
+    counterpart_source: SourceRef,
+    counterpart_trails: Sequence[ComparableTrail],
+) -> Discrepancy | None:
+    """¿Está el trazado `subject` (fuente A) en la fuente B? Compara en UN
+    sentido; recorrer los dos sentidos y todos los pares de fuentes es del
+    caso de uso (#15). Devuelve `None` si no hay discrepancia o si el
+    sujeto no tiene ningún trazado medible (geometría vacía).
+
+    Determinista: el resultado no depende del orden de `counterpart_trails`
+    (CA12). Lanza `NonMetricCrsError` si algún trazado no está en
+    EPSG:25830 y `ValueError` si alguna contraparte no es de
+    `counterpart_source`. Algoritmo en ADR 0025 y en la historia #14 (§1c), con el
+    cubrimiento por franja del ADR 0101: es `compare_trail_versions(...).current`.
+    """
+    return compare_trail_versions(subject, counterpart_source, counterpart_trails).current
 
 
 DESCRIPTION_TEMPLATES: Mapping[DiscrepancyKind, str] = MappingProxyType(

@@ -4,7 +4,8 @@ Lee `<directorio>/<ine>.geojson` (el interno o el publicable de #32), lo valida 
 pydantic y reconstruye exactamente el `MunicipalDiscrepancyReport` que lo escribió:
 escribir, leer y volver a escribir da los mismos bytes. Sin fichero:
 `DiscrepancyReportUnavailableError`. Fichero ilegible, con otro formato (también
-uno escrito antes de #94) o incoherente: `DiscrepancyFileFormatError`.
+uno escrito antes de #94 o con un criterio distinto del actual, como los `@1` anteriores
+a #542) o incoherente: `DiscrepancyFileFormatError`.
 """
 
 import json
@@ -14,6 +15,8 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from parcel_intel.adapters.discrepancy_files.models import (
+    AppearedRowModel,
+    CriterionChangeModel,
     DiscrepancyFileModel,
     FeatureModel,
     GeometryModel,
@@ -29,7 +32,11 @@ from parcel_intel.domain.discrepancy import (
     TrailRef,
 )
 from parcel_intel.domain.discrepancy_criterion import CriterionRef
+from parcel_intel.domain.discrepancy_detection import criterion_label
 from parcel_intel.domain.discrepancy_report import (
+    CriterionAppearedRow,
+    CriterionChange,
+    CriterionChangeRow,
     DiscrepancyRecord,
     LayerStatus,
     LayerSummary,
@@ -124,6 +131,38 @@ def _record(feature: FeatureModel) -> DiscrepancyRecord:
         discrepancy=discrepancy,
         trails=tuple(_evidence(trail) for trail in props.trazados),
         zone_redacted=props.zona_omitida_por_licencia,
+        predecessor_public_id=props.predecesor,
+    )
+
+
+def _appeared(row: AppearedRowModel) -> CriterionAppearedRow:
+    return CriterionAppearedRow(row.fuente_a, row.fuente_b, row.tipo, row.indicios, row.metros)
+
+
+def _criterion_change(model: CriterionChangeModel | None) -> CriterionChange | None:
+    if model is None:
+        return None
+    return CriterionChange(
+        previous_criterion=model.criterio_anterior,
+        rows=tuple(
+            CriterionChangeRow(
+                source_a=row.fuente_a,
+                source_b=row.fuente_b,
+                previous_kind=row.tipo_anterior,
+                previous_count=row.anteriores,
+                unchanged=row.sin_cambios,
+                kind_changed=row.cambian_tipo,
+                zone_changed=row.cambian_zona,
+                confidence_changed=row.cambian_confianza,
+                other_changed=row.cambian_otros,
+                disappeared=row.desaparecen,
+                disappeared_m=row.metros_desaparecen,
+                lost_m=row.metros_perdidos,
+            )
+            for row in model.filas
+        ),
+        appeared=tuple(_appeared(row) for row in model.aparecen),
+        unpaved_inside=tuple(_appeared(row) for row in model.camino_sin_asfaltar_en_franja),
     )
 
 
@@ -173,6 +212,14 @@ def read_report(path: Path) -> MunicipalDiscrepancyReport:
         raise DiscrepancyFileFormatError(
             path, f"CRS {model.crs.properties.name!r}; solo se admite EPSG:25830"
         )
+    expected = criterion_label()
+    if model.properties.criterio != expected or any(
+        feature.properties.criterio != expected for feature in model.features
+    ):
+        raise DiscrepancyFileFormatError(
+            path,
+            f"criterio distinto de {expected} (historia #542, ADR 0101); {_REGENERATE}",
+        )
     records: list[DiscrepancyRecord] = []
     for feature in model.features:
         try:
@@ -187,4 +234,5 @@ def read_report(path: Path) -> MunicipalDiscrepancyReport:
         records=tuple(records),
         redacted=props.publicable,
         municipality_name=props.nombre_municipio,
+        criterion_change=_criterion_change(props.cambio_criterio),
     )

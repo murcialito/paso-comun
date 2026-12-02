@@ -1,5 +1,6 @@
 import argparse
 import json
+import math
 import os
 import sys
 import time
@@ -339,7 +340,8 @@ from parcel_intel.domain.disappearance import (
     vintage_label,
 )
 from parcel_intel.domain.discrepancy import DiscrepancyKind
-from parcel_intel.domain.discrepancy_report import LayerStatus
+from parcel_intel.domain.discrepancy_detection import criterion_label
+from parcel_intel.domain.discrepancy_report import CriterionChange, LayerStatus
 from parcel_intel.domain.geometry import BBox, outward_integer_bbox, shape_bbox
 from parcel_intel.domain.georeferencing import (
     ControlPointSet,
@@ -1464,7 +1466,31 @@ def _discrepancias(args: argparse.Namespace) -> int:
             f"capas ausentes: {', '.join(absent) or 'ninguna'}; "
             f"{time.monotonic() - started:.1f} s -> {args.salida}"
         )
+        change = report.criterion_change
+        if change is not None:
+            print("  " + criterion_change_line(change))
     return 1 if failed else 0
+
+
+def criterion_change_line(change: CriterionChange) -> str:
+    """Resumen del bloque `cambio_criterio` (historia #542, ADR 0101), sin ids."""
+    unchanged = sum(row.unchanged for row in change.rows)
+    changed = sum(
+        row.kind_changed + row.zone_changed + row.confidence_changed + row.other_changed
+        for row in change.rows
+    )
+    gone = sum(row.disappeared for row in change.rows)
+    gone_m = math.fsum(row.disappeared_m for row in change.rows)
+    new = sum(row.count for row in change.appeared)
+    new_m = math.fsum(row.metres for row in change.appeared)
+    dirt = sum(row.count for row in change.unpaved_inside)
+    dirt_m = math.fsum(row.metres for row in change.unpaved_inside)
+    return (
+        f"cambio de criterio {change.previous_criterion} → {criterion_label()}: "
+        f"{unchanged} sin cambios, {changed} cambian, {gone} desaparecen ({gone_m:.0f} m), "
+        f"{new} aparecen ({new_m:.0f} m); {dirt} con camino sin asfaltar dentro de la "
+        f"franja ({dirt_m:.0f} m, se mantienen)"
+    )
 
 
 class _CachedZones:
