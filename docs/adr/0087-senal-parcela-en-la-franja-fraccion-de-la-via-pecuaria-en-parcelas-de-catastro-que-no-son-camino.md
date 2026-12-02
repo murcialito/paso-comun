@@ -66,6 +66,26 @@ propia. Las parcelas de Catastro son de licencia INSPIRE: uso interno. El domini
 
 La confianza es una banda de fracción, no una probabilidad validada.
 
+### Calibración (historia #444)
+
+`calibrar-parcela-franja` mide la señal sin cambiarla: imprime por municipio los histogramas
+por décimas de la fracción en parcela que no es camino, del núcleo y de las otras tres
+fracciones (camino, parcela «otra», sin parcela), con los recuentos de indicio, sin indicio,
+`no_evaluable` y `sin_datos`; y evalúa con el arnés de #110 (`MATCH_CRITERION_V1`: 30 m, 0,5) el
+pseudo-eje de cada pieza con indicio como línea candidata, con método propio
+`parcela_en_franja@1` y escribiendo en `data/derived/validacion/parcela_franja.json` (nunca en
+`medicion.json`, que lee `publicar-candidatos`). Una pieza `sin_datos` o `no_evaluable` no es
+candidata y no entra en el denominador de la precisión. La precisión es cota inferior.
+
+Valores elegidos hasta que haya números reales: umbral 0,15, banda de tolerancia 3 m, confianza
+media 0,30 y alta 0,50, área mínima 500 m². **Son valores iniciales no validados**: los datos que
+los justificarían salen del Catastro real de Colmenar (15 tramos y conjunto congelado), que un
+runner de Actions no puede descargar (CA6, `pendiente-local`). Cuando el fundador pase la
+medición en local y pegue los informes en la issue, se anotan aquí los números y, si cambian los
+umbrales, se sube el método a `parcela_en_franja@2` con su ADR. Se piden al fundador en la
+issue #444 la validación del umbral, la banda y la confianza, y la decisión sobre
+`fraccion_parcela_otra` (suelo urbano).
+
 ### Oráculo (cálculo a mano)
 
 Franja = rectángulo x ∈ [0, 500], y ∈ [0, 20] (área 10 000 m²); parcelas que se salen de la

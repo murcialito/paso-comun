@@ -1610,3 +1610,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: un criterio `[pendiente-local]` que solo se puede probar **después** de encender en una PR posterior no lleva la etiqueta `pendiente-local` en la PR de la historia (Fusionar no la fusionaría nunca). El test va con `integration` y `fuera_de_ci`, comprueba la sección del runbook y se salta mientras su registro esté vacío, como #369 CA13.
   - **Aplica a**: implementación | arquitecto.
+
+## [2026-12-01] Historia #444 — Calibrar y medir la señal «parcela en la franja»
+
+- **Lección**: nunca ejecutes `ruff format .` sobre todo el repositorio: reformatea decenas de ficheros ajenos (66 en #444) y ensucia la PR. Formatea solo los ficheros que tocas (`ruff format <ficheros>`); el check de CI es `ruff check`.
+  - **Aplica a**: implementación.
+- **Lección**: el informe de una medición nueva va a su propio fichero (`parcela_franja.json`), nunca a `medicion.json`: `publicar-candidatos` lo lee y exige que mida exactamente el método de los candidatos. Para reutilizar el arnés de `medir-candidatos` se extrajo la carga del conjunto (`_load_validation_set`) y se reutiliza `build_measurement_report`, sin duplicar la congelación.
+  - **Aplica a**: implementación | arquitecto.

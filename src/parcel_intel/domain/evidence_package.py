@@ -1052,3 +1052,72 @@ def package_document_problems(
     if document.get("esquema") != expected:
         found.append("esquema: no es el esquema esperado")
     return tuple(found)
+
+
+DEPLOYMENT_MAX_FILE_BYTES: Final = 25 * 1024 * 1024
+"""Tope de un fichero de activos de Workers Free (25 MiB; ADR 0078, historia #436)."""
+
+DEPLOYMENT_MAX_FILES: Final = 20_000
+"""Tope de ficheros por versión de Workers Free (ADR 0078, historia #436)."""
+
+INDEX_FILE_NAME: Final = "indice.json"
+
+
+def index_package_problems(
+    index: Mapping[str, object], packages: Mapping[str, Mapping[str, object] | None]
+) -> tuple[str, ...]:
+    """Casa el índice de un municipio con sus paquetes (historia #436, ADR 0078 §6).
+
+    `packages` trae, por nombre de fichero, el documento ya leído de cada fichero del
+    directorio salvo `indice.json` (`None` si no era un JSON legible). Comprueba que cada
+    `fichero` del índice existe, que no sobra ninguno y que `candidate_id`, `municipio` y
+    `candidate_sha256` casan con los del paquete. Cada problema es `"<fichero>: <ruta>:
+    <motivo>"`, sin repetir ningún valor. Vacío = casan."""
+    problems: list[str] = []
+    entries = index.get("candidatos")
+    if not isinstance(entries, list):
+        return (f"{INDEX_FILE_NAME}: candidatos: debe ser una lista",)
+    listed: set[str] = set()
+    for position, entry in enumerate(entries):
+        where = f"{INDEX_FILE_NAME}: candidatos[{position}]"
+        if not isinstance(entry, dict):
+            problems.append(f"{where}: debe ser un objeto")
+            continue
+        name = entry.get("fichero")
+        if not isinstance(name, str):
+            problems.append(f"{where}.fichero: debe ser una cadena")
+            continue
+        if name in listed:
+            problems.append(f"{where}.fichero: repetido en el índice")
+        listed.add(name)
+        if name not in packages:
+            problems.append(f"{where}.fichero: el fichero no existe")
+            continue
+        document = packages[name]
+        if document is None:
+            problems.append(f"{name}: no es un JSON legible")
+            continue
+        if entry.get("candidate_id") != document.get("candidate_id"):
+            problems.append(f"{name}: candidate_id: no casa con el del índice")
+        if name != f"{entry.get('candidate_id')}.json":
+            problems.append(f"{where}.fichero: no corresponde a su candidate_id")
+        if index.get("municipio") != document.get("municipio"):
+            problems.append(f"{name}: municipio: no casa con el del índice")
+        if entry.get("candidate_sha256") != document.get("candidate_sha256"):
+            problems.append(f"{name}: candidate_sha256: no casa con el del índice")
+    problems += [f"{name}: sobra: no está en el índice" for name in sorted(set(packages) - listed)]
+    return tuple(problems)
+
+
+def deployment_limit_problems(sizes: Mapping[str, int]) -> tuple[str, ...]:
+    """Límites de Workers Free sobre `{ruta: bytes}` del directorio de despliegue (CA5)."""
+    problems = [
+        f"{path}: pesa {size} bytes, por encima de {DEPLOYMENT_MAX_FILE_BYTES}"
+        for path, size in sorted(sizes.items())
+        if size > DEPLOYMENT_MAX_FILE_BYTES
+    ]
+    if len(sizes) > DEPLOYMENT_MAX_FILES:
+        problems.append(
+            f"el despliegue tiene {len(sizes)} ficheros, por encima de {DEPLOYMENT_MAX_FILES}"
+        )
+    return tuple(problems)
