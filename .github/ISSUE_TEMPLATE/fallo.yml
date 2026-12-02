@@ -1,0 +1,35 @@
+name: Fallo en el visor
+description: Algo no funciona o se ve mal en pasocomun.org.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. Esta issue es **pública**: no pongas nombres, direcciones ni nada que identifique a una persona o una finca.
+        Si lo que quieres es corregir un indicio, no uses este formulario: escribe a contacto@pasocomun.org con el identificador del tramo.
+  - type: textarea
+    id: que-hacias
+    attributes:
+      label: Qué hacías
+      description: Pasos para llegar al fallo. Si puedes, pega el enlace de la página (incluye el municipio y el tramo).
+      placeholder: "1. Abro https://pasocomun.org/?municipio=28170\n2. Pulso en…"
+    validations:
+      required: true
+  - type: textarea
+    id: que-esperabas
+    attributes:
+      label: Qué esperabas que pasara
+    validations:
+      required: true
+  - type: textarea
+    id: que-paso
+    attributes:
+      label: Qué pasó
+      description: Una captura ayuda, siempre que no muestre datos personales.
+    validations:
+      required: true
+  - type: input
+    id: dispositivo
+    attributes:
+      label: Móvil u ordenador y navegador
+      placeholder: "Ej.: iPhone 13, Safari"
