@@ -1,4 +1,4 @@
-"""Lector del informe INTERNO de tramos de indicio de un municipio (historia #459, ADR 0096).
+"""Lector del informe INTERNO de tramos de indicio de un municipio (historia #459, ADR 0097).
 
 Lee `<directorio>/<ine>.json`, el fichero que escribe `JsonIndicioStretchWriter` (#458), lo
 valida con pydantic en el borde (`extra="forbid"`: lista blanca = la del escritor; motivos y

@@ -5,7 +5,7 @@ todas las ventanas y franjas del manifiesto de #314, como un tramo a verificar (
 sino UNA ventana y DOS épocas: la franja `1956-1957` (AMS) y la `reciente` (PNOA 2023), con
 un aviso aprobado por el fundador (#447) y protegido por su huella.
 
-Selección (criterio `ventana_antes_ahora v2`, historia #459, ADR 0096): una ventana por
+Selección (criterio `ventana_antes_ahora v2`, historia #459, ADR 0097): una ventana por
 tramo publicado; entre las ventanas que contienen el tramo, la de mayor longitud del tramo
 dentro de ella entre las que tienen las dos épocas; si ninguna las tiene, la de mayor
 longitud con lo que haya, y las franjas que faltan se declaran «sin cobertura de ese
@@ -50,7 +50,7 @@ from parcel_intel.domain.published_comparison import (
 )
 
 INDICIO_IMAGES_SELECTION: Final = CriterionRef("ventana_antes_ahora", 2)
-"""v2 (historia #459, ADR 0096): la ventana se elige por tramo publicado, no por indicio."""
+"""v2 (historia #459, ADR 0097): la ventana se elige por tramo publicado, no por indicio."""
 INDICIO_IMAGE_SLOTS: Final[tuple[str, str]] = ("1956-1957", "reciente")
 """Nombres de franjas de `COMPARISON_SLOTS`, en su orden (un test lo comprueba)."""
 

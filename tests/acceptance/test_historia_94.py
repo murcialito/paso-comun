@@ -80,7 +80,7 @@ FEATURE_KEYS = {
     "convergencia",  # #316: la lista blanca solo crece en la tabla de convergencia
     "estado_juridico",  # #399: y en el estado jurídico de la vía pecuaria (ADR 0088)
     "imagenes_comparacion",  # #456: y en las imágenes «antes y ahora» (ADR 0092)
-    "indicio",  # #459: id público del indicio (ADR 0096)
+    "indicio",  # #459: id público del indicio (ADR 0097)
     "ids_anteriores",  # #459: ids antiguos que resuelven a esta feature
     "tramo",  # #459: el tramo sobre el eje de la vía, o sin eje y su motivo
 }

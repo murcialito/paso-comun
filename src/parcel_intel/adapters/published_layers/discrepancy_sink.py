@@ -9,7 +9,7 @@ convergencia de fuentes (`convergencia`, #316), sus imágenes «antes y ahora»
 con la forma de los tramos a verificar y «Imagen no disponible» si no hay ventana; con su
 bloque `comparacion` en la colección y `imagenes_comparacion` en el `.procedencia.json`) y,
 si toca vías pecuarias, su estado jurídico (`estado_juridico`, #399; con su bloque en el
-`.procedencia.json`). Desde #459 (ADR 0096) una feature es un tramo del indicio sobre el eje de su
+`.procedencia.json`). Desde #459 (ADR 0097) una feature es un tramo del indicio sobre el eje de su
 vía (o, sin eje, el indicio entero) con `indicio`, `ids_anteriores` y `tramo` (lista cerrada por
 `estado`); la colección lleva `formato` y el `.procedencia.json` el bloque `tramos` (sin ids).
 Ninguna imagen se aloja en el sitio: son enlaces al WMS. Sin
@@ -191,7 +191,7 @@ STRETCHES_SIDECAR_KEYS = (
     "muy_cortos",
     "ids_anteriores",
 )
-"""Listas cerradas de `tramo` (por `estado`) y del bloque `tramos` (ADR 0096 §2 y §10)."""
+"""Listas cerradas de `tramo` (por `estado`) y del bloque `tramos` (ADR 0097 §2 y §10)."""
 THRESHOLDS_NOTE = "valores iniciales no validados"
 
 

@@ -41,7 +41,7 @@ ALLOWED_PROPERTIES: Mapping[KitLayerId, frozenset[str]] = MappingProxyType(
         "camino_actual": frozenset({"nombre", "tipo", "fecha_dato", "procedencia"}),
         # `convergencia` (#315, ADR 0057 §8), `estado_juridico` (#399, ADR 0088) e
         # `imagenes_comparacion` (#456, ADR 0092) se admiten y no se exportan; también
-        # `indicio`, `ids_anteriores` y `tramo` (#459, ADR 0096).
+        # `indicio`, `ids_anteriores` y `tramo` (#459, ADR 0097).
         "discrepancias": _CARD_PROPERTIES
         | {
             "criterio",

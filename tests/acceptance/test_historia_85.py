@@ -409,7 +409,7 @@ _INDICIO_PROPS = {
     "convergencia",  # #316: tabla de convergencia; nada más nuevo (CA13)
     "estado_juridico",  # #399 (ADR 0088): estado jurídico de la vía pecuaria, si la toca
     "imagenes_comparacion",  # #456 (ADR 0092): una ventana «antes y ahora» con su aviso
-    "indicio",  # #459 (ADR 0096): id público del indicio
+    "indicio",  # #459 (ADR 0097): id público del indicio
     "ids_anteriores",  # #459: ids antiguos que resuelven a esta feature
     "tramo",  # #459: tramo sobre el eje de la vía, o sin eje con su motivo
 }

@@ -90,7 +90,7 @@ INTERNAL_MISMATCH = (
 )
 NO_CONVERGENCE_TABLE = "sin tabla de convergencia"
 NO_INDICIO_IMAGES = "sin imágenes de comparación"
-# Motivos fijos de #459 (ADR 0096), tras «tramos de indicio: »; ninguno lleva un id.
+# Motivos fijos de #459 (ADR 0097), tras «tramos de indicio: »; ninguno lleva un id.
 NO_INDICIO_STRETCHES = "indicio sin tramos en el fichero; vuelve a ejecutar tramos-indicio"
 DUPLICATE_FEATURE_ID = "id de tramo repetido en el fichero"
 FEATURE_ID_IN_PREVIOUS = "un id de tramo está en los ids anteriores de otro"
@@ -109,7 +109,7 @@ class NotPublishableReportError(ValueError):
 @dataclass(frozen=True)
 class PublishedDiscrepancy:
     """Una feature del fichero publicado: un tramo de un indicio con eje o, sin eje, el
-    indicio entero (#459, ADR 0096)."""
+    indicio entero (#459, ADR 0097)."""
 
     public_id: str  # id de la feature: el de tramo o, sin eje, el del indicio
     indicio_id: str  # id público del indicio (ADR 0044 §3)
@@ -340,7 +340,7 @@ def _indicio_items(
     convergence: PublishedConvergence,
     legal_status: tuple[PublishedLegalStatus, ...],
 ) -> list[PublishedDiscrepancy]:
-    """Features de un indicio: una por tramo o, sin eje, una con su zona (ADR 0096 §1).
+    """Features de un indicio: una por tramo o, sin eje, una con su zona (ADR 0097 §1).
     Ficha, tabla y estado jurídico son los del indicio, iguales en cada tramo (CA6)."""
     discrepancy = record.discrepancy
     provenance = discrepancy.subject.source.provenance
@@ -397,7 +397,7 @@ def _stretch_key(item: PublishedDiscrepancy) -> tuple[str, int, int, str]:
 
 
 def _check_feature_ids(items: list[PublishedDiscrepancy]) -> None:
-    """Ids de feature únicos y ninguno en los `previous_ids` de otra (ADR 0096 §5)."""
+    """Ids de feature únicos y ninguno en los `previous_ids` de otra (ADR 0097 §5)."""
     ids = [item.public_id for item in items]
     if len(set(ids)) != len(ids):
         raise StretchNotPublishableError(DUPLICATE_FEATURE_ID)
@@ -441,7 +441,7 @@ def build_discrepancy_layer(
     se calculan una vez por indicio y se copian a cada uno de sus tramos.
 
     Orden: primero los tramos por (vía, km inicio, km fin, id); después los indicios sin eje
-    en el orden canónico (ADR 0096 §6).
+    en el orden canónico (ADR 0097 §6).
 
     Lanza `NotPublishableReportError` si el informe no es la variante publicable, si le falta
     el nombre del municipio, si un registro no redactado tiene una fuente A no redistribuible

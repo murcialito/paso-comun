@@ -1,0 +1,101 @@
+"""Lector del informe interno de tramos de indicio (historia #459, ADR 0097)."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from parcel_intel.adapters.indicio_stretch_files.json_reader import (
+    JsonIndicioStretchReader,
+    parse_stretch_file,
+)
+from parcel_intel.adapters.indicio_stretch_files.json_writer import (
+    JsonIndicioStretchWriter,
+    report_to_json_text,
+)
+from parcel_intel.domain import indicio_stretches as st
+from parcel_intel.domain.strip_axis import AXIS_METHOD
+from parcel_intel.ports.errors import IndicioStretchFileUnreadableError
+from tests.adapters.indicio_stretch_files.test_json_writer import report
+
+
+def _close(a: tuple[tuple[float, float], ...], b: tuple[tuple[float, float], ...]) -> bool:
+    return len(a) == len(b) and all(
+        abs(xa - xb) <= 0.01 and abs(ya - yb) <= 0.01
+        for (xa, ya), (xb, yb) in zip(a, b, strict=True)
+    )
+
+
+def test_ida_y_vuelta_con_el_escritor(tmp_path: Path) -> None:
+    original = report()
+    JsonIndicioStretchWriter(tmp_path).write(original)
+    read = JsonIndicioStretchReader(tmp_path).get_stretches("28043")
+    assert read is not None
+    assert read.municipality_code == "28043"
+    assert read.discrepancy_criterion_id == "discrepancia_trazados@1"
+    assert (read.method, read.axis_method) == (st.STRETCH_METHOD, AXIS_METHOD)
+    assert dict(read.thresholds) == st.stretch_thresholds()
+    assert len(read.indicios) == len(original.indicios)
+    for got, want in zip(read.indicios, original.indicios, strict=True):
+        assert (got.record_id, got.kind, got.counterpart_source) == (
+            want.record_id,
+            want.kind,
+            want.counterpart_source,
+        )
+        assert (got.route_id, got.no_axis_reason, got.no_axis_detail) == (
+            want.route_id,
+            want.no_axis_reason,
+            want.no_axis_detail,
+        )
+        assert [p.piece_index for p in got.pieces] == [p.piece_index for p in want.pieces]
+        assert [(p.stretch_id, p.other_stretch_ids, p.reason) for p in got.pieces] == [
+            (p.stretch_id, p.other_stretch_ids, p.reason) for p in want.pieces
+        ]
+        assert len(got.stretches) == len(want.stretches)
+        for gs, ws in zip(got.stretches, want.stretches, strict=True):
+            assert gs.stretch_id == ws.stretch_id and gs.too_short == ws.too_short
+            assert abs(gs.km_start - ws.km_start) <= 0.01
+            assert abs(gs.km_end - ws.km_end) <= 0.01
+            assert gs.route_municipalities == ws.route_municipalities
+            assert _close(gs.line, ws.line)
+    # Lo leído pasa la comprobación de coherencia con su propio informe.
+    st.check_stretch_file(
+        read,
+        "28043",
+        "discrepancia_trazados@1",
+        [(i.record_id, i.kind, i.counterpart_source, len(i.pieces)) for i in original.indicios],
+    )
+
+
+def test_sin_fichero_es_none(tmp_path: Path) -> None:
+    assert JsonIndicioStretchReader(tmp_path).get_stretches("28043") is None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "no es json",
+        "[]",
+        json.dumps({"municipio": "28043"}),
+    ],
+)
+def test_fichero_ilegible_lanza_sin_ruta_ni_valores(tmp_path: Path, text: str) -> None:
+    (tmp_path / "28043.json").write_text(text, "utf-8")
+    with pytest.raises(IndicioStretchFileUnreadableError) as error:
+        JsonIndicioStretchReader(tmp_path).get_stretches("28043")
+    assert str(tmp_path) not in str(error.value)
+
+
+def test_clave_fuera_de_la_lista_blanca_no_se_lee() -> None:
+    document = json.loads(report_to_json_text(report()))
+    document["indicios"][0]["titular"] = "x"
+    with pytest.raises(IndicioStretchFileUnreadableError) as error:
+        parse_stretch_file(json.dumps(document), "28043")
+    assert "titular" not in str(error.value)
+
+
+def test_motivo_fuera_de_la_lista_cerrada_no_se_lee() -> None:
+    document = json.loads(report_to_json_text(report()))
+    document["indicios"][1]["motivo"] = "inventado"
+    with pytest.raises(IndicioStretchFileUnreadableError):
+        parse_stretch_file(json.dumps(document), "28043")

@@ -346,7 +346,7 @@ def compute_stretches(
     )
 
 
-# --- Lectura del fichero de tramos por `publicar-discrepancias` (historia #459, ADR 0096) ---
+# --- Lectura del fichero de tramos por `publicar-discrepancias` (historia #459, ADR 0097) ---
 
 STRETCH_FILE_MISSING = "sin fichero de tramos; ejecuta tramos-indicio"
 STRETCH_FILE_INVALID = "fichero de tramos no válido; vuelve a ejecutar tramos-indicio"
@@ -373,7 +373,7 @@ _PIECE_REASONS: frozenset[str] = frozenset(
 
 def stretch_thresholds() -> dict[str, float]:
     """Umbrales de #458 con las claves del fichero interno (`umbrales`, sin la nota). Un
-    fichero con otros valores es de otro método (ADR 0096 §8)."""
+    fichero con otros valores es de otro método (ADR 0097 §8)."""
     return {
         "paso_densificado_m": AXIS_DENSIFY_STEP_M,
         "factor_espolon": AXIS_SPUR_FACTOR,

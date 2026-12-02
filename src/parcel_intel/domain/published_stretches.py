@@ -1,4 +1,4 @@
-"""Tramos publicados de un indicio sobre el eje de su vía (historia #459, ADR 0096).
+"""Tramos publicados de un indicio sobre el eje de su vía (historia #459, ADR 0097).
 
 Un indicio con eje (#458, ADR 0091) se publica como una feature por tramo: km en metros
 enteros, rótulo aprobado por el fundador y un id público de tramo que solo usa datos ya

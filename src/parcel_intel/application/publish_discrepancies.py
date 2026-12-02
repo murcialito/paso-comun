@@ -15,7 +15,7 @@ publicable), el manifiesto de imágenes de los indicios (#314), las capas deriva
 capa de piezas de vías pecuarias y el dato curado de su estado jurídico (#399, ADR 0088).
 Las imágenes «antes y ahora» de cada indicio (#456, ADR 0092) salen del MISMO manifiesto,
 leído otra vez tras la tabla para no cambiar sus mensajes.
-Los tramos de cada indicio sobre el eje de su vía (#459, ADR 0096) salen del fichero INTERNO
+Los tramos de cada indicio sobre el eje de su vía (#459, ADR 0097) salen del fichero INTERNO
 de `tramos-indicio` (#458), que se lee y se casa con el informe interno justo después de él.
 Orden de los fallos: #94 → interno → tramos → tabla → imágenes → estado jurídico.
 

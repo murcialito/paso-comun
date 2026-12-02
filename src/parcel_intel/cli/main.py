@@ -3256,7 +3256,7 @@ def build_publish_discrepancies_use_case(
     `output_dir` (normalmente `site/datos`). Sin red ni LLM. Un solo lector del manifiesto
     para la tabla y para las imágenes «antes y ahora» de cada indicio (#456, ADR 0092). Los
     tramos de cada indicio salen del fichero INTERNO de `tramos-indicio` en `stretches_dir`
-    (#459, ADR 0096)."""
+    (#459, ADR 0097)."""
     comparisons = JsonComparisonManifestReader(comparison_dir)
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),

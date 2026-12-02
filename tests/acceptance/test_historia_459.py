@@ -1,4 +1,4 @@
-"""Historia #459: indicios publicados por tramos sobre el eje de la vía (ADR 0096).
+"""Historia #459: indicios publicados por tramos sobre el eje de la vía (ADR 0097).
 
 Escenario principal (productor → consumidor, lección de #160): el de #458
 (`tests/fixtures/tramos_indicio/escenario.py`): las 7 respuestas REALES de la IDEM llenan la
@@ -756,7 +756,7 @@ def test_ca10_pasada_real_del_ambito(tmp_path: Path, capsys: pytest.CaptureFixtu
 
     En local (pendiente-local), tras `tramos-indicio --ambito` e `imagenes-comparacion-indicios
     --ambito` sobre `data/`: `uv run pytest -m "acceptance and integration"
-    tests/acceptance/test_historia_459.py -k ca10 -s`; se anota la salida en el ADR 0096 y en
+    tests/acceptance/test_historia_459.py -k ca10 -s`; se anota la salida en el ADR 0097 y en
     REGISTRY.md («Indicios por tramos»)."""
     data = ROOT / "data" / "derived"
     if not (data / "tramos_indicio" / "interno" / f"{INE}.json").exists():
