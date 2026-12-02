@@ -22,9 +22,12 @@ devolver_a_la_cola() {
 
 case "$causa" in
   cuota)
-    devolver_a_la_cola
-    gh issue comment "$HISTORIA" -R "$REPO" --body "Sin cuota de Claude: el agente no pudo trabajar ($RUN_URL). La historia vuelve a la cola sin contar como fallo y sin cambiar de talla. He desactivado el workflow Desarrollar para que el cron no gaste más intentos. @$OWNER, cuando vuelva la cuota, reactívalo con \`gh workflow enable desarrollar.yml -R $REPO\` (o desde Actions → Desarrollar → Enable workflow)." >/dev/null
+    # Primero se desactiva Desarrollar: es lo que evita gastar más intentos. Lo demás no debe abortar
+    # el script (set -e), o el workflow lo contaría como fallo del agente (revisión de #543).
     gh workflow disable desarrollar.yml -R "$REPO" || echo "No se pudo desactivar Desarrollar." >&2
+    devolver_a_la_cola || echo "No se pudo devolver #$HISTORIA a la cola." >&2
+    gh issue comment "$HISTORIA" -R "$REPO" --body "Sin cuota de Claude: el agente no pudo trabajar ($RUN_URL). La historia vuelve a la cola sin contar como fallo y sin cambiar de talla. He desactivado el workflow Desarrollar para que el cron no gaste más intentos. @$OWNER, cuando vuelva la cuota, reactívalo con \`gh workflow enable desarrollar.yml -R $REPO\` (o desde Actions → Desarrollar → Enable workflow)." >/dev/null \
+      || echo "No se pudo comentar en #$HISTORIA." >&2
     exit 0
     ;;
   transitorio)
