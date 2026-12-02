@@ -22,8 +22,12 @@ ningún valor real (ni correos, ni el AUD, ni claves).
 1. En el panel de Cloudflare, activar **Zero Trust Free** y elegir el nombre de equipo
    (`<equipo>`; da la URL `https://<equipo>.cloudflareaccess.com`). Pide datos de pago, pero el
    plan Free no cobra.
-2. Comprobar que el **OTP por correo** (código de un solo uso) está disponible en Free y anotarlo
-   en el §10 (punto «No verificado» del ADR 0078).
+2. Añadir el **OTP por correo** (código de un solo uso). En las organizaciones nuevas **no viene
+   activado**: **Zero Trust → Integrations → Identity providers → Add new identity provider →
+   One-time PIN**. Disponible en Free (comprobado el 2026-12-02, §10).
+   - El código caduca a los 10 minutos.
+   - Cloudflare solo lo envía a correos que permite la política de Access.
+   - El remitente es `notify.cloudflare.com`.
 3. Iniciar sesión: `npx wrangler@4.169.1 login`.
 4. Crear el bucket de decisiones con jurisdicción UE (no se puede cambiar después):
 
@@ -50,36 +54,95 @@ ADR 0078.
 
 ## 4. Aplicación de Access
 
-1. En Zero Trust, **Access > Applications > Add an application**, tipo *self-hosted*, sobre
-   `paso-comun-revision.<subdominio>.workers.dev`.
-2. Sesión de **24 h**.
-3. Método de entrada: **OTP por correo** (ni GitHub, ni Google, salvo que una persona lo pida).
-4. Política *Allow* con **correos concretos**: ni dominios, ni *everyone*, ni grupos.
-5. Copiar el **AUD** de la aplicación (se usa en el §5; no se escribe en ningún fichero).
-6. Comprobar que, sin sesión, la URL lleva al login de Access. Anotarlo en el §10.
+Un dominio `workers.dev` no aparece en el desplegable *Domain* de una aplicación *self-hosted*,
+porque ese desplegable solo lista las zonas de la cuenta. Por eso la aplicación se crea desde el
+propio Worker y después se ajusta en Zero Trust (comprobado el 2026-12-02).
+
+1. **Workers & Pages → paso-comun-revision → Access → Protect this Worker behind Access**:
+   - alcance **All traffic**, nunca *Previews only*;
+   - política *Cloudflare account*, solo de momento;
+   - **Apply Access**.
+
+   Si se aplicó *Previews only*, el alcance no se puede cambiar: hay que desactivar la regla en
+   esa misma pestaña y volver a crearla.
+2. Comprobar que, sin sesión, la URL lleva al login de Access. Anotarlo en el §10:
+
+   ```bash
+   curl -sI https://paso-comun-revision.<subdominio>.workers.dev/ | grep -i -E '^HTTP|^location'
+   ```
+
+   Debe dar `302` a `https://<equipo>.cloudflareaccess.com/...`. Si sigue dando `403` sin
+   `location`, Access no protege todo el tráfico: repetir el paso 1.
+3. **Zero Trust → Access controls → Applications → Edit** sobre la aplicación del Worker:
+   - **Política:** *Allow* con **correos concretos** (*Include → Emails*): ni dominios, ni
+     *everyone*, ni grupos. La de *Cloudflare account* se desvincula de esta aplicación, sin
+     borrarla, porque puede protegerse con ella la vista previa.
+   - **Método de entrada:** solo **OTP por correo** (ni GitHub, ni Google, salvo que una
+     persona lo pida).
+   - **Sesión:** **24 h**.
+   - **AUD:** en **Additional settings → Application Audience (AUD) Tag**. Se usa en el §5 y no se
+     escribe en ningún fichero. Es el mismo valor que lleva el parámetro `kid` de la redirección
+     del paso 2.
 
 ## 5. Secretos
 
-```bash
-npx wrangler@4.169.1 secret put ACCESS_EQUIPO
-npx wrangler@4.169.1 secret put ACCESS_AUD
-npx wrangler@4.169.1 secret put REVISORAS
-```
+**Los secretos se suben siempre con `printf '%s' … |`, nunca pegándolos en el prompt
+interactivo de `secret put`.** Al pegar se puede colar un salto de línea o un espacio. El Worker
+no recorta nada, así que un `ACCESS_EQUIPO` con un salto de línea deja fuera a todo el mundo con
+un `403` que no dice por qué (pasó el 2026-12-02).
 
-- `ACCESS_EQUIPO`: solo el nombre del equipo (`<equipo>`, minúsculas, cifras y guiones).
-- `ACCESS_AUD`: el AUD copiado en el §4.
-- `REVISORAS`: lista JSON, una entrada por persona, con exactamente
-  `{"correo_sha256": "<huella>", "alias": "<alias>", "roles": ["revisora"]}` (roles posibles:
-  `revisora`, `desempate`, `exportar`). El JSON se prepara en un fichero temporal **fuera del
-  repo** y se borra después. Cualquier error de formato cierra el acceso a todo el mundo.
-- Huella del correo (sha256 del correo en minúsculas, sin salto de línea; el Worker no recorta
-  espacios):
+- **`ACCESS_EQUIPO` y `ACCESS_AUD`**, sacados de la redirección de Access del §4.2. El equipo es
+  el host antes de `.cloudflareaccess.com` y el AUD es el parámetro `kid`, así que no se copia
+  nada a mano ni se coge el AUD de otra aplicación:
 
   ```bash
-  printf '%s' '<correo>' | tr '[:upper:]' '[:lower:]' | shasum -a 256
+  L=$(curl -sI "https://paso-comun-revision.<subdominio>.workers.dev/" | grep -i '^location' | cut -d' ' -f2 | tr -d '\r')
+  EQ=$(printf '%s' "$L" | python3 -c "import sys,urllib.parse as u;print(u.urlparse(sys.stdin.read()).netloc.split('.')[0])")
+  AUD=$(printf '%s' "$L" | python3 -c "import sys,urllib.parse as u;print(u.parse_qs(u.urlparse(sys.stdin.read()).query).get('kid',[''])[0])")
+  echo "equipo: $EQ"; echo "aud: ${#AUD} caracteres"
+  printf '%s' "$EQ" | npx wrangler@4.169.1 secret put ACCESS_EQUIPO
+  printf '%s' "$AUD" | npx wrangler@4.169.1 secret put ACCESS_AUD
   ```
 
-  (o `sha256sum` en lugar de `shasum -a 256`).
+  `ACCESS_EQUIPO` es solo el nombre del equipo (`<equipo>`: minúsculas, cifras y guiones). Si
+  `kid` sale vacío, el AUD se toma de *Additional settings* (§4.3) y se sube igual, con `printf`.
+- **`REVISORAS`**: lista JSON, una entrada por persona, con exactamente
+  `{"correo_sha256": "<huella>", "alias": "<alias>", "roles": ["revisora"]}`. Los roles posibles
+  son `revisora`, `desempate` y `exportar`. Cualquier error de formato cierra el acceso a todo el
+  mundo.
+  - **Huella:** sha256 del correo en minúsculas, sin salto de línea; el Worker no recorta
+    espacios. Ojo: `shasum` imprime la huella seguida de `  -`, y eso hay que cortarlo (`cut`).
+  - **Qué correo:** el que Access pone en el token. Se ve en
+    `https://paso-comun-revision.<subdominio>.workers.dev/cdn-cgi/access/get-identity`, campo
+    `email`, con la sesión abierta.
+  - **Ejemplo con una persona.** El JSON va a un fichero temporal **fuera del repo** que se borra
+    después:
+
+    ```bash
+    H=$(printf '%s' '<correo>' | tr '[:upper:]' '[:lower:]' | shasum -a 256 | cut -d' ' -f1)
+    printf '[{"correo_sha256": "%s", "alias": "<alias>", "roles": ["revisora"]}]' "$H" > ~/revisoras.tmp.json
+    npx wrangler@4.169.1 secret put REVISORAS < ~/revisoras.tmp.json && rm ~/revisoras.tmp.json
+    ```
+
+    En lugar de `shasum -a 256` vale `sha256sum`.
+- **Si con sesión de Access el Worker sigue dando `403`.** El Worker no explica el motivo, a
+  propósito, y `wrangler tail` está prohibido (§9). Se diagnostica en local:
+  1. `npx wrangler@4.169.1 secret list` debe listar exactamente `ACCESS_AUD`, `ACCESS_EQUIPO` y
+     `REVISORAS`.
+  2. Copiar el valor de la cabecera `cookie` de la petición (Chrome: herramientas de
+     desarrollador → Network → la petición del documento → *Request Headers* → *Copy value*) y
+     ejecutar:
+
+     ```bash
+     pbpaste | EQUIPO="$EQ" AUD="$AUD" node herramientas/diagnostico-token.mjs
+     ```
+
+     Aplica al token de la sesión la misma verificación que el Worker (`src/acceso.js`). Dice si
+     casan `iss`, `aud` y la firma, e imprime la huella del correo del token para compararla con
+     la de `REVISORAS`. Nunca imprime el token ni el correo, y no envía nada: solo descarga las
+     claves públicas del equipo.
+  3. Si el token es válido y la huella casa, el valor de un secreto lleva algo de más. Se vuelven
+     a subir los tres con `printf`, como arriba.
 - `REVISION_DOBLE` (historia #463, ADR 0089): **no es un secreto**; es la variable de
   `infra/revision-worker/wrangler.toml` (`"0"` = transición, `"1"` = doble revisión). Se pone de
   acuerdo con `curated/candidatos/revisoras.json` (con dos o más revisoras, `"1"`), en una PR del
@@ -94,7 +157,7 @@ npx wrangler@4.169.1 secret put REVISORAS
 1. Añadir su correo a la política de Access (§4).
 2. Añadir su entrada a `REVISORAS` con su alias (`pc-<n>` o su usuario de GitHub, si lo quiere;
    el fundador, `murcialito`) y sus roles.
-3. `npx wrangler@4.169.1 secret put REVISORAS`.
+3. `npx wrangler@4.169.1 secret put REVISORAS`, con el fichero temporal y `printf` del §5.
 4. Comprobar que entra.
 5. Si cambia el régimen de revisión, PR de `curated/candidatos/revisoras.json`.
 
@@ -102,7 +165,7 @@ npx wrangler@4.169.1 secret put REVISORAS
 
 1. Quitar su correo de la política de Access.
 2. Revocar sus sesiones en Zero Trust (**My Team > Users**, *Revoke session*).
-3. Quitar su entrada de `REVISORAS` y `npx wrangler@4.169.1 secret put REVISORAS`.
+3. Quitar su entrada de `REVISORAS` y `npx wrangler@4.169.1 secret put REVISORAS`, como en el §5.
 4. Comprobar que ya no entra.
 
 ## 8. Revocar todas las sesiones
@@ -121,9 +184,10 @@ Ante la sospecha de una fuga: desde la aplicación de Access, revocar todas las 
 
 | Fecha | Versión de Wrangler | Comprobación | Resultado |
 |---|---|---|---|
-| | 4.169.1 | OTP por correo disponible en Zero Trust Free (§2) | pendiente |
-| | 4.169.1 | `run_worker_first`: `/`, `/index.html` y `/robots.txt` dan 403 sin secretos (§3) | pendiente |
-| | 4.169.1 | Sin sesión, la URL lleva al login de Access (§4) | pendiente |
+| 2026-12-02 | 4.169.1 | OTP por correo disponible en Zero Trust Free (§2) | Sí, en Free; no viene activado y se añade a mano en *Integrations → Identity providers* |
+| 2026-12-02 | 4.169.1 | `run_worker_first`: `/`, `/index.html` y `/robots.txt` dan 403 sin secretos (§3) | Sí: las tres, `403` con `Cache-Control: private, no-store` |
+| 2026-12-02 | 4.169.1 | Sin sesión, la URL lleva al login de Access (§4) | Sí: `302` al login del equipo, tras aplicar Access al Worker con *All traffic*. Con *Previews only*, la URL `workers.dev` seguía llegando al Worker |
+| 2026-12-02 | 4.169.1 | Con sesión y los tres secretos, el fundador entra (§5) | Sí, después de volver a subir `ACCESS_EQUIPO` con `printf`: pegado en el prompt llevaba un carácter de más y el Worker respondía `403` |
 | | 4.169.1 | R2: `put` con `etagDoesNotMatch: "*"` no sobrescribe y `list` con `customMetadata` devuelve los metadatos (ADR 0089, «No verificado») | pendiente |
 
 ## 11. Despliegue con datos (historia #436, ADR 0078 §6)
