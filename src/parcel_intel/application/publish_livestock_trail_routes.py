@@ -10,13 +10,22 @@ con la anchura legal de cada vía (historia #469, ADR 0093).
 4. Anchura legal por vía, con el `CD_MUNI` de su elemento de la IDEM: fuera del ámbito, «sin
    dato» sin clasificar el tipo; dentro, `match_idem_section` exacta. Cualquier fallo es
    `RouteLegalWidthError` con el municipio, el campo y el motivo.
-5. Puerta de redistribución (`PublishableLayer`, ADR 0028).
-6. Solo entonces escribe. Antes de ese punto no se escribe nada.
+5. Estado jurídico por vía (historia #523, ADR 0099): marca de los textos aprobados, dato
+   curado de los 7 municipios del ámbito (uno no válido falla aunque ninguna vía lo use) y
+   `route_legal_statuses` con el `CD_MUNI` del tramo. Cualquier fallo es
+   `RouteLegalStatusError`. El orden anchura → estado es fijo.
+6. Puerta de redistribución (`PublishableLayer`, ADR 0028).
+7. Solo entonces escribe. Antes de ese punto no se escribe nada.
 """
 
 from collections.abc import Sequence
 from dataclasses import replace
 
+from parcel_intel.application.associate_legal_statuses import (
+    AssociateLegalStatusesUseCase,
+    MunicipalLegalStatusFailure,
+)
+from parcel_intel.domain.legal_status import TrailLegalStatus
 from parcel_intel.domain.legal_width import (
     InvalidLegalWidthError,
     LegalWidthCatalog,
@@ -27,6 +36,7 @@ from parcel_intel.domain.livestock_trail_route import (
     LivestockTrailRoute,
     PublishedRouteFile,
     RouteConsistencyError,
+    RouteLegalStatusError,
     RouteLegalWidthError,
     RoutePiece,
     RouteSet,
@@ -35,6 +45,12 @@ from parcel_intel.domain.livestock_trail_route import (
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
 from parcel_intel.domain.publication import PublishableLayer
+from parcel_intel.domain.published_legal_status import (
+    LegalStatusNotPublishableError,
+    check_published_legal_status_texts,
+    legal_status_notes,
+    route_legal_statuses,
+)
 from parcel_intel.domain.published_legal_width import (
     NO_LEGAL_WIDTH,
     PublishedLegalWidth,
@@ -55,6 +71,7 @@ def _ids(values: set[str]) -> str:
 
 
 REASON_UNKNOWN_TYPE = "un tramo de la IDEM tiene un DS_TIPO desconocido"
+REASON_NO_LEGAL_STATUS = "ninguna vía con estado jurídico"
 
 
 class PublishLivestockTrailRoutesUseCase:
@@ -63,10 +80,51 @@ class PublishLivestockTrailRoutesUseCase:
         published: PublishedTrailLayerSource,
         sink: LivestockTrailRouteSink,
         legal_widths: LegalWidthCatalogPort,
+        legal_statuses: AssociateLegalStatusesUseCase,
     ) -> None:
         self._published = published
         self._sink = sink
         self._legal_widths = legal_widths
+        self._legal_statuses = legal_statuses
+
+    def _with_legal_statuses(self, route_set: RouteSet) -> RouteSet:
+        try:
+            check_published_legal_status_texts()
+        except LegalStatusNotPublishableError as error:
+            raise RouteLegalStatusError(None, error.reason) from error
+        loaded: dict[str, tuple[TrailLegalStatus, ...] | None] = {}
+        for code in HITO_MUNICIPALITY_CODES:
+            result = self._legal_statuses.load_statuses(code)
+            if isinstance(result, MunicipalLegalStatusFailure):
+                raise RouteLegalStatusError(code, result.reason)
+            loaded[code] = result
+        routes: list[LivestockTrailRoute] = []
+        for route in route_set.routes:
+            code = route.idem_municipality_code
+            try:
+                status = route_legal_statuses(
+                    route.route_id,
+                    route.trail_code,
+                    route.name,
+                    route.trail_type,
+                    code,
+                    loaded.get(code),
+                )
+            except UnknownLivestockTrailTypeError as error:
+                raise RouteLegalStatusError(code, REASON_UNKNOWN_TYPE) from error
+            except LegalStatusNotPublishableError as error:
+                raise RouteLegalStatusError(code, error.reason) from error
+            routes.append(replace(route, legal_status=status))
+        notes = legal_status_notes([route.legal_status or () for route in routes])
+        if notes is None:
+            raise RouteLegalStatusError(None, REASON_NO_LEGAL_STATUS)
+        with_file = tuple(sorted(code for code, value in loaded.items() if value is not None))
+        return replace(
+            route_set,
+            routes=tuple(routes),
+            municipalities_with_legal_status=with_file,
+            legal_status_notes=notes,
+        )
 
     def _catalogs(self) -> dict[str, LegalWidthCatalog | None]:
         catalogs: dict[str, LegalWidthCatalog | None] = {}
@@ -156,6 +214,7 @@ class PublishLivestockTrailRoutesUseCase:
         route_set = build_routes(layers)
         self._check_published(route_set)
         route_set = self._with_legal_widths(route_set)
+        route_set = self._with_legal_statuses(route_set)
         PublishableLayer[RoutePiece](
             name=ROUTE_LAYER_NAME,
             items=tuple(piece for route in route_set.routes for piece in route.pieces),

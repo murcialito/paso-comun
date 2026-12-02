@@ -103,6 +103,12 @@ REASON_PARTIAL_WITHOUT_RESOLUTION = (
 )
 REASON_MISSING_ACTS = "faltan los actos que cita el estado"
 REASON_UNKNOWN_TYPE = "un tramo de la IDEM tiene un DS_TIPO desconocido"
+REASON_TEXTS_NOT_APPROVED = (
+    "la huella de los textos del estado jurídico no es la aprobada; pide el visto bueno al fundador"
+)
+
+ROUTE_LEGAL_STATUS_METHOD = "estado_juridico_por_tramo_idem@1"
+"""Método del estado jurídico de cada vía de `vias.json` (historia #523, ADR 0099)."""
 
 _ISO_DAY_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _ISO_MONTH_RE = re.compile(r"[0-9]{4}-[0-9]{2}")
@@ -137,6 +143,13 @@ def legal_status_text_fingerprint() -> str:
 
 def compute_legal_status_text_hash() -> str:
     return hashlib.sha256(legal_status_text_fingerprint().encode("utf-8")).hexdigest()
+
+
+def check_published_legal_status_texts() -> None:
+    """`LegalStatusNotPublishableError(REASON_TEXTS_NOT_APPROVED)` si la huella de
+    `LEGAL_STATUS_TEXTS` no es la de `LEGAL_STATUS_TEXT_VALIDATION` (historia #523)."""
+    if compute_legal_status_text_hash() != LEGAL_STATUS_TEXT_VALIDATION.text_hash:
+        raise LegalStatusNotPublishableError(REASON_TEXTS_NOT_APPROVED)
 
 
 # --- Entidades -----------------------------------------------------------------------------
@@ -277,6 +290,41 @@ def legal_status_unit(
 
 def is_in_scope(piece: LivestockTrailPiece) -> bool:
     return piece.trail_municipality_code in HITO_MUNICIPALITY_CODES
+
+
+def route_legal_statuses(
+    route_id: str,
+    trail_code: str,
+    name: str,
+    trail_type: str,
+    trail_municipality_code: str,
+    statuses: tuple[TrailLegalStatus, ...] | None,
+) -> tuple[PublishedLegalStatus, ...]:
+    """Estado jurídico publicable de una vía de `vias.json` (historia #523, ADR 0099):
+    siempre exactamente un elemento.
+
+    - `trail_municipality_code` fuera del ámbito: `sin_datos`, sin clasificar el tipo (un
+      `DS_TIPO` desconocido fuera del ámbito no falla, como la anchura de ADR 0093 §2).
+    - Dentro: la unidad de `legal_status_unit`; un anejo sale `sin_datos` con el nombre sin
+      sufijo de tramo (la vía está en la ficha y debe decir algo; en los indicios no aporta
+      elemento).
+
+    Propaga `UnknownLivestockTrailTypeError` y `LegalStatusNotPublishableError`."""
+    trail_name = split_idem_section(name, trail_code)[0].strip()
+    if trail_municipality_code not in HITO_MUNICIPALITY_CODES:
+        unit: LegalStatusUnit | None = LegalStatusUnit(trail_name, "sin_datos", ())
+    else:
+        piece = LivestockTrailPiece(
+            piece_id=route_id,
+            trail_code=trail_code,
+            name=name,
+            trail_type=trail_type,
+            trail_municipality_code=trail_municipality_code,
+        )
+        unit = legal_status_unit(piece, statuses, in_scope=True)
+    if unit is None:
+        unit = LegalStatusUnit(trail_name, "sin_datos", ())
+    return publish_legal_statuses([unit])
 
 
 def _published_act(act: LegalAct) -> PublishedLegalAct:

@@ -10,20 +10,49 @@ import pytest
 from parcel_intel.adapters.published_layers.index import PublishedLayerError
 from parcel_intel.adapters.published_layers.route_sink import (
     COLLECTION_KEYS,
+    LEGAL_STATUS_SIDECAR_KEYS,
     PIECE_KEYS,
     ROUTE_KEYS,
     JsonLivestockTrailRouteSink,
     routes_to_texts,
 )
 from parcel_intel.domain.livestock_trail_route import RouteSet, build_routes
+from parcel_intel.domain.published_legal_status import (
+    LEGAL_STATUS_NO_DATA,
+    LEGAL_STATUS_TEXT_VALIDATION,
+    LEGAL_STATUS_USE_NOTICE,
+    ROUTE_LEGAL_STATUS_METHOD,
+    legal_status_notes,
+    route_legal_statuses,
+)
 from parcel_intel.domain.published_legal_width import NO_LEGAL_WIDTH
 from tests.domain.test_livestock_trail_route import PROVENANCE, SLIVER, WIDE, layer, piece
 
 
-def with_no_legal_width(routes: RouteSet) -> RouteSet:
-    """Lo que hace el caso de uso sin dato curado (#469): toda vía «sin dato»."""
+def with_no_legal_status(routes: RouteSet) -> RouteSet:
+    """Lo que hace el caso de uso sin `estado_juridico.json` (#523): toda vía con un elemento
+    «Sin datos de estado jurídico»."""
+    with_status = tuple(
+        replace(
+            r,
+            legal_status=route_legal_statuses(
+                r.route_id, r.trail_code, r.name, r.trail_type, r.idem_municipality_code, None
+            ),
+        )
+        for r in routes.routes
+    )
     return replace(
-        routes, routes=tuple(replace(r, legal_width=NO_LEGAL_WIDTH) for r in routes.routes)
+        routes,
+        routes=with_status,
+        legal_status_notes=legal_status_notes([r.legal_status or () for r in with_status]),
+    )
+
+
+def with_no_legal_width(routes: RouteSet) -> RouteSet:
+    """Lo que hace el caso de uso sin dato curado (#469 y #523): toda vía «sin dato» de
+    anchura y «Sin datos de estado jurídico»."""
+    return with_no_legal_status(
+        replace(routes, routes=tuple(replace(r, legal_width=NO_LEGAL_WIDTH) for r in routes.routes))
     )
 
 
@@ -94,8 +123,44 @@ def test_palabra_prohibida_falla(tmp_path: Path) -> None:
     routes = with_no_legal_width(
         build_routes([layer("28013", piece("2801301", WIDE, name="Vereda del Titular"))])
     )
-    with pytest.raises(PublishedLayerError, match="no admitido"):
+    # Desde #523 el nombre de la vía también va en `estado_juridico`, cuya barrera salta antes
+    # que la comprobación global del texto: las dos impiden escribir.
+    with pytest.raises(PublishedLayerError, match="no admitido|estado jurídico: .*vetada"):
         JsonLivestockTrailRouteSink(tmp_path).publish(routes)
+    assert list(tmp_path.iterdir()) == []
+
+
+# --- Estado jurídico (historia #523) -------------------------------------------------------
+
+
+def test_estado_juridico_sin_datos_y_bloque_de_procedencia(tmp_path: Path) -> None:
+    JsonLivestockTrailRouteSink(tmp_path).publish(_routes())
+    (via,) = json.loads((tmp_path / "vias.json").read_text(encoding="utf-8"))["vias"]
+    assert via["estado_juridico"] == [
+        {
+            "via": "Vereda Sintética",
+            "estado": "sin_datos",
+            "texto": LEGAL_STATUS_NO_DATA,
+            "actos": [],
+        }
+    ]
+    sidecar = json.loads((tmp_path / "vias.json.procedencia.json").read_text(encoding="utf-8"))
+    block = sidecar["estado_juridico"]
+    assert set(block) == LEGAL_STATUS_SIDECAR_KEYS
+    assert block["metodo"] == ROUTE_LEGAL_STATUS_METHOD
+    assert block["municipios_con_fichero"] == []
+    assert block["disposiciones"] == []
+    assert block["uso"] == LEGAL_STATUS_USE_NOTICE
+    assert block["textos"]["huella"] == LEGAL_STATUS_TEXT_VALIDATION.text_hash
+
+
+def test_estado_juridico_ausente_o_sin_notas_falla_sin_escribir(tmp_path: Path) -> None:
+    routes = _routes()
+    without = replace(routes, routes=tuple(replace(r, legal_status=None) for r in routes.routes))
+    with pytest.raises(PublishedLayerError, match="vía vp-2805203-2: sin estado jurídico"):
+        JsonLivestockTrailRouteSink(tmp_path).publish(without)
+    with pytest.raises(PublishedLayerError, match="sin bloque de procedencia"):
+        JsonLivestockTrailRouteSink(tmp_path).publish(replace(routes, legal_status_notes=None))
     assert list(tmp_path.iterdir()) == []
 
 

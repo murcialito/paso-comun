@@ -65,6 +65,85 @@
   "anchura_media_max_m": 1.0,
   "medida": "2 × superficie / perímetro de la pieza recortada, EPSG:25830"
  },
+ "estado_juridico": {
+  "disposiciones": [
+   {
+    "boletin": "BOCM",
+    "cita": "BOCM-20100420-5",
+    "fecha_descarga": "2026-11-30",
+    "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+    "origen": "BOCM",
+    "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2010/04/20/BOCM-20100420-5.PDF"
+   },
+   {
+    "boletin": "BOCM",
+    "cita": "BOCM-20100826-21",
+    "fecha_descarga": "2026-11-30",
+    "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+    "origen": "BOCM",
+    "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2010/08/26/BOCM-20100826-21.PDF"
+   },
+   {
+    "boletin": "BOCM",
+    "cita": "BOCM-20110114-14",
+    "fecha_descarga": "2026-11-29",
+    "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+    "origen": "BOCM",
+    "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2011/01/14/BOCM-20110114-14.PDF"
+   },
+   {
+    "boletin": "BOCM",
+    "cita": "BOCM-20120726-25",
+    "fecha_descarga": "2026-11-30",
+    "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+    "origen": "BOCM",
+    "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2012/07/26/BOCM-20120726-25.PDF"
+   },
+   {
+    "boletin": "BOCM",
+    "cita": "BOCM-20130417-22",
+    "fecha_descarga": "2026-11-29",
+    "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+    "origen": "BOCM",
+    "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2013/04/17/BOCM-20130417-22.PDF"
+   },
+   {
+    "boletin": "BOE",
+    "cita": "BOE-A-1969-49149",
+    "fecha_descarga": "2026-11-27",
+    "licencia": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024)",
+    "origen": "BOE",
+    "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1969-49149"
+   },
+   {
+    "boletin": "BOE",
+    "cita": "BOE-A-1974-44786",
+    "fecha_descarga": "2026-11-27",
+    "licencia": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024)",
+    "origen": "BOE",
+    "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1974-44786"
+   },
+   {
+    "boletin": "BOPM",
+    "cita": "BOPM de 31-05-1913, p. 3",
+    "fecha_descarga": "2026-11-29",
+    "licencia": "Obra de dominio público (Public Domain Mark 1.0), Biblioteca Digital de Madrid",
+    "origen": "BOPM (Biblioteca Digital de Madrid)",
+    "url": "https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/media/group/1109449.do"
+   }
+  ],
+  "metodo": "estado_juridico_por_tramo_idem@1",
+  "municipios_con_fichero": [
+   "28043",
+   "28180"
+  ],
+  "textos": {
+   "huella": "37a59147def2d6b7df4aa13f4e44aa148bbb5312201ca59ccf43135218c98977",
+   "url": "https://github.com/murcialito/paso-comun/issues/399#issuecomment-7288564258",
+   "validado_por_fundador": "2026-11-30"
+  },
+  "uso": "Solo datos de cita de cada disposición (tipo de acto, fecha, identificador y URL); no se reproduce su texto. «No localizado» describe lo buscado en las fuentes consultadas, no afirma una ausencia."
+ },
  "fecha_descarga": "2026-12-01",
  "fuente": "idem",
  "licencia": "CC BY 4.0 Comunidad de Madrid",

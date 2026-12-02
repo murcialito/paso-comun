@@ -63,6 +63,7 @@ ROUTE_KEYS = {
     "municipios",
     "trozos",
     "anchura_legal",  # historia #469 (ADR 0093): clave aditiva; su contenido lo prueba #469
+    "estado_juridico",  # historia #523 (ADR 0099): clave aditiva; su contenido lo prueba #523
 }
 PIECE_KEYS = {"municipio", "id", "area_m2", "parte_del_tramo", "astilla", "procedencia"}
 PIECE_PROVENANCE_KEYS = {"fuente", "url", "fecha_descarga", "licencia"}
@@ -685,10 +686,12 @@ def test_ca8_reproducible_y_sin_red(ambito: Ambito, tmp_path: Path) -> None:
     assert exit_info.value.code == 2
     # Sin fecha de generación: las únicas fechas son las de descarga. Desde #469 la
     # `anchura_legal` de cada vía cita sus órdenes con su fecha y su fecha de descarga: se
-    # quitan antes de comparar (las prueba `test_historia_469.py`).
+    # quitan antes de comparar (las prueba `test_historia_469.py`). Lo mismo con los actos del
+    # `estado_juridico` de #523 (los prueba `test_historia_523.py`).
     document = json.loads(outputs[0]["vias.json"])
     for via in document["vias"]:
         via.pop("anchura_legal")
+        via.pop("estado_juridico")
     text = json.dumps(document, ensure_ascii=False)
     assert set(re.findall(r"\d{4}-\d{2}-\d{2}", text)) == {RETRIEVED.isoformat()}
     assert not re.search(r"generad|generation|generated", text + str(ambito.sidecar), re.I)

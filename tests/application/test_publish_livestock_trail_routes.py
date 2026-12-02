@@ -2,27 +2,42 @@
 anchura legal por vía."""
 
 from dataclasses import replace
+from datetime import date
 
 import pytest
 
+from parcel_intel.application.associate_legal_statuses import AssociateLegalStatusesUseCase
 from parcel_intel.application.publish_livestock_trail_routes import (
     PublishLivestockTrailRoutesUseCase,
 )
+from parcel_intel.domain import published_legal_status as pls
 from parcel_intel.domain import published_legal_width as plw
 from parcel_intel.domain.inventory_connections import ConnectionLayerElement, ConnectionLayerId
+from parcel_intel.domain.legal_status import (
+    BOCM_LICENSE,
+    BOCM_SOURCE,
+    ActScope,
+    BulletinDisposition,
+    CuratedLegalAct,
+    CuratedTrailLegalStatus,
+    LegalStatusCatalog,
+    bocm_pdf_url,
+)
 from parcel_intel.domain.legal_width import LegalWidth, LegalWidthCatalog
 from parcel_intel.domain.livestock_trail_route import (
     PublishedRouteFile,
     RouteConsistencyError,
+    RouteLegalStatusError,
     RouteLegalWidthError,
     RouteSet,
 )
-from parcel_intel.domain.provenance import Redistribution
+from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.publication import NotRedistributableError
-from parcel_intel.ports.errors import LegalWidthCatalogFileError
+from parcel_intel.ports.errors import LegalStatusCatalogFileError, LegalWidthCatalogFileError
 from parcel_intel.ports.published_trail_layers import PublishedLayerFileError
 from tests.domain.test_legal_width import catalog, via
 from tests.domain.test_livestock_trail_route import PROVENANCE, WIDE, layer, piece
+from tests.legal_status_publication_support import FakeStatusCatalog
 
 
 class FakeCatalogs:
@@ -91,12 +106,18 @@ PUBLISHED = {
 
 
 def _use_case(
-    published: FakePublished, catalogs: FakeCatalogs | None = None
+    published: FakePublished,
+    catalogs: FakeCatalogs | None = None,
+    statuses: FakeStatusCatalog | None = None,
 ) -> tuple[PublishLivestockTrailRoutesUseCase, RecordingSink]:
     sink = RecordingSink()
+    widths = catalogs or FakeCatalogs()
     return (
         PublishLivestockTrailRoutesUseCase(
-            published=published, sink=sink, legal_widths=catalogs or FakeCatalogs()
+            published=published,
+            sink=sink,
+            legal_widths=widths,
+            legal_statuses=AssociateLegalStatusesUseCase(statuses or FakeStatusCatalog(), widths),
         ),
         sink,
     )
@@ -241,4 +262,101 @@ def test_textos_sin_aprobar_no_publican(monkeypatch: pytest.MonkeyPatch) -> None
     assert info.value.municipality_code is None
     assert "aprobados" in info.value.reason
     assert catalogs.reads == []
+    assert sink.published == []
+
+
+# --- Estado jurídico (historia #523) -------------------------------------------------------
+
+_BOCM = "BOCM-20130417-22"
+_BOCM_URL = bocm_pdf_url(_BOCM)
+DESLINDE = LegalStatusCatalog(
+    "28180",
+    (
+        BulletinDisposition(
+            _BOCM,
+            "BOCM",
+            date(2013, 4, 17),
+            _BOCM_URL,
+            Provenance(BOCM_SOURCE, _BOCM_URL, date(2026, 11, 29), BOCM_LICENSE),
+        ),
+    ),
+    (
+        CuratedTrailLegalStatus(
+            "Vereda Sintética",
+            1,
+            (
+                CuratedLegalAct(
+                    "deslinde_aprobado", _BOCM, ActScope("via_completa"), date(2013, 3, 8)
+                ),
+            ),
+        ),
+    ),
+)
+
+
+def test_estado_juridico_por_cd_muni_del_tramo_y_lee_los_7_municipios() -> None:
+    statuses = FakeStatusCatalog({"28180": DESLINDE})
+    use_case, sink = _use_case(FakePublished(IN_SCOPE_PUBLISHED), statuses=statuses)
+    routes, _ = use_case.execute(IN_SCOPE_LAYERS)
+    assert statuses.calls == ["28043", "28013", "28052", "28019", "28170", "28180", "28157"]
+    by_code = {route.trail_code: route.legal_status for route in routes.routes}
+    [casada] = by_code["2818001"] or ()
+    assert casada.state == "deslindada"
+    assert casada.text == f"Vía deslindada (resolución de 8-03-2013, {_BOCM})"
+    # Sin fichero y fuera del ámbito (DS_TIPO fuera de la tabla): un elemento sin datos.
+    for code in ("2804301", "2813201"):
+        [item] = by_code[code] or ()
+        assert (item.state, item.text, item.acts) == ("sin_datos", pls.LEGAL_STATUS_NO_DATA, ())
+    assert routes.municipalities_with_legal_status == ("28180",)
+    assert routes.legal_status_notes is not None
+    assert [d.citation for d in routes.legal_status_notes.dispositions] == [_BOCM]
+    assert sink.published == [routes]
+
+
+def test_estado_juridico_fichero_no_valido_falla_aunque_ninguna_via_lo_use() -> None:
+    broken = LegalStatusCatalogFileError(
+        "curated/vias_pecuarias/28157/estado_juridico.json", "vía 1: actos"
+    )
+    statuses = FakeStatusCatalog({"28180": DESLINDE, "28157": broken})
+    use_case, sink = _use_case(FakePublished(IN_SCOPE_PUBLISHED), statuses=statuses)
+    with pytest.raises(RouteLegalStatusError) as info:
+        use_case.execute(IN_SCOPE_LAYERS)
+    assert info.value.municipality_code == "28157"
+    assert sink.published == []
+
+
+def test_estado_juridico_ds_tipo_desconocido_en_el_ambito_falla() -> None:
+    layers = [layer("28013", piece("2818001", WIDE, municipality_code="28180", trail_type="Raro"))]
+    published = {"28013": [("2818001", "Vereda Sintética", "Raro")]}
+    use_case, sink = _use_case(
+        FakePublished(published), statuses=FakeStatusCatalog({"28180": DESLINDE})
+    )
+    with pytest.raises(RouteLegalStatusError) as info:
+        use_case.execute(layers)
+    assert info.value.municipality_code == "28180"
+    assert info.value.reason == pls.REASON_UNKNOWN_TYPE
+    assert sink.published == []
+
+
+def test_estado_juridico_textos_sin_aprobar_no_leen_nada(monkeypatch: pytest.MonkeyPatch) -> None:
+    texts = {**pls.LEGAL_STATUS_TEXTS, "LEGAL_STATUS_NO_DATA": "Sin datos"}
+    monkeypatch.setattr(pls, "LEGAL_STATUS_TEXTS", texts)
+    statuses = FakeStatusCatalog()
+    use_case, sink = _use_case(FakePublished(PUBLISHED), statuses=statuses)
+    with pytest.raises(RouteLegalStatusError) as info:
+        use_case.execute(LAYERS)
+    assert info.value.municipality_code is None
+    assert info.value.reason == pls.REASON_TEXTS_NOT_APPROVED
+    assert statuses.calls == []
+    assert sink.published == []
+
+
+def test_fallo_de_anchura_antes_que_el_de_estado() -> None:
+    statuses = FakeStatusCatalog({"28157": LegalStatusCatalogFileError("x", "y")})
+    use_case, sink = _use_case(
+        FakePublished(IN_SCOPE_PUBLISHED), FakeCatalogs(broken="28157"), statuses
+    )
+    with pytest.raises(RouteLegalWidthError):
+        use_case.execute(IN_SCOPE_LAYERS)
+    assert statuses.calls == []
     assert sink.published == []
