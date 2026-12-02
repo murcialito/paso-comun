@@ -91,6 +91,7 @@ def ambito(tmp_path_factory: pytest.TempPathFactory) -> Ambito:
 def _catalog_citation() -> dict[str, Any]:
     data = _load(CURATED_NORMATIVE / "catalogo.json")
     [citation] = [c for c in data["citas"] if c["id"] == CITATION_ID]
+    assert isinstance(citation, dict)
     return citation
 
 
@@ -210,8 +211,8 @@ def test_ca2_tipo_desconocido_o_ausente_sin_dato_y_no_falla(
         )
         for la in ambito.layers
     ]
-    for code in {la.municipality.ine_code for la in layers}:
-        published = pub / "vias_pecuarias" / f"{code}.geojson"
+    for ine in {la.municipality.ine_code for la in layers}:
+        published = pub / "vias_pecuarias" / f"{ine}.geojson"
         if not published.exists():
             continue
         document = _load(published)
@@ -365,9 +366,9 @@ def test_ca6_coherencia_de_cifras_y_sin_varas(ambito: Ambito, tmp_path: Path) ->
         "vereda": "Vereda",
     }
     # Los textos sin cifra de la ley no llevan ninguna cifra en metros.
-    for text_class, text in APPROVED.items():
-        if text_class not in ptt.LAW_FIGURE_CLASSES:
-            assert not re.search(r"[0-9]+(?:,[0-9]+)? m\b", text), text_class
+    for name, text in APPROVED.items():
+        if name not in ptt.LAW_FIGURE_CLASSES:
+            assert not re.search(r"[0-9]+(?:,[0-9]+)? m\b", text), name
     # Sintético: la línea del cordel cambiada en el catálogo → falla sin escribir.
     real_text = _catalog_citation()["texto"]
     raw, pub, normative = _copy(ambito, tmp_path)
