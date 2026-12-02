@@ -87,8 +87,11 @@ def output(base: Path) -> dict[str, Any]:
 
 
 def stretch(data: dict[str, Any], record_id: str, k: int) -> dict[str, Any]:
-    [found] = [t for t in data["trozos"] if (t["indicio"], t["trozo"]) == (record_id, k)]
-    return found
+    found: list[dict[str, Any]] = [
+        t for t in data["trozos"] if (t["indicio"], t["trozo"]) == (record_id, k)
+    ]
+    assert len(found) == 1
+    return found[0]
 
 
 def _strings(value: object) -> Iterator[str]:
@@ -456,8 +459,11 @@ def test_ca8_valores_reales_y_fallo_ante_un_valor_fuera_de_la_tabla(
     assert invented not in str(raised.value)
 
     esc.write_reports(tmp_path)
-    polygons = (*esc.POLYGONS, ("ur-inventado", invented, "", (4000.0, 0.0, 4500.0, 1000.0)))
-    esc.write_layer(tmp_path / "capa", esc.planning_layer(polygons))
+    with_invented = (
+        *esc.POLYGONS,
+        ("ur-inventado", invented, "", (4000.0, 0.0, 4500.0, 1000.0)),
+    )
+    esc.write_layer(tmp_path / "capa", esc.planning_layer(with_invented))
     code, out, err = run_cli(capsys, [*cli_args(tmp_path), "--municipio", "28013"])
     assert code == 1
     assert f"FALLO {esc.INE}: " in err
