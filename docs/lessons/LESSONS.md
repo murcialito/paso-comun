@@ -1668,6 +1668,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: las docstrings de los tests de aceptación copian el criterio literal y pasan de 100 columnas. Se resuelve con `# ruff: noqa: E501` a nivel de fichero y un comentario que lo justifica; partir la docstring alteraría el texto copiado.
   - **Aplica a**: implementación (tests de documentación con criterios largos).
 
+## [2026-12-02] Historia #426 — Almacén de avisos en R2 por la API S3
+
+- **Lección**: la página de AWS con los ejemplos de SigV4 se genera con JavaScript y no la leen ni `curl` ni `WebFetch`. Antes de planificar «copia los valores de la página primaria», comprobar que se puede leer; si no, se usan los vectores conocidos (claves `AKIAIOSFODNN7EXAMPLE`, 2013-05-24, `us-east-1`), se comprueba que la implementación los reproduce y se deja en el ADR, en «No verificado», que falta cotejarlos con la página.
+  - **Aplica a**: refinador | arquitecto | implementación.
+- **Lección**: en SigV4 para S3 la ruta canónica se codifica **una sola vez** (`test$file.text` → `test%24file.text`) y la consulta se ordena tras codificar; una consulta sin valor (`?lifecycle`) firma `lifecycle=`.
+  - **Aplica a**: implementación.
+- **Lección**: en un adapter sobre `requests`, para que ningún mensaje filtre credenciales hay que capturar `RequestException` y lanzar con `raise … from None` (su texto puede traer la URL o cabeceras), y no incluir nunca el cuerpo de la respuesta; un test con valores conocidos lo comprueba.
+  - **Aplica a**: implementación | revisor.
 ## [2026-12-02] Backoffice — puesta en marcha en Cloudflare (runbook #417)
 
 - **Lección**: un secreto pegado en el prompt interactivo de `wrangler secret put` puede llevar un salto de línea o un espacio de más. El Worker valida sin recortar (`ACCESS_EQUIPO` contra `^[a-z0-9-]{1,63}$`), así que falla cerrado con un `403` que no dice por qué. Los secretos se suben siempre con `printf '%s' … | npx wrangler@<versión> secret put <NOMBRE>`, y los runbooks lo escriben así.
@@ -1683,3 +1691,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | arquitecto (diseños que dicen «se mueve X»).
 - **Lección**: en un test que parchea el texto de un JSON escrito con `json.dumps`, las tildes salen como `é`: un `str.replace("sintética", …)` no encuentra nada y el test pasa por la razón equivocada. Sustituye texto ASCII (una URL, un código) o carga el JSON, cámbialo y vuelve a serializarlo.
   - **Aplica a**: implementación.
+## [2026-12-02] Historia #498 — Contrato `aviso_uso@1` en el receptor de avisos
+
+- **Lección**: `uv run pytest -m acceptance` sustituye el `-m 'not integration'` de `addopts` y arrastra los tests de integración con red, que pueden colgarse hasta agotar el tiempo de la sesión (aquí, 30 min). La suite completa (`uv run pytest`) ya ejecuta la aceptación sin red; para pasar solo la aceptación, `-m "acceptance and not integration"` o acotada a los ficheros de la historia.
+  - **Aplica a**: implementación | proceso (paso 6 del desarrollador).
+- **Lección**: para añadir un segundo contrato a un Worker sin romper el primero, se despacha por el valor de `contrato` tras leer el JSON y se guarda bajo subprefijos (`uso/`) de los prefijos que ya tienen ciclo de vida: no hay reglas, variables ni plazos nuevos. Para probar que el contrato antiguo no cambia, se graban las operaciones de R2 (método y clave, en orden) con el manejador **anterior** y se comparan con una lista fija.
+  - **Aplica a**: implementación | arquitecto (receptores con varios tipos de envío).

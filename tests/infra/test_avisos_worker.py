@@ -16,7 +16,7 @@ PROPIOS = sorted(SRC.glob("*.js"))
 WRANGLER = WORKER / "wrangler.toml"
 
 # Casos de la suite de Node (lección de #208: número exacto, no un mínimo).
-CASOS_TOTALES = 134
+CASOS_TOTALES = 165
 CASOS_UNIDAD = 16
 
 
@@ -56,6 +56,11 @@ def test_hay_modulos_propios() -> None:
         "respuestas.js",
         "plazos.js",
     } <= nombres
+
+
+def test_modulos_del_aviso_de_uso() -> None:
+    # Historia #498 (ADR 0098): el aviso de uso vive en sus propios módulos.
+    assert {"contrato_uso.js", "almacen_uso.js"} <= {p.name for p in PROPIOS}
 
 
 def test_ningun_modulo_escribe_en_la_consola() -> None:
