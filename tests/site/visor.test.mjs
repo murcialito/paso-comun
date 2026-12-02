@@ -629,7 +629,8 @@ test("CA6: la ficha solo lleva título, fuente y, en vías pecuarias, el nombre"
     fuente: VIAS.fuente,
     nombre: TRAMPA.nombre,
   });
-  assert.deepEqual(fichaDe(CAMINO, TRAMPA), { titulo: CAMINO.titulo, fuente: CAMINO.fuente });
+  // Historia #490: el camino actual lleva su `textoFicha` aprobado.
+  assert.deepEqual(fichaDe(CAMINO, TRAMPA), { titulo: CAMINO.titulo, fuente: CAMINO.fuente, texto: CAMINO.textoFicha });
   assert.deepEqual(fichaDe(VIAS, { titular: "x" }), { titulo: VIAS.titulo, fuente: VIAS.fuente });
   assert.deepEqual(fichaDe(VIAS, null), { titulo: VIAS.titulo, fuente: VIAS.fuente });
   assert.deepEqual(fichaDe(VIAS, { nombre: 7 }), { titulo: VIAS.titulo, fuente: VIAS.fuente });
@@ -645,9 +646,9 @@ test("CA6: la ficha del controlador nunca lleva propietarios, refcat ni textos d
     for (const prohibido of ["Persona Inventada", "99999A00100001", "cortado", "ilegal", "onerror"]) {
       assert.ok(!texto.includes(prohibido), `${id}: ${prohibido}`);
     }
-    assert.deepEqual(Object.keys(nodo).sort(), id === "vias_pecuarias"
-      ? ["fuente", "nombre", "titulo"]
-      : ["fuente", "titulo"]);
+    // Historia #490: el camino actual añade su `textoFicha` aprobado.
+    const claves = { vias_pecuarias: ["fuente", "nombre", "titulo"], camino_actual: ["fuente", "texto", "titulo"] };
+    assert.deepEqual(Object.keys(nodo).sort(), claves[id] ?? ["fuente", "titulo"]);
   }
   for (const capa of CONFIG.capas) {
     for (const texto of [capa.titulo, capa.fuente]) {
@@ -6489,6 +6490,27 @@ test("H480 CA10: el referente se recorta a su host y solo si es de otro sitio", 
   const propio = medidorDoble({ entorno: { referrer: "https://pasocomun.org/?municipio=28043" } });
   propio.medidor.visita();
   assert.deepEqual(propio.urls, [`${ENDPOINT_PRUEBA}?p=%2F`]);
+});
+
+// --- Historia #490: aviso en la capa «Camino actual» --------------------------------------------
+// Textos literales aprobados por el fundador en la issue el 2026-12-02 (CA3: carácter a carácter).
+const NOTA_490 = "Camino sobre el terreno según el IGN. No indica que sea público";
+const TEXTO_FICHA_490 =
+  "Camino sin asfaltar que existe sobre el terreno según la red de transporte del IGN. El IGN registra los caminos que se ven, sean públicos o privados: estar en esta capa no indica que el camino sea público ni que se pueda pasar.";
+
+test("H490 CA1: la capa «Camino actual» lleva la nota aprobada, en la config y en el panel", () => {
+  assert.equal(CAMINO.nota, NOTA_490);
+  const html = readFileSync(new URL("../../site/index.html", import.meta.url), "utf-8");
+  assert.ok(html.includes(`<span class="pc-capa__desc">${NOTA_490}</span>`), "la descripción del panel es la nota");
+});
+
+test("H490 CA2: la ficha de un tramo de «Camino actual» incluye el textoFicha aprobado, literal", async () => {
+  assert.equal(CAMINO.textoFicha, TEXTO_FICHA_490);
+  const { mapa, vista } = await iniciado();
+  const camino = mapa.r.anadidas.find((a) => a.id === "camino_actual");
+  assert.ok(camino, "la capa de camino actual se añade al mapa");
+  camino.opciones.alPulsar(TRAMPA, null);
+  assert.equal(vista.ficha.ficha.texto, TEXTO_FICHA_490);
 });
 
 // --- Historia #459: indicios por tramos; enlaces con un id antiguo ------------------------------
