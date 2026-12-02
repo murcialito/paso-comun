@@ -258,8 +258,8 @@ def legal_status_unit(
 
     Un `DS_TIPO` desconocido propaga `UnknownLivestockTrailTypeError` en un tramo del
     ámbito. Fuera del ámbito no hay dato curado posible y la pieza sale `sin_datos`: un tipo
-    que la tabla cerrada no recoge a propósito (`Colada-Abrevadero`, de 28132, en la capa de
-    Chinchón) no bloquea la publicación (ADR 0088 §3, como #390 sin fichero)."""
+    que la tabla cerrada no recoja no bloquea la publicación (ADR 0088 §3, como #390 sin
+    fichero). `Colada-Abrevadero` (28132, en la capa de Chinchón) ya es `via` (#477)."""
     name = split_idem_section(piece.name, piece.trail_code)[0].strip()
     if not in_scope:
         if LIVESTOCK_TRAIL_TYPE_ROLE.get(_canonical_type(piece.trail_type)) == "anejo":
