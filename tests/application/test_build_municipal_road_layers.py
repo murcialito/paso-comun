@@ -159,8 +159,13 @@ def test_un_tramo_de_un_vecino_que_no_toca_el_termino_se_descarta_y_el_orden_es_
     boundary = _boundary("A", _rect(0, 0, 10, 10))
     use_case, _ = _use_case(
         [boundary],
-        {"0": [_road(9, (1.0, 1.0), (2.0, 2.0)), _road(3, (50.0, 1.0), (60.0, 2.0)),
-               _road(2, (3.0, 1.0), (4.0, 2.0))]},
+        {
+            "0": [
+                _road(9, (1.0, 1.0), (2.0, 2.0)),
+                _road(3, (50.0, 1.0), (60.0, 2.0)),
+                _road(2, (3.0, 1.0), (4.0, 2.0)),
+            ]
+        },
     )
 
     layer = use_case.execute(("A",)).layers[0]

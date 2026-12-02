@@ -1004,6 +1004,7 @@ def test_ca14_orden_de_los_fallos(
     curated = tmp_path / "curated_vias"
     (curated / INE).mkdir(parents=True)
     (curated / INE / "estado_juridico.json").write_text("{", encoding="utf-8")
+
     # Imágenes: un doble que falla siempre.
     def failing_images(*args: Any, **kwargs: Any) -> Any:
         raise ComparisonNotPublishableError("motivo-doble-459")

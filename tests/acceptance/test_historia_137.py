@@ -425,6 +425,7 @@ def test_ca10_unidad_json_fuera_del_formato_cerrado_se_rechaza(tmp_path: Path) -
     """Dado un `unidad.json` con una clave de más o de menos, o un `unit_id` distinto del nombre del
     directorio, cuando se llama a `read_unit`, entonces se rechaza. Si falta el directorio, lanza
     `CuratedUnitNotFoundError`."""
+
     def extra(data: dict[str, object]) -> None:
         data["propietario"] = "X"
 
@@ -495,8 +496,6 @@ def test_ca12_integracion_wms_real_devuelve_png_500x500(tmp_path: Path) -> None:
     assert image.format == "image/png"
     assert (cache / f"{UNIT_ID}.provenance.json").exists()
     offline_http = FakeHttp(b"x")
-    offline = IgnHistoricImageAdapter(
-        cache, offline_http, clock=lambda: date.today(), offline=True
-    )
+    offline = IgnHistoricImageAdapter(cache, offline_http, clock=lambda: date.today(), offline=True)
     assert offline.fetch(spec) == image
     assert offline_http.calls == []

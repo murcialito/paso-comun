@@ -25,7 +25,7 @@ def pytest_pyfunc_call(pyfuncitem: pytest.Function) -> bool | None:
 
 
 @pytest.fixture
-def db_connection()-> Iterator[psycopg.Connection]:
+def db_connection() -> Iterator[psycopg.Connection]:
     conn = get_connection()
     with conn.cursor() as cur:
         cur.execute(

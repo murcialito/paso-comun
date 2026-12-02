@@ -124,9 +124,7 @@ def build_index(
                 },
             }
         )
-    municipalities.sort(
-        key=lambda item: (_collation_key(str(item["nombre"])), str(item["ine"]))
-    )
+    municipalities.sort(key=lambda item: (_collation_key(str(item["nombre"])), str(item["ine"])))
     all_entries = [entry for group in by_code.values() for entry in group]
     provenance: dict[str, object] = {
         "fuente": INDEX_SOURCE,

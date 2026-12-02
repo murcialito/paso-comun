@@ -54,6 +54,7 @@ from parcel_intel.adapters.curated_historic import CuratedHistoricFiles
 from parcel_intel.adapters.curated_legal_status import CuratedLegalStatusCatalog
 from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
 from parcel_intel.adapters.curated_normative import CuratedNormativeCatalogFile
+from parcel_intel.adapters.curated_strips import CuratedStripReviewFiles
 from parcel_intel.adapters.cut_candidate_files import (
     GeoJsonCutCandidateReader,
     GeoJsonCutCandidateWriter,
@@ -198,6 +199,7 @@ from parcel_intel.adapters.validation_cases.congelacion import (
     versiones,
 )
 from parcel_intel.adapters.width_signal_files import GeoJsonWidthSignalWriter
+from parcel_intel.adapters.width_signal_files.geojson_reader import GeoJsonWidthSignalReader
 from parcel_intel.application.annotate_historic_sheets import (
     AnnotateHistoricSheetsUseCase,
     MunicipalSheetListing,
@@ -282,6 +284,10 @@ from parcel_intel.application.list_candidate_reviews import (
     ListCandidateReviewsUseCase,
     MunicipalReviewListing,
     ReviewPriority,
+)
+from parcel_intel.application.list_strip_reviews import (
+    ListStripReviewsUseCase,
+    MunicipalStripReviewListing,
 )
 from parcel_intel.application.list_year_observations import (
     ListYearObservationsUseCase,
@@ -407,6 +413,7 @@ from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
 from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
 from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
+from parcel_intel.domain.strip_review import ReviewedStripIndicio
 from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasementLayer
 from parcel_intel.domain.width_signal import MunicipalWidthReport
 from parcel_intel.ports.errors import (
@@ -2493,6 +2500,92 @@ def _revision_candidatos(args: argparse.Namespace) -> int:
     listings = use_case.execute(codes)
     for listing in listings:
         _print_review_listing(listing)
+    return 1 if any(listing.failed for listing in listings) else 0
+
+
+def build_strip_review_use_case(
+    curated_dir: Path,
+    roster_path: Path,
+    derived_dir: Path,
+    width_dir: Path,
+    occupation_dir: Path,
+) -> ListStripReviewsUseCase:
+    """Composition root de `revision-franja` (historia #534, ADR de #534). Solo lectores de
+    ficheros: nada con red, base de datos ni LLM, y nada que escriba."""
+    return ListStripReviewsUseCase(
+        pieces=GeoJsonLivestockTrailPiecesReader(derived_dir / "vias_pecuarias"),
+        layers=_trail_layer_reader(derived_dir),
+        signals={
+            "estrechamiento_via_pecuaria": GeoJsonWidthSignalReader(width_dir),
+            "ocupacion_franja_sigpac": GeoJsonStripOccupationReader(occupation_dir),
+        },
+        reviews=CuratedStripReviewFiles(curated_dir, roster_path),
+    )
+
+
+def _strip_review_lines(item: ReviewedStripIndicio) -> list[str]:
+    """`<usuario> <aprobado|rechazado> <reviewed_at>` por revisión decisiva. Sin notas."""
+    decisive = sorted(item.reviews, key=lambda r: (r.reviewed_at, r.reviewed_by))
+    return [
+        f"{r.reviewed_by} {_REVIEW_LABEL[r.status]} {r.reviewed_at.isoformat()}" for r in decisive
+    ]
+
+
+def _print_strip_review_listing(listing: MunicipalStripReviewListing) -> None:
+    """Salida del Diseño de #534. No imprime notas, rutas, referencias catastrales ni
+    procedencias: SIGPAC es interno y esta salida es local."""
+    code = listing.municipality_code
+    if listing.outcome == "fallo":
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        print(f"FALLO {shown}: {listing.error}", file=sys.stderr)
+        return
+    if listing.outcome == "sin_vias":
+        print(f"{code}: sin vías pecuarias ({listing.unchecked_reviews} revisiones sin comprobar)")
+        return
+    state = listing.state
+    assert state is not None  # garantizado con "listado"
+    reviewers = len(state.roster.reviewers)
+    regime = f"doble ({reviewers} revisoras)" if state.roster.double_required() else "transición"
+    print(f"{code}: régimen={regime}")
+    for signal in listing.missing_signals:
+        print(f"  sin fichero de {signal}")
+    for item in state.indicios:
+        indicio = item.indicio
+        approved = ""
+        stale = item.stale_approvals()
+        if item.status == "stale" and stale:
+            approved = f" aprobada={stale[-1].strip_sha256}"
+        mode = item.mode if item.status in ("approved", "rejected") and item.mode else "-"
+        print(
+            f"  {indicio.signal} {indicio.piece_id} {_REVIEW_LABEL[item.status]} "
+            f"huella={item.fingerprint} confianza={indicio.confidence} "
+            f"fraccion={indicio.fraction:.3f} revision={mode}{approved}"
+        )
+        for line in _strip_review_lines(item):
+            print(f"    {line}")
+    for orphan in state.orphans:
+        print(f"  huérfana {orphan.signal} {orphan.piece_id} {orphan.reviewed_by}")
+    counts = Counter(item.status for item in state.indicios)
+    print(
+        f"resumen {code}: indicios={len(state.indicios)} propuestos={counts['proposed']} "
+        f"aprobados={counts['approved']} rechazados={counts['rejected']} "
+        f"en_disputa={counts['en_disputa']} caducados={counts['stale']} "
+        f"huerfanas={len(state.orphans)}"
+    )
+
+
+def _revision_franja(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_strip_review_use_case(
+        args.curated, args.revisoras, args.capas, args.estrechamiento, args.ocupacion
+    )
+    listings = use_case.execute(codes)
+    for listing in listings:
+        _print_strip_review_listing(listing)
     return 1 if any(listing.failed for listing in listings) else 0
 
 
@@ -5150,6 +5243,52 @@ def _build_parser() -> argparse.ArgumentParser:
         "ordena la cola de revisión (orden, no gravedad); sin fichero, sin prioridad",
     )
     revision_parser.set_defaults(func=_revision_candidatos)
+
+    franja_parser = subparsers.add_parser(
+        "revision-franja",
+        help="Estado de la revisión humana de los indicios de franja, por pieza y señal "
+        "(sin red; no escribe nada)",
+    )
+    franja_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible); uno no válido falla solo ese municipio",
+    )
+    franja_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    franja_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/franjas"),
+        help="Entrada humana versionada: <ine>/revisiones/<usuario>.json",
+    )
+    franja_parser.add_argument(
+        "--revisoras",
+        type=Path,
+        default=Path("curated/candidatos/revisoras.json"),
+        help="Revisoras activas (el mismo fichero de los candidatos): fija el régimen",
+    )
+    franja_parser.add_argument(
+        "--capas",
+        type=Path,
+        default=Path("data/derived"),
+        help="Directorio de las capas derivadas (usa vias_pecuarias/<ine>.geojson)",
+    )
+    franja_parser.add_argument(
+        "--estrechamiento",
+        type=Path,
+        default=Path("data/derived/estrechamiento/interno"),
+        help="Ficheros internos <codigo_ine>.geojson de `estrechamiento-via-pecuaria`",
+    )
+    franja_parser.add_argument(
+        "--ocupacion",
+        type=Path,
+        default=Path("data/derived/ocupacion/interno"),
+        help="Ficheros internos <codigo_ine>.geojson de `ocupacion-franja`",
+    )
+    franja_parser.set_defaults(func=_revision_franja)
 
     observaciones_parser = subparsers.add_parser(
         "observaciones-candidatos",

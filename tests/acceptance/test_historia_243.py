@@ -106,9 +106,7 @@ def test_ca4_sin_datos_con_motivo_nunca_indicio() -> None:
         assert result.assessment.reason
 
 
-def _use_case(
-    out: Path, layers: object, parcels: object = None
-) -> DetectWidthNarrowingUseCase:
+def _use_case(out: Path, layers: object, parcels: object = None) -> DetectWidthNarrowingUseCase:
     port = parcels or ParcelsPort([parcel(INFRASTRUCTURE_VT, rect(0, 0, 1000, 4))])
     return DetectWidthNarrowingUseCase(
         layers,  # type: ignore[arg-type]

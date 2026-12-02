@@ -60,9 +60,7 @@ class NoNetwork:
         raise AssertionError("no debe llamarse a la red")
 
 
-def prepare_cache(
-    cache_dir: Path, today: date
-) -> tuple[MunicipalLivestockTrailLayer, ...]:
+def prepare_cache(cache_dir: Path, today: date) -> tuple[MunicipalLivestockTrailLayer, ...]:
     """Rellena la caché cruda desde las fixtures y devuelve las capas de esa primera pasada."""
     return build_municipal_layers(
         cache_dir,

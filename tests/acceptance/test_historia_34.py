@@ -65,9 +65,7 @@ def test_ca1_cache_vacia_llama_una_vez_y_escribe_body_y_sidecar(tmp_path: Path) 
     http = _Http()
     _fetcher(http, tmp_path).fetch(URL, PARAMS)
 
-    key = hashlib.sha256(
-        (URL + "?request=GetFeature&service=WFS").encode("utf-8")
-    ).hexdigest()
+    key = hashlib.sha256((URL + "?request=GetFeature&service=WFS").encode("utf-8")).hexdigest()
     directory = tmp_path / key[:2]
     assert http.calls == 1
     assert (directory / f"{key}.body").read_bytes() == http.body

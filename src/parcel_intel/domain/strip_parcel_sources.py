@@ -31,7 +31,9 @@ from parcel_intel.domain.published_discrepancy import LIVESTOCK_TRAIL_SOURCE
 
 STRIP_SOURCES_METHOD = "fuentes_parcelas_franja@1"
 
-StripSignalName = Literal["parcela_en_franja", "ocupacion_franja_sigpac"]
+StripSignalName = Literal[
+    "parcela_en_franja", "ocupacion_franja_sigpac", "estrechamiento_via_pecuaria"
+]
 SignalOutcome = Literal["indicio", "sin_indicio", "no_evaluable", "sin_datos"]
 SourceValue = Literal["indicio", "sin_indicio", "no_evaluable", "sin_cobertura"]
 Coincidence = Literal["convergente", "solo_catastro", "solo_sigpac", "ninguna", "no_comparable"]

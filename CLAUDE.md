@@ -370,6 +370,20 @@ uv run python -m parcel_intel.cli.main revision-candidatos --ambito
 # `COL-001-<nombre>` por candidate_id, asignado a mano; prefijo por municipio en `MUNICIPALITY_PREFIXES`) e imprime por tramo aprobado su código o «sin código»
 # y un resumen (asignados, sin_código, sobre_no_aprobados, huérfanos). Sale con 1 con códigos sobre tramos no aprobados, huérfanos o un fichero no válido; «sin código» no falla.
 
+# Revisión humana de los indicios de franja (historia #534, ADR 0099): lista, por municipio y en orden (señal, pieza), el estado de cada pieza `via` con resultado
+# `indicio` en una señal de franja (`estrechamiento_via_pecuaria` de #243 y `ocupacion_franja_sigpac` de #241; `parcela_en_franja` la conectará #446): estado, huella
+# actual (la que se copia en `huella_sha256` al aprobar), confianza en palabras, fracción con 3 decimales y modalidad (`revision=simple|doble|desempate|-`); debajo, una línea
+# por revisión decisiva (usuario, decisión, instante; nunca la nota); después las huérfanas y el resumen. Lee la capa de vías pecuarias (--capas), los ficheros internos
+# de las señales (--estrechamiento, --ocupacion; SIGPAC es interno y esta salida es local) y las revisiones humanas de curated/franjas/<ine>/revisiones/<usuario>.json
+# (entrada humana bajo la guardia de curated/**; ningún agente aprueba ni rechaza; formato cerrado {"municipio", "revisiones": [{senal, pieza, review aprobado|rechazado,
+# reviewed_by = nombre del fichero, reviewed_at con zona, huella_sha256 (obligatoria al aprobar), review_note (obligatoria al rechazar)}]}, una entrada por (senal, pieza)).
+# El régimen sale de curated/candidatos/revisoras.json (el de los candidatos) y la tabla de resolución es la misma (`domain/review_resolution.py`). La huella (`strip_fingerprint`)
+# cubre señal, método, municipio, pieza, código, nombre, tipo, banda de confianza, fracción a 3 decimales y geometría a 0,01 m; no las procedencias. Un fichero de señal
+# ausente sale «sin fichero de <señal>» (no es fallo); uno no válido, de otro municipio o método, o que no casa con la capa falla el municipio con «regenera con <comando>»
+# (sin ids, nombres ni rutas). Sale con 1 si hay aprobaciones caducadas, huérfanas o un municipio falla; `en_disputa` no hace salir con 1. No escribe nada, sin red ni LLM.
+# Sin --municipio ni --ambito sale con 1. No publica nada (es la hermana de #245).
+uv run python -m parcel_intel.cli.main revision-franja --municipio 28043 [--municipio ...] [--ambito] [--curated curated/franjas] [--revisoras curated/candidatos/revisoras.json] [--capas data/derived] [--estrechamiento data/derived/estrechamiento/interno] [--ocupacion data/derived/ocupacion/interno]
+
 # Observaciones por vuelo e intervalo de desaparición (historia #252, ADR 0063): lista, por candidato, su estado de revisión, cada vuelo de su serie
 # (los vuelos con imagen en el manifiesto de `imagenes-comparacion`, ordenados por el periodo de `FLIGHTS`) con franja, periodo, **huella actual** (la que se copia en
 # `imagen_sha256`) y lo observado o «sin observar», y el resultado: intervalo («visible en A, no visible en B»), sin cambio o no concluyente con su motivo

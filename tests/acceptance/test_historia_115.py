@@ -77,11 +77,7 @@ def _html() -> _Html:
 
 
 def _tags(html: _Html, nombre: str, **attrs: str) -> list[dict[str, str | None]]:
-    return [
-        a
-        for t, a in html.tags
-        if t == nombre and all(a.get(k) == v for k, v in attrs.items())
-    ]
+    return [a for t, a in html.tags if t == nombre and all(a.get(k) == v for k, v in attrs.items())]
 
 
 def _meta(html: _Html, clave: str, valor: str) -> str | None:

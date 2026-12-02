@@ -336,8 +336,7 @@ def _write_fixture_pdfs() -> dict[str, dict[str, object]]:
             "ejes": geometry.axes(),
             "nodos": nodes,
             "negativos": {
-                key: list(geometry.to_sheet(case["punto"]))
-                for key, case in NEGATIVES.items()
+                key: list(geometry.to_sheet(case["punto"])) for key, case in NEGATIVES.items()
             },
         }
     return sheets
@@ -475,9 +474,7 @@ def _point_unit(
         "encajado_por": "fixture-sintetica",
         "encajado_en": "2026-11-29T10:00:00+01:00",
     }
-    controls = [
-        "punto_id,col,row,x_25830,y_25830,fuente_coordenada,detalle,estado,motivo_descarte"
-    ]
+    controls = ["punto_id,col,row,x_25830,y_25830,fuente_coordenada,detalle,estado,motivo_descarte"]
     for k, (point_id, col, row, detail) in enumerate(CONTROL_PIXELS + extra_controls):
         x, y = _etrs89(transformer, affine, col, row)
         angle = 2.1 * (k + 1)
