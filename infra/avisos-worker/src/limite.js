@@ -5,6 +5,8 @@
 // vida borra al día. Es el único módulo que lee la cabecera con la IP. Los contadores se leen
 // antes y se incrementan después de guardar el aviso; no son atómicos (consta en el ADR).
 
+import { LIMITE_USO_TRAMO_DIA } from "./contrato_uso.js";
+
 const CABECERA_IP = "CF-Connecting-IP";
 
 export function ipDe(request) {
@@ -39,14 +41,24 @@ function claveHmac(secreto) {
   return promesa;
 }
 
-export async function huellaIp(secreto, dia, ip) {
+async function firmar16(secreto, texto) {
   const clave = await claveHmac(secreto);
   const firma = new Uint8Array(
-    await crypto.subtle.sign("HMAC", clave, new TextEncoder().encode(`${dia}|${ip}`)),
+    await crypto.subtle.sign("HMAC", clave, new TextEncoder().encode(texto)),
   );
   let hex = "";
   for (let k = 0; k < 16; k += 1) hex += HEX[firma[k]];
   return hex;
+}
+
+export async function huellaIp(secreto, dia, ip) {
+  return firmar16(secreto, `${dia}|${ip}`);
+}
+
+// Huella del par (tramo, IP) del día para el límite de avisos de uso (historia #498, ADR 0098):
+// ni la IP ni el tramo quedan en claro en la clave del contador.
+export async function huellaIpTramo(secreto, dia, ip, { municipio, capa, trail_public_id }) {
+  return firmar16(secreto, `${dia}|uso|${municipio}|${capa}|${trail_public_id}|${ip}`);
 }
 
 function entero(texto) {
@@ -77,4 +89,19 @@ export async function comprobarLimites(bucket, env, huella, dia) {
 export async function incrementar(bucket, { claves, cuentas }) {
   await bucket.put(claves.ip, String(cuentas.ip + 1));
   await bucket.put(claves.total, String(cuentas.total + 1));
+}
+
+// Límites de un aviso de uso (historia #498, ADR 0098): los dos contadores de #368, que comparte
+// con `aviso@1`, y el de su tramo y origen del día bajo `limite/<día>/uso/`. Solo lee.
+export async function comprobarLimitesUso(bucket, env, huella, huellaTramo, dia) {
+  const base = await comprobarLimites(bucket, env, huella, dia);
+  const claves = { ...base.claves, tramo: `limite/${dia}/uso/${huellaTramo}` };
+  const cuentas = { ...base.cuentas, tramo: await leerContador(bucket, claves.tramo) };
+  const permitido = base.permitido && cuentas.tramo < LIMITE_USO_TRAMO_DIA;
+  return { permitido, claves, cuentas };
+}
+
+export async function incrementarUso(bucket, { claves, cuentas }) {
+  await incrementar(bucket, { claves, cuentas });
+  await bucket.put(claves.tramo, String(cuentas.tramo + 1));
 }
