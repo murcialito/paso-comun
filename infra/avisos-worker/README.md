@@ -12,9 +12,11 @@ publica nada.
 | `src/worker.js` | Composition root: crea el verificador de Turnstile con la red real, el reloj y el azar. |
 | `src/manejador.js` | `manejar(request, env, deps)`, con el orden fijo de comprobaciones (ninguna operación de R2 antes de Turnstile). |
 | `src/contrato.js` | Contrato `aviso@1` (`CONTRATO`), `validarAviso`, `generarCodigo` y `CODIGO_RE`. Fuente única del contrato. |
+| `src/contrato_uso.js` | Contrato `aviso_uso@1` del aviso de uso «aquí se pasaba» (`CONTRATO_USO`, `validarAvisoUso`, `LIMITE_USO_TRAMO_DIA`; historia #498, ADR 0098). Todos los campos cerrados, sin texto libre ni coordenadas. |
+| `src/almacen_uso.js` | Escritura del aviso de uso bajo `pendientes/uso/<código>/` y `contacto/uso/<código>.json` (mismas reglas de ciclo de vida); código que no coincide con ningún aviso con foto. |
 | `src/jpeg.js` | `inspeccionarJpeg`: lista blanca de segmentos, sin decodificar. |
 | `src/turnstile.js` | Verificación en el servidor (`success`, `hostname`, `action`; sin `remoteip`). |
-| `src/limite.js` | Límites diarios por IP (HMAC-SHA256 con secreto y fecha) y en total. |
+| `src/limite.js` | Límites diarios por IP (HMAC-SHA256 con secreto y fecha) y en total; para el aviso de uso, además uno por origen, tramo y día (`limite/<día>/uso/<huella>`). |
 | `src/almacen.js` | Escritura en el bucket de pendientes; `aviso.json` el último; deshace si falla. |
 | `src/respuestas.js` | Errores de lista cerrada y CORS. |
 | `src/plazos.js` | Plazos del ciclo de vida y constantes de la cuenta del almacenamiento. |
@@ -26,6 +28,7 @@ Corren sin red con `node --test`, lanzados desde pytest:
 ```bash
 uv run pytest tests/infra/test_avisos_worker.py
 uv run pytest tests/acceptance/test_historia_368.py -m acceptance
+uv run pytest tests/acceptance/test_historia_498.py -m acceptance
 ```
 
 Medida de CPU del peor caso (a mano, no es un test): `node infra/avisos-worker/medir-cpu.mjs`.
