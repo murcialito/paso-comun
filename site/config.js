@@ -112,11 +112,16 @@ export const CONFIG = Object.freeze({
     Object.freeze({
       id: "camino_actual",
       titulo: "Camino actual (red de transporte del IGN, sin asfaltar)",
+      // Historia #490: `nota` y `textoFicha` literales, aprobados por el fundador el 2026-12-02 en la
+      // issue. Estar en la red del IGN no indica que el camino sea público.
+      nota: "Camino sobre el terreno según el IGN. No indica que sea público",
       nombre: "Camino actual",
       kitNombre: "Camino actual",
       fuente: "Red de transporte, IGN",
       atribucion: "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional",
       propiedadNombre: null,
+      textoFicha:
+        "Camino sin asfaltar que existe sobre el terreno según la red de transporte del IGN. El IGN registra los caminos que se ven, sean públicos o privados: estar en esta capa no indica que el camino sea público ni que se pueda pasar.",
       tipo: "linea",
       estilo: Object.freeze({ clave: "caminoActual" }),
       orden: 30,

@@ -1,5 +1,6 @@
 """Caso de uso: unir las vías pecuarias por `CD_VP` y publicarlas (historia #404, ADR 0083),
-con la anchura legal de cada vía (historia #469, ADR 0093).
+con la anchura legal de cada vía (historia #469, ADR 0093) y la divulgación de su tipo
+(historia #522, ADR 0100).
 
 1. `build_routes` sobre las capas municipales de la caché cruda (#36).
 2. Comprueba, municipio a municipio, que lo publicado en `vias_pecuarias` tiene exactamente los
@@ -10,8 +11,12 @@ con la anchura legal de cada vía (historia #469, ADR 0093).
 4. Anchura legal por vía, con el `CD_MUNI` de su elemento de la IDEM: fuera del ámbito, «sin
    dato» sin clasificar el tipo; dentro, `match_idem_section` exacta. Cualquier fallo es
    `RouteLegalWidthError` con el municipio, el campo y el motivo.
-5. Puerta de redistribución (`PublishableLayer`, ADR 0028).
-6. Solo entonces escribe. Antes de ese punto no se escribe nada.
+5. Divulgación del tipo (#522): comprueba la marca de sus textos, lee el catálogo normativo
+   y comprueba la cita del art. 4 (líneas literales y cifras); por vía, el texto de su clase
+   (`sin_dato` si el tipo es ausente o desconocido, sin fallar). Cualquier fallo es
+   `RouteTypeTextError` con el campo y el motivo.
+6. Puerta de redistribución (`PublishableLayer`, ADR 0028).
+7. Solo entonces escribe. Antes de ese punto no se escribe nada.
 """
 
 from collections.abc import Sequence
@@ -30,6 +35,7 @@ from parcel_intel.domain.livestock_trail_route import (
     RouteLegalWidthError,
     RoutePiece,
     RouteSet,
+    RouteTypeTextError,
     build_routes,
 )
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
@@ -42,9 +48,17 @@ from parcel_intel.domain.published_legal_width import (
     check_published_legal_width_texts,
     published_legal_width,
 )
-from parcel_intel.ports.errors import LegalWidthCatalogFileError
+from parcel_intel.domain.published_type_text import (
+    PublishedTypeTextError,
+    check_published_type_texts,
+    check_type_text_citation,
+    published_type_text,
+    type_text_citation,
+)
+from parcel_intel.ports.errors import LegalWidthCatalogFileError, NormativeCatalogFileError
 from parcel_intel.ports.legal_width_catalog import LegalWidthCatalogPort
 from parcel_intel.ports.livestock_trail_route_sink import LivestockTrailRouteSink
+from parcel_intel.ports.normative_catalog_source import NormativeCatalogSource
 from parcel_intel.ports.published_trail_layers import PublishedTrailLayerSource
 
 ROUTE_LAYER_NAME = "vias"
@@ -63,10 +77,12 @@ class PublishLivestockTrailRoutesUseCase:
         published: PublishedTrailLayerSource,
         sink: LivestockTrailRouteSink,
         legal_widths: LegalWidthCatalogPort,
+        normative: NormativeCatalogSource,
     ) -> None:
         self._published = published
         self._sink = sink
         self._legal_widths = legal_widths
+        self._normative = normative
 
     def _catalogs(self) -> dict[str, LegalWidthCatalog | None]:
         catalogs: dict[str, LegalWidthCatalog | None] = {}
@@ -109,6 +125,26 @@ class PublishLivestockTrailRoutesUseCase:
         )
         with_order = tuple(sorted(code for code, catalog in catalogs.items() if catalog))
         return replace(route_set, routes=routes, municipalities_with_order=with_order)
+
+    def _with_type_texts(self, route_set: RouteSet) -> RouteSet:
+        try:
+            check_published_type_texts()
+        except PublishedTypeTextError as error:
+            raise RouteTypeTextError(error.reason) from error
+        try:
+            catalog = self._normative.catalog()
+        except NormativeCatalogFileError as error:
+            raise RouteTypeTextError(str(error)) from error
+        try:
+            source = check_type_text_citation(catalog)
+            citation = type_text_citation(catalog)
+            routes = tuple(
+                replace(route, type_text=published_type_text(route.trail_type, source))
+                for route in route_set.routes
+            )
+        except PublishedTypeTextError as error:
+            raise RouteTypeTextError(error.reason) from error
+        return replace(route_set, routes=routes, type_text_source=citation)
 
     def _check_published(self, route_set: RouteSet) -> None:
         pieces_by_municipality: dict[str, dict[str, tuple[str, str]]] = {
@@ -156,6 +192,7 @@ class PublishLivestockTrailRoutesUseCase:
         route_set = build_routes(layers)
         self._check_published(route_set)
         route_set = self._with_legal_widths(route_set)
+        route_set = self._with_type_texts(route_set)
         PublishableLayer[RoutePiece](
             name=ROUTE_LAYER_NAME,
             items=tuple(piece for route in route_set.routes for piece in route.pieces),
