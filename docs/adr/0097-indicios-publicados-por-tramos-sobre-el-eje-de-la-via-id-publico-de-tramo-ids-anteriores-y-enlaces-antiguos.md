@@ -79,9 +79,10 @@ En el mismo comentario de la issue («Ok a tus recomendaciones»):
 
 ### Pasada real (CA10)
 
-Pendiente en local (`pendiente-local`): `uv run pytest -m "acceptance and integration" tests/acceptance/test_historia_459.py -k ca10 -s`
-tras `tramos-indicio --ambito` e `imagenes-comparacion-indicios --ambito`. Se anotan aquí y en REGISTRY.md, por municipio,
-features, tramos, `muy_corto`, indicios sin eje por motivo, tramos sin ventana de imagen y bytes del fichero.
+Ejecutada en local por Claude Code el 2026-12-02, a petición del fundador (`tramos-indicio --ambito` → `imagenes-comparacion-indicios --ambito` →
+`uv run pytest -m "acceptance and integration" tests/acceptance/test_historia_459.py -k ca10 -s`, que pasa). La tabla por municipio está en
+REGISTRY.md («Indicios por tramos»). En resumen: 28043 da 132 features (121 tramos, 44 `muy_corto`, 11 indicios sin eje) y 941.363 bytes, por
+debajo de la estimación de diseño (≈ 1,5 MB). 106 de sus 121 tramos salen sin ventana de imagen propia; en el ámbito, 208 de 236.
 
 ## Alternativas descartadas
 

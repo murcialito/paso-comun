@@ -40,6 +40,8 @@ async function leerConTope(request) {
     }
     trozos.push(value);
   }
+  // Un solo trozo (lo habitual con el cuerpo ya en memoria): sin copia.
+  if (trozos.length === 1) return trozos[0];
   const bytes = new Uint8Array(total);
   let desde = 0;
   for (const trozo of trozos) {
@@ -128,7 +130,10 @@ async function procesar(request, env, deps) {
   const limites = await comprobarLimites(bucket, env, huella, dia);
   if (!limites.permitido) throw new Rechazo("limite_diario");
 
-  for (const foto of fotos) foto.sha256 = await sha256Hex(foto.bytes);
+  const huellas = await Promise.all(fotos.map((foto) => sha256Hex(foto.bytes)));
+  fotos.forEach((foto, k) => {
+    foto.sha256 = huellas[k];
+  });
   const codigo = await codigoLibre(bucket, deps.aleatorio);
   if (codigo === null) throw new Rechazo("no_disponible");
   await guardarAviso(

@@ -43,6 +43,11 @@
   --z-toast: 1400;
   --z-modal: 1500;
 
+  /* Fondo fijo para imágenes transparentes de terceros, como el parcelario de Catastro (PNG
+     transparente con líneas negras y rótulos rojos): blanco en los dos temas, porque sobre el
+     fondo oscuro las líneas no se verían. No se redefine en los bloques oscuros. */
+  --color-papel: #ffffff;
+
   /* Color · claro */
   --color-bg: #fbfaf7;
   --color-surface: #ffffff;

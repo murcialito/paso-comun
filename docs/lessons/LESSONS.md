@@ -1414,6 +1414,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: comparar el dominio con el Worker por los bytes y no por el código. `tests/infra/nodo_worker.py` gana `jpeg_samples()` (los JPEG de `jpeg-sintetico.mjs` con lo que dice `inspeccionarJpeg`) y `written_notices()` (lo que `guardarAviso` escribe de verdad), de modo que un desfase entre `almacen.js`/`jpeg.js` y el dominio rompe un test. La lista blanca de APP0 se tuvo que ajustar: un JFIF con miniatura tiene longitud ≠ 16 y es `miniatura`, no `segmento_no_permitido`.
   - **Aplica a**: implementación (todo contrato duplicado entre Node y Python se prueba con las mismas entradas en los dos lados).
 
+## [2026-11-30] Historia #383 — CPU del receptor de avisos
+
+- **Lección**: los tests locales de Node no miden la CPU de Cloudflare (`process.cpuUsage()` cuenta el GC de Node y workerd no): sirven para fijar que un recorte de CPU no cambia el comportamiento, no para afirmar que se cumple el límite de 10 ms. Eso solo lo da el panel de Workers, separando el arranque en frío y con ≥ 30 envíos válidos; sin esos números, la PR lo dice y no los inventa.
+  - **Aplica a**: implementación | revisor (criterios de rendimiento de infraestructura).
+- **Lección**: una `CryptoKey` importada por aislado se guarda como promesa junto con su secreto: dos peticiones simultáneas no la importan dos veces y un fallo de importación no queda cacheado.
+  - **Aplica a**: implementación (Workers).
 ## [2026-11-30] Historia #394 — Ficha del candidato en el backoffice
 
 - **Lección**: en un objeto literal de JavaScript una clave repetida no da error: gana la última. En `TEXTOS` de la ficha, `aviso` era a la vez el aviso del paquete y el rótulo «aviso» de una procedencia, y la cabecera de la página de error pintaba «aviso». Solo lo cazó el test que compara el literal con `PACKAGE_NOTICE`. Todo texto fijo que copia una constante del dominio se compara por test con ella, y los rótulos cortos llevan un nombre propio (`avisoRotulo`).
@@ -1633,6 +1639,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un `candidate_id` o una hoja inexistentes en las anotaciones **fallan el municipio** (CA3), mientras que una huella distinta solo las marca caducadas (CA4); ambas salen con 1. Una anotación sobre un par que no se cruza también falla: si no hay recorte que mirar, no hay anotación posible.
   - **Aplica a**: implementación.
 
+## [2026-12-02] Historia #493 — Ediciones intermedias del MTN50 y del MTN25
+
+- **Lección**: el WMS `primera-edicion-mtn` solo sirve la **primera edición** de cada hoja: ignora `TIME`, `EDITION` y `YEAR` (respuestas idénticas byte a byte) y no tiene capas por año. Las reediciones solo están en el Centro de Descargas del CNIG, y ahí la descarga exige un token reCAPTCHA v3 (`preAutorizarDescarga`): es `bloqueado`, no se intenta sortear. Antes de planificar georreferenciar una edición, comprobar si hay manera de obtener su imagen sin una persona delante.
+  - **Aplica a**: refinador | arquitecto | implementación.
+- **Lección**: la ficha `detalleArchivo?sec=N` del Centro de Descargas se abre sin captcha y da producto, fichero, año, tamaño, licencia y las fórmulas de atribución literales (en un `<script>` con comillas escapadas), por **serie** y no por edición. Para citar una atribución, leerla de ahí y no construirla. El campo `Ediciones` de la capa `Enlace` solo existe para MTN50 (con sufijos de tres letras no documentados); para MTN25 solo vale la ficha.
+  - **Aplica a**: implementación.
+- **Lección**: en un test sobre una fixture HTML, comparar frases sobre el texto sin etiquetas (`<b>` parte «compatible con <b>CC-BY 4.0</b>»); y no guardar en `tests/fixtures/` las 75 fichas ni las 17 ventanas (~15 MB): una de muestra por producto y las huellas en un JSON agregado.
 ## [2026-12-02] Historia #398 — Capa derivada de planeamiento por municipio
 
 - **Lección**: la clasificación del suelo de IDEM no es un vocabulario cerrado («Suelo Urbano (APLAZADO)», «Suelo Apto Para Urbanizar», «Urbanizable No Programado»…). `classify_planning` normaliza (sin tildes ni mayúsculas) y comprueba «no urbanizable» **antes** que «urbanizable» (es subcadena suya); un valor que no encaja falla en vez de caer en una categoría por defecto. Antes de fijar una categoría cerrada, lista los valores reales de los siete municipios, no solo del que tienes en la fixture.
@@ -1648,3 +1661,18 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: una historia talla L que toca muchos tests ajenos puede agotar el turno del agente dos veces seguidas. Haz commit y push en cuanto los tests de aceptación pasen, aunque falten ADR, lecciones y documentación; el siguiente intento solo tiene que completar lo que queda.
   - **Aplica a**: implementación.
+## [2026-12-02] Historia #284 — Borrador de la solicitud al Fondo Documental de Vías Pecuarias
+
+- **Lección**: una historia que pide «seguir el patrón del fichero que dejó #276 en `docs/`» no encuentra ese fichero en el repo (ni en commits ni en ramas). Antes de copiar un modelo que no existe, se busca en el repo y en los comentarios de la issue, y se toma el borrador que la propia historia cita (aquí, el de #280); se anota en la PR.
+  - **Aplica a**: implementación | refinador (referencias a «el fichero de #N» en criterios).
+- **Lección**: las docstrings de los tests de aceptación copian el criterio literal y pasan de 100 columnas. Se resuelve con `# ruff: noqa: E501` a nivel de fichero y un comentario que lo justifica; partir la docstring alteraría el texto copiado.
+  - **Aplica a**: implementación (tests de documentación con criterios largos).
+
+## [2026-12-02] Backoffice — puesta en marcha en Cloudflare (runbook #417)
+
+- **Lección**: un secreto pegado en el prompt interactivo de `wrangler secret put` puede llevar un salto de línea o un espacio de más. El Worker valida sin recortar (`ACCESS_EQUIPO` contra `^[a-z0-9-]{1,63}$`), así que falla cerrado con un `403` que no dice por qué. Los secretos se suben siempre con `printf '%s' … | npx wrangler@<versión> secret put <NOMBRE>`, y los runbooks lo escriben así.
+  - **Aplica a**: runbook | fundador | implementación (todo Worker con secretos).
+- **Lección**: el panel de Cloudflare cambia de rutas: el OTP está ahora en *Integrations → Identity providers* y no viene activado. La aplicación *self-hosted* no admite un dominio `workers.dev`, y la protección de un Worker se pone desde su pestaña *Access*, con un alcance que no se puede cambiar una vez aplicado. Un runbook de panel se comprueba contra la documentación del día antes de seguirlo, y lo que cambie se anota con fecha.
+  - **Aplica a**: runbook | refinador (historias con pasos manuales en paneles de terceros).
+- **Lección**: un Worker que falla cerrado y no registra nada necesita un diagnóstico local que repita su verificación sin enviar el token: `infra/revision-worker/herramientas/diagnostico-token.mjs`. El AUD y el nombre del equipo se sacan de la redirección de Access (`location`, parámetro `kid`), sin copiarlos a mano.
+  - **Aplica a**: implementación | fundador.
