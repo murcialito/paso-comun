@@ -88,6 +88,7 @@ from parcel_intel.adapters.ign_admin_units import client as ign_client
 from parcel_intel.adapters.ign_historic import HttpGet as HistoricHttpGet
 from parcel_intel.adapters.ign_historic import IgnHistoricImageAdapter
 from parcel_intel.adapters.ign_historic import default_http_get as historic_default_http_get
+from parcel_intel.adapters.image_redaction import PillowPhotoRedactor
 from parcel_intel.adapters.indicio_stretch_files.json_reader import JsonIndicioStretchReader
 from parcel_intel.adapters.indicio_stretch_files.json_writer import JsonIndicioStretchWriter
 from parcel_intel.adapters.kit_campo import (
@@ -101,6 +102,12 @@ from parcel_intel.adapters.network_priority_files import (
     JsonNetworkPriorityReader,
     JsonNetworkPriorityWriter,
 )
+from parcel_intel.adapters.notice_files import (
+    CuratedModeratorRoster,
+    LocalModerationWorkspace,
+    SitePublishedTrailIds,
+)
+from parcel_intel.adapters.notice_store_r2 import MissingR2Settings, R2Config, R2NoticeStore
 from parcel_intel.adapters.parcel_strip_files import (
     GeoJsonParcelStripCalibrationReader,
     GeoJsonParcelStripReader,
@@ -288,6 +295,7 @@ from parcel_intel.application.list_year_observations import (
     MunicipalObservationListing,
 )
 from parcel_intel.application.load_historic_trails import HistoricUnitUseCase
+from parcel_intel.application.moderate_notices import ModerateNoticesUseCase, ModerationResult
 from parcel_intel.application.prioritize_candidates import PrioritizeCandidatesUseCase
 from parcel_intel.application.publish_candidates import PublishCandidatesUseCase
 from parcel_intel.application.publish_coverage import PublishCoverageUseCase
@@ -378,6 +386,8 @@ from parcel_intel.domain.municipal_public_utility_forests import MunicipalPublic
 from parcel_intel.domain.municipal_road_layer import MunicipalRoadLayerBatch
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES, MunicipalBoundary
 from parcel_intel.domain.network_priority import describe_priority
+from parcel_intel.domain.notice import RejectionReason
+from parcel_intel.domain.notice_moderation import new_notice_public_id, new_photo_name
 from parcel_intel.domain.parcel import Parcel
 from parcel_intel.domain.parcel_strip import (
     HIGH_CONFIDENCE_FRACTION,
@@ -442,6 +452,7 @@ from parcel_intel.ports.georeference_repository import GeoreferenceRepositoryPor
 from parcel_intel.ports.historic_coverage import HistoricCoverageSource
 from parcel_intel.ports.kit_campo import KitSinkError, PublishedLayerFileError
 from parcel_intel.ports.municipal_boundary import MunicipalBoundaryPort
+from parcel_intel.ports.notice_store import NoticeStore
 
 _LAYER_CHOICES = ["dph_cauce", "via_pecuaria", "red_natura_plan"]
 
@@ -4157,6 +4168,79 @@ def _datos_privados_sincronizar(args: argparse.Namespace) -> int:
     return 1 if summary.failed else 0
 
 
+NOTICES_ENV_GUARD = ("CI", "GITHUB_ACTIONS", "CLAUDECODE")
+NOTICES_REFUSAL = "los comandos de avisos solo los lanza una moderadora desde su equipo"
+"""`avisos` (historia #428, ADR 0099) se niega, antes de leer credenciales, si cualquier variable
+de `NOTICES_ENV_GUARD` está definida (aunque vacía): las fotos y el correo no pueden llegar a
+Actions ni a una sesión de Claude Code (un tercero distinto de Cloudflare)."""
+NOTICES_PUBLIC_URL_ENV = "PASO_COMUN_AVISOS_URL_PUBLICA"
+
+
+def _notices_today() -> date:
+    return date.today()
+
+
+def _notices_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _build_notice_store(config: R2Config) -> NoticeStore:
+    return R2NoticeStore(config, requests.Session(), _notices_now)
+
+
+def build_notice_moderation(
+    args: argparse.Namespace, store: NoticeStore, config: R2Config
+) -> ModerateNoticesUseCase:
+    """Composition root de `avisos` (historia #428, ADR 0099)."""
+    return ModerateNoticesUseCase(
+        store=store,
+        redactor=PillowPhotoRedactor(),
+        workspace=LocalModerationWorkspace(args.datos),
+        roster=CuratedModeratorRoster(args.curated / "moderadoras.json"),
+        trails=SitePublishedTrailIds(args.sitio),
+        new_public_id=new_notice_public_id,
+        new_photo_name=new_photo_name,
+        public_base_url=config.public_base_url,
+    )
+
+
+def _print_moderation(result: ModerationResult) -> int:
+    for line in result.lines:
+        print(line)
+    for error in result.errors:
+        print(error, file=sys.stderr)
+    return 0 if result.ok else 1
+
+
+def _avisos(args: argparse.Namespace) -> int:
+    if any(name in os.environ for name in NOTICES_ENV_GUARD):
+        print(NOTICES_REFUSAL, file=sys.stderr)
+        return 1
+    try:
+        config = R2Config.from_env(os.environ)
+    except MissingR2Settings as missing:
+        names = ", ".join(missing.names)
+        print(f"faltan o no valen estas variables de entorno: {names}", file=sys.stderr)
+        return 1
+    command: str = args.avisos_command
+    if command == "aprobar" and config.public_base_url is None:
+        print(f"falta la variable de entorno {NOTICES_PUBLIC_URL_ENV}", file=sys.stderr)
+        return 1
+    use_case = build_notice_moderation(args, _build_notice_store(config), config)
+    today = _notices_today()
+    if command == "listar":
+        return _print_moderation(use_case.list_pending(today))
+    if command == "revisar":
+        return _print_moderation(use_case.review(args.codigo))
+    if command == "tapar":
+        return _print_moderation(use_case.redact(args.codigo))
+    if command == "aprobar":
+        return _print_moderation(use_case.approve(args.codigo, args.moderador, today))
+    return _print_moderation(
+        use_case.reject(args.codigo, args.moderador, RejectionReason(args.motivo), today)
+    )
+
+
 def build_import_decisions(curated: Path, candidates_dir: Path) -> ImportBackofficeDecisionsUseCase:
     """Composition root de `importar-decisiones` (historia #418, ADR 0094)."""
     return ImportBackofficeDecisionsUseCase(
@@ -5940,6 +6024,33 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Solo las entradas de esta fuente (repetible); sin ella, todas",
     )
     sincronizar_parser.set_defaults(func=_datos_privados_sincronizar)
+
+    avisos_parser = subparsers.add_parser(
+        "avisos",
+        help="Moderación local de avisos ciudadanos (ADR 0099); solo una moderadora, nunca Actions",
+    )
+    avisos_parser.add_argument("--datos", type=Path, default=Path("data/avisos"))
+    avisos_parser.add_argument("--curated", type=Path, default=Path("curated/avisos"))
+    avisos_parser.add_argument("--sitio", type=Path, default=Path("site/datos"))
+    avisos_subparsers = avisos_parser.add_subparsers(dest="avisos_command", required=True)
+    avisos_subparsers.add_parser("listar", help="Avisos pendientes sin decisión")
+    for name, helptext in (
+        ("revisar", "Descargar un aviso a data/avisos/ y mostrar la lista de comprobación"),
+        ("tapar", "Tapar las zonas marcadas y escribir las copias a publicar"),
+        ("aprobar", "Publicar la copia tapada y registrar la decisión"),
+        ("rechazar", "Rechazar con un motivo de la lista cerrada"),
+    ):
+        sub = avisos_subparsers.add_parser(name, help=helptext)
+        sub.add_argument("codigo", help="Código de aviso XXXX-XXXX-XXXX")
+        if name in ("aprobar", "rechazar"):
+            sub.add_argument("--moderador", required=True, help="Usuario de GitHub de quien modera")
+        if name == "rechazar":
+            sub.add_argument(
+                "--motivo",
+                required=True,
+                choices=[reason.value for reason in RejectionReason],
+            )
+    avisos_parser.set_defaults(func=_avisos)
 
     return parser
 

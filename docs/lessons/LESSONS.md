@@ -1684,3 +1684,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: runbook | refinador (historias con pasos manuales en paneles de terceros).
 - **Lección**: un Worker que falla cerrado y no registra nada necesita un diagnóstico local que repita su verificación sin enviar el token: `infra/revision-worker/herramientas/diagnostico-token.mjs`. El AUD y el nombre del equipo se sacan de la redirección de Access (`location`, parámetro `kid`), sin copiarlos a mano.
   - **Aplica a**: implementación | fundador.
+
+## [2026-12-02] Historia #428 — Comandos `avisos` de moderación local
+
+- **Lección**: `photo_with_noise_around(size, (), seed)` sin zonas devuelve siempre el mismo degradado, sin ruido: dos «fotos distintas» con semillas distintas tienen los mismos bytes y un test de «otro sha256» pasa en falso. Para fotos sintéticas que deben diferir, `tests/application/moderation_support.synthetic_photo` pega un parche de ruido que cambia con la semilla.
+  - **Aplica a**: implementación (tests con fotos sintéticas).
+- **Lección**: una operación de dos pasos con «crear solo si no existe» (subir las copias y luego escribir la decisión) se prueba con un doble que **escribe la decisión ajena justo antes del `create`** y lanza `NoticeObjectExists`; un doble que solo falla no comprueba que la perdedora retire lo que subió. Un fallo inyectado en `delete` comprueba que repetir el comando completa lo pendiente y no sube otra vez.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: un comando que escribe una propuesta pública sin fotos (rechazo) no debe exigir la URL pública base; el caso de uso usa una base de relleno que nunca llega a ningún campo. Y las salidas de los casos de uso son valores (`ModerationResult`) que imprime solo `cli/`, así un test captura todo lo «impreso» y busca el correo y el punto sintéticos.
+  - **Aplica a**: implementación.
