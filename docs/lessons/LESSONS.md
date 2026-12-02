@@ -1691,6 +1691,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: workflows con agente (desarrollo; si hace falta, también corrección y refinamiento).
 - **Lección**: al clasificar la causa no se puede buscar «rate limit» o «limit» en toda la transcripción, porque el agente habla de los límites de Catastro o del IGN en su trabajo. Solo cuentan el mensaje final del CLI y patrones del último mensaje que el agente no escribiría (`usage limit reached`, `API Error: 529`).
   - **Aplica a**: implementación de la tubería.
+
 ## [2026-12-02] Historia #498 — Contrato `aviso_uso@1` en el receptor de avisos
 
 - **Lección**: `uv run pytest -m acceptance` sustituye el `-m 'not integration'` de `addopts` y arrastra los tests de integración con red, que pueden colgarse hasta agotar el tiempo de la sesión (aquí, 30 min). La suite completa (`uv run pytest`) ya ejecuta la aceptación sin red; para pasar solo la aceptación, `-m "acceptance and not integration"` o acotada a los ficheros de la historia.
