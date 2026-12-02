@@ -36,6 +36,16 @@ CUOTA = re.compile(
     r"|spending limit",
     re.IGNORECASE,
 )
+# En el último mensaje del asistente solo cuenta si el mensaje ES el aviso del CLI: corto y
+# empezando por él. Así no lo dispara un agente que mencione esas palabras al hablar de un servicio
+# externo (desactivaría Desarrollar sin motivo).
+CUOTA_ASISTENTE = re.compile(
+    r"\s*(?:Claude AI usage limit reached"
+    r"|(?:5-hour|weekly|session|opus|daily|usage)\s+limit reached"
+    r"|You've hit your (?:usage |session |weekly )?limit)",
+    re.IGNORECASE,
+)
+MAX_AVISO_CLI = 300
 # Errores de la API tal como los escribe el CLI («API Error: 529 …», «overloaded_error», etc.).
 TRANSITORIO = re.compile(
     r"^\s*API Error:\s*(?:429|5\d\d)\b"
@@ -79,7 +89,10 @@ def clasificar(mensajes: Any) -> str:
         if isinstance(mensaje, dict):
             texto_asistente = _texto(mensaje.get("content"))
 
-    if CUOTA.search(texto_resultado) or CUOTA.search(texto_asistente):
+    aviso_cli = texto_asistente.strip()
+    if CUOTA.search(texto_resultado) or (
+        len(aviso_cli) <= MAX_AVISO_CLI and CUOTA_ASISTENTE.match(aviso_cli)
+    ):
         return "cuota"
     # Un error de API solo cuenta si el CLI dio la ejecución por fallida: si terminó bien, el agente
     # pudo reintentar y seguir, y no hay nada que atender.

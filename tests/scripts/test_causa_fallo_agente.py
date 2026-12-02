@@ -81,6 +81,18 @@ def test_el_agente_hablando_de_limites_de_un_servicio_externo_no_es_cuota(tmp_pa
     assert causa(tmp_path, mensajes) == "agente"
 
 
+def test_el_agente_que_menciona_la_frase_del_limite_no_desactiva_nada(tmp_path: Path) -> None:
+    # Revisión de #543: la frase en mitad de un mensaje del agente no es el aviso del CLI.
+    mensajes = [
+        asistente(
+            "El servicio del IGN respondió «usage limit reached» a mitad de la descarga; "
+            "dejo la historia sin terminar y lo anoto en la PR."
+        ),
+        final("", error=False),
+    ]
+    assert causa(tmp_path, mensajes) == "agente"
+
+
 def test_fallo_normal_del_agente(tmp_path: Path) -> None:
     assert (
         causa(tmp_path, [asistente("No consigo que pase CA3."), final("Reached max turns")])
