@@ -89,7 +89,7 @@ def test_tipo_desconocido_y_anejo() -> None:
         ),
         syn.FakeLayers(
             syn.layer(
-                syn.trail("2804398", [RING], trail_type="Colada-Abrevadero"),
+                syn.trail("2804398", [RING], trail_type="Tipo-Inventado"),
                 syn.trail("2804399", [RING], trail_type="Descansadero"),
             )
         ),

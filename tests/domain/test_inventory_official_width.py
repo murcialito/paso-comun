@@ -149,7 +149,7 @@ def test_tipo_desconocido_en_elemento_propio_con_orden_falla_sin_el_valor() -> N
     assert SENTINEL not in str(caught.value)
     # Sin orden en el municipio, o en un elemento ajeno, no se clasifica: sin dato.
     assert (
-        _width(coincidencia(elemento("2804301", "Otra", "Colada-Abrevadero")), municipality="28043")
+        _width(coincidencia(elemento("2804301", "Otra", "Tipo-Inventado")), municipality="28043")
         is None
     )
     assert _width(coincidencia(elemento("2813203", "Otra", SENTINEL)), widths=curated) is None

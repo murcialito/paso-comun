@@ -14,8 +14,8 @@ Reglas propias de esta capa:
 - `municipio_tramo` (#399): el `CD_MUNI` del tramo de la IDEM, que puede ser de un municipio
   vecino. Una capa sin él es anterior a #399.
 - `papel` no se escribe: el lector lo toma como `via` (CA2). El `tipo` va en cada feature;
-  clasificar abrevaderos/descansaderos como `anejo` queda pendiente (la tabla de dominio no
-  cubre aún 'Abrevadero-Descansadero' ni 'Colada-Abrevadero', que sí traen las fuentes reales).
+  clasificar abrevaderos/descansaderos como `anejo` queda pendiente (la tabla de dominio ya
+  cubre todos los valores reales observados, también 'Colada-Abrevadero' como `via`, #477).
 """
 
 from pathlib import Path

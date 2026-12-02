@@ -91,10 +91,10 @@ def test_lote_con_fallos_aislados_y_otros_municipios() -> None:
 def test_tipo_desconocido_falla_solo_ese_municipio() -> None:
     port = Catalogs({"28180": catalog(via("Vereda del Raso"))})
     layers = [
-        layer("28180", idem_trail("2818001", "X", "Colada-Abrevadero")),
-        layer("28043", idem_trail("2804301", "X", "Colada-Abrevadero", "28043")),
+        layer("28180", idem_trail("2818001", "X", "Tipo-Inventado")),
+        layer("28043", idem_trail("2804301", "X", "Tipo-Inventado", "28043")),
     ]
     failed, fine = AssociateLegalWidthsUseCase(port).execute(layers, ["28180", "28043"])
     assert isinstance(failed, MunicipalLegalWidthFailure)
-    assert failed.municipality_code == "28180" and "Colada-Abrevadero" in failed.reason
+    assert failed.municipality_code == "28180" and "Tipo-Inventado" in failed.reason
     assert isinstance(fine, MunicipalLegalWidthReport)

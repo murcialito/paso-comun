@@ -632,7 +632,8 @@ def test_ca9_oraculo_del_eje_de_las_7_fixtures_reales(
     vias = [
         c for c, (s, _) in found.items() if LIVESTOCK_TRAIL_TYPE_ROLE.get(s.trail_type) == "via"
     ]
-    assert len(vias) == 51 and sum(1 for c in vias if c in failures) == 8
+    # 52 con #477: `Colada-Abrevadero` (28132) pasa a ser `via`.
+    assert len(vias) == 52 and sum(1 for c in vias if c in failures) == 8
     # Vereda de la Mesa: dos partes encadenadas con un hueco de 139,5 m.
     source, mesa = found["2804303"]
     assert isinstance(mesa, sa.StripAxis)
