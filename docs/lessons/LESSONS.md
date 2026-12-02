@@ -1698,3 +1698,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | proceso (paso 6 del desarrollador).
 - **Lección**: para añadir un segundo contrato a un Worker sin romper el primero, se despacha por el valor de `contrato` tras leer el JSON y se guarda bajo subprefijos (`uso/`) de los prefijos que ya tienen ciclo de vida: no hay reglas, variables ni plazos nuevos. Para probar que el contrato antiguo no cambia, se graban las operaciones de R2 (método y clave, en orden) con el manejador **anterior** y se comparan con una lista fija.
   - **Aplica a**: implementación | arquitecto (receptores con varios tipos de envío).
+
+## [2026-12-02] Historia #542 — Carretera asfaltada dentro de la franja (criterio @2)
+
+- **Lección**: antes de escribir un criterio «pasa de X a ninguno», comprobar con la geometría que es alcanzable. Aquí no lo era: los pseudo-ejes de las cabeceras de una franja cruzan de borde a borde, así que una carretera que llega a los extremos ya cubre algo con el criterio anterior (el indicio era `SOLAPE`, no `AUSENTE`), y una que no llega deja las cabeceras sin cubrir. El refinador y el arquitecto deben dibujar el caso sintético (o pedirlo al desarrollador) antes de fijar el tipo esperado.
+  - **Aplica a**: refinador | arquitecto.
+- **Lección**: al subir la versión de un criterio con una sustitución masiva de literales (`@1` → `@2`) en los tests, revisar los tests que usan el literal antiguo como valor **distinto** a propósito («criterio que no casa»): la sustitución los convierte en iguales y fallan en silencio como «DID NOT RAISE». Buscarlos antes en los `parametrize` de casos inválidos.
+  - **Aplica a**: implementación.
+- **Lección**: el «siguiente ADR libre» se mira en `main` **y** en las PR abiertas (`gh pr list` y sus ficheros): aquí 0100 y 0101 ya estaban tomados por PR sin fusionar.
+  - **Aplica a**: implementación | arquitecto.

@@ -153,6 +153,13 @@ uv run python -m parcel_intel.cli.main catastro-shapefile-informe --entrada data
 # y escribe data/derived/discrepancias/{interno,publicable}/<ine>.geojson (el interno NUNCA se publica). Sin red. Sale con 1 si algún municipio falla.
 # La red del IGN es camino_actual ∪ camino_asfaltado (#183, ADR 0050): los asfaltados cuentan como contraparte, nunca como sujeto. Si falta uno
 # de los dos ficheros (capas anteriores a #183), ese municipio falla y pide regenerar con camino-actual-municipios; sin ninguno, la fuente consta ausente.
+# Criterio @2 (historia #542, ADR 0102): una CARRETERA ASFALTADA del IGN que recorre por dentro la franja de una vía pecuaria (o de una parcela VT de Catastro) cubre
+# ese tramo aunque vaya lejos del pseudo-eje (secciones de borde a borde ≤ 150 m, margen = tolerancia de la fuente B, 5 m; toque alineado ≤ 30° y ≥ 25 m por racha;
+# valores NO validados). Un camino de tierra dentro de la franja NO cubre (decisión del fundador): se cuenta aparte. Cada registro lleva `predecesor` (id público base
+# @1 del mismo indicio o null) y cada informe el bloque agregado `cambio_criterio` (sin ids); el resumen añade la línea `cambio de criterio discrepancia_trazados@1 →
+# discrepancia_trazados@2: N sin cambios, C cambian, D desaparecen (X m), A aparecen (Y m); K con camino sin asfaltar dentro de la franja (Z m, se mantienen)`.
+# Un informe @1 ya no se lee: regenerar `discrepancias` → `tramos-indicio` → `imagenes-comparacion-indicios` → `publicar-discrepancias` (y `candidatos-corte` →
+# `medir-candidatos`). `ids_anteriores` de los tramos publicados lleva también el predecesor, para que los enlaces antiguos sigan resolviendo.
 uv run python -m parcel_intel.cli.main discrepancias --municipio 28043 [--municipio ...]
 uv run python -m parcel_intel.cli.main discrepancias --ambito                # los 7 municipios del primer hito
 

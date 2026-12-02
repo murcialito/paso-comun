@@ -403,7 +403,7 @@ def _mismatches() -> list[tuple[str, MunicipalDiscrepancyReport]]:
     renamed = dataclasses.replace(internal.records[2], record_id="f" * 16)
     return [
         ("municipio", dataclasses.replace(internal, municipality_code="28045")),
-        ("criterio", dataclasses.replace(internal, criterion_id="discrepancia_trazados@2")),
+        ("criterio", dataclasses.replace(internal, criterion_id="discrepancia_trazados@1")),
         ("otra secuencia", _replace_record(internal, 2, renamed)),
         ("menos registros", dataclasses.replace(internal, records=internal.records[:2])),
         ("otra zona", _replace_record(internal, 0, moved)),
