@@ -9,7 +9,7 @@ fuente es el paquete `paquete@2` y su índice (ADR 0080). Nada de esto va a `sit
 Para quien revisa un tramo a verificar. Junta en una vista lo que hoy está repartido entre
 `revision-candidatos`, `observaciones-candidatos`, `imagenes-comparacion`, la tabla de
 convergencia, `prioridad-red` y las unidades históricas, para decidir sin cruzar ficheros. No
-decide: los botones y la cola llegan con #396.
+decide por sí sola: la sección «Tu decisión» y la cola se describen en `cola-backoffice.md` (#464).
 
 ## Estructura
 

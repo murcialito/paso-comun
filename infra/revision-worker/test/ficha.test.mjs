@@ -415,6 +415,7 @@ test("H394 CA8: ninguna sección se omite ni queda vacía, con o sin datos", asy
     }
     const ids = todos(raiz).filter((n) => n.hasAttribute?.("data-seccion")).map((n) => n.getAttribute("data-seccion"));
     assert.deepEqual(ids, [
+      "decision", // historia #464: «Tu decisión» va tras la cabecera
       "resumen",
       "mapa",
       "imagenes",
@@ -528,9 +529,9 @@ test("H394 CA9: el error enlaza a la lista y no repite nada leído", async () =>
   assert.ok(!textoDe(r.raiz).includes(INE));
 });
 
-test("H394 CA9: la ficha pide solo el paquete y el índice de la URL, y pinta la longitud del índice", async () => {
+test("H394 CA9: la ficha pide solo el paquete, el índice y mis decisiones de la URL, y pinta la longitud del índice", async () => {
   const { pedir, raiz } = await pintar();
-  assert.deepEqual([...pedir.llamadas].sort(), [RUTA_INDICE, RUTA_PAQUETE(DOS_PARTES)].sort());
+  assert.deepEqual([...pedir.llamadas].sort(), [RUTA_INDICE, RUTA_PAQUETE(DOS_PARTES), `/api/mis-decisiones?municipio=${INE}`].sort());
   const entrada = indiceDe("completa").candidatos.find((c) => c.candidate_id === DOS_PARTES);
   assert.ok(textoDe(seccion(raiz, "resumen")).includes(`${entrada.longitud_m} m`));
 });

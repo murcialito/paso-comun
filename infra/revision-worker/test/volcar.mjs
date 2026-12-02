@@ -4,7 +4,7 @@
 // tooltip de cada vía y las atribuciones del mapa. Lo lanza pytest, que pasa sobre cada texto el
 // veto de palabras y las formas de referencia catastral, localizador y DNI/NIE/NIF. Sin red.
 
-import { arrancarInicio } from "../public/js/pagina-inicio.js";
+import { arrancarInicio } from "../public/js/pagina-cola.js";
 import { candidatosDe, pedirFalso, pintar } from "./ayudantes-ficha.mjs";
 import { documentoFalso, todos } from "./dom-falso.mjs";
 

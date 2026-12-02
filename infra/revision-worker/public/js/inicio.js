@@ -1,8 +1,13 @@
-// Composition root de la lista provisional (historia #394, ADR 0086): con ficha.js, el único sitio
-// que usa la red y el documento reales.
+// Composition root de la cola de revisión (historias #394 y #464, ADR 0086): con ficha.js, el
+// único sitio que usa la red y el documento reales.
 
-import { arrancarInicio } from "./pagina-inicio.js";
+import { arrancarInicio } from "./pagina-cola.js";
 
-const pedir = (ruta) => fetch(ruta, { credentials: "same-origin", headers: { Accept: "application/json" } });
+const pedir = (ruta, init = {}) =>
+  fetch(ruta, {
+    credentials: "same-origin",
+    ...init,
+    headers: { Accept: "application/json", ...(init.headers ?? {}) },
+  });
 
 arrancarInicio({ documento: document, pedir });

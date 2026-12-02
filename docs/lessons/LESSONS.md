@@ -1579,6 +1579,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: en Actions, un `cat >> fichero <<'EOF'` con `{**x}` o `f"{...}"` dentro lo deniega el analizador («brace with quote character»). Para añadir un test largo a un fichero, `Edit` sobre su última línea.
   - **Aplica a**: implementación.
 
+## [2026-12-01] Historia #464 — Cola de revisión y botones de decisión en el backoffice
+
+- **Lección**: el diseño de #396 describía `mis_decisiones@1` con `decisiones` como objeto, `regimen`, `nota` por candidato y `disputas` con notas; la API que entregó #463 devuelve `decisiones` como lista, no trae `regimen` ni notas, y `disputas` solo al desempate. La interfaz se escribió contra el código fusionado (`src/api.js`), no contra el texto del diseño; las notas de las decisiones en disputa no se muestran. Antes de programar un cliente, lee el código de la API de la que depende (lección de #417: comprobar lo que la dependencia ya creó).
+  - **Aplica a**: implementación | arquitecto (contratos entre historias hermanas).
+- **Lección**: `public/` no puede contener la lista de palabras vetadas (el test que pasa `banned_words_in` sobre cada fichero de texto la rechazaría), así que el cliente solo valida lo que no necesita la lista (nota obligatoria, tope de 500, no vacía) y deja el contenido de la nota al Worker, que responde `422 nota_no_valida` con un texto fijo.
+  - **Aplica a**: implementación (validación en cliente de reglas de dominio con vocabulario vetado).
+- **Lección**: al añadir una sección a la ficha hay que actualizar los tests de #394 que fijan el orden de `data-seccion` y las rutas que pide la página (`pedir.llamadas`); `pedirFalso` pasa ahora `init` a las respuestas en forma de función para poder capturar el `POST`.
+  - **Aplica a**: implementación (tests de página con rutas y secciones fijadas).
+- **Lección**: la regla de las capturas se repite (#394): en la sesión de Actions no hay navegador; se deja el guion `capturar-cola.mjs` y el test del PNG va con `integration` + `fuera_de_ci` y la PR con `pendiente-local`.
+  - **Aplica a**: implementación (CA de capturas).
 ## [2026-12-01] Historia #418 — Importar las decisiones del backoffice a curated
 
 - **Lección**: una barrera «sobre el texto entero» (aquí, «ningún `@`» para que no pase un correo) hay que probarla contra un fichero **válido** antes de fijarla: el propio `"esquema": "exportacion@1"` lleva una `@` y la regla literal del diseño rechazaba todas las exportaciones. Se aplica a las claves y textos del documento ya analizado, salvo el valor que se compara entero con una constante. Las regex de referencia catastral y localizador sí van sobre el texto entero (ningún valor fijo las dispara).

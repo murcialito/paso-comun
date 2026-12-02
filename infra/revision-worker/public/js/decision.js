@@ -1,0 +1,56 @@
+// Decisión de la ficha (historia #464, ADR 0089). Puro: sin DOM ni red.
+//
+// Valida antes de enviar lo que no exige conocer las reglas de contenido de la nota (obligatoria
+// para rechazar y desempatar, tope de 500, sin enviar vacía). La comprobación de contenido
+// (referencias de parcela, palabras vetadas) es solo del Worker: aquí no se copia su lista.
+
+import { TEXTOS } from "./config.js";
+
+export const MAX_NOTA = 500;
+export const DECISIONES = Object.freeze(["aprobado", "rechazado", "dudoso"]);
+
+// Nota que se enviaría: sin espacios sobrantes; `null` si queda vacía.
+export function notaLimpia(texto) {
+  const t = typeof texto === "string" ? texto.trim() : "";
+  return t === "" ? null : t;
+}
+
+// `{ok: true, peticion}` o `{ok: false, motivo}` (motivo = clave de TEXTOS: notaObligatoria,
+// notaLarga). `desempate`: la persona decide una disputa, y la nota es obligatoria también al
+// aprobar. «Dudoso» no exige nota.
+export function prepararDecision({ decision, nota, municipio, candidato, huella, desempate = false }) {
+  if (!DECISIONES.includes(decision)) return { ok: false, motivo: "general" };
+  const limpia = notaLimpia(nota);
+  if (limpia !== null && limpia.length > MAX_NOTA) return { ok: false, motivo: "notaLarga" };
+  const exige = decision === "rechazado" || (desempate && decision !== "dudoso");
+  if (exige && limpia === null) return { ok: false, motivo: "notaObligatoria" };
+  const peticion = {
+    municipio,
+    candidate_id: candidato,
+    candidate_sha256: huella,
+    decision,
+  };
+  if (limpia !== null) peticion.nota = limpia;
+  return { ok: true, peticion };
+}
+
+// Clave de `TEXTOS.errores` para una respuesta de error de la API. Nunca repite lo recibido: el
+// texto es siempre uno fijo (CA3 y CA4 de #464).
+export function claveDeError(estado, codigo) {
+  if (estado === 403) return "sin_permiso";
+  if (estado === 409 && codigo === "huella_caducada") return "huella_caducada";
+  if (estado === 409 && codigo === "revision_completa") return "revision_completa";
+  if (estado === 409 && codigo === "conflicto") return "conflicto";
+  if (estado === 422 && codigo === "nota_no_valida") return "nota_no_valida";
+  return "general";
+}
+
+export const textoDeError = (clave) => TEXTOS.errores[clave] ?? TEXTOS.errores.general;
+
+// «2026-12-01T10:05:30Z» → «2026-12-01 10:05 UTC»; algo distinto se devuelve tal cual.
+export function horaTexto(iso) {
+  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}):\d{2}Z$/.exec(typeof iso === "string" ? iso : "");
+  return m === null ? String(iso) : `${m[1]} ${m[2]} UTC`;
+}
+
+export const contadorTexto = (n) => TEXTOS.notaContador.replace("{n}", String(n));
