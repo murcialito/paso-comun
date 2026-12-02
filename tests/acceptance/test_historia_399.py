@@ -518,7 +518,7 @@ def test_ca4_que_falte_el_dato_no_es_fallo(
         assert item == {**NO_DATA, "via": item["via"]}
 
     # Sin pareja exacta (VP-3) y fuera del ámbito (VP-2, de 28132, con un DS_TIPO que la tabla
-    # cerrada no recoge: no hay dato curado posible, ADR 0088 §3).
+    # cerrada no recogía antes de #477, hoy `via`: no hay dato curado posible, ADR 0088 §3).
     pieces_case = {
         "VP-2": {**ASPERILLAS_1, "municipio_tramo": "28132", "tipo": "Colada-Abrevadero"},
         "VP-3": {**MESA, "nombre": "Vereda de la Mesilla"},
@@ -613,7 +613,7 @@ def test_ca5_nada_se_degrada_a_sin_datos(
     conflict = {"VP-2": {**ASPERILLAS_1, "codigo_via": "2818003,2"}, "VP-3": MESA}
     case("conflicto", pls.REASON_TRAMO_CONFLICT_PUBLIC, pieces=conflict)
     # DS_TIPO desconocido en un tramo del ámbito.
-    unknown = {"VP-2": {**ASPERILLAS_1, "tipo": "Colada-Abrevadero"}, "VP-3": MESA}
+    unknown = {"VP-2": {**ASPERILLAS_1, "tipo": "Tipo-Inventado"}, "VP-3": MESA}
     case("tipo", pls.REASON_UNKNOWN_TYPE, pieces=unknown)
     # Deslinde sin tramo asignado sin resolución aprobada.
     villarejo = document()

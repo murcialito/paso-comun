@@ -47,7 +47,7 @@ En la primera pasada real (#451, Colmenar) la señal de Catastro sale indicio en
 - La señal sigue siendo amplia hasta que #444 calibre. La sección interna lo dice y la pública solo sale tras revisión humana.
 - Cambiar un texto público exige un nuevo visto bueno del fundador y renovar la marca. Cambiar la regla de coincidencia o de mapeo sube `fuentes_parcelas_franja`.
 - Límite: la lectura es por pieza entera. Una lectura por tramo (ventana sobre la franja) sería otra versión que recalcula con Catastro y SIGPAC (ADR 0087 §7).
-- Límite conocido: la capa de Chinchón trae un `DS_TIPO` (`Colada-Abrevadero`) fuera de la tabla cerrada. `parcela-en-franja` ya falla en ese municipio, así que no hay fichero de señal y esta lectura también falla con «tipo desconocido» si se le pide ese municipio.
+- Límite conocido, resuelto con #477: la capa de Chinchón traía un `DS_TIPO` (`Colada-Abrevadero`) fuera de la tabla cerrada y `parcela-en-franja` fallaba en ese municipio. Entra como `via` (enmienda del ADR 0029); la lectura sigue fallando con «tipo desconocido» ante un valor realmente nuevo.
 
 ## Alternativas descartadas
 

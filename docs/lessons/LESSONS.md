@@ -1579,6 +1579,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: en Actions, un `cat >> fichero <<'EOF'` con `{**x}` o `f"{...}"` dentro lo deniega el analizador («brace with quote character»). Para añadir un test largo a un fichero, `Edit` sobre su última línea.
   - **Aplica a**: implementación.
 
+## [2026-12-01] Historia #477 — `Colada-Abrevadero` entra en la tabla de papeles
+
+- **Lección**: un tipo de ejemplo «desconocido» en un test no debe ser un valor real de la fuente: acaba entrando en la tabla y rompe tests ajenos (aquí 8 ficheros). Usa un valor sintético inexistente (`Tipo-Inventado`) para probar la tabla cerrada.
+  - **Aplica a**: implementación.
+- **Lección**: una pieza de la fixture cruda puede no estar en la capa recortada: `2813204` está en el XML de Chinchón pero fuera del término, y solo `2813203` sobrevive al recorte. Para convertir todas las piezas hay que parsear la fixture cruda, no la capa.
+  - **Aplica a**: implementación.
 ## [2026-12-01] Historia #464 — Cola de revisión y botones de decisión en el backoffice
 
 - **Lección**: el diseño de #396 describía `mis_decisiones@1` con `decisiones` como objeto, `regimen`, `nota` por candidato y `disputas` con notas; la API que entregó #463 devuelve `decisiones` como lista, no trae `regimen` ni notas, y `disputas` solo al desempate. La interfaz se escribió contra el código fusionado (`src/api.js`), no contra el texto del diseño; las notas de las decisiones en disputa no se muestran. Antes de programar un cliente, lee el código de la API de la que depende (lección de #417: comprobar lo que la dependencia ya creó).
