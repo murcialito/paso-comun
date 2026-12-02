@@ -26,8 +26,10 @@ from parcel_intel.domain.municipal_livestock_trails import (
     MunicipalLivestockTrailLayer,
     livestock_trail_piece_ids,
 )
+from parcel_intel.domain.normative_citation import NormativeCitation
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.published_legal_width import PublishedLegalWidth
+from parcel_intel.domain.published_type_text import PublishedTypeText
 
 ROUTE_METHOD = "via_por_cd_vp@1"
 ROUTE_ID_PREFIX = "vp-"
@@ -60,6 +62,16 @@ class RouteLegalWidthError(ValueError):
     def __init__(self, municipality_code: str | None, reason: str) -> None:
         super().__init__(f"{municipality_code or 'textos'}: {reason}")
         self.municipality_code = municipality_code
+        self.reason = reason
+
+
+class RouteTypeTextError(ValueError):
+    """No se puede publicar la divulgación del tipo (historia #522, ADR 0100): textos sin
+    aprobar o catálogo normativo ausente, no válido o sin la línea literal del art. 4. `reason`
+    nombra el campo y el motivo, nunca el valor (no hay municipio)."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
         self.reason = reason
 
 
@@ -120,6 +132,7 @@ class LivestockTrailRoute:
     pieces: tuple[RoutePiece, ...]  # por municipio ascendente
     idem_municipality_code: str  # CD_MUNI del elemento de la IDEM; no se publica
     legal_width: PublishedLegalWidth | None = None  # la rellena el caso de uso (#469)
+    type_text: PublishedTypeText | None = None  # la rellena el caso de uso (#522)
 
 
 @dataclass(frozen=True)
@@ -138,6 +151,7 @@ class RouteSet:
     method: str = ROUTE_METHOD
     sliver_max_mean_width_m: float = SLIVER_MAX_MEAN_WIDTH_M
     municipalities_with_order: tuple[str, ...] = ()  # con anchuras.json (#469), ascendente
+    type_text_source: NormativeCitation | None = None  # cita del art. 4 (#522), procedencia
 
 
 @dataclass(frozen=True)
