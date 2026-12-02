@@ -9,11 +9,14 @@ import pytest
 from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
 from parcel_intel.adapters.livestock_trails.parsing import parse_wfs_livestock_trails
 from parcel_intel.adapters.shapely_geometry import ShapelyEnclosureCover, ShapelyParcelStripCover
+from parcel_intel.adapters.shapely_geometry.strip_skeleton import ShapelyStripSkeleton
 from parcel_intel.application.associate_legal_widths import AssociateLegalWidthsUseCase
+from parcel_intel.application.compute_indicio_stretches import ComputeIndicioStretchesUseCase
 from parcel_intel.application.detect_parcel_in_strip import DetectParcelInStripUseCase
 from parcel_intel.application.detect_strip_occupation import DetectStripOccupationUseCase
-from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
-from parcel_intel.domain.geometry import Geometry
+from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport
+from parcel_intel.domain.geometry import Geometry, MultiLineGeometry
+from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
 from parcel_intel.domain.legal_width import MunicipalLegalWidthReport
 from parcel_intel.domain.livestock_trail import (
     LIVESTOCK_TRAIL_LICENSE,
@@ -23,15 +26,19 @@ from parcel_intel.domain.livestock_trail import (
     livestock_trail_role,
     livestock_trail_to_trail,
 )
-from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
+from parcel_intel.domain.livestock_trail_route import route_id
+from parcel_intel.domain.municipal_livestock_trails import (
+    MunicipalLivestockTrailLayer,
+    livestock_trail_piece_ids,
+)
 from parcel_intel.domain.provenance import Provenance, Redistribution
-from parcel_intel.domain.published_legal_status import LivestockTrailPiece, legal_status_unit
+from parcel_intel.domain.published_legal_status import legal_status_unit
+from tests import indicio_comparison_support as comparison
 from tests.cut_signal_support import ParcelsPort
-from tests.legal_status_publication_support import FakePieces
 from tests.legal_width_support import CURATED, REPO, real_layers
 from tests.parcel_strip_support import Layers, ParcelStripSink
 from tests.strip_occupation_support import FakeSigpac, OccupationSink, sigpac_of
-from tests.strip_sources_support import FakeSignals, catastro_file, piece, signal, sigpac_file
+from tests.strip_sources_support import piece
 
 pytestmark = pytest.mark.acceptance
 
@@ -150,30 +157,36 @@ def test_ca5_el_indicio_sobre_la_pieza_ya_no_sale_tipo_desconocido(
     chinchon: MunicipalLivestockTrailLayer,
 ) -> None:
     """CA5. Dado un indicio de discrepancia sobre `2813203` cuando se calcula su eje entonces ya
-    no sale `sin_eje_tipo_desconocido` por el tipo."""
-    real = [
-        LivestockTrailPiece(
-            f"VP-{p.source.trail_code}",
-            p.source.trail_code,
-            p.source.name,
-            p.source.trail_type,
-            p.source.municipality_code,
-        )
-        for p in chinchon.trails
-        if p.source.trail_code == "2813203"
-    ]
-    assert real
-    result = ReadStripParcelSourcesUseCase(
-        FakePieces(real),
-        FakeSignals(
-            catastro_file(
-                signal(real[0].piece_id, code=real[0].trail_code, name=real[0].name),
-                municipality="28052",
-            )
-        ),
-        FakeSignals(sigpac_file(municipality="28052")),
-    ).execute("28052", [("t1", (real[0].piece_id,))])
-    assert [p.piece_id for p in result["t1"].pieces] == [real[0].piece_id]
+    no sale `sin_eje_tipo_desconocido` por el tipo (puede salir otro motivo legítimo, p. ej.
+    geometría). Se calcula con `ComputeIndicioStretchesUseCase` (#458) sobre la capa real de
+    Chinchón y un indicio sintético que recorre la pieza."""
+    ids = dict(zip(livestock_trail_piece_ids(chinchon.trails), chinchon.trails, strict=True))
+    [(piece_id, piece)] = [(pid, p) for pid, p in ids.items() if p.source.trail_code == "2813203"]
+    ring = piece.geometry.rings[0]
+    zone = MultiLineGeometry(lines=(tuple(ring[: max(2, len(ring) // 2)]),), srid=25830)
+    rec = comparison.record("ca5", zone, subject_trail_id=piece_id)
+
+    class _Reports:
+        def get_report(self, municipality_code: str) -> MunicipalDiscrepancyReport:
+            return comparison.report(rec, municipality_code=municipality_code)
+
+    class _Layers:
+        def get_layer(self, municipality_code: str) -> MunicipalLivestockTrailLayer:
+            return chinchon
+
+    written: list[MunicipalIndicioStretchReport] = []
+
+    class _Sink:
+        def write(self, report: MunicipalIndicioStretchReport) -> None:
+            written.append(report)
+
+    result = ComputeIndicioStretchesUseCase(
+        _Reports(), _Layers(), ShapelyStripSkeleton(), _Sink(), ("28052",)
+    ).execute("28052")
+    assert result is not None
+    [indicio] = result.indicios
+    assert indicio.route_id == route_id("2813203")
+    assert indicio.no_axis_reason != "sin_eje_tipo_desconocido"
 
 
 def test_ca6_los_tests_con_tipo_desconocido_usan_un_valor_sintetico() -> None:
