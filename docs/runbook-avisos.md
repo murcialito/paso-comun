@@ -230,7 +230,7 @@ moderadora) desde su equipo; ningún workflow ni agente la ejecuta.
 
 | Fecha | Quién | Resultado |
 |---|---|---|
-| _pendiente_ | | |
+| 2026-12-02 | Fundador (token de usuario de R2, Object Read & Write limitado a los cuatro buckets) | `1 passed` en 4,28 s: crea, lee, lista con `max-keys=2`, segundo `create` = 412 y borra dos veces bajo `pruebas-370/`. Buckets `paso-comun-avisos-publicadas` y `-publicadas-pruebas` creados en `eu`, sin acceso público |
 
 ## Registro de pruebas manuales
 
