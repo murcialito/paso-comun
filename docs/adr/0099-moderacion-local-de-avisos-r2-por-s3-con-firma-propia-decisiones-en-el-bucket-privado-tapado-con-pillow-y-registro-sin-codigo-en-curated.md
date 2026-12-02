@@ -1,0 +1,38 @@
+# ADR 0099 — Moderación local de avisos: R2 por S3 con firma propia, decisiones en el bucket privado, tapado con Pillow y registro sin código en curated
+
+- Estado: propuesta
+- Fecha: 2026-11-29 (diseño); 2026-12-02 (PR de #426)
+- Historias: #370 (feature #108, épica #7) y sus hijas; esta PR es la hija A (#426). Cumple el ADR 0058 (R1–R10) y desarrolla el ADR 0064 (herramienta de moderación por CLI) y el ADR 0077 (§11 y §12). Relacionado con ADR 0047 y 0068 (revisión humana en `curated/`), 0055 (nada de credenciales en Actions), 0074 (Pillow confinada a `adapters/`) y 0078 (backoffice, fase 3).
+- Numeración: «el ADR de #370» en las issues de #108 = este ADR.
+
+## Contexto
+Los avisos llegan al bucket privado de R2 (#368) sin metadatos y reducidos a 1600 px. Antes de publicar, una moderadora designada tiene que mirarlos, tapar a mano caras, matrículas y carteles, recodificar a 1024 px, aprobar o rechazar con la lista de comprobación del ADR 0058 y dejar un registro sin datos personales. Nada de esto puede llamar a un LLM ni a un detector, ni pasar por GitHub Actions. El código de aviso es la credencial con la que la persona pide el borrado (ADR 0058, Contacto §5).
+
+## Decisión
+1. **Herramienta local por CLI**: `avisos listar|revisar|tapar|aprobar|rechazar` en `cli/main.py`, sobre `ModerateNoticesUseCase`. Se niega si `CI`, `GITHUB_ACTIONS` o `CLAUDECODE` están definidas (aunque vacías), antes de leer credenciales: ningún workflow ni sesión de Claude Code, tampoco en local, la lanza, porque las fotos y el correo llegarían a un tercero distinto de Cloudflare (R6).
+2. **Acceso a R2**: port `NoticeStore` (listar, leer, crear si no existe, borrar); adapter `R2NoticeStore` con firma SigV4 propia (stdlib) sobre `requests`, región `auto`, endpoint `https://<account_id>.eu.r2.cloudflarestorage.com` en estilo ruta, payload firmado con su sha256. Nada se sobrescribe: `create` lleva `If-None-Match: *`, que R2 evalúa de forma atómica (412 al segundo). Credenciales solo en variables de entorno de la moderadora (`PASO_COMUN_R2_ACCOUNT_ID`, `PASO_COMUN_R2_ACCESS_KEY_ID`, `PASO_COMUN_R2_SECRET_ACCESS_KEY`); los mensajes nombran variables, nunca valores. Sin reintentos y con tiempo de espera de 60 s: los comandos se pueden repetir.
+3. **Buckets**: el de pendientes de #368 gana `decisiones/<código>.json` (`decision-aviso@1`: código, id público, tramo, sentido, mes, fechas, estado, motivo, moderadora y claves de las fotos publicadas), sin ciclo de vida, que es la marca de decisión y el enlace código ↔ id público que usa el borrado a petición (#373). Bucket nuevo `paso-comun-avisos-publicadas` (jurisdicción `eu`) con `fotos/<32 hex>.jpg`, nombre aleatorio no derivado del código. Cómo se sirve al público lo decide la historia de publicación (#371) con el fundador; aquí la URL base es configuración (`PASO_COMUN_AVISOS_URL_PUBLICA`).
+4. **Registro público sin código**: la propuesta `registro-aviso@1` (`curated/avisos/<ine>/<id>.json`, id `av-<16 hex>`) lleva tramo, sentido, mes, estado, motivo, fecha, moderadora, licencia CC0 y, por foto, clave, URL y sha256. No lleva el código de aviso: en un repositorio público permitiría a cualquiera pedir el borrado de un aviso ajeno. Enmienda en ese punto al ADR 0058, «Moderación» §5, que listaba el código. La lleva la moderadora a una PR (guardia de `curated/**`); ningún agente la escribe.
+5. **Aprobar**: lista de comprobación completa (fichero de texto con los siete puntos del ADR 0058, ids casados 1:1 con los motivos de rechazo de #367), copia tapada verificada, tramo publicado en `site/datos`, moderadora en `curated/avisos/moderadoras.json`. Orden: subir las copias, escribir la decisión (si ya existía, se borran las copias subidas y falla), borrar original y `aviso.json` (con el punto), escribir la propuesta. Un fallo posterior a la decisión se arregla repitiendo el comando, que solo completa lo pendiente.
+6. **Rechazar**: escribe la decisión y borra `aviso.json` (el punto) en el acto; las fotos quedan hasta `decidido_en + 7` (las borra #373; el ciclo de vida, a los 88 días como mucho). El contacto, en ambos casos, lo borra #373 a los 30 días de la decisión.
+7. **Tapado**: zonas como rectángulos en píxeles de la foto recibida, en un fichero de texto, con ayuda de una vista con cuadrícula. Pillow (ya dependencia) pinta negro opaco a la escala recibida, reduce a 1024 px de lado largo (sin ampliar) y codifica JPEG desde una imagen reconstruida a partir de los píxeles. La verificación es independiente: lista blanca de segmentos JPEG en el dominio (la misma del Worker) y máximo de canal ≤ `OPAQUE_MAX_CHANNEL` en cada zona reducida y recortada `OPACITY_INSET_PX`. Valores medidos en el Bloque 0: los fija la hija B (#427).
+8. **Avisos de almacenamiento**: `listar` y `aprobar` suman los objetos de los dos buckets y avisan al 80 % de 10 GB (ADR 0077 §11).
+9. **`--moderador` es declarativo**: el control de acceso real es quién tiene el token de R2; la lista deja trazabilidad y evita errores.
+
+## Hija A (#426): lo que implementa
+- `ports/notice_store.py` (`NoticeStore`, `NoticeBucket`, `StoredObject`, `NoticeStoreError` y sus tres subclases; claves `^[A-Za-z0-9][A-Za-z0-9/_.-]{0,255}$` sin `..`, `ValueError` antes de construir la URL).
+- `adapters/notice_store_r2/`: `R2Config.from_env` (`MissingR2Settings` con solo nombres), `sign_request` (SigV4 pura) y `R2NoticeStore`. Se firman `host`, las `x-amz-*` y las condicionales presentes (`date`, `range`, `if-none-match`, `content-type`, `cache-control`, `content-md5`); la ruta se codifica una vez (S3).
+- Doble `InMemoryNoticeStore` en `tests/application/notice_store_memory.py`, con el mismo contrato (un test parametrizado sobre los dos).
+- Sin dependencia nueva ni proveedor nuevo (`requests` ya está confinada a `adapters/`).
+
+## No verificado
+- **Ejemplos de firma de AWS**: la página `https://docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-header-based-auth.html` no se pudo leer el 2026-12-02 (la respuesta de `curl` es una redirección por JavaScript y `WebFetch` solo devolvió el título). Los cuatro vectores de `tests/adapters/notice_store_r2/test_sigv4.py` (claves `AKIAIOSFODNN7EXAMPLE`, fecha 2013-05-24, `us-east-1`) están copiados de los valores publicados por AWS que conoce el desarrollador, no de una lectura de la página en esta fecha. Que `sign_request` reproduzca las cuatro firmas es una comprobación independiente (una coincidencia fortuita es imposible), pero **queda pendiente que el fundador o un desarrollador con navegador compare las cuatro firmas con la página y anote aquí la fecha de lectura**: <fecha>.
+- Si R2 acepta `x-amz-checksum-sha256` en PutObject: la tabla de compatibilidad no lo lista; no se usa (la firma ya cubre el sha256 del payload).
+- Cómo se servirán las fotos: `r2.dev` está «rate-limited and should only be used for development purposes» y un dominio propio exige la zona en Cloudflare (https://developers.cloudflare.com/r2/buckets/public-buckets/, leída el 2026-11-29); lo decide #371 con el fundador.
+- La firma contra R2 real y la paginación real solo las comprueba la prueba de integración de CA7, que pasa el fundador a mano (`runbook-avisos.md` §10).
+
+## Consecuencias
+- #371 lee `registro-aviso@1` con `parse_registry_record` y publica por id público; #373 lee `decision-aviso@1` y usa `InMemoryNoticeStore` en sus tests.
+- Moderar cuesta las operaciones de R2 de cada aviso (unas diez de clase A y B), lejos de la capa gratuita.
+- Los textos de `CONTACT_MESSAGES` no se publican; si el fundador los cambia, solo cambia el dominio.
+- Un editor visual de zonas queda para la fase 3 del backoffice (ADR 0078).

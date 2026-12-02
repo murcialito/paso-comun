@@ -345,6 +345,8 @@ def test_via_casada_un_elemento_con_su_estado_y_actos() -> None:
         {"statuses": None},  # sin fichero
         {"name": "Vereda Otra. Tramo 2º"},  # sin pareja exacta
         {"municipality": "28132", "trail_type": "Tipo-Inventado"},  # fuera del ámbito
+        # Sin fichero en el ámbito no se clasifica el tipo (como la anchura y #522).
+        {"statuses": None, "trail_type": "Tipo-Inventado"},
         {"trail_type": "Descansadero"},  # anejo: aquí sí sale, como «sin datos»
     ],
 )
@@ -361,7 +363,7 @@ def split_name(kwargs: dict[str, object]) -> str:
     return str(name).split(". Tramo")[0]
 
 
-def test_ds_tipo_desconocido_en_el_ambito_falla() -> None:
+def test_ds_tipo_desconocido_en_el_ambito_con_fichero_falla() -> None:
     with pytest.raises(UnknownLivestockTrailTypeError):
         _route(trail_type="Tipo-Inventado")
 

@@ -65,6 +65,32 @@
   "anchura_media_max_m": 1.0,
   "medida": "2 × superficie / perímetro de la pieza recortada, EPSG:25830"
  },
+ "divulgacion_tipo": {
+  "cita": {
+   "articulo": "Artículo 4. Tipos de vías pecuarias",
+   "consultado": "2026-11-29",
+   "fecha_norma": "1995-03-23",
+   "id": "ley-3-1995-art-04",
+   "identificador": "BOE-A-1995-7241",
+   "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+   "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+   "nota": null,
+   "texto": "1. Las vías pecuarias se denominan, con carácter general: cañadas, cordeles y veredas.\na) Las cañadas son aquellas vías cuya anchura no exceda de los 75 metros.\nb) Son cordeles, cuando su anchura no sobrepase los 37,5 metros.\nc) Veredas son las vías que tienen una anchura no superior a los 20 metros.\n2. Dichas denominaciones son compatibles con otras de índole consuetudinaria, tales como azagadores, cabañeras, caminos ganaderos, carreradas, galianas, ramales, traviesas y otras que reciban en las demás lenguas españolas oficiales.\n3. Los abrevaderos, descansaderos, majadas y demás lugares asociados al tránsito ganadero tendrán la superficie que determine el acto administrativo de clasificación de vías pecuarias. Asimismo, la anchura de las coladas será determinada por dicho acto de clasificación.",
+   "texto_sha256": "ea17efe8c371a148b492e7e5ab0b69bc10f9730a180d238de0f0508e49ff314d",
+   "tipos_fuente": [
+    "via_pecuaria_oficial"
+   ],
+   "ultima_actualizacion": "2009-12-23",
+   "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4",
+   "version_catalogo": 3
+  },
+  "metodo": "divulgacion_tipo_via@1",
+  "textos": {
+   "huella": "36a710f78021a38485227152b4aa937e276bd6a063b5abb64a33f0e6c111f722",
+   "url_validacion": "https://github.com/murcialito/paso-comun/issues/522#issuecomment-7357413629",
+   "validado_por_fundador": "2026-12-02"
+  }
+ },
  "estado_juridico": {
   "disposiciones": [
    {

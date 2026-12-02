@@ -10,10 +10,16 @@ la cita de su orden) y la procedencia, el bloque `anchura_legal` con las órdene
 barrera: listas blancas cerradas de la anchura, de cada valor y de cada cita, y ningún texto
 con titularidad, referencias, localizadores, palabras vetadas ni la fórmula excluida.
 
-Desde #523 (ADR 0099) cada vía lleva `estado_juridico` (la lista de ADR 0088 §1, siempre un
+Desde #523 (ADR 0103) cada vía lleva `estado_juridico` (la lista de ADR 0088 §1, siempre un
 elemento) y la procedencia, el bloque `estado_juridico` con las disposiciones citadas. Última
 barrera: `check_published_legal_status` por elemento, listas blancas del elemento, del acto y
 del bloque, y la misma comprobación de texto público que la anchura.
+
+Desde #522 (ADR 0100) cada vía lleva `divulgacion_tipo` ({tipo, texto, fuente}) y la
+procedencia, el bloque `divulgacion_tipo` (método, marca de los textos y la cita del art. 4
+completa). Última barrera: listas blancas cerradas, texto igual al aprobado de su clase, clase
+coherente con el tipo de la vía, fuente igual a la cita del catálogo y ningún texto con
+titularidad, referencias, localizadores ni palabras vetadas.
 """
 
 import os
@@ -42,10 +48,8 @@ from parcel_intel.domain.livestock_trail_route import (
     RoutePiece,
     RouteSet,
 )
-from parcel_intel.domain.ownership_terms import OWNERSHIP_TERMS
-from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
+from parcel_intel.domain.normative_citation import NormativeCitation, citation_payload
 from parcel_intel.domain.provenance import Provenance, Redistribution
-from parcel_intel.domain.public_card import banned_words_in
 from parcel_intel.domain.published_legal_status import (
     ROUTE_LEGAL_STATUS_METHOD,
     LegalStatusNotPublishableError,
@@ -57,6 +61,16 @@ from parcel_intel.domain.published_legal_width import (
     PublishedLegalWidth,
     PublishedOrderCitation,
     PublishedWidthValue,
+)
+from parcel_intel.domain.published_type_text import (
+    PUBLISHED_TYPE_TEXT_METHOD,
+    PUBLISHED_TYPE_TEXT_VALIDATION,
+    TYPE_TEXT_CITATION_ID,
+    PublishedTypeSource,
+    PublishedTypeText,
+    public_text_problem,
+    published_type_text,
+    render_type_text,
 )
 
 FILENAME = "vias.json"
@@ -79,8 +93,12 @@ ROUTE_KEYS = frozenset(
         "trozos",
         "anchura_legal",
         "estado_juridico",
+        "divulgacion_tipo",
     }
 )
+TYPE_TEXT_KEYS = frozenset({"tipo", "texto", "fuente"})
+TYPE_SOURCE_KEYS = frozenset({"norma", "articulo", "url"})
+TYPE_TEXT_SIDECAR_KEYS = frozenset({"metodo", "textos", "cita"})
 LEGAL_WIDTH_KEYS = frozenset({"resultado", "texto", "anchuras"})
 LEGAL_WIDTH_VALUE_KEYS = frozenset({"tramo_orden", "estado", "metros", "minimo_m", "orden"})
 ORDER_CITATION_KEYS = frozenset(
@@ -171,6 +189,38 @@ def _legal_width(route: LivestockTrailRoute) -> dict[str, object]:
     }
 
 
+def _type_source(source: PublishedTypeSource) -> dict[str, object]:
+    return {"norma": source.norm, "articulo": source.article, "url": source.url}
+
+
+def _type_text(route: LivestockTrailRoute) -> dict[str, object]:
+    """Serializa `divulgacion_tipo` y vuelve a comprobar (contra una entidad fabricada sin
+    `__post_init__`) la barrera de texto y que el texto es el aprobado de su clase."""
+    where = f"vía {route.route_id}: divulgación del tipo"
+    type_text = route.type_text
+    if not isinstance(type_text, PublishedTypeText):
+        raise PublishedLayerError(f"vía {route.route_id}: sin divulgación del tipo")
+    if not isinstance(type_text.text, str):
+        raise PublishedLayerError(f"{where}: texto no válido")
+    problem = public_text_problem(type_text.text)
+    if problem is not None:
+        raise PublishedLayerError(f"{where}: {problem}")
+    try:
+        approved = render_type_text(type_text.text_class)
+    except ValueError:
+        raise PublishedLayerError(f"{where}: clase no reconocida") from None
+    if type_text.text != approved:
+        raise PublishedLayerError(f"{where}: texto distinto del aprobado para su clase")
+    source = type_text.source
+    if source is not None and not isinstance(source, PublishedTypeSource):
+        raise PublishedLayerError(f"{where}: fuente no válida")
+    return {
+        "tipo": type_text.trail_type,
+        "texto": type_text.text,
+        "fuente": None if source is None else _type_source(source),
+    }
+
+
 def _route(route: LivestockTrailRoute) -> dict[str, object]:
     return {
         "id": route.route_id,
@@ -183,6 +233,7 @@ def _route(route: LivestockTrailRoute) -> dict[str, object]:
         "trozos": [_piece(piece) for piece in route.pieces],
         "anchura_legal": _legal_width(route),
         "estado_juridico": _legal_status(route),
+        "divulgacion_tipo": _type_text(route),
     }
 
 
@@ -209,7 +260,7 @@ def _criterion(routes: RouteSet) -> dict[str, object]:
     return {"anchura_media_max_m": routes.sliver_max_mean_width_m, "medida": SLIVER_MEASURE}
 
 
-def _check_keys(document: dict[str, object]) -> None:
+def _check_keys(document: dict[str, object], routes: RouteSet) -> None:
     if set(document) != COLLECTION_KEYS:
         raise PublishedLayerError("claves de la colección fuera de la lista blanca")
     vias = document["vias"]
@@ -224,6 +275,10 @@ def _check_keys(document: dict[str, object]) -> None:
                 )
         _check_legal_width(via["id"], via["anchura_legal"])
         _check_legal_status(via["id"], via["estado_juridico"])
+    by_id = {route.route_id: route for route in routes.routes}
+    source = _expected_type_source(routes)
+    for via in vias:
+        _check_type_text(via["id"], via["divulgacion_tipo"], by_id[via["id"]].trail_type, source)
 
 
 def _check_legal_status(route_id: str, items: list[dict[str, object]]) -> None:
@@ -241,6 +296,38 @@ def _check_legal_status(route_id: str, items: list[dict[str, object]]) -> None:
             if set(act) != set(ACT_KEYS):
                 raise PublishedLayerError(f"{where}: claves de un acto fuera de la lista blanca")
     _check_public_text(f"vía {route_id}", dump_compact(items), LEGAL_STATUS_LABEL)
+
+
+def _type_citation(routes: RouteSet) -> NormativeCitation:
+    citation = routes.type_text_source
+    if not isinstance(citation, NormativeCitation) or citation.citation_id != TYPE_TEXT_CITATION_ID:
+        raise PublishedLayerError(f"divulgación del tipo: sin la cita {TYPE_TEXT_CITATION_ID}")
+    return citation
+
+
+def _expected_type_source(routes: RouteSet) -> PublishedTypeSource:
+    return PublishedTypeSource.from_citation(_type_citation(routes))
+
+
+def _check_type_text(
+    route_id: str, block: dict[str, object], trail_type: str, source: PublishedTypeSource
+) -> None:
+    """Listas blancas de `divulgacion_tipo` y de su fuente, clase coherente con el tipo de la
+    vía y fuente igual a la cita del catálogo. Los mensajes nunca repiten el valor."""
+    where = f"vía {route_id}: divulgación del tipo"
+    if set(block) != TYPE_TEXT_KEYS:
+        raise PublishedLayerError(f"{where}: claves fuera de la lista blanca")
+    fuente = block["fuente"]
+    if fuente is not None and (not isinstance(fuente, dict) or set(fuente) != TYPE_SOURCE_KEYS):
+        raise PublishedLayerError(f"{where}: claves de la fuente fuera de la lista blanca")
+    expected = published_type_text(trail_type, source)
+    if (block["tipo"], block["texto"]) != (expected.trail_type, expected.text):
+        raise PublishedLayerError(f"{where}: no corresponde al tipo de la vía")
+    if fuente != (None if expected.source is None else _type_source(source)):
+        raise PublishedLayerError(f"{where}: fuente distinta de la cita del catálogo")
+    problem = public_text_problem(dump_compact(block))
+    if problem is not None:
+        raise PublishedLayerError(f"{where}: {problem}")
 
 
 def _check_legal_width(route_id: str, block: dict[str, object]) -> None:
@@ -265,13 +352,11 @@ def _check_legal_width(route_id: str, block: dict[str, object]) -> None:
 
 
 def _check_public_text(where: str, text: str, label: str) -> None:
-    folded = text.casefold()
-    if banned_words_in(text) or any(term in folded for term in OWNERSHIP_TERMS):
-        raise PublishedLayerError(f"{where}: {label} con una palabra vetada")
-    if CADASTRAL_REFERENCE_RE.search(text) or PARCEL_LOCATOR_RE.search(text):
-        raise PublishedLayerError(
-            f"{where}: {label} con algo con forma de referencia o localizador de parcela"
-        )
+    problem = public_text_problem(text)
+    if problem is not None:
+        # «texto con …» → «anchura legal con …» (mensajes de #469, CA11, sin cambios) o
+        # «estado jurídico con …» (#523).
+        raise PublishedLayerError(f"{where}: {label} {problem.removeprefix('texto ')}")
     if FORMULA_RE.search(text):
         raise PublishedLayerError(f"{where}: {label} con una fuente no admitida")
 
@@ -329,6 +414,28 @@ def _legal_status_sidecar(routes: RouteSet) -> dict[str, object]:
     return block
 
 
+def _type_text_sidecar(routes: RouteSet) -> dict[str, object]:
+    citation = _type_citation(routes)
+    validation = PUBLISHED_TYPE_TEXT_VALIDATION
+    if validation is None:
+        raise PublishedLayerError("divulgación del tipo: textos sin marca de validación")
+    block: dict[str, object] = {
+        "metodo": PUBLISHED_TYPE_TEXT_METHOD,
+        "textos": {
+            "validado_por_fundador": validation.validated_by_founder.isoformat(),
+            "url_validacion": validation.validation_url,
+            "huella": validation.text_hash,
+        },
+        "cita": citation_payload(citation),
+    }
+    if set(block) != TYPE_TEXT_SIDECAR_KEYS:
+        raise PublishedLayerError("claves del bloque divulgacion_tipo fuera de la lista blanca")
+    problem = public_text_problem(dump_compact(block))
+    if problem is not None:
+        raise PublishedLayerError(f"procedencia: divulgación del tipo: {problem}")
+    return block
+
+
 def _municipality_provenances(routes: RouteSet) -> dict[str, dict[str, object]]:
     by_municipality: dict[str, set[tuple[str, str]]] = {}
     for route in routes.routes:
@@ -371,6 +478,7 @@ def _sidecar(routes: RouteSet) -> dict[str, object]:
         },
         "anchura_legal": _legal_width_sidecar(routes),
         "estado_juridico": _legal_status_sidecar(routes),
+        "divulgacion_tipo": _type_text_sidecar(routes),
     }
 
 
@@ -384,7 +492,7 @@ def routes_to_texts(routes: RouteSet) -> tuple[str, str]:
         "municipios_ambito": list(routes.municipality_codes),
         "vias": [_route(route) for route in routes.routes],
     }
-    _check_keys(document)
+    _check_keys(document, routes)
     sidecar = _sidecar(routes)
     text, sidecar_text = dump_compact(document), dump_provenance(sidecar)
     if FORBIDDEN_RE.search(text) or FORBIDDEN_RE.search(sidecar_text):

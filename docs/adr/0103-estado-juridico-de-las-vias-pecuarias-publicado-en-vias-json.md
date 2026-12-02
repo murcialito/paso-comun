@@ -1,10 +1,10 @@
-# ADR 0099 — Estado jurídico de las vías pecuarias publicado en `vias.json`
+# ADR 0103 — Estado jurídico de las vías pecuarias publicado en `vias.json`
 
 - Estado: propuesto
 - Fecha: 2026-12-02 (diseño e implementación)
 - Historias: #523 (hija de #521; consumidor: #524)
 - Extiende: ADR 0082 (estado jurídico curado), ADR 0088 (estado jurídico en la ficha de los indicios), ADR 0093 (anchura legal en `vias.json`)
-- Numeración: el diseño decía «el siguiente libre» (entonces 0096); al crear el fichero las PR abiertas #496, #505 y #507 traían el 0096, el 0097 y el 0098 (y `main` ya tenía otro 0097), así que es el 0099.
+- Numeración: el diseño decía «el siguiente libre» (entonces 0096); al crear el fichero las PR abiertas #496, #505 y #507 traían el 0096, el 0097 y el 0098 (y `main` ya tenía otro 0097), así que se creó como 0099; al fusionar `main` el 0099 ya era el de la moderación de avisos (#426) y el 0100 el de #522, y las PR abiertas #550, #554 y #557 traían el 0100, el 0101 y el 0102, así que es el 0103.
 
 ## Contexto
 
@@ -22,14 +22,17 @@ la anchura legal (ADR 0093), con la misma clave de asociación.
    Una vía de `vias.json` tiene siempre exactamente un elemento (un tramo, un estado); se publica como
    lista para que el visor use un único renderizador en la ficha de la vía y en la de los indicios.
 3. **Asociación**: la de ADR 0082 §5 por el `CD_MUNI` del tramo (`idem_municipality_code`), reutilizando
-   `legal_status_unit` (`route_legal_statuses` en `domain/published_legal_status.py`). Fuera del ámbito,
-   `sin_datos` sin clasificar el tipo. Sin fichero o sin pareja exacta, `sin_datos`. **Un anejo sale
+   `legal_status_unit` (`route_legal_statuses` en `domain/published_legal_status.py`). Fuera del ámbito
+   o dentro sin `estado_juridico.json`, `sin_datos` sin clasificar el tipo (como la anchura sin orden,
+   ADR 0093 §2, y la divulgación del tipo, ADR 0100: un `DS_TIPO` desconocido solo falla en un municipio
+   con fichero). Sin pareja exacta, `sin_datos`. **Un anejo sale
    `sin_datos`** (en los indicios no aporta elemento; aquí la vía está en la ficha y debe decir algo).
    Método `estado_juridico_por_tramo_idem@1`.
 4. **Textos**: los de ADR 0088 §4, sin cambios (`LEGAL_STATUS_TEXT_VALIDATION`, misma huella
    `37a59147…`). `publicar-vias` comprueba la huella antes de leer nada (`check_published_legal_status_texts`).
 5. **Todo o nada**: se leen los `estado_juridico.json` de los 7 municipios del ámbito; uno no válido, un
-   estado sin texto aprobado, un conflicto de tramo, un `DS_TIPO` desconocido en un tramo del ámbito o una
+   estado sin texto aprobado, un conflicto de tramo, un `DS_TIPO` desconocido en un tramo del ámbito con
+   `estado_juridico.json` o una
    huella de textos distinta hacen fallar `publicar-vias` entero (`ERROR <ine>: estado jurídico: <motivo>;
    no se ha publicado nada`, o `ERROR: estado jurídico: …` si fallan los textos), sin repetir el valor. La
    anchura se comprueba antes: un fallo de anchura se informa antes que uno de estado.

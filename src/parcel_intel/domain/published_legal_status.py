@@ -108,7 +108,7 @@ REASON_TEXTS_NOT_APPROVED = (
 )
 
 ROUTE_LEGAL_STATUS_METHOD = "estado_juridico_por_tramo_idem@1"
-"""Método del estado jurídico de cada vía de `vias.json` (historia #523, ADR 0099)."""
+"""Método del estado jurídico de cada vía de `vias.json` (historia #523, ADR 0103)."""
 
 _ISO_DAY_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 _ISO_MONTH_RE = re.compile(r"[0-9]{4}-[0-9]{2}")
@@ -300,18 +300,19 @@ def route_legal_statuses(
     trail_municipality_code: str,
     statuses: tuple[TrailLegalStatus, ...] | None,
 ) -> tuple[PublishedLegalStatus, ...]:
-    """Estado jurídico publicable de una vía de `vias.json` (historia #523, ADR 0099):
+    """Estado jurídico publicable de una vía de `vias.json` (historia #523, ADR 0103):
     siempre exactamente un elemento.
 
-    - `trail_municipality_code` fuera del ámbito: `sin_datos`, sin clasificar el tipo (un
-      `DS_TIPO` desconocido fuera del ámbito no falla, como la anchura de ADR 0093 §2).
-    - Dentro: la unidad de `legal_status_unit`; un anejo sale `sin_datos` con el nombre sin
-      sufijo de tramo (la vía está en la ficha y debe decir algo; en los indicios no aporta
-      elemento).
+    - `trail_municipality_code` fuera del ámbito, o dentro sin `estado_juridico.json`
+      (`statuses` None): `sin_datos`, sin clasificar el tipo (un `DS_TIPO` desconocido no
+      falla, como la anchura de ADR 0093 §2 sin orden y la divulgación del tipo de #522).
+    - Dentro y con fichero: la unidad de `legal_status_unit`; un anejo sale `sin_datos` con el
+      nombre sin sufijo de tramo (la vía está en la ficha y debe decir algo; en los indicios no
+      aporta elemento).
 
     Propaga `UnknownLivestockTrailTypeError` y `LegalStatusNotPublishableError`."""
     trail_name = split_idem_section(name, trail_code)[0].strip()
-    if trail_municipality_code not in HITO_MUNICIPALITY_CODES:
+    if trail_municipality_code not in HITO_MUNICIPALITY_CODES or statuses is None:
         unit: LegalStatusUnit | None = LegalStatusUnit(trail_name, "sin_datos", ())
     else:
         piece = LivestockTrailPiece(

@@ -189,14 +189,20 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa servidumbre_cauces 
 # --curated-vias/<ine>/anchuras.json por el CD_MUNI del tramo de la IDEM; sin orden, sin casar, anejo o fuera del ámbito: «Anchura legal: sin dato.» (nunca el
 # art. 4). El .procedencia.json gana el bloque `anchura_legal` con las órdenes citadas. Lee los 7 ficheros curados: uno no válido o un DS_TIPO desconocido en
 # un tramo del ámbito con orden salen con 1 (`ERROR <ine>: anchura legal: …; no se ha publicado nada`) y no escribe. `metodo` sigue en via_por_cd_vp@1.
-# Estado jurídico en vias.json (historia #523, ADR 0099): cada vía lleva `estado_juridico` = lista de UN elemento {via, estado, texto, actos: [{tipo, fecha, cita, url}]}
+# Estado jurídico en vias.json (historia #523, ADR 0103): cada vía lleva `estado_juridico` = lista de UN elemento {via, estado, texto, actos: [{tipo, fecha, cita, url}]}
 # (forma y textos aprobados de #399, LEGAL_STATUS_TEXT_VALIDATION) por el CD_MUNI de su tramo con --curated-vias/<ine>/estado_juridico.json (y anchuras.json si hay
 # clasificación); sin fichero, sin pareja exacta, anejo o fuera del ámbito: «Sin datos de estado jurídico», sin actos. Lee los 7 ficheros (después de la anchura): uno no
-# válido, un estado sin texto aprobado, un DS_TIPO desconocido en un tramo del ámbito o la huella de los textos distinta salen con 1 (`ERROR <ine>: estado jurídico: …;
+# válido, un estado sin texto aprobado, un DS_TIPO desconocido en un tramo del ámbito con fichero (sin fichero sale «sin datos») o la huella de los textos distinta salen con 1 (`ERROR <ine>: estado jurídico: …;
 # no se ha publicado nada`, o `ERROR: estado jurídico: …` sin municipio) y no escribe. El .procedencia.json gana el bloque `estado_juridico` (metodo
 # estado_juridico_por_tramo_idem@1, textos, uso, municipios_con_fichero, disposiciones citadas con boletín, cita, origen, URL, fecha de descarga y licencia literal; solo
 # datos de cita). El resumen añade `estado jurídico: deslindada=N … sin_datos=N (municipios con fichero: …)`.
-uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos] [--curated-vias curated/vias_pecuarias]
+# Divulgación del tipo en vias.json (historia #522, ADR 0100): cada vía lleva `divulgacion_tipo` = {tipo, texto, fuente: {norma, articulo, url}} con el texto
+# aprobado de su clase (canada, cordel, vereda, colada, colada_abrevadero, lugar_asociado —los cuatro anejos— o sin_dato; PUBLISHED_TYPE_TEXT_VALIDATION, sin marca o
+# con otra huella no se publica) y la cita `ley-3-1995-art-04` de --curated-normativa/catalogo.json. Tipo ausente o desconocido: «Tipo de vía: sin dato.», tipo y fuente
+# null, sin inferir y sin fallar. Las cifras (75, 37,5 y 20 m) se atan a la línea literal de LAW_PHRASES, que debe estar entera en el catálogo; sin varas (opción A).
+# Todo o nada: catálogo ausente o no válido, sin la cita, sin la línea o textos sin aprobar salen con 1 (`ERROR: divulgación del tipo: …; no se ha publicado nada`).
+# El .procedencia.json gana el bloque `divulgacion_tipo` (metodo divulgacion_tipo_via@1, marca de los textos y la cita completa). El resumen añade los recuentos por clase.
+uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos] [--curated-vias curated/vias_pecuarias] [--curated-normativa curated/normativa]
 
 # Publicar la cobertura del visor (historia #185, ADR 0051): contornos de los municipios con datos en site/datos/cobertura.geojson
 # (EPSG:4326, solo ine y nombre, simplificados a 15 m) con su .procedencia.json, desde la caché cruda de límites del IGN. Volver a
@@ -597,6 +603,11 @@ uv run pytest tests/acceptance/test_historia_187.py -m acceptance -k ca8
 # Receptor de avisos con foto (historia #368, ADR 0077): Worker de Cloudflare en JavaScript en infra/avisos-worker/ (fuera de src/parcel_intel/, sin
 # dependencias npm), R2 con jurisdicción UE y Turnstile. Sus tests corren sin red con `node --test` lanzado desde pytest (si falta `node`, fallan).
 # El despliegue es SOLO manual del fundador (docs/runbook-avisos.md, wrangler fijado en el README); ningún workflow ni agente despliega ni usa un token de Cloudflare.
+# Aviso de uso «aquí se pasaba» (historia #498, ADR 0098): contrato `aviso_uso@1` en el mismo endpoint, despachado por `contrato` (src/contrato_uso.js, fuente única
+# `CONTRATO_USO`). Todo cerrado, sin texto libre ni coordenadas: municipio, capa y trail_public_id (solo la forma), décadas, modo, estado_actual, 0–2 fotos con rol
+# antes/ahora, mayor_14, consentimiento_cita y correo opcional. Se guarda bajo pendientes/uso/ y contacto/uso/ (mismas reglas de ciclo de vida); límites de #368
+# compartidos más 1 por origen, tramo y día (`LIMITE_USO_TRAMO_DIA`). No se publica nada; el texto del formulario está pendiente del visto bueno del fundador.
+# `aviso@1` no cambia. #500 compara su dominio con `dump_usage_constants()` y `written_usage_notices()` de tests/infra/nodo_worker.py.
 uv run pytest tests/infra/test_avisos_worker.py
 
 # Medición de visitas del visor (historia #480, ADR 0095): GoatCounter sin script de terceros. site/medicion.js (puro) decide qué se cuenta (visita `p=/`

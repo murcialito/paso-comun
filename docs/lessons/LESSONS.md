@@ -1668,6 +1668,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: las docstrings de los tests de aceptación copian el criterio literal y pasan de 100 columnas. Se resuelve con `# ruff: noqa: E501` a nivel de fichero y un comentario que lo justifica; partir la docstring alteraría el texto copiado.
   - **Aplica a**: implementación (tests de documentación con criterios largos).
 
+## [2026-12-02] Historia #426 — Almacén de avisos en R2 por la API S3
+
+- **Lección**: la página de AWS con los ejemplos de SigV4 se genera con JavaScript y no la leen ni `curl` ni `WebFetch`. Antes de planificar «copia los valores de la página primaria», comprobar que se puede leer; si no, se usan los vectores conocidos (claves `AKIAIOSFODNN7EXAMPLE`, 2013-05-24, `us-east-1`), se comprueba que la implementación los reproduce y se deja en el ADR, en «No verificado», que falta cotejarlos con la página.
+  - **Aplica a**: refinador | arquitecto | implementación.
+- **Lección**: en SigV4 para S3 la ruta canónica se codifica **una sola vez** (`test$file.text` → `test%24file.text`) y la consulta se ordena tras codificar; una consulta sin valor (`?lifecycle`) firma `lifecycle=`.
+  - **Aplica a**: implementación.
+- **Lección**: en un adapter sobre `requests`, para que ningún mensaje filtre credenciales hay que capturar `RequestException` y lanzar con `raise … from None` (su texto puede traer la URL o cabeceras), y no incluir nunca el cuerpo de la respuesta; un test con valores conocidos lo comprueba.
+  - **Aplica a**: implementación | revisor.
 ## [2026-12-02] Backoffice — puesta en marcha en Cloudflare (runbook #417)
 
 - **Lección**: un secreto pegado en el prompt interactivo de `wrangler secret put` puede llevar un salto de línea o un espacio de más. El Worker valida sin recortar (`ACCESS_EQUIPO` contra `^[a-z0-9-]{1,63}$`), así que falla cerrado con un `403` que no dice por qué. Los secretos se suben siempre con `printf '%s' … | npx wrangler@<versión> secret put <NOMBRE>`, y los runbooks lo escriben así.
@@ -1687,3 +1695,26 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | revisor.
 - **Lección**: para que la lista blanca de un bloque de procedencia sea una comprobación real (y se pueda probar con `monkeypatch`), el bloque se construye con `**serializador(...)` y se compara con las claves cerradas; si se copian clave a clave, una clave de más desaparece en silencio y el test de «clave fuera de la lista» no puede fallar.
   - **Aplica a**: implementación.
+- **Lección**: dos historias que añaden un dato por vía a `vias.json` a la vez (#522 y #523) chocan también en el comportamiento, no solo en el texto: el CA2 de #522 metía un `DS_TIPO` desconocido en Colmenar (que tiene `estado_juridico.json`) y esperaba publicar. Al fusionar `main` hay que pasar los tests de aceptación de la otra historia; la regla común que encaja con las tres (#469, #522, #523) es «un tipo desconocido solo falla donde hay dato curado que asociar».
+  - **Aplica a**: implementación | arquitecto (historias hermanas con la misma `Toca:`).
+
+## [2026-12-02] Tubería — sin cuota de Claude no es un fallo del agente
+
+- **Lección**: el paso de fallo de Desarrollar trataba cualquier final malo como fallo del agente: contaba el intento, subía `talla:s` a `talla:m` y, al tercero, mandaba la historia al fundador. Sin cuota de Claude, el cron horario quemaba un intento por hora y ensuciaba la cola: tallas cambiadas sin motivo e historias en `necesita-fundador`. Antes de contar un fallo hay que mirar **por qué** terminó la ejecución (`causa_fallo_agente.py` sobre la transcripción) y separar los problemas del servicio de los del agente.
+  - **Aplica a**: workflows con agente (desarrollo; si hace falta, también corrección y refinamiento).
+- **Lección**: al clasificar la causa no se puede buscar «rate limit» o «limit» en toda la transcripción, porque el agente habla de los límites de Catastro o del IGN en su trabajo. Solo cuentan el mensaje final del CLI y patrones del último mensaje que el agente no escribiría (`usage limit reached`, `API Error: 529`).
+  - **Aplica a**: implementación de la tubería.
+
+## [2026-12-02] Historia #498 — Contrato `aviso_uso@1` en el receptor de avisos
+
+- **Lección**: `uv run pytest -m acceptance` sustituye el `-m 'not integration'` de `addopts` y arrastra los tests de integración con red, que pueden colgarse hasta agotar el tiempo de la sesión (aquí, 30 min). La suite completa (`uv run pytest`) ya ejecuta la aceptación sin red; para pasar solo la aceptación, `-m "acceptance and not integration"` o acotada a los ficheros de la historia.
+  - **Aplica a**: implementación | proceso (paso 6 del desarrollador).
+- **Lección**: para añadir un segundo contrato a un Worker sin romper el primero, se despacha por el valor de `contrato` tras leer el JSON y se guarda bajo subprefijos (`uso/`) de los prefijos que ya tienen ciclo de vida: no hay reglas, variables ni plazos nuevos. Para probar que el contrato antiguo no cambia, se graban las operaciones de R2 (método y clave, en orden) con el manejador **anterior** y se comparan con una lista fija.
+  - **Aplica a**: implementación | arquitecto (receptores con varios tipos de envío).
+
+## [2026-12-02] Historia #522 — Divulgación del tipo de vía en `vias.json`
+
+- **Lección**: `site/datos/vias.json` del repo lleva fecha de descarga 2026-12-01, y la cadena de las fixtures de #404 (`Ambito`) usa `RETRIEVED = 2026-11-26`. Si se regenera el fichero con la cadena tal cual, cambian las 79 fechas de los trozos y la procedencia, y no se puede afirmar «lo demás no cambia». Se regenera fijando `test_historia_404.RETRIEVED` a la fecha del fichero commiteado antes de construir `Ambito`. Después se comprueba que, quitando la clave nueva, `dump_compact`/`dump_provenance` dan los mismos bytes que en `main`. Las huellas sha256 de esos bytes quedan en el test de compatibilidad.
+  - **Aplica a**: implementación (regenerar ficheros publicados con una clave aditiva).
+- **Lección**: un `tipo` vacío no llega a `publicar-vias` de extremo a extremo, porque el lector de la capa publicada (#84) lo rechaza antes. El caso «tipo ausente» se prueba sobre la función de dominio. El de extremo a extremo usa un tipo desconocido y otro en minúsculas (`vereda`), que además demuestra que no se infiere el tipo.
+  - **Aplica a**: implementación | refinador (criterios de «tipo ausente» en datos publicados).

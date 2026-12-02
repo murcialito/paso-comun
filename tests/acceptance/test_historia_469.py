@@ -37,7 +37,7 @@ from parcel_intel.domain.published_legal_width import (
     render_published_legal_width,
 )
 from tests.acceptance.test_historia_404 import Ambito, _load, _run, _snapshot
-from tests.adapters.published_layers.test_route_sink import with_no_legal_status
+from tests.adapters.published_layers.test_route_sink import with_no_legal_width
 from tests.domain.test_legal_width import order
 from tests.domain.test_livestock_trail_route import WIDE, layer, piece
 from tests.municipal_layer_fixtures import NoNetwork
@@ -152,6 +152,7 @@ def _strip(document: dict[str, Any]) -> dict[str, Any]:
     for via in clone["vias"]:
         via.pop("anchura_legal")
         via.pop("estado_juridico")  # historia #523: también depende de curated/
+        via.pop("divulgacion_tipo", None)  # historia #522: clave aditiva, la prueba #522
     return clone
 
 
@@ -572,6 +573,8 @@ def test_ca10_compatibilidad_con_la_ficha_de_la_via(ambito: Ambito, tmp_path: Pa
     for key in curated_keys:
         sidecar.pop(key)
     assert sidecar == {k: v for k, v in ambito.sidecar.items() if k not in curated_keys}
+    # Desde #522: también sin `divulgacion_tipo`, el fichero es el de #404 más la anchura.
+    assert all("divulgacion_tipo" not in via for via in _strip(document)["vias"])
     # El fichero del repo: lo demás, igual que la cadena de las fixtures (ids y municipios).
     committed = _load(DATOS / "vias.json")
     assert committed["metodo"] == "via_por_cd_vp@1"
@@ -599,8 +602,9 @@ def test_ca10_compatibilidad_con_la_ficha_de_la_via(ambito: Ambito, tmp_path: Pa
 
 
 def _routes_with(width: PublishedLegalWidth | None) -> RouteSet:
-    # Desde #523 toda vía lleva también su estado jurídico («sin datos» aquí).
-    routes = with_no_legal_status(build_routes([layer("28043", piece("2804301", WIDE))]))
+    # Desde #523 toda vía lleva también su estado jurídico («sin datos» aquí) y desde #522 su
+    # divulgación del tipo (catálogo normativo real).
+    routes = with_no_legal_width(build_routes([layer("28043", piece("2804301", WIDE))]))
     return replace(routes, routes=tuple(replace(r, legal_width=width) for r in routes.routes))
 
 
