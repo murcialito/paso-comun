@@ -505,6 +505,19 @@ uv run python -m parcel_intel.cli.main catastro-historico extraer --pdf <ruta.pd
 # para #306 es `FittedSheetFiles` (`FittedSheetSourcePort`): rechaza los `@1`, una clase ausente, fuera de `precisa`/`aproximada` o que no corresponde al método, sin repetir el valor.
 uv run python -m parcel_intel.cli.main catastro-historico encaje <unit_id> [<unit_id> ...] [--todas] [--curated curated/catastro_historico] [--datos data/raw/catastro_historico] [--salida data/derived/catastro_historico]
 
+# Anotaciones «consta / no consta» de los candidatos en las hojas de renovación (historia #306, ADR 0074): uso INTERNO, sin red, sin LLM, sin base. Lee los candidatos
+# (--entrada, #128), los `encaje.json` aceptables (--derivado, `FittedSheetSourcePort` de #437; solo `@2`), `hoja.json` de cada unidad (--curated, para la imagen de trabajo
+# `<derivado>/<ine>/trabajo/<imagen_sha256>.jpg` de #307) y curated/catastro_historico/<ine>/anotaciones.json (entrada humana bajo la guardia de curated/**; el agente NO anota).
+# Formato cerrado: {"municipio", "procedencia": «Dirección General del Catastro, cartografía histórica, Sede Electrónica», "anotaciones": [{candidate_id, hoja (= unit_id), resultado
+# consta|no_consta|no_concluyente, fecha_hoja AAAA[-MM[-DD]] dentro del periodo del producto, fecha_acceso, reviewed_by, reviewed_at con zona, huella_hoja (la del encaje),
+# huella_candidato (`candidate_fingerprint`), separacion_confirmada (obligatoria en un encaje `aproximada` salvo no_concluyente), nota opcional}]}. Por municipio imprime pares
+# candidato-hoja (producto, polígono, hoja, clase de exactitud y ±LOO, aviso si el tramo sale de la envolvente de los puntos de control, huellas a copiar), «sin hoja», el extremo
+# documental («consta en AAAA (2R); no consta en AAAA (3R)», nunca fecha de corte ni causa) y el resumen (con hoja, sin hoja, anotados, pendientes, caducadas). Escribe SOLO en
+# <derivado>/<ine>/evidencia_anotaciones/ un PNG por par (recorte con el trazado y, si es aproximada, un halo de ± LOO) y manifiesto.json (sha256, producto, hoja, escala; sin
+# geometría); la salida no puede estar bajo site/ ni curated/. Sale con 1 con anotaciones caducadas, un candidato u hoja inexistente, un par que no se cruza o un fichero no
+# válido; «sin hojas» y «sin candidatos» no son fallo. Sin --municipio sale con 1. La pasada real sobre Colmenar (CA7) es local (`pendiente-local`).
+uv run python -m parcel_intel.cli.main anotaciones-catastro-historico --municipio 28043 [--municipio ...] [--sin-evidencia] [--curated curated/catastro_historico] [--entrada data/derived/candidatos/interno] [--derivado data/derived/catastro_historico] [--datos data/raw/catastro_historico]
+
 # Sincronización de bajada de los datos privados (historia #295, ADR 0055 y 0059). La lanza el fundador desde su terminal o, en local, Claude Code solo
 # si el fundador se lo pide en esa sesión; ningún workflow ni agente autónomo (ni en Actions ni por iniciativa propia) la ejecuta. Lee con el `gh` del usuario (>= 2.28, sesión de `gh auth login`; el comando no lee ni pasa credenciales)
 # todos los catálogos del repo privado, los valida enteros antes de descargar nada (lista blanca de claves, rutas bajo raw/ o derived/, sin titularidad ni
