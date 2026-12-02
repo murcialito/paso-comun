@@ -194,6 +194,44 @@ versión de #383:
 | 2026-11-29 (antes de #383) | #368 | 247 KB | ~16 mezclados | 7,43 ms | pendiente | 18,44 ms | no separado |
 | 2026-12-02 | #383 | 247 KB (1200×900, sin metadatos) | 30 seguidos, todos `201` | 9,47 ms | 11,4 ms (p90 también 11,4 ms) | 11,4 ms | no destaca sobre los envíos en caliente; un envío suelto de 17,05 ms que no fue el primero |
 
+## 10. Moderación local: bucket público, token y prueba del almacén (historias #370 y #426, ADR 0097)
+
+La herramienta de moderación lee y escribe R2 por la API S3 con firma propia. Esta sección
+prepara los buckets y el token, y pasa la prueba real del almacén. La lanza el fundador (o la
+moderadora) desde su equipo; ningún workflow ni agente la ejecuta.
+
+1. **Buckets públicos de publicadas, jurisdicción `eu`** (no se puede cambiar después):
+
+   ```bash
+   npx wrangler@4.169.1 r2 bucket create paso-comun-avisos-publicadas --jurisdiction eu
+   npx wrangler@4.169.1 r2 bucket create paso-comun-avisos-publicadas-pruebas --jurisdiction eu
+   ```
+
+   Cómo se sirve al público (`r2.dev` o dominio propio) lo decide #371 con el fundador; no se
+   activa acceso público en este paso. Sin regla de ciclo de vida en `decisiones/`
+   (registro permanente, sin datos personales).
+2. **Token de API de R2** (panel: *R2 > Manage API tokens*): permiso **Object Read & Write**,
+   limitado a los buckets `paso-comun-avisos-pendientes`, `paso-comun-avisos-publicadas`
+   y, para la prueba, `paso-comun-avisos-pruebas` y `paso-comun-avisos-publicadas-pruebas`.
+   Guardar el *Access Key ID* y el *Secret Access Key* (solo se muestran una vez) y el *Account
+   ID* (32 hexadecimales).
+3. **Variables de entorno** (solo en la terminal de quien modera; nunca en un fichero del repo):
+   `PASO_COMUN_R2_ACCOUNT_ID`, `PASO_COMUN_R2_ACCESS_KEY_ID`, `PASO_COMUN_R2_SECRET_ACCESS_KEY`.
+   Opcionales: `PASO_COMUN_AVISOS_BUCKET_PENDIENTES`, `PASO_COMUN_AVISOS_BUCKET_PUBLICADAS`,
+   `PASO_COMUN_AVISOS_URL_PUBLICA` (`https://…` sin `/` final).
+4. **Prueba real del almacén** (crea, lee, lista con `max-keys=2`, segundo `create` = 412 y borra
+   dos veces, bajo `pruebas-370/` de los buckets de pruebas):
+
+   ```bash
+   PASO_COMUN_AVISOS_R2_PRUEBAS=1 uv run pytest -m "integration" tests/adapters/notice_store_r2/test_store_integration.py
+   ```
+
+   Anotar el resultado en la tabla de abajo.
+
+| Fecha | Quién | Resultado |
+|---|---|---|
+| _pendiente_ | | |
+
 ## Registro de pruebas manuales
 
 | Fecha | Envío válido | Con EXIF | Sin token | `lifecycle list` | CPU del panel | Sin registros en el panel |
