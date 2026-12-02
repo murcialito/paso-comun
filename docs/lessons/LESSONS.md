@@ -1676,3 +1676,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: runbook | refinador (historias con pasos manuales en paneles de terceros).
 - **Lección**: un Worker que falla cerrado y no registra nada necesita un diagnóstico local que repita su verificación sin enviar el token: `infra/revision-worker/herramientas/diagnostico-token.mjs`. El AUD y el nombre del equipo se sacan de la redirección de Access (`location`, parámetro `kid`), sin copiarlos a mano.
   - **Aplica a**: implementación | fundador.
+
+## [2026-12-02] Historia #519 — Clientes de imágenes del IGN piden `Accept-Encoding: identity`
+
+- **Lección**: `requests` envía `Accept-Encoding: gzip, deflate` por defecto, y el WMS `pnoa-historico` del IGN da **500** a un `GetMap` (`PNOA2009`, Aranjuez) con esa cabecera y **200** sin ella (o con `identity`). Un 500 así tumba un lote «todo o nada» sin que el error diga nada de la cabecera. Todo cliente de imágenes (JPEG o PNG, ya comprimidos) pide `identity`; los clientes de texto (WFS, JSON) no se tocan. Si un cliente de imágenes nuevo se escribe sin esa cabecera, es un fallo latente.
+  - **Aplica a**: implementación | revisor (clientes HTTP nuevos del IGN).
+- **Lección**: al fijar una cabecera por defecto en un cliente que recibe cabeceras del llamador, la comprobación de `Accept-Encoding` debe ser sin distinguir mayúsculas (`accept-encoding` y `Accept-Encoding` son la misma cabecera) y debe respetar la del llamador en lugar de añadir una segunda.
+  - **Aplica a**: implementación.
