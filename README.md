@@ -49,7 +49,7 @@ El código sigue una arquitectura hexagonal: el dominio solo usa la biblioteca e
 
 ## Cómo se trabaja
 
-El backlog vive en las [issues](https://github.com/murcialito/paso-comun/issues) y en el [tablero del proyecto](https://github.com/users/murcialito/projects/1). Agentes de Claude Code en GitHub Actions refinan las historias, diseñan las grandes, las desarrollan con sus tests y las revisan. La PR se fusiona sola cuando pasan la CI y la revisión. El fundador decide el producto y aprueba lo que se publica.
+El backlog vive en las [issues](https://github.com/murcialito/paso-comun/issues). Agentes de Claude Code en GitHub Actions refinan las historias, diseñan las grandes, las desarrollan con sus tests y las revisan. La PR se fusiona sola cuando pasan la CI y la revisión. El fundador decide el producto y aprueba lo que se publica.
 
 El proceso completo está en [`docs/proceso.md`](docs/proceso.md), y las lecciones aprendidas en [`docs/lessons/LESSONS.md`](docs/lessons/LESSONS.md).
 
