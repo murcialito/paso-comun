@@ -1645,3 +1645,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | arquitecto.
 - **Lección**: no ejecutes `ruff format` sobre `src tests` enteros: el repo no está formateado de forma uniforme y toca decenas de ficheros ajenos. Formatea solo los ficheros de la historia.
   - **Aplica a**: implementación.
+
+## [2026-12-02] Historia #284 — Borrador de la solicitud al Fondo Documental de Vías Pecuarias
+
+- **Lección**: una historia que pide «seguir el patrón del fichero que dejó #276 en `docs/`» no encuentra ese fichero en el repo (ni en commits ni en ramas). Antes de copiar un modelo que no existe, se busca en el repo y en los comentarios de la issue, y se toma el borrador que la propia historia cita (aquí, el de #280); se anota en la PR.
+  - **Aplica a**: implementación | refinador (referencias a «el fichero de #N» en criterios).
+- **Lección**: las docstrings de los tests de aceptación copian el criterio literal y pasan de 100 columnas. Se resuelve con `# ruff: noqa: E501` a nivel de fichero y un comentario que lo justifica; partir la docstring alteraría el texto copiado.
+  - **Aplica a**: implementación (tests de documentación con criterios largos).
