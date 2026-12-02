@@ -175,6 +175,25 @@ uv run pytest tests/acceptance/test_historia_369.py -k ca13
 | Safari de iOS | pendiente | pendiente | pendiente |
 | Chrome de Android | pendiente | pendiente | pendiente |
 
+## 9. Medida de CPU en caliente (historia #383)
+
+Pendiente y obligatoria antes de abrir los avisos (#369). Con el Worker de pruebas desplegado con la
+versión de #383:
+
+1. Hacer **al menos 30 envíos válidos** con una foto real (un token de Turnstile nuevo por envío),
+   separados de las peticiones rechazadas (EXIF, sin token, token repetido): hacerlos en otra tanda.
+2. En el panel del Worker, **Metrics → CPU time**, filtrar el intervalo de la tanda de envíos válidos
+   y anotar mediana (p50), p99 y p999 **en caliente**. El arranque en frío se anota aparte: se ve en
+   la primera petición tras un periodo sin tráfico (o tras un despliegue nuevo).
+3. Rellenar la fila de la tabla (fecha, versión del Worker, tamaño de las fotos). El objetivo es un
+   p99 en caliente **< 10 ms**. Si no se cumple, no se cierra #383: se comenta en la issue con la
+   medida para preguntar por Workers Paid (5 $/mes) y no se activa nada sin decisión del fundador.
+
+| Fecha | Versión del Worker | Fotos | Envíos válidos | p50 | p99 | p999 | Arranque en frío |
+|---|---|---|---|---|---|---|---|
+| 2026-11-29 (antes de #383) | #368 | 247 KB | ~16 mezclados | 7,43 ms | pendiente | 18,44 ms | no separado |
+| 2026-12-02 | #383 | 247 KB (1200×900, sin metadatos) | 30 seguidos, todos `201` | 9,47 ms | 11,4 ms (p90 también 11,4 ms) | 11,4 ms | no destaca sobre los envíos en caliente; un envío suelto de 17,05 ms que no fue el primero |
+
 ## Registro de pruebas manuales
 
 | Fecha | Envío válido | Con EXIF | Sin token | `lifecycle list` | CPU del panel | Sin registros en el panel |

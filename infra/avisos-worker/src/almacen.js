@@ -23,10 +23,12 @@ export function claveContacto(codigo) {
   return `contacto/${codigo}.json`;
 }
 
+const HEX = Array.from({ length: 256 }, (_, n) => n.toString(16).padStart(2, "0"));
+
 export async function sha256Hex(bytes) {
   const huella = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
   let hex = "";
-  for (const byte of huella) hex += byte.toString(16).padStart(2, "0");
+  for (let k = 0; k < huella.length; k += 1) hex += HEX[huella[k]];
   return hex;
 }
 

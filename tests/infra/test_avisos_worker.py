@@ -16,7 +16,7 @@ PROPIOS = sorted(SRC.glob("*.js"))
 WRANGLER = WORKER / "wrangler.toml"
 
 # Casos de la suite de Node (lección de #208: número exacto, no un mínimo).
-CASOS_TOTALES = 130
+CASOS_TOTALES = 134
 CASOS_UNIDAD = 16
 
 
