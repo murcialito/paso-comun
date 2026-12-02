@@ -1,4 +1,4 @@
-# ADR 0099 — Revisión humana de los indicios de franja: pieza por señal, huella, curated/franjas y tabla de resolución común con los candidatos
+# ADR 0100 — Revisión humana de los indicios de franja: pieza por señal, huella, curated/franjas y tabla de resolución común con los candidatos
 
 - Estado: propuesta
 - Fecha: 2026-12-02 (diseño del arquitecto; implementado en #534)
