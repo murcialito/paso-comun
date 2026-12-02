@@ -1983,3 +1983,13 @@ Primera ejecución real, en local, por el fundador el **2026-11-30** (mismos par
 | Resultado de CA7: trozos `si` y `no` del indicio público `70c67d8a76453f80` | Con 10 m (`zona_edificada@1`): **falla**, 377 trozos, 0 `si`, 377 `no`. El indicio (interno, `SOLAPE`, 27 trozos, 4.001 m) pasa entre dos filas de chalés cuyas casas quedan a 15–25 m, detrás de su jardín. Tramo seguido más largo cerca de una construcción, medido por el fundador sobre la caché: 54 m a 10 m (el informe da 52,7), 59 m a 15 m, 70 m a 20 m, **222 m a 25 m**, 227 m a 30 m; la racha de 222 m es el pasillo entre las traseras de dos calles de chalés (comprobado sobre PNOA; imágenes internas, no se suben). Decisión del fundador: 25 m (`zona_edificada@2`, ADR 0084 §6). Con 25 m (`4a3963d`, 2026-11-30): **pasa**. 65 teselas pedidas (la franja de 25 m alcanza tres más), 0 `sin_datos`; 377 trozos: 18 `si`, 359 `no`, 0 `sin_datos`, en 8 de los 32 indicios. El de referencia sale con 2 trozos `si` (racha máxima 221,8 m) y 25 `no`. |
 
 Si alguna tesela sale truncada en el casco, sus trozos quedan `sin_datos` (nunca `no`) y se abre una historia aparte para partirla; la rejilla no cambia aquí, porque sus claves de caché son las de #37.
+
+## Indicios por tramos (historia #459, ADR 0097)
+
+`publicar-discrepancias` publica cada indicio con eje como una feature por tramo de `tramos-indicio` (#458). No hay fuente nueva: el eje sale del elemento completo de la IDEM de vías pecuarias (caché cruda de #36, CC BY 4.0 Comunidad de Madrid), ya en `fuentes` como evidencia del lado A. El fichero interno `data/derived/tramos_indicio/interno/<ine>.json` nunca se publica.
+
+Pasada real (CA10): **pendiente en local** (`pendiente-local`). Orden: `tramos-indicio --ambito` → `imagenes-comparacion-indicios --ambito` → `uv run pytest -m "acceptance and integration" tests/acceptance/test_historia_459.py -k ca10 -s`. Quien la pase anota aquí, por municipio, features, tramos, `muy_corto`, indicios sin eje por motivo, tramos sin ventana de imagen y bytes del fichero (estimación de diseño para 28043: unos 132 features y ≈ 1,5 MB).
+
+| Municipio | Features | Tramos | `muy_corto` | Sin eje (por motivo) | Sin ventana | Bytes |
+|---|---|---|---|---|---|---|
+| (pendiente) | | | | | | |
