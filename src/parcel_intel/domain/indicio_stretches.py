@@ -13,6 +13,7 @@ import bisect
 import hashlib
 import math
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -21,7 +22,17 @@ from parcel_intel.domain.discrepancy_criterion import SourceKind
 from parcel_intel.domain.geometry import BBox, Line, Point
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.spatial_index import GridIndex
-from parcel_intel.domain.strip_axis import AxisDetail, AxisFailure, StripAxis
+from parcel_intel.domain.strip_axis import (
+    AXIS_DENSIFY_STEP_M,
+    AXIS_METHOD,
+    AXIS_PART_MAX_GAP_M,
+    AXIS_SIMPLIFY_M,
+    AXIS_SPUR_FACTOR,
+    AXIS_SPUR_MIN_M,
+    AxisDetail,
+    AxisFailure,
+    StripAxis,
+)
 
 STRETCH_METHOD = "tramos_indicio@1"
 STRETCH_ID_PREFIX = "ti-"
@@ -333,3 +344,142 @@ def compute_stretches(
         stretches=tuple(stretches),
         pieces=tuple(mappings),
     )
+
+
+# --- Lectura del fichero de tramos por `publicar-discrepancias` (historia #459, ADR 0096) ---
+
+STRETCH_FILE_MISSING = "sin fichero de tramos; ejecuta tramos-indicio"
+STRETCH_FILE_INVALID = "fichero de tramos no válido; vuelve a ejecutar tramos-indicio"
+STRETCH_FILE_MISMATCH = (
+    "el fichero de tramos no corresponde al informe; vuelve a ejecutar tramos-indicio"
+)
+STRETCH_FILE_METHOD = "fichero de tramos de otro método; vuelve a ejecutar tramos-indicio"
+
+_ROUTE_ID_RE = re.compile(r"vp-\S+")
+_NO_AXIS_REASONS: frozenset[str] = frozenset(
+    {
+        "sin_eje_via_no_pecuaria",
+        "sin_eje_anejo",
+        "sin_eje_tipo_desconocido",
+        "sin_eje_sin_geometria",
+        "sin_eje_no_ordenable",
+        "sin_tramos_sobre_eje",
+    }
+)
+_PIECE_REASONS: frozenset[str] = frozenset(
+    {"indicio_sin_eje", "fuera_del_eje", "salto_de_proyeccion", "sin_longitud_sobre_eje"}
+)
+
+
+def stretch_thresholds() -> dict[str, float]:
+    """Umbrales de #458 con las claves del fichero interno (`umbrales`, sin la nota). Un
+    fichero con otros valores es de otro método (ADR 0096 §8)."""
+    return {
+        "paso_densificado_m": AXIS_DENSIFY_STEP_M,
+        "factor_espolon": AXIS_SPUR_FACTOR,
+        "espolon_minimo_m": AXIS_SPUR_MIN_M,
+        "simplificacion_m": AXIS_SIMPLIFY_M,
+        "hueco_max_partes_m": AXIS_PART_MAX_GAP_M,
+        "paso_trozo_m": STRETCH_STEP_M,
+        "factor_distancia_eje": STRETCH_MAX_OFFSET_FACTOR,
+        "distancia_eje_minima_m": STRETCH_MAX_OFFSET_MIN_M,
+        "salto_max_m": STRETCH_MAX_JUMP_M,
+        "hueco_fusion_m": STRETCH_MERGE_GAP_M,
+        "longitud_minima_m": STRETCH_MIN_LENGTH_M,
+    }
+
+
+@dataclass(frozen=True)
+class IndicioStretchFile:
+    """Lo que `publicar-discrepancias` lee del fichero INTERNO de tramos (#458). No lleva
+    `axes` (el fichero no guarda la línea del eje): no es `MunicipalIndicioStretchReport`."""
+
+    municipality_code: str
+    discrepancy_criterion_id: str
+    method: str  # debe ser STRETCH_METHOD
+    axis_method: str  # debe ser AXIS_METHOD
+    thresholds: tuple[tuple[str, float], ...]  # `umbrales` del fichero, por clave
+    indicios: tuple[IndicioStretches, ...]  # orden del fichero = orden del informe
+
+
+class StretchFileMismatchError(ValueError):
+    """Fichero de tramos caducado o incoherente. `reason` es fijo, sin ids."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+def _check_indicio_stretches(indicio: IndicioStretches, municipality_code: str) -> None:
+    """Invariantes de un indicio del fichero; `STRETCH_FILE_INVALID` si no se cumplen."""
+    invalid = StretchFileMismatchError(STRETCH_FILE_INVALID)
+    if indicio.no_axis_reason is not None and indicio.no_axis_reason not in _NO_AXIS_REASONS:
+        raise invalid
+    if (indicio.no_axis_reason is None) != bool(indicio.stretches):
+        raise invalid  # motivo y tramos a la vez, o ninguno de los dos
+    if indicio.stretches and (
+        indicio.route_id is None or not _ROUTE_ID_RE.fullmatch(indicio.route_id)
+    ):
+        raise invalid
+    previous_end: float | None = None
+    ids: set[str] = set()
+    for stretch in indicio.stretches:
+        if (
+            not STRETCH_ID_RE.fullmatch(stretch.stretch_id)
+            or stretch.stretch_id in ids
+            or not stretch.km_start < stretch.km_end
+            or (previous_end is not None and not previous_end < stretch.km_start)
+            or len(stretch.line) < 2
+            or stretch.municipality_code != municipality_code
+        ):
+            raise invalid
+        ids.add(stretch.stretch_id)
+        previous_end = stretch.km_end
+    for piece in indicio.pieces:
+        if piece.reason is not None and piece.reason not in _PIECE_REASONS:
+            raise invalid
+        if (piece.stretch_id is None) == (piece.reason is None):
+            raise invalid  # un trozo va a un tramo o lleva motivo, nunca las dos cosas
+        if piece.stretch_id is not None and piece.stretch_id not in ids:
+            raise invalid
+        if any(other not in ids for other in piece.other_stretch_ids):
+            raise invalid
+
+
+def check_stretch_file(
+    file: IndicioStretchFile,
+    municipality_code: str,
+    criterion_id: str,
+    indicios: Sequence[tuple[str, DiscrepancyKind, SourceKind, int]],
+) -> None:
+    """El fichero de tramos es el del informe interno de hoy (ADR 0091, Consecuencias).
+
+    `indicios` = (record_id, tipo, fuente contraparte, nº de trozos de `indicio_pieces(zona
+    interna)`) de cada indicio publicado, en orden canónico. Lanza `StretchFileMismatchError`
+    con un motivo fijo: `STRETCH_FILE_METHOD` (otro método, método de eje o umbrales),
+    `STRETCH_FILE_MISMATCH` (otro municipio o criterio, otra secuencia de record_id, otro tipo,
+    contraparte o nº de trozos) o `STRETCH_FILE_INVALID` (invariantes de los tramos)."""
+    if (
+        file.method != STRETCH_METHOD
+        or file.axis_method != AXIS_METHOD
+        or dict(file.thresholds) != stretch_thresholds()
+    ):
+        raise StretchFileMismatchError(STRETCH_FILE_METHOD)
+    if (
+        file.municipality_code != municipality_code
+        or file.discrepancy_criterion_id != criterion_id
+        or len(file.indicios) != len(indicios)
+    ):
+        raise StretchFileMismatchError(STRETCH_FILE_MISMATCH)
+    for indicio, (record_id, kind, counterpart, piece_count) in zip(
+        file.indicios, indicios, strict=True
+    ):
+        if (
+            indicio.record_id != record_id
+            or indicio.kind != kind
+            or indicio.counterpart_source != counterpart
+            or tuple(p.piece_index for p in indicio.pieces) != tuple(range(piece_count))
+        ):
+            raise StretchFileMismatchError(STRETCH_FILE_MISMATCH)
+    for indicio in file.indicios:
+        _check_indicio_stretches(indicio, municipality_code)

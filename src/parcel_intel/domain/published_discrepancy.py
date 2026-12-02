@@ -24,7 +24,8 @@ El dominio no conoce EPSG:4326: la zona sigue en EPSG:25830.
 
 import hashlib
 import json
-from collections.abc import Mapping
+from collections import Counter
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final
@@ -38,8 +39,9 @@ from parcel_intel.domain.discrepancy import Discrepancy, DiscrepancyKind
 from parcel_intel.domain.discrepancy_detection import zone_coordinates
 from parcel_intel.domain.discrepancy_policy import REDISTRIBUTABLE_SOURCES
 from parcel_intel.domain.discrepancy_report import DiscrepancyRecord, MunicipalDiscrepancyReport
-from parcel_intel.domain.geometry import Geometry, TrailShape
+from parcel_intel.domain.geometry import Geometry, MultiLineGeometry, TrailShape
 from parcel_intel.domain.indicio_images import IndicioImages, IndicioImagesNotes
+from parcel_intel.domain.indicio_stretches import IndicioStretches
 from parcel_intel.domain.parcel_identifiers import (
     CADASTRAL_REFERENCE_RE as CADASTRAL_REFERENCE_RE,
 )
@@ -58,6 +60,16 @@ from parcel_intel.domain.published_legal_status import (
     LegalStatusNotes,
     PublishedLegalStatus,
     legal_status_notes,
+)
+from parcel_intel.domain.published_stretches import (
+    STRETCH_TEXTS_NOT_APPROVED,
+    PublishedNoStretch,
+    PublishedStretch,
+    StretchNotes,
+    StretchNotPublishableError,
+    public_stretch_id,
+    publish_stretch,
+    stretch_texts_approved,
 )
 from parcel_intel.domain.trail import SourceKind
 
@@ -78,6 +90,10 @@ INTERNAL_MISMATCH = (
 )
 NO_CONVERGENCE_TABLE = "sin tabla de convergencia"
 NO_INDICIO_IMAGES = "sin imágenes de comparación"
+# Motivos fijos de #459 (ADR 0096), tras «tramos de indicio: »; ninguno lleva un id.
+NO_INDICIO_STRETCHES = "indicio sin tramos en el fichero; vuelve a ejecutar tramos-indicio"
+DUPLICATE_FEATURE_ID = "id de tramo repetido en el fichero"
+FEATURE_ID_IN_PREVIOUS = "un id de tramo está en los ids anteriores de otro"
 
 
 class NotPublishableReportError(ValueError):
@@ -92,13 +108,19 @@ class NotPublishableReportError(ValueError):
 
 @dataclass(frozen=True)
 class PublishedDiscrepancy:
-    public_id: str
-    zone: TrailShape  # EPSG:25830, lado A; nunca vacía
-    card: PublicCard  # build_card(discrepancy) tal cual
-    provenance: Provenance  # la del trazado A, de donde sale la zona (cumple HasProvenance)
-    convergence: PublishedConvergence  # tabla de #240 sin id, municipio ni umbral (#316)
-    images: IndicioImages  # una ventana «antes y ahora» con su aviso (#456, ADR 0092)
-    # Estado jurídico de las vías pecuarias que toca (#399); vacío si no toca ninguna.
+    """Una feature del fichero publicado: un tramo de un indicio con eje o, sin eje, el
+    indicio entero (#459, ADR 0096)."""
+
+    public_id: str  # id de la feature: el de tramo o, sin eje, el del indicio
+    indicio_id: str  # id público del indicio (ADR 0044 §3)
+    previous_ids: tuple[str, ...]  # (indicio_id,) en cada tramo; () sin eje
+    placement: PublishedStretch | PublishedNoStretch
+    zone: TrailShape  # EPSG:25830: la línea del tramo o, sin eje, la zona del lado A
+    card: PublicCard  # build_card(discrepancy) tal cual, la del indicio
+    provenance: Provenance  # la del trazado A, de donde salen la zona y el eje (HasProvenance)
+    convergence: PublishedConvergence  # tabla de #240 del indicio, sin id, municipio ni umbral
+    images: IndicioImages  # una ventana «antes y ahora» por tramo (#456, #459)
+    # Estado jurídico de las vías pecuarias que toca el indicio (#399); vacío si ninguna.
     legal_status: tuple[PublishedLegalStatus, ...] = ()
 
 
@@ -121,6 +143,7 @@ class DiscrepancyLayerPublication:
     convergence_notes: ConvergenceNotes  # bloque `convergencia` del .procedencia.json
     # Bloque `imagenes_comparacion` del .procedencia.json y `comparacion` de la colección (#456).
     images_notes: IndicioImagesNotes
+    stretch_notes: StretchNotes  # bloque `tramos` del .procedencia.json (#459)
     # Bloque `estado_juridico` del .procedencia.json (#399); None si ningún indicio lo lleva.
     legal_status_notes: LegalStatusNotes | None = None
 
@@ -145,8 +168,10 @@ class DiscrepancyPublicationResult:
     failures: tuple[DiscrepancyPublicationFailure, ...]  # si hay alguno, `published` es ()
     # Tipo de cada indicio publicado, por municipio y en orden (para el resumen de la CLI).
     kinds: tuple[tuple[str, tuple[DiscrepancyKind, ...]], ...] = ()
-    # Por municipio publicado: (indicios con imágenes, sin imágenes por tramo demasiado largo).
+    # Por municipio publicado: (features con imágenes, sin imágenes).
     image_counts: tuple[tuple[str, int, int], ...] = ()
+    # Por municipio publicado: (indicios con tramos, tramos, muy cortos, sin eje por motivo).
+    stretch_counts: tuple[tuple[str, int, int, int, tuple[tuple[str, int], ...]], ...] = ()
 
 
 def _base_public_id(discrepancy: Discrepancy) -> str:
@@ -305,26 +330,127 @@ def indicio_livestock_trail_ids(
     return tuple(found)
 
 
+def _indicio_items(
+    name: str,
+    record: DiscrepancyRecord,
+    public_id: str,
+    entry: IndicioStretches,
+    images: tuple[IndicioImages, ...],
+    card: PublicCard,
+    convergence: PublishedConvergence,
+    legal_status: tuple[PublishedLegalStatus, ...],
+) -> list[PublishedDiscrepancy]:
+    """Features de un indicio: una por tramo o, sin eje, una con su zona (ADR 0096 §1).
+    Ficha, tabla y estado jurídico son los del indicio, iguales en cada tramo (CA6)."""
+    discrepancy = record.discrepancy
+    provenance = discrepancy.subject.source.provenance
+    if not entry.stretches:
+        if len(images) != 1 or entry.no_axis_reason is None:
+            raise ValueError("build_discrepancy_layer: imágenes o tramos incoherentes")
+        return [
+            PublishedDiscrepancy(
+                public_id=public_id,
+                indicio_id=public_id,
+                previous_ids=(),
+                placement=PublishedNoStretch(
+                    entry.route_id, entry.no_axis_reason, entry.no_axis_detail
+                ),
+                zone=discrepancy.zone,
+                card=card,
+                provenance=provenance,
+                convergence=convergence,
+                images=images[0],
+                legal_status=legal_status,
+            )
+        ]
+    if len(images) != len(entry.stretches) or entry.route_id is None:
+        raise ValueError("build_discrepancy_layer: imágenes o tramos incoherentes")
+    if not stretch_texts_approved():
+        raise StretchNotPublishableError(STRETCH_TEXTS_NOT_APPROVED)
+    items: list[PublishedDiscrepancy] = []
+    for stretch, stretch_images in zip(entry.stretches, images, strict=True):
+        placement = publish_stretch(stretch, entry.route_id, discrepancy.kind, name)
+        items.append(
+            PublishedDiscrepancy(
+                public_id=public_stretch_id(
+                    public_id, entry.route_id, placement.km_start_m, placement.km_end_m
+                ),
+                indicio_id=public_id,
+                previous_ids=(public_id,),
+                placement=placement,
+                zone=MultiLineGeometry((stretch.line,), discrepancy.zone.srid),
+                card=card,
+                provenance=provenance,
+                convergence=convergence,
+                images=stretch_images,
+                legal_status=legal_status,
+            )
+        )
+    return items
+
+
+def _stretch_key(item: PublishedDiscrepancy) -> tuple[str, int, int, str]:
+    placement = item.placement
+    if not isinstance(placement, PublishedStretch):  # pragma: no cover - invariante
+        raise TypeError("solo se ordenan tramos con eje")
+    return (placement.route_id, placement.km_start_m, placement.km_end_m, item.public_id)
+
+
+def _check_feature_ids(items: list[PublishedDiscrepancy]) -> None:
+    """Ids de feature únicos y ninguno en los `previous_ids` de otra (ADR 0096 §5)."""
+    ids = [item.public_id for item in items]
+    if len(set(ids)) != len(ids):
+        raise StretchNotPublishableError(DUPLICATE_FEATURE_ID)
+    present = set(ids)
+    for item in items:
+        if any(prev in present and prev != item.public_id for prev in item.previous_ids):
+            raise StretchNotPublishableError(FEATURE_ID_IN_PREVIOUS)
+
+
+def stretch_notes(items: Sequence[PublishedDiscrepancy]) -> StretchNotes:
+    """Recuentos del bloque `tramos` del `.procedencia.json` (sin ids)."""
+    placements = [item.placement for item in items]
+    stretches = [p for p in placements if isinstance(p, PublishedStretch)]
+    without = Counter(p.reason for p in placements if isinstance(p, PublishedNoStretch))
+    return StretchNotes(
+        indicios_with_stretches=len(
+            {item.indicio_id for item in items if isinstance(item.placement, PublishedStretch)}
+        ),
+        indicios_without_stretches=tuple(sorted(without.items())),
+        stretches=len(stretches),
+        too_short=sum(1 for s in stretches if s.too_short),
+        previous_ids=len({prev for item in items for prev in item.previous_ids}),
+    )
+
+
 def build_discrepancy_layer(
     report: MunicipalDiscrepancyReport,
     tables: Mapping[str, ConvergenceTable],
     legal_statuses: Mapping[str, tuple[PublishedLegalStatus, ...]] = MappingProxyType({}),
     *,
-    images: Mapping[str, IndicioImages] = MappingProxyType({}),
+    images: Mapping[str, tuple[IndicioImages, ...]] = MappingProxyType({}),
     images_notes: IndicioImagesNotes | None = None,
+    stretches: Mapping[str, IndicioStretches] = MappingProxyType({}),
 ) -> DiscrepancyLayerBuild:
-    """Indicios publicables de `report`, en su orden canónico, cada uno con su tabla de
-    convergencia (`tables`, por `record_id`), sus imágenes «antes y ahora» (`images`, por
-    `record_id`, con `images_notes` para la capa; #456) y, si toca vías pecuarias, su estado
-    jurídico (`legal_statuses`, por `record_id`; un indicio ausente del mapa no lo lleva, #399).
+    """Indicios publicables de `report`, cada uno con su tabla de convergencia (`tables`, por
+    `record_id`), sus tramos de #458 (`stretches`, por `record_id`; #459), las imágenes «antes
+    y ahora» de cada tramo (`images`, por `record_id`: una por tramo en el orden de
+    `stretches[record_id].stretches`, o una sola si el indicio no tiene eje; `images_notes`
+    para la capa) y, si toca vías pecuarias, su estado jurídico (`legal_statuses`, por
+    `record_id`; un indicio ausente del mapa no lo lleva, #399). Ficha, tabla y estado jurídico
+    se calculan una vez por indicio y se copian a cada uno de sus tramos.
 
-    Lanza `NotPublishableReportError` si el informe no es la variante publicable,
-    si le falta el nombre del municipio, si un registro no redactado tiene una
-    fuente A no redistribuible o una zona vacía, o si a un indicio le falta su tabla o sus
-    imágenes. Un trazado A cuya procedencia no sea `PUBLIC` hace fallar la puerta
-    `PublishableLayer` (`NotRedistributableError`). Sin indicios no mira `tables`, `images`
-    ni `images_notes`; con indicios y `images_notes` None es un error de programación
-    (`ValueError`).
+    Orden: primero los tramos por (vía, km inicio, km fin, id); después los indicios sin eje
+    en el orden canónico (ADR 0096 §6).
+
+    Lanza `NotPublishableReportError` si el informe no es la variante publicable, si le falta
+    el nombre del municipio, si un registro no redactado tiene una fuente A no redistribuible
+    o una zona vacía, o si a un indicio le falta su tabla o sus imágenes;
+    `StretchNotPublishableError` si le faltan sus tramos, los textos de los tramos no tienen el
+    visto bueno o los ids de feature se repiten. Un trazado A cuya procedencia no sea `PUBLIC`
+    hace fallar la puerta `PublishableLayer` (`NotRedistributableError`). Sin indicios no mira
+    `tables`, `images`, `images_notes` ni `stretches`; con indicios y `images_notes` None es un
+    error de programación (`ValueError`).
     """
     name = _check_publishable_report(report)
     code = report.municipality_code
@@ -338,8 +464,10 @@ def build_discrepancy_layer(
         return DiscrepancyLayerBuild(publication=None, omitted=omitted)
     if images_notes is None:
         raise ValueError("build_discrepancy_layer: faltan las notas de las imágenes")
-    items: list[PublishedDiscrepancy] = []
+    with_axis: list[PublishedDiscrepancy] = []
+    without_axis: list[PublishedDiscrepancy] = []
     used: list[ConvergenceTable] = []
+    statuses: list[tuple[PublishedLegalStatus, ...]] = []
     for _, record, public_id in selected:
         table = tables.get(record.record_id)
         if table is None:
@@ -347,19 +475,25 @@ def build_discrepancy_layer(
         indicio_images = images.get(record.record_id)
         if indicio_images is None:
             raise NotPublishableReportError(code, f"indicio {public_id}: {NO_INDICIO_IMAGES}")
-        discrepancy = record.discrepancy
+        entry = stretches.get(record.record_id)
+        if entry is None:
+            raise StretchNotPublishableError(NO_INDICIO_STRETCHES)
         used.append(table)
-        items.append(
-            PublishedDiscrepancy(
-                public_id=public_id,
-                zone=discrepancy.zone,
-                card=build_card(discrepancy),
-                provenance=discrepancy.subject.source.provenance,
-                convergence=publish_convergence(table),
-                images=indicio_images,
-                legal_status=legal_statuses.get(record.record_id, ()),
-            )
+        legal_status = legal_statuses.get(record.record_id, ())
+        statuses.append(legal_status)
+        found = _indicio_items(
+            name,
+            record,
+            public_id,
+            entry,
+            indicio_images,
+            build_card(record.discrepancy),
+            publish_convergence(table),
+            legal_status,
         )
+        (with_axis if entry.stretches else without_axis).extend(found)
+    items = sorted(with_axis, key=_stretch_key) + without_axis
+    _check_feature_ids(items)
     content = PublishableLayer[PublishedDiscrepancy](
         name=f"{DISCREPANCY_LAYER_ID}/{code}", items=tuple(items)
     )
@@ -371,7 +505,8 @@ def build_discrepancy_layer(
             content=content,
             convergence_notes=convergence_notes(used),
             images_notes=images_notes,
-            legal_status_notes=legal_status_notes([item.legal_status for item in items]),
+            stretch_notes=stretch_notes(items),
+            legal_status_notes=legal_status_notes(statuses),
         ),
         omitted=omitted,
     )

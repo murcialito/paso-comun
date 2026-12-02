@@ -236,7 +236,7 @@ def test_ca1_una_ventana_y_dos_epocas_como_en_los_candidatos(
         index = [w["trazo_px"] for w in tramo["ventanas"]].index(window["trazo_px"])
         _check_window_like_candidates(window, tramo["ventanas"][index])
     # La línea de resumen cuenta los indicios con y sin imágenes.
-    assert "4 con imágenes, 0 sin imágenes (tramo demasiado largo)" in published["out"]
+    assert "4 con imágenes, 0 sin imágenes (tramo demasiado largo o sin ventana sobre el tramo)" in published["out"]
 
 
 # --- CA2 ------------------------------------------------------------------------------
@@ -468,7 +468,7 @@ def test_ca6_manifiesto_ausente_o_que_no_casa_todo_o_nada(
         "no_disponible": NOT_AVAILABLE_TEXT,
     }
     assert feature["properties"]["convergencia"]["imagenes"] == NOT_AVAILABLE_TEXT
-    assert "0 con imágenes, 1 sin imágenes (tramo demasiado largo)" in result["out"]
+    assert "0 con imágenes, 1 sin imágenes (tramo demasiado largo o sin ventana sobre el tramo)" in result["out"]
     sidecar = result["sidecar"]["imagenes_comparacion"]
     assert sidecar["servidores"] == [] and sidecar["atribucion"] == []
 
@@ -492,7 +492,7 @@ def test_ca7_procedencia_con_el_bloque_sin_alojar_imagenes_peso_y_reproducible(
     ]
     attributions = sorted({image["atribucion"] for image in images})
     assert block == {
-        "seleccion": "ventana_antes_ahora v1",
+        "seleccion": "ventana_antes_ahora v2",  # v2 desde #459
         "criterio": SELECTION_TEXT,
         "franjas": list(INDICIO_IMAGE_SLOTS),
         "periodos": list(PERIODS),
@@ -514,7 +514,7 @@ def test_ca7_procedencia_con_el_bloque_sin_alojar_imagenes_peso_y_reproducible(
     # Bloque `comparacion` de la colección.
     assert published["document"]["properties"]["comparacion"] == {
         "politica": "imagenes_comparacion v2",
-        "seleccion": "ventana_antes_ahora v1",
+        "seleccion": "ventana_antes_ahora v2",  # v2 desde #459
         "servidas_por": SERVED_BY_TEXT,
         "no_disponible": NOT_AVAILABLE_TEXT,
     }

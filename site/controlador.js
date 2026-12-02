@@ -1272,6 +1272,21 @@ export function crearControlador({
       mapa.encuadrarRasgo?.(capa.id, idMapa);
       return true;
     }
+    // Historia #459: un id antiguo de indicio abre el primer tramo (orden del fichero, el de menor
+    // km) que lo lleva en `ids_anteriores`; la ficha reescribe el enlace con el id nuevo.
+    const capaIndicios = capaPorId("discrepancias");
+    const heredera = capaIndicios
+      ? estado.datos[capaIndicios.id]?.features.find((f) => {
+          const anteriores = f?.properties?.ids_anteriores;
+          return (
+            Array.isArray(anteriores) &&
+            anteriores.every((a) => typeof a === "string") &&
+            anteriores.includes(id) &&
+            origenDe(capaIndicios.id, String(f.id)).ine === estado.actual
+          );
+        })
+      : undefined;
+    if (heredera) return abrirTramo(origenDe(capaIndicios.id, String(heredera.id)).id);
     vista.mostrarMensaje(config.textos.tramoNoPublicado);
     avisarEnlace();
     return false;

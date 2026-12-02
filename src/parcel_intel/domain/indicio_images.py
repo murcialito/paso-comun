@@ -5,11 +5,13 @@ todas las ventanas y franjas del manifiesto de #314, como un tramo a verificar (
 sino UNA ventana y DOS épocas: la franja `1956-1957` (AMS) y la `reciente` (PNOA 2023), con
 un aviso aprobado por el fundador (#447) y protegido por su huella.
 
-Selección (criterio `ventana_antes_ahora v1`): la ventana de mayor longitud de trazo entre
-las que tienen las dos épocas; si ninguna las tiene, la de mayor longitud con lo que haya,
-y las franjas que faltan se declaran «sin cobertura de ese vuelo»; en empate, la primera
-del manifiesto. La longitud de trazo de una ventana es la del tramo (`image_axis` del
-registro interno) en metros (EPSG:25830) recortado a su rectángulo, a 0,01 m.
+Selección (criterio `ventana_antes_ahora v2`, historia #459, ADR 0096): una ventana por
+tramo publicado; entre las ventanas que contienen el tramo, la de mayor longitud del tramo
+dentro de ella entre las que tienen las dos épocas; si ninguna las tiene, la de mayor
+longitud con lo que haya, y las franjas que faltan se declaran «sin cobertura de ese
+vuelo»; en empate, la primera del manifiesto. Un tramo fuera de toda ventana sale sin
+ventana. La longitud es la de la línea del tramo (o, sin tramos, la de `image_axis` del
+registro interno) en metros (EPSG:25830) recortada al rectángulo, a 0,01 m.
 
 Antes de elegir se comprueba el manifiesto entero del indicio con las funciones de los
 tramos a verificar (`check_comparison_coherent` y `publish_window`): una sola imagen mala
@@ -47,7 +49,8 @@ from parcel_intel.domain.published_comparison import (
     publish_window,
 )
 
-INDICIO_IMAGES_SELECTION: Final = CriterionRef("ventana_antes_ahora", 1)
+INDICIO_IMAGES_SELECTION: Final = CriterionRef("ventana_antes_ahora", 2)
+"""v2 (historia #459, ADR 0096): la ventana se elige por tramo publicado, no por indicio."""
 INDICIO_IMAGE_SLOTS: Final[tuple[str, str]] = ("1956-1957", "reciente")
 """Nombres de franjas de `COMPARISON_SLOTS`, en su orden (un test lo comprueba)."""
 
@@ -74,9 +77,10 @@ INDICIO_IMAGE_ALT_TEXT: Final = "Ortofoto de {periodo} con el indicio marcado"
 entra en la huella del aviso; a revisar con el fundador (ADR 0092)."""
 
 SELECTION_TEXT: Final = (
-    "Una ventana por indicio: la de mayor longitud de trazo entre las que tienen las dos "
-    "épocas; si ninguna las tiene, la de mayor longitud con las que haya. En empate, la "
-    "primera del manifiesto."
+    "Una ventana por tramo: la de mayor longitud del tramo dentro de ella entre las que lo "
+    "contienen y tienen las dos épocas; si ninguna las tiene, la de mayor longitud con las "
+    "que haya. En empate, la primera del manifiesto. Un tramo que no cae en ninguna ventana "
+    "sale sin imagen."
 )
 """Solo en el `.procedencia.json`: texto técnico, no es ficha."""
 
@@ -144,7 +148,8 @@ def stretch_length_in_window(stretch: MultiLineGeometry, window: OrthophotoWindo
 class IndicioImages:
     """Bloque `imagenes_comparacion` de un indicio publicado."""
 
-    window: PublishedWindow | None  # None solo si el tramo es `tramo_demasiado_largo`
+    # None si el indicio es `tramo_demasiado_largo` o el tramo publicado no cae en ninguna ventana
+    window: PublishedWindow | None
     warning: str  # INDICIO_IMAGES_WARNING, siempre
     not_available: str | None  # NOT_AVAILABLE_TEXT si window es None; si no, None
 
@@ -235,14 +240,22 @@ def _reduced(window: PublishedWindow) -> PublishedWindow:
 
 
 def build_indicio_images(
-    stretch: MultiLineGeometry, comparison: StretchComparison | None
+    stretch: MultiLineGeometry,
+    comparison: StretchComparison | None,
+    selection: MultiLineGeometry | None = None,
 ) -> IndicioImages:
-    """Bloque de imágenes de un indicio, o `ComparisonNotPublishableError` con un motivo
-    fijo (sin ids ni valores): aviso sin visto bueno, tramo ausente del manifiesto,
-    incoherente con el tramo, franjas mal cubiertas o con `fallo`, o una imagen fuera de su
+    """Bloque de imágenes de un indicio o de uno de sus tramos, o
+    `ComparisonNotPublishableError` con un motivo fijo (sin ids ni valores): aviso sin visto
+    bueno, tramo ausente del manifiesto, incoherente con `stretch` (= `image_axis` del indicio;
+    el manifiesto no cambia), franjas mal cubiertas o con `fallo`, o una imagen fuera de su
     vuelo, licencia o redistribución (en cualquier ventana). Un `tramo_demasiado_largo` sale
     sin ventana y con «Imagen no disponible»; una ventana sin ninguna de las dos imágenes NO
-    es fallo: se publica con las dos omisiones declaradas."""
+    es fallo: se publica con las dos omisiones declaradas.
+
+    La ventana se elige por la longitud de `selection` dentro de ella (la línea de un tramo
+    publicado, #459) o, sin `selection`, por la de `stretch`. Solo cuentan las ventanas que
+    lo contienen (longitud > 0): si no hay ninguna, sale sin ventana y con «Imagen no
+    disponible»."""
     if not indicio_images_texts_approved():
         raise ComparisonNotPublishableError(IMAGES_WARNING_NOT_APPROVED)
     if comparison is None:
@@ -251,12 +264,17 @@ def build_indicio_images(
         return IndicioImages(None, INDICIO_IMAGES_WARNING, NOT_AVAILABLE_TEXT)
     check_comparison_coherent(stretch, comparison)
     published = [publish_window(window, INDICIO_IMAGE_ALT_TEXT) for window in comparison.windows]
+    trace = stretch if selection is None else selection
     candidates = [
-        (index, window, comparison.windows[index].window) for index, window in enumerate(published)
+        (index, window, stretch_length_in_window(trace, comparison.windows[index].window))
+        for index, window in enumerate(published)
     ]
-    pool = [candidate for candidate in candidates if _has_both(candidate[1])] or candidates
+    inside = [candidate for candidate in candidates if candidate[2] > 0]
+    if not inside:
+        return IndicioImages(None, INDICIO_IMAGES_WARNING, NOT_AVAILABLE_TEXT)
+    pool = [candidate for candidate in inside if _has_both(candidate[1])] or inside
     # Mayor longitud; en empate, el menor índice del manifiesto.
-    _, chosen, _ = min(pool, key=lambda c: (-stretch_length_in_window(stretch, c[2]), c[0]))
+    _, chosen, _ = min(pool, key=lambda c: (-c[2], c[0]))
     return IndicioImages(_reduced(chosen), INDICIO_IMAGES_WARNING, None)
 
 
