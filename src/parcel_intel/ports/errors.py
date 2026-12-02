@@ -850,3 +850,26 @@ class CandidateReviewSinkError(Exception):
     def __init__(self, detail: str) -> None:
         super().__init__(detail)
         self.detail = detail
+
+
+class HistoricSheetAnnotationFileError(Exception):
+    """El fichero de anotaciones de hojas históricas
+    (`curated/catastro_historico/<ine>/anotaciones.json`) no cumple el formato -- historia
+    #306. Se rechaza entero. El detalle nombra campos, posiciones y `candidate_id` ya
+    validados; nunca el valor rechazado."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Fichero de anotaciones de hojas históricas no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
+class HistoricSheetImageError(Exception):
+    """No se puede preparar la imagen de una hoja encajada (falta la imagen de trabajo, su
+    sha256 o sus dimensiones no son las de `hoja.json`) o escribir su evidencia -- historia
+    #306. El mensaje nombra la hoja, nunca rutas ni valores de la entrada."""
+
+    def __init__(self, unit_id: str, detail: str) -> None:
+        super().__init__(f"Hoja {unit_id}: {detail}")
+        self.unit_id = unit_id
+        self.detail = detail

@@ -1623,3 +1623,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: el informe de una medición nueva va a su propio fichero (`parcela_franja.json`), nunca a `medicion.json`: `publicar-candidatos` lo lee y exige que mida exactamente el método de los candidatos. Para reutilizar el arnés de `medir-candidatos` se extrajo la carga del conjunto (`_load_validation_set`) y se reutiliza `build_measurement_report`, sin duplicar la congelación.
   - **Aplica a**: implementación | arquitecto.
+
+## [2026-12-02] Historia #306 — Anotar si el trazado consta en las hojas de renovación
+
+- **Lección**: el `encaje.json` no lleva la huella ni las dimensiones de la imagen de trabajo, solo la afín y la clase. Para ubicar `<ine>/trabajo/<imagen_sha256>.jpg` y saber si un tramo toca la hoja hay que leer también `hoja.json` (`RenovationSheetInputPort`); `SheetImageFiles` lo hace, y el cruce se calcula **en píxeles** invirtiendo la afín (Liang-Barsky contra el rectángulo de la imagen), sin shapely en el dominio.
+  - **Aplica a**: implementación | arquitecto (consumidores de `FittedSheet`).
+- **Lección**: en un encaje `aproximada` un «consta/no consta» solo vale si la persona lo confirma con `separacion_confirmada: true` (trazado a más del doble del LOO de toda lindera dudosa, nota de #437); si no, el único resultado es `no_concluyente`. La regla vive en `reconcile_annotations`, no en el lector del fichero, porque necesita la clase de la hoja.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: un `candidate_id` o una hoja inexistentes en las anotaciones **fallan el municipio** (CA3), mientras que una huella distinta solo las marca caducadas (CA4); ambas salen con 1. Una anotación sobre un par que no se cruza también falla: si no hay recorte que mirar, no hay anotación posible.
+  - **Aplica a**: implementación.

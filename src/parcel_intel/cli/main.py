@@ -22,11 +22,18 @@ from parcel_intel.adapters.catastro.area_adapter import (
 from parcel_intel.adapters.catastro.construction_adapter import CatastroConstructionAdapter
 from parcel_intel.adapters.catastro.shapefile import CatastroShapefileAdapter
 from parcel_intel.adapters.catastro.zoning_adapter import CatastroZoningAdapter
+from parcel_intel.adapters.catastro_historico.annotation_files import (
+    CuratedSheetAnnotationFiles,
+)
 from parcel_intel.adapters.catastro_historico.curated import CuratedSheetFiles
 from parcel_intel.adapters.catastro_historico.datum import PyprojDatumTransform
 from parcel_intel.adapters.catastro_historico.extract import extract_working_image, is_valid_ine
-from parcel_intel.adapters.catastro_historico.fit_files import SheetFitFiles
+from parcel_intel.adapters.catastro_historico.fit_files import FittedSheetFiles, SheetFitFiles
 from parcel_intel.adapters.catastro_historico.raster import PdfSheetRasterAdapter
+from parcel_intel.adapters.catastro_historico.sheet_evidence import (
+    SheetEvidenceFiles,
+    SheetImageFiles,
+)
 from parcel_intel.adapters.comparison_files import (
     CachedComparisonImageReader,
     JsonComparisonAvailabilityReader,
@@ -181,6 +188,10 @@ from parcel_intel.adapters.validation_cases.congelacion import (
     versiones,
 )
 from parcel_intel.adapters.width_signal_files import GeoJsonWidthSignalWriter
+from parcel_intel.application.annotate_historic_sheets import (
+    AnnotateHistoricSheetsUseCase,
+    MunicipalSheetListing,
+)
 from parcel_intel.application.assemble_backoffice_deployment import (
     AssembleBackofficeDeploymentUseCase,
 )
@@ -2469,6 +2480,96 @@ def _observaciones_candidatos(args: argparse.Namespace) -> int:
     listings = use_case.execute(codes)
     for listing in listings:
         _print_observation_listing(listing)
+    return 1 if any(listing.failed for listing in listings) else 0
+
+
+def build_historic_sheet_annotation_use_case(
+    curated_dir: Path, candidates_dir: Path, derived_dir: Path, data_dir: Path
+) -> AnnotateHistoricSheetsUseCase:
+    """Composition root de `anotaciones-catastro-historico` (historia #306, ADR 0074). Solo
+    lectores de ficheros y el escritor del recorte interno: sin red, base de datos ni LLM."""
+    return AnnotateHistoricSheetsUseCase(
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        sheets=FittedSheetFiles(derived_dir),
+        images=SheetImageFiles(CuratedSheetFiles(curated_dir, data_dir)),
+        annotations=CuratedSheetAnnotationFiles(curated_dir),
+        evidence=SheetEvidenceFiles(derived_dir),
+    )
+
+
+def _print_sheet_listing(listing: MunicipalSheetListing) -> None:
+    """Salida de `anotaciones-catastro-historico`. No imprime el usuario, la nota, rutas ni
+    geometrías; solo ids de candidato, hojas, resultados y años."""
+    code = listing.municipality_code
+    if listing.outcome == "fallo":
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        print(f"municipio {shown}: fallo: {listing.error}", file=sys.stderr)
+        return
+    if listing.outcome == "sin_hojas":
+        print(f"{code}: sin hojas ({listing.unchecked_annotations} anotaciones sin comprobar)")
+        return
+    if listing.outcome == "sin_candidatos":
+        print(f"{code}: sin candidatos ({listing.unchecked_annotations} anotaciones sin comprobar)")
+        return
+    state = listing.state
+    assert state is not None  # garantizado con "listado"
+    print(
+        f"{code}: {len(listing.candidate_ids)} candidatos, {len(listing.sheets)} hojas; "
+        f"con hoja {len(listing.with_sheet)}, sin hoja {len(listing.without_sheet)}, "
+        f"anotados {len(listing.annotated)}, pendientes {len(listing.pending_pairs)} pares; "
+        f"anotaciones: {sum(1 for a in state.annotations if a.status == 'vigente')} vigentes, "
+        f"{len(state.stale())} caducadas"
+    )
+    by_candidate: dict[str, list[str]] = {}
+    for pair in state.pairs:
+        accuracy = (
+            f"encaje aproximado (±{pair.loo_rmse_m:.1f} m)"
+            if pair.accuracy == "aproximada"
+            else "encaje preciso"
+        )
+        mark = " [fuera de la envolvente de los puntos de control]" if pair.extrapolated else ""
+        by_candidate.setdefault(pair.candidate_id, []).append(
+            f"    {pair.unit_id} {pair.product} polígono {pair.polygon} hoja "
+            f"{pair.sheet_label}: {accuracy}{mark}; huella_hoja={pair.sheet_fingerprint} "
+            f"huella_candidato={pair.candidate_fingerprint}"
+        )
+    annotated = {(a.annotation.candidate_id, a.annotation.unit_id): a for a in state.annotations}
+    extremes = {e.candidate_id: e for e in listing.extremes}
+    for candidate_id in listing.candidate_ids:
+        if candidate_id in listing.without_sheet:
+            print(f"  {candidate_id}: sin hoja")
+            continue
+        print(f"  {candidate_id}: {extremes[candidate_id].text}")
+        for line in by_candidate[candidate_id]:
+            print(line)
+            unit_id = line.split()[0]
+            item = annotated.get((candidate_id, unit_id))
+            if item is None:
+                print("      sin anotar")
+            else:
+                reasons = ", ".join(item.stale_reasons)
+                suffix = f" (caducada: {reasons})" if reasons else ""
+                print(f"      {item.annotation.result} en {item.annotation.sheet_date}{suffix}")
+    if listing.manifest_path is not None:
+        print(f"  evidencia interna: {len(listing.evidence)} recortes -> {listing.manifest_path}")
+    if state.stale():
+        print("caducadas: " + ", ".join(f"{c} {u}" for c, u in state.stale()))
+
+
+def _anotaciones_catastro_historico(args: argparse.Namespace) -> int:
+    if not args.municipio:
+        print("Indica --municipio <INE> (repetible).", file=sys.stderr)
+        return 1
+    try:
+        use_case = build_historic_sheet_annotation_use_case(
+            args.curated, args.entrada, args.derivado, args.datos
+        )
+    except ValueError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    listings = use_case.execute(list(args.municipio), with_evidence=not args.sin_evidencia)
+    for listing in listings:
+        _print_sheet_listing(listing)
     return 1 if any(listing.failed for listing in listings) else 0
 
 
@@ -4938,6 +5039,49 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de los manifiestos <codigo_ine>.json de imágenes de comparación",
     )
     observaciones_parser.set_defaults(func=_observaciones_candidatos)
+
+    anotaciones_parser = subparsers.add_parser(
+        "anotaciones-catastro-historico",
+        help="Pares candidato-hoja de la 2.ª y 3.ª renovación del Catastro, recorte interno de "
+        "evidencia y estado de las anotaciones «consta / no consta» (sin red; uso interno)",
+    )
+    anotaciones_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible); uno no válido falla solo ese municipio",
+    )
+    anotaciones_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/catastro_historico"),
+        help="Entrada humana: <unit_id>/hoja.json y <ine>/anotaciones.json",
+    )
+    anotaciones_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Directorio con los ficheros internos <codigo_ine>.geojson de candidatos",
+    )
+    anotaciones_parser.add_argument(
+        "--derivado",
+        type=Path,
+        default=Path("data/derived/catastro_historico"),
+        help="Encajes <ine>/<unit_id>.encaje.json e imágenes de trabajo <ine>/trabajo/; "
+        "la evidencia va a <ine>/evidencia_anotaciones/ (interna, nunca site/ ni curated/)",
+    )
+    anotaciones_parser.add_argument(
+        "--datos",
+        type=Path,
+        default=Path("data/raw/catastro_historico"),
+        help="Raíz de las rutas relativas de hoja.json",
+    )
+    anotaciones_parser.add_argument(
+        "--sin-evidencia",
+        action="store_true",
+        help="Solo lista y valida; no escribe los recortes",
+    )
+    anotaciones_parser.set_defaults(func=_anotaciones_catastro_historico)
 
     medir_parser = subparsers.add_parser(
         "medir-candidatos",
