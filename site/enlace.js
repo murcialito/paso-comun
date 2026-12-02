@@ -4,8 +4,9 @@
 
 const INE = /^\d{5}$/;
 // Id de un indicio o tramo (16 hexadecimales) o de un trozo de vía pecuaria (CD_VP de 7 caracteres,
-// con «,n» si la vía se parte; historia #405). Los enlaces antiguos siguen valiendo.
-const TRAMO = /^(?:[0-9a-f]{16}|[0-9A-Z]{7}(?:,\d{1,2})?)$/;
+// con «,n» si la vía se parte; historia #405). Un id de indicio puede llevar el sufijo de colisión
+// «-N» (ADR 0044; historia #459). Los enlaces antiguos siguen valiendo.
+const TRAMO = /^(?:[0-9a-f]{16}(?:-[1-9]\d*)?|[0-9A-Z]{7}(?:,\d{1,2})?)$/;
 
 export function leerEnlace(busqueda) {
   const parametros = new URLSearchParams(typeof busqueda === "string" ? busqueda : "");

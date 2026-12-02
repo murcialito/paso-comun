@@ -224,7 +224,17 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # `comparacion` y el .procedencia.json el bloque `imagenes_comparacion` y una fuente por vuelo; ninguna imagen se aloja en site/. Cualquier imagen mala en cualquier
 # ventana del indicio falla el municipio (`ERROR <ine>: indicio <public_id>: imágenes de comparación: <motivo>`). La línea de resumen añade `N con imágenes, M sin
 # imágenes (tramo demasiado largo)`. El kit, QField y site/gpx.js admiten el bloque y no lo exportan.
-uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--umbral-aparece 0.5] [--salida site/datos]
+# Indicios por tramos (historia #459, ADR 0097): un indicio con eje (#458) sale como UNA FEATURE POR TRAMO del fichero INTERNO de `tramos-indicio` (--tramos;
+# nunca se publica): geometría = la línea del tramo, id público de tramo (16 hex de `tramo_publico@1|<id del indicio>|<vp-…>|<ini m>|<fin m>`; el `ti-…` NUNCA
+# sale), `indicio`, `ids_anteriores: [<id del indicio>]` y `tramo` = {estado con_eje, via, km_inicio, km_fin (km, 3 decimales), longitud_m, muy_corto, rotulo
+# «km 3,2–3,9 · Solape parcial · Colmenar de Oreja», aviso de km} con textos aprobados (STRETCH_TEXT_VALIDATION; sin visto bueno no se publica). Sin eje: como
+# antes, con `tramo` = {estado sin_eje, via, motivo, detalle} e `ids_anteriores: []`. Ficha, tabla y estado jurídico se heredan del indicio; las imágenes se eligen
+# por tramo (`ventana_antes_ahora@2`). Orden: tramos por (vía, km, id) y luego los sin eje. Colección `formato: indicios_por_tramo@1`; .procedencia.json gana el
+# bloque `tramos` (recuentos, sin ids). Un fichero de tramos ausente, ilegible, de otro método o que no casa con el informe falla el municipio sin escribir
+# (`ERROR <ine>: tramos de indicio: <motivo>`, que manda a `tramos-indicio`); un municipio sin indicios publicables no lo lee. El visor resuelve un enlace con el
+# id antiguo (también `-N`) al primer tramo que lo lleva en `ids_anteriores`. Orden completo: `vias-pecuarias-municipios` → `discrepancias` → `tramos-indicio` →
+# `imagenes-comparacion-indicios` → `publicar-discrepancias`. La línea de resumen añade `N indicios en T tramos (K muy cortos); S sin tramos (…)`.
+uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 
 # Kit de campo (historia #213): exporta lo ya publicado en site/datos/<capa>/<ine>.geojson (vias_pecuarias, camino_actual, discrepancias y, si existe,

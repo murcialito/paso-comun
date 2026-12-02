@@ -9,14 +9,19 @@ convergencia de fuentes (`convergencia`, #316), sus imágenes «antes y ahora»
 con la forma de los tramos a verificar y «Imagen no disponible» si no hay ventana; con su
 bloque `comparacion` en la colección y `imagenes_comparacion` en el `.procedencia.json`) y,
 si toca vías pecuarias, su estado jurídico (`estado_juridico`, #399; con su bloque en el
-`.procedencia.json`). Ninguna imagen se aloja en el sitio: son enlaces al WMS. Sin
+`.procedencia.json`). Desde #459 (ADR 0097) una feature es un tramo del indicio sobre el eje de su
+vía (o, sin eje, el indicio entero) con `indicio`, `ids_anteriores` y `tramo` (lista cerrada por
+`estado`); la colección lleva `formato` y el `.procedencia.json` el bloque `tramos` (sin ids).
+Ninguna imagen se aloja en el sitio: son enlaces al WMS. Sin
 simplificación (las zonas son trozos de trazados ya publicados). Todo o nada, y nunca
 borra lo publicado. Un fichero por encima del umbral de peso no se escribe (ADR 0057 §8).
 Última barrera: si algún texto del fichero, su `.procedencia.json`, el índice o su
 procedencia casa con la forma de una referencia catastral o de un localizador de parcela,
 o lleva una palabra vetada, no se escribe nada; antes, cada tabla pasa
 `check_published_convergence`, cada bloque de imágenes `check_indicio_images` y la lista
-cerrada de sus claves, y cada estado jurídico `check_published_legal_status`.
+cerrada de sus claves, y cada estado jurídico `check_published_legal_status`. Tampoco se
+escribe nada si el texto lleva un id interno de tramo (`ti-…`, ADR 0091) o si `tramo` o el
+bloque `tramos` se salen de su lista cerrada.
 """
 
 from collections.abc import Sequence
@@ -64,6 +69,11 @@ from parcel_intel.domain.indicio_images import (
     IndicioImagesNotes,
     check_indicio_images,
 )
+from parcel_intel.domain.indicio_stretches import (
+    STRETCH_ID_RE,
+    STRETCH_METHOD,
+    stretch_thresholds,
+)
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.public_card import WARNING, PublicSource, banned_words_in
 from parcel_intel.domain.published_comparison import (
@@ -88,6 +98,16 @@ from parcel_intel.domain.published_legal_status import (
     LegalStatusNotPublishableError,
     check_published_legal_status,
 )
+from parcel_intel.domain.published_stretches import (
+    AXIS_SOURCE_TEXT,
+    ID_RULE_TEXT,
+    PUBLIC_STRETCH_ID_METHOD,
+    PUBLISHED_FORMAT,
+    PublishedNoStretch,
+    PublishedStretch,
+    StretchNotes,
+)
+from parcel_intel.domain.strip_axis import AXIS_METHOD
 
 
 def _criterion_label(criterion_id: str) -> str:
@@ -146,6 +166,91 @@ def _check_images_document(document: dict[str, object]) -> None:
                 raise ValueError(_INVALID_SLOT)
 
 
+STRETCH_KEYS_WITH_AXIS = (
+    "estado",
+    "via",
+    "km_inicio",
+    "km_fin",
+    "longitud_m",
+    "muy_corto",
+    "rotulo",
+    "aviso",
+)
+STRETCH_KEYS_WITHOUT_AXIS = ("estado", "via", "motivo", "detalle")
+STRETCHES_SIDECAR_KEYS = (
+    "formato",
+    "metodo",
+    "metodo_eje",
+    "id_publico",
+    "regla_ids_anteriores",
+    "umbrales",
+    "fuente_eje",
+    "indicios_con_tramos",
+    "indicios_sin_tramos",
+    "tramos",
+    "muy_cortos",
+    "ids_anteriores",
+)
+"""Listas cerradas de `tramo` (por `estado`) y del bloque `tramos` (ADR 0097 §2 y §10)."""
+THRESHOLDS_NOTE = "valores iniciales no validados"
+
+
+def stretch_document(placement: PublishedStretch | PublishedNoStretch) -> dict[str, object]:
+    """Bloque `tramo` de una feature: km en kilómetros con 3 decimales."""
+    if isinstance(placement, PublishedStretch):
+        return {
+            "estado": "con_eje",
+            "via": placement.route_id,
+            "km_inicio": round(placement.km_start_m / 1000, 3),
+            "km_fin": round(placement.km_end_m / 1000, 3),
+            "longitud_m": placement.length_m,
+            "muy_corto": placement.too_short,
+            "rotulo": placement.label,
+            "aviso": placement.warning,
+        }
+    return {
+        "estado": "sin_eje",
+        "via": placement.route_id,
+        "motivo": placement.reason,
+        "detalle": placement.detail,
+    }
+
+
+def _check_stretch_document(document: dict[str, object]) -> None:
+    """Última barrera de `tramo`: lista cerrada por `estado`. `ValueError` con motivo fijo."""
+    keys = {"con_eje": STRETCH_KEYS_WITH_AXIS, "sin_eje": STRETCH_KEYS_WITHOUT_AXIS}.get(
+        str(document.get("estado"))
+    )
+    if keys is None or set(document) != set(keys):
+        raise ValueError(_INVALID_KEYS)
+
+
+def stretches_sidecar(notes: StretchNotes) -> dict[str, object]:
+    """Bloque `tramos` del `.procedencia.json`: métodos, regla y recuentos; ningún id."""
+    return {
+        "formato": PUBLISHED_FORMAT,
+        "metodo": STRETCH_METHOD,
+        "metodo_eje": AXIS_METHOD,
+        "id_publico": PUBLIC_STRETCH_ID_METHOD,
+        "regla_ids_anteriores": ID_RULE_TEXT,
+        "umbrales": {**stretch_thresholds(), "nota": THRESHOLDS_NOTE},
+        "fuente_eje": AXIS_SOURCE_TEXT,
+        "indicios_con_tramos": notes.indicios_with_stretches,
+        "indicios_sin_tramos": dict(notes.indicios_without_stretches),
+        "tramos": notes.stretches,
+        "muy_cortos": notes.too_short,
+        "ids_anteriores": notes.previous_ids,
+    }
+
+
+def check_no_internal_stretch_ids(label: str, text: str) -> None:
+    """Última barrera (#459): ningún id interno de tramo (`ti-…`, ADR 0091) sale publicado."""
+    if STRETCH_ID_RE.search(text) is not None:
+        raise PublishedLayerError(
+            f"{label}: contiene un id interno de tramo de indicio; no se publica nada"
+        )
+
+
 def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
     card = item.card
     properties: dict[str, object] = {
@@ -160,6 +265,9 @@ def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
         "aviso_omision": card.omission_notice,
         "convergencia": convergence_document(item.convergence),
         "imagenes_comparacion": indicio_images_document(item.images),
+        "indicio": item.indicio_id,
+        "ids_anteriores": list(item.previous_ids),
+        "tramo": stretch_document(item.placement),
     }
     if item.legal_status:  # solo si el indicio toca vías pecuarias (#399)
         properties["estado_juridico"] = legal_status_document(item.legal_status)
@@ -247,6 +355,7 @@ def layer_document(
             "nombre_municipio": publication.municipality_name,
             "criterio": _criterion_label(publication.criterion_id),
             "aviso": WARNING,
+            "formato": PUBLISHED_FORMAT,
             "comparacion": _comparison_notes(publication.images_notes),
             "atribucion": _attributions(publication),
             "procedencia": provenance_document(provenance),
@@ -282,6 +391,7 @@ def sidecar_document(
         + image_sources(_published_images(publication)),
         "imagenes_comparacion": _images_sidecar(publication),
         "convergencia": convergence_sidecar(publication.convergence_notes),
+        "tramos": stretches_sidecar(publication.stretch_notes),
         "transformacion": {
             "crs_origen": SOURCE_CRS,
             "crs_destino": TARGET_CRS,
@@ -384,6 +494,10 @@ class GeoJsonPublishedDiscrepancySink:
                 ) from error
             except ValueError as error:
                 raise PublishedLayerError(f"{label}: imágenes de comparación: {error}") from error
+            try:
+                _check_stretch_document(stretch_document(item.placement))
+            except ValueError as error:
+                raise PublishedLayerError(f"{label}: tramos de indicio: {error}") from error
             for status in item.legal_status:
                 try:
                     check_published_legal_status(status)
@@ -394,10 +508,17 @@ class GeoJsonPublishedDiscrepancySink:
         provenance = layer_provenance(publication, self._repository_url)
         document = layer_document(publication, provenance)
         text = dump_compact(document)
-        sidecar = dump_provenance(sidecar_document(publication, provenance))
+        sidecar_doc = sidecar_document(publication, provenance)
+        stretches_block = sidecar_doc["tramos"]
+        if not isinstance(stretches_block, dict) or set(stretches_block) != set(
+            STRETCHES_SIDECAR_KEYS
+        ):
+            raise PublishedLayerError(f"{label}: tramos de indicio: {_INVALID_KEYS}")
+        sidecar = dump_provenance(sidecar_doc)
         for name, content in ((label, text), (label + PROVENANCE_SUFFIX, sidecar)):
             check_no_parcel_identifiers(name, content)
             check_no_banned_words(name, content)
+            check_no_internal_stretch_ids(name, content)
         size = len(text.encode("utf-8"))
         if size > self._threshold:
             raise PublishedLayerError(
