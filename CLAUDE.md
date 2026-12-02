@@ -376,7 +376,7 @@ uv run python -m parcel_intel.cli.main revision-candidatos --ambito
 # `COL-001-<nombre>` por candidate_id, asignado a mano; prefijo por municipio en `MUNICIPALITY_PREFIXES`) e imprime por tramo aprobado su código o «sin código»
 # y un resumen (asignados, sin_código, sobre_no_aprobados, huérfanos). Sale con 1 con códigos sobre tramos no aprobados, huérfanos o un fichero no válido; «sin código» no falla.
 
-# Revisión humana de los indicios de franja (historia #534, ADR 0100): lista, por municipio y en orden (señal, pieza), el estado de cada pieza `via` con resultado
+# Revisión humana de los indicios de franja (historia #534, ADR 0101): lista, por municipio y en orden (señal, pieza), el estado de cada pieza `via` con resultado
 # `indicio` en una señal de franja (`estrechamiento_via_pecuaria` de #243 y `ocupacion_franja_sigpac` de #241; `parcela_en_franja` la conectará #446): estado, huella
 # actual (la que se copia en `huella_sha256` al aprobar), confianza en palabras, fracción con 3 decimales y modalidad (`revision=simple|doble|desempate|-`); debajo, una línea
 # por revisión decisiva (usuario, decisión, instante; nunca la nota); después las huérfanas y el resumen. Lee la capa de vías pecuarias (--capas), los ficheros internos
