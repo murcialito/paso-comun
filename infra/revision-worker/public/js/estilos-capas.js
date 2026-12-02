@@ -75,14 +75,33 @@ export const RELLENO = congelar({
   indicioAlta: 0.1,
 });
 
+// Atenuado de los rasgos de los municipios vecinos (historia #478): factores sobre el estilo normal,
+// por tema. Valores iniciales NO validados, a revisar con el fundador con las capturas. Solo afecta
+// al estado «normal»: hover y seleccionado mantienen su estilo (la ficha abierta se ve como siempre).
+export const ATENUADO = congelar({
+  claro: { grosor: 0.6, opacidad: 0.5, haloOpacidad: 0.4 },
+  oscuro: { grosor: 0.6, opacidad: 0.55, haloOpacidad: 0.45 },
+});
+
+const redondear = (n) => Math.round(n * 100) / 100;
+
 // Devuelve { halo, linea } nuevos en cada llamada. Error si clave, estado o tema no existen.
-export function estilo(clave, estado = "normal", tema = "claro") {
+// `atenuado` (#478): línea y halo más finos y translúcidos; la diferencia entre capas (patrón y
+// grosor relativo) se conserva porque el factor es el mismo para todas.
+export function estilo(clave, estado = "normal", tema = "claro", atenuado = false) {
   if (!TEMAS.includes(tema)) throw new Error(`Tema desconocido: ${tema}`);
   if (!ESTADOS.includes(estado)) throw new Error(`Estado desconocido: ${estado}`);
   if (!CLAVES.includes(clave)) throw new Error(`Capa desconocida: ${clave}`);
   const b = BASE[tema][clave];
   const linea = { color: b.color, weight: b.weight, opacity: b.opacity, dashArray: b.dashArray, lineCap: b.lineCap, lineJoin: "round" };
   const halo = { color: b.halo.color, weight: b.weight + b.halo.extra, opacity: b.halo.opacity, dashArray: b.halo.dashArray || null, lineCap: b.lineCap, lineJoin: "round", interactive: false };
+  if (atenuado === true && estado === "normal") {
+    const f = ATENUADO[tema];
+    linea.weight = redondear(b.weight * f.grosor);
+    linea.opacity = redondear(b.opacity * f.opacidad);
+    halo.weight = redondear(linea.weight + b.halo.extra * f.grosor);
+    halo.opacity = redondear(b.halo.opacity * f.haloOpacidad);
+  }
   if (estado === "hover") {
     linea.weight += 2;
     linea.opacity = 1;
@@ -112,8 +131,8 @@ export const ESTILOS = congelar(
 
 // Estilo de un trazado concreto. El halo es solo contorno; la línea de un polígono lleva además
 // un relleno tenue del color de la línea si la capa tiene `RELLENO` (CA7).
-export function estiloTrazado(clave, estado, tema, poligono) {
-  const { halo, linea } = estilo(clave, estado, tema);
+export function estiloTrazado(clave, estado, tema, poligono, atenuado = false) {
+  const { halo, linea } = estilo(clave, estado, tema, atenuado);
   halo.fill = false;
   const relleno = Object.hasOwn(RELLENO, clave) ? RELLENO[clave] : null;
   if (poligono && relleno !== null) {
@@ -122,6 +141,40 @@ export function estiloTrazado(clave, estado, tema, poligono) {
     linea.fillOpacity = estado === "normal" ? relleno : relleno + 0.1;
   } else {
     linea.fill = false;
+  }
+  return { halo, linea };
+}
+
+// Franja de las vías pecuarias en modo recorrer (historia #409): relleno y borde más visibles que
+// el estilo normal para leerse a pleno sol; la vía más cercana a la posición, aún más. Valores
+// iniciales, no validados. El relleno usa `evenodd` para respetar huecos y multipolígonos. No
+// depende de ningún dato de anchura: es la misma geometría ya publicada.
+export const RECORRER = congelar({
+  claro: {
+    general: { fillOpacity: 0.3, weight: 8, opacity: 1 },
+    cercana: { fillOpacity: 0.5, weight: 11, opacity: 1, color: "#ffe14d" },
+  },
+  oscuro: {
+    general: { fillOpacity: 0.35, weight: 8, opacity: 1 },
+    cercana: { fillOpacity: 0.55, weight: 11, opacity: 1, color: "#fff0a8" },
+  },
+});
+
+// { halo, linea } de un trazado de vía pecuaria con el modo recorrer activo (`destacada`: la más
+// cercana). Parte del estilo normal de la capa y solo cambia relleno, grosor y, si está
+// destacada, color. Los demás estados (hover, seleccionado) siguen mandando sobre este.
+export function estiloFranjaRecorrer(destacada, tema, poligono = true) {
+  const { halo, linea } = estiloTrazado("viasPecuarias", "normal", tema, poligono);
+  const r = RECORRER[tema][destacada ? "cercana" : "general"];
+  linea.weight = r.weight;
+  linea.opacity = r.opacity;
+  if (r.color !== undefined) linea.color = r.color;
+  halo.weight = r.weight + 3;
+  if (poligono) {
+    linea.fill = true;
+    linea.fillColor = r.color ?? linea.color;
+    linea.fillOpacity = r.fillOpacity;
+    linea.fillRule = "evenodd";
   }
   return { halo, linea };
 }

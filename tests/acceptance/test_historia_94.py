@@ -53,7 +53,7 @@ from parcel_intel.domain.published_discrepancy import (
     build_discrepancy_layer,
 )
 from parcel_intel.domain.published_layers import PUBLISHED_LAYERS
-from tests.convergence_support import indicio_tables
+from tests.convergence_support import indicio_images, indicio_tables
 from tests.fixtures.published_layers import write_real_derived_layers
 from tests.indicio_publication_support import indicio_publication_options
 from tests.network_guard import no_network
@@ -79,6 +79,7 @@ FEATURE_KEYS = {
     "aviso_omision",
     "convergencia",  # #316: la lista blanca solo crece en la tabla de convergencia
     "estado_juridico",  # #399: y en el estado jurídico de la vía pecuaria (ADR 0088)
+    "imagenes_comparacion",  # #456: y en las imágenes «antes y ahora» (ADR 0092)
 }
 EVIDENCE_KEYS = {
     "papel",
@@ -299,9 +300,12 @@ def test_ca3_ni_confianza_numerica_ni_referencias_ni_ids_ni_catastro(
     text = path.read_text(encoding="utf-8")
     entrada = _load(pipeline["derived"] / "publicable" / "28043.geojson")
 
-    # Ningún número en las propiedades salvo enteros (el año).
+    # Ningún número en las propiedades salvo enteros (el año). El bloque de imágenes de #456
+    # lleva medidas de la ventana (`resolucion_m`, `trazo_px`), no confianzas: tiene su propia
+    # lista blanca de claves en el test de #456 (lección de #172: acotar al bloque protegido).
     for feature in document["features"]:
-        for kind, value in _walk(feature["properties"]):
+        properties = {k: v for k, v in feature["properties"].items() if k != "imagenes_comparacion"}
+        for kind, value in _walk(properties):
             if kind == "valor" and not isinstance(value, str | type(None)):
                 assert isinstance(value, int) and not isinstance(value, bool), value
     for kind, value in _walk(document["properties"]):
@@ -412,11 +416,13 @@ def test_ca5_procedencia_publicable_con_atribuciones_e_indice(pipeline: dict[str
     assert rows
     assert set(sidecar["atribucion"]) == cited | rows
     assert IGN_ATTRIBUTION in cited and CATASTRO_ATTRIBUTION in cited
-    assert {f["origen"] for f in sidecar["fuentes"]} == {
+    # Desde #456 se suman las imágenes publicadas (una fuente por vuelo, con `periodo`).
+    assert {f["origen"] for f in sidecar["fuentes"] if "periodo" not in f} == {
         "SINTÉTICO capa de vías pecuarias",
         "SINTÉTICO capa de camino actual",
         "SINTÉTICO capa de caminos de Catastro",
     }
+    assert {f["origen"] for f in sidecar["fuentes"] if "periodo" in f} == {"pnoa-historico"}
     index = _load(site / "indice.json")
     (entry,) = [m for m in index["municipios"] if m["ine"] == "28043"]
     assert entry["capas"]["discrepancias"] == "discrepancias/28043.geojson"
@@ -696,7 +702,7 @@ def test_ca15_datos_reales_de_colmenar_en_el_repo() -> None:
         # Los ficheros de `site/datos/` se regeneran con la tabla después de fusionar #316
         # y con el estado jurídico después de #399 (fuera de su alcance): valen con y sin
         # `convergencia` y `estado_juridico` (solo en los indicios sobre vías), y nada más.
-        optional = {"convergencia", "estado_juridico"}
+        optional = {"convergencia", "estado_juridico", "imagenes_comparacion"}  # y #456
         assert FEATURE_KEYS - optional <= set(feature["properties"]) <= FEATURE_KEYS
         assert feature["properties"]["texto"].startswith("Indicio a verificar:")
         assert banned_words_in(json.dumps(feature, ensure_ascii=False)) == ()
@@ -801,7 +807,10 @@ def _synthetic_report() -> MunicipalDiscrepancyReport:
 def test_oraculo_de_publicacion_coincide_con_el_dominio(pipeline: dict[str, Any]) -> None:
     """Apoyo de CA1/CA4/CA10: el oráculo fijado a mano (LEEME.md) es lo que da el dominio."""
     report = GeoJsonDiscrepancyReportReader(pipeline["derived"] / "publicable").get_report("28043")
-    build = build_discrepancy_layer(report, indicio_tables(report))
+    images, notes = indicio_images(report)
+    build = build_discrepancy_layer(
+        report, indicio_tables(report), images=images, images_notes=notes
+    )
     assert build.publication is not None
     kinds = sorted(item.card.kind for item in build.publication.content.items)
     assert kinds == ["AUSENTE_EN_FUENTE"] * 3 + ["DESPLAZAMIENTO"]

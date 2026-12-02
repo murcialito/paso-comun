@@ -42,8 +42,15 @@ from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport, T
 from parcel_intel.domain.geometry import Geometry, LineGeometry, MultiLineGeometry, Point
 from parcel_intel.domain.historic_coverage import HistoricCoverage, HistoricUnitCoverage
 from parcel_intel.domain.historic_trail import HistoricDocumentKind, HistoricTrail
+from parcel_intel.domain.indicio_images import (
+    IndicioImages,
+    IndicioImagesNotes,
+    build_indicio_images,
+    indicio_images_notes,
+)
 from parcel_intel.domain.orthophoto import HistoricalVintage
 from parcel_intel.domain.provenance import Provenance, Redistribution
+from parcel_intel.domain.published_comparison import check_comparison_manifest
 from parcel_intel.domain.trail import SourceKind
 from parcel_intel.ports.errors import TrailLayerUnavailableError
 from tests.trail_factories import make_layer, make_provenance, make_trail
@@ -310,6 +317,28 @@ def indicio_tables(
             appears_min_fraction,
         )
     return tables
+
+
+def indicio_images(
+    report: MunicipalDiscrepancyReport,
+) -> tuple[dict[str, IndicioImages], IndicioImagesNotes]:
+    """Argumentos `images` e `images_notes` de `build_discrepancy_layer` (historia #456) para
+    los registros con zona de `report`: el bloque «antes y ahora» de cada uno sale de la misma
+    comparación coherente que `indicio_tables`."""
+    images: dict[str, IndicioImages] = {}
+    for record in report.records:
+        if record.zone_redacted:
+            continue
+        zone = record.discrepancy.zone
+        if not any(zone.rings if isinstance(zone, Geometry) else zone.lines):
+            continue
+        axis = image_axis(stretch_from_discrepancy(record, report.municipality_code).shape)
+        images[record.record_id] = build_indicio_images(
+            axis, comparison_for(axis, stretch_id=record.record_id)
+        )
+    manifest = ComparisonManifest(INE, COMPARISON_POLICY, DECLARED_GAPS, ())
+    notes = indicio_images_notes(check_comparison_manifest(manifest, INE))
+    return images, notes
 
 
 # --- Dobles de los ports. ---------------------------------------------------------------

@@ -38,6 +38,7 @@ WMTS_IGN_BASE = "https://www.ign.es/wmts/ign-base"
 # Historia #369 (ADR 0081): el script de Turnstile, el receptor de avisos y el comentario de
 # validación de sus textos, SOLO en config.js.
 TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/api.js"
+MEDICION_ENDPOINT = re.compile(r"^https://[a-z0-9-]+\.goatcounter\.com/count$")  # historia #480
 RECEPTOR_AVISOS = re.compile(r"^https://paso-comun-avisos\.[a-z0-9-]+\.workers\.dev/avisos$")
 VALIDACION_AVISOS = re.compile(
     r"^https://github\.com/murcialito/paso-comun/issues/\d+#issuecomment-\d+$"
@@ -229,6 +230,8 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
                 or VALIDACION_AVISOS.fullmatch(url)
             ):
                 continue  # historia #369: Turnstile, receptor y validación, solo aquí
+            if modulo.name == "config.js" and MEDICION_ENDPOINT.fullmatch(url):
+                continue  # historia #480: endpoint de GoatCounter de la medición, solo aquí
             if modulo.name == "gpx.js" and url == "http://www.topografix.com/GPX/1/1":
                 continue  # historia #412: espacio de nombres de GPX 1.1, no una petición
             assert url.startswith((WMTS_PERMITIDO, WMTS_IGN_BASE)), f"{modulo.name}: {url}"
@@ -244,6 +247,7 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
         "estilos-capas.js",
         "gpx.js",  # historia #412: GPX de un tramo (módulo puro, sin DOM ni red)
         "mapa.js",
+        "medicion.js",  # historia #480: medición de visitas (módulo puro, sin DOM ni red)
         "recorrer-aviso.js",  # historia #410: aviso del modo recorrer (módulo puro, sin DOM ni red)
         "recorrer.js",  # historia #408: modo recorrer (módulo puro, sin DOM ni red)
         "vista.js",
@@ -404,6 +408,7 @@ _INDICIO_PROPS = {
     "aviso_omision",
     "convergencia",  # #316: tabla de convergencia; nada más nuevo (CA13)
     "estado_juridico",  # #399 (ADR 0088): estado jurídico de la vía pecuaria, si la toca
+    "imagenes_comparacion",  # #456 (ADR 0092): una ventana «antes y ahora» con su aviso
 }
 _PROHIBIDAS = re.compile(r"catastr|titular|propietari|refcat|referencia_catastral", re.IGNORECASE)
 

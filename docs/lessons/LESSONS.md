@@ -1506,9 +1506,142 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: cada botón nuevo de `index.html` cambia el recuento fijo de #85 CA15 (hoy 9) y debe llevar texto o `aria-label` en el propio marcado (#185 CA6), aunque luego lo rellene el JS; el módulo nuevo entra también en `MODULOS` de `tests/site/nodo.py` y en el conjunto de #85 CA1. El sistema de diseño exige `:focus-visible` (#166 CA7): no pongas `outline: none` en `:focus`; un fondo translúcido se hace con `color-mix` sobre un token, no con `rgba`.
   - **Aplica a**: implementación | revisor.
 
+## [2026-12-01] Historia #463 — API de decisiones del backoffice
+
+- **Lección**: una API del Worker que lee cientos de objetos de R2 no puede hacer un `get` por objeto (tope de 20 operaciones por petición): lo que hace falta para decidir y exportar (decisión, huella, si hay nota) va en `customMetadata` al hacer el `put`, y se lee con `list({include: ["customMetadata"]})` (hasta 1000 objetos por página). La nota real se queda en el cuerpo del objeto. Ese comportamiento de R2 no está probado contra el servicio (ADR 0089, «No verificado»): el doble `bucketFalso` de `dobles.mjs` lo imita.
+  - **Aplica a**: implementación | arquitecto.
+- **Lección**: las comparaciones JS↔Python (constantes, regex, palabras vetadas) se hacen con `node_eval_json` desde el test de aceptación, pasando las mismas cadenas por las dos implementaciones; los escenarios que se convierten a `CandidateReview` salen de un módulo `test/*.mjs` que no es un test (no acaba en `.test.mjs`) y se lanza con `run_node_script`. En la puerta de la doble revisión, quien cambia de opinión no cuenta como «otra» para sí misma.
+  - **Aplica a**: implementación | revisor.
+## [2026-12-01] Historia #405 — Ficha de la vía en el visor
+
+- **Lección**: una petición nueva en `iniciar()` rompe los tests con un cargador que retiene toda ruta desconocida (#85, «una elección antigua…»): si `iniciar` espera `vias.json`, el runner de Node se cuelga hasta su timeout de 120 s. `vias.json` se pide en paralelo y solo se espera si hay un `?tramo=` (CA6). Otro test vigila que `vista.js` no nombre `vias.json` ni siquiera en un comentario: la vista recibe el modelo ya hecho.
+  - **Aplica a**: implementación.
+- **Lección**: el enlace `?tramo=` solo admitía 16 hexadecimales, pero los ids de trozo de vía pecuaria son el CD_VP (7 caracteres, a veces con «,n»). La historia decía que `enlace.js` no cambiaba; hubo que ampliar su patrón (los enlaces antiguos siguen valiendo). Comprueba la forma real de los ids publicados antes de dar por bueno un formato de enlace.
+  - **Aplica a**: refinador | implementación.
 ## [2026-12-01] Historia #388 — Verificar `UsoDelSuelo` (planeamiento IDEM)
 
 - **Lección**: una capa «más reciente» de IDEM puede ser peor que la base: `VPLA_V_CLASIFICACION_REF_25` ya no devuelve Colmenar de Oreja (0 por `CD_MUNICIPIO`, por nombre y por bbox) y no trae `DS_DOCU`/`FC_AC`/`FC_BOCM`/`FC_BOE`; la base `VPLA_V_CLASIFICACION` cubre los 7 municipios con instrumento y fecha. Se elige por lo que devuelve en el ámbito y por si dice qué documento es, no por la fecha de referencia. El valor de las parcelaciones catalogadas va sin tilde en el servicio («Catalogo»).
   - **Aplica a**: arquitecto | implementación (cualquier capa de planeamiento que se publique).
 - **Lección**: los nombres de municipio no se deducen del código: 28170 es Villaconejos y 28180 Villarejo de Salvanés. Se leen de `DS_MUNICIPIO` de la propia capa.
+  - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #458 — Tramos de indicio sobre el eje de la vía
+
+- **Lección**: la regla de poda «si en una unión todas sus ramas terminales son cortas, se conserva la más larga» falla en un esqueleto de Voronoi real. En una unión intermedia (entre otras uniones), el espolón corto es su única rama terminal, así que se conservaba siempre y dejaba un nodo de grado 3 (`ramificado` en vías sin ramas). Solo se conserva la más larga si quitarlas todas dejaría la unión como extremo (le queda como mucho una arista que no es rama terminal). Una regla de grafo del diseño se prueba con aristas sintéticas de forma de peine, no solo con una «Y».
+  - **Aplica a**: arquitecto | implementación (poda de esqueletos y grafos).
+- **Lección**: `NM_LONG` de las vías pecuarias de la IDEM es el **perímetro** del polígono, no la longitud de la vía: el eje de una franja alargada mide ≈ 0,5 × `NM_LONG`. No lo uses como longitud de la vía sin dividir.
+  - **Aplica a**: arquitecto | implementación (cualquier cálculo con la longitud de la IDEM).
+- **Lección**: el número de ADR del diseño (0089) ya estaba ocupado por la PR #465, y el siguiente intento encontró el 0090 ocupado por la #470: un intento que se corta antes de crear el fichero del ADR no reserva el número. Mira `gh pr list --state open --json number,files` justo antes de **crear** el fichero, también al retomar una rama, y cambia todas las referencias en el código (`git grep "ADR 00XX"`).
+## [2026-12-01] Historia #467 — Lectura por tramo de las señales de parcela en la franja
+
+- **Lección**: el número de ADR libre se decide al crear el fichero (`ls docs/adr` y `gh pr diff <n> --name-only` de las PR abiertas): el diseño decía «el siguiente» y #465 ya traía el 0089, así que este es el 0090. Reincidencia de la de #443.
+  - **Aplica a**: desarrollador.
+- **Lección**: `uv run ruff format src` reformatea ficheros ajenos a la historia (16 en este repo). Pasa `ruff format` solo por los ficheros que has tocado, o revierte los demás con `git checkout` antes del commit.
+  - **Aplica a**: implementación.
+- **Lección**: un fichero de señal que lista «todas las piezas» (#443) y uno que lista «solo indicios» (#241) no son iguales ante una pieza ausente: en el primero es un desajuste (el fichero es de otra capa) y en el segundo es «no es indicio». Va en el contrato (`lists_all_pieces`), no en un `if` por fuente.
+  - **Aplica a**: arquitecto | implementación.
+- **Lección**: la capa de Chinchón trae un `DS_TIPO` (`Colada-Abrevadero`) fuera de la tabla cerrada; un test que calcule el papel de todas las piezas de las fixtures reales debe tolerarlo (como #399 fuera del ámbito), o fallará en ese municipio.
+  - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #409 — Franja resaltada y aviso de precisión del modo recorrer
+
+- **Lección**: `infra/revision-worker/public/js/estilos-capas.js` es copia byte a byte de `site/estilos-capas.js` (#394 CA12): cualquier cambio en los estilos del visor se repite en esa copia en el mismo commit, o falla un test que `tests/site` no ejecuta. La línea `Toca:` de una historia sobre `site/estilos-capas.js` debe nombrar también esa copia.
+  - **Aplica a**: refinador | implementación.
+- **Lección**: el `index.html` del visor no lleva hoy ninguna CSP: un criterio de «no relajar la CSP» se comprueba con la ausencia de `unsafe-inline`/`unsafe-eval`. Y `caja()` de los tests de #408 devuelve un anillo envuelto en un array: para un polígono con hueco hay que pasar `caja(...)[0]` de cada anillo.
+  - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #468 — Parcelas en la franja en el paquete de evidencia (paquete@2)
+
+- **Lección**: subir el esquema de un paquete obliga a regenerar a la vez las fixtures de la ficha (`tests/fixtures/backoffice_ficha/generar.py`), las listas de secciones de los tests de Node de #394 y el ejemplo de «esquema que no casa» (que era `paquete@2` y pasa a ser `paquete@1`); y la fixture base de #393 no traía `codigo_via` ni `municipio_tramo` en sus vías pecuarias, así que cualquier caso de uso que lea las piezas de #399 la rechaza como «anterior a #399» hasta añadirlos.
+  - **Aplica a**: implementación.
+- **Lección**: si una fixture sintética usa el mismo valor para el id de pieza y para el `CD_VP`, un test que compruebe «el id no sale» (CA10 de #393 busca `VP-BO-`) falla en cuanto el `CD_VP` público sale en el paquete. Dar al `CD_VP` un valor distinto (`CD-BO-…`) mantiene los dos tests honestos.
+  - **Aplica a**: implementación.
+- **Lección**: no ejecutes `ruff format .` en todo el repo: reformatea decenas de ficheros ajenos al cambio. Formatea solo los ficheros que tocas (`ruff format <ficheros>`) y revisa `git diff --stat` antes de hacer commit.
+## [2026-12-01] Historia #413 — GPX de la vía pecuaria entera
+
+- **Lección**: `crearGpx` y `crearGpxVia` comparten `comprobarFeature`, `comprobarProcedencia`, `comprobarFecha` y `ensamblar` en `site/gpx.js`: una validación nueva se añade ahí y vale para los dos. El orden de los trozos lo fija el controlador (`viaDeSeleccion`: municipios de `via.municipios`, luego `id`); `gpx.js` respeta el recibido y no une ni simplifica geometrías. Las procedencias de todos los municipios que aportan trozos se piden al abrir la ficha, no al pulsar; si falta una, no sale el botón de la vía.
+  - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #456 — Imágenes «antes y ahora» en el fichero publicado de los indicios
+
+- **Lección**: en `publicar-discrepancias` la tabla de convergencia lee el manifiesto antes que cualquier paso posterior y ya rechaza una imagen con otro periodo, vuelo o atribución: un test de extremo a extremo con un manifiesto roto nunca llega al paso nuevo (sale con `tabla de convergencia: …`). Para probar los mensajes de un paso que relee la misma fuente, usa un doble que dé el manifiesto bueno en la primera lectura y el roto en la segunda, y deja otro test que fije el orden de los fallos.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: un intento que se corta con la PR en borrador puede dejar tests unitarios desfasados aunque los de aceptación pasen (aquí, el del sink seguía esperando la fecha de la evidencia sin la de las imágenes y la lista de propiedades sin la clave nueva). Al retomar una rama, pasa la suite entera (`uv run pytest`) antes de seguir, no solo `test_historia_<n>.py`.
+  - **Aplica a**: desarrollador.
+
+## [2026-12-01] Historia #457 — «Antes y ahora» en la ficha del indicio
+
+- **Lección**: el bloque `imagenes_comparacion` es una lista en los tramos a verificar (#172) y un objeto `{aviso, ventanas, no_disponible}` en los indicios (#456). El visor lo distingue por el tipo de capa y cada lector rechaza la forma del otro (`fichaComparacion` exige lista; `fichaImagenesIndicio` exige objeto): no unifiques los lectores, porque el del indicio es estricto (aviso literal de `config.textos.avisoImagenesLimitadas`, franjas `1956-1957`/`reciente`, servidores del IGN y la IDEM, atribución «Obra derivada de») y el del tramo es tolerante. Si cambia el aviso en el dominio (`INDICIO_IMAGES_WARNING`), hay que cambiarlo también en `site/config.js`: sin coincidencia exacta, el visor no pinta nada.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: el aviso va fuera del `<details>` de la sección (un `<p>` hermano antes del desplegable), porque dentro quedaría oculto con la sección cerrada.
+  - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #469 — Anchura legal publicada en `vias.json`
+
+- **Lección**: añadir a un fichero publicado un bloque con citas (fechas de las órdenes y de su descarga) rompe los tests ajenos que dicen «las únicas fechas del fichero son las de descarga» (`test_historia_404` CA8), además de la lista blanca de claves que ya preveía el diseño. Antes de añadir datos fechados a un fichero publicado, `grep -rn 'd{4}-' tests/acceptance/test_historia_<historia del fichero>.py` y quita el bloque nuevo antes de esa comprobación, en vez de relajarla.
+  - **Aplica a**: arquitecto (`Toca:`) | implementación.
+- **Lección**: para probar la última barrera de un sink cuando la entidad del dominio ya valida su texto en `__post_init__`, se fabrica la entidad con `object.__new__` y `object.__setattr__` (etiquetada «sintética») en lugar de relajar el dominio; y para las claves fuera de lista blanca se sustituye con `monkeypatch` la función del sink que serializa ese nivel.
+  - **Aplica a**: implementación (tests de barreras dobles dominio + sink).
+- **Lección**: en Actions, un `cat >> fichero <<'EOF'` con `{**x}` o `f"{...}"` dentro lo deniega el analizador («brace with quote character»). Para añadir un test largo a un fichero, `Edit` sobre su última línea.
+  - **Aplica a**: implementación.
+
+## [2026-12-01] Historia #477 — `Colada-Abrevadero` entra en la tabla de papeles
+
+- **Lección**: un tipo de ejemplo «desconocido» en un test no debe ser un valor real de la fuente: acaba entrando en la tabla y rompe tests ajenos (aquí 8 ficheros). Usa un valor sintético inexistente (`Tipo-Inventado`) para probar la tabla cerrada.
+  - **Aplica a**: implementación.
+- **Lección**: una pieza de la fixture cruda puede no estar en la capa recortada: `2813204` está en el XML de Chinchón pero fuera del término, y solo `2813203` sobrevive al recorte. Para convertir todas las piezas hay que parsear la fixture cruda, no la capa.
+  - **Aplica a**: implementación.
+## [2026-12-01] Historia #464 — Cola de revisión y botones de decisión en el backoffice
+
+- **Lección**: el diseño de #396 describía `mis_decisiones@1` con `decisiones` como objeto, `regimen`, `nota` por candidato y `disputas` con notas; la API que entregó #463 devuelve `decisiones` como lista, no trae `regimen` ni notas, y `disputas` solo al desempate. La interfaz se escribió contra el código fusionado (`src/api.js`), no contra el texto del diseño; las notas de las decisiones en disputa no se muestran. Antes de programar un cliente, lee el código de la API de la que depende (lección de #417: comprobar lo que la dependencia ya creó).
+  - **Aplica a**: implementación | arquitecto (contratos entre historias hermanas).
+- **Lección**: `public/` no puede contener la lista de palabras vetadas (el test que pasa `banned_words_in` sobre cada fichero de texto la rechazaría), así que el cliente solo valida lo que no necesita la lista (nota obligatoria, tope de 500, no vacía) y deja el contenido de la nota al Worker, que responde `422 nota_no_valida` con un texto fijo.
+  - **Aplica a**: implementación (validación en cliente de reglas de dominio con vocabulario vetado).
+- **Lección**: al añadir una sección a la ficha hay que actualizar los tests de #394 que fijan el orden de `data-seccion` y las rutas que pide la página (`pedir.llamadas`); `pedirFalso` pasa ahora `init` a las respuestas en forma de función para poder capturar el `POST`.
+  - **Aplica a**: implementación (tests de página con rutas y secciones fijadas).
+- **Lección**: la regla de las capturas se repite (#394): en la sesión de Actions no hay navegador; se deja el guion `capturar-cola.mjs` y el test del PNG va con `integration` + `fuera_de_ci` y la PR con `pendiente-local`.
+  - **Aplica a**: implementación (CA de capturas).
+## [2026-12-01] Historia #418 — Importar las decisiones del backoffice a curated
+
+- **Lección**: una barrera «sobre el texto entero» (aquí, «ningún `@`» para que no pase un correo) hay que probarla contra un fichero **válido** antes de fijarla: el propio `"esquema": "exportacion@1"` lleva una `@` y la regla literal del diseño rechazaba todas las exportaciones. Se aplica a las claves y textos del documento ya analizado, salvo el valor que se compara entero con una constante. Las regex de referencia catastral y localizador sí van sobre el texto entero (ningún valor fijo las dispara).
+  - **Aplica a**: arquitecto (barreras de texto sobre formatos con valores fijos) | implementación.
+- **Lección**: en una sustitución de directorio con dos `os.replace` y vuelta atrás, no borres en el `finally` la copia «anterior» si el directorio de destino no existe: si falló también la vuelta atrás, es la única copia. Y al empezar, un «anterior» sin destino es un corte de una ejecución previa: se falla y se pide devolverlo a mano, no se borra como resto. Para probar la vuelta atrás, el doble de `os.replace` falla solo en la llamada concreta (por el nombre del origen), no en todas: si fallan todas, también falla la propia vuelta atrás.
+  - **Aplica a**: implementación (escrituras todo o nada de directorios, patrón de `evidence_packages/json_sink.py`).
+## [2026-12-01] Historia #478 — Camino actual e indicios de vecinos atenuados
+
+- **Decisión de recuento**: el recuento de `camino_actual` y de indicios en el panel pasa a contar solo los rasgos del municipio elegido (los vecinos son contexto atenuado). Se retira el «es el de lo cargado» del CA5 de #407; los estados del panel (`cargando`, `error_parcial`…) siguen mirando lo cargado de todos.
+  - **Aplica a**: arquitecto | implementación.
+- **Lección**: para atenuar sin recrear la capa, `mapa.anadirCapa` recibe `atenuar(feature)` y `mapa.reestilar(capaId, atenuar)` repinta solo lo que cambia; la función del controlador (`atenuadoZona`) lee `estado.actual` en cada llamada. Solo el estado «normal» se atenúa: hover y seleccionado mantienen su estilo, así la ficha abierta se ve igual. Como el trazo atenuado es más fino, las capas con `atenuar` llevan una «diana» invisible (tercer `geoJSON`, `opacity: 0`, ancho del halo normal, mínimo 10 px) que recibe el clic y el toque; un test que cuente los `geoJSON` de la capa debe contar esa diana (`H165 CA4` pasó de 6 a 8). Los factores de `ATENUADO` son valores iniciales no validados; se espejan en `docs/design-system/site/js/estilos-capas.js`.
+  - **Aplica a**: implementación | revisor.
+
+## [2026-12-01] Historia #480 — Medición de visitas del visor (GoatCounter)
+
+- **Lección**: `app.js` no se ejecuta en los tests de Node (es el composition root con DOM), así que una lógica que «vive en app.js» solo se puede probar leyendo el código fuente. Para probar con dobles el comportamiento (una visita, sin reintentos, ninguna promesa rechazada, tope de eventos, modo recorrer), se compone en el módulo puro (`crearMedidor` de `medicion.js`) con el entorno y la petición **inyectados**. A `app.js` solo le quedan `fetch` y la lectura de `location`, `navigator` y `document.referrer`, que se comprueban en el fuente.
+  - **Aplica a**: implementación | arquitecto (diseños del visor que ponen lógica en `app.js`).
+- **Lección**: el número de ADR «siguiente libre» del diseño ya estaba usado por una PR abierta (#482 con 0094). Justo antes de crear el fichero, mira los ADR de las PR abiertas con `gh pr list --state open --json number,files`.
+  - **Aplica a**: implementación.
+- **Lección**: un criterio `[pendiente-local]` que solo se puede probar **después** de encender en una PR posterior no lleva la etiqueta `pendiente-local` en la PR de la historia (Fusionar no la fusionaría nunca). El test va con `integration` y `fuera_de_ci`, comprueba la sección del runbook y se salta mientras su registro esté vacío, como #369 CA13.
+  - **Aplica a**: implementación | arquitecto.
+
+## [2026-12-01] Historia #444 — Calibrar y medir la señal «parcela en la franja»
+
+- **Lección**: nunca ejecutes `ruff format .` sobre todo el repositorio: reformatea decenas de ficheros ajenos (66 en #444) y ensucia la PR. Formatea solo los ficheros que tocas (`ruff format <ficheros>`); el check de CI es `ruff check`.
+  - **Aplica a**: implementación.
+- **Lección**: el informe de una medición nueva va a su propio fichero (`parcela_franja.json`), nunca a `medicion.json`: `publicar-candidatos` lo lee y exige que mida exactamente el método de los candidatos. Para reutilizar el arnés de `medir-candidatos` se extrajo la carga del conjunto (`_load_validation_set`) y se reutiliza `build_measurement_report`, sin duplicar la congelación.
+  - **Aplica a**: implementación | arquitecto.
+
+## [2026-12-02] Historia #306 — Anotar si el trazado consta en las hojas de renovación
+
+- **Lección**: el `encaje.json` no lleva la huella ni las dimensiones de la imagen de trabajo, solo la afín y la clase. Para ubicar `<ine>/trabajo/<imagen_sha256>.jpg` y saber si un tramo toca la hoja hay que leer también `hoja.json` (`RenovationSheetInputPort`); `SheetImageFiles` lo hace, y el cruce se calcula **en píxeles** invirtiendo la afín (Liang-Barsky contra el rectángulo de la imagen), sin shapely en el dominio.
+  - **Aplica a**: implementación | arquitecto (consumidores de `FittedSheet`).
+- **Lección**: en un encaje `aproximada` un «consta/no consta» solo vale si la persona lo confirma con `separacion_confirmada: true` (trazado a más del doble del LOO de toda lindera dudosa, nota de #437); si no, el único resultado es `no_concluyente`. La regla vive en `reconcile_annotations`, no en el lector del fichero, porque necesita la clase de la hoja.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: un `candidate_id` o una hoja inexistentes en las anotaciones **fallan el municipio** (CA3), mientras que una huella distinta solo las marca caducadas (CA4); ambas salen con 1. Una anotación sobre un par que no se cruza también falla: si no hay recorte que mirar, no hay anotación posible.
+  - **Aplica a**: implementación.
+
+## [2026-12-02] Historia #398 — Capa derivada de planeamiento por municipio
+
+- **Lección**: la clasificación del suelo de IDEM no es un vocabulario cerrado («Suelo Urbano (APLAZADO)», «Suelo Apto Para Urbanizar», «Urbanizable No Programado»…). `classify_planning` normaliza (sin tildes ni mayúsculas) y comprueba «no urbanizable» **antes** que «urbanizable» (es subcadena suya); un valor que no encaja falla en vez de caer en una categoría por defecto. Antes de fijar una categoría cerrada, lista los valores reales de los siete municipios, no solo del que tienes en la fixture.
+  - **Aplica a**: implementación | arquitecto.
+- **Lección**: no ejecutes `ruff format` sobre `src tests` enteros: el repo no está formateado de forma uniforme y toca decenas de ficheros ajenos. Formatea solo los ficheros de la historia.
   - **Aplica a**: implementación.

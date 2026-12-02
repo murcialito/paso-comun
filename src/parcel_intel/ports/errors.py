@@ -761,3 +761,115 @@ class EvidencePackageWriteError(Exception):
         super().__init__(f"no se pudieron escribir los paquetes de {municipality_code}: {detail}")
         self.municipality_code = municipality_code
         self.detail = detail
+
+
+class BackofficeDeploymentRejectedError(Exception):
+    """El directorio de despliegue del backoffice no se puede armar -- historia #436, ADR 0078
+    §6. Los problemas nombran fichero y ruta de clave, nunca un valor. No se ha escrito nada."""
+
+    def __init__(self, problems: tuple[str, ...]) -> None:
+        super().__init__("despliegue rechazado: " + "; ".join(problems[:20]))
+        self.problems = problems
+
+
+class BackofficeDeploymentMissingPackagesError(Exception):
+    """El municipio no tiene directorio de paquetes -- historia #436."""
+
+    def __init__(self, municipality_code: str) -> None:
+        super().__init__(
+            f"el municipio {municipality_code} no tiene paquetes; ejecuta paquete-evidencia"
+        )
+        self.municipality_code = municipality_code
+
+
+class StripSkeletonUnavailableError(Exception):
+    """No se puede calcular el esqueleto de una parte de una franja: tras repararla no queda
+    exactamente un polígono -- historia #458. Motivo fijo, sin coordenadas."""
+
+    def __init__(self) -> None:
+        super().__init__("esqueleto no disponible: la parte no es un único polígono válido")
+
+
+class LivestockTrailCacheUnavailableError(Exception):
+    """Falta o está rota la caché cruda de vías pecuarias o de límites del IGN -- historia
+    #458. El composition root la traduce desde los errores de la caché (la aplicación no
+    conoce errores de adapter, lección de #127)."""
+
+    def __init__(self, municipality_code: str, detail: str) -> None:
+        super().__init__(
+            f"{municipality_code}: falta la caché de vías pecuarias o límites ({detail}); "
+            "vuelve a ejecutar vias-pecuarias-municipios y discrepancias"
+        )
+        self.municipality_code = municipality_code
+        self.detail = detail
+
+
+class LayerMismatchError(Exception):
+    """El informe de discrepancias cita una pieza de vía pecuaria que la caché no da para ese
+    municipio -- historia #458. Motivo fijo: nunca repite un identificador."""
+
+    def __init__(self, municipality_code: str) -> None:
+        super().__init__(
+            f"{municipality_code}: la caché de vías pecuarias no corresponde al informe; "
+            "vuelve a ejecutar vias-pecuarias-municipios y discrepancias"
+        )
+        self.municipality_code = municipality_code
+
+
+class StripSignalUnavailableError(Exception):
+    """No hay fichero interno de una señal de franja para ese municipio -- historia #467.
+    Significa solo «sin fichero»; uno que existe y no vale es `StripSignalFileError`."""
+
+    def __init__(self) -> None:
+        super().__init__("sin fichero de la señal de franja")
+
+
+class StripSignalFileError(Exception):
+    """El fichero de una señal de franja existe pero no es válido, es de otro municipio o
+    de otro método -- historia #467. Mensaje fijo: sin ruta, ids ni valores."""
+
+    def __init__(self) -> None:
+        super().__init__("fichero de la señal de franja no válido")
+
+
+class BackofficeExportFileError(Exception):
+    """Una exportación del backoffice (`exportacion@1`) no se puede leer o no cumple el
+    formato -- historia #418. Se rechaza entera. El mensaje público es solo `detail` (sin la
+    ruta ni ningún valor del fichero); `entry` es para quien depura en local."""
+
+    def __init__(self, entry: str, detail: str) -> None:
+        super().__init__(detail)
+        self.entry = entry
+        self.detail = detail
+
+
+class CandidateReviewSinkError(Exception):
+    """No se pudieron escribir los ficheros `revisiones/<revisora>.json` de un municipio --
+    historia #418. `revisiones/` queda como estaba. Motivo fijo, sin valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+class HistoricSheetAnnotationFileError(Exception):
+    """El fichero de anotaciones de hojas históricas
+    (`curated/catastro_historico/<ine>/anotaciones.json`) no cumple el formato -- historia
+    #306. Se rechaza entero. El detalle nombra campos, posiciones y `candidate_id` ya
+    validados; nunca el valor rechazado."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Fichero de anotaciones de hojas históricas no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
+class HistoricSheetImageError(Exception):
+    """No se puede preparar la imagen de una hoja encajada (falta la imagen de trabajo, su
+    sha256 o sus dimensiones no son las de `hoja.json`) o escribir su evidencia -- historia
+    #306. El mensaje nombra la hoja, nunca rutas ni valores de la entrada."""
+
+    def __init__(self, unit_id: str, detail: str) -> None:
+        super().__init__(f"Hoja {unit_id}: {detail}")
+        self.unit_id = unit_id
+        self.detail = detail

@@ -62,6 +62,7 @@ ROUTE_KEYS = {
     "parte_en_ambito",
     "municipios",
     "trozos",
+    "anchura_legal",  # historia #469 (ADR 0093): clave aditiva; su contenido lo prueba #469
 }
 PIECE_KEYS = {"municipio", "id", "area_m2", "parte_del_tramo", "astilla", "procedencia"}
 PIECE_PROVENANCE_KEYS = {"fuente", "url", "fecha_descarga", "licencia"}
@@ -425,9 +426,10 @@ def test_ca3_los_enlaces_y_los_ficheros_actuales_no_cambian(ambito: Ambito) -> N
         assert ROUTE_ID_RE.match(route_id), route_id
         assert not PIECE_ID_RE.match(route_id)
         assert route_id not in feature_ids
-    # Las fuentes del visor no mencionan los ids de vía: `?tramo=` resuelve igual.
+    # Las fuentes del visor no usan los ids de vía (`vp-…`): `?tramo=` lleva el id del trozo. Desde
+    # #405 el visor sí lee `vias.json` (ficha de la vía), pero nunca escribe ni enlaza esos ids.
     for path in [*SITE.glob("*.js"), SITE / "index.html"]:
-        assert "vias.json" not in path.read_text(encoding="utf-8"), path
+        assert not re.search(r"\bvp-\d", path.read_text(encoding="utf-8")), path
 
 
 def test_ca4_informe_de_medicion_en_el_adr() -> None:
@@ -681,8 +683,13 @@ def test_ca8_reproducible_y_sin_red(ambito: Ambito, tmp_path: Path) -> None:
     with pytest.raises(SystemExit) as exit_info:
         cli._build_parser().parse_args(["publicar-vias", "--sin-red"])
     assert exit_info.value.code == 2
-    # Sin fecha de generación: las únicas fechas son las de descarga.
-    text = outputs[0]["vias.json"].decode("utf-8")
+    # Sin fecha de generación: las únicas fechas son las de descarga. Desde #469 la
+    # `anchura_legal` de cada vía cita sus órdenes con su fecha y su fecha de descarga: se
+    # quitan antes de comparar (las prueba `test_historia_469.py`).
+    document = json.loads(outputs[0]["vias.json"])
+    for via in document["vias"]:
+        via.pop("anchura_legal")
+    text = json.dumps(document, ensure_ascii=False)
     assert set(re.findall(r"\d{4}-\d{2}-\d{2}", text)) == {RETRIEVED.isoformat()}
     assert not re.search(r"generad|generation|generated", text + str(ambito.sidecar), re.I)
 

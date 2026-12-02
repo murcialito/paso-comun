@@ -80,6 +80,14 @@ npx wrangler@4.169.1 secret put REVISORAS
   ```
 
   (o `sha256sum` en lugar de `shasum -a 256`).
+- `REVISION_DOBLE` (historia #463, ADR 0089): **no es un secreto**; es la variable de
+  `infra/revision-worker/wrangler.toml` (`"0"` = transición, `"1"` = doble revisión). Se pone de
+  acuerdo con `curated/candidatos/revisoras.json` (con dos o más revisoras, `"1"`), en una PR del
+  fundador, y se despliega. Solo cambia qué candidatos entran en `/api/exportar`: con `"1"`, uno con una
+  sola decisión no sale.
+- La exportación la descarga el fundador, con su sesión de Access (rol `exportar`), en
+  `/api/exportar?municipio=<ine>` y la guarda en `data/raw/backoffice/` para `importar-decisiones` (#418).
+  No lleva notas; estas se quedan en el bucket.
 
 ## 6. Alta (una persona, ADR 0078 §3)
 
@@ -116,3 +124,24 @@ Ante la sospecha de una fuga: desde la aplicación de Access, revocar todas las 
 | | 4.169.1 | OTP por correo disponible en Zero Trust Free (§2) | pendiente |
 | | 4.169.1 | `run_worker_first`: `/`, `/index.html` y `/robots.txt` dan 403 sin secretos (§3) | pendiente |
 | | 4.169.1 | Sin sesión, la URL lleva al login de Access (§4) | pendiente |
+| | 4.169.1 | R2: `put` con `etagDoesNotMatch: "*"` no sobrescribe y `list` con `customMetadata` devuelve los metadatos (ADR 0089, «No verificado») | pendiente |
+
+## 11. Despliegue con datos (historia #436, ADR 0078 §6)
+
+Solo el fundador, en su portátil. Los paquetes de evidencia nunca están en
+`infra/revision-worker/public/` (repo público): se juntan en un directorio de despliegue fuera de git.
+
+```bash
+uv run python -m parcel_intel.cli.main paquete-evidencia --municipio 28043 [--municipio ...]
+uv run python -m parcel_intel.cli.main armar-backoffice --municipio 28043 [--municipio ...]
+cd data/derived/backoffice/despliegue
+npx wrangler@4.169.1 deploy
+```
+
+- `armar-backoffice` valida cada paquete y el índice, casa el índice con sus paquetes y respeta los
+  límites de Workers Free (20.000 ficheros por versión, 25 MiB por fichero) antes de sustituir el
+  directorio entero; si algo falla, sale con 1 y el despliegue anterior queda intacto.
+- Se niega si `--salida` está bajo `site/` o dentro de `infra/`, o si los activos del Worker ya
+  traen `paquetes/`.
+- Si regeneras un paquete (otra huella), vuelve a armar y a desplegar.
+- Ningún workflow ejecuta `armar-backoffice` ni despliega.

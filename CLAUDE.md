@@ -99,6 +99,16 @@ uv run python -m parcel_intel.cli.main estado-juridico-vias --municipio 28180 [-
 # (Colmenar de Oreja) sale «sin montes» y no es fallo. Sin --municipio ni --ambito, el ámbito. Todo o nada: sale con 1 si falta algo en la caché o un límite.
 uv run python -m parcel_intel.cli.main montes-utilidad-publica-municipios [--municipio 28013 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/montes_utilidad_publica]
 
+# Capa de planeamiento (clasificación del suelo) por municipio (historia #398): IDEM `UsoDelSuelo:VPLA_V_CLASIFICACION` (la capa base elegida en #388; `REF_25` no devuelve
+# Colmenar), todo el municipio con `CQL_FILTER=CD_MUNICIPIO='<3 dígitos>'`, recorte con el límite del IGN, en data/derived/planeamiento/<ine>.geojson (EPSG:25830) con procedencia.
+# Capa de contexto, no indicio. Por feature, lista blanca: `categoria` (cerrada: urbano, urbanizable, no_urbanizable, parcelacion_catalogada —detalle «Catálogo de parcelaciones
+# ilegales»—; un valor de clasificación desconocido falla en vez de adivinarse), `clasificacion_general`, `clasificacion_detalle`, `instrumento`, `fecha_aprobacion`, `fecha_bocm`
+# y `procedencia`; id = CDID de IDEM. Sin titularidad ni otros campos de la capa. La fecha es la del instrumento de la capa, no su vigencia actual. Solo se anota
+# `redistribucion: publicable` si la licencia leída es «CC BY 4.0 Comunidad de Madrid» (REGISTRY.md, #388); con otra queda `solo_uso_interno`. Los anillos interiores del GML no
+# se modelan (como en montes). Un municipio sin polígonos sale «sin planeamiento» (no es fallo). Todo o nada: sale con 1 y no escribe si falta la caché, un límite o la respuesta
+# no es coherente (municipio distinto, id repetido, `numberMatched` distinto). No se publica en `site/` (es #401). Sin --municipio ni --ambito, el ámbito.
+uv run python -m parcel_intel.cli.main planeamiento-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/planeamiento]
+
 # Capa INTERNA de recintos SIGPAC por municipio (historia #239, ADR 0069): feed ATOM de servicio → feed del municipio → ZIP Shapefile (los tres en la caché
 # cruda data/raw; la URL del ZIP sale siempre del feed y debe ser de https://idem.comunidad.madrid/), reproyectado de EPSG:4258 a 25830, en
 # data/derived/sigpac/<ine>.geojson. NUNCA se publica (licencia `asumido`, `redistribucion: solo_uso_interno`; `sigpac` no está en publicar-capas ni en el kit).
@@ -173,7 +183,13 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa servidumbre_cauces 
 # Todo o nada (sale con 1 y no escribe): falta la caché (pide `vias-pecuarias-municipios`), un CD_VP sin forma (da la posición), datos de la IDEM distintos
 # para un mismo CD_VP, capa publicada que no corresponde o ausente (`ERROR <ine>: …; vuelve a publicar con publicar-capas --ambito`), fichero publicado no
 # válido o trozo no redistribuible. Informa los grupos `mismo nombre, código distinto: «…»`, que no se funden. Reproducible byte a byte, sin fecha de generación.
-uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos]
+# Anchura legal en vias.json (historia #469, ADR 0093): cada vía lleva `anchura_legal` = {resultado, texto, anchuras}; `resultado` cerrado
+# (con_cifra, variable_con_minimo, sin_anchura_en_orden, ambigua, sin_dato), `texto` aprobado por el fundador (PUBLISHED_LEGAL_WIDTH_TEXT_VALIDATION; sin marca
+# o con otra huella no se publica) y cada anchura con tramo_orden, estado, metros, minimo_m y la cita de su orden del BOE. Asociación exacta con
+# --curated-vias/<ine>/anchuras.json por el CD_MUNI del tramo de la IDEM; sin orden, sin casar, anejo o fuera del ámbito: «Anchura legal: sin dato.» (nunca el
+# art. 4). El .procedencia.json gana el bloque `anchura_legal` con las órdenes citadas. Lee los 7 ficheros curados: uno no válido o un DS_TIPO desconocido en
+# un tramo del ámbito con orden salen con 1 (`ERROR <ine>: anchura legal: …; no se ha publicado nada`) y no escribe. `metodo` sigue en via_por_cd_vp@1.
+uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos] [--curated-vias curated/vias_pecuarias]
 
 # Publicar la cobertura del visor (historia #185, ADR 0051): contornos de los municipios con datos en site/datos/cobertura.geojson
 # (EPSG:4326, solo ine y nombre, simplificados a 15 m) con su .procedencia.json, desde la caché cruda de límites del IGN. Volver a
@@ -201,6 +217,13 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # sin record_id, trail_id ni valores curados): capa ausente, no válida, que no casa con el informe o anterior a #399 (`regenera con vias-pecuarias-municipios
 # --sin-red`), un dato curado no válido (también el de un vecino), un conflicto de tramo, un DS_TIPO desconocido o un estado sin texto aprobado. Orden:
 # `vias-pecuarias-municipios --sin-red` → `discrepancias` → `imagenes-comparacion-indicios` → `publicar-discrepancias`.
+# Imágenes «antes y ahora» (historia #456, ADR 0092): del MISMO manifiesto de indicios, cada indicio lleva `imagenes_comparacion` = {aviso, ventanas, no_disponible}:
+# UNA ventana (la de mayor longitud del trazo recortado a ella, prefiriendo las que tienen las dos épocas; empate, la primera del manifiesto) con DOS épocas
+# (franjas 1956-1957 y reciente, enlaces al WMS con la forma de los candidatos; la que falte, «sin cobertura de ese vuelo») y el aviso aprobado INDICIO_IMAGES_WARNING
+# (huella INDICIO_IMAGES_TEXT_VALIDATION; sin visto bueno no se publica). Un tramo demasiado largo sale sin ventana y con «Imagen no disponible». La colección lleva
+# `comparacion` y el .procedencia.json el bloque `imagenes_comparacion` y una fuente por vuelo; ninguna imagen se aloja en site/. Cualquier imagen mala en cualquier
+# ventana del indicio falla el municipio (`ERROR <ine>: indicio <public_id>: imágenes de comparación: <motivo>`). La línea de resumen añade `N con imágenes, M sin
+# imágenes (tramo demasiado largo)`. El kit, QField y site/gpx.js admiten el bloque y no lo exportan.
 uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 
@@ -287,6 +310,20 @@ uv run python -m parcel_intel.cli.main prioridad-red --ambito --sin-red
 # sigue y sale con 1; sin indicios publicables: fichero con cero trozos. Sin --municipio ni --ambito sale con 1. La primera pasada real (con red) es local (Catastro rechaza a Actions).
 uv run python -m parcel_intel.cli.main zona-edificada --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/discrepancias/interno] [--salida data/derived/zona_edificada/interno] [--cache data/raw] [--sin-red]
 
+# Tramos de indicio sobre el eje de la vía (historia #458, ADR 0091): cada indicio publicable del informe INTERNO (--entrada) cuyo sujeto es una vía pecuaria
+# se calcula como tramos continuos y ordenados sobre el eje de su vía (`vp-<CD_VP>`): `km_inicio` < `km_fin` (metros, EPSG:25830), id `ti-<16 hex>` y la tabla
+# (`record_id`, k de `indicio_pieces`) → tramo (o sin tramo con motivo). Eje = camino del esqueleto de Voronoi podado del elemento COMPLETO de la IDEM (caché cruda de
+# #36; `ShapelyStripSkeleton` tras `StripSkeletonPort`, poda y encadenado de partes en `domain/strip_axis.py`), km 0 al oeste; los km son de la vía, no del ámbito.
+# Sin eje no se fuerza: el indicio conserva sus trozos con motivo (`sin_eje_via_no_pecuaria`, `sin_eje_anejo`, `sin_eje_tipo_desconocido`, `sin_eje_sin_geometria`,
+# `sin_eje_no_ordenable` con detalle `ramificado`/`bucle`/`partes_no_encadenables`/`esqueleto_no_disponible`, `sin_tramos_sobre_eje`). Umbrales (fusión 25 m, `muy_corto`
+# < 50 m, distancia al eje, salto, poda, hueco entre partes 250 m) = valores iniciales NO validados. Siempre sin red (no hay --sin-red). Escribe el fichero INTERNO
+# data/derived/tramos_indicio/interno/<ine>.json (lleva record_id: NUNCA se publica; nada va a site/), con la geometría de cada tramo tomada del eje (IDEM), sin Catastro
+# ni titularidad; reproducible byte a byte. Por municipio imprime indicios con y sin eje por motivo, tramos, `muy_corto`, trozos sin tramo y el histograma de longitudes.
+# Sin informe: «sin informe de discrepancias», no escribe, no es fallo; sin indicios sobre vías no lee la caché de vías. Un informe publicable, un fichero roto, una caché de
+# vías que falta o que no corresponde al informe (`vuelve a ejecutar vias-pecuarias-municipios y discrepancias`): `FALLO <ine>: …`, el lote sigue y sale con 1. Sin --municipio
+# ni --ambito sale con 1. Orden: `vias-pecuarias-municipios` → `discrepancias` → `tramos-indicio`.
+uv run python -m parcel_intel.cli.main tramos-indicio --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/discrepancias/interno] [--cache data/raw] [--salida data/derived/tramos_indicio/interno]
+
 # Imágenes de comparación de los tramos de un municipio (historia #122, ADR 0042): descarga y comprueba las ortofotos en la caché cruda
 # data/raw y escribe el manifiesto INTERNO data/derived/comparacion/<ine>.json (URL canónica, sha256, atribución, píxeles del trazo). Entrada:
 # GeoJSON de tramos en EPSG:25830 con properties.id de 16 hexadecimales. Nada va a site/. Todo o nada: sale con 1 y no escribe si una franja
@@ -346,6 +383,15 @@ uv run python -m parcel_intel.cli.main observaciones-candidatos --ambito
 # es ilegible; con la huella distinta de la congelada no falla: avisa en stderr y marca el informe como «conjunto no congelado». Es un fichero de datos, no se publica.
 uv run python -m parcel_intel.cli.main medir-candidatos [--casos docs/validacion/casos.json] [--entrada data/derived/candidatos/interno] [--salida data/derived/validacion/medicion.json]
 
+# Calibrar y medir la señal «parcela en la franja» (historia #444, ADR 0087): lee los ficheros internos de `parcela-en-franja` (--entrada; sin red) y, por
+# municipio, imprime recuentos (indicio, sin_indicio, no_evaluable, sin_datos) y los histogramas por décimas de las fracciones núcleo, no camino, camino, parcela
+# «otra» y sin parcela; después mide con el arnés de #110 (`MATCH_CRITERION_V1`, mismo conjunto y misma congelación que `medir-candidatos`; no congelado = aviso en stderr
+# y `congelado: false`, sin fallar) el pseudo-eje de cada pieza con indicio como candidato, con método propio `parcela_en_franja@1`. Una pieza sin_datos o no_evaluable no
+# es candidata ni cuenta en la precisión (cota inferior). Escribe el informe agregado INTERNO en --salida (por defecto data/derived/validacion/parcela_franja.json; nunca
+# pisa medicion.json, que lee `publicar-candidatos`), con `umbrales` (`validados: false`) y `calibracion`; solo agregados, sin ids de pieza ni de candidato. Un fichero no
+# válido sale con 1 sin escribir; sin fichero = «sin fichero de la señal». Sin --municipio ni --ambito sale con 1. Los números reales (Catastro de Colmenar) se pasan en local.
+uv run python -m parcel_intel.cli.main calibrar-parcela-franja --municipio 28043 [--municipio ...] [--ambito] [--casos docs/validacion/casos.json] [--entrada data/derived/parcela_franja/interno] [--salida data/derived/validacion/parcela_franja.json]
+
 # Publicar los tramos a verificar aprobados (historia #170, ADR 0048) en site/datos/candidatos/<ine>.geojson: EPSG:4326, ficha de #169, id
 # público propio, resumen de la medición («no calculable» si no hay evaluables) y «revisado a mano»; con su .procedencia.json y el índice.
 # Lee el informe de medir-candidatos (debe ser de un conjunto congelado y medir exactamente el método de los candidatos), el fichero interno
@@ -375,19 +421,26 @@ uv run python -m parcel_intel.cli.main medir-candidatos [--casos docs/validacion
 uv run python -m parcel_intel.cli.main publicar-candidatos --municipio 28043 [--medicion data/derived/validacion/medicion.json] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--comparacion data/derived/comparacion] [--salida site/datos] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--umbral-aparece 0.5]
 
 # Paquete de evidencia por candidato para el backoffice (historia #393, ADR 0080, que desarrolla el §10 del ADR 0078): en LOCAL y por lotes, un fichero
-# `paquete@1` por candidate_id y un `indice.json` (`indice_paquetes@1`, orden de la cola de `revision-candidatos` con `review_queue_key`) en <salida>/<ine>/ (INTERNO:
+# `paquete@2` por candidate_id y un `indice.json` (`indice_paquetes@1`, orden de la cola de `revision-candidatos` con `review_queue_key`) en <salida>/<ine>/ (INTERNO:
 # fuera de git y nunca bajo site/; `--salida` en site/ o dentro sale con 1 sin leer ni escribir nada). Compone lo ya calculado: tramo, condiciones,
 # señales y huella `candidate_sha256` (= `candidate_fingerprint`, ADR 0047), discrepancias del informe INTERNO (zona omitida si el sujeto es de Catastro),
 # vías pecuarias (con su anchura legal curada), camino actual y camino asfaltado recortados a la ventana del tramo ± 200 m, imágenes del IGN/IDEM como
 # enlaces, enlaces al WMS de Catastro actual y con fecha (`TIME`), medición, convergencia, prioridad de red, intervalo de desaparición y conexiones
 # (lee --publicado). Geometría en EPSG:4326 (6 decimales), medidas en EPSG:25830. Una fuente ausente sale `{"estado": "sin_datos", "motivo": …}`;
-# la historia de las parcelas de camino y las hojas de renovación, siempre «sin datos» en `paquete@1`. Revisión ciega: NUNCA lee revision.json,
+# la historia de las parcelas de camino y las hojas de renovación, siempre «sin datos» en `paquete@2`. Revisión ciega: NUNCA lee revision.json,
 # revisiones/, revisoras.json ni inventario.json (de --curated solo observaciones.json). Lo que deriva de Catastro lleva la cita «Dirección General del
 # Catastro, dd/mm/aaaa» y su aviso; nunca la geometría de una parcela ni ningún trail_id. Última barrera antes de escribir (lista blanca de claves y tipos,
 # referencias, localizadores, DNI/NIE/NIF, palabras vetadas, tope de 2.000.000 bytes por paquete); los mensajes nunca repiten el valor. Todo o nada por
 # municipio (sustituye el directorio entero; si falla, el anterior queda intacto) y reproducible byte a byte; sin red, sin LLM, sin reloj. Una línea
 # `<ine>: N paquetes -> <salida>/<ine>/ (<bytes> bytes)`, `<ine>: sin candidatos` o `FALLO <ine>: <motivo>` (stderr, sale con 1). Sin --municipio ni --ambito sale con 1.
-uv run python -m parcel_intel.cli.main paquete-evidencia --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/candidatos/interno] [--discrepancias data/derived/discrepancias/interno] [--capas data/derived] [--comparacion data/derived/comparacion] [--medicion data/derived/validacion/medicion.json] [--prioridad data/derived/prioridad_red/interno] [--curated curated/candidatos] [--curated-anchuras curated/vias_pecuarias] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--cache data/raw] [--publicado site/datos] [--salida data/derived/backoffice/paquetes]
+# Parcelas en la franja (historia #468, enmienda del ADR 0080 y ADR 0090): `paquete@2` añade el bloque `parcelas_franja`, justo después de `convergencia`. Por pieza `via` de
+# la vía pecuaria de los registros base del candidato (la pieza ENTERA en el municipio, no solo el tramo): nombre y CD_VP (nunca el id de pieza), lectura de Catastro (#443,
+# `--parcela-franja`) y de SIGPAC (#241, `--ocupacion`) con valor, confianza, fracción y motivo, y la coincidencia de #467 (`convergente`, `solo_catastro`, `solo_sigpac`, `ninguna`,
+# `no_comparable`); `coincidencia` del tramo `convergente` | `no_convergente`. Sin geometría, usos SIGPAC, ids de recinto o de parcela, referencias ni número de parcelas. Interno:
+# SIGPAC nunca se publica. No cambia la confianza del candidato ni la cola. Sin piezas `via`: `sin_datos` con «el tramo no toca ninguna pieza de vía pecuaria»; sin informe
+# de discrepancias, el mismo motivo que `discrepancias`. Un fichero de #443 o #241 no válido o que no casa con la capa falla el municipio (`FALLO <ine>: parcelas en la franja: <motivo>`,
+# sin ids, nombres ni rutas; el directorio anterior queda intacto, el lote sigue y sale con 1). Un paquete `paquete@1` ya no vale: regenerar y volver a desplegar la ficha.
+uv run python -m parcel_intel.cli.main paquete-evidencia --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/candidatos/interno] [--discrepancias data/derived/discrepancias/interno] [--capas data/derived] [--comparacion data/derived/comparacion] [--medicion data/derived/validacion/medicion.json] [--prioridad data/derived/prioridad_red/interno] [--curated curated/candidatos] [--curated-anchuras curated/vias_pecuarias] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--cache data/raw] [--publicado site/datos] [--parcela-franja data/derived/parcela_franja/interno] [--ocupacion data/derived/ocupacion/interno] [--salida data/derived/backoffice/paquetes]
 
 # Dossier de un tramo (historia #192, ADR 0061 y 0048): genera en LOCAL el HTML de un tramo a verificar ya aprobado a mano, en
 # <salida>/<ine>/<candidate_id>.html (por defecto data/derived/dossier, fuera de git; nada va a site/). --tramo es un candidate_id (16 hexadecimales)
@@ -409,6 +462,7 @@ uv run python -m parcel_intel.cli.main dossier --tramo <candidate_id> [--tramo .
 # `camino_actual`) y la anchura oficial (ADR 0085: `--curated-anchuras` y el catálogo de `--curated-normativa`). Sin red ni LLM; solo escribe en --salida. Una capa publicada que falta
 # no frena el tramo: stderr dice `aviso <id>: capas no publicadas: …` y cuántos `nombres de vía retirados` (nunca los nombres). Sin ninguna de las dos capas, una capa o un fichero
 # curado no válido, un inventario no válido o un catálogo sin la cita del art. 4, ese tramo falla con campo y motivo (nunca el valor), no se escribe y el lote sigue.
+# Parcelas dentro de la franja por tramo (historia #467, ADR 0090): el caso de uso `ReadStripParcelSourcesUseCase` no tiene comando propio ni publica nada; lee los ficheros internos de `parcela-en-franja` (#443) y `ocupacion-franja` (#241) con `GeoJsonParcelStripReader` y `GeoJsonStripOccupationReader` y, por tramo, devuelve la lectura por pieza `via` (coincidencia interna `convergente`/`solo_catastro`/…). La sección pública `PublicStripParcelSection` sale solo de Catastro, con texto aprobado por el fundador (`STRIP_PARCELS_TEXT_VALIDATION`, 2026-12-01); cambiar un texto cambia la huella y exige un visto bueno nuevo. Sus consumidores son #468 (paquete de evidencia) y #446 (publicación).
 # Conexiones de la ficha de inventario (historia #292, ADR 0076): el caso de uso `ComputeInventoryConnectionsUseCase` no tiene comando propio; lee solo site/datos/{vias_pecuarias,camino_actual} y lo consume `dossier` (#192); sus textos (`CONNECTION_TEXTS`) tienen el visto bueno del fundador (`CONNECTION_TEXT_VALIDATION`, 2026-11-29); cambiar uno cambia la huella y exige uno nuevo.
 # Anchura oficial de la ficha de inventario (historia #290, ADR 0085): el caso de uso `ComputeInventoryOfficialWidthUseCase` no tiene comando propio (lo conecta #381); recibe `livestock_matches` de #292 y lee curated/vias_pecuarias/<ine>/anchuras.json y curated/normativa/catalogo.json (versión 3, con `ley-3-1995-art-04`). Una fuente por vía: orden > art. 4 > «sin dato». Sus textos (`OFFICIAL_WIDTH_TEXTS`) tienen el visto bueno del fundador (`OFFICIAL_WIDTH_TEXT_VALIDATION`, 2026-11-30); cambiar uno cambia la huella, exige uno nuevo y, sin él, el caso de uso falla.
 
@@ -461,6 +515,19 @@ uv run python -m parcel_intel.cli.main catastro-historico extraer --pdf <ruta.pd
 # para #306 es `FittedSheetFiles` (`FittedSheetSourcePort`): rechaza los `@1`, una clase ausente, fuera de `precisa`/`aproximada` o que no corresponde al método, sin repetir el valor.
 uv run python -m parcel_intel.cli.main catastro-historico encaje <unit_id> [<unit_id> ...] [--todas] [--curated curated/catastro_historico] [--datos data/raw/catastro_historico] [--salida data/derived/catastro_historico]
 
+# Anotaciones «consta / no consta» de los candidatos en las hojas de renovación (historia #306, ADR 0074): uso INTERNO, sin red, sin LLM, sin base. Lee los candidatos
+# (--entrada, #128), los `encaje.json` aceptables (--derivado, `FittedSheetSourcePort` de #437; solo `@2`), `hoja.json` de cada unidad (--curated, para la imagen de trabajo
+# `<derivado>/<ine>/trabajo/<imagen_sha256>.jpg` de #307) y curated/catastro_historico/<ine>/anotaciones.json (entrada humana bajo la guardia de curated/**; el agente NO anota).
+# Formato cerrado: {"municipio", "procedencia": «Dirección General del Catastro, cartografía histórica, Sede Electrónica», "anotaciones": [{candidate_id, hoja (= unit_id), resultado
+# consta|no_consta|no_concluyente, fecha_hoja AAAA[-MM[-DD]] dentro del periodo del producto, fecha_acceso, reviewed_by, reviewed_at con zona, huella_hoja (la del encaje),
+# huella_candidato (`candidate_fingerprint`), separacion_confirmada (obligatoria en un encaje `aproximada` salvo no_concluyente), nota opcional}]}. Por municipio imprime pares
+# candidato-hoja (producto, polígono, hoja, clase de exactitud y ±LOO, aviso si el tramo sale de la envolvente de los puntos de control, huellas a copiar), «sin hoja», el extremo
+# documental («consta en AAAA (2R); no consta en AAAA (3R)», nunca fecha de corte ni causa) y el resumen (con hoja, sin hoja, anotados, pendientes, caducadas). Escribe SOLO en
+# <derivado>/<ine>/evidencia_anotaciones/ un PNG por par (recorte con el trazado y, si es aproximada, un halo de ± LOO) y manifiesto.json (sha256, producto, hoja, escala; sin
+# geometría); la salida no puede estar bajo site/ ni curated/. Sale con 1 con anotaciones caducadas, un candidato u hoja inexistente, un par que no se cruza o un fichero no
+# válido; «sin hojas» y «sin candidatos» no son fallo. Sin --municipio sale con 1. La pasada real sobre Colmenar (CA7) es local (`pendiente-local`).
+uv run python -m parcel_intel.cli.main anotaciones-catastro-historico --municipio 28043 [--municipio ...] [--sin-evidencia] [--curated curated/catastro_historico] [--entrada data/derived/candidatos/interno] [--derivado data/derived/catastro_historico] [--datos data/raw/catastro_historico]
+
 # Sincronización de bajada de los datos privados (historia #295, ADR 0055 y 0059). La lanza el fundador desde su terminal o, en local, Claude Code solo
 # si el fundador se lo pide en esa sesión; ningún workflow ni agente autónomo (ni en Actions ni por iniciativa propia) la ejecuta. Lee con el `gh` del usuario (>= 2.28, sesión de `gh auth login`; el comando no lee ni pasa credenciales)
 # todos los catálogos del repo privado, los valida enteros antes de descargar nada (lista blanca de claves, rutas bajo raw/ o derived/, sin titularidad ni
@@ -479,6 +546,31 @@ uv run python -m parcel_intel.cli.main catastro-historico encaje <unit_id> [<uni
 # se pasa a mano en local con PASO_COMUN_DATOS_PRIVADOS=1.
 uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data] [--fuente catastro_historico ...]
 
+# Importar las decisiones del backoffice (historia #418, ADR 0094, que desarrolla el §5 del ADR 0078): lee ficheros `exportacion@1` (ADR 0089 §5) que el
+# fundador descarga de /api/exportar a data/raw/backoffice/ y escribe SOLO curated/candidatos/<ine>/revisiones/<alias>.json (formato de la doble revisión, que
+# leen `revision-candidatos` y `publicar-candidatos` sin cambios); el fundador abre después la PR de curated/. Lo lanza el fundador en local o, si él lo pide en
+# esa sesión, Claude Code; ningún workflow ni agente autónomo lo ejecuta: con `CI` o `GITHUB_ACTIONS` definidas (aunque vacías) se niega y sale con 1. Sin red,
+# sin LLM, sin reloj. `--municipio` y `--entrada` son obligatorios y repetibles; el municipio del fichero debe casar. Validación entera antes de nada (sin repetir
+# valores): tope de 2.000.000 bytes, UTF-8, ningún `@` ni forma de referencia catastral o localizador, claves sin duplicar y en lista cerrada (una `nota` se
+# rechaza), solo `aprobado`/`rechazado`, instantes `AAAA-MM-DDTHH:MM:SSZ`, `modalidad` coherente y `resumen` que cuadra. Las huellas deben ser las del fichero
+# interno de candidatos de hoy (si no, falla el municipio con los candidate_id). `reviewed_at` = `decidido_en` con `+00:00`; `review_note` = «Motivo en el
+# registro privado del backoffice (decisión <decision_id>).» en rechazos y desempates. Reimportar fusiona por (alias, candidato): nueva, sin cambios,
+# actualizada (la existente es anterior) o conservada (posterior; `aviso`); mismo instante y distinta, fallo. Falla el municipio sin escribir: una revisión
+# heredada de revision.json de la misma persona (se retira a mano), un alias que solo cambia en mayúsculas, lo existente no válido o un conjunto que `reconcile`
+# rechaza; un régimen o un estado que no casa con la modalidad solo avisa. Todo o nada por municipio (sustitución del directorio revisiones/ con vuelta atrás;
+# la zona .revisiones-importando/ se borra siempre). Salida: `<ine>: N decisiones, M ficheros -> <curated>/<ine>/revisiones/` y `  nuevas=… actualizadas=…
+# sin_cambios=… conservadas=…`; fallos `FALLO entrada <k>: …` y `FALLO <ine>: …` en stderr y sale con 1. Reimportar el mismo fichero da los mismos bytes.
+uv run python -m parcel_intel.cli.main importar-decisiones --municipio 28043 [--municipio ...] --entrada data/raw/backoffice/<fichero>.json [--entrada ...] [--curated curated/candidatos] [--entrada-candidatos data/derived/candidatos/interno]
+
+# Armar el despliegue del backoffice con datos (historia #436, ADR 0078 §6 y 0080): en LOCAL, copia byte a byte `wrangler.toml`, `package.json`, `src/` y `public/` de
+# --worker y añade `public/paquetes/<ine>/` (índice y paquetes de `paquete-evidencia`) en --salida (INTERNO: fuera de git; se niega, sin leer nada, bajo `site/` o dentro de
+# `infra/`, o si los activos de origen ya traen `paquetes/`). Antes de escribir pasa `package_document_problems` a cada paquete y al índice, el tope de bytes por paquete y la
+# comprobación índice ↔ paquetes (`fichero` existe y no sobra ninguno; `candidate_id`, `municipio` y `candidate_sha256` casan); límites de Workers Free (20.000 ficheros, 25 MiB
+# por fichero). Todo o nada (zona de preparación y sustitución del directorio entero; el anterior queda intacto) y reproducible byte a byte. Sale con 1 nombrando fichero y ruta
+# de clave, nunca el valor; sin --municipio, o con un municipio sin paquetes (pide `paquete-evidencia`), también. Sin red ni LLM; ningún workflow lo ejecuta ni despliega.
+# Después, el fundador despliega desde el directorio armado: `npx wrangler@4.169.1 deploy` (docs/runbook-backoffice.md §11). Orden: `paquete-evidencia` → `armar-backoffice`.
+uv run python -m parcel_intel.cli.main armar-backoffice --municipio 28043 [--municipio ...] [--paquetes data/derived/backoffice/paquetes] [--worker infra/revision-worker] [--salida data/derived/backoffice/despliegue]
+
 # Catálogo de citas normativas (historia #187, ADR 0060): curated/normativa/catalogo.json se edita a mano en una PR (guardia de curated/**), sin comando.
 # Solo texto literal del texto consolidado del BOE (https://www.boe.es/buscar/act.php?id=BOE-A-…[#ancla]), con su procedencia y huellas. Lo valida el test
 # de CA8 de #187; si una huella no coincide, el mensaje da la calculada (texto_sha256 o huella_catalogo) para copiarla tras comprobar el texto. Cualquier
@@ -489,6 +581,12 @@ uv run pytest tests/acceptance/test_historia_187.py -m acceptance -k ca8
 # dependencias npm), R2 con jurisdicción UE y Turnstile. Sus tests corren sin red con `node --test` lanzado desde pytest (si falta `node`, fallan).
 # El despliegue es SOLO manual del fundador (docs/runbook-avisos.md, wrangler fijado en el README); ningún workflow ni agente despliega ni usa un token de Cloudflare.
 uv run pytest tests/infra/test_avisos_worker.py
+
+# Medición de visitas del visor (historia #480, ADR 0095): GoatCounter sin script de terceros. site/medicion.js (puro) decide qué se cuenta (visita `p=/`
+# y eventos municipio-<ine>, ficha-<id>, via-<CD_VP>) y app.js hace un GET sin cookies. APAGADA (`MEDICION_ACTIVA = false`); encender es una PR del
+# fundador con endpoint, dominio y la marca `MEDICION_TEXTOS_VALIDACION` (CA8 lo exige) según docs/runbook-medicion.md. No mide fuera de pasocomun.org,
+# con webdriver, GPC, DNT ni en el modo recorrer.
+uv run pytest tests/acceptance/test_historia_480.py
 
 # Backoffice de revisión, esqueleto (historia #417, ADR 0078): Worker `paso-comun-revision` en JavaScript en infra/revision-worker/ (sin dependencias npm),
 # activos estáticos detrás de Cloudflare Access con `run_worker_first = true`; el Worker vuelve a verificar el JWT de Access (RS256, iss, aud, exp, email)

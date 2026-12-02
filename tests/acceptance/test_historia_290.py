@@ -777,7 +777,7 @@ def test_ca15_pertenencia_por_prefijo_del_cd_vp() -> None:
         _one(
             "2813203",
             "Colada y Abrevadero de la Raya de Chinchón",
-            "Colada-Abrevadero",
+            "Tipo-Inventado",
             real,
             municipality="28052",
         )

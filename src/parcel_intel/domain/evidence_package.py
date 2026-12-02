@@ -62,9 +62,14 @@ from parcel_intel.domain.public_card import banned_words_in
 from parcel_intel.domain.published_candidate import MeasurementSummary
 from parcel_intel.domain.published_comparison import PublishedComparison
 from parcel_intel.domain.published_convergence import PublishedConvergence
+from parcel_intel.domain.strip_parcel_sources import (
+    Coincidence,
+    SourceReading,
+    TramoStripSources,
+)
 from parcel_intel.domain.trail import TrailRole
 
-EVIDENCE_PACKAGE_SCHEMA: Final = "paquete@1"
+EVIDENCE_PACKAGE_SCHEMA: Final = "paquete@2"
 EVIDENCE_INDEX_SCHEMA: Final = "indice_paquetes@1"
 
 # --- Valores iniciales a revisar con el fundador (ADR 0080, lección de 0010) ------------
@@ -119,6 +124,18 @@ ROAD_PARCEL_HISTORY: Final = (
 RENOVATION_SHEETS_PENDING: Final = "el contraste con las hojas de renovación llega con #306"
 NO_OBSERVATIONS: Final = "sin observaciones por vuelo"
 NO_PUBLISHED_LAYERS: Final = "ninguna capa publicada (vias_pecuarias, camino_actual)"
+NO_LIVESTOCK_PIECES: Final = "el tramo no toca ninguna pieza de vía pecuaria"
+
+# Textos fijos internos del bloque `parcelas_franja` (historia #468, enmienda del ADR 0080):
+# no se publican, así que no llevan validación del fundador.
+STRIP_PARCELS_PACKAGE_TITLE: Final = (
+    "Qué fuentes muestran parcelas dentro de la franja (uso interno)"
+)
+STRIP_PARCELS_PACKAGE_NOTICE: Final = (
+    "Medida sobre la pieza entera de la vía pecuaria en el municipio, no solo sobre el tramo. "
+    "Umbrales iniciales no validados. SIGPAC es de uso interno y no se publica. Indicio a "
+    "verificar, no es un dictamen."
+)
 
 DISAPPEARANCE_NO_DATA: Final[Mapping[str, str]] = {
     "sin_cambio": "sin cambio en la serie observada",
@@ -295,6 +312,62 @@ class PackagePriority:
 
 
 @dataclass(frozen=True)
+class PackageStripPiece:
+    """Una pieza `via` de la vía pecuaria del tramo: nombre y `CD_VP` de la IDEM (públicos),
+    nunca el id de pieza. La lectura de cada fuente va sin geometría ni identificadores."""
+
+    name: str
+    trail_code: str
+    coincidence: Coincidence
+    catastro: SourceReading
+    sigpac: SourceReading
+
+    def __post_init__(self) -> None:
+        if not self.name.strip() or not self.trail_code.strip():
+            raise InvalidEvidencePackageError("una pieza de la franja lleva nombre y código")
+
+
+@dataclass(frozen=True)
+class PackageStripParcels:
+    """Bloque `parcelas_franja` (INTERNO): qué piezas del tramo tienen indicio de parcela en la
+    franja según Catastro y según SIGPAC, y si coinciden. Sin sumar confianzas."""
+
+    title: str
+    convergent: bool
+    pieces: tuple[PackageStripPiece, ...]
+    method: str
+    catastro_method: str | None
+    sigpac_method: str | None
+    catastro_provenance: tuple[PackageProvenance, ...]
+    sigpac_provenance: tuple[PackageProvenance, ...]
+    notice: str
+
+    def __post_init__(self) -> None:
+        if not self.pieces:
+            raise InvalidEvidencePackageError("el bloque de parcelas en la franja lleva piezas")
+        if self.convergent != any(p.coincidence == "convergente" for p in self.pieces):
+            raise InvalidEvidencePackageError("la coincidencia del tramo no casa con sus piezas")
+
+
+def package_strip_parcels(tramo: TramoStripSources) -> PackageStripParcels:
+    """Bloque del paquete desde la lectura por tramo de #467, sin ids de pieza."""
+    return PackageStripParcels(
+        title=STRIP_PARCELS_PACKAGE_TITLE,
+        convergent=tramo.convergent,
+        pieces=tuple(
+            PackageStripPiece(p.name, p.trail_code, p.coincidence, p.catastro, p.sigpac)
+            for p in tramo.pieces
+        ),
+        method=tramo.method,
+        catastro_method=tramo.catastro_method,
+        sigpac_method=tramo.sigpac_method,
+        catastro_provenance=tuple(package_provenance(p) for p in tramo.catastro_provenance),
+        sigpac_provenance=tuple(package_provenance(p) for p in tramo.sigpac_provenance),
+        notice=STRIP_PARCELS_PACKAGE_NOTICE,
+    )
+
+
+@dataclass(frozen=True)
 class EvidencePackage:
     candidate_id: str
     municipality_code: str
@@ -315,6 +388,7 @@ class EvidencePackage:
     images: PublishedComparison | NoData
     measurement: MeasurementSummary | NoData
     convergence: PublishedConvergence | NoData
+    strip_parcels: PackageStripParcels | NoData
     priority: PackagePriority | NoData
     disappearance: PublishedDisappearance | NoData
     connections: tuple[InventoryConnection, ...] | NoData
@@ -469,6 +543,7 @@ def build_evidence_package(
     images: PublishedComparison | NoData,
     measurement: MeasurementSummary | NoData,
     convergence: PublishedConvergence | NoData,
+    strip_parcels: PackageStripParcels | NoData,
     priority: NetworkPriority | NoData,
     disappearance: PublishedDisappearance | NoData,
     connections: tuple[InventoryConnection, ...] | NoData,
@@ -510,6 +585,7 @@ def build_evidence_package(
         images=images,
         measurement=measurement,
         convergence=convergence,
+        strip_parcels=strip_parcels,
         priority=package_priority(priority) if isinstance(priority, NetworkPriority) else priority,
         disappearance=disappearance,
         connections=connections,
@@ -599,6 +675,7 @@ _STR_NULL = _leaf("str", "null")
 _NUM = _leaf("num", "int")
 _INT = _leaf("int")
 _INT_NULL = _leaf("int", "null")
+_NUM_NULL = _leaf("num", "int", "null")
 _BOOL = _leaf("bool")
 
 _PROVENANCE = _Obj(
@@ -755,6 +832,46 @@ PACKAGE_KEYS: Final[_Schema] = _Obj(
                 }
             )
         ),
+        "parcelas_franja": _Block(
+            _Obj(
+                {
+                    "estado": _STR,
+                    "titulo": _STR,
+                    "coincidencia": _STR,
+                    "piezas": _List(
+                        _Obj(
+                            {
+                                "via": _STR,
+                                "codigo_via": _STR,
+                                "coincidencia": _STR,
+                                "catastro": _Obj(
+                                    {
+                                        "valor": _STR,
+                                        "confianza": _STR_NULL,
+                                        "fraccion_nucleo": _NUM_NULL,
+                                        "motivo": _STR_NULL,
+                                    }
+                                ),
+                                "sigpac": _Obj(
+                                    {
+                                        "valor": _STR,
+                                        "confianza": _STR_NULL,
+                                        "fraccion_agricola": _NUM_NULL,
+                                        "motivo": _STR_NULL,
+                                    }
+                                ),
+                            }
+                        )
+                    ),
+                    "metodo": _STR,
+                    "metodo_catastro": _STR_NULL,
+                    "metodo_sigpac": _STR_NULL,
+                    "procedencia_catastro": _List(_PROVENANCE),
+                    "procedencia_sigpac": _List(_PROVENANCE),
+                    "aviso": _STR,
+                }
+            )
+        ),
         "prioridad": _Block(
             _Obj(
                 {
@@ -790,7 +907,7 @@ PACKAGE_KEYS: Final[_Schema] = _Obj(
         "hojas_renovacion": _Block(_Obj({"estado": _STR})),
     }
 )
-"""Árbol de lista blanca de `paquete@1`. `historia` y `hojas_renovacion` solo admiten
+"""Árbol de lista blanca de `paquete@2`. `historia` y `hojas_renovacion` solo admiten
 «sin datos» en esta versión (su objeto con datos no tiene más clave que `estado`)."""
 
 INDEX_KEYS: Final[_Schema] = _Obj(
@@ -926,7 +1043,7 @@ def package_document_problems(
     document: Mapping[str, object], kind: Literal["paquete", "indice"]
 ) -> tuple[str, ...]:
     """Problemas del documento ya serializado (dict de JSON) frente a la lista blanca de
-    `paquete@1` o `indice_paquetes@1`, y en todas sus cadenas: forma de referencia catastral,
+    `paquete@2` o `indice_paquetes@1`, y en todas sus cadenas: forma de referencia catastral,
     localizador de parcela, DNI/NIE/NIF y palabras vetadas. Cada problema es
     `"<ruta.de.claves>: <motivo>"`, sin repetir nunca el valor. Vacío = el documento vale."""
     schema = PACKAGE_KEYS if kind == "paquete" else INDEX_KEYS
@@ -935,3 +1052,72 @@ def package_document_problems(
     if document.get("esquema") != expected:
         found.append("esquema: no es el esquema esperado")
     return tuple(found)
+
+
+DEPLOYMENT_MAX_FILE_BYTES: Final = 25 * 1024 * 1024
+"""Tope de un fichero de activos de Workers Free (25 MiB; ADR 0078, historia #436)."""
+
+DEPLOYMENT_MAX_FILES: Final = 20_000
+"""Tope de ficheros por versión de Workers Free (ADR 0078, historia #436)."""
+
+INDEX_FILE_NAME: Final = "indice.json"
+
+
+def index_package_problems(
+    index: Mapping[str, object], packages: Mapping[str, Mapping[str, object] | None]
+) -> tuple[str, ...]:
+    """Casa el índice de un municipio con sus paquetes (historia #436, ADR 0078 §6).
+
+    `packages` trae, por nombre de fichero, el documento ya leído de cada fichero del
+    directorio salvo `indice.json` (`None` si no era un JSON legible). Comprueba que cada
+    `fichero` del índice existe, que no sobra ninguno y que `candidate_id`, `municipio` y
+    `candidate_sha256` casan con los del paquete. Cada problema es `"<fichero>: <ruta>:
+    <motivo>"`, sin repetir ningún valor. Vacío = casan."""
+    problems: list[str] = []
+    entries = index.get("candidatos")
+    if not isinstance(entries, list):
+        return (f"{INDEX_FILE_NAME}: candidatos: debe ser una lista",)
+    listed: set[str] = set()
+    for position, entry in enumerate(entries):
+        where = f"{INDEX_FILE_NAME}: candidatos[{position}]"
+        if not isinstance(entry, dict):
+            problems.append(f"{where}: debe ser un objeto")
+            continue
+        name = entry.get("fichero")
+        if not isinstance(name, str):
+            problems.append(f"{where}.fichero: debe ser una cadena")
+            continue
+        if name in listed:
+            problems.append(f"{where}.fichero: repetido en el índice")
+        listed.add(name)
+        if name not in packages:
+            problems.append(f"{where}.fichero: el fichero no existe")
+            continue
+        document = packages[name]
+        if document is None:
+            problems.append(f"{name}: no es un JSON legible")
+            continue
+        if entry.get("candidate_id") != document.get("candidate_id"):
+            problems.append(f"{name}: candidate_id: no casa con el del índice")
+        if name != f"{entry.get('candidate_id')}.json":
+            problems.append(f"{where}.fichero: no corresponde a su candidate_id")
+        if index.get("municipio") != document.get("municipio"):
+            problems.append(f"{name}: municipio: no casa con el del índice")
+        if entry.get("candidate_sha256") != document.get("candidate_sha256"):
+            problems.append(f"{name}: candidate_sha256: no casa con el del índice")
+    problems += [f"{name}: sobra: no está en el índice" for name in sorted(set(packages) - listed)]
+    return tuple(problems)
+
+
+def deployment_limit_problems(sizes: Mapping[str, int]) -> tuple[str, ...]:
+    """Límites de Workers Free sobre `{ruta: bytes}` del directorio de despliegue (CA5)."""
+    problems = [
+        f"{path}: pesa {size} bytes, por encima de {DEPLOYMENT_MAX_FILE_BYTES}"
+        for path, size in sorted(sizes.items())
+        if size > DEPLOYMENT_MAX_FILE_BYTES
+    ]
+    if len(sizes) > DEPLOYMENT_MAX_FILES:
+        problems.append(
+            f"el despliegue tiene {len(sizes)} ficheros, por encima de {DEPLOYMENT_MAX_FILES}"
+        )
+    return tuple(problems)

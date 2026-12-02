@@ -13,6 +13,16 @@ export const AVISOS_ABIERTOS = false;
 // sha256: "<huella>" })`.
 export const AVISOS_TEXTOS_VALIDACION = null;
 
+// Historia #480 (ADR 0095): medición de visitas con GoatCounter. APAGADA hasta que el fundador cree
+// la cuenta y valide los textos de la nota de privacidad. Se enciende solo con una PR que cumpla
+// CA8 (`docs/runbook-medicion.md`).
+export const MEDICION_ACTIVA = false;
+
+// Marca de validación del fundador de `CONFIG.medicion.textos`: `null` hasta que los valide; luego
+// la misma forma que `AVISOS_TEXTOS_VALIDACION` (fecha, enlace al comentario y sha256 de la forma
+// canónica de los textos). Cambiar un texto la invalida.
+export const MEDICION_TEXTOS_VALIDACION = null;
+
 export const CONFIG = Object.freeze({
   // Índice de municipios publicado por `publicar-capas` (#84). Rutas relativas al sitio.
   indice: "datos/indice.json",
@@ -294,6 +304,27 @@ export const CONFIG = Object.freeze({
     }),
   }),
 
+  // Historia #480 (ADR 0095): medición de visitas sin cookies. Detrás de `MEDICION_ACTIVA`
+  // (apagado). Encender exige `endpoint` (el `/count` de la cuenta de GoatCounter, único origen
+  // externo nuevo y solo aquí), `dominio` y la marca `MEDICION_TEXTOS_VALIDACION`; un test lo
+  // comprueba (CA8). `maxEventos`: tope de eventos por carga de página.
+  medicion: Object.freeze({
+    endpoint: null,
+    dominio: "pasocomun.org",
+    maxEventos: 30,
+    // Nota de privacidad del pie: BORRADOR pendiente de validación del fundador (diseño de #480).
+    textos: Object.freeze({
+      resumen: "Privacidad",
+      parrafos: Object.freeze([
+        "Para saber si este mapa le sirve a alguien, contamos las visitas con GoatCounter, un servicio de estadísticas de código abierto que guarda los datos en servidores de la Unión Europea (Finlandia y Alemania).",
+        "Se cuentan, solo en totales: las visitas al mapa; qué municipios, indicios, tramos y vías pecuarias se abren; el sitio web desde el que se llega, sin la dirección completa de la página; y el navegador, el sistema, el idioma y el país aproximado.",
+        "No usamos cookies ni guardamos nada en tu navegador para contar. GoatCounter no guarda tu dirección IP ni la identificación completa de tu navegador; solo las usa unas horas, sin escribirlas en disco, para no contar dos veces la misma visita.",
+        "No se cuenta nada si tu navegador pide no ser rastreado (Global Privacy Control o «Do Not Track»), ni mientras usas el modo recorrer. Tu posición en ese modo nunca sale de tu dispositivo, y los avisos con foto no se cuentan.",
+        "Si bloqueas el contador, el mapa funciona igual.",
+      ]),
+    }),
+  }),
+
   // Historia #408: modo recorrer. Umbrales: valores iniciales, no validados. Los textos no
   // mencionan fincas, propietarios ni cortes. `{n}` son metros; `{nombre}`, el de la vía.
   recorrer: Object.freeze({
@@ -302,6 +333,15 @@ export const CONFIG = Object.freeze({
     precisionBajaM: 50,
     maximumAgeMs: 5000,
     timeoutMs: 20000,
+    // Historia #409: capa que se resalta como franja en modo recorrer y aviso de precisión. El texto es
+    // LITERAL, aprobado por el fundador en la issue #409 (2026-12-01): cambiar una palabra exige una
+    // aprobación nueva (como `CONNECTION_TEXT_VALIDATION`). No menciona fincas, propietarios ni cortes.
+    capaViasId: "vias_pecuarias",
+    avisoPrecision: Object.freeze({
+      texto:
+        "La franja dibujada es la de la cartografía informativa de la Comunidad de Madrid (IDEM): no es un deslinde y puede no coincidir con el terreno. Un desvío aparente puede seguir dentro de la anchura legal de la vía.",
+      validacion: Object.freeze({ fecha: "2026-12-01", comentario: "comentario del fundador en la issue #409" }),
+    }),
     textos: Object.freeze({
       boton: "Recorrer",
       botonActivo: "Dejar de recorrer",
@@ -321,14 +361,38 @@ export const CONFIG = Object.freeze({
     }),
   }),
 
+  // Historia #405: ficha de la vía pecuaria entera (`site/datos/vias.json`, ADR 0083). Valores
+  // iniciales: textos y umbral aprobados por el fundador el 2026-12-01 (`FICHA_VIA_VALIDACION`);
+  // cambiar uno exige un visto bueno nuevo. «{n}» y «{lista}» los pone el controlador.
+  fichaVia: Object.freeze({
+    ruta: "vias.json",
+    metodo: "via_por_cd_vp@1",
+    capaId: "vias_pecuarias",
+    umbralContinuacion: 0.98,
+    validacion: "2026-12-01",
+    textos: Object.freeze({
+      competencia:
+        "Las vías pecuarias son bienes de dominio público de la Comunidad de Madrid. Los caminos municipales dependen del ayuntamiento.",
+      continuacion:
+        "Esta vía continúa fuera de la zona con datos del visor (aquí se muestra el {n} % de su longitud).",
+      longitud: "Longitud total según la IDEM: {n} m (de toda la vía, no solo de la parte visible).",
+      anchura: "Anchura legal: sin dato.",
+      municipios: "Recorre: {lista}.",
+      verEntera: "Ver entera",
+      noDisponible: "La ficha de la vía no está disponible ahora mismo.",
+    }),
+  }),
+
   // Historia #412: GPX de un tramo generado en el navegador (`gpx.js`). Solo las capas de la lista;
   // el aviso del fichero es el de #213 (`GPX_AVISO`) y no se escribe texto nuevo sobre fincas o cortes.
   gpx: Object.freeze({
     capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]),
     textos: Object.freeze({
       boton: "Descargar GPX",
+      botonVia: "Descargar GPX de la vía entera",
       aviso: "Indicios y trazados a verificar sobre el terreno; no son un dictamen ni un deslinde.",
       fallo: "No se ha podido generar el GPX de este tramo.",
+      falloVia: "No se ha podido generar el GPX de la vía entera.",
       vacio: "Este tramo no tiene líneas que descargar.",
     }),
   }),
@@ -342,6 +406,10 @@ export const CONFIG = Object.freeze({
     tituloComparacion: "Imágenes de comparación",
     mostrarTrazo: "Mostrar el trazo sobre las imágenes",
     imagenNoDisponible: "Imagen no disponible",
+    // Historia #457: aviso aprobado por el fundador (INDICIO_IMAGES_WARNING, #456, ADR 0092); el
+    // visor solo pinta el bloque de un indicio si el fichero trae exactamente este texto.
+    avisoImagenesLimitadas:
+      "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; no prueban nada.",
     fichaNoDisponible: "ficha no disponible",
     // Historia #244: marca de revisión de cada tramo (valores cerrados; frases aprobadas por el
     // fundador el 2026-11-29, sin nombres ni fechas). Un test las compara con el dominio.

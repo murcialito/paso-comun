@@ -207,7 +207,7 @@ def test_unidad_sin_dato_anejo_y_fuera_del_ambito() -> None:
             is None
         )
     # Fuera del ámbito un tipo que la tabla cerrada no recoge no bloquea.
-    odd = _piece(trail_type="Colada-Abrevadero", municipality="28132")
+    odd = _piece(trail_type="Tipo-Inventado", municipality="28132")
     assert legal_status_unit(odd, None, False) == no_data
     with pytest.raises(UnknownLivestockTrailTypeError):
         legal_status_unit(replace(odd, trail_municipality_code="28180"), STATUSES, True)

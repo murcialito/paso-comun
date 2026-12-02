@@ -1,0 +1,30 @@
+name: Propuesta de mejora o de fuente
+description: Una idea para el visor o una fuente pública que el proyecto podría usar.
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Esta issue es **pública**: no pongas nombres, direcciones ni nada que identifique a una persona o una finca.
+  - type: dropdown
+    id: tipo
+    attributes:
+      label: Qué propones
+      options:
+        - Una mejora del visor
+        - Una fuente de datos nueva
+        - Otra cosa
+    validations:
+      required: true
+  - type: textarea
+    id: propuesta
+    attributes:
+      label: La propuesta
+      description: Qué cambiaría y a quién ayudaría.
+    validations:
+      required: true
+  - type: textarea
+    id: fuente
+    attributes:
+      label: Si es una fuente, dónde está
+      description: Enlace, quién la publica y bajo qué licencia, si lo sabes. Por ejemplo, el inventario de caminos de un ayuntamiento o un proyecto de deslinde.

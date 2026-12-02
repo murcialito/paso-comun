@@ -77,6 +77,10 @@ function crearMapaDoble() {
       r.quitadas.push(id);
       presentes.delete(id);
     },
+    // Historia #478: el doble guarda la última función de atenuado de cada capa.
+    reestilar(id, atenuar) {
+      r.reestiladas = [...(r.reestiladas ?? []), { id, atenuar }];
+    },
     mostrarCapa(id, visible) {
       r.mostradas.push([id, visible]);
       if (presentes.has(id)) presentes.set(id, visible);
@@ -106,6 +110,14 @@ function crearMapaDoble() {
     },
     resaltarMunicipio(ine) {
       r.resaltados = [...(r.resaltados ?? []), ine];
+    },
+    // Historia #405: la vía entera resaltada.
+    resaltarVia(capaId, ids) {
+      r.vias = [...(r.vias ?? []), [capaId, [...ids]]];
+      return true;
+    },
+    quitarResaltadoVia() {
+      r.viasQuitadas = (r.viasQuitadas ?? 0) + 1;
     },
   };
 }
@@ -301,6 +313,9 @@ function instalarLFalso() {
     setStyle(estilo) {
       this.estilos = [...(this.estilos ?? []), estilo];
       return this;
+    }
+    getBounds() {
+      return { union: (this.datos?.features ?? []).map((f) => f.geometry) };
     }
   }
   globalThis.L = {
@@ -882,6 +897,7 @@ test("unidad: una elección antigua que termina tarde no pisa la más reciente",
     if (ruta.endsWith("indice.json")) return Promise.resolve(INDICE);
     if (ruta.endsWith("cobertura.geojson")) return cargarJsonFixture(ruta); // #185
     if (ruta.includes("vias_pecuarias/")) return cargarJsonFixture(ruta); // global (#406)
+    if (ruta.endsWith("vias.json")) return cargarJsonFixture(ruta); // global (#405)
     return new Promise((resolve, reject) => {
       esperas.push(() => cargarJsonFixture(ruta).then(resolve, reject));
     });
@@ -1404,7 +1420,8 @@ test("H165 CA4: cada capa usa su clave, con halo debajo y línea encima en el mi
   await ctl.iniciar({ municipio: INDICE.municipios[0].ine });
   // Historia #185: antes de las capas, la cobertura dibuja tres GeoJSON (velo, halo y bordes).
   const trazados = reg.geojsons.filter((g) => !String(g.opciones.pane).startsWith("pc-cobertura"));
-  assert.equal(trazados.length, 6, "tres capas, dos dibujos cada una");
+  // Historia #478: las dos capas por zona llevan además una diana invisible (área pulsable).
+  assert.equal(trazados.length, 8, "tres capas, dos dibujos cada una y una diana en las dos de zona");
   // Historia #407: las capas por zona terminan de cargar en cualquier orden; se toman por pane.
   const dePane = (id) => trazados.filter((g) => g.opciones.pane === `pc-capa-${id}`);
   const [viasH, viasL] = dePane("vias_pecuarias");
@@ -2215,11 +2232,12 @@ test("H185 CA3: pulsar un indicio abre su ficha en el panel; cerrarla suelta la 
   assert.equal(vista.ficha, null);
   assert.equal(mapa.r.deselecciones, 1);
   assert.deepEqual(ultima(enlaces), { municipio: A.ine, tramo: null });
-  // Una vía pecuaria abre su ficha corta y no pone tramo en el enlace.
+  // Una vía pecuaria abre su ficha corta (sin `vias.json` en la fixture) y, desde #405, el enlace
+  // lleva el id de su trozo.
   pulsar(mapa, "vias_pecuarias", 0);
   assert.equal(vista.ficha.tipo, "trazado");
   assert.equal(vista.ficha.atribucion, VIAS.atribucion);
-  assert.deepEqual(ultima(enlaces), { municipio: A.ine, tramo: null });
+  assert.deepEqual(ultima(enlaces), { municipio: A.ine, tramo: "via-sintetica-1" });
   // Apagar la capa del trazado abierto cierra su ficha.
   ctl.cambiarCapa("vias_pecuarias", false);
   assert.equal(vista.ficha, null);
@@ -4236,7 +4254,7 @@ test("H407 CA4: lo que sale de pantalla lejos del elegido se libera; el elegido 
   assert.deepEqual(inesDe(dibujada(z.mapa, "camino_actual")), [Z(1), Z(2), Z(3), Z(4)]);
   await z.ctl.cargarZona([0, 0, 1, 1]);
   assert.deepEqual(inesDe(dibujada(z.mapa, "camino_actual")), [Z(1), Z(2)], "M3 y M4 liberados");
-  assert.equal(z.vista.recuentos.camino_actual, 4);
+  assert.equal(z.vista.recuentos.camino_actual, 2, "#478: solo los del elegido");
   z.pedidas.length = 0;
   await z.ctl.cargarZona([4.5, 0, 5.5, 1]); // se había liberado: se pide otra vez
   assert.deepEqual(peticiones(z, "camino_actual"), [rutaZ("camino_actual", 3)]);
@@ -4250,7 +4268,7 @@ test("H407 CA4: el municipio elegido no se quita aunque la vista esté en otro s
   assert.deepEqual(inesDe(dibujada(z.mapa, "camino_actual")), [Z(1), Z(2), Z(3)]);
 });
 
-test("H407 CA5: la ficha de un tramo de un vecino es la de hoy y lleva el municipio de origen; el recuento es el de lo cargado", async () => {
+test("H407 CA5: la ficha de un tramo de un vecino es la de hoy y lleva el municipio de origen; el recuento es el del elegido (#478)", async () => {
   const z = controladorZona();
   await z.ctl.iniciar();
   await z.ctl.elegirMunicipio(Z(1));
@@ -4261,10 +4279,10 @@ test("H407 CA5: la ficha de un tramo de un vecino es la de hoy y lleva el munici
   assert.equal(z.vista.ficha.id, "t2");
   assert.equal(z.vista.ficha.municipio, Z(2));
   assert.equal(z.vista.ficha.ficha.titulo, CAMINO.titulo);
-  assert.equal(z.vista.recuentos.camino_actual, 4);
-  assert.equal(z.vista.recuentos.discrepancias, 2);
+  assert.equal(z.vista.recuentos.camino_actual, 2, "#478: solo los del elegido, no los 4 cargados");
+  assert.equal(z.vista.recuentos.discrepancias, 1);
   await z.ctl.cargarZona([0.5, 0, 5.5, 1]);
-  assert.equal(z.vista.recuentos.camino_actual, 6, "se actualiza al cargar");
+  assert.equal(z.vista.recuentos.camino_actual, 2, "cargar más vecinos no cambia el recuento");
   assert.deepEqual(ultima(z.mapa.r.selecciones), ["camino_actual", `${Z(2)}:t2`], "la ficha abierta sigue marcada");
 });
 
@@ -4423,6 +4441,10 @@ function recorridoDoble({ geo = geolocalizacionDoble(), vias = () => COLECCION_V
     quitadas: 0,
     ponerPosicion: (lonlat, precision, centrar) => mapa.posiciones.push({ lonlat, precision, centrar }),
     quitarPosicion: () => (mapa.quitadas += 1),
+    estilo: [], // historia #409: llamadas a ponerEstiloRecorrer y destacarViaRecorrer
+    destacadas: [],
+    ponerEstiloRecorrer: (capaId) => mapa.estilo.push(capaId),
+    destacarViaRecorrer: (id) => mapa.destacadas.push(id),
   };
   const vista = {
     estado: [],
@@ -4953,6 +4975,35 @@ test("H412 unidad: indicios y tramos usan solo su ficha; capas fuera de la lista
   codigo412(() => generar412({ ...indicio, properties: { ...indicio.properties, confianza: "x" } }, { capaId: "discrepancias" }));
 });
 
+test("H456 CA8: el GPX de un indicio admite imagenes_comparacion y estado_juridico y no los exporta", () => {
+  const base = {
+    type: "Feature",
+    id: "4bb7d47423d242f7",
+    properties: { etiqueta: "Trazado en una fuente y no en otra", texto: "Texto.", aviso: "Esto no es un dictamen.", confianza: "alta", criterio: "c", descripcion_criterio: "d", evidencia: [{ fuente: "idem", url: "https://x.test/?bbox=1" }], tipo: "t" },
+    geometry: LINEA_412,
+  };
+  const bloque = {
+    aviso: "Imágenes limitadas: este indicio no ha sido revisado por una persona.",
+    ventanas: [
+      {
+        ancho_px: 448,
+        alto_px: 448,
+        trazo_px: [[[10.5, 20.5], [30.5, 40.5]]],
+        imagenes: [{ url: "https://www.ign.es/wms/pnoa-historico?LAYERS=AMS_1956-1957", franja: "1956-1957", periodo: "1956-1957", resolucion_m: 0.5, atribucion: "Obra derivada de Orto-AMS MARCA456", texto_alternativo: "Ortofoto de 1956-1957 con el indicio marcado" }],
+        omitidas: [{ franja: "reciente", texto: "sin cobertura de ese vuelo" }],
+      },
+    ],
+    no_disponible: null,
+  };
+  const con = { ...base, properties: { ...base.properties, imagenes_comparacion: bloque, estado_juridico: [{ via: "v", estado: "sin_datos", texto: "MARCA456 estado", actos: [] }] } };
+  const sin = generar412(base, { capaId: "discrepancias" });
+  const conBloque = generar412(con, { capaId: "discrepancias" });
+  assert.equal(conBloque.xml, sin.xml);
+  for (const marca of ["MARCA456", "pnoa-historico", "Imágenes limitadas", "trazo_px"]) {
+    assert.ok(!conBloque.xml.includes(marca), marca);
+  }
+});
+
 // --- Historia #410: aviso de seguridad y respeto del modo recorrer ------------------------
 const avisoMod = await importar("recorrer-aviso.js");
 const { crearAvisoRecorrer, AVISO_RECORRER_TEXTOS, AVISO_RECORRER_ROTULOS, CLAVE_VISTO } = avisoMod;
@@ -5139,4 +5190,1272 @@ test("H410 CA7: solo guarda un booleano «visto», tolera un almacenamiento bloq
     assert.ok(!fuente.includes(prohibido), `recorrer-aviso.js no debe mencionar ${prohibido}`);
   }
   assert.doesNotMatch(fuente, /https?:\/\//);
+});
+
+
+// --- historia #405: ficha de la vía entera ------------------------------------------------
+const FICHA_VIA = CONFIG.fichaVia;
+const { fichaVia, validarVias } = controladorMod;
+const VIAS405 = JSON.parse(await readFile(join(FIXTURES, "..", "vias405.json"), "utf8"));
+const NOMBRES405 = [A, D].map((m) => ({ ine: m.ine, nombre: m.nombre }));
+
+// `vias`: el contenido de vias.json, o "404" / "roto" para que falle la petición.
+function cargadorVias405(vias = VIAS405, peticiones = []) {
+  return async (ruta) => {
+    peticiones.push(ruta);
+    if (ruta.endsWith("vias.json")) {
+      if (vias === "404") throw new Error("HTTP 404 en vias.json");
+      if (vias === "roto") throw new SyntaxError("JSON roto");
+      return vias;
+    }
+    return cargarJsonFixture(ruta);
+  };
+}
+
+async function iniciado405(vias = VIAS405, opciones = {}) {
+  const peticiones = [];
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  const enlaces = [];
+  const ctl = crearControlador({
+    mapa,
+    cargarJson: cargadorVias405(vias, peticiones),
+    vista,
+    config: CONFIG,
+    alCambiarEnlace: (e) => enlaces.push(e),
+  });
+  await ctl.iniciar({ municipio: A.ine, ...opciones });
+  return { mapa, vista, ctl, enlaces, peticiones };
+}
+
+test("H405 CA1: la ficha de un trozo muestra la vía entera: nombre, tipo, municipios y longitud", async () => {
+  const d = await iniciado405();
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  assert.equal(d.vista.ficha.tipo, "via");
+  const via = d.vista.ficha.via;
+  assert.equal(via.nombre, "Cordel sintético de prueba");
+  assert.equal(via.tipo, "Cordel");
+  assert.equal(via.recorre, "Recorre: Municipio sintético A, Municipio sintético D.");
+  assert.equal(via.longitud, "Longitud total según la IDEM: 14.084 m (de toda la vía, no solo de la parte visible).");
+  assert.equal(d.vista.ficha.id, "via-sintetica-1");
+  assert.equal(d.vista.ficha.municipio, A.ine);
+});
+
+test("H405 CA1: con el vias.json publicado, vp-2801301 recorre Aranjuez y Colmenar de Oreja, en orden del índice", async () => {
+  const vias = JSON.parse(await readFile(join(DATOS, "vias.json"), "utf8"));
+  const indice = JSON.parse(await readFile(join(DATOS, "indice.json"), "utf8"));
+  const validas = validarVias(vias, CONFIG);
+  assert.notEqual(validas, null);
+  const via = validas.porTrozo.get("28043|2801301");
+  assert.equal(via.id, "vp-2801301");
+  const ficha = fichaVia(via, indice.municipios, validas.aviso, CONFIG);
+  assert.equal(ficha.recorre, "Recorre: Aranjuez, Colmenar de Oreja.");
+  assert.match(ficha.longitud, /14\.084 m/);
+  assert.equal(ficha.continuacion, null, "parte_en_ambito = 1");
+});
+
+test("H405 CA2: el municipio de una astilla no aparece en la lista", () => {
+  const via = VIAS405.vias[0];
+  assert.ok(via.trozos.some((t) => t.astilla && t.municipio === "99002"));
+  const todos = [A, B, D].map((m) => ({ ine: m.ine, nombre: m.nombre }));
+  const ficha = fichaVia(via, todos, VIAS405.aviso, CONFIG);
+  assert.equal(ficha.recorre, "Recorre: Municipio sintético A, Municipio sintético D.");
+  assert.ok(!ficha.recorre.includes(B.nombre));
+  // Una vía solo con astillas no tiene municipios: no abre ficha de vía.
+  assert.equal(fichaVia({ ...via, municipios: [] }, todos, VIAS405.aviso, CONFIG), null);
+  assert.equal(fichaVia(null, todos, VIAS405.aviso, CONFIG), null);
+  assert.equal(fichaVia({ ...via, municipios: ["00000"] }, todos, VIAS405.aviso, CONFIG), null);
+});
+
+test("H405 CA3: «continúa fuera de la zona con datos» solo por debajo del umbral y con el porcentaje", async () => {
+  const d = await iniciado405();
+  pulsar(d.mapa, "vias_pecuarias", 1); // vía B: parte_en_ambito 0,6
+  assert.equal(d.vista.ficha.tipo, "via");
+  assert.equal(d.vista.ficha.via.continuacion, "Esta vía continúa fuera de la zona con datos del visor (aquí se muestra el 60 % de su longitud).");
+  pulsar(d.mapa, "vias_pecuarias", 0); // vía A: 1
+  assert.equal(d.vista.ficha.via.continuacion, null);
+  const via = VIAS405.vias[0];
+  const con = (parte) => fichaVia({ ...via, parte_en_ambito: parte }, NOMBRES405, "x", CONFIG).continuacion;
+  assert.equal(FICHA_VIA.umbralContinuacion, 0.98);
+  assert.equal(con(0.98), null, "el umbral es exclusivo");
+  assert.match(con(0.9799), /el 97 %/);
+  assert.equal(con(1), null);
+});
+
+test("H405 CA4: anchura «sin dato», competencia y aviso siempre; ningún texto habla de fincas, propietarios ni cortes", async () => {
+  const d = await iniciado405();
+  for (const i of [0, 1]) {
+    pulsar(d.mapa, "vias_pecuarias", i);
+    const via = d.vista.ficha.via;
+    assert.equal(via.anchura, "Anchura legal: sin dato.");
+    assert.equal(via.competencia, "Las vías pecuarias son bienes de dominio público de la Comunidad de Madrid. Los caminos municipales dependen del ayuntamiento.");
+    assert.equal(via.aviso, "cartografía informativa, no deslinde");
+    assert.equal(via.boton, "Ver entera");
+  }
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
+  assert.ok(vetadas.length > 0);
+  const norm = (t) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const todo = norm(JSON.stringify(FICHA_VIA.textos));
+  for (const palabra of [...vetadas, "finca", "propietari", "corte", "cortad", "ilegal"]) {
+    assert.ok(!todo.includes(norm(palabra)), `palabra vetada en los textos: ${palabra}`);
+  }
+  assert.equal(FICHA_VIA.validacion, "2026-12-01");
+});
+
+test("H405 CA5: «Ver entera» resalta y encuadra los trozos no astilla de todos los municipios sin pedir nada más", async () => {
+  const d = await iniciado405();
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  const antes = d.peticiones.length;
+  const elegido = d.ctl.estado.actual;
+  assert.equal(d.ctl.verViaEntera(), true);
+  assert.deepEqual(d.mapa.r.vias, [["vias_pecuarias", ["99001:via-sintetica-1", "99004:via-sintetica-3"]]]);
+  assert.equal(d.ctl.estado.actual, elegido, "el municipio elegido no cambia");
+  assert.equal(d.peticiones.length, antes, "ninguna petición nueva");
+});
+
+test("H405 CA5: mapa.js une las geometrías de los trozos, las pinta como seleccionadas y las quita", () => {
+  const { reg, mapa, m } = mapaReal();
+  const rasgo = (id) => ({ ...feat(lineaDe(SEGMENTO), {}), id });
+  const geo = coleccionDe(rasgo("99001:a"), rasgo("99004:b"), rasgo("99004:c"));
+  dibujar(mapa, reg, "vias_pecuarias", geo, { clave: "viasPecuarias" });
+  const antes = reg.geojsons.length;
+  assert.equal(mapa.resaltarVia("vias_pecuarias", ["99001:a", "99004:b"]), true);
+  const unidas = reg.geojsons[antes];
+  assert.equal(unidas.datos.features.length, 2, "solo los trozos pedidos");
+  assert.ok(m.presentes.has(unidas));
+  assert.equal(m.encuadres.at(-1).union.length, 2, "encuadra la unión");
+  mapa.quitarResaltadoVia();
+  assert.ok(!m.presentes.has(unidas));
+  assert.equal(mapa.resaltarVia("vias_pecuarias", ["99009:no-existe"]), false);
+});
+
+test("H405 CA6: el enlace a un trozo abre su ficha de vía y el enlace escrito lleva el id del trozo", async () => {
+  const d = await iniciado405(VIAS405, { tramo: "via-sintetica-2" });
+  assert.equal(d.vista.ficha.tipo, "via");
+  assert.equal(d.vista.ficha.via.nombre, "Vereda sintética multiparte");
+  assert.deepEqual(d.mapa.r.selecciones.at(-1), ["vias_pecuarias", "99001:via-sintetica-2"]);
+  assert.deepEqual(d.enlaces.at(-1), { municipio: A.ine, tramo: "via-sintetica-2" });
+  assert.ok(!JSON.stringify(d.enlaces).includes("vp-"), "sin ids de vía");
+  // Formato del enlace: los ids de trozo reales valen y los antiguos siguen valiendo.
+  assert.equal(escribirEnlace({ municipio: "28043", tramo: "2801301" }), "?municipio=28043&tramo=2801301");
+  assert.deepEqual(leerEnlace("?municipio=28052&tramo=2805203%2C1"), { municipio: "28052", tramo: "2805203,1" });
+  assert.deepEqual(leerEnlace("?municipio=28043&tramo=280430A"), { municipio: "28043", tramo: "280430A" });
+  assert.deepEqual(leerEnlace("?municipio=28043&tramo=4bb7d47423d242f7"), { municipio: "28043", tramo: "4bb7d47423d242f7" });
+  assert.deepEqual(leerEnlace("?municipio=28043&tramo=<script>"), { municipio: "28043", tramo: null });
+});
+
+test("H405 CA7: sin vias.json válido se abre la ficha del trazado con el aviso, sin excepciones", async () => {
+  for (const vias of ["404", "roto", { ...VIAS405, metodo: "otro@1" }, null, []]) {
+    const d = await iniciado405(vias);
+    assert.doesNotThrow(() => pulsar(d.mapa, "vias_pecuarias", 0));
+    assert.equal(d.vista.ficha.tipo, "trazado");
+    assert.equal(d.vista.ficha.ficha.titulo, VIAS.titulo);
+    assert.equal(d.vista.ficha.ficha.nombre, "Cordel sintético de prueba");
+    assert.equal(d.vista.ficha.nota, "La ficha de la vía no está disponible ahora mismo.");
+    assert.equal(d.ctl.verViaEntera(), false);
+  }
+});
+
+test("H405 CA7: la vista pinta la nota en un párrafo y la ficha de vía con el botón «Ver entera»", () => {
+  const doc = documentoFalso();
+  const vista = crearVista(doc, { ...CONFIG.textos });
+  const clics = [];
+  vista.conectar({ alVerViaEntera: () => clics.push(true) });
+  const ficha = fichaDe(VIAS, { nombre: "X" });
+  vista.abrirFicha({ tipo: "trazado", nombreCapa: "Vía pecuaria", ficha, atribucion: VIAS.atribucion, nota: "aviso de prueba" });
+  const cuerpo = doc.elementos["ficha-cuerpo"].children[0];
+  assert.ok(hijos(cuerpo).some((n) => n.textContent === "aviso de prueba"));
+  const modelo = fichaVia(VIAS405.vias[0], NOMBRES405, VIAS405.aviso, CONFIG);
+  vista.abrirFicha({ tipo: "via", nombreCapa: "Vía pecuaria", ficha, atribucion: VIAS.atribucion, via: modelo });
+  assert.equal(doc.elementos["ficha-titulo"].textContent, "Cordel sintético de prueba");
+  const nodo = doc.elementos["ficha-cuerpo"].children[0];
+  const textos = hijos(nodo).map((n) => n.textContent);
+  for (const esperado of [modelo.recorre, modelo.longitud, modelo.anchura, modelo.competencia, modelo.aviso]) {
+    assert.ok(textos.includes(esperado), esperado);
+  }
+  const boton = hijos(nodo).find((n) => n.tagName === "button" && n.textContent === "Ver entera");
+  assert.ok(boton);
+  assert.match(boton.className, /pc-boton/);
+  boton.disparar("click");
+  assert.deepEqual(clics, [true]);
+});
+
+test("H405 CA8: un trozo que no está en vias.json abre la ficha del trazado sin error ni aviso", async () => {
+  const sinTrozo = { ...VIAS405, vias: VIAS405.vias.filter((v) => v.id !== "vp-sint-b") };
+  const d = await iniciado405(sinTrozo);
+  assert.doesNotThrow(() => pulsar(d.mapa, "vias_pecuarias", 1));
+  assert.equal(d.vista.ficha.tipo, "trazado");
+  assert.equal(d.vista.ficha.nota, undefined);
+  assert.equal(d.ctl.verViaEntera(), false);
+});
+
+test("H405 CA9: al abrir otra ficha o cerrar, se quita el resaltado de la vía anterior", async () => {
+  const d = await iniciado405();
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  d.ctl.verViaEntera();
+  assert.equal(d.mapa.r.viasQuitadas ?? 0, 0);
+  pulsar(d.mapa, "vias_pecuarias", 1);
+  assert.equal(d.mapa.r.viasQuitadas, 1);
+  assert.equal(d.vista.ficha.via.nombre, "Vereda sintética multiparte");
+  d.ctl.verViaEntera();
+  d.ctl.cerrarFicha();
+  assert.equal(d.mapa.r.viasQuitadas, 2);
+  assert.equal(d.vista.ficha, null);
+  // Sin vía resaltada, cerrar no toca el mapa.
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  d.ctl.cerrarFicha();
+  assert.equal(d.mapa.r.viasQuitadas, 2);
+});
+
+test("H405 CA10: los textos salen de config.js y los módulos no los repiten; el HTML no relaja la CSP", () => {
+  for (const nombre of ["controlador.js", "vista.js", "mapa.js"]) {
+    const codigo = readFileSync(join(VISOR_DIR, nombre), "utf8");
+    for (const texto of Object.values(FICHA_VIA.textos)) {
+      assert.ok(!codigo.includes(texto), `${nombre} repite un texto de config.js`);
+    }
+  }
+  assert.doesNotMatch(HTML_VISOR, /unsafe-inline|unsafe-eval/);
+});
+
+// --- Historia #409: modo recorrer — franja resaltada y aviso de precisión -------------------
+const { estiloFranjaRecorrer, RECORRER } = estilosMod;
+const viaC = {
+  type: "Feature",
+  id: "28043:3",
+  properties: { nombre: "Colada del Hueco" },
+  geometry: {
+    type: "MultiPolygon",
+    coordinates: [
+      [caja(-3.39, 40.1, -3.389, 40.101)[0], caja(-3.3897, 40.1003, -3.3893, 40.1007)[0]],
+      caja(-3.388, 40.1, -3.387, 40.101),
+    ],
+  },
+};
+const COLECCION_409 = { type: "FeatureCollection", features: [viaA, viaB, viaC] };
+
+function mapaConVias() {
+  const { reg, mapa, m } = mapaReal();
+  mapa.anadirCapa("vias_pecuarias", COLECCION_409, { clave: "viasPecuarias" });
+  const lineas = reg.geojsons[1].subcapas; // [0] es el halo, [1] la línea
+  const porId = (id) => lineas.find((s) => String(s.feature.id) === id);
+  return { reg, mapa, m, lineas, porId };
+}
+const estiloActual = (sub) => sub.ultimoEstilo;
+
+test("H409 CA1: con el modo activo las vías se dibujan como franja y la más cercana se distingue", () => {
+  const { mapa, lineas, porId } = mapaConVias();
+  const normal = { ...estiloActual(porId("28043:1")) };
+  mapa.ponerEstiloRecorrer("vias_pecuarias");
+  mapa.destacarViaRecorrer("28043:1");
+  const cercana = estiloActual(porId("28043:1"));
+  const general = estiloActual(porId("28043:2"));
+  assert.ok(general.fillOpacity > normal.fillOpacity, "relleno más visible que el normal");
+  assert.ok(general.weight > normal.weight, "borde más grueso que el normal");
+  assert.ok(cercana.weight > general.weight && cercana.fillOpacity > general.fillOpacity);
+  assert.notEqual(cercana.color, general.color);
+  assert.deepEqual(general, estiloFranjaRecorrer(false, "claro", true).linea);
+  assert.deepEqual(cercana, estiloFranjaRecorrer(true, "claro", true).linea);
+  assert.equal(lineas.length, 3);
+  for (const tema of ["claro", "oscuro"]) assert.ok(RECORRER[tema].cercana.weight > RECORRER[tema].general.weight);
+});
+
+test("H409 CA2: al cambiar de vía más cercana el resalte pasa a la nueva; lejos, ninguna", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  assert.deepEqual(d.mapa.estilo, ["vias_pecuarias"]);
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0)); // junto a la A
+  assert.equal(d.mapa.destacadas.at(-1), "28043:1");
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(150), LAT0)); // junto a la B
+  assert.equal(d.mapa.destacadas.at(-1), "28043:2");
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(900), LAT0)); // lejos (> 100 m)
+  assert.equal(d.mapa.destacadas.at(-1), null);
+  d.geo.ok(posicion(-3.0, 40.1)); // fuera del ámbito
+  assert.equal(d.mapa.destacadas.at(-1), null);
+
+  const { mapa, porId } = mapaConVias();
+  mapa.ponerEstiloRecorrer("vias_pecuarias");
+  mapa.destacarViaRecorrer("28043:1");
+  mapa.destacarViaRecorrer("28043:2");
+  assert.deepEqual(estiloActual(porId("28043:1")), estiloFranjaRecorrer(false, "claro", true).linea);
+  assert.deepEqual(estiloActual(porId("28043:2")), estiloFranjaRecorrer(true, "claro", true).linea);
+  mapa.destacarViaRecorrer(null);
+  assert.deepEqual(estiloActual(porId("28043:2")), estiloFranjaRecorrer(false, "claro", true).linea);
+});
+
+test("H409 CA3: «Dejar de recorrer» o un permiso denegado devuelven todo al estilo normal", () => {
+  const { mapa, lineas } = mapaConVias();
+  const normales = lineas.map((s) => ({ ...estiloActual(s) }));
+  mapa.ponerEstiloRecorrer("vias_pecuarias");
+  mapa.destacarViaRecorrer("28043:2");
+  mapa.ponerEstiloRecorrer(null);
+  assert.deepEqual(lineas.map(estiloActual), normales);
+  mapa.destacarViaRecorrer("28043:1"); // sin modo activo no pinta nada
+  assert.deepEqual(lineas.map(estiloActual), normales);
+
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.r.alternar();
+  assert.equal(d.mapa.estilo.at(-1), null);
+  const e = recorridoDoble();
+  e.r.alternar();
+  e.geo.error({ code: 1 });
+  assert.equal(e.mapa.estilo.at(-1), null);
+  assert.equal(e.r.estaActivo(), false);
+});
+
+test("H409 CA4: el aviso de precisión está siempre en el panel, fijo y sin aria-live insistente", () => {
+  const texto = CONFIG.recorrer.avisoPrecision.texto;
+  assert.equal(
+    texto,
+    "La franja dibujada es la de la cartografía informativa de la Comunidad de Madrid (IDEM): no es un deslinde y puede no coincidir con el terreno. Un desvío aparente puede seguir dentro de la anchura legal de la vía.",
+  );
+  const p = HTML_VISOR.match(/<p[^>]*id="recorrer-precision"[^>]*>/)?.[0];
+  assert.ok(p, "existe el párrafo del aviso");
+  assert.match(p, /aria-live="off"/);
+  const tarjeta = HTML_VISOR.slice(HTML_VISOR.indexOf("pc-recorrer__tarjeta"));
+  assert.ok(tarjeta.indexOf("recorrer-precision") < tarjeta.indexOf("</div>"), "dentro de la tarjeta");
+  const app = readFileSync(join(SITE_DIR, "app.js"), "utf8");
+  assert.match(app, /recorrer-precision"\)\.textContent = CONFIG\.recorrer\.avisoPrecision\.texto/);
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0));
+  assert.ok(d.vista.mensajes.every((t) => !t.includes("deslinde")), "no pasa por el mensaje que cambia");
+});
+
+test("H409 CA5: el texto no lleva palabras vetadas ni «denuncia» y trae su visto bueno", () => {
+  const { texto, validacion } = CONFIG.recorrer.avisoPrecision;
+  assert.equal(validacion.fecha, "2026-12-01");
+  assert.ok(validacion.comentario.includes("#409"));
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
+  assert.ok(vetadas.length > 0);
+  const norm = (t) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  for (const palabra of [...vetadas, "denuncia", "finca", "propietari", "corte", "cortad"]) {
+    assert.ok(!norm(texto).includes(norm(palabra)), `palabra vetada: ${palabra}`);
+  }
+});
+
+test("H409 CA6: ninguna cifra de anchura legal y el resalte no depende de la anchura", () => {
+  const d = recorridoDoble();
+  d.r.alternar();
+  d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0));
+  d.geo.ok(posicion(VIA_A_ESTE - dLon(5), LAT0));
+  assert.ok(d.vista.mensajes.every((t) => !/anchura/i.test(t)));
+  const texto = CONFIG.recorrer.avisoPrecision.texto;
+  assert.equal(texto.match(/\d+\s*m\b/g), null, "el aviso no cita metros");
+  assert.equal(texto.match(/anchura/gi).length, 1, "solo la palabra del texto aprobado");
+  const { mapa, porId } = mapaConVias();
+  mapa.ponerEstiloRecorrer("vias_pecuarias");
+  mapa.destacarViaRecorrer("28043:3");
+  assert.ok(estiloActual(porId("28043:3")).weight > 0, "las features no traen anchura y se resaltan igual");
+});
+
+test("H409 CA7: el resalte y el aviso no usan red, almacenamiento, cookies ni el enlace", () => {
+  const llamadas = [];
+  const espia = (n) => (...args) => llamadas.push([n, args]);
+  const guardados = {};
+  const poner = (nombre, valor) => {
+    guardados[nombre] = Object.getOwnPropertyDescriptor(globalThis, nombre);
+    Object.defineProperty(globalThis, nombre, { value: valor, configurable: true, writable: true });
+  };
+  const { mapa } = mapaConVias();
+  const d = recorridoDoble();
+  poner("fetch", espia("fetch"));
+  poner("XMLHttpRequest", function XHR() {
+    llamadas.push(["XMLHttpRequest"]);
+  });
+  poner("localStorage", new Proxy({}, { get: (_, p) => espia(`localStorage.${String(p)}`), set: () => (llamadas.push(["ls.set"]), true) }));
+  poner("history", { pushState: espia("pushState"), replaceState: espia("replaceState") });
+  try {
+    const r = crearRecorrido({ geolocalizacion: d.geo, vias: () => COLECCION_409, municipios: () => MUNICIPIOS_R, mapa, vista: d.vista, config: RC });
+    r.alternar();
+    d.geo.ok(posicion(VIA_A_ESTE + dLon(15), LAT0));
+    r.alternar();
+  } finally {
+    for (const [n, desc] of Object.entries(guardados)) {
+      if (desc) Object.defineProperty(globalThis, n, desc);
+      else delete globalThis[n];
+    }
+  }
+  assert.deepEqual(llamadas, []);
+  const codigo = readFileSync(join(SITE_DIR, "estilos-capas.js"), "utf8");
+  assert.ok(!/fetch|localStorage|cookie|history/.test(codigo));
+});
+
+test("H409 CA8: MultiPolygon y huecos se resaltan enteros con relleno evenodd; la vía más cercana es la de #408", () => {
+  const { mapa, porId } = mapaConVias();
+  mapa.ponerEstiloRecorrer("vias_pecuarias");
+  mapa.destacarViaRecorrer("28043:3");
+  const e = estiloActual(porId("28043:3"));
+  assert.equal(e.fillRule, "evenodd");
+  assert.equal(e.fill, true);
+  assert.equal(porId("28043:3").feature.geometry.coordinates.length, 2, "la geometría no se toca");
+  const enHueco = [-3.3895, 40.1005];
+  const via = distanciaAVias(enHueco, COLECCION_409);
+  assert.equal(via.id, "28043:3");
+  assert.equal(via.dentro, false);
+  const d = recorridoDoble({ vias: () => COLECCION_409 });
+  d.r.alternar();
+  d.geo.ok(posicion(enHueco[0], enHueco[1]));
+  assert.equal(d.mapa.destacadas.at(-1), via.id);
+});
+
+test("H409 CA9: la CSP del index.html no se relaja", () => {
+  assert.doesNotMatch(HTML_VISOR, /unsafe-inline|unsafe-eval/);
+});
+
+test("H409 CA10: contraste del borde con su halo y sin animaciones nuevas", () => {
+  const luz = (hex) => {
+    const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const contraste = (a, b) => (Math.max(luz(a), luz(b)) + 0.05) / (Math.min(luz(a), luz(b)) + 0.05);
+  for (const tema of ["claro", "oscuro"]) {
+    for (const destacada of [false, true]) {
+      const { halo, linea } = estiloFranjaRecorrer(destacada, tema, true);
+      assert.ok(contraste(linea.color, halo.color) >= 3, `${tema} ${destacada}`);
+    }
+  }
+  const css = readFileSync(join(SITE_DIR, "estilo.css"), "utf8");
+  const i = css.indexOf(".pc-recorrer__precision");
+  assert.doesNotMatch(css.slice(i, i + 80), /animation|transition/);
+});
+
+// --- Historia #413: GPX de la vía pecuaria entera --------------------------------------------
+const { crearGpxVia } = gpxMod;
+const PROC_413 = { ...PROC_412, atribucion: "CC BY 4.0 Comunidad de Madrid" };
+const PROC_413_D = { ...PROC_412, fuente: "idem-d", atribucion: ["Otra atribución"] };
+const anilloDe = (x, y) => ({ type: "Polygon", coordinates: [[[x, y], [x + 0.001, y], [x + 0.001, y + 0.001], [x, y]]] });
+const trozo413 = (id, geometry, propiedades = {}) => ({
+  type: "Feature",
+  id,
+  properties: { nombre: "Cordel", tipo: "Cordel", fecha_dato: null, procedencia: { fuente: "idem" }, ...propiedades },
+  geometry,
+});
+const VIA_413 = { id: "vp-sint-a", nombre: 'Cordel <sintético> & "prueba"' };
+const trozos413 = () => [
+  { municipio: "99001", feature: trozo413("99001:via-sintetica-1", anilloDe(-3.4, 40.08)) },
+  { municipio: "99004", feature: trozo413("99004:via-sintetica-3", anilloDe(-3.3, 40.06)) },
+];
+const procs413 = () => new Map([["99001", PROC_413], ["99004", PROC_413_D]]);
+const generar413 = (extra = {}) =>
+  crearGpxVia({ via: VIA_413, trozos: trozos413(), procedencias: procs413(), continuacion: null, fecha: FECHA_412, ...extra });
+
+async function iniciado413({ procedencias = {}, vias = VIAS405 } = {}) {
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  vista.viaVisible = false;
+  vista.ponerGpx = () => {};
+  vista.ponerGpxVia = (v) => {
+    vista.viaVisible = v;
+  };
+  const pedidas = [];
+  const entregas = [];
+  const cargarJson = async (ruta) => {
+    pedidas.push(ruta);
+    const m = ruta.match(/vias_pecuarias\/(\d+)\.geojson\.procedencia\.json$/);
+    if (m) {
+      const p = procedencias[m[1]];
+      if (p === undefined) return PROC_413;
+      if (p === "404") throw new Error("HTTP 404");
+      return p;
+    }
+    if (ruta.endsWith("vias.json")) return vias;
+    return cargarJsonFixture(ruta);
+  };
+  const ctl = crearControlador({
+    mapa,
+    cargarJson,
+    vista,
+    config: CONFIG,
+    gpx: { crear: crearGpx, crearVia: crearGpxVia, procedenciaUtil, hoy: () => FECHA_412, entregar: (n, x) => entregas.push({ n, x }) },
+  });
+  await ctl.iniciar({ municipio: A.ine });
+  return { mapa, vista, ctl, pedidas, entregas };
+}
+
+test("H413 CA1: una sola trk con el nombre de la vía y un trkseg por anillo, en orden y sin tocar las coordenadas", async () => {
+  const { xml, nombre } = generar413();
+  assert.equal((xml.match(/<trk>/g) ?? []).length, 1);
+  assert.equal((xml.match(/<trkseg>/g) ?? []).length, 2);
+  assert.ok(xml.includes("<name>Cordel &lt;sintético&gt; &amp; &quot;prueba&quot;</name>"));
+  assert.ok(xml.indexOf('lat="40.080000" lon="-3.400000"') < xml.indexOf('lat="40.060000" lon="-3.300000"'));
+  assert.equal(nombre, "paso-comun_vias_pecuarias_via_vp-sint-a.gpx");
+  assert.equal(((generar413({ trozos: [trozos413()[0]] }).xml).match(/<trkpt /g) ?? []).length, 4, "sin añadir ni quitar puntos");
+  // En el controlador: sin peticiones al pulsar y un solo fichero.
+  const d = await iniciado413();
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  await asentar412();
+  assert.equal(d.vista.viaVisible, true);
+  const antes = d.pedidas.length;
+  assert.equal(d.ctl.descargarGpxVia(), true);
+  assert.equal(d.pedidas.length, antes);
+  assert.equal(d.entregas.length, 1);
+  const x = d.entregas[0].x;
+  assert.match(x, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<gpx version="1.1" /);
+  assert.equal((x.match(/<trk>/g) ?? []).length, 1);
+  assert.ok(x.includes("<name>Cordel sintético de prueba</name>"));
+  assert.equal(d.entregas[0].n, "paso-comun_vias_pecuarias_via_vp-sint-a.gpx");
+});
+
+test("H413 CA1: el orden es el de via.municipios y, dentro de cada municipio, por id", async () => {
+  const via = { ...VIAS405.vias[0], municipios: ["99004", "99001"], trozos: [
+    { astilla: false, id: "via-sintetica-1", municipio: "99001" },
+    { astilla: false, id: "via-sintetica-3", municipio: "99004" },
+    { astilla: true, id: "via-sintetica-9", municipio: "99002" },
+  ] };
+  const d = await iniciado413({ vias: { ...VIAS405, vias: [via, VIAS405.vias[1]] } });
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  await asentar412();
+  assert.equal(d.ctl.descargarGpxVia(), true);
+  const geoms = d.ctl.estado.datos.vias_pecuarias.features;
+  const primero = geoms.find((f) => String(f.id) === "99004:via-sintetica-3").geometry.coordinates[0][0];
+  const segundo = geoms.find((f) => String(f.id) === "99001:via-sintetica-1").geometry.coordinates[0][0];
+  const x = d.entregas[0].x;
+  const pos = (p) => x.indexOf(`lat="${p[1].toFixed(6)}" lon="${p[0].toFixed(6)}"`);
+  assert.ok(pos(primero) >= 0 && pos(segundo) >= 0);
+  assert.ok(pos(primero) < pos(segundo), "99004 antes que 99001, como via.municipios");
+});
+
+test("H413 CA2: aviso, fecha y, por municipio, fuente, licencia y atribución sin repetir líneas idénticas", async () => {
+  const { xml } = generar413();
+  const meta = xml.slice(xml.indexOf("<metadata>"), xml.indexOf("</metadata>"));
+  const trk = xml.slice(xml.indexOf("<trk>"));
+  assert.ok(meta.includes(gpxMod.GPX_AVISO));
+  assert.ok(trk.includes(gpxMod.GPX_AVISO));
+  assert.ok(meta.includes("Generado el 2026-11-30") && meta.includes("<time>2026-11-30T00:00:00Z</time>"));
+  assert.ok(meta.includes("fuente idem;"));
+  assert.ok(meta.includes("fuente idem-d;"));
+  const igual = generar413({ procedencias: new Map([["99001", PROC_413], ["99004", PROC_413]]) }).xml;
+  const metaIgual = igual.slice(igual.indexOf("<metadata>"), igual.indexOf("</metadata>"));
+  assert.equal(metaIgual.split("fuente idem;").length - 1, 1, "línea idéntica una sola vez");
+  for (const mala of [null, { ...PROC_413, redistribucion: "solo_uso_interno" }]) {
+    const e = codigo412(() => generar413({ procedencias: new Map([["99001", PROC_413], ["99004", mala]]) }));
+    assert.equal(e.codigo, "procedencia");
+  }
+  for (const procedencias of [{ 99004: "404" }, { 99004: { ...PROC_413, redistribucion: "solo_uso_interno" } }, { 99004: { fuente: "x" } }]) {
+    const d = await iniciado413({ procedencias });
+    pulsar(d.mapa, "vias_pecuarias", 0);
+    await asentar412();
+    assert.equal(d.vista.viaVisible, false);
+  }
+});
+
+test("H413 CA3: por debajo del umbral, la descripción de la trk lleva el texto de continuación con el porcentaje", async () => {
+  const d = await iniciado413();
+  pulsar(d.mapa, "vias_pecuarias", 1); // vía B: parte_en_ambito 0,6
+  await asentar412();
+  assert.equal(d.ctl.descargarGpxVia(), true);
+  const texto = "Esta vía continúa fuera de la zona con datos del visor (aquí se muestra el 60 % de su longitud).";
+  assert.ok(d.entregas[0].x.slice(d.entregas[0].x.indexOf("<trk>")).includes(texto));
+  assert.equal(d.vista.ficha.via.continuacion, texto, "la ficha lo sigue mostrando");
+  pulsar(d.mapa, "vias_pecuarias", 0); // vía A: cabe entera
+  await asentar412();
+  assert.equal(d.ctl.descargarGpxVia(), true);
+  assert.ok(!d.entregas[1].x.includes("continúa fuera"));
+  assert.ok(!generar413().xml.includes("continúa fuera"));
+});
+
+test("H413 CA4: lista blanca, titularidad, nombre seguro, XML escapado y misma salida byte a byte", () => {
+  const malos = [{ secreto_xyz: "valor-raro" }, { titular: "valor-raro" }, { nombre: "Ref 12345A12345678" }];
+  for (const extra of malos) {
+    const t = trozos413();
+    t[1].feature.properties = { ...t[1].feature.properties, ...extra };
+    const e = codigo412(() => generar413({ trozos: t }));
+    assert.ok(["propiedad", "titularidad"].includes(e.codigo));
+    assert.ok(!e.message.includes("raro") && !e.message.includes("12345"));
+  }
+  const raro = crearGpxVia({ via: { id: "../a b/<x>", nombre: "N" }, trozos: trozos413(), procedencias: procs413(), fecha: FECHA_412 });
+  assert.equal(raro.nombre, "paso-comun_vias_pecuarias_via_a-b-x.gpx");
+  assert.match(raro.nombre, /^paso-comun_vias_pecuarias_via_[A-Za-z0-9_-]+\.gpx$/);
+  assert.ok(!generar413().xml.includes("<sintético>"));
+  assert.equal(generar413().xml, generar413().xml);
+  assert.notEqual(generar413({ fecha: "2026-12-01" }).xml, generar413().xml);
+  codigo412(() => generar413({ fecha: "30/11/2026" }));
+  const codigoGpx = readFileSync(join(VISOR_DIR, "gpx.js"), "utf8");
+  assert.doesNotMatch(codigoGpx, /\bfetch\s*\(|\bDate\b|XMLHttpRequest|\bdocument\b/);
+});
+
+test("H413 CA5: sin un trozo cargado o con geometría no válida no se entrega un fichero parcial", async () => {
+  const d = await iniciado413();
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  await asentar412();
+  const datos = d.ctl.estado.datos.vias_pecuarias;
+  const quitado = datos.features.find((f) => String(f.id) === "99004:via-sintetica-3");
+  datos.features = datos.features.filter((f) => f !== quitado);
+  assert.equal(d.ctl.descargarGpxVia(), false);
+  assert.equal(d.entregas.length, 0);
+  assert.equal(d.vista.mensaje, CONFIG.gpx.textos.falloVia);
+  datos.features.push({ ...quitado, geometry: { type: "Polygon", coordinates: [[[500, 0], [1, 1]]] } });
+  assert.equal(d.ctl.descargarGpxVia(), false);
+  assert.equal(d.entregas.length, 0);
+  assert.equal(codigo412(() => generar413({ trozos: [{ municipio: "99001", feature: trozo413("x", null) }] })).codigo, "vacia");
+});
+
+test("H413 CA6: dos botones distintos en la ficha de vía y solo uno en la del trazado", () => {
+  const textos = { ...CONFIG.textos, gpxBoton: CONFIG.gpx.textos.boton, gpxBotonVia: CONFIG.gpx.textos.botonVia, gpxAviso: CONFIG.gpx.textos.aviso };
+  const abrir = (tipo) => {
+    const doc = documentoFalso();
+    const vista = crearVista(doc, textos);
+    const pulsaciones = [];
+    vista.conectar({ alDescargarGpx: () => pulsaciones.push("tramo"), alDescargarGpxVia: () => pulsaciones.push("via") });
+    const ficha = fichaDe(VIAS, { nombre: "X" });
+    const base = { tipo, nombreCapa: "Vía pecuaria", ficha, atribucion: VIAS.atribucion };
+    vista.abrirFicha(tipo === "via" ? { ...base, via: fichaVia(VIAS405.vias[0], NOMBRES405, VIAS405.aviso, CONFIG) } : base);
+    const bloque = hijos(doc.elementos["ficha-cuerpo"]).find((n) => n.className === "pc-ficha__gpx");
+    return { vista, bloque, pulsaciones };
+  };
+  const conVia = abrir("via");
+  const botones = conVia.bloque.children.filter((n) => n.tagName === "button");
+  assert.deepEqual(botones.map((b) => b.textContent), ["Descargar GPX", "Descargar GPX de la vía entera"]);
+  assert.equal(botones[1].getAttribute("hidden"), "", "oculto hasta que el controlador lo muestra");
+  conVia.vista.ponerGpxVia(true);
+  assert.equal(botones[1].getAttribute("hidden"), null);
+  botones[1].disparar("click");
+  botones[0].disparar("click");
+  assert.deepEqual(conVia.pulsaciones, ["via", "tramo"]);
+  const sinVia = abrir("trazado");
+  assert.deepEqual(sinVia.bloque.children.filter((n) => n.tagName === "button").map((b) => b.textContent), ["Descargar GPX"]);
+  assert.doesNotThrow(() => sinVia.vista.ponerGpxVia(true));
+});
+
+test("H413 CA6: sin vias.json la ficha es la del trazado y no ofrece la vía entera", async () => {
+  const d = await iniciado413({ vias: null });
+  pulsar(d.mapa, "vias_pecuarias", 0);
+  await asentar412();
+  assert.equal(d.vista.ficha.tipo, "trazado");
+  assert.equal(d.vista.viaVisible, false);
+  assert.equal(d.ctl.descargarGpxVia(), false);
+  assert.equal(d.entregas.length, 0);
+});
+
+test("H413 CA7: el rótulo sale de config.js y el tramo y la vía comparten validaciones", () => {
+  assert.equal(CONFIG.gpx.textos.botonVia, "Descargar GPX de la vía entera");
+  const codigoGpx = readFileSync(join(VISOR_DIR, "gpx.js"), "utf8");
+  assert.equal((codigoGpx.match(/hayTitularidad\(propiedades\)/g) ?? []).length, 1, "una sola comprobación de titularidad");
+  assert.ok(!readFileSync(join(VISOR_DIR, "vista.js"), "utf8").includes("Descargar GPX de la vía entera"));
+});
+
+// --- Historia #457: «antes y ahora» en la ficha del indicio (nombres «H457 CA<n>:») ----------
+
+const AVISO_457 =
+  "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; no prueban nada.";
+const IMG_457 = (franja, periodo) => ({
+  url: `https://www.ign.es/wms/pnoa-historico?layers=${franja}&request=GetMap`,
+  franja,
+  periodo,
+  resolucion_m: 1.0,
+  atribucion: `Obra derivada de Vuelo ${periodo} CC-BY 4.0 scne.es`,
+  texto_alternativo: `Ortofoto de ${periodo} con el indicio marcado`,
+});
+const BLOQUE_457 = () => ({
+  aviso: AVISO_457,
+  ventanas: [
+    {
+      ancho_px: 640,
+      alto_px: 640,
+      trazo_px: [[[120.0, 320.0], [520.0, 320.0]]],
+      imagenes: [IMG_457("1956-1957", "1956-1957"), IMG_457("reciente", "2023")],
+      omitidas: [],
+    },
+  ],
+  no_disponible: null,
+});
+
+async function fichaIndicio457(bloque) {
+  const props = { ...propsIndicio() };
+  if (bloque !== undefined) props.imagenes_comparacion = bloque;
+  const col = coleccion(props);
+  col.properties = { ...(col.properties ?? {}), comparacion: copia(NOTAS) };
+  const { cargar } = cargadorIndicios(col);
+  const mapa = crearMapaDoble();
+  const doc = documentoFalso();
+  const vista = crearVista(doc, CONFIG.textos);
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  await ctl.iniciar({ municipio: INDICE.municipios[0].ine });
+  const dibujada = mapa.r.anadidas.find((a) => a.id === "discrepancias");
+  dibujada.opciones.alPulsar(props, "0123456789abcdef");
+  return doc.elementos["ficha-cuerpo"];
+}
+
+test("H457 CA1: la ficha del indicio con bloque muestra las dos épocas, el trazo, el año y la atribución", async () => {
+  const ficha = await fichaIndicio457(BLOQUE_457());
+  const imgs = porTag(ficha, "img");
+  assert.equal(imgs.length, 2);
+  const svgs = porTag(ficha, "svg").filter((n) => n.atributos?.class === "pc-comparacion__trazo");
+  assert.equal(svgs.length, 2);
+  const texto = ficha.textContent;
+  assert.ok(texto.includes(CONFIG.textos.tituloComparacion));
+  for (const p of ["1956-1957", "2023"]) {
+    assert.ok(texto.includes(`Obra derivada de Vuelo ${p} CC-BY 4.0 scne.es`));
+  }
+  assert.ok(texto.indexOf("Vuelo 1956-1957") < texto.indexOf("Vuelo 2023"));
+  for (const i of imgs) assert.ok(i.atributos.alt.startsWith("Ortofoto de"));
+});
+
+test("H457 CA2: el aviso literal aprobado va fuera de cualquier desplegable, junto a las imágenes", async () => {
+  const ficha = await fichaIndicio457(BLOQUE_457());
+  const avisos = hijos(ficha).filter((n) => String(n.className).includes("pc-comparacion__aviso"));
+  assert.equal(avisos.length, 1);
+  assert.equal(avisos[0].textContent, AVISO_457);
+  assert.equal(CONFIG.textos.avisoImagenesLimitadas, AVISO_457);
+  const dentro = hijos(ficha).filter((n) => n.tagName === "details" && hijos(n).includes(avisos[0]));
+  assert.equal(dentro.length, 0, "no está dentro de un <details>");
+});
+
+test("H457 CA3: una época omitida se declara en la ficha, no deja un hueco", async () => {
+  const b = BLOQUE_457();
+  b.ventanas[0].imagenes = [b.ventanas[0].imagenes[1]];
+  b.ventanas[0].omitidas = [{ franja: "1956-1957", texto: "Sin cobertura de ese vuelo." }];
+  const ficha = await fichaIndicio457(b);
+  assert.equal(porTag(ficha, "img").length, 1);
+  assert.ok(ficha.textContent.includes("1956-1957: Sin cobertura de ese vuelo."));
+});
+
+test("H457 CA4: sin bloque, o con uno que no valida, no hay sección ni error ni se pinta nada fuera de la lista blanca", async () => {
+  const base = (await fichaIndicio457(undefined)).textContent;
+  assert.ok(!base.includes(CONFIG.textos.tituloComparacion));
+  const malos = [null, {}, "x", [], BLOQUE_457().ventanas];
+  const mutar = (f) => {
+    const b = BLOQUE_457();
+    f(b);
+    malos.push(b);
+  };
+  mutar((b) => { b.aviso = "otro texto"; });
+  mutar((b) => { b.ventanas = []; });
+  mutar((b) => { b.ventanas[0].imagenes[0].url = "https://ejemplo.org/x.png"; });
+  mutar((b) => { b.ventanas[0].imagenes[0].url = "javascript:alert(1)"; });
+  mutar((b) => { b.ventanas[0].imagenes[1].atribucion = "Cualquier cosa"; });
+  mutar((b) => { b.ventanas[0].imagenes[0].franja = "1975"; });
+  for (const m of malos) {
+    const ficha = await fichaIndicio457(m);
+    assert.equal(ficha.textContent, base);
+    assert.equal(porTag(ficha, "img").length, 0);
+  }
+});
+
+test("H457 CA5: la ficha de un tramo a verificar sigue igual: sin aviso de imágenes limitadas", async () => {
+  const ficha = await fichaPulsada(PUBLICADO_IMG, copia(CON_IMG));
+  assert.equal(porTag(ficha, "img").length, 2);
+  assert.ok(!ficha.textContent.includes("Imágenes limitadas"));
+  // Un tramo no admite el bloque de indicio (objeto) en lugar de su lista de ventanas.
+  const p = { ...copia(SIN_IMG), imagenes_comparacion: BLOQUE_457() };
+  assert.equal(porTag(await fichaPulsada(PUBLICADO_IMG, p), "img").length, 0);
+});
+
+test("H457 CA6: el texto nuevo no lleva palabras vetadas ni referencias catastrales", async () => {
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
+  const ficha = await fichaIndicio457(BLOQUE_457());
+  for (const t of [ficha.textContent, CONFIG.textos.avisoImagenesLimitadas]) {
+    assert.ok(!REFCAT.test(t), t);
+    for (const palabra of vetadas) assert.ok(!t.toLowerCase().includes(palabra), `${palabra}: ${t}`);
+  }
+});
+
+// --- Historia #478: camino actual e indicios de los municipios vecinos, atenuados ---------------
+const { ATENUADO } = estilosMod;
+const CLAVES_ZONA_478 = ["caminoActual", "indicioBaja", "indicioMedia", "indicioAlta"];
+
+test("H478 CA1: el estilo atenuado es más fino y más translúcido en línea y halo; sin la marca, igual que hoy", () => {
+  for (const t of TEMAS) {
+    for (const clave of CLAVES) {
+      assert.deepEqual(plano(estilo(clave, "normal", t, false)), plano(ESTILOS[t][clave].normal), `${clave} ${t}: sin marca no cambia`);
+      const n = estilo(clave, "normal", t);
+      const a = estilo(clave, "normal", t, true);
+      assert.ok(a.linea.weight < n.linea.weight && a.linea.opacity < n.linea.opacity, `${clave} ${t} línea`);
+      assert.ok(a.halo.weight < n.halo.weight && a.halo.opacity < n.halo.opacity, `${clave} ${t} halo`);
+      assert.ok(a.halo.weight > a.linea.weight, "el halo sigue rodeando la línea");
+      assert.equal(a.linea.color, n.linea.color);
+      assert.equal(a.linea.dashArray, n.linea.dashArray);
+    }
+  }
+  assert.ok(Object.isFrozen(ATENUADO.claro) && Object.isFrozen(ATENUADO.oscuro));
+});
+
+test("H478 CA2: los indicios atenuados conservan su diferencia de confianza por patrón y grosor", () => {
+  for (const t of TEMAS) {
+    const [b, m, a] = ["indicioBaja", "indicioMedia", "indicioAlta"].map((c) => estilo(c, "normal", t, true));
+    assert.ok(b.linea.weight < m.linea.weight && m.linea.weight < a.linea.weight, t);
+    assert.equal(new Set([b, m, a].map((e) => e.linea.dashArray)).size, 3, "tres patrones distintos");
+    assert.notEqual(estilo("caminoActual", "normal", t, true).linea.dashArray, b.linea.dashArray);
+  }
+});
+
+test("H478 CA4: hover y seleccionado no se atenúan (la ficha abierta se ve como siempre)", () => {
+  for (const t of TEMAS) {
+    for (const clave of CLAVES_ZONA_478) {
+      for (const e of ["hover", "seleccionado"]) {
+        assert.deepEqual(plano(estilo(clave, e, t, true)), plano(estilo(clave, e, t)), `${clave} ${e} ${t}`);
+      }
+    }
+  }
+});
+
+test("H478 CA5: el atenuado sigue siendo visible (opacidad mínima) y distinto del normal en los dos temas", () => {
+  for (const t of TEMAS) {
+    for (const clave of CLAVES_ZONA_478) {
+      const a = estilo(clave, "normal", t, true);
+      assert.ok(a.linea.opacity >= 0.4, `${clave} ${t}`);
+      assert.ok(a.linea.weight >= 1.5, `${clave} ${t}`);
+      assert.ok(estilo(clave, "normal", t).linea.opacity - a.linea.opacity >= 0.2, "diferencia perceptible");
+    }
+  }
+});
+
+test("H478 CA10: el estilo atenuado es idéntico en el espejo del sistema de diseño", async () => {
+  const original = await cargarOriginalDiseno();
+  for (const clave of ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta"]) {
+    for (const e of ESTADOS) {
+      for (const t of TEMAS) {
+        assert.deepEqual(plano(estilo(clave, e, t, true)), plano(original.estilo(clave, e, t, true)), `${clave} ${e} ${t}`);
+      }
+    }
+  }
+  assert.deepEqual(plano(ATENUADO), plano(original.ATENUADO));
+});
+
+const atenuadoPor = (z, capaId, idMapa) => {
+  const entrada = z.mapa.r.anadidas.filter((a) => a.id === capaId).at(-1);
+  return entrada.opciones.atenuar({ id: idMapa });
+};
+
+test("H478 CA1: camino actual e indicios: atenuados los de vecinos, normales los del elegido", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  for (const capa of ["camino_actual", "discrepancias"]) {
+    assert.equal(atenuadoPor(z, capa, `${Z(1)}:t1`), false, `${capa} elegido`);
+    assert.equal(atenuadoPor(z, capa, `${Z(2)}:t1`), true, `${capa} vecino`);
+  }
+});
+
+test("H478 CA3: cambiar de municipio con vecinos cargados intercambia el estilo sin pedir nada de lo ya cargado", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  const anadidas = z.mapa.r.anadidas.length;
+  z.pedidas.length = 0;
+  await z.ctl.elegirMunicipio(Z(2));
+  for (const capa of ["camino_actual", "discrepancias"]) {
+    const rea = z.mapa.r.reestiladas.filter((x) => x.id === capa).at(-1);
+    assert.equal(rea.atenuar({ id: `${Z(1)}:t1` }), true, "el antiguo elegido pasa a atenuado");
+    assert.equal(rea.atenuar({ id: `${Z(2)}:t1` }), false, "el nuevo, a normal");
+    assert.ok(!peticiones(z, capa).includes(rutaZ(capa, 1)) && !peticiones(z, capa).includes(rutaZ(capa, 2)), "lo cargado no se pide otra vez");
+  }
+  assert.equal(z.mapa.r.anadidas.length, anadidas, "no se redibuja ninguna capa de zona por el cambio");
+});
+
+test("H478 CA6: el recuento es el del elegido y se actualiza al cambiar sin pedir de nuevo", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  assert.equal(z.vista.recuentos.camino_actual, 2, "no los 4 cargados");
+  assert.equal(z.vista.recuentos.discrepancias, 1);
+  z.pedidas.length = 0;
+  await z.ctl.elegirMunicipio(Z(2));
+  assert.equal(z.vista.recuentos.camino_actual, 2);
+  assert.equal(z.vista.recuentos.discrepancias, 1);
+  assert.deepEqual(peticiones(z, "camino_actual").filter((r) => r === rutaZ("camino_actual", 1) || r === rutaZ("camino_actual", 2)), []);
+});
+
+test("H478 CA7: vías pecuarias y capas por municipio no se atenúan ni se reestilan", async () => {
+  const z = controladorZona();
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  await z.ctl.elegirMunicipio(Z(2));
+  for (const a of z.mapa.r.anadidas.filter((x) => x.id !== "camino_actual" && x.id !== "discrepancias")) {
+    assert.equal(a.opciones.atenuar, undefined, a.id);
+  }
+  assert.deepEqual([...new Set(z.mapa.r.reestiladas.map((x) => x.id))].sort(), ["camino_actual", "discrepancias"]);
+});
+
+test("H478 CA8/CA9: el enlace sigue señalando un municipio y un fallo de un vecino se avisa igual", async () => {
+  const z = controladorZona({ fallan: [rutaZ("camino_actual", 2)] });
+  await z.ctl.iniciar({ municipio: Z(1), tramo: "t1" });
+  assert.deepEqual(ultima(z.enlaces), { municipio: Z(1), tramo: "t1" });
+  assert.ok(z.vista.mensaje.includes(mensajeErrorCapaDe(CAMINO, INDICE_Z.municipios[1])), z.vista.mensaje);
+  assert.equal(z.vista.estados.camino_actual, "error_parcial");
+});
+
+function capaAtenuable() {
+  const { reg, mapa } = mapaReal();
+  const geojson = coleccionDe(
+    { ...feat(lineaDe(SEGMENTO)), id: "a:1" },
+    { ...feat(lineaDe(SEGMENTO)), id: "b:1" },
+  );
+  const pulsadas = [];
+  const desde = reg.geojsons.length;
+  mapa.anadirCapa("camino_actual", geojson, {
+    clave: "caminoActual",
+    alPulsar: (p, id) => pulsadas.push(id),
+    atenuar: (f) => f.id.startsWith("b:"),
+  });
+  const [halo, linea, diana] = reg.geojsons.slice(desde);
+  return { mapa, halo, linea, diana, pulsadas };
+}
+
+test("H478 CA1/CA3: el mapa pinta atenuados los rasgos marcados y reestilar los intercambia sin recrear la capa", () => {
+  const c = capaAtenuable();
+  const n = estiloTrazado("caminoActual", "normal", "claro", false);
+  const a = estiloTrazado("caminoActual", "normal", "claro", false, true);
+  assert.deepEqual(plano(c.linea.subcapas[0].ultimoEstilo), plano(n.linea));
+  assert.deepEqual(plano(c.linea.subcapas[1].ultimoEstilo), plano(a.linea));
+  assert.deepEqual(plano(c.halo.subcapas[1].ultimoEstilo), plano(a.halo));
+  c.mapa.reestilar("camino_actual", (f) => f.id.startsWith("a:"));
+  assert.deepEqual(plano(c.linea.subcapas[0].ultimoEstilo), plano(a.linea));
+  assert.deepEqual(plano(c.linea.subcapas[1].ultimoEstilo), plano(n.linea));
+  assert.deepEqual(plano(c.halo.subcapas[0].ultimoEstilo), plano(a.halo));
+});
+
+test("H478 CA4: pulsar un rasgo atenuado (también su diana ancha) abre la ficha y lo pinta como seleccionado normal", () => {
+  const c = capaAtenuable();
+  const normal = ESTILOS.claro.caminoActual.normal;
+  const sub = c.diana.subcapas[1];
+  assert.equal(sub.estiloInicial.opacity, 0, "la diana es invisible");
+  assert.ok(sub.estiloInicial.weight >= normal.halo.weight, "no menos área pulsable que el trazo normal con su halo");
+  assert.ok(sub.estiloInicial.weight >= 10);
+  sub.disparar("click");
+  assert.deepEqual(c.pulsadas, ["b:1"]);
+  assert.deepEqual(plano(c.linea.subcapas[1].ultimoEstilo), plano(estiloTrazado("caminoActual", "seleccionado", "claro", false).linea));
+  c.mapa.deseleccionar();
+  assert.deepEqual(plano(c.linea.subcapas[1].ultimoEstilo), plano(estiloTrazado("caminoActual", "normal", "claro", false, true).linea));
+});
+
+test("H478: una capa sin `atenuar` no lleva diana ni cambia de estructura", () => {
+  const { reg, mapa } = mapaReal();
+  const desde = reg.geojsons.length;
+  mapa.anadirCapa("vias_pecuarias", coleccionDe({ ...feat(lineaDe(SEGMENTO)), id: "1" }), { clave: "viasPecuarias", alPulsar: () => null });
+  assert.equal(reg.geojsons.length - desde, 2);
+});
+
+// --- historia #480: medición de visitas (medicion.js, puro) -----------------------------------
+
+const medicionMod = await importar("medicion.js");
+const ENDPOINT_PRUEBA = "https://prueba.goatcounter.com/count";
+const CONFIG_MEDICION = Object.freeze({ ...CONFIG.medicion, endpoint: ENDPOINT_PRUEBA });
+const ENTORNO_OK = Object.freeze({
+  hostname: "pasocomun.org",
+  webdriver: false,
+  gpc: undefined,
+  dnt: null,
+  recorriendo: false,
+  referrer: "",
+});
+
+function medidorDoble({ entorno = {}, enviar = null, activa = true, config = CONFIG_MEDICION } = {}) {
+  const urls = [];
+  const actual = { ...ENTORNO_OK, ...entorno };
+  const medidor = medicionMod.crearMedidor({
+    config,
+    activa,
+    entorno: () => actual,
+    enviar: enviar ?? ((url) => {
+      urls.push(url);
+      return Promise.resolve();
+    }),
+  });
+  return { medidor, urls, actual };
+}
+
+function conEspias(cuerpo) {
+  const llamadas = [];
+  const espia = (nombre) => (...args) => llamadas.push([nombre, args]);
+  const guardados = {};
+  const poner = (nombre, valor) => {
+    guardados[nombre] = Object.getOwnPropertyDescriptor(globalThis, nombre);
+    Object.defineProperty(globalThis, nombre, { value: valor, configurable: true, writable: true });
+  };
+  const almacen = (n) =>
+    new Proxy({}, {
+      get: (_, p) => espia(`${n}.${String(p)}`),
+      set: () => {
+        llamadas.push([`${n}.set`]);
+        return true;
+      },
+    });
+  poner("fetch", espia("fetch"));
+  poner("XMLHttpRequest", function XHR() {
+    llamadas.push(["XMLHttpRequest"]);
+  });
+  poner("navigator", { sendBeacon: espia("sendBeacon") });
+  poner("localStorage", almacen("localStorage"));
+  poner("sessionStorage", almacen("sessionStorage"));
+  poner("indexedDB", almacen("indexedDB"));
+  poner("document", {
+    get cookie() {
+      llamadas.push(["cookie.get"]);
+      return "";
+    },
+    set cookie(_v) {
+      llamadas.push(["cookie.set"]);
+    },
+  });
+  try {
+    cuerpo();
+  } finally {
+    for (const [nombre, descriptor] of Object.entries(guardados)) {
+      if (descriptor) Object.defineProperty(globalThis, nombre, descriptor);
+      else delete globalThis[nombre];
+    }
+  }
+  return llamadas;
+}
+
+test("H480 CA1: una sola visita con p=/ y nada en cookies ni almacenamiento", () => {
+  let d;
+  const llamadas = conEspias(() => {
+    d = medidorDoble();
+    d.medidor.visita();
+    d.medidor.visita(); // una por carga
+  });
+  assert.deepEqual(llamadas, [], "ni fetch global, ni cookies, ni almacenamiento");
+  assert.deepEqual(d.urls, [`${ENDPOINT_PRUEBA}?p=%2F`]);
+  const url = new URL(d.urls[0]);
+  assert.deepEqual([...url.searchParams.keys()], ["p"]);
+  assert.equal(url.searchParams.get("p"), "/");
+});
+
+test("H480 CA1: la visita no lleva la consulta, la dirección ni el título", () => {
+  const d = medidorDoble({ entorno: { referrer: "https://pasocomun.org/?municipio=28043&tramo=0123456789abcdef" } });
+  d.medidor.visita();
+  assert.equal(d.urls.length, 1);
+  assert.ok(!d.urls[0].includes("municipio"), d.urls[0]);
+  assert.ok(!d.urls[0].includes("28043"), d.urls[0]);
+  assert.ok(!/[?&](t|q|s|b)=/.test(d.urls[0]), d.urls[0]);
+});
+
+test("H480 CA2: un fetch que rechaza, que lanza o que tarda no rompe nada ni se reintenta", async () => {
+  const rechazos = [];
+  const oyente = (motivo) => rechazos.push(motivo);
+  process.on("unhandledRejection", oyente);
+  try {
+    let intentos = 0;
+    const rechaza = medidorDoble({
+      enviar: () => {
+        intentos += 1;
+        return Promise.reject(new TypeError("Failed to fetch"));
+      },
+    });
+    rechaza.medidor.visita();
+    rechaza.medidor.estado({ municipio: "28043", tramo: null });
+    let lanzadas = 0;
+    const lanza = medidorDoble({
+      enviar: () => {
+        lanzadas += 1;
+        throw new TypeError("bloqueada");
+      },
+    });
+    assert.doesNotThrow(() => lanza.medidor.visita());
+    assert.doesNotThrow(() => lanza.medidor.estado({ municipio: "28043", tramo: null }));
+    assert.doesNotThrow(() => lanza.medidor.estado({ municipio: "28043", tramo: null }));
+    let pendiente = 0;
+    const tarda = medidorDoble({
+      enviar: () => {
+        pendiente += 1;
+        return new Promise(() => {}); // nunca termina
+      },
+    });
+    const r = tarda.medidor.visita();
+    assert.equal(r, undefined, "la carga no espera a la medición");
+    const roto = medicionMod.crearMedidor({
+      config: CONFIG_MEDICION,
+      activa: true,
+      entorno: () => {
+        throw new Error("entorno roto");
+      },
+      enviar: () => Promise.resolve(),
+    });
+    assert.doesNotThrow(() => roto.visita());
+    assert.doesNotThrow(() => roto.estado({ municipio: "28043", tramo: null }));
+    await new Promise((resolver) => setTimeout(resolver, 20));
+    assert.equal(intentos, 2, "visita y evento, sin reintentos");
+    assert.equal(lanzadas, 2, "el mismo evento no se repite y no se reintenta");
+    assert.equal(pendiente, 1);
+    assert.deepEqual(rechazos, []);
+  } finally {
+    process.off("unhandledRejection", oyente);
+  }
+});
+
+test("H480 CA5: eventoDeEstado da municipio, ficha o vía y null con otra forma", () => {
+  const { eventoDeEstado } = medicionMod;
+  assert.equal(eventoDeEstado({ municipio: "28043", tramo: null }), "municipio-28043");
+  assert.equal(eventoDeEstado({ municipio: "28043" }), "municipio-28043");
+  assert.equal(eventoDeEstado({ municipio: "28043", tramo: "0123456789abcdef" }), "ficha-0123456789abcdef");
+  assert.equal(eventoDeEstado({ municipio: "28043", tramo: "2805203" }), "via-2805203");
+  assert.equal(eventoDeEstado({ municipio: "28043", tramo: "2805203,2" }), "via-2805203-2");
+  for (const malo of [
+    {},
+    { municipio: null, tramo: null },
+    { municipio: null, tramo: "0123456789abcdef" },
+    { municipio: "2804", tramo: null },
+    { municipio: "28043x", tramo: null },
+    { municipio: 28043, tramo: null },
+    { municipio: "28043", tramo: "0123456789ABCDEF" },
+    { municipio: "28043", tramo: "0123456789abcde" },
+    { municipio: "28043", tramo: "2805203,123" },
+    { municipio: "28043", tramo: "280520" },
+    { municipio: "28043", tramo: "../x" },
+    { municipio: "28043", tramo: 7 },
+  ]) {
+    assert.equal(eventoDeEstado(malo), null, JSON.stringify(malo));
+  }
+  assert.equal(eventoDeEstado(), null);
+});
+
+test("H480 CA5: eventoDeEstado coincide con lo que admite enlace.js", () => {
+  const { eventoDeEstado } = medicionMod;
+  const municipios = ["28043", "2804", "280430", "abcde", ""];
+  const tramos = [null, "0123456789abcdef", "0123456789ABCDEF", "2805203", "2805203,2", "2805203,22", "2805203,222", "28052O3", "x"];
+  for (const municipio of municipios) {
+    for (const tramo of tramos) {
+      // El enlace conserva el estado tal cual ⇔ hay evento.
+      const leido = leerEnlace(escribirEnlace({ municipio, tramo }));
+      const conservado = leido.municipio === municipio && leido.tramo === tramo;
+      const nombre = eventoDeEstado({ municipio, tramo });
+      assert.equal(nombre !== null, conservado, JSON.stringify({ municipio, tramo }));
+    }
+  }
+  const enlace = readFileSync(join(SITE_DIR, "enlace.js"), "utf8");
+  const medicion = readFileSync(join(SITE_DIR, "medicion.js"), "utf8");
+  assert.ok(enlace.includes("const INE = /^\\d{5}$/;"));
+  assert.ok(enlace.includes("const TRAMO = /^(?:[0-9a-f]{16}|[0-9A-Z]{7}(?:,\\d{1,2})?)$/;"));
+  assert.ok(medicion.includes("const INE = /^\\d{5}$/;"));
+  assert.ok(medicion.includes("const FICHA = /^[0-9a-f]{16}$/;"));
+  assert.ok(medicion.includes("const VIA = /^[0-9A-Z]{7}(?:,\\d{1,2})?$/;"));
+});
+
+test("H480 CA5: cada nombre una vez por carga y como mucho maxEventos en total", () => {
+  assert.equal(CONFIG.medicion.maxEventos, 30);
+  const d = medidorDoble();
+  d.medidor.estado({ municipio: "28043", tramo: null });
+  d.medidor.estado({ municipio: "28043", tramo: null });
+  d.medidor.estado({ municipio: "28043", tramo: "2805203,2" });
+  d.medidor.estado({ municipio: "28043", tramo: "0123456789abcdef" });
+  d.medidor.estado({ municipio: "28043", tramo: "no-vale" });
+  d.medidor.estado({ municipio: null, tramo: null });
+  assert.deepEqual(d.urls, [
+    `${ENDPOINT_PRUEBA}?p=municipio-28043&e=true`,
+    `${ENDPOINT_PRUEBA}?p=via-2805203-2&e=true`,
+    `${ENDPOINT_PRUEBA}?p=ficha-0123456789abcdef&e=true`,
+  ]);
+  for (let i = 0; i < 40; i += 1) {
+    d.medidor.estado({ municipio: "28043", tramo: i.toString(16).padStart(16, "0") });
+  }
+  assert.equal(d.urls.length, 30);
+  const registro = medicionMod.crearRegistroEventos(2);
+  assert.deepEqual(["a", "a", "b", "c", "b"].map((n) => registro.admitir(n)), [true, false, true, false, false]);
+  for (const url of d.urls) {
+    const u = new URL(url);
+    assert.deepEqual([...u.searchParams.keys()], ["p", "e"], "los eventos nunca llevan r");
+  }
+});
+
+test("H480 CA6: medicion.js es puro y urlDeMedicion solo admite p, e y r", () => {
+  const fuente = readFileSync(join(SITE_DIR, "medicion.js"), "utf8").replace(/^\s*\/\/.*$/gm, "");
+  for (const prohibido of [
+    "fetch", "document", "navigator", "location", "geolocation", "localStorage", "sessionStorage",
+    "indexedDB", "cookie", "XMLHttpRequest", "sendBeacon", "import ", "import(", "globalThis", "window",
+    "history", "goatcounter",
+  ]) {
+    assert.ok(!fuente.includes(prohibido), prohibido);
+  }
+  const { urlDeMedicion } = medicionMod;
+  assert.equal(urlDeMedicion(ENDPOINT_PRUEBA, { ruta: "/" }), `${ENDPOINT_PRUEBA}?p=%2F`);
+  assert.equal(urlDeMedicion(ENDPOINT_PRUEBA, { ruta: "/", referente: "www.ejemplo.org" }), `${ENDPOINT_PRUEBA}?p=%2F&r=www.ejemplo.org`);
+  assert.equal(urlDeMedicion(ENDPOINT_PRUEBA, { ruta: "municipio-28043", evento: true }), `${ENDPOINT_PRUEBA}?p=municipio-28043&e=true`);
+  const malos = [
+    [ENDPOINT_PRUEBA, { ruta: "/", t: "título" }],
+    [ENDPOINT_PRUEBA, { ruta: "/", s: "1920,1080" }],
+    [ENDPOINT_PRUEBA, { ruta: "/", posicion: [-3.4, 40.1] }],
+    [ENDPOINT_PRUEBA, { ruta: "/?municipio=28043" }],
+    [ENDPOINT_PRUEBA, { ruta: "/x" }],
+    [ENDPOINT_PRUEBA, { ruta: "municipio-28043" }],
+    [ENDPOINT_PRUEBA, { ruta: "/", evento: true }],
+    [ENDPOINT_PRUEBA, { ruta: "aviso-123", evento: true }],
+    [ENDPOINT_PRUEBA, { ruta: "municipio-28043", evento: true, referente: "a.org" }],
+    [ENDPOINT_PRUEBA, { ruta: "/", referente: "https://a.org/x" }],
+    [ENDPOINT_PRUEBA, { ruta: "/", evento: "true" }],
+    [`${ENDPOINT_PRUEBA}?x=1`, { ruta: "/" }],
+    ["http://prueba.goatcounter.com/count", { ruta: "/" }],
+    [null, { ruta: "/" }],
+  ];
+  for (const [endpoint, opciones] of malos) {
+    assert.throws(() => urlDeMedicion(endpoint, opciones), JSON.stringify(opciones));
+  }
+});
+
+test("H480 CA6: con el modo recorrer activo no sale ningún evento ni la visita", () => {
+  const d = medidorDoble({ entorno: { recorriendo: true } });
+  d.medidor.visita();
+  d.medidor.estado({ municipio: "28043", tramo: "2805203" });
+  assert.deepEqual(d.urls, []);
+  // Se lee en cada envío: al dejar de recorrer vuelve a contar.
+  d.actual.recorriendo = false;
+  d.medidor.estado({ municipio: "28043", tramo: "2805203" });
+  assert.deepEqual(d.urls, [`${ENDPOINT_PRUEBA}?p=via-2805203&e=true`]);
+  d.actual.recorriendo = true;
+  d.medidor.estado({ municipio: "28043", tramo: null });
+  assert.equal(d.urls.length, 1);
+});
+
+test("H480 CA8: con el interruptor apagado o sin endpoint no sale ninguna petición", () => {
+  const apagado = medidorDoble({ activa: false });
+  apagado.medidor.visita();
+  apagado.medidor.estado({ municipio: "28043", tramo: null });
+  assert.deepEqual(apagado.urls, []);
+  const sinEndpoint = medidorDoble({ config: CONFIG.medicion });
+  assert.equal(CONFIG.medicion.endpoint, null);
+  sinEndpoint.medidor.visita();
+  sinEndpoint.medidor.estado({ municipio: "28043", tramo: null });
+  assert.deepEqual(sinEndpoint.urls, []);
+});
+
+test("H480 CA9: puedeMedir solo con el dominio exacto, sin webdriver, GPC, DNT ni modo recorrer", () => {
+  const { puedeMedir } = medicionMod;
+  const base = { activa: true, dominio: "pasocomun.org", hostname: "pasocomun.org", webdriver: false, gpc: false, dnt: null, recorriendo: false };
+  assert.equal(puedeMedir(base), true);
+  assert.equal(puedeMedir({ ...base, webdriver: undefined, gpc: undefined, dnt: "0" }), true);
+  for (const cambio of [
+    { activa: false },
+    { activa: "true" },
+    { hostname: "localhost" },
+    { hostname: "127.0.0.1" },
+    { hostname: "murcialito.github.io" },
+    { hostname: "www.pasocomun.org" },
+    { hostname: "pasocomun.org.ejemplo.com" },
+    { hostname: "" },
+    { dominio: "" },
+    { webdriver: true },
+    { gpc: true },
+    { dnt: "1" },
+    { recorriendo: true },
+  ]) {
+    assert.equal(puedeMedir({ ...base, ...cambio }), false, JSON.stringify(cambio));
+  }
+  assert.equal(puedeMedir(), false);
+  for (const entorno of [{ hostname: "localhost" }, { webdriver: true }, { gpc: true }, { dnt: "1" }]) {
+    const d = medidorDoble({ entorno });
+    d.medidor.visita();
+    d.medidor.estado({ municipio: "28043", tramo: null });
+    assert.deepEqual(d.urls, [], JSON.stringify(entorno));
+  }
+});
+
+test("H480 CA10: el referente se recorta a su host y solo si es de otro sitio", () => {
+  const { hostReferente } = medicionMod;
+  assert.equal(hostReferente("https://www.ejemplo.org/a?b", "pasocomun.org"), "www.ejemplo.org");
+  assert.equal(hostReferente("http://Foro.Ejemplo.ORG:8080/hilo#x", "pasocomun.org"), "foro.ejemplo.org");
+  for (const malo of ["", null, undefined, "no es una url", "/relativa", "https://pasocomun.org/?municipio=28043", "javascript:alert(1)", "data:text/plain,hola", "file:///etc/passwd"]) {
+    assert.equal(hostReferente(malo, "pasocomun.org"), null, String(malo));
+  }
+  const d = medidorDoble({ entorno: { referrer: "https://www.ejemplo.org/a?b" } });
+  d.medidor.visita();
+  d.medidor.estado({ municipio: "28043", tramo: null });
+  assert.deepEqual(d.urls, [
+    `${ENDPOINT_PRUEBA}?p=%2F&r=www.ejemplo.org`,
+    `${ENDPOINT_PRUEBA}?p=municipio-28043&e=true`,
+  ]);
+  const propio = medidorDoble({ entorno: { referrer: "https://pasocomun.org/?municipio=28043" } });
+  propio.medidor.visita();
+  assert.deepEqual(propio.urls, [`${ENDPOINT_PRUEBA}?p=%2F`]);
 });

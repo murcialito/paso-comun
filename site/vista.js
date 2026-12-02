@@ -293,6 +293,31 @@ export function crearVista(documento, textos) {
     return ficha;
   }
 
+  // Ficha de una vía pecuaria entera (historia #405). Todo con textContent; el aviso de la raíz del
+  // fichero de vías va siempre. El botón de la vía entera es un botón táctil que el controlador atiende.
+  function nodoFichaVia(via, ficha, atribucion = "") {
+    const nodo = crear("div", "ficha ficha-via");
+    if (via.tipo !== null) nodo.appendChild(parrafo("ficha-capa", via.tipo));
+    nodo.appendChild(parrafo("ficha-texto ficha-via__recorre", via.recorre));
+    if (via.longitud !== null) nodo.appendChild(parrafo("ficha-texto ficha-via__longitud", via.longitud));
+    nodo.appendChild(parrafo("ficha-texto ficha-via__anchura", via.anchura));
+    if (via.continuacion !== null) {
+      nodo.appendChild(parrafo("ficha-aviso ficha-via__continuacion", via.continuacion));
+    }
+    nodo.appendChild(parrafo("ficha-texto ficha-via__competencia", via.competencia));
+    const barra = crear("div", "pc-ficha__acciones");
+    const entera = crear("button", "pc-boton pc-ficha__entera", via.boton);
+    entera.setAttribute("type", "button");
+    entera.addEventListener("click", () => acciones.alVerViaEntera?.());
+    barra.appendChild(entera);
+    nodo.appendChild(barra);
+    nodo.appendChild(parrafo("ficha-aviso", via.aviso));
+    nodo.appendChild(parrafo("ficha-fuente", `${textos.fuente}: ${ficha.fuente}`));
+    if (atribucion) nodo.appendChild(parrafo("ficha-fuente", atribucion));
+    nodo.appendChild(nodoAcciones(false));
+    return nodo;
+  }
+
   // Muestra de la confianza: la misma línea punteada que en el mapa y la leyenda.
   function muestraConfianza(nivel) {
     const svg = documento.createElementNS(SVG_NS, "svg");
@@ -548,7 +573,13 @@ export function crearVista(documento, textos) {
     if (revision !== null) nodo.appendChild(parrafo("ficha-revision", revision));
     nodo.appendChild(nodoAcciones(avisable));
     if (convergencia !== null) nodo.appendChild(nodoConvergencia(convergencia));
-    if (comparacion !== null) nodo.appendChild(nodoComparacion(comparacion));
+    if (comparacion !== null) {
+      // Indicios (#457): el aviso va fuera del desplegable, siempre visible junto a las imágenes.
+      if (typeof comparacion.aviso === "string" && comparacion.aviso !== "") {
+        nodo.appendChild(parrafo("ficha-aviso pc-comparacion__aviso", comparacion.aviso));
+      }
+      nodo.appendChild(nodoComparacion(comparacion));
+    }
     nodo.appendChild(nodoFuentes(ficha.evidencia));
     // Los tramos a verificar (#171) no traen criterio: no se pintan párrafos vacíos.
     if (ficha.criterio !== "" || ficha.descripcionCriterio !== "") {
@@ -568,9 +599,14 @@ export function crearVista(documento, textos) {
     porId("ficha-tipo").textContent = modelo.nombreCapa;
     let titulo;
     let cuerpo;
-    if (modelo.tipo === "trazado") {
+    if (modelo.tipo === "via") {
+      titulo = modelo.via.nombre ?? modelo.ficha.nombre ?? modelo.ficha.titulo;
+      cuerpo = nodoFichaVia(modelo.via, modelo.ficha, modelo.atribucion);
+    } else if (modelo.tipo === "trazado") {
       titulo = modelo.ficha.nombre ?? modelo.ficha.titulo;
       cuerpo = nodoFicha(modelo.ficha, modelo.atribucion);
+      // Historia #405: la ficha de la vía no está disponible (un párrafo, con textContent).
+      if (typeof modelo.nota === "string") cuerpo.appendChild(parrafo("ficha-aviso", modelo.nota));
     } else {
       titulo = modelo.ficha.disponible && modelo.ficha.etiqueta ? modelo.ficha.etiqueta : modelo.nombreCapa;
       cuerpo = nodoFichaIndicio(
@@ -583,7 +619,7 @@ export function crearVista(documento, textos) {
       );
     }
     porId("ficha-titulo").textContent = titulo;
-    cuerpo.appendChild(nodoGpx());
+    cuerpo.appendChild(nodoGpx(modelo.tipo === "via"));
     porId("ficha-cuerpo").replaceChildren(cuerpo);
     panel.dataset.tipo = modelo.tipo;
     panel.removeAttribute("hidden");
@@ -600,8 +636,10 @@ export function crearVista(documento, textos) {
   // Bloque oculto al final de cada ficha; el controlador lo muestra (`ponerGpx(true)`) cuando el
   // tramo es descargable. Botón y aviso van juntos, con createElement/textContent.
   let bloqueGpx = null;
-  function nodoGpx() {
+  let botonGpxVia = null;
+  function nodoGpx(conVia = false) {
     bloqueGpx = null;
+    botonGpxVia = null;
     if (typeof textos.gpxBoton !== "string") return crear("div", "pc-ficha__gpx");
     const bloque = crear("div", "pc-ficha__gpx");
     bloque.setAttribute("hidden", "");
@@ -612,6 +650,16 @@ export function crearVista(documento, textos) {
     aviso.setAttribute("id", "ficha-gpx-aviso");
     boton.setAttribute("aria-describedby", "ficha-gpx-aviso");
     bloque.appendChild(boton);
+    // Historia #413: segundo botón, distinto y oculto hasta que el controlador lo muestra.
+    if (conVia && typeof textos.gpxBotonVia === "string") {
+      const botonVia = crear("button", "pc-boton pc-ficha__gpx-boton pc-ficha__gpx-via", textos.gpxBotonVia);
+      botonVia.setAttribute("type", "button");
+      botonVia.setAttribute("hidden", "");
+      botonVia.setAttribute("aria-describedby", "ficha-gpx-aviso");
+      botonVia.addEventListener("click", () => acciones.alDescargarGpxVia?.());
+      bloque.appendChild(botonVia);
+      botonGpxVia = botonVia;
+    }
     bloque.appendChild(aviso);
     bloqueGpx = bloque;
     return bloque;
@@ -623,8 +671,15 @@ export function crearVista(documento, textos) {
     else bloqueGpx.setAttribute("hidden", "");
   }
 
+  function ponerGpxVia(visible) {
+    if (botonGpxVia === null) return;
+    if (visible === true) botonGpxVia.removeAttribute("hidden");
+    else botonGpxVia.setAttribute("hidden", "");
+  }
+
   function cerrarFicha() {
     bloqueGpx = null;
+    botonGpxVia = null;
     const panel = porId("ficha");
     panel.setAttribute("hidden", "");
     porId("ficha-cuerpo").replaceChildren();
@@ -739,6 +794,7 @@ export function crearVista(documento, textos) {
     nodoFichaIndicio,
     abrirFicha,
     ponerGpx,
+    ponerGpxVia,
     cerrarFicha,
     ampliarFicha,
     plegarPanel,

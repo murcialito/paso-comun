@@ -17,6 +17,7 @@ from parcel_intel.adapters.cut_candidate_files import GeoJsonCutCandidateReader
 from parcel_intel.adapters.discrepancy_files import GeoJsonDiscrepancyReportReader
 from parcel_intel.adapters.evidence_packages import JsonEvidencePackageSink
 from parcel_intel.adapters.network_priority_files import JsonNetworkPriorityReader
+from parcel_intel.adapters.parcel_strip_files import GeoJsonParcelStripReader
 from parcel_intel.adapters.published_layers import JsonMeasurementReportReader
 from parcel_intel.adapters.published_layers.trail_geometry_source import (
     PublishedTrailGeometrySource,
@@ -24,6 +25,10 @@ from parcel_intel.adapters.published_layers.trail_geometry_source import (
 from parcel_intel.adapters.shapely_geometry.clipping import (
     ShapelyLineClipper,
     ShapelyPolygonClipper,
+)
+from parcel_intel.adapters.strip_occupation_files import GeoJsonStripOccupationReader
+from parcel_intel.adapters.trail_layers.livestock_trail_pieces_reader import (
+    GeoJsonLivestockTrailPiecesReader,
 )
 from parcel_intel.application.associate_legal_widths import (
     AssociateLegalWidthsUseCase,
@@ -34,6 +39,7 @@ from parcel_intel.application.build_evidence_packages import BuildEvidencePackag
 from parcel_intel.application.compute_inventory_connections import (
     ComputeInventoryConnectionsUseCase,
 )
+from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
 from parcel_intel.cli import main as cli
 from parcel_intel.domain.legal_width import (
     LegalWidthMatch,
@@ -64,6 +70,8 @@ def options(tmp_path: Path, **overrides: Path) -> dict[str, Path]:
         "--cache-historico": missing,
         "--cache": missing,
         "--publicado": FIXTURE / "publicado",
+        "--parcela-franja": FIXTURE / "parcela_franja",
+        "--ocupacion": FIXTURE / "ocupacion",
         "--salida": tmp_path / "paquetes",
     }
     for key, value in overrides.items():
@@ -176,5 +184,10 @@ def use_case(
         ),
         legal_widths=legal_widths
         or AssociateLegalWidthsUseCase(CuratedLegalWidthCatalog(paths["--curated-anchuras"])),
+        strip_sources=ReadStripParcelSourcesUseCase(
+            GeoJsonLivestockTrailPiecesReader(paths["--capas"] / "vias_pecuarias"),
+            GeoJsonParcelStripReader(paths["--parcela-franja"]),
+            GeoJsonStripOccupationReader(paths["--ocupacion"]),
+        ),
         sink=JsonEvidencePackageSink(paths["--salida"]),
     )

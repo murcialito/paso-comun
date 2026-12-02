@@ -2,14 +2,14 @@
 
 Primera pantalla del backoffice de revisión (#319, ADR 0078). Es una página estática en
 `infra/revision-worker/public/` que sirve el Worker de #417 detrás de Cloudflare Access. Su única
-fuente es el paquete `paquete@1` y su índice (ADR 0080). Nada de esto va a `site/`.
+fuente es el paquete `paquete@2` y su índice (ADR 0080). Nada de esto va a `site/`.
 
 ## Para quién y para qué
 
 Para quien revisa un tramo a verificar. Junta en una vista lo que hoy está repartido entre
 `revision-candidatos`, `observaciones-candidatos`, `imagenes-comparacion`, la tabla de
 convergencia, `prioridad-red` y las unidades históricas, para decidir sin cruzar ficheros. No
-decide: los botones y la cola llegan con #396.
+decide por sí sola: la sección «Tu decisión» y la cola se describen en `cola-backoffice.md` (#464).
 
 ## Estructura
 
@@ -27,9 +27,10 @@ decide: los botones y la cola llegan con #396.
    ocultar). En escritorio, rejilla; en móvil, tira horizontal con dos imágenes por pantalla.
 5. **Parcelario de Catastro por fecha**: las imágenes del WMS oficial con su fecha, con la cita y
    el aviso encima de la tira. Debajo, la historia de las parcelas de camino («Sin datos» en
-   `paquete@1`).
-6. a 14. **Señales y evidencia, discrepancias base, medición, convergencia, prioridad,
-   intervalo de desaparición, conexiones, hojas de renovación y procedencias**, cada una en un
+   `paquete@2`).
+6. a 15. **Señales y evidencia, discrepancias base, medición, convergencia, parcelas dentro de
+   la franja (#468: una fila por pieza con Catastro, SIGPAC y su coincidencia, y el aviso de que
+   la medida es de la pieza entera), prioridad, intervalo de desaparición, conexiones, hojas de renovación y procedencias**, cada una en un
    `<details>`: abiertas en escritorio, plegadas en móvil.
 
 Todo bloque ausente sale «Sin datos: <motivo>», con el motivo del paquete, en un recuadro de

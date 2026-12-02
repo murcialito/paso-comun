@@ -27,6 +27,7 @@ from parcel_intel.domain.municipal_livestock_trails import (
     livestock_trail_piece_ids,
 )
 from parcel_intel.domain.provenance import Provenance
+from parcel_intel.domain.published_legal_width import PublishedLegalWidth
 
 ROUTE_METHOD = "via_por_cd_vp@1"
 ROUTE_ID_PREFIX = "vp-"
@@ -48,6 +49,17 @@ class RouteBuildError(ValueError):
 
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
+        self.reason = reason
+
+
+class RouteLegalWidthError(ValueError):
+    """No se puede publicar la anchura legal (historia #469, ADR 0093). `municipality_code`
+    es el municipio del fichero curado o del tramo (None si fallan los textos); `reason`, el
+    campo y el motivo, nunca el valor."""
+
+    def __init__(self, municipality_code: str | None, reason: str) -> None:
+        super().__init__(f"{municipality_code or 'textos'}: {reason}")
+        self.municipality_code = municipality_code
         self.reason = reason
 
 
@@ -106,6 +118,8 @@ class LivestockTrailRoute:
     share_in_scope: float  # min(1.0, Σ share_of_source)
     municipalities: tuple[str, ...]  # con algún trozo no astilla, ascendente, sin repetir
     pieces: tuple[RoutePiece, ...]  # por municipio ascendente
+    idem_municipality_code: str  # CD_MUNI del elemento de la IDEM; no se publica
+    legal_width: PublishedLegalWidth | None = None  # la rellena el caso de uso (#469)
 
 
 @dataclass(frozen=True)
@@ -123,6 +137,7 @@ class RouteSet:
     boundary_provenances: tuple[tuple[str, Provenance], ...]  # (ine, límite del IGN)
     method: str = ROUTE_METHOD
     sliver_max_mean_width_m: float = SLIVER_MAX_MEAN_WIDTH_M
+    municipalities_with_order: tuple[str, ...] = ()  # con anchuras.json (#469), ascendente
 
 
 @dataclass(frozen=True)
@@ -179,9 +194,16 @@ def build_routes(layers: Sequence[MunicipalLivestockTrailLayer]) -> RouteSet:
             first_source.trail_type,
             first_source.length_m,
             first_source.area_m2,
+            first_source.municipality_code,
         )
         for other, source in entries[1:]:
-            if (source.name, source.trail_type, source.length_m, source.area_m2) != reference:
+            if (
+                source.name,
+                source.trail_type,
+                source.length_m,
+                source.area_m2,
+                source.municipality_code,
+            ) != reference:
                 raise RouteBuildError(
                     f"CD_VP {trail_code}: datos de la IDEM distintos entre "
                     f"{first_piece.municipality_code} y {other.municipality_code}; "
@@ -200,6 +222,7 @@ def build_routes(layers: Sequence[MunicipalLivestockTrailLayer]) -> RouteSet:
                 share_in_scope=min(1.0, sum(p.share_of_source for p in pieces)),
                 municipalities=tuple(sorted({p.municipality_code for p in pieces if not p.sliver})),
                 pieces=pieces,
+                idem_municipality_code=first_source.municipality_code,
             )
         )
 

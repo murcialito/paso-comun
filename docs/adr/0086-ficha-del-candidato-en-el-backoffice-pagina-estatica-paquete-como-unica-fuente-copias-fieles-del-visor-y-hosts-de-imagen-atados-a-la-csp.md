@@ -23,7 +23,7 @@ El backoffice (ADR 0078) sirve activos estáticos detrás de Cloudflare Access y
    - Todo bloque `sin_datos` sale como «Sin datos: <motivo>».
    - Un `paquete@2` exige actualizar la ficha en la misma PR (consecuencia ya escrita en el ADR 0080).
 3. **Módulos ES sin compilación ni dependencias npm**, con el DOM y Leaflet inyectados:
-   - `config.js` (datos), `paquete.js` (validación y modelo, puro), `vista-ficha.js` y `vista-inicio.js` (DOM), `mapa-ficha.js` (Leaflet), `pagina-ficha.js` y `pagina-inicio.js` (flujo, con `pedir` inyectado);
+   - `config.js` (datos), `paquete.js` (validación y modelo, puro), `vista-ficha.js` y `vista-cola.js` (DOM), `mapa-ficha.js` (Leaflet), `pagina-ficha.js` y `pagina-cola.js` (flujo, con `pedir` inyectado);
    - `ficha.js` e `inicio.js` son los composition roots: los únicos que tocan `fetch`, `location`, `window` y `document` reales.
    - Sin `innerHTML` ni estilos en línea: compatible con `style-src 'self'`. Los tooltips de Leaflet son nodos construidos y cada atribución se escapa (lección de #85). El control de capas y de fondo es HTML nativo (casillas y botones de opción), no el de Leaflet.
 4. **Reutilización del visor por copia fiel.** Leaflet (`leaflet.js`, `leaflet.css`, `LICENSE`; sin `images/`, que la ficha no usa), las tres fuentes con `OFL.txt` y `PROCEDENCIA.md`, `tokens.css` y `estilos-capas.js` se copian byte a byte de `site/`, y los fondos del mapa se copian en `config.js`; un test los compara con el original. Se copia porque el Worker solo sirve su propio directorio de activos y `site/` no puede saber nada del backoffice. El camino asfaltado, sin clave en `estilos-capas.js`, se estiliza por `className` (`pc-ficha-asfaltado`) en `ficha.css` con tokens existentes: más grueso y discontinuo, no solo de otro color. Las zonas de discrepancia usan los cortes de confianza del dominio (`MEDIUM_CONFIDENCE_MIN`, `HIGH_CONFIDENCE_MIN`), copiados en `CORTES_CONFIANZA` y comparados por test.
@@ -46,7 +46,7 @@ No bloquean; cambiarlos es tocar una constante y anotarlo aquí.
 
 ## Consecuencias
 
-- `/` es provisional: #396 la sustituye por la cola con estados y decisiones, y añade los botones a la ficha.
+- `/` ya no es provisional (#464): es la cola con el estado de cada tramo para quien mira, y la ficha gana «Tu decisión» (`cola.js`, `decision.js`, `vista-cola.js`, `vista-decision.js`, `pagina-cola.js`, `pagina-decision.js`; documento en `docs/diseno/cola-backoffice.md`). Los composition roots llaman a `fetch` con `pedir(ruta, init)`, que también envía el `POST /api/decisiones`.
 - Mientras no exista el armado de #436, la ficha solo se ve en los tests y en las capturas locales.
 - Cambiar Leaflet, las fuentes, los tokens, los estilos de capa o los fondos del visor obliga a actualizar la copia del backoffice en la misma PR (lo detecta el test de copias).
 - Añadir un host de imagen exige tocar a la vez la CSP de `src/respuestas.js`, `HOSTS_IMAGEN` y `REGISTRY.md`.
@@ -57,3 +57,7 @@ No bloquean; cambiarlos es tocar una constante y anotarlo aquí.
 - Que la CSP real de Cloudflare no bloquee nada de Leaflet en producción (solo comprobado por test estático y en capturas sin el Worker): lo comprueba el fundador en el primer despliegue con datos (#436).
 - Si los WMS del IGN, la IDEM y Catastro sirven las imágenes con `Referer` vacío sin problemas en todos los navegadores.
 - El aspecto en un navegador real: en las Actions del agente el navegador pide aprobación; las capturas quedan para el fundador en local (`pendiente-local`).
+
+## Nota (historia #468)
+
+Desde #468 la ficha lee `paquete@2` (ADR 0080, enmienda «paquete@2»): `ESQUEMA_PAQUETE` es `paquete@2`, `SECCIONES` incluye `parcelas_franja` justo después de `convergencia` y un `paquete@1` se rechaza con el mensaje fijo de esquema. Hay que volver a desplegar la ficha y regenerar los paquetes.

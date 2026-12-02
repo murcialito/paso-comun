@@ -1,4 +1,63 @@
 {
+ "anchura_legal": {
+  "metodo": "anchura_legal_por_tramo_idem@1",
+  "municipios_con_orden": [
+   "28052",
+   "28170",
+   "28180"
+  ],
+  "ordenes": [
+   {
+    "atribucion": "Basado en datos de la Agencia Estatal Boletín Oficial del Estado",
+    "boletin": "BOE",
+    "fecha": "1969-10-08",
+    "fecha_descarga": "2026-11-27",
+    "identificador": "BOE-A-1969-49149",
+    "licencia": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024)",
+    "tipo": "clasificacion",
+    "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1969-49149",
+    "url_pdf": "https://www.boe.es/boe/dias/1969/10/16/pdfs/A16179-16179.pdf"
+   },
+   {
+    "atribucion": "Basado en datos de la Agencia Estatal Boletín Oficial del Estado",
+    "boletin": "BOE",
+    "fecha": "1972-07-13",
+    "fecha_descarga": "2026-11-27",
+    "identificador": "BOE-A-1972-46448",
+    "licencia": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024)",
+    "tipo": "clasificacion",
+    "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1972-46448",
+    "url_pdf": "https://www.boe.es/boe/dias/1972/08/19/pdfs/A15328-15328.pdf"
+   },
+   {
+    "atribucion": "Basado en datos de la Agencia Estatal Boletín Oficial del Estado",
+    "boletin": "BOE",
+    "fecha": "1974-05-20",
+    "fecha_descarga": "2026-11-27",
+    "identificador": "BOE-A-1974-44784",
+    "licencia": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024)",
+    "tipo": "clasificacion",
+    "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1974-44784",
+    "url_pdf": "https://www.boe.es/boe/dias/1974/07/25/pdfs/A15414-15415.pdf"
+   },
+   {
+    "atribucion": "Basado en datos de la Agencia Estatal Boletín Oficial del Estado",
+    "boletin": "BOE",
+    "fecha": "1974-05-20",
+    "fecha_descarga": "2026-11-27",
+    "identificador": "BOE-A-1974-44786",
+    "licencia": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024)",
+    "tipo": "modificacion",
+    "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1974-44786",
+    "url_pdf": "https://www.boe.es/boe/dias/1974/07/25/pdfs/A15415-15415.pdf"
+   }
+  ],
+  "textos": {
+   "huella": "d613a4a83214ef6aa809ad76c3925386c3aa449370b6895f2afeec65087a0f96",
+   "url_validacion": "https://github.com/murcialito/paso-comun/issues/469#issuecomment-7321275154",
+   "validado_por_fundador": "2026-12-01"
+  }
+ },
  "atribucion": "CC BY 4.0 Comunidad de Madrid",
  "aviso": "cartografía informativa, no deslinde",
  "capa": "vias",
@@ -6,49 +65,49 @@
   "anchura_media_max_m": 1.0,
   "medida": "2 × superficie / perímetro de la pieza recortada, EPSG:25830"
  },
- "fecha_descarga": "2026-11-30",
+ "fecha_descarga": "2026-12-01",
  "fuente": "idem",
  "licencia": "CC BY 4.0 Comunidad de Madrid",
  "metodo": "via_por_cd_vp@1",
  "procedencia_limites": {
   "28013": {
-   "fecha_descarga": "2026-11-30",
+   "fecha_descarga": "2026-12-01",
    "fuente": "ign_unidades_administrativas",
    "licencia": "CC BY 4.0 ign.es",
    "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
   },
   "28019": {
-   "fecha_descarga": "2026-11-30",
+   "fecha_descarga": "2026-12-01",
    "fuente": "ign_unidades_administrativas",
    "licencia": "CC BY 4.0 ign.es",
    "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
   },
   "28043": {
-   "fecha_descarga": "2026-11-30",
+   "fecha_descarga": "2026-12-01",
    "fuente": "ign_unidades_administrativas",
    "licencia": "CC BY 4.0 ign.es",
    "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
   },
   "28052": {
-   "fecha_descarga": "2026-11-30",
+   "fecha_descarga": "2026-12-01",
    "fuente": "ign_unidades_administrativas",
    "licencia": "CC BY 4.0 ign.es",
    "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
   },
   "28157": {
-   "fecha_descarga": "2026-11-30",
+   "fecha_descarga": "2026-12-01",
    "fuente": "ign_unidades_administrativas",
    "licencia": "CC BY 4.0 ign.es",
    "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
   },
   "28170": {
-   "fecha_descarga": "2026-11-30",
+   "fecha_descarga": "2026-12-01",
    "fuente": "ign_unidades_administrativas",
    "licencia": "CC BY 4.0 ign.es",
    "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
   },
   "28180": {
-   "fecha_descarga": "2026-11-30",
+   "fecha_descarga": "2026-12-01",
    "fuente": "ign_unidades_administrativas",
    "licencia": "CC BY 4.0 ign.es",
    "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
@@ -56,27 +115,27 @@
  },
  "procedencias": {
   "28013": {
-   "fecha_descarga": "2026-11-30",
+   "fecha_descarga": "2026-12-01",
    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=425170.10479054373%2C4415269.891606754%2C456195.9524819986%2C4442418.443386027%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
   },
   "28043": {
-   "fecha_descarga": "2026-11-30",
+   "fecha_descarga": "2026-12-01",
    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
   },
   "28052": {
-   "fecha_descarga": "2026-11-30",
+   "fecha_descarga": "2026-12-01",
    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=450481.2643447236%2C4438903.484455425%2C467201.7415247015%2C4452070.124828265%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
   },
   "28157": {
-   "fecha_descarga": "2026-11-30",
+   "fecha_descarga": "2026-12-01",
    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=463991.92430815106%2C4442657.263763404%2C472727.6139578066%2C4452142.9347686665%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
   },
   "28170": {
-   "fecha_descarga": "2026-11-30",
+   "fecha_descarga": "2026-12-01",
    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=453172.18168090016%2C4437295.510828527%2C461568.46545723954%2C4443411.475342063%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
   },
   "28180": {
-   "fecha_descarga": "2026-11-30",
+   "fecha_descarga": "2026-12-01",
    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=470173.1391980562%2C4433515.89948871%2C483164.45611997315%2C4451633.093908208%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
   }
  },

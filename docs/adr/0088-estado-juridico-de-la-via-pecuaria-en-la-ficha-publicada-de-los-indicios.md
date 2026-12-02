@@ -41,7 +41,7 @@ de reutilización: el ADR 0082 marcó sus disposiciones como de uso interno, «s
    una capa ausente, antigua o que no casa con el informe hacen fallar el municipio entero (todo o nada). Que falte
    el dato (sin fichero, sin pareja exacta) sí es `sin_datos`. El `DS_TIPO` desconocido solo hace fallar en un tramo
    del ámbito: fuera de él no hay dato curado posible y la pieza sale `sin_datos`, de modo que un tipo que la tabla
-   cerrada deja fuera a propósito (`Colada-Abrevadero`, de 28132, en la capa de Chinchón) no bloquea la publicación.
+   cerrada deja fuera a propósito no bloquea la publicación (`Colada-Abrevadero`, de 28132, lo era hasta #477; hoy es `via`, enmienda del ADR 0029).
    Una resolución con precisión de mes se publica «resolución de mm-aaaa, …», y la última barrera acepta esa forma.
 6. **Solo datos de cita**: de cada disposición se publican tipo de acto, fecha, cita (identificador, o fecha y
    página del BOPM) y URL canónica; nunca su texto ni `tramo_descrito`. Sus procedencias, con la licencia literal de

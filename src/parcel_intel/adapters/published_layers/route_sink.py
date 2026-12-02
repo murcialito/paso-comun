@@ -4,6 +4,11 @@ Sin geometría (la ficha la toma de `vias_pecuarias/`), con listas blancas cerra
 de la colección, de cada vía y de cada trozo, y su `vias.json.procedencia.json`. Compacto,
 determinista y sin fecha de generación. Todo o nada: los dos ficheros se serializan y se
 escriben en temporales antes de colocar ninguno con `os.replace`.
+
+Desde #469 (ADR 0093) cada vía lleva `anchura_legal` (resultado, texto aprobado y anchuras con
+la cita de su orden) y la procedencia, el bloque `anchura_legal` con las órdenes citadas. Última
+barrera: listas blancas cerradas de la anchura, de cada valor y de cada cita, y ningún texto
+con titularidad, referencias, localizadores, palabras vetadas ni la fórmula excluida.
 """
 
 import os
@@ -25,7 +30,17 @@ from parcel_intel.domain.livestock_trail_route import (
     RoutePiece,
     RouteSet,
 )
+from parcel_intel.domain.ownership_terms import OWNERSHIP_TERMS
+from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
 from parcel_intel.domain.provenance import Provenance, Redistribution
+from parcel_intel.domain.public_card import banned_words_in
+from parcel_intel.domain.published_legal_width import (
+    PUBLISHED_LEGAL_WIDTH_METHOD,
+    PUBLISHED_LEGAL_WIDTH_TEXT_VALIDATION,
+    PublishedLegalWidth,
+    PublishedOrderCitation,
+    PublishedWidthValue,
+)
 
 FILENAME = "vias.json"
 LAYER_ID = "vias"
@@ -45,11 +60,29 @@ ROUTE_KEYS = frozenset(
         "parte_en_ambito",
         "municipios",
         "trozos",
+        "anchura_legal",
     }
 )
+LEGAL_WIDTH_KEYS = frozenset({"resultado", "texto", "anchuras"})
+LEGAL_WIDTH_VALUE_KEYS = frozenset({"tramo_orden", "estado", "metros", "minimo_m", "orden"})
+ORDER_CITATION_KEYS = frozenset(
+    {
+        "identificador",
+        "tipo",
+        "fecha",
+        "boletin",
+        "url",
+        "url_pdf",
+        "fecha_descarga",
+        "licencia",
+        "atribucion",
+    }
+)
+LEGAL_WIDTH_SIDECAR_KEYS = frozenset({"metodo", "textos", "municipios_con_orden", "ordenes"})
 PIECE_KEYS = frozenset({"municipio", "id", "area_m2", "parte_del_tramo", "astilla", "procedencia"})
 PIECE_PROVENANCE_KEYS = frozenset({"fuente", "url", "fecha_descarga", "licencia"})
 FORBIDDEN_RE = re.compile(r"catastr|titular|propietari|refcat|referencia_catastral", re.IGNORECASE)
+FORMULA_RE = re.compile(r"miteco|aproximativ", re.IGNORECASE)
 
 
 def _piece_provenance(provenance: Provenance) -> dict[str, object]:
@@ -80,6 +113,41 @@ def _piece(piece: RoutePiece) -> dict[str, object]:
     }
 
 
+def _order(citation: PublishedOrderCitation) -> dict[str, object]:
+    return {
+        "identificador": citation.identifier,
+        "tipo": citation.kind,
+        "fecha": citation.order_date.isoformat(),
+        "boletin": citation.bulletin,
+        "url": citation.record_url,
+        "url_pdf": citation.pdf_url,
+        "fecha_descarga": citation.retrieved_at.isoformat(),
+        "licencia": citation.license,
+        "atribucion": citation.attribution,
+    }
+
+
+def _width_value(value: PublishedWidthValue) -> dict[str, object]:
+    return {
+        "tramo_orden": value.section,
+        "estado": value.status,
+        "metros": value.metres,
+        "minimo_m": value.minimum_m,
+        "orden": _order(value.order),
+    }
+
+
+def _legal_width(route: LivestockTrailRoute) -> dict[str, object]:
+    width = route.legal_width
+    if not isinstance(width, PublishedLegalWidth):
+        raise PublishedLayerError(f"vía {route.route_id}: sin anchura legal")
+    return {
+        "resultado": width.outcome,
+        "texto": width.text,
+        "anchuras": [_width_value(value) for value in width.values],
+    }
+
+
 def _route(route: LivestockTrailRoute) -> dict[str, object]:
     return {
         "id": route.route_id,
@@ -90,6 +158,7 @@ def _route(route: LivestockTrailRoute) -> dict[str, object]:
         "parte_en_ambito": round(route.share_in_scope, 4),
         "municipios": list(route.municipalities),
         "trozos": [_piece(piece) for piece in route.pieces],
+        "anchura_legal": _legal_width(route),
     }
 
 
@@ -115,6 +184,72 @@ def _check_keys(document: dict[str, object]) -> None:
                 raise PublishedLayerError(
                     f"vía {via['id']}: claves de un trozo fuera de la lista blanca"
                 )
+        _check_legal_width(via["id"], via["anchura_legal"])
+
+
+def _check_legal_width(route_id: str, block: dict[str, object]) -> None:
+    """Listas blancas de la anchura legal, de cada valor y de cada cita, y última barrera del
+    texto. Los mensajes nombran la vía y la clave, nunca el valor."""
+    if set(block) != LEGAL_WIDTH_KEYS:
+        raise PublishedLayerError(
+            f"vía {route_id}: claves de anchura_legal fuera de la lista blanca"
+        )
+    values = block["anchuras"]
+    assert isinstance(values, list)
+    for value in values:
+        if set(value) != LEGAL_WIDTH_VALUE_KEYS:
+            raise PublishedLayerError(
+                f"vía {route_id}: claves de una anchura fuera de la lista blanca"
+            )
+        if set(value["orden"]) != ORDER_CITATION_KEYS:
+            raise PublishedLayerError(
+                f"vía {route_id}: claves de una orden fuera de la lista blanca"
+            )
+    _check_public_text(f"vía {route_id}", dump_compact(block))
+
+
+def _check_public_text(where: str, text: str) -> None:
+    folded = text.casefold()
+    if banned_words_in(text) or any(term in folded for term in OWNERSHIP_TERMS):
+        raise PublishedLayerError(f"{where}: anchura legal con una palabra vetada")
+    if CADASTRAL_REFERENCE_RE.search(text) or PARCEL_LOCATOR_RE.search(text):
+        raise PublishedLayerError(
+            f"{where}: anchura legal con algo con forma de referencia o localizador de parcela"
+        )
+    if FORMULA_RE.search(text):
+        raise PublishedLayerError(f"{where}: anchura legal con una fuente no admitida")
+
+
+def _legal_width_sidecar(routes: RouteSet) -> dict[str, object]:
+    orders: dict[str, dict[str, object]] = {}
+    for route in routes.routes:
+        width = route.legal_width
+        if width is None:
+            raise PublishedLayerError(f"vía {route.route_id}: sin anchura legal")
+        for value in width.values:
+            citation = _order(value.order)
+            previous = orders.setdefault(value.order.identifier, citation)
+            if previous != citation:
+                raise PublishedLayerError("una misma orden citada con datos distintos")
+    validation = PUBLISHED_LEGAL_WIDTH_TEXT_VALIDATION
+    cited = [orders[key] for key in sorted(orders)]
+    for order in cited:
+        if set(order) != ORDER_CITATION_KEYS:
+            raise PublishedLayerError("claves de una orden citada fuera de la lista blanca")
+    block: dict[str, object] = {
+        "metodo": PUBLISHED_LEGAL_WIDTH_METHOD,
+        "textos": {
+            "validado_por_fundador": validation.validated_by_founder.isoformat(),
+            "url_validacion": validation.validation_url,
+            "huella": validation.text_hash,
+        },
+        "municipios_con_orden": list(routes.municipalities_with_order),
+        "ordenes": cited,
+    }
+    if set(block) != LEGAL_WIDTH_SIDECAR_KEYS:
+        raise PublishedLayerError("claves del bloque anchura_legal fuera de la lista blanca")
+    _check_public_text("procedencia", dump_compact(block))
+    return block
 
 
 def _municipality_provenances(routes: RouteSet) -> dict[str, dict[str, object]]:
@@ -157,6 +292,7 @@ def _sidecar(routes: RouteSet) -> dict[str, object]:
         "procedencia_limites": {
             code: _piece_provenance(provenance) for code, provenance in routes.boundary_provenances
         },
+        "anchura_legal": _legal_width_sidecar(routes),
     }
 
 
@@ -175,6 +311,8 @@ def routes_to_texts(routes: RouteSet) -> tuple[str, str]:
     text, sidecar_text = dump_compact(document), dump_provenance(sidecar)
     if FORBIDDEN_RE.search(text) or FORBIDDEN_RE.search(sidecar_text):
         raise PublishedLayerError(f"{FILENAME}: una clave o un valor no admitido")
+    if FORMULA_RE.search(text) or FORMULA_RE.search(sidecar_text):
+        raise PublishedLayerError(f"{FILENAME}: una fuente no admitida")
     return text, sidecar_text
 
 

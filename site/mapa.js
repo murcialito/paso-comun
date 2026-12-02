@@ -7,11 +7,13 @@
 //   crearMapa(contenedor, { fondos, fondoInicial, encuadreInicial, alFallarTesela, tema,
 //                           alPulsarFondo, relleno, animar }) -> Mapa
 //   Mapa.ponerFondo(id)                                  // uno de `fondos`
-//   Mapa.anadirCapa(id, geojson, { clave | claveDe, orden, alPulsar })
+//   Mapa.anadirCapa(id, geojson, { clave | claveDe, orden, alPulsar, atenuar })
+//   Mapa.reestilar(capaId, atenuar)   // #478: cambia qué rasgos van atenuados sin recrear la capa
 //        // clave: una de CLAVES; claveDe(propiedades) -> clave; alPulsar(propiedades, idRasgo)
 //   Mapa.seleccionar(capaId, idRasgo) -> boolean         // resalta un trazado; false si no está
 //   Mapa.deseleccionar()
 //   Mapa.encuadrarRasgo(capaId, idRasgo)
+//   Mapa.resaltarVia(capaId, [idRasgo]) -> boolean  // #405: resalta y encuadra varios; quitarResaltadoVia()
 //   Mapa.ponerCobertura(geojson, { etiqueta, zoomEtiqueta, alPulsarMunicipio, alPulsarEtiqueta })
 //   Mapa.resaltarMunicipio(ine | null)
 //   Mapa.ponerTema("claro" | "oscuro")
@@ -29,7 +31,7 @@
 // Sin popups: al pulsar un trazado se llama a `alPulsar` y la ficha la pinta la vista en su
 // panel (historia #185).
 
-import { CLAVES, COBERTURA, estiloTrazado } from "./estilos-capas.js";
+import { CLAVES, COBERTURA, estiloFranjaRecorrer, estiloTrazado } from "./estilos-capas.js";
 
 // Marca del punto de un aviso: el estilo del tramo seleccionado, en círculo (historia #369).
 const CLAVE_MARCA_PUNTO = "candidato";
@@ -72,6 +74,9 @@ export function veloCobertura(geojson) {
     geometry: { type: "Polygon", coordinates: [mundo, ...anillosExteriores(geojson)] },
   };
 }
+
+// Ancho mínimo (px) del trazo invisible que recibe el clic o el toque de un rasgo atenuado (#478).
+const DIANA_MIN = 10;
 
 export function crearMapa(contenedor, opciones) {
   const L = globalThis.L;
@@ -188,9 +193,17 @@ export function crearMapa(contenedor, opciones) {
   let tema = temaInicial;
   let seleccionado = null; // selección única de todo el mapa
 
+  // Modo recorrer (historia #409): la capa de vías pecuarias se pinta con el estilo de franja y una
+  // vía (por id de mapa) destacada. Solo afecta al estado «normal»; hover y selección mandan.
+  let recorrerCapa = null;
+  let recorrerDestacada = null;
+
   function pintar(trazado, estado) {
     trazado.estado = estado;
-    const estilos = estiloTrazado(trazado.clave, estado, tema, trazado.poligono);
+    const enRecorrer = estado === "normal" && recorrerCapa !== null && trazado.capaId === recorrerCapa;
+    const estilos = enRecorrer
+      ? estiloFranjaRecorrer(trazado.id !== null && trazado.id === recorrerDestacada, tema, trazado.poligono)
+      : estiloTrazado(trazado.clave, estado, tema, trazado.poligono, trazado.atenuado === true);
     trazado.halo.setStyle(estilos.halo);
     trazado.linea.setStyle(estilos.linea);
   }
@@ -218,7 +231,11 @@ export function crearMapa(contenedor, opciones) {
     capas.delete(id);
   }
 
-  function anadirCapa(id, geojson, { clave, claveDe, orden = 0, alPulsar }) {
+  // `atenuar` (historia #478): función opcional (feature -> boolean). Los rasgos para los que da
+  // `true` se dibujan atenuados en estado normal; `reestilar` la cambia sin recrear la capa.
+  // Como el trazo atenuado es más fino, estas capas llevan una «diana» invisible (el ancho del trazo
+  // normal con su halo, mínimo `DIANA_MIN`) que recibe el clic y el toque: el área pulsable no baja.
+  function anadirCapa(id, geojson, { clave, claveDe, orden = 0, alPulsar, atenuar }) {
     if ((clave === undefined) === (claveDe === undefined)) {
       throw new Error("anadirCapa necesita exactamente uno de «clave» o «claveDe»");
     }
@@ -233,20 +250,23 @@ export function crearMapa(contenedor, opciones) {
     elemento.style.zIndex = String(400 + orden);
 
     const halos = new Map();
+    const enlaces = new Map(); // feature -> enlazar(capa pulsable)
     const trazados = [];
+    const conDiana = typeof atenuar === "function";
+    const atenuadoDe = (feature) => conDiana && atenuar(feature) === true;
     const porId = new Map();
     const capaHalo = L.geoJSON(geojson, {
       pane,
       interactive: false,
       style: (feature) =>
-        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature)).halo,
+        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature), atenuadoDe(feature)).halo,
       onEachFeature: (feature, layer) => halos.set(feature, layer),
     });
     // Un feature `Multi*` es un único layer: una sola selección para todas sus partes.
     const capaLinea = L.geoJSON(geojson, {
       pane,
       style: (feature) =>
-        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature)).linea,
+        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature), atenuadoDe(feature)).linea,
       onEachFeature: (feature, layer) => {
         const trazado = {
           capaId: id,
@@ -255,32 +275,86 @@ export function crearMapa(contenedor, opciones) {
           poligono: esPoligono(feature),
           geometria: feature.geometry ?? null,
           estado: "normal",
+          atenuado: atenuadoDe(feature),
           halo: halos.get(feature),
           linea: layer,
         };
         trazados.push(trazado);
         if (trazado.id !== null) porId.set(trazado.id, trazado);
-        layer.on("mouseover", () => {
-          if (seleccionado !== trazado) pintar(trazado, "hover");
-        });
-        layer.on("mouseout", () => {
-          if (seleccionado !== trazado) pintar(trazado, "normal");
-        });
-        layer.on("click", (evento) => {
-          // Que el clic no llegue al mapa (que cerraría la ficha recién abierta).
-          if (evento && L.DomEvent?.stopPropagation) L.DomEvent.stopPropagation(evento);
-          if (alPulsarPunto !== null) {
-            entregarPunto(evento);
-            return;
-          }
-          marcar(trazado);
-          if (typeof alPulsar === "function") alPulsar(feature.properties ?? {}, trazado.id);
-        });
+        const enlazar = (capaPulsable) => {
+          capaPulsable.on("mouseover", () => {
+            if (seleccionado !== trazado) pintar(trazado, "hover");
+          });
+          capaPulsable.on("mouseout", () => {
+            if (seleccionado !== trazado) pintar(trazado, "normal");
+          });
+          capaPulsable.on("click", (evento) => {
+            // Que el clic no llegue al mapa (que cerraría la ficha recién abierta).
+            if (evento && L.DomEvent?.stopPropagation) L.DomEvent.stopPropagation(evento);
+            if (alPulsarPunto !== null) {
+              entregarPunto(evento);
+              return;
+            }
+            marcar(trazado);
+            if (typeof alPulsar === "function") alPulsar(feature.properties ?? {}, trazado.id);
+          });
+        };
+        enlazar(layer);
+        enlaces.set(feature, enlazar);
       },
     });
-    const grupo = L.layerGroup([capaHalo, capaLinea]);
+    // Diana: trazo transparente (opacity 0 sigue recibiendo eventos en SVG) encima de la línea.
+    const capaDiana = conDiana
+      ? L.geoJSON(geojson, {
+          pane,
+          style: (feature) => {
+            const { halo } = estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature));
+            return { color: "#000000", weight: Math.max(halo.weight, DIANA_MIN), opacity: 0, fill: false, lineCap: "round", lineJoin: "round" };
+          },
+          onEachFeature: (feature, layer) => enlaces.get(feature)?.(layer),
+        })
+      : null;
+    const grupo = L.layerGroup(capaDiana ? [capaHalo, capaLinea, capaDiana] : [capaHalo, capaLinea]);
     capas.set(id, { grupo, trazados, porId });
     grupo.addTo(mapa);
+    if (recorrerCapa === id) for (const trazado of trazados) pintar(trazado, trazado.estado);
+  }
+
+  // Historia #478: cambia qué rasgos se ven atenuados sin recrear la capa (ni tocar la selección,
+  // el orden de dibujo o los datos): solo repinta los trazados cuyo atenuado cambia.
+  function reestilar(capaId, atenuar) {
+    const capa = capas.get(capaId);
+    if (!capa) return;
+    for (const trazado of capa.trazados) {
+      const nuevo = typeof atenuar === "function" && atenuar({ id: trazado.id, geometry: trazado.geometria }) === true;
+      if (nuevo === trazado.atenuado) continue;
+      trazado.atenuado = nuevo;
+      pintar(trazado, trazado.estado);
+    }
+  }
+
+  // Activa (`capaId`) o desactiva (`null`) el estilo de franja de recorrer; al desactivar todo
+  // vuelve exactamente al estilo normal y no queda ningún resalte.
+  function ponerEstiloRecorrer(capaId) {
+    const anterior = recorrerCapa;
+    recorrerCapa = capaId ?? null;
+    recorrerDestacada = null;
+    for (const id of new Set([anterior, recorrerCapa])) {
+      for (const trazado of capas.get(id)?.trazados ?? []) pintar(trazado, trazado.estado);
+    }
+  }
+
+  // Destaca una vía por su id de mapa (o ninguna con `null`); solo repinta lo que cambia.
+  function destacarViaRecorrer(idRasgo) {
+    const nuevo = idRasgo === null || idRasgo === undefined ? null : String(idRasgo);
+    if (nuevo === recorrerDestacada) return;
+    const anterior = recorrerDestacada;
+    recorrerDestacada = nuevo;
+    if (recorrerCapa === null) return;
+    for (const id of [anterior, nuevo]) {
+      const trazado = id === null ? null : trazadoDe(recorrerCapa, id);
+      if (trazado) pintar(trazado, trazado.estado);
+    }
   }
 
   const trazadoDe = (capaId, idRasgo) => capas.get(capaId)?.porId.get(String(idRasgo)) ?? null;
@@ -296,6 +370,40 @@ export function crearMapa(contenedor, opciones) {
     const trazado = trazadoDe(capaId, idRasgo);
     if (!trazado || typeof trazado.linea.getBounds !== "function") return;
     mapa.fitBounds(trazado.linea.getBounds(), { ...opcionesEncuadre(), maxZoom: 17 });
+  }
+
+  // --- vía entera (historia #405) -------------------------------------------------------
+  // Resalta, con el estilo de «seleccionado», las geometrías de varios trazados de una capa (los
+  // trozos de una vía, de cualquier municipio) y encuadra su unión. Una capa encima de las
+  // existentes: no toca la selección ni los datos. Devuelve false si no hay nada que resaltar.
+  let viaResaltada = null;
+
+  function quitarResaltadoVia() {
+    if (viaResaltada === null) return;
+    if (mapa.hasLayer(viaResaltada)) mapa.removeLayer(viaResaltada);
+    viaResaltada = null;
+  }
+
+  function resaltarVia(capaId, ids) {
+    quitarResaltadoVia();
+    const trazados = ids.map((id) => trazadoDe(capaId, id)).filter((t) => t !== null && t.geometria);
+    if (trazados.length === 0) return false;
+    const pane = "pc-capa-" + capaId;
+    const unidos = L.geoJSON(
+      {
+        type: "FeatureCollection",
+        features: trazados.map((t) => ({ type: "Feature", properties: {}, geometry: t.geometria })),
+      },
+      {
+        pane,
+        interactive: false,
+        style: () => estiloTrazado(trazados[0].clave, "seleccionado", tema, trazados[0].poligono).linea,
+      },
+    );
+    viaResaltada = unidos;
+    mapa.addLayer(unidos);
+    mapa.fitBounds(unidos.getBounds(), { ...opcionesEncuadre(), maxZoom: 17 });
+    return true;
   }
 
   // --- punto de un aviso (historia #369) ------------------------------------------------
@@ -505,12 +613,15 @@ export function crearMapa(contenedor, opciones) {
   ponerFondo(inicial.id);
   return {
     anadirCapa,
+    reestilar,
     ponerTema,
     quitarCapa,
     mostrarCapa,
     encuadrar,
     encuadreActual,
     encuadrarRasgo,
+    resaltarVia,
+    quitarResaltadoVia,
     ponerAtribuciones,
     ponerFondo,
     seleccionar,
@@ -522,6 +633,8 @@ export function crearMapa(contenedor, opciones) {
     ponerMarcaPunto,
     ponerPosicion,
     quitarPosicion,
+    ponerEstiloRecorrer,
+    destacarViaRecorrer,
     geometriaDe,
   };
 }

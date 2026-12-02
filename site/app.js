@@ -2,6 +2,7 @@
 // `document`, `fetch`, `location`, mapa.js, controlador.js, vista.js, enlace.js y config.js.
 // Historia #369: también el formulario de avisos (avisos.js y vista-avisos.js), el lienzo que
 // recodifica las fotos y Turnstile, todo detrás de `AVISOS_ABIERTOS` (apagado).
+// Historia #480: también la medición de visitas (medicion.js), detrás de `MEDICION_ACTIVA` (apagado).
 
 import {
   avisable,
@@ -15,12 +16,13 @@ import {
   CONTRATO_VISOR,
   TOLERANCIA_PUNTO_M,
 } from "./avisos.js";
-import { AVISOS_ABIERTOS, CONFIG } from "./config.js";
+import { AVISOS_ABIERTOS, CONFIG, MEDICION_ACTIVA } from "./config.js";
 import { crearControlador } from "./controlador.js";
 import { escribirEnlace, leerEnlace } from "./enlace.js";
 import { temaDe } from "./estilos-capas.js";
 import { crearMapa } from "./mapa.js";
-import { crearGpx, procedenciaUtil } from "./gpx.js";
+import { crearMedidor } from "./medicion.js";
+import { crearGpx, crearGpxVia, procedenciaUtil } from "./gpx.js";
 import { crearRecorrido } from "./recorrer.js";
 import { crearAvisoRecorrer } from "./recorrer-aviso.js";
 import { crearFormularioAviso } from "./vista-avisos.js";
@@ -80,12 +82,14 @@ const vista = crearVista(document, {
   ...CONFIG.textos,
   enviarAviso: CONFIG.avisos.textos.boton,
   gpxBoton: CONFIG.gpx.textos.boton,
+  gpxBotonVia: CONFIG.gpx.textos.botonVia,
   gpxAviso: CONFIG.gpx.textos.aviso,
   recorrerBoton: CONFIG.recorrer.textos.boton,
   recorrerBotonActivo: CONFIG.recorrer.textos.botonActivo,
 });
 let controlador = null;
 let avisos = null; // formulario de avisos, solo con el interruptor encendido
+let medicion = null; // medidor de visitas, solo con el interruptor encendido (#480)
 const mapa = crearMapa(document.getElementById("mapa"), {
   fondos: CONFIG.fondos,
   fondoInicial: CONFIG.fondoInicial,
@@ -104,7 +108,7 @@ controlador = crearControlador({
   cargarJson,
   vista,
   config: CONFIG,
-  gpx: { crear: crearGpx, procedenciaUtil, hoy: fechaDeHoy, entregar: descargarFichero },
+  gpx: { crear: crearGpx, crearVia: crearGpxVia, procedenciaUtil, hoy: fechaDeHoy, entregar: descargarFichero },
   avisos: {
     abiertos: AVISOS_ABIERTOS,
     avisable,
@@ -116,6 +120,7 @@ controlador = crearControlador({
     if (busqueda !== location.search) {
       history.replaceState(null, "", `${location.pathname}${busqueda}${location.hash}`);
     }
+    medicion?.estado(estado); // historia #480: el nombre del evento sale solo de este estado
   },
 });
 
@@ -146,6 +151,11 @@ vista.conectar({
   },
   alAvisar: () => avisos?.abrir(),
   alDescargarGpx: () => controlador.descargarGpx(),
+  alDescargarGpxVia: () => controlador.descargarGpxVia(),
+  alVerViaEntera: () => {
+    if (esMovil()) vista.ampliarFicha(false);
+    controlador.verViaEntera();
+  },
 });
 entrada.addEventListener("input", sugerir);
 entrada.addEventListener("focus", sugerir);
@@ -194,6 +204,7 @@ document.addEventListener("keydown", (evento) => {
 // La geolocalización del navegador entra aquí como dependencia; la posición no sale de recorrer.js,
 // el mapa y la vista. Solo se lee la colección de vías pecuarias ya cargada (nunca otras capas).
 document.getElementById("recorrer-nota").textContent = CONFIG.recorrer.textos.nota;
+document.getElementById("recorrer-precision").textContent = CONFIG.recorrer.avisoPrecision.texto; // fijo, no se re-anuncia
 const recorrido = crearRecorrido({
   geolocalizacion: globalThis.navigator?.geolocation,
   vias: () => (controlador.estado.capas.vias_pecuarias?.cargada ? controlador.estado.datos.vias_pecuarias : null),
@@ -557,4 +568,48 @@ function montarAvisos() {
 
 if (AVISOS_ABIERTOS) avisos = montarAvisos();
 
+// --- medición de visitas (historia #480, ADR 0095) -----------------------------------------
+// Solo con `MEDICION_ACTIVA`. Una petición GET sin cookies, sin esperarla y sin reintentos; ningún
+// script de terceros. medicion.js decide qué se cuenta; aquí solo se lee el entorno y se pide.
+function enviarMedicion(url) {
+  return fetch(url, {
+    method: "GET",
+    mode: "no-cors",
+    credentials: "omit",
+    cache: "no-store",
+    referrerPolicy: "strict-origin",
+    keepalive: true,
+  }).catch(() => {});
+}
+
+function montarMedicion() {
+  const textos = CONFIG.medicion.textos;
+  const nota = document.getElementById("privacidad");
+  const cuerpo = document.getElementById("privacidad-texto");
+  nota.querySelector("summary").textContent = textos.resumen;
+  for (const parrafo of textos.parrafos) {
+    const p = document.createElement("p");
+    p.textContent = parrafo;
+    cuerpo.appendChild(p);
+  }
+  nota.hidden = false;
+  return crearMedidor({
+    config: CONFIG.medicion,
+    activa: MEDICION_ACTIVA,
+    enviar: enviarMedicion,
+    entorno: () => ({
+      hostname: location.hostname,
+      webdriver: globalThis.navigator?.webdriver,
+      gpc: globalThis.navigator?.globalPrivacyControl,
+      dnt: globalThis.navigator?.doNotTrack,
+      recorriendo: recorrido?.estaActivo?.() === true,
+      referrer: document.referrer,
+    }),
+  });
+}
+// --- fin de la medición --------------------------------------------------------------------
+
+if (MEDICION_ACTIVA) medicion = montarMedicion();
+
 controlador.iniciar(leerEnlace(location.search));
+medicion?.visita(); // no espera a la carga de los datos

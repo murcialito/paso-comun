@@ -44,7 +44,7 @@ no de la orden. Los otros cuatro municipios del ámbito no tienen orden localiza
    anota la discrepancia y el resultado no cambia. Los ficheros reales lo dejan ausente.
 6. **Anejos**: un tramo con papel `anejo` no recibe anchura (`sin_casar`, «anejo: la orden da superficie, no
    anchura»). `Abrevadero-Descansadero` entra en `LIVESTOCK_TRAIL_TYPE_ROLE` como `anejo` (mismo elemento que
-   `Descansadero-Abrevadero`, ADR 0029). `Colada-Abrevadero` no entra: solo aparece fuera del ámbito.
+   `Descansadero-Abrevadero`, ADR 0029). `Colada-Abrevadero` no entró entonces (solo aparece fuera del ámbito); entra como `via` con #477 (enmienda del ADR 0029).
 7. **Comando `anchuras-legales`** que valida y asocia por municipio y solo imprime; reutiliza la tubería de capas
    de #36 (`build_municipal_layers`) y la misma caché cruda. No escribe en `site/` ni en `data/derived/`. Un código
    fuera del ámbito se valida en el caso de uso (no en `argparse`) y falla solo ese municipio sin repetir el código.

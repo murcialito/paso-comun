@@ -96,8 +96,8 @@ distancia entre polígonos y no la necesita para la decisión.
    publicado en `site/datos/vias_pecuarias/`. Salida: `site/datos/vias.json` con su
    `.procedencia.json`, fuera del índice (como `cobertura.geojson`). Todo o nada, byte a byte
    reproducible, sin fecha de generación.
-6. No se usa la tabla de papeles (`via`/`anejo`): `Colada-Abrevadero` (2813203, en 28052) no está
-   en ella y haría fallar Chinchón. La unión lleva `tipo`.
+6. No se usa la tabla de papeles (`via`/`anejo`): `Colada-Abrevadero` (2813203, en 28052) no estaba
+   en ella y haría fallar Chinchón (desde #477 entra como `via`, enmienda del ADR 0029; la decisión no cambia). La unión lleva `tipo`.
 7. La función de ids de pieza (`livestock_trail_piece_ids`) pasa del escritor de #83 al dominio
    (`municipal_livestock_trails.py`) y la usan el escritor y la unión: el id de un trozo es, por
    construcción, el de la feature publicada.

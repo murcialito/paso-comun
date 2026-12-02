@@ -464,4 +464,6 @@ def test_ca15_el_acceso_de_417_no_cambia() -> None:
         "revisoras.js",
         "respuestas.js",
         "rutas.js",
+        "decisiones.js",  # historia #463
+        "api.js",  # historia #463
     }

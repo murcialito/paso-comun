@@ -634,11 +634,11 @@ def test_ca11_abrevadero_descansadero_es_anejo_y_tipo_desconocido_falla_el_munic
     assert len({t.trail_code for t in real}) == 4
     assert all(livestock_trail_role(t.trail_type, t.trail_code) == "anejo" for t in real)
 
-    # Sintético: un `Colada-Abrevadero` con CD_MUNI de Chinchón.
+    # Sintético: un tipo inexistente con CD_MUNI de Chinchón (`Colada-Abrevadero` es `via`, #477).
     def poisoned(piece: ClippedLivestockTrail) -> ClippedLivestockTrail:
         if piece.source.trail_code != "2805210":
             return piece
-        source = dataclasses.replace(piece.source, trail_type="Colada-Abrevadero")
+        source = dataclasses.replace(piece.source, trail_type="Tipo-Inventado")
         return dataclasses.replace(piece, source=source)
 
     broken = tuple(
@@ -650,16 +650,16 @@ def test_ca11_abrevadero_descansadero_es_anejo_y_tipo_desconocido_falla_el_munic
     reports = _reports(broken, CURATED, "28052", "28170")
     assert isinstance(reports[0], MunicipalLegalWidthFailure)
     assert reports[0].municipality_code == "28052"
-    assert "Colada-Abrevadero" in reports[0].reason
+    assert "Tipo-Inventado" in reports[0].reason
     assert isinstance(reports[1], MunicipalLegalWidthReport)
 
     monkeypatch.setattr(cli, "build_municipal_layers", lambda cache, offline: broken)
     code, out, err = _run(capsys, "--municipio", "28052", "--municipio", "28170")
     assert code == 1
-    assert "FALLO 28052: " in err and "Colada-Abrevadero" in err
+    assert "FALLO 28052: " in err and "Tipo-Inventado" in err
     assert "28170 Villaconejos" in out
     # Sin catálogo el tipo no se clasifica: Colmenar con el mismo tipo no falla.
-    colmenar = [idem_trail("2804399", "Colada sintética", "Colada-Abrevadero", "28043")]
+    colmenar = [idem_trail("2804399", "Colada sintética", "Tipo-Inventado", "28043")]
     matches, _ = associate_legal_widths("28043", colmenar, None)
     assert matches[0].reason == REASON_NO_ORDER
 

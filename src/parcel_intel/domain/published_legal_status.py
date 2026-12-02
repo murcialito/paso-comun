@@ -51,6 +51,7 @@ from parcel_intel.domain.ownership_terms import OWNERSHIP_TERMS
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.public_card import TextValidation, banned_words_in
+from parcel_intel.domain.public_dates import public_day
 
 # --- Textos públicos (aprobados por el fundador; #366 y #399) ----------------------------
 LEGAL_STATUS_DELIMITED = "Vía deslindada ({resoluciones})"
@@ -188,15 +189,11 @@ class LegalStatusNotes:
 
 
 # --- Textos --------------------------------------------------------------------------------
-def _public_day(day: date) -> str:
-    return f"{day.day}-{day.month:02d}-{day.year}"
-
-
 def public_act_date(act: LegalAct) -> str:
     """«8-03-2013», o «02-1913» con precisión de mes."""
     if act.date_precision == "mes":
         return f"{act.act_date.month:02d}-{act.act_date.year}"
-    return _public_day(act.act_date)
+    return public_day(act.act_date)
 
 
 def public_citation(act: LegalAct) -> str:
@@ -205,7 +202,7 @@ def public_citation(act: LegalAct) -> str:
         if act.published_on is None or act.page is None:
             raise LegalStatusNotPublishableError("una cita del BOPM sin fecha o sin página")
         return LEGAL_STATUS_BOPM_CITATION.format(
-            fecha=_public_day(act.published_on), pagina=act.page
+            fecha=public_day(act.published_on), pagina=act.page
         )
     return act.identifier
 
@@ -261,8 +258,8 @@ def legal_status_unit(
 
     Un `DS_TIPO` desconocido propaga `UnknownLivestockTrailTypeError` en un tramo del
     ámbito. Fuera del ámbito no hay dato curado posible y la pieza sale `sin_datos`: un tipo
-    que la tabla cerrada no recoge a propósito (`Colada-Abrevadero`, de 28132, en la capa de
-    Chinchón) no bloquea la publicación (ADR 0088 §3, como #390 sin fichero)."""
+    que la tabla cerrada no recoja no bloquea la publicación (ADR 0088 §3, como #390 sin
+    fichero). `Colada-Abrevadero` (28132, en la capa de Chinchón) ya es `via` (#477)."""
     name = split_idem_section(piece.name, piece.trail_code)[0].strip()
     if not in_scope:
         if LIVESTOCK_TRAIL_TYPE_ROLE.get(_canonical_type(piece.trail_type)) == "anejo":
