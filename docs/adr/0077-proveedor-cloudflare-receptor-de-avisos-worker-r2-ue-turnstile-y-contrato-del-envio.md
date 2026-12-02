@@ -56,6 +56,19 @@ Lectura:
 - Lo que decide es la CPU del panel de Workers en la prueba manual (`docs/runbook-avisos.md`). Si el panel supera los 10 ms, se baja el tope de foto y se rehace la cuenta del almacenamiento; si ni así cabe, se pregunta al fundador (Workers Paid, 5 $/mes) y no se activa nada.
 - CPU del panel en la prueba manual (2026-11-29, Worker de pruebas, unas 16 peticiones con una foto de 247 KB): p50 7,43 ms y p999 18,44 ms. Pasa de 10 ms, pero bajar el tope de foto no lo arreglaría, porque la foto ya era la cuarta parte del tope, y ningún envío falló. El fundador decidió fusionar así, ya que los avisos siguen cerrados al público, y resolverlo antes de abrirlos en [#383](https://github.com/murcialito/paso-comun/issues/383): medir separando el arranque en frío, bajar la CPU y, si no cabe, preguntarle por Workers Paid.
 
+### Recorte de CPU (historia #383, 2026-11-30)
+
+**Antes** (panel, 2026-11-29): p50 7,43 ms y p999 18,44 ms con unas 16 peticiones mezcladas (válidas, EXIF, sin token, token repetido), sin separar el arranque en frío. Local (tabla de arriba): `manejar` entero, mediana 5,72 ms y p99 22,72 ms.
+
+**Qué se cambió** (mismas respuestas y garantías; un test por cambio en `test/cpu383.test.mjs`):
+
+- La `CryptoKey` del HMAC de la IP se importa una vez por aislado y se reutiliza mientras el secreto no cambie (antes, en cada petición). La firma es idéntica.
+- El hexadecimal de los hashes (sha256 de las fotos y huella de IP) sale de una tabla de 256 entradas, sin `toString(16).padStart` por byte; la huella solo formatea los 16 bytes que usa.
+- Los sha256 de las fotos se piden a la vez (`Promise.all`) en vez de uno tras otro.
+- El lector del cuerpo devuelve sin copiar el trozo cuando llega en uno solo; el tope de 2.100.000 bytes sigue igual.
+
+**Después** (panel, 2026-12-02, medido por el fundador): 30 envíos válidos seguidos con la foto real de 247 KB, todos `201`. Resultado en caliente: p50 9,47 ms, p90 y p99 11,4 ms y p999 11,4 ms. Un envío suelto tardó 17,05 ms, y no fue el primero: el arranque en frío no destaca. **El p99 en caliente no baja de 10 ms.** La comparación con el «antes» no es directa, porque aquella medida mezclaba peticiones rechazadas, que son más baratas. Se aplica el CA6 de #383: #383 sigue abierta, se pregunta al fundador por Workers Paid (5 $/mes) con esta medida, sin activar nada hasta que él decida.
+
 ## No verificado
 
 - Que `[observability] enabled = false` apague también lo que la página no detalla (la página de Workers Logs no muestra cómo apagar `enabled`, solo `invocation_logs`): se comprueba en el panel en la prueba manual.
