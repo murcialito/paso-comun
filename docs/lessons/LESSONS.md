@@ -1639,6 +1639,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un `candidate_id` o una hoja inexistentes en las anotaciones **fallan el municipio** (CA3), mientras que una huella distinta solo las marca caducadas (CA4); ambas salen con 1. Una anotación sobre un par que no se cruza también falla: si no hay recorte que mirar, no hay anotación posible.
   - **Aplica a**: implementación.
 
+## [2026-12-02] Historia #493 — Ediciones intermedias del MTN50 y del MTN25
+
+- **Lección**: el WMS `primera-edicion-mtn` solo sirve la **primera edición** de cada hoja: ignora `TIME`, `EDITION` y `YEAR` (respuestas idénticas byte a byte) y no tiene capas por año. Las reediciones solo están en el Centro de Descargas del CNIG, y ahí la descarga exige un token reCAPTCHA v3 (`preAutorizarDescarga`): es `bloqueado`, no se intenta sortear. Antes de planificar georreferenciar una edición, comprobar si hay manera de obtener su imagen sin una persona delante.
+  - **Aplica a**: refinador | arquitecto | implementación.
+- **Lección**: la ficha `detalleArchivo?sec=N` del Centro de Descargas se abre sin captcha y da producto, fichero, año, tamaño, licencia y las fórmulas de atribución literales (en un `<script>` con comillas escapadas), por **serie** y no por edición. Para citar una atribución, leerla de ahí y no construirla. El campo `Ediciones` de la capa `Enlace` solo existe para MTN50 (con sufijos de tres letras no documentados); para MTN25 solo vale la ficha.
+  - **Aplica a**: implementación.
+- **Lección**: en un test sobre una fixture HTML, comparar frases sobre el texto sin etiquetas (`<b>` parte «compatible con <b>CC-BY 4.0</b>»); y no guardar en `tests/fixtures/` las 75 fichas ni las 17 ventanas (~15 MB): una de muestra por producto y las huellas en un JSON agregado.
 ## [2026-12-02] Historia #398 — Capa derivada de planeamiento por municipio
 
 - **Lección**: la clasificación del suelo de IDEM no es un vocabulario cerrado («Suelo Urbano (APLAZADO)», «Suelo Apto Para Urbanizar», «Urbanizable No Programado»…). `classify_planning` normaliza (sin tildes ni mayúsculas) y comprueba «no urbanizable» **antes** que «urbanizable» (es subcadena suya); un valor que no encaja falla en vez de caer en una categoría por defecto. Antes de fijar una categoría cerrada, lista los valores reales de los siete municipios, no solo del que tienes en la fixture.
@@ -1654,3 +1661,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | arquitecto.
 - **Lección**: el lector de una capa derivada que hoy rechaza huecos (porque su escritor nunca los escribe) es un punto que hay que tocar cuando la capa empiece a conservarlos (#494): anótalo en el ADR para que esa historia lo encuentre.
   - **Aplica a**: implementación | arquitecto.
+## [2026-12-02] Historia #284 — Borrador de la solicitud al Fondo Documental de Vías Pecuarias
+
+- **Lección**: una historia que pide «seguir el patrón del fichero que dejó #276 en `docs/`» no encuentra ese fichero en el repo (ni en commits ni en ramas). Antes de copiar un modelo que no existe, se busca en el repo y en los comentarios de la issue, y se toma el borrador que la propia historia cita (aquí, el de #280); se anota en la PR.
+  - **Aplica a**: implementación | refinador (referencias a «el fichero de #N» en criterios).
+- **Lección**: las docstrings de los tests de aceptación copian el criterio literal y pasan de 100 columnas. Se resuelve con `# ruff: noqa: E501` a nivel de fichero y un comentario que lo justifica; partir la docstring alteraría el texto copiado.
+  - **Aplica a**: implementación (tests de documentación con criterios largos).
