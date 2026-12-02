@@ -1645,3 +1645,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | arquitecto.
 - **Lección**: no ejecutes `ruff format` sobre `src tests` enteros: el repo no está formateado de forma uniforme y toca decenas de ficheros ajenos. Formatea solo los ficheros de la historia.
   - **Aplica a**: implementación.
+
+## [2026-12-02] Historia #415 — Planeamiento por trozo de indicio
+
+- **Lección**: para repartir una línea entre polígonos que se solapan (capa sin huecos), no restes a la línea lo ya asignado: resta la **zona** de lo que queda (`remaining = remaining.difference(zona)`) y mide `remaining.intersection(zona)` con la siguiente. Es robusto ante el ruido de coma flotante; el dominio recorta un exceso ≤ 0,01 m y falla por encima.
+  - **Aplica a**: implementación.
+- **Lección**: con una capa cuyos huecos no se conservan, el orden «menor área primero» resuelve las islas sin una prioridad de categorías (la isla siempre es menor que el polígono que la rodea) y hace el reparto independiente del orden del fichero. Pruébalo permutando los polígonos.
+  - **Aplica a**: implementación | arquitecto.
+- **Lección**: el lector de una capa derivada que hoy rechaza huecos (porque su escritor nunca los escribe) es un punto que hay que tocar cuando la capa empiece a conservarlos (#494): anótalo en el ADR para que esa historia lo encuentre.
+  - **Aplica a**: implementación | arquitecto.
