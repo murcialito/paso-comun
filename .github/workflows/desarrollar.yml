@@ -143,7 +143,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OWNER: ${{ github.repository_owner }}
+          TRANSCRIPCION: ${{ runner.temp }}/claude-execution-output.json
         run: |
+          # Sin cuota de Claude o un error transitorio del servicio no son fallos del agente: la
+          # historia vuelve a la cola sin contar, sin subir de talla y sin ir al fundador (y, sin
+          # cuota, se desactiva Desarrollar hasta que vuelva). Mejora del flujo del 2026-12-02.
+          if .github/scripts/atender_fallo_servicio.sh; then exit 0; fi
           fallos=$(gh issue view "$HISTORIA" -R "$REPO" --json comments \
             --jq '[.comments[].body | select(startswith("Fallo del agente de desarrollo"))] | length')
           if [ "$fallos" -ge 2 ]; then
@@ -167,10 +173,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          OWNER: ${{ github.repository_owner }}
+          TRANSCRIPCION: ${{ runner.temp }}/claude-execution-output.json
         run: |
           if ! gh issue view "$HISTORIA" -R "$REPO" --json labels --jq '.labels[].name' | grep -qx 'estado:en-desarrollo'; then
             echo "#$HISTORIA avanzó de estado."; exit 0
           fi
+          # Si el agente se quedó a medias porque se acabó la cuota (o por un error del servicio), no
+          # cuenta como «sin terminar».
+          if .github/scripts/atender_fallo_servicio.sh; then exit 0; fi
           intentos=$(gh issue view "$HISTORIA" -R "$REPO" --json comments \
             --jq '[.comments[].body | select(startswith("Historia sin terminar"))] | length')
           if [ "$intentos" -ge 2 ]; then
@@ -189,7 +200,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-        run: gh workflow run desarrollar.yml -R "$REPO" --ref main
+        run: |
+          # Sin cuota, el paso anterior pudo desactivar Desarrollar: entonces no se relanza.
+          estado=$(gh workflow list --all -R "$REPO" --json path,state \
+            --jq '.[] | select(.path == ".github/workflows/desarrollar.yml") | .state' 2>/dev/null || echo desconocido)
+          if [ "$estado" != "active" ]; then
+            echo "Desarrollar no está activo ($estado): no se relanza."; exit 0
+          fi
+          gh workflow run desarrollar.yml -R "$REPO" --ref main
 
       - name: PRs de agentes en conflicto con main
         # La PR que acaba de abrir el agente puede nacer en conflicto (otra historia entró en main

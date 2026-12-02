@@ -124,6 +124,13 @@ Por defecto: barato = `claude-haiku-5-5`, intermedio = `claude-sonnet-5-5`, capa
 
 La revisión nunca usa el modelo barato: es la última barrera antes del merge automático. Si el desarrollo de una `talla:s` falla, el reintento sube sola a `talla:m`.
 
+**Sin cuota de Claude o con un error del servicio.** Cuando falla el desarrollo, `.github/scripts/causa_fallo_agente.py` mira la transcripción del agente. Solo lee el mensaje final del CLI y el último mensaje del asistente.
+- **Sin cuota** (límite de uso de la suscripción alcanzado): la historia vuelve a `estado:lista` sin contar como fallo, sin subir de talla y sin ir al fundador. Además, **Desarrollar se desactiva solo** para que el cron horario no gaste más intentos, y se te avisa una vez en la issue. Cuando vuelva la cuota, reactívalo con `gh workflow enable desarrollar.yml -R murcialito/paso-comun`, o en Actions → Desarrollar → Enable workflow.
+- **Error transitorio** (sobrecarga, 5xx o límite de ritmo de la API): la historia vuelve a la cola sin contar como fallo, y Desarrollar sigue activo.
+- **Lo demás** se trata como siempre: cuenta como fallo, sube de talla si era `talla:s` y, al tercero, va al fundador.
+
+Si ves venir el fin de la cuota, puedes desactivar Desarrollar a mano antes (`gh workflow disable desarrollar.yml`). Los workflows sin Claude (CI, Fusionar, Desplegar, Desbloquear y tablero) siguen funcionando, y las PRs ya aprobadas se fusionan igual. Revisar, Refinar, Diseñar, Corregir y Actualizar rama fallan sin cambiar nada: se relanzan cuando vuelva la cuota.
+
 ## Dependencias entre issues
 
 Una issue que no puede avanzar hasta que se cierren otras lleva `estado:bloqueada` y una línea en el cuerpo:
