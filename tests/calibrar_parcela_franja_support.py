@@ -139,6 +139,8 @@ def calibrar(casos: Path, entrada: Path, salida: Path, *extra: str) -> int:
     args = main._build_parser().parse_args(
         [
             "calibrar-parcela-franja",
+            "--geometrias",
+            str(casos.parent / "sin-geometrias"),
             "--municipio",
             "28043",
             "--casos",

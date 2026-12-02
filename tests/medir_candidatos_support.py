@@ -78,6 +78,8 @@ def medir(casos: Path, entrada: Path, salida: Path) -> int:
     args = main._build_parser().parse_args(
         [
             "medir-candidatos",
+            "--geometrias",
+            str(casos.parent / "sin-geometrias"),
             "--casos",
             str(casos),
             "--entrada",
