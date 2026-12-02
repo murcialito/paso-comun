@@ -378,6 +378,7 @@ from parcel_intel.domain.livestock_trail_route import (
     RouteConsistencyError,
     RouteLegalWidthError,
     RouteSet,
+    RouteTypeTextError,
 )
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
 from parcel_intel.domain.municipal_planning import MunicipalPlanningLayer
@@ -407,6 +408,7 @@ from parcel_intel.domain.published_layers import (
     is_area_layer,
 )
 from parcel_intel.domain.published_legal_width import PUBLISHED_WIDTH_OUTCOMES
+from parcel_intel.domain.published_type_text import TYPE_TEXT_CLASSES
 from parcel_intel.domain.renovation_sheet import accuracy_profile, other_crs
 from parcel_intel.domain.renovation_sheet_points import PointFitReport
 from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
@@ -3135,10 +3137,12 @@ def publish_livestock_trail_routes(
     ign_http_get: HttpGet = ign_client.default_http_getter,
     idem_http_get: HttpGet = livestock_client.default_http_getter,
     curated_dir: Path = Path("curated/vias_pecuarias"),
+    normative_dir: Path = Path("curated/normativa"),
 ) -> int:
     """Composition root de `publicar-vias` (historia #404, ADR 0083). Siempre los 7
     municipios y siempre sin red: la caché cruda se lee con `offline=True`, fijo. Desde #469
-    (ADR 0093) inyecta la anchura legal curada de `curated_dir`."""
+    (ADR 0093) inyecta la anchura legal curada de `curated_dir` y desde #522 (ADR 0100) el
+    catálogo normativo de `normative_dir` para la divulgación del tipo."""
     try:
         layers = build_municipal_layers(
             cache_dir, offline=True, ign_http_get=ign_http_get, idem_http_get=idem_http_get
@@ -3162,9 +3166,16 @@ def publish_livestock_trail_routes(
         published=PublishedTrailGeometrySource(published_dir),
         sink=JsonLivestockTrailRouteSink(output_dir),
         legal_widths=CuratedLegalWidthCatalog(curated_dir),
+        normative=CuratedNormativeCatalogFile(normative_dir),
     )
     try:
         routes, published = use_case.execute(layers)
+    except RouteTypeTextError as error:
+        print(
+            f"ERROR: divulgación del tipo: {error.reason}; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
     except RouteLegalWidthError as error:
         where = f"ERROR {error.municipality_code}" if error.municipality_code else "ERROR"
         print(
@@ -3206,6 +3217,7 @@ def _route_summary(routes: RouteSet) -> list[str]:
         f"recorren varios municipios: {len(spanning)}",
         f"solo astillas: {sum(1 for r in routes.routes if not r.municipalities)}",
         _legal_width_summary(routes),
+        _type_text_summary(routes),
         "órdenes citadas: " + (", ".join(_cited_orders(routes)) or "ninguna"),
     ]
     lines.extend(
@@ -3227,6 +3239,13 @@ def _legal_width_summary(routes: RouteSet) -> str:
     )
 
 
+def _type_text_summary(routes: RouteSet) -> str:
+    counts = Counter(r.type_text.text_class for r in routes.routes if r.type_text is not None)
+    return "divulgación del tipo: " + " ".join(
+        f"{text_class}={counts[text_class]}" for text_class in TYPE_TEXT_CLASSES
+    )
+
+
 def _cited_orders(routes: RouteSet) -> list[str]:
     return sorted(
         {
@@ -3240,7 +3259,11 @@ def _cited_orders(routes: RouteSet) -> list[str]:
 
 def _publicar_vias(args: argparse.Namespace) -> int:
     return publish_livestock_trail_routes(
-        args.cache, args.publicado, args.salida, curated_dir=args.curated_vias
+        args.cache,
+        args.publicado,
+        args.salida,
+        curated_dir=args.curated_vias,
+        normative_dir=args.curated_normativa,
     )
 
 
@@ -5464,6 +5487,12 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("curated/vias_pecuarias"),
         help="Directorio con la anchura legal curada (<ine>/anchuras.json; historia #469)",
+    )
+    vias_parser.add_argument(
+        "--curated-normativa",
+        type=Path,
+        default=Path("curated/normativa"),
+        help="Directorio del catálogo normativo (catalogo.json; divulgación del tipo, #522)",
     )
     vias_parser.set_defaults(func=_publicar_vias)
 
