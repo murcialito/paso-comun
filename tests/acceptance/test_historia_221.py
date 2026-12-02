@@ -10,7 +10,7 @@ Todo es SINTÉTICO salvo los literales de REGISTRY.md (#211):
   aplicada y sin minutas), porque `test_historia_19::test_ca6` revierte sin vaciar tablas.
 - CA8 compara con el informe que daba `main` antes del cambio (e830ab8), generado con las
   mismas fixtures de #32: 6 registros con estos ids y criterio `discrepancia_trazados@1`.
-  Desde #542 (ADR 0101) el criterio es `@2` y los ids cambian (el criterio está en su hash):
+  Desde #542 (ADR 0102) el criterio es `@2` y los ids cambian (el criterio está en su hash):
   el test comprueba que los 6 registros, con el criterio anterior, dan los mismos ids de antes
   y fija los ids nuevos (`CA8_RECORD_IDS_V2`).
 """
@@ -160,7 +160,7 @@ CA8_RECORD_IDS = frozenset(
 )
 
 
-# Los mismos 6 registros con el criterio @2 (historia #542, ADR 0101).
+# Los mismos 6 registros con el criterio @2 (historia #542, ADR 0102).
 CA8_RECORD_IDS_V2 = frozenset(
     {
         "01a65c29642cbb8d",
@@ -496,7 +496,7 @@ def test_ca3_tolerancia_propia_de_la_escala_1_25000() -> None:
     old = {CATASTRO: 5.0, IGN: 5.0, VIA: 10.0, PLANIMETRIA: 40.0, MTN50: 50.0}
     for kind, tolerance in old.items():
         assert SOURCE_PRECISION[kind].positional_tolerance_m == tolerance
-    assert CRITERION.version == 2  # subida por #542 (ADR 0101), sin tocar las tolerancias
+    assert CRITERION.version == 2  # subida por #542 (ADR 0102), sin tocar las tolerancias
 
     oracles: dict[SourceKind, tuple[float, float]] = {
         CATASTRO: (30.41381265149110, 91.2414379544733),

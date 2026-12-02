@@ -532,7 +532,7 @@ def prepare_layer(layer: TrailLayer) -> PreparedLayer:
         except EmptyGeometryError:
             continue
         ref = TrailRef(trail_id=trail.identifier, source=source_ref)
-        # Carretera asfaltada del IGN: puede cubrir una franja por dentro (ADR 0101).
+        # Carretera asfaltada del IGN: puede cubrir una franja por dentro (ADR 0102).
         comparable = ComparableTrail(
             ref=ref, shape=trail.geometry, paved_road=trail.counterpart_only
         )

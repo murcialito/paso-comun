@@ -128,7 +128,7 @@ HTML_190: dict[tuple[str, str, str], str] = {
 }
 """sha256 del HTML que producía #190 (código de `main` en efc019c) por variante. Las cuatro
 `disc` se recalcularon en #542: la ficha de discrepancia cita el criterio, que pasó a
-«discrepancia_trazados v2» (ADR 0101); es el único cambio del HTML."""
+«discrepancia_trazados v2» (ADR 0102); es el único cambio del HTML."""
 
 
 class _Html(HTMLParser):

@@ -121,7 +121,7 @@ def _feature(record: DiscrepancyRecord) -> dict[str, object]:
             ],
             "criterio": f"{discrepancy.criterion.identifier}@{discrepancy.criterion.version}",
             "zona_omitida_por_licencia": record.zone_redacted,
-            # Id público del mismo indicio con el criterio anterior (ADR 0101 §5).
+            # Id público del mismo indicio con el criterio anterior (ADR 0102 §5).
             "predecesor": record.predecessor_public_id,
             "trazados": [
                 _trail(evidence, "A" if index == 0 else "B")
@@ -156,7 +156,7 @@ def _appeared(row: CriterionAppearedRow) -> dict[str, object]:
 
 
 def _criterion_change(change: CriterionChange | None) -> dict[str, object] | None:
-    """Bloque agregado `cambio_criterio` (ADR 0101 §5): sin ids; `items` nunca se escribe."""
+    """Bloque agregado `cambio_criterio` (ADR 0102 §5): sin ids; `items` nunca se escribe."""
     if change is None:
         return None
     return {

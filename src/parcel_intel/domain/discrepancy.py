@@ -82,7 +82,7 @@ class ComparableTrail:
     ref: TrailRef
     shape: TrailShape  # EPSG:25830
     # Carretera asfaltada de la red del IGN (`Trail.counterpart_only`, ADR 0050): la única
-    # contraparte que puede cubrir una franja por dentro (historia #542, ADR 0101).
+    # contraparte que puede cubrir una franja por dentro (historia #542, ADR 0102).
     paved_road: bool = False
 
 
@@ -319,7 +319,7 @@ def _context(
 
 @dataclass(frozen=True)
 class _StripExtra:
-    """Lo que @2 añade a @1 cuando la franja cubre algo (ADR 0101 §3)."""
+    """Lo que @2 añade a @1 cuando la franja cubre algo (ADR 0102 §3)."""
 
     counterpart_indices: frozenset[int]
     margin_m: float
@@ -431,7 +431,7 @@ def _classify(
 
 @dataclass(frozen=True)
 class TrailComparison:
-    """Un sujeto con el criterio actual y con el anterior (ADR 0101)."""
+    """Un sujeto con el criterio actual y con el anterior (ADR 0102)."""
 
     current: Discrepancy | None  # criterio CRITERION (@2)
     previous: Discrepancy | None  # criterio PREVIOUS_CRITERION (@1), idéntico al de antes
@@ -445,7 +445,7 @@ class TrailComparison:
 
 def strip_cover_applies(subject: ComparableTrail, counterpart_source: SourceRef) -> bool:
     """La regla de franja aplica a un sujeto polígono contra una fuente B de
-    `STRIP_COVER_COUNTERPARTS` (ADR 0101 §1)."""
+    `STRIP_COVER_COUNTERPARTS` (ADR 0102 §1)."""
     return isinstance(subject.shape, Geometry) and (
         counterpart_source.kind in STRIP_COVER_COUNTERPARTS
     )
@@ -468,7 +468,7 @@ def compare_trail_versions(
     counterpart_source: SourceRef,
     counterpart_trails: Sequence[ComparableTrail],
 ) -> TrailComparison:
-    """El criterio actual (@2) y el anterior (@1) con las mismas distancias (ADR 0101 §4).
+    """El criterio actual (@2) y el anterior (@1) con las mismas distancias (ADR 0102 §4).
 
     @1 = ADR 0025 tal cual. @2 = @1 más el cubrimiento por franja (`strip_cover`) de las
     contrapartes `paved_road`, solo si `strip_cover_applies`. Si @1 no ve discrepancia, @2
@@ -540,7 +540,7 @@ def compare_trail(
     (CA12). Lanza `NonMetricCrsError` si algún trazado no está en
     EPSG:25830 y `ValueError` si alguna contraparte no es de
     `counterpart_source`. Algoritmo en ADR 0025 y en la historia #14 (§1c), con el
-    cubrimiento por franja del ADR 0101: es `compare_trail_versions(...).current`.
+    cubrimiento por franja del ADR 0102: es `compare_trail_versions(...).current`.
     """
     return compare_trail_versions(subject, counterpart_source, counterpart_trails).current
 

@@ -1,5 +1,5 @@
 """Cubrimiento por franja: ¿recorre una contraparte la franja sujeto por dentro? (historia
-#542, ADR 0101). Solo stdlib.
+#542, ADR 0102). Solo stdlib.
 
 Por cada muestra del pseudo-eje de una franja (`trail_samples`, ADR 0025) se calcula su
 **sección transversal**: desde el punto medio de su pieza **sobre el borde**, por la normal

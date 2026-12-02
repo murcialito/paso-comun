@@ -87,9 +87,7 @@ def _cross(o: Point, a: Point, b: Point) -> float:
 def _on_segment(p: Point, q: Point, r: Point) -> bool:
     """Asumiendo p, q, r colineales: ¿`q` está dentro del rectángulo
     envolvente de `p`-`r`?"""
-    return min(p[0], r[0]) <= q[0] <= max(p[0], r[0]) and min(p[1], r[1]) <= q[1] <= max(
-        p[1], r[1]
-    )
+    return min(p[0], r[0]) <= q[0] <= max(p[0], r[0]) and min(p[1], r[1]) <= q[1] <= max(p[1], r[1])
 
 
 def _segments_intersect(p1: Point, p2: Point, p3: Point, p4: Point) -> bool:

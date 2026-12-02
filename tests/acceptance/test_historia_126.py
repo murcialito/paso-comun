@@ -148,7 +148,7 @@ def test_ca1_trail_samples_devuelve_tupla_con_el_muestreo_de_siempre() -> None:
     assert strip_samples[0].weight == pytest.approx(0.5 * 100.0 / 20)
 
     assert trail_samples(MultiLineGeometry(lines=(), srid=25830)) == ()
-    assert CRITERION.version == 2  # #542 (ADR 0101) lo subió; el muestreo no cambia
+    assert CRITERION.version == 2  # #542 (ADR 0102) lo subió; el muestreo no cambia
     # El criterio no cambia: una discrepancia medida sigue dando lo de siempre.
     found = compare_trail(
         ComparableTrail(TrailRef("A", _source("via_pecuaria_oficial")), _vp()),

@@ -1473,7 +1473,7 @@ def _discrepancias(args: argparse.Namespace) -> int:
 
 
 def criterion_change_line(change: CriterionChange) -> str:
-    """Resumen del bloque `cambio_criterio` (historia #542, ADR 0101), sin ids."""
+    """Resumen del bloque `cambio_criterio` (historia #542, ADR 0102), sin ids."""
     unchanged = sum(row.unchanged for row in change.rows)
     changed = sum(
         row.kind_changed + row.zone_changed + row.confidence_changed + row.other_changed

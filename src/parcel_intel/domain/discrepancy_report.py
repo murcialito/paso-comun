@@ -62,7 +62,7 @@ class DiscrepancyRecord:
     zone_redacted: bool  # True si la zona se omitió por licencia
     # Id público base (ADR 0044 §3) del mismo indicio con el criterio anterior (misma
     # fuente A, trazado A y fuente B), si era publicable y su id no colisionaba
-    # (ADR 0101 §5).
+    # (ADR 0102 §5).
     predecessor_public_id: str | None = None
 
 
@@ -110,7 +110,7 @@ class ChangedIndicio:
 
 @dataclass(frozen=True)
 class CriterionChange:
-    """Agregado del criterio anterior frente al actual (ADR 0101 §5), sin ids."""
+    """Agregado del criterio anterior frente al actual (ADR 0102 §5), sin ids."""
 
     previous_criterion: str  # "discrepancia_trazados@1"
     rows: tuple[CriterionChangeRow, ...]  # orden (fuente A, fuente B, tipo)
@@ -129,4 +129,4 @@ class MunicipalDiscrepancyReport:
     records: tuple[DiscrepancyRecord, ...]  # en orden canónico
     redacted: bool  # True = versión publicable
     municipality_name: str | None = None  # el de las capas derivadas (#94); None si no lo traen
-    criterion_change: CriterionChange | None = None  # bloque `cambio_criterio` (ADR 0101)
+    criterion_change: CriterionChange | None = None  # bloque `cambio_criterio` (ADR 0102)

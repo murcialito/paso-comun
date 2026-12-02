@@ -53,7 +53,7 @@ STRETCH_TEXTS_NOT_APPROVED: Final = "el rótulo de los tramos no tiene el visto 
 
 ID_RULE_TEXT: Final = (
     "ids públicos del indicio con ADR 0044 §3 y, si lo hay, el del mismo indicio (misma "
-    "fuente A, trazado A y fuente B) con el criterio anterior (ADR 0101); los trozos nunca "
+    "fuente A, trazado A y fuente B) con el criterio anterior (ADR 0102); los trozos nunca "
     "tuvieron id público"
 )
 """`regla_ids_anteriores` del `.procedencia.json` (texto técnico, no es ficha)."""

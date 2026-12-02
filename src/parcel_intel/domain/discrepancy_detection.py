@@ -1,6 +1,6 @@
 """Detección de discrepancias de un municipio (historia #31, ADR 0030).
 
-Aplica el criterio de #14 (`compare_trail_versions`, ADR 0101) a todas las capas de un
+Aplica el criterio de #14 (`compare_trail_versions`, ADR 0102) a todas las capas de un
 municipio:
 cada par ordenado de fuentes disponibles, con un índice de rejilla como
 prefiltro exacto. Función pura, sin ports: así la equivalencia con la fuerza
@@ -113,7 +113,7 @@ def _prepare(layer: TrailLayer) -> _Prepared:
         comparable = ComparableTrail(
             ref=TrailRef(trail_id=trail.identifier, source=source_ref),
             shape=trail.geometry,
-            paved_road=trail.counterpart_only,  # carretera asfaltada del IGN (ADR 0050, 0101)
+            paved_road=trail.counterpart_only,  # carretera asfaltada del IGN (ADR 0050, 0102)
         )
         items.append((bbox, comparable))
     return _Prepared(
@@ -168,7 +168,7 @@ def indicio_public_base_id(discrepancy: Discrepancy) -> str:
     públicos: criterio, tipo, fuentes y zona redondeada. No usa `record_id`, cuyo hash lleva
     identificadores de trazado (posibles referencias de Catastro) y se podría invertir por
     fuerza bruta. Vive aquí (antes `_base_public_id` de `published_discrepancy`, mismos bytes)
-    para calcular el predecesor de cada indicio (ADR 0101 §5)."""
+    para calcular el predecesor de cada indicio (ADR 0102 §5)."""
     payload = {
         "criterio": [discrepancy.criterion.identifier, discrepancy.criterion.version],
         "tipo": discrepancy.kind,
@@ -253,7 +253,7 @@ def _compare_pair(a: _Prepared, b: _Prepared) -> list[_Outcome]:
 
 
 def indicio_metres(discrepancy: Discrepancy) -> float:
-    """Metros de un indicio para el bloque `cambio_criterio` (ADR 0101 §5)."""
+    """Metros de un indicio para el bloque `cambio_criterio` (ADR 0102 §5)."""
     if discrepancy.kind == "SOLAPE":
         return discrepancy.measurement("longitud_no_coincidente_m")
     if discrepancy.kind == "AUSENTE_EN_FUENTE":

@@ -87,13 +87,13 @@ class CriterionRef:
 
 
 CRITERION = CriterionRef(identifier="discrepancia_trazados", version=2)
-"""@2 (historia #542, ADR 0101): una carretera asfaltada que recorre la franja por dentro la
+"""@2 (historia #542, ADR 0102): una carretera asfaltada que recorre la franja por dentro la
 cubre. @1: solo la distancia al pseudo-eje (ADR 0025)."""
 
 PREVIOUS_CRITERION = CriterionRef(identifier="discrepancia_trazados", version=1)
-"""Solo para calcular el predecesor de cada indicio y el bloque `cambio_criterio` (ADR 0101)."""
+"""Solo para calcular el predecesor de cada indicio y el bloque `cambio_criterio` (ADR 0102)."""
 
-# --- Cubrimiento por franja (historia #542, ADR 0101). Razonados, no calibrados. ---------
+# --- Cubrimiento por franja (historia #542, ADR 0102). Razonados, no calibrados. ---------
 STRIP_COVER_COUNTERPARTS: frozenset[SourceKind] = frozenset({"ign_red_transporte"})
 """Fuentes B cuya contraparte puede cubrir una franja por dentro. Decisión del fundador
 (2026-12-02, comentario en #542): solo las **carreteras asfaltadas** de la red del IGN
@@ -105,7 +105,7 @@ STRIP_COVER_MIN_ALIGNED_M = 25.0  # longitud mínima alineada de una racha (ruid
 
 
 def strip_border_margin_m(counterpart: SourceKind) -> float:
-    """Margen de borde: solo el error posicional de la contraparte (ADR 0101 §2)."""
+    """Margen de borde: solo el error posicional de la contraparte (ADR 0102 §2)."""
     return SOURCE_PRECISION[counterpart].positional_tolerance_m
 
 

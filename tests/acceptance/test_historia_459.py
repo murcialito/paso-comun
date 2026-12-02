@@ -344,7 +344,7 @@ def test_ca2_un_tramo_por_zona_con_la_linea_del_tramo(published: Any) -> None:
 
 
 def _predecessors(published: Any) -> dict[str, list[str]]:
-    """Id público del indicio → [su predecesor @1] o [] (historia #542, ADR 0101 §6)."""
+    """Id público del indicio → [su predecesor @1] o [] (historia #542, ADR 0102 §6)."""
     internal: MunicipalDiscrepancyReport = published["internal"]
     by_record = {record.record_id: record for record in internal.records}
     found: dict[str, list[str]] = {}
@@ -370,7 +370,7 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
         props = feature["properties"]
         tramo = props["tramo"]
         assert props["indicio"] in public_ids
-        # #542 (ADR 0101 §6): tras el id del indicio, el del mismo indicio con el criterio @1.
+        # #542 (ADR 0102 §6): tras el id del indicio, el del mismo indicio con el criterio @1.
         assert props["ids_anteriores"] == [props["indicio"], *predecessors[props["indicio"]]]
         assert re.fullmatch(r"[0-9a-f]{16}", feature["id"])
         start, end = round(tramo["km_inicio"] * 1000), round(tramo["km_fin"] * 1000)
@@ -431,7 +431,7 @@ def test_ca5_indicios_sin_eje_del_escenario_salen_como_hoy(published: Any) -> No
     for feature in without:
         props = feature["properties"]
         assert feature["id"] == props["indicio"]
-        # #542 (ADR 0101 §6): sin eje, solo el id del mismo indicio con el criterio @1, si lo hay.
+        # #542 (ADR 0102 §6): sin eje, solo el id del mismo indicio con el criterio @1, si lo hay.
         assert props["ids_anteriores"] == predecessors[feature["id"]]
         entry = by_record[public_to_record[feature["id"]]]
         assert props["tramo"] == {

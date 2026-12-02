@@ -218,7 +218,7 @@ def read_report(path: Path) -> MunicipalDiscrepancyReport:
     ):
         raise DiscrepancyFileFormatError(
             path,
-            f"criterio distinto de {expected} (historia #542, ADR 0101); {_REGENERATE}",
+            f"criterio distinto de {expected} (historia #542, ADR 0102); {_REGENERATE}",
         )
     records: list[DiscrepancyRecord] = []
     for feature in model.features:

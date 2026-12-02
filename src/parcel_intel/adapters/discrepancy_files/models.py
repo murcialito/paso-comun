@@ -5,7 +5,7 @@ Borde de validación del lector: lo que no cumple el formato no llega al dominio
 Las claves que añadió #94 (`nombre_municipio`, `procedencia_b`, `fecha_dato_b`,
 `redistribucion`) son **obligatorias**, para que un fichero escrito antes se
 rechace y se regenere con `discrepancias` en vez de leerse a medias. Igual las de
-#542 (ADR 0101): `predecesor` por feature y `cambio_criterio` en la colección.
+#542 (ADR 0102): `predecesor` por feature y `cambio_criterio` en la colección.
 """
 
 from datetime import date

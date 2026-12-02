@@ -93,7 +93,7 @@ NO_INDICIO_IMAGES = "sin imágenes de comparación"
 NO_INDICIO_STRETCHES = "indicio sin tramos en el fichero; vuelve a ejecutar tramos-indicio"
 DUPLICATE_FEATURE_ID = "id de tramo repetido en el fichero"
 FEATURE_ID_IN_PREVIOUS = "un id de tramo está en los ids anteriores de otro"
-# Motivo fijo de #542 (ADR 0101 §6): sin ids.
+# Motivo fijo de #542 (ADR 0102 §6): sin ids.
 PREDECESSOR_SHARED = "un id anterior está en los ids anteriores de dos indicios distintos"
 
 
@@ -114,7 +114,7 @@ class PublishedDiscrepancy:
 
     public_id: str  # id de la feature: el de tramo o, sin eje, el del indicio
     indicio_id: str  # id público del indicio (ADR 0044 §3)
-    # (indicio_id[, predecesor]) en cada tramo; sin eje, (predecesor,) o () (ADR 0101 §6).
+    # (indicio_id[, predecesor]) en cada tramo; sin eje, (predecesor,) o () (ADR 0102 §6).
     previous_ids: tuple[str, ...]
     placement: PublishedStretch | PublishedNoStretch
     zone: TrailShape  # EPSG:25830: la línea del tramo o, sin eje, la zona del lado A
@@ -321,7 +321,7 @@ def _indicio_items(
     discrepancy = record.discrepancy
     provenance = discrepancy.subject.source.provenance
     predecessor = record.predecessor_public_id
-    # ADR 0097 §5 precisado por el ADR 0101 §6: el id del mismo indicio con el criterio
+    # ADR 0097 §5 precisado por el ADR 0102 §6: el id del mismo indicio con el criterio
     # anterior (el de los enlaces ya publicados) también lleva a sus tramos.
     inherited = (predecessor,) if predecessor is not None and predecessor != public_id else ()
     if not entry.stretches:
@@ -378,7 +378,7 @@ def _stretch_key(item: PublishedDiscrepancy) -> tuple[str, int, int, str]:
 
 def _check_feature_ids(items: list[PublishedDiscrepancy]) -> None:
     """Ids de feature únicos, ninguno en los `previous_ids` de otra (ADR 0097 §5) y ningún id
-    anterior en los `previous_ids` de dos indicios distintos (ADR 0101 §6)."""
+    anterior en los `previous_ids` de dos indicios distintos (ADR 0102 §6)."""
     ids = [item.public_id for item in items]
     if len(set(ids)) != len(ids):
         raise StretchNotPublishableError(DUPLICATE_FEATURE_ID)
