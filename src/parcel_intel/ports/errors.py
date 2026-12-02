@@ -873,3 +873,15 @@ class HistoricSheetImageError(Exception):
         super().__init__(f"Hoja {unit_id}: {detail}")
         self.unit_id = unit_id
         self.detail = detail
+
+
+class IndicioStretchFileUnreadableError(Exception):
+    """El fichero INTERNO de tramos de indicio de un municipio existe pero no se puede leer
+    o no cumple el formato de #458 -- historia #459. No equivale a «sin fichero» (`None`).
+    El mensaje no lleva la ruta de datos ni ningún valor del fichero."""
+
+    def __init__(self, municipality_code: str) -> None:
+        super().__init__(
+            f"Fichero de tramos de indicio no válido del municipio {municipality_code}"
+        )
+        self.municipality_code = municipality_code

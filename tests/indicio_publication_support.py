@@ -15,7 +15,9 @@ opciones nuevas a `tmp_path` o a la fixture, de forma explícita:
   cobertura histórica sale vacía («Sin cobertura»);
 - `--curated-vias` (historia #399) apunta a un directorio que no existe: ningún test depende
   del estado jurídico curado real, y los indicios sobre vías pecuarias llevan «Sin datos de
-  estado jurídico».
+  estado jurídico»;
+- `--tramos` (historia #459) apunta a un fichero de tramos SINTÉTICO, con todos los indicios
+  sin eje (`write_no_axis_stretch_files`): cada indicio sale como antes de #459.
 
 Nada es real: las imágenes son las respuestas falsas de `FakeServers`.
 """
@@ -24,8 +26,13 @@ from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
+from parcel_intel.adapters.discrepancy_files import GeoJsonDiscrepancyReportReader
+from parcel_intel.adapters.indicio_stretch_files.json_writer import JsonIndicioStretchWriter
 from parcel_intel.adapters.raw_cache import HttpGet
 from parcel_intel.cli import main
+from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
+from parcel_intel.domain.published_discrepancy import is_publishable_indicio
+from tests.convergence_support import no_axis_stretches
 from tests.fixtures.candidatos_publicar.generar_idem import FakeServers
 
 DAY = date(2026, 11, 27)
@@ -69,6 +76,32 @@ def write_indicio_manifests(
     assert exit_code == 0, f"imagenes-comparacion-indicios salió con {exit_code}"
 
 
+def write_no_axis_stretch_files(internal: Path, output: Path, codes: Sequence[str]) -> None:
+    """Fichero de tramos SINTÉTICO de #458 (historia #459) para cada municipio de `codes`: cada
+    indicio publicable del informe interno sale sin eje (`no_axis_stretches`), con el escritor
+    real. Así el indicio se publica como antes de #459 (una feature con su zona). Lo usan las
+    historias cuyas vías pecuarias de prueba no casan con la caché de la IDEM; las de #459
+    ejecutan `tramos-indicio` de verdad."""
+    reader = GeoJsonDiscrepancyReportReader(internal)
+    writer = JsonIndicioStretchWriter(output)
+    for code in codes:
+        report = reader.get_report(code)
+        stretches = no_axis_stretches(report)
+        writer.write(
+            MunicipalIndicioStretchReport(
+                municipality_code=code,
+                discrepancy_criterion_id=report.criterion_id,
+                indicios=tuple(
+                    stretches[r.record_id]
+                    for r in report.records
+                    if r.record_id in stretches and is_publishable_indicio(r.discrepancy)
+                ),
+                axes=(),
+                livestock_provenance=(),
+            )
+        )
+
+
 def indicio_publication_options(
     publicable: Path,
     capas: Path,
@@ -91,6 +124,7 @@ def indicio_publication_options(
         found = sorted(path.name.removesuffix(".geojson") for path in internal.glob("*.geojson"))
         wanted = [code for code in (codes if codes is not None else found) if code in found]
         write_indicio_manifests(internal, comparison, base / "cache_indicios", wanted, http)
+        write_no_axis_stretch_files(internal, base / "tramos_indicio", wanted)
     return [
         "--interno",
         str(internal),
@@ -104,4 +138,6 @@ def indicio_publication_options(
         str(base / "sin_cache_historico"),
         "--curated-vias",
         str(base / "sin_curated_vias"),
+        "--tramos",
+        str(base / "tramos_indicio"),
     ]

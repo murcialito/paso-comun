@@ -53,7 +53,7 @@ from parcel_intel.domain.published_discrepancy import (
     build_discrepancy_layer,
 )
 from parcel_intel.domain.published_layers import PUBLISHED_LAYERS
-from tests.convergence_support import indicio_images, indicio_tables
+from tests.convergence_support import indicio_images, indicio_tables, no_axis_stretches
 from tests.fixtures.published_layers import write_real_derived_layers
 from tests.indicio_publication_support import indicio_publication_options
 from tests.network_guard import no_network
@@ -80,6 +80,9 @@ FEATURE_KEYS = {
     "convergencia",  # #316: la lista blanca solo crece en la tabla de convergencia
     "estado_juridico",  # #399: y en el estado jurídico de la vía pecuaria (ADR 0088)
     "imagenes_comparacion",  # #456: y en las imágenes «antes y ahora» (ADR 0092)
+    "indicio",  # #459: id público del indicio (ADR 0097)
+    "ids_anteriores",  # #459: ids antiguos que resuelven a esta feature
+    "tramo",  # #459: el tramo sobre el eje de la vía, o sin eje y su motivo
 }
 EVIDENCE_KEYS = {
     "papel",
@@ -702,7 +705,15 @@ def test_ca15_datos_reales_de_colmenar_en_el_repo() -> None:
         # Los ficheros de `site/datos/` se regeneran con la tabla después de fusionar #316
         # y con el estado jurídico después de #399 (fuera de su alcance): valen con y sin
         # `convergencia` y `estado_juridico` (solo en los indicios sobre vías), y nada más.
-        optional = {"convergencia", "estado_juridico", "imagenes_comparacion"}  # y #456
+        # y #456; los de #459 hasta la pasada real local (CA10 de #459).
+        optional = {
+            "convergencia",
+            "estado_juridico",
+            "imagenes_comparacion",
+            "indicio",
+            "ids_anteriores",
+            "tramo",
+        }
         assert FEATURE_KEYS - optional <= set(feature["properties"]) <= FEATURE_KEYS
         assert feature["properties"]["texto"].startswith("Indicio a verificar:")
         assert banned_words_in(json.dumps(feature, ensure_ascii=False)) == ()
@@ -809,7 +820,11 @@ def test_oraculo_de_publicacion_coincide_con_el_dominio(pipeline: dict[str, Any]
     report = GeoJsonDiscrepancyReportReader(pipeline["derived"] / "publicable").get_report("28043")
     images, notes = indicio_images(report)
     build = build_discrepancy_layer(
-        report, indicio_tables(report), images=images, images_notes=notes
+        report,
+        indicio_tables(report),
+        images=images,
+        images_notes=notes,
+        stretches=no_axis_stretches(report),
     )
     assert build.publication is not None
     kinds = sorted(item.card.kind for item in build.publication.content.items)

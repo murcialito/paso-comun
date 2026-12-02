@@ -1789,6 +1789,7 @@ No es una fuente de datos: es el servicio que recibe los avisos con foto (ADR 00
 | Wrangler | Versión fijada `4.169.1` (la última en npm) | https://registry.npmjs.org/wrangler/latest | 2026-11-29 |
 
 - **Datos que trata**: la foto ya reducida y sin metadatos, los campos del contrato `aviso@1` y, si se da, un correo (aparte, en `contacto/`). La IP solo como HMAC con secreto y fecha, en una clave que caduca en 1 día. Cloudflare trata la IP en su red como encargado; el DPA de la suscripción de autoservicio: `pendiente` (no verificado).
+- **Datos que trata el aviso de uso** (historia #498, ADR 0098; no es fuente nueva): el contrato `aviso_uso@1`, todo cerrado y sin texto libre ni coordenadas: tramo publicado (`municipio`, `capa`, `trail_public_id`), `decada_desde` y `decada_hasta`, `modo`, `estado_actual`, roles `antes`/`ahora` de 0 a 2 fotos ya reducidas y sin metadatos, `mayor_14`, `consentimiento_cita` y, si se da, un correo (aparte, en `contacto/uso/`). Bajo `pendientes/uso/` y `contacto/uso/`, con las mismas reglas de ciclo de vida. Un contador más por origen, tramo y día, como HMAC de día, tramo e IP en `limite/<día>/uso/`.
 - **Prueba real**: pasada por el fundador el 2026-11-29 contra el Worker de pruebas (CA8 de #368; detalle en el registro de `docs/runbook-avisos.md`). Envío válido `201`, con EXIF `400`, sin token y con token repetido `403`; ciclo de vida comprobado y observabilidad apagada. CPU del panel: p50 7,43 ms y p999 18,44 ms, por encima de los 10 ms de Workers Free; se resuelve antes de abrir los avisos ([#383](https://github.com/murcialito/paso-comun/issues/383)). El *checkout* de R2 pidió forma de pago y el fundador puso una tarjeta.
 
 ## Cloudflare Access: claves de firma del JWT (backoffice, #417)
@@ -1983,6 +1984,21 @@ Primera ejecución real, en local, por el fundador el **2026-11-30** (mismos par
 | Resultado de CA7: trozos `si` y `no` del indicio público `70c67d8a76453f80` | Con 10 m (`zona_edificada@1`): **falla**, 377 trozos, 0 `si`, 377 `no`. El indicio (interno, `SOLAPE`, 27 trozos, 4.001 m) pasa entre dos filas de chalés cuyas casas quedan a 15–25 m, detrás de su jardín. Tramo seguido más largo cerca de una construcción, medido por el fundador sobre la caché: 54 m a 10 m (el informe da 52,7), 59 m a 15 m, 70 m a 20 m, **222 m a 25 m**, 227 m a 30 m; la racha de 222 m es el pasillo entre las traseras de dos calles de chalés (comprobado sobre PNOA; imágenes internas, no se suben). Decisión del fundador: 25 m (`zona_edificada@2`, ADR 0084 §6). Con 25 m (`4a3963d`, 2026-11-30): **pasa**. 65 teselas pedidas (la franja de 25 m alcanza tres más), 0 `sin_datos`; 377 trozos: 18 `si`, 359 `no`, 0 `sin_datos`, en 8 de los 32 indicios. El de referencia sale con 2 trozos `si` (racha máxima 221,8 m) y 25 `no`. |
 
 Si alguna tesela sale truncada en el casco, sus trozos quedan `sin_datos` (nunca `no`) y se abre una historia aparte para partirla; la rejilla no cambia aquí, porque sus claves de caché son las de #37.
+
+## Indicios por tramos (historia #459, ADR 0097)
+
+`publicar-discrepancias` publica cada indicio con eje como una feature por tramo de `tramos-indicio` (#458). No hay fuente nueva: el eje sale del elemento completo de la IDEM de vías pecuarias (caché cruda de #36, CC BY 4.0 Comunidad de Madrid), ya en `fuentes` como evidencia del lado A. El fichero interno `data/derived/tramos_indicio/interno/<ine>.json` nunca se publica.
+
+Pasada real (CA10): ejecutada en local por Claude Code el 2026-12-02, a petición del fundador, con `tramos-indicio --ambito` → `imagenes-comparacion-indicios --ambito` → `uv run pytest -m "acceptance and integration" tests/acceptance/test_historia_459.py -k ca10 -s` (pasa). El 28043 da 132 features y 941.363 bytes, por debajo de la estimación de diseño (≈ 1,5 MB). 28019 y 28157 no tienen indicios publicables y no se publican. Hallazgo: `https://www.ign.es/wms/pnoa-historico` devolvió **500** a un `GetMap` (`PNOA2009`, Aranjuez) cuando la petición llevaba `Accept-Encoding: gzip, deflate` (lo que envía `requests` por defecto); con `Accept-Encoding: identity` o con curl, 200. La pasada se completó pidiendo `identity`, y el arreglo en el cliente va aparte.
+
+| Municipio | Features | Tramos | `muy_corto` | Sin eje (por motivo) | Sin ventana | Bytes |
+|---|---|---|---|---|---|---|
+| Colmenar de Oreja (28043) | 132 | 121 | 44 | 11 (anejo 5, no ordenable 4, vía no pecuaria 2) | 106 | 941.363 |
+| Aranjuez (28013) | 63 | 49 | 17 | 14 (anejo 7, no ordenable 3, vía no pecuaria 4) | 41 | 533.247 |
+| Chinchón (28052) | 63 | 57 | 33 | 6 (anejo 4, no ordenable 2) | 53 | 430.782 |
+| Villaconejos (28170) | 2 | 1 | 0 | 1 (no ordenable 1) | 1 | 29.735 |
+| Villarejo de Salvanés (28180) | 10 | 8 | 2 | 2 (no ordenable 1, vía no pecuaria 1) | 7 | 93.692 |
+| Belmonte de Tajo (28019) y Valdelaguna (28157) | — | — | — | — | — | sin indicios publicables |
 
 ## Ediciones intermedias del MTN50 (1934-1975) y del MTN25 (1995) en el ámbito (historia #493)
 

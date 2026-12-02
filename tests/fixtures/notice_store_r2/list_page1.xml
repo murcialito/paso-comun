@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/">
+  <Name>paso-comun-avisos-pendientes</Name>
+  <Prefix>pendientes/</Prefix>
+  <KeyCount>2</KeyCount>
+  <MaxKeys>2</MaxKeys>
+  <IsTruncated>true</IsTruncated>
+  <NextContinuationToken>token+de/prueba=</NextContinuationToken>
+  <Contents><Key>pendientes/ccc/aviso.json</Key><Size>120</Size></Contents>
+  <Contents><Key>pendientes/ddd/aviso.json</Key><Size>130</Size></Contents>
+</ListBucketResult>

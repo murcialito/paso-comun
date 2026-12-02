@@ -1653,6 +1653,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: no ejecutes `ruff format` sobre `src tests` enteros: el repo no está formateado de forma uniforme y toca decenas de ficheros ajenos. Formatea solo los ficheros de la historia.
   - **Aplica a**: implementación.
 
+## [2026-12-02] Historia #459 — Indicios publicados por tramos sobre el eje de la vía
+
+- **Lección**: un id público nunca se deriva de un id interno que contiene el `record_id` (el `ti-…` de #458 es un sha256 de una cadena con él, igual de invertible por fuerza bruta que el `record_id`, ADR 0044 §3). El id público de tramo se calcula solo con datos ya públicos (id público del indicio, vía y km) y la última barrera del sink busca `ti-[0-9a-f]{16}` en el texto final.
+  - **Aplica a**: implementación | arquitecto | revisor.
+- **Lección**: cuando un comando de publicación gana una entrada obligatoria nueva (aquí, el fichero de tramos), los tests de las historias que lo llaman (#94, #316, #399, #456, #85…) dejan de pasar a la vez. Un doble común y **declarado sintético** en `tests/convergence_support.py` (`no_axis_stretch_file`, `FakeStretchSource`: cada indicio sin eje, así se publica como antes) los arregla sin tocar sus aserciones, y las listas blancas se amplían solo con las claves nuevas.
+  - **Aplica a**: implementación.
+- **Lección**: una historia talla L que toca muchos tests ajenos puede agotar el turno del agente dos veces seguidas. Haz commit y push en cuanto los tests de aceptación pasen, aunque falten ADR, lecciones y documentación; el siguiente intento solo tiene que completar lo que queda.
+  - **Aplica a**: implementación.
 ## [2026-12-02] Historia #284 — Borrador de la solicitud al Fondo Documental de Vías Pecuarias
 
 - **Lección**: una historia que pide «seguir el patrón del fichero que dejó #276 en `docs/`» no encuentra ese fichero en el repo (ni en commits ni en ramas). Antes de copiar un modelo que no existe, se busca en el repo y en los comentarios de la issue, y se toma el borrador que la propia historia cita (aquí, el de #280); se anota en la PR.
@@ -1660,6 +1668,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: las docstrings de los tests de aceptación copian el criterio literal y pasan de 100 columnas. Se resuelve con `# ruff: noqa: E501` a nivel de fichero y un comentario que lo justifica; partir la docstring alteraría el texto copiado.
   - **Aplica a**: implementación (tests de documentación con criterios largos).
 
+## [2026-12-02] Historia #426 — Almacén de avisos en R2 por la API S3
+
+- **Lección**: la página de AWS con los ejemplos de SigV4 se genera con JavaScript y no la leen ni `curl` ni `WebFetch`. Antes de planificar «copia los valores de la página primaria», comprobar que se puede leer; si no, se usan los vectores conocidos (claves `AKIAIOSFODNN7EXAMPLE`, 2013-05-24, `us-east-1`), se comprueba que la implementación los reproduce y se deja en el ADR, en «No verificado», que falta cotejarlos con la página.
+  - **Aplica a**: refinador | arquitecto | implementación.
+- **Lección**: en SigV4 para S3 la ruta canónica se codifica **una sola vez** (`test$file.text` → `test%24file.text`) y la consulta se ordena tras codificar; una consulta sin valor (`?lifecycle`) firma `lifecycle=`.
+  - **Aplica a**: implementación.
+- **Lección**: en un adapter sobre `requests`, para que ningún mensaje filtre credenciales hay que capturar `RequestException` y lanzar con `raise … from None` (su texto puede traer la URL o cabeceras), y no incluir nunca el cuerpo de la respuesta; un test con valores conocidos lo comprueba.
+  - **Aplica a**: implementación | revisor.
 ## [2026-12-02] Backoffice — puesta en marcha en Cloudflare (runbook #417)
 
 - **Lección**: un secreto pegado en el prompt interactivo de `wrangler secret put` puede llevar un salto de línea o un espacio de más. El Worker valida sin recortar (`ACCESS_EQUIPO` contra `^[a-z0-9-]{1,63}$`), así que falla cerrado con un `403` que no dice por qué. Los secretos se suben siempre con `printf '%s' … | npx wrangler@<versión> secret put <NOMBRE>`, y los runbooks lo escriben así.
@@ -1668,3 +1684,17 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: runbook | refinador (historias con pasos manuales en paneles de terceros).
 - **Lección**: un Worker que falla cerrado y no registra nada necesita un diagnóstico local que repita su verificación sin enviar el token: `infra/revision-worker/herramientas/diagnostico-token.mjs`. El AUD y el nombre del equipo se sacan de la redirección de Access (`location`, parámetro `kid`), sin copiarlos a mano.
   - **Aplica a**: implementación | fundador.
+
+## [2026-12-02] Tubería — sin cuota de Claude no es un fallo del agente
+
+- **Lección**: el paso de fallo de Desarrollar trataba cualquier final malo como fallo del agente: contaba el intento, subía `talla:s` a `talla:m` y, al tercero, mandaba la historia al fundador. Sin cuota de Claude, el cron horario quemaba un intento por hora y ensuciaba la cola: tallas cambiadas sin motivo e historias en `necesita-fundador`. Antes de contar un fallo hay que mirar **por qué** terminó la ejecución (`causa_fallo_agente.py` sobre la transcripción) y separar los problemas del servicio de los del agente.
+  - **Aplica a**: workflows con agente (desarrollo; si hace falta, también corrección y refinamiento).
+- **Lección**: al clasificar la causa no se puede buscar «rate limit» o «limit» en toda la transcripción, porque el agente habla de los límites de Catastro o del IGN en su trabajo. Solo cuentan el mensaje final del CLI y patrones del último mensaje que el agente no escribiría (`usage limit reached`, `API Error: 529`).
+  - **Aplica a**: implementación de la tubería.
+
+## [2026-12-02] Historia #498 — Contrato `aviso_uso@1` en el receptor de avisos
+
+- **Lección**: `uv run pytest -m acceptance` sustituye el `-m 'not integration'` de `addopts` y arrastra los tests de integración con red, que pueden colgarse hasta agotar el tiempo de la sesión (aquí, 30 min). La suite completa (`uv run pytest`) ya ejecuta la aceptación sin red; para pasar solo la aceptación, `-m "acceptance and not integration"` o acotada a los ficheros de la historia.
+  - **Aplica a**: implementación | proceso (paso 6 del desarrollador).
+- **Lección**: para añadir un segundo contrato a un Worker sin romper el primero, se despacha por el valor de `contrato` tras leer el JSON y se guarda bajo subprefijos (`uso/`) de los prefijos que ya tienen ciclo de vida: no hay reglas, variables ni plazos nuevos. Para probar que el contrato antiguo no cambia, se graban las operaciones de R2 (método y clave, en orden) con el manejador **anterior** y se comparan con una lista fija.
+  - **Aplica a**: implementación | arquitecto (receptores con varios tipos de envío).

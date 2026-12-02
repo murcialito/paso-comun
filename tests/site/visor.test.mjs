@@ -5005,6 +5005,35 @@ test("H456 CA8: el GPX de un indicio admite imagenes_comparacion y estado_juridi
   }
 });
 
+test("H459 CA13: el GPX de un tramo admite indicio, ids_anteriores y tramo y no los exporta", () => {
+  const base = {
+    type: "Feature",
+    id: "1111111111111111",
+    properties: { etiqueta: "Solape parcial", texto: "Texto.", aviso: "Esto no es un dictamen.", confianza: "alta", criterio: "c", descripcion_criterio: "d", evidencia: [{ fuente: "idem", url: "https://x.test/?bbox=1" }], tipo: "t" },
+    geometry: LINEA_412,
+  };
+  const tramo = {
+    estado: "con_eje",
+    via: "vp-2804303",
+    km_inicio: 3.2,
+    km_fin: 3.9,
+    longitud_m: 700,
+    muy_corto: false,
+    rotulo: "km 3,2–3,9 · Solape parcial · MARCA459",
+    aviso: "Los km MARCA459 son orientativos.",
+  };
+  const con = { ...base, properties: { ...base.properties, indicio: "0123456789abcdef", ids_anteriores: ["0123456789abcdef"], tramo } };
+  const sin = generar412(base, { capaId: "discrepancias" });
+  const conBloque = generar412(con, { capaId: "discrepancias" });
+  assert.equal(conBloque.xml, sin.xml);
+  for (const marca of ["MARCA459", "ids_anteriores", "0123456789abcdef", "vp-2804303"]) {
+    assert.ok(!conBloque.xml.includes(marca), marca);
+  }
+  // Ninguna otra clave nueva pasa.
+  const otra = { ...base, properties: { ...base.properties, km: 3 } };
+  assert.throws(() => generar412(otra, { capaId: "discrepancias" }));
+});
+
 // --- Historia #410: aviso de seguridad y respeto del modo recorrer ------------------------
 const avisoMod = await importar("recorrer-aviso.js");
 const { crearAvisoRecorrer, AVISO_RECORRER_TEXTOS, AVISO_RECORRER_ROTULOS, CLAVE_VISTO } = avisoMod;
@@ -6319,7 +6348,9 @@ test("H480 CA5: eventoDeEstado coincide con lo que admite enlace.js", () => {
   const enlace = readFileSync(join(SITE_DIR, "enlace.js"), "utf8");
   const medicion = readFileSync(join(SITE_DIR, "medicion.js"), "utf8");
   assert.ok(enlace.includes("const INE = /^\\d{5}$/;"));
-  assert.ok(enlace.includes("const TRAMO = /^(?:[0-9a-f]{16}|[0-9A-Z]{7}(?:,\\d{1,2})?)$/;"));
+  // #459: el id de indicio admite el sufijo de colisión «-N»; la medición no lo cuenta (no es
+  // un id que el visor escriba: el controlador lo reescribe al id del tramo).
+  assert.ok(enlace.includes("const TRAMO = /^(?:[0-9a-f]{16}(?:-[1-9]\\d*)?|[0-9A-Z]{7}(?:,\\d{1,2})?)$/;"));
   assert.ok(medicion.includes("const INE = /^\\d{5}$/;"));
   assert.ok(medicion.includes("const FICHA = /^[0-9a-f]{16}$/;"));
   assert.ok(medicion.includes("const VIA = /^[0-9A-Z]{7}(?:,\\d{1,2})?$/;"));
@@ -6480,4 +6511,91 @@ test("H490 CA2: la ficha de un tramo de «Camino actual» incluye el textoFicha 
   assert.ok(camino, "la capa de camino actual se añade al mapa");
   camino.opciones.alPulsar(TRAMPA, null);
   assert.equal(vista.ficha.ficha.texto, TEXTO_FICHA_490);
+});
+
+// --- Historia #459: indicios por tramos; enlaces con un id antiguo ------------------------------
+// Fichero SINTÉTICO con la forma de `indicios_por_tramo@1`: dos tramos del indicio ID_A (el primero,
+// el de menor km), un tramo del indicio con sufijo de colisión «ID_A-2» y un indicio sin eje.
+const T1 = "1111111111111111";
+const T2 = "2222222222222222";
+const T3 = "3333333333333333";
+const SIN_EJE = "4444444444444444";
+const tramoCon = (via, ini, fin) => ({ estado: "con_eje", via, km_inicio: ini, km_fin: fin });
+function ficheroPorTramos() {
+  return conIds(
+    coleccion(
+      propsIndicio({ indicio: ID_A, ids_anteriores: [ID_A], tramo: tramoCon("vp-2804303", 0.004, 3.378) }),
+      propsIndicio({ indicio: ID_A, ids_anteriores: [ID_A], tramo: tramoCon("vp-2804303", 5.819, 9.677), confianza: "alta" }),
+      propsIndicio({ indicio: `${ID_A}-2`, ids_anteriores: [`${ID_A}-2`], tramo: tramoCon("vp-2804304", 0.1, 0.4) }),
+      propsIndicio({ indicio: SIN_EJE, ids_anteriores: [], tramo: { estado: "sin_eje", via: null, motivo: "sin_eje_via_no_pecuaria", detalle: null } }),
+    ),
+    T1,
+    T2,
+    T3,
+    SIN_EJE,
+  );
+}
+async function abrirEnlace(coleccionIndicios, tramo) {
+  const enlacesEscritos = [];
+  const { cargar } = cargadorIndicios(coleccionIndicios);
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG, alCambiarEnlace: (e) => enlacesEscritos.push(e) });
+  await ctl.iniciar({ municipio: A.ine, tramo });
+  return { ctl, mapa, vista, enlacesEscritos };
+}
+
+test("H459 CA4: el enlace admite el sufijo de colisión «-N» de un id de indicio", () => {
+  assert.deepEqual(leerEnlace(`?municipio=28043&tramo=${ID_A}-2`), { municipio: "28043", tramo: `${ID_A}-2` });
+  assert.deepEqual(leerEnlace(`?municipio=28043&tramo=${ID_A}-12`), { municipio: "28043", tramo: `${ID_A}-12` });
+  for (const malo of [`${ID_A}-0`, `${ID_A}-`, `${ID_A}-02`, `${ID_A}-x`, `2804303-2`]) {
+    assert.equal(leerEnlace(`?municipio=28043&tramo=${malo}`).tramo, null, malo);
+  }
+  assert.equal(escribirEnlace({ municipio: "28043", tramo: `${ID_A}-2` }), `?municipio=28043&tramo=${ID_A}-2`);
+});
+
+test("H459 CA4: un id antiguo abre el primer tramo del fichero que lo lleva y reescribe el enlace", async () => {
+  const { ctl, mapa, vista, enlacesEscritos } = await abrirEnlace(ficheroPorTramos(), ID_A);
+  assert.equal(vista.ficha.id, T1, "el de menor km, el primero en el orden del fichero");
+  assert.equal(vista.ficha.ficha.confianza, "confianza media");
+  assert.deepEqual(ultima(mapa.r.selecciones), ["discrepancias", `${A.ine}:${T1}`]);
+  assert.deepEqual(ultima(enlacesEscritos), { municipio: A.ine, tramo: T1 });
+  assert.equal(ctl.estado.capas.discrepancias.visible, true);
+  assert.notEqual(vista.mensaje, CONFIG.textos.tramoNoPublicado);
+});
+
+test("H459 CA4: un id antiguo con sufijo de colisión «-2» abre su tramo", async () => {
+  const { vista, enlacesEscritos } = await abrirEnlace(ficheroPorTramos(), `${ID_A}-2`);
+  assert.equal(vista.ficha.id, T3);
+  assert.deepEqual(ultima(enlacesEscritos), { municipio: A.ine, tramo: T3 });
+});
+
+test("H459 CA4: un id nuevo abre su tramo; un indicio sin eje se abre con su id de siempre", async () => {
+  const nuevo = await abrirEnlace(ficheroPorTramos(), T2);
+  assert.equal(nuevo.vista.ficha.id, T2);
+  assert.equal(nuevo.vista.ficha.ficha.confianza, "confianza alta");
+  assert.deepEqual(ultima(nuevo.enlacesEscritos), { municipio: A.ine, tramo: T2 });
+  const sinEje = await abrirEnlace(ficheroPorTramos(), SIN_EJE);
+  assert.equal(sinEje.vista.ficha.id, SIN_EJE);
+});
+
+test("H459 CA4: un id que no está en ningún sitio sigue diciendo que el tramo ya no está publicado", async () => {
+  const { vista } = await abrirEnlace(ficheroPorTramos(), ID_B);
+  assert.equal(vista.ficha, null);
+  assert.equal(vista.mensaje, CONFIG.textos.tramoNoPublicado);
+  assert.equal(CONFIG.textos.tramoNoPublicado, "Ese tramo ya no está publicado en este municipio.");
+});
+
+test("H459 CA4: un fichero del formato anterior (sin ids_anteriores) se sigue leyendo igual", async () => {
+  const antiguo = conIds(coleccion(propsIndicio(), propsIndicio({ confianza: "alta" })), ID_A, ID_B);
+  const abierto = await abrirEnlace(antiguo, ID_B);
+  assert.equal(abierto.vista.ficha.id, ID_B);
+  const ausente = await abrirEnlace(antiguo, T1);
+  assert.equal(ausente.vista.ficha, null);
+  assert.equal(ausente.vista.mensaje, CONFIG.textos.tramoNoPublicado);
+  // `ids_anteriores` que no es una lista de cadenas no resuelve nada.
+  const roto = conIds(coleccion(propsIndicio({ ids_anteriores: ID_A }), propsIndicio({ ids_anteriores: [7, ID_A] })), T1, T2);
+  const sinResolver = await abrirEnlace(roto, ID_A);
+  assert.equal(sinResolver.vista.ficha, null);
+  assert.equal(sinResolver.vista.mensaje, CONFIG.textos.tramoNoPublicado);
 });
