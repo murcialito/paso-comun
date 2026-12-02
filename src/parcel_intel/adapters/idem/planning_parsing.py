@@ -1,0 +1,94 @@
+import xml.etree.ElementTree as ET
+from datetime import date
+from typing import TypedDict
+
+from parcel_intel.domain.geometry import Ring
+
+_GML_NS = "http://www.opengis.net/gml/3.2"
+_FEATURE_LOCAL_NAME = "VPLA_V_CLASIFICACION"
+
+ALLOWED_FIELDS = (
+    "CDID",
+    "CD_MUNICIPIO",
+    "DS_CLASIF_GEN",
+    "DS_CLASIF_DET",
+    "DS_DOCU",
+    "FC_AC",
+    "FC_BOCM",
+)
+"""Lista blanca de campos que se leen (más la geometría). Cualquier otro campo de la capa
+(`DS_NOTAS`, `DS_LEY`, `NM_AREA`...) no se lee: `_child_text` rechaza lo que no esté aquí."""
+
+
+class RawPlanningPolygon(TypedDict):
+    record_id: str
+    municipality_code: str
+    general_classification: str
+    detailed_classification: str
+    instrument: str
+    approval_date: date | None
+    bocm_date: date | None
+    rings: tuple[Ring, ...]
+
+
+def _local_name(tag: str) -> str:
+    return tag.rsplit("}", 1)[-1]
+
+
+def _child_text(feature: ET.Element, local_name: str) -> str:
+    if local_name not in ALLOWED_FIELDS:
+        raise ValueError(f"campo fuera de la lista blanca: {local_name}")
+    child = next((c for c in feature if _local_name(c.tag) == local_name), None)
+    if child is None or child.text is None:
+        return ""
+    return child.text.strip()
+
+
+def _parse_date(raw: str) -> date | None:
+    # Las fechas llegan con sufijo `Z` de huso («1985-01-30Z»); vacío = sin dato.
+    if not raw:
+        return None
+    return date.fromisoformat(raw.rstrip("Z"))
+
+
+def _rings_from_feature(feature: ET.Element) -> tuple[Ring, ...]:
+    # Mismo criterio que montes y vías pecuarias: solo `gml:exterior`. Esta capa trae
+    # anillos interiores (huecos); no se modelan, así que un polígono puede cubrir también
+    # el área de otro que lo ocupe (REGISTRY.md).
+    rings: list[Ring] = []
+    for exterior in feature.iter(f"{{{_GML_NS}}}exterior"):
+        pos_list = exterior.find(f".//{{{_GML_NS}}}posList")
+        if pos_list is None or pos_list.text is None:
+            continue
+        values = [float(v) for v in pos_list.text.split()]
+        rings.append(tuple(zip(values[0::2], values[1::2], strict=True)))
+    return tuple(rings)
+
+
+def parse_number_matched(xml_bytes: bytes) -> int | None:
+    """`numberMatched` de la `FeatureCollection`, o `None` si falta o no es numérico."""
+    raw = ET.fromstring(xml_bytes).get("numberMatched")
+    return int(raw) if raw is not None and raw.isdigit() else None
+
+
+def parse_wfs_planning_polygons(xml_bytes: bytes) -> list[RawPlanningPolygon]:
+    """Parsea un `GetFeature` de `UsoDelSuelo:VPLA_V_CLASIFICACION`. Una colección vacía
+    produce una lista vacía."""
+    root = ET.fromstring(xml_bytes)
+    polygons: list[RawPlanningPolygon] = []
+    for feature in root.iter():
+        if _local_name(feature.tag) != _FEATURE_LOCAL_NAME:
+            continue
+        polygons.append(
+            {
+                "record_id": _child_text(feature, "CDID"),
+                "municipality_code": _child_text(feature, "CD_MUNICIPIO"),
+                "general_classification": _child_text(feature, "DS_CLASIF_GEN"),
+                "detailed_classification": _child_text(feature, "DS_CLASIF_DET"),
+                "instrument": _child_text(feature, "DS_DOCU"),
+                "approval_date": _parse_date(_child_text(feature, "FC_AC")),
+                "bocm_date": _parse_date(_child_text(feature, "FC_BOCM")),
+                "rings": _rings_from_feature(feature),
+            }
+        )
+    return polygons

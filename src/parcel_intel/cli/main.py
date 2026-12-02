@@ -80,6 +80,8 @@ from parcel_intel.adapters.evidence_packages.json_sink import is_under_site
 from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.hydrography import client as hydrography_client
 from parcel_intel.adapters.hydrography.adapter import HydrographyAdapter
+from parcel_intel.adapters.idem import client as planning_client
+from parcel_intel.adapters.idem.planning_adapter import PlanningDataError, PlanningPolygonAdapter
 from parcel_intel.adapters.idem_vuelos.window import IdemVuelosWindowAdapter
 from parcel_intel.adapters.ign_admin_units import IgnAdministrativeUnitsAdapter
 from parcel_intel.adapters.ign_admin_units import client as ign_client
@@ -135,6 +137,13 @@ from parcel_intel.adapters.road_layer_files import (
     GeoJsonRoadLayerWriter,
     LivestockTrailLayerFileError,
     PublicUtilityForestLayerFileError,
+)
+from parcel_intel.adapters.road_layer_files.planning_writer import (
+    GeoJsonPlanningLayerWriter,
+    PlanningLayerFileError,
+)
+from parcel_intel.adapters.road_layer_files.planning_writer import (
+    layer_to_geojson_text as planning_layer_to_geojson_text,
 )
 from parcel_intel.adapters.road_layer_files.public_utility_forest_writer import (
     layer_to_geojson_text as forest_layer_to_geojson_text,
@@ -220,6 +229,9 @@ from parcel_intel.application.build_municipal_comparisons import (
 )
 from parcel_intel.application.build_municipal_livestock_trail_layers import (
     BuildMunicipalLivestockTrailLayersUseCase,
+)
+from parcel_intel.application.build_municipal_planning_layers import (
+    BuildMunicipalPlanningLayersUseCase,
 )
 from parcel_intel.application.build_municipal_public_utility_forest_layers import (
     BuildMunicipalPublicUtilityForestLayersUseCase,
@@ -360,6 +372,7 @@ from parcel_intel.domain.livestock_trail_route import (
     RouteSet,
 )
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
+from parcel_intel.domain.municipal_planning import MunicipalPlanningLayer
 from parcel_intel.domain.municipal_public_utility_forests import MunicipalPublicUtilityForestLayer
 from parcel_intel.domain.municipal_road_layer import MunicipalRoadLayerBatch
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES, MunicipalBoundary
@@ -374,6 +387,7 @@ from parcel_intel.domain.parcel_strip import (
     MunicipalParcelStripReport,
 )
 from parcel_intel.domain.parcel_strip_calibration import MunicipalCalibration
+from parcel_intel.domain.planning_polygon import UnknownPlanningClassificationError
 from parcel_intel.domain.private_catalog import SOURCE_RE, PrivateCatalogError, SyncSummary
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.publication import NotRedistributableError
@@ -885,6 +899,92 @@ def _montes_utilidad_publica_municipios(args: argparse.Namespace) -> int:
             failed = True
             continue
         print(_format_forest_layer(layer))
+        print(f"  fichero: {path}")
+    return 1 if failed else 0
+
+
+def _format_planning_layer(layer: MunicipalPlanningLayer) -> str:
+    municipality = layer.municipality
+    lines = [
+        f"{municipality.ine_code} {municipality.name}",
+        f"  aviso: {layer.notice}",
+        f"  límite: {_format_provenance(municipality.provenance)}",
+    ]
+    if not layer.polygons:
+        lines.append("  sin planeamiento")
+        return "\n".join(lines)
+    counts: dict[str, int] = {}
+    for piece in layer.polygons:
+        key = piece.source.category.value
+        counts[key] = counts.get(key, 0) + 1
+    lines.append(f"  polígonos: {len(layer.polygons)} ({_format_counts(counts)})")
+    lines.append(f"  procedencia: {_format_provenance(layer.polygons[0].provenance)}")
+    return "\n".join(lines)
+
+
+def build_municipal_planning_layers(
+    cache_dir: Path,
+    offline: bool,
+    ine_codes: Sequence[str] = AMBITO_HITO_INE,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    idem_http_get: HttpGet = planning_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> tuple[MunicipalPlanningLayer, ...]:
+    """Composition root de la capa de planeamiento por municipio (historia #398).
+
+    Misma caché cruda inmutable que las demás capas. Con `offline=True` nada llama a la red."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    idem_fetcher = CachedRawFetcher(idem_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    use_case = BuildMunicipalPlanningLayersUseCase(
+        boundaries=IgnAdministrativeUnitsAdapter(
+            AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+        ),
+        planning=PlanningPolygonAdapter(fetcher=idem_fetcher, today=today),
+        clipper=ShapelyPolygonClipper(),
+    )
+    return use_case.execute(ine_codes)
+
+
+def _planeamiento_municipios(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        codes = list(AMBITO_HITO_INE)
+    try:
+        layers = build_municipal_planning_layers(args.cache, args.sin_red, codes)
+        # Todo o nada: se serializan todas las capas antes de escribir ninguna.
+        for layer in layers:
+            planning_layer_to_geojson_text(layer)
+    except (
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        IncompleteWfsResponseError,
+        ClippedGeometryHasHolesError,
+        RawCacheMissError,
+        RawCacheCorruptError,
+        PlanningLayerFileError,
+        PlanningDataError,
+        UnknownPlanningClassificationError,
+    ) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    except requests.RequestException as error:
+        print(f"Error de red: {error}", file=sys.stderr)
+        return 1
+    writer = GeoJsonPlanningLayerWriter(args.salida)
+    failed = False
+    for layer in layers:
+        try:
+            path = writer.write(layer)
+        except OSError as error:
+            print(
+                f"FALLO {layer.municipality.ine_code} {layer.municipality.name}: {error}",
+                file=sys.stderr,
+            )
+            failed = True
+            continue
+        print(_format_planning_layer(layer))
         print(f"  fichero: {path}")
     return 1 if failed else 0
 
@@ -4451,6 +4551,34 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de los ficheros <codigo_ine>.geojson",
     )
     montes_parser.set_defaults(func=_montes_utilidad_publica_municipios)
+
+    planeamiento_parser = subparsers.add_parser(
+        "planeamiento-municipios",
+        help="Capa de planeamiento (clasificación del suelo) recortada a cada término",
+    )
+    planeamiento_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    planeamiento_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito (por defecto)"
+    )
+    planeamiento_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo la caché cruda; falla si falta algo"
+    )
+    planeamiento_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    planeamiento_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/planeamiento"),
+        help="Directorio de los ficheros <codigo_ine>.geojson",
+    )
+    planeamiento_parser.set_defaults(func=_planeamiento_municipios)
 
     sigpac_parser = subparsers.add_parser(
         "sigpac-municipios",

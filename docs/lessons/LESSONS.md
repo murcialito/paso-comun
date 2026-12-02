@@ -1640,4 +1640,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: la ficha `detalleArchivo?sec=N` del Centro de Descargas se abre sin captcha y da producto, fichero, año, tamaño, licencia y las fórmulas de atribución literales (en un `<script>` con comillas escapadas), por **serie** y no por edición. Para citar una atribución, leerla de ahí y no construirla. El campo `Ediciones` de la capa `Enlace` solo existe para MTN50 (con sufijos de tres letras no documentados); para MTN25 solo vale la ficha.
   - **Aplica a**: implementación.
 - **Lección**: en un test sobre una fixture HTML, comparar frases sobre el texto sin etiquetas (`<b>` parte «compatible con <b>CC-BY 4.0</b>»); y no guardar en `tests/fixtures/` las 75 fichas ni las 17 ventanas (~15 MB): una de muestra por producto y las huellas en un JSON agregado.
+## [2026-12-02] Historia #398 — Capa derivada de planeamiento por municipio
+
+- **Lección**: la clasificación del suelo de IDEM no es un vocabulario cerrado («Suelo Urbano (APLAZADO)», «Suelo Apto Para Urbanizar», «Urbanizable No Programado»…). `classify_planning` normaliza (sin tildes ni mayúsculas) y comprueba «no urbanizable» **antes** que «urbanizable» (es subcadena suya); un valor que no encaja falla en vez de caer en una categoría por defecto. Antes de fijar una categoría cerrada, lista los valores reales de los siete municipios, no solo del que tienes en la fixture.
+  - **Aplica a**: implementación | arquitecto.
+- **Lección**: no ejecutes `ruff format` sobre `src tests` enteros: el repo no está formateado de forma uniforme y toca decenas de ficheros ajenos. Formatea solo los ficheros de la historia.
   - **Aplica a**: implementación.
