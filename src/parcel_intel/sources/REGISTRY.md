@@ -1985,6 +1985,21 @@ Primera ejecución real, en local, por el fundador el **2026-11-30** (mismos par
 
 Si alguna tesela sale truncada en el casco, sus trozos quedan `sin_datos` (nunca `no`) y se abre una historia aparte para partirla; la rejilla no cambia aquí, porque sus claves de caché son las de #37.
 
+## Indicios por tramos (historia #459, ADR 0097)
+
+`publicar-discrepancias` publica cada indicio con eje como una feature por tramo de `tramos-indicio` (#458). No hay fuente nueva: el eje sale del elemento completo de la IDEM de vías pecuarias (caché cruda de #36, CC BY 4.0 Comunidad de Madrid), ya en `fuentes` como evidencia del lado A. El fichero interno `data/derived/tramos_indicio/interno/<ine>.json` nunca se publica.
+
+Pasada real (CA10): ejecutada en local por Claude Code el 2026-12-02, a petición del fundador, con `tramos-indicio --ambito` → `imagenes-comparacion-indicios --ambito` → `uv run pytest -m "acceptance and integration" tests/acceptance/test_historia_459.py -k ca10 -s` (pasa). El 28043 da 132 features y 941.363 bytes, por debajo de la estimación de diseño (≈ 1,5 MB). 28019 y 28157 no tienen indicios publicables y no se publican. Hallazgo: `https://www.ign.es/wms/pnoa-historico` devolvió **500** a un `GetMap` (`PNOA2009`, Aranjuez) cuando la petición llevaba `Accept-Encoding: gzip, deflate` (lo que envía `requests` por defecto); con `Accept-Encoding: identity` o con curl, 200. La pasada se completó pidiendo `identity`, y el arreglo en el cliente va aparte.
+
+| Municipio | Features | Tramos | `muy_corto` | Sin eje (por motivo) | Sin ventana | Bytes |
+|---|---|---|---|---|---|---|
+| Colmenar de Oreja (28043) | 132 | 121 | 44 | 11 (anejo 5, no ordenable 4, vía no pecuaria 2) | 106 | 941.363 |
+| Aranjuez (28013) | 63 | 49 | 17 | 14 (anejo 7, no ordenable 3, vía no pecuaria 4) | 41 | 533.247 |
+| Chinchón (28052) | 63 | 57 | 33 | 6 (anejo 4, no ordenable 2) | 53 | 430.782 |
+| Villaconejos (28170) | 2 | 1 | 0 | 1 (no ordenable 1) | 1 | 29.735 |
+| Villarejo de Salvanés (28180) | 10 | 8 | 2 | 2 (no ordenable 1, vía no pecuaria 1) | 7 | 93.692 |
+| Belmonte de Tajo (28019) y Valdelaguna (28157) | — | — | — | — | — | sin indicios publicables |
+
 ## Ediciones intermedias del MTN50 (1934-1975) y del MTN25 (1995) en el ámbito (historia #493)
 
 Verificado el **2026-12-02** para la [historia #493](https://github.com/murcialito/paso-comun/issues/493) (hija de #491). Pregunta: ¿qué reediciones del MTN50 y del MTN25 del IGN cubren los 7 municipios, cómo se obtienen y con qué atribución se pueden publicar? Script puntual: `scripts/verificar_mtn_ediciones.py` (`hojas`, `servicios`, `fichas`, `detalles`, `imagenes`, `fixtures`). Fixtures en `tests/fixtures/caminos/mtn_ediciones/` (`GetFeatureInfo` de cada hoja MTN50 y MTN25, `GetCapabilities` de los servicios que responden, una ficha de búsqueda y una de detalle por producto, un recorte de 1 km por producto, `hojas.json`, `fichas.json`, `detalles.json`, `imagenes.json`, `servicios.json`, `procedencia.json`). Las imágenes de ventana, las 17 fichas y las 75 de detalle completas están en `data/raw/ign_mtn_ediciones/` (fuera de git); sus huellas, en los JSON. Las minutas de 1943-1964 ya están verificadas en #211 y no se repiten.

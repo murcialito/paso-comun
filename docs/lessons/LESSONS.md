@@ -1653,6 +1653,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: no ejecutes `ruff format` sobre `src tests` enteros: el repo no está formateado de forma uniforme y toca decenas de ficheros ajenos. Formatea solo los ficheros de la historia.
   - **Aplica a**: implementación.
 
+## [2026-12-02] Historia #459 — Indicios publicados por tramos sobre el eje de la vía
+
+- **Lección**: un id público nunca se deriva de un id interno que contiene el `record_id` (el `ti-…` de #458 es un sha256 de una cadena con él, igual de invertible por fuerza bruta que el `record_id`, ADR 0044 §3). El id público de tramo se calcula solo con datos ya públicos (id público del indicio, vía y km) y la última barrera del sink busca `ti-[0-9a-f]{16}` en el texto final.
+  - **Aplica a**: implementación | arquitecto | revisor.
+- **Lección**: cuando un comando de publicación gana una entrada obligatoria nueva (aquí, el fichero de tramos), los tests de las historias que lo llaman (#94, #316, #399, #456, #85…) dejan de pasar a la vez. Un doble común y **declarado sintético** en `tests/convergence_support.py` (`no_axis_stretch_file`, `FakeStretchSource`: cada indicio sin eje, así se publica como antes) los arregla sin tocar sus aserciones, y las listas blancas se amplían solo con las claves nuevas.
+  - **Aplica a**: implementación.
+- **Lección**: una historia talla L que toca muchos tests ajenos puede agotar el turno del agente dos veces seguidas. Haz commit y push en cuanto los tests de aceptación pasen, aunque falten ADR, lecciones y documentación; el siguiente intento solo tiene que completar lo que queda.
+  - **Aplica a**: implementación.
 ## [2026-12-02] Historia #284 — Borrador de la solicitud al Fondo Documental de Vías Pecuarias
 
 - **Lección**: una historia que pide «seguir el patrón del fichero que dejó #276 en `docs/`» no encuentra ese fichero en el repo (ni en commits ni en ramas). Antes de copiar un modelo que no existe, se busca en el repo y en los comentarios de la issue, y se toma el borrador que la propia historia cita (aquí, el de #280); se anota en la PR.
