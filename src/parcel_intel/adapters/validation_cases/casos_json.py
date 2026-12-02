@@ -6,6 +6,8 @@ este módulo; el código de producción no importa de `tests/`). Solo copia
 `fuente_url` ni `nota_fecha` (CA11).
 """
 
+from collections.abc import Mapping
+from dataclasses import replace
 from typing import NotRequired, TypedDict, cast
 
 from parcel_intel.domain.candidate_evaluation import METRIC_SRID, CaseScope, ValidationCase
@@ -62,3 +64,17 @@ def parse_validation_cases(data: object) -> tuple[ValidationCase, ...]:
     """Convierte el JSON validado de `casos.json` en casos del arnés, en el orden del
     fichero. `ambito` `comunidad` → INE `None`; `tramo_linea` ausente → `line=None`."""
     return tuple(_to_case(raw) for raw in _raw_cases(data))
+
+
+def apply_curated_lines(
+    cases: tuple[ValidationCase, ...], lines: Mapping[str, LineGeometry]
+) -> tuple[ValidationCase, ...]:
+    """Combina en memoria los casos con las líneas curadas aprobadas y vigentes (historia
+    #540). Solo cambia `line` de los casos con línea curada y sin línea propia; el resto
+    queda igual y `casos.json` no se toca."""
+    return tuple(
+        replace(case, line=lines[case.case_id])
+        if case.line is None and case.case_id in lines
+        else case
+        for case in cases
+    )
