@@ -1684,3 +1684,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: runbook | refinador (historias con pasos manuales en paneles de terceros).
 - **Lección**: un Worker que falla cerrado y no registra nada necesita un diagnóstico local que repita su verificación sin enviar el token: `infra/revision-worker/herramientas/diagnostico-token.mjs`. El AUD y el nombre del equipo se sacan de la redirección de Access (`location`, parámetro `kid`), sin copiarlos a mano.
   - **Aplica a**: implementación | fundador.
+
+## [2026-12-02] Historia #498 — Contrato `aviso_uso@1` en el receptor de avisos
+
+- **Lección**: `uv run pytest -m acceptance` sustituye el `-m 'not integration'` de `addopts` y arrastra los tests de integración con red, que pueden colgarse hasta agotar el tiempo de la sesión (aquí, 30 min). La suite completa (`uv run pytest`) ya ejecuta la aceptación sin red; para pasar solo la aceptación, `-m "acceptance and not integration"` o acotada a los ficheros de la historia.
+  - **Aplica a**: implementación | proceso (paso 6 del desarrollador).
+- **Lección**: para añadir un segundo contrato a un Worker sin romper el primero, se despacha por el valor de `contrato` tras leer el JSON y se guarda bajo subprefijos (`uso/`) de los prefijos que ya tienen ciclo de vida: no hay reglas, variables ni plazos nuevos. Para probar que el contrato antiguo no cambia, se graban las operaciones de R2 (método y clave, en orden) con el manejador **anterior** y se comparan con una lista fija.
+  - **Aplica a**: implementación | arquitecto (receptores con varios tipos de envío).
