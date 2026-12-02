@@ -74,7 +74,7 @@ uv run lint-imports
 
 - **Ningún dato de titularidad** entra en el sistema ni sale en ninguna vista. Tampoco referencias catastrales.
 - **Todo dato lleva procedencia:** fuente, URL, fecha de descarga y licencia.
-- **Una capa solo se publica si su licencia permite redistribuirla.** Catastro y SIGPAC son de uso interno: se publica solo lo derivado, según el ADR 0041.
+- **Una capa solo se publica si su licencia permite redistribuirla.** Catastro y SIGPAC son de uso interno: de Catastro solo se publica lo derivado, según el ADR 0041, y de SIGPAC, por ahora, nada.
 - **Los textos públicos hablan de indicios a verificar**, nunca de ilegalidades, usurpaciones o invasiones.
 - **Las operaciones métricas** se hacen en EPSG:25830.
 - **Los datos crudos** van a `data/`, fuera de git, y son inmutables.
