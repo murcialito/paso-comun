@@ -1,4 +1,4 @@
-"""Historia #525: infraestructura de la sección de divulgación (ADR 0100).
+"""Historia #525: infraestructura de la sección de divulgación (ADR 0101).
 
 Sin red ni navegador: los tests leen `site/divulgacion/` con `tests/site/divulgacion.py` y
 prueban sus reglas con páginas sintéticas en un directorio temporal.
@@ -455,6 +455,10 @@ def test_ca9_en_preparacion_no_cuela_contenido(tmp_path: Path) -> None:
         "enlace": preparacion + '<p><a href="https://example.org">x</a></p>',
         "texto-cambiado": preparacion.replace("revisado", "aprobado"),
         "comentario": preparacion + f"<!-- {TEXTO_SECRETO} -->",
+        # Texto tras el último bloque y fuera de BLOQUES: debe entrar en la forma canónica.
+        "div-final": preparacion + f"<div>{TEXTO_SECRETO}</div>",
+        "span-final": preparacion + f"<span>{TEXTO_SECRETO}</span>",
+        "texto-suelto-final": preparacion + TEXTO_SECRETO,
     }
     for nombre, cuerpo in colados.items():
         div = _div(tmp_path / nombre)
@@ -658,6 +662,9 @@ def test_ca11_huella_sensible_al_texto_y_estable_al_marcado(tmp_path: Path) -> N
         "href": texto.replace("BOE-A-1995-7595", "BOE-A-1995-7596"),
         "alt": texto.replace('alt="Mapa de prueba"', 'alt="Mapa de pruebas"'),
         "titulo": texto.replace("<title>Historia", "<title>Historias"),
+        # Texto final fuera de un bloque (tras la última figura): también cuenta en la huella.
+        "div-final": texto.replace("</figure>", "</figure><div>Coda</div>"),
+        "texto-suelto-final": texto.replace("</figure>", "</figure>Coda"),
     }
     for nombre, variante in sensibles.items():
         ruta.write_text(variante, encoding="utf-8")
@@ -692,7 +699,7 @@ def test_ca12_csp_sin_scripts_ni_estilos_en_linea(tmp_path: Path) -> None:
             ruta.read_text(encoding="utf-8")
         ), ruta.name
 
-    adr = sorted(ADR.glob("0100-*.md"))
+    adr = sorted(ADR.glob("0101-*.md"))
     assert len(adr) == 1 and dv.CSP in adr[0].read_text(encoding="utf-8")
 
     casos = {
@@ -710,7 +717,7 @@ def test_ca12_csp_sin_scripts_ni_estilos_en_linea(tmp_path: Path) -> None:
         "csp": (
             "default-src 'none';",
             "default-src 'none' 'unsafe-inline';",
-            "historia: falta la CSP fija del ADR 0100 o es distinta",
+            "historia: falta la CSP fija del ADR 0101 o es distinta",
         ),
         "hoja-externa": (
             'href="divulgacion.css"',

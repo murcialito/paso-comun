@@ -1,4 +1,4 @@
-"""Comprobaciones de las páginas estáticas de divulgación (historia #525, ADR 0100).
+"""Comprobaciones de las páginas estáticas de divulgación (historia #525, ADR 0101).
 
 Lo usan el test de aceptación de #525 y los de cada historia de contenido. Solo stdlib.
 
@@ -7,7 +7,7 @@ Cada problema es una cadena ``"<página>: <motivo>"`` o ``"<página>: <campo>: <
 **nunca** copia texto de la página ni el valor de un campo de la marca; solo da la huella
 calculada cuando falta la marca o no coincide, para copiarla tras comprobar el texto.
 
-Forma canónica (lo que aprueba el fundador, ADR 0100 §7):
+Forma canónica (lo que aprueba el fundador, ADR 0101 §7):
 
 1. ``HTMLParser(convert_charrefs=True)``; todas las cadenas en Unicode NFC.
 2. ``TITULO|<title>`` y ``DESCRIPCION|<meta name="description">`` con los espacios colapsados.
@@ -267,9 +267,11 @@ class _Analizador(HTMLParser):
         if tag == "figure" and self._figuras:
             self._figuras.pop()
         if tag == self._etiqueta_region:
-            self._profundidad -= 1
-            if self._profundidad == 0:
+            if self._profundidad == 1:
+                # Vaciar ANTES de salir de la región: el texto que queda tras el último
+                # bloque (un <div>, un <span> o texto suelto) también entra en la huella.
                 self._vaciar()
+            self._profundidad -= 1
 
     def handle_data(self, data: str) -> None:
         if self._en_titulo:
@@ -598,7 +600,7 @@ def problemas_recursos(raiz_divulgacion: Path, raiz_sitio: Path) -> list[str]:
             problemas.append(f"{nombre}: {exc}")
             continue
         if doc.csp != [CSP]:
-            problemas.append(f"{nombre}: falta la CSP fija del ADR 0100 o es distinta")
+            problemas.append(f"{nombre}: falta la CSP fija del ADR 0101 o es distinta")
         for tag, attrs in doc.etiquetas:
             if tag in PROHIBIDOS:
                 problemas.append(f"{nombre}: <{tag}> no admitido")

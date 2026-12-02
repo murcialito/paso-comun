@@ -1,11 +1,11 @@
-# ADR 0100 — Páginas de divulgación estáticas: borrador fuera del repo, marca en curated/ y huella del texto
+# ADR 0101 — Páginas de divulgación estáticas: borrador fuera del repo, marca en curated/ y huella del texto
 
 - Estado: aceptado
 - Fecha: 2026-12-02
 - Historia: #525 (feature #520, épica #518)
 
-El diseño de #525 lo reservaba como ADR 0096; ese número lo usa la PR abierta #496 (historia #415), y
-del 0097 al 0099 ya están en `main`. Este es el siguiente libre.
+El diseño de #525 lo reservaba como ADR 0096; ese número lo usa la PR abierta #496 (historia #415),
+del 0097 al 0099 ya están en `main` y el 0100 lo usa la PR abierta #553. Este es el siguiente libre.
 
 ## Contexto
 
