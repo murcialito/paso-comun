@@ -21,6 +21,10 @@ import pytest
 
 from parcel_intel.adapters.published_layers import route_sink
 from parcel_intel.adapters.published_layers.index import PublishedLayerError
+from parcel_intel.adapters.published_layers.legal_status import (
+    legal_status_document,
+    legal_status_sidecar,
+)
 from parcel_intel.adapters.published_layers.route_sink import JsonLivestockTrailRouteSink
 from parcel_intel.cli import main as cli
 from parcel_intel.domain import published_legal_status as pls
@@ -149,12 +153,16 @@ def test_ca1_via_con_estado_curado_lleva_estado_texto_y_actos(ambito: Ambito) ->
             assert act["url"].startswith("https://")
         code = cd_muni[route_id.removeprefix("vp-").replace("-", ",")]
         curated = _curated_acts(code, normalize_trail_name(name))
+
         def key(act: dict[str, Any]) -> str:
             return json.dumps(act, sort_keys=True)
 
         assert sorted(item["actos"], key=key) == sorted(curated, key=key)
         # El texto es el aprobado de su estado, con los actos del dato curado.
-        assert item["texto"] == pls.public_legal_status_text(state, _domain_acts(code, name))
+        assert item["texto"] == pls.public_legal_status_text(
+            state,  # type: ignore[arg-type]
+            _domain_acts(code, name),
+        )
 
 
 def _domain_acts(code: str, name: str) -> list[Any]:
@@ -242,7 +250,7 @@ def test_ca4_procedencia_con_las_disposiciones_citadas_y_el_aviso(ambito: Ambito
         assert disposition["licencia"] == source["licencia"]
         assert disposition["fecha_descarga"] == source["fecha_descarga"]
         assert disposition["url"] in (source.get("url"), source.get("url_ficha"))
-    assert [d["boletin"] for d in block["disposiciones"]].count("BOPM") == 1
+    assert Counter(d["boletin"] for d in block["disposiciones"]) == {"BOCM": 5, "BOE": 2, "BOPM": 1}
     assert SUMMARY in ambito.stdout
 
 
@@ -555,7 +563,7 @@ def test_ca11_ultima_barrera_del_sink(tmp_path: Path, monkeypatch: pytest.Monkey
     fails(with_status(None), "vía vp-2804301: sin estado jurídico")
     fails(with_status(()), "vía vp-2804301: sin estado jurídico")
     # Claves fuera de la lista blanca: el elemento, el acto y el bloque de procedencia.
-    original = route_sink.legal_status_document
+    original = legal_status_document
     with monkeypatch.context() as m:
         m.setattr(
             route_sink,
@@ -570,7 +578,7 @@ def test_ca11_ultima_barrera_del_sink(tmp_path: Path, monkeypatch: pytest.Monkey
             lambda items: [{**d, "actos": [{"extra": 1}]} for d in original(items)],
         )
         fails(good, "vía vp-2804301: estado jurídico: claves de un acto")
-    original_sidecar = route_sink.legal_status_sidecar
+    original_sidecar = legal_status_sidecar
     with monkeypatch.context() as m:
         m.setattr(route_sink, "legal_status_sidecar", lambda n: {**original_sidecar(n), "x": 1})
         fails(good, "claves del bloque estado_juridico")

@@ -189,6 +189,13 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa servidumbre_cauces 
 # --curated-vias/<ine>/anchuras.json por el CD_MUNI del tramo de la IDEM; sin orden, sin casar, anejo o fuera del ámbito: «Anchura legal: sin dato.» (nunca el
 # art. 4). El .procedencia.json gana el bloque `anchura_legal` con las órdenes citadas. Lee los 7 ficheros curados: uno no válido o un DS_TIPO desconocido en
 # un tramo del ámbito con orden salen con 1 (`ERROR <ine>: anchura legal: …; no se ha publicado nada`) y no escribe. `metodo` sigue en via_por_cd_vp@1.
+# Estado jurídico en vias.json (historia #523, ADR 0099): cada vía lleva `estado_juridico` = lista de UN elemento {via, estado, texto, actos: [{tipo, fecha, cita, url}]}
+# (forma y textos aprobados de #399, LEGAL_STATUS_TEXT_VALIDATION) por el CD_MUNI de su tramo con --curated-vias/<ine>/estado_juridico.json (y anchuras.json si hay
+# clasificación); sin fichero, sin pareja exacta, anejo o fuera del ámbito: «Sin datos de estado jurídico», sin actos. Lee los 7 ficheros (después de la anchura): uno no
+# válido, un estado sin texto aprobado, un DS_TIPO desconocido en un tramo del ámbito o la huella de los textos distinta salen con 1 (`ERROR <ine>: estado jurídico: …;
+# no se ha publicado nada`, o `ERROR: estado jurídico: …` sin municipio) y no escribe. El .procedencia.json gana el bloque `estado_juridico` (metodo
+# estado_juridico_por_tramo_idem@1, textos, uso, municipios_con_fichero, disposiciones citadas con boletín, cita, origen, URL, fecha de descarga y licencia literal; solo
+# datos de cita). El resumen añade `estado jurídico: deslindada=N … sin_datos=N (municipios con fichero: …)`.
 uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos] [--curated-vias curated/vias_pecuarias]
 
 # Publicar la cobertura del visor (historia #185, ADR 0051): contornos de los municipios con datos en site/datos/cobertura.geojson

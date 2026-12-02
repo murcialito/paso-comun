@@ -1676,3 +1676,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: runbook | refinador (historias con pasos manuales en paneles de terceros).
 - **Lección**: un Worker que falla cerrado y no registra nada necesita un diagnóstico local que repita su verificación sin enviar el token: `infra/revision-worker/herramientas/diagnostico-token.mjs`. El AUD y el nombre del equipo se sacan de la redirección de Access (`location`, parámetro `kid`), sin copiarlos a mano.
   - **Aplica a**: implementación | fundador.
+
+## [2026-12-02] Historia #523 — Estado jurídico de cada vía en `vias.json`
+
+- **Lección**: `site/datos/vias.json` del repo se generó con la cadena de las fixtures y fecha de descarga **2026-12-01**, no con la `RETRIEVED` (2026-11-26) de `test_historia_404`. Para regenerarlo sin cambiar nada más, se fija `test_historia_404.RETRIEVED = date(2026, 12, 1)` antes de construir `Ambito` en un directorio temporal bajo `data/`, y se comprueba que el fichero nuevo sin la clave nueva es igual al anterior antes de copiarlo.
+  - **Aplica a**: implementación (regenerar ficheros publicados con las fixtures).
+- **Lección**: la capa publicada `vias_pecuarias/<ine>.geojson` no lleva `codigo_via` en las propiedades: el `id` de la feature es el id de pieza. Para tocar en un test lo publicado de un tramo concreto, se calcula el id con `livestock_trail_piece_ids(layer.trails)`.
+  - **Aplica a**: implementación.
+- **Lección**: al añadir a una vía un bloque que repite su nombre (aquí `estado_juridico.via`), la barrera de dominio de ese bloque salta antes que la comprobación global `FORBIDDEN_RE` del sink ante un nombre con un término vetado; los tests que esperaban el mensaje global deben aceptar los dos (los dos impiden escribir), no relajar ninguna barrera.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: para que la lista blanca de un bloque de procedencia sea una comprobación real (y se pueda probar con `monkeypatch`), el bloque se construye con `**serializador(...)` y se compara con las claves cerradas; si se copian clave a clave, una clave de más desaparece en silencio y el test de «clave fuera de la lista» no puede fallar.
+  - **Aplica a**: implementación.
