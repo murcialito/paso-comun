@@ -1,5 +1,5 @@
 """Caso de uso de #404: comprobación con lo publicado y puerta, antes de escribir. Desde #469,
-anchura legal por vía."""
+anchura legal por vía; desde #522, divulgación del tipo."""
 
 from dataclasses import replace
 
@@ -9,6 +9,7 @@ from parcel_intel.application.publish_livestock_trail_routes import (
     PublishLivestockTrailRoutesUseCase,
 )
 from parcel_intel.domain import published_legal_width as plw
+from parcel_intel.domain import published_type_text as ptt
 from parcel_intel.domain.inventory_connections import ConnectionLayerElement, ConnectionLayerId
 from parcel_intel.domain.legal_width import LegalWidth, LegalWidthCatalog
 from parcel_intel.domain.livestock_trail_route import (
@@ -16,13 +17,20 @@ from parcel_intel.domain.livestock_trail_route import (
     RouteConsistencyError,
     RouteLegalWidthError,
     RouteSet,
+    RouteTypeTextError,
 )
+from parcel_intel.domain.normative_citation import NormativeCatalog
 from parcel_intel.domain.provenance import Redistribution
 from parcel_intel.domain.publication import NotRedistributableError
-from parcel_intel.ports.errors import LegalWidthCatalogFileError
+from parcel_intel.ports.errors import LegalWidthCatalogFileError, NormativeCatalogFileError
 from parcel_intel.ports.published_trail_layers import PublishedLayerFileError
 from tests.domain.test_legal_width import catalog, via
 from tests.domain.test_livestock_trail_route import PROVENANCE, WIDE, layer, piece
+from tests.fixtures.inventario.sintetico import (
+    normativa_con_texto_art4,
+    normativa_real,
+    normativa_sin_art4,
+)
 
 
 class FakeCatalogs:
@@ -42,6 +50,19 @@ class FakeCatalogs:
                 f"curated/vias_pecuarias/{municipality_code}/anchuras.json", "vía 2: anchuras"
             )
         return self.catalogs.get(municipality_code)
+
+
+class FakeNormative:
+    def __init__(self, catalog: NormativeCatalog | None = None, broken: bool = False) -> None:
+        self._catalog = catalog
+        self.broken = broken
+        self.reads = 0
+
+    def catalog(self) -> NormativeCatalog:
+        self.reads += 1
+        if self.broken:
+            raise NormativeCatalogFileError("curated/normativa/catalogo.json", "cita 2: texto")
+        return self._catalog or normativa_real()
 
 
 class FakePublished:
@@ -91,12 +112,17 @@ PUBLISHED = {
 
 
 def _use_case(
-    published: FakePublished, catalogs: FakeCatalogs | None = None
+    published: FakePublished,
+    catalogs: FakeCatalogs | None = None,
+    normative: FakeNormative | None = None,
 ) -> tuple[PublishLivestockTrailRoutesUseCase, RecordingSink]:
     sink = RecordingSink()
     return (
         PublishLivestockTrailRoutesUseCase(
-            published=published, sink=sink, legal_widths=catalogs or FakeCatalogs()
+            published=published,
+            sink=sink,
+            legal_widths=catalogs or FakeCatalogs(),
+            normative=normative or FakeNormative(),
         ),
         sink,
     )
@@ -241,4 +267,66 @@ def test_textos_sin_aprobar_no_publican(monkeypatch: pytest.MonkeyPatch) -> None
     assert info.value.municipality_code is None
     assert "aprobados" in info.value.reason
     assert catalogs.reads == []
+    assert sink.published == []
+
+
+# --- Divulgación del tipo (#522) ---------------------------------------------------------
+
+
+def test_divulgacion_del_tipo_por_via_con_la_cita_del_catalogo() -> None:
+    normative = FakeNormative()
+    use_case, sink = _use_case(FakePublished(PUBLISHED), normative=normative)
+    routes, _ = use_case.execute(LAYERS)
+    assert normative.reads == 1
+    assert routes.type_text_source is not None
+    assert routes.type_text_source.citation_id == "ley-3-1995-art-04"
+    for route in routes.routes:
+        assert route.type_text is not None
+        assert route.type_text.text_class == "vereda"
+        assert route.type_text.text == ptt.TYPE_TEXT_VEREDA
+        assert route.type_text.source is not None
+        assert route.type_text.source.url == routes.type_text_source.url
+    assert sink.published == [routes]
+
+
+def test_tipo_desconocido_sale_sin_dato_y_no_falla() -> None:
+    """Sintético: un `DS_TIPO` fuera de la tabla (sin orden en su municipio)."""
+    layers = [layer("28043", piece("2804301", WIDE, trail_type="Tipo-Inventado"))]
+    published = FakePublished({"28043": [("2804301", "Vereda Sintética", "Tipo-Inventado")]})
+    use_case, _ = _use_case(published)
+    routes, _ = use_case.execute(layers)
+    [route] = routes.routes
+    assert route.type_text == ptt.NO_TYPE_TEXT
+
+
+@pytest.mark.parametrize(
+    ("normative", "needle"),
+    [
+        (FakeNormative(broken=True), "cita 2: texto"),
+        (FakeNormative(normativa_sin_art4()), "cita ley-3-1995-art-04: no está"),
+        (
+            FakeNormative(normativa_con_texto_art4("Texto inventado del artículo.")),
+            "cita ley-3-1995-art-04: no trae como línea completa",
+        ),
+    ],
+)
+def test_catalogo_ausente_no_valido_o_sin_la_cita_no_publica(
+    normative: FakeNormative, needle: str
+) -> None:
+    use_case, sink = _use_case(FakePublished(PUBLISHED), normative=normative)
+    with pytest.raises(RouteTypeTextError) as info:
+        use_case.execute(LAYERS)
+    assert needle in info.value.reason
+    assert sink.published == []
+
+
+def test_textos_del_tipo_sin_aprobar_no_publican(monkeypatch: pytest.MonkeyPatch) -> None:
+    texts = {**ptt.PUBLISHED_TYPE_TEXTS, "TYPE_TEXT_NO_DATA": "Tipo de vía: ?"}
+    monkeypatch.setattr(ptt, "PUBLISHED_TYPE_TEXTS", texts)
+    normative = FakeNormative()
+    use_case, sink = _use_case(FakePublished(PUBLISHED), normative=normative)
+    with pytest.raises(RouteTypeTextError) as info:
+        use_case.execute(LAYERS)
+    assert "aprobados" in info.value.reason
+    assert normative.reads == 0
     assert sink.published == []
