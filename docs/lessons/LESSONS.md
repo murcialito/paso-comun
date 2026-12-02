@@ -1414,6 +1414,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: comparar el dominio con el Worker por los bytes y no por el código. `tests/infra/nodo_worker.py` gana `jpeg_samples()` (los JPEG de `jpeg-sintetico.mjs` con lo que dice `inspeccionarJpeg`) y `written_notices()` (lo que `guardarAviso` escribe de verdad), de modo que un desfase entre `almacen.js`/`jpeg.js` y el dominio rompe un test. La lista blanca de APP0 se tuvo que ajustar: un JFIF con miniatura tiene longitud ≠ 16 y es `miniatura`, no `segmento_no_permitido`.
   - **Aplica a**: implementación (todo contrato duplicado entre Node y Python se prueba con las mismas entradas en los dos lados).
 
+## [2026-11-30] Historia #383 — CPU del receptor de avisos
+
+- **Lección**: los tests locales de Node no miden la CPU de Cloudflare (`process.cpuUsage()` cuenta el GC de Node y workerd no): sirven para fijar que un recorte de CPU no cambia el comportamiento, no para afirmar que se cumple el límite de 10 ms. Eso solo lo da el panel de Workers, separando el arranque en frío y con ≥ 30 envíos válidos; sin esos números, la PR lo dice y no los inventa.
+  - **Aplica a**: implementación | revisor (criterios de rendimiento de infraestructura).
+- **Lección**: una `CryptoKey` importada por aislado se guarda como promesa junto con su secreto: dos peticiones simultáneas no la importan dos veces y un fallo de importación no queda cacheado.
+  - **Aplica a**: implementación (Workers).
 ## [2026-11-30] Historia #394 — Ficha del candidato en el backoffice
 
 - **Lección**: en un objeto literal de JavaScript una clave repetida no da error: gana la última. En `TEXTOS` de la ficha, `aviso` era a la vez el aviso del paquete y el rótulo «aviso» de una procedencia, y la cabecera de la página de error pintaba «aviso». Solo lo cazó el test que compara el literal con `PACKAGE_NOTICE`. Todo texto fijo que copia una constante del dominio se compara por test con ella, y los rótulos cortos llevan un nombre propio (`avisoRotulo`).
