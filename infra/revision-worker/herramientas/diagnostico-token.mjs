@@ -32,7 +32,16 @@ if (token.split(".").length !== 3 || token.length < 200) {
 console.log("equipo:", equipo || "(vacío)", "| formato válido para el Worker:", EQUIPO_RE.test(equipo));
 console.log("aud:", aud ? `${aud.slice(0, 8)}… (${aud.length} caracteres)` : "(vacío)");
 
-const carga = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+let carga;
+try {
+  carga = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+} catch {
+  carga = null;
+}
+if (carga === null || typeof carga !== "object" || typeof carga.exp !== "number") {
+  console.log("La carga del token no es un JSON válido con `exp`: no es un token de Access.");
+  process.exit(1);
+}
 const issEsperado = `https://${equipo}.cloudflareaccess.com`;
 console.log("iss del token casa con el equipo:", carga.iss === issEsperado);
 const auds = Array.isArray(carga.aud) ? carga.aud : [carga.aud];
