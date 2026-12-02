@@ -1585,6 +1585,22 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: una pieza de la fixture cruda puede no estar en la capa recortada: `2813204` está en el XML de Chinchón pero fuera del término, y solo `2813203` sobrevive al recorte. Para convertir todas las piezas hay que parsear la fixture cruda, no la capa.
   - **Aplica a**: implementación.
+## [2026-12-01] Historia #464 — Cola de revisión y botones de decisión en el backoffice
+
+- **Lección**: el diseño de #396 describía `mis_decisiones@1` con `decisiones` como objeto, `regimen`, `nota` por candidato y `disputas` con notas; la API que entregó #463 devuelve `decisiones` como lista, no trae `regimen` ni notas, y `disputas` solo al desempate. La interfaz se escribió contra el código fusionado (`src/api.js`), no contra el texto del diseño; las notas de las decisiones en disputa no se muestran. Antes de programar un cliente, lee el código de la API de la que depende (lección de #417: comprobar lo que la dependencia ya creó).
+  - **Aplica a**: implementación | arquitecto (contratos entre historias hermanas).
+- **Lección**: `public/` no puede contener la lista de palabras vetadas (el test que pasa `banned_words_in` sobre cada fichero de texto la rechazaría), así que el cliente solo valida lo que no necesita la lista (nota obligatoria, tope de 500, no vacía) y deja el contenido de la nota al Worker, que responde `422 nota_no_valida` con un texto fijo.
+  - **Aplica a**: implementación (validación en cliente de reglas de dominio con vocabulario vetado).
+- **Lección**: al añadir una sección a la ficha hay que actualizar los tests de #394 que fijan el orden de `data-seccion` y las rutas que pide la página (`pedir.llamadas`); `pedirFalso` pasa ahora `init` a las respuestas en forma de función para poder capturar el `POST`.
+  - **Aplica a**: implementación (tests de página con rutas y secciones fijadas).
+- **Lección**: la regla de las capturas se repite (#394): en la sesión de Actions no hay navegador; se deja el guion `capturar-cola.mjs` y el test del PNG va con `integration` + `fuera_de_ci` y la PR con `pendiente-local`.
+  - **Aplica a**: implementación (CA de capturas).
+## [2026-12-01] Historia #418 — Importar las decisiones del backoffice a curated
+
+- **Lección**: una barrera «sobre el texto entero» (aquí, «ningún `@`» para que no pase un correo) hay que probarla contra un fichero **válido** antes de fijarla: el propio `"esquema": "exportacion@1"` lleva una `@` y la regla literal del diseño rechazaba todas las exportaciones. Se aplica a las claves y textos del documento ya analizado, salvo el valor que se compara entero con una constante. Las regex de referencia catastral y localizador sí van sobre el texto entero (ningún valor fijo las dispara).
+  - **Aplica a**: arquitecto (barreras de texto sobre formatos con valores fijos) | implementación.
+- **Lección**: en una sustitución de directorio con dos `os.replace` y vuelta atrás, no borres en el `finally` la copia «anterior» si el directorio de destino no existe: si falló también la vuelta atrás, es la única copia. Y al empezar, un «anterior» sin destino es un corte de una ejecución previa: se falla y se pide devolverlo a mano, no se borra como resto. Para probar la vuelta atrás, el doble de `os.replace` falla solo en la llamada concreta (por el nombre del origen), no en todas: si fallan todas, también falla la propia vuelta atrás.
+  - **Aplica a**: implementación (escrituras todo o nada de directorios, patrón de `evidence_packages/json_sink.py`).
 ## [2026-12-01] Historia #478 — Camino actual e indicios de vecinos atenuados
 
 - **Decisión de recuento**: el recuento de `camino_actual` y de indicios en el panel pasa a contar solo los rasgos del municipio elegido (los vecinos son contexto atenuado). Se retira el «es el de lo cargado» del CA5 de #407; los estados del panel (`cargando`, `error_parcial`…) siguen mirando lo cargado de todos.
@@ -1599,4 +1615,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el número de ADR «siguiente libre» del diseño ya estaba usado por una PR abierta (#482 con 0094). Justo antes de crear el fichero, mira los ADR de las PR abiertas con `gh pr list --state open --json number,files`.
   - **Aplica a**: implementación.
 - **Lección**: un criterio `[pendiente-local]` que solo se puede probar **después** de encender en una PR posterior no lleva la etiqueta `pendiente-local` en la PR de la historia (Fusionar no la fusionaría nunca). El test va con `integration` y `fuera_de_ci`, comprueba la sección del runbook y se salta mientras su registro esté vacío, como #369 CA13.
+  - **Aplica a**: implementación | arquitecto.
+
+## [2026-12-01] Historia #444 — Calibrar y medir la señal «parcela en la franja»
+
+- **Lección**: nunca ejecutes `ruff format .` sobre todo el repositorio: reformatea decenas de ficheros ajenos (66 en #444) y ensucia la PR. Formatea solo los ficheros que tocas (`ruff format <ficheros>`); el check de CI es `ruff check`.
+  - **Aplica a**: implementación.
+- **Lección**: el informe de una medición nueva va a su propio fichero (`parcela_franja.json`), nunca a `medicion.json`: `publicar-candidatos` lo lee y exige que mida exactamente el método de los candidatos. Para reutilizar el arnés de `medir-candidatos` se extrajo la carga del conjunto (`_load_validation_set`) y se reutiliza `build_measurement_report`, sin duplicar la congelación.
   - **Aplica a**: implementación | arquitecto.

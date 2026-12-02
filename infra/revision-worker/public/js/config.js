@@ -63,7 +63,69 @@ export const TEXTOS = Object.freeze({
   sinPrioridad: "sin prioridad: ",
   listaTitulo: "Tramos a verificar",
   listaNota:
-    "Lista provisional, en el orden de la cola de revisión (prioridad de red, confianza). Cada tramo es un indicio a verificar.",
+    "Cola de revisión, en el orden de la prioridad de red (después, confianza). Cada tramo es un indicio a verificar; el estado es el tuyo.",
+  colaCargando: "Cargando la cola de revisión…",
+  errorDecisiones:
+    "No se pudieron leer tus decisiones: el estado de cada tramo no está disponible. Recarga la página.",
+  estadoNoDisponible: "estado no disponible",
+  estadoRotulo: "Tu estado",
+  posicion: "Nº",
+  resumenTitulo: "Resumen por estado",
+  soloPendientes: "Solo pendientes",
+  verFicha: "Abrir la ficha",
+  estados: Object.freeze({
+    pendiente: "Pendiente: aún no has decidido este tramo a verificar",
+    dudoso: "Dudoso: lo miras después (cuenta como sin decidir)",
+    aprobado: "Aprobado como tramo a verificar",
+    rechazado: "Rechazado",
+    caducada: "Decisión caducada: la evidencia cambió, hay que volver a decidir",
+    completo: "Completo: ya tiene su revisión; no puedes decidirlo",
+    en_disputa: "En disputa: pendiente de tu desempate",
+  }),
+  estadosCortos: Object.freeze({
+    pendiente: "Pendiente",
+    dudoso: "Dudoso",
+    aprobado: "Aprobado",
+    rechazado: "Rechazado",
+    caducada: "Caducada",
+    completo: "Completo",
+    en_disputa: "En disputa",
+  }),
+  decisionTitulo: "Tu decisión",
+  decisionIntro:
+    "Decides si este indicio queda como tramo a verificar. Tu decisión se guarda con tu identidad, la hora y la huella de la evidencia que tienes abierta; no la ve ninguna otra revisora.",
+  aprobar: "Aprobar como tramo a verificar",
+  rechazar: "Rechazar",
+  dudoso: "Dudoso (lo miro después)",
+  notaRotulo: "Nota (obligatoria para rechazar y para desempatar)",
+  notaContador: "{n} de 500",
+  decisionPropia: "Tu decisión vigente: ",
+  decisionPropiaCaducada: "Tu última decisión es de una evidencia anterior y ya no vale: ",
+  decisionSin: "Todavía no has decidido este tramo.",
+  decisionRegistrada: "Decisión registrada: ",
+  cerradoTexto:
+    "Este tramo ya tiene su revisión completa: no puedes registrar otra decisión.",
+  desempateTitulo: "Desempate: las dos decisiones en disputa",
+  desempateNota:
+    "Eres quien desempata. Estas son las decisiones que están en disputa; tu nota es obligatoria.",
+  enviando: "Enviando…",
+  notaObligatoria: "La nota es obligatoria para rechazar y para desempatar. Escríbela antes de enviar.",
+  notaLarga: "La nota pasa de 500 caracteres. Acórtala antes de enviar.",
+  errores: Object.freeze({
+    huella_caducada:
+      "La evidencia de este tramo ha cambiado desde que abriste la ficha. No se ha registrado tu decisión: recarga la página y vuelve a revisarla.",
+    revision_completa:
+      "Este tramo ya tiene su revisión completa. No se ha registrado tu decisión.",
+    nota_no_valida:
+      "La nota no es válida: debe tener texto, no pasar de 500 caracteres y no contener referencias de parcela ni otros datos que no se admiten. No se ha registrado tu decisión.",
+    conflicto:
+      "Otra petición se cruzó con la tuya y no se ha registrado tu decisión. Recarga la página y vuelve a intentarlo.",
+    sin_permiso:
+      "Tu sesión no puede registrar decisiones. No se ha registrado nada.",
+    red: "No se pudo contactar con el servidor. No se sabe si se registró tu decisión: recarga la página y comprueba tu estado antes de repetirla.",
+    general:
+      "El servidor no pudo registrar tu decisión. Recarga la página y vuelve a intentarlo.",
+  }),
   municipio: "Municipio",
   candidato: "Tramo",
   huella: "Huella",

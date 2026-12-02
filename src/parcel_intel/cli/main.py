@@ -11,6 +11,7 @@ from pathlib import Path
 
 import requests
 
+from parcel_intel.adapters.backoffice_export.json_file import BackofficeExportFiles
 from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter
 from parcel_intel.adapters.catastro import client as catastro_client
 from parcel_intel.adapters.catastro.area_adapter import (
@@ -41,6 +42,7 @@ from parcel_intel.adapters.curated_candidates import (
     CuratedCandidateReviewFiles,
     CuratedYearObservationFiles,
 )
+from parcel_intel.adapters.curated_candidates.review_sink import CuratedReviewerFilesWriter
 from parcel_intel.adapters.curated_historic import CuratedHistoricFiles
 from parcel_intel.adapters.curated_legal_status import CuratedLegalStatusCatalog
 from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
@@ -62,7 +64,11 @@ from parcel_intel.adapters.evidence import (
     default_png_http_get,
 )
 from parcel_intel.adapters.evidence.pnoa_png import NotPngResponseError
-from parcel_intel.adapters.evidence_packages import JsonEvidencePackageSink
+from parcel_intel.adapters.evidence_packages import (
+    FileBackofficeDeploymentDirectory,
+    JsonEvidencePackageSink,
+)
+from parcel_intel.adapters.evidence_packages.deployment_directory import is_forbidden_output
 from parcel_intel.adapters.evidence_packages.json_sink import is_under_site
 from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.hydrography import client as hydrography_client
@@ -86,6 +92,7 @@ from parcel_intel.adapters.network_priority_files import (
     JsonNetworkPriorityWriter,
 )
 from parcel_intel.adapters.parcel_strip_files import (
+    GeoJsonParcelStripCalibrationReader,
     GeoJsonParcelStripReader,
     GeoJsonParcelStripWriter,
 )
@@ -167,12 +174,16 @@ from parcel_intel.adapters.trail_layers.livestock_trail_pieces_reader import (
 )
 from parcel_intel.adapters.validation_cases.casos_json import parse_validation_cases
 from parcel_intel.adapters.validation_cases.congelacion import (
+    Congelado,
     ErrorCongelacion,
     calcular_huella,
     cargar_casos,
     versiones,
 )
 from parcel_intel.adapters.width_signal_files import GeoJsonWidthSignalWriter
+from parcel_intel.application.assemble_backoffice_deployment import (
+    AssembleBackofficeDeploymentUseCase,
+)
 from parcel_intel.application.assess_built_zones import AssessBuiltZonesUseCase
 from parcel_intel.application.associate_legal_statuses import (
     AssociateLegalStatusesUseCase,
@@ -213,6 +224,10 @@ from parcel_intel.application.build_trail_evidence import BuildTrailEvidenceUseC
 from parcel_intel.application.cadastral_shapefile_report import (
     BuildCadastralShapefileReportUseCase,
 )
+from parcel_intel.application.calibrate_parcel_in_strip import (
+    CalibrateParcelInStripUseCase,
+    ParcelStripMeasurement,
+)
 from parcel_intel.application.compute_indicio_stretches import ComputeIndicioStretchesUseCase
 from parcel_intel.application.compute_inventory_connections import (
     ComputeInventoryConnectionsUseCase,
@@ -234,6 +249,10 @@ from parcel_intel.application.evaluate_candidates import EvaluateCandidatesUseCa
 from parcel_intel.application.fit_renovation_sheet import FitRenovationSheets, SheetOutcome
 from parcel_intel.application.generate_dossier import GenerateDossierUseCase
 from parcel_intel.application.historic_coverage import CuratedHistoricCoverageSource
+from parcel_intel.application.import_backoffice_decisions import (
+    ImportBackofficeDecisionsUseCase,
+    ImportResult,
+)
 from parcel_intel.application.kit_campo import PublishFieldKitUseCase, PublishFieldProjectUseCase
 from parcel_intel.application.list_candidate_reviews import (
     ListCandidateReviewsUseCase,
@@ -259,6 +278,7 @@ from parcel_intel.application.publish_livestock_trail_routes import (
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
+from parcel_intel.domain.backoffice_export import MUNICIPALITY_RE
 from parcel_intel.domain.built_zone import ConstructionsInArea, MunicipalBuiltZoneReport
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
 from parcel_intel.domain.cadastral_shapefile import (
@@ -275,6 +295,7 @@ from parcel_intel.domain.candidate_evaluation import (
     CandidateEvaluationInputError,
     EvaluableCandidate,
     EvaluationResult,
+    ValidationCase,
 )
 from parcel_intel.domain.candidate_inventory import CandidateInventoryState
 from parcel_intel.domain.candidate_review import ReviewedCandidate
@@ -333,7 +354,15 @@ from parcel_intel.domain.municipal_road_layer import MunicipalRoadLayerBatch
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES, MunicipalBoundary
 from parcel_intel.domain.network_priority import describe_priority
 from parcel_intel.domain.parcel import Parcel
-from parcel_intel.domain.parcel_strip import MunicipalParcelStripReport
+from parcel_intel.domain.parcel_strip import (
+    HIGH_CONFIDENCE_FRACTION,
+    MEDIUM_CONFIDENCE_FRACTION,
+    MIN_PIECE_AREA_M2,
+    PARCEL_STRIP_THRESHOLD,
+    PARCEL_STRIP_TOLERANCE_M,
+    MunicipalParcelStripReport,
+)
+from parcel_intel.domain.parcel_strip_calibration import MunicipalCalibration
 from parcel_intel.domain.private_catalog import SOURCE_RE, PrivateCatalogError, SyncSummary
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.publication import NotRedistributableError
@@ -356,6 +385,8 @@ from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasemen
 from parcel_intel.domain.width_signal import MunicipalWidthReport
 from parcel_intel.ports.errors import (
     AreaQueryLimitExceededError,
+    BackofficeDeploymentMissingPackagesError,
+    BackofficeDeploymentRejectedError,
     CadastralServiceError,
     ClippedGeometryHasHolesError,
     CuratedUnitNotFoundError,
@@ -415,6 +446,11 @@ PRIVATE_DATA_ENV_GUARD = ("CI", "GITHUB_ACTIONS")
 `CLAUDECODE` desde la enmienda del 2026-11-28: en local, Claude Code puede lanzarlo si el
 fundador se lo pide."""
 PRIVATE_DATA_STORE_FAILURE = "no se pudieron leer los catálogos del repo de datos privados"
+IMPORT_DECISIONS_REFUSAL = (
+    "la importación de decisiones del backoffice solo la lanza el fundador desde su terminal"
+)
+"""`importar-decisiones` (historia #418, ADR 0094) se niega con este texto si cualquier variable
+de `PRIVATE_DATA_ENV_GUARD` está definida: ningún workflow ni agente autónomo lo lanza."""
 
 
 def _author(args: argparse.Namespace) -> int:
@@ -2503,16 +2539,19 @@ def _percent(entry: object) -> str:
     return "no calculable" if value is None else f"{value * 100:.1f} %"
 
 
-def _medir_candidatos(args: argparse.Namespace) -> int:
-    """Composition root de `medir-candidatos` (historia #111). Sin red ni LLM."""
-    casos_path: Path = args.casos
+def _load_validation_set(
+    casos_path: Path,
+) -> tuple[list[ValidationCase], str, Congelado | None, bool] | None:
+    """Casos, huella, última versión congelada y si la huella coincide (`medir-candidatos`
+    #111 y `calibrar-parcela-franja` #444). Avisa en stderr si no está congelado; con un
+    conjunto no válido imprime el error y devuelve `None`."""
     try:
         raw_cases = cargar_casos(casos_path)
         frozen_versions = versiones(casos_path.parent)
         cases = parse_validation_cases({"casos": raw_cases})
     except (ErrorCongelacion, ValueError, OSError) as error:
         print(f"ERROR en el conjunto de validación: {error}", file=sys.stderr)
-        return 1
+        return None
     sha256 = calcular_huella(casos_path)
     current = frozen_versions[-1] if frozen_versions else None
     frozen = current is not None and current.sha256 == sha256
@@ -2523,6 +2562,15 @@ def _medir_candidatos(args: argparse.Namespace) -> int:
             else f"la huella no coincide con la de {current.etiqueta}"
         )
         print(f"AVISO: conjunto no congelado: {reason}", file=sys.stderr)
+    return list(cases), sha256, current, frozen
+
+
+def _medir_candidatos(args: argparse.Namespace) -> int:
+    """Composition root de `medir-candidatos` (historia #111). Sin red ni LLM."""
+    loaded = _load_validation_set(args.casos)
+    if loaded is None:
+        return 1
+    cases, sha256, current, frozen = loaded
 
     reader = GeoJsonCutCandidateReader(args.entrada)
     candidates: list[EvaluableCandidate] = []
@@ -2574,6 +2622,134 @@ def _medir_candidatos(args: argparse.Namespace) -> int:
     print(
         f"Casos: {len(cases)}; evaluables: {len(result.evaluable_case_ids)}; "
         f"no evaluables: {no_eval['total']} {no_eval['por_motivo']}\n"
+        f"Cobertura: {_percent(report_data['cobertura'])} "
+        f"({len(result.flagged_case_ids)}/{len(result.evaluable_case_ids)} casos)\n"
+        f"Precisión (cota inferior): {_percent(report_data['precision'])} "
+        f"({result.hit_candidates}/{result.evaluable_candidates} candidatos)\n"
+        f"-> {args.salida}"
+    )
+    return 0
+
+
+def _histogram_text(histogram: tuple[int, ...]) -> str:
+    return " ".join(
+        f"[{k / 10:g},{(k + 1) / 10:g}{']' if k == 9 else ')'}={histogram[k]}" for k in range(10)
+    )
+
+
+def _calibration_entry(calibration: MunicipalCalibration) -> dict[str, object]:
+    """Solo agregados: recuentos e histogramas por décimas (lista blanca, CA1)."""
+    return {
+        "piezas": calibration.pieces,
+        "indicio": calibration.indicio,
+        "sin_indicio": calibration.sin_indicio,
+        "no_evaluable": calibration.no_evaluable,
+        "sin_datos": calibration.sin_datos,
+        "confianza": dict(calibration.confidence),
+        "histograma_nucleo_no_camino": list(calibration.core_histogram),
+        "histograma_no_camino": list(calibration.non_road_histogram),
+        "histograma_camino": list(calibration.road_histogram),
+        "histograma_parcela_otra": list(calibration.other_histogram),
+        "histograma_sin_parcela": list(calibration.unparcelled_histogram),
+    }
+
+
+def build_parcel_strip_measurement_report(
+    measurement: ParcelStripMeasurement,
+    *,
+    label: str | None,
+    sha256: str,
+    frozen: bool,
+    run_date: date,
+    total_cases: int,
+) -> dict[str, object]:
+    """Informe de `calibrar-parcela-franja` (historia #444): el de `medir-candidatos`
+    (mismo arnés, método propio) más la calibración. Solo agregados."""
+    report = build_measurement_report(
+        measurement.evaluation,
+        label=label,
+        sha256=sha256,
+        frozen=frozen,
+        run_date=run_date,
+        candidate_methods=[measurement.method],
+        total_cases=total_cases,
+    )
+    report["umbrales"] = {
+        "indicio": PARCEL_STRIP_THRESHOLD,
+        "confianza_media": MEDIUM_CONFIDENCE_FRACTION,
+        "confianza_alta": HIGH_CONFIDENCE_FRACTION,
+        "tolerancia_m": PARCEL_STRIP_TOLERANCE_M,
+        "area_minima_m2": MIN_PIECE_AREA_M2,
+        "validados": False,
+    }
+    report["calibracion"] = {
+        "total": _calibration_entry(measurement.total),
+        "municipios": {
+            m.municipality_code: (
+                _calibration_entry(m.calibration) if m.calibration is not None else m.status
+            )
+            for m in measurement.municipalities
+        },
+    }
+    if not frozen:
+        report["aviso"] = "conjunto no congelado: la huella no coincide con la vigente"
+    return report
+
+
+def _calibrar_parcela_franja(args: argparse.Namespace) -> int:
+    """Composition root de `calibrar-parcela-franja` (historia #444, ADR 0087). Sin red ni
+    LLM; solo lee ficheros internos y escribe un informe agregado interno."""
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    loaded = _load_validation_set(args.casos)
+    if loaded is None:
+        return 1
+    cases, sha256, current, frozen = loaded
+    try:
+        measurement = CalibrateParcelInStripUseCase(
+            GeoJsonParcelStripCalibrationReader(args.entrada)
+        ).execute(codes, cases, MATCH_CRITERION_V1)
+    except CandidateEvaluationInputError as error:
+        print(f"ERROR en la evaluación: {error}; no se ha escrito el informe.", file=sys.stderr)
+        return 1
+    for item in measurement.municipalities:
+        if item.status == "fallo":
+            print(f"FALLO {item.municipality_code}: fichero no válido", file=sys.stderr)
+        elif item.status == "sin_fichero":
+            print(f"{item.municipality_code}: sin fichero de la señal")
+        elif item.calibration is not None:
+            c = item.calibration
+            print(
+                f"{item.municipality_code}: {c.pieces} piezas (indicio={c.indicio}, "
+                f"sin_indicio={c.sin_indicio}, no_evaluable={c.no_evaluable}, "
+                f"sin_datos={c.sin_datos})\n"
+                f"  histograma núcleo: {_histogram_text(c.core_histogram)}\n"
+                f"  histograma no camino: {_histogram_text(c.non_road_histogram)}\n"
+                f"  histograma camino: {_histogram_text(c.road_histogram)}\n"
+                f"  histograma parcela otra: {_histogram_text(c.other_histogram)}\n"
+                f"  histograma sin parcela: {_histogram_text(c.unparcelled_histogram)}"
+            )
+    if measurement.failed:
+        print("No se ha escrito el informe.", file=sys.stderr)
+        return 1
+    report_data = build_parcel_strip_measurement_report(
+        measurement,
+        label=current.etiqueta if frozen and current is not None else None,
+        sha256=sha256,
+        frozen=frozen,
+        run_date=_today(),
+        total_cases=len(cases),
+    )
+    args.salida.parent.mkdir(parents=True, exist_ok=True)
+    args.salida.write_text(
+        json.dumps(report_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    result = measurement.evaluation
+    print(
+        f"Casos: {len(cases)}; evaluables: {len(result.evaluable_case_ids)}\n"
         f"Cobertura: {_percent(report_data['cobertura'])} "
         f"({len(result.flagged_case_ids)}/{len(result.evaluable_case_ids)} casos)\n"
         f"Precisión (cota inferior): {_percent(report_data['precision'])} "
@@ -3205,6 +3381,42 @@ def _paquete_evidencia(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def _armar_backoffice(args: argparse.Namespace) -> int:
+    """Historia #436 (ADR 0078 §6): arma `--salida` con el Worker, sus activos y los paquetes
+    de evidencia de los municipios pedidos. Interno: nunca bajo `site/` ni dentro de `infra/`.
+    Sin red ni LLM; ningún workflow lo ejecuta."""
+    if not args.municipio:
+        print("Indica --municipio <INE> (repetible).", file=sys.stderr)
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    if is_forbidden_output(args.salida):
+        print(
+            "ERROR --salida: el despliegue es interno; nunca bajo site/ ni dentro de infra/",
+            file=sys.stderr,
+        )
+        return 1
+    codes = tuple(dict.fromkeys(args.municipio))
+    use_case = AssembleBackofficeDeploymentUseCase(
+        FileBackofficeDeploymentDirectory(args.paquetes, args.worker, args.salida)
+    )
+    try:
+        result = use_case.execute(codes)
+    except BackofficeDeploymentMissingPackagesError as error:
+        print(f"FALLO {error.municipality_code}: {error}", file=sys.stderr)
+        return 1
+    except BackofficeDeploymentRejectedError as error:
+        for problem in error.problems:
+            print(f"FALLO {problem}", file=sys.stderr)
+        print("No se ha escrito nada; el despliegue anterior queda intacto.", file=sys.stderr)
+        return 1
+    for item in result.municipalities:
+        print(f"{item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
+    print(f"despliegue: {result.total_files} paquetes e índices -> {args.salida}/")
+    return 0
+
+
 DOSSIER_REMINDER = (
     "Recordatorio: el dossier no es un dictamen y solo debe entregarse tras una revisión "
     "humana real."
@@ -3725,6 +3937,55 @@ def _datos_privados_sincronizar(args: argparse.Namespace) -> int:
         return 1
     _print_sync_summary(summary)
     return 1 if summary.failed else 0
+
+
+def build_import_decisions(curated: Path, candidates_dir: Path) -> ImportBackofficeDecisionsUseCase:
+    """Composition root de `importar-decisiones` (historia #418, ADR 0094)."""
+    return ImportBackofficeDecisionsUseCase(
+        exports=BackofficeExportFiles(),
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        reviews=CuratedCandidateReviewFiles(curated),
+        sink=CuratedReviewerFilesWriter(curated),
+    )
+
+
+def _print_import_result(result: ImportResult, curated: Path) -> None:
+    for failed_entry in result.failed_entries:
+        print(f"FALLO entrada {failed_entry.position}: {failed_entry.reason}", file=sys.stderr)
+    for failed in result.failed_municipalities:
+        print(f"FALLO {failed.municipality_code}: {failed.reason}", file=sys.stderr)
+    for item in result.imported:
+        counts = item.counts
+        directory = curated / item.municipality_code / "revisiones"
+        print(
+            f"{item.municipality_code}: {item.decisions} decisiones, "
+            f"{item.files_written} ficheros -> {directory}/"
+        )
+        print(
+            f"  nuevas={counts.new} actualizadas={counts.updated} "
+            f"sin_cambios={counts.unchanged} conservadas={counts.kept}"
+        )
+        for warning in item.warnings:
+            print(warning)
+
+
+def _importar_decisiones(args: argparse.Namespace) -> int:
+    if _private_data_guard_active():
+        print(IMPORT_DECISIONS_REFUSAL, file=sys.stderr)
+        return 1
+    if not args.municipio or not args.entrada:
+        print(
+            "importar-decisiones necesita al menos un --municipio y una --entrada",
+            file=sys.stderr,
+        )
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    use_case = build_import_decisions(args.curated, args.entrada_candidatos)
+    result = use_case.execute(args.municipio, args.entrada)
+    _print_import_result(result, args.curated)
+    return 0 if result.ok() else 1
 
 
 def _catastro_historico_extraer(args: argparse.Namespace) -> int:
@@ -4702,6 +4963,41 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     medir_parser.set_defaults(func=_medir_candidatos)
 
+    calibrar_parser = subparsers.add_parser(
+        "calibrar-parcela-franja",
+        help="Calibra y mide la señal «parcela en la franja»: histogramas por fracción y "
+        "cobertura y precisión (cota inferior) frente al conjunto de validación; interno",
+    )
+    calibrar_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    calibrar_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    calibrar_parser.add_argument(
+        "--casos",
+        type=Path,
+        default=Path("docs/validacion/casos.json"),
+        help="casos.json; los CONGELADO*.md se buscan en su directorio",
+    )
+    calibrar_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/parcela_franja/interno"),
+        help="Ficheros internos <codigo_ine>.geojson de `parcela-en-franja`",
+    )
+    calibrar_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/validacion/parcela_franja.json"),
+        help="Informe agregado en JSON (interno; no se publica ni pisa medicion.json)",
+    )
+    calibrar_parser.set_defaults(func=_calibrar_parcela_franja)
+
     publicar_parser = subparsers.add_parser(
         "publicar-capas",
         help=(
@@ -5262,6 +5558,68 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de salida; el informe va a <salida>/<ine>/<unit_id>.encaje.json",
     )
     encaje_parser.set_defaults(func=_catastro_historico_encaje)
+
+    importar_parser = subparsers.add_parser(
+        "importar-decisiones",
+        help="Importar a curated/candidatos/<ine>/revisiones/ las decisiones exportadas del "
+        "backoffice (historia #418, ADR 0094). Solo el fundador, en local; ningún agente ni "
+        "workflow lo ejecuta. Sin red",
+    )
+    importar_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (obligatorio, repetible); debe casar con el del fichero",
+    )
+    importar_parser.add_argument(
+        "--entrada",
+        action="append",
+        default=[],
+        help="Fichero exportacion@1 descargado de /api/exportar (obligatorio, repetible), "
+        "normalmente en data/raw/backoffice/",
+    )
+    importar_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/candidatos"),
+        help="Entrada humana versionada; solo se escribe en <curated>/<ine>/revisiones/",
+    )
+    importar_parser.add_argument(
+        "--entrada-candidatos",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Directorio con los ficheros internos <codigo_ine>.geojson de candidatos "
+        "(las huellas exportadas deben ser las actuales)",
+    )
+    importar_parser.set_defaults(func=_importar_decisiones)
+
+    armar_parser = subparsers.add_parser(
+        "armar-backoffice",
+        help="Armar el directorio de despliegue del backoffice: Worker, activos y paquetes de "
+        "evidencia (historia #436, ADR 0078 §6). Interno; sin red. Solo lo despliega el fundador",
+    )
+    armar_parser.add_argument(
+        "--municipio", action="append", default=[], help="Código INE (obligatorio, repetible)"
+    )
+    armar_parser.add_argument(
+        "--paquetes",
+        type=Path,
+        default=Path("data/derived/backoffice/paquetes"),
+        help="Salida de paquete-evidencia",
+    )
+    armar_parser.add_argument(
+        "--worker",
+        type=Path,
+        default=Path("infra/revision-worker"),
+        help="Directorio del Worker (wrangler.toml, package.json, src/ y public/)",
+    )
+    armar_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/backoffice/despliegue"),
+        help="Directorio de despliegue (nunca bajo site/ ni dentro de infra/)",
+    )
+    armar_parser.set_defaults(func=_armar_backoffice)
 
     privados_parser = subparsers.add_parser(
         "datos-privados",

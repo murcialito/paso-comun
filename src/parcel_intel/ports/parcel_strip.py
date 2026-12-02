@@ -3,6 +3,7 @@ from typing import Protocol
 
 from parcel_intel.domain.geometry import Geometry
 from parcel_intel.domain.parcel_strip import MunicipalParcelStripReport, ParcelStripCover
+from parcel_intel.domain.parcel_strip_calibration import CalibrationFile
 
 
 class ParcelStripCoverPort(Protocol):
@@ -32,3 +33,13 @@ class ParcelStripSink(Protocol):
     """Capacidad: guardar el informe interno «parcela en la franja» de un municipio (#443)."""
 
     def write(self, report: MunicipalParcelStripReport) -> None: ...
+
+
+class ParcelStripCalibrationSource(Protocol):
+    """Capacidad: leer, de un municipio, las piezas del fichero interno de #443 con sus
+    fracciones y la pieza de la IDEM, para calibrar y medir la señal (historia #444)."""
+
+    def read(self, municipality_code: str) -> CalibrationFile:
+        """Sin fichero: `StripSignalUnavailableError`; no válido, de otro municipio o de
+        otro método: `StripSignalFileError`."""
+        ...

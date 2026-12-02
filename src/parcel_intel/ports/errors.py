@@ -763,6 +763,25 @@ class EvidencePackageWriteError(Exception):
         self.detail = detail
 
 
+class BackofficeDeploymentRejectedError(Exception):
+    """El directorio de despliegue del backoffice no se puede armar -- historia #436, ADR 0078
+    §6. Los problemas nombran fichero y ruta de clave, nunca un valor. No se ha escrito nada."""
+
+    def __init__(self, problems: tuple[str, ...]) -> None:
+        super().__init__("despliegue rechazado: " + "; ".join(problems[:20]))
+        self.problems = problems
+
+
+class BackofficeDeploymentMissingPackagesError(Exception):
+    """El municipio no tiene directorio de paquetes -- historia #436."""
+
+    def __init__(self, municipality_code: str) -> None:
+        super().__init__(
+            f"el municipio {municipality_code} no tiene paquetes; ejecuta paquete-evidencia"
+        )
+        self.municipality_code = municipality_code
+
+
 class StripSkeletonUnavailableError(Exception):
     """No se puede calcular el esqueleto de una parte de una franja: tras repararla no queda
     exactamente un polígono -- historia #458. Motivo fijo, sin coordenadas."""
@@ -811,3 +830,23 @@ class StripSignalFileError(Exception):
 
     def __init__(self) -> None:
         super().__init__("fichero de la señal de franja no válido")
+
+
+class BackofficeExportFileError(Exception):
+    """Una exportación del backoffice (`exportacion@1`) no se puede leer o no cumple el
+    formato -- historia #418. Se rechaza entera. El mensaje público es solo `detail` (sin la
+    ruta ni ningún valor del fichero); `entry` es para quien depura en local."""
+
+    def __init__(self, entry: str, detail: str) -> None:
+        super().__init__(detail)
+        self.entry = entry
+        self.detail = detail
+
+
+class CandidateReviewSinkError(Exception):
+    """No se pudieron escribir los ficheros `revisiones/<revisora>.json` de un municipio --
+    historia #418. `revisiones/` queda como estaba. Motivo fijo, sin valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail

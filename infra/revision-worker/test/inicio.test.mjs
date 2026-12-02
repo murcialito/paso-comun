@@ -5,8 +5,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { MUNICIPIOS, TEXTOS } from "../public/js/config.js";
-import { modeloInicio } from "../public/js/paquete.js";
-import { arrancarInicio } from "../public/js/pagina-inicio.js";
+import { modeloCola } from "../public/js/cola.js";
+import { arrancarInicio } from "../public/js/pagina-cola.js";
+import { validarIndice } from "../public/js/paquete.js";
 import { CATASTRO, DOS_PARTES, INE, SIN_PRIORIDAD, directorio, indiceDe, pedirFalso } from "./ayudantes-ficha.mjs";
 import { cuerpo, escenario, generarClaves, jwtValido, prohibirRed } from "./dobles.mjs";
 import { documentoFalso, porEtiqueta } from "./dom-falso.mjs";
@@ -22,7 +23,10 @@ async function lista(conjunto = "completa", respuestas = {}) {
 
 test("H394 CA1: la lista enlaza cada candidato a su ficha, en el orden del índice", async () => {
   const { raiz, pedir } = await lista();
-  assert.deepEqual(pedir.llamadas, MUNICIPIOS.map((m) => `/paquetes/${m}/indice.json`));
+  assert.deepEqual(
+    [...pedir.llamadas].sort(),
+    MUNICIPIOS.flatMap((m) => [`/api/mis-decisiones?municipio=${m}`, `/paquetes/${m}/indice.json`]).sort(),
+  );
   const filas = porEtiqueta(porEtiqueta(raiz, "tbody")[0], "tr");
   const indice = indiceDe("completa");
   assert.equal(filas.length, indice.candidatos.length);
@@ -40,7 +44,7 @@ test("H394 CA3: cada fila muestra la puntuación o «sin prioridad: motivo», la
   const indice = indiceDe("completa");
   const sinPrioridad = indice.candidatos.find((c) => c.candidate_id === SIN_PRIORIDAD);
   assert.ok(texto.includes(TEXTOS.sinPrioridad + sinPrioridad.sin_prioridad));
-  const modelo = modeloInicio(indice);
+  const modelo = modeloCola(validarIndice(indice, INE).indice, null);
   const dos = modelo.filas.find((f) => f.candidato === DOS_PARTES);
   assert.equal(dos.prioridad, "3");
   assert.equal(dos.confianza, "0,45");

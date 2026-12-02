@@ -190,6 +190,58 @@ a:hover { color: var(--color-accent-hover); }
 .pc-ficha-valor--aparece, .pc-ficha-valor--imagen_disponible { color: var(--color-accent); }
 .pc-ficha-valor--sin_cobertura { color: var(--color-muted); }
 
+/* --- Cola de revisión y decisión (historia #464) ------------------------------------------ */
+/* El estado se dice siempre con texto; el color y el borde solo lo refuerzan. */
+.pc-estado {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-2);
+  font-size: var(--text-sm);
+}
+.pc-estado--aprobado { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.pc-estado--rechazado { border-style: double; border-width: 3px; }
+.pc-estado--dudoso { border-style: dashed; }
+.pc-estado--caducada, .pc-estado--en_disputa { border-color: var(--color-nota-border); background: var(--color-nota-bg); color: var(--color-nota-fg); }
+.pc-estado--completo, .pc-estado--sin_datos { color: var(--color-muted); }
+.pc-cola-resumen { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-3); padding: 0; list-style: none; }
+.pc-cola-resumen__estado { white-space: nowrap; }
+.pc-cola__pos { width: 3rem; color: var(--color-muted); }
+.pc-decision { display: grid; gap: var(--space-3); }
+.pc-decision__estado { margin: 0; font-weight: var(--weight-bold); }
+.pc-decision__formulario { display: grid; gap: var(--space-2); }
+.pc-decision__nota {
+  width: 100%;
+  min-height: 6rem;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font: inherit;
+  resize: vertical;
+}
+.pc-decision__contador { margin: 0; color: var(--color-muted); font-size: var(--text-sm); text-align: right; }
+.pc-decision__botones { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.pc-boton {
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font: inherit;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+.pc-boton--aprobar { background: var(--color-accent); color: var(--color-on-accent); }
+.pc-boton--rechazar { border-color: var(--color-line-strong); }
+.pc-boton--dudoso { border-style: dashed; border-color: var(--color-muted); }
+.pc-boton[disabled] { opacity: 0.6; cursor: progress; }
+.pc-decision__mensaje { margin: 0; padding: var(--space-3); border-left: 4px solid var(--color-line-strong); background: var(--color-surface-2); }
+.pc-decision__mensaje--error { border-left-color: var(--color-nota-border); background: var(--color-nota-bg); color: var(--color-nota-fg); }
+
 /* --- Móvil ---------------------------------------------------------------------------------- */
 @media (max-width: 47.99rem) {
   .pc-ficha { padding: var(--space-3); gap: var(--space-3); }
@@ -206,6 +258,8 @@ a:hover { color: var(--color-accent-hover); }
   }
   .pc-ficha-serie > .pc-ficha-figura { flex: 0 0 calc(50% - var(--space-1)); scroll-snap-align: start; }
   .pc-lista { table-layout: auto; }
+  .pc-decision__botones { display: grid; }
+  .pc-boton { width: 100%; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
