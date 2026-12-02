@@ -1676,3 +1676,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: runbook | refinador (historias con pasos manuales en paneles de terceros).
 - **Lección**: un Worker que falla cerrado y no registra nada necesita un diagnóstico local que repita su verificación sin enviar el token: `infra/revision-worker/herramientas/diagnostico-token.mjs`. El AUD y el nombre del equipo se sacan de la redirección de Access (`location`, parámetro `kid`), sin copiarlos a mano.
   - **Aplica a**: implementación | fundador.
+
+## [2026-12-02] Tubería — sin cuota de Claude no es un fallo del agente
+
+- **Lección**: el paso de fallo de Desarrollar trataba cualquier final malo como fallo del agente: contaba el intento, subía `talla:s` a `talla:m` y, al tercero, mandaba la historia al fundador. Sin cuota de Claude, el cron horario quemaba un intento por hora y ensuciaba la cola: tallas cambiadas sin motivo e historias en `necesita-fundador`. Antes de contar un fallo hay que mirar **por qué** terminó la ejecución (`causa_fallo_agente.py` sobre la transcripción) y separar los problemas del servicio de los del agente.
+  - **Aplica a**: workflows con agente (desarrollo; si hace falta, también corrección y refinamiento).
+- **Lección**: al clasificar la causa no se puede buscar «rate limit» o «limit» en toda la transcripción, porque el agente habla de los límites de Catastro o del IGN en su trabajo. Solo cuentan el mensaje final del CLI y patrones del último mensaje que el agente no escribiría (`usage limit reached`, `API Error: 529`).
+  - **Aplica a**: implementación de la tubería.
