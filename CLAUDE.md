@@ -603,6 +603,11 @@ uv run pytest tests/infra/test_avisos_worker.py
 # con webdriver, GPC, DNT ni en el modo recorrer.
 uv run pytest tests/acceptance/test_historia_480.py
 
+# Sección de divulgación (historia #525, ADR 0100): páginas estáticas sin JavaScript en site/divulgacion/ (índice y cinco páginas, `en-preparacion` o
+# `contenido`); la marca del fundador va en curated/divulgacion/validaciones.json (`validaciones_divulgacion@1`; sin fichero, sin marcas). Las comprobaciones viven
+# en tests/site/divulgacion.py y las reutilizan las historias de contenido; si falta la marca o la huella no coincide, el fallo da la huella calculada a copiar.
+uv run pytest tests/acceptance/test_historia_525.py
+
 # Backoffice de revisión, esqueleto (historia #417, ADR 0078): Worker `paso-comun-revision` en JavaScript en infra/revision-worker/ (sin dependencias npm),
 # activos estáticos detrás de Cloudflare Access con `run_worker_first = true`; el Worker vuelve a verificar el JWT de Access (RS256, iss, aud, exp, email)
 # y la huella del correo en el secreto REVISORAS en cada petición; sin eso, 403 vacío. Tests sin red con `node --test` desde pytest (necesitan `node`; sin él, fallan).
