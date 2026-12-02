@@ -1,0 +1,7 @@
+{
+  "fuente": "IGN — WMS https://www.ign.es/wms/primera-edicion-mtn (capas Enlace, EnlaceMTN25, MTN50, MTN25), GetCapabilities de otros servicios del IGN y fichas del Centro de Descargas del CNIG",
+  "licencia": "CC BY 4.0 (AccessConstraints del GetCapabilities: «CC BY 4.0 ign.es»)",
+  "fecha_descarga": "2026-12-02",
+  "generado_por": "scripts/verificar_mtn_ediciones.py (historia #493)",
+  "nota": "Recortes pequeños del render del WMS (primera edición); no son los originales."
+}

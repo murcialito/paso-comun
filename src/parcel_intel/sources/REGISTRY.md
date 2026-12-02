@@ -711,7 +711,7 @@ Historia #35, ADR 0030. Petición real repetida el 2026-11-26 (la primera, el 20
 | PNOA ortofoto actual (IGN) | 0,25 m | Vuelo de **julio de 2023** (`confirmado`, tres puntos del ámbito). Madrid se vuela cada 3 años: 2011, 2014, 2017, 2020, 2023 → el siguiente debería ser 2026 (`asumido`) | CC BY 4.0 (`confirmado`) | **Publicar**, con atribución |
 | PNOA histórico (IGN) | 0,50 m (1956-57, SIGPAC 1997-2003, 2006, 2009); 0,25 m (2011-2023); 1 m (OLISTAT) | Vuelos sobre Colmenar: **1956-57**, 1997-98, 1997-2003, 2006, 2009, 2011, 2014, 2017, 2020, 2023 (`confirmado`). Interministerial (1973-86) y Nacional (1981-86): **sin imagen** en el punto de prueba | CC BY 4.0 (`confirmado`) | **Publicar**, con atribución |
 | Planimetrías / minutas del IGN (1870-1950) | Mapas manuscritos, escala de minuta (sin GSD) | **Los 7 municipios del ámbito tienen planimetría** de 1870-1880 (ver tabla). Aranjuez tiene además una de 1943 | CC BY 4.0 (`confirmado` por la Orden FOM/2807/2015, ver más abajo) | **Publicar** como imagen de referencia. Hay que georreferenciarlas: no son vectoriales |
-| Primera edición del MTN50 y del MTN25 (IGN) | 1:50.000 y 1:25.000 | Hoja 0606 "Chinchón": MTN50 de 1881, con reediciones en 1934, 1948, 1968, 1975 y 2002. Minuta MTN50 de 1963. MTN25 0606-1 de 1995 (`confirmado`) | CC BY 4.0 (`confirmado`) | **Publicar** |
+| Primera edición del MTN50 y del MTN25 (IGN) | 1:50.000 y 1:25.000 | Hoja 0606 "Chinchón": MTN50 de 1881, con reediciones en 1934, 1948, 1968, 1975 y 2002. Minuta MTN50 de 1963. MTN25 0606-1 de 1995 (`confirmado`). Ediciones de las cinco hojas del ámbito y acceso (el WMS solo sirve la primera edición; el resto, por el Centro de Descargas con reCAPTCHA): sección «Ediciones intermedias del MTN50 y del MTN25» (#493) | CC BY 4.0 (`confirmado`) | **Publicar** |
 | Red de transporte del IGN (`roadlink`, OGC API Features) | Vectorial | 53 tramos en una ventana de 3×2 km de Colmenar; **41 sin asfaltar** (caminos). `fecha_alta` entre 2017 y 2026 (`confirmado`) | CC BY 4.0 (`confirmado` en la historia #24, sección «Red de transporte del IGN — roadlink»). Atribución: «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» | **Publicar**, como referencia de "camino actual", con esa atribución junto a la capa |
 | Catastro (INSPIRE) | Vectorial | Se actualiza 2 veces al año según la página INSPIRE de Catastro (`asumido`, no comprobado contra datos) | Licencia propia v1.0 de julio de 2016. **No es CC BY** (`confirmado`, ver más abajo) | **Interno**. Solo se puede publicar un producto **transformado**, y nunca con el nombre "cartografía catastral" |
 | Vías pecuarias (IDEM) | Polígonos de franja (historia 0014) | Ficha de datos.gob.es con fecha de modificación **2014-11-29**. No consta fecha de digitalización por tramo | CC BY 4.0 Comunidad de Madrid (declarada en el `GetCapabilities` del WMS `Zonas`; ningún documento de licencia aparte) | **Publicar**, con atribución y con el aviso de que es cartografía informativa, no un deslinde |
@@ -1983,3 +1983,86 @@ Primera ejecución real, en local, por el fundador el **2026-11-30** (mismos par
 | Resultado de CA7: trozos `si` y `no` del indicio público `70c67d8a76453f80` | Con 10 m (`zona_edificada@1`): **falla**, 377 trozos, 0 `si`, 377 `no`. El indicio (interno, `SOLAPE`, 27 trozos, 4.001 m) pasa entre dos filas de chalés cuyas casas quedan a 15–25 m, detrás de su jardín. Tramo seguido más largo cerca de una construcción, medido por el fundador sobre la caché: 54 m a 10 m (el informe da 52,7), 59 m a 15 m, 70 m a 20 m, **222 m a 25 m**, 227 m a 30 m; la racha de 222 m es el pasillo entre las traseras de dos calles de chalés (comprobado sobre PNOA; imágenes internas, no se suben). Decisión del fundador: 25 m (`zona_edificada@2`, ADR 0084 §6). Con 25 m (`4a3963d`, 2026-11-30): **pasa**. 65 teselas pedidas (la franja de 25 m alcanza tres más), 0 `sin_datos`; 377 trozos: 18 `si`, 359 `no`, 0 `sin_datos`, en 8 de los 32 indicios. El de referencia sale con 2 trozos `si` (racha máxima 221,8 m) y 25 `no`. |
 
 Si alguna tesela sale truncada en el casco, sus trozos quedan `sin_datos` (nunca `no`) y se abre una historia aparte para partirla; la rejilla no cambia aquí, porque sus claves de caché son las de #37.
+
+## Ediciones intermedias del MTN50 (1934-1975) y del MTN25 (1995) en el ámbito (historia #493)
+
+Verificado el **2026-12-02** para la [historia #493](https://github.com/murcialito/paso-comun/issues/493) (hija de #491). Pregunta: ¿qué reediciones del MTN50 y del MTN25 del IGN cubren los 7 municipios, cómo se obtienen y con qué atribución se pueden publicar? Script puntual: `scripts/verificar_mtn_ediciones.py` (`hojas`, `servicios`, `fichas`, `detalles`, `imagenes`, `fixtures`). Fixtures en `tests/fixtures/caminos/mtn_ediciones/` (`GetFeatureInfo` de cada hoja MTN50 y MTN25, `GetCapabilities` de los servicios que responden, una ficha de búsqueda y una de detalle por producto, un recorte de 1 km por producto, `hojas.json`, `fichas.json`, `detalles.json`, `imagenes.json`, `servicios.json`, `procedencia.json`). Las imágenes de ventana, las 17 fichas y las 75 de detalle completas están en `data/raw/ign_mtn_ediciones/` (fuera de git); sus huellas, en los JSON. Las minutas de 1943-1964 ya están verificadas en #211 y no se repiten.
+
+### CA1 — Hojas y ediciones disponibles
+
+Canales consultados el 2026-12-02: (1) `GetFeatureInfo` de las capas `Enlace` (MTN50) y `EnlaceMTN25` de `https://www.ign.es/wms/primera-edicion-mtn` sobre la rejilla de 2,5 km de #211 dentro de cada término (108 puntos; ninguno sin hoja); (2) `GetCapabilities` de ese WMS y de `https://www.ign.es/wms-inspire/mapa-raster`, `https://www.ign.es/wms-inspire/ign-base` y `https://www.ign.es/wms/minutas-cartograficas` (los tres últimos, sin capas de ediciones antiguas); (3) la ficha de búsqueda del Centro de Descargas del CNIG de cada hoja (`buscar.do?...codFamilia=02307` para MTN50 y `02308` para MTN25) y la ficha `detalleArchivo?sec=N` de cada archivo. **No se pudieron leer**: `https://www.ign.es/wms-inspire/mtn-raster`, `https://www.ign.es/wms/mapas-historicos`, `https://www.ign.es/wms/planimetrias` y `https://www.ign.es/wms/mtn` (404: direcciones probadas a ciegas, no documentadas; que den 404 no prueba que no haya otro servicio); `scne.es/productos.html` (contenido dinámico, ya anotado en #211); y los zips de descarga (reCAPTCHA v3, ver CA2).
+
+Hojas que cubren cada municipio (por puntos de rejilla; una hoja con pocos puntos solo toca el borde del término):
+
+| Municipio | MTN50 | MTN25 |
+|---|---|---|
+| Colmenar de Oreja (28043) | 0606 (17), 0605 (2) | 0606-3 (11), 0606-1 (6), 0605-4 (2) |
+| Aranjuez (28013) | 0630 (17), 0605 (14) | 0605-4 (13), 0630-1 (9), 0630-2 (5), 0630-3 (3), 0605-2 (1) |
+| Chinchón (28052) | 0583 (9), 0606 (6), 0605 (3), 0582 (2) | 0583-3 (9), 0606-1 (6), 0582-4 (3), 0605-2 (2) |
+| Belmonte de Tajo (28019) | 0606 (5) | 0606-2 (5) |
+| Valdelaguna (28170) | 0606 (6) | 0606-1 (6) |
+| Villarejo de Salvanés (28180) | 0606 (18), 0583 (2) | 0606-2 (17), 0583-4 (2), 0606-4 (1) |
+| Villaconejos (28157) | 0583 (5), 0606 (2) | 0583-3 (4), 0606-1 (2), 0583-4 (1) |
+
+Ediciones por hoja MTN50 (año del archivo de la ficha de detalle; el campo `Ediciones` de la capa `Enlace` trae el mismo año con un sufijo de tres letras, p. ej. `1948nnn`, `1968nns`, que el IGN no documenta: `asumido` que distingue variantes de la misma edición):
+
+| Hoja | 1934-1975 (año, sufijo) | Anteriores | Posteriores |
+|---|---|---|---|
+| 0606 Chinchón | 1934 nnn, 1948 nnn, 1968 nnn, 1968 nns, 1975 nns | 1881 | 2002, 2014 |
+| 0605 Aranjuez | 1936 ngn, 1937 cen, 1944 nnn, 1971 nns | 1880, 1933 | 1999, 2015 |
+| 0583 Arganda | 1936 ngn, 1937 cen, 1938 ngn, 1966 nnn, 1975 nnn | 1877, 1929 (dos) | 2002, 2013 |
+| 0582 Getafe | 1936 cgn, 1937 cgn, 1948 nnn, 1966 nnn, 1975 nnn | 1876, 1928 (dos) | 1990, 2003, 2012 (y la hoja especial «Madrid y su entorno», 2012) |
+| 0630 Yepes | 1936 cgn, 1946 nnn | 1883 | 2000, 2012 |
+
+MTN25 (el campo de ediciones de `EnlaceMTN25` no existe: solo la ficha del Centro de Descargas da los años): la edición de 1995 existe **solo en la hoja 0606-1 Chinchón**. Las demás hojas del ámbito empiezan en 1996-1998: 0606-2, 0606-3, 0606-4 y 0583-3 en 1996; 0605-4, 0582-4, 0630-1, 0630-2 y 0630-3 en 1997; 0605-2 y 0583-4 en 1998. Después hay ediciones de 2006-2007 y de 2014-2021, que no son «intermedias».
+
+**El WMS no sirve las reediciones** (`confirmado`): la capa `MTN50` es la «Primera edición MTN50 (1875-1968)» y la `MTN25` la «Primera edición MTN25 (1975-2003)»; no tienen dimensión `TIME`. Misma ventana de 1 km de la 0606 pedida con `TIME=1934`, `1948`, `1968`, `1975`, `EDITION=1948`, `YEAR=1948` y `ANIO=1948`: **siete respuestas idénticas byte a byte a la sin parámetro** (sha256 `77c11e2a…`; el parámetro se ignora); y `LAYERS=MTN50_1948`, `MTN50-1948`, `1948`, `MTN50_1934`: `ServiceException` (capa inexistente). Las capas `Enlace` y `EnlaceMTN25` solo dan el enlace a la ficha del Centro de Descargas. Lo que sale por WMS en la 0606 es la edición de 1881 (MTN50) y la de 1995 (MTN25-0606-1, la primera de la hoja).
+
+### CA2 — Acceso a cada edición
+
+| Edición | Acceso por WMS (`GetMap`) | Acceso por el Centro de Descargas |
+|---|---|---|
+| MTN50 1934-1975 y demás reediciones (43 archivos de las cinco hojas) | **No existe** (ver CA1). Solo la primera edición | Ficha y detalle abiertos sin captcha (HTTP 200, 17 fichas). **La descarga está `bloqueado`**: cada fila usa `preAutorizarDescarga` con un token reCAPTCHA v3 (`recaptcha/api.js?render=…` en las 17 fichas). No se intentó sortear ni se bajó ningún zip. Tamaños declarados, JPG + ECW, 26,94 a 49,39 MB por hoja entre 1880 y 2002 (0606: 1934 = 38,99 MB; 1948 = 43,76; 1968 = 28,23 y 33,40; 1975 = 27,26) |
+| MTN25 1995 (0606-1) y las primeras de las demás hojas (1996-1998) | `GetMap` de la capa `MTN25` **funciona**, pero devuelve la primera edición de cada hoja (mosaico reproyectado), no un original | Mismo reCAPTCHA v3: `bloqueado`. 0606-1 1995: 33,08 MB; la de 2017, 115,13 MB |
+
+`GetMap` de 1 km (500 × 500 px, EPSG:25830, PNG) en un punto de cada hoja: **17 de 17 hojas distintas (5 MTN50 y 12 MTN25) devuelven `image/png`** (200 OK; 241.341 a 662.237 bytes; desviación típica de gris 19,5 a 45,4). Las MTN25 0630-1, 0630-2 y 0630-3 salen con 13 a 61 % de píxeles no blancos: la ventana cae en zonas con poco trazo o en el borde de la hoja, no es fallo. Ejemplos (sha256 completo en `imagenes.json`):
+
+| Hoja | Producto | Municipio de la ventana | Bytes | sha256 (inicio) |
+|---|---|---|---|---|
+| 0606 | MTN50 (1881) | Colmenar de Oreja | 596.314 | `77c11e2a8ca7` |
+| 0606-1 | MTN25 (1995) | Colmenar de Oreja | 525.497 | `ad76065b893a` |
+
+**Resolución efectiva** (curva de gradiente de `verificar_planimetrias.py`, ventana de 300 m pedida a 0,25 m/px, como en #211): MTN50, curva normalizada ≥ 0,99 hasta 2 m, 0,85-0,92 a 4 m y 0,60-0,79 a 8 m → **≈ 4 m/px** (en línea con #17). MTN25, 0,89-0,95 a 2 m y 0,72-0,85 a 4 m → **≈ 2 m/px**. Es `asumido` como estimación sobre el render del WMS y **solo vale para la primera edición**. De los originales de las reediciones no se ha visto ninguna imagen: `bloqueado`, sin sha256 ni resolución propia (la ficha no da los píxeles).
+
+### CA3 — Licencia y atribución
+
+Las 75 fichas de detalle (43 MTN50 y 32 MTN25, todos los archivos que ofrecen las fichas de las hojas del ámbito) dicen lo mismo, sin excepción: el uso de los productos «definidos en la Orden FOM/2807/2015, así como sus derivados, conlleva la aceptación [...] de una licencia de uso, compatible con CC-BY 4.0» (`confirmado`). La atribución de obra derivada («Tipo 3: cuando se genera un nuevo producto») la da la ficha literalmente, por serie y no por edición:
+
+- MTN50, todas las ediciones 1876-2015: `Obra derivada de MTN50ImpresoSerie 1875-2026 CC-BY 4.0 ign.es`
+- MTN25, todas las ediciones 1995-2021: `Obra derivada de MTN25ImpresoSerie 1975-2026 CC-BY 4.0 ign.es`
+
+La del WMS (`CC BY 4.0 ign.es` en `AccessConstraints`) y las ya usadas en #17 y #211 siguen valiendo para lo que salga del WMS. **Nada de lo leído queda fuera de lo publicable.** Matices: la fórmula cita la serie, no la hoja ni el año; añadir el año a una obra derivada es `asumido` (el IGN no lo exige ni lo prohíbe). La minuta de 1963 (catastrones) no es una de estas ediciones; su licencia está en #211. Las ediciones de 1936-1938 con sufijos `cgn`, `ngn` y `cen` llevan la misma licencia en su ficha; si tienen otro origen cartográfico, la ficha no lo dice.
+
+### CA4 — Leyenda y clases de camino
+
+`GetLegendGraphic` de las capas `MTN50` y `MTN25` (con `SLD_VERSION=1.1.0`; sin ella da `MissingParameterValue`) devuelve un PNG de 75 bytes sin leyenda y `GetCapabilities` no trae `LegendURL`: **el WMS no sirve leyenda** (`confirmado`). Lo observado a ojo en las ventanas de 1 km (`asumido`, sin leyenda oficial):
+
+| Edición | Clases visibles | ¿A la resolución del WMS? |
+|---|---|---|
+| MTN50 1881 (WMS) | Camino y senda en doble línea (continua y discontinua) con rótulo («Senda de…», «Camino del…»); ríos en azul con doble trazo; curvas marrones | Sí, a ≈ 4 m/px se leen los rótulos y la doble línea; senda y camino se distinguen por el rótulo y el grosor, no por un símbolo propio |
+| MTN25 1995 (WMS) | Carretera en amarillo con borde marrón; camino en negro fino; vía pecuaria como línea discontinua azul con rótulo («Cañada de…»); límites en marrón discontinuo | Sí, a ≈ 2 m/px |
+| MTN50 1934, 1948, 1968, 1975 y demás reediciones | **No observado**: no se ha visto ninguna imagen (descarga `bloqueado`) | No aplicable |
+
+### CA5 — Recomendación por edición
+
+La recomendación es de esta historia y la decide el fundador. Criterio: qué aporta frente a lo ya disponible (MTN50 de 1881; minutas de 1943-1964; vuelos AMS 1956-57, 1975 y 1991 en la serie de ortofotos) y qué cuesta obtenerlo (la descarga es manual por reCAPTCHA).
+
+| Edición | Recomendación | Por qué |
+|---|---|---|
+| MTN50 1928-1938 (0582, 0583, 0605, 0606, 0630) | **Descartar** | Misma escala y base que el MTN50 de 1881 ya georreferenciado; las minutas de 1943-1964 y el AMS 1956-57 la superan en detalle; descarga manual |
+| MTN50 1944-1948 (0605 1944, 0630 1946, 0606 y 0582 1948) | **Georreferenciar solo la 0606 de 1948 y solo después de que el fundador baje el zip a mano** (43,76 MB, ficha `sec=10286`) y se compruebe que distingue caminos; el resto, descartar | Es lo más cercano antes del AMS 1956-57 en la hoja de Colmenar; sin ver la imagen no se puede afirmar que aporte más que el catastrón de 1963 |
+| MTN50 1966-1975 (0582, 0583, 0605, 0606) | **Descartar** | Coetáneas de los vuelos de 1973-1986 y de 1975 ya en la serie de ortofotos; 1:50.000 a ≈ 4 m/px aporta menos que la ortofoto; descarga manual |
+| MTN25 1995-1998 (WMS) | **Descartar como serie histórica; conservar el WMS como contexto** | Posterior a las ortofotos de 1975 y 1991; sirve para rótulos de caminos y vías pecuarias, y ya sale por el WMS sin captcha |
+| MTN50 y MTN25 de 1990 en adelante | **Descartar** | Fuera del periodo de interés |
+
+Para decidir con datos las dos filas dudosas hace falta que el fundador baje a mano el zip de la 0606 de 1948 (y, si quiere, el de 1934) y pase sobre el original el análisis de #17/#221.
