@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Corregir un indicio
+    url: https://github.com/murcialito/paso-comun/blob/main/CONTRIBUTING.md#corregir-un-indicio
+    about: Si un tramo marcado está mal, escríbenos por correo en vez de abrir una issue pública.
+  - name: Avisar de un fallo de seguridad
+    url: https://github.com/murcialito/paso-comun/security/policy
+    about: Avísanos en privado, no en una issue.
