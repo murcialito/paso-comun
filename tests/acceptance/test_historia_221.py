@@ -10,6 +10,9 @@ Todo es SINTÉTICO salvo los literales de REGISTRY.md (#211):
   aplicada y sin minutas), porque `test_historia_19::test_ca6` revierte sin vaciar tablas.
 - CA8 compara con el informe que daba `main` antes del cambio (e830ab8), generado con las
   mismas fixtures de #32: 6 registros con estos ids y criterio `discrepancia_trazados@1`.
+  Desde #542 (ADR 0101) el criterio es `@2` y los ids cambian (el criterio está en su hash):
+  el test comprueba que los 6 registros, con el criterio anterior, dan los mismos ids de antes
+  y fija los ids nuevos (`CA8_RECORD_IDS_V2`).
 """
 
 import dataclasses
@@ -39,6 +42,7 @@ from parcel_intel.adapters.discrepancy_files import (
     GeoJsonDiscrepancyReportReader,
     GeoJsonDiscrepancyWriter,
 )
+from parcel_intel.adapters.discrepancy_files.geojson_reader import read_report
 from parcel_intel.adapters.discrepancy_files.models import TrailModel
 from parcel_intel.adapters.postgis import migrate
 from parcel_intel.adapters.postgis.georeference_repository import PostgisGeoreferenceRepository
@@ -58,12 +62,16 @@ from parcel_intel.domain.discrepancy import (
 )
 from parcel_intel.domain.discrepancy_criterion import (
     CRITERION,
+    PREVIOUS_CRITERION,
     SOURCE_LABEL,
     SOURCE_PRECISION,
     pair_tolerance_m,
     search_radius_m,
 )
-from parcel_intel.domain.discrepancy_detection import detect_municipal_discrepancies
+from parcel_intel.domain.discrepancy_detection import (
+    detect_municipal_discrepancies,
+    record_id,
+)
 from parcel_intel.domain.discrepancy_policy import (
     ABSENCE_PAIRS,
     REDISTRIBUTABLE_SOURCES,
@@ -148,6 +156,19 @@ CA8_RECORD_IDS = frozenset(
         "9edc9009a046b2dd",
         "aed4bff93b425691",
         "b91bb43af1301643",
+    }
+)
+
+
+# Los mismos 6 registros con el criterio @2 (historia #542, ADR 0101).
+CA8_RECORD_IDS_V2 = frozenset(
+    {
+        "01a65c29642cbb8d",
+        "208b028e8ffe8a02",
+        "6db2f697bc8b3748",
+        "b4f44f915c831431",
+        "c301bca76620c87a",
+        "e839ae2e0e09cfb0",
     }
 )
 
@@ -475,7 +496,7 @@ def test_ca3_tolerancia_propia_de_la_escala_1_25000() -> None:
     old = {CATASTRO: 5.0, IGN: 5.0, VIA: 10.0, PLANIMETRIA: 40.0, MTN50: 50.0}
     for kind, tolerance in old.items():
         assert SOURCE_PRECISION[kind].positional_tolerance_m == tolerance
-    assert CRITERION.version == 1
+    assert CRITERION.version == 2  # subida por #542 (ADR 0101), sin tocar las tolerancias
 
     oracles: dict[SourceKind, tuple[float, float]] = {
         CATASTRO: (30.41381265149110, 91.2414379544733),
@@ -854,10 +875,18 @@ def test_ca8_lote_sin_capa_de_minutas_igual_que_antes(tmp_path: Path) -> None:
         assert layers[MINUTA]["procedencia"] is None
         features = document["features"]
         assert len(features) == len(CA8_RECORD_IDS)
-        assert {feature["id"] for feature in features} == CA8_RECORD_IDS
+        assert {feature["id"] for feature in features} == CA8_RECORD_IDS_V2
         assert {feature["properties"]["criterio"] for feature in features} == {
-            "discrepancia_trazados@1"
+            "discrepancia_trazados@2"
         }
+        if variant == "publicable":
+            continue  # la zona redactada no permite recalcular el id (se calculó antes)
+        # #542: con el criterio anterior, los mismos registros dan los ids de antes.
+        report = read_report(out / variant / "28043.geojson")
+        assert {
+            record_id(dataclasses.replace(r.discrepancy, criterion=PREVIOUS_CRITERION))
+            for r in report.records
+        } == CA8_RECORD_IDS
         assert all(MINUTA not in json.dumps(feature) for feature in features)
 
 

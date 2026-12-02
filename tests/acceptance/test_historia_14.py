@@ -220,7 +220,7 @@ def test_ca5_discrepancia_rastreable_hasta_ambas_fuentes_y_su_regla() -> None:
     ]
     assert result.criterion == CRITERION
     assert result.criterion.identifier == "discrepancia_trazados"
-    assert result.criterion.version == 1
+    assert result.criterion.version == 2  # subida por #542 (ADR 0101)
 
 
 def test_ca6_confianza_determinista_y_menor_con_tolerancia_grande() -> None:

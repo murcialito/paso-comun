@@ -17,6 +17,11 @@ de `main` ANTES de #456 (commit 22133d6), así:
 
 (desde la raíz de este repo, con este fichero copiado en el árbol de `/tmp/main`). El test de
 CA9 los regenera con el código actual y compara byte a byte.
+
+Historia #542 (ADR 0101): el criterio de discrepancia pasó a `discrepancia_trazados@2` y la
+etiqueta de la tabla de convergencia pasa sola a «discrepancia_trazados v2». Se regeneraron
+con el código de la rama (`... generar tests/fixtures/historia_456/esperado`); el único cambio
+es esa etiqueta, la serialización de las ventanas no cambia.
 """
 
 import shutil

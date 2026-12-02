@@ -343,6 +343,17 @@ def test_ca2_un_tramo_por_zona_con_la_linea_del_tramo(published: Any) -> None:
     assert len(ids) == len(set(ids))
 
 
+def _predecessors(published: Any) -> dict[str, list[str]]:
+    """Id público del indicio → [su predecesor @1] o [] (historia #542, ADR 0101 §6)."""
+    internal: MunicipalDiscrepancyReport = published["internal"]
+    by_record = {record.record_id: record for record in internal.records}
+    found: dict[str, list[str]] = {}
+    for record_id, public in published["ids"].items():
+        predecessor = by_record[record_id].predecessor_public_id
+        found[public] = [predecessor] if predecessor is not None else []
+    return found
+
+
 # --- CA3 ------------------------------------------------------------------------------
 
 
@@ -354,11 +365,13 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
     ids); ningún `record_id`, id `ti-…`, `candidate_id` ni dato de Catastro sale en ese bloque
     ni en ninguna feature."""
     public_ids = set(published["ids"].values())
+    predecessors = _predecessors(published)
     for feature in _with_axis(published["document"]):
         props = feature["properties"]
         tramo = props["tramo"]
         assert props["indicio"] in public_ids
-        assert props["ids_anteriores"] == [props["indicio"]]
+        # #542 (ADR 0101 §6): tras el id del indicio, el del mismo indicio con el criterio @1.
+        assert props["ids_anteriores"] == [props["indicio"], *predecessors[props["indicio"]]]
         assert re.fullmatch(r"[0-9a-f]{16}", feature["id"])
         start, end = round(tramo["km_inicio"] * 1000), round(tramo["km_fin"] * 1000)
         assert feature["id"] == public_stretch_id(props["indicio"], tramo["via"], start, end)
@@ -372,7 +385,9 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
     assert block["umbrales"]["nota"] == "valores iniciales no validados"
     assert (block["indicios_con_tramos"], block["tramos"], block["muy_cortos"]) == (12, 14, 1)
     assert block["indicios_sin_tramos"] == {"sin_eje_anejo": 4, "sin_eje_no_ordenable": 2}
-    assert block["ids_anteriores"] == 12
+    # 12 ids de indicio con eje y, desde #542, el predecesor @1 de cada indicio publicado (con
+    # y sin eje): aquí lo tienen los 18.
+    assert block["ids_anteriores"] == 12 + sum(len(p) for p in predecessors.values()) == 30
     block_text = json.dumps(block, ensure_ascii=False)
     assert HEX16.search(block_text) is None and STRETCH_ID_RE.search(block_text) is None
     internal: MunicipalDiscrepancyReport = published["internal"]
@@ -411,11 +426,13 @@ def test_ca5_indicios_sin_eje_del_escenario_salen_como_hoy(published: Any) -> No
     by_record = {i["indicio"]: i for i in published["stretch_file"]["indicios"]}
     public_to_record = {public: record_id for record_id, public in published["ids"].items()}
     without = _without_axis(published["document"])
+    predecessors = _predecessors(published)
     assert len(without) == 6
     for feature in without:
         props = feature["properties"]
         assert feature["id"] == props["indicio"]
-        assert props["ids_anteriores"] == []
+        # #542 (ADR 0101 §6): sin eje, solo el id del mismo indicio con el criterio @1, si lo hay.
+        assert props["ids_anteriores"] == predecessors[feature["id"]]
         entry = by_record[public_to_record[feature["id"]]]
         assert props["tramo"] == {
             "estado": "sin_eje",
@@ -667,7 +684,7 @@ class _Untouchable:
 
 def test_ca7_municipio_sin_indicios_publicables_no_lee_el_fichero_de_tramos() -> None:
     """CA7 (municipio vacío): sale como vacío sin leer el fichero de tramos."""
-    empty = MunicipalDiscrepancyReport(INE, "discrepancia_trazados@1", (), (), True, NAME)
+    empty = MunicipalDiscrepancyReport(INE, "discrepancia_trazados@2", (), (), True, NAME)
     stretches = FakeStretchSource()
     internal = _Reports(empty)
     use_case = PublishDiscrepanciesUseCase(
@@ -1004,6 +1021,7 @@ def test_ca14_orden_de_los_fallos(
     curated = tmp_path / "curated_vias"
     (curated / INE).mkdir(parents=True)
     (curated / INE / "estado_juridico.json").write_text("{", encoding="utf-8")
+
     # Imágenes: un doble que falla siempre.
     def failing_images(*args: Any, **kwargs: Any) -> Any:
         raise ComparisonNotPublishableError("motivo-doble-459")
