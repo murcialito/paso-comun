@@ -67,7 +67,7 @@ Lectura:
 - Los sha256 de las fotos se piden a la vez (`Promise.all`) en vez de uno tras otro.
 - El lector del cuerpo devuelve sin copiar el trozo cuando llega en uno solo; el tope de 2.100.000 bytes sigue igual.
 
-**Después**: la CPU del panel, **pendiente** de que el fundador (o quien tenga acceso) haga ≥ 30 envíos válidos con foto real contra el Worker desplegado y anote en `docs/runbook-avisos.md` (registro) la mediana, p99 y p999 en caliente y, aparte, el arranque en frío. Sin esos números no se afirma que el p99 baje de 10 ms. Si no baja, se aplica el CA6 de #383: preguntar por Workers Paid (5 $/mes) con la medida y redactar el ADR de coste, sin activar nada.
+**Después** (panel, 2026-12-02, medido por el fundador): 30 envíos válidos seguidos con la foto real de 247 KB, todos `201`. Resultado en caliente: p50 9,47 ms, p90 y p99 11,4 ms y p999 11,4 ms. Un envío suelto tardó 17,05 ms, y no fue el primero: el arranque en frío no destaca. **El p99 en caliente no baja de 10 ms.** La comparación con el «antes» no es directa, porque aquella medida mezclaba peticiones rechazadas, que son más baratas. Se aplica el CA6 de #383: #383 sigue abierta, se pregunta al fundador por Workers Paid (5 $/mes) con esta medida, sin activar nada hasta que él decida.
 
 ## No verificado
 

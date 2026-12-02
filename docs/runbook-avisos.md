@@ -192,7 +192,7 @@ versión de #383:
 | Fecha | Versión del Worker | Fotos | Envíos válidos | p50 | p99 | p999 | Arranque en frío |
 |---|---|---|---|---|---|---|---|
 | 2026-11-29 (antes de #383) | #368 | 247 KB | ~16 mezclados | 7,43 ms | pendiente | 18,44 ms | no separado |
-| pendiente | #383 | pendiente | pendiente | pendiente | pendiente | pendiente | pendiente |
+| 2026-12-02 | #383 | 247 KB (1200×900, sin metadatos) | 30 seguidos, todos `201` | 9,47 ms | 11,4 ms (p90 también 11,4 ms) | 11,4 ms | no destaca sobre los envíos en caliente; un envío suelto de 17,05 ms que no fue el primero |
 
 ## Registro de pruebas manuales
 
