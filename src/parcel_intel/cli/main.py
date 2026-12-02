@@ -88,6 +88,7 @@ from parcel_intel.adapters.ign_admin_units import client as ign_client
 from parcel_intel.adapters.ign_historic import HttpGet as HistoricHttpGet
 from parcel_intel.adapters.ign_historic import IgnHistoricImageAdapter
 from parcel_intel.adapters.ign_historic import default_http_get as historic_default_http_get
+from parcel_intel.adapters.indicio_stretch_files.json_reader import JsonIndicioStretchReader
 from parcel_intel.adapters.indicio_stretch_files.json_writer import JsonIndicioStretchWriter
 from parcel_intel.adapters.kit_campo import (
     FileFieldKitSink,
@@ -3242,6 +3243,7 @@ def build_publish_discrepancies_use_case(
     curated_trails_dir: Path,
     appears_min_fraction: float = APPEARS_MIN_FRACTION,
     size_threshold_bytes: int = PUBLISH_SIZE_THRESHOLD_BYTES,
+    stretches_dir: Path = Path("data/derived/tramos_indicio/interno"),
 ) -> PublishDiscrepanciesUseCase:
     """Composition root de `publicar-discrepancias` (historias #94, #316 y #399, ADR 0044,
     0057 y 0088).
@@ -3252,7 +3254,9 @@ def build_publish_discrepancies_use_case(
     `vias_pecuarias/`), la cobertura histórica de `historic` y el estado jurídico curado de
     `curated_trails_dir` (`<ine>/estado_juridico.json` y `anchuras.json`), y escribe en
     `output_dir` (normalmente `site/datos`). Sin red ni LLM. Un solo lector del manifiesto
-    para la tabla y para las imágenes «antes y ahora» de cada indicio (#456, ADR 0092)."""
+    para la tabla y para las imágenes «antes y ahora» de cada indicio (#456, ADR 0092). Los
+    tramos de cada indicio salen del fichero INTERNO de `tramos-indicio` en `stretches_dir`
+    (#459, ADR 0097)."""
     comparisons = JsonComparisonManifestReader(comparison_dir)
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),
@@ -3276,6 +3280,7 @@ def build_publish_discrepancies_use_case(
             ),
         ),
         comparisons=comparisons,
+        stretches=JsonIndicioStretchReader(stretches_dir),
     )
 
 
@@ -3310,6 +3315,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         historic,
         args.curated_vias,
         appears_min_fraction=threshold,
+        stretches_dir=args.tramos,
     )
     try:
         result = use_case.execute(codes)
@@ -3341,6 +3347,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
             )
     kinds = dict(result.kinds)
     images = {code: (with_, without) for code, with_, without in result.image_counts}
+    stretch_counts = {entry[0]: entry[1:] for entry in result.stretch_counts}
     for published in result.published:
         by_kind = Counter(kinds[published.municipality_code])
         total = sum(by_kind.values())
@@ -3350,8 +3357,18 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
             f"publicado {args.salida / published.path} {published.size_bytes} bytes: "
             f"{total} indicios ({summary}); "
             f"{_format_omitted(omitted[published.municipality_code])}, "
-            f"{with_images} con imágenes, {without_images} sin imágenes (tramo demasiado largo)"
+            f"{with_images} con imágenes, {without_images} sin imágenes "
+            "(tramo demasiado largo o sin ventana sobre el tramo)"
         )
+        counts = stretch_counts.get(published.municipality_code)
+        if counts is not None:
+            indicios, stretches, too_short, without = counts
+            motivos = ", ".join(f"{motivo}={n}" for motivo, n in without)
+            print(
+                f"{published.municipality_code}: {indicios} indicios en {stretches} tramos "
+                f"({too_short} muy cortos); {sum(n for _, n in without)} sin tramos"
+                + (f" ({motivos})" if motivos else "")
+            )
     return 0
 
 
@@ -5423,6 +5440,13 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path("curated/vias_pecuarias"),
         help="Estado jurídico curado de las vías pecuarias (<ine>/estado_juridico.json y "
         "anchuras.json; entrada humana versionada)",
+    )
+    indicios_parser.add_argument(
+        "--tramos",
+        type=Path,
+        default=Path("data/derived/tramos_indicio/interno"),
+        help="Directorio con los ficheros internos <ine>.json de `tramos-indicio` "
+        "(nunca se publican)",
     )
     indicios_parser.add_argument(
         "--umbral-aparece",

@@ -299,11 +299,15 @@ def test_ca1_cada_indicio_lleva_su_tabla_y_la_lista_blanca_crece_solo_en_converg
     for (record_id, _), feature in zip(ids, features, strict=True):
         properties = feature["properties"]
         # #399: los cuatro indicios tocan vías pecuarias y llevan además `estado_juridico`;
-        # #456: y todos llevan `imagenes_comparacion`.
+        # #456: y todos llevan `imagenes_comparacion`; #459: `indicio`, `ids_anteriores` y
+        # `tramo`.
         assert set(properties) == FEATURE_KEYS_BEFORE | {
             "convergencia",
             "estado_juridico",
             "imagenes_comparacion",
+            "indicio",  # #459
+            "ids_anteriores",  # #459
+            "tramo",  # #459
         }
         table = properties["convergencia"]
         assert set(table) == set(ADR_TABLE_KEYS)  # el JSON publicado ordena las claves
@@ -734,6 +738,7 @@ def test_ca8_por_encima_del_umbral_de_peso_falla_y_no_escribe(
         main.build_historic_coverage_source(tmp_path / "nada", tmp_path / "nada"),
         tmp_path / "sin_curated_vias",  # #399: sin estado jurídico curado
         size_threshold_bytes=size - 1,
+        stretches_dir=derived / "tramos_indicio",  # #459: el sintético del ayudante
     )
     with pytest.raises(PublishedLayerError) as error:
         use_case.execute([INE])
@@ -808,7 +813,8 @@ def test_ca10_los_tests_de_otras_historias_usan_los_productores_reales() -> None
         source = (acceptance / f"test_historia_{story}.py").read_text(encoding="utf-8")
         assert "work=tmp_path" in source, story
     # Sin relajar: la lista blanca de la feature de #94 solo gana `convergencia` (y, desde
-    # #399, `estado_juridico`, y desde #456, `imagenes_comparacion`).
+    # #399, `estado_juridico`; desde #456, `imagenes_comparacion`, y desde #459, `indicio`,
+    # `ids_anteriores` y `tramo`).
     source_94 = (acceptance / "test_historia_94.py").read_text(encoding="utf-8")
     keys_94 = source_94.split("FEATURE_KEYS = {")[1].split("}")[0]
     assert '"convergencia",  # #316' in keys_94
@@ -816,6 +822,9 @@ def test_ca10_los_tests_de_otras_historias_usan_los_productores_reales() -> None
         "convergencia",
         "estado_juridico",
         "imagenes_comparacion",
+        "indicio",
+        "ids_anteriores",
+        "tramo",
     }
 
 
@@ -1028,11 +1037,15 @@ def test_ca13_el_kit_de_campo_no_exporta_convergencia(
         for marker in markers:
             assert marker.encode("utf-8") not in content, (file.name, marker)
     # #85 CA8: la lista blanca de indicios gana `convergencia` y nada más (y, desde #399,
-    # `estado_juridico`; desde #456, `imagenes_comparacion`).
+    # `estado_juridico`; desde #456, `imagenes_comparacion`; desde #459, `indicio`,
+    # `ids_anteriores` y `tramo`).
     assert historia_85._INDICIO_PROPS == FEATURE_KEYS_BEFORE | {
         "convergencia",
         "estado_juridico",
         "imagenes_comparacion",
+        "indicio",
+        "ids_anteriores",
+        "tramo",
     }
     # Y el fichero de este sink la cumple.
     for feature in published["document"]["features"]:

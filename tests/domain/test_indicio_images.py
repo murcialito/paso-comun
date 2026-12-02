@@ -313,7 +313,7 @@ def test_invariantes_del_bloque() -> None:
 def test_notas() -> None:
     manifest = ComparisonManifest(INE, COMPARISON_POLICY, DECLARED_GAPS, ())
     notes = indicio_images_notes(check_comparison_manifest(manifest, INE))
-    assert notes.selection == "ventana_antes_ahora v1"
+    assert notes.selection == "ventana_antes_ahora v2"  # v2 desde #459
     assert notes.criterion == SELECTION_TEXT
     assert notes.slots == INDICIO_IMAGE_SLOTS
     assert notes.periods == ("1956-1957", "2023")

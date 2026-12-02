@@ -48,9 +48,19 @@ from parcel_intel.domain.indicio_images import (
     build_indicio_images,
     indicio_images_notes,
 )
+from parcel_intel.domain.indicio_pieces import indicio_pieces
+from parcel_intel.domain.indicio_stretches import (
+    STRETCH_METHOD,
+    IndicioStretches,
+    IndicioStretchFile,
+    stretch_thresholds,
+    without_axis,
+)
 from parcel_intel.domain.orthophoto import HistoricalVintage
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.published_comparison import check_comparison_manifest
+from parcel_intel.domain.published_discrepancy import is_publishable_indicio
+from parcel_intel.domain.strip_axis import AXIS_METHOD
 from parcel_intel.domain.trail import SourceKind
 from parcel_intel.ports.errors import TrailLayerUnavailableError
 from tests.trail_factories import make_layer, make_provenance, make_trail
@@ -319,13 +329,73 @@ def indicio_tables(
     return tables
 
 
+def no_axis_stretches(report: MunicipalDiscrepancyReport) -> dict[str, IndicioStretches]:
+    """Argumento `stretches` de `build_discrepancy_layer` (historia #459), SINTÉTICO: cada
+    registro con zona de `report` sale sin eje (`without_axis`), con el motivo
+    `sin_eje_via_no_pecuaria` o, si su sujeto es una vía pecuaria, `sin_eje_sin_geometria`. Así
+    cada indicio se publica como antes de #459 (una feature con su zona)."""
+    found: dict[str, IndicioStretches] = {}
+    for record in report.records:
+        if record.zone_redacted:
+            continue
+        discrepancy = record.discrepancy
+        zone = discrepancy.zone
+        if not any(zone.rings if isinstance(zone, Geometry) else zone.lines):
+            continue
+        livestock = discrepancy.subject.source.kind == "via_pecuaria_oficial"
+        found[record.record_id] = without_axis(
+            record.record_id,
+            discrepancy.kind,
+            discrepancy.counterpart_source.kind,
+            indicio_pieces(zone),
+            None,
+            "sin_eje_sin_geometria" if livestock else "sin_eje_via_no_pecuaria",
+            "sin_geometria" if livestock else None,
+        )
+    return found
+
+
+def no_axis_stretch_file(internal: MunicipalDiscrepancyReport) -> IndicioStretchFile:
+    """Fichero de tramos SINTÉTICO (como lo leería `JsonIndicioStretchReader`) del informe
+    interno `internal`: sus indicios publicables, en orden, sin eje (`no_axis_stretches`)."""
+    stretches = no_axis_stretches(internal)
+    return IndicioStretchFile(
+        municipality_code=internal.municipality_code,
+        discrepancy_criterion_id=internal.criterion_id,
+        method=STRETCH_METHOD,
+        axis_method=AXIS_METHOD,
+        thresholds=tuple(sorted(stretch_thresholds().items())),
+        indicios=tuple(
+            stretches[r.record_id]
+            for r in internal.records
+            if r.record_id in stretches and is_publishable_indicio(r.discrepancy)
+        ),
+    )
+
+
+@dataclass
+class FakeStretchSource:
+    """Doble de `IndicioStretchSource` (#459): por municipio, un fichero, `None` (sin fichero)
+    o una excepción que lanzar. Registra las lecturas."""
+
+    files: dict[str, "IndicioStretchFile | Exception | None"] = field(default_factory=dict)
+    calls: list[str] = field(default_factory=list)
+
+    def get_stretches(self, municipality_code: str) -> IndicioStretchFile | None:
+        self.calls.append(municipality_code)
+        value = self.files.get(municipality_code)
+        if isinstance(value, Exception):
+            raise value
+        return value
+
+
 def indicio_images(
     report: MunicipalDiscrepancyReport,
-) -> tuple[dict[str, IndicioImages], IndicioImagesNotes]:
-    """Argumentos `images` e `images_notes` de `build_discrepancy_layer` (historia #456) para
-    los registros con zona de `report`: el bloque «antes y ahora» de cada uno sale de la misma
-    comparación coherente que `indicio_tables`."""
-    images: dict[str, IndicioImages] = {}
+) -> tuple[dict[str, tuple[IndicioImages, ...]], IndicioImagesNotes]:
+    """Argumentos `images` e `images_notes` de `build_discrepancy_layer` (historias #456 y
+    #459) para los registros con zona de `report`, sin eje (`no_axis_stretches`): un solo
+    bloque «antes y ahora» por indicio, de la misma comparación coherente que `indicio_tables`."""
+    images: dict[str, tuple[IndicioImages, ...]] = {}
     for record in report.records:
         if record.zone_redacted:
             continue
@@ -333,8 +403,8 @@ def indicio_images(
         if not any(zone.rings if isinstance(zone, Geometry) else zone.lines):
             continue
         axis = image_axis(stretch_from_discrepancy(record, report.municipality_code).shape)
-        images[record.record_id] = build_indicio_images(
-            axis, comparison_for(axis, stretch_id=record.record_id)
+        images[record.record_id] = (
+            build_indicio_images(axis, comparison_for(axis, stretch_id=record.record_id)),
         )
     manifest = ComparisonManifest(INE, COMPARISON_POLICY, DECLARED_GAPS, ())
     notes = indicio_images_notes(check_comparison_manifest(manifest, INE))

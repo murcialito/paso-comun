@@ -58,8 +58,10 @@ from tests.convergence_support import (
     FakeComparisons,
     FakeHistoric,
     FakeLayers,
+    FakeStretchSource,
     comparison_for,
     manifest,
+    no_axis_stretch_file,
 )
 from tests.legal_status_publication_support import (
     FakePieces,
@@ -203,8 +205,13 @@ class _Setup:
         layers: FakeLayers | None = None,
         historic: FakeHistoric | None = None,
         pieces: FakePieces | None = None,
+        stretches: FakeStretchSource | None = None,
     ) -> None:
         self.reports = _Reports({p.municipality_code: p for p, _ in pairs})
+        # Tramos de #459: por defecto, todos los indicios sin eje (fichero sintético).
+        self.stretches = stretches or FakeStretchSource(
+            {i.municipality_code: no_axis_stretch_file(i) for _, i in pairs}
+        )
         self.internal = _Reports(
             internal if internal is not None else {i.municipality_code: i for _, i in pairs}
         )
@@ -229,6 +236,7 @@ class _Setup:
             ),
             legal_statuses=legal_statuses_use_case(self.pieces),
             comparisons=self.comparisons,  # el MISMO lector que la tabla (#456)
+            stretches=self.stretches,
         )
 
     def reads(self) -> int:
@@ -476,7 +484,7 @@ def test_cada_indicio_lleva_una_ventana_y_dos_epocas() -> None:
     for item in publication.content.items:
         assert item.images.window is not None
         assert [i.slot for i in item.images.window.images] == list(INDICIO_IMAGE_SLOTS)
-    assert publication.images_notes.selection == "ventana_antes_ahora v1"
+    assert publication.images_notes.selection == "ventana_antes_ahora v2"  # v2 desde #459
     # El MISMO lector, una vez para la tabla y otra para las imágenes.
     assert setup.comparisons.calls == ["28043", "28043"]
 

@@ -41,7 +41,7 @@ from parcel_intel.domain.published_legal_status import (
     legal_status_notes,
     publish_legal_statuses,
 )
-from tests.convergence_support import indicio_images, indicio_tables
+from tests.convergence_support import indicio_images, indicio_tables, no_axis_stretches
 
 REPO = "https://example.invalid/repo"
 
@@ -81,7 +81,11 @@ def _publication(url: str = "https://example.invalid/vias") -> DiscrepancyLayerP
     )
     images, notes = indicio_images(report)
     publication = build_discrepancy_layer(
-        report, indicio_tables(report), images=images, images_notes=notes
+        report,
+        indicio_tables(report),
+        images=images,
+        images_notes=notes,
+        stretches=no_axis_stretches(report),
     ).publication
     assert publication is not None
     return publication
@@ -112,7 +116,7 @@ def test_publica_la_lista_blanca_con_anillos_cerrados_y_procedencia(tmp_path: Pa
     assert props["criterio"] == "discrepancia_trazados v1"
     assert props["comparacion"] == {
         "politica": "imagenes_comparacion v2",
-        "seleccion": "ventana_antes_ahora v1",
+        "seleccion": "ventana_antes_ahora v2",  # v2 desde #459
         "servidas_por": SERVED_BY_TEXT,
         "no_disponible": NOT_AVAILABLE_TEXT,
     }
@@ -135,6 +139,9 @@ def test_publica_la_lista_blanca_con_anillos_cerrados_y_procedencia(tmp_path: Pa
         "aviso_omision",
         "convergencia",  # #316
         "imagenes_comparacion",  # #456
+        "indicio",  # #459
+        "ids_anteriores",  # #459
+        "tramo",  # #459
     }
     publication = _publication()
     (item,) = publication.content.items
