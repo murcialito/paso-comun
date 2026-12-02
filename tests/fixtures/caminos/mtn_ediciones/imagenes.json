@@ -1,0 +1,486 @@
+{
+  "MTN50:0605": {
+    "municipio_ejemplo": "28043",
+    "ejemplo_25830": [
+      451842,
+      4436624
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN50&STYLES=&CRS=EPSG:25830&BBOX=451342.00,4436124.00,452342.00,4437124.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 662237,
+    "sha256": "3eb4952a48bad5f86fd5d392066489b69e5262d3a86adb23a00ecc0009839da7",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 45.43,
+    "fraccion_no_blanca": 0.9995,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 0.999,
+      "4": 0.997,
+      "8": 0.996,
+      "16": 0.853,
+      "32": 0.605
+    }
+  },
+  "MTN50:0606": {
+    "municipio_ejemplo": "28043",
+    "ejemplo_25830": [
+      460214,
+      4437278
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN50&STYLES=&CRS=EPSG:25830&BBOX=459714.00,4436778.00,460714.00,4437778.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 596314,
+    "sha256": "77c11e2a8ca7242c340aa1d083b5cea0a54b8856082fd21028b7ed825b72f485",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 34.0,
+    "fraccion_no_blanca": 0.9999,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 1.0,
+      "4": 1.0,
+      "8": 1.0,
+      "16": 0.903,
+      "32": 0.724
+    }
+  },
+  "MTN25:0605-4": {
+    "municipio_ejemplo": "28043",
+    "ejemplo_25830": [
+      451842,
+      4436624
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN25&STYLES=&CRS=EPSG:25830&BBOX=451342.00,4436124.00,452342.00,4437124.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 541264,
+    "sha256": "ae996874e86ff966f7072cf79d37a73f2dd6ac0871392bd05bfbe3b1bacb2724",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 41.63,
+    "fraccion_no_blanca": 0.9409,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 0.999,
+      "4": 0.996,
+      "8": 0.946,
+      "16": 0.848,
+      "32": 0.632
+    }
+  },
+  "MTN25:0606-1": {
+    "municipio_ejemplo": "28043",
+    "ejemplo_25830": [
+      460214,
+      4437278
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN25&STYLES=&CRS=EPSG:25830&BBOX=459714.00,4436778.00,460714.00,4437778.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 525497,
+    "sha256": "ad76065b893aee8d25fddb003d34357c55964bd7ab4f648cdef242a78fd310ac",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 32.58,
+    "fraccion_no_blanca": 0.9969,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 0.998,
+      "4": 0.993,
+      "8": 0.886,
+      "16": 0.723,
+      "32": 0.477
+    }
+  },
+  "MTN25:0606-3": {
+    "municipio_ejemplo": "28043",
+    "ejemplo_25830": [
+      456842,
+      4434124
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN25&STYLES=&CRS=EPSG:25830&BBOX=456342.00,4433624.00,457342.00,4434624.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 550916,
+    "sha256": "2c45a11ca0b69271ba332a9e3da9b162b9fa2dbadc52ed5455d816472549a7f2",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 34.96,
+    "fraccion_no_blanca": 0.9975,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 0.998,
+      "4": 0.992,
+      "8": 0.92,
+      "16": 0.801,
+      "32": 0.587
+    }
+  },
+  "MTN50:0630": {
+    "municipio_ejemplo": "28013",
+    "ejemplo_25830": [
+      427672,
+      4417772
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN50&STYLES=&CRS=EPSG:25830&BBOX=427172.00,4417272.00,428172.00,4418272.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 614717,
+    "sha256": "f56fde8759421089ac4b62d0804afdc3ff93fd25584238ffe55fec3d906b4de4",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 36.06,
+    "fraccion_no_blanca": 0.9999,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 0.999,
+      "4": 0.998,
+      "8": 0.994,
+      "16": 0.9,
+      "32": 0.729
+    }
+  },
+  "MTN25:0605-2": {
+    "municipio_ejemplo": "28013",
+    "ejemplo_25830": [
+      450172,
+      4440272
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN25&STYLES=&CRS=EPSG:25830&BBOX=449672.00,4439772.00,450672.00,4440772.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 366578,
+    "sha256": "1d172438b29c5bf28396ff69e8f95b0f1d577270ced7620cf920dd543022fd3d",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 28.42,
+    "fraccion_no_blanca": 0.9496,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 0.999,
+      "4": 0.997,
+      "8": 0.934,
+      "16": 0.814,
+      "32": 0.576
+    }
+  },
+  "MTN25:0630-1": {
+    "municipio_ejemplo": "28013",
+    "ejemplo_25830": [
+      427672,
+      4420272
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN25&STYLES=&CRS=EPSG:25830&BBOX=427172.00,4419772.00,428172.00,4420772.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 426488,
+    "sha256": "b75e0162560fede75a340d3ec6d571a64b105304a666a65ae74d09d48eb7709e",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 19.5,
+    "fraccion_no_blanca": 0.2606,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 0.997,
+      "4": 0.991,
+      "8": 0.928,
+      "16": 0.817,
+      "32": 0.592
+    }
+  },
+  "MTN25:0630-2": {
+    "municipio_ejemplo": "28013",
+    "ejemplo_25830": [
+      442672,
+      4425272
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN25&STYLES=&CRS=EPSG:25830&BBOX=442172.00,4424772.00,443172.00,4425772.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 362759,
+    "sha256": "d8e7b5f4b1069551f24eee96adb17309f6e6f4dcc213fcb8a4100414e450961c",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 26.74,
+    "fraccion_no_blanca": 0.6105,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 0.998,
+      "4": 0.994,
+      "8": 0.905,
+      "16": 0.751,
+      "32": 0.519
+    }
+  },
+  "MTN25:0630-3": {
+    "municipio_ejemplo": "28013",
+    "ejemplo_25830": [
+      427672,
+      4417772
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN25&STYLES=&CRS=EPSG:25830&BBOX=427172.00,4417272.00,428172.00,4418272.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 241341,
+    "sha256": "b5b5dab1b5c74478ed70fdd128dfa149da5d68006a9ce65dab190b80f5259668",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 28.22,
+    "fraccion_no_blanca": 0.1314,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 0.998,
+      "4": 0.994,
+      "8": 0.941,
+      "16": 0.831,
+      "32": 0.602
+    }
+  },
+  "MTN50:0582": {
+    "municipio_ejemplo": "28052",
+    "ejemplo_25830": [
+      452983,
+      4448905
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN50&STYLES=&CRS=EPSG:25830&BBOX=452483.00,4448405.00,453483.00,4449405.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 587776,
+    "sha256": "c2119c868b6b09ab7a4e86cbe3a8fb1c732540b904456e5b709a83b16f1189b1",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 37.54,
+    "fraccion_no_blanca": 0.9999,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 0.999,
+      "4": 0.995,
+      "8": 0.992,
+      "16": 0.924,
+      "32": 0.785
+    }
+  },
+  "MTN50:0583": {
+    "municipio_ejemplo": "28052",
+    "ejemplo_25830": [
+      457983,
+      4446405
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN50&STYLES=&CRS=EPSG:25830&BBOX=457483.00,4445905.00,458483.00,4446905.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 660498,
+    "sha256": "7f187f052637999d395409b1f0b268906e3651201c308e596dd0e339bf80f05c",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 42.43,
+    "fraccion_no_blanca": 0.9997,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 1.0,
+      "4": 0.999,
+      "8": 0.998,
+      "16": 0.885,
+      "32": 0.681
+    }
+  },
+  "MTN25:0582-4": {
+    "municipio_ejemplo": "28052",
+    "ejemplo_25830": [
+      452983,
+      4448905
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN25&STYLES=&CRS=EPSG:25830&BBOX=452483.00,4448405.00,453483.00,4449405.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 537211,
+    "sha256": "5c2b8a8ec7414232d6ad46ce26d1cd06870457a53e5424500e1a8009b3ecb311",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 31.79,
+    "fraccion_no_blanca": 0.9981,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 0.998,
+      "4": 0.992,
+      "8": 0.908,
+      "16": 0.759,
+      "32": 0.494
+    }
+  },
+  "MTN25:0583-3": {
+    "municipio_ejemplo": "28052",
+    "ejemplo_25830": [
+      457983,
+      4446405
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN25&STYLES=&CRS=EPSG:25830&BBOX=457483.00,4445905.00,458483.00,4446905.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 556813,
+    "sha256": "f687eea380ee5367f87b5fc034bcdf1cc583ae2c19ac16734b7b9551accef868",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 33.53,
+    "fraccion_no_blanca": 0.9988,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 0.997,
+      "4": 0.991,
+      "8": 0.925,
+      "16": 0.821,
+      "32": 0.62
+    }
+  },
+  "MTN25:0606-2": {
+    "municipio_ejemplo": "28019",
+    "ejemplo_25830": [
+      471454,
+      4443086
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN25&STYLES=&CRS=EPSG:25830&BBOX=470954.00,4442586.00,471954.00,4443586.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 501607,
+    "sha256": "013a7a69d6464fb67bdac5997f88c14e290cf3a492fd4715c8e89f857823fafa",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 34.68,
+    "fraccion_no_blanca": 0.997,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 0.999,
+      "4": 0.995,
+      "8": 0.926,
+      "16": 0.806,
+      "32": 0.578
+    }
+  },
+  "MTN25:0583-4": {
+    "municipio_ejemplo": "28180",
+    "ejemplo_25830": [
+      475175,
+      4448518
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN25&STYLES=&CRS=EPSG:25830&BBOX=474675.00,4448018.00,475675.00,4449018.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 536969,
+    "sha256": "be60c8ed324a0af4838a4f6bcca7d60e6673cb0b00d850744fcaf93f01ddf4f6",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 35.39,
+    "fraccion_no_blanca": 0.9997,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 0.999,
+      "4": 0.996,
+      "8": 0.929,
+      "16": 0.817,
+      "32": 0.605
+    }
+  },
+  "MTN25:0606-4": {
+    "municipio_ejemplo": "28180",
+    "ejemplo_25830": [
+      475175,
+      4436018
+    ],
+    "url": "https://www.ign.es/wms/primera-edicion-mtn?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=MTN25&STYLES=&CRS=EPSG:25830&BBOX=474675.00,4435518.00,475675.00,4436518.00&WIDTH=500&HEIGHT=500&FORMAT=image/png",
+    "status": 200,
+    "content_type": "image/png",
+    "bytes": 337443,
+    "sha256": "e0e0c346fbf9214767449c22ed383772bf85a1a4f9e6805b6dbdc286012479fc",
+    "ancho_px": 500,
+    "alto_px": 500,
+    "desviacion_tipica_gris": 25.43,
+    "fraccion_no_blanca": 0.95,
+    "curva_gradiente_normalizada_0_25mpx": {
+      "1": 1.0,
+      "2": 1.0,
+      "4": 0.998,
+      "8": 0.908,
+      "16": 0.763,
+      "32": 0.527
+    }
+  },
+  "_sondeo_ediciones": {
+    "ventana_25830": [
+      460214,
+      4437278
+    ],
+    "referencia_sha256": "77c11e2a8ca7242c340aa1d083b5cea0a54b8856082fd21028b7ed825b72f485",
+    "TIME=1934": {
+      "status": 200,
+      "content_type": "image/png",
+      "igual_que_la_referencia": true,
+      "sha256": "77c11e2a8ca7242c340aa1d083b5cea0a54b8856082fd21028b7ed825b72f485",
+      "extracto": null
+    },
+    "TIME=1948": {
+      "status": 200,
+      "content_type": "image/png",
+      "igual_que_la_referencia": true,
+      "sha256": "77c11e2a8ca7242c340aa1d083b5cea0a54b8856082fd21028b7ed825b72f485",
+      "extracto": null
+    },
+    "TIME=1975": {
+      "status": 200,
+      "content_type": "image/png",
+      "igual_que_la_referencia": true,
+      "sha256": "77c11e2a8ca7242c340aa1d083b5cea0a54b8856082fd21028b7ed825b72f485",
+      "extracto": null
+    },
+    "TIME=1968": {
+      "status": 200,
+      "content_type": "image/png",
+      "igual_que_la_referencia": true,
+      "sha256": "77c11e2a8ca7242c340aa1d083b5cea0a54b8856082fd21028b7ed825b72f485",
+      "extracto": null
+    },
+    "EDITION=1948": {
+      "status": 200,
+      "content_type": "image/png",
+      "igual_que_la_referencia": true,
+      "sha256": "77c11e2a8ca7242c340aa1d083b5cea0a54b8856082fd21028b7ed825b72f485",
+      "extracto": null
+    },
+    "YEAR=1948": {
+      "status": 200,
+      "content_type": "image/png",
+      "igual_que_la_referencia": true,
+      "sha256": "77c11e2a8ca7242c340aa1d083b5cea0a54b8856082fd21028b7ed825b72f485",
+      "extracto": null
+    },
+    "ANIO=1948": {
+      "status": 200,
+      "content_type": "image/png",
+      "igual_que_la_referencia": true,
+      "sha256": "77c11e2a8ca7242c340aa1d083b5cea0a54b8856082fd21028b7ed825b72f485",
+      "extracto": null
+    },
+    "LAYERS=MTN50_1948": {
+      "status": 200,
+      "content_type": "text/xml; charset=UTF-8",
+      "extracto": "<?xml version='1.0' encoding=\"UTF-8\" standalone=\"no\" ?>\n<ServiceExceptionReport version=\"1.3.0\" xmlns=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocat"
+    },
+    "LAYERS=MTN50-1948": {
+      "status": 200,
+      "content_type": "text/xml; charset=UTF-8",
+      "extracto": "<?xml version='1.0' encoding=\"UTF-8\" standalone=\"no\" ?>\n<ServiceExceptionReport version=\"1.3.0\" xmlns=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocat"
+    },
+    "LAYERS=1948": {
+      "status": 200,
+      "content_type": "text/xml; charset=UTF-8",
+      "extracto": "<?xml version='1.0' encoding=\"UTF-8\" standalone=\"no\" ?>\n<ServiceExceptionReport version=\"1.3.0\" xmlns=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocat"
+    },
+    "LAYERS=MTN50_1934": {
+      "status": 200,
+      "content_type": "text/xml; charset=UTF-8",
+      "extracto": "<?xml version='1.0' encoding=\"UTF-8\" standalone=\"no\" ?>\n<ServiceExceptionReport version=\"1.3.0\" xmlns=\"http://www.opengis.net/ogc\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xsi:schemaLocat"
+    }
+  }
+}

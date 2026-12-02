@@ -1,0 +1,832 @@
+{
+  "fecha_consulta": "2026-12-02",
+  "MTN25:0582-4": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0582-4",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0582-4",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 147302,
+    "sha256": "99365a9e79c0e01202a26a18d7a83751b5eff2cfc0fdd17b8aa24821f8821323",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0582-4 Valdemoro",
+        "formato": "JPG + ECW",
+        "anio": "1997",
+        "escala": "25000",
+        "mb": "35.82",
+        "sec": "17567"
+      },
+      {
+        "nombre": "0582-4 Valdemoro",
+        "formato": "JPG + ECW",
+        "anio": "2007",
+        "escala": "25000",
+        "mb": "44.27",
+        "sec": "31121"
+      },
+      {
+        "nombre": "0582-4 Valdemoro",
+        "formato": "JPG + ECW",
+        "anio": "2015",
+        "escala": "25000",
+        "mb": "37.64",
+        "sec": "11411661"
+      }
+    ]
+  },
+  "MTN25:0583-3": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0583-3",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0583-3",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 147366,
+    "sha256": "54573eb3ee270e246b04d945836a9bdfaa900582279ae7dffa68d26aa618d88d",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0583-3 Morata de Taju&ntilde;a",
+        "formato": "JPG + ECW",
+        "anio": "1996",
+        "escala": "25000",
+        "mb": "38.24",
+        "sec": "17569"
+      },
+      {
+        "nombre": "0583-3 Morata de Taju&ntilde;a",
+        "formato": "JPG + ECW",
+        "anio": "2007",
+        "escala": "25000",
+        "mb": "44.24",
+        "sec": "31124"
+      },
+      {
+        "nombre": "0583-3 Morata de Taju&ntilde;a",
+        "formato": "JPG + ECW",
+        "anio": "2015",
+        "escala": "25000",
+        "mb": "75.12",
+        "sec": "427289"
+      }
+    ]
+  },
+  "MTN25:0583-4": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0583-4",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0583-4",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 147396,
+    "sha256": "7d855169ccc55dd516dbe11f7768177b961d41e13e8d8c89df08c3b24f9e6949",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0583-4 Villarejo de Salvan&eacute;s",
+        "formato": "JPG + ECW",
+        "anio": "1998",
+        "escala": "25000",
+        "mb": "35.53",
+        "sec": "17570"
+      },
+      {
+        "nombre": "0583-4 Villarejo de Salvan&eacute;s",
+        "formato": "JPG + ECW",
+        "anio": "2007",
+        "escala": "25000",
+        "mb": "51.38",
+        "sec": "31125"
+      },
+      {
+        "nombre": "0583-4 Villarejo de Salvan&eacute;s",
+        "formato": "JPG + ECW",
+        "anio": "2015",
+        "escala": "25000",
+        "mb": "74.97",
+        "sec": "427385"
+      }
+    ]
+  },
+  "MTN25:0605-2": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0605-2",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0605-2",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 147320,
+    "sha256": "6acfdef0ce417f25a31bb178d40127fc44a0c3e8d5fad49b1d72cc93e62f83ed",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0605-2 Ciempozuelos",
+        "formato": "JPG + ECW",
+        "anio": "1998",
+        "escala": "25000",
+        "mb": "35.72",
+        "sec": "15581"
+      },
+      {
+        "nombre": "0605-2 Ciempozuelos",
+        "formato": "JPG + ECW",
+        "anio": "2006",
+        "escala": "25000",
+        "mb": "37.27",
+        "sec": "15582"
+      },
+      {
+        "nombre": "0605-2 Ciempozuelos",
+        "formato": "JPG + ECW",
+        "anio": "2021",
+        "escala": "25000",
+        "mb": "83.37",
+        "sec": "11625641"
+      }
+    ]
+  },
+  "MTN25:0605-4": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0605-4",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0605-4",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 147296,
+    "sha256": "93f22163f8eade77ff4fefbe39b06372951d6f9694c6d6a7e96b947249ac3585",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0605-4 Aranjuez",
+        "formato": "JPG + ECW",
+        "anio": "1997",
+        "escala": "25000",
+        "mb": "30.27",
+        "sec": "15585"
+      },
+      {
+        "nombre": "0605-4 Aranjuez",
+        "formato": "JPG + ECW",
+        "anio": "2006",
+        "escala": "25000",
+        "mb": "47.81",
+        "sec": "15586"
+      },
+      {
+        "nombre": "0605-4 Aranjuez",
+        "formato": "JPG + ECW",
+        "anio": "2021",
+        "escala": "25000",
+        "mb": "85.89",
+        "sec": "11625643"
+      }
+    ]
+  },
+  "MTN25:0606-1": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-1",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-1",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 142885,
+    "sha256": "bc99448e5d5e85a9b8c9dbc67a512213659b3aaf9e1672d01b8a704e4dac4171",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0606-1 Chinch&oacute;n",
+        "formato": "JPG + ECW",
+        "anio": "1995",
+        "escala": "25000",
+        "mb": "33.08",
+        "sec": "15587"
+      },
+      {
+        "nombre": "0606-1 Chinch&oacute;n",
+        "formato": "JPG + ECW",
+        "anio": "2017",
+        "escala": "25000",
+        "mb": "115.13",
+        "sec": "9154887"
+      }
+    ]
+  },
+  "MTN25:0606-2": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-2",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-2",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 147344,
+    "sha256": "d63c0708b9d028dabccf83ca17ae1e1bd9e49363741039ae63c3ff893ecfa366",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0606-2 Belmonte de Tajo",
+        "formato": "JPG + ECW",
+        "anio": "1996",
+        "escala": "25000",
+        "mb": "28.78",
+        "sec": "15588"
+      },
+      {
+        "nombre": "0606-2 Belmonte de Tajo",
+        "formato": "JPG + ECW",
+        "anio": "2006",
+        "escala": "25000",
+        "mb": "37.54",
+        "sec": "31649"
+      },
+      {
+        "nombre": "0606-2 Belmonte de Tajo",
+        "formato": "JPG + ECW",
+        "anio": "2018",
+        "escala": "25000",
+        "mb": "68.82",
+        "sec": "10901124"
+      }
+    ]
+  },
+  "MTN25:0606-3": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-3",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-3",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 147356,
+    "sha256": "f7628b16da2cb1132cc102d148563e3f5ba214bdf6e5a984fba8c96467897327",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0606-3 Balc&oacute;n del Tajo",
+        "formato": "JPG + ECW",
+        "anio": "2006",
+        "escala": "25000",
+        "mb": "48.98",
+        "sec": "31650"
+      },
+      {
+        "nombre": "0606-3 Balc&oacute;n del Tajo",
+        "formato": "JPG + ECW",
+        "anio": "2018",
+        "escala": "25000",
+        "mb": "71.65",
+        "sec": "10901125"
+      },
+      {
+        "nombre": "0606-3 San Miguel",
+        "formato": "JPG + ECW",
+        "anio": "1996",
+        "escala": "25000",
+        "mb": "35.00",
+        "sec": "15589"
+      }
+    ]
+  },
+  "MTN25:0606-4": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-4",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-4",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 147374,
+    "sha256": "f508198e0f4fad01b3e76177745dacf92280768736ec78ede2975d557b082dd4",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0606-4 Villamanrique de Tajo",
+        "formato": "JPG + ECW",
+        "anio": "1996",
+        "escala": "25000",
+        "mb": "30.10",
+        "sec": "15590"
+      },
+      {
+        "nombre": "0606-4 Villamanrique de Tajo",
+        "formato": "JPG + ECW",
+        "anio": "2006",
+        "escala": "25000",
+        "mb": "39.11",
+        "sec": "31651"
+      },
+      {
+        "nombre": "0606-4 Villamanrique de Tajo",
+        "formato": "JPG + ECW",
+        "anio": "2018",
+        "escala": "25000",
+        "mb": "68.68",
+        "sec": "10901126"
+      }
+    ]
+  },
+  "MTN25:0630-1": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0630-1",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0630-1",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 142897,
+    "sha256": "435c6819f2985ca7ee2a94c5283623749042b357f6385b5c996ef04fee496ca4",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0630-1 A&ntilde;over de Tajo",
+        "formato": "JPG + ECW",
+        "anio": "1997",
+        "escala": "25000",
+        "mb": "27.52",
+        "sec": "17652"
+      },
+      {
+        "nombre": "0630-1 A&ntilde;over de Tajo",
+        "formato": "JPG + ECW",
+        "anio": "2014",
+        "escala": "25000",
+        "mb": "54.22",
+        "sec": "231902"
+      }
+    ]
+  },
+  "MTN25:0630-2": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0630-2",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0630-2",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 142845,
+    "sha256": "05930211b966e350c38dd02232f56df28405c7d8585714a1a0ba95821a60c8b9",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0630-2 Ciruelos",
+        "formato": "JPG + ECW",
+        "anio": "1997",
+        "escala": "25000",
+        "mb": "27.07",
+        "sec": "17653"
+      },
+      {
+        "nombre": "0630-2 Ciruelos",
+        "formato": "JPG + ECW",
+        "anio": "2014",
+        "escala": "25000",
+        "mb": "50.51",
+        "sec": "231903"
+      }
+    ]
+  },
+  "MTN25:0630-3": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0630-3",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0630-3",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 142865,
+    "sha256": "de6ed76a7b996f70bdbfd236426c4db41402f93626109d6ad22284a5638271f3",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0630-3 Villasequilla",
+        "formato": "JPG + ECW",
+        "anio": "1997",
+        "escala": "25000",
+        "mb": "28.45",
+        "sec": "17654"
+      },
+      {
+        "nombre": "0630-3 Villasequilla",
+        "formato": "JPG + ECW",
+        "anio": "2014",
+        "escala": "25000",
+        "mb": "50.48",
+        "sec": "231904"
+      }
+    ]
+  },
+  "MTN50:0582": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0582",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0582",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 187484,
+    "sha256": "f8f007322457eedb674e90ed3e14b8f74a2f2ae880d91966ceba8988535fee7e",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0582 Getafe",
+        "formato": "JPG + ECW",
+        "anio": "1876",
+        "escala": "50000",
+        "mb": "39.63",
+        "sec": "12321"
+      },
+      {
+        "nombre": "0582 Getafe",
+        "formato": "JPG + ECW",
+        "anio": "1928",
+        "escala": "50000",
+        "mb": "39.59",
+        "sec": "12322"
+      },
+      {
+        "nombre": "0582 Getafe",
+        "formato": "JPG + ECW",
+        "anio": "1928",
+        "escala": "50000",
+        "mb": "46.06",
+        "sec": "12323"
+      },
+      {
+        "nombre": "0582 Getafe",
+        "formato": "JPG + ECW",
+        "anio": "1936",
+        "escala": "50000",
+        "mb": "46.14",
+        "sec": "12324"
+      },
+      {
+        "nombre": "0582 Getafe",
+        "formato": "JPG + ECW",
+        "anio": "1937",
+        "escala": "50000",
+        "mb": "45.29",
+        "sec": "12325"
+      },
+      {
+        "nombre": "0582 Getafe",
+        "formato": "JPG + ECW",
+        "anio": "1948",
+        "escala": "50000",
+        "mb": "40.10",
+        "sec": "12326"
+      },
+      {
+        "nombre": "0582 Getafe",
+        "formato": "JPG + ECW",
+        "anio": "1966",
+        "escala": "50000",
+        "mb": "28.14",
+        "sec": "12327"
+      },
+      {
+        "nombre": "0582 Getafe",
+        "formato": "JPG + ECW",
+        "anio": "1975",
+        "escala": "50000",
+        "mb": "29.85",
+        "sec": "12328"
+      },
+      {
+        "nombre": "0582 Getafe",
+        "formato": "JPG + ECW",
+        "anio": "1990",
+        "escala": "50000",
+        "mb": "29.61",
+        "sec": "12329"
+      },
+      {
+        "nombre": "0582 Getafe",
+        "formato": "JPG + ECW",
+        "anio": "2003",
+        "escala": "50000",
+        "mb": "44.54",
+        "sec": "13101"
+      },
+      {
+        "nombre": "0582 Getafe",
+        "formato": "JPG + ECW",
+        "anio": "2012",
+        "escala": "50000",
+        "mb": "46.89",
+        "sec": "44086"
+      },
+      {
+        "nombre": "Hoja especial Madrid y su Entorno",
+        "formato": "JPG + ECW",
+        "anio": "2012",
+        "escala": "50000",
+        "mb": "211.85",
+        "sec": "43457"
+      }
+    ]
+  },
+  "MTN50:0583": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0583",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0583",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 183167,
+    "sha256": "2ad4c3b75fd3d11bcf7b623c97ac269a2f9e3ca89dc8156db1a3c929fffbe6cc",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0583 Arganda",
+        "formato": "JPG + ECW",
+        "anio": "1937",
+        "escala": "50000",
+        "mb": "35.66",
+        "sec": "7743"
+      },
+      {
+        "nombre": "0583 Arganda",
+        "formato": "JPG + ECW",
+        "anio": "1929",
+        "escala": "50000",
+        "mb": "42.81",
+        "sec": "13298"
+      },
+      {
+        "nombre": "0583 Arganda",
+        "formato": "JPG + ECW",
+        "anio": "1936",
+        "escala": "50000",
+        "mb": "46.96",
+        "sec": "13300"
+      },
+      {
+        "nombre": "0583 Arganda",
+        "formato": "JPG + ECW",
+        "anio": "1938",
+        "escala": "50000",
+        "mb": "29.14",
+        "sec": "13301"
+      },
+      {
+        "nombre": "0583 Arganda del Rey",
+        "formato": "JPG + ECW",
+        "anio": "1877",
+        "escala": "50000",
+        "mb": "44.49",
+        "sec": "13297"
+      },
+      {
+        "nombre": "0583 Arganda del Rey",
+        "formato": "JPG + ECW",
+        "anio": "1929",
+        "escala": "50000",
+        "mb": "46.21",
+        "sec": "13299"
+      },
+      {
+        "nombre": "0583 Arganda del Rey",
+        "formato": "JPG + ECW",
+        "anio": "1966",
+        "escala": "50000",
+        "mb": "28.84",
+        "sec": "13302"
+      },
+      {
+        "nombre": "0583 Arganda del Rey",
+        "formato": "JPG + ECW",
+        "anio": "1975",
+        "escala": "50000",
+        "mb": "28.97",
+        "sec": "13303"
+      },
+      {
+        "nombre": "0583 Arganda del Rey",
+        "formato": "JPG + ECW",
+        "anio": "2002",
+        "escala": "50000",
+        "mb": "45.69",
+        "sec": "13304"
+      },
+      {
+        "nombre": "0583 Arganda del Rey",
+        "formato": "JPG + ECW",
+        "anio": "2013",
+        "escala": "50000",
+        "mb": "57.25",
+        "sec": "50154"
+      },
+      {
+        "nombre": "Hoja especial Madrid y su Entorno",
+        "formato": "JPG + ECW",
+        "anio": "2012",
+        "escala": "50000",
+        "mb": "211.85",
+        "sec": "43457"
+      }
+    ]
+  },
+  "MTN50:0605": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0605",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0605",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 169237,
+    "sha256": "e97803d3c8bdcb9c3ed89ae771539ca018f9f3cf738b3a778ec752e55273a20a",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0605 Aranjuez",
+        "formato": "JPG + ECW",
+        "anio": "1880",
+        "escala": "50000",
+        "mb": "45.89",
+        "sec": "10277"
+      },
+      {
+        "nombre": "0605 Aranjuez",
+        "formato": "JPG + ECW",
+        "anio": "1933",
+        "escala": "50000",
+        "mb": "40.01",
+        "sec": "10278"
+      },
+      {
+        "nombre": "0605 Aranjuez",
+        "formato": "JPG + ECW",
+        "anio": "1936",
+        "escala": "50000",
+        "mb": "41.92",
+        "sec": "10279"
+      },
+      {
+        "nombre": "0605 Aranjuez",
+        "formato": "JPG + ECW",
+        "anio": "1937",
+        "escala": "50000",
+        "mb": "28.06",
+        "sec": "10280"
+      },
+      {
+        "nombre": "0605 Aranjuez",
+        "formato": "JPG + ECW",
+        "anio": "1944",
+        "escala": "50000",
+        "mb": "42.11",
+        "sec": "10281"
+      },
+      {
+        "nombre": "0605 Aranjuez",
+        "formato": "JPG + ECW",
+        "anio": "1971",
+        "escala": "50000",
+        "mb": "26.94",
+        "sec": "10282"
+      },
+      {
+        "nombre": "0605 Aranjuez",
+        "formato": "JPG + ECW",
+        "anio": "1999",
+        "escala": "50000",
+        "mb": "43.52",
+        "sec": "10283"
+      },
+      {
+        "nombre": "0605 Aranjuez",
+        "formato": "JPG + ECW",
+        "anio": "2015",
+        "escala": "50000",
+        "mb": "50.89",
+        "sec": "810281"
+      }
+    ]
+  },
+  "MTN50:0606": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0606",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0606",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 169349,
+    "sha256": "279af4f55cdd7282a0ecb028209a0136f708cce56dd55598e5ad8411124280de",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0606 Chinch&oacute;n",
+        "formato": "JPG + ECW",
+        "anio": "1881",
+        "escala": "50000",
+        "mb": "43.25",
+        "sec": "10284"
+      },
+      {
+        "nombre": "0606 Chinch&oacute;n",
+        "formato": "JPG + ECW",
+        "anio": "1934",
+        "escala": "50000",
+        "mb": "38.99",
+        "sec": "10285"
+      },
+      {
+        "nombre": "0606 Chinch&oacute;n",
+        "formato": "JPG + ECW",
+        "anio": "1948",
+        "escala": "50000",
+        "mb": "43.76",
+        "sec": "10286"
+      },
+      {
+        "nombre": "0606 Chinch&oacute;n",
+        "formato": "JPG + ECW",
+        "anio": "1968",
+        "escala": "50000",
+        "mb": "28.23",
+        "sec": "10287"
+      },
+      {
+        "nombre": "0606 Chinch&oacute;n",
+        "formato": "JPG + ECW",
+        "anio": "1968",
+        "escala": "50000",
+        "mb": "33.40",
+        "sec": "10288"
+      },
+      {
+        "nombre": "0606 Chinch&oacute;n",
+        "formato": "JPG + ECW",
+        "anio": "1975",
+        "escala": "50000",
+        "mb": "27.26",
+        "sec": "10289"
+      },
+      {
+        "nombre": "0606 Chinch&oacute;n",
+        "formato": "JPG + ECW",
+        "anio": "2002",
+        "escala": "50000",
+        "mb": "49.39",
+        "sec": "10290"
+      },
+      {
+        "nombre": "0606 Chinch&oacute;n",
+        "formato": "JPG + ECW",
+        "anio": "2014",
+        "escala": "50000",
+        "mb": "80.98",
+        "sec": "237102"
+      }
+    ]
+  },
+  "MTN50:0630": {
+    "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0630",
+    "url_final": "https://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0630",
+    "status": 200,
+    "content_type": "text/html;charset=UTF-8",
+    "bytes": 155916,
+    "sha256": "39608087b56cc6306cdfd5203da5eca301df5f10fea21bf771c6d43e1d1dd723",
+    "recaptcha_v3": true,
+    "captcha": true,
+    "pre_autorizacion": true,
+    "archivos": [
+      {
+        "nombre": "0630 Yepes",
+        "formato": "JPG + ECW",
+        "anio": "1883",
+        "escala": "50000",
+        "mb": "49.00",
+        "sec": "11320"
+      },
+      {
+        "nombre": "0630 Yepes",
+        "formato": "JPG + ECW",
+        "anio": "1936",
+        "escala": "50000",
+        "mb": "43.11",
+        "sec": "11321"
+      },
+      {
+        "nombre": "0630 Yepes",
+        "formato": "JPG + ECW",
+        "anio": "1946",
+        "escala": "50000",
+        "mb": "41.73",
+        "sec": "11322"
+      },
+      {
+        "nombre": "0630 Yepes",
+        "formato": "JPG + ECW",
+        "anio": "2000",
+        "escala": "50000",
+        "mb": "44.18",
+        "sec": "11323"
+      },
+      {
+        "nombre": "0630 Yepes",
+        "formato": "JPG + ECW",
+        "anio": "2012",
+        "escala": "50000",
+        "mb": "46.40",
+        "sec": "43956"
+      }
+    ]
+  }
+}

@@ -1,0 +1,1122 @@
+{
+  "fecha_consulta": "2026-12-02",
+  "wms": "https://www.ign.es/wms/primera-edicion-mtn",
+  "capas": {
+    "MTN50": "Enlace",
+    "MTN25": "EnlaceMTN25"
+  },
+  "municipios": {
+    "28043": {
+      "puntos_consultados": 19,
+      "puntos_sin_hoja": {
+        "MTN50": 0,
+        "MTN25": 0
+      },
+      "MTN50": [
+        {
+          "nombre": "Aranjuez",
+          "numero": "0605",
+          "anio": "1880",
+          "ediciones_codigo": "1880nnn,1933nnn,1936ngn,1937cen,1944nnn,1971nns,1999cns",
+          "ediciones": [
+            {
+              "codigo": "1880nnn",
+              "anio": 1880,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1933nnn",
+              "anio": 1933,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1936ngn",
+              "anio": 1936,
+              "sufijo": "ngn"
+            },
+            {
+              "codigo": "1937cen",
+              "anio": 1937,
+              "sufijo": "cen"
+            },
+            {
+              "codigo": "1944nnn",
+              "anio": 1944,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1971nns",
+              "anio": 1971,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "1999cns",
+              "anio": 1999,
+              "sufijo": "cns"
+            }
+          ],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0605",
+          "puntos": 2,
+          "ejemplo_25830": [
+            451842,
+            4436624
+          ]
+        },
+        {
+          "nombre": "Chinchón",
+          "numero": "0606",
+          "anio": "1881",
+          "ediciones_codigo": "1881nnn,1934nnn,1948nnn,1968nns,1968nnn,1975nns,2002cns",
+          "ediciones": [
+            {
+              "codigo": "1881nnn",
+              "anio": 1881,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1934nnn",
+              "anio": 1934,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1948nnn",
+              "anio": 1948,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1968nns",
+              "anio": 1968,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "1968nnn",
+              "anio": 1968,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1975nns",
+              "anio": 1975,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "2002cns",
+              "anio": 2002,
+              "sufijo": "cns"
+            }
+          ],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0606",
+          "puntos": 17,
+          "ejemplo_25830": [
+            460214,
+            4437278
+          ]
+        }
+      ],
+      "MTN25": [
+        {
+          "nombre": "Aranjuez",
+          "numero": "0605-4",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0605-4",
+          "puntos": 2,
+          "ejemplo_25830": [
+            451842,
+            4436624
+          ]
+        },
+        {
+          "nombre": "Chinchón",
+          "numero": "0606-1",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-1",
+          "puntos": 6,
+          "ejemplo_25830": [
+            460214,
+            4437278
+          ]
+        },
+        {
+          "nombre": "San Miguel",
+          "numero": "0606-3",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-3",
+          "puntos": 11,
+          "ejemplo_25830": [
+            456842,
+            4434124
+          ]
+        }
+      ]
+    },
+    "28013": {
+      "puntos_consultados": 31,
+      "puntos_sin_hoja": {
+        "MTN50": 0,
+        "MTN25": 0
+      },
+      "MTN50": [
+        {
+          "nombre": "Aranjuez",
+          "numero": "0605",
+          "anio": "1880",
+          "ediciones_codigo": "1880nnn,1933nnn,1936ngn,1937cen,1944nnn,1971nns,1999cns",
+          "ediciones": [
+            {
+              "codigo": "1880nnn",
+              "anio": 1880,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1933nnn",
+              "anio": 1933,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1936ngn",
+              "anio": 1936,
+              "sufijo": "ngn"
+            },
+            {
+              "codigo": "1937cen",
+              "anio": 1937,
+              "sufijo": "cen"
+            },
+            {
+              "codigo": "1944nnn",
+              "anio": 1944,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1971nns",
+              "anio": 1971,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "1999cns",
+              "anio": 1999,
+              "sufijo": "cns"
+            }
+          ],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0605",
+          "puntos": 14,
+          "ejemplo_25830": [
+            444270,
+            4428814
+          ]
+        },
+        {
+          "nombre": "Yepes",
+          "numero": "0630",
+          "anio": "1883",
+          "ediciones_codigo": "1883nnn,1936cgn,1946nnn,2000cns,2012cns",
+          "ediciones": [
+            {
+              "codigo": "1883nnn",
+              "anio": 1883,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1936cgn",
+              "anio": 1936,
+              "sufijo": "cgn"
+            },
+            {
+              "codigo": "1946nnn",
+              "anio": 1946,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "2000cns",
+              "anio": 2000,
+              "sufijo": "cns"
+            },
+            {
+              "codigo": "2012cns",
+              "anio": 2012,
+              "sufijo": "cns"
+            }
+          ],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0630",
+          "puntos": 17,
+          "ejemplo_25830": [
+            427672,
+            4417772
+          ]
+        }
+      ],
+      "MTN25": [
+        {
+          "nombre": "Ciempozuelos",
+          "numero": "0605-2",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0605-2",
+          "puntos": 1,
+          "ejemplo_25830": [
+            450172,
+            4440272
+          ]
+        },
+        {
+          "nombre": "Aranjuez",
+          "numero": "0605-4",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0605-4",
+          "puntos": 13,
+          "ejemplo_25830": [
+            444270,
+            4428814
+          ]
+        },
+        {
+          "nombre": "Añover de Tajo",
+          "numero": "0630-1",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0630-1",
+          "puntos": 9,
+          "ejemplo_25830": [
+            427672,
+            4420272
+          ]
+        },
+        {
+          "nombre": "Ciruelos",
+          "numero": "0630-2",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0630-2",
+          "puntos": 5,
+          "ejemplo_25830": [
+            442672,
+            4425272
+          ]
+        },
+        {
+          "nombre": "Villasequilla",
+          "numero": "0630-3",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0630-3",
+          "puntos": 3,
+          "ejemplo_25830": [
+            427672,
+            4417772
+          ]
+        }
+      ]
+    },
+    "28052": {
+      "puntos_consultados": 20,
+      "puntos_sin_hoja": {
+        "MTN50": 0,
+        "MTN25": 0
+      },
+      "MTN50": [
+        {
+          "nombre": "Getafe",
+          "numero": "0582",
+          "anio": "1876",
+          "ediciones_codigo": "1876nnn,1928nns,1928nnn,1936cgn,1937cgn,1948nnn,1966nnn,1975nnn,1990nnn,2003cns,2012cns",
+          "ediciones": [
+            {
+              "codigo": "1876nnn",
+              "anio": 1876,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1928nns",
+              "anio": 1928,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "1928nnn",
+              "anio": 1928,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1936cgn",
+              "anio": 1936,
+              "sufijo": "cgn"
+            },
+            {
+              "codigo": "1937cgn",
+              "anio": 1937,
+              "sufijo": "cgn"
+            },
+            {
+              "codigo": "1948nnn",
+              "anio": 1948,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1966nnn",
+              "anio": 1966,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1975nnn",
+              "anio": 1975,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1990nnn",
+              "anio": 1990,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "2003cns",
+              "anio": 2003,
+              "sufijo": "cns"
+            },
+            {
+              "codigo": "2012cns",
+              "anio": 2012,
+              "sufijo": "cns"
+            }
+          ],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0582",
+          "puntos": 2,
+          "ejemplo_25830": [
+            452983,
+            4448905
+          ]
+        },
+        {
+          "nombre": "Arganda del Rey",
+          "numero": "0583",
+          "anio": "1877",
+          "ediciones_codigo": "1877nnn,1929nnn,1929nns,1936ngn,1937cen,1938ngn,1966nnn,1975nnn,2002cns,2013cns",
+          "ediciones": [
+            {
+              "codigo": "1877nnn",
+              "anio": 1877,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1929nnn",
+              "anio": 1929,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1929nns",
+              "anio": 1929,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "1936ngn",
+              "anio": 1936,
+              "sufijo": "ngn"
+            },
+            {
+              "codigo": "1937cen",
+              "anio": 1937,
+              "sufijo": "cen"
+            },
+            {
+              "codigo": "1938ngn",
+              "anio": 1938,
+              "sufijo": "ngn"
+            },
+            {
+              "codigo": "1966nnn",
+              "anio": 1966,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1975nnn",
+              "anio": 1975,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "2002cns",
+              "anio": 2002,
+              "sufijo": "cns"
+            },
+            {
+              "codigo": "2013cns",
+              "anio": 2013,
+              "sufijo": "cns"
+            }
+          ],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0583",
+          "puntos": 9,
+          "ejemplo_25830": [
+            457983,
+            4446405
+          ]
+        },
+        {
+          "nombre": "Aranjuez",
+          "numero": "0605",
+          "anio": "1880",
+          "ediciones_codigo": "1880nnn,1933nnn,1936ngn,1937cen,1944nnn,1971nns,1999cns",
+          "ediciones": [
+            {
+              "codigo": "1880nnn",
+              "anio": 1880,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1933nnn",
+              "anio": 1933,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1936ngn",
+              "anio": 1936,
+              "sufijo": "ngn"
+            },
+            {
+              "codigo": "1937cen",
+              "anio": 1937,
+              "sufijo": "cen"
+            },
+            {
+              "codigo": "1944nnn",
+              "anio": 1944,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1971nns",
+              "anio": 1971,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "1999cns",
+              "anio": 1999,
+              "sufijo": "cns"
+            }
+          ],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0605",
+          "puntos": 3,
+          "ejemplo_25830": [
+            452983,
+            4441405
+          ]
+        },
+        {
+          "nombre": "Chinchón",
+          "numero": "0606",
+          "anio": "1881",
+          "ediciones_codigo": "1881nnn,1934nnn,1948nnn,1968nns,1968nnn,1975nns,2002cns",
+          "ediciones": [
+            {
+              "codigo": "1881nnn",
+              "anio": 1881,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1934nnn",
+              "anio": 1934,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1948nnn",
+              "anio": 1948,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1968nns",
+              "anio": 1968,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "1968nnn",
+              "anio": 1968,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1975nns",
+              "anio": 1975,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "2002cns",
+              "anio": 2002,
+              "sufijo": "cns"
+            }
+          ],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0606",
+          "puntos": 6,
+          "ejemplo_25830": [
+            459937,
+            4445442
+          ]
+        }
+      ],
+      "MTN25": [
+        {
+          "nombre": "Valdemoro",
+          "numero": "0582-4",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0582-4",
+          "puntos": 3,
+          "ejemplo_25830": [
+            452983,
+            4448905
+          ]
+        },
+        {
+          "nombre": "Morata de Tajuña",
+          "numero": "0583-3",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0583-3",
+          "puntos": 9,
+          "ejemplo_25830": [
+            457983,
+            4446405
+          ]
+        },
+        {
+          "nombre": "Ciempozuelos",
+          "numero": "0605-2",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0605-2",
+          "puntos": 2,
+          "ejemplo_25830": [
+            452983,
+            4441405
+          ]
+        },
+        {
+          "nombre": "Chinchón",
+          "numero": "0606-1",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-1",
+          "puntos": 6,
+          "ejemplo_25830": [
+            459937,
+            4445442
+          ]
+        }
+      ]
+    },
+    "28019": {
+      "puntos_consultados": 5,
+      "puntos_sin_hoja": {
+        "MTN50": 0,
+        "MTN25": 0
+      },
+      "MTN50": [
+        {
+          "nombre": "Chinchón",
+          "numero": "0606",
+          "anio": "1881",
+          "ediciones_codigo": "1881nnn,1934nnn,1948nnn,1968nns,1968nnn,1975nns,2002cns",
+          "ediciones": [
+            {
+              "codigo": "1881nnn",
+              "anio": 1881,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1934nnn",
+              "anio": 1934,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1948nnn",
+              "anio": 1948,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1968nns",
+              "anio": 1968,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "1968nnn",
+              "anio": 1968,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1975nns",
+              "anio": 1975,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "2002cns",
+              "anio": 2002,
+              "sufijo": "cns"
+            }
+          ],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0606",
+          "puntos": 5,
+          "ejemplo_25830": [
+            471454,
+            4443086
+          ]
+        }
+      ],
+      "MTN25": [
+        {
+          "nombre": "Belmonte de Tajo",
+          "numero": "0606-2",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-2",
+          "puntos": 5,
+          "ejemplo_25830": [
+            471454,
+            4443086
+          ]
+        }
+      ]
+    },
+    "28170": {
+      "puntos_consultados": 6,
+      "puntos_sin_hoja": {
+        "MTN50": 0,
+        "MTN25": 0
+      },
+      "MTN50": [
+        {
+          "nombre": "Chinchón",
+          "numero": "0606",
+          "anio": "1881",
+          "ediciones_codigo": "1881nnn,1934nnn,1948nnn,1968nns,1968nnn,1975nns,2002cns",
+          "ediciones": [
+            {
+              "codigo": "1881nnn",
+              "anio": 1881,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1934nnn",
+              "anio": 1934,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1948nnn",
+              "anio": 1948,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1968nns",
+              "anio": 1968,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "1968nnn",
+              "anio": 1968,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1975nns",
+              "anio": 1975,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "2002cns",
+              "anio": 2002,
+              "sufijo": "cns"
+            }
+          ],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0606",
+          "puntos": 6,
+          "ejemplo_25830": [
+            457397,
+            4440372
+          ]
+        }
+      ],
+      "MTN25": [
+        {
+          "nombre": "Chinchón",
+          "numero": "0606-1",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-1",
+          "puntos": 6,
+          "ejemplo_25830": [
+            457397,
+            4440372
+          ]
+        }
+      ]
+    },
+    "28180": {
+      "puntos_consultados": 20,
+      "puntos_sin_hoja": {
+        "MTN50": 0,
+        "MTN25": 0
+      },
+      "MTN50": [
+        {
+          "nombre": "Arganda del Rey",
+          "numero": "0583",
+          "anio": "1877",
+          "ediciones_codigo": "1877nnn,1929nnn,1929nns,1936ngn,1937cen,1938ngn,1966nnn,1975nnn,2002cns,2013cns",
+          "ediciones": [
+            {
+              "codigo": "1877nnn",
+              "anio": 1877,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1929nnn",
+              "anio": 1929,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1929nns",
+              "anio": 1929,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "1936ngn",
+              "anio": 1936,
+              "sufijo": "ngn"
+            },
+            {
+              "codigo": "1937cen",
+              "anio": 1937,
+              "sufijo": "cen"
+            },
+            {
+              "codigo": "1938ngn",
+              "anio": 1938,
+              "sufijo": "ngn"
+            },
+            {
+              "codigo": "1966nnn",
+              "anio": 1966,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1975nnn",
+              "anio": 1975,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "2002cns",
+              "anio": 2002,
+              "sufijo": "cns"
+            },
+            {
+              "codigo": "2013cns",
+              "anio": 2013,
+              "sufijo": "cns"
+            }
+          ],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0583",
+          "puntos": 2,
+          "ejemplo_25830": [
+            475175,
+            4448518
+          ]
+        },
+        {
+          "nombre": "Chinchón",
+          "numero": "0606",
+          "anio": "1881",
+          "ediciones_codigo": "1881nnn,1934nnn,1948nnn,1968nns,1968nnn,1975nns,2002cns",
+          "ediciones": [
+            {
+              "codigo": "1881nnn",
+              "anio": 1881,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1934nnn",
+              "anio": 1934,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1948nnn",
+              "anio": 1948,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1968nns",
+              "anio": 1968,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "1968nnn",
+              "anio": 1968,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1975nns",
+              "anio": 1975,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "2002cns",
+              "anio": 2002,
+              "sufijo": "cns"
+            }
+          ],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0606",
+          "puntos": 18,
+          "ejemplo_25830": [
+            478694,
+            4442650
+          ]
+        }
+      ],
+      "MTN25": [
+        {
+          "nombre": "Villarejo de Salvanés",
+          "numero": "0583-4",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0583-4",
+          "puntos": 2,
+          "ejemplo_25830": [
+            475175,
+            4448518
+          ]
+        },
+        {
+          "nombre": "Belmonte de Tajo",
+          "numero": "0606-2",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-2",
+          "puntos": 17,
+          "ejemplo_25830": [
+            478694,
+            4442650
+          ]
+        },
+        {
+          "nombre": "Villamanrique de Tajo",
+          "numero": "0606-4",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-4",
+          "puntos": 1,
+          "ejemplo_25830": [
+            475175,
+            4436018
+          ]
+        }
+      ]
+    },
+    "28157": {
+      "puntos_consultados": 7,
+      "puntos_sin_hoja": {
+        "MTN50": 0,
+        "MTN25": 0
+      },
+      "MTN50": [
+        {
+          "nombre": "Arganda del Rey",
+          "numero": "0583",
+          "anio": "1877",
+          "ediciones_codigo": "1877nnn,1929nnn,1929nns,1936ngn,1937cen,1938ngn,1966nnn,1975nnn,2002cns,2013cns",
+          "ediciones": [
+            {
+              "codigo": "1877nnn",
+              "anio": 1877,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1929nnn",
+              "anio": 1929,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1929nns",
+              "anio": 1929,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "1936ngn",
+              "anio": 1936,
+              "sufijo": "ngn"
+            },
+            {
+              "codigo": "1937cen",
+              "anio": 1937,
+              "sufijo": "cen"
+            },
+            {
+              "codigo": "1938ngn",
+              "anio": 1938,
+              "sufijo": "ngn"
+            },
+            {
+              "codigo": "1966nnn",
+              "anio": 1966,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1975nnn",
+              "anio": 1975,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "2002cns",
+              "anio": 2002,
+              "sufijo": "cns"
+            },
+            {
+              "codigo": "2013cns",
+              "anio": 2013,
+              "sufijo": "cns"
+            }
+          ],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0583",
+          "puntos": 5,
+          "ejemplo_25830": [
+            469175,
+            4447448
+          ]
+        },
+        {
+          "nombre": "Chinchón",
+          "numero": "0606",
+          "anio": "1881",
+          "ediciones_codigo": "1881nnn,1934nnn,1948nnn,1968nns,1968nnn,1975nns,2002cns",
+          "ediciones": [
+            {
+              "codigo": "1881nnn",
+              "anio": 1881,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1934nnn",
+              "anio": 1934,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1948nnn",
+              "anio": 1948,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1968nns",
+              "anio": 1968,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "1968nnn",
+              "anio": 1968,
+              "sufijo": "nnn"
+            },
+            {
+              "codigo": "1975nns",
+              "anio": 1975,
+              "sufijo": "nns"
+            },
+            {
+              "codigo": "2002cns",
+              "anio": 2002,
+              "sufijo": "cns"
+            }
+          ],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02307&filtro.codCA=&filtro.codProv=&filtro.nombreBis=&filtro.numeroHoja=0606",
+          "puntos": 2,
+          "ejemplo_25830": [
+            466494,
+            4445159
+          ]
+        }
+      ],
+      "MTN25": [
+        {
+          "nombre": "Morata de Tajuña",
+          "numero": "0583-3",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0583-3",
+          "puntos": 4,
+          "ejemplo_25830": [
+            469175,
+            4447448
+          ]
+        },
+        {
+          "nombre": "Villarejo de Salvanés",
+          "numero": "0583-4",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0583-4",
+          "puntos": 1,
+          "ejemplo_25830": [
+            471494,
+            4447659
+          ]
+        },
+        {
+          "nombre": "Chinchón",
+          "numero": "0606-1",
+          "anio": "",
+          "ediciones_codigo": "",
+          "ediciones": [],
+          "codigos_no_reconocidos": [],
+          "enlace": "http://centrodedescargas.cnig.es/CentroDescargas/buscar.do?filtro.checkCoord=N&filtro.codFamilia=02308&filtro.numeroHoja25=0606-1",
+          "puntos": 2,
+          "ejemplo_25830": [
+            466494,
+            4445159
+          ]
+        }
+      ]
+    }
+  }
+}
