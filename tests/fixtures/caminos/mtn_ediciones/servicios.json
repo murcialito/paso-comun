@@ -1,0 +1,135 @@
+{
+  "fecha_consulta": "2026-12-02",
+  "primera-edicion-mtn": {
+    "url": "https://www.ign.es/wms/primera-edicion-mtn",
+    "status": 200,
+    "content_type": "text/xml",
+    "bytes": 13739,
+    "sha256": "4cb9e31955726cf001e83cbeff756c15c2c83b6718a08e99d9cac40d6ad4f377",
+    "capas": [
+      {
+        "name": "",
+        "title": "Ediciones MTN"
+      },
+      {
+        "name": "EnlaceMTN25",
+        "title": "Consulta de otras ediciones MTN25"
+      },
+      {
+        "name": "Enlace",
+        "title": "Consulta de otras ediciones MTN50"
+      },
+      {
+        "name": "MTN25",
+        "title": "Primera edición MTN25"
+      },
+      {
+        "name": "MTN50",
+        "title": "Primera edición MTN50"
+      },
+      {
+        "name": "catastrones",
+        "title": "Minutas MTN50 (catastrones)"
+      }
+    ],
+    "dimension_time": false,
+    "access_constraints": "CC BY 4.0 ign.es"
+  },
+  "mapa-raster": {
+    "url": "https://www.ign.es/wms-inspire/mapa-raster",
+    "status": 200,
+    "content_type": "text/xml",
+    "bytes": 22710,
+    "sha256": "defc10f2f175d7139930591309fa4b4bf7ee6207a5aafa6bb1ac42b86da67e6f",
+    "capas": [
+      {
+        "name": "",
+        "title": "Cartografía del IGN"
+      },
+      {
+        "name": "mtn_rasterizado",
+        "title": "Mapas raster del IGN"
+      },
+      {
+        "name": "fondo",
+        "title": "Fondo"
+      }
+    ],
+    "dimension_time": false,
+    "access_constraints": "CC BY 4.0 ign.es"
+  },
+  "mtn-raster": {
+    "url": "https://www.ign.es/wms-inspire/mtn-raster",
+    "status": 404,
+    "content_type": "text/html;charset=utf-8",
+    "estado": "sin capacidades WMS"
+  },
+  "ign-base": {
+    "url": "https://www.ign.es/wms-inspire/ign-base",
+    "status": 200,
+    "content_type": "text/xml",
+    "bytes": 32315,
+    "sha256": "0d224bacf638301cac2cea89346a40334bff63dab79a848a1aa23ac41ce85c8a",
+    "capas": [
+      {
+        "name": "",
+        "title": "Mapa Base"
+      },
+      {
+        "name": "IGNBaseTodo",
+        "title": "Callejero"
+      },
+      {
+        "name": "IGNBaseTodo-nofondo",
+        "title": "Callejero recortado"
+      },
+      {
+        "name": "IGNBaseTodo-gris",
+        "title": "Callejero gris"
+      },
+      {
+        "name": "IGNBaseOrto",
+        "title": "Callejero para imagen"
+      }
+    ],
+    "dimension_time": false,
+    "access_constraints": "CC BY 4.0 scne.es"
+  },
+  "mapas-historicos": {
+    "url": "https://www.ign.es/wms/mapas-historicos",
+    "status": 404,
+    "content_type": "text/html;charset=utf-8",
+    "estado": "sin capacidades WMS"
+  },
+  "minutas-cartograficas": {
+    "url": "https://www.ign.es/wms/minutas-cartograficas",
+    "status": 200,
+    "content_type": "text/xml",
+    "bytes": 11709,
+    "sha256": "85c61a356742716cec8b1710e1b0010c2bc36fae6dbac18eae05e68ec522df7e",
+    "capas": [
+      {
+        "name": "",
+        "title": "Planimetrías (1870-1950)"
+      },
+      {
+        "name": "Minutas",
+        "title": "Planimetrías"
+      }
+    ],
+    "dimension_time": false,
+    "access_constraints": "Se permite el acceso a este servicio en cualquier caso siempre que se mencionen la autoría y propiedad del IGN del siguiente modo: «© Instituto Geográfico Nacional de España»"
+  },
+  "planimetrias": {
+    "url": "https://www.ign.es/wms/planimetrias",
+    "status": 404,
+    "content_type": "text/html;charset=utf-8",
+    "estado": "sin capacidades WMS"
+  },
+  "mtn": {
+    "url": "https://www.ign.es/wms/mtn",
+    "status": 404,
+    "content_type": "text/html;charset=utf-8",
+    "estado": "sin capacidades WMS"
+  }
+}
