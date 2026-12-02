@@ -1,4 +1,4 @@
-"""Ejemplos de firma SigV4 de AWS para S3 (ver ADR 0097 sobre cómo se obtuvieron)."""
+"""Ejemplos de firma SigV4 de AWS para S3 (ver ADR 0099 sobre cómo se obtuvieron)."""
 
 from __future__ import annotations
 

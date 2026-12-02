@@ -1,4 +1,4 @@
-# ADR 0097 — Moderación local de avisos: R2 por S3 con firma propia, decisiones en el bucket privado, tapado con Pillow y registro sin código en curated
+# ADR 0099 — Moderación local de avisos: R2 por S3 con firma propia, decisiones en el bucket privado, tapado con Pillow y registro sin código en curated
 
 - Estado: propuesta
 - Fecha: 2026-11-29 (diseño); 2026-12-02 (PR de #426)

@@ -194,7 +194,7 @@ versión de #383:
 | 2026-11-29 (antes de #383) | #368 | 247 KB | ~16 mezclados | 7,43 ms | pendiente | 18,44 ms | no separado |
 | 2026-12-02 | #383 | 247 KB (1200×900, sin metadatos) | 30 seguidos, todos `201` | 9,47 ms | 11,4 ms (p90 también 11,4 ms) | 11,4 ms | no destaca sobre los envíos en caliente; un envío suelto de 17,05 ms que no fue el primero |
 
-## 10. Moderación local: bucket público, token y prueba del almacén (historias #370 y #426, ADR 0097)
+## 10. Moderación local: bucket público, token y prueba del almacén (historias #370 y #426, ADR 0099)
 
 La herramienta de moderación lee y escribe R2 por la API S3 con firma propia. Esta sección
 prepara los buckets y el token, y pasa la prueba real del almacén. La lanza el fundador (o la

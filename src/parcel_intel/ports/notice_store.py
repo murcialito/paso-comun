@@ -1,4 +1,4 @@
-"""Puerto del almacén de avisos (historia #426, ADR 0097).
+"""Puerto del almacén de avisos (historia #426, ADR 0099).
 
 Lee y escribe objetos en los dos buckets de avisos (pendientes y publicadas) sin
 sobrescribir nada: no hay `replace`. Los mensajes de error nunca llevan credenciales,
