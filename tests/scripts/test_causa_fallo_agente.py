@@ -93,6 +93,30 @@ def test_el_agente_que_menciona_la_frase_del_limite_no_desactiva_nada(tmp_path: 
     assert causa(tmp_path, mensajes) == "agente"
 
 
+def test_el_resumen_de_una_ejecucion_que_termino_bien_no_cuenta(tmp_path: Path) -> None:
+    # Revisión de #543: si la ejecución termina bien, `result` es el resumen del agente.
+    mensajes = [
+        asistente("Dejo la historia en borrador."),
+        final(
+            "El WMS respondió «spending limit» y «usage limit reached»; queda a medias.",
+            error=False,
+        ),
+    ]
+    assert causa(tmp_path, mensajes) == "agente"
+
+
+def test_errores_como_lista_de_cadenas(tmp_path: Path) -> None:
+    mensajes = [
+        {
+            "type": "result",
+            "subtype": "error",
+            "is_error": True,
+            "errors": ["Weekly limit reached · resets Mon"],
+        }
+    ]
+    assert causa(tmp_path, mensajes) == "cuota"
+
+
 def test_fallo_normal_del_agente(tmp_path: Path) -> None:
     assert (
         causa(tmp_path, [asistente("No consigo que pase CA3."), final("Reached max turns")])

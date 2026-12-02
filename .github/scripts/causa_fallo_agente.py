@@ -10,10 +10,14 @@ lista de mensajes) y escribe en stdout una de estas palabras:
 - `agente`: cualquier otra cosa, incluida una transcripción ausente o ilegible. Es el caso de
   siempre, que el workflow cuenta como fallo del agente.
 
-Solo mira dos sitios: el mensaje final `result` (lo escribe el CLI, no el agente) y el texto del
-último mensaje del asistente, y en este solo patrones que no escribiría el agente al hablar de su
-trabajo. Así, una historia que trata de los límites de un servicio externo (Catastro, el IGN) no se
-confunde con un problema de cuota.
+Solo mira dos sitios:
+- el mensaje final `result`, y solo si la ejecución terminó en error, porque entonces lo escribe el
+  CLI; si terminó bien, es el resumen del propio agente y no se mira;
+- el último mensaje del asistente, y en él solo el aviso del CLI tal cual (corto y empezando por
+  la frase del límite) o un «API Error:» al principio.
+
+Así, una historia que trata de los límites de un servicio externo (Catastro, el IGN) no se confunde
+con un problema de cuota.
 """
 
 from __future__ import annotations
@@ -62,7 +66,9 @@ def _texto(contenido: Any) -> str:
     if isinstance(contenido, list):
         partes = []
         for bloque in contenido:
-            if isinstance(bloque, dict) and isinstance(bloque.get("text"), str):
+            if isinstance(bloque, str):
+                partes.append(bloque)
+            elif isinstance(bloque, dict) and isinstance(bloque.get("text"), str):
                 partes.append(bloque["text"])
         return "\n".join(partes)
     return ""
@@ -89,19 +95,22 @@ def clasificar(mensajes: Any) -> str:
         if isinstance(mensaje, dict):
             texto_asistente = _texto(mensaje.get("content"))
 
-    aviso_cli = texto_asistente.strip()
-    if CUOTA.search(texto_resultado) or (
-        len(aviso_cli) <= MAX_AVISO_CLI and CUOTA_ASISTENTE.match(aviso_cli)
-    ):
-        return "cuota"
-    # Un error de API solo cuenta si el CLI dio la ejecución por fallida: si terminó bien, el agente
-    # pudo reintentar y seguir, y no hay nada que atender.
+    # El `result` solo es texto del CLI si la ejecución terminó en error; si terminó bien, es el
+    # resumen del agente y puede citar límites de servicios externos.
     fallida = (
         resultado is None
         or bool(resultado.get("is_error"))
         or (resultado.get("subtype") not in (None, "success"))
     )
-    if fallida and (TRANSITORIO.search(texto_resultado) or TRANSITORIO.match(texto_asistente)):
+    texto_cli = texto_resultado if fallida else ""
+    aviso_cli = texto_asistente.strip()
+    if CUOTA.search(texto_cli) or (
+        len(aviso_cli) <= MAX_AVISO_CLI and CUOTA_ASISTENTE.match(aviso_cli)
+    ):
+        return "cuota"
+    # Un error de API solo cuenta si el CLI dio la ejecución por fallida: si terminó bien, el agente
+    # pudo reintentar y seguir, y no hay nada que atender.
+    if fallida and (TRANSITORIO.search(texto_cli) or TRANSITORIO.match(texto_asistente)):
         return "transitorio"
     return "agente"
 
