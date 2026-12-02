@@ -187,10 +187,11 @@ No bloquean; cambiarlas solo exige tocar este ADR y las hijas.
 
 ## No verificado
 
-- Si el plan Zero Trust Free admite OTP: la página del OTP no habla de planes. Se comprueba al dar de alta el plan.
+- ~~Si el plan Zero Trust Free admite OTP~~. **Comprobado el 2026-12-02** (runbook §10): sí, aunque en las organizaciones nuevas hay que añadirlo a mano.
 - La retención exacta de los registros de Access en Free: la página de planes da «Up to 24 hours» para los registros en general.
 - Si Cloudflare ofrece en autoservicio el acuerdo de encargado del tratamiento (DPA), como en #368.
-- Si, con la versión de Wrangler fijada, `run_worker_first` aplica la verificación a todos los activos: comprobado en el código por #417; pendiente la prueba real del fundador (runbook §3).
+- ~~Si, con la versión de Wrangler fijada, `run_worker_first` aplica la verificación a todos los activos~~: comprobado en el código por #417, y **comprobado en real el 2026-12-02** con Wrangler 4.169.1 (runbook §3 y §10): `/`, `/index.html` y `/robots.txt` dan `403` sin secretos.
+- **Enmienda del 2026-12-02 al §2 (alojamiento y login).** Un dominio `workers.dev` no se puede elegir como dominio de una aplicación *self-hosted* del panel, porque el desplegable solo lista las zonas de la cuenta. La aplicación de Access se crea desde el Worker (*Access → Protect this Worker behind Access*, con *All traffic*) y se ajusta después en Zero Trust: correos concretos, OTP y 24 h. La verificación del JWT del Worker no cambia: la cabecera `Cf-Access-Jwt-Assertion` llega igual, y su `aud` es el de esa aplicación (runbook §4).
 
 ## Notas de implementación de #417 (esqueleto)
 

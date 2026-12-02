@@ -1668,3 +1668,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: en un adapter sobre `requests`, para que ningún mensaje filtre credenciales hay que capturar `RequestException` y lanzar con `raise … from None` (su texto puede traer la URL o cabeceras), y no incluir nunca el cuerpo de la respuesta; un test con valores conocidos lo comprueba.
   - **Aplica a**: implementación | revisor.
+## [2026-12-02] Backoffice — puesta en marcha en Cloudflare (runbook #417)
+
+- **Lección**: un secreto pegado en el prompt interactivo de `wrangler secret put` puede llevar un salto de línea o un espacio de más. El Worker valida sin recortar (`ACCESS_EQUIPO` contra `^[a-z0-9-]{1,63}$`), así que falla cerrado con un `403` que no dice por qué. Los secretos se suben siempre con `printf '%s' … | npx wrangler@<versión> secret put <NOMBRE>`, y los runbooks lo escriben así.
+  - **Aplica a**: runbook | fundador | implementación (todo Worker con secretos).
+- **Lección**: el panel de Cloudflare cambia de rutas: el OTP está ahora en *Integrations → Identity providers* y no viene activado. La aplicación *self-hosted* no admite un dominio `workers.dev`, y la protección de un Worker se pone desde su pestaña *Access*, con un alcance que no se puede cambiar una vez aplicado. Un runbook de panel se comprueba contra la documentación del día antes de seguirlo, y lo que cambie se anota con fecha.
+  - **Aplica a**: runbook | refinador (historias con pasos manuales en paneles de terceros).
+- **Lección**: un Worker que falla cerrado y no registra nada necesita un diagnóstico local que repita su verificación sin enviar el token: `infra/revision-worker/herramientas/diagnostico-token.mjs`. El AUD y el nombre del equipo se sacan de la redirección de Access (`location`, parámetro `kid`), sin copiarlos a mano.
+  - **Aplica a**: implementación | fundador.
