@@ -28,6 +28,7 @@ from parcel_intel.domain.municipal_livestock_trails import (
 )
 from parcel_intel.domain.normative_citation import NormativeCitation
 from parcel_intel.domain.provenance import Provenance
+from parcel_intel.domain.published_legal_status import LegalStatusNotes, PublishedLegalStatus
 from parcel_intel.domain.published_legal_width import PublishedLegalWidth
 from parcel_intel.domain.published_type_text import PublishedTypeText
 
@@ -58,6 +59,17 @@ class RouteLegalWidthError(ValueError):
     """No se puede publicar la anchura legal (historia #469, ADR 0093). `municipality_code`
     es el municipio del fichero curado o del tramo (None si fallan los textos); `reason`, el
     campo y el motivo, nunca el valor."""
+
+    def __init__(self, municipality_code: str | None, reason: str) -> None:
+        super().__init__(f"{municipality_code or 'textos'}: {reason}")
+        self.municipality_code = municipality_code
+        self.reason = reason
+
+
+class RouteLegalStatusError(ValueError):
+    """No se puede publicar el estado jurídico (historia #523, ADR 0103). `municipality_code`
+    es el del fichero curado o del tramo (None si fallan los textos); `reason`, un motivo
+    fijo, nunca el valor."""
 
     def __init__(self, municipality_code: str | None, reason: str) -> None:
         super().__init__(f"{municipality_code or 'textos'}: {reason}")
@@ -132,6 +144,7 @@ class LivestockTrailRoute:
     pieces: tuple[RoutePiece, ...]  # por municipio ascendente
     idem_municipality_code: str  # CD_MUNI del elemento de la IDEM; no se publica
     legal_width: PublishedLegalWidth | None = None  # la rellena el caso de uso (#469)
+    legal_status: tuple[PublishedLegalStatus, ...] | None = None  # la rellena el caso de uso (#523)
     type_text: PublishedTypeText | None = None  # la rellena el caso de uso (#522)
 
 
@@ -151,6 +164,8 @@ class RouteSet:
     method: str = ROUTE_METHOD
     sliver_max_mean_width_m: float = SLIVER_MAX_MEAN_WIDTH_M
     municipalities_with_order: tuple[str, ...] = ()  # con anchuras.json (#469), ascendente
+    municipalities_with_legal_status: tuple[str, ...] = ()  # con estado_juridico.json (#523)
+    legal_status_notes: LegalStatusNotes | None = None  # bloque de procedencia (#523)
     type_text_source: NormativeCitation | None = None  # cita del art. 4 (#522), procedencia
 
 

@@ -156,6 +156,7 @@ def _strip(document: dict[str, Any]) -> dict[str, Any]:
     clone: dict[str, Any] = json.loads(json.dumps(document))
     for via in clone["vias"]:
         via.pop("divulgacion_tipo")
+        via.pop("estado_juridico", None)  # historia #523: clave aditiva, la prueba #523
     return clone
 
 
@@ -190,13 +191,15 @@ def test_ca2_tipo_desconocido_o_ausente_sin_dato_y_no_falla(
     )
     for value in (None, "", "Tipo-Inventado", "vereda", "Cañada Real"):
         assert published_type_text(value, source) == ptt.NO_TYPE_TEXT
-    # Sintético de extremo a extremo: dos tramos de Colmenar de Oreja (28043, sin orden curada),
-    # uno con un tipo inventado y otro con «vereda» en minúsculas (no se infiere «Vereda»), en la
-    # caché y en lo publicado. Un tipo vacío no llega aquí: la capa publicada lo rechaza antes
-    # (#84); el caso «ausente» queda probado arriba sobre la función de publicación.
+    # Sintético de extremo a extremo: dos tramos de Aranjuez (28013, sin orden ni estado jurídico
+    # curados: desde #523 un DS_TIPO desconocido en un municipio con `estado_juridico.json`, como
+    # Colmenar de Oreja, hace fallar el estado jurídico, CA8 d de #523), uno con un tipo inventado
+    # y otro con «vereda» en minúsculas (no se infiere «Vereda»), en la caché y en lo publicado.
+    # Un tipo vacío no llega aquí: la capa publicada lo rechaza antes (#84); el caso «ausente»
+    # queda probado arriba sobre la función de publicación.
     raw, pub, normative = _copy(ambito, tmp_path)
-    [colmenar] = [la for la in ambito.layers if la.municipality.ine_code == "28043"]
-    codes = [p.source.trail_code for p in colmenar.trails if p.source.municipality_code == "28043"]
+    [aranjuez] = [la for la in ambito.layers if la.municipality.ine_code == "28013"]
+    codes = [p.source.trail_code for p in aranjuez.trails if p.source.municipality_code == "28013"]
     changes = dict(zip(codes[:2], ("Tipo-Inventado", "vereda"), strict=True))
     codes = codes[:2]
     layers = [
@@ -464,6 +467,7 @@ def test_ca9_compatibilidad(ambito: Ambito, tmp_path: Path) -> None:
     sidecar = _load(DATOS / "vias.json.procedencia.json")
     assert all("divulgacion_tipo" in via for via in committed["vias"])
     sidecar.pop("divulgacion_tipo")
+    sidecar.pop("estado_juridico", None)  # historia #523: bloque aditivo, lo prueba #523
     stripped = dump_compact(_strip(committed)).encode("utf-8")
     assert hashlib.sha256(stripped).hexdigest() == BEFORE_DOCUMENT_SHA256
     side = dump_provenance(sidecar).encode("utf-8")
