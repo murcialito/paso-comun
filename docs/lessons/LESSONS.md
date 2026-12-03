@@ -1691,6 +1691,19 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | arquitecto (diseños que dicen «se mueve X»).
 - **Lección**: en un test que parchea el texto de un JSON escrito con `json.dumps`, las tildes salen como `é`: un `str.replace("sintética", …)` no encuentra nada y el test pasa por la razón equivocada. Sustituye texto ASCII (una URL, un código) o carga el JSON, cámbialo y vuelve a serializarlo.
   - **Aplica a**: implementación.
+## [2026-12-02] Historia #523 — Estado jurídico de cada vía en `vias.json`
+
+- **Lección**: `site/datos/vias.json` del repo se generó con la cadena de las fixtures y fecha de descarga **2026-12-01**, no con la `RETRIEVED` (2026-11-26) de `test_historia_404`. Para regenerarlo sin cambiar nada más, se fija `test_historia_404.RETRIEVED = date(2026, 12, 1)` antes de construir `Ambito` en un directorio temporal bajo `data/`, y se comprueba que el fichero nuevo sin la clave nueva es igual al anterior antes de copiarlo.
+  - **Aplica a**: implementación (regenerar ficheros publicados con las fixtures).
+- **Lección**: la capa publicada `vias_pecuarias/<ine>.geojson` no lleva `codigo_via` en las propiedades: el `id` de la feature es el id de pieza. Para tocar en un test lo publicado de un tramo concreto, se calcula el id con `livestock_trail_piece_ids(layer.trails)`.
+  - **Aplica a**: implementación.
+- **Lección**: al añadir a una vía un bloque que repite su nombre (aquí `estado_juridico.via`), la barrera de dominio de ese bloque salta antes que la comprobación global `FORBIDDEN_RE` del sink ante un nombre con un término vetado; los tests que esperaban el mensaje global deben aceptar los dos (los dos impiden escribir), no relajar ninguna barrera.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: para que la lista blanca de un bloque de procedencia sea una comprobación real (y se pueda probar con `monkeypatch`), el bloque se construye con `**serializador(...)` y se compara con las claves cerradas; si se copian clave a clave, una clave de más desaparece en silencio y el test de «clave fuera de la lista» no puede fallar.
+  - **Aplica a**: implementación.
+- **Lección**: dos historias que añaden un dato por vía a `vias.json` a la vez (#522 y #523) chocan también en el comportamiento, no solo en el texto: el CA2 de #522 metía un `DS_TIPO` desconocido en Colmenar (que tiene `estado_juridico.json`) y esperaba publicar. Al fusionar `main` hay que pasar los tests de aceptación de la otra historia; la regla común que encaja con las tres (#469, #522, #523) es «un tipo desconocido solo falla donde hay dato curado que asociar».
+  - **Aplica a**: implementación | arquitecto (historias hermanas con la misma `Toca:`).
+
 ## [2026-12-02] Tubería — sin cuota de Claude no es un fallo del agente
 
 - **Lección**: el paso de fallo de Desarrollar trataba cualquier final malo como fallo del agente: contaba el intento, subía `talla:s` a `talla:m` y, al tercero, mandaba la historia al fundador. Sin cuota de Claude, el cron horario quemaba un intento por hora y ensuciaba la cola: tallas cambiadas sin motivo e historias en `necesita-fundador`. Antes de contar un fallo hay que mirar **por qué** terminó la ejecución (`causa_fallo_agente.py` sobre la transcripción) y separar los problemas del servicio de los del agente.
