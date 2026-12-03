@@ -15,7 +15,8 @@ máxima (por anillo) de muestras que tocan; una muestra sin sección la corta. U
 con toque alineado.
 
 Este módulo no importa `discrepancy.py` (es al revés): recorre las piezas igual que
-`trail_samples`, y un test comprueba que las dos dan las mismas muestras.
+`trail_samples`, y `tests/domain/test_strip_cover.py` comprueba que las dos dan las mismas
+muestras (mismo número, orden y parte, y `border + h·ν == sample.point`).
 """
 
 import math

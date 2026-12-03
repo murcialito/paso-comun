@@ -31,14 +31,13 @@ Ajustes, todos explicados también en la PR:
 
 import contextlib
 import dataclasses
+import inspect
 import io
 import json
-import math
 import time
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
-from typing import Any
 
 import pytest
 
@@ -48,6 +47,7 @@ from parcel_intel.domain import discrepancy_detection as detection
 from parcel_intel.domain.discrepancy import (
     ComparableTrail,
     Discrepancy,
+    NonMetricCrsError,
     SourceRef,
     TrailComparison,
     TrailRef,
@@ -190,12 +190,16 @@ def test_ca1_una_carretera_que_recorre_la_franja_por_dentro_la_cubre() -> None:
     assert two.current.measurement("longitud_no_coincidente_m") == pytest.approx(280.0)
 
     # Con un anillo interior (hueco) entre el borde sur y la carretera: los rayos del borde
-    # norte cortan antes el hueco, y la carretera sigue dentro de la sección.
+    # sur que tropiezan con el hueco (x de 150 a 250) se quedan en él y no llegan a la
+    # carretera; el borde norte sí la corta entero. Cubierto: 320 − 0,5 × 100 = 270 m. Las
+    # secciones del propio hueco (antihorario, como el exterior) van hacia dentro del hueco:
+    # límite anotado en el ADR 0102.
     hole = _rect(150.0, -20.0, 250.0, 5.0)
     holed = _compare(_strip(WIDE, hole), ROAD_INSIDE)
-    assert holed.current is not None
-    assert holed.current.measurement("longitud_cubierta_por_franja_m") > 200.0
-    assert _metres(holed.current) < _metres(holed.previous)
+    assert holed.current is not None and holed.previous is not None
+    assert holed.current.measurement("longitud_cubierta_por_franja_m") == pytest.approx(270.0)
+    assert _metres(holed.current) == pytest.approx(315.0)
+    assert _metres(holed.previous) == pytest.approx(585.0)
 
 
 # --- CA2 -----------------------------------------------------------------------------------
@@ -727,9 +731,45 @@ def test_ca13_previous_coincide_con_la_implementacion_anterior() -> None:
                 cases.append((ComparableTrail(TrailRef("S", v), shape), b, counterparts))
                 cases.append((ComparableTrail(TrailRef("S", v), shape), b, counterparts[:1]))
     assert len(cases) > 50
+    cases.extend(_historia_14_cases())
     for subject, b, counterparts in cases:
+        try:
+            expected = compare_trail_v1(subject, b, counterparts)
+        except NonMetricCrsError:
+            with pytest.raises(NonMetricCrsError):
+                compare_trail_versions(subject, b, counterparts)
+            continue
         versions = compare_trail_versions(subject, b, counterparts)
-        assert versions.previous == compare_trail_v1(subject, b, counterparts)
+        assert versions.previous == expected
         assert compare_trail(subject, b, counterparts) == versions.current
-    assert math.isfinite(0.0)
-    _ = Any
+
+
+def _historia_14_cases() -> list[tuple[ComparableTrail, SourceRef, list[ComparableTrail]]]:
+    """Los sujetos y contrapartes de `test_historia_14.py`, tal cual: se ejecutan sus tests
+    con `compare_trail` envuelta para grabar cada llamada (lección de la historia 0014: las
+    geometrías hechas a mano de #14 son el caso de regresión del criterio)."""
+    from tests.acceptance import test_historia_14 as h14
+
+    recorded: list[tuple[ComparableTrail, SourceRef, list[ComparableTrail]]] = []
+
+    def recording(
+        subject: ComparableTrail, b: SourceRef, others: Sequence[ComparableTrail]
+    ) -> Discrepancy | None:
+        recorded.append((subject, b, list(others)))
+        return compare_trail(subject, b, others)
+
+    tests = [
+        getattr(h14, name)
+        for name in sorted(dir(h14))
+        if name.startswith("test_") and callable(getattr(h14, name))
+    ]
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(h14, "compare_trail", recording)
+        for test in tests:
+            if inspect.signature(test).parameters:
+                continue
+            test()
+    # #14 compara franjas (CA8, CA10, CA13 con la Vereda de la Mesa real) y polilíneas.
+    assert len(recorded) >= 20
+    assert any(isinstance(s.shape, Geometry) and s.shape.rings for s, _, _ in recorded)
+    return recorded

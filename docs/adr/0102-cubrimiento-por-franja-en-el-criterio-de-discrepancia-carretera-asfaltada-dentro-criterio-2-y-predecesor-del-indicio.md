@@ -78,6 +78,9 @@ Razonados, no calibrados; se revisan con la pasada real (CA8-CA10) y cada cambio
   indicio sin ninguna muestra cubierta con @1 (`AUSENTE_EN_FUENTE`, `DESPLAZAMIENTO`) no puede desaparecer con @2: los
   pseudo-ejes de las cabeceras cruzan la franja de borde a borde, así que una carretera que llega a los extremos ya cubre
   algo con @1, y una que no llega deja sin cubrir las cabeceras. Pasa a `SOLAPE` con lo no cubierto en los extremos.
+- Límite conocido (huecos): la normal interior se toma, como en el pseudo-eje (ADR 0025), por la orientación de cada
+  anillo. Un anillo interior con la misma orientación que el exterior tiene secciones que van hacia dentro del hueco, no de la franja, y casi nunca cubren. Además, las piezas del
+  borde exterior frente al hueco cortan antes el hueco y no ven una carretera que vaya al otro lado. Lo comprueba CA1.
 - Coste: secciones solo para los sujetos que ya eran indicio con @1, con índices de rejilla sobre las aristas del sujeto
   y los segmentos de las contrapartes. Sin dependencias, red, fuentes ni coste recurrente. Ningún LLM.
 
