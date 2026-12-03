@@ -189,7 +189,20 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa servidumbre_cauces 
 # --curated-vias/<ine>/anchuras.json por el CD_MUNI del tramo de la IDEM; sin orden, sin casar, anejo o fuera del ámbito: «Anchura legal: sin dato.» (nunca el
 # art. 4). El .procedencia.json gana el bloque `anchura_legal` con las órdenes citadas. Lee los 7 ficheros curados: uno no válido o un DS_TIPO desconocido en
 # un tramo del ámbito con orden salen con 1 (`ERROR <ine>: anchura legal: …; no se ha publicado nada`) y no escribe. `metodo` sigue en via_por_cd_vp@1.
-uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos] [--curated-vias curated/vias_pecuarias]
+# Estado jurídico en vias.json (historia #523, ADR 0103): cada vía lleva `estado_juridico` = lista de UN elemento {via, estado, texto, actos: [{tipo, fecha, cita, url}]}
+# (forma y textos aprobados de #399, LEGAL_STATUS_TEXT_VALIDATION) por el CD_MUNI de su tramo con --curated-vias/<ine>/estado_juridico.json (y anchuras.json si hay
+# clasificación); sin fichero, sin pareja exacta, anejo o fuera del ámbito: «Sin datos de estado jurídico», sin actos. Lee los 7 ficheros (después de la anchura): uno no
+# válido, un estado sin texto aprobado, un DS_TIPO desconocido en un tramo del ámbito con fichero (sin fichero sale «sin datos») o la huella de los textos distinta salen con 1 (`ERROR <ine>: estado jurídico: …;
+# no se ha publicado nada`, o `ERROR: estado jurídico: …` sin municipio) y no escribe. El .procedencia.json gana el bloque `estado_juridico` (metodo
+# estado_juridico_por_tramo_idem@1, textos, uso, municipios_con_fichero, disposiciones citadas con boletín, cita, origen, URL, fecha de descarga y licencia literal; solo
+# datos de cita). El resumen añade `estado jurídico: deslindada=N … sin_datos=N (municipios con fichero: …)`.
+# Divulgación del tipo en vias.json (historia #522, ADR 0100): cada vía lleva `divulgacion_tipo` = {tipo, texto, fuente: {norma, articulo, url}} con el texto
+# aprobado de su clase (canada, cordel, vereda, colada, colada_abrevadero, lugar_asociado —los cuatro anejos— o sin_dato; PUBLISHED_TYPE_TEXT_VALIDATION, sin marca o
+# con otra huella no se publica) y la cita `ley-3-1995-art-04` de --curated-normativa/catalogo.json. Tipo ausente o desconocido: «Tipo de vía: sin dato.», tipo y fuente
+# null, sin inferir y sin fallar. Las cifras (75, 37,5 y 20 m) se atan a la línea literal de LAW_PHRASES, que debe estar entera en el catálogo; sin varas (opción A).
+# Todo o nada: catálogo ausente o no válido, sin la cita, sin la línea o textos sin aprobar salen con 1 (`ERROR: divulgación del tipo: …; no se ha publicado nada`).
+# El .procedencia.json gana el bloque `divulgacion_tipo` (metodo divulgacion_tipo_via@1, marca de los textos y la cita completa). El resumen añade los recuentos por clase.
+uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos] [--curated-vias curated/vias_pecuarias] [--curated-normativa curated/normativa]
 
 # Publicar la cobertura del visor (historia #185, ADR 0051): contornos de los municipios con datos en site/datos/cobertura.geojson
 # (EPSG:4326, solo ine y nombre, simplificados a 15 m) con su .procedencia.json, desde la caché cruda de límites del IGN. Volver a
@@ -401,6 +414,15 @@ uv run python -m parcel_intel.cli.main medir-candidatos [--casos docs/validacion
 # pisa medicion.json, que lee `publicar-candidatos`), con `umbrales` (`validados: false`) y `calibracion`; solo agregados, sin ids de pieza ni de candidato. Un fichero no
 # válido sale con 1 sin escribir; sin fichero = «sin fichero de la señal». Sin --municipio ni --ambito sale con 1. Los números reales (Catastro de Colmenar) se pasan en local.
 uv run python -m parcel_intel.cli.main calibrar-parcela-franja --municipio 28043 [--municipio ...] [--ambito] [--casos docs/validacion/casos.json] [--entrada data/derived/parcela_franja/interno] [--salida data/derived/validacion/parcela_franja.json]
+# Geometrías curadas de los casos de validación (historia #540): `medir-candidatos` y `calibrar-parcela-franja` aceptan `--geometrias` (por defecto
+# curated/validacion/geometrias), `--cache` (data/raw) y `--sin-red`. Lee `<ine>.json` (`geometrias_validacion@1`; entrada humana bajo la guardia de curated/**: una persona
+# digitaliza a mano sobre la ortofoto PNOA una polilínea aproximada de un caso sin `tramo_linea`; ningún agente la escribe) y la combina en memoria con el caso; `casos.json` y
+# su congelación no se tocan. Formato cerrado por caso: caso_id, linea (EPSG:25830, >= 2 puntos, abierta, <= 1.000 m, dentro del término según el límite del IGN de la caché),
+# metodo (`digitalizada_sobre_ortofoto_pnoa`), fuente_descripcion, reviewed_by, reviewed_at (con zona) y huella_caso (SHA-256 del caso en JSON canónico; `huella_caso` de
+# geometrias_curadas.py). Una desviación del formato (clave de más, caso inexistente o repetido, línea inválida, campo con forma de referencia catastral, DNI/NIF, correo o sociedad)
+# falla el conjunto entero con campo y motivo, sin repetir el valor (sale con 1). Sin aprobar (sin reviewed_by/reviewed_at válidos), caducada (huella distinta) o sin límite en la
+# caché (--sin-red): no se aplica y se avisa en stderr (sin ids de caso), sin salir con 1. Con alguna aplicada el informe sale `congelado: false`, sin etiqueta, con el aviso «conjunto
+# no congelado: incluye geometrías de curated/validacion aún no congeladas» y `geometrias_casos` = {casos_json, curated_validacion} (solo agregados). Formato y procedimiento: docs/validacion/README.md.
 
 # Publicar los tramos a verificar aprobados (historia #170, ADR 0048) en site/datos/candidatos/<ine>.geojson: EPSG:4326, ficha de #169, id
 # público propio, resumen de la medición («no calculable» si no hay evaluables) y «revisado a mano»; con su .procedencia.json y el índice.

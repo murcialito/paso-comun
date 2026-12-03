@@ -1685,6 +1685,19 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un Worker que falla cerrado y no registra nada necesita un diagnóstico local que repita su verificación sin enviar el token: `infra/revision-worker/herramientas/diagnostico-token.mjs`. El AUD y el nombre del equipo se sacan de la redirección de Access (`location`, parámetro `kid`), sin copiarlos a mano.
   - **Aplica a**: implementación | fundador.
 
+## [2026-12-02] Historia #523 — Estado jurídico de cada vía en `vias.json`
+
+- **Lección**: `site/datos/vias.json` del repo se generó con la cadena de las fixtures y fecha de descarga **2026-12-01**, no con la `RETRIEVED` (2026-11-26) de `test_historia_404`. Para regenerarlo sin cambiar nada más, se fija `test_historia_404.RETRIEVED = date(2026, 12, 1)` antes de construir `Ambito` en un directorio temporal bajo `data/`, y se comprueba que el fichero nuevo sin la clave nueva es igual al anterior antes de copiarlo.
+  - **Aplica a**: implementación (regenerar ficheros publicados con las fixtures).
+- **Lección**: la capa publicada `vias_pecuarias/<ine>.geojson` no lleva `codigo_via` en las propiedades: el `id` de la feature es el id de pieza. Para tocar en un test lo publicado de un tramo concreto, se calcula el id con `livestock_trail_piece_ids(layer.trails)`.
+  - **Aplica a**: implementación.
+- **Lección**: al añadir a una vía un bloque que repite su nombre (aquí `estado_juridico.via`), la barrera de dominio de ese bloque salta antes que la comprobación global `FORBIDDEN_RE` del sink ante un nombre con un término vetado; los tests que esperaban el mensaje global deben aceptar los dos (los dos impiden escribir), no relajar ninguna barrera.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: para que la lista blanca de un bloque de procedencia sea una comprobación real (y se pueda probar con `monkeypatch`), el bloque se construye con `**serializador(...)` y se compara con las claves cerradas; si se copian clave a clave, una clave de más desaparece en silencio y el test de «clave fuera de la lista» no puede fallar.
+  - **Aplica a**: implementación.
+- **Lección**: dos historias que añaden un dato por vía a `vias.json` a la vez (#522 y #523) chocan también en el comportamiento, no solo en el texto: el CA2 de #522 metía un `DS_TIPO` desconocido en Colmenar (que tiene `estado_juridico.json`) y esperaba publicar. Al fusionar `main` hay que pasar los tests de aceptación de la otra historia; la regla común que encaja con las tres (#469, #522, #523) es «un tipo desconocido solo falla donde hay dato curado que asociar».
+  - **Aplica a**: implementación | arquitecto (historias hermanas con la misma `Toca:`).
+
 ## [2026-12-02] Tubería — sin cuota de Claude no es un fallo del agente
 
 - **Lección**: el paso de fallo de Desarrollar trataba cualquier final malo como fallo del agente: contaba el intento, subía `talla:s` a `talla:m` y, al tercero, mandaba la historia al fundador. Sin cuota de Claude, el cron horario quemaba un intento por hora y ensuciaba la cola: tallas cambiadas sin motivo e historias en `necesita-fundador`. Antes de contar un fallo hay que mirar **por qué** terminó la ejecución (`causa_fallo_agente.py` sobre la transcripción) y separar los problemas del servicio de los del agente.
@@ -1705,3 +1718,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (historias de investigación de fuentes).
 - **Lección**: la sede del FEGA y la web de La Rioja no responden desde GitHub Actions (timeout y 403). Un documento leído solo en una copia de tercero no sube una licencia a `confirmado`, aunque su contenido sea favorable: se anota qué falta y se deja el borrador de consulta.
   - **Aplica a**: refinador | implementación.
+## [2026-12-02] Historia #540 — Geometrías curadas de los casos de validación
+
+- **Lección**: una opción nueva con un valor por defecto relativo a la raíz del repo (aquí `--geometrias curated/validacion/geometrias`) hace que los tests de otras historias que ejecutan el comando lean los ficheros reales el día que alguien los aporte. Los ayudantes de test pasan la opción apuntando a un directorio inexistente de `tmp_path`.
+  - **Aplica a**: implementación (opciones con ruta por defecto dentro del repo).
+- **Lección**: `ruff format src tests` reformatea decenas de ficheros ajenos a la historia; formatea solo los ficheros que tocas (`uv run ruff format <ficheros>`) y revisa `git status` antes del commit.
+  - **Aplica a**: implementación.
+## [2026-12-02] Historia #522 — Divulgación del tipo de vía en `vias.json`
+
+- **Lección**: `site/datos/vias.json` del repo lleva fecha de descarga 2026-12-01, y la cadena de las fixtures de #404 (`Ambito`) usa `RETRIEVED = 2026-11-26`. Si se regenera el fichero con la cadena tal cual, cambian las 79 fechas de los trozos y la procedencia, y no se puede afirmar «lo demás no cambia». Se regenera fijando `test_historia_404.RETRIEVED` a la fecha del fichero commiteado antes de construir `Ambito`. Después se comprueba que, quitando la clave nueva, `dump_compact`/`dump_provenance` dan los mismos bytes que en `main`. Las huellas sha256 de esos bytes quedan en el test de compatibilidad.
+  - **Aplica a**: implementación (regenerar ficheros publicados con una clave aditiva).
+- **Lección**: un `tipo` vacío no llega a `publicar-vias` de extremo a extremo, porque el lector de la capa publicada (#84) lo rechaza antes. El caso «tipo ausente» se prueba sobre la función de dominio. El de extremo a extremo usa un tipo desconocido y otro en minúsculas (`vereda`), que además demuestra que no se infiere el tipo.
+  - **Aplica a**: implementación | refinador (criterios de «tipo ausente» en datos publicados).

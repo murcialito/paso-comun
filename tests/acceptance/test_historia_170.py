@@ -783,7 +783,15 @@ def test_ca16_medir_sin_casos_en_colmenar_y_publicar_no_calculable(
     congelar(casos, generar.RUN_DATE, validation)
 
     def medir(entrada: Path, salida: Path) -> dict[str, Any]:
-        args = ["medir-candidatos", "--casos", str(casos), "--entrada", str(entrada)]
+        args = [
+            "medir-candidatos",
+            "--geometrias",
+            str(tmp_path / "sin-geometrias"),
+            "--casos",
+            str(casos),
+            "--entrada",
+            str(entrada),
+        ]
         assert _run([*args, "--salida", str(salida)]) == 0
         return _load(salida)
 

@@ -43,5 +43,65 @@ uv run pytest tests/validacion tests/acceptance/test_historia_51.py
 
 **Catálogos aprobados de otras zonas (historia #279, hija de #271).** El catálogo de caminos públicos de Cáceres (CC BY 4.0, IDE Cáceres; 278 features, 274 caminos) es un conjunto de **trazados**, no de cortes: ni el GeoJSON ni las fichas por camino traen pérdida de traza, cancela u obra de acceso, así que no es verdad conocida de cortes (ver `REGISTRY.md`, «Catálogo de caminos públicos de Cáceres y Extremadura»). Como mucho serviría de control de recall de la capa de trazados. No forma parte de ningún conjunto congelado ni se publica.
 
+## Geometrías curadas de casos sin línea (historia #540)
+
+Un caso sin `tramo_linea` queda `sin_geometria` y `medir-candidatos` no lo evalúa. Una persona
+puede aportar una línea **aproximada** sin tocar `casos.json` ni su congelación, en
+`curated/validacion/geometrias/<ine>.json` (entrada humana, bajo la guardia de `curated/**`; ningún
+agente la escribe ni la aprueba). La línea es una ayuda de medición, es aproximada, no se
+publica y **no es un dictamen** ni un deslinde.
+
+**Procedimiento de digitalización**
+
+1. Lee la descripción del tramo en la fuente pública que cita el caso (nota de prensa u otra).
+   Si la fuente es un boletín que solo da referencias catastrales, no describe el trazado y no
+   sirve: las referencias no entran en el sistema.
+2. Dibuja a mano, sobre la ortofoto PNOA como fondo, una polilínea abierta con los puntos en
+   EPSG:25830 (`[x, y]`, al menos 2 puntos, máximo 1.000 m en total, dentro del término del
+   municipio). Nunca un polígono de parcela.
+3. Digitaliza **solo los segmentos que la fuente sitúa con fiabilidad** (p. ej. los metros
+   finales de un camino, o el tramo dentro de una finca o un edificio). Lo que no se pueda
+   situar con fiabilidad queda `sin_geometria`: es una salida válida y no se fuerza.
+4. Cita la fuente de la descripción en `fuente_descripcion` (texto corto, sin nombres de
+   propietarios ni referencias catastrales).
+5. Aporta el fichero en una PR. Quien lo revisa pone su usuario de GitHub en `reviewed_by` y la
+   fecha con zona en `reviewed_at`; sin esos dos campos válidos la línea no se aplica.
+
+**Formato `geometrias_validacion@1`** (cerrado; cualquier clave de más, un `caso_id` inexistente
+o repetido, una línea inválida o un campo con forma de referencia catastral, DNI/NIF, correo o
+sociedad hace fallar el fichero entero, con campo y motivo, sin repetir el valor):
+
+```json
+{
+  "formato": "geometrias_validacion@1",
+  "municipio": "28013",
+  "geometrias": [
+    {
+      "caso_id": "<id del caso en casos.json>",
+      "linea": [[x1, y1], [x2, y2]],
+      "metodo": "digitalizada_sobre_ortofoto_pnoa",
+      "fuente_descripcion": "texto corto con la cita de la fuente",
+      "reviewed_by": "<usuario de GitHub>",
+      "reviewed_at": "2026-12-02T10:00:00+01:00",
+      "huella_caso": "<sha256 del caso>"
+    }
+  ]
+}
+```
+
+`huella_caso` es el SHA-256 del caso de `casos.json` en JSON canónico (claves ordenadas, sin
+espacios, UTF-8; `huella_caso` de `adapters/validation_cases/geometrias_curadas.py`). Si el caso
+cambia, la huella caduca: la geometría no se aplica, se avisa en stderr y hay que revisarla de
+nuevo. El fichero se llama `<ine>.json` y el caso debe ser de ese municipio.
+
+**Uso.** `medir-candidatos` y `calibrar-parcela-franja` leen `--geometrias`
+(`curated/validacion/geometrias` por defecto) y comprueban que cada punto cae dentro del término
+con el límite del IGN de la caché cruda (`--cache`; con `--sin-red` y límite ausente la
+geometría no se aplica y se avisa). Con alguna geometría aplicada, el informe sale
+`congelado: false` con el aviso «conjunto no congelado: incluye geometrías de curated/validacion
+aún no congeladas», y lleva `geometrias_casos` (casos con línea de `casos.json` y de
+`curated/validacion`, solo agregados). La versión congelada nueva que las incluya es otra historia
+de #539.
+
 Los mínimos del conjunto (6 casos, 2 de ellos en el ámbito; la meta de 10/5 se alcanzará con nuevas versiones congeladas) los comprueban las
 historias #52, #53 y #54, no este formato.

@@ -6,6 +6,7 @@ import time
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
+from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -189,13 +190,19 @@ from parcel_intel.adapters.trail_layers import (
 from parcel_intel.adapters.trail_layers.livestock_trail_pieces_reader import (
     GeoJsonLivestockTrailPiecesReader,
 )
-from parcel_intel.adapters.validation_cases.casos_json import parse_validation_cases
+from parcel_intel.adapters.validation_cases.casos_json import (
+    apply_curated_lines,
+    parse_validation_cases,
+)
 from parcel_intel.adapters.validation_cases.congelacion import (
     Congelado,
     ErrorCongelacion,
     calcular_huella,
     cargar_casos,
     versiones,
+)
+from parcel_intel.adapters.validation_cases.geometrias_curadas import (
+    cargar_geometrias_curadas,
 )
 from parcel_intel.adapters.width_signal_files import GeoJsonWidthSignalWriter
 from parcel_intel.application.annotate_historic_sheets import (
@@ -369,8 +376,10 @@ from parcel_intel.domain.legal_width import (
 from parcel_intel.domain.livestock_trail_route import (
     RouteBuildError,
     RouteConsistencyError,
+    RouteLegalStatusError,
     RouteLegalWidthError,
     RouteSet,
+    RouteTypeTextError,
 )
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
 from parcel_intel.domain.municipal_planning import MunicipalPlanningLayer
@@ -400,6 +409,7 @@ from parcel_intel.domain.published_layers import (
     is_area_layer,
 )
 from parcel_intel.domain.published_legal_width import PUBLISHED_WIDTH_OUTCOMES
+from parcel_intel.domain.published_type_text import TYPE_TEXT_CLASSES
 from parcel_intel.domain.renovation_sheet import accuracy_profile, other_crs
 from parcel_intel.domain.renovation_sheet_points import PointFitReport
 from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
@@ -2687,12 +2697,15 @@ def build_measurement_report(
     run_date: date,
     candidate_methods: list[str],
     total_cases: int,
+    geometry_counts: tuple[int, int] | None = None,
 ) -> dict[str, object]:
     """Informe agregado de `medir-candidatos` (historia #111). Solo ids públicos de caso
-    y agregados: ni ids de candidato, ni descripciones, ni referencias catastrales."""
+    y agregados: ni ids de candidato, ni descripciones, ni referencias catastrales. Con
+    geometrías de `curated/validacion` (historia #540) `geometrias_casos` = (casos con línea
+    de `casos.json`, casos con línea de `curated/validacion`), solo agregados."""
     reasons = Counter(item.reason for item in result.not_evaluable_cases)
     criterion = result.criterion
-    return {
+    report: dict[str, object] = {
         "etiqueta": label,
         "sha256": sha256,
         "congelado": frozen,
@@ -2734,6 +2747,12 @@ def build_measurement_report(
             "descartados": result.discarded_candidates,
         },
     }
+    if geometry_counts is not None:
+        report["geometrias_casos"] = {
+            "casos_json": geometry_counts[0],
+            "curated_validacion": geometry_counts[1],
+        }
+    return report
 
 
 def _percent(entry: object) -> str:
@@ -2741,38 +2760,97 @@ def _percent(entry: object) -> str:
     return "no calculable" if value is None else f"{value * 100:.1f} %"
 
 
+@dataclass(frozen=True)
+class LoadedValidationSet:
+    """Conjunto de validación cargado (historia #540): casos (con las líneas de `curated`
+    aplicadas), huella de `casos.json`, última versión congelada, si el conjunto está
+    congelado y el recuento de casos con línea por origen (`None` sin curated)."""
+
+    cases: list[ValidationCase]
+    sha256: str
+    current: Congelado | None
+    frozen: bool
+    geometry_counts: tuple[int, int] | None
+
+    @property
+    def label(self) -> str | None:
+        return self.current.etiqueta if self.frozen and self.current is not None else None
+
+    @property
+    def notice(self) -> str:
+        if self.geometry_counts is not None:
+            return CURATED_GEOMETRIES_NOTICE
+        return "conjunto no congelado: la huella no coincide con la vigente"
+
+
+CURATED_GEOMETRIES_NOTICE = (
+    "conjunto no congelado: incluye geometrías de curated/validacion aún no congeladas"
+)
+
+
 def _load_validation_set(
     casos_path: Path,
-) -> tuple[list[ValidationCase], str, Congelado | None, bool] | None:
+    geometrias: Path | None = None,
+    boundaries: MunicipalBoundaryPort | None = None,
+) -> LoadedValidationSet | None:
     """Casos, huella, última versión congelada y si la huella coincide (`medir-candidatos`
-    #111 y `calibrar-parcela-franja` #444). Avisa en stderr si no está congelado; con un
+    #111 y `calibrar-parcela-franja` #444). Con `geometrias` (historia #540) aplica en
+    memoria las líneas aprobadas y vigentes de `curated/validacion/geometrias`; con alguna
+    aplicada el conjunto deja de ser «congelado». Avisa en stderr (sin ids de caso); con un
     conjunto no válido imprime el error y devuelve `None`."""
     try:
         raw_cases = cargar_casos(casos_path)
         frozen_versions = versiones(casos_path.parent)
         cases = parse_validation_cases({"casos": raw_cases})
+        curated = (
+            cargar_geometrias_curadas(geometrias, raw_cases, boundaries)
+            if geometrias is not None
+            else None
+        )
     except (ErrorCongelacion, ValueError, OSError) as error:
         print(f"ERROR en el conjunto de validación: {error}", file=sys.stderr)
         return None
+    geometry_counts: tuple[int, int] | None = None
+    if curated is not None:
+        for warning in curated.warnings:
+            print(f"AVISO: geometrías curadas: {warning}", file=sys.stderr)
+        if curated.lines:
+            geometry_counts = (
+                sum(1 for case in cases if case.line is not None),
+                len(curated.lines),
+            )
+            cases = apply_curated_lines(cases, curated.lines)
     sha256 = calcular_huella(casos_path)
     current = frozen_versions[-1] if frozen_versions else None
-    frozen = current is not None and current.sha256 == sha256
+    frozen = current is not None and current.sha256 == sha256 and geometry_counts is None
     if not frozen:
-        reason = (
-            "no hay ningún CONGELADO*.md"
-            if current is None
-            else f"la huella no coincide con la de {current.etiqueta}"
-        )
+        if geometry_counts is not None:
+            reason = CURATED_GEOMETRIES_NOTICE.removeprefix("conjunto no congelado: ")
+        elif current is None:
+            reason = "no hay ningún CONGELADO*.md"
+        else:
+            reason = f"la huella no coincide con la de {current.etiqueta}"
         print(f"AVISO: conjunto no congelado: {reason}", file=sys.stderr)
-    return list(cases), sha256, current, frozen
+    return LoadedValidationSet(list(cases), sha256, current, frozen, geometry_counts)
+
+
+def _validation_boundaries(args: argparse.Namespace) -> MunicipalBoundaryPort:
+    """Límites del IGN desde la caché cruda para comprobar «dentro del término» (#540);
+    con `--sin-red`, solo la caché (un límite ausente = «no utilizable»)."""
+    fetcher = CachedRawFetcher(
+        ign_client.default_http_getter, args.cache, _today, offline=args.sin_red
+    )
+    return _OfflineBoundaries(
+        IgnAdministrativeUnitsAdapter(AMBITO_HITO_BBOX_ETRS89, fetcher=fetcher, today=_today)
+    )
 
 
 def _medir_candidatos(args: argparse.Namespace) -> int:
     """Composition root de `medir-candidatos` (historia #111). Sin red ni LLM."""
-    loaded = _load_validation_set(args.casos)
+    loaded = _load_validation_set(args.casos, args.geometrias, _validation_boundaries(args))
     if loaded is None:
         return 1
-    cases, sha256, current, frozen = loaded
+    cases = loaded.cases
 
     reader = GeoJsonCutCandidateReader(args.entrada)
     candidates: list[EvaluableCandidate] = []
@@ -2806,15 +2884,16 @@ def _medir_candidatos(args: argparse.Namespace) -> int:
 
     report_data = build_measurement_report(
         result,
-        label=current.etiqueta if frozen and current is not None else None,
-        sha256=sha256,
-        frozen=frozen,
+        label=loaded.label,
+        sha256=loaded.sha256,
+        frozen=loaded.frozen,
         run_date=_today(),
         candidate_methods=sorted(methods),
         total_cases=len(cases),
+        geometry_counts=loaded.geometry_counts,
     )
-    if not frozen:
-        report_data["aviso"] = "conjunto no congelado: la huella no coincide con la vigente"
+    if not loaded.frozen:
+        report_data["aviso"] = loaded.notice
     args.salida.parent.mkdir(parents=True, exist_ok=True)
     args.salida.write_text(
         json.dumps(report_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -2864,6 +2943,8 @@ def build_parcel_strip_measurement_report(
     frozen: bool,
     run_date: date,
     total_cases: int,
+    notice: str = "conjunto no congelado: la huella no coincide con la vigente",
+    geometry_counts: tuple[int, int] | None = None,
 ) -> dict[str, object]:
     """Informe de `calibrar-parcela-franja` (historia #444): el de `medir-candidatos`
     (mismo arnés, método propio) más la calibración. Solo agregados."""
@@ -2875,6 +2956,7 @@ def build_parcel_strip_measurement_report(
         run_date=run_date,
         candidate_methods=[measurement.method],
         total_cases=total_cases,
+        geometry_counts=geometry_counts,
     )
     report["umbrales"] = {
         "indicio": PARCEL_STRIP_THRESHOLD,
@@ -2894,7 +2976,7 @@ def build_parcel_strip_measurement_report(
         },
     }
     if not frozen:
-        report["aviso"] = "conjunto no congelado: la huella no coincide con la vigente"
+        report["aviso"] = notice
     return report
 
 
@@ -2906,10 +2988,10 @@ def _calibrar_parcela_franja(args: argparse.Namespace) -> int:
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
-    loaded = _load_validation_set(args.casos)
+    loaded = _load_validation_set(args.casos, args.geometrias, _validation_boundaries(args))
     if loaded is None:
         return 1
-    cases, sha256, current, frozen = loaded
+    cases = loaded.cases
     try:
         measurement = CalibrateParcelInStripUseCase(
             GeoJsonParcelStripCalibrationReader(args.entrada)
@@ -2939,11 +3021,13 @@ def _calibrar_parcela_franja(args: argparse.Namespace) -> int:
         return 1
     report_data = build_parcel_strip_measurement_report(
         measurement,
-        label=current.etiqueta if frozen and current is not None else None,
-        sha256=sha256,
-        frozen=frozen,
+        label=loaded.label,
+        sha256=loaded.sha256,
+        frozen=loaded.frozen,
         run_date=_today(),
         total_cases=len(cases),
+        notice=loaded.notice,
+        geometry_counts=loaded.geometry_counts,
     )
     args.salida.parent.mkdir(parents=True, exist_ok=True)
     args.salida.write_text(
@@ -3054,10 +3138,12 @@ def publish_livestock_trail_routes(
     ign_http_get: HttpGet = ign_client.default_http_getter,
     idem_http_get: HttpGet = livestock_client.default_http_getter,
     curated_dir: Path = Path("curated/vias_pecuarias"),
+    normative_dir: Path = Path("curated/normativa"),
 ) -> int:
     """Composition root de `publicar-vias` (historia #404, ADR 0083). Siempre los 7
     municipios y siempre sin red: la caché cruda se lee con `offline=True`, fijo. Desde #469
-    (ADR 0093) inyecta la anchura legal curada de `curated_dir`."""
+    (ADR 0093) inyecta la anchura legal curada de `curated_dir` y desde #522 (ADR 0100) el
+    catálogo normativo de `normative_dir` para la divulgación del tipo."""
     try:
         layers = build_municipal_layers(
             cache_dir, offline=True, ign_http_get=ign_http_get, idem_http_get=idem_http_get
@@ -3081,13 +3167,24 @@ def publish_livestock_trail_routes(
         published=PublishedTrailGeometrySource(published_dir),
         sink=JsonLivestockTrailRouteSink(output_dir),
         legal_widths=CuratedLegalWidthCatalog(curated_dir),
+        legal_statuses=AssociateLegalStatusesUseCase(
+            CuratedLegalStatusCatalog(curated_dir), CuratedLegalWidthCatalog(curated_dir)
+        ),
+        normative=CuratedNormativeCatalogFile(normative_dir),
     )
     try:
         routes, published = use_case.execute(layers)
-    except RouteLegalWidthError as error:
-        where = f"ERROR {error.municipality_code}" if error.municipality_code else "ERROR"
+    except RouteTypeTextError as error:
         print(
-            f"{where}: anchura legal: {error.reason}; no se ha publicado nada",
+            f"ERROR: divulgación del tipo: {error.reason}; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
+    except (RouteLegalWidthError, RouteLegalStatusError) as error:
+        where = f"ERROR {error.municipality_code}" if error.municipality_code else "ERROR"
+        what = "anchura legal" if isinstance(error, RouteLegalWidthError) else "estado jurídico"
+        print(
+            f"{where}: {what}: {error.reason}; no se ha publicado nada",
             file=sys.stderr,
         )
         return 1
@@ -3125,7 +3222,9 @@ def _route_summary(routes: RouteSet) -> list[str]:
         f"recorren varios municipios: {len(spanning)}",
         f"solo astillas: {sum(1 for r in routes.routes if not r.municipalities)}",
         _legal_width_summary(routes),
+        _type_text_summary(routes),
         "órdenes citadas: " + (", ".join(_cited_orders(routes)) or "ninguna"),
+        _route_legal_status_summary(routes),
     ]
     lines.extend(
         f"{r.route_id} «{r.name}»: {', '.join(r.municipalities)}"
@@ -3146,6 +3245,23 @@ def _legal_width_summary(routes: RouteSet) -> str:
     )
 
 
+def _route_legal_status_summary(routes: RouteSet) -> str:
+    counts = Counter(item.state for r in routes.routes for item in (r.legal_status or ()))
+    with_file = ", ".join(routes.municipalities_with_legal_status) or "ninguno"
+    return (
+        "estado jurídico: "
+        + " ".join(f"{state}={counts[state]}" for state in TRAIL_LEGAL_STATES)
+        + f" (municipios con fichero: {with_file})"
+    )
+
+
+def _type_text_summary(routes: RouteSet) -> str:
+    counts = Counter(r.type_text.text_class for r in routes.routes if r.type_text is not None)
+    return "divulgación del tipo: " + " ".join(
+        f"{text_class}={counts[text_class]}" for text_class in TYPE_TEXT_CLASSES
+    )
+
+
 def _cited_orders(routes: RouteSet) -> list[str]:
     return sorted(
         {
@@ -3159,7 +3275,11 @@ def _cited_orders(routes: RouteSet) -> list[str]:
 
 def _publicar_vias(args: argparse.Namespace) -> int:
     return publish_livestock_trail_routes(
-        args.cache, args.publicado, args.salida, curated_dir=args.curated_vias
+        args.cache,
+        args.publicado,
+        args.salida,
+        curated_dir=args.curated_vias,
+        normative_dir=args.curated_normativa,
     )
 
 
@@ -5250,6 +5370,23 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path("data/derived/validacion/medicion.json"),
         help="Informe agregado en JSON (fichero de datos, no se publica)",
     )
+    medir_parser.add_argument(
+        "--geometrias",
+        type=Path,
+        default=Path("curated/validacion/geometrias"),
+        help="Geometrías curadas de casos (#540): <ine>.json con línea aprobada y vigente",
+    )
+    medir_parser.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("data/raw"),
+        help="Caché cruda; el límite del IGN comprueba que la línea está dentro del término",
+    )
+    medir_parser.add_argument(
+        "--sin-red",
+        action="store_true",
+        help="Solo desde la caché; sin el límite, las geometrías curadas no se aplican",
+    )
     medir_parser.set_defaults(func=_medir_candidatos)
 
     calibrar_parser = subparsers.add_parser(
@@ -5284,6 +5421,23 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("data/derived/validacion/parcela_franja.json"),
         help="Informe agregado en JSON (interno; no se publica ni pisa medicion.json)",
+    )
+    calibrar_parser.add_argument(
+        "--geometrias",
+        type=Path,
+        default=Path("curated/validacion/geometrias"),
+        help="Geometrías curadas de casos (#540): <ine>.json con línea aprobada y vigente",
+    )
+    calibrar_parser.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("data/raw"),
+        help="Caché cruda; el límite del IGN comprueba que la línea está dentro del término",
+    )
+    calibrar_parser.add_argument(
+        "--sin-red",
+        action="store_true",
+        help="Solo desde la caché; sin el límite, las geometrías curadas no se aplican",
     )
     calibrar_parser.set_defaults(func=_calibrar_parcela_franja)
 
@@ -5349,6 +5503,12 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("curated/vias_pecuarias"),
         help="Directorio con la anchura legal curada (<ine>/anchuras.json; historia #469)",
+    )
+    vias_parser.add_argument(
+        "--curated-normativa",
+        type=Path,
+        default=Path("curated/normativa"),
+        help="Directorio del catálogo normativo (catalogo.json; divulgación del tipo, #522)",
     )
     vias_parser.set_defaults(func=_publicar_vias)
 
