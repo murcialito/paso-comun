@@ -160,7 +160,7 @@ def test_ca5_fichero_interno_por_municipio_y_el_lote_sigue_tras_un_fallo(
     data = json.loads((tmp_path / "salida" / "28043.geojson").read_text(encoding="utf-8"))
     assert data["crs"]["properties"]["name"].endswith("25830")
     assert [f["properties"]["resultado"] for f in data["features"]] == ["indicio", "sin_datos"]
-    assert data["properties"]["metodo"] == "estrechamiento_via_pecuaria@1"
+    assert data["properties"]["metodo"] == "estrechamiento_via_pecuaria@2"
     for key in ("procedencia_vias", "procedencia_catastro"):
         [entry] = data["properties"][key]
         assert {"fuente", "url", "fecha_descarga", "licencia"} <= set(entry)
