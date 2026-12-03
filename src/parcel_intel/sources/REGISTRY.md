@@ -1648,7 +1648,7 @@ Si se confirman 1 y 2, el uso que haría Paso Común (porcentaje por franja) cum
 #### Puerta de publicación de la capa `franjas` (historia #538, ADR 0104)
 
 - `publicar-franja` no lee el fichero de `ocupacion-franja` ni publica nada derivado de SIGPAC mientras `SIGPAC_REDISTRIBUTION_CONFIRMATION` (`domain/strip_signals.py`) sea `None` (hoy). Las revisiones aprobadas de esa señal en `curated/franjas/` solo se cuentan.
-- Encenderla es una PR del fundador que, a la vez: fija la constante con la fecha y la URL del comentario que confirma la licencia; anota en esta sección la línea `redistribucion: publicable` con esa URL (el test de CA4 de #538 lo exige); y cambia la marca `solo_uso_interno` que escriben #239/#241. Si la atribución de la confirmación difiere de la aprobada en #538 (`ATRIBUCION_SIGPAC`), cambia la huella de los textos y necesita otro visto bueno.
+- Encenderla es una PR del fundador que, a la vez: fija la constante con la fecha y la URL del comentario que confirma la licencia; anota en esta sección la marca de redistribución (clave `redistribucion` con el valor `publicable`, en una línea) y esa URL (el test de CA4 de #538 lo exige); y cambia la marca `solo_uso_interno` que escriben #239/#241. Si la atribución de la confirmación difiere de la aprobada en #538 (`ATRIBUCION_SIGPAC`), cambia la huella de los textos y necesita otro visto bueno.
 
 ---
 

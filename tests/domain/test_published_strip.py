@@ -82,7 +82,10 @@ def test_id_publico_solo_con_datos_publicos() -> None:
 
 
 def test_cita_con_la_fecha_mas_antigua() -> None:
-    provenance = (_provenance(28, Redistribution.INTERNAL_ONLY), _provenance(3, Redistribution.INTERNAL_ONLY))
+    provenance = (
+        _provenance(28, Redistribution.INTERNAL_ONLY),
+        _provenance(3, Redistribution.INTERNAL_ONLY),
+    )
     assert catastro_citation(provenance) == "Dirección General del Catastro, 03/11/2026"
     with pytest.raises(StripPublicationError):
         catastro_citation(())
@@ -90,7 +93,9 @@ def test_cita_con_la_fecha_mas_antigua() -> None:
 
 def test_marca_de_los_textos() -> None:
     assert strip_indicio_texts_approved()
-    other = TextValidation(date(2026, 12, 2), STRIP_INDICIO_TEXT_VALIDATION.validation_url, "0" * 64)
+    other = TextValidation(
+        date(2026, 12, 2), STRIP_INDICIO_TEXT_VALIDATION.validation_url, "0" * 64
+    )
     assert not strip_indicio_texts_approved(other)
     assert STRIP_INDICIO_TEXT_VALIDATION.text_hash == compute_strip_indicio_text_hash()
 
