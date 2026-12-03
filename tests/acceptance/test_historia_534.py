@@ -201,7 +201,7 @@ def test_ca2_la_huella_caduca_con_lo_que_vio_la_revisora(tmp_path: Path) -> None
         "confianza": dataclasses.replace(base, confidence="baja"),
         "nombre": dataclasses.replace(base, name="Otro nombre"),
         "tipo": dataclasses.replace(base, trail_type="Cordel"),
-        "método": dataclasses.replace(base, method="estrechamiento_via_pecuaria@2"),
+        "método": dataclasses.replace(base, method="estrechamiento_via_pecuaria@1"),
         "geometría": dataclasses.replace(base, geometry=moved),
     }
     for label, indicio in changed.items():
@@ -418,7 +418,7 @@ def test_ca6_fichero_de_estrechamiento_con_algo_ajeno(tmp_path: Path) -> None:
             "https://example.invalid/fuente", f"https://example.invalid/?parcela=9&{SENTINEL}=1"
         ),
         "otro municipio": width_text(DEFAULT_WIDTH, municipality="28001"),
-        "otro método": width_text(DEFAULT_WIDTH, method="estrechamiento_via_pecuaria@2"),
+        "otro método": width_text(DEFAULT_WIDTH, method="estrechamiento_via_pecuaria@1"),
     }
     for label, text in variants.items():
         world.write_width(text)

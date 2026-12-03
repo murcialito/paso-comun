@@ -110,7 +110,7 @@ def layer_text(pieces: dict[str, tuple[str, str, str, dict[str, Any]]] = PIECES)
 def width_text(
     results: dict[str, tuple[str, float | None, float | None]],
     municipality: str = INE,
-    method: str = "estrechamiento_via_pecuaria@1",
+    method: str = "estrechamiento_via_pecuaria@2",
 ) -> str:
     """`results`: pieza → (resultado, ratio, confianza numérica)."""
     features = []
