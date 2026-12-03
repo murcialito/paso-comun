@@ -1714,6 +1714,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (opciones con ruta por defecto dentro del repo).
 - **Lección**: `ruff format src tests` reformatea decenas de ficheros ajenos a la historia; formatea solo los ficheros que tocas (`uv run ruff format <ficheros>`) y revisa `git status` antes del commit.
   - **Aplica a**: implementación.
+
 ## [2026-12-02] Historia #522 — Divulgación del tipo de vía en `vias.json`
 
 - **Lección**: `site/datos/vias.json` del repo lleva fecha de descarga 2026-12-01, y la cadena de las fixtures de #404 (`Ambito`) usa `RETRIEVED = 2026-11-26`. Si se regenera el fichero con la cadena tal cual, cambian las 79 fechas de los trozos y la procedencia, y no se puede afirmar «lo demás no cambia». Se regenera fijando `test_historia_404.RETRIEVED` a la fecha del fichero commiteado antes de construir `Ambito`. Después se comprueba que, quitando la clave nueva, `dump_compact`/`dump_provenance` dan los mismos bytes que en `main`. Las huellas sha256 de esos bytes quedan en el test de compatibilidad.
