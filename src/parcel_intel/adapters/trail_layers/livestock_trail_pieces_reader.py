@@ -83,7 +83,7 @@ class GeoJsonLivestockTrailPiecesReader:
             properties = feature.get("properties") if isinstance(feature, dict) else None
             if not isinstance(properties, dict) or not set(properties) <= LAYER_PROPERTY_KEYS:
                 raise TrailLayerFormatError(
-                    SOURCE_KIND, path, "propiedad de pieza fuera de la lista blanca"
+                    SOURCE_KIND, path, "clave de una pieza fuera de la lista blanca"
                 )
 
     def get_pieces(self, municipality_code: str) -> tuple[LivestockTrailPiece, ...]:
