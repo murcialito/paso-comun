@@ -1743,3 +1743,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | refinador (cualquier uso de `NM_LONG` como longitud).
 - **Lección**: al cambiar qué umbrales o valores produce un método, se versiona (`@2`) y el lector rechaza el anterior pidiendo regenerar; las fixtures se ajustan (perímetro 2000 m para una franja de 1000 × 10) en vez de los tests.
   - **Aplica a**: implementación.
+
+## [2026-12-03] Historia #517 — Rescate del trabajo cuando caduca el token de la App
+
+- **Lección**: el token de `claude-code-action` (OIDC) caduca a la hora y el runner es efímero: una sesión de 94 min (casi todo en la batería completa) acabó con `HTTP 401` y la historia commiteada se perdió (#490). Una instrucción al agente («guarda pronto») no basta; hace falta una red de seguridad en el workflow: un paso `if: always()` tras el agente, con `github.token` (vale todo el job), que sube las ramas `claude/historia-<n>-*` y abre una PR en borrador. Limitaciones: lo empujado con `github.token` no dispara CI, y no puede empujar cambios en `.github/workflows/`.
+  - **Aplica a**: implementación de la tubería | desarrollador (tests acotados en el runner, terminar al primer 401).
+- **Lección**: los scripts de shell se prueban sin red con un remoto bare temporal (`REMOTE_URL`) y un `gh` simulado en el `PATH`; el entorno puede tener `safe.bareRepository=explicit`, así que sobre el bare se usa `--git-dir`. El token nunca se pasa por la config del repo ni se imprime: se filtra de cada mensaje.
+  - **Aplica a**: implementación (scripts de `.github/scripts/`).
