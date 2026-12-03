@@ -126,9 +126,7 @@ def test_ca3_cada_feature_lleva_id_estable_propiedades_y_procedencia_propia(
                 # Historia #84 (ADR 0036): la marca de redistribución viaja con el dato.
                 "redistribucion": "publicable",
             }
-            assert not any(
-                word in key for key in props for word in ("propiet", "titular", "owner")
-            )
+            assert not any(word in key for key in props for word in ("propiet", "titular", "owner"))
     # (La colisión de un mismo `trail_code` con varias piezas, que en los datos reales del
     # ámbito no ocurre, la cubre el test unitario sintético del escritor.)
 
@@ -272,8 +270,15 @@ def test_ca8_fallo_de_escritura_se_informa_sin_fichero_a_medias_y_sale_con_1(
     monkeypatch.setattr(
         sys,
         "argv",
-        ["prog", "vias-pecuarias-municipios", "--sin-red", "--cache", str(cache_dir),
-         "--salida", str(out_dir)],
+        [
+            "prog",
+            "vias-pecuarias-municipios",
+            "--sin-red",
+            "--cache",
+            str(cache_dir),
+            "--salida",
+            str(out_dir),
+        ],
     )
 
     with pytest.raises(SystemExit) as exit_info:
@@ -289,8 +294,15 @@ def test_ca8_fallo_de_escritura_se_informa_sin_fichero_a_medias_y_sale_con_1(
     monkeypatch.setattr(
         sys,
         "argv",
-        ["prog", "vias-pecuarias-municipios", "--sin-red", "--cache", str(tmp_path / "vacia"),
-         "--salida", str(out_dir)],
+        [
+            "prog",
+            "vias-pecuarias-municipios",
+            "--sin-red",
+            "--cache",
+            str(tmp_path / "vacia"),
+            "--salida",
+            str(out_dir),
+        ],
     )
     with pytest.raises(SystemExit) as exit_info:
         cli.main()

@@ -1685,6 +1685,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un Worker que falla cerrado y no registra nada necesita un diagnóstico local que repita su verificación sin enviar el token: `infra/revision-worker/herramientas/diagnostico-token.mjs`. El AUD y el nombre del equipo se sacan de la redirección de Access (`location`, parámetro `kid`), sin copiarlos a mano.
   - **Aplica a**: implementación | fundador.
 
+## [2026-12-02] Historia #534 — Revisión humana de los indicios de franja
+
+- **Lección**: al extraer una tabla común de una entidad con tests que fijan sus errores (aquí `ReviewerRoster` lanza `InvalidCandidateReviewError`), no muevas la entidad: mueve solo la lógica y recibe lo que necesita por un `Protocol` (`double_required()`). Así los tests antiguos pasan sin tocar sus aserciones y el módulo nuevo no depende del error del viejo. El envoltorio antepone el id al motivo (`ReviewResolutionError`) y los mensajes salen idénticos byte a byte.
+  - **Aplica a**: implementación | arquitecto (diseños que dicen «se mueve X»).
+- **Lección**: en un test que parchea el texto de un JSON escrito con `json.dumps`, las tildes salen como `é`: un `str.replace("sintética", …)` no encuentra nada y el test pasa por la razón equivocada. Sustituye texto ASCII (una URL, un código) o carga el JSON, cámbialo y vuelve a serializarlo.
+  - **Aplica a**: implementación.
 ## [2026-12-02] Historia #523 — Estado jurídico de cada vía en `vias.json`
 
 - **Lección**: `site/datos/vias.json` del repo se generó con la cadena de las fixtures y fecha de descarga **2026-12-01**, no con la `RETRIEVED` (2026-11-26) de `test_historia_404`. Para regenerarlo sin cambiar nada más, se fija `test_historia_404.RETRIEVED = date(2026, 12, 1)` antes de construir `Ambito` en un directorio temporal bajo `data/`, y se comprueba que el fichero nuevo sin la clave nueva es igual al anterior antes de copiarlo.

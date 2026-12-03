@@ -85,9 +85,7 @@ def _feature(piece: ClippedLivestockTrail, identifier: str) -> dict[str, object]
 
 
 def layer_to_geojson_text(layer: MunicipalLivestockTrailLayer) -> str:
-    layer_provenance = (
-        layer.trails[0].provenance if layer.trails else layer.municipality.provenance
-    )
+    layer_provenance = layer.trails[0].provenance if layer.trails else layer.municipality.provenance
     collection: dict[str, object] = {
         "type": "FeatureCollection",
         "crs": CRS,

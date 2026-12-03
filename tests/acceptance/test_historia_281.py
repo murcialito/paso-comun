@@ -124,11 +124,7 @@ def test_ca4_tablas_de_vias_por_orden() -> None:
     una fila por vía: nombre, clase, anchura tal como figura en la orden, tramo o descripción y
     la frase de deslinde marcando qué vías afecta. Chinchón recoge sus 10 vías."""
     chinchon = _subseccion("#### Chinchón")
-    filas = [
-        _celdas(linea)
-        for linea in chinchon.splitlines()
-        if re.match(r"\| \d+ \|", linea)
-    ]
+    filas = [_celdas(linea) for linea in chinchon.splitlines() if re.match(r"\| \d+ \|", linea)]
     assert len(filas) == 10
     assert [fila[0] for fila in filas] == [str(n) for n in range(1, 11)]
     esperadas = {

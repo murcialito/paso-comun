@@ -114,9 +114,7 @@ def test_corroboracion_de_catastro_sin_parcela_no_camino_no_da_ficha() -> None:
 
 def test_corroboracion_sin_procedencia_de_catastro_no_bloquea() -> None:
     base = candidate(with_signal=False)
-    other = dataclasses.replace(
-        base, signals=(SignalSupport(_ZONING, 0.6, 0.0, ()), *base.signals)
-    )
+    other = dataclasses.replace(base, signals=(SignalSupport(_ZONING, 0.6, 0.0, ()), *base.signals))
     assert build_candidate_card(other).text == build_candidate_card(base).text
 
 

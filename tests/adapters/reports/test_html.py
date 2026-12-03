@@ -445,8 +445,7 @@ def _overlap_finding_sin_magnitud() -> Finding:
         citation=Provision(
             norm=Norm(
                 title=(
-                    "Ley 42/2007, de 13 de diciembre, del Patrimonio Natural "
-                    "y de la Biodiversidad"
+                    "Ley 42/2007, de 13 de diciembre, del Patrimonio Natural y de la Biodiversidad"
                 ),
                 url="https://www.boe.es/buscar/act.php?id=BOE-A-2007-21490",
             ),
