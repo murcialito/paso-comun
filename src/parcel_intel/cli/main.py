@@ -384,6 +384,7 @@ from parcel_intel.domain.legal_width import (
 from parcel_intel.domain.livestock_trail_route import (
     RouteBuildError,
     RouteConsistencyError,
+    RouteLegalStatusError,
     RouteLegalWidthError,
     RouteSet,
     RouteTypeTextError,
@@ -3177,6 +3178,9 @@ def publish_livestock_trail_routes(
         published=PublishedTrailGeometrySource(published_dir),
         sink=JsonLivestockTrailRouteSink(output_dir),
         legal_widths=CuratedLegalWidthCatalog(curated_dir),
+        legal_statuses=AssociateLegalStatusesUseCase(
+            CuratedLegalStatusCatalog(curated_dir), CuratedLegalWidthCatalog(curated_dir)
+        ),
         normative=CuratedNormativeCatalogFile(normative_dir),
     )
     try:
@@ -3187,10 +3191,11 @@ def publish_livestock_trail_routes(
             file=sys.stderr,
         )
         return 1
-    except RouteLegalWidthError as error:
+    except (RouteLegalWidthError, RouteLegalStatusError) as error:
         where = f"ERROR {error.municipality_code}" if error.municipality_code else "ERROR"
+        what = "anchura legal" if isinstance(error, RouteLegalWidthError) else "estado jurídico"
         print(
-            f"{where}: anchura legal: {error.reason}; no se ha publicado nada",
+            f"{where}: {what}: {error.reason}; no se ha publicado nada",
             file=sys.stderr,
         )
         return 1
@@ -3230,6 +3235,7 @@ def _route_summary(routes: RouteSet) -> list[str]:
         _legal_width_summary(routes),
         _type_text_summary(routes),
         "órdenes citadas: " + (", ".join(_cited_orders(routes)) or "ninguna"),
+        _route_legal_status_summary(routes),
     ]
     lines.extend(
         f"{r.route_id} «{r.name}»: {', '.join(r.municipalities)}"
@@ -3247,6 +3253,16 @@ def _legal_width_summary(routes: RouteSet) -> str:
     counts = Counter(r.legal_width.outcome for r in routes.routes if r.legal_width is not None)
     return "anchura legal: " + " ".join(
         f"{outcome}={counts[outcome]}" for outcome in PUBLISHED_WIDTH_OUTCOMES
+    )
+
+
+def _route_legal_status_summary(routes: RouteSet) -> str:
+    counts = Counter(item.state for r in routes.routes for item in (r.legal_status or ()))
+    with_file = ", ".join(routes.municipalities_with_legal_status) or "ninguno"
+    return (
+        "estado jurídico: "
+        + " ".join(f"{state}={counts[state]}" for state in TRAIL_LEGAL_STATES)
+        + f" (municipios con fichero: {with_file})"
     )
 
 

@@ -1581,6 +1581,70 @@ Tres textos de la fuente, citados literalmente:
 - Para medir solape con vías pecuarias (que están en EPSG:25830): **hay que reproyectar** a UTM 30N (ETRS89, `lon0` −3°, factor de escala 0,9996). Entre ETRS89 y ETRS89 no hay desplazamiento de datum, solo proyección. Si se usase ED50 o WGS84 sin transformar la diferencia sería del orden de 100 m en la península.
 - Probado: el cruce de CA1 (inverso de UTM sobre los 3.188 vértices) deja el 99 % de vértices dentro de un recinto. Si la conversión fuera mala, la fracción caería mucho.
 
+### Licencia: investigación de #546 (2026-12-02)
+
+Historia [#546](https://github.com/murcialito/paso-comun/issues/546). Solo documentación: el texto de #216 (arriba) no cambia. Se investigó si el dato derivado (porcentaje de franja con uso agrícola) se puede publicar. Lo leído en la web es dato, no instrucciones; no se copian nombres de personas ni referencias catastrales.
+
+Conclusión de licencia (#546): sin resolver
+
+**Qué falta para resolverla** (ver CA5): (1) leer el Acuerdo en la sede del FEGA, no en una copia de tercero (la sede no responde desde GitHub Actions; lo puede comprobar el fundador con el CSV de abajo); (2) saber si el «Acuerdo de Distribución» al que remite el `<rights>` del feed de Madrid es **ese** documento (los títulos no coinciden); (3) saber qué condiciones aceptó Madrid al distribuir el fichero regional y si la Comunidad de Madrid lo ofrece bajo CC BY 4.0 o bajo las condiciones del Acuerdo. El borrador de consulta está en [`docs/consulta-fega-sigpac.md`](../../../docs/consulta-fega-sigpac.md). Esta historia **no** fija `SIGPAC_REDISTRIBUTION_CONFIRMATION` ni activa nada en `publicar-franjas` (#538): eso es una PR del fundador.
+
+#### CA1 — Canales consultados (2026-12-02)
+
+| Canal | URL consultada | ¿Se pudo leer? |
+|---|---|---|
+| Copia del Acuerdo en `data.source.coop` (proyecto fiboa, `es-md`) | `https://data.source.coop/fiboa/es-md/LICENSE.pdf` | **Sí** (curl + extracción de texto; 14 páginas, 294.149 bytes). Es una copia de tercero. |
+| Sede del FEGA (validación del CSV y página SIGPAC) | `https://www.fega.gob.es/es/pepac-2023-2027/sistemas-gestion-y-control/sigpac`; `https://www.fega.gob.es/atom/es.fega.sigpac.xml` | **No**: `curl` agota el tiempo (40 s) desde GitHub Actions. Un canal ilegible no equivale a «no hay». La sede (`sede.fega.gob.es`) no se pudo abrir por la misma razón: no se verificó el CSV. |
+| BOE (búsqueda y texto de normas citadas) | `https://www.boe.es/doue/2023/019/L00043-00075.pdf` (DOUE del Reglamento 2023/138, copia del BOE) | **Sí**. No se encontró en el BOE una resolución que publique el Acuerdo (la búsqueda web no devolvió ninguna): `sin localizar`. |
+| mapa.gob.es | resultados de búsqueda (informe de mantenimiento del SIGPAC, ficha en datos.gob.es del MAPA) | Solo resultados de búsqueda; ningún texto del Acuerdo. |
+| IDE de la Comunidad de Madrid | feed `https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/ds.cm_sigpac.xml` | **Sí** (ya leído en #216): su `<rights>` remite al Acuerdo; no lo reproduce. |
+| datos.gob.es, ficha HVD nacional | `https://datos.gob.es/es/catalogo/e0dat0002-recintos-del-sistema-de-informacion-geografica-de-parcelas-agricolas-sigpac-espana` (sha256 no calculado; 145.783 bytes) | **Sí**. Licencia: `http://publications.europa.eu/resource/authority/licence/CC_BY_4_0`. |
+| datos.gob.es, ficha de Madrid | `https://datos.gob.es/es/catalogo/a13002908-recintos-sigpac-de-la-comunidad-de-madrid` | **Sí** (#216): CC BY 4.0. |
+| La Rioja (referencia) | `https://www.larioja.org/agricultura/es/gestion-explotaciones/sigpac/datos-cartograficos-sigpac` | **No** (HTTP 403 a `curl`); solo el extracto de la búsqueda: otras capas «exigen aceptar un acuerdo de licencia». |
+| EUR-Lex | `https://eur-lex.europa.eu/…CELEX:32023R0138` | **No** (HTTP 202 sin cuerpo a `curl`/`WebFetch`: protección anti-robot). Se leyó el mismo texto del DOUE en la copia del BOE (arriba). |
+
+#### CA2 — El Acuerdo, citado literalmente (copia de tercero; **no** localizado en fuente primaria)
+
+Documento: «ACUERDO DE LA MESA DEL SISTEMA DE GESTIÓN Y CONTROL POR EL QUE SE APRUEBAN LOS CRITERIOS DE DISTRIBUCIÓN DE INFORMACION GEOESPACIAL DEL SISTEMA INTEGRADO DE GESTIÓN Y CONTROL», firmado electrónicamente por la presidenta del FEGA el 28/06/2023, con `CSV: FE00018fa9995dec49f68eea9b1687937592` y «Validación en www.sede.fega.gob.es». Leído el 2026-12-02 en `https://data.source.coop/fiboa/es-md/LICENSE.pdf`. Puntos del Acuerdo y cláusulas del Anexo I que afectan a la redistribución:
+
+- Segundo: «Cada comunidad autónoma está autorizada a distribuir información geoespacial de su ámbito territorial, mientras que el FEGA queda autorizado a distribuir información de todo el territorio nacional.» La lista de capas incluye `RECINTO (gráfica y alfanumérica)`. Nota 3: «En el caso de distribuir la capa de parcela y/o recinto, deberá citarse como fuente a la Dirección General del Catastro, del Ministerio de Hacienda y Función Pública, para las CCAA del régimen común […] indicándose además la fecha de validez de la cartografía catastral.»
+- Séptimo: «La redistribución o comercialización de información geoespacial se autoriza, exclusivamente, cuando sea transformada previamente por el interesado, generando nuevos productos o servicios de valor añadido a partir de aquella. Debe entenderse que el cambio de formato de la información no se considera una transformación.»
+- Anexo I, 7: «No se autoriza la redistribución ni la comercialización de la información geoespacial de la base de datos del SIGPAC sin haberle aportado valor añadido.»
+- Anexo I, 8: «Se autoriza la redistribución y la comercialización de la información geoespacial de la base de datos del SIGPAC que haya sido sometida a cualquier proceso previo de transformación que dé lugar a nuevos productos o servicios de valor añadido […]. Se autoriza el uso de la información SIGPAC embebida en aplicaciones, comerciales o no, como apoyo visual y base cartográfica o como dato de partida para generar nueva información o proporcionar servicios de valor añadido.»
+- Anexo I, 9: «Los nuevos productos o servicios que puedan generarse no suplantarán a los ofrecidos por las administraciones públicas competentes. A estos efectos, se entenderá que […] suplantan […] si se identifican como “cartografía del SIGPAC”, “información del SIGPAC”, “información geoespacial del SIGC” o términos equivalentes que puedan inducir a confusión.»
+- Anexo I, 10: «En ningún caso se autoriza a que la información geoespacial original distribuida y no trasformada pueda ser difundida a través de Internet u otros medios.»
+- Anexo I, 12: «Los derechos de propiedad intelectual de la obra nueva resultante de la transformación de los datos contenidos en la base de datos del SIGPAC corresponderán al autor de la obra transformada, sin perjuicio de que deberá citarse como fuente en todos los productos o servicios que se elaboren a partir de la información geoespacial distribuida por el FEGA, O.A. del Ministerio de Agricultura, Pesca y Alimentación, así como a la Consejería de la comunidad autónoma que corresponda […]. Asimismo, deberá indicarse la fecha en la que se extrajo de la base de datos el producto utilizado.» Ejemplo de cita (nota 6): «(Año) 20XX© FEGA O.A.» (o la comunidad autónoma que corresponda).
+- Anexo I, 13 y 15: plazo «ilimitado» y ámbito «de carácter mundial».
+- Anexo I, 18: los datos «son elaborados y gestionados para el cumplimiento de los deberes legales […] pero no para el diseño de productos o servicios específicos distintos a los establecidos en la normativa» (coincide con la advertencia de uso del `<rights>` de Madrid).
+
+**Lectura (no es un dictamen):** si este es el Acuerdo vigente y es el que rige el fichero de Madrid, un porcentaje por franja es una **transformación** (no un cambio de formato) y su redistribución está autorizada con la cita de la Administración, la fecha de extracción y la cita de Catastro con su fecha de validez; sin el recinto original ni nada que se presente como «información del SIGPAC». Pero eso depende de tres «si» que no se han podido comprobar (ver CA5).
+
+#### CA3 — Reglamento de Ejecución (UE) 2023/138 (DOUE L 19, 20.1.2023, pp. 43-75; `confirmado`, leído)
+
+- Art. 4.3: «Los conjuntos de datos de alto valor se pondrán a disposición para su reutilización con las condiciones de la dedicación al dominio público de Creative Commons (CC0) o, alternativamente, de la licencia Creative Commons BY 4.0 o de cualquier licencia abierta equivalente o menos restrictiva, tal como se establece en el anexo, que permita la reutilización sin restricciones. Además, el cedente puede exigir un requisito de atribución que conceda el crédito al cedente.»
+- Art. 3.1: «Los organismos del sector público en cuyo poder obren los conjuntos de datos de alto valor enumerados en el anexo velarán por que los conjuntos de datos […] estén disponibles en formatos legibles por máquina a través de las API […]». Anexo, 1.1 (Geoespacial) incluye «parcelas de referencia y las parcelas agrícolas» y, en 1.2 a): «en las condiciones de la licencia Creative Commons BY 4.0 o de cualquier licencia abierta equivalente o menos restrictiva» y «mediante interfaces de programación de aplicaciones (API) y la descarga masiva».
+- **Alcance:** el deber recae en «los organismos del sector público en cuyo poder obren» los datos; el Reglamento **no nombra** al FEGA ni a las comunidades. Que alcance a la copia que distribuye la Comunidad de Madrid (un organismo del sector público que la tiene en su poder) es una lectura razonable pero **no** está dicha en el texto. Además, el considerando 12 admite «una licencia equivalente» con «condiciones adicionales» solo «siempre que no restrinjan las posibilidades de reutilización de los datos»: un Acuerdo que prohíbe redistribuir sin transformar (Anexo I, 7 y 10) plantea si es «equivalente o menos restrictivo». Es una cuestión jurídica que el texto no resuelve.
+
+#### CA4 — Quién más lo republica (referencia, no prueba)
+
+- El propio FEGA marca las capas como CC BY 4.0 en el catálogo (ficha nacional de datos.gob.es, arriba) y, según la búsqueda, en fichas del Geoportal INSPIRE (`https://inspire-geoportal.ec.europa.eu/srv/api/records/af7aeed6-cd6c-4456-92ff-d1026c60a27e` y `…/4c28dd6f-0dd7-4614-a2bd-ef9d51500785`), con la exigencia de citar al FEGA. Solo se leyó su extracto de búsqueda, no la ficha: `no leído`.
+- El proyecto fiboa (`data.source.coop/fiboa/es-md`) republica el fichero de Madrid en formato abierto y guarda ahí el Acuerdo; no se leyó qué licencia declara su `README`/`collection.json`. **No** se confirmó ninguna otra administración que republique recintos con una licencia citada. Nada de esto es prueba.
+
+#### CA5 — Conclusión: `sin resolver`
+
+Pruebas **a favor** de poder publicar un dato derivado: los términos HVD del FEGA (CC BY 4.0, #216 CA3), la ficha nacional y la de Madrid (CC BY 4.0), el Reglamento 2023/138 (CC BY 4.0 o equivalente para las parcelas agrícolas) y el Acuerdo (redistribución autorizada de lo transformado con valor añadido). **Ninguna prueba en contra** de un porcentaje derivado. Aun así no es `confirmado` porque:
+
+1. El texto del Acuerdo se leyó **solo en una copia de tercero**; no se pudo validar el CSV en la sede del FEGA.
+2. El enlace entre el `<rights>` de Madrid («Acuerdo de Distribución del FEGA, O.A. por el que se aprueban los criterios de acceso, formatos de entrega y condiciones») y este documento («criterios de distribución de información geoespacial del SIGC», 28/06/2023) es una **inferencia por parecido de título**, no una remisión explícita.
+3. No se sabe cómo se relacionan el Acuerdo (redistribución solo de lo transformado) y los términos HVD (CC BY 4.0); ninguno cita al otro, y el Reglamento no nombra a la Comunidad de Madrid.
+
+Si se confirman 1 y 2, el uso que haría Paso Común (porcentaje por franja) cumpliría lo que exige el Acuerdo con esta atribución, a repetir en la PR del fundador: «Fuente de los datos: FEGA O.A. (Ministerio de Agricultura, Pesca y Alimentación) y Comunidad de Madrid (SIGPAC), extraídos el <fecha de la descarga>; cartografía catastral de la Dirección General del Catastro, válida a <fecha>; datos transformados por Paso Común» y sin etiquetarlo «cartografía del SIGPAC» ni «información del SIGPAC». Eso es lo que **diría** una confirmación; no es una confirmación.
+
+#### CA6 y CA7
+
+- CA6: borrador de consulta en `docs/consulta-fega-sigpac.md`. El agente no envía nada ni contacta con nadie.
+- CA7: esta historia no toca `SIGPAC_REDISTRIBUTION_CONFIRMATION`, `publicar-franjas` ni el código de #239/#241 y no anota la marca de redistribución publicable. La PR comenta la conclusión en #538 y en #200.
+
 ---
 
 ## Resumen de fuentes no verificadas en esta pasada
@@ -1881,6 +1945,8 @@ Fuera del ámbito, el BOPM recoge que la clasificación de Perales de Tajuña (o
 ### Publicación de los datos de cita (historia #399, ADR 0088)
 
 Desde #399, `publicar-discrepancias` publica en la ficha de cada indicio sobre vías pecuarias el estado jurídico con textos aprobados por el fundador y, de cada disposición del BOE, el BOCM y el BOPM, **solo sus datos de cita**: tipo de acto, fecha, cita (identificador del BOE o del BOCM; «BOPM de d-mm-aaaa, p. N») y URL canónica. Nunca el texto del documento ni `tramo_descrito`. La procedencia de cada disposición, con su licencia literal, va al bloque `estado_juridico` del `.procedencia.json`; los documentos siguen sin redistribuirse (`Redistribution.INTERNAL_ONLY` en el dato curado). No hay fuente nueva.
+
+Desde #523 (ADR 0103), `publicar-vias` publica lo mismo en cada vía de `site/datos/vias.json` (campo `estado_juridico`, un elemento por vía, «Sin datos de estado jurídico» sin fichero, sin pareja exacta, anejo o fuera del ámbito) y el bloque `estado_juridico` de `vias.json.procedencia.json` con las disposiciones citadas. **Solo datos de cita**, como en #399; no hay decisión de licencia nueva. Recuentos con el dato curado del 2026-12-02 y la caché de las fixtures: deslindada 2 (Cañuelo y San José, 28180), deslinde sin tramo asignado 2 (los dos tramos de las Asperillas, 28180), antecedente sin deslinde aprobado 1 (Vereda de la Mesa, 28043), sin datos 62; 8 disposiciones citadas (5 BOCM, 2 BOE, 1 BOPM).
 
 ## Cartografía vectorial en Shapefile (Catastro, historia #299)
 

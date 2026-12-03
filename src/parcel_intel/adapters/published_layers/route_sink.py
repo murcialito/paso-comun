@@ -10,6 +10,11 @@ la cita de su orden) y la procedencia, el bloque `anchura_legal` con las órdene
 barrera: listas blancas cerradas de la anchura, de cada valor y de cada cita, y ningún texto
 con titularidad, referencias, localizadores, palabras vetadas ni la fórmula excluida.
 
+Desde #523 (ADR 0103) cada vía lleva `estado_juridico` (la lista de ADR 0088 §1, siempre un
+elemento) y la procedencia, el bloque `estado_juridico` con las disposiciones citadas. Última
+barrera: `check_published_legal_status` por elemento, listas blancas del elemento, del acto y
+del bloque, y la misma comprobación de texto público que la anchura.
+
 Desde #522 (ADR 0100) cada vía lleva `divulgacion_tipo` ({tipo, texto, fuente}) y la
 procedencia, el bloque `divulgacion_tipo` (método, marca de los textos y la cita del art. 4
 completa). Última barrera: listas blancas cerradas, texto igual al aprobado de su clase, clase
@@ -25,6 +30,13 @@ from urllib.parse import urlsplit, urlunsplit
 
 from parcel_intel.adapters.published_layers.geojson_sink import dump_compact, dump_provenance
 from parcel_intel.adapters.published_layers.index import PROVENANCE_SUFFIX, PublishedLayerError
+from parcel_intel.adapters.published_layers.legal_status import (
+    ACT_KEYS,
+    ITEM_KEYS,
+    SIDECAR_DISPOSITION_KEYS,
+    legal_status_document,
+    legal_status_sidecar,
+)
 from parcel_intel.domain.livestock_trail import (
     LIVESTOCK_TRAIL_CHARACTER,
     LIVESTOCK_TRAIL_LICENSE,
@@ -38,6 +50,11 @@ from parcel_intel.domain.livestock_trail_route import (
 )
 from parcel_intel.domain.normative_citation import NormativeCitation, citation_payload
 from parcel_intel.domain.provenance import Provenance, Redistribution
+from parcel_intel.domain.published_legal_status import (
+    ROUTE_LEGAL_STATUS_METHOD,
+    LegalStatusNotPublishableError,
+    check_published_legal_status,
+)
 from parcel_intel.domain.published_legal_width import (
     PUBLISHED_LEGAL_WIDTH_METHOD,
     PUBLISHED_LEGAL_WIDTH_TEXT_VALIDATION,
@@ -75,6 +92,7 @@ ROUTE_KEYS = frozenset(
         "municipios",
         "trozos",
         "anchura_legal",
+        "estado_juridico",
         "divulgacion_tipo",
     }
 )
@@ -97,6 +115,11 @@ ORDER_CITATION_KEYS = frozenset(
     }
 )
 LEGAL_WIDTH_SIDECAR_KEYS = frozenset({"metodo", "textos", "municipios_con_orden", "ordenes"})
+LEGAL_STATUS_SIDECAR_KEYS = frozenset(
+    {"metodo", "textos", "uso", "municipios_con_fichero", "disposiciones"}
+)
+LEGAL_WIDTH_LABEL = "anchura legal"
+LEGAL_STATUS_LABEL = "estado jurídico"
 PIECE_KEYS = frozenset({"municipio", "id", "area_m2", "parte_del_tramo", "astilla", "procedencia"})
 PIECE_PROVENANCE_KEYS = frozenset({"fuente", "url", "fecha_descarga", "licencia"})
 FORBIDDEN_RE = re.compile(r"catastr|titular|propietari|refcat|referencia_catastral", re.IGNORECASE)
@@ -209,8 +232,23 @@ def _route(route: LivestockTrailRoute) -> dict[str, object]:
         "municipios": list(route.municipalities),
         "trozos": [_piece(piece) for piece in route.pieces],
         "anchura_legal": _legal_width(route),
+        "estado_juridico": _legal_status(route),
         "divulgacion_tipo": _type_text(route),
     }
+
+
+def _legal_status(route: LivestockTrailRoute) -> list[dict[str, object]]:
+    items = route.legal_status
+    if not items:
+        raise PublishedLayerError(f"vía {route.route_id}: sin estado jurídico")
+    for item in items:
+        try:
+            check_published_legal_status(item)
+        except LegalStatusNotPublishableError as error:
+            raise PublishedLayerError(
+                f"vía {route.route_id}: {LEGAL_STATUS_LABEL}: {error.reason}"
+            ) from error
+    return legal_status_document(items)
 
 
 def _base_url(url: str) -> str:
@@ -236,10 +274,28 @@ def _check_keys(document: dict[str, object], routes: RouteSet) -> None:
                     f"vía {via['id']}: claves de un trozo fuera de la lista blanca"
                 )
         _check_legal_width(via["id"], via["anchura_legal"])
+        _check_legal_status(via["id"], via["estado_juridico"])
     by_id = {route.route_id: route for route in routes.routes}
     source = _expected_type_source(routes)
     for via in vias:
         _check_type_text(via["id"], via["divulgacion_tipo"], by_id[via["id"]].trail_type, source)
+
+
+def _check_legal_status(route_id: str, items: list[dict[str, object]]) -> None:
+    """Listas blancas de cada elemento y de cada acto del estado jurídico, y última barrera del
+    texto. Los mensajes nombran la vía y la clave, nunca el valor."""
+    where = f"vía {route_id}: {LEGAL_STATUS_LABEL}"
+    if not items:
+        raise PublishedLayerError(f"{where}: sin elementos")
+    for item in items:
+        if set(item) != set(ITEM_KEYS):
+            raise PublishedLayerError(f"{where}: claves de un elemento fuera de la lista blanca")
+        acts = item["actos"]
+        assert isinstance(acts, list)
+        for act in acts:
+            if set(act) != set(ACT_KEYS):
+                raise PublishedLayerError(f"{where}: claves de un acto fuera de la lista blanca")
+    _check_public_text(f"vía {route_id}", dump_compact(items), LEGAL_STATUS_LABEL)
 
 
 def _type_citation(routes: RouteSet) -> NormativeCitation:
@@ -292,16 +348,17 @@ def _check_legal_width(route_id: str, block: dict[str, object]) -> None:
             raise PublishedLayerError(
                 f"vía {route_id}: claves de una orden fuera de la lista blanca"
             )
-    _check_public_text(f"vía {route_id}", dump_compact(block))
+    _check_public_text(f"vía {route_id}", dump_compact(block), LEGAL_WIDTH_LABEL)
 
 
-def _check_public_text(where: str, text: str) -> None:
+def _check_public_text(where: str, text: str, label: str) -> None:
     problem = public_text_problem(text)
     if problem is not None:
-        # «texto con …» → «anchura legal con …» (mensajes de #469, CA11, sin cambios).
-        raise PublishedLayerError(f"{where}: anchura legal {problem.removeprefix('texto ')}")
+        # «texto con …» → «anchura legal con …» (mensajes de #469, CA11, sin cambios) o
+        # «estado jurídico con …» (#523).
+        raise PublishedLayerError(f"{where}: {label} {problem.removeprefix('texto ')}")
     if FORMULA_RE.search(text):
-        raise PublishedLayerError(f"{where}: anchura legal con una fuente no admitida")
+        raise PublishedLayerError(f"{where}: {label} con una fuente no admitida")
 
 
 def _legal_width_sidecar(routes: RouteSet) -> dict[str, object]:
@@ -332,7 +389,28 @@ def _legal_width_sidecar(routes: RouteSet) -> dict[str, object]:
     }
     if set(block) != LEGAL_WIDTH_SIDECAR_KEYS:
         raise PublishedLayerError("claves del bloque anchura_legal fuera de la lista blanca")
-    _check_public_text("procedencia", dump_compact(block))
+    _check_public_text("procedencia", dump_compact(block), LEGAL_WIDTH_LABEL)
+    return block
+
+
+def _legal_status_sidecar(routes: RouteSet) -> dict[str, object]:
+    notes = routes.legal_status_notes
+    if notes is None:
+        raise PublishedLayerError("sin bloque de procedencia del estado jurídico")
+    # `textos`, `uso` y `disposiciones`, tal cual de la serialización de los indicios (#399).
+    block: dict[str, object] = {
+        "metodo": ROUTE_LEGAL_STATUS_METHOD,
+        **legal_status_sidecar(notes),
+        "municipios_con_fichero": list(routes.municipalities_with_legal_status),
+    }
+    if set(block) != LEGAL_STATUS_SIDECAR_KEYS:
+        raise PublishedLayerError("claves del bloque estado_juridico fuera de la lista blanca")
+    dispositions = block["disposiciones"]
+    assert isinstance(dispositions, list)
+    for disposition in dispositions:
+        if set(disposition) != set(SIDECAR_DISPOSITION_KEYS):
+            raise PublishedLayerError("claves de una disposición citada fuera de la lista blanca")
+    _check_public_text("procedencia", dump_compact(block), LEGAL_STATUS_LABEL)
     return block
 
 
@@ -399,6 +477,7 @@ def _sidecar(routes: RouteSet) -> dict[str, object]:
             code: _piece_provenance(provenance) for code, provenance in routes.boundary_provenances
         },
         "anchura_legal": _legal_width_sidecar(routes),
+        "estado_juridico": _legal_status_sidecar(routes),
         "divulgacion_tipo": _type_text_sidecar(routes),
     }
 

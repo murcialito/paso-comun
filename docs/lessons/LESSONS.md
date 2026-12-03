@@ -1693,6 +1693,19 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | revisor.
 - **Lección**: un comando que escribe una propuesta pública sin fotos (rechazo) no debe exigir la URL pública base; el caso de uso usa una base de relleno que nunca llega a ningún campo. Y las salidas de los casos de uso son valores (`ModerationResult`) que imprime solo `cli/`, así un test captura todo lo «impreso» y busca el correo y el punto sintéticos.
   - **Aplica a**: implementación.
+## [2026-12-02] Historia #523 — Estado jurídico de cada vía en `vias.json`
+
+- **Lección**: `site/datos/vias.json` del repo se generó con la cadena de las fixtures y fecha de descarga **2026-12-01**, no con la `RETRIEVED` (2026-11-26) de `test_historia_404`. Para regenerarlo sin cambiar nada más, se fija `test_historia_404.RETRIEVED = date(2026, 12, 1)` antes de construir `Ambito` en un directorio temporal bajo `data/`, y se comprueba que el fichero nuevo sin la clave nueva es igual al anterior antes de copiarlo.
+  - **Aplica a**: implementación (regenerar ficheros publicados con las fixtures).
+- **Lección**: la capa publicada `vias_pecuarias/<ine>.geojson` no lleva `codigo_via` en las propiedades: el `id` de la feature es el id de pieza. Para tocar en un test lo publicado de un tramo concreto, se calcula el id con `livestock_trail_piece_ids(layer.trails)`.
+  - **Aplica a**: implementación.
+- **Lección**: al añadir a una vía un bloque que repite su nombre (aquí `estado_juridico.via`), la barrera de dominio de ese bloque salta antes que la comprobación global `FORBIDDEN_RE` del sink ante un nombre con un término vetado; los tests que esperaban el mensaje global deben aceptar los dos (los dos impiden escribir), no relajar ninguna barrera.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: para que la lista blanca de un bloque de procedencia sea una comprobación real (y se pueda probar con `monkeypatch`), el bloque se construye con `**serializador(...)` y se compara con las claves cerradas; si se copian clave a clave, una clave de más desaparece en silencio y el test de «clave fuera de la lista» no puede fallar.
+  - **Aplica a**: implementación.
+- **Lección**: dos historias que añaden un dato por vía a `vias.json` a la vez (#522 y #523) chocan también en el comportamiento, no solo en el texto: el CA2 de #522 metía un `DS_TIPO` desconocido en Colmenar (que tiene `estado_juridico.json`) y esperaba publicar. Al fusionar `main` hay que pasar los tests de aceptación de la otra historia; la regla común que encaja con las tres (#469, #522, #523) es «un tipo desconocido solo falla donde hay dato curado que asociar».
+  - **Aplica a**: implementación | arquitecto (historias hermanas con la misma `Toca:`).
+
 ## [2026-12-02] Tubería — sin cuota de Claude no es un fallo del agente
 
 - **Lección**: el paso de fallo de Desarrollar trataba cualquier final malo como fallo del agente: contaba el intento, subía `talla:s` a `talla:m` y, al tercero, mandaba la historia al fundador. Sin cuota de Claude, el cron horario quemaba un intento por hora y ensuciaba la cola: tallas cambiadas sin motivo e historias en `necesita-fundador`. Antes de contar un fallo hay que mirar **por qué** terminó la ejecución (`causa_fallo_agente.py` sobre la transcripción) y separar los problemas del servicio de los del agente.
@@ -1707,6 +1720,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: para añadir un segundo contrato a un Worker sin romper el primero, se despacha por el valor de `contrato` tras leer el JSON y se guarda bajo subprefijos (`uso/`) de los prefijos que ya tienen ciclo de vida: no hay reglas, variables ni plazos nuevos. Para probar que el contrato antiguo no cambia, se graban las operaciones de R2 (método y clave, en orden) con el manejador **anterior** y se comparan con una lista fija.
   - **Aplica a**: implementación | arquitecto (receptores con varios tipos de envío).
 
+## [2026-12-02] Historia #546 — Licencia de los recintos SIGPAC
+
+- **Lección**: ni `WebFetch` ni `curl` leen un PDF con fuentes comprimidas; `uv run --with pypdf python -I -c "…"` extrae el texto sin añadir dependencias al proyecto. EUR-Lex devuelve HTTP 202 vacío a `curl`: el mismo DOUE se lee en `https://www.boe.es/doue/AAAA/NNN/L…pdf`. Un resultado de búsqueda puede dar el PDF de otro reglamento (2023/1538 por 2023/138): comprobar el título antes de citar.
+  - **Aplica a**: implementación (historias de investigación de fuentes).
+- **Lección**: la sede del FEGA y la web de La Rioja no responden desde GitHub Actions (timeout y 403). Un documento leído solo en una copia de tercero no sube una licencia a `confirmado`, aunque su contenido sea favorable: se anota qué falta y se deja el borrador de consulta.
+  - **Aplica a**: refinador | implementación.
 ## [2026-12-02] Historia #540 — Geometrías curadas de los casos de validación
 
 - **Lección**: una opción nueva con un valor por defecto relativo a la raíz del repo (aquí `--geometrias curated/validacion/geometrias`) hace que los tests de otras historias que ejecutan el comando lean los ficheros reales el día que alguien los aporte. Los ayudantes de test pasan la opción apuntando a un directorio inexistente de `tmp_path`.
