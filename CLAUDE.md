@@ -414,6 +414,15 @@ uv run python -m parcel_intel.cli.main medir-candidatos [--casos docs/validacion
 # pisa medicion.json, que lee `publicar-candidatos`), con `umbrales` (`validados: false`) y `calibracion`; solo agregados, sin ids de pieza ni de candidato. Un fichero no
 # válido sale con 1 sin escribir; sin fichero = «sin fichero de la señal». Sin --municipio ni --ambito sale con 1. Los números reales (Catastro de Colmenar) se pasan en local.
 uv run python -m parcel_intel.cli.main calibrar-parcela-franja --municipio 28043 [--municipio ...] [--ambito] [--casos docs/validacion/casos.json] [--entrada data/derived/parcela_franja/interno] [--salida data/derived/validacion/parcela_franja.json]
+# Geometrías curadas de los casos de validación (historia #540): `medir-candidatos` y `calibrar-parcela-franja` aceptan `--geometrias` (por defecto
+# curated/validacion/geometrias), `--cache` (data/raw) y `--sin-red`. Lee `<ine>.json` (`geometrias_validacion@1`; entrada humana bajo la guardia de curated/**: una persona
+# digitaliza a mano sobre la ortofoto PNOA una polilínea aproximada de un caso sin `tramo_linea`; ningún agente la escribe) y la combina en memoria con el caso; `casos.json` y
+# su congelación no se tocan. Formato cerrado por caso: caso_id, linea (EPSG:25830, >= 2 puntos, abierta, <= 1.000 m, dentro del término según el límite del IGN de la caché),
+# metodo (`digitalizada_sobre_ortofoto_pnoa`), fuente_descripcion, reviewed_by, reviewed_at (con zona) y huella_caso (SHA-256 del caso en JSON canónico; `huella_caso` de
+# geometrias_curadas.py). Una desviación del formato (clave de más, caso inexistente o repetido, línea inválida, campo con forma de referencia catastral, DNI/NIF, correo o sociedad)
+# falla el conjunto entero con campo y motivo, sin repetir el valor (sale con 1). Sin aprobar (sin reviewed_by/reviewed_at válidos), caducada (huella distinta) o sin límite en la
+# caché (--sin-red): no se aplica y se avisa en stderr (sin ids de caso), sin salir con 1. Con alguna aplicada el informe sale `congelado: false`, sin etiqueta, con el aviso «conjunto
+# no congelado: incluye geometrías de curated/validacion aún no congeladas» y `geometrias_casos` = {casos_json, curated_validacion} (solo agregados). Formato y procedimiento: docs/validacion/README.md.
 
 # Publicar los tramos a verificar aprobados (historia #170, ADR 0048) en site/datos/candidatos/<ine>.geojson: EPSG:4326, ficha de #169, id
 # público propio, resumen de la medición («no calculable» si no hay evaluables) y «revisado a mano»; con su .procedencia.json y el índice.
