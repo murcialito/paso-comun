@@ -1,0 +1,37 @@
+{
+  "casos": [
+    {
+      "id": "aranjuez-sintetico-a",
+      "fuente_url": "https://example.org/caso",
+      "fuente_tipo": "otra",
+      "fecha_consulta": "2026-12-02",
+      "municipio": "Aranjuez",
+      "ambito": "hito",
+      "tramo_descripcion": "Camino sintético de prueba.",
+      "cierre_fecha_aproximada": "2020",
+      "sintetico": true
+    },
+    {
+      "id": "aranjuez-sintetico-b",
+      "fuente_url": "https://example.org/caso",
+      "fuente_tipo": "otra",
+      "fecha_consulta": "2026-12-02",
+      "municipio": "Aranjuez",
+      "ambito": "hito",
+      "tramo_descripcion": "Otro camino sintético de prueba.",
+      "cierre_fecha_aproximada": "2020",
+      "sintetico": true
+    },
+    {
+      "id": "colmenar-sintetico-c",
+      "fuente_url": "https://example.org/caso",
+      "fuente_tipo": "otra",
+      "fecha_consulta": "2026-12-02",
+      "municipio": "Colmenar de Oreja",
+      "ambito": "hito",
+      "tramo_descripcion": "Camino sintético de otro municipio.",
+      "cierre_fecha_aproximada": "2020",
+      "sintetico": true
+    }
+  ]
+}
