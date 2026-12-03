@@ -327,6 +327,15 @@ from parcel_intel.domain.cadastral_shapefile import (
     ShapefileLayerSummary,
 )
 from parcel_intel.domain.cadastral_zoning import CadastralZone, CadastralZoningLayer
+from parcel_intel.domain.cadastre_codes import (
+    CADASTRE_CODE_UNVERIFIED_WARNING,
+    CadastreCodeStatus,
+    CadastreCodeUnknownError,
+    CadastreMunicipality,
+    CadastreMunicipalityNotFoundError,
+    cadastre_code_for,
+    cadastre_municipality,
+)
 from parcel_intel.domain.candidate_evaluation import (
     MATCH_CRITERION_V1,
     CandidateEvaluationInputError,
@@ -1328,23 +1337,48 @@ def _format_bbox(bbox: BBox) -> str:
     return ",".join(f"{value:.2f}".rstrip("0").rstrip(".") for value in bbox)
 
 
+def resolve_cadastre_municipality(ine_code: str) -> CadastreMunicipality | None:
+    """Historia #511: la entrada de la tabla de códigos de Catastro de un INE del ámbito, o
+    `None` tras explicar en stderr por qué no se puede usar (fuera de la tabla o
+    `desconocido`). Una entrada `pendiente_local` avisa en stderr y se usa. Sin red ni caché."""
+    try:
+        entry = cadastre_municipality(ine_code)
+        cadastre_code = cadastre_code_for(ine_code)
+    except (CadastreMunicipalityNotFoundError, CadastreCodeUnknownError) as error:
+        print(str(error), file=sys.stderr)
+        return None
+    if entry.status is CadastreCodeStatus.PENDING_LOCAL:
+        print(
+            CADASTRE_CODE_UNVERIFIED_WARNING.format(
+                ine=entry.ine_code, nombre=entry.name, codigo=cadastre_code
+            ),
+            file=sys.stderr,
+        )
+    return entry
+
+
 def _catastro_caminos(args: argparse.Namespace) -> int:
+    entry = resolve_cadastre_municipality(args.codigo)
+    if entry is None or entry.cadastre_code is None:
+        return 1
+    provincia = args.provincia if args.provincia is not None else CUT_CANDIDATES_PROVINCE
+    municipio = args.municipio if args.municipio is not None else entry.cadastre_name or ""
     try:
         if args.bbox is None:
-            bbox = municipality_grid_bbox(args.codigo, args.cache, args.sin_red)
+            bbox = municipality_grid_bbox(entry.ine_code, args.cache, args.sin_red)
         else:
             bbox = args.bbox
         layer = build_cadastral_road_layer(
-            args.provincia,
-            args.municipio,
-            args.codigo,
+            provincia,
+            municipio,
+            entry.cadastre_code,
             bbox,
             args.cache_dir,
             args.sin_red,
         )
         # Todo o nada: solo se escribe con la capa completa y validada.
         path = GeoJsonCadastralRoadWriter(args.salida).write(
-            layer, cadastral_road_layer_provenance(layer)
+            layer, cadastral_road_layer_provenance(layer), ine_code=entry.ine_code
         )
     except (
         MunicipalBoundaryNotFoundError,
@@ -1363,7 +1397,7 @@ def _catastro_caminos(args: argparse.Namespace) -> int:
     except OSError as error:
         print(f"Error al escribir la capa: {error}", file=sys.stderr)
         return 1
-    print(_format_cadastral_road_layer(layer, args.municipio))
+    print(_format_cadastral_road_layer(layer, municipio))
     print(f"  rejilla: bbox {_format_bbox(bbox)} (teselas de {CATASTRO_WFS_TILE_SIDE_M:g} m)")
     print(f"Capa escrita en {path}")
     return 0
@@ -1618,7 +1652,8 @@ SHAPEFILE_REPORT_HEADER = (
     "de ejemplo antes de pegarlos en una issue pública."
 )
 SHAPEFILE_CODE_NOTE = (
-    "Supone que el código de Catastro coincide con el INE (verificado solo en 28043)."
+    "El límite del IGN se busca por el INE que da la tabla de códigos de Catastro del ámbito "
+    "(CADASTRE_MUNICIPALITIES); un código sin verificar se indica."
 )
 
 
@@ -1753,6 +1788,11 @@ def _format_municipality_report(item: MunicipalityShapefileReport) -> list[str]:
     comparison = item.comparison
     if comparison is not None:
         lines += ["  Comparación con la caché de #37 (serie 9000):", f"    {SHAPEFILE_CODE_NOTE}"]
+        if comparison.code_status not in (None, CadastreCodeStatus.VERIFIED.value):
+            lines.append(
+                f"    código de Catastro {item.municipality_code} → INE {comparison.ine_code} "
+                f"({comparison.code_status}: sin verificar)"
+            )
         if isinstance(comparison, ComparisonUnavailable):
             lines.append(f"    no comparable: {comparison.reason}")
         else:
@@ -4897,12 +4937,22 @@ def _build_parser() -> argparse.ArgumentParser:
         "catastro-caminos",
         help="Capa interna de caminos de Catastro (parcelas >= 9000 de clase VT) de un municipio",
     )
-    caminos_parser.add_argument("--provincia", required=True, help="Nombre, p. ej. MADRID")
     caminos_parser.add_argument(
-        "--municipio", required=True, help="Nombre, p. ej. 'COLMENAR DE OREJA'"
+        "--provincia",
+        default=None,
+        help=f"Nombre para Consulta_DNPPP; por defecto {CUT_CANDIDATES_PROVINCE}",
     )
     caminos_parser.add_argument(
-        "--codigo", type=_municipality_code, required=True, help="Código de Catastro, 5 dígitos"
+        "--municipio",
+        default=None,
+        help="Nombre para Consulta_DNPPP, p. ej. 'COLMENAR DE OREJA'; por defecto, el nombre de "
+        "Catastro de CADASTRE_MUNICIPALITIES",
+    )
+    caminos_parser.add_argument(
+        "--codigo",
+        type=_municipality_code,
+        required=True,
+        help="Código INE del municipio del ámbito; el de Catastro sale de CADASTRE_MUNICIPALITIES",
     )
     caminos_parser.add_argument(
         "--bbox",
@@ -4921,7 +4971,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--salida",
         type=Path,
         default=Path("data/derived/catastro_caminos"),
-        help="Directorio de los ficheros <codigo>.geojson (uso interno, nunca se publica)",
+        help="Directorio de los ficheros <ine>.geojson (uso interno, nunca se publica)",
     )
     caminos_parser.add_argument(
         "--cache-dir",
@@ -5819,7 +5869,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "--municipio",
         action="append",
         default=[],
-        help="Código INE (repetible); solo se publican los de código de Catastro verificado",
+        help="Código INE (repetible); solo se publican los `verificado` en la tabla de códigos "
+        "de Catastro (CADASTRE_MUNICIPALITIES)",
     )
     tramos_parser.add_argument(
         "--medicion",
@@ -5933,7 +5984,10 @@ def _build_parser() -> argparse.ArgumentParser:
         help="candidate_id (16 hexadecimales) de un tramo aprobado vigente (repetible)",
     )
     dossier_parser.add_argument(
-        "--municipio", default="28043", help="Código INE/Catastro verificado (por defecto 28043)"
+        "--municipio",
+        default="28043",
+        help="Código INE de un municipio `verificado` en la tabla de códigos de Catastro "
+        "(por defecto 28043)",
     )
     dossier_parser.add_argument(
         "--salida",
