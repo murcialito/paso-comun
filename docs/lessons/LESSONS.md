@@ -1718,6 +1718,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: para añadir un segundo contrato a un Worker sin romper el primero, se despacha por el valor de `contrato` tras leer el JSON y se guarda bajo subprefijos (`uso/`) de los prefijos que ya tienen ciclo de vida: no hay reglas, variables ni plazos nuevos. Para probar que el contrato antiguo no cambia, se graban las operaciones de R2 (método y clave, en orden) con el manejador **anterior** y se comparan con una lista fija.
   - **Aplica a**: implementación | arquitecto (receptores con varios tipos de envío).
 
+## [2026-12-02] Historia #546 — Licencia de los recintos SIGPAC
+
+- **Lección**: ni `WebFetch` ni `curl` leen un PDF con fuentes comprimidas; `uv run --with pypdf python -I -c "…"` extrae el texto sin añadir dependencias al proyecto. EUR-Lex devuelve HTTP 202 vacío a `curl`: el mismo DOUE se lee en `https://www.boe.es/doue/AAAA/NNN/L…pdf`. Un resultado de búsqueda puede dar el PDF de otro reglamento (2023/1538 por 2023/138): comprobar el título antes de citar.
+  - **Aplica a**: implementación (historias de investigación de fuentes).
+- **Lección**: la sede del FEGA y la web de La Rioja no responden desde GitHub Actions (timeout y 403). Un documento leído solo en una copia de tercero no sube una licencia a `confirmado`, aunque su contenido sea favorable: se anota qué falta y se deja el borrador de consulta.
+  - **Aplica a**: refinador | implementación.
 ## [2026-12-02] Historia #540 — Geometrías curadas de los casos de validación
 
 - **Lección**: una opción nueva con un valor por defecto relativo a la raíz del repo (aquí `--geometrias curated/validacion/geometrias`) hace que los tests de otras historias que ejecutan el comando lean los ficheros reales el día que alguien los aporte. Los ayudantes de test pasan la opción apuntando a un directorio inexistente de `tmp_path`.
