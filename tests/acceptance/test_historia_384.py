@@ -616,9 +616,7 @@ def test_ca11_comprobacion_fuera_de_umbral(tmp_path: Path) -> None:
     report = _assess(curated, PUNTOS)
     assert report.check.max_m is not None and report.check.max_m > 9.0
     assert any(
-        re.fullmatch(
-            r"comprobación máximo \d+\.\d\d m > umbral 9\.00 m \(encaje aproximado\)", r
-        )
+        re.fullmatch(r"comprobación máximo \d+\.\d\d m > umbral 9\.00 m \(encaje aproximado\)", r)
         for r in report.verdict.reasons
     )
     assert any(r.startswith("comprobación rmse ") for r in report.verdict.reasons)

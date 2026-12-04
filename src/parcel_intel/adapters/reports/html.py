@@ -181,9 +181,7 @@ def _render_findings_section(
     # datos ya obtenidos) -- la lista vacía es un resultado válido en sí
     # mismo, no un "no disponible": frase distinta a propósito (historia
     # 0017).
-    warning_html = (
-        f"<p><em>{escape(rule_catalog_warning)}</em></p>" if rule_catalog_warning else ""
-    )
+    warning_html = f"<p><em>{escape(rule_catalog_warning)}</em></p>" if rule_catalog_warning else ""
     if not findings:
         return warning_html + "<p><em>Sin hallazgos de las reglas evaluadas.</em></p>"
     items = "\n".join(

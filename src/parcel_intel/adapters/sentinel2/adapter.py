@@ -185,8 +185,7 @@ class Sentinel2Adapter:
         band: BandInfo, cell_centers_native: list[list[tuple[float, float]]]
     ) -> list[list[tuple[int, int]]]:
         return [
-            [_invert_affine(band["transform"], x, y) for x, y in row]
-            for row in cell_centers_native
+            [_invert_affine(band["transform"], x, y) for x, y in row] for row in cell_centers_native
         ]
 
     def _read_window(

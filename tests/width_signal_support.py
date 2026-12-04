@@ -1,7 +1,8 @@
 """Dobles y fábricas sintéticas de la señal de estrechamiento (historia #243).
 
 Todo es sintético: ninguna geometría ni referencia es real. La franja de referencia mide
-1000 x 10 m (anchura oficial W = 10 m) y el tramo completo de IDEM, 1000 m y 10 000 m2.
+1000 x 10 m (anchura oficial W = 10 m) y el tramo completo de IDEM,
+perímetro (`NM_LONG`) 2000 m y 10 000 m2.
 """
 
 from datetime import date
@@ -26,7 +27,7 @@ def piece(
     width_m: float = 10.0,
     length_m: float = 1000.0,
     source_area_m2: float | None = 10000.0,
-    source_length_m: float | None = 1000.0,
+    source_length_m: float | None = 2000.0,
 ) -> ClippedLivestockTrail:
     geometry = rect(0.0, 0.0, length_m, width_m)
     source = LivestockTrail(

@@ -196,6 +196,13 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa servidumbre_cauces 
 # --curated-vias/<ine>/anchuras.json por el CD_MUNI del tramo de la IDEM; sin orden, sin casar, anejo o fuera del ámbito: «Anchura legal: sin dato.» (nunca el
 # art. 4). El .procedencia.json gana el bloque `anchura_legal` con las órdenes citadas. Lee los 7 ficheros curados: uno no válido o un DS_TIPO desconocido en
 # un tramo del ámbito con orden salen con 1 (`ERROR <ine>: anchura legal: …; no se ha publicado nada`) y no escribe. `metodo` sigue en via_por_cd_vp@1.
+# Estado jurídico en vias.json (historia #523, ADR 0103): cada vía lleva `estado_juridico` = lista de UN elemento {via, estado, texto, actos: [{tipo, fecha, cita, url}]}
+# (forma y textos aprobados de #399, LEGAL_STATUS_TEXT_VALIDATION) por el CD_MUNI de su tramo con --curated-vias/<ine>/estado_juridico.json (y anchuras.json si hay
+# clasificación); sin fichero, sin pareja exacta, anejo o fuera del ámbito: «Sin datos de estado jurídico», sin actos. Lee los 7 ficheros (después de la anchura): uno no
+# válido, un estado sin texto aprobado, un DS_TIPO desconocido en un tramo del ámbito con fichero (sin fichero sale «sin datos») o la huella de los textos distinta salen con 1 (`ERROR <ine>: estado jurídico: …;
+# no se ha publicado nada`, o `ERROR: estado jurídico: …` sin municipio) y no escribe. El .procedencia.json gana el bloque `estado_juridico` (metodo
+# estado_juridico_por_tramo_idem@1, textos, uso, municipios_con_fichero, disposiciones citadas con boletín, cita, origen, URL, fecha de descarga y licencia literal; solo
+# datos de cita). El resumen añade `estado jurídico: deslindada=N … sin_datos=N (municipios con fichero: …)`.
 # Divulgación del tipo en vias.json (historia #522, ADR 0100): cada vía lleva `divulgacion_tipo` = {tipo, texto, fuente: {norma, articulo, url}} con el texto
 # aprobado de su clase (canada, cordel, vereda, colada, colada_abrevadero, lugar_asociado —los cuatro anejos— o sin_dato; PUBLISHED_TYPE_TEXT_VALIDATION, sin marca o
 # con otra huella no se publica) y la cita `ley-3-1995-art-04` de --curated-normativa/catalogo.json. Tipo ausente o desconocido: «Tipo de vía: sin dato.», tipo y fuente
@@ -259,7 +266,7 @@ uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 uv run python -m parcel_intel.cli.main publicar-kit-campo --municipio 28043 [--municipio ...] [--entrada site/datos] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-kit-campo --ambito
 
-# Estrechamiento de vías pecuarias (historia #243): compara la anchura oficial de cada pieza (`area_m2 / length_m` del tramo de IDEM) con la anchura CATASTRAL
+# Estrechamiento de vías pecuarias (historia #243): compara la anchura oficial de cada pieza (`2 · area_m2 / perímetro` del tramo de IDEM; `NM_LONG` es el perímetro, #535, método `estrechamiento_via_pecuaria@2`) con la anchura CATASTRAL
 # de las parcelas de camino de Catastro (#37, clase VT) recortadas a la franja, y escribe el fichero INTERNO data/derived/estrechamiento/interno/<ine>.geojson
 # (EPSG:25830; deriva de Catastro: NUNCA se publica; nada va a site/). Una feature por pieza: indicio, sin_indicio, sin_parcela_camino o sin_datos (con motivo). Sin
 # referencias catastrales ni titularidad. Umbrales (razón 0,5, anchura mínima 3 m, pieza mínima 50 m) = valores iniciales NO validados. Anchura media por pieza: un
@@ -382,6 +389,20 @@ uv run python -m parcel_intel.cli.main revision-candidatos --ambito
 # Código de inventario (historia #288, nota del ADR 0047): `revision-candidatos` también lee curated/candidatos/<ine>/inventario.json (código `COL-001` o
 # `COL-001-<nombre>` por candidate_id, asignado a mano; prefijo por municipio en `MUNICIPALITY_PREFIXES`) e imprime por tramo aprobado su código o «sin código»
 # y un resumen (asignados, sin_código, sobre_no_aprobados, huérfanos). Sale con 1 con códigos sobre tramos no aprobados, huérfanos o un fichero no válido; «sin código» no falla.
+
+# Revisión humana de los indicios de franja (historia #534, ADR 0101): lista, por municipio y en orden (señal, pieza), el estado de cada pieza `via` con resultado
+# `indicio` en una señal de franja (`estrechamiento_via_pecuaria` de #243 y `ocupacion_franja_sigpac` de #241; `parcela_en_franja` la conectará #446): estado, huella
+# actual (la que se copia en `huella_sha256` al aprobar), confianza en palabras, fracción con 3 decimales y modalidad (`revision=simple|doble|desempate|-`); debajo, una línea
+# por revisión decisiva (usuario, decisión, instante; nunca la nota); después las huérfanas y el resumen. Lee la capa de vías pecuarias (--capas), los ficheros internos
+# de las señales (--estrechamiento, --ocupacion; SIGPAC es interno y esta salida es local) y las revisiones humanas de curated/franjas/<ine>/revisiones/<usuario>.json
+# (entrada humana bajo la guardia de curated/**; ningún agente aprueba ni rechaza; formato cerrado {"municipio", "revisiones": [{senal, pieza, review aprobado|rechazado,
+# reviewed_by = nombre del fichero, reviewed_at con zona, huella_sha256 (obligatoria al aprobar), review_note (obligatoria al rechazar)}]}, una entrada por (senal, pieza)).
+# El régimen sale de curated/candidatos/revisoras.json (el de los candidatos) y la tabla de resolución es la misma (`domain/review_resolution.py`). La huella (`strip_fingerprint`)
+# cubre señal, método, municipio, pieza, código, nombre, tipo, banda de confianza, fracción a 3 decimales y geometría a 0,01 m; no las procedencias. Un fichero de señal
+# ausente sale «sin fichero de <señal>» (no es fallo); uno no válido, de otro municipio o método, o que no casa con la capa falla el municipio con «regenera con <comando>»
+# (sin ids, nombres ni rutas). Sale con 1 si hay aprobaciones caducadas, huérfanas o un municipio falla; `en_disputa` no hace salir con 1. No escribe nada, sin red ni LLM.
+# Sin --municipio ni --ambito sale con 1. No publica nada (es la hermana de #245).
+uv run python -m parcel_intel.cli.main revision-franja --municipio 28043 [--municipio ...] [--ambito] [--curated curated/franjas] [--revisoras curated/candidatos/revisoras.json] [--capas data/derived] [--estrechamiento data/derived/estrechamiento/interno] [--ocupacion data/derived/ocupacion/interno]
 
 # Observaciones por vuelo e intervalo de desaparición (historia #252, ADR 0063): lista, por candidato, su estado de revisión, cada vuelo de su serie
 # (los vuelos con imagen en el manifiesto de `imagenes-comparacion`, ordenados por el periodo de `FLIGHTS`) con franja, periodo, **huella actual** (la que se copia en

@@ -31,9 +31,7 @@ def round_coords(points: tuple[tuple[float, float], ...]) -> list[list[float]]:
 
 def dump_collection(collection: dict[str, object]) -> str:
     return (
-        json.dumps(
-            collection, ensure_ascii=False, sort_keys=True, indent=1, separators=(",", ": ")
-        )
+        json.dumps(collection, ensure_ascii=False, sort_keys=True, indent=1, separators=(",", ": "))
         + "\n"
     )
 

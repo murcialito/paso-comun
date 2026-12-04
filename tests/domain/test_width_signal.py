@@ -13,7 +13,7 @@ from parcel_intel.domain.width_signal import (
 
 
 def _assess(covered: float, count: int = 1, **overrides: float) -> WidthAssessment:
-    args = {"source_area": 10000.0, "source_length": 1000.0, "piece_area": 10000.0}
+    args = {"source_area": 10000.0, "source_length": 2000.0, "piece_area": 10000.0}
     args.update(overrides)
     return assess_width(
         "Vereda",
@@ -26,7 +26,7 @@ def _assess(covered: float, count: int = 1, **overrides: float) -> WidthAssessme
 
 
 def test_anchura_oficial_es_area_entre_longitud() -> None:
-    assert official_width_m(11100.0, 1000.0) == 11.1
+    assert official_width_m(11100.0, 2000.0) == 11.1
 
 
 def test_anchura_oficial_no_derivable() -> None:
@@ -62,7 +62,7 @@ def test_sin_datos_con_motivo() -> None:
     for result in (
         _assess(5000.0, source_length=0.0),
         _assess(5000.0, source_area=math.nan),
-        _assess(5000.0, source_area=20.0, source_length=1000.0),  # W = 0,02 m
+        _assess(5000.0, source_area=20.0, source_length=2000.0),  # W = 0,02 m
         _assess(5000.0, piece_area=100.0),  # pieza de 10 m
     ):
         assert result.outcome == "sin_datos"
