@@ -2067,6 +2067,23 @@ Pasada real (CA10): ejecutada en local por Claude Code el 2026-12-02, a petició
 | Villarejo de Salvanés (28180) | 10 | 8 | 2 | 2 (no ordenable 1, vía no pecuaria 1) | 7 | 93.692 |
 | Belmonte de Tajo (28019) y Valdelaguna (28157) | — | — | — | — | — | sin indicios publicables |
 
+## Catálogo de destinatarios de los informes (curated/informes/destinatarios.json, historia #568, ADR 0105)
+
+No es una fuente de trazados: es la lista curada de a quién va cada informe (área de competencia × municipio). Solo nombres institucionales, sin correos, teléfonos, direcciones ni personas. Consultado el 2026-12-05; ninguna página declara una licencia de reutilización en lo leído (las de los ayuntamientos y la de la Comunidad enlazan a un «Aviso legal» que no se abrió), así que la `licencia` es «sin licencia declarada en la página (dato institucional público)».
+
+| Destinatario | URL citada | Qué se comprobó |
+|---|---|---|
+| Comunidad de Madrid · DG de Agricultura, Ganadería y Alimentación · Área de Vías Pecuarias | https://www.comunidad.madrid/agricultura-ganaderia-medio-rural/gestion-usos-vias-pecuarias | La DG «tiene encomendadas las competencias en materia de gestión del dominio público pecuario»; la unidad de contacto es el «Área de Vías Pecuarias» |
+| Ayuntamiento de Aranjuez (28013) | https://www.aranjuez.es/ | Web del «Ayuntamiento del Real Sitio y Villa de Aranjuez»; se usa el nombre de `cobertura.geojson` |
+| Ayuntamiento de Belmonte de Tajo (28019) | https://www.comunidad.madrid/docs/assets/2023/10/20/belmonte.pdf | Ficha municipal de la Comunidad de Madrid, cuyo enlace «Web del Ayuntamiento» lleva a `belmontedetajo.info`. **No legible**: ese dominio sirve un certificado TLS de otro host. La sede `belmontedetajo.sedelectronica.es` entra en un bucle de redirecciones |
+| Ayuntamiento de Colmenar de Oreja (28043) | https://aytocdo.es/ | Título «Ayuntamiento de Colmenar de Oreja» (`aytocdo.com` redirige aquí). La sede `colmenardeoreja.sedelectronica.es` no se pudo leer (bucle de redirecciones) |
+| Ayuntamiento de Chinchón (28052) | https://www.ciudad-chinchon.com/ | «Web Oficial del Ayuntamiento de Chinchón» |
+| Ayuntamiento de Valdelaguna (28157) | https://www.valdelaguna.org/ | «Sitio web oficial del Ayuntamiento de Valdelaguna (Madrid)» |
+| Ayuntamiento de Villaconejos (28170) | https://www.comunidad.madrid/node/4928 | Ficha municipal de la Comunidad de Madrid (no da la URL de la web). **No legible**: `ayto-villaconejos.com` no respondió y la sede `villaconejos.sedelectronica.es` entra en un bucle de redirecciones |
+| Ayuntamiento de Villarejo de Salvanés (28180) | https://www.villarejodesalvanes.es/ | Título «Ayto. Villarejo de Salvanés» |
+
+Sin destinatarios de `dominio_publico_hidraulico` ni `montes_utilidad_publica` hasta que haya tramos de esas fuentes. Cualquier cambio del fichero pasa por la guardia de `curated/**` y la aprobación del fundador.
+
 ## Ediciones intermedias del MTN50 (1934-1975) y del MTN25 (1995) en el ámbito (historia #493)
 
 Verificado el **2026-12-02** para la [historia #493](https://github.com/murcialito/paso-comun/issues/493) (hija de #491). Pregunta: ¿qué reediciones del MTN50 y del MTN25 del IGN cubren los 7 municipios, cómo se obtienen y con qué atribución se pueden publicar? Script puntual: `scripts/verificar_mtn_ediciones.py` (`hojas`, `servicios`, `fichas`, `detalles`, `imagenes`, `fixtures`). Fixtures en `tests/fixtures/caminos/mtn_ediciones/` (`GetFeatureInfo` de cada hoja MTN50 y MTN25, `GetCapabilities` de los servicios que responden, una ficha de búsqueda y una de detalle por producto, un recorte de 1 km por producto, `hojas.json`, `fichas.json`, `detalles.json`, `imagenes.json`, `servicios.json`, `procedencia.json`). Las imágenes de ventana, las 17 fichas y las 75 de detalle completas están en `data/raw/ign_mtn_ediciones/` (fuera de git); sus huellas, en los JSON. Las minutas de 1943-1964 ya están verificadas en #211 y no se repiten.

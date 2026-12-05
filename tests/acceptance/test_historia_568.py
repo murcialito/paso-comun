@@ -22,6 +22,7 @@ from parcel_intel.domain.report_recipient import (
     COMPETENCE_AREAS,
     COMPETENCE_PRIORITY,
     SOURCE_COMPETENCE,
+    CompetenceArea,
     CompetenceResolutionError,
     InvalidRecipientError,
     Recipient,
@@ -74,9 +75,7 @@ def test_ca1_via_pecuaria_va_a_la_comunidad_con_copia_al_ayuntamiento(tmp_path: 
     assert competence.area == "vias_pecuarias"
     assert assignment.principal.name == "Comunidad de Madrid"
     assert assignment.principal.unit == "Área de Vías Pecuarias"
-    assert [r.name for r in assignment.informative_copies] == [
-        "Ayuntamiento de Colmenar de Oreja"
-    ]
+    assert [r.name for r in assignment.informative_copies] == ["Ayuntamiento de Colmenar de Oreja"]
     assert assignment.informative_copies[0].kind == "ayuntamiento"
 
 
@@ -133,7 +132,9 @@ def test_ca4_dph_y_montes_modelados_sin_uso_y_fuente_sin_competencia_falla() -> 
         area = SOURCE_COMPETENCE[source]
         if area is not None:
             assert resolve_competence(source).area == area
-    partial = {key: value for key, value in SOURCE_COMPETENCE.items() if key != "catastro_vt"}
+    partial: dict[SourceKind, CompetenceArea | None] = {
+        key: value for key, value in SOURCE_COMPETENCE.items() if key != "catastro_vt"
+    }
     with pytest.raises(CompetenceResolutionError) as info:
         resolve_competence("catastro_vt", table=partial)
     assert info.value.reason == "fuente_sin_competencia_definida"

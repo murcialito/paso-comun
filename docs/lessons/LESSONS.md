@@ -1743,3 +1743,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | refinador (cualquier uso de `NM_LONG` como longitud).
 - **Lección**: al cambiar qué umbrales o valores produce un método, se versiona (`@2`) y el lector rechaza el anterior pidiendo regenerar; las fixtures se ajustan (perímetro 2000 m para una franja de 1000 × 10) en vez de los tests.
   - **Aplica a**: implementación.
+
+## [2026-12-05] Historia #568 — Competencia por fuente y catálogo de destinatarios
+
+- **Lección**: la sección «Ediciones intermedias del MTN50» de `REGISTRY.md` (#493) es la última, y `test_historia_491a` lee desde su título hasta el final del fichero y exige que cada fila de tabla de su CA5 diga «descartar» o «georreferenciar». Una sección nueva con una tabla añadida al final rompe ese test. Se inserta antes de esa sección (o se cierra la sección con un `###` propio).
+  - **Aplica a**: implementación (entradas nuevas en `REGISTRY.md`).
+- **Lección**: las webs municipales en `sedelectronica.es` entran en un bucle de redirecciones para `curl` y `WebFetch`, y algunos dominios municipales sirven un certificado de otro host. La ficha municipal de la Comunidad de Madrid (`comunidad.madrid/node/<n>` o el PDF de «Plazas de municipios madrileños», con el enlace «Web del Ayuntamiento» en sus anotaciones, que se leen con `pypdf`) es una fuente oficial legible. Se cita esa ficha y se anota qué canal no se pudo leer.
+  - **Aplica a**: implementación | refinador (catálogos de destinatarios o de entidades).
+- **Lección**: un test que veta `@` en un fichero de formato `algo@1` da falso positivo con la propia marca de formato. Se quita la marca antes de buscar, o se busca con la forma de un correo.
+  - **Aplica a**: implementación.

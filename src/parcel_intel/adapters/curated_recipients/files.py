@@ -18,7 +18,6 @@ las claves desconocidas se cuentan sin nombrarlas.
 import json
 from datetime import date
 from pathlib import Path
-from typing import TypeVar
 
 from parcel_intel.domain.report_recipient import (
     COMPETENCE_AREAS,
@@ -40,8 +39,6 @@ _TOP_KEYS = frozenset({"formato", "destinatarios"})
 _REQUIRED_KEYS = frozenset({"id", "tipo", "nombre", "competencias", "municipios", "procedencia"})
 _OPTIONAL_KEYS = frozenset({"organo", "unidad"})
 _PROVENANCE_KEYS = frozenset({"url", "consultado", "licencia"})
-
-_T = TypeVar("_T", bound=str)
 
 
 class _Invalid(Exception):
@@ -94,7 +91,7 @@ def _optional_text(data: dict[str, object], key: str, where: str) -> str | None:
     return _text(data, key, where)
 
 
-def _choice(value: object, options: tuple[_T, ...], where: str, field: str) -> _T:
+def _choice[T: str](value: object, options: tuple[T, ...], where: str, field: str) -> T:
     match = next((option for option in options if option == value), None)
     if match is None:
         raise _Invalid(f"{where}: {field}: valor no reconocido (válidos: {', '.join(options)})")
@@ -180,7 +177,10 @@ def parse_catalog(text: str) -> RecipientCatalog:
     seen: dict[str, int] = {}
     for position, recipient in enumerate(recipients, 1):
         if recipient.recipient_id in seen:
-            raise _Invalid(f"destinatario {position}: id: repetido (destinatario {seen[recipient.recipient_id]})")
+            raise _Invalid(
+                f"destinatario {position}: id: repetido "
+                f"(destinatario {seen[recipient.recipient_id]})"
+            )
         seen[recipient.recipient_id] = position
     try:
         return RecipientCatalog(recipients=tuple(recipients))

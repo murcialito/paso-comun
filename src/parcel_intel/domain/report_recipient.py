@@ -208,7 +208,8 @@ class Recipient:
         ordered = tuple(sorted(self.competences, key=COMPETENCE_PRIORITY.index))
         if ordered != self.competences:
             raise InvalidRecipientError(
-                f"competencias: deben ir en el orden de prioridad ({', '.join(COMPETENCE_PRIORITY)})"
+                "competencias: deben ir en el orden de prioridad "
+                f"({', '.join(COMPETENCE_PRIORITY)})"
             )
 
     def _check_municipalities(self) -> None:
@@ -257,9 +258,7 @@ class RecipientCatalog:
         ordered = tuple(sorted(self.recipients, key=lambda recipient: recipient.recipient_id))
         object.__setattr__(self, "recipients", ordered)
 
-    def candidates_for(
-        self, area: CompetenceArea, municipality_code: str
-    ) -> tuple[Recipient, ...]:
+    def candidates_for(self, area: CompetenceArea, municipality_code: str) -> tuple[Recipient, ...]:
         """Los destinatarios con `area` cuyo ámbito incluye el municipio, por id."""
         return tuple(
             recipient
@@ -319,9 +318,7 @@ class RecipientAssignment:
     informative_copies: tuple[Recipient, ...]  # () o (ayuntamiento,)
 
 
-def _single(
-    catalog: RecipientCatalog, area: CompetenceArea, municipality_code: str
-) -> Recipient:
+def _single(catalog: RecipientCatalog, area: CompetenceArea, municipality_code: str) -> Recipient:
     found = catalog.candidates_for(area, municipality_code)
     if not found:
         raise CompetenceResolutionError(
