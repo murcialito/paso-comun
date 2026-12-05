@@ -1,0 +1,20 @@
+{
+  "municipio": "28170",
+  "disposiciones": [],
+  "vias": [
+    {
+      "nombre": "Vereda del Raso",
+      "numero_tramos": 1,
+      "actos": [
+        {"tipo": "clasificacion", "disposicion": "BOE-A-1972-46448", "alcance": "via_completa"}
+      ]
+    },
+    {
+      "nombre": "Vereda del Rosario",
+      "numero_tramos": 1,
+      "actos": [
+        {"tipo": "clasificacion", "disposicion": "BOE-A-1972-46448", "alcance": "via_completa"}
+      ]
+    }
+  ]
+}
