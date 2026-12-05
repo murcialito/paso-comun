@@ -1919,3 +1919,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | revisor (marcas por huella).
 - **Lección**: añadir un lector a un caso de uso cambia la firma de los `build_*_use_case` del composition root: hay que actualizar sus llamadores en `tests/` (`strip_review_support.py`, `strip_publication_support.py`) y las opciones de las dos órdenes (`revision-franja`, `publicar-franja`).
   - **Aplica a**: implementación.
+## [2026-12-05] Historia #585 — Inventario de vías pecuarias de la Comunidad de Madrid
+
+- **Lección**: un 404 con el mismo tamaño en todas las rutas de un dominio (la de la historia, la buena y la portada: 17.205 bytes cada una) es un bloqueo del runner, no una URL rota. Antes de anotar un «404» en `REGISTRY.md`, repetir la petición en local; si responde, la fuente es verificable en local y la entrada lo dice.
+  - **Causa**: `comunidad.madrid` rechaza el runner de Actions (como Catastro). La historia se escribió sobre una URL equivocada, y el primer intento desde Actions parecía un fallo de la fuente y no lo era.
+  - **Aplica a**: refinador (al escribir una verificación de fuente, pedir la URL comprobada en local, no solo la de la búsqueda web) | implementación (distinguir «la ruta no existe» de «el dominio no atiende a este cliente»).
+- **Lección**: al leer una hoja `.xlsx` de un inventario sin dependencias, contar las filas por INE y contrastar los conteos con la cifra que anuncia la entrada (15, 19, 16…); una cifra que no cuadra indica una ruta de código equivocada o un municipio mal casado, no un dato.
+  - **Aplica a**: implementación (verificación de fuentes con conteos declarados).
