@@ -235,6 +235,39 @@ npx wrangler@4.169.1 deploy
 - Sin coste nuevo: ficheros estáticos en el mismo Worker (unos cientos por municipio, muy por debajo
   de 20.000 ficheros). Ningún workflow ejecuta `paquete-indicios` ni despliega.
 
+### Exportar e importar las decisiones de indicios (historia #566, ADR de #513 §9)
+
+Las decisiones de indicios (prefijo propio `decisiones-indicios/` del bucket, rutas `/api/indicios/…`,
+historia #564) llegan a `curated/indicios/` con un comando propio. Los candidatos no se tocan.
+
+1. Descarga, con tu sesión de Access (rol `exportar`), `GET /api/indicios/exportar?municipio=<ine>` y
+   guárdalo en `data/raw/backoffice/` (fuera de git), p. ej. `exportacion_indicios_28043.json`. El
+   fichero es `exportacion_indicios@1`: solo trae las decisiones que la puerta de doble revisión
+   deja cerradas, sin notas.
+2. Comprueba que `site/datos/discrepancias/<ine>.geojson` es el mismo que el de git y que es el que usaste
+   para armar (`indicios_por_tramo@1`). Las huellas exportadas se comparan con ese fichero de tu máquina.
+3. Importa (solo tú, en local; se niega con `CI` o `GITHUB_ACTIONS` definidas):
+
+```bash
+uv run python -m parcel_intel.cli.main importar-decisiones-indicios --municipio 28043 --entrada data/raw/backoffice/exportacion_indicios_28043.json
+uv run python -m parcel_intel.cli.main revision-indicios --municipio 28043
+```
+
+4. Abre una PR con lo que haya cambiado bajo `curated/indicios/<ine>/revisiones/`.
+
+- Escribe solo `curated/indicios/<ine>/revisiones/<alias>.json`; se niega si `--curated` es un directorio
+  `candidatos` o está dentro de uno. Un `exportacion@1` (candidatos) se rechaza por su esquema y a la
+  inversa `importar-decisiones` rechaza un `exportacion_indicios@1`.
+- Todo o nada por municipio: valida el fichero entero (sin `@`, sin notas, sin referencias catastrales),
+  exige que cada `tramo_sha256` sea la huella de hoy del tramo publicado y, si no, falla nombrando los
+  `tramo_id` afectados («vuelve a armar el backoffice, decidir y exportar»). Reimportar el mismo fichero
+  da los mismos bytes y no reescribe; una entrada de `revisiones/` más reciente que la exportada se
+  conserva con un aviso.
+- Si queda un `.revisiones-anterior/` sin `revisiones/` (un corte entre los dos renombrados), el comando se
+  niega: devuélvelo a mano a `revisiones/`.
+- Ningún workflow ni agente autónomo lo ejecuta. Una sesión de Claude Code en tu equipo solo lo lanza si
+  se lo pides en esa sesión.
+
 ## 12. El backoffice no carga durante un partido (posible bloqueo de IPs)
 
 Historia #533, ADR 0109.
