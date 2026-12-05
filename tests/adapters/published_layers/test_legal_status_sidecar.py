@@ -1,5 +1,5 @@
 """Bloque `estado_juridico` del `.procedencia.json` con disposiciones del inventario
-(historia #618, ADR 0112): serialización y lista blanca de los sinks."""
+(historia #618, ADR 0113): serialización y lista blanca de los sinks."""
 
 from datetime import date
 

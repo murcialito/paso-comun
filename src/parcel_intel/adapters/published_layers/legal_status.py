@@ -6,7 +6,7 @@ Lista blanca cerrada: cada elemento lleva `via`, `estado`, `texto` y `actos`; ca
 disposición citada, boletín, cita, origen, URL canónica, fecha de descarga y licencia
 literal. Nada de `CD_VP`, ids de trazado ni `tramo_descrito`.
 
-Desde #618 (ADR 0112), una disposición del inventario de la Comunidad de Madrid lleva otras
+Desde #618 (ADR 0113), una disposición del inventario de la Comunidad de Madrid lleva otras
 claves (`SIDECAR_INVENTORY_DISPOSITION_KEYS`: `origen` = `inventario_comunidad`, cita, fuente,
 URL de la hoja, fecha de extracción, licencia literal, la mención que exige su aviso legal y
 un aviso de que no es una disposición oficial) y el bloque gana `textos_inventario`. Sin

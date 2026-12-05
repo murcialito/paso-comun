@@ -1,5 +1,5 @@
 """Lectura stdlib de la hoja del inventario de vías pecuarias de la Comunidad de Madrid
-(«Datos a mayo de 2026», fixture de #604) para el test de contraste de #618 (ADR 0112).
+(«Datos a mayo de 2026», fixture de #604) para el test de contraste de #618 (ADR 0113).
 
 Sin dependencias: `zipfile` y `xml.etree.ElementTree`. Localiza la hoja `TABLACOMPLETA` por
 `xl/workbook.xml` y sus relaciones, lee `xl/sharedStrings.xml` y devuelve una fila por vía,

@@ -1,4 +1,4 @@
-"""Actos del inventario de vías pecuarias de la Comunidad de Madrid (historia #618, ADR 0112):
+"""Actos del inventario de vías pecuarias de la Comunidad de Madrid (historia #618, ADR 0113):
 entidades, resolución, textos internos y textos públicos con su marca."""
 
 import re

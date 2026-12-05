@@ -1,5 +1,5 @@
 """Tests de aceptación de la historia #618: el inventario de vías pecuarias de la Comunidad de
-Madrid como fuente de actos del estado jurídico (ADR 0112), y el estado jurídico curado de
+Madrid como fuente de actos del estado jurídico (ADR 0113), y el estado jurídico curado de
 Chinchón (28052) y Villaconejos (28170) con la orden del BOE de su `anchuras.json`.
 
 Todo sin red: la caché cruda de las fixtures de #36 (`real_layers`, la cadena `Ambito` de

@@ -15,7 +15,7 @@ un dictamen: «no localizado» describe lo que se buscó, no lo que hay.
   nunca por parecido ni con un LLM; `CD_VP` no decide.
 - `describe_legal_status` es la única fuente de texto de un estado. Textos internos hasta #399.
 
-Desde #618 (ADR 0112) un acto puede citar también la hoja del inventario de vías pecuarias
+Desde #618 (ADR 0113) un acto puede citar también la hoja del inventario de vías pecuarias
 de la Comunidad de Madrid (`InventoryDisposition`, origen `inventario_comunidad`): no es una
 disposición oficial, no tiene boletín ni fecha de publicación, y solo la citan
 `clasificacion`, `deslinde_aprobado` y `amojonamiento`, con fecha de día. Pesa como un acto
@@ -85,7 +85,7 @@ _IN_PROGRESS_KINDS: frozenset[LegalActKind] = frozenset(
 INVENTORY_ACT_KINDS: frozenset[LegalActKind] = frozenset(
     {"clasificacion", "deslinde_aprobado", "amojonamiento"}
 )
-"""Lo que recoge la hoja del inventario (ADR 0112 §2): ni inicio, ni información pública,
+"""Lo que recoge la hoja del inventario (ADR 0113 §2): ni inicio, ni información pública,
 ni antecedentes."""
 
 LEGAL_STATUS_FILE_NAME = "estado_juridico.json"
@@ -365,7 +365,7 @@ class BulletinDisposition:
 @dataclass(frozen=True)
 class InventoryDisposition:
     """Edición de la hoja del inventario de vías pecuarias de la Comunidad de Madrid citada
-    por actos (ADR 0112). No es una disposición oficial: no tiene boletín, fecha de
+    por actos (ADR 0113). No es una disposición oficial: no tiene boletín, fecha de
     publicación ni página. `extracted_on` es la fecha de extracción que exige el aviso
     legal; `provenance` es la de la hoja (fuente, URL, fecha de extracción, licencia literal
     y uso interno: el fichero curado es interno y solo salen datos de cita)."""
@@ -454,7 +454,7 @@ class CuratedLegalAct:
     """Acto tal como está en el fichero, sin resolver la clasificación.
 
     `clasificacion`: `disposition_id` es un `BOE-A-…` de `anchuras.json` y no lleva fecha,
-    o (ADR 0112) un `INVENTARIO-VP-CM-AAAA-MM` declarado, con fecha de día.
+    o (ADR 0113) un `INVENTARIO-VP-CM-AAAA-MM` declarado, con fecha de día.
     El resto: `disposition_id` es el de una disposición declarada y la fecha es obligatoria;
     con precisión de mes, la fecha es el día 1. Un acto de inventario solo es
     `clasificacion`, `deslinde_aprobado` o `amojonamiento`, con precisión de día."""
@@ -647,7 +647,7 @@ class LegalStatusCatalog:
 @dataclass(frozen=True)
 class LegalAct:
     """Acto resuelto. En una clasificación de boletín, fecha y URL son las de su orden de
-    `anchuras.json` y `published_on` es None. Un acto de inventario (ADR 0112) lleva
+    `anchuras.json` y `published_on` es None. Un acto de inventario (ADR 0113) lleva
     `origin == "inventario_comunidad"`, `bulletin`, `published_on` y `page` None, y la URL
     de la hoja."""
 
@@ -778,7 +778,7 @@ def resolve_legal_statuses(
 
 
 def needs_width_orders(catalog: LegalStatusCatalog) -> bool:
-    """Si alguna clasificación cita una orden del BOE de `anchuras.json` (ADR 0112: una
+    """Si alguna clasificación cita una orden del BOE de `anchuras.json` (ADR 0113: una
     clasificación de inventario no la necesita)."""
     return any(act.cites_width_order for trail in catalog.trails for act in trail.acts)
 

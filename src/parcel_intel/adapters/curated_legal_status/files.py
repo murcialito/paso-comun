@@ -13,7 +13,7 @@ transcripción humana de las disposiciones de los boletines, versionada en un re
        {"tipo": "deslinde_aprobado", "disposicion": "BOCM-20130417-22", "fecha": "2013-03-08",
         "alcance": "via_completa", "tramo_descrito": "opcional"}]}]}
 
-Desde #618 (ADR 0112) una disposición puede ser una edición de la hoja del inventario de vías
+Desde #618 (ADR 0113) una disposición puede ser una edición de la hoja del inventario de vías
 pecuarias de la Comunidad de Madrid, sin boletín:
 
     {"id": "INVENTARIO-VP-CM-2026-05", "origen": "inventario_comunidad",

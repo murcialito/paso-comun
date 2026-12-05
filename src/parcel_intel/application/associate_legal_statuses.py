@@ -59,7 +59,7 @@ class AssociateLegalStatusesUseCase:
     ) -> tuple[TrailLegalStatus, ...] | None | MunicipalLegalStatusFailure:
         """Dato curado resuelto del municipio `code` (None sin fichero), o su fallo. Lee
         `anchuras.json` solo si alguna clasificación cita una orden del BOE (CA13 de #390;
-        una clasificación de inventario no la necesita, ADR 0112). Lo reutiliza
+        una clasificación de inventario no la necesita, ADR 0113). Lo reutiliza
         `BuildIndicioLegalStatusesUseCase` (#399) por el municipio de cada tramo."""
         try:
             catalog = self._statuses.get_catalog(code)

@@ -17,7 +17,7 @@ cambia la confianza ni la tabla de convergencia.
   `tramo_descrito` ni el texto del documento. «No localizado» describe lo buscado en las
   fuentes consultadas.
 
-Desde #618 (ADR 0112) un acto puede venir del inventario de vías pecuarias de la Comunidad
+Desde #618 (ADR 0113) un acto puede venir del inventario de vías pecuarias de la Comunidad
 de Madrid. Sus textos son plantillas aparte (`LEGAL_STATUS_INVENTORY_TEXTS`) con su marca
 propia (`LEGAL_STATUS_INVENTORY_TEXT_VALIDATION`, `None` hasta el visto bueno del fundador);
 la marca solo se exige cuando hay algo de inventario que publicar. Si una unidad tiene un
@@ -98,7 +98,7 @@ LEGAL_STATUS_TEXT_VALIDATION = TextValidation(
 )
 """Marca de aprobación del fundador de `LEGAL_STATUS_TEXTS`."""
 
-# --- Textos públicos del inventario (#618, ADR 0112; pendientes del visto bueno) -----------
+# --- Textos públicos del inventario (#618, ADR 0113; pendientes del visto bueno) -----------
 LEGAL_STATUS_INVENTORY_CLASSIFIED = (
     "Vía clasificada ({fecha}, según el inventario de la Comunidad de Madrid); deslinde no "
     "localizado en las fuentes consultadas"
@@ -134,7 +134,7 @@ LEGAL_STATUS_INVENTORY_TEXTS: dict[str, str] = {
     "LEGAL_STATUS_INVENTORY_SOURCE_MENTION": LEGAL_STATUS_INVENTORY_SOURCE_MENTION,
     "LEGAL_STATUS_INVENTORY_NOTICE": LEGAL_STATUS_INVENTORY_NOTICE,
 }
-"""Las plantillas del inventario, por nombre de constante (ADR 0112 §4)."""
+"""Las plantillas del inventario, por nombre de constante (ADR 0113 §4)."""
 
 LEGAL_STATUS_INVENTORY_TEXT_VALIDATION: TextValidation | None = None
 """Marca de aprobación del fundador de `LEGAL_STATUS_INVENTORY_TEXTS`. `None` hasta su visto
@@ -281,7 +281,7 @@ class LegalStatusUnit:
 @dataclass(frozen=True)
 class PublishedLegalAct:
     """Datos de cita de un acto. `bulletin`, `provenance` y `origin` solo van al
-    `.procedencia.json`. Un acto de inventario no lleva boletín (ADR 0112)."""
+    `.procedencia.json`. Un acto de inventario no lleva boletín (ADR 0113)."""
 
     kind: LegalActKind
     date_text: str  # "2013-03-08", o "1913-02" con precisión de mes
@@ -377,7 +377,7 @@ def public_legal_status_text(state: TrailLegalState, acts: Sequence[LegalAct]) -
 
     Si hay actos de boletín del tipo que decide el estado, manda el texto de #399 con solo
     esos actos; si solo hay de inventario, la plantilla de inventario con la fecha del más
-    reciente (ADR 0112 §4)."""
+    reciente (ADR 0113 §4)."""
     assigned = [a for a in acts if a.scope.kind != "sin_tramo_asignado"]
     unassigned = [a for a in acts if a.scope.kind == "sin_tramo_asignado"]
     if state == "deslindada":
@@ -665,7 +665,7 @@ def check_published_legal_status(status: PublishedLegalStatus) -> None:
     text = status.text
     inventory = _INVENTORY_STATE_RES.get(status.state)
     if INVENTORY_MARK in text:
-        # Texto de inventario (ADR 0112): su forma exacta y su fecha, la de un acto de
+        # Texto de inventario (ADR 0113): su forma exacta y su fecha, la de un acto de
         # inventario del mismo tipo del elemento.
         if inventory is None:
             _fail("texto que no tiene la forma aprobada de su estado")
