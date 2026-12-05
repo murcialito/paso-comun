@@ -34,6 +34,12 @@ SIGPAC_EVIDENCE_TEMPLATE = (
     "Según SIGPAC, el {porcentaje} de la superficie de la franja de esta vía en el municipio "
     "coincide con recintos declarados de uso agrícola. El uso de SIGPAC es orientativo."
 )
+PARCEL_STRIP_EVIDENCE_TEMPLATE = (
+    "Según Catastro, parte de la franja de esta vía en el municipio cae en parcelas que no "
+    "figuran como camino. Indicio a verificar, no es un dictamen."
+)
+"""Evidencia de `parcela_en_franja` (#446): sin porcentaje ni marcador; decisión del fundador
+del 2026-12-05 (comentario de #446)."""
 SIGPAC_ATTRIBUTION = (
     "Fuente de los datos: FONDO ESPAÑOL DE GARANTÍA AGRARIA O.A. (SIGPAC, CC BY 4.0). "
     "Datos transformados: medida propia sobre la franja, sin respaldo del FEGA."
@@ -42,9 +48,9 @@ BELOW_ONE_PERCENT = "menos del 1 %"
 PERCENT_TEMPLATE = "{n} %"
 
 STRIP_INDICIO_TEXT_VALIDATION = TextValidation(
-    validated_by_founder=date(2026, 12, 2),
-    validation_url="https://github.com/murcialito/paso-comun/issues/538#issuecomment-7357485513",
-    text_hash="9e7af193cfee3932b6155c088618638e9759051d536d67d5a350dccbef4f9f8f",
+    validated_by_founder=date(2026, 12, 5),
+    validation_url="https://github.com/murcialito/paso-comun/issues/446#issuecomment-7437093780",
+    text_hash="1433987d93cd106a1d6a6d6cbd56c9cca55181e37861327146b91f46d7be64b4",
 )
 """Marca del visto bueno del fundador (comentario de #538): fecha, URL y sha256 del texto
 canónico de `strip_indicio_text_fingerprint`."""
@@ -59,6 +65,7 @@ def strip_indicio_text_fingerprint() -> str:
             f"AVISO_MEDIDA|{STRIP_MEASURE_WARNING}",
             f"EVIDENCIA_ESTRECHAMIENTO|{WIDTH_EVIDENCE_TEMPLATE}",
             f"EVIDENCIA_SIGPAC|{SIGPAC_EVIDENCE_TEMPLATE}",
+            f"EVIDENCIA_PARCELA|{PARCEL_STRIP_EVIDENCE_TEMPLATE}",
             f"ATRIBUCION_SIGPAC|{SIGPAC_ATTRIBUTION}",
             f"PORCENTAJE|{PERCENT_TEMPLATE}",
             f"PORCENTAJE_MINIMO|{BELOW_ONE_PERCENT}",
