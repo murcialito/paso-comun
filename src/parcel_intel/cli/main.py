@@ -291,6 +291,7 @@ from parcel_intel.application.detect_parcel_in_strip import DetectParcelInStripU
 from parcel_intel.application.detect_strip_occupation import DetectStripOccupationUseCase
 from parcel_intel.application.detect_width_narrowing import DetectWidthNarrowingUseCase
 from parcel_intel.application.evaluate_candidates import EvaluateCandidatesUseCase
+from parcel_intel.application.expire_notices import ExpireNoticesUseCase, ExpiryResult
 from parcel_intel.application.fit_renovation_sheet import FitRenovationSheets, SheetOutcome
 from parcel_intel.application.generate_dossier import GenerateDossierUseCase
 from parcel_intel.application.historic_coverage import CuratedHistoricCoverageSource
@@ -4632,6 +4633,14 @@ def _print_moderation(result: ModerationResult) -> int:
     return 0 if result.ok else 1
 
 
+def _print_expiry(result: ExpiryResult) -> int:
+    for line in result.lines:
+        print(line)
+    for error in result.errors:
+        print(error, file=sys.stderr)
+    return 0 if result.ok else 1
+
+
 def _avisos(args: argparse.Namespace) -> int:
     if any(name in os.environ for name in NOTICES_ENV_GUARD):
         print(NOTICES_REFUSAL, file=sys.stderr)
@@ -4646,8 +4655,17 @@ def _avisos(args: argparse.Namespace) -> int:
     if command == "aprobar" and config.public_base_url is None:
         print(f"falta la variable de entorno {NOTICES_PUBLIC_URL_ENV}", file=sys.stderr)
         return 1
-    use_case = build_notice_moderation(args, _build_notice_store(config), config)
     today = _notices_today()
+    if command in ("caducidad", "borrar", "verificar"):
+        expiry = ExpireNoticesUseCase(
+            store=_build_notice_store(config), trails=SitePublishedTrailIds(args.sitio)
+        )
+        if command == "borrar":
+            return _print_expiry(expiry.delete_on_request(args.codigo, today))
+        if command == "verificar":
+            return _print_expiry(expiry.verify(today))
+        return _print_expiry(expiry.apply(today) if args.aplicar else expiry.preview(today))
+    use_case = build_notice_moderation(args, _build_notice_store(config), config)
     if command == "listar":
         return _print_moderation(use_case.list_pending(today))
     if command == "revisar":
@@ -6642,6 +6660,19 @@ def _build_parser() -> argparse.ArgumentParser:
     avisos_parser.add_argument("--sitio", type=Path, default=Path("site/datos"))
     avisos_subparsers = avisos_parser.add_subparsers(dest="avisos_command", required=True)
     avisos_subparsers.add_parser("listar", help="Avisos pendientes sin decisión")
+    caducidad_parser = avisos_subparsers.add_parser(
+        "caducidad", help="Lista (o con --aplicar, borra) lo que supera su plazo de conservación"
+    )
+    caducidad_parser.add_argument(
+        "--aplicar", action="store_true", help="Borrar de verdad lo listado"
+    )
+    borrar_parser = avisos_subparsers.add_parser(
+        "borrar", help="Borrado a petición: foto, punto, contacto y copia publicada de un código"
+    )
+    borrar_parser.add_argument("codigo", help="Código de aviso XXXX-XXXX-XXXX")
+    avisos_subparsers.add_parser(
+        "verificar", help="Comprueba que nada supera su plazo máximo; sale con 1 si algo lo supera"
+    )
     for name, helptext in (
         ("revisar", "Descargar un aviso a data/avisos/ y mostrar la lista de comprobación"),
         ("tapar", "Tapar las zonas marcadas y escribir las copias a publicar"),

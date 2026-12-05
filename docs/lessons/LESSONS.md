@@ -1824,6 +1824,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: `fichaTramo` exige `rotulo`, `aviso`, `longitud_m` y `muy_corto` además de los km; si falta algo devuelve `null` y la ficha queda como antes (los ficheros sintéticos de #459 solo traen `{estado, via, km_inicio, km_fin}`). La explicación de la herencia («abarca {n} tramos») solo sale con n ≥ 2: con un solo tramo sería «1 tramos» y no explica nada.
   - **Aplica a**: implementación | revisor.
 
+## [2026-12-05] Historia #373 — Caducidad y borrado a petición de avisos
+
+- **Lección**: al borrar por plazo el `aviso.json` (que lleva el punto) se pierde la fecha de recepción con la que se calcula el plazo del contacto. El contacto lleva su propio `recibido` (`contact_received_on`) y se evalúa solo por él; no hay que conservar el punto para poder calcular nada.
+  - **Aplica a**: implementación | arquitecto.
+- **Lección**: en un borrado por lotes, el registro de estado (aquí `retiradas/<código>.json`) se escribe el último y solo si todo lo demás se borró: así repetir el comando completa lo que falló y nunca queda un aviso marcado como retirado con datos vivos.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: ruff format con `.` o `tests` reescribe ficheros ajenos de la rama (había 13 sin formatear en main); formatea solo los ficheros que has tocado.
+  - **Aplica a**: implementación.
+
 ## [2026-12-05] Historia #588 — Fototeca Digital del CNIG (vuelos 1945-1986)
 
 - **Lección**: la Fototeca del CNIG es una SPA sin documentación de API, pero `configuration.js` y el JS del visor dan los endpoints (`wms-fototeca.idee.es/fototeca`, `fototeca.cnig.es/fototeca/api/{help,flight/get/<cod>,virtual_shop/products}`). El `GetFeatureInfo` en `application/vnd.ogc.gml` sobre la capa de cada vuelo devuelve un registro por fotograma con `ruta_ftp`; en `infoVuelos` y en `text/plain` o JSON da error 500. Las condiciones legales y qué vuelos no se descargan (el americano, del Ministerio de Defensa) están en `api/help` y en `observaciones` de la ficha del vuelo, no en el GetCapabilities.
