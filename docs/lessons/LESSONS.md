@@ -1841,3 +1841,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: el 90 % de los topónimos del NGBE viene de la BTN25 (campo `fuente`); sumar «NGBE + BTN25» como dos coberturas es contar dos veces lo mismo.
   - **Aplica a**: refinador | implementación.
+
+## [2026-12-05] Historia #569 — Carta modelo de presentación del informe
+
+- **Lección**: cuando un criterio pide que sin visto bueno «no se genere» y otro que quede «como borrador marcado», se resuelven con un único punto de entrada: por defecto falla con motivo y solo `allow_draft=True` devuelve un borrador con banner, y `require_presentable` lo rechaza. La marca queda en `None` hasta que el fundador apruebe la huella; los tests usan una marca calculada, nunca la real.
+  - **Aplica a**: implementación | arquitecto (textos aprobados por huella).
+- **Lección**: un test que comprueba que un error no repite el valor rechazado falla si el valor es subcadena del mensaje fijo (`titular` en «titularidad»); usa un valor que no esté en el vocabulario del mensaje.
+  - **Aplica a**: implementación.
