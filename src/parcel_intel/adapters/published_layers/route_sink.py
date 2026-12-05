@@ -33,7 +33,7 @@ from parcel_intel.adapters.published_layers.index import PROVENANCE_SUFFIX, Publ
 from parcel_intel.adapters.published_layers.legal_status import (
     ACT_KEYS,
     ITEM_KEYS,
-    SIDECAR_DISPOSITION_KEYS,
+    check_legal_status_sidecar_block,
     legal_status_document,
     legal_status_sidecar,
 )
@@ -403,13 +403,10 @@ def _legal_status_sidecar(routes: RouteSet) -> dict[str, object]:
         **legal_status_sidecar(notes),
         "municipios_con_fichero": list(routes.municipalities_with_legal_status),
     }
-    if set(block) != LEGAL_STATUS_SIDECAR_KEYS:
-        raise PublishedLayerError("claves del bloque estado_juridico fuera de la lista blanca")
-    dispositions = block["disposiciones"]
-    assert isinstance(dispositions, list)
-    for disposition in dispositions:
-        if set(disposition) != set(SIDECAR_DISPOSITION_KEYS):
-            raise PublishedLayerError("claves de una disposición citada fuera de la lista blanca")
+    try:
+        check_legal_status_sidecar_block(block, LEGAL_STATUS_SIDECAR_KEYS)
+    except ValueError as error:
+        raise PublishedLayerError(str(error)) from error
     _check_public_text("procedencia", dump_compact(block), LEGAL_STATUS_LABEL)
     return block
 

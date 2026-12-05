@@ -93,6 +93,10 @@ uv run python -m parcel_intel.cli.main anchuras-legales --municipio 28052 [--mun
 # sin_casar/huerfana/otros_municipios, una línea por tramo y sus actos citados. No escribe nada; sin LLM. Sin fichero = todo `sin_datos` (no se lee anchuras.json).
 # Un fichero no válido falla ese municipio (el lote sigue) y sale con 1; sin --municipio ni --ambito sale con 1. Este comando es interno; desde #399
 # el estado se publica, con textos propios aprobados, en la ficha de los indicios (ver `publicar-discrepancias`).
+# Inventario de la Comunidad (historia #618, ADR 0113): una disposición puede ser `{"id": "INVENTARIO-VP-CM-AAAA-MM", "origen": "inventario_comunidad", "url", "fecha_extraccion",
+# "licencia"}` (hoja «Datos a …» del Portal de Transparencia; URL de sus descargas, licencia literal del aviso legal; sin boletín). Solo la citan `clasificacion` (con `fecha`),
+# `deslinde_aprobado` y `amojonamiento`, con fecha de día no posterior a la extracción; pesan como uno de boletín. Cita interna «inventario de la Comunidad de Madrid, datos a
+# mayo de 2026». anchuras.json solo se lee si alguna clasificación cita una orden del BOE. Hoy curados: 28043, 28052 y 28170 (con la orden del BOE de anchuras.json), 28180.
 uv run python -m parcel_intel.cli.main estado-juridico-vias --municipio 28180 [--municipio ...] [--ambito] [--curated curated/vias_pecuarias] [--cache data/raw] [--sin-red]
 
 # Capa de montes de utilidad pública por municipio (historia #220): IDEM `Zonas:IDEM_MA_MONTES_UP`, recorte con los límites del IGN, en
@@ -220,6 +224,11 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa servidumbre_cauces 
 # no se ha publicado nada`, o `ERROR: estado jurídico: …` sin municipio) y no escribe. El .procedencia.json gana el bloque `estado_juridico` (metodo
 # estado_juridico_por_tramo_idem@1, textos, uso, municipios_con_fichero, disposiciones citadas con boletín, cita, origen, URL, fecha de descarga y licencia literal; solo
 # datos de cita). El resumen añade `estado jurídico: deslindada=N … sin_datos=N (municipios con fichero: …)`.
+# Actos del inventario de la Comunidad (historia #618, ADR 0113): textos propios (`LEGAL_STATUS_INVENTORY_TEXTS`, «según el inventario de la Comunidad de Madrid») con su marca
+# `LEGAL_STATUS_INVENTORY_TEXT_VALIDATION` (None hasta el visto bueno del fundador), que solo se exige si hay un acto de inventario que publicar: sin ella, `ERROR <ine>: estado
+# jurídico: la huella de los textos del estado jurídico del inventario no es la aprobada…` y no escribe (también en `publicar-discrepancias`). Si hay acto de boletín del tipo que
+# decide el estado, manda el de boletín con el texto de #399. Con inventario, el bloque gana `textos_inventario` y cada disposición de inventario lleva origen, cita, fuente, url,
+# fecha_extraccion, licencia, mencion y aviso; sin inventario, el bloque es el de antes byte a byte.
 # Divulgación del tipo en vias.json (historia #522, ADR 0100): cada vía lleva `divulgacion_tipo` = {tipo, texto, fuente: {norma, articulo, url}} con el texto
 # aprobado de su clase (canada, cordel, vereda, colada, colada_abrevadero, lugar_asociado —los cuatro anejos— o sin_dato; PUBLISHED_TYPE_TEXT_VALIDATION, sin marca o
 # con otra huella no se publica) y la cita `ley-3-1995-art-04` de --curated-normativa/catalogo.json. Tipo ausente o desconocido: «Tipo de vía: sin dato.», tipo y fuente
@@ -253,7 +262,8 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # jurídico»; un anejo no aporta elemento. Sin indicios sobre vías no lee nada y no cambia nada. Falla el municipio entero (`ERROR <ine>: estado jurídico: <motivo>`,
 # sin record_id, trail_id ni valores curados): capa ausente, no válida, que no casa con el informe o anterior a #399 (`regenera con vias-pecuarias-municipios
 # --sin-red`), un dato curado no válido (también el de un vecino), un conflicto de tramo, un DS_TIPO desconocido o un estado sin texto aprobado. Orden:
-# `vias-pecuarias-municipios --sin-red` → `discrepancias` → `imagenes-comparacion-indicios` → `publicar-discrepancias`.
+# `vias-pecuarias-municipios --sin-red` → `discrepancias` → `imagenes-comparacion-indicios` → `publicar-discrepancias`. Los actos del inventario de la Comunidad
+# (#618, ADR 0113) siguen las reglas de `publicar-vias`: marca `LEGAL_STATUS_INVENTORY_TEXT_VALIDATION` solo si hay alguno, y `textos_inventario` en el bloque.
 # Imágenes «antes y ahora» (historia #456, ADR 0092): del MISMO manifiesto de indicios, cada indicio lleva `imagenes_comparacion` = {aviso, ventanas, no_disponible}:
 # UNA ventana (la de mayor longitud del trazo recortado a ella, prefiriendo las que tienen las dos épocas; empate, la primera del manifiesto) con DOS épocas
 # (franjas 1956-1957 y reciente, enlaces al WMS con la forma de los candidatos; la que falte, «sin cobertura de ese vuelo») y el aviso aprobado INDICIO_IMAGES_WARNING

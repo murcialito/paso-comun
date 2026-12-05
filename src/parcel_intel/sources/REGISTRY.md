@@ -1147,6 +1147,12 @@ Códigos de vía (`COD_VP`) iguales en la hoja de 2026, en el PDF de 2023 y en l
 
 El inventario **confirma** las fechas de clasificación de Colmenar de Oreja (1943) y Aranjuez (1935), pero **no dice dónde se publicaron**: sigue sin localizarse la orden en BOE ni BOCM. Belmonte de Tajo y Valdelaguna no tienen vías en el inventario.
 
+### Decisión (historia #618, ADR 0113)
+
+- **La hoja se admite como fuente de actos curados** del estado jurídico (disposición de origen `inventario_comunidad`, id `INVENTARIO-VP-CM-2026-05`), citada como inventario y nunca como boletín, con la URL de la hoja, la fecha de extracción y la licencia literal de arriba; solo para `clasificacion`, `deslinde_aprobado` y `amojonamiento`. Entra **solo por transcripción humana** a `curated/vias_pecuarias/<ine>/estado_juridico.json`; ningún comando la descarga ni la lee en producción. Sus textos públicos llevan marca propia (`LEGAL_STATUS_INVENTORY_TEXT_VALIDATION`) y no se publica nada de inventario sin el visto bueno del fundador. Un acto de boletín manda sobre uno de inventario del mismo tipo.
+- **Contraste**: `tests/acceptance/test_historia_618.py` (CA8) compara cada acto curado de los siete municipios con la fixture de #604 (`tests/inventario_vp_support.py`, lectura stdlib; filas por INE 15/19/16/2/4/0/0). Con el dato curado de hoy (28043, 28052, 28170, 28180) coinciden. Notas del contraste: la hoja trae el `COD_VP` con el sufijo `,n` de tramo (como la IDEM) y las fechas de aprobación de la clasificación con el año en dos cifras (`20/05/74`, siglo XX); en Villarejo, la clasificación de 1969 consta publicada en el BOP (no en el BOE) y la de la Vereda de las Asperillas (tramo 2) como modificación por la OM de 1974: el contraste acepta la fecha de la columna de modificaciones y solo compara el BOE cuando la hoja lo da.
+- **Chinchón y Villaconejos** se curan con la orden del BOE de su `anchuras.json` (sin inventario): coinciden con la hoja en fecha de aprobación y fecha del BOE. Aranjuez se cura con el inventario en #630.
+
 ### Fuera de alcance de esta entrada
 
 No se añade copia del PDF ni de la hoja al repo (la licencia del PDF no está declarada). No se convierte la anchura legal en dato de `curated/` ni en capa (#526 y #469). No se publica el estado jurídico ni la hoja en el visor. No se rellena `curated/vias_pecuarias/` de Colmenar de Oreja ni de Aranjuez.
