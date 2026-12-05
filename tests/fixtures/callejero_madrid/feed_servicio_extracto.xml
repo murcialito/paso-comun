@@ -1,0 +1,161 @@
+<?xml version='1.0' encoding='utf-8'?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:georss="http://www.georss.org/georss" xmlns:inspire_dls="http://inspire.ec.europa.eu/schemas/inspire_dls/1.0" xml:lang="es">
+    <title>Servicio de descarga ATOM de Aproximaciones Postales, callejero y paseillos de la Comunidad de Madrid</title>
+    <subtitle>Servicio ATOM de descarga de conjuntos de datos predefinidos que permite descargar el callejero, apps y paseillos de toda la Comunidad de Madrid o por municipio.</subtitle>
+    <!-- Enlace a los metadatos del servicio de descarga según la ISO 19139 -->
+    <link href="https://idem.comunidad.madrid/catalogocartografia/srv/spa/csw?SERVICE=CSW&amp;VERSION=2.0.2&amp;REQUEST=GetRecordById&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full&amp;ID=spacm_atom_cm" rel="describedby" type="application/xml"/>
+    <!-- Vínculo auto-referente a este feed -->
+    <link href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/ds.cm_callejero.xml" rel="self" type="application/atom+xml" hreflang="es" title="Este documento"/>
+    <!-- Vínculo al fichero Open Search para el servicio -->
+    <link rel="search" href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/osd/opensearchdescription.xml" type="application/opensearchdescription+xml" title="Descripción del documento opensearch"/>
+    <!-- Como identificador del feed daremos la url del mismo, si por alguna razón la localización de este fichero cambiara el id debería dejarse igual -->
+    <id>https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/ds.cm_callejero.xml</id>
+    <!-- Derechos de propiedad, restricciones de uso, etc -->
+    <rights>CC BY 4.0 Comunidad de Madrid</rights>
+    <!-- fecha/hora de la última actualización del feed -->
+    <updated>2026-01-28T10:00:00Z</updated>
+    <!-- Información de contacto como mínimo dar nombre de autor y dirección de correo electrónico -->
+    <author> 
+        <name>Centro Regional de Información Cartográfica</name>
+        <email>info.idem@madrid.org</email>
+    </author>
+    <!-- Por cada conjunto predefinido de datos/productos se genera un entry -->
+<entry><!--APROXIMACIONES POSTALES-->
+        <!-- xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:citation/gmd:CI_Citation/gmd:title/gco:CharacterString -->
+        <title>01 Aproximaciones Postales de Toda la Comunidad de Madrid</title>
+        <!-- Indentificador único del recurso del conjunto de datos espacial -->
+        <!-- La información debe provenir del CSW-Inspire del IGN y coincidir con el informado en el fichero de Metadato_serie_MTN25_raster.xml del CDD del CNIG
+            xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:citation/gmd:CI_Citation/gmd:identifier/gmd:RS_Identifier/gmd:code/gco:CharacterString -->
+        <inspire_dls:spatial_dataset_identifier_code>IDEM_GDIE_G_APP </inspire_dls:spatial_dataset_identifier_code> 
+        <!-- xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:citation/gmd:CI_Citation/gmd:identifier/gmd:RS_Identifier/gmd:codeSpace/gco:CharacterString -->
+        <inspire_dls:spatial_dataset_identifier_namespace>Comunidad de Madrid</inspire_dls:spatial_dataset_identifier_namespace>
+        <!-- Vínculo al registro del metadato del conjunto de datos, al menos es necesario escapar los & -->
+        <link href="https://idem.comunidad.madrid/catalogocartografia/srv/spa/csw?SERVICE=CSW&amp;VERSION=2.0.2&amp;REQUEST=GetRecordById&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full&amp;ID=spacm_app" rel="describedby" type="application/xml"/>
+        <link rel="alternate" href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/direcciones.cm.xml" type="application/atom+xml" hreflang="es" title="Fuente con la información de descarga del conjunto de datos"/>
+        <!-- Como identificador del Fuente del conjunto de datos daremos la url del mismo, si por alguna razón la localización de este fichero cambiara el id debería dejarse igual -->
+        <id>https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/direcciones.cm.xml</id> 
+        <!-- Derechos de propiedad, restricciones de uso, etc 
+            xpath en el fichero/registro de metadatos//gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:resourceConstraints/gmd:MD_LegalConstraints/gmd:useLimitation/gco:CharacterString
+            ## en vez del texto de licencia de cada producto se utiliza el texto de la licencia común para todos los productos de la Comuniad de Madrid ## -->
+        <rights>CC BY 4.0 Comunidad de Madrid</rights>
+        <!-- fecha/hora de la última actualización de esta entrada en el feed -->
+        <updated>2026-01-28T10:00:00Z</updated>
+        <!-- Resumen -->
+        <!-- El primer div es la descripción del dataset basada en la descripción del producto
+            xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:abstract/gco:CharacterString 
+            El segundo div:
+            1.- Hace referencia a los formatos en los que está disponible el dataset (si los ficheros están comprimidos el formato especificado será el de los ficheros dentro del comprimido)
+                xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:distributionInfo/gmd:MD_Distribution/gmd:distributionFormat/gmd:MD_Format/gmd:name/gco:CharacterString 
+            2.- Incluye un enlace al "Dataset feed"
+            El tercer div incluye un vínculo a los metadatos -->
+        <summary type="html">
+        <![CDATA[
+        <div>
+            <div>Archivo ZIP que contiene las direcciones de toda la Comunidad de Madrid en sistema de referencia EPSG:25830.</div>
+            <div>Formato de descarga: Shapefile</div>
+            <div>Acceso al feed de descarga<span><a href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/direcciones.cm.xml" target="_blank">aquí</a></span></div>
+            <div><img width="230px" vspace="10" border="1" src="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/img/spacm_app.png" alt="Direcciones" title="Direcciones"></div>
+        </div>
+        ]]>
+        </summary>
+        <!-- Opcional: bounding box del conjunto de datos definido en esta entrada expresado según GeoRss-Simple polygon. Debe ser lat lon.
+            xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:extent/gmd:EX_Extent/gmd:geographicElement/gmd:EX_GeographicBoundingBox/*/gco:Decimal 
+            puntos en el siguiente orden LeftBottom LeftUpper RightUpper RightBottom LeftBottom -->
+        <georss:polygon>39.83781 -2.97615  41.20036 -2.97615  41.20036 -4.61284  39.83781 -4.61284 39.83781 -2.97615</georss:polygon>       
+        <!-- CRSs en los que el conjunto de datos está disponible. La etiqueta se puede extraer del recurso de cada una de las url xpath: //GeodeticCRS/name
+            xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:referenceSystemInfo/gmd:MD_ReferenceSystem/gmd:referenceSystemIdentifier/gmd:RS_Identifier/gmd:code/gco:CharacterString -->
+        <category term="https://www.opengis.net/def/crs/EPSG/0/25830" label="ETRS89 / UTM zone 30N"/>
+   </entry>
+<entry><!--CALLEJERO-->
+        <!-- xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:citation/gmd:CI_Citation/gmd:title/gco:CharacterString -->
+        <title>02 Callejero de toda la Comunidad de Madrid</title>
+        <!-- Indentificador único del recurso del conjunto de datos espacial -->
+        <!-- La información debe provenir del CSW-Inspire del IGN y coincidir con el informado en el fichero de Metadato_serie_MTN25_raster.xml del CDD del CNIG
+            xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:citation/gmd:CI_Citation/gmd:identifier/gmd:RS_Identifier/gmd:code/gco:CharacterString -->
+        <inspire_dls:spatial_dataset_identifier_code>IDEM_GDIE_G_CALLES </inspire_dls:spatial_dataset_identifier_code> 
+        <!-- xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:citation/gmd:CI_Citation/gmd:identifier/gmd:RS_Identifier/gmd:codeSpace/gco:CharacterString -->
+        <inspire_dls:spatial_dataset_identifier_namespace>Comunidad de Madrid</inspire_dls:spatial_dataset_identifier_namespace>
+        <!-- Vínculo al registro del metadato del conjunto de datos, al menos es necesario escapar los & -->
+        <link href="https://idem.comunidad.madrid/catalogocartografia/srv/spa/csw?SERVICE=CSW&amp;VERSION=2.0.2&amp;REQUEST=GetRecordById&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full&amp;ID=spacm_callescm" rel="describedby" type="application/xml"/>
+        <link rel="alternate" href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/callejero.cm.xml" type="application/atom+xml" hreflang="es" title="Fuente con la información de descarga del conjunto de datos"/>
+        <!-- Como identificador del Fuente del conjunto de datos daremos la url del mismo, si por alguna razón la localización de este fichero cambiara el id debería dejarse igual -->
+        <id>https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/callejero.cm.xml</id> 
+        <!-- Derechos de propiedad, restricciones de uso, etc 
+            xpath en el fichero/registro de metadatos//gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:resourceConstraints/gmd:MD_LegalConstraints/gmd:useLimitation/gco:CharacterString
+            ## en vez del texto de licencia de cada producto se utiliza el texto de la licencia común para todos los productos de la Comuniad de Madrid ## -->
+        <rights>CC BY 4.0 Comunidad de Madrid</rights>
+        <!-- fecha/hora de la última actualización de esta entrada en el feed -->
+        <updated>2026-01-28T10:00:00Z</updated>
+        <!-- Resumen -->
+        <!-- El primer div es la descripción del dataset basada en la descripción del producto
+            xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:abstract/gco:CharacterString 
+            El segundo div:
+            1.- Hace referencia a los formatos en los que está disponible el dataset (si los ficheros están comprimidos el formato especificado será el de los ficheros dentro del comprimido)
+                xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:distributionInfo/gmd:MD_Distribution/gmd:distributionFormat/gmd:MD_Format/gmd:name/gco:CharacterString 
+            2.- Incluye un enlace al "Dataset feed"
+            El tercer div incluye un vínculo a los metadatos -->
+        <summary type="html">
+        <![CDATA[
+        <div>
+            <div>Archivo ZIP que contiene los viales y sus nombres de toda la Comunidad de Madrid en sistema de referencia EPSG:25830.</div>
+            <div>Formato de descarga: Shapefile</div>
+            <div>Acceso al feed de descarga<span><a href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/callejero.cm.xml" target="_blank">aquí</a></span></div>
+            <div><img width="230px" vspace="10" border="1" src="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/img/IDEM_GDIE_CALLES.PNG" alt="Direcciones" title="Direcciones"></div>
+        </div>
+        ]]>
+        </summary>
+        <!-- Opcional: bounding box del conjunto de datos definido en esta entrada expresado según GeoRss-Simple polygon. Debe ser lat lon.
+            xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:extent/gmd:EX_Extent/gmd:geographicElement/gmd:EX_GeographicBoundingBox/*/gco:Decimal 
+            puntos en el siguiente orden LeftBottom LeftUpper RightUpper RightBottom LeftBottom -->
+        <georss:polygon>39.83781 -2.97615  41.20036 -2.97615  41.20036 -4.61284  39.83781 -4.61284 39.83781 -2.97615</georss:polygon>       
+        <!-- CRSs en los que el conjunto de datos está disponible. La etiqueta se puede extraer del recurso de cada una de las url xpath: //GeodeticCRS/name
+            xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:referenceSystemInfo/gmd:MD_ReferenceSystem/gmd:referenceSystemIdentifier/gmd:RS_Identifier/gmd:code/gco:CharacterString -->
+        <category term="https://www.opengis.net/def/crs/EPSG/0/25830" label="ETRS89 / UTM zone 30N"/>
+   </entry>
+<entry><!--PASEILLOS-->
+        <!-- xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:citation/gmd:CI_Citation/gmd:title/gco:CharacterString -->
+        <title>03 Paseillos de toda la Comunidad de Madrid. Camino recorrido desde la vía hasta el portal.</title>
+        <!-- Indentificador único del recurso del conjunto de datos espacial -->
+        <!-- La información debe provenir del CSW-Inspire del IGN y coincidir con el informado en el fichero de Metadato_serie_MTN25_raster.xml del CDD del CNIG
+            xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:citation/gmd:CI_Citation/gmd:identifier/gmd:RS_Identifier/gmd:code/gco:CharacterString -->
+        <inspire_dls:spatial_dataset_identifier_code>IDEM_GDIE_G_PASEILLO</inspire_dls:spatial_dataset_identifier_code> 
+        <!-- xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:citation/gmd:CI_Citation/gmd:identifier/gmd:RS_Identifier/gmd:codeSpace/gco:CharacterString -->
+        <inspire_dls:spatial_dataset_identifier_namespace>Comunidad de Madrid</inspire_dls:spatial_dataset_identifier_namespace>
+        <!-- Vínculo al registro del metadato del conjunto de datos, al menos es necesario escapar los & -->
+        <link href="https://idem.comunidad.madrid/catalogocartografia/srv/spa/csw?SERVICE=CSW&amp;VERSION=2.0.2&amp;REQUEST=GetRecordById&amp;outputSchema=http://www.isotc211.org/2005/gmd&amp;ElementSetName=full&amp;ID=spacm_paseillos" rel="describedby" type="application/xml"/>
+        <link rel="alternate" href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/paseillos.cm.xml" type="application/atom+xml" hreflang="es" title="Fuente con la información de descarga del conjunto de datos"/>
+        <!-- Como identificador del Fuente del conjunto de datos daremos la url del mismo, si por alguna razón la localización de este fichero cambiara el id debería dejarse igual -->
+        <id>https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/paseillos.cm.xml</id> 
+        <!-- Derechos de propiedad, restricciones de uso, etc 
+            xpath en el fichero/registro de metadatos//gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:resourceConstraints/gmd:MD_LegalConstraints/gmd:useLimitation/gco:CharacterString
+            ## en vez del texto de licencia de cada producto se utiliza el texto de la licencia común para todos los productos de la Comuniad de Madrid ## -->
+        <rights>CC BY 4.0 Comunidad de Madrid</rights>
+        <!-- fecha/hora de la última actualización de esta entrada en el feed -->
+        <updated>2026-01-28T10:00:00Z</updated>
+        <!-- Resumen -->
+        <!-- El primer div es la descripción del dataset basada en la descripción del producto
+            xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:abstract/gco:CharacterString 
+            El segundo div:
+            1.- Hace referencia a los formatos en los que está disponible el dataset (si los ficheros están comprimidos el formato especificado será el de los ficheros dentro del comprimido)
+                xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:distributionInfo/gmd:MD_Distribution/gmd:distributionFormat/gmd:MD_Format/gmd:name/gco:CharacterString 
+            2.- Incluye un enlace al "Dataset feed"
+            El tercer div incluye un vínculo a los metadatos -->
+        <summary type="html">
+        <![CDATA[
+        <div>
+            <div>Archivo ZIP que contiene los Paseillos de toda la Comunidad de Madrid en sistema de referencia EPSG:25830.</div>
+            <div>Formato de descarga: Shapefile</div>
+            <div>Acceso al feed de descarga<span><a href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/paseillos.cm.xml" target="_blank">aquí</a></span></div>
+            <div><img width="230px" vspace="10" border="1" src="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/img/IDEM_GDIE_Paseillos.jpg" alt="Direcciones" title="Direcciones"></div>
+        </div>
+        ]]>
+        </summary>
+        <!-- Opcional: bounding box del conjunto de datos definido en esta entrada expresado según GeoRss-Simple polygon. Debe ser lat lon.
+            xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:identificationInfo/gmd:MD_DataIdentification/gmd:extent/gmd:EX_Extent/gmd:geographicElement/gmd:EX_GeographicBoundingBox/*/gco:Decimal 
+            puntos en el siguiente orden LeftBottom LeftUpper RightUpper RightBottom LeftBottom -->
+        <georss:polygon>39.83781 -2.97615  41.20036 -2.97615  41.20036 -4.61284  39.83781 -4.61284 39.83781 -2.97615</georss:polygon>       
+        <!-- CRSs en los que el conjunto de datos está disponible. La etiqueta se puede extraer del recurso de cada una de las url xpath: //GeodeticCRS/name
+            xpath en el fichero/registro de metadatos: //gmd:MD_Metadata/gmd:referenceSystemInfo/gmd:MD_ReferenceSystem/gmd:referenceSystemIdentifier/gmd:RS_Identifier/gmd:code/gco:CharacterString -->
+        <category term="https://www.opengis.net/def/crs/EPSG/0/25830" label="ETRS89 / UTM zone 30N"/>
+   </entry>
+</feed>
