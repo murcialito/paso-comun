@@ -692,6 +692,7 @@ uv run pytest tests/acceptance/test_historia_187.py -m acceptance -k ca8
 # Receptor de avisos con foto (historia #368, ADR 0077): Worker de Cloudflare en JavaScript en infra/avisos-worker/ (fuera de src/parcel_intel/, sin
 # dependencias npm), R2 con jurisdicción UE y Turnstile. Sus tests corren sin red con `node --test` lanzado desde pytest (si falta `node`, fallan).
 # El despliegue es SOLO manual del fundador (docs/runbook-avisos.md, wrangler fijado en el README); ningún workflow ni agente despliega ni usa un token de Cloudflare.
+# Bloqueos de IPs de Cloudflare en partidos (historia #533, ADR 0109): síntoma y qué hacer en el runbook; el formulario resistente es #541.
 # Aviso de uso «aquí se pasaba» (historia #498, ADR 0098): contrato `aviso_uso@1` en el mismo endpoint, despachado por `contrato` (src/contrato_uso.js, fuente única
 # `CONTRATO_USO`). Todo cerrado, sin texto libre ni coordenadas: municipio, capa y trail_public_id (solo la forma), décadas, modo, estado_actual, 0–2 fotos con rol
 # antes/ahora, mayor_14, consentimiento_cita y correo opcional. Se guarda bajo pendientes/uso/ y contacto/uso/ (mismas reglas de ciclo de vida); límites de #368
@@ -753,6 +754,7 @@ uv run pytest tests/acceptance/test_historia_525.py
 # activos estáticos detrás de Cloudflare Access con `run_worker_first = true`; el Worker vuelve a verificar el JWT de Access (RS256, iss, aud, exp, email)
 # y la huella del correo en el secreto REVISORAS en cada petición; sin eso, 403 vacío. Tests sin red con `node --test` desde pytest (necesitan `node`; sin él, fallan).
 # El despliegue, las altas y las bajas son SOLO manuales del fundador según docs/runbook-backoffice.md (wrangler fijado); ningún workflow despliega.
+# Bloqueos de IPs de Cloudflare en partidos (historia #533, ADR 0109): síntoma y qué hacer en el runbook; el formulario resistente es #541.
 uv run pytest tests/infra/test_revision_worker.py
 # Resumen en lenguaje llano de la ficha (historia #510): plantillas puras en `infra/revision-worker/public/js/paquete.js` (`resumenCaso`, punto de extensión
 # `PLANTILLAS_RESUMEN` por tipo de caso; hoy `candidato`), calculadas en el navegador a partir de `paquete@2` (sin `paquete@3`, sin LLM ni red) y pintadas al
