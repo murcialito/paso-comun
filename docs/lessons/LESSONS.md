@@ -1912,3 +1912,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | arquitecto (textos aprobados por huella).
 - **Lección**: un test que comprueba que un error no repite el valor rechazado falla si el valor es subcadena del mensaje fijo (`titular` en «titularidad»); usa un valor que no esté en el vocabulario del mensaje.
   - **Aplica a**: implementación.
+
+## [2026-12-05] Historia #585 — Inventario de vías pecuarias de la Comunidad de Madrid
+
+- **Lección**: un 404 con el mismo tamaño en todas las rutas de un dominio (la de la historia, la buena y la portada: 17.205 bytes cada una) es un bloqueo del runner, no una URL rota. Antes de anotar un «404» en `REGISTRY.md`, repetir la petición en local; si responde, la fuente es verificable en local y la entrada lo dice.
+  - **Causa**: `comunidad.madrid` rechaza el runner de Actions (como Catastro). La historia se escribió sobre una URL equivocada, y el primer intento desde Actions parecía un fallo de la fuente y no lo era.
+  - **Aplica a**: refinador (al escribir una verificación de fuente, pedir la URL comprobada en local, no solo la de la búsqueda web) | implementación (distinguir «la ruta no existe» de «el dominio no atiende a este cliente»).
+- **Lección**: al leer una hoja `.xlsx` de un inventario sin dependencias, contar las filas por INE y contrastar los conteos con la cifra que anuncia la entrada (15, 19, 16…); una cifra que no cuadra indica una ruta de código equivocada o un municipio mal casado, no un dato.
+  - **Aplica a**: implementación (verificación de fuentes con conteos declarados).
