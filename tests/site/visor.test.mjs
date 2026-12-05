@@ -200,10 +200,10 @@ function crearVistaDoble() {
 
 // Desde #185 el visor abre en la vista de España; los tests que parten de un municipio
 // abierto eligen el primero del índice, como hacía antes `iniciar()`.
-async function iniciado(cargarJson = cargarJsonFixture) {
+async function iniciado(cargarJson = cargarJsonFixture, config = CONFIG) {
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
-  const ctl = crearControlador({ mapa, cargarJson, vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson, vista, config });
   await ctl.iniciar();
   if (ctl.estado.municipios.length > 0) await ctl.elegirMunicipio(ctl.estado.municipios[0].ine);
   return { mapa, vista, ctl };
@@ -2457,6 +2457,9 @@ const conKit = (kit) => async (ruta) => {
   }
   return cargarJsonFixture(ruta);
 };
+// Historia #602: el kit solo se pide con `kit.publicado`; estos tests lo prueban encendido.
+const CONFIG_KIT = Object.freeze({ ...CONFIG, kit: Object.freeze({ ...CONFIG.kit, publicado: true }) });
+const iniciadoKit = (cargarJson) => iniciado(cargarJson, CONFIG_KIT);
 const texto223 = (nodo) => nodo.textContent;
 const enlaces223 = (nodo) => {
   const salida = [];
@@ -2469,7 +2472,7 @@ const enlaces223 = (nodo) => {
 };
 
 test("H223 CA1: el municipio con kit muestra un enlace por fichero con download, ruta y tamaño legible", async () => {
-  const { vista } = await iniciado(conKit(kitIndice([kitEntrada(KIT_A)])));
+  const { vista } = await iniciadoKit(conKit(kitIndice([kitEntrada(KIT_A)])));
   const kit = vista.kit;
   assert.ok(kit, "hay sección");
   assert.equal(kit.municipio, A.nombre);
@@ -2489,7 +2492,7 @@ test("H223 CA1: el municipio con kit muestra un enlace por fichero con download,
 });
 
 test("H223 CA2: un municipio sin entrada en el índice del kit no muestra sección ni error", async () => {
-  const { vista, ctl } = await iniciado(conKit(kitIndice([kitEntrada(B.ine)])));
+  const { vista, ctl } = await iniciadoKit(conKit(kitIndice([kitEntrada(B.ine)])));
   assert.equal(vista.kit, null);
   assert.equal(vista.mensaje, "");
   assert.equal(vista.mensajes.length, 0);
@@ -2503,7 +2506,7 @@ test("H223 CA2: un municipio sin entrada en el índice del kit no muestra secci�
 
 test("H223 CA3: sin índice del kit (404), con JSON roto o inválido el visor funciona igual, sin enlaces ni error visible", async () => {
   for (const kit of [new Error("HTTP 404 en datos/kit/indice.json"), new SyntaxError("JSON"), { municipios: "no" }, null, []]) {
-    const { vista, mapa, ctl } = await iniciado(conKit(kit));
+    const { vista, mapa, ctl } = await iniciadoKit(conKit(kit));
     assert.equal(vista.kit, null);
     assert.equal(vista.mensajes.length, 0, "ningún error al usuario");
     assert.equal(vista.avisoBase, "");
@@ -2539,10 +2542,10 @@ test("H223 CA4: rutas no seguras, claves fuera de la lista blanca e ine repetido
 test("H223 CA5: la clave qfield da un tercer enlace; sin ella no aparece", async () => {
   const con = kitEntrada(KIT_A);
   con.ficheros.qfield = { ruta: `${KIT_A}/proyecto.zip`, bytes: 5000 };
-  const { vista } = await iniciado(conKit(kitIndice([con])));
+  const { vista } = await iniciadoKit(conKit(kitIndice([con])));
   assert.deepEqual(vista.kit.enlaces.map((e) => e.clave), ["gpx", "kml", "qfield"]);
   assert.equal(vista.kit.enlaces[2].rotulo, "Descargar proyecto de campo (QField)");
-  const { vista: sin } = await iniciado(conKit(kitIndice([kitEntrada(KIT_A)])));
+  const { vista: sin } = await iniciadoKit(conKit(kitIndice([kitEntrada(KIT_A)])));
   assert.ok(!sin.kit.enlaces.some((e) => e.clave === "qfield"));
 });
 
@@ -2550,7 +2553,7 @@ test("H223 CA6: el aviso de uso aprobado, el de indicio, las capas incluidas y l
   const aprobado =
     "**Kit de campo de {municipio}.** Descarga los tramos publicados para llevarlos al campo. Lo que recojas se queda en tu dispositivo: este kit no envía nada a ningún sitio. Si haces fotos o notas, no fotografíes ni nombres a nadie, y evita matrículas y rostros: pueden identificar a personas. Los tramos son indicios a verificar, no un dictamen.";
   assert.equal(`**${CONFIG.textos.kitAvisoTitulo}** ${CONFIG.textos.kitAvisoCuerpo}`, aprobado);
-  const { vista } = await iniciado(conKit(kitIndice([kitEntrada(KIT_A)])));
+  const { vista } = await iniciadoKit(conKit(kitIndice([kitEntrada(KIT_A)])));
   const doc = documentoFalso();
   crearVista(doc, CONFIG.textos).ponerKit(vista.kit);
   const t = texto223(doc.elementos["kit-cuerpo"]);
@@ -2562,7 +2565,7 @@ test("H223 CA6: el aviso de uso aprobado, el de indicio, las capas incluidas y l
 });
 
 test("H223 CA7: cambiar de municipio refleja solo el actual y al volver a España desaparece", async () => {
-  const { vista, ctl } = await iniciado(conKit(kitIndice([kitEntrada(KIT_A), kitEntrada(B.ine)])));
+  const { vista, ctl } = await iniciadoKit(conKit(kitIndice([kitEntrada(KIT_A), kitEntrada(B.ine)])));
   assert.equal(vista.kit.municipio, A.nombre);
   assert.ok(vista.kit.enlaces[0].href.includes(KIT_A));
   await ctl.elegirMunicipio(B.ine);
@@ -2579,7 +2582,7 @@ test("H223 CA7: cambiar de municipio refleja solo el actual y al volver a Españ
 test("H223: el índice del kit se pide una sola vez, en el arranque, a la ruta de config", async () => {
   const pedidas = [];
   const base = conKit(kitIndice([kitEntrada(KIT_A)]));
-  await iniciado(async (ruta) => {
+  await iniciadoKit(async (ruta) => {
     pedidas.push(ruta);
     return base(ruta);
   });
@@ -2595,7 +2598,7 @@ test("unidad: tamanoLegible", () => {
 
 test("H223 CA8: la sección no usa innerHTML y los textos nuevos no llevan palabras vetadas ni referencias catastrales", async () => {
   const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
-  const { vista } = await iniciado(conKit(kitIndice([kitEntrada(KIT_A)])));
+  const { vista } = await iniciadoKit(conKit(kitIndice([kitEntrada(KIT_A)])));
   const doc = documentoFalso();
   crearVista(doc, CONFIG.textos).ponerKit(vista.kit); // innerHTML lanzaría
   const t = texto223(doc.elementos["kit-cuerpo"]) + JSON.stringify(CONFIG.kit);
@@ -3150,7 +3153,7 @@ test("H355 CA5: ningún texto de la capa contiene «paso», «derecho» ni «cor
 });
 
 test("H355 CA7: el kit de campo no nombra la capa de servidumbre", async () => {
-  const { vista } = await iniciado(conKit(kitIndice([kitEntrada(KIT_A)])));
+  const { vista } = await iniciadoKit(conKit(kitIndice([kitEntrada(KIT_A)])));
   const nombres = [...vista.kit.capas, ...vista.kit.capasNoPublicadas];
   assert.ok(!nombres.includes(SERV.kitNombre));
   assert.ok(!nombres.some((n) => /servidumbre/i.test(n)));
@@ -6902,6 +6905,67 @@ test("H460 CA12: ni record_id, ni ti-…, ni referencias catastrales en el visor
   const medicion = readFileSync(join(VISOR_DIR, "medicion.js"), "utf-8").replace(/\/\/.*$/gm, "");
   assert.ok(!/ElegirTramo|elegirTramo|tramos_indicio|indicios_por_tramo/.test(medicion));
 });
+}
+
+// --- Historia #602: menú del sitio y kit sin publicar ---------------------------------------
+{
+  // Un <details id="menu"> falso: atributo `open`, `contains` y el <summary> con foco.
+  function documentoConMenu(abierto) {
+    const doc = documentoFalso();
+    const summary = new ElementoFalso("summary");
+    summary.focos = 0;
+    summary.focus = () => {
+      summary.focos += 1;
+    };
+    const enlace = new ElementoFalso("a");
+    const menu = new ElementoFalso("details");
+    menu.appendChild(summary);
+    menu.appendChild(enlace);
+    if (abierto) menu.setAttribute("open", "");
+    menu.querySelector = (selector) => (selector === "summary" ? summary : null);
+    menu.contains = (nodo) => nodo === menu || nodo === summary || nodo === enlace;
+    doc.elementos.menu = menu;
+    return { doc, menu, summary, enlace };
+  }
+
+  test("H602 CA1: Escape cierra el menú abierto y devuelve el foco al botón; cerrado, no hace nada", () => {
+    const { doc, menu, summary } = documentoConMenu(true);
+    const vista = crearVista(doc, CONFIG.textos);
+    assert.equal(vista.cerrarMenu(), true);
+    assert.equal(menu.getAttribute("open"), null);
+    assert.equal(summary.focos, 1);
+    assert.equal(vista.cerrarMenu(), false, "ya cerrado: Escape sigue con la ficha");
+    assert.equal(summary.focos, 1);
+  });
+
+  test("H602 CA1: pulsar fuera cierra el menú sin mover el foco; pulsar dentro no lo cierra", () => {
+    const { doc, menu, summary, enlace } = documentoConMenu(true);
+    const vista = crearVista(doc, CONFIG.textos);
+    assert.equal(vista.pulsacionFueraDelMenu(enlace), false);
+    assert.equal(vista.pulsacionFueraDelMenu(summary), false);
+    assert.equal(menu.getAttribute("open"), "");
+    assert.equal(vista.pulsacionFueraDelMenu(new ElementoFalso("div")), true);
+    assert.equal(menu.getAttribute("open"), null);
+    assert.equal(summary.focos, 0);
+  });
+
+  test("H602 CA1: sin menú en el documento, las funciones no fallan", () => {
+    const vista = crearVista(documentoFalso(), CONFIG.textos);
+    assert.equal(vista.cerrarMenu(), false);
+    assert.equal(vista.pulsacionFueraDelMenu(null), false);
+  });
+
+  test("H602 CA6: con el kit sin publicar, el visor no pide su índice (ningún 404 en consola)", async () => {
+    assert.equal(CONFIG.kit.publicado, false);
+    const pedidas = [];
+    const { vista } = await iniciado(async (ruta) => {
+      pedidas.push(ruta);
+      return cargarJsonFixture(ruta);
+    });
+    assert.ok(pedidas.length > 0);
+    assert.ok(!pedidas.includes(CONFIG.kit.indice), pedidas.join(", "));
+    assert.equal(vista.kit, null);
+  });
 }
 
 // --- Historia #499: formulario del aviso de uso «aquí se pasaba» -------------------------------

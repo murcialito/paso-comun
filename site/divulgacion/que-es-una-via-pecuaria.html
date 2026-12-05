@@ -9,21 +9,43 @@
 <meta name="referrer" content="no-referrer">
 <link rel="icon" type="image/svg+xml" href="../favicon.svg">
 <link rel="stylesheet" href="../css/tokens.css">
+<link rel="stylesheet" href="../css/paginas.css">
 <link rel="stylesheet" href="divulgacion.css">
 </head>
-<body class="pc-divulgacion">
+<body class="pc-sitio pc-divulgacion">
 <a class="pc-saltar" href="#contenido">Saltar al contenido</a>
-<header class="pc-divulgacion__cabecera">
-  <a class="pc-divulgacion__marca" href="../"><picture>
-    <source srcset="../img/logo/paso-comun-horizontal-oscuro.svg" media="(prefers-color-scheme: dark)">
-    <img src="../img/logo/paso-comun-horizontal.svg" alt="Paso Común · volver al mapa">
-  </picture></a>
-  <nav class="pc-divulgacion__secciones" aria-label="Divulgación">
-    <a href="../">Volver al mapa</a>
-    <a href="./">Índice</a>
-  </nav>
+<header class="pc-sitio-cabecera">
+  <div class="pc-sitio-cabecera__interior">
+    <a class="pc-sitio-cabecera__marca" href="../"><picture>
+      <source srcset="../img/logo/paso-comun-horizontal-oscuro.svg" media="(prefers-color-scheme: dark)">
+      <img src="../img/logo/paso-comun-horizontal.svg" alt="Paso Común · ir al mapa">
+    </picture></a>
+    <nav class="pc-sitio-nav" aria-label="Secciones del sitio">
+      <ul class="pc-sitio-nav__lista">
+        <li><a class="pc-sitio-nav__enlace" href="../">Mapa</a></li>
+        <li><a class="pc-sitio-nav__enlace" href="../divulgacion/" aria-current="true">Divulgación</a></li>
+        <li><a class="pc-sitio-nav__enlace" href="../metodologia/">Cómo funciona</a></li>
+        <li><a class="pc-sitio-nav__enlace" href="../colabora/">Colabora</a></li>
+        <li><a class="pc-sitio-nav__enlace" href="../quienes-somos/">Quiénes somos</a></li>
+        <li><a class="pc-sitio-nav__enlace" href="../contacto/">Contacto</a></li>
+      </ul>
+    </nav>
+    <details class="pc-menu">
+      <summary class="pc-menu__boton"><svg class="pc-menu__icono-abrir" aria-hidden="true" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg><svg class="pc-menu__icono-cerrar" aria-hidden="true" viewBox="0 0 24 24"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>Menú</summary>
+      <nav aria-label="Secciones del sitio">
+      <ul class="pc-menu__lista">
+        <li><a class="pc-menu__enlace" href="../">Mapa</a></li>
+        <li><a class="pc-menu__enlace" href="../divulgacion/" aria-current="true">Divulgación</a></li>
+        <li><a class="pc-menu__enlace" href="../metodologia/">Cómo funciona</a></li>
+        <li><a class="pc-menu__enlace" href="../colabora/">Colabora</a></li>
+        <li><a class="pc-menu__enlace" href="../quienes-somos/">Quiénes somos</a></li>
+        <li><a class="pc-menu__enlace" href="../contacto/">Contacto</a></li>
+      </ul>
+      </nav>
+    </details>
+  </div>
 </header>
-<main id="contenido" class="pc-divulgacion__principal">
+<main id="contenido" class="pc-pagina">
   <article class="pc-divulgacion__articulo" data-pc-pagina="que-es-una-via-pecuaria" data-pc-estado="en-preparacion">
     <h1>Qué es una vía pecuaria</h1>
     <p class="pc-divulgacion__preparacion">En preparación. Publicaremos esta página cuando su texto esté redactado y revisado.</p>
@@ -32,8 +54,23 @@
 <nav class="pc-divulgacion__pasos" aria-label="Páginas de divulgación">
   <a class="pc-divulgacion__paso pc-divulgacion__paso--siguiente" rel="next" href="historia.html"><span class="pc-divulgacion__paso-rotulo">Siguiente:</span> Historia de las vías pecuarias</a>
 </nav>
-<footer class="pc-divulgacion__pie">
-  <p>Paso Común es un proyecto abierto y sin ánimo de lucro. <a href="https://github.com/murcialito/paso-comun">Código, fuentes y avance del proyecto</a>.</p>
+<footer class="pc-sitio-pie">
+  <div class="pc-sitio-pie__interior">
+    <p><strong>Paso Común</strong> · Asociación Paso Común (en constitución)</p>
+    <p>Herramienta abierta y sin ánimo de lucro. Señala indicios a verificar, nunca dictámenes.</p>
+    <nav aria-label="Pie">
+      <ul class="pc-sitio-pie__enlaces">
+        <li><a href="../">Mapa</a></li>
+        <li><a href="../divulgacion/">Divulgación</a></li>
+        <li><a href="../metodologia/">Cómo funciona</a></li>
+        <li><a href="../colabora/">Colabora</a></li>
+        <li><a href="../quienes-somos/">Quiénes somos</a></li>
+        <li><a href="../contacto/">Contacto</a></li>
+      </ul>
+    </nav>
+    <p><a href="mailto:contacto@pasocomun.org">contacto@pasocomun.org</a> · <a href="https://github.com/murcialito/paso-comun">Código y datos en GitHub</a></p>
+    <p>Datos con licencia <a href="https://creativecommons.org/licenses/by/4.0/deed.es">CC BY 4.0</a> (la atribución de cada capa se muestra junto al mapa) · Código con licencia Apache 2.0</p>
+  </div>
 </footer>
 </body>
 </html>

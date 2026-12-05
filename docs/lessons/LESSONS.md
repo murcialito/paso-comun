@@ -1898,6 +1898,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el 90 % de los topónimos del NGBE viene de la BTN25 (campo `fuente`); sumar «NGBE + BTN25» como dos coberturas es contar dos veces lo mismo.
   - **Aplica a**: refinador | implementación.
 
+## [2026-12-05] Historia #602 — Páginas informativas y navegación común
+
+- **Lección**: un `<details>` cerrado no muestra su contenido, así que en una página sin JavaScript no puede ser a la vez la barra de escritorio y el menú móvil. Hay que poner la lista dos veces y ocultar cada copia con `display: none` en el ancho que no le toca: el lector de pantalla solo lee la visible. El test compara las dos copias con la misma lista esperada.
+  - **Aplica a**: diseño | implementación (navegación sin JavaScript).
+- **Lección**: un 404 de `fetch` sale en la consola aunque el código lo capture: no se apaga con try/catch. Si un recurso opcional puede no estar publicado, no hay que pedirlo. Una bandera de configuración, atada por un test a la existencia del fichero, evita el error y no se queda desfasada.
+  - **Aplica a**: implementación | revisor (errores de consola en el visor).
+- **Lección**: `max-width: 70ch` depende del tamaño de letra del elemento. Un pie a `--text-sm` con `70ch` queda más estrecho que un cuerpo a `--text-md`, y las columnas no se alinean. Para que dos bloques compartan columna, el ancho tiene que ir en `rem` en una sola variable.
+  - **Aplica a**: diseño.
+- **Lección**: un cambio de estructura común (cabecera, enlaces) rompe las mutaciones de los tests de historias anteriores que buscaban el marcado viejo (`<a href="./">Índice</a>`, `href="../">Volver`). Hay que buscar en `tests/acceptance` las cadenas literales del HTML que se quita antes de dar el cambio por hecho, no solo las aserciones directas.
+  - **Aplica a**: implementación | diseño.
 ## [2026-12-05] Historia #590 — Verificación de PARES para los 7 municipios
 
 - **Lección**: el buscador de PARES (`/ParesBusquedas20/catalogo/find?texto=…`) no pide captcha y acepta `tambloque=100`, pero es de texto, no de lugar, y los filtros por archivo (`idA=`) no funcionan por GET. Los fondos se separan por la signatura y el archivo de la ficha; hay que abrir cada ficha. Los homónimos (Valdelaguna de Burgos, «Chinchilla» en una ficha de Chinchón) y los lugares de expedición (Aranjuez en reales órdenes) dan falsos positivos. «Vías pecuarias» sacó unidades que «cañada», «vereda» o «deslinde» no sacaban: usa varios términos.
