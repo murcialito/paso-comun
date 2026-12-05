@@ -1,0 +1,67 @@
+{
+  "formato": "catalogo_archivo@1",
+  "municipio": "28019",
+  "licencia": "Reutilización conforme a los artículos 7 y 8 del Real Decreto 1495/2011 (aviso legal de PARES); Origen de los datos: Ministerio de Cultura",
+  "fichas": [
+    {
+      "fondo": "mesta",
+      "archivo": "AHN",
+      "signatura": "DIVERSOS-MESTA,832,Exp.4",
+      "id_ficha": "6799096",
+      "url": "https://pares.cultura.gob.es/ParesBusquedas20/catalogo/description/6799096",
+      "fecha_documento": "1863-1864",
+      "tema": "deslinde_amojonamiento",
+      "municipios": ["28019"],
+      "observaciones": [],
+      "consultado": "2026-12-05"
+    },
+    {
+      "fondo": "chancilleria",
+      "archivo": "ARCHV",
+      "signatura": "PL CIVILES,PÉREZ ALONSO (F),CAJA 3599,3",
+      "id_ficha": "219144",
+      "url": "https://pares.cultura.gob.es/ParesBusquedas20/catalogo/description/219144",
+      "fecha_documento": "1559-1573",
+      "tema": "otro_territorial",
+      "municipios": ["28019", "28180"],
+      "observaciones": [],
+      "consultado": "2026-12-05"
+    },
+    {
+      "fondo": "chancilleria",
+      "archivo": "ARCHV",
+      "signatura": "REGISTRO DE EJECUTORIAS,CAJA 1807,47",
+      "id_ficha": "6054556",
+      "url": "https://pares.cultura.gob.es/ParesBusquedas20/catalogo/description/6054556",
+      "fecha_documento": "1596-04-30",
+      "tema": "roturaciones",
+      "municipios": ["28019", "28043"],
+      "observaciones": ["sin_cotejar"],
+      "consultado": "2026-12-05"
+    },
+    {
+      "fondo": "chancilleria",
+      "archivo": "ARCHV",
+      "signatura": "PERGAMINOS,CARPETA,170,1",
+      "id_ficha": "543283",
+      "url": "https://pares.cultura.gob.es/ParesBusquedas20/catalogo/description/543283",
+      "fecha_documento": "1295-09-29",
+      "tema": "limites_terminos",
+      "municipios": ["28019", "28043", "28180"],
+      "observaciones": [],
+      "consultado": "2026-12-05"
+    },
+    {
+      "fondo": "ensenada",
+      "archivo": "AGS",
+      "signatura": "AGS_CE_RG_L457_0135 a 0167",
+      "localidad": "12676",
+      "url": "https://pares.cultura.gob.es/catastro/",
+      "fecha_documento": "1750-1759",
+      "tema": "respuestas_generales",
+      "municipios": ["28019"],
+      "observaciones": [],
+      "consultado": "2026-12-05"
+    }
+  ]
+}

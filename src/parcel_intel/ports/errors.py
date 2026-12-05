@@ -377,6 +377,18 @@ class RecipientCatalogFileError(Exception):
         self.detail = detail
 
 
+class ArchiveCatalogFileError(Exception):
+    """El catálogo de citas de archivo de un municipio (`curated/archivo/<ine>/pares.json`)
+    no cumple el formato `catalogo_archivo@1` -- historia #623, ADR 0112. Se rechaza entero
+    (todo o nada). El detalle nombra la posición y el campo («ficha 3: signatura»); nunca el
+    valor rechazado ni el nombre de una clave desconocida."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Catálogo de archivo no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
 class LegalWidthCatalogFileError(Exception):
     """El fichero de anchuras legales de un municipio
     (`curated/vias_pecuarias/<ine>/anchuras.json`) existe y no cumple el formato --
