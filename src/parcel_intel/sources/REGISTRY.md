@@ -2674,3 +2674,43 @@ Cobertura: los siete municipios tienen capa de calles, con `CDVIAL` único por r
 Procedimiento en `docs/runbook-piloto-candidatos.md`. El fundador anota aquí, por municipio y solo con recuentos (sin referencias catastrales, números de parcela, `trail_id`, `candidate_id` ni nombres de personas), la plantilla del §6 del runbook.
 
 - Sin pasadas anotadas todavía (`pendiente-local`).
+
+## Cartografía histórica del Real Sitio de Aranjuez (historia #536)
+
+Dos documentos históricos paginados, sin WMS (ADR 0110; feature #532): la imagen de trabajo de cada unidad es una página del PDF de la caché interna `data/raw/cartografia_historica_aranjuez/`, extraída en local sin recodificar (#537). Los PDF solo están en el portátil del fundador (no existen en Actions): la **fecha de descarga** y el **sha256** completo de cada uno los aporta el fundador en local y quedan marcados `pendiente-local` hasta entonces (#532 da los ocho primeros caracteres). Cobertura parcial: ninguno de los dos cubre todo un término (Loup, las fincas de la Corona; Aguirre, el núcleo del Real Sitio), así que no hay par de ausencia «vía pecuaria → documento» (ADR 0110, decisión 7).
+
+Redistribución: los **trazados derivados** (dibujados a mano sobre la página y georreferenciados) son publicables con la atribución de cada documento cuando haya una unidad aceptada; la **imagen** de la página es de **solo uso interno** (política vigente de #532: no se aloja ni se publica ninguna imagen de los planos).
+
+### Planos del Real Sitio de Aranjuez (Santiago Loup, 1810) — `plano_real_sitio`
+
+- Título: «Planos del Real Sitio de Aranjuez», «hechos por Dn. Santgo. Loup». Fecha: 1810. Signatura: **G-10-1** (Cartoteca del IGN).
+- URL de la ficha: https://www.ign.es/web/catalogo-cartoteca/resources/html/009572.html (leída en su PDF, `https://www.ign.es/web/catalogo-cartoteca/resources/pdfcards/card009572.pdf`, por el arquitecto el 2026-12-02).
+- Descripción física: 1 atlas de 22 hojas con 11 mapas en color (planos manuscritos de fincas de la Corona).
+- Escala del catálogo: «Escala indeterminada» (nota: «Escalas gráficas de 6 pulgadas por 1200 barras»). En el modelo, `scale_denominator` nulo.
+- Licencia literal: `CC-BY 4.0 ign.es` — estado **`asumido`**. Las condiciones de licencia del IGN (https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf, punto 4) fijan la fórmula «Obra derivada de <identificador del producto> <fecha> CC-BY 4.0 <atribución de productores>»; no se ha encontrado una página del IGN que diga expresamente que los fondos digitalizados de la Cartoteca entran en esa licencia (las «Normas de la Biblioteca y Cartoteca», enero 2025, no hablan de licencia). El literal de atribución por capa es el del `.procedencia.json` del fundador (#532).
+- Atribución por capa: «Obra derivada de Biblioteca del Instituto Geográfico Nacional CC-BY 4.0 ign.es». Por trazado (`derived_work_attribution`): «Obra derivada de Santiago Loup, Planos del Real Sitio de Aranjuez, Cartoteca del IGN, signatura G-10-1, página <n> 1810 CC-BY 4.0 ign.es».
+- Fichero en la caché interna: `data/raw/cartografia_historica_aranjuez/<fichero>.pdf` (nombre del fundador). Páginas: 11 (de #532; se confirma en local).
+- Fecha de descarga: `pendiente-local`
+- sha256: `pendiente-local` (empieza por `6da1336d`, #532)
+- `redistribucion`: trazados derivados `publicable`; imagen de la página `solo_uso_interno`.
+- Unidades: `loup1810-p<NN>-h<n>` (página del PDF 01..11), imagen `pagina_pdf`, umbral absoluto de georreferenciación (RMSE LOO ≤ 20 m, residuo máximo ≤ 45 m; valores iniciales no validados) y tolerancia del criterio de 45 m.
+
+### Topografía del Real Sitio de Aranjuez (Domingo de Aguirre, 1775) — `topografia_grabada`
+
+- Título: «Topografía del Real Sitio de Aranjuez». Fecha: 1775. Signatura: **Mp.VI/31** (Cartoteca, Biblioteca Regional de Madrid).
+- URL de la ficha: https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/consulta/registro.do?id=23827 (Biblioteca Digital de Madrid; leída por el arquitecto el 2026-12-02).
+- Descripción física: «1 plano en 16 h. : grab.».
+- Escala del catálogo: «ca. 1:4.100» («800 Varas Castellanas»). En el modelo, `scale_denominator` 4100 (nominal; el umbral de georreferenciación es el absoluto, no el de papel).
+- Licencia literal: `Public Domain Mark 1.0` — estado **`confirmado`**. El registro dice «Obra de dominio público» y enlaza la **Public Domain Mark 1.0** (https://creativecommons.org/publicdomain/mark/1.0/).
+- Atribución por capa: «Domingo de Aguirre, Topografía del Real Sitio de Aranjuez (1775), Biblioteca Regional de Madrid, Public Domain Mark 1.0». Por trazado: «Obra derivada de Domingo de Aguirre, Topografía del Real Sitio de Aranjuez, Biblioteca Regional de Madrid, signatura Mp.VI/31, página <n> 1775 Public Domain Mark 1.0».
+- Fichero en la caché interna: `data/raw/cartografia_historica_aranjuez/<fichero>.pdf` (nombre del fundador). Páginas: 16 (de #532; se confirma en local).
+- Fecha de descarga: `pendiente-local`
+- sha256: `pendiente-local` (empieza por `b075ba8a`, #532)
+- `redistribucion`: trazados derivados `publicable`; imagen de la página `solo_uso_interno`.
+- Nota: la toponimia de Aguirre incluye nombres de propietarios de 1775: no se reproducen. Los trazados de `topografia_grabada` no admiten `label` (la unidad entera se rechaza) y la descripción de los puntos de control no transcribe la toponimia del grabado (garantía humana en la revisión de `curated/**`).
+- Unidades: `aguirre1775-p<NN>-h<n>` (página del PDF 01..16), imagen `pagina_pdf`, umbral absoluto de georreferenciación y tolerancia del criterio de 45 m.
+
+### Canales consultados y no consultados
+
+- Leídos (por el arquitecto, 2026-12-02): la ficha del catálogo de la Cartoteca del IGN (en su PDF), las condiciones de licencia del IGN, el registro de la Biblioteca Digital de Madrid y la Public Domain Mark 1.0.
+- No leídos: los PDF del fundador (no existen en Actions). El número de páginas y el sha256 se confirman en local.

@@ -395,6 +395,7 @@ from parcel_intel.domain.georeferencing import (
     WorkingImage,
     occupied_quadrants,
     thresholds_m,
+    unit_thresholds,
 )
 from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
 from parcel_intel.domain.legal_status import (
@@ -4477,11 +4478,13 @@ def _format_fit(
     verdict: Verdict,
 ) -> list[str]:
     points = control_points.points
-    loo_limit, max_limit = thresholds_m(spec.scale_denominator)
+    thresholds = unit_thresholds(spec)  # ADR 0110: por tipo (escala o umbral absoluto)
+    loo_limit, max_limit = thresholds.loo_m, thresholds.max_residual_m
     quadrants = occupied_quadrants(points, spec.image_width_px, spec.image_height_px)
     lines = [
         f"unidad: {spec.unit_id}",
         f"documento: {spec.document_id}",
+        *(["escala: indeterminada"] if spec.scale_denominator is None else []),
         f"imagen_sha256: {image.sha256}",
         f"puntos_sha256: {control_points.sha256}",
         f"candidatos: {len(points)}",

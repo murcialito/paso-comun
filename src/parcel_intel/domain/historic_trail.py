@@ -1,5 +1,6 @@
-"""Trazado histórico vectorizado de una planimetría del IGN, del MTN50 o de una
-minuta del MTN50 — historia #19, ADR 0026 (minutas: historia #221, ADR 0066).
+"""Trazado histórico vectorizado de una planimetría del IGN, del MTN50, de una
+minuta del MTN50 o de un documento paginado del Real Sitio de Aranjuez — historia #19,
+ADR 0026 (minutas: historia #221, ADR 0066; Loup y Aguirre: historia #536, ADR 0110).
 
 Un `HistoricTrail` es un camino digitalizado a mano sobre un documento
 georreferenciado. Nace `proposed` y solo `approve`/`reject` lo revisan; solo
@@ -14,7 +15,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, replace
 from datetime import date, datetime
 from types import MappingProxyType
-from typing import Literal, get_args
+from typing import Literal, TypeGuard, get_args
 
 from parcel_intel.domain.geometry import LineGeometry
 from parcel_intel.domain.provenance import Provenance
@@ -26,18 +27,115 @@ ReviewStatus = Literal["proposed", "approved", "rejected"]
 DatePrecision = Literal["day", "year"]
 # "minuta_mtn50": minutas del MTN50 («catastrones») del IGN, 1:25.000, 1943-1964
 # en el ámbito (historia #221, ADR 0066).
-HistoricDocumentKind = Literal["planimetria", "mtn50", "minuta_mtn50"]
+SheetDocumentKind = Literal["planimetria", "mtn50", "minuta_mtn50"]
+"""Documentos que se sirven por hojas en un WMS del IGN (ADR 0043 y 0066)."""
+# "plano_real_sitio": Planos del Real Sitio de Aranjuez de Santiago Loup (1810);
+# "topografia_grabada": Topografía del Real Sitio de Aranjuez de Domingo de Aguirre (1775).
+# Sin WMS: la imagen es una página de un PDF (historia #536, ADR 0110).
+PagedDocumentKind = Literal["plano_real_sitio", "topografia_grabada"]
+"""Documentos que se georreferencian página a página desde un PDF (ADR 0110)."""
+HistoricDocumentKind = Literal[SheetDocumentKind, PagedDocumentKind]
+"""Los cinco tipos (`get_args` los da aplanados)."""
 
 HISTORIC_SOURCE_KIND: Mapping[HistoricDocumentKind, SourceKind] = MappingProxyType(
     {
         "planimetria": "planimetria_historica",
         "mtn50": "mtn50_historico",
         "minuta_mtn50": "minuta_mtn50_historica",
+        "plano_real_sitio": "plano_real_sitio_historico",
+        "topografia_grabada": "topografia_grabada_historica",
     }
 )
 """Correspondencia única tipo de documento -> fuente de trazado (#22). La conversión
 `HistoricTrail` -> `Trail` (ADR 0026, decisión 3), cuando llegue, la usa; nadie más
 la reescribe (ADR 0066)."""
+
+
+
+@dataclass(frozen=True)
+class PagedHistoricDocument:
+    """Documento histórico que se georreferencia página a página desde un PDF (ADR 0110).
+    Sus datos fijos, iguales para todas sus unidades."""
+
+    slug: str  # prefijo del `document_id` y del `unit_id`
+    year: int  # año del documento (precisión `year`)
+    pages: int  # páginas del PDF cacheado
+    catalog_url: str  # URL canónica de la ficha del catálogo (la `image_url` de la unidad)
+    provenance_source: str  # plantilla con `{page}` (número de página sin ceros)
+    license: str  # `provenance.license` de la imagen y de los trazados
+    layer_attribution: str  # atribución por capa (ficha, evidencia, NOTICE)
+    scale_denominator: int | None  # escala nominal del catálogo; None = «escala indeterminada»
+
+
+PAGED_DOCUMENTS: Mapping[PagedDocumentKind, PagedHistoricDocument] = MappingProxyType(
+    {
+        "plano_real_sitio": PagedHistoricDocument(
+            slug="loup1810",
+            year=1810,
+            pages=11,
+            catalog_url="https://www.ign.es/web/catalogo-cartoteca/resources/html/009572.html",
+            provenance_source=(
+                "Santiago Loup, Planos del Real Sitio de Aranjuez, Cartoteca del IGN, "
+                "signatura G-10-1, página {page}"
+            ),
+            license="CC-BY 4.0 ign.es",
+            layer_attribution=(
+                "Obra derivada de Biblioteca del Instituto Geográfico Nacional CC-BY 4.0 ign.es"
+            ),
+            scale_denominator=None,
+        ),
+        "topografia_grabada": PagedHistoricDocument(
+            slug="aguirre1775",
+            year=1775,
+            pages=16,
+            catalog_url=(
+                "https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/"
+                "consulta/registro.do?id=23827"
+            ),
+            provenance_source=(
+                "Domingo de Aguirre, Topografía del Real Sitio de Aranjuez, Biblioteca Regional "
+                "de Madrid, signatura Mp.VI/31, página {page}"
+            ),
+            license="Public Domain Mark 1.0",
+            layer_attribution=(
+                "Domingo de Aguirre, Topografía del Real Sitio de Aranjuez (1775), Biblioteca "
+                "Regional de Madrid, Public Domain Mark 1.0"
+            ),
+            scale_denominator=4100,
+        ),
+    }
+)
+"""Tabla cerrada de los documentos paginados (ADR 0110, decisión 1). Licencia de Loup
+`asumido` en REGISTRY.md; la de Aguirre, `confirmado`."""
+
+UNIT_ID_PATTERN: str = r"(?:c?[0-9]{4,6}-[wh]|(?:loup1810|aguirre1775)-p[0-9]{2}-h)[0-9]+"
+"""Patrón único del `unit_id` de una unidad histórica (ADR 0043, 0066 y 0110). Lo usan el
+dominio, el lector de `curated/historico/` y la cobertura; la base lo repite en un CHECK."""
+
+_PAGED_DOCUMENT_ID_RE = re.compile(r"(?P<slug>[a-z]+[0-9]{4})-p(?P<page>[0-9]{2})")
+
+
+def is_paged(kind: HistoricDocumentKind) -> TypeGuard[PagedDocumentKind]:
+    """¿Es un tipo paginado (imagen de una página de PDF, ADR 0110)?"""
+    return kind in PAGED_DOCUMENTS
+
+
+def paged_document_id(kind: PagedDocumentKind, page: int) -> str:
+    """`<slug>-p<NN>` (`loup1810-p03`). `ValueError` si la página no está en el PDF."""
+    document = PAGED_DOCUMENTS[kind]
+    if isinstance(page, bool) or not isinstance(page, int) or not 1 <= page <= document.pages:
+        raise ValueError(f"página de {kind} fuera de 1..{document.pages}")
+    return f"{document.slug}-p{page:02d}"
+
+
+def paged_page(document_id: str) -> int:
+    """Número de página de un `document_id` paginado (`loup1810-p03` → 3). `ValueError` si
+    no tiene la forma `<slug>-p<NN>` de un documento de `PAGED_DOCUMENTS`."""
+    match = _PAGED_DOCUMENT_ID_RE.fullmatch(document_id) if isinstance(document_id, str) else None
+    if match is None or match["slug"] not in {d.slug for d in PAGED_DOCUMENTS.values()}:
+        raise ValueError("document_id no tiene la forma <slug>-p<NN> de un documento paginado")
+    return int(match["page"])
+
 
 METRIC_SRID = 25830
 

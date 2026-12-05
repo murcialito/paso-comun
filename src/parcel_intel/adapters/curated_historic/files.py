@@ -25,10 +25,15 @@ from parcel_intel.domain.georeferencing import (
     UnitSpec,
     WorkingImageKind,
 )
-from parcel_intel.domain.historic_trail import DatePrecision, HistoricDocumentKind, ReviewStatus
+from parcel_intel.domain.historic_trail import (
+    UNIT_ID_PATTERN,
+    DatePrecision,
+    HistoricDocumentKind,
+    ReviewStatus,
+)
 from parcel_intel.ports.errors import CuratedUnitNotFoundError
 
-_UNIT_ID_RE = re.compile(r"c?[0-9]{4,6}-[wh][0-9]+")  # prefijo `c`: minutas (ADR 0066)
+_UNIT_ID_RE = re.compile(UNIT_ID_PATTERN)  # patrón único del dominio (ADR 0066 y 0110)
 
 _UNIT_KEYS = frozenset(
     {
@@ -91,7 +96,7 @@ class UnitFile(TypedDict):
     municipality_code: str
     document_date: date
     document_date_precision: DatePrecision
-    scale_denominator: int
+    scale_denominator: int | None
     image: UnitImageFile
     provenance_source: str
     georeferenced_by: str
@@ -127,6 +132,12 @@ def _integer(data: dict[str, object], key: str, what: str) -> int:
     if not isinstance(value, int) or isinstance(value, bool):
         raise ValueError(f"{what}.{key} debe ser un entero: {value!r}")
     return value
+
+
+def _optional_integer(data: dict[str, object], key: str, what: str) -> int | None:
+    if data[key] is None:
+        return None
+    return _integer(data, key, what)
 
 
 def _object(value: object, what: str) -> dict[str, object]:
@@ -219,7 +230,8 @@ class CuratedHistoricFiles:
             document_date_precision=_choice(
                 data["document_date_precision"], _DATE_PRECISIONS, "document_date_precision"
             ),
-            scale_denominator=_integer(data, "scale_denominator", "unidad.json"),
+            # Entero o nulo (escala indeterminada, ADR 0110); la entidad decide si vale.
+            scale_denominator=_optional_integer(data, "scale_denominator", "unidad.json"),
             image=UnitImageFile(
                 kind=_choice(image["kind"], _IMAGE_KINDS, "image.kind"),
                 url=_text(image, "url", "unidad.json.image"),
@@ -389,7 +401,7 @@ class CuratedHistoricFiles:
 
     def _read_bytes(self, unit_id: str, name: str) -> bytes:
         if not _UNIT_ID_RE.fullmatch(unit_id):
-            raise ValueError(f"unit_id no cumple ^c?[0-9]{{4,6}}-[wh][0-9]+$: {unit_id!r}")
+            raise ValueError(f"unit_id no cumple el patrón de unidad histórica: {unit_id!r}")
         directory = self._root / unit_id
         if not directory.is_dir():
             raise CuratedUnitNotFoundError(unit_id, f"no existe el directorio {directory}")

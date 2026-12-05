@@ -49,6 +49,9 @@ SOURCE_COMPETENCE: Mapping[SourceKind, CompetenceArea | None] = MappingProxyType
         "planimetria_historica": "caminos_municipales",
         "mtn50_historico": "caminos_municipales",
         "minuta_mtn50_historica": "caminos_municipales",
+        # ADR 0110 (enmienda del ADR 0105): caminos históricos como el resto de lo histórico.
+        "plano_real_sitio_historico": "caminos_municipales",
+        "topografia_grabada_historica": "caminos_municipales",
         "ign_red_transporte": None,  # describe el estado actual; no decide competencia
     }
 )

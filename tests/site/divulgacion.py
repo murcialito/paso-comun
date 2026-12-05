@@ -58,8 +58,12 @@ CAMPOS_PROCEDENCIA_IMAGEN: Final = (
 )
 SUFIJO_PROCEDENCIA: Final = ".procedencia.json"
 TITULO_INDICE: Final = "Divulgación"
-VOLVER: Final = ("../", "Volver al mapa")
-INDICE: Final = ("./", "Índice")
+# Historia #602 (ADR 0108): la cabecera propia «Volver al mapa · Índice» pasó a ser la navegación
+# común del sitio; volver al mapa es «Mapa» y el índice es «Divulgación».
+VOLVER: Final = ("../", "Mapa")
+INDICE: Final = ("../divulgacion/", "Divulgación")
+# Único enlace que no es https:// admitido: el correo del proyecto, en el pie común (#602).
+CORREO: Final = "mailto:contacto@pasocomun.org"
 
 BLOQUES: Final = frozenset(
     {
@@ -364,8 +368,9 @@ def _nombre(clave: str) -> str:
     return clave if NOMBRE.match(clave) else "(nombre no válido)"
 
 
-def leer_marcas(ruta: Path) -> dict[str, dict[str, object]]:
-    """Marcas por página. `{}` si el fichero no existe; `ValueError` con el motivo si no vale."""
+def leer_marcas(ruta: Path, formato: str = FORMATO_MARCAS) -> dict[str, dict[str, object]]:
+    """Marcas por página. `{}` si el fichero no existe; `ValueError` con el motivo si no vale.
+    `formato` es el de su fichero: el de divulgación o el de las páginas informativas (#602)."""
     if not ruta.exists():
         return {}
     try:
@@ -377,8 +382,8 @@ def leer_marcas(ruta: Path) -> dict[str, dict[str, object]]:
     sobran = set(contenido) - CLAVES_FICHERO_MARCAS
     if sobran:
         raise ValueError("claves fuera de la lista: " + ", ".join(sorted(map(_nombre, sobran))))
-    if contenido.get("formato") != FORMATO_MARCAS:
-        raise ValueError(f"formato: no es {FORMATO_MARCAS}")
+    if contenido.get("formato") != formato:
+        raise ValueError(f"formato: no es {formato}")
     paginas = contenido.get("paginas")
     if not isinstance(paginas, dict):
         raise ValueError("paginas: no es un objeto")
@@ -400,7 +405,7 @@ def _fecha_valida(valor: object) -> bool:
     return True
 
 
-def _problemas_marca(slug: str, marca: dict[str, object]) -> list[str]:
+def problemas_marca(slug: str, marca: dict[str, object]) -> list[str]:
     nombre = _nombre(slug)
     problemas: list[str] = []
     for clave in sorted(set(marca) - CLAVES_MARCA, key=str):
@@ -442,7 +447,7 @@ def problemas_validacion(raiz_divulgacion: Path, marcas: Path) -> list[str]:
     for slug, marca in todas.items():
         if slug not in PAGINAS:
             problemas.append(f"{_nombre(slug)}: marca de una página que no existe")
-        problemas.extend(_problemas_marca(slug, marca))
+        problemas.extend(problemas_marca(slug, marca))
     for slug in PAGINAS:
         ruta = raiz_divulgacion / f"{slug}.html"
         if not ruta.is_file():
@@ -621,7 +626,7 @@ def problemas_recursos(raiz_divulgacion: Path, raiz_sitio: Path) -> list[str]:
             if tag == "a" and "href" in attrs:
                 href = attrs["href"]
                 if ESQUEMA.match(href) or href.startswith("//"):
-                    if not href.startswith("https://"):
+                    if not href.startswith("https://") and href != CORREO:
                         problemas.append(f"{nombre}: enlace externo que no es https://")
                 elif href.startswith("/"):
                     problemas.append(f"{nombre}: enlace con ruta absoluta")

@@ -341,7 +341,10 @@ def test_ca1_correspondencia_unica_de_tipos_historicos() -> None:
     assert set(HISTORIC_SOURCE_KIND) == set(get_args(HistoricDocumentKind))
     assert HISTORIC_SOURCE_KIND["minuta_mtn50"] == MINUTA
     values = list(HISTORIC_SOURCE_KIND.values())
-    assert sorted(values) == sorted({MINUTA, MTN50, PLANIMETRIA})  # biyectiva
+    # biyectiva; los dos paginados llegan con #536 (ADR 0110)
+    assert sorted(values) == sorted(
+        {MINUTA, MTN50, PLANIMETRIA, "plano_real_sitio_historico", "topografia_grabada_historica"}
+    )
     assert MINUTA not in (HISTORIC_SOURCE_KIND["mtn50"], HISTORIC_SOURCE_KIND["planimetria"])
 
     trail = _minuta_trail()
@@ -454,6 +457,7 @@ def test_ca2_migracion_0007_no_cambia_lo_existente_y_no_borra_minutas(
     assert len(before["historic_georeference"]) == 2
 
     try:
+        migrate.down(conn)  # revierte 0008 (#536), que va después
         migrate.down(conn)  # revierte 0007
         assert "0007_historic_document_kind_minuta" not in _applied(conn)
         assert "historic_trail_unit_prefix_check" not in _constraints(conn, "historic_trail")
@@ -464,8 +468,10 @@ def test_ca2_migracion_0007_no_cambia_lo_existente_y_no_borra_minutas(
         migrate.up(conn)
         assert _snapshot(conn) == before
 
-        # Con 0007 aplicada y una minuta guardada, revertir falla y no toca nada.
+        # Con 0007 aplicada y una minuta guardada, revertir falla y no toca nada (antes se
+        # revierte la 0008 de #536, que no tiene minutas que proteger).
         historic.save_proposal(_minuta_trail())
+        migrate.down(conn)  # revierte 0008
         with pytest.raises(psycopg.errors.RaiseException, match="minuta_mtn50"):
             migrate.down(conn)
         conn.rollback()
@@ -774,6 +780,34 @@ def test_ca6_cada_tipo_tiene_prefijo_patron_y_atribucion() -> None:
             "provenance_source": "Primera edición MTN50, IGN, hoja 0606",
         },
         "minuta_mtn50": {},
+        # Historia #536, ADR 0110: documentos paginados.
+        "plano_real_sitio": {
+            "unit_id": "loup1810-p03-h1",
+            "document_id": "loup1810-p03",
+            "document_date": date(1810, 1, 1),
+            "scale_denominator": None,
+            "image_kind": "pagina_pdf",
+            "image_url": "https://www.ign.es/web/catalogo-cartoteca/resources/html/009572.html",
+            "provenance_source": (
+                "Santiago Loup, Planos del Real Sitio de Aranjuez, Cartoteca del IGN, "
+                "signatura G-10-1, página 3"
+            ),
+        },
+        "topografia_grabada": {
+            "unit_id": "aguirre1775-p07-h1",
+            "document_id": "aguirre1775-p07",
+            "document_date": date(1775, 1, 1),
+            "scale_denominator": 4100,
+            "image_kind": "pagina_pdf",
+            "image_url": (
+                "https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/"
+                "consulta/registro.do?id=23827"
+            ),
+            "provenance_source": (
+                "Domingo de Aguirre, Topografía del Real Sitio de Aranjuez, Biblioteca Regional "
+                "de Madrid, signatura Mp.VI/31, página 7"
+            ),
+        },
     }
     assert set(examples) == kinds
     for kind in kinds:
