@@ -899,6 +899,29 @@ class HistoricSheetImageError(Exception):
         self.detail = detail
 
 
+class PlanningLayerUnavailableError(Exception):
+    """No hay capa derivada de planeamiento (#398) para ese municipio -- historia #415.
+    Significa solo "no hay fichero": los trozos salen `sin_datos` y no es fallo."""
+
+    def __init__(self, municipality_code: str, reason: str) -> None:
+        super().__init__(
+            f"Sin capa de planeamiento para el municipio {municipality_code}: {reason}"
+        )
+        self.municipality_code = municipality_code
+        self.reason = reason
+
+
+class PlanningLayerInvalidError(Exception):
+    """El fichero de la capa de planeamiento existe pero no es el que escribe #398 --
+    historia #415. Falla el municipio. El motivo nombra campos y posiciones, nunca el
+    valor leído."""
+
+    def __init__(self, municipality_code: str, reason: str) -> None:
+        super().__init__(f"capa de planeamiento: {reason}")
+        self.municipality_code = municipality_code
+        self.reason = reason
+
+
 class IndicioStretchFileUnreadableError(Exception):
     """El fichero INTERNO de tramos de indicio de un municipio existe pero no se puede leer
     o no cumple el formato de #458 -- historia #459. No equivale a «sin fichero» (`None`).
