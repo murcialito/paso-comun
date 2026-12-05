@@ -1796,3 +1796,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | arquitecto (nuevas colecciones revisables).
 - **Lección**: el reporter TAP de `node --test` escapa el `#` de los nombres de caso, y el lanzador de pytest compara por nombre: no pongas `#` en el nombre de un caso.
   - **Aplica a**: implementación (tests de Node).
+
+## [2026-12-05] Historia #460 — Lista de tramos de un indicio en el visor
+
+- **Lección**: `tests/site/visor.test.mjs` es un único módulo ES con ayudantes de nivel superior de toda la historia (`porClase`, `porTag`, `hijos`…): un nombre repetido es un `SyntaxError` que tumba **todos** los tests del visor a la vez. El bloque de una historia nueva va entre llaves si necesita ayudantes con nombres genéricos (aquí `porClase` por token de clase, que el existente compara por igualdad exacta).
+  - **Aplica a**: implementación (tests de Node).
+- **Lección**: el comentario de una marca de validación del visor (`TRAMOS_TEXTOS_VALIDACION.comentario`) no puede ser una URL absoluta: #85 CA1 rechaza cualquier `https://` en `config.js` fuera de las teselas del IGN. Se escribe como texto («comentario del fundador en la issue #n»), como en #409.
+  - **Aplica a**: implementación.
+- **Lección**: `fichaTramo` exige `rotulo`, `aviso`, `longitud_m` y `muy_corto` además de los km; si falta algo devuelve `null` y la ficha queda como antes (los ficheros sintéticos de #459 solo traen `{estado, via, km_inicio, km_fin}`). La explicación de la herencia («abarca {n} tramos») solo sale con n ≥ 2: con un solo tramo sería «1 tramos» y no explica nada.
+  - **Aplica a**: implementación | revisor.
