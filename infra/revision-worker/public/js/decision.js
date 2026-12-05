@@ -8,6 +8,8 @@ import { TEXTOS } from "./config.js";
 
 export const MAX_NOTA = 500;
 export const DECISIONES = Object.freeze(["aprobado", "rechazado", "dudoso"]);
+// Historia #567: los indicios solo se aprueban o se rechazan (sin «dudoso»).
+export const DECISIONES_INDICIOS = Object.freeze(["aprobado", "rechazado"]);
 
 // Nota que se enviaría: sin espacios sobrantes; `null` si queda vacía.
 export function notaLimpia(texto) {
@@ -18,16 +20,29 @@ export function notaLimpia(texto) {
 // `{ok: true, peticion}` o `{ok: false, motivo}` (motivo = clave de TEXTOS: notaObligatoria,
 // notaLarga). `desempate`: la persona decide una disputa, y la nota es obligatoria también al
 // aprobar. «Dudoso» no exige nota.
-export function prepararDecision({ decision, nota, municipio, candidato, huella, desempate = false }) {
-  if (!DECISIONES.includes(decision)) return { ok: false, motivo: "general" };
+//
+// Historia #567: `admitidas`, `campoId` y `campoHuella` parametrizan la colección (candidatos por
+// defecto; indicios: `tramo_id` y `tramo_sha256`).
+export function prepararDecision({
+  decision,
+  nota,
+  municipio,
+  candidato,
+  huella,
+  desempate = false,
+  admitidas = DECISIONES,
+  campoId = "candidate_id",
+  campoHuella = "candidate_sha256",
+}) {
+  if (!admitidas.includes(decision)) return { ok: false, motivo: "general" };
   const limpia = notaLimpia(nota);
   if (limpia !== null && limpia.length > MAX_NOTA) return { ok: false, motivo: "notaLarga" };
   const exige = decision === "rechazado" || (desempate && decision !== "dudoso");
   if (exige && limpia === null) return { ok: false, motivo: "notaObligatoria" };
   const peticion = {
     municipio,
-    candidate_id: candidato,
-    candidate_sha256: huella,
+    [campoId]: candidato,
+    [campoHuella]: huella,
     decision,
   };
   if (limpia !== null) peticion.nota = limpia;

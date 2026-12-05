@@ -16,6 +16,10 @@ from parcel_intel.domain.indicio_package import (
     index_indicio_package_problems,
     indicio_package_problems,
 )
+from parcel_intel.domain.indicio_review_texts import (
+    IndicioReviewTextsError,
+    check_indicio_review_texts,
+)
 from parcel_intel.ports.backoffice_deployment import (
     BackofficeDeploymentDirectory,
     MunicipalDeployment,
@@ -45,6 +49,13 @@ class AssembleBackofficeDeploymentUseCase:
         problems = list(self._directory.source_problems())
         if problems:
             raise BackofficeDeploymentRejectedError(tuple(problems))
+        if indicio_codes:
+            # Historia #567 (ADR 0107 §8): sin la marca vigente de los textos nuevos no se
+            # arma nada de indicios (ni nada más: todo o nada).
+            try:
+                check_indicio_review_texts()
+            except IndicioReviewTextsError as error:
+                raise BackofficeDeploymentRejectedError((error.reason,)) from error
         for code in municipality_codes:
             files = self._directory.read_packages(code)
             if files is None:

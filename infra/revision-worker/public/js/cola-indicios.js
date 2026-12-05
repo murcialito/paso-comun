@@ -1,0 +1,108 @@
+// Cola de revisión de los indicios (historia #567, ADR 0107 §5 y §8). Une `indice.json` (en el orden
+// del fichero publicado: NUNCA se reordena aquí) con `mis_decisiones_indicios@1` y da el estado de
+// cada tramo PARA QUIEN MIRA. Puro: sin DOM, sin red. Solo usa las decisiones propias, la lista de
+// tramos cerrados y, a quien puede desempatar, los tramos en disputa; nunca el contenido de
+// decisiones ajenas.
+
+import { TEXTOS, TEXTOS_INDICIOS } from "./config.js";
+import { metrosTexto } from "./paquete.js";
+import { enlaceFichaIndicio, TRAMO_RE } from "./paquete-indicio.js";
+
+// Los estados de la cola de candidatos sin «dudoso»: los indicios solo se aprueban o se rechazan.
+export const ESTADOS_INDICIOS = Object.freeze([
+  "pendiente",
+  "aprobado",
+  "rechazado",
+  "caducada",
+  "completo",
+  "en_disputa",
+]);
+
+const esObjeto = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
+
+// `mis_decisiones_indicios@1` tal como la da la API; `null` si no vale. Devuelve la misma forma que
+// `validarMisDecisiones` de los candidatos (`propias`, `cerrados`, `disputas`), con `tramo_id`.
+export function validarMisDecisionesIndicios(json, municipio) {
+  try {
+    if (!esObjeto(json) || json.esquema !== "mis_decisiones_indicios@1" || json.municipio !== municipio) return null;
+    if (!Array.isArray(json.decisiones) || !Array.isArray(json.cerrados)) return null;
+    const propias = new Map();
+    for (const d of json.decisiones) {
+      if (!esObjeto(d) || typeof d.tramo_id !== "string" || !TRAMO_RE.test(d.tramo_id)) return null;
+      if (!["aprobado", "rechazado"].includes(d.decision)) return null;
+      if (typeof d.decidido_en !== "string" || typeof d.vigente !== "boolean") return null;
+      propias.set(d.tramo_id, {
+        decision: d.decision,
+        decidido_en: d.decidido_en,
+        vigente: d.vigente,
+        tramo_sha256: typeof d.tramo_sha256 === "string" ? d.tramo_sha256 : null,
+      });
+    }
+    if (!json.cerrados.every((c) => typeof c === "string" && TRAMO_RE.test(c))) return null;
+    let disputas = null;
+    if (Object.hasOwn(json, "disputas")) {
+      if (!Array.isArray(json.disputas)) return null;
+      disputas = new Map();
+      for (const d of json.disputas) {
+        if (!esObjeto(d) || typeof d.tramo_id !== "string" || !TRAMO_RE.test(d.tramo_id)) return null;
+        if (!Array.isArray(d.decisiones)) return null;
+        const decisiones = [];
+        for (const e of d.decisiones) {
+          if (!esObjeto(e) || typeof e.revisora !== "string" || typeof e.decidido_en !== "string") return null;
+          if (!["aprobado", "rechazado"].includes(e.decision)) return null;
+          decisiones.push({ revisora: e.revisora, decision: e.decision, decidido_en: e.decidido_en });
+        }
+        disputas.set(d.tramo_id, decisiones);
+      }
+    }
+    return { propias, cerrados: new Set(json.cerrados), disputas };
+  } catch {
+    return null;
+  }
+}
+
+// Estado de un tramo para quien mira: su última decisión vigente > caducada > en disputa >
+// completo > pendiente (la misma precedencia que la cola de candidatos).
+export function estadoDeIndicio(tramo, mis) {
+  const propia = mis.propias.get(tramo);
+  if (propia !== undefined) return propia.vigente ? propia.decision : "caducada";
+  if (mis.disputas?.has(tramo)) return "en_disputa";
+  if (mis.cerrados.has(tramo)) return "completo";
+  return "pendiente";
+}
+
+function rotuloDe(c) {
+  if (c.estado_tramo === "con_eje" && typeof c.rotulo === "string") return c.rotulo;
+  return TEXTOS_INDICIOS.sin_eje_cola;
+}
+
+// `indice` ya validado; `mis` es lo que devuelve `validarMisDecisionesIndicios` o `null` (la API no
+// respondió: los estados no se conocen y se dice, no se inventan).
+export function modeloColaIndicios(indice, mis) {
+  const conteo = Object.fromEntries(ESTADOS_INDICIOS.map((e) => [e, 0]));
+  const filas = indice.indicios.map((c, i) => {
+    const estado = mis === null ? null : estadoDeIndicio(c.tramo_id, mis);
+    if (estado !== null) conteo[estado] += 1;
+    return {
+      posicion: i + 1,
+      tramo: c.tramo_id,
+      enlace: enlaceFichaIndicio(indice.municipio, c.tramo_id),
+      rotulo: rotuloDe(c),
+      tipo: c.tipo,
+      confianza: c.confianza,
+      longitud: c.longitud_m === null ? "—" : metrosTexto(c.longitud_m),
+      muyCorto: c.muy_corto === true,
+      estado,
+      estadoTexto: estado === null ? TEXTOS.estadoNoDisponible : TEXTOS.estados[estado],
+    };
+  });
+  // «en disputa» solo lo ve quien desempata (la API da `disputas` solo a esa persona).
+  const mostrados = mis === null || mis.disputas === null ? ESTADOS_INDICIOS.filter((e) => e !== "en_disputa") : ESTADOS_INDICIOS;
+  return {
+    municipio: indice.municipio,
+    nombreMunicipio: indice.nombre_municipio,
+    decisionesDisponibles: mis !== null,
+    filas,
+    resumen: mostrados.map((estado) => ({ estado, texto: TEXTOS.estados[estado], n: conteo[estado] })),
+  };
+}

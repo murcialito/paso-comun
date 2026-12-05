@@ -1997,3 +1997,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: `ruff format` solo sobre los ficheros propios (repetida de #565: `ruff format src tests` reformateó 17 ajenos y hubo que revertirlos con `git checkout`).
   - **Aplica a**: implementación.
+
+## [2026-12-05] Historia #567 — Cola y ficha de los indicios en el backoffice
+
+- **Lección**: para reutilizar sin cambiar su comportamiento un flujo ya probado (decisión, vista de decisión) con otra colección, parametriza por opciones con los valores de la colección anterior como defecto (`coleccion = {}`, `decisiones = […]`) y deja que los tests de la historia anterior pasen sin tocarse; la vista de decisión de los indicios es la misma con dos botones.
+  - **Aplica a**: implementación | arquitecto.
+- **Lección**: un test estático que enumera los composition roots o las páginas de `public/` (H394 CA11, `test_paginas_sin_script_en_linea…`) obliga a actualizar esa constante cuando se añade una página o un root nuevo; es un cambio de datos, no de aserción, y se explica en la PR.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: una marca de validación que da el fundador (`INDICIO_REVIEW_TEXT_VALIDATION`) no se puede inventar: se deja en `None`, la puerta falla con un mensaje fijo y los tests que arman indicios la simulan con la huella vigente (`approved_mark()`); así el código está listo y solo falta el visto bueno.
+  - **Aplica a**: implementación.
+
