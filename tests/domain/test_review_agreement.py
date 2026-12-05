@@ -1,6 +1,5 @@
 """Concordancia entre revisoras (historia #242): función pura de dominio."""
 
-
 from parcel_intel.domain.review_agreement import (
     NO_PAIRS,
     NO_VARIATION,

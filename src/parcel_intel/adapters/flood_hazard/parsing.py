@@ -4,9 +4,7 @@ import re
 # es más fiable que el GML crudo, que solo expone `GRAY_INDEX=999.0` -- un
 # código específico de esta capa para "sin dato", no un sentinel genérico.
 # El HTML, en cambio, etiqueta el valor como "NO DATA" en texto legible.
-_DEPTH_RE = re.compile(
-    r"Profundidad del agua \(metros\)</td>\s*<td>\s*(.*?)\s*</td>", re.DOTALL
-)
+_DEPTH_RE = re.compile(r"Profundidad del agua \(metros\)</td>\s*<td>\s*(.*?)\s*</td>", re.DOTALL)
 
 
 def parse_water_depth(html_body: bytes) -> float | None:

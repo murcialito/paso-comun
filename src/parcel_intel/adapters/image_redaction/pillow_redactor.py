@@ -44,9 +44,7 @@ def _open(jpeg: bytes) -> Image.Image:
 
 
 class PillowPhotoRedactor:
-    def redact(
-        self, jpeg: bytes, zones: tuple[RedactionZone, ...], size: tuple[int, int]
-    ) -> bytes:
+    def redact(self, jpeg: bytes, zones: tuple[RedactionZone, ...], size: tuple[int, int]) -> bytes:
         image = _open(jpeg).convert("RGB")
         width, height = image.size
         if size[0] < 1 or size[1] < 1 or size[0] > width or size[1] > height:

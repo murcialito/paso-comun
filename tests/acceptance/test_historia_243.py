@@ -106,9 +106,7 @@ def test_ca4_sin_datos_con_motivo_nunca_indicio() -> None:
         assert result.assessment.reason
 
 
-def _use_case(
-    out: Path, layers: object, parcels: object = None
-) -> DetectWidthNarrowingUseCase:
+def _use_case(out: Path, layers: object, parcels: object = None) -> DetectWidthNarrowingUseCase:
     port = parcels or ParcelsPort([parcel(INFRASTRUCTURE_VT, rect(0, 0, 1000, 4))])
     return DetectWidthNarrowingUseCase(
         layers,  # type: ignore[arg-type]
@@ -162,7 +160,7 @@ def test_ca5_fichero_interno_por_municipio_y_el_lote_sigue_tras_un_fallo(
     data = json.loads((tmp_path / "salida" / "28043.geojson").read_text(encoding="utf-8"))
     assert data["crs"]["properties"]["name"].endswith("25830")
     assert [f["properties"]["resultado"] for f in data["features"]] == ["indicio", "sin_datos"]
-    assert data["properties"]["metodo"] == "estrechamiento_via_pecuaria@1"
+    assert data["properties"]["metodo"] == "estrechamiento_via_pecuaria@2"
     for key in ("procedencia_vias", "procedencia_catastro"):
         [entry] = data["properties"][key]
         assert {"fuente", "url", "fecha_descarga", "licencia"} <= set(entry)

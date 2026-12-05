@@ -1692,6 +1692,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: una operación de dos pasos con «crear solo si no existe» (subir las copias y luego escribir la decisión) se prueba con un doble que **escribe la decisión ajena justo antes del `create`** y lanza `NoticeObjectExists`; un doble que solo falla no comprueba que la perdedora retire lo que subió. Un fallo inyectado en `delete` comprueba que repetir el comando completa lo pendiente y no sube otra vez.
   - **Aplica a**: implementación | revisor.
 - **Lección**: un comando que escribe una propuesta pública sin fotos (rechazo) no debe exigir la URL pública base; el caso de uso usa una base de relleno que nunca llega a ningún campo. Y las salidas de los casos de uso son valores (`ModerationResult`) que imprime solo `cli/`, así un test captura todo lo «impreso» y busca el correo y el punto sintéticos.
+## [2026-12-02] Historia #534 — Revisión humana de los indicios de franja
+
+- **Lección**: al extraer una tabla común de una entidad con tests que fijan sus errores (aquí `ReviewerRoster` lanza `InvalidCandidateReviewError`), no muevas la entidad: mueve solo la lógica y recibe lo que necesita por un `Protocol` (`double_required()`). Así los tests antiguos pasan sin tocar sus aserciones y el módulo nuevo no depende del error del viejo. El envoltorio antepone el id al motivo (`ReviewResolutionError`) y los mensajes salen idénticos byte a byte.
+  - **Aplica a**: implementación | arquitecto (diseños que dicen «se mueve X»).
+- **Lección**: en un test que parchea el texto de un JSON escrito con `json.dumps`, las tildes salen como `é`: un `str.replace("sintética", …)` no encuentra nada y el test pasa por la razón equivocada. Sustituye texto ASCII (una URL, un código) o carga el JSON, cámbialo y vuelve a serializarlo.
   - **Aplica a**: implementación.
 ## [2026-12-02] Historia #523 — Estado jurídico de cada vía en `vias.json`
 
@@ -1738,3 +1743,17 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (regenerar ficheros publicados con una clave aditiva).
 - **Lección**: un `tipo` vacío no llega a `publicar-vias` de extremo a extremo, porque el lector de la capa publicada (#84) lo rechaza antes. El caso «tipo ausente» se prueba sobre la función de dominio. El de extremo a extremo usa un tipo desconocido y otro en minúsculas (`vereda`), que además demuestra que no se infiere el tipo.
   - **Aplica a**: implementación | refinador (criterios de «tipo ausente» en datos publicados).
+
+## [2026-12-03] Historia #535 — Anchura oficial del estrechamiento con `NM_LONG` como perímetro
+
+- **Lección**: en la IDEM, `NM_LONG` es el perímetro del polígono; la anchura media de una franja es `2·NM_AREA/NM_LONG`. El `ratio` de #243 es invariante a la escala (la anchura se cancela), así que el error solo movía los umbrales de 3 m y 50 m y los valores de `anchura_*_m`.
+  - **Aplica a**: implementación | refinador (cualquier uso de `NM_LONG` como longitud).
+- **Lección**: al cambiar qué umbrales o valores produce un método, se versiona (`@2`) y el lector rechaza el anterior pidiendo regenerar; las fixtures se ajustan (perímetro 2000 m para una franja de 1000 × 10) en vez de los tests.
+  - **Aplica a**: implementación.
+
+## [2026-12-05] Historia #564 — API de indicios del backoffice por colección
+
+- **Lección**: para añadir una segunda colección a una API ya probada, parametriza las reglas puras por un objeto de colección (prefijo de R2, regex del id, índice, nombres de campos, esquemas) y deja las rutas antiguas llamando con la colección antigua: los tests de la API anterior pasan sin tocar una aserción y demuestran que no cambió. Los prefijos de R2 deben terminar en `/` al listar (`decisiones/` no casa con `decisiones-indicios/`).
+  - **Aplica a**: implementación | arquitecto (nuevas colecciones revisables).
+- **Lección**: el reporter TAP de `node --test` escapa el `#` de los nombres de caso, y el lanzador de pytest compara por nombre: no pongas `#` en el nombre de un caso.
+  - **Aplica a**: implementación (tests de Node).

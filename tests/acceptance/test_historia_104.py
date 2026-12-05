@@ -198,9 +198,7 @@ def test_ca6_recomendacion_y_decision_pendiente_del_fundador() -> None:
     adr = _adr()
     cabecera = adr.split("## Contexto", 1)[0]
     estado = next(linea for linea in cabecera.splitlines() if linea.startswith("- Estado: "))
-    decision = re.compile(
-        r"https://github\.com/murcialito/paso-comun/issues/104#issuecomment-\d+"
-    )
+    decision = re.compile(r"https://github\.com/murcialito/paso-comun/issues/104#issuecomment-\d+")
     recomendacion = _seccion("Recomendación")
     assert "**pendiente del fundador**" in recomendacion
     propuestas = re.findall(r"^1\. \*\*(\w\d)", recomendacion, flags=re.MULTILINE)
@@ -213,7 +211,8 @@ def test_ca6_recomendacion_y_decision_pendiente_del_fundador() -> None:
         assert estado.startswith("- Estado: aceptada"), estado
         assert decision.search(estado)
         linea = next(
-            linea for linea in recomendacion.splitlines()
+            linea
+            for linea in recomendacion.splitlines()
             if linea.startswith("Decisión del fundador: aceptada")
         )
         assert f"opción {propuestas[0]}" in linea

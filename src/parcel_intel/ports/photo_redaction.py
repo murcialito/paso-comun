@@ -14,9 +14,7 @@ class PhotoRedactionError(Exception):
 
 
 class PhotoRedactor(Protocol):
-    def redact(
-        self, jpeg: bytes, zones: tuple[RedactionZone, ...], size: tuple[int, int]
-    ) -> bytes:
+    def redact(self, jpeg: bytes, zones: tuple[RedactionZone, ...], size: tuple[int, int]) -> bytes:
         """Pinta `REDACTION_FILL` sobre cada zona a la escala recibida, reduce a `size`
         (LANCZOS) y codifica JPEG baseline con `PUBLISHED_JPEG_QUALITY` y 4:2:0, desde una
         imagen nueva sin `info` (ni EXIF, ni ICC, ni comentario)."""

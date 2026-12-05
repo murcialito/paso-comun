@@ -127,14 +127,25 @@ def test_ca9_los_tests_de_otras_historias_siguen_en_verde(tmp_path: Path) -> Non
     assert_node_tests_pass(".*", tmp_path, minimum=100)
     resultado = subprocess.run(
         [
-            "uv", "run", "pytest", "-q", "-m", "acceptance", "-p", "no:cacheprovider",
+            "uv",
+            "run",
+            "pytest",
+            "-q",
+            "-m",
+            "acceptance",
+            "-p",
+            "no:cacheprovider",
             "tests/acceptance/test_historia_85.py",
             "tests/acceptance/test_historia_95.py",
             "tests/acceptance/test_historia_166.py",
             "tests/acceptance/test_historia_171.py",
             "tests/acceptance/test_historia_185.py",
         ],
-        capture_output=True, text=True, cwd=ROOT, check=False, timeout=600,
+        capture_output=True,
+        text=True,
+        cwd=ROOT,
+        check=False,
+        timeout=600,
     )
     assert resultado.returncode == 0, resultado.stdout[-3000:]
 
@@ -149,8 +160,15 @@ def test_ca10_los_enlaces_descargan_ficheros_gpx_y_kml_validos(tmp_path: Path) -
     salida = tmp_path / "datos"
     parser = cli._build_parser()
     namespace = parser.parse_args(
-        ["publicar-kit-campo", "--municipio", "28043", "--entrada", str(SITE / "datos"),
-         "--salida", str(salida)]
+        [
+            "publicar-kit-campo",
+            "--municipio",
+            "28043",
+            "--entrada",
+            str(SITE / "datos"),
+            "--salida",
+            str(salida),
+        ]
     )
     assert namespace.func(namespace) == 0
     indice = json.loads((salida / "kit" / "indice.json").read_text(encoding="utf-8"))
@@ -173,7 +191,11 @@ def test_ca10_los_enlaces_descargan_ficheros_gpx_y_kml_validos(tmp_path: Path) -
     )
     proceso = subprocess.run(
         [node, str(copia / "enlaces.mjs"), str(salida / "kit" / "indice.json")],
-        capture_output=True, text=True, cwd=copia, check=False, timeout=60,
+        capture_output=True,
+        text=True,
+        cwd=copia,
+        check=False,
+        timeout=60,
     )
     assert proceso.returncode == 0, proceso.stderr
     modelo = json.loads(proceso.stdout)

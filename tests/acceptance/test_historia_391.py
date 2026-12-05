@@ -140,8 +140,7 @@ def test_ca3_backoffice_no_lee_el_repo_privado_y_lo_despliega_el_fundador() -> N
     assert "**Lo construye y lo despliega el fundador en su portátil**" in seccion
     assert "Ningún workflow lo despliega" in seccion
     assert (
-        "Ningún agente ni workflow del repo público accede al repo privado (ADR 0055 §5)"
-        in seccion
+        "Ningún agente ni workflow del repo público accede al repo privado (ADR 0055 §5)" in seccion
     )
 
 
@@ -199,9 +198,7 @@ def test_ca6_fases_e_historias_hijas_con_acciones_del_fundador() -> None:
 def test_ca7_consulta_a_la_dgc_como_recomendacion() -> None:
     """CA7. Marca como recomendación, no como hecho, la consulta escrita a la DGC antes de dar el
     original a terceros."""
-    parrafo = next(
-        linea for linea in _adr().splitlines() if "DGC una consulta escrita" in linea
-    )
+    parrafo = next(linea for linea in _adr().splitlines() if "DGC una consulta escrita" in linea)
     assert parrafo.startswith("**Recomendación, no hecho**")
     assert "ni la DGC lo ha confirmado" in parrafo
 

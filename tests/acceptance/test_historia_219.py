@@ -18,7 +18,14 @@ REGISTRY = (RAIZ / "src/parcel_intel/sources/REGISTRY.md").read_text(encoding="u
 SECCION = REGISTRY.split("## QField / proyecto de campo (historia #219)", 1)[1]
 FIXTURES = RAIZ / "tests" / "fixtures" / "kit_campo" / "qfield"
 TIPOS = {
-    "cancela", "valla", "cadena", "zanja", "bloques", "cartel_prohibido", "arado", "vegetacion",
+    "cancela",
+    "valla",
+    "cadena",
+    "zanja",
+    "bloques",
+    "cartel_prohibido",
+    "arado",
+    "vegetacion",
 }
 ESTADOS = {"practicable", "tapado_vegetacion", "con_obstaculo", "deteriorado_maquinas"}
 
