@@ -21,6 +21,7 @@ from datetime import date
 from types import MappingProxyType
 from typing import Final, Literal, get_args
 
+from parcel_intel.domain.cadastre_codes import verified_municipality_names
 from parcel_intel.domain.candidate_review import (
     CandidateReviewState,
     check_candidate_approvals_current,
@@ -62,11 +63,13 @@ CANDIDATE_LAYER_LICENSE = "CC BY 4.0"  # ADR 0035 §2: datos derivados publicado
 PUBLIC_ID_DECIMALS = 1  # decímetro
 
 CANDIDATE_PUBLISHABLE_MUNICIPALITIES: Mapping[str, str] = MappingProxyType(
-    {"28043": "Colmenar de Oreja"}
+    dict(verified_municipality_names())
 )
-"""Únicos municipios cuyos candidatos se publican: los de código de Catastro verificado
-(ADR 0039). El nombre es el del límite del IGN y debe coincidir con el de las otras
-capas del índice (`build_index` falla si no). Añadir uno exige ADR."""
+"""Únicos municipios cuyos candidatos se publican: derivado de `CADASTRE_MUNICIPALITIES`
+(`domain/cadastre_codes.py`), solo los `verificado`. El nombre es el del límite del IGN y
+debe coincidir con el de las otras capas del índice (`build_index` falla si no). Añadir uno
+es pasarlo a `verificado` tras la comprobación local registrada en `REGISTRY.md` (enmienda
+del ADR 0048 §7, historia #511)."""
 
 # --- Textos del resumen de la medición (literales del ADR 0048 §3). -----------------
 MEASUREMENT_COVERAGE = (
