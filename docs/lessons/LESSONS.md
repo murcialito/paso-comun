@@ -1653,6 +1653,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: no ejecutes `ruff format` sobre `src tests` enteros: el repo no está formateado de forma uniforme y toca decenas de ficheros ajenos. Formatea solo los ficheros de la historia.
   - **Aplica a**: implementación.
 
+## [2026-12-02] Historia #415 — Planeamiento por trozo de indicio
+
+- **Lección**: para repartir una línea entre polígonos que se solapan (capa sin huecos), no restes a la línea lo ya asignado: resta la **zona** de lo que queda (`remaining = remaining.difference(zona)`) y mide `remaining.intersection(zona)` con la siguiente. Es robusto ante el ruido de coma flotante; el dominio recorta un exceso ≤ 0,01 m y falla por encima.
+  - **Aplica a**: implementación.
+- **Lección**: con una capa cuyos huecos no se conservan, el orden «menor área primero» resuelve las islas sin una prioridad de categorías (la isla siempre es menor que el polígono que la rodea) y hace el reparto independiente del orden del fichero. Pruébalo permutando los polígonos.
+  - **Aplica a**: implementación | arquitecto.
+- **Lección**: el lector de una capa derivada que hoy rechaza huecos (porque su escritor nunca los escribe) es un punto que hay que tocar cuando la capa empiece a conservarlos (#494): anótalo en el ADR para que esa historia lo encuentre.
+  - **Aplica a**: implementación | arquitecto.
 ## [2026-12-02] Historia #459 — Indicios publicados por tramos sobre el eje de la vía
 
 - **Lección**: un id público nunca se deriva de un id interno que contiene el `record_id` (el `ti-…` de #458 es un sha256 de una cadena con él, igual de invertible por fuerza bruta que el `record_id`, ADR 0044 §3). El id público de tramo se calcula solo con datos ya públicos (id público del indicio, vía y km) y la última barrera del sink busca `ti-[0-9a-f]{16}` en el texto final.
