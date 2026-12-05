@@ -1036,3 +1036,43 @@ class IndicioReviewSinkError(Exception):
     def __init__(self, detail: str) -> None:
         super().__init__(detail)
         self.detail = detail
+
+
+class StreetDirectorySourceUnavailableError(Exception):
+    """Un recurso del Callejero de la Comunidad de Madrid no está en la caché cruda con el modo
+    sin red -- historia #624 (CA1). `resource` es «feed de servicio», «feed del dataset» o
+    «ZIP»; el mensaje dice cuál falta y su URL."""
+
+    def __init__(self, resource: str, url: str) -> None:
+        super().__init__(f"Callejero: falta en la caché el {resource} ({url})")
+        self.resource = resource
+        self.url = url
+
+
+class StreetDirectoryFeedError(Exception):
+    """Los feeds ATOM del Callejero no permiten resolver el ZIP: entrada ausente o repetida,
+    enlace fuera de la IDEM, feed del dataset sin exactamente un enlace Shapefile o `<rights>`
+    distinto del literal de la licencia -- historia #624 (CA10)."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(f"Callejero: feed no válido: {detail}")
+        self.detail = detail
+
+
+class StreetDirectoryFormatError(Exception):
+    """El ZIP del Callejero no tiene la forma esperada o no trae viales de un municipio pedido
+    -- historia #624 (CA6). El mensaje nunca repite valores del DBF (ni CDVIAL, ni nombre, ni
+    tipo)."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(f"Callejero: formato no válido: {detail}")
+        self.detail = detail
+
+
+class MunicipalityOutsideScopeError(Exception):
+    """Se pidió un municipio que no es uno de los 7 del ámbito del primer hito -- historia #624
+    (CA6). Se comprueba antes de pedir nada."""
+
+    def __init__(self, ine_code: str) -> None:
+        super().__init__(f"{ine_code} no es uno de los 7 municipios del ámbito")
+        self.ine_code = ine_code

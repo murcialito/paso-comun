@@ -16,6 +16,21 @@
       "sha256": "f89e747db315dbafe105fcc3ac8f4b095bb58c4cb65a7b889289ebbca3165f36",
       "nota": "Respuesta íntegra del feed por municipio (Colmenar de Oreja)."
     },
+    "feed_servicio_extracto.xml": {
+      "url": "https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/ds.cm_callejero.xml",
+      "sha256": "61ff47cbb658dcf7b243d9ae019a18ab0848bbc39e7d9818dd96878957c2b6c4",
+      "historia": 624,
+      "fecha_descarga": "2026-12-05",
+      "original": {"bytes": 1020772, "sha256": "7c8c7e14d1cf55db537b3445fa464ff07151dc96c5e50744edcfff2e459d569f", "entradas": 184},
+      "nota": "Recorte del feed de servicio real: la cabecera tal cual y las tres entradas de toda la Comunidad (IDEM_GDIE_G_APP, IDEM_GDIE_G_CALLES con su espacio final e IDEM_GDIE_G_PASEILLO), sin tocar su texto. Se quitan las 181 entradas por municipio."
+    },
+    "gdie_g_calles.prj": {
+      "url": "https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/recursos/Direcciones/Callejero_CM.zip",
+      "sha256": "03329a8b83248ce6963187291d05a46dfd70b28854fccb01c3fcabd2a28fdcce",
+      "historia": 624,
+      "fecha_descarga": "2026-12-05",
+      "nota": "Miembro GDIE_G_CALLES.prj del ZIP real (sha256 del ZIP f969a4fca45b280da5649c650719db4e4acf996b711ec2c1f2385d33bd1b2422), byte a byte: ETRS89 / UTM huso 30N."
+    },
     "calles_ambito_caminos.csv": {
       "url": "https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/recursos/Direcciones/Callejero_CM.zip",
       "sha256": "a6e157d0eb8a3711ca68694fa07f5cf55a5d91748e687454841f54b3a5316d98",
