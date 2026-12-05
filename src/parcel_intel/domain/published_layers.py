@@ -45,22 +45,24 @@ IndexedLayerId = Literal[
     "candidatos",
     "montes_utilidad_publica",
     "servidumbre_cauces",
+    "franjas",
 ]
-"""Directorios de `site/datos/` que entran en el índice (historias #94, #170, #224 y #251,
-ADR 0044, 0048, 0067 y 0072)."""
+"""Directorios de `site/datos/` que entran en el índice (historias #94, #170, #224, #251 y
+#538, ADR 0044, 0048, 0067, 0072 y 0104)."""
 
 INDEXED_LAYER_IDS: tuple[IndexedLayerId, ...] = (
     "camino_actual",
     "candidatos",
     "discrepancias",
+    "franjas",
     "montes_utilidad_publica",
     "servidumbre_cauces",
     "vias_pecuarias",
 )
 """Única lista de capas del índice: las de trazados de `PUBLISHED_LAYERS`, las de
-superficies de `PUBLISHED_AREA_LAYERS`, la de indicios (`discrepancias`) y la de tramos
-a verificar (`candidatos`). Los tres sinks reconstruyen el índice con ella, así ningún
-comando borra la capa de otro."""
+superficies de `PUBLISHED_AREA_LAYERS`, la de indicios (`discrepancias`), la de tramos
+a verificar (`candidatos`) y la de indicios de franja (`franjas`, #538).
+Los sinks reconstruyen el índice con ella, así ningún comando borra la capa de otro."""
 
 
 @dataclass(frozen=True)
