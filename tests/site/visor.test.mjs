@@ -6599,3 +6599,292 @@ test("H459 CA4: un fichero del formato anterior (sin ids_anteriores) se sigue le
   assert.equal(sinResolver.vista.ficha, null);
   assert.equal(sinResolver.vista.mensaje, CONFIG.textos.tramoNoPublicado);
 });
+
+// --- Historia #460: el visor muestra los indicios por tramos ordenados con km (nombres «H460 CA<n>:») ----
+// Todo el bloque va entre llaves: sus ayudantes (`porClase` por token de clase) no pisan los de otras historias.
+{
+// Ficheros SINTÉTICOS con la forma de `indicios_por_tramo@1` (ADR 0097). Textos aprobados el 2026-12-02.
+const TEXTOS_460 = {
+  titulo: "Tramos de este indicio",
+  muyCorto: "muy corto (menos de 50 m)",
+  herencia:
+    "La ficha, las fuentes, el estado jurídico y las imágenes son los del indicio completo, que abarca {n} tramos. No son específicos de este tramo.",
+  sinEje:
+    "Este indicio no se ha podido ordenar a lo largo de una vía, así que se muestra como zona completa, sin tramos ni kilómetros.",
+  anterior: "Tramo anterior",
+  siguiente: "Tramo siguiente",
+};
+const AVISO_KM_460 = "Los km se cuentan desde el extremo oeste de la vía; son orientativos (sintético).";
+const U1 = "a000000000000001";
+const U2 = "a000000000000002";
+const U3 = "a000000000000003";
+const U4 = "a000000000000004";
+const U5 = "a000000000000005";
+const U6 = "a000000000000006";
+const km460 = (n) => String(n).replace(".", ",");
+const tramo460 = (via, ini, fin, extra = {}) => ({
+  estado: "con_eje",
+  via,
+  km_inicio: ini,
+  km_fin: fin,
+  longitud_m: Math.round((fin - ini) * 1000),
+  muy_corto: false,
+  rotulo: `km ${km460(ini)}–${km460(fin)} · Solape parcial · Municipio sintético A`,
+  aviso: AVISO_KM_460,
+  ...extra,
+});
+// Indicio ID_A: tres tramos de la vía conocida (los dos últimos con los mismos km) y uno muy corto de
+// otra vía distinta; otro indicio con un solo tramo; un sin eje.
+function fichero460() {
+  return conIds(
+    coleccion(
+      propsIndicio({ indicio: ID_A, ids_anteriores: [ID_A], tramo: tramo460("vp-sint-a", 0.004, 3.378) }),
+      propsIndicio({ indicio: ID_A, tramo: tramo460("vp-sint-a", 5.819, 9.677), confianza: "alta" }),
+      propsIndicio({ indicio: ID_A, tramo: tramo460("vp-sint-a", 5.819, 9.677), confianza: "baja" }),
+      propsIndicio({ indicio: ID_A, tramo: tramo460("vp-desconocida", 0.1, 0.13, { muy_corto: true, longitud_m: 30 }) }),
+      propsIndicio({ indicio: ID_B, tramo: tramo460("vp-sint-b", 1, 1.5) }),
+      propsIndicio({ indicio: SIN_EJE, ids_anteriores: [], tramo: { estado: "sin_eje", via: null, motivo: "sin_eje_sin_geometria", detalle: "ramificado" } }),
+    ),
+    U1, U2, U3, U4, U5, U6,
+  );
+}
+const viasConIds460 = () => ({
+  ...VIAS405,
+  vias: VIAS405.vias.map((v, i) => ({ ...v, id: i === 0 ? "vp-sint-a" : v.id })),
+});
+
+async function abrir460(col = fichero460(), tramo = U1, { vias = viasConIds460() } = {}) {
+  const { cargar } = cargadorIndicios(col);
+  const enlaces = [];
+  const mapa = crearMapaDoble();
+  const doc = documentoFalso();
+  const vista = crearVista(doc, CONFIG.textos);
+  const ctl = crearControlador({
+    mapa,
+    cargarJson: async (ruta) => (ruta.endsWith("vias.json") ? vias : cargar(ruta)),
+    vista,
+    config: CONFIG,
+    alCambiarEnlace: (e) => enlaces.push(e),
+  });
+  vista.conectar({ alElegirTramo: (id) => ctl.elegirTramo(id) });
+  await ctl.iniciar({ municipio: A.ine, tramo });
+  return {
+    ctl, mapa, doc, vista, enlaces,
+    get ficha() { return doc.elementos["ficha-cuerpo"]; },
+    get titulo() { return doc.elementos["ficha-titulo"].textContent; },
+    get filas() { return hijos(doc.elementos["ficha-cuerpo"]).filter((n) => String(n.className).split(" ").includes("pc-tramos__fila")); },
+  };
+}
+const porClase = (nodo, clase) => hijos(nodo).filter((n) => String(n.className).split(" ").includes(clase));
+const botonesTramo = (d) => porClase(d.ficha, "pc-tramos__paso");
+
+test("H460 CA1: el título es el rótulo tal cual, la vía solo si se conoce, y el aviso de km visible", async () => {
+  const d = await abrir460();
+  assert.equal(d.titulo, tramo460("vp-sint-a", 0.004, 3.378).rotulo);
+  const via = porClase(d.ficha, "pc-tramos__via");
+  assert.equal(via.length, 1);
+  assert.equal(via[0].textContent, "Vía Cordel sintético de prueba");
+  const km = porClase(d.ficha, "pc-tramos__km");
+  assert.equal(km[0].textContent, AVISO_KM_460);
+  assert.equal(hijos(d.ficha).filter((n) => n.tagName === "details" && hijos(n).includes(km[0])).length, 0);
+  // Vía que `vias.json` no conoce, o sin vias.json: sin la línea «Vía».
+  const otra = await abrir460(fichero460(), U4);
+  assert.equal(porClase(otra.ficha, "pc-tramos__via").length, 0);
+  const sinVias = await abrir460(fichero460(), U1, { vias: "x" });
+  assert.equal(porClase(sinVias.ficha, "pc-tramos__via").length, 0);
+  assert.equal(sinVias.titulo, tramo460("vp-sint-a", 0.004, 3.378).rotulo);
+});
+
+test("H460 CA2: la lista, en el orden del fichero, con rótulo corto, longitud y marca; el abierto es aria-current", async () => {
+  const d = await abrir460(fichero460(), U2);
+  assert.equal(porClase(d.ficha, "pc-tramos__titulo")[0].textContent, TEXTOS_460.titulo);
+  const filas = d.filas;
+  assert.equal(filas.length, 4, "solo los tramos del indicio abierto");
+  assert.deepEqual(filas.map((f) => porClase(f, "pc-tramos__rotulo")[0].textContent), ["km 0,004–3,378", "km 5,819–9,677", "km 5,819–9,677", "km 0,1–0,13"]);
+  assert.deepEqual(filas.map((f) => porClase(f, "pc-tramos__longitud")[0].textContent), ["3,374 km", "3,858 km", "3,858 km", "30 m"]);
+  assert.deepEqual(filas.map((f) => f.tagName), ["button", "span", "button", "button"]);
+  assert.equal(filas[1].getAttribute("aria-current"), "true");
+  assert.equal(filas.filter((f) => f.getAttribute("aria-current") !== null).length, 1);
+  assert.equal(hijos(d.ficha).filter((n) => n.tagName === "ol").length, 1);
+  // Con un solo tramo no hay lista ni botones.
+  const solo = await abrir460(fichero460(), U5);
+  assert.equal(solo.filas.length, 0);
+  assert.equal(botonesTramo(solo).length, 0);
+  assert.ok(!solo.ficha.textContent.includes(TEXTOS_460.titulo));
+});
+
+test("H460 CA3: otra fila abre su propio tramo, sin cambiar de municipio; anterior/siguiente y extremos", async () => {
+  const d = await abrir460();
+  const antes = d.ctl.estado.actual;
+  // Dos tramos con vía y km coincidentes (U2 y U3): cada fila abre el suyo.
+  d.filas[2].disparar("click");
+  assert.equal(d.ctl.estado.seleccion.id, `${A.ine}:${U3}`);
+  assert.deepEqual(ultima(d.mapa.r.selecciones), ["discrepancias", `${A.ine}:${U3}`]);
+  assert.deepEqual(ultima(d.mapa.r.encuadresRasgo), ["discrepancias", `${A.ine}:${U3}`]);
+  assert.deepEqual(ultima(d.enlaces), { municipio: A.ine, tramo: U3 });
+  assert.equal(d.ctl.estado.actual, antes);
+  assert.equal(d.filas[2].getAttribute("aria-current"), "true");
+  d.filas[1].disparar("click");
+  assert.deepEqual(ultima(d.enlaces), { municipio: A.ine, tramo: U2 });
+  // Un tramo de otra vía (U4) está en la misma lista y se abre.
+  d.filas[3].disparar("click");
+  assert.deepEqual(ultima(d.enlaces), { municipio: A.ine, tramo: U4 });
+  let [ant, sig] = botonesTramo(d);
+  assert.equal([ant.textContent, sig.textContent].join("|"), "Tramo anterior|Tramo siguiente");
+  assert.equal(ant.getAttribute("disabled"), null);
+  assert.equal(sig.getAttribute("disabled"), "", "último tramo: siguiente deshabilitado");
+  ant.disparar("click");
+  assert.deepEqual(ultima(d.enlaces), { municipio: A.ine, tramo: U3 });
+  [ant, sig] = botonesTramo(d);
+  sig.disparar("click");
+  assert.deepEqual(ultima(d.enlaces), { municipio: A.ine, tramo: U4 });
+  const primero = await abrir460(fichero460(), U1);
+  const [a1, s1] = botonesTramo(primero);
+  assert.equal(a1.getAttribute("disabled"), "");
+  assert.equal(s1.getAttribute("disabled"), null);
+  s1.disparar("click");
+  assert.deepEqual(ultima(primero.enlaces), { municipio: A.ine, tramo: U2 });
+  assert.equal(d.ctl.elegirTramo("zzzz"), false);
+});
+
+test("H460 CA4: un tramo muy corto se marca con texto y su fila se atenúa; sigue seleccionable", async () => {
+  const d = await abrir460(fichero460(), U4);
+  assert.equal(porClase(d.ficha, "pc-tramos__corto")[0].textContent, TEXTOS_460.muyCorto);
+  const abierto = await abrir460();
+  const marcas = porClase(abierto.ficha, "pc-tramos__marca");
+  assert.equal(marcas.length, 1);
+  assert.equal(marcas[0].textContent, TEXTOS_460.muyCorto);
+  assert.equal(porClase(abierto.ficha, "pc-tramos__item--corto").length, 1);
+  assert.equal(abierto.filas[3].tagName, "button");
+  const css = readFileSync(new URL("../../site/estilo.css", import.meta.url), "utf-8");
+  assert.match(css, /\.pc-tramos__item--corto \.pc-tramos__fila \{ opacity: 0\.75/);
+});
+
+test("H460 CA5: la explicación de la herencia, con el número de tramos, junto a las secciones", async () => {
+  const d = await abrir460();
+  const her = porClase(d.ficha, "pc-tramos__herencia");
+  assert.equal(her.length, 1);
+  assert.equal(her[0].textContent, TEXTOS_460.herencia.replace("{n}", "4"));
+  const t = d.ficha.textContent;
+  assert.ok(t.indexOf(her[0].textContent) < t.indexOf(CONFIG.textos.fuentes));
+});
+
+test("H460 CA6: un indicio sin eje conserva la ficha de hoy, con el texto aprobado y sin lista ni km", async () => {
+  const d = await abrir460(fichero460(), U6);
+  assert.equal(porClase(d.ficha, "pc-tramos__sin-eje")[0].textContent, TEXTOS_460.sinEje);
+  assert.equal(d.titulo, "Trazado en una fuente y no en otra");
+  assert.equal(d.filas.length, 0);
+  assert.equal(porClase(d.ficha, "pc-tramos__herencia").length, 0);
+  assert.equal(botonesTramo(d).length, 0);
+  const t = d.ficha.textContent;
+  for (const bruto of ["sin_eje_sin_geometria", "ramificado", "undefined", "km "]) assert.ok(!t.includes(bruto), bruto);
+  assert.ok(t.includes("Indicio a verificar: texto sintético."));
+});
+
+test("H460 CA7: formato anterior o tramo malformado: la ficha de siempre, sin undefined y sin estropear a los demás", async () => {
+  const antiguo = await abrir460(conIds(coleccion(propsIndicio(), propsIndicio()), U1, U2), U1);
+  assert.equal(antiguo.filas.length, 0);
+  assert.equal(antiguo.titulo, "Trazado en una fuente y no en otra");
+  assert.ok(antiguo.ficha.textContent.includes(CONFIG.textos.avisoIndicio));
+  assert.ok(!antiguo.ficha.textContent.includes("undefined"));
+  const base = tramo460("vp-sint-a", 1, 2);
+  const malos = [
+    { ...base, km_inicio: "1" },
+    { ...base, km_fin: NaN },
+    { ...base, km_fin: 0.5 },
+    { ...base, rotulo: "" },
+    { ...base, rotulo: 7 },
+    { ...base, aviso: "" },
+    { ...base, estado: "raro" },
+    { ...base, longitud_m: -1 },
+    { ...base, muy_corto: "si" },
+    "texto",
+    7,
+    null,
+    [],
+  ];
+  for (const m of malos) {
+    const col = conIds(
+      coleccion(
+        propsIndicio({ indicio: ID_A, tramo: tramo460("vp-sint-a", 0, 1) }),
+        propsIndicio({ indicio: ID_A, tramo: m }),
+        propsIndicio({ indicio: ID_A, tramo: tramo460("vp-sint-a", 2, 3) }),
+      ),
+      U1, U2, U3,
+    );
+    const bueno = await abrir460(col, U1);
+    assert.equal(bueno.filas.length, 2, "la mala no entra en la lista y las otras sí");
+    const malo = await abrir460(col, U2);
+    assert.equal(malo.filas.length, 0);
+    assert.equal(malo.titulo, "Trazado en una fuente y no en otra");
+    assert.ok(malo.ficha.textContent.includes(CONFIG.textos.avisoIndicio));
+    for (const d of [bueno, malo]) assert.ok(!d.ficha.textContent.includes("undefined"));
+  }
+  assert.equal(controladorMod.fichaTramo(null), null);
+  assert.equal(controladorMod.fichaTramo({}), null);
+});
+
+test("H460 CA8: los textos nuevos son los aprobados y llevan la marca del fundador", async () => {
+  const marca = (await importar("config.js")).TRAMOS_TEXTOS_VALIDACION;
+  assert.ok(marca && /^\d{4}-\d{2}-\d{2}$/.test(marca.fecha));
+  assert.match(marca.comentario, /issue #460/);
+  assert.match(marca.sha256, /^[0-9a-f]{64}$/);
+  assert.deepEqual(CONFIG.tramos.textos, TEXTOS_460);
+});
+
+test("H460 CA9: un id antiguo sigue abriendo el primer tramo, ahora con su lista y su rótulo", async () => {
+  const d = await abrir460(fichero460(), ID_A);
+  assert.equal(d.ctl.estado.seleccion.id, `${A.ine}:${U1}`);
+  assert.equal(d.titulo, tramo460("vp-sint-a", 0.004, 3.378).rotulo);
+  assert.equal(d.filas.length, 4);
+  assert.deepEqual(ultima(d.enlaces), { municipio: A.ine, tramo: U1 });
+});
+
+test("H460 CA10: lista semántica, filas-botón con tipo, objetivos de 44 px y hasta 30 tramos sin desbordar", async () => {
+  const props = [];
+  for (let i = 0; i < 30; i++) props.push(propsIndicio({ indicio: ID_A, tramo: tramo460("vp-sint-a", i, i + 0.5) }));
+  const ids = props.map((_, i) => `b${String(i).padStart(15, "0")}`);
+  const d = await abrir460(conIds(coleccion(...props), ...ids), ids[15]);
+  assert.equal(d.filas.length, 30);
+  assert.equal(hijos(porClase(d.ficha, "pc-tramos")[0]).filter((n) => n.tagName === "li").length, 30);
+  assert.ok(d.filas.filter((f) => f.tagName === "button").every((f) => f.getAttribute("type") === "button"));
+  assert.equal(d.filas.filter((f) => f.getAttribute("aria-current") === "true").length, 1);
+  const seccion = porClase(d.ficha, "pc-tramos")[0];
+  assert.equal(seccion.tagName, "section");
+  assert.equal(seccion.getAttribute("aria-label"), TEXTOS_460.titulo);
+  const css = readFileSync(new URL("../../site/estilo.css", import.meta.url), "utf-8");
+  assert.match(css, /\.pc-tramos__fila \{[^}]*min-height: var\(--tap\)/);
+  assert.match(css, /\.pc-tramos__lista \{[^}]*max-height: 40vh; overflow-y: auto/);
+  assert.ok(!/\.pc-tramos[^{]*\{[^}]*outline: none/.test(css), "el foco visible es el global");
+  assert.ok(botonesTramo(d).every((b) => String(b.className).includes("pc-boton")));
+});
+
+test("H460 CA11: tras elegir otro tramo, acercar y el GPX actúan sobre ese tramo y el GPX no exporta tramo", async () => {
+  const d = await abrir460();
+  d.filas[1].disparar("click");
+  d.ctl.acercarSeleccion();
+  assert.deepEqual(ultima(d.mapa.r.encuadresRasgo), ["discrepancias", `${A.ine}:${U2}`]);
+  assert.equal(d.ctl.estado.seleccion.id, `${A.ine}:${U2}`);
+  const f = {
+    type: "Feature",
+    id: U2,
+    properties: { ...propsIndicio({ indicio: ID_A, ids_anteriores: [ID_A], tramo: tramo460("vp-sint-a", 5.819, 9.677) }), tipo: "t" },
+    geometry: LINEA_412,
+  };
+  const { xml } = generar412(f, { capaId: "discrepancias" });
+  for (const marca of [ID_A, "vp-sint-a", "ids_anteriores", "Solape parcial", AVISO_KM_460]) assert.ok(!xml.includes(marca), marca);
+});
+
+test("H460 CA12: ni record_id, ni ti-…, ni referencias catastrales en el visor; la medición no conoce los tramos", async () => {
+  for (const modulo of ["controlador.js", "vista.js", "config.js", "app.js"]) {
+    const fuente = readFileSync(new URL(`../../site/${modulo}`, import.meta.url), "utf-8").replace(/\/\/.*$/gm, "");
+    assert.ok(!/record_id/.test(fuente), `${modulo}: record_id`);
+    assert.ok(!/\bti-[0-9a-f]{16}\b/.test(fuente), `${modulo}: ti-`);
+  }
+  const d = await abrir460();
+  assert.ok(!REFCAT.test(d.ficha.textContent));
+  assert.ok(!/ti-[0-9a-f]{16}|record_id/.test(d.ficha.textContent));
+  const medicion = readFileSync(join(VISOR_DIR, "medicion.js"), "utf-8").replace(/\/\/.*$/gm, "");
+  assert.ok(!/ElegirTramo|elegirTramo|tramos_indicio|indicios_por_tramo/.test(medicion));
+});
+}
