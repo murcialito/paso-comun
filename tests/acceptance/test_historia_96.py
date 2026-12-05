@@ -47,6 +47,10 @@ DOCUMENT_KEYS = {
     "aviso",
     "atribucion",
     "procedencia",
+    # Notas de las imágenes de comparación que lee el visor (notasComparacion) y formato de la
+    # colección desde #459 (indicios_por_tramo@1): sin titularidad ni referencias.
+    "comparacion",
+    "formato",
 }
 FEATURE_TOP_KEYS = {"type", "id", "geometry", "properties"}
 OWNERSHIP_KEY_RE = re.compile(

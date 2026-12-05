@@ -1264,7 +1264,22 @@ test("H95 CA13: cada atribución del sidecar publicado sale en alguna ficha o en
   const sidecar = JSON.parse(
     await readFile(join(DATOS, "discrepancias", "28043.geojson.procedencia.json"), "utf8"),
   );
-  const visible = [INDICIOS.atribucion, ...real.features.map((f) => nodoDe(f.properties).textContent)];
+  // La ficha como la arma `modeloFicha` para un indicio: también la tabla de convergencia (#248) y
+  // las imágenes (#459), que llevan atribuciones propias (p. ej. el aviso legal de la IDEM).
+  const notas = controladorMod.notasComparacion(real.properties);
+  const fichaReal = (p) => {
+    const doc = documentoFalso();
+    crearVista(doc, CONFIG.textos).abrirFicha({
+      tipo: "indicio", capaId: "discrepancias", id: null, nombreCapa: "Indicio a verificar",
+      ficha: fichaIndicio(p, CONFIG),
+      comparacion: controladorMod.fichaImagenesIndicio(p, notas, CONFIG),
+      convergencia: controladorMod.fichaConvergencia(p),
+      desaparicion: controladorMod.fichaDesaparicion(p),
+      revision: null,
+    });
+    return panelDe(doc).textContent;
+  };
+  const visible = [INDICIOS.atribucion, ...real.features.map((f) => fichaReal(f.properties))];
   assert.ok(sidecar.atribucion.length > 0);
   for (const a of sidecar.atribucion) {
     assert.ok(visible.some((t) => t.includes(a)), a);
