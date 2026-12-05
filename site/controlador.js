@@ -647,7 +647,9 @@ export function crearControlador({
   }
 
   // El kit es un extra: si falta, no es válido o tarda, el visor sigue y solo se avisa en consola.
+  // Si no está publicado (`config.kit.publicado`), ni se pide: así no hay 404 (historia #602).
   async function cargarKit() {
+    if (!config.kit.publicado) return;
     try {
       estado.kit = validarIndiceKit(await cargarJson(config.kit.indice), config);
     } catch (error) {

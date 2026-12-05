@@ -185,6 +185,10 @@ for (const fondo of CONFIG.fondos) {
   });
 }
 
+// --- menú del sitio (historia #602) -------------------------------------------------------
+// Pulsar fuera del menú lo cierra; dentro (un enlace) se navega a la página.
+document.addEventListener("click", (evento) => vista.pulsacionFueraDelMenu(evento.target));
+
 // --- ficha ------------------------------------------------------------------------------
 document.getElementById("ficha-cerrar").addEventListener("click", () => controlador.cerrarFicha());
 const ampliar = document.getElementById("ficha-ampliar");
@@ -193,6 +197,7 @@ ampliar.addEventListener("click", () => {
 });
 document.addEventListener("keydown", (evento) => {
   if (evento.key !== "Escape") return;
+  if (vista.cerrarMenu()) return; // Escape cierra primero el menú del sitio (#602)
   if (avisoRecorrer.estaAbierto()) {
     avisoRecorrer.cerrar(); // Escape cierra primero el aviso del modo recorrer
     return;

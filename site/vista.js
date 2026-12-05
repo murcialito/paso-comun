@@ -767,6 +767,25 @@ export function crearVista(documento, textos) {
     documento.body?.setAttribute?.("data-panel", abierto ? "abierto" : "plegado");
   }
 
+  // --- menú del sitio (historia #602) ----------------------------------------------------
+  // Es un <details id="menu">: se abre y se cierra solo, sin JavaScript. Aquí solo se cierra con
+  // Escape (devolviendo el foco al botón) y al pulsar fuera. Devuelven true si lo cerraron, para
+  // que Escape no cierre además la ficha.
+  function cerrarMenu({ devolverFoco = true } = {}) {
+    const menu = documento.getElementById("menu");
+    if (!menu || menu.getAttribute("open") === null) return false;
+    menu.removeAttribute("open");
+    if (devolverFoco) menu.querySelector?.("summary")?.focus?.();
+    return true;
+  }
+
+  function pulsacionFueraDelMenu(destino) {
+    const menu = documento.getElementById("menu");
+    if (!menu || menu.getAttribute("open") === null) return false;
+    if (destino && typeof menu.contains === "function" && menu.contains(destino)) return false;
+    return cerrarMenu({ devolverFoco: false });
+  }
+
   // --- modo recorrer (historia #408) ----------------------------------------------------
   // El mensaje es el único sitio del DOM donde aparece la posición o la distancia.
   function ponerRecorrer({ activo, disponible }) {
@@ -865,5 +884,7 @@ export function crearVista(documento, textos) {
     cerrarFicha,
     ampliarFicha,
     plegarPanel,
+    cerrarMenu,
+    pulsacionFueraDelMenu,
   };
 }
