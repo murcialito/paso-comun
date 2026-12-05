@@ -14,6 +14,7 @@ from parcel_intel.domain.legal_status import (
     MunicipalLegalStatusReport,
     TrailLegalStatus,
     associate_legal_statuses,
+    needs_width_orders,
     resolve_legal_statuses,
 )
 from parcel_intel.domain.livestock_trail import UnknownLivestockTrailTypeError
@@ -57,7 +58,8 @@ class AssociateLegalStatusesUseCase:
         self, code: str
     ) -> tuple[TrailLegalStatus, ...] | None | MunicipalLegalStatusFailure:
         """Dato curado resuelto del municipio `code` (None sin fichero), o su fallo. Lee
-        `anchuras.json` solo si hay alguna clasificación (CA13 de #390). Lo reutiliza
+        `anchuras.json` solo si alguna clasificación cita una orden del BOE (CA13 de #390;
+        una clasificación de inventario no la necesita, ADR 0112). Lo reutiliza
         `BuildIndicioLegalStatusesUseCase` (#399) por el municipio de cada tramo."""
         try:
             catalog = self._statuses.get_catalog(code)
@@ -66,7 +68,7 @@ class AssociateLegalStatusesUseCase:
         if catalog is None:
             return None
         widths = None
-        if any(act.kind == "clasificacion" for t in catalog.trails for act in t.acts):
+        if needs_width_orders(catalog):
             try:
                 widths = self._widths.get_catalog(code)
             except LegalWidthCatalogFileError as error:

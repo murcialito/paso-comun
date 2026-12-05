@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 
 from parcel_intel.adapters.curated_legal_status import CuratedLegalStatusCatalog
-from parcel_intel.domain.legal_status import BOPM_LICENSE
+from parcel_intel.domain.legal_status import BOPM_LICENSE, BulletinDisposition
 from parcel_intel.domain.legal_width import BOE_REUSE_LICENSE
 from parcel_intel.domain.provenance import Redistribution
 from parcel_intel.ports.errors import LegalStatusCatalogFileError
@@ -85,7 +85,9 @@ def test_disposicion_boe_con_fecha_de_publicacion(tmp_path: Path) -> None:
     )
     write_statuses(tmp_path, doc)
     catalog = CuratedLegalStatusCatalog(tmp_path).get_catalog("28180")
-    assert catalog is not None and catalog.dispositions[-1].bulletin == "BOE"
+    assert catalog is not None
+    last = catalog.dispositions[-1]
+    assert isinstance(last, BulletinDisposition) and last.bulletin == "BOE"
     del _dispositions(doc)[-1]["fecha_publicacion"]
     assert "falta fecha_publicacion" in _reject(tmp_path, doc)
 
