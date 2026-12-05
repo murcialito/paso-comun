@@ -192,6 +192,9 @@ def test_ca5_solo_documentacion_y_tests_en_el_diff() -> None:
         "src/parcel_intel/sources/REGISTRY.md",
         "tests/acceptance/test_historia_585.py",
     }
+    if "tests/acceptance/test_historia_585.py" not in cambios:
+        # Solo describe el diff de la PR de #585; en la de cualquier otra historia no aplica.
+        pytest.skip("el diff no es el de la historia #585")
     for ruta in cambios:
         assert ruta.startswith("docs/") or ruta in permitidos, f"fuera de alcance: {ruta}"
         assert not ruta.startswith("site/"), f"el mapa no debe tocarse: {ruta}"

@@ -485,7 +485,8 @@ def test_ca9_compatibilidad(ambito: Ambito, tmp_path: Path) -> None:
         "const v = validarVias(json, CONFIG);"
         "const via = v.porTrozo.get('28052|2805202');"
         "const f = fichaVia(via, [{ ine: '28052', nombre: 'Chinchón' }], v.aviso, CONFIG);"
-        "console.log(JSON.stringify({ n: v.porTrozo.size, id: f.id, anchura: f.anchura }));"
+        "console.log(JSON.stringify({ n: v.porTrozo.size, id: f.id, anchura: f.anchura,"
+        " texto: via.anchura_legal.texto }));"
     )
     for name, text in (
         ("fixtures", (ambito.pub / "vias.json").read_text(encoding="utf-8")),
@@ -495,7 +496,8 @@ def test_ca9_compatibilidad(ambito: Ambito, tmp_path: Path) -> None:
         assert isinstance(result, dict)
         assert result["n"] == 79
         assert result["id"] == "vp-2805202"
-        assert result["anchura"] == "Anchura legal: sin dato."
+        # Desde #524 la ficha muestra el texto aprobado de `anchura_legal` del dato.
+        assert result["anchura"] == result["texto"]
 
 
 def test_ca10_fichero_commiteado(ambito: Ambito) -> None:
