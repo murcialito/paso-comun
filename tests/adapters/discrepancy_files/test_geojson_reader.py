@@ -1,9 +1,11 @@
 """Lector del fichero de discrepancias (historia #94): ida y vuelta byte a byte y errores.
 Datos SINTÉTICOS."""
 
+import dataclasses
 import json
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -18,6 +20,9 @@ from parcel_intel.domain.discrepancy import Discrepancy, Measurement, SourceRef,
 from parcel_intel.domain.discrepancy_criterion import CRITERION
 from parcel_intel.domain.discrepancy_policy import redact_for_publication
 from parcel_intel.domain.discrepancy_report import (
+    CriterionAppearedRow,
+    CriterionChange,
+    CriterionChangeRow,
     DiscrepancyRecord,
     LayerStatus,
     LayerSummary,
@@ -92,7 +97,7 @@ def _record(
 def _report() -> MunicipalDiscrepancyReport:
     return MunicipalDiscrepancyReport(
         municipality_code="28043",
-        criterion_id="discrepancia_trazados@1",
+        criterion_id="discrepancia_trazados@2",
         layers=(
             LayerSummary("catastro_vt", LayerStatus.DISPONIBLE, CAT.provenance, 2, ("C-0",), None),
             LayerSummary("mtn50_historico", LayerStatus.AUSENTE, None, 0, (), "sin capa"),
@@ -191,3 +196,85 @@ def test_crs_distinto_se_rechaza(tmp_path: Path) -> None:
     path.write_text(json.dumps(document), encoding="utf-8")
     with pytest.raises(DiscrepancyFileFormatError, match="CRS"):
         read_report(path)
+
+
+# --- Historia #542 (ADR 0102, Diseño §4) ------------------------------------------------
+
+
+def _report_with_change() -> MunicipalDiscrepancyReport:
+    report = _report()
+    records = list(report.records)
+    records[2] = dataclasses.replace(records[2], predecessor_public_id="0123456789abcdef")
+    row = CriterionChangeRow(
+        source_a="via_pecuaria_oficial",
+        source_b="ign_red_transporte",
+        previous_kind="SOLAPE",
+        previous_count=3,
+        unchanged=1,
+        kind_changed=0,
+        zone_changed=1,
+        confidence_changed=0,
+        other_changed=0,
+        disappeared=1,
+        disappeared_m=1234.5678,
+        lost_m=12.3456,
+    )
+    change = CriterionChange(
+        previous_criterion="discrepancia_trazados@1",
+        rows=(row,),
+        appeared=(
+            CriterionAppearedRow(
+                "via_pecuaria_oficial", "ign_red_transporte", "SOLAPE", 1, 98.7654
+            ),
+        ),
+        unpaved_inside=(
+            CriterionAppearedRow("via_pecuaria_oficial", "ign_red_transporte", "SOLAPE", 2, 730.0),
+        ),
+    )
+    return dataclasses.replace(report, records=tuple(records), criterion_change=change)
+
+
+@pytest.mark.parametrize("publishable", [False, True])
+def test_ida_y_vuelta_con_predecesor_y_cambio_de_criterio(
+    tmp_path: Path, publishable: bool
+) -> None:
+    report = _report_with_change()
+    if publishable:
+        report = redact_for_publication(report)
+    GeoJsonDiscrepancyWriter(tmp_path, publishable=publishable).write(report)
+    written = (tmp_path / "28043.geojson").read_text(encoding="utf-8")
+    read = GeoJsonDiscrepancyReportReader(tmp_path).get_report("28043")
+    assert report_to_geojson_text(read) == written
+    assert read.criterion_change is not None and read.criterion_change.items == ()
+    assert read.criterion_change.rows[0].disappeared_m == 1234.568  # 3 decimales
+    assert read.criterion_change.unpaved_inside == report.criterion_change.unpaved_inside  # type: ignore[union-attr]
+    assert "0123456789abcdef" in [r.predecessor_public_id for r in read.records]
+    assert "items" not in json.loads(written)["properties"]["cambio_criterio"]
+
+
+def _write(tmp_path: Path, document: dict[str, Any]) -> Path:
+    path = tmp_path / "x.geojson"
+    path.write_text(json.dumps(document), encoding="utf-8")
+    return path
+
+
+def test_un_informe_del_criterio_anterior_se_rechaza(tmp_path: Path) -> None:
+    document = json.loads(report_to_geojson_text(_report_with_change()))
+    document["properties"]["criterio"] = "discrepancia_trazados@1"
+    for feature in document["features"]:
+        feature["properties"]["criterio"] = "discrepancia_trazados@1"
+    with pytest.raises(DiscrepancyFileFormatError) as error:
+        read_report(_write(tmp_path, document))
+    assert "regenéralo con `discrepancias --municipio <ine>`" in error.value.detail
+
+
+@pytest.mark.parametrize("where", ["predecesor", "cambio_criterio"])
+def test_sin_predecesor_o_sin_cambio_de_criterio_se_rechaza(tmp_path: Path, where: str) -> None:
+    document = json.loads(report_to_geojson_text(_report_with_change()))
+    if where == "predecesor":
+        del document["features"][0]["properties"]["predecesor"]
+    else:
+        del document["properties"]["cambio_criterio"]
+    with pytest.raises(DiscrepancyFileFormatError) as error:
+        read_report(_write(tmp_path, document))
+    assert "regenéralo con `discrepancias --municipio <ine>`" in error.value.detail

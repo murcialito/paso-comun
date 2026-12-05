@@ -24,7 +24,7 @@ def _report() -> MunicipalPlanningStretchReport:
     return MunicipalPlanningStretchReport(
         municipality_code="28043",
         method=PLANNING_STRETCH_METHOD,
-        discrepancy_criterion_id="discrepancia_trazados@1",
+        discrepancy_criterion_id="discrepancia_trazados@2",
         indicio_count=1,
         layer_status="disponible",
         layer_reason=None,

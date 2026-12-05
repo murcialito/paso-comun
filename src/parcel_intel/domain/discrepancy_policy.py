@@ -7,7 +7,7 @@ un `set`/`frozenset` sin ordenar (PYTHONHASHSEED).
 
 import dataclasses
 
-from parcel_intel.domain.discrepancy import DiscrepancyKind
+from parcel_intel.domain.discrepancy import Discrepancy, DiscrepancyKind
 from parcel_intel.domain.discrepancy_report import (
     DiscrepancyRecord,
     MunicipalDiscrepancyReport,
@@ -53,6 +53,24 @@ REDISTRIBUTABLE_SOURCES: frozenset[SourceKind] = frozenset(
 """Denegar por defecto: lo que no está aquí no se redistribuye. `catastro_vt`
 queda fuera por su licencia INSPIRE de 2016 (REGISTRY.md, historia 0021)."""
 
+PUBLISHABLE_COUNTERPART_SOURCES: frozenset[SourceKind] = REDISTRIBUTABLE_SOURCES | {"catastro_vt"}
+"""Fuentes que pueden ser contraparte de un indicio publicado. Catastro entra por el
+ADR 0041: se publica el indicio y su evidencia derivada, nunca su geometría (que es
+la del lado B y no se publica) ni sus referencias."""
+
+
+def is_publishable_indicio(discrepancy: Discrepancy) -> bool:
+    """Fuente A redistribuible y contraparte en `PUBLISHABLE_COUNTERPART_SOURCES`.
+
+    Es la regla de publicación de un indicio (ADR 0044 §4, ADR 0041): la usan
+    `build_discrepancy_layer`, el manifiesto de imágenes de los indicios (#314) y el
+    predecesor de cada indicio (#542; vive aquí para que la detección no importe la
+    publicación)."""
+    return (
+        discrepancy.subject.source.kind in REDISTRIBUTABLE_SOURCES
+        and discrepancy.counterpart_source.kind in PUBLISHABLE_COUNTERPART_SOURCES
+    )
+
 
 def kinds_kept(
     a: SourceKind, b: SourceKind, subject_is_anejo: bool = False
@@ -94,6 +112,7 @@ def redact_for_publication(report: MunicipalDiscrepancyReport) -> MunicipalDiscr
                 discrepancy=discrepancy,
                 trails=tuple(_redact_evidence(e) for e in record.trails),
                 zone_redacted=zone_redacted or record.zone_redacted,
+                predecessor_public_id=record.predecessor_public_id,
             )
         )
     return dataclasses.replace(report, records=tuple(records), redacted=True)
