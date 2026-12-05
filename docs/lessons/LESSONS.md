@@ -1840,6 +1840,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: `fichaTramo` exige `rotulo`, `aviso`, `longitud_m` y `muy_corto` además de los km; si falta algo devuelve `null` y la ficha queda como antes (los ficheros sintéticos de #459 solo traen `{estado, via, km_inicio, km_fin}`). La explicación de la herencia («abarca {n} tramos») solo sale con n ≥ 2: con un solo tramo sería «1 tramos» y no explica nada.
   - **Aplica a**: implementación | revisor.
 
+## [2026-12-05] Historia #499 — Formulario del aviso de uso «aquí se pasaba» (apagado)
+
+- **Lección**: cuando un segundo formulario comparte la fábrica del primero (aquí `montarAvisos`: Turnstile, destino, recodificación de la foto), los tests estáticos del primero que cuentan o copian partes de esa función (`respuesta.codigo` una sola vez, dos `datos.append`) dejan de valer al añadir el segundo envío dentro. En vez de duplicar Turnstile, se acota la comprobación antigua con un ayudante (`_sin_aviso_de_uso`) y el nuevo envío tiene las suyas en su propio test; así la ruta de #369 sigue vigilada sin cambiar sus aserciones.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: el criterio «un receptor de pruebas responde con un código válido» se puede pasar en CI sin red: un script de Node importa el `avisos.js` del visor (copiado con `package.json` de módulo) y el `manejar` real del Worker con los dobles de R2 y de Turnstile (`tests/infra/` y `infra/avisos-worker/test/dobles.mjs`; hay que pasarle `aleatorio`, o responde 503). La prueba contra el receptor desplegado sigue siendo local, junto con la apertura de #498.
+  - **Aplica a**: implementación (criterios `[integración]` de formularios).
+- **Lección**: una marca de validación nueva (`AVISOS_USO_TEXTOS_VALIDACION`) se comprueba con la huella canónica de sus textos sobre copias temporales de `config.js` (encendido sin marca, con marca buena y con huella errónea), sin tocar el real, que sigue apagado y con `null`.
+  - **Aplica a**: implementación.
 ## [2026-12-05] Historia #589 — Barreras y accesos de OpenStreetMap en el piloto (verificación)
 
 - **Lección**: el espejo `overpass.kumi.systems` devolvió **200** con una página HTML de error («runtime error: open64 … osm3s_osm_base»). El código HTTP no basta: un recuento se valida por el contenido (JSON con `elements`) antes de contarlo, y un cuerpo HTML se trata como fallo del canal, nunca como cero.
