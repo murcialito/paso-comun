@@ -23,7 +23,9 @@ class NotPngResponseError(Exception):
 
 def default_png_http_get(url: str, params: dict[str, str]) -> bytes:
     """Seam de red de producción: `url, parámetros -> cuerpo`."""
-    response = requests.get(url, params=params, headers={"User-Agent": USER_AGENT}, timeout=60)
+    # `identity`: el WMS puede dar 500 con gzip (#519); un PNG ya va comprimido.
+    cabeceras = {"User-Agent": USER_AGENT, "Accept-Encoding": "identity"}
+    response = requests.get(url, params=params, headers=cabeceras, timeout=60)
     response.raise_for_status()
     return response.content
 
