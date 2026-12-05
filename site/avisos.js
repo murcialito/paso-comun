@@ -39,6 +39,47 @@ export const CONTRATO_VISOR = Object.freeze({
   codigo_re: "^[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}-[0-9A-HJKMNP-TV-Z]{4}$",
 });
 
+// Historia #499: contrato `aviso_uso@1` del aviso «aquí se pasaba» (#498, ADR 0098). Copia de
+// `CONTRATO_USO` de `infra/avisos-worker/src/contrato_uso.js` (un test las compara); el visor solo
+// consume el contrato, no lo decide.
+export const CONTRATO_USO_VISOR = Object.freeze({
+  version: "aviso_uso@1",
+  obligatorias: Object.freeze([
+    "contrato",
+    "municipio",
+    "capa",
+    "trail_public_id",
+    "decada_desde",
+    "decada_hasta",
+    "modo",
+    "estado_actual",
+    "fotos",
+    "mayor_14",
+    "consentimiento_cita",
+    "turnstile",
+  ]),
+  opcionales: Object.freeze(["correo"]),
+  capas: CONTRATO_VISOR.capas,
+  municipio_re: CONTRATO_VISOR.municipio_re,
+  trail_public_id_re: CONTRATO_VISOR.trail_public_id_re,
+  decada_minima: 1900,
+  margen_decada_horas: 14,
+  modos: Object.freeze(["a_pie", "bici", "caballo", "ganado", "vehiculo"]),
+  modo_max: 5,
+  estados: Object.freeze(["valla", "cancela", "cartel", "cultivo", "nada", "no_se"]),
+  estados_solos: Object.freeze(["nada", "no_se"]),
+  estado_max: 4,
+  roles_foto: Object.freeze(["antes", "ahora"]),
+  turnstile_max: CONTRATO_VISOR.turnstile_max,
+  correo_max: CONTRATO_VISOR.correo_max,
+  correo_re: CONTRATO_VISOR.correo_re,
+  partes: Object.freeze({ aviso: 1, foto_min: 0, foto_max: 2 }),
+  tope_aviso_bytes: CONTRATO_VISOR.tope_aviso_bytes,
+  tope_foto_bytes: CONTRATO_VISOR.tope_foto_bytes,
+  lado_max_px: CONTRATO_VISOR.lado_max_px,
+  limite_tramo_dia: 1,
+});
+
 export const CODIGO_RE = new RegExp(CONTRATO_VISOR.codigo_re);
 
 // Calidades JPEG que se prueban, en orden, hasta que la foto limpia cabe en el tope.
@@ -476,4 +517,178 @@ export function interpretarRespuesta(estado, cuerpo) {
   const codigo = cuerpo.codigo;
   if (typeof codigo !== "string" || !CODIGO_RE.test(codigo)) return { ok: false };
   return { ok: true, codigo };
+}
+
+// --- Aviso de uso «aquí se pasaba» (historia #499) --------------------------------------
+// Década actual con el mismo margen que el receptor (UTC + 14 h, como el mes de `aviso@1`).
+export function decadaActualUso(ahora) {
+  const limite = new Date(ahora.getTime() + CONTRATO_USO_VISOR.margen_decada_horas * 3_600_000);
+  return Math.floor(limite.getUTCFullYear() / 10) * 10;
+}
+
+// Décadas que se pueden elegir: de la actual a la mínima, de la más reciente a la más antigua.
+export function decadasDeUso(ahora) {
+  const lista = [];
+  for (let d = decadaActualUso(ahora); d >= CONTRATO_USO_VISOR.decada_minima; d -= 10) lista.push(d);
+  return lista;
+}
+
+// `1970` → `Década de 1970` con la plantilla de `CONFIG.avisos.uso.textos.decadaRotulo`.
+export function rotuloDecada(decada, plantilla) {
+  return String(plantilla).replaceAll("{decada}", String(decada));
+}
+
+function decadaDeUsoValida(valor, ahora) {
+  return (
+    Number.isInteger(valor) &&
+    valor % 10 === 0 &&
+    valor >= CONTRATO_USO_VISOR.decada_minima &&
+    valor <= decadaActualUso(ahora)
+  );
+}
+
+// Lista de 1 a `maximo` valores distintos de `cerrados`, en el orden de `cerrados`; o null.
+function listaDeUsoCerrada(valor, cerrados, maximo) {
+  if (!Array.isArray(valor) || valor.length < 1 || valor.length > maximo) return null;
+  if (valor.some((v) => typeof v !== "string" || !cerrados.includes(v))) return null;
+  if (new Set(valor).size !== valor.length) return null;
+  return cerrados.filter((v) => valor.includes(v));
+}
+
+const estadosIncoherentes = (estados) =>
+  estados.length > 1 && estados.some((e) => CONTRATO_USO_VISOR.estados_solos.includes(e));
+
+// `valores`: {decada_desde, decada_hasta (enteros), modo, estado_actual (listas), fotos (roles de
+// las fotos ya preparadas), mayor_14, consentimiento_cita, correo}. Los errores salen en el orden
+// de los campos y nunca repiten un valor. El consentimiento no se valida: es opcional.
+export function validarFormularioUso(valores, textos, ahora) {
+  const errores = [];
+  const v = valores ?? {};
+  const desde = v.decada_desde;
+  const hasta = v.decada_hasta;
+  if (!decadaDeUsoValida(desde, ahora) || !decadaDeUsoValida(hasta, ahora) || desde > hasta) {
+    errores.push({ campo: "decada_desde", texto: textos.errorDecada });
+  }
+  if (listaDeUsoCerrada(v.modo, CONTRATO_USO_VISOR.modos, CONTRATO_USO_VISOR.modo_max) === null) {
+    errores.push({ campo: "modo", texto: textos.errorModo });
+  }
+  const estado = listaDeUsoCerrada(
+    v.estado_actual,
+    CONTRATO_USO_VISOR.estados,
+    CONTRATO_USO_VISOR.estado_max,
+  );
+  if (estado === null || estadosIncoherentes(estado)) {
+    errores.push({ campo: "estado_actual", texto: textos.errorEstado });
+  }
+  const fotos = v.fotos;
+  if (
+    !Array.isArray(fotos) ||
+    fotos.length > CONTRATO_USO_VISOR.partes.foto_max ||
+    fotos.some((rol) => !CONTRATO_USO_VISOR.roles_foto.includes(rol)) ||
+    new Set(fotos).size !== fotos.length
+  ) {
+    errores.push({ campo: "fotos", texto: textos.errorFotos });
+  }
+  const correo = typeof v.correo === "string" ? v.correo.trim() : "";
+  if (correo !== "" && !correoValido(correo)) {
+    errores.push({ campo: "correo", texto: textos.errorCorreo });
+  }
+  if (v.mayor_14 !== true) {
+    errores.push({ campo: "mayor_14", texto: textos.errorEdad });
+  }
+  return errores.length === 0 ? { ok: true } : { ok: false, errores };
+}
+
+// JSON de la parte `aviso` de `aviso_uso@1`, con SOLO sus claves y las listas en el orden canónico
+// del contrato. `fotos` son los roles en el orden de las partes `foto`. `correo` se omite si no se
+// da. Lanza si un valor no cumple el contrato o si pasa del tope.
+export function construirAvisoUso(
+  {
+    municipio,
+    capa,
+    trailId,
+    decadaDesde,
+    decadaHasta,
+    modo,
+    estadoActual,
+    fotos,
+    mayor14,
+    consentimientoCita,
+    correo = null,
+    turnstile,
+  },
+  ahora,
+) {
+  if (!avisable(capa, trailId, municipio)) throw new Error("aviso de uso: tramo no avisable");
+  if (!decadaDeUsoValida(decadaDesde, ahora) || !decadaDeUsoValida(decadaHasta, ahora)) {
+    throw new Error("aviso de uso: década");
+  }
+  if (decadaDesde > decadaHasta) throw new Error("aviso de uso: década");
+  const modos = listaDeUsoCerrada(modo, CONTRATO_USO_VISOR.modos, CONTRATO_USO_VISOR.modo_max);
+  if (modos === null) throw new Error("aviso de uso: modo");
+  const estados = listaDeUsoCerrada(
+    estadoActual,
+    CONTRATO_USO_VISOR.estados,
+    CONTRATO_USO_VISOR.estado_max,
+  );
+  if (estados === null || estadosIncoherentes(estados)) throw new Error("aviso de uso: estado");
+  if (
+    !Array.isArray(fotos) ||
+    fotos.length > CONTRATO_USO_VISOR.partes.foto_max ||
+    fotos.some((rol) => !CONTRATO_USO_VISOR.roles_foto.includes(rol))
+  ) {
+    throw new Error("aviso de uso: fotos");
+  }
+  if (mayor14 !== true) throw new Error("aviso de uso: edad");
+  if (typeof consentimientoCita !== "boolean") throw new Error("aviso de uso: consentimiento");
+  if (
+    typeof turnstile !== "string" ||
+    turnstile.length < 1 ||
+    turnstile.length > CONTRATO_USO_VISOR.turnstile_max
+  ) {
+    throw new Error("aviso de uso: verificación");
+  }
+  const aviso = {
+    contrato: CONTRATO_USO_VISOR.version,
+    municipio,
+    capa,
+    trail_public_id: trailId,
+    decada_desde: decadaDesde,
+    decada_hasta: decadaHasta,
+    modo: modos,
+    estado_actual: estados,
+    fotos: [...fotos],
+    mayor_14: true,
+    consentimiento_cita: consentimientoCita,
+  };
+  const limpio = typeof correo === "string" ? correo.trim() : "";
+  if (limpio !== "") {
+    if (!correoValido(limpio)) throw new Error("aviso de uso: correo");
+    aviso.correo = limpio;
+  }
+  aviso.turnstile = turnstile;
+  const json = JSON.stringify(aviso);
+  if (bytesUtf8(json) > CONTRATO_USO_VISOR.tope_aviso_bytes) throw new Error("aviso de uso: tope");
+  return json;
+}
+
+// Respuesta del receptor al aviso de uso: `{ok: true, codigo}` con un 201 y un código válido; si
+// no, `{ok: false, motivo}` con `motivo` de la lista cerrada `limite` (diario o por tramo y día),
+// `verificacion`, `tamano` o `no_disponible`. El motivo sale del código de error del Worker, que
+// es de una lista cerrada y nunca repite lo enviado; cualquier otra cosa es `no_disponible`.
+export function interpretarRespuestaUso(estado, cuerpo) {
+  const exito = interpretarRespuesta(estado, cuerpo);
+  if (exito.ok) return exito;
+  const codigo = cuerpo !== null && typeof cuerpo === "object" ? cuerpo.error : undefined;
+  if (estado === 429 && codigo === "limite_diario") return { ok: false, motivo: "limite" };
+  if (estado === 403 && codigo === "verificacion_fallida") {
+    return { ok: false, motivo: "verificacion" };
+  }
+  if (
+    (estado === 413 && codigo === "envio_demasiado_grande") ||
+    (estado === 400 && codigo === "foto_no_valida")
+  ) {
+    return { ok: false, motivo: "tamano" };
+  }
+  return { ok: false, motivo: "no_disponible" };
 }

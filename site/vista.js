@@ -538,6 +538,13 @@ export function crearVista(documento, textos) {
       avisar.setAttribute("type", "button");
       avisar.addEventListener("click", () => acciones.alAvisar?.());
       barra.appendChild(avisar);
+      // Historia #499: «contar que aquí se pasaba», solo con el mismo permiso del aviso.
+      if (typeof textos.contarPasaba === "string") {
+        const contar = crear("button", "pc-boton pc-boton--texto", textos.contarPasaba);
+        contar.setAttribute("type", "button");
+        contar.addEventListener("click", () => acciones.alContarUso?.());
+        barra.appendChild(contar);
+      }
     }
     return barra;
   }
