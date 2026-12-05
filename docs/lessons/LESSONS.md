@@ -1987,6 +1987,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: para que un test cuente «un único acceso» a una API del navegador (`indexedDB`, como `localStorage` en #410), ni los comentarios de los demás módulos pueden nombrarla con la misma grafía: el test lee el fuente entero. Se nombra «la base del navegador» o «IndexedDB» (con mayúscula, que no casa).
   - **Aplica a**: implementación.
 
+## [2026-12-05] Historia #623 — Catálogo curado de citas de archivo de PARES
+
+- **Lección**: en un lector de entrada humana con barrera de formas (DNI, correo, sociedad, referencia), la barrera va **antes** que la validación de forma de cada campo: si no, un DNI pegado en la `signatura` sale como «no tiene la forma de su fondo» y la persona no sabe qué ha metido. Se pasa a todas las cadenas salvo el valor de la marca de formato (`catalogo_archivo@1` lleva `@`), y el correo se busca con forma `x@y.z`.
+  - **Aplica a**: implementación (lectores de `curated/**`).
+- **Lección**: un test de datos que coteja un catálogo curado con una tabla de `REGISTRY.md` pasa en vacío mientras no haya catálogo; se prueba además el cotejo con las fixtures y con una ficha alterada, para que no sea un test que nunca puede fallar.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: los tests de alcance de las historias de verificación (#584 CA5, #588 CA5, #590 CA5) comparan `git diff origin/main...HEAD` y fallan en local en cualquier rama que toque `src/`; en CI pasan porque el checkout es superficial y no hay `origin/main`. No es un fallo de la historia: no se tocan.
+  - **Aplica a**: implementación | revisor.
 ## [2026-12-05] Historia #566 — Importar las decisiones de indicios a curated/indicios
 
 - **Lección**: al extraer lo común de dos flujos (`domain/review_import.py`), las funciones genéricas reciben como parámetro lo que cambia en el mensaje (`noun="candidato"|"tramo"`) en vez de reescribirlo, y el flujo original las envuelve convirtiendo el error genérico en el suyo; así los tests de #418 pasan sin tocar sus aserciones y los mensajes siguen byte a byte. Las pruebas de la extracción son las del flujo viejo, no unas nuevas.

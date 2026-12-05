@@ -1,0 +1,79 @@
+{
+  "formato": "catalogo_archivo@1",
+  "municipio": "28043",
+  "licencia": "Reutilización conforme a los artículos 7 y 8 del Real Decreto 1495/2011 (aviso legal de PARES); Origen de los datos: Ministerio de Cultura",
+  "fichas": [
+    {
+      "fondo": "mesta",
+      "archivo": "AHN",
+      "signatura": "DIVERSOS-MESTA,688,Exp.5",
+      "id_ficha": "6323643",
+      "url": "https://pares.cultura.gob.es/ParesBusquedas20/catalogo/description/6323643",
+      "fecha_documento": "1865-1918",
+      "tema": "deslinde_amojonamiento",
+      "municipios": ["28043"],
+      "observaciones": [],
+      "consultado": "2026-12-05"
+    },
+    {
+      "fondo": "mesta",
+      "archivo": "AHN",
+      "signatura": "DIVERSOS-MESTA,67,N.7",
+      "id_ficha": "5287940",
+      "url": "https://pares.cultura.gob.es/ParesBusquedas20/catalogo/description/5287940",
+      "fecha_documento": "1610-02-17",
+      "tema": "roturaciones",
+      "municipios": ["28043"],
+      "observaciones": ["misma_unidad_en_otro_fondo", "sin_cotejar"],
+      "consultado": "2026-12-05"
+    },
+    {
+      "fondo": "chancilleria",
+      "archivo": "ARCHV",
+      "signatura": "REGISTRO DE EJECUTORIAS,CAJA 2068,39",
+      "id_ficha": "5730997",
+      "url": "https://pares.cultura.gob.es/ParesBusquedas20/catalogo/description/5730997",
+      "fecha_documento": "1610-02-17",
+      "tema": "roturaciones",
+      "municipios": ["28043"],
+      "observaciones": ["misma_unidad_en_otro_fondo", "sin_cotejar"],
+      "consultado": "2026-12-05"
+    },
+    {
+      "fondo": "chancilleria",
+      "archivo": "ARCHV",
+      "signatura": "REGISTRO DE EJECUTORIAS,CAJA 1807,47",
+      "id_ficha": "6054556",
+      "url": "https://pares.cultura.gob.es/ParesBusquedas20/catalogo/description/6054556",
+      "fecha_documento": "1596-04-30",
+      "tema": "roturaciones",
+      "municipios": ["28019", "28043"],
+      "observaciones": [],
+      "consultado": "2026-12-05"
+    },
+    {
+      "fondo": "chancilleria",
+      "archivo": "ARCHV",
+      "signatura": "PERGAMINOS,CARPETA,170,1",
+      "id_ficha": "543283",
+      "url": "https://pares.cultura.gob.es/ParesBusquedas20/catalogo/description/543283",
+      "fecha_documento": "1295-09-29",
+      "tema": "limites_terminos",
+      "municipios": ["28019", "28043", "28180"],
+      "observaciones": [],
+      "consultado": "2026-12-05"
+    },
+    {
+      "fondo": "ensenada",
+      "archivo": "AGS",
+      "signatura": "AGS_CE_RG_L613_0744 a 0818",
+      "localidad": "5835",
+      "url": "https://pares.cultura.gob.es/catastro/",
+      "fecha_documento": "1750-1759",
+      "tema": "respuestas_generales",
+      "municipios": ["28043"],
+      "observaciones": ["sin_cotejar"],
+      "consultado": "2026-12-05"
+    }
+  ]
+}

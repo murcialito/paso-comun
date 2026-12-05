@@ -52,6 +52,7 @@ from parcel_intel.adapters.comparison_files import (
     read_stretches,
 )
 from parcel_intel.adapters.comparison_windows.router import FlightRoutedWindowAdapter
+from parcel_intel.adapters.curated_archive.files import CuratedArchiveCatalog
 from parcel_intel.adapters.curated_candidates import (
     CuratedCandidateInventoryFiles,
     CuratedCandidateReviewFiles,
@@ -236,6 +237,7 @@ from parcel_intel.application.annotate_historic_sheets import (
     AnnotateHistoricSheetsUseCase,
     MunicipalSheetListing,
 )
+from parcel_intel.application.archive_catalog import ReadArchiveCatalogsUseCase
 from parcel_intel.application.assemble_backoffice_deployment import (
     AssembleBackofficeDeploymentUseCase,
 )
@@ -353,6 +355,11 @@ from parcel_intel.application.publish_strip_indicios import (
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
+from parcel_intel.domain.archive_citation import (
+    ARCHIVE_FUNDS,
+    ArchiveCatalog,
+    format_archive_citation,
+)
 from parcel_intel.domain.backoffice_export import MUNICIPALITY_RE
 from parcel_intel.domain.built_zone import ConstructionsInArea, MunicipalBuiltZoneReport
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
@@ -2863,6 +2870,43 @@ def _revision_indicios(args: argparse.Namespace) -> int:
     for listing in listings:
         _print_indicio_review_listing(listing)
     return 1 if any(listing.failed for listing in listings) else 0
+
+
+def _print_archive_catalog(code: str, catalog: ArchiveCatalog) -> None:
+    groups = catalog.by_fund()
+    total = len(catalog.citations)
+    counts = ", ".join(f"{fund} {len(groups[fund])}" for fund in ARCHIVE_FUNDS)
+    print(f"{code}: {total} {'ficha' if total == 1 else 'fichas'} ({counts})")
+    for fund in ARCHIVE_FUNDS:
+        for citation in groups[fund]:
+            print(
+                f"  {fund} {citation.theme} {citation.document_date}: "
+                f"{format_archive_citation(citation)}"
+            )
+            if citation.observations:
+                print(f"    observaciones: {', '.join(citation.observations)}")
+
+
+def _catalogo_archivo(args: argparse.Namespace) -> int:
+    """Composition root de `catalogo-archivo` (historia #623, ADR 0112): solo lee
+    `<curated>/<ine>/pares.json`; sin red, LLM ni escritura."""
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    report = ReadArchiveCatalogsUseCase(CuratedArchiveCatalog(Path(args.curated))).execute(codes)
+    for outcome in report.outcomes:
+        code = outcome.municipality_code
+        if outcome.failure is not None:
+            print(f"FALLO {code}: {outcome.failure}", file=sys.stderr)
+        elif outcome.catalog is None:
+            print(f"{code}: sin catálogo")
+        else:
+            _print_archive_catalog(code, outcome.catalog)
+    for problem in report.coherence_problems:
+        print(problem, file=sys.stderr)
+    return 0 if report.ok else 1
 
 
 def build_publish_strip_use_case(
@@ -6059,6 +6103,27 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Capas publicadas (solo lectura): usa discrepancias/<ine>.geojson",
     )
     revision_indicios_parser.set_defaults(func=_revision_indicios)
+
+    archivo_parser = subparsers.add_parser(
+        "catalogo-archivo",
+        help="Citas de archivo de PARES curadas por municipio (sin red; no escribe nada)",
+    )
+    archivo_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible); uno fuera del ámbito falla solo ese",
+    )
+    archivo_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    archivo_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/archivo"),
+        help="Entrada humana versionada: <ine>/pares.json (catalogo_archivo@1)",
+    )
+    archivo_parser.set_defaults(func=_catalogo_archivo)
 
     publicar_franja_parser = subparsers.add_parser(
         "publicar-franja",
