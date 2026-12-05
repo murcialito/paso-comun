@@ -122,6 +122,19 @@ export function crearVistaFicha(documento, textos) {
 
   function resumen(r) {
     const { raiz, cuerpo } = seccion("resumen", textos.secciones.resumen);
+    if (r.caso) {
+      const caso = el("div", "pc-ficha-caso");
+      caso.setAttribute("data-resumen-caso", r.caso.tipo);
+      hijos(
+        caso,
+        el("p", "pc-ficha-caso__que", r.caso.queEs),
+        el("p", "pc-ficha-caso__apoya", r.caso.apoya),
+        r.caso.noSenalan === null ? null : el("p", "pc-ficha-caso__no-senalan", r.caso.noSenalan),
+        el("p", "pc-ficha-caso__falta", r.caso.falta),
+        el("p", "pc-ficha-caso__mirar", r.caso.mirar),
+      );
+      cuerpo.appendChild(caso);
+    }
     const etiquetas = el("ul", "pc-ficha-etiquetas");
     etiquetas.setAttribute("aria-label", textos.condiciones);
     for (const c of r.condiciones) etiquetas.appendChild(el("li", "pc-ficha-etiqueta", c));

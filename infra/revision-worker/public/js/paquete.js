@@ -595,6 +595,205 @@ function conexionesModelo(b) {
   return m;
 }
 
+// --- Resumen en lenguaje llano (historia #510) --------------------------------------------------
+//
+// Plantillas puras: mismo paquete, mismo texto; sin LLM, sin red y sin reloj. Los textos son los
+// aprobados por el fundador el 2026-12-05 (issue #510), fijados por huella en VALIDACION_RESUMEN:
+// cambiar uno cambia la huella y un test falla hasta que haya un visto bueno nuevo. El resumen
+// nunca dice cuántas revisoras han votado ni qué han votado. Las claves de FRASES_CONDICION son las
+// de `CONDITION_ORDER` del dominio (un test las cruza).
+
+export const FRASES_CONDICION = Object.freeze({
+  no_se_distingue: "el camino que registra hoy el IGN no sigue la vía",
+  dentro_de_cierre: "según Catastro, el trozo cae dentro de parcelas que no son camino",
+});
+
+export const TEXTOS_RESUMEN = Object.freeze({
+  sinDato: "sin dato",
+  viaUna: "Indicio a verificar: por aquí debería pasar {vias}.",
+  viaVarias: "Indicio a verificar: por aquí podría pasar cualquiera de estas vías: {vias}.",
+  viaNinguna: "Indicio a verificar: vía: sin dato.",
+  via: "{nombre} ({tipo}; anchura legal: {anchura})",
+  trozo: "En este trozo de {longitud}, {condiciones}.",
+  longitudSinDato: "longitud sin dato",
+  condicionesSinDato: "sin dato de las condiciones",
+  apoya: "Apoya: {lista}.",
+  falta: "Falta: {lista}.",
+  noSenalan: "No señalan: {lista}.",
+  ningunaFuente: "ninguna fuente",
+  ningunaSinDato: "ninguna fuente sin dato",
+  catastroApoya: "Catastro ({fraccion} de la franja de {via})",
+  catastroApoyaSinCifra: "Catastro (indicio en la franja de {via})",
+  sigpacApoya: "SIGPAC ({fraccion} de la franja de {via})",
+  sigpacApoyaSinCifra: "SIGPAC (indicio en la franja de {via})",
+  catastroNo: "Catastro (sin indicio en la franja de {via})",
+  sigpacNo: "SIGPAC (sin indicio en la franja de {via})",
+  catastroFalta: "Catastro ({motivo})",
+  sigpacFalta: "SIGPAC ({motivo})",
+  franjaFalta: "Parcelas en la franja: {motivo}",
+  convergenciaFalta: "Convergencia de fuentes: {motivo}",
+  filaFalta: "{rotulo} ({motivo})",
+  fila: "{rotulo}: {valor}",
+  ortofotos: "Ortofotos ({periodos})",
+  ortofotoFalta: "Ortofoto {franja} ({motivo})",
+  ortofotosFalta: "Ortofotos: {motivo}",
+  compara: "Compara {antiguo} con {reciente}: ¿se ve un camino en {antiguo}? ¿Se ve en {reciente}? ¿Hay algo que cruce la vía (linde, valla, cultivo)?",
+  unaImagen: "Mira la ortofoto de {anio}: ¿se ve un camino? ¿Hay algo que cruce la vía (linde, valla, cultivo)?",
+  sinImagenes: "No hay imágenes para comparar en este caso.",
+});
+
+// Marca de validación (como LEGAL_STATUS_TEXT_VALIDATION, ADR 0088): la huella es el SHA-256 de
+// `textoCanonicoResumen()`. El módulo no la calcula (es puro y sin `crypto`); la comprueba un test.
+export const VALIDACION_RESUMEN = Object.freeze({
+  aprobado_por: "fundador",
+  fecha: "2026-12-05",
+  huella: "a215ec36e2563d36d46a0cf567dd84e03b23a4ef9b924e210d352c9dc092130c",
+});
+
+export function textoCanonicoResumen() {
+  const ordenado = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  return JSON.stringify({ condiciones: ordenado(FRASES_CONDICION), textos: ordenado(TEXTOS_RESUMEN) });
+}
+
+const T = TEXTOS_RESUMEN;
+const rellenar = (plantilla, valores) => plantilla.replace(/\{(\w+)\}/g, (_, k) => valores[k]);
+const unicos = (xs) => [...new Set(xs)];
+const lista = (xs, vacio) => (xs.length === 0 ? vacio : xs.join("; "));
+
+function viasDelResumen(paquete) {
+  const capa = paquete.capas.vias_pecuarias;
+  if (capa?.estado !== "con_datos") return [];
+  const vistas = new Set();
+  const vias = [];
+  for (const e of capa.elementos) {
+    if (e.papel !== "via" || !esTextoNoVacio(e.nombre)) continue;
+    const anchura =
+      e.anchura_legal?.estado === "con_datos" && esTextoNoVacio(e.anchura_legal.texto) ? e.anchura_legal.texto : T.sinDato;
+    const texto = rellenar(T.via, { nombre: e.nombre, tipo: esTextoNoVacio(e.tipo) ? e.tipo : T.sinDato, anchura });
+    if (!vistas.has(texto)) {
+      vistas.add(texto);
+      vias.push(texto);
+    }
+  }
+  return vias;
+}
+
+function lecturaResumen(l, nombreVia, claves, { apoya, noSenalan, falta }) {
+  const { claveFraccion, textoApoya, textoApoyaSinCifra, textoNo, textoFalta } = claves;
+  if (!esObjeto(l)) return;
+  if (l.valor === "indicio") {
+    apoya.push(
+      esNumero(l[claveFraccion])
+        ? rellenar(textoApoya, { fraccion: fraccionTexto(l[claveFraccion]), via: nombreVia })
+        : rellenar(textoApoyaSinCifra, { via: nombreVia }),
+    );
+  } else if (l.valor === "sin_indicio") {
+    noSenalan.push(rellenar(textoNo, { via: nombreVia }));
+  } else {
+    const motivo = esTextoNoVacio(l.motivo) ? l.motivo : esTextoNoVacio(l.valor) ? l.valor.replaceAll("_", " ") : T.sinDato;
+    falta.push(rellenar(textoFalta, { motivo }));
+  }
+}
+
+function fuentesDelResumen(p) {
+  const acumulado = { apoya: [], noSenalan: [], falta: [] };
+  const { apoya, falta } = acumulado;
+  const motivo = (b) => (esTextoNoVacio(b?.motivo) ? b.motivo : T.sinDato);
+
+  const c = p.convergencia;
+  if (c.estado === "con_datos") {
+    for (const f of c.filas) {
+      const rotulo = esTextoNoVacio(f.rotulo) ? f.rotulo : T.sinDato;
+      const texto = esTextoNoVacio(f.texto) ? f.texto.toLowerCase() : T.sinDato;
+      if (f.valor === "aparece" || f.valor === "no_aparece") apoya.push(rellenar(T.fila, { rotulo, valor: texto }));
+      else falta.push(rellenar(T.filaFalta, { rotulo, motivo: texto }));
+    }
+  } else {
+    falta.push(rellenar(T.convergenciaFalta, { motivo: motivo(c) }));
+  }
+
+  const f = p.parcelas_franja;
+  if (f.estado === "con_datos") {
+    for (const x of f.piezas) {
+      const via = esTextoNoVacio(x.via) ? x.via : T.sinDato;
+      lecturaResumen(x.catastro, via, {
+        claveFraccion: "fraccion_nucleo",
+        textoApoya: T.catastroApoya,
+        textoApoyaSinCifra: T.catastroApoyaSinCifra,
+        textoNo: T.catastroNo,
+        textoFalta: T.catastroFalta,
+      }, acumulado);
+      lecturaResumen(x.sigpac, via, {
+        claveFraccion: "fraccion_agricola",
+        textoApoya: T.sigpacApoya,
+        textoApoyaSinCifra: T.sigpacApoyaSinCifra,
+        textoNo: T.sigpacNo,
+        textoFalta: T.sigpacFalta,
+      }, acumulado);
+    }
+  } else {
+    falta.push(rellenar(T.franjaFalta, { motivo: motivo(f) }));
+  }
+
+  const i = p.imagenes;
+  const anios = [];
+  if (i.estado === "con_datos") {
+    for (const v of i.ventanas) {
+      for (const im of v.imagenes) if (esTextoNoVacio(im.periodo)) anios.push(im.periodo);
+      for (const o of v.omitidas) {
+        falta.push(
+          rellenar(T.ortofotoFalta, {
+            franja: esTextoNoVacio(o.franja) ? o.franja : T.sinDato,
+            motivo: esTextoNoVacio(o.texto) ? o.texto : T.sinDato,
+          }),
+        );
+      }
+    }
+    if (anios.length === 0) falta.push(rellenar(T.ortofotosFalta, { motivo: T.sinDato }));
+  } else {
+    falta.push(rellenar(T.ortofotosFalta, { motivo: motivo(i) }));
+  }
+  const periodos = unicos(anios).sort((a, b) => parseInt(a, 10) - parseInt(b, 10) || (a < b ? -1 : a > b ? 1 : 0));
+  if (periodos.length > 0) apoya.push(rellenar(T.ortofotos, { periodos: periodos.join(", ") }));
+
+  acumulado.falta = unicos(falta);
+  acumulado.apoya = unicos(apoya);
+  acumulado.periodos = periodos;
+  return acumulado;
+}
+
+// Plantilla del caso «candidato» (paquete@2). Los indicios (#503, #567) añadirán la suya a
+// PLANTILLAS_RESUMEN; un tipo desconocido no tiene resumen.
+function resumenCandidato(p, entrada) {
+  const vias = viasDelResumen(p);
+  const intro = vias.length === 0 ? T.viaNinguna : rellenar(vias.length === 1 ? T.viaUna : T.viaVarias, { vias: vias.join("; ") });
+  const condiciones = unicos(p.condiciones.filter((c) => Object.hasOwn(FRASES_CONDICION, c)).map((c) => FRASES_CONDICION[c]));
+  const trozo = rellenar(T.trozo, {
+    longitud: esNumero(entrada?.longitud_m) ? metrosTexto(entrada.longitud_m) : T.longitudSinDato,
+    condiciones: condiciones.length === 0 ? T.condicionesSinDato : condiciones.join(" y "),
+  });
+  const f = fuentesDelResumen(p);
+  let mirar;
+  if (f.periodos.length === 0) mirar = T.sinImagenes;
+  else if (f.periodos.length === 1) mirar = rellenar(T.unaImagen, { anio: f.periodos[0] });
+  else mirar = rellenar(T.compara, { antiguo: f.periodos[0], reciente: f.periodos.at(-1) });
+  return {
+    tipo: "candidato",
+    queEs: `${intro} ${trozo}`,
+    apoya: rellenar(T.apoya, { lista: lista(f.apoya, T.ningunaFuente) }),
+    noSenalan: f.noSenalan.length === 0 ? null : rellenar(T.noSenalan, { lista: f.noSenalan.join("; ") }),
+    falta: rellenar(T.falta, { lista: lista(f.falta, T.ningunaSinDato) }),
+    mirar,
+  };
+}
+
+export const PLANTILLAS_RESUMEN = Object.freeze({ candidato: resumenCandidato });
+
+export function resumenCaso(tipo, paquete, entrada) {
+  if (!Object.hasOwn(PLANTILLAS_RESUMEN, tipo)) return null;
+  return PLANTILLAS_RESUMEN[tipo](paquete, entrada);
+}
+
 // `entrada` es la del índice (CA9): de ella sale la longitud, que nunca se mide aquí.
 export function modeloFicha(paquete, entrada) {
   const p = paquete;
@@ -611,6 +810,7 @@ export function modeloFicha(paquete, entrada) {
       condiciones: [...p.condiciones],
       confianza: confianzaTexto(p.confianza),
       longitud: metrosTexto(entrada?.longitud_m),
+      caso: resumenCaso("candidato", p, entrada),
     },
     mapa: mapaModelo(p),
     imagenes: imagenesModelo(p.imagenes),
