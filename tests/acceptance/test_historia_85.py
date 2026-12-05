@@ -193,9 +193,13 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
     assert tipos["app.js"] == "module"
     # #114 añade los tokens de diseño antes de estilo.css.
     assert hojas == ["vendor/leaflet/leaflet.css", "css/tokens.css", "estilo.css"], hojas
-    # Los <a href> externos son solo al repositorio y a las licencias.
+    # Los <a href> externos son solo al repositorio y a las licencias. Historia #525: el único
+    # enlace relativo admitido es el de la sección de divulgación, y debe existir en el sitio.
     enlaces = [a.get("href") or "" for t, a in html.tags if t == "a"]
     for enlace in enlaces:
+        if enlace == "divulgacion/":
+            assert (sitio / "divulgacion" / "index.html").is_file()
+            continue
         assert enlace.startswith(
             ("https://github.com/murcialito/paso-comun", "https://creativecommons.org/")
         ), enlace

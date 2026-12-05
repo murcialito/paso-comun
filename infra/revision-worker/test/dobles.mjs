@@ -128,7 +128,7 @@ function leerDe(base, ruta) {
 // a `/` (aquí con una Set-Cookie, para probar que se borra). Historia #394: sirve además
 // cualquier fichero de `public/` (`/ficha` es `ficha.html`) y, con `paquetes` (URL de un
 // directorio con `<ine>/…json`), los paquetes en `/paquetes/…`, como el armado de #436.
-export function assetsFalso({ paquetes = null, indices = {} } = {}) {
+export function assetsFalso({ paquetes = null, indices = {}, indicesIndicios = {} } = {}) {
   const llamadas = [];
   return {
     llamadas,
@@ -153,6 +153,10 @@ export function assetsFalso({ paquetes = null, indices = {} } = {}) {
       const mi = /^\/paquetes\/([0-9]{5})\/indice\.json$/.exec(ruta);
       if (mi && Object.hasOwn(indices, mi[1])) {
         return new Response(JSON.stringify(indices[mi[1]]), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      const mx = /^\/paquetes-indicios\/([0-9]{5})\/indice\.json$/.exec(ruta);
+      if (mx && Object.hasOwn(indicesIndicios, mx[1])) {
+        return new Response(JSON.stringify(indicesIndicios[mx[1]]), { status: 200, headers: { "Content-Type": "application/json" } });
       }
       let datos = null;
       let fichero = ruta;
@@ -233,10 +237,10 @@ export function reloj(inicio = INICIO_MS) {
 }
 
 // Escenario completo: manejador con dobles, entorno y ASSETS falsos.
-export async function escenario({ claves, env = {}, pedir, revisoras, paquetes = null, indices = {} } = {}) {
+export async function escenario({ claves, env = {}, pedir, revisoras, paquetes = null, indices = {}, indicesIndicios = {} } = {}) {
   const tiempo = reloj();
   const certs = pedir ?? pedirCertsFalso({ claves: [claves] });
-  const assets = assetsFalso({ paquetes, indices });
+  const assets = assetsFalso({ paquetes, indices, indicesIndicios });
   const decisiones = bucketFalso();
   const textoRevisoras =
     revisoras !== undefined

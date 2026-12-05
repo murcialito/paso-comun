@@ -126,6 +126,7 @@ from parcel_intel.adapters.published_layers import (
     PublishedLayerError,
 )
 from parcel_intel.adapters.published_layers.route_sink import JsonLivestockTrailRouteSink
+from parcel_intel.adapters.published_layers.strip_sink import GeoJsonPublishedStripSink
 from parcel_intel.adapters.published_layers.trail_geometry_source import (
     PublishedTrailGeometrySource,
 )
@@ -312,6 +313,10 @@ from parcel_intel.application.publish_layers import (
 )
 from parcel_intel.application.publish_livestock_trail_routes import (
     PublishLivestockTrailRoutesUseCase,
+)
+from parcel_intel.application.publish_strip_indicios import (
+    PublishStripIndiciosUseCase,
+    StripPublicationResult,
 )
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
@@ -2623,6 +2628,90 @@ def _revision_franja(args: argparse.Namespace) -> int:
     for listing in listings:
         _print_strip_review_listing(listing)
     return 1 if any(listing.failed for listing in listings) else 0
+
+
+def build_publish_strip_use_case(
+    curated_dir: Path,
+    roster_path: Path,
+    derived_dir: Path,
+    width_dir: Path,
+    occupation_dir: Path,
+    output_dir: Path,
+) -> PublishStripIndiciosUseCase:
+    """Composition root de `publicar-franja` (historia #538, ADR 0104). Solo ficheros: sin
+    red, base de datos ni LLM. El lector de SIGPAC se inyecta, pero con la puerta de su
+    licencia cerrada el caso de uso no lo llama."""
+    return PublishStripIndiciosUseCase(
+        pieces=GeoJsonLivestockTrailPiecesReader(derived_dir / "vias_pecuarias", strict=True),
+        layers=_trail_layer_reader(derived_dir),
+        signals={
+            "estrechamiento_via_pecuaria": GeoJsonWidthSignalReader(width_dir),
+            "ocupacion_franja_sigpac": GeoJsonStripOccupationReader(occupation_dir),
+        },
+        reviews=CuratedStripReviewFiles(curated_dir, roster_path),
+        sink=GeoJsonPublishedStripSink(output_dir, REPOSITORY_URL),
+    )
+
+
+_CLOSED_SIGNAL_REASON = {
+    "ocupacion_franja_sigpac": "licencia de SIGPAC sin confirmar en REGISTRY.md",
+    "parcela_en_franja": "sin texto de evidencia aprobado; lo conecta #446",
+}
+
+
+def _print_strip_publication(result: StripPublicationResult, output_dir: Path) -> None:
+    for name, unused in result.closed_signals.items():
+        if name == "ocupacion_franja_sigpac" or unused:
+            reason = _CLOSED_SIGNAL_REASON.get(name, "puerta de publicación cerrada")
+            print(f"{name}: no se publica ({reason}); {unused} revisiones sin usar")
+    published = {f.municipality_code: f for f in result.published}
+    for item in result.municipalities:
+        code = item.municipality_code
+        if item.error is not None:
+            continue
+        if item.publication is None:
+            suffix = "; retirado" if code in result.retired else ""
+            print(f"{code}: sin indicios aprobados{suffix}")
+            continue
+        counts = " ".join(f"{name} {n}" for name, n in sorted(item.counts.items()))
+        file = published.get(code)
+        head = f"{code}: {len(item.publication.items)} piezas ({counts})"
+        if file is None:
+            print(f"{head}; no se escribe (otro municipio falla)")
+        else:
+            print(f"{head} -> {output_dir / file.path}")
+
+
+def _publicar_franja(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    nothing_written = f"No se ha escrito nada en {args.salida}."
+    use_case = build_publish_strip_use_case(
+        args.curated, args.revisoras, args.capas, args.estrechamiento, args.ocupacion, args.salida
+    )
+    try:
+        result = use_case.execute(codes)
+    except (PublishedLayerError, OSError) as error:
+        print(f"ERROR al publicar: {error}", file=sys.stderr)
+        print(nothing_written, file=sys.stderr)
+        return 1
+    if result.texts_error is not None:
+        print(f"ERROR: {result.texts_error}", file=sys.stderr)
+        print(nothing_written, file=sys.stderr)
+        return 1
+    _print_strip_publication(result, args.salida)
+    for item in result.municipalities:
+        if item.error is not None:
+            code = item.municipality_code
+            shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+            print(f"FALLO {shown}: {item.error}", file=sys.stderr)
+    if result.failed:
+        print(nothing_written, file=sys.stderr)
+        return 1
+    return 0
 
 
 def build_year_observation_use_case(
@@ -5435,6 +5524,59 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Ficheros internos <codigo_ine>.geojson de `ocupacion-franja`",
     )
     franja_parser.set_defaults(func=_revision_franja)
+
+    publicar_franja_parser = subparsers.add_parser(
+        "publicar-franja",
+        help="Publica en site/datos/franjas/ los indicios de franja aprobados y vigentes "
+        "(sin red; todo o nada)",
+    )
+    publicar_franja_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    publicar_franja_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    publicar_franja_parser.add_argument(
+        "--capas",
+        type=Path,
+        default=Path("data/derived"),
+        help="Directorio de las capas derivadas (usa vias_pecuarias/<ine>.geojson)",
+    )
+    publicar_franja_parser.add_argument(
+        "--estrechamiento",
+        type=Path,
+        default=Path("data/derived/estrechamiento/interno"),
+        help="Ficheros internos <codigo_ine>.geojson de `estrechamiento-via-pecuaria`",
+    )
+    publicar_franja_parser.add_argument(
+        "--ocupacion",
+        type=Path,
+        default=Path("data/derived/ocupacion/interno"),
+        help="Ficheros internos de `ocupacion-franja` (no se leen mientras la licencia de "
+        "SIGPAC no esté confirmada)",
+    )
+    publicar_franja_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/franjas"),
+        help="Entrada humana versionada: <ine>/revisiones/<usuario>.json",
+    )
+    publicar_franja_parser.add_argument(
+        "--revisoras",
+        type=Path,
+        default=Path("curated/candidatos/revisoras.json"),
+        help="Revisoras activas (el mismo fichero de los candidatos): fija el régimen",
+    )
+    publicar_franja_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("site/datos"),
+        help="Directorio del sitio (escribe franjas/<ine>.geojson e indice.json)",
+    )
+    publicar_franja_parser.set_defaults(func=_publicar_franja)
 
     observaciones_parser = subparsers.add_parser(
         "observaciones-candidatos",
