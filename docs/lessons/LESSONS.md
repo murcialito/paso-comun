@@ -1752,3 +1752,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | refinador (catálogos de destinatarios o de entidades).
 - **Lección**: un test que veta `@` en un fichero de formato `algo@1` da falso positivo con la propia marca de formato. Se quita la marca antes de buscar, o se busca con la forma de un correo.
   - **Aplica a**: implementación.
+## [2026-12-05] Historia #564 — API de indicios del backoffice por colección
+
+- **Lección**: para añadir una segunda colección a una API ya probada, parametriza las reglas puras por un objeto de colección (prefijo de R2, regex del id, índice, nombres de campos, esquemas) y deja las rutas antiguas llamando con la colección antigua: los tests de la API anterior pasan sin tocar una aserción y demuestran que no cambió. Los prefijos de R2 deben terminar en `/` al listar (`decisiones/` no casa con `decisiones-indicios/`).
+  - **Aplica a**: implementación | arquitecto (nuevas colecciones revisables).
+- **Lección**: el reporter TAP de `node --test` escapa el `#` de los nombres de caso, y el lanzador de pytest compara por nombre: no pongas `#` en el nombre de un caso.
+  - **Aplica a**: implementación (tests de Node).
