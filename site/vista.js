@@ -542,6 +542,61 @@ export function crearVista(documento, textos) {
     return barra;
   }
 
+  const conN = (plantilla, n) => String(plantilla).replaceAll("{n}", String(n));
+
+  // Historia #460: cabecera de un indicio publicado por tramos. Con eje: la vía (si se conoce), el
+  // aviso de km literal y, si es muy corto, la marca con texto. Sin eje: el texto aprobado, único.
+  function nodoTramoCabecera(tramo) {
+    const bloque = crear("div", "pc-tramos__cabecera");
+    if (tramo.estado === "sin_eje") {
+      bloque.appendChild(parrafo("ficha-aviso pc-tramos__sin-eje", tramo.textos.sinEje));
+      return bloque;
+    }
+    if (tramo.nombreVia) bloque.appendChild(parrafo("pc-tramos__via", `Vía ${tramo.nombreVia}`));
+    bloque.appendChild(parrafo("ficha-aviso pc-tramos__km", tramo.aviso));
+    if (tramo.muyCorto) bloque.appendChild(parrafo("pc-tramos__corto", tramo.textos.muyCorto));
+    return bloque;
+  }
+
+  // Lista de los tramos del indicio (<ol>, una fila por tramo) y botones anterior/siguiente. El
+  // tramo abierto lleva `aria-current` y no es botón; las demás filas son botones (teclado).
+  function nodoTramoLista(tramo) {
+    const seccion = crear("section", "pc-tramos");
+    seccion.setAttribute("aria-label", tramo.textos.titulo);
+    seccion.appendChild(crear("h3", "pc-tramos__titulo", tramo.textos.titulo));
+    const ol = crear("ol", "pc-tramos__lista");
+    for (const t of tramo.lista) {
+      const li = crear("li", t.muyCorto ? "pc-tramos__item pc-tramos__item--corto" : "pc-tramos__item");
+      const fila = t.actual
+        ? crear("span", "pc-tramos__fila pc-tramos__fila--actual")
+        : crear("button", "pc-tramos__fila");
+      if (t.actual) fila.setAttribute("aria-current", "true");
+      else {
+        fila.setAttribute("type", "button");
+        fila.addEventListener("click", () => acciones.alElegirTramo?.(t.id));
+      }
+      fila.appendChild(crear("span", "pc-tramos__rotulo", t.rotulo));
+      fila.appendChild(crear("span", "pc-tramos__longitud", t.longitud));
+      if (t.muyCorto) fila.appendChild(crear("span", "pc-tramos__marca", tramo.textos.muyCorto));
+      li.appendChild(fila);
+      ol.appendChild(li);
+    }
+    seccion.appendChild(ol);
+    const nav = crear("div", "pc-tramos__nav");
+    for (const [texto, id] of [
+      [tramo.textos.anterior, tramo.anteriorId],
+      [tramo.textos.siguiente, tramo.siguienteId],
+    ]) {
+      const boton = crear("button", "pc-boton pc-tramos__paso", texto);
+      boton.setAttribute("type", "button");
+      if (id === null) boton.setAttribute("disabled", "");
+      else boton.addEventListener("click", () => acciones.alElegirTramo?.(id));
+      nav.appendChild(boton);
+    }
+    seccion.appendChild(nav);
+    return seccion;
+  }
+
   // Cuerpo de la ficha de un indicio o tramo (historias #95, #171, #185). Primero el resumen
   // (texto validado, confianza y aviso, que nunca se pliega); después el detalle plegable.
   function nodoFichaIndicio(
@@ -551,8 +606,10 @@ export function crearVista(documento, textos) {
     desaparicion = null,
     revision = null,
     avisable = false,
+    tramo = null,
   ) {
     const nodo = crear("div", "ficha ficha-indicio");
+    if (tramo !== null) nodo.appendChild(nodoTramoCabecera(tramo));
     if (!ficha.disponible) {
       nodo.appendChild(parrafo("", textos.fichaNoDisponible));
       nodo.appendChild(parrafo("ficha-aviso", ficha.aviso));
@@ -571,6 +628,13 @@ export function crearVista(documento, textos) {
     if (desaparicion !== null) nodo.appendChild(nodoDesaparicion(desaparicion));
     // Marca de revisión del tramo (#244): una frase fija, con textContent.
     if (revision !== null) nodo.appendChild(parrafo("ficha-revision", revision));
+    if (tramo !== null && tramo.estado === "con_eje") {
+      if (tramo.lista.length > 0) nodo.appendChild(nodoTramoLista(tramo));
+      // Historia #460: ficha, fuentes, estado jurídico e imágenes son los del indicio entero.
+      if (tramo.n >= 2) {
+        nodo.appendChild(parrafo("ficha-aviso pc-tramos__herencia", conN(tramo.textos.herencia, tramo.n)));
+      }
+    }
     nodo.appendChild(nodoAcciones(avisable));
     if (convergencia !== null) nodo.appendChild(nodoConvergencia(convergencia));
     if (comparacion !== null) {
@@ -609,6 +673,8 @@ export function crearVista(documento, textos) {
       if (typeof modelo.nota === "string") cuerpo.appendChild(parrafo("ficha-aviso", modelo.nota));
     } else {
       titulo = modelo.ficha.disponible && modelo.ficha.etiqueta ? modelo.ficha.etiqueta : modelo.nombreCapa;
+      // Historia #460: un tramo con eje se titula con su rótulo tal cual.
+      if (modelo.tramo?.estado === "con_eje") titulo = modelo.tramo.rotulo;
       cuerpo = nodoFichaIndicio(
         modelo.ficha,
         modelo.comparacion,
@@ -616,6 +682,7 @@ export function crearVista(documento, textos) {
         modelo.desaparicion ?? null,
         modelo.revision ?? null,
         modelo.avisable === true,
+        modelo.tramo ?? null,
       );
     }
     porId("ficha-titulo").textContent = titulo;

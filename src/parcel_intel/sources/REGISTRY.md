@@ -158,7 +158,7 @@ Instrumento de Colmenar según el documento primario: **no leído**. Canales: (a
 | Endpoint | URL base | Verificación |
 | --- | --- | --- |
 | WMS actual | `https://www.ign.es/wms-inspire/pnoa-ma` | `confirmado`. `GetCapabilities` → fixture `wms_pnoa_actual_getcapabilities.xml`. Capa: `OI.OrthoimageCoverage`. `GetMap` real sobre Colmenar de Oreja (bbox EPSG:25830) → fixture `getmap_colmenar_actual.jpg`, imagen JPEG 512×512 real recibida. |
-| WMS histórico | `https://www.ign.es/wms/pnoa-historico` | `confirmado`. `GetCapabilities` → fixture `wms_pnoa_historico_getcapabilities.xml`. Capas anuales `PNOA2004` a `PNOA2024`, más vuelos anteriores (`AMS_1956-1957`, `Interministerial_1973-1986`, `Nacional_1981-1986`). `GetMap` real con capa `PNOA2004` sobre el mismo bbox de Colmenar de Oreja → fixture `getmap_colmenar_2004.jpg`, imagen JPEG real recibida. |
+| WMS histórico | `https://www.ign.es/wms/pnoa-historico` | `confirmado`. `GetCapabilities` → fixture `wms_pnoa_historico_getcapabilities.xml`. Capas anuales `PNOA2004` a `PNOA2024`, más vuelos anteriores (`AMS_1956-1957`, `Interministerial_1973-1986`, `Nacional_1981-1986`). `GetMap` real con capa `PNOA2004` sobre el mismo bbox de Colmenar de Oreja → fixture `getmap_colmenar_2004.jpg`, imagen JPEG real recibida. **Cabecera `Accept-Encoding` (2026-12-02, historia #519)**: con `Accept-Encoding: gzip, deflate` (lo que envía `requests` por defecto) el servidor puede dar **500** en ventanas concretas: `GetMap` de `PNOA2009` sobre Aranjuez (`440167,4427767,440679,4428279`, 1024×1024, `image/jpeg`) falló así en la pasada local de #459 y dio 200 con `identity`. Por eso los clientes de imágenes del IGN (`pnoa.client`, `ign_historic.adapter`, `evidence.pnoa_png`) piden `Accept-Encoding: identity`; un JPEG o un PNG ya va comprimido, así que no cuesta nada. |
 
 **Implicación para el módulo de datación:** la serie histórica real empieza en 1956 y tiene cobertura anual completa desde 2004 — mejor granularidad de la que asumía `docs/vision.md` ("~cada pocos años").
 
@@ -1674,6 +1674,11 @@ Si se confirman 1 y 2, el uso que haría Paso Común (porcentaje por franja) cum
 
 - CA6: borrador de consulta en `docs/consulta-fega-sigpac.md`. El agente no envía nada ni contacta con nadie.
 - CA7: esta historia no toca `SIGPAC_REDISTRIBUTION_CONFIRMATION`, `publicar-franjas` ni el código de #239/#241 y no anota la marca de redistribución publicable. La PR comenta la conclusión en #538 y en #200.
+
+#### Puerta de publicación de la capa `franjas` (historia #538, ADR 0104)
+
+- `publicar-franja` no lee el fichero de `ocupacion-franja` ni publica nada derivado de SIGPAC mientras `SIGPAC_REDISTRIBUTION_CONFIRMATION` (`domain/strip_signals.py`) sea `None` (hoy). Las revisiones aprobadas de esa señal en `curated/franjas/` solo se cuentan.
+- Encenderla es una PR del fundador que, a la vez: fija la constante con la fecha y la URL del comentario que confirma la licencia; anota en esta sección la marca de redistribución (clave `redistribucion` con el valor `publicable`, en una línea) y esa URL (el test de CA4 de #538 lo exige); y cambia la marca `solo_uso_interno` que escriben #239/#241. Si la atribución de la confirmación difiere de la aprobada en #538 (`ATRIBUCION_SIGPAC`), cambia la huella de los textos y necesita otro visto bueno.
 
 ---
 
