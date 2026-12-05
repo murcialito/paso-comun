@@ -201,15 +201,19 @@ export function validarVias(json, config) {
   if (json === null || typeof json !== "object" || json.metodo !== config.fichaVia.metodo) return null;
   if (!Array.isArray(json.vias) || typeof json.aviso !== "string" || json.aviso.trim() === "") return null;
   const porTrozo = new Map();
+  const nombrePorId = new Map(); // historia #460: `vp-…` -> nombre, para la línea «Vía …» del tramo
   for (const via of json.vias) {
     if (via === null || typeof via !== "object" || !Array.isArray(via.trozos)) continue;
+    if (typeof via.id === "string" && typeof via.nombre === "string" && via.nombre.trim() !== "") {
+      nombrePorId.set(via.id, via.nombre.trim());
+    }
     for (const trozo of via.trozos) {
       if (trozo === null || typeof trozo !== "object") continue;
       if (typeof trozo.municipio !== "string" || typeof trozo.id !== "string") continue;
       porTrozo.set(`${trozo.municipio}|${trozo.id}`, via);
     }
   }
-  return { aviso: json.aviso.trim(), porTrozo };
+  return { aviso: json.aviso.trim(), porTrozo, nombrePorId };
 }
 
 const conMiles = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
@@ -293,6 +297,63 @@ export function fichaIndicio(propiedades, config) {
       ? p.aviso_omision
       : null,
   };
+}
+
+// Historia #460 (ADR 0097): lectura del bloque `tramo` de un indicio publicado por tramos. Lista
+// blanca: `estado`, `via`, `km_inicio`, `km_fin`, `longitud_m`, `muy_corto`, `rotulo`, `aviso`. Devuelve
+// `null` si no tiene la forma esperada (la ficha queda como antes), `{ estado: "sin_eje" }` para un
+// indicio sin eje (el motivo y el detalle no se leen) o la ficha del tramo con eje. Pura.
+const kmFinito = (n) => typeof n === "number" && Number.isFinite(n);
+
+export function fichaTramo(propiedades) {
+  const t = propiedades?.tramo;
+  if (t === null || typeof t !== "object") return null;
+  if (t.estado === "sin_eje") return { estado: "sin_eje" };
+  if (t.estado !== "con_eje") return null;
+  if (
+    !cadenaNoVacia(t.rotulo) ||
+    !cadenaNoVacia(t.aviso) ||
+    !kmFinito(t.km_inicio) ||
+    !kmFinito(t.km_fin) ||
+    t.km_fin <= t.km_inicio ||
+    !kmFinito(t.longitud_m) ||
+    t.longitud_m < 0 ||
+    typeof t.muy_corto !== "boolean"
+  ) {
+    return null;
+  }
+  return {
+    estado: "con_eje",
+    via: typeof t.via === "string" ? t.via : "",
+    kmInicio: t.km_inicio,
+    kmFin: t.km_fin,
+    longitudM: t.longitud_m,
+    muyCorto: t.muy_corto,
+    rotulo: t.rotulo,
+    aviso: t.aviso,
+  };
+}
+
+// Número con coma decimal y hasta 3 decimales sin ceros de relleno.
+const numeroEs = (n) => String(Number(n.toFixed(3))).replace(".", ",");
+
+// Rótulo corto «km a–b» y longitud legible («850 m» o «1,2 km») de una fila de la lista.
+export const rotuloCorto = (ficha) => `km ${numeroEs(ficha.kmInicio)}–${numeroEs(ficha.kmFin)}`;
+export const longitudLegible = (m) => (m < 1000 ? `${Math.round(m)} m` : `${numeroEs(m / 1000)} km`);
+
+// Los tramos hermanos de un indicio en el orden del fichero: las features con la misma propiedad
+// `indicio` y un tramo con eje válido (una feature mala no estropea la lista de las demás).
+// `admite(feature)` acota al municipio abierto. Devuelve `[{ idMapa, ficha }]`.
+export function tramosHermanos(json, idIndicio, admite = () => true) {
+  if (!cadenaNoVacia(idIndicio) || !Array.isArray(json?.features)) return [];
+  const lista = [];
+  for (const f of json.features) {
+    const p = f?.properties;
+    if (p === null || typeof p !== "object" || p.indicio !== idIndicio || !admite(f)) continue;
+    const ficha = fichaTramo(p);
+    if (ficha !== null && ficha.estado === "con_eje") lista.push({ idMapa: String(f.id), ficha });
+  }
+  return lista;
 }
 
 // Imágenes de comparación de un tramo a verificar (historia #178, ADR 0042 §6, ADR 0049). Pura y
@@ -660,6 +721,47 @@ export function crearControlador({
     );
   };
 
+  // Historia #460: el tramo de un indicio publicado por tramos, con la lista de sus hermanos del
+  // municipio abierto. `null` si es un tramo a verificar o la feature no trae un `tramo` válido.
+  function modeloTramo(capa, json, propiedades, id) {
+    if (esCandidato(capa)) return null;
+    const ficha = fichaTramo(propiedades);
+    if (ficha === null) return null;
+    const textos = config.tramos?.textos;
+    if (textos === undefined) return null;
+    if (ficha.estado === "sin_eje") return { estado: "sin_eje", textos };
+    const ine = origenDe(capa.id, String(id)).ine;
+    const hermanos = tramosHermanos(
+      json,
+      propiedades.indicio,
+      (f) => origenDe(capa.id, String(f.id)).ine === ine,
+    );
+    const pos = hermanos.findIndex((h) => h.idMapa === String(id));
+    const lista =
+      pos < 0 || hermanos.length < 2
+        ? []
+        : hermanos.map((h, i) => ({
+            id: origenDe(capa.id, h.idMapa).id,
+            rotulo: rotuloCorto(h.ficha),
+            longitud: longitudLegible(h.ficha.longitudM),
+            muyCorto: h.ficha.muyCorto,
+            actual: i === pos,
+          }));
+    const idDe = (i) => (i >= 0 && i < lista.length ? lista[i].id : null);
+    return {
+      estado: "con_eje",
+      textos,
+      rotulo: ficha.rotulo,
+      aviso: ficha.aviso,
+      muyCorto: ficha.muyCorto,
+      nombreVia: (estado.vias && estado.vias.nombrePorId?.get(ficha.via)) || null,
+      n: hermanos.length,
+      lista,
+      anteriorId: idDe(pos - 1),
+      siguienteId: idDe(pos + 1),
+    };
+  }
+
   function modeloFicha(capa, json, propiedades, id) {
     if (esIndicio(capa)) {
       const notas = notasComparacion(json?.properties);
@@ -678,6 +780,7 @@ export function crearControlador({
         convergencia: fichaConvergencia(propiedades),
         desaparicion: fichaDesaparicion(propiedades),
         revision: esCandidato(capa) ? marcaRevision(propiedades, config) : null,
+        tramo: modeloTramo(capa, json, propiedades, id),
       };
     }
     // Capa global (#406): el id del mapa lleva el municipio; la ficha recibe el id del fichero
@@ -1292,6 +1395,13 @@ export function crearControlador({
     return false;
   }
 
+  // Historia #460: elegir otro tramo del mismo indicio desde la lista o los botones. Reutiliza
+  // `abrirTramo`: selecciona, abre la ficha, se acerca y reescribe el enlace; sin recargar.
+  function elegirTramo(id) {
+    if (typeof id !== "string" || id === "") return false;
+    return abrirTramo(id);
+  }
+
   // La feature seleccionada, solo si sigue publicada en el municipio abierto.
   function featureSeleccionada() {
     const s = estado.seleccion;
@@ -1423,6 +1533,7 @@ export function crearControlador({
     descargarGpx,
     descargarGpxVia,
     verViaEntera,
+    elegirTramo,
     acercarSeleccion,
     buscar,
     falloTesela,
