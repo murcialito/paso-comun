@@ -107,14 +107,14 @@ RECORDS: tuple[Record, ...] = (
         b"04300007",
         b"Calle",
         b"Calle Mayor",
-        (_segment(_shifted(COLMENAR, 0, 1500), 80.0),),
+        (_segment(_shifted(COLMENAR, 0, -900), 80.0),),
     ),
     Record(
         b"043",
         b"04300008",
         b"Calle",
         b"Caminos Nuevos",
-        (_segment(_shifted(COLMENAR, 0, 1800), 90.0),),
+        (_segment(_shifted(COLMENAR, 0, -1200), 90.0),),
     ),
     # Registro borrado: se salta y se cuenta.
     Record(
@@ -122,7 +122,7 @@ RECORDS: tuple[Record, ...] = (
         b"04300009",
         b"Cmno",
         b"Borrado",
-        (_segment(_shifted(COLMENAR, 0, 2100), 100.0),),
+        (_segment(_shifted(COLMENAR, 0, -1500), 100.0),),
         deleted=True,
     ),
     # Cmno que cruza de Colmenar a Chinchón: se recorta; lo de fuera no pasa a Chinchón.
@@ -228,9 +228,7 @@ def _dbf(records: tuple[Record, ...], extra_records: int) -> bytes:
     record_length = 1 + sum(length for _, _, length, _ in FIELDS)
     header_length = 32 + 32 * len(FIELDS) + 1
     rows = list(records) + [records[-1]] * extra_records
-    header = struct.pack(
-        "<BBBBIHH20x", 3, 125, 12, 5, len(rows), header_length, record_length
-    )
+    header = struct.pack("<BBBBIHH20x", 3, 125, 12, 5, len(rows), header_length, record_length)
     header = header[:29] + b"\x02" + header[30:]  # LDID 0x02: página de códigos 850
     descriptors = b""
     for name, kind, length, decimals in FIELDS:
