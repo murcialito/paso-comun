@@ -1,13 +1,133 @@
 {
  "atribucion": [
   "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde.",
+  "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos.",
   "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta.",
-  "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional"
+  "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional",
+  "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+  "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+  "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es",
+  "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es",
+  "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es",
+  "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
  ],
  "aviso": "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.",
  "capa": "discrepancias",
+ "convergencia": {
+  "criterio": "discrepancia_trazados v1",
+  "fuentes": [
+   {
+    "atribucion": [
+     "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde."
+    ],
+    "fecha_consulta": "2026-11-27",
+    "fuente": "via_pecuaria_oficial"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional"
+    ],
+    "fecha_consulta": "2026-11-27",
+    "fuente": "ign_red_transporte"
+   },
+   {
+    "atribucion": [
+     "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta."
+    ],
+    "fecha_consulta": "2026-11-27",
+    "fuente": "catastro_vt"
+   },
+   {
+    "atribucion": [],
+    "fecha_consulta": null,
+    "fuente": "planimetria_historica"
+   },
+   {
+    "atribucion": [],
+    "fecha_consulta": null,
+    "fuente": "mtn50_historico"
+   },
+   {
+    "atribucion": [],
+    "fecha_consulta": null,
+    "fuente": "minuta_mtn50_historica"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es"
+    ],
+    "fecha_consulta": "2026-12-02",
+    "fuente": "ortofoto:1956-1957"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+     "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
+    ],
+    "fecha_consulta": "2026-12-02",
+    "fuente": "ortofoto:1975"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+     "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
+    ],
+    "fecha_consulta": "2026-12-02",
+    "fuente": "ortofoto:1991"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es"
+    ],
+    "fecha_consulta": "2026-12-02",
+    "fuente": "ortofoto:1997-2003"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es"
+    ],
+    "fecha_consulta": "2026-12-02",
+    "fuente": "ortofoto:2006-2011"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es"
+    ],
+    "fecha_consulta": "2026-12-02",
+    "fuente": "ortofoto:2014-2020"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
+    ],
+    "fecha_consulta": "2026-12-02",
+    "fuente": "ortofoto:reciente"
+   }
+  ],
+  "metodo": "convergencia_fuentes v2",
+  "red_ign": "sin asfaltar y asfaltada (ADR 0050)",
+  "umbral_aparece": 0.5
+ },
  "criterio": "discrepancia_trazados v1",
- "fecha_descarga": "2026-11-27",
+ "estado_juridico": {
+  "disposiciones": [
+   {
+    "boletin": "BOPM",
+    "cita": "BOPM de 31-05-1913, p. 3",
+    "fecha_descarga": "2026-11-29",
+    "licencia": "Obra de dominio público (Public Domain Mark 1.0), Biblioteca Digital de Madrid",
+    "origen": "BOPM (Biblioteca Digital de Madrid)",
+    "url": "https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/media/group/1109449.do"
+   }
+  ],
+  "textos": {
+   "huella": "37a59147def2d6b7df4aa13f4e44aa148bbb5312201ca59ccf43135218c98977",
+   "url": "https://github.com/murcialito/paso-comun/issues/399#issuecomment-7288564258",
+   "validado_por_fundador": "2026-11-30"
+  },
+  "uso": "Solo datos de cita de cada disposición (tipo de acto, fecha, identificador y URL); no se reproduce su texto. «No localizado» describe lo buscado en las fuentes consultadas, no afirma una ausencia."
+ },
+ "fecha_descarga": "2026-12-02",
  "fuente": "Parcel Intel, indicios de discrepancia entre trazados",
  "fuentes": [
   {
@@ -19,7 +139,7 @@
   },
   {
    "atribucion": "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde.",
-   "fecha_descarga": "2026-11-26",
+   "fecha_descarga": "2026-11-27",
    "licencia": "CC BY 4.0 Comunidad de Madrid",
    "origen": "idem",
    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
@@ -30,11 +150,80 @@
    "licencia": "CC BY 4.0 — «Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional» (REGISTRY.md, historia #24)",
    "origen": "ign-roadlink",
    "url": "https://api-features.idee.es/collections/roadlink/items?bbox=449339.61482322315%2C4431621.856813069%2C470703.7482376015%2C4442907.023392788&bbox-crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&crs=http%3A%2F%2Fwww.opengis.net%2Fdef%2Fcrs%2FEPSG%2F0%2F25830&f=json&filter=surfacecategory%3D%27unpaved%27&limit=500"
+  },
+  {
+   "atribucion": "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+   "fecha_descarga": "2026-12-02",
+   "licencia": "CC BY 4.0",
+   "origen": "pnoa-historico",
+   "periodo": "1956-1957",
+   "url": "https://www.ign.es/wms/pnoa-historico"
+  },
+  {
+   "atribucion": "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es",
+   "fecha_descarga": "2026-12-02",
+   "licencia": "CC BY 4.0",
+   "origen": "pnoa-historico",
+   "periodo": "2023",
+   "url": "https://www.ign.es/wms/pnoa-historico"
   }
  ],
+ "imagenes_comparacion": {
+  "alojadas_en_el_sitio": false,
+  "atribucion": [
+   "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+   "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
+  ],
+  "aviso": "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; no prueban nada.",
+  "criterio": "Una ventana por tramo: la de mayor longitud del tramo dentro de ella entre las que lo contienen y tienen las dos épocas; si ninguna las tiene, la de mayor longitud con las que haya. En empate, la primera del manifiesto. Un tramo que no cae en ninguna ventana sale sin imagen.",
+  "franjas": [
+   "1956-1957",
+   "reciente"
+  ],
+  "periodos": [
+   "1956-1957",
+   "2023"
+  ],
+  "politica": "imagenes_comparacion v2",
+  "seleccion": "ventana_antes_ahora v2",
+  "servidores": [
+   "https://www.ign.es/wms/pnoa-historico"
+  ]
+ },
  "licencia": "CC BY 4.0",
  "municipio": "28043",
  "redistribucion": "publicable",
+ "tramos": {
+  "formato": "indicios_por_tramo@1",
+  "fuente_eje": "Elemento completo de la capa de vías pecuarias de la IDEM (Comunidad de Madrid), el de las fuentes de la evidencia",
+  "id_publico": "tramo_publico@1",
+  "ids_anteriores": 21,
+  "indicios_con_tramos": 21,
+  "indicios_sin_tramos": {
+   "sin_eje_anejo": 5,
+   "sin_eje_no_ordenable": 4,
+   "sin_eje_via_no_pecuaria": 2
+  },
+  "metodo": "tramos_indicio@1",
+  "metodo_eje": "eje_franja_voronoi@1",
+  "muy_cortos": 44,
+  "regla_ids_anteriores": "ids públicos del indicio con ADR 0044 §3; los trozos nunca tuvieron id público",
+  "tramos": 121,
+  "umbrales": {
+   "distancia_eje_minima_m": 10.0,
+   "espolon_minimo_m": 10.0,
+   "factor_distancia_eje": 1.0,
+   "factor_espolon": 2.0,
+   "hueco_fusion_m": 25.0,
+   "hueco_max_partes_m": 250.0,
+   "longitud_minima_m": 50.0,
+   "nota": "valores iniciales no validados",
+   "paso_densificado_m": 2.0,
+   "paso_trozo_m": 1.0,
+   "salto_max_m": 5.0,
+   "simplificacion_m": 0.5
+  }
+ },
  "transformacion": {
   "crs_destino": "EPSG:4326",
   "crs_origen": "EPSG:25830",
