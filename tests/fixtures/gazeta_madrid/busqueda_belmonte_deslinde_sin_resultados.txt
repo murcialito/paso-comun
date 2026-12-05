@@ -1,0 +1,11 @@
+Extracto reducido de una respuesta real del buscador de la colección histórica del BOE (Gazeta de Madrid, 1661-1959).
+Ver busqueda_belmonte_deslinde_sin_resultados.procedencia.json.
+
+Petición (texto completo, frase exacta del municipio AND término):
+  https://www.boe.es/buscar/gazeta.php?lang=es&campo[4]=DOC&dato[4]=%22Belmonte+de+Tajo%22&operador[4]=and&campo[5]=DOC&dato[5]=deslinde&accion=Buscar&page_hits=50
+
+Mensaje del buscador:
+  No se han encontrado documentos que satisfagan sus criterios de búsqueda
+
+Nota: la búsqueda de texto es aproximada (texto extraído automáticamente, según la ayuda del buscador).
+Este resultado vacío es «sin resultados en el buscador», no «no hay» documentos.

@@ -1,0 +1,12 @@
+{
+  "fuente": "PARES (Portal de Archivos Españoles), Ministerio de Cultura",
+  "url": "https://pares.cultura.gob.es/preguntas-frecuentes.html",
+  "fecha_descarga": "2026-12-05",
+  "licencia": "Condiciones del Ministerio de Cultura (aviso legal de PARES); sin licencia abierta tipo CC. Solo se cita: archivo, signatura y URL.",
+  "condiciones": "Aviso legal de PARES (https://pares.cultura.gob.es/comunes/aviso-legal.html, leído el 2026-12-05): reutilización autorizada conforme a los arts. 7 y 8 del Real Decreto 1495/2011 con la cita «Origen de los datos: Ministerio de Cultura»; para contenidos de terceros, solo uso privado salvo aviso específico o autorización expresa. Ficha: «La información descriptiva y las imágenes de documentos en dominio público conservados en Archivos Estatales y accesibles a través de PARES pueden reproducirse y utilizarse sin permiso previo. Su utilización deberá incluir la mención al Ministerio de Cultura, así como la cita de la fuente (archivo, signatura, URL de PARES, etc.).»",
+  "descripcion": "Extracto literal en texto plano de las preguntas 7 (marca de agua) y 9 (publicar o exponer reproducciones) de las preguntas frecuentes de PARES.",
+  "sha256": "cb1572ca39312b8cfe0d3778a476befe71ec45c8f1bd6f2e9fc6312169284269",
+  "bytes": 3354,
+  "agente_usuario": "paso-comun-verificacion/0.1 (proyecto abierto sin animo de lucro)",
+  "historia": "#590"
+}

@@ -7,12 +7,17 @@
 import {
   avisable,
   construirAviso,
+  construirAvisoUso,
+  decadasDeUso,
   interpretarRespuesta,
+  interpretarRespuestaUso,
   mesesDeVisita,
   prepararFoto,
   puntoAdmitido,
   redondearPunto,
   validarFormulario,
+  validarFormularioUso,
+  CONTRATO_USO_VISOR,
   CONTRATO_VISOR,
   TOLERANCIA_PUNTO_M,
 } from "./avisos.js";
@@ -25,7 +30,7 @@ import { crearMedidor } from "./medicion.js";
 import { crearGpx, crearGpxVia, procedenciaUtil } from "./gpx.js";
 import { crearRecorrido } from "./recorrer.js";
 import { crearAvisoRecorrer } from "./recorrer-aviso.js";
-import { crearFormularioAviso } from "./vista-avisos.js";
+import { crearFormularioAviso, crearFormularioUso } from "./vista-avisos.js";
 import { crearVista } from "./vista.js";
 
 async function cargarJson(ruta) {
@@ -81,6 +86,7 @@ const fechaDeHoy = () => new Date().toISOString().split("T")[0];
 const vista = crearVista(document, {
   ...CONFIG.textos,
   enviarAviso: CONFIG.avisos.textos.boton,
+  contarPasaba: CONFIG.avisos.uso.textos.enlace,
   gpxBoton: CONFIG.gpx.textos.boton,
   gpxBotonVia: CONFIG.gpx.textos.botonVia,
   gpxAviso: CONFIG.gpx.textos.aviso,
@@ -151,6 +157,7 @@ vista.conectar({
   },
   alElegirTramo: (id) => controlador.elegirTramo(id),
   alAvisar: () => avisos?.abrir(),
+  alContarUso: () => avisos?.abrirUso(),
   alDescargarGpx: () => controlador.descargarGpx(),
   alDescargarGpxVia: () => controlador.descargarGpxVia(),
   alVerViaEntera: () => {
@@ -298,6 +305,11 @@ function montarAvisos() {
   let enviando = false;
   let verificacion = null; // {api, widget, pendiente}
   let script = null; // promesa de la carga de Turnstile
+  // Historia #499: aviso de uso «aquí se pasaba». Comparte con el aviso de #369 el destino, la
+  // verificación y la recodificación de la foto; `activo` es el formulario abierto.
+  const textosUso = cfg.uso.textos;
+  let fotosUso = {}; // {antes, ahora}: [{bytes, enlace}] ya preparadas
+  let activo = null;
 
   const formulario = crearFormularioAviso(document, textos, {
     alElegirFotos: elegirFotos,
@@ -339,10 +351,10 @@ function montarAvisos() {
   }
 
   async function prepararVerificacion() {
-    const contenedor = formulario.contenedorVerificacion();
+    const contenedor = activo?.contenedorVerificacion() ?? null;
     if (contenedor === null) return;
     const api = await cargarTurnstile();
-    if (formulario.contenedorVerificacion() !== contenedor) return; // se cerró mientras cargaba
+    if (activo?.contenedorVerificacion() !== contenedor) return; // se cerró mientras cargaba
     const estado = { api, widget: null, pendiente: null };
     const terminar = (token, fallo) => {
       const pendiente = estado.pendiente;
@@ -533,10 +545,13 @@ function montarAvisos() {
     destino = null;
     mapa.cancelarPunto();
     soltarFotos();
+    soltarFotosUso();
     punto = null;
     mapa.ponerMarcaPunto(null);
     quitarVerificacion();
     formulario.cerrar();
+    formularioUso.cerrar();
+    activo = null;
   }
 
   function volver() {
@@ -549,6 +564,7 @@ function montarAvisos() {
     if (elegido === null) return;
     descartar();
     destino = elegido;
+    activo = formulario;
     formulario.mostrar({
       meses: mesesDeVisita(new Date(), cfg.meses),
       plantillas: cfg.plantillas,
@@ -562,13 +578,170 @@ function montarAvisos() {
     });
   }
 
+  // --- aviso de uso (historia #499) ---
+  function soltarFotosUso() {
+    for (const foto of Object.values(fotosUso)) URL.revokeObjectURL(foto.enlace);
+    fotosUso = {};
+  }
+
+  async function elegirFotoUso(rol, original) {
+    const abierto = destino;
+    formularioUso.ponerEstadoFoto(textosUso.preparandoFoto);
+    const preparada = await prepararFoto(original, entornoFoto);
+    if (destino !== abierto || activo !== formularioUso) return; // el formulario se cerró
+    formularioUso.ponerEstadoFoto("");
+    if (!preparada.ok) {
+      formularioUso.mostrarErrores([{ campo: "fotos", texto: textosUso.fotoNoPreparada }]);
+      return;
+    }
+    if (fotosUso[rol]) URL.revokeObjectURL(fotosUso[rol].enlace);
+    const enlace = URL.createObjectURL(new Blob([preparada.bytes], { type: "image/jpeg" }));
+    fotosUso = { ...fotosUso, [rol]: { bytes: preparada.bytes, enlace } };
+    formularioUso.ponerFoto(rol, enlace);
+  }
+
+  function quitarFotoUso(rol) {
+    const foto = fotosUso[rol];
+    if (!foto) return;
+    URL.revokeObjectURL(foto.enlace);
+    const { [rol]: _quitada, ...resto } = fotosUso;
+    fotosUso = resto;
+    formularioUso.ponerFoto(rol, null);
+  }
+
+  // Las fotos van en el orden del contrato (antes, ahora): el rol de cada parte `foto`.
+  const rolesConFoto = () => CONTRATO_USO_VISOR.roles_foto.filter((rol) => fotosUso[rol]);
+
+  async function enviarUso(valores) {
+    if (destino === null || enviando || activo !== formularioUso) return;
+    const ahora = new Date();
+    const resultado = validarFormularioUso({ ...valores, fotos: rolesConFoto() }, textosUso, ahora);
+    if (!resultado.ok) {
+      formularioUso.mostrarErrores(resultado.errores);
+      return;
+    }
+    formularioUso.mostrarErrores([]);
+    formularioUso.mostrarEnviando();
+    enviando = true;
+    const abierto = destino;
+    const control = new AbortController();
+    const reloj = setTimeout(() => control.abort(), ESPERA_MS);
+    let respuesta = { ok: false, motivo: "no_disponible" };
+    try {
+      const token = await Promise.race([
+        pedirToken(),
+        new Promise((_, rechazar) => {
+          control.signal.addEventListener("abort", () => rechazar(new Error("tiempo agotado")));
+        }),
+      ]);
+      const roles = rolesConFoto();
+      const datos = new FormData();
+      datos.append(
+        "aviso",
+        construirAvisoUso(
+          {
+            municipio: abierto.municipio,
+            capa: abierto.capa,
+            trailId: abierto.trailId,
+            decadaDesde: valores.decada_desde,
+            decadaHasta: valores.decada_hasta,
+            modo: valores.modo,
+            estadoActual: valores.estado_actual,
+            fotos: roles,
+            mayor14: valores.mayor_14,
+            consentimientoCita: valores.consentimiento_cita === true,
+            correo: valores.correo,
+            turnstile: token,
+          },
+          ahora,
+        ),
+      );
+      roles.forEach((rol, i) => {
+        datos.append("foto", new Blob([fotosUso[rol].bytes], { type: "image/jpeg" }), `foto-${i + 1}.jpg`);
+      });
+      const r = await fetch(cfg.receptor, {
+        method: "POST",
+        body: datos,
+        mode: "cors",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+        cache: "no-store",
+        signal: control.signal,
+      });
+      let cuerpo = null;
+      try {
+        cuerpo = await r.json();
+      } catch {
+        cuerpo = null;
+      }
+      respuesta = interpretarRespuestaUso(r.status, cuerpo);
+    } catch {
+      respuesta = { ok: false, motivo: "no_disponible" };
+    } finally {
+      clearTimeout(reloj);
+      enviando = false;
+      // El token es de un solo uso: el widget se reinicia tras cada intento.
+      try {
+        verificacion?.api.reset(verificacion.widget);
+      } catch {
+        verificacion = null;
+      }
+    }
+    if (destino !== abierto || activo !== formularioUso) return;
+    if (respuesta.ok) {
+      // Lo enviado se descarta; el código solo vive en la pantalla de éxito. Nada se guarda ni
+      // se pinta en el visor a partir de lo enviado.
+      soltarFotosUso();
+      quitarVerificacion();
+      formularioUso.mostrarExito(respuesta.codigo);
+    } else {
+      const textoMotivo = {
+        limite: textosUso.errorLimite,
+        verificacion: textosUso.errorVerificacion,
+        tamano: textosUso.errorTamano,
+      }[respuesta.motivo];
+      formularioUso.mostrarNoDisponible(textoMotivo ?? textosUso.noDisponible);
+    }
+  }
+
+  const formularioUso = crearFormularioUso(document, textosUso, {
+    alElegirFoto: elegirFotoUso,
+    alQuitarFoto: quitarFotoUso,
+    alEnviar: enviarUso,
+    alVolver: volver,
+    alCopiarCodigo: async (codigo) => {
+      try {
+        await navigator.clipboard.writeText(codigo);
+        vista.avisar(textosUso.codigoCopiado);
+      } catch {
+        // Sin portapapeles: el código sigue a la vista para copiarlo a mano.
+      }
+    },
+  });
+
+  function abrirUso() {
+    const elegido = controlador.abrirAviso();
+    if (elegido === null) return;
+    descartar();
+    destino = elegido;
+    activo = formularioUso;
+    formularioUso.mostrar({
+      decadas: decadasDeUso(new Date()),
+      responsable: cfg.responsable,
+      informacionCompleta: cfg.informacionCompleta,
+    });
+    prepararVerificacion().catch(() => {
+      verificacion = null;
+    });
+  }
+
   function cancelarPunto() {
-    if (destino === null || !mapa.cancelarPunto()) return false;
+    if (destino === null || activo !== formulario || !mapa.cancelarPunto()) return false;
     formulario.pidiendoPunto(false);
     return true;
   }
 
-  return { abrir, descartar, cancelarPunto };
+  return { abrir, abrirUso, descartar, cancelarPunto };
 }
 // --- fin de los avisos -------------------------------------------------------------------
 

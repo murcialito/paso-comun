@@ -334,6 +334,10 @@ class SeriesComparison:
     symmetric_difference_max_m2: float
     shapefile_area_m2: float  # geometría exterior, emparejadas y no
     inspire_area_m2: float
+    # Historia #511: INE del límite del IGN y estado del código en la tabla del ámbito. Son
+    # anotaciones del contexto, no del resultado: no cuentan en la igualdad.
+    ine_code: str | None = field(default=None, compare=False)
+    code_status: str | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
@@ -341,6 +345,10 @@ class ComparisonUnavailable:
     """CA11: sin cifras parciales; el motivo nunca lleva un valor de registro."""
 
     reason: str
+    # Historia #511: INE y estado del código en la tabla del ámbito (None si fuera de ella).
+    # No cuentan en la igualdad.
+    ine_code: str | None = field(default=None, compare=False)
+    code_status: str | None = field(default=None, compare=False)
 
 
 @dataclass(frozen=True)
