@@ -107,7 +107,9 @@ def test_ca5_los_textos_tienen_huella_y_marca_de_validacion() -> None:
     validación y un test falla hasta que el fundador dé un visto bueno nuevo."""
     _casos(5)
     validacion = _volcado()["validacion"]
-    assert validacion["aprobado_por"] == "fundador"
+    assert validacion["esquema_aprobado_por"] == "fundador"
+    # La marca no atribuye al fundador textos que no ha visto: o hay aprobador y fecha, o ninguno.
+    assert (validacion["textos_aprobados_por"] is None) == (validacion["textos_fecha"] is None)
     assert re.fullmatch(r"[0-9a-f]{64}", validacion["huella"])
 
 

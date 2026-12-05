@@ -129,8 +129,10 @@ test("H510 CA5: la huella de los textos es la de la marca de validación del fun
     VALIDACION_RESUMEN.huella,
     `los textos del resumen han cambiado: necesitan un visto bueno nuevo del fundador (huella actual ${huella})`,
   );
-  assert.equal(VALIDACION_RESUMEN.aprobado_por, "fundador");
-  assert.match(VALIDACION_RESUMEN.fecha, /^\d{4}-\d{2}-\d{2}$/);
+  assert.equal(VALIDACION_RESUMEN.esquema_aprobado_por, "fundador");
+  assert.match(VALIDACION_RESUMEN.esquema_fecha, /^\d{4}-\d{2}-\d{2}$/);
+  // Coherencia de la marca: o los textos tienen aprobador y fecha, o ninguno de los dos.
+  assert.equal(VALIDACION_RESUMEN.textos_aprobados_por === null, VALIDACION_RESUMEN.textos_fecha === null);
   // Cambiar un texto cambia la huella.
   const otro = textoCanonicoResumen().replace("Indicio a verificar", "Indicio a comprobar");
   assert.notEqual(createHash("sha256").update(otro, "utf8").digest("hex"), VALIDACION_RESUMEN.huella);

@@ -597,9 +597,10 @@ function conexionesModelo(b) {
 
 // --- Resumen en lenguaje llano (historia #510) --------------------------------------------------
 //
-// Plantillas puras: mismo paquete, mismo texto; sin LLM, sin red y sin reloj. Los textos son los
-// aprobados por el fundador el 2026-12-05 (issue #510), fijados por huella en VALIDACION_RESUMEN:
-// cambiar uno cambia la huella y un test falla hasta que haya un visto bueno nuevo. El resumen
+// Plantillas puras: mismo paquete, mismo texto; sin LLM, sin red y sin reloj. El esquema lo aprobó
+// el fundador el 2026-12-05 (issue #510); la redacción final de los fragmentos está PENDIENTE de su
+// visto bueno (ver VALIDACION_RESUMEN). Fijados por huella: cambiar uno cambia la huella y un test
+// falla hasta que haya un visto bueno nuevo. El resumen
 // nunca dice cuántas revisoras han votado ni qué han votado. Las claves de FRASES_CONDICION son las
 // de `CONDITION_ORDER` del dominio (un test las cruza).
 
@@ -640,9 +641,17 @@ export const TEXTOS_RESUMEN = Object.freeze({
 
 // Marca de validación (como LEGAL_STATUS_TEXT_VALIDATION, ADR 0088): la huella es el SHA-256 de
 // `textoCanonicoResumen()`. El módulo no la calcula (es puro y sin `crypto`); la comprueba un test.
+//
+// Alcance real de la aprobación: el fundador dijo «Si pls» (issue #510, 2026-12-05) a la propuesta
+// del refinador, es decir, al ESQUEMA (qué es el caso, qué apoya y qué falta, qué mirar) y a las
+// frases que esa propuesta trae literales. Los fragmentos derivados (Catastro/SIGPAC/ortofotos,
+// «vías posibles», etc.) no los vio tal cual: `textos_aprobados_por` es null hasta que dé un visto
+// bueno explícito sobre la lista final; entonces se rellena y se anota la fecha.
 export const VALIDACION_RESUMEN = Object.freeze({
-  aprobado_por: "fundador",
-  fecha: "2026-12-05",
+  esquema_aprobado_por: "fundador",
+  esquema_fecha: "2026-12-05",
+  textos_aprobados_por: null,
+  textos_fecha: null,
   huella: "3838c093b7428dc8442c21548a38d64d86670eb9724f0b7491288c9f37dac840",
 });
 
