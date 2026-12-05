@@ -78,7 +78,7 @@ def test_publica_la_tabla_sin_id_ni_umbral() -> None:
     published = publish_convergence(table)
     assert published.rows == table.rows
     assert published.method == "convergencia_fuentes v2"
-    assert published.criterion == "discrepancia_trazados v1"
+    assert published.criterion == "discrepancia_trazados v2"
     assert published.images_note is None
     assert table.stretch_id not in repr(published)
     assert {f.name for f in dataclasses.fields(published)} == {

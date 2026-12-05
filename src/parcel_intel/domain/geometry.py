@@ -108,6 +108,11 @@ def _segments_intersect(p1: Point, p2: Point, p3: Point, p4: Point) -> bool:
     return bool(d4 == 0 and _on_segment(p1, p4, p2))
 
 
+def segments_intersect(p1: Point, p2: Point, p3: Point, p4: Point) -> bool:
+    """¿Se tocan los segmentos cerrados `p1`-`p2` y `p3`-`p4`? (también en un extremo)."""
+    return _segments_intersect(p1, p2, p3, p4)
+
+
 def _point_segment_distance(p: Point, a: Point, b: Point) -> float:
     ax, ay = a
     bx, by = b

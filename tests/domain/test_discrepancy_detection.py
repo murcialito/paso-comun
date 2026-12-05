@@ -1,12 +1,16 @@
 import dataclasses
+from datetime import date
 from typing import get_args
 
 import pytest
 
+from parcel_intel.domain.discrepancy import Discrepancy, Measurement, SourceRef, TrailRef
+from parcel_intel.domain.discrepancy_criterion import CRITERION, PREVIOUS_CRITERION
 from parcel_intel.domain.discrepancy_detection import (
     CANONICAL_SOURCES,
     InconsistentLayersError,
     detect_municipal_discrepancies,
+    indicio_public_base_id,
     record_id,
 )
 from parcel_intel.domain.discrepancy_policy import (
@@ -16,7 +20,9 @@ from parcel_intel.domain.discrepancy_policy import (
     redact_for_publication,
 )
 from parcel_intel.domain.discrepancy_report import LayerStatus
-from parcel_intel.domain.geometry import Geometry
+from parcel_intel.domain.geometry import Geometry, MultiLineGeometry
+from parcel_intel.domain.provenance import Provenance
+from parcel_intel.domain.published_discrepancy import public_indicio_id
 from parcel_intel.domain.trail import SourceKind
 from tests.trail_factories import (
     MUNICIPALITY,
@@ -26,6 +32,41 @@ from tests.trail_factories import (
     make_trail,
     strip_shape,
 )
+
+# Indicio @1 fijo (historia #542, Diseño §3): su id base se calculó con `_base_public_id` de
+# `published_discrepancy.py` tal como estaba en main antes de #542.
+KNOWN_INDICIO = Discrepancy(
+    kind="SOLAPE",
+    zone=MultiLineGeometry(lines=(((440010.0, 4430000.0), (440740.25, 4430012.5)),), srid=25830),
+    subject=TrailRef(
+        "VP-1",
+        SourceRef(
+            "via_pecuaria_oficial",
+            Provenance("SINTÉTICO", "https://example.invalid/vp", date(2026, 11, 20), "SINT"),
+            None,
+        ),
+    ),
+    counterpart_source=SourceRef(
+        "ign_red_transporte",
+        Provenance("SINTÉTICO", "https://example.invalid/ign", date(2026, 11, 20), "SINT"),
+        None,
+    ),
+    counterpart_trails=(),
+    confidence=0.5,
+    evidence=(Measurement("longitud_no_coincidente_m", 730.25, "m"),),
+    criterion=PREVIOUS_CRITERION,
+)
+KNOWN_INDICIO_ID = "eeaa9ac3e1ec2182"
+
+
+def test_id_base_del_indicio_con_los_mismos_bytes_que_antes_de_542() -> None:
+    """`indicio_public_base_id` (antes `_base_public_id` de `published_discrepancy`) da los
+    mismos bytes para un id conocido, y `public_indicio_id` la llama."""
+    assert indicio_public_base_id(KNOWN_INDICIO) == KNOWN_INDICIO_ID
+    assert public_indicio_id(KNOWN_INDICIO) == KNOWN_INDICIO_ID
+    # El criterio entra en el hash: el mismo indicio con @2 tiene otro id.
+    current = dataclasses.replace(KNOWN_INDICIO, criterion=CRITERION)
+    assert indicio_public_base_id(current) != KNOWN_INDICIO_ID
 
 
 def test_matriz_de_ausencias_exacta_y_sin_pares_simetricos() -> None:

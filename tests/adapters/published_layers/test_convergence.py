@@ -41,7 +41,7 @@ def test_documento_con_su_lista_blanca() -> None:
     assert document["imagenes"] is None
     assert (document["metodo"], document["criterio"]) == (
         "convergencia_fuentes v2",
-        "discrepancia_trazados v1",
+        "discrepancia_trazados v2",
     )
     rows = document["filas"]
     assert isinstance(rows, list)

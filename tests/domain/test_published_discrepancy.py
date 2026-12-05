@@ -89,7 +89,7 @@ def _record(
 def _report(*records: DiscrepancyRecord, **changes: object) -> MunicipalDiscrepancyReport:
     report = MunicipalDiscrepancyReport(
         municipality_code="28043",
-        criterion_id="discrepancia_trazados@1",
+        criterion_id="discrepancia_trazados@2",
         layers=(),
         records=records,
         redacted=True,
@@ -185,7 +185,7 @@ def test_publica_la_ficha_y_la_zona_y_cuenta_el_lado_a_redactado() -> None:
     assert items[0].zone == LINE
     assert items[0].provenance == publishable.discrepancy.subject.source.provenance
     assert build.publication.municipality_name == "Colmenar de Oreja"
-    assert build.publication.criterion_id == "discrepancia_trazados@1"
+    assert build.publication.criterion_id == "discrepancia_trazados@2"
     assert build.publication.content.name == "discrepancias/28043"
 
 
@@ -403,7 +403,7 @@ def _mismatches() -> list[tuple[str, MunicipalDiscrepancyReport]]:
     renamed = dataclasses.replace(internal.records[2], record_id="f" * 16)
     return [
         ("municipio", dataclasses.replace(internal, municipality_code="28045")),
-        ("criterio", dataclasses.replace(internal, criterion_id="discrepancia_trazados@2")),
+        ("criterio", dataclasses.replace(internal, criterion_id="discrepancia_trazados@1")),
         ("otra secuencia", _replace_record(internal, 2, renamed)),
         ("menos registros", dataclasses.replace(internal, records=internal.records[:2])),
         ("otra zona", _replace_record(internal, 0, moved)),
