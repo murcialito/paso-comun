@@ -125,11 +125,7 @@ def test_ca2_tramo_que_cruza_el_limite_se_reparte_sin_perder_longitud(prepared: 
             assert piece.geometry.srid == 25830
             polygon = Polygon(_boundary(ine).geometry.rings[0]).buffer(1e-6)
             assert all(polygon.covers(LineString(line)) for line in piece.geometry.lines)
-    multi = next(
-        p
-        for p in _layer(batch, "28052").segments
-        if p.source.segment_id == 281700231594
-    )
+    multi = next(p for p in _layer(batch, "28052").segments if p.source.segment_id == 281700231594)
     assert len(multi.geometry.lines) == 3
 
 
@@ -140,9 +136,7 @@ def test_ca3_municipio_sin_tramos_produce_fichero_valido_con_cero_elementos(
     fichero válido con cero elementos, no un error."""
     vacio = VACIO_FIXTURE.read_bytes()
     use_case = BuildMunicipalRoadLayersUseCase(
-        boundaries=IgnAdministrativeUnitsAdapter(
-            AMBITO_HITO_BBOX_ETRS89, http_get=FakeIgnHttp()
-        ),
+        boundaries=IgnAdministrativeUnitsAdapter(AMBITO_HITO_BBOX_ETRS89, http_get=FakeIgnHttp()),
         roads=RoadNetworkAdapter(http_get=lambda url, params: vacio, today=lambda: D1),
         clipper=ShapelyLineClipper(),
     )
@@ -192,7 +186,9 @@ def test_ca4_elementos_con_procedencia_y_capa_con_atribucion_y_aviso(
             assert isinstance(props["fictitious"], bool)
             procedencia = props["procedencia"]
             assert procedencia["fuente"] == "ign-roadlink"
-            assert procedencia["url"].startswith("https://api-features.idee.es/collections/roadlink")
+            assert procedencia["url"].startswith(
+                "https://api-features.idee.es/collections/roadlink"
+            )
             assert "bbox=" in procedencia["url"]
             assert procedencia["fecha_descarga"] == D1.isoformat()
             assert "CC BY 4.0" in procedencia["licencia"]
@@ -217,9 +213,7 @@ def test_ca5_se_conserva_el_indicador_fictitious(prepared: Prepared, tmp_path: P
     assert sum(f["properties"]["fictitious"] is True for f in villaconejos) == 9
 
 
-def test_ca6_sin_red_el_fichero_es_identico_byte_a_byte(
-    prepared: Prepared, tmp_path: Path
-) -> None:
+def test_ca6_sin_red_el_fichero_es_identico_byte_a_byte(prepared: Prepared, tmp_path: Path) -> None:
     """Dada la caché local de las respuestas crudas, cuando se regenera la capa sin red,
     entonces el fichero resultante es idéntico byte a byte."""
     cache_dir, first = prepared

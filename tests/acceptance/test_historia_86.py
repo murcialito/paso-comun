@@ -127,9 +127,7 @@ def test_ca2_procedencia_publicable_epsg4326_sin_titularidad(
                 assert LAT_MIN <= lat <= LAT_MAX
 
 
-def test_ca3_selector_alimentado_por_el_indice_estatico(
-    real_derived: Path, tmp_path: Path
-) -> None:
+def test_ca3_selector_alimentado_por_el_indice_estatico(real_derived: Path, tmp_path: Path) -> None:
     """Dado el visor de #85, cuando se abre el selector de municipio, entonces aparecen los 7
     municipios del ámbito (nombre y código INE) y al elegir cada uno se cargan sus capas; el
     selector se alimenta de un índice estático (p. ej. `site/datos/indice.json`) generado por

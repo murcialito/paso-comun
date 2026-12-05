@@ -202,6 +202,15 @@ def parse_reviews(text: str, municipality_code: str) -> tuple[CandidateReview, .
     return _parse_document(text, municipality_code, "heredada", None)
 
 
+# Piezas que reutiliza `adapters/curated_strips` (historia #534): el mismo lector estricto y
+# el mismo `revisoras.json`, sin repetir código ni dejar que diverjan.
+InvalidReviewFile = _Invalid
+object_of = _object
+check_keys = _check_keys
+optional_text = _optional_text
+load_json = _load
+
+
 def _read(path: Path) -> str:
     try:
         return path.read_bytes().decode("utf-8")

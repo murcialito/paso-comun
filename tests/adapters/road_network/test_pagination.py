@@ -78,9 +78,7 @@ def test_con_cache_cada_pagina_se_guarda_y_sin_red_da_lo_mismo(tmp_path: Path) -
 
 
 def test_sin_red_y_sin_cache_propaga_el_fallo_de_cache(tmp_path: Path) -> None:
-    fetcher = CachedRawFetcher(
-        lambda u, p: b"", tmp_path, lambda: date(2026, 11, 26), offline=True
-    )
+    fetcher = CachedRawFetcher(lambda u, p: b"", tmp_path, lambda: date(2026, 11, 26), offline=True)
     adapter = RoadNetworkAdapter(fetcher=fetcher)
 
     with pytest.raises(RawCacheMissError):

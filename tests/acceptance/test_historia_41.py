@@ -138,9 +138,7 @@ def test_ca5_procedencia_huerfana_falla(tmp_path: Path) -> None:
     """Dado un `site/` que contiene un `.procedencia.json` sin su fichero de datos,
     cuando se ejecuta el script, entonces falla con código ≠ 0."""
     site, out = _site(tmp_path)
-    (site / "capa.geojson.procedencia.json").write_text(
-        json.dumps(VALID), encoding="utf-8"
-    )
+    (site / "capa.geojson.procedencia.json").write_text(json.dumps(VALID), encoding="utf-8")
     result = _run(site, out)
     assert result.returncode != 0
     assert not out.exists()

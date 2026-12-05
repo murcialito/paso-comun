@@ -1661,6 +1661,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | arquitecto.
 - **Lección**: el lector de una capa derivada que hoy rechaza huecos (porque su escritor nunca los escribe) es un punto que hay que tocar cuando la capa empiece a conservarlos (#494): anótalo en el ADR para que esa historia lo encuentre.
   - **Aplica a**: implementación | arquitecto.
+## [2026-12-02] Historia #459 — Indicios publicados por tramos sobre el eje de la vía
+
+- **Lección**: un id público nunca se deriva de un id interno que contiene el `record_id` (el `ti-…` de #458 es un sha256 de una cadena con él, igual de invertible por fuerza bruta que el `record_id`, ADR 0044 §3). El id público de tramo se calcula solo con datos ya públicos (id público del indicio, vía y km) y la última barrera del sink busca `ti-[0-9a-f]{16}` en el texto final.
+  - **Aplica a**: implementación | arquitecto | revisor.
+- **Lección**: cuando un comando de publicación gana una entrada obligatoria nueva (aquí, el fichero de tramos), los tests de las historias que lo llaman (#94, #316, #399, #456, #85…) dejan de pasar a la vez. Un doble común y **declarado sintético** en `tests/convergence_support.py` (`no_axis_stretch_file`, `FakeStretchSource`: cada indicio sin eje, así se publica como antes) los arregla sin tocar sus aserciones, y las listas blancas se amplían solo con las claves nuevas.
+  - **Aplica a**: implementación.
+- **Lección**: una historia talla L que toca muchos tests ajenos puede agotar el turno del agente dos veces seguidas. Haz commit y push en cuanto los tests de aceptación pasen, aunque falten ADR, lecciones y documentación; el siguiente intento solo tiene que completar lo que queda.
+  - **Aplica a**: implementación.
 ## [2026-12-02] Historia #284 — Borrador de la solicitud al Fondo Documental de Vías Pecuarias
 
 - **Lección**: una historia que pide «seguir el patrón del fichero que dejó #276 en `docs/`» no encuentra ese fichero en el repo (ni en commits ni en ramas). Antes de copiar un modelo que no existe, se busca en el repo y en los comentarios de la issue, y se toma el borrador que la propia historia cita (aquí, el de #280); se anota en la PR.
@@ -1668,6 +1676,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: las docstrings de los tests de aceptación copian el criterio literal y pasan de 100 columnas. Se resuelve con `# ruff: noqa: E501` a nivel de fichero y un comentario que lo justifica; partir la docstring alteraría el texto copiado.
   - **Aplica a**: implementación (tests de documentación con criterios largos).
 
+## [2026-12-02] Historia #426 — Almacén de avisos en R2 por la API S3
+
+- **Lección**: la página de AWS con los ejemplos de SigV4 se genera con JavaScript y no la leen ni `curl` ni `WebFetch`. Antes de planificar «copia los valores de la página primaria», comprobar que se puede leer; si no, se usan los vectores conocidos (claves `AKIAIOSFODNN7EXAMPLE`, 2013-05-24, `us-east-1`), se comprueba que la implementación los reproduce y se deja en el ADR, en «No verificado», que falta cotejarlos con la página.
+  - **Aplica a**: refinador | arquitecto | implementación.
+- **Lección**: en SigV4 para S3 la ruta canónica se codifica **una sola vez** (`test$file.text` → `test%24file.text`) y la consulta se ordena tras codificar; una consulta sin valor (`?lifecycle`) firma `lifecycle=`.
+  - **Aplica a**: implementación.
+- **Lección**: en un adapter sobre `requests`, para que ningún mensaje filtre credenciales hay que capturar `RequestException` y lanzar con `raise … from None` (su texto puede traer la URL o cabeceras), y no incluir nunca el cuerpo de la respuesta; un test con valores conocidos lo comprueba.
+  - **Aplica a**: implementación | revisor.
 ## [2026-12-02] Backoffice — puesta en marcha en Cloudflare (runbook #417)
 
 - **Lección**: un secreto pegado en el prompt interactivo de `wrangler secret put` puede llevar un salto de línea o un espacio de más. El Worker valida sin recortar (`ACCESS_EQUIPO` contra `^[a-z0-9-]{1,63}$`), así que falla cerrado con un `403` que no dice por qué. Los secretos se suben siempre con `printf '%s' … | npx wrangler@<versión> secret put <NOMBRE>`, y los runbooks lo escriben así.
@@ -1676,3 +1692,75 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: runbook | refinador (historias con pasos manuales en paneles de terceros).
 - **Lección**: un Worker que falla cerrado y no registra nada necesita un diagnóstico local que repita su verificación sin enviar el token: `infra/revision-worker/herramientas/diagnostico-token.mjs`. El AUD y el nombre del equipo se sacan de la redirección de Access (`location`, parámetro `kid`), sin copiarlos a mano.
   - **Aplica a**: implementación | fundador.
+
+## [2026-12-02] Historia #534 — Revisión humana de los indicios de franja
+
+- **Lección**: al extraer una tabla común de una entidad con tests que fijan sus errores (aquí `ReviewerRoster` lanza `InvalidCandidateReviewError`), no muevas la entidad: mueve solo la lógica y recibe lo que necesita por un `Protocol` (`double_required()`). Así los tests antiguos pasan sin tocar sus aserciones y el módulo nuevo no depende del error del viejo. El envoltorio antepone el id al motivo (`ReviewResolutionError`) y los mensajes salen idénticos byte a byte.
+  - **Aplica a**: implementación | arquitecto (diseños que dicen «se mueve X»).
+- **Lección**: en un test que parchea el texto de un JSON escrito con `json.dumps`, las tildes salen como `é`: un `str.replace("sintética", …)` no encuentra nada y el test pasa por la razón equivocada. Sustituye texto ASCII (una URL, un código) o carga el JSON, cámbialo y vuelve a serializarlo.
+  - **Aplica a**: implementación.
+## [2026-12-02] Historia #523 — Estado jurídico de cada vía en `vias.json`
+
+- **Lección**: `site/datos/vias.json` del repo se generó con la cadena de las fixtures y fecha de descarga **2026-12-01**, no con la `RETRIEVED` (2026-11-26) de `test_historia_404`. Para regenerarlo sin cambiar nada más, se fija `test_historia_404.RETRIEVED = date(2026, 12, 1)` antes de construir `Ambito` en un directorio temporal bajo `data/`, y se comprueba que el fichero nuevo sin la clave nueva es igual al anterior antes de copiarlo.
+  - **Aplica a**: implementación (regenerar ficheros publicados con las fixtures).
+- **Lección**: la capa publicada `vias_pecuarias/<ine>.geojson` no lleva `codigo_via` en las propiedades: el `id` de la feature es el id de pieza. Para tocar en un test lo publicado de un tramo concreto, se calcula el id con `livestock_trail_piece_ids(layer.trails)`.
+  - **Aplica a**: implementación.
+- **Lección**: al añadir a una vía un bloque que repite su nombre (aquí `estado_juridico.via`), la barrera de dominio de ese bloque salta antes que la comprobación global `FORBIDDEN_RE` del sink ante un nombre con un término vetado; los tests que esperaban el mensaje global deben aceptar los dos (los dos impiden escribir), no relajar ninguna barrera.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: para que la lista blanca de un bloque de procedencia sea una comprobación real (y se pueda probar con `monkeypatch`), el bloque se construye con `**serializador(...)` y se compara con las claves cerradas; si se copian clave a clave, una clave de más desaparece en silencio y el test de «clave fuera de la lista» no puede fallar.
+  - **Aplica a**: implementación.
+- **Lección**: dos historias que añaden un dato por vía a `vias.json` a la vez (#522 y #523) chocan también en el comportamiento, no solo en el texto: el CA2 de #522 metía un `DS_TIPO` desconocido en Colmenar (que tiene `estado_juridico.json`) y esperaba publicar. Al fusionar `main` hay que pasar los tests de aceptación de la otra historia; la regla común que encaja con las tres (#469, #522, #523) es «un tipo desconocido solo falla donde hay dato curado que asociar».
+  - **Aplica a**: implementación | arquitecto (historias hermanas con la misma `Toca:`).
+
+## [2026-12-02] Tubería — sin cuota de Claude no es un fallo del agente
+
+- **Lección**: el paso de fallo de Desarrollar trataba cualquier final malo como fallo del agente: contaba el intento, subía `talla:s` a `talla:m` y, al tercero, mandaba la historia al fundador. Sin cuota de Claude, el cron horario quemaba un intento por hora y ensuciaba la cola: tallas cambiadas sin motivo e historias en `necesita-fundador`. Antes de contar un fallo hay que mirar **por qué** terminó la ejecución (`causa_fallo_agente.py` sobre la transcripción) y separar los problemas del servicio de los del agente.
+  - **Aplica a**: workflows con agente (desarrollo; si hace falta, también corrección y refinamiento).
+- **Lección**: al clasificar la causa no se puede buscar «rate limit» o «limit» en toda la transcripción, porque el agente habla de los límites de Catastro o del IGN en su trabajo. Solo cuentan el mensaje final del CLI y patrones del último mensaje que el agente no escribiría (`usage limit reached`, `API Error: 529`).
+  - **Aplica a**: implementación de la tubería.
+
+## [2026-12-02] Historia #498 — Contrato `aviso_uso@1` en el receptor de avisos
+
+- **Lección**: `uv run pytest -m acceptance` sustituye el `-m 'not integration'` de `addopts` y arrastra los tests de integración con red, que pueden colgarse hasta agotar el tiempo de la sesión (aquí, 30 min). La suite completa (`uv run pytest`) ya ejecuta la aceptación sin red; para pasar solo la aceptación, `-m "acceptance and not integration"` o acotada a los ficheros de la historia.
+  - **Aplica a**: implementación | proceso (paso 6 del desarrollador).
+- **Lección**: para añadir un segundo contrato a un Worker sin romper el primero, se despacha por el valor de `contrato` tras leer el JSON y se guarda bajo subprefijos (`uso/`) de los prefijos que ya tienen ciclo de vida: no hay reglas, variables ni plazos nuevos. Para probar que el contrato antiguo no cambia, se graban las operaciones de R2 (método y clave, en orden) con el manejador **anterior** y se comparan con una lista fija.
+  - **Aplica a**: implementación | arquitecto (receptores con varios tipos de envío).
+
+## [2026-12-02] Historia #546 — Licencia de los recintos SIGPAC
+
+- **Lección**: ni `WebFetch` ni `curl` leen un PDF con fuentes comprimidas; `uv run --with pypdf python -I -c "…"` extrae el texto sin añadir dependencias al proyecto. EUR-Lex devuelve HTTP 202 vacío a `curl`: el mismo DOUE se lee en `https://www.boe.es/doue/AAAA/NNN/L…pdf`. Un resultado de búsqueda puede dar el PDF de otro reglamento (2023/1538 por 2023/138): comprobar el título antes de citar.
+  - **Aplica a**: implementación (historias de investigación de fuentes).
+- **Lección**: la sede del FEGA y la web de La Rioja no responden desde GitHub Actions (timeout y 403). Un documento leído solo en una copia de tercero no sube una licencia a `confirmado`, aunque su contenido sea favorable: se anota qué falta y se deja el borrador de consulta.
+  - **Aplica a**: refinador | implementación.
+## [2026-12-02] Historia #540 — Geometrías curadas de los casos de validación
+
+- **Lección**: una opción nueva con un valor por defecto relativo a la raíz del repo (aquí `--geometrias curated/validacion/geometrias`) hace que los tests de otras historias que ejecutan el comando lean los ficheros reales el día que alguien los aporte. Los ayudantes de test pasan la opción apuntando a un directorio inexistente de `tmp_path`.
+  - **Aplica a**: implementación (opciones con ruta por defecto dentro del repo).
+- **Lección**: `ruff format src tests` reformatea decenas de ficheros ajenos a la historia; formatea solo los ficheros que tocas (`uv run ruff format <ficheros>`) y revisa `git status` antes del commit.
+  - **Aplica a**: implementación.
+## [2026-12-02] Historia #522 — Divulgación del tipo de vía en `vias.json`
+
+- **Lección**: `site/datos/vias.json` del repo lleva fecha de descarga 2026-12-01, y la cadena de las fixtures de #404 (`Ambito`) usa `RETRIEVED = 2026-11-26`. Si se regenera el fichero con la cadena tal cual, cambian las 79 fechas de los trozos y la procedencia, y no se puede afirmar «lo demás no cambia». Se regenera fijando `test_historia_404.RETRIEVED` a la fecha del fichero commiteado antes de construir `Ambito`. Después se comprueba que, quitando la clave nueva, `dump_compact`/`dump_provenance` dan los mismos bytes que en `main`. Las huellas sha256 de esos bytes quedan en el test de compatibilidad.
+  - **Aplica a**: implementación (regenerar ficheros publicados con una clave aditiva).
+- **Lección**: un `tipo` vacío no llega a `publicar-vias` de extremo a extremo, porque el lector de la capa publicada (#84) lo rechaza antes. El caso «tipo ausente» se prueba sobre la función de dominio. El de extremo a extremo usa un tipo desconocido y otro en minúsculas (`vereda`), que además demuestra que no se infiere el tipo.
+  - **Aplica a**: implementación | refinador (criterios de «tipo ausente» en datos publicados).
+
+## [2026-12-03] Historia #535 — Anchura oficial del estrechamiento con `NM_LONG` como perímetro
+
+- **Lección**: en la IDEM, `NM_LONG` es el perímetro del polígono; la anchura media de una franja es `2·NM_AREA/NM_LONG`. El `ratio` de #243 es invariante a la escala (la anchura se cancela), así que el error solo movía los umbrales de 3 m y 50 m y los valores de `anchura_*_m`.
+  - **Aplica a**: implementación | refinador (cualquier uso de `NM_LONG` como longitud).
+- **Lección**: al cambiar qué umbrales o valores produce un método, se versiona (`@2`) y el lector rechaza el anterior pidiendo regenerar; las fixtures se ajustan (perímetro 2000 m para una franja de 1000 × 10) en vez de los tests.
+  - **Aplica a**: implementación.
+
+## [2026-12-03] Historia #517 — Rescate del trabajo cuando caduca el token de la App
+
+- **Lección**: el token de `claude-code-action` (OIDC) caduca a la hora y el runner es efímero: una sesión de 94 min (casi todo en la batería completa) acabó con `HTTP 401` y la historia commiteada se perdió (#490). Una instrucción al agente («guarda pronto») no basta; hace falta una red de seguridad en el workflow: un paso `if: always()` tras el agente, con `github.token` (vale todo el job), que sube las ramas `claude/historia-<n>-*` y abre una PR en borrador. Limitaciones: lo empujado con `github.token` no dispara CI, y no puede empujar cambios en `.github/workflows/`.
+  - **Aplica a**: implementación de la tubería | desarrollador (tests acotados en el runner, terminar al primer 401).
+- **Lección**: los scripts de shell se prueban sin red con un remoto bare temporal (`REMOTE_URL`) y un `gh` simulado en el `PATH`; el entorno puede tener `safe.bareRepository=explicit`, así que sobre el bare se usa `--git-dir`. El token nunca se pasa por la config del repo ni se imprime: se filtra de cada mensaje.
+  - **Aplica a**: implementación (scripts de `.github/scripts/`).
+## [2026-12-05] Historia #564 — API de indicios del backoffice por colección
+
+- **Lección**: para añadir una segunda colección a una API ya probada, parametriza las reglas puras por un objeto de colección (prefijo de R2, regex del id, índice, nombres de campos, esquemas) y deja las rutas antiguas llamando con la colección antigua: los tests de la API anterior pasan sin tocar una aserción y demuestran que no cambió. Los prefijos de R2 deben terminar en `/` al listar (`decisiones/` no casa con `decisiones-indicios/`).
+  - **Aplica a**: implementación | arquitecto (nuevas colecciones revisables).
+- **Lección**: el reporter TAP de `node --test` escapa el `#` de los nombres de caso, y el lanzador de pytest compara por nombre: no pongas `#` en el nombre de un caso.
+  - **Aplica a**: implementación (tests de Node).

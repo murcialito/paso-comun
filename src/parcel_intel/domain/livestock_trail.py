@@ -44,7 +44,8 @@ class LivestockTrail:
     descansadero), con la geometría de la franja/polígono ya cartografiada
     por IDEM (Comunidad de Madrid) — a diferencia de un curso de agua
     (historia 0012, línea de eje), esta fuente SÍ modela la anchura como
-    área real, no como un valor escalar: `area_m2 / length_m` da una
+    área real, no como un valor escalar: `2 · area_m2 / length_m` (length_m es el
+    PERÍMETRO, `NM_LONG`) da una
     anchura media aproximada, pero NO es la anchura legal citada por la
     Ley 8/1998 de Vías Pecuarias (confirmado real: sistemáticamente menor
     que los mínimos legales — ver REGISTRY.md). No existe ningún campo de
@@ -59,7 +60,7 @@ class LivestockTrail:
     municipality_code: str
     municipality_name: str
     trail_code: str
-    length_m: float
+    length_m: float  # NM_LONG: perímetro del polígono, no la longitud de la vía
     area_m2: float
     geometry: Geometry
     provenance: Provenance

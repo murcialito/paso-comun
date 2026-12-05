@@ -104,14 +104,15 @@ def test_ca4_vias_pecuarias_poligono_sin_anchura_legal() -> None:
     """CA4. Dado el polígono de la capa #36 (`IDEM_MA_VIAS_PECUARIAS`), cuando se comprueba,
     entonces el registro confirma que trae el **polígono** de la franja (ya confirmado: hallazgo
     3 de REGISTRY.md) y que **no hay campo de anchura legal**; la anchura oficial para la pista
-    2 sale de `NM_AREA / NM_LONG` o de una tabla por tipo, y se documenta cuál es viable."""
+    2 sale de `2·NM_AREA / NM_LONG` o de una tabla por tipo, y se documenta cuál es viable."""
     fixture_tramos = "tests/fixtures/livestock_trails/"
     fixture_tramos += "wfs_cql_colmenar_municipio_completo_15_tramos.xml"
     gml = (RAIZ / fixture_tramos).read_text(encoding="utf-8")
     assert "gml:Polygon" in gml or "gml:MultiSurface" in gml
     assert "LineString" not in gml
     assert "No hay campo de anchura legal" in SECCION
-    assert "NM_AREA / NM_LONG" in SECCION
+    assert "2·NM_AREA / NM_LONG" in SECCION
+    assert "perímetro" in SECCION
     # Tabla por tipo: topes legales de la Ley 3/1995, art. 4, y viabilidad documentada.
     assert "75 metros" in SECCION
     assert "37,5 metros" in SECCION

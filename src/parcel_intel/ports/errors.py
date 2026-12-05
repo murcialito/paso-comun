@@ -816,6 +816,18 @@ class LayerMismatchError(Exception):
         self.municipality_code = municipality_code
 
 
+class StripReviewFileError(Exception):
+    """Un fichero de revisión de indicios de franja no cumple el formato -- historia #534:
+    `curated/franjas/<ine>/revisiones/<usuario>.json` o `curated/candidatos/revisoras.json`.
+    Se rechaza entero. El detalle nombra campos, posiciones y `<señal>/<pieza>` ya
+    validados; nunca el valor rechazado."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Fichero de revisión de franjas no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
 class StripSignalUnavailableError(Exception):
     """No hay fichero interno de una señal de franja para ese municipio -- historia #467.
     Significa solo «sin fichero»; uno que existe y no vale es `StripSignalFileError`."""
@@ -896,3 +908,15 @@ class PlanningLayerInvalidError(Exception):
         super().__init__(f"capa de planeamiento: {reason}")
         self.municipality_code = municipality_code
         self.reason = reason
+
+
+class IndicioStretchFileUnreadableError(Exception):
+    """El fichero INTERNO de tramos de indicio de un municipio existe pero no se puede leer
+    o no cumple el formato de #458 -- historia #459. No equivale a «sin fichero» (`None`).
+    El mensaje no lleva la ruta de datos ni ningún valor del fichero."""
+
+    def __init__(self, municipality_code: str) -> None:
+        super().__init__(
+            f"Fichero de tramos de indicio no válido del municipio {municipality_code}"
+        )
+        self.municipality_code = municipality_code

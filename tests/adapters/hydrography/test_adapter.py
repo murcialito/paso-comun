@@ -50,9 +50,7 @@ def test_cauce_real_villaconejos_barranco_del_montero() -> None:
     )
     adapter = HydrographyAdapter(http_get=http_get)
 
-    watercourses = adapter.get_nearby_watercourses(
-        _villaconejos_rustica(), DEFAULT_MARGIN_M
-    )
+    watercourses = adapter.get_nearby_watercourses(_villaconejos_rustica(), DEFAULT_MARGIN_M)
 
     assert len(watercourses) == 1
     watercourse = watercourses[0]
