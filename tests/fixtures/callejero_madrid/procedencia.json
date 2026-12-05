@@ -1,0 +1,37 @@
+{
+  "fuente": "Callejero de la Comunidad de Madrid (Instituto de Estadística; servicio ATOM de la IDEM)",
+  "ficha": "https://datos.gob.es/catalogo/a13002908-callejero-de-la-comunidad-de-madrid1",
+  "descarga_atom": "https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/ds.cm_callejero.xml",
+  "licencia": "CC BY 4.0 Comunidad de Madrid",
+  "fecha_descarga": "2026-12-05",
+  "historia": 584,
+  "ficheros": {
+    "callejero_cm_feed.xml": {
+      "url": "https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/callejero.cm.xml",
+      "sha256": "5e066f00f4faa9248f86a5b5d93c370b7444c62c4cf9e752b1540f547da8e632",
+      "nota": "Respuesta íntegra del feed del callejero de toda la Comunidad."
+    },
+    "feed_municipio_28043.xml": {
+      "url": "https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/AppCallePaseillo_28043.xml",
+      "sha256": "f89e747db315dbafe105fcc3ac8f4b095bb58c4cb65a7b889289ebbca3165f36",
+      "nota": "Respuesta íntegra del feed por municipio (Colmenar de Oreja)."
+    },
+    "calles_ambito_caminos.csv": {
+      "url": "https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/recursos/Direcciones/Callejero_CM.zip",
+      "sha256": "a6e157d0eb8a3711ca68694fa07f5cf55a5d91748e687454841f54b3a5316d98",
+      "nota": "Derivado: de GDIE_G_CALLES (Shapefile, 48.841 viales) solo las filas de los 7 municipios del ámbito cuyo tipo de vía es Cmno, Vreda, C¤ada, Senda, Crril o Pista, o cuyo nombre contiene camino, vereda, cañada, cordel, colada, senda, carril, pista, azagador, trocha, abrevadero o descansadero. Columnas: municipio (3 dígitos), CDVIAL, CDTVIA, DSVIAL, CDVIAL_INE, TIPOLOGIA, longitud del DBF en m (GEOMETRY1_), nº de partes y de vértices de la geometría del SHP. Sin geometría y sin titularidad ni referencias catastrales."
+    }
+  },
+  "cache_interna": {
+    "directorio": "data/raw/callejero_madrid/ (fuera de git)",
+    "Callejero_CM.zip": {
+      "url": "https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/recursos/Direcciones/Callejero_CM.zip",
+      "bytes": 32797155,
+      "sha256": "f969a4fca45b280da5649c650719db4e4acf996b711ec2c1f2385d33bd1b2422"
+    },
+    "AppCallePaseillo_28043.zip": {"sha256": "854b2e103c207500eff96aeac22fb19e927899ad41a2c665a97f349245e90b4e"},
+    "AppCallePaseillo_28157.zip": {"sha256": "6ebef02038e6ba1ba2e170f8c0542508da21f3a72eb7492a649c52373223769f"},
+    "AppCallePaseillo_28170.zip": {"sha256": "e2f5e2e196a687fc3495a320785c7a8cdc36bd95d8a5eb27865f6bec46f769b8"},
+    "AppCallePaseillo_28180.zip": {"sha256": "62de6d2c6052a9ab0dc5ca1bc2320927a33dfd1cfcf97f2a1b3c6cc4b07512d2"}
+  }
+}
