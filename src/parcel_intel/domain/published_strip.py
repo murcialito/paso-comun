@@ -60,7 +60,10 @@ from parcel_intel.domain.strip_occupation import (
 from parcel_intel.domain.strip_parcel_sources import (
     PUBLIC_CATASTRO_CITATION,
     Confidence,
+    PublicStripParcelSection,
+    StripSectionNotPublishableError,
     StripSignalName,
+    public_strip_parcel_section_for_piece,
 )
 from parcel_intel.domain.strip_review import ReviewedStripIndicio
 from parcel_intel.domain.strip_signals import STRIP_SIGNALS, StripSignalSpec
@@ -180,6 +183,8 @@ def catastro_citation(provenance: Sequence[Provenance]) -> str:
 
 
 def _evidence_re(template: str) -> re.Pattern[str]:
+    if "{porcentaje}" not in template:
+        return re.compile(re.escape(template))  # texto fijo, sin porcentaje (#446)
     before, after = template.split("{porcentaje}")
     return re.compile(re.escape(before) + _PERCENT_RE + re.escape(after))
 
@@ -250,11 +255,16 @@ class PublishedStrip:
     card: PublishedStripCard
     signals: tuple[PublishedStripSignal, ...]  # >= 1, por señal, sin repetir
     geometry: TrailShape  # la pieza, EPSG:25830
+    parcel_section: PublicStripParcelSection | None = None  # #446: solo con parcela_en_franja
 
     def __post_init__(self) -> None:
         names = [signal.signal for signal in self.signals]
         if not names or names != sorted(set(names)):
             raise StripPublicationError("señales vacías, repetidas o desordenadas")
+        if (self.parcel_section is not None) != ("parcela_en_franja" in names):
+            raise StripPublicationError(
+                "sección de parcelas en la franja solo con parcela_en_franja aprobada"
+            )
         if not isinstance(self.geometry, Geometry) or not any(self.geometry.rings):
             raise StripPublicationError("la pieza no es una superficie con geometría")
         if not self.via.startswith("vp-"):
@@ -314,7 +324,12 @@ def _published_signal(
 ) -> PublishedStripSignal:
     if item.mode is None or spec.evidence_template is None:
         raise StripPublicationError(f"{item.indicio.key}: aprobado sin modalidad o sin texto")
-    evidence = spec.evidence_template.format(porcentaje=format_percentage(item.indicio.fraction))
+    if "{porcentaje}" in spec.evidence_template:
+        evidence = spec.evidence_template.format(
+            porcentaje=format_percentage(item.indicio.fraction)
+        )
+    else:
+        evidence = spec.evidence_template
     if spec.citation == "catastro":
         citation: str | None = catastro_citation(provenance)
         attribution = CATASTRO_ATTRIBUTION
@@ -359,6 +374,14 @@ def build_strip_layer(
         indicio = next(i.indicio for i in approved if i.indicio.piece_id == piece_id)
         if trail is None:
             raise StripPublicationError("pieza aprobada que no está en la capa de vías pecuarias")
+        section: PublicStripParcelSection | None = None
+        if any(s.signal == "parcela_en_franja" for s in by_piece[piece_id]):
+            try:
+                section = public_strip_parcel_section_for_piece(
+                    signal_provenance.get("parcela_en_franja", ())
+                )
+            except StripSectionNotPublishableError as error:
+                raise StripPublicationError(f"sección de parcelas: {error.reason}") from error
         items.append(
             PublishedStrip(
                 municipality_code=municipality_code,
@@ -369,6 +392,7 @@ def build_strip_layer(
                 card=PublishedStripCard(),
                 signals=tuple(sorted(by_piece[piece_id], key=lambda s: s.signal)),
                 geometry=trail.geometry,
+                parcel_section=section,
             )
         )
     used = sorted({s.signal for item in items for s in item.signals})

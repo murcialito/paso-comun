@@ -335,6 +335,34 @@ def public_strip_parcel_section(tramo: TramoStripSources) -> PublicStripParcelSe
     return None
 
 
+def strip_parcels_texts_approved() -> bool:
+    """La marca de #445 coincide con los textos de hoy."""
+    return STRIP_PARCELS_TEXT_VALIDATION.text_hash == compute_strip_parcels_text_hash()
+
+
+def public_strip_parcel_section_for_piece(
+    catastro_provenance: Iterable[Provenance],
+) -> PublicStripParcelSection:
+    """Sección `indicio` de una pieza entera con `parcela_en_franja` aprobada (#446): misma
+    sección, texto y cita que la de un tramo (#467). Sin procedencia de Catastro o con los
+    textos sin visto bueno, `StripSectionNotPublishableError`."""
+    provenance = tuple(catastro_provenance)
+    if not provenance:
+        raise StripSectionNotPublishableError("indicio sin procedencia de Catastro")
+    if not strip_parcels_texts_approved():
+        raise StripSectionNotPublishableError("textos de la sección sin el visto bueno vigente")
+    oldest = min(p.retrieved_at for p in provenance)
+    return PublicStripParcelSection(
+        title=STRIP_PARCELS_TITLE,
+        value="indicio",
+        text=CATASTRO_STRIP_PARCEL_TEXT,
+        citation=PUBLIC_CATASTRO_CITATION.format(fecha=_format_date(oldest)),
+        attribution=CATASTRO_ATTRIBUTION,
+        warning=CONVERGENCE_WARNING,
+        method=STRIP_SOURCES_METHOD,
+    )
+
+
 def public_strip_parcel_section_properties(section: PublicStripParcelSection) -> dict[str, object]:
     return {
         "titulo": section.title,
