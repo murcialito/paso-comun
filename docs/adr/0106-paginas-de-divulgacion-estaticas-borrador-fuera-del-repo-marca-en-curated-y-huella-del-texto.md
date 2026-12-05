@@ -3,6 +3,7 @@
 - Estado: aceptado
 - Fecha: 2026-12-02
 - Historia: #525 (feature #520, épica #518)
+- Enmendado por: ADR 0108 (§3: la navegación de Divulgación y el enlace del visor pasan a la navegación común del sitio, historia #602)
 
 El diseño de #525 lo reservaba como ADR 0096; ese número lo usa la PR abierta #496 (historia #415),
 del 0097 al 0099 ya están en `main` y el 0100 lo usa la PR abierta #553. Se creó como 0101; al

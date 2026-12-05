@@ -1,0 +1,281 @@
+/* Paso Común · Plantilla común de las páginas de texto (historia #602, ADR 0108).
+   Divulgación, Cómo funciona, Colabora, Quiénes somos y Contacto. Solo tokens de tokens.css:
+   claro y oscuro por prefers-color-scheme, sin JavaScript. No reutiliza estilo.css, que fija la
+   maqueta del mapa. Lo propio de Divulgación (índice, anterior y siguiente) sigue en
+   divulgacion/divulgacion.css. */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Ancho de la columna de lectura (unos 70 caracteres a tamaño md), común al cuerpo y al pie. */
+:root { --pc-columna: 49rem; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  color: var(--color-fg);
+  background: var(--color-bg);
+}
+
+:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+
+a { color: var(--color-accent); text-decoration-thickness: 1px; text-underline-offset: 0.15em; }
+a:hover { color: var(--color-accent-hover); text-decoration-thickness: 2px; }
+
+.pc-oculto { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Enlace para saltar al contenido: fuera de la vista hasta que recibe el foco. */
+.pc-saltar {
+  position: absolute;
+  z-index: var(--z-modal);
+  top: var(--space-2);
+  left: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  color: var(--color-on-accent);
+  background: var(--color-accent);
+  border-radius: var(--radius-md);
+  transform: translateY(-200%);
+}
+.pc-saltar:focus-visible { transform: none; }
+
+/* --- Cabecera común ------------------------------------------------------------------------
+   Dos copias de la misma lista: en línea en escritorio (.pc-sitio-nav) y dentro del menú
+   plegable en móvil (.pc-menu, un <details> que funciona sin JavaScript). Cada copia se oculta
+   con display: none en su anchura, así que solo una está en el árbol de accesibilidad. */
+.pc-sitio-cabecera {
+  position: relative;
+  z-index: var(--z-header);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-line);
+}
+.pc-sitio-cabecera__interior {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  max-width: 76rem;
+  margin-inline: auto;
+  padding: var(--space-2) var(--space-4);
+}
+.pc-sitio-cabecera__marca { display: inline-flex; align-items: center; min-height: var(--tap); flex: none; }
+.pc-sitio-cabecera__marca img { display: block; height: 1.75rem; width: auto; }
+
+.pc-sitio-nav__lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pc-sitio-nav__enlace {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-fg);
+  text-decoration: none;
+  border-radius: var(--radius-pill);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+.pc-sitio-nav__enlace:hover { color: var(--color-accent-hover); background: var(--color-surface-2); }
+.pc-sitio-nav__enlace[aria-current] { color: var(--color-accent); background: var(--color-accent-soft); }
+
+/* Menú plegable (móvil). El botón es el <summary>. */
+.pc-menu { display: none; }
+.pc-menu__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-fg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  list-style: none;
+}
+.pc-menu__boton::-webkit-details-marker { display: none; }
+.pc-menu__boton:hover { background: var(--color-surface-2); }
+.pc-menu__boton svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.pc-menu__icono-cerrar { display: none; }
+.pc-menu[open] .pc-menu__icono-abrir { display: none; }
+.pc-menu[open] .pc-menu__icono-cerrar { display: block; }
+.pc-menu__lista {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: var(--space-2) var(--space-4) var(--space-4);
+  list-style: none;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-line);
+  box-shadow: var(--shadow-2);
+}
+.pc-menu__lista li + li { border-top: 1px solid var(--color-line); }
+.pc-menu__enlace {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--tap) + var(--space-1));
+  padding: 0 var(--space-3);
+  font-weight: var(--weight-bold);
+  color: var(--color-fg);
+  text-decoration: none;
+}
+.pc-menu__enlace:hover { color: var(--color-accent-hover); }
+.pc-menu__enlace[aria-current] { color: var(--color-accent); box-shadow: inset 4px 0 0 var(--color-accent); background: var(--color-accent-soft); }
+
+/* --- Cuerpo ---------------------------------------------------------------------------------- */
+.pc-pagina {
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: var(--pc-columna);
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-4) var(--space-5);
+  font-size: var(--text-md);
+}
+.pc-pagina h1 { margin: 0 0 var(--space-3); font-size: var(--text-2xl); line-height: var(--leading-tight); }
+.pc-pagina h2 { margin: var(--space-7) 0 var(--space-3); font-size: var(--text-xl); line-height: var(--leading-tight); scroll-margin-top: var(--space-4); }
+.pc-pagina h3 { margin: var(--space-5) 0 var(--space-2); font-size: var(--text-md); line-height: var(--leading-tight); }
+.pc-pagina h2 + h3 { margin-top: var(--space-3); }
+.pc-pagina p,
+.pc-pagina ul,
+.pc-pagina ol,
+.pc-pagina dl { margin: 0 0 var(--space-4); }
+.pc-pagina li { margin-bottom: var(--space-2); }
+.pc-pagina__entradilla { font-size: var(--text-lg); color: var(--color-muted); }
+
+/* Nota: los avisos de indicio y de cartografía informativa. Tonos de nota, nunca rojo. */
+.pc-nota {
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-nota-fg);
+  background: var(--color-nota-bg);
+  border-left: 4px solid var(--color-nota-border);
+  border-radius: var(--radius-sm);
+}
+.pc-nota a { color: inherit; }
+
+/* Índice de una página larga. */
+.pc-en-esta-pagina {
+  margin: var(--space-5) 0;
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+.pc-en-esta-pagina h2 { margin: 0 0 var(--space-2); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-muted); }
+.pc-en-esta-pagina ol { margin: 0; padding-left: var(--space-5); columns: 2 16rem; column-gap: var(--space-5); }
+.pc-en-esta-pagina li { margin: 0; break-inside: avoid; }
+.pc-en-esta-pagina a { display: inline-flex; align-items: center; min-height: var(--tap); }
+
+/* Ficha de una fuente: qué aporta, fecha, licencia y enlace. */
+.pc-fuentes { display: grid; gap: var(--space-3); margin: 0 0 var(--space-4); padding: 0; list-style: none; }
+.pc-fuentes > li { margin: 0; }
+.pc-fuente {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+.pc-fuente h3 { margin: 0 0 var(--space-1); }
+.pc-fuente p { margin: 0 0 var(--space-2); font-size: var(--text-base); }
+.pc-fuente dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-1) var(--space-3); margin: 0; font-size: var(--text-sm); }
+.pc-fuente dt { color: var(--color-muted); }
+.pc-fuente dd { margin: 0; }
+
+/* Tarjetas: formas de colaborar. */
+.pc-tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: var(--space-3); margin: 0 0 var(--space-4); padding: 0; list-style: none; }
+.pc-tarjetas > li { margin: 0; }
+.pc-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+}
+.pc-tarjeta h3 { margin: 0; }
+.pc-tarjeta p { margin: 0; font-size: var(--text-base); }
+.pc-tarjeta p:last-child { margin-top: auto; padding-top: var(--space-1); }
+.pc-tarjeta a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: var(--weight-bold); }
+
+/* Estado de una forma de colaborar: dicho con texto; el color solo refuerza. */
+.pc-estado {
+  display: inline-block;
+  padding: 0.1rem var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-accent);
+  background: var(--color-accent-soft);
+  border-radius: var(--radius-pill);
+}
+.pc-estado--proximamente { color: var(--color-nota-fg); background: var(--color-nota-bg); }
+
+/* Bloque del correo en Contacto. */
+.pc-correo {
+  margin: var(--space-5) 0;
+  padding: var(--space-4) var(--space-5);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+}
+.pc-correo p { margin: 0; }
+.pc-correo__rotulo { font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-muted); }
+.pc-correo__direccion { margin: var(--space-1) 0 var(--space-2); font-size: var(--text-xl); font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+.pc-correo__direccion a { display: inline-flex; align-items: center; min-height: var(--tap); }
+
+/* --- Pie común ------------------------------------------------------------------------------- */
+.pc-sitio-pie {
+  margin-top: var(--space-6);
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+  background: var(--color-surface);
+  border-top: 1px solid var(--color-line);
+}
+.pc-sitio-pie__interior { max-width: var(--pc-columna); margin-inline: auto; padding: var(--space-5) var(--space-4) var(--space-6); }
+.pc-sitio-pie p { margin: 0 0 var(--space-2); }
+.pc-sitio-pie strong { color: var(--color-fg); }
+.pc-sitio-pie__enlaces { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); margin: var(--space-3) 0; padding: 0; list-style: none; }
+.pc-sitio-pie__enlaces a { display: inline-flex; align-items: center; min-height: var(--tap); font-weight: var(--weight-bold); }
+
+/* --- Móvil ----------------------------------------------------------------------------------- */
+@media (max-width: 899px) {
+  .pc-sitio-nav { display: none; }
+  .pc-menu { display: block; }
+  .pc-pagina { padding-block: var(--space-5) var(--space-4); font-size: var(--text-base); }
+  .pc-pagina h1 { font-size: var(--text-xl); }
+  .pc-pagina h2 { margin-top: var(--space-6); font-size: var(--text-lg); }
+  .pc-pagina__entradilla { font-size: var(--text-md); }
+  .pc-correo { padding: var(--space-4); }
+  .pc-correo__direccion { font-size: var(--text-lg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0s !important; transition-duration: 0s !important; scroll-behavior: auto !important; }
+}
+
+@media (forced-colors: active) {
+  .pc-saltar,
+  .pc-menu__boton,
+  .pc-fuente,
+  .pc-tarjeta,
+  .pc-correo,
+  .pc-estado { border: 1px solid CanvasText; }
+  .pc-sitio-nav__enlace[aria-current],
+  .pc-menu__enlace[aria-current] { text-decoration: underline; }
+  :focus-visible { outline: 3px solid Highlight; }
+}
