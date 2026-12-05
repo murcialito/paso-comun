@@ -360,3 +360,16 @@ def test_ca11_huella_del_texto_aprobado() -> None:
     )
     assert sps.STRIP_PARCELS_TITLE == "Qué fuentes muestran parcelas dentro de la franja"
     assert sps.CATASTRO_STRIP_PARCEL_TEXT.endswith("no es un dictamen")
+
+
+def test_seccion_de_pieza_usa_la_fecha_mas_antigua_y_exige_procedencia() -> None:
+    """#446: misma sección y cita que la de un tramo; sin procedencia no se construye."""
+    old = Provenance("Catastro", "https://example.invalid/a", date(2026, 11, 3))
+    new = Provenance("Catastro", "https://example.invalid/b", date(2026, 12, 1))
+    section = sps.public_strip_parcel_section_for_piece((new, old))
+    assert section.value == "indicio"
+    assert section.citation == "Dirección General del Catastro, 03/11/2026"
+    assert section.text == sps.CATASTRO_STRIP_PARCEL_TEXT
+    assert sps.strip_parcels_texts_approved()
+    with pytest.raises(sps.StripSectionNotPublishableError):
+        sps.public_strip_parcel_section_for_piece(())

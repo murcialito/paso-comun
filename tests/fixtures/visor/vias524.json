@@ -1,0 +1,55 @@
+{
+ "atribucion": "CC BY 4.0 Comunidad de Madrid",
+ "aviso": "cartografía informativa, no deslinde",
+ "metodo": "via_por_cd_vp@1",
+ "vias": [
+  {
+   "id": "vp-sint-a",
+   "longitud_idem_m": 14083.71,
+   "municipios": ["99001", "99004"],
+   "nombre": "Cordel sintético de prueba",
+   "parte_en_ambito": 1.0,
+   "tipo": "Cordel",
+   "anchura_legal": {
+    "resultado": "ambigua",
+    "texto": "Anchura legal: sin cifra única; hay dos candidatas (37,61 m y 20 m). Texto sintético.",
+    "anchuras": [
+     {"estado": "pendiente_de_deslinde", "metros": 37.61, "minimo_m": null, "tramo_orden": null,
+      "orden": {"boletin": "BOE", "identificador": "BOE-A-1974-00000", "fecha": "1974-05-20", "tipo": "clasificacion", "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1974-00000"}},
+     {"estado": "pendiente_de_deslinde", "metros": 20.0, "minimo_m": null, "tramo_orden": "2",
+      "orden": {"boletin": "BOE", "identificador": "BOE-A-1975-00001", "fecha": "1975-01-02", "tipo": "clasificacion", "url": "http://inseguro.example/orden"}}
+    ]
+   },
+   "divulgacion_tipo": {
+    "tipo": "Cordel",
+    "texto": "Cordel: texto sintético del tipo.",
+    "fuente": {"norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias", "articulo": "Artículo 4. Tipos de vías pecuarias", "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4"}
+   },
+   "estado_juridico": [
+    {"via": "Cordel sintético de prueba", "estado": "antecedente_sin_deslinde_aprobado", "texto": "Texto sintético del estado.",
+     "actos": [
+      {"tipo": "antecedente_acuerdo_municipal", "fecha": "1913-02-04", "cita": "BOPM de 31-05-1913, p. 3", "url": "https://example.org/bopm"},
+      {"tipo": "tipo_nuevo_desconocido", "fecha": "1920", "cita": "Cita sin enlace", "url": "javascript:alert(1)"}
+     ]}
+   ],
+   "trozos": [
+    {"astilla": false, "id": "via-sintetica-1", "municipio": "99001", "parte_del_tramo": 0.6},
+    {"astilla": false, "id": "via-sintetica-3", "municipio": "99004", "parte_del_tramo": 0.4}
+   ]
+  },
+  {
+   "id": "vp-sint-b",
+   "longitud_idem_m": 2388.0,
+   "municipios": ["99001"],
+   "nombre": "Vereda sintética sin datos",
+   "parte_en_ambito": 1.0,
+   "tipo": "Vereda",
+   "anchura_legal": {"resultado": "sin_dato", "texto": "Anchura legal: sin dato.", "anchuras": []},
+   "divulgacion_tipo": {"tipo": null, "texto": "Tipo de vía: sin dato.", "fuente": null},
+   "estado_juridico": [{"via": "Vereda sintética sin datos", "estado": "sin_datos", "texto": "Sin datos de estado jurídico", "actos": []}],
+   "trozos": [
+    {"astilla": false, "id": "via-sintetica-2", "municipio": "99001", "parte_del_tramo": 1.0}
+   ]
+  }
+ ]
+}

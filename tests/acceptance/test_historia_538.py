@@ -294,7 +294,13 @@ def _good_publication(tmp_path: Path) -> tuple[World, Any]:
             return (), ()
 
     use_case = build_publish_strip_use_case(
-        world.curated, world.roster, world.derived, world.width, world.occupation, site_of(world)
+        world.curated,
+        world.roster,
+        world.derived,
+        world.width,
+        world.occupation,
+        world.parcel_strip,
+        site_of(world),
     )
     use_case._sink = _Capture()
     assert not use_case.execute([INE]).failed
@@ -456,8 +462,11 @@ def test_ca6_marca_de_los_textos(
 ) -> None:
     """CA6. Todo texto público de la ficha sale de constantes aprobadas con la marca `STRIP_INDICIO_TEXT_VALIDATION` (fecha, URL del comentario del fundador y sha256 del texto canónico); sin marca o con otra huella el comando sale con 1 sin leer ningún municipio ni escribir nada. Ningún texto contiene «invasión», «ocupación ilegal», «usurpación», «ilegal» ni un nombre de persona (`banned_words_in`, `OWNERSHIP_TERMS`), comprobado sobre los textos, el código fuente de los módulos nuevos y la salida real."""
     assert STRIP_INDICIO_TEXT_VALIDATION.text_hash == compute_strip_indicio_text_hash()
-    assert STRIP_INDICIO_TEXT_VALIDATION.validation_url == (
-        "https://github.com/murcialito/paso-comun/issues/538#issuecomment-7357485513"
+    assert (
+        STRIP_INDICIO_TEXT_VALIDATION.validation_url
+        == (
+            "https://github.com/murcialito/paso-comun/issues/446#issuecomment-7437093780"  # renovada en #446
+        )
     )
     texts = strip_indicio_text_fingerprint()
     for mode_text in REVIEW_MODE_TEXTS.values():
@@ -528,7 +537,7 @@ def test_ca7_procedencia_indice_peso_y_reproducible(
         f["redistribucion"] == "solo_uso_interno" for f in signal["fuentes"]
     )
     assert sidecar["textos"] == {
-        "validado_por_fundador": "2026-12-02",
+        "validado_por_fundador": "2026-12-05",
         "url": STRIP_INDICIO_TEXT_VALIDATION.validation_url,
         "sha256": STRIP_INDICIO_TEXT_VALIDATION.text_hash,
     }

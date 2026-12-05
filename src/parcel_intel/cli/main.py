@@ -2684,6 +2684,7 @@ def build_strip_review_use_case(
     derived_dir: Path,
     width_dir: Path,
     occupation_dir: Path,
+    parcel_strip_dir: Path,
 ) -> ListStripReviewsUseCase:
     """Composition root de `revision-franja` (historia #534, ADR de #534). Solo lectores de
     ficheros: nada con red, base de datos ni LLM, y nada que escriba."""
@@ -2693,6 +2694,7 @@ def build_strip_review_use_case(
         signals={
             "estrechamiento_via_pecuaria": GeoJsonWidthSignalReader(width_dir),
             "ocupacion_franja_sigpac": GeoJsonStripOccupationReader(occupation_dir),
+            "parcela_en_franja": GeoJsonParcelStripReader(parcel_strip_dir),
         },
         reviews=CuratedStripReviewFiles(curated_dir, roster_path),
     )
@@ -2756,7 +2758,12 @@ def _revision_franja(args: argparse.Namespace) -> int:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
     use_case = build_strip_review_use_case(
-        args.curated, args.revisoras, args.capas, args.estrechamiento, args.ocupacion
+        args.curated,
+        args.revisoras,
+        args.capas,
+        args.estrechamiento,
+        args.ocupacion,
+        args.parcela_franja,
     )
     listings = use_case.execute(codes)
     for listing in listings:
@@ -2770,6 +2777,7 @@ def build_publish_strip_use_case(
     derived_dir: Path,
     width_dir: Path,
     occupation_dir: Path,
+    parcel_strip_dir: Path,
     output_dir: Path,
 ) -> PublishStripIndiciosUseCase:
     """Composition root de `publicar-franja` (historia #538, ADR 0104). Solo ficheros: sin
@@ -2781,6 +2789,7 @@ def build_publish_strip_use_case(
         signals={
             "estrechamiento_via_pecuaria": GeoJsonWidthSignalReader(width_dir),
             "ocupacion_franja_sigpac": GeoJsonStripOccupationReader(occupation_dir),
+            "parcela_en_franja": GeoJsonParcelStripReader(parcel_strip_dir),
         },
         reviews=CuratedStripReviewFiles(curated_dir, roster_path),
         sink=GeoJsonPublishedStripSink(output_dir, REPOSITORY_URL),
@@ -2789,7 +2798,6 @@ def build_publish_strip_use_case(
 
 _CLOSED_SIGNAL_REASON = {
     "ocupacion_franja_sigpac": "licencia de SIGPAC sin confirmar en REGISTRY.md",
-    "parcela_en_franja": "sin texto de evidencia aprobado; lo conecta #446",
 }
 
 
@@ -2824,7 +2832,13 @@ def _publicar_franja(args: argparse.Namespace) -> int:
         return 1
     nothing_written = f"No se ha escrito nada en {args.salida}."
     use_case = build_publish_strip_use_case(
-        args.curated, args.revisoras, args.capas, args.estrechamiento, args.ocupacion, args.salida
+        args.curated,
+        args.revisoras,
+        args.capas,
+        args.estrechamiento,
+        args.ocupacion,
+        args.parcela_franja,
+        args.salida,
     )
     try:
         result = use_case.execute(codes)
@@ -5849,6 +5863,12 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path("data/derived/ocupacion/interno"),
         help="Ficheros internos <codigo_ine>.geojson de `ocupacion-franja`",
     )
+    franja_parser.add_argument(
+        "--parcela-franja",
+        type=Path,
+        default=Path("data/derived/parcela_franja/interno"),
+        help="Ficheros internos <codigo_ine>.geojson de `parcela-en-franja`",
+    )
     franja_parser.set_defaults(func=_revision_franja)
 
     publicar_franja_parser = subparsers.add_parser(
@@ -5883,6 +5903,12 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path("data/derived/ocupacion/interno"),
         help="Ficheros internos de `ocupacion-franja` (no se leen mientras la licencia de "
         "SIGPAC no esté confirmada)",
+    )
+    publicar_franja_parser.add_argument(
+        "--parcela-franja",
+        type=Path,
+        default=Path("data/derived/parcela_franja/interno"),
+        help="Ficheros internos <codigo_ine>.geojson de `parcela-en-franja`",
     )
     publicar_franja_parser.add_argument(
         "--curated",

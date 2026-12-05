@@ -408,7 +408,7 @@ uv run python -m parcel_intel.cli.main revision-candidatos --ambito
 # y un resumen (asignados, sin_código, sobre_no_aprobados, huérfanos). Sale con 1 con códigos sobre tramos no aprobados, huérfanos o un fichero no válido; «sin código» no falla.
 
 # Revisión humana de los indicios de franja (historia #534, ADR 0101): lista, por municipio y en orden (señal, pieza), el estado de cada pieza `via` con resultado
-# `indicio` en una señal de franja (`estrechamiento_via_pecuaria` de #243 y `ocupacion_franja_sigpac` de #241; `parcela_en_franja` la conectará #446): estado, huella
+# `indicio` en una señal de franja (`estrechamiento_via_pecuaria` de #243 y `ocupacion_franja_sigpac` de #241; `parcela_en_franja` de #443, conectada en #446 con `--parcela-franja`, por defecto data/derived/parcela_franja/interno): estado, huella
 # actual (la que se copia en `huella_sha256` al aprobar), confianza en palabras, fracción con 3 decimales y modalidad (`revision=simple|doble|desempate|-`); debajo, una línea
 # por revisión decisiva (usuario, decisión, instante; nunca la nota); después las huérfanas y el resumen. Lee la capa de vías pecuarias (--capas), los ficheros internos
 # de las señales (--estrechamiento, --ocupacion; SIGPAC es interno y esta salida es local) y las revisiones humanas de curated/franjas/<ine>/revisiones/<usuario>.json
@@ -429,7 +429,8 @@ uv run python -m parcel_intel.cli.main revision-franja --municipio 28043 [--muni
 # ni usos. Textos aprobados con la marca STRIP_INDICIO_TEXT_VALIDATION (`domain/published_strip_texts.py`): sin ella o con otra huella sale con 1 sin leer nada.
 # Puerta por señal (`StripSignalSpec.publication_gate`): Catastro = lectura transformada; SIGPAC = SIGPAC_REDISTRIBUTION_CONFIRMATION (hoy None: no se lee su fichero,
 # sus revisiones solo se cuentan, `ocupacion_franja_sigpac: no se publica (licencia de SIGPAC sin confirmar en REGISTRY.md); N revisiones sin usar`); `parcela_en_franja`
-# espera su texto (#446). La capa derivada se lee en modo estricto (lista blanca, sin referencias). Propuestos, rechazados, en disputa y pendientes no salen ni fallan;
+# (#446) se publica también por lectura transformada, con evidencia sin porcentaje (PARCEL_STRIP_EVIDENCE_TEMPLATE, decisión del fundador del 2026-12-05) y, en su feature, la
+# propiedad `fuentes_parcelas` con la sección de #467 (texto y marca propios); solo si esa señal está aprobada. La capa derivada se lee en modo estricto (lista blanca, sin referencias). Propuestos, rechazados, en disputa y pendientes no salen ni fallan;
 # caducados o huérfanos fallan el municipio nombrando `<senal>/<pieza>`. Todo o nada por ejecución: si un municipio falla (`FALLO <ine>: …`) no se escribe nada y sale con 1.
 # Un municipio sin aprobados dice «sin indicios aprobados» y retira su fichero anterior (`; retirado`). Tope 3.000.000 bytes; reproducible byte a byte. El kit y QField
 # no la leen; el visor no la pinta todavía. Orden: `vias-pecuarias-municipios` → `publicar-capas --ambito` → `estrechamiento-via-pecuaria` (local) → revisión en
@@ -694,6 +695,7 @@ uv run pytest tests/acceptance/test_historia_187.py -m acceptance -k ca8
 # Receptor de avisos con foto (historia #368, ADR 0077): Worker de Cloudflare en JavaScript en infra/avisos-worker/ (fuera de src/parcel_intel/, sin
 # dependencias npm), R2 con jurisdicción UE y Turnstile. Sus tests corren sin red con `node --test` lanzado desde pytest (si falta `node`, fallan).
 # El despliegue es SOLO manual del fundador (docs/runbook-avisos.md, wrangler fijado en el README); ningún workflow ni agente despliega ni usa un token de Cloudflare.
+# Bloqueos de IPs de Cloudflare en partidos (historia #533, ADR 0109): síntoma y qué hacer en el runbook; el formulario resistente es #541.
 # Aviso de uso «aquí se pasaba» (historia #498, ADR 0098): contrato `aviso_uso@1` en el mismo endpoint, despachado por `contrato` (src/contrato_uso.js, fuente única
 # `CONTRATO_USO`). Todo cerrado, sin texto libre ni coordenadas: municipio, capa y trail_public_id (solo la forma), décadas, modo, estado_actual, 0–2 fotos con rol
 # antes/ahora, mayor_14, consentimiento_cita y correo opcional. Se guarda bajo pendientes/uso/ y contacto/uso/ (mismas reglas de ciclo de vida); límites de #368
@@ -755,6 +757,7 @@ uv run pytest tests/acceptance/test_historia_525.py
 # activos estáticos detrás de Cloudflare Access con `run_worker_first = true`; el Worker vuelve a verificar el JWT de Access (RS256, iss, aud, exp, email)
 # y la huella del correo en el secreto REVISORAS en cada petición; sin eso, 403 vacío. Tests sin red con `node --test` desde pytest (necesitan `node`; sin él, fallan).
 # El despliegue, las altas y las bajas son SOLO manuales del fundador según docs/runbook-backoffice.md (wrangler fijado); ningún workflow despliega.
+# Bloqueos de IPs de Cloudflare en partidos (historia #533, ADR 0109): síntoma y qué hacer en el runbook; el formulario resistente es #541.
 uv run pytest tests/infra/test_revision_worker.py
 # Resumen en lenguaje llano de la ficha (historia #510): plantillas puras en `infra/revision-worker/public/js/paquete.js` (`resumenCaso`, punto de extensión
 # `PLANTILLAS_RESUMEN` por tipo de caso; hoy `candidato`), calculadas en el navegador a partir de `paquete@2` (sin `paquete@3`, sin LLM ni red) y pintadas al
