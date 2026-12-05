@@ -2703,6 +2703,76 @@ Cobertura: los siete municipios tienen capa de calles, con `CDVIAL` único por r
 - **Edición nueva**: la URL del ZIP no cambia entre ediciones (una o dos al año) y la caché nunca sobrescribe: para usar una edición nueva hay que **borrar a mano** las entradas de `data/raw/callejero_madrid/` (feeds y ZIP) y volver a ejecutar el comando con red. Después, recalcular la tabla de cobertura de arriba.
 - Fixtures de #624: `feed_servicio_extracto.xml` (recorte del feed de servicio real de 1.020.772 bytes, sha256 `7c8c7e14d1cf55db537b3445fa464ff07151dc96c5e50744edcfff2e459d569f`, descargado el 2026-12-05: la cabecera y las tres entradas de toda la Comunidad), `gdie_g_calles.prj` (el real) y `generar_zip_sintetico.py` (ZIP sintético en memoria, con los 11 campos reales en CP850 y señuelos). Pasada real del 2026-12-05 desde el runner de Actions: la IDEM respondió y el ZIP tenía el mismo sha256 que en #584.
 
+## Pasada local del piloto (#512)
+
+Procedimiento en `docs/runbook-piloto-candidatos.md`. El fundador anota aquí, por municipio y solo con recuentos (sin referencias catastrales, números de parcela, `trail_id`, `candidate_id` ni nombres de personas), la plantilla del §6 del runbook.
+
+Pasada del 2026-12-05 en el portátil del fundador, lanzada por Claude Code a petición suya. Todos los pasos salieron con 0 y el test CA7 (`pytest -m "acceptance and integration" tests/acceptance/test_historia_512.py`) pasó. Los seis municipios `pendiente_local` mostraron el aviso de #511, como se espera. Un municipio con 0 candidatos no es un fallo (runbook, §4). «Bytes del despliegue armado» son los de `public/paquetes/<ine>/` (paquetes e índice).
+
+- Colmenar de Oreja (28043):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 505
+  - candidatos: 38
+  - ventanas de imagen: 41
+  - paquetes: 38
+  - bytes del despliegue armado: 8937872
+  - fallos: ninguno
+- Aranjuez (28013):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 381
+  - candidatos: 16
+  - ventanas de imagen: 16
+  - paquetes: 16
+  - bytes del despliegue armado: 7796953
+  - fallos: ninguno
+- Chinchón (28052):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 364
+  - candidatos: 42
+  - ventanas de imagen: 44
+  - paquetes: 42
+  - bytes del despliegue armado: 7079371
+  - fallos: ninguno
+- Belmonte de Tajo (28019):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 36
+  - candidatos: 0
+  - ventanas de imagen: 0
+  - paquetes: 0
+  - bytes del despliegue armado: 293
+  - fallos: ninguno
+- Villaconejos (28170):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 132
+  - candidatos: 8
+  - ventanas de imagen: 8
+  - paquetes: 8
+  - bytes del despliegue armado: 360990
+  - fallos: ninguno
+- Villarejo de Salvanés (28180):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 497
+  - candidatos: 0
+  - ventanas de imagen: 0
+  - paquetes: 0
+  - bytes del despliegue armado: 293
+  - fallos: ninguno
+- Valdelaguna (28157):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 189
+  - candidatos: 0
+  - ventanas de imagen: 0
+  - paquetes: 0
+  - bytes del despliegue armado: 293
+  - fallos: ninguno
+
 ## Cartografía histórica del Real Sitio de Aranjuez (historia #536)
 
 Dos documentos históricos paginados, sin WMS (ADR 0110; feature #532): la imagen de trabajo de cada unidad es una página del PDF de la caché interna `data/raw/cartografia_historica_aranjuez/`, extraída en local sin recodificar (#537). Los PDF solo están en el portátil del fundador (no existen en Actions): la **fecha de descarga** y el **sha256** completo de cada uno los aporta el fundador en local y quedan marcados `pendiente-local` hasta entonces (#532 da los ocho primeros caracteres). Cobertura parcial: ninguno de los dos cubre todo un término (Loup, las fincas de la Corona; Aguirre, el núcleo del Real Sitio), así que no hay par de ausencia «vía pecuaria → documento» (ADR 0110, decisión 7).

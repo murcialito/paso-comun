@@ -1957,6 +1957,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: una regla que rechaza la unidad por el contenido de `trazados.geojson` (rótulos de Aguirre) tiene que comprobarse **antes** de pedir la imagen de trabajo: `historico ajuste` no lee los trazados y `evidencia` pedía la imagen primero, así que la regla no se veía (salía «imagen no disponible»). Se lee el fichero de trazados al principio solo en los tipos afectados, para no cambiar el comportamiento de los demás.
   - **Aplica a**: implementación (orden de las comprobaciones en los casos de uso de `historico`).
 
+## [2026-12-05] Historia #512 — Runbook del piloto
+
+- **Lección**: cuando un runbook lleva una tabla que duplica una constante del código (códigos de Catastro, municipios), añade un test que la compare celda a celda con la constante y que pase cada orden documentada por el analizador de argumentos del CLI (`_build_parser().parse_args`); así el runbook no se desfasa en silencio.
+  - **Causa**: los runbooks anteriores se verificaban solo a mano y se desincronizaban de las tablas del dominio.
+  - **Aplica a**: implementación (runbooks) | review.
 ## [2026-12-05] Historia #533 — Bloqueos de IPs de Cloudflare durante los partidos
 
 - **Lección**: un fallo de red externo e intermitente no se arregla moviendo la infraestructura dentro del mismo proveedor (otro dominio sigue en direcciones compartidas que no se eligen): se diseña para que el usuario no pierda trabajo y sepa qué pasa, y se documenta en el runbook cómo comprobarlo y qué hacer.
