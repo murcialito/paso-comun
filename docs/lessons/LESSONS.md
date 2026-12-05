@@ -1743,6 +1743,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un `tipo` vacío no llega a `publicar-vias` de extremo a extremo, porque el lector de la capa publicada (#84) lo rechaza antes. El caso «tipo ausente» se prueba sobre la función de dominio. El de extremo a extremo usa un tipo desconocido y otro en minúsculas (`vereda`), que además demuestra que no se infiere el tipo.
   - **Aplica a**: implementación | refinador (criterios de «tipo ausente» en datos publicados).
 
+## [2026-12-03] Historia #538 — Publicar los indicios de franja aprobados (`publicar-franja`)
+
+- **Lección**: varios tests de vocabulario (#399 CA8, #538 CA6) pasan `banned_words_in` y `OWNERSHIP_TERMS` **por subcadena** sobre el código fuente de módulos concretos, docstrings y mensajes de error incluidos. Un mensaje inocente como «propiedad de pieza fuera de la lista blanca» casa con «propiedad de» y rompe el test de otra historia que vigila ese fichero. En los módulos de publicación y en sus lectores, escribe «clave» en vez de «propiedad de», evita «parcela de», «titular…», «dueño» y «a nombre de», y pasa la suite entera antes de dar por bueno un mensaje nuevo.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: una marca de textos que el test sustituye con `monkeypatch` no puede ser el valor por defecto de un argumento (`def f(v=MARCA)`): se evalúa al definir la función y el parche no surte efecto, así que el test de «sin marca sale con 1» pasaría por la razón equivocada o fallaría. Lee la constante del módulo dentro de la función.
+  - **Aplica a**: implementación.
+- **Lección**: los lectores de las capas derivadas (`GeoJsonLivestockTrailPiecesReader`, `GeoJsonTrailLayerReader`) son tolerantes (`extra="ignore"`). Un criterio de «una propiedad fuera de la lista blanca hace fallar» no se cumple con ellos: hace falta un modo estricto (lista blanca de claves y búsqueda de referencias en el texto entero) activado solo por el comando que publica, para no romper a los demás consumidores.
+  - **Aplica a**: arquitecto | implementación.
 ## [2026-12-03] Historia #535 — Anchura oficial del estrechamiento con `NM_LONG` como perímetro
 
 - **Lección**: en la IDEM, `NM_LONG` es el perímetro del polígono; la anchura media de una franja es `2·NM_AREA/NM_LONG`. El `ratio` de #243 es invariante a la escala (la anchura se cancela), así que el error solo movía los umbrales de 3 m y 50 m y los valores de `anchura_*_m`.
