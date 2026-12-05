@@ -1,0 +1,12 @@
+{
+ "descripcion": "Realizado por encargo del Instituto Geográfico y Catastral (actual Instituto Geográfico Nacional). Fechas de vuelo de 1981 a 1986. Fotogramas en blanco y negro escala de vuelo aproximada 1:30.000.",
+ "recubLong": 60,
+ "tipo": "analogico",
+ "urlInfoAux": "",
+ "observaciones": "Para Andalucía, consultar los fotogramas no publicados en fototeca@cnig.es. Tamaño de pixel (GSD) entre 75 cm y 7 cm, según zonas.",
+ "nomVuelo": "8430 (Nacional)",
+ "recubTrans": 30,
+ "escala": "30000",
+ "año": "1981,1982,1983,1984,1985,1986",
+ "codVuelo": "A-0005"
+}
