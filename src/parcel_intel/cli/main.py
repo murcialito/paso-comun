@@ -13,6 +13,7 @@ from pathlib import Path
 
 import requests
 
+from parcel_intel.adapters.backoffice_export.indicio_json_file import IndicioExportFiles
 from parcel_intel.adapters.backoffice_export.json_file import BackofficeExportFiles
 from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter
 from parcel_intel.adapters.catastro import client as catastro_client
@@ -54,6 +55,10 @@ from parcel_intel.adapters.curated_candidates import (
 from parcel_intel.adapters.curated_candidates.review_sink import CuratedReviewerFilesWriter
 from parcel_intel.adapters.curated_historic import CuratedHistoricFiles
 from parcel_intel.adapters.curated_indicios import CuratedIndicioReviewFiles
+from parcel_intel.adapters.curated_indicios.review_sink import (
+    CuratedIndicioReviewerFilesWriter,
+    is_candidates_directory,
+)
 from parcel_intel.adapters.curated_legal_status import CuratedLegalStatusCatalog
 from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
 from parcel_intel.adapters.curated_normative import CuratedNormativeCatalogFile
@@ -304,6 +309,7 @@ from parcel_intel.application.import_backoffice_decisions import (
     ImportBackofficeDecisionsUseCase,
     ImportResult,
 )
+from parcel_intel.application.import_indicio_decisions import ImportIndicioDecisionsUseCase
 from parcel_intel.application.kit_campo import PublishFieldKitUseCase, PublishFieldProjectUseCase
 from parcel_intel.application.list_candidate_reviews import (
     ListCandidateReviewsUseCase,
@@ -542,6 +548,12 @@ IMPORT_DECISIONS_REFUSAL = (
 )
 """`importar-decisiones` (historia #418, ADR 0094) se niega con este texto si cualquier variable
 de `PRIVATE_DATA_ENV_GUARD` está definida: ningún workflow ni agente autónomo lo lanza."""
+IMPORT_INDICIO_DECISIONS_REFUSAL = (
+    "la importación de decisiones de indicios del backoffice solo la lanza el fundador desde "
+    "su terminal"
+)
+"""`importar-decisiones-indicios` (historia #566) se niega con este texto en las mismas
+condiciones que `importar-decisiones`."""
 
 
 def _author(args: argparse.Namespace) -> int:
@@ -4908,6 +4920,44 @@ def _importar_decisiones(args: argparse.Namespace) -> int:
     return 0 if result.ok() else 1
 
 
+def build_import_indicio_decisions(
+    curated: Path, roster_path: Path, published_dir: Path
+) -> ImportIndicioDecisionsUseCase:
+    """Composition root de `importar-decisiones-indicios` (historia #566, ADR de #513 §9)."""
+    return ImportIndicioDecisionsUseCase(
+        exports=IndicioExportFiles(),
+        published=PublishedIndicioFileReader(published_dir),
+        reviews=CuratedIndicioReviewFiles(curated, roster_path),
+        sink=CuratedIndicioReviewerFilesWriter(curated),
+    )
+
+
+def _importar_decisiones_indicios(args: argparse.Namespace) -> int:
+    if _private_data_guard_active():
+        print(IMPORT_INDICIO_DECISIONS_REFUSAL, file=sys.stderr)
+        return 1
+    if not args.municipio or not args.entrada:
+        print(
+            "importar-decisiones-indicios necesita al menos un --municipio y una --entrada",
+            file=sys.stderr,
+        )
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    if is_candidates_directory(args.curated):
+        print(
+            "--curated no puede ser un directorio candidatos ni estar dentro de uno: las "
+            "decisiones de indicios no se escriben bajo curated/candidatos/",
+            file=sys.stderr,
+        )
+        return 1
+    use_case = build_import_indicio_decisions(args.curated, args.revisoras, args.publicado)
+    result = use_case.execute(args.municipio, args.entrada)
+    _print_import_result(result, args.curated)
+    return 0 if result.ok() else 1
+
+
 def _catastro_historico_extraer(args: argparse.Namespace) -> int:
     """`catastro-historico extraer` (historia #307, ADR 0074): saca la imagen de trabajo de un
     PDF de hoja de renovación, tal cual, a `<salida>/<ine>/trabajo/`. Uso interno: nada va a
@@ -6849,6 +6899,47 @@ def _build_parser() -> argparse.ArgumentParser:
         "(las huellas exportadas deben ser las actuales)",
     )
     importar_parser.set_defaults(func=_importar_decisiones)
+
+    importar_indicios_parser = subparsers.add_parser(
+        "importar-decisiones-indicios",
+        help="Importar a curated/indicios/<ine>/revisiones/ las decisiones de indicios "
+        "exportadas del backoffice (historia #566, ADR de #513). Solo el fundador, en local; "
+        "ningún agente ni workflow lo ejecuta. Sin red",
+    )
+    importar_indicios_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (obligatorio, repetible); debe casar con el del fichero",
+    )
+    importar_indicios_parser.add_argument(
+        "--entrada",
+        action="append",
+        default=[],
+        help="Fichero exportacion_indicios@1 descargado de /api/indicios/exportar (obligatorio, "
+        "repetible), normalmente en data/raw/backoffice/",
+    )
+    importar_indicios_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/indicios"),
+        help="Entrada humana versionada; solo se escribe en <curated>/<ine>/revisiones/. No "
+        "puede ser un directorio candidatos ni estar dentro de uno",
+    )
+    importar_indicios_parser.add_argument(
+        "--revisoras",
+        type=Path,
+        default=Path("curated/candidatos/revisoras.json"),
+        help="Régimen de revisoras (el mismo de los candidatos; solo se lee)",
+    )
+    importar_indicios_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Directorio con discrepancias/<ine>.geojson publicado (las huellas exportadas "
+        "deben ser las de este fichero)",
+    )
+    importar_indicios_parser.set_defaults(func=_importar_decisiones_indicios)
 
     armar_parser = subparsers.add_parser(
         "armar-backoffice",

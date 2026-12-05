@@ -1972,3 +1972,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: para que un test cuente «un único acceso» a una API del navegador (`indexedDB`, como `localStorage` en #410), ni los comentarios de los demás módulos pueden nombrarla con la misma grafía: el test lee el fuente entero. Se nombra «la base del navegador» o «IndexedDB» (con mayúscula, que no casa).
   - **Aplica a**: implementación.
+
+## [2026-12-05] Historia #566 — Importar las decisiones de indicios a curated/indicios
+
+- **Lección**: al extraer lo común de dos flujos (`domain/review_import.py`), las funciones genéricas reciben como parámetro lo que cambia en el mensaje (`noun="candidato"|"tramo"`) en vez de reescribirlo, y el flujo original las envuelve convirtiendo el error genérico en el suyo; así los tests de #418 pasan sin tocar sus aserciones y los mensajes siguen byte a byte. Las pruebas de la extracción son las del flujo viejo, no unas nuevas.
+  - **Aplica a**: arquitecto | implementación.
+- **Lección**: el reloj de los dobles del Worker (`INICIO_MS` de `dobles.mjs`) está en 2027, no en la fecha de hoy: un test de Python que fabrica instantes «posteriores» o «anteriores» a las decisiones que salen de `escenarios-exportacion-indicios.mjs` los calcula a partir de las del propio fichero (`decidido_en` ± días), nunca con fechas fijas.
+  - **Aplica a**: implementación.
+- **Lección**: para probar «mismo instante y distinta» con doble revisión, no basta cambiar la decisión de una revisora (la `modalidad` pasa a ser incoherente y falla el fichero antes de fusionar): hay que cambiar la de las dos, y el choque lo da la que conserva su instante.
+  - **Aplica a**: implementación.
+- **Lección**: `ruff format` solo sobre los ficheros propios (repetida de #565: `ruff format src tests` reformateó 17 ajenos y hubo que revertirlos con `git checkout`).
+  - **Aplica a**: implementación.

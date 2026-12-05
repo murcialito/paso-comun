@@ -986,3 +986,23 @@ class BackofficeDeploymentMissingIndicioPackagesError(Exception):
             "ejecuta paquete-indicios"
         )
         self.municipality_code = municipality_code
+
+
+class IndicioExportFileError(Exception):
+    """Una exportación de indicios del backoffice (`exportacion_indicios@1`) no se puede leer o
+    no cumple el formato -- historia #566. Se rechaza entera. El mensaje público es solo
+    `detail` (sin la ruta ni ningún valor del fichero); `entry` es para quien depura en local."""
+
+    def __init__(self, entry: str, detail: str) -> None:
+        super().__init__(detail)
+        self.entry = entry
+        self.detail = detail
+
+
+class IndicioReviewSinkError(Exception):
+    """No se pudieron escribir los ficheros `revisiones/<revisora>.json` de indicios de un
+    municipio -- historia #566. `revisiones/` queda como estaba. Motivo fijo, sin valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
