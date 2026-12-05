@@ -31,13 +31,21 @@
 // Sin popups: al pulsar un trazado se llama a `alPulsar` y la ficha la pinta la vista en su
 // panel (historia #185).
 
-import { CLAVES, COBERTURA, estiloFranjaRecorrer, estiloTrazado } from "./estilos-capas.js";
+import { CLAVES, COBERTURA, RADIO_PUNTO, estiloFranjaRecorrer, estiloTrazado } from "./estilos-capas.js";
 
 // Marca del punto de un aviso: el estilo del tramo seleccionado, en círculo (historia #369).
 const CLAVE_MARCA_PUNTO = "candidato";
 
 const esPoligono = (feature) =>
   ["Polygon", "MultiPolygon"].includes(feature?.geometry?.type);
+
+const esPunto = (feature) => feature?.geometry?.type === "Point";
+
+// Historia #633: un punto se pinta como círculo (sin icono de imagen); el halo es otro círculo
+// debajo, más grande. `radio` es el del estado normal.
+const radioPunto = (estado) => RADIO_PUNTO[estado] ?? RADIO_PUNTO.normal;
+const pointToLayerDe = (pane, halo) => (_feature, latlng) =>
+  L.circleMarker(latlng, { pane, radius: radioPunto("normal") + (halo ? 2 : 0), interactive: !halo });
 
 // El control de atribución de Leaflet inserta su contenido como HTML: se escapa cada texto
 // para que llegue como texto plano.
@@ -203,9 +211,13 @@ export function crearMapa(contenedor, opciones) {
     const enRecorrer = estado === "normal" && recorrerCapa !== null && trazado.capaId === recorrerCapa;
     const estilos = enRecorrer
       ? estiloFranjaRecorrer(trazado.id !== null && trazado.id === recorrerDestacada, tema, trazado.poligono)
-      : estiloTrazado(trazado.clave, estado, tema, trazado.poligono, trazado.atenuado === true);
+      : estiloTrazado(trazado.clave, estado, tema, trazado.poligono || trazado.punto, trazado.atenuado === true);
     trazado.halo.setStyle(estilos.halo);
     trazado.linea.setStyle(estilos.linea);
+    if (trazado.punto && typeof trazado.linea.setRadius === "function") {
+      trazado.linea.setRadius(radioPunto(estado));
+      trazado.halo.setRadius?.(radioPunto(estado) + 2);
+    }
   }
 
   function deseleccionar() {
@@ -258,21 +270,24 @@ export function crearMapa(contenedor, opciones) {
     const capaHalo = L.geoJSON(geojson, {
       pane,
       interactive: false,
+      pointToLayer: pointToLayerDe(pane, true),
       style: (feature) =>
-        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature), atenuadoDe(feature)).halo,
+        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature) || esPunto(feature), atenuadoDe(feature)).halo,
       onEachFeature: (feature, layer) => halos.set(feature, layer),
     });
     // Un feature `Multi*` es un único layer: una sola selección para todas sus partes.
     const capaLinea = L.geoJSON(geojson, {
       pane,
+      pointToLayer: pointToLayerDe(pane, false),
       style: (feature) =>
-        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature), atenuadoDe(feature)).linea,
+        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature) || esPunto(feature), atenuadoDe(feature)).linea,
       onEachFeature: (feature, layer) => {
         const trazado = {
           capaId: id,
           id: feature.id === undefined || feature.id === null ? null : String(feature.id),
           clave: claveDeFeature(feature),
           poligono: esPoligono(feature),
+          punto: esPunto(feature),
           geometria: feature.geometry ?? null,
           estado: "normal",
           atenuado: atenuadoDe(feature),
@@ -368,7 +383,12 @@ export function crearMapa(contenedor, opciones) {
 
   function encuadrarRasgo(capaId, idRasgo) {
     const trazado = trazadoDe(capaId, idRasgo);
-    if (!trazado || typeof trazado.linea.getBounds !== "function") return;
+    if (!trazado) return;
+    if (trazado.punto && typeof trazado.linea.getLatLng === "function") {
+      mapa.setView(trazado.linea.getLatLng(), 17);
+      return;
+    }
+    if (typeof trazado.linea.getBounds !== "function") return;
     mapa.fitBounds(trazado.linea.getBounds(), { ...opcionesEncuadre(), maxZoom: 17 });
   }
 

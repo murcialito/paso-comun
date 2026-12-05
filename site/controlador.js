@@ -183,6 +183,14 @@ export function fichaDe(capa, propiedades) {
     const nombre = propiedades[capa.propiedadNombre];
     if (typeof nombre === "string" && nombre.trim() !== "") ficha.nombre = nombre.trim();
   }
+  // Historia #633: rótulo del subtipo solo si es una clave propia de la tabla de la capa; nunca el
+  // valor crudo ni ninguna otra propiedad.
+  if (capa.propiedadSubtipo && capa.rotulosSubtipo && propiedades !== null && typeof propiedades === "object") {
+    const subtipo = propiedades[capa.propiedadSubtipo];
+    if (typeof subtipo === "string" && Object.hasOwn(capa.rotulosSubtipo, subtipo)) {
+      ficha.nombre = capa.rotulosSubtipo[subtipo];
+    }
+  }
   // Historia #226: número de catálogo, solo si la capa nombra su propiedad.
   if (capa.propiedadCodigo && propiedades !== null && typeof propiedades === "object") {
     const codigo = propiedades[capa.propiedadCodigo];
