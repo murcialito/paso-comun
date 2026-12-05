@@ -1756,3 +1756,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | arquitecto (nuevas colecciones revisables).
 - **Lección**: el reporter TAP de `node --test` escapa el `#` de los nombres de caso, y el lanzador de pytest compara por nombre: no pongas `#` en el nombre de un caso.
   - **Aplica a**: implementación (tests de Node).
+
+## [2026-12-05] Historia #561 — Rescate de rama en Corregir y Actualizar rama
+
+- **Lección**: cuando la rama ya existe en `origin` y tiene PR, el rescate se parametriza por rama (`--rama`) y solo empuja; los fallos se comentan en la PR (la issue no es el sitio). Un merge de `main` que toca `.github/workflows/` no se puede rescatar con `github.token` (sin permiso `workflows`): se avisa en la PR.
+  - **Aplica a**: implementación de la tubería.
