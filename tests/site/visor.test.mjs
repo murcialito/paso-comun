@@ -8064,6 +8064,66 @@ test("H541 CA12: si borrar falla tras un 201, el borrador sigue (se borra a mano
   assert.equal((await gestor.barrer()).vigentes.length, 1);
 });
 
+// Revisión de la PR #613: un 201 recibido borra el borrador aunque la lista ya no esté activa, y
+// la lista no se cierra mientras se envía (app.js no corre en Node: se comprueba su fuente).
+test("H541 CA4: con 201 el borrador se borra antes de mirar si la lista sigue abierta, y no se cierra durante el envío", () => {
+  const app = readFileSync(join(SITE_DIR, "app.js"), "utf8");
+  const enviar = app.slice(app.indexOf("async function enviarBorrador("), app.indexOf("async function borrarBorrador("));
+  const tras = enviar.slice(enviar.indexOf("await enviarAlReceptor("));
+  const borrar = tras.indexOf("if (respuesta.ok) await borradores.borrar(clave);");
+  const salida = tras.indexOf("if (activo !== lista) return;");
+  assert.ok(borrar >= 0, "con 201 se borra el borrador sin condición");
+  assert.ok(salida > borrar, "el borrado va antes de salir por la lista cerrada");
+  assert.equal(tras.match(/borradores\.borrar\(/g).length, 1, "un único borrado tras el envío");
+  const cerrar = app.slice(app.indexOf("function cerrarLista()"));
+  assert.match(cerrar.slice(0, cerrar.indexOf("\n  }\n")), /if \(enviando && activo === lista\) return;/);
+  for (const nombre of ["function abrir()", "function abrirUso()"]) {
+    const cuerpo = app.slice(app.indexOf(nombre), app.indexOf(nombre) + 200);
+    assert.match(cuerpo, /if \(enviando && activo === lista\) return;/, `${nombre} no cierra la lista en pleno envío`);
+  }
+});
+
+// Revisión de la PR #613: en un navegador `children` es un HTMLCollection (sin flatMap) y
+// `tagName` va en mayúsculas. El doble imita los dos para que la trampa de foco se pruebe de verdad.
+test("H541 CA4: Tab y Mayús+Tab ciclan el foco dentro de la lista con un DOM como el del navegador", () => {
+  const { doc, lista } = listaAbierta(ITEMS541);
+  doc.activeElement = null;
+  const comoNavegador = (nodo) => {
+    const hijosReales = nodo.children.map(comoNavegador);
+    const coleccion = { length: hijosReales.length, item: (k) => hijosReales[k] ?? null, [Symbol.iterator]: () => hijosReales[Symbol.iterator]() };
+    hijosReales.forEach((h, k) => (coleccion[k] = h));
+    Object.defineProperty(nodo, "children", { value: coleccion, configurable: true });
+    nodo.tagName = String(nodo.tagName).toUpperCase();
+    nodo.focus = () => (doc.activeElement = nodo);
+    return nodo;
+  };
+  const cerrarBoton = comoNavegador(doc.elementos["borradores-cerrar"]);
+  comoNavegador(doc.elementos["borradores-cuerpo"]);
+  assert.ok(!Array.isArray(doc.elementos["borradores-cuerpo"].children), "el doble no es un array");
+  const plano = (n) => Array.from(n.children).flatMap((h) => [h, ...plano(h)]);
+  const enfocables = [cerrarBoton, ...plano(doc.elementos["borradores-cuerpo"]).filter((n) => n.tagName === "BUTTON" || n.tagName === "INPUT")];
+  assert.equal(enfocables.length, 6, "cerrar, correo y enviar/borrar de cada borrador");
+  const pulsar = (shiftKey) => {
+    const evento = { key: "Tab", shiftKey, prevenido: false, preventDefault() { this.prevenido = true; } };
+    doc.elementos.borradores.oyentes.keydown(evento);
+    assert.equal(evento.prevenido, true, "Tab no sale del diálogo");
+  };
+  pulsar(false);
+  assert.equal(doc.activeElement, enfocables[0], "sin foco dentro, Tab va al primero");
+  pulsar(false);
+  assert.equal(doc.activeElement, enfocables[1]);
+  enfocables.at(-1).focus();
+  pulsar(false);
+  assert.equal(doc.activeElement, enfocables[0], "desde el último, Tab vuelve al primero");
+  pulsar(true);
+  assert.equal(doc.activeElement, enfocables.at(-1), "desde el primero, Mayús+Tab va al último");
+  lista.mostrarEnviando(1);
+  const sinDesactivados = enfocables.filter((n) => n.getAttribute("disabled") === null);
+  sinDesactivados.at(-1).focus();
+  pulsar(false);
+  assert.equal(doc.activeElement, sinDesactivados[0], "los botones desactivados no reciben el foco");
+});
+
 test("H541 CA4: el resumen de la lista sale rotulado y sin HTML", () => {
   const resumen = borradoresMod.resumenBorrador(registro541(), {
     nombresMes: AVISOS.meses,

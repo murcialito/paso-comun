@@ -427,12 +427,18 @@ def test_ca12_201_sin_codigo_reintentable_y_borrado_que_falla(tmp_path: Path) ->
     caduque."""
     assert_node_tests_pass("^H541 CA12:", tmp_path, minimum=2)
     enviar = _interna(_montar(), "enviarBorrador")
+    # Con 201 el borrador se borra siempre, antes incluso de mirar si la lista sigue abierta
+    # (revisión de la PR #613: cerrar la lista en pleno envío no deja un borrador ya recibido).
+    borrado = "if (respuesta.ok) await borradores.borrar(clave);"
+    assert borrado in enviar
+    tras_envio = enviar.index("await enviarAlReceptor(")
+    assert enviar.index(borrado) < enviar.index("if (activo !== lista) return;", tras_envio)
     exito = enviar[enviar.index("if (respuesta.ok) {") :]
     exito = exito[: exito.index("return;")]
     # El borrado no se comprueba antes de mostrar el código: el éxito manda.
-    assert "await borradores.borrar(clave);" in exito
     assert "lista.mostrarExito(respuesta.codigo);" in exito
     assert ".ok" not in exito.replace("if (respuesta.ok) {", "")
+    assert "borrar(" not in exito
     # Solo un éxito borra el borrador; un fallo deja el texto y nada más.
     assert enviar.count("borradores.borrar(") == 1
 

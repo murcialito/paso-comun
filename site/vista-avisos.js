@@ -711,12 +711,13 @@ export function crearListaBorradores(documento, textos, acciones) {
     return dialogo.getAttribute("hidden") === null;
   }
 
-  // Tab y Mayús+Tab no salen del diálogo mientras está abierto.
+  // Tab y Mayús+Tab no salen del diálogo mientras está abierto. En el DOM real `children` es un
+  // HTMLCollection (sin flatMap) y `tagName` llega en mayúsculas: se normalizan los dos.
   function tecla(evento) {
     if (evento?.key !== "Tab" || !estaAbierta()) return;
     const enfocables = [cerrarBoton, ...todos(cuerpo)].filter(
       (n) =>
-        (n.tagName === "button" || n.tagName === "input") &&
+        ["button", "input"].includes(String(n.tagName ?? "").toLowerCase()) &&
         n.getAttribute("disabled") === null &&
         n.getAttribute("hidden") === null,
     );
@@ -729,7 +730,7 @@ export function crearListaBorradores(documento, textos, acciones) {
   }
 
   function todos(nodo) {
-    return (nodo.children ?? []).flatMap((h) => [h, ...todos(h)]);
+    return Array.from(nodo.children ?? []).flatMap((h) => [h, ...todos(h)]);
   }
 
   function cerrar() {

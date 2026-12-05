@@ -802,7 +802,10 @@ function montarAvisos() {
     });
   }
 
+  // Mientras se envía un borrador la lista no se cierra (ni con su botón ni con Escape), como el
+  // formulario: así el código del 201 siempre se muestra.
   function cerrarLista() {
+    if (enviando && activo === lista) return;
     if (activo === lista) {
       quitarVerificacion();
       activo = null;
@@ -832,11 +835,13 @@ function montarAvisos() {
       construir: (token) => avisoDesdeBorrador(registro, { correo, turnstile: token }),
       partes: registro.fotos,
     });
+    // Con 201 el borrador se borra SIEMPRE, antes de mirar si la lista sigue abierta: un éxito
+    // recibido nunca deja el borrador para reenviarlo (duplicado sin código). Si el borrado
+    // falla, el código se muestra igual (el éxito manda) y el borrador sigue hasta que se borre
+    // a mano o caduque.
+    if (respuesta.ok) await borradores.borrar(clave);
     if (activo !== lista) return;
     if (respuesta.ok) {
-      // Se borra del dispositivo; si el borrado falla, el código se muestra igual (el éxito
-      // manda) y el borrador sigue hasta que se borre a mano o caduque.
-      await borradores.borrar(clave);
       quitarVerificacion();
       soltarMiniaturas();
       lista.mostrarExito(respuesta.codigo);
@@ -900,6 +905,7 @@ function montarAvisos() {
   }
 
   function abrir() {
+    if (enviando && activo === lista) return; // un borrador en envío: la lista no se cierra
     const elegido = controlador.abrirAviso();
     if (elegido === null) return;
     if (activo === lista) cerrarLista();
@@ -1073,6 +1079,7 @@ function montarAvisos() {
   });
 
   function abrirUso() {
+    if (enviando && activo === lista) return; // un borrador en envío: la lista no se cierra
     const elegido = controlador.abrirAviso();
     if (elegido === null) return;
     if (activo === lista) cerrarLista();
