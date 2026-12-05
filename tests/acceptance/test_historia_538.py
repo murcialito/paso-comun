@@ -521,7 +521,7 @@ def test_ca7_procedencia_indice_peso_y_reproducible(
     assert geometry["redistribucion"] == "publicable"
     [signal] = sidecar["senales"]
     assert signal["senal"] == WIDTH
-    assert signal["metodo"] == "estrechamiento_via_pecuaria@1"
+    assert signal["metodo"] == "estrechamiento_via_pecuaria@2"
     assert signal["umbrales"]["validados"] is False
     assert signal["umbrales"]["razon_indicio"] == 0.5
     assert signal["fuentes"] and all(
