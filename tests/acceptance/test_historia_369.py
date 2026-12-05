@@ -78,7 +78,13 @@ def _funcion(codigo: str, nombre: str) -> str:
     """Cuerpo de `function <nombre>(...) {...}` de nivel superior, por llaves equilibradas."""
     m = re.search(rf"^(?:async )?function {nombre}\(", codigo, re.MULTILINE)
     assert m is not None, f"no hay función {nombre}"
-    inicio = codigo.index("{", m.end())
+    # Salta la lista de parámetros (puede llevar llaves de desestructuración, historia #541).
+    parentesis = 1
+    fin_parametros = m.end()
+    while parentesis:
+        parentesis += {"(": 1, ")": -1}.get(codigo[fin_parametros], 0)
+        fin_parametros += 1
+    inicio = codigo.index("{", fin_parametros)
     nivel = 0
     for i in range(inicio, len(codigo)):
         if codigo[i] == "{":
@@ -319,7 +325,8 @@ def test_ca5_el_envio_correcto_muestra_el_codigo_y_no_lo_guarda(tmp_path: Path) 
     assert_node_tests_pass("^H369 CA5:", tmp_path, minimum=1)
     montar = _sin_aviso_de_uso(_funcion(_leer(APP_JS), "montarAvisos"))
     # El código pasa directo de la respuesta a la pantalla de éxito; no se asigna a nada más.
-    assert montar.count("respuesta.codigo") == 1
+    # Historia #541: también la lista de avisos guardados lo pasa directo a su pantalla de éxito.
+    assert montar.count("respuesta.codigo") == montar.count("mostrarExito(respuesta.codigo);")
     assert "formulario.mostrarExito(respuesta.codigo);" in montar
 
 
@@ -331,11 +338,17 @@ def test_ca6_un_fallo_dice_no_disponible_sin_otro_canal_y_conserva_el_formulario
     R5) y sin perder el formulario."""
     assert_node_tests_pass("^H369 CA6:", tmp_path, minimum=2)
     montar = _funcion(_leer(APP_JS), "montarAvisos")
-    enviar = _funcion(montar.replace("  async function enviar", "async function enviar"), "enviar")
-    # Tiempo de espera de 30 s, todo error a «no disponible» y el formulario no se cierra.
+    # Historia #541: el envío vive en la rutina compartida `enviarAlReceptor` y el fallo se dice
+    # con su texto (`noDisponible` o, sin conexión, `noDisponibleRed`), nunca con otro canal.
+    rutina = _funcion(
+        montar.replace("  async function enviarAlReceptor", "async function enviarAlReceptor"),
+        "enviarAlReceptor",
+    )
+    enviar = _funcion(montar.replace("  async function enviar(", "async function enviar("), "enviar")
+    # Tiempo de espera de 30 s, todo error a un fallo y el formulario no se cierra.
     assert "ESPERA_MS = 30_000" in montar
-    assert "new AbortController()" in enviar and "signal: control.signal" in enviar
-    assert "formulario.mostrarNoDisponible();" in enviar
+    assert "new AbortController()" in rutina and "signal: control.signal" in rutina
+    assert "formulario.mostrarFallo(" in enviar
     assert "mailto" not in _leer(APP_JS) + _leer(VISTA_AVISOS_JS)
 
 
@@ -414,7 +427,11 @@ def test_ca9_multipart_minimo_y_nada_guardado_en_el_navegador(tmp_path: Path) ->
     for modulo in sorted(SITE.glob("*.js")):
         # Historia #410: el único uso permitido es el indicador booleano «visto» del aviso del modo
         # recorrer (`globalThis.localStorage` en app.js, que lo inyecta); nada del formulario.
-        codigo = _leer(modulo).replace("globalThis.localStorage", "")
+        # Historia #541 (CA11): y la base del borrador (`globalThis.indexedDB` en app.js), que
+        # nunca guarda el código ni el correo (test_historia_541.py).
+        codigo = (
+            _leer(modulo).replace("globalThis.localStorage", "").replace("globalThis.indexedDB", "")
+        )
         for prohibido in (
             "localStorage",
             "sessionStorage",
@@ -439,10 +456,17 @@ def test_ca9_multipart_minimo_y_nada_guardado_en_el_navegador(tmp_path: Path) ->
     montar = _sin_aviso_de_uso(_funcion(app, "montarAvisos"))
     anadidos = re.findall(r"datos\.append\((.*?)\);?\n", montar, re.DOTALL)
     assert len(anadidos) == 2, anadidos
-    assert anadidos[0].strip().startswith('"aviso",') and "construirAviso(" in anadidos[0]
+    # Historia #541: una sola rutina de envío (`enviarAlReceptor`) para el formulario y los avisos
+    # guardados; el JSON lo construye `construirAviso` (o `avisoDesdeBorrador`, que lo llama) con
+    # el token de ese envío, y las partes son los JPEG ya preparados.
+    assert anadidos[0].strip() == '"aviso", json'
+    assert "json = construir(token);" in montar
+    assert "construir: (token) =>\n        construirAviso({" in montar
     assert anadidos[1].strip() == (
-        '"foto", new Blob([foto.bytes], { type: "image/jpeg" }), `foto-${i + 1}.jpg`'
+        '"foto", new Blob([bytes], { type: "image/jpeg" }), `foto-${i + 1}.jpg`'
     )
+    assert "partes: fotos.map((foto) => foto.bytes)," in montar
+    assert "partes: registro.fotos," in montar
     for opcion in (
         'method: "POST"',
         "body: datos",
@@ -551,11 +575,17 @@ def test_ca11_turnstile_solo_al_abrir_el_formulario_encendido(tmp_path: Path) ->
         assert opcion in preparar, opcion
     abrir = _funcion(montar.replace("  function abrir()", "function abrir()"), "abrir")
     assert "prepararVerificacion()" in abrir
-    enviar = _funcion(montar.replace("  async function enviar", "async function enviar"), "enviar")
-    # Reinicio tras cada intento (en el `finally`) y, si no hay Turnstile, «no disponible».
-    final = enviar[enviar.index("} finally {") :]
+    # Historia #541: el envío vive en la rutina compartida `enviarAlReceptor`.
+    rutina = _funcion(
+        montar.replace("  async function enviarAlReceptor", "async function enviarAlReceptor"),
+        "enviarAlReceptor",
+    )
+    enviar = _funcion(montar.replace("  async function enviar(", "async function enviar("), "enviar")
+    # Reinicio tras cada intento (en el `finally`) y, si no hay Turnstile, un fallo de red.
+    final = rutina[rutina.index("} finally {") :]
     assert "verificacion?.api.reset(verificacion.widget)" in final
-    assert "pedirToken()" in enviar and "formulario.mostrarNoDisponible();" in enviar
+    assert "pedirToken()" in rutina and 'fallo: "red"' in rutina
+    assert "formulario.mostrarFallo(" in enviar
     # Con el interruptor apagado no se llega a `montarAvisos` (CA7).
     assert "if (AVISOS_ABIERTOS) avisos = montarAvisos();" in app
 
