@@ -1,0 +1,12 @@
+{
+  "fuente": "BOE, colección histórica de la Gazeta de Madrid (PDF de cada documento, /datos/pdfs/BOE/)",
+  "url": "https://www.boe.es/datos/pdfs/BOE//1912/286/A00089-00089.pdf; https://www.boe.es/datos/pdfs/BOE//1958/113/B04291-04303.pdf; https://www.boe.es/datos/pdfs/BOE//1850/5658/A00001-00001.pdf",
+  "fecha_descarga": "2026-12-05",
+  "licencia": "Fuente de los datos: Agencia Estatal Boletín Oficial del Estado (condiciones del aviso legal del BOE, licencia tipo de 27-06-2024; ver REGISTRY.md, sección BOE, historia #187).",
+  "sha256_pdf": {
+    "BOE-A-1912-7453": "98fd698850c2526a8d94ba6937db38f5825fdae8c03cee63a48e67e786cce408",
+    "BOE-B-1958-7571": "f310ed479eb94eef907d33f44343b21aaed0e748988d7c02ebfd4ab66c991755",
+    "BOE-A-1850-365": "075e8599f7796b1e6d5700e3836bac8f36420fd1faca340e0f7d2aaec198aed9"
+  },
+  "reduccion": "Ningún documento se leyó: el texto del fichero es solo la lista de documentos sin leer y sus huellas."
+}

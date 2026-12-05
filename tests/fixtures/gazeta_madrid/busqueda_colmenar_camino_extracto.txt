@@ -1,0 +1,15 @@
+Extracto reducido de una respuesta real del buscador de la colección histórica del BOE (Gazeta de Madrid, 1661-1959).
+Sin nombres de personas, sociedades ni referencias catastrales. Ver busqueda_colmenar_camino_extracto.procedencia.json.
+
+Petición (texto completo, frase exacta del municipio AND término):
+  https://www.boe.es/buscar/gazeta.php?lang=es&campo[4]=DOC&dato[4]=%22Colmenar+de+Oreja%22&operador[4]=and&campo[5]=DOC&dato[5]=camino&accion=Buscar&page_hits=50
+
+Cabecera de resultados:
+  Resultados 1 a 50 de 307
+
+Fila relevante (título tal cual aparece en el listado; no es una lectura del documento):
+  Título: Camino vecinal de primer orden del puente colgado de Arganda á Colmenar de Oreja.- Estado general del año de 1849, que demuestra las obras ejecutadas en dicho camino el día 5 de Junio que dieron principio hasta la fecha.
+  Gaceta de Madrid: núm. 5658, de 26/01/1850, página 1
+  Departamento: Ministerio de Comercio, Instrucción y O. Públicas
+  Referencia: BOE-A-1850-365 (PDF /datos/pdfs/BOE//1850/5658/A00001-00001.pdf)
+  Estado de lectura: SIN LEER (PDF escaneado sin capa de texto; ver documentos_no_leidos.txt)
