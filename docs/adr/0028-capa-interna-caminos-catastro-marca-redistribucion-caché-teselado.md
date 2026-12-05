@@ -42,3 +42,14 @@ Hasta ahora ningún dato del proyecto se publicaba, así que nada distinguía lo
 - El código de municipio de la referencia es el de Catastro, que no siempre coincide con el INE. Solo Colmenar (28043) está verificado.
 - Publicar algo derivado de esta capa sigue siendo una decisión abierta del fundador (`docs/vision.md`): si un trazado inferido cuenta como "transformación" según la licencia. Esta decisión no la toma.
 - Los casos con varias partes y huecos se cubren con un test explícito (lecciones 0002, 0011, 0015).
+
+## Enmienda (#511): código de Catastro por tabla
+
+La consecuencia «Solo Colmenar (28043) está verificado» pasa a vivir en `CADASTRE_MUNICIPALITIES`
+(`domain/cadastre_codes.py`; ver la enmienda del ADR 0048). `catastro-caminos --codigo` recibe el INE del
+ámbito: el límite del IGN y el fichero `<ine>.geojson` van por el INE; el filtro de referencias, por el código
+de Catastro de la tabla; y `Consulta_DNPPP`, por `MADRID` y el nombre de Catastro de la tabla, salvo que
+se pasen `--provincia`/`--municipio`. Un municipio fuera de la tabla o `desconocido` falla con 1. Uno
+`pendiente_local` se ejecuta con aviso en stderr. Los comandos que solo piden teselas por bbox
+(`candidatos-corte`, `estrechamiento-via-pecuaria`, `parcela-en-franja`, `zona-edificada`,
+`catastro-poligonos`) no usan el código en ninguna petición y no consultan la tabla.
