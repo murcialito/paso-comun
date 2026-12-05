@@ -59,6 +59,28 @@ La colección y el `.procedencia.json` llevan `revision` con el recuento por mod
 (`revision_simple`, `doble_revision`, `revision_desempate`). El visor falla cerrado: un tramo sin modalidad
 conocida no se pinta. `publicar-kit-campo` admite la propiedad y no la exporta.
 
+### Enmienda (#511): municipios publicables según la tabla de códigos de Catastro
+
+Sustituye la última frase del §7 («Añadir uno exige verificar su código de Catastro y un ADR»).
+
+- `domain/cadastre_codes.py` guarda `CADASTRE_MUNICIPALITIES`, una entrada por municipio del ámbito
+  (`HITO_MUNICIPALITY_CODES`): INE, código de Catastro, nombre del límite del IGN, nombre de Catastro,
+  estado (`verificado`, `pendiente_local`, `desconocido`) y procedencia corta (el detalle está en
+  `REGISTRY.md`, «Códigos de Catastro del ámbito»). INE y código son únicos. `desconocido` no lleva código.
+- `CANDIDATE_PUBLISHABLE_MUNICIPALITIES` se deriva de la tabla (solo `verificado`). Añadir un municipio
+  ya no exige ADR: exige que el fundador pase en local la comprobación de su código contra el WFS y
+  `Consulta_DNPPP` de Catastro (test `fuera_de_ci` de #511), la anote en `REGISTRY.md` y cambie su estado a
+  `verificado` en una PR suya. Es un cambio de una línea, sin código.
+- Un municipio `pendiente_local` no se publica: `publicar-candidatos` falla con 1 y dice que falta
+  verificar su código de Catastro.
+- La fuente de los códigos sin verificar es el feed ATOM INSPIRE de parcelas de la Gerencia de Madrid
+  (`www.catastro.hacienda.gob.es`, legible desde Actions), que usa la numeración de Catastro. A 2026-12-03
+  (releído el 2026-12-05), los seis códigos restantes coinciden con el INE.
+
+Consecuencia: el único control antes de publicar un municipio nuevo es la comprobación local y la
+revisión de la PR del fundador. Ampliar a municipios fuera del ámbito sigue exigiendo cambiar
+`HITO_MUNICIPALITY_CODES` (otra historia).
+
 ## Consecuencias
 
 - Hasta que el fundador ejecute la cadena en local no hay datos reales. El visor (#171) ignora la capa mientras no esté en `CONFIG.capas`.

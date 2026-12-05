@@ -107,6 +107,35 @@ def test_un_error_de_area_sale_con_1(
     assert "límite" in capsys.readouterr().err
 
 
+def test_provincia_y_municipio_son_opcionales_y_salen_de_la_tabla(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    """Historia #511: sin --provincia/--municipio, MADRID y el nombre de Catastro de la tabla."""
+    received: list[tuple[str, str, str]] = []
+
+    def captura(provincia: str, municipio: str, codigo: str, *_rest: object) -> CadastralRoadLayer:
+        received.append((provincia, municipio, codigo))
+        raise AreaQueryLimitExceededError(WINDOW)
+
+    monkeypatch.setattr(main, "build_cadastral_road_layer", captura)
+    argv = ["catastro-caminos", "--codigo", "28052", "--bbox", "469000,4439000,469600,4439600"]
+    assert _run([*argv, "--salida", str(tmp_path)]) == 1
+    assert received == [("MADRID", "CHINCHON", "28052")]
+    assert "aviso 28052 Chinchón: código de Catastro 28052 sin verificar" in capsys.readouterr().err
+
+
+def test_municipio_fuera_de_la_tabla_sale_con_1_sin_pedir_nada(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    def no_llamar(*_args: object) -> CadastralRoadLayer:
+        raise AssertionError("no debe pedir nada")
+
+    monkeypatch.setattr(main, "build_cadastral_road_layer", no_llamar)
+    monkeypatch.setattr(main, "municipality_grid_bbox", no_llamar)
+    assert _run(["catastro-caminos", "--codigo", "28002"]) == 1
+    assert "fuera de la tabla de códigos de Catastro" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize("valor", ["1,2,3", "a,b,c,d", "5,0,1,10", "0,5,10,1"])
 def test_bbox_invalido_se_rechaza(valor: str) -> None:
     with pytest.raises(argparse.ArgumentTypeError):
