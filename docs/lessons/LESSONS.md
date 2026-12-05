@@ -1826,6 +1826,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (criterios `[integración]` de formularios).
 - **Lección**: una marca de validación nueva (`AVISOS_USO_TEXTOS_VALIDACION`) se comprueba con la huella canónica de sus textos sobre copias temporales de `config.js` (encendido sin marca, con marca buena y con huella errónea), sin tocar el real, que sigue apagado y con `null`.
   - **Aplica a**: implementación.
+## [2026-12-05] Historia #588 — Fototeca Digital del CNIG (vuelos 1945-1986)
+
+- **Lección**: la Fototeca del CNIG es una SPA sin documentación de API, pero `configuration.js` y el JS del visor dan los endpoints (`wms-fototeca.idee.es/fototeca`, `fototeca.cnig.es/fototeca/api/{help,flight/get/<cod>,virtual_shop/products}`). El `GetFeatureInfo` en `application/vnd.ogc.gml` sobre la capa de cada vuelo devuelve un registro por fotograma con `ruta_ftp`; en `infoVuelos` y en `text/plain` o JSON da error 500. Las condiciones legales y qué vuelos no se descargan (el americano, del Ministerio de Defensa) están en `api/help` y en `observaciones` de la ficha del vuelo, no en el GetCapabilities.
+  - **Aplica a**: implementación | refinador (fuentes de fotogramas históricos).
+- **Lección**: el `posList` de la capa de límites del IGN (WFS 2.0 con `srsName=EPSG:4258`) viene en orden lon, lat; el `BBOX` del WMS 1.3.0 en `EPSG:4326` es lat, lon. Un primer intento con los ejes cambiados devolvió «sin cobertura» en todas las capas: ante un 100 % de vacíos, sospecha del orden de ejes antes de concluir.
+  - **Aplica a**: implementación (consultas por punto a servicios OGC).
 ## [2026-12-05] Historia #586 — Verificación del NGBE en los 7 municipios
 
 - **Lección**: el NGBE no tiene clases «Fuente», «Abrevadero», «Descansadero» ni «Puente»: las fuentes, manantiales y pozos son «Hidrónimo puntual» (5.5) y los puentes «Construcción/instalación abierta» (2.2.1); solo la `etiqueta` los distingue. Un recuento «por tipo» hay que hacerlo por clase y por etiqueta, y decirlo.
