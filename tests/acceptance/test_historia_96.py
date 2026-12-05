@@ -190,10 +190,13 @@ def test_ca1_ambito_publica_un_fichero_por_municipio_con_indicios(
     opciones = indicio_publication_options(
         DERIVED_PUBLICABLE, DERIVED_PUBLICABLE.parents[1], work=tmp_path
     )
-    assert _run(
-        ["publicar-discrepancias", "--ambito", "--entrada", str(DERIVED_PUBLICABLE)]
-        + ["--salida", str(destino), *opciones]
-    ) == 0
+    assert (
+        _run(
+            ["publicar-discrepancias", "--ambito", "--entrada", str(DERIVED_PUBLICABLE)]
+            + ["--salida", str(destino), *opciones]
+        )
+        == 0
+    )
     out = capsys.readouterr().out
     for ine in CON_INDICIOS:
         assert f"publicado {destino / 'discrepancias' / f'{ine}.geojson'} " in out

@@ -156,6 +156,7 @@ def test_hay_modulos_propios() -> None:
         "rutas.js",
         "decisiones.js",  # historia #463
         "api.js",  # historia #463
+        "colecciones.js",  # historia #564
     }
 
 

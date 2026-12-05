@@ -48,9 +48,7 @@ class ShapelyLineClipper:
 
     def clip(self, subject: LineGeometry, boundary: Geometry) -> MultiLineGeometry:
         if subject.srid != boundary.srid:
-            raise ValueError(
-                f"srid distinto: subject={subject.srid}, boundary={boundary.srid}"
-            )
+            raise ValueError(f"srid distinto: subject={subject.srid}, boundary={boundary.srid}")
         if len(subject.points) < 2 or not boundary.rings:
             return MultiLineGeometry(lines=(), srid=subject.srid)
         result = LineString(subject.points).intersection(_to_shapely(boundary))
@@ -81,9 +79,7 @@ class ShapelyPolygonClipper:
 
     def clip(self, subject: Geometry, boundary: Geometry) -> Geometry:
         if subject.srid != boundary.srid:
-            raise ValueError(
-                f"srid distinto: subject={subject.srid}, boundary={boundary.srid}"
-            )
+            raise ValueError(f"srid distinto: subject={subject.srid}, boundary={boundary.srid}")
         if not subject.rings or not boundary.rings:
             return Geometry(rings=(), srid=subject.srid)
         result = _to_shapely(subject).intersection(_to_shapely(boundary))

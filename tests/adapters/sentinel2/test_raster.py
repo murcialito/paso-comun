@@ -15,9 +15,9 @@ _TILE = 16
 
 
 def _make_synthetic_tiff(path: Path) -> None:
-    data = np.fromfunction(
-        lambda r, c: r * 1000 + c, (_HEIGHT, _WIDTH), dtype=np.uint16
-    ).astype(np.uint16)
+    data = np.fromfunction(lambda r, c: r * 1000 + c, (_HEIGHT, _WIDTH), dtype=np.uint16).astype(
+        np.uint16
+    )
     tifffile.imwrite(path, data, tile=(_TILE, _TILE), compression=None)
 
 

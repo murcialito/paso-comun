@@ -1,4 +1,5 @@
-"""Sink de `vias.json` (historia #404). Datos sintéticos etiquetados."""
+"""Sink de `vias.json` (historia #404; #469 anchura legal; #522 divulgación del tipo). Datos
+sintéticos etiquetados; la cita del art. 4 es la del catálogo normativo real."""
 
 import json
 import os
@@ -10,20 +11,70 @@ import pytest
 from parcel_intel.adapters.published_layers.index import PublishedLayerError
 from parcel_intel.adapters.published_layers.route_sink import (
     COLLECTION_KEYS,
+    LEGAL_STATUS_SIDECAR_KEYS,
     PIECE_KEYS,
     ROUTE_KEYS,
     JsonLivestockTrailRouteSink,
     routes_to_texts,
 )
 from parcel_intel.domain.livestock_trail_route import RouteSet, build_routes
+from parcel_intel.domain.published_legal_status import (
+    LEGAL_STATUS_NO_DATA,
+    LEGAL_STATUS_TEXT_VALIDATION,
+    LEGAL_STATUS_USE_NOTICE,
+    ROUTE_LEGAL_STATUS_METHOD,
+    legal_status_notes,
+    route_legal_statuses,
+)
 from parcel_intel.domain.published_legal_width import NO_LEGAL_WIDTH
+from parcel_intel.domain.published_type_text import (
+    TYPE_TEXT_VEREDA,
+    PublishedTypeText,
+    check_type_text_citation,
+    published_type_text,
+    type_text_citation,
+)
 from tests.domain.test_livestock_trail_route import PROVENANCE, SLIVER, WIDE, layer, piece
+from tests.fixtures.inventario.sintetico import normativa_real
+
+
+def with_no_legal_status(routes: RouteSet) -> RouteSet:
+    """Lo que hace el caso de uso sin `estado_juridico.json` (#523): toda vía con un elemento
+    «Sin datos de estado jurídico»."""
+    with_status = tuple(
+        replace(
+            r,
+            legal_status=route_legal_statuses(
+                r.route_id, r.trail_code, r.name, r.trail_type, r.idem_municipality_code, None
+            ),
+        )
+        for r in routes.routes
+    )
+    return replace(
+        routes,
+        routes=with_status,
+        legal_status_notes=legal_status_notes([r.legal_status or () for r in with_status]),
+    )
 
 
 def with_no_legal_width(routes: RouteSet) -> RouteSet:
-    """Lo que hace el caso de uso sin dato curado (#469): toda vía «sin dato»."""
+    """Lo que hace el caso de uso sin dato curado (#469 y #523): toda vía «sin dato» de
+    anchura y «Sin datos de estado jurídico»; y la divulgación del tipo con la cita del
+    catálogo real (#522)."""
+    catalog = normativa_real()
+    source = check_type_text_citation(catalog)
+    routes = with_no_legal_status(routes)
     return replace(
-        routes, routes=tuple(replace(r, legal_width=NO_LEGAL_WIDTH) for r in routes.routes)
+        routes,
+        routes=tuple(
+            replace(
+                r,
+                legal_width=NO_LEGAL_WIDTH,
+                type_text=published_type_text(r.trail_type, source),
+            )
+            for r in routes.routes
+        ),
+        type_text_source=type_text_citation(catalog),
     )
 
 
@@ -94,8 +145,44 @@ def test_palabra_prohibida_falla(tmp_path: Path) -> None:
     routes = with_no_legal_width(
         build_routes([layer("28013", piece("2801301", WIDE, name="Vereda del Titular"))])
     )
-    with pytest.raises(PublishedLayerError, match="no admitido"):
+    # Desde #523 el nombre de la vía también va en `estado_juridico`, cuya barrera salta antes
+    # que la comprobación global del texto: las dos impiden escribir.
+    with pytest.raises(PublishedLayerError, match="no admitido|estado jurídico: .*vetada"):
         JsonLivestockTrailRouteSink(tmp_path).publish(routes)
+    assert list(tmp_path.iterdir()) == []
+
+
+# --- Estado jurídico (historia #523) -------------------------------------------------------
+
+
+def test_estado_juridico_sin_datos_y_bloque_de_procedencia(tmp_path: Path) -> None:
+    JsonLivestockTrailRouteSink(tmp_path).publish(_routes())
+    (via,) = json.loads((tmp_path / "vias.json").read_text(encoding="utf-8"))["vias"]
+    assert via["estado_juridico"] == [
+        {
+            "via": "Vereda Sintética",
+            "estado": "sin_datos",
+            "texto": LEGAL_STATUS_NO_DATA,
+            "actos": [],
+        }
+    ]
+    sidecar = json.loads((tmp_path / "vias.json.procedencia.json").read_text(encoding="utf-8"))
+    block = sidecar["estado_juridico"]
+    assert set(block) == LEGAL_STATUS_SIDECAR_KEYS
+    assert block["metodo"] == ROUTE_LEGAL_STATUS_METHOD
+    assert block["municipios_con_fichero"] == []
+    assert block["disposiciones"] == []
+    assert block["uso"] == LEGAL_STATUS_USE_NOTICE
+    assert block["textos"]["huella"] == LEGAL_STATUS_TEXT_VALIDATION.text_hash
+
+
+def test_estado_juridico_ausente_o_sin_notas_falla_sin_escribir(tmp_path: Path) -> None:
+    routes = _routes()
+    without = replace(routes, routes=tuple(replace(r, legal_status=None) for r in routes.routes))
+    with pytest.raises(PublishedLayerError, match="vía vp-2805203-2: sin estado jurídico"):
+        JsonLivestockTrailRouteSink(tmp_path).publish(without)
+    with pytest.raises(PublishedLayerError, match="sin bloque de procedencia"):
+        JsonLivestockTrailRouteSink(tmp_path).publish(replace(routes, legal_status_notes=None))
     assert list(tmp_path.iterdir()) == []
 
 
@@ -112,3 +199,78 @@ def test_fallo_al_colocar_no_deja_temporales_ni_toca_lo_anterior(
         JsonLivestockTrailRouteSink(tmp_path).publish(_routes())
     assert [p.name for p in tmp_path.iterdir()] == ["vias.json"]
     assert (tmp_path / "vias.json").read_text(encoding="utf-8") == "antes"
+
+
+def test_divulgacion_del_tipo_en_la_via_y_en_la_procedencia(tmp_path: Path) -> None:
+    JsonLivestockTrailRouteSink(tmp_path).publish(_routes())
+    (via,) = json.loads((tmp_path / "vias.json").read_text(encoding="utf-8"))["vias"]
+    assert via["divulgacion_tipo"] == {
+        "tipo": "Vereda",
+        "texto": TYPE_TEXT_VEREDA,
+        "fuente": {
+            "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+            "articulo": "Artículo 4. Tipos de vías pecuarias",
+            "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4",
+        },
+    }
+    sidecar = json.loads((tmp_path / "vias.json.procedencia.json").read_text(encoding="utf-8"))
+    block = sidecar["divulgacion_tipo"]
+    assert set(block) == {"metodo", "textos", "cita"}
+    assert block["metodo"] == "divulgacion_tipo_via@1"
+    assert block["cita"]["id"] == "ley-3-1995-art-04"
+
+
+def _forged_type_text(text: str) -> PublishedTypeText:
+    """Sintética: salta el `__post_init__` para probar la barrera propia del sink."""
+    forged = object.__new__(PublishedTypeText)
+    object.__setattr__(forged, "trail_type", None)
+    object.__setattr__(forged, "text_class", "sin_dato")
+    object.__setattr__(forged, "text", text)
+    object.__setattr__(forged, "source", None)
+    return forged
+
+
+@pytest.mark.parametrize(
+    ("change", "needle"),
+    [
+        ({"type_text": None}, "vía vp-2805203-2: sin divulgación del tipo"),
+        (
+            {"type_text": _forged_type_text("Tipo de vía: otro.")},
+            "vía vp-2805203-2: divulgación del tipo: texto distinto del aprobado",
+        ),
+        (
+            {"type_text": _forged_type_text("Tipo de vía: 28043A99109101.")},
+            "vía vp-2805203-2: divulgación del tipo: texto con algo con forma de referencia",
+        ),
+        (
+            {"type_text": _forged_type_text("Tipo de vía: del dueño.")},
+            "vía vp-2805203-2: divulgación del tipo: texto con una palabra vetada",
+        ),
+    ],
+)
+def test_ultima_barrera_de_la_divulgacion_del_tipo(
+    tmp_path: Path, change: dict[str, object], needle: str
+) -> None:
+    routes = _routes()
+    routes = replace(routes, routes=tuple(replace(r, **change) for r in routes.routes))  # type: ignore[arg-type]
+    with pytest.raises(PublishedLayerError) as info:
+        JsonLivestockTrailRouteSink(tmp_path).publish(routes)
+    assert needle in str(info.value)
+    assert "28043A99109101" not in str(info.value)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_clase_que_no_es_la_del_tipo_de_la_via_falla(tmp_path: Path) -> None:
+    """Sintética: un «sin dato» bien formado sobre una vía de tipo Vereda."""
+    routes = _routes()
+    no_data = published_type_text(None, check_type_text_citation(normativa_real()))
+    routes = replace(routes, routes=tuple(replace(r, type_text=no_data) for r in routes.routes))
+    with pytest.raises(PublishedLayerError, match="no corresponde al tipo de la vía"):
+        JsonLivestockTrailRouteSink(tmp_path).publish(routes)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_sin_la_cita_del_catalogo_falla(tmp_path: Path) -> None:
+    with pytest.raises(PublishedLayerError, match="sin la cita ley-3-1995-art-04"):
+        JsonLivestockTrailRouteSink(tmp_path).publish(replace(_routes(), type_text_source=None))
+    assert list(tmp_path.iterdir()) == []

@@ -229,6 +229,100 @@ def written_notices() -> dict[str, Any]:
     return escritos
 
 
+def _node_json(script: str) -> Any:
+    node = shutil.which("node")
+    assert node is not None, "No se encuentra `node` en el PATH."
+    proceso = subprocess.run(
+        [node, "--input-type=module", "-e", script],
+        capture_output=True,
+        text=True,
+        cwd=WORKER,
+        timeout=60,
+        check=False,
+    )
+    assert proceso.returncode == 0, proceso.stderr
+    return json.loads(proceso.stdout)
+
+
+_VOLCADO_USO = (
+    'import { CONTRATO_USO, LIMITE_USO_TRAMO_DIA } from "./src/contrato_uso.js";'
+    "console.log(JSON.stringify({ CONTRATO_USO, LIMITE_USO_TRAMO_DIA }));"
+)
+
+
+def dump_usage_constants() -> dict[str, Any]:
+    """`CONTRATO_USO` y `LIMITE_USO_TRAMO_DIA` de `contrato_uso.js` (historia #498, ADR 0098) como
+    JSON. #500 compara con ello su lector de dominio del aviso de uso."""
+    constantes: dict[str, Any] = _node_json(_VOLCADO_USO)
+    return constantes
+
+
+_AVISOS_USO_ESCRITOS = """
+import { crearBucketMemoria } from "./test/dobles.mjs";
+import { validarAvisoUso } from "./src/contrato_uso.js";
+import * as a from "./src/almacen_uso.js";
+const CODIGO = "ABCD-0123-WXYZ";
+const AHORA = new Date("2026-11-29T10:00:00Z");
+const foto = (k) => ({ bytes: new Uint8Array(100 + k), ancho: 1600, alto: 1200 + k,
+  sha256: String(k).repeat(64).slice(0, 64) });
+const base = { contrato: "aviso_uso@1", municipio: "28043", capa: "discrepancias",
+  trail_public_id: "0123456789abcdef", decada_desde: 1970, decada_hasta: 1990,
+  modo: ["a_pie"], estado_actual: ["valla"], fotos: [], mayor_14: true,
+  consentimiento_cita: false, turnstile: "t" };
+const variantes = {
+  sin_fotos_sin_contacto: { cambios: {}, fotos: [], correo: null },
+  una_foto_con_consentimiento: {
+    cambios: { fotos: ["ahora"], consentimiento_cita: true, capa: "candidatos",
+      trail_public_id: "fedcba9876543210-2" },
+    fotos: [foto(1)], correo: null,
+  },
+  dos_fotos_con_contacto_y_listas: {
+    cambios: { fotos: ["ahora", "antes"], modo: ["vehiculo", "a_pie"],
+      estado_actual: ["cartel", "valla"], decada_desde: 1900, decada_hasta: 2020 },
+    fotos: [foto(2), foto(3)], correo: "alguien@example.org",
+  },
+  estado_solo_no_se: {
+    cambios: { estado_actual: ["no_se"], modo: ["ganado", "caballo"], decada_desde: 1950,
+      decada_hasta: 1950 },
+    fotos: [], correo: "a@example.org",
+  },
+};
+const salida = {
+  claves: {
+    aviso: a.claveAvisoUso(CODIGO),
+    foto1: a.claveFotoUso(CODIGO, 1),
+    foto2: a.claveFotoUso(CODIGO, 2),
+    contacto: a.claveContactoUso(CODIGO),
+    codigo: CODIGO,
+  },
+  avisos: {},
+};
+for (const [nombre, v] of Object.entries(variantes)) {
+  const r = validarAvisoUso({ ...base, ...v.cambios, ...(v.correo ? { correo: v.correo } : {}) },
+    AHORA);
+  if (!r.ok) throw new Error(`variante no válida: ${nombre}`);
+  const bucket = crearBucketMemoria();
+  await a.guardarAvisoUso(bucket, { codigo: CODIGO, aviso: r.aviso, fotos: v.fotos,
+    correo: r.correo, recibido: "2026-11-29T10:15:30Z" });
+  salida.avisos[nombre] = {
+    aviso: bucket.texto(a.claveAvisoUso(CODIGO)),
+    contacto: r.correo === null ? null : bucket.texto(a.claveContactoUso(CODIGO)),
+    claves: [...bucket.objetos.keys()],
+  };
+}
+console.log(JSON.stringify(salida));
+"""
+
+
+def written_usage_notices() -> dict[str, Any]:
+    """Lo que `almacen_uso.js` (`guardarAvisoUso`) escribe de verdad (historia #498): por variante,
+    `aviso.json`, `contacto/uso/<código>.json` (o `None`) y las claves escritas en orden; y las
+    claves (`claveAvisoUso`, `claveFotoUso`, `claveContactoUso`) de un código. Las variantes pasan
+    antes por `validarAvisoUso`, como en el receptor."""
+    escritos: dict[str, Any] = _node_json(_AVISOS_USO_ESCRITOS)
+    return escritos
+
+
 def source_mentions(prefix: str) -> bool:
     """El prefijo de nombre (p. ej. `H368 CA2:`) aparece en algún `.test.mjs`."""
     return any(prefix in f.read_text(encoding="utf-8") for f in worker_test_files())

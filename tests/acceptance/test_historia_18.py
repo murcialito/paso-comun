@@ -275,10 +275,16 @@ def test_ca6_atribucion_por_producto_y_sin_titularidad() -> None:
     # Las cadenas por trazado salen tal cual de `derived_work_attribution` (#19).
     base = make_synthetic_historic_trail()
     casos = (
-        ("Planimetría de Colmenar de Oreja, IGN, documento 280075", base.document_date,
-         planimetria.group(1)),
-        ("Primera edición MTN50, IGN, hoja 0606", base.document_date.replace(year=1881),
-         mtn50.group(1)),
+        (
+            "Planimetría de Colmenar de Oreja, IGN, documento 280075",
+            base.document_date,
+            planimetria.group(1),
+        ),
+        (
+            "Primera edición MTN50, IGN, hoja 0606",
+            base.document_date.replace(year=1881),
+            mtn50.group(1),
+        ),
     )
     for source, fecha, esperado in casos:
         trail = dataclasses.replace(
@@ -471,7 +477,7 @@ def test_ca11_umbrales_en_subseccion_propia_con_fecha_del_fundador() -> None:
     for cifra in ("0,6 mm", "1,4 mm", "15 m / 35 m", "30 m / 70 m", "≥ 6 retenidos", "25 %"):
         assert cifra in umbrales, cifra
     # Las decisiones de arquitectura remiten a la subsección en vez de repetir las cifras.
-    assert "los de \"Umbrales de producto\"" in _plano(_seccion("### Error"))
+    assert 'los de "Umbrales de producto"' in _plano(_seccion("### Error"))
     for seccion in ("### Transformación", "### Error", "### Registro"):
         assert "15 m" not in _seccion(seccion) and "0,6 mm" not in _seccion(seccion)
 

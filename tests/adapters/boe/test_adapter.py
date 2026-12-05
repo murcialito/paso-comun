@@ -88,9 +88,7 @@ def test_dia_sin_sumario_real_lanza_error_explicito() -> None:
     assert "20261011" in str(exc_info.value)
 
 
-@pytest.mark.parametrize(
-    "bad_day", ["20261332", "2026101", "2026-10-15", "", "abcdefgh"]
-)
+@pytest.mark.parametrize("bad_day", ["20261332", "2026101", "2026-10-15", "", "abcdefgh"])
 def test_dia_con_formato_invalido_lanza_error_antes_de_red(bad_day: str) -> None:
     getter = _FixedGetter(400, b"")
     adapter = BoeAdapter(get_daily_summary=getter)

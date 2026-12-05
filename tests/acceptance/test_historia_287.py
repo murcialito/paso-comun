@@ -16,9 +16,7 @@ REPO = Path(__file__).resolve().parents[2]
 REGISTRY = REPO / "src" / "parcel_intel" / "sources" / "REGISTRY.md"
 INICIO = "## Catastro histórico de rústica (Sede Electrónica, historia #287)"
 # Referencia catastral de finca (14 o 20 posiciones): no debe aparecer en el registro.
-REF_CATASTRAL = re.compile(
-    r"\b\d{7}[A-Z]{2}\d{4}[A-Z]\b|\b\d{7}[A-Z]{2}\d{4}[A-Z]\d{4}[A-Z]{2}\b"
-)
+REF_CATASTRAL = re.compile(r"\b\d{7}[A-Z]{2}\d{4}[A-Z]\b|\b\d{7}[A-Z]{2}\d{4}[A-Z]\d{4}[A-Z]{2}\b")
 
 
 def _texto() -> str:

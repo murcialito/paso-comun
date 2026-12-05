@@ -1,13 +1,14 @@
 // API de decisiones del backoffice (historia #463, ADR 0078 §4 y §5, ADR 0089).
 //
-// Rutas: POST /api/decisiones, GET /api/mis-decisiones y GET /api/exportar. Solo lee ASSETS (el
+// Rutas: POST /api/decisiones, GET /api/mis-decisiones y GET /api/exportar, y sus hermanas de
+// indicios (historia #564) bajo /api/indicios/…, con su propia colección (prefijo de R2, índice y
+// esquemas; `colecciones.js`). Solo lee ASSETS (el
 // índice de paquetes desplegado) y el bucket DECISIONES; ninguna otra llamada a red. Cada petición
 // gasta como mucho OPERACIONES_MAX operaciones de R2/ASSETS. Los errores llevan un código fijo;
 // nunca repiten el cuerpo, la nota ni el alias de otra persona.
 
 import {
   MAX_CUERPO,
-  MOTIVOS,
   claveDecision,
   entradaDe,
   esIne,
@@ -22,6 +23,7 @@ import {
   enDisputa,
   esDesempatadora,
 } from "./decisiones.js";
+import { CANDIDATOS, INDICIOS } from "./colecciones.js";
 import { json, vacia } from "./respuestas.js";
 import { tieneRol } from "./revisoras.js";
 
@@ -77,10 +79,10 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (gastadas > OPERACIONES_MAX) throw new Presupuesto();
     };
 
-    // Índice desplegado: Map<candidate_id, sha> o `null` si no hay índice válido.
-    async function indice(ine) {
+    // Índice desplegado de la colección: Map<id, sha> o `null` si no hay índice válido.
+    async function indice(col, ine) {
       gastar();
-      const r = await env.ASSETS.fetch(new Request(url.origin + `/paquetes/${ine}/indice.json`));
+      const r = await env.ASSETS.fetch(new Request(url.origin + col.rutaIndice(ine)));
       if (r.status !== 200) return null;
       let doc;
       try {
@@ -88,18 +90,18 @@ export function crearApi({ ahoraMs, aleatorio }) {
       } catch {
         return null;
       }
-      if (doc?.esquema !== "indice_paquetes@1" || !Array.isArray(doc.candidatos)) return null;
+      if (doc?.esquema !== col.esquemaIndice || !Array.isArray(doc[col.listaIndice])) return null;
       const mapa = new Map();
-      for (const c of doc.candidatos) {
-        if (typeof c?.candidate_id === "string" && typeof c?.candidate_sha256 === "string") {
-          mapa.set(c.candidate_id, c.candidate_sha256);
+      for (const c of doc[col.listaIndice]) {
+        if (typeof c?.[col.campoId] === "string" && typeof c?.[col.campoHuella] === "string") {
+          mapa.set(c[col.campoId], c[col.campoHuella]);
         }
       }
       return mapa;
     }
 
     // Todas las decisiones bajo un prefijo, por páginas de R2 (con los metadatos, sin `get`).
-    async function listar(prefijo) {
+    async function listar(col, prefijo) {
       const entradas = [];
       let cursor;
       for (;;) {
@@ -111,7 +113,7 @@ export function crearApi({ ahoraMs, aleatorio }) {
           include: ["customMetadata"],
         });
         for (const objeto of pagina.objects) {
-          const e = entradaDe(objeto);
+          const e = entradaDe(objeto, col);
           if (e !== null) entradas.push(e);
         }
         if (!pagina.truncated) return entradas;
@@ -120,7 +122,7 @@ export function crearApi({ ahoraMs, aleatorio }) {
     }
 
     // --- POST /api/decisiones --------------------------------------------------------------
-    async function decidir() {
+    async function decidir(col) {
       if (!puedeDecidir(revisora)) return error(403, "sin_permiso");
       if (!tipoJson(request)) return error(415, "tipo_no_admitido");
       if (request.headers.get("Origin") !== url.origin) return error(403, "origen_no_admitido");
@@ -132,31 +134,31 @@ export function crearApi({ ahoraMs, aleatorio }) {
       } catch {
         return error(400, "peticion_no_valida");
       }
-      const v = validarCuerpo(obj);
+      const v = validarCuerpo(obj, col);
       if (v === null) return error(400, "peticion_no_valida");
 
       const tieneNota = v.nota !== undefined;
       if (tieneNota && notaProblema(v.nota) !== null) return error(422, "nota_no_valida");
       if (v.decision === "rechazado" && !tieneNota) return error(422, "nota_no_valida");
 
-      const huellas = await indice(v.municipio);
+      const huellas = await indice(col, v.municipio);
       if (huellas === null) return error(404, "municipio_desconocido");
-      if (huellas.get(v.candidate_id) !== v.candidate_sha256) return error(409, "huella_caducada");
+      if (huellas.get(v.id) !== v.sha) return error(409, "huella_caducada");
 
-      const previas = await listar(`decisiones/${v.municipio}/${v.candidate_id}/`);
-      const personas = ultimasPorPersona(previas).get(v.candidate_id);
-      const { cerrado, desempate } = puerta(otrasVigentes(personas, revisora, v.candidate_sha256), revisora);
+      const previas = await listar(col, `${col.prefijo}/${v.municipio}/${v.id}/`);
+      const personas = ultimasPorPersona(previas).get(v.id);
+      const { cerrado, desempate } = puerta(otrasVigentes(personas, revisora, v.sha), revisora);
       if (cerrado) return error(409, "revision_completa");
       if (desempate && v.decision !== "dudoso" && !tieneNota) return error(422, "nota_no_valida");
 
       const { iso, compacto } = momento(ahoraMs());
       const decisionId = hex(aleatorio(8));
       const documento = {
-        esquema: "decision@1",
+        esquema: col.esquemaDecision,
         decision_id: decisionId,
         municipio: v.municipio,
-        candidate_id: v.candidate_id,
-        candidate_sha256: v.candidate_sha256,
+        [col.campoId]: v.id,
+        [col.campoHuella]: v.sha,
         decision: v.decision,
         revisora: revisora.alias,
         decidido_en: iso,
@@ -164,18 +166,21 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (tieneNota) documento.nota = v.nota;
       gastar();
       const guardado = await env.DECISIONES.put(
-        claveDecision({
-          municipio: v.municipio,
-          candidato: v.candidate_id,
-          alias: revisora.alias,
-          compacto,
-          decisionId,
-        }),
+        claveDecision(
+          {
+            municipio: v.municipio,
+            candidato: v.id,
+            alias: revisora.alias,
+            compacto,
+            decisionId,
+          },
+          col,
+        ),
         JSON.stringify(documento),
         {
           onlyIf: { etagDoesNotMatch: "*" },
           httpMetadata: { contentType: "application/json" },
-          customMetadata: { decision: v.decision, sha: v.candidate_sha256, nota: tieneNota ? "1" : "0" },
+          customMetadata: { decision: v.decision, sha: v.sha, nota: tieneNota ? "1" : "0" },
         },
       );
       if (guardado === null || guardado === undefined) return error(409, "conflicto");
@@ -190,13 +195,13 @@ export function crearApi({ ahoraMs, aleatorio }) {
     }
 
     // --- GET /api/mis-decisiones -----------------------------------------------------------
-    async function misDecisiones() {
+    async function misDecisiones(col) {
       if (!puedeDecidir(revisora)) return error(403, "sin_permiso");
       const ine = municipioDe();
       if (ine === null) return error(400, "peticion_no_valida");
-      const huellas = await indice(ine);
+      const huellas = await indice(col, ine);
       if (huellas === null) return error(404, "municipio_desconocido");
-      const entradas = await listar(`decisiones/${ine}/`);
+      const entradas = await listar(col, `${col.prefijo}/${ine}/`);
       const porCandidato = ultimasPorPersona(entradas);
       const yo = revisora.alias.toLowerCase();
       const propias = [];
@@ -207,8 +212,8 @@ export function crearApi({ ahoraMs, aleatorio }) {
         const mia = personas.get(yo);
         if (mia !== undefined) {
           propias.push({
-            candidate_id: candidato,
-            candidate_sha256: mia.sha,
+            [col.campoId]: candidato,
+            [col.campoHuella]: mia.sha,
             decision: mia.decision,
             decidido_en: mia.decidido_en,
             vigente: huellas.get(candidato) === mia.sha,
@@ -220,27 +225,27 @@ export function crearApi({ ahoraMs, aleatorio }) {
         if (puerta(otras, revisora).cerrado) cerrados.push(candidato);
         if (desempatadora && enDisputa(otras)) {
           disputas.push({
-            candidate_id: candidato,
-            candidate_sha256: sha,
+            [col.campoId]: candidato,
+            [col.campoHuella]: sha,
             decisiones: otras.map((e) => ({ revisora: e.alias, decision: e.decision, decidido_en: e.decidido_en })),
           });
         }
       }
-      const cuerpo = { esquema: "mis_decisiones@1", municipio: ine, decisiones: propias, cerrados };
+      const cuerpo = { esquema: col.esquemaMis, municipio: ine, decisiones: propias, cerrados };
       if (desempatadora) cuerpo.disputas = disputas;
       return json(200, cuerpo);
     }
 
     // --- GET /api/exportar -----------------------------------------------------------------
-    async function exportar() {
+    async function exportar(col) {
       if (!tieneRol(revisora, "exportar")) return error(403, "sin_permiso");
       const ine = municipioDe();
       if (ine === null) return error(400, "peticion_no_valida");
-      const huellas = await indice(ine);
+      const huellas = await indice(col, ine);
       if (huellas === null) return error(404, "municipio_desconocido");
-      const entradas = await listar(`decisiones/${ine}/`);
+      const entradas = await listar(col, `${col.prefijo}/${ine}/`);
       const doble = env.REVISION_DOBLE === "1";
-      const no = Object.fromEntries(MOTIVOS.map((m) => [m, 0]));
+      const no = Object.fromEntries(col.motivos.map((m) => [m, 0]));
       const salen = [];
       const candidatos = [...ultimasPorPersona(entradas)].sort((a, b) => (a[0] < b[0] ? -1 : 1));
       for (const [candidato, personas] of candidatos) {
@@ -251,8 +256,8 @@ export function crearApi({ ahoraMs, aleatorio }) {
         }
         for (const e of r.salen) {
           salen.push({
-            candidate_id: candidato,
-            candidate_sha256: e.sha,
+            [col.campoId]: candidato,
+            [col.campoHuella]: e.sha,
             decision: e.decision,
             revisora: e.alias,
             decidido_en: e.decidido_en,
@@ -262,14 +267,14 @@ export function crearApi({ ahoraMs, aleatorio }) {
         }
       }
       return json(200, {
-        esquema: "exportacion@1",
+        esquema: col.esquemaExportacion,
         municipio: ine,
         exportado_en: momento(ahoraMs()).iso,
         regimen: doble ? "doble" : "transicion",
         decisiones: salen,
         resumen: {
-          candidatos_con_decisiones: candidatos.length,
-          candidatos_exportados: new Set(salen.map((d) => d.candidate_id)).size,
+          [col.resumenConDecisiones]: candidatos.length,
+          [col.resumenExportados]: new Set(salen.map((d) => d[col.campoId])).size,
           decisiones_exportadas: salen.length,
           no_exportados: no,
         },
@@ -277,9 +282,12 @@ export function crearApi({ ahoraMs, aleatorio }) {
     }
 
     try {
-      if (ruta === "/api/decisiones" && metodo === "POST") return await decidir();
-      if (ruta === "/api/mis-decisiones" && metodo === "GET") return await misDecisiones();
-      if (ruta === "/api/exportar" && metodo === "GET") return await exportar();
+      if (ruta === "/api/decisiones" && metodo === "POST") return await decidir(CANDIDATOS);
+      if (ruta === "/api/mis-decisiones" && metodo === "GET") return await misDecisiones(CANDIDATOS);
+      if (ruta === "/api/exportar" && metodo === "GET") return await exportar(CANDIDATOS);
+      if (ruta === "/api/indicios/decisiones" && metodo === "POST") return await decidir(INDICIOS);
+      if (ruta === "/api/indicios/mis-decisiones" && metodo === "GET") return await misDecisiones(INDICIOS);
+      if (ruta === "/api/indicios/exportar" && metodo === "GET") return await exportar(INDICIOS);
       return vacia(404);
     } catch {
       // Presupuesto agotado, R2 caído o dato corrupto: ni el error ni la causa salen.
