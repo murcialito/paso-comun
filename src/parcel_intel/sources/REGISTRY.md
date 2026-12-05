@@ -2416,6 +2416,123 @@ La recomendación es de esta historia y la decide el fundador. Criterio: qué ap
 
 Para decidir con datos las dos filas dudosas hace falta que el fundador baje a mano el zip de la 0606 de 1948 (y, si quiere, el de 1934) y pase sobre el original el análisis de #17/#221.
 
+---
+
+## PARES: AHN (Mesta), Real Chancillería de Valladolid y Catastro de Ensenada en los 7 municipios del piloto (historia #590)
+
+Verificado el 2026-12-05 con peticiones reales desde GitHub Actions (`User-Agent: paso-comun-verificacion/0.1 (proyecto abierto sin animo de lucro)`, una petición por segundo). Solo verificación de fuente: no hay adapter, capa ni nada en `site/`. Fixtures mínimas en `tests/fixtures/pares/` (cada una con su `.procedencia.json`). Una unidad de PARES es una **ficha de archivo**: dice qué hay en un legajo, no dónde estaba un camino ni que hoy sea público. Se cita archivo, signatura y URL; no se copia ningún nombre de persona o sociedad, ni referencia catastral, de las fichas (los títulos de muchas unidades los llevan: aquí solo hay un tema genérico).
+
+### CA1 — Entrada de PARES
+
+| Campo | Valor |
+| --- | --- |
+| Qué es | Portal de Archivos Españoles (PARES), del Ministerio de Cultura: descripciones e imágenes de los fondos de los Archivos Estatales. Los tres fondos de esta historia: **Diversos-Mesta** del Archivo Histórico Nacional (AHN; es el archivo de la Asociación General de Ganaderos del Reino y del Honrado Concejo de la Mesta, con sus expedientes de deslinde de vías pecuarias), el **Archivo de la Real Chancillería de Valladolid** (pleitos y ejecutorias) y el **Catastro de Ensenada** (1749-1759; Respuestas Generales en el AGS, «Dirección General de Rentas, 1ª Remesa», y, para el campo de Madrid, AHN, Ministerio de Hacienda, libro 7463 bis) |
+| URL | Portal `https://pares.cultura.gob.es/` (el dominio antiguo `https://pares.mcu.es/` redirige). Búsqueda: `https://pares.cultura.gob.es/ParesBusquedas20/catalogo/find?texto=<términos>&nm=` (GET, sin captcha). Ficha: `https://pares.cultura.gob.es/ParesBusquedas20/catalogo/description/<id>` (URL persistente de la ficha, la que pide el propio portal para citar). Micrositio del Catastro de Ensenada: `https://pares.cultura.gob.es/catastro/` (búsqueda de localidades por POST con sesión) |
+| Condiciones de uso y reproducción (literal) | **Aviso legal** (`https://pares.cultura.gob.es/comunes/aviso-legal.html`, leído el 2026-12-05): «El Ministerio de Cultura autoriza la reutilización de los textos, fotografías, imágenes, vídeos y demás contenidos puestos a disposición en el portal del Ministerio de Cultura cuya fuente original sea el propio Ministerio de Cultura de conformidad con las condiciones generales establecidas en los artículos 7 y 8 del Real Decreto 1495/2011, de 24 de octubre […]»; condiciones: «Está prohibido desnaturalizar el sentido de la información.» «Debe citarse la fuente de los documentos objeto de la reutilización. Esta cita podrá realizarse de la siguiente manera: Origen de los datos: Ministerio de Cultura.» «No se podrá indicar, insinuar o sugerir que el Ministerio de Cultura titular de la información reutilizada participa, patrocina o apoya la reutilización que se lleve a cabo con ella.» Para contenidos de terceros: «[…] la descarga de dicho contenido por el usuario exclusivamente para uso privado, siempre que estos contenidos permanezcan íntegros, quedando su uso, reproducción, distribución, comunicación pública, transformación o cualquier otra actividad similar o análoga, totalmente prohibidos, salvo que medie autorización expresa del Ministerio de Cultura.» **Preguntas frecuentes** (`https://pares.cultura.gob.es/preguntas-frecuentes.html`, preguntas 7 y 9, leídas el 2026-12-05): «Las imágenes de PARES cuentan con una marca de agua diseñada para que en ningún momento se dificulte la consulta, lectura, análisis y observación del tenor los documentos […]. La marca de agua sirve para preservar los posibles derechos del Ministerio de Cultura para la autorización, reproducción, distribución y comunicación pública de las imágenes digitalizadas en los Archivos Estatales. Para otros usos distintos a los de consulta, fines educativos o investigación […] las personas interesadas deberán atenerse a lo indicado en las preguntas 8 y 9.» «La información descriptiva y las imágenes de documentos en dominio público conservados en Archivos Estatales y accesibles a través de PARES pueden reproducirse y utilizarse sin permiso previo. La reproducción de documentos que no sean de dominio público solo está permitida para uso privado con fines culturales, científicos o educativos. La difusión de imágenes de estos documentos requerirá de una autorización previa de los titulares de los derechos (Ministerio de Cultura o terceros) […]. En cualquiera de los casos anteriores, la utilización de la documentación deberá incluir la mención al Ministerio de Cultura, así como la cita de la fuente (archivo, signatura, URL de PARES, etc.). La la forma correcta y obligatoria de la cita, es la siguiente: MINISTERIO DE CULTURA, Archivo (indicar el nombre completo del Archivo), Código de Referencia o Signatura.» y, para el recurso electrónico, «[…] Disponible en: (indicar URL persistente tomado de la barra de direcciones de su navegador) [consulta: indicar fecha de consulta].» Además: «si la reproducción de documentos implica la captura y entrega de imágenes por parte del Ministerio de Cultura […] será necesario abonar el correspondiente precio público». **En cada ficha** (p. ej. `DIVERSOS-MESTA,688,Exp.5`, fixture `ficha_ahn_diversos_mesta_688_exp5.html`): «Condiciones de Acceso: Acceso libre», «Condición de accesibilidad a las imágenes: Las imágenes/documentos no tienen restricciones de acceso» y «Condiciones de Reproducción: Libre reproducción», con el mismo texto de la pregunta 9. Textos completos en `tests/fixtures/pares/condiciones_*_extracto.txt` |
+| Página y fecha de lectura | Aviso legal `https://pares.cultura.gob.es/comunes/aviso-legal.html`, preguntas frecuentes `https://pares.cultura.gob.es/preguntas-frecuentes.html` y fichas (`.../description/<id>`): todas leídas el 2026-12-05 |
+| Estado | `confirmado` para las **condiciones** (leídas en texto primario). **No resuelto por la fuente**: si una unidad concreta es «de dominio público» (lo que permite reproducir sin permiso) o no, que decide el fundador; la ficha dice «Libre reproducción» pero las imágenes llevan marca de agua y las FAQ reservan los derechos del Ministerio para usos distintos de consulta, educación e investigación |
+| Decisión propuesta | **Solo cita**: archivo, signatura y URL de la ficha, con la fórmula del portal (`MINISTERIO DE CULTURA, <Archivo>, <signatura>. Disponible en: <URL> [consulta: <fecha>]`), nunca reproducir imágenes ni transcribir textos de las fichas. Una publicación de imágenes pediría otra historia y la decisión del fundador sobre el dominio público de cada unidad (la FAQ 9 lo permite sin permiso solo si lo es). No se ha pedido ningún permiso |
+
+### CA2 — Qué hay en los 7 municipios (consulta del 2026-12-05)
+
+**Cómo se consultó.** Búsqueda de texto de PARES (`find`, 100 resultados por página) con `<municipio> <término>` para los términos `mesta`, `cañada`, `vereda`, `cordel`, `deslinde`, `términos`, `pastos`, `ganados`, `vías pecuarias`, `vía pecuaria` y `amojonamiento` (11 consultas por municipio, 77 en total), y **se abrió la ficha de cada unidad** (147 en total) para leer título, signatura, fechas, nivel y alcance antes de clasificarla (no solo el resultado). La búsqueda de PARES es por texto, no por lugar: una unidad que no nombre el municipio con esas palabras no sale, y salen unidades de otro lugar con el mismo nombre (se descartan abajo). El **Catastro de Ensenada** se consultó en el micrositio (búsqueda de localidades, provincia actual Madrid). La tabla recoge unidades sobre el **término** (paso de ganados, pastos, límites, roturaciones, deslinde de vías pecuarias); se omiten las unidades personales o genealógicas del mismo municipio (pleitos de hidalguía, cuentas, expedientes de investigación) y no se listan sus títulos. «Sin resultados» no es «no hay»: son los términos usados.
+
+Recuento de fichas de territorio por fondo y municipio (las filas siguientes dan signatura, fecha y URL):
+
+| Fondo | 28043 Colmenar de Oreja | 28013 Aranjuez | 28052 Chinchón | 28019 Belmonte de Tajo | 28170 Villaconejos | 28180 Villarejo de Salvanés | 28157 Valdelaguna |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mesta (AHN, `DIVERSOS-MESTA`) | 5 | 2 | 6 | 1 | 3 | 5 | 1 |
+| Real Chancillería de Valladolid | 6 | 0 | 8 | 5 | 2 | 5 | 3 |
+| Catastro de Ensenada (localidad en el micrositio) | 1 | 0 | 1 | 1 | 1 | 1 | 1 |
+
+Tabla por municipio y fondo. La URL de cada ficha es `https://pares.cultura.gob.es/ParesBusquedas20/catalogo/description/<id>`. AHN = Archivo Histórico Nacional; ARCHV = Archivo de la Real Chancillería de Valladolid.
+
+| INE | Fondo | Archivo | Signatura | Fecha | Id de la ficha | Tema (de la ficha) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 28043 | Mesta | AHN | DIVERSOS-MESTA,67,N.7 | 1610-02-17 | 5287940 | Ejecutoria a petición del Concejo de la Mesta por rompimientos (labrar una dehesa) en el término |
+| 28043 | Mesta | AHN | DIVERSOS-MESTA,67,N.8 | 1646-10-30 | 5288196 | Ejecutoria a petición de la Mesta sobre el paso y aprovechamiento de los ganados |
+| 28043 | Mesta | AHN | DIVERSOS-MESTA,688,Exp.5 | 1865-1918 | 6323643 | Actas de deslinde y amojonamiento de vías pecuarias del término |
+| 28043 | Mesta | AHN | DIVERSOS-MESTA,835,Exp.3 | 1859-1914 | 6801037 | Expediente de vías pecuarias del término |
+| 28043 | Mesta | AHN | DIVERSOS-MESTA,1035,Exp.24 | 1941-06-23 | 6711897 | Proyecto de clasificación de las vías pecuarias |
+| 28043 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 2068,39 | 1610-02-17 | 5730997 | Pleito de la Mesta con vecinos (misma fecha que `DIVERSOS-MESTA,67,N.7`) |
+| 28043 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 2176,25 | 1615-01-18 | 5742120 | Pleito de vecinos con la Mesta |
+| 28043 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 2528,16 | 1629-09-05 | 5756504 | Pleito entre concejos sobre derecho de pastos |
+| 28043 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 2746,30 | 1646-10 | 5750293 | Pleito de la Mesta con el concejo (misma fecha que `DIVERSOS-MESTA,67,N.8`) |
+| 28043 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1807,47 | 1596-04-30 | 6054556 | Pleito con la Mesta sobre roturación de tierras que eran de aprovechamiento ganadero (también Belmonte de Tajo) |
+| 28043 | Chancillería | ARCHV | PERGAMINOS,CARPETA,170,1 | 1295-09-29 | 543283 | Sentencia arbitral sobre mojones entre términos y pasto de ganados (también Belmonte de Tajo y Villarejo de Salvanés) |
+| 28043 | Mesta (otra sección) | AHN | CONSEJOS,25750,Exp.9 | 1662 | 2849602 | La villa contra el Concejo de la Mesta sobre unos acuerdos (sección Consejos, no Diversos-Mesta; «Sin sentencia») |
+| 28043 | Ensenada | AGS | AGS_CE_RG_L613_0744 a 0818 | 1750s | localidad 5835 | Respuestas Generales (75 imágenes); provincia antigua Toledo, partido de Ocaña |
+| 28013 | Mesta | AHN | DIVERSOS-MESTA,830,Exp.14 | 1863-1934 | 6797158 | Expediente de vías pecuarias del término |
+| 28013 | Mesta | AHN | DIVERSOS-MESTA,1225,Exp.252 | 1961-12-06 | 6502708 | Certificación de vías pecuarias |
+| 28052 | Mesta | AHN | DIVERSOS-MESTA,75,N.11 | 1530-04-13 | 5312525 | Sentencia sobre exigencia de tributo a los ganados trashumantes que pasan por los términos del condado |
+| 28052 | Mesta | AHN | DIVERSOS-MESTA,75,N.12 | 1603-05-16 | 5312534 | Ejecutoria sobre el paso de los ganados por los ejidos; **la ficha se contradice**: el título dice Chinchón (Madrid) y el alcance «Chinchilla (Albacete)» |
+| 28052 | Mesta | AHN | DIVERSOS-MESTA,75,N.13 | 1617-09-09 | 5312535 | Ejecutoria sobre roturaciones en un sitio del término |
+| 28052 | Mesta | AHN | DIVERSOS-MESTA,75,N.14 | 1634-02-11 | 5312536 | Ejecutoria sobre roturación de un lugar que impedía el paso |
+| 28052 | Mesta | AHN | DIVERSOS-MESTA,974,Exp.3 | 1853-1929 | 7031589 | Expediente sobre las vías pecuarias del término (cerramiento del término y separación de la mancomunidad del sexmo) |
+| 28052 | Mesta | AHN | DIVERSOS-MESTA,689,Exp.2 | 1900-01-27 | 6324363 | Oficio de remisión de documentos relativos a las vías pecuarias |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 2226,22 | 1617-09-09 | 5738110 | Pleito del concejo con la Mesta (misma fecha que `DIVERSOS-MESTA,75,N.13`) |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 2591,62 | 1634-02 | 5755349 | Pleito de la Mesta con un vecino (misma fecha que `DIVERSOS-MESTA,75,N.14`) |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1522,19 | 1584-12-03 | 5232770 | Pleito con la Mesta sobre roturación de una dehesa (en Tielmes, no en Chinchón) |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 950,4 | 1559-07-04 | 3609795 | Pleito con Morata de Tajuña sobre el aprovechamiento de un término para pasto |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 951,28 | 1559-07-01 | 3612845 | Pleito con Valdelaguna sobre rozar y aprovechar pastos de sus términos |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1085,12 | 1565-09-05 | 4125598 | Pleito sobre llevar ganados a pastar en los términos |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 403,65 | 1527-12-10 | 496803 | Pleito de Valdemoro con Chinchón, Ciempozuelos y San Martín de la Vega sobre aprovechamiento de términos |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1729,55 | 1592-11-27 | 5906722 | Pleito de Chinchón, Morata y Villaconejos con Torrejón de Velasco sobre paso y portazgo (por el término de Torrejón, no por el propio) |
+| 28052 | Ensenada | AGS | AGS_CE_RG_L547_0003 a 0092 | 1750s | localidad 8293 | Respuestas Generales (90 imágenes); provincia antigua Segovia, entidad principal de Valdelaguna y Villaconejos |
+| 28019 | Mesta | AHN | DIVERSOS-MESTA,832,Exp.4 | 1863-1864 | 6799096 | Expediente de vías pecuarias del término (informe del acta de deslinde) |
+| 28019 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 384,58 | 1526-02-22 | 517797 | Pleito con Villarejo de Salvanés sobre la ocupación de términos propios y talas |
+| 28019 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 714,26 | 1550-09-13 | 5706447 | Pleito con Valdelaguna sobre aprovechamiento de pastos |
+| 28019 | Chancillería | ARCHV | PL CIVILES,PÉREZ ALONSO (F),CAJA 3599,3 | 1559-1573 | 219144 | Pleito con Villarejo de Salvanés sobre el aprovechamiento de los pinares de sus términos |
+| 28019 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1807,47 | 1596-04-30 | 6054556 | (Ver Colmenar de Oreja) |
+| 28019 | Chancillería | ARCHV | PERGAMINOS,CARPETA,170,1 | 1295-09-29 | 543283 | (Ver Colmenar de Oreja) |
+| 28019 | Ensenada | AGS | AGS_CE_RG_L457_0135 a 0167 | 1750s | localidad 12676 | Respuestas Generales (33 imágenes); provincia antigua Madrid |
+| 28170 | Mesta | AHN | DIVERSOS-MESTA,694,Exp.5 | 1863-02-20 | 6329844 | Copia de un acta de deslinde y amojonamiento de vías y servidumbres pecuarias |
+| 28170 | Mesta | AHN | DIVERSOS-MESTA,836,Exp.6 | 1863-1934 | 6801870 | Expediente de vías pecuarias del término |
+| 28170 | Mesta | AHN | DIVERSOS-MESTA,1036,Exp.49 | 1972-04-07 | 6718505 | Proyecto de clasificación de las vías pecuarias |
+| 28170 | Chancillería | ARCHV | PL CIVILES,FERNANDO ALONSO (F),CAJA 163,6 | 1540-1550 | 203058 | Pleito del concejo sobre la posesión de dos tierras compradas en su término |
+| 28170 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1729,55 | 1592-11-27 | 5906722 | (Ver Chinchón) |
+| 28170 | Ensenada | AGS | AGS_CE_RG_L547_0305 a 0344 | 1750s | localidad 8445 | Respuestas Generales (40 imágenes); provincia antigua Segovia, entidad principal de Chinchón |
+| 28180 | Mesta | AHN | DIVERSOS-MESTA,836,Exp.15 | 1859-1933 | 6802962 | Expediente de vías pecuarias del término |
+| 28180 | Mesta | AHN | DIVERSOS-MESTA,694,Exp.12 | 1969-02-12 | 6330162 | Solicitud de certificaciones relativas a las vías pecuarias |
+| 28180 | Mesta | AHN | DIVERSOS-MESTA,1036,Exp.52 | 1969-1970 | 6718608 | Proyecto de clasificación de las vías pecuarias |
+| 28180 | Mesta | AHN | DIVERSOS-MESTA,1287,Exp.52 | sin fecha | 6540143 | Certificación de vías pecuarias |
+| 28180 | Mesta | AHN | DIVERSOS-MESTA,1287,Exp.54 | sin fecha | 6541429 | Certificación de vías pecuarias |
+| 28180 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1344,73 | 1577-02-09 | 7322580 | Pleito con Valdaracete sobre aprovechamiento de pastos y términos |
+| 28180 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1362,25 | 1578-01-11 | 12738323 | Pleito de Valdaracete sobre el incumplimiento de una ejecutoria anterior de pastos |
+| 28180 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 384,58 | 1526-02-22 | 517797 | (Ver Belmonte de Tajo) |
+| 28180 | Chancillería | ARCHV | PL CIVILES,PÉREZ ALONSO (F),CAJA 3599,3 | 1559-1573 | 219144 | (Ver Belmonte de Tajo) |
+| 28180 | Chancillería | ARCHV | PERGAMINOS,CARPETA,170,1 | 1295-09-29 | 543283 | (Ver Colmenar de Oreja) |
+| 28180 | Ensenada | AGS | AGS_CE_RG_L623_0706 a 0756 | 1750s | localidad 6252 | Respuestas Generales (51 imágenes); provincia antigua Toledo, partido de Ocaña |
+| 28157 | Mesta | AHN | DIVERSOS-MESTA,693,Exp.7 | 1862-08-17 | 6329186 | Copia de un expediente de deslinde de vías pecuarias del término |
+| 28157 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 2013,89 | 1606-09-20 | 5726537 | Pleito del concejo con la Mesta |
+| 28157 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 714,26 | 1550-09-13 | 5706447 | (Ver Belmonte de Tajo) |
+| 28157 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 951,28 | 1559-07-01 | 3612845 | (Ver Chinchón) |
+| 28157 | Ensenada | AGS | AGS_CE_RG_L547_0256 a 0305 | 1750s | localidad 8443 | Respuestas Generales (50 imágenes); provincia antigua Segovia, entidad principal de Chinchón |
+
+Sin resultados y descartes (con los términos usados el 2026-12-05):
+
+- **28013 Aranjuez, Real Chancillería**: sin resultados en el fondo: ninguna de las consultas `Aranjuez` + cada uno de los once términos devolvió una unidad de la Chancillería.
+- **28013 Aranjuez, Catastro de Ensenada**: sin resultados en el micrositio (búsqueda de localidades «empieza por» y «contiene» `Aranjuez`, con provincia Madrid y sin provincia). No equivale a «no hay»: el micrositio dice que «las respuestas generales del campo de Madrid se guardan en el Archivo Histórico Nacional […] libro 7463 bis» y no se buscó dentro de ese libro por otra vía.
+- **28013 Aranjuez, Mesta**: tres unidades `DIVERSOS-MESTA,239,N.5`, `DIVERSOS-MESTA,249,N.18a` y `AGUILAR,C.157,D.30-32` solo tienen «Aranjuez» como lugar de expedición de reales órdenes (no tratan del término): descartadas.
+- **28180 Villarejo de Salvanés, Mesta**: los términos `mesta`, `cañada`, `vereda`, `cordel`, `deslinde` y `amojonamiento` no dieron nada; solo `vías pecuarias` dio las cinco unidades de arriba.
+- **28157 Valdelaguna**: las búsquedas mezclan tres Valdelaguna: el de Madrid y el valle de Valdelaguna (Burgos), y dan unidades de Guadalajara con «cordel de Valdelaguna». Se descartan por no ser del término: `DIVERSOS-MESTA,651,Exp.66` (Burgos), `DIVERSOS-MESTA,672,Exp.38` y `673,Exp.1` (Guadalajara), tres pleitos de la Chancillería (Burgos) y `RGS,LEG,148906,122` del AGS (1489, Burgos).
+- **Mesta, otros no listados**: `DIVERSOS-MESTA,188,N.4` (Segovia, 1745, derechos de paso por jurisdicción del conde de Chinchón: no es del término) y, en la Chancillería, `REGISTRO DE EJECUTORIAS,CAJA 1470,70` (cañada de Brunete, no de Chinchón) se descartan por ser de otro lugar.
+- **«Resultados» de otros fondos** (Archivo Histórico de la Nobleza, AGS, AGI, AGA, archivos americanos…): salen en las mismas consultas y no son de esta historia; no se listan.
+- **Hay lo mismo en dos fondos**: las ejecutorias de la Mesta de 1610, 1617, 1634 y 1646 constan en `DIVERSOS-MESTA` (AHN) y en la Chancillería con la misma fecha; no se han cotejado las dos copias.
+
+### CA3 — Fixtures
+
+`tests/fixtures/pares/` contiene respuestas reales mínimas, cada una con `<fichero>.procedencia.json` (fuente, URL, fecha de descarga, condiciones, sha256): `ficha_ahn_diversos_mesta_688_exp5.html` (ficha de una unidad), `busqueda_colmenar_vias_pecuarias.html` (resultado de búsqueda con 3 unidades), `ensenada_visor_colmenar_de_oreja.html` (visor de localidad del Catastro de Ensenada) y los dos extractos de condiciones. Ninguna lleva imágenes ni nombres de personas o sociedades.
+
+### CA4 — Canales sin leer o con reserva
+
+- **Captcha o persona delante**: **no apareció ninguno** en la búsqueda, las fichas, el aviso legal ni el micrositio durante esta verificación (la palabra `captcha` no figura en el HTML de la página de búsqueda, los resultados, el micrositio ni sus localidades). Cuando se pidan copias, la consulta de originales en sala (las FAQ 8 y 11: identificación y, para copias, datos personales y presupuesto) o autorización de reproducción, hay una persona delante: **eso no se intentó** y queda para el fundador en #531.
+- **Imágenes de las unidades**: `no leídas`. No se abrió el visor de imágenes de PARES ni se descargó ninguna; solo se leyeron las fichas. El visor de Ensenada, abierto sin la búsqueda previa, devuelve «No hay imágenes disponibles»: la URL de una localidad necesita la sesión de la búsqueda, y no es un enlace persistente (se cita la localidad por su número del micrositio).
+- **Respuestas Generales de Ensenada, contenido**: `no leídas`; no se miró lo que dicen sobre caminos, ejidos o pastos de cada término (las preguntas 1-40 del Interrogatorio de 1749 incluyen tierras del común y ganadería).
+- **Libro 7463 bis del AHN** (campo de Madrid, Ensenada): `no consultado` (ver Aranjuez).
+- **Otros archivos** (Archivo Regional, Archivo General de Palacio, etc.): fuera de alcance, van a #531.
+- **El buscador no filtra por archivo con la URL**: los filtros de «Archivos» por GET (`idA=`) devuelven vacío; el filtro se hizo por la signatura (`DIVERSOS-MESTA`, `REGISTRO DE EJECUTORIAS`…) y el archivo de la ficha.
+
 ## Callejero de la Comunidad de Madrid (Nomecalles): viales, licencia y cobertura (historia #584)
 
 Verificado el 2026-12-05 (hija de #582). Solo verificación: no entra en código ni en el mapa. Fixtures y procedencia en `tests/fixtures/callejero_madrid/`.

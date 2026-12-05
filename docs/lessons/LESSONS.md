@@ -1878,6 +1878,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el 90 % de los topónimos del NGBE viene de la BTN25 (campo `fuente`); sumar «NGBE + BTN25» como dos coberturas es contar dos veces lo mismo.
   - **Aplica a**: refinador | implementación.
 
+## [2026-12-05] Historia #590 — Verificación de PARES para los 7 municipios
+
+- **Lección**: el buscador de PARES (`/ParesBusquedas20/catalogo/find?texto=…`) no pide captcha y acepta `tambloque=100`, pero es de texto, no de lugar, y los filtros por archivo (`idA=`) no funcionan por GET. Los fondos se separan por la signatura y el archivo de la ficha; hay que abrir cada ficha. Los homónimos (Valdelaguna de Burgos, «Chinchilla» en una ficha de Chinchón) y los lugares de expedición (Aranjuez en reales órdenes) dan falsos positivos. «Vías pecuarias» sacó unidades que «cañada», «vereda» o «deslinde» no sacaban: usa varios términos.
+  - **Aplica a**: implementación | refinador (fuentes de archivo).
+- **Lección**: el Catastro de Ensenada de PARES es un micrositio aparte (`/catastro/`) con búsqueda por localidad (POST con cookie de sesión y cuerpo en ISO-8859-1: con UTF-8, «Chinchón» no da resultados) y un visor que solo funciona con esa sesión; la localidad se cita por su número y el libro (`AGS_CE_RG_L547`). Las respuestas del campo de Madrid están en el AHN, libro 7463 bis, y no salen en esa búsqueda.
+  - **Aplica a**: implementación.
+- **Lección**: las condiciones de PARES dicen cosas distintas en tres sitios (aviso legal, preguntas frecuentes y ficha): la ficha pone «Libre reproducción» y la FAQ permite reproducir sin permiso lo que sea dominio público, pero las imágenes llevan marca de agua. Qué unidad es de dominio público no lo dice la fuente: lo decide el fundador; hasta entonces, solo cita.
+  - **Aplica a**: refinador | arquitecto.
 ## [2026-12-05] Historia #569 — Carta modelo de presentación del informe
 
 - **Lección**: cuando un criterio pide que sin visto bueno «no se genere» y otro que quede «como borrador marcado», se resuelven con un único punto de entrada: por defecto falla con motivo y solo `allow_draft=True` devuelve un borrador con banner, y `require_presentable` lo rechaza. La marca queda en `None` hasta que el fundador apruebe la huella; los tests usan una marca calculada, nunca la real.
