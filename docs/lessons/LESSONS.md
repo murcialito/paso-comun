@@ -1938,3 +1938,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto (al listar los consumidores de un vocabulario, `grep` de un valor existente en `src/` entero) | implementación (derivar los recuentos del `Literal`).
 - **Lección**: una regla que rechaza la unidad por el contenido de `trazados.geojson` (rótulos de Aguirre) tiene que comprobarse **antes** de pedir la imagen de trabajo: `historico ajuste` no lee los trazados y `evidencia` pedía la imagen primero, así que la regla no se veía (salía «imagen no disponible»). Se lee el fichero de trazados al principio solo en los tipos afectados, para no cambiar el comportamiento de los demás.
   - **Aplica a**: implementación (orden de las comprobaciones en los casos de uso de `historico`).
+
+## [2026-12-05] Historia #533 — Bloqueos de IPs de Cloudflare durante los partidos
+
+- **Lección**: un fallo de red externo e intermitente no se arregla moviendo la infraestructura dentro del mismo proveedor (otro dominio sigue en direcciones compartidas que no se eligen): se diseña para que el usuario no pierda trabajo y sepa qué pasa, y se documenta en el runbook cómo comprobarlo y qué hacer.
+  - **Aplica a**: arquitecto | implementación (receptor de avisos, backoffice y cualquier pieza en Cloudflare).
+- **Lección**: una lista de un monitor de terceros se cita como observación suya, con fecha, desde dónde se leyó y si se leyó entera o en parte; nunca como prueba de un hecho. La tabla de comprobaciones separa «hecha», «en parte» y «no».
+  - **Aplica a**: arquitecto | refinador | implementación.
+- **Lección**: el número de sección que un diseño propone para un runbook puede estar ya ocupado (el §10 de `runbook-avisos.md` lo estaba); se mira el fichero antes de escribir y se dice en la PR y en el ADR, y los tests buscan el título, no el número.
+  - **Aplica a**: arquitecto | implementación.
