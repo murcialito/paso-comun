@@ -23,6 +23,14 @@ export const MEDICION_ACTIVA = false;
 // canónica de los textos). Cambiar un texto la invalida.
 export const MEDICION_TEXTOS_VALIDACION = null;
 
+// Historia #460: marca de validación del fundador de `CONFIG.tramos.textos` (aprobados el 2026-12-02
+// en la issue). Cambiar un texto sin renovar la huella hace fallar el test de CA8.
+export const TRAMOS_TEXTOS_VALIDACION = Object.freeze({
+  fecha: "2026-12-02",
+  comentario: "comentario del fundador en la issue #460",
+  sha256: "d56b5b2931f95049f7256c0fb30fe808481ddfabd6853131247bd3a7cd40742d",
+});
+
 export const CONFIG = Object.freeze({
   // Índice de municipios publicado por `publicar-capas` (#84). Rutas relativas al sitio.
   indice: "datos/indice.json",
@@ -385,6 +393,21 @@ export const CONFIG = Object.freeze({
       municipios: "Recorre: {lista}.",
       verEntera: "Ver entera",
       noDisponible: "La ficha de la vía no está disponible ahora mismo.",
+    }),
+  }),
+
+  // Historia #460: textos de la lista de tramos de un indicio (aprobados por el fundador el
+  // 2026-12-02; la huella está en `TRAMOS_TEXTOS_VALIDACION`). «{n}» es el número de tramos.
+  tramos: Object.freeze({
+    textos: Object.freeze({
+      titulo: "Tramos de este indicio",
+      muyCorto: "muy corto (menos de 50 m)",
+      herencia:
+        "La ficha, las fuentes, el estado jurídico y las imágenes son los del indicio completo, que abarca {n} tramos. No son específicos de este tramo.",
+      sinEje:
+        "Este indicio no se ha podido ordenar a lo largo de una vía, así que se muestra como zona completa, sin tramos ni kilómetros.",
+      anterior: "Tramo anterior",
+      siguiente: "Tramo siguiente",
     }),
   }),
 

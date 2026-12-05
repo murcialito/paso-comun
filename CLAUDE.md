@@ -333,6 +333,19 @@ uv run python -m parcel_intel.cli.main prioridad-red --ambito --sin-red
 # sigue y sale con 1; sin indicios publicables: fichero con cero trozos. Sin --municipio ni --ambito sale con 1. La primera pasada real (con red) es local (Catastro rechaza a Actions).
 uv run python -m parcel_intel.cli.main zona-edificada --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/discrepancias/interno] [--salida data/derived/zona_edificada/interno] [--cache data/raw] [--sin-red]
 
+# Planeamiento por trozo de indicio (historia #415, ADR 0096): por trozo (`indicio_pieces`, ADR 0084 §2) de cada indicio publicable del informe INTERNO de
+# discrepancias (--entrada), metros dentro de cada categoría de contexto de la capa derivada de planeamiento de #398 (--capa): parcelacion_catalogada,
+# suelo_urbano, suelo_urbanizable_sectorizado («Programado», «Apto para urbanizar»), suelo_urbanizable_sin_precisar («Suelo Urbanizable» sin más, o general y
+# detalle que discrepan), suelo_urbanizable_no_sectorizado («No Programado»), no_urbanizable y sin_clasificar (resto); suman la longitud (0,05 m) y llevan la
+# predominante (empate por ese orden). Shapely tras `LineZoneCoverPort`; lo solapado cuenta para el polígono de MENOR ÁREA (empate: id), así la isla que la capa
+# sin huecos cubre dos veces gana. Escribe el fichero INTERNO data/derived/planeamiento_trozos/interno/<ine>.json (lleva record_id: NUNCA se publica; sin geometría
+# ni textos de clasificación o instrumento; con el sha256 y la procedencia de la capa; reproducible byte a byte). No toca `discrepancias`. Sin capa o con cero
+# polígonos: trozos `sin_datos` con motivo, `AVISO <ine>: …` en stderr, no es fallo. Sin informe: «sin informe de discrepancias», no escribe. Una capa no válida
+# (otro municipio, id repetido, hueco, clave fuera de la lista blanca, categoría que no casa con sus textos) o un texto de clasificación fuera de la tabla:
+# `FALLO <ine>: …` (sin repetir el valor), el lote sigue y sale con 1. Sin --municipio ni --ambito sale con 1. Sin red ni LLM. Orden: `planeamiento-municipios`
+# → `discrepancias` → `planeamiento-trozos`.
+uv run python -m parcel_intel.cli.main planeamiento-trozos --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/discrepancias/interno] [--capa data/derived/planeamiento] [--salida data/derived/planeamiento_trozos/interno]
+
 # Tramos de indicio sobre el eje de la vía (historia #458, ADR 0091): cada indicio publicable del informe INTERNO (--entrada) cuyo sujeto es una vía pecuaria
 # se calcula como tramos continuos y ordenados sobre el eje de su vía (`vp-<CD_VP>`): `km_inicio` < `km_fin` (metros, EPSG:25830), id `ti-<16 hex>` y la tabla
 # (`record_id`, k de `indicio_pieces`) → tramo (o sin tramo con motivo). Eje = camino del esqueleto de Voronoi podado del elemento COMPLETO de la IDEM (caché cruda de
@@ -396,6 +409,21 @@ uv run python -m parcel_intel.cli.main revision-candidatos --ambito
 # (sin ids, nombres ni rutas). Sale con 1 si hay aprobaciones caducadas, huérfanas o un municipio falla; `en_disputa` no hace salir con 1. No escribe nada, sin red ni LLM.
 # Sin --municipio ni --ambito sale con 1. No publica nada (es la hermana de #245).
 uv run python -m parcel_intel.cli.main revision-franja --municipio 28043 [--municipio ...] [--ambito] [--curated curated/franjas] [--revisoras curated/candidatos/revisoras.json] [--capas data/derived] [--estrechamiento data/derived/estrechamiento/interno] [--ocupacion data/derived/ocupacion/interno]
+
+# Publicar los indicios de franja aprobados (historia #538, ADR 0104): capa `franjas` en site/datos/franjas/<ine>.geojson (EPSG:4326) con su .procedencia.json
+# y el índice. Una feature por PIEZA de vía pecuaria con alguna señal publicable `aprobada` y vigente (#534); geometría = la pieza de la IDEM, la misma de
+# `vias_pecuarias` (misma serialización); id público = 16 hex de sha256(`franja_publica@1|<ine>|<pieza>`). Propiedades cerradas: via (vp-<CD_VP>), nombre, tipo,
+# etiqueta, texto, aviso, aviso_medida y senales [{senal, confianza en palabras, evidencia «… cubren el N % …» (half-up; «menos del 1 %»), cita «Dirección General del
+# Catastro, dd/mm/aaaa» (fecha de descarga más antigua del fichero), atribucion CATASTRO_ATTRIBUTION, revision simple|doble|desempate}]; sin anchuras, parcelas, recintos
+# ni usos. Textos aprobados con la marca STRIP_INDICIO_TEXT_VALIDATION (`domain/published_strip_texts.py`): sin ella o con otra huella sale con 1 sin leer nada.
+# Puerta por señal (`StripSignalSpec.publication_gate`): Catastro = lectura transformada; SIGPAC = SIGPAC_REDISTRIBUTION_CONFIRMATION (hoy None: no se lee su fichero,
+# sus revisiones solo se cuentan, `ocupacion_franja_sigpac: no se publica (licencia de SIGPAC sin confirmar en REGISTRY.md); N revisiones sin usar`); `parcela_en_franja`
+# espera su texto (#446). La capa derivada se lee en modo estricto (lista blanca, sin referencias). Propuestos, rechazados, en disputa y pendientes no salen ni fallan;
+# caducados o huérfanos fallan el municipio nombrando `<senal>/<pieza>`. Todo o nada por ejecución: si un municipio falla (`FALLO <ine>: …`) no se escribe nada y sale con 1.
+# Un municipio sin aprobados dice «sin indicios aprobados» y retira su fichero anterior (`; retirado`). Tope 3.000.000 bytes; reproducible byte a byte. El kit y QField
+# no la leen; el visor no la pinta todavía. Orden: `vias-pecuarias-municipios` → `publicar-capas --ambito` → `estrechamiento-via-pecuaria` (local) → revisión en
+# curated/franjas/ (PR del fundador) → `revision-franja` → `publicar-franja` (local).
+uv run python -m parcel_intel.cli.main publicar-franja --municipio 28043 [--municipio ...] [--ambito] [--capas data/derived] [--estrechamiento data/derived/estrechamiento/interno] [--ocupacion data/derived/ocupacion/interno] [--curated curated/franjas] [--revisoras curated/candidatos/revisoras.json] [--salida site/datos]
 
 # Observaciones por vuelo e intervalo de desaparición (historia #252, ADR 0063): lista, por candidato, su estado de revisión, cada vuelo de su serie
 # (los vuelos con imagen en el manifiesto de `imagenes-comparacion`, ordenados por el periodo de `FLIGHTS`) con franja, periodo, **huella actual** (la que se copia en
@@ -658,6 +686,11 @@ uv run pytest tests/infra/test_avisos_worker.py
 # fundador con endpoint, dominio y la marca `MEDICION_TEXTOS_VALIDACION` (CA8 lo exige) según docs/runbook-medicion.md. No mide fuera de pasocomun.org,
 # con webdriver, GPC, DNT ni en el modo recorrer.
 uv run pytest tests/acceptance/test_historia_480.py
+
+# Sección de divulgación (historia #525, ADR 0106): páginas estáticas sin JavaScript en site/divulgacion/ (índice y cinco páginas, `en-preparacion` o
+# `contenido`); la marca del fundador va en curated/divulgacion/validaciones.json (`validaciones_divulgacion@1`; sin fichero, sin marcas). Las comprobaciones viven
+# en tests/site/divulgacion.py y las reutilizan las historias de contenido; si falta la marca o la huella no coincide, el fallo da la huella calculada a copiar.
+uv run pytest tests/acceptance/test_historia_525.py
 
 # Backoffice de revisión, esqueleto (historia #417, ADR 0078): Worker `paso-comun-revision` en JavaScript en infra/revision-worker/ (sin dependencias npm),
 # activos estáticos detrás de Cloudflare Access con `run_worker_first = true`; el Worker vuelve a verificar el JWT de Access (RS256, iss, aud, exp, email)

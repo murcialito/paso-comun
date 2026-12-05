@@ -59,6 +59,11 @@ a { color: var(--color-accent); }
 .cabecera .logo { display: block; height: 1.75rem; min-height: 24px; width: auto; }
 .pc-lema { margin: var(--space-1) 0 var(--space-3); font-size: var(--text-sm); color: var(--color-muted); }
 .pc-lema strong { color: var(--color-fg); }
+/* Enlace a la sección de divulgación (historia #525): en la cabecera, que se ve también en
+   móvil. Es un enlace, no un botón; el foco es el `:focus-visible` global. */
+.pc-secciones { margin-top: var(--space-2); }
+.pc-enlace-seccion { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-accent); text-underline-offset: 0.15em; }
+.pc-enlace-seccion:hover { color: var(--color-accent-hover); }
 .pc-cuerpo { min-height: 0; display: flex; flex-direction: column; }
 .pc-cuerpo__asa { display: none; }
 .pc-cuerpo__contenido { overflow-y: auto; padding: var(--space-3) var(--space-4) var(--space-4); overscroll-behavior: contain; }
@@ -284,6 +289,28 @@ body[data-ficha="abierta"] .leaflet-right { right: calc(var(--ficha-ancho) + var
 .ficha-via { display: flex; flex-direction: column; gap: var(--space-2); }
 .ficha-via p { margin: 0; overflow-wrap: anywhere; }
 .pc-ficha__entera { min-height: var(--tap); }
+/* Lista de tramos de un indicio (#460): lista semántica, filas-botón de >= 44 px, tramo abierto
+   marcado con texto (aria-current) y fila atenuada si es muy corto. Solo tokens. */
+.pc-tramos__cabecera { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
+.pc-tramos__cabecera p { margin: 0; overflow-wrap: anywhere; }
+.pc-tramos__via { font-weight: var(--weight-bold); }
+.pc-tramos__corto, .pc-tramos__marca { color: var(--color-muted); font-size: var(--text-sm); }
+.pc-tramos { display: flex; flex-direction: column; gap: var(--space-2); margin: var(--space-3) 0; }
+.pc-tramos__titulo { margin: 0; font-size: var(--text-sm); font-weight: var(--weight-bold); }
+.pc-tramos__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); max-height: 40vh; overflow-y: auto; }
+.pc-tramos__fila {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3);
+  width: 100%; min-height: var(--tap); padding: var(--space-1) var(--space-3);
+  font: inherit; font-size: var(--text-sm); text-align: left; color: var(--color-fg);
+  background: var(--color-surface); border: 1px solid var(--color-muted); border-radius: var(--radius-md);
+}
+button.pc-tramos__fila { cursor: pointer; }
+button.pc-tramos__fila:hover { background: var(--color-surface-2); }
+.pc-tramos__fila--actual { font-weight: var(--weight-bold); background: var(--color-accent-soft); }
+.pc-tramos__item--corto .pc-tramos__fila { opacity: 0.75; }
+.pc-tramos__nav { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pc-tramos__paso[disabled] { cursor: not-allowed; opacity: 0.5; }
+.pc-tramos__herencia { margin: var(--space-3) 0; }
 
 /* --- Formulario de aviso con foto (historia #369; docs/design-system/README.md, «Formulario») ---
    Solo tokens; controles con borde `--color-muted` (3:1, lección de #114) y objetivos de 44 px. */
@@ -438,6 +465,7 @@ body[data-ficha="abierta"] .leaflet-container .leaflet-right .leaflet-control-at
   .pc-lema { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .pc-buscador { flex: 1; min-width: 0; }
   .pc-buscador input { min-height: 40px; }
+  .pc-secciones { flex: none; margin: 0; }
   .pc-cuerpo, .pc-ficha {
     position: absolute;
     left: 0;

@@ -1,0 +1,83 @@
+"""Textos públicos de la capa `franjas` y su marca de aprobación — historia #538.
+
+Aprobados por el fundador el 2026-12-02 en el comentario de la issue #538 citado en
+`STRIP_INDICIO_TEXT_VALIDATION`. El texto canónico (`CLAVE|texto`, una línea por texto y en
+orden fijo) incluye también los textos ya aprobados que se reutilizan tal cual (el aviso de
+#16, la cita y la atribución de Catastro y las frases de modalidad de revisión de #244), para
+fijarlos: cambiar cualquiera cambia la huella y exige otro visto bueno.
+
+Vive aparte de `published_strip` para que `strip_signals` pueda citar las plantillas de
+evidencia sin formar un ciclo de imports. Solo stdlib.
+"""
+
+import hashlib
+from datetime import date
+
+from parcel_intel.domain.public_card import CATASTRO_ATTRIBUTION, WARNING, TextValidation
+from parcel_intel.domain.published_candidate import REVIEW_MODE_TEXTS
+from parcel_intel.domain.strip_parcel_sources import PUBLIC_CATASTRO_CITATION
+
+STRIP_LABEL = "Tramo a verificar de la franja"
+STRIP_TEXT = (
+    "Posible ocupación parcial de la franja de la vía pecuaria, a verificar sobre el terreno. "
+    "Es un indicio, no un dictamen."
+)
+STRIP_MEASURE_WARNING = (
+    "La medida es una media de toda la pieza de la vía en este municipio: no dice en qué "
+    "punto de la franja está."
+)
+WIDTH_EVIDENCE_TEMPLATE = (
+    "Según Catastro, las parcelas de camino cubren el {porcentaje} de la superficie de la "
+    "franja de esta vía en el municipio."
+)
+SIGPAC_EVIDENCE_TEMPLATE = (
+    "Según SIGPAC, el {porcentaje} de la superficie de la franja de esta vía en el municipio "
+    "coincide con recintos declarados de uso agrícola. El uso de SIGPAC es orientativo."
+)
+SIGPAC_ATTRIBUTION = (
+    "Fuente de los datos: FONDO ESPAÑOL DE GARANTÍA AGRARIA O.A. (SIGPAC, CC BY 4.0). "
+    "Datos transformados: medida propia sobre la franja, sin respaldo del FEGA."
+)
+BELOW_ONE_PERCENT = "menos del 1 %"
+PERCENT_TEMPLATE = "{n} %"
+
+STRIP_INDICIO_TEXT_VALIDATION = TextValidation(
+    validated_by_founder=date(2026, 12, 2),
+    validation_url="https://github.com/murcialito/paso-comun/issues/538#issuecomment-7357485513",
+    text_hash="9e7af193cfee3932b6155c088618638e9759051d536d67d5a350dccbef4f9f8f",
+)
+"""Marca del visto bueno del fundador (comentario de #538): fecha, URL y sha256 del texto
+canónico de `strip_indicio_text_fingerprint`."""
+
+
+def strip_indicio_text_fingerprint() -> str:
+    """Texto canónico de lo que aprobó el fundador, en orden fijo."""
+    return "\n".join(
+        (
+            f"ETIQUETA|{STRIP_LABEL}",
+            f"TEXTO|{STRIP_TEXT}",
+            f"AVISO_MEDIDA|{STRIP_MEASURE_WARNING}",
+            f"EVIDENCIA_ESTRECHAMIENTO|{WIDTH_EVIDENCE_TEMPLATE}",
+            f"EVIDENCIA_SIGPAC|{SIGPAC_EVIDENCE_TEMPLATE}",
+            f"ATRIBUCION_SIGPAC|{SIGPAC_ATTRIBUTION}",
+            f"PORCENTAJE|{PERCENT_TEMPLATE}",
+            f"PORCENTAJE_MINIMO|{BELOW_ONE_PERCENT}",
+            f"AVISO|{WARNING}",
+            f"CITA_CATASTRO|{PUBLIC_CATASTRO_CITATION}",
+            f"ATRIBUCION_CATASTRO|{CATASTRO_ATTRIBUTION}",
+            f"REVISION_SIMPLE|{REVIEW_MODE_TEXTS['simple']}",
+            f"REVISION_DOBLE|{REVIEW_MODE_TEXTS['doble']}",
+            f"REVISION_DESEMPATE|{REVIEW_MODE_TEXTS['desempate']}",
+        )
+    )
+
+
+def compute_strip_indicio_text_hash() -> str:
+    return hashlib.sha256(strip_indicio_text_fingerprint().encode("utf-8")).hexdigest()
+
+
+def strip_indicio_texts_approved(validation: TextValidation | None = None) -> bool:
+    """La marca existe y su huella es la de los textos de hoy (sin argumento, la marca
+    vigente del módulo, leída en cada llamada)."""
+    mark = STRIP_INDICIO_TEXT_VALIDATION if validation is None else validation
+    return mark.text_hash == compute_strip_indicio_text_hash()

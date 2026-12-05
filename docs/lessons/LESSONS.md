@@ -1653,6 +1653,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: no ejecutes `ruff format` sobre `src tests` enteros: el repo no está formateado de forma uniforme y toca decenas de ficheros ajenos. Formatea solo los ficheros de la historia.
   - **Aplica a**: implementación.
 
+## [2026-12-02] Historia #415 — Planeamiento por trozo de indicio
+
+- **Lección**: para repartir una línea entre polígonos que se solapan (capa sin huecos), no restes a la línea lo ya asignado: resta la **zona** de lo que queda (`remaining = remaining.difference(zona)`) y mide `remaining.intersection(zona)` con la siguiente. Es robusto ante el ruido de coma flotante; el dominio recorta un exceso ≤ 0,01 m y falla por encima.
+  - **Aplica a**: implementación.
+- **Lección**: con una capa cuyos huecos no se conservan, el orden «menor área primero» resuelve las islas sin una prioridad de categorías (la isla siempre es menor que el polígono que la rodea) y hace el reparto independiente del orden del fichero. Pruébalo permutando los polígonos.
+  - **Aplica a**: implementación | arquitecto.
+- **Lección**: el lector de una capa derivada que hoy rechaza huecos (porque su escritor nunca los escribe) es un punto que hay que tocar cuando la capa empiece a conservarlos (#494): anótalo en el ADR para que esa historia lo encuentre.
+  - **Aplica a**: implementación | arquitecto.
 ## [2026-12-02] Historia #459 — Indicios publicados por tramos sobre el eje de la vía
 
 - **Lección**: un id público nunca se deriva de un id interno que contiene el `record_id` (el `ti-…` de #458 es un sha256 de una cadena con él, igual de invertible por fuerza bruta que el `record_id`, ADR 0044 §3). El id público de tramo se calcula solo con datos ya públicos (id público del indicio, vía y km) y la última barrera del sink busca `ti-[0-9a-f]{16}` en el texto final.
@@ -1685,6 +1693,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un Worker que falla cerrado y no registra nada necesita un diagnóstico local que repita su verificación sin enviar el token: `infra/revision-worker/herramientas/diagnostico-token.mjs`. El AUD y el nombre del equipo se sacan de la redirección de Access (`location`, parámetro `kid`), sin copiarlos a mano.
   - **Aplica a**: implementación | fundador.
 
+## [2026-12-02] Historia #519 — Clientes de imágenes del IGN piden `Accept-Encoding: identity`
+
+- **Lección**: `requests` envía `Accept-Encoding: gzip, deflate` por defecto, y el WMS `pnoa-historico` del IGN da **500** a un `GetMap` (`PNOA2009`, Aranjuez) con esa cabecera y **200** sin ella (o con `identity`). Un 500 así tumba un lote «todo o nada» sin que el error diga nada de la cabecera. Todo cliente de imágenes (JPEG o PNG, ya comprimidos) pide `identity`; los clientes de texto (WFS, JSON) no se tocan. Si un cliente de imágenes nuevo se escribe sin esa cabecera, es un fallo latente.
+  - **Aplica a**: implementación | revisor (clientes HTTP nuevos del IGN).
+- **Lección**: al fijar una cabecera por defecto en un cliente que recibe cabeceras del llamador, la comprobación de `Accept-Encoding` debe ser sin distinguir mayúsculas (`accept-encoding` y `Accept-Encoding` son la misma cabecera) y debe respetar la del llamador en lugar de añadir una segunda.
+  - **Aplica a**: implementación.
 ## [2026-12-02] Historia #534 — Revisión humana de los indicios de franja
 
 - **Lección**: al extraer una tabla común de una entidad con tests que fijan sus errores (aquí `ReviewerRoster` lanza `InvalidCandidateReviewError`), no muevas la entidad: mueve solo la lógica y recibe lo que necesita por un `Protocol` (`double_required()`). Así los tests antiguos pasan sin tocar sus aserciones y el módulo nuevo no depende del error del viejo. El envoltorio antepone el id al motivo (`ReviewResolutionError`) y los mensajes salen idénticos byte a byte.
@@ -1718,6 +1732,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: para añadir un segundo contrato a un Worker sin romper el primero, se despacha por el valor de `contrato` tras leer el JSON y se guarda bajo subprefijos (`uso/`) de los prefijos que ya tienen ciclo de vida: no hay reglas, variables ni plazos nuevos. Para probar que el contrato antiguo no cambia, se graban las operaciones de R2 (método y clave, en orden) con el manejador **anterior** y se comparan con una lista fija.
   - **Aplica a**: implementación | arquitecto (receptores con varios tipos de envío).
 
+## [2026-12-02] Historia #525 — Sección de divulgación estática
+
+- **Lección**: una comprobación de «solo el texto aprobado» que mira el artículo deja dos huecos que la huella no cubre: texto en `<main>` fuera del artículo y comentarios HTML dentro de él (se publican en el código fuente y no entran en la forma canónica). `tests/site/divulgacion.py` los rechaza los dos; si se amplía la forma canónica, revisa qué otra cosa se publica sin entrar en la huella.
+  - **Aplica a**: implementación y revisión (páginas de contenido validado por huella).
+- **Lección**: el ADR que el diseño reservaba (0096) ya lo usaba una PR abierta, y del 0097 al 0099 estaban en `main`: la numeración no es correlativa con el orden de fusión. Reincidencia de #390 y #480: el siguiente libre es el mayor de `main` y de las PR abiertas más uno, no el hueco.
+  - **Aplica a**: arquitecto e implementación.
 ## [2026-12-02] Historia #546 — Licencia de los recintos SIGPAC
 
 - **Lección**: ni `WebFetch` ni `curl` leen un PDF con fuentes comprimidas; `uv run --with pypdf python -I -c "…"` extrae el texto sin añadir dependencias al proyecto. EUR-Lex devuelve HTTP 202 vacío a `curl`: el mismo DOUE se lee en `https://www.boe.es/doue/AAAA/NNN/L…pdf`. Un resultado de búsqueda puede dar el PDF de otro reglamento (2023/1538 por 2023/138): comprobar el título antes de citar.
@@ -1737,6 +1757,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un `tipo` vacío no llega a `publicar-vias` de extremo a extremo, porque el lector de la capa publicada (#84) lo rechaza antes. El caso «tipo ausente» se prueba sobre la función de dominio. El de extremo a extremo usa un tipo desconocido y otro en minúsculas (`vereda`), que además demuestra que no se infiere el tipo.
   - **Aplica a**: implementación | refinador (criterios de «tipo ausente» en datos publicados).
 
+## [2026-12-03] Historia #538 — Publicar los indicios de franja aprobados (`publicar-franja`)
+
+- **Lección**: varios tests de vocabulario (#399 CA8, #538 CA6) pasan `banned_words_in` y `OWNERSHIP_TERMS` **por subcadena** sobre el código fuente de módulos concretos, docstrings y mensajes de error incluidos. Un mensaje inocente como «propiedad de pieza fuera de la lista blanca» casa con «propiedad de» y rompe el test de otra historia que vigila ese fichero. En los módulos de publicación y en sus lectores, escribe «clave» en vez de «propiedad de», evita «parcela de», «titular…», «dueño» y «a nombre de», y pasa la suite entera antes de dar por bueno un mensaje nuevo.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: una marca de textos que el test sustituye con `monkeypatch` no puede ser el valor por defecto de un argumento (`def f(v=MARCA)`): se evalúa al definir la función y el parche no surte efecto, así que el test de «sin marca sale con 1» pasaría por la razón equivocada o fallaría. Lee la constante del módulo dentro de la función.
+  - **Aplica a**: implementación.
+- **Lección**: los lectores de las capas derivadas (`GeoJsonLivestockTrailPiecesReader`, `GeoJsonTrailLayerReader`) son tolerantes (`extra="ignore"`). Un criterio de «una propiedad fuera de la lista blanca hace fallar» no se cumple con ellos: hace falta un modo estricto (lista blanca de claves y búsqueda de referencias en el texto entero) activado solo por el comando que publica, para no romper a los demás consumidores.
+  - **Aplica a**: arquitecto | implementación.
 ## [2026-12-03] Historia #535 — Anchura oficial del estrechamiento con `NM_LONG` como perímetro
 
 - **Lección**: en la IDEM, `NM_LONG` es el perímetro del polígono; la anchura media de una franja es `2·NM_AREA/NM_LONG`. El `ratio` de #243 es invariante a la escala (la anchura se cancela), así que el error solo movía los umbrales de 3 m y 50 m y los valores de `anchura_*_m`.
@@ -1744,6 +1772,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: al cambiar qué umbrales o valores produce un método, se versiona (`@2`) y el lector rechaza el anterior pidiendo regenerar; las fixtures se ajustan (perímetro 2000 m para una franja de 1000 × 10) en vez de los tests.
   - **Aplica a**: implementación.
 
+## [2026-12-03] Historia #517 — Rescate del trabajo cuando caduca el token de la App
+
+- **Lección**: el token de `claude-code-action` (OIDC) caduca a la hora y el runner es efímero: una sesión de 94 min (casi todo en la batería completa) acabó con `HTTP 401` y la historia commiteada se perdió (#490). Una instrucción al agente («guarda pronto») no basta; hace falta una red de seguridad en el workflow: un paso `if: always()` tras el agente, con `github.token` (vale todo el job), que sube las ramas `claude/historia-<n>-*` y abre una PR en borrador. Limitaciones: lo empujado con `github.token` no dispara CI, y no puede empujar cambios en `.github/workflows/`.
+  - **Aplica a**: implementación de la tubería | desarrollador (tests acotados en el runner, terminar al primer 401).
+- **Lección**: los scripts de shell se prueban sin red con un remoto bare temporal (`REMOTE_URL`) y un `gh` simulado en el `PATH`; el entorno puede tener `safe.bareRepository=explicit`, así que sobre el bare se usa `--git-dir`. El token nunca se pasa por la config del repo ni se imprime: se filtra de cada mensaje.
+  - **Aplica a**: implementación (scripts de `.github/scripts/`).
 ## [2026-12-05] Historia #564 — API de indicios del backoffice por colección
 
 - **Lección**: para añadir una segunda colección a una API ya probada, parametriza las reglas puras por un objeto de colección (prefijo de R2, regex del id, índice, nombres de campos, esquemas) y deja las rutas antiguas llamando con la colección antigua: los tests de la API anterior pasan sin tocar una aserción y demuestran que no cambió. Los prefijos de R2 deben terminar en `/` al listar (`decisiones/` no casa con `decisiones-indicios/`).
@@ -1759,3 +1793,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: la barrera de lista blanca de un documento con bloques libres de otra capa (la `procedencia` de una vía pecuaria) necesita un tipo «objeto de escalares» que además pase `forbidden_property_keys` sobre sus claves; sin él, o se deja pasar cualquier clave o se rechaza lo ya publicado.
   - **Aplica a**: implementación.
+## [2026-12-05] Historia #460 — Lista de tramos de un indicio en el visor
+
+- **Lección**: `tests/site/visor.test.mjs` es un único módulo ES con ayudantes de nivel superior de toda la historia (`porClase`, `porTag`, `hijos`…): un nombre repetido es un `SyntaxError` que tumba **todos** los tests del visor a la vez. El bloque de una historia nueva va entre llaves si necesita ayudantes con nombres genéricos (aquí `porClase` por token de clase, que el existente compara por igualdad exacta).
+  - **Aplica a**: implementación (tests de Node).
+- **Lección**: el comentario de una marca de validación del visor (`TRAMOS_TEXTOS_VALIDACION.comentario`) no puede ser una URL absoluta: #85 CA1 rechaza cualquier `https://` en `config.js` fuera de las teselas del IGN. Se escribe como texto («comentario del fundador en la issue #n»), como en #409.
+  - **Aplica a**: implementación.
+- **Lección**: `fichaTramo` exige `rotulo`, `aviso`, `longitud_m` y `muy_corto` además de los km; si falta algo devuelve `null` y la ficha queda como antes (los ficheros sintéticos de #459 solo traen `{estado, via, km_inicio, km_fin}`). La explicación de la herencia («abarca {n} tramos») solo sale con n ≥ 2: con un solo tramo sería «1 tramos» y no explica nada.
+  - **Aplica a**: implementación | revisor.
