@@ -1964,6 +1964,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (lectura de PDF sin dependencias).
 - **Lección**: el criterio CA4 de la historia decía «fuente y URL copiadas del `.procedencia.json` del PDF», pero el ADR 0110 §3 (posterior, y que valida el adapter al leer la caché) las toma de `PAGED_DOCUMENTS`; manda el ADR. Del `.procedencia.json` del PDF solo salen la fecha de descarga y el sha256.
   - **Aplica a**: refinador | implementación (cuando una historia y su ADR discrepan, seguir el ADR y decirlo en la PR).
+## [2026-12-05] Historia #565 — Listado interno de la revisión de indicios
+
+- **Lección**: `ruff format src tests` sobre todo el árbol reformatea ficheros ajenos a la historia (se colaron 15). Formatea solo los ficheros que has tocado y mira `git status` antes de `git add -A`.
+  - **Aplica a**: implementación.
+- **Lección**: cuando un id puede ser a la vez «anterior» de un tramo y el `indicio` de otro, el motivo de huérfana necesita prioridad explícita: `id_anterior` (el más específico) antes de `tramo_sustituido` y de `indicio_retirado`. Una revisión cuyo `indicio` no es el del tramo publicado con el mismo id no es huérfana: falla el municipio, porque nada debe trasladarse en silencio.
+  - **Aplica a**: implementación | revisor.
 ## [2026-12-05] Historia #541 — Formulario de avisos resistente y borrador en el dispositivo
 
 - **Lección**: los tests estáticos del visor que recortan funciones de `app.js` por llaves (`_funcion` de `test_historia_369.py`) tomaban como cuerpo la llave de un parámetro desestructurado (`function f({ a, b }) {`). Se arregló saltando primero la lista de parámetros; si escribes una función con parámetros `{…}` en `app.js` y un test la recorta, comprueba que el recorte es el cuerpo.

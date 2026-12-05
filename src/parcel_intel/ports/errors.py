@@ -840,6 +840,18 @@ class StripReviewFileError(Exception):
         self.detail = detail
 
 
+class IndicioReviewFileError(Exception):
+    """Un fichero de revisión de indicios no cumple el formato -- historia #565:
+    `curated/indicios/<ine>/revisiones/<usuario>.json` o `curated/candidatos/revisoras.json`.
+    Se rechaza entero. El detalle nombra campos, posiciones y `tramo_id` ya validados;
+    nunca el valor rechazado."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Fichero de revisión de indicios no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
 class StripSignalUnavailableError(Exception):
     """No hay fichero interno de una señal de franja para ese municipio -- historia #467.
     Significa solo «sin fichero»; uno que existe y no vale es `StripSignalFileError`."""
