@@ -114,6 +114,19 @@ uv run python -m parcel_intel.cli.main montes-utilidad-publica-municipios [--mun
 # no es coherente (municipio distinto, id repetido, `numberMatched` distinto). No se publica en `site/` (es #401). Sin --municipio ni --ambito, el ámbito.
 uv run python -m parcel_intel.cli.main planeamiento-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/planeamiento]
 
+# Capa INTERNA de caminos del Callejero de la Comunidad de Madrid por municipio (historia #624, ADR 0114; proveedor: Instituto de Estadística). Feed de servicio
+# `ds.cm_callejero.xml` (entrada `IDEM_GDIE_G_CALLES`, comparada tras recortar) → feed del dataset (su `<rights>` debe ser literal «CC BY 4.0 Comunidad de Madrid») →
+# `Callejero_CM.zip` (siempre el de toda la Comunidad), los tres en la caché cruda data/raw/callejero_madrid/ (la URL no cambia entre ediciones: para una nueva, borrar a mano sus
+# entradas). DBF en **CP850** con lista blanca (CDMUNICIPI, CDVIAL, CDTVIA, DSVIAL); solo PolyLine, `.prj` ETRS89/UTM 30N y coordenadas dentro de la Comunidad. Es camino un vial por
+# tipo (`Cmno`, `Vreda`, `Cñada`, `Senda`, `Crril`, `Pista`) o por palabra entera del nombre sin tildes (camino, vereda, cañada, cordel, colada, senda, carril, pista, azagador, trocha,
+# abrevadero, descansadero; `domain/road_name.py`, valores NO validados): `criterio` tipo | nombre | tipo_y_nombre. Manda CDMUNICIPI: cada vial se recorta parte a parte con el límite
+# del IGN de su municipio; lo de fuera no pasa al vecino (descartados y partes < 0,01 m se cuentan). Escribe data/derived/callejero_caminos/<ine>.geojson (EPSG:25830, siempre
+# MultiLineString, id `<ine>-<cdvial>`, propiedades exactas cdvial, tipo_via, nombre, municipio, criterio; procedencia con sha256, fecha del dato, atribución y aviso «meramente
+# orientativo»; `redistribucion: solo_uso_interno`; reproducible byte a byte). NUNCA se publica: no está en publicar-capas, en el kit ni en site/. Un municipio sin caminos escribe una capa
+# vacía («sin caminos en el callejero»). Todo o nada: un municipio fuera de los 7 (antes de pedir nada), un feed o ZIP incoherente, un CDVIAL repetido o un municipio sin ningún vial
+# salen con 1 sin escribir nada; los mensajes no repiten valores del DBF. Sin --municipio ni --ambito, el ámbito. Solo recuentos por stdout.
+uv run python -m parcel_intel.cli.main callejero-caminos-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/callejero_caminos]
+
 # Capa INTERNA de recintos SIGPAC por municipio (historia #239, ADR 0069): feed ATOM de servicio → feed del municipio → ZIP Shapefile (los tres en la caché
 # cruda data/raw; la URL del ZIP sale siempre del feed y debe ser de https://idem.comunidad.madrid/), reproyectado de EPSG:4258 a 25830, en
 # data/derived/sigpac/<ine>.geojson. NUNCA se publica (licencia `asumido`, `redistribucion: solo_uso_interno`; `sigpac` no está en publicar-capas ni en el kit).
