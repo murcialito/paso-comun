@@ -1,0 +1,3 @@
+<!-- Extracto de GetCapabilities de https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0 (completo, 207068 bytes, sha256 a2dc3f2874ebed744bc5a25d818ab62cbe72b01f44ab8d217d92e2f90e706184, en data/raw/fototeca_cnig/wms_caps.xml) -->
+<Fees>No se aplican condiciones</Fees>
+<AccessConstraints>CC BY 4.0 scne.es</AccessConstraints>
