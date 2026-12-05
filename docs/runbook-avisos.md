@@ -176,6 +176,30 @@ uv run pytest tests/acceptance/test_historia_369.py -k ca13
 | Safari de iOS | pendiente | pendiente | pendiente |
 | Chrome de Android | pendiente | pendiente | pendiente |
 
+**Borrador en el dispositivo (historia #541, ADR 0109 y 0111).** En la misma sesión y en los cuatro
+navegadores (CA9 de #541):
+
+1. Con el formulario abierto, cortar la red (modo avión o, en escritorio, «Offline» en las herramientas
+   de desarrollo) o parar el Worker de pruebas. Debe salir arriba «Ahora mismo no hay conexión con el
+   servicio que recibe los avisos…» y, al enviar, «Ahora no se puede enviar el aviso…» con el botón
+   «Guardar en este dispositivo».
+2. Preparar una foto, elegir lo demás, pulsar «Guardar en este dispositivo», **cerrar la pestaña**,
+   volver a abrir `http://localhost:8000/` con la red de vuelta, pulsar «Avisos guardados sin enviar (1)»
+   en la cabecera y «Enviar». Debe salir el código y desaparecer el control. Comprobar en las
+   herramientas de desarrollo (Application → IndexedDB → `paso-comun-borradores`) que el registro
+   guardado no llevaba el correo y que tras el envío ya no está.
+3. Borrador caducado: guardar uno, cerrar, adelantar la fecha del sistema 8 días y volver a abrir el
+   visor. Debe salir «Se han borrado 1 avisos guardados…» y no quedar nada en la base. Devolver la fecha.
+4. Safari de iOS: anotar además si el borrador sigue tras unos días sin abrir el sitio. Su borrado de
+   almacenamiento tras 7 días sin visita **no está verificado**; coincide con la caducidad del borrador.
+
+| Navegador | Versión | Fecha | Guardar, cerrar, volver y enviar | Borrador caducado |
+|---|---|---|---|---|
+| Chrome de escritorio | pendiente | pendiente | pendiente | pendiente |
+| Firefox de escritorio | pendiente | pendiente | pendiente | pendiente |
+| Safari de iOS | pendiente | pendiente | pendiente | pendiente |
+| Chrome de Android | pendiente | pendiente | pendiente | pendiente |
+
 ## 9. Medida de CPU en caliente (historia #383)
 
 Pendiente y obligatoria antes de abrir los avisos (#369). Con el Worker de pruebas desplegado con la

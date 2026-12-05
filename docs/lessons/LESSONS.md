@@ -1964,3 +1964,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: cuando un id puede ser a la vez «anterior» de un tramo y el `indicio` de otro, el motivo de huérfana necesita prioridad explícita: `id_anterior` (el más específico) antes de `tramo_sustituido` y de `indicio_retirado`. Una revisión cuyo `indicio` no es el del tramo publicado con el mismo id no es huérfana: falla el municipio, porque nada debe trasladarse en silencio.
   - **Aplica a**: implementación | revisor.
+## [2026-12-05] Historia #541 — Formulario de avisos resistente y borrador en el dispositivo
+
+- **Lección**: los tests estáticos del visor que recortan funciones de `app.js` por llaves (`_funcion` de `test_historia_369.py`) tomaban como cuerpo la llave de un parámetro desestructurado (`function f({ a, b }) {`). Se arregló saltando primero la lista de parámetros; si escribes una función con parámetros `{…}` en `app.js` y un test la recorta, comprueba que el recorte es el cuerpo.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: la línea `Toca:` no basta para saber qué tests rompe una pieza del visor: #499 CA7 prohibía la palabra «receptor» fuera de `config.js` y `app.js`, y H410 CA6 busca colores en el CSS desde el bloque del modo recorrer hasta el final con `/\/\*.*?\*\//` sin la bandera `s`, así que un comentario CSS de varias líneas con «#541» parecía un color. Pasa los tests de todas las historias que leen `site/` (los que buscan `index.html` o `glob("*.js")`) y escribe los comentarios CSS en una línea y sin «#».
+  - **Aplica a**: implementación.
+- **Lección**: para que un test cuente «un único acceso» a una API del navegador (`indexedDB`, como `localStorage` en #410), ni los comentarios de los demás módulos pueden nombrarla con la misma grafía: el test lee el fuente entero. Se nombra «la base del navegador» o «IndexedDB» (con mayúscula, que no casa).
+  - **Aplica a**: implementación.
