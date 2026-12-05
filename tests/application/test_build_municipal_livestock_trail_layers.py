@@ -61,9 +61,7 @@ def _use_case(
     boundaries: list[MunicipalBoundary], trails: list[LivestockTrail]
 ) -> tuple[BuildMunicipalLivestockTrailLayersUseCase, _Trails]:
     port = _Trails(trails)
-    use_case = BuildMunicipalLivestockTrailLayersUseCase(
-        _Boundaries(boundaries), port, _Clipper()
-    )
+    use_case = BuildMunicipalLivestockTrailLayersUseCase(_Boundaries(boundaries), port, _Clipper())
     return use_case, port
 
 

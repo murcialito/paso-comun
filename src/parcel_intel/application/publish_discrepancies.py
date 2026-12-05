@@ -165,9 +165,7 @@ class PublishDiscrepanciesUseCase:
             kinds=tuple(
                 (
                     p.municipality_code,
-                    tuple(
-                        {item.indicio_id: item.card.kind for item in p.content.items}.values()
-                    ),
+                    tuple({item.indicio_id: item.card.kind for item in p.content.items}.values()),
                 )
                 for p in publications
             ),

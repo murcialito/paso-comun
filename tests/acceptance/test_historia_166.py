@@ -158,7 +158,7 @@ def _regla_exacta(selector: str) -> dict[str, str]:
 def _titulos_config() -> dict[str, str]:
     texto = (SITE / "config.js").read_text(encoding="utf-8")
     # Desde #185 los fondos también tienen `id` y `titulo`: solo cuentan las capas.
-    bloque = texto[texto.index("capas: Object.freeze(["):]
+    bloque = texto[texto.index("capas: Object.freeze([") :]
     return dict(re.findall(r'id:\s*"(\w+)",\s*titulo:\s*"([^"]+)"', bloque))
 
 

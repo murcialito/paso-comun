@@ -33,9 +33,18 @@ def test_ca1_geojson_descargado_y_registrado() -> None:
     fichero = RAIZ / "data/raw/caceres_caminos/caminos.geojson"
     if not fichero.exists():
         subprocess.run(
-            ["curl", "-sS", "-L", "-A", "parcel-intel-verificacion/0.1", "-o", str(fichero),
-             URL_GEOJSON],
-            check=True, timeout=300,
+            [
+                "curl",
+                "-sS",
+                "-L",
+                "-A",
+                "parcel-intel-verificacion/0.1",
+                "-o",
+                str(fichero),
+                URL_GEOJSON,
+            ],
+            check=True,
+            timeout=300,
         )
     datos = fichero.read_bytes()
     sha = hashlib.sha256(datos).hexdigest()

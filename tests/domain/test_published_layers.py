@@ -53,10 +53,14 @@ def test_catalogo_de_superficies_y_union_publicable() -> None:
     NOTICE."""
     notice = NOTICE.read_text(encoding="utf-8")
 
-    assert set(PUBLISHED_AREA_LAYERS) == set(get_args(AreaLayerId)) == {
-        "montes_utilidad_publica",
-        "servidumbre_cauces",
-    }
+    assert (
+        set(PUBLISHED_AREA_LAYERS)
+        == set(get_args(AreaLayerId))
+        == {
+            "montes_utilidad_publica",
+            "servidumbre_cauces",
+        }
+    )
     spec = PUBLISHED_AREA_LAYERS["montes_utilidad_publica"]
     assert spec.layer_id == "montes_utilidad_publica"
     assert spec.attribution == "CC BY 4.0 Comunidad de Madrid"

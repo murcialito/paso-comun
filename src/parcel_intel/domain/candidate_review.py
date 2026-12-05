@@ -33,6 +33,17 @@ from parcel_intel.domain.historic_trail import ReviewStatus
 from parcel_intel.domain.human_review import github_user_key, is_github_user
 from parcel_intel.domain.public_card import banned_words_in
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
+from parcel_intel.domain.review_resolution import (
+    REVIEW_TIEBREAKERS,
+    ReviewResolutionError,
+    resolve_reviews,
+)
+from parcel_intel.domain.review_resolution import (
+    EffectiveStatus as EffectiveStatus,
+)
+from parcel_intel.domain.review_resolution import (
+    ReviewMode as ReviewMode,
+)
 
 MAX_NOTE_LENGTH = 500
 FINGERPRINT_DECIMALS = 3
@@ -40,18 +51,17 @@ FINGERPRINT_DECIMALS = 3
 CANDIDATE_ID_RE = re.compile(r"[0-9a-f]{16}")
 SHA256_RE = re.compile(r"[0-9a-f]{64}")
 
-EffectiveStatus = Literal["proposed", "approved", "rejected", "stale", "en_disputa"]
 ReviewOrigin = Literal["heredada", "por_revisora"]  # revision.json | revisiones/<usuario>.json
-ReviewMode = Literal["simple", "doble", "desempate"]
 ManifestImageState = Literal["con_imagenes", "sin_imagenes", "tramo_demasiado_largo"]
 ImageAvailability = Literal[
     "con_imagenes", "sin_imagenes", "tramo_demasiado_largo", "no_en_manifiesto", "sin_manifiesto"
 ]
 
 
-CANDIDATE_TIEBREAKERS: frozenset[str] = frozenset({"murcialito"})
-"""Desempatadores (ADR de #237, §Desempate), como claves de `github_user_key`.
-Cambiarla exige tocar el ADR: un test comprueba que son el mismo conjunto (CA15)."""
+CANDIDATE_TIEBREAKERS: frozenset[str] = REVIEW_TIEBREAKERS
+"""Desempatadores (ADR de #237, §Desempate), como claves de `github_user_key`. Es la
+misma lista que usa la revisión de franjas (#534). Cambiarla exige tocar el ADR: un test
+comprueba que son el mismo conjunto (CA15)."""
 
 
 class InvalidCandidateReviewError(ValueError):
@@ -141,6 +151,11 @@ class CandidateReview:
             self._fail("una revisión rechazado necesita review_note")
         if self.status == "approved" and self.candidate_sha256 is None:
             self._fail("una revisión aprobado necesita candidate_sha256 (64 hex minúsculas)")
+
+    @property
+    def approved_sha256(self) -> str | None:
+        """La huella que copió quien aprobó (la ve la tabla común de resolución)."""
+        return self.candidate_sha256
 
     def _fail(self, reason: str) -> None:
         raise InvalidCandidateReviewError(f"{self.candidate_id}: {reason}")
@@ -295,72 +310,18 @@ def _reviewer_key(review: CandidateReview) -> str:
     return github_user_key(review.reviewed_by or "")
 
 
-def _decision_order(review: CandidateReview) -> tuple[datetime, str]:
-    assert review.reviewed_at is not None  # garantizado en una revisión no propuesta
-    return (review.reviewed_at, _reviewer_key(review))
-
-
-def _is_dispute(first: CandidateReview, second: CandidateReview) -> bool:
-    return {first.status, second.status} == {"approved", "rejected"}
-
-
 def _resolve(
     candidate_id: str,
     reviews: Sequence[CandidateReview],
     fingerprint: str,
     roster: ReviewerRoster,
 ) -> _Resolution:
-    """Tabla de resolución del diseño de #237 (§1). Las revisiones `proposed`
-    heredadas no deciden nada; las decisivas se ordenan por `reviewed_at` y revisora."""
-    decisive = tuple(sorted((r for r in reviews if r.status != "proposed"), key=_decision_order))
-
-    def current(review: CandidateReview) -> bool:
-        return review.candidate_sha256 == fingerprint
-
-    if not decisive:
-        return "proposed", (), None
-    if len(decisive) == 1:
-        (only,) = decisive
-        if only.status == "approved" and not current(only):
-            return "stale", decisive, None
-        if roster.double_required():
-            return "proposed", decisive, None  # pendiente de segunda revisión
-        return ("approved" if only.status == "approved" else "rejected"), decisive, "simple"
-    if len(decisive) == 2:
-        first, second = decisive
-        if _is_dispute(first, second):
-            return "en_disputa", decisive, None  # no caduca: no publica nada
-        if first.status == "rejected":
-            return "rejected", decisive, "doble"  # un rechazo no caduca
-        if current(first) and current(second):
-            return "approved", decisive, "doble"
-        return "stale", decisive, None
-    if len(decisive) == 3:
-        first, second, third = decisive
-        assert second.reviewed_at is not None and third.reviewed_at is not None
-        if not _is_dispute(first, second):
-            raise InvalidCandidateReviewError(
-                f"{candidate_id}: tercera revisión sin disputa previa"
-            )
-        if not third.reviewed_at > second.reviewed_at:
-            raise InvalidCandidateReviewError(
-                f"{candidate_id}: la revisión de desempate debe ser posterior a las dos en disputa"
-            )
-        if _reviewer_key(third) not in CANDIDATE_TIEBREAKERS:
-            raise InvalidCandidateReviewError(
-                f"{candidate_id}: la revisión de desempate es de alguien fuera de la lista "
-                "de desempate"
-            )
-        if third.review_note is None:
-            raise InvalidCandidateReviewError(
-                f"{candidate_id}: la revisión de desempate necesita review_note"
-            )
-        if third.status == "rejected":
-            return "rejected", decisive, "desempate"
-        if current(third):
-            return "approved", decisive, "desempate"
-        return "stale", decisive, None
-    raise InvalidCandidateReviewError(f"{candidate_id}: más de tres revisiones")
+    """Tabla de resolución común (`resolve_reviews`, #534; antes de #237 §1). Los
+    motivos de la tabla se envuelven con el `candidate_id`: mismos mensajes que antes."""
+    try:
+        return resolve_reviews(reviews, fingerprint, roster)
+    except ReviewResolutionError as error:
+        raise InvalidCandidateReviewError(f"{candidate_id}: {error}") from error
 
 
 def _group(reviews: Sequence[CandidateReview]) -> dict[str, list[CandidateReview]]:

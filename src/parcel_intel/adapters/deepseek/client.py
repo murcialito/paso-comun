@@ -53,9 +53,7 @@ def default_llm_http_poster(
     reales persistidos."""
     for attempt in range(_MAX_ATTEMPTS):
         try:
-            response = requests.post(
-                url, headers=headers, json=json_body, timeout=_TIMEOUT_SECONDS
-            )
+            response = requests.post(url, headers=headers, json=json_body, timeout=_TIMEOUT_SECONDS)
         except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
             if attempt < _MAX_ATTEMPTS - 1:
                 time.sleep(_RETRY_BACKOFF_SECONDS)

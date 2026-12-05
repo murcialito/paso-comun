@@ -61,9 +61,7 @@ def test_cuerpo_malformado_lanza_error_de_parseo(body: bytes) -> None:
 
 
 def test_resultado_truncado_lanza_error() -> None:
-    body = json.dumps(
-        {"features": [], "numberMatched": 600, "numberReturned": 500}
-    ).encode()
+    body = json.dumps({"features": [], "numberMatched": 600, "numberReturned": 500}).encode()
 
     with pytest.raises(RoadNetworkParseError):
         parse_road_segments(body)

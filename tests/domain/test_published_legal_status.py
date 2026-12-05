@@ -314,3 +314,72 @@ def test_ultima_barrera_rechaza_actos_mal_formados() -> None:
     wrong_fixed = PublishedLegalStatus("V", "deslinde_en_tramitacion", pls.LEGAL_STATUS_NO_DATA, ())
     with pytest.raises(LegalStatusNotPublishableError):
         check_published_legal_status(wrong_fixed)
+
+
+# --- Estado jurídico de una vía de vias.json (historia #523) --------------------------------
+
+
+def _route(
+    name: str = "Vereda de las Asperillas. Tramo 2º",
+    code: str = "2818003,2",
+    trail_type: str = "Vereda",
+    municipality: str = "28180",
+    statuses: tuple[TrailLegalStatus, ...] | None = STATUSES,
+) -> tuple[PublishedLegalStatus, ...]:
+    return pls.route_legal_statuses(
+        "vp-" + code.replace(",", "-"), code, name, trail_type, municipality, statuses
+    )
+
+
+def test_via_casada_un_elemento_con_su_estado_y_actos() -> None:
+    [item] = _route()
+    assert (item.trail_name, item.state) == ("Vereda de las Asperillas", "deslindada")
+    assert item.text == "Vía deslindada (resolución de 3-12-2010, BOCM-20110114-14)"
+    assert [a.citation for a in item.acts] == ["BOE-A-1974-44786", "BOCM-20110114-14"]
+    check_published_legal_status(item)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"statuses": None},  # sin fichero
+        {"name": "Vereda Otra. Tramo 2º"},  # sin pareja exacta
+        {"municipality": "28132", "trail_type": "Tipo-Inventado"},  # fuera del ámbito
+        # Sin fichero en el ámbito no se clasifica el tipo (como la anchura y #522).
+        {"statuses": None, "trail_type": "Tipo-Inventado"},
+        {"trail_type": "Descansadero"},  # anejo: aquí sí sale, como «sin datos»
+    ],
+)
+def test_sin_datos_siempre_un_elemento(kwargs: dict[str, object]) -> None:
+    [item] = _route(**kwargs)  # type: ignore[arg-type]
+    assert item.state == "sin_datos"
+    assert item.text == pls.LEGAL_STATUS_NO_DATA
+    assert item.acts == ()
+    assert item.trail_name == split_name(kwargs)
+
+
+def split_name(kwargs: dict[str, object]) -> str:
+    name = kwargs.get("name", "Vereda de las Asperillas. Tramo 2º")
+    return str(name).split(". Tramo")[0]
+
+
+def test_ds_tipo_desconocido_en_el_ambito_con_fichero_falla() -> None:
+    with pytest.raises(UnknownLivestockTrailTypeError):
+        _route(trail_type="Tipo-Inventado")
+
+
+def test_deslinde_sin_tramo_sin_resolucion_falla() -> None:
+    start = _act("deslinde_inicio", date(2010, 7, 5), scope=SIN)
+    statuses = (TrailLegalStatus("Vereda de las Asperillas", 2, (start,)),)
+    with pytest.raises(LegalStatusNotPublishableError) as info:
+        _route(statuses=statuses)
+    assert info.value.reason == pls.REASON_PARTIAL_WITHOUT_RESOLUTION
+
+
+def test_huella_de_los_textos(monkeypatch: pytest.MonkeyPatch) -> None:
+    pls.check_published_legal_status_texts()
+    texts = {**pls.LEGAL_STATUS_TEXTS, "LEGAL_STATUS_NO_DATA": "Sin datos"}
+    monkeypatch.setattr(pls, "LEGAL_STATUS_TEXTS", texts)
+    with pytest.raises(LegalStatusNotPublishableError) as info:
+        pls.check_published_legal_status_texts()
+    assert info.value.reason == pls.REASON_TEXTS_NOT_APPROVED

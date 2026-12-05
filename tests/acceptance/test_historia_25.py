@@ -61,9 +61,12 @@ def test_ca2_solo_devuelve_los_sin_asfaltar() -> None:
 def test_ca3_entorno_sin_tramos_devuelve_lista_vacia() -> None:
     """Dado un entorno sin tramos cuando se consulta entonces devuelve lista vacía, no
     excepción."""
-    assert _adapter(VACIO_FIXTURE.read_bytes()).get_nearby_unpaved_roads(
-        colmenar_window(), DEFAULT_MARGIN_M
-    ) == []
+    assert (
+        _adapter(VACIO_FIXTURE.read_bytes()).get_nearby_unpaved_roads(
+            colmenar_window(), DEFAULT_MARGIN_M
+        )
+        == []
+    )
 
 
 def test_ca4_procedencia_en_cada_tramo() -> None:

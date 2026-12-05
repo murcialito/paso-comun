@@ -104,15 +104,21 @@ def test_ca4_datos_personales_solo_como_marcadores() -> None:
 
     # Ningún DNI/NIE ni teléfono móvil o fijo español escrito en claro.
     assert not re.search(r"\b\d{8}[A-Za-z]\b", texto), "hay un DNI en claro"
-    assert not re.search(r"(?<!\d)[6789]\d{2}[ .-]?\d{3}[ .-]?\d{3}(?!\d)", texto), "hay un teléfono en claro"
+    assert not re.search(r"(?<!\d)[6789]\d{2}[ .-]?\d{3}[ .-]?\d{3}(?!\d)", texto), (
+        "hay un teléfono en claro"
+    )
 
     # Los únicos correos son el del Fondo y el del proyecto.
     correos = set(re.findall(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", texto))
-    assert correos <= {"fdm@miteco.es", "contacto@pasocomun.org"}, f"correos no permitidos: {correos}"
+    assert correos <= {"fdm@miteco.es", "contacto@pasocomun.org"}, (
+        f"correos no permitidos: {correos}"
+    )
 
     # Ningún nombre de propietario o colindante: las únicas menciones son la exclusión declarada.
     assert "colindantes o propietarios" in texto
-    assert not re.search(r"\b(D\.|Dña\.|Sr\.|Sra\.)\s+[A-ZÁÉÍÓÚÑ]", texto), "hay un tratamiento con nombre propio"
+    assert not re.search(r"\b(D\.|Dña\.|Sr\.|Sra\.)\s+[A-ZÁÉÍÓÚÑ]", texto), (
+        "hay un tratamiento con nombre propio"
+    )
 
 
 def test_ca5_cabecera_no_enviado_y_reutilizacion() -> None:

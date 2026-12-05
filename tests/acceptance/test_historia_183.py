@@ -687,9 +687,7 @@ def test_ca8_colmenar_con_red_los_solapes_sobre_asfalto_desaparecen_y_el_desplaz
     assert kept_id in published
     assert subjects[kept_id] == ("DESPLAZAMIENTO", kept_subject)
 
-    paved = {
-        f["id"] for f in _load(derived / "camino_asfaltado" / "28043.geojson")["features"]
-    }
+    paved = {f["id"] for f in _load(derived / "camino_asfaltado" / "28043.geojson")["features"]}
     assert paved
     assert not {subjects[public_id][1] for public_id in published} & paved
 
