@@ -40,7 +40,7 @@ for (const conjunto of ["completa", "faltan"]) {
     const p = JSON.parse(readFileSync(new URL(f, dir), "utf-8"));
     const entrada = indice.candidatos.find((c) => c.candidate_id === p.candidate_id);
     const r = resumenCaso("candidato", p, entrada);
-    salidas.push(...[r.queEs, r.apoya, r.noSenalan, r.falta, r.mirar].filter((x) => x !== null));
+    salidas.push(...[r.queEs, r.apoya, r.falta, r.mirar].filter((x) => x !== null));
   }
 }
 console.log(JSON.stringify({

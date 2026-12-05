@@ -22,7 +22,7 @@ import { porClase, seccion, todos } from "./dom-falso.mjs";
 const LONGITUD = { longitud_m: 812.4 };
 const textoDe = (nodo) => nodo?.textContent ?? "";
 const resumen = (paquete, entrada = LONGITUD) => resumenCaso("candidato", paquete, entrada);
-const entero = (r) => [r.queEs, r.apoya, r.noSenalan, r.falta, r.mirar].filter((x) => x !== null).join("\n");
+const entero = (r) => [r.queEs, r.apoya, r.falta, r.mirar].filter((x) => x !== null).join("\n");
 
 function todosLosCasos() {
   const casos = [];
@@ -49,7 +49,7 @@ test("H510 CA1: el resumen aparece antes del mapa con qué es, qué apoya y qué
   assert.match(clases[1], /^Apoya: /);
   assert.match(clases[2], /^Falta: /);
   assert.match(clases[3], /^Compara 1997-1999 con 2023: /);
-  // Los hijos del bloque van en orden: qué es, apoya, (no señalan), falta, mirar.
+  // Los hijos del bloque van en orden: qué es, apoya, falta, mirar.
   assert.equal(todos(caso).filter((n) => n.className?.startsWith?.("pc-ficha-caso__")).length >= 4, true);
 });
 
@@ -150,7 +150,7 @@ test("H510 CA6: las frases de condición cubren exactamente las condiciones que 
 test("H510 CA7: un caso con todas las fuentes sale con sus fracciones y la comparación de años", () => {
   const p = paqueteDe("completa", DOS_PARTES);
   const r = resumen(p);
-  assert.match(r.queEs, /^Indicio a verificar: por aquí podría pasar cualquiera de estas vías: Vereda sintética de dos partes \(Vereda; anchura legal: 37,61 m según la orden BOE-A-1974-44784/);
+  assert.match(r.queEs, /^Indicio a verificar: vía: sin dato; vías posibles: Vereda sintética de dos partes \(Vereda; anchura legal: 37,61 m según la orden BOE-A-1974-44784/);
   assert.match(r.queEs, /Vereda sintética en U \(Vereda; anchura legal: /);
   assert.match(r.queEs, /En este trozo de 812 m, según Catastro, el trozo cae dentro de parcelas que no son camino\.$/);
   assert.match(r.apoya, /^Apoya: /);
@@ -159,7 +159,6 @@ test("H510 CA7: un caso con todas las fuentes sale con sus fracciones y la compa
   assert.match(r.apoya, /Catastro \(40\s?% de la franja de Vereda sintética de dos partes\)/);
   assert.match(r.apoya, /SIGPAC \(60\s?% de la franja de Vereda sintética de dos partes\)/);
   assert.match(r.apoya, /Ortofotos \(1997-1999, 2006, 2017, 2023\)/);
-  assert.equal(r.noSenalan, null);
   assert.equal(
     r.mirar,
     "Compara 1997-1999 con 2023: ¿se ve un camino en 1997-1999? ¿Se ve en 2023? ¿Hay algo que cruce la vía (linde, valla, cultivo)?",
@@ -185,8 +184,8 @@ test("H510 CA7: una sola vía, una sola imagen y una lectura sin indicio salen c
   const r = resumen(p);
   assert.match(r.queEs, /^Indicio a verificar: por aquí debería pasar Vereda sintética de dos partes \(/);
   assert.doesNotMatch(r.queEs, /Vereda sintética en U/);
-  assert.equal(r.mirar, "Mira la ortofoto de 1997-1999: ¿se ve un camino? ¿Hay algo que cruce la vía (linde, valla, cultivo)?");
-  assert.equal(r.noSenalan, "No señalan: Catastro (sin indicio en la franja de Vereda sintética de dos partes).");
+  assert.equal(r.mirar, "No hay imágenes para comparar en este caso.");
+  assert.doesNotMatch(r.apoya + r.falta, /sin indicio/);
   assert.match(r.falta, /SIGPAC \(pieza demasiado pequeña\)/);
 });
 

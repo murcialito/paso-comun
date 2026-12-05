@@ -129,7 +129,6 @@ export function crearVistaFicha(documento, textos) {
         caso,
         el("p", "pc-ficha-caso__que", r.caso.queEs),
         el("p", "pc-ficha-caso__apoya", r.caso.apoya),
-        r.caso.noSenalan === null ? null : el("p", "pc-ficha-caso__no-senalan", r.caso.noSenalan),
         el("p", "pc-ficha-caso__falta", r.caso.falta),
         el("p", "pc-ficha-caso__mirar", r.caso.mirar),
       );

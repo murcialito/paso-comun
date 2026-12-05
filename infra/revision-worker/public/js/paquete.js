@@ -611,7 +611,7 @@ export const FRASES_CONDICION = Object.freeze({
 export const TEXTOS_RESUMEN = Object.freeze({
   sinDato: "sin dato",
   viaUna: "Indicio a verificar: por aquí debería pasar {vias}.",
-  viaVarias: "Indicio a verificar: por aquí podría pasar cualquiera de estas vías: {vias}.",
+  viaVarias: "Indicio a verificar: vía: sin dato; vías posibles: {vias}.",
   viaNinguna: "Indicio a verificar: vía: sin dato.",
   via: "{nombre} ({tipo}; anchura legal: {anchura})",
   trozo: "En este trozo de {longitud}, {condiciones}.",
@@ -619,15 +619,12 @@ export const TEXTOS_RESUMEN = Object.freeze({
   condicionesSinDato: "sin dato de las condiciones",
   apoya: "Apoya: {lista}.",
   falta: "Falta: {lista}.",
-  noSenalan: "No señalan: {lista}.",
   ningunaFuente: "ninguna fuente",
   ningunaSinDato: "ninguna fuente sin dato",
   catastroApoya: "Catastro ({fraccion} de la franja de {via})",
   catastroApoyaSinCifra: "Catastro (indicio en la franja de {via})",
   sigpacApoya: "SIGPAC ({fraccion} de la franja de {via})",
   sigpacApoyaSinCifra: "SIGPAC (indicio en la franja de {via})",
-  catastroNo: "Catastro (sin indicio en la franja de {via})",
-  sigpacNo: "SIGPAC (sin indicio en la franja de {via})",
   catastroFalta: "Catastro ({motivo})",
   sigpacFalta: "SIGPAC ({motivo})",
   franjaFalta: "Parcelas en la franja: {motivo}",
@@ -638,7 +635,6 @@ export const TEXTOS_RESUMEN = Object.freeze({
   ortofotoFalta: "Ortofoto {franja} ({motivo})",
   ortofotosFalta: "Ortofotos: {motivo}",
   compara: "Compara {antiguo} con {reciente}: ¿se ve un camino en {antiguo}? ¿Se ve en {reciente}? ¿Hay algo que cruce la vía (linde, valla, cultivo)?",
-  unaImagen: "Mira la ortofoto de {anio}: ¿se ve un camino? ¿Hay algo que cruce la vía (linde, valla, cultivo)?",
   sinImagenes: "No hay imágenes para comparar en este caso.",
 });
 
@@ -647,7 +643,7 @@ export const TEXTOS_RESUMEN = Object.freeze({
 export const VALIDACION_RESUMEN = Object.freeze({
   aprobado_por: "fundador",
   fecha: "2026-12-05",
-  huella: "a215ec36e2563d36d46a0cf567dd84e03b23a4ef9b924e210d352c9dc092130c",
+  huella: "3838c093b7428dc8442c21548a38d64d86670eb9724f0b7491288c9f37dac840",
 });
 
 export function textoCanonicoResumen() {
@@ -678,8 +674,8 @@ function viasDelResumen(paquete) {
   return vias;
 }
 
-function lecturaResumen(l, nombreVia, claves, { apoya, noSenalan, falta }) {
-  const { claveFraccion, textoApoya, textoApoyaSinCifra, textoNo, textoFalta } = claves;
+function lecturaResumen(l, nombreVia, claves, { apoya, falta }) {
+  const { claveFraccion, textoApoya, textoApoyaSinCifra, textoFalta } = claves;
   if (!esObjeto(l)) return;
   if (l.valor === "indicio") {
     apoya.push(
@@ -688,7 +684,7 @@ function lecturaResumen(l, nombreVia, claves, { apoya, noSenalan, falta }) {
         : rellenar(textoApoyaSinCifra, { via: nombreVia }),
     );
   } else if (l.valor === "sin_indicio") {
-    noSenalan.push(rellenar(textoNo, { via: nombreVia }));
+    // «sin indicio» no se resume: queda en la ficha completa.
   } else {
     const motivo = esTextoNoVacio(l.motivo) ? l.motivo : esTextoNoVacio(l.valor) ? l.valor.replaceAll("_", " ") : T.sinDato;
     falta.push(rellenar(textoFalta, { motivo }));
@@ -696,7 +692,7 @@ function lecturaResumen(l, nombreVia, claves, { apoya, noSenalan, falta }) {
 }
 
 function fuentesDelResumen(p) {
-  const acumulado = { apoya: [], noSenalan: [], falta: [] };
+  const acumulado = { apoya: [], falta: [] };
   const { apoya, falta } = acumulado;
   const motivo = (b) => (esTextoNoVacio(b?.motivo) ? b.motivo : T.sinDato);
 
@@ -720,14 +716,12 @@ function fuentesDelResumen(p) {
         claveFraccion: "fraccion_nucleo",
         textoApoya: T.catastroApoya,
         textoApoyaSinCifra: T.catastroApoyaSinCifra,
-        textoNo: T.catastroNo,
         textoFalta: T.catastroFalta,
       }, acumulado);
       lecturaResumen(x.sigpac, via, {
         claveFraccion: "fraccion_agricola",
         textoApoya: T.sigpacApoya,
         textoApoyaSinCifra: T.sigpacApoyaSinCifra,
-        textoNo: T.sigpacNo,
         textoFalta: T.sigpacFalta,
       }, acumulado);
     }
@@ -774,14 +768,12 @@ function resumenCandidato(p, entrada) {
   });
   const f = fuentesDelResumen(p);
   let mirar;
-  if (f.periodos.length === 0) mirar = T.sinImagenes;
-  else if (f.periodos.length === 1) mirar = rellenar(T.unaImagen, { anio: f.periodos[0] });
+  if (f.periodos.length < 2) mirar = T.sinImagenes;
   else mirar = rellenar(T.compara, { antiguo: f.periodos[0], reciente: f.periodos.at(-1) });
   return {
     tipo: "candidato",
     queEs: `${intro} ${trozo}`,
     apoya: rellenar(T.apoya, { lista: lista(f.apoya, T.ningunaFuente) }),
-    noSenalan: f.noSenalan.length === 0 ? null : rellenar(T.noSenalan, { lista: f.noSenalan.join("; ") }),
     falta: rellenar(T.falta, { lista: lista(f.falta, T.ningunaSinDato) }),
     mirar,
   };
