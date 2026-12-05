@@ -31,6 +31,8 @@ _BACKOFF_SECONDS = (2.0, 4.0)
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _PNG_MIME: Literal["image/png"] = "image/png"
 _CRS = "EPSG:25830"
+PAGED_IMAGE_REASON = "imagen de una página de PDF: se extrae en local, no se descarga"
+"""Motivo fijo de una unidad `pagina_pdf` sin imagen en la caché (ADR 0110, CA10 de #536)."""
 _SIDECAR_KEYS = frozenset(
     {
         "fuente",
@@ -112,6 +114,14 @@ class IgnHistoricImageAdapter:
     def fetch(self, spec: UnitSpec) -> WorkingImage:
         body_path = self._raw_dir / f"{spec.unit_id}.png"
         sidecar_path = self._raw_dir / f"{spec.unit_id}.provenance.json"
+        if spec.image_kind == "pagina_pdf":
+            # ADR 0110, decisión 3: la página se extrae del PDF en local y nunca se descarga.
+            # Leer la imagen ya colocada en la caché (`<unit_id>.jpg`) es de la historia #537.
+            if not sidecar_path.exists():
+                raise WorkingImageUnavailableError(spec.unit_id, PAGED_IMAGE_REASON)
+            raise WorkingImageUnavailableError(
+                spec.unit_id, "lectura de una página de PDF de la caché: aún no disponible (#537)"
+            )
         if sidecar_path.exists():
             return self._read_cached(spec, body_path, sidecar_path)
         if spec.image_kind == "original_cnig":

@@ -563,6 +563,11 @@ uv run python -m parcel_intel.cli.main dossier --tramo <candidate_id> [--tramo .
 # sus valores por defecto: --curated curated/historico, --cache data/raw/ign_planimetrias, --sin-red (solo desde la caché).
 # Tipos de documento (historia #221, ADR 0066): `planimetria`, `mtn50` y `minuta_mtn50` (catastrones, 1:25.000). El `unit_id` de una minuta lleva
 # prefijo `c` (`c0606-w1`; el MTN50 de la misma hoja es `0606-w1`), escala 25000 y, si es render del WMS, `LAYERS=catastrones`.
+# Documentos paginados sin WMS (historia #536, ADR 0110): `plano_real_sitio` (Loup 1810, escala indeterminada: `scale_denominator` null) y `topografia_grabada`
+# (Aguirre 1775, 4100). `unit_id` = `<document_id>-h<n>` con `document_id` = `<slug>-p<NN>` (página del PDF: `loup1810-p03-h1`, `aguirre1775-p07-h1`); imagen `pagina_pdf`
+# (página del PDF extraída en local, #537; nunca se descarga ni se publica); `image_url`, procedencia, año y escala fijos en `PAGED_DOCUMENTS`. Umbral absoluto
+# (RMSE LOO ≤ 20 m, residuo ≤ 45 m; no validado) en vez del de papel. Un trazado de `topografia_grabada` no admite `label` (nombres de personas de 1775): la unidad entera se rechaza.
+# Sin fila de convergencia ni par «vía pecuaria → documento» (cobertura parcial). Migración 0008.
 # `ajuste` no usa la base: imprime candidatos, retenidos, cuadrantes, RMSE, residuo máximo, RMSE LOO, umbrales, veredicto y una línea por punto
 # (puntos_sha256 es lo que se copia en control_points_sha256 al aprobar); sale con 1 si el veredicto es negativo.
 # `cargar` (requiere PostGIS) hace lo mismo y, si todo es válido, sincroniza en una transacción solo los trazados aprobados (insertados,

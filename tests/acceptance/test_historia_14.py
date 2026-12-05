@@ -61,6 +61,8 @@ _DATA_DATE: dict[SourceKind, date | None] = {
     "planimetria_historica": date(1875, 1, 1),
     "mtn50_historico": date(1881, 1, 1),
     "minuta_mtn50_historica": date(1963, 1, 1),  # historia #221
+    "plano_real_sitio_historico": date(1810, 1, 1),  # historia #536
+    "topografia_grabada_historica": date(1775, 1, 1),  # historia #536
 }
 
 

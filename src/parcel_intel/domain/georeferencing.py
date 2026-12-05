@@ -23,7 +23,13 @@ from typing import Literal, get_args
 from urllib.parse import parse_qsl, urlsplit, urlunsplit
 
 from parcel_intel.domain.geometry import Geometry, Point
-from parcel_intel.domain.historic_trail import DatePrecision, HistoricDocumentKind
+from parcel_intel.domain.historic_trail import (
+    PAGED_DOCUMENTS,
+    UNIT_ID_PATTERN,
+    DatePrecision,
+    HistoricDocumentKind,
+    is_paged,
+)
 from parcel_intel.domain.human_review import is_github_user
 from parcel_intel.domain.provenance import Provenance
 
@@ -39,14 +45,23 @@ _LOO_MM_ON_PAPER = 6
 _MAX_RESIDUAL_MM_ON_PAPER = 14
 _DEGENERACY_TOLERANCE = 1e-12
 
-WorkingImageKind = Literal["wms_render", "original_cnig"]
+# "pagina_pdf": página de un PDF extraída en local sin recodificar; solo para los tipos
+# paginados y obligatoria en ellos (ADR 0110, decisión 3).
+WorkingImageKind = Literal["wms_render", "original_cnig", "pagina_pdf"]
 ImageFormat = Literal["image/png", "image/jpeg"]
 
 # Prefijo del `unit_id` por tipo de documento (ADR 0066): la minuta y el MTN50
 # comparten número de hoja, así que la minuta 0606 es `c0606-w1` y el MTN50 0606,
-# `0606-w1`. Un tipo nuevo sin entrada aquí falla con `KeyError` en los tests.
+# `0606-w1`. Un tipo nuevo sin entrada aquí falla con `KeyError` en los tests. Los
+# paginados no llevan prefijo: su `document_id` ya empieza por letras (ADR 0110).
 UNIT_ID_PREFIX: Mapping[HistoricDocumentKind, str] = MappingProxyType(
-    {"planimetria": "", "mtn50": "", "minuta_mtn50": "c"}
+    {
+        "planimetria": "",
+        "mtn50": "",
+        "minuta_mtn50": "c",
+        "plano_real_sitio": "",
+        "topografia_grabada": "",
+    }
 )
 # Invariantes de una minuta (REGISTRY.md, «Catastrones (minutas MTN50 del IGN)»,
 # historia #211): escala 1:25.000 y, si la imagen es un render, la capa
@@ -57,7 +72,7 @@ MINUTA_WMS_URL = "https://www.ign.es/wms/primera-edicion-mtn"
 MINUTA_WMS_LAYER = "catastrones"
 _MINUTA_DOCUMENT_ID_RE = re.compile(r"[0-9]{4}")
 
-_UNIT_ID_RE = re.compile(r"c?[0-9]{4,6}-[wh][0-9]+")
+_UNIT_ID_RE = re.compile(UNIT_ID_PATTERN)
 _MUNICIPALITY_CODE_RE = re.compile(r"[0-9]{5}")
 _POINT_ID_RE = re.compile(r"P[0-9]{2,3}")
 _SHA256_RE = re.compile(r"[0-9a-f]{64}")
@@ -147,7 +162,7 @@ class UnitSpec:
     municipality_code: str
     document_date: date
     document_date_precision: DatePrecision
-    scale_denominator: int
+    scale_denominator: int | None  # None solo en `plano_real_sitio` (escala indeterminada)
     image_kind: WorkingImageKind
     image_url: str
     image_sha256: str
@@ -159,13 +174,23 @@ class UnitSpec:
     georeferenced_at: datetime
 
     def __post_init__(self) -> None:
+        paged = self.document_kind in get_args(HistoricDocumentKind) and is_paged(
+            self.document_kind
+        )
         if not isinstance(self.unit_id, str) or not _UNIT_ID_RE.fullmatch(self.unit_id):
+            if paged:  # ADR 0110: los mensajes nuevos no repiten el valor
+                raise ValueError(
+                    f"unit_id de {self.document_kind} debe ser <document_id>-h<n> "
+                    "(p. ej. loup1810-p03-h1)"
+                )
             raise ValueError(f"unit_id no cumple ^c?[0-9]{{4,6}}-[wh][0-9]+$: {self.unit_id!r}")
         _require_text(self.document_id, "document_id")
         if self.document_kind not in get_args(HistoricDocumentKind):
             raise ValueError(f"document_kind no reconocido: {self.document_kind!r}")
         prefix = UNIT_ID_PREFIX[self.document_kind]
-        if not self.unit_id.startswith(f"{prefix}{self.document_id}-"):
+        if paged:
+            self._check_paged_ids()
+        elif not self.unit_id.startswith(f"{prefix}{self.document_id}-"):
             raise ValueError(
                 f"unit_id {self.unit_id!r} debe empezar por document_id {self.document_id!r} "
                 f"con el prefijo {prefix!r} de {self.document_kind}"
@@ -186,9 +211,15 @@ class UnitSpec:
             raise ValueError(
                 f"document_date_precision no reconocida: {self.document_date_precision!r}"
             )
-        _require_finite_nonnegative_int(self.scale_denominator, "scale_denominator")
+        if not paged:
+            _require_finite_nonnegative_int(self.scale_denominator, "scale_denominator")
         if self.image_kind not in get_args(WorkingImageKind):
             raise ValueError(f"image_kind no reconocido: {self.image_kind!r}")
+        if not paged and self.image_kind == "pagina_pdf":
+            raise ValueError(
+                f"image_kind de {self.document_kind}: pagina_pdf solo vale para los documentos "
+                "paginados (plano_real_sitio, topografia_grabada)"
+            )
         _require_text(self.image_url, "image_url")
         if not isinstance(self.image_sha256, str) or not _SHA256_RE.fullmatch(self.image_sha256):
             raise ValueError(f"image_sha256 debe ser 64 hex minúsculas: {self.image_sha256!r}")
@@ -196,6 +227,8 @@ class UnitSpec:
         _require_finite_nonnegative_int(self.image_height_px, "image_height_px")
         if self.document_kind == "minuta_mtn50":
             self._check_minuta()
+        if paged:
+            self._check_paged()
         self._check_provenance_source()
         if not is_github_user(self.georeferenced_by):
             raise ValueError(
@@ -232,10 +265,56 @@ class UnitSpec:
                 f"{self.image_url!r}"
             )
 
+    def _check_paged_ids(self) -> None:
+        """`document_id` = `<slug>-p<NN>` con NN en 01..páginas y `unit_id` =
+        `<document_id>-h<n>` (ADR 0110, decisión 2). Los mensajes no repiten el valor."""
+        kind = self.document_kind
+        assert is_paged(kind)
+        document = PAGED_DOCUMENTS[kind]
+        match = re.fullmatch(rf"{document.slug}-p([0-9]{{2}})", self.document_id)
+        if match is None or not 1 <= int(match[1]) <= document.pages:
+            raise ValueError(
+                f"document_id de {kind} debe ser {document.slug}-p<NN> con NN entre 01 y "
+                f"{document.pages:02d}"
+            )
+        if not re.fullmatch(rf"{re.escape(self.document_id)}-h[0-9]+", self.unit_id):
+            raise ValueError(f"unit_id de {kind} debe ser <document_id>-h<n>")
+
+    def _check_paged(self) -> None:
+        """Invariantes de un documento paginado (ADR 0110, decisión 4): año y precisión,
+        escala del catálogo, imagen `pagina_pdf` con la URL de la ficha y procedencia exacta.
+        Los mensajes nombran campo y regla, nunca el valor recibido."""
+        kind = self.document_kind
+        assert is_paged(kind)
+        document = PAGED_DOCUMENTS[kind]
+        if self.document_date.year != document.year:
+            raise ValueError(f"document_date de {kind} debe ser del año {document.year}")
+        if self.document_date_precision != "year":
+            raise ValueError(f"document_date_precision de {kind} debe ser year")
+        scale = self.scale_denominator
+        expected_scale = document.scale_denominator
+        if (
+            isinstance(scale, bool)
+            or scale != expected_scale
+            or type(scale) is not type(expected_scale)
+        ):
+            rule = "nulo (escala indeterminada)" if expected_scale is None else str(expected_scale)
+            raise ValueError(f"scale_denominator de {kind} debe ser {rule}")
+        if self.image_kind != "pagina_pdf":
+            raise ValueError(f"image_kind de {kind} debe ser pagina_pdf")
+        if self.image_url != document.catalog_url:
+            raise ValueError(f"image_url de {kind} debe ser la URL de la ficha del catálogo")
+        if self.provenance_source != document.provenance_source.format(page=_page(self)):
+            raise ValueError(
+                f"provenance_source de {kind} debe ser la plantilla de la tabla con la página "
+                "del document_id"
+            )
+
     def _check_provenance_source(self) -> None:
         source = self.provenance_source
-        pattern = _PROVENANCE_SOURCE_PATTERNS[self.document_kind].format(
-            document_id=re.escape(self.document_id)
+        kind = self.document_kind
+        pattern = _PROVENANCE_SOURCE_PATTERNS[kind].format(
+            document_id=re.escape(self.document_id), page=_page(self) if is_paged(kind) else 0
         )
         if not isinstance(source, str) or not re.fullmatch(pattern, source):
             raise ValueError(
@@ -251,8 +330,18 @@ _PROVENANCE_SOURCE_PATTERNS: Mapping[HistoricDocumentKind, str] = MappingProxyTy
         "planimetria": r"Planimetría de .+, IGN, documento {document_id}",
         "mtn50": r"Primera edición MTN50, IGN, hoja {document_id}",
         "minuta_mtn50": r"Minuta MTN50, IGN, hoja {document_id}",
+        # Paginados (ADR 0110): la plantilla literal; `_check_paged` ya la exige exacta.
+        **{
+            kind: re.escape(document.provenance_source.removesuffix("{page}")) + "{page}"
+            for kind, document in PAGED_DOCUMENTS.items()
+        },
     }
 )
+
+
+def _page(spec: UnitSpec) -> int:
+    """Página del `document_id` ya validado de una unidad paginada (`loup1810-p03` → 3)."""
+    return int(spec.document_id.rsplit("-p", 1)[1])
 
 
 def _normalized(text: str) -> str:
@@ -379,6 +468,20 @@ class GeoreferenceUnit:
     control_points: ControlPointSet
     fit: GeoreferenceFit
 
+    def __post_init__(self) -> None:
+        """Imagen coherente con el tipo (ADR 0110, decisión 3): un paginado lleva una página
+        de PDF en JPEG con la licencia de su documento; los demás, nunca `pagina_pdf`."""
+        kind = self.spec.document_kind
+        if is_paged(kind):
+            if self.image.kind != "pagina_pdf" or self.image.format != "image/jpeg":
+                raise ValueError(f"la imagen de {kind} debe ser pagina_pdf en image/jpeg")
+            if self.image.provenance.license != PAGED_DOCUMENTS[kind].license:
+                raise ValueError(
+                    f"provenance.license de la imagen de {kind} no es la de su documento"
+                )
+        elif self.image.kind == "pagina_pdf":
+            raise ValueError(f"la imagen de {kind} no puede ser pagina_pdf")
+
 
 @dataclass(frozen=True)
 class SyncOutcome:
@@ -481,6 +584,47 @@ def thresholds_m(scale_denominator: int) -> tuple[float, float]:
     )
 
 
+@dataclass(frozen=True)
+class GeoreferenceThresholds:
+    """Umbrales de aceptabilidad de una unidad y su rótulo en los motivos y en la salida."""
+
+    loo_m: float
+    max_residual_m: float
+    label: str  # "1:25000" en los tipos de hoja; el del umbral absoluto en los paginados
+
+
+DRAWN_DOCUMENT_THRESHOLDS = GeoreferenceThresholds(
+    20.0, 45.0, "documento dibujado, umbral absoluto"
+)
+"""Umbral absoluto de los documentos paginados (ADR 0110, decisión 5): RMSE LOO ≤ 20 m y
+residuo máximo ≤ 45 m, con escala nominal o sin ella. Valores iniciales NO validados."""
+
+ThresholdPolicy = Literal["escala", "absoluto"]
+
+THRESHOLD_POLICY: Mapping[HistoricDocumentKind, ThresholdPolicy] = MappingProxyType(
+    {
+        "planimetria": "escala",
+        "mtn50": "escala",
+        "minuta_mtn50": "escala",
+        "plano_real_sitio": "absoluto",
+        "topografia_grabada": "absoluto",
+    }
+)
+"""Tabla exhaustiva: un tipo nuevo sin política falla con `KeyError` (ADR 0110)."""
+
+
+def unit_thresholds(spec: UnitSpec) -> GeoreferenceThresholds:
+    """Umbrales de la unidad según `THRESHOLD_POLICY`: 6 y 14 mm de papel × escala en los
+    tipos de hoja (`thresholds_m`), `DRAWN_DOCUMENT_THRESHOLDS` en los paginados."""
+    if THRESHOLD_POLICY[spec.document_kind] == "absoluto":
+        return DRAWN_DOCUMENT_THRESHOLDS
+    scale = spec.scale_denominator
+    if scale is None:  # `UnitSpec` lo impide en los tipos de hoja
+        raise ValueError(f"{spec.unit_id}: un tipo de hoja necesita scale_denominator")
+    loo_limit, max_limit = thresholds_m(scale)
+    return GeoreferenceThresholds(loo_limit, max_limit, f"1:{scale}")
+
+
 def occupied_quadrants(points: Sequence[ControlPoint], width_px: int, height_px: int) -> int:
     """Cuadrantes de la imagen (mitades por `width/2` y `height/2`) con algún punto retenido."""
     return len({(p.col >= width_px / 2, p.row >= height_px / 2) for p in points if p.retained})
@@ -490,8 +634,9 @@ def check_acceptable(
     points: Sequence[ControlPoint], fit: GeoreferenceFit, spec: UnitSpec
 ) -> Verdict:
     """Aplica los umbrales de producto del ADR 0043 y acumula todos los motivos."""
-    loo_limit, max_limit = thresholds_m(spec.scale_denominator)
-    scale = f"1:{spec.scale_denominator}"
+    thresholds = unit_thresholds(spec)
+    loo_limit, max_limit = thresholds.loo_m, thresholds.max_residual_m
+    scale = thresholds.label
     reasons: list[str] = []
     if fit.loo_rmse_m > loo_limit:
         reasons.append(f"rmse_loo {fit.loo_rmse_m:.2f} m > umbral {loo_limit:.2f} m ({scale})")

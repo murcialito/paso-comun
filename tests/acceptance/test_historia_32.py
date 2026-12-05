@@ -13,6 +13,7 @@ import time
 from collections.abc import Iterator
 from datetime import date
 from pathlib import Path
+from typing import get_args
 
 import pytest
 
@@ -23,6 +24,7 @@ from parcel_intel.domain.discrepancy_detection import detect_municipal_discrepan
 from parcel_intel.domain.discrepancy_policy import redact_for_publication
 from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport
 from parcel_intel.domain.geometry import Geometry, MultiLineGeometry
+from parcel_intel.domain.historic_trail import HISTORIC_SOURCE_KIND
 from parcel_intel.domain.trail import SourceKind
 from parcel_intel.ports.errors import TrailLayerUnavailableError
 
@@ -445,8 +447,11 @@ def test_ca9_sin_catastro_ni_historico_las_capas_constan_como_ausentes(tmp_path:
         collection = document["properties"]
         assert isinstance(collection, dict)
         capas = {layer["fuente"]: layer for layer in collection["capas"]}
-        historicas = ("planimetria_historica", "mtn50_historico", "minuta_mtn50_historica")
-        assert set(capas) == {VIA, IGN, CATASTRO, *historicas}  # la minuta desde #221
+        # Todas las históricas (la minuta desde #221, Loup y Aguirre desde #536), derivadas
+        # del vocabulario (lección de #221).
+        historicas = tuple(sorted(HISTORIC_SOURCE_KIND.values()))
+        assert set(capas) == {VIA, IGN, CATASTRO, *historicas}
+        assert set(capas) == set(get_args(SourceKind))
         for source in (CATASTRO, *historicas):
             assert capas[source]["estado"] == "ausente"
             assert capas[source]["motivo_ausencia"]

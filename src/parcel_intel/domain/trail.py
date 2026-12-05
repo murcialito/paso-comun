@@ -23,6 +23,8 @@ SourceKind = Literal[
     "planimetria_historica",  # planimetrías IGN 1870-1880, vectorizadas
     "mtn50_historico",  # MTN50 1.ª edición (1881…), vectorizado
     "minuta_mtn50_historica",  # minutas MTN50 (catastrones) IGN 1:25.000, 1943-1964, vectorizadas
+    "plano_real_sitio_historico",  # Loup 1810, manuscrito, vectorizado (ADR 0110)
+    "topografia_grabada_historica",  # Aguirre 1775, grabado, vectorizado (ADR 0110)
 ]
 """Vocabulario único de fuentes de trazado (#14 y #22). La cadena es el valor
 que se escribe en ficheros y define el orden canónico (`sorted()`)."""
