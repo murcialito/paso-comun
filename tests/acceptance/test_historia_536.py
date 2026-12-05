@@ -180,7 +180,8 @@ class _PagedImages:
                 url=spec.image_url,
                 retrieved_at=date(2026, 12, 1),
                 license=PAGED_DOCUMENTS[kind].license,
-                redistribution=Redistribution.INTERNAL_ONLY,
+                # ADR 0110 §7: las dos fuentes son redistribuibles; el registro lo exige.
+                redistribution=Redistribution.PUBLIC,
             ),
         )
 
@@ -457,6 +458,7 @@ def _sheet_unit() -> GeoreferenceUnit:
             url=spec.image_url,
             retrieved_at=date(2026, 11, 26),
             license="CC-BY 4.0 © Instituto Geográfico Nacional de España",
+            redistribution=Redistribution.PUBLIC,
         ),
     )
     return GeoreferenceUnit(spec, image, points, fit_affine(points.points))
