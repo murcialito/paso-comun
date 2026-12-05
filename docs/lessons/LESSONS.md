@@ -1951,3 +1951,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: arquitecto | refinador | implementación.
 - **Lección**: el número de sección que un diseño propone para un runbook puede estar ya ocupado (el §10 de `runbook-avisos.md` lo estaba); se mira el fichero antes de escribir y se dice en la PR y en el ADR, y los tests buscan el título, no el número.
   - **Aplica a**: arquitecto | implementación.
+
+## [2026-12-05] Historia #565 — Listado interno de la revisión de indicios
+
+- **Lección**: `ruff format src tests` sobre todo el árbol reformatea ficheros ajenos a la historia (se colaron 15). Formatea solo los ficheros que has tocado y mira `git status` antes de `git add -A`.
+  - **Aplica a**: implementación.
+- **Lección**: cuando un id puede ser a la vez «anterior» de un tramo y el `indicio` de otro, el motivo de huérfana necesita prioridad explícita: `id_anterior` (el más específico) antes de `tramo_sustituido` y de `indicio_retirado`. Una revisión cuyo `indicio` no es el del tramo publicado con el mismo id no es huérfana: falla el municipio, porque nada debe trasladarse en silencio.
+  - **Aplica a**: implementación | revisor.

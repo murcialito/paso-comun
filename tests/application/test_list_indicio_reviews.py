@@ -3,6 +3,7 @@ from datetime import datetime
 from parcel_intel.application.list_indicio_reviews import (
     REPUBLISH_HINT,
     ListIndicioReviewsUseCase,
+    MunicipalIndicioReviewListing,
 )
 from parcel_intel.domain.indicio_package import PublishedIndicioFile
 from parcel_intel.domain.indicio_review import IndicioReview, IndicioReviewSet
@@ -44,8 +45,8 @@ def _orphan_set() -> IndicioReviewSet:
     return IndicioReviewSet((review,))
 
 
-def _run(source: _Source, reviews: _Reviews, code: str = INE):  # type: ignore[no-untyped-def]
-    return ListIndicioReviewsUseCase(source, reviews).execute([code])[0]  # type: ignore[arg-type]
+def _run(source: _Source, reviews: _Reviews, code: str = INE) -> MunicipalIndicioReviewListing:
+    return ListIndicioReviewsUseCase(source, reviews).execute([code])[0]
 
 
 def test_listado_sin_revisiones_no_falla() -> None:

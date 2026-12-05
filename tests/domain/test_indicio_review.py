@@ -6,7 +6,9 @@ from parcel_intel.domain.candidate_review import ReviewerRoster
 from parcel_intel.domain.indicio_review import (
     IndicioReview,
     IndicioReviewSet,
+    IndicioReviewState,
     InvalidIndicioReviewError,
+    ReviewedIndicio,
     reconcile_indicios,
 )
 from tests.fixtures.indicios_revision import (
@@ -46,12 +48,13 @@ def _review(
     )
 
 
-def _state(*reviews: IndicioReview, roster: ReviewerRoster | None = None):  # type: ignore[no-untyped-def]
-    kwargs = {"roster": roster} if roster is not None else {}
-    return reconcile_indicios(INE, reviewables(), IndicioReviewSet(tuple(reviews), **kwargs))
+def _state(*reviews: IndicioReview, roster: ReviewerRoster | None = None) -> IndicioReviewState:
+    return reconcile_indicios(
+        INE, reviewables(), IndicioReviewSet(tuple(reviews), roster or ReviewerRoster())
+    )
 
 
-def _by_id(state):  # type: ignore[no-untyped-def]
+def _by_id(state: IndicioReviewState) -> dict[str, ReviewedIndicio]:
     return {i.tramo_id: i for i in state.indicios}
 
 
