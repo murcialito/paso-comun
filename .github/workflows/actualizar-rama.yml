@@ -99,3 +99,16 @@ jobs:
           path: ${{ runner.temp }}/claude-execution-output.json
           retention-days: 3
           if-no-files-found: ignore
+
+      - name: Rescatar el trabajo commiteado que no llegó a origin
+        # El token de la App caduca a la hora (#490, #517, #561): con github.token se suben los commits
+        # pendientes de la rama de la PR. No abre PR (ya existe), no dispara CI y no puede empujar cambios
+        # en .github/workflows/; el script lo comenta en la PR y nunca falla. Se llama con bash para no
+        # depender del bit de ejecución (#579).
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          RAMA: ${{ steps.pr.outputs.rama }}
+        run: bash .github/scripts/rescatar_rama.sh --rama "$RAMA"
