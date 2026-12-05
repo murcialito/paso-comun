@@ -344,7 +344,9 @@ def test_ca6_un_fallo_dice_no_disponible_sin_otro_canal_y_conserva_el_formulario
         montar.replace("  async function enviarAlReceptor", "async function enviarAlReceptor"),
         "enviarAlReceptor",
     )
-    enviar = _funcion(montar.replace("  async function enviar(", "async function enviar("), "enviar")
+    enviar = _funcion(
+        montar.replace("  async function enviar(", "async function enviar("), "enviar"
+    )
     # Tiempo de espera de 30 s, todo error a un fallo y el formulario no se cierra.
     assert "ESPERA_MS = 30_000" in montar
     assert "new AbortController()" in rutina and "signal: control.signal" in rutina
@@ -580,7 +582,9 @@ def test_ca11_turnstile_solo_al_abrir_el_formulario_encendido(tmp_path: Path) ->
         montar.replace("  async function enviarAlReceptor", "async function enviarAlReceptor"),
         "enviarAlReceptor",
     )
-    enviar = _funcion(montar.replace("  async function enviar(", "async function enviar("), "enviar")
+    enviar = _funcion(
+        montar.replace("  async function enviar(", "async function enviar("), "enviar"
+    )
     # Reinicio tras cada intento (en el `finally`) y, si no hay Turnstile, un fallo de red.
     final = rutina[rutina.index("} finally {") :]
     assert "verificacion?.api.reset(verificacion.widget)" in final

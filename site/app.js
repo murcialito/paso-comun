@@ -815,13 +815,14 @@ function montarAvisos() {
       lista.ponerEstado(textos.errorCorreo);
       return;
     }
+    enviando = true; // antes de leer: una segunda pulsación no envía dos veces
+    lista.mostrarEnviando(clave);
     const registro = await borradores.obtener(clave);
     if (registro === null) {
+      enviando = false;
       await abrirLista(); // ya no es vigente: se ha borrado y la lista se repinta
       return;
     }
-    lista.mostrarEnviando(clave);
-    enviando = true;
     const respuesta = await enviarAlReceptor({
       construir: (token) => avisoDesdeBorrador(registro, { correo, turnstile: token }),
       partes: registro.fotos,

@@ -7671,7 +7671,7 @@ test("H541 CA2: un rechazo, un tope vencido o un receptor sin configurar dan fal
 test("H541 CA2: si el receptor no se alcanza, se avisa antes de rellenar y el formulario sigue usable para guardar", () => {
   const { form, cuerpo, llamadas, todos } = formularioAbierto({});
   const nodos = todos();
-  const aviso = conId(nodos, "aviso-receptor");
+  const aviso = conId(nodos, "aviso-conexion");
   assert.equal(aviso.getAttribute("hidden"), "");
   assert.equal(aviso.getAttribute("role"), "status");
   form.mostrarReceptorNoAlcanzable("activo");

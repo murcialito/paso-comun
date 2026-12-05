@@ -102,12 +102,12 @@ export function crearFormularioAviso(documento, textos, acciones) {
     formulario.appendChild(titulo);
     formulario.appendChild(crear("p", "ficha-aviso", textos.introduccion));
 
-    // Historia #541: aviso de que el receptor no responde, antes de rellenar nada.
-    const receptor = crear("p", "pc-envio__receptor");
-    receptor.setAttribute("id", "aviso-receptor");
-    receptor.setAttribute("role", "status");
-    receptor.setAttribute("hidden", "");
-    formulario.appendChild(receptor);
+    // Historia #541: aviso de que el servicio no responde, antes de rellenar nada.
+    const conexion = crear("p", "pc-envio__conexion");
+    conexion.setAttribute("id", "aviso-conexion");
+    conexion.setAttribute("role", "status");
+    conexion.setAttribute("hidden", "");
+    formulario.appendChild(conexion);
 
     const resumenErrores = crear("div", "pc-envio__errores");
     resumenErrores.setAttribute("role", "alert");
@@ -291,7 +291,7 @@ export function crearFormularioAviso(documento, textos, acciones) {
       modelo,
       formulario,
       titulo,
-      receptor,
+      conexion,
       bloqueGuardar,
       textoGuardar,
       guardar,
@@ -469,12 +469,12 @@ export function crearFormularioAviso(documento, textos, acciones) {
     mostrarFallo({ texto: textos.noDisponible, guardar: "oculto" });
   }
 
-  // La comprobación previa no llega al receptor: se avisa arriba y se ofrece guardar; el
+  // La comprobación previa no llega al servicio: se avisa arriba y se ofrece guardar; el
   // formulario sigue usable.
   function mostrarReceptorNoAlcanzable(estadoGuardar = "activo") {
     if (r === null) return;
-    r.receptor.textContent = textos.receptorNoAlcanzable;
-    r.receptor.removeAttribute("hidden");
+    r.conexion.textContent = textos.receptorNoAlcanzable;
+    r.conexion.removeAttribute("hidden");
     ponerGuardar(estadoGuardar);
   }
 

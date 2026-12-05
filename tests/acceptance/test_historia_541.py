@@ -141,7 +141,9 @@ def test_ca2_comprobacion_previa_del_receptor(tmp_path: Path) -> None:
     assert "comprobar().then(" in abrir
     assert "formulario.mostrarReceptorNoAlcanzable(guardar);" in abrir
     # Turnstile que no carga también avisa al abrir.
-    assert re.search(r"prepararVerificacion\(\)\.catch\(\(\) => \{[^}]*avisarNoAlcanzable\(\)", abrir)
+    assert re.search(
+        r"prepararVerificacion\(\)\.catch\(\(\) => \{[^}]*avisarNoAlcanzable\(\)", abrir
+    )
     # La comprobación solo se lanza al abrir el formulario o la lista: nunca al cargar el visor.
     assert len(re.findall(r"(?<![\w.])comprobar\(\)", montar)) == 2
     assert "comprobar().then(" in _interna(montar, "abrirLista")
@@ -404,7 +406,7 @@ def test_ca11_interruptor_apagado_sin_base_nueva_y_un_solo_acceso(tmp_path: Path
     assert "if (AVISOS_ABIERTOS) avisos?.ponerBorradores(vigentes.length);" in barrer
     existe = _funcion(sin, "existeBaseBorradores")
     assert ".databases()" in existe and ".open(" not in existe
-    assert 'b?.name === BASE_BORRADORES' in existe
+    assert "b?.name === BASE_BORRADORES" in existe
     assert 'const BASE_BORRADORES = "paso-comun-borradores";' in sin
     # `open` solo dentro del almacén, que solo se usa desde el gestor (barrer, guardar...).
     assert sin.count("bases.open(") == 1 and "bases.open(" in _funcion(sin, "almacenBorradores")
