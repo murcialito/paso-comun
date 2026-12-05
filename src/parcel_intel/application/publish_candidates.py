@@ -19,6 +19,11 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from parcel_intel.application.build_convergence_tables import BuildConvergenceTablesUseCase
+from parcel_intel.domain.cadastre_codes import (
+    CadastreCodeStatus,
+    CadastreMunicipalityNotFoundError,
+    cadastre_municipality,
+)
 from parcel_intel.domain.candidate_review import (
     CandidateReviewState,
     InvalidCandidateReviewError,
@@ -127,6 +132,20 @@ def _review_counts(build: CandidateLayerBuild) -> CandidateReviewCounts:
 
 
 _VERIFIED_CODES = ", ".join(sorted(CANDIDATE_PUBLISHABLE_MUNICIPALITIES))
+
+
+def _unverified_suffix(code: str) -> str:
+    """Historia #511: si el municipio está en la tabla de códigos de Catastro sin verificar,
+    lo dice (`pendiente_local` o `desconocido`)."""
+    try:
+        entry = cadastre_municipality(code)
+    except CadastreMunicipalityNotFoundError:
+        return ""
+    if entry.status is CadastreCodeStatus.VERIFIED:
+        return ""
+    return f"; el código de Catastro de este municipio está sin verificar ({entry.status.value})"
+
+
 _TABLE = "tabla de convergencia"
 _INVALID_ROW = "fila no válida"
 
@@ -200,7 +219,7 @@ class PublishCandidatesUseCase:
         if name is None:
             raise _MunicipalityFailed(
                 "solo se publican candidatos de municipios con código de Catastro "
-                f"verificado ({_VERIFIED_CODES})"
+                f"verificado ({_VERIFIED_CODES}){_unverified_suffix(code)}"
             )
         try:
             report = self._candidates.get_report(code)

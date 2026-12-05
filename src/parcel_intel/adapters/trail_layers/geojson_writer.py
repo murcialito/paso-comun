@@ -42,13 +42,17 @@ def _feature(index: int, road: CadastralRoad) -> dict[str, object]:
     }
 
 
-def layer_to_geojson_text(layer: CadastralRoadLayer, provenance: Provenance) -> str:
+def layer_to_geojson_text(
+    layer: CadastralRoadLayer, provenance: Provenance, ine_code: str | None = None
+) -> str:
+    """Con `ine_code` (historia #511), `municipio` es el INE del ámbito; sin él, el código de
+    la capa (el de Catastro, que en Colmenar coincide)."""
     collection: dict[str, object] = {
         "type": "FeatureCollection",
         "crs": CRS,
         "properties": {
             "fuente": SOURCE_KIND,
-            "municipio": layer.municipality_code,
+            "municipio": layer.municipality_code if ine_code is None else ine_code,
             "procedencia": provenance_properties(provenance),
             "aviso": NOTICE,
         },
@@ -58,14 +62,20 @@ def layer_to_geojson_text(layer: CadastralRoadLayer, provenance: Provenance) -> 
 
 
 class GeoJsonCadastralRoadWriter:
-    """Escribe `<directory>/<codigo>.geojson` de forma atómica (todo o nada)."""
+    """Escribe `<directory>/<ine>.geojson` de forma atómica (todo o nada).
+
+    `layer.municipality_code` es el código de Catastro (el del filtro de referencias); el
+    fichero y `municipio` van por `ine_code` si se pasa (historia #511)."""
 
     def __init__(self, directory: Path) -> None:
         self._directory = directory
 
-    def write(self, layer: CadastralRoadLayer, provenance: Provenance) -> Path:
+    def write(
+        self, layer: CadastralRoadLayer, provenance: Provenance, ine_code: str | None = None
+    ) -> Path:
+        code = layer.municipality_code if ine_code is None else ine_code
         return write_atomic(
             self._directory,
-            f"{layer.municipality_code}.geojson",
-            layer_to_geojson_text(layer, provenance),
+            f"{code}.geojson",
+            layer_to_geojson_text(layer, provenance, ine_code),
         )
