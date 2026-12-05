@@ -1,6 +1,7 @@
 # ADR 0025 — Criterio de discrepancia entre trazados de distintas fuentes: muestreo a lo largo del trazado, tolerancia métrica por tipo de fuente y confianza determinista
 
 - Estado: aceptada
+- Enmendado por el ADR 0102 (§4 y §7): cubrimiento por franja, criterio `discrepancia_trazados@2`.
 - Fecha: 2026-11-25
 - Historia: #14 (feature #13, épica #4)
 

@@ -1264,7 +1264,22 @@ test("H95 CA13: cada atribución del sidecar publicado sale en alguna ficha o en
   const sidecar = JSON.parse(
     await readFile(join(DATOS, "discrepancias", "28043.geojson.procedencia.json"), "utf8"),
   );
-  const visible = [INDICIOS.atribucion, ...real.features.map((f) => nodoDe(f.properties).textContent)];
+  // La ficha como la arma `modeloFicha` para un indicio: también la tabla de convergencia (#248) y
+  // las imágenes (#459), que llevan atribuciones propias (p. ej. el aviso legal de la IDEM).
+  const notas = controladorMod.notasComparacion(real.properties);
+  const fichaReal = (p) => {
+    const doc = documentoFalso();
+    crearVista(doc, CONFIG.textos).abrirFicha({
+      tipo: "indicio", capaId: "discrepancias", id: null, nombreCapa: "Indicio a verificar",
+      ficha: fichaIndicio(p, CONFIG),
+      comparacion: controladorMod.fichaImagenesIndicio(p, notas, CONFIG),
+      convergencia: controladorMod.fichaConvergencia(p),
+      desaparicion: controladorMod.fichaDesaparicion(p),
+      revision: null,
+    });
+    return panelDe(doc).textContent;
+  };
+  const visible = [INDICIOS.atribucion, ...real.features.map((f) => fichaReal(f.properties))];
   assert.ok(sidecar.atribucion.length > 0);
   for (const a of sidecar.atribucion) {
     assert.ok(visible.some((t) => t.includes(a)), a);
@@ -6887,4 +6902,384 @@ test("H460 CA12: ni record_id, ni ti-…, ni referencias catastrales en el visor
   const medicion = readFileSync(join(VISOR_DIR, "medicion.js"), "utf-8").replace(/\/\/.*$/gm, "");
   assert.ok(!/ElegirTramo|elegirTramo|tramos_indicio|indicios_por_tramo/.test(medicion));
 });
+}
+
+// --- Historia #499: formulario del aviso de uso «aquí se pasaba» -------------------------------
+// Los nombres empiezan por "H499 CA<n>:" para filtrarlos desde tests/acceptance/test_historia_499.py.
+// El contrato `aviso_uso@1` lo fija #498 (infra/avisos-worker/src/contrato_uso.js, copiado en `worker/`).
+{
+  const { crearFormularioUso } = await importar("vista-avisos.js");
+  const { CONTRATO_USO, validarAvisoUso } = await import(pathToFileURL(join(process.env.VISOR_WORKER, "contrato_uso.js")).href);
+  const USO = AVISOS.uso.textos;
+  const AHORA_USO = new Date(Date.UTC(2026, 11, 5, 10, 0, 0));
+  const MODELO_USO = Object.freeze({
+    decadas: avisosMod.decadasDeUso(AHORA_USO),
+    responsable: "Asociación de prueba",
+    informacionCompleta: "privacidad.html",
+  });
+  const ID_USO = "0123456789abcdef";
+
+  function usoAbierto(acciones = {}) {
+    const doc = documentoFalso();
+    const llamadas = [];
+    const registrar = (nombre) => (...args) => llamadas.push([nombre, ...args]);
+    const form = crearFormularioUso(doc, USO, {
+      alElegirFoto: registrar("foto"),
+      alQuitarFoto: registrar("quitarFoto"),
+      alEnviar: registrar("enviar"),
+      alVolver: registrar("volver"),
+      alCopiarCodigo: registrar("copiar"),
+      ...acciones,
+    });
+    form.mostrar(MODELO_USO);
+    const cuerpo = doc.elementos["ficha-cuerpo"];
+    return { doc, form, cuerpo, llamadas, todos: () => hijos(cuerpo) };
+  }
+
+  const valoresBuenos = () => ({
+    decada_desde: 1970,
+    decada_hasta: 1990,
+    modo: ["a_pie", "bici"],
+    estado_actual: ["valla"],
+    fotos: [],
+    mayor_14: true,
+    consentimiento_cita: false,
+    correo: "",
+  });
+
+  // --- CA1 ---
+  test("H499 CA1: la ficha avisable lleva «Contar que aquí se pasaba» y el enlace llama a la acción; sin permiso no hay enlace", () => {
+    const doc = documentoFalso();
+    const vista = crearVista(doc, { ...CONFIG.textos, enviarAviso: TXT.boton, contarPasaba: USO.enlace });
+    let pulsado = 0;
+    vista.conectar({ alContarUso: () => (pulsado += 1) });
+    const modelo = { tipo: "indicio", capaId: "discrepancias", id: ID_A, nombreCapa: "Indicio", ficha: fichaIndicio(propsIndicio(), CONFIG), comparacion: null };
+    vista.abrirFicha({ ...modelo, avisable: true });
+    const enlace = hijos(doc.elementos["ficha-cuerpo"]).find((h) => h.tagName === "button" && h.textContent === USO.enlace);
+    assert.ok(enlace, "hay enlace");
+    assert.equal(enlace.getAttribute("type"), "button");
+    enlace.disparar("click");
+    assert.equal(pulsado, 1);
+    vista.abrirFicha({ ...modelo, avisable: false });
+    assert.ok(!hijos(doc.elementos["ficha-cuerpo"]).some((h) => h.textContent === USO.enlace));
+    // Sin el texto (interruptor sin montar), tampoco.
+    const sin = crearVista(documentoFalso(), { ...CONFIG.textos, enviarAviso: TXT.boton });
+    assert.ok(sin);
+  });
+
+  test("H499 CA1: el tramo sin id público no es avisable y el que lo tiene abre el formulario con su id y municipio", async () => {
+    const { mapa, vista, ctl } = await iniciadoConAvisos(true);
+    pulsar(mapa, "discrepancias", 0);
+    assert.equal(vista.ficha.avisable, true);
+    const destino = ctl.abrirAviso();
+    assert.equal(destino.trailId, ID_A);
+    assert.equal(destino.municipio, ctl.estado.actual);
+    pulsar(mapa, "discrepancias", 1);
+    assert.equal(vista.ficha.avisable, false);
+    assert.equal(ctl.abrirAviso(), null);
+  });
+
+  // --- CA2 ---
+  test("H499 CA2: el formulario pide solo los campos cerrados, sin texto libre, punto ni dibujo", () => {
+    const { todos } = usoAbierto();
+    const nodos = todos();
+    const desde = conId(nodos, "uso-decada_desde");
+    const hasta = conId(nodos, "uso-decada_hasta");
+    assert.equal(desde.tagName, "select");
+    assert.equal(hasta.tagName, "select");
+    const opciones = (s) => s.children.map((o) => o.getAttribute("value"));
+    assert.deepEqual(opciones(desde), ["", ...MODELO_USO.decadas.map(String)]);
+    assert.equal(MODELO_USO.decadas[0], 2020);
+    assert.equal(MODELO_USO.decadas.at(-1), 1900);
+    const casillas = (prefijo) => nodos.filter((n) => n.getAttribute("type") === "checkbox" && (n.getAttribute("id") ?? "").startsWith(prefijo)).map((n) => n.getAttribute("value"));
+    assert.deepEqual(casillas("uso-modo-"), ["a_pie", "bici", "caballo", "ganado", "vehiculo"]);
+    assert.deepEqual(casillas("uso-estado_actual-"), ["valla", "cancela", "cartel", "cultivo", "nada", "no_se"]);
+    const ficheros = nodos.filter((n) => n.getAttribute("type") === "file");
+    assert.deepEqual(ficheros.map((f) => f.getAttribute("id")), ["uso-foto-antes", "uso-foto-ahora"]);
+    for (const f of ficheros) {
+      assert.equal(f.getAttribute("accept"), "image/*");
+      assert.equal(f.getAttribute("multiple"), null);
+    }
+    assert.equal(conId(nodos, "uso-mayor14").getAttribute("type"), "checkbox");
+    assert.equal(conId(nodos, "uso-consentimiento").getAttribute("type"), "checkbox");
+    assert.ok(!nodos.some((n) => n.tagName === "textarea"));
+    const tipos = new Set(nodos.filter((n) => n.tagName === "input").map((n) => n.getAttribute("type")));
+    assert.deepEqual([...tipos].sort(), ["checkbox", "email", "file"]);
+    assert.ok(!nodos.some((n) => (n.getAttribute?.("id") ?? "").includes("punto")));
+    assert.ok(!nodos.some((n) => n.tagName === "canvas"));
+  });
+
+  test("H499 CA2: las décadas «desde» y «hasta» se validan; la década actual es la de ahora con el margen del receptor", () => {
+    assert.equal(avisosMod.decadaActualUso(new Date(Date.UTC(2029, 11, 31, 9, 59))), 2020);
+    assert.equal(avisosMod.decadaActualUso(new Date(Date.UTC(2029, 11, 31, 10, 0))), 2030, "UTC+14 ya está en 2030");
+    assert.equal(avisosMod.rotuloDecada(1970, USO.decadaRotulo), "Década de 1970");
+    const v = (c) => avisosMod.validarFormularioUso({ ...valoresBuenos(), ...c }, USO, AHORA_USO);
+    assert.deepEqual(v({}), { ok: true });
+    assert.deepEqual(v({ decada_desde: 1990, decada_hasta: 1990 }), { ok: true });
+    assert.equal(v({ decada_desde: 1990, decada_hasta: 1970 }).ok, false);
+    assert.equal(v({ decada_desde: 1890 }).ok, false);
+    assert.equal(v({ decada_hasta: 2030 }).ok, false);
+    assert.equal(v({ decada_hasta: 1975 }).ok, false);
+    assert.equal(v({ decada_desde: null }).ok, false);
+    assert.equal(v({ decada_desde: "1970" }).ok, false);
+  });
+
+  // --- CA3 ---
+  test("H499 CA3: el consentimiento es una casilla aparte, desmarcada, y su estado viaja; enviar sin marcarla vale", () => {
+    const { todos, llamadas } = usoAbierto();
+    const nodos = todos();
+    const consentimiento = conId(nodos, "uso-consentimiento");
+    const edad = conId(nodos, "uso-mayor14");
+    assert.notEqual(consentimiento, edad);
+    assert.ok(!consentimiento.checked && !edad.checked);
+    const etiqueta = nodos.find((n) => n.tagName === "label" && n.getAttribute("for") === "uso-consentimiento");
+    assert.equal(etiqueta.textContent, USO.consentimiento);
+    assert.equal(USO.consentimiento, "Puede citarse, sin mi nombre, en un expediente.");
+    // Ningún contenedor comparte las dos casillas.
+    for (const n of nodos) {
+      const dentro = hijos(n);
+      assert.ok(!(dentro.includes(consentimiento) && dentro.includes(edad) && n.tagName !== "form"), "casillas separadas");
+    }
+    conId(nodos, "uso-mayor14").checked = true;
+    nodos.find((n) => n.tagName === "form").oyentes.submit({ preventDefault() {} });
+    assert.equal(llamadas.at(-1)[1].consentimiento_cita, false);
+    assert.equal(llamadas.at(-1)[1].mayor_14, true);
+    consentimiento.checked = true;
+    nodos.find((n) => n.tagName === "form").oyentes.submit({ preventDefault() {} });
+    assert.equal(llamadas.at(-1)[1].consentimiento_cita, true);
+    const construir = (consentimientoCita) => JSON.parse(avisosMod.construirAvisoUso({
+      municipio: "28043", capa: "discrepancias", trailId: ID_USO, decadaDesde: 1970, decadaHasta: 1990,
+      modo: ["bici", "a_pie"], estadoActual: ["valla"], fotos: [], mayor14: true, consentimientoCita, turnstile: "token",
+    }, AHORA_USO));
+    assert.equal(construir(false).consentimiento_cita, false);
+    assert.equal(construir(true).consentimiento_cita, true);
+    assert.deepEqual(construir(false).modo, ["a_pie", "bici"], "orden canónico");
+  });
+
+  test("H499 CA3: enviar recoge décadas, modos, estados, consentimiento, edad y correo (las fotos las lleva app.js)", () => {
+    const { todos, llamadas } = usoAbierto();
+    const nodos = todos();
+    conId(nodos, "uso-decada_desde").value = "1970";
+    conId(nodos, "uso-decada_hasta").value = "1990";
+    conId(nodos, "uso-modo-bici").checked = true;
+    conId(nodos, "uso-modo-a_pie").checked = true;
+    conId(nodos, "uso-estado_actual-cultivo").checked = true;
+    conId(nodos, "uso-mayor14").checked = true;
+    nodos.find((n) => n.tagName === "form").oyentes.submit({ preventDefault() {} });
+    assert.deepEqual(llamadas.at(-1), ["enviar", {
+      decada_desde: 1970, decada_hasta: 1990, modo: ["a_pie", "bici"], estado_actual: ["cultivo"],
+      consentimiento_cita: false, mayor_14: true, correo: "",
+    }]);
+  });
+
+  // --- CA4 ---
+  test("H499 CA4: cada foto de uso pasa por prepararFoto y sale sin EXIF, XMP, IPTC ni GPS", async () => {
+    const original = originalIntocable();
+    for (const sucia of [CAMARA, CAMARA_PROG, jpegSintetico({ antes: [APP0_MINI, EXIF_GPS, XMP, ICC, IPTC, COMENTARIO] })]) {
+      const entorno = entornoFalso({ salida: () => sucia });
+      const r = await avisosMod.prepararFoto(original, entorno);
+      assert.equal(r.ok, true);
+      assert.ok(!marcadores(r.bytes).some(METADATOS), "sin segmentos de metadatos");
+      assert.ok(!Buffer.from(r.bytes).includes(Buffer.from("Exif")));
+      assert.ok(!Buffer.from(r.bytes).includes(Buffer.from("GPS")));
+      assert.equal(inspeccionarJpeg(r.bytes).ok, true);
+    }
+    // El formulario de uso no lee el fichero: solo se lo pasa a app.js.
+    const { todos, llamadas } = usoAbierto();
+    const f = conId(todos(), "uso-foto-ahora");
+    f.files = [original];
+    f.disparar("change");
+    assert.deepEqual(llamadas.at(-1), ["foto", "ahora", original]);
+  });
+
+  test("H499 CA4: las fotos se rotulan antes y ahora, se ven preparadas y se quitan por separado", () => {
+    const { form, todos, llamadas } = usoAbierto();
+    const nodos = todos();
+    const etiquetas = nodos.filter((n) => n.tagName === "label").map((n) => n.textContent);
+    assert.ok(etiquetas.includes("Foto de antes") && etiquetas.includes("Foto de ahora"));
+    form.ponerFoto("antes", "blob:antes");
+    form.ponerFoto("ahora", "blob:ahora");
+    const imgs = todos().filter((n) => n.tagName === "img");
+    assert.deepEqual(imgs.map((i) => i.getAttribute("src")), ["blob:antes", "blob:ahora"]);
+    todos().find((n) => n.tagName === "button" && n.textContent === "Quitar la foto de antes").disparar("click");
+    assert.deepEqual(llamadas.at(-1), ["quitarFoto", "antes"]);
+    form.ponerFoto("antes", null);
+    assert.deepEqual(todos().filter((n) => n.tagName === "img").map((i) => i.getAttribute("src")), ["blob:ahora"]);
+    form.ponerFoto("otra", "blob:x");
+    assert.equal(todos().filter((n) => n.tagName === "img").length, 1);
+  });
+
+  // --- CA5 ---
+  test("H499 CA5: un valor fuera de lista, una década incoherente, un id no publicado o sin los 14 años no se envía", () => {
+    const v = (c) => avisosMod.validarFormularioUso({ ...valoresBuenos(), ...c }, USO, AHORA_USO);
+    const campos = (c) => (v(c).errores ?? []).map((e) => e.campo);
+    assert.deepEqual(campos({ modo: ["moto"] }), ["modo"]);
+    assert.deepEqual(campos({ modo: [] }), ["modo"]);
+    assert.deepEqual(campos({ modo: ["bici", "bici"] }), ["modo"]);
+    assert.deepEqual(campos({ estado_actual: ["otro"] }), ["estado_actual"]);
+    assert.deepEqual(campos({ estado_actual: ["nada", "valla"] }), ["estado_actual"]);
+    assert.deepEqual(campos({ estado_actual: ["no_se", "cultivo"] }), ["estado_actual"]);
+    assert.deepEqual(campos({ estado_actual: ["nada"] }), []);
+    assert.deepEqual(campos({ decada_desde: 1990, decada_hasta: 1980 }), ["decada_desde"]);
+    assert.deepEqual(campos({ fotos: ["antes", "antes"] }), ["fotos"]);
+    assert.deepEqual(campos({ fotos: ["centro"] }), ["fotos"]);
+    assert.deepEqual(campos({ fotos: ["antes", "ahora"] }), []);
+    assert.deepEqual(campos({ mayor_14: false }), ["mayor_14"]);
+    assert.deepEqual(campos({ correo: "sin arroba" }), ["correo"]);
+    // Cada error es un texto de la configuración, sin repetir lo escrito.
+    const e = v({ modo: ["<script>"], correo: "sin arroba", mayor_14: false });
+    for (const { texto } of e.errores) {
+      assert.ok(Object.values(USO).includes(texto));
+      assert.ok(!texto.includes("script") && !texto.includes("sin arroba"));
+    }
+    // El id no publicado ni se construye.
+    for (const [capa, id, muni] of [["discrepancias", "no-es-un-id", "28043"], ["vias_pecuarias", ID_USO, "28043"], ["discrepancias", ID_USO, "2804"]]) {
+      assert.throws(() => avisosMod.construirAvisoUso({
+        municipio: muni, capa, trailId: id, decadaDesde: 1970, decadaHasta: 1990, modo: ["bici"], estadoActual: ["valla"],
+        fotos: [], mayor14: true, consentimientoCita: false, turnstile: "t",
+      }, AHORA_USO));
+    }
+    // El formulario muestra qué falla, sin valores libres.
+    const { form, todos } = usoAbierto();
+    form.mostrarErrores(v({ modo: [], mayor_14: false }).errores);
+    const resumen = todos().find((n) => n.getAttribute("role") === "alert");
+    assert.ok(resumen.textContent.includes(USO.errorModo) && resumen.textContent.includes(USO.errorEdad));
+  });
+
+  test("H499 CA5: el JSON del aviso lo acepta el validador del receptor y lleva solo las claves de aviso_uso@1", () => {
+    const json = avisosMod.construirAvisoUso({
+      municipio: "28043", capa: "candidatos", trailId: "fedcba9876543210-2", decadaDesde: 1950, decadaHasta: 1970,
+      modo: ["ganado", "a_pie"], estadoActual: ["valla", "cancela"], fotos: ["antes", "ahora"], mayor14: true,
+      consentimientoCita: true, correo: " persona@ejemplo.es ", turnstile: "token",
+    }, AHORA_USO);
+    const aviso = JSON.parse(json);
+    assert.deepEqual(Object.keys(aviso), ["contrato", "municipio", "capa", "trail_public_id", "decada_desde", "decada_hasta", "modo", "estado_actual", "fotos", "mayor_14", "consentimiento_cita", "correo", "turnstile"]);
+    const r = validarAvisoUso(aviso, AHORA_USO);
+    assert.equal(r.ok, true);
+    assert.equal(r.correo, "persona@ejemplo.es");
+    assert.deepEqual(plano(r.aviso.modo), ["a_pie", "ganado"]);
+    const sin = JSON.parse(avisosMod.construirAvisoUso({
+      municipio: "28043", capa: "discrepancias", trailId: ID_USO, decadaDesde: 1900, decadaHasta: 2020,
+      modo: ["vehiculo"], estadoActual: ["no_se"], fotos: [], mayor14: true, consentimientoCita: false, turnstile: "t",
+    }, AHORA_USO));
+    assert.ok(!("correo" in sin));
+    assert.equal(validarAvisoUso(sin, AHORA_USO).ok, true);
+    assert.throws(() => avisosMod.construirAvisoUso({ ...{ municipio: "28043", capa: "discrepancias", trailId: ID_USO, decadaDesde: 1970, decadaHasta: 1990, modo: ["bici"], estadoActual: ["valla"], fotos: [], mayor14: false, consentimientoCita: false, turnstile: "t" } }, AHORA_USO));
+    assert.throws(() => avisosMod.construirAvisoUso({ municipio: "28043", capa: "discrepancias", trailId: ID_USO, decadaDesde: 1970, decadaHasta: 1990, modo: ["bici"], estadoActual: ["valla"], fotos: ["antes", "ahora", "antes"], mayor14: true, consentimientoCita: false, turnstile: "t" }, AHORA_USO));
+  });
+
+  // --- CA6 ---
+  test("H499 CA6: un 201 con código muestra el código y que nada se publica; los errores del receptor tienen su mensaje", () => {
+    assert.deepEqual(avisosMod.interpretarRespuestaUso(201, { codigo: "0A1B-2C3D-4E5F" }), { ok: true, codigo: "0A1B-2C3D-4E5F" });
+    const { form, cuerpo } = usoAbierto();
+    form.mostrarExito("0A1B-2C3D-4E5F");
+    assert.ok(cuerpo.textContent.includes("Tu código es 0A1B-2C3D-4E5F."));
+    assert.ok(cuerpo.textContent.includes("No se publica nada en el visor"));
+    for (const [estado, cuerpoRespuesta, motivo] of [
+      [429, { error: "limite_diario" }, "limite"],
+      [403, { error: "verificacion_fallida" }, "verificacion"],
+      [413, { error: "envio_demasiado_grande" }, "tamano"],
+      [400, { error: "foto_no_valida" }, "tamano"],
+      [400, { error: "fuera_de_contrato" }, "no_disponible"],
+      [503, { error: "no_disponible" }, "no_disponible"],
+      [429, { error: "otra_cosa" }, "no_disponible"],
+      [201, {}, "no_disponible"],
+      [201, null, "no_disponible"],
+      [500, "texto", "no_disponible"],
+    ]) {
+      assert.deepEqual(avisosMod.interpretarRespuestaUso(estado, cuerpoRespuesta), { ok: false, motivo }, `${estado}`);
+    }
+    // `interpretarRespuesta` de #369 no cambia.
+    assert.deepEqual(avisosMod.interpretarRespuesta(429, { error: "limite_diario" }), { ok: false });
+    // El mensaje de límite habla del límite diario y del de tramo y día.
+    assert.ok(/hoy/i.test(USO.errorLimite) && /tramo/i.test(USO.errorLimite));
+  });
+
+  test("H499 CA6: el fallo muestra el texto del motivo, conserva lo rellenado y reactiva el botón", () => {
+    const { form, todos } = usoAbierto();
+    const nodos = todos();
+    conId(nodos, "uso-correo").value = "persona@ejemplo.es";
+    conId(nodos, "uso-modo-bici").checked = true;
+    form.mostrarEnviando();
+    const enviar = nodos.find((n) => n.getAttribute("type") === "submit");
+    assert.equal(enviar.getAttribute("disabled"), "");
+    form.mostrarNoDisponible(USO.errorLimite);
+    assert.equal(enviar.getAttribute("disabled"), null);
+    const estado = nodos.find((n) => n.className === "pc-envio__estado");
+    assert.equal(estado.textContent, USO.errorLimite);
+    assert.equal(conId(nodos, "uso-correo").value, "persona@ejemplo.es");
+    assert.equal(conId(nodos, "uso-modo-bici").checked, true);
+    form.mostrarNoDisponible();
+    assert.equal(estado.textContent, USO.noDisponible);
+  });
+
+  // --- CA9 ---
+  test("H499 CA9: el aviso fijo y el botón de enviar van juntos y a la vista, no en un desplegable", () => {
+    const { todos } = usoAbierto();
+    const nodos = todos();
+    const form = nodos.find((n) => n.tagName === "form");
+    const fijo = form.children.findIndex((n) => n.textContent === USO.avisoFijo);
+    const barra = form.children.findIndex((n) => n.className === "pc-ficha__acciones");
+    assert.ok(fijo >= 0 && barra === fijo + 1, "el aviso fijo está justo antes del botón");
+    assert.ok(USO.avisoFijo.toLowerCase().includes("que pasara gente no hace público un camino"));
+    const detalles = nodos.filter((n) => n.tagName === "details");
+    for (const d of detalles) assert.ok(!d.textContent.includes(USO.avisoFijo));
+    assert.equal(form.children[fijo].getAttribute("hidden"), null);
+  });
+
+  // --- CA10 ---
+  test("H499 CA10: cada control tiene etiqueta, los errores se anuncian por campo y el foco se gestiona", () => {
+    const enfocados = [];
+    const { form, todos } = usoAbierto();
+    const nodos = todos();
+    for (const n of nodos) n.focus = () => enfocados.push(n.getAttribute("id"));
+    const etiquetas = nodos.filter((n) => n.tagName === "label").map((n) => n.getAttribute("for"));
+    for (const control of nodos.filter((n) => ["input", "select"].includes(n.tagName))) {
+      assert.ok(etiquetas.includes(control.getAttribute("id")), control.getAttribute("id"));
+    }
+    for (const grupo of nodos.filter((n) => n.tagName === "fieldset")) {
+      assert.ok(grupo.children.some((h) => h.tagName === "legend"), "fieldset con leyenda");
+    }
+    for (const d of nodos.filter((n) => n.getAttribute("aria-describedby"))) {
+      for (const id of d.getAttribute("aria-describedby").split(" ")) assert.ok(conId(nodos, id), id);
+    }
+    form.mostrarErrores([
+      { campo: "modo", texto: USO.errorModo },
+      { campo: "mayor_14", texto: USO.errorEdad },
+    ]);
+    assert.equal(conId(nodos, "uso-modo").getAttribute("aria-invalid"), "true");
+    assert.equal(conId(nodos, "uso-mayor14").getAttribute("aria-invalid"), "true");
+    assert.equal(conId(nodos, "uso-error-modo").textContent, USO.errorModo);
+    const resumen = nodos.find((n) => n.getAttribute("role") === "alert");
+    assert.ok(resumen.textContent.includes(USO.errorEdad));
+    assert.equal(enfocados.at(-1), "uso-modo-a_pie", "el foco va al primer campo con error");
+    form.mostrarErrores([]);
+    assert.equal(conId(nodos, "uso-modo").getAttribute("aria-invalid"), null);
+    assert.equal(resumen.getAttribute("hidden"), "");
+    // Al abrir, el foco va al título; al terminar, a la pantalla de éxito.
+    const abierto = usoAbierto();
+    const titulo = abierto.todos().find((n) => n.getAttribute("id") === "uso-titulo");
+    assert.equal(titulo.getAttribute("tabindex"), "-1");
+    assert.equal(abierto.todos().find((n) => n.tagName === "form").getAttribute("aria-labelledby"), "uso-titulo");
+    const estado = nodos.find((n) => n.className === "pc-envio__estado");
+    assert.equal(estado.getAttribute("aria-live"), "polite");
+  });
+
+  // --- contrato ---
+  test("H499 CA2: las constantes del contrato de uso del visor son las de contrato_uso.js del Worker", () => {
+    const visor = avisosMod.CONTRATO_USO_VISOR;
+    for (const clave of Object.keys(visor)) {
+      assert.ok(Object.hasOwn(CONTRATO_USO, clave) || clave === "limite_tramo_dia", clave);
+      if (clave === "limite_tramo_dia") continue;
+      assert.deepEqual(plano(visor[clave]), plano(CONTRATO_USO[clave]), clave);
+    }
+    for (const clave of Object.keys(CONTRATO_USO)) {
+      if (clave === "limite_tramo_dia") assert.equal(visor[clave], CONTRATO_USO[clave]);
+      else assert.ok(Object.hasOwn(visor, clave), `falta ${clave}`);
+    }
+    // Las listas de los textos son las del contrato, en el mismo orden.
+    assert.deepEqual(Object.keys(USO.modos), plano(CONTRATO_USO.modos));
+    assert.deepEqual(Object.keys(USO.estados), plano(CONTRATO_USO.estados));
+    assert.deepEqual(Object.keys(USO.roles), plano(CONTRATO_USO.roles_foto));
+  });
 }

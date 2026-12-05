@@ -6,6 +6,7 @@ en el informe ni en un motivo.
 """
 
 from collections.abc import Sequence
+from dataclasses import replace
 
 from parcel_intel.domain.cadastral_road import CADASTRAL_SRID, parse_rural_reference
 from parcel_intel.domain.cadastral_shapefile import (
@@ -22,6 +23,7 @@ from parcel_intel.domain.cadastral_shapefile import (
     summarize_lines,
     summarize_parcels,
 )
+from parcel_intel.domain.cadastre_codes import cadastre_municipality, ine_for_cadastre_code
 from parcel_intel.domain.geometry import (
     EmptyGeometryError,
     Geometry,
@@ -114,6 +116,18 @@ class BuildCadastralShapefileReportUseCase:
     def _compare(
         self, records: MunicipalityShapefileRecords
     ) -> SeriesComparison | ComparisonUnavailable:
+        """Historia #511: el límite del IGN se busca por el INE que da la tabla de códigos de
+        Catastro del ámbito; un código fuera de la tabla no es comparable (sin leer el límite).
+        El filtro de referencias sigue por el código de Catastro."""
+        ine = ine_for_cadastre_code(records.municipality_code)
+        if ine is None:
+            return ComparisonUnavailable("código de Catastro fuera de la tabla del ámbito")
+        status = cadastre_municipality(ine).status.value
+        return replace(self._compare_series(records, ine), ine_code=ine, code_status=status)
+
+    def _compare_series(
+        self, records: MunicipalityShapefileRecords, ine: str
+    ) -> SeriesComparison | ComparisonUnavailable:
         code = records.municipality_code
         if self._parcels is None or self._boundaries is None:
             return ComparisonUnavailable("sin caché de #37 ni límite del IGN")
@@ -127,10 +141,10 @@ class BuildCadastralShapefileReportUseCase:
                 "no se reproyecta en este informe"
             )
         try:
-            boundary = self._boundaries.get_municipal_boundaries([code])[0]
+            boundary = self._boundaries.get_municipal_boundaries([ine])[0]
             tiles = municipality_tiles(shape_bbox(boundary.geometry), self._tile_side_m)
         except (MunicipalBoundaryNotFoundError, MunicipalBoundaryUnusableError, EmptyGeometryError):
-            return ComparisonUnavailable(f"no hay límite del IGN del municipio {code} en la caché")
+            return ComparisonUnavailable(f"no hay límite del IGN del municipio {ine} en la caché")
         inspire: dict[str, Geometry] = {}
         inspire_artifice: set[str] = set()
         missing = 0

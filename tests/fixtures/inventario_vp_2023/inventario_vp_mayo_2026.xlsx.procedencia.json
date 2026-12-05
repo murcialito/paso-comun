@@ -1,0 +1,12 @@
+{
+  "fuente": "Comunidad de Madrid, Inventario de Vías Pecuarias (Portal de Transparencia), «Datos a mayo de 2026»",
+  "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx",
+  "pagina": "https://www.comunidad.madrid/transparencia/vias-pecuarias",
+  "fecha_descarga": "2026-12-05",
+  "sha256": "94744dab14446f069dc8e246d6876acc62c84b14f4d0236d1ab55d5252ad7c94",
+  "licencia": "Condiciones de reutilización del aviso legal del Portal de Transparencia",
+  "licencia_url": "https://www.comunidad.madrid/transparencia/aviso-legal",
+  "licencia_literal": "La Comunidad de Madrid permite la reutilización de todos los contenidos y datos difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición de que no se altere el contenido de la información, no se modifique o desnaturalice el sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la actividad en la que se reutiliza la información.",
+  "aviso": "Datos con carácter exclusivamente informativo",
+  "nota": "Fichero completo, sin alterar. Descargado en local (historia #585): comunidad.madrid rechaza los runners de GitHub Actions."
+}

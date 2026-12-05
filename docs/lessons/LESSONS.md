@@ -1712,6 +1712,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | arquitecto (diseños que dicen «se mueve X»).
 - **Lección**: en un test que parchea el texto de un JSON escrito con `json.dumps`, las tildes salen como `é`: un `str.replace("sintética", …)` no encuentra nada y el test pasa por la razón equivocada. Sustituye texto ASCII (una URL, un código) o carga el JSON, cámbialo y vuelve a serializarlo.
   - **Aplica a**: implementación.
+
 ## [2026-12-02] Historia #523 — Estado jurídico de cada vía en `vias.json`
 
 - **Lección**: `site/datos/vias.json` del repo se generó con la cadena de las fixtures y fecha de descarga **2026-12-01**, no con la `RETRIEVED` (2026-11-26) de `test_historia_404`. Para regenerarlo sin cambiar nada más, se fija `test_historia_404.RETRIEVED = date(2026, 12, 1)` antes de construir `Ambito` en un directorio temporal bajo `data/`, y se comprueba que el fichero nuevo sin la clave nueva es igual al anterior antes de copiarlo.
@@ -1739,6 +1740,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: para añadir un segundo contrato a un Worker sin romper el primero, se despacha por el valor de `contrato` tras leer el JSON y se guarda bajo subprefijos (`uso/`) de los prefijos que ya tienen ciclo de vida: no hay reglas, variables ni plazos nuevos. Para probar que el contrato antiguo no cambia, se graban las operaciones de R2 (método y clave, en orden) con el manejador **anterior** y se comparan con una lista fija.
   - **Aplica a**: implementación | arquitecto (receptores con varios tipos de envío).
 
+## [2026-12-02] Historia #542 — Carretera asfaltada dentro de la franja (criterio @2)
+
+- **Lección**: antes de escribir un criterio «pasa de X a ninguno», comprobar con la geometría que es alcanzable. Aquí no lo era: los pseudo-ejes de las cabeceras de una franja cruzan de borde a borde, así que una carretera que llega a los extremos ya cubre algo con el criterio anterior (el indicio era `SOLAPE`, no `AUSENTE`), y una que no llega deja las cabeceras sin cubrir. El refinador y el arquitecto deben dibujar el caso sintético (o pedirlo al desarrollador) antes de fijar el tipo esperado.
+  - **Aplica a**: refinador | arquitecto.
+- **Lección**: al subir la versión de un criterio con una sustitución masiva de literales (`@1` → `@2`) en los tests, revisar los tests que usan el literal antiguo como valor **distinto** a propósito («criterio que no casa»): la sustitución los convierte en iguales y fallan en silencio como «DID NOT RAISE». Buscarlos antes en los `parametrize` de casos inválidos.
+  - **Aplica a**: implementación.
+- **Lección**: el «siguiente ADR libre» se mira en `main` **y** en las PR abiertas (`gh pr list` y sus ficheros): aquí 0100 y 0101 ya estaban tomados por PR sin fusionar.
+  - **Aplica a**: implementación | arquitecto.
+
 ## [2026-12-02] Historia #525 — Sección de divulgación estática
 
 - **Lección**: una comprobación de «solo el texto aprobado» que mira el artículo deja dos huecos que la huella no cubre: texto en `<main>` fuera del artículo y comentarios HTML dentro de él (se publican en el código fuente y no entran en la forma canónica). `tests/site/divulgacion.py` los rechaza los dos; si se amplía la forma canónica, revisa qué otra cosa se publica sin entrar en la huella.
@@ -1751,12 +1761,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (historias de investigación de fuentes).
 - **Lección**: la sede del FEGA y la web de La Rioja no responden desde GitHub Actions (timeout y 403). Un documento leído solo en una copia de tercero no sube una licencia a `confirmado`, aunque su contenido sea favorable: se anota qué falta y se deja el borrador de consulta.
   - **Aplica a**: refinador | implementación.
+
 ## [2026-12-02] Historia #540 — Geometrías curadas de los casos de validación
 
 - **Lección**: una opción nueva con un valor por defecto relativo a la raíz del repo (aquí `--geometrias curated/validacion/geometrias`) hace que los tests de otras historias que ejecutan el comando lean los ficheros reales el día que alguien los aporte. Los ayudantes de test pasan la opción apuntando a un directorio inexistente de `tmp_path`.
   - **Aplica a**: implementación (opciones con ruta por defecto dentro del repo).
 - **Lección**: `ruff format src tests` reformatea decenas de ficheros ajenos a la historia; formatea solo los ficheros que tocas (`uv run ruff format <ficheros>`) y revisa `git status` antes del commit.
   - **Aplica a**: implementación.
+
 ## [2026-12-02] Historia #522 — Divulgación del tipo de vía en `vias.json`
 
 - **Lección**: `site/datos/vias.json` del repo lleva fecha de descarga 2026-12-01, y la cadena de las fixtures de #404 (`Ambito`) usa `RETRIEVED = 2026-11-26`. Si se regenera el fichero con la cadena tal cual, cambian las 79 fechas de los trozos y la procedencia, y no se puede afirmar «lo demás no cambia». Se regenera fijando `test_historia_404.RETRIEVED` a la fecha del fichero commiteado antes de construir `Ambito`. Después se comprueba que, quitando la clave nueva, `dump_compact`/`dump_provenance` dan los mismos bytes que en `main`. Las huellas sha256 de esos bytes quedan en el test de compatibilidad.
@@ -1779,6 +1791,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: al cambiar qué umbrales o valores produce un método, se versiona (`@2`) y el lector rechaza el anterior pidiendo regenerar; las fixtures se ajustan (perímetro 2000 m para una franja de 1000 × 10) en vez de los tests.
   - **Aplica a**: implementación.
 
+## [2026-12-05] Historia #511 — Tabla de códigos de Catastro del ámbito
+
+- **Lección**: si hoy todos los códigos de Catastro coinciden con el INE, un error que confunda uno con otro pasa inadvertido en todos los tests. Se prueba con una entrada sintética de la tabla cuyo código difiere del INE (`monkeypatch.setattr` sobre la global del módulo, que las funciones leen en cada llamada) y se comprueba por separado qué va por cada uno: filtro de referencias por Catastro; fichero, `municipio` y límite del IGN por INE.
+  - **Aplica a**: implementación | arquitecto (cualquier par de códigos que hoy coinciden).
+- **Lección**: el feed ATOM INSPIRE de parcelas de Catastro (`www.catastro.hacienda.gob.es/INSPIRE/CadastralParcels/28/ES.SDGC.CP.atom_28.xml`) se lee desde Actions y da el código de Catastro de cada municipio en el título de la entrada (`28900-MADRID`, sin `28079`). Es la fuente legible del código; la comprobación contra el servicio que lo usa (`ovc.catastro.meh.es`) sigue siendo local.
+  - **Aplica a**: refinador | implementación (códigos de Catastro de municipios nuevos).
 ## [2026-12-05] Historia #568 — Competencia por fuente y catálogo de destinatarios
 
 - **Lección**: la sección «Ediciones intermedias del MTN50» de `REGISTRY.md` (#493) es la última, y `test_historia_491a` lee desde su título hasta el final del fichero y exige que cada fila de tabla de su CA5 diga «descartar» o «georreferenciar». Una sección nueva con una tabla añadida al final rompe ese test. Se inserta antes de esa sección (o se cierra la sección con un `###` propio).
@@ -1801,6 +1819,18 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el reporter TAP de `node --test` escapa el `#` de los nombres de caso, y el lanzador de pytest compara por nombre: no pongas `#` en el nombre de un caso.
   - **Aplica a**: implementación (tests de Node).
 
+## [2026-12-05] Historia #561 — Rescate de rama en Corregir y Actualizar rama
+
+- **Lección**: cuando la rama ya existe en `origin` y tiene PR, el rescate se parametriza por rama (`--rama`) y solo empuja; los fallos se comentan en la PR (la issue no es el sitio). Un merge de `main` que toca `.github/workflows/` no se puede rescatar con `github.token` (sin permiso `workflows`): se avisa en la PR.
+  - **Aplica a**: implementación de la tubería.
+## [2026-12-05] Historia #563 — Paquetes de evidencia de los indicios publicados
+
+- **Lección**: una huella por **lista blanca de campos sustantivos** (geometría, km, tipo, confianza, fuentes, valores, estado, vuelo) en vez de «la feature entera» evita caducar las aprobaciones por un retoque de texto o por claves nuevas de historias posteriores; el test debe cubrir los dos lados (qué no cambia y qué sí) y fijar un valor de referencia para la fixture.
+  - **Aplica a**: arquitecto | implementación (cualquier huella de revisión).
+- **Lección**: al ampliar un port ya usado por tests antiguos (`assemble`, `MunicipalDeployment`), añade parámetros con valor por defecto (`indicio_codes=()`, `kind="candidatos"`) en vez de cambiar la firma: las aserciones de #436 siguen valiendo sin tocarlas.
+  - **Aplica a**: implementación.
+- **Lección**: la barrera de lista blanca de un documento con bloques libres de otra capa (la `procedencia` de una vía pecuaria) necesita un tipo «objeto de escalares» que además pase `forbidden_property_keys` sobre sus claves; sin él, o se deja pasar cualquier clave o se rechaza lo ya publicado.
+  - **Aplica a**: implementación.
 ## [2026-12-05] Historia #510 — Resumen en lenguaje llano de la ficha
 
 - **Lección**: un módulo JS puro (sin `crypto`) puede llevar una marca de validación por huella: exporta el texto canónico (`textoCanonicoResumen()`, claves ordenadas) y la huella aprobada, y el test de Node la recalcula con `node:crypto`; el mensaje del fallo da la huella actual para copiarla tras el visto bueno. Solo entra en la huella el texto fijo, no los valores que vienen de los datos.
@@ -1817,7 +1847,33 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: `fichaTramo` exige `rotulo`, `aviso`, `longitud_m` y `muy_corto` además de los km; si falta algo devuelve `null` y la ficha queda como antes (los ficheros sintéticos de #459 solo traen `{estado, via, km_inicio, km_fin}`). La explicación de la herencia («abarca {n} tramos») solo sale con n ≥ 2: con un solo tramo sería «1 tramos» y no explica nada.
   - **Aplica a**: implementación | revisor.
+## [2026-12-05] Historia #587 — Verificación de la Gazeta de Madrid (colección histórica del BOE)
 
+- **Lección**: los PDF de la Gazeta (y de las secciones BOE de 1958) son escaneos JBIG2 sin capa de texto: WebFetch no los lee y el runner no tiene `tesseract` ni `pdftoppm`. Un documento así es «canal no legible» (sin leer), nunca «relevante» ni «no hay»; si la historia exige su texto, pide OCR en local y déjalo anotado.
+  - **Aplica a**: verificación documental (fuentes históricas) | desarrollador, revisor.
+- **Lección**: el buscador de la Gazeta combina dos términos de texto completo con dos campos `DOC` (`campo[4]`, `campo[5]`) y la frase exacta del municipio entre `%22`; el recuento se muestra aunque sea grande (tope 10.000). Un municipio con nombre común (Colmenar) sin frase exacta arrastra otros municipios: usa siempre la frase.
+  - **Aplica a**: verificación documental | desarrollador.
+- **Lección**: `curl` con URL que tiene corchetes (`campo[4]`) necesita `-g` (sin globbing); y `sha256sum` solo opera dentro del directorio de trabajo: calcula los hashes de descargas dentro del repo y bórralas antes de commitear.
+  - **Aplica a**: implementación (scripts y verificaciones en Bash).
+
+## [2026-12-05] Historia #499 — Formulario del aviso de uso «aquí se pasaba» (apagado)
+
+- **Lección**: cuando un segundo formulario comparte la fábrica del primero (aquí `montarAvisos`: Turnstile, destino, recodificación de la foto), los tests estáticos del primero que cuentan o copian partes de esa función (`respuesta.codigo` una sola vez, dos `datos.append`) dejan de valer al añadir el segundo envío dentro. En vez de duplicar Turnstile, se acota la comprobación antigua con un ayudante (`_sin_aviso_de_uso`) y el nuevo envío tiene las suyas en su propio test; así la ruta de #369 sigue vigilada sin cambiar sus aserciones.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: el criterio «un receptor de pruebas responde con un código válido» se puede pasar en CI sin red: un script de Node importa el `avisos.js` del visor (copiado con `package.json` de módulo) y el `manejar` real del Worker con los dobles de R2 y de Turnstile (`tests/infra/` y `infra/avisos-worker/test/dobles.mjs`; hay que pasarle `aleatorio`, o responde 503). La prueba contra el receptor desplegado sigue siendo local, junto con la apertura de #498.
+  - **Aplica a**: implementación (criterios `[integración]` de formularios).
+- **Lección**: una marca de validación nueva (`AVISOS_USO_TEXTOS_VALIDACION`) se comprueba con la huella canónica de sus textos sobre copias temporales de `config.js` (encendido sin marca, con marca buena y con huella errónea), sin tocar el real, que sigue apagado y con `null`.
+  - **Aplica a**: implementación.
+## [2026-12-05] Historia #589 — Barreras y accesos de OpenStreetMap en el piloto (verificación)
+
+- **Lección**: el espejo `overpass.kumi.systems` devolvió **200** con una página HTML de error («runtime error: open64 … osm3s_osm_base»). El código HTTP no basta: un recuento se valida por el contenido (JSON con `elements`) antes de contarlo, y un cuerpo HTML se trata como fallo del canal, nunca como cero.
+  - **Aplica a**: implementación (cualquier consulta a Overpass o a otro servicio de OSM) | refinador (criterios de fuentes con mirrors).
+- **Lección**: `overpass-api.de` alterna `502` «at capacity» y 200 entre consultas casi iguales, incluso con una pausa de 30 a 90 s. Un municipio que falla tras un reintento se anota como «sin recuento» con los intentos, no se da por cero. La consulta de `barrier=gate` sola con `out body 10` respondió al tercer intento, tras dos `502` de la de tres etiquetas; no se puede afirmar que la forma de la consulta importara.
+  - **Aplica a**: implementación | desarrollador (tiempos de la sesión de Actions).
+- **Lección**: un recuento por etiqueta dentro de un área se valida con un contraste del mismo área, no del mismo punto: en Colmenar, `highway` (1.504) muestra que la base tiene la zona; una caja pequeña que da cero no prueba nada. El área sale de la relación `admin_level=8` por `name` con `boundary=administrative` (no por `ref:INE`, que no está en OSM).
+  - **Aplica a**: implementación (consultas OSM).
+- **Lección**: un test de documentación que lee una sección entera de `REGISTRY.md` hasta el siguiente `## ` no puede tener palabras que otro test de la misma sección prohíbe (#214 CA5 veta «titular» y «propietario»). Una subsección nueva se revisa contra esos vetos antes de subirla.
+  - **Aplica a**: implementación (entradas nuevas en `REGISTRY.md`).
 ## [2026-12-05] Historia #373 — Caducidad y borrado a petición de avisos
 
 - **Lección**: al borrar por plazo el `aviso.json` (que lleva el punto) se pierde la fecha de recepción con la que se calcula el plazo del contacto. El contacto lleva su propio `recibido` (`contact_received_on`) y se evalúa solo por él; no hay que conservar el punto para poder calcular nada.
@@ -1848,3 +1904,25 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: refinador | implementación (páginas de divulgación con cifras).
 - **Lección**: una historia de contenido de divulgación (ADR 0106 §5) no se puede desarrollar sin el comentario de aprobación del fundador en la issue, porque la marca lo enlaza. El refinador debe dejar el borrador y su aprobación antes de pasarla a `estado:lista`.
   - **Aplica a**: refinador.
+## [2026-12-05] Historia #590 — Verificación de PARES para los 7 municipios
+
+- **Lección**: el buscador de PARES (`/ParesBusquedas20/catalogo/find?texto=…`) no pide captcha y acepta `tambloque=100`, pero es de texto, no de lugar, y los filtros por archivo (`idA=`) no funcionan por GET. Los fondos se separan por la signatura y el archivo de la ficha; hay que abrir cada ficha. Los homónimos (Valdelaguna de Burgos, «Chinchilla» en una ficha de Chinchón) y los lugares de expedición (Aranjuez en reales órdenes) dan falsos positivos. «Vías pecuarias» sacó unidades que «cañada», «vereda» o «deslinde» no sacaban: usa varios términos.
+  - **Aplica a**: implementación | refinador (fuentes de archivo).
+- **Lección**: el Catastro de Ensenada de PARES es un micrositio aparte (`/catastro/`) con búsqueda por localidad (POST con cookie de sesión y cuerpo en ISO-8859-1: con UTF-8, «Chinchón» no da resultados) y un visor que solo funciona con esa sesión; la localidad se cita por su número y el libro (`AGS_CE_RG_L547`). Las respuestas del campo de Madrid están en el AHN, libro 7463 bis, y no salen en esa búsqueda.
+  - **Aplica a**: implementación.
+- **Lección**: las condiciones de PARES dicen cosas distintas en tres sitios (aviso legal, preguntas frecuentes y ficha): la ficha pone «Libre reproducción» y la FAQ permite reproducir sin permiso lo que sea dominio público, pero las imágenes llevan marca de agua. Qué unidad es de dominio público no lo dice la fuente: lo decide el fundador; hasta entonces, solo cita.
+  - **Aplica a**: refinador | arquitecto.
+## [2026-12-05] Historia #569 — Carta modelo de presentación del informe
+
+- **Lección**: cuando un criterio pide que sin visto bueno «no se genere» y otro que quede «como borrador marcado», se resuelven con un único punto de entrada: por defecto falla con motivo y solo `allow_draft=True` devuelve un borrador con banner, y `require_presentable` lo rechaza. La marca queda en `None` hasta que el fundador apruebe la huella; los tests usan una marca calculada, nunca la real.
+  - **Aplica a**: implementación | arquitecto (textos aprobados por huella).
+- **Lección**: un test que comprueba que un error no repite el valor rechazado falla si el valor es subcadena del mensaje fijo (`titular` en «titularidad»); usa un valor que no esté en el vocabulario del mensaje.
+  - **Aplica a**: implementación.
+
+## [2026-12-05] Historia #585 — Inventario de vías pecuarias de la Comunidad de Madrid
+
+- **Lección**: un 404 con el mismo tamaño en todas las rutas de un dominio (la de la historia, la buena y la portada: 17.205 bytes cada una) es un bloqueo del runner, no una URL rota. Antes de anotar un «404» en `REGISTRY.md`, repetir la petición en local; si responde, la fuente es verificable en local y la entrada lo dice.
+  - **Causa**: `comunidad.madrid` rechaza el runner de Actions (como Catastro). La historia se escribió sobre una URL equivocada, y el primer intento desde Actions parecía un fallo de la fuente y no lo era.
+  - **Aplica a**: refinador (al escribir una verificación de fuente, pedir la URL comprobada en local, no solo la de la búsqueda web) | implementación (distinguir «la ruta no existe» de «el dominio no atiende a este cliente»).
+- **Lección**: al leer una hoja `.xlsx` de un inventario sin dependencias, contar las filas por INE y contrastar los conteos con la cifra que anuncia la entrada (15, 19, 16…); una cifra que no cuadra indica una ruta de código equivocada o un municipio mal casado, no un dato.
+  - **Aplica a**: implementación (verificación de fuentes con conteos declarados).

@@ -616,6 +616,7 @@ def test_ca14_las_capas_se_respetan() -> None:
         "enum",
         "typing",
         "collections.abc",
+        "collections",  # Counter, desde #542
     }
     for name in (
         "spatial_index",

@@ -1,0 +1,36 @@
+{
+  "fuente": "Comunidad de Madrid, «Inventario de la red de vías pecuarias de la Comunidad de Madrid», actualización enero 2023",
+  "url": "https://www.comunidad.madrid/docs/assets/2023/01/31/inventario_vp_enero_2023.pdf",
+  "url_404": "https://www.comunidad.madrid/sites/default/files/doc/medio-ambiente/inventario_vp_enero_2023.pdf",
+  "fecha_descarga": "2026-12-05",
+  "sha256_original": "41ed4d4e691fb98d13273b475880b722da07d171426d91c9d88ef141727b59b4",
+  "paginas_original": 244,
+  "paginas_extraidas": {
+    "28013": [
+      16,
+      17
+    ],
+    "28052": [
+      55,
+      56
+    ],
+    "28043": [
+      64,
+      65
+    ],
+    "28170": [
+      232
+    ],
+    "28180": [
+      240
+    ],
+    "28019": [],
+    "28157": []
+  },
+  "sha256": "ade9a16b0c665b0e875654ed06ff62ab3783b53220c276c22bf6d2c6a1526b08",
+  "licencia": "Condiciones de reutilización del aviso legal de www.comunidad.madrid (el PDF no declara licencia propia)",
+  "licencia_url": "https://www.comunidad.madrid/atencion-ciudadano/aviso-legal-privacidad",
+  "licencia_literal": "La Comunidad de Madrid permitirá la reutilización de todos los contenidos y datos difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición de que no se altere el contenido de la información, no se modifique o desnaturalice el sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la actividad en la que se reutiliza la información.",
+  "aviso": "AVISO: DATOS CON CARACTER EXCLUSIVAMENTE INFORMATIVO",
+  "nota": "Extracto: solo las páginas de los municipios del piloto, copiadas tal cual con pypdf (sin alterar su contenido). Belmonte de Tajo (28019) y Valdelaguna (28157) no figuran en el inventario. El original completo está en la caché local data/raw/inventario_vp/."
+}

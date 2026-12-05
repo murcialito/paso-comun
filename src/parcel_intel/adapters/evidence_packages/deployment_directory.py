@@ -19,6 +19,7 @@ from parcel_intel.ports.errors import BackofficeDeploymentRejectedError
 WORKER_FILES = ("wrangler.toml", "package.json")
 WORKER_DIRECTORIES = ("src", "public")
 PACKAGES_DIRECTORY = "paquetes"
+INDICIO_PACKAGES_DIRECTORY = "paquetes-indicios"
 STAGING_NAME = ".despliegue-preparacion"
 
 
@@ -47,10 +48,17 @@ def _read_json(path: Path) -> dict[str, object] | None:
 
 
 class FileBackofficeDeploymentDirectory:
-    def __init__(self, packages_dir: Path, worker_dir: Path, output_dir: Path) -> None:
+    def __init__(
+        self,
+        packages_dir: Path,
+        worker_dir: Path,
+        output_dir: Path,
+        indicio_packages_dir: Path = Path("data/derived/backoffice/paquetes_indicios"),
+    ) -> None:
         if is_forbidden_output(output_dir):
             raise ValueError("el despliegue no puede ir bajo site/ ni dentro de infra/")
         self._packages = packages_dir
+        self._indicio_packages = indicio_packages_dir
         self._worker = worker_dir
         self._output = output_dir
 
@@ -67,6 +75,10 @@ class FileBackofficeDeploymentDirectory:
         ]
         if (self._worker / "public" / PACKAGES_DIRECTORY).exists():
             problems.append("public/paquetes: los activos de origen no pueden traer paquetes")
+        if (self._worker / "public" / INDICIO_PACKAGES_DIRECTORY).exists():
+            problems.append(
+                "public/paquetes-indicios: los activos de origen no pueden traer paquetes"
+            )
         for name in WORKER_DIRECTORIES:
             root = self._worker / name
             if root.is_dir():
@@ -78,7 +90,13 @@ class FileBackofficeDeploymentDirectory:
         return tuple(problems)
 
     def read_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
-        directory = self._packages / municipality_code
+        return self._read(self._packages / municipality_code)
+
+    def read_indicio_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
+        return self._read(self._indicio_packages / municipality_code)
+
+    @staticmethod
+    def _read(directory: Path) -> MunicipalPackageFiles | None:
         if not directory.is_dir():
             return None
         documents: dict[str, dict[str, object] | None] = {}
@@ -92,7 +110,9 @@ class FileBackofficeDeploymentDirectory:
             index=_read_json(directory / INDEX_FILE_NAME), documents=documents, sizes=sizes
         )
 
-    def assemble(self, municipality_codes: tuple[str, ...]) -> tuple[MunicipalDeployment, ...]:
+    def assemble(
+        self, municipality_codes: tuple[str, ...], indicio_codes: tuple[str, ...] = ()
+    ) -> tuple[MunicipalDeployment, ...]:
         staging = self._output.parent / STAGING_NAME
         previous = self._output.parent / f"{STAGING_NAME}.anterior"
         try:
@@ -109,16 +129,21 @@ class FileBackofficeDeploymentDirectory:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copyfile(source, target)
             deployed: list[MunicipalDeployment] = []
-            for code in municipality_codes:
-                source_dir = self._packages / code
-                copied = _files(source_dir)
-                for source in copied:
-                    target = staging / "public" / PACKAGES_DIRECTORY / code / source.name
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(source, target)
-                deployed.append(
-                    MunicipalDeployment(code, len(copied), sum(p.stat().st_size for p in copied))
-                )
+            for kind, directory, base, codes in (
+                ("candidatos", PACKAGES_DIRECTORY, self._packages, municipality_codes),
+                ("indicios", INDICIO_PACKAGES_DIRECTORY, self._indicio_packages, indicio_codes),
+            ):
+                for code in codes:
+                    copied = _files(base / code)
+                    for source in copied:
+                        target = staging / "public" / directory / code / source.name
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(source, target)
+                    deployed.append(
+                        MunicipalDeployment(
+                            code, len(copied), sum(p.stat().st_size for p in copied), kind
+                        )
+                    )
             sizes = {p.relative_to(staging).as_posix(): p.stat().st_size for p in _files(staging)}
             problems = deployment_limit_problems(sizes)
             if problems:

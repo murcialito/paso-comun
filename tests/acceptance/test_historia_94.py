@@ -263,7 +263,7 @@ def test_ca2_zona_del_tramo_y_propiedades_de_la_ficha(pipeline: dict[str, Any]) 
         assert props["texto"] == card.text and props["texto"].startswith("Indicio a verificar:")
         assert props["aviso"] == card.warning == WARNING
         assert props["confianza"] == card.confidence_level in {"baja", "media", "alta"}
-        assert props["criterio"] == card.criterion == "discrepancia_trazados v1"
+        assert props["criterio"] == card.criterion == "discrepancia_trazados v2"
         assert props["descripcion_criterio"] == card.criterion_description
         assert props["aviso_omision"] == card.omission_notice
         assert len(props["evidencia"]) == len(card.sources)
@@ -807,7 +807,7 @@ def _synthetic_report() -> MunicipalDiscrepancyReport:
     )
     return MunicipalDiscrepancyReport(
         municipality_code="28043",
-        criterion_id="discrepancia_trazados@1",
+        criterion_id="discrepancia_trazados@2",
         layers=(),
         records=records,
         redacted=False,
