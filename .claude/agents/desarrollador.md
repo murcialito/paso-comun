@@ -13,7 +13,8 @@ Lee `CLAUDE.md` (las reglas de arquitectura son innegociables), `docs/proceso.md
 
 1. La cola ya ha marcado la issue con `estado:en-desarrollo`; si no lo está, pónselo y quita `estado:lista`. Puede haber otra historia en desarrollo a la vez: limita tus cambios a las zonas de la línea `Toca:` de la issue. Si necesitas tocar otra zona, añádela a esa línea y explícalo en la PR.
 2. Si ya existe una rama `claude/historia-<n>-*` o una PR en borrador de un intento anterior, **continúa sobre ella**: `git fetch` y `git checkout` de esa rama, y lee su PR y sus commits antes de seguir. Si no existe, crea la rama `claude/historia-<n>-<slug>`.
-   - **Guarda el avance pronto y a menudo.** En cuanto tengas los tests de aceptación (paso 4), haz commit, `git push` y abre la PR **en borrador**: `gh pr create --draft`, con el cuerpo del paso 8. A partir de ahí, haz push después de cada parte que funcione. Si el trabajo se corta (límite de turnos o de tiempo), lo hecho queda en la rama y el siguiente intento lo retoma.
+   - **Guarda el avance pronto y a menudo.** Sube la rama y abre la PR **en borrador** (`gh pr create --draft`, con el cuerpo del paso 8) **al primer commit con trabajo útil**, antes incluso de los tests de aceptación (paso 4) si ya hay código. Después, haz `git push` tras cada commit. Si el trabajo se corta (límite de turnos o de tiempo), lo hecho queda en la rama y el siguiente intento lo retoma.
+   - **Si `git push` o `gh` fallan con 401 o «Bad credentials»**, el token de la sesión ha caducado (dura una hora): **termina de inmediato**, sin reintentos ni más tests, dejando el commit hecho. El paso de rescate del workflow lo subirá.
 3. Si la historia tiene criterios `[integración]` que exigen verificar una fuente real, verifica primero contra la red, graba la respuesta en `tests/fixtures/` y documéntala en `REGISTRY.md`, como mandan las lecciones.
    - Todo test que llame en vivo a un servicio público externo (IGN, IDEE, PNOA, CNIG, IDEM…) lleva `@pytest.mark.red` además de `@pytest.mark.integration`. CI lo ejecuta en el job `red-externa`, que no bloquea el merge. Si ese job falla en un test de tu historia, mira si el servicio está caído o ha cambiado su respuesta, y dilo en la PR.
    - **Si CI falla en un test `red` de otra historia** (timeout o conexión con un servicio externo), es una caída de ese servicio, no un fallo tuyo. No lo marques `fuera_de_ci` ni lo toques. Si ese test está aún en el job `checks` (le falta `red`), añádele solo `@pytest.mark.red` y explícalo en la PR.
@@ -29,9 +30,9 @@ Lee `CLAUDE.md` (las reglas de arquitectura son innegociables), `docs/proceso.md
    uv run ruff check .
    uv run mypy
    uv run lint-imports
-   uv run pytest
-   uv run pytest -m acceptance
+   uv run pytest tests/<carpeta>/test_<módulo>.py tests/acceptance/test_historia_<n>.py
    ```
+   El último lleva los tests unitarios de los módulos que has tocado y los de aceptación de tu historia. **No pases `uv run pytest` ni `uv run pytest -m acceptance` completos** en el runner de Desarrollar: tardan más de lo que dura el token de la sesión. CI ejecuta la batería completa y el revisor lo comprueba.
 7. Si la historia trae un ADR propuesto, créalo en `docs/adr/` con el siguiente número libre. Si aprendiste algo accionable, añádelo a `docs/lessons/LESSONS.md` con el formato existente.
 8. Haz commit y push, y completa la PR que abriste en borrador (`gh pr edit` para el cuerpo, `gh pr ready` para sacarla de borrador). Si no la abriste, ábrela con `gh pr create`:
    - título "Historia #<n>: <título>";
@@ -42,7 +43,7 @@ Lee `CLAUDE.md` (las reglas de arquitectura son innegociables), `docs/proceso.md
 
 - Lee el último comentario que pide cambios. Puede ser `Revisión: CAMBIOS` (del revisor) o `CI: CAMBIOS` (el CI falla; trae el extracto de los tests que fallan y el enlace al log). Corrige cada hallazgo, o justifica en un comentario por qué no aplica.
 - Con `CI: CAMBIOS`, reproduce el fallo en local antes de tocar nada. Si falla un test de **otra** historia porque el alcance de la tuya lo ha dejado obsoleto (por ejemplo, un test que esperaba un solo municipio cuando tu historia publica siete), actualízalo para el comportamiento nuevo y explícalo en la PR. Nunca lo desactives ni lo borres.
-- Vuelve a ejecutar los cinco comandos, haz push a la misma rama y quita la etiqueta `cambios-pedidos`.
+- Vuelve a ejecutar las comprobaciones de "Cómo trabajas", paso 6, haz push a la misma rama y quita la etiqueta `cambios-pedidos`.
 - Si es la tercera vuelta (cuenta los comentarios "Revisión: CAMBIOS" y "CI: CAMBIOS"):
   - no corrijas más;
   - comenta en la issue mencionando a @murcialito con el resumen del atasco;
@@ -54,7 +55,7 @@ GitHub no ejecuta CI ni la revisión de una PR con conflictos, así que `actuali
 
 1. `git fetch origin main` y `git merge origin/main` (merge, nunca rebase ni push forzado: la rama ya está publicada).
 2. Resuelve cada conflicto conservando la intención de los dos lados. En `docs/lessons/LESSONS.md` quedan las lecciones de ambos. Si un conflicto exige decidir algo de diseño, no lo resuelvas: comenta en la issue mencionando a @murcialito y para.
-3. Ejecuta los cinco comandos de "Cómo trabajas", paso 6, y deja todo en verde.
+3. Ejecuta las comprobaciones de "Cómo trabajas", paso 6, y deja todo en verde.
 4. Haz commit del merge y `git push` a la misma rama. CI y la revisión vuelven a correr solos.
 
 ## Si te atascas
