@@ -9,15 +9,23 @@ Trazados y superficies pedidos juntos van en una sola llamada al sink.
 
 from collections.abc import Sequence
 
+from parcel_intel.domain.named_place import (
+    PublishableNamedPlace,
+    compute_named_place_text_hash,
+    named_place_texts_approved,
+)
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.public_utility_forest import PublicUtilityForestPiece
 from parcel_intel.domain.publication import NotRedistributableError, PublishableLayer
 from parcel_intel.domain.published_layers import (
     PUBLISHED_AREA_LAYERS,
     PUBLISHED_LAYERS,
+    PUBLISHED_POINT_LAYERS,
     AreaLayerId,
     AreaLayerPublication,
     LayerPublication,
+    NamedPlaceLayerPublication,
+    PointLayerId,
     PublicationFailure,
     PublicationResult,
     PublishableLayerId,
@@ -25,15 +33,19 @@ from parcel_intel.domain.published_layers import (
     TrailLayerPublication,
     WatercourseEasementLayerPublication,
     is_area_layer,
+    is_point_layer,
     is_trail_layer,
 )
 from parcel_intel.domain.trail import Trail
 from parcel_intel.domain.watercourse_easement import WatercourseEasementPiece
 from parcel_intel.ports.errors import (
+    NamedPlaceLayerUnavailableError,
+    NamedPlaceTextsNotApprovedError,
     PublicUtilityForestLayerUnavailableError,
     TrailLayerUnavailableError,
     WatercourseEasementLayerUnavailableError,
 )
+from parcel_intel.ports.named_place_layer import MunicipalNamedPlaceLayerPort
 from parcel_intel.ports.public_utility_forest_layer import MunicipalPublicUtilityForestLayerPort
 from parcel_intel.ports.published_layer_sink import PublishedLayerSink
 from parcel_intel.ports.trail_layer import MunicipalTrailLayerPort
@@ -56,11 +68,13 @@ class PublishLayersUseCase:
         sink: PublishedLayerSink,
         forests: MunicipalPublicUtilityForestLayerPort | None = None,
         easements: MunicipalWatercourseEasementLayerPort | None = None,
+        named_places: MunicipalNamedPlaceLayerPort | None = None,
     ) -> None:
         self._layers = layers
         self._sink = sink
         self._forests = forests
         self._easements = easements
+        self._named_places = named_places
 
     def execute(
         self,
@@ -73,6 +87,11 @@ class PublishLayersUseCase:
             raise ValueError("se pide una capa de superficies sin lector de montes configurado")
         if self._easements is None and "servidumbre_cauces" in layer_ids:
             raise ValueError("se pide la capa servidumbre_cauces sin su lector configurado")
+        if self._named_places is None and "nomenclator_ngbe" in layer_ids:
+            raise ValueError("se pide la capa nomenclator_ngbe sin su lector configurado")
+        if "nomenclator_ngbe" in layer_ids and not named_place_texts_approved():
+            # Antes de leer ningún derivado (historia #632).
+            raise NamedPlaceTextsNotApprovedError(compute_named_place_text_hash())
         publications: list[LayerPublication] = []
         empty: list[tuple[PublishableLayerId, str]] = []
         failures: list[PublicationFailure] = []
@@ -81,6 +100,8 @@ class PublishLayersUseCase:
                 outcome: LayerPublication | PublicationFailure | None
                 if is_area_layer(layer_id):
                     outcome = self._area_layer(layer_id, code)
+                elif is_point_layer(layer_id):
+                    outcome = self._named_place_layer(layer_id, code)
                 elif is_trail_layer(layer_id):
                     outcome = self._trail_layer(layer_id, code)
                 else:
@@ -190,4 +211,37 @@ class PublishLayersUseCase:
             municipality_name=layer.municipality_name,
             content=content,
             boundary_provenance=layer.boundary_provenance,
+        )
+
+    def _named_place_layer(
+        self, layer_id: PointLayerId, code: str
+    ) -> NamedPlaceLayerPublication | PublicationFailure | None:
+        assert self._named_places is not None  # comprobado en `execute`
+        spec = PUBLISHED_POINT_LAYERS[layer_id]
+        try:
+            layer = self._named_places.get_layer(code)
+        except NamedPlaceLayerUnavailableError as error:
+            return PublicationFailure(layer_id, code, f"sin capa: {error.reason}")
+        if layer.municipality_code != code:
+            return PublicationFailure(layer_id, code, "la capa declara otro municipio")
+        if layer.method != spec.method:
+            return PublicationFailure(layer_id, code, "la capa es de otro método")
+        if not layer.points:
+            # Sin puntos: colección vacía explícita; no pasa por la puerta (#86).
+            return None
+        try:
+            content = PublishableLayer[PublishableNamedPlace](
+                name=f"{layer_id}/{code}",
+                items=tuple(PublishableNamedPlace(p, layer.provenance) for p in layer.points),
+                layer_provenance=layer.provenance,
+            )
+        except NotRedistributableError as error:
+            return PublicationFailure(layer_id, code, _not_redistributable(error.provenance))
+        return NamedPlaceLayerPublication(
+            spec=spec,
+            municipality_code=code,
+            municipality_name=layer.municipality_name,
+            content=content,
+            boundary_provenance=None,
+            threshold_m=layer.threshold_m,
         )

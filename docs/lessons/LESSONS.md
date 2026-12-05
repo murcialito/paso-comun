@@ -2022,3 +2022,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: los puntos «interiores» de un generador de fixtures se comprueban con los límites reales, no a ojo: desplazar 1.500 m al norte desde el punto representativo de Colmenar ya caía fuera del término (el polígono no es un rectángulo). El generador lleva un test que lo comprueba.
   - **Aplica a**: implementación (fixtures sintéticas con coordenadas reales).
+
+## [2026-12-05] Historia #632 — Publicar la capa del NGBE en site/datos
+
+- **Lección**: una capa de puntos no encaja en `PublishableLayer` si el tipo guardado no lleva procedencia por elemento (`NamedPlacePoint` no la tiene a propósito): se envuelve en un `PublishableNamedPlace(point, provenance)` al llegar al caso de uso, sin tocar el tipo de #631. Los puntos no se simplifican: si el fichero pasa del tope, falla.
+  - **Aplica a**: implementación.
+- **Lección**: para probar «sale con 1 antes de leer ningún derivado» se parchea la marca con `monkeypatch.setattr(modulo, "MARCA", …)` (la comprobación lee el global en cada llamada) y se deja el directorio derivado sin crear: si se leyera, el mensaje sería «sin capa».
+  - **Aplica a**: implementación.
+- **Lección**: `ruff format` solo con las rutas de los ficheros propios (repetida de #565, #566 y #631: `ruff format src tests` reformateó 19 ajenos).
+  - **Aplica a**: implementación.

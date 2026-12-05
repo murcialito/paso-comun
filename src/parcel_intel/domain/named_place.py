@@ -6,6 +6,7 @@ contener el de una persona: vive solo en `NamedPlaceRecord`, en memoria, para cl
 Nada de lo que se guarda (`NamedPlacePoint`) ni de lo que sale en un mensaje la lleva.
 """
 
+import hashlib
 import math
 import re
 from collections.abc import Mapping, Sequence
@@ -24,6 +25,7 @@ from parcel_intel.domain.geometry import (
 )
 from parcel_intel.domain.municipality import MunicipalBoundary
 from parcel_intel.domain.provenance import Provenance
+from parcel_intel.domain.public_card import TextValidation
 
 NamedPlaceSubtype = Literal["fuente", "manantial", "pozo", "puente"]
 DiscardReason = Literal[
@@ -71,8 +73,32 @@ NAMED_PLACE_CARD: Final = (
     "que el punto exista hoy ni que se pueda acceder a él. No modifica la confianza de ningún "
     "indicio."
 )
-"""Texto aprobado por el fundador, literal (comentario del 2026-12-05 en #619). La marca por
-huella y su publicación son de la hija B (#632)."""
+"""Texto aprobado por el fundador, literal (comentario del 2026-12-05 en #619)."""
+
+NAMED_PLACE_TEXT_VALIDATION = TextValidation(
+    validated_by_founder=date(2026, 12, 5),
+    validation_url="https://github.com/murcialito/paso-comun/issues/619#issuecomment-7445101368",
+    text_hash="ce29df05afddf7cc79d54cd8161a41ab9d5a6a00dcbe5cf7370d00c9215feac5",
+)
+"""Marca del visto bueno del fundador (historia #632): fecha, URL y sha256 del texto canónico
+de `named_place_text_fingerprint`. Cambiar una letra de la ficha exige un visto bueno nuevo."""
+
+
+def named_place_text_fingerprint() -> str:
+    """Texto canónico de lo que aprobó el fundador."""
+    return f"FICHA|{NAMED_PLACE_CARD}"
+
+
+def compute_named_place_text_hash() -> str:
+    return hashlib.sha256(named_place_text_fingerprint().encode("utf-8")).hexdigest()
+
+
+def named_place_texts_approved(validation: TextValidation | None = None) -> bool:
+    """La marca existe y su huella es la de los textos de hoy (sin argumento, la marca
+    vigente del módulo, leída en cada llamada)."""
+    mark = NAMED_PLACE_TEXT_VALIDATION if validation is None else validation
+    return mark.text_hash == compute_named_place_text_hash()
+
 
 _CLASS_CODE_RE: Final = re.compile(r"\d+(\.\d+)*")
 _IDENTIFIER_RE: Final = re.compile(r"\d+")
@@ -231,3 +257,16 @@ class DerivedNamedPlaceLayer:
             raise ValueError("ids del NGBE repetidos")
         if self.points and not (self.provenance.license or "").strip():
             raise ValueError("la procedencia del NGBE necesita licencia")
+
+
+@dataclass(frozen=True)
+class PublishableNamedPlace:
+    """Un punto con la procedencia de su capa, para pasar por la puerta `PublishableLayer`
+    (ADR 0028). Sin etiqueta: no la tiene el dominio de lo guardado."""
+
+    point: NamedPlacePoint
+    provenance: Provenance
+
+    @property
+    def identifier(self) -> str:
+        return self.point.identifier

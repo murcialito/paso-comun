@@ -211,6 +211,15 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa montes_utilidad_pub
 # Lector estricto (lista blanca; ids `<ine>-<k>`; sin huecos). Un municipio sin cauces (colección vacía) sale «capa vacía, no se publica». Derivado ausente, corrupto, con una clave
 # fuera de la lista o no redistribuible: sale con 1 con la pista `regenera la capa con servidumbre-cauces-municipios --sin-red` y no escribe nada. No entra en el kit de campo.
 uv run python -m parcel_intel.cli.main publicar-capas --capa servidumbre_cauces --ambito
+# Puntos del NGBE (historia #632, hija B de #619): `--capa nomenclator_ngbe` (sin --capa NO se publica) lee data/derived/nomenclator_ngbe/<ine>.geojson (#631) y publica
+# site/datos/nomenclator_ngbe/<ine>.geojson (EPSG:4326, `Point`, 6 decimales, id = id del NGBE) con solo `subtipo`, `fecha_dato` y `ficha` (= NAMED_PLACE_CARD, texto aprobado por
+# el fundador con la marca por huella NAMED_PLACE_TEXT_VALIDATION; sin marca vigente sale con 1 ANTES de leer ningún derivado y da la huella calculada). La colección lleva `capa`,
+# `municipio`, `nombre_municipio`, `atribucion` («Obra derivada de NGBE Continua CC-BY 4.0 ign.es»), `aviso`, `metodo` y `procedencia`; el .procedencia.json añade `ficha` y `filtro`
+# (método, clases, palabras, umbral_m, `umbral_validado: false`, capas). Lector estricto (lista blanca en colección y feature; método, licencia y redistribución exactos). NUNCA la
+# etiqueta del NGBE (puede ser el nombre de una persona). Derivado vacío: «capa vacía, no se publica». Ausente, corrupto, de otro municipio/método o no redistribuible: sale con 1
+# con la pista `regenera la capa con nomenclator-ngbe-municipios --sin-red` y no escribe nada. Un fichero que pasa de 3.000.000 bytes falla (los puntos no se simplifican).
+# No entra en el kit de campo ni en QField.
+uv run python -m parcel_intel.cli.main publicar-capas --capa nomenclator_ngbe --ambito
 
 # Vías pecuarias unidas por CD_VP (historia #404, ADR 0083): une los trozos municipales de cada vía por `CD_VP` exacto (nunca por nombre) y escribe
 # site/datos/vias.json con su .procedencia.json (sin geometría; fuera del índice). Id `vp-<CD_VP>` con «,» → «-» (`vp-2805203-2`). Un trozo es `astilla`
