@@ -239,3 +239,11 @@ Solo trazados derivados, cuando haya una unidad aceptada; las imágenes de los p
 ### OpenStreetMap (ODbL)
 
 - Licencia ODbL: no entra en el mapa por ahora.
+
+### Callejero de la Comunidad de Madrid (CC BY 4.0)
+
+- Licencia literal «CC BY 4.0 Comunidad de Madrid». Atribución: «Comunidad de Madrid.
+  Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)».
+- Capa interna de caminos por municipio (historia #624, ADR 0114): solo de uso interno. La
+  licencia permitiría redistribuirla, pero no entra en el mapa ni en el kit de campo hasta que
+  otra historia lo decida con su ADR. El propio metadato la declara «meramente orientativa».
