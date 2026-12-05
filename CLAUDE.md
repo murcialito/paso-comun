@@ -140,6 +140,19 @@ uv run python -m parcel_intel.cli.main sigpac-municipios --ambito
 # (cero features y la procedencia del límite del IGN; no es fallo). Todo o nada (también las vacías): sale con 1 y no escribe si falta la caché, un límite o la licencia de los cauces. Sin --municipio ni --ambito, el ámbito.
 uv run python -m parcel_intel.cli.main servidumbre-cauces-municipios [--municipio 28013 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/servidumbre_cauces]
 
+# Capa de contexto del NGBE por municipio (historia #631, hija A de #619, ADR 0115): fuentes, manantiales, pozos y puentes con nombre del Nomenclátor Geográfico Básico del IGN
+# (API Features `namedplace`, paginada por `rel=next` y cacheada en data/raw) a <= 200 m de una pieza derivada de vías pecuarias o de camino actual; en data/derived/nomenclator_ngbe/<ine>.geojson
+# (EPSG:25830, método `nomenclator_ngbe_cercania@1`). Orden: `vias-pecuarias-municipios` y `camino-actual-municipios` → `nomenclator-ngbe-municipios`. Filtro cerrado en `domain/named_place.py`, por este
+# orden: dentro del término (límite del IGN); clase `5.5` o `2.2.1` (pareja código–tipo exacta); palabra inicial EXACTA de la etiqueta, sin normalizar (5.5: Fuente, Manantial, Pozo; 2.2.1: Puente, Pontón,
+# Puentecillo); distancia <= 200 m (`PROXIMITY_THRESHOLD_M`, valor inicial NO validado: el derivado lleva `umbral_validado: false`; 0 = dentro de la franja). Cada descarte se cuenta por motivo
+# (`fuera_del_termino`, `clase_no_admitida`, `etiqueta_fuera_de_lista`, `lejos_de_trazados`, siempre las cuatro). SIN NOMBRES: la `etiqueta` solo vive en memoria para clasificar y no entra en el
+# derivado, en stdout/stderr ni en ningún mensaje (puede ser el nombre de una persona); el derivado guarda solo `subtipo`, `codigo_ngbe`, `fuente_ngbe`, `fecha_dato` y `distancia_m` por punto, y en la
+# colección umbral, procedencia del NGBE y de los dos trazados, `devueltas`, `number_matched` (se anota, no se compara) y `descartes`. Un `codigo_ngbe` mal formado, un `tipo` vacío o una pareja
+# incoherente hacen fallar el municipio; una clase bien formada distinta es `clase_no_admitida`. Una capa de trazados ausente sale con 1 con la pista del comando que la genera (una presente sin piezas
+# vale: todo `lejos_de_trazados`). Un municipio sin puntos escribe una colección vacía explícita. Todo o nada (sale con 1 y no escribe si falla uno); `--sin-red` con la caché completa da el mismo fichero
+# byte a byte. No se publica en `site/` (es #632) ni entra en el kit de campo. Sin --municipio ni --ambito, el ámbito.
+uv run python -m parcel_intel.cli.main nomenclator-ngbe-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw] [--capas data/derived] [--salida data/derived/nomenclator_ngbe]
+
 # Capa de camino actual (red del IGN sin asfaltar) por municipio, en data/derived/camino_actual/<ine>.geojson (historia #27), y red
 # asfaltada en data/derived/camino_asfaltado/<ine>.geojson (historia #183, ADR 0050; solo contraparte de `discrepancias`, NUNCA se publica).
 # Dos consultas por municipio (unpaved y paved); todo o nada por municipio: si falla una, no escribe ninguno de sus dos ficheros, informa
