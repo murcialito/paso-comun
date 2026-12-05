@@ -147,7 +147,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: .github/scripts/rescatar_rama.sh "$HISTORIA"
+        run: bash .github/scripts/rescatar_rama.sh "$HISTORIA"
 
       - name: Devolver la historia a la cola si el agente falla
         if: failure()
