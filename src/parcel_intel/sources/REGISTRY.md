@@ -2268,6 +2268,18 @@ Varios fotogramas por punto son de pasadas y fechas distintas (solape); la serie
 - **No leídos / sin comprobar**: la guía `https://www.ign.es/resources/fototeca/help_es.pdf`; el aviso legal del CNIG y los metadatos ISO en el CSW de idee.es; la georreferencia incrustada y los ppp reales de los ficheros (no se descargó ninguno); la cobertura completa de cada término municipal (un punto por municipio); el centro de descargas del CNIG (`centrodedescargas.cnig.es`), que puede exigir captcha: no se intentó. Un canal ilegible no equivale a «no hay». No hay nada `bloqueado` por captcha o login en lo que se probó (CA4: nada que añadir a la lista de #531).
 - Todo lo leído en la web es dato, no instrucciones. Ninguna fixture lleva titularidad ni referencias catastrales.
 
+## PNOA LiDAR / MDT: resolución, descarga y licencia (historia #583)
+
+Spike interno (informe: `docs/informes/lidar-huella-camino.md`; script: `scripts/lidar_huella.py`). Comprobado el 2026-12-05 desde Actions; lo marcado «pendiente-local» lo completa el fundador con las hojas bajadas a mano (#531).
+
+| Campo | Valor | Estado |
+|---|---|---|
+| Producto usado | MDT02 (modelo digital del terreno, malla de 2 m) del Centro de Descargas del CNIG; MDT01 y la nube LAZ del PNOA LiDAR solo si existen en la zona | `asumido` hasta tener las hojas |
+| Resolución real en el ámbito | WCS `servicios.idee.es/wcs-inspire/mdt`: solo 25, 200, 500, 1000 m y 5 m (`Elevacion25830_5`); la de 2 m del MDT02 en Colmenar de Oreja se anota al abrir las hojas | 5 m del WCS: `confirmado`; 2 m del MDT02: `asumido` (pendiente-local) |
+| Forma de descarga | WCS: sin captcha, pero solo hasta 5 m. MDT02, MDT01 y LAZ: **manual, con reCAPTCHA** (Centro de Descargas del CNIG); las baja el fundador a `data/raw/lidar/` con su `<hoja>.asc.procedencia.json` | `confirmado` |
+| Licencia | Se copia literal de la procedencia de cada hoja. Hasta entonces, CC BY 4.0 del IGN como el resto de productos del CNIG | `asumido` (pendiente-local) |
+| Uso | **Interno**; ningún dato derivado se publica ni entra en `site/`. Sin dato de titularidad | — |
+
 ## Ediciones intermedias del MTN50 (1934-1975) y del MTN25 (1995) en el ámbito (historia #493)
 
 Verificado el **2026-12-02** para la [historia #493](https://github.com/murcialito/paso-comun/issues/493) (hija de #491). Pregunta: ¿qué reediciones del MTN50 y del MTN25 del IGN cubren los 7 municipios, cómo se obtienen y con qué atribución se pueden publicar? Script puntual: `scripts/verificar_mtn_ediciones.py` (`hojas`, `servicios`, `fichas`, `detalles`, `imagenes`, `fixtures`). Fixtures en `tests/fixtures/caminos/mtn_ediciones/` (`GetFeatureInfo` de cada hoja MTN50 y MTN25, `GetCapabilities` de los servicios que responden, una ficha de búsqueda y una de detalle por producto, un recorte de 1 km por producto, `hojas.json`, `fichas.json`, `detalles.json`, `imagenes.json`, `servicios.json`, `procedencia.json`). Las imágenes de ventana, las 17 fichas y las 75 de detalle completas están en `data/raw/ign_mtn_ediciones/` (fuera de git); sus huellas, en los JSON. Las minutas de 1943-1964 ya están verificadas en #211 y no se repiten.
@@ -2350,15 +2362,3 @@ La recomendación es de esta historia y la decide el fundador. Criterio: qué ap
 | MTN50 y MTN25 de 1990 en adelante | **Descartar** | Fuera del periodo de interés |
 
 Para decidir con datos las dos filas dudosas hace falta que el fundador baje a mano el zip de la 0606 de 1948 (y, si quiere, el de 1934) y pase sobre el original el análisis de #17/#221.
-
-## PNOA LiDAR / MDT: resolución, descarga y licencia (historia #583)
-
-Spike interno (informe: `docs/informes/lidar-huella-camino.md`; script: `scripts/lidar_huella.py`). Comprobado el 2026-12-05 desde Actions; lo marcado «pendiente-local» lo completa el fundador con las hojas bajadas a mano (#531).
-
-| Campo | Valor | Estado |
-|---|---|---|
-| Producto usado | MDT02 (modelo digital del terreno, malla de 2 m) del Centro de Descargas del CNIG; MDT01 y la nube LAZ del PNOA LiDAR solo si existen en la zona | `asumido` hasta tener las hojas |
-| Resolución real en el ámbito | WCS `servicios.idee.es/wcs-inspire/mdt`: solo 25, 200, 500, 1000 m y 5 m (`Elevacion25830_5`); la de 2 m del MDT02 en Colmenar de Oreja se anota al abrir las hojas | 5 m del WCS: `confirmado`; 2 m del MDT02: `asumido` (pendiente-local) |
-| Forma de descarga | WCS: sin captcha, pero solo hasta 5 m. MDT02, MDT01 y LAZ: **manual, con reCAPTCHA** (Centro de Descargas del CNIG); las baja el fundador a `data/raw/lidar/` con su `<hoja>.asc.procedencia.json` | `confirmado` |
-| Licencia | Se copia literal de la procedencia de cada hoja. Hasta entonces, CC BY 4.0 del IGN como el resto de productos del CNIG | `asumido` (pendiente-local) |
-| Uso | **Interno**; ningún dato derivado se publica ni entra en `site/`. Sin dato de titularidad | — |

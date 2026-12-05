@@ -1824,6 +1824,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | refinador (fuentes de fotogramas históricos).
 - **Lección**: el `posList` de la capa de límites del IGN (WFS 2.0 con `srsName=EPSG:4258`) viene en orden lon, lat; el `BBOX` del WMS 1.3.0 en `EPSG:4326` es lat, lon. Un primer intento con los ejes cambiados devolvió «sin cobertura» en todas las capas: ante un 100 % de vacíos, sospecha del orden de ejes antes de concluir.
   - **Aplica a**: implementación (consultas por punto a servicios OGC).
+
 ## [2026-12-05] Historia #583 — Spike LiDAR (huella de un camino arado)
 
 - **Lección**: un script de `scripts/` que lee ASC con `np.loadtxt` debe detectar las cabeceras con `partes[0].replace("_", "").isalpha()`: `NODATA_value` lleva guion bajo y `isalpha()` a secas lo toma por dato. Un spike sin datos reales se prueba con un ráster sintético con una cuneta conocida y una nulidad (copias del eje desplazadas), no solo con el «sale con 1».
