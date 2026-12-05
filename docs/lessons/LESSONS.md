@@ -1958,6 +1958,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el número de sección que un diseño propone para un runbook puede estar ya ocupado (el §10 de `runbook-avisos.md` lo estaba); se mira el fichero antes de escribir y se dice en la PR y en el ADR, y los tests buscan el título, no el número.
   - **Aplica a**: arquitecto | implementación.
 
+## [2026-12-05] Historia #537 — Imagen de una página de PDF (Loup, Aguirre)
+
+- **Lección**: el extractor de #307 asume un PDF de una página y una imagen; para uno multipágina hay que recorrer el árbol (`/Catalog` → `/Pages` → `/Kids`) y los recursos de la página (heredables del nodo padre), no buscar el N-ésimo `/Type /Page` por texto. Un PDF con `/ObjStm` o un XObject de formulario no se puede leer con la stdlib sin adivinar: se rechaza con motivo y es lo primero que habrá que mirar si la pasada real (CA8) falla.
+  - **Aplica a**: implementación (lectura de PDF sin dependencias).
+- **Lección**: el criterio CA4 de la historia decía «fuente y URL copiadas del `.procedencia.json` del PDF», pero el ADR 0110 §3 (posterior, y que valida el adapter al leer la caché) las toma de `PAGED_DOCUMENTS`; manda el ADR. Del `.procedencia.json` del PDF solo salen la fecha de descarga y el sha256.
+  - **Aplica a**: refinador | implementación (cuando una historia y su ADR discrepan, seguir el ADR y decirlo en la PR).
 ## [2026-12-05] Historia #565 — Listado interno de la revisión de indicios
 
 - **Lección**: `ruff format src tests` sobre todo el árbol reformatea ficheros ajenos a la historia (se colaron 15). Formatea solo los ficheros que has tocado y mira `git status` antes de `git add -A`.

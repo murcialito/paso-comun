@@ -15,6 +15,11 @@ import requests
 
 from parcel_intel.adapters.backoffice_export.json_file import BackofficeExportFiles
 from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter
+from parcel_intel.adapters.cartografia_historica.working_image import (
+    DOCUMENT_OPTIONS,
+    parse_page,
+    place_page_image,
+)
 from parcel_intel.adapters.catastro import client as catastro_client
 from parcel_intel.adapters.catastro.area_adapter import (
     CATASTRO_INSPIRE_LICENSE,
@@ -4908,6 +4913,27 @@ def _importar_decisiones(args: argparse.Namespace) -> int:
     return 0 if result.ok() else 1
 
 
+def _historico_imagen_pdf(args: argparse.Namespace) -> int:
+    """`historico imagen-pdf` (historia #537, ADR 0110): coloca en la caché la imagen de una
+    página del PDF de Loup o de Aguirre. Sin red ni LLM; la salida solo lleva huellas, la
+    página y los píxeles (nunca texto del PDF, rutas ni nada bajo `site/` o `curated/`)."""
+    try:
+        page = parse_page(args.pagina)
+        placed = place_page_image(
+            args.pdf, DOCUMENT_OPTIONS[args.documento], page, args.hoja, args.cache
+        )
+    except (SheetPdfFormatError, SheetSourceUnavailableError, RawImageMismatchError) as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    print(f"unidad: {placed.unit_id}")
+    print(f"página: {placed.page}")
+    print(f"pdf_sha256: {placed.pdf_sha256}")
+    print(f"imagen_sha256: {placed.image_sha256}")
+    print(f"imagen: {placed.width_px}x{placed.height_px} px")
+    print(f"{'ya estaba' if placed.status == 'ya_estaba' else 'colocada'}: {placed.unit_id}")
+    return 0
+
+
 def _catastro_historico_extraer(args: argparse.Namespace) -> int:
     """`catastro-historico extraer` (historia #307, ADR 0074): saca la imagen de trabajo de un
     PDF de hoja de renovación, tal cual, a `<salida>/<ine>/trabajo/`. Uso interno: nada va a
@@ -6762,6 +6788,28 @@ def _build_parser() -> argparse.ArgumentParser:
         "--sin-red", action="store_true", help="Solo las cachés; un hueco es un fallo"
     )
     evidencia_parser.set_defaults(func=_historico_evidencia)
+
+    imagen_pdf_parser = historico_subparsers.add_parser(
+        "imagen-pdf",
+        help="Colocar en la caché la imagen de una página del PDF de Loup o de Aguirre (ADR 0110)",
+    )
+    imagen_pdf_parser.add_argument("--pdf", type=Path, required=True, help="PDF del documento")
+    imagen_pdf_parser.add_argument(
+        "--pagina", required=True, help="Página del PDF, base 1 (Loup 1..11, Aguirre 1..16)"
+    )
+    imagen_pdf_parser.add_argument(
+        "--documento", required=True, choices=sorted(DOCUMENT_OPTIONS), help="loup o aguirre"
+    )
+    imagen_pdf_parser.add_argument(
+        "--hoja", type=int, default=1, help="Número de la unidad en la página (h<n>); por defecto 1"
+    )
+    imagen_pdf_parser.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("data/raw/ign_planimetrias"),
+        help="Caché cruda de las imágenes de trabajo",
+    )
+    imagen_pdf_parser.set_defaults(func=_historico_imagen_pdf)
 
     catastro_historico_parser = subparsers.add_parser(
         "catastro-historico",
