@@ -17,7 +17,12 @@ from typing import Literal, get_args
 
 from parcel_intel.domain.geometry import LineGeometry
 from parcel_intel.domain.georeferencing import GeoreferenceUnit, round_mm
-from parcel_intel.domain.historic_trail import METRIC_SRID, HistoricTrail, ReviewStatus
+from parcel_intel.domain.historic_trail import (
+    METRIC_SRID,
+    HistoricDocumentKind,
+    HistoricTrail,
+    ReviewStatus,
+)
 from parcel_intel.domain.human_review import is_github_user
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
 
@@ -139,6 +144,30 @@ def check_trail_municipalities(trails: Sequence[DigitizedTrail]) -> None:
             "municipio fuera del ámbito del hito en trazados: "
             + ", ".join(outside)
             + f"; válidos: {', '.join(HITO_MUNICIPALITY_CODES)}; no se carga nada"
+        )
+
+
+LABEL_FORBIDDEN_KINDS: frozenset[HistoricDocumentKind] = frozenset({"topografia_grabada"})
+"""Tipos cuyos trazados no admiten `label` (ADR 0110, decisión 10): la toponimia de Aguirre
+(1775) incluye nombres de personas, que nunca se transcriben."""
+
+
+class ForbiddenTrailLabelError(InvalidDigitizationError):
+    """Trazados con rótulo en un tipo que no lo admite; el mensaje nombra los `trail_id` y la
+    regla, nunca el rótulo."""
+
+
+def check_trail_labels(kind: HistoricDocumentKind, trails: Sequence[DigitizedTrail]) -> None:
+    """En un tipo de `LABEL_FORBIDDEN_KINDS`, todo trazado debe tener `label` nulo; si no, se
+    rechaza el fichero entero (nada se carga) sin repetir el rótulo."""
+    if kind not in LABEL_FORBIDDEN_KINDS:
+        return
+    labelled = [t.trail_id for t in trails if t.label is not None]
+    if labelled:
+        raise ForbiddenTrailLabelError(
+            f"rótulo no admitido en {kind} (nombres de personas de 1775): "
+            + ", ".join(labelled)
+            + "; no se carga nada"
         )
 
 

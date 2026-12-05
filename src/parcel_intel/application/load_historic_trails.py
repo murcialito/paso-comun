@@ -9,8 +9,10 @@ base como estaba. Ningún LLM interviene y los umbrales son constantes del domin
 from dataclasses import dataclass
 
 from parcel_intel.domain.digitization import (
+    LABEL_FORBIDDEN_KINDS,
     DigitizedTrail,
     check_approvals_current,
+    check_trail_labels,
     check_trail_municipalities,
     check_trails_in_image,
     to_historic_trail,
@@ -70,6 +72,10 @@ class HistoricUnitUseCase:
     def assess(self, unit_id: str) -> UnitAssessment:
         """Pasos 1–5 sin escribir. Un veredicto negativo no lanza: viaja en el resultado."""
         spec = self._inputs.read_unit(unit_id)
+        if spec.document_kind in LABEL_FORBIDDEN_KINDS:
+            # ADR 0110, decisión 10: una unidad con rótulos prohibidos se rechaza entera ya
+            # en `historico ajuste`, antes de pedir la imagen.
+            check_trail_labels(spec.document_kind, self._inputs.read_trails(unit_id))
         image = self._images.fetch(spec)
         control_points = self._inputs.read_control_points(unit_id)
         check_points_in_image(control_points.points, image.width_px, image.height_px)
@@ -93,6 +99,7 @@ class HistoricUnitUseCase:
         trails = self._inputs.read_trails(unit_id)
         check_trails_in_image(trails, unit.image.width_px, unit.image.height_px)
         check_trail_municipalities(trails)
+        check_trail_labels(unit.spec.document_kind, trails)
         check_approvals_current(trails, unit.control_points.sha256)
 
         approved: list[HistoricTrail] = []

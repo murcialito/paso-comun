@@ -14,9 +14,11 @@ from datetime import date
 
 from parcel_intel.application.load_historic_trails import HistoricUnitUseCase, is_extrapolated
 from parcel_intel.domain.digitization import (
+    ForbiddenTrailLabelError,
     InvalidDigitizationError,
     StaleApprovalError,
     check_approvals_current,
+    check_trail_labels,
     check_trail_municipalities,
     check_trails_in_image,
     to_historic_trail,
@@ -123,6 +125,7 @@ class CuratedHistoricCoverageSource:
             trails = self._inputs.read_trails(unit_id)
             check_trails_in_image(trails, unit.image.width_px, unit.image.height_px)
             check_trail_municipalities(trails)
+            check_trail_labels(assessment.spec.document_kind, trails)
             check_approvals_current(trails, unit.control_points.sha256)
             approved = tuple(
                 sorted(
@@ -157,6 +160,9 @@ class CuratedHistoricCoverageSource:
             raise HistoricCoverageError(unit_id, "entrada no válida: falta un fichero") from exc
         except (InvalidControlPointError, InsufficientControlPointsError) as exc:
             raise HistoricCoverageError(unit_id, "entrada no válida: puntos_control") from exc
+        except ForbiddenTrailLabelError as exc:
+            # Nombra los trail_id y la regla, nunca el rótulo (ADR 0110, decisión 10).
+            raise HistoricCoverageError(unit_id, f"entrada no válida: trazados: {exc}") from exc
         except InvalidDigitizationError as exc:
             raise HistoricCoverageError(unit_id, "entrada no válida: trazados") from exc
         except ValueError as exc:
