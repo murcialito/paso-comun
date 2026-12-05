@@ -698,6 +698,12 @@ uv run pytest tests/acceptance/test_historia_525.py
 # y la huella del correo en el secreto REVISORAS en cada petición; sin eso, 403 vacío. Tests sin red con `node --test` desde pytest (necesitan `node`; sin él, fallan).
 # El despliegue, las altas y las bajas son SOLO manuales del fundador según docs/runbook-backoffice.md (wrangler fijado); ningún workflow despliega.
 uv run pytest tests/infra/test_revision_worker.py
+# Resumen en lenguaje llano de la ficha (historia #510): plantillas puras en `infra/revision-worker/public/js/paquete.js` (`resumenCaso`, punto de extensión
+# `PLANTILLAS_RESUMEN` por tipo de caso; hoy `candidato`), calculadas en el navegador a partir de `paquete@2` (sin `paquete@3`, sin LLM ni red) y pintadas al
+# principio de la sección «Resumen», antes del mapa: qué es, qué apoya y qué falta, qué mirar (en forma neutra, sin votos ni revisoras). Esquema aprobado por el
+# fundador el 2026-12-05 (issue #510); la redacción final de los fragmentos está pendiente de su visto bueno (`textos_aprobados_por: null`). Marca por huella
+# (`VALIDACION_RESUMEN`, como `LEGAL_STATUS_TEXT_VALIDATION`): cambiar un texto exige un visto bueno nuevo.
+uv run pytest tests/acceptance/test_historia_510.py
 ```
 
 ## Contexto de negocio (resumen)
