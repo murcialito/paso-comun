@@ -692,6 +692,21 @@ uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data]
 # sin_cambios=… conservadas=…`; fallos `FALLO entrada <k>: …` y `FALLO <ine>: …` en stderr y sale con 1. Reimportar el mismo fichero da los mismos bytes.
 uv run python -m parcel_intel.cli.main importar-decisiones --municipio 28043 [--municipio ...] --entrada data/raw/backoffice/<fichero>.json [--entrada ...] [--curated curated/candidatos] [--entrada-candidatos data/derived/candidatos/interno]
 
+# Importar las decisiones de indicios del backoffice (historia #566, ADR de #513 §6 y §9; patrón del ADR 0094): lee ficheros `exportacion_indicios@1` que el fundador descarga de
+# /api/indicios/exportar (#564) a data/raw/backoffice/ y escribe SOLO curated/indicios/<ine>/revisiones/<alias>.json (formato de #565, que lee `revision-indicios`); el fundador abre después
+# la PR de curated/. Lo lanza el fundador en local o, si él lo pide en esa sesión, Claude Code; ningún workflow ni agente autónomo lo ejecuta: con `CI` o `GITHUB_ACTIONS` definidas (aunque
+# vacías) se niega con texto fijo y sale con 1 sin leer nada. Sin red, sin LLM, sin reloj. `--municipio` y `--entrada` son obligatorios y repetibles; el municipio del fichero debe casar.
+# Validación entera antes de nada (sin repetir valores): tope de 2.000.000 bytes, UTF-8, ningún `@` ni forma de referencia catastral o localizador, claves sin duplicar y en lista cerrada
+# (una `nota` se rechaza), solo `aprobado`/`rechazado` (sin `dudoso`), instantes `AAAA-MM-DDTHH:MM:SSZ`, `tramo_id` con `TRAMO_ID_RE`, `modalidad` coherente y `resumen` que cuadra.
+# Las huellas (`tramo_sha256`) deben ser `indicio_fingerprint` del fichero publicado de hoy (`--publicado`, por defecto site/datos; formato `indicios_por_tramo@1`): si no, o si un `tramo_id`
+# ya no está publicado (o no hay fichero), falla el municipio nombrando los `tramo_id` ordenados, sin huellas, y pide «vuelve a armar el backoffice, decidir y exportar». Conversión:
+# `reviewed_at` = `decidido_en` con `+00:00`, `huella_sha256` = `tramo_sha256`, `indicio` = el de la feature publicada actual, `review_note` = el texto fijo con el `decision_id` en
+# rechazos y desempates. Reimportar fusiona por (alias, tramo): nueva, sin cambios, actualizada, conservada (con `aviso`) o fallo con el mismo instante y distinta. Todo o nada por
+# municipio (sustitución del directorio `revisiones/` con vuelta atrás; `.revisiones-importando/` se borra siempre; un `.revisiones-anterior/` sin `revisiones/` es fallo que pide
+# devolverlo a mano). Se niega si `--curated` es un directorio `candidatos` o está dentro de uno; nunca toca `curated/candidatos/`. El régimen sale de --revisoras (el de los candidatos).
+# `importar-decisiones` rechaza un `exportacion_indicios@1` por su esquema y a la inversa. Lo común con los candidatos vive en `domain/review_import.py`. Salida como la de `importar-decisiones`.
+uv run python -m parcel_intel.cli.main importar-decisiones-indicios --municipio 28043 [--municipio ...] --entrada data/raw/backoffice/<fichero>.json [--entrada ...] [--curated curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos]
+
 # Armar el despliegue del backoffice con datos (historia #436, ADR 0078 §6 y 0080): en LOCAL, copia byte a byte `wrangler.toml`, `package.json`, `src/` y `public/` de
 # --worker y añade `public/paquetes/<ine>/` (índice y paquetes de `paquete-evidencia`) en --salida (INTERNO: fuera de git; se niega, sin leer nada, bajo `site/` o dentro de
 # `infra/`, o si los activos de origen ya traen `paquetes/`). Antes de escribir pasa `package_document_problems` a cada paquete y al índice, el tope de bytes por paquete y la
