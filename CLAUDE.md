@@ -136,7 +136,10 @@ uv run python -m parcel_intel.cli.main camino-actual-municipios --salida data/de
 
 # Capa interna de caminos de Catastro de un municipio (historia #37): parcelas >= 9000 de clase VT, por teselas de 900 m.
 # Capa de uso interno: NUNCA se publica (licencia INSPIRE). Sin fichero derivado: imprime el resumen. Caché inmutable en data/raw/catastro.
-# --codigo es el código de Catastro (5 dígitos, como el INE en Colmenar); --bbox, el del término en EPSG:25830 con ejes E,N.
+# --codigo es el INE del ámbito (historia #511): el código de Catastro (filtro de referencias) y el nombre de Catastro sale de `CADASTRE_MUNICIPALITIES`
+# (domain/cadastre_codes.py); límite del IGN, fichero <ine>.geojson y `municipio` van por el INE. --provincia (por defecto MADRID) y --municipio (por defecto el
+# nombre de Catastro de la tabla) son opcionales y, si se pasan, mandan en Consulta_DNPPP. Un municipio fuera de la tabla o `desconocido` sale con 1 sin pedir
+# nada; uno `pendiente_local` avisa en stderr y sigue. --bbox, el del término en EPSG:25830 con ejes E,N.
 uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "COLMENAR DE OREJA" --codigo 28043 --bbox 449341,4431623,470702,4442906
 uv run python -m parcel_intel.cli.main catastro-caminos ... --sin-red        # solo desde la caché
 
@@ -463,7 +466,8 @@ uv run python -m parcel_intel.cli.main calibrar-parcela-franja --municipio 28043
 # `revision` = `simple` | `doble` | `desempate` (valor cerrado, con su frase fija en el visor; nunca quién revisó) y la colección y el .procedencia.json el recuento `revision`
 # (`revision_simple`, `doble_revision`, `revision_desempate`). La línea de salida cuenta aprobados por modalidad, propuestos, pendientes de segunda revisión, en disputa y rechazados;
 # pendientes y en disputa no salen ni hacen fallar el municipio. El visor no pinta un tramo sin modalidad conocida.
-# Solo municipios con código de Catastro verificado (hoy, 28043); sin --municipio sale con 1; no hay --ambito. Se ejecuta en local.
+# Solo municipios `verificado` en CADASTRE_MUNICIPALITIES (historia #511; hoy, 28043; uno `pendiente_local` sale con 1 diciendo que falta verificar su código de
+# Catastro; pasarlo a `verificado` es una línea en una PR del fundador tras la comprobación local de REGISTRY.md); sin --municipio sale con 1; no hay --ambito. Se ejecuta en local.
 uv run python -m parcel_intel.cli.main publicar-candidatos --municipio 28043 [--medicion data/derived/validacion/medicion.json] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--comparacion data/derived/comparacion] [--salida site/datos] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--umbral-aparece 0.5]
 
 # Paquete de evidencia por candidato para el backoffice (historia #393, ADR 0080, que desarrolla el §10 del ADR 0078): en LOCAL y por lotes, un fichero
