@@ -407,6 +407,19 @@ class ArchiveCatalogFileError(Exception):
         self.detail = detail
 
 
+class HistoricalDocumentFileError(Exception):
+    """El fichero de citas de documentos históricos del BOE
+    (`curated/normativa/documentos_historicos.json`) no cumple el formato
+    `documentos_historicos@1` -- historia #620. Se rechaza entero (todo o nada). El detalle
+    nombra la posición y el campo («documento 2: paginas»); nunca el valor rechazado ni el
+    nombre de una clave desconocida."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Documentos históricos no válidos {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
 class LegalWidthCatalogFileError(Exception):
     """El fichero de anchuras legales de un municipio
     (`curated/vias_pecuarias/<ine>/anchuras.json`) existe y no cumple el formato --

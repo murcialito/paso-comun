@@ -2005,6 +2005,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: `ruff format` solo sobre los ficheros propios (repetida de #565: `ruff format src tests` reformateó 17 ajenos y hubo que revertirlos con `git checkout`).
   - **Aplica a**: implementación.
+## [2026-12-05] Historia #620 — Citas de documentos históricos del BOE (Gazeta)
+
+- **Lección**: cuando un dato curado trae campos derivables de otro (aquí año, serie A/B, número de boletín y páginas salen de la URL del PDF y del identificador), el dominio los coteja entre sí en vez de validar cada uno por separado: una URL pegada de otro documento falla con el campo, no pasa por «bien formada».
+  - **Aplica a**: implementación (lectores de `curated/**`).
+- **Lección**: un documento «no leído» no puede llevar `menciona` ni cita (no leído no es «no menciona nada»), y uno leído sin menciones lleva `menciona: []` explícito; así el fichero distingue «leído y sin municipios del piloto» de «sin leer».
+  - **Aplica a**: implementación | revisor.
 ## [2026-12-05] Historia #631 — Capa derivada del NGBE (fuentes, pozos y puentes)
 
 - **Lección**: cuando una etiqueta de la fuente puede ser un nombre de persona, el tipo que se guarda (`NamedPlacePoint`) no tiene el campo y el registro en memoria (`NamedPlaceRecord`) oculta `label` en su `__repr__`; los mensajes de error llevan solo el id y el nombre del campo. Un test con una etiqueta inventada («Tío Prueba») comprueba derivado, stdout y stderr, también en un fallo. Cuidado con que el valor que se inyecta para provocar el fallo no coincida con una palabra del propio mensaje (`mal` está en «mal formado»).
