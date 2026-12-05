@@ -40,6 +40,7 @@ from parcel_intel.domain.convergence import (
     CONVERGENCE_TEXT_VALIDATION,
     CONVERGENCE_TITLE,
     CONVERGENCE_WARNING,
+    HISTORIC_KINDS_WITHOUT_ROW,
     LAYER_ROW_LABEL,
     ORTHOPHOTO_ROW_LABEL,
     VALUE_TEXT,
@@ -488,11 +489,19 @@ def test_ca8_fuente_nueva_anade_fila_sin_cambiar_las_demas() -> None:
     assert CONVERGENCE_ROW_SOURCES[6:] == tuple(
         OrthophotoRowSource(s.name) for s in COMPARISON_SLOTS
     )
-    # Todo tipo de documento histórico tiene su fila (#221 no puede añadir uno sin ella).
+    # Todo tipo de documento histórico tiene su fila o, con motivo, consta sin fila (#536,
+    # ADR 0110): `filas ∪ sin_fila == todos los tipos`, sin intersección. Un tipo que no
+    # esté en ninguno de los dos sigue haciendo fallar este test.
     historic = {
         s.document_kind for s in CONVERGENCE_ROW_SOURCES if isinstance(s, HistoricRowSource)
     }
-    assert historic == set(typing.get_args(HistoricDocumentKind))
+    without_row = set(HISTORIC_KINDS_WITHOUT_ROW)
+    assert historic | without_row == set(typing.get_args(HistoricDocumentKind))
+    assert not historic & without_row
+    assert all(
+        isinstance(reason, str) and reason.strip()
+        for reason in HISTORIC_KINDS_WITHOUT_ROW.values()
+    )
     adr = _adr_text()
     assert "Orden fijo de filas" in adr and "COMPARISON_SLOTS" in adr
 

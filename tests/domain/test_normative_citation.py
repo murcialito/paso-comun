@@ -1,7 +1,7 @@
 """Tests unitarios de `domain/normative_citation.py` (historia #187). Datos sintéticos."""
 
 from datetime import date
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 
@@ -17,6 +17,7 @@ from parcel_intel.domain.normative_citation import (
     is_citation_id,
     text_fingerprint,
 )
+from parcel_intel.domain.trail import SourceKind
 from tests.fixtures.normativa import generar
 
 
@@ -139,7 +140,8 @@ def test_payload_y_huella_coinciden_con_el_oraculo_independiente() -> None:
 def test_catalogo_vacio_y_por_fuente() -> None:
     catalog = build_catalog(1, [])
     assert catalog.citations == ()
-    assert len(catalog.by_source()) == 6  # seis fuentes desde #221 (minutas)
+    # una por fuente (minutas desde #221, Loup y Aguirre desde #536)
+    assert len(catalog.by_source()) == len(get_args(SourceKind))
     assert catalog.fingerprint == generar.catalog_fingerprint(1, [])
 
 

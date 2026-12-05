@@ -21,6 +21,7 @@ from typing import Literal
 
 from parcel_intel.domain.discrepancy import Discrepancy, DiscrepancyKind, SourceRef
 from parcel_intel.domain.discrepancy_criterion import SOURCE_LABEL, SourceKind
+from parcel_intel.domain.historic_trail import PAGED_DOCUMENTS
 
 ConfidenceLevel = Literal["baja", "media", "alta"]
 
@@ -161,6 +162,13 @@ MINUTA_MTN50_ATTRIBUTION = (
 """Literal de REGISTRY.md, «Catastrones (minutas MTN50 del IGN)», historia #211
 (CA3); ADR 0066, decisión 7. Una sola copia: la evidencia la importa de aquí."""
 
+PLANO_REAL_SITIO_ATTRIBUTION = PAGED_DOCUMENTS["plano_real_sitio"].layer_attribution
+"""Loup 1810 (ADR 0110, decisión 9): «Obra derivada de Biblioteca del Instituto Geográfico
+Nacional CC-BY 4.0 ign.es»."""
+
+TOPOGRAFIA_GRABADA_ATTRIBUTION = PAGED_DOCUMENTS["topografia_grabada"].layer_attribution
+"""Aguirre 1775 (ADR 0110, decisión 9), Public Domain Mark 1.0."""
+
 SOURCE_POLICY: Mapping[SourceKind, PublicSourcePolicy] = MappingProxyType(
     {
         "via_pecuaria_oficial": PublicSourcePolicy(
@@ -190,6 +198,14 @@ SOURCE_POLICY: Mapping[SourceKind, PublicSourcePolicy] = MappingProxyType(
         ),
         "minuta_mtn50_historica": PublicSourcePolicy(
             SOURCE_LABEL["minuta_mtn50_historica"], True, MINUTA_MTN50_ATTRIBUTION
+        ),
+        # ADR 0110, decisión 9: propuestos; nada publicado los usa hasta que haya una unidad
+        # aceptada de estos tipos y su fila de convergencia (con el visto bueno del fundador).
+        "plano_real_sitio_historico": PublicSourcePolicy(
+            SOURCE_LABEL["plano_real_sitio_historico"], True, PLANO_REAL_SITIO_ATTRIBUTION
+        ),
+        "topografia_grabada_historica": PublicSourcePolicy(
+            SOURCE_LABEL["topografia_grabada_historica"], True, TOPOGRAFIA_GRABADA_ATTRIBUTION
         ),
     }
 )

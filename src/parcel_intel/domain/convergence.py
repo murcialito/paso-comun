@@ -502,6 +502,19 @@ CONVERGENCE_ROW_SOURCES: tuple[RowSource, ...] = (
 """Orden fijo de filas (ADR 0054 §8). Una fuente nueva se añade sin mover las demás: un tipo
 histórico nuevo tras el MTN50; una franja nueva, en su sitio de `COMPARISON_SLOTS`."""
 
+_NO_ROW_UNTIL_ACCEPTED = (
+    "sin fila hasta su primera unidad aceptada y el visto bueno del fundador a su rótulo "
+    "(ADR 0110, decisión 8)"
+)
+HISTORIC_KINDS_WITHOUT_ROW: Mapping[HistoricDocumentKind, str] = MappingProxyType(
+    {
+        "plano_real_sitio": _NO_ROW_UNTIL_ACCEPTED,
+        "topografia_grabada": _NO_ROW_UNTIL_ACCEPTED,
+    }
+)
+"""Tipos históricos sin fila en la tabla de convergencia, con su motivo. Todo tipo de
+`HistoricDocumentKind` está en `CONVERGENCE_ROW_SOURCES` o aquí, nunca en los dos."""
+
 
 def orthophoto_source_key(slot: str) -> str:
     return f"ortofoto:{slot}"

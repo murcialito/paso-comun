@@ -87,6 +87,17 @@ de memoria.
 - Atribución del MTN25: pendiente de verificar.
 - Atribución de las minutas MTN50 (catastrones): `Obra derivada de Minutas MTN50 (catastrones) 1910-1970 CC-BY 4.0 © Instituto Geográfico Nacional de España` (historia #211, ADR 0066)
 
+### Cartografía histórica del Real Sitio de Aranjuez (historia #536, ADR 0110)
+
+Solo trazados derivados, cuando haya una unidad aceptada; las imágenes de los planos no se publican.
+
+- Planos del Real Sitio de Aranjuez (Santiago Loup, 1810; Cartoteca del IGN, G-10-1). Licencia: CC BY 4.0
+  (condiciones de licencia del IGN, punto 4; estado `asumido` en REGISTRY.md).
+  Atribución por capa: `Obra derivada de Biblioteca del Instituto Geográfico Nacional CC-BY 4.0 ign.es`
+- Topografía del Real Sitio de Aranjuez (Domingo de Aguirre, 1775; Biblioteca Regional de Madrid, Mp.VI/31).
+  Dominio público, Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/).
+  Atribución por capa: `Domingo de Aguirre, Topografía del Real Sitio de Aranjuez (1775), Biblioteca Regional de Madrid, Public Domain Mark 1.0`
+
 ### IGN/CNIG — Red de transporte (roadlink)
 
 - Licencia: CC BY 4.0 (Orden FOM/2807/2015).

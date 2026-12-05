@@ -20,12 +20,16 @@ from parcel_intel.domain.geometry import Geometry, MultiLineGeometry
 from parcel_intel.domain.historic_trail import (
     HISTORIC_SOURCE_KIND as HISTORIC_SOURCE_KIND,  # una sola tabla (ADR 0066)
 )
-from parcel_intel.domain.historic_trail import HistoricDocumentKind, HistoricTrail
+from parcel_intel.domain.historic_trail import (
+    UNIT_ID_PATTERN,
+    HistoricDocumentKind,
+    HistoricTrail,
+)
 from parcel_intel.domain.provenance import Provenance
 
 METRIC_SRID = 25830
 
-_UNIT_ID_RE = re.compile(r"c?[0-9]{4,6}-[wh][0-9]+")  # prefijo `c`: minutas (ADR 0066)
+_UNIT_ID_RE = re.compile(UNIT_ID_PATTERN)  # patrón único (ADR 0066 y 0110)
 
 
 def _require_date(value: object, field: str) -> None:

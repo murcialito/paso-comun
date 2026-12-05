@@ -52,6 +52,8 @@ PARCEL_SIGNAL_SOURCES: frozenset[SourceKind] = frozenset(
         "planimetria_historica",
         "mtn50_historico",
         "minuta_mtn50_historica",  # ADR 0066: CUT_METHOD.version no sube
+        "plano_real_sitio_historico",  # ADR 0110: CUT_METHOD.version no sube
+        "topografia_grabada_historica",  # ADR 0110
     }
 )
 """Fuentes a las que se aplica `parcela_no_camino`. Nunca `catastro_vt`, que por
