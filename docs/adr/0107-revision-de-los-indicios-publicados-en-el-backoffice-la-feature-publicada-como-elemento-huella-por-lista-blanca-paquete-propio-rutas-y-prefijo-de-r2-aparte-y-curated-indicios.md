@@ -1,4 +1,4 @@
-# ADR 0106 — Revisión de los indicios publicados en el backoffice: la feature publicada como elemento, huella por lista blanca, paquete propio, rutas y prefijo de R2 aparte y curated/indicios
+# ADR 0107 — Revisión de los indicios publicados en el backoffice: la feature publicada como elemento, huella por lista blanca, paquete propio, rutas y prefijo de R2 aparte y curated/indicios
 
 - Estado: propuesta (la acepta el fundador al aprobar la PR)
 - Fecha: 2026-12-05

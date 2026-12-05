@@ -615,13 +615,13 @@ uv run python -m parcel_intel.cli.main importar-decisiones --municipio 28043 [--
 # por fichero). Todo o nada (zona de preparación y sustitución del directorio entero; el anterior queda intacto) y reproducible byte a byte. Sale con 1 nombrando fichero y ruta
 # de clave, nunca el valor; sin --municipio, o con un municipio sin paquetes (pide `paquete-evidencia`), también. Sin red ni LLM; ningún workflow lo ejecuta ni despliega.
 # Después, el fundador despliega desde el directorio armado: `npx wrangler@4.169.1 deploy` (docs/runbook-backoffice.md §11). Orden: `paquete-evidencia` → `armar-backoffice`.
-# Paquetes de indicios en el armado (historia #563, ADR 0106): `--municipio-indicios <ine>` (repetible) y `--paquetes-indicios` (por defecto data/derived/backoffice/paquetes_indicios, la
+# Paquetes de indicios en el armado (historia #563, ADR 0107): `--municipio-indicios <ine>` (repetible) y `--paquetes-indicios` (por defecto data/derived/backoffice/paquetes_indicios, la
 # salida de `paquete-indicios`) copian `public/paquetes-indicios/<ine>/` en el MISMO armado todo o nada, con la misma validación (`indicio_package_problems` a cada paquete y al índice, tope de
 # 2.000.000 bytes, casación índice ↔ paquetes por `tramo_id`, `municipio` y `tramo_sha256`). Basta uno de `--municipio` o `--municipio-indicios`; sin ninguno sale con 1; un municipio sin paquetes
 # de indicios pide `paquete-indicios`; unos activos de origen con `public/paquetes-indicios` salen con 1. Orden: `paquete-indicios` → `armar-backoffice`.
 uv run python -m parcel_intel.cli.main armar-backoffice [--municipio 28043 ...] [--municipio-indicios 28043 ...] [--paquetes data/derived/backoffice/paquetes] [--paquetes-indicios data/derived/backoffice/paquetes_indicios] [--worker infra/revision-worker] [--salida data/derived/backoffice/despliegue]
 
-# Paquete de evidencia por indicio publicado para el backoffice (historia #563, ADR 0106, que desarrolla para los indicios los ADR 0078, 0080 y 0097): en LOCAL y por lotes, un fichero
+# Paquete de evidencia por indicio publicado para el backoffice (historia #563, ADR 0107, que desarrolla para los indicios los ADR 0078, 0080 y 0097): en LOCAL y por lotes, un fichero
 # `paquete_indicio@1` por feature de `site/datos/discrepancias/<ine>.geojson` (formato `indicios_por_tramo@1`; nombre `<tramo_id>.json`, el `id` publicado: id público de tramo o, sin eje, el del
 # indicio con su `-N`) y un `indice.json` (`indice_paquetes_indicios@1`, en el ORDEN del fichero publicado) en <salida>/<ine>/ (INTERNO: fuera de git y nunca bajo `site/`; `--salida` en
 # `site/` o dentro sale con 1 sin leer ni escribir nada). Solo lee LO PUBLICADO (`--publicado`: discrepancias y, para el entorno, vias_pecuarias y camino_actual): ni informe interno, ni Catastro,
@@ -634,7 +634,7 @@ uv run python -m parcel_intel.cli.main armar-backoffice [--municipio 28043 ...] 
 # paquete; los mensajes nombran la ruta, nunca el valor. Todo o nada por municipio (sustituye el directorio entero; si falla, el anterior queda intacto), reproducible byte a byte, sin red, sin LLM
 # y sin reloj. Una línea `<ine>: N paquetes -> <salida>/<ine>/ (<bytes> bytes)`, `<ine>: sin indicios publicados` (sin fichero o sin features: no escribe, no es fallo) o `FALLO <ine>: <motivo>`
 # (stderr, sale con 1; un fichero sin `formato: indicios_por_tramo@1` o ilegible añade «vuelve a publicar con publicar-discrepancias»). Sin --municipio ni --ambito sale con 1.
-# Los textos nuevos de la ficha (`INDICIO_REVIEW_TEXT_VALIDATION`, ADR 0106 §8) llegan con #567; este comando no los usa.
+# Los textos nuevos de la ficha (`INDICIO_REVIEW_TEXT_VALIDATION`, ADR 0107 §8) llegan con #567; este comando no los usa.
 uv run python -m parcel_intel.cli.main paquete-indicios --municipio 28043 [--municipio ...] [--ambito] [--publicado site/datos] [--salida data/derived/backoffice/paquetes_indicios]
 
 # Catálogo de citas normativas (historia #187, ADR 0060): curated/normativa/catalogo.json se edita a mano en una PR (guardia de curated/**), sin comando.

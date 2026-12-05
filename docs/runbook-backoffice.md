@@ -210,7 +210,7 @@ npx wrangler@4.169.1 deploy
 - Si regeneras un paquete (otra huella), vuelve a armar y a desplegar.
 - Ningún workflow ejecuta `armar-backoffice` ni despliega.
 
-### Paquetes de indicios (historia #563, ADR 0106)
+### Paquetes de indicios (historia #563, ADR 0107)
 
 Los indicios publicados se revisan con sus propios paquetes (`paquete_indicio@1`), que salen solo de
 `site/datos/` (lo publicado). Antes de generarlos, `site/datos/discrepancias/<ine>.geojson` debe estar

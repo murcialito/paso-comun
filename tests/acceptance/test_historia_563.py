@@ -427,7 +427,7 @@ def test_ca8_adr_y_documentacion() -> None:
     borrador de la issue (número = siguiente al mayor de `main` y de las PR abiertas),
     `CLAUDE.md` documenta `paquete-indicios` y las opciones nuevas de `armar-backoffice`, y
     `docs/runbook-backoffice.md` añade el paso de los paquetes de indicios al despliegue."""
-    adrs = sorted((REPO / "docs" / "adr").glob("0106-*.md"))
+    adrs = sorted((REPO / "docs" / "adr").glob("0107-*.md"))
     assert len(adrs) == 1
     text = adrs[0].read_text(encoding="utf-8")
     for needle in (

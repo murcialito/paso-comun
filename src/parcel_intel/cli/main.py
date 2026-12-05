@@ -3836,6 +3836,9 @@ def _paquete_indicios(args: argparse.Namespace) -> int:
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in codes):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
     if is_under_site(args.salida):
         print("ERROR --salida: los paquetes son internos; nunca bajo site/", file=sys.stderr)
         return 1
