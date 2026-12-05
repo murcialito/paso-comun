@@ -1,0 +1,127 @@
+// Vista de la cola de los indicios (historia #567, ADR 0107 §8). Solo createElement y
+// textContent; el `documento` se inyecta. El estado de cada tramo sale con texto, no solo con
+// color. El filtro «solo pendientes» oculta filas con el atributo `hidden`. Los textos propios del
+// indicio llegan en `nuevos` (`TEXTOS_INDICIOS`); los compartidos con los candidatos, en `textos`.
+
+export function crearVistaColaIndicios(documento, textos, nuevos) {
+  function el(tag, clase = null, texto = null) {
+    const nodo = documento.createElement(tag);
+    if (clase) nodo.className = clase;
+    if (texto !== null && texto !== undefined) nodo.textContent = String(texto);
+    return nodo;
+  }
+
+  function resumen(modelo) {
+    const lista = el("ul", "pc-cola-resumen");
+    lista.setAttribute("aria-label", textos.resumenTitulo);
+    for (const r of modelo.resumen) {
+      const li = el("li", `pc-cola-resumen__estado pc-estado pc-estado--${r.estado}`);
+      li.setAttribute("data-estado", r.estado);
+      li.appendChild(el("strong", null, String(r.n)));
+      li.appendChild(el("span", null, ` ${textos.estadosCortos[r.estado]}`));
+      lista.appendChild(li);
+    }
+    return lista;
+  }
+
+  function filtro(filas, id) {
+    const etiqueta = el("label", "pc-ficha-opcion");
+    const caja = el("input");
+    caja.setAttribute("type", "checkbox");
+    caja.setAttribute("id", id);
+    etiqueta.appendChild(caja);
+    etiqueta.appendChild(el("span", null, textos.soloPendientes));
+    caja.addEventListener("change", () => {
+      for (const fila of filas) {
+        if (caja.checked && fila.estado !== "pendiente") fila.nodo.setAttribute("hidden", "");
+        else fila.nodo.removeAttribute("hidden");
+      }
+    });
+    return etiqueta;
+  }
+
+  function filaDe(f) {
+    const tr = el("tr");
+    tr.setAttribute("data-estado", f.estado ?? "sin_datos");
+    tr.appendChild(el("td", "pc-cola__pos", f.posicion));
+    const th = el("th");
+    th.setAttribute("scope", "row");
+    const enlace = el("a", null, f.rotulo);
+    enlace.setAttribute("href", f.enlace);
+    enlace.setAttribute("aria-label", `${textos.verFicha} ${f.tramo}`);
+    th.appendChild(enlace);
+    th.appendChild(el("span", "pc-ficha-mono pc-cola__id", ` ${f.tramo}`));
+    tr.appendChild(th);
+    tr.appendChild(el("td", null, f.tipo));
+    tr.appendChild(el("td", null, f.confianza));
+    tr.appendChild(el("td", null, f.muyCorto ? `${f.longitud} · ${nuevos.muy_corto}` : f.longitud));
+    const celdaEstado = el("td");
+    celdaEstado.appendChild(el("span", `pc-estado pc-estado--${f.estado ?? "sin_datos"}`, f.estadoTexto));
+    tr.appendChild(celdaEstado);
+    return tr;
+  }
+
+  // `modelo` es el de `modeloColaIndicios`, o `null` si el índice falta o no vale.
+  function seccionMunicipio(municipio, modelo) {
+    const s = el("section", "pc-ficha-seccion");
+    s.setAttribute("data-municipio", municipio);
+    const nombre = modelo?.nombreMunicipio ? ` · ${modelo.nombreMunicipio}` : "";
+    s.appendChild(el("h2", "pc-ficha-seccion__titulo", `${textos.municipio} ${municipio}${nombre}`));
+    if (modelo === null || modelo.filas.length === 0) {
+      s.appendChild(el("p", "pc-ficha-sin-datos", nuevos.sin_paquetes));
+      return s;
+    }
+    if (modelo.decisionesDisponibles) {
+      s.appendChild(resumen(modelo));
+    } else {
+      const aviso = el("p", "pc-ficha-error", textos.errorDecisiones);
+      aviso.setAttribute("role", "alert");
+      s.appendChild(aviso);
+    }
+    const tabla = el("table", "pc-lista pc-cola");
+    tabla.appendChild(el("caption", null, `${nuevos.cola_titulo} · ${municipio}`));
+    const cabeza = el("thead");
+    const fila = el("tr");
+    for (const t of [textos.posicion, nuevos.col_tramo, nuevos.col_tipo, textos.confianza, textos.longitud, textos.estadoRotulo]) {
+      const th = el("th", null, t);
+      th.setAttribute("scope", "col");
+      fila.appendChild(th);
+    }
+    cabeza.appendChild(fila);
+    const cuerpo = el("tbody");
+    const filas = modelo.filas.map((f) => ({ nodo: filaDe(f), estado: f.estado }));
+    for (const f of filas) cuerpo.appendChild(f.nodo);
+    tabla.appendChild(cabeza);
+    tabla.appendChild(cuerpo);
+    if (modelo.decisionesDisponibles) s.appendChild(filtro(filas, `solo-pendientes-${municipio}`));
+    const contenedor = el("div", "pc-ficha-tabla");
+    contenedor.appendChild(tabla);
+    s.appendChild(contenedor);
+    return s;
+  }
+
+  function enlaceACandidatos() {
+    const p = el("p", "pc-ficha-nota");
+    const a = el("a", null, nuevos.enlace_a_candidatos);
+    a.setAttribute("href", "/");
+    p.appendChild(a);
+    return p;
+  }
+
+  function pintarCargando(raiz) {
+    raiz.replaceChildren(el("p", "pc-ficha-aviso", textos.aviso), el("p", "pc-ficha-cargando", nuevos.cola_cargando));
+  }
+
+  // `municipios`: [{ municipio, modelo | null }].
+  function pintarCola(raiz, municipios) {
+    raiz.replaceChildren(
+      el("p", "pc-ficha-aviso", textos.aviso),
+      el("h1", "pc-ficha-titulo", nuevos.cola_titulo),
+      el("p", "pc-ficha-nota", nuevos.cola_nota),
+      enlaceACandidatos(),
+      ...municipios.map(({ municipio, modelo }) => seccionMunicipio(municipio, modelo)),
+    );
+  }
+
+  return { pintarCola, pintarCargando };
+}

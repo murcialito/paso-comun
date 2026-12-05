@@ -4,7 +4,8 @@
 
 import { contadorTexto, horaTexto } from "./decision.js";
 
-export function crearVistaDecision(documento, textos) {
+// `decisiones` (historia #567): los botones que lleva; los indicios no tienen «dudoso».
+export function crearVistaDecision(documento, textos, decisiones = ["aprobado", "rechazado", "dudoso"]) {
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -50,8 +51,9 @@ export function crearVistaDecision(documento, textos) {
   };
   const aprobar = boton("aprobado", "pc-boton--aprobar", textos.aprobar);
   const rechazar = boton("rechazado", "pc-boton--rechazar", textos.rechazar);
-  const dudoso = boton("dudoso", "pc-boton--dudoso", textos.dudoso);
-  for (const b of [aprobar, rechazar, dudoso]) botones.appendChild(b);
+  const dudoso = decisiones.includes("dudoso") ? boton("dudoso", "pc-boton--dudoso", textos.dudoso) : null;
+  const todos = [aprobar, rechazar, ...(dudoso === null ? [] : [dudoso])];
+  for (const b of todos) botones.appendChild(b);
   const mensaje = el("p", "pc-decision__mensaje");
   mensaje.setAttribute("role", "alert");
   for (const n of [etiqueta, nota, contador, botones, mensaje]) formulario.appendChild(n);
@@ -78,7 +80,7 @@ export function crearVistaDecision(documento, textos) {
         el("li", null, `${d.revisora}: ${textos.estadosCortos[d.decision]} · ${horaTexto(d.decidido_en)}`),
       ),
     );
-    for (const b of [aprobar, rechazar, dudoso]) {
+    for (const b of todos) {
       if (enviando) b.setAttribute("disabled", "");
       else b.removeAttribute("disabled");
     }
@@ -94,7 +96,7 @@ export function crearVistaDecision(documento, textos) {
 
   return {
     raiz,
-    botones: { aprobado: aprobar, rechazado: rechazar, dudoso },
+    botones: Object.fromEntries(todos.map((b) => [b.getAttribute("data-decision"), b])),
     campoNota: nota,
     leerNota: () => nota.value ?? "",
     contarNota: (n) => {
