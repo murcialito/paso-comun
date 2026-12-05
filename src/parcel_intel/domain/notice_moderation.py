@@ -405,6 +405,19 @@ def parse_contact(raw: bytes) -> str:
     return email
 
 
+def contact_received_on(raw: bytes) -> date:
+    """Día de recepción (UTC) que lleva `contacto/<código>.json`; el correo no sale de aquí."""
+    obj = _load_object(raw, NoticeDocumentError, "contacto")
+    _exact_keys(obj, frozenset({"codigo", "correo", "recibido"}), NoticeDocumentError, "contacto")
+    received = obj["recibido"]
+    try:
+        if not isinstance(received, str) or not _RECEIVED_RE.fullmatch(received):
+            raise ValueError
+        return datetime.strptime(received, "%Y-%m-%dT%H:%M:%SZ").replace(tzinfo=UTC).date()
+    except ValueError:
+        raise NoticeDocumentError("contacto: la fecha de recepción no es válida.") from None
+
+
 def to_notice(doc: PendingNoticeDocument) -> Notice:
     return Notice(
         notice_code=doc.code,
