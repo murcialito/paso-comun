@@ -1942,6 +1942,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: refinador (al escribir una verificación de fuente, pedir la URL comprobada en local, no solo la de la búsqueda web) | implementación (distinguir «la ruta no existe» de «el dominio no atiende a este cliente»).
 - **Lección**: al leer una hoja `.xlsx` de un inventario sin dependencias, contar las filas por INE y contrastar los conteos con la cifra que anuncia la entrada (15, 19, 16…); una cifra que no cuadra indica una ruta de código equivocada o un municipio mal casado, no un dato.
   - **Aplica a**: implementación (verificación de fuentes con conteos declarados).
+## [2026-12-05] Historia #536 — Documentos históricos paginados (Loup 1810, Aguirre 1775)
+
+- **Lección**: añadir un valor a `SourceKind` rompe también los tests que fijan **cuántas** fuentes hay (`len(...) == 6` en #187, el catálogo normativo y la detección), no solo los que listan nombres. Al añadir un tipo, `grep -rn "== 6\|seis fuentes"` además de `grep minuta_mtn50`, y escribir esos recuentos como `len(get_args(SourceKind))`. Y las tablas por `SourceKind` viven fuera del dominio de la historia: `report_recipient.SOURCE_COMPETENCE` (#568) no estaba en la lista de consumidores del diseño y su test exige todas las fuentes.
+  - **Aplica a**: arquitecto (al listar los consumidores de un vocabulario, `grep` de un valor existente en `src/` entero) | implementación (derivar los recuentos del `Literal`).
+- **Lección**: una regla que rechaza la unidad por el contenido de `trazados.geojson` (rótulos de Aguirre) tiene que comprobarse **antes** de pedir la imagen de trabajo: `historico ajuste` no lee los trazados y `evidencia` pedía la imagen primero, así que la regla no se veía (salía «imagen no disponible»). Se lee el fichero de trazados al principio solo en los tipos afectados, para no cambiar el comportamiento de los demás.
+  - **Aplica a**: implementación (orden de las comprobaciones en los casos de uso de `historico`).
 
 ## [2026-12-05] Historia #533 — Bloqueos de IPs de Cloudflare durante los partidos
 

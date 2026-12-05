@@ -277,6 +277,8 @@ def test_ca6_migracion_crea_y_elimina_la_tabla() -> None:
         migrate.up(conn)
         assert geometry_column(conn) == ("LINESTRING", 25830)
 
+        migrate.down(conn)  # revierte 0008_historic_document_kind_aranjuez (#536)
+        assert geometry_column(conn) == ("LINESTRING", 25830)
         migrate.down(conn)  # revierte 0007_historic_document_kind_minuta (#221)
         assert geometry_column(conn) == ("LINESTRING", 25830)
         migrate.down(conn)  # revierte 0006_create_historic_georeference (#138)
