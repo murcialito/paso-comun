@@ -1844,6 +1844,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (criterios `[integración]` de formularios).
 - **Lección**: una marca de validación nueva (`AVISOS_USO_TEXTOS_VALIDACION`) se comprueba con la huella canónica de sus textos sobre copias temporales de `config.js` (encendido sin marca, con marca buena y con huella errónea), sin tocar el real, que sigue apagado y con `null`.
   - **Aplica a**: implementación.
+## [2026-12-05] Historia #589 — Barreras y accesos de OpenStreetMap en el piloto (verificación)
+
+- **Lección**: el espejo `overpass.kumi.systems` devolvió **200** con una página HTML de error («runtime error: open64 … osm3s_osm_base»). El código HTTP no basta: un recuento se valida por el contenido (JSON con `elements`) antes de contarlo, y un cuerpo HTML se trata como fallo del canal, nunca como cero.
+  - **Aplica a**: implementación (cualquier consulta a Overpass o a otro servicio de OSM) | refinador (criterios de fuentes con mirrors).
+- **Lección**: `overpass-api.de` alterna `502` «at capacity» y 200 entre consultas casi iguales, incluso con una pausa de 30 a 90 s. Un municipio que falla tras un reintento se anota como «sin recuento» con los intentos, no se da por cero. La consulta de `barrier=gate` sola con `out body 10` respondió al tercer intento, tras dos `502` de la de tres etiquetas; no se puede afirmar que la forma de la consulta importara.
+  - **Aplica a**: implementación | desarrollador (tiempos de la sesión de Actions).
+- **Lección**: un recuento por etiqueta dentro de un área se valida con un contraste del mismo área, no del mismo punto: en Colmenar, `highway` (1.504) muestra que la base tiene la zona; una caja pequeña que da cero no prueba nada. El área sale de la relación `admin_level=8` por `name` con `boundary=administrative` (no por `ref:INE`, que no está en OSM).
+  - **Aplica a**: implementación (consultas OSM).
+- **Lección**: un test de documentación que lee una sección entera de `REGISTRY.md` hasta el siguiente `## ` no puede tener palabras que otro test de la misma sección prohíbe (#214 CA5 veta «titular» y «propietario»). Una subsección nueva se revisa contra esos vetos antes de subirla.
+  - **Aplica a**: implementación (entradas nuevas en `REGISTRY.md`).
 ## [2026-12-05] Historia #373 — Caducidad y borrado a petición de avisos
 
 - **Lección**: al borrar por plazo el `aviso.json` (que lleva el punto) se pierde la fecha de recepción con la que se calcula el plazo del contacto. El contacto lleva su propio `recibido` (`contact_received_on`) y se evalúa solo por él; no hay que conservar el punto para poder calcular nada.
