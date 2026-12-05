@@ -1779,6 +1779,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: al cambiar qué umbrales o valores produce un método, se versiona (`@2`) y el lector rechaza el anterior pidiendo regenerar; las fixtures se ajustan (perímetro 2000 m para una franja de 1000 × 10) en vez de los tests.
   - **Aplica a**: implementación.
 
+## [2026-12-05] Historia #568 — Competencia por fuente y catálogo de destinatarios
+
+- **Lección**: la sección «Ediciones intermedias del MTN50» de `REGISTRY.md` (#493) es la última, y `test_historia_491a` lee desde su título hasta el final del fichero y exige que cada fila de tabla de su CA5 diga «descartar» o «georreferenciar». Una sección nueva con una tabla añadida al final rompe ese test. Se inserta antes de esa sección (o se cierra la sección con un `###` propio).
+  - **Aplica a**: implementación (entradas nuevas en `REGISTRY.md`).
+- **Lección**: las webs municipales en `sedelectronica.es` entran en un bucle de redirecciones para `curl` y `WebFetch`, y algunos dominios municipales sirven un certificado de otro host. La ficha municipal de la Comunidad de Madrid (`comunidad.madrid/node/<n>` o el PDF de «Plazas de municipios madrileños», con el enlace «Web del Ayuntamiento» en sus anotaciones, que se leen con `pypdf`) es una fuente oficial legible. Se cita esa ficha y se anota qué canal no se pudo leer.
+  - **Aplica a**: implementación | refinador (catálogos de destinatarios o de entidades).
+- **Lección**: un test que veta `@` en un fichero de formato `algo@1` da falso positivo con la propia marca de formato. Se quita la marca antes de buscar, o se busca con la forma de un correo.
+  - **Aplica a**: implementación.
+
 ## [2026-12-03] Historia #517 — Rescate del trabajo cuando caduca el token de la App
 
 - **Lección**: el token de `claude-code-action` (OIDC) caduca a la hora y el runner es efímero: una sesión de 94 min (casi todo en la batería completa) acabó con `HTTP 401` y la historia commiteada se perdió (#490). Una instrucción al agente («guarda pronto») no basta; hace falta una red de seguridad en el workflow: un paso `if: always()` tras el agente, con `github.token` (vale todo el job), que sube las ramas `claude/historia-<n>-*` y abre una PR en borrador. Limitaciones: lo empujado con `github.token` no dispara CI, y no puede empujar cambios en `.github/workflows/`.
@@ -1808,3 +1817,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: `fichaTramo` exige `rotulo`, `aviso`, `longitud_m` y `muy_corto` además de los km; si falta algo devuelve `null` y la ficha queda como antes (los ficheros sintéticos de #459 solo traen `{estado, via, km_inicio, km_fin}`). La explicación de la herencia («abarca {n} tramos») solo sale con n ≥ 2: con un solo tramo sería «1 tramos» y no explica nada.
   - **Aplica a**: implementación | revisor.
+## [2026-12-05] Historia #586 — Verificación del NGBE en los 7 municipios
+
+- **Lección**: el NGBE no tiene clases «Fuente», «Abrevadero», «Descansadero» ni «Puente»: las fuentes, manantiales y pozos son «Hidrónimo puntual» (5.5) y los puentes «Construcción/instalación abierta» (2.2.1); solo la `etiqueta` los distingue. Un recuento «por tipo» hay que hacerlo por clase y por etiqueta, y decirlo.
+  - **Aplica a**: refinador | arquitecto | implementación.
+- **Lección**: en `api-features.ign.es` `numberMatched` no coincide con las entidades devueltas (437 frente a 433 en Colmenar, con `limit=10000` y ids sin repetir); con `limit=1000` y `offset` tampoco cuadra. No se puede afirmar «descarga completa» comparando: cuenta lo devuelto y anota la diferencia. Con `limit` alto basta una petición por municipio.
+  - **Aplica a**: implementación.
+- **Lección**: el 90 % de los topónimos del NGBE viene de la BTN25 (campo `fuente`); sumar «NGBE + BTN25» como dos coberturas es contar dos veces lo mismo.
+  - **Aplica a**: refinador | implementación.

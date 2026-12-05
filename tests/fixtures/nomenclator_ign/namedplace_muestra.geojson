@@ -1,0 +1,69 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "tipo": "Hidrónimo puntual",
+        "etiqueta": "Fuente de Arriba",
+        "tiponombre": "identificador_geografico",
+        "fecha": "2023-07-05",
+        "codigo_ngbe": "5.5",
+        "fuente": "MITMA.IGN.BTN25"
+      },
+      "id": "2119007",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -3.35540753499993,
+          40.10388213
+        ]
+      },
+      "prev": "2119006",
+      "next": "2119009"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "codigo_ngbe": "2.2.1",
+        "fuente": "MITMA.IGN.BTN25",
+        "tiponombre": "identificador_geografico",
+        "etiqueta": "Puente de la Reina",
+        "tipo": "Construcción/instalación abierta",
+        "fecha": "2023-07-20"
+      },
+      "id": "2118712",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -3.56957937899995,
+          40.0421143350001
+        ]
+      },
+      "prev": "2118711",
+      "next": "2118717"
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tiponombre": "identificador_geografico",
+        "etiqueta": "Cañada del Raso",
+        "tipo": "Camino y vía pecuaria",
+        "fecha": "2023-07-24",
+        "codigo_ngbe": "3.3.2",
+        "fuente": "MITMA.IGN.BTN25"
+      },
+      "id": "2118748",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [
+          -3.52868595999996,
+          40.0775147050001
+        ]
+      },
+      "prev": "2118747",
+      "next": "2118749"
+    }
+  ],
+  "numberReturned": 3
+}

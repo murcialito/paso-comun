@@ -1,0 +1,43 @@
+{
+  "formato": "destinatarios@1",
+  "destinatarios": [
+    {
+      "id": "entidad-sintetica-vias",
+      "tipo": "entidad",
+      "nombre": "Administración sintética de prueba",
+      "organo": "Dirección sintética de prueba",
+      "unidad": "Unidad sintética de vías",
+      "competencias": ["vias_pecuarias"],
+      "municipios": ["99001", "99002"],
+      "procedencia": {
+        "url": "https://example.org/sintetica/vias",
+        "consultado": "2099-01-01",
+        "licencia": "licencia sintética de prueba"
+      }
+    },
+    {
+      "id": "ayto-99001",
+      "tipo": "ayuntamiento",
+      "nombre": "Ayuntamiento de Municipio Sintético Uno",
+      "competencias": ["caminos_municipales"],
+      "municipios": ["99001"],
+      "procedencia": {
+        "url": "https://example.org/sintetica/uno",
+        "consultado": "2099-01-01",
+        "licencia": "licencia sintética de prueba"
+      }
+    },
+    {
+      "id": "ayto-99002",
+      "tipo": "ayuntamiento",
+      "nombre": "Ayuntamiento de Municipio Sintético Dos",
+      "competencias": ["caminos_municipales"],
+      "municipios": ["99002"],
+      "procedencia": {
+        "url": "https://example.org/sintetica/dos",
+        "consultado": "2099-01-01",
+        "licencia": "licencia sintética de prueba"
+      }
+    }
+  ]
+}
