@@ -1743,3 +1743,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | refinador (cualquier uso de `NM_LONG` como longitud).
 - **Lección**: al cambiar qué umbrales o valores produce un método, se versiona (`@2`) y el lector rechaza el anterior pidiendo regenerar; las fixtures se ajustan (perímetro 2000 m para una franja de 1000 × 10) en vez de los tests.
   - **Aplica a**: implementación.
+
+## [2026-12-05] Historia #564 — API de indicios del backoffice por colección
+
+- **Lección**: para añadir una segunda colección a una API ya probada, parametriza las reglas puras por un objeto de colección (prefijo de R2, regex del id, índice, nombres de campos, esquemas) y deja las rutas antiguas llamando con la colección antigua: los tests de la API anterior pasan sin tocar una aserción y demuestran que no cambió. Los prefijos de R2 deben terminar en `/` al listar (`decisiones/` no casa con `decisiones-indicios/`).
+  - **Aplica a**: implementación | arquitecto (nuevas colecciones revisables).
+- **Lección**: el reporter TAP de `node --test` escapa el `#` de los nombres de caso, y el lanzador de pytest compara por nombre: no pongas `#` en el nombre de un caso.
+  - **Aplica a**: implementación (tests de Node).
