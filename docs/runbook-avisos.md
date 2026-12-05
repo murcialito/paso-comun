@@ -232,6 +232,48 @@ moderadora) desde su equipo; ningún workflow ni agente la ejecuta.
 |---|---|---|
 | 2026-12-02 | Fundador (token de usuario de R2, Object Read & Write limitado a los cuatro buckets) | `1 passed` en 4,28 s: crea, lee, lista con `max-keys=2`, segundo `create` = 412 y borra dos veces bajo `pruebas-370/`. Buckets `paso-comun-avisos-publicadas` y `-publicadas-pruebas` creados en `eu`, sin acceso público |
 
+## 11. Moderación de extremo a extremo (historia #428)
+
+Prueba a mano de `avisos listar|revisar|tapar|aprobar|rechazar` contra los **buckets de pruebas**
+(`paso-comun-avisos-pruebas` y `paso-comun-avisos-publicadas-pruebas`). La pasa la moderadora desde
+su equipo; ningún workflow ni agente la ejecuta (ni una sesión de Claude Code: los comandos se
+niegan con `CLAUDECODE` definida). La guía de uso real está en
+[`moderacion-avisos.md`](moderacion-avisos.md).
+
+1. En la terminal, además de las variables de la sección 10, apunta a los buckets de pruebas:
+
+   ```bash
+   export PASO_COMUN_AVISOS_BUCKET_PENDIENTES=paso-comun-avisos-pruebas
+   export PASO_COMUN_AVISOS_BUCKET_PUBLICADAS=paso-comun-avisos-publicadas-pruebas
+   export PASO_COMUN_AVISOS_URL_PUBLICA=https://pruebas.example.org   # solo para aprobar
+   ```
+
+2. **Envía dos avisos** al Worker de pruebas (sección 6), con foto, uno con correo y otro sin él,
+   sobre un tramo que figure en `site/datos/discrepancias/<ine>.geojson`. Anota los dos códigos.
+3. `avisos listar`: salen los dos, con `contacto=sí` y `contacto=no`, y la línea de
+   almacenamiento. Ni la salida ni el terminal muestran correo, punto ni fotos.
+4. `avisos revisar <código-1>`: aparece `data/avisos/<código-1>/` con las fotos, la cuadrícula, la
+   lista y el fichero de zonas; la salida dice `punto marcado: sí|no` y `tramo publicado: sí`.
+5. Marca los siete puntos de `comprobacion.txt`, escribe una zona en `foto-1.zonas.txt` con ayuda de
+   la cuadrícula y ejecuta `avisos tapar <código-1>`. Abre `foto-1.publicar.jpg`: la zona es un
+   rectángulo negro y la foto mide 1024 px de lado largo (o menos si era menor).
+6. `avisos aprobar <código-1> --moderador <usuario>`: imprime la ruta de la propuesta
+   `data/avisos/propuestas/<ine>/av-….json` (sin el código) y, si hay correo,
+   `comunicar.txt`. Repite el mismo comando: tiene que decir `reanudado`
+   sin subir nada nuevo (no cambia el recuento de objetos del bucket de publicadas).
+7. `avisos rechazar <código-2> --moderador <usuario> --motivo caras_o_matriculas`: imprime la fecha
+   `decidido_en + 7` y escribe la propuesta con `estado: rechazado`.
+8. **En el panel de Cloudflare** (bucket de pruebas privado): no quedan
+   `pendientes/<código-1>/aviso.json` ni `foto-*.jpg` del aprobado; sí quedan
+   `decisiones/<código-1>.json`, `decisiones/<código-2>.json`, las fotos del rechazado (hasta
+   `decidido_en + 7`) y `contacto/…`. En el bucket público de pruebas hay una sola foto
+   `fotos/<32 hex>.jpg` por foto aprobada.
+9. Borra `comunicar.txt` y los objetos de la prueba, y anota una fila abajo.
+
+| Fecha | Quién | Resultado |
+|---|---|---|
+| _pendiente_ | _la moderadora_ | `pendiente-local`: sin pasar contra los buckets de pruebas. Anotar el recuento de objetos antes y después de aprobar, y si el panel confirma el paso 8 |
+
 ## Registro de pruebas manuales
 
 | Fecha | Envío válido | Con EXIF | Sin token | `lifecycle list` | CPU del panel | Sin registros en el panel |
