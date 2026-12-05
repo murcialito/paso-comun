@@ -1912,3 +1912,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | arquitecto (textos aprobados por huella).
 - **Lección**: un test que comprueba que un error no repite el valor rechazado falla si el valor es subcadena del mensaje fijo (`titular` en «titularidad»); usa un valor que no esté en el vocabulario del mensaje.
   - **Aplica a**: implementación.
+
+## [2026-12-05] Historia #524 — Ficha de la vía con tipo, anchura legal y estado jurídico
+
+- **Lección**: `H405 CA10` busca cada texto de `config.fichaVia.textos` como subcadena en el código de `vista.js`, `controlador.js` y `mapa.js` (comentarios incluidos): un rótulo corto como «Fuente» choca con `nodoFuentes`. Los rótulos nuevos del visor se eligen largos o con un matiz («Fuente citada»).
+  - **Aplica a**: implementación (textos nuevos de `config.js`).
+- **Lección**: al mostrar en el visor un dato que ya se publicaba (`anchura_legal`), cambian las pruebas de historias anteriores (#469, #522) que fijaban «sin dato» en la ficha: se actualizan para comparar con el texto del dato, no se borran. Y un helper nuevo en un módulo grande del visor puede repetir un nombre existente (`cadenaNoVacia`): busca antes de declarar, porque un duplicado rompe la carga del módulo entero.
+  - **Aplica a**: implementación (módulos del visor).
