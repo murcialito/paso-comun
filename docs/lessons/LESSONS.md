@@ -1692,6 +1692,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: una operación de dos pasos con «crear solo si no existe» (subir las copias y luego escribir la decisión) se prueba con un doble que **escribe la decisión ajena justo antes del `create`** y lanza `NoticeObjectExists`; un doble que solo falla no comprueba que la perdedora retire lo que subió. Un fallo inyectado en `delete` comprueba que repetir el comando completa lo pendiente y no sube otra vez.
   - **Aplica a**: implementación | revisor.
 - **Lección**: un comando que escribe una propuesta pública sin fotos (rechazo) no debe exigir la URL pública base; el caso de uso usa una base de relleno que nunca llega a ningún campo. Y las salidas de los casos de uso son valores (`ModerationResult`) que imprime solo `cli/`, así un test captura todo lo «impreso» y busca el correo y el punto sintéticos.
+## [2026-12-02] Historia #519 — Clientes de imágenes del IGN piden `Accept-Encoding: identity`
+
+- **Lección**: `requests` envía `Accept-Encoding: gzip, deflate` por defecto, y el WMS `pnoa-historico` del IGN da **500** a un `GetMap` (`PNOA2009`, Aranjuez) con esa cabecera y **200** sin ella (o con `identity`). Un 500 así tumba un lote «todo o nada» sin que el error diga nada de la cabecera. Todo cliente de imágenes (JPEG o PNG, ya comprimidos) pide `identity`; los clientes de texto (WFS, JSON) no se tocan. Si un cliente de imágenes nuevo se escribe sin esa cabecera, es un fallo latente.
+  - **Aplica a**: implementación | revisor (clientes HTTP nuevos del IGN).
+- **Lección**: al fijar una cabecera por defecto en un cliente que recibe cabeceras del llamador, la comprobación de `Accept-Encoding` debe ser sin distinguir mayúsculas (`accept-encoding` y `Accept-Encoding` son la misma cabecera) y debe respetar la del llamador en lugar de añadir una segunda.
+  - **Aplica a**: implementación.
 ## [2026-12-02] Historia #534 — Revisión humana de los indicios de franja
 
 - **Lección**: al extraer una tabla común de una entidad con tests que fijan sus errores (aquí `ReviewerRoster` lanza `InvalidCandidateReviewError`), no muevas la entidad: mueve solo la lógica y recibe lo que necesita por un `Protocol` (`double_required()`). Así los tests antiguos pasan sin tocar sus aserciones y el módulo nuevo no depende del error del viejo. El envoltorio antepone el id al motivo (`ReviewResolutionError`) y los mensajes salen idénticos byte a byte.
