@@ -2005,6 +2005,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: `ruff format` solo sobre los ficheros propios (repetida de #565: `ruff format src tests` reformateó 17 ajenos y hubo que revertirlos con `git checkout`).
   - **Aplica a**: implementación.
+## [2026-12-05] Historia #631 — Capa derivada del NGBE (fuentes, pozos y puentes)
+
+- **Lección**: cuando una etiqueta de la fuente puede ser un nombre de persona, el tipo que se guarda (`NamedPlacePoint`) no tiene el campo y el registro en memoria (`NamedPlaceRecord`) oculta `label` en su `__repr__`; los mensajes de error llevan solo el id y el nombre del campo. Un test con una etiqueta inventada («Tío Prueba») comprueba derivado, stdout y stderr, también en un fallo. Cuidado con que el valor que se inyecta para provocar el fallo no coincida con una palabra del propio mensaje (`mal` está en «mal formado»).
+  - **Aplica a**: implementación | revisor.
+- **Lección**: `ruff format` solo sobre los ficheros propios, y nunca sobre `tests` o `src` enteros (repetida de #565 y #566: aquí reformateó 14 ajenos y hubo que revertirlos con `git checkout`).
+  - **Aplica a**: implementación.
+- **Lección**: el siguiente número de ADR libre se mira en `main` y en los ficheros de las PR abiertas (`gh pr list --state open --json number,files`): con #636 y #639 abiertas, el 0112 del diseño ya estaba ocupado y el libre era el 0115.
+  - **Aplica a**: implementación | arquitecto.
 
 ## [2026-12-05] Historia #624 — Capa interna de caminos del Callejero de la Comunidad de Madrid
 
