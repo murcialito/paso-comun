@@ -1919,6 +1919,18 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un test que comprueba que un error no repite el valor rechazado falla si el valor es subcadena del mensaje fijo (`titular` en «titularidad»); usa un valor que no esté en el vocabulario del mensaje.
   - **Aplica a**: implementación.
 
+## [2026-12-05] Historia #446 — Publicar la parcela catastral en la franja
+
+- **Lección**: aprobar un texto nuevo de `strip_indicio_text_fingerprint` cambia la huella y arrastra lo que la fija: la marca, el `.procedencia.json` y los tests de #538 que citaban la URL y la fecha del visto bueno anterior. Una plantilla de evidencia puede no llevar `{porcentaje}`: `_evidence_re` y `_published_signal` distinguen las dos formas. La sección de #467 conserva su propia marca (`STRIP_PARCELS_TEXT_VALIDATION`).
+  - **Aplica a**: implementación | revisor (marcas por huella).
+- **Lección**: añadir un lector a un caso de uso cambia la firma de los `build_*_use_case` del composition root: hay que actualizar sus llamadores en `tests/` (`strip_review_support.py`, `strip_publication_support.py`) y las opciones de las dos órdenes (`revision-franja`, `publicar-franja`).
+  - **Aplica a**: implementación.
+## [2026-12-05] Historia #524 — Ficha de la vía con tipo, anchura legal y estado jurídico
+
+- **Lección**: `H405 CA10` busca cada texto de `config.fichaVia.textos` como subcadena en el código de `vista.js`, `controlador.js` y `mapa.js` (comentarios incluidos): un rótulo corto como «Fuente» choca con `nodoFuentes`. Los rótulos nuevos del visor se eligen largos o con un matiz («Fuente citada»).
+  - **Aplica a**: implementación (textos nuevos de `config.js`).
+- **Lección**: al mostrar en el visor un dato que ya se publicaba (`anchura_legal`), cambian las pruebas de historias anteriores (#469, #522) que fijaban «sin dato» en la ficha: se actualizan para comparar con el texto del dato, no se borran. Y un helper nuevo en un módulo grande del visor puede repetir un nombre existente (`cadenaNoVacia`): busca antes de declarar, porque un duplicado rompe la carga del módulo entero.
+  - **Aplica a**: implementación (módulos del visor).
 ## [2026-12-05] Historia #585 — Inventario de vías pecuarias de la Comunidad de Madrid
 
 - **Lección**: un 404 con el mismo tamaño en todas las rutas de un dominio (la de la historia, la buena y la portada: 17.205 bytes cada una) es un bloqueo del runner, no una URL rota. Antes de anotar un «404» en `REGISTRY.md`, repetir la petición en local; si responde, la fuente es verificable en local y la entrada lo dice.

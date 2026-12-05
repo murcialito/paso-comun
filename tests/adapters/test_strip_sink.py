@@ -27,7 +27,13 @@ def _publication(tmp_path: Path) -> Any:
             return (), ()
 
     use_case = build_publish_strip_use_case(
-        world.curated, world.roster, world.derived, world.width, world.occupation, site_of(world)
+        world.curated,
+        world.roster,
+        world.derived,
+        world.width,
+        world.occupation,
+        world.parcel_strip,
+        site_of(world),
     )
     use_case._sink = _Capture()
     assert not use_case.execute([INE]).failed

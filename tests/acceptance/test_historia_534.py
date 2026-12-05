@@ -102,6 +102,8 @@ def _run(world: World, capsys: pytest.CaptureFixture[str], *extra: str) -> tuple
             str(world.width),
             "--ocupacion",
             str(world.occupation),
+            "--parcela-franja",
+            str(world.parcel_strip),
             *extra,
         ]  # fmt: skip
     )
@@ -477,7 +479,7 @@ def test_ca8_comando(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None
         (i.indicio.signal, i.indicio.piece_id): i.fingerprint for i in _state(world).indicios
     }
     assert lines[0] == f"{INE}: régimen=transición"
-    assert f"  sin fichero de {'parcela_en_franja'}" not in out  # solo las señales con lector
+    assert "  sin fichero de parcela_en_franja" in out  # desde #446 también tiene lector
     order = [line.split()[:2] for line in lines if line.startswith("  ") and "huella=" in line]
     assert order == [
         [WIDTH, "2804301"],
