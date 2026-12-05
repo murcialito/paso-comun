@@ -1797,6 +1797,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el reporter TAP de `node --test` escapa el `#` de los nombres de caso, y el lanzador de pytest compara por nombre: no pongas `#` en el nombre de un caso.
   - **Aplica a**: implementación (tests de Node).
 
+## [2026-12-05] Historia #510 — Resumen en lenguaje llano de la ficha
+
+- **Lección**: un módulo JS puro (sin `crypto`) puede llevar una marca de validación por huella: exporta el texto canónico (`textoCanonicoResumen()`, claves ordenadas) y la huella aprobada, y el test de Node la recalcula con `node:crypto`; el mensaje del fallo da la huella actual para copiarla tras el visto bueno. Solo entra en la huella el texto fijo, no los valores que vienen de los datos.
+  - **Aplica a**: implementación (textos aprobados en el backoffice).
+- **Lección**: un test que prohíbe `fetch`, `Date` o `LLM` leyendo el código fuente debe quitar antes los comentarios: el propio comentario que explica «sin LLM» lo rompe.
+  - **Aplica a**: implementación (tests de pureza).
+- **Lección**: un argumento por defecto de JS se activa con `undefined`; para probar «sin dato» pasa `null`, no `undefined`.
+  - **Aplica a**: implementación (tests de Node).
 ## [2026-12-05] Historia #460 — Lista de tramos de un indicio en el visor
 
 - **Lección**: `tests/site/visor.test.mjs` es un único módulo ES con ayudantes de nivel superior de toda la historia (`porClase`, `porTag`, `hijos`…): un nombre repetido es un `SyntaxError` que tumba **todos** los tests del visor a la vez. El bloque de una historia nueva va entre llaves si necesita ayudantes con nombres genéricos (aquí `porClase` por token de clase, que el existente compara por igualdad exacta).
