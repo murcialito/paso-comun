@@ -27,15 +27,25 @@ pytestmark = pytest.mark.acceptance
 REPO = Path(__file__).resolve().parents[2]
 REGISTRY = REPO / "src" / "parcel_intel" / "sources" / "REGISTRY.md"
 IDS = [
+    "ley-3-1995-art-01",
     "ley-3-1995-art-02",
     "ley-3-1995-art-04",
     "ley-3-1995-art-07",
     "ley-3-1995-art-08",
+    "ley-3-1995-art-16",
+    "ley-3-1995-art-17",
     "ley-8-1998-art-03",
 ]
 # Fecha de consulta de cada cita: las cuatro de #188 el 2026-11-28; el art. 4 (#290), el
-# 2026-11-29.
-RETRIEVED = {cid: date(2026, 11, 28) for cid in IDS} | {"ley-3-1995-art-04": date(2026, 11, 29)}
+# 2026-11-29; los arts. 1, 16 y 17 (#526), el 2026-12-05.
+RETRIEVED = (
+    {cid: date(2026, 11, 28) for cid in IDS}
+    | {"ley-3-1995-art-04": date(2026, 11, 29)}
+    | {
+        cid: date(2026, 12, 5)
+        for cid in ("ley-3-1995-art-01", "ley-3-1995-art-16", "ley-3-1995-art-17")
+    }
+)
 OTHER_KINDS: tuple[SourceKind, ...] = (
     "catastro_vt",
     "ign_red_transporte",
@@ -48,17 +58,18 @@ def _catalog() -> NormativeCatalog:
     return CuratedNormativeCatalogFile(REPO / "curated" / "normativa").catalog()
 
 
-def test_ca1_catalogo_real_carga_version_3_con_huellas_y_orden() -> None:
+def test_ca1_catalogo_real_carga_version_4_con_huellas_y_orden() -> None:
     """Dado el catálogo real `curated/normativa/catalogo.json` cuando corre el test de CA8
     de #187 entonces carga sin errores, con `version` 2, todas las citas con
     `version_catalogo` 2, `huella_catalogo` y `texto_sha256` correctas y orden por `id`.
 
-    Actualizado por #290 (CA9): la cita del art. 4 sube el catálogo a la versión 3."""
+    Actualizado por #290 (CA9): la cita del art. 4 sube el catálogo a la versión 3; por #526
+    (CA7), las citas de los arts. 1, 16 y 17 lo suben a la versión 4."""
     catalog = _catalog()
-    assert catalog.version == 3
-    assert all(c.catalog_version == 3 for c in catalog.citations)
+    assert catalog.version == 4
+    assert all(c.catalog_version == 4 for c in catalog.citations)
     assert all(c.text_sha256 == text_fingerprint(c.text) for c in catalog.citations)
-    assert catalog.fingerprint == catalog_fingerprint(3, catalog.citations)
+    assert catalog.fingerprint == catalog_fingerprint(4, catalog.citations)
     ids = [c.citation_id for c in catalog.citations]
     assert ids == sorted(ids)
 
@@ -125,7 +136,11 @@ def test_ca3_texto_coincide_con_el_xml_del_boe() -> None:
     carácter a carácter, incluida la errata «inalineables»."""
     for citation in _catalog().citations:
         number = int(citation.citation_id.rsplit("-", 1)[1])
-        assert citation.text == _boe_article(citation.boe_id, number), citation.citation_id
+        body = _boe_article(citation.boe_id, number)
+        if "(apartado" in citation.article:  # cita parcial (#526): sus párrafos, literales
+            assert all(line in body.split("\n") for line in citation.text.split("\n"))
+        else:
+            assert citation.text == body, citation.citation_id
 
 
 def test_ca4_procedencia_de_cada_cita() -> None:

@@ -1906,6 +1906,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el 90 % de los topónimos del NGBE viene de la BTN25 (campo `fuente`); sumar «NGBE + BTN25» como dos coberturas es contar dos veces lo mismo.
   - **Aplica a**: refinador | implementación.
 
+## [2026-12-05] Historia #526 — Página «Qué es una vía pecuaria»
+
+- **Lección**: la Ley 3/1995 (BOE-A-1995-7241) fija las anchuras del art. 4 solo en metros (75, 37,5 y 20) y no menciona varas. Un criterio que pide «varas y metros citados de la ley» no se puede cumplir con esa fuente: las varas hay que sacarlas de otra norma leída en primario o quitarlas del criterio. Se pregunta al fundador antes de redactar.
+  - **Aplica a**: refinador | implementación (páginas de divulgación con cifras).
+- **Lección**: una historia de contenido de divulgación (ADR 0106 §5) no se puede desarrollar sin el comentario de aprobación del fundador en la issue, porque la marca lo enlaza. El refinador debe dejar el borrador y su aprobación antes de pasarla a `estado:lista`.
+  - **Aplica a**: refinador.
 ## [2026-12-05] Historia #602 — Páginas informativas y navegación común
 
 - **Lección**: un `<details>` cerrado no muestra su contenido, así que en una página sin JavaScript no puede ser a la vez la barra de escritorio y el menú móvil. Hay que poner la lista dos veces y ocultar cada copia con `display: none` en el ancho que no le toca: el lector de pantalla solo lee la visible. El test compara las dos copias con la misma lista esperada.

@@ -481,9 +481,9 @@ def test_ca9_catalogo_normativo_version_3_con_el_art_4() -> None:
     las cinco citas y la fecha de consulta de cada una, y su `test_ca3` de integración
     (cotejo con el XML del BOE) cubre también la nueva."""
     catalog = CuratedNormativeCatalogFile(ROOT / "curated" / "normativa").catalog()
-    assert catalog.version == 3
-    assert all(c.catalog_version == 3 for c in catalog.citations)
-    assert catalog.fingerprint == catalog_fingerprint(3, catalog.citations)
+    assert catalog.version == 4  # #526 (CA7): sube de la versión 3 a la 4 sin cambiar el art. 4
+    assert all(c.catalog_version == 4 for c in catalog.citations)
+    assert catalog.fingerprint == catalog_fingerprint(4, catalog.citations)
     [citation] = [c for c in catalog.citations if c.citation_id == LAW_CITATION_ID]
     assert citation.text_sha256 == text_fingerprint(citation.text)
     assert citation.source_kinds == ("via_pecuaria_oficial",)
@@ -500,7 +500,7 @@ def test_ca9_catalogo_normativo_version_3_con_el_art_4() -> None:
         "la anchura de las coladas será determinada por dicho acto de clasificación."
     )
     source = (ROOT / "tests/acceptance/test_historia_188.py").read_text(encoding="utf-8")
-    assert '"ley-3-1995-art-04"' in source and "catalog.version == 3" in source
+    assert '"ley-3-1995-art-04"' in source and "catalog.version == 4" in source
 
 
 # --- CA10 --------------------------------------------------------------------------------

@@ -44,7 +44,39 @@ def _sitio(tmp_path: Path) -> Path:
     """Copia del sitio sin datos ni Leaflet: lo que las páginas enlazan."""
     destino = tmp_path / "site"
     shutil.copytree(SITE, destino, ignore=shutil.ignore_patterns("datos", "vendor"))
+    # Las páginas que ya tienen contenido (su historia, con su marca real) se vuelven a dejar
+    # «En preparación» en la copia: estos tests prueban la barrera con páginas sintéticas.
+    for slug in dv.PAGINAS:
+        ruta = destino / "divulgacion" / f"{slug}.html"
+        texto = ruta.read_text(encoding="utf-8")
+        if 'data-pc-estado="contenido"' not in texto:
+            continue
+        titulo = re.search(r"<h1>(.*?)</h1>", texto, flags=re.DOTALL)
+        assert titulo is not None
+        articulo = (
+            f'<article class="pc-divulgacion__articulo" data-pc-pagina="{slug}" '
+            f'data-pc-estado="en-preparacion">\n    <h1>{titulo.group(1)}</h1>\n    '
+            f'<p class="pc-divulgacion__preparacion">{dv.EN_PREPARACION}</p>\n  </article>'
+        )
+        inicio, fin = texto.index("<article"), texto.index("</article>") + len("</article>")
+        texto = texto[:inicio] + articulo + texto[fin:]
+        texto = re.sub(
+            r'(<meta name="description" content=")[^"]*"',
+            r'\1Página de la sección de divulgación de Paso Común. En preparación."',
+            texto,
+        )
+        ruta.write_text(texto, encoding="utf-8")
     return destino
+
+
+def _sin_paginas_con_contenido(problemas: list[str]) -> list[str]:
+    """Quita los problemas de las páginas del sitio real que ya tienen contenido (y su marca)."""
+    con_contenido = tuple(
+        f"{slug}:"
+        for slug in dv.PAGINAS
+        if dv.leer_pagina(DIVULGACION / f"{slug}.html").estado == "contenido"
+    )
+    return [p for p in problemas if not p.startswith(con_contenido)]
 
 
 def _div(tmp_path: Path) -> Path:
@@ -255,7 +287,12 @@ def test_ca4_pagina_con_contenido_exige_marca_y_huella(tmp_path: Path) -> None:
     exentas."""
     # El sitio real: sin fichero de marcas, las cinco «En preparación» pasan.
     assert dv.problemas_validacion(DIVULGACION, MARCAS) == []
-    assert dv.problemas_validacion(DIVULGACION, tmp_path / "no-existe.json") == []
+    assert (
+        _sin_paginas_con_contenido(
+            dv.problemas_validacion(DIVULGACION, tmp_path / "no-existe.json")
+        )
+        == []
+    )
 
     div = _div(tmp_path)
     ruta = _con_contenido(div)
@@ -544,7 +581,12 @@ def test_ca10_marcas_mal_formadas_o_huerfanas(tmp_path: Path) -> None:
     hexadecimales, entonces el test falla nombrando la página y el campo, nunca el valor. Sin
     fichero no hay marcas (y las cinco páginas «En preparación» pasan)."""
     assert dv.leer_marcas(tmp_path / "no-existe.json") == {}
-    assert dv.problemas_validacion(DIVULGACION, tmp_path / "no-existe.json") == []
+    assert (
+        _sin_paginas_con_contenido(
+            dv.problemas_validacion(DIVULGACION, tmp_path / "no-existe.json")
+        )
+        == []
+    )
 
     div = _div(tmp_path)
     ruta = _con_contenido(div)
