@@ -6,6 +6,11 @@ devuelve, por feature, su `id` y su tramo de la IDEM: `codigo_via`, `nombre`, `t
 `TrailLayerUnavailableError`. Alguna pieza sin `codigo_via` o sin `municipio_tramo` (capa
 anterior a #399): `LivestockTrailLayerOutdatedError`. Cualquier otra desviación:
 `TrailLayerFormatError`. Sin red.
+
+Modo estricto (historia #538, `strict=True`, el de `publicar-franja`): cada feature solo puede
+traer las propiedades que escribe #36/#83 (`LAYER_PROPERTY_KEYS`) y el texto entero no puede
+tener nada con forma de referencia catastral o de localizador; si no, `TrailLayerFormatError`
+con un motivo fijo que no repite el valor.
 """
 
 import json
@@ -15,11 +20,26 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from parcel_intel.adapters.trail_layers.geojson_reader import TrailLayerFormatError
+from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
 from parcel_intel.domain.published_legal_status import LivestockTrailPiece
 from parcel_intel.ports.errors import LivestockTrailLayerOutdatedError, TrailLayerUnavailableError
 
 SOURCE_KIND = "via_pecuaria_oficial"
 _MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
+LAYER_PROPERTY_KEYS = frozenset(
+    {
+        "codigo_via",
+        "nombre",
+        "tipo",
+        "papel",
+        "municipio_tramo",
+        "area_m2",
+        "parte_del_tramo",
+        "fecha_dato",
+        "procedencia",
+    }
+)
+"""Propiedades de una pieza de la capa derivada (#36/#83, #399); `papel` lo admite el lector."""
 
 
 class _Model(BaseModel):
@@ -48,15 +68,35 @@ class GeoJsonLivestockTrailPiecesReader:
     """Implementa `LivestockTrailPiecesPort` sobre `directory` (normalmente
     `data/derived/vias_pecuarias`)."""
 
-    def __init__(self, directory: Path) -> None:
+    def __init__(self, directory: Path, strict: bool = False) -> None:
         self._directory = directory
+        self._strict = strict
+
+    def _check_strict(self, path: Path, text: str) -> None:
+        if CADASTRAL_REFERENCE_RE.search(text) or PARCEL_LOCATOR_RE.search(text):
+            raise TrailLayerFormatError(
+                SOURCE_KIND, path, "texto con forma de referencia o localizador de parcela"
+            )
+        data = json.loads(text)
+        features = data.get("features") if isinstance(data, dict) else None
+        for feature in features if isinstance(features, list) else ():
+            properties = feature.get("properties") if isinstance(feature, dict) else None
+            if not isinstance(properties, dict) or not set(properties) <= LAYER_PROPERTY_KEYS:
+                raise TrailLayerFormatError(
+                    SOURCE_KIND, path, "clave de una pieza fuera de la lista blanca"
+                )
 
     def get_pieces(self, municipality_code: str) -> tuple[LivestockTrailPiece, ...]:
         path = self._directory / f"{municipality_code}.geojson"
         if not path.is_file():
             raise TrailLayerUnavailableError(SOURCE_KIND, municipality_code, f"sin fichero {path}")
         try:
-            collection = _Collection.model_validate(json.loads(path.read_text(encoding="utf-8")))
+            text = path.read_text(encoding="utf-8")
+            if self._strict:
+                self._check_strict(path, text)
+            collection = _Collection.model_validate(json.loads(text))
+        except TrailLayerFormatError:
+            raise
         except (OSError, ValueError, ValidationError) as error:
             raise TrailLayerFormatError(SOURCE_KIND, path, str(error)) from error
         if collection.type != "FeatureCollection":

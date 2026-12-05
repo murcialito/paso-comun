@@ -43,6 +43,7 @@ def test_capas_del_indice_son_las_de_trazados_mas_los_indicios() -> None:
     assert set(INDEXED_LAYER_IDS) == set(PUBLISHED_LAYERS) | set(PUBLISHED_AREA_LAYERS) | {
         "discrepancias",
         "candidatos",
+        "franjas",
     }
     assert set(INDEXED_LAYER_IDS) == set(get_args(IndexedLayerId))
     assert list(INDEXED_LAYER_IDS) == sorted(INDEXED_LAYER_IDS)
