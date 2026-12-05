@@ -397,6 +397,21 @@ uv run python -m parcel_intel.cli.main revision-candidatos --ambito
 # Sin --municipio ni --ambito sale con 1. No publica nada (es la hermana de #245).
 uv run python -m parcel_intel.cli.main revision-franja --municipio 28043 [--municipio ...] [--ambito] [--curated curated/franjas] [--revisoras curated/candidatos/revisoras.json] [--capas data/derived] [--estrechamiento data/derived/estrechamiento/interno] [--ocupacion data/derived/ocupacion/interno]
 
+# Publicar los indicios de franja aprobados (historia #538, ADR 0104): capa `franjas` en site/datos/franjas/<ine>.geojson (EPSG:4326) con su .procedencia.json
+# y el índice. Una feature por PIEZA de vía pecuaria con alguna señal publicable `aprobada` y vigente (#534); geometría = la pieza de la IDEM, la misma de
+# `vias_pecuarias` (misma serialización); id público = 16 hex de sha256(`franja_publica@1|<ine>|<pieza>`). Propiedades cerradas: via (vp-<CD_VP>), nombre, tipo,
+# etiqueta, texto, aviso, aviso_medida y senales [{senal, confianza en palabras, evidencia «… cubren el N % …» (half-up; «menos del 1 %»), cita «Dirección General del
+# Catastro, dd/mm/aaaa» (fecha de descarga más antigua del fichero), atribucion CATASTRO_ATTRIBUTION, revision simple|doble|desempate}]; sin anchuras, parcelas, recintos
+# ni usos. Textos aprobados con la marca STRIP_INDICIO_TEXT_VALIDATION (`domain/published_strip_texts.py`): sin ella o con otra huella sale con 1 sin leer nada.
+# Puerta por señal (`StripSignalSpec.publication_gate`): Catastro = lectura transformada; SIGPAC = SIGPAC_REDISTRIBUTION_CONFIRMATION (hoy None: no se lee su fichero,
+# sus revisiones solo se cuentan, `ocupacion_franja_sigpac: no se publica (licencia de SIGPAC sin confirmar en REGISTRY.md); N revisiones sin usar`); `parcela_en_franja`
+# espera su texto (#446). La capa derivada se lee en modo estricto (lista blanca, sin referencias). Propuestos, rechazados, en disputa y pendientes no salen ni fallan;
+# caducados o huérfanos fallan el municipio nombrando `<senal>/<pieza>`. Todo o nada por ejecución: si un municipio falla (`FALLO <ine>: …`) no se escribe nada y sale con 1.
+# Un municipio sin aprobados dice «sin indicios aprobados» y retira su fichero anterior (`; retirado`). Tope 3.000.000 bytes; reproducible byte a byte. El kit y QField
+# no la leen; el visor no la pinta todavía. Orden: `vias-pecuarias-municipios` → `publicar-capas --ambito` → `estrechamiento-via-pecuaria` (local) → revisión en
+# curated/franjas/ (PR del fundador) → `revision-franja` → `publicar-franja` (local).
+uv run python -m parcel_intel.cli.main publicar-franja --municipio 28043 [--municipio ...] [--ambito] [--capas data/derived] [--estrechamiento data/derived/estrechamiento/interno] [--ocupacion data/derived/ocupacion/interno] [--curated curated/franjas] [--revisoras curated/candidatos/revisoras.json] [--salida site/datos]
+
 # Observaciones por vuelo e intervalo de desaparición (historia #252, ADR 0063): lista, por candidato, su estado de revisión, cada vuelo de su serie
 # (los vuelos con imagen en el manifiesto de `imagenes-comparacion`, ordenados por el periodo de `FLIGHTS`) con franja, periodo, **huella actual** (la que se copia en
 # `imagen_sha256`) y lo observado o «sin observar», y el resultado: intervalo («visible en A, no visible en B»), sin cambio o no concluyente con su motivo

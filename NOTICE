@@ -185,6 +185,19 @@ de memoria.
 - Cada tramo con la señal de Catastro cita en su ficha a la Dirección General del Catastro
   con la fecha de consulta y la atribución de la sección anterior.
 
+### Paso Común — tramos a verificar de la franja (capa `franjas`, ADR 0104, historia #538)
+
+- Licencia: CC BY 4.0 (datos derivados propios, ver «Licencias»). Solo se publican las piezas
+  de vía pecuaria con un indicio de franja que una persona ha aprobado tras revisarlo.
+- Geometría: la pieza de la vía pecuaria de la IDEM, la misma de la capa de vías pecuarias
+  (sección «Comunidad de Madrid — Vías pecuarias (IDEM)»).
+- Aviso que acompaña a cada pieza (ficha de #16):
+  `Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.`
+- La señal de Catastro sale como porcentaje de la franja cubierto por parcelas de camino, con
+  la cita «Dirección General del Catastro, dd/mm/aaaa» y la atribución de «Dirección General
+  del Catastro — indicios derivados»; nunca la geometría, los atributos ni las referencias de
+  las parcelas. La señal de SIGPAC no se publica mientras no se confirme su licencia.
+
 ## Recursos de diseño
 
 - Logo, iconos (favicon, `apple-touch-icon`, `icon-192`, `icon-512`) e imagen social
