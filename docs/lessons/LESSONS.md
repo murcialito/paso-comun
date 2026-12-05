@@ -1825,3 +1825,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: verificación documental | desarrollador.
 - **Lección**: `curl` con URL que tiene corchetes (`campo[4]`) necesita `-g` (sin globbing); y `sha256sum` solo opera dentro del directorio de trabajo: calcula los hashes de descargas dentro del repo y bórralas antes de commitear.
   - **Aplica a**: implementación (scripts y verificaciones en Bash).
+## [2026-12-05] Historia #586 — Verificación del NGBE en los 7 municipios
+
+- **Lección**: el NGBE no tiene clases «Fuente», «Abrevadero», «Descansadero» ni «Puente»: las fuentes, manantiales y pozos son «Hidrónimo puntual» (5.5) y los puentes «Construcción/instalación abierta» (2.2.1); solo la `etiqueta` los distingue. Un recuento «por tipo» hay que hacerlo por clase y por etiqueta, y decirlo.
+  - **Aplica a**: refinador | arquitecto | implementación.
+- **Lección**: en `api-features.ign.es` `numberMatched` no coincide con las entidades devueltas (437 frente a 433 en Colmenar, con `limit=10000` y ids sin repetir); con `limit=1000` y `offset` tampoco cuadra. No se puede afirmar «descarga completa» comparando: cuenta lo devuelto y anota la diferencia. Con `limit` alto basta una petición por municipio.
+  - **Aplica a**: implementación.
+- **Lección**: el 90 % de los topónimos del NGBE viene de la BTN25 (campo `fuente`); sumar «NGBE + BTN25» como dos coberturas es contar dos veces lo mismo.
+  - **Aplica a**: refinador | implementación.
