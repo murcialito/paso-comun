@@ -541,3 +541,21 @@ body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 2 * v
 .pc-recorrer-aviso__enlace { align-self: flex-start; min-height: var(--tap); text-align: left; }
 .pc-recorrer-aviso__entendido { align-self: flex-start; color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
 .pc-recorrer-aviso__entendido:hover { background: var(--color-accent-hover); }
+
+/* --- Avisos guardados sin enviar (historia #541, ADR 0111) ----------------------------------
+   Diálogo propio con el patrón del aviso del modo recorrer (#410). Solo tokens. */
+.pc-borradores__control { align-self: flex-start; min-height: var(--tap); font-weight: var(--weight-bold); }
+.pc-borradores { position: absolute; inset: 0; z-index: var(--z-modal); display: flex; align-items: center; justify-content: center; padding: var(--hueco); background: color-mix(in srgb, var(--color-fg) 45%, transparent); }
+.pc-borradores__caja { position: relative; display: flex; flex-direction: column; gap: var(--space-3); box-sizing: border-box; width: min(34rem, 100%); max-height: 100%; overflow-y: auto; padding: var(--space-4); padding-right: calc(var(--tap) + var(--space-2)); color: var(--color-fg); background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-md); box-shadow: var(--shadow-2); }
+.pc-borradores__cerrar { position: absolute; top: var(--space-2); right: var(--space-2); }
+.pc-borradores__titulo { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
+.pc-borradores__cuerpo { display: flex; flex-direction: column; gap: var(--space-3); }
+.pc-borradores__estado { margin: 0; font-size: var(--text-sm); }
+.pc-borradores__estado:empty { display: none; }
+.pc-borradores__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.pc-borradores__item { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-line); }
+.pc-borradores__resumen { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; }
+.pc-borradores .pc-fotos .pc-foto { width: min(6rem, 45%); }
+.pc-envio__receptor, .pc-envio__guardar { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.pc-envio__receptor { padding: var(--space-2) var(--space-3); border: 1px solid var(--color-nota-border); border-left-width: 3px; border-radius: var(--radius-md); background: var(--color-nota-bg); color: var(--color-nota-fg); font-size: var(--text-sm); }
+.pc-envio__guardar .pc-boton { align-self: flex-start; }

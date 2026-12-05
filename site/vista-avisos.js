@@ -5,11 +5,16 @@
 // crearFormularioAviso(documento, textos, acciones) -> {
 //   mostrar(modelo), ponerFoto(i, url | null), ponerEstadoFotos(texto), ponerPunto(punto | null),
 //   pidiendoPunto(activo), mostrarErrores(errores), mostrarEnviando(), mostrarExito(codigo),
-//   mostrarNoDisponible(), contenedorVerificacion(), cerrar()
+//   mostrarNoDisponible(), mostrarFallo({texto, guardar}), ponerGuardar(estado),
+//   mostrarReceptorNoAlcanzable(estadoGuardar), mostrarNoSePuedeGuardar(),
+//   contenedorVerificacion(), cerrar()
 // }
 // `modelo`: {meses: [{valor, rotulo}], plantillas, nombresMes, responsable, informacionCompleta}.
 // `acciones`: alElegirFotos(ficheros), alQuitarFoto(i), alPedirPunto(), alQuitarPunto(),
-//   alEnviar(valores), alVolver(), alCopiarCodigo(codigo).
+//   alEnviar(valores), alGuardar(valores), alVolver(), alCopiarCodigo(codigo).
+// Historia #541 (ADR 0109 y 0111): el fallo dice si fue de conexión y, cuando reenviar más tarde
+// puede servir, ofrece «Guardar en este dispositivo» (`estado` de `ponerGuardar`: "oculto",
+// "activo" o "lleno"). Lo guarda app.js; esta vista no guarda nada.
 
 import { CONTRATO_USO_VISOR, CONTRATO_VISOR, rotuloDecada, textoPlantilla } from "./avisos.js";
 
@@ -96,6 +101,13 @@ export function crearFormularioAviso(documento, textos, acciones) {
     titulo.setAttribute("tabindex", "-1");
     formulario.appendChild(titulo);
     formulario.appendChild(crear("p", "ficha-aviso", textos.introduccion));
+
+    // Historia #541: aviso de que el receptor no responde, antes de rellenar nada.
+    const receptor = crear("p", "pc-envio__receptor");
+    receptor.setAttribute("id", "aviso-receptor");
+    receptor.setAttribute("role", "status");
+    receptor.setAttribute("hidden", "");
+    formulario.appendChild(receptor);
 
     const resumenErrores = crear("div", "pc-envio__errores");
     resumenErrores.setAttribute("role", "alert");
@@ -245,6 +257,22 @@ export function crearFormularioAviso(documento, textos, acciones) {
     estado.setAttribute("aria-live", "polite");
     formulario.appendChild(estado);
 
+    // Historia #541: «Guardar en este dispositivo», oculto hasta que un fallo o la comprobación
+    // previa lo ofrecen.
+    const bloqueGuardar = crear("div", "pc-envio__guardar");
+    bloqueGuardar.setAttribute("hidden", "");
+    const textoGuardar = crear("p", "pc-campo__ayuda", textos.guardarOfrecer);
+    textoGuardar.setAttribute("id", "aviso-guardar-texto");
+    const guardar = boton("pc-boton", textos.guardar, () => {
+      if (r === null || r.enviando || r.guardar.getAttribute("disabled") !== null) return;
+      acciones.alGuardar?.(valores());
+    });
+    guardar.setAttribute("id", "aviso-guardar");
+    describir(guardar, "aviso-guardar-texto");
+    bloqueGuardar.appendChild(textoGuardar);
+    bloqueGuardar.appendChild(guardar);
+    formulario.appendChild(bloqueGuardar);
+
     const barra = crear("div", "pc-ficha__acciones");
     const enviar = crear("button", "pc-boton pc-boton--principal", textos.enviar);
     enviar.setAttribute("type", "submit");
@@ -263,6 +291,10 @@ export function crearFormularioAviso(documento, textos, acciones) {
       modelo,
       formulario,
       titulo,
+      receptor,
+      bloqueGuardar,
+      textoGuardar,
+      guardar,
       resumenErrores,
       radios,
       plantilla,
@@ -403,13 +435,53 @@ export function crearFormularioAviso(documento, textos, acciones) {
     r.enviar.setAttribute("aria-disabled", "true");
   }
 
-  // Falla el envío: el mismo mensaje siempre, sin otro canal, y el formulario se conserva.
-  function mostrarNoDisponible() {
+  // Historia #541: «Guardar en este dispositivo» oculto, activo o desactivado por el tope.
+  function ponerGuardar(estado) {
+    if (r === null) return;
+    if (estado !== "activo" && estado !== "lleno") {
+      r.bloqueGuardar.setAttribute("hidden", "");
+      return;
+    }
+    r.bloqueGuardar.removeAttribute("hidden");
+    if (estado === "lleno") {
+      r.textoGuardar.textContent = textos.limiteBorradores;
+      r.guardar.setAttribute("disabled", "");
+      r.guardar.setAttribute("aria-disabled", "true");
+    } else {
+      r.textoGuardar.textContent = textos.guardarOfrecer;
+      r.guardar.removeAttribute("disabled");
+      r.guardar.removeAttribute("aria-disabled");
+    }
+  }
+
+  // Falla el envío: el texto lo elige app.js según el fallo (sin otro canal) y el formulario se
+  // conserva. `guardar`: "oculto" | "activo" | "lleno" (o un booleano: activo u oculto).
+  function mostrarFallo({ texto, guardar = "oculto" } = {}) {
     if (r === null) return;
     r.enviando = false;
-    r.estado.textContent = textos.noDisponible;
+    r.estado.textContent = texto ?? textos.noDisponible;
     r.enviar.removeAttribute("disabled");
     r.enviar.removeAttribute("aria-disabled");
+    ponerGuardar(guardar === true ? "activo" : guardar === false ? "oculto" : guardar);
+  }
+
+  function mostrarNoDisponible() {
+    mostrarFallo({ texto: textos.noDisponible, guardar: "oculto" });
+  }
+
+  // La comprobación previa no llega al receptor: se avisa arriba y se ofrece guardar; el
+  // formulario sigue usable.
+  function mostrarReceptorNoAlcanzable(estadoGuardar = "activo") {
+    if (r === null) return;
+    r.receptor.textContent = textos.receptorNoAlcanzable;
+    r.receptor.removeAttribute("hidden");
+    ponerGuardar(estadoGuardar);
+  }
+
+  // El navegador no deja guardar: se dice y el formulario no se toca.
+  function mostrarNoSePuedeGuardar() {
+    if (r === null) return;
+    r.estado.textContent = textos.noSePuedeGuardar;
   }
 
   // Pantalla de éxito: el código solo vive aquí; al cerrarla se descarta.
@@ -454,7 +526,230 @@ export function crearFormularioAviso(documento, textos, acciones) {
     mostrarEnviando,
     mostrarExito,
     mostrarNoDisponible,
+    mostrarFallo,
+    ponerGuardar,
+    mostrarReceptorNoAlcanzable,
+    mostrarNoSePuedeGuardar,
     contenedorVerificacion,
+    cerrar,
+  };
+}
+
+// --- Lista de avisos guardados sin enviar (historia #541, ADR 0109 y ADR 0111) ------------
+// Diálogo propio `#borradores` de index.html (patrón del aviso del modo recorrer, #410) y su
+// control `#borradores-control` en la cabecera. Todo con createElement y textContent. El correo
+// se vuelve a pedir en cada envío (nunca se guarda) y el código de aviso solo vive en la
+// pantalla de éxito.
+//
+// crearListaBorradores(documento, textos, acciones) -> {
+//   ponerControl(n), mostrar(items), ponerEstado(texto), mostrarEnviando(clave),
+//   mostrarExito(codigo), valores(), contenedorVerificacion(), estaAbierta(), tecla(evento), cerrar()
+// }
+// `items`: [{clave, resumen (texto ya rotulado), fotos: [url]}].
+// `acciones`: alAbrir(), alEnviar(clave, valores), alBorrar(clave), alCerrar(), alCopiarCodigo(codigo).
+export function crearListaBorradores(documento, textos, acciones) {
+  const porId = (id) => {
+    const elemento = documento.getElementById(id);
+    if (!elemento) throw new Error(`falta el elemento #${id}`);
+    return elemento;
+  };
+  const crear = (tag, clase, texto) => {
+    const e = documento.createElement(tag);
+    if (clase) e.className = clase;
+    if (texto !== undefined) e.textContent = texto;
+    return e;
+  };
+  const boton = (clase, texto, alPulsar) => {
+    const b = crear("button", clase, texto);
+    b.setAttribute("type", "button");
+    b.addEventListener("click", () => alPulsar());
+    return b;
+  };
+  const conN = (plantilla, n) => String(plantilla).replaceAll("{n}", String(n));
+
+  const dialogo = porId("borradores");
+  const titulo = porId("borradores-titulo");
+  const cuerpo = porId("borradores-cuerpo");
+  const cerrarBoton = porId("borradores-cerrar");
+  const control = porId("borradores-control");
+  cerrarBoton.setAttribute("aria-label", textos.borradoresCerrar);
+  cerrarBoton.addEventListener("click", () => acciones.alCerrar?.());
+  control.addEventListener("click", () => acciones.alAbrir?.());
+  dialogo.addEventListener("keydown", (evento) => tecla(evento));
+
+  let r = null; // referencias de la lista abierta
+
+  function ponerControl(n) {
+    if (Number.isInteger(n) && n > 0) {
+      control.textContent = conN(textos.borradoresTitulo, n);
+      control.removeAttribute("hidden");
+    } else {
+      control.setAttribute("hidden", "");
+    }
+  }
+
+  function mostrar(items) {
+    titulo.textContent = conN(textos.borradoresTitulo, items.length);
+    const estado = crear("p", "pc-borradores__estado");
+    estado.setAttribute("role", "status");
+    estado.setAttribute("aria-live", "polite");
+
+    // Correo opcional: se vuelve a pedir en cada envío; no se guarda con el borrador.
+    const campoCorreo = crear("div", "pc-campo");
+    const etiqueta = crear("label", "pc-campo__etiqueta", textos.correoEtiqueta);
+    etiqueta.setAttribute("for", "borradores-correo");
+    const ayuda = crear("p", "pc-campo__ayuda", textos.correoAyuda);
+    ayuda.setAttribute("id", "borradores-ayuda-correo");
+    const correo = crear("input", "pc-campo__control");
+    correo.setAttribute("type", "email");
+    correo.setAttribute("id", "borradores-correo");
+    correo.setAttribute("autocomplete", "email");
+    correo.setAttribute("maxlength", String(CONTRATO_VISOR.correo_max));
+    correo.setAttribute("aria-describedby", "borradores-ayuda-correo");
+    campoCorreo.appendChild(etiqueta);
+    campoCorreo.appendChild(ayuda);
+    campoCorreo.appendChild(correo);
+
+    const verificacion = crear("div", "pc-envio__verificacion");
+
+    const lista = crear("ul", "pc-borradores__lista");
+    lista.setAttribute("aria-labelledby", "borradores-titulo");
+    const enviar = [];
+    for (const item of items) {
+      const li = crear("li", "pc-borradores__item");
+      const fotos = crear("ul", "pc-fotos");
+      item.fotos.forEach((url, k) => {
+        const foto = crear("li", "pc-foto");
+        const img = crear("img", "pc-foto__imagen");
+        img.setAttribute("src", url);
+        img.setAttribute("alt", textos.fotoAlt.replaceAll("{n}", String(k + 1)));
+        foto.appendChild(img);
+        fotos.appendChild(foto);
+      });
+      li.appendChild(fotos);
+      li.appendChild(crear("p", "pc-borradores__resumen", item.resumen));
+      const barra = crear("div", "pc-ficha__acciones");
+      const botonEnviar = boton("pc-boton pc-boton--principal", textos.enviarBorrador, () => {
+        if (r === null || r.enviando) return;
+        acciones.alEnviar?.(item.clave, valores());
+      });
+      enviar.push(botonEnviar);
+      barra.appendChild(botonEnviar);
+      barra.appendChild(
+        boton("pc-boton", textos.borrarBorrador, () => {
+          if (r === null || r.enviando) return;
+          acciones.alBorrar?.(item.clave);
+        }),
+      );
+      li.appendChild(barra);
+      lista.appendChild(li);
+    }
+
+    cuerpo.replaceChildren(estado, campoCorreo, verificacion, lista);
+    r = { estado, correo, verificacion, enviar, enviando: false };
+    dialogo.removeAttribute("hidden");
+    titulo.focus?.({ preventScroll: true });
+  }
+
+  function habilitar(activos) {
+    for (const b of r?.enviar ?? []) {
+      if (activos) {
+        b.removeAttribute("disabled");
+        b.removeAttribute("aria-disabled");
+      } else {
+        b.setAttribute("disabled", "");
+        b.setAttribute("aria-disabled", "true");
+      }
+    }
+  }
+
+  // Texto de estado (guardado, borrado, fallo...). Termina un envío en curso.
+  function ponerEstado(texto) {
+    if (r === null || r.estado === null) return;
+    r.enviando = false;
+    r.estado.textContent = texto;
+    habilitar(true);
+  }
+
+  function mostrarEnviando(_clave) {
+    if (r === null || r.estado === null) return;
+    r.enviando = true;
+    r.estado.textContent = textos.enviando;
+    habilitar(false);
+  }
+
+  // Éxito: el código solo vive aquí; al cerrar la lista se descarta.
+  function mostrarExito(codigo) {
+    if (r === null || r.estado === null) return;
+    r = { estado: null, correo: null, verificacion: null, enviar: [], enviando: false };
+    const exito = crear("div", "pc-envio pc-envio--exito");
+    const [antes, despues = ""] = textos.exito.split("{codigo}");
+    const texto = crear("p", "ficha-texto");
+    texto.setAttribute("role", "status");
+    texto.appendChild(crear("span", "", antes));
+    texto.appendChild(crear("code", "pc-codigo", codigo));
+    texto.appendChild(crear("span", "", despues));
+    exito.appendChild(texto);
+    const barra = crear("div", "pc-ficha__acciones");
+    barra.appendChild(boton("pc-boton", textos.copiarCodigo, () => acciones.alCopiarCodigo?.(codigo)));
+    barra.appendChild(boton("pc-boton", textos.borradoresCerrar, () => acciones.alCerrar?.()));
+    exito.appendChild(barra);
+    titulo.textContent = textos.exitoTitulo;
+    cuerpo.replaceChildren(exito);
+    titulo.focus?.({ preventScroll: true });
+  }
+
+  function valores() {
+    return { correo: String(r?.correo?.value ?? "") };
+  }
+
+  function contenedorVerificacion() {
+    return r?.verificacion ?? null;
+  }
+
+  function estaAbierta() {
+    return dialogo.getAttribute("hidden") === null;
+  }
+
+  // Tab y Mayús+Tab no salen del diálogo mientras está abierto.
+  function tecla(evento) {
+    if (evento?.key !== "Tab" || !estaAbierta()) return;
+    const enfocables = [cerrarBoton, ...todos(cuerpo)].filter(
+      (n) =>
+        (n.tagName === "button" || n.tagName === "input") &&
+        n.getAttribute("disabled") === null &&
+        n.getAttribute("hidden") === null,
+    );
+    if (enfocables.length === 0) return;
+    const i = enfocables.indexOf(documento.activeElement);
+    const ultimo = enfocables.length - 1;
+    const siguiente = evento.shiftKey ? (i <= 0 ? ultimo : i - 1) : i === -1 || i === ultimo ? 0 : i + 1;
+    evento.preventDefault?.();
+    enfocables[siguiente].focus?.();
+  }
+
+  function todos(nodo) {
+    return (nodo.children ?? []).flatMap((h) => [h, ...todos(h)]);
+  }
+
+  function cerrar() {
+    const abierta = estaAbierta();
+    r = null;
+    cuerpo.replaceChildren();
+    dialogo.setAttribute("hidden", "");
+    if (abierta) control.focus?.();
+  }
+
+  return {
+    ponerControl,
+    mostrar,
+    ponerEstado,
+    mostrarEnviando,
+    mostrarExito,
+    valores,
+    contenedorVerificacion,
+    estaAbierta,
+    tecla,
     cerrar,
   };
 }

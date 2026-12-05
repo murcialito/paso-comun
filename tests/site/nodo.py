@@ -34,6 +34,7 @@ CANDIDATOS_DESAPARICION = (
 DISENO = ROOT / "docs" / "design-system" / "site" / "js" / "estilos-capas.js"
 MODULOS = (
     "avisos.js",
+    "borradores-avisos.js",  # historia #541: borrador del aviso en el dispositivo (puro)
     "config.js",
     "controlador.js",
     "enlace.js",

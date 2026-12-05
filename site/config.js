@@ -303,7 +303,7 @@ export const CONFIG = Object.freeze({
       capasEnlace: "cómo tratamos tus datos",
       capasMas: "Dónde se guardan tus datos y cuánto tiempo",
       capasDetalle:
-        "Los avisos se reciben y guardan en Cloudflare, en servidores de la Unión Europea; al abrir este formulario se carga su verificación contra abusos (Turnstile). Plazos: una foto sin revisar se borra a los 3 meses; una rechazada, en 7 días; la publicada sigue mientras el tramo esté publicado o hasta que pidas retirarla; el punto se borra al decidir el aviso; el correo, 30 días después de la decisión y nunca más de 120 días después del envío. También puedes reclamar ante la Agencia Española de Protección de Datos.",
+        "Los avisos se reciben y guardan en Cloudflare, en servidores de la Unión Europea; al abrir este formulario se carga su verificación contra abusos (Turnstile). Plazos: una foto sin revisar se borra a los 3 meses; una rechazada, en 7 días; la publicada sigue mientras el tramo esté publicado o hasta que pidas retirarla; el punto se borra al decidir el aviso; el correo, 30 días después de la decisión y nunca más de 120 días después del envío. También puedes reclamar ante la Agencia Española de Protección de Datos. Si guardas un aviso para enviarlo más tarde, se guarda solo en este dispositivo, sin tu correo, y se borra al enviarlo, si lo borras o a los 7 días.",
       enviar: "Enviar",
       volver: "Volver a la ficha",
       enviando: "Enviando el aviso…",
@@ -320,6 +320,30 @@ export const CONFIG = Object.freeze({
         "Aviso recibido. Tu código es {codigo}. Guárdalo: con él puedes pedir que se borre tu aviso, sin dar más datos. Nada se publica sin que lo revise una persona. Este código no se guarda en este dispositivo.",
       copiarCodigo: "Copiar el código",
       codigoCopiado: "Código copiado",
+      // Historia #541 (ADR 0109 y ADR 0111): fallo de conexión y borrador en el dispositivo. Los
+      // textos son los del ADR 0109; `borradoresCerrar` y `borradorResumen` los añade el diseño de
+      // #541. `{n}` es un número; `borradorResumen` lleva `{municipio}`, `{sentido}`, `{mes}` y
+      // `{fecha}` (dd/mm/aaaa). Todos entran en la huella de `AVISOS_TEXTOS_VALIDACION`.
+      noDisponibleRed:
+        "Ahora no se puede enviar el aviso: no hay conexión con el servicio que lo recibe. Puede ser un fallo de la red o un corte temporal del servicio. Tu aviso no se ha enviado.",
+      receptorNoAlcanzable:
+        "Ahora mismo no hay conexión con el servicio que recibe los avisos. Puedes preparar el aviso y guardarlo en este dispositivo para enviarlo más tarde.",
+      guardarOfrecer:
+        "Puedes guardarlo en este dispositivo y enviarlo tú más tarde. Se guardan las fotos ya preparadas (sin ubicación ni datos del dispositivo) y lo que has elegido, pero no tu correo. Se borra al enviarlo, si lo borras o a los 7 días.",
+      guardar: "Guardar en este dispositivo",
+      guardado:
+        "Aviso guardado en este dispositivo. Todavía no se ha enviado: pulsa «Enviar» cuando haya conexión.",
+      borradoresTitulo: "Avisos guardados sin enviar ({n})",
+      enviarBorrador: "Enviar",
+      borrarBorrador: "Borrar",
+      borradorBorrado: "Aviso guardado borrado de este dispositivo.",
+      borradoresCaducados: "Se han borrado {n} avisos guardados que tenían más de 7 días sin enviar.",
+      limiteBorradores:
+        "Ya hay 5 avisos guardados en este dispositivo. Envía o borra alguno para guardar otro.",
+      noSePuedeGuardar:
+        "Este navegador no permite guardar el aviso en el dispositivo. No cierres esta página si quieres volver a intentarlo.",
+      borradoresCerrar: "Cerrar",
+      borradorResumen: "{municipio} · {sentido} · {mes} · guardado el {fecha}",
     }),
 
     // Historia #499 (ADR 0098): formulario del aviso de uso «aquí se pasaba». Las listas cerradas
