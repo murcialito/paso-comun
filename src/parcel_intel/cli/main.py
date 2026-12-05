@@ -79,6 +79,7 @@ from parcel_intel.adapters.evidence_packages import (
     JsonEvidencePackageSink,
 )
 from parcel_intel.adapters.evidence_packages.deployment_directory import is_forbidden_output
+from parcel_intel.adapters.evidence_packages.indicio_json_sink import JsonIndicioPackageSink
 from parcel_intel.adapters.evidence_packages.json_sink import is_under_site
 from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.hydrography import client as hydrography_client
@@ -125,6 +126,7 @@ from parcel_intel.adapters.postgis.rule_repository import PostgisRuleRepository
 from parcel_intel.adapters.private_data import GhCliPrivateDataStore, LocalPrivateDataArea
 from parcel_intel.adapters.public_utility_forests import client as forest_client
 from parcel_intel.adapters.public_utility_forests.adapter import PublicUtilityForestAdapter
+from parcel_intel.adapters.published_indicios.reader import PublishedIndicioFileReader
 from parcel_intel.adapters.published_layers import (
     GeoJsonCoverageSink,
     GeoJsonPublishedCandidateSink,
@@ -245,6 +247,7 @@ from parcel_intel.application.build_indicio_comparisons import BuildIndicioCompa
 from parcel_intel.application.build_indicio_legal_statuses import (
     BuildIndicioLegalStatusesUseCase,
 )
+from parcel_intel.application.build_indicio_packages import BuildIndicioPackagesUseCase
 from parcel_intel.application.build_municipal_comparisons import (
     BuildMunicipalComparisonsUseCase,
     ComparisonFailuresError,
@@ -464,6 +467,7 @@ from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasemen
 from parcel_intel.domain.width_signal import MunicipalWidthReport
 from parcel_intel.ports.errors import (
     AreaQueryLimitExceededError,
+    BackofficeDeploymentMissingIndicioPackagesError,
     BackofficeDeploymentMissingPackagesError,
     BackofficeDeploymentRejectedError,
     CadastralServiceError,
@@ -4057,15 +4061,64 @@ def _paquete_evidencia(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def build_indicio_packages_use_case(
+    published_dir: Path, output_dir: Path
+) -> BuildIndicioPackagesUseCase:
+    """Composition root de `paquete-indicios` (historia #563). Solo ficheros publicados
+    (`site/datos`, solo lectura): sin red, base de datos ni LLM."""
+    return BuildIndicioPackagesUseCase(
+        source=PublishedIndicioFileReader(published_dir),
+        layers=PublishedLayerFileReader(published_dir),
+        sink=JsonIndicioPackageSink(output_dir),
+    )
+
+
+def _paquete_indicios(args: argparse.Namespace) -> int:
+    """Historia #563: un paquete de evidencia por indicio publicado e índice, en
+    `--salida/<ine>/`. Interno: nunca bajo `site/`. Solo lee lo publicado; sin red ni LLM."""
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in codes):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    if is_under_site(args.salida):
+        print("ERROR --salida: los paquetes son internos; nunca bajo site/", file=sys.stderr)
+        return 1
+    use_case = build_indicio_packages_use_case(args.publicado, args.salida)
+    failed = False
+    for result in use_case.execute(codes):
+        code = result.municipality_code
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        if result.outcome == "escrito" and result.written is not None:
+            print(
+                f"{code}: {result.packages} paquetes -> {args.salida / result.written.directory}/ "
+                f"({result.written.size_bytes} bytes)"
+            )
+        elif result.outcome == "sin_indicios":
+            print(f"{code}: sin indicios publicados")
+        else:
+            failed = True
+            print(f"FALLO {shown}: {result.reason}", file=sys.stderr)
+    return 1 if failed else 0
+
+
 def _armar_backoffice(args: argparse.Namespace) -> int:
     """Historia #436 (ADR 0078 §6): arma `--salida` con el Worker, sus activos y los paquetes
     de evidencia de los municipios pedidos. Interno: nunca bajo `site/` ni dentro de `infra/`.
     Sin red ni LLM; ningún workflow lo ejecuta."""
-    if not args.municipio:
-        print("Indica --municipio <INE> (repetible).", file=sys.stderr)
+    if not args.municipio and not args.municipio_indicios:
+        print(
+            "Indica --municipio <INE> o --municipio-indicios <INE> (repetibles).", file=sys.stderr
+        )
         return 1
     if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
         print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio_indicios):
+        print("--municipio-indicios: código INE de 5 dígitos esperado", file=sys.stderr)
         return 1
     if is_forbidden_output(args.salida):
         print(
@@ -4074,12 +4127,18 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
         )
         return 1
     codes = tuple(dict.fromkeys(args.municipio))
+    indicio_codes = tuple(dict.fromkeys(args.municipio_indicios))
     use_case = AssembleBackofficeDeploymentUseCase(
-        FileBackofficeDeploymentDirectory(args.paquetes, args.worker, args.salida)
+        FileBackofficeDeploymentDirectory(
+            args.paquetes, args.worker, args.salida, args.paquetes_indicios
+        )
     )
     try:
-        result = use_case.execute(codes)
-    except BackofficeDeploymentMissingPackagesError as error:
+        result = use_case.execute(codes, indicio_codes)
+    except (
+        BackofficeDeploymentMissingPackagesError,
+        BackofficeDeploymentMissingIndicioPackagesError,
+    ) as error:
         print(f"FALLO {error.municipality_code}: {error}", file=sys.stderr)
         return 1
     except BackofficeDeploymentRejectedError as error:
@@ -4089,6 +4148,8 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
         return 1
     for item in result.municipalities:
         print(f"{item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
+    for item in result.indicio_municipalities:
+        print(f"indicios {item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
     print(f"despliegue: {result.total_files} paquetes e índices -> {args.salida}/")
     return 0
 
@@ -6356,6 +6417,31 @@ def _build_parser() -> argparse.ArgumentParser:
         paquete_parser.add_argument(option, type=Path, default=Path(default), help=text)
     paquete_parser.set_defaults(func=_paquete_evidencia)
 
+    indicios_parser = subparsers.add_parser(
+        "paquete-indicios",
+        help="Reúne en local el paquete de evidencia de cada indicio publicado para el "
+        "backoffice (interno; nunca en site/; solo lee lo publicado)",
+    )
+    indicios_parser.add_argument(
+        "--municipio", action="append", default=[], help="Código INE (repetible)"
+    )
+    indicios_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    indicios_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Capas publicadas (solo lectura): discrepancias, vias_pecuarias y camino_actual",
+    )
+    indicios_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/backoffice/paquetes_indicios"),
+        help="Directorio de salida (nunca site/)",
+    )
+    indicios_parser.set_defaults(func=_paquete_indicios)
+
     dossier_parser = subparsers.add_parser(
         "dossier",
         help="Genera en local el dossier HTML de tramos a verificar aprobados a mano",
@@ -6631,7 +6717,22 @@ def _build_parser() -> argparse.ArgumentParser:
         "evidencia (historia #436, ADR 0078 §6). Interno; sin red. Solo lo despliega el fundador",
     )
     armar_parser.add_argument(
-        "--municipio", action="append", default=[], help="Código INE (obligatorio, repetible)"
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de los paquetes de candidatos (repetible)",
+    )
+    armar_parser.add_argument(
+        "--municipio-indicios",
+        action="append",
+        default=[],
+        help="Código INE de los paquetes de indicios (repetible; basta uno de los dos)",
+    )
+    armar_parser.add_argument(
+        "--paquetes-indicios",
+        type=Path,
+        default=Path("data/derived/backoffice/paquetes_indicios"),
+        help="Salida de paquete-indicios",
     )
     armar_parser.add_argument(
         "--paquetes",
