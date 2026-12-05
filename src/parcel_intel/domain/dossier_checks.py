@@ -162,9 +162,10 @@ def _forbidden_string_violation(
 
 # --- Contacto ------------------------------------------------------------------
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_PHONE_RE = re.compile(
+PHONE_RE = re.compile(
     r"(?<![\w.,])(?:(?:\+|00)34[ .-]?)?[6-9]\d{2}[ .-]?\d{3}[ .-]?\d{3}(?![\w]|[.,]\d)"
 )
+"""Forma de un teléfono español. Pública desde #568: `report_recipient` la reutiliza."""
 
 
 def _contact_violations(text: str) -> list[DossierViolation]:
@@ -172,7 +173,7 @@ def _contact_violations(text: str) -> list[DossierViolation]:
     emails = len(_EMAIL_RE.findall(text))
     if emails:
         found.append(DossierViolation(RULE_EMAIL, emails))
-    phones = len(_PHONE_RE.findall(text))
+    phones = len(PHONE_RE.findall(text))
     if phones:
         found.append(DossierViolation(RULE_PHONE, phones))
     return found
