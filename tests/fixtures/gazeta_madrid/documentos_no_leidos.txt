@@ -1,0 +1,21 @@
+Documentos identificados en el listado de Valdelaguna (28157) y Villarejo de Salvanés (28180) que NO se pudieron leer.
+Ninguno cuenta como relevante: son «sin leer» (lección de #26 y #282: un canal ilegible no equivale a «no hay»).
+
+1. Gaceta de Madrid, núm. 286, de 12/10/1912, página 89. Referencia BOE-A-1912-7453.
+   PDF: https://www.boe.es/datos/pdfs/BOE//1912/286/A00089-00089.pdf
+   Título del listado: Real orden disponiendo se continúen por Administración las obras de reparación del camino vecinal de Villarejo de Salvanés á Valdelaguna.
+   SHA-256 del PDF descargado (2026-12-05): 98fd698850c2526a8d94ba6937db38f5825fdae8c03cee63a48e67e786cce408
+   Motivo: imagen escaneada (JBIG2), sin capa de texto; WebFetch no la lee y el runner no tiene OCR.
+
+2. BOE núm. 113, de 12/05/1958, páginas 4291 a 4303. Referencia BOE-B-1958-7571.
+   PDF: https://www.boe.es/datos/pdfs/BOE//1958/113/B04291-04303.pdf
+   Título del listado: Vías pecuarias.- Ordenes de 25 de febrero, 10 y 26 de marzo y 7 y 28 de abril de 1958 por las que se aprueban las clasificaciones de las de los términos municipales que se indican.
+   SHA-256 del PDF descargado (2026-12-05): f310ed479eb94eef907d33f44343b21aaed0e748988d7c02ebfd4ab66c991755
+   Motivo: imagen escaneada (JBIG2), sin capa de texto. Pendiente de OCR en local para saber si cita Valdelaguna.
+
+3. Gaceta de Madrid, núm. 5658, de 26/01/1850, página 1 (Colmenar de Oreja). Referencia BOE-A-1850-365.
+   PDF: https://www.boe.es/datos/pdfs/BOE//1850/5658/A00001-00001.pdf
+   SHA-256 del PDF descargado (2026-12-05): 075e8599f7796b1e6d5700e3836bac8f36420fd1faca340e0f7d2aaec198aed9
+   Motivo: imagen escaneada (JBIG2), sin capa de texto.
+
+Los PDF no se guardan en el repo (binarios de varios MB; se pueden volver a descargar con las URL de arriba).

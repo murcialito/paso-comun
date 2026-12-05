@@ -1847,6 +1847,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: `fichaTramo` exige `rotulo`, `aviso`, `longitud_m` y `muy_corto` además de los km; si falta algo devuelve `null` y la ficha queda como antes (los ficheros sintéticos de #459 solo traen `{estado, via, km_inicio, km_fin}`). La explicación de la herencia («abarca {n} tramos») solo sale con n ≥ 2: con un solo tramo sería «1 tramos» y no explica nada.
   - **Aplica a**: implementación | revisor.
+## [2026-12-05] Historia #587 — Verificación de la Gazeta de Madrid (colección histórica del BOE)
+
+- **Lección**: los PDF de la Gazeta (y de las secciones BOE de 1958) son escaneos JBIG2 sin capa de texto: WebFetch no los lee y el runner no tiene `tesseract` ni `pdftoppm`. Un documento así es «canal no legible» (sin leer), nunca «relevante» ni «no hay»; si la historia exige su texto, pide OCR en local y déjalo anotado.
+  - **Aplica a**: verificación documental (fuentes históricas) | desarrollador, revisor.
+- **Lección**: el buscador de la Gazeta combina dos términos de texto completo con dos campos `DOC` (`campo[4]`, `campo[5]`) y la frase exacta del municipio entre `%22`; el recuento se muestra aunque sea grande (tope 10.000). Un municipio con nombre común (Colmenar) sin frase exacta arrastra otros municipios: usa siempre la frase.
+  - **Aplica a**: verificación documental | desarrollador.
+- **Lección**: `curl` con URL que tiene corchetes (`campo[4]`) necesita `-g` (sin globbing); y `sha256sum` solo opera dentro del directorio de trabajo: calcula los hashes de descargas dentro del repo y bórralas antes de commitear.
+  - **Aplica a**: implementación (scripts y verificaciones en Bash).
 
 ## [2026-12-05] Historia #499 — Formulario del aviso de uso «aquí se pasaba» (apagado)
 
