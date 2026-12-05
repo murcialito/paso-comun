@@ -421,6 +421,19 @@ uv run python -m parcel_intel.cli.main revision-candidatos --ambito
 # Sin --municipio ni --ambito sale con 1. No publica nada (es la hermana de #245).
 uv run python -m parcel_intel.cli.main revision-franja --municipio 28043 [--municipio ...] [--ambito] [--curated curated/franjas] [--revisoras curated/candidatos/revisoras.json] [--capas data/derived] [--estrechamiento data/derived/estrechamiento/interno] [--ocupacion data/derived/ocupacion/interno]
 
+# Revisión humana de los indicios publicados (historia #565, ADR de #513): lista, por municipio y en el ORDEN del fichero publicado `site/datos/discrepancias/<ine>.geojson` (`--publicado`;
+# formato `indicios_por_tramo@1`, de #563), el estado de cada tramo (`propuesto`, `aprobado`, `rechazado`, `caducado`, `en_disputa`), `revision=simple|doble|desempate|-`, la huella actual
+# (`indicio_fingerprint`, `huella_indicio@1`: la que se copia en `huella_sha256` al aprobar) y el rótulo del tramo (o `sin eje: <motivo>`); debajo, una línea por revisión (alias, decisión,
+# instante; nunca la nota); después las huérfanas y el resumen. Lee las revisiones humanas de curated/indicios/<ine>/revisiones/<alias>.json (entrada humana bajo la guardia de curated/**;
+# ningún agente aprueba ni rechaza; formato cerrado {"municipio", "revisiones": [{tramo, indicio, review aprobado|rechazado, reviewed_by = nombre del fichero, reviewed_at con zona,
+# huella_sha256 (obligatoria al aprobar), review_note (obligatoria al rechazar)}]}, una entrada por `tramo`; un fichero por revisora, sin distinguir mayúsculas) y el régimen de
+# curated/candidatos/revisoras.json (lo ÚNICO que lee de candidatos; la tabla de resolución es `resolve_reviews`, la misma que candidatos y franjas). Una aprobación con otra huella sale
+# `caducado` y el comando sale con 1; una revisión de un `tramo` que ya no está es huérfana (sale con 1) con motivo cerrado: `id_anterior` (su `tramo` figura en `ids_anteriores` de un tramo
+# actual, que se nombra), `tramo_sustituido` (su `indicio` sigue publicado: lista los tramos actuales) o `indicio_retirado`; nunca se traslada a otro tramo. `en_disputa` no hace salir con 1.
+# Un `indicio` que no es el del tramo publicado falla el municipio. Sin fichero publicado: «sin indicios publicados» (no es fallo; con revisiones, todas huérfanas); en formato anterior:
+# `FALLO <ine>: …; vuelve a publicar con publicar-discrepancias`. Un fichero no válido falla el municipio sin repetir valores. Sin --municipio ni --ambito sale con 1. No escribe nada, sin red ni LLM.
+uv run python -m parcel_intel.cli.main revision-indicios --municipio 28043 [--municipio ...] [--ambito] [--curated curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos]
+
 # Publicar los indicios de franja aprobados (historia #538, ADR 0104): capa `franjas` en site/datos/franjas/<ine>.geojson (EPSG:4326) con su .procedencia.json
 # y el índice. Una feature por PIEZA de vía pecuaria con alguna señal publicable `aprobada` y vigente (#534); geometría = la pieza de la IDEM, la misma de
 # `vias_pecuarias` (misma serialización); id público = 16 hex de sha256(`franja_publica@1|<ine>|<pieza>`). Propiedades cerradas: via (vp-<CD_VP>), nombre, tipo,
@@ -563,6 +576,11 @@ uv run python -m parcel_intel.cli.main dossier --tramo <candidate_id> [--tramo .
 # sus valores por defecto: --curated curated/historico, --cache data/raw/ign_planimetrias, --sin-red (solo desde la caché).
 # Tipos de documento (historia #221, ADR 0066): `planimetria`, `mtn50` y `minuta_mtn50` (catastrones, 1:25.000). El `unit_id` de una minuta lleva
 # prefijo `c` (`c0606-w1`; el MTN50 de la misma hoja es `0606-w1`), escala 25000 y, si es render del WMS, `LAYERS=catastrones`.
+# Documentos paginados sin WMS (historia #536, ADR 0110): `plano_real_sitio` (Loup 1810, escala indeterminada: `scale_denominator` null) y `topografia_grabada`
+# (Aguirre 1775, 4100). `unit_id` = `<document_id>-h<n>` con `document_id` = `<slug>-p<NN>` (página del PDF: `loup1810-p03-h1`, `aguirre1775-p07-h1`); imagen `pagina_pdf`
+# (página del PDF extraída en local, #537; nunca se descarga ni se publica); `image_url`, procedencia, año y escala fijos en `PAGED_DOCUMENTS`. Umbral absoluto
+# (RMSE LOO ≤ 20 m, residuo ≤ 45 m; no validado) en vez del de papel. Un trazado de `topografia_grabada` no admite `label` (nombres de personas de 1775): la unidad entera se rechaza.
+# Sin fila de convergencia ni par «vía pecuaria → documento» (cobertura parcial). Migración 0008.
 # `ajuste` no usa la base: imprime candidatos, retenidos, cuadrantes, RMSE, residuo máximo, RMSE LOO, umbrales, veredicto y una línea por punto
 # (puntos_sha256 es lo que se copia en control_points_sha256 al aprobar); sale con 1 si el veredicto es negativo.
 # `cargar` (requiere PostGIS) hace lo mismo y, si todo es válido, sincroniza en una transacción solo los trazados aprobados (insertados,
@@ -576,6 +594,15 @@ uv run python -m parcel_intel.cli.main historico cargar 280075-w1 --curated test
 # <curated>/<unit_id>/evidencia/. Los aprobados y rechazados no se tocan. Sin base de datos. Sale con 1, sin escribir, si la unidad no es
 # aceptable o tiene aprobaciones caducadas. La imagen de trabajo sale de --cache y PNOA de --cache-pnoa; --sin-red: solo desde las cachés.
 uv run python -m parcel_intel.cli.main historico evidencia <unit_id> [--curated curated/historico] [--cache data/raw/ign_planimetrias] [--cache-pnoa data/raw/pnoa_ma] [--sin-red]
+
+# Imagen de trabajo de una página de PDF (historia #537, ADR 0110, patrón de #307): coloca en la caché `data/raw/ign_planimetrias/` la imagen de la página N (base 1) del PDF de Loup
+# (`--documento loup`, 11 páginas) o de Aguirre (`aguirre`, 16) como `<slug>-p<NN>-h<hoja>.jpg` (flujo JPEG tal cual, sin recodificar) y su `.provenance.json` (claves exactas del ADR 0110 §3:
+# fuente, url, fecha_descarga —la del PDF—, licencia, atribucion, sha256, formato, ancho_px, alto_px, pdf_sha256, pagina; fuente, url, licencia y atribución salen de `PAGED_DOCUMENTS`,
+# no del PDF). Sin red ni LLM. Lee `<pdf>.procedencia.json` (sha256 y fecha_descarga) y exige que el sha256 del PDF coincida. Solo admite una página con exactamente una imagen `DCTDecode`
+# (sin `/Decode`, cifrado, filtros encadenados, XObject de formulario ni `/ObjStm`); si no, falla con motivo y sin escribir. Cuerpo antes que sidecar; misma imagen = «ya estaba», otra = falla
+# sin sobrescribir. Imprime solo unidad, página, sha256 del PDF y de la imagen y píxeles (nunca texto del PDF ni rutas); nada va a `site/` ni `curated/`. `--hoja` (por defecto 1) es la `h<n>` de la
+# unidad. `IgnHistoricImageAdapter` lee después esa imagen de la caché para `historico ajuste|evidencia|cargar`. La pasada real sobre los PDF es local (CA8, `pendiente-local`).
+uv run python -m parcel_intel.cli.main historico imagen-pdf --pdf <ruta.pdf> --pagina N --documento <loup|aguirre> [--hoja 1] [--cache data/raw/ign_planimetrias]
 
 # Hojas de renovación del Catastro de rústica, solo uso interno (historia #307, ADR 0074): `extraer` saca del PDF de una hoja (2.ª o 3.ª renovación) el flujo JPEG
 # tal cual, sin recodificar, a <salida>/<ine>/trabajo/<imagen_sha256>.jpg (escritura atómica; una segunda ejecución da los mismos bytes y la misma salida) e imprime
@@ -704,6 +731,12 @@ uv run pytest tests/infra/test_avisos_worker.py
 # Mismo interruptor `AVISOS_ABIERTOS` (apagado): encenderlo exige además `AVISOS_USO_TEXTOS_VALIDACION` (fecha, comentario y sha256 de `CONFIG.avisos.uso.textos`), que da el fundador.
 # Enlace «Contar que aquí se pasaba» solo en la ficha de un tramo avisable (no en el modo recorrer). No se publica ni se lee nada de lo enviado.
 uv run pytest tests/acceptance/test_historia_499.py -m "acceptance or integration"
+# Formulario resistente a un receptor inalcanzable (historia #541, ADR 0109 y 0111): el fallo se clasifica (`interpretarEnvio` de site/avisos.js: red, reintentable,
+# definitivo; texto `noDisponibleRed` sin conexión) y, si reenviar puede servir, se ofrece «Guardar en este dispositivo». El borrador vive SOLO en el dispositivo (IndexedDB
+# `paso-comun-borradores`, único acceso `globalThis.indexedDB` en app.js) con las claves exactas de la política (sin correo, token ni código); la lógica (forma, caducidad de
+# 7 días, tope de 5, barrido al abrir el visor) está en site/borradores-avisos.js, puro, con almacén y reloj inyectados, y sin `fetch`: solo se envía al pulsar «Enviar» en la
+# lista `#borradores`. Comprobación previa: GET `no-cors` al receptor al abrir el formulario o la lista. Solo `aviso@1` (el aviso de uso no tiene borrador). Interruptor apagado.
+uv run pytest tests/acceptance/test_historia_541.py
 
 # Moderación local de avisos (historia #428, hija C de #370; ADR 0058 y 0099; guía en docs/moderacion-avisos.md): `avisos listar|revisar|tapar|aprobar|rechazar` sobre el bucket
 # privado de R2 (por la API S3, firma propia) y el espacio local data/avisos/ (fuera de git). Ningún agente, workflow ni sesión de Claude Code (tampoco en local) lanza los comandos

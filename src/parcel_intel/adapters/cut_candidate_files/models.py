@@ -53,6 +53,8 @@ class SubjectModel(_Model):
         "planimetria_historica",
         "mtn50_historico",
         "minuta_mtn50_historica",
+        "plano_real_sitio_historico",  # ADR 0110
+        "topografia_grabada_historica",  # ADR 0110
     ]
     procedencia: ProvenanceModel
     fecha_dato: date | None

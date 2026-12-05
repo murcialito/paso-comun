@@ -7,6 +7,7 @@ import time
 from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
+from typing import get_args
 
 import pytest
 
@@ -142,20 +143,9 @@ def test_ca1_compara_cada_par_de_fuentes_y_devuelve_discrepancias_de_14() -> Non
         ("AUSENTE_EN_FUENTE", "via_pecuaria_oficial", "catastro_vt"),
         ("AUSENTE_EN_FUENTE", "via_pecuaria_oficial", "ign_red_transporte"),
     }
-    # Pide las seis fuentes (la minuta desde #221), en orden canónico, del municipio pedido.
-    assert port.requests == [
-        (source, MUNICIPALITY)
-        for source in sorted(
-            [
-                "via_pecuaria_oficial",
-                "catastro_vt",
-                "ign_red_transporte",
-                "planimetria_historica",
-                "mtn50_historico",
-                "minuta_mtn50_historica",
-            ]
-        )
-    ]
+    # Pide todas las fuentes (la minuta desde #221, Loup y Aguirre desde #536), en orden
+    # canónico, del municipio pedido. Derivadas del vocabulario (lección de #221).
+    assert port.requests == [(source, MUNICIPALITY) for source in sorted(get_args(SourceKind))]
 
 
 def test_ca2_ausente_en_fuente_referencia_trazado_y_capa() -> None:
