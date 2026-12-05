@@ -149,6 +149,7 @@ vista.conectar({
       vista.avisar(location.href);
     }
   },
+  alElegirTramo: (id) => controlador.elegirTramo(id),
   alAvisar: () => avisos?.abrir(),
   alDescargarGpx: () => controlador.descargarGpx(),
   alDescargarGpxVia: () => controlador.descargarGpxVia(),
