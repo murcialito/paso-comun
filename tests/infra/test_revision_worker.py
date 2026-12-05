@@ -253,7 +253,8 @@ def test_paginas_sin_script_en_linea_estilos_ni_urls_externas() -> None:
 
 def test_runbook_tiene_las_secciones_del_diseno() -> None:
     secciones = runbook_sections()
-    assert sorted(secciones) == list(range(1, 12))  # §11: despliegue con datos (#436)
+    # §11: despliegue con datos (#436); §12: posible bloqueo de IPs en partidos (#533, ADR 0109)
+    assert sorted(secciones) == list(range(1, 13))
     titulos = {n: s.splitlines()[0].lower() for n, s in secciones.items()}
     esperados = {
         1: "quién",

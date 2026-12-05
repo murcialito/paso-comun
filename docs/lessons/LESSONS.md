@@ -1938,3 +1938,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (historias de contenido de divulgación).
 - **Lección**: una marca de validación enlaza al comentario del fundador que aprueba el borrador **tal cual**; la página es ese borrador sin retoques. Las anotaciones internas del borrador («[literal]», «[texto nuevo]», números de issue como «(#490)») no son texto público y se quitan al copiar; se dice en la PR.
   - **Aplica a**: implementación (historias de contenido con texto aprobado).
+
+## [2026-12-05] Historia #533 — Bloqueos de IPs de Cloudflare durante los partidos
+
+- **Lección**: un fallo de red externo e intermitente no se arregla moviendo la infraestructura dentro del mismo proveedor (otro dominio sigue en direcciones compartidas que no se eligen): se diseña para que el usuario no pierda trabajo y sepa qué pasa, y se documenta en el runbook cómo comprobarlo y qué hacer.
+  - **Aplica a**: arquitecto | implementación (receptor de avisos, backoffice y cualquier pieza en Cloudflare).
+- **Lección**: una lista de un monitor de terceros se cita como observación suya, con fecha, desde dónde se leyó y si se leyó entera o en parte; nunca como prueba de un hecho. La tabla de comprobaciones separa «hecha», «en parte» y «no».
+  - **Aplica a**: arquitecto | refinador | implementación.
+- **Lección**: el número de sección que un diseño propone para un runbook puede estar ya ocupado (el §10 de `runbook-avisos.md` lo estaba); se mira el fichero antes de escribir y se dice en la PR y en el ADR, y los tests buscan el título, no el número.
+  - **Aplica a**: arquitecto | implementación.
