@@ -330,6 +330,60 @@ Lectura del 2026-11-28, `curated/normativa/catalogo.json` versión 2, cuatro cit
 - **Art. 4 de la Ley 3/1995 (historia #290, ADR 0085)**: cita nueva `ley-3-1995-art-04` («Artículo 4. Tipos de vías pecuarias»), leída el 2026-11-29; el catálogo pasa a la versión 3 con cinco citas, todas de `via_pecuaria_oficial`. Seis párrafos unidos con `\n` (1, a, b, c, 2, 3), sin el título. Canales leídos: API de legislación consolidada (`https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1995-7241/texto/bloque/a4`: una sola versión, publicada el 24-03-1995 y vigente desde el 25-03-1995), `xml.php?id=BOE-A-1995-7241` (mismo texto carácter a carácter; tras el artículo vienen `titulo_num` «TÍTULO I» y `capitulo_num`, no otro artículo) y `act.php?id=BOE-A-1995-7241` («Última actualización, publicada el 23/12/2009», igual que las otras citas de la ley). El cotejo de integración de #188 (`test_ca3_texto_coincide_con_el_xml_del_boe`) pasó en verde en la sesión de #290 con las cinco citas. La ficha de inventario cita solo la línea del tipo (a, b o c); las coladas y los anejos (apartado 3) salen «sin dato» si no hay orden.
 - **Publicación en `vias.json` (historia #522, ADR 0100)**: la cita `ley-3-1995-art-04` se publica también en `site/datos/vias.json`: en cada vía, solo `norma`, `articulo` y `url` dentro de `divulgacion_tipo`; en `vias.json.procedencia.json`, la cita completa (`citation_payload`, con el texto literal, `texto_sha256`, fecha de consulta, última actualización y licencia). Misma licencia y atribución que arriba; no hay decisión de licencia nueva. Los textos por tipo (aprobados por el fundador el 2026-12-02 en #522) dicen la cifra del art. 4 (75, 37,5 y 20 m) y que es el máximo del tipo, no la anchura de la vía. **Varas castellanas: no se publican** (opción A del fundador). Canales consultados por el arquitecto (2026-12-02) que no se pudieron leer, por ser PDF escaneados sin capa de texto: BOE de 11-02-1945 (https://boe.es/gazeta/dias/1945/02/11/pdfs/BOE-1945-42.pdf, posible publicación del Reglamento de 23-12-1944), orden de Chinchón de 1974 (https://www.boe.es/boe/dias/1974/07/25/pdfs/A15414-15415.pdf) y resolución de 1976 (https://www.boe.es/boe/dias/1976/05/17/pdfs/A09484-09484.pdf). Un buscador atribuye a esta última «25 varas, equivalente a 20,89 metros», pero no se ha leído en el documento: no se usa (lección 0021). No haberlos podido leer no significa que no lo digan. Las varas irán a la página de divulgación (#520) cuando haya una cita primaria transcrita.
 
+### Gazeta de Madrid (colección histórica del BOE) — historia #587 — `asumido`
+
+Consulta del 2026-12-05. Propósito: decidir si la colección 1661-1959 entra en el piloto y como qué. **Decisión propuesta: solo cita documental** (ninguna señal interna, ningún adapter ni capa por ahora). Ninguno de los documentos listados se ha leído: por tanto ninguno cuenta como relevante verificado (ver «Resultados relevantes»).
+
+**Canales consultados**
+
+| Canal | Resultado |
+| --- | --- |
+| Buscador `gazeta.php`, texto completo (`DOC`), frase exacta | leído; devuelve recuento (`Resultados 1 a 50 de N`) y listado con título, número de Gaceta, fecha, departamento y referencia PDF |
+| Buscador, título (`TITULOS`) | leído; control: «Colmenar de Oreja» por título, 74 documentos |
+| Ayuda del buscador y página «Sobre la colección» | leídas; no mencionan licencia, condiciones de reutilización, cita obligatoria ni captcha |
+| PDF de los documentos (`/datos/pdfs/BOE/…`) | **canal no legible**: los tres PDF que se intentaron son escaneos JBIG2 sin capa de texto; ni WebFetch ni el runner (sin `tesseract` ni `pdftoppm`) extraen texto. No equivale a «no hay» |
+| Captcha, sesión o persona delante | ningún paso lo exigió. Nada que pasar a #531 por esta vía; el bloqueo es técnico (OCR), no de acceso |
+
+**Patrones observados**
+
+- Buscador: `https://www.boe.es/buscar/gazeta.php?lang=es&campo[n]=<CAMPO>&dato[n]=<valor>&operador[n]=and&accion=Buscar&page_hits=50` (GET, mismo esquema `campo[]`/`dato[]` que el BOE moderno). Campos con clave: `TITULOS`, `DOC` (texto completo), `REF`, `RNG.DESCRIPCION` (rango), `DEM.DESCRIPCION` (departamento), `FPU`/`FAP` (fechas de publicación y de disposición), `NBO` (número `n/aaaa`), `GAZ.ID` (cabecera). Para combinar dos términos en texto completo se usan dos campos `DOC` (`campo[4]` y `campo[5]`). La frase exacta va entre `%22`.
+- Documento: solo PDF observado, `https://www.boe.es/datos/pdfs/BOE//<año>/<número>/<A|B><páginas>.pdf`, con identificador `BOE-A-<año>-<n>` o `BOE-B-<año>-<n>`. No se observó una página HTML por documento.
+- Límite: la ayuda y el buscador indican que se muestran como máximo 10.000 resultados; nuestras consultas quedan por debajo.
+
+**Texto completo: aproximado.** La ayuda dice que los textos se extraen automáticamente y que los resultados son aproximados; por eso un recuento o un cero no prueban presencia ni ausencia (cero en el buscador es «sin resultados en el buscador», no «no hay»).
+
+**Cobertura temporal.** La colección va de 1661 a 1959 (texto completo solo de 1836 a 1959). Las órdenes de clasificación de Villaconejos (1972), Chinchón (1974) y Villarejo de Salvanés (1969 y 1974), halladas en #282 en el BOE moderno, quedan fuera de su rango. Sí incluye la sección BOE de 1936 a 1959 (p. ej. BOE núm. 113, 12-05-1958).
+
+**Condiciones de reutilización (CA1).** Ni la página de ayuda ni la de «Sobre la colección» citan una licencia propia. Se aplica el aviso legal general del BOE leído en #187 (licencia tipo de la Agencia de 27-06-2024; cita «Fuente de los datos: Agencia Estatal Boletín Oficial del Estado»). No se ha encontrado en lo leído ninguna condición adicional de la colección, pero tampoco un texto de licencia específico: por eso el estado es `asumido`.
+
+**Tabla de recuentos (CA2): 7 municipios × 4 términos, consulta del 2026-12-05.** Cada celda es el número de documentos que contienen la frase del municipio (entre comillas) y el término en texto completo. «camino», «cañada», «vereda» y «deslinde» van como palabra sola.
+
+| INE | Municipio | camino | cañada | vereda | deslinde |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 28043 | Colmenar de Oreja | 307 | 159 | 39 | 10 |
+| 28013 | Aranjuez | 1.551 | 404 | 99 | 69 |
+| 28019 | Belmonte de Tajo | 45 | 35 | 2 | 0 (sin resultados) |
+| 28052 | Chinchón | 1.154 | 447 | 159 | 48 |
+| 28157 | Valdelaguna | 119 | 90 | 20 | 4 |
+| 28170 | Villaconejos | 16 | 16 | 3 | 0 (sin resultados) |
+| 28180 | Villarejo de Salvanés | 138 | 83 | 22 | 4 |
+
+**Resultados relevantes (CA2).** Se examinaron los títulos del listado (primera página, 50 resultados por celda) buscando los que traten de un camino, cañada, vereda o deslinde del municipio. Ningún documento de la lista se ha leído; por tanto ninguno cuenta como relevante verificado. Los candidatos, con su identificador y fecha según el listado, figuran como `sin leer`:
+
+- **28043 Colmenar de Oreja, camino:** BOE-A-1850-365, Gaceta núm. 5658, 26/01/1850, p. 1 («Camino vecinal de primer orden del puente colgado de Arganda á Colmenar de Oreja», estado de obras de 1849). Sin leer.
+- **28157 Valdelaguna, camino:** BOE-A-1912-7453, Gaceta núm. 286, 12/10/1912, p. 89 («Real orden… continúen… las obras de reparación del camino vecinal de Villarejo de Salvanés á Valdelaguna»). Sin leer.
+- **28157 Valdelaguna, cañada, vereda y deslinde:** BOE-B-1958-7571, BOE núm. 113, 12/05/1958, pp. 4291–4303 («Vías pecuarias.- Órdenes de 25 de febrero… 1958 por las que se aprueban las clasificaciones de las de los términos municipales que se indican»). Sin leer: no se sabe si cita Valdelaguna.
+- **28180 Villarejo de Salvanés, camino:** BOE-A-1912-7453 (el mismo que Valdelaguna). Sin leer.
+- **28052 Chinchón, camino:** aparece BOE-A-1850-365 en el listado, pero su título no nombra Chinchón. Sin leer ni verificado para el municipio.
+
+No cuentan como relevantes por el título: el «camino de hierro de Madrid á Aranjuez» (28013; ferrocarril, no vía pública), «Cañada del Hoyo» (28013, otra provincia), la orden de Borox (28013, otro término), la de Fuencemillán (28157, otro término) ni los «planes de caminos vecinales» genéricos de Villaconejos y Villarejo (el título no nombra el municipio).
+
+**Documentos leídos.** Ninguno. CA3 pide la cabecera de un documento leído: no hay ninguna disponible. Las fixtures grabadas son el extracto de la búsqueda con resultados (`busqueda_colmenar_camino_extracto.txt`), la respuesta sin resultados (`busqueda_belmonte_deslinde_sin_resultados.txt`) y la lista de documentos sin leer con las huellas de sus PDF (`documentos_no_leidos.txt`), cada una con su `.procedencia.json`, en `tests/fixtures/gazeta_madrid/`.
+
+**Pendiente, en local.** OCR de los tres PDF (1850, 1912 y 1958) para saber si citan los municipios y qué dicen. Hasta entonces, la Gazeta no sostiene ninguna afirmación sobre los caminos del piloto.
+
+**Conclusión.** La colección sirve como cita documental de un documento concreto una vez leído (a mano o con OCR). No es automatizable con lo verificado: el texto completo es aproximado y el PDF no se puede leer sin OCR. Una historia futura decidiría si el OCR local justifica una señal interna (con ADR si entra un proveedor nuevo).
+
 ---
 
 ## BOCM

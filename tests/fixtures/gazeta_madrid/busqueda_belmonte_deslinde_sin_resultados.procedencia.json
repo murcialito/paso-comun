@@ -1,0 +1,8 @@
+{
+  "fuente": "BOE, colección histórica de la Gazeta de Madrid (buscador gazeta.php)",
+  "url": "https://www.boe.es/buscar/gazeta.php?lang=es&campo[4]=DOC&dato[4]=%22Belmonte+de+Tajo%22&operador[4]=and&campo[5]=DOC&dato[5]=deslinde&accion=Buscar&page_hits=50",
+  "fecha_descarga": "2026-12-05",
+  "licencia": "Fuente de los datos: Agencia Estatal Boletín Oficial del Estado (condiciones del aviso legal del BOE, licencia tipo de 27-06-2024; ver REGISTRY.md, sección BOE, historia #187). La colección no añade condiciones propias en sus páginas de ayuda.",
+  "sha256_respuesta_cruda": "d93079ab3b64df9a9c9530eab9e3ea7db55807b3c5aa401085632f55af43b97c",
+  "reduccion": "Se conserva solo el mensaje de ausencia de resultados."
+}
