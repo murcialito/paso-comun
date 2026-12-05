@@ -687,6 +687,20 @@ uv run python -m parcel_intel.cli.main avisos tapar ABCD-EFGH-JKMN
 uv run python -m parcel_intel.cli.main avisos aprobar ABCD-EFGH-JKMN --moderador <usuario>
 uv run python -m parcel_intel.cli.main avisos rechazar ABCD-EFGH-JKMN --moderador <usuario> --motivo caras_o_matriculas
 
+# Caducidad y borrado a petición de los avisos (historia #373, ADR 0058): `avisos caducidad|borrar|verificar`, mismas reglas que la moderación (se niegan con `CI`, `GITHUB_ACTIONS` o
+# `CLAUDECODE` definidas, exigen las variables de R2, no piden `PASO_COMUN_AVISOS_URL_PUBLICA`; ningún agente los lanza). Caso de uso `ExpireNoticesUseCase` (application/expire_notices.py) sobre el port
+# `NoticeStore` y los plazos de `domain/notice.py`; la fecha de hoy solo la conoce `cli/`. Ninguna salida lleva fotos, correo, punto ni claves de objeto.
+# `caducidad`: sin `--aplicar` solo lista (`<código>: <objeto> — <motivo>`: foto sin moderar a los 3 meses, foto rechazada a los 7 días, punto de un aviso decidido, contacto a los 30 días
+# de la decisión o 120 de la recepción, foto original de un aviso aprobado, y la retirada de un aviso aprobado cuyo tramo ya no figura en --sitio) y no toca nada. Con `--aplicar` borra
+# exactamente eso; un fallo de un objeto no detiene los demás, nombra el código y sale con 1 (repetir lo completa). Se conserva solo `decisiones/<código>.json`; la retirada por tramo
+# no publicado borra la copia publicada y escribe `retiradas/<código>.json` (`retirada-aviso@1`: código, fecha y motivo; sin datos personales) al final y solo si todo se borró.
+# `borrar <código>`: borra fotos, punto, contacto y la copia publicada, deja el aviso `retirado` (un rechazado no cambia de estado) e informa de que la copia sale del sitio en la
+# siguiente publicación (hay que retirar su registro de curated/avisos/<ine>/ en una PR). Un código desconocido sale con 1 sin más detalle.
+# `verificar`: sale con 1 si algo supera su plazo máximo (incluida la foto publicada de un aviso retirado); una retirada por tramo aún pendiente solo se informa.
+uv run python -m parcel_intel.cli.main avisos caducidad [--aplicar] [--sitio site/datos]
+uv run python -m parcel_intel.cli.main avisos borrar ABCD-EFGH-JKMN
+uv run python -m parcel_intel.cli.main avisos verificar
+
 # Medición de visitas del visor (historia #480, ADR 0095): GoatCounter sin script de terceros. site/medicion.js (puro) decide qué se cuenta (visita `p=/`
 # y eventos municipio-<ine>, ficha-<id>, via-<CD_VP>) y app.js hace un GET sin cookies. APAGADA (`MEDICION_ACTIVA = false`); encender es una PR del
 # fundador con endpoint, dominio y la marca `MEDICION_TEXTOS_VALIDACION` (CA8 lo exige) según docs/runbook-medicion.md. No mide fuera de pasocomun.org,
