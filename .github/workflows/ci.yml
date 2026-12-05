@@ -53,20 +53,24 @@ jobs:
       - name: Capas hexagonales
         run: uv run lint-imports
 
-      - name: Tests unitarios
+      # Con el addopts de pyproject (-m 'not integration') este paso ya pasa también los tests de
+      # aceptación que no necesitan base de datos.
+      - name: Tests unitarios y de aceptación sin base
         run: uv run pytest
 
       - name: Migraciones de PostGIS
         run: uv run python -m parcel_intel.adapters.postgis.migrate up
 
-      - name: Tests de aceptación
+      - name: Tests de aceptación con PostGIS
         run: |
           set +e
+          # Solo los de aceptación marcados integration: el resto ya ha corrido en el paso anterior, y
+          # repetirlos doblaba la duración del CI (~10 min de 21).
           # fuera_de_ci: servicios que rechazan los runners de GitHub (Catastro); se pasan en local.
           # red: servicios públicos en vivo; van en el job red-externa, que no bloquea el merge.
-          uv run pytest -m "acceptance and not fuera_de_ci and not red"
+          uv run pytest -m "acceptance and integration and not fuera_de_ci and not red"
           code=$?
-          # 5 = ningún test recogido (todavía no hay tests de aceptación): no es un fallo.
+          # 5 = ningún test recogido: no es un fallo.
           if [ "$code" -eq 5 ]; then exit 0; fi
           exit "$code"
 
