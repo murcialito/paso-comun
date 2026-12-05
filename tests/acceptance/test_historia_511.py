@@ -341,7 +341,16 @@ def test_ca6_wfs_real_devuelve_parcelas_del_termino(ine: str, tmp_path: Path) ->
     prefixes = [p.cadastral_reference[:5] for p in parcels]
     assert entry.cadastre_code in prefixes
     inner = outline.buffer(-100.0)
-    inside = [p for p in parcels if inner.contains(Polygon(p.geometry.rings[0]))]
+    # Solo las referencias rústicas llevan el código de municipio delante: las urbanas empiezan por
+    # la manzana (p. ej. 12310…), así que una tesela que cae en el casco las traería sin prefijo
+    # (pasada local del 2026-12-05 en 28019 y 28180).
+    inside = [
+        p
+        for p in parcels
+        if inner.contains(Polygon(p.geometry.rings[0]))
+        and parse_rural_reference(p.cadastral_reference) is not None
+    ]
+    assert inside
     assert all(p.cadastral_reference.startswith(entry.cadastre_code) for p in inside)
     rural = [
         ref

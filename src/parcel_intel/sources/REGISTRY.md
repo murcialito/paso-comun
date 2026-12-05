@@ -799,13 +799,14 @@ Catastro numera los municipios a su manera y no siempre coincide con el INE. La 
 - **Resultado:** los seis códigos coinciden con el INE. Ninguno queda `desconocido`. El nombre de Catastro se copia tal cual del título, en mayúsculas y sin tildes, y es el que `catastro-caminos` pasa por defecto a `Consulta_DNPPP`. Si DNPPP no lo reconoce, `--municipio` lo sustituye.
 - **Canales consultados:** el feed ATOM de `www.catastro.hacienda.gob.es`, que se lee desde Actions. No descargué los ZIP del feed porque esta historia no los usa.
 - **Canales no legibles desde Actions:** `ovc.catastro.meh.es` (WFS, `Consulta_DNPPP`, `ConsultaMunicipioCodigos`) rechaza a los runners (lecciones de #37 y #209). No lo consulté. Es lo que cubre la comprobación local.
-- **Comprobación local (CA6)** (`PASO_COMUN_CATASTRO_REAL=1 uv run pytest -m "integration and fuera_de_ci" tests/acceptance/test_historia_511.py`): por municipio, una tesela de 900 m centrada en el `representative_point` del límite del IGN. Debe traer al menos una parcela con el prefijo de la tabla, y todas las parcelas enteramente dentro del límite reducido 100 m tienen que llevar ese prefijo. Si sale una parcela rústica del término, `Consulta_DNPPP` con `MADRID` y el nombre de Catastro debe reconocerla. El fundador anota aquí la fecha y el resultado, y pasa a `verificado` en una PR suya los que salgan bien:
-  - Aranjuez: pendiente.
-  - Belmonte de Tajo: pendiente.
-  - Chinchón: pendiente.
-  - Valdelaguna: pendiente.
-  - Villaconejos: pendiente.
-  - Villarejo de Salvanés: pendiente.
+- **Comprobación local (CA6)** (`PASO_COMUN_CATASTRO_REAL=1 uv run pytest -m "integration and fuera_de_ci" tests/acceptance/test_historia_511.py`): por municipio, una tesela de 900 m centrada en el `representative_point` del límite del IGN. Debe traer al menos una parcela con el prefijo de la tabla, y todas las parcelas **rústicas** enteramente dentro del límite reducido 100 m tienen que llevar ese prefijo (las urbanas no llevan el código de municipio: empiezan por la manzana). Si sale una parcela rústica del término, `Consulta_DNPPP` con `MADRID` y el nombre de Catastro debe reconocerla. El fundador anota aquí la fecha y el resultado, y pasa a `verificado` en una PR suya los que salgan bien:
+  - Aranjuez: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Belmonte de Tajo: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Chinchón: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Valdelaguna: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Villaconejos: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Villarejo de Salvanés: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Nota de la pasada: en Belmonte de Tajo y Villarejo de Salvanés la tesela cae en el casco y trae parcelas urbanas sin prefijo de municipio; la comprobación se limitó a las rústicas (`parse_rural_reference`), que llevan todas el código de la tabla.
 
 ### PNOA — vuelos reales sobre el ámbito — `confirmado`
 
