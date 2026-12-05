@@ -124,6 +124,17 @@ Solo trazados derivados, cuando haya una unidad aceptada; las imágenes de los p
 - Aviso obligatorio: zona de servidumbre aproximada de las márgenes de los cauces; no es
   deslinde ni afirma nada sobre ninguna finca.
 
+### IGN/CNIG — Nomenclátor Geográfico Básico (NGBE)
+
+- Qué se publica: fuentes, manantiales, pozos y puentes con nombre del NGBE a 200 m o menos
+  de una vía pecuaria o de un camino actual publicados (historias #631 y #632). Solo se
+  publican el subtipo y la fecha del dato; nunca el nombre del lugar. Es una obra derivada.
+- Licencia: CC BY 4.0, la del IGN (condiciones de uso de los productos del IGN/CNIG).
+- URL de licencia: https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf
+- Atribución: `Obra derivada de NGBE Continua CC-BY 4.0 ign.es`
+- Aviso obligatorio: topónimos del Nomenclátor Geográfico Básico; no prueban que el lugar
+  exista hoy ni que sea accesible.
+
 ### Comunidad de Madrid — Vías pecuarias (IDEM)
 
 - Licencia: CC BY 4.0 Comunidad de Madrid, declarada por el servicio WMS del espacio de

@@ -44,6 +44,7 @@ def test_capas_del_indice_son_las_de_trazados_mas_los_indicios() -> None:
         "discrepancias",
         "candidatos",
         "franjas",
+        "nomenclator_ngbe",  # #632: capa de puntos de PUBLISHED_POINT_LAYERS
     }
     assert set(INDEXED_LAYER_IDS) == set(get_args(IndexedLayerId))
     assert list(INDEXED_LAYER_IDS) == sorted(INDEXED_LAYER_IDS)
@@ -76,6 +77,7 @@ def test_catalogo_de_superficies_y_union_publicable() -> None:
         "camino_actual",
         "montes_utilidad_publica",
         "servidumbre_cauces",
+        "nomenclator_ngbe",
     )
     assert spec.method is None and spec.card is None  # montes no cambia (#251 CA12)
     assert is_area_layer("montes_utilidad_publica")
