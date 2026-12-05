@@ -778,6 +778,36 @@ Comando `catastro-caminos` para Colmenar de Oreja (`28043`), con el bbox del té
   - El recuento de la pasada final con CA13 es 988; el «980» de un comentario anterior era el de la primera pasada (sin CA13).
 - Geometría en teselas contiguas: **idéntica**. Comprobado en local el 2026-11-27: con dos bboxes solapados de 600 m en el casco, cada parcela que cruza el borde del primero llega con la misma geometría en los dos. El WFS no recorta al bbox, así que la deduplicación por referencia de CA3 es válida.
 
+### Códigos de Catastro del ámbito (#511)
+
+Catastro numera los municipios a su manera y no siempre coincide con el INE. La tabla vive en `CADASTRE_MUNICIPALITIES` (`src/parcel_intel/domain/cadastre_codes.py`; enmiendas de los ADR 0028 y 0048 §7). Solo un municipio `verificado` publica candidatos. Los que están `pendiente-local` se pueden ejecutar con `catastro-caminos`, que avisa en stderr.
+
+**Fuente de los seis códigos sin verificar:** el feed ATOM INSPIRE de parcelas catastrales de la Gerencia de Madrid, `https://www.catastro.hacienda.gob.es/INSPIRE/CadastralParcels/28/ES.SDGC.CP.atom_28.xml`. Lo descargué y leí el 2026-12-03 desde GitHub Actions: HTTP 200, `Content-Type: text/xml`, `encoding="ISO-8859-1"`, `Last-Modified: Fri, 21 Aug 2026 12:54:44 GMT`, `<updated>2026-08-21T00:00:00Z</updated>` en el feed y en cada entrada, 179 entradas de municipio. Cada `<entry>` lleva por título `<código>-<NOMBRE> Cadastral Parcels`, con un espacio al principio, y un ZIP por municipio (`…/28/<código>-<NOMBRE>/A.ES.SDGC.CP.<código>.zip`). Los derechos del feed dicen: «This service can be used free of charge in every instance,  as long as that the D. G. of the Cadastre (Ministry of Finance)  is mentioned as author and owner of the information». Releído el 2026-12-05 desde Actions: los siete títulos de la tabla y `28900-MADRID` siguen iguales, y sigue sin haber entrada `28079`.
+
+**El feed usa la numeración de Catastro, no la del INE:** Madrid capital aparece como `28900-MADRID` y no hay ninguna entrada `28079`. Por eso el código de la tabla se lee en el feed y no se deduce del INE.
+
+| Municipio | INE | Código de Catastro | Nombre en Catastro | Fuente (URL, fecha de consulta) | Estado |
+| --- | --- | --- | --- | --- | --- |
+| Colmenar de Oreja | 28043 | 28043 | COLMENAR DE OREJA | WFS y `Consulta_DNPPP` (historia #37, sección anterior; ADR 0028); el feed también dice `28043-COLMENAR DE OREJA` | `confirmado` (`verificado`) |
+| Aranjuez | 28013 | 28013 | ARANJUEZ | feed ATOM, título ` 28013-ARANJUEZ Cadastral Parcels`, 2026-12-03 | `pendiente-local` |
+| Belmonte de Tajo | 28019 | 28019 | BELMONTE DE TAJO | feed ATOM, título ` 28019-BELMONTE DE TAJO Cadastral Parcels`, 2026-12-03 | `pendiente-local` |
+| Chinchón | 28052 | 28052 | CHINCHON | feed ATOM, título ` 28052-CHINCHON Cadastral Parcels`, 2026-12-03 | `pendiente-local` |
+| Valdelaguna | 28157 | 28157 | VALDELAGUNA | feed ATOM, título ` 28157-VALDELAGUNA Cadastral Parcels`, 2026-12-03 | `pendiente-local` |
+| Villaconejos | 28170 | 28170 | VILLACONEJOS | feed ATOM, título ` 28170-VILLACONEJOS Cadastral Parcels`, 2026-12-03 | `pendiente-local` |
+| Villarejo de Salvanés | 28180 | 28180 | VILLAREJO DE SALVANES | feed ATOM, título ` 28180-VILLAREJO DE SALVANES Cadastral Parcels`, 2026-12-03 | `pendiente-local` |
+
+- **Resultado:** los seis códigos coinciden con el INE. Ninguno queda `desconocido`. El nombre de Catastro se copia tal cual del título, en mayúsculas y sin tildes, y es el que `catastro-caminos` pasa por defecto a `Consulta_DNPPP`. Si DNPPP no lo reconoce, `--municipio` lo sustituye.
+- **Canales consultados:** el feed ATOM de `www.catastro.hacienda.gob.es`, que se lee desde Actions. No descargué los ZIP del feed porque esta historia no los usa.
+- **Canales no legibles desde Actions:** `ovc.catastro.meh.es` (WFS, `Consulta_DNPPP`, `ConsultaMunicipioCodigos`) rechaza a los runners (lecciones de #37 y #209). No lo consulté. Es lo que cubre la comprobación local.
+- **Comprobación local (CA6)** (`PASO_COMUN_CATASTRO_REAL=1 uv run pytest -m "integration and fuera_de_ci" tests/acceptance/test_historia_511.py`): por municipio, una tesela de 900 m centrada en el `representative_point` del límite del IGN. Debe traer al menos una parcela con el prefijo de la tabla, y todas las parcelas **rústicas** enteramente dentro del límite reducido 100 m tienen que llevar ese prefijo (las urbanas no llevan el código de municipio: empiezan por la manzana). Si sale una parcela rústica del término, `Consulta_DNPPP` con `MADRID` y el nombre de Catastro debe reconocerla. El fundador anota aquí la fecha y el resultado, y pasa a `verificado` en una PR suya los que salgan bien:
+  - Aranjuez: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Belmonte de Tajo: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Chinchón: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Valdelaguna: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Villaconejos: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Villarejo de Salvanés: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Nota de la pasada: en Belmonte de Tajo y Villarejo de Salvanés la tesela cae en el casco y trae parcelas urbanas sin prefijo de municipio; la comprobación se limitó a las rústicas (`parse_rural_reference`), que llevan todas el código de la tabla.
+
 ### PNOA — vuelos reales sobre el ámbito — `confirmado`
 
 - **Actual**: `GetFeatureInfo` sobre la capa `OI.MosaicElement` de `pnoa-ma`, en tres puntos (Colmenar `467400,4441800,467800,4442200`; zona de Chinchón `457000,4446000,…`; zona de Villarejo `478000,4447000,…`, EPSG:25830). Las tres respuestas dicen "Fecha 2023-07, Resolución 0.25 m, Ortoimagen verdadera NO" (`pnoa_ma_mosaicelement_gfi_*.html`).
