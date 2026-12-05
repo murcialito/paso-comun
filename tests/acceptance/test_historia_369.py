@@ -90,6 +90,15 @@ def _funcion(codigo: str, nombre: str) -> str:
     raise AssertionError(f"llaves sin cerrar en {nombre}")
 
 
+def _sin_aviso_de_uso(montar: str) -> str:
+    """`montarAvisos` sin el envío del aviso de uso (historia #499): sus comprobaciones son las del
+    envío del aviso con foto y el de uso tiene las suyas en `test_historia_499.py`."""
+    uso = re.search(r"^  async function enviarUso\(", montar, re.MULTILINE)
+    assert uso is not None
+    fin = montar.index("\n  }\n", uso.start()) + len("\n  }\n")
+    return montar[: uso.start()] + montar[fin:]
+
+
 def _textos(valor: object) -> list[str]:
     if isinstance(valor, str):
         return [valor]
@@ -308,7 +317,7 @@ def test_ca5_el_envio_correcto_muestra_el_codigo_y_no_lo_guarda(tmp_path: Path) 
     aviso, cómo pedir el borrado con él y que nada se publica sin moderación; el código no se
     guarda en el navegador más allá de la pantalla."""
     assert_node_tests_pass("^H369 CA5:", tmp_path, minimum=1)
-    montar = _funcion(_leer(APP_JS), "montarAvisos")
+    montar = _sin_aviso_de_uso(_funcion(_leer(APP_JS), "montarAvisos"))
     # El código pasa directo de la respuesta a la pantalla de éxito; no se asigna a nada más.
     assert montar.count("respuesta.codigo") == 1
     assert "formulario.mostrarExito(respuesta.codigo);" in montar
@@ -427,7 +436,7 @@ def test_ca9_multipart_minimo_y_nada_guardado_en_el_navegador(tmp_path: Path) ->
             assert lectura not in codigo, (nombre, lectura)
     # `leerSalidaCanvas` solo se llama con la salida del lienzo.
     assert re.findall(r"leerSalidaCanvas\((\w+)\)", app.replace(lectora, "")) == ["blob"]
-    montar = _funcion(app, "montarAvisos")
+    montar = _sin_aviso_de_uso(_funcion(app, "montarAvisos"))
     anadidos = re.findall(r"datos\.append\((.*?)\);?\n", montar, re.DOTALL)
     assert len(anadidos) == 2, anadidos
     assert anadidos[0].strip().startswith('"aviso",') and "construirAviso(" in anadidos[0]

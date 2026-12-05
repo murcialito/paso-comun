@@ -48,7 +48,7 @@ MODULOS = (
 )
 # Historia #369: el contrato y el inspector de JPEG del Worker, para la comprobación cruzada (CA12).
 WORKER_SRC = ROOT / "infra" / "avisos-worker" / "src"
-WORKER_MODULOS = ("contrato.js", "jpeg.js")
+WORKER_MODULOS = ("contrato.js", "contrato_uso.js", "jpeg.js")
 AVISOS_FIXTURES = ROOT / "tests" / "fixtures" / "avisos"
 
 
