@@ -1819,6 +1819,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el reporter TAP de `node --test` escapa el `#` de los nombres de caso, y el lanzador de pytest compara por nombre: no pongas `#` en el nombre de un caso.
   - **Aplica a**: implementación (tests de Node).
 
+## [2026-12-05] Historia #561 — Rescate de rama en Corregir y Actualizar rama
+
+- **Lección**: cuando la rama ya existe en `origin` y tiene PR, el rescate se parametriza por rama (`--rama`) y solo empuja; los fallos se comentan en la PR (la issue no es el sitio). Un merge de `main` que toca `.github/workflows/` no se puede rescatar con `github.token` (sin permiso `workflows`): se avisa en la PR.
+  - **Aplica a**: implementación de la tubería.
 ## [2026-12-05] Historia #563 — Paquetes de evidencia de los indicios publicados
 
 - **Lección**: una huella por **lista blanca de campos sustantivos** (geometría, km, tipo, confianza, fuentes, valores, estado, vuelo) en vez de «la feature entera» evita caducar las aprobaciones por un retoque de texto o por claves nuevas de historias posteriores; el test debe cubrir los dos lados (qué no cambia y qué sí) y fijar un valor de referencia para la fixture.

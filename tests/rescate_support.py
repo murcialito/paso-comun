@@ -83,6 +83,7 @@ def rescatar(
     historia: str = "517",
     remoto: str | None = None,
     pr_existe: str = "",
+    rama: str | None = None,
 ) -> subprocess.CompletedProcess[str]:
     entorno = {
         **os.environ,
@@ -95,7 +96,7 @@ def rescatar(
         "GH_PR_EXISTE": pr_existe,
     }
     return subprocess.run(
-        ["bash", str(SCRIPT), historia],
+        ["bash", str(SCRIPT), *(["--rama", rama] if rama is not None else [historia])],
         cwd=env.clon,
         env=entorno,
         capture_output=True,
@@ -117,3 +118,7 @@ def pasos_job_desarrollar() -> list[str]:
     cuerpo = job.group(1)
     steps = cuerpo.split("\n    steps:\n", 1)[1]
     return re.split(r"^      - ", steps, flags=re.MULTILINE)[1:]
+
+
+def texto_workflow(nombre: str) -> str:
+    return (RAIZ / ".github" / "workflows" / nombre).read_text(encoding="utf-8")
