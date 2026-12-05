@@ -20,7 +20,24 @@ Nada llama a un LLM, no hay ningún `console.` y la observabilidad está apagada
 | `src/respuestas.js` | Cabeceras comunes (`Cache-Control: private, no-store`, `X-Robots-Tag: noindex`, CSP…) y respuestas vacías. |
 | `src/rutas.js` | Rutas reservadas y `/api`. |
 | `src/api.js` | API de decisiones (#463, ADR 0089): `POST /api/decisiones`, `GET /api/mis-decisiones` y `GET /api/exportar`. Solo toca `ASSETS` y `DECISIONES`, con tope de 20 operaciones por petición. |
-| `src/decisiones.js` | Reglas puras: validación del cuerpo y de la nota, claves de R2 y resolución de la doble revisión. Sus constantes se comparan por test con las de Python. |
+| `src/decisiones.js` | Reglas puras: validación del cuerpo y de la nota, claves de R2 y resolución de la doble revisión, parametrizadas por colección. Sus constantes se comparan por test con las de Python. |
+| `src/colecciones.js` | Las dos colecciones revisables (#564): `CANDIDATOS` e `INDICIOS` (prefijo de R2, regex del id, índice desplegado, nombres de campos, decisiones admitidas y esquemas). |
+
+### API de indicios (historia #564)
+
+Misma API y mismas reglas que las de candidatos (ADR 0089 §2: mismo orden de comprobaciones,
+mismos códigos, doble revisión, `REVISION_DOBLE`, `DESEMPATADORES` y tope de 20 operaciones), con
+su propio prefijo de R2 y su propio índice. No hay variable, secreto, binding ni bucket nuevos.
+
+| Ruta | Qué |
+|---|---|
+| `POST /api/indicios/decisiones` | Cuerpo cerrado `{municipio, tramo_id, tramo_sha256, decision, nota?}`; `decision` solo `aprobado` o `rechazado` (sin `dudoso`). La huella se compara con `/paquetes-indicios/<ine>/indice.json` (`indice_paquetes_indicios@1`). Guarda `decision_indicio@1` en `decisiones-indicios/<ine>/<tramo_id>/<alias>/<AAAAMMDDTHHMMSSZ>-<decision_id>.json`. El `tramo_id` admite el sufijo `-N`. |
+| `GET /api/indicios/mis-decisiones?municipio=<ine>` | `mis_decisiones_indicios@1`: solo lo de quien llama, los `cerrados` y, a la desempatadora que no está en la disputa, las `disputas` sin nota. |
+| `GET /api/indicios/exportar?municipio=<ine>` | Rol `exportar`. `exportacion_indicios@1` con `tramos_con_decisiones`, `tramos_exportados`, `decisiones_exportadas` y `no_exportados` (`una_sola_decision`, `disputa_sin_desempate`, `huella_caducada`, `fuera_del_indice`, `inconsistente`), sin notas. |
+
+`decisiones/` (candidatos) y `decisiones-indicios/` son prefijos disjuntos: ninguna ruta de una
+colección lista el de la otra. Las rutas de candidatos responden como antes.
+`test/escenarios-exportacion-indicios.mjs` da un escenario por fila de la tabla de exportación.
 
 Secretos (nunca en `wrangler.toml`): `ACCESS_EQUIPO`, `ACCESS_AUD` y `REVISORAS`. Sin cualquiera
 de ellos, o con uno mal formado, el Worker responde 403 a todo.
