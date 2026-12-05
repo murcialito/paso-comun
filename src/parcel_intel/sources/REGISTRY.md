@@ -332,7 +332,7 @@ Lectura del 2026-11-28, `curated/normativa/catalogo.json` versión 2, cuatro cit
 
 ### Gazeta de Madrid (colección histórica del BOE) — historia #587 — `asumido`
 
-Consulta del 2026-12-05. Propósito: decidir si la colección 1661-1959 entra en el piloto y como qué. **Decisión propuesta: solo cita documental** (ninguna señal interna, ningún adapter ni capa por ahora). Ninguno de los documentos listados se ha leído: por tanto ninguno cuenta como relevante verificado (ver «Resultados relevantes»).
+Consulta del 2026-12-05. Propósito: decidir si la colección 1661-1959 entra en el piloto y como qué. **Decisión propuesta: solo cita documental** (ninguna señal interna, ningún adapter ni capa por ahora). Al cerrar #587 ninguno de los documentos listados se había leído; los tres se leyeron después (historia #620, ver «Documentos leídos» al final de la sección y `curated/normativa/documentos_historicos.json`).
 
 **Canales consultados**
 
@@ -378,9 +378,19 @@ Consulta del 2026-12-05. Propósito: decidir si la colección 1661-1959 entra en
 
 No cuentan como relevantes por el título: el «camino de hierro de Madrid á Aranjuez» (28013; ferrocarril, no vía pública), «Cañada del Hoyo» (28013, otra provincia), la orden de Borox (28013, otro término), la de Fuencemillán (28157, otro término) ni los «planes de caminos vecinales» genéricos de Villaconejos y Villarejo (el título no nombra el municipio).
 
-**Documentos leídos.** Ninguno. CA3 pide la cabecera de un documento leído: no hay ninguna disponible. Las fixtures grabadas son el extracto de la búsqueda con resultados (`busqueda_colmenar_camino_extracto.txt`), la respuesta sin resultados (`busqueda_belmonte_deslinde_sin_resultados.txt`) y la lista de documentos sin leer con las huellas de sus PDF (`documentos_no_leidos.txt`), cada una con su `.procedencia.json`, en `tests/fixtures/gazeta_madrid/`.
+**Documentos leídos al cerrar #587.** Ninguno (los tres se leyeron después, en #620). CA3 pide la cabecera de un documento leído: no hay ninguna disponible. Las fixtures grabadas son el extracto de la búsqueda con resultados (`busqueda_colmenar_camino_extracto.txt`), la respuesta sin resultados (`busqueda_belmonte_deslinde_sin_resultados.txt`) y la lista de documentos sin leer con las huellas de sus PDF (`documentos_no_leidos.txt`), cada una con su `.procedencia.json`, en `tests/fixtures/gazeta_madrid/`.
 
-**Pendiente, en local.** OCR de los tres PDF (1850, 1912 y 1958) para saber si citan los municipios y qué dicen. Hasta entonces, la Gazeta no sostiene ninguna afirmación sobre los caminos del piloto.
+**Documentos leídos (historia #620, 2026-12-05).** Lectura humana sobre la imagen de cada PDF, hecha por el fundador con Claude Code en su portátil y pegada en la issue #620 (sin OCR en el repo). Las citas viven en `curated/normativa/documentos_historicos.json` (`documentos_historicos@1`; licencia `asumido`, aviso legal del BOE; huella sha256 de cada PDF, que no se guarda). El estado jurídico queda fuera: estas citas no afirman la titularidad ni la existencia actual de ningún camino.
+
+| Identificador | Leído | Qué documenta | Municipios del ámbito que menciona |
+| --- | --- | --- | --- |
+| BOE-A-1850-365 (Gaceta núm. 5658, 26/01/1850, p. 1) | sí | Estado de obras de 1849 del camino vecinal de primer orden del puente colgado de Arganda a Colmenar de Oreja; existencia histórica de obra pública (no vía pecuaria); sin trazado ni anchura | 28043 |
+| BOE-A-1912-7453 (Gaceta núm. 286, 12/10/1912, p. 89) | sí | Real orden de 8-10-1912: reparación por Administración del camino vecinal de Villarejo de Salvanés a Valdelaguna; existencia histórica; sin trazado ni anchura | 28157, 28180 |
+| BOE-B-1958-7571 (BOE núm. 113, 12/05/1958, pp. 4291–4303) | sí | Órdenes de 1958 que aprueban clasificaciones de vías pecuarias de otros términos | ninguno |
+
+**Leído: BOE-B-1958-7571 no se refiere a Valdelaguna (Madrid).** Su única «Valdelaguna» es la «Colada del camino de Valdelaguna» del término de Osorno (Palencia), pág. 4298; ningún término del piloto aparece. No cambia el dato de #585 (Valdelaguna, 28157, con 0 vías en el inventario de la Comunidad), que sigue siendo un dato a verificar; que nadie vuelva a buscar este documento por Valdelaguna.
+
+**Pendiente.** Nada de estos documentos sostiene ya una afirmación sobre el estado jurídico de un camino del piloto; conectarlos con la ficha, el dossier o la divulgación es otra historia (#527, #530).
 
 **Conclusión.** La colección sirve como cita documental de un documento concreto una vez leído (a mano o con OCR). No es automatizable con lo verificado: el texto completo es aproximado y el PDF no se puede leer sin OCR. Una historia futura decidiría si el OCR local justifica una señal interna (con ADR si entra un proveedor nuevo).
 
