@@ -2031,3 +2031,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: `ruff format` solo con las rutas de los ficheros propios (repetida de #565, #566 y #631: `ruff format src tests` reformateó 19 ajenos).
   - **Aplica a**: implementación.
+
+## [2026-12-05] Historia #633 — Capa «Fuentes y puentes (NGBE)» en el visor
+
+- **Lección**: una capa nueva del visor toca más que la línea `Toca:` (`config.js`, `estilos-capas.js`): `index.html` (el interruptor es estático), `estilo.css` (las muestras exigen `stroke: var(--capa-…)` sin hexadecimales, #165 CA11), `css/tokens.css` y sus copias byte a byte en `docs/design-system/site/css/` e `infra/revision-worker/public/css/` (#114, #394), y `estilos-capas.js` en `infra/revision-worker/public/js/`. Además, los tests que cuentan capas, controles o muestras (#85 CA4/CA15, #165 CA11, #166 CA1) se actualizan con el número nuevo. Antes de dar por cerrada la lista de ficheros, `git grep -n servidumbre` da el mapa de lo que toca una capa hermana.
+  - **Aplica a**: refinador | implementación.
+- **Lección**: la muestra de la leyenda debe seguir siendo un `<svg>` con `<line class="h">` y `<line class="l">` (#166); un punto se dibuja como una línea de longitud casi nula con `stroke-linecap: round`, no con `<circle>`.
+  - **Aplica a**: implementación.
+- **Lección**: en un doble de Leaflet, `pointToLayer` no se ejecuta solo: el test lo invoca a mano con un `L.circleMarker` falso que restaura en `finally`. `mapaReal()` ya encuadra al crearse, así que «no se llama a `fitBounds`» se comprueba comparando el recuento antes y después.
+  - **Aplica a**: implementación.
