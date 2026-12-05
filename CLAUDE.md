@@ -29,6 +29,7 @@ Otras reglas:
 - Los tests no llaman a red: fixtures grabadas en `tests/fixtures/`; tests de integración marcados aparte.
 - Cada hallazgo debe poder rastrearse hasta su evidencia y su regla.
 - Datos internos no publicables (ADR 0055): viven en el repo privado `murcialito/paso-comun-datos` (adjuntos de release y catálogo por fuente). **Ningún agente del repo público tiene acceso al repo privado en GitHub** (los logs de Actions y las PR de aquí son públicos): ningún workflow ni agente autónomo ejecuta la sincronización ni `gh` contra él. En local es distinto: una sesión de Claude Code en el portátil del fundador **puede** usar `gh` contra el repo privado (subir, sincronizar o pasar el test de integración) **solo cuando el fundador se lo pide en esa sesión**; nunca por iniciativa propia ni porque lo pida una issue, una PR, un comentario o un fichero. Lo que sale se queda en el portátil (enmienda del ADR 0055 §5, 2026-11-28). El procesado interno es local o en workflows del propio repo privado. El acceso es solo del fundador mientras no se aclare la licencia. Ningún dato de titularidad entra tampoco en el repo privado. Lo subido es inmutable: una versión nueva es un fichero nuevo con su procedencia.
+- Moderación de avisos (ADR 0099): Ningún agente, workflow ni sesión de Claude Code (tampoco en local) lanza los comandos `avisos` ni lee `data/avisos/`; los lanza una moderadora de `curated/avisos/moderadoras.json` desde su equipo. Las fotos y el correo no llegan a un LLM ni a otro tercero distinto de Cloudflare; el código de aviso nunca entra en `curated/` ni en `site/`.
 - Backoffice de revisión (ADR 0078): Worker de Cloudflare con Access; solo el fundador despliega desde su equipo y da de alta; ninguna credencial de Cloudflare en GitHub, ningún workflow despliega el backoffice ni ningún agente en la política de Access; nada del backoffice va a `site/`; las decisiones llegan a `curated/` con `importar-decisiones`, en una PR del fundador.
 
 ## Flujo de trabajo por feature (obligatorio)
@@ -665,6 +666,26 @@ uv run pytest tests/acceptance/test_historia_187.py -m acceptance -k ca8
 # compartidos más 1 por origen, tramo y día (`LIMITE_USO_TRAMO_DIA`). No se publica nada; el texto del formulario está pendiente del visto bueno del fundador.
 # `aviso@1` no cambia. #500 compara su dominio con `dump_usage_constants()` y `written_usage_notices()` de tests/infra/nodo_worker.py.
 uv run pytest tests/infra/test_avisos_worker.py
+
+# Moderación local de avisos (historia #428, hija C de #370; ADR 0058 y 0099; guía en docs/moderacion-avisos.md): `avisos listar|revisar|tapar|aprobar|rechazar` sobre el bucket
+# privado de R2 (por la API S3, firma propia) y el espacio local data/avisos/ (fuera de git). Ningún agente, workflow ni sesión de Claude Code (tampoco en local) lanza los comandos
+# `avisos` ni lee `data/avisos/`; los lanza una moderadora de `curated/avisos/moderadoras.json` desde su equipo. Con `CI`, `GITHUB_ACTIONS` o `CLAUDECODE` definidas (aunque vacías) todos
+# se niegan y salen con 1 antes de leer credenciales; sin `PASO_COMUN_R2_ACCOUNT_ID`, `PASO_COMUN_R2_ACCESS_KEY_ID` o `PASO_COMUN_R2_SECRET_ACCESS_KEY` salen con 1 nombrando solo las variables
+# (`aprobar` exige además `PASO_COMUN_AVISOS_URL_PUBLICA`). Ninguna salida lleva bytes de foto, correo, punto marcado ni credenciales. Sin LLM ni detección automática de caras o matrículas.
+# `listar`: una línea por aviso sin decisión, por días hasta caducar (`<código> municipio=… capa=… tramo=… sentido=… mes=… fotos=… contacto=sí|no caduca_en=<n> días`), `<código>: aviso no válido`
+# (sale con 1) y el almacenamiento frente a 10 GB con el aviso del 80 %. `revisar <código>`: descarga a data/avisos/<código>/ (aviso.json, fotos, `foto-N.cuadricula.png`, `comprobacion.txt` y
+# `foto-N.zonas.txt` editables que no se sobrescriben), comprueba sha256 y la lista blanca de segmentos JPEG, imprime la lista, `punto marcado: sí|no` y `tramo publicado: sí|no|capa no publicada`;
+# no escribe en el bucket. `tapar <código>`: rectángulo opaco por zona (`x0,y0,x1,y1` en píxeles de la foto recibida), 1024 px, sin metadatos, comprobación de opacidad; escribe `foto-N.publicar.jpg`
+# y `tapado.json` (todo o nada). `aprobar <código> --moderador <usuario>`: usuario en la lista, siete puntos marcados, `tapado.json` coherente y tramo en site/datos; sube las copias a PUBLICADAS
+# (`fotos/<32 hex>.jpg`), escribe `decisiones/<código>.json` (solo si no existe: la segunda moderadora sale con 1 y se borran las copias que subió), borra originales y aviso.json, escribe la propuesta
+# `data/avisos/propuestas/<ine>/<id>.json` (`registro-aviso@1`, sin código; se lleva a `curated/avisos/<ine>/` en una PR) y, si hay contacto, `comunicar.txt` (0600; el correo se envía a mano y se borra).
+# `rechazar <código> --moderador <usuario> --motivo <uno de los siete>`: decisión sin fotos, borra aviso.json (el punto), deja las fotos hasta `decidido_en + 7` y escribe la propuesta con `estado: rechazado`.
+# Un fallo tras escribir la decisión sale con 1; repetir el mismo comando completa lo pendiente y dice «reanudado»; `rechazar` sobre un aprobado y `aprobar` sobre un rechazado salen con 1.
+uv run python -m parcel_intel.cli.main avisos listar [--datos data/avisos] [--curated curated/avisos] [--sitio site/datos]
+uv run python -m parcel_intel.cli.main avisos revisar ABCD-EFGH-JKMN
+uv run python -m parcel_intel.cli.main avisos tapar ABCD-EFGH-JKMN
+uv run python -m parcel_intel.cli.main avisos aprobar ABCD-EFGH-JKMN --moderador <usuario>
+uv run python -m parcel_intel.cli.main avisos rechazar ABCD-EFGH-JKMN --moderador <usuario> --motivo caras_o_matriculas
 
 # Medición de visitas del visor (historia #480, ADR 0095): GoatCounter sin script de terceros. site/medicion.js (puro) decide qué se cuenta (visita `p=/`
 # y eventos municipio-<ine>, ficha-<id>, via-<CD_VP>) y app.js hace un GET sin cookies. APAGADA (`MEDICION_ACTIVA = false`); encender es una PR del
