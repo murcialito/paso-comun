@@ -59,6 +59,11 @@ a { color: var(--color-accent); }
 .cabecera .logo { display: block; height: 1.75rem; min-height: 24px; width: auto; }
 .pc-lema { margin: var(--space-1) 0 var(--space-3); font-size: var(--text-sm); color: var(--color-muted); }
 .pc-lema strong { color: var(--color-fg); }
+/* Enlace a la sección de divulgación (historia #525): en la cabecera, que se ve también en
+   móvil. Es un enlace, no un botón; el foco es el `:focus-visible` global. */
+.pc-secciones { margin-top: var(--space-2); }
+.pc-enlace-seccion { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-accent); text-underline-offset: 0.15em; }
+.pc-enlace-seccion:hover { color: var(--color-accent-hover); }
 .pc-cuerpo { min-height: 0; display: flex; flex-direction: column; }
 .pc-cuerpo__asa { display: none; }
 .pc-cuerpo__contenido { overflow-y: auto; padding: var(--space-3) var(--space-4) var(--space-4); overscroll-behavior: contain; }
@@ -438,6 +443,7 @@ body[data-ficha="abierta"] .leaflet-container .leaflet-right .leaflet-control-at
   .pc-lema { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .pc-buscador { flex: 1; min-width: 0; }
   .pc-buscador input { min-height: 40px; }
+  .pc-secciones { flex: none; margin: 0; }
   .pc-cuerpo, .pc-ficha {
     position: absolute;
     left: 0;

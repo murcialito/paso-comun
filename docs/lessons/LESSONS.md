@@ -1732,6 +1732,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: para añadir un segundo contrato a un Worker sin romper el primero, se despacha por el valor de `contrato` tras leer el JSON y se guarda bajo subprefijos (`uso/`) de los prefijos que ya tienen ciclo de vida: no hay reglas, variables ni plazos nuevos. Para probar que el contrato antiguo no cambia, se graban las operaciones de R2 (método y clave, en orden) con el manejador **anterior** y se comparan con una lista fija.
   - **Aplica a**: implementación | arquitecto (receptores con varios tipos de envío).
 
+## [2026-12-02] Historia #525 — Sección de divulgación estática
+
+- **Lección**: una comprobación de «solo el texto aprobado» que mira el artículo deja dos huecos que la huella no cubre: texto en `<main>` fuera del artículo y comentarios HTML dentro de él (se publican en el código fuente y no entran en la forma canónica). `tests/site/divulgacion.py` los rechaza los dos; si se amplía la forma canónica, revisa qué otra cosa se publica sin entrar en la huella.
+  - **Aplica a**: implementación y revisión (páginas de contenido validado por huella).
+- **Lección**: el ADR que el diseño reservaba (0096) ya lo usaba una PR abierta, y del 0097 al 0099 estaban en `main`: la numeración no es correlativa con el orden de fusión. Reincidencia de #390 y #480: el siguiente libre es el mayor de `main` y de las PR abiertas más uno, no el hueco.
+  - **Aplica a**: arquitecto e implementación.
 ## [2026-12-02] Historia #546 — Licencia de los recintos SIGPAC
 
 - **Lección**: ni `WebFetch` ni `curl` leen un PDF con fuentes comprimidas; `uv run --with pypdf python -I -c "…"` extrae el texto sin añadir dependencias al proyecto. EUR-Lex devuelve HTTP 202 vacío a `curl`: el mismo DOUE se lee en `https://www.boe.es/doue/AAAA/NNN/L…pdf`. Un resultado de búsqueda puede dar el PDF de otro reglamento (2023/1538 por 2023/138): comprobar el título antes de citar.
