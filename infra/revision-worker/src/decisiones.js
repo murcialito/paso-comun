@@ -27,23 +27,18 @@ export { ALIAS_RE } from "./revisoras.js";
 // `CANDIDATE_TIEBREAKERS` de `domain/candidate_review.py`, en minúsculas.
 export const DESEMPATADORES = Object.freeze(["murcialito"]);
 
-export const DECISIONES = Object.freeze(["aprobado", "rechazado", "dudoso"]);
+import { CANDIDATOS, DECISIONES_CANDIDATOS, MOTIVOS } from "./colecciones.js";
+
+export const DECISIONES = DECISIONES_CANDIDATOS;
 export const MAX_CUERPO = 4096;
-export const CLAVES_CUERPO = Object.freeze([
-  "candidate_id",
-  "candidate_sha256",
-  "decision",
-  "municipio",
-  "nota",
-]);
+export const CLAVES_CUERPO = CANDIDATOS.clavesCuerpo;
+export { MOTIVOS };
 
 const INE_RE = /^[0-9]{5}$/;
-const ID_RE = /^[0-9a-f]{16}$/;
 const SHA_RE = /^[0-9a-f]{64}$/;
-const CLAVE_RE = /^decisiones\/([0-9]{5})\/([0-9a-f]{16})\/([A-Za-z0-9-]{1,39})\/([0-9]{8}T[0-9]{6}Z)-([0-9a-f]{16})\.json$/;
 
 export const esIne = (v) => typeof v === "string" && INE_RE.test(v);
-export const esCandidato = (v) => typeof v === "string" && ID_RE.test(v);
+export const esCandidato = (v) => typeof v === "string" && CANDIDATOS.idRe.test(v);
 export const esHuella = (v) => typeof v === "string" && SHA_RE.test(v);
 
 function normalizar(texto) {
@@ -66,21 +61,24 @@ export const esDesempatadora = (revisora) =>
 export const puedeDecidir = (revisora) =>
   revisora.roles.includes("revisora") || revisora.roles.includes("desempate");
 
-// Valida el objeto JSON de un POST. Devuelve el valor limpio o `null`.
-export function validarCuerpo(obj) {
+// Valida el objeto JSON de un POST de la colección. Devuelve el valor limpio, con `id` y `sha`
+// genéricos (el identificador y la huella de la colección), o `null`.
+export function validarCuerpo(obj, coleccion = CANDIDATOS) {
   if (obj === null || typeof obj !== "object" || Array.isArray(obj)) return null;
+  const { campoId, campoHuella } = coleccion;
   const claves = Object.keys(obj);
-  if (!claves.every((c) => CLAVES_CUERPO.includes(c))) return null;
-  for (const c of ["municipio", "candidate_id", "candidate_sha256", "decision"]) {
+  if (!claves.every((c) => coleccion.clavesCuerpo.includes(c))) return null;
+  for (const c of ["municipio", campoId, campoHuella, "decision"]) {
     if (!Object.hasOwn(obj, c)) return null;
   }
-  if (!esIne(obj.municipio) || !esCandidato(obj.candidate_id) || !esHuella(obj.candidate_sha256)) return null;
-  if (typeof obj.decision !== "string" || !DECISIONES.includes(obj.decision)) return null;
+  if (!esIne(obj.municipio) || typeof obj[campoId] !== "string" || !coleccion.idRe.test(obj[campoId])) return null;
+  if (!esHuella(obj[campoHuella])) return null;
+  if (typeof obj.decision !== "string" || !coleccion.decisiones.includes(obj.decision)) return null;
   if (Object.hasOwn(obj, "nota") && typeof obj.nota !== "string") return null;
   return {
     municipio: obj.municipio,
-    candidate_id: obj.candidate_id,
-    candidate_sha256: obj.candidate_sha256,
+    id: obj[campoId],
+    sha: obj[campoHuella],
     decision: obj.decision,
     nota: Object.hasOwn(obj, "nota") ? obj.nota : undefined,
   };
@@ -96,16 +94,16 @@ export function momento(ms) {
 const aIso = (c) =>
   `${c.slice(0, 4)}-${c.slice(4, 6)}-${c.slice(6, 8)}T${c.slice(9, 11)}:${c.slice(11, 13)}:${c.slice(13, 15)}Z`;
 
-export function claveDecision({ municipio, candidato, alias, compacto, decisionId }) {
-  return `decisiones/${municipio}/${candidato}/${alias}/${compacto}-${decisionId}.json`;
+export function claveDecision({ municipio, candidato, alias, compacto, decisionId }, coleccion = CANDIDATOS) {
+  return `${coleccion.prefijo}/${municipio}/${candidato}/${alias}/${compacto}-${decisionId}.json`;
 }
 
 // Objeto de la lista de R2 → entrada, o `null` si la clave o los metadatos no son de una decisión.
-export function entradaDe(objeto) {
-  const m = typeof objeto?.key === "string" ? CLAVE_RE.exec(objeto.key) : null;
+export function entradaDe(objeto, coleccion = CANDIDATOS) {
+  const m = typeof objeto?.key === "string" ? coleccion.claveRe.exec(objeto.key) : null;
   const meta = objeto?.customMetadata;
   if (m === null || meta === undefined || meta === null) return null;
-  if (!DECISIONES.includes(meta.decision) || !esHuella(meta.sha)) return null;
+  if (!coleccion.decisiones.includes(meta.decision) || !esHuella(meta.sha)) return null;
   return {
     municipio: m[1],
     candidato: m[2],
@@ -165,16 +163,6 @@ export function otrasVigentes(personas, revisora, sha) {
   const yo = revisora.alias.toLowerCase();
   return decisivas(personas).filter((e) => clavePersona(e) !== yo && e.sha === sha);
 }
-
-// Motivos por los que un candidato no sale en la exportación.
-export const MOTIVOS = Object.freeze([
-  "dudoso",
-  "una_sola_decision",
-  "disputa_sin_desempate",
-  "huella_caducada",
-  "fuera_del_indice",
-  "inconsistente",
-]);
 
 // Resuelve un candidato para la exportación: `{salen: [entradas], modalidad}` o `{motivo}`.
 // `sha` es la huella del índice desplegado (o `undefined` si el candidato ya no está).

@@ -259,7 +259,7 @@ uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 uv run python -m parcel_intel.cli.main publicar-kit-campo --municipio 28043 [--municipio ...] [--entrada site/datos] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-kit-campo --ambito
 
-# Estrechamiento de vías pecuarias (historia #243): compara la anchura oficial de cada pieza (`area_m2 / length_m` del tramo de IDEM) con la anchura CATASTRAL
+# Estrechamiento de vías pecuarias (historia #243): compara la anchura oficial de cada pieza (`2 · area_m2 / perímetro` del tramo de IDEM; `NM_LONG` es el perímetro, #535, método `estrechamiento_via_pecuaria@2`) con la anchura CATASTRAL
 # de las parcelas de camino de Catastro (#37, clase VT) recortadas a la franja, y escribe el fichero INTERNO data/derived/estrechamiento/interno/<ine>.geojson
 # (EPSG:25830; deriva de Catastro: NUNCA se publica; nada va a site/). Una feature por pieza: indicio, sin_indicio, sin_parcela_camino o sin_datos (con motivo). Sin
 # referencias catastrales ni titularidad. Umbrales (razón 0,5, anchura mínima 3 m, pieza mínima 50 m) = valores iniciales NO validados. Anchura media por pieza: un
