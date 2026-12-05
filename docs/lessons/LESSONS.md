@@ -1791,6 +1791,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: al cambiar qué umbrales o valores produce un método, se versiona (`@2`) y el lector rechaza el anterior pidiendo regenerar; las fixtures se ajustan (perímetro 2000 m para una franja de 1000 × 10) en vez de los tests.
   - **Aplica a**: implementación.
 
+## [2026-12-05] Historia #511 — Tabla de códigos de Catastro del ámbito
+
+- **Lección**: si hoy todos los códigos de Catastro coinciden con el INE, un error que confunda uno con otro pasa inadvertido en todos los tests. Se prueba con una entrada sintética de la tabla cuyo código difiere del INE (`monkeypatch.setattr` sobre la global del módulo, que las funciones leen en cada llamada) y se comprueba por separado qué va por cada uno: filtro de referencias por Catastro; fichero, `municipio` y límite del IGN por INE.
+  - **Aplica a**: implementación | arquitecto (cualquier par de códigos que hoy coinciden).
+- **Lección**: el feed ATOM INSPIRE de parcelas de Catastro (`www.catastro.hacienda.gob.es/INSPIRE/CadastralParcels/28/ES.SDGC.CP.atom_28.xml`) se lee desde Actions y da el código de Catastro de cada municipio en el título de la entrada (`28900-MADRID`, sin `28079`). Es la fuente legible del código; la comprobación contra el servicio que lo usa (`ovc.catastro.meh.es`) sigue siendo local.
+  - **Aplica a**: refinador | implementación (códigos de Catastro de municipios nuevos).
 ## [2026-12-05] Historia #568 — Competencia por fuente y catálogo de destinatarios
 
 - **Lección**: la sección «Ediciones intermedias del MTN50» de `REGISTRY.md` (#493) es la última, y `test_historia_491a` lee desde su título hasta el final del fichero y exige que cada fila de tabla de su CA5 diga «descartar» o «georreferenciar». Una sección nueva con una tabla añadida al final rompe ese test. Se inserta antes de esa sección (o se cierra la sección con un `###` propio).
