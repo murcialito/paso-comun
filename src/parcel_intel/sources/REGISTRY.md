@@ -2699,7 +2699,71 @@ Cobertura: los siete municipios tienen capa de calles, con `CDVIAL` único por r
 
 Procedimiento en `docs/runbook-piloto-candidatos.md`. El fundador anota aquí, por municipio y solo con recuentos (sin referencias catastrales, números de parcela, `trail_id`, `candidate_id` ni nombres de personas), la plantilla del §6 del runbook.
 
-- Sin pasadas anotadas todavía (`pendiente-local`).
+Pasada del 2026-12-05 en el portátil del fundador, lanzada por Claude Code a petición suya. Todos los pasos salieron con 0 y el test CA7 (`pytest -m "acceptance and integration" tests/acceptance/test_historia_512.py`) pasó. Los seis municipios `pendiente_local` mostraron el aviso de #511, como se espera. Un municipio con 0 candidatos no es un fallo (runbook, §4). «Bytes del despliegue armado» son los de `public/paquetes/<ine>/` (paquetes e índice).
+
+- Colmenar de Oreja (28043):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 505
+  - candidatos: 38
+  - ventanas de imagen: 41
+  - paquetes: 38
+  - bytes del despliegue armado: 8937872
+  - fallos: ninguno
+- Aranjuez (28013):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 381
+  - candidatos: 16
+  - ventanas de imagen: 16
+  - paquetes: 16
+  - bytes del despliegue armado: 7796953
+  - fallos: ninguno
+- Chinchón (28052):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 364
+  - candidatos: 42
+  - ventanas de imagen: 44
+  - paquetes: 42
+  - bytes del despliegue armado: 7079371
+  - fallos: ninguno
+- Belmonte de Tajo (28019):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 36
+  - candidatos: 0
+  - ventanas de imagen: 0
+  - paquetes: 0
+  - bytes del despliegue armado: 293
+  - fallos: ninguno
+- Villaconejos (28170):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 132
+  - candidatos: 8
+  - ventanas de imagen: 8
+  - paquetes: 8
+  - bytes del despliegue armado: 360990
+  - fallos: ninguno
+- Villarejo de Salvanés (28180):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 497
+  - candidatos: 0
+  - ventanas de imagen: 0
+  - paquetes: 0
+  - bytes del despliegue armado: 293
+  - fallos: ninguno
+- Valdelaguna (28157):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 189
+  - candidatos: 0
+  - ventanas de imagen: 0
+  - paquetes: 0
+  - bytes del despliegue armado: 293
+  - fallos: ninguno
 
 ## Cartografía histórica del Real Sitio de Aranjuez (historia #536)
 
