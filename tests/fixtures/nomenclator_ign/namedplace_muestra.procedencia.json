@@ -1,0 +1,10 @@
+{
+  "fuente": "Nomenclátor Geográfico Básico de España (NGBE), IGN/CNIG",
+  "url": "https://api-features.ign.es/collections/namedplace/items/{id}?f=json",
+  "ids": ["2119007", "2118712", "2118748"],
+  "fecha_descarga": "2026-12-05",
+  "licencia": "CC BY 4.0",
+  "licencia_literal": "NGBE CC-BY 4.0 ign.es",
+  "atribucion": "NGBE Continua CC-BY 4.0 ign.es",
+  "nota": "Tres entidades reales de tipos distintos (Hidrónimo puntual, Construcción/instalación abierta, Camino y vía pecuaria), una por petición, sin enlaces ni marca de tiempo del servicio. Historia #586."
+}
