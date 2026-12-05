@@ -1817,3 +1817,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: `fichaTramo` exige `rotulo`, `aviso`, `longitud_m` y `muy_corto` además de los km; si falta algo devuelve `null` y la ficha queda como antes (los ficheros sintéticos de #459 solo traen `{estado, via, km_inicio, km_fin}`). La explicación de la herencia («abarca {n} tramos») solo sale con n ≥ 2: con un solo tramo sería «1 tramos» y no explica nada.
   - **Aplica a**: implementación | revisor.
+
+## [2026-12-05] Historia #589 — Barreras y accesos de OpenStreetMap en el piloto (verificación)
+
+- **Lección**: el espejo `overpass.kumi.systems` devolvió **200** con una página HTML de error («runtime error: open64 … osm3s_osm_base»). El código HTTP no basta: un recuento se valida por el contenido (JSON con `elements`) antes de contarlo, y un cuerpo HTML se trata como fallo del canal, nunca como cero.
+  - **Aplica a**: implementación (cualquier consulta a Overpass o a otro servicio de OSM) | refinador (criterios de fuentes con mirrors).
+- **Lección**: `overpass-api.de` alterna `502` «at capacity» y 200 entre consultas casi iguales, incluso con una pausa de 30 a 90 s. Un municipio que falla tras un reintento se anota como «sin recuento» con los intentos, no se da por cero. La consulta de `barrier=gate` sola con `out body 10` respondió al tercer intento, tras dos `502` de la de tres etiquetas; no se puede afirmar que la forma de la consulta importara.
+  - **Aplica a**: implementación | desarrollador (tiempos de la sesión de Actions).
+- **Lección**: un recuento por etiqueta dentro de un área se valida con un contraste del mismo área, no del mismo punto: en Colmenar, `highway` (1.504) muestra que la base tiene la zona; una caja pequeña que da cero no prueba nada. El área sale de la relación `admin_level=8` por `name` con `boundary=administrative` (no por `ref:INE`, que no está en OSM).
+  - **Aplica a**: implementación (consultas OSM).
+- **Lección**: un test de documentación que lee una sección entera de `REGISTRY.md` hasta el siguiente `## ` no puede tener palabras que otro test de la misma sección prohíbe (#214 CA5 veta «titular» y «propietario»). Una subsección nueva se revisa contra esos vetos antes de subirla.
+  - **Aplica a**: implementación (entradas nuevas en `REGISTRY.md`).
