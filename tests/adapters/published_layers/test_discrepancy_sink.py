@@ -73,7 +73,7 @@ def _publication(url: str = "https://example.invalid/vias") -> DiscrepancyLayerP
     )
     report = MunicipalDiscrepancyReport(
         "28043",
-        "discrepancia_trazados@1",
+        "discrepancia_trazados@2",
         (),
         (DiscrepancyRecord("00000000000000a1", discrepancy, (), False),),
         True,
@@ -113,7 +113,7 @@ def test_publica_la_lista_blanca_con_anillos_cerrados_y_procedencia(tmp_path: Pa
         "licencia": "CC BY 4.0",
         "redistribucion": "publicable",
     }
-    assert props["criterio"] == "discrepancia_trazados v1"
+    assert props["criterio"] == "discrepancia_trazados v2"
     assert props["comparacion"] == {
         "politica": "imagenes_comparacion v2",
         "seleccion": "ventana_antes_ahora v2",  # v2 desde #459
