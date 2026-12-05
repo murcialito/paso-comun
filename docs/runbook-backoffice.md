@@ -209,3 +209,28 @@ npx wrangler@4.169.1 deploy
   traen `paquetes/`.
 - Si regeneras un paquete (otra huella), vuelve a armar y a desplegar.
 - Ningún workflow ejecuta `armar-backoffice` ni despliega.
+
+### Paquetes de indicios (historia #563, ADR 0106)
+
+Los indicios publicados se revisan con sus propios paquetes (`paquete_indicio@1`), que salen solo de
+`site/datos/` (lo publicado). Antes de generarlos, `site/datos/discrepancias/<ine>.geojson` debe estar
+en el formato `indicios_por_tramo@1` y ser el mismo que el de git (publica y sube antes de armar):
+
+```bash
+uv run python -m parcel_intel.cli.main paquete-indicios --municipio 28043 [--municipio ...]
+uv run python -m parcel_intel.cli.main armar-backoffice --municipio-indicios 28043 [--municipio-indicios ...]
+# o los dos tipos de paquete a la vez:
+uv run python -m parcel_intel.cli.main armar-backoffice --municipio 28043 --municipio-indicios 28043
+cd data/derived/backoffice/despliegue
+npx wrangler@4.169.1 deploy
+```
+
+- `paquete-indicios` escribe en `data/derived/backoffice/paquetes_indicios/<ine>/` (fuera de git, nunca
+  bajo `site/`); `armar-backoffice` los copia a `public/paquetes-indicios/<ine>/` con la misma
+  validación (barrera, tope de 2.000.000 bytes por paquete y casación índice ↔ paquetes). Basta
+  uno de `--municipio` o `--municipio-indicios`.
+- Un fichero publicado en el formato anterior o ilegible hace fallar el municipio: «vuelve a publicar
+  con publicar-discrepancias». Si cambia lo publicado (otra geometría, otros km u otras fuentes), la
+  huella cambia: vuelve a generar, armar y desplegar.
+- Sin coste nuevo: ficheros estáticos en el mismo Worker (unos cientos por municipio, muy por debajo
+  de 20.000 ficheros). Ningún workflow ejecuta `paquete-indicios` ni despliega.

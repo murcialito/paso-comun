@@ -1750,3 +1750,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | arquitecto (nuevas colecciones revisables).
 - **Lección**: el reporter TAP de `node --test` escapa el `#` de los nombres de caso, y el lanzador de pytest compara por nombre: no pongas `#` en el nombre de un caso.
   - **Aplica a**: implementación (tests de Node).
+
+## [2026-12-05] Historia #563 — Paquetes de evidencia de los indicios publicados
+
+- **Lección**: una huella por **lista blanca de campos sustantivos** (geometría, km, tipo, confianza, fuentes, valores, estado, vuelo) en vez de «la feature entera» evita caducar las aprobaciones por un retoque de texto o por claves nuevas de historias posteriores; el test debe cubrir los dos lados (qué no cambia y qué sí) y fijar un valor de referencia para la fixture.
+  - **Aplica a**: arquitecto | implementación (cualquier huella de revisión).
+- **Lección**: al ampliar un port ya usado por tests antiguos (`assemble`, `MunicipalDeployment`), añade parámetros con valor por defecto (`indicio_codes=()`, `kind="candidatos"`) en vez de cambiar la firma: las aserciones de #436 siguen valiendo sin tocarlas.
+  - **Aplica a**: implementación.
+- **Lección**: la barrera de lista blanca de un documento con bloques libres de otra capa (la `procedencia` de una vía pecuaria) necesita un tipo «objeto de escalares» que además pase `forbidden_property_keys` sobre sus claves; sin él, o se deja pasar cualquier clave o se rechaza lo ya publicado.
+  - **Aplica a**: implementación.
