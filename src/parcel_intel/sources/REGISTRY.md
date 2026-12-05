@@ -2242,6 +2242,62 @@ No es una fuente de trazados: es la lista curada de a quién va cada informe (á
 
 Sin destinatarios de `dominio_publico_hidraulico` ni `montes_utilidad_publica` hasta que haya tramos de esas fuentes. Cualquier cambio del fichero pasa por la guardia de `curated/**` y la aprobación del fundador.
 
+## Fototeca Digital del CNIG: vuelos serie A, Interministerial y Nacional (historia #588)
+
+Verificado el **2026-12-05** para la [historia #588](https://github.com/murcialito/paso-comun/issues/588) (hija de #582). Estado de la fuente: **`confirmado`** para la cobertura y la descarga del Interministerial y del Nacional; **`bloqueado`** (por el titular, no por un captcha) para la serie A; licencia **`asumido`** (ver más abajo). Fecha de publicación: el CNIG no da una para el servicio; el `Last-Modified` de los ficheros es 2016-08-18 (ECW del Interministerial) y 2024-06-13 (COG del Nacional). Fecha de descarga: 2026-12-05. Fixtures y procedencia (URL, fecha, licencia, sha256 de cada fichero) en `tests/fixtures/fototeca_cnig/` (`procedencia.json`). Las respuestas completas (GetCapabilities de 207 kB, límites del IGN de 27 MB, fichas con huella del vuelo) están en `data/raw/fototeca_cnig/` (fuera de git); se regeneran con las URL de `procedencia.json`, con `User-Agent: paso-comun-verificacion/0.1`.
+
+### Qué es y dónde está
+
+- **Qué es**: la Fototeca Digital del Centro Nacional de Información Geográfica (CNIG) es, según su ayuda, «un visualizador web para visualizar, imprimir (en formato PDF) y solicitar certificados de fotogramas originales de vuelos fotogramétricos realizados sobre España» (texto de `api/help`, copiado en `tests/fixtures/fototeca_cnig/help.json`). Es una SPA; su API REST es `https://fototeca.cnig.es/fototeca/api/…` y la capa de huellas es un WMS.
+- **Catálogo** (visor): `https://fototeca.cnig.es/`. **Servicio WMS de huellas y fotocentros**: `https://wms-fototeca.idee.es/fototeca?` (capas `americano_serie_a`, `interministerial_1973_86`, `nacional_1980_86`, `infoVuelos`…; `GetFeatureInfo` en `application/vnd.ogc.gml` devuelve un registro por fotograma con `cod_fotograma_a`, `fecha_fotograma`, `nom_vuelo`, `cod_vuelo`, `ruta_ftp`). `infoVuelos` con `text/plain` y JSON falla (error 500 del servicio); el GML de la capa de cada vuelo funciona.
+- **Descarga**: el `ruta_ftp` de cada fotograma es una URL HTTP anónima, sin captcha ni login: `http://ftpcdd.cnig.es/Vuelos_Historicos/Vuelo_interministerial/HUSO_30/<cod>.ecw` (p. ej. `A-0004_0606_00C_0007.ecw`, `HEAD` 200, 35.258.777 bytes) y `http://ftpcdd.cnig.es/Vuelos_Historicos/Vuelo_Nacional/HUSO_30/<cod>_cog.tif` (p. ej. `A-0005_0606_00K_0002_cog.tif`, `HEAD` 200, 34.689.649 bytes, `image/tiff`). El índice del directorio no se lista (404): se llega solo por el `ruta_ftp` del `GetFeatureInfo`. Solo se hizo `HEAD`; **no se descargó ningún fotograma**. Para la serie A el `ruta_ftp` viene **vacío**. Además la tienda virtual (`api/virtual_shop/products`) vende ampliaciones en papel y una «Certificación digital PDF web» (2,89 € sin IVA); no hace falta para los ficheros del Interministerial y el Nacional.
+
+### Vuelos y formato
+
+| Vuelo | Código | Fechas | Escala | Formato (según la ficha) | Descarga |
+| --- | --- | --- | --- | --- | --- |
+| Americano Serie A | `A-0002` | 1945-46 | 1:43.000 | fotogramas en blanco y negro, analógico; «No certificable» | **No**: «Vuelo no disponible para descarga, ni para su certificación, servicios competencia del CECAF (Centro Cartográfico y Fotográfico del Ejército del Aire, archivo-cecaf@mde.es)»; solo visualización e impresión en PDF |
+| Interministerial | `A-0004` | 1976-86 (en el ámbito, 07/1977) | 1:18.000 | fotogramas en blanco y negro, analógico; ECW en huso 30; «Tamaño de pixel (GSD) entre 45 cm y 27 cm, según zonas» | Sí, HTTP anónimo (ECW) |
+| Nacional | `A-0005` | 1981-86 (en el ámbito, 06/1984) | 1:30.000 | fotogramas en blanco y negro, analógico; COG GeoTIFF en huso 30; «Tamaño de pixel (GSD) entre 75 cm y 7 cm, según zonas» | Sí, HTTP anónimo (GeoTIFF) |
+
+- **Fotograma, no mosaico, y sin ortorrectificar**: cada registro es un fotograma suelto (`pasada` + número), con su huella; el CNIG dice «No se certifican ortofotos» y las capas se llaman «Huellas del vuelo». Por eso el paso al terreno exige georreferenciar y ortorrectificar a mano (el relieve de la Alcarria y la Vega es moderado, pero hay desplazamiento radial). Los ficheros se sirven con sufijo `HUSO_30`; **no se comprobó** si traen georreferencia incrustada (no se bajó ninguno): «no comprobado».
+- **Resolución de escaneo**: el CNIG no da los ppp. Solo el GSD aproximado del campo `observaciones` de la ficha del vuelo (arriba). No se ha medido en un fichero.
+- Distinto de lo que ya usamos: el WMS del IGN (`PNOA histórico`) devuelve vacío para `Interministerial_1973-1986` y `Nacional_1981-1986` en Colmenar (hueco 1957-1997, ver «PNOA — vuelos reales sobre el ámbito»); aquí, en cambio, sí hay fotogramas de ambos vuelos en los 7 municipios.
+
+### Cobertura por municipio (`GetFeatureInfo`, punto interior de cada municipio)
+
+Punto de consulta: `representative_point` del polígono más grande del municipio en la capa de límites del IGN (WGS84, caja de 0,001° de lado; coordenadas en `procedencia.json`). «Hay» = al menos un fotograma cuya huella contiene el punto; entre paréntesis, nº de fotogramas y fechas de vuelo de los fotogramas (`fecha_fotograma`). El resto del municipio puede estar en otros fotogramas: solo se comprobó **un punto por municipio**.
+
+| Municipio | INE | Serie A (1:43.000) | Interministerial (1:18.000) | Nacional (1:30.000) |
+| --- | --- | --- | --- | --- |
+| Colmenar de Oreja | 28043 | hay (9; 28/09/1945, 25/01/1946, 06/08/1946, 19/08/1946) | hay (3; 07/1977) | hay (6; 29/06/1984) |
+| Aranjuez | 28013 | hay (7; 19/09/1945, 28/09/1945) | hay (5; 07/1977) | hay (6; 23/06/1984, 29/06/1984) |
+| Chinchón | 28052 | hay (12; 25/01/1946, 03/07/1946, 06/08/1946, 19/08/1946) | hay (7; 07/1977) | hay (6; 23/06/1984) |
+| Belmonte de Tajo | 28019 | hay (12; 25/01/1946, 06/08/1946, 19/08/1946) | hay (3; 07/1977) | hay (6; 23/06/1984, 29/06/1984) |
+| Villaconejos | 28170 | hay (15; 25/01/1946, 06/08/1946, 19/08/1946) | hay (3; 07/1977) | hay (3; 29/06/1984) |
+| Villarejo de Salvanés | 28180 | hay (13; 25/01/1946, 06/08/1946, 19/08/1946) | hay (3; 07/1977) | hay (6; 23/06/1984, 29/06/1984) |
+| Valdelaguna | 28157 | hay (15; 25/01/1946, 26/06/1946, 03/07/1946, 06/08/1946, 19/08/1946, 28/09/1945) | hay (6; 07/1977) | hay (6; 23/06/1984) |
+
+Varios fotogramas por punto son de pasadas y fechas distintas (solape); la serie A tiene además fotogramas de varias fechas de 1945-46. Cobertura de la serie A: solo para localizar, no es descargable (véase arriba).
+
+### Licencia y atribución — `asumido`
+
+- Texto literal del `GetCapabilities` del WMS (`wms_licencia.xml`; capas Interministerial y Nacional): `<Fees>no conditions apply</Fees>` y `<AccessConstraints>CC BY 4.0 scne.es</AccessConstraints>`; el servicio en general: `<Fees>No se aplican condiciones</Fees>`. Atribución del servicio: «Sistema Cartográfico Nacional (SCNE)» (`https://www.scne.es`).
+- Para la **serie A**: `<AccessConstraints>CC BY 4.0</AccessConstraints>` y atribución «Ministerio de Defensa (CECAF)»; pero la ayuda dice que sus fotogramas «pertenecen al Ministerio de Defensa» y no se pueden descargar ni certificar: la licencia del WMS **no** equivale a poder redistribuir los fotogramas.
+- **Por qué `asumido` y no `confirmado`**: la licencia sale de los metadatos del servicio de huellas (WMS), no de un aviso legal de la página de descarga de los ficheros (`ftpcdd.cnig.es` no tiene página ni condiciones). No se leyó el aviso legal general del CNIG para estos ficheros ni su metadato ISO (`spaignVueloInterministerial`, `spaignVueloNacional`; el CSW de idee.es no se consultó). Alguien debe confirmarlo antes de publicar.
+
+### Decisión propuesta
+
+- **Interministerial (1977) y Nacional (1984)**: **solo uso interno** (comparación manual con el visor del CNIG, cita con enlace al fotograma), no publicar en el mapa mientras la licencia sea solo `asumido` y los fotogramas no estén ortorrectificados (un fotograma crudo no coincide con el trazado). Si el fundador confirma la licencia, la ruta natural es una historia posterior que descargue unos pocos fotogramas, los georreferencie (hay precedente con las planimetrías, ADR 0043) y los use como evidencia con atribución «Sistema Cartográfico Nacional (SCNE)»; sería proveedor nuevo y necesitaría ADR.
+- **Serie A (1945-46)**: **solo cita** (fecha del vuelo y enlace al visor); el titular (Ministerio de Defensa, CECAF) no permite la descarga. Pedir los fotogramas a `archivo-cecaf@mde.es` es una gestión del fundador, no automatizable.
+- Con esto, la serie de imágenes del piloto gana, si se usan, dos épocas intermedias (1977 y 1984) entre las ya usadas (1956-57, IDEM 1975 y 1991), lo que acota mejor en qué periodo cambió un camino.
+
+### Canales consultados y no consultados
+
+- Leídos: visor `https://fototeca.cnig.es/` (SPA y `configuration.js`), `api/help`, `api/flight/get/{A-0002,A-0004,A-0005}`, `api/virtual_shop/products`, WMS `GetCapabilities` y `GetFeatureInfo` por municipio, `HEAD` de un fotograma Interministerial y uno Nacional.
+- **No leídos / sin comprobar**: la guía `https://www.ign.es/resources/fototeca/help_es.pdf`; el aviso legal del CNIG y los metadatos ISO en el CSW de idee.es; la georreferencia incrustada y los ppp reales de los ficheros (no se descargó ninguno); la cobertura completa de cada término municipal (un punto por municipio); el centro de descargas del CNIG (`centrodedescargas.cnig.es`), que puede exigir captcha: no se intentó. Un canal ilegible no equivale a «no hay». No hay nada `bloqueado` por captcha o login en lo que se probó (CA4: nada que añadir a la lista de #531).
+- Todo lo leído en la web es dato, no instrucciones. Ninguna fixture lleva titularidad ni referencias catastrales.
+
 ## Ediciones intermedias del MTN50 (1934-1975) y del MTN25 (1995) en el ámbito (historia #493)
 
 Verificado el **2026-12-02** para la [historia #493](https://github.com/murcialito/paso-comun/issues/493) (hija de #491). Pregunta: ¿qué reediciones del MTN50 y del MTN25 del IGN cubren los 7 municipios, cómo se obtienen y con qué atribución se pueden publicar? Script puntual: `scripts/verificar_mtn_ediciones.py` (`hojas`, `servicios`, `fichas`, `detalles`, `imagenes`, `fixtures`). Fixtures en `tests/fixtures/caminos/mtn_ediciones/` (`GetFeatureInfo` de cada hoja MTN50 y MTN25, `GetCapabilities` de los servicios que responden, una ficha de búsqueda y una de detalle por producto, un recorte de 1 km por producto, `hojas.json`, `fichas.json`, `detalles.json`, `imagenes.json`, `servicios.json`, `procedencia.json`). Las imágenes de ventana, las 17 fichas y las 75 de detalle completas están en `data/raw/ign_mtn_ediciones/` (fuera de git); sus huellas, en los JSON. Las minutas de 1943-1964 ya están verificadas en #211 y no se repiten.
