@@ -1,0 +1,202 @@
+{
+ "fuente": "Fototeca Digital del CNIG (Centro Nacional de Información Geográfica)",
+ "fecha_descarga": "2026-12-05",
+ "licencia": "CC BY 4.0 scne.es",
+ "puntos_consulta_wgs84_lon_lat": {
+  "28013": [
+   -3.6529570598561083,
+   40.007663
+  ],
+  "28170": [
+   -3.4999945339195975,
+   40.1123895
+  ],
+  "28043": [
+   -3.424871923592269,
+   40.084983
+  ],
+  "28052": [
+   -3.470309178979522,
+   40.158096
+  ],
+  "28019": [
+   -3.3350573121010596,
+   40.137516500000004
+  ],
+  "28157": [
+   -3.362072423511385,
+   40.1769585
+  ],
+  "28180": [
+   -3.250123947207447,
+   40.1340005
+  ]
+ },
+ "archivos": [
+  {
+   "fichero": "gfi_28013_americano_serie_a.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=americano_serie_a&QUERY_LAYERS=americano_serie_a&CRS=EPSG:4326&BBOX=40.007163,-3.653457,40.008163,-3.652457&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de americano_serie_a en un punto interior del municipio 28013",
+   "sha256": "3405eabcb44e41f2b5b22c40c665f9522b175a90f9e6232ba50eecad20ed7e0b"
+  },
+  {
+   "fichero": "gfi_28013_interministerial_1973_86.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=interministerial_1973_86&QUERY_LAYERS=interministerial_1973_86&CRS=EPSG:4326&BBOX=40.007163,-3.653457,40.008163,-3.652457&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de interministerial_1973_86 en un punto interior del municipio 28013",
+   "sha256": "12d615ef7b7c6bbb82eca1552e17af69508e88865cf3039f12bc49403c6b3799"
+  },
+  {
+   "fichero": "gfi_28013_nacional_1980_86.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=nacional_1980_86&QUERY_LAYERS=nacional_1980_86&CRS=EPSG:4326&BBOX=40.007163,-3.653457,40.008163,-3.652457&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de nacional_1980_86 en un punto interior del municipio 28013",
+   "sha256": "e84209fbaaa620975acd1562ba54277c768f2cac87d866503a0ac191110f285e"
+  },
+  {
+   "fichero": "gfi_28019_americano_serie_a.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=americano_serie_a&QUERY_LAYERS=americano_serie_a&CRS=EPSG:4326&BBOX=40.137017,-3.335557,40.138017,-3.334557&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de americano_serie_a en un punto interior del municipio 28019",
+   "sha256": "a7b8ecdaf8f4c7104ea851776eada9d80c3d612440561d65e2b4f8e770409489"
+  },
+  {
+   "fichero": "gfi_28019_interministerial_1973_86.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=interministerial_1973_86&QUERY_LAYERS=interministerial_1973_86&CRS=EPSG:4326&BBOX=40.137017,-3.335557,40.138017,-3.334557&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de interministerial_1973_86 en un punto interior del municipio 28019",
+   "sha256": "37792c840380cd04cdc7d5c854c2d1b233ebd3f6cc80c594216e53d4a1709b96"
+  },
+  {
+   "fichero": "gfi_28019_nacional_1980_86.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=nacional_1980_86&QUERY_LAYERS=nacional_1980_86&CRS=EPSG:4326&BBOX=40.137017,-3.335557,40.138017,-3.334557&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de nacional_1980_86 en un punto interior del municipio 28019",
+   "sha256": "a5b3958445e5766e8c0839b433520429ca24083ee4c47853a4c4ed81b72f6a08"
+  },
+  {
+   "fichero": "gfi_28043_americano_serie_a.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=americano_serie_a&QUERY_LAYERS=americano_serie_a&CRS=EPSG:4326&BBOX=40.084483,-3.425372,40.085483,-3.424372&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de americano_serie_a en un punto interior del municipio 28043",
+   "sha256": "e23f72a63ed79b4ed6970a221fc4c56fd53ccdc11675df1b19337691beffdd49"
+  },
+  {
+   "fichero": "gfi_28043_interministerial_1973_86.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=interministerial_1973_86&QUERY_LAYERS=interministerial_1973_86&CRS=EPSG:4326&BBOX=40.084483,-3.425372,40.085483,-3.424372&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de interministerial_1973_86 en un punto interior del municipio 28043",
+   "sha256": "3b260a06f52c40994cbe5f20a94a7e4edaad18e2f76416ac1517d57ca538ce8b"
+  },
+  {
+   "fichero": "gfi_28043_nacional_1980_86.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=nacional_1980_86&QUERY_LAYERS=nacional_1980_86&CRS=EPSG:4326&BBOX=40.084483,-3.425372,40.085483,-3.424372&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de nacional_1980_86 en un punto interior del municipio 28043",
+   "sha256": "272d7a6d8817661deb9cbbfb4383d4bf807e786474aa5320b17cbf8d69bbcad2"
+  },
+  {
+   "fichero": "gfi_28052_americano_serie_a.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=americano_serie_a&QUERY_LAYERS=americano_serie_a&CRS=EPSG:4326&BBOX=40.157596,-3.470809,40.158596,-3.469809&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de americano_serie_a en un punto interior del municipio 28052",
+   "sha256": "9811d00378693af2bfe0630e112ff3ff0c4aedb241c14fdcbf309b4aca66bf36"
+  },
+  {
+   "fichero": "gfi_28052_interministerial_1973_86.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=interministerial_1973_86&QUERY_LAYERS=interministerial_1973_86&CRS=EPSG:4326&BBOX=40.157596,-3.470809,40.158596,-3.469809&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de interministerial_1973_86 en un punto interior del municipio 28052",
+   "sha256": "561d9694810b951eee15e26534fbe2928fc206e16ebbfb5b9a50af4fba371c7f"
+  },
+  {
+   "fichero": "gfi_28052_nacional_1980_86.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=nacional_1980_86&QUERY_LAYERS=nacional_1980_86&CRS=EPSG:4326&BBOX=40.157596,-3.470809,40.158596,-3.469809&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de nacional_1980_86 en un punto interior del municipio 28052",
+   "sha256": "7f05d855aaaae666bcf2463c95d78e32da6b5b93b2059a645f52ee62fdc158ec"
+  },
+  {
+   "fichero": "gfi_28157_americano_serie_a.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=americano_serie_a&QUERY_LAYERS=americano_serie_a&CRS=EPSG:4326&BBOX=40.176458,-3.362572,40.177459,-3.361572&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de americano_serie_a en un punto interior del municipio 28157",
+   "sha256": "7db3af2858f866ed0675ce62e72a8259aad4fe3f29be00d38ea6aa7e03cf0b5e"
+  },
+  {
+   "fichero": "gfi_28157_interministerial_1973_86.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=interministerial_1973_86&QUERY_LAYERS=interministerial_1973_86&CRS=EPSG:4326&BBOX=40.176458,-3.362572,40.177459,-3.361572&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de interministerial_1973_86 en un punto interior del municipio 28157",
+   "sha256": "7086864c5d2108a686287e7960df02a31df6539310357d93812819f2d1e0bea8"
+  },
+  {
+   "fichero": "gfi_28157_nacional_1980_86.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=nacional_1980_86&QUERY_LAYERS=nacional_1980_86&CRS=EPSG:4326&BBOX=40.176458,-3.362572,40.177459,-3.361572&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de nacional_1980_86 en un punto interior del municipio 28157",
+   "sha256": "52ffbba70414352a9ceb5f303f358eaf20551c7b6687556157f748d7d5693805"
+  },
+  {
+   "fichero": "gfi_28170_americano_serie_a.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=americano_serie_a&QUERY_LAYERS=americano_serie_a&CRS=EPSG:4326&BBOX=40.111889,-3.500495,40.112890,-3.499495&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de americano_serie_a en un punto interior del municipio 28170",
+   "sha256": "c2330e6639e94065968409f005a46b7253a0cc4fb14a19d07bffe30b357893b4"
+  },
+  {
+   "fichero": "gfi_28170_interministerial_1973_86.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=interministerial_1973_86&QUERY_LAYERS=interministerial_1973_86&CRS=EPSG:4326&BBOX=40.111889,-3.500495,40.112890,-3.499495&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de interministerial_1973_86 en un punto interior del municipio 28170",
+   "sha256": "1346aca6c66b6c461f885a341919c6111536850a767d28d496cefb98459e2791"
+  },
+  {
+   "fichero": "gfi_28170_nacional_1980_86.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=nacional_1980_86&QUERY_LAYERS=nacional_1980_86&CRS=EPSG:4326&BBOX=40.111889,-3.500495,40.112890,-3.499495&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de nacional_1980_86 en un punto interior del municipio 28170",
+   "sha256": "1ba901f5279aa5f03e9b452c23352e69caea1248ec6c0fcdbb1fc329e981605d"
+  },
+  {
+   "fichero": "gfi_28180_americano_serie_a.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=americano_serie_a&QUERY_LAYERS=americano_serie_a&CRS=EPSG:4326&BBOX=40.133500,-3.250624,40.134501,-3.249624&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de americano_serie_a en un punto interior del municipio 28180",
+   "sha256": "3727e51607bc7c88dc645669021d2cc20c10c220ed890af5af925e79403ab491"
+  },
+  {
+   "fichero": "gfi_28180_interministerial_1973_86.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=interministerial_1973_86&QUERY_LAYERS=interministerial_1973_86&CRS=EPSG:4326&BBOX=40.133500,-3.250624,40.134501,-3.249624&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de interministerial_1973_86 en un punto interior del municipio 28180",
+   "sha256": "868dd11e3a00123c664625bbc14db8850331ef5a6c9fe6209f05faf8ae228aed"
+  },
+  {
+   "fichero": "gfi_28180_nacional_1980_86.gml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo&LAYERS=nacional_1980_86&QUERY_LAYERS=nacional_1980_86&CRS=EPSG:4326&BBOX=40.133500,-3.250624,40.134501,-3.249624&WIDTH=101&HEIGHT=101&I=50&J=50&INFO_FORMAT=application/vnd.ogc.gml&FEATURE_COUNT=200",
+   "descripcion": "GetFeatureInfo de nacional_1980_86 en un punto interior del municipio 28180",
+   "sha256": "e18fef113ac6b2a75f20af80f6f15a24494cc98f2729c3758e332fb72a888b94"
+  },
+  {
+   "fichero": "flight_A-0002.json",
+   "url": "https://fototeca.cnig.es/fototeca/api/flight/get/A-0002",
+   "descripcion": "Ficha del vuelo; se quitan `extension` (huella del vuelo, ~280 kB) y `fotogramas`",
+   "sha256": "c7b387c5e68a8e6de9854af0aefb8aa15822628079e341cfc00fd8e33b413955",
+   "sha256_respuesta_completa": "10a1880e32fd3f6db67040b3f0ee679334bc5f0237770d888d7eea0c13e86e7b"
+  },
+  {
+   "fichero": "flight_A-0004.json",
+   "url": "https://fototeca.cnig.es/fototeca/api/flight/get/A-0004",
+   "descripcion": "Ficha del vuelo; se quitan `extension` (huella del vuelo, ~280 kB) y `fotogramas`",
+   "sha256": "e8f4488039d6c901fd93815d7016d773b3b347fd64e7051d7d6af712f073db49",
+   "sha256_respuesta_completa": "c9a6b1cb49366ef107345dba287b355add895168e1a56c2fcc01eca600d4d49a"
+  },
+  {
+   "fichero": "flight_A-0005.json",
+   "url": "https://fototeca.cnig.es/fototeca/api/flight/get/A-0005",
+   "descripcion": "Ficha del vuelo; se quitan `extension` (huella del vuelo, ~280 kB) y `fotogramas`",
+   "sha256": "36cd909a4400dbad4973afe875ed5d44e3c0724dda522375f6f904f8299f011e",
+   "sha256_respuesta_completa": "e73f828814e33e9caebf34f934f8cf3449014c300a1e2bffa1b94413bdc9a8b2"
+  },
+  {
+   "fichero": "help.json",
+   "url": "https://fototeca.cnig.es/fototeca/api/help",
+   "descripcion": "Condiciones legales del servicio y contacto (texto de ayuda de la Fototeca Digital)",
+   "sha256": "e0bc0303aeb09c877c21aca52651674c27ab6c0967969aefe2dac906ce2df710"
+  },
+  {
+   "fichero": "products.json",
+   "url": "https://fototeca.cnig.es/fototeca/api/virtual_shop/products",
+   "descripcion": "Productos de la tienda virtual de la Fototeca (sin IVA)",
+   "sha256": "c479b78f16736db3635ee52d2a2b6c358397019f7f280e652ace64467587809a"
+  },
+  {
+   "fichero": "wms_licencia.xml",
+   "url": "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&REQUEST=GetCapabilities&VERSION=1.3.0",
+   "descripcion": "Extracto literal de Fees y AccessConstraints del GetCapabilities",
+   "sha256": "9a551e6776aaa173f001cc003bec69f5325e72f75604050c4622f2664bd289b7"
+  }
+ ]
+}

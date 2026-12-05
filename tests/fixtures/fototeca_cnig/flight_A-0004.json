@@ -1,0 +1,12 @@
+{
+ "descripcion": "Realizado por encargo de los Ministerios de Agricultura, Defensa, Hacienda y del Instituto Geográfico y Catastral (actual Instituto Geográfico Nacional). Fechas de vuelo de 1976 a 1986. Fotogramas en blanco y negro escala de vuelo aproximada 1:18.000.",
+ "recubLong": 60,
+ "tipo": "analogico",
+ "urlInfoAux": "",
+ "observaciones": "Tamaño de pixel (GSD) entre 45 cm y 27 cm, según zonas. ",
+ "nomVuelo": "7718 (Interministerial)",
+ "recubTrans": 30,
+ "escala": "18000",
+ "año": "1976,1977,1978,1979,1980,1981,1982,1983,1984,1985,1986",
+ "codVuelo": "A-0004"
+}
