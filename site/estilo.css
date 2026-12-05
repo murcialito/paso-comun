@@ -341,6 +341,11 @@ button.pc-tramos__fila:hover { background: var(--color-surface-2); }
 .pc-fotos:empty { display: none; }
 .pc-foto { display: flex; flex-direction: column; gap: var(--space-1); width: 8rem; }
 .pc-foto__imagen { display: block; width: 100%; height: auto; border: 1px solid var(--color-line); border-radius: var(--radius-md); }
+/* Aviso de uso «aquí se pasaba» (historia #499): mismos componentes; fieldsets sin margen propio y el
+   aviso fijo pegado al botón de enviar. */
+.pc-envio fieldset.pc-campo { min-width: 0; padding: 0; }
+.pc-envio__aviso-fijo { margin: 0; font-weight: var(--weight-bold); }
+.pc-envio .pc-fotos .pc-foto { width: min(8rem, 100%); }
 .pc-boton--principal { color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); }
 .pc-boton--principal:hover { background: var(--color-accent-hover); }
 .pc-boton[disabled] { cursor: progress; opacity: 0.7; }
