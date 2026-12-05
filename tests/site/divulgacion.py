@@ -1,4 +1,4 @@
-"""Comprobaciones de las páginas estáticas de divulgación (historia #525, ADR 0101).
+"""Comprobaciones de las páginas estáticas de divulgación (historia #525, ADR 0106).
 
 Lo usan el test de aceptación de #525 y los de cada historia de contenido. Solo stdlib.
 
@@ -7,7 +7,7 @@ Cada problema es una cadena ``"<página>: <motivo>"`` o ``"<página>: <campo>: <
 **nunca** copia texto de la página ni el valor de un campo de la marca; solo da la huella
 calculada cuando falta la marca o no coincide, para copiarla tras comprobar el texto.
 
-Forma canónica (lo que aprueba el fundador, ADR 0101 §7):
+Forma canónica (lo que aprueba el fundador, ADR 0106 §7):
 
 1. ``HTMLParser(convert_charrefs=True)``; todas las cadenas en Unicode NFC.
 2. ``TITULO|<title>`` y ``DESCRIPCION|<meta name="description">`` con los espacios colapsados.
@@ -600,7 +600,7 @@ def problemas_recursos(raiz_divulgacion: Path, raiz_sitio: Path) -> list[str]:
             problemas.append(f"{nombre}: {exc}")
             continue
         if doc.csp != [CSP]:
-            problemas.append(f"{nombre}: falta la CSP fija del ADR 0101 o es distinta")
+            problemas.append(f"{nombre}: falta la CSP fija del ADR 0106 o es distinta")
         for tag, attrs in doc.etiquetas:
             if tag in PROHIBIDOS:
                 problemas.append(f"{nombre}: <{tag}> no admitido")

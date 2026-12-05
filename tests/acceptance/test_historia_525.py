@@ -1,4 +1,4 @@
-"""Historia #525: infraestructura de la sección de divulgación (ADR 0101).
+"""Historia #525: infraestructura de la sección de divulgación (ADR 0106).
 
 Sin red ni navegador: los tests leen `site/divulgacion/` con `tests/site/divulgacion.py` y
 prueban sus reglas con páginas sintéticas en un directorio temporal.
@@ -699,7 +699,7 @@ def test_ca12_csp_sin_scripts_ni_estilos_en_linea(tmp_path: Path) -> None:
             ruta.read_text(encoding="utf-8")
         ), ruta.name
 
-    adr = sorted(ADR.glob("0101-*.md"))
+    adr = sorted(ADR.glob("0106-*.md"))
     assert len(adr) == 1 and dv.CSP in adr[0].read_text(encoding="utf-8")
 
     casos = {
@@ -717,7 +717,7 @@ def test_ca12_csp_sin_scripts_ni_estilos_en_linea(tmp_path: Path) -> None:
         "csp": (
             "default-src 'none';",
             "default-src 'none' 'unsafe-inline';",
-            "historia: falta la CSP fija del ADR 0101 o es distinta",
+            "historia: falta la CSP fija del ADR 0106 o es distinta",
         ),
         "hoja-externa": (
             'href="divulgacion.css"',

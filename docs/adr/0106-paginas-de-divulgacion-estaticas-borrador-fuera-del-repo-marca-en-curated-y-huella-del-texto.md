@@ -1,11 +1,14 @@
-# ADR 0101 — Páginas de divulgación estáticas: borrador fuera del repo, marca en curated/ y huella del texto
+# ADR 0106 — Páginas de divulgación estáticas: borrador fuera del repo, marca en curated/ y huella del texto
 
 - Estado: aceptado
 - Fecha: 2026-12-02
 - Historia: #525 (feature #520, épica #518)
 
 El diseño de #525 lo reservaba como ADR 0096; ese número lo usa la PR abierta #496 (historia #415),
-del 0097 al 0099 ya están en `main` y el 0100 lo usa la PR abierta #553. Este es el siguiente libre.
+del 0097 al 0099 ya están en `main` y el 0100 lo usa la PR abierta #553. Se creó como 0101; al
+fusionar `main` el 0101 ya era el de la revisión de los indicios de franja (#534) y el 0103 el del
+estado jurídico en `vias.json`, y las PR abiertas #557, #559 y #574 traían el 0102, el 0104 y el
+0105, así que es el 0106.
 
 ## Contexto
 

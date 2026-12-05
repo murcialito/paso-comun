@@ -639,7 +639,7 @@ uv run pytest tests/infra/test_avisos_worker.py
 # con webdriver, GPC, DNT ni en el modo recorrer.
 uv run pytest tests/acceptance/test_historia_480.py
 
-# Sección de divulgación (historia #525, ADR 0101): páginas estáticas sin JavaScript en site/divulgacion/ (índice y cinco páginas, `en-preparacion` o
+# Sección de divulgación (historia #525, ADR 0106): páginas estáticas sin JavaScript en site/divulgacion/ (índice y cinco páginas, `en-preparacion` o
 # `contenido`); la marca del fundador va en curated/divulgacion/validaciones.json (`validaciones_divulgacion@1`; sin fichero, sin marcas). Las comprobaciones viven
 # en tests/site/divulgacion.py y las reutilizan las historias de contenido; si falta la marca o la huella no coincide, el fallo da la huella calculada a copiar.
 uv run pytest tests/acceptance/test_historia_525.py
