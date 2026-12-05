@@ -16,6 +16,8 @@ import requests
 from parcel_intel.adapters.backoffice_export.indicio_json_file import IndicioExportFiles
 from parcel_intel.adapters.backoffice_export.json_file import BackofficeExportFiles
 from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter
+from parcel_intel.adapters.callejero_madrid import client as callejero_client
+from parcel_intel.adapters.callejero_madrid.adapter import CallejeroMadridAdapter
 from parcel_intel.adapters.cartografia_historica.working_image import (
     DOCUMENT_OPTIONS,
     parse_page,
@@ -180,6 +182,11 @@ from parcel_intel.adapters.road_layer_files.sigpac_writer import (
     GeoJsonSigpacLayerWriter,
     SigpacLayerFileError,
 )
+from parcel_intel.adapters.road_layer_files.street_directory_writer import (
+    GeoJsonStreetRoadLayerWriter,
+    StreetRoadLayerFileError,
+    street_road_layer_to_geojson_text,
+)
 from parcel_intel.adapters.road_layer_files.watercourse_easement_writer import (
     GeoJsonWatercourseEasementLayerWriter,
     WatercourseEasementFileError,
@@ -281,6 +288,9 @@ from parcel_intel.application.build_municipal_sigpac_layers import (
 )
 from parcel_intel.application.build_municipal_watercourse_easement_layers import (
     BuildMunicipalWatercourseEasementLayersUseCase,
+)
+from parcel_intel.application.build_street_directory_layer import (
+    BuildStreetDirectoryRoadLayersUseCase,
 )
 from parcel_intel.application.build_trail_evidence import BuildTrailEvidenceUseCase
 from parcel_intel.application.cadastral_shapefile_report import (
@@ -485,6 +495,7 @@ from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
 from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
+from parcel_intel.domain.street_directory import MunicipalStreetRoadLayer
 from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
 from parcel_intel.domain.strip_review import ReviewedStripIndicio
 from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasementLayer
@@ -507,6 +518,7 @@ from parcel_intel.ports.errors import (
     LivestockTrailCacheUnavailableError,
     MunicipalBoundaryNotFoundError,
     MunicipalBoundaryUnusableError,
+    MunicipalityOutsideScopeError,
     PlanningLayerInvalidError,
     PrivateDataStoreError,
     PrivateDataUnavailable,
@@ -515,6 +527,9 @@ from parcel_intel.ports.errors import (
     ShapefileInputError,
     SheetPdfFormatError,
     SheetSourceUnavailableError,
+    StreetDirectoryFeedError,
+    StreetDirectoryFormatError,
+    StreetDirectorySourceUnavailableError,
     TruncatedAreaQueryError,
     WatercourseDownloadError,
     WatercourseLicenseMissingError,
@@ -1144,6 +1159,101 @@ def _sigpac_municipios(args: argparse.Namespace) -> int:
         print(f"  fichero: {path}")
     for failure in batch.failures:
         print(f"FALLO {failure.ine_code}: {failure.reason}", file=sys.stderr)
+    return 1 if failed else 0
+
+
+def build_street_directory_road_layers(
+    cache_dir: Path,
+    offline: bool,
+    ine_codes: Sequence[str],
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    callejero_http_get: HttpGet = callejero_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> tuple[MunicipalStreetRoadLayer, ...]:
+    """Composition root de la capa interna de caminos del callejero (historia #624, ADR 0114).
+
+    Límites del IGN por la caché cruda común; feeds y ZIP del callejero en
+    `<cache>/callejero_madrid/` (inmutable; la clave es la URL). Con `offline=True` nada
+    llama a la red."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    callejero_fetcher = CachedRawFetcher(
+        callejero_http_get,
+        cache_dir / "callejero_madrid",
+        today,
+        sleep=sleep,
+        min_interval_s=1.0,
+        offline=offline,
+    )
+    use_case = BuildStreetDirectoryRoadLayersUseCase(
+        boundaries=IgnAdministrativeUnitsAdapter(
+            AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+        ),
+        directory=CallejeroMadridAdapter(callejero_fetcher),
+        clipper=ShapelyLineClipper(),
+    )
+    return use_case.execute(ine_codes)
+
+
+def _format_street_road_layer(layer: MunicipalStreetRoadLayer) -> str:
+    """Resumen por stdout (historia #624): solo recuentos, nunca un nombre ni un CDVIAL."""
+    provenance = layer.provenance
+    lines = [
+        f"{layer.municipality.ine_code} {layer.municipality.name}",
+        f"  aviso: {layer.notice}",
+        f"  procedencia: {_format_provenance(provenance)} "
+        f"redistribucion={provenance.redistribution.value}",
+    ]
+    if not layer.roads:
+        lines.append("  sin caminos en el callejero")
+    else:
+        counts = layer.criterion_counts
+        km = f"{layer.total_length_m / 1000:.1f}".replace(".", ",")
+        lines.append(
+            f"  caminos: {len(layer.roads)} (tipo={counts['tipo']} nombre={counts['nombre']} "
+            f"tipo_y_nombre={counts['tipo_y_nombre']}) de {layer.municipality_road_count} "
+            f"viales, longitud: {km} km, "
+            f"descartados_fuera_del_termino: {layer.discarded_outside}"
+        )
+    return "\n".join(lines)
+
+
+def _callejero_caminos_municipios(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        codes = list(AMBITO_HITO_INE)
+    try:
+        layers = build_street_directory_road_layers(args.cache, args.sin_red, codes)
+        # Todo o nada: se serializan todas las capas antes de escribir ninguna.
+        texts = [(layer, street_road_layer_to_geojson_text(layer)) for layer in layers]
+    except (
+        MunicipalityOutsideScopeError,
+        StreetDirectorySourceUnavailableError,
+        StreetDirectoryFeedError,
+        StreetDirectoryFormatError,
+        StreetRoadLayerFileError,
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        RawCacheMissError,
+        RawCacheCorruptError,
+    ) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    except requests.RequestException as error:
+        print(f"Error de red: {error}", file=sys.stderr)
+        return 1
+    writer = GeoJsonStreetRoadLayerWriter(args.salida)
+    failed = False
+    for layer, text in texts:
+        try:
+            path = writer.write_text(layer, text)
+        except OSError as error:
+            print(f"FALLO {layer.municipality.ine_code}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        print(_format_street_road_layer(layer))
+        print(f"  fichero: {path}")
     return 1 if failed else 0
 
 
@@ -5418,6 +5528,34 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de los ficheros <codigo_ine>.geojson",
     )
     planeamiento_parser.set_defaults(func=_planeamiento_municipios)
+
+    callejero_parser = subparsers.add_parser(
+        "callejero-caminos-municipios",
+        help="Capa INTERNA de caminos del Callejero de la Comunidad de Madrid (nunca se publica)",
+    )
+    callejero_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos de uno de los 7 municipios del ámbito (repetible)",
+    )
+    callejero_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito (por defecto)"
+    )
+    callejero_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo la caché cruda; falla si falta algo"
+    )
+    callejero_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    callejero_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/callejero_caminos"),
+        help="Directorio de los ficheros <codigo_ine>.geojson",
+    )
+    callejero_parser.set_defaults(func=_callejero_caminos_municipios)
 
     sigpac_parser = subparsers.add_parser(
         "sigpac-municipios",

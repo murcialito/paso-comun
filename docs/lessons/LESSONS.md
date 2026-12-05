@@ -2011,3 +2011,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (lectores de `curated/**`).
 - **Lección**: un documento «no leído» no puede llevar `menciona` ni cita (no leído no es «no menciona nada»), y uno leído sin menciones lleva `menciona: []` explícito; así el fichero distingue «leído y sin municipios del piloto» de «sin leer».
   - **Aplica a**: implementación | revisor.
+
+## [2026-12-05] Historia #624 — Capa interna de caminos del Callejero de la Comunidad de Madrid
+
+- **Lección**: un DBF de la IDEM puede venir en CP850 (DOS), no en Latin-1. Antes de fijar la codificación, mirar el byte 29 de la cabecera (`0x02` = página 850; `0x57` o `0x03` = Windows-1252) y los bytes de `ñ`, `ó` e `í` en textos reales: en CP850 son `0xA4`, `0xA2` y `0xA1`, que en Latin-1 salen `¤`, `¢` y `¡`. Leído en Latin-1, el filtro por nombre de #584 no veía «Ca¤ada» y la tabla de cobertura se quedó corta en «por nombre» (Chinchón 2 → 4, Villaconejos 0 → 1).
+  - **Aplica a**: refinador y arquitecto (verificación de fuentes con DBF) | implementación (lectores de Shapefile).
+- **Lección**: el test de CA3 de #584 lee como texto UTF-8 **todo** lo que hay en `tests/fixtures/callejero_madrid/`. En cuanto el directorio tiene módulos de Python (`generar_zip_sintetico.py`, `servidor.py`), aparece `__pycache__` y el test falla con `IsADirectoryError`; se filtró a `p.is_file()`. Por eso, además, el ZIP sintético se genera en memoria y no se graba (un binario tampoco se lee como UTF-8). Antes de añadir ficheros a un directorio de fixtures ajeno, `grep -rn "<directorio>" tests/` y mira cómo lo recorren.
+  - **Aplica a**: implementación.
+- **Lección**: los puntos «interiores» de un generador de fixtures se comprueban con los límites reales, no a ojo: desplazar 1.500 m al norte desde el punto representativo de Colmenar ya caía fuera del término (el polígono no es un rectángulo). El generador lleva un test que lo comprueba.
+  - **Aplica a**: implementación (fixtures sintéticas con coordenadas reales).

@@ -104,7 +104,8 @@ def test_ca3_fixtures_con_procedencia() -> None:
         assert meta["url"].startswith("https://idem.comunidad.madrid/")
         contenido = (FIXTURES / nombre).read_bytes()
         assert hashlib.sha256(contenido).hexdigest() == meta["sha256"], nombre
-    texto = "\n".join(p.read_text(encoding="utf-8") for p in FIXTURES.iterdir())
+    # Solo ficheros: desde #624 el directorio es un paquete de Python (`__pycache__`).
+    texto = "\n".join(p.read_text(encoding="utf-8") for p in FIXTURES.iterdir() if p.is_file())
     assert not re.search(r"\b\d{7}[A-Z]{2}\d{4}[A-Z]\b", texto)
     assert "titular" not in texto.lower() or "sin titularidad" in texto.lower()
     assert "data/raw/callejero_madrid" in SECCION
