@@ -330,6 +330,60 @@ Lectura del 2026-11-28, `curated/normativa/catalogo.json` versión 2, cuatro cit
 - **Art. 4 de la Ley 3/1995 (historia #290, ADR 0085)**: cita nueva `ley-3-1995-art-04` («Artículo 4. Tipos de vías pecuarias»), leída el 2026-11-29; el catálogo pasa a la versión 3 con cinco citas, todas de `via_pecuaria_oficial`. Seis párrafos unidos con `\n` (1, a, b, c, 2, 3), sin el título. Canales leídos: API de legislación consolidada (`https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/BOE-A-1995-7241/texto/bloque/a4`: una sola versión, publicada el 24-03-1995 y vigente desde el 25-03-1995), `xml.php?id=BOE-A-1995-7241` (mismo texto carácter a carácter; tras el artículo vienen `titulo_num` «TÍTULO I» y `capitulo_num`, no otro artículo) y `act.php?id=BOE-A-1995-7241` («Última actualización, publicada el 23/12/2009», igual que las otras citas de la ley). El cotejo de integración de #188 (`test_ca3_texto_coincide_con_el_xml_del_boe`) pasó en verde en la sesión de #290 con las cinco citas. La ficha de inventario cita solo la línea del tipo (a, b o c); las coladas y los anejos (apartado 3) salen «sin dato» si no hay orden.
 - **Publicación en `vias.json` (historia #522, ADR 0100)**: la cita `ley-3-1995-art-04` se publica también en `site/datos/vias.json`: en cada vía, solo `norma`, `articulo` y `url` dentro de `divulgacion_tipo`; en `vias.json.procedencia.json`, la cita completa (`citation_payload`, con el texto literal, `texto_sha256`, fecha de consulta, última actualización y licencia). Misma licencia y atribución que arriba; no hay decisión de licencia nueva. Los textos por tipo (aprobados por el fundador el 2026-12-02 en #522) dicen la cifra del art. 4 (75, 37,5 y 20 m) y que es el máximo del tipo, no la anchura de la vía. **Varas castellanas: no se publican** (opción A del fundador). Canales consultados por el arquitecto (2026-12-02) que no se pudieron leer, por ser PDF escaneados sin capa de texto: BOE de 11-02-1945 (https://boe.es/gazeta/dias/1945/02/11/pdfs/BOE-1945-42.pdf, posible publicación del Reglamento de 23-12-1944), orden de Chinchón de 1974 (https://www.boe.es/boe/dias/1974/07/25/pdfs/A15414-15415.pdf) y resolución de 1976 (https://www.boe.es/boe/dias/1976/05/17/pdfs/A09484-09484.pdf). Un buscador atribuye a esta última «25 varas, equivalente a 20,89 metros», pero no se ha leído en el documento: no se usa (lección 0021). No haberlos podido leer no significa que no lo digan. Las varas irán a la página de divulgación (#520) cuando haya una cita primaria transcrita.
 
+### Gazeta de Madrid (colección histórica del BOE) — historia #587 — `asumido`
+
+Consulta del 2026-12-05. Propósito: decidir si la colección 1661-1959 entra en el piloto y como qué. **Decisión propuesta: solo cita documental** (ninguna señal interna, ningún adapter ni capa por ahora). Ninguno de los documentos listados se ha leído: por tanto ninguno cuenta como relevante verificado (ver «Resultados relevantes»).
+
+**Canales consultados**
+
+| Canal | Resultado |
+| --- | --- |
+| Buscador `gazeta.php`, texto completo (`DOC`), frase exacta | leído; devuelve recuento (`Resultados 1 a 50 de N`) y listado con título, número de Gaceta, fecha, departamento y referencia PDF |
+| Buscador, título (`TITULOS`) | leído; control: «Colmenar de Oreja» por título, 74 documentos |
+| Ayuda del buscador y página «Sobre la colección» | leídas; no mencionan licencia, condiciones de reutilización, cita obligatoria ni captcha |
+| PDF de los documentos (`/datos/pdfs/BOE/…`) | **canal no legible**: los tres PDF que se intentaron son escaneos JBIG2 sin capa de texto; ni WebFetch ni el runner (sin `tesseract` ni `pdftoppm`) extraen texto. No equivale a «no hay» |
+| Captcha, sesión o persona delante | ningún paso lo exigió. Nada que pasar a #531 por esta vía; el bloqueo es técnico (OCR), no de acceso |
+
+**Patrones observados**
+
+- Buscador: `https://www.boe.es/buscar/gazeta.php?lang=es&campo[n]=<CAMPO>&dato[n]=<valor>&operador[n]=and&accion=Buscar&page_hits=50` (GET, mismo esquema `campo[]`/`dato[]` que el BOE moderno). Campos con clave: `TITULOS`, `DOC` (texto completo), `REF`, `RNG.DESCRIPCION` (rango), `DEM.DESCRIPCION` (departamento), `FPU`/`FAP` (fechas de publicación y de disposición), `NBO` (número `n/aaaa`), `GAZ.ID` (cabecera). Para combinar dos términos en texto completo se usan dos campos `DOC` (`campo[4]` y `campo[5]`). La frase exacta va entre `%22`.
+- Documento: solo PDF observado, `https://www.boe.es/datos/pdfs/BOE//<año>/<número>/<A|B><páginas>.pdf`, con identificador `BOE-A-<año>-<n>` o `BOE-B-<año>-<n>`. No se observó una página HTML por documento.
+- Límite: la ayuda y el buscador indican que se muestran como máximo 10.000 resultados; nuestras consultas quedan por debajo.
+
+**Texto completo: aproximado.** La ayuda dice que los textos se extraen automáticamente y que los resultados son aproximados; por eso un recuento o un cero no prueban presencia ni ausencia (cero en el buscador es «sin resultados en el buscador», no «no hay»).
+
+**Cobertura temporal.** La colección va de 1661 a 1959 (texto completo solo de 1836 a 1959). Las órdenes de clasificación de Villaconejos (1972), Chinchón (1974) y Villarejo de Salvanés (1969 y 1974), halladas en #282 en el BOE moderno, quedan fuera de su rango. Sí incluye la sección BOE de 1936 a 1959 (p. ej. BOE núm. 113, 12-05-1958).
+
+**Condiciones de reutilización (CA1).** Ni la página de ayuda ni la de «Sobre la colección» citan una licencia propia. Se aplica el aviso legal general del BOE leído en #187 (licencia tipo de la Agencia de 27-06-2024; cita «Fuente de los datos: Agencia Estatal Boletín Oficial del Estado»). No se ha encontrado en lo leído ninguna condición adicional de la colección, pero tampoco un texto de licencia específico: por eso el estado es `asumido`.
+
+**Tabla de recuentos (CA2): 7 municipios × 4 términos, consulta del 2026-12-05.** Cada celda es el número de documentos que contienen la frase del municipio (entre comillas) y el término en texto completo. «camino», «cañada», «vereda» y «deslinde» van como palabra sola.
+
+| INE | Municipio | camino | cañada | vereda | deslinde |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 28043 | Colmenar de Oreja | 307 | 159 | 39 | 10 |
+| 28013 | Aranjuez | 1.551 | 404 | 99 | 69 |
+| 28019 | Belmonte de Tajo | 45 | 35 | 2 | 0 (sin resultados) |
+| 28052 | Chinchón | 1.154 | 447 | 159 | 48 |
+| 28157 | Valdelaguna | 119 | 90 | 20 | 4 |
+| 28170 | Villaconejos | 16 | 16 | 3 | 0 (sin resultados) |
+| 28180 | Villarejo de Salvanés | 138 | 83 | 22 | 4 |
+
+**Resultados relevantes (CA2).** Se examinaron los títulos del listado (primera página, 50 resultados por celda) buscando los que traten de un camino, cañada, vereda o deslinde del municipio. Ningún documento de la lista se ha leído; por tanto ninguno cuenta como relevante verificado. Los candidatos, con su identificador y fecha según el listado, figuran como `sin leer`:
+
+- **28043 Colmenar de Oreja, camino:** BOE-A-1850-365, Gaceta núm. 5658, 26/01/1850, p. 1 («Camino vecinal de primer orden del puente colgado de Arganda á Colmenar de Oreja», estado de obras de 1849). Sin leer.
+- **28157 Valdelaguna, camino:** BOE-A-1912-7453, Gaceta núm. 286, 12/10/1912, p. 89 («Real orden… continúen… las obras de reparación del camino vecinal de Villarejo de Salvanés á Valdelaguna»). Sin leer.
+- **28157 Valdelaguna, cañada, vereda y deslinde:** BOE-B-1958-7571, BOE núm. 113, 12/05/1958, pp. 4291–4303 («Vías pecuarias.- Órdenes de 25 de febrero… 1958 por las que se aprueban las clasificaciones de las de los términos municipales que se indican»). Sin leer: no se sabe si cita Valdelaguna.
+- **28180 Villarejo de Salvanés, camino:** BOE-A-1912-7453 (el mismo que Valdelaguna). Sin leer.
+- **28052 Chinchón, camino:** aparece BOE-A-1850-365 en el listado, pero su título no nombra Chinchón. Sin leer ni verificado para el municipio.
+
+No cuentan como relevantes por el título: el «camino de hierro de Madrid á Aranjuez» (28013; ferrocarril, no vía pública), «Cañada del Hoyo» (28013, otra provincia), la orden de Borox (28013, otro término), la de Fuencemillán (28157, otro término) ni los «planes de caminos vecinales» genéricos de Villaconejos y Villarejo (el título no nombra el municipio).
+
+**Documentos leídos.** Ninguno. CA3 pide la cabecera de un documento leído: no hay ninguna disponible. Las fixtures grabadas son el extracto de la búsqueda con resultados (`busqueda_colmenar_camino_extracto.txt`), la respuesta sin resultados (`busqueda_belmonte_deslinde_sin_resultados.txt`) y la lista de documentos sin leer con las huellas de sus PDF (`documentos_no_leidos.txt`), cada una con su `.procedencia.json`, en `tests/fixtures/gazeta_madrid/`.
+
+**Pendiente, en local.** OCR de los tres PDF (1850, 1912 y 1958) para saber si citan los municipios y qué dicen. Hasta entonces, la Gazeta no sostiene ninguna afirmación sobre los caminos del piloto.
+
+**Conclusión.** La colección sirve como cita documental de un documento concreto una vez leído (a mano o con OCR). No es automatizable con lo verificado: el texto completo es aproximado y el PDF no se puede leer sin OCR. Una historia futura decidiría si el OCR local justifica una señal interna (con ADR si entra un proveedor nuevo).
+
 ---
 
 ## BOCM
@@ -721,7 +775,7 @@ Historia #35, ADR 0030. Petición real repetida el 2026-11-26 (la primera, el 20
 | PNOA LiDAR | 3.ª cobertura: densidad nominal de 5 puntos/m² (`asumido`, especificación del IGN) | **3.ª cobertura volada en 2024** sobre Colmenar (`confirmado` por la capa `infoExpeditasLIDAR`) | CC BY 4.0 (`asumido`: producto del CNIG cubierto por la orden del IGN, sin cita específica) | **Interno** de momento; su utilidad para detectar cierres está sin demostrar (ver «PNOA LiDAR / MDT: resolución, descarga y licencia (historia #583)») |
 | Ortofoto propia de la Comunidad de Madrid (IDEM `srvimagen2`) | 50 cm publicada (original de 30 cm reservado a la Comunidad y los ayuntamientos) | 2019, junio-julio (`confirmado`). El visor de IDEM nombra una capa "2025-CT-25cm" que no aparece en el `GetCapabilities` global (`bloqueado`) | Sin verificar | **No usar** hasta verificarla. Una ortofoto de 2025 a 25 cm sería más reciente que la del PNOA |
 | BOE — texto consolidado de la legislación citada | Texto (artículos) | Cada texto consolidado declara su «Última actualización» (Ley 3/1995: 23/12/2009, `confirmado` el 2026-11-27) | Condiciones de reutilización del BOE, aviso legal leído el 2026-11-27 (`confirmado`, sección «BOE», historia #187) | **Publicar** el texto literal de artículos, con la atribución del ADR 0060 (fuente, enlace, fechas y aviso de texto informativo) |
-| OpenStreetMap | Vectorial, edición continua | Conteo no hecho: Overpass respondió `502`, "at capacity" (`bloqueado` temporalmente) | ODbL, de tipo "compartir igual" (`asumido`, https://www.openstreetmap.org/copyright) | **Interno**, como señal. Publicar mezclado con otras capas obligaría a liberar la base derivada bajo ODbL |
+| OpenStreetMap | Vectorial, edición continua | Conteo parcial (#589, 2026-12-05): 6 de 7 municipios; Chinchón sin recuento (`bloqueado`). Detalle en «Sitios de interés» | ODbL, de tipo "compartir igual" (leída el 2026-12-05 en https://www.openstreetmap.org/copyright: «OpenStreetMap is open data, licensed under the Open Data Commons Open Database License (ODbL)») | **Interno**, como señal. Publicar mezclado con otras capas obligaría a liberar la base derivada bajo ODbL |
 
 ### Detalle de licencias (citas textuales)
 
@@ -777,6 +831,36 @@ Comando `catastro-caminos` para Colmenar de Oreja (`28043`), con el bbox del té
   - 8 sin clasificar, por `lerr`.
   - El recuento de la pasada final con CA13 es 988; el «980» de un comentario anterior era el de la primera pasada (sin CA13).
 - Geometría en teselas contiguas: **idéntica**. Comprobado en local el 2026-11-27: con dos bboxes solapados de 600 m en el casco, cada parcela que cruza el borde del primero llega con la misma geometría en los dos. El WFS no recorta al bbox, así que la deduplicación por referencia de CA3 es válida.
+
+### Códigos de Catastro del ámbito (#511)
+
+Catastro numera los municipios a su manera y no siempre coincide con el INE. La tabla vive en `CADASTRE_MUNICIPALITIES` (`src/parcel_intel/domain/cadastre_codes.py`; enmiendas de los ADR 0028 y 0048 §7). Solo un municipio `verificado` publica candidatos. Los que están `pendiente-local` se pueden ejecutar con `catastro-caminos`, que avisa en stderr.
+
+**Fuente de los seis códigos sin verificar:** el feed ATOM INSPIRE de parcelas catastrales de la Gerencia de Madrid, `https://www.catastro.hacienda.gob.es/INSPIRE/CadastralParcels/28/ES.SDGC.CP.atom_28.xml`. Lo descargué y leí el 2026-12-03 desde GitHub Actions: HTTP 200, `Content-Type: text/xml`, `encoding="ISO-8859-1"`, `Last-Modified: Fri, 21 Aug 2026 12:54:44 GMT`, `<updated>2026-08-21T00:00:00Z</updated>` en el feed y en cada entrada, 179 entradas de municipio. Cada `<entry>` lleva por título `<código>-<NOMBRE> Cadastral Parcels`, con un espacio al principio, y un ZIP por municipio (`…/28/<código>-<NOMBRE>/A.ES.SDGC.CP.<código>.zip`). Los derechos del feed dicen: «This service can be used free of charge in every instance,  as long as that the D. G. of the Cadastre (Ministry of Finance)  is mentioned as author and owner of the information». Releído el 2026-12-05 desde Actions: los siete títulos de la tabla y `28900-MADRID` siguen iguales, y sigue sin haber entrada `28079`.
+
+**El feed usa la numeración de Catastro, no la del INE:** Madrid capital aparece como `28900-MADRID` y no hay ninguna entrada `28079`. Por eso el código de la tabla se lee en el feed y no se deduce del INE.
+
+| Municipio | INE | Código de Catastro | Nombre en Catastro | Fuente (URL, fecha de consulta) | Estado |
+| --- | --- | --- | --- | --- | --- |
+| Colmenar de Oreja | 28043 | 28043 | COLMENAR DE OREJA | WFS y `Consulta_DNPPP` (historia #37, sección anterior; ADR 0028); el feed también dice `28043-COLMENAR DE OREJA` | `confirmado` (`verificado`) |
+| Aranjuez | 28013 | 28013 | ARANJUEZ | feed ATOM, título ` 28013-ARANJUEZ Cadastral Parcels`, 2026-12-03 | `pendiente-local` |
+| Belmonte de Tajo | 28019 | 28019 | BELMONTE DE TAJO | feed ATOM, título ` 28019-BELMONTE DE TAJO Cadastral Parcels`, 2026-12-03 | `pendiente-local` |
+| Chinchón | 28052 | 28052 | CHINCHON | feed ATOM, título ` 28052-CHINCHON Cadastral Parcels`, 2026-12-03 | `pendiente-local` |
+| Valdelaguna | 28157 | 28157 | VALDELAGUNA | feed ATOM, título ` 28157-VALDELAGUNA Cadastral Parcels`, 2026-12-03 | `pendiente-local` |
+| Villaconejos | 28170 | 28170 | VILLACONEJOS | feed ATOM, título ` 28170-VILLACONEJOS Cadastral Parcels`, 2026-12-03 | `pendiente-local` |
+| Villarejo de Salvanés | 28180 | 28180 | VILLAREJO DE SALVANES | feed ATOM, título ` 28180-VILLAREJO DE SALVANES Cadastral Parcels`, 2026-12-03 | `pendiente-local` |
+
+- **Resultado:** los seis códigos coinciden con el INE. Ninguno queda `desconocido`. El nombre de Catastro se copia tal cual del título, en mayúsculas y sin tildes, y es el que `catastro-caminos` pasa por defecto a `Consulta_DNPPP`. Si DNPPP no lo reconoce, `--municipio` lo sustituye.
+- **Canales consultados:** el feed ATOM de `www.catastro.hacienda.gob.es`, que se lee desde Actions. No descargué los ZIP del feed porque esta historia no los usa.
+- **Canales no legibles desde Actions:** `ovc.catastro.meh.es` (WFS, `Consulta_DNPPP`, `ConsultaMunicipioCodigos`) rechaza a los runners (lecciones de #37 y #209). No lo consulté. Es lo que cubre la comprobación local.
+- **Comprobación local (CA6)** (`PASO_COMUN_CATASTRO_REAL=1 uv run pytest -m "integration and fuera_de_ci" tests/acceptance/test_historia_511.py`): por municipio, una tesela de 900 m centrada en el `representative_point` del límite del IGN. Debe traer al menos una parcela con el prefijo de la tabla, y todas las parcelas **rústicas** enteramente dentro del límite reducido 100 m tienen que llevar ese prefijo (las urbanas no llevan el código de municipio: empiezan por la manzana). Si sale una parcela rústica del término, `Consulta_DNPPP` con `MADRID` y el nombre de Catastro debe reconocerla. El fundador anota aquí la fecha y el resultado, y pasa a `verificado` en una PR suya los que salgan bien:
+  - Aranjuez: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Belmonte de Tajo: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Chinchón: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Valdelaguna: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Villaconejos: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Villarejo de Salvanés: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
+  - Nota de la pasada: en Belmonte de Tajo y Villarejo de Salvanés la tesela cae en el casco y trae parcelas urbanas sin prefijo de municipio; la comprobación se limitó a las rústicas (`parse_rural_reference`), que llevan todas el código de la tabla.
 
 ### PNOA — vuelos reales sobre el ámbito — `confirmado`
 
@@ -1207,7 +1291,7 @@ Verificado el 2026-11-27 para valorar si un tramo da acceso a una fuente, una er
 | Nomenclátor Geográfico Básico (NGBE), IGN/CNIG | API de entidades `https://api-features.ign.es/collections/namedplace/items` (GeoJSON, leído el 2026-11-27); descarga en el [Centro de Descargas del CNIG](https://centrodedescargas.cnig.es/CentroDescargas/buscadorCatalogo.do?codFamilia=NGBES) (no descargada en esta pasada). Ficha primaria: [datos.gob.es](https://datos.gob.es/es/catalogo/e0dat0002-nomenclator-geografico-basico-de-espana1) | 230 topónimos en la caja; **99 dentro del término**: 30 parajes, 26 caminos y vías pecuarias, 12 edificaciones, 11 cursos de agua, 3 entidades singulares, 1 núcleo de población (Colmenar de Oreja), 2 fuentes («Fuente de la Salceda», «Fuente de Arriba»), 2 ermitas («Ermita de San Isidro», «Ermita del Cristo»), 0 miradores, 0 yacimientos. 91 de los 99 vienen de la BTN25 (campo `fuente`) | Continua (tabla de productos de [scne.es](http://www.scne.es/tablaProductos.php), leída por resumen) | Ficha datos.gob.es: licencia «CC BY 4.0» (URI `http://publications.europa.eu/resource/authority/licence/CC_BY_4_0`). Condiciones del IGN (`https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf`, leídas el 2026-11-27): el uso de los productos «definidos en el ámbito de la Orden FOM/2807/2015» «conlleva la aceptación por el usuario de una licencia CC - BY 4.0». **Ampliada y `confirmado` el 2026-12-05 (#586)**: el propio metadato del NGBE, el WFS y la ficha del CNIG citan la licencia; texto literal, recuentos de los 7 municipios y distancias a las vías pecuarias en la sección «NGBE en los 7 municipios del piloto (historia #586)» | `verificado` (API) | **Publicar**, con la atribución literal «NGBE Continua CC-BY 4.0 ign.es» (fila de la tabla de scne.es leída en bruto el 2026-12-05, #586; productor: Instituto Geográfico Nacional). **Usar primero** | Fuente, ermita, núcleo, paraje |
 | Bienes de Interés Cultural / Patrimonio de la Comunidad de Madrid | CSV en datos.comunidad.madrid: [inmuebles BIC](https://datos.comunidad.madrid/dataset/dde86e1d-a06b-4f65-8668-920a566fa264/resource/1804d79a-8643-4f06-8c20-7a0e40641be0/download/inmuebles_bic.csv), [inmuebles BIP](https://datos.comunidad.madrid/dataset/dde86e1d-a06b-4f65-8668-920a566fa264/resource/a20388c0-645d-48fe-81f5-847bcb07ecdf/download/inmuebles_bip.csv) (descargados el 2026-11-27). Ficha primaria: [datos.gob.es](https://datos.gob.es/es/catalogo/a13002908-patrimonio-cultural-protegido-en-la-comunidad-de-madrid). Columnas: denominación, autor, situación, incoación, declaración, número de registro, naturaleza, categoría, municipio. **Sin coordenadas** | 3 inmuebles BIC (iglesia parroquial Santa María la Mayor; «Ciudad de Colmenar de Oreja», conjunto histórico; zona arqueológica del término) y 1 BIP (Museo Ulpiano Checa) | Fecha de última actualización de la ficha: 4/11/2026. Frecuencia no consta | Ficha datos.gob.es: «https://creativecommons.org/licenses/by/4.0/legalcode.es». Ficha de datos.comunidad.madrid no leída en esta pasada | `verificado` | **Publicar** es posible con atribución «Comunidad de Madrid, CC BY 4.0» (`asumido`, forma exacta no leída). **Descartar** como fuente de acceso: pocos registros en el término y sin posición | Núcleo (conjunto histórico) y yacimiento (zona arqueológica), casi nada de fuente, ermita o mirador |
 | Base Topográfica Nacional (BTN25), IGN | Ficha primaria: [datos.gob.es, «Base Topográfica Nacional»](https://datos.gob.es/ca/catalogo/datos-gob-es-es-catalogo-edit-e00125901-spaignbtnserie) (frecuencia «Mensual», formato SHP en la serie CNIG `codSerie=02101`, WMS `https://www.ign.es/wms-inspire/ign-base`). Especificación leída: [ESPBTN25.pdf](https://www.ign.es/web/resources/docs/IGNCnig/BTN/ESPBTN25.pdf), versión **1.0 de 2009**, que dice que desde septiembre de 2021 la sustituye ESPBTN_MOD21 (desactualizada); catálogo de fenómenos v1 de 2017-08-03 leído en ese mismo PDF | **No contada en Colmenar de Oreja**: el SHP no se descargó en esta pasada. Proxy: los 217 de 230 topónimos del NGBE de la caja que vienen de la BTN25 (91 de 99 dentro del término). El catálogo define ERMITA (edificio religioso), surgencia con tipo FUENTE y yacimiento arqueológico | Mensual (ficha datos.gob.es) | Condiciones del IGN (mismo documento que en NGBE): atribución de ejemplo en la propia tabla «BTN25 2014 - 2015 CC - BY 4.0 ign.es». En la parte leída de la tabla de scne.es (resumen de `WebFetch`, lectura parcial) no aparece la fila BTN25; sí «BTN Continua CC-BY 4.0» | `bloqueado` (SHP no descargado; la tabla de productos no confirma la BTN25) | **Interno** hasta confirmar la fila y la atribución. No hace falta para el primer uso, porque el NGBE ya trae esa geometría con nombre | Fuente, ermita, yacimiento (catálogo), núcleo |
-| OpenStreetMap | Overpass API: `https://overpass-api.de/api/interpreter` y el espejo `https://overpass.kumi.systems/api/interpreter` (JSON). Respuesta: «The data is made available under ODbL» | **Sin recuento válido en Colmenar.** 2026-11-27: `overpass-api.de` devolvió `502` «at capacity» en dos consultas (una por área `ref:INE=28043` y otra por caja con `historic`, `tourism=viewpoint`, `amenity=drinking_water`, `place` y `natural=spring`); en un primer intento devolvió 200 con cero nodos, que no es un recuento válido. En el espejo `overpass.kumi.systems`, la consulta por área dio 0 elementos y la búsqueda de relaciones con `ref:INE=28043` también 0: esa etiqueta no está en OSM, así que el cero no vale. Agotaron el tiempo la búsqueda por nombre (120 s), la consulta por caja (300 s) y la de solo manantiales y agua potable (110 s). La wiki de estado de Overpass (leída por resumen de `WebFetch`, 2026-11-27) recoge timeouts recientes y un bloqueo temporal de rangos de Azure y AWS | Edición continua | Licencia ODbL, «compartir igual». Cita de la respuesta de Overpass, leída el 2026-11-27: «The data is made available under ODbL». `https://www.openstreetmap.org/copyright` no se leyó en esta pasada (`asumido`) | `bloqueado` (Overpass saturado o sin respuesta; no hay recuento) | **Interno**, como señal (ya así en el resumen de la historia 0021). Para un recuento hay que reintentar en otro momento o con instancia propia, como pide la propia página de Overpass para uso automatizado | Fuente (`natural=spring`, `amenity=drinking_water`), mirador (`tourism=viewpoint`), ermita y yacimiento (`historic=*`), núcleo (`place=*`) |
+| OpenStreetMap | Overpass API: `https://overpass-api.de/api/interpreter` (canal principal) y el espejo `https://overpass.kumi.systems/api/interpreter`; JSON. Consultas de recuento por área (`admin_level=8` y `name` del municipio) y por etiqueta (historia #589, 2026-12-05). Canales y motivos en «OpenStreetMap: barreras y accesos (historia #589)» | **Recuento parcial: 6 de 7 municipios** (Chinchón sin recuento). Hoy: `overpass-api.de` responde a las consultas de recuento por área con cifras en Colmenar de Oreja, Aranjuez, Villaconejos, Villarejo de Salvanés, Valdelaguna y Belmonte de Tajo; `502` «at capacity» en Chinchón; el espejo devuelve 200 con una página de error de su base de datos, que no es un recuento. Las distancias a vías pecuarias y caminos del IGN son `pendiente-local`. Edición de 2026-11-27 (historia #214): `overpass-api.de` dio `502`, y el espejo, agotamientos de tiempo | Edición continua | Licencia ODbL, «compartir igual». Cita de la página oficial, leída el 2026-12-05 (https://www.openstreetmap.org/copyright): «OpenStreetMap is open data, licensed under the Open Data Commons Open Database License (ODbL) by the OpenStreetMap Foundation (OSMF)». Cita de la respuesta de Overpass, leída el 2026-12-05: «The data is made available under ODbL» | `bloqueado` (Chinchón sin recuento; distancias `pendiente-local`) | **Interno**, como señal (ya así en el resumen de la historia 0021 y en ADR 0035). Nada de OSM va a `site/` ni al kit. Para completar Chinchón y las distancias hay que reintentar o pasar la consulta en local (ver la subsección) | Fuente (`natural=spring`, `amenity=drinking_water`), mirador (`tourism=viewpoint`), ermita y yacimiento (`historic=*`), núcleo (`place=*`); en la verificación de #589, barreras y accesos (`barrier=gate|fence`, `access=private|no`) |
 
 **Canales consultados sin lectura completa.** El PDF de la BTN25 pesa 15 MB: `WebFetch` no lo leyó y se extrajo con un lector propio (zlib) del mismo PDF; la especificación leída es la v1.0 de 2009. Las tablas de scne.es se leyeron por resumen de `WebFetch`, no literalmente: antes de citar la atribución del NGBE o de la BTN25 hay que copiarla del texto de la tabla. Ninguna fila de esta sección se apoya en un resultado de búsqueda sin abrir el documento primario.
 
@@ -1219,6 +1303,41 @@ Verificado el 2026-11-27 para valorar si un tramo da acceso a una fuente, una er
 - **BTN25 en espera.** Sus datos ya están en el NGBE. Solo hace falta si se necesita la geometría de los puntos, y entonces hay que confirmar la fila y la atribución de la tabla de productos.
 
 Tipos de sitio que queda sin cubrir con fuentes `verificadas`: **mirador** y **yacimiento** en el término (el NGBE no los trae y el BIC solo tiene una zona arqueológica sin posición).
+
+### OpenStreetMap: barreras y accesos (historia #589)
+
+Verificación de fuente para decidir si OSM sirve de señal **interna** de corte físico (`barrier=gate|fence`, `access=private|no`). Nada de OSM entra en `site/`, en el kit ni en una capa publicada (ADR 0035). Fecha de las consultas: 2026-12-05. Un municipio se consulta por el área de su relación administrativa `admin_level=8` y su `name` (no por `ref:INE`, que no está en OSM); cada consulta pide solo recuentos por etiqueta.
+
+**Canales** (uno a la vez, con pausa entre ellas y `User-Agent` genérico):
+
+- `overpass-api.de`: recuento por área en los 7 municipios. Respondió 200 con cifras en 6 (Belmonte de Tajo tras un reintento). `502` «at capacity» en Chinchón, en tres intentos, con reintento tras pausa.
+- `overpass-api.de`, sonda inicial sobre una caja pequeña en el sur del término: primero `502`; tras 60 s, 200 con cero elementos. Un cero de caja no se da por recuento: se contrasta con las cifras del término de Colmenar de Oreja de la misma pasada (1.504 `highway` y 36 `barrier=gate`), que muestran que la base tiene datos en la zona.
+- `overpass.kumi.systems`: 200 con el cuerpo HTML «runtime error: open64: 2 No such file or directory /opt/osm/db//osm3s_osm_base». Es un error de la base del servidor, no un recuento: se descarta por el contenido, no por el código HTTP. Se obtuvo en la sonda y en Chinchón.
+- Extracto Geofabrik de Madrid (`https://download.geofabrik.de/europe/spain/comunidad-de-madrid-latest.osm.pbf`): **no conecta** desde el runner (`curl` código 7). No se leyó. El proyecto no tiene lector de PBF.
+- Captcha, registro, token o persona delante: **no se encontró ninguno**. No hubo nada que sortear.
+
+**Licencia.** Página oficial leída el 2026-12-05 (https://www.openstreetmap.org/copyright): «OpenStreetMap is open data, licensed under the Open Data Commons Open Database License (ODbL) by the OpenStreetMap Foundation (OSMF)»; y «as long as you credit OpenStreetMap and its contributors». Atribución: «© OpenStreetMap contributors, ODbL 1.0».
+
+**Recuento por municipio.** Cifras de `out count` sobre el área del término (`total` = nodos + vías + relaciones; una vía de barrera cuenta una). Las columnas de distancia no se han calculado: `data/derived/` (las vías pecuarias de #36 y la red del IGN) solo existe en el portátil del fundador, así que dicen `pendiente-local`. No se rellenan con 0 ni se estiman. `highway` es el contraste de que la base cubre el término.
+
+| INE | Municipio | `highway` (contraste) | `barrier=gate` | `barrier=fence` | `access=private` | `access=no` | ≤ 10 m de vía pecuaria / de camino IGN | ≤ 25 m de vía pecuaria / de camino IGN |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 28043 | Colmenar de Oreja | 1.504 | 36 | 28 | 65 | 15 | `pendiente-local` / `pendiente-local` | `pendiente-local` / `pendiente-local` |
+| 28013 | Aranjuez | 5.873 | 69 | 162 | 696 | 43 | `pendiente-local` / `pendiente-local` | `pendiente-local` / `pendiente-local` |
+| 28052 | Chinchón | sin recuento | sin recuento | sin recuento | sin recuento | sin recuento | `pendiente-local` / `pendiente-local` | `pendiente-local` / `pendiente-local` |
+| 28019 | Belmonte de Tajo | 328 | 2 | 4 | 0 | 0 | `pendiente-local` / `pendiente-local` | `pendiente-local` / `pendiente-local` |
+| 28170 | Villaconejos | 392 | 5 | 10 | 4 | 2 | `pendiente-local` / `pendiente-local` | `pendiente-local` / `pendiente-local` |
+| 28180 | Villarejo de Salvanés | 895 | 12 | 4 | 3 | 1 | `pendiente-local` / `pendiente-local` | `pendiente-local` / `pendiente-local` |
+| 28157 | Valdelaguna | 380 | 1 | 10 | 3 | 0 | `pendiente-local` / `pendiente-local` | `pendiente-local` / `pendiente-local` |
+
+- **Chinchón (28052)**: sin recuento. `overpass-api.de` devolvió `502` en todos los intentos y el espejo, un error de base. No es un cero: el municipio queda pendiente de una consulta en otro momento o en local.
+- **Motivo de `pendiente-local`**: el runner de Actions no tiene `data/derived/`. Lo calcula el fundador en local con las capas de #36 y la red del IGN; la consulta de recuento queda descrita arriba para repetirla.
+
+**Muestra para el test.** `tests/fixtures/osm_barreras/barreras_colmenar_gate.json`: 10 nodos `barrier=gate` del término de Colmenar de Oreja, con solo `type`, `id`, coordenadas y las claves `barrier`/`access` (sin nombres, operadores ni notas). Procedencia y texto de la consulta en `barreras_colmenar_gate.procedencia.json`.
+
+**Decisión propuesta**: `Interno`. Con seis recuentos y un municipio pendiente, OSM puede usarse como señal interna de corte físico; no se publica ni se mezcla con capas publicadas (ADR 0035).
+
+**Estado**: `bloqueado` (Chinchón sin recuento y distancias `pendiente-local`). Lo pasa el fundador en local; no se marca `verificado` hasta entonces.
 
 ---
 
@@ -2362,3 +2481,160 @@ La recomendación es de esta historia y la decide el fundador. Criterio: qué ap
 | MTN50 y MTN25 de 1990 en adelante | **Descartar** | Fuera del periodo de interés |
 
 Para decidir con datos las dos filas dudosas hace falta que el fundador baje a mano el zip de la 0606 de 1948 (y, si quiere, el de 1934) y pase sobre el original el análisis de #17/#221.
+
+---
+
+## PARES: AHN (Mesta), Real Chancillería de Valladolid y Catastro de Ensenada en los 7 municipios del piloto (historia #590)
+
+Verificado el 2026-12-05 con peticiones reales desde GitHub Actions (`User-Agent: paso-comun-verificacion/0.1 (proyecto abierto sin animo de lucro)`, una petición por segundo). Solo verificación de fuente: no hay adapter, capa ni nada en `site/`. Fixtures mínimas en `tests/fixtures/pares/` (cada una con su `.procedencia.json`). Una unidad de PARES es una **ficha de archivo**: dice qué hay en un legajo, no dónde estaba un camino ni que hoy sea público. Se cita archivo, signatura y URL; no se copia ningún nombre de persona o sociedad, ni referencia catastral, de las fichas (los títulos de muchas unidades los llevan: aquí solo hay un tema genérico).
+
+### CA1 — Entrada de PARES
+
+| Campo | Valor |
+| --- | --- |
+| Qué es | Portal de Archivos Españoles (PARES), del Ministerio de Cultura: descripciones e imágenes de los fondos de los Archivos Estatales. Los tres fondos de esta historia: **Diversos-Mesta** del Archivo Histórico Nacional (AHN; es el archivo de la Asociación General de Ganaderos del Reino y del Honrado Concejo de la Mesta, con sus expedientes de deslinde de vías pecuarias), el **Archivo de la Real Chancillería de Valladolid** (pleitos y ejecutorias) y el **Catastro de Ensenada** (1749-1759; Respuestas Generales en el AGS, «Dirección General de Rentas, 1ª Remesa», y, para el campo de Madrid, AHN, Ministerio de Hacienda, libro 7463 bis) |
+| URL | Portal `https://pares.cultura.gob.es/` (el dominio antiguo `https://pares.mcu.es/` redirige). Búsqueda: `https://pares.cultura.gob.es/ParesBusquedas20/catalogo/find?texto=<términos>&nm=` (GET, sin captcha). Ficha: `https://pares.cultura.gob.es/ParesBusquedas20/catalogo/description/<id>` (URL persistente de la ficha, la que pide el propio portal para citar). Micrositio del Catastro de Ensenada: `https://pares.cultura.gob.es/catastro/` (búsqueda de localidades por POST con sesión) |
+| Condiciones de uso y reproducción (literal) | **Aviso legal** (`https://pares.cultura.gob.es/comunes/aviso-legal.html`, leído el 2026-12-05): «El Ministerio de Cultura autoriza la reutilización de los textos, fotografías, imágenes, vídeos y demás contenidos puestos a disposición en el portal del Ministerio de Cultura cuya fuente original sea el propio Ministerio de Cultura de conformidad con las condiciones generales establecidas en los artículos 7 y 8 del Real Decreto 1495/2011, de 24 de octubre […]»; condiciones: «Está prohibido desnaturalizar el sentido de la información.» «Debe citarse la fuente de los documentos objeto de la reutilización. Esta cita podrá realizarse de la siguiente manera: Origen de los datos: Ministerio de Cultura.» «No se podrá indicar, insinuar o sugerir que el Ministerio de Cultura titular de la información reutilizada participa, patrocina o apoya la reutilización que se lleve a cabo con ella.» Para contenidos de terceros: «[…] la descarga de dicho contenido por el usuario exclusivamente para uso privado, siempre que estos contenidos permanezcan íntegros, quedando su uso, reproducción, distribución, comunicación pública, transformación o cualquier otra actividad similar o análoga, totalmente prohibidos, salvo que medie autorización expresa del Ministerio de Cultura.» **Preguntas frecuentes** (`https://pares.cultura.gob.es/preguntas-frecuentes.html`, preguntas 7 y 9, leídas el 2026-12-05): «Las imágenes de PARES cuentan con una marca de agua diseñada para que en ningún momento se dificulte la consulta, lectura, análisis y observación del tenor los documentos […]. La marca de agua sirve para preservar los posibles derechos del Ministerio de Cultura para la autorización, reproducción, distribución y comunicación pública de las imágenes digitalizadas en los Archivos Estatales. Para otros usos distintos a los de consulta, fines educativos o investigación […] las personas interesadas deberán atenerse a lo indicado en las preguntas 8 y 9.» «La información descriptiva y las imágenes de documentos en dominio público conservados en Archivos Estatales y accesibles a través de PARES pueden reproducirse y utilizarse sin permiso previo. La reproducción de documentos que no sean de dominio público solo está permitida para uso privado con fines culturales, científicos o educativos. La difusión de imágenes de estos documentos requerirá de una autorización previa de los titulares de los derechos (Ministerio de Cultura o terceros) […]. En cualquiera de los casos anteriores, la utilización de la documentación deberá incluir la mención al Ministerio de Cultura, así como la cita de la fuente (archivo, signatura, URL de PARES, etc.). La la forma correcta y obligatoria de la cita, es la siguiente: MINISTERIO DE CULTURA, Archivo (indicar el nombre completo del Archivo), Código de Referencia o Signatura.» y, para el recurso electrónico, «[…] Disponible en: (indicar URL persistente tomado de la barra de direcciones de su navegador) [consulta: indicar fecha de consulta].» Además: «si la reproducción de documentos implica la captura y entrega de imágenes por parte del Ministerio de Cultura […] será necesario abonar el correspondiente precio público». **En cada ficha** (p. ej. `DIVERSOS-MESTA,688,Exp.5`, fixture `ficha_ahn_diversos_mesta_688_exp5.html`): «Condiciones de Acceso: Acceso libre», «Condición de accesibilidad a las imágenes: Las imágenes/documentos no tienen restricciones de acceso» y «Condiciones de Reproducción: Libre reproducción», con el mismo texto de la pregunta 9. Textos completos en `tests/fixtures/pares/condiciones_*_extracto.txt` |
+| Página y fecha de lectura | Aviso legal `https://pares.cultura.gob.es/comunes/aviso-legal.html`, preguntas frecuentes `https://pares.cultura.gob.es/preguntas-frecuentes.html` y fichas (`.../description/<id>`): todas leídas el 2026-12-05 |
+| Estado | `confirmado` para las **condiciones** (leídas en texto primario). **No resuelto por la fuente**: si una unidad concreta es «de dominio público» (lo que permite reproducir sin permiso) o no, que decide el fundador; la ficha dice «Libre reproducción» pero las imágenes llevan marca de agua y las FAQ reservan los derechos del Ministerio para usos distintos de consulta, educación e investigación |
+| Decisión propuesta | **Solo cita**: archivo, signatura y URL de la ficha, con la fórmula del portal (`MINISTERIO DE CULTURA, <Archivo>, <signatura>. Disponible en: <URL> [consulta: <fecha>]`), nunca reproducir imágenes ni transcribir textos de las fichas. Una publicación de imágenes pediría otra historia y la decisión del fundador sobre el dominio público de cada unidad (la FAQ 9 lo permite sin permiso solo si lo es). No se ha pedido ningún permiso |
+
+### CA2 — Qué hay en los 7 municipios (consulta del 2026-12-05)
+
+**Cómo se consultó.** Búsqueda de texto de PARES (`find`, 100 resultados por página) con `<municipio> <término>` para los términos `mesta`, `cañada`, `vereda`, `cordel`, `deslinde`, `términos`, `pastos`, `ganados`, `vías pecuarias`, `vía pecuaria` y `amojonamiento` (11 consultas por municipio, 77 en total), y **se abrió la ficha de cada unidad** (147 en total) para leer título, signatura, fechas, nivel y alcance antes de clasificarla (no solo el resultado). La búsqueda de PARES es por texto, no por lugar: una unidad que no nombre el municipio con esas palabras no sale, y salen unidades de otro lugar con el mismo nombre (se descartan abajo). El **Catastro de Ensenada** se consultó en el micrositio (búsqueda de localidades, provincia actual Madrid). La tabla recoge unidades sobre el **término** (paso de ganados, pastos, límites, roturaciones, deslinde de vías pecuarias); se omiten las unidades personales o genealógicas del mismo municipio (pleitos de hidalguía, cuentas, expedientes de investigación) y no se listan sus títulos. «Sin resultados» no es «no hay»: son los términos usados.
+
+Recuento de fichas de territorio por fondo y municipio (las filas siguientes dan signatura, fecha y URL):
+
+| Fondo | 28043 Colmenar de Oreja | 28013 Aranjuez | 28052 Chinchón | 28019 Belmonte de Tajo | 28170 Villaconejos | 28180 Villarejo de Salvanés | 28157 Valdelaguna |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mesta (AHN, `DIVERSOS-MESTA`) | 5 | 2 | 6 | 1 | 3 | 5 | 1 |
+| Real Chancillería de Valladolid | 6 | 0 | 8 | 5 | 2 | 5 | 3 |
+| Catastro de Ensenada (localidad en el micrositio) | 1 | 0 | 1 | 1 | 1 | 1 | 1 |
+
+Tabla por municipio y fondo. La URL de cada ficha es `https://pares.cultura.gob.es/ParesBusquedas20/catalogo/description/<id>`. AHN = Archivo Histórico Nacional; ARCHV = Archivo de la Real Chancillería de Valladolid.
+
+| INE | Fondo | Archivo | Signatura | Fecha | Id de la ficha | Tema (de la ficha) |
+| --- | --- | --- | --- | --- | --- | --- |
+| 28043 | Mesta | AHN | DIVERSOS-MESTA,67,N.7 | 1610-02-17 | 5287940 | Ejecutoria a petición del Concejo de la Mesta por rompimientos (labrar una dehesa) en el término |
+| 28043 | Mesta | AHN | DIVERSOS-MESTA,67,N.8 | 1646-10-30 | 5288196 | Ejecutoria a petición de la Mesta sobre el paso y aprovechamiento de los ganados |
+| 28043 | Mesta | AHN | DIVERSOS-MESTA,688,Exp.5 | 1865-1918 | 6323643 | Actas de deslinde y amojonamiento de vías pecuarias del término |
+| 28043 | Mesta | AHN | DIVERSOS-MESTA,835,Exp.3 | 1859-1914 | 6801037 | Expediente de vías pecuarias del término |
+| 28043 | Mesta | AHN | DIVERSOS-MESTA,1035,Exp.24 | 1941-06-23 | 6711897 | Proyecto de clasificación de las vías pecuarias |
+| 28043 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 2068,39 | 1610-02-17 | 5730997 | Pleito de la Mesta con vecinos (misma fecha que `DIVERSOS-MESTA,67,N.7`) |
+| 28043 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 2176,25 | 1615-01-18 | 5742120 | Pleito de vecinos con la Mesta |
+| 28043 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 2528,16 | 1629-09-05 | 5756504 | Pleito entre concejos sobre derecho de pastos |
+| 28043 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 2746,30 | 1646-10 | 5750293 | Pleito de la Mesta con el concejo (misma fecha que `DIVERSOS-MESTA,67,N.8`) |
+| 28043 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1807,47 | 1596-04-30 | 6054556 | Pleito con la Mesta sobre roturación de tierras que eran de aprovechamiento ganadero (también Belmonte de Tajo) |
+| 28043 | Chancillería | ARCHV | PERGAMINOS,CARPETA,170,1 | 1295-09-29 | 543283 | Sentencia arbitral sobre mojones entre términos y pasto de ganados (también Belmonte de Tajo y Villarejo de Salvanés) |
+| 28043 | Mesta (otra sección) | AHN | CONSEJOS,25750,Exp.9 | 1662 | 2849602 | La villa contra el Concejo de la Mesta sobre unos acuerdos (sección Consejos, no Diversos-Mesta; «Sin sentencia») |
+| 28043 | Ensenada | AGS | AGS_CE_RG_L613_0744 a 0818 | 1750s | localidad 5835 | Respuestas Generales (75 imágenes); provincia antigua Toledo, partido de Ocaña |
+| 28013 | Mesta | AHN | DIVERSOS-MESTA,830,Exp.14 | 1863-1934 | 6797158 | Expediente de vías pecuarias del término |
+| 28013 | Mesta | AHN | DIVERSOS-MESTA,1225,Exp.252 | 1961-12-06 | 6502708 | Certificación de vías pecuarias |
+| 28052 | Mesta | AHN | DIVERSOS-MESTA,75,N.11 | 1530-04-13 | 5312525 | Sentencia sobre exigencia de tributo a los ganados trashumantes que pasan por los términos del condado |
+| 28052 | Mesta | AHN | DIVERSOS-MESTA,75,N.12 | 1603-05-16 | 5312534 | Ejecutoria sobre el paso de los ganados por los ejidos; **la ficha se contradice**: el título dice Chinchón (Madrid) y el alcance «Chinchilla (Albacete)» |
+| 28052 | Mesta | AHN | DIVERSOS-MESTA,75,N.13 | 1617-09-09 | 5312535 | Ejecutoria sobre roturaciones en un sitio del término |
+| 28052 | Mesta | AHN | DIVERSOS-MESTA,75,N.14 | 1634-02-11 | 5312536 | Ejecutoria sobre roturación de un lugar que impedía el paso |
+| 28052 | Mesta | AHN | DIVERSOS-MESTA,974,Exp.3 | 1853-1929 | 7031589 | Expediente sobre las vías pecuarias del término (cerramiento del término y separación de la mancomunidad del sexmo) |
+| 28052 | Mesta | AHN | DIVERSOS-MESTA,689,Exp.2 | 1900-01-27 | 6324363 | Oficio de remisión de documentos relativos a las vías pecuarias |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 2226,22 | 1617-09-09 | 5738110 | Pleito del concejo con la Mesta (misma fecha que `DIVERSOS-MESTA,75,N.13`) |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 2591,62 | 1634-02 | 5755349 | Pleito de la Mesta con un vecino (misma fecha que `DIVERSOS-MESTA,75,N.14`) |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1522,19 | 1584-12-03 | 5232770 | Pleito con la Mesta sobre roturación de una dehesa (en Tielmes, no en Chinchón) |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 950,4 | 1559-07-04 | 3609795 | Pleito con Morata de Tajuña sobre el aprovechamiento de un término para pasto |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 951,28 | 1559-07-01 | 3612845 | Pleito con Valdelaguna sobre rozar y aprovechar pastos de sus términos |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1085,12 | 1565-09-05 | 4125598 | Pleito sobre llevar ganados a pastar en los términos |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 403,65 | 1527-12-10 | 496803 | Pleito de Valdemoro con Chinchón, Ciempozuelos y San Martín de la Vega sobre aprovechamiento de términos |
+| 28052 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1729,55 | 1592-11-27 | 5906722 | Pleito de Chinchón, Morata y Villaconejos con Torrejón de Velasco sobre paso y portazgo (por el término de Torrejón, no por el propio) |
+| 28052 | Ensenada | AGS | AGS_CE_RG_L547_0003 a 0092 | 1750s | localidad 8293 | Respuestas Generales (90 imágenes); provincia antigua Segovia, entidad principal de Valdelaguna y Villaconejos |
+| 28019 | Mesta | AHN | DIVERSOS-MESTA,832,Exp.4 | 1863-1864 | 6799096 | Expediente de vías pecuarias del término (informe del acta de deslinde) |
+| 28019 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 384,58 | 1526-02-22 | 517797 | Pleito con Villarejo de Salvanés sobre la ocupación de términos propios y talas |
+| 28019 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 714,26 | 1550-09-13 | 5706447 | Pleito con Valdelaguna sobre aprovechamiento de pastos |
+| 28019 | Chancillería | ARCHV | PL CIVILES,PÉREZ ALONSO (F),CAJA 3599,3 | 1559-1573 | 219144 | Pleito con Villarejo de Salvanés sobre el aprovechamiento de los pinares de sus términos |
+| 28019 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1807,47 | 1596-04-30 | 6054556 | (Ver Colmenar de Oreja) |
+| 28019 | Chancillería | ARCHV | PERGAMINOS,CARPETA,170,1 | 1295-09-29 | 543283 | (Ver Colmenar de Oreja) |
+| 28019 | Ensenada | AGS | AGS_CE_RG_L457_0135 a 0167 | 1750s | localidad 12676 | Respuestas Generales (33 imágenes); provincia antigua Madrid |
+| 28170 | Mesta | AHN | DIVERSOS-MESTA,694,Exp.5 | 1863-02-20 | 6329844 | Copia de un acta de deslinde y amojonamiento de vías y servidumbres pecuarias |
+| 28170 | Mesta | AHN | DIVERSOS-MESTA,836,Exp.6 | 1863-1934 | 6801870 | Expediente de vías pecuarias del término |
+| 28170 | Mesta | AHN | DIVERSOS-MESTA,1036,Exp.49 | 1972-04-07 | 6718505 | Proyecto de clasificación de las vías pecuarias |
+| 28170 | Chancillería | ARCHV | PL CIVILES,FERNANDO ALONSO (F),CAJA 163,6 | 1540-1550 | 203058 | Pleito del concejo sobre la posesión de dos tierras compradas en su término |
+| 28170 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1729,55 | 1592-11-27 | 5906722 | (Ver Chinchón) |
+| 28170 | Ensenada | AGS | AGS_CE_RG_L547_0305 a 0344 | 1750s | localidad 8445 | Respuestas Generales (40 imágenes); provincia antigua Segovia, entidad principal de Chinchón |
+| 28180 | Mesta | AHN | DIVERSOS-MESTA,836,Exp.15 | 1859-1933 | 6802962 | Expediente de vías pecuarias del término |
+| 28180 | Mesta | AHN | DIVERSOS-MESTA,694,Exp.12 | 1969-02-12 | 6330162 | Solicitud de certificaciones relativas a las vías pecuarias |
+| 28180 | Mesta | AHN | DIVERSOS-MESTA,1036,Exp.52 | 1969-1970 | 6718608 | Proyecto de clasificación de las vías pecuarias |
+| 28180 | Mesta | AHN | DIVERSOS-MESTA,1287,Exp.52 | sin fecha | 6540143 | Certificación de vías pecuarias |
+| 28180 | Mesta | AHN | DIVERSOS-MESTA,1287,Exp.54 | sin fecha | 6541429 | Certificación de vías pecuarias |
+| 28180 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1344,73 | 1577-02-09 | 7322580 | Pleito con Valdaracete sobre aprovechamiento de pastos y términos |
+| 28180 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 1362,25 | 1578-01-11 | 12738323 | Pleito de Valdaracete sobre el incumplimiento de una ejecutoria anterior de pastos |
+| 28180 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 384,58 | 1526-02-22 | 517797 | (Ver Belmonte de Tajo) |
+| 28180 | Chancillería | ARCHV | PL CIVILES,PÉREZ ALONSO (F),CAJA 3599,3 | 1559-1573 | 219144 | (Ver Belmonte de Tajo) |
+| 28180 | Chancillería | ARCHV | PERGAMINOS,CARPETA,170,1 | 1295-09-29 | 543283 | (Ver Colmenar de Oreja) |
+| 28180 | Ensenada | AGS | AGS_CE_RG_L623_0706 a 0756 | 1750s | localidad 6252 | Respuestas Generales (51 imágenes); provincia antigua Toledo, partido de Ocaña |
+| 28157 | Mesta | AHN | DIVERSOS-MESTA,693,Exp.7 | 1862-08-17 | 6329186 | Copia de un expediente de deslinde de vías pecuarias del término |
+| 28157 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 2013,89 | 1606-09-20 | 5726537 | Pleito del concejo con la Mesta |
+| 28157 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 714,26 | 1550-09-13 | 5706447 | (Ver Belmonte de Tajo) |
+| 28157 | Chancillería | ARCHV | REGISTRO DE EJECUTORIAS,CAJA 951,28 | 1559-07-01 | 3612845 | (Ver Chinchón) |
+| 28157 | Ensenada | AGS | AGS_CE_RG_L547_0256 a 0305 | 1750s | localidad 8443 | Respuestas Generales (50 imágenes); provincia antigua Segovia, entidad principal de Chinchón |
+
+Sin resultados y descartes (con los términos usados el 2026-12-05):
+
+- **28013 Aranjuez, Real Chancillería**: sin resultados en el fondo: ninguna de las consultas `Aranjuez` + cada uno de los once términos devolvió una unidad de la Chancillería.
+- **28013 Aranjuez, Catastro de Ensenada**: sin resultados en el micrositio (búsqueda de localidades «empieza por» y «contiene» `Aranjuez`, con provincia Madrid y sin provincia). No equivale a «no hay»: el micrositio dice que «las respuestas generales del campo de Madrid se guardan en el Archivo Histórico Nacional […] libro 7463 bis» y no se buscó dentro de ese libro por otra vía.
+- **28013 Aranjuez, Mesta**: tres unidades `DIVERSOS-MESTA,239,N.5`, `DIVERSOS-MESTA,249,N.18a` y `AGUILAR,C.157,D.30-32` solo tienen «Aranjuez» como lugar de expedición de reales órdenes (no tratan del término): descartadas.
+- **28180 Villarejo de Salvanés, Mesta**: los términos `mesta`, `cañada`, `vereda`, `cordel`, `deslinde` y `amojonamiento` no dieron nada; solo `vías pecuarias` dio las cinco unidades de arriba.
+- **28157 Valdelaguna**: las búsquedas mezclan tres Valdelaguna: el de Madrid y el valle de Valdelaguna (Burgos), y dan unidades de Guadalajara con «cordel de Valdelaguna». Se descartan por no ser del término: `DIVERSOS-MESTA,651,Exp.66` (Burgos), `DIVERSOS-MESTA,672,Exp.38` y `673,Exp.1` (Guadalajara), tres pleitos de la Chancillería (Burgos) y `RGS,LEG,148906,122` del AGS (1489, Burgos).
+- **Mesta, otros no listados**: `DIVERSOS-MESTA,188,N.4` (Segovia, 1745, derechos de paso por jurisdicción del conde de Chinchón: no es del término) y, en la Chancillería, `REGISTRO DE EJECUTORIAS,CAJA 1470,70` (cañada de Brunete, no de Chinchón) se descartan por ser de otro lugar.
+- **«Resultados» de otros fondos** (Archivo Histórico de la Nobleza, AGS, AGI, AGA, archivos americanos…): salen en las mismas consultas y no son de esta historia; no se listan.
+- **Hay lo mismo en dos fondos**: las ejecutorias de la Mesta de 1610, 1617, 1634 y 1646 constan en `DIVERSOS-MESTA` (AHN) y en la Chancillería con la misma fecha; no se han cotejado las dos copias.
+
+### CA3 — Fixtures
+
+`tests/fixtures/pares/` contiene respuestas reales mínimas, cada una con `<fichero>.procedencia.json` (fuente, URL, fecha de descarga, condiciones, sha256): `ficha_ahn_diversos_mesta_688_exp5.html` (ficha de una unidad), `busqueda_colmenar_vias_pecuarias.html` (resultado de búsqueda con 3 unidades), `ensenada_visor_colmenar_de_oreja.html` (visor de localidad del Catastro de Ensenada) y los dos extractos de condiciones. Ninguna lleva imágenes ni nombres de personas o sociedades.
+
+### CA4 — Canales sin leer o con reserva
+
+- **Captcha o persona delante**: **no apareció ninguno** en la búsqueda, las fichas, el aviso legal ni el micrositio durante esta verificación (la palabra `captcha` no figura en el HTML de la página de búsqueda, los resultados, el micrositio ni sus localidades). Cuando se pidan copias, la consulta de originales en sala (las FAQ 8 y 11: identificación y, para copias, datos personales y presupuesto) o autorización de reproducción, hay una persona delante: **eso no se intentó** y queda para el fundador en #531.
+- **Imágenes de las unidades**: `no leídas`. No se abrió el visor de imágenes de PARES ni se descargó ninguna; solo se leyeron las fichas. El visor de Ensenada, abierto sin la búsqueda previa, devuelve «No hay imágenes disponibles»: la URL de una localidad necesita la sesión de la búsqueda, y no es un enlace persistente (se cita la localidad por su número del micrositio).
+- **Respuestas Generales de Ensenada, contenido**: `no leídas`; no se miró lo que dicen sobre caminos, ejidos o pastos de cada término (las preguntas 1-40 del Interrogatorio de 1749 incluyen tierras del común y ganadería).
+- **Libro 7463 bis del AHN** (campo de Madrid, Ensenada): `no consultado` (ver Aranjuez).
+- **Otros archivos** (Archivo Regional, Archivo General de Palacio, etc.): fuera de alcance, van a #531.
+- **El buscador no filtra por archivo con la URL**: los filtros de «Archivos» por GET (`idA=`) devuelven vacío; el filtro se hizo por la signatura (`DIVERSOS-MESTA`, `REGISTRO DE EJECUTORIAS`…) y el archivo de la ficha.
+
+## Callejero de la Comunidad de Madrid (Nomecalles): viales, licencia y cobertura (historia #584)
+
+Verificado el 2026-12-05 (hija de #582). Solo verificación: no entra en código ni en el mapa. Fixtures y procedencia en `tests/fixtures/callejero_madrid/`.
+
+- **Qué es**: «Conjunto de viales, números y capas de agregación territorial […] de todo el ámbito territorial de la Comunidad de Madrid», elaborado por el Instituto de Estadística (Subdirección General de Estadística) y servido por la IDEM. Es el callejero postal oficial (viales, aproximaciones postales y paseillos), no un inventario de caminos públicos.
+- **Estado: `confirmado`** para licencia, descarga y contenido. Reserva: el aviso legal propio del Instituto de Estadística no se pudo leer (ver canales).
+- **URL de la ficha**: https://datos.gob.es/catalogo/a13002908-callejero-de-la-comunidad-de-madrid1 (el identificador del catálogo lleva un `1` final; sin él la API devuelve cero resultados). **Descarga ATOM**: https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/ds.cm_callejero.xml; feed de la capa `IDEM_GDIE_G_CALLES`: `…/atom/dataset_feeds/callejero/callejero.cm.xml` → https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/recursos/Direcciones/Callejero_CM.zip (32.797.155 bytes, Shapefile, ETRS89 UTM 30N, `EPSG:25830`); feed por municipio `…/callejero/AppCallePaseillo_<ine>.xml` → `…/recursos/Direcciones/Por_Municipios/zip/AppCallePaseillo_<Municipio>.zip` (calles, aproximaciones postales y paseillos). Metadatos ISO 19139: `…/catalogocartografia/srv/spa/csw?SERVICE=CSW&VERSION=2.0.2&REQUEST=GetRecordById&outputSchema=http://www.isotc211.org/2005/gmd&ElementSetName=full&ID=spacm_callescm`. Contacto del feed: `callejeros@madrid.org`.
+- **Licencia (literal)**: «CC BY 4.0 Comunidad de Madrid». Aparece igual en `<rights>` del feed de servicio, de cada feed de dataset y en `useConstraints` del CSW (con el enlace https://creativecommons.org/licenses/by/4.0/deed.es); el acceso: «Sin limitaciones al acceso público.» Atribución: «Comunidad de Madrid. Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)» (la forma exacta la fija la historia que lo incorpore). Aviso del propio metadato (literal, relevante para el uso): «los datos geográficos y servicios de información geográfica que se facilitan tienen carácter meramente orientativo y en ningún caso podrán ser vinculantes para la resolución de los procedimientos administrativos en los que pudieran ser utilizados».
+- **Fechas**: creación 1995-12-31; revisión 2026-01-28 (CSW) = `updated` del feed (2026-01-28); fecha de los metadatos 2026-02-04; el Shapefile lleva `CreaDate` 2025-12-04; frecuencia «Anual» (el linaje habla de dos actualizaciones al año). Fecha de publicación de la ficha: **no leída** (la ficha HTML da 503). Fecha de descarga: 2026-12-05.
+- **Códigos** (DBF `GDIE_G_CALLES`, 11 campos, 48.841 registros, ninguno borrado): `CDMUNICIPI` (3 dígitos, el INE sin la provincia: `043` = 28043), `CDVIAL` (8 caracteres, único por registro en los 7 municipios: `04300705`; con letra en el 4.º lugar en vías rurales, p. ej. `043A0044`; significado de la letra **no documentado**), `CDVIAL_INE` (5 dígitos; vacío en carreteras como `M-305`), `CDTVIA` (tipo de vía abreviado: `Calle`, `Cmno`, `Vreda`, `C¤ada` —el `¤` es el byte `0xA4` de «Cañada»—, `Senda`, `Crril`, `Pista`, `Ctra`, `Praje`, `Trva`…), `DSVIAL` (nombre sin el tipo), `DSVIAL_25`, `DSVIAL_NOR` (nombre normalizado en mayúsculas sin tildes), `DSPART`, `TIPOLOGIA` (siempre `0` en toda la Comunidad) y `GEOMETRY1_` (longitud en metros). Globalmente `Cmno` 3.468, `Vreda` 136, `C¤ada` 95, `Senda` 95, `Crril` 23, `Pista` 9. Codificación del DBF: Latin-1.
+- **Geometría**: las vías son `PolyLine` (tipo 3 del SHP) en el 100 % de los registros, una por vial, a veces con varias partes; la longitud del DBF coincide con la del SHP (diferencia máxima 3·10⁻⁸ m en las 302 filas de la fixture). Es el **eje** de la vía, no su anchura ni su borde. Las aproximaciones postales (números) son puntos y los paseillos, líneas cortas (≈ 10 m) de la vía al portal: no se usan aquí.
+
+### Cobertura en los 7 municipios del ámbito
+
+Contado sobre `Callejero_CM.zip` (los tres municipios sin capa de calles en su ZIP municipal están en el de toda la Comunidad). «Por tipo» = `CDTVIA` ∈ {`Cmno`, `Vreda`, `C¤ada`, `Senda`, `Crril`, `Pista`}; «por nombre» = el nombre `DSVIAL` contiene una palabra entera `camino`, `vereda`, `cañada`, `cordel`, `colada`, `senda`, `carril`, `pista`, `azagador`, `trocha`, `abrevadero` o `descansadero` (sin tildes), y solo se cuentan los que **no** lo son ya por tipo (los dos conjuntos no se solapan en el ámbito: el nombre no repite el tipo).
+
+| Municipio | INE | Vías con nombre | Caminos, veredas, cañadas o similares por tipo (desglose) | Por nombre (tipo `Calle` u otro) | Geometría | Longitud por tipo |
+|---|---|---|---|---|---|---|
+| Colmenar de Oreja | 28043 | 420 | 97 (`Cmno` 82, `Senda` 9, `C¤ada` 3, `Vreda` 2, `Crril` 1) | 6 (4 «Camino de…» y «Vereda del Cristo» de tipo `Calle`; «Camino de Valdegredelo» de tipo `Custa`) | Eje (`PolyLine`, 49 vías multiparte) | 197,1 km |
+| Aranjuez | 28013 | 572 | 56 (`Cmno` 51, `C¤ada` 2, `Vreda` 1, `Senda` 1, `Crril` 1) | 1 («Camino de Santiago», `Calle`) | Eje (90 multiparte) | 134,3 km |
+| Chinchón | 28052 | 207 | 18 (`Cmno` 16, `Vreda` 1, `Senda` 1) | 2 («Camino del Montero» y «Vereda Blanca», tipo `Praje`) | Eje (56 multiparte) | 24,8 km |
+| Belmonte de Tajo | 28019 | 118 | 39 (`Cmno` 36, `Senda` 3) | 2 («Camino Cristo» y «Senda de la Solana», `Calle`) | Eje (14 multiparte) | 59,1 km |
+| Villaconejos | 28170 | 114 | 25 (`Cmno` 21, `Vreda` 1, `C¤ada` 1, `Senda` 1, `Crril` 1) | 0 | Eje (8 multiparte) | 44,8 km |
+| Villarejo de Salvanés | 28180 | 236 | 46 (`Cmno` 42, `Senda` 3, `Vreda` 1) | 1 («Camino Calvario», `Calle`) | Eje (34 multiparte) | 103,4 km |
+| Valdelaguna | 28157 | 86 | 8 (`Cmno` 7, `Senda` 1) | 1 («Camino del Bosque», `Calle`) | Eje (12 multiparte) | 4,5 km |
+
+Cobertura: los siete municipios tienen capa de calles, con `CDVIAL` único por registro. Los ZIP municipales de Valdelaguna, Villaconejos y Villarejo de Salvanés **no traen** `GDIE_G_CALLES` (solo aproximaciones postales y paseillos); Colmenar, Aranjuez, Chinchón y Belmonte sí, y coinciden en recuento con el ZIP de toda la Comunidad (420, 572, 207, 118). Un vial es la entrada del callejero municipal (nombre de uso postal), no un tramo de camino con su inicio y su fin: un camino rural largo puede ser un vial o varios.
+
+### Canales consultados
+
+- Leídos: API de datos de datos.gob.es (título «Callejero de la Comunidad de Madrid»: descripción, periodicidad anual, distribuciones, identificador `spacm_callescm`); servicio ATOM y feeds de la IDEM; CSW ISO 19139 (licencia, fechas, linaje); `GDIE_G_CALLES.shp.xml`; los siete ZIP municipales y `Callejero_CM.zip` (DBF y SHP leídos con la biblioteca estándar).
+- **No se pudieron leer**: la ficha HTML de datos.gob.es (`503`, «Error 500 - Error interno del servidor», tres intentos); el aviso legal del Instituto de Estadística (las URL probadas de comunidad.madrid dan `404`); el visor Nomecalles (`gestiona.comunidad.madrid/nomecalles_web`, aplicación de una sola página; `/nomecalles/` da `404`). Un canal ilegible no equivale a «no hay» ninguna condición adicional. Nada exigió captcha, login ni una persona delante.
+
+### Decisión propuesta: **interno primero; indicio solo como cita**
+
+- **Licencia**: CC BY 4.0 permite redistribuir con atribución; la capa podría publicarse en el mapa como contexto cuando una historia posterior lo decida (con ADR, porque es un proveedor nuevo: Instituto de Estadística).
+- **Como indicio de vía pública**: **solo cita**, no evidencia por sí misma. Es el callejero postal de los ayuntamientos: que figure un «Camino de…» prueba que el municipio lo nombra, no su titularidad, anchura ni uso público, y el propio metadato lo declara «meramente orientativo». Un nombre rural en un vial de tipo `Calle` (p. ej. «Camino del Cementerio») es habitual. Úsese para casar nombres y como contexto («consta en el callejero oficial»), nunca como dictamen. Ningún dato de titularidad.
+- **Valor**: eje real y oficial con nombre (≈ 568 km de vías de tipo camino o similar en el ámbito) que complementa vías pecuarias, Catastro y red del IGN, y permite preguntar por caminos con nombre que no aparecen en las demás capas.
+- Fixtures (sin geometría, sin titularidad ni referencias catastrales): `callejero_cm_feed.xml`, `feed_municipio_28043.xml`, `calles_ambito_caminos.csv` (302 viales del ámbito por tipo o por nombre) y `procedencia.json` (URL, fecha de descarga, licencia y sha256). El ZIP completo queda en la caché interna `data/raw/callejero_madrid/` (fuera de git); se reproduce descargando `Callejero_CM.zip` (sha256 `f969a4fca45b280da5649c650719db4e4acf996b711ec2c1f2385d33bd1b2422` el 2026-12-05) con `User-Agent: paso-comun-verificacion/0.1` y leyendo `gdie_g_calles.dbf` y `GDIE_G_CALLES.shp`; lo cambia la actualización semestral.

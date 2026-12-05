@@ -932,3 +932,45 @@ class IndicioStretchFileUnreadableError(Exception):
             f"Fichero de tramos de indicio no válido del municipio {municipality_code}"
         )
         self.municipality_code = municipality_code
+
+
+class PublishedIndicioFileError(ValueError):
+    """El fichero publicado de indicios existe pero no se puede leer o no es un
+    `FeatureCollection` válido -- historia #563. El motivo es fijo: nunca lleva valores."""
+
+
+class IndicioPackageRejectedError(Exception):
+    """Los paquetes de indicios de un municipio no pasan la última barrera (lista blanca,
+    formas de referencia, DNI/NIE/NIF, ids internos, palabras vetadas o tope de bytes) --
+    historia #563. Los problemas nombran el `tramo_id` y la ruta de la clave, nunca el valor.
+    No se ha escrito nada."""
+
+    def __init__(self, municipality_code: str, problems: tuple[str, ...]) -> None:
+        super().__init__(
+            f"paquetes de indicios de {municipality_code} rechazados: " + "; ".join(problems[:20])
+        )
+        self.municipality_code = municipality_code
+        self.problems = problems
+
+
+class IndicioPackageWriteError(Exception):
+    """No se pudieron escribir los paquetes de indicios de un municipio -- historia #563.
+    `detail` es fijo (el tipo de error). El directorio anterior queda intacto."""
+
+    def __init__(self, municipality_code: str, detail: str) -> None:
+        super().__init__(
+            f"no se pudieron escribir los paquetes de indicios de {municipality_code}: {detail}"
+        )
+        self.municipality_code = municipality_code
+        self.detail = detail
+
+
+class BackofficeDeploymentMissingIndicioPackagesError(Exception):
+    """El municipio no tiene directorio de paquetes de indicios -- historia #563."""
+
+    def __init__(self, municipality_code: str) -> None:
+        super().__init__(
+            f"el municipio {municipality_code} no tiene paquetes de indicios; "
+            "ejecuta paquete-indicios"
+        )
+        self.municipality_code = municipality_code

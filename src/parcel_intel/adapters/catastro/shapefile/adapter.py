@@ -7,8 +7,8 @@ importa `requests` ni la caché cruda. Solo lee la entrada; nada se extrae a dis
   (`…/PARCELA/PARCELA.SHP`), su carpeta madre.
 - **Municipio**: `DELEGACIO` (2) + `MUNICIPIO` (3) del primer registro no borrado de `PARCELA`,
   `MASA`, `SUBPARCE`, `CONSTRU` o `MAPA`; si discrepan, problema y sin código; sin ninguna, el
-  primer grupo de 5 dígitos de la ruta. Es el código de Catastro (coincide con el INE solo
-  verificado en 28043).
+  primer grupo de 5 dígitos de la ruta. Es el código de Catastro; su INE lo da la tabla
+  `CADASTRE_MUNICIPALITIES` de `domain/cadastre_codes.py` (historia #511).
 - **Tipo**: `MAPA.TIPO`, o `_RA_`/`_UA_` en la ruta.
 - **Codificación** (solo `ROTULO`): `.cpg`, o byte de idioma del `.dbf`, o `cp1252` asumido.
 """

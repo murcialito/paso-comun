@@ -1,6 +1,7 @@
 """Detección de discrepancias de un municipio (historia #31, ADR 0030).
 
-Aplica el criterio de #14 (`compare_trail`) a todas las capas de un municipio:
+Aplica el criterio de #14 (`compare_trail_versions`, ADR 0102) a todas las capas de un
+municipio:
 cada par ordenado de fuentes disponibles, con un índice de rejilla como
 prefiltro exacto. Función pura, sin ports: así la equivalencia con la fuerza
 bruta y el coste se prueban sin infraestructura.
@@ -9,8 +10,10 @@ Determinismo: capas y trazados se ordenan por fuente e identificador, y nunca
 se itera un `set` sin ordenar; el resultado no depende del orden de entrada.
 """
 
+import dataclasses
 import hashlib
 import json
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import get_args
@@ -18,13 +21,22 @@ from typing import get_args
 from parcel_intel.domain.discrepancy import (
     ComparableTrail,
     Discrepancy,
+    DiscrepancyKind,
     SourceRef,
     TrailRef,
-    compare_trail,
+    compare_trail_versions,
 )
-from parcel_intel.domain.discrepancy_criterion import CRITERION, correspondence_radius_m
-from parcel_intel.domain.discrepancy_policy import kinds_kept
+from parcel_intel.domain.discrepancy_criterion import (
+    CRITERION,
+    PREVIOUS_CRITERION,
+    correspondence_radius_m,
+)
+from parcel_intel.domain.discrepancy_policy import is_publishable_indicio, kinds_kept
 from parcel_intel.domain.discrepancy_report import (
+    ChangedIndicio,
+    CriterionAppearedRow,
+    CriterionChange,
+    CriterionChangeRow,
     DiscrepancyRecord,
     LayerStatus,
     LayerSummary,
@@ -68,6 +80,10 @@ def criterion_label() -> str:
     return f"{CRITERION.identifier}@{CRITERION.version}"
 
 
+def previous_criterion_label() -> str:
+    return f"{PREVIOUS_CRITERION.identifier}@{PREVIOUS_CRITERION.version}"
+
+
 def _prepare(layer: TrailLayer) -> _Prepared:
     seen: set[str] = set()
     for trail in layer.trails:
@@ -95,7 +111,9 @@ def _prepare(layer: TrailLayer) -> _Prepared:
             empty.append(trail.identifier)
             continue
         comparable = ComparableTrail(
-            ref=TrailRef(trail_id=trail.identifier, source=source_ref), shape=trail.geometry
+            ref=TrailRef(trail_id=trail.identifier, source=source_ref),
+            shape=trail.geometry,
+            paved_road=trail.counterpart_only,  # carretera asfaltada del IGN (ADR 0050, 0102)
         )
         items.append((bbox, comparable))
     return _Prepared(
@@ -145,6 +163,23 @@ def record_id(discrepancy: Discrepancy) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
 
 
+def indicio_public_base_id(discrepancy: Discrepancy) -> str:
+    """Id público base de un indicio (ADR 0044 §3), sin sufijo de colisión. Solo datos ya
+    públicos: criterio, tipo, fuentes y zona redondeada. No usa `record_id`, cuyo hash lleva
+    identificadores de trazado (posibles referencias de Catastro) y se podría invertir por
+    fuerza bruta. Vive aquí (antes `_base_public_id` de `published_discrepancy`, mismos bytes)
+    para calcular el predecesor de cada indicio (ADR 0102 §5)."""
+    payload = {
+        "criterio": [discrepancy.criterion.identifier, discrepancy.criterion.version],
+        "tipo": discrepancy.kind,
+        "fuente_a": discrepancy.subject.source.kind,
+        "fuente_b": discrepancy.counterpart_source.kind,
+        "zona": zone_coordinates(discrepancy),
+    }
+    text = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()[:16]
+
+
 def _record(discrepancy: Discrepancy, a: _Prepared, b: _Prepared) -> DiscrepancyRecord:
     subject = a.by_id[discrepancy.subject.trail_id]
     counterparts = [b.by_id[ref.trail_id] for ref in discrepancy.counterpart_trails]
@@ -168,10 +203,21 @@ def _record_sort_key(record: DiscrepancyRecord) -> tuple[str, str, str, str, tup
     )
 
 
-def _compare_pair(a: _Prepared, b: _Prepared) -> list[DiscrepancyRecord]:
+@dataclass(frozen=True)
+class _Outcome:
+    """Un sujeto contra una fuente B: el registro actual (si se conserva) y el anterior."""
+
+    key: tuple[SourceKind, str, SourceKind]  # (fuente A, trazado A, fuente B)
+    record: DiscrepancyRecord | None  # criterio actual, conservado con `kinds_kept`
+    previous: Discrepancy | None  # criterio anterior, conservado con el mismo `kinds_kept`
+    newly_covered_bbox: BBox | None
+    unpaved_strip_m: float
+
+
+def _compare_pair(a: _Prepared, b: _Prepared) -> list[_Outcome]:
     kind_a, kind_b = a.layer.source, b.layer.source
     radius = correspondence_radius_m(kind_a, kind_b)
-    records: list[DiscrepancyRecord] = []
+    outcomes: list[_Outcome] = []
     for bbox, subject in a.items:
         trail = a.by_id[subject.ref.trail_id]
         if trail.counterpart_only:
@@ -184,12 +230,150 @@ def _compare_pair(a: _Prepared, b: _Prepared) -> list[DiscrepancyRecord]:
             trail_id=trail.identifier,
             source=SourceRef(kind=kind_a, provenance=trail.provenance, data_date=trail.data_date),
         )
-        discrepancy = compare_trail(
+        comparison = compare_trail_versions(
             ComparableTrail(ref=subject_ref, shape=subject.shape), b.source_ref, candidates
         )
-        if discrepancy is not None and discrepancy.kind in kept:
-            records.append(_record(discrepancy, a, b))
-    return records
+        current = comparison.current
+        previous = comparison.previous
+        record = _record(current, a, b) if current is not None and current.kind in kept else None
+        if previous is not None and previous.kind not in kept:
+            previous = None
+        if record is None and previous is None:
+            continue
+        outcomes.append(
+            _Outcome(
+                key=(kind_a, trail.identifier, kind_b),
+                record=record,
+                previous=previous,
+                newly_covered_bbox=comparison.newly_covered_bbox,
+                unpaved_strip_m=comparison.unpaved_strip_m if record is not None else 0.0,
+            )
+        )
+    return outcomes
+
+
+def indicio_metres(discrepancy: Discrepancy) -> float:
+    """Metros de un indicio para el bloque `cambio_criterio` (ADR 0102 §5)."""
+    if discrepancy.kind == "SOLAPE":
+        return discrepancy.measurement("longitud_no_coincidente_m")
+    if discrepancy.kind == "AUSENTE_EN_FUENTE":
+        return discrepancy.measurement("longitud_sin_equivalente_m")
+    return discrepancy.measurement("longitud_sujeto_m")
+
+
+def _publishable_previous(discrepancy: Discrepancy) -> bool:
+    zone = discrepancy.zone
+    parts = zone.rings if isinstance(zone, Geometry) else zone.lines
+    return is_publishable_indicio(discrepancy) and any(parts)
+
+
+def _predecessors(outcomes: Sequence[_Outcome]) -> dict[tuple[SourceKind, str, SourceKind], str]:
+    """Id público base del anterior de cada clave, si era publicable y su id era único entre
+    los anteriores publicables del municipio (con @1 una colisión llevaba sufijo `-N`)."""
+    ids = {
+        o.key: indicio_public_base_id(o.previous)
+        for o in outcomes
+        if o.previous is not None and _publishable_previous(o.previous)
+    }
+    counts = Counter(ids.values())
+    return {key: value for key, value in ids.items() if counts[value] == 1}
+
+
+def _same_evidence(a: Discrepancy, b: Discrepancy) -> bool:
+    return tuple(ref.trail_id for ref in a.counterpart_trails) == tuple(
+        ref.trail_id for ref in b.counterpart_trails
+    ) and tuple((m.name, m.value, m.unit) for m in a.evidence) == tuple(
+        (m.name, m.value, m.unit) for m in b.evidence
+    )
+
+
+def _round_m(value: float) -> float:
+    return round(value, 3)
+
+
+def _criterion_change(
+    outcomes: Sequence[_Outcome], predecessors: dict[tuple[SourceKind, str, SourceKind], str]
+) -> CriterionChange:
+    rows: dict[tuple[SourceKind, SourceKind, DiscrepancyKind], list[float]] = {}
+    appeared: dict[tuple[SourceKind, SourceKind, DiscrepancyKind], list[float]] = {}
+    unpaved: dict[tuple[SourceKind, SourceKind, DiscrepancyKind], list[float]] = {}
+    items: list[ChangedIndicio] = []
+    # Columnas de `rows`: previous_count, unchanged, kind_changed, zone_changed,
+    # confidence_changed, other_changed, disappeared, disappeared_m, lost_m.
+    for outcome in outcomes:
+        source_a, _, source_b = outcome.key
+        current = outcome.record.discrepancy if outcome.record is not None else None
+        if current is not None and outcome.unpaved_strip_m > 0.0:
+            bucket = unpaved.setdefault((source_a, source_b, current.kind), [0.0, 0.0])
+            bucket[0] += 1
+            bucket[1] += outcome.unpaved_strip_m
+        previous = outcome.previous
+        if previous is None:
+            if current is not None:
+                bucket = appeared.setdefault((source_a, source_b, current.kind), [0.0, 0.0])
+                bucket[0] += 1
+                bucket[1] += indicio_metres(current)
+            continue
+        row = rows.setdefault((source_a, source_b, previous.kind), [0.0] * 9)
+        row[0] += 1
+        lost = 0.0
+        if current is None:
+            row[6] += 1
+            lost = indicio_metres(previous)
+            row[7] += lost
+        else:
+            lost = max(0.0, indicio_metres(previous) - indicio_metres(current))
+            row[8] += lost
+            if current.kind != previous.kind:
+                row[2] += 1
+            elif zone_coordinates(current) != zone_coordinates(previous):
+                row[3] += 1
+            elif current.confidence != previous.confidence:
+                row[4] += 1
+            elif not _same_evidence(current, previous):
+                row[5] += 1
+            else:
+                row[1] += 1
+        predecessor = predecessors.get(outcome.key)
+        if predecessor is not None and (current is None or lost > 0.0):
+            items.append(
+                ChangedIndicio(
+                    previous_public_id=predecessor,
+                    previous_kind=previous.kind,
+                    current_kind=current.kind if current is not None else None,
+                    lost_m=_round_m(lost),
+                    covered_bbox=outcome.newly_covered_bbox,
+                )
+            )
+    return CriterionChange(
+        previous_criterion=previous_criterion_label(),
+        rows=tuple(
+            CriterionChangeRow(
+                source_a=a,
+                source_b=b,
+                previous_kind=k,
+                previous_count=int(v[0]),
+                unchanged=int(v[1]),
+                kind_changed=int(v[2]),
+                zone_changed=int(v[3]),
+                confidence_changed=int(v[4]),
+                other_changed=int(v[5]),
+                disappeared=int(v[6]),
+                disappeared_m=_round_m(v[7]),
+                lost_m=_round_m(v[8]),
+            )
+            for (a, b, k), v in sorted(rows.items())
+        ),
+        appeared=tuple(
+            CriterionAppearedRow(a, b, k, int(v[0]), _round_m(v[1]))
+            for (a, b, k), v in sorted(appeared.items())
+        ),
+        unpaved_inside=tuple(
+            CriterionAppearedRow(a, b, k, int(v[0]), _round_m(v[1]))
+            for (a, b, k), v in sorted(unpaved.items())
+        ),
+        items=tuple(sorted(items, key=lambda item: (-item.lost_m, item.previous_public_id))),
+    )
 
 
 def detect_municipal_discrepancies(
@@ -223,11 +407,17 @@ def detect_municipal_discrepancies(
 
     prepared = [_prepare(layer) for layer in sorted(layers, key=lambda layer: layer.source)]
 
-    records: list[DiscrepancyRecord] = []
+    outcomes: list[_Outcome] = []
     for a in prepared:
         for b in prepared:
             if a.layer.source != b.layer.source:
-                records.extend(_compare_pair(a, b))
+                outcomes.extend(_compare_pair(a, b))
+    predecessors = _predecessors(outcomes)
+    records = [
+        dataclasses.replace(o.record, predecessor_public_id=predecessors.get(o.key))
+        for o in outcomes
+        if o.record is not None
+    ]
     records.sort(key=_record_sort_key)
 
     summaries = [
@@ -250,4 +440,5 @@ def detect_municipal_discrepancies(
         records=tuple(records),
         redacted=False,
         municipality_name=names[0] if names else None,
+        criterion_change=_criterion_change(outcomes, predecessors),
     )

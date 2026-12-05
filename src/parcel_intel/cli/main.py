@@ -1,5 +1,6 @@
 import argparse
 import json
+import math
 import os
 import sys
 import time
@@ -78,6 +79,7 @@ from parcel_intel.adapters.evidence_packages import (
     JsonEvidencePackageSink,
 )
 from parcel_intel.adapters.evidence_packages.deployment_directory import is_forbidden_output
+from parcel_intel.adapters.evidence_packages.indicio_json_sink import JsonIndicioPackageSink
 from parcel_intel.adapters.evidence_packages.json_sink import is_under_site
 from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.hydrography import client as hydrography_client
@@ -124,6 +126,7 @@ from parcel_intel.adapters.postgis.rule_repository import PostgisRuleRepository
 from parcel_intel.adapters.private_data import GhCliPrivateDataStore, LocalPrivateDataArea
 from parcel_intel.adapters.public_utility_forests import client as forest_client
 from parcel_intel.adapters.public_utility_forests.adapter import PublicUtilityForestAdapter
+from parcel_intel.adapters.published_indicios.reader import PublishedIndicioFileReader
 from parcel_intel.adapters.published_layers import (
     GeoJsonCoverageSink,
     GeoJsonPublishedCandidateSink,
@@ -244,6 +247,7 @@ from parcel_intel.application.build_indicio_comparisons import BuildIndicioCompa
 from parcel_intel.application.build_indicio_legal_statuses import (
     BuildIndicioLegalStatusesUseCase,
 )
+from parcel_intel.application.build_indicio_packages import BuildIndicioPackagesUseCase
 from parcel_intel.application.build_municipal_comparisons import (
     BuildMunicipalComparisonsUseCase,
     ComparisonFailuresError,
@@ -291,6 +295,7 @@ from parcel_intel.application.detect_parcel_in_strip import DetectParcelInStripU
 from parcel_intel.application.detect_strip_occupation import DetectStripOccupationUseCase
 from parcel_intel.application.detect_width_narrowing import DetectWidthNarrowingUseCase
 from parcel_intel.application.evaluate_candidates import EvaluateCandidatesUseCase
+from parcel_intel.application.expire_notices import ExpireNoticesUseCase, ExpiryResult
 from parcel_intel.application.fit_renovation_sheet import FitRenovationSheets, SheetOutcome
 from parcel_intel.application.generate_dossier import GenerateDossierUseCase
 from parcel_intel.application.historic_coverage import CuratedHistoricCoverageSource
@@ -344,6 +349,15 @@ from parcel_intel.domain.cadastral_shapefile import (
     ShapefileLayerSummary,
 )
 from parcel_intel.domain.cadastral_zoning import CadastralZone, CadastralZoningLayer
+from parcel_intel.domain.cadastre_codes import (
+    CADASTRE_CODE_UNVERIFIED_WARNING,
+    CadastreCodeStatus,
+    CadastreCodeUnknownError,
+    CadastreMunicipality,
+    CadastreMunicipalityNotFoundError,
+    cadastre_code_for,
+    cadastre_municipality,
+)
 from parcel_intel.domain.candidate_evaluation import (
     MATCH_CRITERION_V1,
     CandidateEvaluationInputError,
@@ -369,7 +383,8 @@ from parcel_intel.domain.disappearance import (
     vintage_label,
 )
 from parcel_intel.domain.discrepancy import DiscrepancyKind
-from parcel_intel.domain.discrepancy_report import LayerStatus
+from parcel_intel.domain.discrepancy_detection import criterion_label
+from parcel_intel.domain.discrepancy_report import CriterionChange, LayerStatus
 from parcel_intel.domain.geometry import BBox, outward_integer_bbox, shape_bbox
 from parcel_intel.domain.georeferencing import (
     ControlPointSet,
@@ -452,6 +467,7 @@ from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasemen
 from parcel_intel.domain.width_signal import MunicipalWidthReport
 from parcel_intel.ports.errors import (
     AreaQueryLimitExceededError,
+    BackofficeDeploymentMissingIndicioPackagesError,
     BackofficeDeploymentMissingPackagesError,
     BackofficeDeploymentRejectedError,
     CadastralServiceError,
@@ -1354,23 +1370,48 @@ def _format_bbox(bbox: BBox) -> str:
     return ",".join(f"{value:.2f}".rstrip("0").rstrip(".") for value in bbox)
 
 
+def resolve_cadastre_municipality(ine_code: str) -> CadastreMunicipality | None:
+    """Historia #511: la entrada de la tabla de códigos de Catastro de un INE del ámbito, o
+    `None` tras explicar en stderr por qué no se puede usar (fuera de la tabla o
+    `desconocido`). Una entrada `pendiente_local` avisa en stderr y se usa. Sin red ni caché."""
+    try:
+        entry = cadastre_municipality(ine_code)
+        cadastre_code = cadastre_code_for(ine_code)
+    except (CadastreMunicipalityNotFoundError, CadastreCodeUnknownError) as error:
+        print(str(error), file=sys.stderr)
+        return None
+    if entry.status is CadastreCodeStatus.PENDING_LOCAL:
+        print(
+            CADASTRE_CODE_UNVERIFIED_WARNING.format(
+                ine=entry.ine_code, nombre=entry.name, codigo=cadastre_code
+            ),
+            file=sys.stderr,
+        )
+    return entry
+
+
 def _catastro_caminos(args: argparse.Namespace) -> int:
+    entry = resolve_cadastre_municipality(args.codigo)
+    if entry is None or entry.cadastre_code is None:
+        return 1
+    provincia = args.provincia if args.provincia is not None else CUT_CANDIDATES_PROVINCE
+    municipio = args.municipio if args.municipio is not None else entry.cadastre_name or ""
     try:
         if args.bbox is None:
-            bbox = municipality_grid_bbox(args.codigo, args.cache, args.sin_red)
+            bbox = municipality_grid_bbox(entry.ine_code, args.cache, args.sin_red)
         else:
             bbox = args.bbox
         layer = build_cadastral_road_layer(
-            args.provincia,
-            args.municipio,
-            args.codigo,
+            provincia,
+            municipio,
+            entry.cadastre_code,
             bbox,
             args.cache_dir,
             args.sin_red,
         )
         # Todo o nada: solo se escribe con la capa completa y validada.
         path = GeoJsonCadastralRoadWriter(args.salida).write(
-            layer, cadastral_road_layer_provenance(layer)
+            layer, cadastral_road_layer_provenance(layer), ine_code=entry.ine_code
         )
     except (
         MunicipalBoundaryNotFoundError,
@@ -1389,7 +1430,7 @@ def _catastro_caminos(args: argparse.Namespace) -> int:
     except OSError as error:
         print(f"Error al escribir la capa: {error}", file=sys.stderr)
         return 1
-    print(_format_cadastral_road_layer(layer, args.municipio))
+    print(_format_cadastral_road_layer(layer, municipio))
     print(f"  rejilla: bbox {_format_bbox(bbox)} (teselas de {CATASTRO_WFS_TILE_SIDE_M:g} m)")
     print(f"Capa escrita en {path}")
     return 0
@@ -1507,7 +1548,31 @@ def _discrepancias(args: argparse.Namespace) -> int:
             f"capas ausentes: {', '.join(absent) or 'ninguna'}; "
             f"{time.monotonic() - started:.1f} s -> {args.salida}"
         )
+        change = report.criterion_change
+        if change is not None:
+            print("  " + criterion_change_line(change))
     return 1 if failed else 0
+
+
+def criterion_change_line(change: CriterionChange) -> str:
+    """Resumen del bloque `cambio_criterio` (historia #542, ADR 0102), sin ids."""
+    unchanged = sum(row.unchanged for row in change.rows)
+    changed = sum(
+        row.kind_changed + row.zone_changed + row.confidence_changed + row.other_changed
+        for row in change.rows
+    )
+    gone = sum(row.disappeared for row in change.rows)
+    gone_m = math.fsum(row.disappeared_m for row in change.rows)
+    new = sum(row.count for row in change.appeared)
+    new_m = math.fsum(row.metres for row in change.appeared)
+    dirt = sum(row.count for row in change.unpaved_inside)
+    dirt_m = math.fsum(row.metres for row in change.unpaved_inside)
+    return (
+        f"cambio de criterio {change.previous_criterion} → {criterion_label()}: "
+        f"{unchanged} sin cambios, {changed} cambian, {gone} desaparecen ({gone_m:.0f} m), "
+        f"{new} aparecen ({new_m:.0f} m); {dirt} con camino sin asfaltar dentro de la "
+        f"franja ({dirt_m:.0f} m, se mantienen)"
+    )
 
 
 class _CachedZones:
@@ -1644,7 +1709,8 @@ SHAPEFILE_REPORT_HEADER = (
     "de ejemplo antes de pegarlos en una issue pública."
 )
 SHAPEFILE_CODE_NOTE = (
-    "Supone que el código de Catastro coincide con el INE (verificado solo en 28043)."
+    "El límite del IGN se busca por el INE que da la tabla de códigos de Catastro del ámbito "
+    "(CADASTRE_MUNICIPALITIES); un código sin verificar se indica."
 )
 
 
@@ -1779,6 +1845,11 @@ def _format_municipality_report(item: MunicipalityShapefileReport) -> list[str]:
     comparison = item.comparison
     if comparison is not None:
         lines += ["  Comparación con la caché de #37 (serie 9000):", f"    {SHAPEFILE_CODE_NOTE}"]
+        if comparison.code_status not in (None, CadastreCodeStatus.VERIFIED.value):
+            lines.append(
+                f"    código de Catastro {item.municipality_code} → INE {comparison.ine_code} "
+                f"({comparison.code_status}: sin verificar)"
+            )
         if isinstance(comparison, ComparisonUnavailable):
             lines.append(f"    no comparable: {comparison.reason}")
         else:
@@ -3990,15 +4061,64 @@ def _paquete_evidencia(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def build_indicio_packages_use_case(
+    published_dir: Path, output_dir: Path
+) -> BuildIndicioPackagesUseCase:
+    """Composition root de `paquete-indicios` (historia #563). Solo ficheros publicados
+    (`site/datos`, solo lectura): sin red, base de datos ni LLM."""
+    return BuildIndicioPackagesUseCase(
+        source=PublishedIndicioFileReader(published_dir),
+        layers=PublishedLayerFileReader(published_dir),
+        sink=JsonIndicioPackageSink(output_dir),
+    )
+
+
+def _paquete_indicios(args: argparse.Namespace) -> int:
+    """Historia #563: un paquete de evidencia por indicio publicado e índice, en
+    `--salida/<ine>/`. Interno: nunca bajo `site/`. Solo lee lo publicado; sin red ni LLM."""
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in codes):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    if is_under_site(args.salida):
+        print("ERROR --salida: los paquetes son internos; nunca bajo site/", file=sys.stderr)
+        return 1
+    use_case = build_indicio_packages_use_case(args.publicado, args.salida)
+    failed = False
+    for result in use_case.execute(codes):
+        code = result.municipality_code
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        if result.outcome == "escrito" and result.written is not None:
+            print(
+                f"{code}: {result.packages} paquetes -> {args.salida / result.written.directory}/ "
+                f"({result.written.size_bytes} bytes)"
+            )
+        elif result.outcome == "sin_indicios":
+            print(f"{code}: sin indicios publicados")
+        else:
+            failed = True
+            print(f"FALLO {shown}: {result.reason}", file=sys.stderr)
+    return 1 if failed else 0
+
+
 def _armar_backoffice(args: argparse.Namespace) -> int:
     """Historia #436 (ADR 0078 §6): arma `--salida` con el Worker, sus activos y los paquetes
     de evidencia de los municipios pedidos. Interno: nunca bajo `site/` ni dentro de `infra/`.
     Sin red ni LLM; ningún workflow lo ejecuta."""
-    if not args.municipio:
-        print("Indica --municipio <INE> (repetible).", file=sys.stderr)
+    if not args.municipio and not args.municipio_indicios:
+        print(
+            "Indica --municipio <INE> o --municipio-indicios <INE> (repetibles).", file=sys.stderr
+        )
         return 1
     if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
         print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio_indicios):
+        print("--municipio-indicios: código INE de 5 dígitos esperado", file=sys.stderr)
         return 1
     if is_forbidden_output(args.salida):
         print(
@@ -4007,12 +4127,18 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
         )
         return 1
     codes = tuple(dict.fromkeys(args.municipio))
+    indicio_codes = tuple(dict.fromkeys(args.municipio_indicios))
     use_case = AssembleBackofficeDeploymentUseCase(
-        FileBackofficeDeploymentDirectory(args.paquetes, args.worker, args.salida)
+        FileBackofficeDeploymentDirectory(
+            args.paquetes, args.worker, args.salida, args.paquetes_indicios
+        )
     )
     try:
-        result = use_case.execute(codes)
-    except BackofficeDeploymentMissingPackagesError as error:
+        result = use_case.execute(codes, indicio_codes)
+    except (
+        BackofficeDeploymentMissingPackagesError,
+        BackofficeDeploymentMissingIndicioPackagesError,
+    ) as error:
         print(f"FALLO {error.municipality_code}: {error}", file=sys.stderr)
         return 1
     except BackofficeDeploymentRejectedError as error:
@@ -4022,6 +4148,8 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
         return 1
     for item in result.municipalities:
         print(f"{item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
+    for item in result.indicio_municipalities:
+        print(f"indicios {item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
     print(f"despliegue: {result.total_files} paquetes e índices -> {args.salida}/")
     return 0
 
@@ -4592,6 +4720,14 @@ def _print_moderation(result: ModerationResult) -> int:
     return 0 if result.ok else 1
 
 
+def _print_expiry(result: ExpiryResult) -> int:
+    for line in result.lines:
+        print(line)
+    for error in result.errors:
+        print(error, file=sys.stderr)
+    return 0 if result.ok else 1
+
+
 def _avisos(args: argparse.Namespace) -> int:
     if any(name in os.environ for name in NOTICES_ENV_GUARD):
         print(NOTICES_REFUSAL, file=sys.stderr)
@@ -4606,8 +4742,17 @@ def _avisos(args: argparse.Namespace) -> int:
     if command == "aprobar" and config.public_base_url is None:
         print(f"falta la variable de entorno {NOTICES_PUBLIC_URL_ENV}", file=sys.stderr)
         return 1
-    use_case = build_notice_moderation(args, _build_notice_store(config), config)
     today = _notices_today()
+    if command in ("caducidad", "borrar", "verificar"):
+        expiry = ExpireNoticesUseCase(
+            store=_build_notice_store(config), trails=SitePublishedTrailIds(args.sitio)
+        )
+        if command == "borrar":
+            return _print_expiry(expiry.delete_on_request(args.codigo, today))
+        if command == "verificar":
+            return _print_expiry(expiry.verify(today))
+        return _print_expiry(expiry.apply(today) if args.aplicar else expiry.preview(today))
+    use_case = build_notice_moderation(args, _build_notice_store(config), config)
     if command == "listar":
         return _print_moderation(use_case.list_pending(today))
     if command == "revisar":
@@ -5148,12 +5293,22 @@ def _build_parser() -> argparse.ArgumentParser:
         "catastro-caminos",
         help="Capa interna de caminos de Catastro (parcelas >= 9000 de clase VT) de un municipio",
     )
-    caminos_parser.add_argument("--provincia", required=True, help="Nombre, p. ej. MADRID")
     caminos_parser.add_argument(
-        "--municipio", required=True, help="Nombre, p. ej. 'COLMENAR DE OREJA'"
+        "--provincia",
+        default=None,
+        help=f"Nombre para Consulta_DNPPP; por defecto {CUT_CANDIDATES_PROVINCE}",
     )
     caminos_parser.add_argument(
-        "--codigo", type=_municipality_code, required=True, help="Código de Catastro, 5 dígitos"
+        "--municipio",
+        default=None,
+        help="Nombre para Consulta_DNPPP, p. ej. 'COLMENAR DE OREJA'; por defecto, el nombre de "
+        "Catastro de CADASTRE_MUNICIPALITIES",
+    )
+    caminos_parser.add_argument(
+        "--codigo",
+        type=_municipality_code,
+        required=True,
+        help="Código INE del municipio del ámbito; el de Catastro sale de CADASTRE_MUNICIPALITIES",
     )
     caminos_parser.add_argument(
         "--bbox",
@@ -5172,7 +5327,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--salida",
         type=Path,
         default=Path("data/derived/catastro_caminos"),
-        help="Directorio de los ficheros <codigo>.geojson (uso interno, nunca se publica)",
+        help="Directorio de los ficheros <ine>.geojson (uso interno, nunca se publica)",
     )
     caminos_parser.add_argument(
         "--cache-dir",
@@ -6158,7 +6313,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "--municipio",
         action="append",
         default=[],
-        help="Código INE (repetible); solo se publican los de código de Catastro verificado",
+        help="Código INE (repetible); solo se publican los `verificado` en la tabla de códigos "
+        "de Catastro (CADASTRE_MUNICIPALITIES)",
     )
     tramos_parser.add_argument(
         "--medicion",
@@ -6261,6 +6417,31 @@ def _build_parser() -> argparse.ArgumentParser:
         paquete_parser.add_argument(option, type=Path, default=Path(default), help=text)
     paquete_parser.set_defaults(func=_paquete_evidencia)
 
+    indicios_parser = subparsers.add_parser(
+        "paquete-indicios",
+        help="Reúne en local el paquete de evidencia de cada indicio publicado para el "
+        "backoffice (interno; nunca en site/; solo lee lo publicado)",
+    )
+    indicios_parser.add_argument(
+        "--municipio", action="append", default=[], help="Código INE (repetible)"
+    )
+    indicios_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    indicios_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Capas publicadas (solo lectura): discrepancias, vias_pecuarias y camino_actual",
+    )
+    indicios_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/backoffice/paquetes_indicios"),
+        help="Directorio de salida (nunca site/)",
+    )
+    indicios_parser.set_defaults(func=_paquete_indicios)
+
     dossier_parser = subparsers.add_parser(
         "dossier",
         help="Genera en local el dossier HTML de tramos a verificar aprobados a mano",
@@ -6272,7 +6453,10 @@ def _build_parser() -> argparse.ArgumentParser:
         help="candidate_id (16 hexadecimales) de un tramo aprobado vigente (repetible)",
     )
     dossier_parser.add_argument(
-        "--municipio", default="28043", help="Código INE/Catastro verificado (por defecto 28043)"
+        "--municipio",
+        default="28043",
+        help="Código INE de un municipio `verificado` en la tabla de códigos de Catastro "
+        "(por defecto 28043)",
     )
     dossier_parser.add_argument(
         "--salida",
@@ -6533,7 +6717,22 @@ def _build_parser() -> argparse.ArgumentParser:
         "evidencia (historia #436, ADR 0078 §6). Interno; sin red. Solo lo despliega el fundador",
     )
     armar_parser.add_argument(
-        "--municipio", action="append", default=[], help="Código INE (obligatorio, repetible)"
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de los paquetes de candidatos (repetible)",
+    )
+    armar_parser.add_argument(
+        "--municipio-indicios",
+        action="append",
+        default=[],
+        help="Código INE de los paquetes de indicios (repetible; basta uno de los dos)",
+    )
+    armar_parser.add_argument(
+        "--paquetes-indicios",
+        type=Path,
+        default=Path("data/derived/backoffice/paquetes_indicios"),
+        help="Salida de paquete-indicios",
     )
     armar_parser.add_argument(
         "--paquetes",
@@ -6588,6 +6787,19 @@ def _build_parser() -> argparse.ArgumentParser:
     avisos_parser.add_argument("--sitio", type=Path, default=Path("site/datos"))
     avisos_subparsers = avisos_parser.add_subparsers(dest="avisos_command", required=True)
     avisos_subparsers.add_parser("listar", help="Avisos pendientes sin decisión")
+    caducidad_parser = avisos_subparsers.add_parser(
+        "caducidad", help="Lista (o con --aplicar, borra) lo que supera su plazo de conservación"
+    )
+    caducidad_parser.add_argument(
+        "--aplicar", action="store_true", help="Borrar de verdad lo listado"
+    )
+    borrar_parser = avisos_subparsers.add_parser(
+        "borrar", help="Borrado a petición: foto, punto, contacto y copia publicada de un código"
+    )
+    borrar_parser.add_argument("codigo", help="Código de aviso XXXX-XXXX-XXXX")
+    avisos_subparsers.add_parser(
+        "verificar", help="Comprueba que nada supera su plazo máximo; sale con 1 si algo lo supera"
+    )
     for name, helptext in (
         ("revisar", "Descargar un aviso a data/avisos/ y mostrar la lista de comprobación"),
         ("tapar", "Tapar las zonas marcadas y escribir las copias a publicar"),

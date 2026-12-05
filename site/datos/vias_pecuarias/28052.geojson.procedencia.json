@@ -2,12 +2,12 @@
  "atribucion": "CC BY 4.0 Comunidad de Madrid",
  "aviso": "cartografía informativa, no deslinde",
  "capa": "vias_pecuarias",
- "fecha_descarga": "2026-11-26",
+ "fecha_descarga": "2026-12-01",
  "fuente": "idem",
  "licencia": "CC BY 4.0 Comunidad de Madrid",
  "municipio": "28052",
  "procedencia_limite": {
-  "fecha_descarga": "2026-11-26",
+  "fecha_descarga": "2026-11-27",
   "fuente": "ign_unidades_administrativas",
   "licencia": "CC BY 4.0 ign.es",
   "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"

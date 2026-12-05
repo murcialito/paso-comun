@@ -1,0 +1,303 @@
+CDMUNICIPI,CDVIAL,CDTVIA,DSVIAL,CDVIAL_INE,TIPOLOGIA,longitud_dbf_m,partes,vertices
+013,01301143,Cmno,Comunales (Cortijo),01143,0,156.22,1,16
+013,01301144,Cmno,Olivos (Cortijo),01144,0,339.32,1,5
+013,01301275,Cmno,Toledo a Aranjuez,,0,17835.60,1,668
+013,01301276,Cmno,Villaconejos,,0,1665.77,1,51
+013,01301277,Cmno,A¤over a Yepes,,0,2943.89,1,118
+013,01301278,C¤ada,Mora,,0,3178.48,3,129
+013,01301279,Cmno,Lanchares,,0,486.00,1,27
+013,013A0051,Cmno,Colmenar,,0,4620.40,3,178
+013,013A0062,Cmno,Cruces,00039,0,474.29,1,53
+013,013A0079,Cmno,Duque de la Victoria,,0,249.29,1,13
+013,013A0150,Cmno,Mar Chico,00876,0,372.89,1,43
+013,013A0175,Cmno,Noblejas,01043,0,2988.56,3,286
+013,013A0302,Cmno,Yeser¡as,00178,0,826.31,4,212
+013,013C0015,Calle,Camino de Santiago,01174,0,155.06,1,17
+013,013C0026,Cmno,Carmelitana,,0,3298.63,1,71
+013,013C0055,Cmno,Noguera,01289,0,1454.64,1,41
+013,013C0057,Cmno,Gobernador (Cortijo),01291,0,1500.92,1,7
+013,013C0059,Cmno,Casa del Caldero,,0,1197.89,1,30
+013,013C0061,Cmno,Bajo del Cortijo,,0,555.62,1,22
+013,013C0062,C¤ada,Lancheros,,0,413.00,1,17
+013,013C0066,Cmno,Colmenar de Oreja,,0,2733.21,1,49
+013,013C0067,Cmno,Cortijo Viejo,,0,4217.59,5,84
+013,013C0072,Cmno,Pilar,,0,1964.14,1,53
+013,013C0073,Cmno,Do¤a Sol,,0,997.57,1,40
+013,013C0074,Cmno,Tejera,,0,1970.41,1,58
+013,013C0075,Cmno,Infantas,,0,1106.25,1,66
+013,013C0076,Senda,Polvor¡n,,0,1062.97,1,40
+013,013C0077,Cmno,Polvor¡n al Cerro de la Linterna,,0,1577.69,1,72
+013,013C0078,Cmno,Oca¤a a la Barca,,0,5020.25,1,222
+013,013C0079,Cmno,Ciruelos,,0,1790.85,1,29
+013,013C0080,Cmno,Infantas a la Casa de la Carmina,,0,3818.17,1,227
+013,013C0081,Cmno,Ciruelos a la Barca,,0,3569.55,1,194
+013,013C0082,Cmno,Yepes,,0,4383.45,1,277
+013,013C0084,Cmno,Casilla de Rivera,,0,1922.79,1,116
+013,013C0085,Cmno,Barca,,0,2611.47,1,40
+013,013C0087,Cmno,Rey,,0,4622.17,1,194
+013,013C0088,Cmno,Villasequilla a Villaseca,,0,7417.65,1,258
+013,013C0089,Cmno,Villaconejos a Villasequilla,,0,3445.70,1,107
+013,013C0090,Cmno,Villaconejos a Yepes,,0,1611.78,1,78
+013,013C0091,Cmno,Villasequilla,,0,2226.14,1,104
+013,013C0092,Cmno,Viejo de los Dep¢sitos,,0,1980.83,1,149
+013,013C0093,Vreda,Vadillo de los Pastos,,0,2703.32,2,178
+013,013C0094,Cmno,Polvor¡n,,0,2631.61,1,117
+013,013C0095,Crril,Coches,,0,1707.57,1,178
+013,013C0096,Cmno,Corrales,,0,1896.35,1,170
+013,013C0097,Cmno,San Raimundo,,0,598.64,1,7
+013,013C0098,Cmno,San Jos,,0,640.73,1,9
+013,013C0101,Cmno,Artilleros,,0,635.99,1,6
+013,013C0102,Cmno,Artilleros a las Zorras,,0,1427.12,1,47
+013,013C0103,Cmno,Flamenca a las Infantas,,0,1650.88,1,32
+013,013C0104,Cmno,Vi¤a,,0,4754.49,1,328
+013,013C0105,Cmno,Casas de Prado Morito,,0,2452.22,1,226
+013,013C0106,Cmno,Casa de Arana a la Barca,,0,1522.52,1,29
+013,013C0107,Cmno,Casa de la Maquina,,0,2056.03,1,106
+013,013C0109,Cmno,Villamuelas,,0,518.44,1,26
+013,013C0110,Cmno,Colonos,,0,2888.70,1,126
+013,013C0111,Cmno,Ca¤ete,,0,1650.52,1,54
+019,01900118,Calle,Camino Cristo,00118,0,305.31,1,67
+019,01900123,Cmno,San Marcos,00123,0,216.10,1,42
+019,01900124,Calle,Senda de la Solana,00124,0,133.17,1,33
+019,01900140,Cmno,T¡o Miguel,00140,0,85.91,1,24
+019,01900143,Cmno,Horcajuelo,00143,0,1298.43,3,184
+019,01900144,Cmno,Tejera,00144,0,3121.06,1,303
+019,01900145,Cmno,Terrero,00145,0,234.77,1,18
+019,01900146,Cmno,Tierra del Agua,00146,0,114.88,1,20
+019,01900175,Cmno,Morra (Poligono 10),00175,0,1132.25,1,76
+019,01900209,Cmno,Valdelaguna,,0,84.35,1,10
+019,019C0002,Cmno,Romera,,0,1794.80,1,259
+019,019C0003,Senda,Macho,,0,924.99,3,118
+019,019C0004,Cmno,Pozo de la Nieve,,0,819.36,1,56
+019,019C0005,Cmno,Monjas,,0,1875.54,1,127
+019,019C0006,Cmno,Mortal,,0,1545.87,1,115
+019,019C0007,Cmno,Carriles,,0,1548.73,1,92
+019,019C0008,Cmno,Cuesta del Zapatero,,0,3008.60,3,217
+019,019C0009,Cmno,Moj¢n Blanco,,0,261.46,1,14
+019,019C0010,Senda,Llano de Tenc¡a,,0,704.48,1,67
+019,019C0011,Cmno,Magil,,0,1349.09,1,91
+019,019C0012,Cmno,Cerrillar,,0,2838.22,1,211
+019,019C0013,Cmno,Fuentidue¤a de Tajo,,0,3029.20,1,108
+019,019C0014,Cmno,Hormiguita,,0,1774.30,1,95
+019,019C0015,Cmno,Carihuela,,0,1856.06,3,218
+019,019C0016,Cmno,Ca¤ada Morena,,0,1173.99,1,69
+019,019C0017,Cmno,Injertos,,0,1336.46,1,68
+019,019C0018,Cmno,Barranco del Infierno (Pol¡gono 1),00176,0,2026.97,1,304
+019,019C0019,Cmno,Ca¤ada,,0,1468.86,1,65
+019,019C0020,Cmno,Caraba¤a,,0,1808.14,1,129
+019,019C0021,Cmno,Pan y Paja,,0,2621.13,1,239
+019,019C0022,Cmno,Horcajo,,0,5506.80,4,753
+019,019C0023,Cmno,Pocito,,0,1007.55,1,43
+019,019C0024,Cmno,Majada,,0,1376.96,1,59
+019,019C0025,Cmno,Correderas,,0,1565.06,1,60
+019,019C0026,Cmno,Manzano,,0,688.02,1,43
+019,019C0027,Cmno,Fuente del Rufo,,0,1026.27,1,84
+019,019C0028,Cmno,Bosque,,0,760.49,1,59
+019,019C0029,Senda,Tesoro,,0,557.81,1,32
+019,019C0030,Cmno,Valdecaba¤as,,0,2863.17,1,226
+019,019C0031,Cmno,Muela,,0,1360.51,1,229
+019,019C0032,Cmno,Colmenar de Oreja,,0,2368.77,1,148
+043,04300665,Cmno,Calle Real del Soto del Pilar,00665,0,3124.66,1,107
+043,04300737,Senda,Pago Nuevo,,0,1651.74,1,108
+043,04300738,Senda,Mingorrubio a Chinch¢n,,0,1555.29,1,170
+043,04300739,Cmno,Mingorrubio,,0,2899.20,1,223
+043,04300740,Cmno,Chocillo,,0,1439.60,1,129
+043,04300741,Cmno,Revientacubas,,0,1250.36,1,111
+043,04300742,Cmno,Chinch¢n a Oca¤a,,0,4634.36,1,369
+043,04300743,Cmno,Raya,,0,753.50,2,62
+043,04300744,Cmno,Carrascosilla,,0,2509.27,1,289
+043,04300745,Senda,Mano Larga,,0,831.87,1,88
+043,04300746,Cmno,Cueva Veleta,,0,1531.89,1,111
+043,04300747,Cmno,Ganaderos,,0,1636.95,1,95
+043,04300748,Cmno,Cola del Caballo,,0,1387.41,1,190
+043,04300749,Senda,Pe¤as Rubias,,0,923.85,1,133
+043,04300750,Vreda,Cristo,,0,1250.36,1,141
+043,04300751,Senda,Bermeja,,0,1545.29,1,150
+043,04300752,Cmno,Mingovela,,0,1367.19,1,98
+043,04300753,Cmno,Valderecho,,0,7860.33,1,750
+043,04300754,Cmno,Collado,,0,1808.96,1,113
+043,04300755,Cmno,Cuatro,,0,1617.54,1,147
+043,04300756,Cmno,Molino,,0,978.71,1,111
+043,04300757,Cmno,Lebrera,,0,2672.91,1,217
+043,04300758,Vreda,Valdelobilla,,0,557.79,1,25
+043,04300759,Cmno,Paredones,,0,2373.68,1,154
+043,04300760,Cmno,Chimeneas,,0,2256.17,1,160
+043,04300761,Cmno,Valdecasillas,,0,2283.50,1,167
+043,04300762,Cmno,Escaba¤ares,,0,2380.60,1,122
+043,04300763,Cmno,Tinajeros,,0,1698.00,1,124
+043,04300764,Cmno,Castejones,,0,4728.36,1,343
+043,04300765,Cmno,Nuevo de Los Castejones,,0,3155.66,1,248
+043,04300766,Cmno,Guerrilla,,0,2317.52,1,205
+043,04300767,Cmno,Casa del Palomar,,0,1367.38,1,91
+043,04300768,Cmno,Casas del Monje,,0,815.55,1,44
+043,04300769,Cmno,Calle de los Badenes de Botifuera,,0,1886.60,1,68
+043,04300770,Cmno,Soto,,0,1976.35,1,109
+043,04300771,Cmno,Valderricote,,0,1403.30,1,113
+043,04300772,Cmno,Casa del Machacante,,0,2755.67,1,148
+043,04300773,Cmno,Casilla,,0,1104.84,1,86
+043,04300774,Cmno,Coches,,0,1589.51,1,125
+043,04300775,C¤ada,Lanchares,,0,1230.42,1,83
+043,04300776,Cmno,Vadillo,,0,1467.04,1,69
+043,043A0018,Cmno,Aranjuez,,0,7755.02,3,369
+043,043A0032,C¤ada,Barca,00586,0,2268.23,1,39
+043,043A0042,Cmno,Calle Real,00584,0,3805.19,2,98
+043,043A0044,Calle,Camino de la Poza del Moral,00574,0,1820.66,3,150
+043,043A0045,Calle,Camino del Cementerio,00563,0,1010.76,1,41
+043,043A0046,Calle,Camino del Cristo,00513,0,421.81,1,27
+043,043A0047,Calle,Camino del Matadero,00512,0,210.15,3,33
+043,043A0050,C¤ada,Carrera,,0,12127.81,2,449
+043,043A0060,Cmno,Colmenar de Oreja,,0,1571.09,1,39
+043,043A0200,Cmno,Puente Largo,00499,0,2569.76,1,83
+043,043A0203,Cmno,Raso,00589,0,3902.20,1,105
+043,043A0212,Cmno,San Miguel,00585,0,1887.09,1,43
+043,043A0243,Cmno,Valtaray,,0,3476.11,1,138
+043,043A0246,Calle,Vereda del Cristo,00559,0,438.24,1,58
+043,043C0019,Cmno,Chinch¢n,,0,2001.00,3,28
+043,043C0020,Cmno,Matachivos,,0,1334.06,1,48
+043,043C0021,Cmno,Navarredonda,,0,1630.50,1,75
+043,043C0024,Cmno,Cuesta de la Ace¤a,,0,3537.40,1,165
+043,043C0026,Cmno,Viejo de Chinch¢n a Colmenar de Oreja,,0,1516.61,1,101
+043,043C0027,Cmno,Vellida,,0,2787.52,1,236
+043,043C0028,Cmno,Serranos,,0,1575.14,1,74
+043,043C0029,Cmno,Salceda,,0,2306.12,1,137
+043,043C0030,Cmno,Revent¢n,,0,434.41,1,72
+043,043C0031,Cmno,Calvario,,0,347.78,1,38
+043,043C0032,Cmno,Valdelalar,,0,1970.12,1,279
+043,043C0033,Cmno,Yesares,,0,635.94,1,65
+043,043C0034,Cmno,Alegas,,0,1294.48,1,75
+043,043C0035,Cmno,Carretas,,0,1047.87,1,57
+043,043C0036,Cmno,Currena,,0,1192.05,1,151
+043,043C0037,Cmno,Manzano,,0,987.27,1,143
+043,043C0038,Cmno,Casa Ure¤a de Valdecaba¤as,,0,1650.28,1,146
+043,043C0039,Cmno,Viejo de Belmonte,,0,1297.18,1,120
+043,043C0040,Cmno,Pozuelo,,0,786.51,1,37
+043,043C0041,Cmno,Pozo de la Nieve,,0,1610.50,1,137
+043,043C0042,Cmno,Parralas,,0,932.11,1,80
+043,043C0043,Cmno,Pintado,,0,997.19,1,73
+043,043C0044,Cmno,Moj¢n Blanco,,0,1216.36,1,86
+043,043C0045,Cmno,Romera,,0,1125.32,1,85
+043,043C0046,Cmno,Roza,,0,1443.56,1,96
+043,043C0047,Cmno,Pe¤as Rubias,,0,3507.43,1,374
+043,043C0048,Crril,Carros,,0,440.59,1,38
+043,043C0050,Cmno,Carriles,,0,965.41,1,113
+043,043C0051,Cmno,Valdepinar,,0,988.25,1,93
+043,043C0052,Cmno,Valdegredelo,,0,3880.02,1,366
+043,043C0053,Custa,Camino de Valdegredelo,,0,650.37,1,48
+043,043C0054,Cmno,Villamarrubia de Santiago,,0,1721.60,1,154
+043,043C0055,Cmno,Cerro,,0,2013.08,1,308
+043,043C0056,Cmno,Vallejondo,,0,2308.56,1,146
+043,043C0057,Senda,Salceda,,0,931.67,1,170
+043,043C0058,Senda,Marotos,,0,1350.96,1,148
+043,043C0059,Senda,Vallejondo,,0,428.41,1,57
+043,043C0060,Senda,Alto de Mingorrubio,,0,698.00,1,92
+043,043C0061,Cmno,Villaconejos a Colmenar de Oreja,,0,3103.34,1,227
+043,043C0062,Cmno,Madro¤eras,,0,613.30,1,52
+043,043C0063,Cmno,Cerrada,,0,2009.77,2,156
+043,043C0064,Cmno,Barca de Oreja,,0,1752.51,1,153
+043,043C0065,Cmno,Bajo del Viso,,0,2958.93,1,243
+043,043C0066,Cmno,Visillo,,0,758.41,1,69
+043,043C0067,Cmno,Escalones,,0,1933.48,1,276
+043,043C0068,Cmno,Ca¤ada Militar,,0,2956.32,1,225
+043,043C0069,Cmno,Viso,,0,2404.89,1,165
+043,043C0070,Cmno,Casas de Valdeguerra,,0,1800.58,1,74
+052,05200264,Cmno,Casasola,,0,2142.51,1,128
+052,05200286,Cmno,Fuente Pata,00286,0,934.20,1,65
+052,05200332,Cmno,San Mill n,00332,0,3146.41,3,293
+052,05200346,Cmno,Santiago,00346,0,461.81,1,46
+052,05210014,Cmno,Aulagar,10014,0,620.42,1,86
+052,05210025,Cmno,Tener¡a,10025,0,579.36,1,41
+052,05210038,Cmno,Aceitera,10038,0,238.42,1,18
+052,05210042,Cmno,San Mart¡n de la Vega,10042,0,1875.74,1,92
+052,05210044,Praje,Vereda Blanca,10044,0,521.75,1,38
+052,05210838,Cmno,Colmenar de Oreja,,0,1414.78,3,22
+052,052A0005,Praje,Camino del Montero,,0,1285.96,1,151
+052,052A0012,Cmno,Corral del Cielo,,0,4226.55,1,147
+052,052A0017,Cmno,Navarredonda,,0,361.48,1,13
+052,052A0018,Cmno,Oca¤a,,0,2103.40,1,47
+052,052A0025,Cmno,Viejo de Chinch¢n a Colmenar de Oreja,,0,1538.63,1,31
+052,052A0026,Senda,Pago Nuevo,,0,1014.00,1,17
+052,052A0027,Cmno,Conejeros,,0,402.95,1,14
+052,052A0028,Vreda,Qui¤¢n,,0,1186.82,1,21
+052,052C0002,Cmno,Dehesa de Bayona,,0,1298.30,1,38
+052,052E0015,Cmno,Valromeroso,,0,1217.65,1,155
+157,15700050,Calle,Camino del Bosque,00050,0,922.10,1,167
+157,15700096,Cmno,Terrero,00096,0,180.49,1,19
+157,15700109,Cmno,Alamillo,00109,0,759.30,1,81
+157,15700116,Cmno,Cementerio,00116,0,205.43,1,18
+157,157A0003,Cmno,Colegios,00136,0,190.27,1,22
+157,157A0015,Cmno,Antiguo Ferrocarril de Colmenar de Oreja,,0,1047.07,1,47
+157,157A0016,Cmno,Fuente del Rufo,,0,1369.33,3,145
+157,157A0017,Senda,Socorro,,0,526.55,1,81
+157,157A0018,Cmno,Magdalena,,0,172.03,1,15
+170,17010008,Cmno,Valsalido,10008,0,729.87,2,46
+170,170A0025,Cmno,Cooperativa,10004,0,663.31,2,121
+170,170A0090,Cmno,Estevas,,0,3833.93,1,429
+170,170A0091,Cmno,Boquineta,,0,584.57,1,25
+170,170A0092,Cmno,Cohonares,,0,1021.92,1,74
+170,170A0093,Cmno,Bartolos,,0,1868.43,1,202
+170,170A0094,Cmno,Titulcia,,0,4680.24,1,312
+170,170A0095,Cmno,Valtaroso,,0,3469.05,1,237
+170,170A0096,Cmno,Valle a las Fuentes,,0,1597.38,1,157
+170,170A0097,Cmno,Casas de Valdeguerra,,0,2616.40,1,205
+170,170A0098,Cmno,Valtaray,,0,507.75,1,81
+170,170A0099,Cmno,Valdeoreja,,0,778.65,1,55
+170,170A0100,Senda,Esparteros,,0,1324.20,1,34
+170,170A0101,Cmno,Adelaida,,0,1152.91,1,134
+170,170A0102,Vreda,Colmenar,,0,564.16,1,38
+170,170A0103,Cmno,Madro¤eras,,0,894.51,1,100
+170,170A0104,Crril,Chinch¢n a los Cohonares,,0,6003.67,1,334
+170,170A0105,Cmno,Alto de Colmenar,,0,1692.58,1,96
+170,170A0106,Cmno,Valdezarza,,0,3233.77,1,253
+170,170A0107,Cmno,Bajo de Colmenar,,0,1554.50,1,99
+170,170A0108,Cmno,Valderrio,,0,245.91,1,26
+170,170A0109,Cmno,Soto,,0,1568.86,1,123
+170,170A0110,Cmno,Casilla,,0,2249.07,1,180
+170,170A0111,Cmno,Puente Largo,,0,1294.53,1,110
+170,170A0112,C¤ada,Paso,,0,674.59,1,16
+180,18000380,Cmno,Escurrizos,00380,0,1437.14,1,56
+180,18010010,Cmno,Villamanrique,10010,0,6116.76,3,283
+180,18010047,Cmno,Acostaj¢n,10047,0,1257.11,1,65
+180,18010081,Cmno,Valle,10081,0,2077.95,1,156
+180,18010083,Calle,Camino Calvario,10082,0,167.71,1,29
+180,18010084,Cmno,Varga,,0,1135.16,1,70
+180,18010085,Cmno,Arenalejo,,0,727.59,1,68
+180,18010086,Cmno,Rosario,,0,1336.75,1,129
+180,18010087,Cmno,Valdelaguna,,0,1684.97,1,110
+180,18010088,Cmno,Horcajo,,0,1387.36,1,91
+180,18010089,Cmno,Viejo de Belmonte,,0,1941.62,1,102
+180,18010090,Cmno,Colmenar al Molino de Santa Cruz,,0,5752.01,1,268
+180,18010091,Cmno,Canal de Estremera,,0,1878.34,1,39
+180,18010092,Cmno,Estremera,,0,3288.87,1,156
+180,18010093,Cmno,Santa Mar¡a,,0,2092.19,1,93
+180,18010094,Cmno,Valgrande y Fuente Colorada,,0,2003.07,1,102
+180,18010095,Cmno,Carrascales,,0,2336.14,1,163
+180,18010096,Cmno,Majada Sarnosa,,0,2492.03,3,207
+180,18010097,Cmno,Valdaracete,,0,2653.11,1,131
+180,18010098,Cmno,Colmenar de Oreja a Villarejo,,0,3604.62,1,175
+180,180A0001,Cmno,Ardales,10030,0,1218.35,1,36
+180,180A0004,Cmno,Ca¤ada,,0,2904.09,1,178
+180,180A0005,Cmno,Canaliza,10034,0,691.29,1,34
+180,180A0006,Senda,Ca¤uelo,10029,0,469.52,1,29
+180,180A0008,Cmno,Corralejo,10036,0,552.38,1,38
+180,180A0013,Senda,Liebre,10039,0,609.94,1,49
+180,180A0018,Cmno,Moj¢n del Rey,10031,0,464.62,1,28
+180,180A0022,Cmno,Oliva del Hueso,10032,0,916.06,1,63
+180,180A0025,Cmno,Tamborilero,10035,0,1166.02,4,67
+180,180C0003,Senda,Galeana,,0,1633.34,1,150
+180,180C0004,Cmno,Ca¤uelo,,0,1345.57,2,106
+180,180C0005,Cmno,Castej¢n,,0,2141.51,1,151
+180,180C0006,Cmno,Solana,,0,1838.52,1,119
+180,180C0007,Cmno,Caraba¤a,,0,3838.03,3,300
+180,180C0008,Cmno,Fuente de las Cadenas,,0,2539.01,1,164
+180,180C0009,Cmno,Tielmes,,0,1038.95,1,86
+180,180C0010,Cmno,Fuente del Pozo,,0,1321.23,1,82
+180,180C0011,Cmno,Moj¢n del rey por la Encina Alta,,0,2563.64,3,151
+180,180C0012,Cmno,Belmonte de Tajo,,0,2311.07,1,115
+180,180C0013,Cmno,Fuentidue¤a de Tajo,,0,2075.20,1,35
+180,180C0014,Cmno,Escaleras,,0,2569.05,1,92
+180,180C0015,Cmno,Pozo de San Sebasti n,,0,4628.68,1,217
+180,180C0016,Cmno,Valle de San Pedro,,0,4852.00,1,168
+180,180C0017,Cmno,Pozo de Valdejuelos,,0,2996.03,1,181
+180,180C0018,Cmno,Buenames¢n,,0,10189.71,1,476
+180,180C0019,Cmno,Gamonales,,0,77.91,1,10
+180,180C0020,Vreda,Asperillas,,0,1244.72,1,68

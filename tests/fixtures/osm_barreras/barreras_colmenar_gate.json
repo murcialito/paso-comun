@@ -1,0 +1,103 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API 0.7.62.11 87bfad18",
+  "osm3s": {
+    "timestamp_osm_base": "2026-12-05T13:43:51Z"
+  },
+  "elements": [
+    {
+      "type": "node",
+      "id": 429182532,
+      "lat": 40.0883929,
+      "lon": -3.4308112,
+      "tags": {
+        "barrier": "gate",
+        "access": "destination"
+      }
+    },
+    {
+      "type": "node",
+      "id": 2075079969,
+      "lat": 40.0494114,
+      "lon": -3.423569,
+      "tags": {
+        "barrier": "gate"
+      }
+    },
+    {
+      "type": "node",
+      "id": 3815500033,
+      "lat": 40.0632364,
+      "lon": -3.4617016,
+      "tags": {
+        "barrier": "gate",
+        "access": "no"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4972695595,
+      "lat": 40.0911655,
+      "lon": -3.5405281,
+      "tags": {
+        "barrier": "gate"
+      }
+    },
+    {
+      "type": "node",
+      "id": 4972695596,
+      "lat": 40.0917054,
+      "lon": -3.5408848,
+      "tags": {
+        "barrier": "gate"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6071653398,
+      "lat": 40.1089765,
+      "lon": -3.3887469,
+      "tags": {
+        "barrier": "gate",
+        "access": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6071653399,
+      "lat": 40.109127,
+      "lon": -3.3888201,
+      "tags": {
+        "barrier": "gate",
+        "access": "yes"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6331778047,
+      "lat": 40.1066694,
+      "lon": -3.3894093,
+      "tags": {
+        "barrier": "gate"
+      }
+    },
+    {
+      "type": "node",
+      "id": 6331778069,
+      "lat": 40.1067595,
+      "lon": -3.3891708,
+      "tags": {
+        "barrier": "gate"
+      }
+    },
+    {
+      "type": "node",
+      "id": 7515454321,
+      "lat": 40.0466223,
+      "lon": -3.4284076,
+      "tags": {
+        "barrier": "gate"
+      }
+    }
+  ]
+}

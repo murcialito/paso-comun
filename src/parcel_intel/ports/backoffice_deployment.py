@@ -21,6 +21,7 @@ class MunicipalDeployment:
     municipality_code: str
     files: int
     size_bytes: int
+    kind: str = "candidatos"  # "candidatos" o "indicios" (historia #563)
 
 
 class BackofficeDeploymentDirectory(Protocol):
@@ -34,8 +35,16 @@ class BackofficeDeploymentDirectory(Protocol):
         """Los ficheros del municipio, o `None` si no tiene directorio de paquetes."""
         ...
 
-    def assemble(self, municipality_codes: tuple[str, ...]) -> tuple[MunicipalDeployment, ...]:
+    def read_indicio_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
+        """Los ficheros de paquetes de indicios del municipio (historia #563), o `None` si no
+        tiene directorio."""
+        ...
+
+    def assemble(
+        self, municipality_codes: tuple[str, ...], indicio_codes: tuple[str, ...] = ()
+    ) -> tuple[MunicipalDeployment, ...]:
         """Arma el despliegue en una zona de preparación, comprueba los límites y sustituye el
         directorio entero. Lanza `BackofficeDeploymentRejectedError` (nada escrito, el
-        despliegue anterior intacto)."""
+        despliegue anterior intacto). Copia también `public/paquetes-indicios/<ine>/` de cada
+        código de `indicio_codes`; devuelve primero los de candidatos y después los de indicios."""
         ...

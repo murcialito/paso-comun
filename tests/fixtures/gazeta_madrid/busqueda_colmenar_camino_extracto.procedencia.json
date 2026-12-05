@@ -1,0 +1,8 @@
+{
+  "fuente": "BOE, colección histórica de la Gazeta de Madrid (buscador gazeta.php)",
+  "url": "https://www.boe.es/buscar/gazeta.php?lang=es&campo[4]=DOC&dato[4]=%22Colmenar+de+Oreja%22&operador[4]=and&campo[5]=DOC&dato[5]=camino&accion=Buscar&page_hits=50",
+  "fecha_descarga": "2026-12-05",
+  "licencia": "Fuente de los datos: Agencia Estatal Boletín Oficial del Estado (condiciones del aviso legal del BOE, licencia tipo de 27-06-2024; ver REGISTRY.md, sección BOE, historia #187). La colección no añade condiciones propias en sus páginas de ayuda.",
+  "sha256_respuesta_cruda": "1459695c79422648a52780f79b85c1cf5d6ee340156eaac402bb3804ae2ba1a3",
+  "reduccion": "Se conservan la cabecera de resultados y una fila; el resto de la respuesta (50 filas, cabecera HTML) no se graba."
+}
