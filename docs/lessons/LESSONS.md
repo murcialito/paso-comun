@@ -1964,3 +1964,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (lectura de PDF sin dependencias).
 - **Lección**: el criterio CA4 de la historia decía «fuente y URL copiadas del `.procedencia.json` del PDF», pero el ADR 0110 §3 (posterior, y que valida el adapter al leer la caché) las toma de `PAGED_DOCUMENTS`; manda el ADR. Del `.procedencia.json` del PDF solo salen la fecha de descarga y el sha256.
   - **Aplica a**: refinador | implementación (cuando una historia y su ADR discrepan, seguir el ADR y decirlo en la PR).
+## [2026-12-05] Historia #541 — Formulario de avisos resistente y borrador en el dispositivo
+
+- **Lección**: los tests estáticos del visor que recortan funciones de `app.js` por llaves (`_funcion` de `test_historia_369.py`) tomaban como cuerpo la llave de un parámetro desestructurado (`function f({ a, b }) {`). Se arregló saltando primero la lista de parámetros; si escribes una función con parámetros `{…}` en `app.js` y un test la recorta, comprueba que el recorte es el cuerpo.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: la línea `Toca:` no basta para saber qué tests rompe una pieza del visor: #499 CA7 prohibía la palabra «receptor» fuera de `config.js` y `app.js`, y H410 CA6 busca colores en el CSS desde el bloque del modo recorrer hasta el final con `/\/\*.*?\*\//` sin la bandera `s`, así que un comentario CSS de varias líneas con «#541» parecía un color. Pasa los tests de todas las historias que leen `site/` (los que buscan `index.html` o `glob("*.js")`) y escribe los comentarios CSS en una línea y sin «#».
+  - **Aplica a**: implementación.
+- **Lección**: para que un test cuente «un único acceso» a una API del navegador (`indexedDB`, como `localStorage` en #410), ni los comentarios de los demás módulos pueden nombrarla con la misma grafía: el test lee el fuente entero. Se nombra «la base del navegador» o «IndexedDB» (con mayúscula, que no casa).
+  - **Aplica a**: implementación.

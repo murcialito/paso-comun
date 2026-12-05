@@ -22,6 +22,7 @@ Componentes añadidos en `site/estilo.css` por la historia #369 (formulario de a
 - `pc-codigo`: el código de aviso en la pantalla de éxito, en `--font-mono` sobre `--color-accent-soft`.
 - `pc-capas-info`: la información por capas (resumen visible y `<details>` con el resto).
 - `pc-boton--principal`: el botón «Enviar» (`--color-on-accent` sobre `--color-accent`). `pc-boton[aria-pressed="true"]` marca el modo punto activo.
+- Historia #541 (ADR 0111): `pc-envio__conexion` es el aviso de que el servicio no responde, arriba del formulario (`role="status"`, colores de nota); `pc-envio__guardar`, el bloque «Guardar en este dispositivo» con su explicación (el botón se desactiva con `disabled` y `aria-disabled` cuando hay 5 guardados). `pc-borradores` es el diálogo de los avisos guardados sin enviar (patrón del aviso del modo recorrer: caja `pc-borradores__caja`, cerrar con `aria-label`, Tab no sale del diálogo, Escape lo cierra), con `pc-borradores__lista`, `pc-borradores__item`, `pc-borradores__resumen` y `pc-borradores__estado`; `pc-borradores__control` es su botón en la cabecera, oculto sin borradores.
 
 El foco es el anillo del sistema (`:focus-visible`, 3 px de `--color-focus`). Todo se maneja con teclado: Escape cancela el modo punto antes de cerrar la ficha.
 

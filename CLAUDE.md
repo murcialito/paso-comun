@@ -718,6 +718,12 @@ uv run pytest tests/infra/test_avisos_worker.py
 # Mismo interruptor `AVISOS_ABIERTOS` (apagado): encenderlo exige además `AVISOS_USO_TEXTOS_VALIDACION` (fecha, comentario y sha256 de `CONFIG.avisos.uso.textos`), que da el fundador.
 # Enlace «Contar que aquí se pasaba» solo en la ficha de un tramo avisable (no en el modo recorrer). No se publica ni se lee nada de lo enviado.
 uv run pytest tests/acceptance/test_historia_499.py -m "acceptance or integration"
+# Formulario resistente a un receptor inalcanzable (historia #541, ADR 0109 y 0111): el fallo se clasifica (`interpretarEnvio` de site/avisos.js: red, reintentable,
+# definitivo; texto `noDisponibleRed` sin conexión) y, si reenviar puede servir, se ofrece «Guardar en este dispositivo». El borrador vive SOLO en el dispositivo (IndexedDB
+# `paso-comun-borradores`, único acceso `globalThis.indexedDB` en app.js) con las claves exactas de la política (sin correo, token ni código); la lógica (forma, caducidad de
+# 7 días, tope de 5, barrido al abrir el visor) está en site/borradores-avisos.js, puro, con almacén y reloj inyectados, y sin `fetch`: solo se envía al pulsar «Enviar» en la
+# lista `#borradores`. Comprobación previa: GET `no-cors` al receptor al abrir el formulario o la lista. Solo `aviso@1` (el aviso de uso no tiene borrador). Interruptor apagado.
+uv run pytest tests/acceptance/test_historia_541.py
 
 # Moderación local de avisos (historia #428, hija C de #370; ADR 0058 y 0099; guía en docs/moderacion-avisos.md): `avisos listar|revisar|tapar|aprobar|rechazar` sobre el bucket
 # privado de R2 (por la API S3, firma propia) y el espacio local data/avisos/ (fuera de git). Ningún agente, workflow ni sesión de Claude Code (tampoco en local) lanza los comandos
