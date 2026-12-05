@@ -1750,3 +1750,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación | arquitecto (cualquier par de códigos que hoy coinciden).
 - **Lección**: el feed ATOM INSPIRE de parcelas de Catastro (`www.catastro.hacienda.gob.es/INSPIRE/CadastralParcels/28/ES.SDGC.CP.atom_28.xml`) se lee desde Actions y da el código de Catastro de cada municipio en el título de la entrada (`28900-MADRID`, sin `28079`). Es la fuente legible del código; la comprobación contra el servicio que lo usa (`ovc.catastro.meh.es`) sigue siendo local.
   - **Aplica a**: refinador | implementación (códigos de Catastro de municipios nuevos).
+## [2026-12-03] Historia #517 — Rescate del trabajo cuando caduca el token de la App
+
+- **Lección**: el token de `claude-code-action` (OIDC) caduca a la hora y el runner es efímero: una sesión de 94 min (casi todo en la batería completa) acabó con `HTTP 401` y la historia commiteada se perdió (#490). Una instrucción al agente («guarda pronto») no basta; hace falta una red de seguridad en el workflow: un paso `if: always()` tras el agente, con `github.token` (vale todo el job), que sube las ramas `claude/historia-<n>-*` y abre una PR en borrador. Limitaciones: lo empujado con `github.token` no dispara CI, y no puede empujar cambios en `.github/workflows/`.
+  - **Aplica a**: implementación de la tubería | desarrollador (tests acotados en el runner, terminar al primer 401).
+- **Lección**: los scripts de shell se prueban sin red con un remoto bare temporal (`REMOTE_URL`) y un `gh` simulado en el `PATH`; el entorno puede tener `safe.bareRepository=explicit`, así que sobre el bare se usa `--git-dir`. El token nunca se pasa por la config del repo ni se imprime: se filtra de cada mensaje.
+  - **Aplica a**: implementación (scripts de `.github/scripts/`).
+## [2026-12-05] Historia #564 — API de indicios del backoffice por colección
+
+- **Lección**: para añadir una segunda colección a una API ya probada, parametriza las reglas puras por un objeto de colección (prefijo de R2, regex del id, índice, nombres de campos, esquemas) y deja las rutas antiguas llamando con la colección antigua: los tests de la API anterior pasan sin tocar una aserción y demuestran que no cambió. Los prefijos de R2 deben terminar en `/` al listar (`decisiones/` no casa con `decisiones-indicios/`).
+  - **Aplica a**: implementación | arquitecto (nuevas colecciones revisables).
+- **Lección**: el reporter TAP de `node --test` escapa el `#` de los nombres de caso, y el lanzador de pytest compara por nombre: no pongas `#` en el nombre de un caso.
+  - **Aplica a**: implementación (tests de Node).

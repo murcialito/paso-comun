@@ -137,6 +137,18 @@ jobs:
           path: ${{ runner.temp }}/claude-execution-output.json
           retention-days: 3
           if-no-files-found: ignore
+
+      - name: Rescatar el trabajo commiteado que no llegó a origin
+        # El token de la App de claude-code-action caduca a la hora y el runner es efímero (#490, #517):
+        # con github.token (vale todo el job) se sube la rama y se abre una PR en borrador. No dispara CI
+        # y no puede empujar cambios en .github/workflows/; el script lo dice y nunca falla.
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: .github/scripts/rescatar_rama.sh "$HISTORIA"
+
       - name: Devolver la historia a la cola si el agente falla
         if: failure()
         env:
