@@ -26,7 +26,7 @@ def _report() -> MunicipalBuiltZoneReport:
     return MunicipalBuiltZoneReport(
         "28043",
         "zona_edificada@2",
-        "discrepancia_trazados@1",
+        "discrepancia_trazados@2",
         2,
         (PROVENANCE,),
         3,
@@ -49,7 +49,7 @@ def test_formato_cerrado_y_redondeo(tmp_path: Path) -> None:
     data = json.loads(path.read_text("utf-8"))
     assert data["resumen"] == {"si": 1, "no": 1, "sin_datos": 1}
     assert data["teselas"] == {"pedidas": 3, "sin_datos": 1}
-    assert data["informe_discrepancias"] == {"criterio": "discrepancia_trazados@1", "indicios": 2}
+    assert data["informe_discrepancias"] == {"criterio": "discrepancia_trazados@2", "indicios": 2}
     assert data["procedencia_construcciones"] == [
         {
             "fuente": "catastro_wfs_bu_edificios",

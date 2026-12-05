@@ -189,7 +189,7 @@ def test_fila_de_catastro() -> None:
         ({"warning": "Otro aviso"}, "warning"),
         # #315: el método vigente es v2; la versión anterior ya no vale.
         ({"method": CriterionRef("convergencia_fuentes", 1)}, "method"),
-        ({"criterion": CriterionRef("discrepancia_trazados", 2)}, "criterion"),
+        ({"criterion": CriterionRef("discrepancia_trazados", 1)}, "criterion"),
         ({"appears_min_fraction": 0.0}, "appears_min_fraction"),
         ({"appears_min_fraction": 1.5}, "appears_min_fraction"),
         ({"appears_min_fraction": float("nan")}, "appears_min_fraction"),

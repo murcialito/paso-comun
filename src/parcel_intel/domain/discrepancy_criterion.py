@@ -86,7 +86,27 @@ class CriterionRef:
     version: int
 
 
-CRITERION = CriterionRef(identifier="discrepancia_trazados", version=1)
+CRITERION = CriterionRef(identifier="discrepancia_trazados", version=2)
+"""@2 (historia #542, ADR 0102): una carretera asfaltada que recorre la franja por dentro la
+cubre. @1: solo la distancia al pseudo-eje (ADR 0025)."""
+
+PREVIOUS_CRITERION = CriterionRef(identifier="discrepancia_trazados", version=1)
+"""Solo para calcular el predecesor de cada indicio y el bloque `cambio_criterio` (ADR 0102)."""
+
+# --- Cubrimiento por franja (historia #542, ADR 0102). Razonados, no calibrados. ---------
+STRIP_COVER_COUNTERPARTS: frozenset[SourceKind] = frozenset({"ign_red_transporte"})
+"""Fuentes B cuya contraparte puede cubrir una franja por dentro. Decisión del fundador
+(2026-12-02, comentario en #542): solo las **carreteras asfaltadas** de la red del IGN
+(`ComparableTrail.paved_road`, ADR 0050); un camino de tierra dentro de la franja no la cubre
+(puede ser justo un camino estrechado por una ocupación de la vía). Catastro `VT` no entra."""
+STRIP_SECTION_MAX_M = 150.0  # sección transversal más larga: más que la cañada (75 m)
+STRIP_COVER_MAX_ANGLE_DEG = 30.0  # ángulo máximo entre la contraparte y el borde (alineada)
+STRIP_COVER_MIN_ALIGNED_M = 25.0  # longitud mínima alineada de una racha (ruido)
+
+
+def strip_border_margin_m(counterpart: SourceKind) -> float:
+    """Margen de borde: solo el error posicional de la contraparte (ADR 0102 §2)."""
+    return SOURCE_PRECISION[counterpart].positional_tolerance_m
 
 
 def pair_tolerance_m(a: SourceKind, b: SourceKind) -> float:
