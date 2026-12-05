@@ -162,7 +162,7 @@ def test_mismo_revisor_dos_veces_falla() -> None:
         ({"indicio_sha256": "ABC"}, "64 hex"),
         ({"reviewed_at": datetime(2026, 12, 3)}, "zona horaria"),
         ({"reviewed_by": "no valido!"}, "reviewed_by"),
-        ({"review_note": "contiene 28043A00100001"}, "review_note"),
+        ({"review_note": "contiene 28043A12345678"}, "review_note"),
     ],
 )
 def test_revision_invalida(kwargs: dict[str, object], message: str) -> None:
@@ -177,7 +177,7 @@ def test_revision_invalida(kwargs: dict[str, object], message: str) -> None:
     base.update(kwargs)
     with pytest.raises(InvalidIndicioReviewError, match=message) as error:
         IndicioReview(**base)  # type: ignore[arg-type]
-    for value in ("nada", "no valido!", "28043A00100001"):
+    for value in ("nada", "no valido!", "28043A12345678"):
         assert value not in str(error.value)
 
 

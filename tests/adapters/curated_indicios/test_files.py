@@ -74,7 +74,7 @@ def _entry(**changes: object) -> dict[str, object]:
         ([_entry(huella_sha256="nada")], "huella_sha256 debe ser 64 hex"),
         ([_entry(), _entry()], f"{ID_A}: tramo repetido en el fichero"),
         (
-            [review_entry(ID_B, INDICIO_AB, "ana", "rechazado", note="Ver 28043A00100001")],
+            [review_entry(ID_B, INDICIO_AB, "ana", "rechazado", note="Ver 28043A12345678")],
             "referencia catastral",
         ),
         (
@@ -94,7 +94,7 @@ def test_formato_cerrado_sin_repetir_valores(
     detail = _detail(tmp_path)
     assert expected in detail
     assert detail.startswith("revisiones/ana.json: ")
-    for value in ("secreto", "28043A00100001", "delito", "ayer"):
+    for value in ("secreto", "28043A12345678", "delito", "ayer"):
         assert value not in detail
 
 
