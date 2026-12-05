@@ -660,6 +660,11 @@ uv run pytest tests/acceptance/test_historia_187.py -m acceptance -k ca8
 # compartidos más 1 por origen, tramo y día (`LIMITE_USO_TRAMO_DIA`). No se publica nada; el texto del formulario está pendiente del visto bueno del fundador.
 # `aviso@1` no cambia. #500 compara su dominio con `dump_usage_constants()` y `written_usage_notices()` de tests/infra/nodo_worker.py.
 uv run pytest tests/infra/test_avisos_worker.py
+# Formulario del aviso de uso «aquí se pasaba» en el visor (historia #499): `crearFormularioUso` (site/vista-avisos.js), `construirAvisoUso`, `validarFormularioUso` e
+# `interpretarRespuestaUso` (site/avisos.js, puros) y `CONFIG.avisos.uso` (textos BORRADOR y listas cerradas de #498; un test compara `CONTRATO_USO_VISOR` con `CONTRATO_USO` del Worker).
+# Mismo interruptor `AVISOS_ABIERTOS` (apagado): encenderlo exige además `AVISOS_USO_TEXTOS_VALIDACION` (fecha, comentario y sha256 de `CONFIG.avisos.uso.textos`), que da el fundador.
+# Enlace «Contar que aquí se pasaba» solo en la ficha de un tramo avisable (no en el modo recorrer). No se publica ni se lee nada de lo enviado.
+uv run pytest tests/acceptance/test_historia_499.py -m "acceptance or integration"
 
 # Medición de visitas del visor (historia #480, ADR 0095): GoatCounter sin script de terceros. site/medicion.js (puro) decide qué se cuenta (visita `p=/`
 # y eventos municipio-<ine>, ficha-<id>, via-<CD_VP>) y app.js hace un GET sin cookies. APAGADA (`MEDICION_ACTIVA = false`); encender es una PR del
