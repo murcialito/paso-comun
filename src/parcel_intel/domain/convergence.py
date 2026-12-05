@@ -532,7 +532,11 @@ def prepare_layer(layer: TrailLayer) -> PreparedLayer:
         except EmptyGeometryError:
             continue
         ref = TrailRef(trail_id=trail.identifier, source=source_ref)
-        items.append((bbox, ComparableTrail(ref=ref, shape=trail.geometry)))
+        # Carretera asfaltada del IGN: puede cubrir una franja por dentro (ADR 0102).
+        comparable = ComparableTrail(
+            ref=ref, shape=trail.geometry, paved_road=trail.counterpart_only
+        )
+        items.append((bbox, comparable))
     years = [t.data_date.year for t in layer.trails if t.data_date is not None]
     return PreparedLayer(
         source_ref=source_ref,

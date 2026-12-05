@@ -35,6 +35,7 @@ from parcel_intel.adapters.discrepancy_files import GeoJsonDiscrepancyWriter
 from parcel_intel.adapters.road_layer_files.planning_writer import GeoJsonPlanningLayerWriter
 from parcel_intel.domain.discrepancy import Discrepancy, SourceRef, TrailRef
 from parcel_intel.domain.discrepancy_criterion import CRITERION, SourceKind
+from parcel_intel.domain.discrepancy_detection import criterion_label
 from parcel_intel.domain.discrepancy_policy import redact_for_publication
 from parcel_intel.domain.discrepancy_report import (
     DiscrepancyRecord,
@@ -151,9 +152,7 @@ def lines(*parts: tuple[tuple[float, float], ...]) -> MultiLineGeometry:
 
 
 def report_of(*records: DiscrepancyRecord) -> MunicipalDiscrepancyReport:
-    return MunicipalDiscrepancyReport(
-        INE, "discrepancia_trazados@1", (), records, False, "Sintético"
-    )
+    return MunicipalDiscrepancyReport(INE, criterion_label(), (), records, False, "Sintético")
 
 
 def scenario_report() -> MunicipalDiscrepancyReport:

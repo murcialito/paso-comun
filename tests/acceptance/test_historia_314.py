@@ -16,7 +16,7 @@ import pytest
 from parcel_intel.adapters.comparison_files import JsonComparisonManifestReader
 from parcel_intel.application.build_indicio_comparisons import BuildIndicioComparisonsUseCase
 from parcel_intel.cli import main
-from parcel_intel.domain import published_discrepancy
+from parcel_intel.domain import discrepancy_policy, published_discrepancy
 from parcel_intel.domain.comparison_image import StretchComparison, comparison_windows
 from parcel_intel.domain.convergence import image_axis, stretch_from_discrepancy
 from parcel_intel.domain.discrepancy_policy import redact_for_publication
@@ -191,8 +191,9 @@ def test_ca3_indicio_no_publicable_no_entra_ni_genera_peticiones(
     assert len(http.calls) - first_run_calls == first_run_calls
 
     # Contraparte fuera de la lista: con la lista recortada, el indicio de la franja sale.
+    # Desde #542 la regla vive en `discrepancy_policy` (la reexporta `published_discrepancy`).
     monkeypatch.setattr(
-        published_discrepancy,
+        discrepancy_policy,
         "PUBLISHABLE_COUNTERPART_SOURCES",
         frozenset({"via_pecuaria_oficial"}),
     )
