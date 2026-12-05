@@ -10,8 +10,8 @@ from dataclasses import dataclass
 from datetime import date
 from enum import Enum
 
-from parcel_intel.domain.discrepancy import Discrepancy
-from parcel_intel.domain.geometry import TrailShape
+from parcel_intel.domain.discrepancy import Discrepancy, DiscrepancyKind
+from parcel_intel.domain.geometry import BBox, TrailShape
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.trail import SourceKind, Trail
 
@@ -60,6 +60,65 @@ class DiscrepancyRecord:
     discrepancy: Discrepancy
     trails: tuple[TrailEvidence, ...]  # lado A primero, luego contrapartes por id
     zone_redacted: bool  # True si la zona se omitió por licencia
+    # Id público base (ADR 0044 §3) del mismo indicio con el criterio anterior (misma
+    # fuente A, trazado A y fuente B), si era publicable y su id no colisionaba
+    # (ADR 0102 §5).
+    predecessor_public_id: str | None = None
+
+
+@dataclass(frozen=True)
+class CriterionChangeRow:
+    """Indicios del criterio anterior de un par de fuentes y un tipo, frente al actual."""
+
+    source_a: SourceKind
+    source_b: SourceKind
+    previous_kind: DiscrepancyKind
+    previous_count: int
+    unchanged: int  # mismo tipo, zona, contrapartes, confianza y evidencia
+    kind_changed: int
+    zone_changed: int  # mismo tipo, otra zona
+    confidence_changed: int  # mismo tipo y zona, otra confianza
+    other_changed: int  # mismo tipo, zona y confianza; otras contrapartes o evidencia
+    disappeared: int
+    disappeared_m: float  # metros de los anteriores que desaparecen
+    lost_m: float  # de los que siguen: metros del anterior − del actual (≥ 0)
+
+
+@dataclass(frozen=True)
+class CriterionAppearedRow:
+    """Indicios actuales de un par y un tipo: los que aparecen (sin anterior conservado de la
+    misma clave) o los que un camino sin asfaltar recorre por dentro de la franja."""
+
+    source_a: SourceKind
+    source_b: SourceKind
+    kind: DiscrepancyKind
+    count: int
+    metres: float
+
+
+@dataclass(frozen=True)
+class ChangedIndicio:
+    """Un indicio publicable anterior que desaparece o pierde metros (muestra de CA9 de
+    #542). Solo en memoria: nunca se escribe. Sin record_id ni trail_id."""
+
+    previous_public_id: str
+    previous_kind: DiscrepancyKind
+    current_kind: DiscrepancyKind | None  # None si desaparece
+    lost_m: float
+    covered_bbox: BBox | None  # EPSG:25830, piezas que pasan a cubiertas
+
+
+@dataclass(frozen=True)
+class CriterionChange:
+    """Agregado del criterio anterior frente al actual (ADR 0102 §5), sin ids."""
+
+    previous_criterion: str  # "discrepancia_trazados@1"
+    rows: tuple[CriterionChangeRow, ...]  # orden (fuente A, fuente B, tipo)
+    appeared: tuple[CriterionAppearedRow, ...]  # sin anterior conservado de la misma clave
+    # Indicios actuales que un camino SIN asfaltar recorre por dentro de la franja, con los
+    # metros que cubriría: solo se cuentan (decisión del fundador en #542), nunca se tapan.
+    unpaved_inside: tuple[CriterionAppearedRow, ...] = ()
+    items: tuple[ChangedIndicio, ...] = ()  # solo en memoria (CA9); nunca se escribe
 
 
 @dataclass(frozen=True)
@@ -70,3 +129,4 @@ class MunicipalDiscrepancyReport:
     records: tuple[DiscrepancyRecord, ...]  # en orden canónico
     redacted: bool  # True = versión publicable
     municipality_name: str | None = None  # el de las capas derivadas (#94); None si no lo traen
+    criterion_change: CriterionChange | None = None  # bloque `cambio_criterio` (ADR 0102)

@@ -35,7 +35,7 @@
    "id": "a1a1a1a1a1a1a1a1",
    "properties": {
     "confianza": 0.691,
-    "criterio": "discrepancia_trazados@1",
+    "criterio": "discrepancia_trazados@2",
     "evidencia": [
      {
       "medida": "longitud_m",
@@ -55,6 +55,7 @@
      "longitud_m": 160.0,
      "radio_busqueda_m": 25.0
     },
+    "predecesor": null,
     "procedencia_b": {
      "fecha_descarga": "2026-11-26",
      "fuente": "ign_roadlink (sintético)",
@@ -124,7 +125,7 @@
    "id": "b2b2b2b2b2b2b2b2",
    "properties": {
     "confianza": 0.691,
-    "criterio": "discrepancia_trazados@1",
+    "criterio": "discrepancia_trazados@2",
     "evidencia": [
      {
       "medida": "longitud_m",
@@ -144,6 +145,7 @@
      "longitud_m": 120.0,
      "radio_busqueda_m": 25.0
     },
+    "predecesor": null,
     "procedencia_b": {
      "fecha_descarga": "2026-11-26",
      "fuente": "ign_roadlink (sintético)",
@@ -201,7 +203,7 @@
    "id": "c3c3c3c3c3c3c3c3",
    "properties": {
     "confianza": 0.691,
-    "criterio": "discrepancia_trazados@1",
+    "criterio": "discrepancia_trazados@2",
     "evidencia": [
      {
       "medida": "longitud_m",
@@ -221,6 +223,7 @@
      "longitud_m": 150.0,
      "radio_busqueda_m": 25.0
     },
+    "predecesor": null,
     "procedencia_b": {
      "fecha_descarga": "2026-11-26",
      "fuente": "ign_roadlink (sintético)",
@@ -278,7 +281,7 @@
    "id": "d4d4d4d4d4d4d4d4",
    "properties": {
     "confianza": 0.691,
-    "criterio": "discrepancia_trazados@1",
+    "criterio": "discrepancia_trazados@2",
     "evidencia": [
      {
       "medida": "longitud_m",
@@ -298,6 +301,7 @@
      "longitud_m": 90.0,
      "radio_busqueda_m": 25.0
     },
+    "predecesor": null,
     "procedencia_b": {
      "fecha_descarga": "2026-11-26",
      "fuente": "ign_roadlink (sintético)",
@@ -341,6 +345,7 @@
  ],
  "properties": {
   "aviso": "Indicios automáticos a verificar; no son un dictamen.",
+  "cambio_criterio": null,
   "capas": [
    {
     "estado": "disponible",
@@ -385,7 +390,7 @@
     "trazados": 3
    }
   ],
-  "criterio": "discrepancia_trazados@1",
+  "criterio": "discrepancia_trazados@2",
   "municipio": "28043",
   "nombre_municipio": "Colmenar de Oreja",
   "publicable": false
