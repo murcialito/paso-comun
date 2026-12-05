@@ -38,8 +38,20 @@
         <input id="buscar" type="search" placeholder="Buscar municipio" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="sugerencias">
         <ul id="sugerencias" class="pc-sugerencias" role="listbox" aria-label="Municipios con datos" hidden></ul>
       </form>
-      <nav class="pc-secciones" aria-label="Secciones"><a href="divulgacion/" class="pc-enlace-seccion">Divulgación</a></nav>
       <button type="button" class="pc-boton pc-boton--texto pc-borradores__control" id="borradores-control" aria-haspopup="dialog" aria-controls="borradores" hidden>Avisos guardados sin enviar</button>
+      <details class="pc-menu" id="menu">
+        <summary class="pc-menu__boton"><svg aria-hidden="true" viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg><span class="pc-menu__texto">Menú</span></summary>
+        <nav class="pc-menu__panel" aria-label="Secciones del sitio">
+          <ul class="pc-menu__lista">
+            <li><a class="pc-menu__enlace" href="divulgacion/">Divulgación</a></li>
+            <li><a class="pc-menu__enlace" href="metodologia/">Cómo funciona</a></li>
+            <li><a class="pc-menu__enlace" href="colabora/">Colabora</a></li>
+            <li><a class="pc-menu__enlace" href="quienes-somos/">Quiénes somos</a></li>
+            <li><a class="pc-menu__enlace" href="contacto/">Contacto</a></li>
+            <li class="pc-menu__separado"><a class="pc-menu__enlace" href="https://github.com/murcialito/paso-comun">Código y datos en GitHub</a></li>
+          </ul>
+        </nav>
+      </details>
     </header>
 
     <section class="pc-cuerpo" aria-label="Capas y leyenda">

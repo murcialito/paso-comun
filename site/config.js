@@ -93,6 +93,10 @@ export const CONFIG = Object.freeze({
   // una clave de `ficheros` que esté aquí; `{tamano}` es el tamaño legible. Rótulos aprobados por
   // el fundador el 2026-11-27. El de QField no lleva tamaño y solo sale si el índice trae la clave.
   kit: Object.freeze({
+    // Historia #602: el kit solo se pide si está publicado en `site/datos/kit/`. Sin él, pedir el
+    // índice daba un 404 y un error de consola en cada visita. Un test exige que este valor
+    // coincida con la existencia de `site/datos/kit/indice.json`: quien publique el kit lo enciende.
+    publicado: false,
     indice: "datos/kit/indice.json",
     base: "datos/kit/",
     formatos: Object.freeze({

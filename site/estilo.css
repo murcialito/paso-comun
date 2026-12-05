@@ -59,11 +59,51 @@ a { color: var(--color-accent); }
 .cabecera .logo { display: block; height: 1.75rem; min-height: 24px; width: auto; }
 .pc-lema { margin: var(--space-1) 0 var(--space-3); font-size: var(--text-sm); color: var(--color-muted); }
 .pc-lema strong { color: var(--color-fg); }
-/* Enlace a la sección de divulgación (historia #525): en la cabecera, que se ve también en
-   móvil. Es un enlace, no un botón; el foco es el `:focus-visible` global. */
-.pc-secciones { margin-top: var(--space-2); }
-.pc-enlace-seccion { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-accent); text-underline-offset: 0.15em; }
-.pc-enlace-seccion:hover { color: var(--color-accent-hover); }
+/* Menú del sitio (historia #602, ADR 0108): sustituye al enlace «Divulgación» de #525. Es un
+   <details>: funciona sin JavaScript; app.js y vista.js solo lo cierran con Escape, al pulsar
+   fuera o al elegir. En escritorio va arriba a la derecha de la tarjeta; en móvil, al final de la
+   píldora, como icono. El foco es el `:focus-visible` global. */
+/* La fila del logo mide lo mismo que el botón (--tap), que va a su derecha sin pisar el lema. */
+.pc-barra { position: relative; z-index: 2; padding-top: var(--space-3); }
+.cabecera h1 { display: flex; align-items: center; min-height: var(--tap); padding-right: 6.5rem; }
+.pc-menu { position: absolute; top: var(--space-3); right: var(--space-3); }
+.pc-menu__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  color: var(--color-fg);
+  background: var(--color-surface);
+  /* Borde de control: --color-muted, que da 3:1 frente al fondo (lección de #114). */
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  list-style: none;
+}
+.pc-menu__boton::-webkit-details-marker { display: none; }
+.pc-menu__boton:hover { background: var(--color-surface-2); }
+.pc-menu[open] .pc-menu__boton { background: var(--color-accent-soft); }
+.pc-menu__boton svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.pc-menu__panel {
+  position: absolute;
+  z-index: var(--z-header);
+  top: calc(100% + var(--space-1));
+  right: 0;
+  width: 16rem;
+  padding: var(--space-1);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+}
+.pc-menu__lista { margin: 0; padding: 0; list-style: none; }
+.pc-menu__enlace { display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--space-3); font-weight: var(--weight-bold); color: var(--color-fg); text-decoration: none; border-radius: var(--radius-sm); }
+.pc-menu__enlace:hover { color: var(--color-accent-hover); background: var(--color-accent-soft); }
+.pc-menu__separado { margin-top: var(--space-1); padding-top: var(--space-1); border-top: 1px solid var(--color-line); }
+.pc-menu__separado .pc-menu__enlace { font-size: var(--text-sm); color: var(--color-accent); text-decoration: underline; text-underline-offset: 0.15em; }
 .pc-cuerpo { min-height: 0; display: flex; flex-direction: column; }
 .pc-cuerpo__asa { display: none; }
 .pc-cuerpo__contenido { overflow-y: auto; padding: var(--space-3) var(--space-4) var(--space-4); overscroll-behavior: contain; }
@@ -470,13 +510,18 @@ body[data-ficha="abierta"] .leaflet-container .leaflet-right .leaflet-control-at
     border-radius: var(--radius-pill);
     box-shadow: var(--shadow-map);
   }
-  .cabecera h1 { margin: 0; flex: none; }
+  .cabecera h1 { margin: 0; flex: none; min-height: 0; padding-right: 0; }
   .cabecera .logo { height: 1.5rem; }
   /* En la barra móvil no cabe: el aviso del mapa dice lo mismo, siempre visible. */
   .pc-lema { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .pc-buscador { flex: 1; min-width: 0; }
   .pc-buscador input { min-height: 40px; }
-  .pc-secciones { flex: none; margin: 0; }
+  /* Menú: icono de 44 px al final de la píldora; el panel cae bajo ella, a todo su ancho. */
+  .pc-menu { position: static; flex: none; }
+  .pc-menu__boton { justify-content: center; width: var(--tap); padding: 0; border-color: transparent; background: transparent; }
+  .pc-menu__texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pc-menu__boton svg { width: 22px; height: 22px; }
+  .pc-menu__panel { top: calc(100% + var(--space-2)); left: 0; right: 0; width: auto; }
   .pc-cuerpo, .pc-ficha {
     position: absolute;
     left: 0;
