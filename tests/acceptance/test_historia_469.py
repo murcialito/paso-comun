@@ -557,7 +557,7 @@ def test_ca10_compatibilidad_con_la_ficha_de_la_via(ambito: Ambito, tmp_path: Pa
     `via_por_cd_vp@1`, toda vía lleva `anchura_legal` y el resto de claves y valores no cambian
     (comparación con el `vias.json` anterior sin la clave nueva); `validarVias` y `fichaVia` del
     visor (#405) siguen funcionando sin cambios y la ficha sigue diciendo «Anchura legal: sin
-    dato.» hasta la historia hija del diseñador."""
+    dato.» hasta la historia hija del diseñador (#524: ahora muestra el texto del dato)."""
     document = ambito.document
     assert document["metodo"] == "via_por_cd_vp@1"
     assert all("anchura_legal" in via for via in document["vias"])
@@ -588,7 +588,8 @@ def test_ca10_compatibilidad_con_la_ficha_de_la_via(ambito: Ambito, tmp_path: Pa
         "const v = validarVias(json, CONFIG);"
         "const via = v.porTrozo.get('28052|2805202');"
         "const f = fichaVia(via, [{ ine: '28052', nombre: 'Chinchón' }], v.aviso, CONFIG);"
-        "console.log(JSON.stringify({ n: v.porTrozo.size, id: f.id, anchura: f.anchura }));"
+        "console.log(JSON.stringify({ n: v.porTrozo.size, id: f.id, anchura: f.anchura,"
+        " texto: via.anchura_legal.texto }));"
     )
     for name, text in (
         ("fixtures", (ambito.pub / "vias.json").read_text(encoding="utf-8")),
@@ -598,7 +599,9 @@ def test_ca10_compatibilidad_con_la_ficha_de_la_via(ambito: Ambito, tmp_path: Pa
         assert isinstance(result, dict)
         assert result["n"] == 79
         assert result["id"] == "vp-2805202"
-        assert result["anchura"] == NO_DATA
+        # Desde #524 la ficha muestra el texto aprobado del dato (con orden, o «sin dato» sin ella).
+        assert result["anchura"] == result["texto"]
+        assert result["texto"] == NO_DATA or result["texto"].startswith("Anchura legal: ")
 
 
 def _routes_with(width: PublishedLegalWidth | None) -> RouteSet:

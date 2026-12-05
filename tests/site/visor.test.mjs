@@ -6,7 +6,7 @@
 // Los nombres empiezan por "CA<n>:" o "unidad:" para poder filtrarlos con --test-name-pattern.
 
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -7283,3 +7283,145 @@ test("H460 CA12: ni record_id, ni ti-…, ni referencias catastrales en el visor
     assert.deepEqual(Object.keys(USO.roles), plano(CONTRATO_USO.roles_foto));
   });
 }
+
+
+// --- historia #524: la ficha de la vía muestra tipo, anchura legal, estado jurídico y enlace a la historia ----
+const VIAS524 = JSON.parse(await readFile(join(FIXTURES, "..", "vias524.json"), "utf8"));
+const { rutaPropiaValida } = controladorMod;
+const SITIO524 = join(DATOS, "..");
+
+function fichaVista524(via, config = CONFIG) {
+  const modelo = fichaVia(via, NOMBRES405, VIAS524.aviso, config);
+  const doc = documentoFalso();
+  const vista = crearVista(doc, { ...CONFIG.textos });
+  vista.conectar({ alVerViaEntera: () => {} });
+  vista.abrirFicha({ tipo: "via", nombreCapa: "Vía pecuaria", ficha: fichaDe(VIAS, { nombre: "X" }), atribucion: VIAS.atribucion, via: modelo });
+  return { modelo, nodo: doc.elementos["ficha-cuerpo"].children[0], doc };
+}
+const textosDe524 = (nodo) => hijos(nodo).map((n) => n.textContent);
+
+test("H524 CA1: la ficha muestra el texto del tipo con su fuente citada y enlazada", () => {
+  const { modelo, nodo } = fichaVista524(VIAS524.vias[0]);
+  assert.equal(modelo.tipoVia.texto, "Cordel: texto sintético del tipo.");
+  const textos = textosDe524(nodo);
+  assert.ok(textos.includes("Cordel: texto sintético del tipo."));
+  assert.ok(textos.includes("Tipo de vía"));
+  const fuente = enlaces(nodo).find((a) => a.textContent.startsWith("Ley 3/1995"));
+  assert.ok(fuente, "fuente citada");
+  assert.equal(fuente.getAttribute("href"), "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4");
+  assert.match(fuente.textContent, /Artículo 4/);
+  // Sin dato: se dice, no se omite.
+  const sin = fichaVista524(VIAS524.vias[1]);
+  assert.ok(textosDe524(sin.nodo).includes("Tipo de vía: sin dato."));
+  assert.equal(sin.modelo.tipoVia.fuente, null);
+});
+
+test("H524 CA2: la anchura legal sale del dato con la cita de cada orden y sustituye el texto fijo", () => {
+  const { modelo, nodo } = fichaVista524(VIAS524.vias[0]);
+  assert.equal(modelo.anchura, VIAS524.vias[0].anchura_legal.texto);
+  assert.notEqual(modelo.anchura, FICHA_VIA.textos.anchura);
+  const textos = textosDe524(nodo);
+  assert.ok(!textos.includes("Anchura legal: sin dato."), "desaparece el texto fijo anterior");
+  assert.equal(modelo.ordenes.length, 2, "ambigua: todas las candidatas");
+  const orden = enlaces(nodo).find((a) => a.textContent === "BOE BOE-A-1974-00000");
+  assert.ok(orden);
+  assert.equal(orden.getAttribute("href"), "https://www.boe.es/buscar/doc.php?id=BOE-A-1974-00000");
+  assert.ok(textos.some((t) => t.includes("20-05-1974")));
+  // Una URL que no es https no se pinta como enlace, pero la cita sí.
+  assert.ok(!enlaces(nodo).some((a) => (a.getAttribute("href") ?? "").startsWith("http:")));
+  assert.ok(textos.includes("BOE BOE-A-1975-00001"));
+  // «sin dato» viene del dato.
+  assert.equal(fichaVista524(VIAS524.vias[1]).modelo.anchura, "Anchura legal: sin dato.");
+});
+
+test("H524 CA3: cada estado jurídico con su texto y sus actos citados; sin datos, el texto del dato", () => {
+  const { modelo, nodo } = fichaVista524(VIAS524.vias[0]);
+  assert.equal(modelo.estadoJuridico.length, 1);
+  const textos = textosDe524(nodo);
+  assert.ok(textos.includes("Estado jurídico"));
+  assert.ok(textos.includes("Texto sintético del estado."));
+  assert.ok(textos.includes("Antecedente: acuerdo municipal, 04-02-1913. "));
+  const cita = enlaces(nodo).find((a) => a.textContent === "BOPM de 31-05-1913, p. 3");
+  assert.equal(cita.getAttribute("href"), "https://example.org/bopm");
+  assert.ok(textos.includes("tipo nuevo desconocido, 1920. "), "un tipo de acto desconocido no rompe");
+  assert.ok(textos.includes("Cita sin enlace"));
+  assert.ok(!enlaces(nodo).some((a) => (a.getAttribute("href") ?? "").startsWith("javascript")));
+  const sin = fichaVista524(VIAS524.vias[1]);
+  assert.ok(textosDe524(sin.nodo).includes("Sin datos de estado jurídico"));
+  // Presente pero vacío o sin forma: «Sin datos de estado jurídico», nunca omitido.
+  for (const raro of [[], [null, 3, {}], "x"]) {
+    const m = fichaVia({ ...VIAS524.vias[0], estado_juridico: raro }, NOMBRES405, "x", CONFIG);
+    assert.deepEqual(m.estadoJuridico, [{ texto: "Sin datos de estado jurídico", actos: [] }]);
+  }
+});
+
+test("H524 CA4: sin `paginaHistoria` no hay enlace; con una ruta válida del sitio, sí, y la página existe", () => {
+  assert.equal(CONFIG.paginaHistoria, null);
+  const sin = fichaVista524(VIAS524.vias[0]);
+  assert.equal(sin.modelo.historia, null);
+  assert.ok(!hijos(sin.nodo).some((n) => n.className === "ficha-enlace-interno"));
+  const ruta = "divulgacion/historia.html";
+  assert.ok(rutaPropiaValida(ruta));
+  assert.ok(existsSync(join(SITIO524, ruta)), "la página enlazada existe en site/");
+  const con = fichaVista524(VIAS524.vias[0], { ...CONFIG, paginaHistoria: ruta });
+  const enlace = enlaces(con.nodo).find((a) => a.className === "ficha-enlace-interno");
+  assert.ok(enlace);
+  assert.equal(enlace.getAttribute("href"), ruta);
+  assert.equal(enlace.textContent, "Historia de las vías pecuarias");
+  assert.equal(enlace.getAttribute("target"), null, "mismo sitio: sin pestaña nueva");
+  // Rutas que no son del propio sitio no generan enlace.
+  for (const mala of ["https://example.org/x", "//example.org", "/abs", "../x", "a/../b", "javascript:alert(1)", "a b", "", " ", 3, undefined]) {
+    assert.ok(!rutaPropiaValida(mala), String(mala));
+    const m = fichaVista524(VIAS524.vias[0], { ...CONFIG, paginaHistoria: mala });
+    assert.equal(m.modelo.historia, null);
+  }
+});
+
+test("H524 CA5: un vias.json anterior, sin los campos nuevos, sigue dando la ficha de antes sin errores", () => {
+  const vieja = VIAS405.vias[0];
+  const { modelo, nodo } = fichaVista524(vieja);
+  assert.equal(modelo.tipoVia, null);
+  assert.equal(modelo.estadoJuridico, null);
+  assert.deepEqual(modelo.ordenes, []);
+  assert.equal(modelo.anchura, "Anchura legal: sin dato.");
+  const textos = textosDe524(nodo);
+  assert.ok(textos.includes("Anchura legal: sin dato."));
+  assert.ok(!textos.includes("Tipo de vía") && !textos.includes("Estado jurídico"));
+  for (const roto of [null, 3, "x", [], {}]) {
+    assert.doesNotThrow(() => fichaVista524({ ...vieja, anchura_legal: roto, divulgacion_tipo: roto, estado_juridico: roto }));
+  }
+});
+
+test("H524 CA6: títulos accesibles (h3 con aria-labelledby), listas con nombre y sin desbordes en el CSS", async () => {
+  const { nodo } = fichaVista524(VIAS524.vias[0]);
+  const secciones = hijos(nodo).filter((n) => n.tagName === "section");
+  assert.equal(secciones.length, 2);
+  for (const s of secciones) {
+    const h = s.children[0];
+    assert.equal(h.tagName, "h3");
+    assert.equal(s.getAttribute("aria-labelledby"), h.getAttribute("id"));
+  }
+  assert.equal(new Set(secciones.map((s) => s.getAttribute("aria-labelledby"))).size, 2);
+  const lista = hijos(nodo).find((n) => n.tagName === "ul" && n.getAttribute("aria-label") === "Órdenes citadas");
+  assert.ok(lista);
+  for (const a of enlaces(nodo)) assert.match(a.getAttribute("rel"), /noopener/);
+  const css = await readFile(join(SITIO524, "estilo.css"), "utf8");
+  assert.match(css, /\.ficha-via__seccion[^}]*overflow-wrap: anywhere/);
+  assert.match(css, /\.ficha-via__lista[^}]*overflow-wrap: anywhere/);
+});
+
+test("H524 CA7: ningún texto nuevo de config.js habla de titularidad, acusa ni trae recursos de terceros", () => {
+  const textos = FICHA_VIA.textos;
+  const nuevos = [
+    textos.tituloTipo, textos.fuenteTipo, textos.tituloOrdenes, textos.tituloEstado, textos.tipoSinDato,
+    textos.estadoSinDatos, textos.historia, ...Object.values(textos.tiposActo),
+  ];
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
+  assert.ok(vetadas.length > 0);
+  const norm = (t) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  const todo = norm(nuevos.join(" | "));
+  for (const palabra of [...vetadas, "finca", "propietari", "cortad", "ilegal"]) {
+    assert.ok(!todo.includes(norm(palabra)), `palabra vetada: ${palabra}`);
+  }
+  assert.ok(!/https?:\/\//.test(nuevos.join(" ")), "sin URL en los textos nuevos");
+});

@@ -464,6 +464,10 @@ export const CONFIG = Object.freeze({
   // Historia #405: ficha de la vía pecuaria entera (`site/datos/vias.json`, ADR 0083). Valores
   // iniciales: textos y umbral aprobados por el fundador el 2026-12-01 (`FICHA_VIA_VALIDACION`);
   // cambiar uno exige un visto bueno nuevo. «{n}» y «{lista}» los pone el controlador.
+  // Historia #524: ruta de la página de historia de las vías pecuarias (#520) o `null` mientras no exista:
+  // sin ella no se pinta enlace. Activarlo es una historia posterior.
+  paginaHistoria: null,
+
   fichaVia: Object.freeze({
     ruta: "vias.json",
     metodo: "via_por_cd_vp@1",
@@ -476,7 +480,25 @@ export const CONFIG = Object.freeze({
       continuacion:
         "Esta vía continúa fuera de la zona con datos del visor (aquí se muestra el {n} % de su longitud).",
       longitud: "Longitud total según la IDEM: {n} m (de toda la vía, no solo de la parte visible).",
+      // «anchura» solo se usa si `vias.json` no trae `anchura_legal` (versión anterior): desde #524 el texto sale del dato.
       anchura: "Anchura legal: sin dato.",
+      // Historia #524: rótulos y textos fijos de las secciones nuevas. BORRADOR pendiente del visto bueno del fundador
+      // (los textos de tipo, anchura y estado salen aprobados del dato y no se tocan aquí).
+      tituloTipo: "Tipo de vía",
+      fuenteTipo: "Fuente citada",
+      tituloOrdenes: "Órdenes citadas",
+      tituloEstado: "Estado jurídico",
+      tipoSinDato: "Tipo de vía: sin dato.",
+      estadoSinDatos: "Sin datos de estado jurídico",
+      historia: "Historia de las vías pecuarias",
+      tiposActo: Object.freeze({
+        clasificacion: "Clasificación",
+        deslinde_inicio: "Inicio del deslinde",
+        deslinde_informacion_publica: "Información pública del deslinde",
+        deslinde_aprobado: "Deslinde aprobado",
+        amojonamiento: "Amojonamiento",
+        antecedente_acuerdo_municipal: "Antecedente: acuerdo municipal",
+      }),
       municipios: "Recorre: {lista}.",
       verEntera: "Ver entera",
       noDisponible: "La ficha de la vía no está disponible ahora mismo.",
