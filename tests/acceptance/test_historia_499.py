@@ -263,6 +263,18 @@ def test_ca7_el_visor_no_muestra_ni_lee_nada_de_lo_enviado() -> None:
         codigo = _sin_comentarios(_leer(modulo))
         if modulo.name == "app.js":
             continue
+        if modulo.name == "avisos.js":
+            # Historia #541 (ADR 0109): la comprobación previa es un GET `no-cors` al receptor que
+            # no lee nada de la respuesta (opaca): solo si llega. Se excluye y se vigila aparte.
+            inicio = codigo.index("export async function comprobarReceptor(")
+            fin = codigo.index("\n}\n", inicio) + 3
+            comprobacion = codigo[inicio:fin]
+            for lectura in (".json(", ".text(", ".status", ".body", ".headers", "=> r"):
+                assert lectura not in comprobacion, lectura
+            assert "() => true," in comprobacion
+            codigo = codigo[:inicio] + codigo[fin:]
+        # Historia #541: `receptorNoAlcanzable` es la clave de un texto (ADR 0109), no una lectura.
+        codigo = codigo.replace("textos.receptorNoAlcanzable", "")
         assert "receptor" not in codigo or modulo.name == "config.js", modulo.name
         assert "aviso_uso" not in codigo or modulo.name == "avisos.js", modulo.name
     app = _sin_comentarios(_leer(APP_JS))

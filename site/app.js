@@ -3,15 +3,20 @@
 // Historia #369: también el formulario de avisos (avisos.js y vista-avisos.js), el lienzo que
 // recodifica las fotos y Turnstile, todo detrás de `AVISOS_ABIERTOS` (apagado).
 // Historia #480: también la medición de visitas (medicion.js), detrás de `MEDICION_ACTIVA` (apagado).
+// Historia #541 (ADR 0111): el borrador del aviso en el dispositivo (borradores-avisos.js, puro);
+// aquí solo se aportan la base del navegador, `fetch`, los temporizadores y la fecha.
 
 import {
   avisable,
+  comprobarReceptor,
   construirAviso,
   construirAvisoUso,
+  correoValido,
   decadasDeUso,
-  interpretarRespuesta,
+  interpretarEnvio,
   interpretarRespuestaUso,
   mesesDeVisita,
+  ofreceGuardar,
   prepararFoto,
   puntoAdmitido,
   redondearPunto,
@@ -21,6 +26,12 @@ import {
   CONTRATO_VISOR,
   TOLERANCIA_PUNTO_M,
 } from "./avisos.js";
+import {
+  avisoDesdeBorrador,
+  crearBorradores,
+  resumenBorrador,
+  rotularResumen,
+} from "./borradores-avisos.js";
 import { AVISOS_ABIERTOS, CONFIG, MEDICION_ACTIVA } from "./config.js";
 import { crearControlador } from "./controlador.js";
 import { escribirEnlace, leerEnlace } from "./enlace.js";
@@ -30,7 +41,7 @@ import { crearMedidor } from "./medicion.js";
 import { crearGpx, crearGpxVia, procedenciaUtil } from "./gpx.js";
 import { crearRecorrido } from "./recorrer.js";
 import { crearAvisoRecorrer } from "./recorrer-aviso.js";
-import { crearFormularioAviso, crearFormularioUso } from "./vista-avisos.js";
+import { crearFormularioAviso, crearFormularioUso, crearListaBorradores } from "./vista-avisos.js";
 import { crearVista } from "./vista.js";
 
 async function cargarJson(ruta) {
@@ -209,6 +220,10 @@ document.addEventListener("keydown", (evento) => {
     avisoRecorrer.cerrar(); // Escape cierra primero el aviso del modo recorrer
     return;
   }
+  if (avisos?.listaAbierta()) {
+    avisos.cerrarLista(); // y la lista de avisos guardados antes que la ficha (#541)
+    return;
+  }
   if (avisos?.cancelarPunto()) return; // Escape primero cancela el modo punto
   if (document.body.dataset.ficha === "abierta") controlador.cerrarFicha();
 });
@@ -295,6 +310,131 @@ const entornoFoto = Object.freeze({
   },
 });
 
+// --- borrador del aviso en el dispositivo (historia #541, ADR 0109 y ADR 0111) ---------------
+// Base `paso-comun-borradores` v1, almacén `borradores` con `autoIncrement` y clave FUERA de línea:
+// el valor guardado tiene exactamente las claves de la política (lo construye borradores-avisos.js).
+// Las fotos se guardan como `Uint8Array`, no como Blob. Cualquier error (base bloqueada, cuota,
+// modo privado, sin base en el navegador) rechaza la promesa y el gestor lo trata como «no se
+// puede guardar». Es el único acceso a la base del navegador de todo el sitio.
+const BASE_BORRADORES = "paso-comun-borradores";
+const ALMACEN_BORRADORES = "borradores";
+const fabricaBorradores = () => globalThis.indexedDB;
+
+function almacenBorradores(fabrica) {
+  const abrirBase = () =>
+    new Promise((resolver, rechazar) => {
+      const bases = fabrica();
+      if (!bases || typeof bases.open !== "function") {
+        rechazar(new Error("sin almacenamiento"));
+        return;
+      }
+      let peticion;
+      try {
+        peticion = bases.open(BASE_BORRADORES, 1);
+      } catch (error) {
+        rechazar(error);
+        return;
+      }
+      peticion.onupgradeneeded = () => {
+        const base = peticion.result;
+        if (!base.objectStoreNames.contains(ALMACEN_BORRADORES)) {
+          base.createObjectStore(ALMACEN_BORRADORES, { autoIncrement: true });
+        }
+      };
+      peticion.onsuccess = () => resolver(peticion.result);
+      peticion.onerror = () => rechazar(peticion.error ?? new Error("base no disponible"));
+      peticion.onblocked = () => rechazar(new Error("base bloqueada"));
+    });
+
+  // Una transacción: `trabajo(almacen, transaccion, fijar)` pide lo que necesite y fija el
+  // resultado; la promesa se cumple al completarse la transacción.
+  async function enTransaccion(modo, trabajo) {
+    const base = await abrirBase();
+    try {
+      return await new Promise((resolver, rechazar) => {
+        let resultado;
+        const transaccion = base.transaction(ALMACEN_BORRADORES, modo);
+        transaccion.oncomplete = () => resolver(resultado);
+        transaccion.onerror = () => rechazar(transaccion.error ?? new Error("transacción fallida"));
+        transaccion.onabort = () => rechazar(transaccion.error ?? new Error("transacción abortada"));
+        try {
+          trabajo(transaccion.objectStore(ALMACEN_BORRADORES), transaccion, (valor) => {
+            resultado = valor;
+          });
+        } catch (error) {
+          try {
+            transaccion.abort();
+          } catch {
+            // Ya terminada.
+          }
+          rechazar(error);
+        }
+      });
+    } finally {
+      base.close();
+    }
+  }
+
+  return {
+    listar: () =>
+      enTransaccion("readonly", (almacen, _transaccion, fijar) => {
+        const salida = [];
+        const cursor = almacen.openCursor();
+        cursor.onsuccess = () => {
+          const actual = cursor.result;
+          if (actual) {
+            salida.push({ clave: actual.key, valor: actual.value });
+            actual.continue();
+          } else {
+            fijar(salida);
+          }
+        };
+      }),
+    // Cuenta y añade en la MISMA transacción: dos pestañas no pasan del tope.
+    anadirSiCabe: (valor, tope) =>
+      enTransaccion("readwrite", (almacen, transaccion, fijar) => {
+        const cuenta = almacen.count();
+        cuenta.onsuccess = () => {
+          if (cuenta.result >= tope) {
+            fijar("lleno");
+            return;
+          }
+          try {
+            almacen.add(valor);
+            fijar("guardado");
+          } catch {
+            transaccion.abort();
+          }
+        };
+      }),
+    borrar: (clave) =>
+      enTransaccion("readwrite", (almacen) => {
+        almacen.delete(clave);
+      }),
+  };
+}
+
+// Con los avisos cerrados nunca se abre (ni se crea) la base: solo se mira si ya existe.
+async function existeBaseBorradores(fabrica) {
+  try {
+    const bases = fabrica();
+    if (typeof bases?.databases !== "function") return false;
+    const lista = await bases.databases();
+    return Array.isArray(lista) && lista.some((b) => b?.name === BASE_BORRADORES);
+  } catch {
+    return false;
+  }
+}
+
+const borradores = crearBorradores({
+  almacen: almacenBorradores(fabricaBorradores),
+  ahora: () => new Date(),
+});
+
+// Fecha local del guardado para la lista (dd/mm/aaaa).
+const fechaGuardado = (instante) =>
+  new Date(instante).toLocaleDateString("es-ES", { day: "2-digit", month: "2-digit", year: "numeric" });
+
 function montarAvisos() {
   const cfg = CONFIG.avisos;
   const textos = cfg.textos;
@@ -317,6 +457,7 @@ function montarAvisos() {
     alPedirPunto: pedirPunto,
     alQuitarPunto: () => ponerPunto(null),
     alEnviar: enviar,
+    alGuardar: guardarBorrador,
     alVolver: volver,
     alCopiarCodigo: async (codigo) => {
       try {
@@ -460,6 +601,74 @@ function montarAvisos() {
     });
   }
 
+  // Rutina ÚNICA de envío de `aviso@1`, para el formulario y para los avisos guardados (#541).
+  // `construir(token)` da el JSON de la parte `aviso` con el token de ESTE envío; `partes` son los
+  // JPEG ya preparados. Devuelve {ok: true, codigo} o {ok: false, fallo: red|reintentable|definitivo}.
+  async function enviarAlReceptor({ construir, partes }) {
+    const control = new AbortController();
+    const reloj = setTimeout(() => control.abort(), ESPERA_MS);
+    let respuesta = { ok: false, fallo: "red" };
+    try {
+      const token = await Promise.race([
+        pedirToken(),
+        new Promise((_, rechazar) => {
+          control.signal.addEventListener("abort", () => rechazar(new Error("tiempo agotado")));
+        }),
+      ]);
+      let json = null;
+      try {
+        json = construir(token);
+      } catch {
+        json = null; // un aviso que no se puede construir: reenviar no lo arreglaría
+      }
+      if (json === null) {
+        respuesta = { ok: false, fallo: "definitivo" };
+      } else {
+        const datos = new FormData();
+        datos.append("aviso", json);
+        partes.forEach((bytes, i) => {
+          datos.append("foto", new Blob([bytes], { type: "image/jpeg" }), `foto-${i + 1}.jpg`);
+        });
+        const r = await fetch(cfg.receptor, {
+          method: "POST",
+          body: datos,
+          mode: "cors",
+          credentials: "omit",
+          referrerPolicy: "no-referrer",
+          cache: "no-store",
+          signal: control.signal,
+        });
+        let cuerpo = null;
+        try {
+          cuerpo = await r.json();
+        } catch {
+          cuerpo = null;
+        }
+        respuesta = interpretarEnvio(r.status, cuerpo);
+      }
+    } catch {
+      // Rechazo de fetch, tiempo agotado o la verificación que no carga o falla.
+      respuesta = { ok: false, fallo: "red" };
+    } finally {
+      clearTimeout(reloj);
+      enviando = false;
+      // El token es de un solo uso: el widget se reinicia tras cada intento.
+      try {
+        verificacion?.api.reset(verificacion.widget);
+      } catch {
+        verificacion = null;
+      }
+    }
+    return respuesta;
+  }
+
+  const textoFallo = (fallo) => (fallo === "red" ? textos.noDisponibleRed : textos.noDisponible);
+
+  // «Guardar en este dispositivo»: activo, o desactivado si ya hay 5 guardados.
+  async function estadoGuardar() {
+    return (await borradores.lleno()) ? "lleno" : "activo";
+  }
+
   async function enviar(valores) {
     if (destino === null || enviando) return;
     const resultado = validarFormulario({ ...valores, fotos: fotos.length, punto }, textos);
@@ -471,19 +680,8 @@ function montarAvisos() {
     formulario.mostrarEnviando();
     enviando = true;
     const abierto = destino;
-    const control = new AbortController();
-    const reloj = setTimeout(() => control.abort(), ESPERA_MS);
-    let respuesta = { ok: false };
-    try {
-      const token = await Promise.race([
-        pedirToken(),
-        new Promise((_, rechazar) => {
-          control.signal.addEventListener("abort", () => rechazar(new Error("tiempo agotado")));
-        }),
-      ]);
-      const datos = new FormData();
-      datos.append(
-        "aviso",
+    const respuesta = await enviarAlReceptor({
+      construir: (token) =>
         construirAviso({
           municipio: abierto.municipio,
           capa: abierto.capa,
@@ -495,38 +693,8 @@ function montarAvisos() {
           punto,
           turnstile: token,
         }),
-      );
-      fotos.forEach((foto, i) => {
-        datos.append("foto", new Blob([foto.bytes], { type: "image/jpeg" }), `foto-${i + 1}.jpg`);
-      });
-      const r = await fetch(cfg.receptor, {
-        method: "POST",
-        body: datos,
-        mode: "cors",
-        credentials: "omit",
-        referrerPolicy: "no-referrer",
-        cache: "no-store",
-        signal: control.signal,
-      });
-      let cuerpo = null;
-      try {
-        cuerpo = await r.json();
-      } catch {
-        cuerpo = null;
-      }
-      respuesta = interpretarRespuesta(r.status, cuerpo);
-    } catch {
-      respuesta = { ok: false };
-    } finally {
-      clearTimeout(reloj);
-      enviando = false;
-      // El token es de un solo uso: el widget se reinicia tras cada intento.
-      try {
-        verificacion?.api.reset(verificacion.widget);
-      } catch {
-        verificacion = null;
-      }
-    }
+      partes: fotos.map((foto) => foto.bytes),
+    });
     if (destino !== abierto) return;
     if (respuesta.ok) {
       // Lo enviado se descarta; el código solo vive en la pantalla de éxito.
@@ -534,10 +702,187 @@ function montarAvisos() {
       ponerPunto(null);
       quitarVerificacion();
       formulario.mostrarExito(respuesta.codigo);
+      return;
+    }
+    const guardar = ofreceGuardar(respuesta.fallo) ? await estadoGuardar() : "oculto";
+    if (destino !== abierto) return;
+    formulario.mostrarFallo({ texto: textoFallo(respuesta.fallo), guardar });
+  }
+
+  // Historia #541: guarda en el dispositivo lo que se enviaría, sin el correo (no se pasa) ni
+  // ningún token. Solo cuando la persona pulsa «Guardar en este dispositivo».
+  async function guardarBorrador(valores) {
+    if (destino === null || enviando || activo !== formulario) return;
+    const resultado = validarFormulario(
+      { ...valores, correo: "", fotos: fotos.length, punto },
+      textos,
+    );
+    if (!resultado.ok) {
+      formulario.mostrarErrores(resultado.errores);
+      return;
+    }
+    formulario.mostrarErrores([]);
+    const abierto = destino;
+    const guardado = await borradores.guardar({
+      municipio: abierto.municipio,
+      capa: abierto.capa,
+      trailId: abierto.trailId,
+      sentido: valores.sentido,
+      mes: valores.mes_visita,
+      mayor14: valores.mayor_14,
+      punto,
+      fotos: fotos.map((foto) => foto.bytes),
+    });
+    if (destino !== abierto) return;
+    if (guardado.ok) {
+      volver();
+      await abrirLista(textos.guardado);
+    } else if (guardado.motivo === "limite") {
+      formulario.ponerGuardar("lleno");
     } else {
-      formulario.mostrarNoDisponible();
+      formulario.mostrarNoSePuedeGuardar();
     }
   }
+
+  // --- lista de avisos guardados (historia #541) ---
+  let miniaturas = []; // URLs de las fotos de la lista abierta, revocadas al cerrarla
+
+  function soltarMiniaturas() {
+    for (const url of miniaturas) URL.revokeObjectURL(url);
+    miniaturas = [];
+  }
+
+  const nombreMunicipio = (ine) =>
+    controlador.estado.municipios.find((m) => m.ine === ine)?.nombre ?? null;
+
+  function itemDeBorrador({ clave, registro }) {
+    const urls = registro.fotos.map((bytes) =>
+      URL.createObjectURL(new Blob([bytes], { type: "image/jpeg" })),
+    );
+    miniaturas = [...miniaturas, ...urls];
+    const resumen = resumenBorrador(registro, {
+      nombresMes: cfg.meses,
+      rotulosSentido: textos.sentidos,
+      nombreMunicipio,
+      fecha: fechaGuardado,
+    });
+    return { clave, resumen: rotularResumen(resumen, textos.borradorResumen), fotos: urls };
+  }
+
+  function ponerBorradores(n) {
+    lista.ponerControl(n);
+  }
+
+  // Abre (o repinta) la lista. Barre antes de pintar nada; sin borradores vigentes, se cierra.
+  async function abrirLista(estadoInicial = null) {
+    if (enviando) return;
+    if (destino !== null) volver();
+    const { vigentes, caducados } = await borradores.barrer();
+    if (caducados > 0) vista.avisar(textos.borradoresCaducados.replaceAll("{n}", String(caducados)));
+    ponerBorradores(vigentes.length);
+    soltarMiniaturas();
+    if (vigentes.length === 0) {
+      cerrarLista();
+      if (estadoInicial !== null) vista.avisar(estadoInicial);
+      return;
+    }
+    quitarVerificacion(); // el contenedor anterior desaparece al repintar
+    activo = lista;
+    lista.mostrar(vigentes.map(itemDeBorrador));
+    if (estadoInicial !== null) lista.ponerEstado(estadoInicial);
+    const avisarNoAlcanzable = () => {
+      if (activo === lista && lista.estaAbierta()) lista.ponerEstado(textos.receptorNoAlcanzable);
+    };
+    prepararVerificacion().catch(() => {
+      verificacion = null;
+      avisarNoAlcanzable();
+    });
+    comprobar().then((alcanzable) => {
+      if (!alcanzable) avisarNoAlcanzable();
+    });
+  }
+
+  // Mientras se envía un borrador la lista no se cierra (ni con su botón ni con Escape), como el
+  // formulario: así el código del 201 siempre se muestra.
+  function cerrarLista() {
+    if (enviando && activo === lista) return;
+    if (activo === lista) {
+      quitarVerificacion();
+      activo = null;
+    }
+    soltarMiniaturas();
+    lista.cerrar();
+  }
+
+  // Envía UN borrador, solo porque la persona ha pulsado «Enviar» sobre él, con un token nuevo y
+  // el correo que escriba ahora (opcional).
+  async function enviarBorrador(clave, valoresLista) {
+    if (enviando || activo !== lista) return;
+    const correo = String(valoresLista?.correo ?? "").trim();
+    if (correo !== "" && !correoValido(correo)) {
+      lista.ponerEstado(textos.errorCorreo);
+      return;
+    }
+    enviando = true; // antes de leer: una segunda pulsación no envía dos veces
+    lista.mostrarEnviando(clave);
+    const registro = await borradores.obtener(clave);
+    if (registro === null) {
+      enviando = false;
+      await abrirLista(); // ya no es vigente: se ha borrado y la lista se repinta
+      return;
+    }
+    const respuesta = await enviarAlReceptor({
+      construir: (token) => avisoDesdeBorrador(registro, { correo, turnstile: token }),
+      partes: registro.fotos,
+    });
+    // Con 201 el borrador se borra SIEMPRE, antes de mirar si la lista sigue abierta: un éxito
+    // recibido nunca deja el borrador para reenviarlo (duplicado sin código). Si el borrado
+    // falla, el código se muestra igual (el éxito manda) y el borrador sigue hasta que se borre
+    // a mano o caduque.
+    if (respuesta.ok) await borradores.borrar(clave);
+    if (activo !== lista) return;
+    if (respuesta.ok) {
+      quitarVerificacion();
+      soltarMiniaturas();
+      lista.mostrarExito(respuesta.codigo);
+      const { vigentes } = await borradores.barrer();
+      ponerBorradores(vigentes.length);
+      return;
+    }
+    lista.ponerEstado(textoFallo(respuesta.fallo));
+  }
+
+  async function borrarBorrador(clave) {
+    if (enviando || activo !== lista) return;
+    await borradores.borrar(clave);
+    await abrirLista(textos.borradorBorrado);
+  }
+
+  const copiarCodigo = async (codigo) => {
+    try {
+      await navigator.clipboard.writeText(codigo);
+      vista.avisar(textos.codigoCopiado);
+    } catch {
+      // Sin portapapeles: el código sigue a la vista para copiarlo a mano.
+    }
+  };
+
+  const lista = crearListaBorradores(document, textos, {
+    alAbrir: () => abrirLista(),
+    alEnviar: enviarBorrador,
+    alBorrar: borrarBorrador,
+    alCerrar: cerrarLista,
+    alCopiarCodigo: copiarCodigo,
+  });
+
+  // Comprobación previa: un GET sin datos del aviso, solo al abrir el formulario o la lista.
+  const comprobar = () =>
+    comprobarReceptor({
+      receptor: cfg.receptor,
+      pedir: (url, opciones) => fetch(url, opciones),
+      crearAbortador: () => new AbortController(),
+      temporizador: { poner: (f, ms) => setTimeout(f, ms), quitar: (id) => clearTimeout(id) },
+    });
 
   // Limpia todo lo del formulario: fotos, punto, modo punto y widget.
   function descartar() {
@@ -560,8 +905,10 @@ function montarAvisos() {
   }
 
   function abrir() {
+    if (enviando && activo === lista) return; // un borrador en envío: la lista no se cierra
     const elegido = controlador.abrirAviso();
     if (elegido === null) return;
+    if (activo === lista) cerrarLista();
     descartar();
     destino = elegido;
     activo = formulario;
@@ -572,9 +919,21 @@ function montarAvisos() {
       responsable: cfg.responsable,
       informacionCompleta: cfg.informacionCompleta,
     });
-    // Si Turnstile no carga, el envío dirá «no disponible» (CA11).
+    // Historia #541: si la verificación no carga o la comprobación previa no llega al receptor,
+    // se avisa antes de rellenar y se ofrece guardar; el formulario sigue usable.
+    const abierto = destino;
+    const avisarNoAlcanzable = async () => {
+      if (destino !== abierto || activo !== formulario) return;
+      const guardar = await estadoGuardar();
+      if (destino !== abierto || activo !== formulario) return;
+      formulario.mostrarReceptorNoAlcanzable(guardar);
+    };
     prepararVerificacion().catch(() => {
       verificacion = null;
+      avisarNoAlcanzable();
+    });
+    comprobar().then((alcanzable) => {
+      if (!alcanzable) avisarNoAlcanzable();
     });
   }
 
@@ -720,8 +1079,10 @@ function montarAvisos() {
   });
 
   function abrirUso() {
+    if (enviando && activo === lista) return; // un borrador en envío: la lista no se cierra
     const elegido = controlador.abrirAviso();
     if (elegido === null) return;
+    if (activo === lista) cerrarLista();
     descartar();
     destino = elegido;
     activo = formularioUso;
@@ -741,11 +1102,35 @@ function montarAvisos() {
     return true;
   }
 
-  return { abrir, abrirUso, descartar, cancelarPunto };
+  const listaAbierta = () => lista.estaAbierta();
+
+  return {
+    abrir,
+    abrirUso,
+    descartar,
+    cancelarPunto,
+    abrirLista,
+    cerrarLista,
+    listaAbierta,
+    ponerBorradores,
+  };
 }
 // --- fin de los avisos -------------------------------------------------------------------
 
 if (AVISOS_ABIERTOS) avisos = montarAvisos();
+
+// Historia #541: al abrir el visor, ANTES de pintar nada de los borradores, se borran los
+// caducados y los no válidos. Con los avisos cerrados solo si la base ya existía (nunca se crea) y
+// no se pinta nada de los borradores. Nada se envía aquí: el gestor no puede enviar.
+async function barrerBorradores() {
+  if (!AVISOS_ABIERTOS && !(await existeBaseBorradores(fabricaBorradores))) return;
+  const { vigentes, caducados } = await borradores.barrer();
+  if (caducados > 0) {
+    vista.avisar(CONFIG.avisos.textos.borradoresCaducados.replaceAll("{n}", String(caducados)));
+  }
+  if (AVISOS_ABIERTOS) avisos?.ponerBorradores(vigentes.length);
+}
+barrerBorradores();
 
 // --- medición de visitas (historia #480, ADR 0095) -----------------------------------------
 // Solo con `MEDICION_ACTIVA`. Una petición GET sin cookies, sin esperarla y sin reintentos; ningún

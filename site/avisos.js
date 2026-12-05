@@ -152,7 +152,13 @@ export function correoValido(correo) {
   );
 }
 
-function puntoEnRango(punto) {
+// Mes de la visita con la forma de `aviso@1` y no anterior a `mes_minimo` (historia #541: lo usa
+// también el borrador guardado en el dispositivo).
+export function mesDeVisitaValido(mes) {
+  return typeof mes === "string" && MES_RE.test(mes) && mes >= CONTRATO_VISOR.mes_minimo;
+}
+
+export function puntoEnRango(punto) {
   if (!Array.isArray(punto) || punto.length !== 2) return false;
   const [lon, lat] = punto;
   if (typeof lon !== "number" || typeof lat !== "number") return false;
@@ -517,6 +523,80 @@ export function interpretarRespuesta(estado, cuerpo) {
   const codigo = cuerpo.codigo;
   if (typeof codigo !== "string" || !CODIGO_RE.test(codigo)) return { ok: false };
   return { ok: true, codigo };
+}
+
+// --- Clasificación del fallo de un envío (historia #541, ADR 0109 y ADR 0111) -------------
+// `red`: no hubo respuesta (rechazo de `fetch`, tiempo agotado, la verificación que no carga o
+// falla); no pasa por aquí, lo marca app.js. `reintentable`: el receptor respondió, pero volver a
+// intentarlo más tarde puede salir bien (429, 5xx, un 201 sin código válido u otro estado que no
+// es 4xx). `definitivo`: el resto de 4xx, o un aviso que no se puede construir; reenviar no lo
+// arreglaría. El código de error del Worker no se lee: solo el estado HTTP.
+export const FALLOS_ENVIO = Object.freeze(["red", "reintentable", "definitivo"]);
+
+// `estado`: número HTTP; `cuerpo`: el JSON leído o null. Nunca lanza.
+export function interpretarEnvio(estado, cuerpo) {
+  const exito = interpretarRespuesta(estado, cuerpo);
+  if (exito.ok) return exito;
+  if (Number.isInteger(estado) && estado >= 400 && estado < 500 && estado !== 429) {
+    return { ok: false, fallo: "definitivo" };
+  }
+  return { ok: false, fallo: "reintentable" };
+}
+
+// Se ofrece «Guardar en este dispositivo» solo si reenviar más tarde puede servir.
+export const ofreceGuardar = (fallo) => fallo === "red" || fallo === "reintentable";
+
+// Comprobación previa al abrir el formulario o la lista de avisos guardados: un GET sin cuerpo,
+// sin cabeceras propias, sin credenciales ni *referrer* y sin caché. El receptor responde
+// `metodo_no_permitido` antes de leer nada, así que no lleva ningún dato del aviso.
+export const COMPROBACION_RECEPTOR = Object.freeze({
+  espera_ms: 10_000, // valor inicial NO validado
+  opciones: Object.freeze({
+    method: "GET",
+    mode: "no-cors",
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    cache: "no-store",
+  }),
+});
+
+// `pedir`: la función de petición (fetch); `crearAbortador`: () => AbortController;
+// `temporizador`: {poner(f, ms), quitar(id)}. Cualquier respuesta (también opaca) cuenta como
+// alcanzable (true); un rechazo, un abort o el tope vencido, false. Nunca lanza y siempre quita
+// el temporizador.
+export async function comprobarReceptor({ receptor, pedir, crearAbortador, temporizador }) {
+  if (typeof receptor !== "string" || receptor === "") return false;
+  let reloj = null;
+  try {
+    const abortador = crearAbortador();
+    const vencido = new Promise((resolver) => {
+      reloj = temporizador.poner(() => {
+        try {
+          abortador.abort();
+        } catch {
+          // Sin abortador utilizable: el tope basta.
+        }
+        resolver(false);
+      }, COMPROBACION_RECEPTOR.espera_ms);
+    });
+    const peticion = Promise.resolve()
+      .then(() => pedir(receptor, { ...COMPROBACION_RECEPTOR.opciones, signal: abortador.signal }))
+      .then(
+        () => true,
+        () => false,
+      );
+    return await Promise.race([peticion, vencido]);
+  } catch {
+    return false;
+  } finally {
+    if (reloj !== null) {
+      try {
+        temporizador.quitar(reloj);
+      } catch {
+        // Nada que quitar.
+      }
+    }
+  }
 }
 
 // --- Aviso de uso «aquí se pasaba» (historia #499) --------------------------------------

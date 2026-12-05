@@ -27,3 +27,10 @@ El visor es estático (ADR 0037) y hasta ahora solo pedía teselas del IGN. Los 
 - La página de información completa y el nombre del responsable llegan con la asociación; hasta entonces son `null` y el interruptor no puede encenderse. Los textos del formulario son un borrador pendiente de validación.
 - #372 (mostrar avisos aprobados) y #410 (enganche del modo recorrer) reutilizan `avisable` y el formulario.
 - Coste: 0 €; no añade servicios.
+
+## Enmienda (ADR 0111, #541)
+
+El texto de arriba no se reescribe; estas dos reglas cambian así (ADR 0109 y ADR 0111):
+
+- §4: «Nada se guarda en el navegador» pasa a «Nada se guarda en el navegador salvo el borrador que la persona pide guardar (ADR 0109 y ADR 0111); el código de aviso y el correo nunca».
+- §7: el fallo se clasifica (`red`, `reintentable`, `definitivo`) con su texto (`noDisponibleRed` para `red`, `noDisponible` para el resto), y en los dos primeros se ofrece «Guardar en este dispositivo». Sigue sin ofrecerse otro canal.
