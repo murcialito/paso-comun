@@ -1926,3 +1926,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: refinador (al escribir una verificación de fuente, pedir la URL comprobada en local, no solo la de la búsqueda web) | implementación (distinguir «la ruta no existe» de «el dominio no atiende a este cliente»).
 - **Lección**: al leer una hoja `.xlsx` de un inventario sin dependencias, contar las filas por INE y contrastar los conteos con la cifra que anuncia la entrada (15, 19, 16…); una cifra que no cuadra indica una ruta de código equivocada o un municipio mal casado, no un dato.
   - **Aplica a**: implementación (verificación de fuentes con conteos declarados).
+## [2026-12-05] Historia #529 — Página «Cómo leer el mapa»
+
+- **Lección**: los tests de #525 que construyen páginas sintéticas no deben partir del sitio real tal cual: en cuanto una historia de contenido publica su página, «todas están En preparación» deja de ser cierto. `_div` de `test_historia_525.py` devuelve ahora una copia con todas las páginas «En preparación»; las pruebas del sitio real (marcas y huellas) usan `curated/divulgacion/validaciones.json`. Las historias de contenido siguientes no tienen que tocar esos tests.
+  - **Aplica a**: implementación (historias de contenido de divulgación).
+- **Lección**: una marca de validación enlaza al comentario del fundador que aprueba el borrador **tal cual**; la página es ese borrador sin retoques. Las anotaciones internas del borrador («[literal]», «[texto nuevo]», números de issue como «(#490)») no son texto público y se quitan al copiar; se dice en la PR.
+  - **Aplica a**: implementación (historias de contenido con texto aprobado).

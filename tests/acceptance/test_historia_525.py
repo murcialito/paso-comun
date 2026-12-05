@@ -46,7 +46,27 @@ def _sitio(tmp_path: Path) -> Path:
 
 
 def _div(tmp_path: Path) -> Path:
-    return _sitio(tmp_path) / "divulgacion"
+    """Copia de `divulgacion/` con todas las páginas «En preparación»: las pruebas sintéticas
+    parten de ahí aunque una historia de contenido (p. ej. #529) ya haya publicado la suya."""
+    div = _sitio(tmp_path) / "divulgacion"
+    for ruta in div.glob("*.html"):
+        texto = ruta.read_text(encoding="utf-8")
+        if 'data-pc-estado="contenido"' not in texto:
+            continue
+        titulo = re.search(r"<h1>(.*?)</h1>", texto, re.DOTALL)
+        assert titulo is not None
+        articulo = re.search(r"<article[^>]*>.*?</article>", texto, re.DOTALL)
+        assert articulo is not None
+        sustituto = (
+            articulo.group(0).split(">", 1)[0].replace("contenido", "en-preparacion")
+            + ">\n"
+            + f"    <h1>{titulo.group(1)}</h1>\n"
+            + f'    <p class="pc-divulgacion__preparacion">{dv.EN_PREPARACION}</p>\n'
+            + "  </article>"
+        )
+        texto = texto.replace(articulo.group(0), sustituto, 1)
+        ruta.write_text(texto, encoding="utf-8")
+    return div
 
 
 def _reemplazar(ruta: Path, viejo: str, nuevo: str) -> None:
@@ -242,11 +262,12 @@ def test_ca4_pagina_con_contenido_exige_marca_y_huella(tmp_path: Path) -> None:
     validación del fundador, o su huella no coincide con el texto, entonces un test falla y el
     mensaje nombra la página (nunca copia el texto). Las páginas «En preparación» están
     exentas."""
-    # El sitio real: sin fichero de marcas, las cinco «En preparación» pasan.
+    # El sitio real pasa con su fichero de marcas (las páginas con contenido, con su marca).
     assert dv.problemas_validacion(DIVULGACION, MARCAS) == []
-    assert dv.problemas_validacion(DIVULGACION, tmp_path / "no-existe.json") == []
 
     div = _div(tmp_path)
+    # Con todas «En preparación» y sin fichero de marcas, pasan.
+    assert dv.problemas_validacion(div, tmp_path / "no-existe.json") == []
     ruta = _con_contenido(div)
     calculada = dv.huella(dv.leer_pagina(ruta))
     sin_marca = dv.problemas_validacion(div, tmp_path / "no-existe.json")
@@ -523,9 +544,9 @@ def test_ca10_marcas_mal_formadas_o_huerfanas(tmp_path: Path) -> None:
     hexadecimales, entonces el test falla nombrando la página y el campo, nunca el valor. Sin
     fichero no hay marcas (y las cinco páginas «En preparación» pasan)."""
     assert dv.leer_marcas(tmp_path / "no-existe.json") == {}
-    assert dv.problemas_validacion(DIVULGACION, tmp_path / "no-existe.json") == []
 
     div = _div(tmp_path)
+    assert dv.problemas_validacion(div, tmp_path / "no-existe.json") == []
     ruta = _con_contenido(div)
     buena = dv.huella(dv.leer_pagina(ruta))
     raro = "VALOR-RECHAZADO-123"
