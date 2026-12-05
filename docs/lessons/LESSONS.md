@@ -1685,6 +1685,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un Worker que falla cerrado y no registra nada necesita un diagnóstico local que repita su verificación sin enviar el token: `infra/revision-worker/herramientas/diagnostico-token.mjs`. El AUD y el nombre del equipo se sacan de la redirección de Access (`location`, parámetro `kid`), sin copiarlos a mano.
   - **Aplica a**: implementación | fundador.
 
+## [2026-12-02] Historia #519 — Clientes de imágenes del IGN piden `Accept-Encoding: identity`
+
+- **Lección**: `requests` envía `Accept-Encoding: gzip, deflate` por defecto, y el WMS `pnoa-historico` del IGN da **500** a un `GetMap` (`PNOA2009`, Aranjuez) con esa cabecera y **200** sin ella (o con `identity`). Un 500 así tumba un lote «todo o nada» sin que el error diga nada de la cabecera. Todo cliente de imágenes (JPEG o PNG, ya comprimidos) pide `identity`; los clientes de texto (WFS, JSON) no se tocan. Si un cliente de imágenes nuevo se escribe sin esa cabecera, es un fallo latente.
+  - **Aplica a**: implementación | revisor (clientes HTTP nuevos del IGN).
+- **Lección**: al fijar una cabecera por defecto en un cliente que recibe cabeceras del llamador, la comprobación de `Accept-Encoding` debe ser sin distinguir mayúsculas (`accept-encoding` y `Accept-Encoding` son la misma cabecera) y debe respetar la del llamador en lugar de añadir una segunda.
+  - **Aplica a**: implementación.
 ## [2026-12-02] Historia #534 — Revisión humana de los indicios de franja
 
 - **Lección**: al extraer una tabla común de una entidad con tests que fijan sus errores (aquí `ReviewerRoster` lanza `InvalidCandidateReviewError`), no muevas la entidad: mueve solo la lógica y recibe lo que necesita por un `Protocol` (`double_required()`). Así los tests antiguos pasan sin tocar sus aserciones y el módulo nuevo no depende del error del viejo. El envoltorio antepone el id al motivo (`ReviewResolutionError`) y los mensajes salen idénticos byte a byte.
@@ -1737,6 +1743,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un `tipo` vacío no llega a `publicar-vias` de extremo a extremo, porque el lector de la capa publicada (#84) lo rechaza antes. El caso «tipo ausente» se prueba sobre la función de dominio. El de extremo a extremo usa un tipo desconocido y otro en minúsculas (`vereda`), que además demuestra que no se infiere el tipo.
   - **Aplica a**: implementación | refinador (criterios de «tipo ausente» en datos publicados).
 
+## [2026-12-03] Historia #538 — Publicar los indicios de franja aprobados (`publicar-franja`)
+
+- **Lección**: varios tests de vocabulario (#399 CA8, #538 CA6) pasan `banned_words_in` y `OWNERSHIP_TERMS` **por subcadena** sobre el código fuente de módulos concretos, docstrings y mensajes de error incluidos. Un mensaje inocente como «propiedad de pieza fuera de la lista blanca» casa con «propiedad de» y rompe el test de otra historia que vigila ese fichero. En los módulos de publicación y en sus lectores, escribe «clave» en vez de «propiedad de», evita «parcela de», «titular…», «dueño» y «a nombre de», y pasa la suite entera antes de dar por bueno un mensaje nuevo.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: una marca de textos que el test sustituye con `monkeypatch` no puede ser el valor por defecto de un argumento (`def f(v=MARCA)`): se evalúa al definir la función y el parche no surte efecto, así que el test de «sin marca sale con 1» pasaría por la razón equivocada o fallaría. Lee la constante del módulo dentro de la función.
+  - **Aplica a**: implementación.
+- **Lección**: los lectores de las capas derivadas (`GeoJsonLivestockTrailPiecesReader`, `GeoJsonTrailLayerReader`) son tolerantes (`extra="ignore"`). Un criterio de «una propiedad fuera de la lista blanca hace fallar» no se cumple con ellos: hace falta un modo estricto (lista blanca de claves y búsqueda de referencias en el texto entero) activado solo por el comando que publica, para no romper a los demás consumidores.
+  - **Aplica a**: arquitecto | implementación.
 ## [2026-12-03] Historia #535 — Anchura oficial del estrechamiento con `NM_LONG` como perímetro
 
 - **Lección**: en la IDEM, `NM_LONG` es el perímetro del polígono; la anchura media de una franja es `2·NM_AREA/NM_LONG`. El `ratio` de #243 es invariante a la escala (la anchura se cancela), así que el error solo movía los umbrales de 3 m y 50 m y los valores de `anchura_*_m`.
@@ -1753,6 +1767,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un test que veta `@` en un fichero de formato `algo@1` da falso positivo con la propia marca de formato. Se quita la marca antes de buscar, o se busca con la forma de un correo.
   - **Aplica a**: implementación.
 
+## [2026-12-03] Historia #517 — Rescate del trabajo cuando caduca el token de la App
+
+- **Lección**: el token de `claude-code-action` (OIDC) caduca a la hora y el runner es efímero: una sesión de 94 min (casi todo en la batería completa) acabó con `HTTP 401` y la historia commiteada se perdió (#490). Una instrucción al agente («guarda pronto») no basta; hace falta una red de seguridad en el workflow: un paso `if: always()` tras el agente, con `github.token` (vale todo el job), que sube las ramas `claude/historia-<n>-*` y abre una PR en borrador. Limitaciones: lo empujado con `github.token` no dispara CI, y no puede empujar cambios en `.github/workflows/`.
+  - **Aplica a**: implementación de la tubería | desarrollador (tests acotados en el runner, terminar al primer 401).
+- **Lección**: los scripts de shell se prueban sin red con un remoto bare temporal (`REMOTE_URL`) y un `gh` simulado en el `PATH`; el entorno puede tener `safe.bareRepository=explicit`, así que sobre el bare se usa `--git-dir`. El token nunca se pasa por la config del repo ni se imprime: se filtra de cada mensaje.
+  - **Aplica a**: implementación (scripts de `.github/scripts/`).
 ## [2026-12-05] Historia #564 — API de indicios del backoffice por colección
 
 - **Lección**: para añadir una segunda colección a una API ya probada, parametriza las reglas puras por un objeto de colección (prefijo de R2, regex del id, índice, nombres de campos, esquemas) y deja las rutas antiguas llamando con la colección antigua: los tests de la API anterior pasan sin tocar una aserción y demuestran que no cambió. Los prefijos de R2 deben terminar en `/` al listar (`decisiones/` no casa con `decisiones-indicios/`).

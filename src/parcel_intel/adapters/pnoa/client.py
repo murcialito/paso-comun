@@ -18,6 +18,10 @@ class HttpGetter(Protocol):
 
 
 def default_http_getter(url: str, params: dict[str, str]) -> bytes:
-    response = requests.get(url, params=params, timeout=30)
+    # El WMS pnoa-historico da 500 con gzip en algunas ventanas (#519): la imagen
+    # ya va comprimida, así que pedimos la respuesta sin comprimir.
+    response = requests.get(
+        url, params=params, headers={"Accept-Encoding": "identity"}, timeout=30
+    )
     response.raise_for_status()
     return response.content
