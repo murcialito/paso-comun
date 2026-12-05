@@ -22,6 +22,8 @@ def test_fuente_de_cada_tipo_de_documento() -> None:
         "planimetria": "planimetria_historica",
         "mtn50": "mtn50_historico",
         "minuta_mtn50": "minuta_mtn50_historica",  # historia #221, ADR 0066
+        "plano_real_sitio": "plano_real_sitio_historico",  # historia #536, ADR 0110
+        "topografia_grabada": "topografia_grabada_historica",  # historia #536, ADR 0110
     }
     assert HISTORIC_SOURCE_KIND is historic_trail_module.HISTORIC_SOURCE_KIND  # una sola tabla
 

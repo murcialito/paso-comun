@@ -16,20 +16,30 @@ from parcel_intel.domain.discrepancy_report import (
 from parcel_intel.domain.geometry import Geometry, TrailShape
 from parcel_intel.domain.trail import METRIC_SRID, SourceKind
 
-_HISTORICAL: tuple[SourceKind, ...] = (
+VP_EXPECTED_HISTORICAL: tuple[SourceKind, ...] = (
     "planimetria_historica",
     "mtn50_historico",
     "minuta_mtn50_historica",  # ADR 0066
 )
+"""Fuentes históricas que cubren todo el término: se espera que las vías pecuarias aparezcan
+en ellas (par `(via_pecuaria_oficial, h)`)."""
+
+PARTIAL_COVERAGE_HISTORICAL: tuple[SourceKind, ...] = (
+    "plano_real_sitio_historico",  # Loup 1810: fincas de la Corona (ADR 0110)
+    "topografia_grabada_historica",  # Aguirre 1775: núcleo del Real Sitio (ADR 0110)
+)
+"""Fuentes históricas que solo cubren parte de un término: fuera de lo que dibujan, que una
+vía pecuaria no aparezca no significa nada, así que no hay par `(via_pecuaria_oficial, h)`
+(ADR 0110, decisión 7). Toda fuente histórica está en exactamente una de las dos tuplas."""
+
+_HISTORICAL: tuple[SourceKind, ...] = VP_EXPECTED_HISTORICAL + PARTIAL_COVERAGE_HISTORICAL
 
 ABSENCE_PAIRS: frozenset[tuple[SourceKind, SourceKind]] = frozenset(
     {
         # (presente en A, se espera en B): B debería contener A.
         ("via_pecuaria_oficial", "catastro_vt"),
         ("via_pecuaria_oficial", "ign_red_transporte"),
-        ("via_pecuaria_oficial", "planimetria_historica"),
-        ("via_pecuaria_oficial", "mtn50_historico"),
-        ("via_pecuaria_oficial", "minuta_mtn50_historica"),
+        *(("via_pecuaria_oficial", h) for h in VP_EXPECTED_HISTORICAL),
         ("catastro_vt", "ign_red_transporte"),
         *((h, "catastro_vt") for h in _HISTORICAL),
         *((h, "ign_red_transporte") for h in _HISTORICAL),
@@ -48,6 +58,8 @@ REDISTRIBUTABLE_SOURCES: frozenset[SourceKind] = frozenset(
         "planimetria_historica",  # CC BY 4.0 IGN
         "mtn50_historico",  # CC BY 4.0 IGN
         "minuta_mtn50_historica",  # CC BY 4.0 IGN (#211)
+        "plano_real_sitio_historico",  # CC BY 4.0 IGN, `asumido` (ADR 0110)
+        "topografia_grabada_historica",  # Public Domain Mark 1.0 (ADR 0110)
     }
 )
 """Denegar por defecto: lo que no está aquí no se redistribuye. `catastro_vt`

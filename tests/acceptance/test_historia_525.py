@@ -28,6 +28,8 @@ MARCAS = RAIZ / "curated" / "divulgacion" / "validaciones.json"
 INDEX = SITE / "index.html"
 ESTILO = SITE / "estilo.css"
 HOJA = DIVULGACION / "divulgacion.css"
+# Plantilla común de las páginas de texto desde #602 (ADR 0108): cuerpo, cabecera, pie y foco.
+PLANTILLA = SITE / "css" / "paginas.css"
 TOKENS = SITE / "css" / "tokens.css"
 ADR = RAIZ / "docs" / "adr"
 
@@ -168,9 +170,14 @@ def test_ca1_indice_y_navegacion_comun(tmp_path: Path) -> None:
     )
     assert any(p.startswith("index:") for p in dv.problemas_navegacion(div))
 
+    # Desde #602 el índice se alcanza con el enlace «Divulgación» de la navegación común del
+    # sitio (cabecera, menú móvil y pie), no con un enlace «Índice» propio: se quitan los tres.
     div = _div(tmp_path / "c")
-    _reemplazar(div / "como-leer-el-mapa.html", '<a href="./">Índice</a>', "")
-    assert "como-leer-el-mapa: falta el enlace «Índice»" in dv.problemas_navegacion(div)
+    ruta = div / "como-leer-el-mapa.html"
+    texto = ruta.read_text(encoding="utf-8")
+    assert texto.count('href="../divulgacion/"') == 3
+    ruta.write_text(texto.replace('href="../divulgacion/"', 'href="../"'), encoding="utf-8")
+    assert "como-leer-el-mapa: falta el enlace «Divulgación»" in dv.problemas_navegacion(div)
 
     div = _div(tmp_path / "d")
     _reemplazar(
@@ -210,27 +217,31 @@ def test_ca2_paginas_en_preparacion_con_texto_generico() -> None:
 def test_ca3_enlace_divulgacion_en_la_cabecera_del_visor() -> None:
     """CA3. Dado el visor cuando se abre entonces hay un enlace «Divulgación» (en el pie o la
     cabecera, a decidir en el diseño) que lleva al índice, con texto en el propio marcado (#185
-    CA6) y `:focus-visible`."""
+    CA6) y `:focus-visible`.
+
+    Desde #602 (ADR 0108) el enlace va en el menú común de la cabecera del visor
+    (`<details id="menu">`), primero de la lista, en lugar de suelto: se comprueba ahí."""
     html = INDEX.read_text(encoding="utf-8")
     cabecera = re.search(r'<header class="pc-barra cabecera">(.*?)</header>', html, re.DOTALL)
     assert cabecera is not None
-    enlace = re.search(
-        r'<nav class="pc-secciones" aria-label="Secciones">\s*'
-        r'<a href="divulgacion/" class="pc-enlace-seccion">Divulgación</a>\s*</nav>',
+    menu = re.search(
+        r'<details class="pc-menu" id="menu">.*?<ul class="pc-menu__lista">\s*'
+        r'<li><a class="pc-menu__enlace" href="divulgacion/">Divulgación</a></li>',
         cabecera.group(1),
+        re.DOTALL,
     )
-    assert enlace is not None, "falta el enlace «Divulgación» en la cabecera"
+    assert menu is not None, "falta el enlace «Divulgación» en el menú de la cabecera"
     assert (SITE / "divulgacion" / "index.html").is_file()
     css = ESTILO.read_text(encoding="utf-8")
-    regla = _regla(css, ".pc-enlace-seccion")
-    assert regla["min-height"] == "var(--tap)"
-    valores = " ".join(regla.values())
-    assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", valores)
-    assert "outline" not in regla
-    # El foco es el `:focus-visible` global, que nadie quita para este enlace.
+    for selector in (".pc-menu__enlace", ".pc-menu__boton"):
+        regla = _regla(css, selector)
+        assert regla["min-height"] == "var(--tap)", selector
+        assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", " ".join(regla.values()))
+        assert "outline" not in regla
+    # El foco es el `:focus-visible` global, que nadie quita para el menú.
     assert "var(--color-focus)" in _regla(css, ":focus-visible")["outline"]
     for selector, cuerpo in re.findall(r"([^{}]+)\{([^{}]*)\}", _sin_comentarios(css)):
-        if "pc-enlace-seccion" in selector or "pc-secciones" in selector:
+        if "pc-menu" in selector:
             assert not re.search(r"outline\s*:\s*(none|0)", cuerpo), selector
 
 
@@ -275,7 +286,12 @@ def test_ca5_tokens_movil_temas_contraste_y_teclado() -> None:
     `css/tokens.css` y los componentes del sistema de diseño (sin colores literales, #166 CA5),
     son legibles en móvil y en modo claro y oscuro, y cumplen contraste WCAG AA y navegación por
     teclado."""
-    css = _sin_comentarios(HOJA.read_text(encoding="utf-8"))
+    # Desde #602 la plantilla (cuerpo, cabecera, pie, foco, saltar) vive en css/paginas.css,
+    # común a Divulgación y a las páginas informativas; divulgacion.css queda con lo propio de la
+    # sección. Se comprueban las dos hojas juntas, con los selectores nuevos.
+    css = _sin_comentarios(
+        PLANTILLA.read_text(encoding="utf-8") + "\n" + HOJA.read_text(encoding="utf-8")
+    )
     assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(", css)
     assert "var(--color-focus)" in _regla(css, ":focus-visible")["outline"]
     for selector, cuerpo in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
@@ -283,17 +299,21 @@ def test_ca5_tokens_movil_temas_contraste_y_teclado() -> None:
             raise AssertionError(f"{selector.strip()} quita el foco")
     assert "animation-duration: 0s" in _bloque(css, "@media (prefers-reduced-motion: reduce)")
     assert ":focus-visible" in _bloque(css, "@media (forced-colors: active)")
-    assert "max-width: 70ch" in css
+    # Columna de lectura: unos 70 caracteres (49rem a tamaño md), común al cuerpo y al pie.
+    assert "--pc-columna: 49rem" in css
+    assert _regla(css, ".pc-pagina")["max-width"] == "var(--pc-columna)"
     assert _regla(css, ".pc-divulgacion__paso")["min-height"] == "var(--tap)"
-    assert _regla(css, ".pc-divulgacion__secciones a")["min-height"] == "var(--tap)"
+    assert _regla(css, ".pc-divulgacion__indice a")["min-height"] == "var(--tap)"
+    assert _regla(css, ".pc-sitio-nav__enlace")["min-height"] == "var(--tap)"
 
     # Contraste: colores leídos de las reglas de la hoja (lección de #166).
     cuerpo = _regla(css, "body")
     fondo = _tokens(cuerpo["background"])[0]
     texto = _tokens(cuerpo["color"])[0]
     enlace = _tokens(_regla(css, "a")["color"])[0]
-    apagado = _tokens(_regla(css, ".pc-divulgacion__pie")["color"])[0]
-    superficies = {fondo, _tokens(_regla(css, ".pc-divulgacion__cabecera")["background"])[0]}
+    apagado = _tokens(_regla(css, ".pc-sitio-pie")["color"])[0]
+    superficies = {fondo, _tokens(_regla(css, ".pc-sitio-cabecera")["background"])[0]}
+    superficies.add(_tokens(_regla(css, ".pc-sitio-pie")["background"])[0])
     superficies.add(_tokens(_regla(css, ".pc-divulgacion__paso")["background"])[0])
     fallos = []
     for tema, v in _temas().items():
@@ -311,7 +331,8 @@ def test_ca5_tokens_movil_temas_contraste_y_teclado() -> None:
         html = ruta.read_text(encoding="utf-8")
         assert '<html lang="es">' in html
         assert '<link rel="stylesheet" href="../css/tokens.css">' in html, ruta.name
-        assert html.index("../css/tokens.css") < html.index('href="divulgacion.css"')
+        assert html.index("../css/tokens.css") < html.index('href="../css/paginas.css"')
+        assert html.index('href="../css/paginas.css"') < html.index('href="divulgacion.css"')
         viewport = re.search(r'<meta name="viewport" content="([^"]+)">', html)
         assert viewport is not None and viewport.group(1) == "width=device-width, initial-scale=1"
         assert '<a class="pc-saltar" href="#contenido">Saltar al contenido</a>' in html
@@ -739,9 +760,10 @@ def test_ca12_csp_sin_scripts_ni_estilos_en_linea(tmp_path: Path) -> None:
             'href="http://github.com/murcialito/paso-comun"',
             "historia: enlace externo que no es https://",
         ),
+        # Desde #602 el regreso al mapa es el enlace «Mapa» de la navegación común.
         "javascript": (
-            'href="../">Volver',
-            'href="javascript:x()">Volver',
+            'href="../">Mapa',
+            'href="javascript:x()">Mapa',
             "historia: enlace externo que no es https://",
         ),
     }

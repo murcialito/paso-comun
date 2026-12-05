@@ -52,10 +52,24 @@ from parcel_intel.domain.published_strip import (
     sigpac_gate_open,
     text_problem,
 )
+from parcel_intel.domain.strip_parcel_sources import public_strip_parcel_section_properties
 
 FEATURE_KEYS = frozenset({"type", "id", "geometry", "properties"})
 FEATURE_PROPERTY_KEYS = frozenset(
-    {"via", "nombre", "tipo", "etiqueta", "texto", "aviso", "aviso_medida", "senales"}
+    {
+        "via",
+        "nombre",
+        "tipo",
+        "etiqueta",
+        "texto",
+        "aviso",
+        "aviso_medida",
+        "senales",
+        "fuentes_parcelas",
+    }
+)
+PARCEL_SECTION_KEYS = frozenset(
+    {"titulo", "valor", "texto", "cita", "atribucion", "aviso", "metodo"}
 )
 SIGNAL_KEYS = frozenset({"senal", "confianza", "evidencia", "cita", "atribucion", "revision"})
 COLLECTION_KEYS = frozenset({"type", "properties", "features"})
@@ -95,20 +109,23 @@ def _signal_document(signal: PublishedStripSignal) -> dict[str, object]:
 
 def feature_document(item: PublishedStrip) -> dict[str, object]:
     card = item.card
+    properties: dict[str, object] = {
+        "via": item.via,
+        "nombre": item.name,
+        "tipo": item.trail_type,
+        "etiqueta": card.label,
+        "texto": card.text,
+        "aviso": card.warning,
+        "aviso_medida": card.measure_warning,
+        "senales": [_signal_document(signal) for signal in item.signals],
+    }
+    if item.parcel_section is not None:  # #446: la sección de #467 de la señal de parcelas
+        properties["fuentes_parcelas"] = public_strip_parcel_section_properties(item.parcel_section)
     return {
         "type": "Feature",
         "id": item.public_id,
         "geometry": shape_to_geojson(item.geometry, f"franja {item.public_id!r}"),
-        "properties": {
-            "via": item.via,
-            "nombre": item.name,
-            "tipo": item.trail_type,
-            "etiqueta": card.label,
-            "texto": card.text,
-            "aviso": card.warning,
-            "aviso_medida": card.measure_warning,
-            "senales": [_signal_document(signal) for signal in item.signals],
-        },
+        "properties": properties,
     }
 
 
@@ -200,6 +217,8 @@ def check_layer_keys(label: str, document: dict[str, object]) -> None:
             raise PublishedLayerError(f"{label} feature: sin señales; no se publica nada")
         for signal in signals:
             _keys(f"{label} señal", signal, SIGNAL_KEYS)
+        if "fuentes_parcelas" in props:
+            _keys(f"{label} sección de parcelas", props["fuentes_parcelas"], PARCEL_SECTION_KEYS)
 
 
 def check_sidecar_keys(label: str, document: dict[str, object]) -> None:

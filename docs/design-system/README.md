@@ -22,5 +22,23 @@ Componentes añadidos en `site/estilo.css` por la historia #369 (formulario de a
 - `pc-codigo`: el código de aviso en la pantalla de éxito, en `--font-mono` sobre `--color-accent-soft`.
 - `pc-capas-info`: la información por capas (resumen visible y `<details>` con el resto).
 - `pc-boton--principal`: el botón «Enviar» (`--color-on-accent` sobre `--color-accent`). `pc-boton[aria-pressed="true"]` marca el modo punto activo.
+- Historia #541 (ADR 0111): `pc-envio__conexion` es el aviso de que el servicio no responde, arriba del formulario (`role="status"`, colores de nota); `pc-envio__guardar`, el bloque «Guardar en este dispositivo» con su explicación (el botón se desactiva con `disabled` y `aria-disabled` cuando hay 5 guardados). `pc-borradores` es el diálogo de los avisos guardados sin enviar (patrón del aviso del modo recorrer: caja `pc-borradores__caja`, cerrar con `aria-label`, Tab no sale del diálogo, Escape lo cierra), con `pc-borradores__lista`, `pc-borradores__item`, `pc-borradores__resumen` y `pc-borradores__estado`; `pc-borradores__control` es su botón en la cabecera, oculto sin borradores.
 
 El foco es el anillo del sistema (`:focus-visible`, 3 px de `--color-focus`). Todo se maneja con teclado: Escape cancela el modo punto antes de cerrar la ficha.
+
+## Páginas de texto y navegación común
+
+Componentes añadidos por la historia #602 (ADR 0108) en `site/css/paginas.css`, la plantilla común de Divulgación y de las páginas informativas (Quiénes somos, Cómo funciona, Colabora y Contacto). No están en el paquete original. Usan solo tokens de `tokens.css`, que no cambia. La única variable nueva es local a la hoja: `--pc-columna: 49rem`, el ancho de lectura (unos 70 caracteres) que comparten el cuerpo y el pie.
+
+- `pc-sitio-cabecera`: logo (lleva al mapa) y navegación. En escritorio, `pc-sitio-nav` muestra los seis enlaces en línea; la página actual lleva `aria-current` en `--color-accent` sobre `--color-accent-soft`.
+- `pc-menu`: un `<details>` con `pc-menu__boton` («Menú», píldora con borde `--color-muted`, que da 3:1 frente al fondo) y `pc-menu__lista`. En las páginas de texto solo se ve por debajo de 900 px: se superpone al contenido, con filas de `--tap` + `--space-1` y la actual marcada con una barra de 4 px. El visor usa el mismo componente en su tarjeta (`site/estilo.css`), como icono en móvil, con el panel `pc-menu__panel` flotante.
+- `pc-pagina`: el cuerpo, con un solo `h1`, `h2` con ancla y `pc-pagina__entradilla`.
+- `pc-nota`: aviso en colores de nota con borde izquierdo de 4 px; nunca rojo.
+- `pc-en-esta-pagina`: índice de una página larga (`<nav aria-label="En esta página">`).
+- `pc-fuentes` y `pc-fuente`: ficha de una fuente en un `<dl>` (qué aporta, fuente y licencia), sin tablas anchas.
+- `pc-tarjetas` y `pc-tarjeta`: rejilla de tarjetas, una columna en móvil y dos en escritorio.
+- `pc-estado--proximamente`: etiqueta de texto «Próximamente» en colores de nota. Lo disponible no lleva etiqueta.
+- `pc-correo`: bloque con la dirección de correo grande, como `mailto:`.
+- `pc-sitio-pie`: entidad, lema, los seis enlaces, correo, GitHub y licencias, en `--color-muted` sobre `--color-surface`.
+
+Las páginas de texto no llevan JavaScript; el menú se abre y se cierra con el propio `<details>`. En el visor, Escape lo cierra y devuelve el foco al botón, y una pulsación fuera también lo cierra.

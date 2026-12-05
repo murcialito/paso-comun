@@ -31,6 +31,23 @@ _BACKOFF_SECONDS = (2.0, 4.0)
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _PNG_MIME: Literal["image/png"] = "image/png"
 _CRS = "EPSG:25830"
+PAGED_IMAGE_REASON = "imagen de una página de PDF: se extrae en local, no se descarga"
+"""Motivo fijo de una unidad `pagina_pdf` sin imagen en la caché (ADR 0110, CA10 de #536)."""
+_PAGED_SIDECAR_KEYS = frozenset(
+    {
+        "fuente",
+        "url",
+        "fecha_descarga",
+        "licencia",
+        "atribucion",
+        "sha256",
+        "formato",
+        "ancho_px",
+        "alto_px",
+        "pdf_sha256",
+        "pagina",
+    }
+)
 _SIDECAR_KEYS = frozenset(
     {
         "fuente",
@@ -112,6 +129,12 @@ class IgnHistoricImageAdapter:
     def fetch(self, spec: UnitSpec) -> WorkingImage:
         body_path = self._raw_dir / f"{spec.unit_id}.png"
         sidecar_path = self._raw_dir / f"{spec.unit_id}.provenance.json"
+        if spec.image_kind == "pagina_pdf":
+            # ADR 0110, decisión 3: la página se extrae del PDF en local (#537) y nunca se
+            # descarga; aquí solo se lee la ya colocada en la caché (`<unit_id>.jpg`).
+            if not sidecar_path.exists():
+                raise WorkingImageUnavailableError(spec.unit_id, PAGED_IMAGE_REASON)
+            return self._read_paged(spec, self._raw_dir / f"{spec.unit_id}.jpg", sidecar_path)
         if sidecar_path.exists():
             return self._read_cached(spec, body_path, sidecar_path)
         if spec.image_kind == "original_cnig":
@@ -123,6 +146,54 @@ class IgnHistoricImageAdapter:
         return self._download(spec, body_path, sidecar_path)
 
     # -- caché ---------------------------------------------------------------
+
+    def _read_paged(self, spec: UnitSpec, body_path: Path, sidecar_path: Path) -> WorkingImage:
+        """Lee la imagen `pagina_pdf` ya colocada (#537): comprueba claves, sha256 y píxeles
+        del sidecar contra el cuerpo y contra `unidad.json`."""
+        try:
+            sidecar = json.loads(sidecar_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise RawImageMismatchError(spec.unit_id, "sidecar ilegible") from exc
+        if not isinstance(sidecar, dict) or set(sidecar) != _PAGED_SIDECAR_KEYS:
+            raise RawImageMismatchError(spec.unit_id, "el sidecar no tiene las claves esperadas")
+        try:
+            content = body_path.read_bytes()
+        except FileNotFoundError as exc:
+            raise RawImageMismatchError(spec.unit_id, f"falta el cuerpo {body_path.name}") from exc
+        sha256 = hashlib.sha256(content).hexdigest()
+        if sha256 != sidecar["sha256"]:
+            raise RawImageMismatchError(
+                spec.unit_id, f"el cuerpo ({sha256}) no coincide con su sidecar"
+            )
+        if sha256 != spec.image_sha256:
+            raise RawImageMismatchError(
+                spec.unit_id, f"sha256 {sha256}, se declara {spec.image_sha256}"
+            )
+        expected = (spec.image_width_px, spec.image_height_px)
+        if (sidecar["ancho_px"], sidecar["alto_px"]) != expected:
+            raise RawImageMismatchError(
+                spec.unit_id, f"dimensiones del sidecar distintas de las declaradas {expected}"
+            )
+        try:
+            retrieved_at = date.fromisoformat(str(sidecar["fecha_descarga"]))
+        except ValueError as exc:
+            raise RawImageMismatchError(
+                spec.unit_id, "fecha_descarga del sidecar no válida"
+            ) from exc
+        return WorkingImage(
+            kind="pagina_pdf",
+            sha256=sha256,
+            width_px=spec.image_width_px,
+            height_px=spec.image_height_px,
+            format="image/jpeg",
+            provenance=Provenance(
+                source=spec.provenance_source,
+                url=spec.image_url,
+                retrieved_at=retrieved_at,
+                license=str(sidecar["licencia"]),
+                redistribution=Redistribution.INTERNAL_ONLY,
+            ),
+        )
 
     def _read_cached(self, spec: UnitSpec, body_path: Path, sidecar_path: Path) -> WorkingImage:
         sidecar = self._load_sidecar(spec, sidecar_path)

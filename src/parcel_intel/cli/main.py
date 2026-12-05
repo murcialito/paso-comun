@@ -15,6 +15,11 @@ import requests
 
 from parcel_intel.adapters.backoffice_export.json_file import BackofficeExportFiles
 from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter
+from parcel_intel.adapters.cartografia_historica.working_image import (
+    DOCUMENT_OPTIONS,
+    parse_page,
+    place_page_image,
+)
 from parcel_intel.adapters.catastro import client as catastro_client
 from parcel_intel.adapters.catastro.area_adapter import (
     CATASTRO_INSPIRE_LICENSE,
@@ -53,6 +58,7 @@ from parcel_intel.adapters.curated_candidates import (
 )
 from parcel_intel.adapters.curated_candidates.review_sink import CuratedReviewerFilesWriter
 from parcel_intel.adapters.curated_historic import CuratedHistoricFiles
+from parcel_intel.adapters.curated_indicios import CuratedIndicioReviewFiles
 from parcel_intel.adapters.curated_legal_status import CuratedLegalStatusCatalog
 from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
 from parcel_intel.adapters.curated_normative import CuratedNormativeCatalogFile
@@ -309,6 +315,10 @@ from parcel_intel.application.list_candidate_reviews import (
     MunicipalReviewListing,
     ReviewPriority,
 )
+from parcel_intel.application.list_indicio_reviews import (
+    ListIndicioReviewsUseCase,
+    MunicipalIndicioReviewListing,
+)
 from parcel_intel.application.list_strip_reviews import (
     ListStripReviewsUseCase,
     MunicipalStripReviewListing,
@@ -395,6 +405,7 @@ from parcel_intel.domain.georeferencing import (
     WorkingImage,
     occupied_quadrants,
     thresholds_m,
+    unit_thresholds,
 )
 from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
 from parcel_intel.domain.legal_status import (
@@ -2684,6 +2695,7 @@ def build_strip_review_use_case(
     derived_dir: Path,
     width_dir: Path,
     occupation_dir: Path,
+    parcel_strip_dir: Path,
 ) -> ListStripReviewsUseCase:
     """Composition root de `revision-franja` (historia #534, ADR de #534). Solo lectores de
     ficheros: nada con red, base de datos ni LLM, y nada que escriba."""
@@ -2693,6 +2705,7 @@ def build_strip_review_use_case(
         signals={
             "estrechamiento_via_pecuaria": GeoJsonWidthSignalReader(width_dir),
             "ocupacion_franja_sigpac": GeoJsonStripOccupationReader(occupation_dir),
+            "parcela_en_franja": GeoJsonParcelStripReader(parcel_strip_dir),
         },
         reviews=CuratedStripReviewFiles(curated_dir, roster_path),
     )
@@ -2756,11 +2769,87 @@ def _revision_franja(args: argparse.Namespace) -> int:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
     use_case = build_strip_review_use_case(
-        args.curated, args.revisoras, args.capas, args.estrechamiento, args.ocupacion
+        args.curated,
+        args.revisoras,
+        args.capas,
+        args.estrechamiento,
+        args.ocupacion,
+        args.parcela_franja,
     )
     listings = use_case.execute(codes)
     for listing in listings:
         _print_strip_review_listing(listing)
+    return 1 if any(listing.failed for listing in listings) else 0
+
+
+def build_indicio_review_use_case(
+    curated_dir: Path, roster_path: Path, published_dir: Path
+) -> ListIndicioReviewsUseCase:
+    """Composition root de `revision-indicios` (historia #565, ADR de #513). Solo lectores de
+    ficheros: nada con red, base de datos ni LLM, y nada que escriba."""
+    return ListIndicioReviewsUseCase(
+        source=PublishedIndicioFileReader(published_dir),
+        reviews=CuratedIndicioReviewFiles(curated_dir, roster_path),
+    )
+
+
+def _print_indicio_review_listing(listing: MunicipalIndicioReviewListing) -> None:
+    """Salida del Diseño de #565. No imprime notas, rutas ni referencias."""
+    code = listing.municipality_code
+    if listing.outcome == "fallo":
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        print(f"FALLO {shown}: {listing.error}", file=sys.stderr)
+        return
+    state = listing.state
+    assert state is not None  # garantizado con "listado" y "sin_indicios"
+    if listing.outcome == "sin_indicios":
+        print(f"{code}: sin indicios publicados")
+    else:
+        reviewers = len(state.roster.reviewers)
+        regime = (
+            f"doble ({reviewers} revisoras)" if state.roster.double_required() else "transición"
+        )
+        print(f"{code}: régimen={regime}")
+    for item in state.indicios:
+        approved = ""
+        stale = item.stale_approvals()
+        if item.status == "stale" and stale:
+            approved = f" aprobada={stale[-1].indicio_sha256}"
+        mode = item.mode if item.status in ("approved", "rejected") and item.mode else "-"
+        print(
+            f"  {item.tramo_id} {_REVIEW_LABEL[item.status]} revision={mode} "
+            f"huella={item.fingerprint}{approved} {item.label}"
+        )
+        for review in sorted(item.reviews, key=lambda r: (r.reviewed_at, r.reviewed_by)):
+            print(
+                f"    {review.reviewed_by} {_REVIEW_LABEL[review.status]} "
+                f"{review.reviewed_at.isoformat()}"
+            )
+    for orphan in state.orphans:
+        related = f" actuales={','.join(orphan.related)}" if orphan.related else ""
+        print(
+            f"  huérfana {orphan.review.tramo_id} {orphan.review.reviewed_by} "
+            f"motivo={orphan.reason}{related}"
+        )
+    counts = Counter(item.status for item in state.indicios)
+    print(
+        f"resumen {code}: tramos={len(state.indicios)} propuestos={counts['proposed']} "
+        f"aprobados={counts['approved']} rechazados={counts['rejected']} "
+        f"en_disputa={counts['en_disputa']} caducados={counts['stale']} "
+        f"huerfanas={len(state.orphans)}"
+    )
+
+
+def _revision_indicios(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_indicio_review_use_case(args.curated, args.revisoras, args.publicado)
+    listings = use_case.execute(codes)
+    for listing in listings:
+        _print_indicio_review_listing(listing)
     return 1 if any(listing.failed for listing in listings) else 0
 
 
@@ -2770,6 +2859,7 @@ def build_publish_strip_use_case(
     derived_dir: Path,
     width_dir: Path,
     occupation_dir: Path,
+    parcel_strip_dir: Path,
     output_dir: Path,
 ) -> PublishStripIndiciosUseCase:
     """Composition root de `publicar-franja` (historia #538, ADR 0104). Solo ficheros: sin
@@ -2781,6 +2871,7 @@ def build_publish_strip_use_case(
         signals={
             "estrechamiento_via_pecuaria": GeoJsonWidthSignalReader(width_dir),
             "ocupacion_franja_sigpac": GeoJsonStripOccupationReader(occupation_dir),
+            "parcela_en_franja": GeoJsonParcelStripReader(parcel_strip_dir),
         },
         reviews=CuratedStripReviewFiles(curated_dir, roster_path),
         sink=GeoJsonPublishedStripSink(output_dir, REPOSITORY_URL),
@@ -2789,7 +2880,6 @@ def build_publish_strip_use_case(
 
 _CLOSED_SIGNAL_REASON = {
     "ocupacion_franja_sigpac": "licencia de SIGPAC sin confirmar en REGISTRY.md",
-    "parcela_en_franja": "sin texto de evidencia aprobado; lo conecta #446",
 }
 
 
@@ -2824,7 +2914,13 @@ def _publicar_franja(args: argparse.Namespace) -> int:
         return 1
     nothing_written = f"No se ha escrito nada en {args.salida}."
     use_case = build_publish_strip_use_case(
-        args.curated, args.revisoras, args.capas, args.estrechamiento, args.ocupacion, args.salida
+        args.curated,
+        args.revisoras,
+        args.capas,
+        args.estrechamiento,
+        args.ocupacion,
+        args.parcela_franja,
+        args.salida,
     )
     try:
         result = use_case.execute(codes)
@@ -4463,11 +4559,13 @@ def _format_fit(
     verdict: Verdict,
 ) -> list[str]:
     points = control_points.points
-    loo_limit, max_limit = thresholds_m(spec.scale_denominator)
+    thresholds = unit_thresholds(spec)  # ADR 0110: por tipo (escala o umbral absoluto)
+    loo_limit, max_limit = thresholds.loo_m, thresholds.max_residual_m
     quadrants = occupied_quadrants(points, spec.image_width_px, spec.image_height_px)
     lines = [
         f"unidad: {spec.unit_id}",
         f"documento: {spec.document_id}",
+        *(["escala: indeterminada"] if spec.scale_denominator is None else []),
         f"imagen_sha256: {image.sha256}",
         f"puntos_sha256: {control_points.sha256}",
         f"candidatos: {len(points)}",
@@ -4813,6 +4911,27 @@ def _importar_decisiones(args: argparse.Namespace) -> int:
     result = use_case.execute(args.municipio, args.entrada)
     _print_import_result(result, args.curated)
     return 0 if result.ok() else 1
+
+
+def _historico_imagen_pdf(args: argparse.Namespace) -> int:
+    """`historico imagen-pdf` (historia #537, ADR 0110): coloca en la caché la imagen de una
+    página del PDF de Loup o de Aguirre. Sin red ni LLM; la salida solo lleva huellas, la
+    página y los píxeles (nunca texto del PDF, rutas ni nada bajo `site/` o `curated/`)."""
+    try:
+        page = parse_page(args.pagina)
+        placed = place_page_image(
+            args.pdf, DOCUMENT_OPTIONS[args.documento], page, args.hoja, args.cache
+        )
+    except (SheetPdfFormatError, SheetSourceUnavailableError, RawImageMismatchError) as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    print(f"unidad: {placed.unit_id}")
+    print(f"página: {placed.page}")
+    print(f"pdf_sha256: {placed.pdf_sha256}")
+    print(f"imagen_sha256: {placed.image_sha256}")
+    print(f"imagen: {placed.width_px}x{placed.height_px} px")
+    print(f"{'ya estaba' if placed.status == 'ya_estaba' else 'colocada'}: {placed.unit_id}")
+    return 0
 
 
 def _catastro_historico_extraer(args: argparse.Namespace) -> int:
@@ -5849,7 +5968,47 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path("data/derived/ocupacion/interno"),
         help="Ficheros internos <codigo_ine>.geojson de `ocupacion-franja`",
     )
+    franja_parser.add_argument(
+        "--parcela-franja",
+        type=Path,
+        default=Path("data/derived/parcela_franja/interno"),
+        help="Ficheros internos <codigo_ine>.geojson de `parcela-en-franja`",
+    )
     franja_parser.set_defaults(func=_revision_franja)
+
+    revision_indicios_parser = subparsers.add_parser(
+        "revision-indicios",
+        help="Estado de la revisión humana de los indicios publicados, por tramo "
+        "(sin red; no escribe nada)",
+    )
+    revision_indicios_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible); uno no válido falla solo ese municipio",
+    )
+    revision_indicios_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    revision_indicios_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/indicios"),
+        help="Entrada humana versionada: <ine>/revisiones/<usuario>.json",
+    )
+    revision_indicios_parser.add_argument(
+        "--revisoras",
+        type=Path,
+        default=Path("curated/candidatos/revisoras.json"),
+        help="Revisoras activas (el mismo fichero de los candidatos): fija el régimen",
+    )
+    revision_indicios_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Capas publicadas (solo lectura): usa discrepancias/<ine>.geojson",
+    )
+    revision_indicios_parser.set_defaults(func=_revision_indicios)
 
     publicar_franja_parser = subparsers.add_parser(
         "publicar-franja",
@@ -5883,6 +6042,12 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path("data/derived/ocupacion/interno"),
         help="Ficheros internos de `ocupacion-franja` (no se leen mientras la licencia de "
         "SIGPAC no esté confirmada)",
+    )
+    publicar_franja_parser.add_argument(
+        "--parcela-franja",
+        type=Path,
+        default=Path("data/derived/parcela_franja/interno"),
+        help="Ficheros internos <codigo_ine>.geojson de `parcela-en-franja`",
     )
     publicar_franja_parser.add_argument(
         "--curated",
@@ -6623,6 +6788,28 @@ def _build_parser() -> argparse.ArgumentParser:
         "--sin-red", action="store_true", help="Solo las cachés; un hueco es un fallo"
     )
     evidencia_parser.set_defaults(func=_historico_evidencia)
+
+    imagen_pdf_parser = historico_subparsers.add_parser(
+        "imagen-pdf",
+        help="Colocar en la caché la imagen de una página del PDF de Loup o de Aguirre (ADR 0110)",
+    )
+    imagen_pdf_parser.add_argument("--pdf", type=Path, required=True, help="PDF del documento")
+    imagen_pdf_parser.add_argument(
+        "--pagina", required=True, help="Página del PDF, base 1 (Loup 1..11, Aguirre 1..16)"
+    )
+    imagen_pdf_parser.add_argument(
+        "--documento", required=True, choices=sorted(DOCUMENT_OPTIONS), help="loup o aguirre"
+    )
+    imagen_pdf_parser.add_argument(
+        "--hoja", type=int, default=1, help="Número de la unidad en la página (h<n>); por defecto 1"
+    )
+    imagen_pdf_parser.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("data/raw/ign_planimetrias"),
+        help="Caché cruda de las imágenes de trabajo",
+    )
+    imagen_pdf_parser.set_defaults(func=_historico_imagen_pdf)
 
     catastro_historico_parser = subparsers.add_parser(
         "catastro-historico",

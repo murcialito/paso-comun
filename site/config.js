@@ -93,6 +93,10 @@ export const CONFIG = Object.freeze({
   // una clave de `ficheros` que esté aquí; `{tamano}` es el tamaño legible. Rótulos aprobados por
   // el fundador el 2026-11-27. El de QField no lleva tamaño y solo sale si el índice trae la clave.
   kit: Object.freeze({
+    // Historia #602: el kit solo se pide si está publicado en `site/datos/kit/`. Sin él, pedir el
+    // índice daba un 404 y un error de consola en cada visita. Un test exige que este valor
+    // coincida con la existencia de `site/datos/kit/indice.json`: quien publique el kit lo enciende.
+    publicado: false,
     indice: "datos/kit/indice.json",
     base: "datos/kit/",
     formatos: Object.freeze({
@@ -303,7 +307,7 @@ export const CONFIG = Object.freeze({
       capasEnlace: "cómo tratamos tus datos",
       capasMas: "Dónde se guardan tus datos y cuánto tiempo",
       capasDetalle:
-        "Los avisos se reciben y guardan en Cloudflare, en servidores de la Unión Europea; al abrir este formulario se carga su verificación contra abusos (Turnstile). Plazos: una foto sin revisar se borra a los 3 meses; una rechazada, en 7 días; la publicada sigue mientras el tramo esté publicado o hasta que pidas retirarla; el punto se borra al decidir el aviso; el correo, 30 días después de la decisión y nunca más de 120 días después del envío. También puedes reclamar ante la Agencia Española de Protección de Datos.",
+        "Los avisos se reciben y guardan en Cloudflare, en servidores de la Unión Europea; al abrir este formulario se carga su verificación contra abusos (Turnstile). Plazos: una foto sin revisar se borra a los 3 meses; una rechazada, en 7 días; la publicada sigue mientras el tramo esté publicado o hasta que pidas retirarla; el punto se borra al decidir el aviso; el correo, 30 días después de la decisión y nunca más de 120 días después del envío. También puedes reclamar ante la Agencia Española de Protección de Datos. Si guardas un aviso para enviarlo más tarde, se guarda solo en este dispositivo, sin tu correo, y se borra al enviarlo, si lo borras o a los 7 días.",
       enviar: "Enviar",
       volver: "Volver a la ficha",
       enviando: "Enviando el aviso…",
@@ -320,6 +324,30 @@ export const CONFIG = Object.freeze({
         "Aviso recibido. Tu código es {codigo}. Guárdalo: con él puedes pedir que se borre tu aviso, sin dar más datos. Nada se publica sin que lo revise una persona. Este código no se guarda en este dispositivo.",
       copiarCodigo: "Copiar el código",
       codigoCopiado: "Código copiado",
+      // Historia #541 (ADR 0109 y ADR 0111): fallo de conexión y borrador en el dispositivo. Los
+      // textos son los del ADR 0109; `borradoresCerrar` y `borradorResumen` los añade el diseño de
+      // #541. `{n}` es un número; `borradorResumen` lleva `{municipio}`, `{sentido}`, `{mes}` y
+      // `{fecha}` (dd/mm/aaaa). Todos entran en la huella de `AVISOS_TEXTOS_VALIDACION`.
+      noDisponibleRed:
+        "Ahora no se puede enviar el aviso: no hay conexión con el servicio que lo recibe. Puede ser un fallo de la red o un corte temporal del servicio. Tu aviso no se ha enviado.",
+      receptorNoAlcanzable:
+        "Ahora mismo no hay conexión con el servicio que recibe los avisos. Puedes preparar el aviso y guardarlo en este dispositivo para enviarlo más tarde.",
+      guardarOfrecer:
+        "Puedes guardarlo en este dispositivo y enviarlo tú más tarde. Se guardan las fotos ya preparadas (sin ubicación ni datos del dispositivo) y lo que has elegido, pero no tu correo. Se borra al enviarlo, si lo borras o a los 7 días.",
+      guardar: "Guardar en este dispositivo",
+      guardado:
+        "Aviso guardado en este dispositivo. Todavía no se ha enviado: pulsa «Enviar» cuando haya conexión.",
+      borradoresTitulo: "Avisos guardados sin enviar ({n})",
+      enviarBorrador: "Enviar",
+      borrarBorrador: "Borrar",
+      borradorBorrado: "Aviso guardado borrado de este dispositivo.",
+      borradoresCaducados: "Se han borrado {n} avisos guardados que tenían más de 7 días sin enviar.",
+      limiteBorradores:
+        "Ya hay 5 avisos guardados en este dispositivo. Envía o borra alguno para guardar otro.",
+      noSePuedeGuardar:
+        "Este navegador no permite guardar el aviso en el dispositivo. No cierres esta página si quieres volver a intentarlo.",
+      borradoresCerrar: "Cerrar",
+      borradorResumen: "{municipio} · {sentido} · {mes} · guardado el {fecha}",
     }),
 
     // Historia #499 (ADR 0098): formulario del aviso de uso «aquí se pasaba». Las listas cerradas
@@ -464,6 +492,10 @@ export const CONFIG = Object.freeze({
   // Historia #405: ficha de la vía pecuaria entera (`site/datos/vias.json`, ADR 0083). Valores
   // iniciales: textos y umbral aprobados por el fundador el 2026-12-01 (`FICHA_VIA_VALIDACION`);
   // cambiar uno exige un visto bueno nuevo. «{n}» y «{lista}» los pone el controlador.
+  // Historia #524: ruta de la página de historia de las vías pecuarias (#520) o `null` mientras no exista:
+  // sin ella no se pinta enlace. Activarlo es una historia posterior.
+  paginaHistoria: null,
+
   fichaVia: Object.freeze({
     ruta: "vias.json",
     metodo: "via_por_cd_vp@1",
@@ -476,7 +508,25 @@ export const CONFIG = Object.freeze({
       continuacion:
         "Esta vía continúa fuera de la zona con datos del visor (aquí se muestra el {n} % de su longitud).",
       longitud: "Longitud total según la IDEM: {n} m (de toda la vía, no solo de la parte visible).",
+      // «anchura» solo se usa si `vias.json` no trae `anchura_legal` (versión anterior): desde #524 el texto sale del dato.
       anchura: "Anchura legal: sin dato.",
+      // Historia #524: rótulos y textos fijos de las secciones nuevas. BORRADOR pendiente del visto bueno del fundador
+      // (los textos de tipo, anchura y estado salen aprobados del dato y no se tocan aquí).
+      tituloTipo: "Tipo de vía",
+      fuenteTipo: "Fuente citada",
+      tituloOrdenes: "Órdenes citadas",
+      tituloEstado: "Estado jurídico",
+      tipoSinDato: "Tipo de vía: sin dato.",
+      estadoSinDatos: "Sin datos de estado jurídico",
+      historia: "Historia de las vías pecuarias",
+      tiposActo: Object.freeze({
+        clasificacion: "Clasificación",
+        deslinde_inicio: "Inicio del deslinde",
+        deslinde_informacion_publica: "Información pública del deslinde",
+        deslinde_aprobado: "Deslinde aprobado",
+        amojonamiento: "Amojonamiento",
+        antecedente_acuerdo_municipal: "Antecedente: acuerdo municipal",
+      }),
       municipios: "Recorre: {lista}.",
       verEntera: "Ver entera",
       noDisponible: "La ficha de la vía no está disponible ahora mismo.",

@@ -1906,6 +1906,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el 90 % de los topónimos del NGBE viene de la BTN25 (campo `fuente`); sumar «NGBE + BTN25» como dos coberturas es contar dos veces lo mismo.
   - **Aplica a**: refinador | implementación.
 
+## [2026-12-05] Historia #602 — Páginas informativas y navegación común
+
+- **Lección**: un `<details>` cerrado no muestra su contenido, así que en una página sin JavaScript no puede ser a la vez la barra de escritorio y el menú móvil. Hay que poner la lista dos veces y ocultar cada copia con `display: none` en el ancho que no le toca: el lector de pantalla solo lee la visible. El test compara las dos copias con la misma lista esperada.
+  - **Aplica a**: diseño | implementación (navegación sin JavaScript).
+- **Lección**: un 404 de `fetch` sale en la consola aunque el código lo capture: no se apaga con try/catch. Si un recurso opcional puede no estar publicado, no hay que pedirlo. Una bandera de configuración, atada por un test a la existencia del fichero, evita el error y no se queda desfasada.
+  - **Aplica a**: implementación | revisor (errores de consola en el visor).
+- **Lección**: `max-width: 70ch` depende del tamaño de letra del elemento. Un pie a `--text-sm` con `70ch` queda más estrecho que un cuerpo a `--text-md`, y las columnas no se alinean. Para que dos bloques compartan columna, el ancho tiene que ir en `rem` en una sola variable.
+  - **Aplica a**: diseño.
+- **Lección**: un cambio de estructura común (cabecera, enlaces) rompe las mutaciones de los tests de historias anteriores que buscaban el marcado viejo (`<a href="./">Índice</a>`, `href="../">Volver`). Hay que buscar en `tests/acceptance` las cadenas literales del HTML que se quita antes de dar el cambio por hecho, no solo las aserciones directas.
+  - **Aplica a**: implementación | diseño.
 ## [2026-12-05] Historia #590 — Verificación de PARES para los 7 municipios
 
 - **Lección**: el buscador de PARES (`/ParesBusquedas20/catalogo/find?texto=…`) no pide captcha y acepta `tambloque=100`, pero es de texto, no de lugar, y los filtros por archivo (`idA=`) no funcionan por GET. Los fondos se separan por la signatura y el archivo de la ficha; hay que abrir cada ficha. Los homónimos (Valdelaguna de Burgos, «Chinchilla» en una ficha de Chinchón) y los lugares de expedición (Aranjuez en reales órdenes) dan falsos positivos. «Vías pecuarias» sacó unidades que «cañada», «vereda» o «deslinde» no sacaban: usa varios términos.
@@ -1919,4 +1929,60 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: cuando un criterio pide que sin visto bueno «no se genere» y otro que quede «como borrador marcado», se resuelven con un único punto de entrada: por defecto falla con motivo y solo `allow_draft=True` devuelve un borrador con banner, y `require_presentable` lo rechaza. La marca queda en `None` hasta que el fundador apruebe la huella; los tests usan una marca calculada, nunca la real.
   - **Aplica a**: implementación | arquitecto (textos aprobados por huella).
 - **Lección**: un test que comprueba que un error no repite el valor rechazado falla si el valor es subcadena del mensaje fijo (`titular` en «titularidad»); usa un valor que no esté en el vocabulario del mensaje.
+  - **Aplica a**: implementación.
+
+## [2026-12-05] Historia #446 — Publicar la parcela catastral en la franja
+
+- **Lección**: aprobar un texto nuevo de `strip_indicio_text_fingerprint` cambia la huella y arrastra lo que la fija: la marca, el `.procedencia.json` y los tests de #538 que citaban la URL y la fecha del visto bueno anterior. Una plantilla de evidencia puede no llevar `{porcentaje}`: `_evidence_re` y `_published_signal` distinguen las dos formas. La sección de #467 conserva su propia marca (`STRIP_PARCELS_TEXT_VALIDATION`).
+  - **Aplica a**: implementación | revisor (marcas por huella).
+- **Lección**: añadir un lector a un caso de uso cambia la firma de los `build_*_use_case` del composition root: hay que actualizar sus llamadores en `tests/` (`strip_review_support.py`, `strip_publication_support.py`) y las opciones de las dos órdenes (`revision-franja`, `publicar-franja`).
+  - **Aplica a**: implementación.
+## [2026-12-05] Historia #524 — Ficha de la vía con tipo, anchura legal y estado jurídico
+
+- **Lección**: `H405 CA10` busca cada texto de `config.fichaVia.textos` como subcadena en el código de `vista.js`, `controlador.js` y `mapa.js` (comentarios incluidos): un rótulo corto como «Fuente» choca con `nodoFuentes`. Los rótulos nuevos del visor se eligen largos o con un matiz («Fuente citada»).
+  - **Aplica a**: implementación (textos nuevos de `config.js`).
+- **Lección**: al mostrar en el visor un dato que ya se publicaba (`anchura_legal`), cambian las pruebas de historias anteriores (#469, #522) que fijaban «sin dato» en la ficha: se actualizan para comparar con el texto del dato, no se borran. Y un helper nuevo en un módulo grande del visor puede repetir un nombre existente (`cadenaNoVacia`): busca antes de declarar, porque un duplicado rompe la carga del módulo entero.
+  - **Aplica a**: implementación (módulos del visor).
+## [2026-12-05] Historia #585 — Inventario de vías pecuarias de la Comunidad de Madrid
+
+- **Lección**: un 404 con el mismo tamaño en todas las rutas de un dominio (la de la historia, la buena y la portada: 17.205 bytes cada una) es un bloqueo del runner, no una URL rota. Antes de anotar un «404» en `REGISTRY.md`, repetir la petición en local; si responde, la fuente es verificable en local y la entrada lo dice.
+  - **Causa**: `comunidad.madrid` rechaza el runner de Actions (como Catastro). La historia se escribió sobre una URL equivocada, y el primer intento desde Actions parecía un fallo de la fuente y no lo era.
+  - **Aplica a**: refinador (al escribir una verificación de fuente, pedir la URL comprobada en local, no solo la de la búsqueda web) | implementación (distinguir «la ruta no existe» de «el dominio no atiende a este cliente»).
+- **Lección**: al leer una hoja `.xlsx` de un inventario sin dependencias, contar las filas por INE y contrastar los conteos con la cifra que anuncia la entrada (15, 19, 16…); una cifra que no cuadra indica una ruta de código equivocada o un municipio mal casado, no un dato.
+  - **Aplica a**: implementación (verificación de fuentes con conteos declarados).
+## [2026-12-05] Historia #536 — Documentos históricos paginados (Loup 1810, Aguirre 1775)
+
+- **Lección**: añadir un valor a `SourceKind` rompe también los tests que fijan **cuántas** fuentes hay (`len(...) == 6` en #187, el catálogo normativo y la detección), no solo los que listan nombres. Al añadir un tipo, `grep -rn "== 6\|seis fuentes"` además de `grep minuta_mtn50`, y escribir esos recuentos como `len(get_args(SourceKind))`. Y las tablas por `SourceKind` viven fuera del dominio de la historia: `report_recipient.SOURCE_COMPETENCE` (#568) no estaba en la lista de consumidores del diseño y su test exige todas las fuentes.
+  - **Aplica a**: arquitecto (al listar los consumidores de un vocabulario, `grep` de un valor existente en `src/` entero) | implementación (derivar los recuentos del `Literal`).
+- **Lección**: una regla que rechaza la unidad por el contenido de `trazados.geojson` (rótulos de Aguirre) tiene que comprobarse **antes** de pedir la imagen de trabajo: `historico ajuste` no lee los trazados y `evidencia` pedía la imagen primero, así que la regla no se veía (salía «imagen no disponible»). Se lee el fichero de trazados al principio solo en los tipos afectados, para no cambiar el comportamiento de los demás.
+  - **Aplica a**: implementación (orden de las comprobaciones en los casos de uso de `historico`).
+
+## [2026-12-05] Historia #533 — Bloqueos de IPs de Cloudflare durante los partidos
+
+- **Lección**: un fallo de red externo e intermitente no se arregla moviendo la infraestructura dentro del mismo proveedor (otro dominio sigue en direcciones compartidas que no se eligen): se diseña para que el usuario no pierda trabajo y sepa qué pasa, y se documenta en el runbook cómo comprobarlo y qué hacer.
+  - **Aplica a**: arquitecto | implementación (receptor de avisos, backoffice y cualquier pieza en Cloudflare).
+- **Lección**: una lista de un monitor de terceros se cita como observación suya, con fecha, desde dónde se leyó y si se leyó entera o en parte; nunca como prueba de un hecho. La tabla de comprobaciones separa «hecha», «en parte» y «no».
+  - **Aplica a**: arquitecto | refinador | implementación.
+- **Lección**: el número de sección que un diseño propone para un runbook puede estar ya ocupado (el §10 de `runbook-avisos.md` lo estaba); se mira el fichero antes de escribir y se dice en la PR y en el ADR, y los tests buscan el título, no el número.
+  - **Aplica a**: arquitecto | implementación.
+
+## [2026-12-05] Historia #537 — Imagen de una página de PDF (Loup, Aguirre)
+
+- **Lección**: el extractor de #307 asume un PDF de una página y una imagen; para uno multipágina hay que recorrer el árbol (`/Catalog` → `/Pages` → `/Kids`) y los recursos de la página (heredables del nodo padre), no buscar el N-ésimo `/Type /Page` por texto. Un PDF con `/ObjStm` o un XObject de formulario no se puede leer con la stdlib sin adivinar: se rechaza con motivo y es lo primero que habrá que mirar si la pasada real (CA8) falla.
+  - **Aplica a**: implementación (lectura de PDF sin dependencias).
+- **Lección**: el criterio CA4 de la historia decía «fuente y URL copiadas del `.procedencia.json` del PDF», pero el ADR 0110 §3 (posterior, y que valida el adapter al leer la caché) las toma de `PAGED_DOCUMENTS`; manda el ADR. Del `.procedencia.json` del PDF solo salen la fecha de descarga y el sha256.
+  - **Aplica a**: refinador | implementación (cuando una historia y su ADR discrepan, seguir el ADR y decirlo en la PR).
+## [2026-12-05] Historia #565 — Listado interno de la revisión de indicios
+
+- **Lección**: `ruff format src tests` sobre todo el árbol reformatea ficheros ajenos a la historia (se colaron 15). Formatea solo los ficheros que has tocado y mira `git status` antes de `git add -A`.
+  - **Aplica a**: implementación.
+- **Lección**: cuando un id puede ser a la vez «anterior» de un tramo y el `indicio` de otro, el motivo de huérfana necesita prioridad explícita: `id_anterior` (el más específico) antes de `tramo_sustituido` y de `indicio_retirado`. Una revisión cuyo `indicio` no es el del tramo publicado con el mismo id no es huérfana: falla el municipio, porque nada debe trasladarse en silencio.
+  - **Aplica a**: implementación | revisor.
+## [2026-12-05] Historia #541 — Formulario de avisos resistente y borrador en el dispositivo
+
+- **Lección**: los tests estáticos del visor que recortan funciones de `app.js` por llaves (`_funcion` de `test_historia_369.py`) tomaban como cuerpo la llave de un parámetro desestructurado (`function f({ a, b }) {`). Se arregló saltando primero la lista de parámetros; si escribes una función con parámetros `{…}` en `app.js` y un test la recorta, comprueba que el recorte es el cuerpo.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: la línea `Toca:` no basta para saber qué tests rompe una pieza del visor: #499 CA7 prohibía la palabra «receptor» fuera de `config.js` y `app.js`, y H410 CA6 busca colores en el CSS desde el bloque del modo recorrer hasta el final con `/\/\*.*?\*\//` sin la bandera `s`, así que un comentario CSS de varias líneas con «#541» parecía un color. Pasa los tests de todas las historias que leen `site/` (los que buscan `index.html` o `glob("*.js")`) y escribe los comentarios CSS en una línea y sin «#».
+  - **Aplica a**: implementación.
+- **Lección**: para que un test cuente «un único acceso» a una API del navegador (`indexedDB`, como `localStorage` en #410), ni los comentarios de los demás módulos pueden nombrarla con la misma grafía: el test lee el fuente entero. Se nombra «la base del navegador» o «IndexedDB» (con mayúscula, que no casa).
   - **Aplica a**: implementación.

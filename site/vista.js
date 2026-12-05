@@ -293,6 +293,28 @@ export function crearVista(documento, textos) {
     return ficha;
   }
 
+  const enlaceSeguro = (url) => typeof url === "string" && ENLACE_SEGURO.test(url);
+  // Ruta del propio sitio: relativa, sin esquema ni `//` ni `..` (la valida también el controlador).
+  const rutaInterna = (href) =>
+    typeof href === "string" && /^[A-Za-z0-9][A-Za-z0-9._\-/]*(#[A-Za-z0-9_-]+)?$/.test(href) &&
+    !href.includes("..") && !href.includes("//");
+  function enlaceExterno(texto, url) {
+    const enlace = crear("a", "ficha-enlace", texto);
+    enlace.setAttribute("href", url);
+    enlace.setAttribute("rel", "noopener noreferrer");
+    enlace.setAttribute("target", "_blank");
+    return enlace;
+  }
+  // Sección con título (`h3`) enlazada por `aria-labelledby`.
+  function seccionVia(id, titulo, clave) {
+    const seccion = crear("section", `ficha-via__seccion ficha-via__${clave}`);
+    seccion.setAttribute("aria-labelledby", id);
+    const h = crear("h3", "ficha-via__titulo", titulo ?? "");
+    h.setAttribute("id", id);
+    seccion.appendChild(h);
+    return seccion;
+  }
+
   // Ficha de una vía pecuaria entera (historia #405). Todo con textContent; el aviso de la raíz del
   // fichero de vías va siempre. El botón de la vía entera es un botón táctil que el controlador atiende.
   function nodoFichaVia(via, ficha, atribucion = "") {
@@ -300,11 +322,66 @@ export function crearVista(documento, textos) {
     if (via.tipo !== null) nodo.appendChild(parrafo("ficha-capa", via.tipo));
     nodo.appendChild(parrafo("ficha-texto ficha-via__recorre", via.recorre));
     if (via.longitud !== null) nodo.appendChild(parrafo("ficha-texto ficha-via__longitud", via.longitud));
+    // Historia #524: tipo de vía con su fuente, anchura legal con las órdenes citadas y estado
+    // jurídico con sus actos. Todo texto sale ya redactado del modelo; aquí solo se pinta.
+    const titulos = via.titulos ?? {};
+    if (via.tipoVia) {
+      const seccion = seccionVia("ficha-via-tipo", titulos.tipo, "tipo");
+      seccion.appendChild(parrafo("ficha-texto", via.tipoVia.texto));
+      const fuente = via.tipoVia.fuente;
+      if (fuente) {
+        const linea = parrafo("ficha-fuente", `${titulos.fuente}: `);
+        if (enlaceSeguro(fuente.url)) linea.appendChild(enlaceExterno(fuente.texto, fuente.url));
+        else linea.appendChild(crear("span", "", fuente.texto));
+        seccion.appendChild(linea);
+      }
+      nodo.appendChild(seccion);
+    }
     nodo.appendChild(parrafo("ficha-texto ficha-via__anchura", via.anchura));
+    const ordenes = (via.ordenes ?? []).filter((o) => o.texto);
+    if (ordenes.length > 0) {
+      const lista = crear("ul", "ficha-via__lista");
+      lista.setAttribute("aria-label", titulos.ordenes ?? "");
+      for (const o of ordenes) {
+        const item = crear("li", "ficha-fuente");
+        if (enlaceSeguro(o.url)) item.appendChild(enlaceExterno(o.texto, o.url));
+        else item.appendChild(crear("span", "", o.texto));
+        if (o.fecha) item.appendChild(crear("span", "", ` (${o.fecha})`));
+        lista.appendChild(item);
+      }
+      nodo.appendChild(lista);
+    }
+    if (via.estadoJuridico) {
+      const seccion = seccionVia("ficha-via-estado", titulos.estado, "estado");
+      for (const estado of via.estadoJuridico) {
+        seccion.appendChild(parrafo("ficha-texto", estado.texto));
+        if (estado.actos.length === 0) continue;
+        const lista = crear("ul", "ficha-via__lista");
+        for (const acto of estado.actos) {
+          const item = crear("li", "ficha-fuente");
+          const partes = [acto.tipo, acto.fecha].filter((x) => x);
+          if (partes.length > 0) item.appendChild(crear("span", "", `${partes.join(", ")}. `));
+          if (acto.cita) {
+            if (enlaceSeguro(acto.url)) item.appendChild(enlaceExterno(acto.cita, acto.url));
+            else item.appendChild(crear("span", "", acto.cita));
+          }
+          lista.appendChild(item);
+        }
+        seccion.appendChild(lista);
+      }
+      nodo.appendChild(seccion);
+    }
     if (via.continuacion !== null) {
       nodo.appendChild(parrafo("ficha-aviso ficha-via__continuacion", via.continuacion));
     }
     nodo.appendChild(parrafo("ficha-texto ficha-via__competencia", via.competencia));
+    if (via.historia && rutaInterna(via.historia.href)) {
+      const linea = parrafo("ficha-texto ficha-via__historia", "");
+      const enlace = crear("a", "ficha-enlace-interno", via.historia.texto);
+      enlace.setAttribute("href", via.historia.href);
+      linea.appendChild(enlace);
+      nodo.appendChild(linea);
+    }
     const barra = crear("div", "pc-ficha__acciones");
     const entera = crear("button", "pc-boton pc-ficha__entera", via.boton);
     entera.setAttribute("type", "button");
@@ -774,6 +851,25 @@ export function crearVista(documento, textos) {
     documento.body?.setAttribute?.("data-panel", abierto ? "abierto" : "plegado");
   }
 
+  // --- menú del sitio (historia #602) ----------------------------------------------------
+  // Es un <details id="menu">: se abre y se cierra solo, sin JavaScript. Aquí solo se cierra con
+  // Escape (devolviendo el foco al botón) y al pulsar fuera. Devuelven true si lo cerraron, para
+  // que Escape no cierre además la ficha.
+  function cerrarMenu({ devolverFoco = true } = {}) {
+    const menu = documento.getElementById("menu");
+    if (!menu || menu.getAttribute("open") === null) return false;
+    menu.removeAttribute("open");
+    if (devolverFoco) menu.querySelector?.("summary")?.focus?.();
+    return true;
+  }
+
+  function pulsacionFueraDelMenu(destino) {
+    const menu = documento.getElementById("menu");
+    if (!menu || menu.getAttribute("open") === null) return false;
+    if (destino && typeof menu.contains === "function" && menu.contains(destino)) return false;
+    return cerrarMenu({ devolverFoco: false });
+  }
+
   // --- modo recorrer (historia #408) ----------------------------------------------------
   // El mensaje es el único sitio del DOM donde aparece la posición o la distancia.
   function ponerRecorrer({ activo, disponible }) {
@@ -872,5 +968,7 @@ export function crearVista(documento, textos) {
     cerrarFicha,
     ampliarFicha,
     plegarPanel,
+    cerrarMenu,
+    pulsacionFueraDelMenu,
   };
 }

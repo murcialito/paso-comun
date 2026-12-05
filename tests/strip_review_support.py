@@ -15,11 +15,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from parcel_intel.adapters.parcel_strip_files import GeoJsonParcelStripWriter
 from parcel_intel.application.list_strip_reviews import ListStripReviewsUseCase
+from parcel_intel.domain.parcel_strip import MunicipalParcelStripReport
 from parcel_intel.domain.strip_parcel_sources import StripSignalName
 from parcel_intel.domain.strip_review import StripIndicio, strip_fingerprint
 
 INE = "28043"
+PARCEL: StripSignalName = "parcela_en_franja"
 WIDTH: StripSignalName = "estrechamiento_via_pecuaria"
 OCCUPATION: StripSignalName = "ocupacion_franja_sigpac"
 CRS = {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::25830"}}
@@ -237,6 +240,7 @@ class World:
     derived: Path
     width: Path
     occupation: Path
+    parcel_strip: Path
     curated: Path
     roster: Path
 
@@ -247,6 +251,10 @@ class World:
     def write_occupation(self, text: str, municipality: str = INE) -> None:
         self.occupation.mkdir(parents=True, exist_ok=True)
         (self.occupation / f"{municipality}.geojson").write_text(text, encoding="utf-8")
+
+    def write_parcel_strip(self, report: MunicipalParcelStripReport) -> None:
+        """Escribe el fichero interno de #443 con el escritor real (#446)."""
+        GeoJsonParcelStripWriter(self.parcel_strip).write(report)
 
     def write_layer(self, text: str, municipality: str = INE) -> None:
         directory = self.derived / "vias_pecuarias"
@@ -281,6 +289,7 @@ def make_world(tmp_path: Path, build: Callable[[World], None] | None = None) -> 
         derived=tmp_path / "derived",
         width=tmp_path / "estrechamiento",
         occupation=tmp_path / "ocupacion",
+        parcel_strip=tmp_path / "parcela_franja",
         curated=tmp_path / "curated" / "franjas",
         roster=tmp_path / "curated" / "candidatos" / "revisoras.json",
     )
@@ -319,7 +328,12 @@ def use_case(world: World) -> ListStripReviewsUseCase:
     from parcel_intel.cli.main import build_strip_review_use_case
 
     return build_strip_review_use_case(
-        world.curated, world.roster, world.derived, world.width, world.occupation
+        world.curated,
+        world.roster,
+        world.derived,
+        world.width,
+        world.occupation,
+        world.parcel_strip,
     )
 
 
@@ -337,3 +351,38 @@ def indicio_of(world: World, signal: str, piece: str) -> StripIndicio:
             assert strip_fingerprint(item.indicio) == item.fingerprint
             return item.indicio
     raise AssertionError("indicio no encontrado")
+
+
+def parcel_strip_report(fractions: dict[str, float]) -> MunicipalParcelStripReport:
+    """Informe de #443 con las piezas de tipo vía de `PIECES`: las de `fractions` salen con
+    indicio (núcleo = esa fracción de 10 000 m²) y el resto, sin indicio. Sintético (#446)."""
+    from parcel_intel.domain.geometry import Geometry
+    from parcel_intel.domain.parcel_strip import (
+        PARCEL_STRIP_METHOD,
+        STRIP_SOURCE_IDEM,
+        ParcelStripCover,
+        PieceParcelStripResult,
+        assess_parcel_strip,
+    )
+    from tests.cut_signal_support import CADASTRE
+    from tests.parcel_strip_support import IDEM
+
+    pieces = []
+    for piece_id in VIA_IDS:
+        code, name, _, geometry = PIECES[piece_id]
+        polygons = (
+            geometry["coordinates"]
+            if geometry["type"] == "MultiPolygon"
+            else [geometry["coordinates"]]
+        )
+        rings = tuple(tuple((x, y) for x, y in ring) for polygon in polygons for ring in polygon)
+        core = round(fractions.get(piece_id, 0.0) * 10000)
+        cover = ParcelStripCover(10000, 10000 - core, core, 0, core, core, 1 if core else 0)
+        pieces.append(
+            PieceParcelStripResult(
+                piece_id, code, name, Geometry(rings, 25830), assess_parcel_strip(cover)
+            )
+        )
+    return MunicipalParcelStripReport(
+        INE, "evaluado", PARCEL_STRIP_METHOD, STRIP_SOURCE_IDEM, (IDEM,), (CADASTRE,), tuple(pieces)
+    )

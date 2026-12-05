@@ -18,6 +18,7 @@ from typing import Literal
 
 from parcel_intel.domain.parcel_strip import PARCEL_STRIP_METHOD
 from parcel_intel.domain.published_strip_texts import (
+    PARCEL_STRIP_EVIDENCE_TEMPLATE,
     SIGPAC_EVIDENCE_TEMPLATE,
     WIDTH_EVIDENCE_TEMPLATE,
 )
@@ -99,7 +100,7 @@ _SPECS = (
         True,
         "regenera con parcela-en-franja",
         publication_gate=TRANSFORMED_READING,
-        evidence_template=None,  # #446
+        evidence_template=PARCEL_STRIP_EVIDENCE_TEMPLATE,  # #446: sin porcentaje
         citation="catastro",
     ),
 )

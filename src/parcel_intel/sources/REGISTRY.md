@@ -789,7 +789,7 @@ Historia #35, ADR 0030. Petición real repetida el 2026-11-26 (la primera, el 20
 - **Catastro, servicios web de datos no protegidos (`Consulta_DNPPP` y demás de la OVC)** — su ficha de datos.gob.es remite como "Condiciones de uso" a `https://www.catastro.hacienda.gob.es/pdf/ovc/licdescargaES.pdf`, la "Licencia de descarga de productos catastrales" (PDF de 2011, leída el 2026-11-26). Dice lo mismo que la licencia INSPIRE: no se autoriza el uso público ni la difusión de la información original (cláusula 5), y en ningún caso se puede difundir por Internet sin transformarla (cláusula 8). Sí se permite el uso público de la información transformada, citando a la Dirección General del Catastro y la fecha de acceso (cláusula 12). Ante un incumplimiento, Catastro primero requiere que cese el uso, con un plazo de 10 a 15 días; si no se atiende, revoca la licencia y puede aplicar el régimen sancionador del art. 11 de la Ley 37/2007 (cláusulas 26 y 27).
 - **Discrepancia en los catálogos:** el registro de metadatos de IDEE para las parcelas INSPIRE (`ES_SDGC_CP`) declara "CC BY 4.0 DG Catastro", pero también "otras restricciones". La página INSPIRE de Catastro sigue enlazando la licencia v1.0 de 2016, sin mención a CC BY. Mientras Catastro no lo confirme, manda su propia licencia.
 - **Consecuencia para el repo:** las 27 fixtures crudas de `tests/fixtures/catastro/` y `tests/fixtures/caminos/catastro_*` son información original. Por las dos licencias, no pueden quedar accesibles en un repo público. Se sustituyen por fixtures sintéticas (#45) y se purgan del historial (#44, `docs/runbook-publicacion.md`).
-- **Vías pecuarias (IDEM)** — el `GetCapabilities` WMS 1.3.0 del workspace `Zonas` (`idem_zonas_wms_getcapabilities.xml`) declara `AccessConstraints` = `CC BY 4.0 Comunidad de Madrid` y `Fees` = `NONE`. La ficha de datos.gob.es (`datosgob_vias_pecuarias_madrid.json`) no trae campo de licencia. El PDF del inventario de vías pecuarias (enero de 2023) que daba la búsqueda web devuelve 404, y su copia indexada lleva el aviso "DATOS CON CARÁCTER EXCLUSIVAMENTE INFORMATIVO". El mapa tiene que repetir ese carácter informativo.
+- **Vías pecuarias (IDEM)** — el `GetCapabilities` WMS 1.3.0 del workspace `Zonas` (`idem_zonas_wms_getcapabilities.xml`) declara `AccessConstraints` = `CC BY 4.0 Comunidad de Madrid` y `Fees` = `NONE`. La ficha de datos.gob.es (`datosgob_vias_pecuarias_madrid.json`) no trae campo de licencia. El inventario de vías pecuarias (enero de 2023) ya no da 404: se verificó en local el 2026-12-05 y la fuente vigente es la hoja de mayo de 2026. Ver «Inventario de vías pecuarias de la Comunidad de Madrid (historia #585)». El PDF lleva el aviso "DATOS CON CARÁCTER EXCLUSIVAMENTE INFORMATIVO". El mapa tiene que repetir ese carácter informativo.
 
 ### Catastro — cómo aparecen los caminos en rústico — `confirmado`
 
@@ -1108,6 +1108,48 @@ Lo que sí está `confirmado`: ninguna geometría de deslinde en las fuentes con
 - **Se puede marcar un tramo como "deslindada" en el mapa?** **No, con lo verificado.** No hay orden de deslinde localizada ni geometría de deslinde descargable. La capa IDEM es informativa (su licencia es CC BY 4.0 y el mapa debe mantener el aviso de carácter informativo, ver sección del 2026-11-25 arriba).
 - **Qué falta para poder decidirlo:** (1) escanear el archivo del BOCM por fechas de la serie de clasificaciones y deslindes de la Consejería, o contar con un buscador del BOCM con permiso; (2) pedir la clasificación y deslindes a cada ayuntamiento y a la Dirección General competente (acción externa, la decide el fundador). Esto queda como **historia nueva** si el fundador lo aprueba: investigar el archivo del BOCM tiene coste de red y tiempo que esta historia no cubre.
 - **Licencia de una geometría de deslinde, si aparece:** no se puede decidir sin la fuente. Se verificará con la misma disciplina que la licencia de IDEM (documento de licencia citado, no solo el `AccessConstraints` del `GetCapabilities`).
+
+## Inventario de vías pecuarias de la Comunidad de Madrid (historia #585)
+
+Verificación documental de la fuente de clasificación, publicación y deslinde de las vías pecuarias del piloto. Sin código de producción, sin copia de los ficheros en el repo. **Lectura real hecha en local** el 2026-12-05 (Claude Code en el portátil del fundador): desde el runner de GitHub Actions, `comunidad.madrid` responde `404` de 17.205 bytes a todas las rutas (la de la historia, la buena y la portada), igual que Catastro; no es un problema de la ruta. No pasa nada a #531: no hay captcha ni bloqueo humano pendiente.
+
+### Fuentes — `confirmado` (lectura local, 2026-12-05)
+
+| Fuente | URL | Tamaño | sha256 | Estado | Licencia | Decisión propuesta |
+| --- | --- | --- | --- | --- | --- | --- |
+| PDF «Inventario de la red de vías pecuarias de la Comunidad de Madrid», actualización enero 2023 (244 páginas) | `https://www.comunidad.madrid/docs/assets/2023/01/31/inventario_vp_enero_2023.pdf` | 2.085.964 bytes | `41ed4d4e691fb98d13273b475880b722da07d171426d91c9d88ef141727b59b4` | `confirmado`. La URL `https://www.comunidad.madrid/sites/default/files/doc/medio-ambiente/inventario_vp_enero_2023.pdf` da **404 también en local**; la buena es la de `docs/assets/2023/01/31/` | Licencia: no declara. Cada página lleva «AVISO: DATOS CON CARACTER EXCLUSIVAMENTE INFORMATIVO» | Solo uso interno y cita (anchura y longitud). No se redistribuye |
+| Hoja «Datos a mayo de 2026» (hoja `TABLACOMPLETA`, «Última actualización: 20 de mayo de 2026», frecuencia anual) | `https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx` (enlazada desde `https://www.comunidad.madrid/transparencia/vias-pecuarias`) | 206.852 bytes | `94744dab14446f069dc8e246d6876acc62c84b14f4d0236d1ab55d5252ad7c94` | `confirmado` | Aviso legal del Portal de Transparencia (`https://www.comunidad.madrid/transparencia/aviso-legal`), literal: «La Comunidad de Madrid permite la reutilización de todos los contenidos y datos difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición de que no se altere el contenido de la información, no se modifique o desnaturalice el sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la actividad en la que se reutiliza la información.» | **Fuente vigente** para clasificación, publicación, deslinde y amojonamiento. No trae longitud ni anchura. La decisión de redistribución dentro del visor queda a falta de visto bueno del fundador y no se aplica aquí |
+
+- **Sustitución**: la hoja de feb. 2025 que enlazaba el Portal de Transparencia queda **sustituida** por la de mayo de 2026.
+- **Procedencia de las copias**: la caché local del fundador `data/raw/inventario_vp/` (fuera de git), cada copia con su `.procedencia.json`. Las fixtures de #604 (`tests/fixtures/inventario_vp_2023/`: hoja completa y extracto del PDF con las páginas de los municipios del piloto) son apoyo para comprobar códigos y anchuras; esta historia no las usa como dependencia.
+- **Qué trae cada fuente**: la hoja, por vía, código, nombre, orden de clasificación (aprobación, publicación y boletín), modificaciones, deslinde total o parcial y amojonamiento. El PDF, lo mismo más **longitud (m) y anchura (m)**.
+
+### Los 7 municipios del piloto — `confirmado`
+
+Códigos de vía (`COD_VP`) iguales en la hoja de 2026, en el PDF de 2023 y en la capa IDEM (#36), sin sobrantes ni faltas en ningún municipio.
+
+| INE | Municipio | Vías | Clasificación | Publicación | Deslinde |
+| --- | --- | --- | --- | --- | --- |
+| 28043 | Colmenar de Oreja | 15 | aprobada 21/04/1943 | sin publicación ni boletín en ninguna de las dos fuentes | ninguna |
+| 28013 | Aranjuez | 19 | aprobada 30/09/1935 | sin publicación ni boletín en ninguna de las dos fuentes | todas, deslinde total 05/10/1944; 2801309 con deslinde parcial (Resol. ICONA 20/04/1972) |
+| 28052 | Chinchón | 16 | OM 20/05/1974 | BOE 25/07/1974 y BOP 24/07/1974 | ninguna |
+| 28170 | Villaconejos | 2 | 13/07/1972 | BOE 19/08/1972 y BOP 08/08/1972 | ninguna |
+| 28180 | Villarejo de Salvanés | 4 | 08/10/1969 (2818003,1: OM 20/05/1974) | BOP 24/10/1969; 1974 en BOE y BOP | las 4 deslindadas entre 2010 y 2013 (encaja con las órdenes BOCM 2010, 2012 y 2013 de `curated/vias_pecuarias/28180`) |
+| 28019 | Belmonte de Tajo | **0** | no figura en la hoja, en el PDF ni en la IDEM | — | — |
+| 28157 | Valdelaguna | **0** | no figura en la hoja, en el PDF ni en la IDEM | — | — |
+
+- **Colmenar de Oreja y Aranjuez** tienen fecha de clasificación (1943 y 1935) pero **sin publicación ni boletín** en ninguna de las dos fuentes.
+- **Belmonte de Tajo y Valdelaguna** tienen **0 vías** en la hoja, en el PDF y en la IDEM.
+- **Anchuras del PDF de 2023** (dato del PDF, no fuente primaria): Colmenar de Oreja, veredas de 20,89 m y cañadas de 75,22 m; coladas, descansaderos y abrevaderos sin cifra. Aranjuez, Chinchón y Villarejo: coladas de 66,87 m y 10,86 m, una vereda de 6,69 m y otra de 33,43 m. 75,22 / 37,61 / 20,89 m coinciden con 90 / 45 / 25 varas castellanas, pero ninguna de las dos fuentes lo dice: pista para #526, no fuente.
+- **Contraste con `curated/vias_pecuarias/28180`** (deslindes de Villarejo 2010–2013): las cuatro vías deslindadas coinciden con las órdenes BOCM de 2010, 2012 y 2013 que ya constan allí.
+
+### Conclusiones para #281 y #282
+
+El inventario **confirma** las fechas de clasificación de Colmenar de Oreja (1943) y Aranjuez (1935), pero **no dice dónde se publicaron**: sigue sin localizarse la orden en BOE ni BOCM. Belmonte de Tajo y Valdelaguna no tienen vías en el inventario.
+
+### Fuera de alcance de esta entrada
+
+No se añade copia del PDF ni de la hoja al repo (la licencia del PDF no está declarada). No se convierte la anchura legal en dato de `curated/` ni en capa (#526 y #469). No se publica el estado jurídico ni la hoja en el visor. No se rellena `curated/vias_pecuarias/` de Colmenar de Oreja ni de Aranjuez.
 
 ## Red de transporte del IGN — roadlink, licencia (historia #24)
 
@@ -2638,3 +2680,43 @@ Cobertura: los siete municipios tienen capa de calles, con `CDVIAL` único por r
 - **Como indicio de vía pública**: **solo cita**, no evidencia por sí misma. Es el callejero postal de los ayuntamientos: que figure un «Camino de…» prueba que el municipio lo nombra, no su titularidad, anchura ni uso público, y el propio metadato lo declara «meramente orientativo». Un nombre rural en un vial de tipo `Calle` (p. ej. «Camino del Cementerio») es habitual. Úsese para casar nombres y como contexto («consta en el callejero oficial»), nunca como dictamen. Ningún dato de titularidad.
 - **Valor**: eje real y oficial con nombre (≈ 568 km de vías de tipo camino o similar en el ámbito) que complementa vías pecuarias, Catastro y red del IGN, y permite preguntar por caminos con nombre que no aparecen en las demás capas.
 - Fixtures (sin geometría, sin titularidad ni referencias catastrales): `callejero_cm_feed.xml`, `feed_municipio_28043.xml`, `calles_ambito_caminos.csv` (302 viales del ámbito por tipo o por nombre) y `procedencia.json` (URL, fecha de descarga, licencia y sha256). El ZIP completo queda en la caché interna `data/raw/callejero_madrid/` (fuera de git); se reproduce descargando `Callejero_CM.zip` (sha256 `f969a4fca45b280da5649c650719db4e4acf996b711ec2c1f2385d33bd1b2422` el 2026-12-05) con `User-Agent: paso-comun-verificacion/0.1` y leyendo `gdie_g_calles.dbf` y `GDIE_G_CALLES.shp`; lo cambia la actualización semestral.
+
+## Cartografía histórica del Real Sitio de Aranjuez (historia #536)
+
+Dos documentos históricos paginados, sin WMS (ADR 0110; feature #532): la imagen de trabajo de cada unidad es una página del PDF de la caché interna `data/raw/cartografia_historica_aranjuez/`, extraída en local sin recodificar (#537). Los PDF solo están en el portátil del fundador (no existen en Actions): la **fecha de descarga** y el **sha256** completo de cada uno los aporta el fundador en local y quedan marcados `pendiente-local` hasta entonces (#532 da los ocho primeros caracteres). Cobertura parcial: ninguno de los dos cubre todo un término (Loup, las fincas de la Corona; Aguirre, el núcleo del Real Sitio), así que no hay par de ausencia «vía pecuaria → documento» (ADR 0110, decisión 7).
+
+Redistribución: los **trazados derivados** (dibujados a mano sobre la página y georreferenciados) son publicables con la atribución de cada documento cuando haya una unidad aceptada; la **imagen** de la página es de **solo uso interno** (política vigente de #532: no se aloja ni se publica ninguna imagen de los planos).
+
+### Planos del Real Sitio de Aranjuez (Santiago Loup, 1810) — `plano_real_sitio`
+
+- Título: «Planos del Real Sitio de Aranjuez», «hechos por Dn. Santgo. Loup». Fecha: 1810. Signatura: **G-10-1** (Cartoteca del IGN).
+- URL de la ficha: https://www.ign.es/web/catalogo-cartoteca/resources/html/009572.html (leída en su PDF, `https://www.ign.es/web/catalogo-cartoteca/resources/pdfcards/card009572.pdf`, por el arquitecto el 2026-12-02).
+- Descripción física: 1 atlas de 22 hojas con 11 mapas en color (planos manuscritos de fincas de la Corona).
+- Escala del catálogo: «Escala indeterminada» (nota: «Escalas gráficas de 6 pulgadas por 1200 barras»). En el modelo, `scale_denominator` nulo.
+- Licencia literal: `CC-BY 4.0 ign.es` — estado **`asumido`**. Las condiciones de licencia del IGN (https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf, punto 4) fijan la fórmula «Obra derivada de <identificador del producto> <fecha> CC-BY 4.0 <atribución de productores>»; no se ha encontrado una página del IGN que diga expresamente que los fondos digitalizados de la Cartoteca entran en esa licencia (las «Normas de la Biblioteca y Cartoteca», enero 2025, no hablan de licencia). El literal de atribución por capa es el del `.procedencia.json` del fundador (#532).
+- Atribución por capa: «Obra derivada de Biblioteca del Instituto Geográfico Nacional CC-BY 4.0 ign.es». Por trazado (`derived_work_attribution`): «Obra derivada de Santiago Loup, Planos del Real Sitio de Aranjuez, Cartoteca del IGN, signatura G-10-1, página <n> 1810 CC-BY 4.0 ign.es».
+- Fichero en la caché interna: `data/raw/cartografia_historica_aranjuez/<fichero>.pdf` (nombre del fundador). Páginas: 11 (de #532; se confirma en local).
+- Fecha de descarga: `pendiente-local`
+- sha256: `pendiente-local` (empieza por `6da1336d`, #532)
+- `redistribucion`: trazados derivados `publicable`; imagen de la página `solo_uso_interno`.
+- Unidades: `loup1810-p<NN>-h<n>` (página del PDF 01..11), imagen `pagina_pdf`, umbral absoluto de georreferenciación (RMSE LOO ≤ 20 m, residuo máximo ≤ 45 m; valores iniciales no validados) y tolerancia del criterio de 45 m.
+
+### Topografía del Real Sitio de Aranjuez (Domingo de Aguirre, 1775) — `topografia_grabada`
+
+- Título: «Topografía del Real Sitio de Aranjuez». Fecha: 1775. Signatura: **Mp.VI/31** (Cartoteca, Biblioteca Regional de Madrid).
+- URL de la ficha: https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/consulta/registro.do?id=23827 (Biblioteca Digital de Madrid; leída por el arquitecto el 2026-12-02).
+- Descripción física: «1 plano en 16 h. : grab.».
+- Escala del catálogo: «ca. 1:4.100» («800 Varas Castellanas»). En el modelo, `scale_denominator` 4100 (nominal; el umbral de georreferenciación es el absoluto, no el de papel).
+- Licencia literal: `Public Domain Mark 1.0` — estado **`confirmado`**. El registro dice «Obra de dominio público» y enlaza la **Public Domain Mark 1.0** (https://creativecommons.org/publicdomain/mark/1.0/).
+- Atribución por capa: «Domingo de Aguirre, Topografía del Real Sitio de Aranjuez (1775), Biblioteca Regional de Madrid, Public Domain Mark 1.0». Por trazado: «Obra derivada de Domingo de Aguirre, Topografía del Real Sitio de Aranjuez, Biblioteca Regional de Madrid, signatura Mp.VI/31, página <n> 1775 Public Domain Mark 1.0».
+- Fichero en la caché interna: `data/raw/cartografia_historica_aranjuez/<fichero>.pdf` (nombre del fundador). Páginas: 16 (de #532; se confirma en local).
+- Fecha de descarga: `pendiente-local`
+- sha256: `pendiente-local` (empieza por `b075ba8a`, #532)
+- `redistribucion`: trazados derivados `publicable`; imagen de la página `solo_uso_interno`.
+- Nota: la toponimia de Aguirre incluye nombres de propietarios de 1775: no se reproducen. Los trazados de `topografia_grabada` no admiten `label` (la unidad entera se rechaza) y la descripción de los puntos de control no transcribe la toponimia del grabado (garantía humana en la revisión de `curated/**`).
+- Unidades: `aguirre1775-p<NN>-h<n>` (página del PDF 01..16), imagen `pagina_pdf`, umbral absoluto de georreferenciación y tolerancia del criterio de 45 m.
+
+### Canales consultados y no consultados
+
+- Leídos (por el arquitecto, 2026-12-02): la ficha del catálogo de la Cartoteca del IGN (en su PDF), las condiciones de licencia del IGN, el registro de la Biblioteca Digital de Madrid y la Public Domain Mark 1.0.
+- No leídos: los PDF del fundador (no existen en Actions). El número de páginas y el sha256 se confirman en local.

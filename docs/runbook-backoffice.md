@@ -234,3 +234,29 @@ npx wrangler@4.169.1 deploy
   huella cambia: vuelve a generar, armar y desplegar.
 - Sin coste nuevo: ficheros estáticos en el mismo Worker (unos cientos por municipio, muy por debajo
   de 20.000 ficheros). Ningún workflow ejecuta `paquete-indicios` ni despliega.
+
+## 12. El backoffice no carga durante un partido (posible bloqueo de IPs)
+
+Historia #533, ADR 0109.
+
+**Síntoma.** `ERR_CONNECTION_TIMED_OUT` en `paso-comun-revision.<subdominio>.workers.dev` mientras el
+login de Access (`<equipo>.cloudflareaccess.com`) y `pasocomun.org` responden. Observado el 2026-12-02
+con `188.114.96.5` y `188.114.97.5` (no confirmado como bloqueo).
+
+**Cómo comprobarlo**, desde la red afectada: los mismos pasos 1 a 4 del runbook de avisos
+(`docs/runbook-avisos.md` §13) con la URL del backoffice:
+
+1. `curl -sS -o /dev/null -w '%{http_code}\n' --connect-timeout 10 https://paso-comun-revision.<subdominio>.workers.dev/`
+   (sin sesión, un Worker que responde da `302` al login de Access o `403`; un bloqueo, `000`) y lo
+   mismo con `https://pasocomun.org/` (debe dar `200`).
+2. `dig +short paso-comun-revision.<subdominio>.workers.dev` y buscar esas IPs en
+   `dig +short blocked.dns.hayahora.futbol` o en `https://hayahora.futbol/` (observación del monitor,
+   no una lista oficial).
+3. Comparar con otra IP de Cloudflare que responda (p. ej. el login de Access).
+4. Probar desde otra red (datos móviles de otra operadora) o con una VPN.
+
+**Qué hacer.** Esperar, cambiar a otra red o usar una VPN. El equipo puede esperar: **no se pierde
+ninguna decisión registrada**, porque las decisiones están en R2. Una decisión cuyo envío falló no se
+registró y la página lo dice; al volver, recargar y comprobar el estado antes de repetirla. No se toca
+la configuración de Access ni se redespliega. Si el fundador anota una prueba en un partido, va como
+fila en el §10.

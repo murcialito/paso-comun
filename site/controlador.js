@@ -218,9 +218,93 @@ export function validarVias(json, config) {
 
 const conMiles = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
 
+const cadenaNoVacia = (v) => (typeof v === "string" && v.trim() !== "" ? v.trim() : null);
+const HTTPS_ESTRICTO = /^https:\/\/\S+$/;
+const urlSegura = (v) => (typeof v === "string" && HTTPS_ESTRICTO.test(v.trim()) ? v.trim() : null);
+const esObjeto = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+// Historia #524: una ruta del propio sitio (relativa, sin esquema, sin `//`, sin `..`, sin barras
+// invertidas ni espacios). Cualquier otra cosa no se pinta como enlace.
+const RUTA_PROPIA = /^(?!.*(?:\.\.|\/\/|\\))[A-Za-z0-9][A-Za-z0-9._\-/]*(?:#[A-Za-z0-9_-]+)?$/;
+export function rutaPropiaValida(ruta) {
+  return typeof ruta === "string" && RUTA_PROPIA.test(ruta);
+}
+
+// «AAAA-MM-DD» -> «DD-MM-AAAA» (como las fechas de las órdenes); cualquier otra forma, tal cual.
+function fechaLegible(valor) {
+  const f = cadenaNoVacia(valor);
+  if (f === null) return null;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(f);
+  return m ? `${m[3]}-${m[2]}-${m[1]}` : f;
+}
+
+// Historia #524: texto del tipo de vía (`divulgacion_tipo`, #522), ya aprobado en el dato. Campo
+// ausente (vias.json anterior) -> `null` (no se pinta la sección). Presente pero sin la forma
+// esperada -> «sin dato», nunca se infiere.
+function tipoDivulgado(valor, textos) {
+  if (valor === undefined) return null;
+  const texto = esObjeto(valor) ? cadenaNoVacia(valor.texto) : null;
+  if (texto === null) return { texto: textos.tipoSinDato, fuente: null };
+  let fuente = null;
+  if (esObjeto(valor.fuente)) {
+    const norma = cadenaNoVacia(valor.fuente.norma);
+    const articulo = cadenaNoVacia(valor.fuente.articulo);
+    const rotulo = [norma, articulo].filter((x) => x !== null).join(", ");
+    if (rotulo !== "") fuente = { texto: rotulo, url: urlSegura(valor.fuente.url) };
+  }
+  return { texto, fuente };
+}
+
+// Historia #524: anchura legal (`anchura_legal`, #469). El texto aprobado va tal cual; cada anchura
+// aporta solo la cita de su orden (identificador, fecha y enlace al boletín).
+function anchuraDivulgada(valor, textos) {
+  const texto = esObjeto(valor) ? cadenaNoVacia(valor.texto) : null;
+  if (texto === null) return { texto: textos.anchura, ordenes: [] };
+  const ordenes = [];
+  for (const a of Array.isArray(valor.anchuras) ? valor.anchuras : []) {
+    const o = esObjeto(a) ? a.orden : null;
+    if (!esObjeto(o)) continue;
+    const identificador = cadenaNoVacia(o.identificador);
+    if (identificador === null) continue;
+    ordenes.push({
+      texto: [cadenaNoVacia(o.boletin), identificador].filter((x) => x !== null).join(" "),
+      fecha: fechaLegible(o.fecha),
+      url: urlSegura(o.url),
+    });
+  }
+  return { texto, ordenes };
+}
+
+// Historia #524: estado jurídico (`estado_juridico`, #523). Cada estado con su texto aprobado y sus
+// actos citados. Campo ausente -> `null`; presente sin ningún estado válido -> «sin datos».
+function estadoDivulgado(valor, textos) {
+  if (valor === undefined) return null;
+  const estados = [];
+  for (const e of Array.isArray(valor) ? valor : []) {
+    const texto = esObjeto(e) ? cadenaNoVacia(e.texto) : null;
+    if (texto === null) continue;
+    const actos = [];
+    for (const a of Array.isArray(e.actos) ? e.actos : []) {
+      if (!esObjeto(a)) continue;
+      const cita = cadenaNoVacia(a.cita);
+      const tipo = cadenaNoVacia(a.tipo);
+      if (cita === null && tipo === null) continue;
+      actos.push({
+        tipo: tipo === null ? null : (textos.tiposActo[tipo] ?? tipo.replaceAll("_", " ")),
+        fecha: fechaLegible(a.fecha),
+        cita,
+        url: urlSegura(a.url),
+      });
+    }
+    estados.push({ texto, actos });
+  }
+  return estados.length > 0 ? estados : [{ texto: textos.estadoSinDatos, actos: [] }];
+}
+
 // Ficha de una vía pecuaria entera (historia #405). Pura: los textos salen de config.js y solo el
 // aviso sale del dato. Los municipios salen de `via.municipios` (sin astillas), en el orden del
 // índice. Sin municipios (solo astillas) o sin forma esperada: `null` y se cae a la ficha del trazado.
+// Historia #524: tipo, anchura legal y estado jurídico salen YA redactados del dato; aquí solo se copian.
 export function fichaVia(via, municipios, aviso, config) {
   if (via === null || typeof via !== "object" || !Array.isArray(via.municipios)) return null;
   const textos = config.fichaVia.textos;
@@ -232,6 +316,7 @@ export function fichaVia(via, municipios, aviso, config) {
   const parte = Number(via.parte_en_ambito);
   const continua =
     Number.isFinite(parte) && parte >= 0 && parte < config.fichaVia.umbralContinuacion;
+  const anchura = anchuraDivulgada(via.anchura_legal, textos);
   return {
     id: String(via.id),
     nombre,
@@ -239,7 +324,19 @@ export function fichaVia(via, municipios, aviso, config) {
     recorre: textos.municipios.replace("{lista}", nombres.join(", ")),
     longitud:
       Number.isFinite(largo) && largo >= 0 ? conNumero(textos.longitud, conMiles(largo)) : null,
-    anchura: textos.anchura,
+    tipoVia: tipoDivulgado(via.divulgacion_tipo, textos),
+    anchura: anchura.texto,
+    ordenes: anchura.ordenes,
+    estadoJuridico: estadoDivulgado(via.estado_juridico, textos),
+    titulos: {
+      tipo: textos.tituloTipo,
+      estado: textos.tituloEstado,
+      ordenes: textos.tituloOrdenes,
+      fuente: textos.fuenteTipo,
+    },
+    historia: rutaPropiaValida(config.paginaHistoria)
+      ? { href: config.paginaHistoria, texto: textos.historia }
+      : null,
     competencia: textos.competencia,
     continuacion: continua ? conNumero(textos.continuacion, Math.floor(parte * 100)) : null,
     aviso,
@@ -540,7 +637,6 @@ export function opcionesDeEstilo(capa) {
   };
 }
 
-const cadenaNoVacia = (valor) => typeof valor === "string" && valor.trim() !== "";
 
 // Resumen de la medición de la capa de tramos a verificar (historia #171, ADR 0048). Valida la
 // forma y devuelve las frases y la marca tal cual vienen: no calcula ni reformula cifras.
@@ -647,7 +743,9 @@ export function crearControlador({
   }
 
   // El kit es un extra: si falta, no es válido o tarda, el visor sigue y solo se avisa en consola.
+  // Si no está publicado (`config.kit.publicado`), ni se pide: así no hay 404 (historia #602).
   async function cargarKit() {
+    if (!config.kit.publicado) return;
     try {
       estado.kit = validarIndiceKit(await cargarJson(config.kit.indice), config);
     } catch (error) {

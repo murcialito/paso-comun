@@ -141,6 +141,7 @@ enciende en la copia local y ese cambio **nunca se sube** (CA10 de #369 lo harí
 #369 sin esta prueba, porque con el interruptor apagado no cambia nada público. Queda en
 [#440](https://github.com/murcialito/paso-comun/issues/440): ninguna PR enciende `AVISOS_ABIERTOS`
 hasta que esa issue esté cerrada con las cuatro filas de la tabla de abajo en verde.
+Tampoco se enciende hasta que esté cerrada [#541](https://github.com/murcialito/paso-comun/issues/541) (formulario resistente a un receptor inalcanzable, ADR 0109).
 
 1. Servir el sitio desde la raíz del repo: `cd site && python3 -m http.server 8000`, y abrir
    `http://localhost:8000/` (con `localhost`: el Worker de pruebas solo admite ese origen).
@@ -174,6 +175,30 @@ uv run pytest tests/acceptance/test_historia_369.py -k ca13
 | Firefox de escritorio | pendiente | pendiente | pendiente |
 | Safari de iOS | pendiente | pendiente | pendiente |
 | Chrome de Android | pendiente | pendiente | pendiente |
+
+**Borrador en el dispositivo (historia #541, ADR 0109 y 0111).** En la misma sesión y en los cuatro
+navegadores (CA9 de #541):
+
+1. Con el formulario abierto, cortar la red (modo avión o, en escritorio, «Offline» en las herramientas
+   de desarrollo) o parar el Worker de pruebas. Debe salir arriba «Ahora mismo no hay conexión con el
+   servicio que recibe los avisos…» y, al enviar, «Ahora no se puede enviar el aviso…» con el botón
+   «Guardar en este dispositivo».
+2. Preparar una foto, elegir lo demás, pulsar «Guardar en este dispositivo», **cerrar la pestaña**,
+   volver a abrir `http://localhost:8000/` con la red de vuelta, pulsar «Avisos guardados sin enviar (1)»
+   en la cabecera y «Enviar». Debe salir el código y desaparecer el control. Comprobar en las
+   herramientas de desarrollo (Application → IndexedDB → `paso-comun-borradores`) que el registro
+   guardado no llevaba el correo y que tras el envío ya no está.
+3. Borrador caducado: guardar uno, cerrar, adelantar la fecha del sistema 8 días y volver a abrir el
+   visor. Debe salir «Se han borrado 1 avisos guardados…» y no quedar nada en la base. Devolver la fecha.
+4. Safari de iOS: anotar además si el borrador sigue tras unos días sin abrir el sitio. Su borrado de
+   almacenamiento tras 7 días sin visita **no está verificado**; coincide con la caducidad del borrador.
+
+| Navegador | Versión | Fecha | Guardar, cerrar, volver y enviar | Borrador caducado |
+|---|---|---|---|---|
+| Chrome de escritorio | pendiente | pendiente | pendiente | pendiente |
+| Firefox de escritorio | pendiente | pendiente | pendiente | pendiente |
+| Safari de iOS | pendiente | pendiente | pendiente | pendiente |
+| Chrome de Android | pendiente | pendiente | pendiente | pendiente |
 
 ## 9. Medida de CPU en caliente (historia #383)
 
@@ -291,6 +316,37 @@ Plazos (ADR 0058): foto sin moderar, 3 meses; foto rechazada, 7 días tras la de
 días tras la decisión y como máximo 120 desde la recepción; punto marcado, al decidir. Las reglas de
 ciclo de vida de R2 (sección 2) son la red de seguridad. Los objetos de un código sin `aviso.json` ni
 decisión (salvo el contacto) no se evalúan: caducan por esas reglas.
+
+## 13. El receptor no responde durante un partido (posible bloqueo de IPs)
+
+Historia #533, ADR 0109. Observado el 2026-12-02 en el backoffice, que está en la misma red de
+Cloudflare (`workers.dev`); que fuera un bloqueo **no está confirmado**.
+
+**Síntoma.** El envío tarda y acaba en «no hay conexión con el servicio» (o `ERR_CONNECTION_TIMED_OUT`
+/ `curl` con `000`) en `paso-comun-avisos.<subdominio>.workers.dev`, normalmente durante un partido,
+mientras otras webs (`pasocomun.org`) responden.
+
+**Cómo comprobarlo**, desde la red afectada:
+
+1. ```bash
+   curl -sS -o /dev/null -w '%{http_code}\n' --connect-timeout 10 https://paso-comun-avisos.<subdominio>.workers.dev/avisos
+   curl -sS -o /dev/null -w '%{http_code}\n' --connect-timeout 10 https://pasocomun.org/
+   ```
+   Un bloqueo da `000` por tiempo agotado; un Worker que responde da un código HTTP (p. ej. `405`).
+   `pasocomun.org` debe dar `200`.
+2. Las IPs del Worker: `dig +short paso-comun-avisos.<subdominio>.workers.dev`, y si están en la lista
+   del monitor: `dig +short blocked.dns.hayahora.futbol` y buscarlas, o abrir `https://hayahora.futbol/`
+   (lista por operadora). Es una observación del monitor, no una lista oficial.
+3. Comparar con otra IP de Cloudflare que responda (p. ej. `curl -sI https://challenges.cloudflare.com/`).
+4. Probar desde otra red (datos móviles de otra operadora) o con una VPN: si ahí responde, el fallo
+   es de la red, no del Worker.
+
+**Qué hacer.** Esperar a que termine (suele durar lo que la retransmisión), cambiar a otra red o usar
+una VPN. **No** se toca el Worker, ni `workers_dev`, ni se redespliega: no lo arreglaría. Los avisos que
+la gente guarde en su dispositivo (#541) se enviarán cuando ella pulse «Enviar». Si se quiere, anotar
+fecha, hora, operadora y resultado en el registro de abajo (opcional).
+
+No se opina sobre la legalidad de los bloqueos.
 
 ## Registro de pruebas manuales
 
