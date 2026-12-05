@@ -71,7 +71,7 @@ class _NoBoundary:
 
 def _report(*shapes: MultiLineGeometry, redacted: bool = False) -> MunicipalDiscrepancyReport:
     records = tuple(base_record(rid, shape) for rid, shape in zip((ID1, ID2), shapes, strict=False))
-    return MunicipalDiscrepancyReport(INE, "discrepancia_trazados@1", (), records, redacted)
+    return MunicipalDiscrepancyReport(INE, "discrepancia_trazados@2", (), records, redacted)
 
 
 def _use_case(
@@ -186,11 +186,11 @@ def test_solo_indicios_publicables_y_en_orden() -> None:
     private = base_record("3333333333333333", line((10.0, 50.0), (20.0, 50.0)), kind="catastro_vt")
     public = base_record(ID1, line((10.0, 10.0), (20.0, 10.0)))
     report_in = MunicipalDiscrepancyReport(
-        INE, "discrepancia_trazados@1", (), (private, public), False
+        INE, "discrepancia_trazados@2", (), (private, public), False
     )
     use_case, _sink = _use_case(report_in, _Constructions())
     report = use_case.execute(INE)
     assert report is not None
     assert [(s.record_id, s.piece_index) for s in report.stretches] == [(ID1, 0)]
     assert report.indicio_count == 1
-    assert report.discrepancy_criterion_id == "discrepancia_trazados@1"
+    assert report.discrepancy_criterion_id == "discrepancia_trazados@2"
