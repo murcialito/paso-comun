@@ -1,0 +1,10 @@
+{
+  "formato": "validaciones_divulgacion@1",
+  "paginas": {
+    "como-leer-el-mapa": {
+      "fecha": "2026-12-05",
+      "comentario": "https://github.com/murcialito/paso-comun/issues/529#issuecomment-7441430493",
+      "sha256": "038ee05ac8aa1cd7e9a81b44dd076ac4a310a44c8adf5de7ab9b6aa620bd8e40"
+    }
+  }
+}
