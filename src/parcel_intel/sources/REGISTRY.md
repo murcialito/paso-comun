@@ -2668,3 +2668,9 @@ Cobertura: los siete municipios tienen capa de calles, con `CDVIAL` único por r
 - **Como indicio de vía pública**: **solo cita**, no evidencia por sí misma. Es el callejero postal de los ayuntamientos: que figure un «Camino de…» prueba que el municipio lo nombra, no su titularidad, anchura ni uso público, y el propio metadato lo declara «meramente orientativo». Un nombre rural en un vial de tipo `Calle` (p. ej. «Camino del Cementerio») es habitual. Úsese para casar nombres y como contexto («consta en el callejero oficial»), nunca como dictamen. Ningún dato de titularidad.
 - **Valor**: eje real y oficial con nombre (≈ 568 km de vías de tipo camino o similar en el ámbito) que complementa vías pecuarias, Catastro y red del IGN, y permite preguntar por caminos con nombre que no aparecen en las demás capas.
 - Fixtures (sin geometría, sin titularidad ni referencias catastrales): `callejero_cm_feed.xml`, `feed_municipio_28043.xml`, `calles_ambito_caminos.csv` (302 viales del ámbito por tipo o por nombre) y `procedencia.json` (URL, fecha de descarga, licencia y sha256). El ZIP completo queda en la caché interna `data/raw/callejero_madrid/` (fuera de git); se reproduce descargando `Callejero_CM.zip` (sha256 `f969a4fca45b280da5649c650719db4e4acf996b711ec2c1f2385d33bd1b2422` el 2026-12-05) con `User-Agent: paso-comun-verificacion/0.1` y leyendo `gdie_g_calles.dbf` y `GDIE_G_CALLES.shp`; lo cambia la actualización semestral.
+
+## Pasada local del piloto (#512)
+
+Procedimiento en `docs/runbook-piloto-candidatos.md`. El fundador anota aquí, por municipio y solo con recuentos (sin referencias catastrales, números de parcela, `trail_id`, `candidate_id` ni nombres de personas), la plantilla del §6 del runbook.
+
+- Sin pasadas anotadas todavía (`pendiente-local`).

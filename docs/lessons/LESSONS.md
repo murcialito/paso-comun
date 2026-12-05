@@ -1920,3 +1920,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: refinador (al escribir una verificación de fuente, pedir la URL comprobada en local, no solo la de la búsqueda web) | implementación (distinguir «la ruta no existe» de «el dominio no atiende a este cliente»).
 - **Lección**: al leer una hoja `.xlsx` de un inventario sin dependencias, contar las filas por INE y contrastar los conteos con la cifra que anuncia la entrada (15, 19, 16…); una cifra que no cuadra indica una ruta de código equivocada o un municipio mal casado, no un dato.
   - **Aplica a**: implementación (verificación de fuentes con conteos declarados).
+
+## [2026-12-05] Historia #512 — Runbook del piloto
+
+- **Lección**: cuando un runbook lleva una tabla que duplica una constante del código (códigos de Catastro, municipios), añade un test que la compare celda a celda con la constante y que pase cada orden documentada por el analizador de argumentos del CLI (`_build_parser().parse_args`); así el runbook no se desfasa en silencio.
+  - **Causa**: los runbooks anteriores se verificaban solo a mano y se desincronizaban de las tablas del dominio.
+  - **Aplica a**: implementación (runbooks) | review.
