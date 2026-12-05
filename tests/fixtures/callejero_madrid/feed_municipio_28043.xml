@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:georss="http://www.georss.org/georss" xmlns:gml="http://www.opengis.net/gml" xml:lang="es">
+    <!-- Titulo del feed -->
+    <title>DIRECCIONES, CALLEJERO Y PASEILLOS DE COLMENAR DE OREJA (28043)</title>
+    <!-- Vinculo auto-referente a este feed -->
+    <!-- Las rutas no son definitivas pueden cambiar una vez que se ponga en producción el servicio -->
+    <link href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/AppCallePaseillo_28043.xml" rel="self" type="application/atom+xml" hreflang="es" title="Este documento"/>
+    <!-- En el caso de que este feed existiese en otros idiomas se informaría así, prestar atención a como cambian los valores de hreflang -->  
+    <!-- <link href="https://idem.madrid.org/recursos_cat_geo/Catalogo/atom/dataset_feeds/nombrefichero.en.xml" rel="alternate" type="application/atom+xml" hreflang="en" title="Una versión del documento en inglés"/> -->
+    <!-- Vínculo al feed del servicio -->
+    <link href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/AppCallePaseillo_28043.xml" rel="up" type="application/atom+xml" hreflang="es" title="Fuente del servicio de descarga"/>  
+    <!-- Como identificador del feed daremos la url del mismo, si por alguna razón la localización de este fichero cambiara el id debería dejarse igual -->
+    <id>https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/dataset_feeds/callejero/AppCallePaseillo_28043.xml</id>
+    <!-- Derechos de propiedad, restricciones de uso, etc -->
+    <rights>CC BY 4.0 Comunidad de Madrid</rights>
+    <!-- Última actualización de la fuente -->
+    <updated>2026-01-28T15:00:00Z</updated>
+    <!-- Tipos de objetos espaciales del registro de INSPIRE contenido en el conjunto de datos -->
+    <link rel="describedby" href="http://inspire.ec.europa.eu/featureconcept/Address" type="text/html" title="Direcciones"/>
+    <!-- Información de contacto como mínimo dar nombre de autor y dirección de correo electrónico -->
+    <author> 
+        <name>AREA DE ESTADISTICAS DEMOGRAFICAS</name>
+        <uri> https://gestiona.comunidad.madrid/nomecalles_web/#/inicio</uri>
+        <email>callejeros@madrid.org</email>
+    </author>
+    <!-- Una entrada por cada sistema de referencia y formato -->
+    <entry>
+        <!-- CRS --> 
+        <category term="https://www.opengis.net/def/crs/EPSG/0/25830" label=" EPSG:25830 (ETRS89 UTM huso 30)"/> 
+        <title>DIRECCIONES, CALLEJERO Y PASEILLOS DE COLMENAR DE OREJA (28043)|application/x-shapefile| ETRS89 UTM huso 30</title> 
+        <updated>2026-01-28T15:00:00Z</updated>
+        <!-- Como identificador daremos la url del feed seguida del código EPSG del sistema de referencia y el formato -->
+        <id>https://idem.madrid.org/atom/dataset_feeds/callejero/AppCallePaseillo_28043_25830</id>
+        <!-- Indicar la localización del fichero -->
+        <content>DIRECCIONES, CALLEJERO Y PASEILLOS DE COLMENAR DE OREJA (28043)</content>
+        <link rel="section" href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/recursos/Direcciones/Por_Municipios/zip/AppCallePaseillo_Colmenar_de_Oreja.zip" type="application/x-shapefile" hreflang="es" title="DIRECCIONES, CALLEJERO Y PASEILLOS DE COLMENAR DE OREJA (28043) FORMATO SHAPEFILE SHP" bbox="27 -19 44 5"/> 
+        <summary type="html">
+            <![CDATA[
+                <div> 
+                    <div>Archivo ZIP que contiene la DIRECCIONES, CALLEJERO Y PASEILLOS DE COLMENAR DE OREJA (28043).Los datos se ofrecen en formato shp de ESRI dentro de un fichero comprimido Zip</div>
+                    <div><a href="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/recursos/Direcciones/Por_Municipios/zip/AppCallePaseillo_Colmenar_de_Oreja.zip"> Descargar </a></div>
+                    <div><img width="230px" vspace="10" border="1" src="https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/img/AppCallePaseillo.png" alt="bta2017" title="bta2017"></div>
+                </div>
+            ]]> 
+        </summary>
+        <georss:polygon>-3.5940496530562434 40.03417645784774 -3.5940496530562434 40.1361111353255 -3.3437852878144554 40.1361111353255 -3.3437852878144554 40.03417645784774 -3.5940496530562434 40.03417645784774</georss:polygon>
+    </entry>
+</feed>
