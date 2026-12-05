@@ -2695,7 +2695,7 @@ Redistribución: los **trazados derivados** (dibujados a mano sobre la página y
 - URL de la ficha: https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/consulta/registro.do?id=23827 (Biblioteca Digital de Madrid; leída por el arquitecto el 2026-12-02).
 - Descripción física: «1 plano en 16 h. : grab.».
 - Escala del catálogo: «ca. 1:4.100» («800 Varas Castellanas»). En el modelo, `scale_denominator` 4100 (nominal; el umbral de georreferenciación es el absoluto, no el de papel).
-- Licencia literal: «Obra de dominio público», enlazada a la **Public Domain Mark 1.0** (https://creativecommons.org/publicdomain/mark/1.0/); en el modelo, `Public Domain Mark 1.0` — estado **`confirmado`**.
+- Licencia literal: `Public Domain Mark 1.0` — estado **`confirmado`**. El registro dice «Obra de dominio público» y enlaza la **Public Domain Mark 1.0** (https://creativecommons.org/publicdomain/mark/1.0/).
 - Atribución por capa: «Domingo de Aguirre, Topografía del Real Sitio de Aranjuez (1775), Biblioteca Regional de Madrid, Public Domain Mark 1.0». Por trazado: «Obra derivada de Domingo de Aguirre, Topografía del Real Sitio de Aranjuez, Biblioteca Regional de Madrid, signatura Mp.VI/31, página <n> 1775 Public Domain Mark 1.0».
 - Fichero en la caché interna: `data/raw/cartografia_historica_aranjuez/<fichero>.pdf` (nombre del fundador). Páginas: 16 (de #532; se confirma en local).
 - Fecha de descarga: `pendiente-local`

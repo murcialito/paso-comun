@@ -156,6 +156,15 @@ class ForbiddenTrailLabelError(InvalidDigitizationError):
     """Trazados con rótulo en un tipo que no lo admite; el mensaje nombra los `trail_id` y la
     regla, nunca el rótulo."""
 
+    def __init__(self, kind: HistoricDocumentKind, trail_ids: Sequence[str]) -> None:
+        super().__init__(
+            f"rótulo no admitido en {kind} (nombres de personas de 1775): "
+            + ", ".join(trail_ids)
+            + "; no se carga nada"
+        )
+        self.kind = kind
+        self.trail_ids = tuple(trail_ids)
+
 
 def check_trail_labels(kind: HistoricDocumentKind, trails: Sequence[DigitizedTrail]) -> None:
     """En un tipo de `LABEL_FORBIDDEN_KINDS`, todo trazado debe tener `label` nulo; si no, se
@@ -164,11 +173,7 @@ def check_trail_labels(kind: HistoricDocumentKind, trails: Sequence[DigitizedTra
         return
     labelled = [t.trail_id for t in trails if t.label is not None]
     if labelled:
-        raise ForbiddenTrailLabelError(
-            f"rótulo no admitido en {kind} (nombres de personas de 1775): "
-            + ", ".join(labelled)
-            + "; no se carga nada"
-        )
+        raise ForbiddenTrailLabelError(kind, labelled)
 
 
 def check_approvals_current(trails: Sequence[DigitizedTrail], control_points_sha256: str) -> None:

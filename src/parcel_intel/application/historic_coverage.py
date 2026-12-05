@@ -162,7 +162,11 @@ class CuratedHistoricCoverageSource:
             raise HistoricCoverageError(unit_id, "entrada no válida: puntos_control") from exc
         except ForbiddenTrailLabelError as exc:
             # Nombra los trail_id y la regla, nunca el rótulo (ADR 0110, decisión 10).
-            raise HistoricCoverageError(unit_id, f"entrada no válida: trazados: {exc}") from exc
+            raise HistoricCoverageError(
+                unit_id,
+                f"entrada no válida: trazados: rótulo no admitido en {exc.kind}: "
+                + ", ".join(exc.trail_ids),
+            ) from exc
         except InvalidDigitizationError as exc:
             raise HistoricCoverageError(unit_id, "entrada no válida: trazados") from exc
         except ValueError as exc:
