@@ -1693,6 +1693,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un Worker que falla cerrado y no registra nada necesita un diagnóstico local que repita su verificación sin enviar el token: `infra/revision-worker/herramientas/diagnostico-token.mjs`. El AUD y el nombre del equipo se sacan de la redirección de Access (`location`, parámetro `kid`), sin copiarlos a mano.
   - **Aplica a**: implementación | fundador.
 
+## [2026-12-02] Historia #428 — Comandos `avisos` de moderación local
+
+- **Lección**: `photo_with_noise_around(size, (), seed)` sin zonas devuelve siempre el mismo degradado, sin ruido: dos «fotos distintas» con semillas distintas tienen los mismos bytes y un test de «otro sha256» pasa en falso. Para fotos sintéticas que deben diferir, `tests/application/moderation_support.synthetic_photo` pega un parche de ruido que cambia con la semilla.
+  - **Aplica a**: implementación (tests con fotos sintéticas).
+- **Lección**: una operación de dos pasos con «crear solo si no existe» (subir las copias y luego escribir la decisión) se prueba con un doble que **escribe la decisión ajena justo antes del `create`** y lanza `NoticeObjectExists`; un doble que solo falla no comprueba que la perdedora retire lo que subió. Un fallo inyectado en `delete` comprueba que repetir el comando completa lo pendiente y no sube otra vez.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: un comando que escribe una propuesta pública sin fotos (rechazo) no debe exigir la URL pública base; el caso de uso usa una base de relleno que nunca llega a ningún campo. Y las salidas de los casos de uso son valores (`ModerationResult`) que imprime solo `cli/`, así un test captura todo lo «impreso» y busca el correo y el punto sintéticos.
 ## [2026-12-02] Historia #519 — Clientes de imágenes del IGN piden `Accept-Encoding: identity`
 
 - **Lección**: `requests` envía `Accept-Encoding: gzip, deflate` por defecto, y el WMS `pnoa-historico` del IGN da **500** a un `GetMap` (`PNOA2009`, Aranjuez) con esa cabecera y **200** sin ella (o con `identity`). Un 500 así tumba un lote «todo o nada» sin que el error diga nada de la cabecera. Todo cliente de imágenes (JPEG o PNG, ya comprimidos) pide `identity`; los clientes de texto (WFS, JSON) no se tocan. Si un cliente de imágenes nuevo se escribe sin esa cabecera, es un fallo latente.
@@ -1770,6 +1777,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: en la IDEM, `NM_LONG` es el perímetro del polígono; la anchura media de una franja es `2·NM_AREA/NM_LONG`. El `ratio` de #243 es invariante a la escala (la anchura se cancela), así que el error solo movía los umbrales de 3 m y 50 m y los valores de `anchura_*_m`.
   - **Aplica a**: implementación | refinador (cualquier uso de `NM_LONG` como longitud).
 - **Lección**: al cambiar qué umbrales o valores produce un método, se versiona (`@2`) y el lector rechaza el anterior pidiendo regenerar; las fixtures se ajustan (perímetro 2000 m para una franja de 1000 × 10) en vez de los tests.
+  - **Aplica a**: implementación.
+
+## [2026-12-05] Historia #568 — Competencia por fuente y catálogo de destinatarios
+
+- **Lección**: la sección «Ediciones intermedias del MTN50» de `REGISTRY.md` (#493) es la última, y `test_historia_491a` lee desde su título hasta el final del fichero y exige que cada fila de tabla de su CA5 diga «descartar» o «georreferenciar». Una sección nueva con una tabla añadida al final rompe ese test. Se inserta antes de esa sección (o se cierra la sección con un `###` propio).
+  - **Aplica a**: implementación (entradas nuevas en `REGISTRY.md`).
+- **Lección**: las webs municipales en `sedelectronica.es` entran en un bucle de redirecciones para `curl` y `WebFetch`, y algunos dominios municipales sirven un certificado de otro host. La ficha municipal de la Comunidad de Madrid (`comunidad.madrid/node/<n>` o el PDF de «Plazas de municipios madrileños», con el enlace «Web del Ayuntamiento» en sus anotaciones, que se leen con `pypdf`) es una fuente oficial legible. Se cita esa ficha y se anota qué canal no se pudo leer.
+  - **Aplica a**: implementación | refinador (catálogos de destinatarios o de entidades).
+- **Lección**: un test que veta `@` en un fichero de formato `algo@1` da falso positivo con la propia marca de formato. Se quita la marca antes de buscar, o se busca con la forma de un correo.
   - **Aplica a**: implementación.
 
 ## [2026-12-03] Historia #517 — Rescate del trabajo cuando caduca el token de la App
