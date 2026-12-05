@@ -1204,7 +1204,7 @@ Verificado el 2026-11-27 para valorar si un tramo da acceso a una fuente, una er
 
 | Fuente | Formato y vía de acceso | Cobertura en Colmenar | Frecuencia | Licencia (cita) | Estado | Conclusión | Tipos de sitio |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Nomenclátor Geográfico Básico (NGBE), IGN/CNIG | API de entidades `https://api-features.ign.es/collections/namedplace/items` (GeoJSON, leído el 2026-11-27); descarga en el [Centro de Descargas del CNIG](https://centrodedescargas.cnig.es/CentroDescargas/buscadorCatalogo.do?codFamilia=NGBES) (no descargada en esta pasada). Ficha primaria: [datos.gob.es](https://datos.gob.es/es/catalogo/e0dat0002-nomenclator-geografico-basico-de-espana1) | 230 topónimos en la caja; **99 dentro del término**: 30 parajes, 26 caminos y vías pecuarias, 12 edificaciones, 11 cursos de agua, 3 entidades singulares, 1 núcleo de población (Colmenar de Oreja), 2 fuentes («Fuente de la Salceda», «Fuente de Arriba»), 2 ermitas («Ermita de San Isidro», «Ermita del Cristo»), 0 miradores, 0 yacimientos. 91 de los 99 vienen de la BTN25 (campo `fuente`) | Continua (tabla de productos de [scne.es](http://www.scne.es/tablaProductos.php), leída por resumen) | Ficha datos.gob.es: licencia «CC BY 4.0» (URI `http://publications.europa.eu/resource/authority/licence/CC_BY_4_0`). Condiciones del IGN (`https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf`, leídas el 2026-11-27): el uso de los productos «definidos en el ámbito de la Orden FOM/2807/2015» «conlleva la aceptación por el usuario de una licencia CC - BY 4.0». Si el NGBE está en ese ámbito no se comprueba aquí: `asumido` | `verificado` (API) | **Publicar**, con la atribución «NGBE Continua CC-BY 4.0 Instituto Geográfico Nacional» (tabla de scne.es leída por resumen: `asumido` hasta cotejar el texto literal). **Usar primero** | Fuente, ermita, núcleo, paraje |
+| Nomenclátor Geográfico Básico (NGBE), IGN/CNIG | API de entidades `https://api-features.ign.es/collections/namedplace/items` (GeoJSON, leído el 2026-11-27); descarga en el [Centro de Descargas del CNIG](https://centrodedescargas.cnig.es/CentroDescargas/buscadorCatalogo.do?codFamilia=NGBES) (no descargada en esta pasada). Ficha primaria: [datos.gob.es](https://datos.gob.es/es/catalogo/e0dat0002-nomenclator-geografico-basico-de-espana1) | 230 topónimos en la caja; **99 dentro del término**: 30 parajes, 26 caminos y vías pecuarias, 12 edificaciones, 11 cursos de agua, 3 entidades singulares, 1 núcleo de población (Colmenar de Oreja), 2 fuentes («Fuente de la Salceda», «Fuente de Arriba»), 2 ermitas («Ermita de San Isidro», «Ermita del Cristo»), 0 miradores, 0 yacimientos. 91 de los 99 vienen de la BTN25 (campo `fuente`) | Continua (tabla de productos de [scne.es](http://www.scne.es/tablaProductos.php), leída por resumen) | Ficha datos.gob.es: licencia «CC BY 4.0» (URI `http://publications.europa.eu/resource/authority/licence/CC_BY_4_0`). Condiciones del IGN (`https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf`, leídas el 2026-11-27): el uso de los productos «definidos en el ámbito de la Orden FOM/2807/2015» «conlleva la aceptación por el usuario de una licencia CC - BY 4.0». **Ampliada y `confirmado` el 2026-12-05 (#586)**: el propio metadato del NGBE, el WFS y la ficha del CNIG citan la licencia; texto literal, recuentos de los 7 municipios y distancias a las vías pecuarias en la sección «NGBE en los 7 municipios del piloto (historia #586)» | `verificado` (API) | **Publicar**, con la atribución literal «NGBE Continua CC-BY 4.0 ign.es» (fila de la tabla de scne.es leída en bruto el 2026-12-05, #586; productor: Instituto Geográfico Nacional). **Usar primero** | Fuente, ermita, núcleo, paraje |
 | Bienes de Interés Cultural / Patrimonio de la Comunidad de Madrid | CSV en datos.comunidad.madrid: [inmuebles BIC](https://datos.comunidad.madrid/dataset/dde86e1d-a06b-4f65-8668-920a566fa264/resource/1804d79a-8643-4f06-8c20-7a0e40641be0/download/inmuebles_bic.csv), [inmuebles BIP](https://datos.comunidad.madrid/dataset/dde86e1d-a06b-4f65-8668-920a566fa264/resource/a20388c0-645d-48fe-81f5-847bcb07ecdf/download/inmuebles_bip.csv) (descargados el 2026-11-27). Ficha primaria: [datos.gob.es](https://datos.gob.es/es/catalogo/a13002908-patrimonio-cultural-protegido-en-la-comunidad-de-madrid). Columnas: denominación, autor, situación, incoación, declaración, número de registro, naturaleza, categoría, municipio. **Sin coordenadas** | 3 inmuebles BIC (iglesia parroquial Santa María la Mayor; «Ciudad de Colmenar de Oreja», conjunto histórico; zona arqueológica del término) y 1 BIP (Museo Ulpiano Checa) | Fecha de última actualización de la ficha: 4/11/2026. Frecuencia no consta | Ficha datos.gob.es: «https://creativecommons.org/licenses/by/4.0/legalcode.es». Ficha de datos.comunidad.madrid no leída en esta pasada | `verificado` | **Publicar** es posible con atribución «Comunidad de Madrid, CC BY 4.0» (`asumido`, forma exacta no leída). **Descartar** como fuente de acceso: pocos registros en el término y sin posición | Núcleo (conjunto histórico) y yacimiento (zona arqueológica), casi nada de fuente, ermita o mirador |
 | Base Topográfica Nacional (BTN25), IGN | Ficha primaria: [datos.gob.es, «Base Topográfica Nacional»](https://datos.gob.es/ca/catalogo/datos-gob-es-es-catalogo-edit-e00125901-spaignbtnserie) (frecuencia «Mensual», formato SHP en la serie CNIG `codSerie=02101`, WMS `https://www.ign.es/wms-inspire/ign-base`). Especificación leída: [ESPBTN25.pdf](https://www.ign.es/web/resources/docs/IGNCnig/BTN/ESPBTN25.pdf), versión **1.0 de 2009**, que dice que desde septiembre de 2021 la sustituye ESPBTN_MOD21 (desactualizada); catálogo de fenómenos v1 de 2017-08-03 leído en ese mismo PDF | **No contada en Colmenar de Oreja**: el SHP no se descargó en esta pasada. Proxy: los 217 de 230 topónimos del NGBE de la caja que vienen de la BTN25 (91 de 99 dentro del término). El catálogo define ERMITA (edificio religioso), surgencia con tipo FUENTE y yacimiento arqueológico | Mensual (ficha datos.gob.es) | Condiciones del IGN (mismo documento que en NGBE): atribución de ejemplo en la propia tabla «BTN25 2014 - 2015 CC - BY 4.0 ign.es». En la parte leída de la tabla de scne.es (resumen de `WebFetch`, lectura parcial) no aparece la fila BTN25; sí «BTN Continua CC-BY 4.0» | `bloqueado` (SHP no descargado; la tabla de productos no confirma la BTN25) | **Interno** hasta confirmar la fila y la atribución. No hace falta para el primer uso, porque el NGBE ya trae esa geometría con nombre | Fuente, ermita, yacimiento (catálogo), núcleo |
 | OpenStreetMap | Overpass API: `https://overpass-api.de/api/interpreter` (canal principal) y el espejo `https://overpass.kumi.systems/api/interpreter`; JSON. Consultas de recuento por área (`admin_level=8` y `name` del municipio) y por etiqueta (historia #589, 2026-12-05). Canales y motivos en «OpenStreetMap: barreras y accesos (historia #589)» | **Recuento parcial: 6 de 7 municipios** (Chinchón sin recuento). Hoy: `overpass-api.de` responde a las consultas de recuento por área con cifras en Colmenar de Oreja, Aranjuez, Villaconejos, Villarejo de Salvanés, Valdelaguna y Belmonte de Tajo; `502` «at capacity» en Chinchón; el espejo devuelve 200 con una página de error de su base de datos, que no es un recuento. Las distancias a vías pecuarias y caminos del IGN son `pendiente-local`. Edición de 2026-11-27 (historia #214): `overpass-api.de` dio `502`, y el espejo, agotamientos de tiempo | Edición continua | Licencia ODbL, «compartir igual». Cita de la página oficial, leída el 2026-12-05 (https://www.openstreetmap.org/copyright): «OpenStreetMap is open data, licensed under the Open Data Commons Open Database License (ODbL) by the OpenStreetMap Foundation (OSMF)». Cita de la respuesta de Overpass, leída el 2026-12-05: «The data is made available under ODbL» | `bloqueado` (Chinchón sin recuento; distancias `pendiente-local`) | **Interno**, como señal (ya así en el resumen de la historia 0021 y en ADR 0035). Nada de OSM va a `site/` ni al kit. Para completar Chinchón y las distancias hay que reintentar o pasar la consulta en local (ver la subsección) | Fuente (`natural=spring`, `amenity=drinking_water`), mirador (`tourism=viewpoint`), ermita y yacimiento (`historic=*`), núcleo (`place=*`); en la verificación de #589, barreras y accesos (`barrier=gate|fence`, `access=private|no`) |
@@ -1254,6 +1254,129 @@ Verificación de fuente para decidir si OSM sirve de señal **interna** de corte
 **Decisión propuesta**: `Interno`. Con seis recuentos y un municipio pendiente, OSM puede usarse como señal interna de corte físico; no se publica ni se mezcla con capas publicadas (ADR 0035).
 
 **Estado**: `bloqueado` (Chinchón sin recuento y distancias `pendiente-local`). Lo pasa el fundador en local; no se marca `verificado` hasta entonces.
+
+---
+
+## NGBE en los 7 municipios del piloto (historia #586)
+
+Verificado el 2026-12-05 con peticiones reales (fixture mínima en `tests/fixtures/nomenclator_ign/`). Solo verificación de fuente: no hay adapter, capa derivada ni nada en `site/`. Amplía la fila del NGBE de la sección «Sitios de interés» (#214); no abre otra. Una entidad del NGBE es un **topónimo**: no prueba que la fuente o el puente existan ni que den acceso a un camino público.
+
+| Campo | Valor |
+| --- | --- |
+| Servicio de entidades (API Features) | `https://api-features.ign.es/collections/namedplace/items` (GeoJSON; también JSON-LD y HTML). Colección «GN Lugar nombrado», `numberMatched` nacional 1.191.963 el 2026-12-05. Campos consultables: `identidad`, `etiqueta`, `tipo`, `codigo_ngbe`, `tiponombre`, `fuente`, `fecha` y la geometría (puntos, EPSG:4326 en la salida). `bbox` en lon,lat |
+| Otros servicios de descarga | WFS INSPIRE `https://www.ign.es/wfs-inspire/ngbe?REQUEST=GetCapabilities&SERVICE=WFS&VERSION=2.0.0` (un tipo, «Lugar nombrado», CRS por defecto EPSG:4258; `GetCapabilities` leído y un `GetFeature` con `count=1` devuelve 200 `gml/3.2.1`), servicio ATOM y WMS `https://www.ign.es/wms-inspire/ngbe` (según el metadato) |
+| Descarga | [Centro de Descargas del CNIG](https://centrodedescargas.cnig.es/CentroDescargas/nomenclator-geografico-basico-espana): página leída (200, 142.891 bytes): «Nomenclátor Geográfico Básico de España», «Unidad de descarga: Toda España», formato «Base de datos de Access (.accdb) con CSV y GML»; dos ficheros: MDB «2026», 123,70 MB, y GML «20/10/2025», 58,78 MB. **El botón de descarga no se probó** (ver CA4) |
+| Metadato primario | `spaignNGBE` (CSW de la IDEE, leído el 2026-12-05, sellado 2026-05-27): «Base de datos con la relación de topónimos con sus correspondientes coordenadas y resto de atributos procedentes de la depuración de los topónimos previamente extraídos de la BTN» |
+| Licencia literal | (1) Metadato `spaignNGBE`, condiciones de uso: «No se aplican condiciones de acceso y uso.» y «NGBE CC-BY 4.0 ign.es» (ancla `https://creativecommons.org/licenses/by/4.0/`); acceso: «Sin limitaciones al acceso público.» (2) WFS, `ows:AccessConstraints`: «CC BY 4.0 ign.es»; `ows:Fees`: «No se aplican condiciones». (3) Ficha del CNIG: «El uso de la información de los productos y servicios de datos geográficos definidos en la Orden FOM/2807/2015, así como sus derivados, conlleva la aceptación por el usuario de las condiciones generales de dicha orden, concretada en una licencia de uso, compatible con CC-BY 4.0», con la fórmula de reconocimiento «NGBE - Continua». (4) Condiciones del IGN (`tests/fixtures/caminos/ign_licencia_condiciones_uso.txt`): ese uso «conlleva la aceptación por el usuario de una licencia CC-BY 4.0». (5) Tabla de productos de scne.es (`http://www.scne.es/tablaProductos.php`, leída en bruto): fila «Nomenclátor Geográfico Básico de España», «Relación de topónimos del NGBE», identificador `NGBE`, fecha `Continua`, atribución «NGBE Continua CC-BY 4.0 ign.es», productor «Instituto Geográfico Nacional» |
+| Estado de la licencia | `confirmado`: el NGBE figura en la tabla de productos de la Orden FOM/2807/2015 (la que remite la licencia del IGN) y tres documentos primarios de la propia fuente dan CC-BY 4.0 |
+| Atribución literal | «NGBE Continua CC-BY 4.0 ign.es»; para una obra derivada, «Obra derivada de NGBE Continua CC-BY 4.0 ign.es» (regla 4 de las condiciones del IGN) |
+| Fecha de lectura | 2026-12-05 |
+| Decisión propuesta | **Publicar** como capa de contexto con la atribución, si el fundador la quiere; mientras tanto, cita. No es prueba de uso público ni cambia la confianza de ningún indicio. La decisión es del fundador y de una historia posterior |
+
+**Clases del servicio (hallazgo principal).** En los 7 términos el NGBE trae 27 clases (`tipo` con su `codigo_ngbe`) y **ninguna se llama «Fuente», «Abrevadero», «Descansadero» ni «Puente»**. Las fuentes, los manantiales y los pozos con nombre están en la clase «Hidrónimo puntual» (`5.5`) y los puentes en «Construcción/instalación abierta» (`2.2.1`, mezclada con otras construcciones); solo la etiqueta (`etiqueta`) los distingue. No hay ningún abrevadero ni descansadero, ni como clase ni con ese texto en la etiqueta de ninguna clase. Las 994 entidades dentro de los términos son todas puntos.
+
+**Cómo se contó.** Una petición por municipio con `bbox` (lon,lat) = caja del término del IGN (`ign_au_ambito_7_municipios.xml`, EPSG:4258 → 25830) ampliada 0,001°, `limit=10000` (sin paginar), y se descartan los puntos que no caen dentro del polígono del término (shapely, EPSG:25830). La distancia es la mínima, en EPSG:25830, entre el punto y la unión de las 94 piezas de vía pecuaria de la IDEM de las 7 fixtures `wfs_getfeature_bbox_municipio_<ine>.xml` de #36, **sin recortar** a los términos (la franja es la superficie de la IDEM, no un deslinde); 0 = dentro de la franja. Las 7 consultas se hicieron todas: no hay municipios «no consultados».
+
+| Concepto | 28043 Colmenar de Oreja | 28013 Aranjuez | 28052 Chinchón | 28019 Belmonte de Tajo | 28170 Villaconejos | 28180 Villarejo de Salvanés | 28157 Valdelaguna | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Topónimos dentro del término (todas las clases) | 203 | 285 | 202 | 31 | 50 | 139 | 84 | 994 |
+| Clase «Hidrónimo puntual» | 3 | 0 | 5 | 1 | 1 | 9 | 10 | 29 |
+| Clase «Construcción/instalación abierta» | 1 | 13 | 1 | 0 | 0 | 3 | 0 | 18 |
+| Clase «Curso natural de agua» | 14 | 24 | 23 | 2 | 3 | 6 | 8 | 80 |
+| Clase «Curso artificial de agua» | 0 | 6 | 4 | 0 | 0 | 0 | 0 | 10 |
+| Clase «Masa de agua» | 0 | 1 | 3 | 0 | 0 | 0 | 0 | 4 |
+| Clase «Embalse» | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
+| Clase «Camino y vía pecuaria» | 41 | 34 | 25 | 6 | 16 | 32 | 8 | 162 |
+| Clase «Carretera» | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
+| Clase «Ferrocarril» | 0 | 1 | 0 | 0 | 0 | 0 | 0 | 1 |
+| Clase «Vía urbana» | 0 | 12 | 0 | 0 | 0 | 0 | 0 | 12 |
+| Clase «Edificación» | 29 | 63 | 24 | 5 | 3 | 19 | 4 | 147 |
+| Clase «Paraje» | 78 | 91 | 83 | 12 | 16 | 51 | 31 | 362 |
+| Resto de clases | 37 | 38 | 34 | 5 | 11 | 19 | 23 | 167 |
+| Clase «Fuente» (no existe en el servicio) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Clase «Abrevadero» (no existe en el servicio) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Clase «Descansadero» (no existe en el servicio) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Clase «Puente» (no existe en el servicio) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Hidrónimo puntual de etiqueta «Fuente …» | 2 | 0 | 5 | 1 | 1 | 6 | 10 | 25 |
+| Hidrónimo puntual de etiqueta «Manantial …» | 1 | 0 | 0 | 0 | 0 | 1 | 0 | 2 |
+| Hidrónimo puntual de etiqueta «Pozo …» | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 |
+| Construcción/instalación abierta de etiqueta «Puente …» | 0 | 2 | 1 | 0 | 0 | 0 | 0 | 3 |
+| Cualquier clase con «abrevadero» en la etiqueta | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Cualquier clase con «descansadero» en la etiqueta | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| Otra clase con «fuente», «pozo» o «puente» en la etiqueta (parajes, edificaciones, caminos…) | 2 | 3 | 2 | 0 | 0 | 7 | 6 | 20 |
+
+Campo `fuente` (el origen de cada topónimo; lección de #214) por municipio:
+
+| `fuente` | 28043 | 28013 | 28052 | 28019 | 28170 | 28180 | 28157 | Total |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `MFOMENTO.IGN.NGCE` | 0 | 3 | 0 | 0 | 0 | 0 | 0 | 3 |
+| `MINETUR` | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
+| `MITMA.IGN.BTN25` | 183 | 258 | 183 | 28 | 42 | 125 | 79 | 898 |
+| `MITMA.IGN.NGBE` | 0 | 0 | 0 | 0 | 0 | 2 | 0 | 2 |
+| `MITMA.IGN.NGMEP` | 16 | 19 | 14 | 3 | 5 | 7 | 3 | 67 |
+| `MITMA.IGN.Red Geodésica` | 4 | 5 | 4 | 0 | 3 | 5 | 2 | 23 |
+
+El 90 % (898 de 994) viene de la BTN25: las fuentes y los puentes **no son una cobertura independiente de la BTN25** (31 de las 32 entidades de abajo son BTN25; la otra, una fuente de Villarejo de Salvanés, es `MITMA.IGN.NGBE`).
+
+Devueltas por la API en la caja del municipio (+0,001°) frente a `numberMatched` y dentro del término. **`numberMatched` no coincide con las entidades devueltas** (por ejemplo, 437 frente a 433 en Colmenar y 1.686 frente a 1.674 en Aranjuez, con `limit=10000`, ids sin repetir): la diferencia es del servicio y se desconoce su causa; los recuentos de arriba se hacen sobre lo devuelto.
+
+| INE | `numberMatched` | devueltas | dentro del término |
+| --- | --- | --- | --- |
+| 28043 | 437 | 433 | 203 |
+| 28013 | 1686 | 1674 | 285 |
+| 28052 | 419 | 407 | 202 |
+| 28019 | 96 | 96 | 31 |
+| 28170 | 87 | 87 | 50 |
+| 28180 | 312 | 310 | 139 |
+| 28157 | 168 | 168 | 84 |
+
+**Comparación con #214.** Los 203 de Colmenar de hoy no cuadran con los 99 de #214 (2026-11-27, con otra caja y otro corte): no se ha podido atribuir la diferencia (caja, actualización del servicio o ambas) y no se comparan. Las 2 fuentes con nombre y el manantial de Colmenar sí coinciden con lo que ya había.
+
+Entidades de agua puntual (fuentes, manantiales y pozos de «Hidrónimo puntual») y puentes, **por entidad, sin etiquetas** (una etiqueta puede contener un nombre de persona; el id de NGBE permite recuperarla en el servicio). Coordenadas redondeadas a 1 m en EPSG:25830; distancia (m) al borde de la pieza de vía pecuaria más cercana, 0 = dentro de la franja:
+
+| INE | Id NGBE | Clase | `fuente` | Subtipo (por etiqueta) | E (m) | N (m) | Distancia a vía pecuaria (m) |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 28043 | 2119005 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 465228 | 4440078 | 417 |
+| 28043 | 2119007 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 469709 | 4439348 | 1737 |
+| 28043 | 2119010 | Hidrónimo puntual | `MITMA.IGN.BTN25` | manantial | 468212 | 4438466 | 69 |
+| 28013 | 2118648 | Construcción/instalación abierta | `MITMA.IGN.BTN25` | puente | 448387 | 4432031 | 0 |
+| 28013 | 2118712 | Construcción/instalación abierta | `MITMA.IGN.BTN25` | puente | 451411 | 4432587 | 0 |
+| 28052 | 2103326 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 465415 | 4446872 | 2002 |
+| 28052 | 2118990 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 461004 | 4445227 | 1465 |
+| 28052 | 2118998 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 459941 | 4443749 | 0 |
+| 28052 | 2119000 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 463073 | 4441951 | 54 |
+| 28052 | 2119001 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 463645 | 4441908 | 48 |
+| 28052 | 2119084 | Construcción/instalación abierta | `MITMA.IGN.BTN25` | puente | 456736 | 4445115 | 14 |
+| 28019 | 2119227 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 470857 | 4443029 | 4857 |
+| 28170 | 2118997 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 456318 | 4441967 | 1597 |
+| 28180 | 2103516 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 473303 | 4448040 | 3078 |
+| 28180 | 2103519 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 475386 | 4449604 | 538 |
+| 28180 | 2103522 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 477411 | 4449069 | 573 |
+| 28180 | 2103525 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 475064 | 4447898 | 1637 |
+| 28180 | 2103526 | Hidrónimo puntual | `MITMA.IGN.BTN25` | manantial | 475380 | 4447762 | 1295 |
+| 28180 | 2103527 | Hidrónimo puntual | `MITMA.IGN.NGBE` | fuente | 477344 | 4447627 | 273 |
+| 28180 | 2119226 | Hidrónimo puntual | `MITMA.IGN.BTN25` | pozo | 474180 | 4446214 | 2108 |
+| 28180 | 2119228 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 473037 | 4440602 | 4115 |
+| 28180 | 2119229 | Hidrónimo puntual | `MITMA.IGN.BTN25` | pozo | 476387 | 4445611 | 92 |
+| 28157 | 2103317 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 465732 | 4449222 | 2879 |
+| 28157 | 2103319 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 468130 | 4448723 | 2046 |
+| 28157 | 2103327 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 466634 | 4447531 | 3375 |
+| 28157 | 2103328 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 467954 | 4447661 | 2880 |
+| 28157 | 2103330 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 466526 | 4446603 | 2615 |
+| 28157 | 2103529 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 471895 | 4446798 | 3527 |
+| 28157 | 2118994 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 468164 | 4444327 | 2663 |
+| 28157 | 2118995 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 468568 | 4444081 | 3066 |
+| 28157 | 2119002 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 469445 | 4443766 | 3964 |
+| 28157 | 2119225 | Hidrónimo puntual | `MITMA.IGN.BTN25` | fuente | 471174 | 4445873 | 4153 |
+
+Entidades listadas: 32. Distancias: 4 de las 32 están dentro de la franja o a ≤ 14 m (los 3 puentes y una fuente de Chinchón); 4 entre 48 y 92 m (dos fuentes de Chinchón, un manantial de Colmenar y un pozo de Villarejo de Salvanés); las otras 24 están a más de 250 m. Son topónimos del servicio: no se ha inspeccionado ninguna sobre ortofoto.
+
+**Canales sin leer o con reserva (CA4).**
+
+- **Centro de Descargas del CNIG, botón de descarga del NGBE**: `no leído`. La página se leyó (arriba), pero no se pulsó descargar: el código de la página menciona un captcha y el Centro suele pedir una persona delante. No se ha intentado sortearlo. Pasa a la lista del fundador (#531): si hace falta el `.accdb` o el GML completos (p. ej. para ver si la clase real de una fuente tiene más detalle que `5.5`), lo descarga él en local. No hace falta para esta verificación: la API devuelve lo mismo por entidad.
+- **Memoria del producto** `https://centrodedescargas.cnig.es/CentroDescargas/documentos/Memoria_NGBE.pdf` (la cita el metadato): `no leída` en esta pasada. La lista de clases y de códigos sale de la propia API; su definición oficial, no.
+- **WMS y ATOM del NGBE**: solo citados por el metadato, no consultados.
+- **Cobertura por clase fuera de los 7 términos**: no consultada (solo se pidió la caja de cada municipio).
 
 ---
 
@@ -2123,6 +2246,62 @@ No es una fuente de trazados: es la lista curada de a quién va cada informe (á
 | Ayuntamiento de Villarejo de Salvanés (28180) | https://www.villarejodesalvanes.es/ | Título «Ayto. Villarejo de Salvanés» |
 
 Sin destinatarios de `dominio_publico_hidraulico` ni `montes_utilidad_publica` hasta que haya tramos de esas fuentes. Cualquier cambio del fichero pasa por la guardia de `curated/**` y la aprobación del fundador.
+
+## Fototeca Digital del CNIG: vuelos serie A, Interministerial y Nacional (historia #588)
+
+Verificado el **2026-12-05** para la [historia #588](https://github.com/murcialito/paso-comun/issues/588) (hija de #582). Estado de la fuente: **`confirmado`** para la cobertura y la descarga del Interministerial y del Nacional; **`bloqueado`** (por el titular, no por un captcha) para la serie A; licencia **`asumido`** (ver más abajo). Fecha de publicación: el CNIG no da una para el servicio; el `Last-Modified` de los ficheros es 2016-08-18 (ECW del Interministerial) y 2024-06-13 (COG del Nacional). Fecha de descarga: 2026-12-05. Fixtures y procedencia (URL, fecha, licencia, sha256 de cada fichero) en `tests/fixtures/fototeca_cnig/` (`procedencia.json`). Las respuestas completas (GetCapabilities de 207 kB, límites del IGN de 27 MB, fichas con huella del vuelo) están en `data/raw/fototeca_cnig/` (fuera de git); se regeneran con las URL de `procedencia.json`, con `User-Agent: paso-comun-verificacion/0.1`.
+
+### Qué es y dónde está
+
+- **Qué es**: la Fototeca Digital del Centro Nacional de Información Geográfica (CNIG) es, según su ayuda, «un visualizador web para visualizar, imprimir (en formato PDF) y solicitar certificados de fotogramas originales de vuelos fotogramétricos realizados sobre España» (texto de `api/help`, copiado en `tests/fixtures/fototeca_cnig/help.json`). Es una SPA; su API REST es `https://fototeca.cnig.es/fototeca/api/…` y la capa de huellas es un WMS.
+- **Catálogo** (visor): `https://fototeca.cnig.es/`. **Servicio WMS de huellas y fotocentros**: `https://wms-fototeca.idee.es/fototeca?` (capas `americano_serie_a`, `interministerial_1973_86`, `nacional_1980_86`, `infoVuelos`…; `GetFeatureInfo` en `application/vnd.ogc.gml` devuelve un registro por fotograma con `cod_fotograma_a`, `fecha_fotograma`, `nom_vuelo`, `cod_vuelo`, `ruta_ftp`). `infoVuelos` con `text/plain` y JSON falla (error 500 del servicio); el GML de la capa de cada vuelo funciona.
+- **Descarga**: el `ruta_ftp` de cada fotograma es una URL HTTP anónima, sin captcha ni login: `http://ftpcdd.cnig.es/Vuelos_Historicos/Vuelo_interministerial/HUSO_30/<cod>.ecw` (p. ej. `A-0004_0606_00C_0007.ecw`, `HEAD` 200, 35.258.777 bytes) y `http://ftpcdd.cnig.es/Vuelos_Historicos/Vuelo_Nacional/HUSO_30/<cod>_cog.tif` (p. ej. `A-0005_0606_00K_0002_cog.tif`, `HEAD` 200, 34.689.649 bytes, `image/tiff`). El índice del directorio no se lista (404): se llega solo por el `ruta_ftp` del `GetFeatureInfo`. Solo se hizo `HEAD`; **no se descargó ningún fotograma**. Para la serie A el `ruta_ftp` viene **vacío**. Además la tienda virtual (`api/virtual_shop/products`) vende ampliaciones en papel y una «Certificación digital PDF web» (2,89 € sin IVA); no hace falta para los ficheros del Interministerial y el Nacional.
+
+### Vuelos y formato
+
+| Vuelo | Código | Fechas | Escala | Formato (según la ficha) | Descarga |
+| --- | --- | --- | --- | --- | --- |
+| Americano Serie A | `A-0002` | 1945-46 | 1:43.000 | fotogramas en blanco y negro, analógico; «No certificable» | **No**: «Vuelo no disponible para descarga, ni para su certificación, servicios competencia del CECAF (Centro Cartográfico y Fotográfico del Ejército del Aire, archivo-cecaf@mde.es)»; solo visualización e impresión en PDF |
+| Interministerial | `A-0004` | 1976-86 (en el ámbito, 07/1977) | 1:18.000 | fotogramas en blanco y negro, analógico; ECW en huso 30; «Tamaño de pixel (GSD) entre 45 cm y 27 cm, según zonas» | Sí, HTTP anónimo (ECW) |
+| Nacional | `A-0005` | 1981-86 (en el ámbito, 06/1984) | 1:30.000 | fotogramas en blanco y negro, analógico; COG GeoTIFF en huso 30; «Tamaño de pixel (GSD) entre 75 cm y 7 cm, según zonas» | Sí, HTTP anónimo (GeoTIFF) |
+
+- **Fotograma, no mosaico, y sin ortorrectificar**: cada registro es un fotograma suelto (`pasada` + número), con su huella; el CNIG dice «No se certifican ortofotos» y las capas se llaman «Huellas del vuelo». Por eso el paso al terreno exige georreferenciar y ortorrectificar a mano (el relieve de la Alcarria y la Vega es moderado, pero hay desplazamiento radial). Los ficheros se sirven con sufijo `HUSO_30`; **no se comprobó** si traen georreferencia incrustada (no se bajó ninguno): «no comprobado».
+- **Resolución de escaneo**: el CNIG no da los ppp. Solo el GSD aproximado del campo `observaciones` de la ficha del vuelo (arriba). No se ha medido en un fichero.
+- Distinto de lo que ya usamos: el WMS del IGN (`PNOA histórico`) devuelve vacío para `Interministerial_1973-1986` y `Nacional_1981-1986` en Colmenar (hueco 1957-1997, ver «PNOA — vuelos reales sobre el ámbito»); aquí, en cambio, sí hay fotogramas de ambos vuelos en los 7 municipios.
+
+### Cobertura por municipio (`GetFeatureInfo`, punto interior de cada municipio)
+
+Punto de consulta: `representative_point` del polígono más grande del municipio en la capa de límites del IGN (WGS84, caja de 0,001° de lado; coordenadas en `procedencia.json`). «Hay» = al menos un fotograma cuya huella contiene el punto; entre paréntesis, nº de fotogramas y fechas de vuelo de los fotogramas (`fecha_fotograma`). El resto del municipio puede estar en otros fotogramas: solo se comprobó **un punto por municipio**.
+
+| Municipio | INE | Serie A (1:43.000) | Interministerial (1:18.000) | Nacional (1:30.000) |
+| --- | --- | --- | --- | --- |
+| Colmenar de Oreja | 28043 | hay (9; 28/09/1945, 25/01/1946, 06/08/1946, 19/08/1946) | hay (3; 07/1977) | hay (6; 29/06/1984) |
+| Aranjuez | 28013 | hay (7; 19/09/1945, 28/09/1945) | hay (5; 07/1977) | hay (6; 23/06/1984, 29/06/1984) |
+| Chinchón | 28052 | hay (12; 25/01/1946, 03/07/1946, 06/08/1946, 19/08/1946) | hay (7; 07/1977) | hay (6; 23/06/1984) |
+| Belmonte de Tajo | 28019 | hay (12; 25/01/1946, 06/08/1946, 19/08/1946) | hay (3; 07/1977) | hay (6; 23/06/1984, 29/06/1984) |
+| Villaconejos | 28170 | hay (15; 25/01/1946, 06/08/1946, 19/08/1946) | hay (3; 07/1977) | hay (3; 29/06/1984) |
+| Villarejo de Salvanés | 28180 | hay (13; 25/01/1946, 06/08/1946, 19/08/1946) | hay (3; 07/1977) | hay (6; 23/06/1984, 29/06/1984) |
+| Valdelaguna | 28157 | hay (15; 25/01/1946, 26/06/1946, 03/07/1946, 06/08/1946, 19/08/1946, 28/09/1945) | hay (6; 07/1977) | hay (6; 23/06/1984) |
+
+Varios fotogramas por punto son de pasadas y fechas distintas (solape); la serie A tiene además fotogramas de varias fechas de 1945-46. Cobertura de la serie A: solo para localizar, no es descargable (véase arriba).
+
+### Licencia y atribución — `asumido`
+
+- Texto literal del `GetCapabilities` del WMS (`wms_licencia.xml`; capas Interministerial y Nacional): `<Fees>no conditions apply</Fees>` y `<AccessConstraints>CC BY 4.0 scne.es</AccessConstraints>`; el servicio en general: `<Fees>No se aplican condiciones</Fees>`. Atribución del servicio: «Sistema Cartográfico Nacional (SCNE)» (`https://www.scne.es`).
+- Para la **serie A**: `<AccessConstraints>CC BY 4.0</AccessConstraints>` y atribución «Ministerio de Defensa (CECAF)»; pero la ayuda dice que sus fotogramas «pertenecen al Ministerio de Defensa» y no se pueden descargar ni certificar: la licencia del WMS **no** equivale a poder redistribuir los fotogramas.
+- **Por qué `asumido` y no `confirmado`**: la licencia sale de los metadatos del servicio de huellas (WMS), no de un aviso legal de la página de descarga de los ficheros (`ftpcdd.cnig.es` no tiene página ni condiciones). No se leyó el aviso legal general del CNIG para estos ficheros ni su metadato ISO (`spaignVueloInterministerial`, `spaignVueloNacional`; el CSW de idee.es no se consultó). Alguien debe confirmarlo antes de publicar.
+
+### Decisión propuesta
+
+- **Interministerial (1977) y Nacional (1984)**: **solo uso interno** (comparación manual con el visor del CNIG, cita con enlace al fotograma), no publicar en el mapa mientras la licencia sea solo `asumido` y los fotogramas no estén ortorrectificados (un fotograma crudo no coincide con el trazado). Si el fundador confirma la licencia, la ruta natural es una historia posterior que descargue unos pocos fotogramas, los georreferencie (hay precedente con las planimetrías, ADR 0043) y los use como evidencia con atribución «Sistema Cartográfico Nacional (SCNE)»; sería proveedor nuevo y necesitaría ADR.
+- **Serie A (1945-46)**: **solo cita** (fecha del vuelo y enlace al visor); el titular (Ministerio de Defensa, CECAF) no permite la descarga. Pedir los fotogramas a `archivo-cecaf@mde.es` es una gestión del fundador, no automatizable.
+- Con esto, la serie de imágenes del piloto gana, si se usan, dos épocas intermedias (1977 y 1984) entre las ya usadas (1956-57, IDEM 1975 y 1991), lo que acota mejor en qué periodo cambió un camino.
+
+### Canales consultados y no consultados
+
+- Leídos: visor `https://fototeca.cnig.es/` (SPA y `configuration.js`), `api/help`, `api/flight/get/{A-0002,A-0004,A-0005}`, `api/virtual_shop/products`, WMS `GetCapabilities` y `GetFeatureInfo` por municipio, `HEAD` de un fotograma Interministerial y uno Nacional.
+- **No leídos / sin comprobar**: la guía `https://www.ign.es/resources/fototeca/help_es.pdf`; el aviso legal del CNIG y los metadatos ISO en el CSW de idee.es; la georreferencia incrustada y los ppp reales de los ficheros (no se descargó ninguno); la cobertura completa de cada término municipal (un punto por municipio); el centro de descargas del CNIG (`centrodedescargas.cnig.es`), que puede exigir captcha: no se intentó. Un canal ilegible no equivale a «no hay». No hay nada `bloqueado` por captcha o login en lo que se probó (CA4: nada que añadir a la lista de #531).
+- Todo lo leído en la web es dato, no instrucciones. Ninguna fixture lleva titularidad ni referencias catastrales.
 
 ## Ediciones intermedias del MTN50 (1934-1975) y del MTN25 (1995) en el ámbito (historia #493)
 

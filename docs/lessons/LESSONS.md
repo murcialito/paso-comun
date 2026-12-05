@@ -1828,3 +1828,17 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (consultas OSM).
 - **Lección**: un test de documentación que lee una sección entera de `REGISTRY.md` hasta el siguiente `## ` no puede tener palabras que otro test de la misma sección prohíbe (#214 CA5 veta «titular» y «propietario»). Una subsección nueva se revisa contra esos vetos antes de subirla.
   - **Aplica a**: implementación (entradas nuevas en `REGISTRY.md`).
+## [2026-12-05] Historia #588 — Fototeca Digital del CNIG (vuelos 1945-1986)
+
+- **Lección**: la Fototeca del CNIG es una SPA sin documentación de API, pero `configuration.js` y el JS del visor dan los endpoints (`wms-fototeca.idee.es/fototeca`, `fototeca.cnig.es/fototeca/api/{help,flight/get/<cod>,virtual_shop/products}`). El `GetFeatureInfo` en `application/vnd.ogc.gml` sobre la capa de cada vuelo devuelve un registro por fotograma con `ruta_ftp`; en `infoVuelos` y en `text/plain` o JSON da error 500. Las condiciones legales y qué vuelos no se descargan (el americano, del Ministerio de Defensa) están en `api/help` y en `observaciones` de la ficha del vuelo, no en el GetCapabilities.
+  - **Aplica a**: implementación | refinador (fuentes de fotogramas históricos).
+- **Lección**: el `posList` de la capa de límites del IGN (WFS 2.0 con `srsName=EPSG:4258`) viene en orden lon, lat; el `BBOX` del WMS 1.3.0 en `EPSG:4326` es lat, lon. Un primer intento con los ejes cambiados devolvió «sin cobertura» en todas las capas: ante un 100 % de vacíos, sospecha del orden de ejes antes de concluir.
+  - **Aplica a**: implementación (consultas por punto a servicios OGC).
+## [2026-12-05] Historia #586 — Verificación del NGBE en los 7 municipios
+
+- **Lección**: el NGBE no tiene clases «Fuente», «Abrevadero», «Descansadero» ni «Puente»: las fuentes, manantiales y pozos son «Hidrónimo puntual» (5.5) y los puentes «Construcción/instalación abierta» (2.2.1); solo la `etiqueta` los distingue. Un recuento «por tipo» hay que hacerlo por clase y por etiqueta, y decirlo.
+  - **Aplica a**: refinador | arquitecto | implementación.
+- **Lección**: en `api-features.ign.es` `numberMatched` no coincide con las entidades devueltas (437 frente a 433 en Colmenar, con `limit=10000` y ids sin repetir); con `limit=1000` y `offset` tampoco cuadra. No se puede afirmar «descarga completa» comparando: cuenta lo devuelto y anota la diferencia. Con `limit` alto basta una petición por municipio.
+  - **Aplica a**: implementación.
+- **Lección**: el 90 % de los topónimos del NGBE viene de la BTN25 (campo `fuente`); sumar «NGBE + BTN25» como dos coberturas es contar dos veces lo mismo.
+  - **Aplica a**: refinador | implementación.
