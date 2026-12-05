@@ -1823,6 +1823,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: cuando la rama ya existe en `origin` y tiene PR, el rescate se parametriza por rama (`--rama`) y solo empuja; los fallos se comentan en la PR (la issue no es el sitio). Un merge de `main` que toca `.github/workflows/` no se puede rescatar con `github.token` (sin permiso `workflows`): se avisa en la PR.
   - **Aplica a**: implementación de la tubería.
+## [2026-12-05] Historia #563 — Paquetes de evidencia de los indicios publicados
+
+- **Lección**: una huella por **lista blanca de campos sustantivos** (geometría, km, tipo, confianza, fuentes, valores, estado, vuelo) en vez de «la feature entera» evita caducar las aprobaciones por un retoque de texto o por claves nuevas de historias posteriores; el test debe cubrir los dos lados (qué no cambia y qué sí) y fijar un valor de referencia para la fixture.
+  - **Aplica a**: arquitecto | implementación (cualquier huella de revisión).
+- **Lección**: al ampliar un port ya usado por tests antiguos (`assemble`, `MunicipalDeployment`), añade parámetros con valor por defecto (`indicio_codes=()`, `kind="candidatos"`) en vez de cambiar la firma: las aserciones de #436 siguen valiendo sin tocarlas.
+  - **Aplica a**: implementación.
+- **Lección**: la barrera de lista blanca de un documento con bloques libres de otra capa (la `procedencia` de una vía pecuaria) necesita un tipo «objeto de escalares» que además pase `forbidden_property_keys` sobre sus claves; sin él, o se deja pasar cualquier clave o se rechaza lo ya publicado.
+  - **Aplica a**: implementación.
 ## [2026-12-05] Historia #510 — Resumen en lenguaje llano de la ficha
 
 - **Lección**: un módulo JS puro (sin `crypto`) puede llevar una marca de validación por huella: exporta el texto canónico (`textoCanonicoResumen()`, claves ordenadas) y la huella aprobada, y el test de Node la recalcula con `node:crypto`; el mensaje del fallo da la huella actual para copiarla tras el visto bueno. Solo entra en la huella el texto fijo, no los valores que vienen de los datos.
