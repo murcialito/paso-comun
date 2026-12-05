@@ -1,0 +1,103 @@
+{
+  "formato": "destinatarios@1",
+  "destinatarios": [
+    {
+      "id": "cm-area-vias-pecuarias",
+      "tipo": "entidad",
+      "nombre": "Comunidad de Madrid",
+      "organo": "Dirección General de Agricultura, Ganadería y Alimentación",
+      "unidad": "Área de Vías Pecuarias",
+      "competencias": ["vias_pecuarias"],
+      "municipios": ["28013", "28019", "28043", "28052", "28157", "28170", "28180"],
+      "procedencia": {
+        "url": "https://www.comunidad.madrid/agricultura-ganaderia-medio-rural/gestion-usos-vias-pecuarias",
+        "consultado": "2026-12-05",
+        "licencia": "sin licencia declarada en la página (dato institucional público)"
+      }
+    },
+    {
+      "id": "ayto-28013",
+      "tipo": "ayuntamiento",
+      "nombre": "Ayuntamiento de Aranjuez",
+      "competencias": ["caminos_municipales"],
+      "municipios": ["28013"],
+      "procedencia": {
+        "url": "https://www.aranjuez.es/",
+        "consultado": "2026-12-05",
+        "licencia": "sin licencia declarada en la página (dato institucional público)"
+      }
+    },
+    {
+      "id": "ayto-28019",
+      "tipo": "ayuntamiento",
+      "nombre": "Ayuntamiento de Belmonte de Tajo",
+      "competencias": ["caminos_municipales"],
+      "municipios": ["28019"],
+      "procedencia": {
+        "url": "https://www.comunidad.madrid/docs/assets/2023/10/20/belmonte.pdf",
+        "consultado": "2026-12-05",
+        "licencia": "sin licencia declarada en la página (dato institucional público)"
+      }
+    },
+    {
+      "id": "ayto-28043",
+      "tipo": "ayuntamiento",
+      "nombre": "Ayuntamiento de Colmenar de Oreja",
+      "competencias": ["caminos_municipales"],
+      "municipios": ["28043"],
+      "procedencia": {
+        "url": "https://aytocdo.es/",
+        "consultado": "2026-12-05",
+        "licencia": "sin licencia declarada en la página (dato institucional público)"
+      }
+    },
+    {
+      "id": "ayto-28052",
+      "tipo": "ayuntamiento",
+      "nombre": "Ayuntamiento de Chinchón",
+      "competencias": ["caminos_municipales"],
+      "municipios": ["28052"],
+      "procedencia": {
+        "url": "https://www.ciudad-chinchon.com/",
+        "consultado": "2026-12-05",
+        "licencia": "sin licencia declarada en la página (dato institucional público)"
+      }
+    },
+    {
+      "id": "ayto-28157",
+      "tipo": "ayuntamiento",
+      "nombre": "Ayuntamiento de Valdelaguna",
+      "competencias": ["caminos_municipales"],
+      "municipios": ["28157"],
+      "procedencia": {
+        "url": "https://www.valdelaguna.org/",
+        "consultado": "2026-12-05",
+        "licencia": "sin licencia declarada en la página (dato institucional público)"
+      }
+    },
+    {
+      "id": "ayto-28170",
+      "tipo": "ayuntamiento",
+      "nombre": "Ayuntamiento de Villaconejos",
+      "competencias": ["caminos_municipales"],
+      "municipios": ["28170"],
+      "procedencia": {
+        "url": "https://www.comunidad.madrid/node/4928",
+        "consultado": "2026-12-05",
+        "licencia": "sin licencia declarada en la página (dato institucional público)"
+      }
+    },
+    {
+      "id": "ayto-28180",
+      "tipo": "ayuntamiento",
+      "nombre": "Ayuntamiento de Villarejo de Salvanés",
+      "competencias": ["caminos_municipales"],
+      "municipios": ["28180"],
+      "procedencia": {
+        "url": "https://www.villarejodesalvanes.es/",
+        "consultado": "2026-12-05",
+        "licencia": "sin licencia declarada en la página (dato institucional público)"
+      }
+    }
+  ]
+}
