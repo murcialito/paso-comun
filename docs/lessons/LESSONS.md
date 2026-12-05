@@ -2010,6 +2010,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: `ruff format` solo sobre los ficheros propios (repetida de #565: `ruff format src tests` reformateó 17 ajenos y hubo que revertirlos con `git checkout`).
   - **Aplica a**: implementación.
+## [2026-12-05] Historia #631 — Capa derivada del NGBE (fuentes, pozos y puentes)
+
+- **Lección**: cuando una etiqueta de la fuente puede ser un nombre de persona, el tipo que se guarda (`NamedPlacePoint`) no tiene el campo y el registro en memoria (`NamedPlaceRecord`) oculta `label` en su `__repr__`; los mensajes de error llevan solo el id y el nombre del campo. Un test con una etiqueta inventada («Tío Prueba») comprueba derivado, stdout y stderr, también en un fallo. Cuidado con que el valor que se inyecta para provocar el fallo no coincida con una palabra del propio mensaje (`mal` está en «mal formado»).
+  - **Aplica a**: implementación | revisor.
+- **Lección**: `ruff format` solo sobre los ficheros propios, y nunca sobre `tests` o `src` enteros (repetida de #565 y #566: aquí reformateó 14 ajenos y hubo que revertirlos con `git checkout`).
+  - **Aplica a**: implementación.
+- **Lección**: el siguiente número de ADR libre se mira en `main` y en los ficheros de las PR abiertas (`gh pr list --state open --json number,files`): con #636 y #639 abiertas, el 0112 del diseño ya estaba ocupado y el libre era el 0115.
+  - **Aplica a**: implementación | arquitecto.
 
 ## [2026-12-05] Historia #624 — Capa interna de caminos del Callejero de la Comunidad de Madrid
 
@@ -2019,3 +2027,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: los puntos «interiores» de un generador de fixtures se comprueban con los límites reales, no a ojo: desplazar 1.500 m al norte desde el punto representativo de Colmenar ya caía fuera del término (el polígono no es un rectángulo). El generador lleva un test que lo comprueba.
   - **Aplica a**: implementación (fixtures sintéticas con coordenadas reales).
+
+## [2026-12-05] Historia #632 — Publicar la capa del NGBE en site/datos
+
+- **Lección**: una capa de puntos no encaja en `PublishableLayer` si el tipo guardado no lleva procedencia por elemento (`NamedPlacePoint` no la tiene a propósito): se envuelve en un `PublishableNamedPlace(point, provenance)` al llegar al caso de uso, sin tocar el tipo de #631. Los puntos no se simplifican: si el fichero pasa del tope, falla.
+  - **Aplica a**: implementación.
+- **Lección**: para probar «sale con 1 antes de leer ningún derivado» se parchea la marca con `monkeypatch.setattr(modulo, "MARCA", …)` (la comprobación lee el global en cada llamada) y se deja el directorio derivado sin crear: si se leyera, el mensaje sería «sin capa».
+  - **Aplica a**: implementación.
+- **Lección**: `ruff format` solo con las rutas de los ficheros propios (repetida de #565, #566 y #631: `ruff format src tests` reformateó 19 ajenos).
+  - **Aplica a**: implementación.
