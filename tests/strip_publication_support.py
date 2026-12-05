@@ -94,6 +94,8 @@ def run(
         str(world.width),
         "--ocupacion",
         str(world.occupation),
+        "--parcela-franja",
+        str(world.parcel_strip),
         "--salida",
         str(site_of(world)),
     ]
