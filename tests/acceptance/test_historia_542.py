@@ -62,6 +62,7 @@ from parcel_intel.domain.discrepancy_criterion import (
 )
 from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport
 from parcel_intel.domain.geometry import Geometry, MultiLineGeometry, Point
+from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.published_discrepancy import (
     PREDECESSOR_SHARED,
@@ -77,7 +78,9 @@ pytestmark = pytest.mark.acceptance
 
 ROOT = Path(__file__).resolve().parents[2]
 DERIVED = ROOT / "data" / "derived"
-AMBITO = ("28043", "28052", "28013", "28180", "28170", "28140", "28132")
+# Los 7 municipios del piloto, de la constante del dominio (los códigos escritos a mano tenían
+# 28140 y 28132 en lugar de Belmonte 28019 y Valdelaguna 28157, y CA8 se saltaba siempre).
+AMBITO = HITO_MUNICIPALITY_CODES
 
 
 # --- Ayudantes ---------------------------------------------------------------------------
