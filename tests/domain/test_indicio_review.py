@@ -1,0 +1,189 @@
+from datetime import datetime
+
+import pytest
+
+from parcel_intel.domain.candidate_review import ReviewerRoster
+from parcel_intel.domain.indicio_review import (
+    IndicioReview,
+    IndicioReviewSet,
+    InvalidIndicioReviewError,
+    reconcile_indicios,
+)
+from tests.fixtures.indicios_revision import (
+    ID_A,
+    ID_B,
+    ID_C,
+    ID_D,
+    INDICIO_AB,
+    INDICIO_D,
+    INE,
+    fingerprint_of,
+    reviewables,
+)
+
+DOUBLE = ReviewerRoster(reviewers=("ana", "bea"))
+
+
+def _review(
+    tramo: str,
+    indicio: str,
+    by: str,
+    status: str = "approved",
+    at: str = "2026-12-03T10:00:00+01:00",
+    sha: str | None = "auto",
+    note: str | None = None,
+) -> IndicioReview:
+    if sha == "auto":
+        sha = fingerprint_of(tramo) if status == "approved" else None
+    return IndicioReview(
+        tramo_id=tramo,
+        indicio=indicio,
+        status=status,  # type: ignore[arg-type]
+        reviewed_by=by,
+        reviewed_at=datetime.fromisoformat(at),
+        indicio_sha256=sha,
+        review_note=note,
+    )
+
+
+def _state(*reviews: IndicioReview, roster: ReviewerRoster | None = None):  # type: ignore[no-untyped-def]
+    kwargs = {"roster": roster} if roster is not None else {}
+    return reconcile_indicios(INE, reviewables(), IndicioReviewSet(tuple(reviews), **kwargs))
+
+
+def _by_id(state):  # type: ignore[no-untyped-def]
+    return {i.tramo_id: i for i in state.indicios}
+
+
+def test_sin_revisiones_todo_propuesto_en_orden_publicado() -> None:
+    state = _state()
+    assert [i.tramo_id for i in state.indicios] == [ID_A, ID_B, ID_C, ID_D]
+    assert {i.status for i in state.indicios} == {"proposed"}
+    assert state.is_current()
+    assert state.indicios[0].label.startswith("km 0.0–1.2")
+    assert state.indicios[2].label == "sin eje: sin_eje_via_no_pecuaria"
+
+
+def test_una_aprobacion_vigente_en_transicion_es_simple() -> None:
+    state = _state(_review(ID_A, INDICIO_AB, "ana"))
+    item = _by_id(state)[ID_A]
+    assert (item.status, item.mode) == ("approved", "simple")
+
+
+def test_dos_aprobaciones_dos_rechazos_y_disputa() -> None:
+    state = _state(
+        _review(ID_A, INDICIO_AB, "ana"),
+        _review(ID_A, INDICIO_AB, "bea", at="2026-12-03T11:00:00+01:00"),
+        _review(ID_B, INDICIO_AB, "ana", "rejected", note="No se ve."),
+        _review(
+            ID_B, INDICIO_AB, "bea", "rejected", note="Tampoco.", at="2026-12-03T11:00:00+01:00"
+        ),
+        _review(ID_D, INDICIO_D, "ana"),
+        _review(ID_D, INDICIO_D, "bea", "rejected", note="Dudoso.", at="2026-12-03T11:00:00+01:00"),
+        roster=DOUBLE,
+    )
+    by_id = _by_id(state)
+    assert (by_id[ID_A].status, by_id[ID_A].mode) == ("approved", "doble")
+    assert (by_id[ID_B].status, by_id[ID_B].mode) == ("rejected", "doble")
+    assert by_id[ID_D].status == "en_disputa"
+    assert state.is_current()  # la disputa no caduca
+
+
+def test_desempate_posterior_con_nota() -> None:
+    state = _state(
+        _review(ID_D, INDICIO_D, "ana"),
+        _review(ID_D, INDICIO_D, "bea", "rejected", note="Dudoso.", at="2026-12-03T11:00:00+01:00"),
+        _review(ID_D, INDICIO_D, "murcialito", note="Decido.", at="2026-12-04T09:00:00+01:00"),
+        roster=DOUBLE,
+    )
+    item = _by_id(state)[ID_D]
+    assert (item.status, item.mode) == ("approved", "desempate")
+
+
+def test_una_sola_con_doble_obligatoria_sigue_propuesta() -> None:
+    state = _state(_review(ID_A, INDICIO_AB, "ana"), roster=DOUBLE)
+    assert _by_id(state)[ID_A].status == "proposed"
+
+
+def test_aprobacion_con_otra_huella_caduca() -> None:
+    state = _state(_review(ID_A, INDICIO_AB, "ana", sha="0" * 64))
+    item = _by_id(state)[ID_A]
+    assert item.status == "stale"
+    assert item.stale_approvals()[0].indicio_sha256 == "0" * 64
+    assert state.stale_ids() == (ID_A,)
+    assert not state.is_current()
+
+
+def test_huerfana_id_anterior_nombra_el_tramo_que_lo_resuelve() -> None:
+    old = "ffffffffffffffff"  # está en ids_anteriores de ID_D
+    state = _state(_review(old, INDICIO_D, "ana", sha="1" * 64))
+    (orphan,) = state.orphans
+    assert (orphan.reason, orphan.related) == ("id_anterior", (ID_D,))
+    assert not state.is_current()
+
+
+def test_huerfana_tramo_sustituido_lista_los_tramos_actuales_del_indicio() -> None:
+    state = _state(_review("9999999999999999", INDICIO_AB, "ana", sha="1" * 64))
+    (orphan,) = state.orphans
+    assert (orphan.reason, orphan.related) == ("tramo_sustituido", (ID_A, ID_B))
+
+
+def test_huerfana_indicio_retirado() -> None:
+    state = _state(_review("8888888888888888", "7777777777777777", "ana", sha="1" * 64))
+    (orphan,) = state.orphans
+    assert (orphan.reason, orphan.related) == ("indicio_retirado", ())
+
+
+def test_una_huerfana_no_se_traslada_a_otro_tramo() -> None:
+    state = _state(_review("9999999999999999", INDICIO_AB, "ana", sha="1" * 64))
+    assert {i.status for i in state.indicios} == {"proposed"}
+
+
+def test_indicio_que_no_coincide_con_el_tramo_publicado_falla_sin_valores() -> None:
+    with pytest.raises(InvalidIndicioReviewError) as error:
+        _state(_review(ID_A, INDICIO_D, "ana"))
+    assert str(error.value) == f"{ID_A}: indicio no coincide con el tramo publicado"
+
+
+def test_mismo_revisor_dos_veces_falla() -> None:
+    with pytest.raises(InvalidIndicioReviewError, match="reviewed_by repetido"):
+        _state(_review(ID_A, INDICIO_AB, "Ana"), _review(ID_A, INDICIO_AB, "ana"))
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"tramo_id": "nada"}, "revisión: tramo no cumple"),
+        ({"indicio": "nada"}, f"{ID_A}: indicio no cumple"),
+        ({"indicio_sha256": None}, "necesita huella_sha256"),
+        ({"indicio_sha256": "ABC"}, "64 hex"),
+        ({"reviewed_at": datetime(2026, 12, 3)}, "zona horaria"),
+        ({"reviewed_by": "no valido!"}, "reviewed_by"),
+        ({"review_note": "contiene 28043A00100001"}, "review_note"),
+    ],
+)
+def test_revision_invalida(kwargs: dict[str, object], message: str) -> None:
+    base: dict[str, object] = {
+        "tramo_id": ID_A,
+        "indicio": INDICIO_AB,
+        "status": "approved",
+        "reviewed_by": "ana",
+        "reviewed_at": datetime.fromisoformat("2026-12-03T10:00:00+01:00"),
+        "indicio_sha256": "a" * 64,
+    }
+    base.update(kwargs)
+    with pytest.raises(InvalidIndicioReviewError, match=message) as error:
+        IndicioReview(**base)  # type: ignore[arg-type]
+    for value in ("nada", "no valido!", "28043A00100001"):
+        assert value not in str(error.value)
+
+
+def test_rechazo_sin_nota_falla() -> None:
+    with pytest.raises(InvalidIndicioReviewError, match="necesita review_note"):
+        IndicioReview(
+            tramo_id=ID_A,
+            indicio=INDICIO_AB,
+            status="rejected",
+            reviewed_by="ana",
+            reviewed_at=datetime.fromisoformat("2026-12-03T10:00:00+01:00"),
+        )
