@@ -1,0 +1,12 @@
+{
+ "descripcion": "No certificable - Vuelo fotogramétrico realizado en los años 1945-46 por el Army Map Service de EEUU. Información cedida por el Ministerio de Defensa (CECAF). Con la colaboración del Ejército del Aire. Fotogramas en blanco y negro escala de vuelo aproximada 1:43.000.",
+ "recubLong": 60,
+ "tipo": "analogico",
+ "urlInfoAux": "",
+ "observaciones": "Cubre la totalidad de la España Peninsular. Vuelo no disponible para descarga, ni para su certificación, servicios competencia del CECAF (Centro Cartográfico y Fotográfico del Ejército del Aire, archivo-cecaf@mde.es).",
+ "nomVuelo": "Americano Serie A",
+ "recubTrans": 30,
+ "escala": "43000",
+ "año": "1945,1946",
+ "codVuelo": "A-0002"
+}

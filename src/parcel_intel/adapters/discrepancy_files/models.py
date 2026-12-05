@@ -4,7 +4,8 @@ ADR 0030 y ADR 0044).
 Borde de validación del lector: lo que no cumple el formato no llega al dominio.
 Las claves que añadió #94 (`nombre_municipio`, `procedencia_b`, `fecha_dato_b`,
 `redistribucion`) son **obligatorias**, para que un fichero escrito antes se
-rechace y se regenere con `discrepancias` en vez de leerse a medias.
+rechace y se regenere con `discrepancias` en vez de leerse a medias. Igual las de
+#542 (ADR 0102): `predecesor` por feature y `cambio_criterio` en la colección.
 """
 
 from datetime import date
@@ -75,6 +76,7 @@ class FeaturePropertiesModel(_Model):
     criterio: str = Field(pattern=r"^[a-z_]+@\d+$")
     zona_omitida_por_licencia: bool
     trazados: list[TrailModel] = Field(min_length=1)
+    predecesor: str | None = Field(pattern=r"^[0-9a-f]{16}$")
 
 
 class FeatureModel(_Model):
@@ -93,6 +95,36 @@ class LayerModel(_Model):
     motivo_ausencia: str | None
 
 
+class ChangeRowModel(_Model):
+    fuente_a: SourceKindModel
+    fuente_b: SourceKindModel
+    tipo_anterior: KindModel
+    anteriores: int = Field(ge=0)
+    sin_cambios: int = Field(ge=0)
+    cambian_tipo: int = Field(ge=0)
+    cambian_zona: int = Field(ge=0)
+    cambian_confianza: int = Field(ge=0)
+    cambian_otros: int = Field(ge=0)
+    desaparecen: int = Field(ge=0)
+    metros_desaparecen: float = Field(ge=0.0)
+    metros_perdidos: float = Field(ge=0.0)
+
+
+class AppearedRowModel(_Model):
+    fuente_a: SourceKindModel
+    fuente_b: SourceKindModel
+    tipo: KindModel
+    indicios: int = Field(ge=0)
+    metros: float = Field(ge=0.0)
+
+
+class CriterionChangeModel(_Model):
+    criterio_anterior: str = Field(pattern=r"^[a-z_]+@\d+$")
+    filas: list[ChangeRowModel]
+    aparecen: list[AppearedRowModel]
+    camino_sin_asfaltar_en_franja: list[AppearedRowModel]
+
+
 class CollectionPropertiesModel(_Model):
     municipio: str = Field(pattern=r"^\d{5}$")
     nombre_municipio: str | None
@@ -100,6 +132,7 @@ class CollectionPropertiesModel(_Model):
     publicable: bool
     aviso: str
     capas: list[LayerModel]
+    cambio_criterio: CriterionChangeModel | None
 
 
 class CrsPropertiesModel(_Model):

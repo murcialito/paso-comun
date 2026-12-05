@@ -1,5 +1,6 @@
 import argparse
 import json
+import math
 import os
 import sys
 import time
@@ -91,6 +92,7 @@ from parcel_intel.adapters.ign_admin_units import client as ign_client
 from parcel_intel.adapters.ign_historic import HttpGet as HistoricHttpGet
 from parcel_intel.adapters.ign_historic import IgnHistoricImageAdapter
 from parcel_intel.adapters.ign_historic import default_http_get as historic_default_http_get
+from parcel_intel.adapters.image_redaction import PillowPhotoRedactor
 from parcel_intel.adapters.indicio_stretch_files.json_reader import JsonIndicioStretchReader
 from parcel_intel.adapters.indicio_stretch_files.json_writer import JsonIndicioStretchWriter
 from parcel_intel.adapters.kit_campo import (
@@ -104,6 +106,12 @@ from parcel_intel.adapters.network_priority_files import (
     JsonNetworkPriorityReader,
     JsonNetworkPriorityWriter,
 )
+from parcel_intel.adapters.notice_files import (
+    CuratedModeratorRoster,
+    LocalModerationWorkspace,
+    SitePublishedTrailIds,
+)
+from parcel_intel.adapters.notice_store_r2 import MissingR2Settings, R2Config, R2NoticeStore
 from parcel_intel.adapters.parcel_strip_files import (
     GeoJsonParcelStripCalibrationReader,
     GeoJsonParcelStripReader,
@@ -287,6 +295,7 @@ from parcel_intel.application.detect_parcel_in_strip import DetectParcelInStripU
 from parcel_intel.application.detect_strip_occupation import DetectStripOccupationUseCase
 from parcel_intel.application.detect_width_narrowing import DetectWidthNarrowingUseCase
 from parcel_intel.application.evaluate_candidates import EvaluateCandidatesUseCase
+from parcel_intel.application.expire_notices import ExpireNoticesUseCase, ExpiryResult
 from parcel_intel.application.fit_renovation_sheet import FitRenovationSheets, SheetOutcome
 from parcel_intel.application.generate_dossier import GenerateDossierUseCase
 from parcel_intel.application.historic_coverage import CuratedHistoricCoverageSource
@@ -309,6 +318,7 @@ from parcel_intel.application.list_year_observations import (
     MunicipalObservationListing,
 )
 from parcel_intel.application.load_historic_trails import HistoricUnitUseCase
+from parcel_intel.application.moderate_notices import ModerateNoticesUseCase, ModerationResult
 from parcel_intel.application.prioritize_candidates import PrioritizeCandidatesUseCase
 from parcel_intel.application.publish_candidates import PublishCandidatesUseCase
 from parcel_intel.application.publish_coverage import PublishCoverageUseCase
@@ -339,6 +349,15 @@ from parcel_intel.domain.cadastral_shapefile import (
     ShapefileLayerSummary,
 )
 from parcel_intel.domain.cadastral_zoning import CadastralZone, CadastralZoningLayer
+from parcel_intel.domain.cadastre_codes import (
+    CADASTRE_CODE_UNVERIFIED_WARNING,
+    CadastreCodeStatus,
+    CadastreCodeUnknownError,
+    CadastreMunicipality,
+    CadastreMunicipalityNotFoundError,
+    cadastre_code_for,
+    cadastre_municipality,
+)
 from parcel_intel.domain.candidate_evaluation import (
     MATCH_CRITERION_V1,
     CandidateEvaluationInputError,
@@ -364,7 +383,8 @@ from parcel_intel.domain.disappearance import (
     vintage_label,
 )
 from parcel_intel.domain.discrepancy import DiscrepancyKind
-from parcel_intel.domain.discrepancy_report import LayerStatus
+from parcel_intel.domain.discrepancy_detection import criterion_label
+from parcel_intel.domain.discrepancy_report import CriterionChange, LayerStatus
 from parcel_intel.domain.geometry import BBox, outward_integer_bbox, shape_bbox
 from parcel_intel.domain.georeferencing import (
     ControlPointSet,
@@ -405,6 +425,8 @@ from parcel_intel.domain.municipal_public_utility_forests import MunicipalPublic
 from parcel_intel.domain.municipal_road_layer import MunicipalRoadLayerBatch
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES, MunicipalBoundary
 from parcel_intel.domain.network_priority import describe_priority
+from parcel_intel.domain.notice import RejectionReason
+from parcel_intel.domain.notice_moderation import new_notice_public_id, new_photo_name
 from parcel_intel.domain.parcel import Parcel
 from parcel_intel.domain.parcel_strip import (
     HIGH_CONFIDENCE_FRACTION,
@@ -478,6 +500,7 @@ from parcel_intel.ports.georeference_repository import GeoreferenceRepositoryPor
 from parcel_intel.ports.historic_coverage import HistoricCoverageSource
 from parcel_intel.ports.kit_campo import KitSinkError, PublishedLayerFileError
 from parcel_intel.ports.municipal_boundary import MunicipalBoundaryPort
+from parcel_intel.ports.notice_store import NoticeStore
 
 _LAYER_CHOICES = ["dph_cauce", "via_pecuaria", "red_natura_plan"]
 
@@ -1347,23 +1370,48 @@ def _format_bbox(bbox: BBox) -> str:
     return ",".join(f"{value:.2f}".rstrip("0").rstrip(".") for value in bbox)
 
 
+def resolve_cadastre_municipality(ine_code: str) -> CadastreMunicipality | None:
+    """Historia #511: la entrada de la tabla de códigos de Catastro de un INE del ámbito, o
+    `None` tras explicar en stderr por qué no se puede usar (fuera de la tabla o
+    `desconocido`). Una entrada `pendiente_local` avisa en stderr y se usa. Sin red ni caché."""
+    try:
+        entry = cadastre_municipality(ine_code)
+        cadastre_code = cadastre_code_for(ine_code)
+    except (CadastreMunicipalityNotFoundError, CadastreCodeUnknownError) as error:
+        print(str(error), file=sys.stderr)
+        return None
+    if entry.status is CadastreCodeStatus.PENDING_LOCAL:
+        print(
+            CADASTRE_CODE_UNVERIFIED_WARNING.format(
+                ine=entry.ine_code, nombre=entry.name, codigo=cadastre_code
+            ),
+            file=sys.stderr,
+        )
+    return entry
+
+
 def _catastro_caminos(args: argparse.Namespace) -> int:
+    entry = resolve_cadastre_municipality(args.codigo)
+    if entry is None or entry.cadastre_code is None:
+        return 1
+    provincia = args.provincia if args.provincia is not None else CUT_CANDIDATES_PROVINCE
+    municipio = args.municipio if args.municipio is not None else entry.cadastre_name or ""
     try:
         if args.bbox is None:
-            bbox = municipality_grid_bbox(args.codigo, args.cache, args.sin_red)
+            bbox = municipality_grid_bbox(entry.ine_code, args.cache, args.sin_red)
         else:
             bbox = args.bbox
         layer = build_cadastral_road_layer(
-            args.provincia,
-            args.municipio,
-            args.codigo,
+            provincia,
+            municipio,
+            entry.cadastre_code,
             bbox,
             args.cache_dir,
             args.sin_red,
         )
         # Todo o nada: solo se escribe con la capa completa y validada.
         path = GeoJsonCadastralRoadWriter(args.salida).write(
-            layer, cadastral_road_layer_provenance(layer)
+            layer, cadastral_road_layer_provenance(layer), ine_code=entry.ine_code
         )
     except (
         MunicipalBoundaryNotFoundError,
@@ -1382,7 +1430,7 @@ def _catastro_caminos(args: argparse.Namespace) -> int:
     except OSError as error:
         print(f"Error al escribir la capa: {error}", file=sys.stderr)
         return 1
-    print(_format_cadastral_road_layer(layer, args.municipio))
+    print(_format_cadastral_road_layer(layer, municipio))
     print(f"  rejilla: bbox {_format_bbox(bbox)} (teselas de {CATASTRO_WFS_TILE_SIDE_M:g} m)")
     print(f"Capa escrita en {path}")
     return 0
@@ -1500,7 +1548,31 @@ def _discrepancias(args: argparse.Namespace) -> int:
             f"capas ausentes: {', '.join(absent) or 'ninguna'}; "
             f"{time.monotonic() - started:.1f} s -> {args.salida}"
         )
+        change = report.criterion_change
+        if change is not None:
+            print("  " + criterion_change_line(change))
     return 1 if failed else 0
+
+
+def criterion_change_line(change: CriterionChange) -> str:
+    """Resumen del bloque `cambio_criterio` (historia #542, ADR 0102), sin ids."""
+    unchanged = sum(row.unchanged for row in change.rows)
+    changed = sum(
+        row.kind_changed + row.zone_changed + row.confidence_changed + row.other_changed
+        for row in change.rows
+    )
+    gone = sum(row.disappeared for row in change.rows)
+    gone_m = math.fsum(row.disappeared_m for row in change.rows)
+    new = sum(row.count for row in change.appeared)
+    new_m = math.fsum(row.metres for row in change.appeared)
+    dirt = sum(row.count for row in change.unpaved_inside)
+    dirt_m = math.fsum(row.metres for row in change.unpaved_inside)
+    return (
+        f"cambio de criterio {change.previous_criterion} → {criterion_label()}: "
+        f"{unchanged} sin cambios, {changed} cambian, {gone} desaparecen ({gone_m:.0f} m), "
+        f"{new} aparecen ({new_m:.0f} m); {dirt} con camino sin asfaltar dentro de la "
+        f"franja ({dirt_m:.0f} m, se mantienen)"
+    )
 
 
 class _CachedZones:
@@ -1637,7 +1709,8 @@ SHAPEFILE_REPORT_HEADER = (
     "de ejemplo antes de pegarlos en una issue pública."
 )
 SHAPEFILE_CODE_NOTE = (
-    "Supone que el código de Catastro coincide con el INE (verificado solo en 28043)."
+    "El límite del IGN se busca por el INE que da la tabla de códigos de Catastro del ámbito "
+    "(CADASTRE_MUNICIPALITIES); un código sin verificar se indica."
 )
 
 
@@ -1772,6 +1845,11 @@ def _format_municipality_report(item: MunicipalityShapefileReport) -> list[str]:
     comparison = item.comparison
     if comparison is not None:
         lines += ["  Comparación con la caché de #37 (serie 9000):", f"    {SHAPEFILE_CODE_NOTE}"]
+        if comparison.code_status not in (None, CadastreCodeStatus.VERIFIED.value):
+            lines.append(
+                f"    código de Catastro {item.municipality_code} → INE {comparison.ine_code} "
+                f"({comparison.code_status}: sin verificar)"
+            )
         if isinstance(comparison, ComparisonUnavailable):
             lines.append(f"    no comparable: {comparison.reason}")
         else:
@@ -4598,6 +4676,96 @@ def _datos_privados_sincronizar(args: argparse.Namespace) -> int:
     return 1 if summary.failed else 0
 
 
+NOTICES_ENV_GUARD = ("CI", "GITHUB_ACTIONS", "CLAUDECODE")
+NOTICES_REFUSAL = "los comandos de avisos solo los lanza una moderadora desde su equipo"
+"""`avisos` (historia #428, ADR 0099) se niega, antes de leer credenciales, si cualquier variable
+de `NOTICES_ENV_GUARD` está definida (aunque vacía): las fotos y el correo no pueden llegar a
+Actions ni a una sesión de Claude Code (un tercero distinto de Cloudflare)."""
+NOTICES_PUBLIC_URL_ENV = "PASO_COMUN_AVISOS_URL_PUBLICA"
+
+
+def _notices_today() -> date:
+    return date.today()
+
+
+def _notices_now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _build_notice_store(config: R2Config) -> NoticeStore:
+    return R2NoticeStore(config, requests.Session(), _notices_now)
+
+
+def build_notice_moderation(
+    args: argparse.Namespace, store: NoticeStore, config: R2Config
+) -> ModerateNoticesUseCase:
+    """Composition root de `avisos` (historia #428, ADR 0099)."""
+    return ModerateNoticesUseCase(
+        store=store,
+        redactor=PillowPhotoRedactor(),
+        workspace=LocalModerationWorkspace(args.datos),
+        roster=CuratedModeratorRoster(args.curated / "moderadoras.json"),
+        trails=SitePublishedTrailIds(args.sitio),
+        new_public_id=new_notice_public_id,
+        new_photo_name=new_photo_name,
+        public_base_url=config.public_base_url,
+    )
+
+
+def _print_moderation(result: ModerationResult) -> int:
+    for line in result.lines:
+        print(line)
+    for error in result.errors:
+        print(error, file=sys.stderr)
+    return 0 if result.ok else 1
+
+
+def _print_expiry(result: ExpiryResult) -> int:
+    for line in result.lines:
+        print(line)
+    for error in result.errors:
+        print(error, file=sys.stderr)
+    return 0 if result.ok else 1
+
+
+def _avisos(args: argparse.Namespace) -> int:
+    if any(name in os.environ for name in NOTICES_ENV_GUARD):
+        print(NOTICES_REFUSAL, file=sys.stderr)
+        return 1
+    try:
+        config = R2Config.from_env(os.environ)
+    except MissingR2Settings as missing:
+        names = ", ".join(missing.names)
+        print(f"faltan o no valen estas variables de entorno: {names}", file=sys.stderr)
+        return 1
+    command: str = args.avisos_command
+    if command == "aprobar" and config.public_base_url is None:
+        print(f"falta la variable de entorno {NOTICES_PUBLIC_URL_ENV}", file=sys.stderr)
+        return 1
+    today = _notices_today()
+    if command in ("caducidad", "borrar", "verificar"):
+        expiry = ExpireNoticesUseCase(
+            store=_build_notice_store(config), trails=SitePublishedTrailIds(args.sitio)
+        )
+        if command == "borrar":
+            return _print_expiry(expiry.delete_on_request(args.codigo, today))
+        if command == "verificar":
+            return _print_expiry(expiry.verify(today))
+        return _print_expiry(expiry.apply(today) if args.aplicar else expiry.preview(today))
+    use_case = build_notice_moderation(args, _build_notice_store(config), config)
+    if command == "listar":
+        return _print_moderation(use_case.list_pending(today))
+    if command == "revisar":
+        return _print_moderation(use_case.review(args.codigo))
+    if command == "tapar":
+        return _print_moderation(use_case.redact(args.codigo))
+    if command == "aprobar":
+        return _print_moderation(use_case.approve(args.codigo, args.moderador, today))
+    return _print_moderation(
+        use_case.reject(args.codigo, args.moderador, RejectionReason(args.motivo), today)
+    )
+
+
 def build_import_decisions(curated: Path, candidates_dir: Path) -> ImportBackofficeDecisionsUseCase:
     """Composition root de `importar-decisiones` (historia #418, ADR 0094)."""
     return ImportBackofficeDecisionsUseCase(
@@ -5125,12 +5293,22 @@ def _build_parser() -> argparse.ArgumentParser:
         "catastro-caminos",
         help="Capa interna de caminos de Catastro (parcelas >= 9000 de clase VT) de un municipio",
     )
-    caminos_parser.add_argument("--provincia", required=True, help="Nombre, p. ej. MADRID")
     caminos_parser.add_argument(
-        "--municipio", required=True, help="Nombre, p. ej. 'COLMENAR DE OREJA'"
+        "--provincia",
+        default=None,
+        help=f"Nombre para Consulta_DNPPP; por defecto {CUT_CANDIDATES_PROVINCE}",
     )
     caminos_parser.add_argument(
-        "--codigo", type=_municipality_code, required=True, help="Código de Catastro, 5 dígitos"
+        "--municipio",
+        default=None,
+        help="Nombre para Consulta_DNPPP, p. ej. 'COLMENAR DE OREJA'; por defecto, el nombre de "
+        "Catastro de CADASTRE_MUNICIPALITIES",
+    )
+    caminos_parser.add_argument(
+        "--codigo",
+        type=_municipality_code,
+        required=True,
+        help="Código INE del municipio del ámbito; el de Catastro sale de CADASTRE_MUNICIPALITIES",
     )
     caminos_parser.add_argument(
         "--bbox",
@@ -5149,7 +5327,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--salida",
         type=Path,
         default=Path("data/derived/catastro_caminos"),
-        help="Directorio de los ficheros <codigo>.geojson (uso interno, nunca se publica)",
+        help="Directorio de los ficheros <ine>.geojson (uso interno, nunca se publica)",
     )
     caminos_parser.add_argument(
         "--cache-dir",
@@ -6135,7 +6313,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "--municipio",
         action="append",
         default=[],
-        help="Código INE (repetible); solo se publican los de código de Catastro verificado",
+        help="Código INE (repetible); solo se publican los `verificado` en la tabla de códigos "
+        "de Catastro (CADASTRE_MUNICIPALITIES)",
     )
     tramos_parser.add_argument(
         "--medicion",
@@ -6274,7 +6453,10 @@ def _build_parser() -> argparse.ArgumentParser:
         help="candidate_id (16 hexadecimales) de un tramo aprobado vigente (repetible)",
     )
     dossier_parser.add_argument(
-        "--municipio", default="28043", help="Código INE/Catastro verificado (por defecto 28043)"
+        "--municipio",
+        default="28043",
+        help="Código INE de un municipio `verificado` en la tabla de códigos de Catastro "
+        "(por defecto 28043)",
     )
     dossier_parser.add_argument(
         "--salida",
@@ -6595,6 +6777,46 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Solo las entradas de esta fuente (repetible); sin ella, todas",
     )
     sincronizar_parser.set_defaults(func=_datos_privados_sincronizar)
+
+    avisos_parser = subparsers.add_parser(
+        "avisos",
+        help="Moderación local de avisos ciudadanos (ADR 0099); solo una moderadora, nunca Actions",
+    )
+    avisos_parser.add_argument("--datos", type=Path, default=Path("data/avisos"))
+    avisos_parser.add_argument("--curated", type=Path, default=Path("curated/avisos"))
+    avisos_parser.add_argument("--sitio", type=Path, default=Path("site/datos"))
+    avisos_subparsers = avisos_parser.add_subparsers(dest="avisos_command", required=True)
+    avisos_subparsers.add_parser("listar", help="Avisos pendientes sin decisión")
+    caducidad_parser = avisos_subparsers.add_parser(
+        "caducidad", help="Lista (o con --aplicar, borra) lo que supera su plazo de conservación"
+    )
+    caducidad_parser.add_argument(
+        "--aplicar", action="store_true", help="Borrar de verdad lo listado"
+    )
+    borrar_parser = avisos_subparsers.add_parser(
+        "borrar", help="Borrado a petición: foto, punto, contacto y copia publicada de un código"
+    )
+    borrar_parser.add_argument("codigo", help="Código de aviso XXXX-XXXX-XXXX")
+    avisos_subparsers.add_parser(
+        "verificar", help="Comprueba que nada supera su plazo máximo; sale con 1 si algo lo supera"
+    )
+    for name, helptext in (
+        ("revisar", "Descargar un aviso a data/avisos/ y mostrar la lista de comprobación"),
+        ("tapar", "Tapar las zonas marcadas y escribir las copias a publicar"),
+        ("aprobar", "Publicar la copia tapada y registrar la decisión"),
+        ("rechazar", "Rechazar con un motivo de la lista cerrada"),
+    ):
+        sub = avisos_subparsers.add_parser(name, help=helptext)
+        sub.add_argument("codigo", help="Código de aviso XXXX-XXXX-XXXX")
+        if name in ("aprobar", "rechazar"):
+            sub.add_argument("--moderador", required=True, help="Usuario de GitHub de quien modera")
+        if name == "rechazar":
+            sub.add_argument(
+                "--motivo",
+                required=True,
+                choices=[reason.value for reason in RejectionReason],
+            )
+    avisos_parser.set_defaults(func=_avisos)
 
     return parser
 

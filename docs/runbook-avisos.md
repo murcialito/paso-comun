@@ -232,6 +232,66 @@ moderadora) desde su equipo; ningún workflow ni agente la ejecuta.
 |---|---|---|
 | 2026-12-02 | Fundador (token de usuario de R2, Object Read & Write limitado a los cuatro buckets) | `1 passed` en 4,28 s: crea, lee, lista con `max-keys=2`, segundo `create` = 412 y borra dos veces bajo `pruebas-370/`. Buckets `paso-comun-avisos-publicadas` y `-publicadas-pruebas` creados en `eu`, sin acceso público |
 
+## 11. Moderación de extremo a extremo (historia #428)
+
+Prueba a mano de `avisos listar|revisar|tapar|aprobar|rechazar` contra los **buckets de pruebas**
+(`paso-comun-avisos-pruebas` y `paso-comun-avisos-publicadas-pruebas`). La pasa la moderadora desde
+su equipo; ningún workflow ni agente la ejecuta (ni una sesión de Claude Code: los comandos se
+niegan con `CLAUDECODE` definida). La guía de uso real está en
+[`moderacion-avisos.md`](moderacion-avisos.md).
+
+1. En la terminal, además de las variables de la sección 10, apunta a los buckets de pruebas:
+
+   ```bash
+   export PASO_COMUN_AVISOS_BUCKET_PENDIENTES=paso-comun-avisos-pruebas
+   export PASO_COMUN_AVISOS_BUCKET_PUBLICADAS=paso-comun-avisos-publicadas-pruebas
+   export PASO_COMUN_AVISOS_URL_PUBLICA=https://pruebas.example.org   # solo para aprobar
+   ```
+
+2. **Envía dos avisos** al Worker de pruebas (sección 6), con foto, uno con correo y otro sin él,
+   sobre un tramo que figure en `site/datos/discrepancias/<ine>.geojson`. Anota los dos códigos.
+3. `avisos listar`: salen los dos, con `contacto=sí` y `contacto=no`, y la línea de
+   almacenamiento. Ni la salida ni el terminal muestran correo, punto ni fotos.
+4. `avisos revisar <código-1>`: aparece `data/avisos/<código-1>/` con las fotos, la cuadrícula, la
+   lista y el fichero de zonas; la salida dice `punto marcado: sí|no` y `tramo publicado: sí`.
+5. Marca los siete puntos de `comprobacion.txt`, escribe una zona en `foto-1.zonas.txt` con ayuda de
+   la cuadrícula y ejecuta `avisos tapar <código-1>`. Abre `foto-1.publicar.jpg`: la zona es un
+   rectángulo negro y la foto mide 1024 px de lado largo (o menos si era menor).
+6. `avisos aprobar <código-1> --moderador <usuario>`: imprime la ruta de la propuesta
+   `data/avisos/propuestas/<ine>/av-….json` (sin el código) y, si hay correo,
+   `comunicar.txt`. Repite el mismo comando: tiene que decir `reanudado`
+   sin subir nada nuevo (no cambia el recuento de objetos del bucket de publicadas).
+7. `avisos rechazar <código-2> --moderador <usuario> --motivo caras_o_matriculas`: imprime la fecha
+   `decidido_en + 7` y escribe la propuesta con `estado: rechazado`.
+8. **En el panel de Cloudflare** (bucket de pruebas privado): no quedan
+   `pendientes/<código-1>/aviso.json` ni `foto-*.jpg` del aprobado; sí quedan
+   `decisiones/<código-1>.json`, `decisiones/<código-2>.json`, las fotos del rechazado (hasta
+   `decidido_en + 7`) y `contacto/…`. En el bucket público de pruebas hay una sola foto
+   `fotos/<32 hex>.jpg` por foto aprobada.
+9. Borra `comunicar.txt` y los objetos de la prueba, y anota una fila abajo.
+
+| Fecha | Quién | Resultado |
+|---|---|---|
+| _pendiente_ | _la moderadora_ | `pendiente-local`: sin pasar contra los buckets de pruebas. Anotar el recuento de objetos antes y después de aprobar, y si el panel confirma el paso 8 |
+
+## 12. Caducidad, borrado a petición y verificación (historia #373)
+
+Los tres comandos los lanza una moderadora desde su equipo, con las mismas variables de R2 que la
+moderación (no hace falta la URL pública) y nunca desde Actions ni una sesión de Claude Code.
+
+1. **Cada semana, o antes de abrir los avisos a más gente:** `avisos caducidad` (simulación) y revisa
+   la lista; después `avisos caducidad --aplicar`. Pasa `--sitio` si `site/datos` no es el de tu copia
+   actual del repositorio: un tramo que no figura allí se da por retirado.
+2. **Una petición de borrado** (la persona manda su código de aviso): `avisos borrar <código>`.
+   Después abre una PR que retire `curated/avisos/<ine>/<id>.json` si el aviso estaba publicado; la
+   copia sale del sitio en la siguiente publicación.
+3. **Comprobación periódica:** `avisos verificar` debe salir con 0. Con 1, ejecuta `caducidad`.
+
+Plazos (ADR 0058): foto sin moderar, 3 meses; foto rechazada, 7 días tras la decisión; contacto, 30
+días tras la decisión y como máximo 120 desde la recepción; punto marcado, al decidir. Las reglas de
+ciclo de vida de R2 (sección 2) son la red de seguridad. Los objetos de un código sin `aviso.json` ni
+decisión (salvo el contacto) no se evalúan: caducan por esas reglas.
+
 ## Registro de pruebas manuales
 
 | Fecha | Envío válido | Con EXIF | Sin token | `lifecycle list` | CPU del panel | Sin registros en el panel |

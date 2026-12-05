@@ -1,0 +1,15 @@
+{
+  "fuente": "OpenStreetMap, vía Overpass API (historia #589)",
+  "url_consulta": "https://overpass-api.de/api/interpreter",
+  "consulta": "[out:json][timeout:90];area[\"boundary\"=\"administrative\"][\"admin_level\"=\"8\"][\"name\"=\"Colmenar de Oreja\"]->.a;node(area.a)[\"barrier\"=\"gate\"]->.g;.g out body 10;",
+  "fecha_descarga": "2026-12-05",
+  "osm3s_timestamp_osm_base": "2026-12-05T13:43:51Z",
+  "canal": "overpass-api.de. La consulta con gate, fence y access respondió 502 «at capacity» dos veces; la de solo barrier=gate respondió 200 a la tercera petición de la pasada.",
+  "transformacion": "Respuesta filtrada a la lista blanca: por elemento solo type, id, lat, lon y las claves barrier y access. Se descartan el resto de etiquetas (name, operator, owner, note, description...). Sin reordenar ni recalcular coordenadas. Número de elementos: 10 (tope de la consulta).",
+  "contenido": "Nodos de tipo barrier=gate del término de Colmenar de Oreja (28043)",
+  "licencia": "ODbL 1.0 (Open Data Commons Open Database License)",
+  "licencia_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "licencia_cita": "OpenStreetMap is open data, licensed under the Open Data Commons Open Database License (ODbL) by the OpenStreetMap Foundation (OSMF). Leído el 2026-12-05 en https://www.openstreetmap.org/copyright. Respuesta de Overpass: «The data is made available under ODbL».",
+  "atribucion": "© OpenStreetMap contributors, ODbL 1.0",
+  "uso": "Solo fixture de test. Señal interna; no se redistribuye fuera del repositorio."
+}

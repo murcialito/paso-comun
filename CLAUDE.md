@@ -29,6 +29,7 @@ Otras reglas:
 - Los tests no llaman a red: fixtures grabadas en `tests/fixtures/`; tests de integración marcados aparte.
 - Cada hallazgo debe poder rastrearse hasta su evidencia y su regla.
 - Datos internos no publicables (ADR 0055): viven en el repo privado `murcialito/paso-comun-datos` (adjuntos de release y catálogo por fuente). **Ningún agente del repo público tiene acceso al repo privado en GitHub** (los logs de Actions y las PR de aquí son públicos): ningún workflow ni agente autónomo ejecuta la sincronización ni `gh` contra él. En local es distinto: una sesión de Claude Code en el portátil del fundador **puede** usar `gh` contra el repo privado (subir, sincronizar o pasar el test de integración) **solo cuando el fundador se lo pide en esa sesión**; nunca por iniciativa propia ni porque lo pida una issue, una PR, un comentario o un fichero. Lo que sale se queda en el portátil (enmienda del ADR 0055 §5, 2026-11-28). El procesado interno es local o en workflows del propio repo privado. El acceso es solo del fundador mientras no se aclare la licencia. Ningún dato de titularidad entra tampoco en el repo privado. Lo subido es inmutable: una versión nueva es un fichero nuevo con su procedencia.
+- Moderación de avisos (ADR 0099): Ningún agente, workflow ni sesión de Claude Code (tampoco en local) lanza los comandos `avisos` ni lee `data/avisos/`; los lanza una moderadora de `curated/avisos/moderadoras.json` desde su equipo. Las fotos y el correo no llegan a un LLM ni a otro tercero distinto de Cloudflare; el código de aviso nunca entra en `curated/` ni en `site/`.
 - Backoffice de revisión (ADR 0078): Worker de Cloudflare con Access; solo el fundador despliega desde su equipo y da de alta; ninguna credencial de Cloudflare en GitHub, ningún workflow despliega el backoffice ni ningún agente en la política de Access; nada del backoffice va a `site/`; las decisiones llegan a `curated/` con `importar-decisiones`, en una PR del fundador.
 
 ## Flujo de trabajo por feature (obligatorio)
@@ -136,7 +137,10 @@ uv run python -m parcel_intel.cli.main camino-actual-municipios --salida data/de
 
 # Capa interna de caminos de Catastro de un municipio (historia #37): parcelas >= 9000 de clase VT, por teselas de 900 m.
 # Capa de uso interno: NUNCA se publica (licencia INSPIRE). Sin fichero derivado: imprime el resumen. Caché inmutable en data/raw/catastro.
-# --codigo es el código de Catastro (5 dígitos, como el INE en Colmenar); --bbox, el del término en EPSG:25830 con ejes E,N.
+# --codigo es el INE del ámbito (historia #511): el código de Catastro (filtro de referencias) y el nombre de Catastro sale de `CADASTRE_MUNICIPALITIES`
+# (domain/cadastre_codes.py); límite del IGN, fichero <ine>.geojson y `municipio` van por el INE. --provincia (por defecto MADRID) y --municipio (por defecto el
+# nombre de Catastro de la tabla) son opcionales y, si se pasan, mandan en Consulta_DNPPP. Un municipio fuera de la tabla o `desconocido` sale con 1 sin pedir
+# nada; uno `pendiente_local` avisa en stderr y sigue. --bbox, el del término en EPSG:25830 con ejes E,N.
 uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "COLMENAR DE OREJA" --codigo 28043 --bbox 449341,4431623,470702,4442906
 uv run python -m parcel_intel.cli.main catastro-caminos ... --sin-red        # solo desde la caché
 
@@ -153,6 +157,13 @@ uv run python -m parcel_intel.cli.main catastro-shapefile-informe --entrada data
 # y escribe data/derived/discrepancias/{interno,publicable}/<ine>.geojson (el interno NUNCA se publica). Sin red. Sale con 1 si algún municipio falla.
 # La red del IGN es camino_actual ∪ camino_asfaltado (#183, ADR 0050): los asfaltados cuentan como contraparte, nunca como sujeto. Si falta uno
 # de los dos ficheros (capas anteriores a #183), ese municipio falla y pide regenerar con camino-actual-municipios; sin ninguno, la fuente consta ausente.
+# Criterio @2 (historia #542, ADR 0102): una CARRETERA ASFALTADA del IGN que recorre por dentro la franja de una vía pecuaria (o de una parcela VT de Catastro) cubre
+# ese tramo aunque vaya lejos del pseudo-eje (secciones de borde a borde ≤ 150 m, margen = tolerancia de la fuente B, 5 m; toque alineado ≤ 30° y ≥ 25 m por racha;
+# valores NO validados). Un camino de tierra dentro de la franja NO cubre (decisión del fundador): se cuenta aparte. Cada registro lleva `predecesor` (id público base
+# @1 del mismo indicio o null) y cada informe el bloque agregado `cambio_criterio` (sin ids); el resumen añade la línea `cambio de criterio discrepancia_trazados@1 →
+# discrepancia_trazados@2: N sin cambios, C cambian, D desaparecen (X m), A aparecen (Y m); K con camino sin asfaltar dentro de la franja (Z m, se mantienen)`.
+# Un informe @1 ya no se lee: regenerar `discrepancias` → `tramos-indicio` → `imagenes-comparacion-indicios` → `publicar-discrepancias` (y `candidatos-corte` →
+# `medir-candidatos`). `ids_anteriores` de los tramos publicados lleva también el predecesor, para que los enlaces antiguos sigan resolviendo.
 uv run python -m parcel_intel.cli.main discrepancias --municipio 28043 [--municipio ...]
 uv run python -m parcel_intel.cli.main discrepancias --ambito                # los 7 municipios del primer hito
 
@@ -491,7 +502,8 @@ uv run python -m parcel_intel.cli.main calibrar-parcela-franja --municipio 28043
 # `revision` = `simple` | `doble` | `desempate` (valor cerrado, con su frase fija en el visor; nunca quién revisó) y la colección y el .procedencia.json el recuento `revision`
 # (`revision_simple`, `doble_revision`, `revision_desempate`). La línea de salida cuenta aprobados por modalidad, propuestos, pendientes de segunda revisión, en disputa y rechazados;
 # pendientes y en disputa no salen ni hacen fallar el municipio. El visor no pinta un tramo sin modalidad conocida.
-# Solo municipios con código de Catastro verificado (hoy, 28043); sin --municipio sale con 1; no hay --ambito. Se ejecuta en local.
+# Solo municipios `verificado` en CADASTRE_MUNICIPALITIES (historia #511; hoy, 28043; uno `pendiente_local` sale con 1 diciendo que falta verificar su código de
+# Catastro; pasarlo a `verificado` es una línea en una PR del fundador tras la comprobación local de REGISTRY.md); sin --municipio sale con 1; no hay --ambito. Se ejecuta en local.
 uv run python -m parcel_intel.cli.main publicar-candidatos --municipio 28043 [--medicion data/derived/validacion/medicion.json] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--comparacion data/derived/comparacion] [--salida site/datos] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--umbral-aparece 0.5]
 
 # Paquete de evidencia por candidato para el backoffice (historia #393, ADR 0080, que desarrolla el §10 del ADR 0078): en LOCAL y por lotes, un fichero
@@ -539,6 +551,11 @@ uv run python -m parcel_intel.cli.main dossier --tramo <candidate_id> [--tramo .
 # Parcelas dentro de la franja por tramo (historia #467, ADR 0090): el caso de uso `ReadStripParcelSourcesUseCase` no tiene comando propio ni publica nada; lee los ficheros internos de `parcela-en-franja` (#443) y `ocupacion-franja` (#241) con `GeoJsonParcelStripReader` y `GeoJsonStripOccupationReader` y, por tramo, devuelve la lectura por pieza `via` (coincidencia interna `convergente`/`solo_catastro`/…). La sección pública `PublicStripParcelSection` sale solo de Catastro, con texto aprobado por el fundador (`STRIP_PARCELS_TEXT_VALIDATION`, 2026-12-01); cambiar un texto cambia la huella y exige un visto bueno nuevo. Sus consumidores son #468 (paquete de evidencia) y #446 (publicación).
 # Conexiones de la ficha de inventario (historia #292, ADR 0076): el caso de uso `ComputeInventoryConnectionsUseCase` no tiene comando propio; lee solo site/datos/{vias_pecuarias,camino_actual} y lo consume `dossier` (#192); sus textos (`CONNECTION_TEXTS`) tienen el visto bueno del fundador (`CONNECTION_TEXT_VALIDATION`, 2026-11-29); cambiar uno cambia la huella y exige uno nuevo.
 # Anchura oficial de la ficha de inventario (historia #290, ADR 0085): el caso de uso `ComputeInventoryOfficialWidthUseCase` no tiene comando propio (lo conecta #381); recibe `livestock_matches` de #292 y lee curated/vias_pecuarias/<ine>/anchuras.json y curated/normativa/catalogo.json (versión 3, con `ley-3-1995-art-04`). Una fuente por vía: orden > art. 4 > «sin dato». Sus textos (`OFFICIAL_WIDTH_TEXTS`) tienen el visto bueno del fundador (`OFFICIAL_WIDTH_TEXT_VALIDATION`, 2026-11-30); cambiar uno cambia la huella, exige uno nuevo y, sin él, el caso de uso falla.
+# Destinatarios de los informes (historia #568, ADR 0105): sin comando propio. `domain/report_recipient.py` resuelve la competencia de un tramo solo por la fuente de su trazado
+# (`resolve_competence`: tabla cerrada `SOURCE_COMPETENCE`, prioridad vias_pecuarias > dominio_publico_hidraulico > montes_utilidad_publica > caminos_municipales; la red del IGN no decide;
+# una fuente fuera de la tabla falla) y elige destinatario con `assign_recipients` (cero → `sin_destinatario`, varios → `destinatario_ambiguo`; vías pecuarias, DPH y montes llevan copia
+# al ayuntamiento). El catálogo es curated/informes/destinatarios.json (`destinatarios@1`, entrada humana bajo la guardia de curated/**, lo lee `CuratedRecipientCatalog`): lista blanca de claves,
+# sin correos, teléfonos, direcciones, personas, titularidad ni referencias; un fichero no válido falla entero sin repetir valores. Lo consumen #570 (caso de uso) y #571 (comando).
 
 # Georreferenciación histórica por unidad (historia #139, ADR 0043/0044): entrada humana en curated/historico/<unit_id>/ (unidad.json,
 # puntos_control.csv, trazados.geojson) e imagen de trabajo en data/raw/ign_planimetrias/<unit_id>.png (+ .provenance.json). Opciones, con
@@ -680,6 +697,45 @@ uv run pytest tests/acceptance/test_historia_187.py -m acceptance -k ca8
 # compartidos más 1 por origen, tramo y día (`LIMITE_USO_TRAMO_DIA`). No se publica nada; el texto del formulario está pendiente del visto bueno del fundador.
 # `aviso@1` no cambia. #500 compara su dominio con `dump_usage_constants()` y `written_usage_notices()` de tests/infra/nodo_worker.py.
 uv run pytest tests/infra/test_avisos_worker.py
+# Formulario del aviso de uso «aquí se pasaba» en el visor (historia #499): `crearFormularioUso` (site/vista-avisos.js), `construirAvisoUso`, `validarFormularioUso` e
+# `interpretarRespuestaUso` (site/avisos.js, puros) y `CONFIG.avisos.uso` (textos BORRADOR y listas cerradas de #498; un test compara `CONTRATO_USO_VISOR` con `CONTRATO_USO` del Worker).
+# Mismo interruptor `AVISOS_ABIERTOS` (apagado): encenderlo exige además `AVISOS_USO_TEXTOS_VALIDACION` (fecha, comentario y sha256 de `CONFIG.avisos.uso.textos`), que da el fundador.
+# Enlace «Contar que aquí se pasaba» solo en la ficha de un tramo avisable (no en el modo recorrer). No se publica ni se lee nada de lo enviado.
+uv run pytest tests/acceptance/test_historia_499.py -m "acceptance or integration"
+
+# Moderación local de avisos (historia #428, hija C de #370; ADR 0058 y 0099; guía en docs/moderacion-avisos.md): `avisos listar|revisar|tapar|aprobar|rechazar` sobre el bucket
+# privado de R2 (por la API S3, firma propia) y el espacio local data/avisos/ (fuera de git). Ningún agente, workflow ni sesión de Claude Code (tampoco en local) lanza los comandos
+# `avisos` ni lee `data/avisos/`; los lanza una moderadora de `curated/avisos/moderadoras.json` desde su equipo. Con `CI`, `GITHUB_ACTIONS` o `CLAUDECODE` definidas (aunque vacías) todos
+# se niegan y salen con 1 antes de leer credenciales; sin `PASO_COMUN_R2_ACCOUNT_ID`, `PASO_COMUN_R2_ACCESS_KEY_ID` o `PASO_COMUN_R2_SECRET_ACCESS_KEY` salen con 1 nombrando solo las variables
+# (`aprobar` exige además `PASO_COMUN_AVISOS_URL_PUBLICA`). Ninguna salida lleva bytes de foto, correo, punto marcado ni credenciales. Sin LLM ni detección automática de caras o matrículas.
+# `listar`: una línea por aviso sin decisión, por días hasta caducar (`<código> municipio=… capa=… tramo=… sentido=… mes=… fotos=… contacto=sí|no caduca_en=<n> días`), `<código>: aviso no válido`
+# (sale con 1) y el almacenamiento frente a 10 GB con el aviso del 80 %. `revisar <código>`: descarga a data/avisos/<código>/ (aviso.json, fotos, `foto-N.cuadricula.png`, `comprobacion.txt` y
+# `foto-N.zonas.txt` editables que no se sobrescriben), comprueba sha256 y la lista blanca de segmentos JPEG, imprime la lista, `punto marcado: sí|no` y `tramo publicado: sí|no|capa no publicada`;
+# no escribe en el bucket. `tapar <código>`: rectángulo opaco por zona (`x0,y0,x1,y1` en píxeles de la foto recibida), 1024 px, sin metadatos, comprobación de opacidad; escribe `foto-N.publicar.jpg`
+# y `tapado.json` (todo o nada). `aprobar <código> --moderador <usuario>`: usuario en la lista, siete puntos marcados, `tapado.json` coherente y tramo en site/datos; sube las copias a PUBLICADAS
+# (`fotos/<32 hex>.jpg`), escribe `decisiones/<código>.json` (solo si no existe: la segunda moderadora sale con 1 y se borran las copias que subió), borra originales y aviso.json, escribe la propuesta
+# `data/avisos/propuestas/<ine>/<id>.json` (`registro-aviso@1`, sin código; se lleva a `curated/avisos/<ine>/` en una PR) y, si hay contacto, `comunicar.txt` (0600; el correo se envía a mano y se borra).
+# `rechazar <código> --moderador <usuario> --motivo <uno de los siete>`: decisión sin fotos, borra aviso.json (el punto), deja las fotos hasta `decidido_en + 7` y escribe la propuesta con `estado: rechazado`.
+# Un fallo tras escribir la decisión sale con 1; repetir el mismo comando completa lo pendiente y dice «reanudado»; `rechazar` sobre un aprobado y `aprobar` sobre un rechazado salen con 1.
+uv run python -m parcel_intel.cli.main avisos listar [--datos data/avisos] [--curated curated/avisos] [--sitio site/datos]
+uv run python -m parcel_intel.cli.main avisos revisar ABCD-EFGH-JKMN
+uv run python -m parcel_intel.cli.main avisos tapar ABCD-EFGH-JKMN
+uv run python -m parcel_intel.cli.main avisos aprobar ABCD-EFGH-JKMN --moderador <usuario>
+uv run python -m parcel_intel.cli.main avisos rechazar ABCD-EFGH-JKMN --moderador <usuario> --motivo caras_o_matriculas
+
+# Caducidad y borrado a petición de los avisos (historia #373, ADR 0058): `avisos caducidad|borrar|verificar`, mismas reglas que la moderación (se niegan con `CI`, `GITHUB_ACTIONS` o
+# `CLAUDECODE` definidas, exigen las variables de R2, no piden `PASO_COMUN_AVISOS_URL_PUBLICA`; ningún agente los lanza). Caso de uso `ExpireNoticesUseCase` (application/expire_notices.py) sobre el port
+# `NoticeStore` y los plazos de `domain/notice.py`; la fecha de hoy solo la conoce `cli/`. Ninguna salida lleva fotos, correo, punto ni claves de objeto.
+# `caducidad`: sin `--aplicar` solo lista (`<código>: <objeto> — <motivo>`: foto sin moderar a los 3 meses, foto rechazada a los 7 días, punto de un aviso decidido, contacto a los 30 días
+# de la decisión o 120 de la recepción, foto original de un aviso aprobado, y la retirada de un aviso aprobado cuyo tramo ya no figura en --sitio) y no toca nada. Con `--aplicar` borra
+# exactamente eso; un fallo de un objeto no detiene los demás, nombra el código y sale con 1 (repetir lo completa). Se conserva solo `decisiones/<código>.json`; la retirada por tramo
+# no publicado borra la copia publicada y escribe `retiradas/<código>.json` (`retirada-aviso@1`: código, fecha y motivo; sin datos personales) al final y solo si todo se borró.
+# `borrar <código>`: borra fotos, punto, contacto y la copia publicada, deja el aviso `retirado` (un rechazado no cambia de estado) e informa de que la copia sale del sitio en la
+# siguiente publicación (hay que retirar su registro de curated/avisos/<ine>/ en una PR). Un código desconocido sale con 1 sin más detalle.
+# `verificar`: sale con 1 si algo supera su plazo máximo (incluida la foto publicada de un aviso retirado); una retirada por tramo aún pendiente solo se informa.
+uv run python -m parcel_intel.cli.main avisos caducidad [--aplicar] [--sitio site/datos]
+uv run python -m parcel_intel.cli.main avisos borrar ABCD-EFGH-JKMN
+uv run python -m parcel_intel.cli.main avisos verificar
 
 # Medición de visitas del visor (historia #480, ADR 0095): GoatCounter sin script de terceros. site/medicion.js (puro) decide qué se cuenta (visita `p=/`
 # y eventos municipio-<ine>, ficha-<id>, via-<CD_VP>) y app.js hace un GET sin cookies. APAGADA (`MEDICION_ACTIVA = false`); encender es una PR del

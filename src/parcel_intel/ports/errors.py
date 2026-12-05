@@ -365,6 +365,18 @@ class NormativeCatalogFileError(Exception):
         self.detail = detail
 
 
+class RecipientCatalogFileError(Exception):
+    """El catálogo de destinatarios de los informes (`curated/informes/destinatarios.json`)
+    falta o no cumple el formato `destinatarios@1` -- historia #568, ADR 0105. Se rechaza
+    entero (todo o nada). El detalle nombra el campo y la posición («destinatario 3:
+    nombre»); nunca el valor rechazado."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Catálogo de destinatarios no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
 class LegalWidthCatalogFileError(Exception):
     """El fichero de anchuras legales de un municipio
     (`curated/vias_pecuarias/<ine>/anchuras.json`) existe y no cumple el formato --

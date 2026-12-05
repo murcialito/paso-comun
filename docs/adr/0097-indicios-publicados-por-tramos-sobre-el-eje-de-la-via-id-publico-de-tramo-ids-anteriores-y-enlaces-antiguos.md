@@ -1,6 +1,7 @@
 # ADR 0097 — Indicios publicados por tramos sobre el eje de la vía: feature por tramo, id público de tramo, `ids_anteriores` y enlaces antiguos
 
 - Estado: aceptada
+- Enmendado por el ADR 0102 (§5): `ids_anteriores` también lleva el id del mismo indicio con el criterio anterior.
 - Fecha: 2026-12-02 (diseño del arquitecto del 2026-12-01)
 - Historia: #459 (feature #400, épica #335). Enmienda el ADR 0044 (§2 y §3) y precisa el ADR 0091 (Consecuencias). Aplica los ADR 0057, 0088 y 0092. Consumidor: #460.
 
