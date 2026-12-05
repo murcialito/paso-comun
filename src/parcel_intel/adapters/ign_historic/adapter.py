@@ -63,7 +63,12 @@ class HttpGet(Protocol):
 
 
 def default_http_get(url: str, headers: Mapping[str, str]) -> bytes:
-    response = requests.get(url, headers=dict(headers), timeout=60)
+    # Sin gzip: el WMS pnoa-historico da 500 con `Accept-Encoding: gzip` en algunas
+    # ventanas (#519). Si el llamador ya fija su propio Accept-Encoding, se respeta.
+    cabeceras = dict(headers)
+    if not any(clave.lower() == "accept-encoding" for clave in cabeceras):
+        cabeceras["Accept-Encoding"] = "identity"
+    response = requests.get(url, headers=cabeceras, timeout=60)
     if response.status_code >= 400:
         raise HttpStatusError(response.status_code, url)
     return response.content
