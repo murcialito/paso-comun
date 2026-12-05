@@ -1817,3 +1817,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: `fichaTramo` exige `rotulo`, `aviso`, `longitud_m` y `muy_corto` además de los km; si falta algo devuelve `null` y la ficha queda como antes (los ficheros sintéticos de #459 solo traen `{estado, via, km_inicio, km_fin}`). La explicación de la herencia («abarca {n} tramos») solo sale con n ≥ 2: con un solo tramo sería «1 tramos» y no explica nada.
   - **Aplica a**: implementación | revisor.
+
+## [2026-12-05] Historia #373 — Caducidad y borrado a petición de avisos
+
+- **Lección**: al borrar por plazo el `aviso.json` (que lleva el punto) se pierde la fecha de recepción con la que se calcula el plazo del contacto. El contacto lleva su propio `recibido` (`contact_received_on`) y se evalúa solo por él; no hay que conservar el punto para poder calcular nada.
+  - **Aplica a**: implementación | arquitecto.
+- **Lección**: en un borrado por lotes, el registro de estado (aquí `retiradas/<código>.json`) se escribe el último y solo si todo lo demás se borró: así repetir el comando completa lo que falló y nunca queda un aviso marcado como retirado con datos vivos.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: ruff format con `.` o `tests` reescribe ficheros ajenos de la rama (había 13 sin formatear en main); formatea solo los ficheros que has tocado.
+  - **Aplica a**: implementación.
+

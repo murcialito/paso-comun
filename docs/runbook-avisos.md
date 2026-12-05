@@ -274,6 +274,24 @@ niegan con `CLAUDECODE` definida). La guía de uso real está en
 |---|---|---|
 | _pendiente_ | _la moderadora_ | `pendiente-local`: sin pasar contra los buckets de pruebas. Anotar el recuento de objetos antes y después de aprobar, y si el panel confirma el paso 8 |
 
+## 12. Caducidad, borrado a petición y verificación (historia #373)
+
+Los tres comandos los lanza una moderadora desde su equipo, con las mismas variables de R2 que la
+moderación (no hace falta la URL pública) y nunca desde Actions ni una sesión de Claude Code.
+
+1. **Cada semana, o antes de abrir los avisos a más gente:** `avisos caducidad` (simulación) y revisa
+   la lista; después `avisos caducidad --aplicar`. Pasa `--sitio` si `site/datos` no es el de tu copia
+   actual del repositorio: un tramo que no figura allí se da por retirado.
+2. **Una petición de borrado** (la persona manda su código de aviso): `avisos borrar <código>`.
+   Después abre una PR que retire `curated/avisos/<ine>/<id>.json` si el aviso estaba publicado; la
+   copia sale del sitio en la siguiente publicación.
+3. **Comprobación periódica:** `avisos verificar` debe salir con 0. Con 1, ejecuta `caducidad`.
+
+Plazos (ADR 0058): foto sin moderar, 3 meses; foto rechazada, 7 días tras la decisión; contacto, 30
+días tras la decisión y como máximo 120 desde la recepción; punto marcado, al decidir. Las reglas de
+ciclo de vida de R2 (sección 2) son la red de seguridad. Los objetos de un código sin `aviso.json` ni
+decisión (salvo el contacto) no se evalúan: caducan por esas reglas.
+
 ## Registro de pruebas manuales
 
 | Fecha | Envío válido | Con EXIF | Sin token | `lifecycle list` | CPU del panel | Sin registros en el panel |
