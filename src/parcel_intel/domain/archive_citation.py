@@ -195,7 +195,7 @@ class ArchiveCitation:
             raise InvalidArchiveCitationError("tema: valor no reconocido")
         if (self.fund == "ensenada") != (self.theme == "respuestas_generales"):
             raise InvalidArchiveCitationError(
-                "tema: respuestas_generales va con el fondo ensenada, y solo con él"
+                "tema: el de las Respuestas Generales va con el fondo de Ensenada, y solo con él"
             )
         problem = archive_text_problem(self.signature) or signature_problem(
             self.fund, self.signature
