@@ -377,6 +377,18 @@ class RecipientCatalogFileError(Exception):
         self.detail = detail
 
 
+class ArchiveCatalogFileError(Exception):
+    """El catálogo de citas de archivo de un municipio (`curated/archivo/<ine>/pares.json`)
+    no cumple el formato `catalogo_archivo@1` -- historia #623, ADR 0112. Se rechaza entero
+    (todo o nada). El detalle nombra la posición y el campo («ficha 3: signatura»); nunca el
+    valor rechazado ni el nombre de una clave desconocida."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Catálogo de archivo no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
 class LegalWidthCatalogFileError(Exception):
     """El fichero de anchuras legales de un municipio
     (`curated/vias_pecuarias/<ine>/anchuras.json`) existe y no cumple el formato --
@@ -840,6 +852,18 @@ class StripReviewFileError(Exception):
         self.detail = detail
 
 
+class IndicioReviewFileError(Exception):
+    """Un fichero de revisión de indicios no cumple el formato -- historia #565:
+    `curated/indicios/<ine>/revisiones/<usuario>.json` o `curated/candidatos/revisoras.json`.
+    Se rechaza entero. El detalle nombra campos, posiciones y `tramo_id` ya validados;
+    nunca el valor rechazado."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Fichero de revisión de indicios no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
 class StripSignalUnavailableError(Exception):
     """No hay fichero interno de una señal de franja para ese municipio -- historia #467.
     Significa solo «sin fichero»; uno que existe y no vale es `StripSignalFileError`."""
@@ -974,3 +998,63 @@ class BackofficeDeploymentMissingIndicioPackagesError(Exception):
             "ejecuta paquete-indicios"
         )
         self.municipality_code = municipality_code
+
+
+class IndicioExportFileError(Exception):
+    """Una exportación de indicios del backoffice (`exportacion_indicios@1`) no se puede leer o
+    no cumple el formato -- historia #566. Se rechaza entera. El mensaje público es solo
+    `detail` (sin la ruta ni ningún valor del fichero); `entry` es para quien depura en local."""
+
+    def __init__(self, entry: str, detail: str) -> None:
+        super().__init__(detail)
+        self.entry = entry
+        self.detail = detail
+
+
+class IndicioReviewSinkError(Exception):
+    """No se pudieron escribir los ficheros `revisiones/<revisora>.json` de indicios de un
+    municipio -- historia #566. `revisiones/` queda como estaba. Motivo fijo, sin valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+class StreetDirectorySourceUnavailableError(Exception):
+    """Un recurso del Callejero de la Comunidad de Madrid no está en la caché cruda con el modo
+    sin red -- historia #624 (CA1). `resource` es «feed de servicio», «feed del dataset» o
+    «ZIP»; el mensaje dice cuál falta y su URL."""
+
+    def __init__(self, resource: str, url: str) -> None:
+        super().__init__(f"Callejero: falta en la caché el {resource} ({url})")
+        self.resource = resource
+        self.url = url
+
+
+class StreetDirectoryFeedError(Exception):
+    """Los feeds ATOM del Callejero no permiten resolver el ZIP: entrada ausente o repetida,
+    enlace fuera de la IDEM, feed del dataset sin exactamente un enlace Shapefile o `<rights>`
+    distinto del literal de la licencia -- historia #624 (CA10)."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(f"Callejero: feed no válido: {detail}")
+        self.detail = detail
+
+
+class StreetDirectoryFormatError(Exception):
+    """El ZIP del Callejero no tiene la forma esperada o no trae viales de un municipio pedido
+    -- historia #624 (CA6). El mensaje nunca repite valores del DBF (ni CDVIAL, ni nombre, ni
+    tipo)."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(f"Callejero: formato no válido: {detail}")
+        self.detail = detail
+
+
+class MunicipalityOutsideScopeError(Exception):
+    """Se pidió un municipio que no es uno de los 7 del ámbito del primer hito -- historia #624
+    (CA6). Se comprueba antes de pedir nada."""
+
+    def __init__(self, ine_code: str) -> None:
+        super().__init__(f"{ine_code} no es uno de los 7 municipios del ámbito")
+        self.ine_code = ine_code

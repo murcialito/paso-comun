@@ -1,0 +1,233 @@
+"""Revisión humana de los indicios publicados — historia #565, ADR de #513 (§6, §7, §9 y §10),
+que aplica el patrón de #534 (`strip_review`) y la tabla común `review_resolution`.
+
+El elemento revisable es la feature publicada de `site/datos/discrepancias/<ine>.geojson`
+(`tramo_id`). Una aprobación vale para lo que vio quien aprobó: la **huella**
+(`indicio_fingerprint`, `huella_indicio@1`). Si cambia, la aprobación está **caducada**; si el
+tramo ya no está publicado, la revisión queda **huérfana** con un motivo cerrado y nunca se
+traslada a otro tramo.
+
+La revisión vive en un fichero público de git: los mensajes de error empiezan por el `tramo_id`
+(ya validado con `TRAMO_ID_RE`) y nunca repiten el valor rechazado. Solo stdlib.
+"""
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Final, Literal, get_args
+
+from parcel_intel.domain.candidate_review import (
+    TRANSITION,
+    ReviewerRoster,
+    is_sha256,
+    note_problem,
+)
+from parcel_intel.domain.human_review import github_user_key, is_github_user
+from parcel_intel.domain.indicio_package import (
+    TRAMO_ID_RE,
+    ReviewableIndicio,
+    indicio_fingerprint,
+)
+from parcel_intel.domain.review_resolution import (
+    EffectiveStatus,
+    ReviewMode,
+    ReviewResolutionError,
+    resolve_reviews,
+)
+
+IndicioReviewStatus = Literal["approved", "rejected"]
+OrphanReason = Literal["tramo_sustituido", "id_anterior", "indicio_retirado"]
+
+ORPHAN_REASONS: Final[tuple[str, ...]] = get_args(OrphanReason)
+
+
+class InvalidIndicioReviewError(ValueError):
+    """Una revisión de indicio no cumple sus invariantes. El mensaje empieza por el `tramo_id`
+    (o «revisión» si no es válido) y nunca repite el valor rechazado."""
+
+
+def is_tramo_id(value: object) -> bool:
+    return isinstance(value, str) and TRAMO_ID_RE.fullmatch(value) is not None
+
+
+@dataclass(frozen=True)
+class IndicioReview:
+    """Revisión de un tramo tal como la escribió una persona (siempre por revisora)."""
+
+    tramo_id: str
+    indicio: str
+    status: IndicioReviewStatus
+    reviewed_by: str
+    reviewed_at: datetime
+    indicio_sha256: str | None = None  # 64 hex; obligatoria al aprobar
+    review_note: str | None = None  # obligatoria al rechazar
+
+    def __post_init__(self) -> None:
+        if not is_tramo_id(self.tramo_id):
+            raise InvalidIndicioReviewError("revisión: tramo no cumple el formato de id de tramo")
+        if not is_tramo_id(self.indicio):
+            raise InvalidIndicioReviewError(f"{self.tramo_id}: indicio no cumple el formato de id")
+        if self.status not in get_args(IndicioReviewStatus):
+            self._fail("estado de revisión desconocido")
+        label = "aprobado" if self.status == "approved" else "rechazado"
+        if not is_github_user(self.reviewed_by):
+            self._fail(f"una revisión {label} necesita reviewed_by (usuario de GitHub)")
+        if not isinstance(self.reviewed_at, datetime) or self.reviewed_at.tzinfo is None:
+            self._fail(f"una revisión {label} necesita reviewed_at con zona horaria")
+        if self.review_note is not None:
+            problem = note_problem(self.review_note)
+            if problem is not None:
+                self._fail(problem)
+        if self.indicio_sha256 is not None and not is_sha256(self.indicio_sha256):
+            self._fail("huella_sha256 debe ser 64 hex minúsculas")
+        if self.status == "rejected" and self.review_note is None:
+            self._fail("una revisión rechazado necesita review_note")
+        if self.status == "approved" and self.indicio_sha256 is None:
+            self._fail("una revisión aprobado necesita huella_sha256 (64 hex minúsculas)")
+
+    @property
+    def approved_sha256(self) -> str | None:
+        return self.indicio_sha256
+
+    def _fail(self, reason: str) -> None:
+        raise InvalidIndicioReviewError(f"{self.tramo_id}: {reason}")
+
+
+@dataclass(frozen=True)
+class IndicioReviewSet:
+    """Lo que devuelve el port: las revisiones de un municipio y la política vigente."""
+
+    reviews: tuple[IndicioReview, ...] = ()
+    roster: ReviewerRoster = TRANSITION
+
+
+@dataclass(frozen=True)
+class ReviewedIndicio:
+    item: ReviewableIndicio
+    label: str  # rótulo del tramo, o el motivo si no tiene eje
+    fingerprint: str  # la huella actual: la que se copia en huella_sha256 al aprobar
+    status: EffectiveStatus
+    reviews: tuple[IndicioReview, ...]  # todas las del tramo
+    used: tuple[IndicioReview, ...]  # las que fijan el estado
+    mode: ReviewMode | None  # solo con approved/rejected
+
+    @property
+    def tramo_id(self) -> str:
+        return self.item.tramo_id
+
+    def stale_approvals(self) -> tuple[IndicioReview, ...]:
+        """Aprobaciones de `used` cuya huella no es la actual."""
+        return tuple(
+            r for r in self.used if r.status == "approved" and r.indicio_sha256 != self.fingerprint
+        )
+
+
+@dataclass(frozen=True)
+class IndicioOrphan:
+    review: IndicioReview
+    reason: OrphanReason
+    related: tuple[str, ...] = ()  # `tramo_id` actuales relacionados (en el orden publicado)
+
+
+@dataclass(frozen=True)
+class IndicioReviewState:
+    municipality_code: str
+    indicios: tuple[ReviewedIndicio, ...]  # en el orden del fichero publicado
+    orphans: tuple[IndicioOrphan, ...]  # por tramo y revisora
+    roster: ReviewerRoster = TRANSITION
+
+    def stale_ids(self) -> tuple[str, ...]:
+        return tuple(i.tramo_id for i in self.indicios if i.status == "stale")
+
+    def is_current(self) -> bool:
+        """Sin aprobaciones caducadas ni revisiones huérfanas (`en_disputa` no caduca)."""
+        return not self.stale_ids() and not self.orphans
+
+
+def _label(item: ReviewableIndicio) -> str:
+    block = item.feature.properties.get("tramo")
+    if not isinstance(block, dict):
+        return "-"
+    label = block.get("rotulo")
+    if isinstance(label, str) and label:
+        return label
+    reason = block.get("motivo")
+    if isinstance(reason, str) and reason:
+        detail = block.get("detalle")
+        return f"sin eje: {reason}" + (f" ({detail})" if isinstance(detail, str) and detail else "")
+    return "-"
+
+
+def _previous_ids(item: ReviewableIndicio) -> tuple[str, ...]:
+    raw = item.feature.properties.get("ids_anteriores")
+    if not isinstance(raw, list):
+        return ()
+    return tuple(value for value in raw if isinstance(value, str))
+
+
+def _group(reviews: Sequence[IndicioReview]) -> dict[str, list[IndicioReview]]:
+    """Agrupa por tramo: una sola revisión por persona y elemento."""
+    by_id: dict[str, list[IndicioReview]] = {}
+    for review in reviews:
+        group = by_id.setdefault(review.tramo_id, [])
+        reviewer = github_user_key(review.reviewed_by)
+        if any(github_user_key(r.reviewed_by) == reviewer for r in group):
+            raise InvalidIndicioReviewError(
+                f"{review.tramo_id}: reviewed_by repetido para el mismo tramo"
+            )
+        group.append(review)
+    return by_id
+
+
+def _orphan(review: IndicioReview, items: Sequence[ReviewableIndicio]) -> IndicioOrphan:
+    """Motivo cerrado de una revisión cuyo tramo ya no está publicado. Nunca se traslada."""
+    by_previous = tuple(i.tramo_id for i in items if review.tramo_id in _previous_ids(i))
+    if by_previous:
+        return IndicioOrphan(review, "id_anterior", by_previous)
+    related = tuple(
+        i.tramo_id
+        for i in items
+        if i.indicio == review.indicio or review.indicio in _previous_ids(i)
+    )
+    if related:
+        return IndicioOrphan(review, "tramo_sustituido", related)
+    return IndicioOrphan(review, "indicio_retirado")
+
+
+def reconcile_indicios(
+    municipality_code: str, reviewables: Sequence[ReviewableIndicio], reviews: IndicioReviewSet
+) -> IndicioReviewState:
+    """Cruza los tramos publicados de un municipio con sus revisiones y resuelve el estado de
+    cada uno (tabla común). Un tramo repetido, una revisión repetida, una revisión cuyo
+    `indicio` no es el del tramo publicado o un desempate mal formado lanzan
+    `InvalidIndicioReviewError` (mensaje por `tramo_id`, sin valores)."""
+    ids = [item.tramo_id for item in reviewables]
+    if len(set(ids)) != len(ids):
+        raise InvalidIndicioReviewError("revisión: tramo repetido en la entrada")
+    if any(item.municipality_code != municipality_code for item in reviewables):
+        raise InvalidIndicioReviewError("revisión: tramo de otro municipio en la entrada")
+    by_id = _group(reviews.reviews)
+    published = {item.tramo_id: item for item in reviewables}
+    for tramo_id, group in by_id.items():
+        item = published.get(tramo_id)
+        if item is not None and any(r.indicio != item.indicio for r in group):
+            raise InvalidIndicioReviewError(
+                f"{tramo_id}: indicio no coincide con el tramo publicado"
+            )
+    reviewed: list[ReviewedIndicio] = []
+    for item in reviewables:
+        fingerprint = indicio_fingerprint(item)
+        found = tuple(by_id.get(item.tramo_id, ()))
+        try:
+            status, used, mode = resolve_reviews(found, fingerprint, reviews.roster)
+        except ReviewResolutionError as error:
+            raise InvalidIndicioReviewError(f"{item.tramo_id}: {error}") from error
+        reviewed.append(ReviewedIndicio(item, _label(item), fingerprint, status, found, used, mode))
+    orphans = tuple(
+        _orphan(review, reviewables)
+        for review in sorted(
+            (r for r in reviews.reviews if r.tramo_id not in published),
+            key=lambda r: (r.tramo_id, github_user_key(r.reviewed_by)),
+        )
+    )
+    return IndicioReviewState(municipality_code, tuple(reviewed), orphans, reviews.roster)
