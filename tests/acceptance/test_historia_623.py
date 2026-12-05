@@ -206,7 +206,7 @@ def test_ca2_clave_fuera_de_la_lista_blanca_falla_sin_nombrarla(tmp_path: Path, 
     ("field", "value", "message"),
     [
         ("signatura", "DIVERSOS-MESTA,688,Exp.5 12345678Z", "contiene una forma de DNI, NIE o NIF"),
-        ("signatura", "PERGAMINOS 28043A00100001", "contiene una forma de referencia catastral"),
+        ("signatura", "PERGAMINOS 28043A00109101", "contiene una forma de referencia catastral"),
         ("fecha_documento", "algo@ejemplo.es", "contiene un correo"),
         ("signatura", "REGISTRO DE EJECUTORIAS Ganados SL", "contiene un nombre de sociedad"),
         ("url", "https://x.es/?refcat=1", "contiene un localizador de parcela"),

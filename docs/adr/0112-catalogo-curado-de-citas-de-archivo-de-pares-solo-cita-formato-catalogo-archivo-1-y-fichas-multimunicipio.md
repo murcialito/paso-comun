@@ -62,5 +62,5 @@ municipios y una misma ejecutoria consta en dos fondos.
   `shared_citation_problems`), port `ports/archive_catalog_source.py`, caso de uso
   `application/archive_catalog.py`, lector `adapters/curated_archive/files.py` y comando
   `catalogo-archivo` (solo imprime; sin red, LLM ni escritura).
-- Un código del ámbito que no es INE válido o está fuera del ámbito falla solo ese municipio
+- Un código que no es INE válido o está fuera del ámbito falla solo ese municipio
   («fuera del ámbito»); el lote sigue.
