@@ -109,6 +109,7 @@ from parcel_intel.adapters.parcel_strip_files import (
     GeoJsonParcelStripReader,
     GeoJsonParcelStripWriter,
 )
+from parcel_intel.adapters.planning_stretch_files import JsonPlanningStretchWriter
 from parcel_intel.adapters.pnoa import client as pnoa_client
 from parcel_intel.adapters.pnoa.window import PnoaWindowAdapter
 from parcel_intel.adapters.postgis.connection import get_connection
@@ -143,6 +144,7 @@ from parcel_intel.adapters.road_layer_files import (
     LivestockTrailLayerFileError,
     PublicUtilityForestLayerFileError,
 )
+from parcel_intel.adapters.road_layer_files.planning_reader import GeoJsonPlanningLayerReader
 from parcel_intel.adapters.road_layer_files.planning_writer import (
     GeoJsonPlanningLayerWriter,
     PlanningLayerFileError,
@@ -174,6 +176,7 @@ from parcel_intel.adapters.shapely_geometry import (
     ShapelyPolygonClipper,
 )
 from parcel_intel.adapters.shapely_geometry.difference import ShapelyPolygonDifference
+from parcel_intel.adapters.shapely_geometry.line_zone_cover import ShapelyLineZoneCover
 from parcel_intel.adapters.shapely_geometry.strip_skeleton import ShapelyStripSkeleton
 from parcel_intel.adapters.sigpac import client as sigpac_client
 from parcel_intel.adapters.sigpac.adapter import SigpacEnclosureAdapter
@@ -217,6 +220,7 @@ from parcel_intel.application.assemble_backoffice_deployment import (
     AssembleBackofficeDeploymentUseCase,
 )
 from parcel_intel.application.assess_built_zones import AssessBuiltZonesUseCase
+from parcel_intel.application.assess_planning_stretches import AssessPlanningStretchesUseCase
 from parcel_intel.application.associate_legal_statuses import (
     AssociateLegalStatusesUseCase,
     MunicipalLegalStatusFailure,
@@ -411,6 +415,11 @@ from parcel_intel.domain.parcel_strip import (
 )
 from parcel_intel.domain.parcel_strip_calibration import MunicipalCalibration
 from parcel_intel.domain.planning_polygon import UnknownPlanningClassificationError
+from parcel_intel.domain.planning_stretch import (
+    CATEGORY_ORDER,
+    MunicipalPlanningStretchReport,
+    PlanningCoverInconsistentError,
+)
 from parcel_intel.domain.private_catalog import SOURCE_RE, PrivateCatalogError, SyncSummary
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.publication import NotRedistributableError
@@ -450,6 +459,7 @@ from parcel_intel.ports.errors import (
     LivestockTrailCacheUnavailableError,
     MunicipalBoundaryNotFoundError,
     MunicipalBoundaryUnusableError,
+    PlanningLayerInvalidError,
     PrivateDataStoreError,
     PrivateDataUnavailable,
     RawImageMismatchError,
@@ -2007,6 +2017,74 @@ def _zona_edificada(args: argparse.Namespace) -> int:
             print(f"{code}: sin informe de discrepancias; no se escribe fichero")
             continue
         line, warning = _format_built_zone_report(code, report, args.salida)
+        print(line)
+        if warning is not None:
+            print(warning, file=sys.stderr)
+    return 1 if failed else 0
+
+
+def build_planning_stretch_use_case(
+    entrada: Path, capa: Path, salida: Path
+) -> AssessPlanningStretchesUseCase:
+    """Composition root de `planeamiento-trozos` (historia #415, ADR 0096): lee el informe
+    INTERNO de discrepancias de `entrada` y la capa derivada de planeamiento de `capa` (#398)
+    y escribe el informe INTERNO en `salida`. Sin red ni LLM: nada se descarga."""
+    return AssessPlanningStretchesUseCase(
+        reports=GeoJsonDiscrepancyReportReader(entrada),
+        layers=GeoJsonPlanningLayerReader(capa),
+        cover=ShapelyLineZoneCover(),
+        sink=JsonPlanningStretchWriter(salida),
+    )
+
+
+def _format_planning_stretch_report(
+    code: str, report: MunicipalPlanningStretchReport, output_dir: Path
+) -> tuple[str, str | None]:
+    predominant = Counter(
+        s.predominant.value for s in report.stretches if s.predominant is not None
+    )
+    without = sum(1 for s in report.stretches if s.status == "sin_datos")
+    counts = " ".join(f"{c.value}={predominant[c.value]}" for c in CATEGORY_ORDER)
+    line = (
+        f"{code}: {report.indicio_count} indicios, {len(report.stretches)} trozos "
+        f"({without} sin_datos); predominante: {counts} -> {output_dir / f'{code}.json'}"
+    )
+    if report.layer_reason is None:
+        return line, None
+    return line, f"AVISO {code}: {report.layer_reason}"
+
+
+_PLANNING_STRETCH_KNOWN_ERRORS = (
+    PlanningLayerInvalidError,
+    UnknownPlanningClassificationError,
+    PlanningCoverInconsistentError,
+    InternalReportRequiredError,
+)
+
+
+def _planeamiento_trozos(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_planning_stretch_use_case(args.entrada, args.capa, args.salida)
+    failed = False
+    for code in codes:
+        try:
+            report = use_case.execute(code)
+        except _PLANNING_STRETCH_KNOWN_ERRORS as error:
+            print(f"FALLO {code}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        except Exception as error:  # un municipio roto no frena el lote
+            print(f"FALLO {code}: {type(error).__name__}", file=sys.stderr)
+            failed = True
+            continue
+        if report is None:
+            print(f"{code}: sin informe de discrepancias; no se escribe fichero")
+            continue
+        line, warning = _format_planning_stretch_report(code, report, args.salida)
         print(line)
         if warning is not None:
             print(warning, file=sys.stderr)
@@ -5253,6 +5331,41 @@ def _build_parser() -> argparse.ArgumentParser:
         "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
     )
     zona_parser.set_defaults(func=_zona_edificada)
+
+    planeamiento_trozos_parser = subparsers.add_parser(
+        "planeamiento-trozos",
+        help="Metros por categoría de planeamiento de cada trozo de indicio, en un fichero "
+        "interno (no se publica); sin red",
+    )
+    planeamiento_trozos_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    planeamiento_trozos_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    planeamiento_trozos_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/discrepancias/interno"),
+        help="Directorio de los informes INTERNOS de discrepancias <codigo_ine>.geojson",
+    )
+    planeamiento_trozos_parser.add_argument(
+        "--capa",
+        type=Path,
+        default=Path("data/derived/planeamiento"),
+        help="Directorio de la capa derivada de planeamiento <codigo_ine>.geojson (#398)",
+    )
+    planeamiento_trozos_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/planeamiento_trozos/interno"),
+        help="Directorio de salida de los informes internos <codigo_ine>.json",
+    )
+    planeamiento_trozos_parser.set_defaults(func=_planeamiento_trozos)
 
     tramos_parser = subparsers.add_parser(
         "tramos-indicio",
