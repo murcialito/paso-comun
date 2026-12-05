@@ -408,7 +408,7 @@ uv run python -m parcel_intel.cli.main revision-candidatos --ambito
 # y un resumen (asignados, sin_código, sobre_no_aprobados, huérfanos). Sale con 1 con códigos sobre tramos no aprobados, huérfanos o un fichero no válido; «sin código» no falla.
 
 # Revisión humana de los indicios de franja (historia #534, ADR 0101): lista, por municipio y en orden (señal, pieza), el estado de cada pieza `via` con resultado
-# `indicio` en una señal de franja (`estrechamiento_via_pecuaria` de #243 y `ocupacion_franja_sigpac` de #241; `parcela_en_franja` la conectará #446): estado, huella
+# `indicio` en una señal de franja (`estrechamiento_via_pecuaria` de #243 y `ocupacion_franja_sigpac` de #241; `parcela_en_franja` de #443, conectada en #446 con `--parcela-franja`, por defecto data/derived/parcela_franja/interno): estado, huella
 # actual (la que se copia en `huella_sha256` al aprobar), confianza en palabras, fracción con 3 decimales y modalidad (`revision=simple|doble|desempate|-`); debajo, una línea
 # por revisión decisiva (usuario, decisión, instante; nunca la nota); después las huérfanas y el resumen. Lee la capa de vías pecuarias (--capas), los ficheros internos
 # de las señales (--estrechamiento, --ocupacion; SIGPAC es interno y esta salida es local) y las revisiones humanas de curated/franjas/<ine>/revisiones/<usuario>.json
@@ -429,7 +429,8 @@ uv run python -m parcel_intel.cli.main revision-franja --municipio 28043 [--muni
 # ni usos. Textos aprobados con la marca STRIP_INDICIO_TEXT_VALIDATION (`domain/published_strip_texts.py`): sin ella o con otra huella sale con 1 sin leer nada.
 # Puerta por señal (`StripSignalSpec.publication_gate`): Catastro = lectura transformada; SIGPAC = SIGPAC_REDISTRIBUTION_CONFIRMATION (hoy None: no se lee su fichero,
 # sus revisiones solo se cuentan, `ocupacion_franja_sigpac: no se publica (licencia de SIGPAC sin confirmar en REGISTRY.md); N revisiones sin usar`); `parcela_en_franja`
-# espera su texto (#446). La capa derivada se lee en modo estricto (lista blanca, sin referencias). Propuestos, rechazados, en disputa y pendientes no salen ni fallan;
+# (#446) se publica también por lectura transformada, con evidencia sin porcentaje (PARCEL_STRIP_EVIDENCE_TEMPLATE, decisión del fundador del 2026-12-05) y, en su feature, la
+# propiedad `fuentes_parcelas` con la sección de #467 (texto y marca propios); solo si esa señal está aprobada. La capa derivada se lee en modo estricto (lista blanca, sin referencias). Propuestos, rechazados, en disputa y pendientes no salen ni fallan;
 # caducados o huérfanos fallan el municipio nombrando `<senal>/<pieza>`. Todo o nada por ejecución: si un municipio falla (`FALLO <ine>: …`) no se escribe nada y sale con 1.
 # Un municipio sin aprobados dice «sin indicios aprobados» y retira su fichero anterior (`; retirado`). Tope 3.000.000 bytes; reproducible byte a byte. El kit y QField
 # no la leen; el visor no la pinta todavía. Orden: `vias-pecuarias-municipios` → `publicar-capas --ambito` → `estrechamiento-via-pecuaria` (local) → revisión en

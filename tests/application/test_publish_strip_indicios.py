@@ -31,7 +31,13 @@ class _Spy:
 def _execute(world: World, codes: list[str]) -> tuple[Any, _Spy]:
     spy = _Spy()
     use_case = build_publish_strip_use_case(
-        world.curated, world.roster, world.derived, world.width, world.occupation, site_of(world)
+        world.curated,
+        world.roster,
+        world.derived,
+        world.width,
+        world.occupation,
+        world.parcel_strip,
+        site_of(world),
     )
     use_case._sink = spy
     return use_case.execute(codes), spy
@@ -63,7 +69,7 @@ def test_revisiones_de_sigpac_solas_se_cuentan_y_no_publican(tmp_path: Path) -> 
     result, spy = _execute(world, [INE])
     assert not result.failed
     assert result.closed_signals["ocupacion_franja_sigpac"] == 1
-    assert result.closed_signals["parcela_en_franja"] == 0
+    assert "parcela_en_franja" not in result.closed_signals  # desde #446 es publicable
     assert spy.calls == [([], [INE])]
 
 
