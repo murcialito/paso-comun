@@ -677,6 +677,11 @@ uv run pytest tests/acceptance/test_historia_187.py -m acceptance -k ca8
 # compartidos más 1 por origen, tramo y día (`LIMITE_USO_TRAMO_DIA`). No se publica nada; el texto del formulario está pendiente del visto bueno del fundador.
 # `aviso@1` no cambia. #500 compara su dominio con `dump_usage_constants()` y `written_usage_notices()` de tests/infra/nodo_worker.py.
 uv run pytest tests/infra/test_avisos_worker.py
+# Formulario del aviso de uso «aquí se pasaba» en el visor (historia #499): `crearFormularioUso` (site/vista-avisos.js), `construirAvisoUso`, `validarFormularioUso` e
+# `interpretarRespuestaUso` (site/avisos.js, puros) y `CONFIG.avisos.uso` (textos BORRADOR y listas cerradas de #498; un test compara `CONTRATO_USO_VISOR` con `CONTRATO_USO` del Worker).
+# Mismo interruptor `AVISOS_ABIERTOS` (apagado): encenderlo exige además `AVISOS_USO_TEXTOS_VALIDACION` (fecha, comentario y sha256 de `CONFIG.avisos.uso.textos`), que da el fundador.
+# Enlace «Contar que aquí se pasaba» solo en la ficha de un tramo avisable (no en el modo recorrer). No se publica ni se lee nada de lo enviado.
+uv run pytest tests/acceptance/test_historia_499.py -m "acceptance or integration"
 
 # Moderación local de avisos (historia #428, hija C de #370; ADR 0058 y 0099; guía en docs/moderacion-avisos.md): `avisos listar|revisar|tapar|aprobar|rechazar` sobre el bucket
 # privado de R2 (por la API S3, firma propia) y el espacio local data/avisos/ (fuera de git). Ningún agente, workflow ni sesión de Claude Code (tampoco en local) lanza los comandos
