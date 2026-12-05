@@ -7,7 +7,9 @@ trazados `proposed`. No toca la base. Ningún LLM interviene.
 """
 
 from parcel_intel.domain.digitization import (
+    LABEL_FORBIDDEN_KINDS,
     check_approvals_current,
+    check_trail_labels,
     check_trail_municipalities,
     check_trails_in_image,
 )
@@ -39,6 +41,9 @@ class BuildTrailEvidenceUseCase:
         (`GeoreferenceRejectedError`) o con aprobaciones caducadas
         (`StaleApprovalError`) no produce evidencia."""
         spec = self._inputs.read_unit(unit_id)
+        if spec.document_kind in LABEL_FORBIDDEN_KINDS:
+            # ADR 0110, decisión 10: se rechaza la unidad entera antes de pedir la imagen.
+            check_trail_labels(spec.document_kind, self._inputs.read_trails(unit_id))
         image = self._images.fetch(spec)
         control_points = self._inputs.read_control_points(unit_id)
         check_points_in_image(control_points.points, image.width_px, image.height_px)
@@ -49,6 +54,7 @@ class BuildTrailEvidenceUseCase:
         trails = self._inputs.read_trails(unit_id)
         check_trails_in_image(trails, image.width_px, image.height_px)
         check_trail_municipalities(trails)
+        check_trail_labels(spec.document_kind, trails)
         check_approvals_current(trails, control_points.sha256)
         unit = GeoreferenceUnit(spec=spec, image=image, control_points=control_points, fit=fit)
         return tuple(

@@ -1948,6 +1948,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (historias de contenido de divulgación).
 - **Lección**: una marca de validación enlaza al comentario del fundador que aprueba el borrador **tal cual**; la página es ese borrador sin retoques. Las anotaciones internas del borrador («[literal]», «[texto nuevo]», números de issue como «(#490)») no son texto público y se quitan al copiar; se dice en la PR.
   - **Aplica a**: implementación (historias de contenido con texto aprobado).
+## [2026-12-05] Historia #536 — Documentos históricos paginados (Loup 1810, Aguirre 1775)
+
+- **Lección**: añadir un valor a `SourceKind` rompe también los tests que fijan **cuántas** fuentes hay (`len(...) == 6` en #187, el catálogo normativo y la detección), no solo los que listan nombres. Al añadir un tipo, `grep -rn "== 6\|seis fuentes"` además de `grep minuta_mtn50`, y escribir esos recuentos como `len(get_args(SourceKind))`. Y las tablas por `SourceKind` viven fuera del dominio de la historia: `report_recipient.SOURCE_COMPETENCE` (#568) no estaba en la lista de consumidores del diseño y su test exige todas las fuentes.
+  - **Aplica a**: arquitecto (al listar los consumidores de un vocabulario, `grep` de un valor existente en `src/` entero) | implementación (derivar los recuentos del `Literal`).
+- **Lección**: una regla que rechaza la unidad por el contenido de `trazados.geojson` (rótulos de Aguirre) tiene que comprobarse **antes** de pedir la imagen de trabajo: `historico ajuste` no lee los trazados y `evidencia` pedía la imagen primero, así que la regla no se veía (salía «imagen no disponible»). Se lee el fichero de trazados al principio solo en los tipos afectados, para no cambiar el comportamiento de los demás.
+  - **Aplica a**: implementación (orden de las comprobaciones en los casos de uso de `historico`).
 
 ## [2026-12-05] Historia #533 — Bloqueos de IPs de Cloudflare durante los partidos
 

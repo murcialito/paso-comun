@@ -18,7 +18,11 @@ from parcel_intel.domain.digitization import DigitizedTrail
 from parcel_intel.domain.georeferencing import GeoreferenceUnit
 from parcel_intel.domain.historic_trail import HistoricDocumentKind
 from parcel_intel.domain.provenance import Provenance
-from parcel_intel.domain.public_card import MINUTA_MTN50_ATTRIBUTION
+from parcel_intel.domain.public_card import (
+    MINUTA_MTN50_ATTRIBUTION,
+    PLANO_REAL_SITIO_ATTRIBUTION,
+    TOPOGRAFIA_GRABADA_ATTRIBUTION,
+)
 
 EVIDENCE_MARGIN_PX = 200
 """Margen del recorte alrededor del trazado, en píxeles de la imagen de trabajo."""
@@ -49,6 +53,8 @@ _LAYER_ATTRIBUTIONS: Mapping[HistoricDocumentKind, str] = MappingProxyType(
             "© Instituto Geográfico Nacional de España"
         ),
         "minuta_mtn50": MINUTA_MTN50_ATTRIBUTION,  # historia #221, ADR 0066
+        "plano_real_sitio": PLANO_REAL_SITIO_ATTRIBUTION,  # historia #536, ADR 0110
+        "topografia_grabada": TOPOGRAFIA_GRABADA_ATTRIBUTION,  # historia #536, ADR 0110
     }
 )
 
