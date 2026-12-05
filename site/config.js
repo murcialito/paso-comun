@@ -13,6 +13,12 @@ export const AVISOS_ABIERTOS = false;
 // sha256: "<huella>" })`.
 export const AVISOS_TEXTOS_VALIDACION = null;
 
+// Historia #499: marca de validación del fundador de `CONFIG.avisos.uso` (los textos del formulario
+// «aquí se pasaba», incluido el aviso fijo): `null` hasta que los valide; luego la misma forma que
+// `AVISOS_TEXTOS_VALIDACION` (fecha, enlace al comentario y sha256 de la forma canónica de
+// `CONFIG.avisos.uso.textos`). Sin ella, el interruptor `AVISOS_ABIERTOS` no se puede encender.
+export const AVISOS_USO_TEXTOS_VALIDACION = null;
+
 // Historia #480 (ADR 0095): medición de visitas con GoatCounter. APAGADA hasta que el fundador cree
 // la cuenta y valide los textos de la nota de privacidad. Se enciende solo con una PR que cumpla
 // CA8 (`docs/runbook-medicion.md`).
@@ -314,6 +320,87 @@ export const CONFIG = Object.freeze({
         "Aviso recibido. Tu código es {codigo}. Guárdalo: con él puedes pedir que se borre tu aviso, sin dar más datos. Nada se publica sin que lo revise una persona. Este código no se guarda en este dispositivo.",
       copiarCodigo: "Copiar el código",
       codigoCopiado: "Código copiado",
+    }),
+
+    // Historia #499 (ADR 0098): formulario del aviso de uso «aquí se pasaba». Las listas cerradas
+    // (`modos`, `estados`, `roles`) son las de `CONTRATO_USO` del receptor; un test las compara.
+    // Textos: BORRADOR pendiente de validación del fundador (`AVISOS_USO_TEXTOS_VALIDACION`).
+    // No nombran propietarios ni fincas, no dicen que un camino sea público ni que alguien lo haya
+    // cortado. Marcadores: `{decada}`, `{rol}`, `{responsable}`, `{enlace}`, `{codigo}`.
+    uso: Object.freeze({
+      textos: Object.freeze({
+        enlace: "Contar que aquí se pasaba",
+        titulo: "Aquí se pasaba",
+        introduccion:
+          "Si conoces este tramo y recuerdas que se pasaba por aquí, cuéntalo con unas pocas opciones y, si quieres, con hasta dos fotos (de antes y de ahora). Es una pista más para buscar documentos y verificar el tramo. No se publica nada de lo que envías ni se muestra en el mapa.",
+        avisoFijo:
+          "Que pasara gente no hace público un camino. Tu aviso es solo una pista que una persona revisará: no es un dictamen ni una acusación contra nadie.",
+        decadaDesdeEtiqueta: "Desde qué década se pasaba",
+        decadaHastaEtiqueta: "Hasta qué década se pasaba",
+        decadaElige: "Elige una década",
+        decadaRotulo: "Década de {decada}",
+        modoLeyenda: "¿Cómo se pasaba? (puedes marcar varias)",
+        modos: Object.freeze({
+          a_pie: "A pie",
+          bici: "En bici",
+          caballo: "A caballo",
+          ganado: "Con ganado",
+          vehiculo: "En vehículo",
+        }),
+        estadoLeyenda: "¿Cómo está hoy el paso? (puedes marcar varias, salvo «nada» y «no lo sé», que van solas)",
+        estados: Object.freeze({
+          valla: "Hay una valla",
+          cancela: "Hay una cancela",
+          cartel: "Hay un cartel",
+          cultivo: "Hay un cultivo",
+          nada: "No hay nada que lo impida",
+          no_se: "No lo sé",
+        }),
+        fotosLeyenda: "Fotos (opcionales, una de antes y otra de ahora)",
+        fotosAyuda:
+          "Antes de enviarlas, el navegador las reduce y les quita la ubicación, la fecha y los datos del dispositivo. Evita que salgan personas, matrículas o carteles con nombres.",
+        roles: Object.freeze({ antes: "antes", ahora: "ahora" }),
+        fotoEtiqueta: "Foto de {rol}",
+        fotoAlt: "Foto de {rol}, ya preparada para el envío",
+        quitarFoto: "Quitar la foto de {rol}",
+        preparandoFoto: "Preparando la foto…",
+        fotoNoPreparada: "No se ha podido preparar esta foto. Prueba con otra.",
+        correoEtiqueta: "Correo (opcional)",
+        correoAyuda: "Solo para preguntarte por este aviso. Nunca se publica.",
+        edad: "Tengo 14 años o más.",
+        consentimiento: "Puede citarse, sin mi nombre, en un expediente.",
+        consentimientoAyuda: "Es opcional: sin marcarla, el aviso se envía igual.",
+        // `{responsable}` y `{enlace}` (enlace a `informacionCompleta` con el texto `capasEnlace`).
+        capasResumen:
+          "Responsable: {responsable}. Finalidad: revisar tu aviso como pista para verificar el tramo; no se publica nada de lo que envías. Derechos: puedes acceder, rectificar, suprimir, limitar u oponerte y pedir la portabilidad (art. 15 a 22 del RGPD); con tu código de aviso puedes pedir el borrado sin dar más datos. Información completa: {enlace}.",
+        capasEnlace: "cómo tratamos tus datos",
+        capasMas: "Dónde se guardan tus datos y cuánto tiempo",
+        capasDetalle:
+          "Los avisos se reciben y guardan en Cloudflare, en servidores de la Unión Europea; al abrir este formulario se carga su verificación contra abusos (Turnstile). Los plazos de conservación son los que figuran en la información completa. También puedes reclamar ante la Agencia Española de Protección de Datos.",
+        enviar: "Enviar",
+        volver: "Volver a la ficha",
+        enviando: "Enviando el aviso…",
+        noDisponible: "El envío no está disponible ahora mismo. Puedes intentarlo más tarde.",
+        // Errores del receptor (CA6): el límite diario y el de un aviso por tramo y día comparten código.
+        errorLimite:
+          "Hoy ya se han enviado los avisos permitidos desde este dispositivo, o ya hay un aviso tuyo sobre este tramo hoy. Puedes intentarlo mañana.",
+        errorVerificacion: "No se ha podido comprobar que eres una persona. Vuelve a intentarlo.",
+        errorTamano: "El envío es demasiado grande. Prueba con fotos más pequeñas o sin fotos.",
+        erroresResumen: "Revisa estos campos:",
+        errorDecada: "Elige las décadas «desde» y «hasta»; «hasta» no puede ser anterior a «desde».",
+        errorModo: "Marca al menos una forma de pasar.",
+        errorEstado: "Marca cómo está hoy el paso; «nada» y «no lo sé» van solas.",
+        errorFotos: "Las fotos no son válidas: puede haber como mucho una de antes y otra de ahora.",
+        errorCorreo: "Escribe un correo válido o deja el campo vacío.",
+        errorEdad: "Para enviar un aviso tienes que tener 14 años o más.",
+        errorTramo: "Este tramo no admite avisos.",
+        exitoTitulo: "Aviso recibido",
+        // `{codigo}` es el código que devuelve el receptor; no se guarda en el navegador.
+        exito:
+          "Aviso recibido. Tu código es {codigo}. Guárdalo: con él puedes pedir que se borre tu aviso, sin dar más datos. No se publica nada en el visor: una persona lo revisará como pista. Este código no se guarda en este dispositivo.",
+        copiarCodigo: "Copiar el código",
+        codigoCopiado: "Código copiado",
+      }),
     }),
   }),
 
