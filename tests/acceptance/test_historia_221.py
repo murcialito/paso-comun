@@ -457,6 +457,7 @@ def test_ca2_migracion_0007_no_cambia_lo_existente_y_no_borra_minutas(
     assert len(before["historic_georeference"]) == 2
 
     try:
+        migrate.down(conn)  # revierte 0008 (#536), que va después
         migrate.down(conn)  # revierte 0007
         assert "0007_historic_document_kind_minuta" not in _applied(conn)
         assert "historic_trail_unit_prefix_check" not in _constraints(conn, "historic_trail")
@@ -467,8 +468,10 @@ def test_ca2_migracion_0007_no_cambia_lo_existente_y_no_borra_minutas(
         migrate.up(conn)
         assert _snapshot(conn) == before
 
-        # Con 0007 aplicada y una minuta guardada, revertir falla y no toca nada.
+        # Con 0007 aplicada y una minuta guardada, revertir falla y no toca nada (antes se
+        # revierte la 0008 de #536, que no tiene minutas que proteger).
         historic.save_proposal(_minuta_trail())
+        migrate.down(conn)  # revierte 0008
         with pytest.raises(psycopg.errors.RaiseException, match="minuta_mtn50"):
             migrate.down(conn)
         conn.rollback()
