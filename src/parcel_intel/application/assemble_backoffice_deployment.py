@@ -11,11 +11,18 @@ from parcel_intel.domain.evidence_package import (
     index_package_problems,
     package_document_problems,
 )
+from parcel_intel.domain.indicio_package import (
+    INDICIO_PACKAGE_MAX_BYTES,
+    index_indicio_package_problems,
+    indicio_package_problems,
+)
 from parcel_intel.ports.backoffice_deployment import (
     BackofficeDeploymentDirectory,
     MunicipalDeployment,
+    MunicipalPackageFiles,
 )
 from parcel_intel.ports.errors import (
+    BackofficeDeploymentMissingIndicioPackagesError,
     BackofficeDeploymentMissingPackagesError,
     BackofficeDeploymentRejectedError,
 )
@@ -25,13 +32,16 @@ from parcel_intel.ports.errors import (
 class AssembleResult:
     municipalities: tuple[MunicipalDeployment, ...]
     total_files: int
+    indicio_municipalities: tuple[MunicipalDeployment, ...] = ()
 
 
 class AssembleBackofficeDeploymentUseCase:
     def __init__(self, directory: BackofficeDeploymentDirectory) -> None:
         self._directory = directory
 
-    def execute(self, municipality_codes: tuple[str, ...]) -> AssembleResult:
+    def execute(
+        self, municipality_codes: tuple[str, ...], indicio_codes: tuple[str, ...] = ()
+    ) -> AssembleResult:
         problems = list(self._directory.source_problems())
         if problems:
             raise BackofficeDeploymentRejectedError(tuple(problems))
@@ -57,7 +67,32 @@ class AssembleBackofficeDeploymentUseCase:
                 if size > PACKAGE_MAX_BYTES
             ]
             problems += [f"{code}/{item}" for item in found]
+        for code in indicio_codes:
+            indicio_files = self._directory.read_indicio_packages(code)
+            if indicio_files is None:
+                raise BackofficeDeploymentMissingIndicioPackagesError(code)
+            problems += [
+                f"indicios {code}/{item}" for item in self._indicio_problems(indicio_files)
+            ]
         if problems:
             raise BackofficeDeploymentRejectedError(tuple(problems))
-        deployed = self._directory.assemble(municipality_codes)
-        return AssembleResult(deployed, sum(item.files for item in deployed))
+        deployed = self._directory.assemble(municipality_codes, indicio_codes)
+        candidates = tuple(item for item in deployed if item.kind == "candidatos")
+        indicios = tuple(item for item in deployed if item.kind == "indicios")
+        return AssembleResult(candidates, sum(item.files for item in deployed), indicios)
+
+    @staticmethod
+    def _indicio_problems(files: MunicipalPackageFiles) -> list[str]:
+        if files.index is None:
+            return [f"{INDEX_FILE_NAME}: falta o no es un JSON legible"]
+        found = [f"{INDEX_FILE_NAME}: {p}" for p in indicio_package_problems(files.index, "indice")]
+        for name, document in sorted(files.documents.items()):
+            if document is not None:
+                found += [f"{name}: {p}" for p in indicio_package_problems(document, "paquete")]
+        found += index_indicio_package_problems(files.index, files.documents)
+        found += [
+            f"{name}: pesa {size} bytes, por encima del tope de {INDICIO_PACKAGE_MAX_BYTES}"
+            for name, size in sorted(files.sizes.items())
+            if size > INDICIO_PACKAGE_MAX_BYTES
+        ]
+        return found
