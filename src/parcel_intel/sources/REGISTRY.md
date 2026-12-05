@@ -2270,14 +2270,14 @@ Varios fotogramas por punto son de pasadas y fechas distintas (solape); la serie
 
 ## PNOA LiDAR / MDT: resolución, descarga y licencia (historia #583)
 
-Spike interno (informe: `docs/informes/lidar-huella-camino.md`; script: `scripts/lidar_huella.py`). Comprobado el 2026-12-05 desde Actions; lo marcado «pendiente-local» lo completa el fundador con las hojas bajadas a mano (#531).
+Spike interno (informe: `docs/informes/lidar-huella-camino.md`; script: `scripts/lidar_huella.py`). Comprobado el 2026-12-05 desde Actions y completado ese mismo día en local, con la hoja que el fundador bajó a mano (#531).
 
 | Campo | Valor | Estado |
 |---|---|---|
-| Producto usado | MDT02 (modelo digital del terreno, malla de 2 m) del Centro de Descargas del CNIG; MDT01 y la nube LAZ del PNOA LiDAR solo si existen en la zona | `asumido` hasta tener las hojas |
-| Resolución real en el ámbito | WCS `servicios.idee.es/wcs-inspire/mdt`: solo 25, 200, 500, 1000 m y 5 m (`Elevacion25830_5`); la de 2 m del MDT02 en Colmenar de Oreja se anota al abrir las hojas | 5 m del WCS: `confirmado`; 2 m del MDT02: `asumido` (pendiente-local) |
-| Forma de descarga | WCS: sin captcha, pero solo hasta 5 m. MDT02, MDT01 y LAZ: **manual, con reCAPTCHA** (Centro de Descargas del CNIG); las baja el fundador a `data/raw/lidar/` con su `<hoja>.asc.procedencia.json` | `confirmado` |
-| Licencia | Se copia literal de la procedencia de cada hoja. Hasta entonces, CC BY 4.0 del IGN como el resto de productos del CNIG | `asumido` (pendiente-local) |
+| Producto usado | MDT02, segunda cobertura (2015-2021), del Centro de Descargas del CNIG: hoja MTN25 0605-4 Aranjuez, fichero `MDT02-ETRS89-HU30-0605-4-COB2.tif` (sha256 `3c061043c34d131ef5b39f65f43da00ddf6d5fabe8c6b135de8b3f1721c3780c`, 79.625.893 bytes). La misma hoja se ofrece también en WGS84 (`MDT02-WGS84-…`). MDT01 y la nube LAZ no se han mirado | MDT02: `confirmado`; MDT01 y LAZ: `asumido` |
+| Resolución real en el ámbito | MDT02: GeoTIFF `float32` de 7.195 × 4.727 celdas de **2 m** en EPSG:25830 (x 441.259–455.649, y 4.427.831–4.437.285), nodata −32767. WCS `servicios.idee.es/wcs-inspire/mdt`: solo 25, 200, 500, 1000 m y 5 m (`Elevacion25830_5`) | `confirmado` (2026-12-05) |
+| Forma de descarga | WCS: sin captcha, pero solo hasta 5 m. MDT02, MDT01 y LAZ: **manual, con reCAPTCHA** (Centro de Descargas del CNIG). El MDT02 llega en **GeoTIFF**, no en ESRI ASCII: el original va a `data/raw/lidar/originales/` con su procedencia y el script lee un recorte en `.asc` (sin remuestrear) con su `<hoja>.asc.procedencia.json` | `confirmado` |
+| Licencia | Literal de la página de descarga del CNIG (2026-12-05): «El uso de la información de los productos y servicios de datos geográficos definidos en la Orden FOM/2807/2015, así como sus derivados, conlleva la aceptación por el usuario de las condiciones generales de dicha orden, concretada en una licencia de uso, compatible con CC-BY 4.0. Esta licencia obliga a reconocer y mencionar el origen y la propiedad.» Atribución sin modificar: `MDT02-cob2 2015-2021 CC-BY 4.0 scne.es`; de un producto nuevo: `Obra derivada de MDT02-cob2 2015-2021 CC-BY 4.0 scne.es` | `confirmado` |
 | Uso | **Interno**; ningún dato derivado se publica ni entra en `site/`. Sin dato de titularidad | — |
 
 ## Ediciones intermedias del MTN50 (1934-1975) y del MTN25 (1995) en el ámbito (historia #493)
