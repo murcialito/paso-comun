@@ -535,7 +535,7 @@ def test_ca8_la_fila_informativa_no_cambia_la_huella() -> None:
     fixture."""
     from parcel_intel.adapters.published_layers.convergence import street_citation_row
 
-    base = mutated(["type"], "FeatureCollection")
+    base: Any = mutated(["type"], "FeatureCollection")
     without = indicio_fingerprint(parse_reviewable_indicio(_feature(base), INE, 0))
     assert without == REFERENCE_FINGERPRINT  # el de la fixture de #563, sin cambios
     cited = copy.deepcopy(base)
