@@ -268,7 +268,12 @@ Solo trazados derivados, cuando haya una unidad aceptada; las imágenes de los p
 
 ### OpenStreetMap (ODbL)
 
-- Licencia ODbL: no entra en el mapa por ahora.
+- Licencia ODbL 1.0. Atribución: «© OpenStreetMap contributors, ODbL 1.0».
+- Barreras y accesos (cancelas, vallas, accesos cerrados), historia #643, ADR 0121:
+  uso interno como señal de revisión; no se publica.
+  Se descarga solo la geometría (ninguna etiqueta), por término municipal, a una caché local
+  fuera de git; nada de OSM va a `site/`, al kit de campo, a QField ni a una capa publicada.
+  Si algún día se publicara una base derivada, la ODbL exige atribución y «compartir igual».
 
 ### Callejero de la Comunidad de Madrid (CC BY 4.0)
 

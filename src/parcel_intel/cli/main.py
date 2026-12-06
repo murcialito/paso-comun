@@ -132,6 +132,9 @@ from parcel_intel.adapters.notice_files import (
     SitePublishedTrailIds,
 )
 from parcel_intel.adapters.notice_store_r2 import MissingR2Settings, R2Config, R2NoticeStore
+from parcel_intel.adapters.osm import client as osm_client
+from parcel_intel.adapters.osm.adapter import MIN_INTERVAL_S as OSM_MIN_INTERVAL_S
+from parcel_intel.adapters.osm.adapter import OverpassBarrierAdapter
 from parcel_intel.adapters.parcel_strip_files import (
     GeoJsonParcelStripCalibrationReader,
     GeoJsonParcelStripReader,
@@ -450,7 +453,7 @@ from parcel_intel.domain.disappearance import (
 from parcel_intel.domain.discrepancy import DiscrepancyKind
 from parcel_intel.domain.discrepancy_detection import criterion_label
 from parcel_intel.domain.discrepancy_report import CriterionChange, LayerStatus
-from parcel_intel.domain.geometry import BBox, outward_integer_bbox, shape_bbox
+from parcel_intel.domain.geometry import BBox, bbox_with_margin, outward_integer_bbox, shape_bbox
 from parcel_intel.domain.georeferencing import (
     ControlPointSet,
     GeoreferenceFit,
@@ -510,6 +513,7 @@ from parcel_intel.domain.parcel_strip import (
     MunicipalParcelStripReport,
 )
 from parcel_intel.domain.parcel_strip_calibration import MunicipalCalibration
+from parcel_intel.domain.physical_barrier import BARRIER_KINDS, BarrierDownload
 from parcel_intel.domain.planning_polygon import UnknownPlanningClassificationError
 from parcel_intel.domain.planning_stretch import (
     CATEGORY_ORDER,
@@ -587,6 +591,7 @@ from parcel_intel.ports.historic_coverage import HistoricCoverageSource
 from parcel_intel.ports.kit_campo import KitSinkError, PublishedLayerFileError
 from parcel_intel.ports.municipal_boundary import MunicipalBoundaryPort
 from parcel_intel.ports.notice_store import NoticeStore
+from parcel_intel.ports.physical_barrier import BarrierDataUnavailableError, PhysicalBarrierPort
 
 _LAYER_CHOICES = ["dph_cauce", "via_pecuaria", "red_natura_plan"]
 
@@ -1492,6 +1497,91 @@ def _nomenclator_ngbe_municipios(args: argparse.Namespace) -> int:
             failed = True
             continue
         print(f"  fichero: {path}")
+    return 1 if failed else 0
+
+
+OSM_BARRIERS_REFUSAL = "la descarga de OSM es solo local; usa --sin-red"
+"""`osm-barreras-municipios` (historia #643, ADR 0121) se niega a pedir red si `CI` o
+`GITHUB_ACTIONS` están definidas (aunque vacías): Overpass está saturado desde CI."""
+
+
+def build_osm_barrier_download(
+    cache_dir: Path,
+    offline: bool,
+    ine_codes: Sequence[str] = AMBITO_HITO_INE,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    osm_http_get: HttpGet = osm_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+    monotonic: Callable[[], float] = time.monotonic,
+) -> tuple[list[str], bool]:
+    """Composition root de la descarga de barreras de OSM (historia #643): cuatro peticiones por
+    municipio, caché cruda inmutable en `<cache_dir>/osm/`. Devuelve las líneas de resumen y si
+    algo falló (un tipo que falla no frena los demás ni los otros municipios)."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    boundaries = IgnAdministrativeUnitsAdapter(
+        AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+    ).get_municipal_boundaries(ine_codes)
+    osm_fetcher = CachedRawFetcher(
+        osm_http_get,
+        cache_dir / "osm",
+        today,
+        sleep=sleep,
+        monotonic=monotonic,
+        min_interval_s=OSM_MIN_INTERVAL_S,
+        offline=offline,
+    )
+    barriers: PhysicalBarrierPort = OverpassBarrierAdapter(osm_fetcher, sleep)
+    lines: list[str] = []
+    failed = False
+    for boundary in boundaries:
+        label = f"{boundary.ine_code} {boundary.name}"
+        bbox = bbox_with_margin(boundary.geometry, 0.0)
+        downloads: list[BarrierDownload] = []
+        for kind in BARRIER_KINDS:
+            try:
+                downloads.append(barriers.get_barriers_in_bbox(bbox, kind))
+            except BarrierDataUnavailableError as error:
+                print(f"FALLO {boundary.ine_code}: {kind}: {error.reason}", file=sys.stderr)
+                failed = True
+        if len(downloads) == len(BARRIER_KINDS):
+            counts = " ".join(f"{d.kind}={len(d.barriers)}" for d in downloads)
+            base = min(d.data_timestamp for d in downloads)
+            lines.append(f"{label}: {counts} (base OSM {base})")
+    return lines, failed
+
+
+def _osm_barreras_municipios(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        codes = list(AMBITO_HITO_INE)
+    if not args.sin_red and any(name in os.environ for name in PRIVATE_DATA_ENV_GUARD):
+        print(OSM_BARRIERS_REFUSAL, file=sys.stderr)
+        return 1
+    outside = [code for code in codes if code not in AMBITO_HITO_INE]
+    if outside:
+        print(
+            f"municipio fuera del ámbito del hito: {', '.join(outside)}; no se ha pedido nada",
+            file=sys.stderr,
+        )
+        return 1
+    try:
+        lines, failed = build_osm_barrier_download(args.cache, args.sin_red, codes)
+    except (
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        IncompleteWfsResponseError,
+        RawCacheMissError,
+        RawCacheCorruptError,
+    ) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    except requests.RequestException as error:
+        print(f"Error de red: {type(error).__name__}", file=sys.stderr)
+        return 1
+    for line in lines:
+        print(line)
     return 1 if failed else 0
 
 
@@ -5921,6 +6011,31 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de los ficheros <codigo_ine>.geojson",
     )
     ngbe_parser.set_defaults(func=_nomenclator_ngbe_municipios)
+
+    osm_parser = subparsers.add_parser(
+        "osm-barreras-municipios",
+        help=(
+            "Descarga local de cancelas, vallas y accesos cerrados de OpenStreetMap por término "
+            "a la caché cruda (solo geometría, sin etiquetas)"
+        ),
+    )
+    osm_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    osm_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito (por defecto)"
+    )
+    osm_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo la caché cruda; falla si falta algo"
+    )
+    osm_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    osm_parser.set_defaults(func=_osm_barreras_municipios)
 
     camino_parser = subparsers.add_parser(
         "camino-actual-municipios",

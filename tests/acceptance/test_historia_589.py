@@ -181,6 +181,20 @@ def test_ca4_canal_con_captcha_o_token_se_marca_y_no_se_sortea() -> None:
     assert "sortear" in subseccion
 
 
+OSM_PERMITIDOS = frozenset(
+    {
+        "src/parcel_intel/adapters/osm/__init__.py",
+        "src/parcel_intel/adapters/osm/adapter.py",
+        "src/parcel_intel/adapters/osm/client.py",
+        "src/parcel_intel/adapters/osm/parsing.py",
+        "src/parcel_intel/adapters/osm/query.py",
+        "src/parcel_intel/domain/physical_barrier.py",
+        "src/parcel_intel/ports/physical_barrier.py",
+        "src/parcel_intel/cli/main.py",
+    }
+)
+
+
 def test_ca5_sin_codigo_ni_web_de_osm_fuera_de_registry() -> None:
     """Dado el diff de la PR cuando se revisa entonces no toca `src/parcel_intel/` (salvo
     `sources/REGISTRY.md`), `site/`, `data/` ni `curated/`, y `REGISTRY.md` mantiene OSM como
@@ -190,6 +204,13 @@ def test_ca5_sin_codigo_ni_web_de_osm_fuera_de_registry() -> None:
             if not ruta.is_file() or ruta.suffix not in EXTENSIONES_TEXTO:
                 continue
             if ruta == REGISTRY or "__pycache__" in ruta.parts:
+                continue
+            # Desde #643 (ADR 0121) la descarga local de OSM vive en estos ficheros; en `site/`
+            # y en el resto del código sigue sin haber nada de OSM.
+            if (
+                carpeta == "src/parcel_intel"
+                and ruta.relative_to(REPO).as_posix() in OSM_PERMITIDOS
+            ):
                 continue
             texto = ruta.read_text(encoding="utf-8", errors="ignore").lower()
             assert "overpass" not in texto, ruta.relative_to(REPO)
