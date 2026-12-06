@@ -29,7 +29,11 @@ def _comprobar(nombre: str, rama: str, siguiente: str | None) -> None:
 
 
 def comprobar_corregir() -> None:
-    _comprobar("corregir.yml", "${{ needs.comprobar.outputs.rama }}", "Avisar si la corrección no cambió nada")
+    _comprobar(
+        "corregir.yml",
+        "${{ needs.comprobar.outputs.rama }}",
+        "Avisar si la corrección no cambió nada",
+    )
 
 
 def comprobar_actualizar_rama() -> None:

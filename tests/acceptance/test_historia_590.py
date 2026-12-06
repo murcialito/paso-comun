@@ -78,9 +78,7 @@ def test_ca1_las_citas_literales_estan_en_los_extractos_de_la_fuente() -> None:
     """Las frases entrecomilladas como literales en REGISTRY.md salen de los extractos de la
     fuente guardados en las fixtures (no están reescritas)."""
     aviso = (FIXTURES / "condiciones_aviso_legal_extracto.txt").read_text(encoding="utf-8")
-    faq = (FIXTURES / "condiciones_preguntas_frecuentes_extracto.txt").read_text(
-        encoding="utf-8"
-    )
+    faq = (FIXTURES / "condiciones_preguntas_frecuentes_extracto.txt").read_text(encoding="utf-8")
     condiciones = _fila_campo(_seccion(), "Condiciones de uso y reproducción (literal)")
     for frase in (
         "Está prohibido desnaturalizar el sentido de la información.",
@@ -154,9 +152,9 @@ def test_ca3_fixtures_reales_con_procedencia() -> None:
         assert len(datos) == procedencia["bytes"], nombre
         texto = datos.decode("utf-8", errors="replace")
         assert "data:image" not in texto
-        assert "@" not in texto.replace("@ArchivosEst", "").replace("@@@@", "").replace(
-            "%@", ""
-        ), nombre
+        assert "@" not in texto.replace("@ArchivosEst", "").replace("@@@@", "").replace("%@", ""), (
+            nombre
+        )
         assert REF_CATASTRAL.search(texto) is None
 
 

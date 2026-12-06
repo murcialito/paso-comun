@@ -499,8 +499,7 @@ def test_ca8_fuente_nueva_anade_fila_sin_cambiar_las_demas() -> None:
     assert historic | without_row == set(typing.get_args(HistoricDocumentKind))
     assert not historic & without_row
     assert all(
-        isinstance(reason, str) and reason.strip()
-        for reason in HISTORIC_KINDS_WITHOUT_ROW.values()
+        isinstance(reason, str) and reason.strip() for reason in HISTORIC_KINDS_WITHOUT_ROW.values()
     )
     adr = _adr_text()
     assert "Orden fijo de filas" in adr and "COMPARISON_SLOTS" in adr

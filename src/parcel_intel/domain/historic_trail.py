@@ -51,7 +51,6 @@ HISTORIC_SOURCE_KIND: Mapping[HistoricDocumentKind, SourceKind] = MappingProxyTy
 la reescribe (ADR 0066)."""
 
 
-
 @dataclass(frozen=True)
 class PagedHistoricDocument:
     """Documento histórico que se georreferencia página a página desde un PDF (ADR 0110).

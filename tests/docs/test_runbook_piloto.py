@@ -11,9 +11,7 @@ from parcel_intel.cli import main
 from parcel_intel.domain.cadastre_codes import CADASTRE_MUNICIPALITIES
 
 RUNBOOK = Path(__file__).resolve().parents[2] / "docs" / "runbook-piloto-candidatos.md"
-REGISTRY = (
-    Path(__file__).resolve().parents[2] / "src" / "parcel_intel" / "sources" / "REGISTRY.md"
-)
+REGISTRY = Path(__file__).resolve().parents[2] / "src" / "parcel_intel" / "sources" / "REGISTRY.md"
 INE_ROW = re.compile(r"^\|\s*[^|]+\|\s*(\d{5})\s*\|")
 CADASTRE_REFERENCE_SHAPE = re.compile(r"\b\d{7}[A-Z]{2}\d{4}[A-Z]\d{4}[A-Z]{2}\b|\b\d{14}\b")
 HEX16 = re.compile(r"\b[0-9a-f]{16}\b")

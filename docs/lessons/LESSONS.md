@@ -2141,3 +2141,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: una página de divulgación que repite datos de `vias.json` (estado jurídico, anchura, municipios) los copia literales de ahí y un test los compara con el fichero publicado; el visor solo admite `?municipio=<ine>&tramo=<CD_VP>` (no hay `?via=`), así que cada vía enlaza con esa forma. Un antecedente que solo conocemos por una cita en otro documento (los deslindes de 1862 y 1904 de la nota «Antecedente de la comarca» de REGISTRY.md) no se publica como hecho: solo lo que se leyó en su documento primario con su cita completa (#530).
   - **Aplica a**: implementación (páginas de divulgación).
+
+## [2026-12-06] Historia #570 — Informe por destinatario: agregación, índice y resumen
+
+- **Lección**: para componer casos de uso existentes sin crear ports (la historia lo prohíbe), el nuevo caso de uso recibe sus métodos `execute` como funciones (`Callable`), no las clases concretas: los dobles de los tests son funciones simples y mypy no se queja. Las fuentes que corroboran un tramo (#568) salen de las filas de trazado «aparece» de su tabla de convergencia (`source_key` es un `SourceKind`); un `source_key` desconocido falla en vez de adivinarse.
+  - **Aplica a**: implementación (casos de uso que combinan otros).
+- **Lección**: las filas de una `ConvergenceTable` sintética validan etiqueta y atribución por fuente (`LAYER_ROW_LABEL`, `SOURCE_POLICY[kind].attribution`); construir una a mano con textos libres falla en `ConvergenceRow`. `tests/municipal_report_support.py` ya las fabrica.
+  - **Aplica a**: implementación (tests).

@@ -52,8 +52,9 @@ def test_put_object() -> None:
         },
         b"Welcome to Amazon S3.",
     )
-    assert "SignedHeaders=date;host;x-amz-content-sha256;x-amz-date;x-amz-storage-class" in (
-        out["Authorization"]
+    assert (
+        "SignedHeaders=date;host;x-amz-content-sha256;x-amz-date;x-amz-storage-class"
+        in (out["Authorization"])
     )
     assert _signature(out) == "98ad721746da40c64f1a55b78f14c238d841ea1380cd77a1b5971af0ece108bd"
 

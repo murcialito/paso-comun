@@ -256,9 +256,7 @@ def type_text_citation(catalog: NormativeCatalog) -> NormativeCitation:
     for citation in catalog.citations:
         if citation.citation_id == TYPE_TEXT_CITATION_ID:
             return citation
-    raise PublishedTypeTextError(
-        f"cita {TYPE_TEXT_CITATION_ID}: no está en el catálogo normativo"
-    )
+    raise PublishedTypeTextError(f"cita {TYPE_TEXT_CITATION_ID}: no está en el catálogo normativo")
 
 
 def check_type_text_citation(catalog: NormativeCatalog) -> PublishedTypeSource:

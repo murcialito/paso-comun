@@ -109,7 +109,10 @@ def test_ca3_tapar_escribe_las_copias_o_no_deja_nada(tmp_path: Path) -> None:
     write_zones(small, "foto-2.jpg", "300,300,305,305\n")
     result = small.use_case.redact(CODE)
     assert not result.ok and "zona 1 de foto-2.jpg" in result.errors[0]
-    assert not list(small.folder.glob("*.publicar.jpg")) and not (small.folder / "tapado.json").exists()
+    assert (
+        not list(small.folder.glob("*.publicar.jpg"))
+        and not (small.folder / "tapado.json").exists()
+    )
 
 
 def test_ca4_aprobar_publica_la_copia_y_escribe_la_propuesta_sin_codigo(tmp_path: Path) -> None:
@@ -133,7 +136,9 @@ def test_ca4_aprobar_publica_la_copia_y_escribe_la_propuesta_sin_codigo(tmp_path
     assert [p.url for p in record.photos] == [f"{PUBLIC_URL}/{k}" for k in keys]
     assert CODE not in proposal.read_text(encoding="utf-8")
     assert (case.folder / "comunicar.txt").stat().st_mode & 0o777 == 0o600
-    assert str(proposal) in "\n".join(result.lines) and "curated/avisos/28043/" in "\n".join(result.lines)
+    assert str(proposal) in "\n".join(result.lines) and "curated/avisos/28043/" in "\n".join(
+        result.lines
+    )
 
 
 def test_ca5_rechazar_escribe_la_decision_sin_fotos_y_el_texto_a_comunicar(tmp_path: Path) -> None:
@@ -229,7 +234,9 @@ def test_ca9_runbook_y_guia_de_la_moderadora() -> None:
     """CA9 (#370 CA7). [integración, a mano] `docs/runbook-avisos.md` gana la sección «Moderación de extremo a extremo»: enviar un aviso al Worker de pruebas, `revisar`, `tapar` con una zona, `aprobar` y otro `rechazar` contra los buckets de pruebas, comprobar en el panel que no quedan `pendientes/<código>/aviso.json` ni originales del aprobado, y una fila en el registro de pruebas. `docs/moderacion-avisos.md` es la guía de la moderadora (marcar zonas con la cuadrícula, la lista, qué hacer con `comunicar.txt`, borrarlo tras enviar el correo)."""
     runbook = (ROOT / "docs" / "runbook-avisos.md").read_text(encoding="utf-8")
     assert "## 11. Moderación de extremo a extremo" in runbook
-    section = runbook.split("## 11. Moderación de extremo a extremo", 1)[1].split("## Registro", 1)[0]
+    section = runbook.split("## 11. Moderación de extremo a extremo", 1)[1].split("## Registro", 1)[
+        0
+    ]
     for needle in (
         "Worker de pruebas",
         "avisos revisar",

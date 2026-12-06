@@ -101,9 +101,7 @@ def test_ca4_configuracion_por_entorno() -> None:
     assert ACCOUNT
 
 
-@pytest.mark.parametrize(
-    "key", ["a/../b", "a b", "a%20b", "a?b", "/abc"]
-)
+@pytest.mark.parametrize("key", ["a/../b", "a b", "a%20b", "a?b", "/abc"])
 def test_ca5_claves_no_admitidas(key: str) -> None:
     """CA5. Dada una clave con `..`, espacios, `%`, `?` o que empieza por `/`, cuando se usa en cualquier operación, entonces `ValueError` antes de construir la URL."""
     test_store.test_claves_no_admitidas_fallan_antes_de_la_url(key)
