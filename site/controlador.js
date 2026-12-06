@@ -199,6 +199,17 @@ export function fichaDe(capa, propiedades) {
   }
   // Historia #355: texto aprobado de la ficha, de la configuración y no del dato.
   if (typeof capa.textoFicha === "string" && capa.textoFicha.trim() !== "") ficha.texto = capa.textoFicha;
+  // Historia #402: campos de la ficha que la capa nombra, en su orden y solo esos. Valores como
+  // texto; una cadena vacía o de otro tipo no se pinta.
+  if (Array.isArray(capa.camposFicha) && propiedades !== null && typeof propiedades === "object") {
+    const campos = [];
+    for (const c of capa.camposFicha) {
+      const v = propiedades[c.propiedad];
+      if (typeof v !== "string" || v.trim() === "") continue;
+      campos.push({ rotulo: c.rotulo, valor: c.fecha ? fechaLegible(v) : v.trim(), comillas: c.comillas === true });
+    }
+    if (campos.length > 0) ficha.campos = campos;
+  }
   return ficha;
 }
 
