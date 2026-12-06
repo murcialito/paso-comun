@@ -46,6 +46,11 @@ PIE_FIJO: Final[tuple[str, ...]] = (
     "Herramienta abierta y sin ánimo de lucro. Señala indicios a verificar, nunca dictámenes.",
 )
 NO_TEXTO: Final = frozenset({"script", "style"})
+# Excepciones acotadas a una página y a una frase literal (no a la palabra): decisión del
+# fundador en la PR #611. La frase aprobada «tal cual» niega que se nombre a nadie.
+EXCEPCIONES_VETADAS: Final[dict[str, tuple[str, ...]]] = {
+    "divulgacion/como-leer-el-mapa.html": ("no nombran a propietarios ni señalan fincas",),
+}
 
 
 def _colapsar(texto: str) -> str:
@@ -285,6 +290,8 @@ def problemas_lenguaje(raiz_sitio: Path) -> list[str]:
     for ruta in paginas_de_texto(raiz_sitio):
         nombre = _nombre(raiz_sitio, ruta)
         texto = " ".join(leer(ruta).texto)
+        for frase in EXCEPCIONES_VETADAS.get(nombre, ()):
+            texto = texto.replace(frase, " ")
         for palabra in banned_words_in(texto):
             problemas.append(f"{nombre}: palabra vetada «{palabra}»")
         if CADASTRAL_REFERENCE_RE.search(texto):
