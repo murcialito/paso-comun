@@ -1182,3 +1182,14 @@ class CuratedFrameFormatError(Exception):
 class HistoricFrameManifestError(Exception):
     """El manifiesto o una copia de trabajo de `data/derived/fotogramas/` no se puede leer o no
     casa con su sha256 -- historia #627. El mensaje nombra el campo, nunca el valor."""
+
+
+class FieldCheckFileError(Exception):
+    """Un fichero de comprobaciones de campo no cumple el formato -- historia #655, ADR 0123:
+    `curated/campo/<ine>/<alias>.json`. Se rechaza el municipio entero. El detalle nombra
+    campos, posiciones y ids ya validados; nunca el valor rechazado ni claves desconocidas."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Fichero de comprobaciones de campo no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
