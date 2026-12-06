@@ -30,14 +30,44 @@ IDS = [
     "ley-3-1995-art-01",
     "ley-3-1995-art-02",
     "ley-3-1995-art-04",
+    "ley-3-1995-art-05",
     "ley-3-1995-art-07",
     "ley-3-1995-art-08",
+    "ley-3-1995-art-09",
+    "ley-3-1995-art-10",
+    "ley-3-1995-art-11",
+    "ley-3-1995-art-12",
+    "ley-3-1995-art-13",
     "ley-3-1995-art-16",
     "ley-3-1995-art-17",
     "ley-8-1998-art-03",
+    "ley-8-1998-art-05",
+    "ley-8-1998-art-10",
+    "ley-8-1998-art-13",
+    "ley-8-1998-art-14",
+    "ley-8-1998-art-15",
+    "ley-8-1998-art-16",
+    "ley-8-1998-art-20",
+    "ley-8-1998-art-23",
+    "ley-8-1998-art-24",
+    "ley-8-1998-art-46",
+    "ley-8-1998-art-50",
+    "ley-8-1998-art-56",
 ]
 # Fecha de consulta de cada cita: las cuatro de #188 el 2026-11-28; el art. 4 (#290), el
-# 2026-11-29; los arts. 1, 16 y 17 (#526), el 2026-12-05.
+# 2026-11-29; los arts. 1, 16 y 17 (#526), el 2026-12-05; las citas de #528, el 2026-12-06.
+_ANTERIORES = frozenset(
+    {
+        "ley-3-1995-art-01",
+        "ley-3-1995-art-02",
+        "ley-3-1995-art-04",
+        "ley-3-1995-art-07",
+        "ley-3-1995-art-08",
+        "ley-3-1995-art-16",
+        "ley-3-1995-art-17",
+        "ley-8-1998-art-03",
+    }
+)
 RETRIEVED = (
     {cid: date(2026, 11, 28) for cid in IDS}
     | {"ley-3-1995-art-04": date(2026, 11, 29)}
@@ -45,6 +75,7 @@ RETRIEVED = (
         cid: date(2026, 12, 5)
         for cid in ("ley-3-1995-art-01", "ley-3-1995-art-16", "ley-3-1995-art-17")
     }
+    | {cid: date(2026, 12, 6) for cid in IDS if cid not in _ANTERIORES}
 )
 OTHER_KINDS: tuple[SourceKind, ...] = (
     "catastro_vt",
@@ -66,10 +97,10 @@ def test_ca1_catalogo_real_carga_version_4_con_huellas_y_orden() -> None:
     Actualizado por #290 (CA9): la cita del art. 4 sube el catálogo a la versión 3; por #526
     (CA7), las citas de los arts. 1, 16 y 17 lo suben a la versión 4."""
     catalog = _catalog()
-    assert catalog.version == 4
-    assert all(c.catalog_version == 4 for c in catalog.citations)
+    assert catalog.version == 5
+    assert all(c.catalog_version == 5 for c in catalog.citations)
     assert all(c.text_sha256 == text_fingerprint(c.text) for c in catalog.citations)
-    assert catalog.fingerprint == catalog_fingerprint(4, catalog.citations)
+    assert catalog.fingerprint == catalog_fingerprint(5, catalog.citations)
     ids = [c.citation_id for c in catalog.citations]
     assert ids == sorted(ids)
 

@@ -1,6 +1,6 @@
 {
-  "version": 4,
-  "huella_catalogo": "a5bad5a10c9db8bd16c2094cf7470c7a22b851bbb299f2959cbb4033b4456dd4",
+  "version": 5,
+  "huella_catalogo": "dbaddf109b0399676848fa6c728b68d3ccc4d7c5134d6c65289f49a7ecf3e82e",
   "citas": [
     {
       "id": "ley-3-1995-art-01",
@@ -14,7 +14,7 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a1",
       "consultado": "2026-12-05",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 4,
+      "version_catalogo": 5,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
@@ -31,7 +31,7 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a2",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 4,
+      "version_catalogo": 5,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
@@ -48,7 +48,24 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4",
       "consultado": "2026-11-29",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 4,
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-3-1995-art-05",
+      "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+      "identificador": "BOE-A-1995-7241",
+      "articulo": "Artículo 5. Conservación y defensa de las vías pecuarias",
+      "fecha_norma": "1995-03-23",
+      "ultima_actualizacion": "2009-12-23",
+      "texto": "Corresponde a las Comunidades Autónomas, respecto de las vías pecuarias:\na) El derecho y el deber de investigar la situación de los terrenos que se presuman pertenecientes a las vías pecuarias.\nb) La clasificación.\nc) El deslinde.\nd) El amojonamiento.\ne) La desafectación.\nf) Cualesquiera otros actos relacionados con las mismas.",
+      "texto_sha256": "5e28491cce8abf6aac97ef5ec44b1f3340bca7e3680600ef1c9315947fa4f2bf",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a5",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
@@ -65,7 +82,7 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a7",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 4,
+      "version_catalogo": 5,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
@@ -82,7 +99,92 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a8",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 4,
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-3-1995-art-09",
+      "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+      "identificador": "BOE-A-1995-7241",
+      "articulo": "Artículo 9. Amojonamiento",
+      "fecha_norma": "1995-03-23",
+      "ultima_actualizacion": "2009-12-23",
+      "texto": "El amojonamiento es el procedimiento administrativo en virtud del cual, una vez aprobado el deslinde, se determinan los límites de la vía pecuaria y se señalizan con carácter permanente sobre el terreno.",
+      "texto_sha256": "a8a3f2bf60f5e8b1e077ef33bcacd823597783099831e9b0cec86cbb929dbe1e",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a9",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-3-1995-art-10",
+      "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+      "identificador": "BOE-A-1995-7241",
+      "articulo": "Artículo 10. Desafectación",
+      "fecha_norma": "1995-03-23",
+      "ultima_actualizacion": "2009-12-23",
+      "texto": "Las Comunidades Autónomas, en el ejercicio de las facultades conferidas por el artículo 5, apartado e), podrán desafectar del dominio público los terrenos de vías pecuarias que no sean adecuados para el tránsito del ganado ni sean susceptibles de los usos compatibles y complementarios a que se refiere el Título II de esta Ley.\nLos terrenos ya desafectados o que en lo sucesivo se desafecten tienen la condición de bienes patrimoniales de las Comunidades Autónomas y en su destino prevalecerá el interés público o social.",
+      "texto_sha256": "af0f582500d8b66d22e2abc67708825df97240340756edac42da14995ce5bd3b",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a10",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-3-1995-art-11",
+      "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+      "identificador": "BOE-A-1995-7241",
+      "articulo": "Artículo 11. Modificaciones del trazado",
+      "fecha_norma": "1995-03-23",
+      "ultima_actualizacion": "2009-12-23",
+      "texto": "1. Por razones de interés público y, excepcionalmente y de forma motivada, por interés particular, previa desafectación, se podrá variar o desviar el trazado de una vía pecuaria, siempre que se asegure el mantenimiento de la integridad superficial, la idoneidad de los itinerarios y de los trazados, junto con la continuidad del tránsito ganadero y de los demás usos compatibles y complementarios con aquél.\n2. La modificación del trazado se someterá a consulta previa de las Corporaciones locales, de las Cámaras Agrarias, de las organizaciones profesionales agrarias afectadas y de aquellas organizaciones o colectivos cuyo fin sea la defensa del medio ambiente.\nLa modificación del trazado se someterá a información pública por espacio de un mes.",
+      "texto_sha256": "da26dc0b87de42bd77147a04e1b71f2e60906a3e81792823bd4d57de52a83b4e",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a11",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-3-1995-art-12",
+      "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+      "identificador": "BOE-A-1995-7241",
+      "articulo": "Artículo 12. Modificaciones del trazado como consecuencia de una nueva ordenación territorial",
+      "fecha_norma": "1995-03-23",
+      "ultima_actualizacion": "2009-12-23",
+      "texto": "En las zonas objeto de cualquier forma de ordenación territorial, el nuevo trazado que, en su caso, haya de realizarse, deberá asegurar con carácter previo el mantenimiento de la integridad superficial, la idoneidad de los itinerarios y la continuidad de los trazados, junto con la del tránsito ganadero, así como los demás usos compatibles y complementarios de aquél.",
+      "texto_sha256": "55322a93ea1a0d2fe20a887b63c8b73c0ae3f8ba852ae0ac51598ea793a5cfcd",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a12",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-3-1995-art-13",
+      "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+      "identificador": "BOE-A-1995-7241",
+      "articulo": "Artículo 13. Modificaciones por la realización de obras públicas sobre terrenos de vías pecuarias",
+      "fecha_norma": "1995-03-23",
+      "ultima_actualizacion": "2009-12-23",
+      "texto": "1. Cuando se proyecte una obra pública sobre el terreno por el que discurra una vía pecuaria, la Administración actuante deberá asegurar que el trazado alternativo de la vía pecuaria garantice el mantenimiento de sus características y la continuidad del tránsito ganadero y de su itinerario, así como los demás usos compatibles y complementarios de aquél.\n2. En los cruces de las vías pecuarias con líneas férreas o carreteras se deberán habilitar suficientes pasos al mismo o distinto nivel que garanticen el tránsito en condiciones de rapidez y comodidad para los ganados.",
+      "texto_sha256": "81e62e91c9349d34d30fa6f42b85a7aa67f3988810e1c40b8d4491da62db61d0",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a13",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
@@ -99,7 +201,7 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a16",
       "consultado": "2026-12-05",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 4,
+      "version_catalogo": 5,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
@@ -116,7 +218,7 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a17",
       "consultado": "2026-12-05",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 4,
+      "version_catalogo": 5,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
@@ -133,7 +235,211 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a3",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 4,
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-8-1998-art-05",
+      "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOE-A-1998-20648",
+      "articulo": "Artículo 5. De las competencias",
+      "fecha_norma": "1998-06-15",
+      "ultima_actualizacion": "2026-06-15",
+      "texto": "1. El ejercicio de las competencias que la presente Ley atribuye a la Comunidad de Madrid en materia de vías pecuarias corresponderá a la Consejería que por razón de la materia las tenga atribuidas, salvo las actuaciones que expresamente se atribuyen al Consejo de Gobierno y, en razón de las competencias que tengan asumidas, al resto de las Consejerías. La competencia de la Consejería se extiende también a los actos de administración y disposición de carácter patrimonial sobre los terrenos resultantes de la desafectación de las vías pecuarias, así como al otorgamiento de los documentos que requieran los actos jurídicos que sobre las mismas puedan celebrarse.\n2. La Consejería competente en materia de vías pecuarias actuará en coordinación con las Consejerías y Organismos que procedan, así como con el órgano competente consultivo en materia de medio ambiente de la Comunidad de Madrid, a fin de integrar su gestión en el marco general de la administración del Patrimonio de la Comunidad, de la política medio ambiental de la misma y de ordenación del territorio.\n3. Durante la tramitación de los procedimientos administrativos regulados en los Títulos Primero y Segundo de la presente Ley, se requerirá, en los términos y en los supuestos previstos reglamentariamente, informe previo del órgano competente consultivo en materia de medio ambiente de la Comunidad de Madrid.",
+      "texto_sha256": "3cb239b97a158c670701945d42d18e19d91c95af6afe3be3cf200b435cd2f78d",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a5",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-8-1998-art-10",
+      "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOE-A-1998-20648",
+      "articulo": "Artículo 10. Recuperación, ampliación y defensa",
+      "fecha_norma": "1998-06-15",
+      "ultima_actualizacion": "2026-06-15",
+      "texto": "Corresponde a la Comunidad de Madrid, en uso de las potestades y prerrogativas que le conceden las leyes, la recuperación, ampliación, conservación, mejora, administración, tutela y defensa de las vías pecuarias cuyo itinerario discurre por su ámbito territorial.",
+      "texto_sha256": "d90a42658c75ec3cab77d4a919f1368702c1e79817e81be2675add3924a7a458",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a10",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-8-1998-art-13",
+      "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOE-A-1998-20648",
+      "articulo": "Artículo 13. Clasificación",
+      "fecha_norma": "1998-06-15",
+      "ultima_actualizacion": "2026-06-15",
+      "texto": "1. La Comunidad de Madrid procederá a la clasificación de las vías pecuarias, determinando, con carácter declarativo la existencia, anchura, trazado y demás características físicas generales de cada vía pecuaria, de conformidad con lo expuesto en el artículo 7 de la Ley 3/1995, de 23 de marzo. El conjunto de vías clasificadas constituirá el Inventario de Vías Pecuarias de la Comunidad de Madrid.\n2. La clasificación se determinará atendiendo a los antecedentes que existan en cada caso, por el procedimiento que reglamentariamente se establezca, en el que necesariamente se dará audiencia a los interesados, así como a los Ayuntamientos, Cámara Agraria, Organizaciones Profesionales Agrarias y organizaciones, asociaciones o colectivos que tengan por finalidad la defensa de la naturaleza y se aprobará por Orden de la Consejería competente en materia de vías pecuarias, para cada municipio de la Comunidad.\n3. Las vías pecuarias clasificadas en las que se aprecien errores en el trazado o anchura, dificultades en la determinación del trazado, indeterminación en la existencia, anchura y demás características generales y en las que se precise la revisión de la descripción, podrán ser objeto de actualización mediante una nueva clasificación siguiendo para ello los trámites previstos para su aprobación.\n4. Las vías pecuarias omitidas en la correspondiente catalogación serán clasificadas conforme a lo previsto en el presente artículo.",
+      "texto_sha256": "e2452bf22ebfabbf5f33e07790cb2689649135e94f40a88954fd75eb55874b1a",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a13",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-8-1998-art-14",
+      "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOE-A-1998-20648",
+      "articulo": "Artículo 14. Delimitación provisional",
+      "fecha_norma": "1998-06-15",
+      "ultima_actualizacion": "2026-06-15",
+      "texto": "Aprobada la clasificación de las vías pecuarias de un término municipal, la Consejería competente podrá delimitar provisionalmente las mismas o parte de ellas en caso de urgencia, debidamente motivada y siguiendo el procedimiento que reglamentariamente se establezca. La delimitación provisional servirá únicamente para preparar las actuaciones del deslinde y tendrá valor orientativo en relación con dichas actuaciones, sin que en ningún caso se le puedan reconocer los efectos propios del deslinde.",
+      "texto_sha256": "716d36dac564079a1437d95a8c3f939bf26f18c8252fcb2aed855d318745824c",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a14",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-8-1998-art-15",
+      "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOE-A-1998-20648",
+      "articulo": "Artículo 15. Deslinde",
+      "fecha_norma": "1998-06-15",
+      "ultima_actualizacion": "2026-06-15",
+      "texto": "1. Mediante el acto de deslinde la Comunidad define los límites de las vías pecuarias previamente clasificadas.\n2. El procedimiento de deslinde se ajustará a las siguientes normas:\na) El expediente de deslinde habrá de incluir necesariamente la relación de ocupaciones, intrusiones y colindancias que afecten a la vía que se deslinda.\nb) En el procedimiento se dará audiencia a los Ayuntamientos afectados y a los propietarios de terrenos colindantes, previa notificación, así como a las organizaciones a las que se refiere el artículo 13, de conformidad con lo previsto en la legislación básica estatal.\nc) Procederá la realización del deslinde abreviado, reduciéndose a la mitad los plazos, excepto los relativos a recursos, cuando al inicio del procedimiento o en el curso del mismo, los interesados expresaran su conformidad con la propuesta de la Administración.\n3. Iniciado el procedimiento no podrá instarse procedimiento judicial con igual pretensión, ni se admitirán interdictos sobre el estado posesorio de las fincas a que se refiera el deslinde, mientras éste no se lleve a cabo.\n4. El deslinde, una vez aprobado, permite a la Comunidad declarar la posesión y la titularidad demanial sobre las vías deslindadas, da lugar al amojonamiento de las mismas, constituye título suficiente para su inscripción registral y tiene los demás efectos que le reconoce la legislación estatal.",
+      "texto_sha256": "d5ea6e573c0d219e9fc56d384b8cf45a47a5378caf79c71991f7b303cb443470",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a15",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-8-1998-art-16",
+      "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOE-A-1998-20648",
+      "articulo": "Artículo 16. Amojonamiento",
+      "fecha_norma": "1998-06-15",
+      "ultima_actualizacion": "2026-06-15",
+      "texto": "1. El amojonamiento es el procedimiento administrativo en virtud del cual, una vez aprobado el deslinde, se determinan los límites de la vía pecuaria y se señalizan con carácter permanente sobre el terreno. En dicho procedimiento se dará audiencia a los interesados en los términos previstos en el artículo anterior, a los solos efectos del acto de amojonamiento.\n2. No será necesario seguir el procedimiento a que se refiere el apartado anterior para el amojonamiento cuando se trate de la reposición de mojones deteriorados o desaparecidos.",
+      "texto_sha256": "4934b5cdd8a472c77b612e68e6e3c05a59fd395a3116cf47c2bdcc03dee9b9fe",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a16",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-8-1998-art-20",
+      "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOE-A-1998-20648",
+      "articulo": "Artículo 20. Desafectación",
+      "fecha_norma": "1998-06-15",
+      "ultima_actualizacion": "2026-06-15",
+      "texto": "1. Los terrenos de vías pecuarias que no resulten adecuados para el tránsito ganadero y sobre los cuales no puedan desarrollarse tampoco los usos compatibles y complementarios previstos en esta Ley, podrán desafectarse y, en consecuencia, perderán su condición de bienes demaniales de la Comunidad, mediante el oportuno expediente que resolverá el Consejo de Gobierno, a propuesta de la Consejería competente en materia de vías pecuarias, siguiendo el procedimiento que reglamentariamente se establezca, que en todo caso, habrá de incluir la consulta previa a los organismos que se especifican en el artículo 13.2 de la presente Ley y un período de información pública de un mes de duración.\n2. Lo establecido en el apartado anterior se entenderá sin perjuicio de lo dispuesto en el artículo 9 sobre vías pecuarias de interés natural o cultural.",
+      "texto_sha256": "af48be117c3e732c87909825b45775429b9194f4a3175eb718936009b84227b8",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a20",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-8-1998-art-23",
+      "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOE-A-1998-20648",
+      "articulo": "Artículo 23. Modificaciones del trazado",
+      "fecha_norma": "1998-06-15",
+      "ultima_actualizacion": "2026-06-15",
+      "texto": "1. Cuando existieren razones de interés público que así lo exigieran, se podrá variar o desviar el trazado de una vía pecuaria, previa desafectación del tramo objeto de desvío. Podrá también acordarse la variación o desvío cuando existieren razones excepcionales de interés particular, de conformidad a lo previsto en la legislación básica estatal, siempre que se hallase completamente acreditada la existencia de esas razones y la imposibilidad de satisfacer el interés privado a través de medios distintos a la modificación del trazado.\n2. El acuerdo de modificación del trazado habrá de ser adoptado mediante Orden de la Consejería competente en materia de vías pecuarias de la Comunidad y deberá asegurar el mantenimiento de la integridad superficial de la vía pecuaria, el carácter idóneo del nuevo itinerario y del trazado y la continuidad de aquélla, de modo que no se interrumpa el tránsito ganadero ni resulten obstáculos para el ejercicio de los demás usos compatibles y complementarios con aquél de la vía pecuaria.\n3. La entidad pública o excepcionalmente y de forma motivada, el sujeto particular, en su caso, cuyo interés motivase el desvío del trazado habrá de hacerse cargo de los costes que genere el nuevo trazado y facilitar a la Comunidad, con carácter previo, los terrenos sobre los que discurrirá el mismo.\n4. Cuando la entidad pública o, excepcionalmente y de forma motivada, el sujeto particular en cuyo interés se modificase el trazado satisfaga su obligación mediante la aportación de terrenos, procederá la compensación a la Comunidad de Madrid, cuando el valor del tramo desviado y el de los terrenos aportados no coincidan, aunque tuviesen la misma extensión. La valoración se realizará siguiendo el método que se fije reglamentariamente.\n5. El acuerdo de modificación del trazado sustituirá al acto de clasificación en cuanto se refiere al tramo objeto de variación. Tampoco será necesario seguir el procedimiento de deslinde previsto en esta Ley cuando en el nuevo tramo de la vía pecuaria no existieran más colindantes que la entidad pública o el particular que aporta los terrenos. Asimismo, no será necesario seguir ese procedimiento si el nuevo trazado discurriera íntegramente sobre terrenos que linden con otros inmuebles pertenecientes a la Comunidad. En tales casos, se procederá directamente al amojonamiento y señalización adecuada de los nuevos tramos de vías pecuarias.",
+      "texto_sha256": "d0029299d5a654d1ad0b7c9af0da3e3c392722beae8cdff93331a8b2cc350f02",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a23",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-8-1998-art-24",
+      "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOE-A-1998-20648",
+      "articulo": "Artículo 24. Procedimiento para acordar la modificación",
+      "fecha_norma": "1998-06-15",
+      "ultima_actualizacion": "2026-06-15",
+      "texto": "La modificación del trazado se llevará a cabo a través del procedimiento que reglamentariamente se establezca, en el que, en todo caso habrán de observarse los siguientes trámites:\na) Consulta previa de las Administraciones Públicas y órganos dependientes de las mismas, cuyas competencias pudieran resultar afectadas, de la Cámara Agraria, de las organizaciones profesionales agrarias y de las organizaciones y colectivos que tengan por finalidad la defensa de la naturaleza de acuerdo con los criterios que se determinen.\nb) Información pública por espacio mínimo de un mes.",
+      "texto_sha256": "971b45713f741a1ce5e8174746f6c044b239871ea16b52213e93928c1b3ab54c",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a24",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-8-1998-art-46",
+      "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOE-A-1998-20648",
+      "articulo": "Artículo 46. Colaboración con las corporaciones locales",
+      "fecha_norma": "1998-06-15",
+      "ultima_actualizacion": "2026-06-15",
+      "texto": "La Comunidad de Madrid suscribirá los oportunos convenios de colaboración en materia de vías pecuarias, con los Ayuntamientos por cuyos términos discurran al objeto de establecer y coordinar la participación de sus Cuerpos de Policía Local en la policía, vigilancia e inspección de las vías pecuarias, así como para la conservación y mantenimiento de las mismas; igualmente podrá establecerse un convenio de características similares con el órgano del Estado competente en materia de seguridad, para reforzar la necesaria protección y vigilancia de la Red de Vías Pecuarias de la Comunidad de Madrid.",
+      "texto_sha256": "de35196fbe65bdbc1fd48adffb243bba08dfce5b35952985d0aa38c921e6982e",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a46",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-8-1998-art-50",
+      "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOE-A-1998-20648",
+      "articulo": "Artículo 50. De las funciones de policía, vigilancia e inspección en materia de vías pecuarias",
+      "fecha_norma": "1998-06-15",
+      "ultima_actualizacion": "2026-06-15",
+      "texto": "1. El ejercicio de las funciones de policía, vigilancia e inspección del cumplimiento de las disposiciones en materia de vías pecuarias corresponde a la Consejería competente en materia de vías pecuarias, sin perjuicio de las competencias atribuidas a otros órganos de las distintas Administraciones Públicas.\n2. Cuantos ejercen funciones oficiales de vigilancia rural o urbana y en especial, los agentes forestales y los agentes ambientales de la Comunidad de Madrid, respecto a las vías pecuarias que discurran por montes o terrenos forestales, así como los de los Cuerpos de Policía Local en el ámbito de sus competencias, velarán por la custodia y conservación de las vías pecuarias, debiendo formular las oportunas denuncias de las infracciones que observen. Ello se entenderá sin perjuicio de su dependencia orgánica y funcional.\n3. Los funcionarios y agentes que tengan encomendadas funciones de guardia de vías pecuarias podrán, como agentes de la autoridad y previa identificación, ejecutar los siguientes actos sin necesidad de previo aviso al afectado:\na) Entrar en toda clase de predios o terrenos, de propiedad pública o privada, cuando sea necesario para el cumplimiento de sus funciones de inspección o vigilancia, salvo que los mismos constituyan domicilio de las personas.\nb) Proceder a la paralización cautelar de las actuaciones contrarias a lo dispuesto en la presente Ley y que se desarrollen en las vías pecuarias, así como acordar y ejecutar el precinto o retirada de las instalaciones y elementos de cualquier clase que hallaren en ellas.\nc) Levantar actas de los hechos por ellos comprobados, que harán prueba de ellos en los correspondientes procedimientos sancionadores, sin perjuicio del derecho de los afectados a la aportación y práctica de las pruebas que estimen convenientes.",
+      "texto_sha256": "c831509d4ca46056540b03ccd5e26516be56f8e82662f726b6e76a862e27866a",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a50",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-8-1998-art-56",
+      "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOE-A-1998-20648",
+      "articulo": "Artículo 56. Acción pública",
+      "fecha_norma": "1998-06-15",
+      "ultima_actualizacion": "2026-06-15",
+      "texto": "Será pública la acción para exigir ante las Administraciones competentes el cumplimiento de lo dispuesto en la normativa de vías pecuarias.",
+      "texto_sha256": "e16b7f251dc7472341835f9edb907021ec8871901aaa10a5cb104437433c23ba",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a56",
+      "consultado": "2026-12-06",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 5,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]

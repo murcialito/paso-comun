@@ -90,7 +90,7 @@ def test_ca2_cifras_y_citas_coinciden_con_el_catalogo() -> None:
     for art in ("01", "16", "17"):
         cita = por_id[f"ley-3-1995-art-{art}"]
         assert cita.text_sha256 == text_fingerprint(cita.text)
-        assert cita.catalog_version == 4
+        assert cita.catalog_version == 5  # #528: versión 5
         assert cita.url == f"{URL_LEY}#a{int(art)}"
     corpus = _plano(" ".join(c.text for c in catalogo.citations if c.boe_id == "BOE-A-1995-7241"))
     texto = _texto()
@@ -208,10 +208,10 @@ def test_ca7_catalogo_version_4_sin_cambiar_las_citas_existentes() -> None:
     (#188, #290, #522) entonces siguen en verde con la versión y huellas actualizadas, sin
     cambiar las citas existentes."""
     catalogo = _catalogo()
-    assert catalogo.version == 4
-    assert all(c.catalog_version == 4 for c in catalogo.citations)
-    assert catalogo.fingerprint == catalog_fingerprint(4, catalogo.citations)
-    assert [c.citation_id for c in catalogo.citations] == [
+    assert catalogo.version == 5  # #528 sube el catálogo de la versión 4 a la 5
+    assert all(c.catalog_version == 5 for c in catalogo.citations)
+    assert catalogo.fingerprint == catalog_fingerprint(5, catalogo.citations)
+    assert {c.citation_id for c in catalogo.citations} >= {
         "ley-3-1995-art-01",
         "ley-3-1995-art-02",
         "ley-3-1995-art-04",
@@ -220,7 +220,7 @@ def test_ca7_catalogo_version_4_sin_cambiar_las_citas_existentes() -> None:
         "ley-3-1995-art-16",
         "ley-3-1995-art-17",
         "ley-8-1998-art-03",
-    ]
+    }
     por_id = {c.citation_id: c for c in catalogo.citations}
     # Huellas del texto de las citas de la versión 3: no han cambiado.
     assert por_id["ley-3-1995-art-02"].text_sha256 == (
