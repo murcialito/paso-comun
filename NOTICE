@@ -258,3 +258,7 @@ Solo trazados derivados, cuando haya una unidad aceptada; las imágenes de los p
 - Capa interna de caminos por municipio (historia #624, ADR 0114): solo de uso interno. La
   licencia permitiría redistribuirla, pero no entra en el mapa ni en el kit de campo hasta que
   otra historia lo decida con su ADR. El propio metadato la declara «meramente orientativa».
+- Cita en los indicios publicados (historia #625, ADR 0117): la capa sigue interna; de ella solo
+  sale, en la ficha de un indicio cuyo trazado coincide con un vial con nombre de camino, una
+  frase fija aprobada por el fundador con esta atribución y el aviso literal de la fuente; nunca
+  el nombre, el código ni la geometría del vial.

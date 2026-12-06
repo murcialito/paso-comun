@@ -39,6 +39,10 @@ from parcel_intel.domain.kit_campo import (
 )
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
 from parcel_intel.domain.public_card import banned_words_in
+from parcel_intel.domain.street_directory_citation import (
+    STREET_CITATION_EVIDENCE_KIND,
+    without_approved_street_citation,
+)
 
 INDICIO_PACKAGE_SCHEMA: Final = "paquete_indicio@1"
 INDICIO_INDEX_SCHEMA: Final = "indice_paquetes_indicios@1"
@@ -265,6 +269,11 @@ def parse_reviewable_indicio(
     rows: list[tuple[str, str, str, Scalar]] = []
     for raw in rows_raw:
         row = _object(raw, position, "fila de convergencia no válida")
+        kind = _string(row.get("tipo_evidencia"), position, "fila sin tipo de evidencia")
+        if kind == STREET_CITATION_EVIDENCE_KIND:
+            # Fila informativa (cita del callejero, #625; enmienda del ADR 0107 §2): no es
+            # sustantiva y no entra en la huella, así las aprobaciones no caducan por ella.
+            continue
         rows.append(
             (
                 _string(row.get("fuente"), position, "fila sin fuente"),
@@ -720,7 +729,8 @@ def _text_problems(text: str, path: str) -> list[str]:
         problems.append(f"{path}: tiene la forma de un DNI, NIE o NIF")
     if STRETCH_ID_RE.search(text) is not None:
         problems.append(f"{path}: lleva un id interno de tramo")
-    if banned_words_in(text):
+    # Única excepción: el literal aprobado de la cita del callejero, con la marca vigente (#625).
+    if banned_words_in(without_approved_street_citation(text)):
         problems.append(f"{path}: lleva una palabra vetada")
     return problems
 

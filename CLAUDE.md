@@ -34,7 +34,7 @@ Otras reglas:
 
 ## Flujo de trabajo por feature (obligatorio)
 
-**Desde el 2026-12-06 (ADR 0116) se desarrolla en local**: los agentes de GitHub Actions están desactivados mientras dure el piloto. El backlog sigue en GitHub Issues con las mismas etiquetas y la misma Definición de Lista y de Hecho ([`docs/proceso.md`](docs/proceso.md)).
+**Desde el 2026-12-06 (ADR 0118) se desarrolla en local**: los agentes de GitHub Actions están desactivados mientras dure el piloto. El backlog sigue en GitHub Issues con las mismas etiquetas y la misma Definición de Lista y de Hecho ([`docs/proceso.md`](docs/proceso.md)).
 
 - `/historia <n>` (`.claude/skills/historia/SKILL.md`) lanza un subagente por fase con su propio contexto: **refinador**, **arquitecto** (toda `talla:l` o con ADR, ADR 0023), **desarrollador** (tests unitarios y uno de aceptación por criterio en `tests/acceptance/test_historia_<n>.py`; lecciones y ADR en la misma PR) y **revisor** (solo `talla:l`, con ADR o que toque principios). Modelo: sonnet para `s`/`m`, opus para `l` y para diseñar.
 - La sesión principal se mantiene delgada: los subagentes devuelven un informe de 15 líneas como mucho.

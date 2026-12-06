@@ -87,6 +87,7 @@ from tests.fixtures.tramos_indicio import escenario as esc
 from tests.indicio_comparison_support import X0, Y0, line, record, report
 from tests.indicio_publication_support import (
     indicio_publication_options,
+    write_empty_street_road_layers,
     write_indicio_manifests,
 )
 from tests.site.nodo import _node_json, assert_node_tests_pass
@@ -163,6 +164,7 @@ def pipeline(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
         argv = ["tramos-indicio", "--municipio", INE, "--entrada", str(scenario.interno)]
         assert _run([*argv, "--cache", str(scenario.raw), "--salida", str(tramos)]) == 0
         write_indicio_manifests(scenario.interno, comparacion, base / "cache_img", [INE])
+        write_empty_street_road_layers(scenario.derived, [INE])  # sin cita (#625)
     return {
         "base": base,
         "raw": scenario.raw,
@@ -695,6 +697,7 @@ def test_ca7_municipio_sin_indicios_publicables_no_lee_el_fichero_de_tramos() ->
         legal_statuses=_Untouchable(),  # type: ignore[arg-type]
         comparisons=_Untouchable(),
         stretches=stretches,
+        street_citations=_Untouchable(),  # type: ignore[arg-type]
     )
     result = use_case.execute([INE])
     assert result.empty == (INE,) and result.failures == ()

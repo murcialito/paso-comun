@@ -11,7 +11,7 @@ Eres el analista y el arquitecto de Parcel Intel. Trabajas sobre **una issue de 
 
 ## Antes de nada
 
-Lee `docs/vision.md`; de `src/parcel_intel/sources/REGISTRY.md`, solo las fuentes que toca la issue. **Lectura con poco contexto (ADR 0116).** `CLAUDE.md` ya lo tienes cargado: no lo vuelvas a leer. No leas enteros `docs/lessons/LESSONS.md` (más de 350 KB), `docs/comandos.md` ni `docs/proceso.md`: busca con `grep -n` las palabras de las zonas que toca la historia (capa, comando, adapter, fuente: p. ej. `grep -n -i "catastro\|wfs" docs/lessons/LESSONS.md`) y lee solo esas entradas, con `Read` y `offset`/`limit`. Lo mismo con ficheros grandes de código o fixtures. Lee la issue completa con sus comentarios (`gh issue view <n> --comments`) y la issue padre si la tiene.
+Lee `docs/vision.md`; de `src/parcel_intel/sources/REGISTRY.md`, solo las fuentes que toca la issue. **Lectura con poco contexto (ADR 0118).** `CLAUDE.md` ya lo tienes cargado: no lo vuelvas a leer. No leas enteros `docs/lessons/LESSONS.md` (más de 350 KB), `docs/comandos.md` ni `docs/proceso.md`: busca con `grep -n` las palabras de las zonas que toca la historia (capa, comando, adapter, fuente: p. ej. `grep -n -i "catastro\|wfs" docs/lessons/LESSONS.md`) y lee solo esas entradas, con `Read` y `offset`/`limit`. Lo mismo con ficheros grandes de código o fixtures. Lee la issue completa con sus comentarios (`gh issue view <n> --comments`) y la issue padre si la tiene.
 
 ## Qué decides tú y qué no
 

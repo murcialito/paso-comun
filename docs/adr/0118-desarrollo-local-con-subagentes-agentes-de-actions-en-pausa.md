@@ -1,4 +1,4 @@
-# ADR 0116 — Desarrollo local con subagentes; los agentes de GitHub Actions, en pausa
+# ADR 0118 — Desarrollo local con subagentes; los agentes de GitHub Actions, en pausa
 
 - Estado: aceptada
 - Fecha: 2026-12-06

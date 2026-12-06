@@ -1,0 +1,72 @@
+{
+ "crs": {
+  "properties": {
+   "name": "urn:ogc:def:crs:EPSG::25830"
+  },
+  "type": "name"
+ },
+ "features": [],
+ "properties": {
+  "aviso": "callejero oficial de uso postal, meramente orientativo: que un vial figure prueba que el municipio lo nombra, no su titularidad, su anchura ni su uso público",
+  "aviso_fuente": "los datos geográficos y servicios de información geográfica que se facilitan tienen carácter meramente orientativo y en ningún caso podrán ser vinculantes para la resolución de los procedimientos administrativos en los que pudieran ser utilizados",
+  "fuente": "callejero_madrid",
+  "limite": {
+   "fecha_descarga": "2026-11-27",
+   "fuente": "límite sintético",
+   "licencia": null,
+   "redistribucion": "solo_uso_interno",
+   "url": "https://example.invalid/limite"
+  },
+  "metodo": {
+   "id": "callejero_caminos@1",
+   "palabras": [
+    "abrevadero",
+    "azagador",
+    "camino",
+    "canada",
+    "carril",
+    "colada",
+    "cordel",
+    "descansadero",
+    "pista",
+    "senda",
+    "trocha",
+    "vereda"
+   ],
+   "tipos": [
+    "Cmno",
+    "Vreda",
+    "Cñada",
+    "Senda",
+    "Crril",
+    "Pista"
+   ],
+   "validado": false
+  },
+  "municipio": "28045",
+  "nombre_municipio": "Municipio sintético",
+  "procedencia": {
+   "atribucion": "Comunidad de Madrid. Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)",
+   "fecha_dato": "2026-01-28T15:00:00Z",
+   "fecha_descarga": "2026-12-05",
+   "fuente": "callejero_madrid",
+   "licencia": "CC BY 4.0 Comunidad de Madrid",
+   "redistribucion": "solo_uso_interno",
+   "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+   "url": "https://example.invalid/Callejero_CM.zip"
+  },
+  "resumen": {
+   "caminos": 0,
+   "descartados_fuera_del_termino": 0,
+   "longitud_m": 0,
+   "partes_degeneradas": 0,
+   "por_criterio": {
+    "nombre": 0,
+    "tipo": 0,
+    "tipo_y_nombre": 0
+   },
+   "viales_municipio": 0
+  }
+ },
+ "type": "FeatureCollection"
+}

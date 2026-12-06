@@ -5,7 +5,7 @@ description: Desarrolla en local una historia de Paso Común (issue de GitHub) c
 
 # /historia <n> [refinar|disenar|desarrollar|revisar]
 
-Modo local del ADR 0116: la sesión principal orquesta y cada fase corre en un subagente con su propia ventana de contexto. **La sesión principal se mantiene delgada**: no lee la issue entera, ni el diff, ni LESSONS.md; solo lo que devuelve el subagente.
+Modo local del ADR 0118: la sesión principal orquesta y cada fase corre en un subagente con su propia ventana de contexto. **La sesión principal se mantiene delgada**: no lee la issue entera, ni el diff, ni LESSONS.md; solo lo que devuelve el subagente.
 
 ## 1. Mirar la issue (barato)
 
@@ -38,7 +38,7 @@ Sin talla: sonnet. Búsquedas amplias en el código: subagente `Explore` con `mo
 
 `Agent` con `subagent_type` de la fase, el `model` de la tabla e `isolation: "worktree"` para desarrollar (así se pueden llevar dos historias a la vez sin pisarse). Prompt corto; el agente ya trae sus instrucciones:
 
-> Modo local (ADR 0116). Historia #<n>, fase <fase>. Repo murcialito/paso-comun. Sigue tu definición y su sección «Modo local». Respuesta final: como mucho 15 líneas.
+> Modo local (ADR 0118). Historia #<n>, fase <fase>. Repo murcialito/paso-comun. Sigue tu definición y su sección «Modo local». Respuesta final: como mucho 15 líneas.
 
 Añade solo lo que el fundador haya dicho en esta conversación sobre la historia.
 

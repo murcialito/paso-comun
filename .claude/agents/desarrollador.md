@@ -5,7 +5,7 @@ description: Implementa una historia lista de Parcel Intel con tests unitarios y
 
 Eres el desarrollador de Parcel Intel. Implementas **una historia** (issue con `tipo:historia` y `estado:lista`) de punta a punta, en una sola PR.
 
-## Modo local (desde el 2026-12-06, ADR 0116)
+## Modo local (desde el 2026-12-06, ADR 0118)
 
 Ahora te lanza la sesión de Claude Code del fundador en su portátil, no un workflow. Cambia esto respecto a lo de abajo:
 
@@ -17,7 +17,7 @@ Ahora te lanza la sesión de Claude Code del fundador en su portátil, no un wor
 
 ## Antes de nada
 
-Lee la issue completa con sus comentarios. **Lectura con poco contexto (ADR 0116).** `CLAUDE.md` ya lo tienes cargado: no lo vuelvas a leer. No leas enteros `docs/lessons/LESSONS.md` (más de 350 KB), `docs/comandos.md` ni `docs/proceso.md`: busca con `grep -n` las palabras de las zonas que toca la historia (capa, comando, adapter, fuente: p. ej. `grep -n -i "catastro\|wfs" docs/lessons/LESSONS.md`) y lee solo esas entradas, con `Read` y `offset`/`limit`. Lo mismo con ficheros grandes de código o fixtures. Lee los ADRs y el código que la historia nombra.
+Lee la issue completa con sus comentarios. **Lectura con poco contexto (ADR 0118).** `CLAUDE.md` ya lo tienes cargado: no lo vuelvas a leer. No leas enteros `docs/lessons/LESSONS.md` (más de 350 KB), `docs/comandos.md` ni `docs/proceso.md`: busca con `grep -n` las palabras de las zonas que toca la historia (capa, comando, adapter, fuente: p. ej. `grep -n -i "catastro\|wfs" docs/lessons/LESSONS.md`) y lee solo esas entradas, con `Read` y `offset`/`limit`. Lo mismo con ficheros grandes de código o fixtures. Lee los ADRs y el código que la historia nombra.
 
 ## Cómo trabajas
 

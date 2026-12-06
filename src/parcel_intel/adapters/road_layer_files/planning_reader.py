@@ -66,6 +66,7 @@ class _Feature(_Strict):
 
 
 class _CollectionProperties(_Strict):
+    formato: Literal["planeamiento@2"]  # PLANNING_LAYER_FORMAT; sin ella, capa anterior a #494
     fuente: str
     municipio: str
     nombre_municipio: str
@@ -103,6 +104,12 @@ class GeoJsonPlanningLayerReader:
             raw = json.loads(data.decode("utf-8"))
         except (OSError, UnicodeDecodeError, ValueError) as error:
             raise invalid(f"JSON ilegible ({type(error).__name__})") from error
+        meta = raw.get("properties") if isinstance(raw, dict) else None
+        if isinstance(meta, dict) and meta.get("formato") != "planeamiento@2":
+            raise invalid(
+                "capa anterior a #494 (sin formato planeamiento@2); "
+                "regenera con planeamiento-municipios --sin-red"
+            )
         try:
             model = _LayerFile.model_validate(raw)
         except ValidationError as error:

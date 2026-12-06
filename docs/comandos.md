@@ -61,8 +61,8 @@ uv run python -m parcel_intel.cli.main montes-utilidad-publica-municipios [--mun
 # Capa de contexto, no indicio. Por feature, lista blanca: `categoria` (cerrada: urbano, urbanizable, no_urbanizable, parcelacion_catalogada —detalle «Catálogo de parcelaciones
 # ilegales»—; un valor de clasificación desconocido falla en vez de adivinarse), `clasificacion_general`, `clasificacion_detalle`, `instrumento`, `fecha_aprobacion`, `fecha_bocm`
 # y `procedencia`; id = CDID de IDEM. Sin titularidad ni otros campos de la capa. La fecha es la del instrumento de la capa, no su vigencia actual. Solo se anota
-# `redistribucion: publicable` si la licencia leída es «CC BY 4.0 Comunidad de Madrid» (REGISTRY.md, #388); con otra queda `solo_uso_interno`. Los anillos interiores del GML no
-# se modelan (como en montes). Un municipio sin polígonos sale «sin planeamiento» (no es fallo). Todo o nada: sale con 1 y no escribe si falta la caché, un límite o la respuesta
+# `redistribucion: publicable` si la licencia leída es «CC BY 4.0 Comunidad de Madrid» (REGISTRY.md, #388); con otra queda `solo_uso_interno`. Los anillos interiores del GML se
+# conservan (#494, ADR 0116): cada `gml:Polygon` es una parte con sus huecos, la colección lleva `formato: "planeamiento@2"` y el resumen añade `con huecos: N`. Un municipio sin polígonos sale «sin planeamiento» (no es fallo). Todo o nada: sale con 1 y no escribe si falta la caché, un límite o la respuesta
 # no es coherente (municipio distinto, id repetido, `numberMatched` distinto). No se publica en `site/` (es #401). Sin --municipio ni --ambito, el ámbito.
 uv run python -m parcel_intel.cli.main planeamiento-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/planeamiento]
 
@@ -77,6 +77,7 @@ uv run python -m parcel_intel.cli.main planeamiento-municipios [--municipio 2804
 # orientativo»; `redistribucion: solo_uso_interno`; reproducible byte a byte). NUNCA se publica: no está en publicar-capas, en el kit ni en site/. Un municipio sin caminos escribe una capa
 # vacía («sin caminos en el callejero»). Todo o nada: un municipio fuera de los 7 (antes de pedir nada), un feed o ZIP incoherente, un CDVIAL repetido o un municipio sin ningún vial
 # salen con 1 sin escribir nada; los mensajes no repiten valores del DBF. Sin --municipio ni --ambito, el ámbito. Solo recuentos por stdout.
+# La capa NUNCA se publica; de ella solo sale la cita fija de #625 en los indicios (ver `publicar-discrepancias`).
 uv run python -m parcel_intel.cli.main callejero-caminos-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/callejero_caminos]
 
 # Capa INTERNA de recintos SIGPAC por municipio (historia #239, ADR 0069): feed ATOM de servicio → feed del municipio → ZIP Shapefile (los tres en la caché
@@ -255,6 +256,19 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # (`ERROR <ine>: tramos de indicio: <motivo>`, que manda a `tramos-indicio`); un municipio sin indicios publicables no lo lee. El visor resuelve un enlace con el
 # id antiguo (también `-N`) al primer tramo que lo lleva en `ids_anteriores`. Orden completo: `vias-pecuarias-municipios` → `discrepancias` → `tramos-indicio` →
 # `imagenes-comparacion-indicios` → `publicar-discrepancias`. La línea de resumen añade `N indicios en T tramos (K muy cortos); S sin tramos (…)`.
+# Cita del callejero oficial (historia #625, ADR 0117): lee --capas/callejero_caminos/<ine>.geojson (#624; solo si hay indicios publicables, después del estado jurídico) y, por
+# feature (la línea de cada tramo o, sin eje, el pseudo-eje del indicio), mide con shapely (`LineProximityCoverPort`, conserva los huecos de un vial en anillo) los metros a <= 10 m
+# del eje de cada vial y de su unión: cita si la unión cubre >= 50 m y >= 0,5 de la longitud (valores iniciales NO validados, método `cita_callejero@1`). La cita es una FILA
+# INFORMATIVA al final de `convergencia.filas` (fuente `callejero_oficial`, tipo_evidencia `informativa`, valor `consta`, rótulo «Callejero oficial del municipio», texto aprobado,
+# año del dato, fecha de consulta, atribución del callejero y aviso literal «meramente orientativo»); no cambia confianza, veredicto, ficha ni orden; nunca el nombre, cdvial, tipo
+# ni geometría del vial. Sin coincidencia no hay fila (nunca «no consta»). Textos con marca por huella STREET_CITATION_TEXT_VALIDATION (sin marca vigente sale con 1 antes de leer
+# la capa). El literal aprobado contiene «titularidad»: es la ÚNICA excepción a las palabras vetadas, por literal exacto y con la marca vigente (`without_approved_street_citation`,
+# en el sink, en `paquete-indicios` y en el barrido de #96). `huella_indicio@1` omite las filas `informativa` (las aprobaciones no caducan). El .procedencia.json lleva siempre el
+# bloque `callejero` (método, umbrales con `validados: false`, procedencia de la capa con sha256 y fecha del dato, aviso, marca, recuento tramos_con_cita/tramos_sin_cita; sin
+# nombres ni ids); con alguna cita, la colección añade la atribución y la fuente. Capa ausente, no válida o de otro municipio: `ERROR <ine>: callejero oficial: … regenera con
+# callejero-caminos-municipios`, sin valores. Capa vacía: sin cita. Orden de los fallos: #94 → interno → tramos → tabla → imágenes → estado jurídico → callejero. La línea de
+# resumen añade `<ine>: callejero: N tramos con cita, M sin cita`. Orden completo: `vias-pecuarias-municipios` → `callejero-caminos-municipios` → `discrepancias` →
+# `tramos-indicio` → `imagenes-comparacion-indicios` → `publicar-discrepancias`.
 uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 
