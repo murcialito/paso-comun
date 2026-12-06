@@ -13,8 +13,16 @@ from pathlib import Path
 
 import requests
 
+from parcel_intel.adapters.backoffice_export.indicio_json_file import IndicioExportFiles
 from parcel_intel.adapters.backoffice_export.json_file import BackofficeExportFiles
 from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter
+from parcel_intel.adapters.callejero_madrid import client as callejero_client
+from parcel_intel.adapters.callejero_madrid.adapter import CallejeroMadridAdapter
+from parcel_intel.adapters.cartografia_historica.working_image import (
+    DOCUMENT_OPTIONS,
+    parse_page,
+    place_page_image,
+)
 from parcel_intel.adapters.catastro import client as catastro_client
 from parcel_intel.adapters.catastro.area_adapter import (
     CATASTRO_INSPIRE_LICENSE,
@@ -46,6 +54,7 @@ from parcel_intel.adapters.comparison_files import (
     read_stretches,
 )
 from parcel_intel.adapters.comparison_windows.router import FlightRoutedWindowAdapter
+from parcel_intel.adapters.curated_archive.files import CuratedArchiveCatalog
 from parcel_intel.adapters.curated_candidates import (
     CuratedCandidateInventoryFiles,
     CuratedCandidateReviewFiles,
@@ -54,6 +63,10 @@ from parcel_intel.adapters.curated_candidates import (
 from parcel_intel.adapters.curated_candidates.review_sink import CuratedReviewerFilesWriter
 from parcel_intel.adapters.curated_historic import CuratedHistoricFiles
 from parcel_intel.adapters.curated_indicios import CuratedIndicioReviewFiles
+from parcel_intel.adapters.curated_indicios.review_sink import (
+    CuratedIndicioReviewerFilesWriter,
+    is_candidates_directory,
+)
 from parcel_intel.adapters.curated_legal_status import CuratedLegalStatusCatalog
 from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
 from parcel_intel.adapters.curated_normative import CuratedNormativeCatalogFile
@@ -107,6 +120,8 @@ from parcel_intel.adapters.network_priority_files import (
     JsonNetworkPriorityReader,
     JsonNetworkPriorityWriter,
 )
+from parcel_intel.adapters.nomenclator_ign import client as ngbe_client
+from parcel_intel.adapters.nomenclator_ign.adapter import NgbeNamedPlaceAdapter
 from parcel_intel.adapters.notice_files import (
     CuratedModeratorRoster,
     LocalModerationWorkspace,
@@ -154,6 +169,13 @@ from parcel_intel.adapters.road_layer_files import (
     LivestockTrailLayerFileError,
     PublicUtilityForestLayerFileError,
 )
+from parcel_intel.adapters.road_layer_files.named_place_writer import (
+    GeoJsonNamedPlaceLayerWriter,
+    NamedPlaceFileError,
+)
+from parcel_intel.adapters.road_layer_files.named_place_writer import (
+    layer_to_geojson_text as named_place_layer_to_geojson_text,
+)
 from parcel_intel.adapters.road_layer_files.planning_reader import GeoJsonPlanningLayerReader
 from parcel_intel.adapters.road_layer_files.planning_writer import (
     GeoJsonPlanningLayerWriter,
@@ -168,6 +190,11 @@ from parcel_intel.adapters.road_layer_files.public_utility_forest_writer import 
 from parcel_intel.adapters.road_layer_files.sigpac_writer import (
     GeoJsonSigpacLayerWriter,
     SigpacLayerFileError,
+)
+from parcel_intel.adapters.road_layer_files.street_directory_writer import (
+    GeoJsonStreetRoadLayerWriter,
+    StreetRoadLayerFileError,
+    street_road_layer_to_geojson_text,
 )
 from parcel_intel.adapters.road_layer_files.watercourse_easement_writer import (
     GeoJsonWatercourseEasementLayerWriter,
@@ -196,9 +223,11 @@ from parcel_intel.adapters.strip_occupation_files import (
 )
 from parcel_intel.adapters.trail_layers import (
     GeoJsonCadastralRoadWriter,
+    GeoJsonNamedPlaceLayerReader,
     GeoJsonPublicUtilityForestLayerReader,
     GeoJsonTrailLayerReader,
     GeoJsonWatercourseEasementLayerReader,
+    NamedPlaceLayerFormatError,
     PublicUtilityForestLayerFormatError,
     TrailLayerFormatError,
     WatercourseEasementLayerFormatError,
@@ -226,6 +255,7 @@ from parcel_intel.application.annotate_historic_sheets import (
     AnnotateHistoricSheetsUseCase,
     MunicipalSheetListing,
 )
+from parcel_intel.application.archive_catalog import ReadArchiveCatalogsUseCase
 from parcel_intel.application.assemble_backoffice_deployment import (
     AssembleBackofficeDeploymentUseCase,
 )
@@ -257,6 +287,9 @@ from parcel_intel.application.build_municipal_comparisons import (
 from parcel_intel.application.build_municipal_livestock_trail_layers import (
     BuildMunicipalLivestockTrailLayersUseCase,
 )
+from parcel_intel.application.build_municipal_named_place_layers import (
+    BuildMunicipalNamedPlaceLayersUseCase,
+)
 from parcel_intel.application.build_municipal_planning_layers import (
     BuildMunicipalPlanningLayersUseCase,
 )
@@ -269,6 +302,9 @@ from parcel_intel.application.build_municipal_sigpac_layers import (
 )
 from parcel_intel.application.build_municipal_watercourse_easement_layers import (
     BuildMunicipalWatercourseEasementLayersUseCase,
+)
+from parcel_intel.application.build_street_directory_layer import (
+    BuildStreetDirectoryRoadLayersUseCase,
 )
 from parcel_intel.application.build_trail_evidence import BuildTrailEvidenceUseCase
 from parcel_intel.application.cadastral_shapefile_report import (
@@ -304,6 +340,7 @@ from parcel_intel.application.import_backoffice_decisions import (
     ImportBackofficeDecisionsUseCase,
     ImportResult,
 )
+from parcel_intel.application.import_indicio_decisions import ImportIndicioDecisionsUseCase
 from parcel_intel.application.kit_campo import PublishFieldKitUseCase, PublishFieldProjectUseCase
 from parcel_intel.application.list_candidate_reviews import (
     ListCandidateReviewsUseCase,
@@ -342,6 +379,11 @@ from parcel_intel.application.publish_strip_indicios import (
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
+from parcel_intel.domain.archive_citation import (
+    ARCHIVE_FUNDS,
+    ArchiveCatalog,
+    format_archive_citation,
+)
 from parcel_intel.domain.backoffice_export import MUNICIPALITY_RE
 from parcel_intel.domain.built_zone import ConstructionsInArea, MunicipalBuiltZoneReport
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
@@ -430,6 +472,12 @@ from parcel_intel.domain.municipal_planning import MunicipalPlanningLayer
 from parcel_intel.domain.municipal_public_utility_forests import MunicipalPublicUtilityForestLayer
 from parcel_intel.domain.municipal_road_layer import MunicipalRoadLayerBatch
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES, MunicipalBoundary
+from parcel_intel.domain.named_place import (
+    DISCARD_REASONS,
+    NAMED_PLACE_NOTICE,
+    MunicipalNamedPlaceLayer,
+    NamedPlaceClassError,
+)
 from parcel_intel.domain.network_priority import describe_priority
 from parcel_intel.domain.notice import RejectionReason
 from parcel_intel.domain.notice_moderation import new_notice_public_id, new_photo_name
@@ -458,6 +506,7 @@ from parcel_intel.domain.published_layers import (
     AreaLayerId,
     PublishableLayerId,
     is_area_layer,
+    is_point_layer,
 )
 from parcel_intel.domain.published_legal_width import PUBLISHED_WIDTH_OUTCOMES
 from parcel_intel.domain.published_type_text import TYPE_TEXT_CLASSES
@@ -467,6 +516,7 @@ from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
 from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
+from parcel_intel.domain.street_directory import MunicipalStreetRoadLayer
 from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
 from parcel_intel.domain.strip_review import ReviewedStripIndicio
 from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasementLayer
@@ -489,6 +539,10 @@ from parcel_intel.ports.errors import (
     LivestockTrailCacheUnavailableError,
     MunicipalBoundaryNotFoundError,
     MunicipalBoundaryUnusableError,
+    MunicipalityOutsideScopeError,
+    NamedPlaceDownloadError,
+    NamedPlaceLicenseMissingError,
+    NamedPlaceTextsNotApprovedError,
     PlanningLayerInvalidError,
     PrivateDataStoreError,
     PrivateDataUnavailable,
@@ -497,6 +551,11 @@ from parcel_intel.ports.errors import (
     ShapefileInputError,
     SheetPdfFormatError,
     SheetSourceUnavailableError,
+    StreetDirectoryFeedError,
+    StreetDirectoryFormatError,
+    StreetDirectorySourceUnavailableError,
+    TrailLayerFileError,
+    TrailLayerUnavailableError,
     TruncatedAreaQueryError,
     WatercourseDownloadError,
     WatercourseLicenseMissingError,
@@ -542,6 +601,12 @@ IMPORT_DECISIONS_REFUSAL = (
 )
 """`importar-decisiones` (historia #418, ADR 0094) se niega con este texto si cualquier variable
 de `PRIVATE_DATA_ENV_GUARD` está definida: ningún workflow ni agente autónomo lo lanza."""
+IMPORT_INDICIO_DECISIONS_REFUSAL = (
+    "la importación de decisiones de indicios del backoffice solo la lanza el fundador desde "
+    "su terminal"
+)
+"""`importar-decisiones-indicios` (historia #566) se niega con este texto en las mismas
+condiciones que `importar-decisiones`."""
 
 
 def _author(args: argparse.Namespace) -> int:
@@ -1123,6 +1188,101 @@ def _sigpac_municipios(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def build_street_directory_road_layers(
+    cache_dir: Path,
+    offline: bool,
+    ine_codes: Sequence[str],
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    callejero_http_get: HttpGet = callejero_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> tuple[MunicipalStreetRoadLayer, ...]:
+    """Composition root de la capa interna de caminos del callejero (historia #624, ADR 0114).
+
+    Límites del IGN por la caché cruda común; feeds y ZIP del callejero en
+    `<cache>/callejero_madrid/` (inmutable; la clave es la URL). Con `offline=True` nada
+    llama a la red."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    callejero_fetcher = CachedRawFetcher(
+        callejero_http_get,
+        cache_dir / "callejero_madrid",
+        today,
+        sleep=sleep,
+        min_interval_s=1.0,
+        offline=offline,
+    )
+    use_case = BuildStreetDirectoryRoadLayersUseCase(
+        boundaries=IgnAdministrativeUnitsAdapter(
+            AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+        ),
+        directory=CallejeroMadridAdapter(callejero_fetcher),
+        clipper=ShapelyLineClipper(),
+    )
+    return use_case.execute(ine_codes)
+
+
+def _format_street_road_layer(layer: MunicipalStreetRoadLayer) -> str:
+    """Resumen por stdout (historia #624): solo recuentos, nunca un nombre ni un CDVIAL."""
+    provenance = layer.provenance
+    lines = [
+        f"{layer.municipality.ine_code} {layer.municipality.name}",
+        f"  aviso: {layer.notice}",
+        f"  procedencia: {_format_provenance(provenance)} "
+        f"redistribucion={provenance.redistribution.value}",
+    ]
+    if not layer.roads:
+        lines.append("  sin caminos en el callejero")
+    else:
+        counts = layer.criterion_counts
+        km = f"{layer.total_length_m / 1000:.1f}".replace(".", ",")
+        lines.append(
+            f"  caminos: {len(layer.roads)} (tipo={counts['tipo']} nombre={counts['nombre']} "
+            f"tipo_y_nombre={counts['tipo_y_nombre']}) de {layer.municipality_road_count} "
+            f"viales, longitud: {km} km, "
+            f"descartados_fuera_del_termino: {layer.discarded_outside}"
+        )
+    return "\n".join(lines)
+
+
+def _callejero_caminos_municipios(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        codes = list(AMBITO_HITO_INE)
+    try:
+        layers = build_street_directory_road_layers(args.cache, args.sin_red, codes)
+        # Todo o nada: se serializan todas las capas antes de escribir ninguna.
+        texts = [(layer, street_road_layer_to_geojson_text(layer)) for layer in layers]
+    except (
+        MunicipalityOutsideScopeError,
+        StreetDirectorySourceUnavailableError,
+        StreetDirectoryFeedError,
+        StreetDirectoryFormatError,
+        StreetRoadLayerFileError,
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        RawCacheMissError,
+        RawCacheCorruptError,
+    ) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    except requests.RequestException as error:
+        print(f"Error de red: {error}", file=sys.stderr)
+        return 1
+    writer = GeoJsonStreetRoadLayerWriter(args.salida)
+    failed = False
+    for layer, text in texts:
+        try:
+            path = writer.write_text(layer, text)
+        except OSError as error:
+            print(f"FALLO {layer.municipality.ine_code}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        print(_format_street_road_layer(layer))
+        print(f"  fichero: {path}")
+    return 1 if failed else 0
+
+
 def _format_easement_layer(layer: MunicipalWatercourseEasementLayer) -> str:
     municipality = layer.municipality
     lines = [
@@ -1197,6 +1357,108 @@ def _servidumbre_cauces_municipios(args: argparse.Namespace) -> int:
     failed = False
     for layer in layers:
         print(_format_easement_layer(layer))
+        try:
+            path = writer.write(layer)
+        except OSError as error:
+            print(
+                f"FALLO {layer.municipality.ine_code} {layer.municipality.name}: {error}",
+                file=sys.stderr,
+            )
+            failed = True
+            continue
+        print(f"  fichero: {path}")
+    return 1 if failed else 0
+
+
+def _format_named_place_layer(layer: MunicipalNamedPlaceLayer) -> str:
+    """Resumen de una capa del NGBE. Nunca imprime una etiqueta ni un id de lugar."""
+    municipality = layer.municipality
+    matched = "sin dato" if layer.number_matched is None else str(layer.number_matched)
+    lines = [
+        f"{municipality.ine_code} {municipality.name}",
+        f"  aviso: {NAMED_PLACE_NOTICE}",
+        f"  método: {layer.method} (umbral {layer.threshold_m:g} m, valor inicial no validado)",
+        f"  límite: {_format_provenance(municipality.provenance)}",
+        f"  NGBE: {_format_provenance(layer.provenance)}",
+        f"  devueltas {layer.returned} (numberMatched {matched})",
+        "  descartes: "
+        + " ".join(f"{reason}={layer.discards[reason]}" for reason in DISCARD_REASONS),
+    ]
+    if not layer.points:
+        lines.append("  sin puntos")
+        return "\n".join(lines)
+    counts = Counter(point.subtype for point in layer.points)
+    lines.append(
+        f"  puntos: {len(layer.points)} ("
+        + ", ".join(f"{subtype}={counts[subtype]}" for subtype in sorted(counts))
+        + ")"
+    )
+    return "\n".join(lines)
+
+
+def build_municipal_named_place_layers(
+    cache_dir: Path,
+    offline: bool,
+    derived_dir: Path,
+    ine_codes: Sequence[str] = AMBITO_HITO_INE,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    ngbe_http_get: HttpGet = ngbe_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> tuple[MunicipalNamedPlaceLayer, ...]:
+    """Composition root de la capa del NGBE cerca de los trazados (historia #631).
+
+    Misma caché cruda inmutable que las demás capas; las capas de trazados salen de
+    `derived_dir`. Con `offline=True` nada llama a la red."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    ngbe_fetcher = CachedRawFetcher(ngbe_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    use_case = BuildMunicipalNamedPlaceLayersUseCase(
+        boundaries=IgnAdministrativeUnitsAdapter(
+            AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+        ),
+        named_places=NgbeNamedPlaceAdapter(fetcher=ngbe_fetcher, today=today),
+        trails=GeoJsonTrailLayerReader(
+            {
+                "via_pecuaria_oficial": derived_dir / "vias_pecuarias",
+                "ign_red_transporte": derived_dir / "camino_actual",
+            }
+        ),
+    )
+    return use_case.execute(ine_codes)
+
+
+def _nomenclator_ngbe_municipios(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        codes = list(AMBITO_HITO_INE)
+    try:
+        layers = build_municipal_named_place_layers(args.cache, args.sin_red, args.capas, codes)
+        # Todo o nada: se serializan todas las capas, también las vacías, antes de escribir.
+        for layer in layers:
+            named_place_layer_to_geojson_text(layer)
+    except (
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        IncompleteWfsResponseError,
+        RawCacheMissError,
+        RawCacheCorruptError,
+        NamedPlaceDownloadError,
+        NamedPlaceLicenseMissingError,
+        NamedPlaceClassError,
+        NamedPlaceFileError,
+        TrailLayerUnavailableError,
+        TrailLayerFileError,
+    ) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    except requests.RequestException as error:
+        print(f"Error de red: {type(error).__name__}", file=sys.stderr)
+        return 1
+    writer = GeoJsonNamedPlaceLayerWriter(args.salida)
+    failed = False
+    for layer in layers:
+        print(_format_named_place_layer(layer))
         try:
             path = writer.write(layer)
         except OSError as error:
@@ -2848,6 +3110,43 @@ def _revision_indicios(args: argparse.Namespace) -> int:
     return 1 if any(listing.failed for listing in listings) else 0
 
 
+def _print_archive_catalog(code: str, catalog: ArchiveCatalog) -> None:
+    groups = catalog.by_fund()
+    total = len(catalog.citations)
+    counts = ", ".join(f"{fund} {len(groups[fund])}" for fund in ARCHIVE_FUNDS)
+    print(f"{code}: {total} {'ficha' if total == 1 else 'fichas'} ({counts})")
+    for fund in ARCHIVE_FUNDS:
+        for citation in groups[fund]:
+            print(
+                f"  {fund} {citation.theme} {citation.document_date}: "
+                f"{format_archive_citation(citation)}"
+            )
+            if citation.observations:
+                print(f"    observaciones: {', '.join(citation.observations)}")
+
+
+def _catalogo_archivo(args: argparse.Namespace) -> int:
+    """Composition root de `catalogo-archivo` (historia #623, ADR 0112): solo lee
+    `<curated>/<ine>/pares.json`; sin red, LLM ni escritura."""
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    report = ReadArchiveCatalogsUseCase(CuratedArchiveCatalog(Path(args.curated))).execute(codes)
+    for outcome in report.outcomes:
+        code = outcome.municipality_code
+        if outcome.failure is not None:
+            print(f"FALLO {code}: {outcome.failure}", file=sys.stderr)
+        elif outcome.catalog is None:
+            print(f"{code}: sin catálogo")
+        else:
+            _print_archive_catalog(code, outcome.catalog)
+    for problem in report.coherence_problems:
+        print(problem, file=sys.stderr)
+    return 0 if report.ok else 1
+
+
 def build_publish_strip_use_case(
     curated_dir: Path,
     roster_path: Path,
@@ -3500,6 +3799,7 @@ def build_publish_use_case(
         ),
         forests=GeoJsonPublicUtilityForestLayerReader(derived_dir / "montes_utilidad_publica"),
         easements=GeoJsonWatercourseEasementLayerReader(derived_dir / "servidumbre_cauces"),
+        named_places=GeoJsonNamedPlaceLayerReader(derived_dir / "nomenclator_ngbe"),
     )
 
 
@@ -3508,6 +3808,7 @@ _REGENERATE_HINT = (
 )
 _FOREST_REGENERATE_HINT = "regenera la capa con montes-utilidad-publica-municipios --sin-red"
 _EASEMENT_REGENERATE_HINT = "regenera la capa con servidumbre-cauces-municipios --sin-red"
+_NAMED_PLACE_REGENERATE_HINT = "regenera la capa con nomenclator-ngbe-municipios --sin-red"
 _AREA_REGENERATE_HINTS: dict[AreaLayerId, str] = {
     "montes_utilidad_publica": _FOREST_REGENERATE_HINT,
     "servidumbre_cauces": _EASEMENT_REGENERATE_HINT,
@@ -3731,6 +4032,19 @@ def _publicar_capas(args: argparse.Namespace) -> int:
     )
     try:
         result = use_case.execute(codes, layer_ids)
+    except NamedPlaceTextsNotApprovedError as error:
+        print(
+            f"ERROR capa nomenclator_ngbe: {error}; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
+    except NamedPlaceLayerFormatError as error:
+        print(
+            f"ERROR fichero corrupto {error.path} (capa nomenclator_ngbe): "
+            f"{error.detail}; {_NAMED_PLACE_REGENERATE_HINT}; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
     except TrailLayerFormatError as error:
         print(
             f"ERROR fichero corrupto {error.path} (fuente {error.source}): {error.detail}; "
@@ -3761,6 +4075,8 @@ def _publicar_capas(args: argparse.Namespace) -> int:
             # Superficies (#224 y #251): la pista de su capa sale con «sin capa» y
             # «no redistribuible».
             hint = f"; {_AREA_REGENERATE_HINTS[failure.layer_id]}"
+        elif is_point_layer(failure.layer_id):
+            hint = f"; {_NAMED_PLACE_REGENERATE_HINT}"
         elif failure.reason.startswith("no redistribuible"):
             hint = f"; {_REGENERATE_HINT}"
         print(
@@ -4908,6 +5224,65 @@ def _importar_decisiones(args: argparse.Namespace) -> int:
     return 0 if result.ok() else 1
 
 
+def build_import_indicio_decisions(
+    curated: Path, roster_path: Path, published_dir: Path
+) -> ImportIndicioDecisionsUseCase:
+    """Composition root de `importar-decisiones-indicios` (historia #566, ADR de #513 §9)."""
+    return ImportIndicioDecisionsUseCase(
+        exports=IndicioExportFiles(),
+        published=PublishedIndicioFileReader(published_dir),
+        reviews=CuratedIndicioReviewFiles(curated, roster_path),
+        sink=CuratedIndicioReviewerFilesWriter(curated),
+    )
+
+
+def _importar_decisiones_indicios(args: argparse.Namespace) -> int:
+    if _private_data_guard_active():
+        print(IMPORT_INDICIO_DECISIONS_REFUSAL, file=sys.stderr)
+        return 1
+    if not args.municipio or not args.entrada:
+        print(
+            "importar-decisiones-indicios necesita al menos un --municipio y una --entrada",
+            file=sys.stderr,
+        )
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    if is_candidates_directory(args.curated):
+        print(
+            "--curated no puede ser un directorio candidatos ni estar dentro de uno: las "
+            "decisiones de indicios no se escriben bajo curated/candidatos/",
+            file=sys.stderr,
+        )
+        return 1
+    use_case = build_import_indicio_decisions(args.curated, args.revisoras, args.publicado)
+    result = use_case.execute(args.municipio, args.entrada)
+    _print_import_result(result, args.curated)
+    return 0 if result.ok() else 1
+
+
+def _historico_imagen_pdf(args: argparse.Namespace) -> int:
+    """`historico imagen-pdf` (historia #537, ADR 0110): coloca en la caché la imagen de una
+    página del PDF de Loup o de Aguirre. Sin red ni LLM; la salida solo lleva huellas, la
+    página y los píxeles (nunca texto del PDF, rutas ni nada bajo `site/` o `curated/`)."""
+    try:
+        page = parse_page(args.pagina)
+        placed = place_page_image(
+            args.pdf, DOCUMENT_OPTIONS[args.documento], page, args.hoja, args.cache
+        )
+    except (SheetPdfFormatError, SheetSourceUnavailableError, RawImageMismatchError) as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    print(f"unidad: {placed.unit_id}")
+    print(f"página: {placed.page}")
+    print(f"pdf_sha256: {placed.pdf_sha256}")
+    print(f"imagen_sha256: {placed.image_sha256}")
+    print(f"imagen: {placed.width_px}x{placed.height_px} px")
+    print(f"{'ya estaba' if placed.status == 'ya_estaba' else 'colocada'}: {placed.unit_id}")
+    return 0
+
+
 def _catastro_historico_extraer(args: argparse.Namespace) -> int:
     """`catastro-historico extraer` (historia #307, ADR 0074): saca la imagen de trabajo de un
     PDF de hoja de renovación, tal cual, a `<salida>/<ine>/trabajo/`. Uso interno: nada va a
@@ -5299,6 +5674,34 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     planeamiento_parser.set_defaults(func=_planeamiento_municipios)
 
+    callejero_parser = subparsers.add_parser(
+        "callejero-caminos-municipios",
+        help="Capa INTERNA de caminos del Callejero de la Comunidad de Madrid (nunca se publica)",
+    )
+    callejero_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos de uno de los 7 municipios del ámbito (repetible)",
+    )
+    callejero_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito (por defecto)"
+    )
+    callejero_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo la caché cruda; falla si falta algo"
+    )
+    callejero_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    callejero_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/callejero_caminos"),
+        help="Directorio de los ficheros <codigo_ine>.geojson",
+    )
+    callejero_parser.set_defaults(func=_callejero_caminos_municipios)
+
     sigpac_parser = subparsers.add_parser(
         "sigpac-municipios",
         help="Capa INTERNA de recintos SIGPAC por municipio (nunca se publica)",
@@ -5354,6 +5757,43 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de los ficheros <codigo_ine>.geojson",
     )
     servidumbre_parser.set_defaults(func=_servidumbre_cauces_municipios)
+
+    ngbe_parser = subparsers.add_parser(
+        "nomenclator-ngbe-municipios",
+        help=(
+            "Capa derivada de fuentes, manantiales, pozos y puentes del NGBE a ≤ 200 m de los "
+            "trazados, por municipio (sin nombres)"
+        ),
+    )
+    ngbe_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    ngbe_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito (por defecto)"
+    )
+    ngbe_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo la caché cruda; falla si falta algo"
+    )
+    ngbe_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    ngbe_parser.add_argument(
+        "--capas",
+        type=Path,
+        default=Path("data/derived"),
+        help="Directorio de las capas derivadas (vias_pecuarias y camino_actual)",
+    )
+    ngbe_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/nomenclator_ngbe"),
+        help="Directorio de los ficheros <codigo_ine>.geojson",
+    )
+    ngbe_parser.set_defaults(func=_nomenclator_ngbe_municipios)
 
     camino_parser = subparsers.add_parser(
         "camino-actual-municipios",
@@ -5984,6 +6424,27 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     revision_indicios_parser.set_defaults(func=_revision_indicios)
 
+    archivo_parser = subparsers.add_parser(
+        "catalogo-archivo",
+        help="Citas de archivo de PARES curadas por municipio (sin red; no escribe nada)",
+    )
+    archivo_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible); uno fuera del ámbito falla solo ese",
+    )
+    archivo_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    archivo_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/archivo"),
+        help="Entrada humana versionada: <ine>/pares.json (catalogo_archivo@1)",
+    )
+    archivo_parser.set_defaults(func=_catalogo_archivo)
+
     publicar_franja_parser = subparsers.add_parser(
         "publicar-franja",
         help="Publica en site/datos/franjas/ los indicios de franja aprobados y vigentes "
@@ -6217,7 +6678,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "publicar-capas",
         help=(
             "Publica vías pecuarias, camino actual, montes de utilidad pública o la zona de "
-            "servidumbre aproximada de los cauces en site/datos (EPSG:4326, con procedencia)"
+            "servidumbre aproximada de los cauces o los puntos del NGBE (nomenclator_ngbe) en "
+            "site/datos (EPSG:4326, con procedencia)"
         ),
     )
     publicar_parser.add_argument(
@@ -6763,6 +7225,28 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     evidencia_parser.set_defaults(func=_historico_evidencia)
 
+    imagen_pdf_parser = historico_subparsers.add_parser(
+        "imagen-pdf",
+        help="Colocar en la caché la imagen de una página del PDF de Loup o de Aguirre (ADR 0110)",
+    )
+    imagen_pdf_parser.add_argument("--pdf", type=Path, required=True, help="PDF del documento")
+    imagen_pdf_parser.add_argument(
+        "--pagina", required=True, help="Página del PDF, base 1 (Loup 1..11, Aguirre 1..16)"
+    )
+    imagen_pdf_parser.add_argument(
+        "--documento", required=True, choices=sorted(DOCUMENT_OPTIONS), help="loup o aguirre"
+    )
+    imagen_pdf_parser.add_argument(
+        "--hoja", type=int, default=1, help="Número de la unidad en la página (h<n>); por defecto 1"
+    )
+    imagen_pdf_parser.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("data/raw/ign_planimetrias"),
+        help="Caché cruda de las imágenes de trabajo",
+    )
+    imagen_pdf_parser.set_defaults(func=_historico_imagen_pdf)
+
     catastro_historico_parser = subparsers.add_parser(
         "catastro-historico",
         help="Hojas de renovación del Catastro de rústica, solo uso interno (ADR 0074)",
@@ -6849,6 +7333,47 @@ def _build_parser() -> argparse.ArgumentParser:
         "(las huellas exportadas deben ser las actuales)",
     )
     importar_parser.set_defaults(func=_importar_decisiones)
+
+    importar_indicios_parser = subparsers.add_parser(
+        "importar-decisiones-indicios",
+        help="Importar a curated/indicios/<ine>/revisiones/ las decisiones de indicios "
+        "exportadas del backoffice (historia #566, ADR de #513). Solo el fundador, en local; "
+        "ningún agente ni workflow lo ejecuta. Sin red",
+    )
+    importar_indicios_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (obligatorio, repetible); debe casar con el del fichero",
+    )
+    importar_indicios_parser.add_argument(
+        "--entrada",
+        action="append",
+        default=[],
+        help="Fichero exportacion_indicios@1 descargado de /api/indicios/exportar (obligatorio, "
+        "repetible), normalmente en data/raw/backoffice/",
+    )
+    importar_indicios_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/indicios"),
+        help="Entrada humana versionada; solo se escribe en <curated>/<ine>/revisiones/. No "
+        "puede ser un directorio candidatos ni estar dentro de uno",
+    )
+    importar_indicios_parser.add_argument(
+        "--revisoras",
+        type=Path,
+        default=Path("curated/candidatos/revisoras.json"),
+        help="Régimen de revisoras (el mismo de los candidatos; solo se lee)",
+    )
+    importar_indicios_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Directorio con discrepancias/<ine>.geojson publicado (las huellas exportadas "
+        "deben ser las de este fichero)",
+    )
+    importar_indicios_parser.set_defaults(func=_importar_decisiones_indicios)
 
     armar_parser = subparsers.add_parser(
         "armar-backoffice",

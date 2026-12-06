@@ -25,6 +25,24 @@ class WatercourseDownloadError(Exception):
         self.detail = detail
 
 
+class NamedPlaceDownloadError(Exception):
+    """La descarga paginada del NGBE de un bbox no se pudo completar (página ausente de la
+    caché con --sin-red, respuesta ilegible, enlace `next` ajeno a la colección, id repetido
+    con otro contenido o más páginas del máximo) -- historia #631. Nunca se devuelve una lista
+    parcial y el detalle nunca lleva el contenido de una etiqueta."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(f"Descarga del NGBE incompleta: {detail}")
+        self.detail = detail
+
+
+class NamedPlaceLicenseMissingError(Exception):
+    """El NGBE llega sin licencia en su procedencia: no se deriva nada (historia #631)."""
+
+    def __init__(self) -> None:
+        super().__init__("El NGBE no trae licencia en su procedencia; no se deriva la capa")
+
+
 class MunicipalBoundaryNotFoundError(Exception):
     """Alguno de los códigos INE pedidos no está en la respuesta del servicio
     de unidades administrativas -- historia #35. Nunca se devuelve una lista
@@ -264,6 +282,28 @@ class WatercourseEasementLayerUnavailableError(Exception):
         self.reason = reason
 
 
+class NamedPlaceLayerUnavailableError(Exception):
+    """No hay capa derivada del NGBE para ese municipio (historia #632). Solo significa
+    "no hay fichero"; uno que existe y no vale es un fallo real."""
+
+    def __init__(self, municipality_code: str, reason: str) -> None:
+        super().__init__(f"Sin capa del NGBE para el municipio {municipality_code}: {reason}")
+        self.municipality_code = municipality_code
+        self.reason = reason
+
+
+class NamedPlaceTextsNotApprovedError(Exception):
+    """La ficha del NGBE no tiene el visto bueno del fundador vigente (historia #632).
+    Lleva la huella calculada para copiarla tras comprobar el texto."""
+
+    def __init__(self, computed_hash: str) -> None:
+        super().__init__(
+            "el texto de la ficha del NGBE no tiene el visto bueno del fundador vigente; "
+            f"huella calculada: {computed_hash}"
+        )
+        self.computed_hash = computed_hash
+
+
 class TrailLayerFileError(Exception):
     """El fichero de una capa derivada existe pero no es válido (historia #315). `source` es
     el `SourceKind`. Vive aquí porque `publicar-candidatos` lo captura en `application/`,
@@ -373,6 +413,18 @@ class RecipientCatalogFileError(Exception):
 
     def __init__(self, path: str, detail: str) -> None:
         super().__init__(f"Catálogo de destinatarios no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
+class ArchiveCatalogFileError(Exception):
+    """El catálogo de citas de archivo de un municipio (`curated/archivo/<ine>/pares.json`)
+    no cumple el formato `catalogo_archivo@1` -- historia #623, ADR 0112. Se rechaza entero
+    (todo o nada). El detalle nombra la posición y el campo («ficha 3: signatura»); nunca el
+    valor rechazado ni el nombre de una clave desconocida."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Catálogo de archivo no válido {path}: {detail}")
         self.path = path
         self.detail = detail
 
@@ -986,3 +1038,63 @@ class BackofficeDeploymentMissingIndicioPackagesError(Exception):
             "ejecuta paquete-indicios"
         )
         self.municipality_code = municipality_code
+
+
+class IndicioExportFileError(Exception):
+    """Una exportación de indicios del backoffice (`exportacion_indicios@1`) no se puede leer o
+    no cumple el formato -- historia #566. Se rechaza entera. El mensaje público es solo
+    `detail` (sin la ruta ni ningún valor del fichero); `entry` es para quien depura en local."""
+
+    def __init__(self, entry: str, detail: str) -> None:
+        super().__init__(detail)
+        self.entry = entry
+        self.detail = detail
+
+
+class IndicioReviewSinkError(Exception):
+    """No se pudieron escribir los ficheros `revisiones/<revisora>.json` de indicios de un
+    municipio -- historia #566. `revisiones/` queda como estaba. Motivo fijo, sin valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+class StreetDirectorySourceUnavailableError(Exception):
+    """Un recurso del Callejero de la Comunidad de Madrid no está en la caché cruda con el modo
+    sin red -- historia #624 (CA1). `resource` es «feed de servicio», «feed del dataset» o
+    «ZIP»; el mensaje dice cuál falta y su URL."""
+
+    def __init__(self, resource: str, url: str) -> None:
+        super().__init__(f"Callejero: falta en la caché el {resource} ({url})")
+        self.resource = resource
+        self.url = url
+
+
+class StreetDirectoryFeedError(Exception):
+    """Los feeds ATOM del Callejero no permiten resolver el ZIP: entrada ausente o repetida,
+    enlace fuera de la IDEM, feed del dataset sin exactamente un enlace Shapefile o `<rights>`
+    distinto del literal de la licencia -- historia #624 (CA10)."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(f"Callejero: feed no válido: {detail}")
+        self.detail = detail
+
+
+class StreetDirectoryFormatError(Exception):
+    """El ZIP del Callejero no tiene la forma esperada o no trae viales de un municipio pedido
+    -- historia #624 (CA6). El mensaje nunca repite valores del DBF (ni CDVIAL, ni nombre, ni
+    tipo)."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(f"Callejero: formato no válido: {detail}")
+        self.detail = detail
+
+
+class MunicipalityOutsideScopeError(Exception):
+    """Se pidió un municipio que no es uno de los 7 del ámbito del primer hito -- historia #624
+    (CA6). Se comprueba antes de pedir nada."""
+
+    def __init__(self, ine_code: str) -> None:
+        super().__init__(f"{ine_code} no es uno de los 7 municipios del ámbito")
+        self.ine_code = ine_code

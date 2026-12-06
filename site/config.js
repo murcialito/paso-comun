@@ -186,6 +186,32 @@ export const CONFIG = Object.freeze({
       estilo: Object.freeze({ clave: "servidumbreCauces" }),
       orden: 5,
     }),
+    // Historia #633: puntos del NGBE (#632). Capa de contexto, apagada y de puntos. `textoFicha` y la
+    // atribución son literales del dominio (`NAMED_PLACE_CARD`, `NAMED_PLACE_ATTRIBUTION`); un test
+    // los compara. No entra en el kit de campo ni en el GPX. Nunca se muestra el nombre del lugar.
+    Object.freeze({
+      id: "nomenclator_ngbe",
+      titulo: "Fuentes y puentes (NGBE)",
+      nombre: "Lugar con nombre (NGBE)",
+      kitNombre: "Fuentes y puentes (NGBE)",
+      fuente: "Nomenclátor Geográfico Básico de España, IGN",
+      atribucion: "Obra derivada de NGBE Continua CC-BY 4.0 ign.es",
+      propiedadNombre: null,
+      propiedadSubtipo: "subtipo",
+      rotulosSubtipo: Object.freeze({
+        fuente: "Fuente",
+        manantial: "Manantial",
+        pozo: "Pozo",
+        puente: "Puente",
+      }),
+      textoFicha:
+        "Lugares con nombre del Nomenclátor Geográfico Básico del IGN. Es un topónimo: no prueba que el punto exista hoy ni que se pueda acceder a él. No modifica la confianza de ningún indicio.",
+      ocultarSiAusente: true,
+      tipo: "punto",
+      visibleInicial: false,
+      estilo: Object.freeze({ clave: "nomenclatorNgbe" }),
+      orden: 35,
+    }),
     // Historia #95: indicios de discrepancia publicados por #94 (ADR 0044). Nace apagada: un
     // indicio no debe ser lo primero que se lea del mapa. Su trazo punteado la distingue
     // de una vía pecuaria y del camino actual.

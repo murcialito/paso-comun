@@ -272,7 +272,7 @@ class ElementoFalso {
 
 function documentoFalso() {
   const elementos = {};
-  const capas = ["vias_pecuarias", "camino_actual", "montes_utilidad_publica", "servidumbre_cauces", "discrepancias", "candidatos"];
+  const capas = ["vias_pecuarias", "camino_actual", "montes_utilidad_publica", "servidumbre_cauces", "nomenclator_ngbe", "discrepancias", "candidatos"];
   for (const id of [
     "mensaje", "aviso-base", "resumen-candidatos", "kit-campo", "kit-cuerpo",
     // Historia #185: buscador, ámbito, ficha en panel, hoja móvil y aviso flotante.
@@ -1332,12 +1332,12 @@ test("H165 CA1: estilo() es idéntico al del sistema de diseño en todas las com
   // #171 añade la clave `candidato`, que no existe en el sistema de diseño original: se compara
   // todo lo que el original define y se comprueba que `candidato` es lo único añadido.
   // #226 añade también `montesUtilidadPublica`.
-  const PROPIAS = ["candidato", "montesUtilidadPublica", "servidumbreCauces"];
+  const PROPIAS = ["candidato", "montesUtilidadPublica", "servidumbreCauces", "nomenclatorNgbe"];
   const sinPropia = (o) => Object.fromEntries(Object.entries(plano(o)).filter(([k]) => !PROPIAS.includes(k)));
   const sinCandidato = (porTema) => Object.fromEntries(Object.entries(plano(porTema)).map(([t, v]) => [t, typeof v === "object" ? sinPropia(v) : v]));
   assert.deepEqual(sinCandidato(BASE), plano(original.BASE));
   assert.deepEqual(sinCandidato(ESTILOS), plano(original.ESTILOS));
-  assert.deepEqual([...CLAVES].filter((c) => !(c in original.BASE.claro)), ["candidato", "montesUtilidadPublica", "servidumbreCauces"]);
+  assert.deepEqual([...CLAVES].filter((c) => !(c in original.BASE.claro)), ["candidato", "montesUtilidadPublica", "servidumbreCauces", "nomenclatorNgbe"]);
   for (const clave of ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta"]) {
     for (const e of ESTADOS) {
       for (const t of TEMAS) {
@@ -1496,13 +1496,13 @@ test("H165 CA4: opcionesDeEstilo traduce config.js; confianza desconocida da ind
 });
 
 test("H165 CA6: el módulo exporta lo acordado, congelado, y estilo() devuelve copias", () => {
-  assert.deepEqual([...CLAVES], ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta", "candidato", "montesUtilidadPublica", "servidumbreCauces"]);
+  assert.deepEqual([...CLAVES], ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta", "candidato", "montesUtilidadPublica", "servidumbreCauces", "nomenclatorNgbe"]);
   for (const nombre of ["BASE", "ESTILOS", "CLAVES", "RELLENO", "estilo", "estiloTrazado", "temaDe"]) {
     assert.ok(nombre in estilosMod, nombre);
   }
   const congelado = (o) => Object.isFrozen(o) && Object.values(o).every((v) => v === null || typeof v !== "object" || congelado(v));
   assert.ok(congelado(BASE), "BASE congelado en profundidad");
-  assert.deepEqual({ ...RELLENO }, { viasPecuarias: 0.15, montesUtilidadPublica: 0.12, servidumbreCauces: 0.1, indicioBaja: 0.1, indicioMedia: 0.1, indicioAlta: 0.1 });
+  assert.deepEqual({ ...RELLENO }, { viasPecuarias: 0.15, montesUtilidadPublica: 0.12, servidumbreCauces: 0.1, nomenclatorNgbe: 0.6, indicioBaja: 0.1, indicioMedia: 0.1, indicioAlta: 0.1 });
   for (const clave of CLAVES) assert.ok(ESTILOS.claro[clave].normal.linea && ESTILOS.oscuro[clave].seleccionado.halo, clave);
   const primero = estilo("indicioAlta", "hover", "oscuro");
   primero.linea.weight = 999;
@@ -1564,7 +1564,7 @@ test("H165 CA8: cada capa tiene su pane con zIndex 400 + orden, sea cual sea el 
   assert.equal(z("discrepancias"), 440);
   assert.ok(z("vias_pecuarias") < z("camino_actual") && z("camino_actual") < z("discrepancias"));
   for (const capa of reg.geojsons) assert.ok(capa.opciones.pane.startsWith("pc-capa-"));
-  assert.deepEqual(CONFIG.capas.map((c) => [c.id, c.orden]), [["vias_pecuarias", 10], ["camino_actual", 30], ["montes_utilidad_publica", 20], ["servidumbre_cauces", 5], ["discrepancias", 40], ["candidatos", 50]]);
+  assert.deepEqual(CONFIG.capas.map((c) => [c.id, c.orden]), [["vias_pecuarias", 10], ["camino_actual", 30], ["montes_utilidad_publica", 20], ["servidumbre_cauces", 5], ["nomenclator_ngbe", 35], ["discrepancias", 40], ["candidatos", 50]]);
   // Volver a dibujar una capa reutiliza su pane.
   const antes = reg.panes["pc-capa-camino_actual"];
   dibujar(mapa, reg, "camino_actual", coleccionDe(), { clave: "caminoActual", orden: 30 });
@@ -2988,7 +2988,7 @@ test("H226 CA4: un índice sin la capa funciona igual y no ofrece el interruptor
   assert.ok(!llamadas.some((r) => r.includes("montes_utilidad_publica") && !r.endsWith("indice.json")));
   assert.equal(vista.estados.vias_pecuarias, "ok");
   assert.equal(vista.estados.camino_actual, "ok");
-  assert.deepEqual(CONFIG.capas.filter((c) => c.ocultarSiAusente).map((c) => c.id), ["montes_utilidad_publica", "servidumbre_cauces"]);
+  assert.deepEqual(CONFIG.capas.filter((c) => c.ocultarSiAusente).map((c) => c.id), ["montes_utilidad_publica", "servidumbre_cauces", "nomenclator_ngbe"]);
 });
 
 test("H226 CA5: etiqueta y nota sin palabras vetadas ni afirmación sobre el régimen de paso", () => {
@@ -3056,7 +3056,7 @@ test("H355 CA1: la capa se ofrece apagada y solo carga el fichero del municipio 
   assert.equal(SERV.nota, "Capa de contexto. Es una aproximación, no un deslinde");
   assert.equal(SERV.tipo, "poligono");
   const { mapa, vista, ctl, llamadas, disponibilidad } = await iniciarServidumbre();
-  assert.deepEqual(disponibilidad, [["montes_utilidad_publica", false], ["servidumbre_cauces", true]]);
+  assert.deepEqual(disponibilidad, [["montes_utilidad_publica", false], ["servidumbre_cauces", true], ["nomenclator_ngbe", false]]);
   await ctl.elegirMunicipio(ctl.estado.municipios[0].ine);
   assert.deepEqual(llamadas.filter((r) => r.includes("servidumbre_cauces")), [CONFIG.datos + RUTA_SERV]);
   assert.equal(mapa.presentes.get("servidumbre_cauces"), false, "dibujada pero apagada");
@@ -3067,7 +3067,7 @@ test("H355 CA1: la capa se ofrece apagada y solo carga el fichero del municipio 
   assert.equal(vista.estados.servidumbre_cauces, "vacia");
   // Sin la capa en el índice: sin interruptor y el visor funciona igual.
   const sin = await iniciarServidumbre({ enIndice: false });
-  assert.deepEqual(sin.disponibilidad, [["montes_utilidad_publica", false], ["servidumbre_cauces", false]]);
+  assert.deepEqual(sin.disponibilidad, [["montes_utilidad_publica", false], ["servidumbre_cauces", false], ["nomenclator_ngbe", false]]);
   await sin.ctl.elegirMunicipio(sin.ctl.estado.municipios[0].ine);
   assert.ok(!sin.llamadas.some((r) => r.includes("servidumbre_cauces") && !r.endsWith("indice.json")));
   assert.equal(sin.vista.estados.vias_pecuarias, "ok");
@@ -3124,7 +3124,7 @@ test("H355 CA4: estilo continuo, el más fino, relleno tenue, color propio y deb
     assert.equal(linea.fillOpacity, 0.1);
     assert.equal(linea.dashArray, null, "continua");
     assert.equal(est[tema].servidumbreCauces.normal.halo.dashArray, null);
-    for (const otra of claves.filter((c) => c !== "servidumbreCauces")) {
+    for (const otra of claves.filter((c) => c !== "servidumbreCauces" && c !== "nomenclatorNgbe")) {
       const o = est[tema][otra].normal.linea;
       assert.notEqual(linea.color, o.color, `${tema}: color distinto de ${otra}`);
       assert.ok(linea.weight < o.weight, `${tema}: más fina que ${otra}`);
@@ -8138,4 +8138,142 @@ test("H541 CA4: el resumen de la lista sale rotulado y sin HTML", () => {
   const otra = borradoresMod.resumenBorrador(registro541(), { nombresMes: AVISOS.meses, rotulosSentido: TXT.sentidos, nombreMunicipio: () => null, fecha: () => "hoy" });
   assert.equal(otra.municipio, "28043");
   assert.equal(otra.fecha, "hoy");
+});
+
+// --- Historia #633: capa «Fuentes y puentes (NGBE)» (primera capa de puntos) ---------------
+// Nombres «H633 CA<n>:». Fixture sintética en tests/fixtures/visor/ngbe.
+
+const NGBE = CONFIG.capas.find((c) => c.id === "nomenclator_ngbe");
+const NGBE_JSON = JSON.parse(await readFile(join(FIXTURES, "..", "ngbe", "99001.geojson"), "utf8"));
+
+function circuloFalso(latlng, opciones) {
+  const c = {
+    latlng,
+    opciones,
+    radio: opciones.radius,
+    setRadius(r) {
+      c.radio = r;
+      return c;
+    },
+    getLatLng: () => latlng,
+  };
+  return c;
+}
+
+test("H633 CA1: los puntos son círculos con la clave propia, por encima del camino y por debajo de los indicios", () => {
+  const { mapa, reg } = mapaReal();
+  const antes = globalThis.L.circleMarker;
+  globalThis.L.circleMarker = circuloFalso;
+  try {
+    dibujar(mapa, reg, "nomenclator_ngbe", NGBE_JSON, { clave: "nomenclatorNgbe", orden: NGBE.orden });
+    const [halo, linea] = reg.geojsons.slice(-2);
+    assert.equal(typeof linea.opciones.pointToLayer, "function");
+    const c = linea.opciones.pointToLayer(NGBE_JSON.features[0], [40.1, -3.39]);
+    const h = halo.opciones.pointToLayer(NGBE_JSON.features[0], [40.1, -3.39]);
+    assert.equal(c.opciones.pane, "pc-capa-nomenclator_ngbe");
+    assert.equal(c.opciones.radius, 5);
+    assert.ok(h.opciones.radius > c.opciones.radius, "halo más grande, debajo");
+    assert.equal(h.opciones.interactive, false);
+  } finally {
+    globalThis.L.circleMarker = antes;
+  }
+  assert.equal(Number(reg.panes["pc-capa-nomenclator_ngbe"].style.zIndex), 435);
+  assert.ok(NGBE.orden > CONFIG.capas.find((c) => c.id === "camino_actual").orden);
+  assert.ok(NGBE.orden > CONFIG.capas.find((c) => c.id === "vias_pecuarias").orden);
+  assert.ok(NGBE.orden < CONFIG.capas.find((c) => c.id === "discrepancias").orden);
+  assert.equal(NGBE.estilo.clave, "nomenclatorNgbe");
+  assert.equal(NGBE.tipo, "punto");
+});
+
+test("H633 CA1: radio por estado y color propio con relleno, en claro y oscuro", () => {
+  const { CLAVES: claves, RADIO_PUNTO: radio, estiloTrazado: et, ESTILOS: est } = estilosMod;
+  assert.ok(claves.includes("nomenclatorNgbe"));
+  assert.deepEqual({ ...radio }, { normal: 5, hover: 6, seleccionado: 7 });
+  for (const tema of ["claro", "oscuro"]) {
+    const { linea } = et("nomenclatorNgbe", "normal", tema, true);
+    assert.equal(linea.fill, true);
+    for (const otra of claves.filter((c) => c !== "nomenclatorNgbe")) {
+      assert.notEqual(linea.color, est[tema][otra].normal.linea.color, `${tema}: color distinto de ${otra}`);
+    }
+  }
+});
+
+test("H633 CA1: hover y selección cambian el radio y encuadrar un punto usa setView", () => {
+  const { mapa, reg, m } = mapaReal();
+  const antes = globalThis.L.circleMarker;
+  globalThis.L.circleMarker = circuloFalso;
+  try {
+    const [{ linea, halo }] = dibujar(mapa, reg, "nomenclator_ngbe", NGBE_JSON, { clave: "nomenclatorNgbe", orden: 35 });
+    linea.radio = 5;
+    linea.setRadius = (r) => {
+      linea.radio = r;
+      return linea;
+    };
+    halo.setRadius = () => halo;
+    linea.getLatLng = () => [40.1, -3.39];
+    linea.disparar("mouseover");
+    assert.equal(linea.radio, 6);
+    linea.disparar("mouseout");
+    assert.equal(linea.radio, 5);
+    linea.disparar("click");
+    assert.equal(linea.radio, 7);
+    const antesEncuadres = m.encuadres.length;
+    mapa.encuadrarRasgo("nomenclator_ngbe", "NGBE-1");
+    assert.equal(m.encuadres.length, antesEncuadres, "sin fitBounds");
+    assert.deepEqual(m.vistas.at(-1), [[40.1, -3.39], 17]);
+  } finally {
+    globalThis.L.circleMarker = antes;
+  }
+});
+
+test("H633 CA2: la ficha lleva el rótulo del subtipo, el texto aprobado y la fuente, y nada más", () => {
+  const f = fichaDe(NGBE, { subtipo: "pozo", fecha_dato: "2026-01-01", id: "NGBE-1", etiqueta: "Tío Prueba" });
+  assert.equal(f.titulo, "Fuentes y puentes (NGBE)");
+  assert.equal(f.nombre, "Pozo");
+  assert.equal(f.texto, NGBE.textoFicha);
+  assert.equal(f.fuente, NGBE.fuente);
+  assert.deepEqual(Object.keys(f).sort(), ["fuente", "nombre", "texto", "titulo"]);
+  for (const [clave, rotulo] of [["fuente", "Fuente"], ["manantial", "Manantial"], ["pozo", "Pozo"], ["puente", "Puente"]]) {
+    assert.equal(fichaDe(NGBE, { subtipo: clave }).nombre, rotulo);
+  }
+  for (const raro of ["Tío Prueba", "toString", "__proto__", "constructor", "", null, 5, undefined]) {
+    assert.equal(fichaDe(NGBE, { subtipo: raro }).nombre, undefined, String(raro));
+  }
+  assert.equal(fichaDe(NGBE, null).nombre, undefined);
+  assert.equal(fichaDe(MONTES, { subtipo: "pozo", nombre: "X" }).nombre, "X");
+  assert.equal(NGBE.atribucion, "Obra derivada de NGBE Continua CC-BY 4.0 ign.es");
+  const doc = documentoFalso();
+  crearVista(doc, CONFIG.textos).abrirFicha({ tipo: "trazado", capaId: NGBE.id, id: "NGBE-1", nombreCapa: NGBE.nombre, ficha: f, atribucion: NGBE.atribucion });
+  const t = panelDe(doc).textContent;
+  for (const s of ["Pozo", NGBE.textoFicha, NGBE.fuente, NGBE.atribucion]) assert.ok(t.includes(s), s);
+  for (const no of ["2026-01-01", "NGBE-1", "Tío Prueba"]) assert.ok(!t.includes(no), no);
+});
+
+test("H633 CA3: apagada al abrir y sin interruptor si ningún municipio la publica", async () => {
+  assert.equal(NGBE.visibleInicial, false);
+  assert.equal(NGBE.ocultarSiAusente, true);
+  const ruta = "nomenclator_ngbe/99001.geojson";
+  const montar = async (enIndice) => {
+    const disponibilidad = [];
+    const cargar = async (r) => {
+      if (r.endsWith("indice.json")) {
+        return { municipios: INDICE.municipios.map((m, i) => (i === 0 && enIndice ? { ...m, capas: { ...m.capas, nomenclator_ngbe: ruta } } : m)) };
+      }
+      if (r.endsWith(ruta)) return JSON.parse(JSON.stringify(NGBE_JSON));
+      return cargarJsonFixture(r);
+    };
+    const mapa = crearMapaDoble();
+    const vista = crearVistaDoble();
+    vista.ponerCapaDisponible = (id, ok) => disponibilidad.push([id, ok]);
+    const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+    await ctl.iniciar();
+    return { mapa, ctl, disponibilidad };
+  };
+  const con = await montar(true);
+  assert.deepEqual(con.disponibilidad.filter(([id]) => id === "nomenclator_ngbe"), [["nomenclator_ngbe", true]]);
+  await con.ctl.elegirMunicipio(con.ctl.estado.municipios[0].ine);
+  assert.equal(con.mapa.presentes.get("nomenclator_ngbe"), false);
+  assert.equal(con.mapa.r.anadidas.find((a) => a.id === "nomenclator_ngbe").opciones.clave, "nomenclatorNgbe");
+  const sin = await montar(false);
+  assert.deepEqual(sin.disponibilidad.filter(([id]) => id === "nomenclator_ngbe"), [["nomenclator_ngbe", false]]);
 });

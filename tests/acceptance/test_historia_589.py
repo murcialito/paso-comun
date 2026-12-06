@@ -125,14 +125,20 @@ def test_ca2_tabla_siete_municipios_recuentos_y_pendiente_local() -> None:
         celdas = [c.strip() for c in filas[ine].strip("|").split("|")]
         distancias = celdas[-2:]
         for celda in distancias:
-            # Ninguna distancia se rellena con 0 ni con una estimación.
-            assert "pendiente-local" in celda, (ine, celda)
-    # El municipio sin respuesta válida dice «sin recuento» y nunca cero.
-    celdas_chinchon = [c.strip() for c in filas["28052"].strip("|").split("|")]
-    assert celdas_chinchon[2:7] == ["sin recuento"] * 5
+            # Ninguna distancia se rellena con 0 ni con una estimación: o está medida en local
+            # («N / M», o «sin vías / M» si el término no tiene vías pecuarias) o dice
+            # `pendiente-local`.
+            medida = re.fullmatch(r"(\d+|sin vías) / \d+", celda)
+            assert medida or "pendiente-local" in celda, (ine, celda)
+        # Un recuento es una cifra o «sin recuento», nunca una celda vacía.
+        for celda in celdas[2:7]:
+            assert re.fullmatch(r"[\d.]+", celda) or celda == "sin recuento", (ine, celda)
+    # La pasada local (2026-12-05) completó Chinchón y las distancias; el motivo del antiguo
+    # `pendiente-local` y del «sin recuento» queda escrito.
     assert "sin recuento" in subseccion
     assert "data/derived" in subseccion
     assert "pendiente-local" in subseccion
+    assert "Pasada local" in subseccion
 
 
 def test_ca3_fixture_real_minimo_con_procedencia_y_sin_datos_personales() -> None:
