@@ -84,10 +84,19 @@ def _closed(ring: Ring) -> Ring:
     return ring if ring[0] == ring[-1] else (*ring, ring[0])
 
 
-def _rounded(coords: Iterable[Sequence[float]]) -> list[_Position]:
-    ring = [[round(float(c[0]), DECIMALS), round(float(c[1]), DECIMALS)] for c in coords]
+def _rounded(coords: Iterable[Sequence[float]]) -> list[_Position] | None:
+    """Anillo redondeado, sin posiciones consecutivas repetidas y cerrado; `None` si el
+    redondeo lo deja sin área (menos de 4 posiciones o área nula: una astilla que
+    `make_valid` corta en un nodo nuevo puede colapsar en un punto al redondear)."""
+    ring: list[_Position] = []
+    for c in coords:
+        position = [round(float(c[0]), DECIMALS), round(float(c[1]), DECIMALS)]
+        if not ring or ring[-1] != position:
+            ring.append(position)
     if ring and ring[0] != ring[-1]:
         ring.append(list(ring[0]))
+    if len(ring) < 4 or Polygon(ring).area <= 0:
+        return None
     return ring
 
 
@@ -104,8 +113,9 @@ def valid_polygon_parts_geojson(
     tal como se escribe, y si hubo que repararla (historia #401).
 
     Una parte da `Polygon` `[exterior, *huecos]`; varias, `MultiPolygon`. Si lo publicado no
-    es válido: `make_valid`, partes de área > 0 con sus huecos, redondeo, orden determinista
-    (huecos ordenados dentro de cada parte y partes ordenadas) y nueva comprobación. Vacía o
+    es válido: `make_valid`, partes de área > 0 con sus huecos, redondeo (se descartan los
+    anillos que el redondeo deja sin área), orden determinista (huecos ordenados dentro de
+    cada parte y partes ordenadas) y nueva comprobación. Vacía o
     inválida tras reparar: `PublishedLayerError` con `label` (capa, municipio e id)."""
     if not parts:
         raise PublishedLayerError(f"{label} sin geometría")
@@ -123,11 +133,17 @@ def valid_polygon_parts_geojson(
     rebuilt: list[list[list[_Position]]] = []
     for part in repaired_parts:
         exterior = _rounded(part.exterior.coords)
-        holes = sorted(_rounded(interior.coords) for interior in part.interiors)
+        if exterior is None:
+            continue  # astilla sin área tras redondear
+        holes = sorted(
+            hole
+            for hole in (_rounded(interior.coords) for interior in part.interiors)
+            if hole is not None
+        )
         rebuilt.append([exterior, *holes])
-    rebuilt.sort()
-    if any(len(ring) < 4 for polygon in rebuilt for ring in polygon):
+    if not rebuilt:
         raise PublishedLayerError(f"{label}: polígono degenerado tras reparar")
+    rebuilt.sort()
     repaired = _parts_document(rebuilt)
     check = cast(Polygon | MultiPolygon, shape(repaired))
     if not check.is_valid:

@@ -1,0 +1,25 @@
+{
+ "atribucion": "CC BY 4.0 Comunidad de Madrid",
+ "aviso": "capa de contexto: clasificación del suelo según la capa de planeamiento de IDEM; la fecha es la del instrumento de la capa, no prueba su vigencia actual",
+ "capa": "planeamiento",
+ "fecha_descarga": "2026-12-06",
+ "fuente": "idem",
+ "licencia": "CC BY 4.0 Comunidad de Madrid",
+ "municipio": "28170",
+ "procedencia_limite": {
+  "fecha_descarga": "2026-12-06",
+  "fuente": "ign_unidades_administrativas",
+  "licencia": "CC BY 4.0 ign.es",
+  "url": "https://www.ign.es/wfs-inspire/unidades-administrativas?bbox=39.98%2C-3.62%2C40.22%2C-3.15%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A4258&count=200&request=GetFeature&service=WFS&typeNames=au%3AAdministrativeUnit&version=2.0.0"
+ },
+ "redistribucion": "publicable",
+ "texto_oficial": "texto literal de IDEM: DS_CLASIF_DET; si está vacío, DS_CLASIF_GEN; sin corregir",
+ "transformacion": {
+  "crs_destino": "EPSG:4326",
+  "crs_origen": "EPSG:25830",
+  "decimales": 6,
+  "poligonos_reparados": [],
+  "simplificacion": null
+ },
+ "url": "https://idem.comunidad.madrid/geoidem/UsoDelSuelo/wfs?CQL_FILTER=CD_MUNICIPIO%3D%27170%27&request=GetFeature&service=WFS&typenames=UsoDelSuelo%3AVPLA_V_CLASIFICACION&version=2.0.0"
+}
