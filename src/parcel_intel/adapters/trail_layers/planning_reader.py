@@ -287,4 +287,3 @@ class GeoJsonPlanningZoneReader:
             )
         except InvalidPlanningZoneError as error:
             raise invalid(str(error)) from error
-

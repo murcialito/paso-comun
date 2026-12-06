@@ -61,6 +61,7 @@ def test_catalogo_de_superficies_y_union_publicable() -> None:
         == {
             "montes_utilidad_publica",
             "servidumbre_cauces",
+            "planeamiento",  # #401 (ADR 0118)
         }
     )
     spec = PUBLISHED_AREA_LAYERS["montes_utilidad_publica"]
@@ -77,6 +78,7 @@ def test_catalogo_de_superficies_y_union_publicable() -> None:
         "camino_actual",
         "montes_utilidad_publica",
         "servidumbre_cauces",
+        "planeamiento",
         "nomenclator_ngbe",
     )
     assert spec.method is None and spec.card is None  # montes no cambia (#251 CA12)
