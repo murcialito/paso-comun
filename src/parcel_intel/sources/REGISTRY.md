@@ -2851,6 +2851,8 @@ Redistribución: los **trazados derivados** (dibujados a mano sobre la página y
 - sha256: `pendiente-local` (empieza por `6da1336d`, #532)
 - `redistribucion`: trazados derivados `publicable`; imagen de la página `solo_uso_interno`.
 - Unidades: `loup1810-p<NN>-h<n>` (página del PDF 01..11), imagen `pagina_pdf`, umbral absoluto de georreferenciación (RMSE LOO ≤ 20 m, residuo máximo ≤ 45 m; valores iniciales no validados) y tolerancia del criterio de 45 m.
+- Fila de la tabla de convergencia (#544, ADR 0110 §8): `plano_real_sitio` tiene fila propia, la siguiente a la de la minuta del MTN50, con el rótulo «Plano del Real Sitio de Aranjuez (Loup, 1810)» (aprobado por el fundador el 2026-12-05, issue #544) y la atribución de capa de arriba; `plano_real_sitio_historico` en las filas publicadas. Sin unidad aceptada la fila sale «Sin cobertura». Solo entran trazados `aprobado` con aprobación vigente. No se publica ninguna capa de trazados históricos ni imagen (otra historia).
+- Pasada real de la primera unidad (#544, CA7, `pendiente-local`): la hace el fundador con el PDF en su equipo. Orden: `uv run python -m parcel_intel.cli.main historico imagen-pdf --pdf <ruta.pdf> --pagina 3 --documento loup` → puntos de control (`puntos_control.csv`), `unidad.json` y `trazados.geojson` en `curated/historico/loup1810-p03-h1/` (sobre calles arboladas, casas de guarda y trama del pueblo; nunca los ríos) → `historico ajuste loup1810-p03-h1` → `historico evidencia loup1810-p03-h1`. Resultado a anotar en la issue y aquí (RMSE, RMSE LOO, residuo máximo, veredicto): `pendiente-local`.
 
 ### Topografía del Real Sitio de Aranjuez (Domingo de Aguirre, 1775) — `topografia_grabada`
 

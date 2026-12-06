@@ -669,7 +669,7 @@ def test_ca6_indicio_demasiado_largo_sin_filas_de_imagen(
     (feature,) = _load(_files(site)[0])["features"]
     table = feature["properties"]["convergencia"]
     assert table["imagenes"] == NOT_AVAILABLE_TEXT == "Imagen no disponible"
-    assert [row["fuente"] for row in table["filas"]] == list(ROW_SOURCE_KEYS[:6])  # 6 desde #221
+    assert [row["fuente"] for row in table["filas"]] == list(ROW_SOURCE_KEYS[:7])  # 7 desde #544
     assert all(row["tipo_evidencia"] == "trazado" for row in table["filas"])
 
 

@@ -129,6 +129,12 @@ def compute_convergence_text_hash() -> str:
 # --- Rótulos de fila: los propuso el arquitecto y los aprobó el fundador en #240 -------
 # («vamos con tus recomendaciones en lo demás», 2026-11-27, respuesta al punto 3 del
 # comentario anterior). No entran en la huella de `CONVERGENCE_TEXT_VALIDATION`.
+PLANO_REAL_SITIO_ROW_LABEL = "Plano del Real Sitio de Aranjuez (Loup, 1810)"
+PLANO_REAL_SITIO_ROW_LABEL_VALIDATION = TextValidation(
+    validated_by_founder=date(2026, 12, 5),
+    validation_url="https://github.com/murcialito/paso-comun/issues/544",
+    text_hash="ddec4ed4c0d38d4c87fa785cb68bb96bfdce072c2b92ee739d110fcb2ea2302f",
+)
 ROW_LABELS_APPROVAL_URL = (
     "https://github.com/murcialito/paso-comun/issues/240#issuecomment-7224620545"
 )
@@ -141,6 +147,9 @@ LAYER_ROW_LABEL: Mapping[SourceKind, str] = MappingProxyType(
         "mtn50_historico": "MTN50, primera edición (IGN)",
         # Historia #221 (ADR 0066): rótulo propuesto, a revisar con el fundador.
         "minuta_mtn50_historica": "Minuta del MTN50 (IGN)",
+        # Historia #544 (ADR 0110 §8): rótulo aprobado por el fundador el 2026-12-05
+        # (issue #544, comentario «1 sí, 2 sí»); lo cubre `PLANO_REAL_SITIO_ROW_LABEL_VALIDATION`.
+        "plano_real_sitio_historico": PLANO_REAL_SITIO_ROW_LABEL,
     }
 )
 ORTHOPHOTO_ROW_LABEL = "Ortofoto {franja}"  # «Ortofoto 1956-1957» … «Ortofoto reciente»
@@ -497,6 +506,7 @@ CONVERGENCE_ROW_SOURCES: tuple[RowSource, ...] = (
     HistoricRowSource("planimetria"),
     HistoricRowSource("mtn50"),
     HistoricRowSource("minuta_mtn50"),  # historia #221, ADR 0066: tras el MTN50 (§8)
+    HistoricRowSource("plano_real_sitio"),  # historia #544, ADR 0110 §8: tras la minuta
     *(OrthophotoRowSource(slot.name) for slot in COMPARISON_SLOTS),  # orden cronológico de #172
 )
 """Orden fijo de filas (ADR 0054 §8). Una fuente nueva se añade sin mover las demás: un tipo
@@ -508,7 +518,6 @@ _NO_ROW_UNTIL_ACCEPTED = (
 )
 HISTORIC_KINDS_WITHOUT_ROW: Mapping[HistoricDocumentKind, str] = MappingProxyType(
     {
-        "plano_real_sitio": _NO_ROW_UNTIL_ACCEPTED,
         "topografia_grabada": _NO_ROW_UNTIL_ACCEPTED,
     }
 )
