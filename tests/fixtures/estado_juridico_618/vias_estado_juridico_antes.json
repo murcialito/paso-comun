@@ -1,0 +1,545 @@
+{
+ "vp-2801301": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Cordel de Titulcia o de la Senda Galiana"
+  }
+ ],
+ "vp-2801302": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Colada de la Casa Blanca"
+  }
+ ],
+ "vp-2801303": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Colada de la Barca Vieja de Añover"
+  }
+ ],
+ "vp-2801304": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Colada de la Isla Chamula o de Mazarabuzaque"
+  }
+ ],
+ "vp-2801305": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Colada de Toledo"
+  }
+ ],
+ "vp-2801306": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Vereda de Mora"
+  }
+ ],
+ "vp-2801307": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Vereda de Ontígola"
+  }
+ ],
+ "vp-2801308": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Vereda de Colmenar"
+  }
+ ],
+ "vp-2801309": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Vereda del Vadillo de los Pastores o del Puente de Valdelascasas"
+  }
+ ],
+ "vp-280130A": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Descansadero-Abrevadero de Puente Largo"
+  }
+ ],
+ "vp-280130B": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Descansadero de la Fuente de la Reina"
+  }
+ ],
+ "vp-280130C": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Descansadero-Abrevadero Puente de Valdelascasas"
+  }
+ ],
+ "vp-280130D": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Abrevadero de Mazarabuzaque"
+  }
+ ],
+ "vp-280130E": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Descansadero Caz de las Aves"
+  }
+ ],
+ "vp-280130F": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Abrevadero-Descansadero"
+  }
+ ],
+ "vp-2801310": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Vereda de Fuente de la Reina al Puente de Francisquete"
+  }
+ ],
+ "vp-2801311": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Colada de Cañete"
+  }
+ ],
+ "vp-2801312": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Colada del Regajal"
+  }
+ ],
+ "vp-2801313": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Colada de la Barca de Requena"
+  }
+ ],
+ "vp-2804005": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Vereda de la Casa del Conde"
+  }
+ ],
+ "vp-2804009": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Vereda del Cacerón de Matalobos"
+  }
+ ],
+ "vp-2804301": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Vereda del Cristo"
+  }
+ ],
+ "vp-2804302": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Vereda de la Camera"
+  }
+ ],
+ "vp-2804303": [
+  {
+   "actos": [
+    {
+     "cita": "BOPM de 31-05-1913, p. 3",
+     "fecha": "1913-02-04",
+     "tipo": "antecedente_acuerdo_municipal",
+     "url": "https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/media/group/1109449.do"
+    }
+   ],
+   "estado": "antecedente_sin_deslinde_aprobado",
+   "texto": "acuerdo municipal de deslindar (1913); sin deslinde aprobado localizado",
+   "via": "Vereda de la Mesa"
+  }
+ ],
+ "vp-2804304": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Cañada de los Lanchares"
+  }
+ ],
+ "vp-2804305": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Cañada de Carabaña"
+  }
+ ],
+ "vp-2804306": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Cañada de la Sierra a  San Miguel"
+  }
+ ],
+ "vp-2804307": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Cañada de la Alameda"
+  }
+ ],
+ "vp-2804308": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Colada de la Casa de Enmedio"
+  }
+ ],
+ "vp-2804309": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Colada de la Barca"
+  }
+ ],
+ "vp-280430A": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Descansadero Valle de San Juan"
+  }
+ ],
+ "vp-280430B": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Abrevadero"
+  }
+ ],
+ "vp-280430C": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Abrevadero del Soto del Parral"
+  }
+ ],
+ "vp-280430D": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Descansadero-Abrevadero de la Cañada de la Alameda"
+  }
+ ],
+ "vp-280430E": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Abrevadero de la Colada de la Barca"
+  }
+ ],
+ "vp-2804310": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Cañada de Raso Carrera Bayona"
+  }
+ ],
+ "vp-2805201-1": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Senda Galiana o Cañada de las Merinas"
+  }
+ ],
+ "vp-2805201-2": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Senda Galiana o Cañada de las Merinas"
+  }
+ ],
+ "vp-2805205": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Vereda del Molino Caido"
+  }
+ ],
+ "vp-280520A": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Abrevadero-Descansadero de la Fuente del Valle"
+  }
+ ],
+ "vp-280520B": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Abrevadero-Descansadero de Valquegigoso"
+  }
+ ],
+ "vp-280520C": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Abrevadero-Descansadero de Valdelaspozas"
+  }
+ ],
+ "vp-280520D": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Abrevadero-Descansadero de Valdelazarza"
+  }
+ ],
+ "vp-2806002": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Vereda Toledana"
+  }
+ ],
+ "vp-2809109": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Colada Cochinera"
+  }
+ ],
+ "vp-2811010": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Vereda desde La Dehesa al Abrevadero de Valdealcones"
+  }
+ ],
+ "vp-2813201": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Cordel de la Galiana"
+  }
+ ],
+ "vp-2813203": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Colada y Abrevadero de la Raya de Chinchón"
+  }
+ ],
+ "vp-2814601": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Vereda de Valdilecha a Villarejo de Salvanés"
+  }
+ ],
+ "vp-2814701": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Cordel de la Galiana"
+  }
+ ],
+ "vp-281470B": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Cordel de los Manchegos"
+  }
+ ],
+ "vp-2817301": [
+  {
+   "actos": [],
+   "estado": "sin_datos",
+   "texto": "Sin datos de estado jurídico",
+   "via": "Cordel de la Asperilla"
+  }
+ ],
+ "vp-2818001": [
+  {
+   "actos": [
+    {
+     "cita": "BOE-A-1969-49149",
+     "fecha": "1969-10-08",
+     "tipo": "clasificacion",
+     "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1969-49149"
+    },
+    {
+     "cita": "BOCM-20100826-21",
+     "fecha": "2010-07-05",
+     "tipo": "deslinde_inicio",
+     "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2010/08/26/BOCM-20100826-21.PDF"
+    },
+    {
+     "cita": "BOCM-20120726-25",
+     "fecha": "2012-06-25",
+     "tipo": "deslinde_informacion_publica",
+     "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2012/07/26/BOCM-20120726-25.PDF"
+    },
+    {
+     "cita": "BOCM-20130417-22",
+     "fecha": "2013-03-08",
+     "tipo": "deslinde_aprobado",
+     "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2013/04/17/BOCM-20130417-22.PDF"
+    }
+   ],
+   "estado": "deslindada",
+   "texto": "Vía deslindada (resolución de 8-03-2013, BOCM-20130417-22)",
+   "via": "Vereda del Cañuelo"
+  }
+ ],
+ "vp-2818002": [
+  {
+   "actos": [
+    {
+     "cita": "BOE-A-1969-49149",
+     "fecha": "1969-10-08",
+     "tipo": "clasificacion",
+     "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1969-49149"
+    },
+    {
+     "cita": "BOCM-20100826-21",
+     "fecha": "2010-07-05",
+     "tipo": "deslinde_inicio",
+     "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2010/08/26/BOCM-20100826-21.PDF"
+    },
+    {
+     "cita": "BOCM-20120726-25",
+     "fecha": "2012-06-25",
+     "tipo": "deslinde_informacion_publica",
+     "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2012/07/26/BOCM-20120726-25.PDF"
+    },
+    {
+     "cita": "BOCM-20130417-22",
+     "fecha": "2013-03-08",
+     "tipo": "deslinde_aprobado",
+     "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2013/04/17/BOCM-20130417-22.PDF"
+    }
+   ],
+   "estado": "deslindada",
+   "texto": "Vía deslindada (resolución de 8-03-2013, BOCM-20130417-22)",
+   "via": "Vereda de San José"
+  }
+ ],
+ "vp-2818003-1": [
+  {
+   "actos": [
+    {
+     "cita": "BOE-A-1974-44786",
+     "fecha": "1974-05-20",
+     "tipo": "clasificacion",
+     "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1974-44786"
+    },
+    {
+     "cita": "BOCM-20100420-5",
+     "fecha": "2010-02-08",
+     "tipo": "deslinde_informacion_publica",
+     "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2010/04/20/BOCM-20100420-5.PDF"
+    },
+    {
+     "cita": "BOCM-20110114-14",
+     "fecha": "2010-12-03",
+     "tipo": "deslinde_aprobado",
+     "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2011/01/14/BOCM-20110114-14.PDF"
+    }
+   ],
+   "estado": "deslinde_sin_tramo_asignado",
+   "texto": "Vía con deslinde de una parte (resolución de 3-12-2010, BOCM-20110114-14); tramo no localizado en las fuentes consultadas",
+   "via": "Vereda de las Asperillas"
+  }
+ ],
+ "vp-2818003-2": [
+  {
+   "actos": [
+    {
+     "cita": "BOE-A-1974-44786",
+     "fecha": "1974-05-20",
+     "tipo": "clasificacion",
+     "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1974-44786"
+    },
+    {
+     "cita": "BOCM-20100420-5",
+     "fecha": "2010-02-08",
+     "tipo": "deslinde_informacion_publica",
+     "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2010/04/20/BOCM-20100420-5.PDF"
+    },
+    {
+     "cita": "BOCM-20110114-14",
+     "fecha": "2010-12-03",
+     "tipo": "deslinde_aprobado",
+     "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2011/01/14/BOCM-20110114-14.PDF"
+    }
+   ],
+   "estado": "deslinde_sin_tramo_asignado",
+   "texto": "Vía con deslinde de una parte (resolución de 3-12-2010, BOCM-20110114-14); tramo no localizado en las fuentes consultadas",
+   "via": "Vereda de las Asperillas"
+  }
+ ]
+}

@@ -13,6 +13,16 @@ transcripción humana de las disposiciones de los boletines, versionada en un re
        {"tipo": "deslinde_aprobado", "disposicion": "BOCM-20130417-22", "fecha": "2013-03-08",
         "alcance": "via_completa", "tramo_descrito": "opcional"}]}]}
 
+Desde #618 (ADR 0113) una disposición puede ser una edición de la hoja del inventario de vías
+pecuarias de la Comunidad de Madrid, sin boletín:
+
+    {"id": "INVENTARIO-VP-CM-2026-05", "origen": "inventario_comunidad",
+     "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx",
+     "fecha_extraccion": "2026-12-05", "licencia": "<literal del aviso legal>"}
+
+La citan solo `clasificacion` (que entonces lleva `fecha`), `deslinde_aprobado` y
+`amojonamiento`, con fecha de día no posterior a la extracción.
+
 `fecha_publicacion` solo en las disposiciones del BOE (en BOCM y BOPM sale del id). Una
 `clasificacion` no lleva `fecha`. `alcance`: `"via_completa"`, `"sin_tramo_asignado"` o una
 lista de tramos. Un fichero ausente es «sin datos» (`None`); uno que existe y no vale lanza
@@ -30,6 +40,9 @@ from parcel_intel.domain.legal_status import (
     BULLETIN_LICENSE,
     BULLETIN_SOURCE,
     BULLETINS,
+    INVENTORY_IDENTIFIER_RE,
+    INVENTORY_LICENSE,
+    INVENTORY_SOURCE,
     LEGAL_ACT_KINDS,
     LEGAL_STATUS_FILE_NAME,
     ActScope,
@@ -38,7 +51,9 @@ from parcel_intel.domain.legal_status import (
     CuratedLegalAct,
     CuratedTrailLegalStatus,
     DatePrecision,
+    Disposition,
     InvalidLegalStatusError,
+    InventoryDisposition,
     LegalActKind,
     LegalStatusCatalog,
     bulletin_of,
@@ -56,6 +71,8 @@ _MONTH_RE = re.compile(r"\d{4}-\d{2}")
 _TOP_KEYS = frozenset({"municipio", "disposiciones", "vias"})
 _DISPOSITION_KEYS = frozenset({"id", "boletin", "url", "fecha_descarga", "licencia"})
 _BOE_DISPOSITION_KEYS = _DISPOSITION_KEYS | {"fecha_publicacion"}
+_INVENTORY_DISPOSITION_KEYS = frozenset({"id", "origen", "url", "fecha_extraccion", "licencia"})
+_INVENTORY_ORIGIN = "inventario_comunidad"
 _TRAIL_KEYS = frozenset({"nombre", "numero_tramos", "actos"})
 _ACT_BASE = frozenset({"tipo", "disposicion", "alcance"})
 _ACT_OPTIONAL = frozenset({"tramo_descrito"})
@@ -122,9 +139,39 @@ def _kind(value: object) -> LegalActKind | None:
     return None
 
 
-def _parse_disposition(raw: object, position: int) -> BulletinDisposition:
+def _parse_inventory_disposition(data: dict[str, object], where: str) -> InventoryDisposition:
+    _check_keys(data, _INVENTORY_DISPOSITION_KEYS, _INVENTORY_DISPOSITION_KEYS, where)
+    if data["origen"] != _INVENTORY_ORIGIN:
+        raise _Invalid(f"{where}: origen no reconocido (válidos: {_INVENTORY_ORIGIN})")
+    identifier = data["id"]
+    if not isinstance(identifier, str) or not INVENTORY_IDENTIFIER_RE.fullmatch(identifier):
+        raise _Invalid(f"{where}: id no cumple ^INVENTARIO-VP-CM-AAAA-MM$")
+    url = _text(data, "url", where)
+    extracted_on = _iso_date(data, "fecha_extraccion", where)
+    if data["licencia"] != INVENTORY_LICENSE:
+        raise _Invalid(f"{where}: licencia no es la del aviso legal del Portal de Transparencia")
+    try:
+        return InventoryDisposition(
+            identifier=identifier,
+            url=url,
+            extracted_on=extracted_on,
+            provenance=Provenance(
+                source=INVENTORY_SOURCE,
+                url=url,
+                retrieved_at=extracted_on,
+                license=INVENTORY_LICENSE,
+                redistribution=Redistribution.INTERNAL_ONLY,
+            ),
+        )
+    except InvalidLegalStatusError as exc:
+        raise _Invalid(f"{where}: {exc}") from exc
+
+
+def _parse_disposition(raw: object, position: int) -> Disposition:
     where = f"disposición {position}"
     data = _object(raw, where)
+    if "origen" in data:
+        return _parse_inventory_disposition(data, where)
     bulletin = _bulletin(data.get("boletin"))
     if bulletin is None:
         _check_keys(data, _DISPOSITION_KEYS, _BOE_DISPOSITION_KEYS, where)
@@ -191,6 +238,7 @@ def _scope(value: object, where: str) -> ActScope:
 def _act_date(
     data: dict[str, object], where: str, bulletin: Bulletin | None
 ) -> tuple[date, DatePrecision]:
+    """`bulletin` None = acto de inventario (solo fecha de día)."""
     value = data["fecha"]
     if isinstance(value, str) and _MONTH_RE.fullmatch(value):
         if bulletin != "BOPM":
@@ -203,30 +251,37 @@ def _act_date(
 
 
 def _parse_act(
-    raw: object, where: str, dispositions: dict[str, BulletinDisposition]
+    raw: object, where: str, dispositions: dict[str, Disposition]
 ) -> CuratedLegalAct:
     data = _object(raw, where)
     kind = _kind(data.get("tipo"))
     if kind is None:
         _check_keys(data, _ACT_BASE, _ACT_BASE | _ACT_OPTIONAL | {"fecha"}, where)
         raise _Invalid(f"{where}: tipo no reconocido (válidos: {', '.join(LEGAL_ACT_KINDS)})")
-    required = _ACT_BASE if kind == "clasificacion" else _ACT_BASE | {"fecha"}
+    raw_id = data.get("disposicion")
+    inventory = isinstance(raw_id, str) and INVENTORY_IDENTIFIER_RE.fullmatch(raw_id) is not None
+    required = _ACT_BASE if kind == "clasificacion" and not inventory else _ACT_BASE | {"fecha"}
     _check_keys(data, required, required | _ACT_OPTIONAL, where)
     disposition_id = data["disposicion"]
     if not isinstance(disposition_id, str):
         raise _Invalid(f"{where}: disposicion no cumple el formato de su boletín")
-    if kind == "clasificacion":
+    if inventory:
+        if not isinstance(dispositions.get(disposition_id), InventoryDisposition):
+            raise _Invalid(f"{where}: disposicion no está declarada en disposiciones")
+        act_date: date | None
+        act_date, precision = _act_date(data, where, None)
+    elif kind == "clasificacion":
         if not BOE_IDENTIFIER_RE.fullmatch(disposition_id):
             raise _Invalid(f"{where}: disposicion de una clasificación no cumple ^BOE-A-AAAA-N$")
-        act_date: date | None = None
-        precision: DatePrecision = "dia"
+        act_date = None
+        precision = "dia"
     else:
         if bulletin_of(disposition_id) is None:
             raise _Invalid(f"{where}: disposicion no cumple el formato de su boletín")
-        disposition = dispositions.get(disposition_id)
-        if disposition is None:
+        declared = dispositions.get(disposition_id)
+        if not isinstance(declared, BulletinDisposition):
             raise _Invalid(f"{where}: disposicion no está declarada en disposiciones")
-        act_date, precision = _act_date(data, where, disposition.bulletin)
+        act_date, precision = _act_date(data, where, declared.bulletin)
     scope = _scope(data["alcance"], where)
     description = data.get("tramo_descrito")
     if "tramo_descrito" in data:
@@ -247,7 +302,7 @@ def _parse_act(
 
 
 def _parse_trail(
-    raw: object, position: int, dispositions: dict[str, BulletinDisposition]
+    raw: object, position: int, dispositions: dict[str, Disposition]
 ) -> CuratedTrailLegalStatus:
     where = f"vía {position}"
     data = _object(raw, where)
@@ -284,7 +339,7 @@ def parse_legal_statuses(text: str, municipality_code: str) -> LegalStatusCatalo
     _check_keys(top, _TOP_KEYS, _TOP_KEYS, "el documento")
     if top["municipio"] != municipality_code:
         raise _Invalid("municipio no coincide con el directorio")
-    dispositions: dict[str, BulletinDisposition] = {}
+    dispositions: dict[str, Disposition] = {}
     raw_dispositions = _list(top["disposiciones"], "disposiciones", allow_empty=True)
     for position, raw in enumerate(raw_dispositions, start=1):
         disposition = _parse_disposition(raw, position)
