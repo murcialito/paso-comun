@@ -61,6 +61,7 @@ from parcel_intel.adapters.curated_candidates import (
     CuratedYearObservationFiles,
 )
 from parcel_intel.adapters.curated_candidates.review_sink import CuratedReviewerFilesWriter
+from parcel_intel.adapters.curated_frames.files import CuratedFrameFiles
 from parcel_intel.adapters.curated_historic import CuratedHistoricFiles
 from parcel_intel.adapters.curated_indicios import CuratedIndicioReviewFiles
 from parcel_intel.adapters.curated_indicios.review_sink import (
@@ -99,6 +100,11 @@ from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.fototeca_cnig import client as fototeca_client
 from parcel_intel.adapters.fototeca_cnig.footprints import FototecaFootprintAdapter
 from parcel_intel.adapters.fototeca_cnig.window import FototecaFrameWindowAdapter
+from parcel_intel.adapters.historic_frame_files.fit_writer import (
+    FrameFitFiles,
+    PillowFrameEvidenceRenderer,
+)
+from parcel_intel.adapters.historic_frame_files.manifest_reader import HistoricFrameManifestFiles
 from parcel_intel.adapters.historic_frame_files.manifest_writer import HistoricFrameFilesSink
 from parcel_intel.adapters.hydrography import client as hydrography_client
 from parcel_intel.adapters.hydrography.adapter import HydrographyAdapter
@@ -350,6 +356,11 @@ from parcel_intel.application.detect_strip_occupation import DetectStripOccupati
 from parcel_intel.application.detect_width_narrowing import DetectWidthNarrowingUseCase
 from parcel_intel.application.evaluate_candidates import EvaluateCandidatesUseCase
 from parcel_intel.application.expire_notices import ExpireNoticesUseCase, ExpiryResult
+from parcel_intel.application.fit_historic_frames import (
+    FitHistoricFramesUseCase,
+    FrameFitOutcome,
+    HistoricFrameFitError,
+)
 from parcel_intel.application.fit_renovation_sheet import FitRenovationSheets, SheetOutcome
 from parcel_intel.application.generate_dossier import GenerateDossierUseCase
 from parcel_intel.application.historic_coverage import CuratedHistoricCoverageSource
@@ -466,6 +477,16 @@ from parcel_intel.domain.georeferencing import (
     unit_thresholds,
 )
 from parcel_intel.domain.historic_frame import InvalidFrameFootprintError, InvalidFrameUrlError
+from parcel_intel.domain.historic_frame_fit import (
+    FRAME_CHECK_MAX_M,
+    FRAME_CHECK_RMSE_M,
+    FRAME_FIT_PROFILE,
+    FRAME_LOO_M,
+    FRAME_MAX_RESIDUAL_M,
+    FRAME_MIN_QUADRANTS,
+    FRAME_MIN_RETAINED,
+    FRAME_MIN_SPREAD,
+)
 from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
 from parcel_intel.domain.legal_status import (
     TRAIL_LEGAL_STATES,
@@ -557,6 +578,7 @@ from parcel_intel.ports.errors import (
     EvidenceImageFormatError,
     FrameFootprintResponseError,
     HistoricFrameFileError,
+    HistoricFrameManifestError,
     IncompleteWfsResponseError,
     InternalReportRequiredError,
     InvalidLlmProposalError,
@@ -4814,6 +4836,126 @@ def _fotogramas_candidatos_preparar(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def build_fit_historic_frames_use_case(
+    candidates_dir: Path,
+    curated_dir: Path,
+    curated_frames_dir: Path,
+    derived_dir: Path,
+) -> FitHistoricFramesUseCase:
+    """Composition root de `fotogramas-candidatos encaje` (historia #627): lee el manifiesto y
+    las copias de trabajo de `derived_dir` y la entrada humana de `curated_frames_dir`; escribe
+    en `derived_dir/<ine>/encajes/` (nunca bajo `site/` ni `curated/`). Sin red."""
+    manifests = HistoricFrameManifestFiles(derived_dir)
+    return FitHistoricFramesUseCase(
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        reviews=CuratedCandidateReviewFiles(curated_dir),
+        manifests=manifests,
+        crops=manifests,
+        curated=CuratedFrameFiles(curated_frames_dir),
+        renderer=PillowFrameEvidenceRenderer(),
+        sink=FrameFitFiles(derived_dir),
+    )
+
+
+def _print_frame_fit_outcome(code: str, outcome: FrameFitOutcome) -> None:
+    """Salida por unidad de `fotogramas-candidatos encaje` (historia #627, CA6)."""
+    report = outcome.report
+    print(f"{code} {outcome.unit_key}: {outcome.status}")
+    if report is None:
+        if outcome.reason is not None:
+            print(f"  motivo: {outcome.reason}")
+        return
+    spec, fit, check = report.spec, report.fit, report.check
+    print(f"  candidato={spec.candidate_id} vuelo={spec.flight_id} fotograma={spec.frame_code}")
+    if fit is not None:
+        print(
+            f"  retenidos={fit.n_retained} cuadrantes={fit.quadrants} reparto={fit.spread:.2f} "
+            f"rmse={fit.rmse_m:.2f} m rmse_loo={fit.loo_rmse_m:.2f} m "
+            f"residuo_max={fit.max_residual_m:.2f} m banda=±{report.margin_m} m"
+        )
+    else:
+        print(f"  sin ajuste: {report.fit_issue}")
+    if check.rmse_m is not None and check.max_m is not None:
+        print(f"  comprobacion n={check.n} rmse={check.rmse_m:.2f} m max={check.max_m:.2f} m")
+    else:
+        print(f"  comprobacion n={check.n} sin residuos")
+    print(
+        f"  umbrales ({FRAME_FIT_PROFILE}, no validados): retenidos>={FRAME_MIN_RETAINED} "
+        f"cuadrantes>={FRAME_MIN_QUADRANTS} reparto>={FRAME_MIN_SPREAD:.2f} "
+        f"rmse_loo<={FRAME_LOO_M:.0f} m residuo_max<={FRAME_MAX_RESIDUAL_M:.0f} m "
+        f"comprobacion<={FRAME_CHECK_RMSE_M:.0f}/{FRAME_CHECK_MAX_M:.0f} m"
+    )
+    print(f"  veredicto: {'aceptable' if report.verdict.ok else 'no aceptable'}")
+    for reason in report.verdict.reasons:
+        print(f"  motivo: {reason}")
+    residuals = {r.point_id: r.residual_m for r in (fit.residuals if fit is not None else ())}
+    check_residuals = {r.point_id: r.residual_m for r in check.residuals}
+    for point in report.control_points:
+        residual = residuals.get(point.point_id)
+        shown = "-" if residual is None else f"{residual:.2f} m"
+        print(f"  punto {point.point_id} {point.status} residuo={shown}")
+    for check_point in report.check_points:
+        check_residual = check_residuals.get(check_point.point_id)
+        shown = "-" if check_residual is None else f"{check_residual:.2f} m"
+        print(f"  comprobacion {check_point.point_id} residuo={shown}")
+    print(f"  huella (copiala en huella_sha256 al aprobar): {report.fingerprint}")
+    print(f"  aprobacion: {report.approval}")
+    if report.stretch_outside_hull:
+        print("  aviso: el trazado sale de la envolvente de los puntos retenidos (extrapola)")
+    if outcome.reason is not None:
+        print(f"  motivo: {outcome.reason}")
+    if outcome.path is not None:
+        print(f"  escrito: {outcome.path}")
+
+
+def _fotogramas_candidatos_encaje(args: argparse.Namespace) -> int:
+    if _private_data_guard_active():
+        print(FRAMES_REFUSAL, file=sys.stderr)
+        return 1
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    try:
+        use_case = build_fit_historic_frames_use_case(
+            args.entrada, args.curated, args.curated_fotogramas, args.derivado
+        )
+    except HistoricFrameFileError as error:
+        print(f"ERROR {error}", file=sys.stderr)
+        return 1
+    failed = False
+    for code in codes:
+        try:
+            result = use_case.execute(code)
+        except (
+            HistoricFrameFitError,
+            HistoricFrameFileError,
+            HistoricFrameManifestError,
+            OSError,
+        ) as error:
+            print(f"FALLO {code}: {error}; no se ha escrito nada", file=sys.stderr)
+            failed = True
+            continue
+        if result.status == "sin_candidatos":
+            print(f"{code}: sin candidatos")
+            continue
+        if result.status == "sin_unidades":
+            print(f"{code}: sin fotogramas con recorte en el manifiesto ni encajes curados")
+            continue
+        for outcome in result.outcomes:
+            _print_frame_fit_outcome(code, outcome)
+        print(
+            f"resumen {code}: escritas={result.count('escrita')} "
+            f"rechazadas={result.count('rechazada')} "
+            f"pendientes={result.count('pendiente', 'pendiente_puntos')} "
+            f"caducadas={result.count('caducada')} fallos={result.count('fallo')}"
+        )
+        if result.count("caducada", "fallo"):
+            failed = True
+    return 1 if failed else 0
+
+
 def _dossier(args: argparse.Namespace) -> int:
     try:
         if not args.tramo:
@@ -7456,6 +7598,46 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de salida interno (nunca bajo site/ ni curated/)",
     )
     preparar_parser.set_defaults(func=_fotogramas_candidatos_preparar)
+
+    encaje_parser = fotogramas_subparsers.add_parser(
+        "encaje",
+        help="Encajar los fotogramas con puntos de control sobre PNOA y dibujar el trazado (local)",
+    )
+    encaje_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    encaje_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    encaje_parser.add_argument(
+        "--curated-fotogramas",
+        type=Path,
+        default=Path("curated/fotogramas"),
+        help="Puntos de control y aprobaciones humanas (solo lectura)",
+    )
+    encaje_parser.add_argument(
+        "--derivado",
+        type=Path,
+        default=Path("data/derived/fotogramas"),
+        help="Derivado interno de #626 y salida de los encajes (nunca bajo site/ ni curated/)",
+    )
+    encaje_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Directorio con los ficheros internos <codigo_ine>.geojson de candidatos",
+    )
+    encaje_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/candidatos"),
+        help="Revisiones humanas de los candidatos",
+    )
+    encaje_parser.set_defaults(func=_fotogramas_candidatos_encaje)
 
     historico_parser = subparsers.add_parser(
         "historico", help="Trazados históricos georreferenciados de una unidad (ADR 0043)"

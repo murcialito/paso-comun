@@ -1,15 +1,17 @@
 """Ports de los fotogramas históricos de la Fototeca del CNIG (historia #626, ADR de #621)."""
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Protocol
 
 from parcel_intel.domain.historic_frame import (
     FrameCrop,
     FrameFlight,
+    FrameFlightId,
     FrameFootprint,
     HistoricFrameManifest,
 )
+from parcel_intel.domain.historic_frame_fit import FrameUnitRead
 from parcel_intel.domain.orthophoto import OrthophotoWindow
 
 
@@ -39,3 +41,53 @@ class HistoricFrameManifestSink(Protocol):
     nuevo y lo anterior sigue igual."""
 
     def write(self, manifest: HistoricFrameManifest, crops: Mapping[str, bytes]) -> Path: ...
+
+
+class HistoricFrameManifestSource(Protocol):
+    """Capacidad: leer el manifiesto interno de #626 (`fotogramas_candidatos@1`). `None` si el
+    municipio no tiene manifiesto. Lanza `HistoricFrameManifestError` si no es válido."""
+
+    def get_manifest(self, municipality_code: str) -> HistoricFrameManifest | None: ...
+
+
+class FrameCropBytesSource(Protocol):
+    """Capacidad: los bytes de la copia de trabajo de un recorte (PNG), con su sha256 ya
+    comprobado contra el manifiesto. Lanza `HistoricFrameManifestError`."""
+
+    def get_crop(
+        self, municipality_code: str, candidate_id: str, flight_id: FrameFlightId
+    ) -> bytes: ...
+
+
+class FrameControlPointSource(Protocol):
+    """Capacidad: la entrada humana de `curated/fotogramas/<ine>/` (solo lectura), una lectura
+    por directorio candidato/vuelo, en orden. Una unidad mal formada no lanza: lleva su error
+    (campo y fichero, nunca el valor rechazado)."""
+
+    def units(self, municipality_code: str) -> tuple[FrameUnitRead, ...]: ...
+
+
+class FrameEvidenceRenderer(Protocol):
+    """Capacidad: la imagen de evidencia (JPEG) con el trazado y su banda de ± `halo_px`
+    sobre el recorte. `stretch_px` son las líneas del tramo en píxeles del recorte."""
+
+    def render(
+        self,
+        crop_png: bytes,
+        stretch_px: Sequence[Sequence[tuple[float, float]]],
+        halo_px: float,
+    ) -> bytes: ...
+
+
+class FrameFitSink(Protocol):
+    """Capacidad: dejar el `encaje.json` y la evidencia de una unidad en el derivado interno.
+    `evidence_jpeg` es `None` si no hay evidencia (se retira la anterior). Devuelve la ruta del
+    `encaje.json`. Lanza `HistoricFrameFileError`."""
+
+    def write(
+        self,
+        municipality_code: str,
+        unit_key: str,
+        encaje_json: str,
+        evidence_jpeg: bytes | None,
+    ) -> Path: ...

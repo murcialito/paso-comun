@@ -2169,3 +2169,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (cualquier fuente con etiquetas libres).
 - **Lección**: en tests con `monkeypatch.setattr(cli, "<función>", ...)` la función original queda tapada para el resto del test: captura `original = cli.<función>` antes de parchear si después la necesitas.
   - **Aplica a**: implementación (tests de CLI).
+
+## [2026-12-06] Historia #627 — Encaje de fotogramas históricos por puntos de control
+
+- **Lección**: cuando un comando por lotes dice «sale con 1 si hay caducadas, huérfanas o fallos» y a la vez «un fallo no frena a las demás unidades», el lector de la entrada humana no debe lanzar: devuelve una lectura por directorio (`FrameUnitRead`: la unidad o su error, sin valores) y el caso de uso clasifica cada unidad (`escrita`, `rechazada`, `pendiente`, `pendiente_puntos`, `caducada`, `fallo`). Un lector que lanza convierte un error de una unidad en el fallo de todo el municipio.
+  - **Aplica a**: implementación (lectores de `curated/**` consumidos por comandos de revisión).
+- **Lección**: el escritor de #626 no guarda la huella (bbox) del fotograma en el manifiesto, solo código, fecha, ruta de descarga y sha256. El lector de #627 rellena `bbox_25830` con la de la ventana (la huella la contiene) y nadie la usa: si una historia futura necesita la huella real, hay que ampliar `fotogramas_candidatos@2`, no deducirla.
+  - **Aplica a**: implementación (consumidores del manifiesto de fotogramas).
+- **Lección**: en estos encajes la afín va del píxel del **recorte pedido** a EPSG:25830, no del fotograma original: un recorte `GetMap` ya alineado con la ventana da una afín casi `0,5 m/px` con un desplazamiento (lo que el CNIG se aparta de PNOA). Los tests sintéticos son por eso exactos (RMSE 0): se fabrican con la ventana más un desplazamiento conocido.
+  - **Aplica a**: implementación (tests de encaje) | refinador.
+- **Lección**: `ruff format src tests` sobre todo el árbol reescribe ficheros ajenos a la historia (pasó con `test_historia_643.py`); formatea solo las rutas que tocas.
+  - **Aplica a**: implementación.
