@@ -28,6 +28,14 @@ from tests.municipal_layer_fixtures import FakeIgnHttp
 
 pytestmark = pytest.mark.acceptance
 
+
+@pytest.fixture(autouse=True)
+def _fuera_de_ci(monkeypatch: pytest.MonkeyPatch) -> None:
+    """El comando se niega a descargar con `CI` o `GITHUB_ACTIONS` definidas; CI las define.
+    Los tests que comprueban esa negativa las vuelven a poner con `monkeypatch.setenv`."""
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+
 ROOT = Path(__file__).parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "osm"
 D1 = date(2026, 12, 6)
