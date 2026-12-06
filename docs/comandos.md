@@ -496,6 +496,22 @@ uv run python -m parcel_intel.cli.main revision-franja --municipio 28043 [--muni
 # `FALLO <ine>: …; vuelve a publicar con publicar-discrepancias`. Un fichero no válido falla el municipio sin repetir valores. Sin --municipio ni --ambito sale con 1. No escribe nada, sin red ni LLM.
 uv run python -m parcel_intel.cli.main revision-indicios --municipio 28043 [--municipio ...] [--ambito] [--curated curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos]
 
+# Comprobaciones de campo de indicios y candidatos (historia #655, ADR 0123): dato APARTE de la revisión (`comprobado_en_campo` | `no_comprobable`; sin registro = «sin comprobar»); no cambia
+# `confianza`, el estado de revisión, su huella ni `revisiones/<alias>.json`. Lee curated/campo/<ine>/<alias>.json (formato `campo@1`, entrada humana bajo la guardia de curated/**: la escribe
+# `importar-campo` (#658) en una PR del fundador; ningún agente escribe registros reales; un fichero por revisora; solo resultado, MES `AAAA-MM`, huella, alias = nombre del fichero,
+# `registrado_en` con zona y `registro_id`: nunca notas, fotos ni el día) y cruza cada comprobación con la huella actual del elemento: tramo publicado (`--publicado`, discrepancias/<ine>.geojson,
+# `indicio_fingerprint`; solo se lee si hay comprobaciones de indicios) o candidato (`--entrada-candidatos`, `candidate_fingerprint`; solo si las hay de candidatos). Salida por municipio: los
+# elementos con comprobaciones (indicios en el orden publicado, luego candidatos por `candidate_id`) como `<coleccion> <id> huella=<actual> marca=<texto|-|textos sin aprobar>` y debajo
+# `  <alias> <resultado> <mes> vigente|caducado`; después `huérfana <coleccion> <id> <alias>: <motivo>[ -> <ids>]` y `resumen <ine>: comprobados=N no_comprobables=M caducados=C huerfanos=H
+# marcas=K` (N y M cuentan comprobaciones vigentes; K, elementos con marca). La marca es la de `public_field_mark`: «Comprobado sobre el terreno, <mes> de <año>» con el ÚLTIMO mes de las
+# comprobaciones vigentes `comprobado_en_campo`; `textos sin aprobar` mientras `FIELD_CHECK_TEXT_VALIDATION` (`domain/field_check_texts.py`, la da el fundador) sea `None`. Una comprobación con
+# otra huella sale `caducado`; una de un elemento que ya no está es huérfana con motivo cerrado (indicios: `id_anterior`, `tramo_sustituido`, `indicio_retirado`, como `revision-indicios`;
+# candidatos: `candidato_retirado`, `sin_fichero_de_candidatos`); nunca se borran ni se trasladan, y el comando sale con 1 (también con un municipio en fallo). Un fichero no válido falla el
+# municipio entero (`FALLO <ine>: …`, sin repetir valores ni nombrar claves desconocidas): clave de más, valor fuera de lista, mes sin forma, instante sin zona, alias distinto del fichero,
+# entrada repetida, o una forma de referencia catastral, localizador, DNI/NIE/NIF, correo o sociedad en cualquier cadena. Se listan igual los elementos rechazados, en disputa o sin revisión
+# (qué se publica es #515). Sin --municipio ni --ambito sale con 1; un municipio que falla no frena el lote. No escribe nada, sin red, LLM ni reloj; determinista.
+uv run python -m parcel_intel.cli.main revision-campo --municipio 28043 [--municipio ...] [--ambito] [--curated curated/campo] [--publicado site/datos] [--entrada-candidatos data/derived/candidatos/interno]
+
 # Publicar los indicios de franja aprobados (historia #538, ADR 0104): capa `franjas` en site/datos/franjas/<ine>.geojson (EPSG:4326) con su .procedencia.json
 # y el índice. Una feature por PIEZA de vía pecuaria con alguna señal publicable `aprobada` y vigente (#534); geometría = la pieza de la IDEM, la misma de
 # `vias_pecuarias` (misma serialización); id público = 16 hex de sha256(`franja_publica@1|<ine>|<pieza>`). Propiedades cerradas: via (vp-<CD_VP>), nombre, tipo,

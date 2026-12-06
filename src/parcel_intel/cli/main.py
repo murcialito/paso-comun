@@ -62,6 +62,7 @@ from parcel_intel.adapters.curated_candidates import (
     CuratedYearObservationFiles,
 )
 from parcel_intel.adapters.curated_candidates.review_sink import CuratedReviewerFilesWriter
+from parcel_intel.adapters.curated_field_checks import CuratedFieldCheckFiles
 from parcel_intel.adapters.curated_frames.files import CuratedFrameFiles
 from parcel_intel.adapters.curated_historic import CuratedHistoricFiles
 from parcel_intel.adapters.curated_indicios import CuratedIndicioReviewFiles
@@ -375,6 +376,10 @@ from parcel_intel.application.list_candidate_reviews import (
     ListCandidateReviewsUseCase,
     MunicipalReviewListing,
     ReviewPriority,
+)
+from parcel_intel.application.list_field_checks import (
+    ListFieldChecksUseCase,
+    MunicipalFieldCheckListing,
 )
 from parcel_intel.application.list_indicio_reviews import (
     ListIndicioReviewsUseCase,
@@ -3249,6 +3254,74 @@ def _revision_indicios(args: argparse.Namespace) -> int:
     listings = use_case.execute(codes)
     for listing in listings:
         _print_indicio_review_listing(listing)
+    return 1 if any(listing.failed for listing in listings) else 0
+
+
+def build_field_check_use_case(
+    curated_dir: Path, published_dir: Path, candidates_dir: Path
+) -> ListFieldChecksUseCase:
+    """Composition root de `revision-campo` (historia #655, ADR 0123). Solo lectores de
+    ficheros: nada con red, base de datos ni LLM, y nada que escriba."""
+    return ListFieldChecksUseCase(
+        published=PublishedIndicioFileReader(published_dir),
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        checks=CuratedFieldCheckFiles(curated_dir),
+    )
+
+
+def _print_field_check_listing(listing: MunicipalFieldCheckListing) -> None:
+    """Salida del §9 del ADR 0123. No imprime notas (no existen aquí), rutas ni fotos."""
+    code = listing.municipality_code
+    if listing.outcome == "fallo":
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        print(f"FALLO {shown}: {listing.error}", file=sys.stderr)
+        return
+    state = listing.state
+    assert state is not None  # garantizado con "listado" y "sin_comprobaciones"
+    if listing.outcome == "sin_comprobaciones":
+        print(f"{code}: sin comprobaciones de campo")
+        return
+    print(f"{code}: comprobaciones de campo")
+    marks = 0
+    for listed in listing.elements:
+        element = listed.element
+        if listed.mark is not None:
+            marks += 1
+            mark = listed.mark.texto
+        else:
+            mark = "textos sin aprobar" if listed.texts_unapproved else "-"
+        print(
+            f"  {element.collection} {element.element_id} huella={element.fingerprint} marca={mark}"
+        )
+        for check in element.checks:
+            validity = "vigente" if check.fingerprint == element.fingerprint else "caducado"
+            print(f"    {check.checked_by} {check.result} {check.month} {validity}")
+    for orphan in state.orphans:
+        related = f" -> {','.join(orphan.related)}" if orphan.related else ""
+        check = orphan.check
+        print(
+            f"  huérfana {check.collection} {check.element_id} {check.checked_by}: "
+            f"{orphan.reason}{related}"
+        )
+    current = [c for e in state.elements for c in e.current()]
+    print(
+        f"resumen {code}: "
+        f"comprobados={sum(1 for c in current if c.result == 'comprobado_en_campo')} "
+        f"no_comprobables={sum(1 for c in current if c.result == 'no_comprobable')} "
+        f"caducados={state.stale_count()} huerfanos={len(state.orphans)} marcas={marks}"
+    )
+
+
+def _revision_campo(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_field_check_use_case(args.curated, args.publicado, args.entrada_candidatos)
+    listings = use_case.execute(codes)
+    for listing in listings:
+        _print_field_check_listing(listing)
     return 1 if any(listing.failed for listing in listings) else 0
 
 
@@ -6937,6 +7010,40 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Capas publicadas (solo lectura): usa discrepancias/<ine>.geojson",
     )
     revision_indicios_parser.set_defaults(func=_revision_indicios)
+
+    revision_campo_parser = subparsers.add_parser(
+        "revision-campo",
+        help="Estado de las comprobaciones de campo de indicios y candidatos: vigentes, "
+        "caducadas y huérfanas (sin red; no escribe nada)",
+    )
+    revision_campo_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible); uno no válido falla solo ese municipio",
+    )
+    revision_campo_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    revision_campo_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/campo"),
+        help="Entrada humana versionada: <ine>/<alias>.json (formato campo@1)",
+    )
+    revision_campo_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Capas publicadas (solo lectura): usa discrepancias/<ine>.geojson",
+    )
+    revision_campo_parser.add_argument(
+        "--entrada-candidatos",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Ficheros internos de candidatos a corte (solo lectura)",
+    )
+    revision_campo_parser.set_defaults(func=_revision_campo)
 
     archivo_parser = subparsers.add_parser(
         "catalogo-archivo",

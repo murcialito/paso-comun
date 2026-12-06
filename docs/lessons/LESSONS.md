@@ -2197,3 +2197,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: el entorno de subagentes con worktree rechaza comandos que nombran `GITHUB_ACTIONS` o encadenan `source`/`git` en una línea compleja; las variables `CI`/`GITHUB_ACTIONS` y el PATH de Node (`~/.nvm/versions/node/v22.23.5/bin`) se pasan con un script envoltorio en el scratchpad. Playwright se instala con `npm install --prefix <scratchpad>/pw playwright` y `PW_DIR` apunta ahí; los Chromium ya están en `~/Library/Caches/ms-playwright`.
   - **Aplica a**: implementación (capturas en local).
+
+## [2026-12-06] Historia #655 — Comprobaciones de campo en curated/campo
+
+- **Lección**: un id de tramo de 16 hex es también un `candidate_id` válido (`^[0-9a-f]{16}$`), así que un test de «id con forma de otra colección» no puede usar `ID_A`: usa un id con sufijo (`ID_C`, `…-2`), que solo es de tramo. Y un id inventado para un huérfano de indicios no puede ser `ffff…`/`eeee…` sin mirar `ids_anteriores` de la fixture: `1` * 16 no choca con nada.
+  - **Aplica a**: implementación.
+- **Lección**: para probar `id_anterior` y `tramo_sustituido` a la vez con la fixture de #563, quita del publicado `ID_A` (su `indicio` sigue en `ID_B`: `tramo_sustituido -> ID_B`) y `ID_C` y declara `ids_anteriores: [ID_C]` en `ID_D` (`id_anterior -> ID_D`). Si quitas `ID_A` e `ID_B` a la vez, `ID_A` sale `indicio_retirado`.
+  - **Aplica a**: implementación.
+- **Lección**: en macOS (sistema de ficheros sin distinguir mayúsculas) fallan en local `test_historia_565::test_ca1…` y `curated_indicios::test_dos_ficheros_de_la_misma_revisora…`, que escriben `ana.json` y `Ana.json`; en CI (Linux) pasan. Un test nuevo con ese par comprueba antes cuántos ficheros hay (`len(names) == 2`) y no se desactiva.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: un lector que recibe elementos por colección (indicios y candidatos) solo debe leer la fuente de la colección que tiene comprobaciones: un fichero de candidatos roto no debe tumbar un municipio que solo comprueba tramos, y sin comprobaciones no se lee nada. El caso de uso lo prueba contando las llamadas de los dobles.
+  - **Aplica a**: implementación (casos de uso de listado).
+- **Lección**: `FIELD_CHECK_TEXT_VALIDATION` se deja en `None` (como `INDICIO_REVIEW_TEXT_VALIDATION`, lección de #567): los tests simulan el visto bueno con `TextValidation(..., text_hash=compute_field_check_text_hash())` por argumento o con `monkeypatch` del atributo del módulo, y el listado imprime `marca=textos sin aprobar` sin salir con 1.
+  - **Aplica a**: implementación.

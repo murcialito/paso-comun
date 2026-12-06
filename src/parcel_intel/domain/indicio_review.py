@@ -179,19 +179,27 @@ def _group(reviews: Sequence[IndicioReview]) -> dict[str, list[IndicioReview]]:
     return by_id
 
 
-def _orphan(review: IndicioReview, items: Sequence[ReviewableIndicio]) -> IndicioOrphan:
-    """Motivo cerrado de una revisión cuyo tramo ya no está publicado. Nunca se traslada."""
-    by_previous = tuple(i.tramo_id for i in items if review.tramo_id in _previous_ids(i))
+def orphan_reason(
+    tramo_id: str, indicio: str, items: Sequence[ReviewableIndicio]
+) -> tuple[OrphanReason, tuple[str, ...]]:
+    """Motivo cerrado de un dato (revisión, comprobación de campo) cuyo tramo ya no está
+    publicado, y los `tramo_id` actuales relacionados. Nunca se traslada. Prioridad:
+    `id_anterior`, `tramo_sustituido`, `indicio_retirado` (lección de #565)."""
+    by_previous = tuple(i.tramo_id for i in items if tramo_id in _previous_ids(i))
     if by_previous:
-        return IndicioOrphan(review, "id_anterior", by_previous)
+        return "id_anterior", by_previous
     related = tuple(
-        i.tramo_id
-        for i in items
-        if i.indicio == review.indicio or review.indicio in _previous_ids(i)
+        i.tramo_id for i in items if i.indicio == indicio or indicio in _previous_ids(i)
     )
     if related:
-        return IndicioOrphan(review, "tramo_sustituido", related)
-    return IndicioOrphan(review, "indicio_retirado")
+        return "tramo_sustituido", related
+    return "indicio_retirado", ()
+
+
+def _orphan(review: IndicioReview, items: Sequence[ReviewableIndicio]) -> IndicioOrphan:
+    """Motivo cerrado de una revisión cuyo tramo ya no está publicado. Nunca se traslada."""
+    reason, related = orphan_reason(review.tramo_id, review.indicio, items)
+    return IndicioOrphan(review, reason, related)
 
 
 def reconcile_indicios(
