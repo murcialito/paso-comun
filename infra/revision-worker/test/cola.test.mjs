@@ -342,3 +342,21 @@ test("H464 CA5: la ficha y la cola pintadas no llevan titularidad ni referencias
     for (const n of [nodo, ...todos(nodo)]) assert.ok(!REF.test(textoDe(n)));
   }
 });
+
+// --- H648: cada celda lleva el rótulo de su columna ------------------------------------------
+
+const rotulosDe = (raiz) => porEtiqueta(porEtiqueta(raiz, "thead")[0], "th").map(textoDe);
+function celdasConRotulo(raiz) {
+  const rotulos = rotulosDe(raiz);
+  const filas = filasDe(raiz);
+  assert.ok(filas.length > 0);
+  for (const tr of filas) {
+    assert.equal(tr.children.length, rotulos.length);
+    tr.children.forEach((celda, i) => assert.equal(celda.getAttribute("data-etiqueta"), rotulos[i]));
+  }
+}
+
+test("H648 CA7: cada celda de la cola de candidatos lleva `data-etiqueta` igual a su cabecera", async () => {
+  const { raiz } = await cola({ [RUTA_MIS]: mis() });
+  celdasConRotulo(raiz);
+});

@@ -40,23 +40,30 @@ export function crearVistaCola(documento, textos) {
     return etiqueta;
   }
 
-  function filaDe(f) {
+  // `rotulos` son los textos de la cabecera, en el orden de las columnas: cada celda lleva el suyo
+  // en `data-etiqueta` (historia #648, lo usa el CSS móvil como rótulo de la tarjeta).
+  function celda(nodo, rotulos, i) {
+    nodo.setAttribute("data-etiqueta", rotulos[i]);
+    return nodo;
+  }
+
+  function filaDe(f, rotulos) {
     const tr = el("tr");
     const clave = f.estado ?? "sin_datos";
     tr.setAttribute("data-estado", clave);
-    tr.appendChild(el("td", "pc-cola__pos", f.posicion));
-    const th = el("th");
+    tr.appendChild(celda(el("td", "pc-cola__pos", f.posicion), rotulos, 0));
+    const th = celda(el("th"), rotulos, 1);
     th.setAttribute("scope", "row");
     const enlace = el("a", "pc-ficha-mono", f.candidato);
     enlace.setAttribute("href", f.enlace);
     enlace.setAttribute("aria-label", `${textos.verFicha} ${f.candidato}`);
     th.appendChild(enlace);
     tr.appendChild(th);
-    tr.appendChild(el("td", null, f.prioridad));
-    tr.appendChild(el("td", null, f.confianza));
-    tr.appendChild(el("td", null, f.longitud));
-    tr.appendChild(el("td", null, f.condiciones));
-    const celdaEstado = el("td");
+    tr.appendChild(celda(el("td", null, f.prioridad), rotulos, 2));
+    tr.appendChild(celda(el("td", null, f.confianza), rotulos, 3));
+    tr.appendChild(celda(el("td", null, f.longitud), rotulos, 4));
+    tr.appendChild(celda(el("td", null, f.condiciones), rotulos, 5));
+    const celdaEstado = celda(el("td"), rotulos, 6);
     celdaEstado.appendChild(el("span", `pc-estado pc-estado--${clave}`, f.estadoTexto));
     tr.appendChild(celdaEstado);
     return tr;
@@ -98,7 +105,7 @@ export function crearVistaCola(documento, textos) {
     }
     cabeza.appendChild(fila);
     const cuerpo = el("tbody");
-    const filas = modelo.filas.map((f) => ({ nodo: filaDe(f), estado: f.estado }));
+    const filas = modelo.filas.map((f) => ({ nodo: filaDe(f, columnas), estado: f.estado }));
     for (const f of filas) cuerpo.appendChild(f.nodo);
     tabla.appendChild(cabeza);
     tabla.appendChild(cuerpo);
