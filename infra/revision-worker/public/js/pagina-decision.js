@@ -11,6 +11,10 @@ import { claveDeError, prepararDecision, textoDeError } from "./decision.js";
 export const RUTA_DECISIONES = "/api/decisiones";
 export const rutaMisDecisiones = (municipio) => `/api/mis-decisiones?municipio=${municipio}`;
 
+// Historia #567: la misma pareja para los indicios, con su colección propia de la API (ADR 0107 §5).
+export const RUTA_DECISIONES_INDICIOS = "/api/indicios/decisiones";
+export const rutaMisDecisionesIndicios = (municipio) => `/api/indicios/mis-decisiones?municipio=${municipio}`;
+
 async function jsonDe(respuesta) {
   try {
     return await respuesta.json();
@@ -20,7 +24,11 @@ async function jsonDe(respuesta) {
 }
 
 // `mis`: lo que devuelve `validarMisDecisiones` o `null` (no se pudo leer).
-export function crearControlDecision({ vista, pedir, municipio, candidato, huella, mis }) {
+//
+// `coleccion` (historia #567) elige la ruta de la API, los campos del cuerpo y las decisiones
+// admitidas; por defecto, la de los candidatos, sin cambios.
+export function crearControlDecision({ vista, pedir, municipio, candidato, huella, mis, coleccion = {} }) {
+  const { ruta = RUTA_DECISIONES, admitidas, campoId, campoHuella } = coleccion;
   const propia = mis?.propias.get(candidato) ?? null;
   const disputa = mis?.disputas?.get(candidato) ?? null;
   const estado = {
@@ -41,6 +49,9 @@ export function crearControlDecision({ vista, pedir, municipio, candidato, huell
       candidato,
       huella,
       desempate: disputa !== null,
+      admitidas,
+      campoId,
+      campoHuella,
     });
     if (!preparada.ok) {
       estado.mensaje = { tipo: "error", texto: TEXTOS[preparada.motivo] ?? TEXTOS.errores.general };
@@ -52,7 +63,7 @@ export function crearControlDecision({ vista, pedir, municipio, candidato, huell
     pintar();
     let respuesta = null;
     try {
-      respuesta = await pedir(RUTA_DECISIONES, {
+      respuesta = await pedir(ruta, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(preparada.peticion),

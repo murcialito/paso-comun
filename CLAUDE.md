@@ -777,6 +777,9 @@ uv run python -m parcel_intel.cli.main importar-decisiones-indicios --municipio 
 # salida de `paquete-indicios`) copian `public/paquetes-indicios/<ine>/` en el MISMO armado todo o nada, con la misma validación (`indicio_package_problems` a cada paquete y al índice, tope de
 # 2.000.000 bytes, casación índice ↔ paquetes por `tramo_id`, `municipio` y `tramo_sha256`). Basta uno de `--municipio` o `--municipio-indicios`; sin ninguno sale con 1; un municipio sin paquetes
 # de indicios pide `paquete-indicios`; unos activos de origen con `public/paquetes-indicios` salen con 1. Orden: `paquete-indicios` → `armar-backoffice`.
+# Cola y ficha de los indicios (historia #567): páginas `/indicios` y `/ficha-indicio` (`js/paquete-indicio.js`, `cola-indicios.js`, `vista-*-indicio*.js`, `pagina-*-indicio*.js`; roots `ficha-indicio.js` e `inicio-indicios.js`),
+# ciegas (solo `GET /api/indicios/mis-decisiones`) y con dos botones; los textos nuevos están en `domain/indicio_review_texts.py` (`INDICIO_REVIEW_TEXTS`, copia en `TEXTOS_INDICIOS` de `config.js`).
+# `armar-backoffice --municipio-indicios` sale con 1 sin escribir nada mientras `INDICIO_REVIEW_TEXT_VALIDATION` (marca del fundador) no lleve la huella vigente. Capturas locales: `test/capturar-indicio.mjs`.
 uv run python -m parcel_intel.cli.main armar-backoffice [--municipio 28043 ...] [--municipio-indicios 28043 ...] [--paquetes data/derived/backoffice/paquetes] [--paquetes-indicios data/derived/backoffice/paquetes_indicios] [--worker infra/revision-worker] [--salida data/derived/backoffice/despliegue]
 # Pasada del piloto en los 7 municipios (historia #512): sin comando nuevo. `docs/runbook-piloto-candidatos.md` fija el orden (capas previas → `catastro-caminos` → `discrepancias` → `candidatos-corte` →
 # `imagenes-comparacion` → `paquete-evidencia` → `armar-backoffice`), la tabla de municipios (comparada por test con `CADASTRE_MUNICIPALITIES`), la verificación por paso y la plantilla de

@@ -268,3 +268,7 @@ a:hover { color: var(--color-accent-hover); }
 @media (prefers-reduced-motion: reduce) {
   * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
 }
+
+/* Historia #567: enlace de la barra entre la cola de candidatos y la de indicios. */
+.pc-barra__enlace { margin-inline-start: var(--space-4); color: var(--color-fg); }
+.pc-cola__id { color: var(--color-muted); }
