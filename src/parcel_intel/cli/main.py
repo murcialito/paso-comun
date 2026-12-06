@@ -223,9 +223,11 @@ from parcel_intel.adapters.strip_occupation_files import (
 )
 from parcel_intel.adapters.trail_layers import (
     GeoJsonCadastralRoadWriter,
+    GeoJsonNamedPlaceLayerReader,
     GeoJsonPublicUtilityForestLayerReader,
     GeoJsonTrailLayerReader,
     GeoJsonWatercourseEasementLayerReader,
+    NamedPlaceLayerFormatError,
     PublicUtilityForestLayerFormatError,
     TrailLayerFormatError,
     WatercourseEasementLayerFormatError,
@@ -504,6 +506,7 @@ from parcel_intel.domain.published_layers import (
     AreaLayerId,
     PublishableLayerId,
     is_area_layer,
+    is_point_layer,
 )
 from parcel_intel.domain.published_legal_width import PUBLISHED_WIDTH_OUTCOMES
 from parcel_intel.domain.published_type_text import TYPE_TEXT_CLASSES
@@ -539,6 +542,7 @@ from parcel_intel.ports.errors import (
     MunicipalityOutsideScopeError,
     NamedPlaceDownloadError,
     NamedPlaceLicenseMissingError,
+    NamedPlaceTextsNotApprovedError,
     PlanningLayerInvalidError,
     PrivateDataStoreError,
     PrivateDataUnavailable,
@@ -3795,6 +3799,7 @@ def build_publish_use_case(
         ),
         forests=GeoJsonPublicUtilityForestLayerReader(derived_dir / "montes_utilidad_publica"),
         easements=GeoJsonWatercourseEasementLayerReader(derived_dir / "servidumbre_cauces"),
+        named_places=GeoJsonNamedPlaceLayerReader(derived_dir / "nomenclator_ngbe"),
     )
 
 
@@ -3803,6 +3808,7 @@ _REGENERATE_HINT = (
 )
 _FOREST_REGENERATE_HINT = "regenera la capa con montes-utilidad-publica-municipios --sin-red"
 _EASEMENT_REGENERATE_HINT = "regenera la capa con servidumbre-cauces-municipios --sin-red"
+_NAMED_PLACE_REGENERATE_HINT = "regenera la capa con nomenclator-ngbe-municipios --sin-red"
 _AREA_REGENERATE_HINTS: dict[AreaLayerId, str] = {
     "montes_utilidad_publica": _FOREST_REGENERATE_HINT,
     "servidumbre_cauces": _EASEMENT_REGENERATE_HINT,
@@ -4026,6 +4032,19 @@ def _publicar_capas(args: argparse.Namespace) -> int:
     )
     try:
         result = use_case.execute(codes, layer_ids)
+    except NamedPlaceTextsNotApprovedError as error:
+        print(
+            f"ERROR capa nomenclator_ngbe: {error}; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
+    except NamedPlaceLayerFormatError as error:
+        print(
+            f"ERROR fichero corrupto {error.path} (capa nomenclator_ngbe): "
+            f"{error.detail}; {_NAMED_PLACE_REGENERATE_HINT}; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
     except TrailLayerFormatError as error:
         print(
             f"ERROR fichero corrupto {error.path} (fuente {error.source}): {error.detail}; "
@@ -4056,6 +4075,8 @@ def _publicar_capas(args: argparse.Namespace) -> int:
             # Superficies (#224 y #251): la pista de su capa sale con «sin capa» y
             # «no redistribuible».
             hint = f"; {_AREA_REGENERATE_HINTS[failure.layer_id]}"
+        elif is_point_layer(failure.layer_id):
+            hint = f"; {_NAMED_PLACE_REGENERATE_HINT}"
         elif failure.reason.startswith("no redistribuible"):
             hint = f"; {_REGENERATE_HINT}"
         print(
@@ -6657,7 +6678,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "publicar-capas",
         help=(
             "Publica vías pecuarias, camino actual, montes de utilidad pública o la zona de "
-            "servidumbre aproximada de los cauces en site/datos (EPSG:4326, con procedencia)"
+            "servidumbre aproximada de los cauces o los puntos del NGBE (nomenclator_ngbe) en "
+            "site/datos (EPSG:4326, con procedencia)"
         ),
     )
     publicar_parser.add_argument(

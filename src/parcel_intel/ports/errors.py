@@ -282,6 +282,28 @@ class WatercourseEasementLayerUnavailableError(Exception):
         self.reason = reason
 
 
+class NamedPlaceLayerUnavailableError(Exception):
+    """No hay capa derivada del NGBE para ese municipio (historia #632). Solo significa
+    "no hay fichero"; uno que existe y no vale es un fallo real."""
+
+    def __init__(self, municipality_code: str, reason: str) -> None:
+        super().__init__(f"Sin capa del NGBE para el municipio {municipality_code}: {reason}")
+        self.municipality_code = municipality_code
+        self.reason = reason
+
+
+class NamedPlaceTextsNotApprovedError(Exception):
+    """La ficha del NGBE no tiene el visto bueno del fundador vigente (historia #632).
+    Lleva la huella calculada para copiarla tras comprobar el texto."""
+
+    def __init__(self, computed_hash: str) -> None:
+        super().__init__(
+            "el texto de la ficha del NGBE no tiene el visto bueno del fundador vigente; "
+            f"huella calculada: {computed_hash}"
+        )
+        self.computed_hash = computed_hash
+
+
 class TrailLayerFileError(Exception):
     """El fichero de una capa derivada existe pero no es válido (historia #315). `source` es
     el `SourceKind`. Vive aquí porque `publicar-candidatos` lo captura en `application/`,

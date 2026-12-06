@@ -211,6 +211,15 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa montes_utilidad_pub
 # Lector estricto (lista blanca; ids `<ine>-<k>`; sin huecos). Un municipio sin cauces (colección vacía) sale «capa vacía, no se publica». Derivado ausente, corrupto, con una clave
 # fuera de la lista o no redistribuible: sale con 1 con la pista `regenera la capa con servidumbre-cauces-municipios --sin-red` y no escribe nada. No entra en el kit de campo.
 uv run python -m parcel_intel.cli.main publicar-capas --capa servidumbre_cauces --ambito
+# Puntos del NGBE (historia #632, hija B de #619): `--capa nomenclator_ngbe` (sin --capa NO se publica) lee data/derived/nomenclator_ngbe/<ine>.geojson (#631) y publica
+# site/datos/nomenclator_ngbe/<ine>.geojson (EPSG:4326, `Point`, 6 decimales, id = id del NGBE) con solo `subtipo`, `fecha_dato` y `ficha` (= NAMED_PLACE_CARD, texto aprobado por
+# el fundador con la marca por huella NAMED_PLACE_TEXT_VALIDATION; sin marca vigente sale con 1 ANTES de leer ningún derivado y da la huella calculada). La colección lleva `capa`,
+# `municipio`, `nombre_municipio`, `atribucion` («Obra derivada de NGBE Continua CC-BY 4.0 ign.es»), `aviso`, `metodo` y `procedencia`; el .procedencia.json añade `ficha` y `filtro`
+# (método, clases, palabras, umbral_m, `umbral_validado: false`, capas). Lector estricto (lista blanca en colección y feature; método, licencia y redistribución exactos). NUNCA la
+# etiqueta del NGBE (puede ser el nombre de una persona). Derivado vacío: «capa vacía, no se publica». Ausente, corrupto, de otro municipio/método o no redistribuible: sale con 1
+# con la pista `regenera la capa con nomenclator-ngbe-municipios --sin-red` y no escribe nada. Un fichero que pasa de 3.000.000 bytes falla (los puntos no se simplifican).
+# No entra en el kit de campo ni en QField.
+uv run python -m parcel_intel.cli.main publicar-capas --capa nomenclator_ngbe --ambito
 
 # Vías pecuarias unidas por CD_VP (historia #404, ADR 0083): une los trozos municipales de cada vía por `CD_VP` exacto (nunca por nombre) y escribe
 # site/datos/vias.json con su .procedencia.json (sin geometría; fuera del índice). Id `vp-<CD_VP>` con «,» → «-» (`vp-2805203-2`). Un trozo es `astilla`
@@ -745,6 +754,9 @@ uv run python -m parcel_intel.cli.main importar-decisiones-indicios --municipio 
 # 2.000.000 bytes, casación índice ↔ paquetes por `tramo_id`, `municipio` y `tramo_sha256`). Basta uno de `--municipio` o `--municipio-indicios`; sin ninguno sale con 1; un municipio sin paquetes
 # de indicios pide `paquete-indicios`; unos activos de origen con `public/paquetes-indicios` salen con 1. Orden: `paquete-indicios` → `armar-backoffice`.
 uv run python -m parcel_intel.cli.main armar-backoffice [--municipio 28043 ...] [--municipio-indicios 28043 ...] [--paquetes data/derived/backoffice/paquetes] [--paquetes-indicios data/derived/backoffice/paquetes_indicios] [--worker infra/revision-worker] [--salida data/derived/backoffice/despliegue]
+# Pasada del piloto en los 7 municipios (historia #512): sin comando nuevo. `docs/runbook-piloto-candidatos.md` fija el orden (capas previas → `catastro-caminos` → `discrepancias` → `candidatos-corte` →
+# `imagenes-comparacion` → `paquete-evidencia` → `armar-backoffice`), la tabla de municipios (comparada por test con `CADASTRE_MUNICIPALITIES`), la verificación por paso y la plantilla de
+# resultados («Pasada local del piloto (#512)» en REGISTRY.md, solo recuentos). La pasada real con Catastro es local y del fundador (`pendiente-local`); nada de los `pendiente_local` se publica.
 
 # Paquete de evidencia por indicio publicado para el backoffice (historia #563, ADR 0107, que desarrolla para los indicios los ADR 0078, 0080 y 0097): en LOCAL y por lotes, un fichero
 # `paquete_indicio@1` por feature de `site/datos/discrepancias/<ine>.geojson` (formato `indicios_por_tramo@1`; nombre `<tramo_id>.json`, el `id` publicado: id público de tramo o, sin eje, el del

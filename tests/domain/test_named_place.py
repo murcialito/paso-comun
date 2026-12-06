@@ -5,14 +5,20 @@ import pytest
 from parcel_intel.domain.geometry import Geometry, MultiLineGeometry
 from parcel_intel.domain.named_place import (
     DISCARD_REASONS,
+    NAMED_PLACE_CARD,
+    NAMED_PLACE_TEXT_VALIDATION,
     PROXIMITY_THRESHOLD_M,
     NamedPlaceClassError,
     NamedPlacePoint,
     classify,
+    compute_named_place_text_hash,
     is_near_trails,
     leading_term,
+    named_place_text_fingerprint,
+    named_place_texts_approved,
     nearest_trail_distance,
 )
+from parcel_intel.domain.public_card import TextValidation
 from tests.named_place_support import CONSTRUCCION, HIDRONIMO, record
 
 
@@ -141,3 +147,12 @@ def test_punto_publicable_valida_invariantes() -> None:
     ):
         with pytest.raises(ValueError, match="lugar|dígitos"):
             NamedPlacePoint(**{**base, **change})  # type: ignore[arg-type]
+
+
+def test_la_marca_vigente_casa_con_la_ficha_aprobada() -> None:
+    """#632: la huella es la de `FICHA|<texto>`; cambiar una letra de la ficha la rompe."""
+    assert named_place_text_fingerprint() == f"FICHA|{NAMED_PLACE_CARD}"
+    assert NAMED_PLACE_TEXT_VALIDATION.text_hash == compute_named_place_text_hash()
+    assert named_place_texts_approved()
+    stale = TextValidation(date(2026, 12, 5), "https://example.invalid", "0" * 64)
+    assert not named_place_texts_approved(stale)

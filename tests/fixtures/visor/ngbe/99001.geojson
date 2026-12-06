@@ -1,0 +1,3 @@
+{"type":"FeatureCollection","capa":"nomenclator_ngbe","features":[
+{"type":"Feature","id":"NGBE-1","geometry":{"type":"Point","coordinates":[-3.3900,40.1000]},"properties":{"subtipo":"fuente","fecha_dato":"2026-01-01","ficha":"Lugares con nombre del Nomenclátor Geográfico Básico del IGN. Es un topónimo: no prueba que el punto exista hoy ni que se pueda acceder a él. No modifica la confianza de ningún indicio."}},
+{"type":"Feature","id":"NGBE-2","geometry":{"type":"Point","coordinates":[-3.3910,40.1010]},"properties":{"subtipo":"puente","fecha_dato":"2026-01-01","ficha":"Lugares con nombre del Nomenclátor Geográfico Básico del IGN. Es un topónimo: no prueba que el punto exista hoy ni que se pueda acceder a él. No modifica la confianza de ningún indicio."}}]}

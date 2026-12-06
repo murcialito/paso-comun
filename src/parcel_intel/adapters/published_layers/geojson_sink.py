@@ -28,15 +28,19 @@ from parcel_intel.adapters.published_layers.projection import (
     DECIMALS,
     SOURCE_CRS,
     TARGET_CRS,
+    to_lonlat,
 )
 from parcel_intel.adapters.published_layers.simplification import simplify_layer, simplify_pieces
 from parcel_intel.adapters.road_layer_files.common import write_atomic
+from parcel_intel.domain.named_place import ADMITTED_CLASSES, LEADING_TERMS, PublishableNamedPlace
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.public_utility_forest import PublicUtilityForestPiece
 from parcel_intel.domain.published_layers import (
     AreaLayerPublication,
     AreaLayerSpec,
     LayerPublication,
+    NamedPlaceLayerPublication,
+    PointLayerSpec,
     PublishedFile,
     Simplification,
     TrailLayerPublication,
@@ -129,6 +133,53 @@ def _easement_feature(
     }
 
 
+def _named_place_feature(item: PublishableNamedPlace, layer: str, card: str) -> dict[str, object]:
+    """Feature de un punto del NGBE (historia #632): lista blanca `subtipo`, `fecha_dato` y
+    `ficha`, construida campo a campo. Sin etiqueta, código de clase, fuente del NGBE ni
+    distancia: nada que pueda llevar el nombre de una persona."""
+    point = item.point
+    coordinates = to_lonlat((point.point,))
+    if len(coordinates) != 1:  # pragma: no cover - to_lonlat devuelve un punto por punto
+        raise PublishedLayerError(f"{layer} feature {point.identifier!r}: punto no válido")
+    return {
+        "type": "Feature",
+        "id": point.identifier,
+        "geometry": {"type": "Point", "coordinates": coordinates[0]},
+        "properties": {
+            "subtipo": point.subtype,
+            "fecha_dato": point.record_date.isoformat(),
+            "ficha": card,
+        },
+    }
+
+
+def named_place_layer_document(publication: NamedPlaceLayerPublication) -> dict[str, object]:
+    """Documento de la capa del NGBE de un municipio (historia #632)."""
+    layer = f"{publication.spec.layer_id}/{publication.municipality_code}"
+    return {
+        "type": "FeatureCollection",
+        "properties": _collection_properties(publication),
+        "features": [
+            _named_place_feature(item, layer, publication.spec.card)
+            for item in publication.content.items
+        ],
+    }
+
+
+NAMED_PLACE_FILTER_LAYERS = ("vias_pecuarias", "camino_actual")
+
+
+def _named_place_filter(publication: NamedPlaceLayerPublication) -> dict[str, object]:
+    return {
+        "metodo": publication.spec.method,
+        "clases": [f"{code} {name}" for code, name in ADMITTED_CLASSES.items()],
+        "palabras": {code: list(terms) for code, terms in LEADING_TERMS.items()},
+        "umbral_m": publication.threshold_m,
+        "umbral_validado": False,
+        "capas": list(NAMED_PLACE_FILTER_LAYERS),
+    }
+
+
 def _layer_provenance(publication: LayerPublication) -> Provenance:
     provenance = publication.content.layer_provenance
     if provenance is None:
@@ -149,7 +200,7 @@ def _collection_properties(publication: LayerPublication) -> dict[str, object]:
         "aviso": spec.notice,
         "procedencia": provenance_document(_layer_provenance(publication)),
     }
-    if isinstance(spec, AreaLayerSpec) and spec.method is not None:
+    if isinstance(spec, AreaLayerSpec | PointLayerSpec) and spec.method is not None:
         properties["metodo"] = spec.method
     return properties
 
@@ -244,6 +295,13 @@ def sidecar_document(
                 "restricciones_acceso": easement.attribution,
             },
         }
+    if isinstance(publication, NamedPlaceLayerPublication):
+        named = publication.spec
+        extra = {
+            "metodo": named.method,
+            "ficha": named.card,
+            "filtro": _named_place_filter(publication),
+        }
     return {
         **extra,
         **provenance_document(_layer_provenance(publication)),
@@ -323,6 +381,8 @@ class GeoJsonPublishedLayerSink:
             if simplified:
                 strips = simplify_pieces(strips, self._tolerance)
             return easement_layer_document(publication, strips)
+        if isinstance(publication, NamedPlaceLayerPublication):
+            return named_place_layer_document(publication), ()
         trails = publication.content.items
         if simplified:
             trails = simplify_layer(trails, self._tolerance)
@@ -332,6 +392,12 @@ class GeoJsonPublishedLayerSink:
         document, repaired = self._document(publication, simplified=False)
         text = dump_compact(document)
         size = len(text.encode("utf-8"))
+        if isinstance(publication, NamedPlaceLayerPublication) and size > self._threshold:
+            # Un punto no se simplifica: si no cabe, no se publica nada (historia #632).
+            raise PublishedLayerError(
+                f"{publication.spec.layer_id}/{publication.municipality_code}: "
+                f"el fichero pasa de {self._threshold} bytes"
+            )
         simplification: Simplification | None = None
         simplification_doc: dict[str, object] | None = None
         if size > self._threshold:
