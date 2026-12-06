@@ -2119,6 +2119,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el nombre de clase del diseño (`GeoJsonPlanningLayerReader`) ya existía en otro adapter (#415) que `cli/main.py` también importa, y ruff dio F811. Antes de crear una clase con el nombre del diseño, haz `git grep "class <Nombre>"`; si ya existe, pon otro nombre y anótalo en el ADR.
   - **Aplica a**: arquitecto | implementación.
 
+## [2026-12-06] Historia #527 — Historia de las vías pecuarias
+
+- **Lección**: los números de línea de una issue (`REGISTRY.md:331`) envejecen: la fila del Reglamento de 1944 estaba ya en la línea 345. Localiza por texto (`grep -n "11-02-1945"`), no por número.
+  - **Aplica a**: implementación.
+- **Lección**: una página de divulgación en `contenido` sin su marca en `curated/divulgacion/validaciones.json` hace fallar `problemas_validacion` (y los tests de #525). Cuando la marca la da el fundador después, la PR sale con ese único fallo conocido y se da la huella calculada en el informe; no se inventa la marca.
+  - **Aplica a**: implementación.
 ## [2026-12-06] Historia #402 — El visor muestra el planeamiento
 
 - **Lección**: una capa de contexto nueva en el visor toca más tests de recuento que los que nombra la historia: `test_historia_85` (capas y entradas), `_165` (muestras CSS, claves, `RELLENO`), `_166` (capas, controles y longitud mínima del rótulo), la copia de `tokens.css` en `docs/design-system/` y las listas de `ocultarSiAusente` y de `orden` en `visor.test.mjs`. Antes de dar la capa por hecha, busca con `grep -rn "nomenclator_ngbe\|nomenclatorNgbe" tests site docs/design-system` y actualiza cada recuento de uno en uno; el CSS de las muestras necesita además sus variables `--capa-*` en `tokens.css`.
