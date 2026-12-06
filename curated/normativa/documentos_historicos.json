@@ -1,0 +1,62 @@
+{
+  "formato": "documentos_historicos@1",
+  "documentos": [
+    {
+      "id": "gazeta-1850-01-26-camino-arganda-colmenar",
+      "identificador": "BOE-A-1850-365",
+      "titulo_listado": "Estado general de 1849 de las obras del camino vecinal de primer orden del puente colgado de Arganda a Colmenar de Oreja",
+      "fecha_documento": "1850-01-26",
+      "numero_boletin": "5658",
+      "paginas": "1",
+      "url": "https://www.boe.es/datos/pdfs/BOE//1850/5658/A00001-00001.pdf",
+      "pdf_sha256": "075e8599f7796b1e6d5700e3836bac8f36420fd1faca340e0f7d2aaec198aed9",
+      "consultado": "2026-12-05",
+      "licencia": "asumido: Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "lectura": {
+        "estado": "leido",
+        "leido_por": "murcialito",
+        "leido_en": "2026-12-05",
+        "cita_breve": "Estado de las obras de 1849 del camino vecinal de primer orden del puente colgado de Arganda a Colmenar de Oreja: dos y media leguas de esplanacion, menos 132 pies. Existencia histórica de obra pública; no describe trazado ni anchura.",
+        "menciona": ["28043"]
+      }
+    },
+    {
+      "id": "gazeta-1912-10-12-camino-villarejo-valdelaguna",
+      "identificador": "BOE-A-1912-7453",
+      "titulo_listado": "Real orden disponiendo se continúen por Administración las obras de reparación del camino vecinal de Villarejo de Salvanés á Valdelaguna",
+      "fecha_documento": "1912-10-12",
+      "numero_boletin": "286",
+      "paginas": "89",
+      "url": "https://www.boe.es/datos/pdfs/BOE//1912/286/A00089-00089.pdf",
+      "pdf_sha256": "98fd698850c2526a8d94ba6937db38f5825fdae8c03cee63a48e67e786cce408",
+      "consultado": "2026-12-05",
+      "licencia": "asumido: Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "lectura": {
+        "estado": "leido",
+        "leido_por": "murcialito",
+        "leido_en": "2026-12-05",
+        "cita_breve": "Real orden de 8-10-1912: obras de reparación del camino vecinal de Villarejo de Salvanés a Valdelaguna por Administración, con cargo al Estado. Existencia histórica; no da trazado ni anchura.",
+        "menciona": ["28157", "28180"]
+      }
+    },
+    {
+      "id": "boe-1958-05-12-clasificaciones-vias-pecuarias",
+      "identificador": "BOE-B-1958-7571",
+      "titulo_listado": "Vías pecuarias.- Ordenes de 25 de febrero, 10 y 26 de marzo y 7 y 28 de abril de 1958 por las que se aprueban las clasificaciones de las de los términos municipales que se indican",
+      "fecha_documento": "1958-05-12",
+      "numero_boletin": "113",
+      "paginas": "4291-4303",
+      "url": "https://www.boe.es/datos/pdfs/BOE//1958/113/B04291-04303.pdf",
+      "pdf_sha256": "f310ed479eb94eef907d33f44343b21aaed0e748988d7c02ebfd4ab66c991755",
+      "consultado": "2026-12-05",
+      "licencia": "asumido: Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "lectura": {
+        "estado": "leido",
+        "leido_por": "murcialito",
+        "leido_en": "2026-12-05",
+        "cita_breve": "Clasificaciones de vías pecuarias de términos de otras provincias. Leído: no se refiere a Valdelaguna (Madrid); su única «Valdelaguna» es una colada del término de Osorno (Palencia). Ningún término del piloto.",
+        "menciona": []
+      }
+    }
+  ]
+}
