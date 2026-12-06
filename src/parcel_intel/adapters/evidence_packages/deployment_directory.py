@@ -7,11 +7,14 @@ incluidos) se sustituye el directorio entero; si algo falla, el anterior queda i
 Reproducible: mismas entradas, mismos bytes (los ficheros se copian en orden y sin metadatos).
 """
 
+import hashlib
 import json
 import os
+import re
 import shutil
 from pathlib import Path
 
+from parcel_intel.domain.backoffice_release import FileDigest
 from parcel_intel.domain.evidence_package import INDEX_FILE_NAME, deployment_limit_problems
 from parcel_intel.ports.backoffice_deployment import MunicipalDeployment, MunicipalPackageFiles
 from parcel_intel.ports.errors import BackofficeDeploymentRejectedError
@@ -21,6 +24,8 @@ WORKER_DIRECTORIES = ("src", "public")
 PACKAGES_DIRECTORY = "paquetes"
 INDICIO_PACKAGES_DIRECTORY = "paquetes-indicios"
 STAGING_NAME = ".despliegue-preparacion"
+WRANGLER_DIRECTORY = ".wrangler"
+_MUNICIPALITY_DIR_RE = re.compile(r"[0-9]{5}")
 
 
 def _under(path: Path, root: Path) -> bool:
@@ -94,6 +99,33 @@ class FileBackofficeDeploymentDirectory:
 
     def read_indicio_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
         return self._read(self._indicio_packages / municipality_code)
+
+    def package_municipalities(self) -> tuple[str, ...]:
+        if not self._packages.is_dir():
+            return ()
+        return tuple(
+            sorted(
+                entry.name
+                for entry in self._packages.iterdir()
+                if _MUNICIPALITY_DIR_RE.fullmatch(entry.name)
+                and entry.is_dir()
+                and not entry.is_symlink()
+                and (entry / INDEX_FILE_NAME).is_file()
+            )
+        )
+
+    def assembled_file_digests(self) -> tuple[FileDigest, ...]:
+        if not self._output.is_dir():
+            return ()
+        digests: list[FileDigest] = []
+        for path in _files(self._output):
+            relative = path.relative_to(self._output)
+            if relative.parts[0] == WRANGLER_DIRECTORY:
+                continue
+            digests.append(
+                FileDigest(relative.as_posix(), hashlib.sha256(path.read_bytes()).hexdigest())
+            )
+        return tuple(sorted(digests, key=lambda item: item.path))
 
     @staticmethod
     def _read(directory: Path) -> MunicipalPackageFiles | None:

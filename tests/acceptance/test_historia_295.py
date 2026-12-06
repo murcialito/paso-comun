@@ -94,7 +94,7 @@ DESTINATIONS = _destinations()
 
 @pytest.fixture(autouse=True)
 def _sin_guarda(monkeypatch: pytest.MonkeyPatch) -> None:
-    for name in main.PRIVATE_DATA_ENV_GUARD:
+    for name in (*main.PRIVATE_DATA_ENV_GUARD, "GITHUB_REPOSITORY"):
         monkeypatch.delenv(name, raising=False)
 
 
