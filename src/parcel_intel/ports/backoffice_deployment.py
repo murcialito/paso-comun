@@ -4,6 +4,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Protocol
 
+from parcel_intel.domain.backoffice_release import FileDigest
+
 
 @dataclass(frozen=True)
 class MunicipalPackageFiles:
@@ -38,6 +40,16 @@ class BackofficeDeploymentDirectory(Protocol):
     def read_indicio_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
         """Los ficheros de paquetes de indicios del municipio (historia #563), o `None` si no
         tiene directorio."""
+        ...
+
+    def package_municipalities(self) -> tuple[str, ...]:
+        """Códigos de 5 dígitos con `indice.json` bajo el directorio de paquetes de candidatos
+        (historia #651), ordenados. Sin directorio, `()`."""
+        ...
+
+    def assembled_file_digests(self) -> tuple[FileDigest, ...]:
+        """sha256 de cada fichero del directorio armado (sin `.wrangler/`), ordenados por
+        ruta (historia #651)."""
         ...
 
     def assemble(

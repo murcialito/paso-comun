@@ -1,0 +1,161 @@
+"""Preparar el despliegue del backoffice sin desplegar (historia #651, ADR de #649).
+
+Compone, sin cambiarlos, `BuildIndicioPackagesUseCase` y `AssembleBackofficeDeploymentUseCase`,
+calcula la huella del directorio armado y la compara con la del estado anterior. Sin red, sin
+LLM y sin reloj. El resultado lleva una fase cerrada y recuentos: los motivos detallados no
+salen de aquí, porque el nombre de un paquete es un `candidate_id`."""
+
+import re
+from collections import Counter
+from dataclasses import dataclass
+from typing import Literal
+
+from parcel_intel.application.assemble_backoffice_deployment import (
+    AssembleBackofficeDeploymentUseCase,
+)
+from parcel_intel.application.build_indicio_packages import BuildIndicioPackagesUseCase
+from parcel_intel.domain.backoffice_release import (
+    PreparationSummary,
+    ReleaseStateError,
+    deployment_fingerprint,
+    parse_release_state,
+)
+from parcel_intel.ports.backoffice_deployment import (
+    BackofficeDeploymentDirectory,
+    MunicipalDeployment,
+)
+from parcel_intel.ports.backoffice_release_state import ReleaseStateReader
+from parcel_intel.ports.errors import (
+    BackofficeDeploymentMissingIndicioPackagesError,
+    BackofficeDeploymentMissingPackagesError,
+    BackofficeDeploymentRejectedError,
+)
+
+Phase = Literal["ok", "generacion", "armado", "estado"]
+
+_PROBLEM_PREFIX_RE = re.compile(r"^(indicios )?([0-9]{5})/")
+_MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
+GENERAL = "despliegue"
+"""Tipo de los problemas que no son de un municipio (origen del Worker, límites, textos)."""
+
+
+@dataclass(frozen=True)
+class ArmingFailure:
+    """Recuento de problemas de armado de un tipo (`candidatos`, `indicios` o `despliegue`) y
+    municipio (`""` si no es de uno)."""
+
+    kind: str
+    municipality_code: str
+    problems: int
+
+
+@dataclass(frozen=True)
+class PreparationResult:
+    phase: Phase
+    failed_municipality: str = ""  # solo con phase == "generacion"
+    arming_failures: tuple[ArmingFailure, ...] = ()
+    state_field: str = ""
+    state_reason: str = ""
+    summary: PreparationSummary | None = None
+    candidates: tuple[MunicipalDeployment, ...] = ()
+    indicios: tuple[MunicipalDeployment, ...] = ()
+    without_indicios: tuple[str, ...] = ()
+
+
+def _arming_failures(problems: tuple[str, ...]) -> tuple[ArmingFailure, ...]:
+    counts: Counter[tuple[str, str]] = Counter()
+    for problem in problems:
+        found = _PROBLEM_PREFIX_RE.match(problem)
+        if found is None:
+            counts[(GENERAL, "")] += 1
+        else:
+            counts[("indicios" if found.group(1) else "candidatos", found.group(2))] += 1
+    return tuple(ArmingFailure(kind, code, count) for (kind, code), count in sorted(counts.items()))
+
+
+class PrepareBackofficeReleaseUseCase:
+    def __init__(
+        self,
+        indicio_packages: BuildIndicioPackagesUseCase,
+        assembler: AssembleBackofficeDeploymentUseCase,
+        directory: BackofficeDeploymentDirectory,
+        state: ReleaseStateReader | None = None,
+    ) -> None:
+        self._indicio_packages = indicio_packages
+        self._assembler = assembler
+        self._directory = directory
+        self._state = state
+
+    def execute(
+        self,
+        candidate_codes: tuple[str, ...] | None,
+        indicio_codes: tuple[str, ...],
+    ) -> PreparationResult:
+        """`candidate_codes` es `None` para todos los municipios con paquetes de candidatos."""
+        indicios: list[str] = []
+        without: list[str] = []
+        for result in self._indicio_packages.execute(indicio_codes):
+            if result.outcome == "fallo":
+                return PreparationResult("generacion", failed_municipality=result.municipality_code)
+            (indicios if result.outcome == "escrito" else without).append(result.municipality_code)
+        candidates = (
+            self._directory.package_municipalities() if candidate_codes is None else candidate_codes
+        )
+        if not candidates and not indicios:
+            return PreparationResult(
+                "armado",
+                arming_failures=(ArmingFailure(GENERAL, "", 1),),
+                without_indicios=tuple(without),
+            )
+        try:
+            armed = self._assembler.execute(candidates, tuple(indicios))
+        except BackofficeDeploymentMissingPackagesError as error:
+            return self._missing("candidatos", error.municipality_code, without)
+        except BackofficeDeploymentMissingIndicioPackagesError as error:
+            return self._missing("indicios", error.municipality_code, without)
+        except BackofficeDeploymentRejectedError as error:
+            return PreparationResult(
+                "armado",
+                arming_failures=_arming_failures(tuple(error.problems)),
+                without_indicios=tuple(without),
+            )
+        fingerprint = deployment_fingerprint(self._directory.assembled_file_digests())
+        try:
+            previous = self._read_previous()
+        except ReleaseStateError as error:
+            return PreparationResult("estado", state_field=error.field, state_reason=error.reason)
+        summary = PreparationSummary(
+            huella_despliegue=fingerprint,
+            sin_cambios=previous == fingerprint,
+            municipios=tuple(item.municipality_code for item in armed.municipalities),
+            municipios_indicios=tuple(
+                item.municipality_code for item in armed.indicio_municipalities
+            ),
+            ficheros=armed.total_files,
+            bytes=sum(item.size_bytes for item in armed.municipalities)
+            + sum(item.size_bytes for item in armed.indicio_municipalities),
+        )
+        return PreparationResult(
+            "ok",
+            summary=summary,
+            candidates=armed.municipalities,
+            indicios=armed.indicio_municipalities,
+            without_indicios=tuple(without),
+        )
+
+    @staticmethod
+    def _missing(kind: str, code: str, without: list[str]) -> PreparationResult:
+        shown = code if _MUNICIPALITY_RE.fullmatch(code) else ""
+        return PreparationResult(
+            "armado",
+            arming_failures=(ArmingFailure(kind, shown, 1),),
+            without_indicios=tuple(without),
+        )
+
+    def _read_previous(self) -> str | None:
+        if self._state is None:
+            return None
+        document = self._state.read()
+        if document is None:
+            return None
+        return parse_release_state(document).huella_despliegue

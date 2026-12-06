@@ -736,6 +736,8 @@ uv run python -m parcel_intel.cli.main anotaciones-catastro-historico --municipi
 # están definidas (aunque vacías), se niega y sale con 1 sin llamar a gh: ningún workflow lo lanza. En local lo lanza el fundador o, si él lo pide en la sesión,
 # Claude Code; ningún agente lo lanza por iniciativa propia. El test real (tests/adapters/private_data/test_gh_store_integration.py, `integration` + `fuera_de_ci`)
 # se pasa a mano en local con PASO_COMUN_DATOS_PRIVADOS=1.
+# Excepción (historia #651, ADR de #649): con `CI` o `GITHUB_ACTIONS` definidas y `GITHUB_REPOSITORY` exactamente `murcialito/paso-comun-datos` (el workflow del propio repo privado) sigue;
+# con cualquier otro valor (ausente, otro repo, mayúsculas o espacios) se niega como arriba. `importar-decisiones` e `importar-decisiones-indicios` se niegan con `CI` aunque sea ese repo.
 uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data] [--fuente catastro_historico ...]
 
 # Importar las decisiones del backoffice (historia #418, ADR 0094, que desarrolla el §5 del ADR 0078): lee ficheros `exportacion@1` (ADR 0089 §5) que el
@@ -784,6 +786,18 @@ uv run python -m parcel_intel.cli.main importar-decisiones-indicios --municipio 
 # ciegas (solo `GET /api/indicios/mis-decisiones`) y con dos botones; los textos nuevos están en `domain/indicio_review_texts.py` (`INDICIO_REVIEW_TEXTS`, copia en `TEXTOS_INDICIOS` de `config.js`).
 # `armar-backoffice --municipio-indicios` sale con 1 sin escribir nada mientras `INDICIO_REVIEW_TEXT_VALIDATION` (marca del fundador) no lleve la huella vigente. Capturas locales: `test/capturar-indicio.mjs`.
 uv run python -m parcel_intel.cli.main armar-backoffice [--municipio 28043 ...] [--municipio-indicios 28043 ...] [--paquetes data/derived/backoffice/paquetes] [--paquetes-indicios data/derived/backoffice/paquetes_indicios] [--worker infra/revision-worker] [--salida data/derived/backoffice/despliegue]
+
+# Preparar el despliegue del backoffice sin desplegar (historia #651, ADR de #649): genera en proceso los paquetes de indicios de lo publicado (`--publicado`, como `paquete-indicios`), arma `--salida`
+# con el mismo caso de uso que `armar-backoffice` (sin cambiarlo) y calcula la huella `huella_despliegue@1` (sha256 de `<ruta>\t<sha256>\n` ordenadas, sin `.wrangler/`). Ni despliega ni llama a Wrangler,
+# Cloudflare, la red o un LLM; no lleva guarda de entorno (lo lanzan el fundador, una sesión local o el workflow del repo privado). Hace falta algún tipo de paquete: `--municipio <ine>` (repetible) o
+# `--todos-los-paquetes` (los municipios con índice bajo --paquetes), y `--municipio-indicios <ine>` o `--indicios-ambito` (los del hito); `--todos-los-paquetes` excluye `--municipio` y `--indicios-ambito` excluye
+# `--municipio-indicios`. Los municipios sin indicios publicados se dejan fuera del armado sin fallar. `--estado` (opcional) lee un `estado_backoffice@1` (solo lectura: lo escribe el workflow privado) y
+# `cambios: no` si su huella es la actual; sin fichero, `cambios: si`. `--resumen` escribe `preparacion_backoffice@1` (JSON canónico; nunca bajo `site/`). Salida: `huella: <64 hex>`, `cambios: si|no`,
+# `candidatos: <ine,…> (<n> ficheros)`, `indicios: <ine,…> (<n> ficheros)`, `sin indicios publicados: <ine,…>` y `total: <n> ficheros, <n> bytes`; nunca ids de candidato, nombres de fichero ni valores.
+# Salidas: 0 bien; 1 uso (sin tipo de paquete, exclusiones, código que no tiene 5 dígitos, --salida bajo `site/` o dentro de `infra/`, --resumen bajo `site/`), sin leer paquetes; 3 `FALLO generacion <ine>`
+# (fichero publicado ilegible o en el formato anterior), sin armar; 4 `FALLO armado: <N> problemas en candidatos|indicios de <ine>` y la salida anterior intacta (el detalle, con `armar-backoffice` en local);
+# 5 `FALLO estado: <campo>: <motivo>` sin repetir el valor. Orden: `paquete-evidencia` → `preparar-despliegue-backoffice` → despliegue.
+uv run python -m parcel_intel.cli.main preparar-despliegue-backoffice [--municipio 28043 ... | --todos-los-paquetes] [--municipio-indicios 28043 ... | --indicios-ambito] [--publicado site/datos] [--paquetes data/derived/backoffice/paquetes] [--paquetes-indicios data/derived/backoffice/paquetes_indicios] [--worker infra/revision-worker] [--salida data/derived/backoffice/despliegue] [--estado estado_backoffice.json] [--resumen resumen.json]
 # Pasada del piloto en los 7 municipios (historia #512): sin comando nuevo. `docs/runbook-piloto-candidatos.md` fija el orden (capas previas → `catastro-caminos` → `discrepancias` → `candidatos-corte` →
 # `imagenes-comparacion` → `paquete-evidencia` → `armar-backoffice`), la tabla de municipios (comparada por test con `CADASTRE_MUNICIPALITIES`), la verificación por paso y la plantilla de
 # resultados («Pasada local del piloto (#512)» en REGISTRY.md, solo recuentos). La pasada real con Catastro es local y del fundador (`pendiente-local`); nada de los `pendiente_local` se publica.

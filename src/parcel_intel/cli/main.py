@@ -15,6 +15,7 @@ import requests
 
 from parcel_intel.adapters.backoffice_export.indicio_json_file import IndicioExportFiles
 from parcel_intel.adapters.backoffice_export.json_file import BackofficeExportFiles
+from parcel_intel.adapters.backoffice_release.state_file import JsonReleaseStateFile
 from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter
 from parcel_intel.adapters.callejero_madrid import client as callejero_client
 from parcel_intel.adapters.callejero_madrid.adapter import CallejeroMadridAdapter
@@ -389,6 +390,9 @@ from parcel_intel.application.list_year_observations import (
 )
 from parcel_intel.application.load_historic_trails import HistoricUnitUseCase
 from parcel_intel.application.moderate_notices import ModerateNoticesUseCase, ModerationResult
+from parcel_intel.application.prepare_backoffice_release import (
+    PrepareBackofficeReleaseUseCase,
+)
 from parcel_intel.application.prepare_historic_frames import (
     HistoricFramePrepareError,
     PrepareHistoricFramesUseCase,
@@ -417,6 +421,7 @@ from parcel_intel.domain.archive_citation import (
     format_archive_citation,
 )
 from parcel_intel.domain.backoffice_export import MUNICIPALITY_RE
+from parcel_intel.domain.backoffice_release import render_preparation_summary
 from parcel_intel.domain.built_zone import ConstructionsInArea, MunicipalBuiltZoneReport
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
 from parcel_intel.domain.cadastral_shapefile import (
@@ -634,7 +639,9 @@ producto alineado con #86)."""
 
 PRIVATE_DATA_REPO = "murcialito/paso-comun-datos"
 """Repo privado de datos internos (ADR 0055). Solo lo usa `datos-privados sincronizar`,
-que se lanza en local (el fundador, o Claude Code si él lo pide); ningún workflow (ADR 0055 §5)."""
+que se lanza en local (el fundador, o Claude Code si él lo pide); ningún workflow del repo
+público (ADR 0055 §5). Excepción (historia #651, ADR de #649): el workflow del propio repo
+privado, con `GITHUB_REPOSITORY` igual a este valor."""
 PRIVATE_DATA_NO_ACCESS = "sin acceso al repo de datos privados; nada que hacer"
 PRIVATE_DATA_REFUSAL = (
     "la sincronización de datos privados solo la lanza el fundador desde su terminal"
@@ -4720,6 +4727,120 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
     return 0
 
 
+PREPARE_EXIT_GENERATION = 3
+PREPARE_EXIT_ARMING = 4
+PREPARE_EXIT_STATE = 5
+
+
+def build_prepare_backoffice_release(
+    published_dir: Path,
+    packages_dir: Path,
+    indicio_packages_dir: Path,
+    worker_dir: Path,
+    output_dir: Path,
+    state_path: Path | None,
+) -> PrepareBackofficeReleaseUseCase:
+    """Composition root de `preparar-despliegue-backoffice` (historia #651, ADR de #649). Solo
+    ficheros: sin red, Wrangler, Cloudflare ni LLM; nunca despliega."""
+    directory = FileBackofficeDeploymentDirectory(
+        packages_dir, worker_dir, output_dir, indicio_packages_dir
+    )
+    return PrepareBackofficeReleaseUseCase(
+        indicio_packages=build_indicio_packages_use_case(published_dir, indicio_packages_dir),
+        assembler=AssembleBackofficeDeploymentUseCase(directory),
+        directory=directory,
+        state=JsonReleaseStateFile(state_path) if state_path is not None else None,
+    )
+
+
+def _prepare_usage_problem(args: argparse.Namespace) -> str | None:
+    if args.todos_los_paquetes and args.municipio:
+        return "--todos-los-paquetes no se combina con --municipio"
+    if args.indicios_ambito and args.municipio_indicios:
+        return "--indicios-ambito no se combina con --municipio-indicios"
+    if not (
+        args.todos_los_paquetes or args.municipio or args.indicios_ambito or args.municipio_indicios
+    ):
+        return (
+            "Indica un tipo de paquete: --municipio o --todos-los-paquetes, "
+            "--municipio-indicios o --indicios-ambito."
+        )
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
+        return "--municipio: código INE de 5 dígitos esperado"
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio_indicios):
+        return "--municipio-indicios: código INE de 5 dígitos esperado"
+    if is_forbidden_output(args.salida):
+        return "ERROR --salida: el despliegue es interno; nunca bajo site/ ni dentro de infra/"
+    if args.resumen is not None and is_under_site(args.resumen):
+        return "ERROR --resumen: el resumen es interno; nunca bajo site/"
+    return None
+
+
+def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
+    """Historia #651 (ADR de #649): genera los paquetes de indicios publicados, arma `--salida`
+    como `armar-backoffice` y calcula la huella del despliegue. No despliega ni toca
+    credenciales. Salidas: 0 bien, 1 uso, 3 generación, 4 armado, 5 estado. En pantalla solo
+    recuentos: ni ids de candidato, ni nombres de fichero, ni valores."""
+    problem = _prepare_usage_problem(args)
+    if problem is not None:
+        print(problem, file=sys.stderr)
+        return 1
+    indicio_codes = (
+        tuple(AMBITO_HITO_INE)
+        if args.indicios_ambito
+        else tuple(dict.fromkeys(args.municipio_indicios))
+    )
+    candidate_codes = None if args.todos_los_paquetes else tuple(dict.fromkeys(args.municipio))
+    use_case = build_prepare_backoffice_release(
+        args.publicado,
+        args.paquetes,
+        args.paquetes_indicios,
+        args.worker,
+        args.salida,
+        args.estado,
+    )
+    result = use_case.execute(candidate_codes, indicio_codes)
+    if result.phase == "generacion":
+        print(f"FALLO generacion {result.failed_municipality}", file=sys.stderr)
+        return PREPARE_EXIT_GENERATION
+    if result.phase == "armado":
+        for failure in result.arming_failures:
+            if failure.kind == "despliegue":
+                print(
+                    f"FALLO armado: {failure.problems} problemas en el despliegue", file=sys.stderr
+                )
+            else:
+                print(
+                    f"FALLO armado: {failure.problems} problemas en {failure.kind} "
+                    f"de {failure.municipality_code or '(sin municipio)'}",
+                    file=sys.stderr,
+                )
+        print("El despliegue anterior queda intacto.", file=sys.stderr)
+        return PREPARE_EXIT_ARMING
+    if result.phase == "estado":
+        print(f"FALLO estado: {result.state_field}: {result.state_reason}", file=sys.stderr)
+        return PREPARE_EXIT_STATE
+    summary = result.summary
+    assert summary is not None
+    if args.resumen is not None:
+        try:
+            args.resumen.parent.mkdir(parents=True, exist_ok=True)
+            args.resumen.write_bytes(render_preparation_summary(summary))
+        except OSError:
+            print("ERROR --resumen: no se pudo escribir", file=sys.stderr)
+            return 1
+    print(f"huella: {summary.huella_despliegue}")
+    print(f"cambios: {'no' if summary.sin_cambios else 'si'}")
+    candidates = ",".join(summary.municipios) or "ninguno"
+    indicios = ",".join(summary.municipios_indicios) or "ninguno"
+    print(f"candidatos: {candidates} ({sum(i.files for i in result.candidates)} ficheros)")
+    print(f"indicios: {indicios} ({sum(i.files for i in result.indicios)} ficheros)")
+    if result.without_indicios:
+        print(f"sin indicios publicados: {','.join(result.without_indicios)}")
+    print(f"total: {summary.ficheros} ficheros, {summary.bytes} bytes")
+    return 0
+
+
 DOSSIER_REMINDER = (
     "Recordatorio: el dossier no es un dictamen y solo debe entregarse tras una revisión "
     "humana real."
@@ -5407,6 +5528,15 @@ def _private_data_guard_active() -> bool:
     return any(name in os.environ for name in PRIVATE_DATA_ENV_GUARD)
 
 
+def _private_sync_guard_active() -> bool:
+    """Guarda solo de `datos-privados sincronizar` (historia #651, ADR de #649 §2): como
+    `_private_data_guard_active`, salvo que `GITHUB_REPOSITORY` sea exactamente el repo privado
+    (el workflow del propio privado). Los comandos de importación no la usan."""
+    if not _private_data_guard_active():
+        return False
+    return os.environ.get("GITHUB_REPOSITORY") != PRIVATE_DATA_REPO
+
+
 def _source_argument(value: str) -> str:
     if not SOURCE_RE.fullmatch(value):
         raise argparse.ArgumentTypeError("fuente no válida (^[a-z0-9_]{1,64}$)")
@@ -5424,7 +5554,7 @@ def _print_sync_summary(summary: SyncSummary) -> None:
 
 
 def _datos_privados_sincronizar(args: argparse.Namespace) -> int:
-    if _private_data_guard_active():
+    if _private_sync_guard_active():
         print(PRIVATE_DATA_REFUSAL, file=sys.stderr)
         return 1
     use_case = build_private_data_sync(args.datos)
@@ -7889,6 +8019,65 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de despliegue (nunca bajo site/ ni dentro de infra/)",
     )
     armar_parser.set_defaults(func=_armar_backoffice)
+
+    preparar_parser = subparsers.add_parser(
+        "preparar-despliegue-backoffice",
+        help="Preparar el despliegue del backoffice sin desplegar: paquetes de indicios, armado "
+        "y huella (historia #651, ADR de #649). Interno; sin red, Wrangler ni Cloudflare",
+    )
+    preparar_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de los paquetes de candidatos (repetible)",
+    )
+    preparar_parser.add_argument(
+        "--todos-los-paquetes",
+        action="store_true",
+        help="Todos los municipios con índice bajo --paquetes (excluye --municipio)",
+    )
+    preparar_parser.add_argument(
+        "--municipio-indicios",
+        action="append",
+        default=[],
+        help="Código INE de los paquetes de indicios a generar (repetible)",
+    )
+    preparar_parser.add_argument(
+        "--indicios-ambito",
+        action="store_true",
+        help="Los municipios del ámbito del hito (excluye --municipio-indicios)",
+    )
+    preparar_parser.add_argument(
+        "--publicado", type=Path, default=Path("site/datos"), help="Directorio publicado (lectura)"
+    )
+    preparar_parser.add_argument(
+        "--paquetes", type=Path, default=Path("data/derived/backoffice/paquetes")
+    )
+    preparar_parser.add_argument(
+        "--paquetes-indicios",
+        type=Path,
+        default=Path("data/derived/backoffice/paquetes_indicios"),
+    )
+    preparar_parser.add_argument("--worker", type=Path, default=Path("infra/revision-worker"))
+    preparar_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/backoffice/despliegue"),
+        help="Directorio de despliegue (nunca bajo site/ ni dentro de infra/)",
+    )
+    preparar_parser.add_argument(
+        "--estado",
+        type=Path,
+        default=None,
+        help="estado_backoffice@1 del último despliegue; si falta el fichero, hay cambios",
+    )
+    preparar_parser.add_argument(
+        "--resumen",
+        type=Path,
+        default=None,
+        help="Escribe preparacion_backoffice@1 (nunca bajo site/)",
+    )
+    preparar_parser.set_defaults(func=_preparar_despliegue_backoffice)
 
     privados_parser = subparsers.add_parser(
         "datos-privados",

@@ -2181,6 +2181,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: `ruff format src tests` sobre todo el árbol reescribe ficheros ajenos a la historia (pasó con `test_historia_643.py`); formatea solo las rutas que tocas.
   - **Aplica a**: implementación.
 
+## [2026-12-06] Historia #651 — Preparar el despliegue del backoffice sin desplegar
+
+- **Lección**: para que un comando que compone casos de uso ya hechos no filtre `candidate_id` por stdout, el caso de uso no devuelve los motivos del rechazo: los reduce a recuentos por (tipo, municipio) leyendo solo el prefijo `<ine>/` o `indicios <ine>/` de cada problema, y lo que no lo lleva (origen del Worker, límites, marca de textos) cuenta como «despliegue». Los tests buscan el id y un centinela en stdout y stderr, y también `.json`, para cazar nombres de fichero.
+  - **Aplica a**: implementación (comandos que sirven de entrada a un workflow con logs).
+- **Lección**: una guarda de entorno que cede ante un valor (`GITHUB_REPOSITORY` exactamente el repo privado) se prueba con las variantes que casi casan (ausente, otro repo, mayúsculas, espacio inicial) y con los comandos hermanos que deben seguir cerrados; los tests de la guarda original borran también `GITHUB_REPOSITORY` en el fixture autouse, porque en CI vale `murcialito/paso-comun`.
+  - **Aplica a**: implementación (guardas de `CI`/`GITHUB_ACTIONS`) | revisión.
+- **Lección**: la marca vigente de los textos de indicios (`INDICIO_REVIEW_TEXT_VALIDATION`) ya está puesta en el repo; los tests que arman indicios la simulan con `approved_mark()` por si cambian los textos, pero un test no puede contar con que falle sin ella.
+  - **Aplica a**: implementación (tests de armado de indicios).
 ## [2026-12-06] Historia #648 — Las colas del backoffice se leen como tarjetas en móvil
 
 - **Lección**: una tabla ancha en móvil se convierte en tarjetas solo con CSS (`display: block` en `table/tbody/tr/th/td`, `td::before { content: attr(data-etiqueta) }`) si cada celda lleva el rótulo de su columna en `data-etiqueta`, copiado de la misma lista que pinta la cabecera (una sola fuente de textos). Todo va dentro del `@media` móvil, así que el DOM y el aspecto de escritorio no cambian: se comprobó recapturando con el CSS anterior y comparando los PNG de escritorio byte a byte.
