@@ -559,7 +559,7 @@ def test_ca9_runbook_y_claude_md_documentan_el_comando_y_ningun_workflow_lo_ejec
     assert "importar-decisiones-indicios" in runbook
     assert "/api/indicios/exportar" in runbook
     assert "exportacion_indicios@1" in runbook
-    claude = (ROOT / "CLAUDE.md").read_text("utf-8")
+    claude = (ROOT / "docs" / "comandos.md").read_text("utf-8")
     assert "importar-decisiones-indicios" in claude
     for workflow in sorted((ROOT / ".github").rglob("*.yml")):
         assert "importar-decisiones-indicios" not in workflow.read_text("utf-8"), workflow.name

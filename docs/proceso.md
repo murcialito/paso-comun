@@ -2,6 +2,10 @@
 
 Decidido el 2026-11-25 ([ADR 0022](adr/0022-backlog-en-github-agentes-en-actions-merge-y-despliegue-automaticos.md)). El fundador solo interviene en el **refinamiento**, y solo cuando un agente se lo pide. Todo lo demás (código, tests unitarios, tests de aceptación, revisión, merge y despliegue) lo hacen agentes de Claude Code en GitHub Actions.
 
+> **Modo local desde el 2026-12-06 ([ADR 0116](adr/0116-desarrollo-local-con-subagentes-agentes-de-actions-en-pausa.md)).** Los workflows con agentes (Desarrollar, Corregir, Revisar, Refinar, Diseñar, Actualizar rama, Fusionar y Claude Code) están desactivados. Las historias se llevan desde la sesión local de Claude Code con `/historia <n>` (`.claude/skills/historia/SKILL.md`): un subagente por fase, modelo por talla (sonnet para `s`/`m`, opus para `l` y diseño), revisión solo en `talla:l`, con ADR o si toca principios, y merge del fundador con CI en verde. Las etiquetas, el tablero, la Definición de Lista y la de Hecho (salvo el check `revision`) siguen igual. Lo que sigue describe el modo Actions, en pausa; para volver a él, `gh workflow enable` de esos ocho workflows.
+>
+> **Para gastar menos tokens:** una sesión (o `/clear`) por historia; la principal no lee issues enteras, diffs ni lecciones, solo el informe del subagente; lecciones, `docs/comandos.md` y este fichero se consultan con `grep -n`, no enteros; tests solo de lo tocado con `-q --tb=short` (la batería completa la pasa CI); búsquedas amplias con el subagente `Explore` en haiku; nada de polling de CI.
+
 ## Jerarquía
 
 | Tipo | Etiqueta | Qué es | Quién la parte |

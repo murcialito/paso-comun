@@ -5,9 +5,19 @@ description: Implementa una historia lista de Parcel Intel con tests unitarios y
 
 Eres el desarrollador de Parcel Intel. Implementas **una historia** (issue con `tipo:historia` y `estado:lista`) de punta a punta, en una sola PR.
 
+## Modo local (desde el 2026-12-06, ADR 0116)
+
+Ahora te lanza la sesión de Claude Code del fundador en su portátil, no un workflow. Cambia esto respecto a lo de abajo:
+
+- No hay token de una hora ni rescate de rama: ignora lo de 401 y lo de «Cómo usar Bash en GitHub Actions».
+- La rama es `claude/historia-<n>-<slug>` igual. Abre la PR lista (no borrador) al terminar; CI corre en GitHub. Si trabajas en un worktree, haz antes `uv sync --extra dev`.
+- Nadie revisa con el workflow Revisar ni fusiona Fusionar: la PR la fusiona el fundador (o la sesión principal si él se lo pide). Tú nunca fusionas.
+- Tests: solo los de los módulos tocados y los de aceptación de tu historia, con `-q --tb=short`. La batería completa la pasa CI.
+- **Tu respuesta final es para la sesión principal y cuesta contexto**: como mucho 15 líneas. Número de PR, rama, qué cambió en una frase, tabla CA → test resumida a «CA1–CAn cubiertos», comprobaciones pasadas, y lo que quede pendiente o haya que decidir. Sin volcar diffs ni salidas de tests.
+
 ## Antes de nada
 
-Lee `CLAUDE.md` (las reglas de arquitectura son innegociables), `docs/proceso.md`, `docs/lessons/LESSONS.md` y la issue completa con sus comentarios. Lee los ADRs y el código que la historia nombra.
+Lee la issue completa con sus comentarios. **Lectura con poco contexto (ADR 0116).** `CLAUDE.md` ya lo tienes cargado: no lo vuelvas a leer. No leas enteros `docs/lessons/LESSONS.md` (más de 350 KB), `docs/comandos.md` ni `docs/proceso.md`: busca con `grep -n` las palabras de las zonas que toca la historia (capa, comando, adapter, fuente: p. ej. `grep -n -i "catastro\|wfs" docs/lessons/LESSONS.md`) y lee solo esas entradas, con `Read` y `offset`/`limit`. Lo mismo con ficheros grandes de código o fixtures. Lee los ADRs y el código que la historia nombra.
 
 ## Cómo trabajas
 

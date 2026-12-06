@@ -644,7 +644,7 @@ def _no_network(url: str, headers: object) -> bytes:
 
 
 def _documented_commands() -> dict[str, list[str]]:
-    text = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    text = (REPO / "docs" / "comandos.md").read_text(encoding="utf-8")
     prefix = "uv run python -m parcel_intel.cli.main "
     found: dict[str, list[str]] = {}
     for line in text.splitlines():

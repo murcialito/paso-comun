@@ -442,6 +442,6 @@ def test_ca8_el_comando_figura_en_claude_md() -> None:
     """CA8. Dado el cambio, entonces el comando figura en `CLAUDE.md`, y `ruff`, `mypy`,
     `lint-imports` y `pytest` siguen en verde, con un test de aceptación por criterio en
     `tests/acceptance/test_historia_122.py`."""
-    texto = (Path(__file__).parents[2] / "CLAUDE.md").read_text(encoding="utf-8")
+    texto = (Path(__file__).parents[2] / "docs" / "comandos.md").read_text(encoding="utf-8")
     assert "imagenes-comparacion --municipio" in texto
     assert "--tramos" in texto

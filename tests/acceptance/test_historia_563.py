@@ -446,7 +446,7 @@ def test_ca8_adr_y_documentacion() -> None:
         "ENTORNO_GRADOS",
     ):
         assert needle in text, needle
-    claude = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    claude = (REPO / "docs" / "comandos.md").read_text(encoding="utf-8")
     for needle in ("paquete-indicios", "--municipio-indicios", "--paquetes-indicios"):
         assert needle in claude, needle
     runbook = (REPO / "docs" / "runbook-backoffice.md").read_text(encoding="utf-8")

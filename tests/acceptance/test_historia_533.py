@@ -25,7 +25,7 @@ ADR = (
 )
 RUNBOOK_AVISOS = RAIZ / "docs" / "runbook-avisos.md"
 RUNBOOK_BACKOFFICE = RAIZ / "docs" / "runbook-backoffice.md"
-CLAUDE_MD = RAIZ / "CLAUDE.md"
+CLAUDE_MD = RAIZ / "docs" / "comandos.md"  # la referencia de comandos salió de CLAUDE.md (ADR 0116)
 
 TITULO_AVISOS = "El receptor no responde durante un partido (posible bloqueo de IPs)"
 TITULO_BACKOFFICE = "El backoffice no carga durante un partido (posible bloqueo de IPs)"
