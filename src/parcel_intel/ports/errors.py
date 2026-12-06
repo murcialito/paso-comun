@@ -25,6 +25,24 @@ class WatercourseDownloadError(Exception):
         self.detail = detail
 
 
+class NamedPlaceDownloadError(Exception):
+    """La descarga paginada del NGBE de un bbox no se pudo completar (página ausente de la
+    caché con --sin-red, respuesta ilegible, enlace `next` ajeno a la colección, id repetido
+    con otro contenido o más páginas del máximo) -- historia #631. Nunca se devuelve una lista
+    parcial y el detalle nunca lleva el contenido de una etiqueta."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(f"Descarga del NGBE incompleta: {detail}")
+        self.detail = detail
+
+
+class NamedPlaceLicenseMissingError(Exception):
+    """El NGBE llega sin licencia en su procedencia: no se deriva nada (historia #631)."""
+
+    def __init__(self) -> None:
+        super().__init__("El NGBE no trae licencia en su procedencia; no se deriva la capa")
+
+
 class MunicipalBoundaryNotFoundError(Exception):
     """Alguno de los códigos INE pedidos no está en la respuesta del servicio
     de unidades administrativas -- historia #35. Nunca se devuelve una lista
@@ -262,6 +280,28 @@ class WatercourseEasementLayerUnavailableError(Exception):
         )
         self.municipality_code = municipality_code
         self.reason = reason
+
+
+class NamedPlaceLayerUnavailableError(Exception):
+    """No hay capa derivada del NGBE para ese municipio (historia #632). Solo significa
+    "no hay fichero"; uno que existe y no vale es un fallo real."""
+
+    def __init__(self, municipality_code: str, reason: str) -> None:
+        super().__init__(f"Sin capa del NGBE para el municipio {municipality_code}: {reason}")
+        self.municipality_code = municipality_code
+        self.reason = reason
+
+
+class NamedPlaceTextsNotApprovedError(Exception):
+    """La ficha del NGBE no tiene el visto bueno del fundador vigente (historia #632).
+    Lleva la huella calculada para copiarla tras comprobar el texto."""
+
+    def __init__(self, computed_hash: str) -> None:
+        super().__init__(
+            "el texto de la ficha del NGBE no tiene el visto bueno del fundador vigente; "
+            f"huella calculada: {computed_hash}"
+        )
+        self.computed_hash = computed_hash
 
 
 class TrailLayerFileError(Exception):

@@ -1,0 +1,37 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "9000001",
+   "properties": {
+    "tipo": "Hidrónimo puntual",
+    "etiqueta": "Fuente del Tío Prueba",
+    "tiponombre": "identificador_geografico",
+    "fecha": "2023-07-05",
+    "codigo_ngbe": "5.5",
+    "fuente": "MITMA.IGN.BTN25"
+   },
+   "geometry": {"type": "Point", "coordinates": [-3.355, 40.104]}
+  },
+  {
+   "type": "Feature",
+   "id": "9000002",
+   "properties": {
+    "tipo": "Hidrónimo puntual",
+    "etiqueta": "Pozo Seco",
+    "tiponombre": "identificador_geografico",
+    "fecha": "2023-07-06",
+    "codigo_ngbe": "5.5",
+    "fuente": "MITMA.IGN.BTN25"
+   },
+   "geometry": {"type": "Point", "coordinates": [-3.3545, 40.1035]}
+  }
+ ],
+ "numberReturned": 2,
+ "numberMatched": 99,
+ "timeStamp": "2026-12-05T10:00:01Z",
+ "links": [
+  {"rel": "next", "type": "application/geo+json", "href": "https://api-features.ign.es/collections/namedplace/items?bbox=-3.4%2C40.0%2C-3.3%2C40.2&limit=1000&offset=4"}
+ ]
+}

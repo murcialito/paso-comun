@@ -1,0 +1,10 @@
+{
+ "type": "FeatureCollection",
+ "features": [],
+ "numberReturned": 0,
+ "numberMatched": 99,
+ "timeStamp": "2026-12-05T10:00:02Z",
+ "links": [
+  {"rel": "next", "type": "application/geo+json", "href": "https://api-features.ign.es/collections/namedplace/items?bbox=-3.4%2C40.0%2C-3.3%2C40.2&limit=1000&offset=6"}
+ ]
+}

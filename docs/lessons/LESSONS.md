@@ -1957,6 +1957,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: una regla que rechaza la unidad por el contenido de `trazados.geojson` (rótulos de Aguirre) tiene que comprobarse **antes** de pedir la imagen de trabajo: `historico ajuste` no lee los trazados y `evidencia` pedía la imagen primero, así que la regla no se veía (salía «imagen no disponible»). Se lee el fichero de trazados al principio solo en los tipos afectados, para no cambiar el comportamiento de los demás.
   - **Aplica a**: implementación (orden de las comprobaciones en los casos de uso de `historico`).
 
+## [2026-12-05] Historia #512 — Runbook del piloto
+
+- **Lección**: cuando un runbook lleva una tabla que duplica una constante del código (códigos de Catastro, municipios), añade un test que la compare celda a celda con la constante y que pase cada orden documentada por el analizador de argumentos del CLI (`_build_parser().parse_args`); así el runbook no se desfasa en silencio.
+  - **Causa**: los runbooks anteriores se verificaban solo a mano y se desincronizaban de las tablas del dominio.
+  - **Aplica a**: implementación (runbooks) | review.
 ## [2026-12-05] Historia #533 — Bloqueos de IPs de Cloudflare durante los partidos
 
 - **Lección**: un fallo de red externo e intermitente no se arregla moviendo la infraestructura dentro del mismo proveedor (otro dominio sigue en direcciones compartidas que no se eligen): se diseña para que el usuario no pierda trabajo y sepa qué pasa, y se documenta en el runbook cómo comprobarlo y qué hacer.
@@ -2005,6 +2010,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: `ruff format` solo sobre los ficheros propios (repetida de #565: `ruff format src tests` reformateó 17 ajenos y hubo que revertirlos con `git checkout`).
   - **Aplica a**: implementación.
+## [2026-12-05] Historia #631 — Capa derivada del NGBE (fuentes, pozos y puentes)
+
+- **Lección**: cuando una etiqueta de la fuente puede ser un nombre de persona, el tipo que se guarda (`NamedPlacePoint`) no tiene el campo y el registro en memoria (`NamedPlaceRecord`) oculta `label` en su `__repr__`; los mensajes de error llevan solo el id y el nombre del campo. Un test con una etiqueta inventada («Tío Prueba») comprueba derivado, stdout y stderr, también en un fallo. Cuidado con que el valor que se inyecta para provocar el fallo no coincida con una palabra del propio mensaje (`mal` está en «mal formado»).
+  - **Aplica a**: implementación | revisor.
+- **Lección**: `ruff format` solo sobre los ficheros propios, y nunca sobre `tests` o `src` enteros (repetida de #565 y #566: aquí reformateó 14 ajenos y hubo que revertirlos con `git checkout`).
+  - **Aplica a**: implementación.
+- **Lección**: el siguiente número de ADR libre se mira en `main` y en los ficheros de las PR abiertas (`gh pr list --state open --json number,files`): con #636 y #639 abiertas, el 0112 del diseño ya estaba ocupado y el libre era el 0115.
+  - **Aplica a**: implementación | arquitecto.
 
 ## [2026-12-05] Historia #618 — El inventario de la Comunidad como fuente de actos del estado jurídico
 
@@ -2024,3 +2037,21 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: los puntos «interiores» de un generador de fixtures se comprueban con los límites reales, no a ojo: desplazar 1.500 m al norte desde el punto representativo de Colmenar ya caía fuera del término (el polígono no es un rectángulo). El generador lleva un test que lo comprueba.
   - **Aplica a**: implementación (fixtures sintéticas con coordenadas reales).
+
+## [2026-12-05] Historia #632 — Publicar la capa del NGBE en site/datos
+
+- **Lección**: una capa de puntos no encaja en `PublishableLayer` si el tipo guardado no lleva procedencia por elemento (`NamedPlacePoint` no la tiene a propósito): se envuelve en un `PublishableNamedPlace(point, provenance)` al llegar al caso de uso, sin tocar el tipo de #631. Los puntos no se simplifican: si el fichero pasa del tope, falla.
+  - **Aplica a**: implementación.
+- **Lección**: para probar «sale con 1 antes de leer ningún derivado» se parchea la marca con `monkeypatch.setattr(modulo, "MARCA", …)` (la comprobación lee el global en cada llamada) y se deja el directorio derivado sin crear: si se leyera, el mensaje sería «sin capa».
+  - **Aplica a**: implementación.
+- **Lección**: `ruff format` solo con las rutas de los ficheros propios (repetida de #565, #566 y #631: `ruff format src tests` reformateó 19 ajenos).
+  - **Aplica a**: implementación.
+
+## [2026-12-05] Historia #633 — Capa «Fuentes y puentes (NGBE)» en el visor
+
+- **Lección**: una capa nueva del visor toca más que la línea `Toca:` (`config.js`, `estilos-capas.js`): `index.html` (el interruptor es estático), `estilo.css` (las muestras exigen `stroke: var(--capa-…)` sin hexadecimales, #165 CA11), `css/tokens.css` y sus copias byte a byte en `docs/design-system/site/css/` e `infra/revision-worker/public/css/` (#114, #394), y `estilos-capas.js` en `infra/revision-worker/public/js/`. Además, los tests que cuentan capas, controles o muestras (#85 CA4/CA15, #165 CA11, #166 CA1) se actualizan con el número nuevo. Antes de dar por cerrada la lista de ficheros, `git grep -n servidumbre` da el mapa de lo que toca una capa hermana.
+  - **Aplica a**: refinador | implementación.
+- **Lección**: la muestra de la leyenda debe seguir siendo un `<svg>` con `<line class="h">` y `<line class="l">` (#166); un punto se dibuja como una línea de longitud casi nula con `stroke-linecap: round`, no con `<circle>`.
+  - **Aplica a**: implementación.
+- **Lección**: en un doble de Leaflet, `pointToLayer` no se ejecuta solo: el test lo invoca a mano con un `L.circleMarker` falso que restaura en `finally`. `mapaReal()` ya encuadra al crearse, así que «no se llama a `fitBounds`» se comprueba comparando el recuento antes y después.
+  - **Aplica a**: implementación.

@@ -120,6 +120,8 @@ from parcel_intel.adapters.network_priority_files import (
     JsonNetworkPriorityReader,
     JsonNetworkPriorityWriter,
 )
+from parcel_intel.adapters.nomenclator_ign import client as ngbe_client
+from parcel_intel.adapters.nomenclator_ign.adapter import NgbeNamedPlaceAdapter
 from parcel_intel.adapters.notice_files import (
     CuratedModeratorRoster,
     LocalModerationWorkspace,
@@ -166,6 +168,13 @@ from parcel_intel.adapters.road_layer_files import (
     GeoJsonRoadLayerWriter,
     LivestockTrailLayerFileError,
     PublicUtilityForestLayerFileError,
+)
+from parcel_intel.adapters.road_layer_files.named_place_writer import (
+    GeoJsonNamedPlaceLayerWriter,
+    NamedPlaceFileError,
+)
+from parcel_intel.adapters.road_layer_files.named_place_writer import (
+    layer_to_geojson_text as named_place_layer_to_geojson_text,
 )
 from parcel_intel.adapters.road_layer_files.planning_reader import GeoJsonPlanningLayerReader
 from parcel_intel.adapters.road_layer_files.planning_writer import (
@@ -214,9 +223,11 @@ from parcel_intel.adapters.strip_occupation_files import (
 )
 from parcel_intel.adapters.trail_layers import (
     GeoJsonCadastralRoadWriter,
+    GeoJsonNamedPlaceLayerReader,
     GeoJsonPublicUtilityForestLayerReader,
     GeoJsonTrailLayerReader,
     GeoJsonWatercourseEasementLayerReader,
+    NamedPlaceLayerFormatError,
     PublicUtilityForestLayerFormatError,
     TrailLayerFormatError,
     WatercourseEasementLayerFormatError,
@@ -275,6 +286,9 @@ from parcel_intel.application.build_municipal_comparisons import (
 )
 from parcel_intel.application.build_municipal_livestock_trail_layers import (
     BuildMunicipalLivestockTrailLayersUseCase,
+)
+from parcel_intel.application.build_municipal_named_place_layers import (
+    BuildMunicipalNamedPlaceLayersUseCase,
 )
 from parcel_intel.application.build_municipal_planning_layers import (
     BuildMunicipalPlanningLayersUseCase,
@@ -458,6 +472,12 @@ from parcel_intel.domain.municipal_planning import MunicipalPlanningLayer
 from parcel_intel.domain.municipal_public_utility_forests import MunicipalPublicUtilityForestLayer
 from parcel_intel.domain.municipal_road_layer import MunicipalRoadLayerBatch
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES, MunicipalBoundary
+from parcel_intel.domain.named_place import (
+    DISCARD_REASONS,
+    NAMED_PLACE_NOTICE,
+    MunicipalNamedPlaceLayer,
+    NamedPlaceClassError,
+)
 from parcel_intel.domain.network_priority import describe_priority
 from parcel_intel.domain.notice import RejectionReason
 from parcel_intel.domain.notice_moderation import new_notice_public_id, new_photo_name
@@ -486,6 +506,7 @@ from parcel_intel.domain.published_layers import (
     AreaLayerId,
     PublishableLayerId,
     is_area_layer,
+    is_point_layer,
 )
 from parcel_intel.domain.published_legal_width import PUBLISHED_WIDTH_OUTCOMES
 from parcel_intel.domain.published_type_text import TYPE_TEXT_CLASSES
@@ -519,6 +540,9 @@ from parcel_intel.ports.errors import (
     MunicipalBoundaryNotFoundError,
     MunicipalBoundaryUnusableError,
     MunicipalityOutsideScopeError,
+    NamedPlaceDownloadError,
+    NamedPlaceLicenseMissingError,
+    NamedPlaceTextsNotApprovedError,
     PlanningLayerInvalidError,
     PrivateDataStoreError,
     PrivateDataUnavailable,
@@ -530,6 +554,8 @@ from parcel_intel.ports.errors import (
     StreetDirectoryFeedError,
     StreetDirectoryFormatError,
     StreetDirectorySourceUnavailableError,
+    TrailLayerFileError,
+    TrailLayerUnavailableError,
     TruncatedAreaQueryError,
     WatercourseDownloadError,
     WatercourseLicenseMissingError,
@@ -1331,6 +1357,108 @@ def _servidumbre_cauces_municipios(args: argparse.Namespace) -> int:
     failed = False
     for layer in layers:
         print(_format_easement_layer(layer))
+        try:
+            path = writer.write(layer)
+        except OSError as error:
+            print(
+                f"FALLO {layer.municipality.ine_code} {layer.municipality.name}: {error}",
+                file=sys.stderr,
+            )
+            failed = True
+            continue
+        print(f"  fichero: {path}")
+    return 1 if failed else 0
+
+
+def _format_named_place_layer(layer: MunicipalNamedPlaceLayer) -> str:
+    """Resumen de una capa del NGBE. Nunca imprime una etiqueta ni un id de lugar."""
+    municipality = layer.municipality
+    matched = "sin dato" if layer.number_matched is None else str(layer.number_matched)
+    lines = [
+        f"{municipality.ine_code} {municipality.name}",
+        f"  aviso: {NAMED_PLACE_NOTICE}",
+        f"  método: {layer.method} (umbral {layer.threshold_m:g} m, valor inicial no validado)",
+        f"  límite: {_format_provenance(municipality.provenance)}",
+        f"  NGBE: {_format_provenance(layer.provenance)}",
+        f"  devueltas {layer.returned} (numberMatched {matched})",
+        "  descartes: "
+        + " ".join(f"{reason}={layer.discards[reason]}" for reason in DISCARD_REASONS),
+    ]
+    if not layer.points:
+        lines.append("  sin puntos")
+        return "\n".join(lines)
+    counts = Counter(point.subtype for point in layer.points)
+    lines.append(
+        f"  puntos: {len(layer.points)} ("
+        + ", ".join(f"{subtype}={counts[subtype]}" for subtype in sorted(counts))
+        + ")"
+    )
+    return "\n".join(lines)
+
+
+def build_municipal_named_place_layers(
+    cache_dir: Path,
+    offline: bool,
+    derived_dir: Path,
+    ine_codes: Sequence[str] = AMBITO_HITO_INE,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    ngbe_http_get: HttpGet = ngbe_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> tuple[MunicipalNamedPlaceLayer, ...]:
+    """Composition root de la capa del NGBE cerca de los trazados (historia #631).
+
+    Misma caché cruda inmutable que las demás capas; las capas de trazados salen de
+    `derived_dir`. Con `offline=True` nada llama a la red."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    ngbe_fetcher = CachedRawFetcher(ngbe_http_get, cache_dir, today, sleep=sleep, offline=offline)
+    use_case = BuildMunicipalNamedPlaceLayersUseCase(
+        boundaries=IgnAdministrativeUnitsAdapter(
+            AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
+        ),
+        named_places=NgbeNamedPlaceAdapter(fetcher=ngbe_fetcher, today=today),
+        trails=GeoJsonTrailLayerReader(
+            {
+                "via_pecuaria_oficial": derived_dir / "vias_pecuarias",
+                "ign_red_transporte": derived_dir / "camino_actual",
+            }
+        ),
+    )
+    return use_case.execute(ine_codes)
+
+
+def _nomenclator_ngbe_municipios(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        codes = list(AMBITO_HITO_INE)
+    try:
+        layers = build_municipal_named_place_layers(args.cache, args.sin_red, args.capas, codes)
+        # Todo o nada: se serializan todas las capas, también las vacías, antes de escribir.
+        for layer in layers:
+            named_place_layer_to_geojson_text(layer)
+    except (
+        MunicipalBoundaryNotFoundError,
+        MunicipalBoundaryUnusableError,
+        IncompleteWfsResponseError,
+        RawCacheMissError,
+        RawCacheCorruptError,
+        NamedPlaceDownloadError,
+        NamedPlaceLicenseMissingError,
+        NamedPlaceClassError,
+        NamedPlaceFileError,
+        TrailLayerUnavailableError,
+        TrailLayerFileError,
+    ) as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    except requests.RequestException as error:
+        print(f"Error de red: {type(error).__name__}", file=sys.stderr)
+        return 1
+    writer = GeoJsonNamedPlaceLayerWriter(args.salida)
+    failed = False
+    for layer in layers:
+        print(_format_named_place_layer(layer))
         try:
             path = writer.write(layer)
         except OSError as error:
@@ -3671,6 +3799,7 @@ def build_publish_use_case(
         ),
         forests=GeoJsonPublicUtilityForestLayerReader(derived_dir / "montes_utilidad_publica"),
         easements=GeoJsonWatercourseEasementLayerReader(derived_dir / "servidumbre_cauces"),
+        named_places=GeoJsonNamedPlaceLayerReader(derived_dir / "nomenclator_ngbe"),
     )
 
 
@@ -3679,6 +3808,7 @@ _REGENERATE_HINT = (
 )
 _FOREST_REGENERATE_HINT = "regenera la capa con montes-utilidad-publica-municipios --sin-red"
 _EASEMENT_REGENERATE_HINT = "regenera la capa con servidumbre-cauces-municipios --sin-red"
+_NAMED_PLACE_REGENERATE_HINT = "regenera la capa con nomenclator-ngbe-municipios --sin-red"
 _AREA_REGENERATE_HINTS: dict[AreaLayerId, str] = {
     "montes_utilidad_publica": _FOREST_REGENERATE_HINT,
     "servidumbre_cauces": _EASEMENT_REGENERATE_HINT,
@@ -3902,6 +4032,19 @@ def _publicar_capas(args: argparse.Namespace) -> int:
     )
     try:
         result = use_case.execute(codes, layer_ids)
+    except NamedPlaceTextsNotApprovedError as error:
+        print(
+            f"ERROR capa nomenclator_ngbe: {error}; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
+    except NamedPlaceLayerFormatError as error:
+        print(
+            f"ERROR fichero corrupto {error.path} (capa nomenclator_ngbe): "
+            f"{error.detail}; {_NAMED_PLACE_REGENERATE_HINT}; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
     except TrailLayerFormatError as error:
         print(
             f"ERROR fichero corrupto {error.path} (fuente {error.source}): {error.detail}; "
@@ -3932,6 +4075,8 @@ def _publicar_capas(args: argparse.Namespace) -> int:
             # Superficies (#224 y #251): la pista de su capa sale con «sin capa» y
             # «no redistribuible».
             hint = f"; {_AREA_REGENERATE_HINTS[failure.layer_id]}"
+        elif is_point_layer(failure.layer_id):
+            hint = f"; {_NAMED_PLACE_REGENERATE_HINT}"
         elif failure.reason.startswith("no redistribuible"):
             hint = f"; {_REGENERATE_HINT}"
         print(
@@ -5613,6 +5758,43 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     servidumbre_parser.set_defaults(func=_servidumbre_cauces_municipios)
 
+    ngbe_parser = subparsers.add_parser(
+        "nomenclator-ngbe-municipios",
+        help=(
+            "Capa derivada de fuentes, manantiales, pozos y puentes del NGBE a ≤ 200 m de los "
+            "trazados, por municipio (sin nombres)"
+        ),
+    )
+    ngbe_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    ngbe_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito (por defecto)"
+    )
+    ngbe_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo la caché cruda; falla si falta algo"
+    )
+    ngbe_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    ngbe_parser.add_argument(
+        "--capas",
+        type=Path,
+        default=Path("data/derived"),
+        help="Directorio de las capas derivadas (vias_pecuarias y camino_actual)",
+    )
+    ngbe_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/nomenclator_ngbe"),
+        help="Directorio de los ficheros <codigo_ine>.geojson",
+    )
+    ngbe_parser.set_defaults(func=_nomenclator_ngbe_municipios)
+
     camino_parser = subparsers.add_parser(
         "camino-actual-municipios",
         help=(
@@ -6496,7 +6678,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "publicar-capas",
         help=(
             "Publica vías pecuarias, camino actual, montes de utilidad pública o la zona de "
-            "servidumbre aproximada de los cauces en site/datos (EPSG:4326, con procedencia)"
+            "servidumbre aproximada de los cauces o los puntos del NGBE (nomenclator_ngbe) en "
+            "site/datos (EPSG:4326, con procedencia)"
         ),
     )
     publicar_parser.add_argument(

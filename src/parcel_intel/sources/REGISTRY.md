@@ -1510,6 +1510,14 @@ Entidades listadas: 32. Distancias: 4 de las 32 están dentro de la franja o a �
 - **WMS y ATOM del NGBE**: solo citados por el metadato, no consultados.
 - **Cobertura por clase fuera de los 7 términos**: no consultada (solo se pidió la caja de cada municipio).
 
+**Capa derivada (historia #631, hija A de #619, ADR 0115).** Verificada el 2026-12-05 con respuestas grabadas (fixtures sintéticas en `tests/fixtures/nomenclator_ign/`, marcadas como tales) y con la primera descarga real, paginada, de los 7 municipios (test `integration`+`red` de CA5 de `tests/acceptance/test_historia_631.py`): los recuentos dentro del término, por clase (5.5, 2.2.1) y por palabra inicial (Fuente, Manantial, Pozo, Puente) **coinciden** con la tabla de arriba. Si el servicio cambia, ese test falla y se anota aquí la diferencia con fecha en vez de forzarlo.
+
+- **Comando**: `nomenclator-ngbe-municipios` → `data/derived/nomenclator_ngbe/<ine>.geojson` (EPSG:25830, capa de **contexto**, no indicio; nada va a `site/` en esta historia, es #632). Descarga paginada de `https://api-features.ign.es/collections/namedplace/items` por el bbox del término del IGN (EPSG:25830 → 4326 lon,lat, +0,001°), `limit=1000`, siguiendo `rel=next` (que no trae `f=json`) hasta que no haya enlace o la página venga vacía (un último `next` puede apuntar a una vacía), sin ids repetidos, como mucho 50 páginas y con caché cruda inmutable en `data/raw`. `numberMatched` mayor que lo devuelto se anota en el derivado y no hace fallar.
+- **Regla del filtro** (`domain/named_place.py`, método `nomenclator_ngbe_cercania@1`), por este orden y contando cada descarte por motivo (`fuera_del_termino`, `clase_no_admitida`, `etiqueta_fuera_de_lista`, `lejos_de_trazados`): (1) dentro del término del IGN; (2) clase `5.5` «Hidrónimo puntual» o `2.2.1` «Construcción/instalación abierta» (pareja código–tipo exacta; un código mal formado, un tipo vacío o una pareja incoherente hacen fallar el municipio); (3) palabra inicial **exacta** de la etiqueta (sin normalizar): `5.5` → Fuente, Manantial, Pozo; `2.2.1` → Puente, Pontón, Puentecillo; (4) distancia ≤ **200 m** (valor inicial NO validado; `umbral_validado: false` en el derivado), en EPSG:25830, al borde de una pieza de `data/derived/vias_pecuarias` o `data/derived/camino_actual` del mismo municipio (0 = dentro de la franja). Una capa de trazados ausente hace fallar el comando con la pista del comando que la genera; una presente sin piezas deja todo en `lejos_de_trazados`.
+- **Sin nombres**: la `etiqueta` solo vive en memoria para clasificar; no entra en el derivado, en la salida del comando ni en ningún mensaje de error. El derivado guarda `subtipo`, `codigo_ngbe`, `fuente_ngbe` (el 90 % es BTN25: no es cobertura independiente), `fecha_dato` y `distancia_m`.
+- **Matiz frente a #586**: las distancias de #586 se midieron a las piezas de la IDEM sin recortar al término; las de esta capa, a las derivadas (recortadas al término) y también al camino actual, así que los «a ≤ 200 m» pueden diferir cerca de las lindes.
+- **Fecha de verificación**: 2026-12-05. Licencia y atribución: las de arriba (CC BY 4.0 `confirmado`; «Obra derivada de NGBE Continua CC-BY 4.0 ign.es»).
+
 ---
 
 ## Vuelos históricos de la Comunidad de Madrid — 1956, 1975, 1991 (IDEM, historia #206)
@@ -2700,6 +2708,76 @@ Cobertura: los siete municipios tienen capa de calles, con `CDVIAL` único por r
 - Lectura: `.prj` (ETRS89 / UTM 30N; el real está grabado en `tests/fixtures/callejero_madrid/gdie_g_calles.prj`), SHP solo `PolyLine` y coordenadas dentro de la Comunidad, DBF en CP850 con lista blanca (`CDMUNICIPI`, `CDVIAL`, `CDTVIA`, `DSVIAL`). Derivado `data/derived/callejero_caminos/<ine>.geojson` (EPSG:25830, `redistribucion: solo_uso_interno`): un vial de camino por feature, recortado con el límite del IGN de su `CDMUNICIPI`, con `criterio` (`tipo`, `nombre`, `tipo_y_nombre`). No se publica ni entra en el kit.
 - **Edición nueva**: la URL del ZIP no cambia entre ediciones (una o dos al año) y la caché nunca sobrescribe: para usar una edición nueva hay que **borrar a mano** las entradas de `data/raw/callejero_madrid/` (feeds y ZIP) y volver a ejecutar el comando con red. Después, recalcular la tabla de cobertura de arriba.
 - Fixtures de #624: `feed_servicio_extracto.xml` (recorte del feed de servicio real de 1.020.772 bytes, sha256 `7c8c7e14d1cf55db537b3445fa464ff07151dc96c5e50744edcfff2e459d569f`, descargado el 2026-12-05: la cabecera y las tres entradas de toda la Comunidad), `gdie_g_calles.prj` (el real) y `generar_zip_sintetico.py` (ZIP sintético en memoria, con los 11 campos reales en CP850 y señuelos). Pasada real del 2026-12-05 desde el runner de Actions: la IDEM respondió y el ZIP tenía el mismo sha256 que en #584.
+
+## Pasada local del piloto (#512)
+
+Procedimiento en `docs/runbook-piloto-candidatos.md`. El fundador anota aquí, por municipio y solo con recuentos (sin referencias catastrales, números de parcela, `trail_id`, `candidate_id` ni nombres de personas), la plantilla del §6 del runbook.
+
+Pasada del 2026-12-05 en el portátil del fundador, lanzada por Claude Code a petición suya. Todos los pasos salieron con 0 y el test CA7 (`pytest -m "acceptance and integration" tests/acceptance/test_historia_512.py`) pasó. Los seis municipios `pendiente_local` mostraron el aviso de #511, como se espera. Un municipio con 0 candidatos no es un fallo (runbook, §4). «Bytes del despliegue armado» son los de `public/paquetes/<ine>/` (paquetes e índice).
+
+- Colmenar de Oreja (28043):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 505
+  - candidatos: 38
+  - ventanas de imagen: 41
+  - paquetes: 38
+  - bytes del despliegue armado: 8937872
+  - fallos: ninguno
+- Aranjuez (28013):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 381
+  - candidatos: 16
+  - ventanas de imagen: 16
+  - paquetes: 16
+  - bytes del despliegue armado: 7796953
+  - fallos: ninguno
+- Chinchón (28052):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 364
+  - candidatos: 42
+  - ventanas de imagen: 44
+  - paquetes: 42
+  - bytes del despliegue armado: 7079371
+  - fallos: ninguno
+- Belmonte de Tajo (28019):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 36
+  - candidatos: 0
+  - ventanas de imagen: 0
+  - paquetes: 0
+  - bytes del despliegue armado: 293
+  - fallos: ninguno
+- Villaconejos (28170):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 132
+  - candidatos: 8
+  - ventanas de imagen: 8
+  - paquetes: 8
+  - bytes del despliegue armado: 360990
+  - fallos: ninguno
+- Villarejo de Salvanés (28180):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 497
+  - candidatos: 0
+  - ventanas de imagen: 0
+  - paquetes: 0
+  - bytes del despliegue armado: 293
+  - fallos: ninguno
+- Valdelaguna (28157):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 189
+  - candidatos: 0
+  - ventanas de imagen: 0
+  - paquetes: 0
+  - bytes del despliegue armado: 293
+  - fallos: ninguno
 
 ## Cartografía histórica del Real Sitio de Aranjuez (historia #536)
 
