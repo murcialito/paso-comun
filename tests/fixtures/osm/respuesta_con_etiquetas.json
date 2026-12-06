@@ -1,0 +1,12 @@
+{
+  "version": 0.6,
+  "generator": "Overpass API (sintética)",
+  "osm3s": {"timestamp_osm_base": "2026-12-05T20:00:00Z", "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."},
+  "elements": [
+    {"type": "node", "id": 111, "lat": 40.1, "lon": -3.4,
+     "tags": {"barrier": "gate", "name": "Zzz Nombre Inventado Uno", "operator": "Zzz Operador Inventado", "owner": "Zzz Dueno Inventado", "note": "Zzz nota inventada", "description": "Zzz descripcion inventada", "access": "private"}},
+    {"type": "way", "id": 222, "bounds": {"minlat": 40.1, "minlon": -3.41, "maxlat": 40.11, "maxlon": -3.4},
+     "geometry": [{"lat": 40.1, "lon": -3.41}, {"lat": 40.11, "lon": -3.4}],
+     "tags": {"barrier": "gate", "name": "Zzz Nombre Inventado Dos", "operator": "Zzz Operador Inventado", "owner": "Zzz Dueno Inventado", "note": "Zzz nota inventada", "description": "Zzz descripcion inventada", "access": "private"}}
+  ]
+}

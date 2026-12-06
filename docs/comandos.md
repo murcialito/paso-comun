@@ -110,6 +110,17 @@ uv run python -m parcel_intel.cli.main servidumbre-cauces-municipios [--municipi
 # byte a byte. No se publica en `site/` (es #632) ni entra en el kit de campo. Sin --municipio ni --ambito, el ámbito.
 uv run python -m parcel_intel.cli.main nomenclator-ngbe-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw] [--capas data/derived] [--salida data/derived/nomenclator_ngbe]
 
+# Descarga local de barreras y accesos cerrados de OpenStreetMap por municipio (historia #643, hija A de #622, ADR 0121): cancelas (`barrier=gate`), vallas (`barrier=fence`),
+# `access=private` y `access=no`, solo geometría. Solo local: con `CI` o `GITHUB_ACTIONS` definidas (aunque vacías) y sin `--sin-red` sale con 1 sin pedir nada («la descarga de OSM es solo local;
+# usa --sin-red»). Por municipio, 4 GET a https://overpass-api.de/api/interpreter (uno por tipo; `User-Agent` `paso-comun/0.1`; >= 10 s entre peticiones; 3 intentos con 60 s de pausa ante
+# 429/502/503/504, error de red o respuesta no válida) con la caja del límite del IGN + 100 m, en EPSG:4326 redondeada hacia fuera a 5 decimales, y `out skel geom` (ninguna etiqueta de OSM se descarga).
+# Una respuesta se valida por su contenido antes de cachearla (JSON con `elements` y `osm3s.timestamp_osm_base`, sin `remark`, sin `tags`, nodos con lat/lon finitos y vías con >= 2 puntos); lo que
+# no valida no se cachea. Caché cruda inmutable en data/raw/osm/ (sidecar con URL canónica, fecha y sha256; licencia ODbL 1.0, uso interno). Imprime `<ine> <nombre>: gate=N fence=N access_private=N
+# access_no=N (base OSM <timestamp>)`; un tipo que falla sale `FALLO <ine>: <tipo>: <motivo>` en stderr y el comando sale con 1 (los demás tipos y municipios siguen). Con `--sin-red` y un tipo
+# ausente de la caché: `sin caché de OSM; ejecuta osm-barreras-municipios en local`. Un municipio fuera de los 7 sale con 1 antes de pedir nada. Sin --municipio ni --ambito, el ámbito. Sin derivado:
+# la señal de #644 lee la caché con el mismo adapter sin red. No se publica nada de OSM.
+uv run python -m parcel_intel.cli.main osm-barreras-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw]
+
 # Capa de camino actual (red del IGN sin asfaltar) por municipio, en data/derived/camino_actual/<ine>.geojson (historia #27), y red
 # asfaltada en data/derived/camino_asfaltado/<ine>.geojson (historia #183, ADR 0050; solo contraparte de `discrepancias`, NUNCA se publica).
 # Dos consultas por municipio (unpaved y paved); todo o nada por municipio: si falla una, no escribe ninguno de sus dos ficheros, informa

@@ -2160,3 +2160,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (tests).
 - **Lección**: añadir una fila a `CONVERGENCE_ROW_SOURCES` (como la de Loup en #544) cambia el número de filas de TODA tabla publicada: rompe `test_convergence`, `test_published_convergence`, `test_published_candidate`, `test_build_convergence_tables`, #240 (orden y rótulos), #316 (CA6) y #536 (CA7), y las fixtures byte a byte de `tests/fixtures/historia_456/esperado/` (regénerarlas con `publish_candidates` de `test_historia_456` y revisar el diff). Los datos ya publicados en `site/` no cambian hasta volver a publicar. Una fuente de fila sin unidad aceptada sale «Sin cobertura»; en tests con tabla completa usa solo las filas que no son de ortofoto, que piden el manifiesto de imágenes.
   - **Aplica a**: implementación (tabla de convergencia).
+
+## [2026-12-06] Historia #643 — Descarga local de barreras y accesos de OpenStreetMap (hija A de #622)
+
+- **Lección**: los reintentos de una descarga con validación por contenido van **fuera** de `CachedRawFetcher`: el `validate` corre dentro de `fetch` y su excepción sale sin cachear, así que el adapter envuelve `fetch` en el bucle de intentos (con `sleep` inyectado) y trata igual un HTTP reintentable, un error de red y una respuesta que no valida. Un `http_get` con reintentos propios cachearía el primer 200 incorrecto.
+  - **Aplica a**: implementación (adapters sobre servicios públicos inestables).
+- **Lección**: `out skel geom` de Overpass no descarga etiquetas; así la privacidad (nombres de personas en `name`/`operator`) se garantiza por la consulta, por la validación (rechaza `tags`) y por el parser (lista blanca), no solo por filtrar al leer. El test sintético lleva valores inventados y los busca en resultado, `repr`, salidas y ficheros.
+  - **Aplica a**: implementación (cualquier fuente con etiquetas libres).
+- **Lección**: en tests con `monkeypatch.setattr(cli, "<función>", ...)` la función original queda tapada para el resto del test: captura `original = cli.<función>` antes de parchear si después la necesitas.
+  - **Aplica a**: implementación (tests de CLI).
