@@ -124,6 +124,13 @@ const escenas = [
 mkdirSync(salida, { recursive: true });
 const PANTALLAS = { escritorio: { width: 1440, height: 900 }, movil: { width: 390, height: 844 } };
 const errores = [];
+
+// La fixture sintética solo trae paquetes de 28043: el índice de los demás municipios de la cola
+// responde 404 y la cola los pinta «sin paquetes desplegados», que es lo esperado (no un error).
+const sinPaquetesEsperado = (url) => {
+  const m = /\/paquetes-indicios\/(\d{5})\/indice\.json$/.exec(url);
+  return m !== null && m[1] !== INE;
+};
 const navegador = await chromium.launch();
 try {
   for (const escena of escenas) {
@@ -143,12 +150,16 @@ try {
       const pagina = await contexto.newPage();
       const etiqueta = `ficha-indicio-backoffice-${escena.nombre}-${pantalla}-claro`;
       pagina.on("console", (m) => {
-        if (m.type() === "error" && !m.text().includes("409")) errores.push(`${etiqueta}: consola: ${m.text()}`);
+        if (m.type() !== "error" || m.text().includes("409")) return;
+        if (m.text().includes("404") && sinPaquetesEsperado(m.location().url || "")) return;
+        errores.push(`${etiqueta}: consola: ${m.text()}`);
       });
       pagina.on("pageerror", (e) => errores.push(`${etiqueta}: excepción: ${e.message}`));
       pagina.on("requestfailed", (r) => errores.push(`${etiqueta}: petición fallida: ${r.url()}`));
       pagina.on("response", (r) => {
-        const esperado = r.status() === 409 && r.url().endsWith("/api/indicios/decisiones");
+        const esperado =
+          (r.status() === 409 && r.url().endsWith("/api/indicios/decisiones")) ||
+          (r.status() === 404 && sinPaquetesEsperado(r.url()));
         if (r.status() >= 400 && !esperado) errores.push(`${etiqueta}: HTTP ${r.status()}: ${r.url()}`);
       });
       await pagina
