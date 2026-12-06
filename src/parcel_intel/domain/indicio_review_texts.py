@@ -13,6 +13,7 @@ sale con 1 sin escribir nada. Solo stdlib.
 """
 
 import hashlib
+from datetime import date
 from typing import Final
 
 from parcel_intel.domain.public_card import TextValidation, banned_words_in
@@ -57,9 +58,12 @@ INDICIO_REVIEW_TEXTS: Final[dict[str, str]] = {
 }
 """Todos los textos nuevos, por clave; todos entran en la huella."""
 
-INDICIO_REVIEW_TEXT_VALIDATION: TextValidation | None = None
-"""Marca de aprobación del fundador de `INDICIO_REVIEW_TEXTS`. Pendiente: la pone el fundador con
-la fecha, el comentario de #567 donde da el visto bueno y `compute_indicio_review_text_hash()`."""
+INDICIO_REVIEW_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 6),
+    validation_url="https://github.com/murcialito/paso-comun/issues/567#issuecomment-7455100646",
+    text_hash="8287ddfaffb0e09ec8ddd5154e060fd442c76bf6cbd1c59af7bd19a5415119ec",
+)
+"""Marca de aprobación del fundador de `INDICIO_REVIEW_TEXTS` (visto bueno del 2026-12-06, CA5)."""
 
 
 class IndicioReviewTextsError(ValueError):
