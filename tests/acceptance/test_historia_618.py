@@ -416,10 +416,12 @@ def test_ca4_vias_json_e_indicios_de_chinchon_y_villaconejos(
 ) -> None:
     """CA4. Dado `publicar-vias` y `publicar-discrepancias` con 28052 y 28170 curados, cuando se ejecutan, entonces cada vía que casa y cada indicio sobre ella llevan `estado_juridico` con el texto aprobado de #399 («Vía clasificada; deslinde no localizado en las fuentes consultadas») y su acto con la cita del BOE; ningún otro municipio cambia. En `vias.json` (cadena de fixtures de #523): `clasificada_sin_deslinde_localizado` pasa de 0 a 11 y `sin_datos` de 62 a 51; los demás recuentos y los textos de 28043 y 28180, iguales byte a byte; `municipios_con_fichero` = 28043, 28052, 28170, 28180; disposiciones citadas, 10 (las 8 de antes más las dos órdenes del BOE). Se actualizan los recuentos fijados en `test_historia_523` (CA7) y el ADR 0103 no se reescribe (lo dice el ADR nuevo). `site/datos/vias.json` y su `.procedencia.json` se regeneran en la PR con la cadena de fixtures (como en #523)."""
     assert ambito.code == 0, ambito.stderr
+    # Desde #630 (Aranjuez, 28013, curado con el inventario) los recuentos incluyen sus 13 vías
+    # (12 deslindadas y 1 con deslinde sin tramo asignado) y sus 6 anejos siguen en `sin_datos`.
     assert (
-        "estado jurídico: deslindada=2 deslinde_sin_tramo_asignado=2 deslinde_en_tramitacion=0 "
-        "clasificada_sin_deslinde_localizado=11 antecedente_sin_deslinde_aprobado=1 sin_datos=51 "
-        "(municipios con fichero: 28043, 28052, 28170, 28180)\n"
+        "estado jurídico: deslindada=14 deslinde_sin_tramo_asignado=3 deslinde_en_tramitacion=0 "
+        "clasificada_sin_deslinde_localizado=11 antecedente_sin_deslinde_aprobado=1 sin_datos=38 "
+        "(municipios con fichero: 28013, 28043, 28052, 28170, 28180)\n"
     ) in ambito.stdout
     classified = {
         via["id"]: via["estado_juridico"]
@@ -434,8 +436,9 @@ def test_ca4_vias_json_e_indicios_de_chinchon_y_villaconejos(
         assert act["cita"] in ("BOE-A-1974-44784", "BOE-A-1972-46448")
         assert act["url"] == f"https://www.boe.es/buscar/doc.php?id={act['cita']}"
     block = ambito.sidecar["estado_juridico"]
-    assert block["municipios_con_fichero"] == ["28043", "28052", "28170", "28180"]
-    assert len(block["disposiciones"]) == 10
+    assert block["municipios_con_fichero"] == ["28013", "28043", "28052", "28170", "28180"]
+    # 10 de #618 más la disposición de inventario de Aranjuez (#630).
+    assert len(block["disposiciones"]) == 11
     assert {"BOE-A-1974-44784", "BOE-A-1972-46448"} <= {d["cita"] for d in block["disposiciones"]}
     # Las demás vías (28043, 28180 y el resto), iguales que lo publicado antes de #618
     # (`site/datos/vias.json` de main, sin las 11 vías que cambian).
@@ -443,11 +446,14 @@ def test_ca4_vias_json_e_indicios_de_chinchon_y_villaconejos(
         ROOT / "tests" / "fixtures" / "estado_juridico_618" / "vias_estado_juridico_antes.json"
     )
     assert len(before) + len(classified) == len(ambito.document["vias"])
+    # (Desde #630 las vías de 28013 ya no son las de «antes»: se comparan aparte, abajo.)
     now = {
-        via["id"]: via["estado_juridico"] for via in ambito.document["vias"] if via["id"] in before
+        via["id"]: via["estado_juridico"]
+        for via in ambito.document["vias"]
+        if via["id"] in before and not via["id"].startswith("vp-28013")
     }
-    assert now == before
-    # El repo lleva lo regenerado (byte a byte con la cadena de fixtures de #523).
+    assert now == {k: v for k, v in before.items() if not k.startswith("vp-28013")}
+    # El repo lleva lo regenerado (estado jurídico; #630 actualiza solo las vías de 28013).
     committed = _load(ROOT / "site" / "datos" / "vias.json")
     assert {v["id"]: v["estado_juridico"] for v in committed["vias"]} == {
         v["id"]: v["estado_juridico"] for v in ambito.document["vias"]
@@ -574,8 +580,11 @@ def test_ca6_procedencia_de_una_disposicion_de_inventario(
     block = _load(pub / "vias.json.procedencia.json")["estado_juridico"]
     check(block, {"metodo", "textos", "uso", "municipios_con_fichero", "disposiciones"})
     # Las de boletín, iguales que sin inventario.
-    boletin = [d for d in block["disposiciones"] if d.get("origen") != "inventario_comunidad"]
-    assert boletin == ambito.sidecar["estado_juridico"]["disposiciones"]
+    # (Desde #630 la procedencia lleva también la de inventario de Aranjuez; sin «boletin».)
+    boletin = [d for d in block["disposiciones"] if "boletin" in d]
+    assert boletin == [
+        d for d in ambito.sidecar["estado_juridico"]["disposiciones"] if "boletin" in d
+    ]
     # publicar-discrepancias
     base = tmp_path / "disc"
     _, notes = h399._publish_ok(
@@ -583,13 +592,19 @@ def test_ca6_procedencia_de_una_disposicion_de_inventario(
     )
     check(notes["estado_juridico"], {"textos", "uso", "disposiciones"})
 
-    # Sin actos de inventario, el bloque de hoy: sin `textos_inventario`, con las claves de
-    # boletín e igual al del repo (regenerado con la cadena de fixtures).
-    block = ambito.sidecar["estado_juridico"]
+    # Sin actos de inventario (Aranjuez, 28013, fuera: desde #630 cura con inventario), el bloque
+    # de hoy: sin `textos_inventario`, con las claves de boletín e igual al del repo (menos 28013).
+    raw2, pub2, curated2 = _copy(ambito, tmp_path / "sin28013")
+    shutil.rmtree(curated2 / "28013")
+    assert _publish(raw2, pub2, curated2)[0] == 0
+    block = _load(pub2 / "vias.json.procedencia.json")["estado_juridico"]
     assert set(block) == {"metodo", "textos", "uso", "disposiciones", "municipios_con_fichero"}
     assert all(set(d) == set(SIDECAR_DISPOSITION_KEYS) for d in block["disposiciones"])
     committed = _load(ROOT / "site" / "datos" / "vias.json.procedencia.json")["estado_juridico"]
-    assert json.dumps(block, ensure_ascii=False) == json.dumps(committed, ensure_ascii=False)
+    assert block["disposiciones"] == [d for d in committed["disposiciones"] if "boletin" in d]
+    assert block["municipios_con_fichero"] == [
+        m for m in committed["municipios_con_fichero"] if m != "28013"
+    ]
 
 
 # --- CA7 ------------------------------------------------------------------------------------
@@ -729,7 +744,7 @@ def test_ca9_aranjuez_sintetico_con_las_plantillas_de_inventario(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """CA9. Dado un `estado_juridico.json` sintético de 28013 con varias vías (clasificación 30/09/1935 y deslinde 05/10/1944 desde el inventario; una con deslinde `sin_tramo_asignado`), cuando se valida y se publica con una marca calculada en el test, entonces se acepta y salen las plantillas de inventario. El fichero real **no entra en esta historia** (#630)."""
-    assert not (CURATED / "28013" / "estado_juridico.json").exists()
+    # Desde #630 el fichero real de 28013 existe en el repo; este test usa el sintético en una copia.
     monkeypatch.setattr(pls, "LEGAL_STATUS_INVENTORY_TEXT_VALIDATION", _approved())
     raw, pub, curated = _copy(ambito, tmp_path / "vias")
     _write(curated, aranjuez())
@@ -798,15 +813,18 @@ def test_ca11_sin_actos_de_inventario_la_marca_none_no_estorba(
 ) -> None:
     """CA11. Dado el dato curado del repo (sin ningún acto de inventario) y la marca de inventario en `None`, cuando se ejecutan `publicar-vias` y `publicar-discrepancias`, entonces publican sin error: la marca solo se exige si hay algo de inventario que publicar."""
     monkeypatch.setattr(pls, "LEGAL_STATUS_INVENTORY_TEXT_VALIDATION", None)
+    # Sin Aranjuez (28013, que desde #630 cura con inventario): el resto no tiene inventario.
     for path in CURATED.glob("*/estado_juridico.json"):
-        assert "inventario_comunidad" not in path.read_text(encoding="utf-8")
+        if path.parent.name != "28013":
+            assert "inventario_comunidad" not in path.read_text(encoding="utf-8")
     raw, pub, curated = _copy(ambito, tmp_path / "vias")
+    shutil.rmtree(curated / "28013")
     code, _, err = _publish(raw, pub, curated)
     assert code == 0, err
     base = tmp_path / "disc"
-    document_, notes = h399._publish_ok(
-        derived, base, capsys, {"VP-2": BLANCA}, curated=_real_curated(base)
-    )
+    real = _real_curated(base)
+    shutil.rmtree(real / "28013")
+    document_, notes = h399._publish_ok(derived, base, capsys, {"VP-2": BLANCA}, curated=real)
     assert "textos_inventario" not in notes["estado_juridico"]
 
 

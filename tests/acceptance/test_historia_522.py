@@ -108,10 +108,12 @@ def _copy(ambito: Ambito, tmp_path: Path) -> tuple[Path, Path, Path]:
     return raw, pub, normative
 
 
-def _publish(raw: Path, pub: Path, normative: Path) -> tuple[int, str, str]:
+def _publish(
+    raw: Path, pub: Path, normative: Path, curated_vias: Path = CURATED_VIAS
+) -> tuple[int, str, str]:
     return _run(
         ["publicar-vias", "--cache", str(raw), "--publicado", str(pub), "--salida", str(pub)]
-        + ["--curated-vias", str(CURATED_VIAS), "--curated-normativa", str(normative)]
+        + ["--curated-vias", str(curated_vias), "--curated-normativa", str(normative)]
     )
 
 
@@ -191,10 +193,11 @@ def test_ca2_tipo_desconocido_o_ausente_sin_dato_y_no_falla(
     )
     for value in (None, "", "Tipo-Inventado", "vereda", "Cañada Real"):
         assert published_type_text(value, source) == ptt.NO_TYPE_TEXT
-    # Sintético de extremo a extremo: dos tramos de Aranjuez (28013, sin orden ni estado jurídico
-    # curados: desde #523 un DS_TIPO desconocido en un municipio con `estado_juridico.json`, como
-    # Colmenar de Oreja, hace fallar el estado jurídico, CA8 d de #523), uno con un tipo inventado
-    # y otro con «vereda» en minúsculas (no se infiere «Vereda»), en la caché y en lo publicado.
+    # Sintético de extremo a extremo: dos tramos de Aranjuez (28013). Desde #630 Aranjuez tiene
+    # estado jurídico curado, y un DS_TIPO desconocido en un municipio con `estado_juridico.json`
+    # hace fallar el estado jurídico (CA8 d de #523); por eso se publica con una copia del
+    # curado sin ese fichero. Uno con un tipo inventado y otro con «vereda» en minúsculas (no se
+    # infiere «Vereda»), en la caché y en lo publicado.
     # Un tipo vacío no llega aquí: la capa publicada lo rechaza antes (#84); el caso «ausente»
     # queda probado arriba sobre la función de publicación.
     raw, pub, normative = _copy(ambito, tmp_path)
@@ -224,7 +227,10 @@ def test_ca2_tipo_desconocido_o_ausente_sin_dato_y_no_falla(
                 feature["properties"]["tipo"] = changes[feature["id"]]
         published.write_text(json.dumps(document, ensure_ascii=False), encoding="utf-8")
     monkeypatch.setattr(cli, "build_municipal_layers", lambda *a, **k: tuple(layers))
-    code, out, err = _publish(raw, pub, normative)
+    curated_vias = tmp_path / "curated_vias"
+    shutil.copytree(CURATED_VIAS, curated_vias)
+    shutil.rmtree(curated_vias / "28013")
+    code, out, err = _publish(raw, pub, normative, curated_vias)
     assert code == 0, err
     assert "sin_dato=2\n" in out
     routes = {via["codigo_via"]: via for via in _load(pub / "vias.json")["vias"]}

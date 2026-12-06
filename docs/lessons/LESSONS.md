@@ -2078,3 +2078,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: `test_historia_183` CA8 (marcador `red`) comprobaba un id público literal de `discrepancia_trazados@1`; #542 cambió el criterio, todos los ids pasaron a @2 y el test quedó en rojo en `main` y en todas las PR durante un día sin que nadie lo viera, porque `red-externa` no bloquea. Al cambiar el criterio o la forma de un id público, `git grep` de los ids literales de 16 hex en `tests/` (también los `red` y `fuera_de_ci`, que no corren en `checks`) y resuélvelos por `predecesor` (ADR 0102) en vez de borrarlos. Y un rojo nuevo de `red-externa` en `main` se mira el mismo día: si coincide con una fusión, es un cambio nuestro, no del servicio.
   - **Aplica a**: implementación | revisión.
+
+## [2026-12-06] Historia #630 — Estado jurídico de Aranjuez desde el inventario
+
+- **Lección**: una hoja de inventario mezcla vías y anejos (descansaderos, abrevaderos, lugares asociados). Antes de transcribir a `estado_juridico.json`, cruza cada fila con la clase que da la IDEM: un anejo curado como vía no casa y sale huérfana. De las 19 filas de Aranjuez, 6 son anejos: se quedan `sin_casar (anejo)` en `sin_datos`, y un criterio que diga «ninguna sin datos» hay que acotarlo a las vías antes de escribirlo.
+  - **Aplica a**: refinador (criterios sobre «N vías» de una hoja) | implementación.
+- **Lección**: curar un municipio nuevo rompe los tests de las historias anteriores que daban por hecho que no tenía fichero (#618 CA9 y CA11, #522 CA2, #523 CA2, CA4, CA7 y CA10). Antes de dar por cerrado, `grep -rn "\"28013\"\|vias_pecuarias\" / \"\|CURATED" tests/` y, en cada uno, o se publica una copia sin ese fichero (sin quitar la comprobación) o se actualiza el valor esperado y se explica en la PR.
+  - **Aplica a**: implementación.
+- **Lección**: `site/datos/vias.json` no se regenera con la cadena de fixtures sin más: esa cadena trae fechas de descarga de otras capas que no son las del repo (67 vías cambian). Se parchea solo el `estado_juridico` de las vías del municipio y el bloque `estado_juridico` de la procedencia, con la serialización exacta del fichero (`separators=(',', ':')` en `vias.json`; `indent=1` en la procedencia), y se comprueba con `git diff` que no cambia nada más.
+  - **Aplica a**: implementación.

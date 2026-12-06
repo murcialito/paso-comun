@@ -172,10 +172,21 @@
     "licencia": "Obra de dominio público (Public Domain Mark 1.0), Biblioteca Digital de Madrid",
     "origen": "BOPM (Biblioteca Digital de Madrid)",
     "url": "https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/media/group/1109449.do"
+   },
+   {
+    "aviso": "Dato del inventario de vías pecuarias de la Comunidad de Madrid, de carácter exclusivamente informativo: no es una disposición oficial ni sustituye a su publicación en un boletín. La Comunidad de Madrid no patrocina ni apoya este uso.",
+    "cita": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+    "fecha_extraccion": "2026-12-05",
+    "fuente": "Comunidad de Madrid, Portal de Transparencia, inventario de vías pecuarias",
+    "licencia": "La Comunidad de Madrid permite la reutilización de todos los contenidos y datos difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición de que no se altere el contenido de la información, no se modifique o desnaturalice el sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la actividad en la que se reutiliza la información.",
+    "mencion": "Comunidad de Madrid, Portal de Transparencia, inventario de vías pecuarias, datos a mayo de 2026, extraído el 5-12-2026",
+    "origen": "inventario_comunidad",
+    "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx"
    }
   ],
   "metodo": "estado_juridico_por_tramo_idem@1",
   "municipios_con_fichero": [
+   "28013",
    "28043",
    "28052",
    "28170",
@@ -185,6 +196,11 @@
    "huella": "37a59147def2d6b7df4aa13f4e44aa148bbb5312201ca59ccf43135218c98977",
    "url": "https://github.com/murcialito/paso-comun/issues/399#issuecomment-7288564258",
    "validado_por_fundador": "2026-11-30"
+  },
+  "textos_inventario": {
+   "huella": "75048782aac6adb2046a0df2996ac1583382b8e863ae51e31b24bc1724bcf2fb",
+   "url": "https://github.com/murcialito/paso-comun/issues/618#issuecomment-7455100369",
+   "validado_por_fundador": "2026-12-06"
   },
   "uso": "Solo datos de cita de cada disposición (tipo de acto, fecha, identificador y URL); no se reproduce su texto. «No localizado» describe lo buscado en las fuentes consultadas, no afirma una ausencia."
  },
