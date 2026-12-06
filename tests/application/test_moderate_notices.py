@@ -469,9 +469,11 @@ def test_aprobar_con_fallo_al_borrar_se_reanuda_repitiendo_el_comando(tmp_path: 
     failed = case.use_case.approve(CODE, MODERATOR, TODAY)
     assert not failed.ok and "repite el mismo comando" in failed.errors[0]
     assert (PENDING, decision_key(CODE)) in store.objects
-    assert not list((case.root / "propuestas").glob("*/*.json")) if (
-        case.root / "propuestas"
-    ).exists() else True
+    assert (
+        not list((case.root / "propuestas").glob("*/*.json"))
+        if (case.root / "propuestas").exists()
+        else True
+    )
 
     store.fail_on = None
     resumed = case.use_case.approve(CODE, MODERATOR, TODAY)

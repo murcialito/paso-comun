@@ -30,9 +30,7 @@ def test_ciclo_completo_en_los_buckets_de_pruebas() -> None:
         "PASO_COMUN_AVISOS_BUCKET_PUBLICADAS": "paso-comun-avisos-publicadas-pruebas",
     }
     config = R2Config.from_env(env)
-    store = R2NoticeStore(
-        config, requests.Session(), lambda: datetime.now(UTC), page_size=2
-    )
+    store = R2NoticeStore(config, requests.Session(), lambda: datetime.now(UTC), page_size=2)
     keys = [f"{PREFIX}{name}.txt" for name in ("a", "b", "c")]
     try:
         for key in keys:

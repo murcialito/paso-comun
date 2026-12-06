@@ -157,7 +157,7 @@ def test_fecha_del_documento(text: str, problem: str | None) -> None:
         ("catalogo_archivo@1", None),
         (PARES_LICENCE, None),
         ("SALVANÉS", None),
-        ("28043A00109101","contiene una forma de referencia catastral"),
+        ("28043A00109101", "contiene una forma de referencia catastral"),
         ("https://x/?parcela=3", "contiene un localizador de parcela"),
         ("X1234567L", "contiene una forma de DNI, NIE o NIF"),
         ("a@b.es", "contiene un correo"),

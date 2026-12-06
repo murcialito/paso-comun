@@ -34,7 +34,9 @@ pytestmark = pytest.mark.acceptance
 
 ROOT = Path(__file__).resolve().parents[2]
 ADR_DIR = ROOT / "docs" / "adr"
-SUFIJO_ADR = "-aviso-de-uso-contrato-aviso-uso-1-en-el-mismo-receptor-campos-cerrados-y-registro-privado.md"
+SUFIJO_ADR = (
+    "-aviso-de-uso-contrato-aviso-uso-1-en-el-mismo-receptor-campos-cerrados-y-registro-privado.md"
+)
 README = WORKER / "README.md"
 REGISTRY = ROOT / "src" / "parcel_intel" / "sources" / "REGISTRY.md"
 SRC = WORKER / "src"
@@ -287,7 +289,9 @@ def test_ca12_fallo_de_r2_deshace_y_turnstile_sin_operaciones() -> None:
 def test_ca13_orden_de_roles_listas_canonicas_y_decadas_limite() -> None:
     """CA13 (añadido, caso no trivial de las lecciones). Dado un envío con dos fotos de roles `["ahora", "antes"]`, `modo` `["vehiculo", "a_pie"]` y `estado_actual` `["cartel", "valla"]`, cuando se guarda, entonces `aviso.json` lleva `fotos[0].rol = "ahora"` (el rol sigue el orden de las partes) y `modo`/`estado_actual` en el orden canónico de la lista cerrada (`["a_pie", "vehiculo"]`, `["valla", "cartel"]`); y se aceptan `decada_desde = decada_hasta`, la década 1900 y la década actual, y se rechazan 1890, la década siguiente a la actual, `1975`, `"1970"`, `nada` o `no_se` junto a otro estado y un valor repetido."""
     _casos(13, 3)
-    aviso = json.loads(written_usage_notices()["avisos"]["dos_fotos_con_contacto_y_listas"]["aviso"])
+    aviso = json.loads(
+        written_usage_notices()["avisos"]["dos_fotos_con_contacto_y_listas"]["aviso"]
+    )
     assert [f["rol"] for f in aviso["fotos"]] == ["ahora", "antes"]
     assert aviso["modo"] == ["a_pie", "vehiculo"]
     assert aviso["estado_actual"] == ["valla", "cartel"]

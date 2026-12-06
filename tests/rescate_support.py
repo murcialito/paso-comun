@@ -58,9 +58,14 @@ def crear_entorno(tmp: Path) -> Entorno:
 
 
 def commit_en_rama(env: Entorno, rama: str, nombre: str = "x") -> None:
-    existe = subprocess.run(
-        ["git", "rev-parse", "--verify", "--quiet", f"refs/heads/{rama}"], cwd=env.clon, check=False
-    ).returncode == 0
+    existe = (
+        subprocess.run(
+            ["git", "rev-parse", "--verify", "--quiet", f"refs/heads/{rama}"],
+            cwd=env.clon,
+            check=False,
+        ).returncode
+        == 0
+    )
     if existe:
         _git(env.clon, "checkout", rama)
     else:
@@ -73,7 +78,11 @@ def commit_en_rama(env: Entorno, rama: str, nombre: str = "x") -> None:
 
 def ramas_remotas(env: Entorno) -> set[str]:
     salida = _git(
-        env.clon, f"--git-dir={env.remoto}", "for-each-ref", "--format=%(refname:short)", "refs/heads"
+        env.clon,
+        f"--git-dir={env.remoto}",
+        "for-each-ref",
+        "--format=%(refname:short)",
+        "refs/heads",
     )
     return set(salida.split())
 
@@ -110,6 +119,7 @@ def llamadas_gh(env: Entorno) -> list[str]:
 
 
 # --- workflow y documentos (texto, sin dependencia de YAML) -------------------------------------
+
 
 def pasos_job_desarrollar() -> list[str]:
     texto = (RAIZ / ".github" / "workflows" / "desarrollar.yml").read_text(encoding="utf-8")

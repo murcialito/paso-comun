@@ -142,7 +142,9 @@ def escenario_rama_ajena_no_se_toca(tmp: Path) -> None:
 def escenario_rama_push_falla_comenta_en_la_pr(tmp: Path) -> None:
     env = crear_entorno(tmp)
     commit_en_rama(env, RAMA)
-    r = rescatar(env, rama=RAMA, pr_existe="7", remoto=f"https://x-access-token:{TOKEN}@127.0.0.1:1/o/r.git")
+    r = rescatar(
+        env, rama=RAMA, pr_existe="7", remoto=f"https://x-access-token:{TOKEN}@127.0.0.1:1/o/r.git"
+    )
     assert r.returncode == 0
     assert TOKEN not in r.stdout and TOKEN not in r.stderr
     assert "No se pudo rescatar" in r.stderr
