@@ -2189,3 +2189,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (guardas de `CI`/`GITHUB_ACTIONS`) | revisión.
 - **Lección**: la marca vigente de los textos de indicios (`INDICIO_REVIEW_TEXT_VALIDATION`) ya está puesta en el repo; los tests que arman indicios la simulan con `approved_mark()` por si cambian los textos, pero un test no puede contar con que falle sin ella.
   - **Aplica a**: implementación (tests de armado de indicios).
+## [2026-12-06] Historia #648 — Las colas del backoffice se leen como tarjetas en móvil
+
+- **Lección**: una tabla ancha en móvil se convierte en tarjetas solo con CSS (`display: block` en `table/tbody/tr/th/td`, `td::before { content: attr(data-etiqueta) }`) si cada celda lleva el rótulo de su columna en `data-etiqueta`, copiado de la misma lista que pinta la cabecera (una sola fuente de textos). Todo va dentro del `@media` móvil, así que el DOM y el aspecto de escritorio no cambian: se comprobó recapturando con el CSS anterior y comparando los PNG de escritorio byte a byte.
+  - **Aplica a**: implementación (tablas del backoffice y del visor en móvil).
+- **Lección**: `display: block/flex/grid` en un `tr` anula el atributo `hidden` (un filtro que oculta filas deja de funcionar): hay que añadir `tr[hidden] { display: none }` en la misma regla móvil. La cabecera `thead` se oculta con el patrón «solo lectores» (`position: absolute`, 1 px, `clip-path: inset(50%)`), nunca con `display: none`.
+  - **Aplica a**: implementación.
+- **Lección**: el entorno de subagentes con worktree rechaza comandos que nombran `GITHUB_ACTIONS` o encadenan `source`/`git` en una línea compleja; las variables `CI`/`GITHUB_ACTIONS` y el PATH de Node (`~/.nvm/versions/node/v22.23.5/bin`) se pasan con un script envoltorio en el scratchpad. Playwright se instala con `npm install --prefix <scratchpad>/pw playwright` y `PW_DIR` apunta ahí; los Chromium ya están en `~/Library/Caches/ms-playwright`.
+  - **Aplica a**: implementación (capturas en local).

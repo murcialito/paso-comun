@@ -257,7 +257,44 @@ a:hover { color: var(--color-accent-hover); }
     padding-bottom: var(--space-2);
   }
   .pc-ficha-serie > .pc-ficha-figura { flex: 0 0 calc(50% - var(--space-1)); scroll-snap-align: start; }
-  .pc-lista { table-layout: auto; }
+  .pc-lista:not(.pc-cola) { table-layout: auto; }
+  /* Historia #648: las colas son tarjetas. El DOM no cambia; el rótulo sale de `data-etiqueta`. */
+  .pc-cola, .pc-cola tbody, .pc-cola tr, .pc-cola th, .pc-cola td { display: block; }
+  .pc-cola caption { display: block; }
+  .pc-cola thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .pc-cola tr[hidden] { display: none; }
+  .pc-cola tbody tr {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    margin-bottom: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--color-line-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+  .pc-cola td, .pc-cola th { padding: 0; border-top: 0; overflow-wrap: normal; }
+  .pc-cola td {
+    display: grid;
+    grid-template-columns: 7.5rem minmax(0, 1fr);
+    gap: var(--space-2);
+    align-items: baseline;
+  }
+  .pc-cola td::before { content: attr(data-etiqueta); color: var(--color-muted); }
+  /* El enlace (id del tramo) y el estado van arriba; el resto, en el orden de las columnas. */
+  .pc-cola tbody th { order: -2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+  .pc-cola tbody th a { display: inline-flex; align-items: center; min-height: var(--tap); }
+  .pc-cola tbody td:last-child { order: -1; }
+  .pc-cola td.pc-cola__pos { width: auto; }
+  .pc-cola .pc-cola__id { overflow-wrap: anywhere; }
   .pc-decision__botones { display: grid; }
   .pc-boton { width: 100%; }
 }
