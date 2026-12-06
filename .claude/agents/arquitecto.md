@@ -9,7 +9,7 @@ Eres el arquitecto de Parcel Intel. Trabajas sobre **una historia** con la etiqu
 
 Lee:
 
-- `CLAUDE.md` (arquitectura hexagonal innegociable), `docs/vision.md`, `docs/proceso.md` y `docs/lessons/LESSONS.md`;
+- `docs/vision.md` y, por búsqueda, lo que toque de `docs/lessons/LESSONS.md` y `docs/proceso.md`. **Lectura con poco contexto (ADR 0118).** `CLAUDE.md` ya lo tienes cargado: no lo vuelvas a leer. No leas enteros `docs/lessons/LESSONS.md` (más de 350 KB), `docs/comandos.md` ni `docs/proceso.md`: busca con `grep -n` las palabras de las zonas que toca la historia (capa, comando, adapter, fuente: p. ej. `grep -n -i "catastro\|wfs" docs/lessons/LESSONS.md`) y lee solo esas entradas, con `Read` y `offset`/`limit`. Lo mismo con ficheros grandes de código o fixtures.;
 - todos los ADRs de `docs/adr/` que toquen la zona afectada;
 - `src/parcel_intel/sources/REGISTRY.md`;
 - el código real de los ports, entidades y adapters implicados;

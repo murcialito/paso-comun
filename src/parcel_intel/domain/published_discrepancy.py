@@ -75,6 +75,14 @@ from parcel_intel.domain.published_stretches import (
     publish_stretch,
     stretch_texts_approved,
 )
+from parcel_intel.domain.street_directory_citation import (
+    PublishedStreetCitation,
+    StreetCitationMatch,
+    StreetCitationNotes,
+    StreetRoadLayerSnapshot,
+    publish_street_citation,
+    street_citation_notes,
+)
 from parcel_intel.domain.trail import SourceKind
 
 DISCREPANCY_LAYER_ID: Final = "discrepancias"
@@ -124,6 +132,8 @@ class PublishedDiscrepancy:
     images: IndicioImages  # una ventana «antes y ahora» por tramo (#456, #459)
     # Estado jurídico de las vías pecuarias que toca el indicio (#399); vacío si ninguna.
     legal_status: tuple[PublishedLegalStatus, ...] = ()
+    # Cita «consta en el callejero oficial» de esta feature (#625); None sin coincidencia.
+    street_citation: PublishedStreetCitation | None = None
 
 
 @dataclass(frozen=True)
@@ -148,6 +158,8 @@ class DiscrepancyLayerPublication:
     stretch_notes: StretchNotes  # bloque `tramos` del .procedencia.json (#459)
     # Bloque `estado_juridico` del .procedencia.json (#399); None si ningún indicio lo lleva.
     legal_status_notes: LegalStatusNotes | None = None
+    # Bloque `callejero` del .procedencia.json (#625); presente siempre que se calculó.
+    street_citation_notes: StreetCitationNotes | None = None
 
 
 @dataclass(frozen=True)
@@ -174,6 +186,8 @@ class DiscrepancyPublicationResult:
     image_counts: tuple[tuple[str, int, int], ...] = ()
     # Por municipio publicado: (indicios con tramos, tramos, muy cortos, sin eje por motivo).
     stretch_counts: tuple[tuple[str, int, int, int, tuple[tuple[str, int], ...]], ...] = ()
+    # Por municipio publicado: (features con la cita del callejero, sin cita) (#625).
+    street_citation_counts: tuple[tuple[str, int, int], ...] = ()
 
 
 def public_indicio_id(discrepancy: Discrepancy) -> str:
@@ -315,6 +329,7 @@ def _indicio_items(
     card: PublicCard,
     convergence: PublishedConvergence,
     legal_status: tuple[PublishedLegalStatus, ...],
+    citations: tuple[PublishedStreetCitation | None, ...] | None,
 ) -> list[PublishedDiscrepancy]:
     """Features de un indicio: una por tramo o, sin eje, una con su zona (ADR 0097 §1).
     Ficha, tabla y estado jurídico son los del indicio, iguales en cada tramo (CA6)."""
@@ -327,6 +342,8 @@ def _indicio_items(
     if not entry.stretches:
         if len(images) != 1 or entry.no_axis_reason is None:
             raise ValueError("build_discrepancy_layer: imágenes o tramos incoherentes")
+        if citations is not None and len(citations) != 1:
+            raise ValueError("build_discrepancy_layer: citas del callejero incoherentes")
         return [
             PublishedDiscrepancy(
                 public_id=public_id,
@@ -341,14 +358,18 @@ def _indicio_items(
                 convergence=convergence,
                 images=images[0],
                 legal_status=legal_status,
+                street_citation=citations[0] if citations is not None else None,
             )
         ]
     if len(images) != len(entry.stretches) or entry.route_id is None:
         raise ValueError("build_discrepancy_layer: imágenes o tramos incoherentes")
+    if citations is not None and len(citations) != len(entry.stretches):
+        raise ValueError("build_discrepancy_layer: citas del callejero incoherentes")
     if not stretch_texts_approved():
         raise StretchNotPublishableError(STRETCH_TEXTS_NOT_APPROVED)
     items: list[PublishedDiscrepancy] = []
-    for stretch, stretch_images in zip(entry.stretches, images, strict=True):
+    per_stretch = citations if citations is not None else (None,) * len(entry.stretches)
+    for stretch, stretch_images, citation in zip(entry.stretches, images, per_stretch, strict=True):
         placement = publish_stretch(stretch, entry.route_id, discrepancy.kind, name)
         items.append(
             PublishedDiscrepancy(
@@ -364,6 +385,7 @@ def _indicio_items(
                 convergence=convergence,
                 images=stretch_images,
                 legal_status=legal_status,
+                street_citation=citation,
             )
         )
     return items
@@ -417,6 +439,8 @@ def build_discrepancy_layer(
     images: Mapping[str, tuple[IndicioImages, ...]] = MappingProxyType({}),
     images_notes: IndicioImagesNotes | None = None,
     stretches: Mapping[str, IndicioStretches] = MappingProxyType({}),
+    street_citations: Mapping[str, tuple[StreetCitationMatch | None, ...]] | None = None,
+    street_citation_snapshot: StreetRoadLayerSnapshot | None = None,
 ) -> DiscrepancyLayerBuild:
     """Indicios publicables de `report`, cada uno con su tabla de convergencia (`tables`, por
     `record_id`), sus tramos de #458 (`stretches`, por `record_id`; #459), las imágenes «antes
@@ -424,7 +448,11 @@ def build_discrepancy_layer(
     `stretches[record_id].stretches`, o una sola si el indicio no tiene eje; `images_notes`
     para la capa) y, si toca vías pecuarias, su estado jurídico (`legal_statuses`, por
     `record_id`; un indicio ausente del mapa no lo lleva, #399). Ficha, tabla y estado jurídico
-    se calculan una vez por indicio y se copian a cada uno de sus tramos.
+    se calculan una vez por indicio y se copian a cada uno de sus tramos. Con
+    `street_citations` (por `record_id`, una coincidencia o None por feature del indicio, en el
+    orden de sus tramos; #625) y su `street_citation_snapshot`, cada feature con coincidencia
+    lleva la fila informativa de la cita del callejero; sin ellos (None), ninguna. La cita no
+    cambia la ficha, la tabla ni el orden.
 
     Orden: primero los tramos por (vía, km inicio, km fin, id); después los indicios sin eje
     en el orden canónico (ADR 0097 §6).
@@ -454,6 +482,12 @@ def build_discrepancy_layer(
     without_axis: list[PublishedDiscrepancy] = []
     used: list[ConvergenceTable] = []
     statuses: list[tuple[PublishedLegalStatus, ...]] = []
+    if (street_citations is None) != (street_citation_snapshot is None):
+        raise ValueError("build_discrepancy_layer: citas del callejero sin su capa o al revés")
+    citation_row: PublishedStreetCitation | None = None
+    if street_citations is not None and street_citation_snapshot is not None:
+        if any(match is not None for found in street_citations.values() for match in found):
+            citation_row = publish_street_citation(street_citation_snapshot)
     for _, record, public_id in selected:
         table = tables.get(record.record_id)
         if table is None:
@@ -467,6 +501,12 @@ def build_discrepancy_layer(
         used.append(table)
         legal_status = legal_statuses.get(record.record_id, ())
         statuses.append(legal_status)
+        citations: tuple[PublishedStreetCitation | None, ...] | None = None
+        if street_citations is not None:
+            matches = street_citations.get(record.record_id)
+            if matches is None:
+                raise ValueError("build_discrepancy_layer: indicio sin su cita del callejero")
+            citations = tuple(citation_row if m is not None else None for m in matches)
         found = _indicio_items(
             name,
             record,
@@ -476,10 +516,15 @@ def build_discrepancy_layer(
             build_card(record.discrepancy),
             publish_convergence(table),
             legal_status,
+            citations,
         )
         (with_axis if entry.stretches else without_axis).extend(found)
     items = sorted(with_axis, key=_stretch_key) + without_axis
     _check_feature_ids(items)
+    citation_notes: StreetCitationNotes | None = None
+    if street_citation_snapshot is not None:
+        cited = sum(1 for item in items if item.street_citation is not None)
+        citation_notes = street_citation_notes(street_citation_snapshot, cited, len(items) - cited)
     content = PublishableLayer[PublishedDiscrepancy](
         name=f"{DISCREPANCY_LAYER_ID}/{code}", items=tuple(items)
     )
@@ -493,6 +538,7 @@ def build_discrepancy_layer(
             images_notes=images_notes,
             stretch_notes=stretch_notes(items),
             legal_status_notes=legal_status_notes(statuses),
+            street_citation_notes=citation_notes,
         ),
         omitted=omitted,
     )

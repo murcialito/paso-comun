@@ -759,6 +759,6 @@ def test_ca12_adr_y_claude_md() -> None:
         "Ningún agente marca `aprobado` ni `rechazado`",
     ):
         assert phrase in text, phrase
-    claude = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    claude = (ROOT / "docs" / "comandos.md").read_text(encoding="utf-8")
     assert "revision-candidatos" in claude
     assert re.search(r"imagenes-comparacion[^\n]*--tramos data/derived/candidatos/interno/", claude)

@@ -10,7 +10,7 @@ from parcel_intel.adapters.idem.planning_parsing import (
     parse_wfs_planning_polygons,
 )
 from parcel_intel.adapters.raw_cache import CachedRawFetcher
-from parcel_intel.domain.geometry import Geometry
+from parcel_intel.domain.geometry import PolygonPart
 from parcel_intel.domain.planning_polygon import (
     PLANNING_LICENSE,
     PlanningPolygon,
@@ -106,6 +106,8 @@ class PlanningPolygonAdapter:
                     f"identificador de polígono ausente o repetido en {municipality_code}"
                 )
             seen.add(raw["record_id"])
+            if not raw["parts"]:
+                raise PlanningDataError(f"polígono sin geometría en {municipality_code}")
             polygons.append(
                 PlanningPolygon(
                     record_id=raw["record_id"],
@@ -117,7 +119,8 @@ class PlanningPolygonAdapter:
                     instrument=raw["instrument"],
                     approval_date=raw["approval_date"],
                     bocm_date=raw["bocm_date"],
-                    geometry=Geometry(rings=raw["rings"], srid=_SRID),
+                    parts=tuple(PolygonPart(ext, holes) for ext, holes in raw["parts"]),
+                    srid=_SRID,
                     provenance=provenance,
                 )
             )

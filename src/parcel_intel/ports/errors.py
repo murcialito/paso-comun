@@ -429,6 +429,19 @@ class ArchiveCatalogFileError(Exception):
         self.detail = detail
 
 
+class HistoricalDocumentFileError(Exception):
+    """El fichero de citas de documentos históricos del BOE
+    (`curated/normativa/documentos_historicos.json`) no cumple el formato
+    `documentos_historicos@1` -- historia #620. Se rechaza entero (todo o nada). El detalle
+    nombra la posición y el campo («documento 2: paginas»); nunca el valor rechazado ni el
+    nombre de una clave desconocida."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Documentos históricos no válidos {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
 class LegalWidthCatalogFileError(Exception):
     """El fichero de anchuras legales de un municipio
     (`curated/vias_pecuarias/<ine>/anchuras.json`) existe y no cumple el formato --
@@ -1098,3 +1111,26 @@ class MunicipalityOutsideScopeError(Exception):
     def __init__(self, ine_code: str) -> None:
         super().__init__(f"{ine_code} no es uno de los 7 municipios del ámbito")
         self.ine_code = ine_code
+
+
+class StreetRoadLayerUnavailableError(Exception):
+    """No hay capa interna de caminos del callejero (#624) para ese municipio -- historia
+    #625. En `publicar-discrepancias` falla el municipio con la pista de regenerarla."""
+
+    def __init__(self, municipality_code: str, reason: str) -> None:
+        super().__init__(f"Sin capa del callejero para el municipio {municipality_code}: {reason}")
+        self.municipality_code = municipality_code
+        self.reason = reason
+
+
+class StreetRoadLayerInvalidError(Exception):
+    """El fichero de la capa del callejero existe pero no es el que escribe #624 -- historia
+    #625. El motivo nombra campos y posiciones, nunca el valor leído."""
+
+    def __init__(
+        self, municipality_code: str, reason: str, *, other_municipality: bool = False
+    ) -> None:
+        super().__init__(f"capa del callejero: {reason}")
+        self.municipality_code = municipality_code
+        self.reason = reason
+        self.other_municipality = other_municipality

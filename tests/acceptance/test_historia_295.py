@@ -582,8 +582,8 @@ def test_ca8_capas_hexagonales() -> None:
 def test_ca9_claude_md_documenta_el_comando() -> None:
     """CA9. Dado `CLAUDE.md`, cuando se lee, entonces documenta el comando en «Comandos» con
     sus opciones y las garantías de arriba."""
-    text = (ROOT / "CLAUDE.md").read_text("utf-8")
-    commands = text[text.index("## Comandos") : text.index("## Contexto de negocio")]
+    text = (ROOT / "docs" / "comandos.md").read_text("utf-8")
+    commands = text
     assert "uv run python -m parcel_intel.cli.main datos-privados sincronizar" in commands
     for fragment in (
         "--datos data",

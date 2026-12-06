@@ -234,7 +234,7 @@ def test_ca6_los_tests_de_192_y_193_comparten_la_fixture() -> None:
 def test_ca7_claude_md_documenta_la_ficha() -> None:
     """Dado `CLAUDE.md`, cuando se lee la entrada del comando `dossier`, entonces dice que el
     dossier lleva la ficha de inventario y qué lee para rellenarla."""
-    text = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    text = (REPO / "docs" / "comandos.md").read_text(encoding="utf-8")
     start = text.index("main dossier --tramo")
     entry = text[start : start + 2500]
     for fragment in (

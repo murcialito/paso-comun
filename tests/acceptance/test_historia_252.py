@@ -412,6 +412,6 @@ def test_ca12_sin_red_ni_llm_ni_base_y_documentado(
     assert code == 0, err
     adrs = sorted((ROOT / "docs" / "adr").glob("0063-intervalo-de-desaparicion*.md"))
     assert len(adrs) == 1
-    claude = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    claude = (ROOT / "docs" / "comandos.md").read_text(encoding="utf-8")
     assert "observaciones-candidatos" in claude and "observaciones.json" in claude
     assert "imagen_sha256" in claude

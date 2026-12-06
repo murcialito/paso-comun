@@ -299,6 +299,29 @@ def polygon_area(geometry: Geometry) -> float:
     return sum(abs(ring_signed_area(ring)) for ring in geometry.rings)
 
 
+@dataclass(frozen=True)
+class PolygonPart:
+    """Un polígono con huecos: anillo exterior y anillos interiores, todos cerrados y de 4
+    puntos o más (historia #494, ADR 0116). `Geometry` no modela huecos; esto sí."""
+
+    exterior: Ring
+    holes: tuple[Ring, ...] = ()
+
+    def __post_init__(self) -> None:
+        for ring in (self.exterior, *self.holes):
+            if len(ring) < 4 or ring[0] != ring[-1]:
+                raise ValueError("cada anillo debe ir cerrado y con 4 puntos o más")
+
+
+def polygon_part_area(part: PolygonPart) -> float:
+    """Área de un polígono con huecos: `|área(exterior)| − Σ|área(hueco)|` (Gauss), sumada
+    con `math.fsum`."""
+    return math.fsum(
+        [abs(ring_signed_area(part.exterior))]
+        + [-abs(ring_signed_area(hole)) for hole in part.holes]
+    )
+
+
 def multiline_length(geometry: MultiLineGeometry) -> float:
     """Longitud total de las polilíneas, en unidades del CRS (m en EPSG:25830).
     Las partes de menos de 2 puntos no suman; `lines=()` da 0.0."""

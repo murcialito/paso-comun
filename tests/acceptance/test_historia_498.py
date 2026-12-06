@@ -335,5 +335,5 @@ def test_documentacion_del_worker_y_del_registro() -> None:
     assert "| `src/almacen_uso.js` |" in readme
     registro = REGISTRY.read_text(encoding="utf-8")
     assert "aviso_uso@1" in registro
-    claude = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    claude = (ROOT / "docs" / "comandos.md").read_text(encoding="utf-8")
     assert "aviso_uso@1" in claude and "ADR 0098" in claude

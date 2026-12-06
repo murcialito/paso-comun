@@ -17,7 +17,11 @@ opciones nuevas a `tmp_path` o a la fixture, de forma explícita:
   del estado jurídico curado real, y los indicios sobre vías pecuarias llevan «Sin datos de
   estado jurídico»;
 - `--tramos` (historia #459) apunta a un fichero de tramos SINTÉTICO, con todos los indicios
-  sin eje (`write_no_axis_stretch_files`): cada indicio sale como antes de #459.
+  sin eje (`write_no_axis_stretch_files`): cada indicio sale como antes de #459;
+- `--capas` lleva desde la historia #625 una capa del callejero (`callejero_caminos/<ine>.geojson`)
+  SINTÉTICA y vacía, escrita con el escritor real de #624 (`write_empty_street_road_layers`):
+  ningún indicio lleva la cita y se publica como antes. En las fixtures versionadas de
+  `tests/fixtures/` la capa vacía está versionada (no se escribe nada en el repo).
 
 Nada es real: las imágenes son las respuestas falsas de `FakeServers`.
 """
@@ -29,13 +33,65 @@ from pathlib import Path
 from parcel_intel.adapters.discrepancy_files import GeoJsonDiscrepancyReportReader
 from parcel_intel.adapters.indicio_stretch_files.json_writer import JsonIndicioStretchWriter
 from parcel_intel.adapters.raw_cache import HttpGet
+from parcel_intel.adapters.road_layer_files.street_directory_writer import (
+    GeoJsonStreetRoadLayerWriter,
+)
 from parcel_intel.cli import main
+from parcel_intel.domain.geometry import Geometry
 from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
+from parcel_intel.domain.municipality import MunicipalBoundary
+from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.published_discrepancy import is_publishable_indicio
+from parcel_intel.domain.street_directory import MunicipalStreetRoadLayer
 from tests.convergence_support import no_axis_stretches
 from tests.fixtures.candidatos_publicar.generar_idem import FakeServers
 
 DAY = date(2026, 11, 27)
+REPO_FIXTURES = Path(__file__).resolve().parent / "fixtures"
+SYNTHETIC_STREET_PROVENANCE = Provenance(
+    source="callejero_madrid",
+    url="https://example.invalid/Callejero_CM.zip",
+    retrieved_at=date(2026, 12, 5),
+    license="CC BY 4.0 Comunidad de Madrid",
+    redistribution=Redistribution.INTERNAL_ONLY,
+)
+SYNTHETIC_BOUNDARY_PROVENANCE = Provenance(
+    source="límite sintético", url="https://example.invalid/limite", retrieved_at=DAY
+)
+
+
+def empty_street_road_layer(code: str) -> MunicipalStreetRoadLayer:
+    """Capa del callejero (#624) SINTÉTICA y vacía de un municipio (historia #625)."""
+    boundary = MunicipalBoundary(
+        code,
+        "Municipio sintético",
+        Geometry(rings=(((0.0, 0.0), (1.0, 0.0), (1.0, 1.0)),), srid=25830),
+        SYNTHETIC_BOUNDARY_PROVENANCE,
+    )
+    return MunicipalStreetRoadLayer(
+        municipality=boundary,
+        roads=(),
+        provenance=SYNTHETIC_STREET_PROVENANCE,
+        source_sha256="e" * 64,
+        data_date="2026-01-28T15:00:00Z",
+        municipality_road_count=0,
+        discarded_outside=0,
+        degenerate_parts=0,
+    )
+
+
+def write_empty_street_road_layers(capas: Path, codes: Sequence[str]) -> None:
+    """Escribe con el escritor real de #624 una capa del callejero vacía en
+    `capas/callejero_caminos/<ine>.geojson` para cada municipio que no la tenga. Nunca escribe
+    dentro de `tests/fixtures/`: allí la capa vacía está versionada (si falta, falla)."""
+    directory = capas / "callejero_caminos"
+    writer = GeoJsonStreetRoadLayerWriter(directory)
+    inside_fixtures = capas.resolve().is_relative_to(REPO_FIXTURES)
+    for code in codes:
+        if (directory / f"{code}.geojson").is_file():
+            continue
+        assert not inside_fixtures, f"versiona la capa vacía del callejero en {directory}"
+        writer.write(empty_street_road_layer(code))
 
 
 def write_indicio_manifests(
@@ -125,6 +181,7 @@ def indicio_publication_options(
         wanted = [code for code in (codes if codes is not None else found) if code in found]
         write_indicio_manifests(internal, comparison, base / "cache_indicios", wanted, http)
         write_no_axis_stretch_files(internal, base / "tramos_indicio", wanted)
+        write_empty_street_road_layers(capas, wanted)
     return [
         "--interno",
         str(internal),

@@ -775,7 +775,7 @@ def test_ca12_capas_y_documentacion() -> None:
     for module in (domain, application, port, adapter):
         assert not {"urllib.request", "requests", "httpx", "psycopg", "socket"} & module
 
-    claude = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    claude = (ROOT / "docs" / "comandos.md").read_text(encoding="utf-8")
     assert "#292" in claude
     note = next(line for line in claude.splitlines() if "#292" in line)
     assert "no tiene comando propio" in note

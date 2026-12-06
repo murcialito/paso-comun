@@ -10,6 +10,7 @@ geometría: la entidad publicada no los tiene.
 from parcel_intel.domain.convergence import VALUE_TEXT, ConvergenceRow
 from parcel_intel.domain.public_card import UNKNOWN_YEAR
 from parcel_intel.domain.published_convergence import ConvergenceNotes, PublishedConvergence
+from parcel_intel.domain.street_directory_citation import PublishedStreetCitation
 
 TABLE_KEYS = ("titulo", "filas", "imagenes", "aviso", "metodo", "criterio")
 ROW_KEYS = (
@@ -76,4 +77,20 @@ def convergence_sidecar(notes: ConvergenceNotes) -> dict[str, object]:
             }
             for key, attributions, consulted in notes.sources
         ],
+    }
+
+
+def street_citation_row(citation: PublishedStreetCitation) -> dict[str, object]:
+    """Fila informativa de la cita del callejero (#625, ADR 0117): exactamente `ROW_KEYS`, para
+    que el visor la pinte como las demás. Va al final de `convergencia.filas`."""
+    return {
+        "fuente": citation.source_key,
+        "rotulo": citation.label,
+        "tipo_evidencia": citation.evidence_kind,
+        "valor": citation.value,
+        "texto": citation.text,
+        "anio": citation.year,
+        "fecha_consulta": citation.consulted_on.isoformat(),
+        "enlaces": [],
+        "atribucion": list(citation.attributions),
     }

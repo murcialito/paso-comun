@@ -1906,6 +1906,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el 90 % de los topónimos del NGBE viene de la BTN25 (campo `fuente`); sumar «NGBE + BTN25» como dos coberturas es contar dos veces lo mismo.
   - **Aplica a**: refinador | implementación.
 
+## [2026-12-05] Historia #526 — Página «Qué es una vía pecuaria»
+
+- **Lección**: la Ley 3/1995 (BOE-A-1995-7241) fija las anchuras del art. 4 solo en metros (75, 37,5 y 20) y no menciona varas. Un criterio que pide «varas y metros citados de la ley» no se puede cumplir con esa fuente: las varas hay que sacarlas de otra norma leída en primario o quitarlas del criterio. Se pregunta al fundador antes de redactar.
+  - **Aplica a**: refinador | implementación (páginas de divulgación con cifras).
+- **Lección**: una historia de contenido de divulgación (ADR 0106 §5) no se puede desarrollar sin el comentario de aprobación del fundador en la issue, porque la marca lo enlaza. El refinador debe dejar el borrador y su aprobación antes de pasarla a `estado:lista`.
+  - **Aplica a**: refinador.
 ## [2026-12-05] Historia #602 — Páginas informativas y navegación común
 
 - **Lección**: un `<details>` cerrado no muestra su contenido, así que en una página sin JavaScript no puede ser a la vez la barra de escritorio y el menú móvil. Hay que poner la lista dos veces y ocultar cada copia con `display: none` en el ancho que no le toca: el lector de pantalla solo lee la visible. El test compara las dos copias con la misma lista esperada.
@@ -2018,6 +2024,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: `ruff format` solo sobre los ficheros propios (repetida de #565: `ruff format src tests` reformateó 17 ajenos y hubo que revertirlos con `git checkout`).
   - **Aplica a**: implementación.
+## [2026-12-05] Historia #620 — Citas de documentos históricos del BOE (Gazeta)
+
+- **Lección**: cuando un dato curado trae campos derivables de otro (aquí año, serie A/B, número de boletín y páginas salen de la URL del PDF y del identificador), el dominio los coteja entre sí en vez de validar cada uno por separado: una URL pegada de otro documento falla con el campo, no pasa por «bien formada».
+  - **Aplica a**: implementación (lectores de `curated/**`).
+- **Lección**: un documento «no leído» no puede llevar `menciona` ni cita (no leído no es «no menciona nada»), y uno leído sin menciones lleva `menciona: []` explícito; así el fichero distingue «leído y sin municipios del piloto» de «sin leer».
+  - **Aplica a**: implementación | revisor.
 
 ## [2026-12-05] Historia #567 — Cola y ficha de los indicios en el backoffice
 
@@ -2086,4 +2098,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: curar un municipio nuevo rompe los tests de las historias anteriores que daban por hecho que no tenía fichero (#618 CA9 y CA11, #522 CA2, #523 CA2, CA4, CA7 y CA10). Antes de dar por cerrado, `grep -rn "\"28013\"\|vias_pecuarias\" / \"\|CURATED" tests/` y, en cada uno, o se publica una copia sin ese fichero (sin quitar la comprobación) o se actualiza el valor esperado y se explica en la PR.
   - **Aplica a**: implementación.
 - **Lección**: `site/datos/vias.json` no se regenera con la cadena de fixtures sin más: esa cadena trae fechas de descarga de otras capas que no son las del repo (67 vías cambian). Se parchea solo el `estado_juridico` de las vías del municipio y el bloque `estado_juridico` de la procedencia, con la serialización exacta del fichero (`separators=(',', ':')` en `vias.json`; `indent=1` en la procedencia), y se comprueba con `git diff` que no cambia nada más.
+## [2026-12-06] Historia #625 — Cita del callejero oficial en los indicios
+
+- **Lección**: los casos geométricos «a 8 m cubre 120 + 2·√(10² − 8²)» no salen exactos con shapely: `buffer(d, quad_segs=8)` aproxima el remate redondo con un polígono y la longitud cubierta queda unos centímetros por debajo del arco (125,94 m en vez de 126). Las aserciones de longitud llevan una tolerancia de unas décimas y los umbrales de los casos se eligen lejos del borde (126 frente a 100, 90 frente a 100).
+  - **Aplica a**: implementación | arquitecto (al fijar casos sintéticos con remates).
+- **Lección**: un texto aprobado que contiene una palabra vetada («no indica titularidad») no se arregla quitando la palabra de la lista ni con un `if` en cada barrera: se resuelve con una única función que quita el literal exacto solo con la marca vigente (`without_approved_street_citation`) y la aplican todas las barreras que barren lo publicado (sink, paquete, test de #96); el `.procedencia.json` y el índice, que no llevan el texto, se barren enteros. El test prueba también la variante de una letra y la marca retirada.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: cuando una entrada obligatoria nueva se lee de un directorio que los tests de otras historias pasan apuntando a `tests/fixtures/`, el ayudante común no debe escribir ahí: la capa vacía se versiona en la fixture (generada con el escritor real) y el ayudante solo escribe en `tmp_path`, y falla si le falta una capa dentro de `tests/fixtures/`.
+## [2026-12-06] Historia #494 — Huecos en la capa derivada de planeamiento
+
+- **Lección**: añadir una clave a la colección del derivado (`formato`) rompe a todo lector con `extra="forbid"` (aquí el de #415, `planning_reader.py`): `git grep` del escritor y de su lector antes de cambiar la forma del fichero. Un lector que ya rechaza huecos (`area_geometry`) seguirá fallando con la capa regenerada hasta que se adapte: se anota en el ADR, no se oculta.
+  - **Aplica a**: implementación.
+- **Lección**: `ruff format .` reformateó 30 ficheros ajenos (ADR incluidos); `git checkout --` de los ajenos lo deshizo. Repetida de #565, #566, #631 y #632: formatear solo las rutas propias.
   - **Aplica a**: implementación.

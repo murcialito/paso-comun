@@ -1,7 +1,24 @@
 {
-  "version": 3,
-  "huella_catalogo": "375bf1210206eece069e769b74322470fcf985d086dd5b0b55d88d54db08098f",
+  "version": 4,
+  "huella_catalogo": "a5bad5a10c9db8bd16c2094cf7470c7a22b851bbb299f2959cbb4033b4456dd4",
   "citas": [
+    {
+      "id": "ley-3-1995-art-01",
+      "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+      "identificador": "BOE-A-1995-7241",
+      "articulo": "Artículo 1. Objeto y definición",
+      "fecha_norma": "1995-03-23",
+      "ultima_actualizacion": "2009-12-23",
+      "texto": "1. Es objeto de la presente Ley, conforme a lo dispuesto en el artículo 149.1.23.ª de la Constitución, el establecimiento de la normativa básica aplicable a las vías pecuarias.\n2. Se entiende por vías pecuarias las rutas o itinerarios por donde discurre o ha venido discurriendo tradicionalmente el tránsito ganadero.\n3. Asimismo, las vías pecuarias podrán ser destinadas a otros usos compatibles y complementarios en términos acordes con su naturaleza y sus fines, dando prioridad al tránsito ganadero y otros usos rurales, e inspirándose en el desarrollo sostenible y el respeto al medio ambiente, al paisaje y al patrimonio natural y cultural.",
+      "texto_sha256": "8a3a3218708388b8a910c1402c95dec766df3c22079fcec2ac5cebf5fc1bf10e",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a1",
+      "consultado": "2026-12-05",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 4,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
     {
       "id": "ley-3-1995-art-02",
       "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
@@ -14,7 +31,7 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a2",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 3,
+      "version_catalogo": 4,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
@@ -31,7 +48,7 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4",
       "consultado": "2026-11-29",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 3,
+      "version_catalogo": 4,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
@@ -48,7 +65,7 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a7",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 3,
+      "version_catalogo": 4,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
@@ -65,7 +82,41 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a8",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 3,
+      "version_catalogo": 4,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-3-1995-art-16",
+      "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+      "identificador": "BOE-A-1995-7241",
+      "articulo": "Artículo 16. Usos compatibles (apartado 1, párrafo primero, y apartado 2)",
+      "fecha_norma": "1995-03-23",
+      "ultima_actualizacion": "2009-12-23",
+      "texto": "1. Se consideran compatibles con la actividad pecuaria los usos tradicionales que, siendo de carácter agrícola y no teniendo la naturaleza jurídica de la ocupación, puedan ejercitarse en armonía con el tránsito ganadero.\n2. Serán también compatibles las plantaciones lineales, cortavientos u ornamentales, cuando permitan el tránsito normal de los ganados.",
+      "texto_sha256": "9174a316e02ac7161705f8617e0b8e7b26a0107d5423a60bbfbfd740a7408375",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a16",
+      "consultado": "2026-12-05",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 4,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ]
+    },
+    {
+      "id": "ley-3-1995-art-17",
+      "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
+      "identificador": "BOE-A-1995-7241",
+      "articulo": "Artículo 17. Usos complementarios (apartado 1)",
+      "fecha_norma": "1995-03-23",
+      "ultima_actualizacion": "2009-12-23",
+      "texto": "1. Se consideran usos complementarios de las vías pecuarias el paseo, la práctica del senderismo, la cabalgada y otras formas de desplazamiento deportivo sobre vehículos no motorizados siempre que respeten la prioridad del tránsito ganadero.",
+      "texto_sha256": "abc48a897a674798b74a6c9c0ce5795ee714898de3923c67dd55495af6a5e229",
+      "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a17",
+      "consultado": "2026-12-05",
+      "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
+      "version_catalogo": 4,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
@@ -82,7 +133,7 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a3",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 3,
+      "version_catalogo": 4,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
