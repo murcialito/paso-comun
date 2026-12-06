@@ -2871,3 +2871,31 @@ Redistribución: los **trazados derivados** (dibujados a mano sobre la página y
 
 - Leídos (por el arquitecto, 2026-12-02): la ficha del catálogo de la Cartoteca del IGN (en su PDF), las condiciones de licencia del IGN, el registro de la Biblioteca Digital de Madrid y la Public Domain Mark 1.0.
 - No leídos: los PDF del fundador (no existen en Actions). El número de páginas y el sha256 se confirman en local.
+
+## Catálogo de la Cartoteca del IGN: barrido de los 7 municipios del piloto
+
+Consultado el **2026-12-06** (sesión local, a petición del fundador). Pregunta: ¿tiene el catálogo de la Cartoteca del IGN (`https://www.ign.es/web/catalogo-cartoteca/`) documentos de los 7 municipios que no estemos usando ya? Nada se grabó en `tests/fixtures/` ni en `data/raw/`: es un barrido de catálogo, sin descargas de documentos.
+
+**Cómo se consulta** (`confirmado`): el buscador es HTML servido por el propio IGN, sin captcha.
+
+- Texto libre: `GET .../apibadasid/cartoteca/searchAll/<términos>` (el formulario hace `POST` a `buscar/general` y redirige ahí). Devuelve una tabla con como mucho 500 filas: id de registro, título, encabezamiento (lugar, materia, año y escala) y autor.
+- Por rectángulo: `GET .../apibadasid/cartoteca/searchbyDocsByBBOX/<minlon>,<minlat>,<maxlon>,<maxlat>` (EPSG:4326). Devuelve solo los documentos que tienen coordenadas en la ficha y cuyo recuadro cae **dentro** del rectángulo: no salen los mapas provinciales ni los generales que lo contienen.
+- Ficha: `.../resources/html/<id>.html`. Trae la signatura, las notas, las coordenadas del recuadro (campo 034) y, si el documento se puede descargar, el enlace al Centro de Descargas del CNIG (`busquedaIdProductor.do?idProductor=T<id>&Serie=CAANT` para la cartografía antigua). La ficha enlaza la Orden FOM/2807/2015 y las condiciones de licencia del IGN (CC BY 4.0).
+- Imagen: la miniatura de la ficha (`BibliotecaIGN/Miniatura/t<id>.jpg`) tiene **800 px de ancho**. No sirve para georreferenciar. El original sale del Centro de Descargas: JPG a 250 ppp sin georreferenciar y PDF, detrás del mismo **reCAPTCHA v3** que las minutas (#211) y el MTN (#493). `bloqueado` para automatizar; no se intentó.
+
+**Búsquedas hechas**: texto libre con los 7 nombres (y sus formas cortas: «Colmenar», «Belmonte», «Villarejo»), «Real Sitio», «Tajuña», «Cañada», «Vías pecuarias», «Mesta», «Cordeles», y las hojas MTN50 del ámbito («Arganda», «Getafe», «Yepes», «Ocaña»). Rectángulo `-3.75,39.85,-3.15,40.25`.
+
+**Resultado** (`confirmado`): no hay ningún documento nuevo que valga para el piloto.
+
+| Registro (signatura) | Documento | ¿Sirve? |
+| --- | --- | --- |
+| 009572 (G-10-1) | Loup, *Planos del Real Sitio de Aranjuez*, 1810, escala indeterminada | **Ya en uso** (ADR 0110, #544). Es el único documento anterior a 1870 del ámbito en el catálogo |
+| 036203–036210, 036211–036218, 036311–036318, 036300–036308, 036145–036147 | Ediciones del MTN50 de las hojas 0605, 0606, 0583, 0582 y 0630 (1876-2015) | **Ya inventariadas** en #493. Las mismas ediciones; la ficha lleva al mismo Centro de Descargas con reCAPTCHA |
+| 016123 (10-H-5 ED1989) y 030293 (10-H-5 ED1991) | Comunidad de Madrid, Dirección General del Medio Rural: *Plano de las vías pecuarias*, 1989 y 1991, 1:200.000 | **No**. Sin enlace de descarga (el Centro de Descargas no tiene el id); solo la miniatura de 800 px (unos 1,1 mm de papel por píxel, unos 220 m sobre el terreno). Es obra de la Comunidad, no del IGN: la CC BY 4.0 del IGN no está claro que la cubra. A 1:200.000 no añade nada a la capa oficial de vías pecuarias |
+| 035379 (47-K-20) | Depósito de la Guerra, *Batalla de Ocaña. 19 de noviembre de 1809*, 1:20.000, descargable (JPG, 5,25 MB) | **No**. Su recuadro (W 3°35'38"–W 3°25'11", N 40°00'41"–N 39°54'13") cae casi entero fuera de los 7 términos: 0,2 % de la hoja dentro de Aranjuez y nada en los demás (rejilla de 41 × 41 contra `site/datos/cobertura.geojson`) |
+| 001491 (40-H-11) | Depósito de la Guerra, *Plano de Madrid y sus alrededores*, 1890, 1:100.000; dibuja cañadas | **No**. El borde sur (N 40°14'58") queda al norte de Chinchón y Valdelaguna, los términos más septentrionales (máximo N 40,219°) |
+| 001714 | Madoz y Coello, *Madrid (Provincia)*, 1853, 1:200.000 | **No**. Escala provincial |
+
+Los mapas provinciales de Tomás López (siglo XVIII, ca. 1:240.000-1:380.000) que aparecen en las búsquedas son de otras provincias o están a una escala que no dibuja caminos locales.
+
+**Conclusión**: la Cartoteca no añade fuentes para el piloto más allá de Loup. Aquí vale como **catálogo**: localiza documentos y sus signaturas, pero la imagen hay que pedirla al Centro de Descargas (reCAPTCHA) o tenerla ya, como pasó con Loup. Si se amplía a otros municipios, se repite el barrido: los fondos anteriores a 1870 dependen mucho del sitio (Reales Sitios, batallas, obras hidráulicas).
