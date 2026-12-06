@@ -1950,6 +1950,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: refinador (al escribir una verificación de fuente, pedir la URL comprobada en local, no solo la de la búsqueda web) | implementación (distinguir «la ruta no existe» de «el dominio no atiende a este cliente»).
 - **Lección**: al leer una hoja `.xlsx` de un inventario sin dependencias, contar las filas por INE y contrastar los conteos con la cifra que anuncia la entrada (15, 19, 16…); una cifra que no cuadra indica una ruta de código equivocada o un municipio mal casado, no un dato.
   - **Aplica a**: implementación (verificación de fuentes con conteos declarados).
+## [2026-12-05] Historia #529 — Página «Cómo leer el mapa»
+
+- **Lección**: los tests de #525 que construyen páginas sintéticas no deben partir del sitio real tal cual: en cuanto una historia de contenido publica su página, «todas están En preparación» deja de ser cierto. `_div` de `test_historia_525.py` devuelve ahora una copia con todas las páginas «En preparación»; las pruebas del sitio real (marcas y huellas) usan `curated/divulgacion/validaciones.json`. Las historias de contenido siguientes no tienen que tocar esos tests.
+  - **Aplica a**: implementación (historias de contenido de divulgación).
+- **Lección**: una marca de validación enlaza al comentario del fundador que aprueba el borrador **tal cual**; la página es ese borrador sin retoques. Las anotaciones internas del borrador («[literal]», «[texto nuevo]», números de issue como «(#490)») no son texto público y se quitan al copiar; se dice en la PR.
+  - **Aplica a**: implementación (historias de contenido con texto aprobado).
+- **Lección**: si un test de lenguaje (#602) veta una palabra que está en un texto aprobado «tal cual», no se cambia el texto (la marca dejaría de atestiguar lo aprobado): se añade una excepción acotada a esa página y a esa frase literal en `EXCEPCIONES_VETADAS` de `tests/site/paginas.py` (nunca a la palabra en general), con el visto bueno del fundador. Hoy: `divulgacion/como-leer-el-mapa.html`, «no nombran a propietarios ni señalan fincas» (decisión del fundador en la PR #611).
+  - **Aplica a**: implementación (historias de contenido con texto aprobado).
 ## [2026-12-05] Historia #536 — Documentos históricos paginados (Loup 1810, Aguirre 1775)
 
 - **Lección**: añadir un valor a `SourceKind` rompe también los tests que fijan **cuántas** fuentes hay (`len(...) == 6` en #187, el catálogo normativo y la detección), no solo los que listan nombres. Al añadir un tipo, `grep -rn "== 6\|seis fuentes"` además de `grep minuta_mtn50`, y escribir esos recuentos como `len(get_args(SourceKind))`. Y las tablas por `SourceKind` viven fuera del dominio de la historia: `report_recipient.SOURCE_COMPETENCE` (#568) no estaba en la lista de consumidores del diseño y su test exige todas las fuentes.
@@ -1957,6 +1965,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: una regla que rechaza la unidad por el contenido de `trazados.geojson` (rótulos de Aguirre) tiene que comprobarse **antes** de pedir la imagen de trabajo: `historico ajuste` no lee los trazados y `evidencia` pedía la imagen primero, así que la regla no se veía (salía «imagen no disponible»). Se lee el fichero de trazados al principio solo en los tipos afectados, para no cambiar el comportamiento de los demás.
   - **Aplica a**: implementación (orden de las comprobaciones en los casos de uso de `historico`).
 
+## [2026-12-05] Historia #512 — Runbook del piloto
+
+- **Lección**: cuando un runbook lleva una tabla que duplica una constante del código (códigos de Catastro, municipios), añade un test que la compare celda a celda con la constante y que pase cada orden documentada por el analizador de argumentos del CLI (`_build_parser().parse_args`); así el runbook no se desfasa en silencio.
+  - **Causa**: los runbooks anteriores se verificaban solo a mano y se desincronizaban de las tablas del dominio.
+  - **Aplica a**: implementación (runbooks) | review.
 ## [2026-12-05] Historia #533 — Bloqueos de IPs de Cloudflare durante los partidos
 
 - **Lección**: un fallo de red externo e intermitente no se arregla moviendo la infraestructura dentro del mismo proveedor (otro dominio sigue en direcciones compartidas que no se eligen): se diseña para que el usuario no pierda trabajo y sepa qué pasa, y se documenta en el runbook cómo comprobarlo y qué hacer.
@@ -1987,6 +2000,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: para que un test cuente «un único acceso» a una API del navegador (`indexedDB`, como `localStorage` en #410), ni los comentarios de los demás módulos pueden nombrarla con la misma grafía: el test lee el fuente entero. Se nombra «la base del navegador» o «IndexedDB» (con mayúscula, que no casa).
   - **Aplica a**: implementación.
 
+## [2026-12-05] Historia #623 — Catálogo curado de citas de archivo de PARES
+
+- **Lección**: en un lector de entrada humana con barrera de formas (DNI, correo, sociedad, referencia), la barrera va **antes** que la validación de forma de cada campo: si no, un DNI pegado en la `signatura` sale como «no tiene la forma de su fondo» y la persona no sabe qué ha metido. Se pasa a todas las cadenas salvo el valor de la marca de formato (`catalogo_archivo@1` lleva `@`), y el correo se busca con forma `x@y.z`.
+  - **Aplica a**: implementación (lectores de `curated/**`).
+- **Lección**: un test de datos que coteja un catálogo curado con una tabla de `REGISTRY.md` pasa en vacío mientras no haya catálogo; se prueba además el cotejo con las fixtures y con una ficha alterada, para que no sea un test que nunca puede fallar.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: los tests de alcance de las historias de verificación (#584 CA5, #588 CA5, #590 CA5) comparan `git diff origin/main...HEAD` y fallan en local en cualquier rama que toque `src/`; en CI pasan porque el checkout es superficial y no hay `origin/main`. No es un fallo de la historia: no se tocan.
+  - **Aplica a**: implementación | revisor.
 ## [2026-12-05] Historia #566 — Importar las decisiones de indicios a curated/indicios
 
 - **Lección**: al extraer lo común de dos flujos (`domain/review_import.py`), las funciones genéricas reciben como parámetro lo que cambia en el mensaje (`noun="candidato"|"tramo"`) en vez de reescribirlo, y el flujo original las envuelve convirtiendo el error genérico en el suyo; así los tests de #418 pasan sin tocar sus aserciones y los mensajes siguen byte a byte. Las pruebas de la extracción son las del flujo viejo, no unas nuevas.
@@ -2007,3 +2028,43 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: una marca de validación que da el fundador (`INDICIO_REVIEW_TEXT_VALIDATION`) no se puede inventar: se deja en `None`, la puerta falla con un mensaje fijo y los tests que arman indicios la simulan con la huella vigente (`approved_mark()`); así el código está listo y solo falta el visto bueno.
   - **Aplica a**: implementación.
 
+## [2026-12-05] Historia #631 — Capa derivada del NGBE (fuentes, pozos y puentes)
+
+- **Lección**: cuando una etiqueta de la fuente puede ser un nombre de persona, el tipo que se guarda (`NamedPlacePoint`) no tiene el campo y el registro en memoria (`NamedPlaceRecord`) oculta `label` en su `__repr__`; los mensajes de error llevan solo el id y el nombre del campo. Un test con una etiqueta inventada («Tío Prueba») comprueba derivado, stdout y stderr, también en un fallo. Cuidado con que el valor que se inyecta para provocar el fallo no coincida con una palabra del propio mensaje (`mal` está en «mal formado»).
+  - **Aplica a**: implementación | revisor.
+- **Lección**: `ruff format` solo sobre los ficheros propios, y nunca sobre `tests` o `src` enteros (repetida de #565 y #566: aquí reformateó 14 ajenos y hubo que revertirlos con `git checkout`).
+  - **Aplica a**: implementación.
+- **Lección**: el siguiente número de ADR libre se mira en `main` y en los ficheros de las PR abiertas (`gh pr list --state open --json number,files`): con #636 y #639 abiertas, el 0112 del diseño ya estaba ocupado y el libre era el 0115.
+  - **Aplica a**: implementación | arquitecto.
+
+## [2026-12-05] Historia #624 — Capa interna de caminos del Callejero de la Comunidad de Madrid
+
+- **Lección**: un DBF de la IDEM puede venir en CP850 (DOS), no en Latin-1. Antes de fijar la codificación, mirar el byte 29 de la cabecera (`0x02` = página 850; `0x57` o `0x03` = Windows-1252) y los bytes de `ñ`, `ó` e `í` en textos reales: en CP850 son `0xA4`, `0xA2` y `0xA1`, que en Latin-1 salen `¤`, `¢` y `¡`. Leído en Latin-1, el filtro por nombre de #584 no veía «Ca¤ada» y la tabla de cobertura se quedó corta en «por nombre» (Chinchón 2 → 4, Villaconejos 0 → 1).
+  - **Aplica a**: refinador y arquitecto (verificación de fuentes con DBF) | implementación (lectores de Shapefile).
+- **Lección**: el test de CA3 de #584 lee como texto UTF-8 **todo** lo que hay en `tests/fixtures/callejero_madrid/`. En cuanto el directorio tiene módulos de Python (`generar_zip_sintetico.py`, `servidor.py`), aparece `__pycache__` y el test falla con `IsADirectoryError`; se filtró a `p.is_file()`. Por eso, además, el ZIP sintético se genera en memoria y no se graba (un binario tampoco se lee como UTF-8). Antes de añadir ficheros a un directorio de fixtures ajeno, `grep -rn "<directorio>" tests/` y mira cómo lo recorren.
+  - **Aplica a**: implementación.
+- **Lección**: los puntos «interiores» de un generador de fixtures se comprueban con los límites reales, no a ojo: desplazar 1.500 m al norte desde el punto representativo de Colmenar ya caía fuera del término (el polígono no es un rectángulo). El generador lleva un test que lo comprueba.
+  - **Aplica a**: implementación (fixtures sintéticas con coordenadas reales).
+
+## [2026-12-05] Historia #632 — Publicar la capa del NGBE en site/datos
+
+- **Lección**: una capa de puntos no encaja en `PublishableLayer` si el tipo guardado no lleva procedencia por elemento (`NamedPlacePoint` no la tiene a propósito): se envuelve en un `PublishableNamedPlace(point, provenance)` al llegar al caso de uso, sin tocar el tipo de #631. Los puntos no se simplifican: si el fichero pasa del tope, falla.
+  - **Aplica a**: implementación.
+- **Lección**: para probar «sale con 1 antes de leer ningún derivado» se parchea la marca con `monkeypatch.setattr(modulo, "MARCA", …)` (la comprobación lee el global en cada llamada) y se deja el directorio derivado sin crear: si se leyera, el mensaje sería «sin capa».
+  - **Aplica a**: implementación.
+- **Lección**: `ruff format` solo con las rutas de los ficheros propios (repetida de #565, #566 y #631: `ruff format src tests` reformateó 19 ajenos).
+  - **Aplica a**: implementación.
+
+## [2026-12-05] Historia #633 — Capa «Fuentes y puentes (NGBE)» en el visor
+
+- **Lección**: una capa nueva del visor toca más que la línea `Toca:` (`config.js`, `estilos-capas.js`): `index.html` (el interruptor es estático), `estilo.css` (las muestras exigen `stroke: var(--capa-…)` sin hexadecimales, #165 CA11), `css/tokens.css` y sus copias byte a byte en `docs/design-system/site/css/` e `infra/revision-worker/public/css/` (#114, #394), y `estilos-capas.js` en `infra/revision-worker/public/js/`. Además, los tests que cuentan capas, controles o muestras (#85 CA4/CA15, #165 CA11, #166 CA1) se actualizan con el número nuevo. Antes de dar por cerrada la lista de ficheros, `git grep -n servidumbre` da el mapa de lo que toca una capa hermana.
+  - **Aplica a**: refinador | implementación.
+- **Lección**: la muestra de la leyenda debe seguir siendo un `<svg>` con `<line class="h">` y `<line class="l">` (#166); un punto se dibuja como una línea de longitud casi nula con `stroke-linecap: round`, no con `<circle>`.
+  - **Aplica a**: implementación.
+- **Lección**: en un doble de Leaflet, `pointToLayer` no se ejecuta solo: el test lo invoca a mano con un `L.circleMarker` falso que restaura en `finally`. `mapaReal()` ya encuadra al crearse, así que «no se llama a `fitBounds`» se comprueba comparando el recuento antes y después.
+  - **Aplica a**: implementación.
+
+## [2026-12-06] Mantenimiento — `red-externa` en rojo desde #542 por un id público literal
+
+- **Lección**: `test_historia_183` CA8 (marcador `red`) comprobaba un id público literal de `discrepancia_trazados@1`; #542 cambió el criterio, todos los ids pasaron a @2 y el test quedó en rojo en `main` y en todas las PR durante un día sin que nadie lo viera, porque `red-externa` no bloquea. Al cambiar el criterio o la forma de un id público, `git grep` de los ids literales de 16 hex en `tests/` (también los `red` y `fuera_de_ci`, que no corren en `checks`) y resuélvelos por `predecesor` (ADR 0102) en vez de borrarlos. Y un rojo nuevo de `red-externa` en `main` se mira el mismo día: si coincide con una fusión, es un cambio nuestro, no del servicio.
+  - **Aplica a**: implementación | revisión.

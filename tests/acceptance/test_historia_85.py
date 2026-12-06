@@ -306,7 +306,8 @@ def test_ca4_atribuciones_literales_de_notice_y_visibles_con_su_capa(tmp_path: P
     # Cuatro capas desde #171 (vías pecuarias, camino actual, indicios de discrepancia y tramos a
     # verificar) y, desde #185, la cobertura; la base son los dos fondos (gris y ortofoto, con
     # los rótulos del IGN encima de la ortofoto).
-    assert len(capas) == 7 and len(base) == 4, (capas, base)  # #226 montes; #355 servidumbre
+    # #226 montes; #355 servidumbre; #633 NGBE
+    assert len(capas) == 8 and len(base) == 4, (capas, base)
     for texto in capas + base:
         assert f"`{texto}`" in notice, f"no consta literalmente en NOTICE: {texto}"
     for texto in base:
@@ -658,7 +659,7 @@ def test_ca15_accesibilidad_de_index_html() -> None:
     # España, ampliar y cerrar la ficha) son <button> nativos con texto o aria-label.
     controles = [(t, a) for t, a in tags if t in ("select", "input", "button", "textarea")]
     entradas = [(t, a) for t, a in controles if t != "button"]
-    assert len(entradas) == 9, entradas  # #226: montes; #355: servidumbre
+    assert len(entradas) == 10, entradas  # #226: montes; #355: servidumbre; #633: NGBE
     for tag, attrs in entradas:
         assert tag == "input", tag
         assert attrs.get("type") in ("search", "checkbox", "radio"), attrs

@@ -15,6 +15,7 @@ export const CLAVES = Object.freeze([
   "candidato",
   "montesUtilidadPublica",
   "servidumbreCauces",
+  "nomenclatorNgbe",
 ]);
 
 const ESTADOS = Object.freeze(["normal", "hover", "seleccionado"]);
@@ -47,6 +48,8 @@ const claro = {
   // Zona de servidumbre aproximada de los cauces (historia #355): contexto, la más fina de todas.
   // Gris azulado apagado, continuo, con relleno tenue; ni punteado ni raya.
   servidumbreCauces: { color: "#5b7f95", weight: 1.5, opacity: 0.9, dashArray: null, lineCap: "round", halo: { color: "#101a20", extra: 2, opacity: 0.35 } },
+  // Puntos del NGBE (historia #633): contexto, círculo pequeño azul verdoso apagado con relleno propio.
+  nomenclatorNgbe: { color: "#1d6f8a", weight: 1.5, opacity: 0.95, dashArray: null, lineCap: "round", halo: { color: "#0d1b20", extra: 2, opacity: 0.4 } },
 };
 
 // Modo oscuro: la ortofoto se atenúa por CSS; las líneas suben un punto de luminosidad.
@@ -58,6 +61,7 @@ for (const clave of ["indicioBaja", "indicioMedia", "indicioAlta"]) oscuro[clave
 oscuro.candidato.color = "#f08a3a";
 oscuro.montesUtilidadPublica.color = "#6fc185";
 oscuro.servidumbreCauces.color = "#9dbfd3";
+oscuro.nomenclatorNgbe.color = "#6cc1dc";
 
 export const BASE = congelar({
   claro,
@@ -70,10 +74,14 @@ export const RELLENO = congelar({
   viasPecuarias: 0.15,
   montesUtilidadPublica: 0.12,
   servidumbreCauces: 0.1,
+  nomenclatorNgbe: 0.6,
   indicioBaja: 0.1,
   indicioMedia: 0.1,
   indicioAlta: 0.1,
 });
+
+// Radio de los puntos por estado (historia #633, primera capa de puntos del visor).
+export const RADIO_PUNTO = congelar({ normal: 5, hover: 6, seleccionado: 7 });
 
 // Atenuado de los rasgos de los municipios vecinos (historia #478): factores sobre el estilo normal,
 // por tema. Valores iniciales NO validados, a revisar con el fundador con las capturas. Solo afecta

@@ -13,6 +13,13 @@ from typing import Literal, TypeGuard
 
 from parcel_intel.domain.livestock_trail import LIVESTOCK_TRAIL_CHARACTER
 from parcel_intel.domain.municipal_road_layer import ROAD_LAYER_NOTICE
+from parcel_intel.domain.named_place import (
+    NAMED_PLACE_ATTRIBUTION,
+    NAMED_PLACE_CARD,
+    NAMED_PLACE_METHOD,
+    NAMED_PLACE_NOTICE,
+    PublishableNamedPlace,
+)
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.public_utility_forest import (
     PUBLIC_UTILITY_FOREST_LICENSE,
@@ -35,7 +42,10 @@ PublishedLayerId = Literal["vias_pecuarias", "camino_actual"]
 AreaLayerId = Literal["montes_utilidad_publica", "servidumbre_cauces"]
 """Capas de superficies que no son trazados (historias #224 y #251, ADR 0067 y 0072)."""
 
-PublishableLayerId = PublishedLayerId | AreaLayerId
+PointLayerId = Literal["nomenclator_ngbe"]
+"""Capas de puntos de contexto (historia #632, hija B de #619)."""
+
+PublishableLayerId = PublishedLayerId | AreaLayerId | PointLayerId
 """Lo que acepta `publicar-capas --capa`."""
 
 IndexedLayerId = Literal[
@@ -46,6 +56,7 @@ IndexedLayerId = Literal[
     "montes_utilidad_publica",
     "servidumbre_cauces",
     "franjas",
+    "nomenclator_ngbe",
 ]
 """Directorios de `site/datos/` que entran en el índice (historias #94, #170, #224, #251 y
 #538, ADR 0044, 0048, 0067, 0072 y 0104)."""
@@ -56,6 +67,7 @@ INDEXED_LAYER_IDS: tuple[IndexedLayerId, ...] = (
     "discrepancias",
     "franjas",
     "montes_utilidad_publica",
+    "nomenclator_ngbe",
     "servidumbre_cauces",
     "vias_pecuarias",
 )
@@ -121,11 +133,41 @@ PUBLISHED_AREA_LAYERS: MappingProxyType[AreaLayerId, AreaLayerSpec] = MappingPro
 )
 """Única lista de capas de superficies publicables. Añadir una exige ADR (ADR 0036)."""
 
+
+@dataclass(frozen=True)
+class PointLayerSpec:
+    """Capa de puntos publicable (historia #632)."""
+
+    layer_id: PointLayerId
+    attribution: str  # literal de NOTICE
+    notice: str  # aviso de carácter del dato
+    method: str  # método del derivado que se acepta
+    card: str  # texto de la ficha de cada feature
+
+
+PUBLISHED_POINT_LAYERS: MappingProxyType[PointLayerId, PointLayerSpec] = MappingProxyType(
+    {
+        "nomenclator_ngbe": PointLayerSpec(
+            layer_id="nomenclator_ngbe",
+            attribution=NAMED_PLACE_ATTRIBUTION,
+            notice=NAMED_PLACE_NOTICE,
+            method=NAMED_PLACE_METHOD,
+            card=NAMED_PLACE_CARD,
+        ),
+    }
+)
+"""Única lista de capas de puntos publicables. Añadir una exige ADR (ADR 0036)."""
+
 PUBLISHABLE_LAYER_IDS: tuple[PublishableLayerId, ...] = (
     *PUBLISHED_LAYERS,
     *PUBLISHED_AREA_LAYERS,
+    *PUBLISHED_POINT_LAYERS,
 )
-"""Lo que acepta `publicar-capas --capa`: trazados y superficies."""
+"""Lo que acepta `publicar-capas --capa`: trazados, superficies y puntos de contexto."""
+
+
+def is_point_layer(layer_id: PublishableLayerId) -> TypeGuard[PointLayerId]:
+    return layer_id in PUBLISHED_POINT_LAYERS
 
 
 def is_area_layer(layer_id: PublishableLayerId) -> TypeGuard[AreaLayerId]:
@@ -170,8 +212,24 @@ class WatercourseEasementLayerPublication:
     boundary_provenance: Provenance | None
 
 
+@dataclass(frozen=True)
+class NamedPlaceLayerPublication:
+    """Los puntos del NGBE de un municipio, ya por la puerta `PublishableLayer`
+    (historia #632)."""
+
+    spec: PointLayerSpec
+    municipality_code: str
+    municipality_name: str
+    content: PublishableLayer[PublishableNamedPlace]
+    boundary_provenance: Provenance | None
+    threshold_m: float
+
+
 LayerPublication = (
-    TrailLayerPublication | AreaLayerPublication | WatercourseEasementLayerPublication
+    TrailLayerPublication
+    | AreaLayerPublication
+    | WatercourseEasementLayerPublication
+    | NamedPlaceLayerPublication
 )
 
 

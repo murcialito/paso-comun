@@ -775,7 +775,7 @@ Historia #35, ADR 0030. Petición real repetida el 2026-11-26 (la primera, el 20
 | PNOA LiDAR | 3.ª cobertura: densidad nominal de 5 puntos/m² (`asumido`, especificación del IGN) | **3.ª cobertura volada en 2024** sobre Colmenar (`confirmado` por la capa `infoExpeditasLIDAR`) | CC BY 4.0 (`asumido`: producto del CNIG cubierto por la orden del IGN, sin cita específica) | **Interno** de momento; su utilidad para detectar cierres está sin demostrar (ver «PNOA LiDAR / MDT: resolución, descarga y licencia (historia #583)») |
 | Ortofoto propia de la Comunidad de Madrid (IDEM `srvimagen2`) | 50 cm publicada (original de 30 cm reservado a la Comunidad y los ayuntamientos) | 2019, junio-julio (`confirmado`). El visor de IDEM nombra una capa "2025-CT-25cm" que no aparece en el `GetCapabilities` global (`bloqueado`) | Sin verificar | **No usar** hasta verificarla. Una ortofoto de 2025 a 25 cm sería más reciente que la del PNOA |
 | BOE — texto consolidado de la legislación citada | Texto (artículos) | Cada texto consolidado declara su «Última actualización» (Ley 3/1995: 23/12/2009, `confirmado` el 2026-11-27) | Condiciones de reutilización del BOE, aviso legal leído el 2026-11-27 (`confirmado`, sección «BOE», historia #187) | **Publicar** el texto literal de artículos, con la atribución del ADR 0060 (fuente, enlace, fechas y aviso de texto informativo) |
-| OpenStreetMap | Vectorial, edición continua | Conteo parcial (#589, 2026-12-05): 6 de 7 municipios; Chinchón sin recuento (`bloqueado`). Detalle en «Sitios de interés» | ODbL, de tipo "compartir igual" (leída el 2026-12-05 en https://www.openstreetmap.org/copyright: «OpenStreetMap is open data, licensed under the Open Data Commons Open Database License (ODbL)») | **Interno**, como señal. Publicar mezclado con otras capas obligaría a liberar la base derivada bajo ODbL |
+| OpenStreetMap | Vectorial, edición continua | Conteo completo (#589, 2026-12-05): 7 de 7 municipios, con distancias a vías pecuarias y caminos del IGN medidas en local. Detalle en «Sitios de interés» | ODbL, de tipo "compartir igual" (leída el 2026-12-05 en https://www.openstreetmap.org/copyright: «OpenStreetMap is open data, licensed under the Open Data Commons Open Database License (ODbL)») | **Interno**, como señal. Publicar mezclado con otras capas obligaría a liberar la base derivada bajo ODbL |
 
 ### Detalle de licencias (citas textuales)
 
@@ -1333,7 +1333,7 @@ Verificado el 2026-11-27 para valorar si un tramo da acceso a una fuente, una er
 | Nomenclátor Geográfico Básico (NGBE), IGN/CNIG | API de entidades `https://api-features.ign.es/collections/namedplace/items` (GeoJSON, leído el 2026-11-27); descarga en el [Centro de Descargas del CNIG](https://centrodedescargas.cnig.es/CentroDescargas/buscadorCatalogo.do?codFamilia=NGBES) (no descargada en esta pasada). Ficha primaria: [datos.gob.es](https://datos.gob.es/es/catalogo/e0dat0002-nomenclator-geografico-basico-de-espana1) | 230 topónimos en la caja; **99 dentro del término**: 30 parajes, 26 caminos y vías pecuarias, 12 edificaciones, 11 cursos de agua, 3 entidades singulares, 1 núcleo de población (Colmenar de Oreja), 2 fuentes («Fuente de la Salceda», «Fuente de Arriba»), 2 ermitas («Ermita de San Isidro», «Ermita del Cristo»), 0 miradores, 0 yacimientos. 91 de los 99 vienen de la BTN25 (campo `fuente`) | Continua (tabla de productos de [scne.es](http://www.scne.es/tablaProductos.php), leída por resumen) | Ficha datos.gob.es: licencia «CC BY 4.0» (URI `http://publications.europa.eu/resource/authority/licence/CC_BY_4_0`). Condiciones del IGN (`https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf`, leídas el 2026-11-27): el uso de los productos «definidos en el ámbito de la Orden FOM/2807/2015» «conlleva la aceptación por el usuario de una licencia CC - BY 4.0». **Ampliada y `confirmado` el 2026-12-05 (#586)**: el propio metadato del NGBE, el WFS y la ficha del CNIG citan la licencia; texto literal, recuentos de los 7 municipios y distancias a las vías pecuarias en la sección «NGBE en los 7 municipios del piloto (historia #586)» | `verificado` (API) | **Publicar**, con la atribución literal «NGBE Continua CC-BY 4.0 ign.es» (fila de la tabla de scne.es leída en bruto el 2026-12-05, #586; productor: Instituto Geográfico Nacional). **Usar primero** | Fuente, ermita, núcleo, paraje |
 | Bienes de Interés Cultural / Patrimonio de la Comunidad de Madrid | CSV en datos.comunidad.madrid: [inmuebles BIC](https://datos.comunidad.madrid/dataset/dde86e1d-a06b-4f65-8668-920a566fa264/resource/1804d79a-8643-4f06-8c20-7a0e40641be0/download/inmuebles_bic.csv), [inmuebles BIP](https://datos.comunidad.madrid/dataset/dde86e1d-a06b-4f65-8668-920a566fa264/resource/a20388c0-645d-48fe-81f5-847bcb07ecdf/download/inmuebles_bip.csv) (descargados el 2026-11-27). Ficha primaria: [datos.gob.es](https://datos.gob.es/es/catalogo/a13002908-patrimonio-cultural-protegido-en-la-comunidad-de-madrid). Columnas: denominación, autor, situación, incoación, declaración, número de registro, naturaleza, categoría, municipio. **Sin coordenadas** | 3 inmuebles BIC (iglesia parroquial Santa María la Mayor; «Ciudad de Colmenar de Oreja», conjunto histórico; zona arqueológica del término) y 1 BIP (Museo Ulpiano Checa) | Fecha de última actualización de la ficha: 4/11/2026. Frecuencia no consta | Ficha datos.gob.es: «https://creativecommons.org/licenses/by/4.0/legalcode.es». Ficha de datos.comunidad.madrid no leída en esta pasada | `verificado` | **Publicar** es posible con atribución «Comunidad de Madrid, CC BY 4.0» (`asumido`, forma exacta no leída). **Descartar** como fuente de acceso: pocos registros en el término y sin posición | Núcleo (conjunto histórico) y yacimiento (zona arqueológica), casi nada de fuente, ermita o mirador |
 | Base Topográfica Nacional (BTN25), IGN | Ficha primaria: [datos.gob.es, «Base Topográfica Nacional»](https://datos.gob.es/ca/catalogo/datos-gob-es-es-catalogo-edit-e00125901-spaignbtnserie) (frecuencia «Mensual», formato SHP en la serie CNIG `codSerie=02101`, WMS `https://www.ign.es/wms-inspire/ign-base`). Especificación leída: [ESPBTN25.pdf](https://www.ign.es/web/resources/docs/IGNCnig/BTN/ESPBTN25.pdf), versión **1.0 de 2009**, que dice que desde septiembre de 2021 la sustituye ESPBTN_MOD21 (desactualizada); catálogo de fenómenos v1 de 2017-08-03 leído en ese mismo PDF | **No contada en Colmenar de Oreja**: el SHP no se descargó en esta pasada. Proxy: los 217 de 230 topónimos del NGBE de la caja que vienen de la BTN25 (91 de 99 dentro del término). El catálogo define ERMITA (edificio religioso), surgencia con tipo FUENTE y yacimiento arqueológico | Mensual (ficha datos.gob.es) | Condiciones del IGN (mismo documento que en NGBE): atribución de ejemplo en la propia tabla «BTN25 2014 - 2015 CC - BY 4.0 ign.es». En la parte leída de la tabla de scne.es (resumen de `WebFetch`, lectura parcial) no aparece la fila BTN25; sí «BTN Continua CC-BY 4.0» | `bloqueado` (SHP no descargado; la tabla de productos no confirma la BTN25) | **Interno** hasta confirmar la fila y la atribución. No hace falta para el primer uso, porque el NGBE ya trae esa geometría con nombre | Fuente, ermita, yacimiento (catálogo), núcleo |
-| OpenStreetMap | Overpass API: `https://overpass-api.de/api/interpreter` (canal principal) y el espejo `https://overpass.kumi.systems/api/interpreter`; JSON. Consultas de recuento por área (`admin_level=8` y `name` del municipio) y por etiqueta (historia #589, 2026-12-05). Canales y motivos en «OpenStreetMap: barreras y accesos (historia #589)» | **Recuento parcial: 6 de 7 municipios** (Chinchón sin recuento). Hoy: `overpass-api.de` responde a las consultas de recuento por área con cifras en Colmenar de Oreja, Aranjuez, Villaconejos, Villarejo de Salvanés, Valdelaguna y Belmonte de Tajo; `502` «at capacity» en Chinchón; el espejo devuelve 200 con una página de error de su base de datos, que no es un recuento. Las distancias a vías pecuarias y caminos del IGN son `pendiente-local`. Edición de 2026-11-27 (historia #214): `overpass-api.de` dio `502`, y el espejo, agotamientos de tiempo | Edición continua | Licencia ODbL, «compartir igual». Cita de la página oficial, leída el 2026-12-05 (https://www.openstreetmap.org/copyright): «OpenStreetMap is open data, licensed under the Open Data Commons Open Database License (ODbL) by the OpenStreetMap Foundation (OSMF)». Cita de la respuesta de Overpass, leída el 2026-12-05: «The data is made available under ODbL» | `bloqueado` (Chinchón sin recuento; distancias `pendiente-local`) | **Interno**, como señal (ya así en el resumen de la historia 0021 y en ADR 0035). Nada de OSM va a `site/` ni al kit. Para completar Chinchón y las distancias hay que reintentar o pasar la consulta en local (ver la subsección) | Fuente (`natural=spring`, `amenity=drinking_water`), mirador (`tourism=viewpoint`), ermita y yacimiento (`historic=*`), núcleo (`place=*`); en la verificación de #589, barreras y accesos (`barrier=gate|fence`, `access=private|no`) |
+| OpenStreetMap | Overpass API: `https://overpass-api.de/api/interpreter` (canal principal) y el espejo `https://overpass.kumi.systems/api/interpreter`; JSON. Consultas de recuento por área (`admin_level=8` y `name` del municipio) y por etiqueta (historia #589, 2026-12-05). Canales y motivos en «OpenStreetMap: barreras y accesos (historia #589)» | **Recuento completo: 7 de 7 municipios**, con distancias medidas en local (pasada del 2026-12-05). Primera pasada desde Actions: `overpass-api.de` responde a las consultas de recuento por área con cifras en Colmenar de Oreja, Aranjuez, Villaconejos, Villarejo de Salvanés, Valdelaguna y Belmonte de Tajo; `502` «at capacity» en Chinchón; el espejo devuelve 200 con una página de error de su base de datos, que no es un recuento. Chinchón y las distancias se completaron en la pasada local. Edición de 2026-11-27 (historia #214): `overpass-api.de` dio `502`, y el espejo, agotamientos de tiempo | Edición continua | Licencia ODbL, «compartir igual». Cita de la página oficial, leída el 2026-12-05 (https://www.openstreetmap.org/copyright): «OpenStreetMap is open data, licensed under the Open Data Commons Open Database License (ODbL) by the OpenStreetMap Foundation (OSMF)». Cita de la respuesta de Overpass, leída el 2026-12-05: «The data is made available under ODbL» | `verificado` (pasada local del 2026-12-05; antes `bloqueado`) | **Interno**, como señal (ya así en el resumen de la historia 0021 y en ADR 0035). Nada de OSM va a `site/` ni al kit. Señal propuesta en #622 | Fuente (`natural=spring`, `amenity=drinking_water`), mirador (`tourism=viewpoint`), ermita y yacimiento (`historic=*`), núcleo (`place=*`); en la verificación de #589, barreras y accesos (`barrier=gate|fence`, `access=private|no`) |
 
 **Canales consultados sin lectura completa.** El PDF de la BTN25 pesa 15 MB: `WebFetch` no lo leyó y se extrajo con un lector propio (zlib) del mismo PDF; la especificación leída es la v1.0 de 2009. Las tablas de scne.es se leyeron por resumen de `WebFetch`, no literalmente: antes de citar la atribución del NGBE o de la BTN25 hay que copiarla del texto de la tabla. Ninguna fila de esta sección se apoya en un resultado de búsqueda sin abrir el documento primario.
 
@@ -1360,26 +1360,44 @@ Verificación de fuente para decidir si OSM sirve de señal **interna** de corte
 
 **Licencia.** Página oficial leída el 2026-12-05 (https://www.openstreetmap.org/copyright): «OpenStreetMap is open data, licensed under the Open Data Commons Open Database License (ODbL) by the OpenStreetMap Foundation (OSMF)»; y «as long as you credit OpenStreetMap and its contributors». Atribución: «© OpenStreetMap contributors, ODbL 1.0».
 
-**Recuento por municipio.** Cifras de `out count` sobre el área del término (`total` = nodos + vías + relaciones; una vía de barrera cuenta una). Las columnas de distancia no se han calculado: `data/derived/` (las vías pecuarias de #36 y la red del IGN) solo existe en el portátil del fundador, así que dicen `pendiente-local`. No se rellenan con 0 ni se estiman. `highway` es el contraste de que la base cubre el término.
+**Recuento por municipio.** Cifras de `out count` sobre el área del término (`total` = nodos + vías + relaciones; una vía de barrera cuenta una). Las columnas de distancia se calcularon en local el 2026-12-05 (ver «Pasada local» debajo): cuentan elementos **distintos** con alguna de las cuatro etiquetas (un elemento con `barrier=gate` y `access=private` cuenta una vez), a la franja de la vía pecuaria / a un camino del IGN. En la primera pasada desde Actions decían `pendiente-local`, porque el runner no tiene `data/derived/`. `highway` es el contraste de que la base cubre el término.
 
 | INE | Municipio | `highway` (contraste) | `barrier=gate` | `barrier=fence` | `access=private` | `access=no` | ≤ 10 m de vía pecuaria / de camino IGN | ≤ 25 m de vía pecuaria / de camino IGN |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 28043 | Colmenar de Oreja | 1.504 | 36 | 28 | 65 | 15 | `pendiente-local` / `pendiente-local` | `pendiente-local` / `pendiente-local` |
-| 28013 | Aranjuez | 5.873 | 69 | 162 | 696 | 43 | `pendiente-local` / `pendiente-local` | `pendiente-local` / `pendiente-local` |
-| 28052 | Chinchón | sin recuento | sin recuento | sin recuento | sin recuento | sin recuento | `pendiente-local` / `pendiente-local` | `pendiente-local` / `pendiente-local` |
-| 28019 | Belmonte de Tajo | 328 | 2 | 4 | 0 | 0 | `pendiente-local` / `pendiente-local` | `pendiente-local` / `pendiente-local` |
-| 28170 | Villaconejos | 392 | 5 | 10 | 4 | 2 | `pendiente-local` / `pendiente-local` | `pendiente-local` / `pendiente-local` |
-| 28180 | Villarejo de Salvanés | 895 | 12 | 4 | 3 | 1 | `pendiente-local` / `pendiente-local` | `pendiente-local` / `pendiente-local` |
-| 28157 | Valdelaguna | 380 | 1 | 10 | 3 | 0 | `pendiente-local` / `pendiente-local` | `pendiente-local` / `pendiente-local` |
+| 28043 | Colmenar de Oreja | 1.504 | 36 | 28 | 65 | 15 | 30 / 69 | 36 / 103 |
+| 28013 | Aranjuez | 5.873 | 69 | 162 | 696 | 43 | 58 / 335 | 84 / 674 |
+| 28052 | Chinchón | 1.297 | 11 | 32 | 12 | 8 | 7 / 43 | 7 / 50 |
+| 28019 | Belmonte de Tajo | 328 | 2 | 4 | 0 | 0 | sin vías / 4 | sin vías / 5 |
+| 28170 | Villaconejos | 392 | 5 | 10 | 4 | 2 | 1 / 17 | 2 / 18 |
+| 28180 | Villarejo de Salvanés | 895 | 12 | 4 | 3 | 1 | 3 / 16 | 4 / 19 |
+| 28157 | Valdelaguna | 380 | 1 | 10 | 3 | 0 | 0 / 4 | 0 / 7 |
 
-- **Chinchón (28052)**: sin recuento. `overpass-api.de` devolvió `502` en todos los intentos y el espejo, un error de base. No es un cero: el municipio queda pendiente de una consulta en otro momento o en local.
-- **Motivo de `pendiente-local`**: el runner de Actions no tiene `data/derived/`. Lo calcula el fundador en local con las capas de #36 y la red del IGN; la consulta de recuento queda descrita arriba para repetirla.
+- **Chinchón (28052)**: en la primera pasada, sin recuento: `overpass-api.de` devolvió `502` en todos los intentos y el espejo, un error de base. Recontado en la pasada local; sus cifras salen de los elementos descargados (`highway`, de un `out count` aparte).
+- **Motivo del antiguo `pendiente-local`**: el runner de Actions no tiene `data/derived/`. Las distancias se pasaron en local, con las capas de #36 y la red del IGN.
+
+**Pasada local (2026-12-05, Claude Code en el portátil del fundador, a petición suya).** Una consulta por municipio a `overpass-api.de` (área `admin_level=8` y `name`, como arriba), una a la vez, con pausa y `User-Agent` genérico: `(nwr(area.a)["barrier"~"^(gate|fence)$"];nwr(area.a)["access"~"^(private|no)$"];);out tags geom;`. Hubo `502` en Aranjuez, Villaconejos y Villarejo de Salvanés al primer intento y respuesta válida al reintento; el espejo `overpass.private.coffee` devolvió un cuerpo que no era JSON y se descartó. Marcas de tiempo de la base (`timestamp_osm_base`) entre 2026-12-05T20:41:30Z y 20:49:35Z. Las respuestas completas quedan en la caché interna `data/raw/osm_barreras/<ine>.json` (fuera de git; ODbL, no se redistribuyen). Los recuentos por etiqueta de los seis municipios de la primera pasada salen **idénticos**.
+
+Método de distancia: geometría del elemento (nodo o vía, `out geom`) transformada de EPSG:4326 a EPSG:25830 con pyproj; distancia mínima a la **franja** (polígono) de las piezas de `data/derived/vias_pecuarias/<ine>.geojson` —dentro de la franja cuenta 0, no al eje: el eje no existe como capa— y a las líneas de `camino_actual` ∪ `camino_asfaltado` (ADR 0050). Umbrales 10 y 25 m, no validados. Sin vías pecuarias en el término (Belmonte de Tajo), la columna dice «sin vías», nunca 0.
+
+Detalle por etiqueta (elementos a ≤ 10 m / ≤ 25 m de la franja de una vía pecuaria):
+
+| Municipio | `barrier=gate` | `barrier=fence` | `access=private` | `access=no` |
+| --- | --- | --- | --- | --- |
+| Colmenar de Oreja | 8 / 10 | 9 / 11 | 14 / 17 | 5 / 5 |
+| Aranjuez | 15 / 17 | 14 / 19 | 23 / 41 | 13 / 14 |
+| Chinchón | 3 / 3 | 1 / 1 | 2 / 2 | 4 / 4 |
+| Belmonte de Tajo | sin vías | sin vías | sin vías | sin vías |
+| Villaconejos | 0 / 0 | 0 / 0 | 1 / 2 | 0 / 0 |
+| Villarejo de Salvanés | 1 / 2 | 1 / 1 | 1 / 1 | 0 / 0 |
+| Valdelaguna | 0 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+
+Lectura: en el piloto hay 99 elementos a ≤ 10 m de la franja de una vía pecuaria, 88 de ellos en Aranjuez y Colmenar de Oreja; en el resto de municipios son pocos. La mayoría de los `access=private` de Aranjuez (696) están junto a la red del IGN y son viales privados o accesos a parcelas y urbanizaciones: como señal de corte darían mucho ruido sin filtrar. Una barrera cartografiada no prueba un corte ni su fecha; es una señal interna a contrastar (#622).
 
 **Muestra para el test.** `tests/fixtures/osm_barreras/barreras_colmenar_gate.json`: 10 nodos `barrier=gate` del término de Colmenar de Oreja, con solo `type`, `id`, coordenadas y las claves `barrier`/`access` (sin nombres, operadores ni notas). Procedencia y texto de la consulta en `barreras_colmenar_gate.procedencia.json`.
 
-**Decisión propuesta**: `Interno`. Con seis recuentos y un municipio pendiente, OSM puede usarse como señal interna de corte físico; no se publica ni se mezcla con capas publicadas (ADR 0035).
+**Decisión propuesta**: `Interno`. Con los siete recuentos y las distancias, OSM puede usarse como señal interna de corte físico (#622); no se publica ni se mezcla con capas publicadas (ADR 0035).
 
-**Estado**: `bloqueado` (Chinchón sin recuento y distancias `pendiente-local`). Lo pasa el fundador en local; no se marca `verificado` hasta entonces.
+**Estado**: `verificado` tras la pasada local del 2026-12-05 (antes `bloqueado` por Chinchón sin recuento y las distancias `pendiente-local`). Desde Actions, Overpass sigue siendo un canal poco fiable.
 
 ---
 
@@ -1503,6 +1521,14 @@ Entidades listadas: 32. Distancias: 4 de las 32 están dentro de la franja o a �
 - **Memoria del producto** `https://centrodedescargas.cnig.es/CentroDescargas/documentos/Memoria_NGBE.pdf` (la cita el metadato): `no leída` en esta pasada. La lista de clases y de códigos sale de la propia API; su definición oficial, no.
 - **WMS y ATOM del NGBE**: solo citados por el metadato, no consultados.
 - **Cobertura por clase fuera de los 7 términos**: no consultada (solo se pidió la caja de cada municipio).
+
+**Capa derivada (historia #631, hija A de #619, ADR 0115).** Verificada el 2026-12-05 con respuestas grabadas (fixtures sintéticas en `tests/fixtures/nomenclator_ign/`, marcadas como tales) y con la primera descarga real, paginada, de los 7 municipios (test `integration`+`red` de CA5 de `tests/acceptance/test_historia_631.py`): los recuentos dentro del término, por clase (5.5, 2.2.1) y por palabra inicial (Fuente, Manantial, Pozo, Puente) **coinciden** con la tabla de arriba. Si el servicio cambia, ese test falla y se anota aquí la diferencia con fecha en vez de forzarlo.
+
+- **Comando**: `nomenclator-ngbe-municipios` → `data/derived/nomenclator_ngbe/<ine>.geojson` (EPSG:25830, capa de **contexto**, no indicio; nada va a `site/` en esta historia, es #632). Descarga paginada de `https://api-features.ign.es/collections/namedplace/items` por el bbox del término del IGN (EPSG:25830 → 4326 lon,lat, +0,001°), `limit=1000`, siguiendo `rel=next` (que no trae `f=json`) hasta que no haya enlace o la página venga vacía (un último `next` puede apuntar a una vacía), sin ids repetidos, como mucho 50 páginas y con caché cruda inmutable en `data/raw`. `numberMatched` mayor que lo devuelto se anota en el derivado y no hace fallar.
+- **Regla del filtro** (`domain/named_place.py`, método `nomenclator_ngbe_cercania@1`), por este orden y contando cada descarte por motivo (`fuera_del_termino`, `clase_no_admitida`, `etiqueta_fuera_de_lista`, `lejos_de_trazados`): (1) dentro del término del IGN; (2) clase `5.5` «Hidrónimo puntual» o `2.2.1` «Construcción/instalación abierta» (pareja código–tipo exacta; un código mal formado, un tipo vacío o una pareja incoherente hacen fallar el municipio); (3) palabra inicial **exacta** de la etiqueta (sin normalizar): `5.5` → Fuente, Manantial, Pozo; `2.2.1` → Puente, Pontón, Puentecillo; (4) distancia ≤ **200 m** (valor inicial NO validado; `umbral_validado: false` en el derivado), en EPSG:25830, al borde de una pieza de `data/derived/vias_pecuarias` o `data/derived/camino_actual` del mismo municipio (0 = dentro de la franja). Una capa de trazados ausente hace fallar el comando con la pista del comando que la genera; una presente sin piezas deja todo en `lejos_de_trazados`.
+- **Sin nombres**: la `etiqueta` solo vive en memoria para clasificar; no entra en el derivado, en la salida del comando ni en ningún mensaje de error. El derivado guarda `subtipo`, `codigo_ngbe`, `fuente_ngbe` (el 90 % es BTN25: no es cobertura independiente), `fecha_dato` y `distancia_m`.
+- **Matiz frente a #586**: las distancias de #586 se midieron a las piezas de la IDEM sin recortar al término; las de esta capa, a las derivadas (recortadas al término) y también al camino actual, así que los «a ≤ 200 m» pueden diferir cerca de las lindes.
+- **Fecha de verificación**: 2026-12-05. Licencia y atribución: las de arriba (CC BY 4.0 `confirmado`; «Obra derivada de NGBE Continua CC-BY 4.0 ign.es»).
 
 ---
 
@@ -2541,6 +2567,8 @@ Verificado el 2026-12-05 con peticiones reales desde GitHub Actions (`User-Agent
 | Estado | `confirmado` para las **condiciones** (leídas en texto primario). **No resuelto por la fuente**: si una unidad concreta es «de dominio público» (lo que permite reproducir sin permiso) o no, que decide el fundador; la ficha dice «Libre reproducción» pero las imágenes llevan marca de agua y las FAQ reservan los derechos del Ministerio para usos distintos de consulta, educación e investigación |
 | Decisión propuesta | **Solo cita**: archivo, signatura y URL de la ficha, con la fórmula del portal (`MINISTERIO DE CULTURA, <Archivo>, <signatura>. Disponible en: <URL> [consulta: <fecha>]`), nunca reproducir imágenes ni transcribir textos de las fichas. Una publicación de imágenes pediría otra historia y la decisión del fundador sobre el dominio público de cada unidad (la FAQ 9 lo permite sin permiso solo si lo es). No se ha pedido ningún permiso |
 
+Catálogo curado: `curated/archivo/<ine>/pares.json` (`catalogo_archivo@1`, historia #623, ADR 0112); solo cita. Cada entrada debe ser una fila de la tabla de CA2 (lo comprueba `tests/acceptance/test_historia_623.py`); se lista con `catalogo-archivo`.
+
 ### CA2 — Qué hay en los 7 municipios (consulta del 2026-12-05)
 
 **Cómo se consultó.** Búsqueda de texto de PARES (`find`, 100 resultados por página) con `<municipio> <término>` para los términos `mesta`, `cañada`, `vereda`, `cordel`, `deslinde`, `términos`, `pastos`, `ganados`, `vías pecuarias`, `vía pecuaria` y `amojonamiento` (11 consultas por municipio, 77 en total), y **se abrió la ficha de cada unidad** (147 en total) para leer título, signatura, fechas, nivel y alcance antes de clasificarla (no solo el resultado). La búsqueda de PARES es por texto, no por lugar: una unidad que no nombre el municipio con esas palabras no sale, y salen unidades de otro lugar con el mismo nombre (se descartan abajo). El **Catastro de Ensenada** se consultó en el micrositio (búsqueda de localidades, provincia actual Madrid). La tabla recoge unidades sobre el **término** (paso de ganados, pastos, límites, roturaciones, deslinde de vías pecuarias); se omiten las unidades personales o genealógicas del mismo municipio (pleitos de hidalguía, cuentas, expedientes de investigación) y no se listan sus títulos. «Sin resultados» no es «no hay»: son los términos usados.
@@ -2650,22 +2678,26 @@ Verificado el 2026-12-05 (hija de #582). Solo verificación: no entra en código
 - **URL de la ficha**: https://datos.gob.es/catalogo/a13002908-callejero-de-la-comunidad-de-madrid1 (el identificador del catálogo lleva un `1` final; sin él la API devuelve cero resultados). **Descarga ATOM**: https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/atom/ds.cm_callejero.xml; feed de la capa `IDEM_GDIE_G_CALLES`: `…/atom/dataset_feeds/callejero/callejero.cm.xml` → https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/recursos/Direcciones/Callejero_CM.zip (32.797.155 bytes, Shapefile, ETRS89 UTM 30N, `EPSG:25830`); feed por municipio `…/callejero/AppCallePaseillo_<ine>.xml` → `…/recursos/Direcciones/Por_Municipios/zip/AppCallePaseillo_<Municipio>.zip` (calles, aproximaciones postales y paseillos). Metadatos ISO 19139: `…/catalogocartografia/srv/spa/csw?SERVICE=CSW&VERSION=2.0.2&REQUEST=GetRecordById&outputSchema=http://www.isotc211.org/2005/gmd&ElementSetName=full&ID=spacm_callescm`. Contacto del feed: `callejeros@madrid.org`.
 - **Licencia (literal)**: «CC BY 4.0 Comunidad de Madrid». Aparece igual en `<rights>` del feed de servicio, de cada feed de dataset y en `useConstraints` del CSW (con el enlace https://creativecommons.org/licenses/by/4.0/deed.es); el acceso: «Sin limitaciones al acceso público.» Atribución: «Comunidad de Madrid. Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)» (la forma exacta la fija la historia que lo incorpore). Aviso del propio metadato (literal, relevante para el uso): «los datos geográficos y servicios de información geográfica que se facilitan tienen carácter meramente orientativo y en ningún caso podrán ser vinculantes para la resolución de los procedimientos administrativos en los que pudieran ser utilizados».
 - **Fechas**: creación 1995-12-31; revisión 2026-01-28 (CSW) = `updated` del feed (2026-01-28); fecha de los metadatos 2026-02-04; el Shapefile lleva `CreaDate` 2025-12-04; frecuencia «Anual» (el linaje habla de dos actualizaciones al año). Fecha de publicación de la ficha: **no leída** (la ficha HTML da 503). Fecha de descarga: 2026-12-05.
-- **Códigos** (DBF `GDIE_G_CALLES`, 11 campos, 48.841 registros, ninguno borrado): `CDMUNICIPI` (3 dígitos, el INE sin la provincia: `043` = 28043), `CDVIAL` (8 caracteres, único por registro en los 7 municipios: `04300705`; con letra en el 4.º lugar en vías rurales, p. ej. `043A0044`; significado de la letra **no documentado**), `CDVIAL_INE` (5 dígitos; vacío en carreteras como `M-305`), `CDTVIA` (tipo de vía abreviado: `Calle`, `Cmno`, `Vreda`, `C¤ada` —el `¤` es el byte `0xA4` de «Cañada»—, `Senda`, `Crril`, `Pista`, `Ctra`, `Praje`, `Trva`…), `DSVIAL` (nombre sin el tipo), `DSVIAL_25`, `DSVIAL_NOR` (nombre normalizado en mayúsculas sin tildes), `DSPART`, `TIPOLOGIA` (siempre `0` en toda la Comunidad) y `GEOMETRY1_` (longitud en metros). Globalmente `Cmno` 3.468, `Vreda` 136, `C¤ada` 95, `Senda` 95, `Crril` 23, `Pista` 9. Codificación del DBF: Latin-1.
+- **Códigos** (DBF `GDIE_G_CALLES`, 11 campos, 48.841 registros, ninguno borrado): `CDMUNICIPI` (3 dígitos, el INE sin la provincia: `043` = 28043), `CDVIAL` (8 caracteres, único por registro en los 7 municipios: `04300705`; con letra en el 4.º lugar en vías rurales, p. ej. `043A0044`; significado de la letra **no documentado**), `CDVIAL_INE` (5 dígitos; vacío en carreteras como `M-305`), `CDTVIA` (tipo de vía abreviado: `Calle`, `Cmno`, `Vreda`, `Cñada`, `Senda`, `Crril`, `Pista`, `Ctra`, `Praje`, `Trva`…), `DSVIAL` (nombre sin el tipo), `DSVIAL_25`, `DSVIAL_NOR` (nombre normalizado en mayúsculas sin tildes), `DSPART`, `TIPOLOGIA` (siempre `0` en toda la Comunidad) y `GEOMETRY1_` (longitud en metros). Globalmente `Cmno` 3.468, `Vreda` 136, `Cñada` 95, `Senda` 95, `Crril` 23, `Pista` 9. **Codificación del DBF: CP850** (DOS), no Latin-1 como anotó #584: el byte de idioma de la cabecera (posición 29) vale `0x02` (página de códigos 850) y los textos lo confirman (`0xA4` = ñ en `Cñada` y `Doña`, `0xA2` = ó en `Chinchón`, `0xA1` = í en `Yeserías`); leídos en Latin-1 salían `C¤ada`, `Chinch¢n` y `Yeser¡as` (corrección de #624, 2026-12-05). La fixture `calles_ambito_caminos.csv` de #584 se generó en Latin-1 y conserva esos caracteres: se vuelve a descodificar con `texto.encode("latin-1").decode("cp850")`.
 - **Geometría**: las vías son `PolyLine` (tipo 3 del SHP) en el 100 % de los registros, una por vial, a veces con varias partes; la longitud del DBF coincide con la del SHP (diferencia máxima 3·10⁻⁸ m en las 302 filas de la fixture). Es el **eje** de la vía, no su anchura ni su borde. Las aproximaciones postales (números) son puntos y los paseillos, líneas cortas (≈ 10 m) de la vía al portal: no se usan aquí.
 
 ### Cobertura en los 7 municipios del ámbito
 
-Contado sobre `Callejero_CM.zip` (los tres municipios sin capa de calles en su ZIP municipal están en el de toda la Comunidad). «Por tipo» = `CDTVIA` ∈ {`Cmno`, `Vreda`, `C¤ada`, `Senda`, `Crril`, `Pista`}; «por nombre» = el nombre `DSVIAL` contiene una palabra entera `camino`, `vereda`, `cañada`, `cordel`, `colada`, `senda`, `carril`, `pista`, `azagador`, `trocha`, `abrevadero` o `descansadero` (sin tildes), y solo se cuentan los que **no** lo son ya por tipo (los dos conjuntos no se solapan en el ámbito: el nombre no repite el tipo).
+Contado sobre `Callejero_CM.zip` (los tres municipios sin capa de calles en su ZIP municipal están en el de toda la Comunidad). Tabla **recalculada por #624** con el código de `callejero-caminos-municipios` (DBF en CP850; `domain/road_name.py`) sobre el ZIP de sha256 `f969a4fc…` (el mismo de #584), el 2026-12-05. «Por tipo» = `CDTVIA` ∈ {`Cmno`, `Vreda`, `Cñada`, `Senda`, `Crril`, `Pista`} (criterio `tipo` + `tipo_y_nombre`); «por nombre» = solo por nombre (criterio `nombre`): el nombre `DSVIAL` contiene una palabra entera `camino`, `vereda`, `cañada`, `cordel`, `colada`, `senda`, `carril`, `pista`, `azagador`, `trocha`, `abrevadero` o `descansadero` (sin tildes ni mayúsculas) y el tipo no es de camino; `tipo_y_nombre` = los dos a la vez.
 
-| Municipio | INE | Vías con nombre | Caminos, veredas, cañadas o similares por tipo (desglose) | Por nombre (tipo `Calle` u otro) | Geometría | Longitud por tipo |
-|---|---|---|---|---|---|---|
-| Colmenar de Oreja | 28043 | 420 | 97 (`Cmno` 82, `Senda` 9, `C¤ada` 3, `Vreda` 2, `Crril` 1) | 6 (4 «Camino de…» y «Vereda del Cristo» de tipo `Calle`; «Camino de Valdegredelo» de tipo `Custa`) | Eje (`PolyLine`, 49 vías multiparte) | 197,1 km |
-| Aranjuez | 28013 | 572 | 56 (`Cmno` 51, `C¤ada` 2, `Vreda` 1, `Senda` 1, `Crril` 1) | 1 («Camino de Santiago», `Calle`) | Eje (90 multiparte) | 134,3 km |
-| Chinchón | 28052 | 207 | 18 (`Cmno` 16, `Vreda` 1, `Senda` 1) | 2 («Camino del Montero» y «Vereda Blanca», tipo `Praje`) | Eje (56 multiparte) | 24,8 km |
-| Belmonte de Tajo | 28019 | 118 | 39 (`Cmno` 36, `Senda` 3) | 2 («Camino Cristo» y «Senda de la Solana», `Calle`) | Eje (14 multiparte) | 59,1 km |
-| Villaconejos | 28170 | 114 | 25 (`Cmno` 21, `Vreda` 1, `C¤ada` 1, `Senda` 1, `Crril` 1) | 0 | Eje (8 multiparte) | 44,8 km |
-| Villarejo de Salvanés | 28180 | 236 | 46 (`Cmno` 42, `Senda` 3, `Vreda` 1) | 1 («Camino Calvario», `Calle`) | Eje (34 multiparte) | 103,4 km |
-| Valdelaguna | 28157 | 86 | 8 (`Cmno` 7, `Senda` 1) | 1 («Camino del Bosque», `Calle`) | Eje (12 multiparte) | 4,5 km |
+**Cambio respecto a #584**: «por tipo» no cambia; «por nombre» sube en Chinchón (2 → 4) y Villaconejos (0 → 1), porque el filtro de #584, sobre el DBF leído en Latin-1, no veía «Ca¤ada» en el nombre. Tampoco es cierto que el nombre no repita el tipo: hay 4 viales `tipo_y_nombre` (`Cmno` «Cañada…»). La última columna conserva el recuento de #584, que es el que da `calles_ambito_caminos.csv` (filtrado en Latin-1).
+
+| Municipio | INE | Vías con nombre | Caminos, veredas, cañadas o similares por tipo (desglose) | Por nombre (CP850, #624; tipo `Calle` u otro) | Geometría | Longitud por tipo | `tipo_y_nombre` | Por nombre en #584 (Latin-1) |
+|---|---|---|---|---|---|---|---|---|
+| Colmenar de Oreja | 28043 | 420 | 97 (`Cmno` 82, `Senda` 9, `Cñada` 3, `Vreda` 2, `Crril` 1) | 6 (4 «Camino de…» y «Vereda del Cristo» de tipo `Calle`; «Camino de Valdegredelo» de tipo `Custa`) | Eje (`PolyLine`, 49 vías multiparte) | 197,1 km | 1 (`Cmno` «Cañada Militar») | 6 |
+| Aranjuez | 28013 | 572 | 56 (`Cmno` 51, `Cñada` 2, `Vreda` 1, `Senda` 1, `Crril` 1) | 1 («Camino de Santiago», `Calle`) | Eje (90 multiparte) | 134,3 km | 0 | 1 |
+| Chinchón | 28052 | 207 | 18 (`Cmno` 16, `Vreda` 1, `Senda` 1) | 4 («Camino del Montero» y «Vereda Blanca», tipo `Praje`; «Cañada», `Calle`; «Cañada de la Galiana», `Ctra`) | Eje (56 multiparte) | 24,8 km | 0 | 2 |
+| Belmonte de Tajo | 28019 | 118 | 39 (`Cmno` 36, `Senda` 3) | 2 («Camino Cristo» y «Senda de la Solana», `Calle`) | Eje (14 multiparte) | 59,1 km | 2 (`Cmno` «Cañada Morena» y «Cañada») | 2 |
+| Villaconejos | 28170 | 114 | 25 (`Cmno` 21, `Vreda` 1, `Cñada` 1, `Senda` 1, `Crril` 1) | 1 («Cañada del Pastor», `Calle`) | Eje (8 multiparte) | 44,8 km | 0 | 0 |
+| Villarejo de Salvanés | 28180 | 236 | 46 (`Cmno` 42, `Senda` 3, `Vreda` 1) | 1 («Camino Calvario», `Calle`) | Eje (34 multiparte) | 103,4 km | 1 (`Cmno` «Cañada») | 1 |
+| Valdelaguna | 28157 | 86 | 8 (`Cmno` 7, `Senda` 1) | 1 («Camino del Bosque», `Calle`) | Eje (12 multiparte) | 4,5 km | 0 | 1 |
+
+En la capa derivada (recortada con el límite del IGN), la longitud total de caminos es 201,7 km en Colmenar, 134,5 en Aranjuez, 30,2 en Chinchón, 59,6 en Belmonte, 45,0 en Villaconejos, 103,6 en Villarejo y 5,4 en Valdelaguna (≈ 580 km); ningún vial de camino quedó fuera de su término (`descartados_fuera_del_termino` 0 en los siete) y no hubo partes degeneradas.
 
 Cobertura: los siete municipios tienen capa de calles, con `CDVIAL` único por registro. Los ZIP municipales de Valdelaguna, Villaconejos y Villarejo de Salvanés **no traen** `GDIE_G_CALLES` (solo aproximaciones postales y paseillos); Colmenar, Aranjuez, Chinchón y Belmonte sí, y coinciden en recuento con el ZIP de toda la Comunidad (420, 572, 207, 118). Un vial es la entrada del callejero municipal (nombre de uso postal), no un tramo de camino con su inicio y su fin: un camino rural largo puede ser un vial o varios.
 
@@ -2680,6 +2712,84 @@ Cobertura: los siete municipios tienen capa de calles, con `CDVIAL` único por r
 - **Como indicio de vía pública**: **solo cita**, no evidencia por sí misma. Es el callejero postal de los ayuntamientos: que figure un «Camino de…» prueba que el municipio lo nombra, no su titularidad, anchura ni uso público, y el propio metadato lo declara «meramente orientativo». Un nombre rural en un vial de tipo `Calle` (p. ej. «Camino del Cementerio») es habitual. Úsese para casar nombres y como contexto («consta en el callejero oficial»), nunca como dictamen. Ningún dato de titularidad.
 - **Valor**: eje real y oficial con nombre (≈ 568 km de vías de tipo camino o similar en el ámbito) que complementa vías pecuarias, Catastro y red del IGN, y permite preguntar por caminos con nombre que no aparecen en las demás capas.
 - Fixtures (sin geometría, sin titularidad ni referencias catastrales): `callejero_cm_feed.xml`, `feed_municipio_28043.xml`, `calles_ambito_caminos.csv` (302 viales del ámbito por tipo o por nombre) y `procedencia.json` (URL, fecha de descarga, licencia y sha256). El ZIP completo queda en la caché interna `data/raw/callejero_madrid/` (fuera de git); se reproduce descargando `Callejero_CM.zip` (sha256 `f969a4fca45b280da5649c650719db4e4acf996b711ec2c1f2385d33bd1b2422` el 2026-12-05) con `User-Agent: paso-comun-verificacion/0.1` y leyendo `gdie_g_calles.dbf` y `GDIE_G_CALLES.shp`; lo cambia la actualización semestral.
+
+### Capa interna (historia #624)
+
+- Comando: `uv run python -m parcel_intel.cli.main callejero-caminos-municipios [--municipio <ine> ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/callejero_caminos]` (sin `--municipio` ni `--ambito`, el ámbito). ADR 0114.
+- Cadena: feed de servicio `ds.cm_callejero.xml` (entrada `IDEM_GDIE_G_CALLES`, con un espacio final en el feed real: se compara tras recortar) → feed del dataset `callejero.cm.xml` (su `<rights>` debe ser literalmente «CC BY 4.0 Comunidad de Madrid») → `Callejero_CM.zip`. Los tres, en la caché cruda inmutable `data/raw/callejero_madrid/` (la clave es la URL). Se usa siempre el ZIP de toda la Comunidad.
+- Lectura: `.prj` (ETRS89 / UTM 30N; el real está grabado en `tests/fixtures/callejero_madrid/gdie_g_calles.prj`), SHP solo `PolyLine` y coordenadas dentro de la Comunidad, DBF en CP850 con lista blanca (`CDMUNICIPI`, `CDVIAL`, `CDTVIA`, `DSVIAL`). Derivado `data/derived/callejero_caminos/<ine>.geojson` (EPSG:25830, `redistribucion: solo_uso_interno`): un vial de camino por feature, recortado con el límite del IGN de su `CDMUNICIPI`, con `criterio` (`tipo`, `nombre`, `tipo_y_nombre`). No se publica ni entra en el kit.
+- **Edición nueva**: la URL del ZIP no cambia entre ediciones (una o dos al año) y la caché nunca sobrescribe: para usar una edición nueva hay que **borrar a mano** las entradas de `data/raw/callejero_madrid/` (feeds y ZIP) y volver a ejecutar el comando con red. Después, recalcular la tabla de cobertura de arriba.
+- Fixtures de #624: `feed_servicio_extracto.xml` (recorte del feed de servicio real de 1.020.772 bytes, sha256 `7c8c7e14d1cf55db537b3445fa464ff07151dc96c5e50744edcfff2e459d569f`, descargado el 2026-12-05: la cabecera y las tres entradas de toda la Comunidad), `gdie_g_calles.prj` (el real) y `generar_zip_sintetico.py` (ZIP sintético en memoria, con los 11 campos reales en CP850 y señuelos). Pasada real del 2026-12-05 desde el runner de Actions: la IDEM respondió y el ZIP tenía el mismo sha256 que en #584.
+
+## Pasada local del piloto (#512)
+
+Procedimiento en `docs/runbook-piloto-candidatos.md`. El fundador anota aquí, por municipio y solo con recuentos (sin referencias catastrales, números de parcela, `trail_id`, `candidate_id` ni nombres de personas), la plantilla del §6 del runbook.
+
+Pasada del 2026-12-05 en el portátil del fundador, lanzada por Claude Code a petición suya. Todos los pasos salieron con 0 y el test CA7 (`pytest -m "acceptance and integration" tests/acceptance/test_historia_512.py`) pasó. Los seis municipios `pendiente_local` mostraron el aviso de #511, como se espera. Un municipio con 0 candidatos no es un fallo (runbook, §4). «Bytes del despliegue armado» son los de `public/paquetes/<ine>/` (paquetes e índice).
+
+- Colmenar de Oreja (28043):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 505
+  - candidatos: 38
+  - ventanas de imagen: 41
+  - paquetes: 38
+  - bytes del despliegue armado: 8937872
+  - fallos: ninguno
+- Aranjuez (28013):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 381
+  - candidatos: 16
+  - ventanas de imagen: 16
+  - paquetes: 16
+  - bytes del despliegue armado: 7796953
+  - fallos: ninguno
+- Chinchón (28052):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 364
+  - candidatos: 42
+  - ventanas de imagen: 44
+  - paquetes: 42
+  - bytes del despliegue armado: 7079371
+  - fallos: ninguno
+- Belmonte de Tajo (28019):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 36
+  - candidatos: 0
+  - ventanas de imagen: 0
+  - paquetes: 0
+  - bytes del despliegue armado: 293
+  - fallos: ninguno
+- Villaconejos (28170):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 132
+  - candidatos: 8
+  - ventanas de imagen: 8
+  - paquetes: 8
+  - bytes del despliegue armado: 360990
+  - fallos: ninguno
+- Villarejo de Salvanés (28180):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 497
+  - candidatos: 0
+  - ventanas de imagen: 0
+  - paquetes: 0
+  - bytes del despliegue armado: 293
+  - fallos: ninguno
+- Valdelaguna (28157):
+  - fecha: 2026-12-05
+  - comandos ejecutados: vias-pecuarias-municipios, camino-actual-municipios, catastro-caminos, discrepancias, candidatos-corte, imagenes-comparacion, paquete-evidencia, armar-backoffice
+  - parcelas de camino: 189
+  - candidatos: 0
+  - ventanas de imagen: 0
+  - paquetes: 0
+  - bytes del despliegue armado: 293
+  - fallos: ninguno
 
 ## Cartografía histórica del Real Sitio de Aranjuez (historia #536)
 
