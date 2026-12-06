@@ -2055,3 +2055,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: en un doble de Leaflet, `pointToLayer` no se ejecuta solo: el test lo invoca a mano con un `L.circleMarker` falso que restaura en `finally`. `mapaReal()` ya encuadra al crearse, así que «no se llama a `fitBounds`» se comprueba comparando el recuento antes y después.
   - **Aplica a**: implementación.
+
+## [2026-12-06] Mantenimiento — `red-externa` en rojo desde #542 por un id público literal
+
+- **Lección**: `test_historia_183` CA8 (marcador `red`) comprobaba un id público literal de `discrepancia_trazados@1`; #542 cambió el criterio, todos los ids pasaron a @2 y el test quedó en rojo en `main` y en todas las PR durante un día sin que nadie lo viera, porque `red-externa` no bloquea. Al cambiar el criterio o la forma de un id público, `git grep` de los ids literales de 16 hex en `tests/` (también los `red` y `fuera_de_ci`, que no corren en `checks`) y resuélvelos por `predecesor` (ADR 0102) en vez de borrarlos. Y un rojo nuevo de `red-externa` en `main` se mira el mismo día: si coincide con una fusión, es un cambio nuestro, no del servicio.
+  - **Aplica a**: implementación | revisión.
