@@ -2284,6 +2284,10 @@ Con estas búsquedas no se localizó ningún deslinde de vía pecuaria en el BOP
 
 Fuera del ámbito, el BOPM recoge que la clasificación de Perales de Tajuña (orden de 13-10-1962, BOPM de 19-11-1962) se hizo «tomando como base los deslindes y amojonamientos practicados en las vías pecuarias los años 1862 y 1904», y la de Titulcia (orden de 25-10-1962, BOPM de 24-11-1962) cita un expediente de señalamiento de servidumbre de vías pecuarias de 1862. Sugiere una campaña de deslindes en la zona en 1862 y otra hacia 1904; si alcanzó a los municipios del ámbito, sus expedientes estarían en los archivos de la tabla anterior. **No se cura como dato de ninguna vía del ámbito.**
 
+### Página «Las vías de la comarca» (historia #530)
+
+Lo que publica `site/divulgacion/vias-de-la-comarca.html`: estado jurídico y anchura copiados de `site/datos/vias.json` (textos aprobados de #399) y, como único antecedente documental, la BOPM de 31-05-1913, p. 3 (leída sobre su OCR y comprobada en la imagen en #366; descargada el 2026-11-29). **No se publican** los deslindes de 1862 y 1904: solo se conocen por la cita de las órdenes de clasificación de 1962 (BOPM) y su documento primario no se ha leído; tampoco se publica nada del archivo municipal ni del expediente de 1913 (no consultables en línea).
+
 ### Licencias
 
 - **BOCM**: su aviso legal (`https://www.bocm.es/aviso-legal`, leído el 2026-11-29) no publica condiciones de reutilización. Solo se guardan datos de cita, con procedencia de uso interno (`Redistribution.INTERNAL_ONLY`) y la licencia literal `BOCM_LICENSE`.

@@ -2139,3 +2139,5 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: en una cita literal entre «» el vetado «titular» salta también dentro de «titularidad» y «propietarios»; para cada acto cita solo el fragmento sin esas palabras (p. ej. del deslinde, el art. 8.1 y no el 8.3 entero) y deja el resto al catálogo.
   - **Aplica a**: implementación (páginas de divulgación).
 
+- **Lección**: una página de divulgación que repite datos de `vias.json` (estado jurídico, anchura, municipios) los copia literales de ahí y un test los compara con el fichero publicado; el visor solo admite `?municipio=<ine>&tramo=<CD_VP>` (no hay `?via=`), así que cada vía enlaza con esa forma. Un antecedente que solo conocemos por una cita en otro documento (los deslindes de 1862 y 1904 de la nota «Antecedente de la comarca» de REGISTRY.md) no se publica como hecho: solo lo que se leyó en su documento primario con su cita completa (#530).
+  - **Aplica a**: implementación (páginas de divulgación).
