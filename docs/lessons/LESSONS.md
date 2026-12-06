@@ -2024,6 +2024,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (lectores de `curated/**`).
 - **Lección**: un documento «no leído» no puede llevar `menciona` ni cita (no leído no es «no menciona nada»), y uno leído sin menciones lleva `menciona: []` explícito; así el fichero distingue «leído y sin municipios del piloto» de «sin leer».
   - **Aplica a**: implementación | revisor.
+
+## [2026-12-05] Historia #567 — Cola y ficha de los indicios en el backoffice
+
+- **Lección**: para reutilizar sin cambiar su comportamiento un flujo ya probado (decisión, vista de decisión) con otra colección, parametriza por opciones con los valores de la colección anterior como defecto (`coleccion = {}`, `decisiones = […]`) y deja que los tests de la historia anterior pasen sin tocarse; la vista de decisión de los indicios es la misma con dos botones.
+  - **Aplica a**: implementación | arquitecto.
+- **Lección**: un test estático que enumera los composition roots o las páginas de `public/` (H394 CA11, `test_paginas_sin_script_en_linea…`) obliga a actualizar esa constante cuando se añade una página o un root nuevo; es un cambio de datos, no de aserción, y se explica en la PR.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: una marca de validación que da el fundador (`INDICIO_REVIEW_TEXT_VALIDATION`) no se puede inventar: se deja en `None`, la puerta falla con un mensaje fijo y los tests que arman indicios la simulan con la huella vigente (`approved_mark()`); así el código está listo y solo falta el visto bueno.
+  - **Aplica a**: implementación.
+
 ## [2026-12-05] Historia #631 — Capa derivada del NGBE (fuentes, pozos y puentes)
 
 - **Lección**: cuando una etiqueta de la fuente puede ser un nombre de persona, el tipo que se guarda (`NamedPlacePoint`) no tiene el campo y el registro en memoria (`NamedPlaceRecord`) oculta `label` en su `__repr__`; los mensajes de error llevan solo el id y el nombre del campo. Un test con una etiqueta inventada («Tío Prueba») comprueba derivado, stdout y stderr, también en un fallo. Cuidado con que el valor que se inyecta para provocar el fallo no coincida con una palabra del propio mensaje (`mal` está en «mal formado»).

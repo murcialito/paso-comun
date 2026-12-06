@@ -234,6 +234,11 @@ npx wrangler@4.169.1 deploy
   huella cambia: vuelve a generar, armar y desplegar.
 - Sin coste nuevo: ficheros estáticos en el mismo Worker (unos cientos por municipio, muy por debajo
   de 20.000 ficheros). Ningún workflow ejecuta `paquete-indicios` ni despliega.
+- Cola y ficha de los indicios (historia #567): `/indicios` (la cola, en el orden del índice, con un
+  municipio sin paquetes desplegados como «Sin paquetes desplegados») y `/ficha-indicio?municipio=<ine>&tramo=<tramo_id>`.
+  `armar-backoffice --municipio-indicios` se niega (sale con 1 sin escribir nada) mientras
+  `INDICIO_REVIEW_TEXT_VALIDATION` de `domain/indicio_review_texts.py` no lleve la marca del
+  fundador con la huella de los textos vigentes; cambiar un texto exige un visto bueno nuevo.
 
 ### Exportar e importar las decisiones de indicios (historia #566, ADR de #513 §9)
 
