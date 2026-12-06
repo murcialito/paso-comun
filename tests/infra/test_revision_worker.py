@@ -157,6 +157,7 @@ def test_hay_modulos_propios() -> None:
         "decisiones.js",  # historia #463
         "api.js",  # historia #463
         "colecciones.js",  # historia #564
+        "campo.js",  # historia #656
     }
 
 

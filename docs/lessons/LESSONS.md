@@ -2210,3 +2210,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (casos de uso de listado).
 - **Lección**: `FIELD_CHECK_TEXT_VALIDATION` se deja en `None` (como `INDICIO_REVIEW_TEXT_VALIDATION`, lección de #567): los tests simulan el visto bueno con `TextValidation(..., text_hash=compute_field_check_text_hash())` por argumento o con `monkeypatch` del atributo del módulo, y el listado imprime `marca=textos sin aprobar` sin salir con 1.
   - **Aplica a**: implementación.
+
+## [2026-12-06] Historia #656 — Registro privado de comprobaciones de campo en la API del backoffice
+
+- **Lección**: un registro nuevo en la misma API (prefijo `campo/`, otro esquema) se añade en un módulo puro propio y con funciones de ruta aparte, sin tocar las de decisiones: los tests existentes pasan sin cambiar una aserción (#464). Al comparar respuestas antes y después, quita `exportado_en`, que depende del reloj del test.
+  - **Aplica a**: implementación (API del Worker).
+- **Lección**: los metadatos de R2 no deben repetir nombres que un test de «nunca sale» busca como subcadena: `comprobado_en_campo` contiene `comprobado_en` y `con_fotos` contiene `fotos`. Busca las claves con comillas y dos puntos (`"nota"`, `"fotos":`).
+  - **Aplica a**: implementación (tests de privacidad de respuestas).
+- **Lección**: una marca de persona como `don` casa por palabra entera tras quitar tildes y mayúsculas, y rechaza también «don't» o «dona» (verbo): es una barrera conservadora y el mensaje fijo no dice cuál. Una marca con punto (`sr.`) no casa si sigue una letra (`sr.jpg`).
+  - **Aplica a**: implementación (barreras de texto libre).
