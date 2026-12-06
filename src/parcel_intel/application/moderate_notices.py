@@ -252,9 +252,7 @@ class ModerateNoticesUseCase:
     def _list_pending(self, today: date) -> ModerationResult:
         pending_objects = self._store.list(NoticeBucket.PENDIENTES, "")
         published_objects = self._store.list(NoticeBucket.PUBLICADAS, "")
-        decided = {
-            m.group(1) for o in pending_objects if (m := _DECISION_KEY_RE.fullmatch(o.key))
-        }
+        decided = {m.group(1) for o in pending_objects if (m := _DECISION_KEY_RE.fullmatch(o.key))}
         rows: list[tuple[int, str, str]] = []
         invalid: list[str] = []
         for obj in pending_objects:
@@ -648,8 +646,7 @@ class ModerateNoticesUseCase:
             return None
         email = parse_contact(raw)
         text = (
-            f"Para: {email}\n\n"
-            f"{contact_message(decision.code, decision.status, decision.reason)}\n"
+            f"Para: {email}\n\n{contact_message(decision.code, decision.status, decision.reason)}\n"
         )
         return str(self._workspace.write_message(decision.code, text))
 

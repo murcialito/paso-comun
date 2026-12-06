@@ -250,9 +250,7 @@ def _act_date(
     return _iso_date(data, "fecha", where), "dia"
 
 
-def _parse_act(
-    raw: object, where: str, dispositions: dict[str, Disposition]
-) -> CuratedLegalAct:
+def _parse_act(raw: object, where: str, dispositions: dict[str, Disposition]) -> CuratedLegalAct:
     data = _object(raw, where)
     kind = _kind(data.get("tipo"))
     if kind is None:

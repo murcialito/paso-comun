@@ -17,7 +17,9 @@ ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "src" / "parcel_intel" / "sources" / "REGISTRY.md"
 CONSULTA = ROOT / "docs" / "consulta-fega-sigpac.md"
 HEADER = "## SIGPAC de la Comunidad de Madrid: recintos, atributos, licencia y uso (historia #216)"
-CONCLUSION = re.compile(r"^Conclusión de licencia \(#546\): (confirmado|descartado|sin resolver)\s*$", re.M)
+CONCLUSION = re.compile(
+    r"^Conclusión de licencia \(#546\): (confirmado|descartado|sin resolver)\s*$", re.M
+)
 
 
 def _section() -> str:
@@ -44,7 +46,10 @@ def test_ca1_canales_consultados() -> None:
 def test_ca2_cita_literal_del_acuerdo() -> None:
     """Dado el Acuerdo leído en su fuente primaria, cuando se documenta, entonces REGISTRY.md cita literalmente lo que diga sobre reutilización, redistribución y obra derivada, con URL y fecha de consulta. Si no se localiza el texto, se dice y se explica qué se intentó."""
     sub = _subsection()
-    assert "La redistribución o comercialización de información geoespacial se autoriza, exclusivamente" in sub
+    assert (
+        "La redistribución o comercialización de información geoespacial se autoriza, exclusivamente"
+        in sub
+    )
     assert "https://data.source.coop/fiboa/es-md/LICENSE.pdf" in sub
     assert "no** localizado en fuente primaria" in sub
 
@@ -52,7 +57,10 @@ def test_ca2_cita_literal_del_acuerdo() -> None:
 def test_ca3_reglamento_2023_138() -> None:
     """Dado el Reglamento de Ejecución (UE) 2023/138, cuando se lee, entonces REGISTRY.md dice, con cita literal, si obliga a la capa de recintos con CC BY 4.0 o equivalente y si ese deber alcanza a la Comunidad de Madrid o solo al FEGA/Estado."""
     sub = _subsection()
-    assert "licencia Creative Commons BY 4.0 o de cualquier licencia abierta equivalente o menos restrictiva" in sub
+    assert (
+        "licencia Creative Commons BY 4.0 o de cualquier licencia abierta equivalente o menos restrictiva"
+        in sub
+    )
     assert "no nombra" in sub
 
 
@@ -84,7 +92,10 @@ def test_ca7_no_se_enciende_nada() -> None:
     assert "redistribucion: publicable" not in _section()
     for fichero in (ROOT / "src").rglob("*.py"):
         if "SIGPAC_REDISTRIBUTION_CONFIRMATION" in fichero.read_text(encoding="utf-8"):
-            assert re.search(r"SIGPAC_REDISTRIBUTION_CONFIRMATION\s*(:[^=]+)?=\s*None", fichero.read_text(encoding="utf-8"))
+            assert re.search(
+                r"SIGPAC_REDISTRIBUTION_CONFIRMATION\s*(:[^=]+)?=\s*None",
+                fichero.read_text(encoding="utf-8"),
+            )
 
 
 def test_ca8_seccion_sigpac_coherente() -> None:

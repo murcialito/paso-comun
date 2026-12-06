@@ -22,9 +22,7 @@ TITULO = "## Inventario de vías pecuarias de la Comunidad de Madrid (historia #
 NOTA_404_ANTIGUA = "daba la búsqueda web devuelve 404"
 
 URL_PDF_2023 = "https://www.comunidad.madrid/docs/assets/2023/01/31/inventario_vp_enero_2023.pdf"
-URL_PDF_2023_404 = (
-    "https://www.comunidad.madrid/sites/default/files/doc/medio-ambiente/inventario_vp_enero_2023.pdf"
-)
+URL_PDF_2023_404 = "https://www.comunidad.madrid/sites/default/files/doc/medio-ambiente/inventario_vp_enero_2023.pdf"
 SHA_PDF_2023 = "41ed4d4e691fb98d13273b475880b722da07d171426d91c9d88ef141727b59b4"
 URL_HOJA_2026 = (
     "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/"
