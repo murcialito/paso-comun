@@ -2152,3 +2152,5 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (verificación de licencias).
 - **Lección**: los tests de un comando que se niega con `CI`/`GITHUB_ACTIONS` definidas deben borrar esas variables en los demás casos; en el CI real están definidas y apagarían todo el flujo.
   - **Aplica a**: implementación (tests de comandos locales).
+- **Lección**: añadir una fila a `CONVERGENCE_ROW_SOURCES` (como la de Loup en #544) cambia el número de filas de TODA tabla publicada: rompe `test_convergence`, `test_published_convergence`, `test_published_candidate`, `test_build_convergence_tables`, #240 (orden y rótulos), #316 (CA6) y #536 (CA7), y las fixtures byte a byte de `tests/fixtures/historia_456/esperado/` (regénerarlas con `publish_candidates` de `test_historia_456` y revisar el diff). Los datos ya publicados en `site/` no cambian hasta volver a publicar. Una fuente de fila sin unidad aceptada sale «Sin cobertura»; en tests con tabla completa usa solo las filas que no son de ortofoto, que piden el manifiesto de imágenes.
+  - **Aplica a**: implementación (tabla de convergencia).

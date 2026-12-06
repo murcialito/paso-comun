@@ -625,7 +625,7 @@ def test_ca8_tramo_demasiado_largo_sin_filas_de_imagen() -> None:
     )
     assert table.images_unavailable is True
     assert all(row.evidence_kind == "trazado" for row in table.rows)
-    assert [row.source_key for row in table.rows] == list(ROW_SOURCE_KEYS[:6])  # 6 desde #221
+    assert [row.source_key for row in table.rows] == list(ROW_SOURCE_KEYS[:7])  # 7 desde #544
     assert publish_convergence(table).images_note == "Imagen no disponible"
     # Otro motivo se sigue propagando con la opción activa.
     with pytest.raises(StretchNotComputableError) as error:
