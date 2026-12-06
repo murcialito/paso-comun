@@ -1166,3 +1166,19 @@ class FrameFootprintResponseError(Exception):
     def __init__(self, detail: str) -> None:
         super().__init__(f"respuesta de huellas de la Fototeca no válida: {detail}")
         self.detail = detail
+
+
+class CuratedFrameFormatError(Exception):
+    """Un fichero de `curated/fotogramas/` no tiene el formato cerrado -- historia #627.
+    `path` es el nombre del fichero dentro de la unidad y `detail` nombra el campo; ninguno
+    repite el valor rechazado."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"{path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
+class HistoricFrameManifestError(Exception):
+    """El manifiesto o una copia de trabajo de `data/derived/fotogramas/` no se puede leer o no
+    casa con su sha256 -- historia #627. El mensaje nombra el campo, nunca el valor."""

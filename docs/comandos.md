@@ -436,6 +436,23 @@ uv run python -m parcel_intel.cli.main imagenes-comparacion-indicios --ambito
 # completa da los mismos bytes y un hueco falla el municipio. Un municipio sin fichero de candidatos dice «sin candidatos». Con `CI` o `GITHUB_ACTIONS` definidas (aunque vacías) sale con 1
 # sin leer nada. Sin --municipio ni --ambito sale con 1. El encaje por puntos de control es #627 y el dossier #628.
 uv run python -m parcel_intel.cli.main fotogramas-candidatos preparar --municipio 28043 [--municipio ...] [--ambito] [--sin-red] [--cache data/raw] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--salida data/derived/fotogramas]
+# Encaje de los fotogramas históricos por puntos de control sobre PNOA (historia #627, hija B de #621, ADR 0120): uso INTERNO, solo en local; no usa red. Por unidad (candidato aprobado vigente × vuelo con
+# recorte en data/derived/fotogramas/<ine>/manifiesto.json, de `preparar`) lee la entrada humana `curated/fotogramas/<ine>/<candidate_id>/<vuelo>/` (solo lectura: ningún agente escribe ahí):
+# `fotograma.json` (`fotograma_puntos@1`: municipio_ine, candidato, vuelo, fotograma, imagen_sha256, encajado_por, encajado_en con zona), `puntos_control.csv` (cabecera de ADR 0079:
+# punto_id,col,row,x_25830,y_25830,fuente_coordenada,detalle,estado,motivo_descarte; píxeles del recorte de trabajo, coordenadas leídas sobre PNOA), `comprobacion.csv` (K01…, ≥ 3, obligatoria; a menos
+# de 5 m de un punto de control no es independiente) y `aprobacion.json` opcional (`aprobacion_encaje_fotograma@1`: estado aprobado|rechazado, huella_sha256, revisado_por, revisado_en, nota que nunca sale).
+# Una afín única píxel → EPSG:25830 con los retenidos (sin descarte automático) y veredicto con el perfil `fotograma_aproximada@1` (valores iniciales NO validados): ≥ 8 retenidos, ≥ 3 cuadrantes,
+# reparto ≥ 0,20, ≤ 25 % descartados, RMSE LOO ≤ 10 m, residuo máximo ≤ 15 m, comprobación RMSE ≤ 10 m y máximo ≤ 15 m, sin reflejo; si no, negativo con todos sus motivos. La huella
+# `huella_encaje_fotograma@1` (método, perfil, municipio, candidato y su `candidate_fingerprint`, vuelo, fotograma, imagen_sha256, ventana, puntos y comprobación; no quién, cuándo ni la nota) es la que
+# se copia en `huella_sha256` al aprobar; con otra, la aprobación está `caducada`. Estados por unidad: `escrita` (aceptable y aprobada: escribe `<ine>/encajes/<candidate_id>-<vuelo>.encaje.json`
+# —`encaje_fotograma@1`: afín, clase aproximada, perfil, RMSE, LOO, banda ± ceil(LOO) m, comprobación, huella, sha256 de la evidencia y `tramo_fuera_de_envolvente`— y `.evidencia.jpg`: el recorte en gris,
+# el trazado llevado a píxeles por la inversa de la afín con una banda de ± LOO, lado máx. 1.600 px, JPEG sin EXIF), `rechazada` (veredicto negativo o aprobación rechazada), `pendiente` (aceptable sin
+# aprobación), `pendiente_puntos` (unidad del manifiesto sin directorio curado; no es fallo), `caducada` y `fallo` (entrada no válida, fotograma o sha256 distintos del manifiesto, píxel fuera del recorte,
+# comprobación no independiente, huérfana, tope roto: 200.000 B el encaje, 2.000.000 B la evidencia). Solo las `escrita` dejan ficheros. Imprime por unidad candidato, vuelo, fotograma, retenidos, cuadrantes,
+# RMSE, LOO, comprobación, umbrales, veredicto y motivos, una línea por punto, la huella y la aprobación; y `resumen <ine>: escritas= rechazadas= pendientes= caducadas= fallos=`. Sale con 1 si hay caducadas
+# o fallos (huérfanas incluidas), o un municipio falla (fichero de candidatos ilegible, sin manifiesto: ejecuta `preparar`). Con `CI` o `GITHUB_ACTIONS` definidas (aunque vacías) sale con 1 sin leer nada;
+# `--derivado` se niega bajo `site/` o `curated/`. Reproducible byte a byte. Sin --municipio ni --ambito sale con 1. El dossier con estos fotogramas es #628.
+uv run python -m parcel_intel.cli.main fotogramas-candidatos encaje --municipio 28043 [--municipio ...] [--ambito] [--curated-fotogramas curated/fotogramas] [--derivado data/derived/fotogramas] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos]
 
 # Revisión humana de los candidatos a corte (historia #168, ADR 0047): lista, por candidate_id, el estado (propuesto, aprobado, rechazado,
 # caducado), la huella actual (la que se copia en candidate_sha256 al aprobar) y la disponibilidad de imágenes; luego las huérfanas y un resumen.
