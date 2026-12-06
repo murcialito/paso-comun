@@ -104,3 +104,18 @@ def test_detalle_vacio_se_lee_como_cadena_vacia_y_multipoligono(tmp_path: Path) 
     first_id = json.loads(path.read_text("utf-8"))["features"][0]["id"]
     [polygon] = [p for p in snapshot.polygons if p.record_id == first_id]
     assert len(polygon.geometry.rings) == 2
+
+
+@pytest.mark.parametrize("anterior", ["quitar", "planeamiento@1"])
+def test_capa_anterior_a_494_da_la_pista_de_regenerar(tmp_path: Path, anterior: str) -> None:
+    path = _write(tmp_path)
+
+    def change(data: dict[str, Any]) -> None:
+        if anterior == "quitar":
+            data["properties"].pop("formato")
+        else:
+            data["properties"]["formato"] = anterior
+
+    _edit(path, change)
+    with pytest.raises(PlanningLayerInvalidError, match="planeamiento-municipios --sin-red"):
+        GeoJsonPlanningLayerReader(tmp_path).read(esc.INE)

@@ -1,5 +1,6 @@
 """Historia #494: la capa derivada de planeamiento conserva los huecos de los polígonos."""
 
+import dataclasses
 import json
 import sys
 from datetime import date
@@ -92,7 +93,7 @@ def _pos(ring: tuple[tuple[float, float], ...]) -> str:
     return " ".join(f"{x} {y}" for x, y in ring)
 
 
-def test_ca1_cada_poligono_es_una_parte_con_sus_huecos(tmp_path: Path) -> None:
+def test_ca1_cada_poligono_es_una_parte_con_sus_huecos(prepared: Prepared) -> None:
     """Dado un `GetFeature` con un polígono con anillos interiores, cuando se ejecuta
     `planeamiento-municipios`, entonces el derivado escribe cada `gml:Polygon` del
     `MultiSurface` como una parte con su exterior y sus huecos: GeoJSON `Polygon`
@@ -110,6 +111,23 @@ def test_ca1_cada_poligono_es_una_parte_con_sus_huecos(tmp_path: Path) -> None:
     assert len(clipped) == 2
     assert [len(p.holes) for p in clipped] == [1, 0]
     assert max(x for x, _ in clipped[1].exterior) == X0 + 250  # recortado con el límite
+
+    # Lo que escribe el derivado: una parte = `Polygon` [exterior, hueco…]; varias = `MultiPolygon`.
+    _, layers = prepared
+    layer = layers[0]
+    first = dataclasses.replace(layer.polygons[0], parts=clipped[:1])
+    both = dataclasses.replace(layer.polygons[0], parts=clipped)
+    one = json.loads(layer_to_geojson_text(dataclasses.replace(layer, polygons=(first,))))[
+        "features"
+    ][0]["geometry"]
+    assert one["type"] == "Polygon"
+    assert len(one["coordinates"]) == 2  # exterior + un hueco
+    assert one["coordinates"][1][0] == [X0 + 10, Y0 + 10]
+    two = json.loads(layer_to_geojson_text(dataclasses.replace(layer, polygons=(both,))))[
+        "features"
+    ][0]["geometry"]
+    assert two["type"] == "MultiPolygon"
+    assert [len(part) for part in two["coordinates"]] == [2, 1]
 
     # Con los datos reales: hay polígonos con hueco y el GeoJSON los escribe.
     fixture = parse_wfs_planning_polygons(planning_fixture_for("28043").read_bytes())

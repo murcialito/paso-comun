@@ -15,6 +15,7 @@
 3. Port nuevo `PolygonPartClippingPort` con su adapter shapely `ShapelyPolygonPartClipper`: recorte con huecos, orientación RFC 7946 (exterior antihorario) y orden determinista. `PolygonClippingPort` no cambia.
 4. El derivado escribe los huecos en GeoJSON y marca la colección con `formato: "planeamiento@2"`. Un derivado sin la marca es anterior y sus consumidores lo rechazan con la pista de regenerar (`planeamiento-municipios --sin-red`).
 5. Un `gml:interior` fuera de un `gml:Polygon` hace fallar el parseo.
+6. Un polígono sin geometría (sin anillos) lanza `PlanningDataError` en el adapter, en vez de descartarse en silencio al recortar como antes: es deliberado, para no perder polígonos sin aviso.
 
 ## Consecuencias
 
