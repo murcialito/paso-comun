@@ -2737,6 +2737,10 @@ Cobertura: los siete municipios tienen capa de calles, con `CDVIAL` único por r
 - **Edición nueva**: la URL del ZIP no cambia entre ediciones (una o dos al año) y la caché nunca sobrescribe: para usar una edición nueva hay que **borrar a mano** las entradas de `data/raw/callejero_madrid/` (feeds y ZIP) y volver a ejecutar el comando con red. Después, recalcular la tabla de cobertura de arriba.
 - Fixtures de #624: `feed_servicio_extracto.xml` (recorte del feed de servicio real de 1.020.772 bytes, sha256 `7c8c7e14d1cf55db537b3445fa464ff07151dc96c5e50744edcfff2e459d569f`, descargado el 2026-12-05: la cabecera y las tres entradas de toda la Comunidad), `gdie_g_calles.prj` (el real) y `generar_zip_sintetico.py` (ZIP sintético en memoria, con los 11 campos reales en CP850 y señuelos). Pasada real del 2026-12-05 desde el runner de Actions: la IDEM respondió y el ZIP tenía el mismo sha256 que en #584.
 
+### Cita en los indicios (historia #625)
+
+- La capa sigue interna (`solo_uso_interno`). `publicar-discrepancias` la lee de `--capas/callejero_caminos/` y publica, solo en los indicios cuyo trazado coincide con un vial (≥ 50 m y ≥ 0,5 de la longitud a ≤ 10 m del eje; valores no validados), una fila informativa fija con la atribución «Comunidad de Madrid. Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)» y el aviso literal «meramente orientativo». Nunca sale el nombre, el `CDVIAL`, el tipo ni la geometría del vial. ADR 0117.
+
 ## Pasada local del piloto (#512)
 
 Procedimiento en `docs/runbook-piloto-candidatos.md`. El fundador anota aquí, por municipio y solo con recuentos (sin referencias catastrales, números de parcela, `trail_id`, `candidate_id` ni nombres de personas), la plantilla del §6 del runbook.

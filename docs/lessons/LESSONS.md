@@ -2085,6 +2085,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: `test_historia_183` CA8 (marcador `red`) comprobaba un id público literal de `discrepancia_trazados@1`; #542 cambió el criterio, todos los ids pasaron a @2 y el test quedó en rojo en `main` y en todas las PR durante un día sin que nadie lo viera, porque `red-externa` no bloquea. Al cambiar el criterio o la forma de un id público, `git grep` de los ids literales de 16 hex en `tests/` (también los `red` y `fuera_de_ci`, que no corren en `checks`) y resuélvelos por `predecesor` (ADR 0102) en vez de borrarlos. Y un rojo nuevo de `red-externa` en `main` se mira el mismo día: si coincide con una fusión, es un cambio nuestro, no del servicio.
   - **Aplica a**: implementación | revisión.
 
+## [2026-12-06] Historia #625 — Cita del callejero oficial en los indicios
+
+- **Lección**: los casos geométricos «a 8 m cubre 120 + 2·√(10² − 8²)» no salen exactos con shapely: `buffer(d, quad_segs=8)` aproxima el remate redondo con un polígono y la longitud cubierta queda unos centímetros por debajo del arco (125,94 m en vez de 126). Las aserciones de longitud llevan una tolerancia de unas décimas y los umbrales de los casos se eligen lejos del borde (126 frente a 100, 90 frente a 100).
+  - **Aplica a**: implementación | arquitecto (al fijar casos sintéticos con remates).
+- **Lección**: un texto aprobado que contiene una palabra vetada («no indica titularidad») no se arregla quitando la palabra de la lista ni con un `if` en cada barrera: se resuelve con una única función que quita el literal exacto solo con la marca vigente (`without_approved_street_citation`) y la aplican todas las barreras que barren lo publicado (sink, paquete, test de #96); el `.procedencia.json` y el índice, que no llevan el texto, se barren enteros. El test prueba también la variante de una letra y la marca retirada.
+  - **Aplica a**: implementación | revisor.
+- **Lección**: cuando una entrada obligatoria nueva se lee de un directorio que los tests de otras historias pasan apuntando a `tests/fixtures/`, el ayudante común no debe escribir ahí: la capa vacía se versiona en la fixture (generada con el escritor real) y el ayudante solo escribe en `tmp_path`, y falla si le falta una capa dentro de `tests/fixtures/`.
 ## [2026-12-06] Historia #494 — Huecos en la capa derivada de planeamiento
 
 - **Lección**: añadir una clave a la colección del derivado (`formato`) rompe a todo lector con `extra="forbid"` (aquí el de #415, `planning_reader.py`): `git grep` del escritor y de su lector antes de cambiar la forma del fichero. Un lector que ya rechaza huecos (`area_geometry`) seguirá fallando con la capa regenerada hasta que se adapte: se anota en el ADR, no se oculta.

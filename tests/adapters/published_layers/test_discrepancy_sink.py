@@ -6,6 +6,7 @@ import dataclasses
 import json
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -18,7 +19,10 @@ from parcel_intel.adapters.published_layers.convergence import (
     TABLE_KEYS,
     convergence_document,
 )
-from parcel_intel.adapters.published_layers.discrepancy_sink import IMAGES_BLOCK_KEYS
+from parcel_intel.adapters.published_layers.discrepancy_sink import (
+    IMAGES_BLOCK_KEYS,
+    STREET_SIDECAR_KEYS,
+)
 from parcel_intel.domain.discrepancy import Discrepancy, Measurement, SourceRef, TrailRef
 from parcel_intel.domain.discrepancy_criterion import CRITERION
 from parcel_intel.domain.discrepancy_report import DiscrepancyRecord, MunicipalDiscrepancyReport
@@ -41,7 +45,18 @@ from parcel_intel.domain.published_legal_status import (
     legal_status_notes,
     publish_legal_statuses,
 )
-from tests.convergence_support import indicio_images, indicio_tables, no_axis_stretches
+from parcel_intel.domain.street_directory import STREET_DIRECTORY_ATTRIBUTION
+from parcel_intel.domain.street_directory_citation import (
+    STREET_CITATION_TEXT,
+    publish_street_citation,
+    street_citation_notes,
+)
+from tests.convergence_support import (
+    empty_street_layer,
+    indicio_images,
+    indicio_tables,
+    no_axis_stretches,
+)
 
 REPO = "https://example.invalid/repo"
 
@@ -447,3 +462,58 @@ def test_barreras_tambien_en_el_indice(tmp_path: Path) -> None:
             GeoJsonPublishedDiscrepancySink(site, REPO).publish([_publication()])
         assert not (site / "discrepancias").exists()
         assert not (site / "indice.json").exists()
+
+
+# --- Cita del callejero oficial (historia #625) ----------------------------------------
+
+
+def _with_citation() -> DiscrepancyLayerPublication:
+    """`_publication()` con la cita del callejero en su única feature."""
+    publication = _publication()
+    snapshot = empty_street_layer()
+    citation = publish_street_citation(snapshot)
+    items = tuple(
+        dataclasses.replace(item, street_citation=citation) for item in publication.content.items
+    )
+    return dataclasses.replace(
+        publication,
+        content=dataclasses.replace(publication.content, items=items),
+        street_citation_notes=street_citation_notes(snapshot, len(items), 0),
+    )
+
+
+def test_cita_del_callejero_al_final_de_la_tabla_y_bloque_callejero(tmp_path: Path) -> None:
+    GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish([_with_citation()])
+    document: Any = _load(tmp_path / "discrepancias" / "28043.geojson")
+    (feature,) = document["features"]
+    rows = feature["properties"]["convergencia"]["filas"]
+    assert rows[-1]["fuente"] == "callejero_oficial"
+    assert rows[-1]["texto"] == STREET_CITATION_TEXT
+    assert STREET_DIRECTORY_ATTRIBUTION in document["properties"]["atribucion"]
+    sidecar: Any = _load(tmp_path / "discrepancias" / "28043.geojson.procedencia.json")
+    assert set(sidecar["callejero"]) == set(STREET_SIDECAR_KEYS)
+    assert sidecar["fecha_descarga"] == "2026-12-05"  # la capa del callejero es la más reciente
+
+
+def test_cita_del_callejero_con_otro_texto_no_escribe_nada(tmp_path: Path) -> None:
+    publication = _with_citation()
+    item = publication.content.items[0]
+    assert item.street_citation is not None
+    altered = dataclasses.replace(
+        item.street_citation, text=STREET_CITATION_TEXT.replace("Prueba", "Prveba")
+    )
+    content = dataclasses.replace(
+        publication.content, items=(dataclasses.replace(item, street_citation=altered),)
+    )
+    with pytest.raises(PublishedLayerError, match="callejero oficial: un texto de la cita"):
+        GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish(
+            [dataclasses.replace(publication, content=content)]
+        )
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_sin_notas_del_callejero_no_hay_bloque(tmp_path: Path) -> None:
+    """Sin notas del callejero (llamadores antiguos) no hay bloque `callejero`."""
+    GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish([_publication()])
+    sidecar = _load(tmp_path / "discrepancias" / "28043.geojson.procedencia.json")
+    assert "callejero" not in sidecar

@@ -1,0 +1,28 @@
+# ADR 0117 — Cita del callejero oficial en los indicios publicados: fila informativa fuera del veredicto, coincidencia por proximidad al eje y excepción exacta del texto aprobado
+
+- Estado: aceptado
+- Fecha: 2026-12-06
+- Historia: #625 (hija de #617). Desarrolla el ADR 0114 (capa interna del callejero) y enmienda el ADR 0107 §2 (huella de los indicios).
+
+## Contexto
+
+La capa interna de caminos del Callejero de la Comunidad de Madrid (#624, ADR 0114) dice qué viales con nombre de camino reconoce el municipio. Figurar en el callejero prueba que el ayuntamiento nombra el vial; no prueba titularidad, anchura ni uso público, y la fuente se declara «meramente orientativa». El fundador decidió (2026-12-05, issue #625) publicarlo como una fila informativa nueva en la tabla de convergencia de la ficha del indicio, sin cambiar la confianza, el veredicto ni el orden, con un texto aprobado por huella, sin texto de ausencia y con la coincidencia «≥ 50 % de la longitud del tramo y ≥ 50 m a ≤ 10 m del eje del vial» (valores iniciales no validados).
+
+## Decisión
+
+1. **Dónde se calcula.** Dentro de `publicar-discrepancias`, con un caso de uso propio (`BuildStreetCitationsUseCase`) que lee la capa de `--capas/callejero_caminos/<ine>.geojson`. Sin comando ni fichero interno nuevo. Solo se lee si el municipio tiene indicios publicables; sus fallos van después de los del estado jurídico. Capa ausente, no válida o de otro municipio: el municipio falla con la pista `callejero-caminos-municipios`; capa vacía: sin cita.
+2. **Qué se mide.** Por feature publicada (cada tramo sobre el eje, #459, o el pseudo-eje del indicio sin eje, el mismo que usan las imágenes), los metros a ≤ 10 m de cada vial y de su unión (EPSG:25830). Hay cita si la unión cubre ≥ 50 m y ≥ 0,5 de la longitud. Se elige internamente el vial de mayor longitud cubierta (empate: nombre, luego `cdvial`); su nombre y criterio quedan en el resultado interno (`StreetCitationMatch`) y no se publican. Método `cita_callejero@1`; los umbrales usados van al `.procedencia.json` con `validados: false`. Las longitudes se redondean a 0,01 m antes de comparar.
+3. **Port propio.** `LineProximityCoverPort` (shapely, `ShapelyLineProximityCover`) en vez de componer `LineBufferingPort` y `LineZoneCoverPort`: esos pasan por `Geometry`, que no modela huecos, y la zona de un vial en anillo se rellenaría entera. La zona es `buffer(10 m, quad_segs=8)`: el remate redondo es un polígono y mide unos centímetros menos que el arco.
+4. **Fila informativa fuera de la tabla de #240.** `ConvergenceTable`, sus valores, su método (`convergencia_fuentes v2`) y su marca no cambian. La cita es una entidad aparte (`PublishedStreetCitation`) por feature, que el sink añade al final de `convergencia.filas` con las mismas claves de fila: `fuente: "callejero_oficial"`, `tipo_evidencia: "informativa"`, `valor: "consta"`, el texto aprobado, el año del dato, la fecha de consulta, `enlaces: []` y como atribución la del callejero y el aviso literal de la fuente. El visor la pinta sin cambios. Sin cita no hay fila.
+5. **Textos y marca.** Rótulo y texto, aprobados literalmente por el fundador; atribución exigida por la licencia; aviso = literal del metadato con la primera letra en mayúscula y punto final. Los cuatro, más el valor `consta`, entran en la huella `STREET_CITATION_TEXT_VALIDATION` (`domain/street_directory_citation.py`). Sin marca vigente el municipio falla antes de leer la capa y no se escribe nada.
+6. **Excepción exacta a las palabras vetadas.** El texto aprobado dice «no indica titularidad», y «titularidad» contiene la palabra vetada «titular». Las barreras que recorren lo publicado (sink de indicios, `indicio_package_problems` y el test de #96) quitan las apariciones del literal exacto, y solo con la marca vigente (`without_approved_street_citation`), antes de buscar palabras vetadas. Cualquier otra aparición, o una variante del texto, sigue fallando. Las búsquedas de referencias, localizadores, DNI e ids internos se siguen haciendo sobre el texto entero, y el `.procedencia.json` y el índice se barren enteros.
+7. **Enmienda del ADR 0107 §2.** `huella_indicio@1` omite las filas de convergencia con `tipo_evidencia == "informativa"`: la cita no cambia el indicio y no debe caducar las aprobaciones de `curated/indicios/`.
+8. **Procedencia y licencia.** La capa sigue sin publicarse (ADR 0114). Solo sale una frase fija, sin nombre, código, tipo ni geometría del vial, con la atribución CC BY 4.0. El `.procedencia.json` lleva siempre que se calculó el bloque `callejero` (método, umbrales, procedencia de la capa con sha256 y fecha del dato, aviso, marca de los textos, recuentos sin ids); si alguna feature lleva la cita, la colección añade la atribución a `atribucion`, la fuente a `fuentes` y su fecha de descarga a la de la capa.
+
+## Consecuencias
+
+- `publicar-discrepancias` exige `callejero-caminos-municipios` antes: orden `vias-pecuarias-municipios` → `callejero-caminos-municipios` → `discrepancias` → `tramos-indicio` → `imagenes-comparacion-indicios` → `publicar-discrepancias`.
+- Los tests de las historias que publican indicios usan una capa vacía sintética del callejero, escrita con el escritor real (`write_empty_street_road_layers`; versionada en las fixtures de `tests/fixtures/`).
+- Publicar el nombre del vial, una fila de ausencia o la capa en el mapa exigiría otra historia, con texto aprobado.
+- Si se calibran los umbrales, sube a `cita_callejero@2`. La huella de los textos cambia con cualquier retoque de rótulo, texto, atribución o aviso y exige otro visto bueno.
+- Los tramos a verificar (#315), el kit y QField no cambian.

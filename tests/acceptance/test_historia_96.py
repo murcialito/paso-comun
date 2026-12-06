@@ -22,6 +22,7 @@ from parcel_intel.cli import main as cli
 from parcel_intel.cli.main import AMBITO_HITO_INE
 from parcel_intel.domain.public_card import BANNED_WORDS, WARNING, banned_words_in
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
+from parcel_intel.domain.street_directory_citation import without_approved_street_citation
 from tests.acceptance.test_historia_94 import EVIDENCE_KEYS, FEATURE_KEYS
 from tests.indicio_publication_support import indicio_publication_options
 
@@ -113,7 +114,9 @@ def auditar_discrepancias(directory: Path) -> list[str]:
                 if value != "nombre_municipio":
                     findings.append(f"{path.name}: clave de titularidad {value!r}")
             if isinstance(value, str):
-                for word in banned_words_in(value):
+                # Única excepción (#625, ADR 0117): el literal aprobado de la cita del
+                # callejero, con la marca vigente, igual que el sink.
+                for word in banned_words_in(without_approved_street_citation(value)):
                     findings.append(f"{path.name}: palabra vetada {word!r}")
                 if CADASTRAL_REFERENCE_RE.search(value):
                     findings.append(f"{path.name}: referencia catastral en {value!r}")

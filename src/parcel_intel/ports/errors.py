@@ -1111,3 +1111,26 @@ class MunicipalityOutsideScopeError(Exception):
     def __init__(self, ine_code: str) -> None:
         super().__init__(f"{ine_code} no es uno de los 7 municipios del ámbito")
         self.ine_code = ine_code
+
+
+class StreetRoadLayerUnavailableError(Exception):
+    """No hay capa interna de caminos del callejero (#624) para ese municipio -- historia
+    #625. En `publicar-discrepancias` falla el municipio con la pista de regenerarla."""
+
+    def __init__(self, municipality_code: str, reason: str) -> None:
+        super().__init__(f"Sin capa del callejero para el municipio {municipality_code}: {reason}")
+        self.municipality_code = municipality_code
+        self.reason = reason
+
+
+class StreetRoadLayerInvalidError(Exception):
+    """El fichero de la capa del callejero existe pero no es el que escribe #624 -- historia
+    #625. El motivo nombra campos y posiciones, nunca el valor leído."""
+
+    def __init__(
+        self, municipality_code: str, reason: str, *, other_municipality: bool = False
+    ) -> None:
+        super().__init__(f"capa del callejero: {reason}")
+        self.municipality_code = municipality_code
+        self.reason = reason
+        self.other_municipality = other_municipality

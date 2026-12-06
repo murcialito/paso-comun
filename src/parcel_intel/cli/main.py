@@ -191,6 +191,9 @@ from parcel_intel.adapters.road_layer_files.sigpac_writer import (
     GeoJsonSigpacLayerWriter,
     SigpacLayerFileError,
 )
+from parcel_intel.adapters.road_layer_files.street_directory_reader import (
+    GeoJsonStreetRoadLayerReader,
+)
 from parcel_intel.adapters.road_layer_files.street_directory_writer import (
     GeoJsonStreetRoadLayerWriter,
     StreetRoadLayerFileError,
@@ -214,6 +217,9 @@ from parcel_intel.adapters.shapely_geometry import (
     ShapelyPolygonPartClipper,
 )
 from parcel_intel.adapters.shapely_geometry.difference import ShapelyPolygonDifference
+from parcel_intel.adapters.shapely_geometry.line_proximity_cover import (
+    ShapelyLineProximityCover,
+)
 from parcel_intel.adapters.shapely_geometry.line_zone_cover import ShapelyLineZoneCover
 from parcel_intel.adapters.shapely_geometry.strip_skeleton import ShapelyStripSkeleton
 from parcel_intel.adapters.sigpac import client as sigpac_client
@@ -304,6 +310,7 @@ from parcel_intel.application.build_municipal_sigpac_layers import (
 from parcel_intel.application.build_municipal_watercourse_easement_layers import (
     BuildMunicipalWatercourseEasementLayersUseCase,
 )
+from parcel_intel.application.build_street_citations import BuildStreetCitationsUseCase
 from parcel_intel.application.build_street_directory_layer import (
     BuildStreetDirectoryRoadLayersUseCase,
 )
@@ -4128,7 +4135,8 @@ def build_publish_discrepancies_use_case(
     `output_dir` (normalmente `site/datos`). Sin red ni LLM. Un solo lector del manifiesto
     para la tabla y para las imágenes «antes y ahora» de cada indicio (#456, ADR 0092). Los
     tramos de cada indicio salen del fichero INTERNO de `tramos-indicio` en `stretches_dir`
-    (#459, ADR 0097)."""
+    (#459, ADR 0097). La cita del callejero oficial (#625, ADR 0117) lee la capa interna de
+    `derived_dir / "callejero_caminos"` (#624)."""
     comparisons = JsonComparisonManifestReader(comparison_dir)
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),
@@ -4153,6 +4161,10 @@ def build_publish_discrepancies_use_case(
         ),
         comparisons=comparisons,
         stretches=JsonIndicioStretchReader(stretches_dir),
+        street_citations=BuildStreetCitationsUseCase(
+            GeoJsonStreetRoadLayerReader(derived_dir / "callejero_caminos"),
+            ShapelyLineProximityCover(),
+        ),
     )
 
 
@@ -4220,6 +4232,9 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
     kinds = dict(result.kinds)
     images = {code: (with_, without) for code, with_, without in result.image_counts}
     stretch_counts = {entry[0]: entry[1:] for entry in result.stretch_counts}
+    street_counts = {
+        code: (with_, without) for code, with_, without in result.street_citation_counts
+    }
     for published in result.published:
         by_kind = Counter(kinds[published.municipality_code])
         total = sum(by_kind.values())
@@ -4240,6 +4255,12 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
                 f"{published.municipality_code}: {indicios} indicios en {stretches} tramos "
                 f"({too_short} muy cortos); {sum(n for _, n in without)} sin tramos"
                 + (f" ({motivos})" if motivos else "")
+            )
+        street = street_counts.get(published.municipality_code)
+        if street is not None:
+            print(
+                f"{published.municipality_code}: callejero: {street[0]} tramos con cita, "
+                f"{street[1]} sin cita"
             )
     return 0
 
@@ -6817,7 +6838,8 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("data/derived"),
         help="Capas derivadas de la tabla de convergencia (vias_pecuarias, camino_actual, "
-        "camino_asfaltado, catastro_caminos)",
+        "camino_asfaltado, catastro_caminos) y de la cita del callejero (callejero_caminos, "
+        "de callejero-caminos-municipios; historia #625)",
     )
     indicios_parser.add_argument(
         "--curated-historico",
