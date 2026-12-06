@@ -17,6 +17,6 @@ def test_capa_recortada_ordenada_y_con_area(tmp_path) -> None:  # type: ignore[n
     )
     (layer,) = layers
     assert layer.polygons
-    assert all(p.area_m2 > 0 and p.geometry.rings for p in layer.polygons)
+    assert all(p.area_m2 > 0 and p.parts for p in layer.polygons)
     keys = [(p.source.category.value, p.source.record_id) for p in layer.polygons]
     assert keys == sorted(keys)

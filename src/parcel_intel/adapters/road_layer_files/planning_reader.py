@@ -66,6 +66,7 @@ class _Feature(_Strict):
 
 
 class _CollectionProperties(_Strict):
+    formato: Literal["planeamiento@2"]  # PLANNING_LAYER_FORMAT; sin ella, capa anterior a #494
     fuente: str
     municipio: str
     nombre_municipio: str

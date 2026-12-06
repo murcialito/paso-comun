@@ -42,7 +42,7 @@ from parcel_intel.domain.discrepancy_report import (
     MunicipalDiscrepancyReport,
     TrailEvidence,
 )
-from parcel_intel.domain.geometry import Geometry, MultiLineGeometry, TrailShape
+from parcel_intel.domain.geometry import Geometry, MultiLineGeometry, PolygonPart, TrailShape
 from parcel_intel.domain.municipal_planning import ClippedPlanningPolygon, MunicipalPlanningLayer
 from parcel_intel.domain.municipality import MunicipalBoundary
 from parcel_intel.domain.planning_polygon import (
@@ -106,7 +106,7 @@ def planning_layer(
     boundary = MunicipalBoundary(INE, "Sintético", rect(-1000, -1000, 5000, 4000), IGN)
     clipped = []
     for record_id, general, detail, box in polygons:
-        geometry = rect(*box)
+        parts = (PolygonPart(exterior=rect(*box).rings[0]),)
         source = PlanningPolygon(
             record_id=record_id,
             category=classify_planning(general, detail),
@@ -115,12 +115,13 @@ def planning_layer(
             instrument=INSTRUMENT,
             approval_date=date(1985, 3, 1),
             bocm_date=date(1985, 4, 2),
-            geometry=geometry,
+            parts=parts,
+            srid=25830,
             provenance=IDEM,
         )
         width = box[2] - box[0]
         height = box[3] - box[1]
-        clipped.append(ClippedPlanningPolygon(source, geometry, width * height))
+        clipped.append(ClippedPlanningPolygon(source, parts, width * height))
     return MunicipalPlanningLayer(boundary, tuple(clipped))
 
 

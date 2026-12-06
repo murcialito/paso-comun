@@ -18,8 +18,8 @@ D1 = date(2026, 12, 2)
 def test_parsing_lee_solo_la_lista_blanca() -> None:
     raw = parse_wfs_planning_polygons(planning_fixture_for("28043").read_bytes())
     assert len(raw) == 23
-    assert all(set(r) >= {"record_id", "rings", "instrument"} for r in raw)
-    assert all(r["rings"] for r in raw)
+    assert all(set(r) >= {"record_id", "parts", "instrument"} for r in raw)
+    assert all(r["parts"] for r in raw)
     assert {r["municipality_code"] for r in raw} == {"043"}
     assert "NM_AREA" not in ALLOWED_FIELDS and "DS_NOTAS" not in ALLOWED_FIELDS
 

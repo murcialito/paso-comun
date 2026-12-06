@@ -1,10 +1,18 @@
 import logging
+from collections.abc import Sequence
 
 import shapely
 from shapely.geometry import LineString, MultiPolygon, Polygon
 from shapely.geometry.base import BaseGeometry
+from shapely.geometry.polygon import orient
 
-from parcel_intel.domain.geometry import Geometry, LineGeometry, MultiLineGeometry
+from parcel_intel.domain.geometry import (
+    Geometry,
+    LineGeometry,
+    MultiLineGeometry,
+    PolygonPart,
+    Ring,
+)
 from parcel_intel.ports.errors import ClippedGeometryHasHolesError
 
 _LOG = logging.getLogger(__name__)
@@ -70,6 +78,41 @@ class ShapelyLineBuffer:
         shape = LineString(line.points).buffer(distance_m, quad_segs=8)
         rings = tuple(tuple((x, y) for x, y in p.exterior.coords) for p in _polygons(shape))
         return Geometry(rings=rings, srid=line.srid)
+
+
+def _normalized_ring(coords: Sequence[tuple[float, ...]]) -> Ring:
+    """Anillo cerrado que empieza en su vértice menor (lexicográfico)."""
+    points = [(float(c[0]), float(c[1])) for c in coords[:-1]]
+    start = points.index(min(points))
+    rotated = points[start:] + points[:start]
+    return (*rotated, rotated[0])
+
+
+class ShapelyPolygonPartClipper:
+    """Implementa `PolygonPartClippingPort` con `shapely` (historia #494, ADR 0116): recorte
+    exacto de polígonos con huecos, exterior antihorario y huecos horarios (RFC 7946) y orden
+    determinista. Un sujeto inválido se repara con `make_valid`, como `ShapelyPolygonClipper`."""
+
+    def clip_parts(
+        self, subject: tuple[PolygonPart, ...], boundary: Geometry, srid: int
+    ) -> tuple[PolygonPart, ...]:
+        if boundary.srid != srid:
+            raise ValueError(f"srid distinto: subject={srid}, boundary={boundary.srid}")
+        if not subject or not boundary.rings:
+            return ()
+        shape: BaseGeometry = MultiPolygon([Polygon(p.exterior, p.holes) for p in subject])
+        if not shape.is_valid:
+            _LOG.warning("geometría inválida; se repara con make_valid antes de recortar")
+            shape = shapely.make_valid(shape)
+        result = shape.intersection(_to_shapely(boundary))
+        parts: list[PolygonPart] = []
+        for polygon in _polygons(result):
+            oriented = orient(polygon, 1.0)
+            exterior = _normalized_ring(list(oriented.exterior.coords))
+            holes = sorted(_normalized_ring(list(i.coords)) for i in oriented.interiors)
+            parts.append(PolygonPart(exterior=exterior, holes=tuple(holes)))
+        parts.sort(key=lambda p: p.exterior)
+        return tuple(parts)
 
 
 class ShapelyPolygonClipper:
