@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Extracto del registro ISO spaignVueloInterministerial (completo, 40580 bytes, sha256 ceaa23e4625c87eadae19515ba37a181f33dcd6eb8fa4cd13f84b7e299556ffc): identificador, restricciones legales y paso de georreferenciación del linaje. Descargado el 2026-12-06. -->
+<extracto xmlns:gmd="http://www.isotc211.org/2005/gmd" xmlns:gco="http://www.isotc211.org/2005/gco" xmlns:gmx="http://www.isotc211.org/2005/gmx" xmlns:xlink="http://www.w3.org/1999/xlink">
+<gmd:fileIdentifier>
+      <gco:CharacterString>spaignVueloInterministerial</gco:CharacterString>
+    </gmd:fileIdentifier>
+<gmd:MD_LegalConstraints>
+            <gmd:accessConstraints>
+              <gmd:MD_RestrictionCode codeList="http://standards.iso.org/iso/19139/resources/gmxCodelists.xml#MD_RestrictionCode" codeListValue="otherRestrictions" />
+            </gmd:accessConstraints>
+            <gmd:otherConstraints>
+              <gmx:Anchor xlink:href="http://inspire.ec.europa.eu/metadata-codelist/LimitationsOnPublicAccess/noLimitations">Sin limitaciones al acceso público.</gmx:Anchor>
+            </gmd:otherConstraints>
+          </gmd:MD_LegalConstraints>
+<gmd:MD_LegalConstraints>
+            <gmd:useConstraints>
+              <gmd:MD_RestrictionCode codeList="http://standards.iso.org/iso/19139/resources/gmxCodelists.xml#MD_RestrictionCode" codeListValue="otherRestrictions" />
+            </gmd:useConstraints>
+            <gmd:otherConstraints>
+              <gmx:Anchor xlink:href="https://creativecommons.org/licenses/by/4.0/">https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf</gmx:Anchor>
+            </gmd:otherConstraints>
+          </gmd:MD_LegalConstraints>
+<gmd:LI_ProcessStep>
+                <gmd:description>
+                  <gco:CharacterString>La digitalización de los negativos se realizó por pasadas completas de norte a sur por orden numérico y todas las imágenes orientadas al norte. La georreferenciación se realizó dando coordenadas a puntos de la imagen de vuelo con respecto al mismo elemento encontrado en las ortofotos del PNOA. Se asigna unas coordenadas aproximadas al fotocentro de las imágenes extremas de cada pasada y a las imágenes intermedias de la pasada se les calcula un fotocentro aproximado mediante interpolación.</gco:CharacterString>
+                </gmd:description></gmd:LI_ProcessStep>
+</extracto>

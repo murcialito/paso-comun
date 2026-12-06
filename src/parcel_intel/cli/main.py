@@ -96,6 +96,10 @@ from parcel_intel.adapters.evidence_packages.deployment_directory import is_forb
 from parcel_intel.adapters.evidence_packages.indicio_json_sink import JsonIndicioPackageSink
 from parcel_intel.adapters.evidence_packages.json_sink import is_under_site
 from parcel_intel.adapters.files import FileDossierSink
+from parcel_intel.adapters.fototeca_cnig import client as fototeca_client
+from parcel_intel.adapters.fototeca_cnig.footprints import FototecaFootprintAdapter
+from parcel_intel.adapters.fototeca_cnig.window import FototecaFrameWindowAdapter
+from parcel_intel.adapters.historic_frame_files.manifest_writer import HistoricFrameFilesSink
 from parcel_intel.adapters.hydrography import client as hydrography_client
 from parcel_intel.adapters.hydrography.adapter import HydrographyAdapter
 from parcel_intel.adapters.idem import client as planning_client
@@ -371,6 +375,10 @@ from parcel_intel.application.list_year_observations import (
 )
 from parcel_intel.application.load_historic_trails import HistoricUnitUseCase
 from parcel_intel.application.moderate_notices import ModerateNoticesUseCase, ModerationResult
+from parcel_intel.application.prepare_historic_frames import (
+    HistoricFramePrepareError,
+    PrepareHistoricFramesUseCase,
+)
 from parcel_intel.application.prioritize_candidates import PrioritizeCandidatesUseCase
 from parcel_intel.application.publish_candidates import PublishCandidatesUseCase
 from parcel_intel.application.publish_coverage import PublishCoverageUseCase
@@ -454,6 +462,7 @@ from parcel_intel.domain.georeferencing import (
     thresholds_m,
     unit_thresholds,
 )
+from parcel_intel.domain.historic_frame import InvalidFrameFootprintError, InvalidFrameUrlError
 from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
 from parcel_intel.domain.legal_status import (
     TRAIL_LEGAL_STATES,
@@ -542,6 +551,8 @@ from parcel_intel.ports.errors import (
     CutCandidateFileError,
     DiscrepancyReportUnavailableError,
     EvidenceImageFormatError,
+    FrameFootprintResponseError,
+    HistoricFrameFileError,
     IncompleteWfsResponseError,
     InternalReportRequiredError,
     InvalidLlmProposalError,
@@ -4633,6 +4644,86 @@ def build_generate_dossier_use_case(
     )
 
 
+FRAMES_REFUSAL = (
+    "los fotogramas históricos se preparan en local: con CI o GITHUB_ACTIONS definidas "
+    "el comando se niega"
+)
+"""`fotogramas-candidatos` (historia #626, ADR de #621) se niega con este texto en las mismas
+condiciones que `importar-decisiones`."""
+
+
+def build_historic_frames_use_case(
+    candidates_dir: Path,
+    curated_dir: Path,
+    cache_dir: Path,
+    output_dir: Path,
+    offline: bool,
+    http_get: HttpGet = fototeca_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> PrepareHistoricFramesUseCase:
+    """Composition root de `fotogramas-candidatos preparar` (historia #626): los recortes
+    entran en la caché cruda `<cache_dir>/fototeca_cnig/`; el manifiesto y las copias de trabajo
+    van a `output_dir` (nunca bajo `site/` ni `curated/`). Con `offline=True` no hay red."""
+    fetcher = CachedRawFetcher(
+        http_get, cache_dir / "fototeca_cnig", today, sleep=sleep, offline=offline
+    )
+    return PrepareHistoricFramesUseCase(
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        reviews=CuratedCandidateReviewFiles(curated_dir),
+        footprints=FototecaFootprintAdapter(fetcher),
+        images=FototecaFrameWindowAdapter(fetcher),
+        sink=HistoricFrameFilesSink(output_dir),
+    )
+
+
+def _fotogramas_candidatos_preparar(args: argparse.Namespace) -> int:
+    if _private_data_guard_active():
+        print(FRAMES_REFUSAL, file=sys.stderr)
+        return 1
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    try:
+        use_case = build_historic_frames_use_case(
+            args.entrada, args.curated, args.cache, args.salida, args.sin_red
+        )
+    except HistoricFrameFileError as error:
+        print(f"ERROR {error}", file=sys.stderr)
+        return 1
+    failed = False
+    for code in codes:
+        try:
+            result = use_case.execute(code)
+        except (
+            HistoricFramePrepareError,
+            HistoricFrameFileError,
+            FrameFootprintResponseError,
+            InvalidFrameUrlError,
+            InvalidFrameFootprintError,
+            RawCacheMissError,
+            RawCacheCorruptError,
+            OSError,
+        ) as error:
+            print(f"FALLO {code}: {error}; no se ha escrito nada", file=sys.stderr)
+            failed = True
+            continue
+        except requests.RequestException as error:
+            print(f"FALLO {code}: error de red ({type(error).__name__})", file=sys.stderr)
+            failed = True
+            continue
+        if result.status == "sin_candidatos":
+            print(f"{code}: sin candidatos")
+        else:
+            print(
+                f"{code}: {result.candidates} candidatos aprobados, {result.with_crop} recortes, "
+                f"{result.without_frame} sin fotograma -> {result.path}"
+            )
+    return 1 if failed else 0
+
+
 def _dossier(args: argparse.Namespace) -> int:
     try:
         if not args.tramo:
@@ -7203,6 +7294,53 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de los manifiestos <codigo_ine>.json (interno, no se publica)",
     )
     indicios_parser.set_defaults(func=_imagenes_comparacion_indicios)
+
+    fotogramas_parser = subparsers.add_parser(
+        "fotogramas-candidatos",
+        help="Fotogramas históricos de la Fototeca del CNIG de los candidatos aprobados (interno)",
+    )
+    fotogramas_subparsers = fotogramas_parser.add_subparsers(
+        dest="fotogramas_command", required=True
+    )
+    preparar_parser = fotogramas_subparsers.add_parser(
+        "preparar",
+        help="Elegir el fotograma de cada vuelo y guardar su recorte por WMS (solo en local)",
+    )
+    preparar_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    preparar_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    preparar_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo la caché cruda; un hueco es un fallo"
+    )
+    preparar_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Raíz de la caché cruda"
+    )
+    preparar_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Directorio con los ficheros internos <codigo_ine>.geojson de candidatos",
+    )
+    preparar_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/candidatos"),
+        help="Revisiones humanas de los candidatos",
+    )
+    preparar_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/fotogramas"),
+        help="Directorio de salida interno (nunca bajo site/ ni curated/)",
+    )
+    preparar_parser.set_defaults(func=_fotogramas_candidatos_preparar)
 
     historico_parser = subparsers.add_parser(
         "historico", help="Trazados históricos georreferenciados de una unidad (ADR 0043)"
