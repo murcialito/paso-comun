@@ -1,4 +1,4 @@
-"""Zona de planeamiento tal como se publica (historia #401, ADR 0118).
+"""Zona de planeamiento tal como se publica (historia #401, ADR 0119).
 
 Es la capa derivada de #398 (con huecos desde #494) leída para publicarse: por polígono,
 la categoría cerrada, el texto oficial LITERAL de IDEM, el instrumento y su fecha. El

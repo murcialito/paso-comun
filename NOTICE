@@ -159,7 +159,7 @@ Solo trazados derivados, cuando haya una unidad aceptada; las imágenes de los p
 
 - Qué se publica: los polígonos de clasificación del suelo de la capa
   `UsoDelSuelo:VPLA_V_CLASIFICACION`, recortados al término de cada municipio con los límites
-  del IGN y con sus huecos (historias #398, #494 y #401, ADR 0118). Por polígono, la categoría,
+  del IGN y con sus huecos (historias #398, #494 y #401, ADR 0119). Por polígono, la categoría,
   el texto oficial literal del servicio, el instrumento y su fecha. Ningún otro campo.
 - Licencia: CC BY 4.0 Comunidad de Madrid, declarada por el WFS del espacio de trabajo
   `UsoDelSuelo` del GeoServer de IDEM (https://idem.comunidad.madrid/geoidem/). No hay documento

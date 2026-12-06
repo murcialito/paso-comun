@@ -335,7 +335,7 @@ def test_ca7_opciones_con_su_valor_por_defecto_y_documentadas() -> None:
     assert paths["--parcela-franja"] == FIXTURE / "parcela_franja"
     assert paths["--ocupacion"] == FIXTURE / "ocupacion"
     assert {o for o in parser_options if o != "--municipio" and o != "--ambito"} == set(paths)
-    claude = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    claude = (REPO / "docs" / "comandos.md").read_text(encoding="utf-8")
     line = next(
         entry
         for entry in claude.splitlines()

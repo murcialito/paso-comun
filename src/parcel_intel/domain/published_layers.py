@@ -225,7 +225,7 @@ class WatercourseEasementLayerPublication:
 @dataclass(frozen=True)
 class PlanningLayerPublication:
     """El planeamiento de un municipio, ya por la puerta `PublishableLayer` (historia #401,
-    ADR 0118)."""
+    ADR 0119)."""
 
     spec: AreaLayerSpec
     municipality_code: str

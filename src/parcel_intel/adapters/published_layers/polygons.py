@@ -7,7 +7,7 @@ determinista con `make_valid`: solo partes de área > 0, sin huecos, redondeo, o
 lexicográfico y nueva comprobación. Si la reparación deja la pieza vacía, con huecos o
 inválida, `PublishedLayerError`. No se aplica a las vías pecuarias (deuda del ADR 0067).
 
-`valid_polygon_parts_geojson` (historia #401, ADR 0118) hace lo mismo con polígonos con
+`valid_polygon_parts_geojson` (historia #401, ADR 0119) hace lo mismo con polígonos con
 huecos (planeamiento): la reparación conserva los huecos de cada parte.
 """
 

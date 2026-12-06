@@ -1,4 +1,4 @@
-"""Zona de planeamiento publicable (historia #401, ADR 0118). Datos SINTÉTICOS."""
+"""Zona de planeamiento publicable (historia #401, ADR 0119). Datos SINTÉTICOS."""
 
 from datetime import date
 

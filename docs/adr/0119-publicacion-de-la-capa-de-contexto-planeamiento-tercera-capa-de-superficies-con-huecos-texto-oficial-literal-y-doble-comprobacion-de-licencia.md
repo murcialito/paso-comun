@@ -1,4 +1,4 @@
-# ADR 0118 — Publicación de la capa de contexto «Planeamiento»: tercera capa de superficies, con huecos, texto oficial literal y doble comprobación de licencia
+# ADR 0119 — Publicación de la capa de contexto «Planeamiento»: tercera capa de superficies, con huecos, texto oficial literal y doble comprobación de licencia
 
 - Estado: aceptada
 - Fecha: 2026-12-06

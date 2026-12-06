@@ -297,7 +297,7 @@ def planning_layer_document(
     publication: PlanningLayerPublication, zones: tuple[PlanningZone, ...]
 ) -> tuple[dict[str, object], tuple[str, ...]]:
     """Documento de la capa de planeamiento, con sus huecos, y los ids de las zonas
-    reparadas tras reproyectar y redondear (historia #401, ADR 0118)."""
+    reparadas tras reproyectar y redondear (historia #401, ADR 0119)."""
     layer = f"{publication.spec.layer_id}/{publication.municipality_code}"
     features: list[dict[str, object]] = []
     repaired: list[str] = []

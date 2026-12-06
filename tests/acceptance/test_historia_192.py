@@ -293,7 +293,7 @@ def test_ca8_sin_red_ni_base_y_solo_escribe_en_salida(
 def test_ca9_claude_md_documenta_el_comando() -> None:
     """`CLAUDE.md` documenta el comando (opciones, ruta, negativa ante revisión de prueba)
     y `lint-imports` y `mypy` siguen en verde."""
-    text = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    text = (REPO / "docs" / "comandos.md").read_text(encoding="utf-8")
     assert "main dossier --tramo" in text
     for fragment in ("data/derived/dossier", "--salida", "provisional", "--municipio"):
         assert fragment in text

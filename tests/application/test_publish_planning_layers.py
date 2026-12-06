@@ -1,4 +1,4 @@
-"""`PublishLayersUseCase` con la capa de planeamiento (historia #401, ADR 0118). SINTÉTICO."""
+"""`PublishLayersUseCase` con la capa de planeamiento (historia #401, ADR 0119). SINTÉTICO."""
 
 from collections.abc import Sequence
 from datetime import date

@@ -490,7 +490,7 @@ def test_ca8_documentacion_registry_adr_y_claude_md() -> None:
     assert len(adrs) == 1
     adr = adrs[0].read_text(encoding="utf-8")
     assert "#619" in adr and "nomenclator_ngbe_cercania@1" in adr
-    claude = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    claude = (ROOT / "docs" / "comandos.md").read_text(encoding="utf-8")
     assert "nomenclator-ngbe-municipios" in claude
     assert NAMED_PLACE_CARD.startswith("Lugares con nombre")
 

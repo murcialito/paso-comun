@@ -698,7 +698,7 @@ def test_ca13_salida_en_site_sale_con_1_sin_leer_ni_escribir(
 
 
 def _claude_command() -> str:
-    text = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    text = (REPO / "docs" / "comandos.md").read_text(encoding="utf-8")
     lines = [
         line.strip()
         for line in text.splitlines()

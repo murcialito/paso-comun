@@ -1,4 +1,4 @@
-"""Polígonos con huecos publicados válidos y su simplificación (historia #401, ADR 0118).
+"""Polígonos con huecos publicados válidos y su simplificación (historia #401, ADR 0119).
 Datos SINTÉTICOS en EPSG:25830."""
 
 from datetime import date

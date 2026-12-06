@@ -354,7 +354,7 @@ def test_ca8_imprime_cuantos_tramos_llevan_intervalo(
     assert "1 con intervalo de desaparición" in capsys.readouterr().out
     assert _publicar(_curated(tmp_path / "b", None), tmp_path / "otro") == 0
     assert "0 con intervalo de desaparición" in capsys.readouterr().out
-    claude = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    claude = (ROOT / "docs" / "comandos.md").read_text(encoding="utf-8")
     start = claude.index("uv run python -m parcel_intel.cli.main publicar-candidatos")
     assert "observaciones.json" in claude[start - 4000 : start + 1000]
     assert publicar.INE == INE

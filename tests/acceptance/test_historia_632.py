@@ -365,5 +365,5 @@ def test_ca5_notice_y_claude_md() -> None:
     assert f"`{ATTRIBUTION}`" in section
     assert "CC BY 4.0" in section
     assert "https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf" in section
-    claude = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    claude = (ROOT / "docs" / "comandos.md").read_text(encoding="utf-8")
     assert "publicar-capas --capa nomenclator_ngbe" in claude

@@ -1,5 +1,5 @@
 """Historia #401 (hija de #328): `publicar-capas --capa planeamiento` publica la capa de
-contexto «Planeamiento» en `site/datos/` con el texto oficial literal de IDEM (ADR 0118).
+contexto «Planeamiento» en `site/datos/` con el texto oficial literal de IDEM (ADR 0119).
 
 Los derivados de CA1–CA9 se escriben con el propio escritor de #398/#494 sobre zonas
 SINTÉTICAS (`tests/fixtures/planeamiento_publicacion`). CA10 lee los datos reales ya

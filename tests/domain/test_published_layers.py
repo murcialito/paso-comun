@@ -61,7 +61,7 @@ def test_catalogo_de_superficies_y_union_publicable() -> None:
         == {
             "montes_utilidad_publica",
             "servidumbre_cauces",
-            "planeamiento",  # #401 (ADR 0118)
+            "planeamiento",  # #401 (ADR 0119)
         }
     )
     spec = PUBLISHED_AREA_LAYERS["montes_utilidad_publica"]

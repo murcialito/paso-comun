@@ -1,4 +1,4 @@
-"""Lector de la capa derivada de planeamiento para publicarla (historia #401, ADR 0118).
+"""Lector de la capa derivada de planeamiento para publicarla (historia #401, ADR 0119).
 
 Lee `<directorio>/<ine>.geojson`, el fichero que escribe `planeamiento-municipios` (#398,
 con huecos desde #494), y lo convierte en `DerivedPlanningLayer`. Sin fichero:

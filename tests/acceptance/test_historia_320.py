@@ -362,8 +362,8 @@ def test_ca6_claude_md_ya_no_dice_que_tar_y_partes_se_saltan() -> None:
     """CA6. Dado `lint-imports`, `mypy` y `ruff`, cuando se ejecutan, entonces pasan, y
     `CLAUDE.md` actualiza la entrada del comando (ya no dice que `tar` y `partes` se
     saltan)."""
-    text = (ROOT / "CLAUDE.md").read_text("utf-8")
-    commands = text[text.index("## Comandos") : text.index("## Contexto de negocio")]
+    text = (ROOT / "docs" / "comandos.md").read_text("utf-8")
+    commands = text
     start = commands.index("datos-privados sincronizar [")
     block = commands[commands.rindex("# Sincronización de bajada", 0, start) : start]
     assert "pendientes de #320" not in block
