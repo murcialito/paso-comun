@@ -252,6 +252,12 @@ Solo trazados derivados, cuando haya una unidad aceptada; las imágenes de los p
 
 ## Fuentes no publicadas
 
+### IGN/CNIG — Fototeca Digital: fotogramas históricos Interministerial y Nacional (historia #626, uso interno)
+
+- Licencia: CC BY 4.0 (metadatos ISO `spaignVueloInterministerial` y `spaignVueloNacional`; WMS `CC BY 4.0 scne.es`), leída el 2026-12-06 (REGISTRY.md).
+- Atribución: `Sistema Cartográfico Nacional (SCNE)`; Nacional: `VueloNacional 1981-1986 CC-BY 4.0 ign.es`; de una obra derivada, `Obra derivada de` delante de la expresión.
+- Uso: recortes por el WMS de imágenes, solo evidencia interna (fuera de git, en `data/`); nada se publica en el sitio mientras los fotogramas no estén ortorrectificados.
+
 ### Catastro (INSPIRE)
 
 - Su geometría y sus atributos son solo de uso interno. No se publican en bruto ni en

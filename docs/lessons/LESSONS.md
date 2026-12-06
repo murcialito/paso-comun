@@ -2141,3 +2141,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: una página de divulgación que repite datos de `vias.json` (estado jurídico, anchura, municipios) los copia literales de ahí y un test los compara con el fichero publicado; el visor solo admite `?municipio=<ine>&tramo=<CD_VP>` (no hay `?via=`), así que cada vía enlaza con esa forma. Un antecedente que solo conocemos por una cita en otro documento (los deslindes de 1862 y 1904 de la nota «Antecedente de la comarca» de REGISTRY.md) no se publica como hecho: solo lo que se leyó en su documento primario con su cita completa (#530).
   - **Aplica a**: implementación (páginas de divulgación).
+
+## [2026-12-06] Historia #626 — Fototeca CNIG: licencia, selección del fotograma y recorte por WMS
+
+- **Lección**: un WMS puede devolver HTTP 200 con un `ServiceException` XML (ruta `IMAGEN` mala) o con un PNG de alfa 0 (ventana fuera del fotograma); valida la firma PNG **antes** de cachear (`validate=` de `CachedRawFetcher`) y mira el alfa **después**, para que la caché guarde solo respuestas reales y el «fuera de la imagen» sea un motivo y no un fallo.
+  - **Aplica a**: implementación (adapters de WMS de imágenes).
+- **Lección**: la caja de una huella en el GML de la Fototeca va en `lon,lat lon,lat` aunque declare `srsName="EPSG:4326"`; la caja de `GetFeatureInfo` de la petición va en orden `lat,lon` (WMS 1.3.0). Cada una se prueba contra la fixture grabada, no contra la lógica del eje.
+  - **Aplica a**: implementación.
+- **Lección**: un PDF de licencia que `WebFetch` no extrae se puede leer a mano: descomprime los flujos `FlateDecode` con `zlib` y recompón los `TJ`/`Tj`; si el texto sale con letras sueltas, quita los espacios y los saltos antes de buscar frases (así se leyó `Condiciones_licenciaUso_IGN.pdf` en #626).
+  - **Aplica a**: implementación (verificación de licencias).
+- **Lección**: los tests de un comando que se niega con `CI`/`GITHUB_ACTIONS` definidas deben borrar esas variables en los demás casos; en el CI real están definidas y apagarían todo el flujo.
+  - **Aplica a**: implementación (tests de comandos locales).

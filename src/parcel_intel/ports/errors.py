@@ -1135,3 +1135,34 @@ class StreetRoadLayerInvalidError(Exception):
         self.municipality_code = municipality_code
         self.reason = reason
         self.other_municipality = other_municipality
+
+
+class FrameNotServedError(Exception):
+    """El WMS de la Fototeca no sirve el fotograma pedido (respuesta que no es PNG, como un
+    `ServiceException` XML con 200) -- historia #626, CA3. No entra en la caché. El mensaje
+    no repite la ruta ni el cuerpo."""
+
+    def __init__(self) -> None:
+        super().__init__("el WMS de la Fototeca no sirve el fotograma pedido")
+
+
+class FrameOutsideImageError(Exception):
+    """El recorte pedido tiene píxeles transparentes: la ventana sale de la imagen del
+    fotograma -- historia #626, CA4."""
+
+    def __init__(self) -> None:
+        super().__init__("la ventana pedida sale del fotograma (píxeles transparentes)")
+
+
+class HistoricFrameFileError(Exception):
+    """Fallo de los ficheros de fotogramas (límites, destino prohibido, escritura) --
+    historia #626, CA5. El mensaje nombra el límite, nunca el contenido."""
+
+
+class FrameFootprintResponseError(Exception):
+    """La respuesta `GetFeatureInfo` de la Fototeca no tiene la forma esperada -- historia
+    #626. El mensaje nombra el campo, nunca el valor leído."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(f"respuesta de huellas de la Fototeca no válida: {detail}")
+        self.detail = detail

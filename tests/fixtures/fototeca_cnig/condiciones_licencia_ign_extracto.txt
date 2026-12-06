@@ -1,0 +1,9 @@
+Extracto de https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf (145.381 bytes, sha256 48b745c62276e4d5ae8870922b9db89d276e9b339f66e3d1f9eea6379f2957d9, descargado el 2026-12-06 con User-Agent paso-comun-verificacion/0.1; texto extraído a mano de los flujos del PDF).
+
+Licencia de los productos y servicios de datos geográficos producidos por el IGN y de los coproducidos por las CC. AA. y la AGE en el marco del Sistema Cartográfico Nacional
+
+[...] En ese sentido, el uso de los productos y servicios de información geográfica del IGN definidos en el ámbito de la Orden FOM/2807/2015 conlleva la aceptación por el usuario de una licencia CC-BY 4.0 tal y como se define en: http://creativecommons.org/licenses/by/4.0/ http://creativecommons.org/licenses/by/4.0/legalcode
+
+[...] 2. Para los servicios, en el caso de que se use el servicio sin modificar, se utilizará la fórmula de reconocimiento establecida para los datos acoplados, utilizados en cada caso y, si no hay datos acoplados, la fórmula que esté incluida en la autodescripción del servicio original, en la etiqueta <AccessConstraints>.
+
+[...] 4. Cuando el usuario licenciado genere una obra derivada de uno o varios de los productos y servicios de datos del IGN, se añadirá «Obra derivada de» delante de la expresión general [...]

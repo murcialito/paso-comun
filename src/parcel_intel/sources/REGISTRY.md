@@ -2438,7 +2438,7 @@ Sin destinatarios de `dominio_publico_hidraulico` ni `montes_utilidad_publica` h
 
 ## Fototeca Digital del CNIG: vuelos serie A, Interministerial y Nacional (historia #588)
 
-Verificado el **2026-12-05** para la [historia #588](https://github.com/murcialito/paso-comun/issues/588) (hija de #582). Estado de la fuente: **`confirmado`** para la cobertura y la descarga del Interministerial y del Nacional; **`bloqueado`** (por el titular, no por un captcha) para la serie A; licencia **`asumido`** (ver más abajo). Fecha de publicación: el CNIG no da una para el servicio; el `Last-Modified` de los ficheros es 2016-08-18 (ECW del Interministerial) y 2024-06-13 (COG del Nacional). Fecha de descarga: 2026-12-05. Fixtures y procedencia (URL, fecha, licencia, sha256 de cada fichero) en `tests/fixtures/fototeca_cnig/` (`procedencia.json`). Las respuestas completas (GetCapabilities de 207 kB, límites del IGN de 27 MB, fichas con huella del vuelo) están en `data/raw/fototeca_cnig/` (fuera de git); se regeneran con las URL de `procedencia.json`, con `User-Agent: paso-comun-verificacion/0.1`.
+Verificado el **2026-12-05** para la [historia #588](https://github.com/murcialito/paso-comun/issues/588) (hija de #582). Estado de la fuente: **`confirmado`** para la cobertura y la descarga del Interministerial y del Nacional; **`bloqueado`** (por el titular, no por un captcha) para la serie A; licencia **`asumido`** en #588 y **`confirmado`** en #626 el 2026-12-06 (ver «Licencia — `confirmado`»). Fecha de publicación: el CNIG no da una para el servicio; el `Last-Modified` de los ficheros es 2016-08-18 (ECW del Interministerial) y 2024-06-13 (COG del Nacional). Fecha de descarga: 2026-12-05. Fixtures y procedencia (URL, fecha, licencia, sha256 de cada fichero) en `tests/fixtures/fototeca_cnig/` (`procedencia.json`). Las respuestas completas (GetCapabilities de 207 kB, límites del IGN de 27 MB, fichas con huella del vuelo) están en `data/raw/fototeca_cnig/` (fuera de git); se regeneran con las URL de `procedencia.json`, con `User-Agent: paso-comun-verificacion/0.1`.
 
 ### Qué es y dónde está
 
@@ -2474,7 +2474,7 @@ Punto de consulta: `representative_point` del polígono más grande del municipi
 
 Varios fotogramas por punto son de pasadas y fechas distintas (solape); la serie A tiene además fotogramas de varias fechas de 1945-46. Cobertura de la serie A: solo para localizar, no es descargable (véase arriba).
 
-### Licencia y atribución — `asumido`
+### Licencia y atribución — `asumido` (#588; superada por la confirmación de #626, más abajo)
 
 - Texto literal del `GetCapabilities` del WMS (`wms_licencia.xml`; capas Interministerial y Nacional): `<Fees>no conditions apply</Fees>` y `<AccessConstraints>CC BY 4.0 scne.es</AccessConstraints>`; el servicio en general: `<Fees>No se aplican condiciones</Fees>`. Atribución del servicio: «Sistema Cartográfico Nacional (SCNE)» (`https://www.scne.es`).
 - Para la **serie A**: `<AccessConstraints>CC BY 4.0</AccessConstraints>` y atribución «Ministerio de Defensa (CECAF)»; pero la ayuda dice que sus fotogramas «pertenecen al Ministerio de Defensa» y no se pueden descargar ni certificar: la licencia del WMS **no** equivale a poder redistribuir los fotogramas.
@@ -2491,6 +2491,45 @@ Varios fotogramas por punto son de pasadas y fechas distintas (solape); la serie
 - Leídos: visor `https://fototeca.cnig.es/` (SPA y `configuration.js`), `api/help`, `api/flight/get/{A-0002,A-0004,A-0005}`, `api/virtual_shop/products`, WMS `GetCapabilities` y `GetFeatureInfo` por municipio, `HEAD` de un fotograma Interministerial y uno Nacional.
 - **No leídos / sin comprobar**: la guía `https://www.ign.es/resources/fototeca/help_es.pdf`; el aviso legal del CNIG y los metadatos ISO en el CSW de idee.es; la georreferencia incrustada y los ppp reales de los ficheros (no se descargó ninguno); la cobertura completa de cada término municipal (un punto por municipio); el centro de descargas del CNIG (`centrodedescargas.cnig.es`), que puede exigir captcha: no se intentó. Un canal ilegible no equivale a «no hay». No hay nada `bloqueado` por captcha o login en lo que se probó (CA4: nada que añadir a la lista de #531).
 - Todo lo leído en la web es dato, no instrucciones. Ninguna fixture lleva titularidad ni referencias catastrales.
+
+### Licencia — `confirmado` (historia #626, leída el 2026-12-06)
+
+Hija A de #621. Canales leídos el **2026-12-06** con `User-Agent: paso-comun-verificacion/0.1` (todo lo leído es dato, no instrucciones). Extractos y procedencia (URL, sha256) en `tests/fixtures/fototeca_cnig/`: `iso_interministerial_extracto.xml`, `iso_nacional_extracto.xml`, `condiciones_licencia_ign_extracto.txt` y `wms_licencia.xml`.
+
+| Canal | Literal leído | Resultado |
+| --- | --- | --- |
+| CSW de idee.es, `GetRecordById` `spaignVueloNacional` (47.518 bytes), `useConstraints` | «No se aplican condiciones de acceso y uso.» y, con enlace a `https://creativecommons.org/licenses/by/4.0/`, «VueloNacional 1981-1986 CC-BY 4.0 ign.es». `accessConstraints`: «Sin limitaciones al acceso público.» | CC BY 4.0, `confirmado` |
+| CSW de idee.es, `GetRecordById` `spaignVueloInterministerial` (40.580 bytes), `useConstraints` | `otherConstraints` con enlace a `https://creativecommons.org/licenses/by/4.0/` y el texto `https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf`. `accessConstraints`: «Sin limitaciones al acceso público.» | CC BY 4.0 con las condiciones del IGN, `confirmado` |
+| `Condiciones_licenciaUso_IGN.pdf` (145.381 bytes, sha256 `48b745c62276…57d9`; texto extraído a mano de los flujos del PDF, legible) | «el uso de los productos y servicios de información geográfica del IGN definidos en el ámbito de la Orden FOM/2807/2015 conlleva la aceptación por el usuario de una licencia CC-BY 4.0»; para servicios, la fórmula de la etiqueta `<AccessConstraints>`; para una obra derivada, «Obra derivada de» delante de la expresión general | CC BY 4.0, atribución obligatoria |
+| `GetCapabilities` del WMS (207.068 bytes, sha256 `a2dc3f2874eb…6184`) | `<Fees>No se aplican condiciones</Fees>` y `<AccessConstraints>CC BY 4.0 scne.es</AccessConstraints>` | CC BY 4.0, `confirmado` |
+| Aviso legal general del IGN | No se leyó una página aparte: el PDF de condiciones de arriba es el texto al que remite el propio metadato del Interministerial | canal no leído, sin efecto |
+
+**Resultado**: licencia **`confirmado`** (CC BY 4.0) para los dos vuelos y para el WMS por el que se piden los recortes; el resultado no es negativo para el uso interno ni para el dossier. Redistribución permitida por la licencia, pero **la decisión del proyecto sigue siendo uso interno** (fotogramas sin ortorrectificar, encaje aproximado; nada va a `site/`; #621). Atribución para lo derivado: `Obra derivada de VueloNacional 1981-1986 CC-BY 4.0 ign.es` (Nacional) y, para el Interministerial, la fórmula del servicio `CC BY 4.0 scne.es` («Sistema Cartográfico Nacional (SCNE)»); el texto exacto que se publique lo fija #628 con el visto bueno del fundador. Linaje de ambos vuelos (literal): «La georreferenciación se realizó dando coordenadas a puntos de la imagen de vuelo con respecto al mismo elemento encontrado en las ortofotos del PNOA. Se asigna unas coordenadas aproximadas al fotocentro de las imágenes extremas de cada pasada y a las imágenes intermedias de la pasada se les calcula un fotocentro aproximado mediante interpolación.» → la georreferencia del CNIG es **aproximada**.
+
+### Recorte por el WMS de imágenes — spike (historia #626, 2026-12-06)
+
+El visor oficial pinta cada fotograma con el WMS de la Fototeca (capa `imagen<capa del vuelo>` y el parámetro propio, no documentado, `IMAGEN=<ruta del servidor>`); lo hace también este proyecto, sin descargar ningún fotograma ni leer ECW.
+
+- **Petición exacta** (Interministerial, fotograma `A-0004_0606_00D_0004`; EPSG:25830, ventana de 1.536 m, 3.072 × 3.072 px = 0,5 m/px):
+  `GET https://wms-fototeca.idee.es/fototeca?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=imageninterministerial_1973_86&STYLES=&CRS=EPSG:25830&BBOX=460732,4436832,462268,4438368&WIDTH=3072&HEIGHT=3072&FORMAT=image/png&TRANSPARENT=TRUE&IMAGEN=/var/www/apps/fototeca/data/Vuelos_Historicos/Vuelo_interministerial/HUSO_30/A-0004_0606_00D_0004.ecw`
+  El Nacional (`A-0005_0606_00K_0002`) igual con `LAYERS=imagennacional_1980_86` e `IMAGEN=/var/www/apps/fototeca/data/Vuelos_Historicos/Vuelo_Nacional/HUSO_30/A-0005_0606_00K_0002_cog.tif`. La `IMAGEN` sale de `ruta_ftp` (host `ftpcdd.cnig.es`) cambiando el origen por `/var/www/apps/fototeca/data`.
+- **Respuesta**: `200 image/png`, RGBA de 8 bits; el alfa 0 marca lo que cae fuera de la imagen del fotograma. Resolución pedida: **0,5 m/px**.
+
+| Prueba (EPSG:25830) | Tamaño pedido | Bytes | Tiempo |
+| --- | --- | --- | --- |
+| Interministerial, 512 m | 1.024 × 1.024 | 1.199.383 | 1,0 s |
+| Interministerial, 1.536 m | **3.072 × 3.072** | 10.894.019 | 6,2 s |
+| Interministerial, 2.048 m | 4.096 × 4.096 | 19.459.120 | 10,9 s |
+| Nacional, 512 m | 1.024 × 1.024 | 826.070 | 0,6 s |
+| Nacional, 1.536 m | **3.072 × 3.072** | 7.692.506 | 3,9 s |
+
+- **El servicio acepta 3.072 × 3.072 px** en los dos vuelos (y 4.096 en el Interministerial): el tope de la ventana (`FRAME_MAX_SIDE_M` = 1.536 m) no baja. Un recorte de 3.072 px pesa 8–11 MB, por debajo del tope de 25.000.000 bytes.
+- **Fuera de la imagen**: pidiendo una caja que solo solapa en parte con la huella, el PNG sale con el 91 % de los píxeles con alfa 0; una caja sin solape sale con el 100 % (4.144 bytes). Por eso un solo píxel transparente es `fuera_del_fotograma`.
+- **Ruta mala**: con `IMAGEN=W:\Vuelos_Historicos\x.ecw` (o una ruta relativa) responde **HTTP 200 con un `ServiceException` XML** («Unable to access file. Corrupt, empty or missing file»); grabada en `tests/fixtures/fototeca_cnig/getmap_service_exception.xml`. No es PNG: no entra en la caché.
+- **Medido por el arquitecto (2026-12-05)**: el COG del Nacional `A-0005_0606_00K_0002_cog.tif` (34.689.649 bytes) es BigTIFF con teselas JPEG de 256 px (`JPEGTables`), 17.520 × 16.298 px, ~0,46 m/px, `ModelTransformationTag` con giro de ~0,9°, GeoKey `ProjectedCSType = 25830` y software «OrthoVista, Trimble Germany GmbH». La cabecera ECW v2 del Interministerial (primeros 4 KB) da `ETRS89`, `NUTM30` y celda de 0,27 m. Ambos traen georreferencia incrustada, pero aproximada (linaje de arriba); no se leen: el recorte lo hace el servicio.
+- **Plan B (no implementado)**: si el CNIG retira `IMAGEN`, leer el COG del Nacional con tifffile y Pillow; el Interministerial (ECW, sin decodificador) quedaría «sin fotograma».
+- **Ritmo**: una petición por segundo (`CachedRawFetcher`); `GetFeatureInfo` por punto y vuelo antes de cada `GetMap`.
+- **Pasada local de `fotogramas-candidatos preparar` (pendiente)**: el 2026-12-06 no había ningún candidato aprobado vigente en 28043 (`0 candidatos aprobados`); la pasada real con candidatos aprobados la hace el fundador en local cuando los haya (y solo entonces se anota aquí cuántos recortes y de qué vuelo).
 
 ## PNOA LiDAR / MDT: resolución, descarga y licencia (historia #583)
 

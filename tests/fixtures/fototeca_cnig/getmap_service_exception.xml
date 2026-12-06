@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding="UTF-8" standalone="no" ?>
+<ServiceExceptionReport version="1.3.0" xmlns="http://www.opengis.net/ogc" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.opengis.net/ogc http://schemas.opengis.net/wms/1.3.0/exceptions_1_3_0.xsd">
+<ServiceException>
+msDrawMap(): Image handling error. Failed to draw layer named &#39;imageninterministerial_1973_86&#39;.
+msDrawRasterLayerLow(): Unable to access file. Corrupt, empty or missing file &#39;W:\Vuelos_Historicos\x.ecw&#39; for layer &#39;imageninterministerial_1973_86&#39;. W:\Vuelos_Historicos\x.ecw: No such file or directory
+</ServiceException>
+</ServiceExceptionReport>

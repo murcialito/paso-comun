@@ -411,6 +411,21 @@ uv run python -m parcel_intel.cli.main imagenes-comparacion --municipio 28043 --
 uv run python -m parcel_intel.cli.main imagenes-comparacion-indicios --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/interno] [--salida data/derived/comparacion_indicios] [--cache data/raw] [--sin-red]
 uv run python -m parcel_intel.cli.main imagenes-comparacion-indicios --ambito
 
+# Fotogramas históricos de los candidatos aprobados (historia #626, hija A de #621, ADR 0120 «el ADR de #621»): uso INTERNO, solo en local. Por candidato APROBADO
+# vigente (`reconcile(...).approved()` con la doble revisión; propuestos, en disputa, caducados y rechazados no se piden) y por vuelo (Interministerial A-0004 y Nacional A-0005 de
+# la Fototeca Digital del CNIG), elige el fotograma cuya huella (`GetFeatureInfo` del WMS `https://wms-fototeca.idee.es/fototeca`, por lista blanca `cod_fotograma_a`, `fecha_fotograma`,
+# `cod_vuelo`, `ruta_ftp` y `gml:boundedBy`) recortada un 12 % por lado contiene la ventana del tramo (caja + 200 m, cuadrada, lado de 512 a 1.536 m en múltiplos de 64, 0,5 m/px,
+# EPSG:25830) con el centro más cercano (empate: `cod_fotograma_a` menor) y pide su recorte por `GetMap` con la capa `imagen<capa>` y el parámetro propio `IMAGEN=/var/www/apps/fototeca/data<ruta del
+# ruta_ftp>` (host `ftpcdd.cnig.es`, prefijo del vuelo y nombre `<cod>.ecw` o `<cod>_cog.tif`; fuera de lista falla el municipio sin repetir el valor). Ningún fotograma entero se descarga.
+# Recorte PNG cacheado inmutable en data/raw/fototeca_cnig/ (URL canónica, fecha, sha256; un cuerpo que no es PNG no entra, más de 25.000.000 bytes falla el municipio) y, derivados internos
+# (fuera de git, nunca `site/` ni `curated/`; el comando se niega a escribir ahí): data/derived/fotogramas/<ine>/manifiesto.json (`fotogramas_candidatos@1`, por candidato y vuelo
+# `con_recorte` con fotograma, fecha, procedencia —licencia «CC BY 4.0 scne.es»— y sha256, o `sin_fotograma` con motivo cerrado: `sin_huella_que_contenga_el_tramo`, `tramo_demasiado_largo`,
+# `fuera_del_fotograma` —algún píxel transparente—, `servicio_no_sirve_el_fotograma` —el WMS responde con un `ServiceException` XML y 200—; ninguno es fallo; tope 3.000.000 bytes) y
+# trabajo/<candidate_id>-<vuelo>.png. Sin referencias catastrales ni titularidad. Todo o nada por municipio (un fallo no escribe nada y el lote sigue; sale con 1); `--sin-red` con la caché
+# completa da los mismos bytes y un hueco falla el municipio. Un municipio sin fichero de candidatos dice «sin candidatos». Con `CI` o `GITHUB_ACTIONS` definidas (aunque vacías) sale con 1
+# sin leer nada. Sin --municipio ni --ambito sale con 1. El encaje por puntos de control es #627 y el dossier #628.
+uv run python -m parcel_intel.cli.main fotogramas-candidatos preparar --municipio 28043 [--municipio ...] [--ambito] [--sin-red] [--cache data/raw] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--salida data/derived/fotogramas]
+
 # Revisión humana de los candidatos a corte (historia #168, ADR 0047): lista, por candidate_id, el estado (propuesto, aprobado, rechazado,
 # caducado), la huella actual (la que se copia en candidate_sha256 al aprobar) y la disponibilidad de imágenes; luego las huérfanas y un resumen.
 # Lee el fichero interno de candidatos, curated/candidatos/<ine>/revision.json (entrada humana en git, bajo la guardia de curated/**: se revisa
