@@ -2129,3 +2129,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: una capa de contexto nueva en el visor toca más tests de recuento que los que nombra la historia: `test_historia_85` (capas y entradas), `_165` (muestras CSS, claves, `RELLENO`), `_166` (capas, controles y longitud mínima del rótulo), la copia de `tokens.css` en `docs/design-system/` y las listas de `ocultarSiAusente` y de `orden` en `visor.test.mjs`. Antes de dar la capa por hecha, busca con `grep -rn "nomenclator_ngbe\|nomenclatorNgbe" tests site docs/design-system` y actualiza cada recuento de uno en uno; el CSS de las muestras necesita además sus variables `--capa-*` en `tokens.css`.
   - **Aplica a**: implementación (toda capa nueva del visor).
+
+## [2026-12-06] Historia #528 — Cómo se protegen las vías pecuarias
+
+- **Lección**: `WebFetch` no devuelve el texto literal de un artículo (resume y limita las citas); para citas literales del BOE descarga el XML de la API consolidada con `curl` (`https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/<id>/texto`, cabecera `Accept: application/xml`) y extrae el artículo con `ElementTree`. El método reproduce byte a byte las citas ya publicadas (se comprueba antes de añadir). Los `id` de `<bloque>` de la Ley 8/1998 no siguen el número del artículo (`a1-2` es el art. 10); localiza por el título.
+  - **Aplica a**: implementación (toda cita nueva del catálogo normativo).
+- **Lección**: subir la versión del catálogo normativo rompe los tests que la fijan y los que listan sus ids: `test_historia_188` (versión, huella, `IDS`, fechas de consulta), `_290` y `_526`. Actualízalos en la misma PR (el de `ids` pasa de igualdad a inclusión en #526) y busca con `grep -rn "catalog_version == \|version == " tests`.
+  - **Aplica a**: implementación.
+- **Lección**: en una cita literal entre «» el vetado «titular» salta también dentro de «titularidad» y «propietarios»; para cada acto cita solo el fragmento sin esas palabras (p. ej. del deslinde, el art. 8.1 y no el 8.3 entero) y deja el resto al catálogo.
+  - **Aplica a**: implementación (páginas de divulgación).
+
