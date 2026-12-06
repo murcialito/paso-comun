@@ -17,6 +17,12 @@ cambia la confianza ni la tabla de convergencia.
   `tramo_descrito` ni el texto del documento. «No localizado» describe lo buscado en las
   fuentes consultadas.
 
+Desde #618 (ADR 0113) un acto puede venir del inventario de vías pecuarias de la Comunidad
+de Madrid. Sus textos son plantillas aparte (`LEGAL_STATUS_INVENTORY_TEXTS`) con su marca
+propia (`LEGAL_STATUS_INVENTORY_TEXT_VALIDATION`, `None` hasta el visto bueno del fundador);
+la marca solo se exige cuando hay algo de inventario que publicar. Si una unidad tiene un
+acto de boletín del tipo que decide su estado, manda el de boletín con el texto de #399.
+
 Solo stdlib. Ningún motivo de error repite un valor del fichero curado ni un id de trazado.
 """
 
@@ -29,15 +35,21 @@ from datetime import date
 
 from parcel_intel.domain.legal_status import (
     BOCM_IDENTIFIER_RE,
+    INVENTORY_ACT_KINDS,
+    INVENTORY_URL_PREFIX,
     LEGAL_ACT_KINDS,
+    MONTH_NAMES,
     REASON_NO_FILE,
     TRAIL_LEGAL_STATES,
     Bulletin,
+    DispositionOrigin,
     LegalAct,
     LegalActKind,
     TrailLegalState,
     TrailLegalStatus,
     associate_trail_legal_status,
+    format_edition,
+    inventory_edition,
 )
 from parcel_intel.domain.legal_width import (
     BOE_IDENTIFIER_RE,
@@ -86,6 +98,52 @@ LEGAL_STATUS_TEXT_VALIDATION = TextValidation(
 )
 """Marca de aprobación del fundador de `LEGAL_STATUS_TEXTS`."""
 
+# --- Textos públicos del inventario (#618, ADR 0113; pendientes del visto bueno) -----------
+LEGAL_STATUS_INVENTORY_CLASSIFIED = (
+    "Vía clasificada ({fecha}, según el inventario de la Comunidad de Madrid); deslinde no "
+    "localizado en las fuentes consultadas"
+)
+LEGAL_STATUS_INVENTORY_DELIMITED = (
+    "Vía deslindada ({fecha}, según el inventario de la Comunidad de Madrid; resolución no "
+    "localizada)"
+)
+LEGAL_STATUS_INVENTORY_PARTIAL_SURVEY = (
+    "Vía con deslinde de una parte ({fecha}, según el inventario de la Comunidad de Madrid); "
+    "tramo no localizado en las fuentes consultadas"
+)
+LEGAL_STATUS_INVENTORY_CITATION = (
+    "Inventario de vías pecuarias de la Comunidad de Madrid, datos a {edicion}"
+)
+LEGAL_STATUS_INVENTORY_SOURCE_MENTION = (
+    "Comunidad de Madrid, Portal de Transparencia, inventario de vías pecuarias, datos a "
+    "{edicion}, extraído el {fecha}"
+)
+LEGAL_STATUS_INVENTORY_NOTICE = (
+    "Dato del inventario de vías pecuarias de la Comunidad de Madrid, de carácter "
+    "exclusivamente informativo: no es una disposición oficial ni sustituye a su publicación "
+    "en un boletín. La Comunidad de Madrid no patrocina ni apoya este uso."
+)
+INVENTORY_MARK = "según el inventario de la Comunidad de Madrid"
+"""Lo que nombra todo texto de estado de inventario (CA7)."""
+
+LEGAL_STATUS_INVENTORY_TEXTS: dict[str, str] = {
+    "LEGAL_STATUS_INVENTORY_CLASSIFIED": LEGAL_STATUS_INVENTORY_CLASSIFIED,
+    "LEGAL_STATUS_INVENTORY_DELIMITED": LEGAL_STATUS_INVENTORY_DELIMITED,
+    "LEGAL_STATUS_INVENTORY_PARTIAL_SURVEY": LEGAL_STATUS_INVENTORY_PARTIAL_SURVEY,
+    "LEGAL_STATUS_INVENTORY_CITATION": LEGAL_STATUS_INVENTORY_CITATION,
+    "LEGAL_STATUS_INVENTORY_SOURCE_MENTION": LEGAL_STATUS_INVENTORY_SOURCE_MENTION,
+    "LEGAL_STATUS_INVENTORY_NOTICE": LEGAL_STATUS_INVENTORY_NOTICE,
+}
+"""Las plantillas del inventario, por nombre de constante (ADR 0113 §4)."""
+
+LEGAL_STATUS_INVENTORY_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 6),
+    validation_url="https://github.com/murcialito/paso-comun/issues/618#issuecomment-7455100369",
+    text_hash="75048782aac6adb2046a0df2996ac1583382b8e863ae51e31b24bc1724bcf2fb",
+)
+"""Marca de aprobación del fundador de `LEGAL_STATUS_INVENTORY_TEXTS` (visto bueno del
+2026-12-06). Sin ella, o con otra huella, no se publica nada de inventario (lección de #569)."""
+
 LEGAL_STATUS_USE_NOTICE = (
     "Solo datos de cita de cada disposición (tipo de acto, fecha, identificador y URL); no "
     "se reproduce su texto. «No localizado» describe lo buscado en las fuentes consultadas, "
@@ -106,6 +164,10 @@ REASON_UNKNOWN_TYPE = "un tramo de la IDEM tiene un DS_TIPO desconocido"
 REASON_TEXTS_NOT_APPROVED = (
     "la huella de los textos del estado jurídico no es la aprobada; pide el visto bueno al fundador"
 )
+REASON_INVENTORY_TEXTS_NOT_APPROVED = (
+    "la huella de los textos del estado jurídico del inventario no es la aprobada; pide el "
+    "visto bueno al fundador"
+)
 
 ROUTE_LEGAL_STATUS_METHOD = "estado_juridico_por_tramo_idem@1"
 """Método del estado jurídico de cada vía de `vias.json` (historia #523, ADR 0103)."""
@@ -125,6 +187,32 @@ _FIXED_TEXTS: dict[TrailLegalState, str] = {
     "sin_datos": LEGAL_STATUS_NO_DATA,
 }
 _ABSENCE_RE = re.compile(r"\bno\s+exist", re.IGNORECASE)
+_EDITION = rf"(?:{'|'.join(MONTH_NAMES)}) de [0-9]{{4}}"
+
+
+def _template_re(template: str, **groups: str) -> re.Pattern[str]:
+    """Expresión que casa `template` entera con cada `{campo}` sustituido por su grupo."""
+    pattern = re.escape(template)
+    for name, group in groups.items():
+        pattern = pattern.replace(re.escape("{" + name + "}"), f"({group})")
+    return re.compile(pattern)
+
+
+_INVENTORY_CITATION_RE = _template_re(LEGAL_STATUS_INVENTORY_CITATION, edicion=_EDITION)
+_INVENTORY_STATE_RES: dict[TrailLegalState, tuple[re.Pattern[str], LegalActKind]] = {
+    "deslindada": (
+        _template_re(LEGAL_STATUS_INVENTORY_DELIMITED, fecha=_PUBLIC_DAY),
+        "deslinde_aprobado",
+    ),
+    "deslinde_sin_tramo_asignado": (
+        _template_re(LEGAL_STATUS_INVENTORY_PARTIAL_SURVEY, fecha=_PUBLIC_DAY),
+        "deslinde_aprobado",
+    ),
+    "clasificada_sin_deslinde_localizado": (
+        _template_re(LEGAL_STATUS_INVENTORY_CLASSIFIED, fecha=_PUBLIC_DAY),
+        "clasificacion",
+    ),
+}
 
 
 class LegalStatusNotPublishableError(ValueError):
@@ -152,6 +240,27 @@ def check_published_legal_status_texts() -> None:
         raise LegalStatusNotPublishableError(REASON_TEXTS_NOT_APPROVED)
 
 
+def legal_status_inventory_text_fingerprint() -> str:
+    """Texto canónico de las plantillas del inventario: líneas `CLAVE|plantilla` ordenadas."""
+    return "\n".join(
+        f"{key}|{LEGAL_STATUS_INVENTORY_TEXTS[key]}" for key in sorted(LEGAL_STATUS_INVENTORY_TEXTS)
+    )
+
+
+def compute_legal_status_inventory_text_hash() -> str:
+    return hashlib.sha256(legal_status_inventory_text_fingerprint().encode("utf-8")).hexdigest()
+
+
+def check_published_legal_status_inventory_texts() -> TextValidation:
+    """La marca de `LEGAL_STATUS_INVENTORY_TEXTS`, o
+    `LegalStatusNotPublishableError(REASON_INVENTORY_TEXTS_NOT_APPROVED)` si es `None` o su
+    huella no coincide (CA5 de #618)."""
+    validation = LEGAL_STATUS_INVENTORY_TEXT_VALIDATION
+    if validation is None or compute_legal_status_inventory_text_hash() != validation.text_hash:
+        raise LegalStatusNotPublishableError(REASON_INVENTORY_TEXTS_NOT_APPROVED)
+    return validation
+
+
 # --- Entidades -----------------------------------------------------------------------------
 @dataclass(frozen=True)
 class LivestockTrailPiece:
@@ -175,14 +284,17 @@ class LegalStatusUnit:
 
 @dataclass(frozen=True)
 class PublishedLegalAct:
-    """Datos de cita de un acto. `bulletin` y `provenance` solo van al `.procedencia.json`."""
+    """Datos de cita de un acto. `bulletin`, `provenance` y `origin` solo van al
+    `.procedencia.json`. Un acto de inventario no lleva boletín (ADR 0113)."""
 
     kind: LegalActKind
     date_text: str  # "2013-03-08", o "1913-02" con precisión de mes
     citation: str
     url: str
-    bulletin: Bulletin
+    bulletin: Bulletin | None
     provenance: Provenance
+    origin: DispositionOrigin = "boletin"
+    identifier: str = ""  # el de la disposición; solo para la mención del inventario
 
 
 @dataclass(frozen=True)
@@ -195,10 +307,12 @@ class PublishedLegalStatus:
 
 @dataclass(frozen=True)
 class LegalStatusNotes:
-    """Bloque `estado_juridico` del `.procedencia.json`."""
+    """Bloque `estado_juridico` del `.procedencia.json`. `inventory_validation`, la marca de
+    los textos del inventario, solo si alguna disposición citada es de inventario."""
 
     validation: TextValidation
     dispositions: tuple[PublishedLegalAct, ...]  # una por disposición citada, ordenadas
+    inventory_validation: TextValidation | None = None
 
 
 # --- Textos --------------------------------------------------------------------------------
@@ -209,8 +323,30 @@ def public_act_date(act: LegalAct) -> str:
     return public_day(act.act_date)
 
 
+def inventory_source_mention(identifier: str, extracted_on: date) -> str:
+    """La mención que exige el aviso legal del Portal de Transparencia (fuente, edición y
+    fecha de extracción), para el `.procedencia.json`."""
+    edition = inventory_edition(identifier)
+    if edition is None:
+        raise LegalStatusNotPublishableError("una cita de inventario sin edición")
+    return LEGAL_STATUS_INVENTORY_SOURCE_MENTION.format(
+        edicion=format_edition(*edition), fecha=public_day(extracted_on)
+    )
+
+
+def inventory_citation(identifier: str) -> str:
+    """«Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026»."""
+    edition = inventory_edition(identifier)
+    if edition is None:
+        raise LegalStatusNotPublishableError("una cita de inventario sin edición")
+    return LEGAL_STATUS_INVENTORY_CITATION.format(edicion=format_edition(*edition))
+
+
 def public_citation(act: LegalAct) -> str:
-    """BOE y BOCM, el identificador; BOPM, «BOPM de 31-05-1913, p. 3»."""
+    """BOE y BOCM, el identificador; BOPM, «BOPM de 31-05-1913, p. 3»; inventario, la cita
+    de `LEGAL_STATUS_INVENTORY_CITATION`."""
+    if act.origin == "inventario_comunidad":
+        return inventory_citation(act.identifier)
     if act.bulletin == "BOPM":
         if act.published_on is None or act.page is None:
             raise LegalStatusNotPublishableError("una cita del BOPM sin fecha o sin página")
@@ -229,18 +365,44 @@ def _resolutions(acts: Sequence[LegalAct]) -> str:
     )
 
 
+def _split_origin(acts: Sequence[LegalAct]) -> tuple[list[LegalAct], list[LegalAct]]:
+    bulletin = [a for a in acts if a.origin == "boletin"]
+    inventory = [a for a in acts if a.origin == "inventario_comunidad"]
+    return bulletin, inventory
+
+
+def _inventory_text(template: str, acts: Sequence[LegalAct]) -> str:
+    latest = max(acts, key=LegalAct.sort_key)
+    return template.format(fecha=public_day(latest.act_date))
+
+
 def public_legal_status_text(state: TrailLegalState, acts: Sequence[LegalAct]) -> str:
-    """Texto público aprobado de un estado con los actos que alcanzan la unidad."""
+    """Texto público aprobado de un estado con los actos que alcanzan la unidad.
+
+    Si hay actos de boletín del tipo que decide el estado, manda el texto de #399 con solo
+    esos actos; si solo hay de inventario, la plantilla de inventario con la fecha del más
+    reciente (ADR 0113 §4)."""
     assigned = [a for a in acts if a.scope.kind != "sin_tramo_asignado"]
     unassigned = [a for a in acts if a.scope.kind == "sin_tramo_asignado"]
     if state == "deslindada":
-        approved = [a for a in assigned if a.kind == "deslinde_aprobado"]
-        return LEGAL_STATUS_DELIMITED.format(resoluciones=_resolutions(approved))
+        bulletin, inventory = _split_origin([a for a in assigned if a.kind == "deslinde_aprobado"])
+        if not bulletin and inventory:
+            return _inventory_text(LEGAL_STATUS_INVENTORY_DELIMITED, inventory)
+        return LEGAL_STATUS_DELIMITED.format(resoluciones=_resolutions(bulletin))
     if state == "deslinde_sin_tramo_asignado":
-        approved = [a for a in unassigned if a.kind == "deslinde_aprobado"]
-        if not approved:
-            raise LegalStatusNotPublishableError(REASON_PARTIAL_WITHOUT_RESOLUTION)
-        return LEGAL_STATUS_PARTIAL_SURVEY.format(resoluciones=_resolutions(approved))
+        bulletin, inventory = _split_origin(
+            [a for a in unassigned if a.kind == "deslinde_aprobado"]
+        )
+        if bulletin:
+            return LEGAL_STATUS_PARTIAL_SURVEY.format(resoluciones=_resolutions(bulletin))
+        if inventory:
+            return _inventory_text(LEGAL_STATUS_INVENTORY_PARTIAL_SURVEY, inventory)
+        raise LegalStatusNotPublishableError(REASON_PARTIAL_WITHOUT_RESOLUTION)
+    if state == "clasificada_sin_deslinde_localizado":
+        bulletin, inventory = _split_origin([a for a in assigned if a.kind == "clasificacion"])
+        if not bulletin and inventory:
+            return _inventory_text(LEGAL_STATUS_INVENTORY_CLASSIFIED, inventory)
+        return LEGAL_STATUS_CLASSIFIED
     if state == "antecedente_sin_deslinde_aprobado":
         precedents = [a for a in acts if a.kind == "antecedente_acuerdo_municipal"]
         if not precedents:
@@ -341,12 +503,20 @@ def _published_act(act: LegalAct) -> PublishedLegalAct:
         url=act.url,
         bulletin=act.bulletin,
         provenance=act.provenance,
+        origin=act.origin,
+        identifier=act.identifier,
     )
 
 
 def publish_legal_statuses(units: Sequence[LegalStatusUnit]) -> tuple[PublishedLegalStatus, ...]:
     """Un elemento por (vía, estado), con la unión de los actos sin repetir, en orden
-    (nombre normalizado, nombre, orden de `TRAIL_LEGAL_STATES`)."""
+    (nombre normalizado, nombre, orden de `TRAIL_LEGAL_STATES`).
+
+    Si algún acto es de inventario, exige antes de redactar nada la marca de los textos del
+    inventario (`check_published_legal_status_inventory_texts`, CA5 de #618); sin actos de
+    inventario no la mira (CA11)."""
+    if any(act.origin == "inventario_comunidad" for unit in units for act in unit.acts):
+        check_published_legal_status_inventory_texts()
     grouped: dict[tuple[str, TrailLegalState], set[LegalAct]] = {}
     for unit in units:
         grouped.setdefault((unit.trail_name, unit.state), set()).update(unit.acts)
@@ -376,15 +546,16 @@ def publish_legal_statuses(units: Sequence[LegalStatusUnit]) -> tuple[PublishedL
     return tuple(result)
 
 
-def _disposition_key(act: PublishedLegalAct) -> tuple[str, str, str, str, str, str]:
+def _disposition_key(act: PublishedLegalAct) -> tuple[str, str, str, str, str, str, str]:
     p = act.provenance
     return (
         act.citation,
         act.url,
-        act.bulletin,
+        act.bulletin or "",
         p.source,
         p.retrieved_at.isoformat(),
         str(p.license),
+        act.origin,
     )
 
 
@@ -395,14 +566,17 @@ def legal_status_notes(
     statuses = [status for group in items for status in group]
     if not statuses:
         return None
-    by_key: dict[tuple[str, str, str, str, str, str], PublishedLegalAct] = {}
+    by_key: dict[tuple[str, str, str, str, str, str, str], PublishedLegalAct] = {}
     for status in statuses:
         for act in status.acts:
             key = _disposition_key(act)
             by_key.setdefault(key, act)
+    dispositions = tuple(by_key[key] for key in sorted(by_key))
+    inventory = any(d.origin == "inventario_comunidad" for d in dispositions)
     return LegalStatusNotes(
         validation=LEGAL_STATUS_TEXT_VALIDATION,
-        dispositions=tuple(by_key[key] for key in sorted(by_key)),
+        dispositions=dispositions,
+        inventory_validation=check_published_legal_status_inventory_texts() if inventory else None,
     )
 
 
@@ -416,6 +590,20 @@ def _check_act(act: PublishedLegalAct) -> None:
         _fail("tipo de acto no reconocido")
     if not (_ISO_DAY_RE.fullmatch(act.date_text) or _ISO_MONTH_RE.fullmatch(act.date_text)):
         _fail("fecha de acto sin la forma AAAA-MM-DD ni AAAA-MM")
+    if act.origin == "inventario_comunidad":
+        if act.bulletin is not None:
+            _fail("un acto de inventario no lleva boletín")
+        if act.kind not in INVENTORY_ACT_KINDS:
+            _fail("un acto de inventario de un tipo que el inventario no recoge")
+        if not _ISO_DAY_RE.fullmatch(act.date_text):
+            _fail("un acto de inventario sin fecha de día")
+        if not _INVENTORY_CITATION_RE.fullmatch(act.citation):
+            _fail("cita de un acto de inventario sin la forma aprobada")
+        if not act.url.startswith(INVENTORY_URL_PREFIX) or any(c.isspace() for c in act.url):
+            _fail("URL de un acto de inventario que no es la de la hoja")
+        return
+    if act.origin != "boletin" or act.bulletin is None:
+        _fail("acto de origen no reconocido o sin boletín")
     if not (
         BOE_IDENTIFIER_RE.fullmatch(act.citation)
         or BOCM_IDENTIFIER_RE.fullmatch(act.citation)
@@ -424,12 +612,15 @@ def _check_act(act: PublishedLegalAct) -> None:
         _fail("cita de acto sin la forma de su boletín")
     if not act.url.startswith("https://") or any(c.isspace() for c in act.url):
         _fail("URL de acto que no es https")
+    if act.url.startswith(INVENTORY_URL_PREFIX):
+        _fail("un acto de boletín con la URL de la hoja del inventario")
 
 
 def _resolution_texts(acts: Sequence[PublishedLegalAct]) -> set[tuple[str, str]]:
     found: set[tuple[str, str]] = set()
     for act in acts:
-        if act.kind != "deslinde_aprobado":
+        # Solo las resoluciones de boletín: un texto de #399 nunca cita un acto de inventario.
+        if act.kind != "deslinde_aprobado" or act.origin != "boletin":
             continue
         parts = act.date_text.split("-")
         if len(parts) == 3:  # AAAA-MM-DD -> «8-03-2013»
@@ -441,6 +632,15 @@ def _resolution_texts(acts: Sequence[PublishedLegalAct]) -> set[tuple[str, str]]
         else:
             _fail("fecha de acto sin la forma AAAA-MM-DD ni AAAA-MM")
     return found
+
+
+def _public_iso_day(date_text: str) -> str:
+    """«2013-03-08» → «8-03-2013», como `public_day`; otra forma da una cadena vacía."""
+    parts = date_text.split("-")
+    if len(parts) != 3:
+        return ""
+    year, month, day = parts
+    return f"{int(day)}-{month}-{year}"
 
 
 def _check_resolutions(text: str, template: str, acts: Sequence[PublishedLegalAct]) -> None:
@@ -467,7 +667,28 @@ def check_published_legal_status(status: PublishedLegalStatus) -> None:
     for act in status.acts:
         _check_act(act)
     text = status.text
-    if status.state in _FIXED_TEXTS:
+    inventory = _INVENTORY_STATE_RES.get(status.state)
+    if INVENTORY_MARK in text:
+        # Texto de inventario (ADR 0113): su forma exacta y su fecha, la de un acto de
+        # inventario del mismo tipo del elemento.
+        if inventory is None:
+            _fail("texto que no tiene la forma aprobada de su estado")
+        else:
+            pattern, kind = inventory
+            match = pattern.fullmatch(text)
+            dates = {
+                _public_iso_day(act.date_text)
+                for act in status.acts
+                if act.kind == kind and act.origin == "inventario_comunidad"
+            }
+            if match is None or match.group(1) not in dates:
+                _fail("texto de inventario sin un acto de inventario de su fecha")
+    elif status.state == "clasificada_sin_deslinde_localizado":
+        if text != LEGAL_STATUS_CLASSIFIED:
+            _fail("texto que no es el aprobado de su estado")
+        if not any(a.kind == "clasificacion" and a.origin == "boletin" for a in status.acts):
+            _fail("texto de una clasificación de boletín sin acto de boletín")
+    elif status.state in _FIXED_TEXTS:
         if text != _FIXED_TEXTS[status.state]:
             _fail("texto que no es el aprobado de su estado")
     elif status.state == "deslindada":

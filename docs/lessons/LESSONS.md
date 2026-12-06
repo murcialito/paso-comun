@@ -2033,6 +2033,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el siguiente número de ADR libre se mira en `main` y en los ficheros de las PR abiertas (`gh pr list --state open --json number,files`): con #636 y #639 abiertas, el 0112 del diseño ya estaba ocupado y el libre era el 0115.
   - **Aplica a**: implementación | arquitecto.
 
+## [2026-12-05] Historia #618 — El inventario de la Comunidad como fuente de actos del estado jurídico
+
+- **Lección**: el diseño reservaba el ADR 0112 y, al implementar, `main` ya lo tenía (catálogo de PARES, #623). Reincidencia de #212, #239, #354 y #399: el número se mira justo antes de escribir el ADR (`git ls-tree origin/main docs/adr` y `git log --remotes=origin/claude/* -- docs/adr/01NN*`) y se reemplaza `ADR 01NN` en código y tests como último paso.
+  - **Aplica a**: arquitecto | implementación.
+- **Lección**: la hoja del inventario no es tan regular como su cabecera: el `COD_VP` lleva el sufijo `,n` de tramo (como el `CD_VP` de la IDEM), las fechas de aprobación de la clasificación van con el año en dos cifras (`20/05/74`), `BOLETÍN` se repite como cabecera (se localiza por la columna siguiente a su publicación) y hay celdas con texto y fecha («Resol. ICONA 20/04/1972», «C.PARCELARIA Firmeza Acuerdo 01/03/2011»). Un contraste con la hoja compara contra la fecha de **aprobación**, no contra la de publicación: con las dos, un acto con la fecha cambiada seguía casando por su fecha de publicación.
+  - **Aplica a**: implementación (contrastes de dato curado con hojas de terceros).
+- **Lección**: el `.procedencia.json` se escribe con las claves ordenadas (`dump_provenance`): una prueba de «claves exactas en este orden» sobre el bloque publicado falla aunque la serialización las dé en orden; se comparan como conjunto, y el orden solo sobre el dict que devuelve el serializador.
+  - **Aplica a**: implementación.
+- **Lección**: una marca de textos que solo se exige «si hay algo que publicar» vive en el punto común de redacción (`publish_legal_statuses`), no en cada comando: así `publicar-vias` y `publicar-discrepancias` fallan igual (todo o nada) sin tocar sus casos de uso, y sin ese contenido nada cambia (CA11).
+  - **Aplica a**: arquitecto | implementación.
 ## [2026-12-05] Historia #624 — Capa interna de caminos del Callejero de la Comunidad de Madrid
 
 - **Lección**: un DBF de la IDEM puede venir en CP850 (DOS), no en Latin-1. Antes de fijar la codificación, mirar el byte 29 de la cabecera (`0x02` = página 850; `0x57` o `0x03` = Windows-1252) y los bytes de `ñ`, `ó` e `í` en textos reales: en CP850 son `0xA4`, `0xA2` y `0xA1`, que en Latin-1 salen `¤`, `¢` y `¡`. Leído en Latin-1, el filtro por nombre de #584 no veía «Ca¤ada» y la tabla de cobertura se quedó corta en «por nombre» (Chinchón 2 → 4, Villaconejos 0 → 1).

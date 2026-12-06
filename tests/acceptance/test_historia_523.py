@@ -61,16 +61,38 @@ CURATED_ROUTES = {
     "vp-2818003-1": ("Vereda de las Asperillas", "deslinde_sin_tramo_asignado"),
     "vp-2818003-2": ("Vereda de las Asperillas", "deslinde_sin_tramo_asignado"),
 }
+# Historia #618: Chinchón (28052) y Villaconejos (28170) curados con la orden del BOE de su
+# `anchuras.json`. Las vías de la orden que no casan por nombre con la IDEM (ADR 0082 §5)
+# siguen sin datos y son las únicas huérfanas.
+CLASSIFIED = "clasificada_sin_deslinde_localizado"
+CURATED_ROUTES.update(
+    {
+        "vp-2805202": ("Cordel llamado de la Julia", CLASSIFIED),
+        "vp-2805203-1": ("Vereda de la Blanca", CLASSIFIED),
+        "vp-2805203-2": ("Vereda de la Blanca", CLASSIFIED),
+        "vp-2805204": ("Vereda de la Carcabilla y Mojón Alto", CLASSIFIED),
+        "vp-2805206": ("Vereda del Rosario, Rostro de Valquegigoso y Valladares", CLASSIFIED),
+        "vp-2805207": ("Vereda de la Cuesta del Gramoso", CLASSIFIED),
+        "vp-2805208": ("Vereda de Valdelazarza", CLASSIFIED),
+        "vp-2805209": ("Colada del Puente de Tablas o del Quiñón", CLASSIFIED),
+        "vp-2805210": ("Colada del Serranillo", CLASSIFIED),
+        "vp-2817001": ("Vereda del Raso", CLASSIFIED),
+        "vp-2817002": ("Vereda del Rosario", CLASSIFIED),
+    }
+)
+UNMATCHED_CURATED = {("28052", "canada galiana"), ("28052", "vereda de molincaldo")}
+CURATED_MUNICIPALITIES = ("28043", "28052", "28170", "28180")
 COUNTS = {
     "deslindada": 2,
     "deslinde_sin_tramo_asignado": 2,
+    CLASSIFIED: 11,
     "antecedente_sin_deslinde_aprobado": 1,
-    "sin_datos": 62,
+    "sin_datos": 51,
 }
 SUMMARY = (
     "estado jurídico: deslindada=2 deslinde_sin_tramo_asignado=2 deslinde_en_tramitacion=0 "
-    "clasificada_sin_deslinde_localizado=0 antecedente_sin_deslinde_aprobado=1 sin_datos=62 "
-    "(municipios con fichero: 28043, 28180)\n"
+    "clasificada_sin_deslinde_localizado=11 antecedente_sin_deslinde_aprobado=1 sin_datos=51 "
+    "(municipios con fichero: 28043, 28052, 28170, 28180)\n"
 )
 
 
@@ -196,13 +218,13 @@ def test_ca2_sin_fichero_sin_pareja_anejo_o_fuera_del_ambito_sin_datos(ambito: A
             by_kind["fuera"] += 1
         elif types[via["codigo_via"]] in ("Descansadero", "Abrevadero-Descansadero", "Abrevadero"):
             by_kind["anejo"] += 1
-        elif code in ("28043", "28180"):
+        elif code in CURATED_MUNICIPALITIES:
             by_kind["sin_pareja"] += 1
         else:
             by_kind["sin_fichero"] += 1
     # Los cuatro casos están en los datos reales.
     assert set(by_kind) == {"fuera", "anejo", "sin_pareja", "sin_fichero"}, by_kind
-    assert sum(by_kind.values()) == 62
+    assert sum(by_kind.values()) == COUNTS["sin_datos"]
 
 
 def test_ca3_fichero_curado_no_valido_o_estado_sin_texto_sale_con_1(
@@ -227,7 +249,7 @@ def test_ca4_procedencia_con_las_disposiciones_citadas_y_el_aviso(ambito: Ambito
     assert set(block) == SIDECAR_KEYS
     assert block["metodo"] == "estado_juridico_por_tramo_idem@1"
     assert block["uso"] == pls.LEGAL_STATUS_USE_NOTICE
-    assert block["municipios_con_fichero"] == ["28043", "28180"]
+    assert block["municipios_con_fichero"] == list(CURATED_MUNICIPALITIES)
     assert block["textos"] == {
         "validado_por_fundador": "2026-11-30",
         "url": pls.LEGAL_STATUS_TEXT_VALIDATION.validation_url,
@@ -250,7 +272,8 @@ def test_ca4_procedencia_con_las_disposiciones_citadas_y_el_aviso(ambito: Ambito
         assert disposition["licencia"] == source["licencia"]
         assert disposition["fecha_descarga"] == source["fecha_descarga"]
         assert disposition["url"] in (source.get("url"), source.get("url_ficha"))
-    assert Counter(d["boletin"] for d in block["disposiciones"]) == {"BOCM": 5, "BOE": 2, "BOPM": 1}
+    # #618: más las órdenes del BOE de Chinchón y Villaconejos (10 disposiciones).
+    assert Counter(d["boletin"] for d in block["disposiciones"]) == {"BOCM": 5, "BOE": 4, "BOPM": 1}
     assert SUMMARY in ambito.stdout
 
 
@@ -341,7 +364,15 @@ def test_ca7_datos_reales(ambito: Ambito) -> None:
             "url": "https://bibliotecavirtualmadrid.comunidad.madrid/bvmadrid_publicacion/es/media/group/1109449.do",
         }
     ]
-    # Toda vía curada casa: si no, el nombre normalizado lo dice.
+    # #618: las de Chinchón y Villaconejos, el texto fijo de #399 con la orden del BOE.
+    for route_id, (_, state) in CURATED_ROUTES.items():
+        if state == CLASSIFIED:
+            [item] = items[route_id]
+            assert item["texto"] == pls.LEGAL_STATUS_CLASSIFIED
+            order = "BOE-A-1972-46448" if route_id.startswith("vp-28170") else "BOE-A-1974-44784"
+            assert [a["cita"] for a in item["actos"]] == [order]
+    # Toda vía curada casa salvo las dos de Chinchón que no casan por nombre (#618, ADR 0082
+    # §5); si no, el nombre normalizado lo dice.
     published_names = {
         (cd_muni[v["codigo_via"]], normalize_trail_name(v["estado_juridico"][0]["via"]))
         for v in ambito.document["vias"]
@@ -350,6 +381,9 @@ def test_ca7_datos_reales(ambito: Ambito) -> None:
     for code, data in _statuses().items():
         for trail in data["vias"]:
             key = (code, normalize_trail_name(trail["nombre"]))
+            if key in UNMATCHED_CURATED:
+                assert key not in published_names, key
+                continue
             assert key in published_names, f"vía curada sin casar: {key[1]} ({code})"
     for via in ambito.document["vias"]:
         if via["id"] not in CURATED_ROUTES:
