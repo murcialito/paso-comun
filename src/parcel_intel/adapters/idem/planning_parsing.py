@@ -20,6 +20,9 @@ ALLOWED_FIELDS = (
 (`DS_NOTAS`, `DS_LEY`, `NM_AREA`...) no se lee: `_child_text` rechaza lo que no esté aquí."""
 
 
+RawParts = tuple[tuple[Ring, tuple[Ring, ...]], ...]
+
+
 class RawPlanningPolygon(TypedDict):
     record_id: str
     municipality_code: str
@@ -28,7 +31,7 @@ class RawPlanningPolygon(TypedDict):
     instrument: str
     approval_date: date | None
     bocm_date: date | None
-    rings: tuple[Ring, ...]
+    parts: RawParts
 
 
 def _local_name(tag: str) -> str:
@@ -51,18 +54,32 @@ def _parse_date(raw: str) -> date | None:
     return date.fromisoformat(raw.rstrip("Z"))
 
 
-def _rings_from_feature(feature: ET.Element) -> tuple[Ring, ...]:
-    # Mismo criterio que montes y vías pecuarias: solo `gml:exterior`. Esta capa trae
-    # anillos interiores (huecos); no se modelan, así que un polígono puede cubrir también
-    # el área de otro que lo ocupe (REGISTRY.md).
-    rings: list[Ring] = []
-    for exterior in feature.iter(f"{{{_GML_NS}}}exterior"):
-        pos_list = exterior.find(f".//{{{_GML_NS}}}posList")
-        if pos_list is None or pos_list.text is None:
+def _ring_from(boundary: ET.Element) -> Ring | None:
+    pos_list = boundary.find(f".//{{{_GML_NS}}}posList")
+    if pos_list is None or pos_list.text is None:
+        return None
+    values = [float(v) for v in pos_list.text.split()]
+    return tuple(zip(values[0::2], values[1::2], strict=True))
+
+
+def _parts_from_feature(feature: ET.Element) -> RawParts:
+    # Cada `gml:Polygon` es una parte con su `gml:exterior` y sus `gml:interior` (huecos,
+    # historia #494). Un `gml:interior` fuera de un `gml:Polygon` no se sabe a qué parte
+    # pertenece: falla el parseo.
+    parts: list[tuple[Ring, tuple[Ring, ...]]] = []
+    interiors_seen = 0
+    for polygon in feature.iter(f"{{{_GML_NS}}}Polygon"):
+        interior_elements = polygon.findall(f"{{{_GML_NS}}}interior")
+        interiors_seen += len(interior_elements)
+        exterior_element = polygon.find(f"{{{_GML_NS}}}exterior")
+        exterior = _ring_from(exterior_element) if exterior_element is not None else None
+        if exterior is None:
             continue
-        values = [float(v) for v in pos_list.text.split()]
-        rings.append(tuple(zip(values[0::2], values[1::2], strict=True)))
-    return tuple(rings)
+        holes = tuple(ring for el in interior_elements if (ring := _ring_from(el)) is not None)
+        parts.append((exterior, holes))
+    if interiors_seen != sum(1 for _ in feature.iter(f"{{{_GML_NS}}}interior")):
+        raise ValueError("anillo interior fuera de un gml:Polygon")
+    return tuple(parts)
 
 
 def parse_number_matched(xml_bytes: bytes) -> int | None:
@@ -88,7 +105,7 @@ def parse_wfs_planning_polygons(xml_bytes: bytes) -> list[RawPlanningPolygon]:
                 "instrument": _child_text(feature, "DS_DOCU"),
                 "approval_date": _parse_date(_child_text(feature, "FC_AC")),
                 "bocm_date": _parse_date(_child_text(feature, "FC_BOCM")),
-                "rings": _rings_from_feature(feature),
+                "parts": _parts_from_feature(feature),
             }
         )
     return polygons

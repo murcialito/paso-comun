@@ -2084,3 +2084,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: `test_historia_183` CA8 (marcador `red`) comprobaba un id público literal de `discrepancia_trazados@1`; #542 cambió el criterio, todos los ids pasaron a @2 y el test quedó en rojo en `main` y en todas las PR durante un día sin que nadie lo viera, porque `red-externa` no bloquea. Al cambiar el criterio o la forma de un id público, `git grep` de los ids literales de 16 hex en `tests/` (también los `red` y `fuera_de_ci`, que no corren en `checks`) y resuélvelos por `predecesor` (ADR 0102) en vez de borrarlos. Y un rojo nuevo de `red-externa` en `main` se mira el mismo día: si coincide con una fusión, es un cambio nuestro, no del servicio.
   - **Aplica a**: implementación | revisión.
+
+## [2026-12-06] Historia #494 — Huecos en la capa derivada de planeamiento
+
+- **Lección**: añadir una clave a la colección del derivado (`formato`) rompe a todo lector con `extra="forbid"` (aquí el de #415, `planning_reader.py`): `git grep` del escritor y de su lector antes de cambiar la forma del fichero. Un lector que ya rechaza huecos (`area_geometry`) seguirá fallando con la capa regenerada hasta que se adapte: se anota en el ADR, no se oculta.
+  - **Aplica a**: implementación.
+- **Lección**: `ruff format .` reformateó 30 ficheros ajenos (ADR incluidos); `git checkout --` de los ajenos lo deshizo. Repetida de #565, #566, #631 y #632: formatear solo las rutas propias.
+  - **Aplica a**: implementación.

@@ -3,7 +3,7 @@ from dataclasses import dataclass
 from datetime import date
 from enum import Enum
 
-from parcel_intel.domain.geometry import Geometry
+from parcel_intel.domain.geometry import PolygonPart
 from parcel_intel.domain.provenance import Provenance, Redistribution
 
 PLANNING_LICENSE = "CC BY 4.0 Comunidad de Madrid"
@@ -79,5 +79,10 @@ class PlanningPolygon:
     instrument: str
     approval_date: date | None
     bocm_date: date | None
-    geometry: Geometry
+    parts: tuple[PolygonPart, ...]  # nunca vacía; con sus huecos (historia #494)
+    srid: int
     provenance: Provenance
+
+    def __post_init__(self) -> None:
+        if not self.parts:
+            raise ValueError(f"el polígono {self.record_id} no tiene partes")
