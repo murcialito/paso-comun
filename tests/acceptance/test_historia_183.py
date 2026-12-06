@@ -582,7 +582,10 @@ INDICIO_MANTENIDO_28043 = ("415956c18feed794", "280430215621")
 """`public_id` del `DESPLAZAMIENTO` IGN → vía que se mantiene a propósito (CA8 vigente,
 opción 1 del fundador en #183) y id de su sujeto: un camino sin asfaltar del IGN en paralelo
 a una carretera (64,5 % de su zona a ≤ 15 m del asfalto, pero solo el 1,9 % de su vía a
-≤ 11,18 m de un tramo asfaltado)."""
+≤ 11,18 m de un tramo asfaltado).
+
+Son ids del criterio `discrepancia_trazados@1`. Desde #542 (ADR 0102) el id público de cada
+indicio es el del criterio @2 y el de @1 viaja en `predecesor`: el test los busca por ahí."""
 
 
 @pytest.mark.integration
@@ -671,7 +674,6 @@ def test_ca8_colmenar_con_red_los_solapes_sobre_asfalto_desaparecen_y_el_desplaz
 
     published = {f["id"] for f in _load(site / "discrepancias" / "28043.geojson")["features"]}
     assert published  # sigue habiendo indicios
-    assert not published & set(INDICIOS_SOBRE_ASFALTO_28043)
 
     # Sujeto de cada indicio publicado, por su id público (ADR 0044), desde el publicable.
     report = read_report(tmp_path / "discrepancias" / "publicable" / "28043.geojson")
@@ -683,9 +685,20 @@ def test_ca8_colmenar_con_red_los_solapes_sobre_asfalto_desaparecen_y_el_desplaz
         for record in report.records
     }
     assert published <= subjects.keys()
+    # Ids de @1 (ADR 0102): el `predecesor` de cada registro, hacia su id público de @2.
+    by_predecessor = {
+        record.predecessor_public_id: public_indicio_id(record.discrepancy)
+        for record in report.records
+        if record.predecessor_public_id is not None
+    }
+    # Los dos SOLAPE sobre asfalto no se publican: ni con su id de @1 ni como predecesor de otro.
+    assert not published & set(INDICIOS_SOBRE_ASFALTO_28043)
+    assert not by_predecessor.keys() & set(INDICIOS_SOBRE_ASFALTO_28043)
     kept_id, kept_subject = INDICIO_MANTENIDO_28043
-    assert kept_id in published
-    assert subjects[kept_id] == ("DESPLAZAMIENTO", kept_subject)
+    assert kept_id in by_predecessor
+    kept_now = by_predecessor[kept_id]
+    assert kept_now in published
+    assert subjects[kept_now] == ("DESPLAZAMIENTO", kept_subject)
 
     paved = {f["id"] for f in _load(derived / "camino_asfaltado" / "28043.geojson")["features"]}
     assert paved
