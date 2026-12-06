@@ -2220,3 +2220,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: `HISTORIC_FRAMES_TEXT_VALIDATION` se deja en `None` (lección de #567): los tests simulan la marca con `approved_mark()` (`tests/fixtures/fotogramas_encaje/dossier_montaje.py`) mediante `monkeypatch` del atributo del módulo, y el comando `dossier` lo lee en cada llamada (`dossier_frames.HISTORIC_FRAMES_TEXT_VALIDATION`), no al importar. Los tests del encaje y del dossier borran `CI`/`GITHUB_ACTIONS` con un fixture autouse.
   - **Aplica a**: implementación (textos con visto bueno).
 
+## [2026-12-06] Historia #656 — Registro privado de comprobaciones de campo en la API del backoffice
+
+- **Lección**: un registro nuevo en la misma API (prefijo `campo/`, otro esquema) se añade en un módulo puro propio y con funciones de ruta aparte, sin tocar las de decisiones: los tests existentes pasan sin cambiar una aserción (#464). Al comparar respuestas antes y después, quita `exportado_en`, que depende del reloj del test.
+  - **Aplica a**: implementación (API del Worker).
+- **Lección**: los metadatos de R2 no deben repetir nombres que un test de «nunca sale» busca como subcadena: `comprobado_en_campo` contiene `comprobado_en` y `con_fotos` contiene `fotos`. Busca las claves con comillas y dos puntos (`"nota"`, `"fotos":`).
+  - **Aplica a**: implementación (tests de privacidad de respuestas).
+- **Lección**: una marca de persona como `don` casa por palabra entera tras quitar tildes y mayúsculas, y rechaza también «don't» o «dona» (verbo): es una barrera conservadora y el mensaje fijo no dice cuál. Una marca con punto (`sr.`) no casa si sigue una letra (`sr.jpg`).
+  - **Aplica a**: implementación (barreras de texto libre).
