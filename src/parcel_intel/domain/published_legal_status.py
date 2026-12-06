@@ -136,9 +136,13 @@ LEGAL_STATUS_INVENTORY_TEXTS: dict[str, str] = {
 }
 """Las plantillas del inventario, por nombre de constante (ADR 0113 §4)."""
 
-LEGAL_STATUS_INVENTORY_TEXT_VALIDATION: TextValidation | None = None
-"""Marca de aprobación del fundador de `LEGAL_STATUS_INVENTORY_TEXTS`. `None` hasta su visto
-bueno (lección de #569): mientras tanto no se publica nada de inventario."""
+LEGAL_STATUS_INVENTORY_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 6),
+    validation_url="https://github.com/murcialito/paso-comun/issues/618#issuecomment-7455100369",
+    text_hash="75048782aac6adb2046a0df2996ac1583382b8e863ae51e31b24bc1724bcf2fb",
+)
+"""Marca de aprobación del fundador de `LEGAL_STATUS_INVENTORY_TEXTS` (visto bueno del
+2026-12-06). Sin ella, o con otra huella, no se publica nada de inventario (lección de #569)."""
 
 LEGAL_STATUS_USE_NOTICE = (
     "Solo datos de cita de cada disposición (tipo de acto, fecha, identificador y URL); no "
