@@ -13,17 +13,26 @@ posiciones y `candidate_id` ya validados; nunca un valor rechazado. Solo stdlib.
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import datetime
 from typing import Literal, get_args
 
 from parcel_intel.domain.candidate_review import (
-    CANDIDATE_TIEBREAKERS,
     CandidateReview,
     ReviewMode,
     is_candidate_id,
     is_sha256,
 )
 from parcel_intel.domain.human_review import github_user_key, is_github_user
+from parcel_intel.domain.review_import import (
+    ImportOutcome as ImportOutcome,
+)
+from parcel_intel.domain.review_import import (
+    InvalidReviewImportError,
+    check_export_mode,
+    is_count,
+    is_utc_second,
+    merge_by_instant,
+)
 
 EXPORT_SCHEMA = "exportacion@1"
 BACKOFFICE_NOTE_TEMPLATE = "Motivo en el registro privado del backoffice (decisión {decision_id})."
@@ -43,7 +52,6 @@ MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
 
 ExportDecisionValue = Literal["aprobado", "rechazado"]  # «dudoso» no se exporta (ADR 0078 §4)
 ExportRegime = Literal["doble", "transicion"]
-ImportOutcome = Literal["nueva", "actualizada", "sin_cambios", "conservada"]
 
 
 class InvalidBackofficeExportError(ValueError):
@@ -53,16 +61,6 @@ class InvalidBackofficeExportError(ValueError):
 
 def is_decision_id(value: object) -> bool:
     return isinstance(value, str) and DECISION_ID_RE.fullmatch(value) is not None
-
-
-def _is_utc_second(value: object) -> bool:
-    return (
-        isinstance(value, datetime) and value.utcoffset() == timedelta(0) and value.microsecond == 0
-    )
-
-
-def _is_count(value: object) -> bool:
-    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
 
 
 @dataclass(frozen=True)
@@ -88,7 +86,7 @@ class ExportedDecision:
             raise InvalidBackofficeExportError(f"{where}: decision no reconocida")
         if not is_github_user(self.reviewer):
             raise InvalidBackofficeExportError(f"{where}: revisora no es un alias válido")
-        if not _is_utc_second(self.decided_at):
+        if not is_utc_second(self.decided_at):
             raise InvalidBackofficeExportError(f"{where}: decidido_en debe ser un instante UTC")
         if not is_decision_id(self.decision_id):
             raise InvalidBackofficeExportError(f"{where}: decision_id no cumple ^[0-9a-f]{{16}}$")
@@ -111,60 +109,25 @@ class ExportSummary:
             ("candidatos_exportados", self.exported_candidates),
             ("decisiones_exportadas", self.exported_decisions),
         ):
-            if not _is_count(value):
+            if not is_count(value):
                 raise InvalidBackofficeExportError(f"resumen: {name} debe ser un entero >= 0")
         if tuple(reason for reason, _ in self.not_exported) != NOT_EXPORTED_REASONS:
             raise InvalidBackofficeExportError(
                 "resumen: no_exportados no tiene los motivos esperados"
             )
         for reason, count in self.not_exported:
-            if not _is_count(count):
+            if not is_count(count):
                 raise InvalidBackofficeExportError(
                     f"resumen: no_exportados.{reason} debe ser un entero >= 0"
                 )
 
 
-def _decision_order(decision: ExportedDecision) -> tuple[datetime, str]:
-    return (decision.decided_at, github_user_key(decision.reviewer))
-
-
 def _check_mode(candidate_id: str, group: Sequence[ExportedDecision], regime: str) -> None:
     """Coherencia de `modalidad` con las decisiones de su candidato (la tabla de `reconcile`)."""
-    modes = {d.mode for d in group}
-    if len(modes) != 1:
-        raise InvalidBackofficeExportError(
-            f"{candidate_id}: las decisiones del candidato tienen modalidades distintas"
-        )
-    (mode,) = modes
-    ordered = sorted(group, key=_decision_order)
-    if mode == "simple":
-        if len(ordered) != 1:
-            raise InvalidBackofficeExportError(f"{candidate_id}: simple con más de una decisión")
-        if regime != "transicion":
-            raise InvalidBackofficeExportError(f"{candidate_id}: simple con régimen doble")
-    elif mode == "doble":
-        if len(ordered) != 2:
-            raise InvalidBackofficeExportError(
-                f"{candidate_id}: doble sin exactamente dos decisiones"
-            )
-        if ordered[0].decision != ordered[1].decision:
-            raise InvalidBackofficeExportError(f"{candidate_id}: doble con decisiones distintas")
-    else:
-        if len(ordered) != 3:
-            raise InvalidBackofficeExportError(
-                f"{candidate_id}: desempate sin exactamente tres decisiones"
-            )
-        first, second, third = ordered
-        if first.decision == second.decision:
-            raise InvalidBackofficeExportError(f"{candidate_id}: desempate sin disputa previa")
-        if github_user_key(third.reviewer) not in CANDIDATE_TIEBREAKERS:
-            raise InvalidBackofficeExportError(
-                f"{candidate_id}: desempate de alguien fuera de la lista de desempate"
-            )
-        if not third.decided_at > second.decided_at:
-            raise InvalidBackofficeExportError(
-                f"{candidate_id}: el desempate debe ser posterior a las dos en disputa"
-            )
+    try:
+        check_export_mode(candidate_id, group, regime)
+    except InvalidReviewImportError as error:
+        raise InvalidBackofficeExportError(str(error)) from error
 
 
 @dataclass(frozen=True)
@@ -182,7 +145,7 @@ class BackofficeExport:
             self.municipality_code
         ):
             raise InvalidBackofficeExportError("municipio no es un código INE de 5 dígitos")
-        if not _is_utc_second(self.exported_at):
+        if not is_utc_second(self.exported_at):
             raise InvalidBackofficeExportError("exportado_en debe ser un instante UTC")
         if self.regime not in get_args(ExportRegime):
             raise InvalidBackofficeExportError("regimen no reconocido")
@@ -290,28 +253,21 @@ def merge_reviewer_file(
     `nueva`; igual (estado, instante, huella y nota) → `sin_cambios`; distinta y anterior →
     `actualizada`; distinta y posterior → `conservada`; distinta con el mismo instante →
     `InvalidBackofficeExportError`. Las entradas de otros candidatos pasan tal cual."""
-    by_id = {r.candidate_id: r for r in existing}
-    outcomes: list[tuple[str, ImportOutcome]] = []
-    for review in sorted(imported, key=lambda r: r.candidate_id):
-        current = by_id.get(review.candidate_id)
-        if current is None:
-            by_id[review.candidate_id] = review
-            outcomes.append((review.candidate_id, "nueva"))
-            continue
-        if _same(current, review):
-            outcomes.append((review.candidate_id, "sin_cambios"))
-            continue
-        assert current.reviewed_at is not None and review.reviewed_at is not None
-        if current.reviewed_at < review.reviewed_at:
-            by_id[review.candidate_id] = review
-            outcomes.append((review.candidate_id, "actualizada"))
-        elif current.reviewed_at > review.reviewed_at:
-            outcomes.append((review.candidate_id, "conservada"))
-        else:
-            raise InvalidBackofficeExportError(
-                f"{review.candidate_id}: entrada de revisiones/ distinta con el mismo instante "
-                "que la exportada"
-            )
-    file = ReviewerFile(reviewer, tuple(by_id[k] for k in sorted(by_id)))
+
+    def instant(review: CandidateReview) -> datetime:
+        assert review.reviewed_at is not None
+        return review.reviewed_at
+
+    try:
+        reviews, outcomes = merge_by_instant(
+            existing,
+            imported,
+            key=lambda r: r.candidate_id,
+            instant=instant,
+            same=_same,
+        )
+    except InvalidReviewImportError as error:
+        raise InvalidBackofficeExportError(str(error)) from error
+    file = ReviewerFile(reviewer, reviews)
     changed = any(outcome in ("nueva", "actualizada") for _, outcome in outcomes)
-    return MergedReviewerFile(file, tuple(outcomes), changed)
+    return MergedReviewerFile(file, outcomes, changed)

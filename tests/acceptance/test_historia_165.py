@@ -168,7 +168,7 @@ def test_ca11_config_sin_colores_y_muestras_con_tokens(tmp_path: Path) -> None:
         _leer("estilo.css"),
         re.MULTILINE,
     )
-    assert len(muestras) == 12  # #171: tramos; #226: montes; #355: servidumbre
+    assert len(muestras) == 14  # #171: tramos; #226: montes; #355: servidumbre; #633: NGBE
     for regla in muestras:
         assert not re.search(r"#[0-9a-fA-F]{3,8}\b|rgba?\(", regla), regla
         assert "var(--capa-" in regla, regla
