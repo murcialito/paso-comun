@@ -1,0 +1,254 @@
+{
+  "municipio": "28013",
+  "disposiciones": [
+    {
+      "id": "INVENTARIO-VP-CM-2026-05",
+      "origen": "inventario_comunidad",
+      "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx",
+      "fecha_extraccion": "2026-12-05",
+      "licencia": "La Comunidad de Madrid permite la reutilización de todos los contenidos y datos difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición de que no se altere el contenido de la información, no se modifique o desnaturalice el sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la actividad en la que se reutiliza la información."
+    }
+  ],
+  "vias": [
+    {
+      "nombre": "Cordel de Titulcia o de la Senda Galiana",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1935-09-30",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        }
+      ]
+    },
+    {
+      "nombre": "Colada de la Casa Blanca",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1935-09-30",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        }
+      ]
+    },
+    {
+      "nombre": "Colada de la Barca Vieja de Añover",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1935-09-30",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        }
+      ]
+    },
+    {
+      "nombre": "Colada de la Isla Chamula o de Mazarabuzaque",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1935-09-30",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        }
+      ]
+    },
+    {
+      "nombre": "Colada de Toledo",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1935-09-30",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        }
+      ]
+    },
+    {
+      "nombre": "Vereda de Mora",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1935-09-30",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        }
+      ]
+    },
+    {
+      "nombre": "Vereda de Ontígola",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1935-09-30",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        }
+      ]
+    },
+    {
+      "nombre": "Vereda de Colmenar",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1935-09-30",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        }
+      ]
+    },
+    {
+      "nombre": "Vereda del Vadillo de los Pastores o del Puente de Valdelascasas",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1935-09-30",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1972-04-20",
+          "alcance": "sin_tramo_asignado"
+        }
+      ]
+    },
+    {
+      "nombre": "Vereda de Fuente de la Reina al Puente de Francisquete",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1935-09-30",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        }
+      ]
+    },
+    {
+      "nombre": "Colada de Cañete",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1935-09-30",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        }
+      ]
+    },
+    {
+      "nombre": "Colada del Regajal",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1935-09-30",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        }
+      ]
+    },
+    {
+      "nombre": "Colada de la Barca de Requena",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1935-09-30",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        }
+      ]
+    }
+  ]
+}

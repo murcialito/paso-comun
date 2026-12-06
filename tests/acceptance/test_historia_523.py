@@ -48,6 +48,7 @@ pytestmark = pytest.mark.acceptance
 ROOT = Path(__file__).resolve().parents[2]
 CURATED = ROOT / "curated" / "vias_pecuarias"
 DATOS = ROOT / "site" / "datos"
+INVENTORY_CITATION = "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026"
 ITEM_KEYS = {"via", "estado", "texto", "actos"}
 ACT_KEYS = {"tipo", "fecha", "cita", "url"}
 SIDECAR_KEYS = {"metodo", "textos", "uso", "municipios_con_fichero", "disposiciones"}
@@ -81,18 +82,42 @@ CURATED_ROUTES.update(
     }
 )
 UNMATCHED_CURATED = {("28052", "canada galiana"), ("28052", "vereda de molincaldo")}
-CURATED_MUNICIPALITIES = ("28043", "28052", "28170", "28180")
+# Historia #630: Aranjuez (28013) curado con el inventario de la Comunidad de Madrid. Sus 12
+# vías con deslinde total de 1944 salen `deslindada` y 2801309, `deslinde_sin_tramo_asignado`.
+# Sus 6 anejos (280130A–F) no son vías: salen `sin_datos` como anejos (no en `CURATED_ROUTES`).
+CURATED_ROUTES.update(
+    {
+        "vp-2801301": ("Cordel de Titulcia o de la Senda Galiana", "deslindada"),
+        "vp-2801302": ("Colada de la Casa Blanca", "deslindada"),
+        "vp-2801303": ("Colada de la Barca Vieja de Añover", "deslindada"),
+        "vp-2801304": ("Colada de la Isla Chamula o de Mazarabuzaque", "deslindada"),
+        "vp-2801305": ("Colada de Toledo", "deslindada"),
+        "vp-2801306": ("Vereda de Mora", "deslindada"),
+        "vp-2801307": ("Vereda de Ontígola", "deslindada"),
+        "vp-2801308": ("Vereda de Colmenar", "deslindada"),
+        "vp-2801309": (
+            "Vereda del Vadillo de los Pastores o del Puente de Valdelascasas",
+            "deslindada",
+        ),
+        "vp-2801310": ("Vereda de Fuente de la Reina al Puente de Francisquete", "deslindada"),
+        "vp-2801311": ("Colada de Cañete", "deslindada"),
+        "vp-2801312": ("Colada del Regajal", "deslindada"),
+        "vp-2801313": ("Colada de la Barca de Requena", "deslindada"),
+    }
+)
+UNMATCHED_CURATED = {("28052", "canada galiana"), ("28052", "vereda de molincaldo")}
+CURATED_MUNICIPALITIES = ("28013", "28043", "28052", "28170", "28180")
 COUNTS = {
-    "deslindada": 2,
+    "deslindada": 15,
     "deslinde_sin_tramo_asignado": 2,
     CLASSIFIED: 11,
     "antecedente_sin_deslinde_aprobado": 1,
-    "sin_datos": 51,
+    "sin_datos": 38,
 }
 SUMMARY = (
-    "estado jurídico: deslindada=2 deslinde_sin_tramo_asignado=2 deslinde_en_tramitacion=0 "
-    "clasificada_sin_deslinde_localizado=11 antecedente_sin_deslinde_aprobado=1 sin_datos=51 "
-    "(municipios con fichero: 28043, 28052, 28170, 28180)\n"
+    "estado jurídico: deslindada=15 deslinde_sin_tramo_asignado=2 deslinde_en_tramitacion=0 "
+    "clasificada_sin_deslinde_localizado=11 antecedente_sin_deslinde_aprobado=1 sin_datos=38 "
+    "(municipios con fichero: 28013, 28043, 28052, 28170, 28180)\n"
 )
 
 
@@ -125,7 +150,10 @@ def _curated_acts(code: str, name: str) -> list[dict[str, Any]]:
     result = []
     for act in trail["actos"]:
         ident = act["disposicion"]
-        if act["tipo"] == "clasificacion":
+        if dispositions.get(ident, {}).get("origen") == "inventario_comunidad":
+            # Desde #630 (Aranjuez): un acto de inventario cita la hoja, sin boletín.
+            url, fecha, cita = dispositions[ident]["url"], act["fecha"], INVENTORY_CITATION
+        elif act["tipo"] == "clasificacion":
             order = orders[ident]
             url, fecha, cita = order["url_ficha"], order["fecha_orden"], ident
         else:
@@ -222,8 +250,9 @@ def test_ca2_sin_fichero_sin_pareja_anejo_o_fuera_del_ambito_sin_datos(ambito: A
             by_kind["sin_pareja"] += 1
         else:
             by_kind["sin_fichero"] += 1
-    # Los cuatro casos están en los datos reales.
-    assert set(by_kind) == {"fuera", "anejo", "sin_pareja", "sin_fichero"}, by_kind
+    # Desde #630 los siete municipios con vías tienen fichero curado: «sin fichero» queda vacío
+    # (no hay municipio del ámbito sin fichero); fuera, anejo y sin pareja siguen en los datos.
+    assert set(by_kind) == {"fuera", "anejo", "sin_pareja"}, by_kind
     assert sum(by_kind.values()) == COUNTS["sin_datos"]
 
 
@@ -246,7 +275,8 @@ def test_ca3_fichero_curado_no_valido_o_estado_sin_texto_sale_con_1(
 def test_ca4_procedencia_con_las_disposiciones_citadas_y_el_aviso(ambito: Ambito) -> None:
     """CA4. Dado el `.procedencia.json`, entonces lleva el bloque `estado_juridico` con las disposiciones citadas (boletín, URL, fecha de descarga, licencia literal) y el aviso de uso."""
     block = ambito.sidecar["estado_juridico"]
-    assert set(block) == SIDECAR_KEYS
+    # Desde #630 (Aranjuez) el bloque lleva también `textos_inventario` (#618).
+    assert set(block) == SIDECAR_KEYS | {"textos_inventario"}
     assert block["metodo"] == "estado_juridico_por_tramo_idem@1"
     assert block["uso"] == pls.LEGAL_STATUS_USE_NOTICE
     assert block["municipios_con_fichero"] == list(CURATED_MUNICIPALITIES)
@@ -258,6 +288,10 @@ def test_ca4_procedencia_con_las_disposiciones_citadas_y_el_aviso(ambito: Ambito
     curated = {d["id"]: d for data in _statuses().values() for d in data["disposiciones"]}
     orders = {o["id"]: o for data in _widths().values() for o in data["ordenes"]}
     for disposition in block["disposiciones"]:
+        if disposition["origen"] == "inventario_comunidad":
+            # Su forma la fijan los tests de #618 (CA6); aquí, solo que cita la hoja.
+            assert disposition["cita"] == INVENTORY_CITATION
+            continue
         assert set(disposition) == DISPOSITION_KEYS
         cita = disposition["cita"]
         source = orders.get(cita) or next(
@@ -273,7 +307,8 @@ def test_ca4_procedencia_con_las_disposiciones_citadas_y_el_aviso(ambito: Ambito
         assert disposition["fecha_descarga"] == source["fecha_descarga"]
         assert disposition["url"] in (source.get("url"), source.get("url_ficha"))
     # #618: más las órdenes del BOE de Chinchón y Villaconejos (10 disposiciones).
-    assert Counter(d["boletin"] for d in block["disposiciones"]) == {"BOCM": 5, "BOE": 4, "BOPM": 1}
+    boletines = [d["boletin"] for d in block["disposiciones"] if "boletin" in d]
+    assert Counter(boletines) == {"BOCM": 5, "BOE": 4, "BOPM": 1}
     assert SUMMARY in ambito.stdout
 
 
