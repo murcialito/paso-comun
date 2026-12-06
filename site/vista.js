@@ -283,11 +283,15 @@ export function crearVista(documento, textos) {
 
   // --- ficha ---------------------------------------------------------------------------
   // Ficha de un trazado de referencia (vía pecuaria, camino actual): fuente y atribución.
-  function nodoFicha({ titulo, fuente, nombre, codigo, texto }, atribucion = "") {
+  function nodoFicha({ titulo, fuente, nombre, codigo, texto, campos }, atribucion = "") {
     const ficha = crear("div", "ficha");
-    if (nombre) ficha.appendChild(parrafo("ficha-capa", titulo));
+    if (nombre || campos) ficha.appendChild(parrafo("ficha-capa", titulo));
     if (codigo) ficha.appendChild(parrafo("ficha-fuente", `${textos.codigoCatalogo}: ${codigo}`));
     if (texto) ficha.appendChild(parrafo("ficha-texto", texto));
+    // Historia #402: campos del dato como texto plano; el literal oficial va entre comillas.
+    for (const c of campos ?? []) {
+      ficha.appendChild(parrafo("ficha-texto", `${c.rotulo}: ${c.comillas ? `«${c.valor}»` : c.valor}`));
+    }
     ficha.appendChild(parrafo("ficha-fuente", `${textos.fuente}: ${fuente}`));
     if (atribucion) ficha.appendChild(parrafo("ficha-fuente", atribucion));
     return ficha;

@@ -2118,3 +2118,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (toda publicación de polígonos reparados).
 - **Lección**: el nombre de clase del diseño (`GeoJsonPlanningLayerReader`) ya existía en otro adapter (#415) que `cli/main.py` también importa, y ruff dio F811. Antes de crear una clase con el nombre del diseño, haz `git grep "class <Nombre>"`; si ya existe, pon otro nombre y anótalo en el ADR.
   - **Aplica a**: arquitecto | implementación.
+
+## [2026-12-06] Historia #402 — El visor muestra el planeamiento
+
+- **Lección**: una capa de contexto nueva en el visor toca más tests de recuento que los que nombra la historia: `test_historia_85` (capas y entradas), `_165` (muestras CSS, claves, `RELLENO`), `_166` (capas, controles y longitud mínima del rótulo), la copia de `tokens.css` en `docs/design-system/` y las listas de `ocultarSiAusente` y de `orden` en `visor.test.mjs`. Antes de dar la capa por hecha, busca con `grep -rn "nomenclator_ngbe\|nomenclatorNgbe" tests site docs/design-system` y actualiza cada recuento de uno en uno; el CSS de las muestras necesita además sus variables `--capa-*` en `tokens.css`.
+  - **Aplica a**: implementación (toda capa nueva del visor).

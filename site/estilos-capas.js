@@ -15,6 +15,7 @@ export const CLAVES = Object.freeze([
   "candidato",
   "montesUtilidadPublica",
   "servidumbreCauces",
+  "planeamiento",
   "nomenclatorNgbe",
 ]);
 
@@ -48,6 +49,9 @@ const claro = {
   // Zona de servidumbre aproximada de los cauces (historia #355): contexto, la más fina de todas.
   // Gris azulado apagado, continuo, con relleno tenue; ni punteado ni raya.
   servidumbreCauces: { color: "#5b7f95", weight: 1.5, opacity: 0.9, dashArray: null, lineCap: "round", halo: { color: "#101a20", extra: 2, opacity: 0.35 } },
+  // Planeamiento (historia #402): contexto, contorno neutro gris violáceo, continuo, de grosor propio y
+  // relleno muy tenue; ni punteado ni raya.
+  planeamiento: { color: "#7a6a99", weight: 3, opacity: 0.85, dashArray: null, lineCap: "round", halo: { color: "#1a1524", extra: 2, opacity: 0.3 } },
   // Puntos del NGBE (historia #633): contexto, círculo pequeño azul verdoso apagado con relleno propio.
   nomenclatorNgbe: { color: "#1d6f8a", weight: 1.5, opacity: 0.95, dashArray: null, lineCap: "round", halo: { color: "#0d1b20", extra: 2, opacity: 0.4 } },
 };
@@ -61,6 +65,7 @@ for (const clave of ["indicioBaja", "indicioMedia", "indicioAlta"]) oscuro[clave
 oscuro.candidato.color = "#f08a3a";
 oscuro.montesUtilidadPublica.color = "#6fc185";
 oscuro.servidumbreCauces.color = "#9dbfd3";
+oscuro.planeamiento.color = "#b9aad6";
 oscuro.nomenclatorNgbe.color = "#6cc1dc";
 
 export const BASE = congelar({
@@ -74,6 +79,7 @@ export const RELLENO = congelar({
   viasPecuarias: 0.15,
   montesUtilidadPublica: 0.12,
   servidumbreCauces: 0.1,
+  planeamiento: 0.05,
   nomenclatorNgbe: 0.6,
   indicioBaja: 0.1,
   indicioMedia: 0.1,
