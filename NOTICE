@@ -87,6 +87,17 @@ de memoria.
 - Atribución del MTN25: pendiente de verificar.
 - Atribución de las minutas MTN50 (catastrones): `Obra derivada de Minutas MTN50 (catastrones) 1910-1970 CC-BY 4.0 © Instituto Geográfico Nacional de España` (historia #211, ADR 0066)
 
+### Cartografía histórica del Real Sitio de Aranjuez (historia #536, ADR 0110)
+
+Solo trazados derivados, cuando haya una unidad aceptada; las imágenes de los planos no se publican.
+
+- Planos del Real Sitio de Aranjuez (Santiago Loup, 1810; Cartoteca del IGN, G-10-1). Licencia: CC BY 4.0
+  (condiciones de licencia del IGN, punto 4; estado `asumido` en REGISTRY.md).
+  Atribución por capa: `Obra derivada de Biblioteca del Instituto Geográfico Nacional CC-BY 4.0 ign.es`
+- Topografía del Real Sitio de Aranjuez (Domingo de Aguirre, 1775; Biblioteca Regional de Madrid, Mp.VI/31).
+  Dominio público, Public Domain Mark 1.0 (https://creativecommons.org/publicdomain/mark/1.0/).
+  Atribución por capa: `Domingo de Aguirre, Topografía del Real Sitio de Aranjuez (1775), Biblioteca Regional de Madrid, Public Domain Mark 1.0`
+
 ### IGN/CNIG — Red de transporte (roadlink)
 
 - Licencia: CC BY 4.0 (Orden FOM/2807/2015).
@@ -112,6 +123,17 @@ de memoria.
   productos del SCNE, `http://www.scne.es/tablaProductos.php`, leída el 2026-11-29).
 - Aviso obligatorio: zona de servidumbre aproximada de las márgenes de los cauces; no es
   deslinde ni afirma nada sobre ninguna finca.
+
+### IGN/CNIG — Nomenclátor Geográfico Básico (NGBE)
+
+- Qué se publica: fuentes, manantiales, pozos y puentes con nombre del NGBE a 200 m o menos
+  de una vía pecuaria o de un camino actual publicados (historias #631 y #632). Solo se
+  publican el subtipo y la fecha del dato; nunca el nombre del lugar. Es una obra derivada.
+- Licencia: CC BY 4.0, la del IGN (condiciones de uso de los productos del IGN/CNIG).
+- URL de licencia: https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf
+- Atribución: `Obra derivada de NGBE Continua CC-BY 4.0 ign.es`
+- Aviso obligatorio: topónimos del Nomenclátor Geográfico Básico; no prueban que el lugar
+  exista hoy ni que sea accesible.
 
 ### Comunidad de Madrid — Vías pecuarias (IDEM)
 
@@ -228,3 +250,11 @@ de memoria.
 ### OpenStreetMap (ODbL)
 
 - Licencia ODbL: no entra en el mapa por ahora.
+
+### Callejero de la Comunidad de Madrid (CC BY 4.0)
+
+- Licencia literal «CC BY 4.0 Comunidad de Madrid». Atribución: «Comunidad de Madrid.
+  Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)».
+- Capa interna de caminos por municipio (historia #624, ADR 0114): solo de uso interno. La
+  licencia permitiría redistribuirla, pero no entra en el mapa ni en el kit de campo hasta que
+  otra historia lo decida con su ADR. El propio metadato la declara «meramente orientativa».

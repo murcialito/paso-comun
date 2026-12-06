@@ -1,0 +1,38 @@
+{
+ "type": "FeatureCollection",
+ "features": [
+  {
+   "type": "Feature",
+   "id": "2119007",
+   "properties": {
+    "tipo": "Hidrónimo puntual",
+    "etiqueta": "Fuente de Arriba",
+    "tiponombre": "identificador_geografico",
+    "fecha": "2023-07-05",
+    "codigo_ngbe": "5.5",
+    "fuente": "MITMA.IGN.BTN25"
+   },
+   "geometry": {"type": "Point", "coordinates": [-3.35540753499993, 40.10388213]}
+  },
+  {
+   "type": "Feature",
+   "id": "9000001",
+   "properties": {
+    "tipo": "Hidrónimo puntual",
+    "etiqueta": "Fuente del Tío Prueba",
+    "tiponombre": "identificador_geografico",
+    "fecha": "2023-07-05",
+    "codigo_ngbe": "5.5",
+    "fuente": "MITMA.IGN.BTN25"
+   },
+   "geometry": {"type": "Point", "coordinates": [-3.355, 40.104]}
+  }
+ ],
+ "numberReturned": 2,
+ "numberMatched": 99,
+ "timeStamp": "2026-12-05T10:00:00Z",
+ "links": [
+  {"rel": "self", "href": "https://api-features.ign.es/collections/namedplace/items?f=json&limit=1000"},
+  {"rel": "next", "type": "application/geo+json", "href": "https://api-features.ign.es/collections/namedplace/items?bbox=-3.4%2C40.0%2C-3.3%2C40.2&limit=1000&offset=2"}
+ ]
+}

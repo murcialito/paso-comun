@@ -272,7 +272,7 @@ class ElementoFalso {
 
 function documentoFalso() {
   const elementos = {};
-  const capas = ["vias_pecuarias", "camino_actual", "montes_utilidad_publica", "servidumbre_cauces", "discrepancias", "candidatos"];
+  const capas = ["vias_pecuarias", "camino_actual", "montes_utilidad_publica", "servidumbre_cauces", "nomenclator_ngbe", "discrepancias", "candidatos"];
   for (const id of [
     "mensaje", "aviso-base", "resumen-candidatos", "kit-campo", "kit-cuerpo",
     // Historia #185: buscador, ámbito, ficha en panel, hoja móvil y aviso flotante.
@@ -1332,12 +1332,12 @@ test("H165 CA1: estilo() es idéntico al del sistema de diseño en todas las com
   // #171 añade la clave `candidato`, que no existe en el sistema de diseño original: se compara
   // todo lo que el original define y se comprueba que `candidato` es lo único añadido.
   // #226 añade también `montesUtilidadPublica`.
-  const PROPIAS = ["candidato", "montesUtilidadPublica", "servidumbreCauces"];
+  const PROPIAS = ["candidato", "montesUtilidadPublica", "servidumbreCauces", "nomenclatorNgbe"];
   const sinPropia = (o) => Object.fromEntries(Object.entries(plano(o)).filter(([k]) => !PROPIAS.includes(k)));
   const sinCandidato = (porTema) => Object.fromEntries(Object.entries(plano(porTema)).map(([t, v]) => [t, typeof v === "object" ? sinPropia(v) : v]));
   assert.deepEqual(sinCandidato(BASE), plano(original.BASE));
   assert.deepEqual(sinCandidato(ESTILOS), plano(original.ESTILOS));
-  assert.deepEqual([...CLAVES].filter((c) => !(c in original.BASE.claro)), ["candidato", "montesUtilidadPublica", "servidumbreCauces"]);
+  assert.deepEqual([...CLAVES].filter((c) => !(c in original.BASE.claro)), ["candidato", "montesUtilidadPublica", "servidumbreCauces", "nomenclatorNgbe"]);
   for (const clave of ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta"]) {
     for (const e of ESTADOS) {
       for (const t of TEMAS) {
@@ -1496,13 +1496,13 @@ test("H165 CA4: opcionesDeEstilo traduce config.js; confianza desconocida da ind
 });
 
 test("H165 CA6: el módulo exporta lo acordado, congelado, y estilo() devuelve copias", () => {
-  assert.deepEqual([...CLAVES], ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta", "candidato", "montesUtilidadPublica", "servidumbreCauces"]);
+  assert.deepEqual([...CLAVES], ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta", "candidato", "montesUtilidadPublica", "servidumbreCauces", "nomenclatorNgbe"]);
   for (const nombre of ["BASE", "ESTILOS", "CLAVES", "RELLENO", "estilo", "estiloTrazado", "temaDe"]) {
     assert.ok(nombre in estilosMod, nombre);
   }
   const congelado = (o) => Object.isFrozen(o) && Object.values(o).every((v) => v === null || typeof v !== "object" || congelado(v));
   assert.ok(congelado(BASE), "BASE congelado en profundidad");
-  assert.deepEqual({ ...RELLENO }, { viasPecuarias: 0.15, montesUtilidadPublica: 0.12, servidumbreCauces: 0.1, indicioBaja: 0.1, indicioMedia: 0.1, indicioAlta: 0.1 });
+  assert.deepEqual({ ...RELLENO }, { viasPecuarias: 0.15, montesUtilidadPublica: 0.12, servidumbreCauces: 0.1, nomenclatorNgbe: 0.6, indicioBaja: 0.1, indicioMedia: 0.1, indicioAlta: 0.1 });
   for (const clave of CLAVES) assert.ok(ESTILOS.claro[clave].normal.linea && ESTILOS.oscuro[clave].seleccionado.halo, clave);
   const primero = estilo("indicioAlta", "hover", "oscuro");
   primero.linea.weight = 999;
@@ -1564,7 +1564,7 @@ test("H165 CA8: cada capa tiene su pane con zIndex 400 + orden, sea cual sea el 
   assert.equal(z("discrepancias"), 440);
   assert.ok(z("vias_pecuarias") < z("camino_actual") && z("camino_actual") < z("discrepancias"));
   for (const capa of reg.geojsons) assert.ok(capa.opciones.pane.startsWith("pc-capa-"));
-  assert.deepEqual(CONFIG.capas.map((c) => [c.id, c.orden]), [["vias_pecuarias", 10], ["camino_actual", 30], ["montes_utilidad_publica", 20], ["servidumbre_cauces", 5], ["discrepancias", 40], ["candidatos", 50]]);
+  assert.deepEqual(CONFIG.capas.map((c) => [c.id, c.orden]), [["vias_pecuarias", 10], ["camino_actual", 30], ["montes_utilidad_publica", 20], ["servidumbre_cauces", 5], ["nomenclator_ngbe", 35], ["discrepancias", 40], ["candidatos", 50]]);
   // Volver a dibujar una capa reutiliza su pane.
   const antes = reg.panes["pc-capa-camino_actual"];
   dibujar(mapa, reg, "camino_actual", coleccionDe(), { clave: "caminoActual", orden: 30 });
@@ -2988,7 +2988,7 @@ test("H226 CA4: un índice sin la capa funciona igual y no ofrece el interruptor
   assert.ok(!llamadas.some((r) => r.includes("montes_utilidad_publica") && !r.endsWith("indice.json")));
   assert.equal(vista.estados.vias_pecuarias, "ok");
   assert.equal(vista.estados.camino_actual, "ok");
-  assert.deepEqual(CONFIG.capas.filter((c) => c.ocultarSiAusente).map((c) => c.id), ["montes_utilidad_publica", "servidumbre_cauces"]);
+  assert.deepEqual(CONFIG.capas.filter((c) => c.ocultarSiAusente).map((c) => c.id), ["montes_utilidad_publica", "servidumbre_cauces", "nomenclator_ngbe"]);
 });
 
 test("H226 CA5: etiqueta y nota sin palabras vetadas ni afirmación sobre el régimen de paso", () => {
@@ -3056,7 +3056,7 @@ test("H355 CA1: la capa se ofrece apagada y solo carga el fichero del municipio 
   assert.equal(SERV.nota, "Capa de contexto. Es una aproximación, no un deslinde");
   assert.equal(SERV.tipo, "poligono");
   const { mapa, vista, ctl, llamadas, disponibilidad } = await iniciarServidumbre();
-  assert.deepEqual(disponibilidad, [["montes_utilidad_publica", false], ["servidumbre_cauces", true]]);
+  assert.deepEqual(disponibilidad, [["montes_utilidad_publica", false], ["servidumbre_cauces", true], ["nomenclator_ngbe", false]]);
   await ctl.elegirMunicipio(ctl.estado.municipios[0].ine);
   assert.deepEqual(llamadas.filter((r) => r.includes("servidumbre_cauces")), [CONFIG.datos + RUTA_SERV]);
   assert.equal(mapa.presentes.get("servidumbre_cauces"), false, "dibujada pero apagada");
@@ -3067,7 +3067,7 @@ test("H355 CA1: la capa se ofrece apagada y solo carga el fichero del municipio 
   assert.equal(vista.estados.servidumbre_cauces, "vacia");
   // Sin la capa en el índice: sin interruptor y el visor funciona igual.
   const sin = await iniciarServidumbre({ enIndice: false });
-  assert.deepEqual(sin.disponibilidad, [["montes_utilidad_publica", false], ["servidumbre_cauces", false]]);
+  assert.deepEqual(sin.disponibilidad, [["montes_utilidad_publica", false], ["servidumbre_cauces", false], ["nomenclator_ngbe", false]]);
   await sin.ctl.elegirMunicipio(sin.ctl.estado.municipios[0].ine);
   assert.ok(!sin.llamadas.some((r) => r.includes("servidumbre_cauces") && !r.endsWith("indice.json")));
   assert.equal(sin.vista.estados.vias_pecuarias, "ok");
@@ -3124,7 +3124,7 @@ test("H355 CA4: estilo continuo, el más fino, relleno tenue, color propio y deb
     assert.equal(linea.fillOpacity, 0.1);
     assert.equal(linea.dashArray, null, "continua");
     assert.equal(est[tema].servidumbreCauces.normal.halo.dashArray, null);
-    for (const otra of claves.filter((c) => c !== "servidumbreCauces")) {
+    for (const otra of claves.filter((c) => c !== "servidumbreCauces" && c !== "nomenclatorNgbe")) {
       const o = est[tema][otra].normal.linea;
       assert.notEqual(linea.color, o.color, `${tema}: color distinto de ${otra}`);
       assert.ok(linea.weight < o.weight, `${tema}: más fina que ${otra}`);
@@ -3353,6 +3353,7 @@ function formularioAbierto(acciones = {}) {
     alPedirPunto: registrar("punto"),
     alQuitarPunto: registrar("quitarPunto"),
     alEnviar: registrar("enviar"),
+    alGuardar: registrar("guardar"), // historia #541
     alVolver: registrar("volver"),
     alCopiarCodigo: registrar("copiar"),
     ...acciones,
@@ -7488,4 +7489,791 @@ test("H524 CA7: ningún texto nuevo de config.js habla de titularidad, acusa ni 
     assert.ok(!todo.includes(norm(palabra)), `palabra vetada: ${palabra}`);
   }
   assert.ok(!/https?:\/\//.test(nuevos.join(" ")), "sin URL en los textos nuevos");
+});
+
+// --- historia #541: formulario resistente a un receptor inalcanzable y borrador -------------
+// Los nombres empiezan por "H541 CA<n>:" para filtrarlos desde tests/acceptance/test_historia_541.py.
+// Dobles: almacén en memoria (y uno que falla), reloj fijo, `fetch` espía y temporizador manual.
+
+const borradoresMod = await importar("borradores-avisos.js");
+const { crearListaBorradores } = await importar("vista-avisos.js");
+const FOTO541 = avisosMod.limpiarJpeg(jpegSintetico());
+const FOTO541_B = avisosMod.limpiarJpeg(jpegSintetico({ ancho: 800, alto: 600 }));
+const AHORA541 = new Date("2026-12-05T10:00:00.000Z");
+const DIA = 24 * 3_600_000;
+
+function almacenMemoria({ falla = false, fallaBorrar = false } = {}) {
+  const r = { datos: new Map(), siguiente: 1, llamadas: [] };
+  const comprobar = (op) => {
+    r.llamadas.push(op);
+    if (falla) return Promise.reject(new Error("QuotaExceededError"));
+    return null;
+  };
+  return {
+    r,
+    async listar() {
+      const f = comprobar("listar");
+      if (f) return f;
+      return [...r.datos.entries()].map(([clave, valor]) => ({ clave, valor }));
+    },
+    async anadirSiCabe(valor, tope) {
+      const f = comprobar("anadirSiCabe");
+      if (f) return f;
+      if (r.datos.size >= tope) return "lleno";
+      r.datos.set(r.siguiente, structuredClone(valor));
+      r.siguiente += 1;
+      return "guardado";
+    },
+    async borrar(clave) {
+      const f = comprobar("borrar");
+      if (f) return f;
+      if (fallaBorrar) throw new Error("no se puede borrar");
+      r.datos.delete(clave);
+    },
+  };
+}
+
+const DATOS541 = Object.freeze({
+  municipio: "28043",
+  capa: "discrepancias",
+  trailId: ID_AVISO,
+  sentido: "confirma",
+  mes: "2026-11",
+  mayor14: true,
+  punto: null,
+  fotos: [FOTO541],
+});
+
+function registro541(extra = {}, ahora = AHORA541) {
+  return { ...borradoresMod.construirBorrador({ ...DATOS541 }, ahora), ...extra };
+}
+
+function gestor541({ almacen = almacenMemoria(), ahora = AHORA541 } = {}) {
+  return { almacen, gestor: borradoresMod.crearBorradores({ almacen, ahora: () => ahora }) };
+}
+
+function temporizadorManual() {
+  const r = { puestos: [], quitados: [] };
+  return {
+    r,
+    poner(f, ms) {
+      r.puestos.push({ f, ms });
+      return r.puestos.length;
+    },
+    quitar(id) {
+      r.quitados.push(id);
+    },
+    vencer() {
+      for (const p of r.puestos) p.f();
+    },
+  };
+}
+
+function abortadorEspia() {
+  const r = { abortado: 0 };
+  return { r, crear: () => ({ signal: { marca: "señal" }, abort: () => (r.abortado += 1) }) };
+}
+
+function documentoLista() {
+  const doc = documentoFalso();
+  for (const id of ["borradores", "borradores-titulo", "borradores-cuerpo", "borradores-cerrar", "borradores-control"]) {
+    doc.elementos[id] = new ElementoFalso(id === "borradores-cerrar" || id === "borradores-control" ? "button" : "div");
+  }
+  doc.elementos.borradores.setAttribute("hidden", "");
+  doc.elementos["borradores-control"].setAttribute("hidden", "");
+  return doc;
+}
+
+function listaAbierta(items) {
+  const doc = documentoLista();
+  const llamadas = [];
+  const registrar = (nombre) => (...args) => llamadas.push([nombre, ...args]);
+  const lista = crearListaBorradores(doc, TXT, {
+    alAbrir: registrar("abrir"),
+    alEnviar: registrar("enviar"),
+    alBorrar: registrar("borrar"),
+    alCerrar: registrar("cerrar"),
+    alCopiarCodigo: registrar("copiar"),
+  });
+  if (items) lista.mostrar(items);
+  return { doc, lista, llamadas, cuerpo: doc.elementos["borradores-cuerpo"], todos: () => hijos(doc.elementos["borradores-cuerpo"]) };
+}
+
+const ITEMS541 = [
+  { clave: 1, resumen: "Colmenar de Oreja · No se podía pasar · noviembre de 2026 · guardado el 05/12/2026", fotos: ["blob:a"] },
+  { clave: 2, resumen: "Chinchón · Se podía pasar · octubre de 2026 · guardado el 04/12/2026", fotos: ["blob:b", "blob:c"] },
+];
+
+// --- CA1 -----------------------------------------------------------------------------------
+
+test("H541 CA1: interpretarEnvio clasifica el fallo: 429 y 5xx reintentables, el resto de 4xx definitivo", () => {
+  assert.deepEqual(avisosMod.FALLOS_ENVIO, ["red", "reintentable", "definitivo"]);
+  assert.deepEqual(avisosMod.interpretarEnvio(201, { codigo: "0A1B-2C3D-4E5F" }), { ok: true, codigo: "0A1B-2C3D-4E5F" });
+  for (const [estado, cuerpo] of [
+    [503, { error: "no_disponible" }],
+    [500, null],
+    [502, "<html>"],
+    [429, { error: "limite_diario" }],
+    [429, null],
+    [200, { codigo: "0A1B-2C3D-4E5F" }],
+    [302, null],
+  ]) {
+    assert.deepEqual(avisosMod.interpretarEnvio(estado, cuerpo), { ok: false, fallo: "reintentable" }, `${estado}`);
+  }
+  for (const [estado, cuerpo] of [
+    [400, { error: "foto_no_valida" }],
+    [400, { error: "fuera_de_contrato" }],
+    [403, { error: "verificacion_fallida" }],
+    [413, { error: "envio_demasiado_grande" }],
+    [404, null],
+    [405, { error: "metodo_no_permitido" }],
+  ]) {
+    assert.deepEqual(avisosMod.interpretarEnvio(estado, cuerpo), { ok: false, fallo: "definitivo" }, `${estado}`);
+  }
+});
+
+test("H541 CA1: se ofrece guardar con un fallo de red o reintentable, no con uno definitivo", () => {
+  assert.equal(avisosMod.ofreceGuardar("red"), true);
+  assert.equal(avisosMod.ofreceGuardar("reintentable"), true);
+  assert.equal(avisosMod.ofreceGuardar("definitivo"), false);
+  assert.equal(avisosMod.ofreceGuardar(undefined), false);
+});
+
+test("H541 CA1: un fallo de red dice noDisponibleRed, conserva el formulario y ofrece «Guardar en este dispositivo»", () => {
+  const { form, cuerpo, llamadas, todos } = formularioAbierto({});
+  const nodos = todos();
+  conId(nodos, "aviso-sentido-confirma").checked = true;
+  conId(nodos, "aviso-correo").value = "persona@ejemplo.es";
+  form.ponerFoto(0, "blob:foto-1");
+  const guardar = conId(nodos, "aviso-guardar");
+  const bloque = nodos.find((n) => n.className === "pc-envio__guardar");
+  assert.equal(bloque.getAttribute("hidden"), "", "oculto hasta que se ofrece");
+  form.mostrarEnviando();
+  form.mostrarFallo({ texto: TXT.noDisponibleRed, guardar: "activo" });
+  const estado = nodos.find((n) => n.className === "pc-envio__estado");
+  assert.equal(estado.textContent, TXT.noDisponibleRed);
+  assert.notEqual(TXT.noDisponibleRed, TXT.noDisponible);
+  assert.equal(bloque.getAttribute("hidden"), null);
+  assert.equal(guardar.textContent, "Guardar en este dispositivo");
+  assert.equal(guardar.getAttribute("disabled"), null);
+  const enviar = nodos.find((n) => n.getAttribute("type") === "submit");
+  assert.equal(enviar.getAttribute("disabled"), null);
+  // El formulario sigue ahí, con lo rellenado y la foto preparada.
+  assert.ok(hijos(cuerpo).includes(conId(nodos, "aviso-correo")));
+  assert.equal(conId(nodos, "aviso-correo").value, "persona@ejemplo.es");
+  assert.ok(hijos(cuerpo).some((n) => n.tagName === "img" && n.getAttribute("src") === "blob:foto-1"));
+  guardar.disparar("click");
+  assert.equal(llamadas.at(-1)[0], "guardar");
+  assert.deepEqual(Object.keys(llamadas.at(-1)[1]).sort(), ["correo", "mayor_14", "mes_visita", "sentido"]);
+});
+
+test("H541 CA1: con un fallo definitivo sale noDisponible y no se ofrece guardar", () => {
+  const { form, todos } = formularioAbierto({});
+  const nodos = todos();
+  form.mostrarFallo({ texto: TXT.noDisponibleRed, guardar: "activo" });
+  form.mostrarFallo({ texto: TXT.noDisponible, guardar: "oculto" });
+  const bloque = nodos.find((n) => n.className === "pc-envio__guardar");
+  assert.equal(bloque.getAttribute("hidden"), "");
+  assert.equal(nodos.find((n) => n.className === "pc-envio__estado").textContent, TXT.noDisponible);
+  // mostrarNoDisponible (#369) es el fallo definitivo.
+  form.mostrarNoDisponible();
+  assert.equal(bloque.getAttribute("hidden"), "");
+});
+
+// --- CA2 -----------------------------------------------------------------------------------
+
+test("H541 CA2: la comprobación previa es un GET sin credenciales ni referer, no-cors, tope de 10 s y sin datos", async () => {
+  assert.equal(avisosMod.COMPROBACION_RECEPTOR.espera_ms, 10_000);
+  const peticiones = [];
+  const temporizador = temporizadorManual();
+  const abortador = abortadorEspia();
+  const ok = await avisosMod.comprobarReceptor({
+    receptor: "https://paso-comun-avisos.ejemplo.workers.dev/avisos",
+    pedir: async (url, opciones) => {
+      peticiones.push([url, opciones]);
+      return { type: "opaque", status: 0 };
+    },
+    crearAbortador: abortador.crear,
+    temporizador,
+  });
+  assert.equal(ok, true, "una respuesta opaca cuenta como alcanzable");
+  assert.equal(peticiones.length, 1);
+  const [url, opciones] = peticiones[0];
+  assert.equal(url, "https://paso-comun-avisos.ejemplo.workers.dev/avisos");
+  assert.deepEqual(Object.keys(opciones).sort(), ["cache", "credentials", "method", "mode", "referrerPolicy", "signal"]);
+  assert.equal(opciones.method, "GET");
+  assert.equal(opciones.mode, "no-cors");
+  assert.equal(opciones.credentials, "omit");
+  assert.equal(opciones.referrerPolicy, "no-referrer");
+  assert.equal(opciones.cache, "no-store");
+  assert.ok(!("body" in opciones) && !("headers" in opciones));
+  assert.equal(temporizador.r.puestos[0].ms, 10_000);
+  assert.deepEqual(temporizador.r.quitados, [1], "siempre quita el temporizador");
+});
+
+test("H541 CA2: un rechazo, un tope vencido o un receptor sin configurar dan false sin lanzar", async () => {
+  const base = { receptor: "https://x.workers.dev/avisos", crearAbortador: abortadorEspia().crear };
+  const t1 = temporizadorManual();
+  assert.equal(await avisosMod.comprobarReceptor({ ...base, temporizador: t1, pedir: () => Promise.reject(new TypeError("Failed to fetch")) }), false);
+  assert.deepEqual(t1.r.quitados, [1]);
+  assert.equal(await avisosMod.comprobarReceptor({ ...base, temporizador: temporizadorManual(), pedir: () => { throw new Error("síncrono"); } }), false);
+  // Tope: la petición no termina nunca; al vencer, se aborta y da false.
+  const t2 = temporizadorManual();
+  const ab = abortadorEspia();
+  const promesa = avisosMod.comprobarReceptor({ ...base, crearAbortador: ab.crear, temporizador: t2, pedir: () => new Promise(() => {}) });
+  t2.vencer();
+  assert.equal(await promesa, false);
+  assert.equal(ab.r.abortado, 1);
+  assert.deepEqual(t2.r.quitados, [1]);
+  let pedidas = 0;
+  for (const receptor of [null, "", undefined, 3]) {
+    assert.equal(await avisosMod.comprobarReceptor({ ...base, receptor, temporizador: temporizadorManual(), pedir: () => (pedidas += 1) }), false);
+  }
+  assert.equal(pedidas, 0);
+});
+
+test("H541 CA2: si el receptor no se alcanza, se avisa antes de rellenar y el formulario sigue usable para guardar", () => {
+  const { form, cuerpo, llamadas, todos } = formularioAbierto({});
+  const nodos = todos();
+  const aviso = conId(nodos, "aviso-conexion");
+  assert.equal(aviso.getAttribute("hidden"), "");
+  assert.equal(aviso.getAttribute("role"), "status");
+  form.mostrarReceptorNoAlcanzable("activo");
+  assert.equal(aviso.getAttribute("hidden"), null);
+  assert.equal(aviso.textContent, TXT.receptorNoAlcanzable);
+  // Está antes de los campos: justo tras la introducción.
+  const formulario = cuerpo.children[0];
+  assert.ok(formulario.children.indexOf(aviso) < formulario.children.indexOf(conId(nodos, "aviso-sentido")));
+  // Se pueden preparar las fotos y guardar.
+  const fotos = conId(nodos, "aviso-fotos");
+  fotos.files = [{ nombre: "x" }];
+  fotos.disparar("change");
+  assert.equal(llamadas.at(-1)[0], "fotos");
+  const guardar = conId(nodos, "aviso-guardar");
+  assert.equal(guardar.getAttribute("disabled"), null);
+  guardar.disparar("click");
+  assert.equal(llamadas.at(-1)[0], "guardar");
+});
+
+// --- CA3 -----------------------------------------------------------------------------------
+
+test("H541 CA3: el registro guardado tiene exactamente las claves de la política, sin correo, token ni nada del original", async () => {
+  const { almacen, gestor } = gestor541();
+  const resultado = await gestor.guardar({
+    ...DATOS541,
+    fotos: [FOTO541, FOTO541_B],
+    // Lo que no debe guardarse aunque llegue: se ignora.
+    correo: "persona@ejemplo.es",
+    turnstile: "token",
+    codigo: "0A1B-2C3D-4E5F",
+    name: "IMG_0001.JPG",
+    size: 123,
+    lastModified: 1,
+    type: "image/heic",
+  });
+  assert.deepEqual(resultado, { ok: true });
+  const [valor] = [...almacen.r.datos.values()];
+  assert.deepEqual(Object.keys(valor), [...borradoresMod.ESQUEMA_BORRADOR]);
+  assert.deepEqual(borradoresMod.ESQUEMA_BORRADOR, ["municipio", "capa", "trail_public_id", "sentido", "mes_visita", "mayor_14", "fotos", "guardado_en"]);
+  assert.equal(valor.guardado_en, "2026-12-05T10:00:00.000Z");
+  assert.equal(valor.mayor_14, true);
+  const texto = JSON.stringify({ ...valor, fotos: null });
+  for (const prohibido of ["persona@ejemplo.es", "token", "0A1B", "IMG_0001", "heic"]) assert.ok(!texto.includes(prohibido), prohibido);
+  // Las fotos son byte a byte las que pasan el filtro del visor (y una copia, no la misma memoria).
+  assert.equal(valor.fotos.length, 2);
+  assert.deepEqual([...valor.fotos[0]], [...avisosMod.limpiarJpeg(FOTO541)]);
+  assert.deepEqual([...valor.fotos[1]], [...FOTO541_B]);
+  assert.ok(valor.fotos[0] instanceof Uint8Array);
+});
+
+test("H541 CA3: con punto, la clave `punto` redondeada a 6 decimales; sin él, la clave no existe", async () => {
+  const con = borradoresMod.construirBorrador({ ...DATOS541, punto: [-3.4012345678, 40.1234567891] }, AHORA541);
+  assert.deepEqual(Object.keys(con), [...borradoresMod.ESQUEMA_BORRADOR, "punto"]);
+  assert.deepEqual(con.punto, [-3.401235, 40.123457]);
+  const sin = borradoresMod.construirBorrador({ ...DATOS541, punto: null }, AHORA541);
+  assert.ok(!("punto" in sin));
+});
+
+test("H541 CA3: una foto sin filtrar (con EXIF), de más o un tramo no avisable no se guardan", async () => {
+  const conExif = jpegSintetico({ antes: [APP0_OK, EXIF_GPS] });
+  for (const malo of [
+    { fotos: [conExif] },
+    { fotos: [] },
+    { fotos: [FOTO541, FOTO541, FOTO541] },
+    { fotos: ["no es un jpeg"] },
+    { trailId: "no-es-un-id" },
+    { sentido: "otro" },
+    { mayor14: false },
+    { mes: "1999-12" },
+  ]) {
+    const { almacen, gestor } = gestor541();
+    assert.deepEqual(await gestor.guardar({ ...DATOS541, ...malo }), { ok: false, motivo: "no_valido" }, JSON.stringify(Object.keys(malo)));
+    assert.equal(almacen.r.datos.size, 0);
+  }
+});
+
+// --- CA4 -----------------------------------------------------------------------------------
+
+test("H541 CA4: el gestor no puede enviar: no recibe fetch y barrer, lleno y obtener no hacen ninguna petición", async () => {
+  const original = globalThis.fetch;
+  let peticiones = 0;
+  globalThis.fetch = async () => {
+    peticiones += 1;
+    return { status: 201 };
+  };
+  try {
+    const { almacen, gestor } = gestor541();
+    await gestor.guardar({ ...DATOS541 });
+    await gestor.guardar({ ...DATOS541, sentido: "desmiente" });
+    assert.deepEqual(Object.keys(gestor).sort(), ["barrer", "borrar", "guardar", "lleno", "obtener"]);
+    const { vigentes } = await gestor.barrer();
+    assert.equal(vigentes.length, 2);
+    await gestor.lleno();
+    await gestor.obtener(vigentes[0].clave);
+    assert.equal(peticiones, 0, "abrir el visor con borradores no hace ninguna petición");
+    assert.equal(almacen.r.datos.size, 2);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test("H541 CA4: el aviso de un borrador es aviso@1 con el token de ese envío y el correo que se escriba entonces", () => {
+  const registro = registro541({ punto: [-3.401235, 40.123457] });
+  const json = JSON.parse(borradoresMod.avisoDesdeBorrador(registro, { correo: " persona@ejemplo.es ", turnstile: "token-nuevo" }));
+  assert.deepEqual(json, {
+    contrato: "aviso@1",
+    municipio: "28043",
+    capa: "discrepancias",
+    trail_public_id: ID_AVISO,
+    sentido: "confirma",
+    mes_visita: "2026-11",
+    mayor_14: true,
+    correo: "persona@ejemplo.es",
+    punto: [-3.401235, 40.123457],
+    turnstile: "token-nuevo",
+  });
+  assert.equal(validarAviso(json, AHORA541).ok, true);
+  const sinCorreo = JSON.parse(borradoresMod.avisoDesdeBorrador(registro541(), { turnstile: "otro" }));
+  assert.ok(!("correo" in sinCorreo) && !("punto" in sinCorreo));
+  assert.throws(() => borradoresMod.avisoDesdeBorrador(registro541(), {}));
+});
+
+test("H541 CA4: la lista pinta los borradores, vuelve a pedir el correo y envía solo al pulsar «Enviar»", () => {
+  const { doc, lista, llamadas, todos } = listaAbierta(ITEMS541);
+  assert.equal(doc.elementos.borradores.getAttribute("hidden"), null);
+  assert.equal(doc.elementos["borradores-titulo"].textContent, "Avisos guardados sin enviar (2)");
+  assert.equal(llamadas.length, 0, "abrir la lista no envía nada");
+  const nodos = todos();
+  const correo = conId(nodos, "borradores-correo");
+  assert.equal(correo.value, "", "el correo no se guarda: se vuelve a pedir");
+  assert.equal(correo.getAttribute("type"), "email");
+  assert.ok(nodos.some((n) => n.tagName === "label" && n.getAttribute("for") === "borradores-correo"));
+  assert.ok(nodos.some((n) => n.textContent === ITEMS541[1].resumen));
+  assert.equal(nodos.filter((n) => n.tagName === "img").length, 3);
+  correo.value = "persona@ejemplo.es";
+  const enviar = nodos.filter((n) => n.tagName === "button" && n.textContent === TXT.enviarBorrador);
+  assert.equal(enviar.length, 2);
+  enviar[1].disparar("click");
+  assert.deepEqual(llamadas.at(-1), ["enviar", 2, { correo: "persona@ejemplo.es" }]);
+  lista.mostrarEnviando(2);
+  assert.equal(enviar[0].getAttribute("disabled"), "");
+  enviar[0].disparar("click");
+  assert.equal(llamadas.length, 1, "sin doble envío mientras uno está en curso");
+  // Otro fallo: el borrador sigue y sale el texto que toque.
+  lista.ponerEstado(TXT.noDisponibleRed);
+  assert.ok(nodos.some((n) => n.className === "pc-borradores__estado" && n.textContent === TXT.noDisponibleRed));
+  assert.equal(enviar[0].getAttribute("disabled"), null);
+  nodos.filter((n) => n.tagName === "button" && n.textContent === TXT.borrarBorrador)[0].disparar("click");
+  assert.deepEqual(llamadas.at(-1), ["borrar", 1]);
+});
+
+test("H541 CA4: con 201 la lista muestra el código como hoy y al cerrarla se descarta", () => {
+  const { doc, lista, llamadas, cuerpo } = listaAbierta(ITEMS541);
+  lista.mostrarExito("0A1B-2C3D-4E5F");
+  assert.ok(cuerpo.textContent.includes("Tu código es 0A1B-2C3D-4E5F."));
+  assert.ok(cuerpo.textContent.includes("no se guarda en este dispositivo"));
+  const botones = hijos(cuerpo).filter((n) => n.tagName === "button");
+  botones.find((b) => b.textContent === TXT.copiarCodigo).disparar("click");
+  assert.deepEqual(llamadas.at(-1), ["copiar", "0A1B-2C3D-4E5F"]);
+  botones.find((b) => b.textContent === TXT.borradoresCerrar).disparar("click");
+  assert.deepEqual(llamadas.at(-1), ["cerrar"]);
+  lista.cerrar();
+  assert.equal(doc.elementos.borradores.getAttribute("hidden"), "");
+  assert.ok(!cuerpo.textContent.includes("0A1B"));
+  assert.equal(lista.estaAbierta(), false);
+});
+
+// --- CA5 -----------------------------------------------------------------------------------
+
+test("H541 CA5: al barrer, un borrador de más de 7 días se borra antes de devolver nada y se cuenta", async () => {
+  const almacen = almacenMemoria();
+  almacen.r.datos.set(1, registro541({}, new Date(AHORA541.getTime() - 8 * DIA)));
+  almacen.r.datos.set(2, registro541({}, new Date(AHORA541.getTime() - 7 * DIA))); // justo 7 días: vigente
+  almacen.r.datos.set(3, registro541({}, new Date(AHORA541.getTime() - 7 * DIA - 1)));
+  almacen.r.datos.set(4, registro541({}, new Date(AHORA541.getTime() - DIA)));
+  const { gestor } = gestor541({ almacen });
+  const resultado = await gestor.barrer();
+  assert.equal(resultado.caducados, 2);
+  assert.equal(resultado.disponible, true);
+  assert.deepEqual(resultado.vigentes.map((v) => v.clave), [2, 4]);
+  assert.deepEqual([...almacen.r.datos.keys()], [2, 4]);
+  assert.equal(borradoresMod.CADUCIDAD_BORRADOR_MS, 7 * DIA);
+  assert.equal(TXT.borradoresCaducados.replaceAll("{n}", "2"), "Se han borrado 2 avisos guardados que tenían más de 7 días sin enviar.");
+});
+
+test("H541 CA5: con 5 borradores, guardar da «límite» y el botón se desactiva con limiteBorradores", async () => {
+  assert.equal(borradoresMod.TOPE_BORRADORES, 5);
+  const { gestor } = gestor541();
+  for (let k = 0; k < 5; k += 1) assert.deepEqual(await gestor.guardar({ ...DATOS541 }), { ok: true });
+  assert.equal(await gestor.lleno(), true);
+  assert.deepEqual(await gestor.guardar({ ...DATOS541 }), { ok: false, motivo: "limite" });
+  const { form, todos } = formularioAbierto({});
+  const nodos = todos();
+  form.ponerGuardar("lleno");
+  const guardar = conId(nodos, "aviso-guardar");
+  assert.equal(guardar.getAttribute("disabled"), "");
+  assert.equal(guardar.getAttribute("aria-disabled"), "true");
+  assert.equal(conId(nodos, "aviso-guardar-texto").textContent, TXT.limiteBorradores);
+  assert.equal(guardar.getAttribute("aria-describedby"), "aviso-guardar-texto");
+});
+
+test("H541 CA5: el control de la cabecera solo aparece con borradores vigentes", () => {
+  const { doc, lista, llamadas } = listaAbierta(null);
+  const control = doc.elementos["borradores-control"];
+  lista.ponerControl(0);
+  assert.equal(control.getAttribute("hidden"), "");
+  lista.ponerControl(3);
+  assert.equal(control.getAttribute("hidden"), null);
+  assert.equal(control.textContent, "Avisos guardados sin enviar (3)");
+  control.disparar("click");
+  assert.deepEqual(llamadas.at(-1), ["abrir"]);
+  doc.elementos["borradores-cerrar"].disparar("click");
+  assert.deepEqual(llamadas.at(-1), ["cerrar"]);
+  assert.equal(doc.elementos["borradores-cerrar"].getAttribute("aria-label"), TXT.borradoresCerrar);
+});
+
+// --- CA6 -----------------------------------------------------------------------------------
+
+test("H541 CA6: sin almacenamiento disponible, guardar responde no_disponible y el barrido no rompe nada", async () => {
+  const { gestor } = gestor541({ almacen: almacenMemoria({ falla: true }) });
+  assert.deepEqual(await gestor.guardar({ ...DATOS541 }), { ok: false, motivo: "no_disponible" });
+  assert.deepEqual(await gestor.barrer(), { vigentes: [], caducados: 0, disponible: false });
+  assert.equal(await gestor.lleno(), false);
+  assert.equal(await gestor.obtener(1), null);
+  assert.deepEqual(await gestor.borrar(1), { ok: false });
+  // Un almacén que devuelve algo que no es lo esperado tampoco guarda.
+  const raro = { listar: async () => "x", anadirSiCabe: async () => "otra cosa", borrar: async () => {} };
+  const g2 = borradoresMod.crearBorradores({ almacen: raro, ahora: () => AHORA541 });
+  assert.deepEqual(await g2.guardar({ ...DATOS541 }), { ok: false, motivo: "no_disponible" });
+  assert.equal((await g2.barrer()).disponible, false);
+});
+
+test("H541 CA6: «no se puede guardar» se dice sin perder el formulario abierto", () => {
+  const { form, cuerpo, todos } = formularioAbierto({});
+  const nodos = todos();
+  conId(nodos, "aviso-sentido-desmiente").checked = true;
+  form.ponerFoto(0, "blob:foto-1");
+  form.mostrarNoSePuedeGuardar();
+  assert.equal(nodos.find((n) => n.className === "pc-envio__estado").textContent, TXT.noSePuedeGuardar);
+  assert.equal(conId(nodos, "aviso-sentido-desmiente").checked, true);
+  assert.ok(hijos(cuerpo).some((n) => n.tagName === "img" && n.getAttribute("src") === "blob:foto-1"));
+});
+
+// --- CA8 -----------------------------------------------------------------------------------
+
+test("H541 CA8: el gestor solo usa el almacén y el reloj inyectados", async () => {
+  const almacen = almacenMemoria();
+  let relojes = 0;
+  const gestor = borradoresMod.crearBorradores({ almacen, ahora: () => ((relojes += 1), AHORA541) });
+  await gestor.guardar({ ...DATOS541 });
+  await gestor.barrer();
+  assert.ok(relojes >= 2);
+  assert.deepEqual(almacen.r.llamadas, ["anadirSiCabe", "listar"]);
+});
+
+// --- CA10 ----------------------------------------------------------------------------------
+
+test("H541 CA10: un registro con otra forma se borra en el barrido, no cuenta como caducado y no se muestra", async () => {
+  const bueno = registro541();
+  const grande = jpegSintetico({ entre: null });
+  const enorme = Uint8Array.from([...grande.subarray(0, grande.length - 2), ...new Array(1_000_001).fill(1), 0xff, 0xd9]);
+  assert.ok(avisosMod.limpiarJpeg(enorme) !== null && enorme.length > 1_000_000);
+  const { fotos: _f, ...sinFotos } = bueno;
+  const malos = [
+    { ...bueno, correo: "persona@ejemplo.es" }, // clave de más
+    sinFotos, // clave de menos
+    { ...bueno, mayor_14: "true" },
+    { ...bueno, municipio: 28043 },
+    { ...bueno, punto: null },
+    { ...bueno, punto: [-3.4012345678, 40.1] }, // sin redondear
+    { ...bueno, fotos: [jpegSintetico({ antes: [APP0_OK, EXIF_GPS] })] },
+    { ...bueno, fotos: [enorme] },
+    { ...bueno, fotos: [Array.from(FOTO541)] },
+    { ...bueno, guardado_en: "ayer" },
+    { ...bueno, guardado_en: "2026-12-05" },
+    { ...bueno, guardado_en: new Date(AHORA541.getTime() + 2 * DIA).toISOString() },
+    null,
+    "texto",
+    [bueno],
+  ];
+  const almacen = almacenMemoria();
+  malos.forEach((m, k) => almacen.r.datos.set(k + 1, m));
+  almacen.r.datos.set(100, bueno);
+  const { gestor } = gestor541({ almacen });
+  const resultado = await gestor.barrer();
+  assert.equal(resultado.caducados, 0);
+  assert.deepEqual(resultado.vigentes.map((v) => v.clave), [100]);
+  assert.deepEqual([...almacen.r.datos.keys()], [100]);
+  for (const m of malos) assert.equal(borradoresMod.estadoBorrador(m, AHORA541), "no_valido");
+});
+
+test("H541 CA10: un reloj adelantado al guardar no alarga la vida del borrador", async () => {
+  // Guardado con el reloj 30 días adelantado: hoy está más de 1 día en el futuro, así que no vale.
+  const adelantado = registro541({}, new Date(AHORA541.getTime() + 30 * DIA));
+  assert.equal(borradoresMod.estadoBorrador(adelantado, AHORA541), "no_valido");
+  // Dentro del margen de 1 día sigue valiendo, y caduca a los 7 días de su fecha.
+  const poco = registro541({}, new Date(AHORA541.getTime() + 12 * 3_600_000));
+  assert.equal(borradoresMod.estadoBorrador(poco, AHORA541), "vigente");
+  assert.equal(borradoresMod.estadoBorrador(poco, new Date(AHORA541.getTime() + 8 * DIA)), "caducado");
+  assert.equal(borradoresMod.MARGEN_FUTURO_MS, DIA);
+  // Obtener un borrador que ya no vale lo borra y no lo devuelve (nunca se envía).
+  const almacen = almacenMemoria();
+  almacen.r.datos.set(1, adelantado);
+  const { gestor } = gestor541({ almacen });
+  assert.equal(await gestor.obtener(1), null);
+  assert.equal(almacen.r.datos.size, 0);
+  // Un reloj roto no da por vigente nada.
+  assert.equal(borradoresMod.estadoBorrador(registro541(), new Date("x")), "no_valido");
+});
+
+// --- CA12 ----------------------------------------------------------------------------------
+
+test("H541 CA12: un 201 sin código válido es reintentable: el borrador no se borra y se ofrece reenviar", () => {
+  for (const cuerpo of [{}, null, { codigo: "abcd-efgh-jkmn" }, "0A1B-2C3D-4E5F"]) {
+    const r = avisosMod.interpretarEnvio(201, cuerpo);
+    assert.deepEqual(r, { ok: false, fallo: "reintentable" });
+    assert.equal(avisosMod.ofreceGuardar(r.fallo), true);
+  }
+});
+
+test("H541 CA12: si borrar falla tras un 201, el borrador sigue (se borra a mano o caduca)", async () => {
+  const almacen = almacenMemoria({ fallaBorrar: true });
+  almacen.r.datos.set(1, registro541());
+  const { gestor } = gestor541({ almacen });
+  assert.deepEqual(await gestor.borrar(1), { ok: false });
+  assert.equal((await gestor.barrer()).vigentes.length, 1);
+});
+
+// Revisión de la PR #613: un 201 recibido borra el borrador aunque la lista ya no esté activa, y
+// la lista no se cierra mientras se envía (app.js no corre en Node: se comprueba su fuente).
+test("H541 CA4: con 201 el borrador se borra antes de mirar si la lista sigue abierta, y no se cierra durante el envío", () => {
+  const app = readFileSync(join(SITE_DIR, "app.js"), "utf8");
+  const enviar = app.slice(app.indexOf("async function enviarBorrador("), app.indexOf("async function borrarBorrador("));
+  const tras = enviar.slice(enviar.indexOf("await enviarAlReceptor("));
+  const borrar = tras.indexOf("if (respuesta.ok) await borradores.borrar(clave);");
+  const salida = tras.indexOf("if (activo !== lista) return;");
+  assert.ok(borrar >= 0, "con 201 se borra el borrador sin condición");
+  assert.ok(salida > borrar, "el borrado va antes de salir por la lista cerrada");
+  assert.equal(tras.match(/borradores\.borrar\(/g).length, 1, "un único borrado tras el envío");
+  const cerrar = app.slice(app.indexOf("function cerrarLista()"));
+  assert.match(cerrar.slice(0, cerrar.indexOf("\n  }\n")), /if \(enviando && activo === lista\) return;/);
+  for (const nombre of ["function abrir()", "function abrirUso()"]) {
+    const cuerpo = app.slice(app.indexOf(nombre), app.indexOf(nombre) + 200);
+    assert.match(cuerpo, /if \(enviando && activo === lista\) return;/, `${nombre} no cierra la lista en pleno envío`);
+  }
+});
+
+// Revisión de la PR #613: en un navegador `children` es un HTMLCollection (sin flatMap) y
+// `tagName` va en mayúsculas. El doble imita los dos para que la trampa de foco se pruebe de verdad.
+test("H541 CA4: Tab y Mayús+Tab ciclan el foco dentro de la lista con un DOM como el del navegador", () => {
+  const { doc, lista } = listaAbierta(ITEMS541);
+  doc.activeElement = null;
+  const comoNavegador = (nodo) => {
+    const hijosReales = nodo.children.map(comoNavegador);
+    const coleccion = { length: hijosReales.length, item: (k) => hijosReales[k] ?? null, [Symbol.iterator]: () => hijosReales[Symbol.iterator]() };
+    hijosReales.forEach((h, k) => (coleccion[k] = h));
+    Object.defineProperty(nodo, "children", { value: coleccion, configurable: true });
+    nodo.tagName = String(nodo.tagName).toUpperCase();
+    nodo.focus = () => (doc.activeElement = nodo);
+    return nodo;
+  };
+  const cerrarBoton = comoNavegador(doc.elementos["borradores-cerrar"]);
+  comoNavegador(doc.elementos["borradores-cuerpo"]);
+  assert.ok(!Array.isArray(doc.elementos["borradores-cuerpo"].children), "el doble no es un array");
+  const plano = (n) => Array.from(n.children).flatMap((h) => [h, ...plano(h)]);
+  const enfocables = [cerrarBoton, ...plano(doc.elementos["borradores-cuerpo"]).filter((n) => n.tagName === "BUTTON" || n.tagName === "INPUT")];
+  assert.equal(enfocables.length, 6, "cerrar, correo y enviar/borrar de cada borrador");
+  const pulsar = (shiftKey) => {
+    const evento = { key: "Tab", shiftKey, prevenido: false, preventDefault() { this.prevenido = true; } };
+    doc.elementos.borradores.oyentes.keydown(evento);
+    assert.equal(evento.prevenido, true, "Tab no sale del diálogo");
+  };
+  pulsar(false);
+  assert.equal(doc.activeElement, enfocables[0], "sin foco dentro, Tab va al primero");
+  pulsar(false);
+  assert.equal(doc.activeElement, enfocables[1]);
+  enfocables.at(-1).focus();
+  pulsar(false);
+  assert.equal(doc.activeElement, enfocables[0], "desde el último, Tab vuelve al primero");
+  pulsar(true);
+  assert.equal(doc.activeElement, enfocables.at(-1), "desde el primero, Mayús+Tab va al último");
+  lista.mostrarEnviando(1);
+  const sinDesactivados = enfocables.filter((n) => n.getAttribute("disabled") === null);
+  sinDesactivados.at(-1).focus();
+  pulsar(false);
+  assert.equal(doc.activeElement, sinDesactivados[0], "los botones desactivados no reciben el foco");
+});
+
+test("H541 CA4: el resumen de la lista sale rotulado y sin HTML", () => {
+  const resumen = borradoresMod.resumenBorrador(registro541(), {
+    nombresMes: AVISOS.meses,
+    rotulosSentido: TXT.sentidos,
+    nombreMunicipio: (ine) => (ine === "28043" ? "Colmenar de Oreja" : null),
+  });
+  assert.deepEqual(resumen, { municipio: "Colmenar de Oreja", sentido: "No se podía pasar", mes: "noviembre de 2026", fecha: "05/12/2026" });
+  assert.equal(
+    borradoresMod.rotularResumen(resumen, TXT.borradorResumen),
+    "Colmenar de Oreja · No se podía pasar · noviembre de 2026 · guardado el 05/12/2026",
+  );
+  const otra = borradoresMod.resumenBorrador(registro541(), { nombresMes: AVISOS.meses, rotulosSentido: TXT.sentidos, nombreMunicipio: () => null, fecha: () => "hoy" });
+  assert.equal(otra.municipio, "28043");
+  assert.equal(otra.fecha, "hoy");
+});
+
+// --- Historia #633: capa «Fuentes y puentes (NGBE)» (primera capa de puntos) ---------------
+// Nombres «H633 CA<n>:». Fixture sintética en tests/fixtures/visor/ngbe.
+
+const NGBE = CONFIG.capas.find((c) => c.id === "nomenclator_ngbe");
+const NGBE_JSON = JSON.parse(await readFile(join(FIXTURES, "..", "ngbe", "99001.geojson"), "utf8"));
+
+function circuloFalso(latlng, opciones) {
+  const c = {
+    latlng,
+    opciones,
+    radio: opciones.radius,
+    setRadius(r) {
+      c.radio = r;
+      return c;
+    },
+    getLatLng: () => latlng,
+  };
+  return c;
+}
+
+test("H633 CA1: los puntos son círculos con la clave propia, por encima del camino y por debajo de los indicios", () => {
+  const { mapa, reg } = mapaReal();
+  const antes = globalThis.L.circleMarker;
+  globalThis.L.circleMarker = circuloFalso;
+  try {
+    dibujar(mapa, reg, "nomenclator_ngbe", NGBE_JSON, { clave: "nomenclatorNgbe", orden: NGBE.orden });
+    const [halo, linea] = reg.geojsons.slice(-2);
+    assert.equal(typeof linea.opciones.pointToLayer, "function");
+    const c = linea.opciones.pointToLayer(NGBE_JSON.features[0], [40.1, -3.39]);
+    const h = halo.opciones.pointToLayer(NGBE_JSON.features[0], [40.1, -3.39]);
+    assert.equal(c.opciones.pane, "pc-capa-nomenclator_ngbe");
+    assert.equal(c.opciones.radius, 5);
+    assert.ok(h.opciones.radius > c.opciones.radius, "halo más grande, debajo");
+    assert.equal(h.opciones.interactive, false);
+  } finally {
+    globalThis.L.circleMarker = antes;
+  }
+  assert.equal(Number(reg.panes["pc-capa-nomenclator_ngbe"].style.zIndex), 435);
+  assert.ok(NGBE.orden > CONFIG.capas.find((c) => c.id === "camino_actual").orden);
+  assert.ok(NGBE.orden > CONFIG.capas.find((c) => c.id === "vias_pecuarias").orden);
+  assert.ok(NGBE.orden < CONFIG.capas.find((c) => c.id === "discrepancias").orden);
+  assert.equal(NGBE.estilo.clave, "nomenclatorNgbe");
+  assert.equal(NGBE.tipo, "punto");
+});
+
+test("H633 CA1: radio por estado y color propio con relleno, en claro y oscuro", () => {
+  const { CLAVES: claves, RADIO_PUNTO: radio, estiloTrazado: et, ESTILOS: est } = estilosMod;
+  assert.ok(claves.includes("nomenclatorNgbe"));
+  assert.deepEqual({ ...radio }, { normal: 5, hover: 6, seleccionado: 7 });
+  for (const tema of ["claro", "oscuro"]) {
+    const { linea } = et("nomenclatorNgbe", "normal", tema, true);
+    assert.equal(linea.fill, true);
+    for (const otra of claves.filter((c) => c !== "nomenclatorNgbe")) {
+      assert.notEqual(linea.color, est[tema][otra].normal.linea.color, `${tema}: color distinto de ${otra}`);
+    }
+  }
+});
+
+test("H633 CA1: hover y selección cambian el radio y encuadrar un punto usa setView", () => {
+  const { mapa, reg, m } = mapaReal();
+  const antes = globalThis.L.circleMarker;
+  globalThis.L.circleMarker = circuloFalso;
+  try {
+    const [{ linea, halo }] = dibujar(mapa, reg, "nomenclator_ngbe", NGBE_JSON, { clave: "nomenclatorNgbe", orden: 35 });
+    linea.radio = 5;
+    linea.setRadius = (r) => {
+      linea.radio = r;
+      return linea;
+    };
+    halo.setRadius = () => halo;
+    linea.getLatLng = () => [40.1, -3.39];
+    linea.disparar("mouseover");
+    assert.equal(linea.radio, 6);
+    linea.disparar("mouseout");
+    assert.equal(linea.radio, 5);
+    linea.disparar("click");
+    assert.equal(linea.radio, 7);
+    const antesEncuadres = m.encuadres.length;
+    mapa.encuadrarRasgo("nomenclator_ngbe", "NGBE-1");
+    assert.equal(m.encuadres.length, antesEncuadres, "sin fitBounds");
+    assert.deepEqual(m.vistas.at(-1), [[40.1, -3.39], 17]);
+  } finally {
+    globalThis.L.circleMarker = antes;
+  }
+});
+
+test("H633 CA2: la ficha lleva el rótulo del subtipo, el texto aprobado y la fuente, y nada más", () => {
+  const f = fichaDe(NGBE, { subtipo: "pozo", fecha_dato: "2026-01-01", id: "NGBE-1", etiqueta: "Tío Prueba" });
+  assert.equal(f.titulo, "Fuentes y puentes (NGBE)");
+  assert.equal(f.nombre, "Pozo");
+  assert.equal(f.texto, NGBE.textoFicha);
+  assert.equal(f.fuente, NGBE.fuente);
+  assert.deepEqual(Object.keys(f).sort(), ["fuente", "nombre", "texto", "titulo"]);
+  for (const [clave, rotulo] of [["fuente", "Fuente"], ["manantial", "Manantial"], ["pozo", "Pozo"], ["puente", "Puente"]]) {
+    assert.equal(fichaDe(NGBE, { subtipo: clave }).nombre, rotulo);
+  }
+  for (const raro of ["Tío Prueba", "toString", "__proto__", "constructor", "", null, 5, undefined]) {
+    assert.equal(fichaDe(NGBE, { subtipo: raro }).nombre, undefined, String(raro));
+  }
+  assert.equal(fichaDe(NGBE, null).nombre, undefined);
+  assert.equal(fichaDe(MONTES, { subtipo: "pozo", nombre: "X" }).nombre, "X");
+  assert.equal(NGBE.atribucion, "Obra derivada de NGBE Continua CC-BY 4.0 ign.es");
+  const doc = documentoFalso();
+  crearVista(doc, CONFIG.textos).abrirFicha({ tipo: "trazado", capaId: NGBE.id, id: "NGBE-1", nombreCapa: NGBE.nombre, ficha: f, atribucion: NGBE.atribucion });
+  const t = panelDe(doc).textContent;
+  for (const s of ["Pozo", NGBE.textoFicha, NGBE.fuente, NGBE.atribucion]) assert.ok(t.includes(s), s);
+  for (const no of ["2026-01-01", "NGBE-1", "Tío Prueba"]) assert.ok(!t.includes(no), no);
+});
+
+test("H633 CA3: apagada al abrir y sin interruptor si ningún municipio la publica", async () => {
+  assert.equal(NGBE.visibleInicial, false);
+  assert.equal(NGBE.ocultarSiAusente, true);
+  const ruta = "nomenclator_ngbe/99001.geojson";
+  const montar = async (enIndice) => {
+    const disponibilidad = [];
+    const cargar = async (r) => {
+      if (r.endsWith("indice.json")) {
+        return { municipios: INDICE.municipios.map((m, i) => (i === 0 && enIndice ? { ...m, capas: { ...m.capas, nomenclator_ngbe: ruta } } : m)) };
+      }
+      if (r.endsWith(ruta)) return JSON.parse(JSON.stringify(NGBE_JSON));
+      return cargarJsonFixture(r);
+    };
+    const mapa = crearMapaDoble();
+    const vista = crearVistaDoble();
+    vista.ponerCapaDisponible = (id, ok) => disponibilidad.push([id, ok]);
+    const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+    await ctl.iniciar();
+    return { mapa, ctl, disponibilidad };
+  };
+  const con = await montar(true);
+  assert.deepEqual(con.disponibilidad.filter(([id]) => id === "nomenclator_ngbe"), [["nomenclator_ngbe", true]]);
+  await con.ctl.elegirMunicipio(con.ctl.estado.municipios[0].ine);
+  assert.equal(con.mapa.presentes.get("nomenclator_ngbe"), false);
+  assert.equal(con.mapa.r.anadidas.find((a) => a.id === "nomenclator_ngbe").opciones.clave, "nomenclatorNgbe");
+  const sin = await montar(false);
+  assert.deepEqual(sin.disponibilidad.filter(([id]) => id === "nomenclator_ngbe"), [["nomenclator_ngbe", false]]);
 });

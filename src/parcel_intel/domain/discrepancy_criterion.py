@@ -57,6 +57,18 @@ SOURCE_PRECISION: Mapping[SourceKind, SourcePrecision] = MappingProxyType(
             "georreferenciación aceptada con RMSE LOO <= 15 m, es decir 2 x LOO <= 30 m "
             "(ADR 0043); render del WMS de 1 a 2 m/px (REGISTRY.md, historia #211).",
         ),
+        "plano_real_sitio_historico": SourcePrecision(
+            45.0,
+            "Manuscrito de 1810 (Loup) con escala indeterminada, georreferenciado con el "
+            "umbral absoluto RMSE LOO <= 20 m (2 x LOO <= 40 m) más unos 5 m de dibujo "
+            "(ADR 0110; REGISTRY.md, historia #536).",
+        ),
+        "topografia_grabada_historica": SourcePrecision(
+            45.0,
+            "Grabado de 1775 (Aguirre), ca. 1:4.100, georreferenciado con el umbral absoluto "
+            "RMSE LOO <= 20 m (2 x LOO <= 40 m) más unos 5 m de dibujo "
+            "(ADR 0110; REGISTRY.md, historia #536).",
+        ),
     }
 )
 
@@ -68,6 +80,8 @@ SOURCE_LABEL: Mapping[SourceKind, str] = MappingProxyType(
         "planimetria_historica": "planimetría del IGN",
         "mtn50_historico": "MTN50 histórico del IGN",
         "minuta_mtn50_historica": "minuta del MTN50 del IGN",
+        "plano_real_sitio_historico": "plano del Real Sitio de Aranjuez (Loup)",
+        "topografia_grabada_historica": "topografía del Real Sitio de Aranjuez (Aguirre)",
     }
 )
 

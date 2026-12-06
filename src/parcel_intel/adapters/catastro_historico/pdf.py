@@ -72,14 +72,21 @@ def extract_jpeg(pdf_bytes: bytes) -> ExtractedJpeg:
     if len(images) > 1:
         raise SheetPdfFormatError(f"el PDF trae {len(images)} imágenes y se admite una sola")
     dictionary, start, length = images[0]
+    assert length is not None
+    data = image_stream_bytes(pdf_bytes, dictionary, start, length)
+    return ExtractedJpeg(data=data, page_rotate=rotate)
+
+
+def image_stream_bytes(pdf_bytes: bytes, dictionary: bytes, start: int, length: int) -> bytes:
+    """Flujo JPEG de una imagen ya localizada, con las garantías de #307: solo `DCTDecode`
+    sin encadenar, sin `/Decode`, y JPEG completo (SOI y EOI). Reutilizado por #537."""
     _check_filter(dictionary)
     if _DECODE_RE.search(dictionary):
         raise SheetPdfFormatError("la imagen lleva /Decode, que invierte o remapea los valores")
-    assert length is not None
     data = pdf_bytes[start : start + length]
     if not data.startswith(_JPEG_START) or not data.rstrip(b"\r\n \t\x00").endswith(_JPEG_END):
         raise SheetPdfFormatError("el flujo de la imagen no es un JPEG completo")
-    return ExtractedJpeg(data=data, page_rotate=rotate)
+    return data
 
 
 def _check_filter(dictionary: bytes) -> None:
