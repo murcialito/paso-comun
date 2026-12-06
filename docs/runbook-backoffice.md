@@ -273,6 +273,28 @@ uv run python -m parcel_intel.cli.main revision-indicios --municipio 28043
 - Ningún workflow ni agente autónomo lo ejecuta. Una sesión de Claude Code en tu equipo solo lo lanza si
   se lo pides en esa sesión.
 
+### Comprobaciones de campo (historia #656, ADR 0123 §4)
+
+Una revisora registra desde el backoffice el resultado de ir a mirar un candidato o un tramo de indicio
+(`comprobado_en_campo` o `no_comprobable`). Es un dato aparte de las decisiones: no cambia ninguna ruta
+de decisiones ni el prefijo `decisiones/` ni `decisiones-indicios/`.
+
+- `POST /api/campo/registros` (rol `revisora` o `desempate`): cuerpo cerrado `{municipio, coleccion, id,
+  huella, resultado, comprobado_en, nota?, fotos?}`; la huella debe ser la del índice desplegado de la
+  colección. Guarda un `registro_campo@1` en `campo/<ine>/<coleccion>/<id>/<alias>/<AAAAMMDDTHHMMSSZ>-<registro_id>.json`
+  del bucket `paso-comun-revision` y responde `201 {registro_id, registrado_en}`. Códigos: los de
+  `POST /api/decisiones` y, además, `422 fecha_no_valida`, `422 nota_no_valida` y `422 fotos_no_validas`.
+- `GET /api/campo/mis-registros?municipio=<ine>`: lo de quien llama, el último por elemento, sin nota,
+  fotos ni fecha exacta.
+- `GET /api/campo/exportar?municipio=<ine>` (rol `exportar`): `exportacion_campo@1` con el último registro de
+  cada revisora por elemento y huella vigente (resultado y mes), y `resumen.con_fotos`. Nunca nota, fotos
+  ni `comprobado_en`.
+- **Qué queda en R2 y solo lo ve el fundador**: la nota (hasta 1000 caracteres), los **nombres** de foto
+  (hasta 10) y el instante exacto con zona. Las fotos (binarios) no llegan al Worker ni se guardan en
+  ningún sitio del sistema (ADR 0123 §7). En `curated/` solo irá el mes.
+- Sin credenciales ni variables nuevas. El despliegue del Worker sigue siendo solo manual del fundador
+  (ningún workflow ni agente lo despliega); estas rutas no funcionan en producción hasta que lo haga.
+
 ## 12. El backoffice no carga durante un partido (posible bloqueo de IPs)
 
 Historia #533, ADR 0109.

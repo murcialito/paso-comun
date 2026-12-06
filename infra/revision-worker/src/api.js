@@ -24,6 +24,7 @@ import {
   esDesempatadora,
 } from "./decisiones.js";
 import { CANDIDATOS, INDICIOS } from "./colecciones.js";
+import { COLECCIONES_CAMPO, PREFIJO_CAMPO, claveCampo, entradaCampoDe, ultimosPorPersonaYElemento, validarCuerpoCampo } from "./campo.js";
 import { json, vacia } from "./respuestas.js";
 import { tieneRol } from "./revisoras.js";
 
@@ -281,6 +282,186 @@ export function crearApi({ ahoraMs, aleatorio }) {
       });
     }
 
+    // --- Registro de campo (historia #656, ADR 0123 §4): colección y prefijo de R2 propios ----
+
+    // Índice de una colección con el campo `indicio` si lo tiene: Map<id, {sha, indicio}> o `null`.
+    async function indiceCampo(col, ine) {
+      gastar();
+      const r = await env.ASSETS.fetch(new Request(url.origin + col.rutaIndice(ine)));
+      if (r.status !== 200) return null;
+      let doc;
+      try {
+        doc = JSON.parse(await r.text());
+      } catch {
+        return null;
+      }
+      if (doc?.esquema !== col.esquemaIndice || !Array.isArray(doc[col.listaIndice])) return null;
+      const mapa = new Map();
+      for (const c of doc[col.listaIndice]) {
+        if (typeof c?.[col.campoId] === "string" && typeof c?.[col.campoHuella] === "string") {
+          mapa.set(c[col.campoId], { sha: c[col.campoHuella], indicio: c.indicio });
+        }
+      }
+      return mapa;
+    }
+
+    async function listarCampo(ine) {
+      const entradas = [];
+      let cursor;
+      for (;;) {
+        gastar();
+        const pagina = await env.DECISIONES.list({
+          prefix: `${PREFIJO_CAMPO}/${ine}/`,
+          limit: PAGINA,
+          cursor,
+          include: ["customMetadata"],
+        });
+        for (const objeto of pagina.objects) {
+          const e = entradaCampoDe(objeto);
+          if (e !== null) entradas.push(e);
+        }
+        if (!pagina.truncated) return entradas;
+        cursor = pagina.cursor;
+      }
+    }
+
+    async function registrarCampo() {
+      if (!puedeDecidir(revisora)) return error(403, "sin_permiso");
+      if (!tipoJson(request)) return error(415, "tipo_no_admitido");
+      if (request.headers.get("Origin") !== url.origin) return error(403, "origen_no_admitido");
+      const bytes = await leerCuerpo(request, MAX_CUERPO);
+      if (bytes === null) return error(413, "cuerpo_demasiado_grande");
+      let obj;
+      try {
+        obj = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+      } catch {
+        return error(400, "peticion_no_valida");
+      }
+      const ahora = ahoraMs();
+      const v = validarCuerpoCampo(obj, ahora);
+      if (v.error === "fecha_no_valida" || v.error === "nota_no_valida" || v.error === "fotos_no_validas") {
+        return error(422, v.error);
+      }
+      if (v.error !== undefined) return error(400, v.error);
+      const { valor } = v;
+
+      const huellas = await indiceCampo(COLECCIONES_CAMPO[valor.coleccion], valor.municipio);
+      if (huellas === null) return error(404, "municipio_desconocido");
+      if (huellas.get(valor.id)?.sha !== valor.sha) return error(409, "huella_caducada");
+
+      const { iso, compacto } = momento(ahora);
+      const registroId = hex(aleatorio(8));
+      const documento = {
+        esquema: "registro_campo@1",
+        registro_id: registroId,
+        municipio: valor.municipio,
+        coleccion: valor.coleccion,
+        id: valor.id,
+        huella: valor.sha,
+        resultado: valor.resultado,
+        comprobado_en: valor.comprobado_en,
+        revisora: revisora.alias,
+        registrado_en: iso,
+      };
+      if (valor.nota !== undefined) documento.nota = valor.nota;
+      if (valor.fotos !== undefined) documento.fotos = valor.fotos;
+      gastar();
+      const guardado = await env.DECISIONES.put(
+        claveCampo({
+          municipio: valor.municipio,
+          coleccion: valor.coleccion,
+          id: valor.id,
+          alias: revisora.alias,
+          compacto,
+          registroId,
+        }),
+        JSON.stringify(documento),
+        {
+          onlyIf: { etagDoesNotMatch: "*" },
+          httpMetadata: { contentType: "application/json" },
+          customMetadata: {
+            resultado: valor.resultado,
+            sha: valor.sha,
+            mes: valor.mes,
+            fotos: String(valor.fotos === undefined ? 0 : valor.fotos.length),
+          },
+        },
+      );
+      if (guardado === null || guardado === undefined) return error(409, "conflicto");
+      return json(201, { registro_id: registroId, registrado_en: iso });
+    }
+
+    // Índices de las dos colecciones; `null` si ninguno está desplegado.
+    async function indicesCampo(ine) {
+      const candidatos = await indiceCampo(CANDIDATOS, ine);
+      const indicios = await indiceCampo(INDICIOS, ine);
+      if (candidatos === null && indicios === null) return null;
+      return { candidatos: candidatos ?? new Map(), indicios: indicios ?? new Map() };
+    }
+
+    async function misRegistrosCampo() {
+      if (!puedeDecidir(revisora)) return error(403, "sin_permiso");
+      const ine = municipioDe();
+      if (ine === null) return error(400, "peticion_no_valida");
+      const indices = await indicesCampo(ine);
+      if (indices === null) return error(404, "municipio_desconocido");
+      const entradas = await listarCampo(ine);
+      const registros = ultimosPorPersonaYElemento(entradas, revisora.alias.toLowerCase()).map((e) => ({
+        coleccion: e.coleccion,
+        id: e.id,
+        resultado: e.resultado,
+        mes: e.mes,
+        registrado_en: e.registrado_en,
+        vigente: indices[e.coleccion].get(e.id)?.sha === e.sha,
+      }));
+      return json(200, { esquema: "mis_registros_campo@1", municipio: ine, registros });
+    }
+
+    async function exportarCampo() {
+      if (!tieneRol(revisora, "exportar")) return error(403, "sin_permiso");
+      const ine = municipioDe();
+      if (ine === null) return error(400, "peticion_no_valida");
+      const indices = await indicesCampo(ine);
+      if (indices === null) return error(404, "municipio_desconocido");
+      const entradas = await listarCampo(ine);
+      const no = { huella_caducada: 0, fuera_del_indice: 0 };
+      const registros = [];
+      for (const e of ultimosPorPersonaYElemento(entradas)) {
+        const actual = indices[e.coleccion].get(e.id);
+        if (actual === undefined) {
+          no.fuera_del_indice += 1;
+          continue;
+        }
+        if (actual.sha !== e.sha) {
+          no.huella_caducada += 1;
+          continue;
+        }
+        const r = { coleccion: e.coleccion, id: e.id };
+        if (e.coleccion === "indicios") r.indicio = actual.indicio;
+        registros.push({
+          ...r,
+          huella: e.sha,
+          resultado: e.resultado,
+          mes: e.mes,
+          revisora: e.alias,
+          registrado_en: e.registrado_en,
+          registro_id: e.registro_id,
+        });
+      }
+      return json(200, {
+        esquema: "exportacion_campo@1",
+        municipio: ine,
+        exportado_en: momento(ahoraMs()).iso,
+        registros,
+        resumen: {
+          registros_leidos: entradas.length,
+          registros_exportados: registros.length,
+          no_exportados: no,
+          con_fotos: entradas.filter((e) => e.fotos > 0).length,
+        },
+      });
+    }
+
     try {
       if (ruta === "/api/decisiones" && metodo === "POST") return await decidir(CANDIDATOS);
       if (ruta === "/api/mis-decisiones" && metodo === "GET") return await misDecisiones(CANDIDATOS);
@@ -288,6 +469,9 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (ruta === "/api/indicios/decisiones" && metodo === "POST") return await decidir(INDICIOS);
       if (ruta === "/api/indicios/mis-decisiones" && metodo === "GET") return await misDecisiones(INDICIOS);
       if (ruta === "/api/indicios/exportar" && metodo === "GET") return await exportar(INDICIOS);
+      if (ruta === "/api/campo/registros" && metodo === "POST") return await registrarCampo();
+      if (ruta === "/api/campo/mis-registros" && metodo === "GET") return await misRegistrosCampo();
+      if (ruta === "/api/campo/exportar" && metodo === "GET") return await exportarCampo();
       return vacia(404);
     } catch {
       // Presupuesto agotado, R2 caído o dato corrupto: ni el error ni la causa salen.
