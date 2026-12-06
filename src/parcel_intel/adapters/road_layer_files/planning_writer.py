@@ -20,7 +20,7 @@ from parcel_intel.adapters.road_layer_files.common import (
     round_coords,
     write_atomic,
 )
-from parcel_intel.domain.geometry import Geometry
+from parcel_intel.domain.geometry import PolygonPart
 from parcel_intel.domain.municipal_planning import ClippedPlanningPolygon, MunicipalPlanningLayer
 
 SOURCE_KIND = "planeamiento"
@@ -30,34 +30,50 @@ class PlanningLayerFileError(ValueError):
     """La capa no se puede escribir en el formato común."""
 
 
-def _closed(ring: tuple[tuple[float, float], ...]) -> tuple[tuple[float, float], ...]:
-    return ring if ring[0] == ring[-1] else (*ring, ring[0])
+PLANNING_LAYER_FORMAT = "planeamiento@2"
+"""Marca de la colección (historia #494, ADR 0116): la capa conserva los huecos. Un derivado
+sin ella es anterior y sus consumidores lo rechazan."""
+
+FEATURE_PROPERTIES = (
+    "categoria",
+    "clasificacion_general",
+    "clasificacion_detalle",
+    "instrumento",
+    "fecha_aprobacion",
+    "fecha_bocm",
+    "procedencia",
+)
+"""Lista blanca de propiedades por feature, en el orden en que se escriben."""
 
 
-def _geometry(geometry: Geometry) -> dict[str, object]:
-    if not geometry.rings:
+def _part(part: PolygonPart) -> list[object]:
+    return [round_coords(ring) for ring in (part.exterior, *part.holes)]
+
+
+def _geometry(parts: tuple[PolygonPart, ...]) -> dict[str, object]:
+    if not parts:
         raise PlanningLayerFileError("pieza sin geometría")
-    rings = [round_coords(_closed(ring)) for ring in geometry.rings]
-    if len(rings) == 1:
-        return {"type": "Polygon", "coordinates": [rings[0]]}
-    return {"type": "MultiPolygon", "coordinates": [[ring] for ring in rings]}
+    if len(parts) == 1:
+        return {"type": "Polygon", "coordinates": _part(parts[0])}
+    return {"type": "MultiPolygon", "coordinates": [_part(part) for part in parts]}
 
 
 def _feature(piece: ClippedPlanningPolygon) -> dict[str, object]:
     source = piece.source
+    properties: dict[str, object] = {
+        "categoria": source.category.value,
+        "clasificacion_general": source.general_classification,
+        "clasificacion_detalle": source.detailed_classification or None,
+        "instrumento": source.instrument or None,
+        "fecha_aprobacion": source.approval_date.isoformat() if source.approval_date else None,
+        "fecha_bocm": source.bocm_date.isoformat() if source.bocm_date else None,
+        "procedencia": provenance_properties(piece.provenance),
+    }
     return {
         "type": "Feature",
         "id": source.record_id,
-        "geometry": _geometry(piece.geometry),
-        "properties": {
-            "categoria": source.category.value,
-            "clasificacion_general": source.general_classification,
-            "clasificacion_detalle": source.detailed_classification or None,
-            "instrumento": source.instrument or None,
-            "fecha_aprobacion": source.approval_date.isoformat() if source.approval_date else None,
-            "fecha_bocm": source.bocm_date.isoformat() if source.bocm_date else None,
-            "procedencia": provenance_properties(piece.provenance),
-        },
+        "geometry": _geometry(piece.parts),
+        "properties": {name: properties[name] for name in FEATURE_PROPERTIES},
     }
 
 
@@ -72,6 +88,7 @@ def layer_to_geojson_text(layer: MunicipalPlanningLayer) -> str:
         "type": "FeatureCollection",
         "crs": CRS,
         "properties": {
+            "formato": PLANNING_LAYER_FORMAT,
             "fuente": SOURCE_KIND,
             "municipio": layer.municipality.ine_code,
             "nombre_municipio": layer.municipality.name,

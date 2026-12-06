@@ -211,6 +211,7 @@ from parcel_intel.adapters.shapely_geometry import (
     ShapelyLineClipper,
     ShapelyParcelStripCover,
     ShapelyPolygonClipper,
+    ShapelyPolygonPartClipper,
 )
 from parcel_intel.adapters.shapely_geometry.difference import ShapelyPolygonDifference
 from parcel_intel.adapters.shapely_geometry.line_zone_cover import ShapelyLineZoneCover
@@ -1049,6 +1050,8 @@ def _format_planning_layer(layer: MunicipalPlanningLayer) -> str:
         key = piece.source.category.value
         counts[key] = counts.get(key, 0) + 1
     lines.append(f"  polígonos: {len(layer.polygons)} ({_format_counts(counts)})")
+    with_holes = sum(1 for piece in layer.polygons if piece.hole_count)
+    lines.append(f"  con huecos: {with_holes}")
     lines.append(f"  procedencia: {_format_provenance(layer.polygons[0].provenance)}")
     return "\n".join(lines)
 
@@ -1072,7 +1075,7 @@ def build_municipal_planning_layers(
             AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today
         ),
         planning=PlanningPolygonAdapter(fetcher=idem_fetcher, today=today),
-        clipper=ShapelyPolygonClipper(),
+        clipper=ShapelyPolygonPartClipper(),
     )
     return use_case.execute(ine_codes)
 
