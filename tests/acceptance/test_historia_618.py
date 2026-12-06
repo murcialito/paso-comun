@@ -419,7 +419,7 @@ def test_ca4_vias_json_e_indicios_de_chinchon_y_villaconejos(
     # Desde #630 (Aranjuez, 28013, curado con el inventario) los recuentos incluyen sus 13 vías
     # (12 deslindadas y 1 con deslinde sin tramo asignado) y sus 6 anejos siguen en `sin_datos`.
     assert (
-        "estado jurídico: deslindada=14 deslinde_sin_tramo_asignado=3 deslinde_en_tramitacion=0 "
+        "estado jurídico: deslindada=15 deslinde_sin_tramo_asignado=2 deslinde_en_tramitacion=0 "
         "clasificada_sin_deslinde_localizado=11 antecedente_sin_deslinde_aprobado=1 sin_datos=38 "
         "(municipios con fichero: 28013, 28043, 28052, 28170, 28180)\n"
     ) in ambito.stdout

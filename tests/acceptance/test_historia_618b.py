@@ -111,11 +111,13 @@ def test_ca1_vias_de_aranjuez_salen_deslindadas_segun_el_inventario(
 ) -> None:
     """CA1. Dado `curated/vias_pecuarias/28013/estado_juridico.json` con una disposición `inventario_comunidad` (URL de la hoja, fecha de extracción y licencia literal) y, por cada una de las 19 vías, su clasificación de 1935 y su deslinde de 1944 (2801309: deslinde `sin_tramo_asignado`), cuando se ejecuta `estado-juridico-vias --municipio 28013`, entonces las vías con deslinde total salen `deslindada` y 2801309 `deslinde_sin_tramo_asignado`, sin ninguna `sin_datos` ni huérfana.
 
+    Interpretación aprobada por el fundador (2026-12-06, «Si a las dos preguntas si»): 2801309 tiene deslinde total de 1944 (`via_completa`; el parcial de 1972 sigue como acto aparte) y sale `deslindada`; los anejos quedan fuera del fichero.
+
     Aclaración de la PR: las seis filas 280130A–F (descansaderos y abrevaderos) son anejos (lugares asociados) para la IDEM, no vías. Curadas como vías salían huérfanas, así que no están en el fichero. Salen `sin_casar (anejo)` con estado `sin_datos`, como en #618 (el dominio no las cura por vía). Por eso este test comprueba las 13 vías y cuenta las 6 anejos aparte; el criterio literal «ninguna sin_datos» no se cumple para ellas (ver el comentario de la historia)."""
     code, out = _estado(capsys, cache_dir)
     assert code == 0, out
     assert "  fichero: sí" in out
-    assert "deslindada=12 deslinde_sin_tramo_asignado=1 " in out
+    assert "deslindada=13 deslinde_sin_tramo_asignado=0 " in out
     assert "casada=13 ambigua=0 sin_casar=6 huerfana=0 " in out
     assert "  huerfana" not in out
     sin_datos = [line for line in out.splitlines() if ": sin_datos:" in line]
@@ -126,7 +128,7 @@ def test_ca1_vias_de_aranjuez_salen_deslindadas_segun_el_inventario(
         for line in out.splitlines()
         if line.startswith("  tramo ") and "«" in line
     }
-    assert ": deslinde_sin_tramo_asignado: " in lines[PARTIAL_VIA]
+    assert ": deslindada: " in lines[PARTIAL_VIA]
     assert ": deslindada: " in lines["Vereda de Mora"]
     assert ANEJOS <= set(lines)
 
@@ -152,6 +154,7 @@ def test_ca2_contraste_con_la_hoja_del_inventario(cache_dir: Path) -> None:
     assert {(tipo, fecha) for tipo, fecha, _ in actos} == {
         ("clasificacion", "1935-09-30"),
         ("deslinde_aprobado", "1944-10-05"),
+        ("deslinde_aprobado", "1972-04-20"),  # 2801309: deslinde parcial, sin tramo asignado
     }
     assert {disposicion for _, _, disposicion in actos} == {INVENTORY_ID}
     # Contraste completo (todos los municipios curados) sin desacuerdos.
@@ -188,7 +191,7 @@ def test_ca3_publicar_vias_y_discrepancias_con_aranjuez_curado(
     }
     assert set(routes) == names
     for name, item in routes.items():
-        expected = "deslinde_sin_tramo_asignado" if name == PARTIAL_VIA else "deslindada"
+        expected = "deslindada"
         assert item["estado"] == expected, name
         assert item["actos"], name
         assert all(a["url"] == INVENTORY_URL for a in item["actos"]), name

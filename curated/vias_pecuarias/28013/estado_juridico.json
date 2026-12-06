@@ -168,6 +168,12 @@
           "tipo": "deslinde_aprobado",
           "disposicion": "INVENTARIO-VP-CM-2026-05",
           "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "deslinde_aprobado",
+          "disposicion": "INVENTARIO-VP-CM-2026-05",
+          "fecha": "1972-04-20",
           "alcance": "sin_tramo_asignado"
         }
       ]

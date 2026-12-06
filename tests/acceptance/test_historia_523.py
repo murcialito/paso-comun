@@ -97,7 +97,7 @@ CURATED_ROUTES.update(
         "vp-2801308": ("Vereda de Colmenar", "deslindada"),
         "vp-2801309": (
             "Vereda del Vadillo de los Pastores o del Puente de Valdelascasas",
-            "deslinde_sin_tramo_asignado",
+            "deslindada",
         ),
         "vp-2801310": ("Vereda de Fuente de la Reina al Puente de Francisquete", "deslindada"),
         "vp-2801311": ("Colada de Cañete", "deslindada"),
@@ -108,14 +108,14 @@ CURATED_ROUTES.update(
 UNMATCHED_CURATED = {("28052", "canada galiana"), ("28052", "vereda de molincaldo")}
 CURATED_MUNICIPALITIES = ("28013", "28043", "28052", "28170", "28180")
 COUNTS = {
-    "deslindada": 14,
-    "deslinde_sin_tramo_asignado": 3,
+    "deslindada": 15,
+    "deslinde_sin_tramo_asignado": 2,
     CLASSIFIED: 11,
     "antecedente_sin_deslinde_aprobado": 1,
     "sin_datos": 38,
 }
 SUMMARY = (
-    "estado jurídico: deslindada=14 deslinde_sin_tramo_asignado=3 deslinde_en_tramitacion=0 "
+    "estado jurídico: deslindada=15 deslinde_sin_tramo_asignado=2 deslinde_en_tramitacion=0 "
     "clasificada_sin_deslinde_localizado=11 antecedente_sin_deslinde_aprobado=1 sin_datos=38 "
     "(municipios con fichero: 28013, 28043, 28052, 28170, 28180)\n"
 )
