@@ -964,8 +964,9 @@ class HistoricSheetImageError(Exception):
 
 
 class PlanningLayerUnavailableError(Exception):
-    """No hay capa derivada de planeamiento (#398) para ese municipio -- historia #415.
-    Significa solo "no hay fichero": los trozos salen `sin_datos` y no es fallo."""
+    """No hay capa derivada de planeamiento (#398) para ese municipio -- historias #415 y
+    #401. Significa solo "no hay fichero": en #415 los trozos salen `sin_datos` y no es
+    fallo; al publicar (#401) es un fallo «sin capa»."""
 
     def __init__(self, municipality_code: str, reason: str) -> None:
         super().__init__(

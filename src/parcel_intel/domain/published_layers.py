@@ -20,6 +20,8 @@ from parcel_intel.domain.named_place import (
     NAMED_PLACE_NOTICE,
     PublishableNamedPlace,
 )
+from parcel_intel.domain.planning_polygon import PLANNING_LICENSE, PLANNING_NOTICE
+from parcel_intel.domain.planning_zone import PlanningZone
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.public_utility_forest import (
     PUBLIC_UTILITY_FOREST_LICENSE,
@@ -39,8 +41,9 @@ from parcel_intel.domain.watercourse_easement import (
 PublishedLayerId = Literal["vias_pecuarias", "camino_actual"]
 """Capas de trazados: nombre del directorio en `site/datos/` y en `data/derived/`."""
 
-AreaLayerId = Literal["montes_utilidad_publica", "servidumbre_cauces"]
-"""Capas de superficies que no son trazados (historias #224 y #251, ADR 0067 y 0072)."""
+AreaLayerId = Literal["montes_utilidad_publica", "servidumbre_cauces", "planeamiento"]
+"""Capas de superficies que no son trazados (historias #224, #251 y #401, ADR 0067, 0072 y
+0118)."""
 
 PointLayerId = Literal["nomenclator_ngbe"]
 """Capas de puntos de contexto (historia #632, hija B de #619)."""
@@ -57,6 +60,7 @@ IndexedLayerId = Literal[
     "servidumbre_cauces",
     "franjas",
     "nomenclator_ngbe",
+    "planeamiento",
 ]
 """Directorios de `site/datos/` que entran en el índice (historias #94, #170, #224, #251 y
 #538, ADR 0044, 0048, 0067, 0072 y 0104)."""
@@ -68,6 +72,7 @@ INDEXED_LAYER_IDS: tuple[IndexedLayerId, ...] = (
     "franjas",
     "montes_utilidad_publica",
     "nomenclator_ngbe",
+    "planeamiento",
     "servidumbre_cauces",
     "vias_pecuarias",
 )
@@ -128,6 +133,11 @@ PUBLISHED_AREA_LAYERS: MappingProxyType[AreaLayerId, AreaLayerSpec] = MappingPro
             notice=EASEMENT_NOTICE,
             method=EASEMENT_METHOD,
             card=WATERCOURSE_EASEMENT_CARD,
+        ),
+        "planeamiento": AreaLayerSpec(
+            layer_id="planeamiento",
+            attribution=PLANNING_LICENSE,
+            notice=PLANNING_NOTICE,
         ),
     }
 )
@@ -213,6 +223,18 @@ class WatercourseEasementLayerPublication:
 
 
 @dataclass(frozen=True)
+class PlanningLayerPublication:
+    """El planeamiento de un municipio, ya por la puerta `PublishableLayer` (historia #401,
+    ADR 0118)."""
+
+    spec: AreaLayerSpec
+    municipality_code: str
+    municipality_name: str
+    content: PublishableLayer[PlanningZone]
+    boundary_provenance: Provenance | None
+
+
+@dataclass(frozen=True)
 class NamedPlaceLayerPublication:
     """Los puntos del NGBE de un municipio, ya por la puerta `PublishableLayer`
     (historia #632)."""
@@ -229,6 +251,7 @@ LayerPublication = (
     TrailLayerPublication
     | AreaLayerPublication
     | WatercourseEasementLayerPublication
+    | PlanningLayerPublication
     | NamedPlaceLayerPublication
 )
 

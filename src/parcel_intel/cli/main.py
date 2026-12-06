@@ -231,10 +231,12 @@ from parcel_intel.adapters.strip_occupation_files import (
 from parcel_intel.adapters.trail_layers import (
     GeoJsonCadastralRoadWriter,
     GeoJsonNamedPlaceLayerReader,
+    GeoJsonPlanningZoneReader,
     GeoJsonPublicUtilityForestLayerReader,
     GeoJsonTrailLayerReader,
     GeoJsonWatercourseEasementLayerReader,
     NamedPlaceLayerFormatError,
+    PlanningLayerFormatError,
     PublicUtilityForestLayerFormatError,
     TrailLayerFormatError,
     WatercourseEasementLayerFormatError,
@@ -3810,6 +3812,7 @@ def build_publish_use_case(
         forests=GeoJsonPublicUtilityForestLayerReader(derived_dir / "montes_utilidad_publica"),
         easements=GeoJsonWatercourseEasementLayerReader(derived_dir / "servidumbre_cauces"),
         named_places=GeoJsonNamedPlaceLayerReader(derived_dir / "nomenclator_ngbe"),
+        planning=GeoJsonPlanningZoneReader(derived_dir / "planeamiento"),
     )
 
 
@@ -3819,9 +3822,11 @@ _REGENERATE_HINT = (
 _FOREST_REGENERATE_HINT = "regenera la capa con montes-utilidad-publica-municipios --sin-red"
 _EASEMENT_REGENERATE_HINT = "regenera la capa con servidumbre-cauces-municipios --sin-red"
 _NAMED_PLACE_REGENERATE_HINT = "regenera la capa con nomenclator-ngbe-municipios --sin-red"
+_PLANNING_REGENERATE_HINT = "regenera la capa con planeamiento-municipios --sin-red"
 _AREA_REGENERATE_HINTS: dict[AreaLayerId, str] = {
     "montes_utilidad_publica": _FOREST_REGENERATE_HINT,
     "servidumbre_cauces": _EASEMENT_REGENERATE_HINT,
+    "planeamiento": _PLANNING_REGENERATE_HINT,
 }
 
 
@@ -4073,6 +4078,13 @@ def _publicar_capas(args: argparse.Namespace) -> int:
         print(
             f"ERROR fichero corrupto {error.path} (capa servidumbre_cauces): "
             f"{error.detail}; {_EASEMENT_REGENERATE_HINT}; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
+    except PlanningLayerFormatError as error:
+        print(
+            f"ERROR fichero corrupto {error.path} (capa planeamiento): "
+            f"{error.detail}; {_PLANNING_REGENERATE_HINT}; no se ha publicado nada",
             file=sys.stderr,
         )
         return 1
