@@ -192,10 +192,17 @@ test("H417 CA8: una petición de claves que tarda más de 3 s da 403", async () 
       }),
   });
   const e = await escenario({ claves, pedir: lenta });
-  const inicio = performance.now();
-  await sin(e, 403, await jwtValido(claves));
-  const ms = performance.now() - inicio;
-  assert.ok(ms >= PLAZO_MS - 100 && ms < PLAZO_MS + 2_000, String(ms));
+  // El temporizador de `AbortSignal.timeout` no mantiene vivo el proceso: si no queda nada más
+  // pendiente (p. ej. con --test-name-pattern), Node acaba antes del plazo y cancela el test.
+  const vivo = setInterval(() => {}, 1_000);
+  try {
+    const inicio = performance.now();
+    await sin(e, 403, await jwtValido(claves));
+    const ms = performance.now() - inicio;
+    assert.ok(ms >= PLAZO_MS - 100 && ms < PLAZO_MS + 2_000, String(ms));
+  } finally {
+    clearInterval(vivo);
+  }
 });
 
 test("H417 CA8: un ACCESS_EQUIPO que no casa con el patrón da 403 sin pedir nada a la red", async () => {
