@@ -2210,3 +2210,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (casos de uso de listado).
 - **Lección**: `FIELD_CHECK_TEXT_VALIDATION` se deja en `None` (como `INDICIO_REVIEW_TEXT_VALIDATION`, lección de #567): los tests simulan el visto bueno con `TextValidation(..., text_hash=compute_field_check_text_hash())` por argumento o con `monkeypatch` del atributo del módulo, y el listado imprime `marca=textos sin aprobar` sin salir con 1.
   - **Aplica a**: implementación.
+
+## [2026-12-06] Historia #628 — Fotogramas históricos encajados en el dossier
+
+- **Lección**: la procedencia de un dato derivado de Catastro se marca `solo_uso_interno` desde el adapter aunque la licencia de la fuente concreta (aquí el WMS de la Fototeca) permita redistribuir: la licencia manda sobre lo que se puede citar, no sobre lo que se publica. Cambiar el valor que vuelca un manifiesto lo versiona (`fotogramas_candidatos@2`) y el lector rechaza el `@1` y todo valor distinto, pidiendo regenerar; un test comprueba que la puerta publicable (`DossierImage`) no lo deja pasar.
+  - **Aplica a**: implementación (adapters de imágenes) | revisor.
+- **Lección**: un lector de evidencia para un documento que se entrega a terceros (dossier) comprueba, antes de incrustar, el `candidato_sha256` del `encaje.json` contra la huella de hoy, el sha256 de la evidencia y que el nombre del fichero sea el de la unidad (sin rutas del JSON); y lanza un error que nombra el vuelo y el comando que lo arregla, nunca el valor.
+  - **Aplica a**: implementación (lectores de derivados internos).
+- **Lección**: `HISTORIC_FRAMES_TEXT_VALIDATION` se deja en `None` (lección de #567): los tests simulan la marca con `approved_mark()` (`tests/fixtures/fotogramas_encaje/dossier_montaje.py`) mediante `monkeypatch` del atributo del módulo, y el comando `dossier` lo lee en cada llamada (`dossier_frames.HISTORIC_FRAMES_TEXT_VALIDATION`), no al importar. Los tests del encaje y del dossier borran `CI`/`GITHUB_ACTIONS` con un fixture autouse.
+  - **Aplica a**: implementación (textos con visto bueno).
+

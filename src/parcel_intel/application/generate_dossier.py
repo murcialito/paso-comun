@@ -30,6 +30,7 @@ from parcel_intel.domain.candidate_review import (
     CandidateReviewState,
     InvalidCandidateReviewError,
     ReviewedCandidate,
+    candidate_fingerprint,
     is_candidate_id,
     is_provisional_review,
     reconcile,
@@ -44,6 +45,11 @@ from parcel_intel.domain.dossier import (
     InvalidDossierError,
 )
 from parcel_intel.domain.dossier_checks import check_dossier
+from parcel_intel.domain.dossier_frames import (
+    FRAMES_TEXTS_NOT_APPROVED,
+    DossierHistoricFrames,
+    historic_frames_texts_approved,
+)
 from parcel_intel.domain.dossier_images import build_dossier_images, build_dossier_map
 from parcel_intel.domain.dossier_inventory import InventorySheet, Stretch
 from parcel_intel.domain.dossier_render import render_dossier
@@ -53,6 +59,7 @@ from parcel_intel.domain.public_candidate_card import (
     MissingCatastroDateError,
     build_candidate_card,
 )
+from parcel_intel.domain.public_card import TextValidation
 from parcel_intel.domain.published_candidate import (
     CANDIDATE_PUBLISHABLE_MUNICIPALITIES,
     public_candidate_ids,
@@ -76,7 +83,9 @@ from parcel_intel.ports.errors import (
     ComparisonManifestFileError,
     CutCandidateFileError,
     DossierSinkError,
+    HistoricFrameEvidenceError,
 )
+from parcel_intel.ports.historic_frames import HistoricFrameEvidenceSource
 from parcel_intel.ports.published_trail_layers import PublishedLayerFileError
 
 _INVALID_ID = "(identificador no válido)"
@@ -130,6 +139,8 @@ class GenerateDossierUseCase:
         inventory: CandidateInventorySource,
         connections: ComputeInventoryConnectionsUseCase,
         official_width: ComputeInventoryOfficialWidthUseCase,
+        frames: HistoricFrameEvidenceSource | None = None,
+        frame_texts_validation: TextValidation | None = None,
     ) -> None:
         self._candidates = candidates
         self._reviews = reviews
@@ -139,6 +150,8 @@ class GenerateDossierUseCase:
         self._inventory = inventory
         self._connections = connections
         self._official_width = official_width
+        self._frames = frames
+        self._frame_texts_validation = frame_texts_validation
 
     def execute(
         self, municipality_code: str, candidate_ids: Sequence[str], generated_on: date
@@ -230,6 +243,11 @@ class GenerateDossierUseCase:
         except PublishedLayerFileError as error:
             return _fail(candidate_id, f"ficha de inventario: capa publicada no válida: {error}")
         try:
+            historic, frame_notes = self._historic_frames(reviewed.candidate)
+        except HistoricFrameEvidenceError as error:
+            return _fail(candidate_id, str(error))
+        notes = (*notes, *frame_notes)
+        try:
             dossier = Dossier(
                 identification=DossierIdentification(
                     municipality_code=state.municipality_code,
@@ -241,6 +259,7 @@ class GenerateDossierUseCase:
                 generated_on=generated_on,
                 images=self._series(reviewed.candidate, manifest),
                 inventory=sheet,
+                historic_frames=historic,
             )
             html = render_dossier(dossier)
         except MissingCatastroDateError as error:
@@ -262,6 +281,21 @@ class GenerateDossierUseCase:
         except DossierSinkError as error:
             return _fail(candidate_id, str(error))
         return DossierOutcome(candidate_id, path=path, notes=notes)
+
+    def _historic_frames(
+        self, candidate: CutCandidate
+    ) -> tuple[DossierHistoricFrames | None, tuple[str, ...]]:
+        """Sección de fotogramas históricos (#628): sin fuente no hay sección ni aviso; sin
+        textos con el visto bueno vigente se omite con un aviso; con ellos se leen los
+        encajes (todo o nada: una incoherencia es un fallo del tramo)."""
+        if self._frames is None:
+            return None, ()
+        if not historic_frames_texts_approved(self._frame_texts_validation):
+            return None, (FRAMES_TEXTS_NOT_APPROVED,)
+        found = self._frames.frames_for(
+            candidate.municipality_code, candidate.candidate_id, candidate_fingerprint(candidate)
+        )
+        return found, ()
 
     def _sheet(
         self, candidate: CutCandidate, code: str | None

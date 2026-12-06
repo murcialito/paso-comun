@@ -1,7 +1,7 @@
 """Manifiesto interno y copias de trabajo de los fotogramas de un municipio (historia #626,
 ADR de #621 §3 y §5).
 
-`<directorio>/<ine>/manifiesto.json` (`fotogramas_candidatos@1`, claves ordenadas, UTF-8, sin
+`<directorio>/<ine>/manifiesto.json` (`fotogramas_candidatos@2`, claves ordenadas, UTF-8, sin
 fecha de generación: la de cada recorte es la de su descarga) y
 `<directorio>/<ine>/trabajo/<candidate_id>-<vuelo>.png`. Uso interno: el constructor se niega
 a escribir bajo `site/` o `curated/`. Antes de escribir nada se comprueban los topes (recorte

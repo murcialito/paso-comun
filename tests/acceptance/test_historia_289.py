@@ -758,7 +758,15 @@ def test_ca11_tests_de_190_y_288_sin_ciclos() -> None:
     módulo de `domain/` importa a otro que lo importe a él (sin ciclo `dossier` ↔
     `dossier_inventory`)."""
     names = {f.name for f in dataclasses.fields(Dossier)}
-    assert names == {"identification", "card", "generated_on", "images", "normative", "inventory"}
+    assert names == {
+        "identification",
+        "card",
+        "generated_on",
+        "images",
+        "normative",
+        "inventory",
+        "historic_frames",  # #628: sección opcional de fotogramas históricos
+    }
     assert dossier_module.InvalidDossierError is validation_module.InvalidDossierError
     assert dossier_module.MAX_SHORT_TEXT is validation_module.MAX_SHORT_TEXT
 

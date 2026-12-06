@@ -45,7 +45,7 @@ def _record(content: bytes = CONTENT) -> FrameCropRecord:
             "https://wms-fototeca.idee.es/fototeca?SERVICE=WMS",
             date(2026, 12, 6),
             "CC BY 4.0 scne.es",
-            Redistribution.PUBLIC,
+            Redistribution.INTERNAL_ONLY,
         ),
     )
 
@@ -81,7 +81,7 @@ def test_escribe_manifiesto_y_copia_de_trabajo(tmp_path: Path) -> None:
     path = HistoricFrameFilesSink(tmp_path).write(_manifest(), CROPS)
     assert path == tmp_path / "28043" / "manifiesto.json"
     document = json.loads(path.read_text(encoding="utf-8"))
-    assert document["formato"] == "fotogramas_candidatos@1"
+    assert document["formato"] == "fotogramas_candidatos@2"
     assert document["atribucion"] == "Sistema Cartográfico Nacional (SCNE)"
     assert [c["id"] for c in document["candidatos"]] == ["aaaaaaaaaaaaaaaa", "bbbbbbbbbbbbbbbb"]
     first = document["candidatos"][0]["vuelos"][0]
@@ -89,6 +89,7 @@ def test_escribe_manifiesto_y_copia_de_trabajo(tmp_path: Path) -> None:
     assert first["fotograma"]["codigo"] == "A-0004_0606_00D_0004"
     assert first["archivo"] == "trabajo/aaaaaaaaaaaaaaaa-interministerial.png"
     assert first["procedencia"]["licencia"] == "CC BY 4.0 scne.es"
+    assert first["procedencia"]["redistribucion"] == "solo_uso_interno"
     assert document["candidatos"][0]["vuelos"][1]["motivo"] == "sin_huella_que_contenga_el_tramo"
     assert document["candidatos"][1]["ventana"] is None
     copy = tmp_path / "28043" / "trabajo" / "aaaaaaaaaaaaaaaa-interministerial.png"

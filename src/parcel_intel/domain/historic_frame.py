@@ -74,7 +74,7 @@ _DOWNLOAD_URL_RE = re.compile(
     r"https?://" + re.escape(FRAME_DOWNLOAD_HOST) + r"(/[A-Za-z0-9_./-]+)"
 )
 
-FRAME_METHOD = "fotogramas_candidatos@1"
+FRAME_METHOD = "fotogramas_candidatos@2"
 FRAME_SRID = 25830
 
 # Ventana (valores iniciales, no validados)

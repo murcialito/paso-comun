@@ -287,7 +287,15 @@ def test_ca4_cabecera_y_orden_de_secciones() -> None:
     # La entidad no tiene campos para persona, contacto ni firma.
     names = {f.name for f in dataclasses.fields(Dossier)}
     # #289 (CA11) añade `inventory`, la ficha de inventario opcional (ADR 0070).
-    assert names == {"identification", "card", "generated_on", "images", "normative", "inventory"}
+    assert names == {
+        "identification",
+        "card",
+        "generated_on",
+        "images",
+        "normative",
+        "inventory",
+        "historic_frames",  # #628: sección opcional de fotogramas históricos
+    }
 
 
 def test_ca5_identificacion_minima_sin_referencias() -> None:

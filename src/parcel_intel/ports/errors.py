@@ -1184,6 +1184,12 @@ class HistoricFrameManifestError(Exception):
     casa con su sha256 -- historia #627. El mensaje nombra el campo, nunca el valor."""
 
 
+class HistoricFrameEvidenceError(Exception):
+    """La evidencia de un fotograma encajado no es coherente con el candidato o con sus
+    ficheros (caducada, sin evidencia, sha256 distinto, formato no válido) -- historia #628.
+    El mensaje nombra el vuelo y pide `fotogramas-candidatos encaje`; nunca el valor."""
+
+
 class FieldCheckFileError(Exception):
     """Un fichero de comprobaciones de campo no cumple el formato -- historia #655, ADR 0123:
     `curated/campo/<ine>/<alias>.json`. Se rechaza el municipio entero. El detalle nombra
