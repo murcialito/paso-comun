@@ -272,7 +272,7 @@ class ElementoFalso {
 
 function documentoFalso() {
   const elementos = {};
-  const capas = ["vias_pecuarias", "camino_actual", "montes_utilidad_publica", "servidumbre_cauces", "nomenclator_ngbe", "discrepancias", "candidatos"];
+  const capas = ["vias_pecuarias", "camino_actual", "montes_utilidad_publica", "servidumbre_cauces", "planeamiento", "nomenclator_ngbe", "discrepancias", "candidatos"];
   for (const id of [
     "mensaje", "aviso-base", "resumen-candidatos", "kit-campo", "kit-cuerpo",
     // Historia #185: buscador, ámbito, ficha en panel, hoja móvil y aviso flotante.
@@ -1332,12 +1332,12 @@ test("H165 CA1: estilo() es idéntico al del sistema de diseño en todas las com
   // #171 añade la clave `candidato`, que no existe en el sistema de diseño original: se compara
   // todo lo que el original define y se comprueba que `candidato` es lo único añadido.
   // #226 añade también `montesUtilidadPublica`.
-  const PROPIAS = ["candidato", "montesUtilidadPublica", "servidumbreCauces", "nomenclatorNgbe"];
+  const PROPIAS = ["candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"];
   const sinPropia = (o) => Object.fromEntries(Object.entries(plano(o)).filter(([k]) => !PROPIAS.includes(k)));
   const sinCandidato = (porTema) => Object.fromEntries(Object.entries(plano(porTema)).map(([t, v]) => [t, typeof v === "object" ? sinPropia(v) : v]));
   assert.deepEqual(sinCandidato(BASE), plano(original.BASE));
   assert.deepEqual(sinCandidato(ESTILOS), plano(original.ESTILOS));
-  assert.deepEqual([...CLAVES].filter((c) => !(c in original.BASE.claro)), ["candidato", "montesUtilidadPublica", "servidumbreCauces", "nomenclatorNgbe"]);
+  assert.deepEqual([...CLAVES].filter((c) => !(c in original.BASE.claro)), ["candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"]);
   for (const clave of ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta"]) {
     for (const e of ESTADOS) {
       for (const t of TEMAS) {
@@ -1496,13 +1496,13 @@ test("H165 CA4: opcionesDeEstilo traduce config.js; confianza desconocida da ind
 });
 
 test("H165 CA6: el módulo exporta lo acordado, congelado, y estilo() devuelve copias", () => {
-  assert.deepEqual([...CLAVES], ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta", "candidato", "montesUtilidadPublica", "servidumbreCauces", "nomenclatorNgbe"]);
+  assert.deepEqual([...CLAVES], ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"]);
   for (const nombre of ["BASE", "ESTILOS", "CLAVES", "RELLENO", "estilo", "estiloTrazado", "temaDe"]) {
     assert.ok(nombre in estilosMod, nombre);
   }
   const congelado = (o) => Object.isFrozen(o) && Object.values(o).every((v) => v === null || typeof v !== "object" || congelado(v));
   assert.ok(congelado(BASE), "BASE congelado en profundidad");
-  assert.deepEqual({ ...RELLENO }, { viasPecuarias: 0.15, montesUtilidadPublica: 0.12, servidumbreCauces: 0.1, nomenclatorNgbe: 0.6, indicioBaja: 0.1, indicioMedia: 0.1, indicioAlta: 0.1 });
+  assert.deepEqual({ ...RELLENO }, { viasPecuarias: 0.15, montesUtilidadPublica: 0.12, servidumbreCauces: 0.1, planeamiento: 0.05, nomenclatorNgbe: 0.6, indicioBaja: 0.1, indicioMedia: 0.1, indicioAlta: 0.1 });
   for (const clave of CLAVES) assert.ok(ESTILOS.claro[clave].normal.linea && ESTILOS.oscuro[clave].seleccionado.halo, clave);
   const primero = estilo("indicioAlta", "hover", "oscuro");
   primero.linea.weight = 999;
@@ -1564,7 +1564,7 @@ test("H165 CA8: cada capa tiene su pane con zIndex 400 + orden, sea cual sea el 
   assert.equal(z("discrepancias"), 440);
   assert.ok(z("vias_pecuarias") < z("camino_actual") && z("camino_actual") < z("discrepancias"));
   for (const capa of reg.geojsons) assert.ok(capa.opciones.pane.startsWith("pc-capa-"));
-  assert.deepEqual(CONFIG.capas.map((c) => [c.id, c.orden]), [["vias_pecuarias", 10], ["camino_actual", 30], ["montes_utilidad_publica", 20], ["servidumbre_cauces", 5], ["nomenclator_ngbe", 35], ["discrepancias", 40], ["candidatos", 50]]);
+  assert.deepEqual(CONFIG.capas.map((c) => [c.id, c.orden]), [["vias_pecuarias", 10], ["camino_actual", 30], ["montes_utilidad_publica", 20], ["servidumbre_cauces", 5], ["planeamiento", 6], ["nomenclator_ngbe", 35], ["discrepancias", 40], ["candidatos", 50]]);
   // Volver a dibujar una capa reutiliza su pane.
   const antes = reg.panes["pc-capa-camino_actual"];
   dibujar(mapa, reg, "camino_actual", coleccionDe(), { clave: "caminoActual", orden: 30 });
@@ -2988,7 +2988,7 @@ test("H226 CA4: un índice sin la capa funciona igual y no ofrece el interruptor
   assert.ok(!llamadas.some((r) => r.includes("montes_utilidad_publica") && !r.endsWith("indice.json")));
   assert.equal(vista.estados.vias_pecuarias, "ok");
   assert.equal(vista.estados.camino_actual, "ok");
-  assert.deepEqual(CONFIG.capas.filter((c) => c.ocultarSiAusente).map((c) => c.id), ["montes_utilidad_publica", "servidumbre_cauces", "nomenclator_ngbe"]);
+  assert.deepEqual(CONFIG.capas.filter((c) => c.ocultarSiAusente).map((c) => c.id), ["montes_utilidad_publica", "servidumbre_cauces", "planeamiento", "nomenclator_ngbe"]);
 });
 
 test("H226 CA5: etiqueta y nota sin palabras vetadas ni afirmación sobre el régimen de paso", () => {
@@ -3056,7 +3056,7 @@ test("H355 CA1: la capa se ofrece apagada y solo carga el fichero del municipio 
   assert.equal(SERV.nota, "Capa de contexto. Es una aproximación, no un deslinde");
   assert.equal(SERV.tipo, "poligono");
   const { mapa, vista, ctl, llamadas, disponibilidad } = await iniciarServidumbre();
-  assert.deepEqual(disponibilidad, [["montes_utilidad_publica", false], ["servidumbre_cauces", true], ["nomenclator_ngbe", false]]);
+  assert.deepEqual(disponibilidad, [["montes_utilidad_publica", false], ["servidumbre_cauces", true], ["planeamiento", false], ["nomenclator_ngbe", false]]);
   await ctl.elegirMunicipio(ctl.estado.municipios[0].ine);
   assert.deepEqual(llamadas.filter((r) => r.includes("servidumbre_cauces")), [CONFIG.datos + RUTA_SERV]);
   assert.equal(mapa.presentes.get("servidumbre_cauces"), false, "dibujada pero apagada");
@@ -3067,7 +3067,7 @@ test("H355 CA1: la capa se ofrece apagada y solo carga el fichero del municipio 
   assert.equal(vista.estados.servidumbre_cauces, "vacia");
   // Sin la capa en el índice: sin interruptor y el visor funciona igual.
   const sin = await iniciarServidumbre({ enIndice: false });
-  assert.deepEqual(sin.disponibilidad, [["montes_utilidad_publica", false], ["servidumbre_cauces", false], ["nomenclator_ngbe", false]]);
+  assert.deepEqual(sin.disponibilidad, [["montes_utilidad_publica", false], ["servidumbre_cauces", false], ["planeamiento", false], ["nomenclator_ngbe", false]]);
   await sin.ctl.elegirMunicipio(sin.ctl.estado.municipios[0].ine);
   assert.ok(!sin.llamadas.some((r) => r.includes("servidumbre_cauces") && !r.endsWith("indice.json")));
   assert.equal(sin.vista.estados.vias_pecuarias, "ok");
@@ -8276,4 +8276,127 @@ test("H633 CA3: apagada al abrir y sin interruptor si ningún municipio la publi
   assert.equal(con.mapa.r.anadidas.find((a) => a.id === "nomenclator_ngbe").opciones.clave, "nomenclatorNgbe");
   const sin = await montar(false);
   assert.deepEqual(sin.disponibilidad.filter(([id]) => id === "nomenclator_ngbe"), [["nomenclator_ngbe", false]]);
+});
+
+// --- Historia #402: capa de contexto «Planeamiento» ------------------------------------------
+// Nombres «H402 CA<n>:». Fixture sintética en tests/fixtures/visor/planeamiento.
+
+const PLAN = CONFIG.capas.find((c) => c.id === "planeamiento");
+const RUTA_PLAN = "planeamiento/99001.geojson";
+const PLAN_JSON = JSON.parse(await readFile(join(FIXTURES, "..", "planeamiento", "99001.geojson"), "utf8"));
+
+async function iniciarPlaneamiento({ enIndice = true } = {}) {
+  const llamadas = [];
+  const cargar = async (ruta) => {
+    llamadas.push(ruta);
+    if (ruta.endsWith("indice.json")) {
+      return {
+        municipios: INDICE.municipios.map((m, i) =>
+          i === 0 && enIndice ? { ...m, capas: { ...m.capas, planeamiento: RUTA_PLAN } } : m,
+        ),
+      };
+    }
+    if (ruta.endsWith(RUTA_PLAN)) return JSON.parse(JSON.stringify(PLAN_JSON));
+    return cargarJsonFixture(ruta);
+  };
+  const disponibilidad = [];
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  vista.ponerCapaDisponible = (id, ok) => disponibilidad.push([id, ok]);
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  await ctl.iniciar();
+  return { mapa, vista, ctl, llamadas, disponibilidad };
+}
+
+test("H402 CA1: apagada al abrir, dibujada con la clave propia y con interruptor si está en el índice", async () => {
+  assert.equal(PLAN.visibleInicial, false);
+  assert.equal(PLAN.titulo, "Planeamiento");
+  assert.equal(PLAN.tipo, "poligono");
+  const { mapa, ctl, disponibilidad } = await iniciarPlaneamiento();
+  assert.deepEqual(disponibilidad.filter(([id]) => id === "planeamiento"), [["planeamiento", true]]);
+  await ctl.elegirMunicipio(ctl.estado.municipios[0].ine);
+  assert.equal(mapa.presentes.get("planeamiento"), false, "dibujada pero apagada");
+  assert.equal(mapa.r.anadidas.find((a) => a.id === "planeamiento").opciones.clave, "planeamiento");
+  ctl.cambiarCapa("planeamiento", true);
+  assert.equal(mapa.presentes.get("planeamiento"), true);
+});
+
+test("H402 CA1: estilo neutro, continuo, de grosor propio, debajo de los trazados, en claro y oscuro", () => {
+  const { CLAVES: claves, RELLENO: relleno, estiloTrazado: et, ESTILOS: est } = estilosMod;
+  assert.ok(claves.includes("planeamiento"));
+  for (const tema of ["claro", "oscuro"]) {
+    const { linea } = et("planeamiento", "normal", tema, true);
+    assert.equal(linea.fill, true);
+    assert.equal(linea.fillOpacity, relleno.planeamiento);
+    assert.equal(linea.dashArray, null, "continuo");
+    for (const otra of ["montesUtilidadPublica", "servidumbreCauces", "viasPecuarias", "caminoActual", "indicioBaja", "indicioMedia", "indicioAlta", "candidato"]) {
+      const o = est[tema][otra].normal.linea;
+      assert.notEqual(linea.color, o.color, `${tema}: color distinto de ${otra}`);
+      assert.ok(o.weight !== linea.weight || o.dashArray !== linea.dashArray, `${tema}: ${otra}`);
+    }
+  }
+  const trazados = CONFIG.capas.filter((c) => ["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"].includes(c.id));
+  assert.ok(trazados.length >= 3 && trazados.every((c) => PLAN.orden < c.orden));
+});
+
+test("H402 CA2: la ficha muestra el texto oficial entre comillas, el instrumento, las fechas, la fuente y la atribución, y nada más", async () => {
+  const { mapa, vista, ctl } = await iniciarPlaneamiento();
+  await ctl.elegirMunicipio(ctl.estado.municipios[0].ine);
+  const dibujada = mapa.r.anadidas.find((a) => a.id === "planeamiento");
+  const p0 = PLAN_JSON.features[0].properties;
+  const trampa = { ...p0, titular: "Persona Inventada", refcat: "99999A00100001" };
+  dibujada.opciones.alPulsar(trampa, null);
+  const modelo = vista.ficha;
+  assert.deepEqual(Object.keys(modelo.ficha).sort(), ["campos", "fuente", "titulo"]);
+  assert.deepEqual(modelo.ficha.campos.map((c) => c.rotulo), ["Texto oficial", "Instrumento", "Fecha del instrumento", "Fecha de consulta"]);
+  assert.equal(modelo.atribucion, PLAN.atribucion);
+  const doc = documentoFalso();
+  crearVista(doc, CONFIG.textos).abrirFicha(modelo);
+  const t = panelDe(doc).textContent;
+  for (const s of [`«${p0.texto_oficial}»`, p0.instrumento, "30-01-1985", "06-12-2026", PLAN.fuente, PLAN.atribucion]) {
+    assert.ok(t.includes(s), s);
+  }
+  for (const no of ["Persona Inventada", "99999A00100001", "parcelacion_catalogada", "categoria"]) assert.ok(!t.includes(no), no);
+  // Valores ausentes o de otro tipo no se pintan.
+  const f = fichaDe(PLAN, { texto_oficial: "Suelo No Urbanizable Común", instrumento: 5, fecha_instrumento: "" });
+  assert.deepEqual(f.campos.map((c) => c.rotulo), ["Texto oficial"]);
+  assert.equal(fichaDe(PLAN, null).campos, undefined);
+  assert.equal(fichaDe(MONTES, { texto_oficial: "X" }).campos, undefined);
+});
+
+test("H402 CA3: ningún texto propio de la capa contiene «ilegal», «paso», «derecho», «corte» ni palabras vetadas", () => {
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
+  assert.ok(vetadas.length > 0);
+  assert.equal(PLAN.titulo, "Planeamiento");
+  const textos = [PLAN.titulo, PLAN.nota, PLAN.nombre, PLAN.kitNombre, PLAN.fuente, PLAN.atribucion, ...PLAN.camposFicha.map((c) => c.rotulo)];
+  for (const t of textos) {
+    assert.ok(!REFCAT.test(t), t);
+    for (const palabra of ["ilegal", "paso", "derecho", "corte", "propietari", ...vetadas]) {
+      assert.ok(!t.toLowerCase().includes(palabra), `${palabra}: ${t}`);
+    }
+  }
+});
+
+test("H402 CA4: sin la capa en el índice no hay interruptor y el visor funciona igual", async () => {
+  const sin = await iniciarPlaneamiento({ enIndice: false });
+  assert.deepEqual(sin.disponibilidad.filter(([id]) => id === "planeamiento"), [["planeamiento", false]]);
+  await sin.ctl.elegirMunicipio(sin.ctl.estado.municipios[0].ine);
+  assert.ok(!sin.llamadas.some((r) => r.includes("planeamiento") && !r.endsWith("indice.json")));
+  assert.equal(sin.vista.estados.vias_pecuarias, "ok");
+});
+
+test("H402 CA5: la atribución sale en el pie solo con la capa activa y cargada", async () => {
+  const { mapa, ctl } = await iniciarPlaneamiento();
+  await ctl.elegirMunicipio(ctl.estado.municipios[0].ine);
+  const base = [...BASE_MUNICIPIO, VIAS.atribucion, CAMINO.atribucion];
+  ctl.cambiarCapa("planeamiento", true);
+  assert.ok(ultima(mapa.r.atribuciones).includes(PLAN.atribucion));
+  ctl.cambiarCapa("planeamiento", false);
+  assert.deepEqual(ultima(mapa.r.atribuciones), base);
+});
+
+test("H402 CA7: el kit de campo no nombra la capa de planeamiento", async () => {
+  const { vista } = await iniciadoKit(conKit(kitIndice([kitEntrada(KIT_A)])));
+  const nombres = [...vista.kit.capas, ...vista.kit.capasNoPublicadas];
+  assert.ok(!nombres.includes(PLAN.kitNombre));
 });

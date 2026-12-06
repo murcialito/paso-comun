@@ -182,6 +182,7 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
         "camino_actual",
         "montes_utilidad_publica",
         "servidumbre_cauces",
+        "planeamiento",
         "nomenclator_ngbe",
         "discrepancias",
         "candidatos",
@@ -193,10 +194,11 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
         "candidatos": "candidato",
         "montes_utilidad_publica": "monte",
         "servidumbre_cauces": "servidumbre",
+        "planeamiento": "planeamiento",
         "nomenclator_ngbe": "ngbe",
     }
     capas = _buscar(raiz, "li", "pc-capa")
-    assert len(capas) == 7
+    assert len(capas) == 8
     visto = []
     for li in capas:
         filas = [h for h in li.hijos if h.tag == "label"]
@@ -216,7 +218,7 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
         # #185: el nombre es el comienzo del `titulo` de config.js (sin el paréntesis), y la
         # salvedad pasa a la descripción; dentro va el recuento, vacío en el HTML estático.
         assert len(nombres) == 1 and titulos[ident].startswith(nombres[0].contenido().strip())
-        assert len(nombres[0].contenido().strip()) >= 13
+        assert len(nombres[0].contenido().strip()) >= 12  # 12: «Planeamiento» (#402)
         descs = _buscar(fila, "span", "pc-capa__desc")
         assert len(descs) == 1 and descs[0].contenido() != ""
         entradas = [h for h in fila.descendientes() if h.tag == "input"]
@@ -244,6 +246,7 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
         "camino_actual",
         "montes_utilidad_publica",
         "servidumbre_cauces",
+        "planeamiento",
         "nomenclator_ngbe",
         "discrepancias",
         "candidatos",
@@ -254,7 +257,8 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
     # dos fondos; los botones son <button type="button"> con texto o aria-label.
     nativos = ("select", "input", "textarea")
     controles = [n for n in raiz.descendientes() if n.tag in nativos]
-    assert len(controles) == 10  # #226: montes de utilidad pública; #355: servidumbre; #633: NGBE
+    # #226: montes de utilidad pública; #355: servidumbre; #633: NGBE; #402: planeamiento
+    assert len(controles) == 11
     etiquetas = {n.attrs.get("for") for n in _buscar(raiz, "label")}
     for c in controles:
         assert c.attrs.get("id") in etiquetas

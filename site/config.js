@@ -186,6 +186,31 @@ export const CONFIG = Object.freeze({
       estilo: Object.freeze({ clave: "servidumbreCauces" }),
       orden: 5,
     }),
+    // Historia #402: planeamiento (#401, ADR 0119). Capa de contexto, apagada y debajo de los trazados.
+    // La ficha muestra el texto oficial literal del dato entre comillas con su fuente; ningún texto
+    // propio de la capa califica nada. Sin cálculo en el visor.
+    Object.freeze({
+      id: "planeamiento",
+      titulo: "Planeamiento",
+      nota: "Capa de contexto. La fecha es la del instrumento, no prueba su vigencia actual",
+      nombre: "Planeamiento",
+      kitNombre: "Planeamiento",
+      fuente: "Clasificación del suelo, IDEM, Comunidad de Madrid",
+      atribucion: "CC BY 4.0 Comunidad de Madrid",
+      propiedadNombre: null,
+      // Campos de la ficha, en este orden y solo estos (historia #402): propiedad del dato -> rótulo.
+      camposFicha: Object.freeze([
+        Object.freeze({ propiedad: "texto_oficial", rotulo: "Texto oficial", comillas: true }),
+        Object.freeze({ propiedad: "instrumento", rotulo: "Instrumento" }),
+        Object.freeze({ propiedad: "fecha_instrumento", rotulo: "Fecha del instrumento", fecha: true }),
+        Object.freeze({ propiedad: "fecha_consulta", rotulo: "Fecha de consulta", fecha: true }),
+      ]),
+      ocultarSiAusente: true,
+      tipo: "poligono",
+      visibleInicial: false,
+      estilo: Object.freeze({ clave: "planeamiento" }),
+      orden: 6,
+    }),
     // Historia #633: puntos del NGBE (#632). Capa de contexto, apagada y de puntos. `textoFicha` y la
     // atribución son literales del dominio (`NAMED_PLACE_CARD`, `NAMED_PLACE_ATTRIBUTION`); un test
     // los compara. No entra en el kit de campo ni en el GPX. Nunca se muestra el nombre del lugar.
