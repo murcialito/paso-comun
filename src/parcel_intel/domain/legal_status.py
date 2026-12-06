@@ -14,6 +14,12 @@ un dictamen: «no localizado» describe lo que se buscó, no lo que hay.
 - La asociación con la IDEM reutiliza la de ADR 0073: nombre normalizado y tramo exactos,
   nunca por parecido ni con un LLM; `CD_VP` no decide.
 - `describe_legal_status` es la única fuente de texto de un estado. Textos internos hasta #399.
+
+Desde #618 (ADR 0113) un acto puede citar también la hoja del inventario de vías pecuarias
+de la Comunidad de Madrid (`InventoryDisposition`, origen `inventario_comunidad`): no es una
+disposición oficial, no tiene boletín ni fecha de publicación, y solo la citan
+`clasificacion`, `deslinde_aprobado` y `amojonamiento`, con fecha de día. Pesa como un acto
+de boletín del mismo tipo.
 """
 
 import re
@@ -60,12 +66,14 @@ TrailLegalState = Literal[
 ]
 """En este orden = prioridad (CA4)."""
 Bulletin = Literal["BOE", "BOCM", "BOPM"]
+DispositionOrigin = Literal["boletin", "inventario_comunidad"]
 DatePrecision = Literal["dia", "mes"]
 ScopeKind = Literal["via_completa", "tramos", "sin_tramo_asignado"]
 
 LEGAL_ACT_KINDS: tuple[LegalActKind, ...] = get_args(LegalActKind)
 TRAIL_LEGAL_STATES: tuple[TrailLegalState, ...] = get_args(TrailLegalState)
 BULLETINS: tuple[Bulletin, ...] = get_args(Bulletin)
+DISPOSITION_ORIGINS: tuple[DispositionOrigin, ...] = get_args(DispositionOrigin)
 DATE_PRECISIONS: tuple[DatePrecision, ...] = get_args(DatePrecision)
 SCOPE_KINDS: tuple[ScopeKind, ...] = get_args(ScopeKind)
 SURVEY_KINDS: frozenset[LegalActKind] = frozenset(
@@ -74,6 +82,11 @@ SURVEY_KINDS: frozenset[LegalActKind] = frozenset(
 _IN_PROGRESS_KINDS: frozenset[LegalActKind] = frozenset(
     {"deslinde_inicio", "deslinde_informacion_publica"}
 )
+INVENTORY_ACT_KINDS: frozenset[LegalActKind] = frozenset(
+    {"clasificacion", "deslinde_aprobado", "amojonamiento"}
+)
+"""Lo que recoge la hoja del inventario (ADR 0113 §2): ni inicio, ni información pública,
+ni antecedentes."""
 
 LEGAL_STATUS_FILE_NAME = "estado_juridico.json"
 
@@ -98,6 +111,22 @@ BULLETIN_LICENSE: dict[Bulletin, str] = {
     "BOCM": BOCM_LICENSE,
     "BOPM": BOPM_LICENSE,
 }
+INVENTORY_IDENTIFIER_RE = re.compile(r"INVENTARIO-VP-CM-(\d{4})-(0[1-9]|1[0-2])")
+"""Identificador de una edición de la hoja del inventario: año y mes de «Datos a …»."""
+INVENTORY_URL_PREFIX = (
+    "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/"
+)
+INVENTORY_SOURCE = "Comunidad de Madrid, Portal de Transparencia, inventario de vías pecuarias"
+INVENTORY_LICENSE = (
+    "La Comunidad de Madrid permite la reutilización de todos los contenidos y datos "
+    "difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición "
+    "de que no se altere el contenido de la información, no se modifique o desnaturalice el "
+    "sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso "
+    "de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la "
+    "actividad en la que se reutiliza la información."
+)
+"""Literal del aviso legal del Portal de Transparencia (= `licencia_literal` de la fixture
+de #604; un test lo compara)."""
 BOCM_FIRST_DAY = date(1983, 1, 1)
 BOPM_LAST_DAY = date(1983, 12, 31)
 MAX_SECTION_DESCRIPTION = 200
@@ -149,6 +178,8 @@ _MONTHS = (
     "noviembre",
     "diciembre",
 )
+MONTH_NAMES: tuple[str, ...] = _MONTHS
+"""Nombres de los meses en minúscula, de enero a diciembre."""
 _MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
 _PUNCTUATION = frozenset(" .,;:()«»\"'ºª/-")
 
@@ -185,6 +216,29 @@ def bulletin_of(identifier: str) -> Bulletin | None:
         return "BOCM"
     if BOPM_IDENTIFIER_RE.fullmatch(identifier):
         return "BOPM"
+    return None
+
+
+def inventory_edition(identifier: str) -> tuple[int, int] | None:
+    """(año, mes) de la edición de un `INVENTARIO-VP-CM-AAAA-MM`, o None."""
+    match = INVENTORY_IDENTIFIER_RE.fullmatch(identifier)
+    if match is None:
+        return None
+    return int(match.group(1)), int(match.group(2))
+
+
+def format_edition(year: int, month: int) -> str:
+    """«mayo de 2026»."""
+    return f"{_MONTHS[month - 1]} de {year}"
+
+
+def disposition_origin(identifier: str) -> DispositionOrigin | None:
+    """`boletin` si `identifier` tiene el formato de un boletín, `inventario_comunidad` si
+    es el de una edición del inventario; None si ninguno."""
+    if bulletin_of(identifier) is not None:
+        return "boletin"
+    if inventory_edition(identifier) is not None:
+        return "inventario_comunidad"
     return None
 
 
@@ -309,6 +363,56 @@ class BulletinDisposition:
 
 
 @dataclass(frozen=True)
+class InventoryDisposition:
+    """Edición de la hoja del inventario de vías pecuarias de la Comunidad de Madrid citada
+    por actos (ADR 0113). No es una disposición oficial: no tiene boletín, fecha de
+    publicación ni página. `extracted_on` es la fecha de extracción que exige el aviso
+    legal; `provenance` es la de la hoja (fuente, URL, fecha de extracción, licencia literal
+    y uso interno: el fichero curado es interno y solo salen datos de cita)."""
+
+    identifier: str
+    url: str
+    extracted_on: date
+    provenance: Provenance
+
+    def __post_init__(self) -> None:
+        edition = inventory_edition(self.identifier) if isinstance(self.identifier, str) else None
+        if edition is None:
+            raise InvalidLegalStatusError("identifier no cumple ^INVENTARIO-VP-CM-AAAA-MM$")
+        if (
+            not isinstance(self.url, str)
+            or not self.url.startswith(INVENTORY_URL_PREFIX)
+            or not self.url.endswith(".xlsx")
+            or len(self.url) <= len(INVENTORY_URL_PREFIX) + len(".xlsx")
+            or any(c.isspace() for c in self.url)
+        ):
+            raise InvalidLegalStatusError(
+                "url no es una descarga del Portal de Transparencia de la Comunidad de Madrid"
+            )
+        if not isinstance(self.extracted_on, date):
+            raise InvalidLegalStatusError("extracted_on debe ser una fecha")
+        if self.extracted_on < date(edition[0], edition[1], 1):
+            raise InvalidLegalStatusError(
+                "la fecha de extracción es anterior a la edición del inventario"
+            )
+        provenance = self.provenance
+        if (
+            provenance.source != INVENTORY_SOURCE
+            or provenance.url != self.url
+            or provenance.retrieved_at != self.extracted_on
+            or provenance.license != INVENTORY_LICENSE
+            or provenance.redistribution is not Redistribution.INTERNAL_ONLY
+        ):
+            raise InvalidLegalStatusError(
+                "provenance debe ser la del inventario: fuente, URL, fecha de extracción, "
+                "licencia y uso interno"
+            )
+
+
+Disposition = BulletinDisposition | InventoryDisposition
+
+
+@dataclass(frozen=True)
 class ActScope:
     """A qué tramos de la IDEM alcanza un acto: la vía entera, unos tramos (≥ 1, únicos y
     ascendentes) o una parte que el dato no asigna a ningún tramo."""
@@ -349,9 +453,11 @@ class ActScope:
 class CuratedLegalAct:
     """Acto tal como está en el fichero, sin resolver la clasificación.
 
-    `clasificacion`: `disposition_id` es un `BOE-A-…` de `anchuras.json` y no lleva fecha.
+    `clasificacion`: `disposition_id` es un `BOE-A-…` de `anchuras.json` y no lleva fecha,
+    o (ADR 0113) un `INVENTARIO-VP-CM-AAAA-MM` declarado, con fecha de día.
     El resto: `disposition_id` es el de una disposición declarada y la fecha es obligatoria;
-    con precisión de mes, la fecha es el día 1."""
+    con precisión de mes, la fecha es el día 1. Un acto de inventario solo es
+    `clasificacion`, `deslinde_aprobado` o `amojonamiento`, con precisión de día."""
 
     kind: LegalActKind
     disposition_id: str
@@ -367,7 +473,21 @@ class CuratedLegalAct:
             raise InvalidLegalStatusError("precisión de fecha no reconocida")
         if not isinstance(self.disposition_id, str):
             raise InvalidLegalStatusError("disposicion debe ser un identificador")
-        if self.kind == "clasificacion":
+        if self.origin == "inventario_comunidad":
+            if self.kind not in INVENTORY_ACT_KINDS:
+                raise InvalidLegalStatusError(
+                    "un acto de inventario solo puede ser clasificacion, deslinde_aprobado o "
+                    "amojonamiento"
+                )
+            if not isinstance(self.act_date, date):
+                raise InvalidLegalStatusError("falta la fecha del acto")
+            if self.date_precision != "dia":
+                raise InvalidLegalStatusError("la fecha con precisión de mes solo vale en el BOPM")
+            if self.kind == "clasificacion" and self.scope.kind == "sin_tramo_asignado":
+                raise InvalidLegalStatusError(
+                    "una clasificación no admite el alcance sin_tramo_asignado"
+                )
+        elif self.kind == "clasificacion":
             if not BOE_IDENTIFIER_RE.fullmatch(self.disposition_id):
                 raise InvalidLegalStatusError("una clasificación cita una orden BOE-A-AAAA-N")
             if self.act_date is not None or self.date_precision != "dia":
@@ -387,6 +507,16 @@ class CuratedLegalAct:
             problem = section_description_problem(self.section_description)
             if problem is not None:
                 raise InvalidLegalStatusError(f"tramo_descrito {problem}")
+
+    @property
+    def origin(self) -> DispositionOrigin | None:
+        """Origen de la disposición que cita, por la forma de su identificador."""
+        return disposition_origin(self.disposition_id)
+
+    @property
+    def cites_width_order(self) -> bool:
+        """Una clasificación que cita una orden del BOE de `anchuras.json`."""
+        return self.kind == "clasificacion" and self.origin == "boletin"
 
 
 def _check_landmarking(acts: Sequence[CuratedLegalAct], section_count: int) -> None:
@@ -452,17 +582,18 @@ class CuratedTrailLegalStatus:
 @dataclass(frozen=True)
 class LegalStatusCatalog:
     """Dato curado de un municipio: sus disposiciones (cada una citada por algún acto que no
-    es clasificación) y sus vías (nombres normalizados únicos: CA6)."""
+    es una clasificación del BOE de `anchuras.json`) y sus vías (nombres normalizados
+    únicos: CA6)."""
 
     municipality_code: str
-    dispositions: tuple[BulletinDisposition, ...]
+    dispositions: tuple[Disposition, ...]
     trails: tuple[CuratedTrailLegalStatus, ...]
 
     def __post_init__(self) -> None:
         _check_municipality(self.municipality_code)
         if not self.trails:
             raise InvalidLegalStatusError("el catálogo necesita al menos una vía")
-        by_id: dict[str, BulletinDisposition] = {}
+        by_id: dict[str, Disposition] = {}
         for position, declared in enumerate(self.dispositions, start=1):
             if declared.identifier in by_id:
                 raise InvalidLegalStatusError(f"disposición {position}: id repetido")
@@ -477,7 +608,7 @@ class LegalStatusCatalog:
                 )
             names.add(normalized)
             for act_position, act in enumerate(trail.acts, start=1):
-                if act.kind == "clasificacion":
+                if act.cites_width_order:
                     continue
                 where = f"vía {trail_position}, acto {act_position}"
                 disposition = by_id.get(act.disposition_id)
@@ -487,6 +618,12 @@ class LegalStatusCatalog:
                     )
                 cited.add(act.disposition_id)
                 assert act.act_date is not None
+                if isinstance(disposition, InventoryDisposition):
+                    if act.act_date > disposition.extracted_on:
+                        raise InvalidLegalStatusError(
+                            f"{where}: la fecha del acto es posterior a la de extracción"
+                        )
+                    continue
                 if act.date_precision == "mes":
                     if disposition.bulletin != "BOPM":
                         raise InvalidLegalStatusError(
@@ -509,22 +646,44 @@ class LegalStatusCatalog:
 
 @dataclass(frozen=True)
 class LegalAct:
-    """Acto resuelto. En una clasificación, fecha y URL son las de su orden de
-    `anchuras.json` y `published_on` es None."""
+    """Acto resuelto. En una clasificación de boletín, fecha y URL son las de su orden de
+    `anchuras.json` y `published_on` es None. Un acto de inventario (ADR 0113) lleva
+    `origin == "inventario_comunidad"`, `bulletin`, `published_on` y `page` None, y la URL
+    de la hoja."""
 
     kind: LegalActKind
     act_date: date
     date_precision: DatePrecision
     scope: ActScope
     identifier: str
-    bulletin: Bulletin
+    bulletin: Bulletin | None
     url: str
     published_on: date | None
     page: int | None
     section_description: str | None
     provenance: Provenance
-    """La de la `BulletinDisposition`, o la de la orden de `anchuras.json` en una
-    clasificación (#399: va al bloque `estado_juridico` del `.procedencia.json`)."""
+    """La de la `BulletinDisposition`, la de la orden de `anchuras.json` en una
+    clasificación de boletín o la de la `InventoryDisposition` (#399: va al bloque
+    `estado_juridico` del `.procedencia.json`)."""
+    origin: DispositionOrigin = "boletin"
+
+    def __post_init__(self) -> None:
+        if self.origin not in DISPOSITION_ORIGINS:
+            raise InvalidLegalStatusError("origen de la disposición no reconocido")
+        if (self.origin == "boletin") != (self.bulletin is not None):
+            raise InvalidLegalStatusError("solo un acto de boletín lleva boletín")
+        if self.origin == "inventario_comunidad":
+            if self.published_on is not None or self.page is not None:
+                raise InvalidLegalStatusError(
+                    "un acto de inventario no lleva fecha de publicación ni página"
+                )
+            if self.kind not in INVENTORY_ACT_KINDS:
+                raise InvalidLegalStatusError(
+                    "un acto de inventario solo puede ser clasificacion, deslinde_aprobado o "
+                    "amojonamiento"
+                )
+            if inventory_edition(self.identifier) is None:
+                raise InvalidLegalStatusError("identifier no cumple ^INVENTARIO-VP-CM-AAAA-MM$")
 
     def sort_key(self) -> tuple[date, int, str]:
         return (self.act_date, LEGAL_ACT_KINDS.index(self.kind), self.identifier)
@@ -555,7 +714,7 @@ def resolve_legal_statuses(
     for trail_position, trail in enumerate(catalog.trails, start=1):
         acts: list[LegalAct] = []
         for act_position, act in enumerate(trail.acts, start=1):
-            if act.kind == "clasificacion":
+            if act.cites_width_order:
                 order = orders.get(act.disposition_id)
                 if order is None:
                     raise InvalidLegalStatusError(
@@ -580,6 +739,24 @@ def resolve_legal_statuses(
                 continue
             disposition = by_id[act.disposition_id]
             assert act.act_date is not None
+            if isinstance(disposition, InventoryDisposition):
+                acts.append(
+                    LegalAct(
+                        kind=act.kind,
+                        act_date=act.act_date,
+                        date_precision=act.date_precision,
+                        scope=act.scope,
+                        identifier=disposition.identifier,
+                        bulletin=None,
+                        url=disposition.url,
+                        published_on=None,
+                        page=None,
+                        section_description=act.section_description,
+                        provenance=disposition.provenance,
+                        origin="inventario_comunidad",
+                    )
+                )
+                continue
             acts.append(
                 LegalAct(
                     kind=act.kind,
@@ -598,6 +775,12 @@ def resolve_legal_statuses(
         acts.sort(key=LegalAct.sort_key)
         result.append(TrailLegalStatus(trail.name, trail.section_count, tuple(acts)))
     return tuple(result)
+
+
+def needs_width_orders(catalog: LegalStatusCatalog) -> bool:
+    """Si alguna clasificación cita una orden del BOE de `anchuras.json` (ADR 0113: una
+    clasificación de inventario no la necesita)."""
+    return any(act.cites_width_order for trail in catalog.trails for act in trail.acts)
 
 
 def acts_for(status: TrailLegalStatus, section: int | None) -> tuple[LegalAct, ...]:
@@ -811,7 +994,12 @@ def _on(act: LegalAct) -> str:
 
 
 def cite_disposition(act: LegalAct) -> str:
-    """«BOCM-20130417-22», «BOE-A-1969-49149» o «BOPM de 31 de mayo de 1913, p. 3»."""
+    """«BOCM-20130417-22», «BOE-A-1969-49149», «BOPM de 31 de mayo de 1913, p. 3» o, en un
+    acto de inventario, «inventario de la Comunidad de Madrid, datos a mayo de 2026»."""
+    if act.origin == "inventario_comunidad":
+        edition = inventory_edition(act.identifier)
+        assert edition is not None
+        return f"inventario de la Comunidad de Madrid, datos a {format_edition(*edition)}"
     if act.bulletin == "BOPM":
         assert act.published_on is not None and act.page is not None
         return f"BOPM de {format_act_date(act.published_on, 'dia')}, p. {act.page}"
@@ -859,6 +1047,11 @@ def describe_legal_status(state: TrailLegalState, acts: Sequence[LegalAct]) -> s
         )
     if state == "clasificada_sin_deslinde_localizado":
         act = _latest([a for a in assigned if a.kind == "clasificacion"], state)
+        if act.origin == "inventario_comunidad":
+            return (
+                f"clasificada el {format_act_date(act.act_date, act.date_precision)} "
+                f"({cite_disposition(act)}); deslinde no localizado en las fuentes consultadas"
+            )
         return (
             f"clasificada por la orden de {format_act_date(act.act_date, act.date_precision)} "
             f"({cite_disposition(act)}); deslinde no localizado en las fuentes consultadas"

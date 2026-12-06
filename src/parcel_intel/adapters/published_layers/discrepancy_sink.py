@@ -58,6 +58,8 @@ from parcel_intel.adapters.published_layers.index import (
     read_existing_entries,
 )
 from parcel_intel.adapters.published_layers.legal_status import (
+    SIDECAR_KEYS,
+    check_legal_status_sidecar_block,
     legal_status_document,
     legal_status_sidecar,
 )
@@ -400,7 +402,14 @@ def sidecar_document(
         },
     }
     if publication.legal_status_notes is not None:  # solo si algún indicio lo lleva (#399)
-        document["estado_juridico"] = legal_status_sidecar(publication.legal_status_notes)
+        block = legal_status_sidecar(publication.legal_status_notes)
+        try:  # lista blanca del bloque y de cada disposición, de boletín o de inventario (#618)
+            check_legal_status_sidecar_block(block, frozenset(SIDECAR_KEYS))
+        except ValueError as error:
+            raise PublishedLayerError(
+                f"{DISCREPANCY_LAYER_ID}/{publication.municipality_code}: estado jurídico: {error}"
+            ) from error
+        document["estado_juridico"] = block
     return document
 
 

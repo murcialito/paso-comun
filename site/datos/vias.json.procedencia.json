@@ -143,6 +143,22 @@
    },
    {
     "boletin": "BOE",
+    "cita": "BOE-A-1972-46448",
+    "fecha_descarga": "2026-11-27",
+    "licencia": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024)",
+    "origen": "BOE",
+    "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1972-46448"
+   },
+   {
+    "boletin": "BOE",
+    "cita": "BOE-A-1974-44784",
+    "fecha_descarga": "2026-11-27",
+    "licencia": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024)",
+    "origen": "BOE",
+    "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1974-44784"
+   },
+   {
+    "boletin": "BOE",
     "cita": "BOE-A-1974-44786",
     "fecha_descarga": "2026-11-27",
     "licencia": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024)",
@@ -161,6 +177,8 @@
   "metodo": "estado_juridico_por_tramo_idem@1",
   "municipios_con_fichero": [
    "28043",
+   "28052",
+   "28170",
    "28180"
   ],
   "textos": {

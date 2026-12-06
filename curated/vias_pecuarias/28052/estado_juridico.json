@@ -1,0 +1,76 @@
+{
+  "municipio": "28052",
+  "disposiciones": [],
+  "vias": [
+    {
+      "nombre": "Cañada Galiana",
+      "numero_tramos": 2,
+      "actos": [
+        {"tipo": "clasificacion", "disposicion": "BOE-A-1974-44784", "alcance": "via_completa"}
+      ]
+    },
+    {
+      "nombre": "Cordel llamado de La Julia",
+      "numero_tramos": 1,
+      "actos": [
+        {"tipo": "clasificacion", "disposicion": "BOE-A-1974-44784", "alcance": "via_completa"}
+      ]
+    },
+    {
+      "nombre": "Vereda de La Blanca",
+      "numero_tramos": 2,
+      "actos": [
+        {"tipo": "clasificacion", "disposicion": "BOE-A-1974-44784", "alcance": "via_completa"}
+      ]
+    },
+    {
+      "nombre": "Vereda de La Carcabilla y Mojón Alto",
+      "numero_tramos": 1,
+      "actos": [
+        {"tipo": "clasificacion", "disposicion": "BOE-A-1974-44784", "alcance": "via_completa"}
+      ]
+    },
+    {
+      "nombre": "Vereda de Molincaldo",
+      "numero_tramos": 1,
+      "actos": [
+        {"tipo": "clasificacion", "disposicion": "BOE-A-1974-44784", "alcance": "via_completa"}
+      ]
+    },
+    {
+      "nombre": "Vereda del Rosario, Rostro de Valquegigoso y Valladares",
+      "numero_tramos": 1,
+      "actos": [
+        {"tipo": "clasificacion", "disposicion": "BOE-A-1974-44784", "alcance": "via_completa"}
+      ]
+    },
+    {
+      "nombre": "Vereda de La Cuesta del Gramoso",
+      "numero_tramos": 1,
+      "actos": [
+        {"tipo": "clasificacion", "disposicion": "BOE-A-1974-44784", "alcance": "via_completa"}
+      ]
+    },
+    {
+      "nombre": "Vereda de Valdelazarza",
+      "numero_tramos": 1,
+      "actos": [
+        {"tipo": "clasificacion", "disposicion": "BOE-A-1974-44784", "alcance": "via_completa"}
+      ]
+    },
+    {
+      "nombre": "Colada del Puente de Tablas o del Quiñón",
+      "numero_tramos": 1,
+      "actos": [
+        {"tipo": "clasificacion", "disposicion": "BOE-A-1974-44784", "alcance": "via_completa"}
+      ]
+    },
+    {
+      "nombre": "Colada del Serranillo",
+      "numero_tramos": 1,
+      "actos": [
+        {"tipo": "clasificacion", "disposicion": "BOE-A-1974-44784", "alcance": "via_completa"}
+      ]
+    }
+  ]
+}
