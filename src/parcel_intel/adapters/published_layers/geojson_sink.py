@@ -23,16 +23,24 @@ from parcel_intel.adapters.published_layers.index import (
     entry_from_document,
     read_existing_entries,
 )
-from parcel_intel.adapters.published_layers.polygons import valid_polygon_geojson
+from parcel_intel.adapters.published_layers.polygons import (
+    valid_polygon_geojson,
+    valid_polygon_parts_geojson,
+)
 from parcel_intel.adapters.published_layers.projection import (
     DECIMALS,
     SOURCE_CRS,
     TARGET_CRS,
     to_lonlat,
 )
-from parcel_intel.adapters.published_layers.simplification import simplify_layer, simplify_pieces
+from parcel_intel.adapters.published_layers.simplification import (
+    simplify_layer,
+    simplify_pieces,
+    simplify_polygon_parts,
+)
 from parcel_intel.adapters.road_layer_files.common import write_atomic
 from parcel_intel.domain.named_place import ADMITTED_CLASSES, LEADING_TERMS, PublishableNamedPlace
+from parcel_intel.domain.planning_zone import OFFICIAL_TEXT_RULE, PlanningZone
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.public_utility_forest import PublicUtilityForestPiece
 from parcel_intel.domain.published_layers import (
@@ -40,6 +48,7 @@ from parcel_intel.domain.published_layers import (
     AreaLayerSpec,
     LayerPublication,
     NamedPlaceLayerPublication,
+    PlanningLayerPublication,
     PointLayerSpec,
     PublishedFile,
     Simplification,
@@ -129,6 +138,25 @@ def _easement_feature(
             "anchura_usada": piece.width.basis,
             "ancho_m": round(piece.width.width_m, 2),
             "ficha": card,
+        },
+    }
+
+
+def _planning_feature(zone: PlanningZone, geometry: dict[str, object]) -> dict[str, object]:
+    """Feature de una zona de planeamiento (historia #401): lista blanca `categoria`,
+    `texto_oficial` (literal de IDEM), `instrumento`, `fecha_instrumento` y `fecha_consulta`,
+    construida campo a campo. Sin procedencia por feature (va en la colección y en el
+    sidecar), sin área ni nada de titularidad."""
+    return {
+        "type": "Feature",
+        "id": zone.identifier,
+        "geometry": geometry,
+        "properties": {
+            "categoria": zone.category.value,
+            "texto_oficial": zone.official_text,
+            "instrumento": zone.instrument,
+            "fecha_instrumento": zone.instrument_date.isoformat(),
+            "fecha_consulta": zone.provenance.retrieved_at.isoformat(),
         },
     }
 
@@ -265,6 +293,29 @@ def easement_layer_document(
     return document, tuple(repaired)
 
 
+def planning_layer_document(
+    publication: PlanningLayerPublication, zones: tuple[PlanningZone, ...]
+) -> tuple[dict[str, object], tuple[str, ...]]:
+    """Documento de la capa de planeamiento, con sus huecos, y los ids de las zonas
+    reparadas tras reproyectar y redondear (historia #401, ADR 0119)."""
+    layer = f"{publication.spec.layer_id}/{publication.municipality_code}"
+    features: list[dict[str, object]] = []
+    repaired: list[str] = []
+    for zone in zones:
+        geometry, was_repaired = valid_polygon_parts_geojson(
+            zone.parts, f"{layer} feature {zone.identifier!r}"
+        )
+        if was_repaired:
+            repaired.append(zone.identifier)
+        features.append(_planning_feature(zone, geometry))
+    document: dict[str, object] = {
+        "type": "FeatureCollection",
+        "properties": _collection_properties(publication),
+        "features": features,
+    }
+    return document, tuple(repaired)
+
+
 def sidecar_document(
     publication: LayerPublication,
     simplification: dict[str, object] | None,
@@ -281,8 +332,13 @@ def sidecar_document(
         "simplificacion": simplification,
     }
     extra: dict[str, object] = {}
-    if isinstance(publication, AreaLayerPublication | WatercourseEasementLayerPublication):
+    if isinstance(
+        publication,
+        AreaLayerPublication | WatercourseEasementLayerPublication | PlanningLayerPublication,
+    ):
         transformation["poligonos_reparados"] = list(repaired_ids)
+    if isinstance(publication, PlanningLayerPublication):
+        extra = {"texto_oficial": OFFICIAL_TEXT_RULE}
     if isinstance(publication, WatercourseEasementLayerPublication):
         # Licencia del IGN, punto 5: la atribución va en resumen, linaje y restricciones.
         easement = publication.spec
@@ -381,6 +437,11 @@ class GeoJsonPublishedLayerSink:
             if simplified:
                 strips = simplify_pieces(strips, self._tolerance)
             return easement_layer_document(publication, strips)
+        if isinstance(publication, PlanningLayerPublication):
+            zones = publication.content.items
+            if simplified:
+                zones = simplify_polygon_parts(zones, self._tolerance)
+            return planning_layer_document(publication, zones)
         if isinstance(publication, NamedPlaceLayerPublication):
             return named_place_layer_document(publication), ()
         trails = publication.content.items

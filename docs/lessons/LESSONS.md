@@ -2104,3 +2104,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación.
 - **Lección**: `ruff format .` reformateó 30 ficheros ajenos (ADR incluidos); `git checkout --` de los ajenos lo deshizo. Repetida de #565, #566, #631 y #632: formatear solo las rutas propias.
   - **Aplica a**: implementación.
+
+## [2026-12-06] Historia #401 — Publicar la capa de planeamiento
+
+- **Lección**: `make_valid` sobre lo ya redondeado crea nodos nuevos en los cruces, fuera de la rejilla de 6 decimales. Al volver a redondear, una astilla así puede colapsar en un punto (`Too few points in geometry component`), aunque el anillo siga teniendo 4 posiciones. La astilla sintética de #224 no lo reproduce: salió con el dato real de Chinchón (`93738`). Tras reparar, quita las posiciones consecutivas repetidas y descarta los anillos sin área antes de comprobar la validez. Publica los datos reales en un directorio temporal antes de escribir los tests.
+  - **Aplica a**: implementación (toda publicación de polígonos reparados).
+- **Lección**: el nombre de clase del diseño (`GeoJsonPlanningLayerReader`) ya existía en otro adapter (#415) que `cli/main.py` también importa, y ruff dio F811. Antes de crear una clase con el nombre del diseño, haz `git grep "class <Nombre>"`; si ya existe, pon otro nombre y anótalo en el ADR.
+  - **Aplica a**: arquitecto | implementación.

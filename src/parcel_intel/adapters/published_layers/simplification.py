@@ -9,7 +9,15 @@ from dataclasses import replace
 
 from shapely.geometry import LineString, Polygon
 
-from parcel_intel.domain.geometry import Geometry, Line, MultiLineGeometry, Ring, TrailShape
+from parcel_intel.domain.geometry import (
+    Geometry,
+    Line,
+    MultiLineGeometry,
+    PolygonPart,
+    Ring,
+    TrailShape,
+)
+from parcel_intel.domain.planning_zone import PlanningZone
 from parcel_intel.domain.public_utility_forest import PublicUtilityForestPiece
 from parcel_intel.domain.trail import Trail
 from parcel_intel.domain.watercourse_easement import WatercourseEasementPiece
@@ -66,4 +74,39 @@ def simplify_pieces[P: (PublicUtilityForestPiece, WatercourseEasementPiece)](
     """Piezas de superficies simplificadas en EPSG:25830 (historias #224 y #251)."""
     return tuple(
         replace(piece, geometry=simplify_polygon(piece.geometry, tolerance_m)) for piece in pieces
+    )
+
+
+def _ring_coords(polygon: Polygon) -> Ring:
+    return tuple((float(x), float(y)) for x, y in polygon.exterior.coords)
+
+
+def _part(part: PolygonPart, tolerance_m: float) -> PolygonPart:
+    """Una parte con huecos simplificada con `preserve_topology`; conserva el exterior y los
+    huecos que no desaparecen. Si el resultado no es un polígono válido, la parte original."""
+    original = Polygon(part.exterior, part.holes)
+    simplified = original.simplify(tolerance_m, preserve_topology=True)
+    if (
+        simplified.is_empty
+        or not isinstance(simplified, Polygon)
+        or not simplified.is_valid
+        or simplified.area <= 0
+    ):
+        return part
+    holes = tuple(
+        tuple((float(x), float(y)) for x, y in interior.coords)
+        for interior in simplified.interiors
+        if len(interior.coords) >= 4
+    )
+    return PolygonPart(exterior=_ring_coords(simplified), holes=holes)
+
+
+def simplify_polygon_parts(
+    zones: tuple[PlanningZone, ...], tolerance_m: float
+) -> tuple[PlanningZone, ...]:
+    """Zonas de planeamiento simplificadas en EPSG:25830, parte a parte y con sus huecos
+    (historia #401). Conserva el número de partes."""
+    return tuple(
+        replace(zone, parts=tuple(_part(part, tolerance_m) for part in zone.parts))
+        for zone in zones
     )

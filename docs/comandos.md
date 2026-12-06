@@ -63,7 +63,7 @@ uv run python -m parcel_intel.cli.main montes-utilidad-publica-municipios [--mun
 # y `procedencia`; id = CDID de IDEM. Sin titularidad ni otros campos de la capa. La fecha es la del instrumento de la capa, no su vigencia actual. Solo se anota
 # `redistribucion: publicable` si la licencia leída es «CC BY 4.0 Comunidad de Madrid» (REGISTRY.md, #388); con otra queda `solo_uso_interno`. Los anillos interiores del GML se
 # conservan (#494, ADR 0116): cada `gml:Polygon` es una parte con sus huecos, la colección lleva `formato: "planeamiento@2"` y el resumen añade `con huecos: N`. Un municipio sin polígonos sale «sin planeamiento» (no es fallo). Todo o nada: sale con 1 y no escribe si falta la caché, un límite o la respuesta
-# no es coherente (municipio distinto, id repetido, `numberMatched` distinto). No se publica en `site/` (es #401). Sin --municipio ni --ambito, el ámbito.
+# no es coherente (municipio distinto, id repetido, `numberMatched` distinto). Se publica con `publicar-capas --capa planeamiento` (#401). Sin --municipio ni --ambito, el ámbito.
 uv run python -m parcel_intel.cli.main planeamiento-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/planeamiento]
 
 # Capa INTERNA de caminos del Callejero de la Comunidad de Madrid por municipio (historia #624, ADR 0114; proveedor: Instituto de Estadística). Feed de servicio
@@ -168,6 +168,14 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa montes_utilidad_pub
 # Lector estricto (lista blanca; ids `<ine>-<k>`; sin huecos). Un municipio sin cauces (colección vacía) sale «capa vacía, no se publica». Derivado ausente, corrupto, con una clave
 # fuera de la lista o no redistribuible: sale con 1 con la pista `regenera la capa con servidumbre-cauces-municipios --sin-red` y no escribe nada. No entra en el kit de campo.
 uv run python -m parcel_intel.cli.main publicar-capas --capa servidumbre_cauces --ambito
+# Planeamiento (historia #401, ADR 0119): `--capa planeamiento` (sin --capa NO se publica) lee data/derived/planeamiento/<ine>.geojson (#398, con huecos desde #494; un derivado sin
+# `formato: "planeamiento@2"` es corrupto) y publica site/datos/planeamiento/<ine>.geojson (EPSG:4326, 6 decimales, polígonos válidos CON sus huecos; id = CDID de IDEM) con solo `categoria`,
+# `texto_oficial` (literal de IDEM: DS_CLASIF_DET o, si está vacío, DS_CLASIF_GEN; sin corregir), `instrumento` (DS_DOCU), `fecha_instrumento` (FC_AC) y `fecha_consulta`; el .procedencia.json
+# añade la regla `texto_oficial` y `transformacion.poligonos_reparados` (la reparación conserva los huecos y descarta los anillos que el redondeo deja sin área). Licencia comprobada dos veces
+# (marca `publicable` Y licencia «CC BY 4.0 Comunidad de Madrid»). Un polígono sin instrumento o sin su fecha falla el municipio. Capa vacía: «capa vacía, no se publica». Derivado ausente,
+# corrupto (clave fuera de la lista blanca, categoría que no casa, id repetido, procedencia de feature distinta), anterior a #494 o no redistribuible: sale con 1 con la pista
+# `regenera la capa con planeamiento-municipios --sin-red` y no escribe nada. No entra en el kit de campo ni en QField; el visor la pinta con #402. Orden: `planeamiento-municipios --ambito` → esto.
+uv run python -m parcel_intel.cli.main publicar-capas --capa planeamiento --ambito
 # Puntos del NGBE (historia #632, hija B de #619): `--capa nomenclator_ngbe` (sin --capa NO se publica) lee data/derived/nomenclator_ngbe/<ine>.geojson (#631) y publica
 # site/datos/nomenclator_ngbe/<ine>.geojson (EPSG:4326, `Point`, 6 decimales, id = id del NGBE) con solo `subtipo`, `fecha_dato` y `ficha` (= NAMED_PLACE_CARD, texto aprobado por
 # el fundador con la marca por huella NAMED_PLACE_TEXT_VALIDATION; sin marca vigente sale con 1 ANTES de leer ningún derivado y da la huella calculada). La colección lleva `capa`,

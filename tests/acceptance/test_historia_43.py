@@ -56,6 +56,8 @@ FUENTES_PUBLICABLES = {
     "Montes de utilidad pública (IDEM": "Montes de utilidad pública",
     # Historia #251 (ADR 0072): zona de servidumbre aproximada de los cauces.
     "Hidrografía del IGN (zona de servidumbre": "Hidrografía (zona de servidumbre aproximada",
+    # Historia #401 (ADR 0119): capa de contexto de planeamiento.
+    "Planeamiento (IDEM": "Planeamiento",
     # Historia #187 (ADR 0060): texto literal de la legislación citada, del BOE.
     "BOE": "Boletín Oficial del Estado",
 }

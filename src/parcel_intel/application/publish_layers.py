@@ -1,5 +1,5 @@
-"""Caso de uso: publicar las capas de trazados (historia #84) y de superficies (historia
-#224 y #251, ADR 0067 y 0072) de uno o varios municipios.
+"""Caso de uso: publicar las capas de trazados (historia #84) y de superficies (historias
+#224, #251 y #401, ADR 0067, 0072 y 0118) de uno o varios municipios.
 
 Toda capa con elementos pasa por `PublishableLayer` (ADR 0028) antes de llegar al
 sink. Las vacías se omiten antes de la puerta: no publican datos.
@@ -14,6 +14,7 @@ from parcel_intel.domain.named_place import (
     compute_named_place_text_hash,
     named_place_texts_approved,
 )
+from parcel_intel.domain.planning_zone import PlanningZone
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.public_utility_forest import PublicUtilityForestPiece
 from parcel_intel.domain.publication import NotRedistributableError, PublishableLayer
@@ -25,6 +26,7 @@ from parcel_intel.domain.published_layers import (
     AreaLayerPublication,
     LayerPublication,
     NamedPlaceLayerPublication,
+    PlanningLayerPublication,
     PointLayerId,
     PublicationFailure,
     PublicationResult,
@@ -41,11 +43,13 @@ from parcel_intel.domain.watercourse_easement import WatercourseEasementPiece
 from parcel_intel.ports.errors import (
     NamedPlaceLayerUnavailableError,
     NamedPlaceTextsNotApprovedError,
+    PlanningLayerUnavailableError,
     PublicUtilityForestLayerUnavailableError,
     TrailLayerUnavailableError,
     WatercourseEasementLayerUnavailableError,
 )
 from parcel_intel.ports.named_place_layer import MunicipalNamedPlaceLayerPort
+from parcel_intel.ports.planning_layer import MunicipalPlanningLayerPort
 from parcel_intel.ports.public_utility_forest_layer import MunicipalPublicUtilityForestLayerPort
 from parcel_intel.ports.published_layer_sink import PublishedLayerSink
 from parcel_intel.ports.trail_layer import MunicipalTrailLayerPort
@@ -69,12 +73,14 @@ class PublishLayersUseCase:
         forests: MunicipalPublicUtilityForestLayerPort | None = None,
         easements: MunicipalWatercourseEasementLayerPort | None = None,
         named_places: MunicipalNamedPlaceLayerPort | None = None,
+        planning: MunicipalPlanningLayerPort | None = None,
     ) -> None:
         self._layers = layers
         self._sink = sink
         self._forests = forests
         self._easements = easements
         self._named_places = named_places
+        self._planning = planning
 
     def execute(
         self,
@@ -87,6 +93,8 @@ class PublishLayersUseCase:
             raise ValueError("se pide una capa de superficies sin lector de montes configurado")
         if self._easements is None and "servidumbre_cauces" in layer_ids:
             raise ValueError("se pide la capa servidumbre_cauces sin su lector configurado")
+        if self._planning is None and "planeamiento" in layer_ids:
+            raise ValueError("se pide la capa planeamiento sin su lector configurado")
         if self._named_places is None and "nomenclator_ngbe" in layer_ids:
             raise ValueError("se pide la capa nomenclator_ngbe sin su lector configurado")
         if "nomenclator_ngbe" in layer_ids and not named_place_texts_approved():
@@ -155,9 +163,17 @@ class PublishLayersUseCase:
 
     def _area_layer(
         self, layer_id: AreaLayerId, code: str
-    ) -> AreaLayerPublication | WatercourseEasementLayerPublication | PublicationFailure | None:
+    ) -> (
+        AreaLayerPublication
+        | WatercourseEasementLayerPublication
+        | PlanningLayerPublication
+        | PublicationFailure
+        | None
+    ):
         if layer_id == "servidumbre_cauces":
             return self._easement_layer(layer_id, code)
+        if layer_id == "planeamiento":
+            return self._planning_layer(layer_id, code)
         assert self._forests is not None  # comprobado en `execute`
         try:
             layer = self._forests.get_layer(code)
@@ -206,6 +222,36 @@ class PublishLayersUseCase:
         except NotRedistributableError as error:
             return PublicationFailure(layer_id, code, _not_redistributable(error.provenance))
         return WatercourseEasementLayerPublication(
+            spec=PUBLISHED_AREA_LAYERS[layer_id],
+            municipality_code=code,
+            municipality_name=layer.municipality_name,
+            content=content,
+            boundary_provenance=layer.boundary_provenance,
+        )
+
+    def _planning_layer(
+        self, layer_id: AreaLayerId, code: str
+    ) -> PlanningLayerPublication | PublicationFailure | None:
+        assert self._planning is not None  # comprobado en `execute`
+        try:
+            layer = self._planning.get_layer(code)
+        except PlanningLayerUnavailableError as error:
+            return PublicationFailure(layer_id, code, f"sin capa: {error.reason}")
+        if layer.municipality_code != code:
+            return PublicationFailure(layer_id, code, "la capa declara otro municipio")
+        if not layer.zones:
+            # Sin planeamiento (#86): su procedencia es la del límite del IGN, interna; no
+            # pasa por la puerta.
+            return None
+        try:
+            content = PublishableLayer[PlanningZone](
+                name=f"{layer_id}/{code}",
+                items=layer.zones,
+                layer_provenance=layer.provenance,
+            )
+        except NotRedistributableError as error:
+            return PublicationFailure(layer_id, code, _not_redistributable(error.provenance))
+        return PlanningLayerPublication(
             spec=PUBLISHED_AREA_LAYERS[layer_id],
             municipality_code=code,
             municipality_name=layer.municipality_name,
