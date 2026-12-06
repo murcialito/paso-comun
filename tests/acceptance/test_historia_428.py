@@ -247,13 +247,13 @@ def test_ca9_runbook_y_guia_de_la_moderadora() -> None:
 
 def test_ca10_claude_md_documenta_los_comandos_y_la_regla() -> None:
     """CA10. `CLAUDE.md` documenta los comandos (estilo de las demás líneas) y la regla: «Ningún agente, workflow ni sesión de Claude Code (tampoco en local) lanza los comandos `avisos` ni lee `data/avisos/`; los lanza una moderadora de `curated/avisos/moderadoras.json` desde su equipo»."""
-    text = (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    text = (ROOT / "docs" / "comandos.md").read_text(encoding="utf-8")
     rule = (
         "Ningún agente, workflow ni sesión de Claude Code (tampoco en local) lanza los comandos "
         "`avisos` ni lee `data/avisos/`; los lanza una moderadora de "
         "`curated/avisos/moderadoras.json` desde su equipo"
     )
-    assert rule in text
+    assert rule in (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
     for command in ("listar", "revisar", "tapar", "aprobar", "rechazar"):
         assert f"main avisos {command}" in text
     roster = json.loads((ROOT / "curated" / "avisos" / "moderadoras.json").read_text("utf-8"))

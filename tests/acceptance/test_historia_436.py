@@ -253,7 +253,7 @@ def test_ca7_runbook_y_claude_md() -> None:
         "armar-backoffice", runbook.index("paquete-evidencia")
     )
     assert "npx wrangler@4.169.1 deploy" in runbook
-    claude = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    claude = (REPO / "docs" / "comandos.md").read_text(encoding="utf-8")
     assert "armar-backoffice" in claude and "#436" in claude
     for workflow in (REPO / ".github" / "workflows").glob("*.yml"):
         assert "armar-backoffice" not in workflow.read_text(encoding="utf-8")

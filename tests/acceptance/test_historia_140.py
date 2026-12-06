@@ -452,7 +452,7 @@ def test_ca11_claude_md_documenta_el_comando_y_no_hay_dependencias_nuevas(setup:
     """CA11. Dado el cambio, entonces `CLAUDE.md` documenta `historico evidencia` y el comando
     funciona literalmente sobre la fixture. `uv run lint-imports`, `uv run mypy`,
     `uv run ruff check .` y `uv run pytest` están en verde, y no se añade ninguna dependencia."""
-    claude = (REPO / "CLAUDE.md").read_text(encoding="utf-8")
+    claude = (REPO / "docs" / "comandos.md").read_text(encoding="utf-8")
     prefix = "uv run python -m parcel_intel.cli.main historico evidencia"
     lines = [line for line in claude.splitlines() if line.startswith(prefix)]
     assert lines, "CLAUDE.md no documenta `historico evidencia`"

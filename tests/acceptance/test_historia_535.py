@@ -114,7 +114,7 @@ def test_ca6_documentacion_dice_perimetro() -> None:
     assert "`2·NM_AREA / NM_LONG`" in registry
     for rel in ("domain/width_signal.py", "domain/livestock_trail.py"):
         assert "perímetro" in (ROOT / "src/parcel_intel" / rel).read_text(encoding="utf-8").lower()
-    assert "2 · area_m2 / perímetro" in (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
+    assert "2 · area_m2 / perímetro" in (ROOT / "docs" / "comandos.md").read_text(encoding="utf-8")
 
 
 def test_ca7_leccion_registrada() -> None:
