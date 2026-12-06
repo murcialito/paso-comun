@@ -17,7 +17,9 @@ Las imágenes «antes y ahora» de cada indicio (#456, ADR 0092) salen del MISMO
 leído otra vez tras la tabla para no cambiar sus mensajes.
 Los tramos de cada indicio sobre el eje de su vía (#459, ADR 0097) salen del fichero INTERNO
 de `tramos-indicio` (#458), que se lee y se casa con el informe interno justo después de él.
-Orden de los fallos: #94 → interno → tramos → tabla → imágenes → estado jurídico.
+La cita «consta en el callejero oficial» de cada feature (#625, ADR 0117) sale de la capa
+interna de caminos del callejero (#624), leída después del estado jurídico.
+Orden de los fallos: #94 → interno → tramos → tabla → imágenes → estado jurídico → callejero.
 
 Ningún mensaje lleva un `record_id`: solo el `public_id`, que ya es público.
 """
@@ -31,6 +33,11 @@ from parcel_intel.application.build_convergence_tables import (
 from parcel_intel.application.build_indicio_legal_statuses import (
     BuildIndicioLegalStatusesUseCase,
     IndicioLegalStatusError,
+)
+from parcel_intel.application.build_street_citations import (
+    BuildStreetCitationsUseCase,
+    StreetCitationError,
+    StreetCitations,
 )
 from parcel_intel.domain.convergence import (
     ConvergenceNotComputableError,
@@ -79,6 +86,7 @@ from parcel_intel.domain.published_discrepancy import (
 )
 from parcel_intel.domain.published_legal_status import LegalStatusNotPublishableError
 from parcel_intel.domain.published_stretches import StretchNotPublishableError
+from parcel_intel.domain.street_directory_citation import StreetCitationNotPublishableError
 from parcel_intel.ports.comparison_manifest_source import ComparisonManifestSource
 from parcel_intel.ports.discrepancy_report_source import DiscrepancyReportSource
 from parcel_intel.ports.errors import (
@@ -99,6 +107,7 @@ _TABLE = "tabla de convergencia"
 _IMAGES = "imágenes de comparación"
 _LEGAL_STATUS = "estado jurídico"
 _STRETCHES = "tramos de indicio"
+_STREET = "callejero oficial"
 _INVALID_ROW = "fila no válida"
 _RERUN_SUFFIXES = ("ejecuta imagenes-comparacion", "ejecutar imagenes-comparacion")
 
@@ -127,6 +136,7 @@ class PublishDiscrepanciesUseCase:
         legal_statuses: BuildIndicioLegalStatusesUseCase,
         comparisons: ComparisonManifestSource,
         stretches: IndicioStretchSource,
+        street_citations: BuildStreetCitationsUseCase,
     ) -> None:
         self._reports = reports
         self._sink = sink
@@ -135,6 +145,7 @@ class PublishDiscrepanciesUseCase:
         self._legal_statuses = legal_statuses
         self._comparisons = comparisons
         self._stretches = stretches
+        self._street_citations = street_citations
 
     def execute(self, municipality_codes: Sequence[str]) -> DiscrepancyPublicationResult:
         publications: list[DiscrepancyLayerPublication] = []
@@ -187,6 +198,15 @@ class PublishDiscrepanciesUseCase:
                 )
                 for p in publications
             ),
+            street_citation_counts=tuple(
+                (
+                    p.municipality_code,
+                    p.street_citation_notes.with_citation,
+                    p.street_citation_notes.without_citation,
+                )
+                for p in publications
+                if p.street_citation_notes is not None
+            ),
         )
 
     def _build(self, code: str) -> DiscrepancyLayerBuild:
@@ -222,6 +242,7 @@ class PublishDiscrepanciesUseCase:
             )
         except IndicioLegalStatusError as error:
             raise _MunicipalityFailed(f"{_LEGAL_STATUS}: {error.reason}") from error
+        citations = self._citations(code, report, internal, ids, stretches)
         try:
             return build_discrepancy_layer(
                 report,
@@ -230,7 +251,11 @@ class PublishDiscrepanciesUseCase:
                 images=images,
                 images_notes=images_notes,
                 stretches=stretches,
+                street_citations=citations.matches,
+                street_citation_snapshot=citations.snapshot,
             )
+        except StreetCitationNotPublishableError as error:
+            raise _MunicipalityFailed(f"{_STREET}: {error.reason}") from error
         except StretchNotPublishableError as error:
             raise _MunicipalityFailed(f"{_STRETCHES}: {error.reason}") from error
         except NotPublishableReportError as error:
@@ -312,6 +337,23 @@ class PublishDiscrepanciesUseCase:
             raise _MunicipalityFailed(f"indicio {public_id}: {_TABLE}: {_for_indicios(failure)}")
         return {r.stretch_id: r.table for r in result.results if r.table is not None}
 
+    def _citations(
+        self,
+        code: str,
+        report: MunicipalDiscrepancyReport,
+        internal: MunicipalDiscrepancyReport,
+        ids: tuple[tuple[str, str], ...],
+        stretches: dict[str, IndicioStretches],
+    ) -> StreetCitations:
+        """Cita del callejero de cada feature (#625): la misma geometría que miden las imágenes
+        (la línea de cada tramo o, sin eje, el pseudo-eje del indicio)."""
+        try:
+            return self._street_citations.execute(
+                code, feature_lines(report, internal, ids, stretches)
+            )
+        except StreetCitationError as error:
+            raise _MunicipalityFailed(f"{_STREET}: {error.reason}") from error
+
     def _images(
         self,
         code: str,
@@ -354,6 +396,26 @@ class PublishDiscrepanciesUseCase:
                     f"indicio {public_id}: {_IMAGES}: {_for_indicios(error.reason)}"
                 ) from error
         return images, indicio_images_notes(notes)
+
+
+def feature_lines(
+    report: MunicipalDiscrepancyReport,
+    internal: MunicipalDiscrepancyReport,
+    ids: tuple[tuple[str, str], ...],
+    stretches: dict[str, IndicioStretches],
+) -> dict[str, tuple[MultiLineGeometry, ...]]:
+    """Por `record_id`, la línea de cada feature publicada del indicio: la de cada tramo
+    (#459) o, sin eje, `image_axis` de su zona. Precondición: `check_internal_report` pasó."""
+    found: dict[str, tuple[MultiLineGeometry, ...]] = {}
+    for (record_id, _), stretch in zip(ids, indicio_stretches(report, internal), strict=True):
+        axis = image_axis(stretch.shape)
+        entry = stretches[record_id]
+        found[record_id] = (
+            tuple(MultiLineGeometry((s.line,), axis.srid) for s in entry.stretches)
+            if entry.stretches
+            else (axis,)
+        )
+    return found
 
 
 def _not_redistributable(error: NotRedistributableError) -> str:

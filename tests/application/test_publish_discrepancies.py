@@ -58,10 +58,12 @@ from tests.convergence_support import (
     FakeComparisons,
     FakeHistoric,
     FakeLayers,
+    FakeStreetRoadLayers,
     FakeStretchSource,
     comparison_for,
     manifest,
     no_axis_stretch_file,
+    street_citations_use_case,
 )
 from tests.legal_status_publication_support import (
     FakePieces,
@@ -206,8 +208,12 @@ class _Setup:
         historic: FakeHistoric | None = None,
         pieces: FakePieces | None = None,
         stretches: FakeStretchSource | None = None,
+        streets: FakeStreetRoadLayers | None = None,
     ) -> None:
         self.reports = _Reports({p.municipality_code: p for p, _ in pairs})
+        # Callejero de #625: por defecto, una capa vacía (ningún indicio lleva la cita).
+        self.streets = streets or FakeStreetRoadLayers()
+        self.street_citations = street_citations_use_case(self.streets)
         # Tramos de #459: por defecto, todos los indicios sin eje (fichero sintético).
         self.stretches = stretches or FakeStretchSource(
             {i.municipality_code: no_axis_stretch_file(i) for _, i in pairs}
@@ -237,6 +243,7 @@ class _Setup:
             legal_statuses=legal_statuses_use_case(self.pieces),
             comparisons=self.comparisons,  # el MISMO lector que la tabla (#456)
             stretches=self.stretches,
+            street_citations=self.street_citations,
         )
 
     def reads(self) -> int:
