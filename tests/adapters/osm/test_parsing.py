@@ -37,3 +37,12 @@ def test_una_respuesta_con_etiquetas_no_valida_pero_el_parser_las_ignora() -> No
 def test_cuerpos_incoherentes_fallan(body: bytes) -> None:
     with pytest.raises(OverpassResponseError):
         validate_response(body)
+
+
+def test_una_respuesta_real_de_overpass_valida_y_se_lee() -> None:
+    """Recorte de una respuesta real (2026-12-06, `fence` en Valdelaguna, `out skel geom`):
+    sin `tags`; las vías traen además `nodes` y `bounds`, que se ignoran."""
+    body = (FIXTURES / "respuesta_real_fence_valdelaguna.json").read_bytes()
+    assert validate_response(body).startswith("2026-12-06T")
+    barriers = parse_barriers(body, "fence")
+    assert len(barriers) == 3 and all(len(b.points) >= 2 for b in barriers)
