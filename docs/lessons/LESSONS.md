@@ -2086,4 +2086,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un texto aprobado que contiene una palabra vetada («no indica titularidad») no se arregla quitando la palabra de la lista ni con un `if` en cada barrera: se resuelve con una única función que quita el literal exacto solo con la marca vigente (`without_approved_street_citation`) y la aplican todas las barreras que barren lo publicado (sink, paquete, test de #96); el `.procedencia.json` y el índice, que no llevan el texto, se barren enteros. El test prueba también la variante de una letra y la marca retirada.
   - **Aplica a**: implementación | revisor.
 - **Lección**: cuando una entrada obligatoria nueva se lee de un directorio que los tests de otras historias pasan apuntando a `tests/fixtures/`, el ayudante común no debe escribir ahí: la capa vacía se versiona en la fixture (generada con el escritor real) y el ayudante solo escribe en `tmp_path`, y falla si le falta una capa dentro de `tests/fixtures/`.
+## [2026-12-06] Historia #494 — Huecos en la capa derivada de planeamiento
+
+- **Lección**: añadir una clave a la colección del derivado (`formato`) rompe a todo lector con `extra="forbid"` (aquí el de #415, `planning_reader.py`): `git grep` del escritor y de su lector antes de cambiar la forma del fichero. Un lector que ya rechaza huecos (`area_geometry`) seguirá fallando con la capa regenerada hasta que se adapte: se anota en el ADR, no se oculta.
+  - **Aplica a**: implementación.
+- **Lección**: `ruff format .` reformateó 30 ficheros ajenos (ADR incluidos); `git checkout --` de los ajenos lo deshizo. Repetida de #565, #566, #631 y #632: formatear solo las rutas propias.
   - **Aplica a**: implementación.

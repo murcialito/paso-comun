@@ -109,8 +109,8 @@ uv run python -m parcel_intel.cli.main montes-utilidad-publica-municipios [--mun
 # Capa de contexto, no indicio. Por feature, lista blanca: `categoria` (cerrada: urbano, urbanizable, no_urbanizable, parcelacion_catalogada —detalle «Catálogo de parcelaciones
 # ilegales»—; un valor de clasificación desconocido falla en vez de adivinarse), `clasificacion_general`, `clasificacion_detalle`, `instrumento`, `fecha_aprobacion`, `fecha_bocm`
 # y `procedencia`; id = CDID de IDEM. Sin titularidad ni otros campos de la capa. La fecha es la del instrumento de la capa, no su vigencia actual. Solo se anota
-# `redistribucion: publicable` si la licencia leída es «CC BY 4.0 Comunidad de Madrid» (REGISTRY.md, #388); con otra queda `solo_uso_interno`. Los anillos interiores del GML no
-# se modelan (como en montes). Un municipio sin polígonos sale «sin planeamiento» (no es fallo). Todo o nada: sale con 1 y no escribe si falta la caché, un límite o la respuesta
+# `redistribucion: publicable` si la licencia leída es «CC BY 4.0 Comunidad de Madrid» (REGISTRY.md, #388); con otra queda `solo_uso_interno`. Los anillos interiores del GML se
+# conservan (#494, ADR 0116): cada `gml:Polygon` es una parte con sus huecos, la colección lleva `formato: "planeamiento@2"` y el resumen añade `con huecos: N`. Un municipio sin polígonos sale «sin planeamiento» (no es fallo). Todo o nada: sale con 1 y no escribe si falta la caché, un límite o la respuesta
 # no es coherente (municipio distinto, id repetido, `numberMatched` distinto). No se publica en `site/` (es #401). Sin --municipio ni --ambito, el ámbito.
 uv run python -m parcel_intel.cli.main planeamiento-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw] [--salida data/derived/planeamiento]
 
