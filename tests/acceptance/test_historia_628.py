@@ -6,11 +6,13 @@ de textos del fundador se SIMULA con `TextValidation` y `monkeypatch`: el reposi
 trae (`HISTORIC_FRAMES_TEXT_VALIDATION` es `None`). Todo en directorios temporales.
 """
 
+import ast
 import base64
 import hashlib
 import html as html_lib
 import json
 import re
+import shutil
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -35,13 +37,17 @@ from parcel_intel.domain.dossier_frames import (
 )
 from parcel_intel.domain.dossier_render import render_dossier
 from parcel_intel.domain.public_card import TextValidation
+from tests.acceptance.test_historia_404 import Ambito
 from tests.domain.test_dossier_frames import base_dossier, make_frames
+from tests.fixtures.backoffice.preparar import prepare as backoffice_prepare
+from tests.fixtures.backoffice.preparar import ready as backoffice_ready
 from tests.fixtures.fotogramas_encaje import montaje as m
 from tests.fixtures.fotogramas_encaje.dossier_montaje import DossierMontaje, approved_mark
 
 pytestmark = pytest.mark.acceptance
 
 INTER, NAC = "interministerial", "nacional"
+KIT_FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "kit_campo" / "datos"
 REPO = Path(__file__).resolve().parents[2]
 
 
@@ -273,17 +279,12 @@ def test_ca4_el_tope_del_dossier_sigue_en_8_millones() -> None:
         render_dossier(replace(base_dossier(), historic_frames=big))
 
 
-def test_ca4_ni_el_kit_ni_publicar_leen_el_derivado_de_fotogramas(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Nada va a `site/`. El kit, el paquete del backoffice y `publicar-*` no leen nada de
-    `data/derived/fotogramas/` (test que lo comprueba con un fichero plantado)."""
-    planted = tmp_path / "data" / "derived" / "fotogramas" / m.INE
-    planted.mkdir(parents=True)
-    (planted / "manifiesto.json").write_text("CENTINELA", encoding="utf-8")
+def _espiar_lecturas(monkeypatch: pytest.MonkeyPatch) -> list[str]:
+    """Registra cada lectura de `Path` (`read_bytes`, `read_text`, `open` en lectura)."""
     read: list[str] = []
     original_bytes = Path.read_bytes
     original_text = Path.read_text
+    original_open = Path.open
 
     def spy_bytes(self: Path) -> bytes:
         read.append(str(self))
@@ -293,20 +294,76 @@ def test_ca4_ni_el_kit_ni_publicar_leen_el_derivado_de_fotogramas(
         read.append(str(self))
         return original_text(self, *args, **kwargs)  # type: ignore[arg-type]
 
+    def spy_open(self: Path, mode: str = "r", *args: object, **kwargs: object) -> object:
+        if "r" in mode and "+" not in mode:
+            read.append(str(self))
+        return original_open(self, mode, *args, **kwargs)  # type: ignore[call-overload]
+
     monkeypatch.setattr(Path, "read_bytes", spy_bytes)
     monkeypatch.setattr(Path, "read_text", spy_text)
-    (tmp_path / "pub").mkdir()
-    argv = ["publicar-kit-campo", "--municipio", m.INE]
-    argv += ["--entrada", str(tmp_path / "pub"), "--salida", str(tmp_path / "kit")]
-    args = main._build_parser().parse_args(argv)
-    args.func(args)
-    assert not [p for p in read if "fotogramas" in p]
+    monkeypatch.setattr(Path, "open", spy_open)
+    return read
+
+
+@pytest.fixture(scope="module")
+def ambito(tmp_path_factory: pytest.TempPathFactory) -> Ambito:
+    """Cadena de #404 (caché de #36 -> `publicar-capas` -> `publicar-vias`), construida una vez."""
+    return Ambito(tmp_path_factory.mktemp("h628_ambito"))
+
+
+@pytest.mark.parametrize(
+    "comando", ["publicar-kit-campo", "publicar-capas", "publicar-vias", "backoffice"]
+)
+def test_ca4_ni_el_kit_ni_el_paquete_ni_publicar_leen_el_derivado_de_fotogramas(
+    comando: str,
+    ambito: Ambito,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Nada va a `site/`. El kit, el paquete del backoffice y `publicar-*` no leen nada de
+    `data/derived/fotogramas/` (test que lo comprueba con un fichero plantado)."""
+    planted = tmp_path / "data" / "derived" / "fotogramas" / m.INE
+    planted.mkdir(parents=True)
+    (planted / "manifiesto.json").write_text("CENTINELA", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    curated = REPO / "curated"
+    if comando == "backoffice":
+        backoffice_ready(capsys, tmp_path, monkeypatch)
+        entrada = tmp_path / "pub"
+        read = _espiar_lecturas(monkeypatch)
+        code, _, err = backoffice_prepare(capsys, tmp_path)
+    else:
+        salida = tmp_path / "salida"
+        if comando == "publicar-kit-campo":
+            entrada = tmp_path / "entrada"
+            shutil.copytree(KIT_FIXTURES, entrada)
+            argv = [comando, "--municipio", "28043", "--entrada", str(entrada)]
+        elif comando == "publicar-capas":
+            entrada = ambito.derived
+            argv = [comando, "--ambito", "--capa", "vias_pecuarias", "--entrada", str(entrada)]
+        else:
+            entrada = tmp_path / "raw"
+            shutil.copytree(ambito.raw, entrada)
+            shutil.copytree(ambito.pub, tmp_path / "pub")
+            argv = [comando, "--cache", str(entrada), "--publicado", str(tmp_path / "pub")]
+            argv += ["--curated-vias", str(curated / "vias_pecuarias")]
+            argv += ["--curated-normativa", str(curated / "normativa")]
+        argv += ["--salida", str(salida)]
+        read = _espiar_lecturas(monkeypatch)
+        args = main._build_parser().parse_args(argv)
+        code = int(args.func(args))
+        err = capsys.readouterr().err
+    assert code == 0, err
+    assert [p for p in read if str(entrada) in p], "el espía no vio lecturas de la entrada"
+    assert not [p for p in read if "fotogramas" in p or str(planted) in p]
     assert not (tmp_path / "site").exists()
 
 
 def test_ca4_solo_el_dossier_y_los_comandos_de_fotogramas_hablan_del_derivado() -> None:
     """Estático: ningún otro módulo (kit, paquete del backoffice, `publicar-*`) nombra el
-    derivado `data/derived/fotogramas`."""
+    derivado `data/derived/fotogramas`; en `cli/main.py` solo lo nombran la composición del
+    dossier y los parsers de `dossier` y `fotogramas-candidatos`."""
     root = REPO / "src" / "parcel_intel"
     offenders = []
     for file in root.rglob("*.py"):
@@ -321,6 +378,30 @@ def test_ca4_solo_el_dossier_y_los_comandos_de_fotogramas_hablan_del_derivado() 
         "ports/errors.py",
     }
     assert set(offenders) <= allowed
+    source = (root / "cli" / "main.py").read_text(encoding="utf-8")
+    lines = source.splitlines()
+    tree = ast.parse(source)
+    parser_end = next(
+        n.lineno
+        for n in ast.walk(tree)
+        if isinstance(n, ast.Assign)
+        and isinstance(n.targets[0], ast.Name)
+        and n.targets[0].id == "catastro_historico_parser"
+    )
+    for node in ast.walk(tree):
+        if isinstance(node, ast.FunctionDef):
+            body = "\n".join(lines[node.lineno - 1 : node.end_lineno])
+            if "derived/fotogramas" in body and node.name != "_build_parser":
+                assert "dossier" in node.name, node.name
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "add_argument"
+            and "derived/fotogramas" in "\n".join(lines[node.lineno - 1 : node.end_lineno])
+        ):
+            owner = ast.unparse(node.func.value)
+            assert owner in {"dossier_parser", "preparar_parser", "encaje_parser"}, owner
+            assert node.lineno < parser_end, node.lineno
 
 
 def test_ca4_el_dossier_con_fotogramas_pasa_las_comprobaciones_de_texto(
