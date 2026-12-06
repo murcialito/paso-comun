@@ -257,7 +257,8 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
     # dos fondos; los botones son <button type="button"> con texto o aria-label.
     nativos = ("select", "input", "textarea")
     controles = [n for n in raiz.descendientes() if n.tag in nativos]
-    assert len(controles) == 11  # #226: montes de utilidad pública; #355: servidumbre; #633: NGBE; #402: planeamiento
+    # #226: montes de utilidad pública; #355: servidumbre; #633: NGBE; #402: planeamiento
+    assert len(controles) == 11
     etiquetas = {n.attrs.get("for") for n in _buscar(raiz, "label")}
     for c in controles:
         assert c.attrs.get("id") in etiquetas
