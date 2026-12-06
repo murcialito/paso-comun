@@ -98,7 +98,7 @@ def test_ca4_sin_propietarios_ni_ilegalidades_ni_referencias() -> None:
     assert not re.search(r"\b[0-9]{7}[a-z]{2}[0-9]{4}[a-z]\b", texto, re.IGNORECASE)
     for palabra in ("propietario de", "titular de", "ilegal", "delito", "usurpación", "invasión"):
         assert palabra not in texto, palabra
-    assert "no nombran a personas ni señalan fincas" in texto
+    assert "no nombran a propietarios ni señalan fincas" in texto
     pagina = dv.leer_pagina(PAGINA)
     assert not [e for e in pagina.eventos if e.startswith("I|")]
 

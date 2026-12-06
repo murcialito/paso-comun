@@ -1948,6 +1948,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (historias de contenido de divulgación).
 - **Lección**: una marca de validación enlaza al comentario del fundador que aprueba el borrador **tal cual**; la página es ese borrador sin retoques. Las anotaciones internas del borrador («[literal]», «[texto nuevo]», números de issue como «(#490)») no son texto público y se quitan al copiar; se dice en la PR.
   - **Aplica a**: implementación (historias de contenido con texto aprobado).
+- **Lección**: si un test de lenguaje (#602) veta una palabra que está en un texto aprobado «tal cual», no se cambia el texto (la marca dejaría de atestiguar lo aprobado): se añade una excepción acotada a esa página y a esa frase literal en `EXCEPCIONES_VETADAS` de `tests/site/paginas.py` (nunca a la palabra en general), con el visto bueno del fundador. Hoy: `divulgacion/como-leer-el-mapa.html`, «no nombran a propietarios ni señalan fincas» (decisión del fundador en la PR #611).
+  - **Aplica a**: implementación (historias de contenido con texto aprobado).
 ## [2026-12-05] Historia #536 — Documentos históricos paginados (Loup 1810, Aguirre 1775)
 
 - **Lección**: añadir un valor a `SourceKind` rompe también los tests que fijan **cuántas** fuentes hay (`len(...) == 6` en #187, el catálogo normativo y la detección), no solo los que listan nombres. Al añadir un tipo, `grep -rn "== 6\|seis fuentes"` además de `grep minuta_mtn50`, y escribir esos recuentos como `len(get_args(SourceKind))`. Y las tablas por `SourceKind` viven fuera del dominio de la historia: `report_recipient.SOURCE_COMPETENCE` (#568) no estaba en la lista de consumidores del diseño y su test exige todas las fuentes.
