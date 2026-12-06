@@ -10,6 +10,10 @@ real: ids, nombres y coordenadas están inventados.
 import copy
 import json
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from parcel_intel.domain.public_card import TextValidation
 
 INE = "28043"
 ID_A = "a1b2c3d4e5f60718"  # tramo con eje, con estado jurídico
@@ -284,6 +288,21 @@ def write_published(
     return root
 
 
+def approved_mark() -> "TextValidation":
+    """Una marca de validación de los textos de la ficha (#567) con la huella vigente, solo para
+    los tests que arman indicios; la marca real la pone el fundador."""
+    from datetime import date
+
+    from parcel_intel.domain.indicio_review_texts import compute_indicio_review_text_hash
+    from parcel_intel.domain.public_card import TextValidation
+
+    return TextValidation(
+        validated_by_founder=date(2026, 12, 5),
+        validation_url="https://github.com/murcialito/paso-comun/issues/567#issuecomment-0",
+        text_hash=compute_indicio_review_text_hash(),
+    )
+
+
 def mutated(path: list[str | int], value: object) -> dict[str, object]:
     """El documento de discrepancias con `value` puesto en `path` (copia profunda)."""
     document = copy.deepcopy(discrepancias_document())
@@ -292,3 +311,64 @@ def mutated(path: list[str | int], value: object) -> dict[str, object]:
         target = target[key]  # type: ignore[index]
     target[path[-1]] = value  # type: ignore[index]
     return document
+
+
+# --- Paquetes para la ficha del backoffice (historia #567) -----------------------------------
+# Los paquetes y el índice que ven los tests de Node salen del código real de `paquete-indicios`
+# (#563) sobre esta misma fixture publicada, con el `aviso` real (`WARNING` de `public_card`):
+#
+#     uv run python -m tests.fixtures.backoffice_indicios.generar
+#
+# Se versionan en `paquetes/28043/`; un test compara lo versionado con lo que genera este módulo.
+
+PACKAGES_DIRECTORY = Path(__file__).resolve().parent / "paquetes"
+
+
+def published_with_real_warning() -> dict[str, object]:
+    """El documento publicado sintético con el aviso real del visor en vez del sintético."""
+    from parcel_intel.domain.public_card import WARNING as REAL_WARNING
+
+    text = json.dumps(discrepancias_document()).replace(
+        json.dumps(WARNING), json.dumps(REAL_WARNING)
+    )
+    document: dict[str, object] = json.loads(text)
+    return document
+
+
+def package_files() -> dict[Path, bytes]:
+    """Ruta relativa a `paquetes/` → bytes: el índice y un paquete por feature."""
+    import tempfile
+
+    from parcel_intel.adapters.evidence_packages.indicio_json_sink import JsonIndicioPackageSink
+    from parcel_intel.adapters.kit_campo.reader import PublishedLayerFileReader
+    from parcel_intel.adapters.published_indicios.reader import PublishedIndicioFileReader
+    from parcel_intel.application.build_indicio_packages import BuildIndicioPackagesUseCase
+
+    with tempfile.TemporaryDirectory() as temporary:
+        root = Path(temporary)
+        write_published(root / "pub", published_with_real_warning())
+        case = BuildIndicioPackagesUseCase(
+            source=PublishedIndicioFileReader(root / "pub"),
+            layers=PublishedLayerFileReader(root / "pub"),
+            sink=JsonIndicioPackageSink(root / "out"),
+        )
+        results = case.execute([INE])
+        assert results[0].outcome == "escrito", results
+        return {
+            p.relative_to(root / "out"): p.read_bytes()
+            for p in sorted((root / "out" / INE).glob("*.json"))
+        }
+
+
+def main() -> None:
+    import shutil
+
+    shutil.rmtree(PACKAGES_DIRECTORY, ignore_errors=True)
+    for relative, data in package_files().items():
+        path = PACKAGES_DIRECTORY / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+
+
+if __name__ == "__main__":
+    main()

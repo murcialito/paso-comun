@@ -52,7 +52,8 @@ DISENO = ROOT / "docs" / "diseno" / "ficha-backoffice.md"
 
 CABECERA = ("esquema", "aviso", "municipio", "candidate_id", "candidate_sha256", "metodo")
 TEXTO = (".html", ".js", ".css", ".txt", ".md")
-COMPOSITION_ROOTS = {"ficha.js", "inicio.js"}
+# Historia #567 añade los composition roots de los indicios; la aserción no cambia.
+COMPOSITION_ROOTS = {"ficha.js", "inicio.js", "ficha-indicio.js", "inicio-indicios.js"}
 
 # Copias fieles del visor (CA12): destino en public/ → original en site/.
 COPIAS = {

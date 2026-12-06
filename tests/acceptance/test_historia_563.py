@@ -14,6 +14,7 @@ from pathlib import Path
 import pytest
 
 from parcel_intel.cli import main as cli
+from parcel_intel.domain import indicio_review_texts as review_texts
 from parcel_intel.domain.indicio_package import (
     ENTORNO_GRADOS,
     INDICIO_PACKAGE_MAX_BYTES,
@@ -31,6 +32,7 @@ from tests.fixtures.backoffice_indicios.generar import (
     ID_C,
     ID_D,
     INE,
+    approved_mark,
     mutated,
     vias_document,
     write_published,
@@ -364,7 +366,7 @@ def _arm(
 
 
 def test_ca7_armado_con_paquetes_de_indicios(
-    capsys: pytest.CaptureFixture[str], tmp_path: Path
+    capsys: pytest.CaptureFixture[str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """CA7. Dados paquetes de indicios generados, cuando se ejecuta `armar-backoffice
     --municipio-indicios <ine>` (con o sin `--municipio`), entonces el directorio armado trae
@@ -373,6 +375,9 @@ def test_ca7_armado_con_paquetes_de_indicios(
     armado anterior intacto; sin ninguno de los dos `--municipio*` sale con 1; activos de
     origen con `public/paquetes-indicios` salen con 1. Los tests de #436 siguen en verde sin
     tocar sus aserciones."""
+    # Historia #567: el armado de indicios exige la marca vigente de los textos nuevos; aquí se
+    # simula con la huella calculada (la real la pone el fundador).
+    monkeypatch.setattr(review_texts, "INDICIO_REVIEW_TEXT_VALIDATION", approved_mark())
     assert _packages(capsys, tmp_path)[0] == 0
     # Sin ninguno de los dos --municipio*.
     assert _arm(capsys, tmp_path)[0] == 1

@@ -235,3 +235,55 @@ export const ROTULOS_SENAL = Object.freeze({
 // Cortes de confianza de las zonas de discrepancia: copia de MEDIUM_CONFIDENCE_MIN y
 // HIGH_CONFIDENCE_MIN de `domain/public_card.py` (un test los compara).
 export const CORTES_CONFIANZA = Object.freeze({ media: 0.25, alta: 0.5 });
+
+// --- Historia #567 (ADR 0107 §8): cola y ficha de los indicios publicados ------------------------
+
+// Los siete municipios del ámbito. ⚑ Un municipio sin paquetes desplegados sale «sin paquetes
+// desplegados» sin romper los demás.
+export const MUNICIPIOS_INDICIOS = Object.freeze([
+  "28043",
+  "28013",
+  "28052",
+  "28019",
+  "28170",
+  "28180",
+  "28157",
+]);
+
+// Ruta de los paquetes de indicios en el despliegue (los coloca el armado de #563).
+export const RUTA_PAQUETES_INDICIOS = "/paquetes-indicios/";
+
+// Copia de `INDICIO_REVIEW_TEXTS` de `domain/indicio_review_texts.py` (marca
+// `INDICIO_REVIEW_TEXT_VALIDATION`, que da el fundador); un test compara las dos.
+export const TEXTOS_INDICIOS = Object.freeze({
+  cola_titulo: "Indicios publicados a revisar",
+  cola_nota: "Cola de los indicios que se publican en el visor, en el orden del fichero publicado. Cada tramo es un indicio a verificar; el estado es el tuyo.",
+  cola_cargando: "Cargando la cola de indicios…",
+  sin_paquetes: "Sin paquetes desplegados",
+  col_tramo: "Tramo",
+  col_tipo: "Tipo",
+  sin_eje: "Sin eje: ",
+  sin_eje_cola: "Sin eje sobre una vía (el motivo, en la ficha)",
+  muy_corto: "muy corto",
+  rotulo_via: "Vía",
+  rotulo_km: "Tramo en km",
+  si: "sí",
+  enlace_a_indicios: "Indicios publicados",
+  enlace_a_candidatos: "Tramos a verificar (candidatos)",
+  ficha_titulo: "Tramo de indicio",
+  ficha_cargando: "Cargando la evidencia del indicio…",
+  ficha_error: "No se pudo mostrar la ficha de este indicio: el enlace no es válido o su paquete de evidencia no está en este despliegue o no corresponde a la lista.",
+  volver_a_indicios: "Volver a la lista de indicios",
+  seccion_ficha: "Ficha publicada",
+  seccion_tramo: "Tramo sobre la vía",
+  seccion_convergencia: "Convergencia de fuentes",
+  seccion_estado_juridico: "Estado jurídico de la vía",
+  seccion_imagenes: "Antes y ahora",
+  seccion_mapa: "Mapa del tramo y su entorno",
+  seccion_evidencia: "Fuentes de la evidencia",
+  capa_tramo: "Tramo del indicio",
+  capa_vias_pecuarias: "Vías pecuarias publicadas cerca",
+  capa_camino_actual: "Camino actual publicado cerca",
+  sin_estado_juridico: "Este indicio no lleva estado jurídico publicado.",
+  sin_imagenes: "Este indicio no lleva imágenes de comparación publicadas.",
+});
