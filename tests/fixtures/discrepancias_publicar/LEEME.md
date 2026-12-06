@@ -60,3 +60,13 @@ lo apuntan a un directorio vacío (`tests/indicio_publication_support.py`): los 
 publicados sobre `VP-*` llevan `estado_juridico` = «Sin datos de estado jurídico»; el
 `DESPLAZAMIENTO` IGN → vías pecuarias también (la vía es la contraparte). El oráculo de #94
 no cambia.
+
+## Uso en #625 (cita del callejero oficial)
+
+Desde #625, `publicar-discrepancias` lee también `callejero_caminos/<ine>.geojson` de `--capas`.
+`entrada/callejero_caminos/28043.geojson` y `28045.geojson` son capas **vacías y sintéticas**,
+escritas con el escritor real de #624 (`empty_street_road_layer` de
+`tests/indicio_publication_support.py`): ningún indicio lleva la cita y el oráculo de #94 no
+cambia. Lo mismo en `../candidatos_publicar/capas/callejero_caminos/28043.geojson`, que
+`publicar-candidatos` no lee. El test de #625 escribe en `tmp_path` una capa con un vial sobre el
+pseudo-eje del indicio `DESPLAZAMIENTO` (R-3).

@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import get_args
 
+from parcel_intel.adapters.shapely_geometry.line_proximity_cover import ShapelyLineProximityCover
+from parcel_intel.application.build_street_citations import BuildStreetCitationsUseCase
 from parcel_intel.domain.comparison_image import (
     COMPARISON_POLICY,
     COMPARISON_SLOTS,
@@ -60,6 +62,7 @@ from parcel_intel.domain.orthophoto import HistoricalVintage
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.published_comparison import check_comparison_manifest
 from parcel_intel.domain.published_discrepancy import is_publishable_indicio
+from parcel_intel.domain.street_directory_citation import StreetRoadLayerSnapshot
 from parcel_intel.domain.strip_axis import AXIS_METHOD
 from parcel_intel.domain.trail import SourceKind
 from parcel_intel.ports.errors import TrailLayerUnavailableError
@@ -442,3 +445,50 @@ class FakeComparisons:
     def get_manifest(self, municipality_code: str) -> ComparisonManifest | None:
         self.calls.append(municipality_code)
         return self.manifest
+
+
+STREET_PROVENANCE = Provenance(
+    source="callejero_madrid",
+    url="https://example.invalid/Callejero_CM.zip",
+    retrieved_at=date(2026, 12, 5),
+    license="CC BY 4.0 Comunidad de Madrid",
+    redistribution=Redistribution.INTERNAL_ONLY,
+)
+
+
+def empty_street_layer(municipality_code: str = INE) -> StreetRoadLayerSnapshot:
+    """Capa SINTÉTICA del callejero (#625) sin ningún vial: ningún indicio lleva la cita."""
+    return StreetRoadLayerSnapshot(
+        municipality_code=municipality_code,
+        roads=(),
+        provenance=STREET_PROVENANCE,
+        source_sha256="e" * 64,
+        data_date="2026-01-28T15:00:00Z",
+    )
+
+
+@dataclass
+class FakeStreetRoadLayers:
+    """Doble de `StreetRoadLayerSource` (#625): por municipio, una capa o una excepción; sin
+    entrada, una capa vacía (sin cita, así los tests de otras historias publican como antes).
+    Registra las lecturas."""
+
+    layers: dict[str, "StreetRoadLayerSnapshot | Exception"] = field(default_factory=dict)
+    calls: list[str] = field(default_factory=list)
+
+    def read(self, municipality_code: str) -> StreetRoadLayerSnapshot:
+        self.calls.append(municipality_code)
+        value = self.layers.get(municipality_code)
+        if isinstance(value, Exception):
+            raise value
+        return value if value is not None else empty_street_layer(municipality_code)
+
+
+def street_citations_use_case(
+    layers: "FakeStreetRoadLayers | None" = None,
+) -> BuildStreetCitationsUseCase:
+    """Caso de uso de la cita del callejero (#625) con el doble de la capa (vacía por defecto)
+    y el port real de shapely."""
+    return BuildStreetCitationsUseCase(
+        layers or FakeStreetRoadLayers(), ShapelyLineProximityCover()
+    )

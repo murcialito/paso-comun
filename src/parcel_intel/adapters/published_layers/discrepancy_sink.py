@@ -22,6 +22,15 @@ o lleva una palabra vetada, no se escribe nada; antes, cada tabla pasa
 cerrada de sus claves, y cada estado jurídico `check_published_legal_status`. Tampoco se
 escribe nada si el texto lleva un id interno de tramo (`ti-…`, ADR 0091) o si `tramo` o el
 bloque `tramos` se salen de su lista cerrada.
+
+Cita del callejero oficial (#625, ADR 0117): una feature con coincidencia lleva al final de
+`convergencia.filas` la fila informativa fija (`street_citation_row`), que pasa
+`check_published_street_citation`; el `.procedencia.json` lleva siempre que se calculó el bloque
+`callejero` (método, umbrales, procedencia de la capa, marca de los textos y recuentos, sin
+nombres ni ids) y, si alguna feature lleva la cita, la colección añade su atribución y su fuente.
+La búsqueda de palabras vetadas en el fichero de la capa quita antes el literal aprobado exacto
+(`without_approved_street_citation`, solo con la marca vigente); el `.procedencia.json` y el
+índice se comprueban enteros.
 """
 
 from collections.abc import Sequence
@@ -40,6 +49,7 @@ from parcel_intel.adapters.published_layers.comparison import (
 from parcel_intel.adapters.published_layers.convergence import (
     convergence_document,
     convergence_sidecar,
+    street_citation_row,
 )
 from parcel_intel.adapters.published_layers.geojson_sink import (
     DEFAULT_SIZE_THRESHOLD_BYTES,
@@ -108,6 +118,15 @@ from parcel_intel.domain.published_stretches import (
     PublishedNoStretch,
     PublishedStretch,
     StretchNotes,
+)
+from parcel_intel.domain.street_directory import STREET_DIRECTORY_ATTRIBUTION
+from parcel_intel.domain.street_directory_citation import (
+    STREET_CITATION_NOTICE,
+    STREET_CITATION_THRESHOLDS_VALIDATED,
+    StreetCitationNotes,
+    StreetCitationNotPublishableError,
+    check_published_street_citation,
+    without_approved_street_citation,
 )
 from parcel_intel.domain.strip_axis import AXIS_METHOD
 
@@ -253,8 +272,54 @@ def check_no_internal_stretch_ids(label: str, text: str) -> None:
         )
 
 
+STREET_SIDECAR_KEYS = ("metodo", "umbrales", "fuente", "aviso", "textos", "recuento")
+"""Lista cerrada del bloque `callejero` del `.procedencia.json` (#625, CA10)."""
+
+
+def street_citation_sidecar(notes: StreetCitationNotes) -> dict[str, object]:
+    """Bloque `callejero`: sin nombres de vial, cdvial ni ids."""
+    provenance = notes.provenance
+    return {
+        "metodo": notes.method,
+        "umbrales": {
+            "distancia_m": notes.thresholds.distance_m,
+            "fraccion_minima": notes.thresholds.min_fraction,
+            "longitud_minima_m": notes.thresholds.min_length_m,
+            "validados": STREET_CITATION_THRESHOLDS_VALIDATED,
+        },
+        "fuente": {
+            "origen": provenance.source,
+            "url": provenance.url,
+            "fecha_descarga": provenance.retrieved_at.isoformat(),
+            "licencia": provenance.license,
+            "atribucion": STREET_DIRECTORY_ATTRIBUTION,
+            "sha256": notes.source_sha256,
+            "fecha_dato": notes.data_date,
+        },
+        "aviso": STREET_CITATION_NOTICE,
+        "textos": {
+            "validado_por_fundador": notes.validation.validated_by_founder.isoformat(),
+            "url": notes.validation.validation_url,
+            "huella": notes.validation.text_hash,
+        },
+        "recuento": {
+            "tramos_con_cita": notes.with_citation,
+            "tramos_sin_cita": notes.without_citation,
+        },
+    }
+
+
+def _cites_street(publication: DiscrepancyLayerPublication) -> bool:
+    return any(item.street_citation is not None for item in publication.content.items)
+
+
 def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
     card = item.card
+    convergence = convergence_document(item.convergence)
+    if item.street_citation is not None:  # fila informativa, al final (#625)
+        rows = convergence["filas"]
+        assert isinstance(rows, list)
+        rows.append(street_citation_row(item.street_citation))
     properties: dict[str, object] = {
         "tipo": card.kind,
         "etiqueta": card.label,
@@ -265,7 +330,7 @@ def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
         "criterio": card.criterion,
         "descripcion_criterio": card.criterion_description,
         "aviso_omision": card.omission_notice,
-        "convergencia": convergence_document(item.convergence),
+        "convergencia": convergence,
         "imagenes_comparacion": indicio_images_document(item.images),
         "indicio": item.indicio_id,
         "ids_anteriores": list(item.previous_ids),
@@ -299,6 +364,9 @@ def layer_provenance(publication: DiscrepancyLayerPublication, repository_url: s
         )
     dates = [source.retrieved_at for source in sources]
     dates += [image.retrieved_at for image in _published_images(publication)]
+    notes = publication.street_citation_notes
+    if notes is not None and _cites_street(publication):
+        dates.append(notes.provenance.retrieved_at)
     return Provenance(
         source=DISCREPANCY_LAYER_SOURCE,
         url=repository_url,
@@ -316,6 +384,8 @@ def _attributions(publication: DiscrepancyLayerPublication) -> list[str]:
     for _, attributions, _ in publication.convergence_notes.sources:
         found.update(attributions)
     found |= {image.attribution for image in _published_images(publication)}
+    if _cites_street(publication):
+        found.add(STREET_DIRECTORY_ATTRIBUTION)
     return sorted(found)
 
 
@@ -390,7 +460,8 @@ def sidecar_document(
             }
             for origin, url, retrieved_at, license, attribution in sorted(sources)
         ]
-        + image_sources(_published_images(publication)),
+        + image_sources(_published_images(publication))
+        + _street_sources(publication),
         "imagenes_comparacion": _images_sidecar(publication),
         "convergencia": convergence_sidecar(publication.convergence_notes),
         "tramos": stretches_sidecar(publication.stretch_notes),
@@ -410,7 +481,25 @@ def sidecar_document(
                 f"{DISCREPANCY_LAYER_ID}/{publication.municipality_code}: estado jurídico: {error}"
             ) from error
         document["estado_juridico"] = block
+    if publication.street_citation_notes is not None:  # siempre que se calculó (#625)
+        document["callejero"] = street_citation_sidecar(publication.street_citation_notes)
     return document
+
+
+def _street_sources(publication: DiscrepancyLayerPublication) -> list[dict[str, object]]:
+    notes = publication.street_citation_notes
+    if notes is None or not _cites_street(publication):
+        return []
+    provenance = notes.provenance
+    return [
+        {
+            "origen": provenance.source,
+            "url": provenance.url,
+            "fecha_descarga": provenance.retrieved_at.isoformat(),
+            "licencia": provenance.license,
+            "atribucion": STREET_DIRECTORY_ATTRIBUTION,
+        }
+    ]
 
 
 def check_no_parcel_identifiers(label: str, text: str) -> None:
@@ -507,6 +596,13 @@ class GeoJsonPublishedDiscrepancySink:
                 _check_stretch_document(stretch_document(item.placement))
             except ValueError as error:
                 raise PublishedLayerError(f"{label}: tramos de indicio: {error}") from error
+            if item.street_citation is not None:
+                try:
+                    check_published_street_citation(item.street_citation)
+                except StreetCitationNotPublishableError as error:
+                    raise PublishedLayerError(
+                        f"{label}: callejero oficial: {error.reason}"
+                    ) from error
             for status in item.legal_status:
                 try:
                     check_published_legal_status(status)
@@ -523,10 +619,20 @@ class GeoJsonPublishedDiscrepancySink:
             STRETCHES_SIDECAR_KEYS
         ):
             raise PublishedLayerError(f"{label}: tramos de indicio: {_INVALID_KEYS}")
+        street_block = sidecar_doc.get("callejero")
+        if street_block is not None and (
+            not isinstance(street_block, dict) or set(street_block) != set(STREET_SIDECAR_KEYS)
+        ):
+            raise PublishedLayerError(f"{label}: callejero oficial: {_INVALID_KEYS}")
         sidecar = dump_provenance(sidecar_doc)
-        for name, content in ((label, text), (label + PROVENANCE_SUFFIX, sidecar)):
+        # Única excepción a las palabras vetadas: el literal aprobado de la cita (#625), que solo
+        # va en el fichero de la capa; el .procedencia.json se mira entero.
+        for name, content, swept in (
+            (label, text, without_approved_street_citation(text)),
+            (label + PROVENANCE_SUFFIX, sidecar, sidecar),
+        ):
             check_no_parcel_identifiers(name, content)
-            check_no_banned_words(name, content)
+            check_no_banned_words(name, swept)
             check_no_internal_stretch_ids(name, content)
         size = len(text.encode("utf-8"))
         if size > self._threshold:
