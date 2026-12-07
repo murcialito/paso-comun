@@ -13,6 +13,7 @@ de los textos y `ENLACES_EXTERNOS_VALIDADOS` debe ser `true`; un test lo comprue
 """
 
 import hashlib
+from datetime import date
 from typing import Final
 
 from parcel_intel.domain.public_card import TextValidation, banned_words_in
@@ -34,7 +35,11 @@ EXTERNAL_MAP_LINK_TEXTS: Final[dict[str, str]] = {
 }
 """Todos los textos nuevos, por clave; todos entran en la huella."""
 
-EXTERNAL_MAP_LINK_TEXT_VALIDATION: TextValidation | None = None
+EXTERNAL_MAP_LINK_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 7),
+    validation_url="https://github.com/murcialito/paso-comun/issues/682#issuecomment-7495036955",
+    text_hash="5468eac14659225125d52ea8430ca50c61bb1c5a0e13693c4232194a7c0e0dea",
+)
 """Marca de aprobación del fundador de `EXTERNAL_MAP_LINK_TEXTS`; `None` hasta su visto bueno."""
 
 

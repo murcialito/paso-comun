@@ -112,14 +112,22 @@ test("H682 CA4: un tramo sin geometría utilizable no pinta enlaces ni falla, y 
   assert.equal(pintarEnlacesExternos(doc, enlacesExternos(null), TEXTOS_ENLACES_EXTERNOS), null);
 });
 
-test("H682 CA4: sin textos aprobados no hay sección, y la marca por defecto es la de hoy", async () => {
-  const { raiz } = await pintar({ id: DOS_PARTES });
-  assert.equal(ENLACES_EXTERNOS_VALIDADOS, false);
-  assert.equal(enlacesDe(raiz), null);
-  assert.ok(seccion(raiz, "mapa"));
+test("H682 CA4: sin textos aprobados no hay sección; con la marca del fundador las páginas la pintan", async () => {
+  // Sin textos aprobados (la vista recibe `null`), no hay sección y el mapa sigue.
+  const { resultado } = await pintar({ id: DOS_PARTES });
+  const docCandidato = documentoFalso();
+  crearVistaFicha(docCandidato, TEXTOS, null).pintarFicha(docCandidato.elementos.ficha, resultado.modelo, { fondos: [], fondoInicial: "mapa" });
+  assert.equal(enlacesDe(docCandidato.elementos.ficha), null);
+  assert.ok(seccion(docCandidato.elementos.ficha, "mapa"));
   const ind = await pintarFichaIndicio({ id: TRAMO_A });
-  assert.equal(enlacesDe(ind.raiz), null);
-  assert.ok(seccion(ind.raiz, "mapa"));
+  const docIndicio = documentoFalso();
+  crearVistaFichaIndicio(docIndicio, TEXTOS, TEXTOS_INDICIOS, null).pintarFicha(docIndicio.elementos.ficha, ind.resultado.modelo, { fondos: [], fondoInicial: "mapa" });
+  assert.equal(enlacesDe(docIndicio.elementos.ficha), null);
+  assert.ok(seccion(docIndicio.elementos.ficha, "mapa"));
+  // Con la marca del fundador (#682, 2026-12-07) el interruptor está activo y las páginas la pintan.
+  assert.equal(ENLACES_EXTERNOS_VALIDADOS, true);
+  assert.ok(enlacesDe((await pintar({ id: DOS_PARTES })).raiz));
+  assert.ok(enlacesDe(ind.raiz));
 });
 
 // --- CA5: ficha del candidato -------------------------------------------------------------------

@@ -418,6 +418,7 @@ test("H394 CA8: ninguna sección se omite ni queda vacía, con o sin datos", asy
       "decision", // historia #464: «Tu decisión» va tras la cabecera
       "resumen",
       "mapa",
+      "enlaces-externos", // historia #682, con la marca del fundador
       "imagenes",
       "parcelas_camino",
       "senales",

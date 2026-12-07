@@ -292,7 +292,7 @@ export const TEXTOS_INDICIOS = Object.freeze({
 // test compara las dos. Sin marca del fundador (`EXTERNAL_MAP_LINK_TEXT_VALIDATION`) no se
 // pintan: `ENLACES_EXTERNOS_VALIDADOS` es `false` y las fichas no traen la sección. Quien ponga
 // la marca la pone a `true` aquí; un test comprueba que las dos van a la par.
-export const ENLACES_EXTERNOS_VALIDADOS = false;
+export const ENLACES_EXTERNOS_VALIDADOS = true;  // marca del fundador, 2026-12-07 (#682)
 export const TEXTOS_ENLACES_EXTERNOS = Object.freeze({
   enlaces_titulo: "Imagen más reciente en otros servicios",
   enlaces_google: "Google Maps (satélite)",
