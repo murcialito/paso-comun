@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 import pytest
 
 from parcel_intel.application.list_candidate_reviews import ListCandidateReviewsUseCase
+from parcel_intel.domain.barrier_signal import BarrierReading
 from parcel_intel.domain.candidate_inventory import InventoryCode
 from parcel_intel.domain.candidate_review import (
     CandidateReview,
@@ -302,3 +303,69 @@ def test_la_prioridad_no_cambia_state() -> None:
     (without,) = _use_case({INE: generar.report()}).execute([INE])
     assert with_priority.state == without.state
     assert without.priorities == {}
+
+
+class Barriers:
+    def __init__(self, report: object) -> None:
+        self._report = report
+
+    def get_report(self, municipality_code: str):  # type: ignore[no-untyped-def]
+        if isinstance(self._report, Exception):
+            raise self._report
+        return self._report
+
+
+def _reading(candidate_id: str, status: str, confidence: float, review: float) -> BarrierReading:
+    return BarrierReading(
+        candidate_id,
+        status,  # type: ignore[arg-type]
+        None,
+        confidence,
+        0.9,
+        review,
+        0.0,
+        (),
+    )
+
+
+def test_senal_inyectada_ordena_por_confianza_de_revision() -> None:
+    from parcel_intel.domain.barrier_signal import BARRIER_SIGNAL_METHOD, MunicipalBarrierReport
+
+    low = CANDIDATES["propuesto"]
+    readings = tuple(
+        _reading(c.candidate_id, "con_barrera", c.confidence, 0.99 if c is low else c.confidence)
+        for c in CANDIDATES.values()
+    )
+    report = MunicipalBarrierReport(INE, BARRIER_SIGNAL_METHOD, readings, ())
+    base = _use_case({INE: generar.report()}).execute([INE])[0]
+    with_signal = ListCandidateReviewsUseCase(
+        Candidates({INE: generar.report()}),
+        Reviews({}),
+        Images({}),
+        barriers=Barriers(report),
+    ).execute([INE])[0]
+    assert with_signal.ranked_candidates[0].candidate == low
+    assert base.ranked_candidates[0].candidate != low
+    assert with_signal.state == base.state  # estados y huellas no cambian
+
+
+def test_senal_sin_fichero_usa_confidence_y_motivo() -> None:
+    base = _use_case({INE: generar.report()}).execute([INE])[0]
+    no_file = ListCandidateReviewsUseCase(
+        Candidates({INE: generar.report()}), Reviews({}), Images({}), barriers=Barriers(None)
+    ).execute([INE])[0]
+    assert no_file.ranked_candidates == base.ranked_candidates
+    assert set(no_file.barrier_reasons.values()) == {"sin fichero de la señal"}
+    assert no_file.barrier_review == {}
+
+
+def test_fichero_de_senal_roto_falla_el_municipio() -> None:
+    from parcel_intel.ports.errors import BarrierSignalFileError
+
+    (listing,) = ListCandidateReviewsUseCase(
+        Candidates({INE: generar.report()}),
+        Reviews({}),
+        Images({}),
+        barriers=Barriers(BarrierSignalFileError("x.json", "roto")),
+    ).execute([INE])
+    assert listing.outcome == "fallo" and listing.failed

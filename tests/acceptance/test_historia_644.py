@@ -384,9 +384,23 @@ _ALLOWED = {
     "ports/errors.py",  # solo la clase BarrierSignalFileError
     "application/barrier_signal.py",
     "cli/main.py",
+    # Desde #645: la medición (agregados) y el listado de revisión con la señal apagada.
+    "domain/barrier_measurement.py",
+    "application/measure_barrier_signal.py",
+    "application/list_candidate_reviews.py",
 }
 _ALLOWED_PREFIX = "adapters/barrier_signal_files/"
-_CLI_OWN = {"build_barrier_signal_use_case", "_barreras_osm_candidatos", "_build_parser"}
+_CLI_OWN = {
+    "build_barrier_signal_use_case",
+    "_barreras_osm_candidatos",
+    "_build_parser",
+    # Desde #645: medición y uso en `revision-candidatos` (apagado por defecto).
+    "build_barrier_measurement_use_case",
+    "_medir_barreras_osm",
+    "build_candidate_review_use_case",
+    "_barrier_review_dir",
+    "_barrier_review_line",
+}
 
 
 def _assert_nothing_public_reads_the_signal() -> None:
