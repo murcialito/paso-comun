@@ -13,6 +13,7 @@ import pytest
 from pyproj import Transformer
 
 from parcel_intel.adapters.barrier_signal_files import JsonBarrierSignalReader
+from parcel_intel.adapters.cut_candidate_files.geojson_reader import GeoJsonCutCandidateReader
 from parcel_intel.adapters.cut_candidate_files.geojson_writer import GeoJsonCutCandidateWriter
 from parcel_intel.adapters.discrepancy_files.geojson_writer import GeoJsonDiscrepancyWriter
 from parcel_intel.adapters.ign_admin_units.adapter import IgnAdministrativeUnitsAdapter
@@ -245,12 +246,22 @@ def test_ca3_solo_los_candidatos_del_fichero_y_nada_cambia_en_ellos(tmp_path: Pa
     _download(world.cache, by_kind)
     candidates_file = world.candidates / f"{INE}.geojson"
     before = candidates_file.read_bytes()
-    fingerprints = [candidate_fingerprint(c) for c in (near, other)]
+    reader = GeoJsonCutCandidateReader(world.candidates)
+
+    def _disk_candidates() -> list[CutCandidate]:
+        disk_report = reader.get_report(INE)
+        assert disk_report is not None
+        return list(disk_report.candidates)
+
+    fingerprints = [candidate_fingerprint(c) for c in _disk_candidates()]
+    confidences = [c.confidence for c in _disk_candidates()]
 
     assert world.run() == 0
 
     assert candidates_file.read_bytes() == before
-    assert [candidate_fingerprint(c) for c in (near, other)] == fingerprints
+    # huella y confianza calculadas desde el fichero leído del disco, antes y después
+    assert [candidate_fingerprint(c) for c in _disk_candidates()] == fingerprints
+    assert [c.confidence for c in _disk_candidates()] == confidences
     assert (near.confidence, other.confidence) == (s.CONF, s.CONF)
     report = JsonBarrierSignalReader(world.output).get_report(INE)
     assert report is not None
@@ -361,7 +372,11 @@ def test_ca5_el_fichero_lleva_solo_la_lista_blanca_y_nada_publico_lo_lee(tmp_pat
     _assert_nothing_public_reads_the_signal()
 
 
-_TERMS = re.compile(r"barrier_signal|barrera_osm|barreras_osm|barreras-osm")
+_TERMS = re.compile(
+    r"barrier_signal|barrera_osm|barreras_osm|barreras-osm"
+    r"|BarrierSignal|BarrierReading|MunicipalBarrierReport|ComputeBarrierSignal",
+    re.IGNORECASE,
+)
 _ALLOWED = {
     "domain/barrier_signal.py",
     "ports/barrier_signal_sink.py",
@@ -389,18 +404,23 @@ def _assert_nothing_public_reads_the_signal() -> None:
     tree = ast.parse(source)
     leaking: list[str] = []
     for node in tree.body:
-        if isinstance(node, ast.FunctionDef) and node.name not in _CLI_OWN:
-            segment = ast.get_source_segment(source, node) or ""
-            if _TERMS.search(segment):
-                leaking.append(node.name)
+        if isinstance(node, ast.Import | ast.ImportFrom):
+            continue
+        if getattr(node, "name", None) in _CLI_OWN:
+            continue
+        segment = ast.get_source_segment(source, node) or ""
+        if _TERMS.search(segment):
+            leaking.append(f"{type(node).__name__}:{getattr(node, 'name', node.lineno)}")
     assert leaking == []
 
-    # Ni el sitio, ni lo curado, ni los datos publicados la mencionan.
-    for folder in ("site", "curated"):
+    # Ni el sitio, ni lo curado, ni los workers, ni los scripts la mencionan.
+    for folder in ("site", "curated", "infra", "scripts"):
         base = ROOT / folder
         if not base.exists():
             continue
         for path in base.rglob("*"):
+            if "node_modules" in path.parts or ".wrangler" in path.parts:
+                continue
             if path.is_file() and path.stat().st_size < 5_000_000:
                 try:
                     content = path.read_text(encoding="utf-8")
