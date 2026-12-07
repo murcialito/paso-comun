@@ -3,6 +3,7 @@ import json
 import math
 import os
 import sys
+import tempfile
 import time
 from collections import Counter
 from collections.abc import Callable, Iterator, Mapping, Sequence
@@ -103,6 +104,7 @@ from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.fototeca_cnig import client as fototeca_client
 from parcel_intel.adapters.fototeca_cnig.footprints import FototecaFootprintAdapter
 from parcel_intel.adapters.fototeca_cnig.window import FototecaFrameWindowAdapter
+from parcel_intel.adapters.git import GitHeadError, read_head_commit
 from parcel_intel.adapters.historic_frame_files.evidence_reader import (
     HistoricFrameEvidenceFiles,
 )
@@ -159,6 +161,8 @@ from parcel_intel.adapters.postgis.connection import get_connection
 from parcel_intel.adapters.postgis.georeference_repository import PostgisGeoreferenceRepository
 from parcel_intel.adapters.postgis.rule_repository import PostgisRuleRepository
 from parcel_intel.adapters.private_data import GhCliPrivateDataStore, LocalPrivateDataArea
+from parcel_intel.adapters.private_data.gh_publisher import GhCliPrivateDataPublisher
+from parcel_intel.adapters.private_data.package_archive import ReproducibleTarArchiver
 from parcel_intel.adapters.public_utility_forests import client as forest_client
 from parcel_intel.adapters.public_utility_forests.adapter import PublicUtilityForestAdapter
 from parcel_intel.adapters.published_indicios.reader import PublishedIndicioFileReader
@@ -425,6 +429,10 @@ from parcel_intel.application.publish_strip_indicios import (
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
+from parcel_intel.application.upload_evidence_packages import (
+    MunicipalUpload,
+    UploadEvidencePackagesUseCase,
+)
 from parcel_intel.domain import dossier_frames
 from parcel_intel.domain.archive_citation import (
     ARCHIVE_FUNDS,
@@ -630,6 +638,7 @@ from parcel_intel.ports.kit_campo import KitSinkError, PublishedLayerFileError
 from parcel_intel.ports.municipal_boundary import MunicipalBoundaryPort
 from parcel_intel.ports.notice_store import NoticeStore
 from parcel_intel.ports.physical_barrier import BarrierDataUnavailableError, PhysicalBarrierPort
+from parcel_intel.ports.private_data_publisher import PrivateDataPublisher
 
 _LAYER_CHOICES = ["dph_cauce", "via_pecuaria", "red_natura_plan"]
 
@@ -661,6 +670,8 @@ PRIVATE_DATA_ENV_GUARD = ("CI", "GITHUB_ACTIONS")
 """Si cualquiera está definida (aunque sea vacía), el comando se niega (ADR 0059 §5). Sin
 `CLAUDECODE` desde la enmienda del 2026-11-28: en local, Claude Code puede lanzarlo si el
 fundador se lo pide."""
+PRIVATE_UPLOAD_REFUSAL = "la subida de datos privados solo la lanza el fundador desde su terminal"
+PRIVATE_UPLOAD_NO_ACCESS = "sin acceso al repo de datos privados"
 PRIVATE_DATA_STORE_FAILURE = "no se pudieron leer los catálogos del repo de datos privados"
 IMPORT_DECISIONS_REFUSAL = (
     "la importación de decisiones del backoffice solo la lanza el fundador desde su terminal"
@@ -5681,6 +5692,70 @@ def _private_sync_guard_active() -> bool:
     return os.environ.get("GITHUB_REPOSITORY") != PRIVATE_DATA_REPO
 
 
+def build_package_publisher() -> PrivateDataPublisher:
+    """Composition root del publicador de `datos-privados subir-paquetes` (historia #652)."""
+    return GhCliPrivateDataPublisher(PRIVATE_DATA_REPO)
+
+
+def _upload_today() -> date:
+    return date.today()
+
+
+def _upload_head_commit() -> str:
+    return read_head_commit(Path("."))
+
+
+def _print_package_upload(result: MunicipalUpload) -> None:
+    code = result.municipality_code
+    if result.status == "subido":
+        print(
+            f"{code}: subido {result.entry_id} "
+            f"({result.packages} paquetes, {result.size_bytes} bytes)"
+        )
+    elif result.status == "sin_cambios":
+        print(f"{code}: sin cambios")
+    else:
+        print(f"FALLO {code}: {result.reason}", file=sys.stderr)
+
+
+def _datos_privados_subir_paquetes(args: argparse.Namespace) -> int:
+    """Historia #652 (hija B de #649, ADR 0122): sube los paquetes de evidencia al repo
+    privado. Solo local: con `CI` o `GITHUB_ACTIONS` definidas se niega sin excepción y antes
+    de llamar a `gh` o a git. Los mensajes solo llevan recuentos."""
+    if _private_data_guard_active():
+        print(PRIVATE_UPLOAD_REFUSAL, file=sys.stderr)
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    codes = tuple(dict.fromkeys(args.municipio))
+    try:
+        commit = _upload_head_commit()
+    except GitHeadError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    with tempfile.TemporaryDirectory(prefix="subir-paquetes-") as work:
+        use_case = UploadEvidencePackagesUseCase(
+            directory=FileBackofficeDeploymentDirectory(
+                args.paquetes, Path("infra/revision-worker"), Path(work) / "despliegue"
+            ),
+            archiver=ReproducibleTarArchiver(),
+            publisher=build_package_publisher(),
+            packages_root=args.paquetes,
+            work_dir=Path(work),
+        )
+        try:
+            results = use_case.execute(
+                codes, day=_upload_today(), commit=commit, repository_url=REPOSITORY_URL
+            )
+        except PrivateDataUnavailable:
+            print(PRIVATE_UPLOAD_NO_ACCESS, file=sys.stderr)
+            return 1
+    for result in results:
+        _print_package_upload(result)
+    return 1 if any(result.status == "fallo" for result in results) else 0
+
+
 def _source_argument(value: str) -> str:
     if not SOURCE_RE.fullmatch(value):
         raise argparse.ArgumentTypeError("fuente no válida (^[a-z0-9_]{1,64}$)")
@@ -8325,6 +8400,23 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Solo las entradas de esta fuente (repetible); sin ella, todas",
     )
     sincronizar_parser.set_defaults(func=_datos_privados_sincronizar)
+    subir_parser = privados_subparsers.add_parser(
+        "subir-paquetes",
+        help="Subir al repo privado los paquetes de evidencia de los candidatos (historia #652)",
+    )
+    subir_parser.add_argument(
+        "--municipio",
+        action="append",
+        required=True,
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    subir_parser.add_argument(
+        "--paquetes",
+        type=Path,
+        default=Path("data/derived/backoffice/paquetes"),
+        help="Directorio de paquetes de candidatos (<ine>/ por municipio)",
+    )
+    subir_parser.set_defaults(func=_datos_privados_subir_paquetes)
 
     avisos_parser = subparsers.add_parser(
         "avisos",

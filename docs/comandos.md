@@ -774,6 +774,17 @@ uv run python -m parcel_intel.cli.main anotaciones-catastro-historico --municipi
 # con cualquier otro valor (ausente, otro repo, mayúsculas o espacios) se niega como arriba. `importar-decisiones` e `importar-decisiones-indicios` se niegan con `CI` aunque sea ese repo.
 uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data] [--fuente catastro_historico ...]
 
+# Subir los paquetes de evidencia de los candidatos al repo privado (historia #652, hija B de #649; ADR 0122): por municipio valida los paquetes con la misma barrera que `armar-backoffice`
+# (`package_document_problems`, `index_package_problems`, tope de bytes), arma `<id>.tar.gz` reproducible (miembros en la raíz y ordenados, mtime 0, uid/gid 0, modo 0644, gzip sin nombre ni fecha)
+# con `id = backoffice-paquetes-<ine>-<AAAAMMDD>-<sha8>` y lo sube. Orden de escritura: release en borrador, adjunto, publicar, `procedencia/backoffice_paquetes/<id>.procedencia.json` y por último
+# `catalogo/backoffice_paquetes.json` (su `push` dispara el workflow del repo privado, hija C). La entrada vigente anterior del municipio pasa a `sustituido_por` la nueva. Si el sha256 del tar es el de la
+# entrada vigente, imprime `<ine>: sin cambios` y no escribe nada. Una etiqueta que ya existe, un blob del catálogo que cambió entre la lectura y la escritura o cualquier fallo de `gh` es un fallo del
+# municipio (texto fijo, sin nombrar el repo ni volcar el `stderr` de `gh`); nunca se sobrescribe ni se borra. Salida: `<ine>: subido <id> (<N> paquetes, <bytes> bytes)`; fallos `FALLO <ine>: …`
+# en stderr con solo recuentos (sin nombres de fichero ni `candidate_id`) y sale con 1; el lote sigue con el resto. Solo local: lo lanza el fundador o, si él lo pide en la sesión, Claude Code (ADR 0055 §5,
+# enmienda del 2026-11-28); con `CI` o `GITHUB_ACTIONS` definidas (aunque vacías) se niega y sale con 1 SIN excepción por `GITHUB_REPOSITORY` y sin llamar a `gh`. Sin acceso (sin `gh`, sin sesión)
+# imprime «sin acceso al repo de datos privados» y sale con 1. La fecha sale del reloj de `cli/` y el commit de `git rev-parse HEAD`. La subida real se pasa a mano (`pendiente-local`, CA8 de #652).
+uv run python -m parcel_intel.cli.main datos-privados subir-paquetes --municipio 28043 [--municipio ...] [--paquetes data/derived/backoffice/paquetes]
+
 # Importar las decisiones del backoffice (historia #418, ADR 0094, que desarrolla el §5 del ADR 0078): lee ficheros `exportacion@1` (ADR 0089 §5) que el
 # fundador descarga de /api/exportar a data/raw/backoffice/ y escribe SOLO curated/candidatos/<ine>/revisiones/<alias>.json (formato de la doble revisión, que
 # leen `revision-candidatos` y `publicar-candidatos` sin cambios); el fundador abre después la PR de curated/. Lo lanza el fundador en local o, si él lo pide en

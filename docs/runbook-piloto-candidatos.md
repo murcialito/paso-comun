@@ -63,7 +63,9 @@ uv run python -m parcel_intel.cli.main candidatos-corte --ambito
 uv run python -m parcel_intel.cli.main imagenes-comparacion --municipio <ine> --tramos data/derived/candidatos/interno/<ine>.geojson
 # 6. Paquetes de evidencia
 uv run python -m parcel_intel.cli.main paquete-evidencia --ambito
-# 7. Armado del backoffice
+# 7. Subir los paquetes al repo privado (#652, ADR 0122): solo local, nunca desde Actions
+uv run python -m parcel_intel.cli.main datos-privados subir-paquetes --municipio <ine> [--municipio ...]
+# 8. Armado del backoffice
 uv run python -m parcel_intel.cli.main armar-backoffice --municipio <ine> [--municipio ...]
 ```
 
@@ -79,6 +81,7 @@ El orden no se altera: cada paso lee lo que escribió el anterior.
 | `candidatos-corte` | Existe `data/derived/candidatos/interno/<ine>.geojson`; `uv run python -m parcel_intel.cli.main revision-candidatos --municipio <ine>` termina sin fallos. |
 | `imagenes-comparacion` | Sale con 0 y existe `data/derived/comparacion/<ine>.json`; anota el número de ventanas. |
 | `paquete-evidencia` | Imprime una línea `<ine>: N paquetes -> data/derived/backoffice/paquetes/<ine>/ (<bytes> bytes)`. |
+| `datos-privados subir-paquetes` | Por municipio imprime `<ine>: subido <id> (N paquetes, <bytes> bytes)` o `<ine>: sin cambios`; sale con 0. Un `FALLO <ine>: …` solo da recuentos (sin nombres de fichero ni ids) y sale con 1: arregla los paquetes con `armar-backoffice` en local, que da el detalle. Con `CI` o `GITHUB_ACTIONS` definidas se niega. |
 | `armar-backoffice` | Sale con 0; existe `data/derived/backoffice/despliegue/public/paquetes/<ine>/`. |
 
 Un municipio **sin candidatos** (`sin candidatos`) **no es un fallo**: no hay imágenes ni paquetes, se
