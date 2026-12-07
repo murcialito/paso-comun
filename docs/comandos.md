@@ -121,6 +121,18 @@ uv run python -m parcel_intel.cli.main nomenclator-ngbe-municipios [--municipio 
 # la señal de #644 lee la caché con el mismo adapter sin red. No se publica nada de OSM.
 uv run python -m parcel_intel.cli.main osm-barreras-municipios [--municipio 28043 ...] [--ambito] [--sin-red] [--cache data/raw]
 
+# Señal interna `barrera_osm` por candidato a corte (historia #644, hija B1 de #622, ADR 0121): para cada candidato del fichero interno de candidatos, las cancelas (`gate`), vallas (`fence`),
+# `access=private` y `access=no` de OSM a <= 25 m del tramo (a <= 10 m «cerca»; la distancia descuenta la semianchura h de una franja, `max |área|/perímetro`; 0 en líneas) y una `confianza_revision`
+# interna. Peso = el MAYOR de las barreras cercanas (no se suman): `gate`/`fence` 0,30 cerca y 0,15 en banda; `access_*` 0,10 cerca y 0 en banda. `confianza_revision` = min(d, d·(1 − (1 − c/d)·(1 − w))),
+# con c = `confidence`, d = `confianza_base`; sin peso, igual a c. Umbrales y pesos iniciales NO validados (`umbral_validado: false`). SIEMPRE sin red: lee el límite del IGN y la caché de
+# `osm-barreras-municipios` (data/raw/osm/); no hay `--sin-red`. Lee el informe interno de discrepancias (--discrepancias) solo para la semianchura. Escribe data/derived/barreras_osm/interno/<ine>.json
+# (`barreras_osm@1`, reproducible byte a byte; solo `candidate_id`, estado, motivo, confianzas, peso y [{tipo, distancia_m}]; sin geometría, ids ni etiquetas de OSM; procedencia ODbL de las 4 descargas).
+# Estados: `con_barrera` (peso > 0), `sin_barrera` (las 4 descargas y el tramo + 25 m + h dentro de su caja) y `sin_datos` con motivo (sin caché de un tipo: «sin caché de OSM de <tipo>; ejecuta
+# osm-barreras-municipios en local»; sin límite; tramo fuera de la caja; registro base ausente); nunca «sin barrera» sin datos. Con `sin_datos` imprime `AVISO <ine>: …` en stderr y sale con 0.
+# NO toca el fichero de candidatos, `confidence`, `candidate_fingerprint` ni crea candidatos. OSM es ODbL: nada va a site/, al kit, a QField, a los paquetes ni al dossier (ninguno lo lee).
+# Sin fichero de candidatos: «sin candidatos», no escribe, no es fallo. Un fichero roto: `FALLO <ine>: …`, el lote sigue y sale con 1. Sin --municipio ni --ambito sale con 1. Sin LLM.
+uv run python -m parcel_intel.cli.main barreras-osm-candidatos --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/candidatos/interno] [--discrepancias data/derived/discrepancias/interno] [--cache data/raw] [--salida data/derived/barreras_osm/interno]
+
 # Capa de camino actual (red del IGN sin asfaltar) por municipio, en data/derived/camino_actual/<ine>.geojson (historia #27), y red
 # asfaltada en data/derived/camino_asfaltado/<ine>.geojson (historia #183, ADR 0050; solo contraparte de `discrepancias`, NUNCA se publica).
 # Dos consultas por municipio (unpaved y paved); todo o nada por municipio: si falla una, no escribe ninguno de sus dos ficheros, informa

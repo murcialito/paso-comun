@@ -1199,3 +1199,13 @@ class FieldCheckFileError(Exception):
         super().__init__(f"Fichero de comprobaciones de campo no válido {path}: {detail}")
         self.path = path
         self.detail = detail
+
+
+class BarrierSignalFileError(Exception):
+    """El fichero interno de la señal `barrera_osm` existe pero no se puede leer o no cumple el
+    formato -- historia #644, ADR 0121. No equivale a «sin fichero» (`None`)."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Fichero de barreras de OSM no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail
