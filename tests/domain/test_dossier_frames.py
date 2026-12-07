@@ -74,9 +74,11 @@ def _body(document: str) -> str:
     return document[start : document.index("</section>", start)]
 
 
-def test_seis_textos_y_la_marca_del_repositorio_es_none() -> None:
+def test_seis_textos_y_la_marca_del_repositorio_casa_con_ellos() -> None:
     assert len(HISTORIC_FRAMES_TEXTS) == 6 and len(set(HISTORIC_FRAMES_TEXTS)) == 6
-    assert dossier_frames.HISTORIC_FRAMES_TEXT_VALIDATION is None
+    mark = dossier_frames.HISTORIC_FRAMES_TEXT_VALIDATION
+    assert mark is not None
+    assert dossier_frames.historic_frames_texts_approved(mark)
     assert dossier_frames.SECTION_HISTORIC_FRAMES == "Fotogramas históricos (1977, 1984)"
 
 

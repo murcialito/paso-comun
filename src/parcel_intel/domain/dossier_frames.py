@@ -6,8 +6,8 @@ Lleva, por vuelo (Interministerial y Nacional), la imagen de evidencia ya encaja
 encaje aproximado, la atribución y la procedencia. Un vuelo sin encaje sale «sin dato».
 
 Los textos nuevos se entregan a terceros dentro del dossier: llevan su propia marca de visto
-bueno del fundador (`HISTORIC_FRAMES_TEXT_VALIDATION`, lección de #567). Se queda en `None`
-hasta que la dé él; sin marca vigente el dossier se genera sin la sección.
+bueno del fundador (`HISTORIC_FRAMES_TEXT_VALIDATION`, lección de #567), dada el
+2026-12-07; sin marca vigente el dossier se genera sin la sección.
 
 Solo stdlib y `domain`. La procedencia de un recorte es de uso interno (deriva de candidatos
 que salen de Catastro): no pasa por la puerta de imágenes publicables de `DossierImage`.
@@ -15,6 +15,7 @@ que salen de Catastro): no pasa por la puerta de imágenes publicables de `Dossi
 
 import hashlib
 from dataclasses import dataclass
+from datetime import date
 
 from parcel_intel.domain.dossier_validation import (
     MAX_SHORT_TEXT,
@@ -49,10 +50,14 @@ HISTORIC_FRAMES_TEXTS: tuple[str, ...] = (
     FRAME_SECTION_NONE,
 )
 
-HISTORIC_FRAMES_TEXT_VALIDATION: TextValidation | None = None
-"""Marca del visto bueno del fundador: fecha, URL y sha256 de
-`historic_frames_text_fingerprint()`. La da él en su propia PR, no un agente: mientras sea
-`None` (o su huella no sea la de los textos de hoy) el dossier sale sin la sección."""
+HISTORIC_FRAMES_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 7),
+    validation_url="https://github.com/murcialito/paso-comun/issues/628#issuecomment-7475136432",
+    text_hash="4d5c3cd283a3f024b3450d36111a442baf83f35539f947050d00185caee356fe",
+)
+"""Marca del visto bueno del fundador (2026-12-07): fecha, URL y sha256 de
+`historic_frames_text_fingerprint()`. Si cambia un texto, la huella deja de casar y el dossier
+sale sin la sección hasta un nuevo visto bueno."""
 
 FRAMES_TEXTS_NOT_APPROVED = "fotogramas históricos sin textos aprobados; sección omitida"
 
