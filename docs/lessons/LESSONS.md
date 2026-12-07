@@ -2250,3 +2250,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (tests de integración que escriben en un destino compartido).
 - **Lección**: los tests que prueban el orden de escritura se hacen en dos niveles: el publicador falso registra el orden de puerto (catálogo, release, procedencia, catálogo) y un ejecutor de `gh` falso registra el orden de las órdenes (borrador, adjunto, comprobación de tamaño, publicar, procedencia, catálogo). Ninguno por sí solo prueba que el catálogo sea lo último.
   - **Aplica a**: implementación (comandos con varias escrituras ordenadas).
+
+## [2026-12-07] Historia #645 — Medir la señal barrera_osm y usarla en revision-candidatos (hija B2 de #622)
+
+- **Lección**: una señal ODbL cuyo test estático de no-publicación (#644) permite una lista cerrada de ficheros y de funciones de `cli/main.py` se amplía a propósito cuando la historia siguiente la usa, y se explica en la PR; no se debilita el test. Para no ensanchar la lista más de lo necesario, el listado de revisión nombra sus campos y su línea de salida de forma que solo las funciones propias coincidan con la expresión (`barrier_review`, `_barrier_review_line`) y `_print_review_listing` solo llama a una función propia.
+  - **Aplica a**: implementación (señales internas con test estático de no-publicación).
+- **Lección**: el interruptor «apagado por defecto» se prueba por tres vías: salida idéntica con la opción pasada y sin pasar, directorio sin crear, y directorio con un fichero roto (que no debe leerse). El interruptor se lee como global del composition root (`main.BARRIER_SIGNAL_ACTIVE`) para poder parchearlo en el test con `monkeypatch.setattr`.
+  - **Aplica a**: implementación (interruptores de dominio, tests).
+- **Lección**: el informe de una medición que compara un subconjunto con el total solo lleva agregados y deja `precision: null` (no 0) sin evaluables; `mejora` exige al menos un evaluable en el subconjunto y precisión estrictamente mayor.
+  - **Aplica a**: implementación (informes de medición).
+

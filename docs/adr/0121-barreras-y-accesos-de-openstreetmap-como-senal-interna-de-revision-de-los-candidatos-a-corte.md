@@ -73,3 +73,11 @@ Candidato del ADR 0062 sin corroboración: `d_b = 0,691`, `c = 0,415`, sujeto l�
 - `BarrierIndex` (rejilla de `GridIndex` sobre las barreras) se construye una vez por municipio; `read_barriers` lo acepta como argumento opcional.
 - Sin informe interno de discrepancias, los candidatos salen `sin_datos` («sin informe interno de discrepancias»); un registro base ausente solo afecta a su candidato.
 - La no-publicación se vigila con un test estático: ningún módulo de `src/` fuera del conjunto de la señal y del composition root menciona `barrera_osm`/`barreras_osm`/`barrier_signal`, ninguna función de `cli/main.py` ajena a la señal las nombra, y `site/` y `curated/` no las contienen.
+
+## Nota de #645 (medición y uso en la revisión)
+
+- Comando `medir-barreras-osm`, caso de uso `application/measure_barrier_signal.py`, informe `data/derived/validacion/barreras_osm.json` (solo agregados) y puerto `barrier_measurement_sink`. Compara, con el arnés de #110, la precisión (cota inferior) de todos los candidatos con la de los `con_barrera`. `medicion.json` y `medir-candidatos` no se tocan.
+- `revision-candidatos --barreras` solo lee la señal si `BARRIER_SIGNAL_ACTIVE` (`domain/barrier_signal.py`) está encendido, y entonces ordena con `confianza_revision`. Apagado, no lee el directorio y la salida es idéntica byte a byte. `paquete-evidencia` y su índice no cambian en ningún caso.
+- **Medición: `pendiente-local`.** La pasada real (con la caché de OSM y los ficheros de la señal de los 7 municipios) la lanza el fundador en local: `uv run python -m parcel_intel.cli.main medir-barreras-osm`. Anotará aquí los recuentos (`todos`, `con_barrera`, `estados`) y `mejora`.
+- Si `mejora` es `false` (o `con_barrera` no tiene candidatos evaluables), la señal queda desactivada: `BARRIER_SIGNAL_ACTIVE` sigue en `False`. Activarla es una línea en una PR del fundador, solo con `mejora: true`.
+- Con pocos casos de validación la cifra es orientativa: el informe da los recuentos para juzgarlo.
