@@ -421,7 +421,8 @@ def test_ca6_nota_medicion_en_el_adr() -> None:
     adr = next((ROOT / "docs" / "adr").glob("0121-*.md")).read_text(encoding="utf-8")
     section = adr.split("## Nota de #645", 1)[1]
     assert "Medición" in section
-    assert "pendiente-local" in section
+    # CA6: «resultado de la pasada local o `pendiente-local»; la pasada consta desde el 2026-12-07.
+    assert "pendiente-local" in section or "pasada local del" in section
     assert "BARRIER_SIGNAL_ACTIVE" in section
     assert "desactivada" in section
     assert BARRIER_SIGNAL_ACTIVE is False  # la señal sigue apagada
