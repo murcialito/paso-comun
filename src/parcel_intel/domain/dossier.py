@@ -27,6 +27,7 @@ from typing import Literal
 
 from parcel_intel.domain.candidate_evaluation import has_cadastral_reference_shape
 from parcel_intel.domain.candidate_inventory import inventory_code_problem
+from parcel_intel.domain.dossier_frames import DossierHistoricFrames
 from parcel_intel.domain.dossier_inventory import InventorySheet
 from parcel_intel.domain.dossier_validation import MAX_SHORT_TEXT as MAX_SHORT_TEXT
 from parcel_intel.domain.dossier_validation import InvalidDossierError as InvalidDossierError
@@ -341,6 +342,8 @@ class Dossier:
     images: DossierImageSeries | None = None
     normative: DossierNormativeBlock | None = None
     inventory: InventorySheet | None = None  # ficha de inventario (#289, ADR 0070)
+    historic_frames: DossierHistoricFrames | None = None
+    """Fotogramas históricos encajados (#628); `None` = sección omitida, sin marca."""
 
     def __post_init__(self) -> None:
         if not isinstance(self.identification, DossierIdentification):
@@ -353,6 +356,10 @@ class Dossier:
             raise InvalidDossierError("serie de imágenes", "no es un DossierImageSeries")
         if self.normative is not None and not isinstance(self.normative, DossierNormativeBlock):
             raise InvalidDossierError("normativa", "no es un DossierNormativeBlock")
+        if self.historic_frames is not None and not isinstance(
+            self.historic_frames, DossierHistoricFrames
+        ):
+            raise InvalidDossierError("fotogramas históricos", "no es un DossierHistoricFrames")
         if self.inventory is not None:
             self._check_inventory(self.inventory)
 

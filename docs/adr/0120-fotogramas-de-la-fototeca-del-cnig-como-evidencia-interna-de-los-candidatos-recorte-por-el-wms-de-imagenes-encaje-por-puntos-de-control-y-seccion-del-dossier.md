@@ -59,3 +59,12 @@ decodificador ECW. Ambos traen una georreferencia del CNIG que su metadato decla
 - Coste recurrente: cero (peticiones puntuales a un servicio público, caché local).
 - Un recorte de 3.072 px pesa 8–11 MB; con muchos candidatos aprobados la caché local crece (fuera de
   git).
+
+## Enmienda (2026-12-06, historia #628)
+
+La procedencia de los recortes (`FrameCrop.provenance`, y `redistribucion` en el manifiesto) es
+`solo_uso_interno`, no `publicable`: los recortes están atados a candidatos que derivan de Catastro
+y la decisión del proyecto es uso interno (punto 5). El manifiesto sube a `fotogramas_candidatos@2`
+y el lector rechaza el `@1` (y cualquier valor distinto de `solo_uso_interno`) pidiendo regenerar
+con `fotogramas-candidatos preparar`. La sección del dossier no pasa por la puerta de imágenes
+publicables de `DossierImage`, que sigue rechazando esta procedencia.

@@ -433,7 +433,7 @@ def test_ca4_recorte_cacheado_inmutable_con_procedencia_y_copia_de_trabajo(
 ) -> None:
     """Dado un fotograma elegido, cuando se pide su ventana, entonces el PNG se cachea inmutable
     en `data/raw/fototeca_cnig/` con su procedencia (URL canónica, fecha, licencia, sha256);
-    hay una copia de trabajo y el manifiesto `fotogramas_candidatos@1`."""
+    hay una copia de trabajo y el manifiesto `fotogramas_candidatos@2`."""
     png = _png()
     assert _run(tmp_path, _Wms(png=png), monkeypatch) == 0
     cache = tmp_path / "raw" / "fototeca_cnig"
@@ -445,7 +445,7 @@ def test_ca4_recorte_cacheado_inmutable_con_procedencia_y_copia_de_trabajo(
     assert all(s["sha256"] == hashlib.sha256(png).hexdigest() for s in getmaps)
     assert all(s["url"] == WMS and s["retrieved_at"] for s in getmaps)
     document = _manifest(tmp_path)
-    assert document["formato"] == "fotogramas_candidatos@1"
+    assert document["formato"] == "fotogramas_candidatos@2"
     flight = document["candidatos"][0]["vuelos"][0]
     assert flight["procedencia"]["licencia"] == "CC BY 4.0 scne.es"
     assert flight["procedencia"]["fecha_descarga"] == date.today().isoformat()

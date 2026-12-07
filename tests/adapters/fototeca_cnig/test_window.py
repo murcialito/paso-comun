@@ -75,7 +75,7 @@ def test_recorte_valido_con_procedencia_y_cache(tmp_path: Path) -> None:
     provenance = crop.provenance
     assert provenance.source == "fototeca-cnig"
     assert provenance.license == "CC BY 4.0 scne.es"
-    assert provenance.redistribution is Redistribution.PUBLIC
+    assert provenance.redistribution is Redistribution.INTERNAL_ONLY
     assert provenance.retrieved_at == date(2026, 12, 6)
     assert provenance.url.startswith("https://wms-fototeca.idee.es/fototeca?")
     assert "IMAGEN=%2Fvar%2Fwww%2Fapps%2Ffototeca%2Fdata" in provenance.url

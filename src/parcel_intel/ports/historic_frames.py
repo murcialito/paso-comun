@@ -4,6 +4,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Protocol
 
+from parcel_intel.domain.dossier_frames import DossierHistoricFrames
 from parcel_intel.domain.historic_frame import (
     FrameCrop,
     FrameFlight,
@@ -44,7 +45,7 @@ class HistoricFrameManifestSink(Protocol):
 
 
 class HistoricFrameManifestSource(Protocol):
-    """Capacidad: leer el manifiesto interno de #626 (`fotogramas_candidatos@1`). `None` si el
+    """Capacidad: leer el manifiesto interno de #626 (`fotogramas_candidatos@2`). `None` si el
     municipio no tiene manifiesto. Lanza `HistoricFrameManifestError` si no es válido."""
 
     def get_manifest(self, municipality_code: str) -> HistoricFrameManifest | None: ...
@@ -91,3 +92,14 @@ class FrameFitSink(Protocol):
         encaje_json: str,
         evidence_jpeg: bytes | None,
     ) -> Path: ...
+
+
+class HistoricFrameEvidenceSource(Protocol):
+    """Capacidad (#628): los fotogramas encajados de un candidato para el dossier, en orden de
+    vuelo. Un vuelo sin encaje, o un municipio sin `data/derived/fotogramas/<ine>/`, sale «sin
+    dato» (no es fallo). `candidate_sha256` es la huella del candidato de hoy: un encaje de
+    otra huella está caducado. Lanza `HistoricFrameEvidenceError` si algo no es coherente."""
+
+    def frames_for(
+        self, municipality_code: str, candidate_id: str, candidate_sha256: str
+    ) -> DossierHistoricFrames: ...

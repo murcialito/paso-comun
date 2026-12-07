@@ -102,6 +102,9 @@ from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.fototeca_cnig import client as fototeca_client
 from parcel_intel.adapters.fototeca_cnig.footprints import FototecaFootprintAdapter
 from parcel_intel.adapters.fototeca_cnig.window import FototecaFrameWindowAdapter
+from parcel_intel.adapters.historic_frame_files.evidence_reader import (
+    HistoricFrameEvidenceFiles,
+)
 from parcel_intel.adapters.historic_frame_files.fit_writer import (
     FrameFitFiles,
     PillowFrameEvidenceRenderer,
@@ -420,6 +423,7 @@ from parcel_intel.application.publish_strip_indicios import (
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
+from parcel_intel.domain import dossier_frames
 from parcel_intel.domain.archive_citation import (
     ARCHIVE_FUNDS,
     ArchiveCatalog,
@@ -4929,12 +4933,15 @@ def build_generate_dossier_use_case(
     published_dir: Path = Path("site/datos"),
     curated_widths_dir: Path = Path("curated/vias_pecuarias"),
     curated_normative_dir: Path = Path("curated/normativa"),
+    frames_dir: Path | None = None,
 ) -> GenerateDossierUseCase:
     """Composition root de `dossier` (historias #192 y #193). Solo ficheros: sin red, base de
     datos ni LLM; lee el manifiesto de `imagenes-comparacion` y sus imágenes de la caché
     cruda (solo lectura, nunca descarga); para la ficha de inventario (#381) lee además lo
     publicado, los códigos de `curated_dir`, las anchuras y el catálogo normativo; escribe
-    únicamente bajo `output_dir`."""
+    únicamente bajo `output_dir`. Con `frames_dir` (`--fotogramas`, #628) lee los fotogramas
+    históricos encajados de `data/derived/fotogramas/` (solo lectura); la sección solo sale
+    con la marca de textos del fundador (`HISTORIC_FRAMES_TEXT_VALIDATION`)."""
     return GenerateDossierUseCase(
         candidates=GeoJsonCutCandidateReader(candidates_dir),
         reviews=CuratedCandidateReviewFiles(curated_dir),
@@ -4947,6 +4954,8 @@ def build_generate_dossier_use_case(
             CuratedLegalWidthCatalog(curated_widths_dir),
             CuratedNormativeCatalogFile(curated_normative_dir),
         ),
+        frames=None if frames_dir is None else HistoricFrameEvidenceFiles(frames_dir),
+        frame_texts_validation=dossier_frames.HISTORIC_FRAMES_TEXT_VALIDATION,
     )
 
 
@@ -5164,6 +5173,7 @@ def _dossier(args: argparse.Namespace) -> int:
             args.publicado,
             args.curated_anchuras,
             args.curated_normativa,
+            args.fotogramas,
         )
         result = use_case.execute(args.municipio, args.tramo, _today())
         for outcome in result.outcomes:
@@ -7728,6 +7738,13 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("curated/normativa"),
         help="Catálogo de citas normativas catalogo.json (solo lectura)",
+    )
+    dossier_parser.add_argument(
+        "--fotogramas",
+        type=Path,
+        default=Path("data/derived/fotogramas"),
+        help="Fotogramas históricos encajados de `fotogramas-candidatos` (solo lectura, interno); "
+        "la sección solo sale con los textos aprobados por el fundador",
     )
     dossier_parser.set_defaults(func=_dossier)
 

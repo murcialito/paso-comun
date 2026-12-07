@@ -130,7 +130,7 @@ def write_manifest(derived: Path, *, only: tuple[str, ...] = FRAME_FLIGHT_ORDER)
             "https://wms-fototeca.idee.es/fototeca?REQUEST=GetMap",
             date(2026, 12, 6),
             "CC BY 4.0 scne.es",
-            Redistribution.PUBLIC,
+            Redistribution.INTERNAL_ONLY,
         )
         results.append(
             FrameResult(flight_id, crop=FrameCropRecord(footprint, sha, len(content), provenance))

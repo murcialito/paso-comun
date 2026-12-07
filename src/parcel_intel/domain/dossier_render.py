@@ -58,6 +58,16 @@ from parcel_intel.domain.dossier import (
     DossierNormativeBlock,
     DossierTooLargeError,
 )
+from parcel_intel.domain.dossier_frames import (
+    FRAME_CAPTION,
+    FRAME_FLIGHT_NONE,
+    FRAME_NO_ORTHO,
+    FRAME_SECTION_NONE,
+    FRAME_WARNING,
+    SECTION_HISTORIC_FRAMES,
+    DossierHistoricFrame,
+    DossierHistoricFrames,
+)
 from parcel_intel.domain.dossier_inventory import (
     AERIAL_TEXT,
     BLOCK_AERIAL,
@@ -100,6 +110,7 @@ from parcel_intel.domain.dossier_inventory import (
     parts_text,
     start_end_points,
 )
+from parcel_intel.domain.historic_frame import FRAME_FLIGHT_ORDER, FRAME_FLIGHTS
 from parcel_intel.domain.inventory_official_width import (
     WIDTH_TRAIL,
     WIDTH_TRAIL_NO_TYPE,
@@ -515,6 +526,50 @@ def _images(series: DossierImageSeries | None) -> list[str]:
     return lines
 
 
+def _historic_frame(frame: DossierHistoricFrame) -> list[str]:
+    data = base64.b64encode(frame.content).decode("ascii")
+    caption = FRAME_CAPTION.format(
+        vuelo=frame.flight_label, fecha=frame.date_text, codigo=frame.frame_code
+    )
+    lines = [
+        '<figure class="imagen">',
+        '<div class="lienzo">',
+        f'<img src="data:image/jpeg;base64,{data}" alt="{_e(frame.alt_text)}">',
+        "</div>",
+        f"<figcaption>{_e(caption)}</figcaption>",
+        "</figure>",
+        f'<p class="nota">{_e(FRAME_WARNING.format(metros=frame.margin_m))}</p>',
+    ]
+    lines.extend(
+        _dl(
+            [
+                (LABEL_ATTRIBUTION, _e(frame.attribution)),
+                (LABEL_LICENSE, _e(frame.provenance.license or "")),
+                (LABEL_URL, f"<code>{_e(frame.download_url)}</code>"),
+                (LABEL_RETRIEVED, _format_date(frame.provenance.retrieved_at)),
+            ]
+        )
+    )
+    return lines
+
+
+def _historic_frames(block: DossierHistoricFrames) -> list[str]:
+    lines = ['<section id="fotogramas">', f"<h2>{_e(SECTION_HISTORIC_FRAMES)}</h2>"]
+    if not block.frames:
+        lines.append(f"<p>{_e(FRAME_SECTION_NONE)}</p>")
+    else:
+        lines.append(f"<p>{_e(FRAME_NO_ORTHO)}</p>")
+        shown = {frame.flight_label: frame for frame in block.frames}
+        for flight_id in FRAME_FLIGHT_ORDER:
+            label = FRAME_FLIGHTS[flight_id].label
+            if label in shown:
+                lines.extend(_historic_frame(shown[label]))
+            else:
+                lines.append(f'<p class="nota">{_e(FRAME_FLIGHT_NONE.format(vuelo=label))}</p>')
+    lines.append("</section>")
+    return lines
+
+
 def _normative(block: DossierNormativeBlock) -> list[str]:
     lines = [
         '<section id="normativa">',
@@ -628,6 +683,8 @@ def render_dossier(dossier: Dossier) -> str:
     if dossier.inventory is not None:  # sin contenido, no hay sección (lección de #189)
         lines.extend(_inventory(dossier, dossier.inventory))
     lines.extend(_images(dossier.images))
+    if dossier.historic_frames is not None:  # sin marca de textos, la sección se omite (#628)
+        lines.extend(_historic_frames(dossier.historic_frames))
     if dossier.normative is not None:
         lines.extend(_normative(dossier.normative))
     lines.extend(_warning(dossier))

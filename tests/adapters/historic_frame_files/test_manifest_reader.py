@@ -50,8 +50,8 @@ def test_la_copia_de_trabajo_se_comprueba_contra_el_sha256(tmp_path: Path) -> No
         "no es json",
         "[]",
         '{"formato": "otro@9", "municipio": "28043", "candidatos": []}',
-        '{"formato": "fotogramas_candidatos@1", "municipio": "28013", "candidatos": []}',
-        '{"formato": "fotogramas_candidatos@1", "municipio": "28043", "candidatos": [1]}',
+        '{"formato": "fotogramas_candidatos@2", "municipio": "28013", "candidatos": []}',
+        '{"formato": "fotogramas_candidatos@2", "municipio": "28043", "candidatos": [1]}',
     ],
 )
 def test_manifiesto_invalido(text: str) -> None:

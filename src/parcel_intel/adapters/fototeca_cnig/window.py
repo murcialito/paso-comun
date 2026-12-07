@@ -95,6 +95,6 @@ class FototecaFrameWindowAdapter:
                 url=response.url,
                 retrieved_at=response.retrieved_at,
                 license=FRAME_LICENSE,
-                redistribution=Redistribution.PUBLIC,
+                redistribution=Redistribution.INTERNAL_ONLY,
             ),
         )

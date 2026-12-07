@@ -26,6 +26,8 @@ from parcel_intel.domain.candidate_review import (
 )
 from parcel_intel.domain.comparison_image import ComparisonImage, ComparisonManifest
 from parcel_intel.domain.cut_candidate import MunicipalCutCandidateReport
+from parcel_intel.domain.dossier_frames import FRAMES_TEXTS_NOT_APPROVED, DossierHistoricFrames
+from parcel_intel.domain.public_card import TextValidation
 from parcel_intel.ports.errors import (
     CandidateInventoryFileError,
     CandidateReviewFileError,
@@ -33,9 +35,12 @@ from parcel_intel.ports.errors import (
     ComparisonManifestFileError,
     CutCandidateFileError,
     DossierSinkError,
+    HistoricFrameEvidenceError,
 )
+from tests.domain.test_dossier_frames import make_frames
 from tests.fixtures.candidatos_revision import generar
 from tests.fixtures.dossier import comparacion, ficha
+from tests.fixtures.fotogramas_encaje.dossier_montaje import approved_mark
 
 INE = generar.INE
 APPROVED = generar.candidates()["aprobado"]
@@ -337,3 +342,71 @@ def test_sin_ninguna_capa_falla_el_tramo() -> None:
     (outcome,) = use_case.execute(INE, [APPROVED.candidate_id], DATE).failed
     assert sink.calls == []
     assert outcome.reason is not None and "ninguna capa publicada" in outcome.reason
+
+
+class _Frames:
+    def __init__(self, result: DossierHistoricFrames | Exception) -> None:
+        self._result = result
+        self.calls: list[tuple[str, str, str]] = []
+
+    def frames_for(
+        self, municipality_code: str, candidate_id: str, candidate_sha256: str
+    ) -> DossierHistoricFrames:
+        self.calls.append((municipality_code, candidate_id, candidate_sha256))
+        if isinstance(self._result, Exception):
+            raise self._result
+        return self._result
+
+
+def _run_frames(
+    sink: _Sink, frames: _Frames | None, validation: TextValidation | None
+) -> DossierBatchResult:
+    use_case = GenerateDossierUseCase(
+        _Candidates(generar.report()),
+        _Reviews((_approval(),)),
+        _Manifests(MANIFEST),
+        _ImageBytes(_CONTENTS),
+        sink,
+        _Inventory(_CODE),
+        _connections(),
+        _width(),
+        frames=frames,
+        frame_texts_validation=validation,
+    )
+    return use_case.execute(INE, [APPROVED.candidate_id], DATE)
+
+
+def test_sin_fuente_de_fotogramas_no_hay_seccion_ni_aviso() -> None:
+    sink = _CapturingSink()
+    result = _run_frames(sink, None, approved_mark())
+    assert result.generated[0].notes == () and 'id="fotogramas"' not in sink.html
+
+
+def test_con_fuente_pero_sin_marca_valida_se_omite_con_aviso_y_no_se_lee() -> None:
+    frames = _Frames(make_frames())
+    wrong = TextValidation(DATE, "https://example.invalid/x", "0" * 64)
+    for validation in (None, wrong):
+        sink = _CapturingSink()
+        result = _run_frames(sink, frames, validation)
+        assert FRAMES_TEXTS_NOT_APPROVED in result.generated[0].notes
+        assert 'id="fotogramas"' not in sink.html
+    assert frames.calls == []
+
+
+def test_con_marca_valida_se_pide_con_la_huella_del_candidato_y_sale_la_seccion() -> None:
+    frames = _Frames(make_frames())
+    sink = _CapturingSink()
+    result = _run_frames(sink, frames, approved_mark())
+    assert result.generated and FRAMES_TEXTS_NOT_APPROVED not in result.generated[0].notes
+    assert frames.calls == [(INE, APPROVED.candidate_id, candidate_fingerprint(APPROVED))]
+    assert 'id="fotogramas"' in sink.html and sink.html.count("data:image/jpeg;base64,") >= 2
+
+
+def test_incoherencia_de_fotogramas_falla_el_tramo_sin_escribir() -> None:
+    sink = _CapturingSink()
+    error = HistoricFrameEvidenceError(
+        "fotograma del vuelo Nacional: x; ejecuta fotogramas-candidatos encaje"
+    )
+    result = _run_frames(sink, _Frames(error), approved_mark())
+    assert result.failed and result.failed[0].reason == str(error)
+    assert sink.calls == []

@@ -1,5 +1,5 @@
 """Lector del manifiesto interno y de las copias de trabajo de los fotogramas (historia #627;
-ADR de #621 §3). Lo escribe `manifest_writer.py` (#626): `fotogramas_candidatos@1`.
+ADR de #621 §3). Lo escribe `manifest_writer.py` (#626): `fotogramas_candidatos@2`.
 
 Lector estricto: formato y claves de la lista blanca, sin repetir valores en los mensajes. La
 huella (bbox) del fotograma no se guarda en el manifiesto: aquí se rellena con la de la
@@ -116,6 +116,8 @@ def _crop(
             license=_text(prov, "licencia"),
             redistribution=Redistribution(_text(prov, "redistribucion")),
         )
+        if provenance.redistribution is not Redistribution.INTERNAL_ONLY:
+            raise _fail("redistribucion debe ser solo_uso_interno")
     except ValueError as exc:
         raise _fail("un recorte no es válido") from exc
     return FrameCropRecord(footprint, _text(data, "sha256"), _integer(data, "bytes"), provenance)
@@ -144,7 +146,7 @@ def parse_manifest(text: str, municipality_code: str) -> HistoricFrameManifest:
         raise _fail("no es JSON válido") from exc
     data = _object(document, "el documento")
     if data.get("formato") != FRAME_METHOD:
-        raise _fail(f"formato debe ser {FRAME_METHOD}")
+        raise _fail(f"formato debe ser {FRAME_METHOD}; regenera con fotogramas-candidatos preparar")
     if data.get("municipio") != municipality_code:
         raise _fail("municipio no es el pedido")
     candidates: list[CandidateFrames] = []
