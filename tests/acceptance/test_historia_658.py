@@ -249,7 +249,8 @@ def test_ca1_todo_o_nada_con_vuelta_atras_y_zonas_temporales_borradas(
 
     monkeypatch.setattr(os, "replace", flaky)
     code, _out, err = _run(capsys, tmp_path, curated, entry2)
-    monkeypatch.undo()
+    # Solo `os.replace`: `undo()` devolvería también `CI`/`GITHUB_ACTIONS` y saltaría la guarda.
+    monkeypatch.setattr(os, "replace", real)
     assert code == 1 and "no se pudo escribir" in err
     assert _digest(curated) == first
     assert not (curated / ".campo-importando").exists()
