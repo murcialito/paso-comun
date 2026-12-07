@@ -63,3 +63,13 @@ Candidato del ADR 0062 sin corroboración: `d_b = 0,691`, `c = 0,415`, sujeto l�
 - `BarrierDownload.bbox` es la caja del término ampliada 100 m en EPSG:25830 (la que se pidió); la caja realmente consultada en EPSG:4326 la contiene.
 - Un elemento con `tags` hace fallar la validación (no se cachea); el parser, aun así, ignora las etiquetas si llegaran, como defensa en profundidad.
 - Obligaciones de la licencia: atribución «© OpenStreetMap contributors, ODbL 1.0» (NOTICE) y «compartir igual» si se publicara una base derivada; por eso nada de OSM sale de `data/`.
+
+## Nota de #644 (señal por candidato)
+
+- Comando `barreras-osm-candidatos`, dominio `domain/barrier_signal.py`, caso de uso `application/barrier_signal.py`, adapter `adapters/barrier_signal_files/` (escritor y lector con lista blanca) y puertos `barrier_signal_sink` y `barrier_signal_source`. Siempre sin red: no tiene `--sin-red` ni guarda de `CI`, porque solo lee cachés.
+- El caso de uso recibe también el puerto del límite municipal (`MunicipalBoundaryPort`): la clave de la caché de OSM es la consulta, que depende de la caja del límite del IGN, así que sin límite no hay descarga que leer (el municipio sale `sin_datos` con su motivo).
+- Los cuatro números del ejemplo trabajado (0,498, 0,443, 0,456 y 0,415) se comprobaron a mano contra la fórmula del §7 antes de fijarlos en los tests: cuadran sin ajustar nada.
+- Un tramo cuya caja ampliada sale de las cajas descargadas es `sin_datos` salvo que ya haya una barrera con peso (`con_barrera`): la presencia es evidencia positiva aunque la ausencia no lo sea (§8).
+- `BarrierIndex` (rejilla de `GridIndex` sobre las barreras) se construye una vez por municipio; `read_barriers` lo acepta como argumento opcional.
+- Sin informe interno de discrepancias, los candidatos salen `sin_datos` («sin informe interno de discrepancias»); un registro base ausente solo afecta a su candidato.
+- La no-publicación se vigila con un test estático: ningún módulo de `src/` fuera del conjunto de la señal y del composition root menciona `barrera_osm`/`barreras_osm`/`barrier_signal`, ninguna función de `cli/main.py` ajena a la señal las nombra, y `site/` y `curated/` no las contienen.

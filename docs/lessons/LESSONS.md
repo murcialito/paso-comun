@@ -2228,3 +2228,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (tests de privacidad de respuestas).
 - **Lección**: una marca de persona como `don` casa por palabra entera tras quitar tildes y mayúsculas, y rechaza también «don't» o «dona» (verbo): es una barrera conservadora y el mensaje fijo no dice cuál. Una marca con punto (`sr.`) no casa si sigue una letra (`sr.jpg`).
   - **Aplica a**: implementación (barreras de texto libre).
+
+## [2026-12-07] Historia #644 — Señal interna barrera_osm por candidato (hija B1 de #622)
+
+- **Lección**: la clave de la caché de una fuente consultada por URL puede depender de un dato que la aplicación no tendría por qué conocer (aquí, la caja del límite del IGN en la consulta de Overpass). El caso de uso que «solo lee la caché» necesita igualmente el puerto de ese dato (límite municipal) para reconstruir la clave; una firma de diseño que no lo nombra (`candidates, discrepancies, barriers, sink`) se queda corta.
+  - **Aplica a**: arquitecto | implementación (señales que releen cachés de fuentes consultadas por caja).
+- **Lección**: los números de un ejemplo trabajado de un ADR se comprueban con la fórmula antes de fijarlos en los tests (aquí cuadraron: 0,498 / 0,443 / 0,456 / 0,415, con `round(..., 3)`); en un test de «no se toca X» se compara el fichero de X byte a byte y también la huella, no solo el campo.
+  - **Aplica a**: implementación (tests de aceptación).
+- **Lección**: una vía de OSM que «cruza el tramo sin vértices cerca» no cruza si el tramo es multiparte y el cruce cae en el hueco entre partes: el test debe cruzar una parte concreta (el primer intento dio 13,87 m en vez de 0).
+  - **Aplica a**: implementación (tests de geometría con tramos multiparte).
+- **Lección**: un test estático de «nada público lee X» no puede vetar `cli/main.py` entero, porque ahí se instancia todo: se recorre su AST y se exige que solo las funciones propias (armado, comando y parser) nombren la señal; el resto de `src/` va contra una lista cerrada de ficheros permitidos (incluida `ports/errors.py` por su clase de error).
+  - **Aplica a**: implementación (comprobaciones de licencia y publicación).

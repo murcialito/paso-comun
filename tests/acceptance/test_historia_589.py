@@ -191,6 +191,9 @@ OSM_PERMITIDOS = frozenset(
         "src/parcel_intel/domain/physical_barrier.py",
         "src/parcel_intel/ports/physical_barrier.py",
         "src/parcel_intel/cli/main.py",
+        # Desde #644: la señal interna `barrera_osm` cita OSM en su documentación.
+        "src/parcel_intel/domain/barrier_signal.py",
+        "src/parcel_intel/ports/barrier_signal_sink.py",
     }
 )
 

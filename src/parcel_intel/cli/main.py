@@ -16,6 +16,7 @@ import requests
 from parcel_intel.adapters.backoffice_export.indicio_json_file import IndicioExportFiles
 from parcel_intel.adapters.backoffice_export.json_file import BackofficeExportFiles
 from parcel_intel.adapters.backoffice_release.state_file import JsonReleaseStateFile
+from parcel_intel.adapters.barrier_signal_files import JsonBarrierSignalWriter
 from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter
 from parcel_intel.adapters.callejero_madrid import client as callejero_client
 from parcel_intel.adapters.callejero_madrid.adapter import CallejeroMadridAdapter
@@ -297,6 +298,7 @@ from parcel_intel.application.associate_legal_widths import (
     MunicipalLegalWidthFailure,
 )
 from parcel_intel.application.author_rule_proposal import AuthorRuleProposalUseCase
+from parcel_intel.application.barrier_signal import ComputeBarrierSignalUseCase
 from parcel_intel.application.build_cadastral_road_layer import BuildCadastralRoadLayerUseCase
 from parcel_intel.application.build_comparison_images import BuildComparisonImagesUseCase
 from parcel_intel.application.build_convergence_tables import BuildConvergenceTablesUseCase
@@ -1620,6 +1622,65 @@ def _osm_barreras_municipios(args: argparse.Namespace) -> int:
         return 1
     for line in lines:
         print(line)
+    return 1 if failed else 0
+
+
+def build_barrier_signal_use_case(
+    candidates_dir: Path,
+    discrepancies_dir: Path,
+    output_dir: Path,
+    cache_dir: Path,
+    ign_http_get: HttpGet = ign_client.default_http_getter,
+    osm_http_get: HttpGet = osm_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> ComputeBarrierSignalUseCase:
+    """Composition root de `barreras-osm-candidatos` (historia #644, ADR 0121). Siempre sin red:
+    el límite del IGN y las barreras de OSM salen de la caché cruda (`osm-barreras-municipios`
+    las descargó en local). Escribe un informe INTERNO aparte; no toca los candidatos."""
+    ign_fetcher = CachedRawFetcher(ign_http_get, cache_dir, today, sleep=sleep, offline=True)
+    osm_fetcher = CachedRawFetcher(
+        osm_http_get, cache_dir / "osm", today, sleep=sleep, offline=True
+    )
+    return ComputeBarrierSignalUseCase(
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        discrepancies=GeoJsonDiscrepancyReportReader(discrepancies_dir),
+        boundaries=_OfflineBoundaries(
+            IgnAdministrativeUnitsAdapter(AMBITO_HITO_BBOX_ETRS89, fetcher=ign_fetcher, today=today)
+        ),
+        barriers=OverpassBarrierAdapter(osm_fetcher, sleep),
+        sink=JsonBarrierSignalWriter(output_dir),
+    )
+
+
+def _barreras_osm_candidatos(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_barrier_signal_use_case(
+        args.entrada, args.discrepancias, args.salida, args.cache
+    )
+    failed = False
+    for code in codes:
+        try:
+            report = use_case.execute(code)
+        except Exception as error:  # un municipio roto no frena el lote
+            print(f"FALLO {code}: {type(error).__name__}: {error}", file=sys.stderr)
+            failed = True
+            continue
+        if report is None:
+            print(f"{code}: sin candidatos (sin fichero de candidatos); no se escribe fichero")
+            continue
+        counts = Counter(reading.status for reading in report.readings)
+        summary = " ".join(
+            f"{key}={counts[key]}" for key in ("con_barrera", "sin_barrera", "sin_datos")
+        )
+        print(f"{code}: {len(report.readings)} candidatos; {summary} -> {args.salida}")
+        reasons = [r.reason for r in report.readings if r.status == "sin_datos" and r.reason]
+        if reasons:
+            print(f"AVISO {code}: {counts['sin_datos']} sin_datos; {reasons[0]}", file=sys.stderr)
     return 1 if failed else 0
 
 
@@ -6637,6 +6698,44 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de salida de los informes internos <codigo_ine>.json",
     )
     prioridad_parser.set_defaults(func=_prioridad_red)
+
+    barreras_parser = subparsers.add_parser(
+        "barreras-osm-candidatos",
+        help="Señal interna barrera_osm por candidato a corte (solo caché de OSM; ODbL, "
+        "no se publica)",
+    )
+    barreras_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    barreras_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    barreras_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Directorio de los ficheros internos de candidatos <codigo_ine>.geojson",
+    )
+    barreras_parser.add_argument(
+        "--discrepancias",
+        type=Path,
+        default=Path("data/derived/discrepancias/interno"),
+        help="Directorio de los informes internos de discrepancias",
+    )
+    barreras_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    barreras_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/barreras_osm/interno"),
+        help="Directorio de salida de los informes internos <codigo_ine>.json",
+    )
+    barreras_parser.set_defaults(func=_barreras_osm_candidatos)
 
     zona_parser = subparsers.add_parser(
         "zona-edificada",
