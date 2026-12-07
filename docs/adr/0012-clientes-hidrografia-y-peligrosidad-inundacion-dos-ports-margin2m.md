@@ -23,7 +23,9 @@ class WatercoursePort(Protocol):
     """Capacidad: cursos de agua reales (cauces) que intersectan el
     entorno (bbox + margen) de una geometría."""
 
-    def get_nearby_watercourses(self, geometry: Geometry, margin_m: float) -> list[Watercourse]:
+    def get_nearby_watercourses(
+        self, geometry: Geometry, margin_m: float
+    ) -> list[Watercourse]:
         """Lista vacía si ningún curso de agua está dentro del bbox+margen
         — resultado esperado y mayoritario, NO una excepción (a diferencia
         de IDEM: aquí "sin cauce cercano" es el caso normal de la mayoría
@@ -37,7 +39,9 @@ class FloodHazardPort(Protocol):
     estimada) para los periodos de retorno y tipos conocidos, en el
     entorno de una geometría."""
 
-    def get_flood_hazard(self, geometry: Geometry, margin_m: float) -> list[FloodHazardSample]:
+    def get_flood_hazard(
+        self, geometry: Geometry, margin_m: float
+    ) -> list[FloodHazardSample]:
         """Una muestra por cada combinación conocida de periodo de retorno
         y tipo (5 a fecha de esta historia: fluvial T10/T100/T500, marina
         T100/T500). `water_depth_m=None` si el servicio devuelve "NO DATA"
@@ -63,14 +67,14 @@ class Watercourse:
     `within_distance` a `dph_cauce` citada en docs/vision.md, no un
     sustituto exacto de ella."""
 
-    name: str | None  # nombre (nilable en el esquema real)
-    hydrographic_demarcation_code: str  # id_demarc, p. ej. "ES030"
-    hydrographic_demarcation_name: str  # id_demarcd, p. ej. "Tajo"
-    course_type: str  # tipo_cursod, p. ej. "Curso natural"
-    persistence: str  # persistd, p. ej. "Permanente"
-    min_width_m: float | None  # ancho_min
-    max_width_m: float | None  # ancho_max
-    length_m: float | None  # longitud, metros
+    name: str | None                     # nombre (nilable en el esquema real)
+    hydrographic_demarcation_code: str   # id_demarc, p. ej. "ES030"
+    hydrographic_demarcation_name: str   # id_demarcd, p. ej. "Tajo"
+    course_type: str                     # tipo_cursod, p. ej. "Curso natural"
+    persistence: str                     # persistd, p. ej. "Permanente"
+    min_width_m: float | None            # ancho_min
+    max_width_m: float | None            # ancho_max
+    length_m: float | None               # longitud, metros
     geometry: LineGeometry
     provenance: Provenance
 ```
@@ -81,7 +85,6 @@ Se excluyen explícitamente (mismo criterio que ADR 0011 con `CDID`/`CD_UNI`/`CD
 
 ```python
 Line = tuple[tuple[float, float], ...]
-
 
 @dataclass(frozen=True)
 class LineGeometry:
@@ -110,8 +113,8 @@ class FloodHazardSample:
     un valor en un punto."""
 
     kind: Literal["fluvial", "marina"]
-    return_period_years: int  # 10, 100 o 500 (los 5 reales conocidos)
-    water_depth_m: float | None  # None = "NO DATA" confirmado real
+    return_period_years: int        # 10, 100 o 500 (los 5 reales conocidos)
+    water_depth_m: float | None     # None = "NO DATA" confirmado real
     provenance: Provenance
 ```
 

@@ -15,7 +15,9 @@ import shutil
 import sys
 from pathlib import Path
 
-DATA_EXTENSIONS = frozenset({".geojson", ".json", ".gml", ".xml", ".pmtiles", ".tif", ".csv"})
+DATA_EXTENSIONS = frozenset(
+    {".geojson", ".json", ".gml", ".xml", ".pmtiles", ".tif", ".csv"}
+)
 PROVENANCE_SUFFIX = ".procedencia.json"
 REQUIRED_FIELDS = ("fuente", "url", "fecha_descarga", "licencia", "redistribucion")
 PUBLISHABLE = "publicable"
@@ -37,7 +39,8 @@ def _check_provenance(path: Path) -> list[str]:
     redistribution = content.get("redistribucion")
     if isinstance(redistribution, str) and redistribution != PUBLISHABLE:
         errors.append(
-            f"{path}: campo 'redistribucion' es {redistribution!r}, debe ser {PUBLISHABLE!r}"
+            f"{path}: campo 'redistribucion' es {redistribution!r}, "
+            f"debe ser {PUBLISHABLE!r}"
         )
     return errors
 

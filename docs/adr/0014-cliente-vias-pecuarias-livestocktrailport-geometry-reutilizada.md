@@ -57,12 +57,12 @@ class LivestockTrail:
     uno."""
 
     trail_type: str  # DS_TIPO: "Cañada"/"Cordel"/"Vereda"/"Colada", pero
-    # también "Abrevadero"/"Descansadero"/
-    # "Descansadero-Abrevadero" (confirmado real, no son
-    # vías pecuarias en sí — ver punto 3). Cadena libre,
-    # no enum: la fuente real ya tiene más valores que
-    # los cuatro anticipados por la historia, y no hay
-    # garantía de que la lista esté cerrada.
+                      # también "Abrevadero"/"Descansadero"/
+                      # "Descansadero-Abrevadero" (confirmado real, no son
+                      # vías pecuarias en sí — ver punto 3). Cadena libre,
+                      # no enum: la fuente real ya tiene más valores que
+                      # los cuatro anticipados por la historia, y no hay
+                      # garantía de que la lista esté cerrada.
     name: str  # DS_NOMBRE, siempre poblado en los 17 features observados
     municipality_code: str  # CD_MUNI
     municipality_name: str  # DS_MUNI

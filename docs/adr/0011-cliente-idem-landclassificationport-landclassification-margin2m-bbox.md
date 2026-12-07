@@ -30,13 +30,13 @@ class LandClassification:
     es tarea de una capa de reglas futura (ver "Fuera de alcance" de la
     historia 0011), no de este cliente."""
 
-    general_category: str  # DS_CLASIF_GEN, p. ej. "Suelo No Urbanizable Común"
-    detailed_category: str  # DS_CLASIF_DET, más granular
-    short_code: str  # CD_SIGLAS, p. ej. "SUBNS", "SNUP"
-    reference_date: date  # FC_REF, fecha de vigencia del dato
-    municipality_code: str  # CD_MUNICIPIO
-    municipality_name: str  # DS_MUNICIPIO
-    area_m2: float  # NM_AREA, superficie del polígono completo
+    general_category: str      # DS_CLASIF_GEN, p. ej. "Suelo No Urbanizable Común"
+    detailed_category: str     # DS_CLASIF_DET, más granular
+    short_code: str            # CD_SIGLAS, p. ej. "SUBNS", "SNUP"
+    reference_date: date       # FC_REF, fecha de vigencia del dato
+    municipality_code: str     # CD_MUNICIPIO
+    municipality_name: str     # DS_MUNICIPIO
+    area_m2: float             # NM_AREA, superficie del polígono completo
     geometry: Geometry
     provenance: Provenance
 ```
@@ -69,7 +69,6 @@ Ningún nombre menciona IDEM, WFS, WMS ni Comunidad de Madrid (cumple el AC expl
 ```python
 class HttpGetter(Protocol):
     def __call__(self, url: str, params: dict[str, str]) -> bytes: ...
-
 
 def default_http_getter(url: str, params: dict[str, str]) -> bytes:
     response = requests.get(url, params=params, timeout=30)

@@ -33,7 +33,9 @@ class RuleAuthoringPort(Protocol):
     `Rule` candidata a partir de texto normativo real y la capa de evidencia
     ya elegida por la persona que invoca el comando (nunca por el LLM)."""
 
-    def propose_rule(self, article_text: str, layer: RuleLayer) -> RuleProposalDraft: ...
+    def propose_rule(
+        self, article_text: str, layer: RuleLayer
+    ) -> RuleProposalDraft: ...
 ```
 
 Rechazado explícitamente un método tipo `complete(prompt: str) -> str` (envoltorio genérico de "LLM de propósito general"): repetiría, para el único consumidor real de este proyecto, el mismo error que ya evitaron los 9 ports anteriores — un port genérico por transporte, no por capacidad de negocio, obliga a `application/` a conocer la forma del prompt/JSON, violando que el adapter (no el caso de uso) es quien sabe cómo pedir y parsear la respuesta de **este** proveedor concreto.
@@ -50,15 +52,13 @@ Rechazado explícitamente un método tipo `complete(prompt: str) -> str` (envolt
           self, url: str, headers: dict[str, str], json_body: dict[str, object]
       ) -> dict[str, object]: ...
 
-
-  _TIMEOUT_SECONDS = 60.0  # más alto que el GET de 30 s de los otros 9
-  # adapters (hydrography, idem, pnoa...): una
-  # generación de LLM puede tardar decenas de
-  # segundos, no es una consulta WFS puntual.
+  _TIMEOUT_SECONDS = 60.0          # más alto que el GET de 30 s de los otros 9
+                                    # adapters (hydrography, idem, pnoa...): una
+                                    # generación de LLM puede tardar decenas de
+                                    # segundos, no es una consulta WFS puntual.
   _RETRYABLE_STATUS = {429, 500, 502, 503, 504}
-  _MAX_ATTEMPTS = 2  # como mucho 1 reintento
+  _MAX_ATTEMPTS = 2                # como mucho 1 reintento
   _RETRY_BACKOFF_SECONDS = 2.0
-
 
   def default_llm_http_poster(url, headers, json_body) -> dict[str, object]:
       for attempt in range(_MAX_ATTEMPTS):
@@ -103,7 +103,6 @@ Rechazado explícitamente un método tipo `complete(prompt: str) -> str` (envolt
               raise ValueError("debe empezar por http:// o https://")
           return value
 
-
   def parse_rule_proposal(content: str, layer: RuleLayer, usage: LlmUsage) -> RuleProposalDraft:
       try:
           schema = _RuleProposalSchema.model_validate_json(content)
@@ -113,16 +112,11 @@ Rechazado explícitamente un método tipo `complete(prompt: str) -> str` (envolt
       if requires_meters != (schema.meters is not None) or (requires_meters and schema.meters <= 0):
           raise InvalidLlmProposalError(content)
       return RuleProposalDraft(
-          soil_classes=tuple(schema.soil_classes),
-          meters=schema.meters,
-          outcome=schema.outcome,
-          authority=schema.authority,
-          norm_title=schema.norm_title,
-          norm_url=schema.norm_url,
-          article=schema.article,
-          in_force_since=schema.in_force_since,
-          provision_url=schema.provision_url,
-          explanation=schema.explanation,
+          soil_classes=tuple(schema.soil_classes), meters=schema.meters,
+          outcome=schema.outcome, authority=schema.authority,
+          norm_title=schema.norm_title, norm_url=schema.norm_url,
+          article=schema.article, in_force_since=schema.in_force_since,
+          provision_url=schema.provision_url, explanation=schema.explanation,
           usage=usage,
       )
   ```
@@ -155,12 +149,10 @@ class LlmUsage:
     se usa por composición en toda entidad existente — añadirle campos
     opcionales solo significativos para un productor repetiría la señal
     de abstracción forzada ya señalada en la lección de la historia 0012."""
-
     model: str
     prompt_tokens: int
     completion_tokens: int
     cost_usd: float
-
 
 @dataclass(frozen=True)
 class RuleProposalDraft:
@@ -168,7 +160,6 @@ class RuleProposalDraft:
     cerrados de este módulo (adapters/deepseek/parsing.py construye esto,
     nunca application/). No incluye layer/operation/status/region/
     building_origin: esos los fija AuthorRuleProposalUseCase, nunca el LLM."""
-
     soil_classes: tuple[SoilClass, ...]
     meters: float | None
     outcome: str
@@ -181,19 +172,16 @@ class RuleProposalDraft:
     explanation: str
     usage: LlmUsage
 
-
 @dataclass(frozen=True)
 class ProposedRule:
     """`Rule` candidata ya ensamblada (status="proposed" siempre) junto a
     su explicación y el coste de la llamada que la produjo. Mismo patrón
     que `Finding` (rule + severity + confidence + evidence): envolver, no
     mezclar campos ajenos dentro de `Rule`."""
-
     rule: Rule
     explanation: str
     usage: LlmUsage
     created_at: datetime
-
 
 def spatial_condition_for_layer(layer: RuleLayer, meters: float | None) -> SpatialCondition:
     """Pura: la capa ya determina la operación (dph_cauce -> within_distance,
@@ -282,7 +270,6 @@ _PRICE_PER_MILLION_TOKENS_USD: dict[str, tuple[float, float]] = {
     "deepseek-chat": (0.27, 1.10),  # (entrada, salida) -- A VERIFICAR
 }
 
-
 def _cost_usd(model: str, prompt_tokens: int, completion_tokens: int) -> float:
     input_price, output_price = _PRICE_PER_MILLION_TOKENS_USD[model]
     return (prompt_tokens * input_price + completion_tokens * output_price) / 1_000_000
@@ -346,9 +333,7 @@ class AuthorRuleProposalUseCase:
             ),
             status="proposed",
         )
-        proposal = ProposedRule(
-            rule=rule, explanation=draft.explanation, usage=draft.usage, created_at=now
-        )
+        proposal = ProposedRule(rule=rule, explanation=draft.explanation, usage=draft.usage, created_at=now)
         self._repository.save_proposal(proposal)
         return proposal
 ```
