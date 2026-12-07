@@ -7,6 +7,7 @@
 // página son fijos y nunca repiten un valor leído (CA9).
 
 import { CORTES_CONFIANZA, ROTULOS_SENAL, TEXTOS } from "./config.js";
+import { enlacesExternos } from "./enlaces-externos.js";
 
 export const ESQUEMA_PAQUETE = "paquete@2";
 export const ESQUEMA_INDICE = "indice_paquetes@1";
@@ -404,6 +405,7 @@ function mapaModelo(p) {
     capas: CAPAS.map((id) => capaModelo(id, p.capas[id])),
     zonas,
     limites: limites(p.tramo.geometria),
+    enlaces: enlacesExternos(p.tramo.geometria),
   };
 }
 

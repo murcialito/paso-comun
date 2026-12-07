@@ -2270,3 +2270,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el informe de una medición que compara un subconjunto con el total solo lleva agregados y deja `precision: null` (no 0) sin evaluables; `mejora` exige al menos un evaluable en el subconjunto y precisión estrictamente mayor.
   - **Aplica a**: implementación (informes de medición).
 
+
+## [2026-12-07] Historia #682 — Enlaces a mapas externos en las fichas del backoffice
+
+- **Lección**: cuando el fundador pide «sin bloqueo» para unos textos con marca, no se copia la puerta de #567 (el armado falla con la marca en `None`): la marca queda en `None`, el armado no la consulta y la vista recibe los textos solo si un interruptor de `config.js` (`ENLACES_EXTERNOS_VALIDADOS`) está activo. Un test exige que interruptor y marca vayan a la par y que, con marca, la huella sea la de los textos, para que activar uno sin el otro no pase CI.
+  - **Aplica a**: implementación (textos con visto bueno del fundador, backoffice).
+- **Lección**: un enlace a un servicio de terceros se construye solo con coordenadas redondeadas y se pinta únicamente si su URL empieza por un prefijo fijo; los tests buscan los ids del paquete como subcadena en cada URL y comparan la URL literal con valores de la fixture.
+  - **Aplica a**: implementación (enlaces externos, privacidad).

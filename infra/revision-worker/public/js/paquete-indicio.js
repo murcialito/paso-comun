@@ -7,6 +7,7 @@
 // página son fijos y nunca repiten un valor leído.
 
 import { TEXTOS, TEXTOS_INDICIOS } from "./config.js";
+import { enlacesExternos } from "./enlaces-externos.js";
 import { atribucionDe, esUrlImagenAdmitida, limites, metrosTexto, numeroTexto } from "./paquete.js";
 
 export const ESQUEMA_PAQUETE_INDICIO = "paquete_indicio@1";
@@ -306,6 +307,7 @@ function mapaModelo(p) {
     // Sin zonas de Catastro: el paquete de un indicio solo lleva lo publicado.
     zonas: { sinDatos: TEXTOS.sinDatos, elementos: [] },
     limites: limites(p.geometria),
+    enlaces: enlacesExternos(p.geometria),
   };
 }
 

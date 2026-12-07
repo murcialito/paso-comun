@@ -288,6 +288,22 @@ export const TEXTOS_INDICIOS = Object.freeze({
   sin_imagenes: "Este indicio no lleva imágenes de comparación publicadas.",
 });
 
+// Copia de `EXTERNAL_MAP_LINK_TEXTS` de `domain/external_map_link_texts.py` (historia #682); un
+// test compara las dos. Sin marca del fundador (`EXTERNAL_MAP_LINK_TEXT_VALIDATION`) no se
+// pintan: `ENLACES_EXTERNOS_VALIDADOS` es `false` y las fichas no traen la sección. Quien ponga
+// la marca la pone a `true` aquí; un test comprueba que las dos van a la par.
+export const ENLACES_EXTERNOS_VALIDADOS = false;
+export const TEXTOS_ENLACES_EXTERNOS = Object.freeze({
+  enlaces_titulo: "Imagen más reciente en otros servicios",
+  enlaces_google: "Google Maps (satélite)",
+  enlaces_streetview: "Street View",
+  enlaces_bing: "Bing Maps (aérea)",
+  enlaces_copernicus: "Copernicus Browser (Sentinel-2)",
+  enlaces_privacidad: "Se abren en otra pestaña con las coordenadas del punto medio del tramo; el servicio externo las ve. No se envía ningún otro dato.",
+  enlaces_streetview_nota: "Street View solo existe junto a vías con cobertura.",
+  enlaces_terceros: "Imágenes de terceros, de fecha y calidad distintas: sirven para contrastar, no son prueba.",
+});
+
 // --- Historia #657 (ADR 0123 §5): sección «Comprobación de campo» -------------------------------
 
 // Interruptor de la sección. Apagado: la ficha no pinta nada ni pide nada. Solo se enciende con la

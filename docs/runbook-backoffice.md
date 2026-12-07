@@ -295,6 +295,26 @@ de decisiones ni el prefijo `decisiones/` ni `decisiones-indicios/`.
 - Sin credenciales ni variables nuevas. El despliegue del Worker sigue siendo solo manual del fundador
   (ningún workflow ni agente lo despliega); estas rutas no funcionan en producción hasta que lo haga.
 
+### Enlaces a mapas externos en las fichas (historia #682)
+
+Bajo el mapa de la ficha del candidato y de la del tramo de indicio hay cuatro botones que abren, en otra
+pestaña, el punto medio del tramo en servicios con imagen más reciente que la ortofoto PNOA: Google Maps
+(satélite), Street View, Bing Maps (aérea) y Copernicus Browser (Sentinel-2 L2A, imagen más reciente con
+un máximo de nubes del 30 %).
+
+- **Qué se abre**: un enlace normal (`target="_blank"`, `rel="noopener noreferrer"`,
+  `referrerpolicy="no-referrer"`). Nada se incrusta ni se descarga; no hay API ni clave.
+- **Qué ve el servicio externo**: solo las dos coordenadas (latitud y longitud a 5 decimales) del punto
+  medio del tramo, y que alguien las mira. No se envía el id del tramo ni del candidato, ni el municipio,
+  ni la huella, ni ningún dato de titularidad.
+- **Las imágenes son de terceros**: de fecha y calidad distintas; sirven para contrastar, no son prueba, y
+  no se redistribuyen: ni se descargan ni se publican (nada de esto va a `site/`).
+- **Hasta el visto bueno del fundador** de los textos (`EXTERNAL_MAP_LINK_TEXT_VALIDATION` en
+  `domain/external_map_link_texts.py`), las fichas no pintan la sección y el armado no falla. Para activarla:
+  poner la marca (`TextValidation` con la huella de `compute_external_map_link_text_hash()`) y
+  `ENLACES_EXTERNOS_VALIDADOS = true` en `infra/revision-worker/public/js/config.js`; un test exige que las
+  dos vayan a la par.
+
 ## 12. El backoffice no carga durante un partido (posible bloqueo de IPs)
 
 Historia #533, ADR 0109.
