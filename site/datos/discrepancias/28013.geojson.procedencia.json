@@ -2,6 +2,8 @@
  "atribucion": [
   "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde.",
   "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos.",
+  "Comunidad de Madrid. Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)",
+  "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta.",
   "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional",
   "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
   "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
@@ -11,9 +13,37 @@
   "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
  ],
  "aviso": "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.",
+ "callejero": {
+  "aviso": "Los datos geográficos y servicios de información geográfica que se facilitan tienen carácter meramente orientativo y en ningún caso podrán ser vinculantes para la resolución de los procedimientos administrativos en los que pudieran ser utilizados.",
+  "fuente": {
+   "atribucion": "Comunidad de Madrid. Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)",
+   "fecha_dato": "2026-01-28T15:00:00Z",
+   "fecha_descarga": "2026-12-07",
+   "licencia": "CC BY 4.0 Comunidad de Madrid",
+   "origen": "callejero_madrid",
+   "sha256": "f969a4fca45b280da5649c650719db4e4acf996b711ec2c1f2385d33bd1b2422",
+   "url": "https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/recursos/Direcciones/Callejero_CM.zip"
+  },
+  "metodo": "cita_callejero@1",
+  "recuento": {
+   "tramos_con_cita": 3,
+   "tramos_sin_cita": 99
+  },
+  "textos": {
+   "huella": "4bffef13bdcdcad590829535d97e7b4041f164999e55d3646864683035c7237f",
+   "url": "https://github.com/murcialito/paso-comun/issues/625#issuecomment-7445101130",
+   "validado_por_fundador": "2026-12-05"
+  },
+  "umbrales": {
+   "distancia_m": 10.0,
+   "fraccion_minima": 0.5,
+   "longitud_minima_m": 50.0,
+   "validados": false
+  }
+ },
  "capa": "discrepancias",
  "convergencia": {
-  "criterio": "discrepancia_trazados v1",
+  "criterio": "discrepancia_trazados v2",
   "fuentes": [
    {
     "atribucion": [
@@ -30,8 +60,10 @@
     "fuente": "ign_red_transporte"
    },
    {
-    "atribucion": [],
-    "fecha_consulta": null,
+    "atribucion": [
+     "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta."
+    ],
+    "fecha_consulta": "2026-12-01",
     "fuente": "catastro_vt"
    },
    {
@@ -50,10 +82,15 @@
     "fuente": "minuta_mtn50_historica"
    },
    {
+    "atribucion": [],
+    "fecha_consulta": null,
+    "fuente": "plano_real_sitio_historico"
+   },
+   {
     "atribucion": [
      "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es"
     ],
-    "fecha_consulta": "2026-12-02",
+    "fecha_consulta": "2026-12-07",
     "fuente": "ortofoto:1956-1957"
    },
    {
@@ -61,7 +98,7 @@
      "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
      "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
     ],
-    "fecha_consulta": "2026-12-02",
+    "fecha_consulta": "2026-12-07",
     "fuente": "ortofoto:1975"
    },
    {
@@ -69,35 +106,35 @@
      "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
      "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
     ],
-    "fecha_consulta": "2026-12-02",
+    "fecha_consulta": "2026-12-07",
     "fuente": "ortofoto:1991"
    },
    {
     "atribucion": [
      "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-02",
+    "fecha_consulta": "2026-12-07",
     "fuente": "ortofoto:1997-2003"
    },
    {
     "atribucion": [
      "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-02",
+    "fecha_consulta": "2026-12-07",
     "fuente": "ortofoto:2006-2011"
    },
    {
     "atribucion": [
      "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-02",
+    "fecha_consulta": "2026-12-07",
     "fuente": "ortofoto:2014-2020"
    },
    {
     "atribucion": [
      "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
     ],
-    "fecha_consulta": "2026-12-02",
+    "fecha_consulta": "2026-12-07",
     "fuente": "ortofoto:reciente"
    }
   ],
@@ -105,19 +142,42 @@
   "red_ign": "sin asfaltar y asfaltada (ADR 0050)",
   "umbral_aparece": 0.5
  },
- "criterio": "discrepancia_trazados v1",
+ "criterio": "discrepancia_trazados v2",
  "estado_juridico": {
-  "disposiciones": [],
+  "disposiciones": [
+   {
+    "aviso": "Dato del inventario de vías pecuarias de la Comunidad de Madrid, de carácter exclusivamente informativo: no es una disposición oficial ni sustituye a su publicación en un boletín. La Comunidad de Madrid no patrocina ni apoya este uso.",
+    "cita": "Inventario de vías pecuarias de la Comunidad de Madrid, datos a mayo de 2026",
+    "fecha_extraccion": "2026-12-05",
+    "fuente": "Comunidad de Madrid, Portal de Transparencia, inventario de vías pecuarias",
+    "licencia": "La Comunidad de Madrid permite la reutilización de todos los contenidos y datos difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición de que no se altere el contenido de la información, no se modifique o desnaturalice el sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la actividad en la que se reutiliza la información.",
+    "mencion": "Comunidad de Madrid, Portal de Transparencia, inventario de vías pecuarias, datos a mayo de 2026, extraído el 5-12-2026",
+    "origen": "inventario_comunidad",
+    "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx"
+   }
+  ],
   "textos": {
    "huella": "37a59147def2d6b7df4aa13f4e44aa148bbb5312201ca59ccf43135218c98977",
    "url": "https://github.com/murcialito/paso-comun/issues/399#issuecomment-7288564258",
    "validado_por_fundador": "2026-11-30"
   },
+  "textos_inventario": {
+   "huella": "75048782aac6adb2046a0df2996ac1583382b8e863ae51e31b24bc1724bcf2fb",
+   "url": "https://github.com/murcialito/paso-comun/issues/618#issuecomment-7455100369",
+   "validado_por_fundador": "2026-12-06"
+  },
   "uso": "Solo datos de cita de cada disposición (tipo de acto, fecha, identificador y URL); no se reproduce su texto. «No localizado» describe lo buscado en las fuentes consultadas, no afirma una ausencia."
  },
- "fecha_descarga": "2026-12-02",
+ "fecha_descarga": "2026-12-07",
  "fuente": "Parcel Intel, indicios de discrepancia entre trazados",
  "fuentes": [
+  {
+   "atribucion": "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta.",
+   "fecha_descarga": "2026-12-01",
+   "licencia": "Licencia de acceso y uso de los servicios y conjuntos de datos INSPIRE de la Dirección General del Catastro, v1.0 (julio de 2016) — https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf",
+   "origen": "catastro_wfs_cp",
+   "url": "https://ovc.catastro.meh.es/INSPIRE/wfsCP.aspx?bbox=447672.0%2C4436871.0%2C448572.0%2C4437771.0%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A25830&request=GetFeature&service=WFS&srsname=urn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A25830&typenames=cp%3ACadastralParcel&version=2.0.0"
+  },
   {
    "atribucion": "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde.",
    "fecha_descarga": "2026-12-01",
@@ -134,7 +194,7 @@
   },
   {
    "atribucion": "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
-   "fecha_descarga": "2026-12-02",
+   "fecha_descarga": "2026-12-07",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "1956-1957",
@@ -142,11 +202,18 @@
   },
   {
    "atribucion": "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es",
-   "fecha_descarga": "2026-12-02",
+   "fecha_descarga": "2026-12-07",
    "licencia": "CC BY 4.0",
    "origen": "pnoa-historico",
    "periodo": "2023",
    "url": "https://www.ign.es/wms/pnoa-historico"
+  },
+  {
+   "atribucion": "Comunidad de Madrid. Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)",
+   "fecha_descarga": "2026-12-07",
+   "licencia": "CC BY 4.0 Comunidad de Madrid",
+   "origen": "callejero_madrid",
+   "url": "https://idem.comunidad.madrid/recursos_cat_geo/Catalogo/recursos/Direcciones/Callejero_CM.zip"
   }
  ],
  "imagenes_comparacion": {
@@ -178,18 +245,18 @@
   "formato": "indicios_por_tramo@1",
   "fuente_eje": "Elemento completo de la capa de vías pecuarias de la IDEM (Comunidad de Madrid), el de las fuentes de la evidencia",
   "id_publico": "tramo_publico@1",
-  "ids_anteriores": 13,
-  "indicios_con_tramos": 13,
+  "ids_anteriores": 70,
+  "indicios_con_tramos": 25,
   "indicios_sin_tramos": {
-   "sin_eje_anejo": 7,
-   "sin_eje_no_ordenable": 3,
+   "sin_eje_anejo": 11,
+   "sin_eje_no_ordenable": 5,
    "sin_eje_via_no_pecuaria": 4
   },
   "metodo": "tramos_indicio@1",
   "metodo_eje": "eje_franja_voronoi@1",
-  "muy_cortos": 17,
-  "regla_ids_anteriores": "ids públicos del indicio con ADR 0044 §3; los trozos nunca tuvieron id público",
-  "tramos": 49,
+  "muy_cortos": 29,
+  "regla_ids_anteriores": "ids públicos del indicio con ADR 0044 §3 y, si lo hay, el del mismo indicio (misma fuente A, trazado A y fuente B) con el criterio anterior (ADR 0102); los trozos nunca tuvieron id público",
+  "tramos": 82,
   "umbrales": {
    "distancia_eje_minima_m": 10.0,
    "espolon_minimo_m": 10.0,
