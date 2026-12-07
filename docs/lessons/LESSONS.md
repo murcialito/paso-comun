@@ -2287,3 +2287,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (textos públicos, lenguaje vetado).
 - **Lección**: las marcas por huella de textos que no son páginas usan claves válidas para `dv._nombre` (`llms-txt`, `jsonld`; un punto las haría salir como «nombre no válido» en los mensajes). Con la marca real pendiente, el test de la marca del fundador se omite dando las huellas, y otro prueba la lógica con marcas calculadas.
   - **Aplica a**: implementación (aprobación por huella).
+## [2026-12-07] Historia #658 — importar-campo (hija D de #514)
+
+- **Lección**: si la importación sustituye el directorio `<ine>/` entero (no un subdirectorio), las zonas temporales (`.campo-importando/`, `.campo-anterior/`) van en la raíz y llevan dentro el `<ine>/`: así un corte de un municipio no se pierde cuando se importa otro, y «`.campo-anterior/` sin destino» se comprueba por cada hijo. El `merge_by_instant` común nombra `revisiones/` en su mensaje de empate: el envoltorio de campo lo traduce a `campo/` en vez de cambiar el texto de #418 y #566.
+  - **Aplica a**: implementación (importadores a `curated/`).
+- **Lección**: un registro exportado puede traer `indicio` (el del índice del Worker) pero la importación toma el de la feature publicada actual: el del fichero no se usa para nada, solo se valida su forma. Y las constantes que el Worker copia de Python se comparan por su `source` con `node_eval_json`, además de pasar las mismas notas por las dos implementaciones.
+  - **Aplica a**: implementación (importadores, contrato Worker–Python).
+

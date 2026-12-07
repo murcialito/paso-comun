@@ -1201,6 +1201,26 @@ class FieldCheckFileError(Exception):
         self.detail = detail
 
 
+class FieldCheckExportFileError(Exception):
+    """Una exportación de campo del backoffice (`exportacion_campo@1`) no se puede leer o no
+    cumple el formato -- historia #658. Se rechaza entera. El mensaje público es solo `detail`
+    (sin la ruta ni ningún valor del fichero); `entry` es para quien depura en local."""
+
+    def __init__(self, entry: str, detail: str) -> None:
+        super().__init__(detail)
+        self.entry = entry
+        self.detail = detail
+
+
+class FieldCheckSinkError(Exception):
+    """No se pudo escribir `curated/campo/<ine>/` -- historia #658. El directorio queda como
+    estaba. Motivo fijo, sin valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
 class BarrierSignalFileError(Exception):
     """El fichero interno de la señal `barrera_osm` existe pero no se puede leer o no cumple el
     formato -- historia #644, ADR 0121. No equivale a «sin fichero» (`None`)."""

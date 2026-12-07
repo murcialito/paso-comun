@@ -819,6 +819,20 @@ uv run python -m parcel_intel.cli.main importar-decisiones --municipio 28043 [--
 # `importar-decisiones` rechaza un `exportacion_indicios@1` por su esquema y a la inversa. Lo común con los candidatos vive en `domain/review_import.py`. Salida como la de `importar-decisiones`.
 uv run python -m parcel_intel.cli.main importar-decisiones-indicios --municipio 28043 [--municipio ...] --entrada data/raw/backoffice/<fichero>.json [--entrada ...] [--curated curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos]
 
+# Importar las comprobaciones de campo del backoffice (historia #658, ADR 0123 §6): lee una `exportacion_campo@1` (la de `GET /api/campo/exportar`, #656; esquema cerrado, tope 2.000.000 bytes,
+# UTF-8, sin claves repetidas) y escribe SOLO `<curated>/<ine>/<alias>.json` en formato `campo@1` (#655), un fichero por revisora: `registrado_en` = el exportado con `+00:00`, `indicio` = el de la feature
+# publicada actual (`--publicado`), nunca `nota`, `fotos`, nombres de foto ni `comprobado_en`. Valida antes de escribir, sin repetir valores: claves de más (también esas tres), `@` fuera del valor
+# de `esquema`, forma de referencia catastral, localizador, DNI/NIE/NIF, correo o sociedad en cualquier cadena (antes de la forma de cada campo), resultado fuera de lista, mes sin forma, instante que no es
+# `AAAA-MM-DDTHH:MM:SSZ`, `id` sin la forma de su colección, `indicio` ausente en indicios o presente en candidatos, dos registros de la misma (revisora, colección, id), municipio que no casa o `resumen` que no
+# cuadra. La huella de cada registro debe ser la actual: `indicio_fingerprint` del fichero publicado y `candidate_fingerprint` del fichero interno (`--entrada-candidatos`); si no, o si el elemento ya no
+# está, falla el municipio nombrando las parejas (colección, id) ordenadas, sin huellas, y pide «vuelve a armar el backoffice, registrar y exportar». Reimportar fusiona por (colección, id) con
+# `merge_by_instant` sobre `registrado_en`: nueva, sin cambios, actualizada, conservada (con `aviso`) o fallo con el mismo instante y contenido distinto; reimportar lo mismo da los mismos bytes. Todo o nada
+# por municipio (sustitución del directorio `<ine>/` con vuelta atrás; `.campo-importando/` se borra siempre; un `.campo-anterior/` sin su destino es fallo que pide devolverlo a mano). Se niega con
+# `CI` o `GITHUB_ACTIONS` definidas (aunque vacías) sin leer nada, y si `--curated` es o está dentro de un directorio `candidatos` o `indicios`; nunca toca `curated/candidatos/` ni `curated/indicios/`.
+# Salida: `<ine>: N registros, M ficheros -> <curated>/<ine>/`, `  nuevas=… actualizadas=… sin_cambios=… conservadas=…` y `  fotos: K registros con foto en el registro privado (umbral 50; ADR de #514 §7)`;
+# con K >= 50 añade `  REVISAR el almacenamiento de las fotos (ADR de #514 §7)` sin salir con 1. Sale con 1 si falla una entrada o un municipio. Solo el fundador, en local; sin red, reloj ni LLM.
+uv run python -m parcel_intel.cli.main importar-campo --municipio 28043 [--municipio ...] --entrada data/raw/backoffice/<fichero>.json [--entrada ...] [--curated curated/campo] [--publicado site/datos] [--entrada-candidatos data/derived/candidatos/interno]
+
 # Armar el despliegue del backoffice con datos (historia #436, ADR 0078 §6 y 0080): en LOCAL, copia byte a byte `wrangler.toml`, `package.json`, `src/` y `public/` de
 # --worker y añade `public/paquetes/<ine>/` (índice y paquetes de `paquete-evidencia`) en --salida (INTERNO: fuera de git; se niega, sin leer nada, bajo `site/` o dentro de
 # `infra/`, o si los activos de origen ya traen `paquetes/`). Antes de escribir pasa `package_document_problems` a cada paquete y al índice, el tope de bytes por paquete y la
