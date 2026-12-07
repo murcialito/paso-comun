@@ -10,6 +10,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
+from parcel_intel.domain.barrier_signal import BarrierReading
 from parcel_intel.domain.candidate_inventory import (
     CandidateInventoryState,
     InvalidInventoryCodeError,
@@ -25,11 +26,13 @@ from parcel_intel.domain.candidate_review import (
 from parcel_intel.domain.network_priority import NetworkPriority, review_queue_key
 from parcel_intel.domain.review_agreement import MunicipalAgreement
 from parcel_intel.domain.review_agreement import agreement as review_agreement
+from parcel_intel.ports.barrier_signal_source import BarrierSignalSource
 from parcel_intel.ports.candidate_inventory_source import CandidateInventorySource
 from parcel_intel.ports.candidate_review_source import CandidateReviewSource
 from parcel_intel.ports.comparison_availability import ComparisonAvailabilitySource
 from parcel_intel.ports.cut_candidate_source import CutCandidateSource
 from parcel_intel.ports.errors import (
+    BarrierSignalFileError,
     CandidateInventoryFileError,
     CandidateReviewFileError,
     ComparisonManifestFileError,
@@ -44,6 +47,8 @@ ListingOutcome = Literal["listado", "sin_candidatos", "fallo"]
 
 NO_PRIORITY_FILE = "sin fichero de prioridad"
 NOT_IN_PRIORITY_REPORT = "no consta en el informe de prioridad"
+NO_BARRIER_FILE = "sin fichero de la señal"
+NOT_IN_BARRIER_REPORT = "no consta en el fichero de la señal"
 
 
 @dataclass(frozen=True)
@@ -74,6 +79,12 @@ class MunicipalReviewListing:
     priorities: Mapping[str, ReviewPriority] = field(
         default_factory=dict
     )  # por candidate_id (#215)
+    barrier_review: Mapping[str, BarrierReading] = field(
+        default_factory=dict
+    )  # por candidate_id; solo con la señal inyectada (#645, apagada por defecto)
+    barrier_reasons: Mapping[str, str] = field(
+        default_factory=dict
+    )  # por candidate_id: por qué no hay lectura (sin fichero, no consta)
     error: str | None = None  # solo con "fallo"
 
     @property
@@ -93,7 +104,11 @@ class MunicipalReviewListing:
             candidate = item.candidate
             entry = self.priorities.get(candidate.candidate_id)
             score = entry.score if entry is not None else None
-            return review_queue_key(score, candidate.confidence, candidate.candidate_id)
+            reading = self.barrier_review.get(candidate.candidate_id)
+            # Con la señal (#645, ADR 0121 §10): confianza de revisión; `sin_datos` ya la trae
+            # igual a la confianza. Sin lectura, la confianza.
+            confidence = reading.review_confidence if reading is not None else candidate.confidence
+            return review_queue_key(score, confidence, candidate.candidate_id)
 
         return tuple(sorted(self.state.candidates, key=key))
 
@@ -116,12 +131,14 @@ class ListCandidateReviewsUseCase:
         images: ComparisonAvailabilitySource,
         inventory: CandidateInventorySource | None = None,
         priorities: NetworkPrioritySource | None = None,
+        barriers: BarrierSignalSource | None = None,
     ) -> None:
         self._candidates = candidates
         self._reviews = reviews
         self._images = images
         self._inventory = inventory
         self._priorities = priorities
+        self._barriers = barriers
 
     def execute(self, municipality_codes: Sequence[str]) -> tuple[MunicipalReviewListing, ...]:
         return tuple(self._one(code) for code in municipality_codes)
@@ -148,7 +165,9 @@ class ListCandidateReviewsUseCase:
             priority_report = (
                 self._priorities.get_report(code) if self._priorities is not None else None
             )
+            barrier_report = self._barriers.get_report(code) if self._barriers is not None else None
         except (
+            BarrierSignalFileError,
             NetworkPriorityFileError,
             CandidateReviewFileError,
             CandidateInventoryFileError,
@@ -185,10 +204,28 @@ class ListCandidateReviewsUseCase:
                     priorities[candidate_id] = ReviewPriority(None, found.reason)
                 else:
                     priorities[candidate_id] = ReviewPriority(found, None)
+        barrier_review: dict[str, BarrierReading] = {}
+        barrier_reasons: dict[str, str] = {}
+        if self._barriers is not None:
+            readings = (
+                {r.candidate_id: r for r in barrier_report.readings}
+                if barrier_report is not None
+                else {}
+            )
+            for item in state.candidates:
+                candidate_id = item.candidate.candidate_id
+                if barrier_report is None:
+                    barrier_reasons[candidate_id] = NO_BARRIER_FILE
+                elif candidate_id in readings:
+                    barrier_review[candidate_id] = readings[candidate_id]
+                else:
+                    barrier_reasons[candidate_id] = NOT_IN_BARRIER_REPORT
         return MunicipalReviewListing(
             code,
             "listado",
             priorities=priorities,
+            barrier_review=barrier_review,
+            barrier_reasons=barrier_reasons,
             state=state,
             images=images,
             has_manifest=manifest is not None,

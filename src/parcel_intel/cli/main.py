@@ -17,7 +17,11 @@ import requests
 from parcel_intel.adapters.backoffice_export.indicio_json_file import IndicioExportFiles
 from parcel_intel.adapters.backoffice_export.json_file import BackofficeExportFiles
 from parcel_intel.adapters.backoffice_release.state_file import JsonReleaseStateFile
-from parcel_intel.adapters.barrier_signal_files import JsonBarrierSignalWriter
+from parcel_intel.adapters.barrier_signal_files import (
+    JsonBarrierMeasurementWriter,
+    JsonBarrierSignalReader,
+    JsonBarrierSignalWriter,
+)
 from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter
 from parcel_intel.adapters.callejero_madrid import client as callejero_client
 from parcel_intel.adapters.callejero_madrid.adapter import CallejeroMadridAdapter
@@ -403,6 +407,10 @@ from parcel_intel.application.list_year_observations import (
     MunicipalObservationListing,
 )
 from parcel_intel.application.load_historic_trails import HistoricUnitUseCase
+from parcel_intel.application.measure_barrier_signal import (
+    BarrierSignalMismatchError,
+    MeasureBarrierSignalUseCase,
+)
 from parcel_intel.application.moderate_notices import ModerateNoticesUseCase, ModerationResult
 from parcel_intel.application.prepare_backoffice_release import (
     PrepareBackofficeReleaseUseCase,
@@ -441,6 +449,8 @@ from parcel_intel.domain.archive_citation import (
 )
 from parcel_intel.domain.backoffice_export import MUNICIPALITY_RE
 from parcel_intel.domain.backoffice_release import render_preparation_summary
+from parcel_intel.domain.barrier_measurement import BarrierMeasurementReport
+from parcel_intel.domain.barrier_signal import BARRIER_SIGNAL_ACTIVE, BarrierReading
 from parcel_intel.domain.built_zone import ConstructionsInArea, MunicipalBuiltZoneReport
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
 from parcel_intel.domain.cadastral_shapefile import (
@@ -594,6 +604,7 @@ from parcel_intel.ports.errors import (
     BackofficeDeploymentMissingIndicioPackagesError,
     BackofficeDeploymentMissingPackagesError,
     BackofficeDeploymentRejectedError,
+    BarrierSignalFileError,
     CadastralServiceError,
     ClippedGeometryHasHolesError,
     CuratedUnitNotFoundError,
@@ -1693,6 +1704,81 @@ def _barreras_osm_candidatos(args: argparse.Namespace) -> int:
         if reasons:
             print(f"AVISO {code}: {counts['sin_datos']} sin_datos; {reasons[0]}", file=sys.stderr)
     return 1 if failed else 0
+
+
+def build_barrier_measurement_use_case(
+    candidates_dir: Path, barriers_dir: Path
+) -> MeasureBarrierSignalUseCase:
+    """Composition root de `medir-barreras-osm` (historia #645, ADR 0121 §11). Solo lee
+    ficheros internos: sin red ni LLM."""
+    return MeasureBarrierSignalUseCase(
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        signals=JsonBarrierSignalReader(barriers_dir),
+    )
+
+
+def _medir_barreras_osm(args: argparse.Namespace) -> int:
+    """`medir-barreras-osm`: precisión (cota inferior) de todos los candidatos frente a la de
+    los que tienen una barrera cerca. Informe propio, solo agregados; nunca pisa
+    `medicion.json`."""
+    loaded = _load_validation_set(args.casos, args.geometrias, _validation_boundaries(args))
+    if loaded is None:
+        return 1
+    case_codes = {case.municipality_ine for case in loaded.cases if case.municipality_ine}
+    codes = sorted(case_codes | set(HITO_MUNICIPALITY_CODES))
+    try:
+        measurement = build_barrier_measurement_use_case(args.entrada, args.barreras).execute(
+            loaded.cases, codes, MATCH_CRITERION_V1
+        )
+    except CutCandidateFileError as error:
+        print(f"ERROR fichero de candidatos {error.path}: {error.detail}", file=sys.stderr)
+        print("No se ha escrito el informe.", file=sys.stderr)
+        return 1
+    except BarrierSignalFileError as error:
+        print(f"ERROR fichero de la señal {error.path}: {error.detail}", file=sys.stderr)
+        print("No se ha escrito el informe.", file=sys.stderr)
+        return 1
+    except BarrierSignalMismatchError as error:
+        print(f"ERROR {error}; no se ha escrito el informe.", file=sys.stderr)
+        return 1
+    except CandidateEvaluationInputError as error:
+        print(f"ERROR en la evaluación: {error}; no se ha escrito el informe.", file=sys.stderr)
+        return 1
+    for code in measurement.municipalities_without_file:
+        print(
+            f"AVISO {code}: sin fichero de la señal; sus candidatos cuentan como sin_datos",
+            file=sys.stderr,
+        )
+    report = BarrierMeasurementReport(
+        measurement=measurement,
+        label=loaded.label,
+        sha256=loaded.sha256,
+        frozen=loaded.frozen,
+        run_date=_today(),
+        total_cases=len(loaded.cases),
+        notice=None if loaded.frozen else loaded.notice,
+        geometry_counts=loaded.geometry_counts,
+    )
+    JsonBarrierMeasurementWriter(args.salida).write(report)
+    everyone, subset = measurement.everyone, measurement.with_barrier
+    states = " ".join(f"{status}={count}" for status, count in measurement.status_counts)
+    improves = (
+        subset.evaluable_candidates >= 1
+        and subset.precision is not None
+        and everyone.precision is not None
+        and subset.precision > everyone.precision
+    )
+    print(
+        f"Casos: {len(loaded.cases)}; evaluables: {len(everyone.evaluable_case_ids)}\n"
+        f"Todos: precisión (cota inferior) {_percent({'valor': everyone.precision})} "
+        f"({everyone.hit_candidates}/{everyone.evaluable_candidates} candidatos)\n"
+        f"Con barrera: precisión (cota inferior) {_percent({'valor': subset.precision})} "
+        f"({subset.hit_candidates}/{subset.evaluable_candidates} candidatos)\n"
+        f"Estados: {states}\n"
+        f"Mejora: {'sí' if improves else 'no'}\n"
+        f"-> {args.salida}"
+    )
+    return 0
 
 
 def build_municipal_road_layers(
@@ -2988,6 +3074,7 @@ def build_candidate_review_use_case(
     candidates_dir: Path,
     comparison_dir: Path,
     priority_dir: Path | None = None,
+    barriers_dir: Path | None = None,
 ) -> ListCandidateReviewsUseCase:
     """Composition root de `revision-candidatos` (historia #168, ADR 0047). Solo
     lectores de ficheros: nada con red, base de datos ni LLM, y nada que escriba."""
@@ -2997,7 +3084,41 @@ def build_candidate_review_use_case(
         images=JsonComparisonAvailabilityReader(comparison_dir),
         inventory=CuratedCandidateInventoryFiles(curated_dir),
         priorities=(JsonNetworkPriorityReader(priority_dir) if priority_dir is not None else None),
+        barriers=(JsonBarrierSignalReader(barriers_dir) if barriers_dir is not None else None),
     )
+
+
+def _barrier_review_dir(args: argparse.Namespace) -> Path | None:
+    """Directorio de la señal para `revision-candidatos` (historia #645, ADR 0121 §10): solo con
+    `BARRIER_SIGNAL_ACTIVE` encendida. Apagada (por defecto) no se lee nada de ese directorio."""
+    barriers: Path = args.barreras
+    return barriers if BARRIER_SIGNAL_ACTIVE else None
+
+
+def _barrier_review_line(listing: MunicipalReviewListing, candidate_id: str) -> str | None:
+    """Línea de la señal de un candidato (#645); `None` si la señal no está inyectada. Solo
+    estado, confianza de revisión, tipos y distancias: nada de geometría ni de OSM."""
+    reading: BarrierReading | None = listing.barrier_review.get(candidate_id)
+    if reading is not None and reading.status != "sin_datos":
+        near = ",".join(f"{b.kind}@{b.distance_m:g}" for b in reading.barriers) or "ninguna"
+        return (
+            f"barreras_osm={reading.status} confianza_revision={reading.review_confidence:g} "
+            f"barreras={near}"
+        )
+    if reading is not None:
+        return (
+            f"barreras_osm=sin_datos confianza_revision={reading.review_confidence:g} "
+            f"motivo={reading.reason}"
+        )
+    reason = listing.barrier_reasons.get(candidate_id)
+    if reason is None:
+        return None
+    candidate = next(
+        item.candidate
+        for item in (listing.state.candidates if listing.state is not None else ())
+        if item.candidate.candidate_id == candidate_id
+    )
+    return f"barreras_osm=sin_datos confianza_revision={candidate.confidence:g} motivo={reason}"
 
 
 _REVIEW_LABEL = {
@@ -3058,6 +3179,9 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         )
         for line in _review_lines(item):
             print(f"  {line}")
+        barrier_line = _barrier_review_line(listing, candidate_id)
+        if barrier_line is not None:
+            print(f"  {barrier_line}")
         if entry is not None:
             for line in _priority_detail(entry):
                 print(f"  {line}")
@@ -3161,7 +3285,7 @@ def _revision_candidatos(args: argparse.Namespace) -> int:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
     use_case = build_candidate_review_use_case(
-        args.curated, args.entrada, args.comparacion, args.prioridad
+        args.curated, args.entrada, args.comparacion, args.prioridad, _barrier_review_dir(args)
     )
     listings = use_case.execute(codes)
     for listing in listings:
@@ -7107,6 +7231,14 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de los informes internos <codigo_ine>.json de `prioridad-red`: "
         "ordena la cola de revisión (orden, no gravedad); sin fichero, sin prioridad",
     )
+    revision_parser.add_argument(
+        "--barreras",
+        type=Path,
+        default=Path("data/derived/barreras_osm/interno"),
+        help="Directorio de los informes internos <codigo_ine>.json de `barreras-osm-candidatos`; "
+        "solo se lee si la señal está activada (interruptor de dominio apagado por defecto: "
+        "no se lee nada y la salida no cambia)",
+    )
     revision_parser.set_defaults(func=_revision_candidatos)
 
     franja_parser = subparsers.add_parser(
@@ -7426,6 +7558,54 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Solo desde la caché; sin el límite, las geometrías curadas no se aplican",
     )
     medir_parser.set_defaults(func=_medir_candidatos)
+
+    barreras_medir_parser = subparsers.add_parser(
+        "medir-barreras-osm",
+        help="Mide si los candidatos con una barrera de OSM cerca aciertan más que el total "
+        "(informe agregado interno; no toca medicion.json)",
+    )
+    barreras_medir_parser.add_argument(
+        "--casos",
+        type=Path,
+        default=Path("docs/validacion/casos.json"),
+        help="casos.json; los CONGELADO*.md se buscan en su directorio",
+    )
+    barreras_medir_parser.add_argument(
+        "--geometrias",
+        type=Path,
+        default=Path("curated/validacion/geometrias"),
+        help="Geometrías curadas de casos (#540): <ine>.json con línea aprobada y vigente",
+    )
+    barreras_medir_parser.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("data/raw"),
+        help="Caché cruda; el límite del IGN comprueba que la línea está dentro del término",
+    )
+    barreras_medir_parser.add_argument(
+        "--sin-red",
+        action="store_true",
+        help="Solo desde la caché; sin el límite, las geometrías curadas no se aplican",
+    )
+    barreras_medir_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Directorio con los ficheros internos <codigo_ine>.geojson de candidatos",
+    )
+    barreras_medir_parser.add_argument(
+        "--barreras",
+        type=Path,
+        default=Path("data/derived/barreras_osm/interno"),
+        help="Directorio de los informes internos <codigo_ine>.json de `barreras-osm-candidatos`",
+    )
+    barreras_medir_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/validacion/barreras_osm.json"),
+        help="Informe agregado en JSON (interno; no se publica ni pisa medicion.json)",
+    )
+    barreras_medir_parser.set_defaults(func=_medir_barreras_osm)
 
     calibrar_parser = subparsers.add_parser(
         "calibrar-parcela-franja",
