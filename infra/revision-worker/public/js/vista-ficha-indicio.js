@@ -4,9 +4,11 @@
 // publicada llegan en el paquete, ya aprobados, y se pintan tal cual; los títulos propios, en
 // `nuevos` (`TEXTOS_INDICIOS`), y los compartidos con los candidatos, en `textos`.
 
+import { pintarEnlacesExternos } from "./vista-enlaces-externos.js";
+
 const SVG_NS = "http:" + "//www.w3.org/2000/svg";
 
-export function crearVistaFichaIndicio(documento, textos, nuevos) {
+export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos = null) {
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -298,7 +300,7 @@ export function crearVistaFichaIndicio(documento, textos, nuevos) {
     lista.appendChild(el("li", null, `${nuevos.capa_tramo} (${m.tramo.fuente}): ${m.tramo.atribucion ?? "—"}`));
     for (const c of m.capas) lista.appendChild(el("li", null, `${c.titulo}: ${c.sinDatos ?? c.atribucion ?? "—"}`));
     leyenda.appendChild(lista);
-    hijos(cuerpo, avisoFondo, contenedor, controles, leyenda);
+    hijos(cuerpo, avisoFondo, contenedor, controles, pintarEnlacesExternos(documento, m.enlaces, enlacesTextos), leyenda);
     return { raiz, contenedor, avisoFondo };
   }
 

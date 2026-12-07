@@ -2807,6 +2807,19 @@ Cobertura: los siete municipios tienen capa de calles, con `CDVIAL` único por r
 
 - La capa sigue interna (`solo_uso_interno`). `publicar-discrepancias` la lee de `--capas/callejero_caminos/` y publica, solo en los indicios cuyo trazado coincide con un vial (≥ 50 m y ≥ 0,5 de la longitud a ≤ 10 m del eje; valores no validados), una fila informativa fija con la atribución «Comunidad de Madrid. Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)» y el aviso literal «meramente orientativo». Nunca sale el nombre, el `CDVIAL`, el tipo ni la geometría del vial. ADR 0117.
 
+## Enlaces de consulta externos, no son fuente (historia #682)
+
+Los botones de las fichas del backoffice (candidato e indicio) abren el punto medio del tramo en servicios de terceros con imagen más reciente que la ortofoto PNOA (Colmenar: vuelo de julio de 2023). **Son enlaces de consulta, no fuentes de datos**: no entran en la tubería, en la procedencia ni en ninguna capa; nada se incrusta, se descarga ni se publica. Del tramo solo salen las dos coordenadas (5 decimales).
+
+| Servicio | Plantilla | Verificación (2026-12-07) |
+|---|---|---|
+| Google Maps satélite | `https://www.google.com/maps/@?api=1&map_action=map&center={lat}%2C{lng}&zoom=18&basemap=satellite` | Documentación oficial de Google Maps URLs. Pendiente de comprobar en el navegador. |
+| Street View | `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint={lat}%2C{lng}` | Documentada; sin cobertura cercana la documentación no dice qué hace (sin confirmar). |
+| Bing Maps aérea | `https://www.bing.com/maps/default.aspx?cp={lat}~{lng}&lvl=18&style=a` | Documentación de Bing Maps (Microsoft Learn); avisa de que los parámetros están sujetos a cambios. |
+| Copernicus Browser, Sentinel-2 L2A | `https://browser.dataspace.copernicus.eu/?zoom=15&lat={lat}&lng={lng}&datasetId=S2_L2A_CDAS&layerId=1_TRUE_COLOR&date=latest&cloudCoverage=30` | `deep-linking.txt` del repositorio oficial `eu-cdse/copernicus-browser`; la URL responde 200 (es una SPA). Sin confirmar que `cloudCoverage` se aplique junto a `date=latest`. |
+
+Ninguna se ha comprobado aún visualmente en cada servicio (criterio manual CA10 de la historia). Privacidad y uso en `docs/runbook-backoffice.md` (sección «Enlaces a mapas externos en las fichas»).
+
 ## Pasada local del piloto (#512)
 
 Procedimiento en `docs/runbook-piloto-candidatos.md`. El fundador anota aquí, por municipio y solo con recuentos (sin referencias catastrales, números de parcela, `trail_id`, `candidate_id` ni nombres de personas), la plantilla del §6 del runbook.

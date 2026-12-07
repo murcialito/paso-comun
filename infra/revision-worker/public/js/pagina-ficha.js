@@ -5,7 +5,7 @@
 // Orden (CA9): parámetros → (solo si valen) paquete e índice → esquema, identificadores y bloques
 // → entrada del índice con la misma huella → pintar. Cualquier fallo: mensaje fijo, nada más.
 
-import { CONFIG, FONDO_INICIAL, FONDOS, RUTA_PAQUETES, TEXTOS } from "./config.js";
+import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES, TEXTOS, TEXTOS_ENLACES_EXTERNOS } from "./config.js";
 import { validarMisDecisiones } from "./cola.js";
 import { crearMapaFicha } from "./mapa-ficha.js";
 import { crearSeccionCampo } from "./pagina-campo.js";
@@ -35,7 +35,7 @@ export async function pedirJson(pedir, ruta) {
 
 export async function arrancarFicha({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro", campoActivo = CONFIG.campo.activo, ahora }) {
   const raiz = documento.getElementById("ficha");
-  const vista = crearVistaFicha(documento, TEXTOS);
+  const vista = crearVistaFicha(documento, TEXTOS, ENLACES_EXTERNOS_VALIDADOS ? TEXTOS_ENLACES_EXTERNOS : null);
   const error = () => {
     vista.pintarError(raiz);
     return { estado: "error" };

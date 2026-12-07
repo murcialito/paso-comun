@@ -6,7 +6,11 @@
 // el visor para que no parezca una URL (lección de #178).
 const SVG_NS = "http:" + "//www.w3.org/2000/svg";
 
-export function crearVistaFicha(documento, textos) {
+import { pintarEnlacesExternos } from "./vista-enlaces-externos.js";
+
+// `enlacesTextos`: los textos de los enlaces externos (#682); `null` hasta que el fundador los
+// valide, y entonces no hay sección.
+export function crearVistaFicha(documento, textos, enlacesTextos = null) {
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -200,7 +204,7 @@ export function crearVistaFicha(documento, textos) {
     lista.appendChild(el("li", null, `${textos.capas.zonas}: ${zonas}`));
     leyenda.appendChild(lista);
 
-    hijos(cuerpo, avisoFondo, contenedor, controles, leyenda);
+    hijos(cuerpo, avisoFondo, contenedor, controles, pintarEnlacesExternos(documento, m.enlaces, enlacesTextos), leyenda);
     return { raiz, contenedor, avisoFondo };
   }
 

@@ -6,7 +6,7 @@
 // blanca y huella contra el índice → pintar. Cualquier fallo: mensaje fijo, nada más. Es ciega:
 // solo pide `GET /api/indicios/mis-decisiones` (CA3).
 
-import { CONFIG, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_INDICIOS } from "./config.js";
+import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_ENLACES_EXTERNOS, TEXTOS_INDICIOS } from "./config.js";
 import { validarMisDecisionesIndicios } from "./cola-indicios.js";
 import { DECISIONES_INDICIOS } from "./decision.js";
 import { crearMapaFicha } from "./mapa-ficha.js";
@@ -34,7 +34,7 @@ export const COLECCION_INDICIOS = Object.freeze({
 
 export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro", campoActivo = CONFIG.campo.activo, ahora }) {
   const raiz = documento.getElementById("ficha");
-  const vista = crearVistaFichaIndicio(documento, TEXTOS, TEXTOS_INDICIOS);
+  const vista = crearVistaFichaIndicio(documento, TEXTOS, TEXTOS_INDICIOS, ENLACES_EXTERNOS_VALIDADOS ? TEXTOS_ENLACES_EXTERNOS : null);
   const error = () => {
     vista.pintarError(raiz);
     return { estado: "error" };

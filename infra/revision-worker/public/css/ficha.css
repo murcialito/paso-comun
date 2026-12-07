@@ -118,6 +118,19 @@ a:hover { color: var(--color-accent-hover); }
 .pc-ficha-mapa .pc-fondo--ortofoto { filter: var(--map-tiles-filter); }
 .pc-ficha-mapa .pc-fondo--mapa { filter: var(--map-mapa-filter); }
 .pc-ficha-mapa__aviso { margin: 0 0 var(--space-2); color: var(--color-nota-fg); }
+.pc-ficha-enlaces { margin-top: var(--space-3); }
+.pc-ficha-enlaces__botones { display: flex; flex-wrap: wrap; gap: var(--space-3); margin: var(--space-2) 0; }
+.pc-ficha-boton {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+}
 .pc-ficha-controles { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-3); }
 .pc-ficha-control { border: 1px solid var(--color-line); border-radius: var(--radius-md); margin: 0; padding: var(--space-2) var(--space-3); }
 .pc-ficha-opcion { display: flex; align-items: center; gap: var(--space-2); min-height: var(--tap); }
