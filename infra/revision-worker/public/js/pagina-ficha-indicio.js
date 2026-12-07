@@ -6,10 +6,11 @@
 // blanca y huella contra el índice → pintar. Cualquier fallo: mensaje fijo, nada más. Es ciega:
 // solo pide `GET /api/indicios/mis-decisiones` (CA3).
 
-import { FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_INDICIOS } from "./config.js";
+import { CONFIG, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_INDICIOS } from "./config.js";
 import { validarMisDecisionesIndicios } from "./cola-indicios.js";
 import { DECISIONES_INDICIOS } from "./decision.js";
 import { crearMapaFicha } from "./mapa-ficha.js";
+import { crearSeccionCampo } from "./pagina-campo.js";
 import { crearControlDecision, RUTA_DECISIONES_INDICIOS, rutaMisDecisionesIndicios } from "./pagina-decision.js";
 import { pedirJson } from "./pagina-ficha.js";
 import {
@@ -31,7 +32,7 @@ export const COLECCION_INDICIOS = Object.freeze({
   campoHuella: "tramo_sha256",
 });
 
-export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro" }) {
+export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro", campoActivo = CONFIG.campo.activo, ahora }) {
   const raiz = documento.getElementById("ficha");
   const vista = crearVistaFichaIndicio(documento, TEXTOS, TEXTOS_INDICIOS);
   const error = () => {
@@ -68,6 +69,10 @@ export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = nul
     mis: validarMisDecisionesIndicios(jsonMis, municipio),
     coleccion: COLECCION_INDICIOS,
   });
+  // Comprobación de campo (#657): con el interruptor apagado no se pinta ni se pide nada.
+  const campo = campoActivo
+    ? await crearSeccionCampo({ documento, pedir, municipio, coleccion: "indicios", id: tramo, huella: paquete.paquete.tramo_sha256, ahora })
+    : null;
   let mapa = null;
   const pintada = vista.pintarFicha(raiz, modelo, {
     fondos: FONDOS,
@@ -76,6 +81,7 @@ export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = nul
     alCambiarFondo: (id) => mapa?.ponerFondo(id),
     alCambiarCapa: (id, visible) => mapa?.mostrarCapa(id, visible),
     decision: vistaDecision.raiz,
+    campo: campo?.raiz ?? null,
   });
   if (L) {
     mapa = crearMapaFicha(L, pintada.contenedorMapa, modelo.mapa, {
@@ -87,5 +93,5 @@ export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = nul
       alFallarTesela: () => pintada.avisarFondo(),
     });
   }
-  return { estado: "ficha", modelo, mapa, decision, vistaDecision };
+  return { estado: "ficha", modelo, mapa, decision, vistaDecision, campo };
 }

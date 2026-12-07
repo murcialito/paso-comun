@@ -241,6 +241,22 @@ a:hover { color: var(--color-accent-hover); }
 .pc-boton[disabled] { opacity: 0.6; cursor: progress; }
 .pc-decision__mensaje { margin: 0; padding: var(--space-3); border-left: 4px solid var(--color-line-strong); background: var(--color-surface-2); }
 .pc-decision__mensaje--error { border-left-color: var(--color-nota-border); background: var(--color-nota-bg); color: var(--color-nota-fg); }
+/* Comprobación de campo (#657): reutiliza las clases de «Tu decisión». */
+.pc-campo .pc-decision__etiqueta { font-weight: var(--weight-bold); }
+.pc-campo__grupo { display: grid; gap: 0; margin: 0; padding: 0; border: 0; min-width: 0; }
+.pc-campo__opcion { display: flex; align-items: center; gap: var(--space-3); min-height: var(--tap); }
+.pc-campo__radio { width: 1.5rem; height: 1.5rem; flex: none; accent-color: var(--color-accent); }
+.pc-campo__fecha {
+  min-height: var(--tap);
+  max-width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font: inherit;
+}
+.pc-campo__fotos { min-height: 4.5rem; overflow-wrap: anywhere; }
 
 /* --- Móvil ---------------------------------------------------------------------------------- */
 @media (max-width: 47.99rem) {

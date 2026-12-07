@@ -287,3 +287,45 @@ export const TEXTOS_INDICIOS = Object.freeze({
   sin_estado_juridico: "Este indicio no lleva estado jurídico publicado.",
   sin_imagenes: "Este indicio no lleva imágenes de comparación publicadas.",
 });
+
+// --- Historia #657 (ADR 0123 §5): sección «Comprobación de campo» -------------------------------
+
+// Interruptor de la sección. Apagado: la ficha no pinta nada ni pide nada. Solo se enciende con la
+// marca `FIELD_CHECK_REVIEW_TEXT_VALIDATION` vigente del fundador; un test lo comprueba.
+export const CONFIG = Object.freeze({
+  campo: Object.freeze({ activo: false }),
+});
+
+// Copia de `FIELD_CHECK_REVIEW_TEXTS` de `domain/field_check_review_texts.py`; un test compara las dos.
+export const TEXTOS_CAMPO = Object.freeze({
+  titulo: "Comprobación de campo",
+  intro: "Apunta lo que has visto sobre el terreno. Es un dato aparte de tu decisión y no la cambia. Solo lo ves tú.",
+  resultado_rotulo: "Resultado de la visita",
+  resultado_comprobado_en_campo: "Comprobado en campo",
+  resultado_no_comprobable: "No se pudo comprobar",
+  fecha_rotulo: "Fecha de la visita",
+  nota_rotulo: "Nota (opcional)",
+  nota_contador: "{n} de 1000",
+  fotos_rotulo: "Nombres de las fotos (opcional, uno por línea)",
+  fotos_aviso: "Las fotos no se suben aquí: se guardan en tu móvil o en el repositorio privado y aquí solo se anota su nombre.",
+  guardar: "Guardar comprobación",
+  guardando: "Guardando…",
+  propio_sin: "Todavía no has registrado ninguna comprobación de este elemento.",
+  propio_vigente: "Tu última comprobación: ",
+  propio_caducada: "Tu última comprobación es de una evidencia anterior y ya no vale: ",
+  registrada: "Comprobación registrada: ",
+  falta_resultado: "Elige un resultado antes de guardar.",
+  fecha_no_valida: "La fecha no es válida. Elige el día de la visita.",
+  nota_larga: "La nota pasa de 1000 caracteres. Acórtala antes de guardar.",
+  fotos_muchas: "Hay más de 10 nombres de foto. Deja 10 como máximo.",
+  fotos_nombre: "Un nombre de foto no es válido: usa solo letras, números, punto, guion y guion bajo, y acaba en .jpg, .jpeg, .png o .heic.",
+  error_huella_caducada: "La evidencia de este elemento ha cambiado desde que abriste la ficha. No se ha registrado la comprobación: recarga la página y vuelve a intentarlo.",
+  error_nota_no_valida: "La nota no es válida: debe tener texto, no pasar de 1000 caracteres y no contener referencias de parcela ni otros datos que no se admiten. No se ha registrado la comprobación.",
+  error_fotos_no_validas: "Los nombres de foto no son válidos. No se ha registrado la comprobación.",
+  error_fecha_no_valida: "La fecha no es válida: no puede ser anterior a 2026 ni posterior a mañana. No se ha registrado la comprobación.",
+  error_conflicto: "Otra petición se cruzó con la tuya y no se ha registrado la comprobación. Vuelve a intentarlo.",
+  error_sin_permiso: "Tu sesión no puede registrar comprobaciones. No se ha registrado nada.",
+  error_red: "No se pudo contactar con el servidor. No se sabe si se registró la comprobación: recarga la página y mira tu última comprobación antes de repetirla.",
+  error_general: "El servidor no pudo registrar la comprobación. Recarga la página y vuelve a intentarlo.",
+  error_lectura: "No se pudo leer tu última comprobación. Puedes registrar una nueva igualmente.",
+});

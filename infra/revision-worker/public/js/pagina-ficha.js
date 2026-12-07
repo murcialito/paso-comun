@@ -5,9 +5,10 @@
 // Orden (CA9): parámetros → (solo si valen) paquete e índice → esquema, identificadores y bloques
 // → entrada del índice con la misma huella → pintar. Cualquier fallo: mensaje fijo, nada más.
 
-import { FONDO_INICIAL, FONDOS, RUTA_PAQUETES, TEXTOS } from "./config.js";
+import { CONFIG, FONDO_INICIAL, FONDOS, RUTA_PAQUETES, TEXTOS } from "./config.js";
 import { validarMisDecisiones } from "./cola.js";
 import { crearMapaFicha } from "./mapa-ficha.js";
+import { crearSeccionCampo } from "./pagina-campo.js";
 import { crearControlDecision, rutaMisDecisiones } from "./pagina-decision.js";
 import {
   entradaDelIndice,
@@ -32,7 +33,7 @@ export async function pedirJson(pedir, ruta) {
   }
 }
 
-export async function arrancarFicha({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro" }) {
+export async function arrancarFicha({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro", campoActivo = CONFIG.campo.activo, ahora }) {
   const raiz = documento.getElementById("ficha");
   const vista = crearVistaFicha(documento, TEXTOS);
   const error = () => {
@@ -68,6 +69,10 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
     huella: paquete.paquete.candidate_sha256,
     mis: validarMisDecisiones(jsonMis, municipio),
   });
+  // Comprobación de campo (#657): con el interruptor apagado no se pinta ni se pide nada.
+  const campo = campoActivo
+    ? await crearSeccionCampo({ documento, pedir, municipio, coleccion: "candidatos", id: candidato, huella: paquete.paquete.candidate_sha256, ahora })
+    : null;
   let mapa = null;
   const pintada = vista.pintarFicha(raiz, modelo, {
     fondos: FONDOS,
@@ -76,6 +81,7 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
     alCambiarFondo: (id) => mapa?.ponerFondo(id),
     alCambiarCapa: (id, visible) => mapa?.mostrarCapa(id, visible),
     decision: vistaDecision.raiz,
+    campo: campo?.raiz ?? null,
   });
   if (L) {
     mapa = crearMapaFicha(L, pintada.contenedorMapa, modelo.mapa, {
@@ -87,5 +93,5 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
       alFallarTesela: () => pintada.avisarFondo(),
     });
   }
-  return { estado: "ficha", modelo, mapa, decision, vistaDecision };
+  return { estado: "ficha", modelo, mapa, decision, vistaDecision, campo };
 }

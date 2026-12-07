@@ -317,12 +317,13 @@ export function crearVistaFichaIndicio(documento, textos, nuevos) {
 
   // --- API ------------------------------------------------------------------------------
 
-  function pintarFicha(raiz, modelo, { fondos, fondoInicial, abiertas = true, alCambiarFondo, alCambiarCapa, decision = null } = {}) {
+  function pintarFicha(raiz, modelo, { fondos, fondoInicial, abiertas = true, alCambiarFondo, alCambiarCapa, decision = null, campo = null } = {}) {
     const opciones = { plegable: true, abiertas };
     const m = mapa(modelo.mapa, fondos ?? [], fondoInicial, alCambiarFondo, alCambiarCapa);
     raiz.replaceChildren(
       cabecera(modelo.cabecera),
       ...(decision ? [decision] : []),
+      ...(campo ? [campo] : []),
       fichaPublicada(modelo.ficha, opciones),
       tramo(modelo.tramo, opciones),
       m.raiz,

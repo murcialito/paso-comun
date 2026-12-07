@@ -555,12 +555,13 @@ export function crearVistaFicha(documento, textos) {
   // --- API ------------------------------------------------------------------------------
 
   // Pinta la ficha entera en `raiz`. Devuelve el contenedor del mapa y el aviso de fondo.
-  function pintarFicha(raiz, modelo, { fondos, fondoInicial, abiertas = true, alCambiarFondo, alCambiarCapa, decision = null } = {}) {
+  function pintarFicha(raiz, modelo, { fondos, fondoInicial, abiertas = true, alCambiarFondo, alCambiarCapa, decision = null, campo = null } = {}) {
     const opciones = { plegable: true, abiertas };
     const m = mapa(modelo.mapa, fondos ?? [], fondoInicial, alCambiarFondo, alCambiarCapa);
     raiz.replaceChildren(
       cabecera(modelo.cabecera),
       ...(decision ? [decision] : []),
+      ...(campo ? [campo] : []),
       resumen(modelo.resumen),
       m.raiz,
       imagenes(modelo.imagenes),
