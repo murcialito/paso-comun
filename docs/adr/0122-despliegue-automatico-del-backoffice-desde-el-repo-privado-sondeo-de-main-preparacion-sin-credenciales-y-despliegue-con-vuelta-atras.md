@@ -80,8 +80,10 @@ Esta historia (#651) no cambia ninguna de las reglas escritas en `CLAUDE.md`, `d
 
 ## Decisiones a revisar con el fundador (no bloquean)
 
-- Que los cambios de código del Worker también se desplieguen solos. La alternativa es redesplegar en automático solo cuando cambian los paquetes, y el código a mano.
-- La cadencia horaria del sondeo.
+Decididas por el fundador el 2026-12-07, en chat en la sesión local:
+
+- Que los cambios de código del Worker también se desplieguen solos: **sí**, tras sus tests y con la comprobación de cierre y la vuelta atrás. Se descarta redesplegar en automático solo cuando cambian los paquetes.
+- La cadencia del sondeo: **cada hora** (`17 * * * *`), como se propuso.
 
 ## No verificado
 

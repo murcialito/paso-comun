@@ -232,7 +232,8 @@ def test_ca4_marca_publica_solo_con_marca_del_fundador_y_solo_si_hay_que_dar(
     huérfanas no dan marca. Sin la marca `FIELD_CHECK_TEXT_VALIDATION` vigente lanza
     `UnapprovedFieldCheckTextError` **solo si hay una marca que dar**; sin nada que dar,
     devuelve `None` sin mirar la marca."""
-    assert field_check_texts.FIELD_CHECK_TEXT_VALIDATION is None  # la marca la da el fundador
+    assert field_check_texts.field_check_texts_approved()  # marca del fundador (#655)
+    monkeypatch.setattr(field_check_texts, "FIELD_CHECK_TEXT_VALIDATION", None)
 
     def element(*entries: dict[str, object]) -> CheckedElement:
         checks = tuple(
@@ -255,7 +256,7 @@ def test_ca4_marca_publica_solo_con_marca_del_fundador_y_solo_si_hay_que_dar(
         check_entry(ID_A, INDICIO_AB, "ana", "no_comprobable"),
         check_entry(ID_A, INDICIO_AB, "bea", sha="c" * 64),  # caducada
     )
-    assert public_field_mark(nothing) is None  # sin marca del fundador y sin nada que dar
+    assert public_field_mark(nothing) is None  # sin marca y sin nada que dar
     given = element(
         check_entry(ID_A, INDICIO_AB, "ana", month="2026-03"),
         check_entry(ID_A, INDICIO_AB, "bea", month="2026-11"),
@@ -328,6 +329,12 @@ def test_ca6_revision_campo_no_escribe_sin_red_determinista_y_sin_frenar_el_lote
         raise AssertionError("revision-campo no usa red")
 
     monkeypatch.setattr(socket.socket, "connect", no_network)
+    approved = _run(capsys, tmp_path, "--municipio", INE)  # con la marca del fundador (#655)
+    assert approved[0] == 0
+    assert approved[1].splitlines()[-1] == (
+        f"resumen {INE}: comprobados=1 no_comprobables=1 caducados=0 huerfanos=0 marcas=1"
+    )
+    monkeypatch.setattr(field_check_texts, "FIELD_CHECK_TEXT_VALIDATION", None)
     first = _run(capsys, tmp_path, "--municipio", INE)
     second = _run(capsys, tmp_path, "--municipio", INE)
     assert first == second and first[0] == 0
@@ -398,5 +405,5 @@ def test_ca8_fixtures_sinteticas_y_sin_curated_campo_real() -> None:
     assert (ROOT / "tests/fixtures/campo/__init__.py").is_file()
     assert (ROOT / "tests/fixtures/campo/LEEME.md").is_file()
     assert not (ROOT / "curated" / "campo").exists()
-    assert field_check_texts.FIELD_CHECK_TEXT_VALIDATION is None
+    assert field_check_texts.field_check_texts_approved()
     assert "revision-campo" in (ROOT / "docs/comandos.md").read_text("utf-8")

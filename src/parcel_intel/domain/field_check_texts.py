@@ -9,6 +9,7 @@ Solo stdlib y `domain`; puro y determinista.
 """
 
 import hashlib
+from datetime import date
 from typing import Final
 
 from parcel_intel.domain.public_card import TextValidation
@@ -31,7 +32,11 @@ MONTH_NAMES: Final[tuple[str, ...]] = (
 )
 """Los doce meses, en minúscula y en orden (índice = mes - 1)."""
 
-FIELD_CHECK_TEXT_VALIDATION: TextValidation | None = None
+FIELD_CHECK_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 7),
+    validation_url="https://github.com/murcialito/paso-comun/issues/655#issuecomment-7486053359",
+    text_hash="bc7c0f636f2f676069715da41bb2e6710799bb2ca4ffaa2e972b2132516e0214",
+)
 """Marca del visto bueno del fundador: fecha, URL y sha256 de `field_check_text_fingerprint()`.
 La da él, no un agente: mientras sea `None`, `public_field_mark` lanza
 `UnapprovedFieldCheckTextError` si hay una marca que dar."""
