@@ -91,7 +91,7 @@ Dominio `field_check.py`, `field_check_texts.py`, `field_check_import.py`, `fiel
 - Conservar en `curated/` todas las comprobaciones de cada revisora: más historial público sin uso; queda en R2.
 
 ## Valores iniciales a revisar con el fundador
-No bloquean; cambiarlos es tocar una constante y anotarlo aquí.
+No bloquean; cambiarlos es tocar una constante y anotarlo aquí. El fundador aceptó los cuatro primeros tal cual el 2026-12-07, en chat en la sesión local; el quinto lo decide #515.
 - Umbral del recordatorio: **50** registros con foto por municipio, y los otros dos disparadores (§7).
 - `MAX_NOTA_CAMPO` = 1000 caracteres, ≤ 10 nombres de foto y `FIELD_NOTE_MARKERS` (honoríficos, «herederos», «hermanos», formas de sociedad y «polígono»; no «finca» ni «parcela», que son vocabulario normal de campo).
 - `registrado_en` en `curated/` (público): coincide con el día de la visita si se registra desde el campo. Alternativa: registrarlo al volver, o que el Worker lo redondee al día siguiente.

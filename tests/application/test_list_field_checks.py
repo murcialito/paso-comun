@@ -2,8 +2,11 @@
 
 from collections.abc import Mapping
 
+import pytest
+
 from parcel_intel.adapters.curated_field_checks.files import parse_field_checks
 from parcel_intel.application.list_field_checks import ListFieldChecksUseCase
+from parcel_intel.domain import field_check_texts
 from parcel_intel.domain.cut_candidate import MunicipalCutCandidateReport
 from parcel_intel.domain.field_check import FieldCheck, FieldCheckSet
 from parcel_intel.domain.indicio_package import PublishedIndicioFile
@@ -95,7 +98,8 @@ def test_solo_lee_la_coleccion_que_tiene_comprobaciones() -> None:
     assert (published.calls, candidates.calls) == (1, 1)
 
 
-def test_marcas_sin_visto_bueno_se_listan_sin_marca() -> None:
+def test_marcas_sin_visto_bueno_se_listan_sin_marca(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(field_check_texts, "FIELD_CHECK_TEXT_VALIDATION", None)
     use_case = _use_case(
         {INE: _checks(check_entry(ID_A, INDICIO_AB, "ana"), candidate_entry("aprobado", "ana"))}
     )

@@ -236,7 +236,7 @@ def _element(*checks: FieldCheck) -> CheckedElement:
 
 
 def test_marca_sin_nada_que_dar_no_mira_la_marca(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert field_check_texts.FIELD_CHECK_TEXT_VALIDATION is None
+    monkeypatch.setattr(field_check_texts, "FIELD_CHECK_TEXT_VALIDATION", None)
     assert public_field_mark(_element()) is None
     assert public_field_mark(_element(_check(result="no_comprobable"))) is None
     assert public_field_mark(_element(_check(sha=SHA_X))) is None  # caducada
@@ -246,7 +246,8 @@ def test_marca_sin_nada_que_dar_no_mira_la_marca(monkeypatch: pytest.MonkeyPatch
     assert public_field_mark(_element(_check(result="no_comprobable"))) is None
 
 
-def test_marca_sin_visto_bueno_lanza_solo_si_hay_marca() -> None:
+def test_marca_sin_visto_bueno_lanza_solo_si_hay_marca(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(field_check_texts, "FIELD_CHECK_TEXT_VALIDATION", None)
     with pytest.raises(UnapprovedFieldCheckTextError, match="visto bueno del fundador"):
         public_field_mark(_element(_check()))
     wrong = TextValidation(WHEN.date(), "https://example.invalid/x", "0" * 64)
@@ -277,8 +278,7 @@ def test_textos_y_huella() -> None:
     assert len(MONTH_NAMES) == 12 and all(m == m.lower() for m in MONTH_NAMES)
     assert FIELD_CHECK_MARK_TEMPLATE == "Comprobado sobre el terreno, {mes} de {anio}"
     assert "PLANTILLA|" in field_check_text_fingerprint()
-    assert not field_check_texts_approved()  # la marca es del fundador: aquí es None
+    assert field_check_texts_approved()  # marca del fundador (#655), con la huella de hoy
     assert field_check_texts_approved(APPROVED)
-    assert field_check_texts.FIELD_CHECK_TEXT_VALIDATION is None
     for banned in ("público", "ilegal", "titular", "propiedad"):
         assert banned not in field_check_text_fingerprint().lower()
