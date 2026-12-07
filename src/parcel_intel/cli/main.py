@@ -14,6 +14,7 @@ from pathlib import Path
 
 import requests
 
+from parcel_intel.adapters.backoffice_export.field_check_json_file import FieldCheckExportFiles
 from parcel_intel.adapters.backoffice_export.indicio_json_file import IndicioExportFiles
 from parcel_intel.adapters.backoffice_export.json_file import BackofficeExportFiles
 from parcel_intel.adapters.backoffice_release.state_file import JsonReleaseStateFile
@@ -68,7 +69,11 @@ from parcel_intel.adapters.curated_candidates import (
     CuratedYearObservationFiles,
 )
 from parcel_intel.adapters.curated_candidates.review_sink import CuratedReviewerFilesWriter
-from parcel_intel.adapters.curated_field_checks import CuratedFieldCheckFiles
+from parcel_intel.adapters.curated_field_checks import (
+    CuratedFieldCheckFiles,
+    CuratedFieldCheckFilesWriter,
+)
+from parcel_intel.adapters.curated_field_checks.sink import is_protected_directory
 from parcel_intel.adapters.curated_frames.files import CuratedFrameFiles
 from parcel_intel.adapters.curated_historic import CuratedHistoricFiles
 from parcel_intel.adapters.curated_indicios import CuratedIndicioReviewFiles
@@ -383,6 +388,7 @@ from parcel_intel.application.import_backoffice_decisions import (
     ImportBackofficeDecisionsUseCase,
     ImportResult,
 )
+from parcel_intel.application.import_field_checks import FieldImportResult, ImportFieldChecksUseCase
 from parcel_intel.application.import_indicio_decisions import ImportIndicioDecisionsUseCase
 from parcel_intel.application.kit_campo import PublishFieldKitUseCase, PublishFieldProjectUseCase
 from parcel_intel.application.list_candidate_reviews import (
@@ -695,6 +701,15 @@ IMPORT_INDICIO_DECISIONS_REFUSAL = (
 )
 """`importar-decisiones-indicios` (historia #566) se niega con este texto en las mismas
 condiciones que `importar-decisiones`."""
+IMPORT_FIELD_CHECKS_REFUSAL = (
+    "la importación de comprobaciones de campo del backoffice solo la lanza el fundador desde "
+    "su terminal"
+)
+"""`importar-campo` (historia #658, ADR 0123 §6) se niega con este texto en las mismas
+condiciones que `importar-decisiones`."""
+FIELD_PHOTOS_REVIEW_THRESHOLD = 50
+"""Con tantos registros con foto en el registro privado, `importar-campo` avisa de revisar el
+almacenamiento de las fotos (ADR de #514 §7)."""
 
 
 def _author(args: argparse.Namespace) -> int:
@@ -6094,6 +6109,71 @@ def _importar_decisiones_indicios(args: argparse.Namespace) -> int:
     return 0 if result.ok() else 1
 
 
+def build_import_field_checks(
+    curated: Path, published_dir: Path, candidates_dir: Path
+) -> ImportFieldChecksUseCase:
+    """Composition root de `importar-campo` (historia #658, ADR 0123 §6)."""
+    return ImportFieldChecksUseCase(
+        exports=FieldCheckExportFiles(),
+        published=PublishedIndicioFileReader(published_dir),
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        checks=CuratedFieldCheckFiles(curated),
+        sink=CuratedFieldCheckFilesWriter(curated),
+    )
+
+
+def _print_field_import_result(result: FieldImportResult, curated: Path) -> None:
+    for failed_entry in result.failed_entries:
+        print(f"FALLO entrada {failed_entry.position}: {failed_entry.reason}", file=sys.stderr)
+    for failed in result.failed_municipalities:
+        print(f"FALLO {failed.municipality_code}: {failed.reason}", file=sys.stderr)
+    for item in result.imported:
+        counts = item.counts
+        print(
+            f"{item.municipality_code}: {item.records} registros, "
+            f"{item.files_written} ficheros -> {curated / item.municipality_code}/"
+        )
+        print(
+            f"  nuevas={counts.new} actualizadas={counts.updated} "
+            f"sin_cambios={counts.unchanged} conservadas={counts.kept}"
+        )
+        print(
+            f"  fotos: {item.with_photos} registros con foto en el registro privado "
+            f"(umbral {FIELD_PHOTOS_REVIEW_THRESHOLD}; ADR de #514 §7)"
+        )
+        if item.with_photos >= FIELD_PHOTOS_REVIEW_THRESHOLD:
+            print("  REVISAR el almacenamiento de las fotos (ADR de #514 §7)")
+        for warning in item.warnings:
+            print(warning)
+
+
+def _importar_campo(args: argparse.Namespace) -> int:
+    if _private_data_guard_active():
+        print(IMPORT_FIELD_CHECKS_REFUSAL, file=sys.stderr)
+        return 1
+    if not args.municipio or not args.entrada:
+        print(
+            "importar-campo necesita al menos un --municipio y una --entrada",
+            file=sys.stderr,
+        )
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    if is_protected_directory(args.curated):
+        print(
+            "--curated no puede ser un directorio candidatos ni indicios ni estar dentro de "
+            "uno: las comprobaciones de campo no se escriben bajo curated/candidatos/ ni "
+            "curated/indicios/",
+            file=sys.stderr,
+        )
+        return 1
+    use_case = build_import_field_checks(args.curated, args.publicado, args.entrada_candidatos)
+    result = use_case.execute(args.municipio, args.entrada)
+    _print_field_import_result(result, args.curated)
+    return 0 if result.ok() else 1
+
+
 def _historico_imagen_pdf(args: argparse.Namespace) -> int:
     """`historico imagen-pdf` (historia #537, ADR 0110): coloca en la caché la imagen de una
     página del PDF de Loup o de Aguirre. Sin red ni LLM; la salida solo lleva huellas, la
@@ -8454,6 +8534,48 @@ def _build_parser() -> argparse.ArgumentParser:
         "deben ser las de este fichero)",
     )
     importar_indicios_parser.set_defaults(func=_importar_decisiones_indicios)
+
+    importar_campo_parser = subparsers.add_parser(
+        "importar-campo",
+        help="Importar a curated/campo/<ine>/ las comprobaciones de campo exportadas del "
+        "backoffice (historia #658, ADR 0123). Solo el fundador, en local; ningún agente ni "
+        "workflow lo ejecuta. Sin red. Nunca lleva notas, fotos ni el día",
+    )
+    importar_campo_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (obligatorio, repetible); debe casar con el del fichero",
+    )
+    importar_campo_parser.add_argument(
+        "--entrada",
+        action="append",
+        default=[],
+        help="Fichero exportacion_campo@1 descargado de /api/campo/exportar (obligatorio, "
+        "repetible), normalmente en data/raw/backoffice/",
+    )
+    importar_campo_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/campo"),
+        help="Entrada humana versionada; solo se escribe en <curated>/<ine>/. No puede ser un "
+        "directorio candidatos ni indicios ni estar dentro de uno",
+    )
+    importar_campo_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Directorio con discrepancias/<ine>.geojson publicado (las huellas de los "
+        "indicios deben ser las de este fichero)",
+    )
+    importar_campo_parser.add_argument(
+        "--entrada-candidatos",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Directorio con los ficheros internos <codigo_ine>.geojson de candidatos "
+        "(las huellas de los candidatos deben ser las actuales)",
+    )
+    importar_campo_parser.set_defaults(func=_importar_campo)
 
     armar_parser = subparsers.add_parser(
         "armar-backoffice",
