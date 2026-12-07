@@ -51,12 +51,16 @@ Antes de decidir se leyó el código real (no solo `docs/vision.md`):
        title: str
        url: str
 
+
    @dataclass(frozen=True)
    class Provision:
        norm: Norm
        article: str
        in_force_since: date
-       url: str | None = None  # None = usa la de `norm`; se rellena solo si el artículo tiene URL propia distinta
+       url: str | None = (
+           None  # None = usa la de `norm`; se rellena solo si el artículo tiene URL propia distinta
+       )
+
 
    def effective_url(provision: Provision) -> str:
        """`provision.url` si existe, si no la de `provision.norm` — función
@@ -73,11 +77,13 @@ Antes de decidir se leyó el código real (no solo `docs/vision.md`):
    RuleStatus = Literal["proposed", "approved", "rejected"]
    Severity = Literal["informational", "actionable"]
 
+
    @dataclass(frozen=True)
    class RuleScope:
-       region: str           # NO se evalúa en esta historia (ver Decisión 5) — se conserva
-                              # tal cual para que `Rule` coincida con el YAML de docs/vision.md
+       region: str  # NO se evalúa en esta historia (ver Decisión 5) — se conserva
+       # tal cual para que `Rule` coincida con el YAML de docs/vision.md
        soil_classes: tuple[SoilClass, ...]
+
 
    @dataclass(frozen=True)
    class SpatialCondition:
@@ -85,9 +91,13 @@ Antes de decidir se leyó el código real (no solo `docs/vision.md`):
        layer: SpatialLayer
        meters: float
 
+
    @dataclass(frozen=True)
    class AttributeCondition:
-       building_origin: tuple[BuildingOrigin, ...]   # reutiliza el tipo ya existente de domain/building.py
+       building_origin: tuple[
+           BuildingOrigin, ...
+       ]  # reutiliza el tipo ya existente de domain/building.py
+
 
    @dataclass(frozen=True)
    class Rule:
@@ -95,28 +105,33 @@ Antes de decidir se leyó el código real (no solo `docs/vision.md`):
        scope: RuleScope
        spatial: SpatialCondition
        attributes: AttributeCondition
-       outcome: str       # texto libre deliberadamente (ver Alternativas) — no un Literal cerrado
+       outcome: str  # texto libre deliberadamente (ver Alternativas) — no un Literal cerrado
        authority: str
        citation: Provision
        status: RuleStatus
 
+
    @dataclass(frozen=True)
    class Evidence:
-       description: str      # p. ej. "Distancia a curso de agua"
-       source_name: str      # p. ej. "Barranco del Montero" — nombre real de la entidad que produjo la evidencia
-       measured_value: float # p. ej. 8.535301066249467 — valor real medido, sin redondear (el render formatea)
-       unit: str              # p. ej. "m"
+       description: str  # p. ej. "Distancia a curso de agua"
+       source_name: (
+           str  # p. ej. "Barranco del Montero" — nombre real de la entidad que produjo la evidencia
+       )
+       measured_value: (
+           float  # p. ej. 8.535301066249467 — valor real medido, sin redondear (el render formatea)
+       )
+       unit: str  # p. ej. "m"
+
 
    @dataclass(frozen=True)
    class Finding:
-       rule: Rule                      # Rule.outcome recuperable vía finding.rule.outcome — sin duplicar el campo
+       rule: Rule  # Rule.outcome recuperable vía finding.rule.outcome — sin duplicar el campo
        severity: Severity
-       confidence: float                # [0.0, 1.0]
+       confidence: float  # [0.0, 1.0]
        evidence: tuple[Evidence, ...]
 
-   def evaluate_rules(
-       report: EnrichedParcelReport, rules: Sequence[Rule]
-   ) -> tuple[Finding, ...]: ...
+
+   def evaluate_rules(report: EnrichedParcelReport, rules: Sequence[Rule]) -> tuple[Finding, ...]: ...
    ```
 
    `SpatialOperation`/`SpatialLayer`/`SoilClass` son `Literal` de un único valor **a propósito** (mismo criterio que `BuildingOrigin`/`RuleStatus`, vocabulario que controla el propio proyecto, no un proveedor externo): cualquier regla futura con un `op`/`layer`/`soil_class` distinto (vías pecuarias, Red Natura 2000, inundación — ya conectadas al informe pero fuera de alcance de esta historia) obliga a **ampliar el tipo**, visible en el diff de revisión — se prefiere este coste frente a aceptar `str` libre y fallar en silencio ante un valor no soportado todavía, dado que las consecuencias de una regla mal evaluada son legales reales. `Rule.outcome`/`Rule.authority` sí son `str` libres: a diferencia de los anteriores, su vocabulario lo propondrá un LLM en la historia futura de autoría (revisado por una persona) — cerrarlos en un `Literal` hoy sería diseñar contra un vocabulario que todavía no existe.

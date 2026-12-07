@@ -2277,3 +2277,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (textos con visto bueno del fundador, backoffice).
 - **Lección**: un enlace a un servicio de terceros se construye solo con coordenadas redondeadas y se pinta únicamente si su URL empieza por un prefijo fijo; los tests buscan los ids del paquete como subcadena en cada URL y comparan la URL literal con valores de la fixture.
   - **Aplica a**: implementación (enlaces externos, privacidad).
+
+
+## [2026-12-07] Historia #658 — importar-campo (hija D de #514)
+
+- **Lección**: si la importación sustituye el directorio `<ine>/` entero (no un subdirectorio), las zonas temporales (`.campo-importando/`, `.campo-anterior/`) van en la raíz y llevan dentro el `<ine>/`: así un corte de un municipio no se pierde cuando se importa otro, y «`.campo-anterior/` sin destino» se comprueba por cada hijo. El `merge_by_instant` común nombra `revisiones/` en su mensaje de empate: el envoltorio de campo lo traduce a `campo/` en vez de cambiar el texto de #418 y #566.
+  - **Aplica a**: implementación (importadores a `curated/`).
+- **Lección**: un registro exportado puede traer `indicio` (el del índice del Worker) pero la importación toma el de la feature publicada actual: el del fichero no se usa para nada, solo se valida su forma. Y las constantes que el Worker copia de Python se comparan por su `source` con `node_eval_json`, además de pasar las mismas notas por las dos implementaciones.
+  - **Aplica a**: implementación (importadores, contrato Worker–Python).
+

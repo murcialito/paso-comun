@@ -56,12 +56,11 @@ Esto invalida, con evidencia real, la afirmación de `REGISTRY.md` (hallazgo 3, 
                    return True
        return point_in_ring(ring_a[0], ring_b) or point_in_ring(ring_b[0], ring_a)
 
+
    def geometries_overlap(a: Geometry, b: Geometry) -> bool:
        if not a.rings or not b.rings:
            raise EmptyGeometryError
-       return any(
-           _ring_overlaps_ring(ring_a, ring_b) for ring_a in a.rings for ring_b in b.rings
-       )
+       return any(_ring_overlaps_ring(ring_a, ring_b) for ring_a in a.rings for ring_b in b.rings)
    ```
 
    **La poda por bbox (`_bboxes_overlap`) sí se incluye, con medición real que la justifica** (a diferencia del rechazo explícito de poda en el ADR 0017 para `distance_polygon_to_line`, donde no había evidencia de que hiciera falta): evaluar `geometries_overlap` entre la parcela real de Villaconejos (72 puntos) y los 5 anillos reales de la zona `SE`/`X` (36727 puntos en total) tarda **2.35 s** sin poda y **1.15 s** con poda (la poda elimina 4 de los 5 anillos sin recorrerlos; el anillo 0 no se puede descartar por bbox porque su envolvente sí contiene la parcela — es la misma causa raíz documentada arriba). `distance_polygon_to_line` nunca se enfrentó a una geometría de este tamaño (el cauce de Villaconejos tiene 138 puntos); esta historia es exactamente el caso que el ADR 0017 ya marcó como condición para revisitar la poda ("revisitar si una geometría futura... hace que el coste deje de ser trivial").
@@ -76,16 +75,19 @@ Esto invalida, con evidencia real, la afirmación de `REGISTRY.md` (hallazgo 3, 
    WatercourseLayer = Literal["dph_cauce"]
    OverlapLayer = Literal["via_pecuaria", "red_natura_plan"]
 
+
    @dataclass(frozen=True)
    class WithinDistanceCondition:
        operation: Literal["within_distance"]
        layer: WatercourseLayer
        meters: float
 
+
    @dataclass(frozen=True)
    class OverlapsCondition:
        operation: Literal["overlaps"]
        layer: OverlapLayer
+
 
    SpatialCondition = WithinDistanceCondition | OverlapsCondition
    ```
@@ -113,40 +115,44 @@ Esto invalida, con evidencia real, la afirmación de `REGISTRY.md` (hallazgo 3, 
 **5. Dos reglas nuevas, `status: approved`, construidas en `api/main.py` junto a `_APPROVED_RULES` (sin cambios al patrón del composition root, ADR 0017):**
 
    ```python
-   Rule(
-       identifier="madrid-solape-via-pecuaria",
-       scope=RuleScope(region="madrid", soil_classes=()),
-       spatial=OverlapsCondition(operation="overlaps", layer="via_pecuaria"),
-       attributes=AttributeCondition(building_origin=("catastro", "detected")),
-       outcome="requires_authorization",
-       authority="Comunidad de Madrid — Consejería de Medio Ambiente, Agricultura e Interior",
-       citation=Provision(
-           norm=Norm(
-               title="Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
-               url="https://www.bocm.es/boletin/CM_Orden_BOCM/1998/06/24/1998062400.pdf",
+   (
+       Rule(
+           identifier="madrid-solape-via-pecuaria",
+           scope=RuleScope(region="madrid", soil_classes=()),
+           spatial=OverlapsCondition(operation="overlaps", layer="via_pecuaria"),
+           attributes=AttributeCondition(building_origin=("catastro", "detected")),
+           outcome="requires_authorization",
+           authority="Comunidad de Madrid — Consejería de Medio Ambiente, Agricultura e Interior",
+           citation=Provision(
+               norm=Norm(
+                   title="Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
+                   url="https://www.bocm.es/boletin/CM_Orden_BOCM/1998/06/24/1998062400.pdf",
+               ),
+               article="art. 17 — régimen de autorizaciones de uso y ocupación",
+               in_force_since=date(1998, 6, 25),
            ),
-           article="art. 17 — régimen de autorizaciones de uso y ocupación",
-           in_force_since=date(1998, 6, 25),
+           status="approved",
        ),
-       status="approved",
-   ),
-   Rule(
-       identifier="madrid-solape-red-natura",
-       scope=RuleScope(region="madrid", soil_classes=()),
-       spatial=OverlapsCondition(operation="overlaps", layer="red_natura_plan"),
-       attributes=AttributeCondition(building_origin=("catastro", "detected")),
-       outcome="requires_environmental_assessment",
-       authority="Comunidad de Madrid — Dirección General de Biodiversidad y Recursos Naturales",
-       citation=Provision(
-           norm=Norm(
-               title="Ley 42/2007, de 13 de diciembre, del Patrimonio Natural y de la Biodiversidad",
-               url="https://www.boe.es/buscar/act.php?id=BOE-A-2007-21490",
+   )
+   (
+       Rule(
+           identifier="madrid-solape-red-natura",
+           scope=RuleScope(region="madrid", soil_classes=()),
+           spatial=OverlapsCondition(operation="overlaps", layer="red_natura_plan"),
+           attributes=AttributeCondition(building_origin=("catastro", "detected")),
+           outcome="requires_environmental_assessment",
+           authority="Comunidad de Madrid — Dirección General de Biodiversidad y Recursos Naturales",
+           citation=Provision(
+               norm=Norm(
+                   title="Ley 42/2007, de 13 de diciembre, del Patrimonio Natural y de la Biodiversidad",
+                   url="https://www.boe.es/buscar/act.php?id=BOE-A-2007-21490",
+               ),
+               article="art. 45 — evaluación de planes y proyectos con posible afección a la Red Natura 2000",
+               in_force_since=date(2007, 12, 14),
            ),
-           article="art. 45 — evaluación de planes y proyectos con posible afección a la Red Natura 2000",
-           in_force_since=date(2007, 12, 14),
+           status="approved",
        ),
-       status="approved",
-   ),
+   )
    ```
 
    `scope.soil_classes=()` en ambas, tal como ya fijaba la historia (sin restricción de suelo — afecta igual a urbano y no urbanizable). **Cita normativa razonable para la demostración técnica, no verificación legal cerrada** — mismo nivel exacto que el RD 849/1986 del ADR 0017: el artículo/fecha de vías pecuarias y, sobre todo, el instrumento autonómico concreto que aprobó el plan de gestión real `"SE"` (un Decreto específico de la Comunidad de Madrid, no identificado aquí por falta de verificación legal, fuera de alcance explícito de la historia) quedan como limitación conocida, documentada, no resuelta por este ADR.

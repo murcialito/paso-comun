@@ -295,6 +295,18 @@ de decisiones ni el prefijo `decisiones/` ni `decisiones-indicios/`.
 - Sin credenciales ni variables nuevas. El despliegue del Worker sigue siendo solo manual del fundador
   (ningún workflow ni agente lo despliega); estas rutas no funcionan en producción hasta que lo haga.
 
+### Importar las comprobaciones de campo (historia #658, ADR 0123 §6)
+
+Solo tú, en tu equipo (también Claude Code en esa sesión si se lo pides). Ningún workflow ni agente autónomo lo ejecuta; con `CI` o `GITHUB_ACTIONS` definidas el comando se niega.
+
+1. Descarga `GET /api/campo/exportar?municipio=28043` a `data/raw/backoffice/exportacion_campo_28043.json` (fuera de git).
+2. Ten al día lo que se compara: `site/datos/discrepancias/28043.geojson` publicado (huellas de los indicios) y `data/derived/candidatos/interno/28043.geojson` (huellas de los candidatos).
+3. `uv run python -m parcel_intel.cli.main importar-campo --municipio 28043 --entrada data/raw/backoffice/exportacion_campo_28043.json`.
+4. El comando escribe solo `curated/campo/28043/<alias>.json` (sin nota, fotos ni el día; solo resultado, mes, huella, alias, instante de registro y `registro_id`). Abre una PR tuya con ese directorio.
+5. Si dice «vuelve a armar el backoffice, registrar y exportar», alguna huella ya no es la actual: vuelve a armar y desplegar el backoffice, repite el registro y exporta de nuevo.
+6. Si imprime `REVISAR el almacenamiento de las fotos`, hay 50 o más registros con foto en el registro privado: revisa el ADR 0123 §7.
+7. Si queda un `.campo-anterior/` sin su `<ine>/` (un corte entre los dos renombrados), el comando se niega: devuélvelo a mano.
+
 ### Enlaces a mapas externos en las fichas (historia #682)
 
 Bajo el mapa de la ficha del candidato y de la del tramo de indicio hay cuatro botones que abren, en otra
