@@ -49,7 +49,7 @@
     "atribucion": [
      "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde."
     ],
-    "fecha_consulta": "2026-11-26",
+    "fecha_consulta": "2026-12-01",
     "fuente": "via_pecuaria_oficial"
    },
    {
@@ -180,7 +180,7 @@
   },
   {
    "atribucion": "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde.",
-   "fecha_descarga": "2026-11-26",
+   "fecha_descarga": "2026-12-01",
    "licencia": "CC BY 4.0 Comunidad de Madrid",
    "origen": "idem",
    "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=425170.10479054373%2C4415269.891606754%2C456195.9524819986%2C4442418.443386027%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
