@@ -309,9 +309,17 @@ def test_ca5_sin_imagenes_ni_nombres_y_nada_en_site(tmp_path: Path) -> None:
     assert LABEL not in text
     for marker in (".jpg", ".png", "data:image", "pagina_pdf", "loup1810-p03"):
         assert marker not in text, marker
+    # La fila de convergencia del plano (solo fuente y atribución, ADR 0110) puede llegar a los
+    # indicios publicados al republicar un municipio; ninguna otra parte de `site/` la cita, y
+    # ninguna parte de `site/` lleva páginas ni recortes del plano.
+    discrepancias = REPO / "site" / "datos" / "discrepancias"
     for path in (REPO / "site").rglob("*"):
         if path.is_file() and path.suffix in {".json", ".geojson"}:
-            assert "plano_real_sitio" not in path.read_text(encoding="utf-8"), path
+            content = path.read_text(encoding="utf-8")
+            for marker in ("pagina_pdf", "loup1810-p03"):
+                assert marker not in content, (path, marker)
+            if discrepancias not in path.parents:
+                assert "plano_real_sitio" not in content, path
 
 
 # --- CA6 ----------------------------------------------------------------------------------
