@@ -60,6 +60,7 @@ Páginas estáticas en `public/`, servidas por el mismo Worker (que no cambia) d
 | `vista-ficha.js`, `vista-cola.js`, `vista-decision.js` | Pintan el modelo con `createElement` y `textContent` (documento inyectado). |
 | `mapa-ficha.js` | Mapa con Leaflet inyectado; tooltips como nodos y atribuciones escapadas. |
 | `pagina-ficha.js`, `pagina-cola.js`, `pagina-decision.js` | Flujo de cada página y de «Tu decisión», con `pedir(ruta, init)` inyectado. |
+| `campo.js`, `vista-campo.js`, `pagina-campo.js` | «Comprobación de campo» (#657, ADR 0123 §5): validación y cuerpo puros, vista DOM y flujo con `pedir` inyectado. Apagada (`CONFIG.campo.activo = false`) hasta la marca del fundador; ver `docs/diseno/comprobacion-campo-backoffice.md`. |
 | `ficha.js`, `inicio.js` | Composition roots: los únicos con `fetch`, `location`, `window` y `document` reales. |
 | `estilos-capas.js` | Copia fiel de `site/estilos-capas.js`. |
 
@@ -72,6 +73,7 @@ imagen neutra «imagen de prueba» (ver `docs/diseno/ficha-backoffice.md`):
 ```bash
 PW_DIR=<dir con playwright> node infra/revision-worker/test/capturar-ficha.mjs
 PW_DIR=<dir con playwright> node infra/revision-worker/test/capturar-cola.mjs   # cola y decisión (#464), con la API simulada
+PW_DIR=<dir con playwright> node infra/revision-worker/test/capturar-campo.mjs   # comprobación de campo (#657), encendida solo en el guion
 ```
 
 ## Tests

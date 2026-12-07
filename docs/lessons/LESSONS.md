@@ -2251,6 +2251,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: los tests que prueban el orden de escritura se hacen en dos niveles: el publicador falso registra el orden de puerto (catálogo, release, procedencia, catálogo) y un ejecutor de `gh` falso registra el orden de las órdenes (borrador, adjunto, comprobación de tamaño, publicar, procedencia, catálogo). Ninguno por sí solo prueba que el catálogo sea lo último.
   - **Aplica a**: implementación (comandos con varias escrituras ordenadas).
 
+## [2026-12-07] Historia #657 — Sección «Comprobación de campo» en las fichas del backoffice
+
+- **Lección**: una sección nueva que debe quedar apagada se engancha como opción de las funciones que ya pintan la ficha (`campo = null` en `pintarFicha`, `campoActivo = CONFIG.campo.activo` en `arrancarFicha*`): apagada, no se crea ningún nodo ni se hace ninguna petición, así los tests de #394, #464 y #567 pasan sin tocar una aserción. La igualdad con «lo de antes» se comprueba de dos maneras: un caso que compara el árbol serializado con la sección quitada contra el de la ficha apagada, y una comparación única (no queda en el repo) del volcado de todas las fichas y sus rutas pedidas entre `HEAD` y el árbol nuevo.
+  - **Aplica a**: implementación (secciones detrás de un interruptor).
+- **Lección**: el interruptor y la marca del fundador se atan con un test que lee `CONFIG.campo.activo` desde Node y exige, si es `true`, que `check_*_texts()` pase con la huella vigente; con la marca en `None` el interruptor no se puede encender. Para sacar capturas con la sección activa sin tocar el repo, el guion de Playwright sirve una copia de `config.js` con `activo: false` sustituido por `activo: true` y falla si ya no encuentra el texto.
+  - **Aplica a**: implementación (CA3 con marca del fundador y capturas).
+- **Lección**: `pedirFalso` de la ficha del candidato solo registra rutas, no cuerpos; para comprobar un POST se envuelve la respuesta en función que anota `init.body` (el `pedirFalso` de indicios sí guarda método y cuerpo). Un módulo de página que necesita `pedirJson` de otra página crea un ciclo de imports (`pagina-ficha` ↔ `pagina-campo`): se duplica el helper de cuatro líneas.
+  - **Aplica a**: implementación (tests de página y módulos de flujo).
+- **Lección**: con la barra de la ficha fija, `scrollIntoView({block: "start"})` deja el título de la sección tapado en la captura; el guion desplaza con `window.scrollTo(0, top + scrollY - 64)`. El `fieldset` de radios necesita `border: 0; min-width: 0` y las filas `min-height: var(--tap)`; en 390 px no se parte ninguna palabra.
+  - **Aplica a**: implementación (capturas y formularios en móvil).
 ## [2026-12-07] Historia #645 — Medir la señal barrera_osm y usarla en revision-candidatos (hija B2 de #622)
 
 - **Lección**: una señal ODbL cuyo test estático de no-publicación (#644) permite una lista cerrada de ficheros y de funciones de `cli/main.py` se amplía a propósito cuando la historia siguiente la usa, y se explica en la PR; no se debilita el test. Para no ensanchar la lista más de lo necesario, el listado de revisión nombra sus campos y su línea de salida de forma que solo las funciones propias coincidan con la expresión (`barrier_review`, `_barrier_review_line`) y `_print_review_listing` solo llama a una función propia.
