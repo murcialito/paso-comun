@@ -2,8 +2,8 @@
 
 Entradas SINTÉTICAS: la fixture de #168 con su candidato `aprobado`, un manifiesto de #626 y
 los encajes de #627 producidos con el propio comando `fotogramas-candidatos encaje`. La marca
-de textos del fundador se SIMULA con `TextValidation` y `monkeypatch`: el repositorio no la
-trae (`HISTORIC_FRAMES_TEXT_VALIDATION` es `None`). Todo en directorios temporales.
+de textos del fundador se fija con `TextValidation` y `monkeypatch` (el repositorio trae la
+real desde el 2026-12-07). Todo en directorios temporales.
 """
 
 import ast
@@ -156,7 +156,9 @@ def test_ca2_el_repositorio_no_trae_la_marca(monkeypatch: pytest.MonkeyPatch) ->
     `HISTORIC_FRAMES_TEXT_VALIDATION: TextValidation | None = None` y su huella. … La marca la
     pone el fundador en su propia PR."""
     monkeypatch.undo()
-    assert dossier_frames.HISTORIC_FRAMES_TEXT_VALIDATION is None
+    # Marca puesta tras el visto bueno del fundador (2026-12-07): debe casar con los textos de hoy.
+    mark = dossier_frames.HISTORIC_FRAMES_TEXT_VALIDATION
+    assert mark is not None and mark.text_hash == compute_historic_frames_text_hash()
     assert len(dossier_frames.HISTORIC_FRAMES_TEXTS) == 6
     fingerprint = dossier_frames.historic_frames_text_fingerprint()
     assert all(text in fingerprint for text in dossier_frames.HISTORIC_FRAMES_TEXTS)
