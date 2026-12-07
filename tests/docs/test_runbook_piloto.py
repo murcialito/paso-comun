@@ -80,6 +80,7 @@ def test_orden_de_la_pasada() -> None:
         "candidatos-corte --ambito",
         "imagenes-comparacion --municipio",
         "paquete-evidencia --ambito",
+        "datos-privados subir-paquetes --municipio",
         "armar-backoffice --municipio",
     ]
     positions = [text.index(step) for step in steps]
@@ -130,3 +131,17 @@ def test_despliegue_remite_al_runbook_del_backoffice_y_no_manda_wrangler() -> No
 
 def test_registry_tiene_la_seccion_de_la_pasada() -> None:
     assert "## Pasada local del piloto (#512)" in REGISTRY.read_text(encoding="utf-8")
+
+
+def test_orden_de_subir_paquetes_la_acepta_el_parser() -> None:
+    """Historia #652: la orden del runbook pasa por el analizador del CLI (lección de #512)."""
+    lines = [
+        line
+        for line in runbook_text().splitlines()
+        if line.startswith("uv run") and "datos-privados subir-paquetes" in line
+    ]
+    assert len(lines) == 1
+    command = lines[0].replace("<ine>", "28043").replace(" [--municipio ...]", "")
+    args = main._build_parser().parse_args(shlex.split(command)[5:])
+    assert args.func is main._datos_privados_subir_paquetes
+    assert args.municipio == ["28043"]

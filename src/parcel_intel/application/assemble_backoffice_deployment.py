@@ -39,6 +39,25 @@ class AssembleResult:
     indicio_municipalities: tuple[MunicipalDeployment, ...] = ()
 
 
+def candidate_package_problems(code: str, files: MunicipalPackageFiles) -> list[str]:
+    """Problemas de los paquetes de candidatos de un municipio, cada uno con el prefijo
+    `<code>/`. Es la barrera que comparten `armar-backoffice` y `datos-privados
+    subir-paquetes` (historia #652): los mensajes no cambian al reutilizarla."""
+    if files.index is None:
+        return [f"{code}/{INDEX_FILE_NAME}: falta o no es un JSON legible"]
+    found = [f"{INDEX_FILE_NAME}: {p}" for p in package_document_problems(files.index, "indice")]
+    for name, document in sorted(files.documents.items()):
+        if document is not None:
+            found += [f"{name}: {p}" for p in package_document_problems(document, "paquete")]
+    found += index_package_problems(files.index, files.documents)
+    found += [
+        f"{name}: pesa {size} bytes, por encima del tope de {PACKAGE_MAX_BYTES}"
+        for name, size in sorted(files.sizes.items())
+        if size > PACKAGE_MAX_BYTES
+    ]
+    return [f"{code}/{item}" for item in found]
+
+
 class AssembleBackofficeDeploymentUseCase:
     def __init__(self, directory: BackofficeDeploymentDirectory) -> None:
         self._directory = directory
@@ -60,24 +79,7 @@ class AssembleBackofficeDeploymentUseCase:
             files = self._directory.read_packages(code)
             if files is None:
                 raise BackofficeDeploymentMissingPackagesError(code)
-            if files.index is None:
-                problems.append(f"{code}/{INDEX_FILE_NAME}: falta o no es un JSON legible")
-                continue
-            found = [
-                f"{INDEX_FILE_NAME}: {p}" for p in package_document_problems(files.index, "indice")
-            ]
-            for name, document in sorted(files.documents.items()):
-                if document is not None:
-                    found += [
-                        f"{name}: {p}" for p in package_document_problems(document, "paquete")
-                    ]
-            found += index_package_problems(files.index, files.documents)
-            found += [
-                f"{name}: pesa {size} bytes, por encima del tope de {PACKAGE_MAX_BYTES}"
-                for name, size in sorted(files.sizes.items())
-                if size > PACKAGE_MAX_BYTES
-            ]
-            problems += [f"{code}/{item}" for item in found]
+            problems += candidate_package_problems(code, files)
         for code in indicio_codes:
             indicio_files = self._directory.read_indicio_packages(code)
             if indicio_files is None:

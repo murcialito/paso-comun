@@ -2239,3 +2239,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (tests de geometría con tramos multiparte).
 - **Lección**: un test estático de «nada público lee X» no puede vetar `cli/main.py` entero, porque ahí se instancia todo: se recorre su AST y se exige que solo las funciones propias (armado, comando y parser) nombren la señal; el resto de `src/` va contra una lista cerrada de ficheros permitidos (incluida `ports/errors.py` por su clase de error).
   - **Aplica a**: implementación (comprobaciones de licencia y publicación).
+
+## [2026-12-07] Historia #652 — `datos-privados subir-paquetes` (hija B de #649)
+
+- **Lección**: una validación escrita en línea dentro de un caso de uso (aquí el bucle de paquetes de `AssembleBackofficeDeploymentUseCase`) se comparte extrayéndola a una función pura de módulo que devuelve las mismas cadenas con el mismo prefijo; los tests del caso de uso original no se tocan y siguen demostrando que los mensajes no cambian byte a byte. Quien la reutiliza (la subida) solo cuenta los problemas, nunca los imprime, porque nombran ficheros que son `candidate_id`.
+  - **Aplica a**: implementación (barreras compartidas entre comandos que no deben volcar nombres).
+- **Lección**: un `404` de `gh api` sobre un fichero del repo privado es ambiguo (fichero inexistente o repo sin acceso, que GitHub también responde con 404): antes de dar «no existe» se confirma el acceso con una segunda llamada al repo; si esa falla es «sin acceso». Lo mismo con `gh release view`: solo el texto «release not found» equivale a «etiqueta libre»; cualquier otro fallo corta sin crear nada.
+  - **Aplica a**: implementación (adapters sobre `gh`).
+- **Lección**: el test de una subida real (CA8) no puede usar paquetes de fixture, porque su `push` del catálogo dispararía el despliegue de datos sintéticos; se parametriza con el directorio y el municipio reales del fundador por variables de entorno y se salta si faltan. Los formatos de `gh release view --json assets` y de borradores por etiqueta están **sin verificar** contra la versión real hasta esa pasada.
+  - **Aplica a**: implementación (tests de integración que escriben en un destino compartido).
+- **Lección**: los tests que prueban el orden de escritura se hacen en dos niveles: el publicador falso registra el orden de puerto (catálogo, release, procedencia, catálogo) y un ejecutor de `gh` falso registra el orden de las órdenes (borrador, adjunto, comprobación de tamaño, publicar, procedencia, catálogo). Ninguno por sí solo prueba que el catálogo sea lo último.
+  - **Aplica a**: implementación (comandos con varias escrituras ordenadas).
