@@ -14,6 +14,7 @@ stdlib.
 """
 
 import hashlib
+from datetime import date
 from typing import Final
 
 from parcel_intel.domain.public_card import TextValidation, banned_words_in
@@ -83,9 +84,13 @@ FIELD_CHECK_REVIEW_TEXTS: Final[dict[str, str]] = {
 }
 """Todos los textos nuevos, por clave; todos entran en la huella."""
 
-FIELD_CHECK_REVIEW_TEXT_VALIDATION: TextValidation | None = None
-"""Marca de aprobación del fundador de `FIELD_CHECK_REVIEW_TEXTS`. Mientras sea `None`, la
-sección sigue apagada (`CONFIG.campo.activo = false`); la pone él, no un agente."""
+FIELD_CHECK_REVIEW_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 7),
+    validation_url="https://github.com/murcialito/paso-comun/issues/657#issuecomment-7477878289",
+    text_hash="904bfb8e31f8a47ab5b2caf49e39eda6ce12bba63229ab685cba5ffb1120e5ea",
+)
+"""Marca de aprobación del fundador de `FIELD_CHECK_REVIEW_TEXTS` (2026-12-07). Encender la
+sección (`CONFIG.campo.activo = true`) exige que su huella sea la de los textos de hoy."""
 
 
 class FieldCheckReviewTextsError(ValueError):
