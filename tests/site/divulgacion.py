@@ -615,7 +615,8 @@ def problemas_recursos(raiz_divulgacion: Path, raiz_sitio: Path) -> list[str]:
             if tag == "meta" and attrs.get("http-equiv", "").lower() in {"refresh", "set-cookie"}:
                 problemas.append(f"{nombre}: <meta http-equiv> no admitido")
             refs = [attrs[a] for a in ATRIBUTOS_RECURSO if a in attrs]
-            if tag == "link" and "href" in attrs:
+            # El canonical (#685) es metadato, no un recurso que se cargue: se acota a ese rel.
+            if tag == "link" and "href" in attrs and attrs.get("rel", "").lower() != "canonical":
                 refs.append(attrs["href"])
             for valor in refs:
                 for ref in (p.strip().split(" ")[0] for p in valor.split(",")):

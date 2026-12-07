@@ -375,8 +375,13 @@ def test_ca6_sin_terceros_ni_cookies_ni_medicion() -> None:
             texto = ruta.read_text(encoding="utf-8").lower()
             for marca in ("<script", "cookie", "goatcounter", "medicion", "localstorage"):
                 assert marca not in texto, (ruta.name, marca)
-    # El visor no gana scripts: sigue con Leaflet y app.js.
-    scripts = re.findall(r"<script\b[^>]*>", INDEX.read_text(encoding="utf-8"))
+    # El visor no gana scripts: sigue con Leaflet y app.js. El bloque JSON-LD de #685 es un
+    # bloque de datos (`type="application/ld+json"`), no se ejecuta: se acota solo a ese tipo.
+    scripts = [
+        s
+        for s in re.findall(r"<script\b[^>]*>", INDEX.read_text(encoding="utf-8"))
+        if 'type="application/ld+json"' not in s
+    ]
     assert len(scripts) == 2, scripts
     resultado = subprocess.run(
         [

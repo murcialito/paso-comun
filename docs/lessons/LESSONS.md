@@ -2277,3 +2277,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (textos con visto bueno del fundador, backoffice).
 - **Lección**: un enlace a un servicio de terceros se construye solo con coordenadas redondeadas y se pinta únicamente si su URL empieza por un prefijo fijo; los tests buscan los ids del paquete como subcadena en cada URL y comparan la URL literal con valores de la fixture.
   - **Aplica a**: implementación (enlaces externos, privacidad).
+
+
+## [2026-12-07] Historia #685 — Descubribilidad del sitio (llms.txt, sitemap, robots, JSON-LD, canonical)
+
+- **Lección**: añadir `link rel="canonical"` o un `script type="application/ld+json"` a `site/` rompe tests que prohíben recursos externos o más de dos scripts en el visor (#85, #114, #166, #525, y `problemas_recursos` de ADR 0106). Se acota cada excepción al `rel` o al `type` exacto (nunca a todo `link` o `script`); `sitemap.xml` solo se exime en la raíz del sitio, en `scripts/construir_sitio.py` y en el barrido de datos de #85.
+  - **Aplica a**: implementación (páginas del sitio, tests de recursos).
+- **Lección**: el mensaje «indicios a verificar, nunca ilegalidades» lleva una palabra vetada en negativo; en `llms.txt`, el JSON-LD y la `description` de la portada se exceptúa solo esa frase literal por fichero. Para nombrar que no se identifica a nadie se usa «personas ni sociedades», no «propietarios».
+  - **Aplica a**: implementación (textos públicos, lenguaje vetado).
+- **Lección**: las marcas por huella de textos que no son páginas usan claves válidas para `dv._nombre` (`llms-txt`, `jsonld`; un punto las haría salir como «nombre no válido» en los mensajes). Con la marca real pendiente, el test de la marca del fundador se omite dando las huellas, y otro prueba la lógica con marcas calculadas.
+  - **Aplica a**: implementación (aprobación por huella).

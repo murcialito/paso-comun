@@ -179,7 +179,8 @@ def test_ca5_sin_recursos_externos() -> None:
     comprobación los enlaces `<a>` de navegación."""
     referencias: list[str] = []
     for tag, attrs in _html():
-        if tag == "link" and attrs.get("href"):
+        # El canonical (#685) es metadato, no un recurso que se cargue.
+        if tag == "link" and attrs.get("href") and attrs.get("rel") != "canonical":
             referencias.append(attrs["href"] or "")
         if tag == "script" and attrs.get("src"):
             referencias.append(attrs["src"] or "")

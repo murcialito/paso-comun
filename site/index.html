@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Paso Común · Mapa de vías pecuarias y caminos</title>
-<meta name="description" content="Paso Común: mapa abierto de vías pecuarias y caminos sin asfaltar en España, empezando por Colmenar de Oreja y su entorno. Señala indicios a verificar, nunca ilegalidades.">
+<meta name="description" content="Paso Común: mapa abierto de vías pecuarias y caminos sin asfaltar. El piloto cubre Colmenar de Oreja y su entorno, en la Comunidad de Madrid. Señala indicios a verificar, nunca ilegalidades.">
+<link rel="canonical" href="https://pasocomun.org/">
 <meta name="theme-color" content="#2f6b3f">
 <meta property="og:title" content="Paso Común · Mapa de vías pecuarias y caminos">
-<meta property="og:description" content="Paso Común: mapa abierto de vías pecuarias y caminos sin asfaltar en Colmenar de Oreja y su entorno. Señala indicios a verificar, nunca ilegalidades.">
+<meta property="og:description" content="Paso Común: mapa abierto de vías pecuarias y caminos sin asfaltar. El piloto cubre Colmenar de Oreja y su entorno, en la Comunidad de Madrid. Señala indicios a verificar, nunca ilegalidades.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_ES">
 <meta property="og:url" content="https://pasocomun.org/">
@@ -20,6 +21,66 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="estilo.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "Paso Común",
+      "url": "https://pasocomun.org/",
+      "inLanguage": "es",
+      "description": "Mapa abierto y sin ánimo de lucro de vías pecuarias y caminos públicos. El piloto cubre siete municipios de la Comunidad de Madrid. Señala indicios a verificar, nunca ilegalidades."
+    },
+    {
+      "@type": "Dataset",
+      "name": "Paso Común: vías pecuarias, caminos e indicios a verificar del piloto de la Comunidad de Madrid",
+      "description": "Trazados de vías pecuarias y caminos actuales, y tramos a verificar donde un trazado parece desaparecer o quedar dentro de una finca cerrada, en siete municipios de la Comunidad de Madrid. Indicios con su confianza y su evidencia, nunca dictámenes.",
+      "url": "https://pasocomun.org/",
+      "license": "https://creativecommons.org/licenses/by/4.0/",
+      "isAccessibleForFree": true,
+      "inLanguage": "es",
+      "spatialCoverage": [
+        {
+          "@type": "Place",
+          "name": "Aranjuez"
+        },
+        {
+          "@type": "Place",
+          "name": "Belmonte de Tajo"
+        },
+        {
+          "@type": "Place",
+          "name": "Chinchón"
+        },
+        {
+          "@type": "Place",
+          "name": "Colmenar de Oreja"
+        },
+        {
+          "@type": "Place",
+          "name": "Valdelaguna"
+        },
+        {
+          "@type": "Place",
+          "name": "Villaconejos"
+        },
+        {
+          "@type": "Place",
+          "name": "Villarejo de Salvanés"
+        }
+      ],
+      "distribution": {
+        "@type": "DataDownload",
+        "contentUrl": "https://pasocomun.org/datos/indice.json",
+        "encodingFormat": "application/json"
+      },
+      "isBasedOn": "https://github.com/murcialito/paso-comun",
+      "keywords": "vías pecuarias, caminos públicos, cañadas, Comunidad de Madrid, datos abiertos, cartografía histórica"
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <main class="pc-app">

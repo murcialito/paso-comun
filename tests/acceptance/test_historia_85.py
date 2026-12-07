@@ -181,6 +181,8 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
             valor = attrs.get(atributo)
             if valor is None or (tag == "a" and atributo == "href"):
                 continue
+            if tag == "link" and attrs.get("rel") == "canonical":
+                continue  # metadato (#685), no un recurso cargado
             local(valor)
             if tag == "script":
                 scripts.append(valor)
@@ -488,6 +490,7 @@ def test_ca8_construccion_sin_catastro_y_con_procedencia(tmp_path: Path) -> None
         for p in real.rglob("*")
         if p.suffix in {".json", ".geojson", ".gml", ".xml", ".csv"}
         and (real / "datos") not in p.parents
+        and p != real / "sitemap.xml"  # descriptor del sitio, eximido en la raíz (#685)
     ]
     assert datos_fuera == []
 
