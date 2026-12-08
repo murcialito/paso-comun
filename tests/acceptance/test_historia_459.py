@@ -346,13 +346,16 @@ def test_ca2_un_tramo_por_zona_con_la_linea_del_tramo(published: Any) -> None:
 
 
 def _predecessors(published: Any) -> dict[str, list[str]]:
-    """Id público del indicio → [su predecesor @1] o [] (historia #542, ADR 0102 §6)."""
+    """Id público del indicio → [su predecesor @2, su predecesor @1] sin los que no hay
+    (historia #542, ADR 0102 §6; historia #703, ADR 0126 §5)."""
     internal: MunicipalDiscrepancyReport = published["internal"]
     by_record = {record.record_id: record for record in internal.records}
     found: dict[str, list[str]] = {}
     for record_id, public in published["ids"].items():
-        predecessor = by_record[record_id].predecessor_public_id
-        found[public] = [predecessor] if predecessor is not None else []
+        record = by_record[record_id]
+        predecessor = record.predecessor_public_id
+        chain = [predecessor] if predecessor is not None else []
+        found[public] = [*chain, *record.earlier_public_ids]
     return found
 
 
@@ -372,7 +375,8 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
         props = feature["properties"]
         tramo = props["tramo"]
         assert props["indicio"] in public_ids
-        # #542 (ADR 0102 §6): tras el id del indicio, el del mismo indicio con el criterio @1.
+        # #542 y #703 (ADR 0102 §6, ADR 0126 §5): tras el id del indicio, los del mismo indicio
+        # con los criterios @2 y @1.
         assert props["ids_anteriores"] == [props["indicio"], *predecessors[props["indicio"]]]
         assert re.fullmatch(r"[0-9a-f]{16}", feature["id"])
         start, end = round(tramo["km_inicio"] * 1000), round(tramo["km_fin"] * 1000)
@@ -387,9 +391,9 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
     assert block["umbrales"]["nota"] == "valores iniciales no validados"
     assert (block["indicios_con_tramos"], block["tramos"], block["muy_cortos"]) == (12, 14, 1)
     assert block["indicios_sin_tramos"] == {"sin_eje_anejo": 4, "sin_eje_no_ordenable": 2}
-    # 12 ids de indicio con eje y, desde #542, el predecesor @1 de cada indicio publicado (con
-    # y sin eje): aquí lo tienen los 18.
-    assert block["ids_anteriores"] == 12 + sum(len(p) for p in predecessors.values()) == 30
+    # 12 ids de indicio con eje y, desde #542, el predecesor de cada indicio publicado (con y
+    # sin eje); desde #703, el @2 y el @1: aquí los tienen los 18.
+    assert block["ids_anteriores"] == 12 + sum(len(p) for p in predecessors.values()) == 48
     block_text = json.dumps(block, ensure_ascii=False)
     assert HEX16.search(block_text) is None and STRETCH_ID_RE.search(block_text) is None
     internal: MunicipalDiscrepancyReport = published["internal"]
@@ -433,7 +437,7 @@ def test_ca5_indicios_sin_eje_del_escenario_salen_como_hoy(published: Any) -> No
     for feature in without:
         props = feature["properties"]
         assert feature["id"] == props["indicio"]
-        # #542 (ADR 0102 §6): sin eje, solo el id del mismo indicio con el criterio @1, si lo hay.
+        # #542 y #703: sin eje, solo los ids del mismo indicio con @2 y @1, si los hay.
         assert props["ids_anteriores"] == predecessors[feature["id"]]
         entry = by_record[public_to_record[feature["id"]]]
         assert props["tramo"] == {
@@ -686,7 +690,7 @@ class _Untouchable:
 
 def test_ca7_municipio_sin_indicios_publicables_no_lee_el_fichero_de_tramos() -> None:
     """CA7 (municipio vacío): sale como vacío sin leer el fichero de tramos."""
-    empty = MunicipalDiscrepancyReport(INE, "discrepancia_trazados@2", (), (), True, NAME)
+    empty = MunicipalDiscrepancyReport(INE, "discrepancia_trazados@3", (), (), True, NAME)
     stretches = FakeStretchSource()
     internal = _Reports(empty)
     use_case = PublishDiscrepanciesUseCase(

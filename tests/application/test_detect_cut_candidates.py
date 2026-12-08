@@ -57,4 +57,4 @@ def test_base_record_ids_ordenados() -> None:
     )
     result = _use_case(ReportSource(report), ParcelsPort([]), sink).execute("28043")
     assert result.base_record_ids == ("a", "b")
-    assert result.discrepancy_criterion_id == "discrepancia_trazados@2"
+    assert result.discrepancy_criterion_id == "discrepancia_trazados@3"

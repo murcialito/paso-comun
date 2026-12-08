@@ -21,7 +21,8 @@ CA9 los regenera con el código actual y compara byte a byte.
 Historia #542 (ADR 0102): el criterio de discrepancia pasó a `discrepancia_trazados@2` y la
 etiqueta de la tabla de convergencia pasa sola a «discrepancia_trazados v2». Se regeneraron
 con el código de la rama (`... generar tests/fixtures/historia_456/esperado`); el único cambio
-es esa etiqueta, la serialización de las ventanas no cambia.
+es esa etiqueta, la serialización de las ventanas no cambia. Lo mismo con la historia #703
+(ADR 0126): `discrepancia_trazados@3`, etiqueta «discrepancia_trazados v3».
 """
 
 import shutil

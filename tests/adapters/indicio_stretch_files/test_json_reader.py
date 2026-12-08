@@ -32,7 +32,7 @@ def test_ida_y_vuelta_con_el_escritor(tmp_path: Path) -> None:
     read = JsonIndicioStretchReader(tmp_path).get_stretches("28043")
     assert read is not None
     assert read.municipality_code == "28043"
-    assert read.discrepancy_criterion_id == "discrepancia_trazados@2"
+    assert read.discrepancy_criterion_id == "discrepancia_trazados@3"
     assert (read.method, read.axis_method) == (st.STRETCH_METHOD, AXIS_METHOD)
     assert dict(read.thresholds) == st.stretch_thresholds()
     assert len(read.indicios) == len(original.indicios)
@@ -62,7 +62,7 @@ def test_ida_y_vuelta_con_el_escritor(tmp_path: Path) -> None:
     st.check_stretch_file(
         read,
         "28043",
-        "discrepancia_trazados@2",
+        "discrepancia_trazados@3",
         [(i.record_id, i.kind, i.counterpart_source, len(i.pieces)) for i in original.indicios],
     )
 

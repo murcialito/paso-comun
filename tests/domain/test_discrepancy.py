@@ -141,3 +141,56 @@ def test_descripciones_citan_fuentes_fechas_y_medidas() -> None:
     assert overlap is not None
     assert describe(overlap).startswith("El 65 % del trazado")
     assert "35 m no coinciden" in describe(overlap)
+
+
+# --- Historia #703 (ADR 0126): @3, @2 y antecesores ----------------------------------------
+
+
+def _canada() -> Geometry:
+    return Geometry(rings=(((0.0, 0.0), (400.0, 0.0), (400.0, 75.0), (0.0, 75.0)),), srid=25830)
+
+
+def test_unpaved_strip_cover_applies_solo_en_vias_pecuarias() -> None:
+    from parcel_intel.domain.discrepancy import unpaved_strip_cover_applies
+
+    ign = _source("ign_red_transporte")
+    assert unpaved_strip_cover_applies(_trail("v", "via_pecuaria_oficial", _canada()), ign)
+    assert not unpaved_strip_cover_applies(_trail("c", "catastro_vt", _canada()), ign)
+    line = _line((0.0, 0.0), (100.0, 0.0))
+    assert not unpaved_strip_cover_applies(_trail("v", "via_pecuaria_oficial", line), ign)
+    assert not unpaved_strip_cover_applies(
+        _trail("v", "via_pecuaria_oficial", _canada()), _source("planimetria_historica")
+    )
+
+
+def test_versiones_con_antecesor_v1() -> None:
+    from parcel_intel.domain.discrepancy import compare_trail_versions
+    from parcel_intel.domain.discrepancy_criterion import (
+        ANCESTOR_CRITERIA,
+        CRITERION,
+        PREVIOUS_CRITERION,
+    )
+
+    ign = _source("ign_red_transporte")
+    dirt = ComparableTrail(TrailRef("r", ign), _line((-10.0, 51.5), (410.0, 51.5)))
+    result = compare_trail_versions(_trail("v", "via_pecuaria_oficial", _canada()), ign, [dirt])
+    assert result.current is not None and result.previous is not None
+    [ancestor] = result.ancestors
+    assert ancestor is not None
+    assert (result.current.criterion, result.previous.criterion, ancestor.criterion) == (
+        CRITERION,
+        PREVIOUS_CRITERION,
+        ANCESTOR_CRITERIA[0],
+    )
+    # Sin carretera asfaltada, @2 = @1; @3 cubre el lado largo por franja.
+    assert result.previous.evidence == ancestor.evidence
+    assert result.current.measurement("longitud_cubierta_por_franja_m") == pytest.approx(200.0)
+    assert result.newly_covered_bbox is not None
+    assert result.unpaved_strip_m == 0.0  # en vías pecuarias ya no se cuenta aparte
+
+    # Sin discrepancia con @1, ninguna versión la tiene y no hay antecesores.
+    near = ComparableTrail(TrailRef("r", ign), _line((-10.0, 37.5), (410.0, 37.5)))
+    none = compare_trail_versions(
+        _trail("v", "via_pecuaria_oficial", _line((0.0, 37.5), (400.0, 37.5))), ign, [near]
+    )
+    assert (none.current, none.previous, none.ancestors) == (None, None, ())

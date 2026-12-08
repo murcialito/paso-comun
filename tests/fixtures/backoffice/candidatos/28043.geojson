@@ -339,7 +339,7 @@
  ],
  "properties": {
   "aviso": "Indicios automáticos a verificar; no son un dictamen. Fichero interno: no se publica.",
-  "criterio_discrepancias": "discrepancia_trazados@2",
+  "criterio_discrepancias": "discrepancia_trazados@3",
   "metodo": "candidato_corte@1",
   "municipio": "28043",
   "registros_base": [

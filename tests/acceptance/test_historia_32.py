@@ -306,7 +306,7 @@ def test_ca5_geojson_en_25830_con_criterio_y_sin_titularidad(salida: Path) -> No
         collection = document["properties"]
         assert isinstance(collection, dict)
         criterion = collection["criterio"]
-        assert criterion == "discrepancia_trazados@2"
+        assert criterion == "discrepancia_trazados@3"
         assert collection["aviso"] == "Indicios automáticos a verificar; no son un dictamen."
         assert collection["publicable"] is (variant == "publicable")
         for feature in _features(document):

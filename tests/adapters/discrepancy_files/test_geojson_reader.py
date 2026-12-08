@@ -97,7 +97,7 @@ def _record(
 def _report() -> MunicipalDiscrepancyReport:
     return MunicipalDiscrepancyReport(
         municipality_code="28043",
-        criterion_id="discrepancia_trazados@2",
+        criterion_id="discrepancia_trazados@3",
         layers=(
             LayerSummary("catastro_vt", LayerStatus.DISPONIBLE, CAT.provenance, 2, ("C-0",), None),
             LayerSummary("mtn50_historico", LayerStatus.AUSENTE, None, 0, (), "sin capa"),
@@ -204,7 +204,11 @@ def test_crs_distinto_se_rechaza(tmp_path: Path) -> None:
 def _report_with_change() -> MunicipalDiscrepancyReport:
     report = _report()
     records = list(report.records)
-    records[2] = dataclasses.replace(records[2], predecessor_public_id="0123456789abcdef")
+    records[2] = dataclasses.replace(
+        records[2],
+        predecessor_public_id="0123456789abcdef",
+        earlier_public_ids=("fedcba9876543210",),
+    )
     row = CriterionChangeRow(
         source_a="via_pecuaria_oficial",
         source_b="ign_red_transporte",
@@ -220,7 +224,7 @@ def _report_with_change() -> MunicipalDiscrepancyReport:
         lost_m=12.3456,
     )
     change = CriterionChange(
-        previous_criterion="discrepancia_trazados@1",
+        previous_criterion="discrepancia_trazados@2",
         rows=(row,),
         appeared=(
             CriterionAppearedRow(
@@ -249,6 +253,7 @@ def test_ida_y_vuelta_con_predecesor_y_cambio_de_criterio(
     assert read.criterion_change.rows[0].disappeared_m == 1234.568  # 3 decimales
     assert read.criterion_change.unpaved_inside == report.criterion_change.unpaved_inside  # type: ignore[union-attr]
     assert "0123456789abcdef" in [r.predecessor_public_id for r in read.records]
+    assert ("fedcba9876543210",) in [r.earlier_public_ids for r in read.records]
     assert "items" not in json.loads(written)["properties"]["cambio_criterio"]
 
 
@@ -260,9 +265,9 @@ def _write(tmp_path: Path, document: dict[str, Any]) -> Path:
 
 def test_un_informe_del_criterio_anterior_se_rechaza(tmp_path: Path) -> None:
     document = json.loads(report_to_geojson_text(_report_with_change()))
-    document["properties"]["criterio"] = "discrepancia_trazados@1"
+    document["properties"]["criterio"] = "discrepancia_trazados@2"
     for feature in document["features"]:
-        feature["properties"]["criterio"] = "discrepancia_trazados@1"
+        feature["properties"]["criterio"] = "discrepancia_trazados@2"
     with pytest.raises(DiscrepancyFileFormatError) as error:
         read_report(_write(tmp_path, document))
     assert "regenéralo con `discrepancias --municipio <ine>`" in error.value.detail
@@ -278,3 +283,33 @@ def test_sin_predecesor_o_sin_cambio_de_criterio_se_rechaza(tmp_path: Path, wher
     with pytest.raises(DiscrepancyFileFormatError) as error:
         read_report(_write(tmp_path, document))
     assert "regenéralo con `discrepancias --municipio <ine>`" in error.value.detail
+
+
+# --- Historia #703 (ADR 0126 §5) -----------------------------------------------------------
+
+
+def test_sin_predecesores_anteriores_se_rechaza(tmp_path: Path) -> None:
+    document = json.loads(report_to_geojson_text(_report_with_change()))
+    del document["features"][0]["properties"]["predecesores_anteriores"]
+    with pytest.raises(DiscrepancyFileFormatError) as error:
+        read_report(_write(tmp_path, document))
+    assert "regenéralo con `discrepancias --municipio <ine>`" in error.value.detail
+
+
+@pytest.mark.parametrize(
+    "earlier",
+    [
+        ["fedcba9876543210", "fedcba9876543210"],  # repetidos
+        ["0123456789abcdef"],  # contiene el predecesor
+        ["no-es-un-id"],
+    ],
+    ids=["repetidos", "con_el_predecesor", "formato"],
+)
+def test_predecesores_anteriores_invalidos_se_rechazan(tmp_path: Path, earlier: list[str]) -> None:
+    document = json.loads(report_to_geojson_text(_report_with_change()))
+    [feature] = [
+        f for f in document["features"] if f["properties"]["predecesor"] == "0123456789abcdef"
+    ]
+    feature["properties"]["predecesores_anteriores"] = earlier
+    with pytest.raises(DiscrepancyFileFormatError):
+        read_report(_write(tmp_path, document))
