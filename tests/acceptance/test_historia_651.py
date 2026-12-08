@@ -299,8 +299,8 @@ def test_ca7_guarda_del_sincronizador_solo_cede_al_repo_privado(
     """CA7. Dado `datos-privados sincronizar` con `CI` o `GITHUB_ACTIONS` definidas, cuando
     `GITHUB_REPOSITORY` no es exactamente `murcialito/paso-comun-datos` (ausente,
     `murcialito/paso-comun`, en mayúsculas o con espacios), entonces se niega como hoy. Si es
-    exactamente ese, sigue. `importar-decisiones` e `importar-decisiones-indicios` se niegan
-    con `CI` aunque `GITHUB_REPOSITORY` sea el privado."""
+    exactamente ese, sigue. `datos-privados subir-paquetes` se niega
+    con `CI` aunque `GITHUB_REPOSITORY` sea el privado (los importadores, desde #708, no)."""
     sync = _Sync()
     monkeypatch.setattr(cli, "build_private_data_sync", sync)
     monkeypatch.setenv(variable, "true")
@@ -317,20 +317,13 @@ def test_ca7_guarda_del_sincronizador_solo_cede_al_repo_privado(
     assert args.func(args) == 0
     assert sync.calls == 1
     assert capsys.readouterr().out.strip() == cli.PRIVATE_DATA_NO_ACCESS
-    # Las importaciones siguen cerradas aunque el repositorio sea el privado.
-    for argv, refusal in (
-        (
-            ["importar-decisiones", "--municipio", INE, "--entrada", "x.json"],
-            cli.IMPORT_DECISIONS_REFUSAL,
-        ),
-        (
-            ["importar-decisiones-indicios", "--municipio", INE, "--entrada", "x.json"],
-            cli.IMPORT_INDICIO_DECISIONS_REFUSAL,
-        ),
-    ):
-        parsed = cli._build_parser().parse_args(argv)
-        assert parsed.func(parsed) == 1
-        assert capsys.readouterr().err == refusal + "\n"
+    # La subida de paquetes sigue cerrada aunque el repositorio sea el privado (desde #708 los
+    # importadores de decisiones sí ceden: ver test_historia_708).
+    parsed = cli._build_parser().parse_args(
+        ["datos-privados", "subir-paquetes", "--municipio", INE]
+    )
+    assert parsed.func(parsed) == 1
+    assert capsys.readouterr().err == cli.PRIVATE_UPLOAD_REFUSAL + "\n"
 
 
 @pytest.mark.parametrize(

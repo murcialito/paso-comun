@@ -85,6 +85,20 @@ propio Worker y después se ajusta en Zero Trust (comprobado el 2026-12-02).
      escribe en ningún fichero. Es el mismo valor que lleva el parámetro `kid` de la redirección
      del paso 2.
 
+### Service token de solo exportar (historia #710, ADR 0127)
+
+Para que el workflow del repo privado baje las tres exportaciones sin sesión de persona. El token
+solo puede `GET /api/exportar`, `/api/indicios/exportar` y `/api/campo/exportar`; todo lo demás da `403`.
+
+1. **Zero Trust → Access controls → Service credentials → Service Tokens → Create Service Token**:
+   nombre `paso-comun-exportar`, duración **1 año**. Cloudflare enseña el *Client ID* y el *Client
+   Secret* una sola vez: el Secret va directo a los secretos del repo privado, nunca a un fichero ni
+   al chat.
+2. En la **misma aplicación** de Access del backoffice, **añadir una política nueva** con acción
+   **Service Auth** que incluye **solo** ese service token. El AUD no cambia y la política de las
+   revisoras no se toca.
+3. El Worker identifica al servicio por el secreto `SERVICIO_EXPORTAR` (§5).
+
 ## 5. Secretos
 
 **Los secretos se suben siempre con `printf '%s' … |`, nunca pegándolos en el prompt
@@ -149,6 +163,17 @@ un `403` que no dice por qué (pasó el 2026-12-02).
   acuerdo con `curated/candidatos/revisoras.json` (con dos o más revisoras, `"1"`), en una PR del
   fundador, y se despliega. Solo cambia qué candidatos entran en `/api/exportar`: con `"1"`, uno con una
   sola decisión no sale.
+- **`SERVICIO_EXPORTAR`** (#710): el *Client ID* exacto del service token del §4 (no es una
+  credencial, pero no se escribe en el repo). Sin él, o con un valor distinto (se compara sin
+  recortar ni cambiar mayúsculas), todo JWT de servicio da `403`:
+
+  ```bash
+  printf '%s' '<client-id-del-service-token>' | npx wrangler@4.169.1 secret put SERVICIO_EXPORTAR
+  ```
+
+  **Rotación:** crear el service token nuevo (§4), cambiar `SERVICIO_EXPORTAR` y los secretos del
+  repo privado, comprobar una exportación y borrar el viejo. **Baja:** borrar el service token en
+  Zero Trust (la política queda sin efecto) y `npx wrangler@4.169.1 secret delete SERVICIO_EXPORTAR`.
 - La exportación la descarga el fundador, con su sesión de Access (rol `exportar`), en
   `/api/exportar?municipio=<ine>` y la guarda en `data/raw/backoffice/` para `importar-decisiones` (#418).
   No lleva notas; estas se quedan en el bucket.
@@ -180,6 +205,8 @@ Ante la sospecha de una fuga: desde la aplicación de Access, revocar todas las 
 - No activar observabilidad, *logpush* ni *tail workers*.
 - Ningún token de Cloudflare en los secretos del repo público; ningún workflow del repo público despliega.
 - Nada del backoffice en `site/`.
+- El *Client Secret* del service token, nunca en el repo público ni en un fichero; ni dar al
+  service token ninguna política que no sea la de solo exportar (#710).
 
 ## 10. Registro de pruebas
 

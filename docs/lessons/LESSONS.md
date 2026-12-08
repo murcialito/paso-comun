@@ -2334,3 +2334,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (subidas de versión de un criterio).
 - **Lección**: el directorio `data/` no existe en un worktree; para la pasada real con los datos del portátil basta un enlace simbólico `data` → `<repo>/data`, excluido en `.git/info/exclude` (el `data/` de `.gitignore` no cubre un enlace). Guarda antes una copia de los derivados que vas a regenerar para el «antes».
   - **Aplica a**: implementación (pasadas reales desde un worktree).
+## [2026-12-08] Historia #710 — service token de solo exportar en el backoffice
+
+- **Lección**: el JWT de un service token de Access no lleva `email` (`type` `app`, `sub` vacío, `common_name` = Client ID). Un Worker que identifique al servicio lo hace tras la firma y comprueba `common_name` contra un secreto exacto sin normalizar; la identidad sintética no casa con el patrón de alias de GitHub, para que ninguna ruta de escritura la acepte aunque se le abra el rol por error. Un JWT con `email` y `common_name` es de persona y no se mira `common_name`.
+  - **Aplica a**: implementación (Workers tras Access).
+
+## [2026-12-08] Historia #708 — importadores de decisiones con las huellas de los paquetes
+
+- **Lección**: una exclusión mutua entre dos opciones que tiene que salir con 1 (no con 2, que es lo que da `add_mutually_exclusive_group`) se comprueba a mano en el manejador, con `default=None` en ambas opciones y el valor por defecto aplicado en la composition root; así el test de «sale con 1 sin leer nada» es determinista y el valor por defecto no cuenta como opción dada.
+  - **Aplica a**: implementación (CLI, opciones excluyentes con código de salida fijado por un criterio).
+- **Lección**: al cambiar la fuente de un caso de uso de «candidatos enteros» a «ids y huellas», mira qué usa de verdad cada cruce. `reconcile_field_checks` solo necesita los candidatos para listar huérfanos; el importador de campo, que no los usa, pasa `None` y se queda con las huellas. Y si un módulo ya importa un `resolve_reviews` de otra capa de dominio, el nombre nuevo del mismo módulo choca: renombra el importado (`resolve_review_table`) y deja el nombre público del diseño.
+  - **Aplica a**: implementación (dominio de revisión de candidatos y comprobaciones de campo).
+- **Lección**: el fixture autouse que borra `GITHUB_REPOSITORY` (lección de #651) hay que repetirlo en todo test de la guarda de `CI`; un test de «se niega» sin ese borrado pasa o falla según el entorno del que lo lance.
+  - **Aplica a**: pruebas (guardas de entorno).
