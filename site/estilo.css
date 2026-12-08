@@ -323,6 +323,8 @@ body[data-ficha="abierta"] .leaflet-right { right: calc(var(--ficha-ancho) + var
 .ficha-confianza .pc-muestra { width: 32px; }
 .ficha-aviso { background: var(--color-nota-bg); color: var(--color-nota-fg); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-nota-border); border-radius: var(--radius-md); font-size: var(--text-sm); line-height: 1.4; }
 .ficha-nota { color: var(--color-muted); font-size: var(--text-sm); }
+/* Historia #403: contexto de planeamiento del tramo (texto del dato, aprobado por el fundador). */
+.pc-planeamiento { border-left: 3px solid var(--color-nota-border); padding: var(--space-1) var(--space-3); font-size: var(--text-sm); line-height: 1.4; }
 .ficha-criterio { color: var(--color-muted); font-size: var(--text-sm); }
 /* GPX de un tramo (#412): botón y aviso juntos; el objetivo táctil es el de .pc-boton (--tap). */
 .pc-ficha__gpx { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin-top: var(--space-3); }

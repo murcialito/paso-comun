@@ -2306,3 +2306,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: al relajar una regla escrita en varios sitios («ningún workflow despliega»), la expresión nueva del test tiene que seguir casando con el ADR que conserva su texto antiguo (aquí `ningún workflow (del repo público )?despliega` y `solo el fundador despliega|lo despliega el workflow desplegar-backoffice`).
   - **Aplica a**: implementación (enmiendas de reglas, tests de texto).
 
+
+## [2026-12-08] Historia #403 — contexto de planeamiento en la ficha del indicio
+
+- **Lección**: una capa derivada «sin planeamiento» (sin zonas) lleva como procedencia la del límite del IGN, que es interna; si el caso de uso mira la redistribución antes que si hay zonas, los 6 municipios sin planeamiento salen «no redistribuible». Mira primero si hay zonas, como hace `publicar-capas`.
+  - **Aplica a**: implementación (consumidores de capas derivadas que pueden venir vacías).
+- **Lección**: para que un test pueda quitar la marca del fundador de un texto que la CLI inyecta en un caso de uso, la composition root la lee del módulo en cada llamada (`planning_context_module.PLANNING_CONTEXT_TEXT_VALIDATION`), no como valor por defecto de un parámetro (ese se congela al importar).
+  - **Aplica a**: implementación (marcas por huella inyectadas en la CLI).
+- **Lección**: `dump_compact` ordena las claves al serializar; un test de «exactamente estas claves» sobre el fichero publicado compara conjuntos, y la lista cerrada se comprueba en el sink antes de serializar.
+  - **Aplica a**: implementación (listas cerradas de bloques publicados).
+- **Lección**: los derivados locales de `data/derived/` pueden estar desfasados entre sí (el fichero de `tramos-indicio` ya no casaba con el informe de `discrepancias`), así que un criterio `[datos reales]` que repite la tubería entera no se puede pasar sin regenerarla. Para comprobar el cálculo nuevo sin regenerar todo, mide con el código de la rama las features ya publicadas en `site/datos/` (reproyectadas a EPSG:25830) contra la capa regenerada en un directorio temporal con enlaces simbólicos al resto de `data/derived/`, sin tocar `data/`.
+  - **Aplica a**: implementación (criterios con datos reales, `publicar-discrepancias`).
