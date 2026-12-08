@@ -123,6 +123,8 @@ def _feature(record: DiscrepancyRecord) -> dict[str, object]:
             "zona_omitida_por_licencia": record.zone_redacted,
             # Id público del mismo indicio con el criterio anterior (ADR 0102 §5).
             "predecesor": record.predecessor_public_id,
+            # Ids públicos con los criterios antecesores (@1; ADR 0126 §5).
+            "predecesores_anteriores": list(record.earlier_public_ids),
             "trazados": [
                 _trail(evidence, "A" if index == 0 else "B")
                 for index, evidence in enumerate(record.trails)

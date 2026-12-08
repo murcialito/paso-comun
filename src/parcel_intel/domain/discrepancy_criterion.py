@@ -100,19 +100,34 @@ class CriterionRef:
     version: int
 
 
-CRITERION = CriterionRef(identifier="discrepancia_trazados", version=2)
-"""@2 (historia #542, ADR 0102): una carretera asfaltada que recorre la franja por dentro la
-cubre. @1: solo la distancia al pseudo-eje (ADR 0025)."""
+CRITERION = CriterionRef(identifier="discrepancia_trazados", version=3)
+"""@3 (historia #703, ADR 0126): en las vías pecuarias, también un camino sin asfaltar del IGN que
+recorre la franja por dentro la cubre. @2 (historia #542, ADR 0102): una carretera asfaltada que
+recorre la franja por dentro la cubre. @1: solo la distancia al pseudo-eje (ADR 0025)."""
 
-PREVIOUS_CRITERION = CriterionRef(identifier="discrepancia_trazados", version=1)
-"""Solo para calcular el predecesor de cada indicio y el bloque `cambio_criterio` (ADR 0102)."""
+PREVIOUS_CRITERION = CriterionRef(identifier="discrepancia_trazados", version=2)
+"""Solo para calcular el predecesor de cada indicio y el bloque `cambio_criterio` (ADR 0102,
+ADR 0126)."""
 
-# --- Cubrimiento por franja (historia #542, ADR 0102). Razonados, no calibrados. ---------
+ANCESTOR_CRITERIA: tuple[CriterionRef, ...] = (
+    CriterionRef(identifier="discrepancia_trazados", version=1),
+)
+"""Criterios anteriores al anterior cuyos ids públicos pueden seguir enlazados fuera (la capa
+publicada seguía en @1 al pasar a @3). Solo se usan para `predecesores_anteriores`, nunca en
+`cambio_criterio` (ADR 0126 §5)."""
+
+# --- Cubrimiento por franja (historia #542, ADR 0102; #703, ADR 0126). Razonados, no calibrados.
 STRIP_COVER_COUNTERPARTS: frozenset[SourceKind] = frozenset({"ign_red_transporte"})
 """Fuentes B cuya contraparte puede cubrir una franja por dentro. Decisión del fundador
-(2026-12-02, comentario en #542): solo las **carreteras asfaltadas** de la red del IGN
-(`ComparableTrail.paved_road`, ADR 0050); un camino de tierra dentro de la franja no la cubre
-(puede ser justo un camino estrechado por una ocupación de la vía). Catastro `VT` no entra."""
+(2026-12-02, comentario en #542): con carácter general solo las **carreteras asfaltadas** de la
+red del IGN (`ComparableTrail.paved_road`, ADR 0050); un camino de tierra dentro de la franja no
+la cubre (puede ser justo un camino estrechado por una ocupación). Decisión del fundador
+(2026-12-08, comentario en #703): en los sujetos de `STRIP_COVER_UNPAVED_SUBJECTS` (vías
+pecuarias) cubren también los caminos sin asfaltar, sin umbral de anchura; la ocupación la miden
+`parcelas_franja` y el estrechamiento, que no leen el informe. Catastro `VT` no entra."""
+STRIP_COVER_UNPAVED_SUBJECTS: frozenset[SourceKind] = frozenset({"via_pecuaria_oficial"})
+"""Sujetos en los que también cubren por franja las contrapartes **no** `paved_road` de
+`STRIP_COVER_COUNTERPARTS` (historia #703, ADR 0126 §1)."""
 STRIP_SECTION_MAX_M = 150.0  # sección transversal más larga: más que la cañada (75 m)
 STRIP_COVER_MAX_ANGLE_DEG = 30.0  # ángulo máximo entre la contraparte y el borde (alineada)
 STRIP_COVER_MIN_ALIGNED_M = 25.0  # longitud mínima alineada de una racha (ruido)

@@ -14,7 +14,7 @@ import dataclasses
 import hashlib
 import json
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import get_args
 
@@ -27,6 +27,7 @@ from parcel_intel.domain.discrepancy import (
     compare_trail_versions,
 )
 from parcel_intel.domain.discrepancy_criterion import (
+    ANCESTOR_CRITERIA,
     CRITERION,
     PREVIOUS_CRITERION,
     correspondence_radius_m,
@@ -205,13 +206,16 @@ def _record_sort_key(record: DiscrepancyRecord) -> tuple[str, str, str, str, tup
 
 @dataclass(frozen=True)
 class _Outcome:
-    """Un sujeto contra una fuente B: el registro actual (si se conserva) y el anterior."""
+    """Un sujeto contra una fuente B: el registro actual (si se conserva), el anterior y los
+    antecesores (ADR 0126 §5)."""
 
     key: tuple[SourceKind, str, SourceKind]  # (fuente A, trazado A, fuente B)
     record: DiscrepancyRecord | None  # criterio actual, conservado con `kinds_kept`
     previous: Discrepancy | None  # criterio anterior, conservado con el mismo `kinds_kept`
     newly_covered_bbox: BBox | None
     unpaved_strip_m: float
+    # Uno por criterio de `ANCESTOR_CRITERIA`, conservado con el mismo `kinds_kept`.
+    ancestors: tuple[Discrepancy | None, ...] = ()
 
 
 def _compare_pair(a: _Prepared, b: _Prepared) -> list[_Outcome]:
@@ -238,7 +242,11 @@ def _compare_pair(a: _Prepared, b: _Prepared) -> list[_Outcome]:
         record = _record(current, a, b) if current is not None and current.kind in kept else None
         if previous is not None and previous.kind not in kept:
             previous = None
-        if record is None and previous is None:
+        ancestors = tuple(
+            ancestor if ancestor is not None and ancestor.kind in kept else None
+            for ancestor in comparison.ancestors
+        )
+        if record is None and previous is None and all(a is None for a in ancestors):
             continue
         outcomes.append(
             _Outcome(
@@ -247,6 +255,7 @@ def _compare_pair(a: _Prepared, b: _Prepared) -> list[_Outcome]:
                 previous=previous,
                 newly_covered_bbox=comparison.newly_covered_bbox,
                 unpaved_strip_m=comparison.unpaved_strip_m if record is not None else 0.0,
+                ancestors=ancestors,
             )
         )
     return outcomes
@@ -267,16 +276,52 @@ def _publishable_previous(discrepancy: Discrepancy) -> bool:
     return is_publishable_indicio(discrepancy) and any(parts)
 
 
-def _predecessors(outcomes: Sequence[_Outcome]) -> dict[tuple[SourceKind, str, SourceKind], str]:
-    """Id público base del anterior de cada clave, si era publicable y su id era único entre
-    los anteriores publicables del municipio (con @1 una colisión llevaba sufijo `-N`)."""
-    ids = {
-        o.key: indicio_public_base_id(o.previous)
-        for o in outcomes
-        if o.previous is not None and _publishable_previous(o.previous)
-    }
+def _predecessor_ids(
+    outcomes: Sequence[_Outcome], pick: Callable[[_Outcome], Discrepancy | None]
+) -> dict[tuple[SourceKind, str, SourceKind], str]:
+    """Id público base del indicio que `pick` elige (de un criterio anterior) en cada clave, si
+    era publicable y su id era único entre los publicables de ese criterio en el municipio (una
+    colisión llevaba sufijo `-N`; ADR 0102 §5, ADR 0126 §5)."""
+    ids: dict[tuple[SourceKind, str, SourceKind], str] = {}
+    for outcome in outcomes:
+        picked = pick(outcome)
+        if picked is not None and _publishable_previous(picked):
+            ids[outcome.key] = indicio_public_base_id(picked)
     counts = Counter(ids.values())
     return {key: value for key, value in ids.items() if counts[value] == 1}
+
+
+def _predecessors(outcomes: Sequence[_Outcome]) -> dict[tuple[SourceKind, str, SourceKind], str]:
+    """Predecesor (criterio anterior, @2) de cada clave."""
+    return _predecessor_ids(outcomes, lambda outcome: outcome.previous)
+
+
+def _ancestor_ids(
+    outcomes: Sequence[_Outcome],
+) -> list[dict[tuple[SourceKind, str, SourceKind], str]]:
+    """Ids de cada criterio de `ANCESTOR_CRITERIA` (hoy @1), en su orden."""
+
+    def picker(position: int) -> Callable[[_Outcome], Discrepancy | None]:
+        def pick(outcome: _Outcome) -> Discrepancy | None:
+            ancestors = outcome.ancestors
+            return ancestors[position] if position < len(ancestors) else None
+
+        return pick
+
+    return [_predecessor_ids(outcomes, picker(i)) for i in range(len(ANCESTOR_CRITERIA))]
+
+
+def _earlier_ids(
+    key: tuple[SourceKind, str, SourceKind],
+    predecessor: str | None,
+    ancestors: Sequence[dict[tuple[SourceKind, str, SourceKind], str]],
+) -> tuple[str, ...]:
+    earlier: list[str] = []
+    for ids in ancestors:
+        value = ids.get(key)
+        if value is not None and value != predecessor and value not in earlier:
+            earlier.append(value)
+    return tuple(earlier)
 
 
 def _same_evidence(a: Discrepancy, b: Discrepancy) -> bool:
@@ -413,8 +458,13 @@ def detect_municipal_discrepancies(
             if a.layer.source != b.layer.source:
                 outcomes.extend(_compare_pair(a, b))
     predecessors = _predecessors(outcomes)
+    ancestors = _ancestor_ids(outcomes)
     records = [
-        dataclasses.replace(o.record, predecessor_public_id=predecessors.get(o.key))
+        dataclasses.replace(
+            o.record,
+            predecessor_public_id=predecessors.get(o.key),
+            earlier_public_ids=_earlier_ids(o.key, predecessors.get(o.key), ancestors),
+        )
         for o in outcomes
         if o.record is not None
     ]

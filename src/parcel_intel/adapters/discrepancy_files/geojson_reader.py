@@ -5,7 +5,7 @@ pydantic y reconstruye exactamente el `MunicipalDiscrepancyReport` que lo escrib
 escribir, leer y volver a escribir da los mismos bytes. Sin fichero:
 `DiscrepancyReportUnavailableError`. Fichero ilegible, con otro formato (también
 uno escrito antes de #94 o con un criterio distinto del actual, como los `@1` anteriores
-a #542) o incoherente: `DiscrepancyFileFormatError`.
+a #542 o los `@2` anteriores a #703) o incoherente: `DiscrepancyFileFormatError`.
 """
 
 import json
@@ -132,6 +132,7 @@ def _record(feature: FeatureModel) -> DiscrepancyRecord:
         trails=tuple(_evidence(trail) for trail in props.trazados),
         zone_redacted=props.zona_omitida_por_licencia,
         predecessor_public_id=props.predecesor,
+        earlier_public_ids=tuple(props.predecesores_anteriores),
     )
 
 
@@ -218,7 +219,8 @@ def read_report(path: Path) -> MunicipalDiscrepancyReport:
     ):
         raise DiscrepancyFileFormatError(
             path,
-            f"criterio distinto de {expected} (historia #542, ADR 0102); {_REGENERATE}",
+            f"criterio distinto de {expected} (historias #542 y #703, ADR 0102 y ADR 0126); "
+            f"{_REGENERATE}",
         )
     records: list[DiscrepancyRecord] = []
     for feature in model.features:

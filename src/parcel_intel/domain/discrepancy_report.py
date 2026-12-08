@@ -64,6 +64,9 @@ class DiscrepancyRecord:
     # fuente A, trazado A y fuente B), si era publicable y su id no colisionaba
     # (ADR 0102 §5).
     predecessor_public_id: str | None = None
+    # Ids públicos base del mismo indicio con los criterios de `ANCESTOR_CRITERIA` (hoy @1), con
+    # las mismas reglas, en orden y sin repetir `predecessor_public_id` (ADR 0126 §5).
+    earlier_public_ids: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -112,7 +115,7 @@ class ChangedIndicio:
 class CriterionChange:
     """Agregado del criterio anterior frente al actual (ADR 0102 §5), sin ids."""
 
-    previous_criterion: str  # "discrepancia_trazados@1"
+    previous_criterion: str  # "discrepancia_trazados@2"
     rows: tuple[CriterionChangeRow, ...]  # orden (fuente A, fuente B, tipo)
     appeared: tuple[CriterionAppearedRow, ...]  # sin anterior conservado de la misma clave
     # Indicios actuales que un camino SIN asfaltar recorre por dentro de la franja, con los

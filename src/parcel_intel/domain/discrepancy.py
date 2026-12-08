@@ -23,6 +23,7 @@ from types import MappingProxyType
 from typing import Literal
 
 from parcel_intel.domain.discrepancy_criterion import (
+    ANCESTOR_CRITERIA,
     CONFIDENCE_SCALE_M,
     CRITERION,
     DECIMALS,
@@ -32,6 +33,7 @@ from parcel_intel.domain.discrepancy_criterion import (
     SAMPLE_STEP_M,
     SOURCE_LABEL,
     STRIP_COVER_COUNTERPARTS,
+    STRIP_COVER_UNPAVED_SUBJECTS,
     CriterionRef,
     SourceKind,
     pair_tolerance_m,
@@ -82,7 +84,9 @@ class ComparableTrail:
     ref: TrailRef
     shape: TrailShape  # EPSG:25830
     # Carretera asfaltada de la red del IGN (`Trail.counterpart_only`, ADR 0050): la única
-    # contraparte que puede cubrir una franja por dentro (historia #542, ADR 0102).
+    # contraparte que puede cubrir una franja por dentro (historia #542, ADR 0102), salvo en los
+    # sujetos de `STRIP_COVER_UNPAVED_SUBJECTS`, donde cubren también los caminos sin asfaltar
+    # (historia #703, ADR 0126).
     paved_road: bool = False
 
 
@@ -102,7 +106,9 @@ class Discrepancy:
     counterpart_trails: tuple[TrailRef, ...]  # de B, ordenados por trail_id; vacío si AUSENTE
     confidence: float  # [0, 1], redondeada a 3 decimales; orden relativo, no probabilidad
     evidence: tuple[Measurement, ...]  # orden fijo
-    criterion: CriterionRef  # CRITERION; PREVIOUS_CRITERION solo en `TrailComparison.previous`
+    # CRITERION; PREVIOUS_CRITERION y ANCESTOR_CRITERIA solo en `TrailComparison.previous` y
+    # `.ancestors`
+    criterion: CriterionRef
 
     def measurement(self, name: str) -> float:
         """Valor de la medida `name` de la evidencia; `KeyError` si no está."""
@@ -247,7 +253,7 @@ def _rounded(value: float) -> float:
 
 @dataclass(frozen=True)
 class _Context:
-    """Pasos 1-5 del criterio, comunes a @1 y @2: se calculan una sola vez."""
+    """Pasos 1-5 del criterio, comunes a @1, @2 y @3: se calculan una sola vez."""
 
     subject: ComparableTrail
     counterpart_source: SourceRef
@@ -319,7 +325,7 @@ def _context(
 
 @dataclass(frozen=True)
 class _StripExtra:
-    """Lo que @2 añade a @1 cuando la franja cubre algo (ADR 0102 §3)."""
+    """Lo que @2 o @3 añaden a @1 cuando la franja cubre algo (ADR 0102 §3)."""
 
     counterpart_indices: frozenset[int]
     margin_m: float
@@ -363,7 +369,7 @@ def _classify(
     # 7. Zona (siempre del lado del sujeto).
     zone: TrailShape = _uncovered_zone(samples, covered) if kind == "SOLAPE" else ctx.subject.shape
 
-    # 8. Trazados de B implicados (con @2, también los que cubren por franja).
+    # 8. Trazados de B implicados (con @2 y @3, también los que cubren por franja).
     implicated: tuple[TrailRef, ...] = ()
     if kind != "AUSENTE_EN_FUENTE":
         refs = {
@@ -431,16 +437,20 @@ def _classify(
 
 @dataclass(frozen=True)
 class TrailComparison:
-    """Un sujeto con el criterio actual y con el anterior (ADR 0102)."""
+    """Un sujeto con el criterio actual, el anterior y los antecesores (ADR 0102, ADR 0126)."""
 
-    current: Discrepancy | None  # criterio CRITERION (@2)
-    previous: Discrepancy | None  # criterio PREVIOUS_CRITERION (@1), idéntico al de antes
-    # Bbox (EPSG:25830) de las piezas que pasan a cubiertas con @2; None si ninguna.
+    current: Discrepancy | None  # criterio CRITERION (@3)
+    previous: Discrepancy | None  # criterio PREVIOUS_CRITERION (@2), idéntico al de antes
+    # Bbox (EPSG:25830) de las piezas que pasan a cubiertas con @3 frente a @2; None si ninguna.
     newly_covered_bbox: BBox | None = None
-    # Metros (pesos 0,5·L/n) que siguen sin cubrir con @2 pero que un camino SIN asfaltar
+    # Metros (pesos 0,5·L/n) que siguen sin cubrir con @3 pero que un camino SIN asfaltar
     # recorre por dentro de la franja: solo se cuentan, nunca tapan el indicio (decisión del
-    # fundador en #542). 0 si no aplica.
+    # fundador en #542). Solo en sujetos fuera de `STRIP_COVER_UNPAVED_SUBJECTS` (#703); 0 si
+    # no aplica.
     unpaved_strip_m: float = 0.0
+    # Un resultado por criterio de `ANCESTOR_CRITERIA` (hoy @1), en su orden; vacío si no hay
+    # muestras o si @1 no ve discrepancia (ADR 0126 §5).
+    ancestors: tuple[Discrepancy | None, ...] = ()
 
 
 def strip_cover_applies(subject: ComparableTrail, counterpart_source: SourceRef) -> bool:
@@ -448,6 +458,14 @@ def strip_cover_applies(subject: ComparableTrail, counterpart_source: SourceRef)
     `STRIP_COVER_COUNTERPARTS` (ADR 0102 §1)."""
     return isinstance(subject.shape, Geometry) and (
         counterpart_source.kind in STRIP_COVER_COUNTERPARTS
+    )
+
+
+def unpaved_strip_cover_applies(subject: ComparableTrail, counterpart_source: SourceRef) -> bool:
+    """Con la franja, cubren también los caminos sin asfaltar: el sujeto es de
+    `STRIP_COVER_UNPAVED_SUBJECTS` (vía pecuaria; historia #703, ADR 0126 §1)."""
+    return strip_cover_applies(subject, counterpart_source) and (
+        subject.ref.source.kind in STRIP_COVER_UNPAVED_SUBJECTS
     )
 
 
@@ -463,66 +481,94 @@ def _samples_bbox(samples: Sequence[TrailSample], selected: Sequence[bool]) -> B
     return (min(xs), min(ys), max(xs), max(ys))
 
 
+def _with_strip(
+    ctx: _Context,
+    covered_v1: Sequence[bool],
+    strip_covered: Sequence[bool],
+    counterpart_indices: frozenset[int],
+    margin: float,
+) -> tuple[list[bool], _StripExtra | None]:
+    """Cobertura @1 más la de franja, y lo que añade (None si no añade nada)."""
+    gained = [c and not v1 for c, v1 in zip(strip_covered, covered_v1, strict=True)]
+    if not any(gained):
+        return list(covered_v1), None
+    covered = [v1 or c for v1, c in zip(covered_v1, strip_covered, strict=True)]
+    return covered, _StripExtra(
+        counterpart_indices=counterpart_indices,
+        margin_m=margin,
+        strip_length_m=math.fsum(s.weight for s, g in zip(ctx.samples, gained, strict=True) if g),
+    )
+
+
 def compare_trail_versions(
     subject: ComparableTrail,
     counterpart_source: SourceRef,
     counterpart_trails: Sequence[ComparableTrail],
 ) -> TrailComparison:
-    """El criterio actual (@2) y el anterior (@1) con las mismas distancias (ADR 0102 §4).
+    """El criterio actual (@3), el anterior (@2) y los antecesores (@1) con las mismas
+    distancias y secciones (ADR 0102 §4, ADR 0126 §3).
 
     @1 = ADR 0025 tal cual. @2 = @1 más el cubrimiento por franja (`strip_cover`) de las
-    contrapartes `paved_road`, solo si `strip_cover_applies`. Si @1 no ve discrepancia, @2
-    tampoco (la cobertura solo crece) y no se calculan secciones."""
+    contrapartes `paved_road`, solo si `strip_cover_applies`. @3 = @2, salvo que en los sujetos de
+    `STRIP_COVER_UNPAVED_SUBJECTS` la franja se forma con todas las contrapartes a la vez,
+    asfaltadas o no (una racha mixta cuenta entera). `strip_cover` es monótona en las
+    contrapartes, así que @3 contiene a @2. Si @1 no ve discrepancia, ninguno la ve (la cobertura
+    solo crece) y no se calculan secciones."""
     ctx = _context(subject, counterpart_source, counterpart_trails)
     if ctx is None:
         return TrailComparison(current=None, previous=None)
     covered_v1 = [d <= ctx.tolerance for d in ctx.distances]
-    previous = _classify(ctx, covered_v1, PREVIOUS_CRITERION, None)
-    if previous is None:
+    ancestor_criterion, *later_ancestors = ANCESTOR_CRITERIA
+    base = _classify(ctx, covered_v1, ancestor_criterion, None)
+    if base is None:
         return TrailComparison(current=None, previous=None)
+    ancestors = (base, *(_classify(ctx, covered_v1, c, None) for c in later_ancestors))
     if not isinstance(subject.shape, Geometry) or not strip_cover_applies(
         subject, counterpart_source
     ):
-        current = _classify(ctx, covered_v1, CRITERION, None)
-        return TrailComparison(current=current, previous=previous)
+        return TrailComparison(
+            current=_classify(ctx, covered_v1, CRITERION, None),
+            previous=_classify(ctx, covered_v1, PREVIOUS_CRITERION, None),
+            ancestors=ancestors,
+        )
 
     sections = strip_sections(subject.shape)
     parts = [sample.part for sample in ctx.samples]
     margin = strip_border_margin_m(counterpart_source.kind)
     paved = [(i, c.shape) for i, c in enumerate(ctx.candidates) if c.paved_road]
     unpaved = [(i, c.shape) for i, c in enumerate(ctx.candidates) if not c.paved_road]
+    no_cover = (tuple(False for _ in ctx.samples), frozenset[int]())
 
-    strip: _StripExtra | None = None
-    covered_v2 = covered_v1
-    newly: BBox | None = None
-    if paved:
-        cover = strip_cover(sections, parts, paved, margin)
-        gained = [c and not v1 for c, v1 in zip(cover.covered, covered_v1, strict=True)]
-        if any(gained):
-            covered_v2 = [v1 or c for v1, c in zip(covered_v1, cover.covered, strict=True)]
-            strip = _StripExtra(
-                counterpart_indices=cover.counterpart_indices,
-                margin_m=margin,
-                strip_length_m=math.fsum(
-                    s.weight for s, g in zip(ctx.samples, gained, strict=True) if g
-                ),
-            )
-            newly = _samples_bbox(ctx.samples, gained)
-    current = _classify(ctx, covered_v2, CRITERION, strip)
+    def cover_of(trails: list[tuple[int, TrailShape]]) -> tuple[tuple[bool, ...], frozenset[int]]:
+        if not trails:
+            return no_cover
+        result = strip_cover(sections, parts, trails, margin)
+        return result.covered, result.counterpart_indices
+
+    paved_cover = cover_of(paved)
+    covered_v2, strip_v2 = _with_strip(ctx, covered_v1, *paved_cover, margin)
+    previous = _classify(ctx, covered_v2, PREVIOUS_CRITERION, strip_v2)
+
+    with_unpaved = unpaved_strip_cover_applies(subject, counterpart_source)
+    all_cover = cover_of(paved + unpaved) if with_unpaved and unpaved else paved_cover
+    covered_v3, strip_v3 = _with_strip(ctx, covered_v1, *all_cover, margin)
+    current = _classify(ctx, covered_v3, CRITERION, strip_v3)
+    newly = _samples_bbox(
+        ctx.samples, [c3 and not c2 for c2, c3 in zip(covered_v2, covered_v3, strict=True)]
+    )
 
     unpaved_m = 0.0
-    if current is not None and unpaved:
-        dirt = strip_cover(sections, parts, unpaved, margin)
+    if current is not None and unpaved and not with_unpaved:
+        dirt, _ = cover_of(unpaved)
         unpaved_m = math.fsum(
-            s.weight
-            for s, c, d in zip(ctx.samples, covered_v2, dirt.covered, strict=True)
-            if d and not c
+            s.weight for s, c, d in zip(ctx.samples, covered_v3, dirt, strict=True) if d and not c
         )
     return TrailComparison(
         current=current,
         previous=previous,
         newly_covered_bbox=newly,
         unpaved_strip_m=_rounded(unpaved_m),
+        ancestors=ancestors,
     )
 
 
