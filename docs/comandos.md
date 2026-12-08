@@ -298,8 +298,20 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # bloque `callejero` (método, umbrales con `validados: false`, procedencia de la capa con sha256 y fecha del dato, aviso, marca, recuento tramos_con_cita/tramos_sin_cita; sin
 # nombres ni ids); con alguna cita, la colección añade la atribución y la fuente. Capa ausente, no válida o de otro municipio: `ERROR <ine>: callejero oficial: … regenera con
 # callejero-caminos-municipios`, sin valores. Capa vacía: sin cita. Orden de los fallos: #94 → interno → tramos → tabla → imágenes → estado jurídico → callejero. La línea de
-# resumen añade `<ine>: callejero: N tramos con cita, M sin cita`. Orden completo: `vias-pecuarias-municipios` → `callejero-caminos-municipios` → `discrepancias` →
-# `tramos-indicio` → `imagenes-comparacion-indicios` → `publicar-discrepancias`.
+# resumen añade `<ine>: callejero: N tramos con cita, M sin cita`.
+# Contexto de planeamiento (historia #403, ADR 0124): después del callejero lee la capa derivada de planeamiento (`--capas`/planeamiento/<ine>.geojson, #398/#494, con el lector
+# de #401: huecos y doble comprobación de licencia) y mide con shapely los metros de cada feature (tramo o pseudo-eje) dentro de la UNIÓN de los polígonos
+# `parcelacion_catalogada` (los huecos no cuentan; la frontera común, una vez). Con >= 10 m (valor inicial NO validado) y solo si el indicio es de vía pecuaria (criterio de #399),
+# la feature lleva `planeamiento` = {categoria, metros_dentro (entero), texto, instrumentos [{instrumento, fecha_instrumento}], fecha_consulta}; nunca geometría, id ni
+# `texto_oficial` de la zona. El texto es la plantilla aprobada con marca por huella PLANNING_CONTEXT_TEXT_VALIDATION: sin la marca vigente NO lee la capa, no sale ningún bloque,
+# sale con 0 y el resumen dice `<ine>: planeamiento: textos sin la marca del fundador (huella <sha256>); no se publica la línea`. Capa ausente: `<ine>: planeamiento: sin capa;
+# ejecuta planeamiento-municipios`; no redistribuible: `… no redistribuible; no se publica la línea` (ninguna de las dos falla). Capa corrupta, anterior a #494 o de otro municipio:
+# `ERROR fichero corrupto <ruta> (capa planeamiento): …; regenera la capa con planeamiento-municipios --sin-red; no se ha publicado nada` y sale con 1. Si no, el resumen añade
+# `<ine>: planeamiento: N tramos con línea, B por debajo de 10 m, S sin vía pecuaria`. El .procedencia.json lleva siempre el bloque `planeamiento` (método
+# `planeamiento_indicio@1`, estado, umbral_m, umbral_validado: false, textos (marca o null), fuente (o null) y recuento); con algún bloque, la colección añade la atribución
+# «CC BY 4.0 Comunidad de Madrid». El kit, `site/gpx.js` y `paquete-indicios` admiten la clave sin exportarla; `huella_indicio@1` no cambia. Orden de los fallos: #94 → interno →
+# tramos → tabla → imágenes → estado jurídico → callejero → planeamiento. Orden completo: `planeamiento-municipios --ambito` → `vias-pecuarias-municipios` →
+# `callejero-caminos-municipios` → `discrepancias` → `tramos-indicio` → `imagenes-comparacion-indicios` → `publicar-discrepancias`.
 uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 
