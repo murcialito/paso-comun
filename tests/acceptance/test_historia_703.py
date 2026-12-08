@@ -618,9 +618,13 @@ def test_ca8_la_medicion_de_la_ocupacion_no_cambia(
             json.dumps({"properties": {"criterio": label}}), encoding="utf-8"
         )
         port = ParcelsPort([parcel(INFRASTRUCTURE_VT, rect(0, 0, 1000, 3))])
+
+        def parcels(_code: str, port: ParcelsPort = port) -> ParcelsPort:
+            return port
+
         use_case = DetectWidthNarrowingUseCase(
             Layers(layer_of(piece())),
-            lambda _code, port=port: port,
+            parcels,
             ShapelyPolygonClipper(),
             GeoJsonWidthSignalWriter(base / "salida"),
             TILE_SIDE_M,
