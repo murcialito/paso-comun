@@ -1,0 +1,15 @@
+{
+  "formato": "validaciones_descubribilidad@1",
+  "paginas": {
+    "llms-txt": {
+      "fecha": "2026-12-07",
+      "comentario": "https://github.com/murcialito/paso-comun/issues/685#issuecomment-7496746757",
+      "sha256": "fe4b5df34449161e067dc132c7fa24f4518de396589dd76e38f8ea4f708bc06f"
+    },
+    "jsonld": {
+      "fecha": "2026-12-07",
+      "comentario": "https://github.com/murcialito/paso-comun/issues/685#issuecomment-7496746757",
+      "sha256": "e014b7a709a9294db613765af687bf256642af719204362c9d0adb03da275243"
+    }
+  }
+}
