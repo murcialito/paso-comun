@@ -208,6 +208,7 @@ export const TEXTOS = Object.freeze({
   fuente: "fuente",
   url: "url",
   fechaDescarga: "fecha de descarga",
+  consultas: "{n} consultas",
   licencia: "licencia",
   cita: "cita",
   avisoRotulo: "aviso",

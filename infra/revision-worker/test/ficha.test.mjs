@@ -334,6 +334,22 @@ test("H394 CA3: procedencias sin repetir, con la URL como texto si no es https",
   assert.ok(textoDe(s).includes("ftp://example.invalid/capa"));
 });
 
+test("Procedencias agrupadas: una fuente consultada por teselas sale una vez, con todas sus URL plegadas", async () => {
+  const p = paqueteDe("completa", DOS_PARTES);
+  const base = p.capas.camino_actual.procedencia;
+  p.senales[0].procedencia = [1, 2, 3].map((i) => ({ ...base, url: `https://example.invalid/tesela?i=${i}`, fecha_descarga: `2026-12-0${i}` }));
+  const { raiz } = await pintar({ respuestas: { [RUTA_PAQUETE(DOS_PARTES)]: p } });
+  const s = seccion(raiz, "procedencias");
+  const delGrupo = porClase(s, "pc-ficha-procedencia").filter((li) => textoDe(li).includes("tesela?i=1"));
+  assert.equal(delGrupo.length, 1);
+  const [desplegable] = porClase(delGrupo[0], "pc-ficha-consultas");
+  assert.equal(desplegable.tagName, "details");
+  assert.ok(!desplegable.hasAttribute("open"));
+  assert.ok(textoDe(desplegable).includes("4 consultas"));
+  for (const i of [1, 2, 3]) assert.ok(textoDe(desplegable).includes(`tesela?i=${i}`));
+  assert.ok(textoDe(delGrupo[0]).includes("– 2026-12-03"));
+});
+
 test("H394 CA3: en móvil las secciones 6 a 14 van plegadas y en escritorio abiertas", async () => {
   const plegables = ["senales", "discrepancias", "medicion", "convergencia", "parcelas_franja", "prioridad", "desaparicion", "conexiones", "hojas_renovacion", "procedencias"];
   const movil = await pintar({ abiertas: false });
