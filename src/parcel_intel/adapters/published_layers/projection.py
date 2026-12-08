@@ -5,6 +5,8 @@ Salida `[lon, lat]` (RFC 7946, `always_xy=True`), sin Z. El redondeo a 6 decimal
 EPSG:25830 (`to_metric`, #292) no redondea.
 """
 
+from collections.abc import Sequence
+
 from pyproj import Transformer
 
 SOURCE_CRS = "EPSG:25830"
@@ -34,3 +36,10 @@ def to_lonlat(points: tuple[tuple[float, float], ...]) -> list[list[float]]:
         [round(float(lon), DECIMALS), round(float(lat), DECIMALS)]
         for lon, lat in zip(lons, lats, strict=True)
     ]
+
+
+class PyprojMetricProjection:
+    """Implementa `MetricProjection` (historia #547) sobre `to_metric`."""
+
+    def to_metric(self, points: Sequence[tuple[float, float]]) -> tuple[tuple[float, float], ...]:
+        return to_metric(tuple(points))

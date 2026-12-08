@@ -183,6 +183,7 @@ from parcel_intel.adapters.published_layers import (
     JsonMeasurementReportReader,
     PublishedLayerError,
 )
+from parcel_intel.adapters.published_layers.projection import PyprojMetricProjection
 from parcel_intel.adapters.published_layers.route_sink import JsonLivestockTrailRouteSink
 from parcel_intel.adapters.published_layers.strip_sink import GeoJsonPublishedStripSink
 from parcel_intel.adapters.published_layers.trail_geometry_source import (
@@ -277,6 +278,7 @@ from parcel_intel.adapters.trail_layers import (
 from parcel_intel.adapters.trail_layers.livestock_trail_pieces_reader import (
     GeoJsonLivestockTrailPiecesReader,
 )
+from parcel_intel.adapters.validation_cases.casos_campo_json import CasosCampoFiles
 from parcel_intel.adapters.validation_cases.casos_json import (
     apply_curated_lines,
     parse_validation_cases,
@@ -373,6 +375,10 @@ from parcel_intel.application.cut_signals import (
     CadastralZoningSignalProvider,
     CutSignalProvider,
 )
+from parcel_intel.application.derive_field_cases import (
+    DeriveFieldCasesUseCase,
+    MunicipalFieldCaseOutcome,
+)
 from parcel_intel.application.detect_cut_candidates import DetectCutCandidatesUseCase
 from parcel_intel.application.detect_discrepancies import DetectDiscrepanciesUseCase
 from parcel_intel.application.detect_parcel_in_strip import DetectParcelInStripUseCase
@@ -451,7 +457,7 @@ from parcel_intel.application.upload_evidence_packages import (
     MunicipalUpload,
     UploadEvidencePackagesUseCase,
 )
-from parcel_intel.domain import dossier_frames
+from parcel_intel.domain import dossier_frames, field_case_texts
 from parcel_intel.domain import indicio_planning_context as planning_context_module
 from parcel_intel.domain.archive_citation import (
     ARCHIVE_FUNDS,
@@ -509,6 +515,7 @@ from parcel_intel.domain.disappearance import (
 from parcel_intel.domain.discrepancy import DiscrepancyKind
 from parcel_intel.domain.discrepancy_detection import criterion_label
 from parcel_intel.domain.discrepancy_report import CriterionChange, LayerStatus
+from parcel_intel.domain.field_case import FIELD_CASE_CIRCULARITY
 from parcel_intel.domain.geometry import BBox, bbox_with_margin, outward_integer_bbox, shape_bbox
 from parcel_intel.domain.georeferencing import (
     ControlPointSet,
@@ -3547,6 +3554,100 @@ def _revision_campo(args: argparse.Namespace) -> int:
     for listing in listings:
         _print_field_check_listing(listing)
     return 1 if any(listing.failed for listing in listings) else 0
+
+
+def build_field_case_use_case(
+    output_dir: Path,
+    field_dir: Path,
+    indicio_reviews_dir: Path,
+    candidate_reviews_dir: Path,
+    roster_path: Path,
+    published_dir: Path,
+    candidates_dir: Path,
+) -> DeriveFieldCasesUseCase:
+    """Composition root de `casos-campo` (historia #547, ADR 0125). Lectores de ficheros y un
+    único escritor, el de `curated/validacion/campo/`: nada con red, base de datos ni LLM."""
+    return DeriveFieldCasesUseCase(
+        published=PublishedIndicioFileReader(published_dir),
+        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        indicio_reviews=CuratedIndicioReviewFiles(indicio_reviews_dir, roster_path),
+        candidate_reviews=CuratedCandidateReviewFiles(candidate_reviews_dir),
+        checks=CuratedFieldCheckFiles(field_dir),
+        projection=PyprojMetricProjection(),
+        sink=CasosCampoFiles(output_dir),
+    )
+
+
+def _is_within(path: Path, directory: Path) -> bool:
+    resolved = path.resolve()
+    target = directory.resolve()
+    return resolved == target or target in resolved.parents
+
+
+def _print_field_case_outcome(outcome: MunicipalFieldCaseOutcome) -> None:
+    """Salida de `casos-campo` (Diseño de #547 §5). Ids públicos y valores cerrados: nunca
+    alias, notas, rutas ni referencias. La frase de los positivos solo con su marca vigente."""
+    code = outcome.municipality_code
+    if outcome.outcome == "fallo":
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        print(f"FALLO {shown}: {outcome.error}", file=sys.stderr)
+        return
+    print(f"{code}: {outcome.outcome}")
+    derivation = outcome.derivation
+    if derivation is None:
+        return
+    show_text = field_case_texts.field_case_texts_approved()
+    for collection, summary in derivation.file.summary:
+        print(f"  {collection}: positivos={summary.positives} negativos={summary.negatives}")
+        for reason, count in summary.excluded:
+            print(f"    fuera {reason}={count}")
+        for discard, count in summary.discarded:
+            print(f"    descartadas {discard}={count}")
+    for case in derivation.file.cases:
+        print(f"  {case.label} {case.collection} {case.element_id} {case.month} {case.role}")
+        if case.label == "positivo" and show_text:
+            print(f"    {field_case_texts.FIELD_CASE_POSITIVE_TEXT}")
+    for exclusion in derivation.exclusions:
+        print(f"  fuera {exclusion.collection} {exclusion.element_id}: {exclusion.reason}")
+
+
+def _casos_campo(args: argparse.Namespace) -> int:
+    """`casos-campo` (historia #547, ADR 0125). Se niega en CI y si `--salida` cae en una
+    entrada humana; no lee nada antes de esas comprobaciones."""
+    if any(name in os.environ for name in PRIVATE_DATA_ENV_GUARD):
+        print(
+            "casos-campo no se ejecuta en CI: lo lanza el fundador en su equipo.",
+            file=sys.stderr,
+        )
+        return 1
+    output: Path = args.salida
+    for protected in (args.campo, args.revisiones_indicios, args.revisiones_candidatos):
+        if _is_within(output, protected):
+            print(
+                "--salida no puede ser ni estar dentro de curated/campo, curated/indicios "
+                "ni curated/candidatos.",
+                file=sys.stderr,
+            )
+            return 1
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    use_case = build_field_case_use_case(
+        output,
+        args.campo,
+        args.revisiones_indicios,
+        args.revisiones_candidatos,
+        args.revisoras,
+        args.publicado,
+        args.entrada_candidatos,
+    )
+    print(FIELD_CASE_CIRCULARITY)
+    outcomes = use_case.execute(codes, check_only=args.comprobar)
+    for outcome in outcomes:
+        _print_field_case_outcome(outcome)
+    return 1 if any(outcome.failed for outcome in outcomes) else 0
 
 
 def _print_archive_catalog(code: str, catalog: ArchiveCatalog) -> None:
@@ -7487,6 +7588,69 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Ficheros internos de candidatos a corte (solo lectura)",
     )
     revision_campo_parser.set_defaults(func=_revision_campo)
+
+    casos_campo_parser = subparsers.add_parser(
+        "casos-campo",
+        help="Casos de campo para medir la precisión: deriva curated/validacion/campo/<ine>.json "
+        "de las comprobaciones de campo y las revisiones (sin red; no en CI)",
+    )
+    casos_campo_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible); uno no válido falla solo ese municipio",
+    )
+    casos_campo_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    casos_campo_parser.add_argument(
+        "--comprobar",
+        action="store_true",
+        help="No escribe: sale con 1 si un fichero difiere byte a byte de lo derivado",
+    )
+    casos_campo_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("curated/validacion/campo"),
+        help="Directorio de los ficheros casos_campo@1 (<ine>.json)",
+    )
+    casos_campo_parser.add_argument(
+        "--campo",
+        type=Path,
+        default=Path("curated/campo"),
+        help="Comprobaciones de campo (solo lectura): <ine>/<alias>.json",
+    )
+    casos_campo_parser.add_argument(
+        "--revisiones-indicios",
+        type=Path,
+        default=Path("curated/indicios"),
+        help="Revisiones de los indicios (solo lectura)",
+    )
+    casos_campo_parser.add_argument(
+        "--revisiones-candidatos",
+        type=Path,
+        default=Path("curated/candidatos"),
+        help="Revisiones de los candidatos a corte (solo lectura)",
+    )
+    casos_campo_parser.add_argument(
+        "--revisoras",
+        type=Path,
+        default=Path("curated/candidatos/revisoras.json"),
+        help="Revisoras activas (régimen de doble revisión de los indicios)",
+    )
+    casos_campo_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Capas publicadas (solo lectura): usa discrepancias/<ine>.geojson",
+    )
+    casos_campo_parser.add_argument(
+        "--entrada-candidatos",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Ficheros internos de candidatos a corte (solo lectura)",
+    )
+    casos_campo_parser.set_defaults(func=_casos_campo)
 
     archivo_parser = subparsers.add_parser(
         "catalogo-archivo",

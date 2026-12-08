@@ -1229,3 +1229,22 @@ class BarrierSignalFileError(Exception):
         super().__init__(f"Fichero de barreras de OSM no válido {path}: {detail}")
         self.path = path
         self.detail = detail
+
+
+class FieldCaseFileError(Exception):
+    """Un fichero de casos de campo (`curated/validacion/campo/<ine>.json`, `casos_campo@1`)
+    existe y no es válido -- historia #547, ADR 0125. `detail` nombra posiciones y campos, nunca
+    la ruta, el valor rechazado ni las claves desconocidas."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+class FieldCaseSinkError(Exception):
+    """No se pudo escribir `curated/validacion/campo/<ine>.json` -- historia #547. El fichero
+    anterior queda como estaba. Motivo fijo, sin valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail

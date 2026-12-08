@@ -2307,6 +2307,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (enmiendas de reglas, tests de texto).
 
 
+## [2026-12-08] Historia #547 — Casos de campo para medir la precisión (`casos-campo`)
+
+- **Lección**: para probar que un comando «no lee nada más», basta con espiar `Path.open` (y `builtins.open`): en Python 3.12 `read_bytes` y `read_text` pasan por él. Espiar solo `read_bytes` deja fuera a los lectores que usan `read_text` o `json.load(open(...))`.
+  - **Aplica a**: implementación (tests de «sin comprobaciones no se lee nada»).
+- **Lección**: una función de dominio que decide qué se publica según una constante de otro módulo (`CANDIDATE_PUBLISHABLE_MUNICIPALITIES`, `REDISTRIBUTABLE_SOURCES`) la lee por el módulo (`published_candidate.CANDIDATE_PUBLISHABLE_MUNICIPALITIES`), no con `from … import`: así un test la sustituye con `monkeypatch` y prueba el municipio que aún no publica, que hoy no existe en los datos.
+  - **Aplica a**: implementación (puertas de publicación por municipio o fuente).
+- **Lección**: en una lista de motivos «por orden de prioridad», los motivos que dicen que un elemento nunca podrá ser caso (`sin_geometria_lineal`, `geometria_no_publicable`) se aplican a todo aprobado o rechazado, tenga o no campo; si se miran solo con campo, un candidato de Catastro sin visitar sale `sin_comprobar` y alguien va a verlo para nada. Se anota en el ADR cuando el criterio y el diseño lo dejan ambiguo.
+  - **Aplica a**: implementación | arquitecto.
 ## [2026-12-08] Historia #403 — contexto de planeamiento en la ficha del indicio
 
 - **Lección**: una capa derivada «sin planeamiento» (sin zonas) lleva como procedencia la del límite del IGN, que es interna; si el caso de uso mira la redistribución antes que si hay zonas, los 6 municipios sin planeamiento salen «no redistribuible». Mira primero si hay zonas, como hace `publicar-capas`.

@@ -537,6 +537,20 @@ uv run python -m parcel_intel.cli.main revision-indicios --municipio 28043 [--mu
 # (qué se publica es #515). Sin --municipio ni --ambito sale con 1; un municipio que falla no frena el lote. No escribe nada, sin red, LLM ni reloj; determinista.
 uv run python -m parcel_intel.cli.main revision-campo --municipio 28043 [--municipio ...] [--ambito] [--curated curated/campo] [--publicado site/datos] [--entrada-candidatos data/derived/candidatos/interno]
 
+# Casos de campo para medir la PRECISIÓN (historia #547, ADR 0125): deriva curated/validacion/campo/<ine>.json (formato `casos_campo@1`, derivado versionado bajo la guardia de curated/**:
+# lo genera el fundador en su equipo y llega en su PR; se niega con CI o GITHUB_ACTIONS definidas) de las comprobaciones (--campo), las revisiones de indicios (--revisiones-indicios, con
+# --revisoras) y de candidatos (--revisiones-candidatos), lo publicado (--publicado) y el informe interno de candidatos (--entrada-candidatos). Son CIRCULARES (salen de tramos que señaló el
+# propio sistema): miden la precisión, no la cobertura, y NO se mezclan con docs/validacion/casos.json (congelado, no se lee). Caso = estado efectivo `approved` (`positivo`) o `rejected`
+# (`negativo`) de `resolve_reviews` con alguna comprobación vigente `comprobado_en_campo` (manda sobre `no_comprobable`); lleva solo colección, id, `etiqueta`, `resultado`, `mes` (el último
+# vigente comprobado), `rol` (`revisora` | `desempate`, nunca alias), `huella_sha256` y la geometría `MultiLineString` en EPSG:25830 a 0,1 m (indicio: la feature publicada; candidato: su
+# tramo solo si el trazado A es redistribuible y el municipio publica candidatos). Lo demás sale fuera con UN motivo, por prioridad: en_disputa, revision_caducada,
+# pendiente_segunda_revision, sin_revision, sin_geometria_lineal, geometria_no_publicable, no_comprobable, sin_campo, sin_comprobar; y por comprobación campo_caducado y campo_huerfano. Al fichero
+# solo van los recuentos; los ids de los excluidos solo en consola. Salida: la cabecera de circularidad; por municipio `<ine>: escrito|retirado|sin_comprobaciones|coincide|difiere`, por colección
+# `positivos=N negativos=M` y una línea por motivo; `  <etiqueta> <coleccion> <id> <mes> <rol>` y, en los positivos, la frase aprobada (`FIELD_CASE_TEXT_VALIDATION`; sin marca no sale);
+# `  fuera <coleccion> <id>: <motivo>`. Sin comprobaciones en un municipio no lee nada más y no hay fichero (borra el que hubiera). --comprobar no escribe y sale con 1 si un fichero difiere byte
+# a byte (o existe sin comprobaciones). Se niega si --salida es o está dentro de --campo, --revisiones-indicios o --revisiones-candidatos. Sin red, LLM ni reloj; byte a byte reproducible.
+uv run python -m parcel_intel.cli.main casos-campo --municipio 28043 [--municipio ...] [--ambito] [--comprobar] [--salida curated/validacion/campo] [--campo curated/campo] [--revisiones-indicios curated/indicios] [--revisiones-candidatos curated/candidatos] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos] [--entrada-candidatos data/derived/candidatos/interno]
+
 # Publicar los indicios de franja aprobados (historia #538, ADR 0104): capa `franjas` en site/datos/franjas/<ine>.geojson (EPSG:4326) con su .procedencia.json
 # y el índice. Una feature por PIEZA de vía pecuaria con alguna señal publicable `aprobada` y vigente (#534); geometría = la pieza de la IDEM, la misma de
 # `vias_pecuarias` (misma serialización); id público = 16 hex de sha256(`franja_publica@1|<ine>|<pieza>`). Propiedades cerradas: via (vp-<CD_VP>), nombre, tipo,
