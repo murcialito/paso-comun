@@ -234,6 +234,9 @@ def test_ca3_desplegar_llama_tres_veces_y_vuelve_atras() -> None:
     assert "cierre_sin_vuelta_atras" in cierre
     previa = pasos["previa"]
     assert "deployments status --json" in previa
+    # Sin `BACKOFFICE_URL` se para antes de desplegar (pasada real del 2026-12-08).
+    assert previa.index("BACKOFFICE_URL") < previa.index("deployments status --json")
+    assert "https://?*) ;;" in previa
     # El JSON va solo con stdout: el aviso de `npx` por stderr no se mezcla (pasada real).
     assert (
         'deployments status --json > "$RUNNER_TEMP/activa.json" 2> "$RUNNER_TEMP/activa.err"'

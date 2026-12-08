@@ -216,8 +216,19 @@ jobs:
       - name: Comprobación previa y versión activa
         id: previa
         working-directory: ${{ runner.temp }}/despliegue
+        env:
+          BACKOFFICE_URL: ${{ vars.BACKOFFICE_URL }}
         run: |
           echo "fase=comprobacion_previa" >> "$GITHUB_OUTPUT"
+          # Sin la URL no hay comprobación de cierre posible: se para antes de desplegar en vez de
+          # desplegar y volver atrás (primera pasada real, 2026-12-08, sin la variable creada).
+          case "$BACKOFFICE_URL" in
+            https://?*) ;;
+            *)
+              echo "Falta la variable BACKOFFICE_URL (https://…) en el repo privado: no se despliega."
+              exit 1
+              ;;
+          esac
           if [ ! -f wrangler.toml ] || [ -e wrangler.json ] || [ -e wrangler.jsonc ]; then
             echo "Configuración de Wrangler inesperada: no se despliega."
             exit 1

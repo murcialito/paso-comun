@@ -190,6 +190,7 @@ Ante la sospecha de una fuga: desde la aplicación de Access, revocar todas las 
 | 2026-12-02 | 4.169.1 | Sin sesión, la URL lleva al login de Access (§4) | Sí: `302` al login del equipo, tras aplicar Access al Worker con *All traffic*. Con *Previews only*, la URL `workers.dev` seguía llegando al Worker |
 | 2026-12-02 | 4.169.1 | Con sesión y los tres secretos, el fundador entra (§5) | Sí, después de volver a subir `ACCESS_EQUIPO` con `printf`: pegado en el prompt llevaba un carácter de más y el Worker respondía `403` |
 | | 4.169.1 | R2: `put` con `etagDoesNotMatch: "*"` no sobrescribe y `list` con `customMetadata` devuelve los metadatos (ADR 0089, «No verificado») | pendiente |
+| 2026-12-08 | 4.169.1 | Pasada del workflow sin la variable `BACKOFFICE_URL` | Desplegó, la comprobación de cierre falló por URL vacía y `rollback --message` volvió a la versión anterior sin preguntar. Desde entonces la comprobación previa para antes de desplegar si falta la variable |
 | | 4.169.1 | Pasada real del workflow `desplegar-backoffice` con `forzar` (§11, ADR 0122, «No verificado»): anotar municipios y ficheros desplegados, fase y comprobación de cierre; forma de `deployments status --json` y del id de versión | pendiente |
 
 ## 11. Despliegue con datos (historia #436, ADR 0078 §6; automático desde #649, ADR 0122)
