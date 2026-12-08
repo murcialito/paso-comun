@@ -105,3 +105,30 @@ de #539.
 
 Los mínimos del conjunto (6 casos, 2 de ellos en el ámbito; la meta de 10/5 se alcanzará con nuevas versiones congeladas) los comprueban las
 historias #52, #53 y #54, no este formato.
+
+## Casos de campo (historia #547, ADR 0125)
+
+Las comprobaciones de campo que registran las revisoras (`curated/campo/`, ADR 0123) se convierten
+en **casos etiquetados** para medir la **precisión** del piloto. Son **circulares**: solo existen en
+tramos que señaló el propio sistema, así que miden la precisión y nunca la cobertura. Por eso van
+aparte y **no se mezclan con `casos.json`**, que sigue congelado en `validacion-v1` como conjunto
+independiente (cobertura).
+
+- **Qué es un caso.** Un indicio o un candidato con estado efectivo `approved` (positivo) o
+  `rejected` (negativo) según la tabla común de revisión (simple, doble o desempate) y al menos una
+  comprobación vigente `comprobado_en_campo`. Lo demás se cuenta fuera con un motivo cerrado
+  (`en_disputa`, `revision_caducada`, `pendiente_segunda_revision`, `sin_revision`,
+  `sin_geometria_lineal`, `geometria_no_publicable`, `no_comprobable`, `sin_campo`,
+  `sin_comprobar`); las comprobaciones caducadas o huérfanas se cuentan aparte.
+- **Formato `casos_campo@1`** en `curated/validacion/campo/<ine>.json`: `formato`, `municipio`,
+  `uso: "precision"`, `casos` (colección, id, etiqueta, resultado, mes, rol `revisora` |
+  `desempate`, huella del elemento y geometría `MultiLineString` en EPSG:25830 a 0,1 m) y `resumen`
+  con los recuentos por colección y motivo. Nunca alias, notas, fotos, día, referencias catastrales
+  ni polígonos de parcela. La geometría de un candidato solo entra si su trazado es redistribuible
+  y su municipio publica candidatos (ADR 0048).
+- **Cómo se regeneran.** El fundador, en su equipo, después de cada importación de campo o de
+  revisiones: `uv run python -m parcel_intel.cli.main casos-campo --ambito` y lo sube en su PR
+  (guardia de `curated/**`). `--comprobar` dice si algún fichero está desfasado. Un caso cuyo
+  elemento cambió de huella queda `caso_caducado` para la medición (#548).
+- **Mínimo**: 10 casos (positivos + negativos) por municipio para dar una cifra de precisión; por
+  debajo, «no calculable» con el recuento (lo aplica #548).
