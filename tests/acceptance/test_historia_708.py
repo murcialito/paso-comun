@@ -30,7 +30,9 @@ from parcel_intel.domain.evidence_package import (
 )
 from tests.acceptance import test_historia_658 as campo
 from tests.fixtures.backoffice.exportaciones import generar_exportaciones as gen
+from tests.fixtures.backoffice_indicios.generar import write_published
 from tests.fixtures.candidatos_revision import generar as revision
+from tests.fixtures.indicios_revision import INE as CAMPO_INE
 from tests.network_guard import no_network
 
 pytestmark = pytest.mark.acceptance
@@ -140,9 +142,9 @@ def test_ca1_campo_da_los_mismos_bytes_con_fichero_interno_y_con_indice(
     """CA1. Dados un fichero interno de candidatos y el `indice.json` de ese fichero, y una
     `exportacion_campo@1` con huellas vigentes, `importar-campo` escribe byte a byte lo mismo con
     `--entrada-candidatos` que con `--paquetes-candidatos`."""
-    packages = _write_index(tmp_path / "paquetes", _index(), campo.INE)
+    packages = _write_index(tmp_path / "paquetes", _index(), CAMPO_INE)
     entry = campo._entry(tmp_path)
-    campo.write_published(tmp_path / "pub")
+    write_published(tmp_path / "pub")
     results = []
     for name, source in (
         ("a", ("--entrada-candidatos", str(CANDIDATES))),
@@ -153,7 +155,7 @@ def test_ca1_campo_da_los_mismos_bytes_con_fichero_interno_y_con_indice(
             [
                 "importar-campo",
                 "--municipio",
-                campo.INE,
+                CAMPO_INE,
                 "--entrada",
                 str(entry),
                 "--curated",
