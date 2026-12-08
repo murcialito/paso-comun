@@ -89,4 +89,4 @@ Decididas por el fundador el 2026-12-07, en chat en la sesión local:
 
 - Si GitHub redondea al minuto cada job en repos privados (la página de facturación no lo dice).
 - ~~La forma del JSON de `wrangler deployments status --json`~~: comprobada el 2026-12-08 con 4.169.1 (`versions[].version_id`, solo en stdout; el aviso de `npx` va por stderr y no debe mezclarse). Sigue sin verificar la línea con el id de versión de `wrangler deploy` en 4.169.1. Lo comprueba la pasada real (hija C). Si no se puede leer la versión activa, el job no despliega.
-- Si `wrangler rollback` en 4.169.1 pide confirmación con `--message` (la documentación dice que `--message` salta las preguntas).
+- ~~Si `wrangler rollback` en 4.169.1 pide confirmación con `--message`~~: comprobado el 2026-12-08, no la pide; la vuelta atrás automática dejó activa la versión anterior. Además, la comprobación previa exige `BACKOFFICE_URL` antes de desplegar: esa pasada desplegó sin la variable y volvió atrás porque la comprobación de cierre no tenía URL.
