@@ -220,8 +220,10 @@ def test_ca8_sin_palabras_vetadas_en_el_adr_ni_en_el_texto_anadido() -> None:
 
 REGLAS = (
     re.compile(r"ninguna credencial de cloudflare en (los secretos de )?github"),
-    re.compile(r"ningún workflow despliega el backoffice"),
-    re.compile(r"solo el fundador despliega"),
+    # Historia #653 (ADR 0122): «del repo público» y la frase nueva del despliegue; el ADR 0078
+    # conserva «solo el fundador despliega», que sigue valiendo para su propio §8.
+    re.compile(r"ningún workflow (del repo público )?despliega el backoffice"),
+    re.compile(r"solo el fundador despliega|lo despliega el workflow `?desplegar-backoffice`?"),
     re.compile(r"ningún agente (figura )?en la política de access"),
 )
 

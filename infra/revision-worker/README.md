@@ -90,10 +90,11 @@ uv run pytest tests/acceptance/test_historia_394.py -m "acceptance and not fuera
 Las fixtures de la ficha (`tests/fixtures/backoffice_ficha/`) las produce el código real de
 `paquete-evidencia`: `uv run python -m tests.fixtures.backoffice_ficha.generar`.
 
-## Despliegue (solo el fundador, a mano)
+## Despliegue (workflow del repo privado o el fundador en emergencia)
 
-Ningún workflow despliega, ningún agente tiene acceso y en los secretos de GitHub no hay token de
-Cloudflare. La versión de Wrangler está fijada: **`wrangler@4.169.1`**, la misma que
+Lo despliega el workflow `desplegar-backoffice` del repo privado (ADR 0122); el fundador solo despliega a
+mano desde su equipo en una emergencia. Ningún workflow del repo público despliega, ningún agente tiene
+acceso y en los secretos de GitHub del repo público no hay token de Cloudflare. La versión de Wrangler está fijada: **`wrangler@4.169.1`**, la misma que
 `infra/avisos-worker/` (#368). El paso a paso, con la prueba de `run_worker_first` sin secretos
 antes de crear la aplicación de Access, las altas y las bajas, está en
 [`docs/runbook-backoffice.md`](../../docs/runbook-backoffice.md).

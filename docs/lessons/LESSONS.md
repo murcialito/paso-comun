@@ -2294,3 +2294,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: un registro exportado puede traer `indicio` (el del índice del Worker) pero la importación toma el de la feature publicada actual: el del fichero no se usa para nada, solo se valida su forma. Y las constantes que el Worker copia de Python se comparan por su `source` con `node_eval_json`, además de pasar las mismas notas por las dos implementaciones.
   - **Aplica a**: implementación (importadores, contrato Worker–Python).
 
+
+## [2026-12-08] Historia #653 — plantilla del workflow privado que despliega el backoffice
+
+- **Lección**: una plantilla de workflow que vive en el repo público pero se ejecuta en el privado se prueba cargándola como YAML (hizo falta `pyyaml` solo en `dev`; la clave `on` sale como `True`) y sacando la lógica de decisión a un script (`comprobar-cierre.sh`) que pytest ejecuta con `bash` y casos fijos; el job con credenciales no hace checkout, así que el script le llega como artefacto del job sin ellas.
+  - **Aplica a**: implementación (workflows de otros repos, scripts de shell).
+- **Lección**: el test de «sin hex largos» de las plantillas tiene que exceptuar las acciones fijadas por SHA de 40 hex, y los comentarios de los scripts no pueden escribir un ejemplo con `algo@host.dominio` (el patrón de correos lo toma por un correo).
+  - **Aplica a**: implementación (tests de ausencia de secretos).
+- **Lección**: para que un job publique la fase que falló aunque el job falle, cada paso escribe `fase=<x>` en `$GITHUB_OUTPUT` antes de ejecutarse y la salida del job encadena `a || b || c` del último paso al primero; el aviso nunca interpola salida de comandos, solo esa fase validada con un `case` y la URL del run.
+  - **Aplica a**: implementación (workflows con avisos por fase).
+- **Lección**: al relajar una regla escrita en varios sitios («ningún workflow despliega»), la expresión nueva del test tiene que seguir casando con el ADR que conserva su texto antiguo (aquí `ningún workflow (del repo público )?despliega` y `solo el fundador despliega|lo despliega el workflow desplegar-backoffice`).
+  - **Aplica a**: implementación (enmiendas de reglas, tests de texto).
+

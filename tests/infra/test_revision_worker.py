@@ -213,8 +213,30 @@ def test_ningun_workflow_lanza_wrangler_ni_usa_credenciales_de_cloudflare() -> N
         if not fichero.is_file():
             continue
         texto = fichero.read_text(encoding="utf-8").lower()
-        for termino in ("wrangler", "cloudflare", "cf_api", "cloudflare_"):
+        for termino in (
+            "wrangler",
+            "cloudflare",
+            "cf_api",
+            "cloudflare_",
+            # Historia #653: el despliegue vive en el repo privado; el público no lo nombra.
+            "paso-comun-datos",
+            "preparar-despliegue-backoffice",
+            "subir-paquetes",
+        ):
             assert termino not in texto, (fichero.name, termino)
+
+
+SECRETOS_DEL_PUBLICO = {"CLAUDE_CODE_OAUTH_TOKEN", "PROJECT_TOKEN"}
+
+
+def test_ningun_workflow_referencia_un_secreto_distinto_de_los_de_hoy() -> None:
+    """Historia #653 CA4: la lista de secretos que usa el repo público está fijada; un secreto
+    nuevo (p. ej. de Cloudflare) exige tocar este test a propósito."""
+    usados: set[str] = set()
+    for fichero in sorted((GITHUB / "workflows").glob("*")):
+        if fichero.is_file():
+            usados |= set(re.findall(r"secrets\.([A-Za-z0-9_]+)", fichero.read_text("utf-8")))
+    assert usados <= SECRETOS_DEL_PUBLICO, usados - SECRETOS_DEL_PUBLICO
 
 
 SCRIPT_RE = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.DOTALL | re.IGNORECASE)
@@ -298,7 +320,9 @@ def test_runbook_recoge_las_acciones_de_la_fase_1() -> None:
 
 def test_runbook_ningun_workflow_despliega_ni_agente_tiene_acceso() -> None:
     quien = runbook_sections()[1].lower()
-    assert re.search(r"ningún workflow (?:de github actions )?(?:lo )?despliega", quien)
+    assert re.search(
+        r"ningún workflow (?:de github actions |del repo público )?(?:lo )?despliega", quien
+    )
     assert re.search(
         r"ningún agente (?:figura|está|aparece|tiene acceso)[^.]*(?:access|revisoras)", quien
     )

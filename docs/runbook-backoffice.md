@@ -10,9 +10,10 @@ ningún valor real (ni correos, ni el AUD, ni claves).
 
 ## 1. Quién
 
-- **Solo el fundador**, a mano, desde su equipo: despliega, da de alta y de baja.
-- Ningún workflow despliega el backoffice y en los secretos de GitHub no hay ningún token de
-  Cloudflare.
+- **Lo despliega** el workflow `desplegar-backoffice` del repo privado (ADR 0122), o el fundador desde su
+  equipo en una emergencia (§11). Dar de alta y de baja es solo del fundador, a mano.
+- Ningún workflow del repo público despliega el backoffice y en los secretos de GitHub del repo público no
+  hay ningún token de Cloudflare (el token vive solo en los secretos del repo privado).
 - Ningún agente figura en la política de Access ni en `REVISORAS`: ningún agente tiene acceso.
 - Claude Code en local solo ayuda con estas órdenes si el fundador se lo pide en esa sesión
   (ADR 0078 §8).
@@ -177,7 +178,7 @@ Ante la sospecha de una fuga: desde la aplicación de Access, revocar todas las 
 
 - Nada de `wrangler tail`: muestra las cabeceras en vivo, incluido el JWT con el correo.
 - No activar observabilidad, *logpush* ni *tail workers*.
-- Ningún token de Cloudflare en GitHub; ningún workflow despliega.
+- Ningún token de Cloudflare en los secretos del repo público; ningún workflow del repo público despliega.
 - Nada del backoffice en `site/`.
 
 ## 10. Registro de pruebas
@@ -189,26 +190,93 @@ Ante la sospecha de una fuga: desde la aplicación de Access, revocar todas las 
 | 2026-12-02 | 4.169.1 | Sin sesión, la URL lleva al login de Access (§4) | Sí: `302` al login del equipo, tras aplicar Access al Worker con *All traffic*. Con *Previews only*, la URL `workers.dev` seguía llegando al Worker |
 | 2026-12-02 | 4.169.1 | Con sesión y los tres secretos, el fundador entra (§5) | Sí, después de volver a subir `ACCESS_EQUIPO` con `printf`: pegado en el prompt llevaba un carácter de más y el Worker respondía `403` |
 | | 4.169.1 | R2: `put` con `etagDoesNotMatch: "*"` no sobrescribe y `list` con `customMetadata` devuelve los metadatos (ADR 0089, «No verificado») | pendiente |
+| | 4.169.1 | Pasada real del workflow `desplegar-backoffice` con `forzar` (§11, ADR 0122, «No verificado»): anotar municipios y ficheros desplegados, fase y comprobación de cierre; forma de `deployments status --json` y del id de versión | pendiente |
 
-## 11. Despliegue con datos (historia #436, ADR 0078 §6)
+## 11. Despliegue con datos (historia #436, ADR 0078 §6; automático desde #649, ADR 0122)
 
-Solo el fundador, en su portátil. Los paquetes de evidencia nunca están en
-`infra/revision-worker/public/` (repo público): se juntan en un directorio de despliegue fuera de git.
+Lo despliega el workflow `desplegar-backoffice` del repo privado `paso-comun-datos`, o el fundador desde su
+equipo en emergencia (ver al final). No hay pasos manuales salvo la cadena de Catastro y la subida de los
+paquetes de candidatos, que se hacen en local. Los
+paquetes de evidencia nunca están en `infra/revision-worker/public/` (repo público): se juntan en un
+directorio de despliegue fuera de git. Ningún workflow del repo público despliega ni tiene credenciales
+de Cloudflare.
+
+### Cómo funciona
+
+- El workflow sondea `main` del repo público cada hora (`17 * * * *`) y también se lanza con cada `push`
+  de `catalogo/backoffice_paquetes.json` del privado o a mano (`workflow_dispatch`, con `forzar`).
+- Si la clave (commit público y versión del catálogo) es la del último intento, no hace nada: un fallo
+  no se reintenta cada hora. `forzar` o un `push` del catálogo sí reintentan.
+- El job `preparar` (sin credenciales de Cloudflare) pasa las pruebas del Worker, baja los paquetes de
+  candidatos, genera los de indicios de lo publicado, arma el directorio y calcula la huella. Si la huella
+  es la del último despliegue, no se despliega.
+- El job `desplegar` (el único con el token) rechaza un `wrangler.toml` con `[build]` o `command`, anota la
+  versión activa, despliega con `npx --yes wrangler@4.169.1` y comprueba que la URL sigue tras Access
+  (redirección al login de Access, 401 o 403). Si no, vuelve a la versión anterior con
+  `wrangler rollback`.
+- Si algo falla, se abre una issue del repo privado con la etiqueta `despliegue-backoffice` y un texto fijo
+  por fase (nunca salida de un comando). Se cierra sola en el siguiente despliegue correcto. GitHub manda
+  además su correo de fallo del workflow.
+- Los cambios de código del Worker fusionados en `main` también se despliegan solos, tras sus pruebas
+  y con la comprobación de cierre. Las decisiones tomadas sobre una huella anterior caducan al
+  redesplegar (`409 huella_caducada`), como con un despliegue a mano.
+
+### Una vez (lo hace el fundador)
+
+1. Copiar al repo privado las dos plantillas de `docs/plantillas/paso-comun-datos/`:
+   `desplegar-backoffice.yml` a `.github/workflows/` y `comprobar-cierre.sh` a `.github/scripts/`.
+2. Crear en Cloudflare el token de API con el permiso «Edit Cloudflare Workers», limitado a la cuenta y con
+   caducidad de un año.
+3. Poner en el repo privado (Settings → Secrets and variables → Actions) los secretos
+   `CLOUDFLARE_API_TOKEN` y `CLOUDFLARE_ACCOUNT_ID` y la variable `BACKOFFICE_URL` (la URL del Worker).
+4. Crear la etiqueta `despliegue-backoffice`.
+5. Dejar el presupuesto de Actions del privado a 0 USD, para que se pare en vez de cobrar (GitHub Free
+   incluye 12 USD de cómputo al mes en repos privados; la estimación es ≈ 6,5 USD).
+6. Lanzar el workflow a mano con `forzar` y anotar el resultado en el §10 (fecha, versión de Wrangler,
+   recuentos de municipios y ficheros, fase y comprobación de cierre).
+
+### Rotación del token
+
+Cada año, o al momento ante cualquier sospecha: crear un token nuevo con el mismo permiso y límite,
+sustituir el secreto `CLOUDFLARE_API_TOKEN` del repo privado y revocar el viejo en Cloudflare. Los
+secretos del Worker (`ACCESS_*`, `REVISORAS`) no cambian y `deploy` los conserva (§5).
+
+### Qué hace el fundador en local
+
+Lo que pide Catastro, que rechaza las IP de Actions:
+
+```bash
+# la cadena de candidatos hasta el paquete (docs/runbook-piloto-candidatos.md)
+uv run python -m parcel_intel.cli.main paquete-evidencia --municipio 28043 [--municipio ...]
+# sube los paquetes al repo privado; su catálogo dispara el workflow
+uv run python -m parcel_intel.cli.main datos-privados subir-paquetes --municipio 28043 [--municipio ...]
+```
+
+- Los paquetes de candidatos reflejan lo publicado cuando se generaron. Para actualizarlos hay que
+  regenerar y volver a subir; una decisión sobre un paquete viejo no se cuela (`409 huella_caducada`).
+- Lo publicado (los indicios) llega al backoffice en una hora como mucho, sin hacer nada.
+
+### Emergencia y vuelta atrás
+
+- **Volver a la versión anterior**: desde `infra/revision-worker/`, `npx wrangler@4.169.1 rollback`, o desde
+  el panel de Cloudflare (Deployments → Rollback; guarda las 100 últimas versiones, hasta 30 días).
+- **Despliegue local de emergencia** (también Claude Code en tu equipo si se lo pides en esa sesión):
 
 ```bash
 uv run python -m parcel_intel.cli.main paquete-evidencia --municipio 28043 [--municipio ...]
-uv run python -m parcel_intel.cli.main armar-backoffice --municipio 28043 [--municipio ...]
+uv run python -m parcel_intel.cli.main preparar-despliegue-backoffice --municipio 28043 --indicios-ambito
 cd data/derived/backoffice/despliegue
 npx wrangler@4.169.1 deploy
 ```
 
-- `armar-backoffice` valida cada paquete y el índice, casa el índice con sus paquetes y respeta los
-  límites de Workers Free (20.000 ficheros por versión, 25 MiB por fichero) antes de sustituir el
-  directorio entero; si algo falla, sale con 1 y el despliegue anterior queda intacto.
-- Se niega si `--salida` está bajo `site/` o dentro de `infra/`, o si los activos del Worker ya
-  traen `paquetes/`.
+- `armar-backoffice` hace lo mismo que `preparar-despliegue-backoffice` sin calcular la huella; valida cada
+  paquete y el índice, casa el índice con sus paquetes y respeta los límites de Workers Free (20.000
+  ficheros por versión, 25 MiB por fichero) antes de sustituir el directorio entero; si algo falla, sale
+  con 1 y el despliegue anterior queda intacto. Se niega si `--salida` está bajo `site/` o dentro de
+  `infra/`, o si los activos del Worker ya traen `paquetes/`.
 - Si regeneras un paquete (otra huella), vuelve a armar y a desplegar.
-- Ningún workflow ejecuta `armar-backoffice` ni despliega.
+- Si el workflow no despliega, abre la issue de aviso: su texto dice la fase y el comando local que da el
+  detalle.
 
 ### Paquetes de indicios (historia #563, ADR 0107)
 
@@ -233,7 +301,7 @@ npx wrangler@4.169.1 deploy
   con publicar-discrepancias». Si cambia lo publicado (otra geometría, otros km u otras fuentes), la
   huella cambia: vuelve a generar, armar y desplegar.
 - Sin coste nuevo: ficheros estáticos en el mismo Worker (unos cientos por municipio, muy por debajo
-  de 20.000 ficheros). Ningún workflow ejecuta `paquete-indicios` ni despliega.
+  de 20.000 ficheros). Ningún workflow del repo público ejecuta `paquete-indicios` ni despliega.
 - Cola y ficha de los indicios (historia #567): `/indicios` (la cola, en el orden del índice, con un
   municipio sin paquetes desplegados como «Sin paquetes desplegados») y `/ficha-indicio?municipio=<ine>&tramo=<tramo_id>`.
   `armar-backoffice --municipio-indicios` se niega (sale con 1 sin escribir nada) mientras
@@ -293,7 +361,7 @@ de decisiones ni el prefijo `decisiones/` ni `decisiones-indicios/`.
   (hasta 10) y el instante exacto con zona. Las fotos (binarios) no llegan al Worker ni se guardan en
   ningún sitio del sistema (ADR 0123 §7). En `curated/` solo irá el mes.
 - Sin credenciales ni variables nuevas. El despliegue del Worker sigue siendo solo manual del fundador
-  (ningún workflow ni agente lo despliega); estas rutas no funcionan en producción hasta que lo haga.
+  (ningún agente ni workflow del repo público lo despliega); estas rutas no funcionan en producción hasta que lo haga.
 
 ### Importar las comprobaciones de campo (historia #658, ADR 0123 §6)
 
