@@ -246,7 +246,7 @@ def test_ca3_huella_distinta_o_candidato_ausente_fallan_el_municipio(
         )
         == 1
     )
-    assert f"FALLO {INE}: sin fichero interno de candidatos" in capsys.readouterr().err
+    assert f"FALLO {INE}: sin huellas de candidatos" in capsys.readouterr().err
     assert _tree(curated) == {}
 
 

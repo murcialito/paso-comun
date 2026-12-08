@@ -21,17 +21,19 @@ from parcel_intel.domain.backoffice_export import (
     ReviewerFile,
 )
 from parcel_intel.domain.candidate_review import (
+    CandidateFingerprints,
     CandidateReview,
     CandidateReviewSet,
     ReviewerRoster,
     candidate_fingerprint,
+    fingerprints_of,
 )
 from parcel_intel.domain.cut_candidate import MunicipalCutCandidateReport
 from parcel_intel.ports.errors import (
     BackofficeExportFileError,
+    CandidateFingerprintFileError,
     CandidateReviewFileError,
     CandidateReviewSinkError,
-    CutCandidateFileError,
 )
 from tests.fixtures.candidatos_revision import generar as revision
 
@@ -87,12 +89,12 @@ class Candidates:
         self.reports = reports
         self.calls: list[str] = []
 
-    def get_report(self, municipality_code: str) -> MunicipalCutCandidateReport | None:
+    def fingerprints(self, municipality_code: str) -> CandidateFingerprints | None:
         self.calls.append(municipality_code)
         value = self.reports.get(municipality_code)
         if isinstance(value, Exception):
             raise value
-        return value
+        return None if value is None else fingerprints_of(value)
 
 
 class Reviews:
@@ -171,11 +173,13 @@ def test_municipio_que_no_se_pidio_y_dos_exportaciones() -> None:
 
 def test_lote_con_un_municipio_que_falla_y_otro_que_se_importa() -> None:
     other = _export(code="28044")
-    candidates = Candidates({INE: revision.report(), "28044": CutCandidateFileError("p", "roto")})
+    candidates = Candidates(
+        {INE: revision.report(), "28044": CandidateFingerprintFileError("p", "roto")}
+    )
     use_case, _, reviews, sink = _use_case(Exports({"a": other, "b": DOUBLE}), candidates)
     result = use_case.execute(["28044", INE], ["a", "b"])
     assert result.failed_municipalities == (
-        FailedMunicipality("28044", "fichero interno de candidatos no válido: roto"),
+        FailedMunicipality("28044", "huellas de candidatos no válidas: roto"),
     )
     assert [i.municipality_code for i in result.imported] == [INE]
     assert reviews.calls == [INE]
@@ -186,9 +190,7 @@ def test_lote_con_un_municipio_que_falla_y_otro_que_se_importa() -> None:
 def test_sin_informe_y_huellas_no_se_leen_revisiones() -> None:
     use_case, _, reviews, _ = _use_case(Exports({"e": DOUBLE}), Candidates({}))
     result = use_case.execute([INE], ["e"])
-    assert result.failed_municipalities == (
-        FailedMunicipality(INE, "sin fichero interno de candidatos"),
-    )
+    assert result.failed_municipalities == (FailedMunicipality(INE, "sin huellas de candidatos"),)
     assert reviews.calls == []
 
 

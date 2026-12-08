@@ -2,8 +2,8 @@
 `curated/campo/<ine>/<alias>.json` — historia #658, ADR 0123 §6 (patrón de #418 y #566).
 
 Por municipio, todo o nada: se valida la exportación, la huella actual de cada elemento
-(`indicio_fingerprint` sobre el fichero publicado de hoy y `candidate_fingerprint` sobre el
-fichero interno de candidatos), lo que ya hay en `curated/campo/` (con el mismo lector que
+(`indicio_fingerprint` sobre el fichero publicado de hoy y la huella de cada candidato que da
+la fuente de huellas), lo que ya hay en `curated/campo/` (con el mismo lector que
 `revision-campo`), los alias que solo se distinguen por las mayúsculas y el conjunto final con
 `reconcile_field_checks`; solo entonces se escribe. Nunca toca `curated/candidatos/` ni
 `curated/indicios/`. Sin red, sin reloj, sin LLM. Ningún mensaje repite un valor del fichero:
@@ -18,8 +18,6 @@ from parcel_intel.application.import_backoffice_decisions import (
     FailedMunicipality,
     ImportCounts,
 )
-from parcel_intel.domain.candidate_review import candidate_fingerprint
-from parcel_intel.domain.cut_candidate import CutCandidate
 from parcel_intel.domain.field_check import (
     FieldCheck,
     FieldCheckSet,
@@ -43,9 +41,9 @@ from parcel_intel.domain.indicio_package import (
 )
 from parcel_intel.domain.published_stretches import PUBLISHED_FORMAT
 from parcel_intel.domain.review_import import ImportOutcome
-from parcel_intel.ports.cut_candidate_source import CutCandidateSource
+from parcel_intel.ports.candidate_fingerprint_source import CandidateFingerprintSource
 from parcel_intel.ports.errors import (
-    CutCandidateFileError,
+    CandidateFingerprintFileError,
     FieldCheckExportFileError,
     FieldCheckFileError,
     FieldCheckSinkError,
@@ -107,7 +105,7 @@ class ImportFieldChecksUseCase:
         self,
         exports: FieldCheckExportSource,
         published: PublishedIndicioSource,
-        candidates: CutCandidateSource,
+        candidates: CandidateFingerprintSource,
         checks: FieldCheckSource,
         sink: FieldCheckSink,
     ) -> None:
@@ -170,24 +168,24 @@ class ImportFieldChecksUseCase:
         except InvalidIndicioError as error:
             raise _Failure(f"fichero publicado no válido: {error}; {REPUBLISH_HINT}") from error
 
-    def _candidate_list(self, code: str) -> tuple[CutCandidate, ...] | None:
+    def _candidate_fingerprints(self, code: str) -> dict[str, str]:
         try:
-            report = self._candidates.get_report(code)
-        except CutCandidateFileError as error:
-            raise _Failure(f"fichero interno de candidatos no válido: {error.detail}") from error
-        return None if report is None else report.candidates
+            current = self._candidates.fingerprints(code)
+        except CandidateFingerprintFileError as error:
+            raise _Failure(f"huellas de candidatos no válidas: {error.detail}") from error
+        return {} if current is None else current.as_dict()
 
     def _import(self, export: FieldCheckExport) -> FieldMunicipalImport:
         code = export.municipality_code
         wants_indicios = any(r.collection == "indicios" for r in export.records)
         wants_candidates = any(r.collection == "candidatos" for r in export.records)
         items = self._published_items(code) if wants_indicios else ()
-        candidates = self._candidate_list(code) if wants_candidates else None
+        candidates = self._candidate_fingerprints(code) if wants_candidates else {}
         fingerprints: dict[tuple[str, str], str] = {
             ("indicios", i.tramo_id): indicio_fingerprint(i) for i in items
         }
         fingerprints.update(
-            {("candidatos", c.candidate_id): candidate_fingerprint(c) for c in candidates or ()}
+            {("candidatos", candidate_id): sha for candidate_id, sha in candidates.items()}
         )
         public_indicio = {i.tramo_id: i.indicio for i in items}
         missing = sorted({r.key for r in export.records if r.key not in fingerprints})
@@ -219,7 +217,7 @@ class ImportFieldChecksUseCase:
         final = tuple(c for c in existing if c.checked_by not in aliases) + tuple(
             c for m in merged for c in m.file.checks
         )
-        self._reconcile(code, items, candidates, final)
+        self._reconcile(code, items, final)
         warnings = [
             f"aviso {code}: {name}: campo/{m.file.reviewer}.json tiene una entrada "
             "posterior a la exportada; se conserva"
@@ -246,17 +244,15 @@ class ImportFieldChecksUseCase:
         self,
         code: str,
         items: tuple[ReviewableIndicio, ...],
-        candidates: tuple[CutCandidate, ...] | None,
         final: Sequence[FieldCheck],
     ) -> None:
         """El conjunto final cumple `reconcile_field_checks` (una por revisora y elemento, el
-        `indicio` del tramo publicado). Se leen solo las fuentes que ese conjunto necesita."""
+        `indicio` del tramo publicado). Los candidatos no intervienen en lo que puede
+        fallar (solo en los huérfanos, que aquí no se usan)."""
         if any(c.collection == "indicios" for c in final) and not items:
             items = self._published_items(code)
-        if any(c.collection == "candidatos" for c in final) and candidates is None:
-            candidates = self._candidate_list(code)
         try:
-            reconcile_field_checks(code, items, candidates, FieldCheckSet(tuple(final)))
+            reconcile_field_checks(code, items, None, FieldCheckSet(tuple(final)))
         except InvalidFieldCheckError as error:
             raise _Failure(str(error)) from error
 
