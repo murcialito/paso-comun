@@ -249,6 +249,7 @@ from parcel_intel.adapters.shapely_geometry import (
     ShapelyPolygonPartClipper,
 )
 from parcel_intel.adapters.shapely_geometry.difference import ShapelyPolygonDifference
+from parcel_intel.adapters.shapely_geometry.line_area_length import ShapelyLineAreaLength
 from parcel_intel.adapters.shapely_geometry.line_proximity_cover import (
     ShapelyLineProximityCover,
 )
@@ -321,6 +322,9 @@ from parcel_intel.application.build_indicio_legal_statuses import (
     BuildIndicioLegalStatusesUseCase,
 )
 from parcel_intel.application.build_indicio_packages import BuildIndicioPackagesUseCase
+from parcel_intel.application.build_indicio_planning_contexts import (
+    BuildIndicioPlanningContextsUseCase,
+)
 from parcel_intel.application.build_municipal_comparisons import (
     BuildMunicipalComparisonsUseCase,
     ComparisonFailuresError,
@@ -527,6 +531,11 @@ from parcel_intel.domain.historic_frame_fit import (
     FRAME_MIN_RETAINED,
     FRAME_MIN_SPREAD,
 )
+from parcel_intel.domain.indicio_planning_context import (
+    PLANNING_CONTEXT_TEXT_VALIDATION,
+    PlanningContextNotes,
+    compute_planning_context_text_hash,
+)
 from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
 from parcel_intel.domain.legal_status import (
     TRAIL_LEGAL_STATES,
@@ -583,6 +592,7 @@ from parcel_intel.domain.planning_stretch import (
 )
 from parcel_intel.domain.private_catalog import SOURCE_RE, PrivateCatalogError, SyncSummary
 from parcel_intel.domain.provenance import Provenance, Redistribution
+from parcel_intel.domain.public_card import TextValidation
 from parcel_intel.domain.publication import NotRedistributableError
 from parcel_intel.domain.published_discrepancy import OmittedByLicense
 from parcel_intel.domain.published_layers import (
@@ -4553,6 +4563,7 @@ def build_publish_discrepancies_use_case(
     appears_min_fraction: float = APPEARS_MIN_FRACTION,
     size_threshold_bytes: int = PUBLISH_SIZE_THRESHOLD_BYTES,
     stretches_dir: Path = Path("data/derived/tramos_indicio/interno"),
+    planning_validation: TextValidation | None = PLANNING_CONTEXT_TEXT_VALIDATION,
 ) -> PublishDiscrepanciesUseCase:
     """Composition root de `publicar-discrepancias` (historias #94, #316 y #399, ADR 0044,
     0057 y 0088).
@@ -4566,7 +4577,9 @@ def build_publish_discrepancies_use_case(
     para la tabla y para las imágenes «antes y ahora» de cada indicio (#456, ADR 0092). Los
     tramos de cada indicio salen del fichero INTERNO de `tramos-indicio` en `stretches_dir`
     (#459, ADR 0097). La cita del callejero oficial (#625, ADR 0117) lee la capa interna de
-    `derived_dir / "callejero_caminos"` (#624)."""
+    `derived_dir / "callejero_caminos"` (#624). El contexto de planeamiento (#403, ADR 0124)
+    lee la capa derivada de `derived_dir / "planeamiento"` (#398) con el lector de #401, solo
+    con la marca de sus textos (`planning_validation`; los tests inyectan otra)."""
     comparisons = JsonComparisonManifestReader(comparison_dir)
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),
@@ -4594,6 +4607,11 @@ def build_publish_discrepancies_use_case(
         street_citations=BuildStreetCitationsUseCase(
             GeoJsonStreetRoadLayerReader(derived_dir / "callejero_caminos"),
             ShapelyLineProximityCover(),
+        ),
+        planning_contexts=BuildIndicioPlanningContextsUseCase(
+            layers=GeoJsonPlanningZoneReader(derived_dir / "planeamiento"),
+            cover=ShapelyLineAreaLength(),
+            validation=planning_validation,
         ),
     )
 
@@ -4637,6 +4655,13 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         print(f"ERROR fichero corrupto {error.path}: {error.detail}", file=sys.stderr)
         print(f"No se ha escrito nada en {args.salida}.", file=sys.stderr)
         return 1
+    except PlanningLayerFormatError as error:
+        print(
+            f"ERROR fichero corrupto {error.path} (capa planeamiento): {error.detail}; "
+            f"{_PLANNING_CONTEXT_REGENERATE_HINT}; no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
     except (PublishedLayerError, OSError) as error:
         print(f"ERROR al publicar: {error}", file=sys.stderr)
         print(f"No se ha escrito nada en {args.salida}.", file=sys.stderr)
@@ -4665,6 +4690,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
     street_counts = {
         code: (with_, without) for code, with_, without in result.street_citation_counts
     }
+    planning_counts = dict(result.planning_counts)
     for published in result.published:
         by_kind = Counter(kinds[published.municipality_code])
         total = sum(by_kind.values())
@@ -4692,7 +4718,30 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
                 f"{published.municipality_code}: callejero: {street[0]} tramos con cita, "
                 f"{street[1]} sin cita"
             )
+        planning = planning_counts.get(published.municipality_code)
+        if planning is not None:
+            print(f"{published.municipality_code}: planeamiento: {_planning_summary(planning)}")
     return 0
+
+
+_PLANNING_CONTEXT_REGENERATE_HINT = "regenera la capa con planeamiento-municipios --sin-red"
+
+
+def _planning_summary(notes: PlanningContextNotes) -> str:
+    """Línea de resumen del contexto de planeamiento de un municipio (#403, CA4 y CA6)."""
+    if notes.status == "sin_marca":
+        return (
+            "textos sin la marca del fundador "
+            f"(huella {compute_planning_context_text_hash()}); no se publica la línea"
+        )
+    if notes.status == "sin_capa":
+        return "sin capa; ejecuta planeamiento-municipios"
+    if notes.status == "no_redistribuible":
+        return "no redistribuible; no se publica la línea"
+    return (
+        f"{notes.with_block} tramos con línea, {notes.below_threshold} por debajo de "
+        f"{notes.min_metres:g} m, {notes.without_livestock_trail} sin vía pecuaria"
+    )
 
 
 def _offline_http_get(url: str, headers: Mapping[str, str]) -> bytes:
