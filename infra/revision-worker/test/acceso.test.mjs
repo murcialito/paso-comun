@@ -151,9 +151,9 @@ test("H417 CA1: nbf futuro, 403 vacío", async () => {
   assert.equal(await motivo(await jwtValido(claves, { carga: { nbf: ahoraS + 60 } })), "ok");
 });
 
-test("H417 CA1: sin email (service token), 403 vacío", async () => {
-  await rechazado(await jwtValido(claves, { carga: { email: undefined } }), "sin_correo");
-  await rechazado(await jwtValido(claves, { carga: { email: "" } }), "sin_correo");
+test("H417 CA1: sin email ni forma de service token, 403 vacío", async () => {
+  await rechazado(await jwtValido(claves, { carga: { email: undefined } }), "sin_identidad");
+  await rechazado(await jwtValido(claves, { carga: { email: "" } }), "sin_identidad");
 });
 
 test("H417 CA1: JWT de más de 8192 caracteres, 403 vacío", async () => {

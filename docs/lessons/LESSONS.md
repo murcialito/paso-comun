@@ -2325,6 +2325,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (listas cerradas de bloques publicados).
 - **Lección**: los derivados locales de `data/derived/` pueden estar desfasados entre sí (el fichero de `tramos-indicio` ya no casaba con el informe de `discrepancias`), así que un criterio `[datos reales]` que repite la tubería entera no se puede pasar sin regenerarla. Para comprobar el cálculo nuevo sin regenerar todo, mide con el código de la rama las features ya publicadas en `site/datos/` (reproyectadas a EPSG:25830) contra la capa regenerada en un directorio temporal con enlaces simbólicos al resto de `data/derived/`, sin tocar `data/`.
   - **Aplica a**: implementación (criterios con datos reales, `publicar-discrepancias`).
+## [2026-12-08] Historia #710 — service token de solo exportar en el backoffice
+
+- **Lección**: el JWT de un service token de Access no lleva `email` (`type` `app`, `sub` vacío, `common_name` = Client ID). Un Worker que identifique al servicio lo hace tras la firma y comprueba `common_name` contra un secreto exacto sin normalizar; la identidad sintética no casa con el patrón de alias de GitHub, para que ninguna ruta de escritura la acepte aunque se le abra el rol por error. Un JWT con `email` y `common_name` es de persona y no se mira `common_name`.
+  - **Aplica a**: implementación (Workers tras Access).
 
 ## [2026-12-08] Historia #708 — importadores de decisiones con las huellas de los paquetes
 

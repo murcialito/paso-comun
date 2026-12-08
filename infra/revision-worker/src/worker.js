@@ -12,6 +12,13 @@ import { buscarRevisora, leerRevisoras } from "./revisoras.js";
 import { conCabeceras, vacia } from "./respuestas.js";
 import { esApi, esReservada } from "./rutas.js";
 
+// Alias que no casa con GITHUB_USER_RE a propósito: no puede escribir (#710).
+const IDENTIDAD_SERVICIO = Object.freeze({
+  alias: "servicio-exportar",
+  roles: Object.freeze(["exportar"]),
+});
+const RUTAS_SERVICIO = Object.freeze(["/api/exportar", "/api/indicios/exportar", "/api/campo/exportar"]);
+
 const EQUIPO_RE = /^[a-z0-9-]{1,63}$/;
 
 export function crearManejador({
@@ -33,6 +40,17 @@ export function crearManejador({
     return almacen;
   }
 
+  async function atenderServicio(request, env, servicio) {
+    const esperado = env.SERVICIO_EXPORTAR;
+    if (typeof esperado !== "string" || esperado.length === 0 || esperado !== servicio) {
+      return vacia(403);
+    }
+    if (request.method !== "GET") return vacia(403);
+    const ruta = new URL(request.url).pathname;
+    if (!RUTAS_SERVICIO.includes(ruta)) return vacia(403);
+    return await api(request, env, IDENTIDAD_SERVICIO);
+  }
+
   async function atender(request, env) {
     // 1. Configuración, antes de pedir nada a la red.
     const equipo = env?.ACCESS_EQUIPO;
@@ -52,6 +70,9 @@ export function crearManejador({
       ahoraS: Math.floor(ahoraMs() / 1000),
     });
     if (!acceso.ok) return vacia(403);
+
+    // 2b. Service token (#710, ADR 0127): solo puede exportar.
+    if (acceso.servicio !== undefined) return await atenderServicio(request, env, acceso.servicio);
 
     // 3. Lista de revisoras. Desde aquí solo viaja la revisora (alias y roles), no el correo.
     const revisora = await buscarRevisora(leerRevisoras(env.REVISORAS), acceso.correo, subtle);
