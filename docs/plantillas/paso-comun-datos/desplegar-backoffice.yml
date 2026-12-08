@@ -226,7 +226,9 @@ jobs:
             echo "El wrangler.toml armado lleva [build] o command: no se despliega."
             exit 1
           fi
-          if ! npx --yes wrangler@4.169.1 deployments status --json > "$RUNNER_TEMP/activa.json" 2>&1; then
+          # Solo stdout al JSON: en un runner nuevo `npx --yes` avisa por stderr («npm warn exec …»)
+          # y, mezclado, `jq` no lo lee (primera pasada real, 2026-12-08).
+          if ! npx --yes wrangler@4.169.1 deployments status --json > "$RUNNER_TEMP/activa.json" 2> "$RUNNER_TEMP/activa.err"; then
             echo "No se pudo leer la versión activa: no se despliega."
             exit 1
           fi
