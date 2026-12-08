@@ -337,6 +337,28 @@ export function atribucionDe(p) {
   return [m.fuente, m.licencia, m.cita].filter((x) => esTextoNoVacio(x)).join(" · ");
 }
 
+// Agrupa las procedencias por fuente, licencia, cita y aviso: una fuente consultada por teselas
+// (Catastro, cientos de peticiones) sale una vez, con sus fechas y todas sus URL (ninguna se pierde).
+export function agruparProcedencias(lista) {
+  const grupos = new Map();
+  for (const m of lista) {
+    if (m === null) continue;
+    const clave = JSON.stringify([m.fuente, m.licencia, m.cita, m.aviso]);
+    let g = grupos.get(clave);
+    if (!g) {
+      g = { fuente: m.fuente, licencia: m.licencia, cita: m.cita, aviso: m.aviso, fechas: [], urls: [] };
+      grupos.set(clave, g);
+    }
+    if (!g.fechas.includes(m.fecha)) g.fechas.push(m.fecha);
+    if (!g.urls.some((u) => u.url === m.url)) g.urls.push({ url: m.url, enlace: m.enlace });
+  }
+  return [...grupos.values()].map((g) => {
+    const fechas = g.fechas.filter((f) => f !== "—").sort();
+    const fecha = fechas.length === 0 ? "—" : fechas.length === 1 ? fechas[0] : `${fechas[0]} – ${fechas[fechas.length - 1]}`;
+    return { fuente: g.fuente, licencia: g.licencia, cita: g.cita, aviso: g.aviso, fecha, urls: g.urls.filter((u) => u.url) };
+  });
+}
+
 function todasLasProcedencias(paquete) {
   const encontradas = [];
   const recorrer = (x) => {
@@ -350,16 +372,7 @@ function todasLasProcedencias(paquete) {
     }
   };
   recorrer(paquete);
-  const vistas = new Set();
-  const unicas = [];
-  for (const p of encontradas) {
-    const m = procedenciaModelo(p);
-    const clave = JSON.stringify(m);
-    if (vistas.has(clave)) continue;
-    vistas.add(clave);
-    unicas.push(m);
-  }
-  return unicas;
+  return agruparProcedencias(encontradas.map(procedenciaModelo));
 }
 
 // --- Modelo de la ficha ----------------------------------------------------------------------
@@ -452,7 +465,7 @@ function senalesModelo(p) {
     apoya: esTexto(s.apoya) ? s.apoya : "—",
     fraccionApoyo: fraccionTexto(s.fraccion_apoyo),
     fraccionSinDato: fraccionTexto(s.fraccion_sin_dato),
-    procedencias: (esLista(s.procedencia) ? s.procedencia : []).map(procedenciaModelo).filter(Boolean),
+    procedencias: agruparProcedencias((esLista(s.procedencia) ? s.procedencia : []).map(procedenciaModelo)),
   }));
 }
 

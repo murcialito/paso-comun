@@ -294,9 +294,20 @@ export function crearVistaFicha(documento, textos, enlacesTextos = null) {
       [textos.cita, p.cita],
       [textos.avisoRotulo, p.aviso],
     ]);
-    // La URL va como enlace solo si es `https:`; si no, como texto (§2.14).
+    // La URL va como enlace solo si es `https:`; si no, como texto (§2.14). Con varias consultas
+    // de la misma fuente (teselas), van todas en un desplegable cerrado con su número.
     const url = el("dd");
-    url.appendChild(p.url ? enlaceOTexto(p.url, p.enlace) : el("span", null, "—"));
+    if (p.urls.length === 0) {
+      url.appendChild(el("span", null, "—"));
+    } else if (p.urls.length === 1) {
+      url.appendChild(enlaceOTexto(p.urls[0].url, p.urls[0].enlace));
+    } else {
+      const d = el("details", "pc-ficha-consultas");
+      const ul = el("ul", "pc-ficha-lista");
+      for (const u of p.urls) ul.appendChild(hijos(el("li"), enlaceOTexto(u.url, u.enlace)));
+      hijos(d, el("summary", null, textos.consultas.replace("{n}", String(p.urls.length))), ul);
+      url.appendChild(d);
+    }
     hijos(dl, el("dt", null, textos.url), url);
     return hijos(el("li", "pc-ficha-procedencia"), dl);
   }
