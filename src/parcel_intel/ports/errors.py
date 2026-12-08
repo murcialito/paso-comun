@@ -359,6 +359,17 @@ class CutCandidateFileError(Exception):
         self.detail = detail
 
 
+class CandidateFingerprintFileError(Exception):
+    """Las huellas de los candidatos de un municipio no se pueden leer o no cumplen el
+    formato -- historia #708, ADR 0127. No equivale a «sin huellas» (`None`). `detail` nombra
+    campos, nunca valores del fichero."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Huellas de candidatos no válidas {path}: {detail}")
+        self.path = path
+        self.detail = detail
+
+
 class NetworkPriorityFileError(Exception):
     """El informe de prioridad de red existe pero no se puede leer o no cumple el
     formato -- historia #212, ADR 0065. No equivale a «sin fichero» (`None`)."""

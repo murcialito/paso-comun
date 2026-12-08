@@ -10,6 +10,7 @@ from parcel_intel.domain.candidate_review import (
     CANDIDATE_TIEBREAKERS,
     MAX_NOTE_LENGTH,
     TRANSITION,
+    CandidateFingerprints,
     CandidateReview,
     CandidateReviewSet,
     InvalidCandidateReviewError,
@@ -18,8 +19,10 @@ from parcel_intel.domain.candidate_review import (
     StaleCandidateApprovalError,
     candidate_fingerprint,
     check_candidate_approvals_current,
+    fingerprints_of,
     is_provisional_review,
     reconcile,
+    resolve_reviews,
 )
 from parcel_intel.domain.cut_candidate import CutCandidate
 from parcel_intel.domain.discrepancy import Measurement
@@ -392,3 +395,48 @@ def test_huerfanas_por_candidato_y_revisora_y_estado() -> None:
     assert state.approved() == ()
     # Una secuencia suelta es transición.
     assert reconcile(generar.report(), [_approved()]).roster == TRANSITION
+
+
+# --- Huellas y resolución sin candidatos (historia #708) ---------------------------------------
+
+
+def test_fingerprints_of_ordena_por_id_y_usa_la_huella() -> None:
+    report = generar.report()
+    fingerprints = fingerprints_of(report)
+    ids = [candidate_id for candidate_id, _ in fingerprints.entries]
+    assert ids == sorted(c.candidate_id for c in report.candidates)
+    assert fingerprints.as_dict()[CID] == candidate_fingerprint(APPROVED)
+
+
+@pytest.mark.parametrize(
+    "entries",
+    [
+        (("b" * 16, "0" * 64), ("a" * 16, "0" * 64)),  # sin ordenar
+        (("a" * 16, "0" * 64), ("a" * 16, "1" * 64)),  # repetido
+        (("A" * 16, "0" * 64),),  # id no válido
+        (("a" * 16, "X" * 64),),  # huella no válida
+        (("a" * 16, "0" * 63),),
+    ],
+)
+def test_candidate_fingerprints_rechaza_sin_repetir_valores(
+    entries: tuple[tuple[str, str], ...],
+) -> None:
+    with pytest.raises(InvalidCandidateReviewError) as error:
+        CandidateFingerprints("28043", entries)
+    assert "XXXX" not in str(error.value)
+
+
+def test_resolve_reviews_coincide_con_reconcile_y_lanza_las_mismas_excepciones() -> None:
+    report = generar.report()
+    review = _approved()
+    state = reconcile(report, [review])
+    resolved = resolve_reviews(fingerprints_of(report), [review])
+    assert [
+        (c.candidate.candidate_id, c.fingerprint, c.status, c.mode) for c in state.candidates
+    ] == [(r.candidate_id, r.fingerprint, r.status, r.mode) for r in resolved]
+    twice = [review, review]
+    with pytest.raises(InvalidCandidateReviewError) as expected:
+        reconcile(report, twice)
+    with pytest.raises(InvalidCandidateReviewError) as found:
+        resolve_reviews(fingerprints_of(report), twice)
+    assert str(found.value) == str(expected.value)

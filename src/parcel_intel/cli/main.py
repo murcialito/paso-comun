@@ -88,6 +88,7 @@ from parcel_intel.adapters.curated_strips import CuratedStripReviewFiles
 from parcel_intel.adapters.cut_candidate_files import (
     GeoJsonCutCandidateReader,
     GeoJsonCutCandidateWriter,
+    InternalCandidateFingerprints,
 )
 from parcel_intel.adapters.deepseek.adapter import DeepSeekAdapter, MissingDeepSeekApiKeyError
 from parcel_intel.adapters.deepseek.client import DeepSeekApiError
@@ -103,6 +104,7 @@ from parcel_intel.adapters.evidence import (
 )
 from parcel_intel.adapters.evidence.pnoa_png import NotPngResponseError
 from parcel_intel.adapters.evidence_packages import (
+    EvidenceIndexFingerprints,
     FileBackofficeDeploymentDirectory,
     JsonEvidencePackageSink,
 )
@@ -621,6 +623,7 @@ from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
 from parcel_intel.domain.strip_review import ReviewedStripIndicio
 from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasementLayer
 from parcel_intel.domain.width_signal import MunicipalWidthReport
+from parcel_intel.ports.candidate_fingerprint_source import CandidateFingerprintSource
 from parcel_intel.ports.errors import (
     AreaQueryLimitExceededError,
     BackofficeDeploymentMissingIndicioPackagesError,
@@ -710,13 +713,15 @@ IMPORT_DECISIONS_REFUSAL = (
     "la importación de decisiones del backoffice solo la lanza el fundador desde su terminal"
 )
 """`importar-decisiones` (historia #418, ADR 0094) se niega con este texto si cualquier variable
-de `PRIVATE_DATA_ENV_GUARD` está definida: ningún workflow ni agente autónomo lo lanza."""
+de `PRIVATE_DATA_ENV_GUARD` está definida, salvo en el workflow del repo privado
+(`GITHUB_REPOSITORY` igual a `PRIVATE_DATA_REPO`; historia #708, ADR 0127)."""
 IMPORT_INDICIO_DECISIONS_REFUSAL = (
     "la importación de decisiones de indicios del backoffice solo la lanza el fundador desde "
     "su terminal"
 )
 """`importar-decisiones-indicios` (historia #566) se niega con este texto en las mismas
 condiciones que `importar-decisiones`."""
+CANDIDATE_SOURCES_CLASH = "--entrada-candidatos y --paquetes-candidatos se excluyen: da solo uno"
 IMPORT_FIELD_CHECKS_REFUSAL = (
     "la importación de comprobaciones de campo del backoffice solo la lanza el fundador desde "
     "su terminal"
@@ -5970,10 +5975,11 @@ def _private_data_guard_active() -> bool:
     return any(name in os.environ for name in PRIVATE_DATA_ENV_GUARD)
 
 
-def _private_sync_guard_active() -> bool:
-    """Guarda solo de `datos-privados sincronizar` (historia #651, ADR de #649 §2): como
-    `_private_data_guard_active`, salvo que `GITHUB_REPOSITORY` sea exactamente el repo privado
-    (el workflow del propio privado). Los comandos de importación no la usan."""
+def _private_repo_guard_active() -> bool:
+    """Guarda de `datos-privados sincronizar` (historia #651) y de los tres importadores de
+    decisiones (historia #708, ADR 0127): como `_private_data_guard_active`, salvo que
+    `GITHUB_REPOSITORY` sea exactamente el repo privado (el workflow del propio privado).
+    `datos-privados subir-paquetes` y `avisos` no la usan: siguen cerrados."""
     if not _private_data_guard_active():
         return False
     return os.environ.get("GITHUB_REPOSITORY") != PRIVATE_DATA_REPO
@@ -6060,7 +6066,7 @@ def _print_sync_summary(summary: SyncSummary) -> None:
 
 
 def _datos_privados_sincronizar(args: argparse.Namespace) -> int:
-    if _private_sync_guard_active():
+    if _private_repo_guard_active():
         print(PRIVATE_DATA_REFUSAL, file=sys.stderr)
         return 1
     use_case = build_private_data_sync(args.datos)
@@ -6170,11 +6176,28 @@ def _avisos(args: argparse.Namespace) -> int:
     )
 
 
-def build_import_decisions(curated: Path, candidates_dir: Path) -> ImportBackofficeDecisionsUseCase:
+DEFAULT_INTERNAL_CANDIDATES = Path("data/derived/candidatos/interno")
+
+
+def build_candidate_fingerprints(
+    candidates_dir: Path | None, packages_dir: Path | None
+) -> CandidateFingerprintSource:
+    """Fuente de huellas de los importadores (historia #708, ADR 0127): los índices de los
+    paquetes si se da `packages_dir`; si no, el fichero interno de candidatos."""
+    if packages_dir is not None:
+        return EvidenceIndexFingerprints(packages_dir)
+    return InternalCandidateFingerprints(
+        GeoJsonCutCandidateReader(candidates_dir or DEFAULT_INTERNAL_CANDIDATES)
+    )
+
+
+def build_import_decisions(
+    curated: Path, candidates_dir: Path | None, packages_dir: Path | None = None
+) -> ImportBackofficeDecisionsUseCase:
     """Composition root de `importar-decisiones` (historia #418, ADR 0094)."""
     return ImportBackofficeDecisionsUseCase(
         exports=BackofficeExportFiles(),
-        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        candidates=build_candidate_fingerprints(candidates_dir, packages_dir),
         reviews=CuratedCandidateReviewFiles(curated),
         sink=CuratedReviewerFilesWriter(curated),
     )
@@ -6201,8 +6224,11 @@ def _print_import_result(result: ImportResult, curated: Path) -> None:
 
 
 def _importar_decisiones(args: argparse.Namespace) -> int:
-    if _private_data_guard_active():
+    if _private_repo_guard_active():
         print(IMPORT_DECISIONS_REFUSAL, file=sys.stderr)
+        return 1
+    if args.entrada_candidatos is not None and args.paquetes_candidatos is not None:
+        print(CANDIDATE_SOURCES_CLASH, file=sys.stderr)
         return 1
     if not args.municipio or not args.entrada:
         print(
@@ -6213,7 +6239,9 @@ def _importar_decisiones(args: argparse.Namespace) -> int:
     if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
         print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
         return 1
-    use_case = build_import_decisions(args.curated, args.entrada_candidatos)
+    use_case = build_import_decisions(
+        args.curated, args.entrada_candidatos, args.paquetes_candidatos
+    )
     result = use_case.execute(args.municipio, args.entrada)
     _print_import_result(result, args.curated)
     return 0 if result.ok() else 1
@@ -6232,7 +6260,7 @@ def build_import_indicio_decisions(
 
 
 def _importar_decisiones_indicios(args: argparse.Namespace) -> int:
-    if _private_data_guard_active():
+    if _private_repo_guard_active():
         print(IMPORT_INDICIO_DECISIONS_REFUSAL, file=sys.stderr)
         return 1
     if not args.municipio or not args.entrada:
@@ -6258,13 +6286,16 @@ def _importar_decisiones_indicios(args: argparse.Namespace) -> int:
 
 
 def build_import_field_checks(
-    curated: Path, published_dir: Path, candidates_dir: Path
+    curated: Path,
+    published_dir: Path,
+    candidates_dir: Path | None,
+    packages_dir: Path | None = None,
 ) -> ImportFieldChecksUseCase:
     """Composition root de `importar-campo` (historia #658, ADR 0123 §6)."""
     return ImportFieldChecksUseCase(
         exports=FieldCheckExportFiles(),
         published=PublishedIndicioFileReader(published_dir),
-        candidates=GeoJsonCutCandidateReader(candidates_dir),
+        candidates=build_candidate_fingerprints(candidates_dir, packages_dir),
         checks=CuratedFieldCheckFiles(curated),
         sink=CuratedFieldCheckFilesWriter(curated),
     )
@@ -6296,8 +6327,11 @@ def _print_field_import_result(result: FieldImportResult, curated: Path) -> None
 
 
 def _importar_campo(args: argparse.Namespace) -> int:
-    if _private_data_guard_active():
+    if _private_repo_guard_active():
         print(IMPORT_FIELD_CHECKS_REFUSAL, file=sys.stderr)
+        return 1
+    if args.entrada_candidatos is not None and args.paquetes_candidatos is not None:
+        print(CANDIDATE_SOURCES_CLASH, file=sys.stderr)
         return 1
     if not args.municipio or not args.entrada:
         print(
@@ -6316,7 +6350,9 @@ def _importar_campo(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
-    use_case = build_import_field_checks(args.curated, args.publicado, args.entrada_candidatos)
+    use_case = build_import_field_checks(
+        args.curated, args.publicado, args.entrada_candidatos, args.paquetes_candidatos
+    )
     result = use_case.execute(args.municipio, args.entrada)
     _print_field_import_result(result, args.curated)
     return 0 if result.ok() else 1
@@ -8674,8 +8710,8 @@ def _build_parser() -> argparse.ArgumentParser:
     importar_parser = subparsers.add_parser(
         "importar-decisiones",
         help="Importar a curated/candidatos/<ine>/revisiones/ las decisiones exportadas del "
-        "backoffice (historia #418, ADR 0094). Solo el fundador, en local; ningún agente ni "
-        "workflow lo ejecuta. Sin red",
+        "backoffice (historia #418, ADR 0094). Solo en local o en el workflow del repo "
+        "privado (ADR 0127). Sin red",
     )
     importar_parser.add_argument(
         "--municipio",
@@ -8699,9 +8735,18 @@ def _build_parser() -> argparse.ArgumentParser:
     importar_parser.add_argument(
         "--entrada-candidatos",
         type=Path,
-        default=Path("data/derived/candidatos/interno"),
+        default=None,
         help="Directorio con los ficheros internos <codigo_ine>.geojson de candidatos "
-        "(las huellas exportadas deben ser las actuales)",
+        "(las huellas exportadas deben ser las actuales); por defecto "
+        "data/derived/candidatos/interno. Excluyente con --paquetes-candidatos",
+    )
+    importar_parser.add_argument(
+        "--paquetes-candidatos",
+        type=Path,
+        default=None,
+        help="Directorio con <ine>/indice.json de los paquetes de evidencia (tras `datos-privados "
+        "sincronizar --fuente backoffice_paquetes`, p. ej. data/derived/backoffice/paquetes): de "
+        "ahí salen las huellas, sin el fichero interno (historia #708, ADR 0127)",
     )
     importar_parser.set_defaults(func=_importar_decisiones)
 
@@ -8782,9 +8827,18 @@ def _build_parser() -> argparse.ArgumentParser:
     importar_campo_parser.add_argument(
         "--entrada-candidatos",
         type=Path,
-        default=Path("data/derived/candidatos/interno"),
+        default=None,
         help="Directorio con los ficheros internos <codigo_ine>.geojson de candidatos "
-        "(las huellas de los candidatos deben ser las actuales)",
+        "(las huellas de los candidatos deben ser las actuales); por defecto "
+        "data/derived/candidatos/interno. Excluyente con --paquetes-candidatos",
+    )
+    importar_campo_parser.add_argument(
+        "--paquetes-candidatos",
+        type=Path,
+        default=None,
+        help="Directorio con <ine>/indice.json de los paquetes de evidencia (tras `datos-privados "
+        "sincronizar --fuente backoffice_paquetes`, p. ej. data/derived/backoffice/paquetes): de "
+        "ahí salen las huellas, sin el fichero interno (historia #708, ADR 0127)",
     )
     importar_campo_parser.set_defaults(func=_importar_campo)
 

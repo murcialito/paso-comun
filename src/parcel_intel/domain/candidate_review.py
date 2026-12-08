@@ -36,13 +36,15 @@ from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE, PA
 from parcel_intel.domain.review_resolution import (
     REVIEW_TIEBREAKERS,
     ReviewResolutionError,
-    resolve_reviews,
 )
 from parcel_intel.domain.review_resolution import (
     EffectiveStatus as EffectiveStatus,
 )
 from parcel_intel.domain.review_resolution import (
     ReviewMode as ReviewMode,
+)
+from parcel_intel.domain.review_resolution import (
+    resolve_reviews as resolve_review_table,
 )
 
 MAX_NOTE_LENGTH = 500
@@ -316,10 +318,10 @@ def _resolve(
     fingerprint: str,
     roster: ReviewerRoster,
 ) -> _Resolution:
-    """Tabla de resolución común (`resolve_reviews`, #534; antes de #237 §1). Los
+    """Tabla de resolución común (`resolve_review_table`, #534; antes de #237 §1). Los
     motivos de la tabla se envuelven con el `candidate_id`: mismos mensajes que antes."""
     try:
-        return resolve_reviews(reviews, fingerprint, roster)
+        return resolve_review_table(reviews, fingerprint, roster)
     except ReviewResolutionError as error:
         raise InvalidCandidateReviewError(f"{candidate_id}: {error}") from error
 
@@ -342,6 +344,94 @@ def _group(reviews: Sequence[CandidateReview]) -> dict[str, list[CandidateReview
     return by_id
 
 
+@dataclass(frozen=True)
+class CandidateFingerprints:
+    """Lo único que `reconcile` usa de los candidatos de un municipio: su id y su huella
+    (historia #708, ADR 0127). Pares `(candidate_id, sha256)` ordenados por id, sin repetir."""
+
+    municipality_code: str
+    entries: tuple[tuple[str, str], ...]
+
+    def __post_init__(self) -> None:
+        ids = [candidate_id for candidate_id, _ in self.entries]
+        if ids != sorted(ids) or len(set(ids)) != len(ids):
+            raise InvalidCandidateReviewError("huellas de candidatos: ids repetidos o sin ordenar")
+        for candidate_id, sha256 in self.entries:
+            if not is_candidate_id(candidate_id):
+                raise InvalidCandidateReviewError("huellas de candidatos: candidate_id no válido")
+            if not is_sha256(sha256):
+                raise InvalidCandidateReviewError(f"{candidate_id}: huella de candidato no válida")
+
+    def as_dict(self) -> dict[str, str]:
+        return dict(self.entries)
+
+
+def fingerprints_of(report: MunicipalCutCandidateReport) -> CandidateFingerprints:
+    return CandidateFingerprints(
+        report.municipality_code,
+        tuple(sorted((c.candidate_id, candidate_fingerprint(c)) for c in report.candidates)),
+    )
+
+
+@dataclass(frozen=True)
+class ResolvedCandidate:
+    candidate_id: str
+    fingerprint: str
+    status: EffectiveStatus
+    mode: ReviewMode | None
+
+
+@dataclass(frozen=True)
+class _Resolved:
+    candidate_id: str
+    fingerprint: str
+    status: EffectiveStatus
+    reviews: tuple[CandidateReview, ...]
+    used: tuple[CandidateReview, ...]
+    mode: ReviewMode | None
+
+
+def _as_review_set(
+    reviews: CandidateReviewSet | Sequence[CandidateReview],
+) -> CandidateReviewSet:
+    return (
+        reviews if isinstance(reviews, CandidateReviewSet) else CandidateReviewSet(tuple(reviews))
+    )
+
+
+def _resolve_all(
+    pairs: Sequence[tuple[str, str]], review_set: CandidateReviewSet
+) -> tuple[tuple[_Resolved, ...], tuple[CandidateReview, ...]]:
+    """Núcleo común de `reconcile` y `resolve_reviews`: por candidato (ordenado por id), su
+    huella, estado, revisiones y modalidad; y las revisiones huérfanas."""
+    by_id = _group(review_set.reviews)
+    resolved: list[_Resolved] = []
+    for candidate_id, fingerprint in sorted(pairs, key=lambda pair: pair[0]):
+        found = tuple(by_id.get(candidate_id, ()))
+        status, used, mode = _resolve(candidate_id, found, fingerprint, review_set.roster)
+        resolved.append(_Resolved(candidate_id, fingerprint, status, found, used, mode))
+    present = {candidate_id for candidate_id, _ in pairs}
+    orphans = tuple(
+        sorted(
+            (r for r in review_set.reviews if r.candidate_id not in present),
+            key=lambda r: (r.candidate_id, _reviewer_key(r)),
+        )
+    )
+    return tuple(resolved), orphans
+
+
+def resolve_reviews(
+    fingerprints: CandidateFingerprints,
+    reviews: CandidateReviewSet | Sequence[CandidateReview],
+) -> tuple[ResolvedCandidate, ...]:
+    """Como `reconcile`, pero solo con ids y huellas (historia #708): el mismo bucle y las
+    mismas `InvalidCandidateReviewError`, sin los candidatos enteros."""
+    resolved, _ = _resolve_all(fingerprints.entries, _as_review_set(reviews))
+    return tuple(
+        ResolvedCandidate(r.candidate_id, r.fingerprint, r.status, r.mode) for r in resolved
+    )
+
+
 def reconcile(
     report: MunicipalCutCandidateReport,
     reviews: CandidateReviewSet | Sequence[CandidateReview],
@@ -351,26 +441,17 @@ def reconcile(
     `CandidateReviewSet(tuple(reviews), TRANSITION)`: así las llamadas de #168, #170 y
     #172 siguen igual. Una revisión repetida o un desempate mal formado lanzan
     `InvalidCandidateReviewError` (mensaje por `candidate_id`, sin valores)."""
-    review_set = (
-        reviews if isinstance(reviews, CandidateReviewSet) else CandidateReviewSet(tuple(reviews))
-    )
-    by_id = _group(review_set.reviews)
-    reviewed: list[ReviewedCandidate] = []
-    for candidate in sorted(report.candidates, key=lambda c: c.candidate_id):
-        fingerprint = candidate_fingerprint(candidate)
-        found = tuple(by_id.get(candidate.candidate_id, ()))
-        status, used, mode = _resolve(candidate.candidate_id, found, fingerprint, review_set.roster)
-        reviewed.append(ReviewedCandidate(candidate, fingerprint, status, found, used, mode))
-    present = {c.candidate_id for c in report.candidates}
-    orphans = tuple(
-        sorted(
-            (r for r in review_set.reviews if r.candidate_id not in present),
-            key=lambda r: (r.candidate_id, _reviewer_key(r)),
+    review_set = _as_review_set(reviews)
+    by_candidate = {c.candidate_id: c for c in report.candidates}
+    pairs = [(c.candidate_id, candidate_fingerprint(c)) for c in report.candidates]
+    resolved, orphans = _resolve_all(pairs, review_set)
+    reviewed = tuple(
+        ReviewedCandidate(
+            by_candidate[r.candidate_id], r.fingerprint, r.status, r.reviews, r.used, r.mode
         )
+        for r in resolved
     )
-    return CandidateReviewState(
-        report.municipality_code, tuple(reviewed), orphans, review_set.roster
-    )
+    return CandidateReviewState(report.municipality_code, reviewed, orphans, review_set.roster)
 
 
 def check_candidate_approvals_current(state: CandidateReviewState) -> None:
