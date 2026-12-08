@@ -279,7 +279,10 @@ def test_ca5_clave_estado_y_avisos() -> None:
     clave = _run("preparar", "clave")
     assert 'clave="$commit $blob"' in clave
     assert "git ls-remote https://github.com/murcialito/paso-comun refs/heads/main" in clave
-    assert "rev-parse HEAD:catalogo/backoffice_paquetes.json" in clave
+    # Sin catálogo, una sola línea: `--verify --quiet` y el blob validado antes de `GITHUB_OUTPUT`.
+    assert "rev-parse --verify --quiet HEAD:catalogo/backoffice_paquetes.json" in clave
+    assert 'blob="${blob:-sin-catalogo}"' in clave
+    assert "^([0-9a-f]{40}|sin-catalogo)$" in clave
     assert "privado/estado/ultimo-intento.txt" in clave
     assert '[ "$EVENTO" = schedule ] && [ "$clave" = "$previa" ]' in clave
     assert "trabajo=no" in clave

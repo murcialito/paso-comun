@@ -232,7 +232,9 @@ de Cloudflare.
 4. Crear la etiqueta `despliegue-backoffice`.
 5. Dejar el presupuesto de Actions del privado a 0 USD, para que se pare en vez de cobrar (GitHub Free
    incluye 12 USD de cómputo al mes en repos privados; la estimación es ≈ 6,5 USD).
-6. Lanzar el workflow a mano con `forzar` y anotar el resultado en el §10 (fecha, versión de Wrangler,
+6. Subir antes los paquetes de candidatos con `datos-privados subir-paquetes` (ver «Qué hace el fundador
+   en local»): sin `catalogo/backoffice_paquetes.json` en el privado, la fase de sincronización falla.
+7. Lanzar el workflow a mano con `forzar` y anotar el resultado en el §10 (fecha, versión de Wrangler,
    recuentos de municipios y ficheros, fase y comprobación de cierre).
 
 ### Rotación del token
