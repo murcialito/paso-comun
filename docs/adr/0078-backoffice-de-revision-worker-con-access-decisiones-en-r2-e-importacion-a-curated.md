@@ -138,6 +138,7 @@ Se descartan:
 - Más adelante podría añadirse un workflow del repo privado (de logs privados) que despliegue. Necesitaría un token de Cloudflare en ese repo y una enmienda de este ADR. No entra en la fase 1.
 - Ningún agente ni workflow del repo público accede al repo privado (ADR 0055 §5), al panel de Cloudflare ni al backoffice: ningún agente tiene correo en la política de Access.
 - Los agentes sí pueden escribir el código de `infra/revision-worker/`, que es público. Se prueba con fixtures sintéticas, nunca con paquetes reales.
+- **Enmienda de #649 (2026-12-07, ADR 0122).** El texto de arriba se conserva como se escribió. Desde #649 el despliegue con datos lo hace el workflow `desplegar-backoffice` del repo privado `paso-comun-datos` (sondea `main` del público cada hora, tras las pruebas del Worker y con comprobación de cierre y vuelta atrás), con un token de Cloudflare solo en los secretos de ese repo; el fundador sigue pudiendo desplegar desde su equipo en una emergencia. Siguen sin existir credenciales de Cloudflare en el repo público ni un workflow del repo público que despliegue. Ver el ADR 0122 y `docs/runbook-backoffice.md`.
 
 ### 7. Política de datos aplicada
 | Qué | Cómo entra en el backoffice | Quién lo ve |
@@ -156,6 +157,7 @@ El backoffice **no sirve datos al visor público**: no tiene ninguna ruta sin Ac
 - Solo el fundador despliega, da de alta y de baja, y descarga la exportación.
 - Ningún agente figura en la política de Access ni tiene alias en `REVISORAS`.
 - Una sesión local de Claude Code solo puede desplegar o exportar si el fundador se lo pide en esa sesión, igual que con el repo privado (enmienda del ADR 0055 §5).
+- **Enmienda de #649 (2026-12-07, ADR 0122).** Las reglas de arriba se conservan como se escribieron. Con #649 las dos de despliegue se leen así: ningún workflow **del repo público** despliega el backoffice ni el Worker de avisos, y lo despliega el workflow `desplegar-backoffice` del repo privado o el fundador desde su equipo en emergencia (y una sesión local de Claude Code si él se lo pide en esa sesión). Altas, bajas, secretos del Worker y exportación de decisiones siguen siendo solo del fundador. Ningún agente figura en la política de Access ni en `REVISORAS`.
 
 ### 9. Fases
 | Fase | Qué | ¿Necesita la asociación? | Acciones externas del fundador |

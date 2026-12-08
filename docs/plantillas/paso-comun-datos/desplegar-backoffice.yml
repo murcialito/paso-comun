@@ -1,0 +1,372 @@
+# Plantilla del workflow que despliega el backoffice de revisión (historia #653, ADR 0122).
+#
+# NO es un workflow de este repo. El fundador lo copia una vez al repo privado de datos como
+# `.github/workflows/desplegar-backoffice.yml`, junto con `comprobar-cierre.sh`, que va en
+# `.github/scripts/comprobar-cierre.sh` del privado. En `.github/` del repo público no se pone
+# nada de esto (ningún workflow del repo público despliega el backoffice).
+#
+# Hace falta en el privado (runbook-backoffice, «Despliegue con datos»): los secretos del token de
+# Cloudflare y del id de cuenta, la variable BACKOFFICE_URL y la etiqueta despliegue-backoffice.
+# Aquí no hay ningún valor real.
+#
+# Reparto de poderes:
+#   preparar   lee el público y el privado; ejecuta código del público; NO tiene credenciales.
+#   desplegar  único con credenciales de Cloudflare; NO hace checkout ni ejecuta Python.
+#   registrar  escribe el estado en el privado; no ejecuta código del público.
+#   avisar     abre o cierra la issue de aviso; texto fijo, nunca salida de un comando.
+name: Desplegar backoffice
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  push:
+    branches: [main]
+    paths:
+      - catalogo/backoffice_paquetes.json
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Preparar y desplegar aunque la huella no cambie y ya se haya intentado esta clave"
+        type: boolean
+        default: false
+
+concurrency:
+  group: desplegar-backoffice
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    outputs:
+      trabajo: ${{ steps.clave.outputs.trabajo }}
+      clave: ${{ steps.clave.outputs.clave }}
+      commit: ${{ steps.clave.outputs.commit }}
+      cambia: ${{ steps.armar.outputs.cambia }}
+      fase: ${{ steps.armar.outputs.fase || steps.sincronizar.outputs.fase || steps.pruebas.outputs.fase }}
+    steps:
+      - name: Checkout del repo privado
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: privado
+          persist-credentials: false
+
+      - name: Clave del intento
+        id: clave
+        env:
+          EVENTO: ${{ github.event_name }}
+          FORZAR: ${{ inputs.forzar }}
+        run: |
+          commit="$(git ls-remote https://github.com/murcialito/paso-comun refs/heads/main | cut -f1)"
+          if ! printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "No se pudo leer main del repo público."
+            exit 1
+          fi
+          blob="$(git -C privado rev-parse HEAD:catalogo/backoffice_paquetes.json 2>/dev/null || echo sin-catalogo)"
+          clave="$commit $blob"
+          previa="$(cat privado/estado/ultimo-intento.txt 2>/dev/null || true)"
+          trabajo=si
+          if [ "$EVENTO" = schedule ] && [ "$clave" = "$previa" ]; then
+            echo "Misma clave que el último intento: no hay nada que hacer."
+            trabajo=no
+          fi
+          {
+            echo "commit=$commit"
+            echo "clave=$clave"
+            echo "trabajo=$trabajo"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Checkout del repo público en ese commit
+        if: steps.clave.outputs.trabajo == 'si'
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: murcialito/paso-comun
+          ref: ${{ steps.clave.outputs.commit }}
+          path: publico
+          persist-credentials: false
+
+      - name: Instalar uv
+        if: steps.clave.outputs.trabajo == 'si'
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+
+      - name: Instalar Node
+        if: steps.clave.outputs.trabajo == 'si'
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+
+      - name: Pruebas del Worker
+        id: pruebas
+        if: steps.clave.outputs.trabajo == 'si'
+        working-directory: publico
+        run: |
+          echo "fase=pruebas" >> "$GITHUB_OUTPUT"
+          uv sync --frozen --extra dev
+          uv run pytest tests/infra/test_revision_worker.py -q
+
+      - name: Bajar los paquetes de candidatos
+        id: sincronizar
+        if: steps.clave.outputs.trabajo == 'si'
+        working-directory: publico
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "fase=sincronizacion" >> "$GITHUB_OUTPUT"
+          uv run python -m parcel_intel.cli.main datos-privados sincronizar --fuente backoffice_paquetes
+
+      - name: Preparar el despliegue
+        id: armar
+        if: steps.clave.outputs.trabajo == 'si'
+        working-directory: publico
+        env:
+          FORZAR: ${{ inputs.forzar }}
+        run: |
+          echo "fase=armado" >> "$GITHUB_OUTPUT"
+          estado=(--estado ../privado/estado/backoffice.json)
+          if [ "$FORZAR" = true ]; then
+            estado=()
+          fi
+          set +e
+          uv run python -m parcel_intel.cli.main preparar-despliegue-backoffice \
+            --todos-los-paquetes --indicios-ambito "${estado[@]}" \
+            --resumen "$RUNNER_TEMP/resumen.json"
+          codigo=$?
+          set -e
+          case "$codigo" in
+            0) ;;
+            3) echo "fase=generacion" >> "$GITHUB_OUTPUT" ;;
+            5) echo "fase=estado" >> "$GITHUB_OUTPUT" ;;
+            *) echo "fase=armado" >> "$GITHUB_OUTPUT" ;;
+          esac
+          if [ "$codigo" -ne 0 ]; then
+            exit "$codigo"
+          fi
+          if [ "$(jq -r '.sin_cambios' "$RUNNER_TEMP/resumen.json")" = true ]; then
+            echo "cambia=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "cambia=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Subir el directorio armado
+        if: steps.armar.outputs.cambia == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: despliegue
+          path: publico/data/derived/backoffice/despliegue
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Subir el resumen
+        if: steps.armar.outputs.cambia == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: resumen
+          path: ${{ runner.temp }}/resumen.json
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Subir la comprobación de cierre
+        if: steps.armar.outputs.cambia == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cierre
+          path: privado/.github/scripts/comprobar-cierre.sh
+          if-no-files-found: error
+          retention-days: 1
+
+  desplegar:
+    needs: preparar
+    if: needs.preparar.outputs.cambia == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      WRANGLER_SEND_METRICS: "false"
+    outputs:
+      version: ${{ steps.desplegar.outputs.version }}
+      fase: ${{ steps.cierre.outputs.fase || steps.desplegar.outputs.fase || steps.previa.outputs.fase }}
+    steps:
+      - name: Bajar el directorio armado
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: despliegue
+          path: ${{ runner.temp }}/despliegue
+
+      - name: Bajar la comprobación de cierre
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: cierre
+          path: ${{ runner.temp }}/cierre
+
+      - name: Comprobación previa y versión activa
+        id: previa
+        working-directory: ${{ runner.temp }}/despliegue
+        run: |
+          echo "fase=comprobacion_previa" >> "$GITHUB_OUTPUT"
+          if [ ! -f wrangler.toml ] || [ -e wrangler.json ] || [ -e wrangler.jsonc ]; then
+            echo "Configuración de Wrangler inesperada: no se despliega."
+            exit 1
+          fi
+          if grep -Eq '^[[:space:]]*(\[build\]|command[[:space:]]*=)' wrangler.toml; then
+            echo "El wrangler.toml armado lleva [build] o command: no se despliega."
+            exit 1
+          fi
+          if ! npx --yes wrangler@4.169.1 deployments status --json > "$RUNNER_TEMP/activa.json" 2>&1; then
+            echo "No se pudo leer la versión activa: no se despliega."
+            exit 1
+          fi
+          anterior="$(jq -r '[.. | .version_id? // empty | strings] | first // empty' "$RUNNER_TEMP/activa.json" 2>/dev/null || true)"
+          if ! printf '%s' "$anterior" | grep -Eq '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'; then
+            echo "La versión activa no tiene la forma esperada: no se despliega."
+            exit 1
+          fi
+          echo "anterior=$anterior" >> "$GITHUB_OUTPUT"
+
+      - name: Desplegar
+        id: desplegar
+        working-directory: ${{ runner.temp }}/despliegue
+        run: |
+          echo "fase=despliegue" >> "$GITHUB_OUTPUT"
+          if ! npx --yes wrangler@4.169.1 deploy > "$RUNNER_TEMP/despliegue.log" 2>&1; then
+            echo "wrangler deploy ha fallado (su salida no se imprime). La versión activa no cambia."
+            exit 1
+          fi
+          version="$(grep -Eio '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' "$RUNNER_TEMP/despliegue.log" | tail -n 1 | tr '[:upper:]' '[:lower:]' || true)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Comprobar que la URL sigue tras Access y, si no, volver atrás
+        id: cierre
+        working-directory: ${{ runner.temp }}/despliegue
+        env:
+          BACKOFFICE_URL: ${{ vars.BACKOFFICE_URL }}
+          ANTERIOR: ${{ steps.previa.outputs.anterior }}
+        run: |
+          echo "fase=cierre" >> "$GITHUB_OUTPUT"
+          cerrado=no
+          for intento in 1 2 3; do
+            respuesta="$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' --max-time 15 "$BACKOFFICE_URL" 2>/dev/null || true)"
+            codigo="${respuesta%% *}"
+            redireccion="${respuesta#* }"
+            if bash "$RUNNER_TEMP/cierre/comprobar-cierre.sh" "$codigo" "$redireccion"; then
+              cerrado=si
+              break
+            fi
+            if [ "$intento" -lt 3 ]; then
+              sleep 10
+            fi
+          done
+          if [ "$cerrado" = si ]; then
+            echo "La URL sigue tras Access."
+            exit 0
+          fi
+          echo "La URL no está tras Access: se vuelve a la versión anterior."
+          if npx --yes wrangler@4.169.1 rollback "$ANTERIOR" --message "vuelta atras automatica" > "$RUNNER_TEMP/vuelta.log" 2>&1; then
+            echo "Vuelta atrás hecha."
+          else
+            echo "fase=cierre_sin_vuelta_atras" >> "$GITHUB_OUTPUT"
+            echo "La vuelta atrás ha fallado."
+          fi
+          exit 1
+
+  registrar:
+    needs: [preparar, desplegar]
+    if: always() && needs.preparar.outputs.trabajo == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Bajar el resumen
+        if: needs.desplegar.result == 'success'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: resumen
+          path: ${{ runner.temp }}/resumen
+
+      - name: Escribir el estado en el repo privado
+        env:
+          CLAVE: ${{ needs.preparar.outputs.clave }}
+          COMMIT: ${{ needs.preparar.outputs.commit }}
+          VERSION: ${{ needs.desplegar.outputs.version }}
+          DESPLIEGUE: ${{ needs.desplegar.result }}
+        run: |
+          escribir() {
+            # $1: ruta dentro del repo; $2: fichero local con el contenido.
+            sha="$(gh api "repos/$GITHUB_REPOSITORY/contents/$1?ref=main" --jq .sha 2>/dev/null || true)"
+            args=(-f "message=Estado del despliegue del backoffice" -f "branch=main" -f "content=$(base64 < "$2" | tr -d '\n')")
+            if [ -n "$sha" ]; then
+              args+=(-f "sha=$sha")
+            fi
+            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$1" "${args[@]}" > /dev/null
+          }
+          if [ "$DESPLIEGUE" = success ]; then
+            jq -S --arg commit "$COMMIT" --arg version "$VERSION" '{
+              esquema: "estado_backoffice@1",
+              commit_publico: $commit,
+              huella_despliegue: .huella_despliegue,
+              version_worker: $version,
+              municipios: (.municipios | sort | unique),
+              municipios_indicios: (.municipios_indicios | sort | unique)
+            }' "$RUNNER_TEMP/resumen/resumen.json" > "$RUNNER_TEMP/backoffice.json"
+            escribir estado/backoffice.json "$RUNNER_TEMP/backoffice.json"
+          fi
+          printf '%s\n' "$CLAVE" > "$RUNNER_TEMP/ultimo-intento.txt"
+          escribir estado/ultimo-intento.txt "$RUNNER_TEMP/ultimo-intento.txt"
+
+  avisar:
+    needs: [preparar, desplegar]
+    if: always() && needs.preparar.outputs.trabajo == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Abrir o cerrar la issue de aviso
+        env:
+          PREPARAR: ${{ needs.preparar.result }}
+          DESPLEGAR: ${{ needs.desplegar.result }}
+          FASE: ${{ needs.desplegar.result == 'failure' && needs.desplegar.outputs.fase || needs.preparar.outputs.fase }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          abiertas="$(gh issue list -R "$GITHUB_REPOSITORY" --label despliegue-backoffice --state open --json number --jq '.[].number')"
+          if [ "$PREPARAR" = failure ] || [ "$DESPLEGAR" = failure ]; then
+            if [ -n "$abiertas" ]; then
+              echo "Ya hay un aviso abierto."
+              exit 0
+            fi
+            case "$FASE" in
+              pruebas) texto='No se ha desplegado nada y el despliegue anterior sigue activo. Han fallado las pruebas del Worker. Para ver el detalle, ejecuta en local `uv run pytest tests/infra/test_revision_worker.py`.' ;;
+              sincronizacion) texto='No se ha desplegado nada y el despliegue anterior sigue activo. No se han podido bajar los paquetes de candidatos del catálogo. Para ver el detalle, ejecuta en local `datos-privados sincronizar --fuente backoffice_paquetes`.' ;;
+              generacion) texto='No se ha desplegado nada y el despliegue anterior sigue activo. No se han podido generar los paquetes de indicios de lo publicado. Para ver el detalle, ejecuta en local `preparar-despliegue-backoffice`.' ;;
+              armado) texto='No se ha desplegado nada y el despliegue anterior sigue activo. El armado ha rechazado los paquetes. Para ver el detalle, ejecuta en local `armar-backoffice`.' ;;
+              estado) texto='No se ha desplegado nada y el despliegue anterior sigue activo. El fichero estado/backoffice.json del repo privado no es válido. Para ver el detalle, ejecuta en local `preparar-despliegue-backoffice --estado estado/backoffice.json`.' ;;
+              comprobacion_previa) texto='No se ha desplegado nada y el despliegue anterior sigue activo. El wrangler.toml armado no es el esperado o no se ha podido leer la versión activa. Para ver el detalle, ejecuta en local `armar-backoffice` y, desde infra/revision-worker/, `npx wrangler@4.169.1 deployments status`.' ;;
+              despliegue) texto='Wrangler no ha podido desplegar, Cloudflare no cambia la versión activa y el despliegue anterior sigue activo. Para ver el detalle, ejecuta en local `preparar-despliegue-backoffice` y `npx wrangler@4.169.1 deploy` desde el directorio armado.' ;;
+              cierre) texto='Se ha desplegado, pero la URL no mostraba el login de Access, y se ha vuelto a la versión anterior: el despliegue anterior vuelve a estar activo. Para ver el detalle, ejecuta en local `npx wrangler@4.169.1 deployments status` desde infra/revision-worker/.' ;;
+              cierre_sin_vuelta_atras) texto='ATENCIÓN: se ha desplegado, la URL no mostraba el login de Access y la vuelta atrás automática ha fallado, así que el despliegue anterior NO está activo. Vuelve atrás ahora con `npx wrangler@4.169.1 rollback` desde infra/revision-worker/ o desde el panel de Cloudflare (Deployments, Rollback).' ;;
+              *) FASE=desconocida; texto='No se sabe qué fase ha fallado. El despliegue anterior puede seguir activo: comprueba con `npx wrangler@4.169.1 deployments status` desde infra/revision-worker/.' ;;
+            esac
+            {
+              printf 'El despliegue automático del backoffice ha fallado en la fase «%s».\n\n' "$FASE"
+              printf '%s\n\n' "$texto"
+              printf 'Ejecución: %s\n' "$RUN_URL"
+            } > "$RUNNER_TEMP/aviso.md"
+            gh issue create -R "$GITHUB_REPOSITORY" --title "Ha fallado el despliegue automático del backoffice" --label despliegue-backoffice --body-file "$RUNNER_TEMP/aviso.md"
+          elif [ "$DESPLEGAR" = success ] && [ -n "$abiertas" ]; then
+            printf 'El despliegue automático del backoffice ha vuelto a funcionar. Se cierra este aviso.\n\nEjecución: %s\n' "$RUN_URL" > "$RUNNER_TEMP/cierre.md"
+            for numero in $abiertas; do
+              gh issue close "$numero" -R "$GITHUB_REPOSITORY" --comment "$(cat "$RUNNER_TEMP/cierre.md")"
+            done
+          fi

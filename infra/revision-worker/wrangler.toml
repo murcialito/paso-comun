@@ -1,6 +1,8 @@
-# Backoffice de revisión (historia #417, ADR 0078). Lo despliega SOLO el fundador, a mano, con
-# la versión de Wrangler fijada en README.md (docs/runbook-backoffice.md); ningún workflow
-# despliega y en los secretos de GitHub no hay ningún token de Cloudflare.
+# Backoffice de revisión (historia #417, ADR 0078). Lo despliega el workflow `desplegar-backoffice`
+# del repo privado de datos (historia #653, ADR 0122), o el fundador desde su equipo en una
+# emergencia, con la versión de Wrangler fijada en README.md (docs/runbook-backoffice.md). Ningún
+# workflow del repo público despliega y en los secretos de GitHub del repo público no hay ningún
+# token de Cloudflare. El workflow rechaza un wrangler.toml que ejecute órdenes al construir.
 #
 # Secretos, solo con `wrangler secret put` (nunca en este fichero ni en [vars]):
 # ACCESS_EQUIPO, ACCESS_AUD y REVISORAS.

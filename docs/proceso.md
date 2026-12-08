@@ -204,8 +204,8 @@ Condiciones previas a crear el repo privado, ambas **hechas el 2026-11-27**:
 El backoffice donde las revisoras aprueban o rechazan candidatos a corte es un Worker de Cloudflare protegido con Cloudflare Access; las decisiones se guardan en un bucket R2 de la UE y llegan a `curated/` con el comando local `importar-decisiones`, en una PR del fundador ([ADR 0078](adr/0078-backoffice-de-revision-worker-con-access-decisiones-en-r2-e-importacion-a-curated.md)). Reglas de acceso (§8 del ADR):
 
 - Ninguna credencial de Cloudflare en los secretos de GitHub del repo público.
-- Ningún workflow despliega el backoffice ni el Worker de avisos.
-- Solo el fundador despliega desde su equipo, da de alta y de baja a las personas, y descarga la exportación de decisiones.
+- Ningún workflow del repo público despliega el backoffice ni el Worker de avisos.
+- Lo despliega el workflow `desplegar-backoffice` del repo privado (ADR 0122, enmienda del 0078 §6 y §8), o el fundador desde su equipo en emergencia. Solo el fundador da de alta y de baja a las personas, y descarga la exportación de decisiones.
 - Ningún agente figura en la política de Access ni tiene alias en `REVISORAS`.
 - Una sesión local de Claude Code solo puede desplegar o exportar si el fundador se lo pide en esa sesión, igual que con el repo privado (enmienda del ADR 0055 §5).
 - Nada del backoffice va a `site/`, y el backoffice no sirve datos al visor público.
