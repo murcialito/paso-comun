@@ -25,6 +25,7 @@ from parcel_intel.adapters.discrepancy_files import GeoJsonDiscrepancyReportRead
 from parcel_intel.adapters.shapely_geometry import ShapelyLineAreaLength
 from parcel_intel.application.build_indicio_planning_contexts import (
     BuildIndicioPlanningContextsUseCase,
+    IndicioPlanningContexts,
 )
 from parcel_intel.cli import main
 from parcel_intel.domain import indicio_planning_context as planning_module
@@ -261,7 +262,7 @@ def _contexts(
     *lines: Line,
     livestock: bool = True,
     validation: TextValidation | None = planning_module.PLANNING_CONTEXT_TEXT_VALIDATION,
-) -> tuple[Any, _Layers]:
+) -> tuple[IndicioPlanningContexts, _Layers]:
     layers = _Layers(layer)
     use_case = BuildIndicioPlanningContextsUseCase(layers, ShapelyLineAreaLength(), validation)
     features = {"r": tuple(MultiLineGeometry((line,), 25830) for line in lines)}
