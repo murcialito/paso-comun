@@ -235,7 +235,10 @@ def test_ca3_desplegar_llama_tres_veces_y_vuelve_atras() -> None:
     previa = pasos["previa"]
     assert "deployments status --json" in previa
     # El JSON va solo con stdout: el aviso de `npx` por stderr no se mezcla (pasada real).
-    assert 'deployments status --json > "$RUNNER_TEMP/activa.json" 2> "$RUNNER_TEMP/activa.err"' in previa
+    assert (
+        'deployments status --json > "$RUNNER_TEMP/activa.json" 2> "$RUNNER_TEMP/activa.err"'
+        in previa
+    )
     assert "exit 1" in previa.split('anterior="$(')[1]
     nombres = [p.get("id") for p in _pasos("desplegar")]
     assert nombres.index("previa") < nombres.index("desplegar") < nombres.index("cierre")
