@@ -541,5 +541,6 @@ def test_ca8_todo_el_visor_en_verde() -> None:
     for viejo in (".capa ", ".estado-capa", ".muestra-"):
         assert viejo not in css, viejo
     html = INDEX.read_text(encoding="utf-8")
-    permitidos = r"www\.ign\.es|pasocomun\.org|murcialito|creativecommons|github"
+    # schema.org: identificador del @context del JSON-LD (#685), no se carga.
+    permitidos = r"www\.ign\.es|pasocomun\.org|murcialito|creativecommons|github|schema\.org"
     assert not re.search(rf"https?://(?!{permitidos})", html)

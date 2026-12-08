@@ -1,0 +1,26 @@
+# Paso Común
+
+> Mapa abierto y sin ánimo de lucro de vías pecuarias y caminos públicos en el piloto de la Comunidad de Madrid. Reconstruye qué trazados deberían ser públicos a partir de fuentes oficiales y señala los tramos donde hoy parecen desaparecer o quedar dentro de una finca cerrada. Señala indicios a verificar, nunca ilegalidades ni dictámenes, y no nombra a personas ni sociedades.
+
+Ámbito actual: siete municipios de la Comunidad de Madrid (Colmenar de Oreja, Aranjuez, Chinchón, Belmonte de Tajo, Villaconejos, Villarejo de Salvanés y Valdelaguna). Ninguna otra zona está cubierta todavía.
+
+Cada indicio lleva su confianza y la evidencia en que se apoya, y debe contrastarse con la administración competente. Nada del sitio es un deslinde ni una resolución oficial. Los datos derivados que se publican tienen licencia CC BY 4.0; el código tiene licencia Apache 2.0. Cada capa se publica con su fuente, su fecha de descarga y su licencia.
+
+Fuentes públicas, con la licencia que consta en el fichero NOTICE del repositorio: IGN/CNIG (ortofotos del PNOA, mapas base, red de transporte, límites municipales, hidrografía, nomenclátor y cartografía histórica), CC BY 4.0; Comunidad de Madrid (vías pecuarias, montes de utilidad pública, planeamiento y vuelos históricos de IDEM), CC BY 4.0; Agencia Estatal Boletín Oficial del Estado (texto de la legislación citada), con sus condiciones de reutilización; Dirección General del Catastro, solo como contraparte de los indicios y con su licencia INSPIRE v1.0, sin publicar su geometría ni sus atributos.
+
+## Qué es y cómo se lee
+
+- [Mapa](https://pasocomun.org/): el visor con las vías pecuarias, los caminos actuales y los tramos a verificar.
+- [Divulgación](https://pasocomun.org/divulgacion/): qué es una vía pecuaria, su historia, cómo se protegen y cómo leer el mapa.
+- [Cómo funciona](https://pasocomun.org/metodologia/): fuentes, método, licencias y límites de los indicios.
+
+## Proyecto
+
+- [Quiénes somos](https://pasocomun.org/quienes-somos/): el proyecto y su organización.
+- [Colabora](https://pasocomun.org/colabora/): formas de ayudar.
+- [Contacto](https://pasocomun.org/contacto/): cómo escribir al proyecto.
+
+## Código y datos
+
+- [Repositorio en GitHub](https://github.com/murcialito/paso-comun): código, licencias y NOTICE con las atribuciones.
+- [Índice de datos publicados](https://pasocomun.org/datos/indice.json): municipios y capas disponibles, en JSON.

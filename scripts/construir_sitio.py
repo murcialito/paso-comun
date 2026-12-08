@@ -22,6 +22,8 @@ PROVENANCE_SUFFIX = ".procedencia.json"
 REQUIRED_FIELDS = ("fuente", "url", "fecha_descarga", "licencia", "redistribucion")
 PUBLISHABLE = "publicable"
 FORBIDDEN_DIRS = frozenset({"data"})
+# Ficheros que describen el propio sitio y no son datos: solo en la raíz (historia #685).
+EXENTOS_RAIZ = frozenset({"sitemap.xml"})
 
 
 def _check_provenance(path: Path) -> list[str]:
@@ -62,6 +64,8 @@ def _validate(origen: Path) -> list[str]:
             if not path.with_name(name[: -len(PROVENANCE_SUFFIX)]).is_file():
                 errors.append(f"{rel}: procedencia sin su fichero de datos")
             errors.extend(_check_provenance(path))
+        elif len(rel.parts) == 1 and name in EXENTOS_RAIZ:
+            continue
         elif path.suffix.lower() in DATA_EXTENSIONS:
             sidecar = path.with_name(name + PROVENANCE_SUFFIX)
             if not sidecar.is_file():

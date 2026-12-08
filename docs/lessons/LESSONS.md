@@ -2279,6 +2279,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (enlaces externos, privacidad).
 
 
+## [2026-12-07] Historia #685 — Descubribilidad del sitio (llms.txt, sitemap, robots, JSON-LD, canonical)
+
+- **Lección**: añadir `link rel="canonical"` o un `script type="application/ld+json"` a `site/` rompe tests que prohíben recursos externos o más de dos scripts en el visor (#85, #114, #166, #525, y `problemas_recursos` de ADR 0106). Se acota cada excepción al `rel` o al `type` exacto (nunca a todo `link` o `script`); `sitemap.xml` solo se exime en la raíz del sitio, en `scripts/construir_sitio.py` y en el barrido de datos de #85.
+  - **Aplica a**: implementación (páginas del sitio, tests de recursos).
+- **Lección**: el mensaje «indicios a verificar, nunca ilegalidades» lleva una palabra vetada en negativo; en `llms.txt`, el JSON-LD y la `description` de la portada se exceptúa solo esa frase literal por fichero. Para nombrar que no se identifica a nadie se usa «personas ni sociedades», no «propietarios».
+  - **Aplica a**: implementación (textos públicos, lenguaje vetado).
+- **Lección**: las marcas por huella de textos que no son páginas usan claves válidas para `dv._nombre` (`llms-txt`, `jsonld`; un punto las haría salir como «nombre no válido» en los mensajes). Con la marca real pendiente, el test de la marca del fundador se omite dando las huellas, y otro prueba la lógica con marcas calculadas.
+  - **Aplica a**: implementación (aprobación por huella).
 ## [2026-12-07] Historia #658 — importar-campo (hija D de #514)
 
 - **Lección**: si la importación sustituye el directorio `<ine>/` entero (no un subdirectorio), las zonas temporales (`.campo-importando/`, `.campo-anterior/`) van en la raíz y llevan dentro el `<ine>/`: así un corte de un municipio no se pierde cuando se importa otro, y «`.campo-anterior/` sin destino» se comprueba por cada hijo. El `merge_by_instant` común nombra `revisiones/` en su mensaje de empate: el envoltorio de campo lo traduce a `campo/` en vez de cambiar el texto de #418 y #566.
