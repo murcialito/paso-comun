@@ -234,6 +234,11 @@ def test_ca3_desplegar_llama_tres_veces_y_vuelve_atras() -> None:
     assert "cierre_sin_vuelta_atras" in cierre
     previa = pasos["previa"]
     assert "deployments status --json" in previa
+    # El JSON va solo con stdout: el aviso de `npx` por stderr no se mezcla (pasada real).
+    assert (
+        'deployments status --json > "$RUNNER_TEMP/activa.json" 2> "$RUNNER_TEMP/activa.err"'
+        in previa
+    )
     assert "exit 1" in previa.split('anterior="$(')[1]
     nombres = [p.get("id") for p in _pasos("desplegar")]
     assert nombres.index("previa") < nombres.index("desplegar") < nombres.index("cierre")
@@ -279,7 +284,10 @@ def test_ca5_clave_estado_y_avisos() -> None:
     clave = _run("preparar", "clave")
     assert 'clave="$commit $blob"' in clave
     assert "git ls-remote https://github.com/murcialito/paso-comun refs/heads/main" in clave
-    assert "rev-parse HEAD:catalogo/backoffice_paquetes.json" in clave
+    # Sin catálogo, una sola línea: `--verify --quiet` y el blob validado antes de `GITHUB_OUTPUT`.
+    assert "rev-parse --verify --quiet HEAD:catalogo/backoffice_paquetes.json" in clave
+    assert 'blob="${blob:-sin-catalogo}"' in clave
+    assert "^([0-9a-f]{40}|sin-catalogo)$" in clave
     assert "privado/estado/ultimo-intento.txt" in clave
     assert '[ "$EVENTO" = schedule ] && [ "$clave" = "$previa" ]' in clave
     assert "trabajo=no" in clave

@@ -66,7 +66,14 @@ jobs:
             echo "No se pudo leer main del repo público."
             exit 1
           fi
-          blob="$(git -C privado rev-parse HEAD:catalogo/backoffice_paquetes.json 2>/dev/null || echo sin-catalogo)"
+          # `--verify --quiet`: sin catálogo no imprime nada (sin ellos, `rev-parse` repite su
+          # argumento en stdout y la clave sale en dos líneas, que GITHUB_OUTPUT rechaza).
+          blob="$(git -C privado rev-parse --verify --quiet HEAD:catalogo/backoffice_paquetes.json || true)"
+          blob="${blob:-sin-catalogo}"
+          if ! printf '%s' "$blob" | grep -Eq '^([0-9a-f]{40}|sin-catalogo)$'; then
+            echo "No se pudo leer el catálogo del repo privado."
+            exit 1
+          fi
           clave="$commit $blob"
           previa="$(cat privado/estado/ultimo-intento.txt 2>/dev/null || true)"
           trabajo=si
@@ -219,7 +226,9 @@ jobs:
             echo "El wrangler.toml armado lleva [build] o command: no se despliega."
             exit 1
           fi
-          if ! npx --yes wrangler@4.169.1 deployments status --json > "$RUNNER_TEMP/activa.json" 2>&1; then
+          # Solo stdout al JSON: en un runner nuevo `npx --yes` avisa por stderr («npm warn exec …»)
+          # y, mezclado, `jq` no lo lee (primera pasada real, 2026-12-08).
+          if ! npx --yes wrangler@4.169.1 deployments status --json > "$RUNNER_TEMP/activa.json" 2> "$RUNNER_TEMP/activa.err"; then
             echo "No se pudo leer la versión activa: no se despliega."
             exit 1
           fi
