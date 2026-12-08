@@ -7,6 +7,7 @@
 export const MAX_JWT = 8192; // caracteres de la cabecera; más largo → no válido
 export const HOLGURA_S = 60; // solo para nbf; exp es estricto
 
+const SERVICIO_RE = /^[A-Za-z0-9._-]{1,128}$/;
 const PARTE_RE = /^[A-Za-z0-9_-]+$/;
 const decodificador = new TextDecoder("utf-8", { fatal: true });
 const codificador = new TextEncoder();
@@ -68,7 +69,23 @@ export async function verificarJwt(jwt, { equipo, aud, claves, subtle, ahoraS })
       return rechazo("nbf");
     }
   }
-  if (typeof carga.email !== "string" || carga.email.length === 0) return rechazo("sin_correo");
+  // Identidad (#710, ADR 0127): persona con `email`, o service token (sin `email`, `type`
+  // "app", `sub` vacío y `common_name` = Client ID). Con `email` y `common_name` a la vez es de
+  // persona: `common_name` se ignora.
+  let identidad;
+  if (carga.email !== undefined) {
+    if (typeof carga.email !== "string" || carga.email.length === 0) return rechazo("sin_identidad");
+    identidad = { ok: true, correo: carga.email };
+  } else if (
+    carga.type === "app" &&
+    carga.sub === "" &&
+    typeof carga.common_name === "string" &&
+    SERVICIO_RE.test(carga.common_name)
+  ) {
+    identidad = { ok: true, servicio: carga.common_name };
+  } else {
+    return rechazo("sin_identidad");
+  }
 
   // 4. Clave por `kid`.
   let clave;
@@ -94,5 +111,5 @@ export async function verificarJwt(jwt, { equipo, aud, claves, subtle, ahoraS })
     valida = false;
   }
   if (valida !== true) return rechazo("firma");
-  return { ok: true, correo: carga.email };
+  return identidad;
 }
