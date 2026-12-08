@@ -535,7 +535,7 @@ uv run python -m parcel_intel.cli.main revision-indicios --municipio 28043 [--mu
 # municipio entero (`FALLO <ine>: …`, sin repetir valores ni nombrar claves desconocidas): clave de más, valor fuera de lista, mes sin forma, instante sin zona, alias distinto del fichero,
 # entrada repetida, o una forma de referencia catastral, localizador, DNI/NIE/NIF, correo o sociedad en cualquier cadena. Se listan igual los elementos rechazados, en disputa o sin revisión
 # (qué se publica es #515). Sin --municipio ni --ambito sale con 1; un municipio que falla no frena el lote. No escribe nada, sin red, LLM ni reloj; determinista.
-uv run python -m parcel_intel.cli.main revision-campo --municipio 28043 [--municipio ...] [--ambito] [--curated curated/campo] [--publicado site/datos] [--entrada-candidatos data/derived/candidatos/interno]
+uv run python -m parcel_intel.cli.main revision-campo --municipio 28043 [--municipio ...] [--ambito] [--curated curated/campo] [--publicado site/datos] [--entrada-candidatos data/derived/candidatos/interno | --paquetes-candidatos data/derived/backoffice/paquetes]  # los dos a la vez: sale con 1 sin leer
 
 # Casos de campo para medir la PRECISIÓN (historia #547, ADR 0125): deriva curated/validacion/campo/<ine>.json (formato `casos_campo@1`, derivado versionado bajo la guardia de curated/**:
 # lo genera el fundador en su equipo y llega en su PR; se niega con CI o GITHUB_ACTIONS definidas) de las comprobaciones (--campo), las revisiones de indicios (--revisiones-indicios, con
@@ -549,7 +549,7 @@ uv run python -m parcel_intel.cli.main revision-campo --municipio 28043 [--munic
 # `positivos=N negativos=M` y una línea por motivo; `  <etiqueta> <coleccion> <id> <mes> <rol>` y, en los positivos, la frase aprobada (`FIELD_CASE_TEXT_VALIDATION`; sin marca no sale);
 # `  fuera <coleccion> <id>: <motivo>`. Sin comprobaciones en un municipio no lee nada más y no hay fichero (borra el que hubiera). --comprobar no escribe y sale con 1 si un fichero difiere byte
 # a byte (o existe sin comprobaciones). Se niega si --salida es o está dentro de --campo, --revisiones-indicios o --revisiones-candidatos. Sin red, LLM ni reloj; byte a byte reproducible.
-uv run python -m parcel_intel.cli.main casos-campo --municipio 28043 [--municipio ...] [--ambito] [--comprobar] [--salida curated/validacion/campo] [--campo curated/campo] [--revisiones-indicios curated/indicios] [--revisiones-candidatos curated/candidatos] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos] [--entrada-candidatos data/derived/candidatos/interno]
+uv run python -m parcel_intel.cli.main casos-campo --municipio 28043 [--municipio ...] [--ambito] [--comprobar] [--salida curated/validacion/campo] [--campo curated/campo] [--revisiones-indicios curated/indicios] [--revisiones-candidatos curated/candidatos] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos] [--entrada-candidatos data/derived/candidatos/interno | --paquetes-candidatos data/derived/backoffice/paquetes]  # los dos a la vez: sale con 1 sin leer
 
 # Publicar los indicios de franja aprobados (historia #538, ADR 0104): capa `franjas` en site/datos/franjas/<ine>.geojson (EPSG:4326) con su .procedencia.json
 # y el índice. Una feature por PIEZA de vía pecuaria con alguna señal publicable `aprobada` y vigente (#534); geometría = la pieza de la IDEM, la misma de
@@ -800,7 +800,7 @@ uv run python -m parcel_intel.cli.main anotaciones-catastro-historico --municipi
 # Claude Code; ningún agente lo lanza por iniciativa propia. El test real (tests/adapters/private_data/test_gh_store_integration.py, `integration` + `fuera_de_ci`)
 # se pasa a mano en local con PASO_COMUN_DATOS_PRIVADOS=1.
 # Excepción (historia #651, ADR de #649): con `CI` o `GITHUB_ACTIONS` definidas y `GITHUB_REPOSITORY` exactamente `murcialito/paso-comun-datos` (el workflow del propio repo privado) sigue;
-# con cualquier otro valor (ausente, otro repo, mayúsculas o espacios) se niega como arriba. `importar-decisiones` e `importar-decisiones-indicios` se niegan con `CI` aunque sea ese repo.
+# con cualquier otro valor (ausente, otro repo, mayúsculas o espacios) se niega como arriba. Los tres importadores de decisiones (`importar-decisiones`, `importar-decisiones-indicios`, `importar-campo`) usan la misma guarda desde #708 (ADR 0127); `datos-privados subir-paquetes` y `avisos` siguen cerrados con `CI` aunque sea ese repo.
 uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data] [--fuente catastro_historico ...]
 
 # Subir los paquetes de evidencia de los candidatos al repo privado (historia #652, hija B de #649; ADR 0122): por municipio valida los paquetes con la misma barrera que `armar-backoffice`
@@ -821,14 +821,14 @@ uv run python -m parcel_intel.cli.main datos-privados subir-paquetes --municipio
 # sin LLM, sin reloj. `--municipio` y `--entrada` son obligatorios y repetibles; el municipio del fichero debe casar. Validación entera antes de nada (sin repetir
 # valores): tope de 2.000.000 bytes, UTF-8, ningún `@` ni forma de referencia catastral o localizador, claves sin duplicar y en lista cerrada (una `nota` se
 # rechaza), solo `aprobado`/`rechazado`, instantes `AAAA-MM-DDTHH:MM:SSZ`, `modalidad` coherente y `resumen` que cuadra. Las huellas deben ser las del fichero
-# interno de candidatos de hoy (si no, falla el municipio con los candidate_id). `reviewed_at` = `decidido_en` con `+00:00`; `review_note` = «Motivo en el
+# interno de candidatos de hoy, o las de `<paquetes>/<ine>/indice.json` con `--paquetes-candidatos` (si no, falla el municipio con los candidate_id; sin fichero o sin índice: «sin huellas de candidatos»; ilegible o con el esquema, el municipio, un id o una huella mal: «huellas de candidatos no válidas: <ruta de claves>», nunca el valor; tope de 2.000.000 bytes). Con `CI` o `GITHUB_ACTIONS` definidas solo corre si `GITHUB_REPOSITORY` es exactamente `murcialito/paso-comun-datos` (#708, ADR 0127). `reviewed_at` = `decidido_en` con `+00:00`; `review_note` = «Motivo en el
 # registro privado del backoffice (decisión <decision_id>).» en rechazos y desempates. Reimportar fusiona por (alias, candidato): nueva, sin cambios,
 # actualizada (la existente es anterior) o conservada (posterior; `aviso`); mismo instante y distinta, fallo. Falla el municipio sin escribir: una revisión
 # heredada de revision.json de la misma persona (se retira a mano), un alias que solo cambia en mayúsculas, lo existente no válido o un conjunto que `reconcile`
 # rechaza; un régimen o un estado que no casa con la modalidad solo avisa. Todo o nada por municipio (sustitución del directorio revisiones/ con vuelta atrás;
 # la zona .revisiones-importando/ se borra siempre). Salida: `<ine>: N decisiones, M ficheros -> <curated>/<ine>/revisiones/` y `  nuevas=… actualizadas=…
 # sin_cambios=… conservadas=…`; fallos `FALLO entrada <k>: …` y `FALLO <ine>: …` en stderr y sale con 1. Reimportar el mismo fichero da los mismos bytes.
-uv run python -m parcel_intel.cli.main importar-decisiones --municipio 28043 [--municipio ...] --entrada data/raw/backoffice/<fichero>.json [--entrada ...] [--curated curated/candidatos] [--entrada-candidatos data/derived/candidatos/interno]
+uv run python -m parcel_intel.cli.main importar-decisiones --municipio 28043 [--municipio ...] --entrada data/raw/backoffice/<fichero>.json [--entrada ...] [--curated curated/candidatos] [--entrada-candidatos data/derived/candidatos/interno | --paquetes-candidatos data/derived/backoffice/paquetes]  # los dos a la vez: sale con 1 sin leer
 
 # Importar las decisiones de indicios del backoffice (historia #566, ADR de #513 §6 y §9; patrón del ADR 0094): lee ficheros `exportacion_indicios@1` que el fundador descarga de
 # /api/indicios/exportar (#564) a data/raw/backoffice/ y escribe SOLO curated/indicios/<ine>/revisiones/<alias>.json (formato de #565, que lee `revision-indicios`); el fundador abre después
@@ -850,14 +850,14 @@ uv run python -m parcel_intel.cli.main importar-decisiones-indicios --municipio 
 # publicada actual (`--publicado`), nunca `nota`, `fotos`, nombres de foto ni `comprobado_en`. Valida antes de escribir, sin repetir valores: claves de más (también esas tres), `@` fuera del valor
 # de `esquema`, forma de referencia catastral, localizador, DNI/NIE/NIF, correo o sociedad en cualquier cadena (antes de la forma de cada campo), resultado fuera de lista, mes sin forma, instante que no es
 # `AAAA-MM-DDTHH:MM:SSZ`, `id` sin la forma de su colección, `indicio` ausente en indicios o presente en candidatos, dos registros de la misma (revisora, colección, id), municipio que no casa o `resumen` que no
-# cuadra. La huella de cada registro debe ser la actual: `indicio_fingerprint` del fichero publicado y `candidate_fingerprint` del fichero interno (`--entrada-candidatos`); si no, o si el elemento ya no
+# cuadra. La huella de cada registro debe ser la actual: `indicio_fingerprint` del fichero publicado y `candidate_fingerprint` del fichero interno (`--entrada-candidatos`) o la huella del `indice.json` de los paquetes (`--paquetes-candidatos`, ADR 0127); si no, o si el elemento ya no
 # está, falla el municipio nombrando las parejas (colección, id) ordenadas, sin huellas, y pide «vuelve a armar el backoffice, registrar y exportar». Reimportar fusiona por (colección, id) con
 # `merge_by_instant` sobre `registrado_en`: nueva, sin cambios, actualizada, conservada (con `aviso`) o fallo con el mismo instante y contenido distinto; reimportar lo mismo da los mismos bytes. Todo o nada
 # por municipio (sustitución del directorio `<ine>/` con vuelta atrás; `.campo-importando/` se borra siempre; un `.campo-anterior/` sin su destino es fallo que pide devolverlo a mano). Se niega con
-# `CI` o `GITHUB_ACTIONS` definidas (aunque vacías) sin leer nada, y si `--curated` es o está dentro de un directorio `candidatos` o `indicios`; nunca toca `curated/candidatos/` ni `curated/indicios/`.
+# `CI` o `GITHUB_ACTIONS` definidas (aunque vacías) sin leer nada, salvo con `GITHUB_REPOSITORY` exactamente `murcialito/paso-comun-datos` (#708), y si `--curated` es o está dentro de un directorio `candidatos` o `indicios`; nunca toca `curated/candidatos/` ni `curated/indicios/`.
 # Salida: `<ine>: N registros, M ficheros -> <curated>/<ine>/`, `  nuevas=… actualizadas=… sin_cambios=… conservadas=…` y `  fotos: K registros con foto en el registro privado (umbral 50; ADR de #514 §7)`;
-# con K >= 50 añade `  REVISAR el almacenamiento de las fotos (ADR de #514 §7)` sin salir con 1. Sale con 1 si falla una entrada o un municipio. Solo el fundador, en local; sin red, reloj ni LLM.
-uv run python -m parcel_intel.cli.main importar-campo --municipio 28043 [--municipio ...] --entrada data/raw/backoffice/<fichero>.json [--entrada ...] [--curated curated/campo] [--publicado site/datos] [--entrada-candidatos data/derived/candidatos/interno]
+# con K >= 50 añade `  REVISAR el almacenamiento de las fotos (ADR de #514 §7)` sin salir con 1. Sale con 1 si falla una entrada o un municipio. Solo el fundador, en local, o el workflow del repo privado; sin red, reloj ni LLM.
+uv run python -m parcel_intel.cli.main importar-campo --municipio 28043 [--municipio ...] --entrada data/raw/backoffice/<fichero>.json [--entrada ...] [--curated curated/campo] [--publicado site/datos] [--entrada-candidatos data/derived/candidatos/interno | --paquetes-candidatos data/derived/backoffice/paquetes]  # los dos a la vez: sale con 1 sin leer
 
 # Armar el despliegue del backoffice con datos (historia #436, ADR 0078 §6 y 0080): en LOCAL, copia byte a byte `wrangler.toml`, `package.json`, `src/` y `public/` de
 # --worker y añade `public/paquetes/<ine>/` (índice y paquetes de `paquete-evidencia`) en --salida (INTERNO: fuera de git; se niega, sin leer nada, bajo `site/` o dentro de

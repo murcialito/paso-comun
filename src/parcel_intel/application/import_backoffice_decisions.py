@@ -3,7 +3,7 @@ historia #418, ADR 0094 (desarrolla el §5 del ADR 0078).
 
 Por municipio, todo o nada: se valida la exportación, la huella actual de cada candidato, lo
 que ya hay en `curated/` (con el mismo lector que `revision-candidatos`), los choques con
-revisiones heredadas o con mayúsculas, y el conjunto final con `reconcile`; solo entonces se
+revisiones heredadas o con mayúsculas, y el conjunto final con `resolve_reviews`; solo entonces se
 escribe. Sin red, sin reloj, sin LLM. Ningún mensaje repite un valor del fichero: solo
 campos, posiciones, `candidate_id` y valores cerrados.
 """
@@ -23,19 +23,18 @@ from parcel_intel.domain.candidate_review import (
     CandidateReview,
     CandidateReviewSet,
     InvalidCandidateReviewError,
-    candidate_fingerprint,
-    reconcile,
+    resolve_reviews,
 )
 from parcel_intel.domain.human_review import github_user_key
 from parcel_intel.ports.backoffice_export_source import BackofficeExportSource
+from parcel_intel.ports.candidate_fingerprint_source import CandidateFingerprintSource
 from parcel_intel.ports.candidate_review_sink import CandidateReviewSink
 from parcel_intel.ports.candidate_review_source import CandidateReviewSource
-from parcel_intel.ports.cut_candidate_source import CutCandidateSource
 from parcel_intel.ports.errors import (
     BackofficeExportFileError,
+    CandidateFingerprintFileError,
     CandidateReviewFileError,
     CandidateReviewSinkError,
-    CutCandidateFileError,
 )
 
 
@@ -96,7 +95,7 @@ class ImportBackofficeDecisionsUseCase:
     def __init__(
         self,
         exports: BackofficeExportSource,
-        candidates: CutCandidateSource,
+        candidates: CandidateFingerprintSource,
         reviews: CandidateReviewSource,
         sink: CandidateReviewSink,
     ) -> None:
@@ -143,12 +142,12 @@ class ImportBackofficeDecisionsUseCase:
     def _import(self, export: BackofficeExport) -> MunicipalImport:
         code = export.municipality_code
         try:
-            report = self._candidates.get_report(code)
-        except CutCandidateFileError as error:
-            raise _Failure(f"fichero interno de candidatos no válido: {error.detail}") from error
-        if report is None:
-            raise _Failure("sin fichero interno de candidatos")
-        fingerprints = {c.candidate_id: candidate_fingerprint(c) for c in report.candidates}
+            current = self._candidates.fingerprints(code)
+        except CandidateFingerprintFileError as error:
+            raise _Failure(f"huellas de candidatos no válidas: {error.detail}") from error
+        if current is None:
+            raise _Failure("sin huellas de candidatos")
+        fingerprints = current.as_dict()
         missing = sorted(
             {d.candidate_id for d in export.decisions if d.candidate_id not in fingerprints}
         )
@@ -182,7 +181,7 @@ class ImportBackofficeDecisionsUseCase:
             if not (r.origin == "por_revisora" and r.reviewed_by in aliases)
         ) + tuple(r for m in merged for r in m.file.reviews)
         try:
-            state = reconcile(report, CandidateReviewSet(final, review_set.roster))
+            resolved = resolve_reviews(current, CandidateReviewSet(final, review_set.roster))
         except InvalidCandidateReviewError as error:
             raise _Failure(str(error)) from error
         warnings = [
@@ -199,8 +198,8 @@ class ImportBackofficeDecisionsUseCase:
                 f"revisoras.json {roster_regime}"
             )
         modes = {d.candidate_id: d.mode for d in export.decisions}
-        for item in state.candidates:
-            cid = item.candidate.candidate_id
+        for item in resolved:
+            cid = item.candidate_id
             if cid not in modes:
                 continue
             if item.status not in ("approved", "rejected") or item.mode != modes[cid]:
