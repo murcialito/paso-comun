@@ -171,7 +171,9 @@ class ImportIndicioDecisionsUseCase:
                     parts.append("tramos que ya no están publicados: " + ", ".join(split.missing))
                 raise _Failure("; ".join(parts) + f"; {REEXPORT_HINT}")
         else:
-            decisions = tuple(d for d in decisions if d.tramo_id in set(split.current))
+            decisions = tuple(
+                d for d in decisions if fingerprints.get(d.tramo_id) == d.tramo_sha256
+            )
         try:
             review_set = self._reviews.reviews(code)
         except IndicioReviewFileError as error:

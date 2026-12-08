@@ -473,3 +473,52 @@ def test_ca6_cuerpo_pr_decisiones_por_la_cli(
     assert not site_out.exists()
     with pytest.raises(ImportSummaryFileError):
         ImportSummaryFiles().read(broken)
+
+
+# --- Revisión de #715: la pareja (id, huella) decide, no solo el id -----------------------------
+
+
+def _element_id(importer: str, element: dict[str, Any]) -> str:
+    if importer == "candidatos":
+        return str(element["candidate_id"])
+    if importer == "indicios":
+        return str(element["tramo_id"])
+    return f"{element['coleccion']}/{element['id']}"
+
+
+@ALL
+def test_dos_revisoras_con_huellas_distintas_solo_importa_la_vigente(
+    importer: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Dado un elemento decidido por dos revisoras, una con la huella actual y otra con una
+    caducada, con `informar` solo se importa la de la huella actual y el elemento se lista como
+    caducado."""
+    s = BUILDERS[importer](tmp_path)
+    document = s.document()
+    skipped = set(s.expected_stale) | set(s.expected_missing)
+    by_id: dict[str, list[dict[str, Any]]] = {}
+    for element in document[s.list_key]:
+        by_id.setdefault(_element_id(importer, element), []).append(element)
+    target = next(
+        i
+        for i, group in by_id.items()
+        if i not in skipped and len({e["revisora"] for e in group}) >= 2
+    )
+    group = by_id[target]
+    group[1][s.sha_key] = BAD
+    stale_alias = group[1]["revisora"]
+    summary_path = tmp_path / "out" / "resumen.json"
+    code, _out, err = s.run(
+        capsys,
+        "--caducadas",
+        "informar",
+        "--resumen",
+        str(summary_path),
+        entry=s.with_document("dos-huellas.json", document),
+    )
+    assert code == 0, err
+    (municipal,) = _summary_of(summary_path).municipalities
+    assert target in municipal.stale
+    written = {p.name for p in s.curated.rglob("*.json")}
+    assert f"{stale_alias}.json" not in written
+    assert f"{group[0]['revisora']}.json" in written

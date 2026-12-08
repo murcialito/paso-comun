@@ -211,8 +211,7 @@ class ImportFieldChecksUseCase:
                     )
                 raise _Failure("; ".join(parts) + f"; {FIELD_REEXPORT_HINT}")
         else:
-            current_keys = set(split.current)
-            records = tuple(r for r in records if r.key in current_keys)
+            records = tuple(r for r in records if fingerprints.get(r.key) == r.fingerprint)
         try:
             existing = self._checks.checks(code).checks
         except FieldCheckFileError as error:
