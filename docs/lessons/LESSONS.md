@@ -2334,3 +2334,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (dominio de revisión de candidatos y comprobaciones de campo).
 - **Lección**: el fixture autouse que borra `GITHUB_REPOSITORY` (lección de #651) hay que repetirlo en todo test de la guarda de `CI`; un test de «se niega» sin ese borrado pasa o falla según el entorno del que lo lance.
   - **Aplica a**: pruebas (guardas de entorno).
+
+## [2026-12-08] Historia #709 — importación tolerante a caducadas, resumen y cuerpo de la PR
+
+- **Lección**: para saltar elementos de una exportación ya validada no uses `dataclasses.replace` sobre ella: su `__post_init__` vuelve a comprobar el `resumen` contra el número de decisiones y falla. Filtra las decisiones en una variable local y pásala a los ayudantes (`_check_clashes`, `_merge`) en lugar de la exportación entera.
+  - **Aplica a**: implementación (casos de uso de importación de decisiones).
+- **Lección**: una barrera de caracteres sobre un texto compuesto (cuerpo de PR) no detecta texto libre en castellano, solo `@`, formas y caracteres raros; lo que frena una nota es que el resumen de origen la rechace por forma de id (`parse_summary`). Los dos filtros son necesarios y el test de «nada se cuela» debe probar cada uno con lo que puede atrapar. Y un tope de caracteres con listas de longitud fija obliga a recortar de forma escalonada (200, 100, 50…), o el cuerpo de siete municipios no cabe.
+  - **Aplica a**: implementación y pruebas (cuerpos generados que se publican).

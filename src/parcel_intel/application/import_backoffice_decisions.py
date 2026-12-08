@@ -13,6 +13,7 @@ from dataclasses import dataclass
 
 from parcel_intel.domain.backoffice_export import (
     BackofficeExport,
+    ExportedDecision,
     ImportOutcome,
     InvalidBackofficeExportError,
     MergedReviewerFile,
@@ -26,6 +27,7 @@ from parcel_intel.domain.candidate_review import (
     resolve_reviews,
 )
 from parcel_intel.domain.human_review import github_user_key
+from parcel_intel.domain.review_import import StalePolicy, split_by_fingerprint
 from parcel_intel.ports.backoffice_export_source import BackofficeExportSource
 from parcel_intel.ports.candidate_fingerprint_source import CandidateFingerprintSource
 from parcel_intel.ports.candidate_review_sink import CandidateReviewSink
@@ -53,6 +55,8 @@ class MunicipalImport:
     files_written: int  # ficheros con alguna nueva o actualizada
     counts: ImportCounts
     warnings: tuple[str, ...]  # sin valores libres (CA6, CA10)
+    stale: tuple[str, ...] = ()  # candidate_id de decisiones saltadas por huella caducada (#709)
+    missing: tuple[str, ...] = ()  # candidate_id de decisiones de candidatos que ya no existen
 
 
 @dataclass(frozen=True)
@@ -104,7 +108,12 @@ class ImportBackofficeDecisionsUseCase:
         self._reviews = reviews
         self._sink = sink
 
-    def execute(self, municipality_codes: Sequence[str], entries: Sequence[str]) -> ImportResult:
+    def execute(
+        self,
+        municipality_codes: Sequence[str],
+        entries: Sequence[str],
+        stale_policy: StalePolicy = "fallar",
+    ) -> ImportResult:
         codes = tuple(dict.fromkeys(municipality_codes))
         failed_entries: list[FailedEntry] = []
         by_code: dict[str, list[BackofficeExport]] = {}
@@ -134,12 +143,12 @@ class ImportBackofficeDecisionsUseCase:
                 failed.append(FailedMunicipality(code, "más de una exportación del municipio"))
                 continue
             try:
-                imported.append(self._import(found[0]))
+                imported.append(self._import(found[0], stale_policy))
             except _Failure as error:
                 failed.append(FailedMunicipality(code, str(error)))
         return ImportResult(tuple(imported), tuple(failed_entries), tuple(failed))
 
-    def _import(self, export: BackofficeExport) -> MunicipalImport:
+    def _import(self, export: BackofficeExport, stale_policy: StalePolicy) -> MunicipalImport:
         code = export.municipality_code
         try:
             current = self._candidates.fingerprints(code)
@@ -148,32 +157,29 @@ class ImportBackofficeDecisionsUseCase:
         if current is None:
             raise _Failure("sin huellas de candidatos")
         fingerprints = current.as_dict()
-        missing = sorted(
-            {d.candidate_id for d in export.decisions if d.candidate_id not in fingerprints}
+        split = split_by_fingerprint(
+            [(d.candidate_id, d.candidate_sha256) for d in export.decisions], fingerprints
         )
-        stale = sorted(
-            {
-                d.candidate_id
-                for d in export.decisions
-                if d.candidate_id in fingerprints
-                and d.candidate_sha256 != fingerprints[d.candidate_id]
-            }
-        )
-        if missing or stale:
-            parts = []
-            if stale:
-                parts.append(
-                    "huella distinta de la del fichero interno de candidatos: " + ", ".join(stale)
-                )
-            if missing:
-                parts.append("candidatos que ya no existen: " + ", ".join(missing))
-            raise _Failure("; ".join(parts) + "; vuelve a exportar tras desplegar los paquetes")
+        decisions = export.decisions
+        if stale_policy == "fallar":
+            if split.missing or split.stale:
+                parts = []
+                if split.stale:
+                    parts.append(
+                        "huella distinta de la del fichero interno de candidatos: "
+                        + ", ".join(split.stale)
+                    )
+                if split.missing:
+                    parts.append("candidatos que ya no existen: " + ", ".join(split.missing))
+                raise _Failure("; ".join(parts) + "; vuelve a exportar tras desplegar los paquetes")
+        else:
+            decisions = tuple(d for d in decisions if d.candidate_id in set(split.current))
         try:
             review_set = self._reviews.reviews(code)
         except CandidateReviewFileError as error:
             raise _Failure(f"fichero de revisión no válido: {error.detail}") from error
-        self._check_clashes(export, review_set.reviews)
-        merged = self._merge(export, review_set.reviews)
+        self._check_clashes(decisions, review_set.reviews)
+        merged = self._merge(decisions, review_set.reviews)
         aliases = {m.file.reviewer for m in merged}
         final = tuple(
             r
@@ -197,7 +203,7 @@ class ImportBackofficeDecisionsUseCase:
                 f"aviso {code}: régimen de la exportación {export.regime}, "
                 f"revisoras.json {roster_regime}"
             )
-        modes = {d.candidate_id: d.mode for d in export.decisions}
+        modes = {d.candidate_id: d.mode for d in decisions}
         for item in resolved:
             cid = item.candidate_id
             if cid not in modes:
@@ -215,20 +221,24 @@ class ImportBackofficeDecisionsUseCase:
                 raise _Failure(error.detail) from error
         return MunicipalImport(
             municipality_code=code,
-            decisions=len(export.decisions),
+            decisions=len(decisions),
             files_written=len(changed),
             counts=_count(merged),
             warnings=tuple(warnings),
+            stale=split.stale if stale_policy == "informar" else (),
+            missing=split.missing if stale_policy == "informar" else (),
         )
 
     @staticmethod
-    def _check_clashes(export: BackofficeExport, existing: Sequence[CandidateReview]) -> None:
+    def _check_clashes(
+        decisions: Sequence[ExportedDecision], existing: Sequence[CandidateReview]
+    ) -> None:
         """CA9: una revisión heredada de la misma persona sobre el mismo candidato, o un alias
         que solo coincide sin distinguir mayúsculas con el de otro fichero de `revisiones/`."""
         inherited = sorted(
             {
                 d.candidate_id
-                for d in export.decisions
+                for d in decisions
                 for r in existing
                 if r.origin == "heredada"
                 and r.candidate_id == d.candidate_id
@@ -242,11 +252,11 @@ class ImportBackofficeDecisionsUseCase:
                 + ", ".join(inherited)
                 + "; retírala a mano en una PR antes de importar"
             )
-        aliases = {d.reviewer for d in export.decisions}
+        aliases = {d.reviewer for d in decisions}
         if len({github_user_key(a) for a in aliases}) != len(aliases):
             raise _Failure("dos alias de la exportación solo se distinguen por las mayúsculas")
         files = {r.reviewed_by for r in existing if r.origin == "por_revisora" and r.reviewed_by}
-        for decision in export.decisions:
+        for decision in decisions:
             for name in files:
                 if (
                     github_user_key(name) == github_user_key(decision.reviewer)
@@ -259,10 +269,10 @@ class ImportBackofficeDecisionsUseCase:
 
     @staticmethod
     def _merge(
-        export: BackofficeExport, existing: Sequence[CandidateReview]
+        decisions: Sequence[ExportedDecision], existing: Sequence[CandidateReview]
     ) -> tuple[MergedReviewerFile, ...]:
         by_alias: dict[str, list[CandidateReview]] = {}
-        for decision in export.decisions:
+        for decision in decisions:
             by_alias.setdefault(decision.reviewer, []).append(to_candidate_review(decision))
         merged: list[MergedReviewerFile] = []
         for alias in sorted(by_alias):

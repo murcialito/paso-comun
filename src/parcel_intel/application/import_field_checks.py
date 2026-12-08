@@ -26,6 +26,7 @@ from parcel_intel.domain.field_check import (
 )
 from parcel_intel.domain.field_check_import import (
     FIELD_REEXPORT_HINT,
+    ExportedFieldRecord,
     FieldCheckExport,
     InvalidFieldExportError,
     MergedFieldCheckFile,
@@ -40,7 +41,7 @@ from parcel_intel.domain.indicio_package import (
     reviewable_indicios,
 )
 from parcel_intel.domain.published_stretches import PUBLISHED_FORMAT
-from parcel_intel.domain.review_import import ImportOutcome
+from parcel_intel.domain.review_import import ImportOutcome, StalePolicy, split_by_fingerprint
 from parcel_intel.ports.candidate_fingerprint_source import CandidateFingerprintSource
 from parcel_intel.ports.errors import (
     CandidateFingerprintFileError,
@@ -74,6 +75,8 @@ class FieldMunicipalImport:
     counts: ImportCounts
     warnings: tuple[str, ...]  # sin valores libres
     with_photos: int  # `resumen.con_fotos`: solo un recuento, nunca las fotos
+    stale: tuple[str, ...] = ()  # `candidatos/<id>` o `indicios/<id>` saltados por huella
+    missing: tuple[str, ...] = ()  # ídem, de elementos que ya no están
 
 
 @dataclass(frozen=True)
@@ -116,7 +119,10 @@ class ImportFieldChecksUseCase:
         self._sink = sink
 
     def execute(
-        self, municipality_codes: Sequence[str], entries: Sequence[str]
+        self,
+        municipality_codes: Sequence[str],
+        entries: Sequence[str],
+        stale_policy: StalePolicy = "fallar",
     ) -> FieldImportResult:
         codes = tuple(dict.fromkeys(municipality_codes))
         failed_entries: list[FailedEntry] = []
@@ -147,7 +153,7 @@ class ImportFieldChecksUseCase:
                 failed.append(FailedMunicipality(code, "más de una exportación del municipio"))
                 continue
             try:
-                imported.append(self._import(found[0]))
+                imported.append(self._import(found[0], stale_policy))
             except _Failure as error:
                 failed.append(FailedMunicipality(code, str(error)))
         return FieldImportResult(tuple(imported), tuple(failed_entries), tuple(failed))
@@ -175,7 +181,7 @@ class ImportFieldChecksUseCase:
             raise _Failure(f"huellas de candidatos no válidas: {error.detail}") from error
         return {} if current is None else current.as_dict()
 
-    def _import(self, export: FieldCheckExport) -> FieldMunicipalImport:
+    def _import(self, export: FieldCheckExport, stale_policy: StalePolicy) -> FieldMunicipalImport:
         code = export.municipality_code
         wants_indicios = any(r.collection == "indicios" for r in export.records)
         wants_candidates = any(r.collection == "candidatos" for r in export.records)
@@ -188,31 +194,31 @@ class ImportFieldChecksUseCase:
             {("candidatos", candidate_id): sha for candidate_id, sha in candidates.items()}
         )
         public_indicio = {i.tramo_id: i.indicio for i in items}
-        missing = sorted({r.key for r in export.records if r.key not in fingerprints})
-        stale = sorted(
-            {
-                r.key
-                for r in export.records
-                if r.key in fingerprints and r.fingerprint != fingerprints[r.key]
-            }
-        )
-        if missing or stale:
-            parts = []
-            if stale:
-                parts.append(
-                    "huella distinta de la actual: " + ", ".join(f"{c}/{i}" for c, i in stale)
-                )
-            if missing:
-                parts.append(
-                    "elementos que ya no están: " + ", ".join(f"{c}/{i}" for c, i in missing)
-                )
-            raise _Failure("; ".join(parts) + f"; {FIELD_REEXPORT_HINT}")
+        split = split_by_fingerprint([(r.key, r.fingerprint) for r in export.records], fingerprints)
+        records = export.records
+        if stale_policy == "fallar":
+            if split.missing or split.stale:
+                parts = []
+                if split.stale:
+                    parts.append(
+                        "huella distinta de la actual: "
+                        + ", ".join(f"{c}/{i}" for c, i in split.stale)
+                    )
+                if split.missing:
+                    parts.append(
+                        "elementos que ya no están: "
+                        + ", ".join(f"{c}/{i}" for c, i in split.missing)
+                    )
+                raise _Failure("; ".join(parts) + f"; {FIELD_REEXPORT_HINT}")
+        else:
+            current_keys = set(split.current)
+            records = tuple(r for r in records if r.key in current_keys)
         try:
             existing = self._checks.checks(code).checks
         except FieldCheckFileError as error:
             raise _Failure(f"fichero de campo no válido: {error.detail}") from error
-        self._check_aliases(export, existing)
-        merged = self._merge(export, public_indicio, existing)
+        self._check_aliases(records, existing)
+        merged = self._merge(records, public_indicio, existing)
         aliases = {m.file.reviewer for m in merged}
         final = tuple(c for c in existing if c.checked_by not in aliases) + tuple(
             c for m in merged for c in m.file.checks
@@ -233,11 +239,13 @@ class ImportFieldChecksUseCase:
                 raise _Failure(error.detail) from error
         return FieldMunicipalImport(
             municipality_code=code,
-            records=len(export.records),
+            records=len(records),
             files_written=len(changed),
             counts=_count(merged),
             warnings=tuple(warnings),
             with_photos=export.summary.with_photos,
+            stale=tuple(f"{c}/{i}" for c, i in split.stale),
+            missing=tuple(f"{c}/{i}" for c, i in split.missing),
         )
 
     def _reconcile(
@@ -257,10 +265,12 @@ class ImportFieldChecksUseCase:
             raise _Failure(str(error)) from error
 
     @staticmethod
-    def _check_aliases(export: FieldCheckExport, existing: Sequence[FieldCheck]) -> None:
+    def _check_aliases(
+        records: Sequence[ExportedFieldRecord], existing: Sequence[FieldCheck]
+    ) -> None:
         """Un alias que solo coincide sin distinguir mayúsculas con el de otro fichero de
         `campo/<ine>/`, o dos alias de la exportación que solo difieren en ellas."""
-        aliases = {r.reviewer for r in export.records}
+        aliases = {r.reviewer for r in records}
         if len({github_user_key(a) for a in aliases}) != len(aliases):
             raise _Failure("dos alias de la exportación solo se distinguen por las mayúsculas")
         files = {c.checked_by for c in existing}
@@ -274,12 +284,12 @@ class ImportFieldChecksUseCase:
 
     @staticmethod
     def _merge(
-        export: FieldCheckExport,
+        records: Sequence[ExportedFieldRecord],
         public_indicio: dict[str, str],
         existing: Sequence[FieldCheck],
     ) -> tuple[MergedFieldCheckFile, ...]:
         by_alias: dict[str, list[FieldCheck]] = {}
-        for record in export.records:
+        for record in records:
             indicio = (
                 public_indicio.get(record.element_id) if record.collection == "indicios" else None
             )

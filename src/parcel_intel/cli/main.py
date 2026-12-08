@@ -2,6 +2,7 @@ import argparse
 import json
 import math
 import os
+import re
 import sys
 import tempfile
 import time
@@ -15,6 +16,7 @@ from pathlib import Path
 import requests
 
 from parcel_intel.adapters.backoffice_export.field_check_json_file import FieldCheckExportFiles
+from parcel_intel.adapters.backoffice_export.import_summary_json import ImportSummaryFiles
 from parcel_intel.adapters.backoffice_export.indicio_json_file import IndicioExportFiles
 from parcel_intel.adapters.backoffice_export.json_file import BackofficeExportFiles
 from parcel_intel.adapters.backoffice_release.state_file import JsonReleaseStateFile
@@ -398,6 +400,7 @@ from parcel_intel.application.generate_dossier import GenerateDossierUseCase
 from parcel_intel.application.historic_coverage import CuratedHistoricCoverageSource
 from parcel_intel.application.import_backoffice_decisions import (
     ImportBackofficeDecisionsUseCase,
+    ImportCounts,
     ImportResult,
 )
 from parcel_intel.application.import_field_checks import FieldImportResult, ImportFieldChecksUseCase
@@ -505,6 +508,7 @@ from parcel_intel.domain.convergence import (
     InvalidConvergenceStretchError,
     check_appears_min_fraction,
 )
+from parcel_intel.domain.decision_pr_body import InvalidDecisionPrBodyError, decision_pr_body
 from parcel_intel.domain.digitization import StaleApprovalError
 from parcel_intel.domain.disappearance import (
     CandidateSeries,
@@ -540,6 +544,12 @@ from parcel_intel.domain.historic_frame_fit import (
     FRAME_MIN_QUADRANTS,
     FRAME_MIN_RETAINED,
     FRAME_MIN_SPREAD,
+)
+from parcel_intel.domain.import_summary import (
+    Importer,
+    ImportSummary,
+    InvalidImportSummaryError,
+    MunicipalSummary,
 )
 from parcel_intel.domain.indicio_planning_context import (
     PlanningContextNotes,
@@ -615,6 +625,7 @@ from parcel_intel.domain.published_type_text import TYPE_TEXT_CLASSES
 from parcel_intel.domain.renovation_sheet import accuracy_profile, other_crs
 from parcel_intel.domain.renovation_sheet_points import PointFitReport
 from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
+from parcel_intel.domain.review_import import StalePolicy
 from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
 from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
@@ -639,6 +650,7 @@ from parcel_intel.ports.errors import (
     FrameFootprintResponseError,
     HistoricFrameFileError,
     HistoricFrameManifestError,
+    ImportSummaryFileError,
     IncompleteWfsResponseError,
     InternalReportRequiredError,
     InvalidLlmProposalError,
@@ -6191,6 +6203,100 @@ def build_candidate_fingerprints(
     )
 
 
+_COMMIT_HEX_RE = re.compile(r"[0-9a-f]{40}")
+
+SUMMARY_UNDER_PROTECTED = (
+    "--resumen y --salida no pueden estar bajo site/ ni bajo curated/: el resumen y el cuerpo "
+    "de la PR son internos"
+)
+
+
+def _under_protected_dir(path: Path, curated: Path | None = None) -> bool:
+    """`path` cae bajo `site/` o `curated/` (o bajo el `--curated` dado). No lee nada."""
+    resolved = path.resolve()
+    roots = [Path("site").resolve(), Path("curated").resolve()]
+    if curated is not None:
+        roots.append(curated.resolve())
+    return any(resolved == root or root in resolved.parents for root in roots)
+
+
+def _stale_line(stale: Sequence[str], missing: Sequence[str]) -> str:
+    return f"  caducadas={len(stale)} ausentes={len(missing)}"
+
+
+def _municipal_summary(
+    code: str,
+    counts: ImportCounts,
+    files: int,
+    stale: Sequence[str],
+    missing: Sequence[str],
+) -> MunicipalSummary:
+    return MunicipalSummary(
+        code=code,
+        status="importado",
+        new=counts.new,
+        updated=counts.updated,
+        unchanged=counts.unchanged,
+        kept=counts.kept,
+        files=files,
+        stale=tuple(stale),
+        missing=tuple(missing),
+    )
+
+
+def _write_import_summary(
+    importer: Importer,
+    path: Path | None,
+    imported: Sequence[MunicipalSummary],
+    failed_codes: Sequence[str],
+) -> None:
+    """Escribe el `resumen_importacion@1` si se pidió; un fallo de escritura avisa sin valores."""
+    if path is None:
+        return
+    municipalities = sorted(
+        [*imported, *(MunicipalSummary(code, "fallo") for code in failed_codes)],
+        key=lambda m: m.code,
+    )
+    try:
+        ImportSummaryFiles().write(ImportSummary(importer, tuple(municipalities)), path)
+    except (OSError, ImportSummaryFileError, InvalidImportSummaryError) as error:
+        print(f"ERROR: no se pudo escribir el resumen: {error}", file=sys.stderr)
+
+
+def _cuerpo_pr_decisiones(args: argparse.Namespace) -> int:
+    """`cuerpo-pr-decisiones` (historia #709): resúmenes de importación -> cuerpo de la PR de
+    decisiones. Sin red, sin guarda de entorno: no lee nada privado."""
+    if not _COMMIT_HEX_RE.fullmatch(args.commit):
+        print("--commit: 40 caracteres hexadecimales esperados", file=sys.stderr)
+        return 1
+    if not args.resumen:
+        print("cuerpo-pr-decisiones necesita al menos un --resumen", file=sys.stderr)
+        return 1
+    if _under_protected_dir(args.salida):
+        print(SUMMARY_UNDER_PROTECTED, file=sys.stderr)
+        return 1
+    summaries: list[ImportSummary] = []
+    for path in args.resumen:
+        try:
+            summaries.append(ImportSummaryFiles().read(path))
+        except ImportSummaryFileError as error:
+            print(f"ERROR: resumen no válido: {error.detail}", file=sys.stderr)
+            return 1
+    try:
+        body = decision_pr_body(summaries, args.commit)
+    except InvalidDecisionPrBodyError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    try:
+        args.salida.parent.mkdir(parents=True, exist_ok=True)
+        args.salida.write_text(body, encoding="utf-8")
+    except OSError:
+        print("ERROR: no se pudo escribir el cuerpo", file=sys.stderr)
+        return 1
+    print(f"cuerpo: {len(body)} caracteres -> {args.salida}")
+    return 0
+
+
 def build_import_decisions(
     curated: Path, candidates_dir: Path | None, packages_dir: Path | None = None
 ) -> ImportBackofficeDecisionsUseCase:
@@ -6203,7 +6309,9 @@ def build_import_decisions(
     )
 
 
-def _print_import_result(result: ImportResult, curated: Path) -> None:
+def _print_import_result(
+    result: ImportResult, curated: Path, stale_policy: StalePolicy = "fallar"
+) -> None:
     for failed_entry in result.failed_entries:
         print(f"FALLO entrada {failed_entry.position}: {failed_entry.reason}", file=sys.stderr)
     for failed in result.failed_municipalities:
@@ -6219,6 +6327,8 @@ def _print_import_result(result: ImportResult, curated: Path) -> None:
             f"  nuevas={counts.new} actualizadas={counts.updated} "
             f"sin_cambios={counts.unchanged} conservadas={counts.kept}"
         )
+        if stale_policy == "informar":
+            print(_stale_line(item.stale, item.missing))
         for warning in item.warnings:
             print(warning)
 
@@ -6239,11 +6349,23 @@ def _importar_decisiones(args: argparse.Namespace) -> int:
     if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
         print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
         return 1
+    if args.resumen is not None and _under_protected_dir(args.resumen, args.curated):
+        print(SUMMARY_UNDER_PROTECTED, file=sys.stderr)
+        return 1
     use_case = build_import_decisions(
         args.curated, args.entrada_candidatos, args.paquetes_candidatos
     )
-    result = use_case.execute(args.municipio, args.entrada)
-    _print_import_result(result, args.curated)
+    result = use_case.execute(args.municipio, args.entrada, args.caducadas)
+    _print_import_result(result, args.curated, args.caducadas)
+    _write_import_summary(
+        "candidatos",
+        args.resumen,
+        [
+            _municipal_summary(i.municipality_code, i.counts, i.files_written, i.stale, i.missing)
+            for i in result.imported
+        ],
+        [f.municipality_code for f in result.failed_municipalities],
+    )
     return 0 if result.ok() else 1
 
 
@@ -6279,9 +6401,21 @@ def _importar_decisiones_indicios(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
+    if args.resumen is not None and _under_protected_dir(args.resumen, args.curated):
+        print(SUMMARY_UNDER_PROTECTED, file=sys.stderr)
+        return 1
     use_case = build_import_indicio_decisions(args.curated, args.revisoras, args.publicado)
-    result = use_case.execute(args.municipio, args.entrada)
-    _print_import_result(result, args.curated)
+    result = use_case.execute(args.municipio, args.entrada, args.caducadas)
+    _print_import_result(result, args.curated, args.caducadas)
+    _write_import_summary(
+        "indicios",
+        args.resumen,
+        [
+            _municipal_summary(i.municipality_code, i.counts, i.files_written, i.stale, i.missing)
+            for i in result.imported
+        ],
+        [f.municipality_code for f in result.failed_municipalities],
+    )
     return 0 if result.ok() else 1
 
 
@@ -6301,7 +6435,9 @@ def build_import_field_checks(
     )
 
 
-def _print_field_import_result(result: FieldImportResult, curated: Path) -> None:
+def _print_field_import_result(
+    result: FieldImportResult, curated: Path, stale_policy: StalePolicy = "fallar"
+) -> None:
     for failed_entry in result.failed_entries:
         print(f"FALLO entrada {failed_entry.position}: {failed_entry.reason}", file=sys.stderr)
     for failed in result.failed_municipalities:
@@ -6316,6 +6452,8 @@ def _print_field_import_result(result: FieldImportResult, curated: Path) -> None
             f"  nuevas={counts.new} actualizadas={counts.updated} "
             f"sin_cambios={counts.unchanged} conservadas={counts.kept}"
         )
+        if stale_policy == "informar":
+            print(_stale_line(item.stale, item.missing))
         print(
             f"  fotos: {item.with_photos} registros con foto en el registro privado "
             f"(umbral {FIELD_PHOTOS_REVIEW_THRESHOLD}; ADR de #514 §7)"
@@ -6350,11 +6488,23 @@ def _importar_campo(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
+    if args.resumen is not None and _under_protected_dir(args.resumen, args.curated):
+        print(SUMMARY_UNDER_PROTECTED, file=sys.stderr)
+        return 1
     use_case = build_import_field_checks(
         args.curated, args.publicado, args.entrada_candidatos, args.paquetes_candidatos
     )
-    result = use_case.execute(args.municipio, args.entrada)
-    _print_field_import_result(result, args.curated)
+    result = use_case.execute(args.municipio, args.entrada, args.caducadas)
+    _print_field_import_result(result, args.curated, args.caducadas)
+    _write_import_summary(
+        "campo",
+        args.resumen,
+        [
+            _municipal_summary(i.municipality_code, i.counts, i.files_written, i.stale, i.missing)
+            for i in result.imported
+        ],
+        [f.municipality_code for f in result.failed_municipalities],
+    )
     return 0 if result.ok() else 1
 
 
@@ -8748,6 +8898,20 @@ def _build_parser() -> argparse.ArgumentParser:
         "sincronizar --fuente backoffice_paquetes`, p. ej. data/derived/backoffice/paquetes): de "
         "ahí salen las huellas, sin el fichero interno (historia #708, ADR 0127)",
     )
+    importar_parser.add_argument(
+        "--caducadas",
+        choices=("fallar", "informar"),
+        default="fallar",
+        help="Qué hacer con una decisión de huella caducada o de elemento que ya no existe: "
+        "fallar el municipio entero (por defecto) o saltarla y listarla (historia #709)",
+    )
+    importar_parser.add_argument(
+        "--resumen",
+        type=Path,
+        default=None,
+        help="Escribe aquí el resumen_importacion@1 (recuentos e ids, nada más); no puede "
+        "estar bajo site/ ni curated/ (historia #709)",
+    )
     importar_parser.set_defaults(func=_importar_decisiones)
 
     importar_indicios_parser = subparsers.add_parser(
@@ -8789,7 +8953,44 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio con discrepancias/<ine>.geojson publicado (las huellas exportadas "
         "deben ser las de este fichero)",
     )
+    importar_indicios_parser.add_argument(
+        "--caducadas",
+        choices=("fallar", "informar"),
+        default="fallar",
+        help="Qué hacer con una decisión de huella caducada o de elemento que ya no existe: "
+        "fallar el municipio entero (por defecto) o saltarla y listarla (historia #709)",
+    )
+    importar_indicios_parser.add_argument(
+        "--resumen",
+        type=Path,
+        default=None,
+        help="Escribe aquí el resumen_importacion@1 (recuentos e ids, nada más); no puede "
+        "estar bajo site/ ni curated/ (historia #709)",
+    )
     importar_indicios_parser.set_defaults(func=_importar_decisiones_indicios)
+
+    cuerpo_parser = subparsers.add_parser(
+        "cuerpo-pr-decisiones",
+        help="Componer el cuerpo de la PR de decisiones a partir de los resumen_importacion@1 "
+        "(historia #709). Solo recuentos e ids; sin red",
+    )
+    cuerpo_parser.add_argument(
+        "--resumen",
+        action="append",
+        type=Path,
+        default=[],
+        help="Fichero resumen_importacion@1 (obligatorio, repetible)",
+    )
+    cuerpo_parser.add_argument(
+        "--commit", required=True, help="Commit de main usado (40 hexadecimales)"
+    )
+    cuerpo_parser.add_argument(
+        "--salida",
+        type=Path,
+        required=True,
+        help="Fichero del cuerpo; no puede estar bajo site/ ni curated/",
+    )
+    cuerpo_parser.set_defaults(func=_cuerpo_pr_decisiones)
 
     importar_campo_parser = subparsers.add_parser(
         "importar-campo",
@@ -8839,6 +9040,20 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio con <ine>/indice.json de los paquetes de evidencia (tras `datos-privados "
         "sincronizar --fuente backoffice_paquetes`, p. ej. data/derived/backoffice/paquetes): de "
         "ahí salen las huellas, sin el fichero interno (historia #708, ADR 0127)",
+    )
+    importar_campo_parser.add_argument(
+        "--caducadas",
+        choices=("fallar", "informar"),
+        default="fallar",
+        help="Qué hacer con una decisión de huella caducada o de elemento que ya no existe: "
+        "fallar el municipio entero (por defecto) o saltarla y listarla (historia #709)",
+    )
+    importar_campo_parser.add_argument(
+        "--resumen",
+        type=Path,
+        default=None,
+        help="Escribe aquí el resumen_importacion@1 (recuentos e ids, nada más); no puede "
+        "estar bajo site/ ni curated/ (historia #709)",
     )
     importar_campo_parser.set_defaults(func=_importar_campo)
 
