@@ -83,6 +83,7 @@ FEATURE_KEYS = {
     "indicio",  # #459: id público del indicio (ADR 0097)
     "ids_anteriores",  # #459: ids antiguos que resuelven a esta feature
     "tramo",  # #459: el tramo sobre el eje de la vía, o sin eje y su motivo
+    "planeamiento",  # #403: contexto de planeamiento del tramo (ADR 0124)
 }
 EVIDENCE_KEYS = {
     "papel",
@@ -257,7 +258,7 @@ def test_ca2_zona_del_tramo_y_propiedades_de_la_ficha(pipeline: dict[str, Any]) 
     for feature, record in zip(features, published, strict=True):
         card = build_card(record.discrepancy)
         props = feature["properties"]
-        assert set(props) == FEATURE_KEYS
+        assert set(props) == FEATURE_KEYS - {"planeamiento"}  # #403: sin capa de planeamiento
         assert props["tipo"] == card.kind
         assert props["etiqueta"] == card.label
         assert props["texto"] == card.text and props["texto"].startswith("Indicio a verificar:")
@@ -713,6 +714,7 @@ def test_ca15_datos_reales_de_colmenar_en_el_repo() -> None:
             "indicio",
             "ids_anteriores",
             "tramo",
+            "planeamiento",  # #403: solo si el tramo cruza parcelación catalogada
         }
         assert FEATURE_KEYS - optional <= set(feature["properties"]) <= FEATURE_KEYS
         assert feature["properties"]["texto"].startswith("Indicio a verificar:")

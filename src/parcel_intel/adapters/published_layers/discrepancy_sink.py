@@ -31,6 +31,12 @@ nombres ni ids) y, si alguna feature lleva la cita, la colección añade su atri
 La búsqueda de palabras vetadas en el fichero de la capa quita antes el literal aprobado exacto
 (`without_approved_street_citation`, solo con la marca vigente); el `.procedencia.json` y el
 índice se comprueban enteros.
+
+Contexto de planeamiento (#403, ADR 0124): una feature que cruza parcelación catalogada lleva
+`planeamiento` (lista cerrada `PLANNING_FEATURE_KEYS`, sin geometría, id ni texto oficial de la
+zona); el `.procedencia.json` lleva siempre que se calculó el bloque `planeamiento` (lista
+cerrada `PLANNING_SIDECAR_KEYS`) y, con algún bloque, la colección añade la atribución de la
+capa (`PLANNING_LICENSE`).
 """
 
 from collections.abc import Sequence
@@ -81,11 +87,17 @@ from parcel_intel.domain.indicio_images import (
     IndicioImagesNotes,
     check_indicio_images,
 )
+from parcel_intel.domain.indicio_planning_context import (
+    PLANNING_CONTEXT_MIN_M_VALIDATED,
+    PlanningContextNotes,
+    PublishedPlanningContext,
+)
 from parcel_intel.domain.indicio_stretches import (
     STRETCH_ID_RE,
     STRETCH_METHOD,
     stretch_thresholds,
 )
+from parcel_intel.domain.planning_polygon import PLANNING_LICENSE
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.public_card import WARNING, PublicSource, banned_words_in
 from parcel_intel.domain.published_comparison import (
@@ -309,6 +321,85 @@ def street_citation_sidecar(notes: StreetCitationNotes) -> dict[str, object]:
     }
 
 
+PLANNING_FEATURE_KEYS = (
+    "categoria",
+    "metros_dentro",
+    "texto",
+    "instrumentos",
+    "fecha_consulta",
+)
+"""Lista cerrada del bloque `planeamiento` de cada feature (#403, CA1)."""
+PLANNING_SIDECAR_KEYS = (
+    "metodo",
+    "estado",
+    "umbral_m",
+    "umbral_validado",
+    "textos",
+    "fuente",
+    "recuento",
+)
+"""Lista cerrada del bloque `planeamiento` del `.procedencia.json` (#403, CA5)."""
+
+
+def planning_context_document(context: PublishedPlanningContext) -> dict[str, object]:
+    """Bloque `planeamiento` de una feature, campo a campo."""
+    return {
+        "categoria": context.category,
+        "metros_dentro": context.metres_inside,
+        "texto": context.text,
+        "instrumentos": [
+            {
+                "instrumento": item.instrument,
+                "fecha_instrumento": item.instrument_date.isoformat(),
+            }
+            for item in context.instruments
+        ],
+        "fecha_consulta": context.consulted_on.isoformat(),
+    }
+
+
+def planning_sidecar(notes: PlanningContextNotes) -> dict[str, object]:
+    """Bloque `planeamiento` del `.procedencia.json`: sin ids ni geometría."""
+    provenance = notes.layer_provenance
+    validation = notes.validation
+    return {
+        "metodo": notes.method,
+        "estado": notes.status,
+        "umbral_m": notes.min_metres,
+        "umbral_validado": PLANNING_CONTEXT_MIN_M_VALIDATED,
+        "textos": (
+            {
+                "validado_por_fundador": validation.validated_by_founder.isoformat(),
+                "url": validation.validation_url,
+                "huella": validation.text_hash,
+            }
+            if validation is not None
+            else None
+        ),
+        "fuente": (
+            {
+                "origen": provenance.source,
+                "url": provenance.url,
+                "fecha_descarga": provenance.retrieved_at.isoformat(),
+                "licencia": provenance.license,
+                "redistribucion": provenance.redistribution.value,
+                "atribucion": PLANNING_LICENSE,
+            }
+            if provenance is not None
+            else None
+        ),
+        "recuento": {
+            "tramos_con_linea": notes.with_block,
+            "por_debajo_del_umbral": notes.below_threshold,
+            "sin_via_pecuaria": notes.without_livestock_trail,
+        },
+    }
+
+
+def _has_planning(publication: DiscrepancyLayerPublication) -> bool:
+    return any(item.planning_context is not None for item in publication.content.items)
+
+
 def _cites_street(publication: DiscrepancyLayerPublication) -> bool:
     return any(item.street_citation is not None for item in publication.content.items)
 
@@ -338,6 +429,8 @@ def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
     }
     if item.legal_status:  # solo si el indicio toca vías pecuarias (#399)
         properties["estado_juridico"] = legal_status_document(item.legal_status)
+    if item.planning_context is not None:  # solo si cruza parcelación catalogada (#403)
+        properties["planeamiento"] = planning_context_document(item.planning_context)
     return {
         "type": "Feature",
         "id": item.public_id,
@@ -386,6 +479,8 @@ def _attributions(publication: DiscrepancyLayerPublication) -> list[str]:
     found |= {image.attribution for image in _published_images(publication)}
     if _cites_street(publication):
         found.add(STREET_DIRECTORY_ATTRIBUTION)
+    if _has_planning(publication):
+        found.add(PLANNING_LICENSE)
     return sorted(found)
 
 
@@ -483,6 +578,8 @@ def sidecar_document(
         document["estado_juridico"] = block
     if publication.street_citation_notes is not None:  # siempre que se calculó (#625)
         document["callejero"] = street_citation_sidecar(publication.street_citation_notes)
+    if publication.planning_notes is not None:  # siempre que se calculó (#403)
+        document["planeamiento"] = planning_sidecar(publication.planning_notes)
     return document
 
 
@@ -603,6 +700,15 @@ class GeoJsonPublishedDiscrepancySink:
                     raise PublishedLayerError(
                         f"{label}: callejero oficial: {error.reason}"
                     ) from error
+            if item.planning_context is not None:
+                notes = publication.planning_notes
+                if notes is None or notes.validation is None or notes.status != "disponible":
+                    raise PublishedLayerError(
+                        f"{label}: planeamiento: bloque sin la marca de los textos"
+                    )
+                block = planning_context_document(item.planning_context)
+                if tuple(block) != PLANNING_FEATURE_KEYS:
+                    raise PublishedLayerError(f"{label}: planeamiento: {_INVALID_KEYS}")
             for status in item.legal_status:
                 try:
                     check_published_legal_status(status)
@@ -624,6 +730,12 @@ class GeoJsonPublishedDiscrepancySink:
             not isinstance(street_block, dict) or set(street_block) != set(STREET_SIDECAR_KEYS)
         ):
             raise PublishedLayerError(f"{label}: callejero oficial: {_INVALID_KEYS}")
+        planning_block = sidecar_doc.get("planeamiento")
+        if planning_block is not None and (
+            not isinstance(planning_block, dict)
+            or set(planning_block) != set(PLANNING_SIDECAR_KEYS)
+        ):
+            raise PublishedLayerError(f"{label}: planeamiento: {_INVALID_KEYS}")
         sidecar = dump_provenance(sidecar_doc)
         # Única excepción a las palabras vetadas: el literal aprobado de la cita (#625), que solo
         # va en el fichero de la capa; el .procedencia.json se mira entero.

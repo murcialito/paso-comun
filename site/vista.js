@@ -712,6 +712,8 @@ export function crearVista(documento, textos) {
     }
     nodo.appendChild(parrafo("ficha-aviso", ficha.aviso));
     if (ficha.avisoOmision !== null) nodo.appendChild(parrafo("ficha-aviso", ficha.avisoOmision));
+    // Contexto de planeamiento (#403): el texto del dato tal cual, con textContent.
+    if (ficha.planeamiento) nodo.appendChild(parrafo("pc-planeamiento", ficha.planeamiento.texto));
     // Intervalo de desaparición (#254): tras el texto y el aviso, antes de las imágenes.
     if (desaparicion !== null) nodo.appendChild(nodoDesaparicion(desaparicion));
     // Marca de revisión del tramo (#244): una frase fija, con textContent.

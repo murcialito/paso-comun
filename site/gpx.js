@@ -30,6 +30,7 @@ export const PROPIEDADES_PERMITIDAS = Object.freeze({
     "indicio",
     "ids_anteriores",
     "tramo",
+    "planeamiento", // #403: se admite y no se exporta
   ]),
   candidatos: Object.freeze([
     ...FICHA,

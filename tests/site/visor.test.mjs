@@ -8400,3 +8400,67 @@ test("H402 CA7: el kit de campo no nombra la capa de planeamiento", async () => 
   const nombres = [...vista.kit.capas, ...vista.kit.capasNoPublicadas];
   assert.ok(!nombres.includes(PLAN.kitNombre));
 });
+
+// --- Historia #403: contexto de planeamiento en la ficha del indicio ----------------------
+
+const TEXTO_PLAN =
+  "Contexto a verificar: unos 245 m de este tramo cruzan una zona que el planeamiento municipal " +
+  "(NORMAS SUBSIDIARIAS, 1985) clasifica como parcelación catalogada; se ve en la capa " +
+  "«Planeamiento». La comprobación es consultar a la Comunidad de Madrid si la vía pecuaria " +
+  "está deslindada o si se modificó su trazado.";
+const bloquePlan = (extra = {}) => ({
+  categoria: "parcelacion_catalogada",
+  metros_dentro: 245,
+  texto: TEXTO_PLAN,
+  instrumentos: [{ instrumento: "NORMAS SUBSIDIARIAS", fecha_instrumento: "1985-06-20" }],
+  fecha_consulta: "2026-12-01",
+  ...extra,
+});
+
+test("H403 CA2: la ficha pinta el texto del bloque tal cual, con textContent", () => {
+  const { fichaPlaneamiento } = controladorMod;
+  assert.deepEqual(fichaPlaneamiento({ planeamiento: bloquePlan() }), { texto: TEXTO_PLAN });
+  const nodo = nodoDe(propsIndicio({ planeamiento: bloquePlan() }));
+  const parrafos = hijos(nodo).filter((n) => n.className === "pc-planeamiento");
+  assert.equal(parrafos.length, 1);
+  assert.equal(parrafos[0].textContent, TEXTO_PLAN);
+  assert.equal(parrafos[0].tagName, "p");
+  // Un texto con marcado no se interpreta: va como texto.
+  const marcado = nodoDe(propsIndicio({ planeamiento: bloquePlan({ texto: "<b>x</b>" }) }));
+  const p = hijos(marcado).find((n) => n.className === "pc-planeamiento");
+  assert.equal(p.textContent, "<b>x</b>");
+  assert.equal(p.children.length, 0);
+});
+
+test("H403 CA2: el visor no guarda copia del texto en config.js", async () => {
+  const config = await readFile(join(VISOR_DIR, "config.js"), "utf8");
+  assert.ok(!config.includes("parcelación catalogada"));
+  assert.ok(!config.includes("Contexto a verificar"));
+});
+
+test("H403 CA3: sin bloque, o con un bloque que no vale, no hay línea (falla cerrado)", () => {
+  const { fichaPlaneamiento } = controladorMod;
+  const malos = [
+    undefined,
+    null,
+    [],
+    "texto",
+    bloquePlan({ categoria: "urbano" }),
+    bloquePlan({ texto: "  " }),
+    bloquePlan({ texto: 3 }),
+    bloquePlan({ metros_dentro: 9 }),
+    bloquePlan({ metros_dentro: 12.5 }),
+    bloquePlan({ metros_dentro: "245" }),
+  ];
+  for (const malo of malos) {
+    assert.equal(fichaPlaneamiento({ planeamiento: malo }), null, JSON.stringify(malo));
+    const nodo = nodoDe(propsIndicio(malo === undefined ? {} : { planeamiento: malo }));
+    assert.ok(!hijos(nodo).some((n) => n.className === "pc-planeamiento"));
+  }
+  // Sin la clave, la ficha es la de antes: ninguna clave nueva.
+  assert.ok(!Object.hasOwn(fichaIndicio(propsIndicio(), CONFIG), "planeamiento"));
+});
+
+test("H403 CA9: el GPX admite la clave planeamiento y no la exporta", () => {
+  assert.ok(gpxMod.PROPIEDADES_PERMITIDAS.discrepancias.includes("planeamiento"));
+});

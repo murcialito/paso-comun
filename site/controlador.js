@@ -367,6 +367,26 @@ const CONFIANZAS = new Set(["baja", "media", "alta"]);
 
 const texto = (valor) => (typeof valor === "string" ? valor : "");
 
+// Historia #403 (ADR 0124): contexto de planeamiento de un tramo de indicio. Devuelve `{ texto }`
+// solo si `planeamiento` trae `categoria === "parcelacion_catalogada"`, un `texto` no vacío y
+// `metros_dentro` entero >= 10; si no, `null` (falla cerrado). El texto viaja en el dato, ya
+// aprobado por el fundador: el visor no compone nada ni guarda copia. Pura.
+export const PLANEAMIENTO_MIN_M = 10;
+
+export function fichaPlaneamiento(propiedades) {
+  const b = propiedades?.planeamiento;
+  if (b === null || typeof b !== "object" || Array.isArray(b)) return null;
+  if (
+    b.categoria !== "parcelacion_catalogada" ||
+    !cadenaNoVacia(b.texto) ||
+    !Number.isInteger(b.metros_dentro) ||
+    b.metros_dentro < PLANEAMIENTO_MIN_M
+  ) {
+    return null;
+  }
+  return { texto: b.texto };
+}
+
 // Ficha de un indicio de discrepancia (historia #95, ADR 0044 §2). Lista blanca cerrada: toda
 // otra propiedad del dato se ignora. No redacta ni calcula nada: copia lo ya redactado en #16.
 // El aviso va SIEMPRE: el de la feature o, si falta, el fijo de config.js. Una feature sin la
@@ -412,6 +432,8 @@ export function fichaIndicio(propiedades, config) {
     avisoOmision: typeof p.aviso_omision === "string" && p.aviso_omision.trim() !== ""
       ? p.aviso_omision
       : null,
+    // Historia #403: solo si la feature trae un bloque válido (sin él, la ficha es la de antes).
+    ...(fichaPlaneamiento(p) !== null ? { planeamiento: fichaPlaneamiento(p) } : {}),
   };
 }
 

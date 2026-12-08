@@ -19,7 +19,10 @@ Los tramos de cada indicio sobre el eje de su vía (#459, ADR 0097) salen del fi
 de `tramos-indicio` (#458), que se lee y se casa con el informe interno justo después de él.
 La cita «consta en el callejero oficial» de cada feature (#625, ADR 0117) sale de la capa
 interna de caminos del callejero (#624), leída después del estado jurídico.
-Orden de los fallos: #94 → interno → tramos → tabla → imágenes → estado jurídico → callejero.
+El contexto de planeamiento de cada feature (#403, ADR 0124) sale de la capa derivada de
+planeamiento (#398/#494), leída después del callejero y solo con la marca de sus textos.
+Orden de los fallos: #94 → interno → tramos → tabla → imágenes → estado jurídico → callejero →
+planeamiento.
 
 Ningún mensaje lleva un `record_id`: solo el `public_id`, que ya es público.
 """
@@ -33,6 +36,11 @@ from parcel_intel.application.build_convergence_tables import (
 from parcel_intel.application.build_indicio_legal_statuses import (
     BuildIndicioLegalStatusesUseCase,
     IndicioLegalStatusError,
+)
+from parcel_intel.application.build_indicio_planning_contexts import (
+    BuildIndicioPlanningContextsUseCase,
+    IndicioPlanningContexts,
+    PlanningContextError,
 )
 from parcel_intel.application.build_street_citations import (
     BuildStreetCitationsUseCase,
@@ -108,6 +116,7 @@ _IMAGES = "imágenes de comparación"
 _LEGAL_STATUS = "estado jurídico"
 _STRETCHES = "tramos de indicio"
 _STREET = "callejero oficial"
+_PLANNING = "planeamiento"
 _INVALID_ROW = "fila no válida"
 _RERUN_SUFFIXES = ("ejecuta imagenes-comparacion", "ejecutar imagenes-comparacion")
 
@@ -137,7 +146,10 @@ class PublishDiscrepanciesUseCase:
         comparisons: ComparisonManifestSource,
         stretches: IndicioStretchSource,
         street_citations: BuildStreetCitationsUseCase,
+        planning_contexts: BuildIndicioPlanningContextsUseCase | None = None,
     ) -> None:
+        """`planning_contexts` None: sin contexto de planeamiento ni su bloque (solo tests
+        anteriores a #403; la CLI lo inyecta siempre)."""
         self._reports = reports
         self._sink = sink
         self._internal_reports = internal_reports
@@ -146,6 +158,7 @@ class PublishDiscrepanciesUseCase:
         self._comparisons = comparisons
         self._stretches = stretches
         self._street_citations = street_citations
+        self._planning_contexts = planning_contexts
 
     def execute(self, municipality_codes: Sequence[str]) -> DiscrepancyPublicationResult:
         publications: list[DiscrepancyLayerPublication] = []
@@ -207,6 +220,11 @@ class PublishDiscrepanciesUseCase:
                 for p in publications
                 if p.street_citation_notes is not None
             ),
+            planning_counts=tuple(
+                (p.municipality_code, p.planning_notes)
+                for p in publications
+                if p.planning_notes is not None
+            ),
         )
 
     def _build(self, code: str) -> DiscrepancyLayerBuild:
@@ -236,13 +254,14 @@ class PublishDiscrepanciesUseCase:
         stretches = self._indicio_stretches(code, report, internal, ids)
         tables = self._tables(code, report, internal, dict(ids))
         images, images_notes = self._images(code, report, internal, ids, stretches)
+        livestock = indicio_livestock_trail_ids(report, internal)
         try:
-            statuses = self._legal_statuses.execute(
-                code, indicio_livestock_trail_ids(report, internal)
-            )
+            statuses = self._legal_statuses.execute(code, livestock)
         except IndicioLegalStatusError as error:
             raise _MunicipalityFailed(f"{_LEGAL_STATUS}: {error.reason}") from error
-        citations = self._citations(code, report, internal, ids, stretches)
+        lines = feature_lines(report, internal, ids, stretches)
+        citations = self._citations(code, lines)
+        planning = self._planning(code, lines, livestock)
         try:
             return build_discrepancy_layer(
                 report,
@@ -253,6 +272,8 @@ class PublishDiscrepanciesUseCase:
                 stretches=stretches,
                 street_citations=citations.matches,
                 street_citation_snapshot=citations.snapshot,
+                planning_contexts=planning.contexts if planning is not None else None,
+                planning_notes=planning.notes if planning is not None else None,
             )
         except StreetCitationNotPublishableError as error:
             raise _MunicipalityFailed(f"{_STREET}: {error.reason}") from error
@@ -338,21 +359,31 @@ class PublishDiscrepanciesUseCase:
         return {r.stretch_id: r.table for r in result.results if r.table is not None}
 
     def _citations(
-        self,
-        code: str,
-        report: MunicipalDiscrepancyReport,
-        internal: MunicipalDiscrepancyReport,
-        ids: tuple[tuple[str, str], ...],
-        stretches: dict[str, IndicioStretches],
+        self, code: str, lines: dict[str, tuple[MultiLineGeometry, ...]]
     ) -> StreetCitations:
         """Cita del callejero de cada feature (#625): la misma geometría que miden las imágenes
         (la línea de cada tramo o, sin eje, el pseudo-eje del indicio)."""
         try:
-            return self._street_citations.execute(
-                code, feature_lines(report, internal, ids, stretches)
-            )
+            return self._street_citations.execute(code, lines)
         except StreetCitationError as error:
             raise _MunicipalityFailed(f"{_STREET}: {error.reason}") from error
+
+    def _planning(
+        self,
+        code: str,
+        lines: dict[str, tuple[MultiLineGeometry, ...]],
+        livestock: tuple[tuple[str, str, tuple[str, ...]], ...],
+    ) -> IndicioPlanningContexts | None:
+        """Contexto de planeamiento de cada feature (#403): las mismas líneas que el callejero,
+        solo en los indicios de vía pecuaria (#399)."""
+        if self._planning_contexts is None:
+            return None
+        try:
+            return self._planning_contexts.execute(
+                code, lines, frozenset(record_id for record_id, _, _ in livestock)
+            )
+        except PlanningContextError as error:
+            raise _MunicipalityFailed(f"{_PLANNING}: {error.reason}") from error
 
     def _images(
         self,

@@ -644,6 +644,14 @@ _PROPERTIES: Final = {
             "actos": [{"tipo": "s", "fecha": "any", "cita": "s", "url": "s"}],
         }
     ],
+    # Contexto de planeamiento (#403, ADR 0124): opcional; `huella_indicio@1` no cambia.
+    "planeamiento": {
+        "categoria": "s",
+        "metros_dentro": "n",
+        "texto": "s",
+        "instrumentos": [{"instrumento": "s", "fecha_instrumento": "s"}],
+        "fecha_consulta": "s",
+    },
 }
 _ENTORNO_FEATURE: Final = {
     "geometria": "geom",
