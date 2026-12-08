@@ -452,6 +452,7 @@ from parcel_intel.application.upload_evidence_packages import (
     UploadEvidencePackagesUseCase,
 )
 from parcel_intel.domain import dossier_frames
+from parcel_intel.domain import indicio_planning_context as planning_context_module
 from parcel_intel.domain.archive_citation import (
     ARCHIVE_FUNDS,
     ArchiveCatalog,
@@ -532,7 +533,6 @@ from parcel_intel.domain.historic_frame_fit import (
     FRAME_MIN_SPREAD,
 )
 from parcel_intel.domain.indicio_planning_context import (
-    PLANNING_CONTEXT_TEXT_VALIDATION,
     PlanningContextNotes,
     compute_planning_context_text_hash,
 )
@@ -592,7 +592,6 @@ from parcel_intel.domain.planning_stretch import (
 )
 from parcel_intel.domain.private_catalog import SOURCE_RE, PrivateCatalogError, SyncSummary
 from parcel_intel.domain.provenance import Provenance, Redistribution
-from parcel_intel.domain.public_card import TextValidation
 from parcel_intel.domain.publication import NotRedistributableError
 from parcel_intel.domain.published_discrepancy import OmittedByLicense
 from parcel_intel.domain.published_layers import (
@@ -4563,7 +4562,6 @@ def build_publish_discrepancies_use_case(
     appears_min_fraction: float = APPEARS_MIN_FRACTION,
     size_threshold_bytes: int = PUBLISH_SIZE_THRESHOLD_BYTES,
     stretches_dir: Path = Path("data/derived/tramos_indicio/interno"),
-    planning_validation: TextValidation | None = PLANNING_CONTEXT_TEXT_VALIDATION,
 ) -> PublishDiscrepanciesUseCase:
     """Composition root de `publicar-discrepancias` (historias #94, #316 y #399, ADR 0044,
     0057 y 0088).
@@ -4579,7 +4577,7 @@ def build_publish_discrepancies_use_case(
     (#459, ADR 0097). La cita del callejero oficial (#625, ADR 0117) lee la capa interna de
     `derived_dir / "callejero_caminos"` (#624). El contexto de planeamiento (#403, ADR 0124)
     lee la capa derivada de `derived_dir / "planeamiento"` (#398) con el lector de #401, solo
-    con la marca de sus textos (`planning_validation`; los tests inyectan otra)."""
+    con la marca vigente de sus textos (leída en cada llamada: los tests la cambian)."""
     comparisons = JsonComparisonManifestReader(comparison_dir)
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),
@@ -4611,7 +4609,7 @@ def build_publish_discrepancies_use_case(
         planning_contexts=BuildIndicioPlanningContextsUseCase(
             layers=GeoJsonPlanningZoneReader(derived_dir / "planeamiento"),
             cover=ShapelyLineAreaLength(),
-            validation=planning_validation,
+            validation=planning_context_module.PLANNING_CONTEXT_TEXT_VALIDATION,
         ),
     )
 

@@ -83,6 +83,7 @@ FEATURE_KEYS = {
     "indicio",  # #459: id público del indicio (ADR 0097)
     "ids_anteriores",  # #459: ids antiguos que resuelven a esta feature
     "tramo",  # #459: el tramo sobre el eje de la vía, o sin eje y su motivo
+    "planeamiento",  # #403: contexto de planeamiento del tramo (ADR 0124)
 }
 EVIDENCE_KEYS = {
     "papel",

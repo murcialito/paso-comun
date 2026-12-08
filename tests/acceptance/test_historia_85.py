@@ -422,6 +422,7 @@ _INDICIO_PROPS = {
     "indicio",  # #459 (ADR 0097): id público del indicio
     "ids_anteriores",  # #459: ids antiguos que resuelven a esta feature
     "tramo",  # #459: tramo sobre el eje de la vía, o sin eje con su motivo
+    "planeamiento",  # #403 (ADR 0124): contexto de planeamiento, si cruza parcelación
 }
 _PROHIBIDAS = re.compile(r"catastr|titular|propietari|refcat|referencia_catastral", re.IGNORECASE)
 
