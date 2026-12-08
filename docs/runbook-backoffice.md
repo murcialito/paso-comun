@@ -191,7 +191,7 @@ Ante la sospecha de una fuga: desde la aplicación de Access, revocar todas las 
 | 2026-12-02 | 4.169.1 | Con sesión y los tres secretos, el fundador entra (§5) | Sí, después de volver a subir `ACCESS_EQUIPO` con `printf`: pegado en el prompt llevaba un carácter de más y el Worker respondía `403` |
 | | 4.169.1 | R2: `put` con `etagDoesNotMatch: "*"` no sobrescribe y `list` con `customMetadata` devuelve los metadatos (ADR 0089, «No verificado») | pendiente |
 | 2026-12-08 | 4.169.1 | Pasada del workflow sin la variable `BACKOFFICE_URL` | Desplegó, la comprobación de cierre falló por URL vacía y `rollback --message` volvió a la versión anterior sin preguntar. Desde entonces la comprobación previa para antes de desplegar si falta la variable |
-| | 4.169.1 | Pasada real del workflow `desplegar-backoffice` con `forzar` (§11, ADR 0122, «No verificado»): anotar municipios y ficheros desplegados, fase y comprobación de cierre; forma de `deployments status --json` y del id de versión | pendiente |
+| 2026-12-08 | 4.169.1 | Pasada real del workflow `desplegar-backoffice` con `forzar` (§11, ADR 0122) | Sí. Sincronización: 7 paquetes de candidatos descargados, 0 fallidos. Desplegados: candidatos de 7 municipios (111 ficheros) e indicios de 5 (314 ficheros; 28019 y 28157 sin indicios publicados), 425 ficheros en total. Fase final `despliegue`, comprobación de cierre en verde (la URL sigue tras Access) y estado registrado en el privado. `deployments status --json` da `versions[].version_id` y `wrangler deploy` imprime el id de la versión nueva, que la plantilla lee |
 
 ## 11. Despliegue con datos (historia #436, ADR 0078 §6; automático desde #649, ADR 0122)
 
