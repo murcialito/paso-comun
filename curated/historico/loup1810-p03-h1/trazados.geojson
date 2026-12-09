@@ -60,7 +60,11 @@
         "trail_id": "T001",
         "kind": "camino",
         "label": "Calle arbolada oeste",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T12:29:23+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "e7fa2dac812900906b7ebfc9c6c035b9deea2493300fce452e14245c570644fd"
       }
     },
     {
@@ -122,7 +126,11 @@
         "trail_id": "T002",
         "kind": "camino",
         "label": "Calle arbolada este",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T12:29:23+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "e7fa2dac812900906b7ebfc9c6c035b9deea2493300fce452e14245c570644fd"
       }
     },
     {
@@ -176,7 +184,11 @@
         "trail_id": "T003",
         "kind": "camino",
         "label": "Camino de la plaza del Puente Largo a la bifurcación",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T12:29:23+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "e7fa2dac812900906b7ebfc9c6c035b9deea2493300fce452e14245c570644fd"
       }
     },
     {
@@ -230,7 +242,11 @@
         "trail_id": "T004",
         "kind": "camino",
         "label": "Ramal sur de la bifurcación",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T12:29:23+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "e7fa2dac812900906b7ebfc9c6c035b9deea2493300fce452e14245c570644fd"
       }
     },
     {
@@ -280,7 +296,11 @@
         "trail_id": "T005",
         "kind": "camino",
         "label": "Ramal sureste de la bifurcación hasta la linde",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T12:29:23+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "e7fa2dac812900906b7ebfc9c6c035b9deea2493300fce452e14245c570644fd"
       }
     },
     {
@@ -326,7 +346,11 @@
         "trail_id": "T006",
         "kind": "camino",
         "label": "Camino al norte de la Casa de la Montaña",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T12:29:23+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "e7fa2dac812900906b7ebfc9c6c035b9deea2493300fce452e14245c570644fd"
       }
     },
     {
@@ -400,7 +424,11 @@
         "trail_id": "T008",
         "kind": "camino",
         "label": "Camino de la bifurcación hacia el suroeste por Los Altos de Mira el Rey",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T12:29:23+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "e7fa2dac812900906b7ebfc9c6c035b9deea2493300fce452e14245c570644fd"
       }
     }
   ]
