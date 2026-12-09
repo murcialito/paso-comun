@@ -1032,6 +1032,26 @@ class IndicioStretchFileUnreadableError(Exception):
         self.municipality_code = municipality_code
 
 
+class BuiltZoneFileUnreadableError(Exception):
+    """El fichero INTERNO de zona edificada de un municipio existe pero no se puede leer o no
+    cumple el formato de #414 (ADR 0084 §7) -- historia #416. No equivale a «sin fichero»
+    (`None`). El mensaje lleva la ruta y ningún valor del fichero."""
+
+    def __init__(self, path: str) -> None:
+        super().__init__(f"Fichero de zona edificada no válido: {path}")
+        self.path = path
+
+
+class PlanningStretchFileUnreadableError(Exception):
+    """El fichero INTERNO de planeamiento por trozo de un municipio existe pero no se puede
+    leer o no cumple el formato de #415 (ADR 0096) -- historia #416. No equivale a «sin
+    fichero» (`None`). El mensaje lleva la ruta y ningún valor del fichero."""
+
+    def __init__(self, path: str) -> None:
+        super().__init__(f"Fichero de planeamiento por trozo no válido: {path}")
+        self.path = path
+
+
 class PublishedIndicioFileError(ValueError):
     """El fichero publicado de indicios existe pero no se puede leer o no es un
     `FeatureCollection` válido -- historia #563. El motivo es fijo: nunca lleva valores."""

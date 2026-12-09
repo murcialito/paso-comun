@@ -37,6 +37,14 @@ Contexto de planeamiento (#403, ADR 0124): una feature que cruza parcelación ca
 zona); el `.procedencia.json` lleva siempre que se calculó el bloque `planeamiento` (lista
 cerrada `PLANNING_SIDECAR_KEYS`) y, con algún bloque, la colección añade la atribución de la
 capa (`PLANNING_LICENSE`).
+
+Retirada de trozos (#416, ADR 0128): el `.procedencia.json` lleva siempre que se calculó el
+bloque `retirada` (lista cerrada `WITHDRAWAL_SIDECAR_KEYS`: política, umbrales con su nota,
+métodos de las señales, procedencia de la capa de planeamiento con su sha256, origen, licencia y
+fechas de las construcciones sin URLs de teselas, y recuentos; sin ids ni geometría). Si se
+retiran todos los indicios del municipio se publica una colección vacía con su
+`.procedencia.json`, que sustituye a la anterior; una colección vacía no tiene entrada en el
+índice (no tiene extensión).
 """
 
 from collections.abc import Sequence
@@ -96,6 +104,14 @@ from parcel_intel.domain.indicio_stretches import (
     STRETCH_ID_RE,
     STRETCH_METHOD,
     stretch_thresholds,
+)
+from parcel_intel.domain.piece_withdrawal import (
+    SIGNAL_METHODS,
+    WITHDRAWAL_METHOD,
+    WITHDRAWAL_POLICY,
+    WITHDRAWAL_THRESHOLDS_NOTE,
+    WithdrawalNotes,
+    withdrawal_thresholds,
 )
 from parcel_intel.domain.planning_polygon import PLANNING_LICENSE
 from parcel_intel.domain.provenance import Provenance, Redistribution
@@ -396,6 +412,75 @@ def planning_sidecar(notes: PlanningContextNotes) -> dict[str, object]:
     }
 
 
+WITHDRAWAL_SIDECAR_KEYS = (
+    "metodo",
+    "politica",
+    "umbrales",
+    "metodos_senales",
+    "capa_planeamiento",
+    "construcciones",
+    "recuento",
+)
+"""Lista cerrada del bloque `retirada` del `.procedencia.json` (#416, CA6)."""
+WITHDRAWAL_COUNT_KEYS = (
+    "indicios_retirados",
+    "indicios_recortados",
+    "tramos_recortados",
+    "tramos_retirados",
+    "residuos_retirados",
+    "trozos_por_motivo",
+    "metros_por_motivo",
+    "trozos_sin_datos",
+)
+
+
+def withdrawal_sidecar(notes: WithdrawalNotes) -> dict[str, object]:
+    """Bloque `retirada` del `.procedencia.json`: sin ids, sin geometría y sin URLs de
+    teselas de Catastro (solo origen, licencia y fechas de las construcciones)."""
+    sources = notes.sources
+    layer = sources.planning_provenance
+    retrieved = sources.built_zone_retrieved
+    return {
+        "metodo": WITHDRAWAL_METHOD,
+        "politica": WITHDRAWAL_POLICY,
+        "umbrales": {**withdrawal_thresholds(), "nota": WITHDRAWAL_THRESHOLDS_NOTE},
+        "metodos_senales": {
+            **SIGNAL_METHODS,
+            "zona_edificada": sources.built_zone_method,
+            "planeamiento": sources.planning_method,
+        },
+        "capa_planeamiento": (
+            {
+                "origen": layer.source,
+                "url": layer.url,
+                "fecha_descarga": layer.retrieved_at.isoformat(),
+                "licencia": layer.license,
+                "sha256": sources.planning_sha256,
+            }
+            if layer is not None
+            else None
+        ),
+        "construcciones": {
+            "fuentes": [
+                {"origen": origin, "licencia": license or None}
+                for origin, license in sources.built_zone_sources
+            ],
+            "fecha_descarga_min": retrieved[0].isoformat() if retrieved is not None else None,
+            "fecha_descarga_max": retrieved[1].isoformat() if retrieved is not None else None,
+        },
+        "recuento": {
+            "indicios_retirados": notes.indicios_withdrawn,
+            "indicios_recortados": notes.indicios_cut,
+            "tramos_recortados": notes.stretches_cut,
+            "tramos_retirados": notes.stretches_withdrawn,
+            "residuos_retirados": notes.slivers_withdrawn,
+            "trozos_por_motivo": dict(notes.pieces_by_reason),
+            "metros_por_motivo": dict(notes.metres_by_reason),
+            "trozos_sin_datos": dict(notes.pieces_missing),
+        },
+    }
+
+
 def _has_planning(publication: DiscrepancyLayerPublication) -> bool:
     return any(item.planning_context is not None for item in publication.content.items)
 
@@ -451,11 +536,23 @@ def layer_provenance(publication: DiscrepancyLayerPublication, repository_url: s
     """Procedencia de la capa publicada: Parcel Intel, CC BY 4.0 (ADR 0035 §2), con la
     fecha de descarga más reciente de la evidencia citada y de las imágenes publicadas."""
     sources = _sources(publication)
-    if not sources:
+    if not sources and not (publication.withdrawal_notes and not publication.content.items):
         raise PublishedLayerError(
             f"{DISCREPANCY_LAYER_ID}/{publication.municipality_code}: indicios sin evidencia"
         )
     dates = [source.retrieved_at for source in sources]
+    if not publication.content.items and publication.withdrawal_notes is not None:
+        # Colección vacía (#416, CA3): la fecha de las señales que retiraron todo.
+        withdrawal = publication.withdrawal_notes.sources
+        if withdrawal.built_zone_retrieved is not None:
+            dates.append(withdrawal.built_zone_retrieved[1])
+        if withdrawal.planning_provenance is not None:
+            dates.append(withdrawal.planning_provenance.retrieved_at)
+        if not dates:
+            raise PublishedLayerError(
+                f"{DISCREPANCY_LAYER_ID}/{publication.municipality_code}: colección vacía sin "
+                "fecha de las señales de retirada"
+            )
     dates += [image.retrieved_at for image in _published_images(publication)]
     notes = publication.street_citation_notes
     if notes is not None and _cites_street(publication):
@@ -474,8 +571,9 @@ def _attributions(publication: DiscrepancyLayerPublication) -> list[str]:
     cerrada `ROW_ATTRIBUTIONS`) y las de las imágenes publicadas (#456), ordenadas y sin
     repetir."""
     found = {source.attribution for source in _sources(publication) if source.attribution}
-    for _, attributions, _ in publication.convergence_notes.sources:
-        found.update(attributions)
+    if publication.convergence_notes is not None:
+        for _, attributions, _ in publication.convergence_notes.sources:
+            found.update(attributions)
     found |= {image.attribution for image in _published_images(publication)}
     if _cites_street(publication):
         found.add(STREET_DIRECTORY_ATTRIBUTION)
@@ -558,7 +656,6 @@ def sidecar_document(
         + image_sources(_published_images(publication))
         + _street_sources(publication),
         "imagenes_comparacion": _images_sidecar(publication),
-        "convergencia": convergence_sidecar(publication.convergence_notes),
         "tramos": stretches_sidecar(publication.stretch_notes),
         "transformacion": {
             "crs_origen": SOURCE_CRS,
@@ -567,6 +664,8 @@ def sidecar_document(
             "simplificacion": None,
         },
     }
+    if publication.convergence_notes is not None:  # None solo en la colección vacía (#416)
+        document["convergencia"] = convergence_sidecar(publication.convergence_notes)
     if publication.legal_status_notes is not None:  # solo si algún indicio lo lleva (#399)
         block = legal_status_sidecar(publication.legal_status_notes)
         try:  # lista blanca del bloque y de cada disposición, de boletín o de inventario (#618)
@@ -580,6 +679,8 @@ def sidecar_document(
         document["callejero"] = street_citation_sidecar(publication.street_citation_notes)
     if publication.planning_notes is not None:  # siempre que se calculó (#403)
         document["planeamiento"] = planning_sidecar(publication.planning_notes)
+    if publication.withdrawal_notes is not None:  # siempre que se calculó (#416)
+        document["retirada"] = withdrawal_sidecar(publication.withdrawal_notes)
     return document
 
 
@@ -626,7 +727,7 @@ class _Serialized:
     file: PublishedFile
     text: str
     sidecar: str
-    entry: IndexEntry
+    entry: IndexEntry | None  # None: colección vacía, sin entrada en el índice (#416)
 
 
 class GeoJsonPublishedDiscrepancySink:
@@ -648,8 +749,11 @@ class GeoJsonPublishedDiscrepancySink:
         if not publications:
             return ()
         serialized = [self._serialize(publication) for publication in publications]
-        new_keys = {(item.entry.layer_id, item.entry.municipality_code) for item in serialized}
-        entries = [item.entry for item in serialized]
+        # Una colección vacía también sustituye la entrada anterior del índice (#416).
+        new_keys: set[tuple[str, str]] = {
+            (item.file.layer_id, item.file.municipality_code) for item in serialized
+        }
+        entries = [item.entry for item in serialized if item.entry is not None]
         entries += read_existing_entries(self._directory, skip=new_keys)
         index, index_provenance = build_index(entries, self._repository_url)
         index_text = dump_compact(index)
@@ -736,6 +840,14 @@ class GeoJsonPublishedDiscrepancySink:
             or set(planning_block) != set(PLANNING_SIDECAR_KEYS)
         ):
             raise PublishedLayerError(f"{label}: planeamiento: {_INVALID_KEYS}")
+        withdrawal_block = sidecar_doc.get("retirada")
+        if withdrawal_block is not None and (
+            not isinstance(withdrawal_block, dict)
+            or tuple(withdrawal_block) != WITHDRAWAL_SIDECAR_KEYS
+            or not isinstance(withdrawal_block["recuento"], dict)
+            or tuple(withdrawal_block["recuento"]) != WITHDRAWAL_COUNT_KEYS
+        ):
+            raise PublishedLayerError(f"{label}: retirada de trozos: {_INVALID_KEYS}")
         sidecar = dump_provenance(sidecar_doc)
         # Única excepción a las palabras vetadas: el literal aprobado de la cita (#625), que solo
         # va en el fichero de la capa; el .procedencia.json se mira entero.
@@ -752,10 +864,12 @@ class GeoJsonPublishedDiscrepancySink:
                 f"{label}: pesa {size} bytes, por encima del umbral de {self._threshold}; "
                 "no se publica nada"
             )
-        try:
-            entry = entry_from_document(DISCREPANCY_LAYER_ID, code, document)
-        except PublishedLayerError as error:
-            raise PublishedLayerError(f"{label}: {error}") from error
+        entry: IndexEntry | None = None
+        if publication.content.items:
+            try:
+                entry = entry_from_document(DISCREPANCY_LAYER_ID, code, document)
+            except PublishedLayerError as error:
+                raise PublishedLayerError(f"{label}: {error}") from error
         return _Serialized(
             file=PublishedFile(
                 layer_id=DISCREPANCY_LAYER_ID,

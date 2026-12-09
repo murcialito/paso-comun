@@ -188,6 +188,7 @@ def test_publica_la_lista_blanca_con_anillos_cerrados_y_procedencia(tmp_path: Pa
     assert isinstance(block, dict) and set(block) == set(SIDECAR_KEYS)
     assert block["umbral_aparece"] == 0.5
     # La atribución de la capa suma las de las filas de la tabla, ordenada y sin repetir.
+    assert publication.convergence_notes is not None
     rows = {a for _, attributions, _ in publication.convergence_notes.sources for a in attributions}
     assert rows
     for attributions in (props["atribucion"], sidecar["atribucion"]):

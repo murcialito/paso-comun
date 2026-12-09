@@ -178,22 +178,46 @@ class AxisProjector:
 
     def sub_line(self, start: float, end: float) -> Line:
         """Trozo del eje entre los km `start` y `end`, con los extremos interpolados."""
-        points: list[Point] = [self.point_at(start)]
-        first = bisect.bisect_right(self.cumulative, start)
-        last = bisect.bisect_left(self.cumulative, end)
-        points.extend(self.line[first:last])
-        points.append(self.point_at(end))
-        rounded = [(round(x, _DECIMALS) + 0.0, round(y, _DECIMALS) + 0.0) for x, y in points]
-        return tuple(p for i, p in enumerate(rounded) if i == 0 or p != rounded[i - 1])
+        return _sub_line(self.line, self.cumulative, start, end)
 
     def point_at(self, m: float) -> Point:
-        total = self.cumulative[-1]
-        m = max(0.0, min(total, m))
-        i = min(bisect.bisect_right(self.cumulative, m) - 1, len(self.line) - 2)
-        a, b = self.line[i], self.line[i + 1]
-        span = self.cumulative[i + 1] - self.cumulative[i]
-        t = 0.0 if span == 0.0 else (m - self.cumulative[i]) / span
-        return (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
+        return _point_at(self.line, self.cumulative, m)
+
+
+def _cumulative(line: Line) -> list[float]:
+    cumulative = [0.0]
+    for a, b in zip(line, line[1:], strict=False):
+        cumulative.append(cumulative[-1] + math.dist(a, b))
+    return cumulative
+
+
+def _point_at(line: Line, cumulative: Sequence[float], m: float) -> Point:
+    total = cumulative[-1]
+    m = max(0.0, min(total, m))
+    i = min(bisect.bisect_right(cumulative, m) - 1, len(line) - 2)
+    a, b = line[i], line[i + 1]
+    span = cumulative[i + 1] - cumulative[i]
+    t = 0.0 if span == 0.0 else (m - cumulative[i]) / span
+    return (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
+
+
+def _sub_line(line: Line, cumulative: Sequence[float], start: float, end: float) -> Line:
+    points: list[Point] = [_point_at(line, cumulative, start)]
+    first = bisect.bisect_right(cumulative, start)
+    last = bisect.bisect_left(cumulative, end)
+    points.extend(line[first:last])
+    points.append(_point_at(line, cumulative, end))
+    rounded = [(round(x, _DECIMALS) + 0.0, round(y, _DECIMALS) + 0.0) for x, y in points]
+    return tuple(p for i, p in enumerate(rounded) if i == 0 or p != rounded[i - 1])
+
+
+def line_between(line: Line, start_m: float, end_m: float) -> Line:
+    """Trozo de `line` entre las distancias `start_m` y `end_m` medidas a lo largo de ella
+    desde su primer punto, con los extremos interpolados y a 0,01 m (la misma regla que el
+    trozo de eje de un tramo, `AxisProjector.sub_line`; historia #416)."""
+    if len(line) < 2:
+        raise ValueError("line_between: la línea necesita al menos dos puntos")
+    return _sub_line(line, _cumulative(line), start_m, end_m)
 
 
 def _sub_pieces(piece: Line) -> list[tuple[Point, Point]]:
