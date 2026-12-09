@@ -15,6 +15,8 @@ interno (licencia INSPIRE): nunca se publica; de cada construcción solo salen s
 anillos exteriores.
 """
 
+import requests
+
 from parcel_intel.adapters.catastro.area_adapter import CATASTRO_INSPIRE_LICENSE
 from parcel_intel.adapters.catastro.client import WFS_BUILDING_URL, wfs_getfeature_params
 from parcel_intel.adapters.catastro.parsing import (
@@ -87,9 +89,17 @@ class CatastroConstructionAdapter:
                 if matched is not None and returned is not None and returned < matched:
                     raise TruncatedAreaQueryError(bbox, matched, returned)
 
-            response = self._fetcher.fetch(
-                WFS_BUILDING_URL, wfs_getfeature_params(type_name, bbox), validate=validate
-            )
+            try:
+                response = self._fetcher.fetch(
+                    WFS_BUILDING_URL, wfs_getfeature_params(type_name, bbox), validate=validate
+                )
+            except requests.RequestException as error:
+                # Un 5xx/4xx o un corte que sigue tras los reintentos del cliente: la tesela
+                # queda «no disponible» (los trozos que dependen de ella, `sin_datos`) y no
+                # se cachea nada: `CachedRawFetcher` solo guarda respuestas que llegan.
+                raise CadastralServiceError(
+                    f"wfsBU {type_name} falló: {type(error).__name__}: {error}"
+                ) from error
             provenance.append(
                 Provenance(
                     source=CONSTRUCTION_SOURCES[kind],
