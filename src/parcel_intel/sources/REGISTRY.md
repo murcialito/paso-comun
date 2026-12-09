@@ -2920,6 +2920,11 @@ Redistribución: los **trazados derivados** (dibujados a mano sobre la página y
   - Dos descartados por el fundador: están sobre el camino del Puente Largo, trazado de nuevo después de 1810 (en 1956 va hasta unos 180 m apartado del de Loup).
   - Ajuste: 11 puntos retenidos en 4 cuadrantes; RMSE 10,88 m, residuo máximo 22,62 m, **RMSE LOO 17,59 m**; veredicto **aceptable**. La zona del Puente Largo es la menos segura: solo la sujeta un punto.
   - Dos trazados `camino` con evidencia, aprobados por el fundador el 2026-12-09: el camino de Aranjuez a Bayona y el de la Casa del Guarda del Soto de las Cuevas.
+- Hojas 6, 9 y 10, 2026-12-09, en el equipo del fundador (georreferenciadas en paralelo por subagentes con el mismo método y revisadas en la sesión principal). Puntos propuestos por Claude: vértices de la línea límite del IGN, que sigue la linde de Loup quiebro a quiebro, y lecturas sobre el vuelo americano de 1956-57. Ninguno sale de Catastro y ninguno está descartado.
+  - Hoja 6 («Plan 5me, Soto Mayor», `loup1810-p06-h1`), linde con Oreja, Ocaña y Ontígola: 11 puntos (9 de linde, 2 de 1956) en 4 cuadrantes; RMSE 12,09 m, residuo máximo 24,00 m, **RMSE LOO 15,56 m**; aceptable. Siete trazados.
+  - Hoja 9 («Plan 8me, Los Llanos de Ququete», `loup1810-p09-h1`), linde con Yepes: 10 puntos (6 de linde, 4 de 1956) en 3 cuadrantes, sin ninguno en el suroeste; RMSE 12,51 m, residuo máximo 20,20 m, **RMSE LOO 19,60 m**; aceptable por poco margen. Ocho trazados.
+  - Hoja 10 («Plan 9me, Los Altos de la Madre Vieja», `loup1810-p10-h1`), linde con Villasequilla: 9 puntos (8 de linde, 1 de 1956) en 3 cuadrantes, sin ninguno en el noreste; RMSE 10,77 m, residuo máximo 21,11 m, **RMSE LOO 16,77 m**; aceptable. Cinco trazados.
+  - Los veinte trazados `camino` tienen evidencia y los aprobó el fundador el 2026-12-09. Los caminos de Toledo y de Yepes van por el borde común de las hojas 9 y 10 y están en las dos.
 
 ### Topografía del Real Sitio de Aranjuez (Domingo de Aguirre, 1775) — `topografia_grabada`
 

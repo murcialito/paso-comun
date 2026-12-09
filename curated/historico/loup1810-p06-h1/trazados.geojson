@@ -1,0 +1,451 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3537.0,
+            1414.0
+          ],
+          [
+            3554.0,
+            1582.0
+          ],
+          [
+            3600.0,
+            1804.0
+          ],
+          [
+            3609.0,
+            2025.0
+          ],
+          [
+            3674.0,
+            2155.0
+          ],
+          [
+            3738.0,
+            2284.0
+          ],
+          [
+            3803.0,
+            2431.0
+          ],
+          [
+            3858.0,
+            2579.0
+          ],
+          [
+            3914.0,
+            2708.0
+          ],
+          [
+            3997.0,
+            2799.0
+          ],
+          [
+            4095.0,
+            2905.0
+          ],
+          [
+            4202.0,
+            2995.0
+          ],
+          [
+            4284.0,
+            3098.0
+          ],
+          [
+            4341.0,
+            3159.0
+          ],
+          [
+            4406.0,
+            3233.0
+          ],
+          [
+            4451.0,
+            3315.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T001",
+        "kind": "camino",
+        "label": "Camino del Valle de Valverde",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5efafe8206772a095fe37dabfe060c0d31b6cbf33dd1a0a3bd61e92745952f71"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            4284.0,
+            3098.0
+          ],
+          [
+            4349.0,
+            3049.0
+          ],
+          [
+            4398.0,
+            2979.0
+          ],
+          [
+            4472.0,
+            2889.0
+          ],
+          [
+            4550.0,
+            2842.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T002",
+        "kind": "camino",
+        "label": "Camino del cruce hacia la linde este",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5efafe8206772a095fe37dabfe060c0d31b6cbf33dd1a0a3bd61e92745952f71"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            4284.0,
+            3098.0
+          ],
+          [
+            4218.0,
+            3143.0
+          ],
+          [
+            4161.0,
+            3200.0
+          ],
+          [
+            4095.0,
+            3290.0
+          ],
+          [
+            4014.0,
+            3364.0
+          ],
+          [
+            3948.0,
+            3446.0
+          ],
+          [
+            3865.0,
+            3505.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T003",
+        "kind": "camino",
+        "label": "Camino del cruce hacia la linde sur",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5efafe8206772a095fe37dabfe060c0d31b6cbf33dd1a0a3bd61e92745952f71"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3537.0,
+            1414.0
+          ],
+          [
+            3607.0,
+            1356.0
+          ],
+          [
+            3712.0,
+            1338.0
+          ],
+          [
+            3844.0,
+            1307.0
+          ],
+          [
+            3975.0,
+            1281.0
+          ],
+          [
+            4106.0,
+            1255.0
+          ],
+          [
+            4237.0,
+            1220.0
+          ],
+          [
+            4369.0,
+            1198.0
+          ],
+          [
+            4500.0,
+            1185.0
+          ],
+          [
+            4587.0,
+            1167.0
+          ],
+          [
+            4650.0,
+            1160.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T004",
+        "kind": "camino",
+        "label": "Carretero junto al Soto Mayor",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5efafe8206772a095fe37dabfe060c0d31b6cbf33dd1a0a3bd61e92745952f71"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            2160.0,
+            1450.0
+          ],
+          [
+            2225.0,
+            1456.0
+          ],
+          [
+            2430.0,
+            1484.0
+          ],
+          [
+            2500.0,
+            1482.0
+          ],
+          [
+            2650.0,
+            1475.0
+          ],
+          [
+            2850.0,
+            1457.0
+          ],
+          [
+            3000.0,
+            1450.0
+          ],
+          [
+            3200.0,
+            1454.0
+          ],
+          [
+            3300.0,
+            1440.0
+          ],
+          [
+            3350.0,
+            1425.0
+          ],
+          [
+            3500.0,
+            1417.0
+          ],
+          [
+            3537.0,
+            1414.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T005",
+        "kind": "camino",
+        "label": "Camino de la Casa de Soto Mayor",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5efafe8206772a095fe37dabfe060c0d31b6cbf33dd1a0a3bd61e92745952f71"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            1472.0,
+            1991.0
+          ],
+          [
+            1451.0,
+            2112.0
+          ],
+          [
+            1420.0,
+            2251.0
+          ],
+          [
+            1411.0,
+            2372.0
+          ],
+          [
+            1437.0,
+            2545.0
+          ],
+          [
+            1478.0,
+            2632.0
+          ],
+          [
+            1510.0,
+            2771.0
+          ],
+          [
+            1507.0,
+            2909.0
+          ],
+          [
+            1498.0,
+            3013.0
+          ],
+          [
+            1489.0,
+            3152.0
+          ],
+          [
+            1463.0,
+            3291.0
+          ],
+          [
+            1420.0,
+            3395.0
+          ],
+          [
+            1333.0,
+            3481.0
+          ],
+          [
+            1252.0,
+            3562.0
+          ],
+          [
+            1200.0,
+            3681.0
+          ],
+          [
+            1144.0,
+            3831.0
+          ],
+          [
+            1087.0,
+            3906.0
+          ],
+          [
+            1037.0,
+            3962.0
+          ],
+          [
+            1012.0,
+            3982.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T006",
+        "kind": "camino",
+        "label": "Carretero del oeste",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5efafe8206772a095fe37dabfe060c0d31b6cbf33dd1a0a3bd61e92745952f71"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            1478.0,
+            2632.0
+          ],
+          [
+            1567.0,
+            2771.0
+          ],
+          [
+            1628.0,
+            2927.0
+          ],
+          [
+            1697.0,
+            3083.0
+          ],
+          [
+            1758.0,
+            3221.0
+          ],
+          [
+            1801.0,
+            3360.0
+          ],
+          [
+            1845.0,
+            3499.0
+          ],
+          [
+            1879.0,
+            3637.0
+          ],
+          [
+            1923.0,
+            3759.0
+          ],
+          [
+            1940.0,
+            3776.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T007",
+        "kind": "camino",
+        "label": "Camino de la bifurcación hacia la linde sur",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5efafe8206772a095fe37dabfe060c0d31b6cbf33dd1a0a3bd61e92745952f71"
+      }
+    }
+  ]
+}

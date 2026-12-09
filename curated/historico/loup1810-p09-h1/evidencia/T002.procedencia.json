@@ -1,0 +1,21 @@
+{
+  "atribuciones": [
+    "Obra derivada de Biblioteca del Instituto Geográfico Nacional CC-BY 4.0 ign.es",
+    "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
+  ],
+  "control_points_sha256": "00f3219c8d11ab0a95a7f622926ef3bd861c33a5f84d39d4e368156fefe06813",
+  "imagen_trabajo": {
+    "fecha_descarga": "2026-12-02",
+    "licencia": "CC-BY 4.0 ign.es",
+    "sha256": "16064847266f6b7d4c109ea0ad4effa8be3ede565579105f8f581e7623106feb",
+    "url": "https://www.ign.es/web/catalogo-cartoteca/resources/html/009572.html"
+  },
+  "png_sha256": "7d41b7148427ccd407a62f1c4d055d54620ddc82276346781253bf7cd89c64d4",
+  "pnoa": {
+    "fecha_descarga": "2026-12-09",
+    "licencia": "CC BY 4.0",
+    "url": "https://www.ign.es/wms-inspire/pnoa-ma?bbox=440323%2C4424109%2C443187%2C4427391&crs=EPSG%3A25830&format=image%2Fpng&height=592&layers=OI.OrthoimageCoverage&request=GetMap&service=WMS&styles=&version=1.3.0&width=516"
+  },
+  "trail_id": "T002",
+  "unit_id": "loup1810-p09-h1"
+}
