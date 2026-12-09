@@ -1,13 +1,13 @@
-# ADR 0021 — Cambio de rumbo: caminos públicos como fase 1, proyecto abierto sin ánimo de lucro y coste de funcionamiento casi cero
+# ADR 0021 — Caminos públicos como fase 1, proyecto abierto sin ánimo de lucro y coste de funcionamiento casi cero
 
 - Estado: aceptada
 - Fecha: 2026-11-25
 
 ## Contexto
 
-Hasta la historia 0020 el producto era un informe de due diligence por referencia catastral para compradores de inmuebles (rústico como tesis comercial, pisos como segunda fase, caminos públicos como tercera). El fundador cambia el rumbo del proyecto:
+El proyecto es una herramienta para la defensa de caminos públicos. Este ADR fija sus bases:
 
-1. Los caminos públicos pasan a ser la fase 1. El rústico para compradores queda como posible fase posterior. Pisos sale del alcance.
+1. Los caminos públicos son la fase 1 y el único alcance actual.
 2. El proyecto pasa a ser sin ánimo de lucro y de código abierto: sin clientes, precios ni cuentas de pago. Solo se plantearía cobrar o pedir aportaciones si hubiera costes reales de funcionamiento, y el diseño debe buscar que el coste sea casi cero.
 3. Los usuarios son asociaciones de defensa de caminos, senderistas, ciclistas, ganaderos y ayuntamientos pequeños.
 4. El primer hito (Colmenar de Oreja y municipios vecinos) es un mapa de trazados que deberían ser públicos, los candidatos a corte y un visor web sencillo.

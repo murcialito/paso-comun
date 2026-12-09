@@ -1,10 +1,8 @@
 # Parcel Intel — Caminos públicos
 
-Oct 15, 2026 · revisado Nov 25, 2026 (cambio de rumbo) · @Iñaki
+Oct 15, 2026 · revisado Nov 25, 2026
 
 **Paso Común** es el nombre público del visor y del proyecto (identidad en [`marca/GUIA-DE-MARCA.md`](marca/GUIA-DE-MARCA.md)); el repositorio y el paquete Python `parcel_intel` conservan su nombre. Es una herramienta abierta y sin ánimo de lucro que reconstruye qué trazados deberían ser públicos (vías pecuarias, caminos) y señala los tramos donde hoy parecen haber desaparecido o quedar dentro de una finca cerrada, para que quien defiende esos caminos llegue al ayuntamiento con indicios ordenados y no con sospechas sueltas.
-
-> **Cambio de rumbo (25 nov 2026).** La versión anterior de este documento planteaba un informe de due diligence por referencia catastral para compradores de inmuebles, con suelo rústico como tesis comercial y pisos como segunda fase. Eso queda así: **caminos públicos pasa a ser la fase 1**; el informe de rústico para compradores queda como posible fase posterior; **pisos sale del alcance**. El proyecto deja de tener modelo comercial. La versión anterior está en el historial de git (`git log -- docs/vision.md`). Ver [ADR 0021](adr/0021-cambio-de-rumbo-caminos-publicos-coste-casi-cero.md).
 
 ## Problema
 
@@ -43,8 +41,6 @@ Lo que necesitan es lo mismo con distinta profundidad: ver en un mapa qué deber
 ## Fases
 
 1. **Caminos públicos** (actual). Primer hito en Colmenar de Oreja y municipios vecinos; después se extiende por la Comunidad de Madrid y, más adelante, comunidad autónoma a comunidad autónoma (el coste real de escalar es la cartografía de vías pecuarias y los inventarios de caminos de cada una, no el motor).
-2. **Rústico para compradores** (posible, no comprometida). El informe por referencia catastral ya construido (historias 0001–0020) queda en el repositorio como base. Solo se retoma si encaja con el modelo sin ánimo de lucro y coste casi cero.
-3. ~~Pisos~~ — fuera del alcance.
 
 ### Primer hito — Colmenar de Oreja y municipios vecinos
 
@@ -129,7 +125,7 @@ El mayor riesgo sigue siendo de confianza, ahora con otro destinatario: un falso
 
 **Decisiones cerradas (25 nov 2026):**
 
-- [x] Caminos públicos es la fase 1; rústico para compradores, posible fase posterior; pisos, fuera.
+- [x] Caminos públicos es la fase 1.
 - [x] Sin ánimo de lucro y código abierto; sin clientes, precios ni cuentas de pago.
 - [x] Coste casi cero: datos públicos, mapa estático cuando sea posible, ningún LLM en consultas de usuario.
 - [x] Primer hito: Colmenar de Oreja y municipios vecinos de la Comunidad de Madrid.
