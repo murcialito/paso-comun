@@ -219,6 +219,7 @@ Ante la sospecha de una fuga: desde la aplicación de Access, revocar todas las 
 | | 4.169.1 | R2: `put` con `etagDoesNotMatch: "*"` no sobrescribe y `list` con `customMetadata` devuelve los metadatos (ADR 0089, «No verificado») | pendiente |
 | 2026-12-08 | 4.169.1 | Pasada del workflow sin la variable `BACKOFFICE_URL` | Desplegó, la comprobación de cierre falló por URL vacía y `rollback --message` volvió a la versión anterior sin preguntar. Desde entonces la comprobación previa para antes de desplegar si falta la variable |
 | 2026-12-08 | 4.169.1 | Pasada real del workflow `desplegar-backoffice` con `forzar` (§11, ADR 0122) | Sí. Sincronización: 7 paquetes de candidatos descargados, 0 fallidos. Desplegados: candidatos de 7 municipios (111 ficheros) e indicios de 5 (314 ficheros; 28019 y 28157 sin indicios publicados), 425 ficheros en total. Fase final `despliegue`, comprobación de cierre en verde (la URL sigue tras Access) y estado registrado en el privado. `deployments status --json` da `versions[].version_id` y `wrangler deploy` imprime el id de la versión nueva, que la plantilla lee |
+| | — | Pasada real del workflow `exportar-decisiones` con una decisión de prueba (§11, ADR 0127, CA8 de #711): produce una PR del bot `decisiones-backoffice` | pendiente |
 
 ## 11. Despliegue con datos (historia #436, ADR 0078 §6; automático desde #649, ADR 0122)
 
@@ -285,6 +286,55 @@ uv run python -m parcel_intel.cli.main datos-privados subir-paquetes --municipio
 - Los paquetes de candidatos reflejan lo publicado cuando se generaron. Para actualizarlos hay que
   regenerar y volver a subir; una decisión sobre un paquete viejo no se cuela (`409 huella_caducada`).
 - Lo publicado (los indicios) llega al backoffice en una hora como mucho, sin hacer nada.
+
+### Decisiones a `curated/` automáticas (historia #711, ADR 0127)
+
+El workflow `exportar-decisiones` del repo privado lleva las decisiones del backoffice a `curated/` sin que
+descargues ni importes nada: tú solo revisas y fusionas la PR. Ningún workflow del repo público exporta,
+tiene el service token ni la clave de la App.
+
+**Una vez (lo hace el fundador)**
+
+1. Crear el service token de solo exportar (`#710`, §4) y guardar su Client ID y su Client Secret en los
+   secretos del repo privado `BACKOFFICE_EXPORTAR_CLIENT_ID` y `BACKOFFICE_EXPORTAR_CLIENT_SECRET`.
+2. Crear una GitHub App propia con permisos de repositorio Contents (lectura y escritura), Pull requests
+   (lectura y escritura) y Metadata (lectura), sin webhook, e instalarla **solo** en `paso-comun`. Guardar
+   su Client ID en el secreto `DECISIONES_APP_ID` y su clave privada (el `.pem` entero) en
+   `DECISIONES_APP_PRIVATE_KEY`, ambos del repo privado.
+3. Comprobar que existe la variable `BACKOFFICE_URL` (la misma del despliegue) y crear la etiqueta
+   `exportar-decisiones`.
+4. Copiar al repo privado `exportar-decisiones.yml` a `.github/workflows/` y `comprobar-rutas-decisiones.sh`
+   a `.github/scripts/` (ambos de `docs/plantillas/paso-comun-datos/`).
+5. Lanzarlo a mano con `forzar`, con una decisión de prueba en el backoffice, y anotar el resultado en el §10.
+
+**Qué hace cada pasada** (cada 6 horas, `41 */6 * * *`, o a mano)
+
+- `exportar` (el único con el service token): lee los municipios de `estado/backoffice.json`, descarga las
+  tres exportaciones de cada uno sin imprimir nunca el cuerpo y calcula la clave del intento (commit de
+  `main` del público más la huella de las exportaciones sin su instante). En una pasada programada con la
+  misma clave que la anterior, no hace nada.
+- `importar` (sin credenciales): baja los paquetes de candidatos, ejecuta los tres importadores con
+  `--caducadas informar` y `--resumen`, lanza `revision-indicios`, pasa la barrera de rutas (solo ficheros
+  nuevos o modificados bajo `curated/…/revisiones/` o `curated/campo/`) y compone el cuerpo de la PR. Una
+  decisión caducada no frena a las demás: se ve en la PR.
+- `abrir-pr` (el único con la App): repite la barrera, comprueba que cada fichero es JSON de 2 MB como
+  mucho y que el cuerpo no lleva `@` ni referencias catastrales, y deja un commit en la rama
+  `decisiones-backoffice` con la API de Git Data. Edita la PR abierta o crea una; nunca fusiona.
+- Si algo falla, se abre una issue del repo privado con la etiqueta `exportar-decisiones` y un texto fijo por
+  fase (`estado`, `exportacion`, `sincronizacion`, `importacion`, `importacion_parcial`, `comprobacion`,
+  `rutas`, `rama_ajena`, `pr`). Se cierra sola en la siguiente pasada correcta.
+
+**Forzar**: Actions → Exportar decisiones → Run workflow con `forzar` marcado (repite aunque la clave sea la
+del último intento).
+
+**Rama ajena**: si editas a mano `decisiones-backoffice`, el workflow no la toca y avisa con la fase
+`rama_ajena`. Para retomarlo, cierra la PR, borra la rama y lanza el workflow a mano.
+
+**Rotación**: el service token, como en §4. La clave de la App, cada año o ante cualquier sospecha: generar
+una clave nueva en los ajustes de la App, sustituir `DECISIONES_APP_PRIVATE_KEY` y borrar la vieja. Rotación
+no cambia nada en el repo público.
+
+Los apartados manuales de importar (candidatos, indicios y campo) siguen valiendo como emergencia.
 
 ### Emergencia y vuelta atrás
 

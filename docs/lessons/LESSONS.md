@@ -2354,3 +2354,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (casos de uso de importación de decisiones).
 - **Lección**: una barrera de caracteres sobre un texto compuesto (cuerpo de PR) no detecta texto libre en castellano, solo `@`, formas y caracteres raros; lo que frena una nota es que el resumen de origen la rechace por forma de id (`parse_summary`). Los dos filtros son necesarios y el test de «nada se cuela» debe probar cada uno con lo que puede atrapar. Y un tope de caracteres con listas de longitud fija obliga a recortar de forma escalonada (200, 100, 50…), o el cuerpo de siete municipios no cabe.
   - **Aplica a**: implementación y pruebas (cuerpos generados que se publican).
+
+## [2026-12-09] Historia #711 — plantilla del workflow exportar-decisiones
+
+- **Lección**: en una plantilla de workflow que se prueba con `bash` en macOS y en Linux, evita `mapfile`, `sed -z`, `sort -z` y `cp --parents` en los pasos que el test ejecuta (bash 3.2 y BSD no los tienen); usa `while IFS= read -r -d ''` con sustitución de procesos. `cp --parents` queda solo en pasos que el test no ejecuta (corren en `ubuntu-latest`).
+  - **Aplica a**: pruebas (plantillas de workflows con guiones inline).
+- **Lección**: al pasar contenido de ficheros a la API de Git Data con `gh api`, un `-f content=…` revienta el límite de un argumento (128 KB en Linux) con ficheros de 2 MB; usa `jq -n --rawfile … | gh api --input -`. En un `gh` falso de prueba, ordena los patrones del `case` de más específico a menos (`/git/commits/` antes que `/commits/`).
+  - **Aplica a**: implementación y pruebas (guiones con `gh api`).
+- **Lección**: `actions/create-github-app-token` v3 deprecia `app-id` en favor de `client-id` y expone `app-slug`; con el slug se comprueba que la cabeza de la rama es de la App (`<slug>[bot]`) sin una llamada autenticada como App.
+  - **Aplica a**: implementación (workflows con GitHub App).

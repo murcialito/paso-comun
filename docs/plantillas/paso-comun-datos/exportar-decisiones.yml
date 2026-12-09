@@ -1,0 +1,549 @@
+# Plantilla del workflow que lleva las decisiones del backoffice a curated/ (historia #711, ADR 0127).
+#
+# NO es un workflow de este repo. El fundador lo copia una vez al repo privado de datos como
+# `.github/workflows/exportar-decisiones.yml`, junto con `comprobar-rutas-decisiones.sh`, que va en
+# `.github/scripts/comprobar-rutas-decisiones.sh` del privado. En `.github/` del repo público no se
+# pone nada de esto (ningún workflow del repo público exporta ni escribe decisiones).
+#
+# Hace falta en el privado (runbook-backoffice, «Decisiones a curated/ automáticas»):
+#   secretos  BACKOFFICE_EXPORTAR_CLIENT_ID y BACKOFFICE_EXPORTAR_CLIENT_SECRET (service token de solo
+#             exportar, #710), DECISIONES_APP_ID (el Client ID de la GitHub App) y
+#             DECISIONES_APP_PRIVATE_KEY (su clave privada);
+#   variable  BACKOFFICE_URL (ya existente para el despliegue);
+#   etiqueta  exportar-decisiones.
+# Aquí no hay ningún valor real.
+#
+# Reparto de poderes:
+#   exportar   único con el service token; NO hace checkout del público ni ejecuta Python.
+#   importar   ejecuta código de main del público; NO tiene credenciales (solo github.token del
+#              privado para sincronizar los paquetes).
+#   abrir-pr   único con la GitHub App; NO hace checkout del público ni ejecuta Python.
+#   registrar  escribe la clave del intento en el privado.
+#   avisar     abre o cierra la issue de aviso; texto fijo, nunca salida de un comando.
+# La PR no se fusiona aquí: la fusiona siempre el fundador.
+name: Exportar decisiones
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Exportar e importar aunque la clave sea la del último intento"
+        type: boolean
+        default: false
+
+concurrency:
+  group: exportar-decisiones
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  exportar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      trabajo: ${{ steps.clave.outputs.trabajo }}
+      clave: ${{ steps.clave.outputs.clave }}
+      commit: ${{ steps.clave.outputs.commit }}
+      municipios: ${{ steps.estado.outputs.municipios }}
+      indicios: ${{ steps.estado.outputs.indicios }}
+      campo: ${{ steps.estado.outputs.campo }}
+      fase: ${{ steps.clave.outputs.fase || steps.exportacion.outputs.fase || steps.estado.outputs.fase }}
+    steps:
+      - name: Checkout del repo privado
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: privado
+          persist-credentials: false
+
+      - name: Municipios del estado del despliegue
+        id: estado
+        run: |
+          echo "fase=estado" >> "$GITHUB_OUTPUT"
+          fichero=privado/estado/backoffice.json
+          if ! jq -e '(.municipios | type == "array") and (.municipios_indicios | type == "array")' "$fichero" > /dev/null; then
+            echo "estado/backoffice.json no tiene la forma esperada."
+            exit 1
+          fi
+          municipios="$(jq -r '[.municipios[]] | sort | unique | join(" ")' "$fichero")"
+          indicios="$(jq -r '[.municipios_indicios[]] | sort | unique | join(" ")' "$fichero")"
+          campo="$(jq -r '[.municipios[], .municipios_indicios[]] | sort | unique | join(" ")' "$fichero")"
+          for codigo in $municipios $indicios $campo; do
+            if ! printf '%s' "$codigo" | grep -Eq '^[0-9]{5}$'; then
+              echo "Un código de municipio de estado/backoffice.json no tiene cinco dígitos."
+              exit 1
+            fi
+          done
+          if [ -z "$campo" ]; then
+            echo "estado/backoffice.json no lista ningún municipio."
+            exit 1
+          fi
+          {
+            echo "municipios=$municipios"
+            echo "indicios=$indicios"
+            echo "campo=$campo"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Exportar con el service token
+        id: exportacion
+        env:
+          BACKOFFICE_URL: ${{ vars.BACKOFFICE_URL }}
+          CF_ID: ${{ secrets.BACKOFFICE_EXPORTAR_CLIENT_ID }}
+          CF_SECRET: ${{ secrets.BACKOFFICE_EXPORTAR_CLIENT_SECRET }}
+          MUNICIPIOS: ${{ steps.estado.outputs.municipios }}
+          INDICIOS: ${{ steps.estado.outputs.indicios }}
+          CAMPO: ${{ steps.estado.outputs.campo }}
+        run: |
+          echo "fase=exportacion" >> "$GITHUB_OUTPUT"
+          case "$BACKOFFICE_URL" in
+            https://?*) ;;
+            *)
+              echo "Falta la variable BACKOFFICE_URL (https://…) en el repo privado."
+              exit 1
+              ;;
+          esac
+          destino="$RUNNER_TEMP/exportaciones"
+          mkdir -p "$destino"
+          descargar() {
+            # $1: ruta de la API; $2: esquema esperado; $3: prefijo del fichero; $4…: municipios.
+            ruta="$1"; esquema="$2"; prefijo="$3"; shift 3
+            for ine in "$@"; do
+              fichero="$destino/${prefijo}_${ine}.json"
+              # El cuerpo va a un fichero y nunca se imprime: lleva decisiones internas.
+              codigo="$(curl -sS --max-time 30 -o "$fichero" -w '%{http_code}' \
+                -H "CF-Access-Client-Id: $CF_ID" -H "CF-Access-Client-Secret: $CF_SECRET" \
+                "${BACKOFFICE_URL%/}${ruta}?municipio=${ine}" || true)"
+              if [ "$codigo" != 200 ]; then
+                echo "La exportación ${prefijo} de un municipio no ha dado 200."
+                exit 1
+              fi
+              if ! jq -e --arg esquema "$esquema" '.esquema == $esquema' "$fichero" > /dev/null 2>&1; then
+                echo "La exportación ${prefijo} de un municipio no tiene el esquema esperado."
+                exit 1
+              fi
+            done
+          }
+          # shellcheck disable=SC2086
+          descargar /api/exportar exportacion@1 exportacion $MUNICIPIOS
+          # shellcheck disable=SC2086
+          descargar /api/indicios/exportar exportacion_indicios@1 exportacion_indicios $INDICIOS
+          # shellcheck disable=SC2086
+          descargar /api/campo/exportar exportacion_campo@1 exportacion_campo $CAMPO
+
+      - name: Clave del intento
+        id: clave
+        env:
+          EVENTO: ${{ github.event_name }}
+          FORZAR: ${{ inputs.forzar }}
+        run: |
+          echo "fase=exportacion" >> "$GITHUB_OUTPUT"
+          commit="$(git ls-remote https://github.com/murcialito/paso-comun refs/heads/main | cut -f1)"
+          if ! printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "No se pudo leer main del repo público."
+            exit 1
+          fi
+          # Sin el instante de la exportación: lo único que cambia entre pasadas sin decisiones nuevas.
+          huella="$(for f in "$RUNNER_TEMP"/exportaciones/*.json; do
+            jq -S 'del(.exportado_en)' "$f"
+          done | sha256sum | cut -d' ' -f1)"
+          if ! printf '%s' "$huella" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "No se pudo calcular la huella de las exportaciones."
+            exit 1
+          fi
+          clave="$commit $huella"
+          previa="$(cat privado/estado/ultimo-intento-decisiones.txt 2>/dev/null || true)"
+          trabajo=si
+          if [ "$EVENTO" = schedule ] && [ "$clave" = "$previa" ]; then
+            echo "Misma clave que el último intento: no hay nada que hacer."
+            trabajo=no
+          fi
+          {
+            echo "commit=$commit"
+            echo "clave=$clave"
+            echo "trabajo=$trabajo"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Subir las exportaciones
+        if: steps.clave.outputs.trabajo == 'si'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: exportaciones
+          path: ${{ runner.temp }}/exportaciones
+          if-no-files-found: error
+          retention-days: 1
+
+  importar:
+    needs: exportar
+    if: needs.exportar.outputs.trabajo == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      cambia: ${{ steps.rutas.outputs.cambia }}
+      fallos: ${{ steps.importacion.outputs.fallos }}
+      fase: ${{ steps.cuerpo.outputs.fase || steps.rutas.outputs.fase || steps.comprobacion.outputs.fase || steps.importacion.outputs.fase || steps.sincronizacion.outputs.fase }}
+    steps:
+      - name: Checkout del repo privado
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: privado
+          persist-credentials: false
+
+      - name: Checkout del repo público en el commit de la clave
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: murcialito/paso-comun
+          ref: ${{ needs.exportar.outputs.commit }}
+          path: publico
+          persist-credentials: false
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+
+      - name: Bajar las exportaciones
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: exportaciones
+          path: ${{ runner.temp }}/exportaciones
+
+      - name: Bajar los paquetes de candidatos
+        id: sincronizacion
+        working-directory: publico
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "fase=sincronizacion" >> "$GITHUB_OUTPUT"
+          uv sync --frozen --extra dev
+          uv run python -m parcel_intel.cli.main datos-privados sincronizar --fuente backoffice_paquetes
+
+      - name: Importar las decisiones
+        id: importacion
+        working-directory: publico
+        env:
+          MUNICIPIOS: ${{ needs.exportar.outputs.municipios }}
+          INDICIOS: ${{ needs.exportar.outputs.indicios }}
+          CAMPO: ${{ needs.exportar.outputs.campo }}
+        run: |
+          echo "fase=importacion" >> "$GITHUB_OUTPUT"
+          entradas="$RUNNER_TEMP/exportaciones"
+          resumenes="$RUNNER_TEMP/resumenes"
+          mkdir -p "$resumenes"
+          fallos=no
+          importar() {
+            # $1: orden; $2: prefijo de la exportación y del resumen; $3: municipio; $4…: opciones.
+            orden="$1"; prefijo="$2"; ine="$3"; shift 3
+            set +e
+            uv run python -m parcel_intel.cli.main "$orden" --municipio "$ine" \
+              --entrada "$entradas/${prefijo}_${ine}.json" \
+              --caducadas informar --resumen "$resumenes/${prefijo}_${ine}.json" "$@"
+            codigo=$?
+            set -e
+            # Sin resumen no se sabe qué ha pasado: la fase falla. Con resumen, se sigue y se avisa.
+            if [ ! -s "$resumenes/${prefijo}_${ine}.json" ]; then
+              echo "La importación ${prefijo} de un municipio no ha escrito resumen."
+              exit 1
+            fi
+            if [ "$codigo" -ne 0 ]; then
+              fallos=si
+            fi
+          }
+          for ine in $MUNICIPIOS; do
+            importar importar-decisiones exportacion "$ine" \
+              --paquetes-candidatos data/derived/backoffice/paquetes
+          done
+          for ine in $INDICIOS; do
+            importar importar-decisiones-indicios exportacion_indicios "$ine"
+          done
+          for ine in $CAMPO; do
+            importar importar-campo exportacion_campo "$ine" \
+              --paquetes-candidatos data/derived/backoffice/paquetes
+          done
+          echo "fallos=$fallos" >> "$GITHUB_OUTPUT"
+
+      - name: Revisión de indicios
+        id: comprobacion
+        working-directory: publico
+        env:
+          INDICIOS: ${{ needs.exportar.outputs.indicios }}
+        run: |
+          echo "fase=comprobacion" >> "$GITHUB_OUTPUT"
+          argumentos=()
+          for ine in $INDICIOS; do
+            argumentos+=(--municipio "$ine")
+          done
+          if [ "${#argumentos[@]}" -gt 0 ]; then
+            uv run python -m parcel_intel.cli.main revision-indicios "${argumentos[@]}"
+          fi
+
+      - name: Barrera de rutas y ficheros cambiados
+        id: rutas
+        working-directory: publico
+        run: |
+          echo "fase=rutas" >> "$GITHUB_OUTPUT"
+          git status --porcelain=v1 -z --untracked-files=all > "$RUNNER_TEMP/estado.nul"
+          if [ ! -s "$RUNNER_TEMP/estado.nul" ]; then
+            echo "Sin cambios en curated/."
+            echo "cambia=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          bash ../privado/.github/scripts/comprobar-rutas-decisiones.sh < "$RUNNER_TEMP/estado.nul"
+          destino="$RUNNER_TEMP/ficheros"
+          mkdir -p "$destino"
+          while IFS= read -r -d '' entrada; do
+            cp --parents "${entrada:3}" "$destino"
+          done < "$RUNNER_TEMP/estado.nul"
+          echo "cambia=true" >> "$GITHUB_OUTPUT"
+
+      - name: Cuerpo de la PR
+        id: cuerpo
+        if: steps.rutas.outputs.cambia == 'true'
+        working-directory: publico
+        env:
+          COMMIT: ${{ needs.exportar.outputs.commit }}
+        run: |
+          echo "fase=importacion" >> "$GITHUB_OUTPUT"
+          argumentos=()
+          for resumen in "$RUNNER_TEMP"/resumenes/*.json; do
+            argumentos+=(--resumen "$resumen")
+          done
+          uv run python -m parcel_intel.cli.main cuerpo-pr-decisiones "${argumentos[@]}" \
+            --commit "$COMMIT" --salida "$RUNNER_TEMP/cuerpo.md"
+
+      - name: Subir los ficheros cambiados
+        if: steps.rutas.outputs.cambia == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: ficheros
+          path: ${{ runner.temp }}/ficheros
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Subir el cuerpo
+        if: steps.rutas.outputs.cambia == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: cuerpo
+          path: ${{ runner.temp }}/cuerpo.md
+          if-no-files-found: error
+          retention-days: 1
+
+  abrir-pr:
+    needs: [exportar, importar]
+    if: needs.importar.outputs.cambia == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      fase: ${{ steps.publicar.outputs.fase || steps.barrera.outputs.fase }}
+    steps:
+      - name: Checkout del repo privado
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: privado
+          persist-credentials: false
+
+      - name: Bajar los ficheros cambiados
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: ficheros
+          path: ${{ runner.temp }}/decisiones/ficheros
+
+      - name: Bajar el cuerpo
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: cuerpo
+          path: ${{ runner.temp }}/decisiones
+
+      - name: Barrera sobre lo descargado
+        id: barrera
+        run: |
+          echo "fase=rutas" >> "$GITHUB_OUTPUT"
+          raiz="$RUNNER_TEMP/decisiones"
+          # Rutas relativas sin «./», separadas por NUL.
+          (cd "$raiz/ficheros" && find curated -type f -print0) | bash privado/.github/scripts/comprobar-rutas-decisiones.sh --rutas
+          while IFS= read -r -d '' fichero; do
+            if ! jq -e . "$fichero" > /dev/null 2>&1; then
+              echo "Un fichero cambiado no es JSON."
+              exit 1
+            fi
+            if [ "$(wc -c < "$fichero")" -gt 2000000 ]; then
+              echo "Un fichero cambiado pasa de 2.000.000 bytes."
+              exit 1
+            fi
+          done < <(find "$raiz/ficheros/curated" -type f -print0)
+          if grep -q '@' "$raiz/cuerpo.md"; then
+            echo "El cuerpo de la PR lleva una arroba."
+            exit 1
+          fi
+          # Misma forma que CADASTRAL_REFERENCE_RE del dominio (un test comprueba que es la misma).
+          if grep -Eq '\b[0-9]{5}[A-Z][0-9]{8}([0-9]{4}[A-Z]{2})?\b|\b[0-9]{7}[A-Z]{2}[0-9]{4}[A-Z]([0-9]{4}[A-Z]{2})?\b' "$raiz/cuerpo.md"; then
+            echo "El cuerpo de la PR lleva algo con forma de referencia catastral."
+            exit 1
+          fi
+
+      - name: Token de la GitHub App
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.DECISIONES_APP_ID }}
+          private-key: ${{ secrets.DECISIONES_APP_PRIVATE_KEY }}
+          owner: murcialito
+          repositories: paso-comun
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Publicar la rama y abrir o editar la PR
+        id: publicar
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          APP_SLUG: ${{ steps.token.outputs.app-slug }}
+          COMMIT: ${{ needs.exportar.outputs.commit }}
+          REPO: murcialito/paso-comun
+          RAMA: decisiones-backoffice
+        run: |
+          echo "fase=pr" >> "$GITHUB_OUTPUT"
+          raiz="$RUNNER_TEMP/decisiones"
+          cd "$raiz/ficheros"
+          total=0
+          if [ -d curated ]; then
+            total="$(find curated -type f | wc -l | tr -d ' ')"
+          fi
+          if [ "$total" -eq 0 ]; then
+            echo "Sin ficheros bajo curated/: no se toca nada."
+            exit 0
+          fi
+          # La rama solo se mueve si su cabeza es de la App; con una cabeza ajena no se toca nada.
+          existe=no
+          cabeza=""
+          if cabeza="$(gh api "repos/$REPO/git/ref/heads/$RAMA" --jq .object.sha 2> "$RUNNER_TEMP/error.txt")"; then
+            existe=si
+          elif grep -q 'Not Found' "$RUNNER_TEMP/error.txt"; then
+            cabeza=""
+          else
+            echo "No se pudo leer la rama."
+            exit 1
+          fi
+          if [ "$existe" = si ]; then
+            autor="$(gh api "repos/$REPO/commits/$cabeza" --jq '.author.login // ""')"
+            if [ "$autor" != "${APP_SLUG}[bot]" ]; then
+              echo "fase=rama_ajena" >> "$GITHUB_OUTPUT"
+              echo "La cabeza de la rama no es de la App: no se toca."
+              exit 1
+            fi
+          fi
+          : > "$RUNNER_TEMP/entradas.jsonl"
+          while IFS= read -r -d '' fichero; do
+            sha="$(jq -n --rawfile contenido "$fichero" '{content: $contenido, encoding: "utf-8"}' | gh api "repos/$REPO/git/blobs" --input - --jq .sha)"
+            jq -nc --arg ruta "$fichero" --arg sha "$sha" '{path: $ruta, mode: "100644", type: "blob", sha: $sha}' >> "$RUNNER_TEMP/entradas.jsonl"
+          done < <(find curated -type f -print0)
+          base="$(gh api "repos/$REPO/git/commits/$COMMIT" --jq .tree.sha)"
+          arbol="$(jq -s --arg base "$base" '{base_tree: $base, tree: .}' "$RUNNER_TEMP/entradas.jsonl" | gh api "repos/$REPO/git/trees" --input - --jq .sha)"
+          mover=si
+          if [ "$existe" = si ]; then
+            actual="$(gh api "repos/$REPO/git/commits/$cabeza" --jq .tree.sha)"
+            if [ "$actual" = "$arbol" ]; then
+              echo "La rama ya tiene este árbol: no se mueve."
+              mover=no
+            fi
+          fi
+          if [ "$mover" = si ]; then
+            nuevo="$(jq -nc --arg mensaje 'Decisiones del backoffice (automático)' --arg arbol "$arbol" --arg padre "$COMMIT" '{message: $mensaje, tree: $arbol, parents: [$padre]}' | gh api "repos/$REPO/git/commits" --input - --jq .sha)"
+            if [ "$existe" = si ]; then
+              # Solo esta App escribe en la rama y la concurrencia es 1.
+              gh api -X PATCH "repos/$REPO/git/refs/heads/$RAMA" -f "sha=$nuevo" -F force=true > /dev/null
+            else
+              gh api -X POST "repos/$REPO/git/refs" -f "ref=refs/heads/$RAMA" -f "sha=$nuevo" > /dev/null
+            fi
+          fi
+          abierta="$(gh pr list --repo "$REPO" --head "$RAMA" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$abierta" ]; then
+            gh pr edit "$abierta" --repo "$REPO" --body-file "$raiz/cuerpo.md"
+          else
+            gh pr create --repo "$REPO" --base main --head "$RAMA" --title "Decisiones del backoffice" --body-file "$raiz/cuerpo.md"
+          fi
+
+  registrar:
+    needs: [exportar, importar, abrir-pr]
+    if: always() && needs.exportar.outputs.trabajo == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Escribir la clave del intento en el repo privado
+        env:
+          CLAVE: ${{ needs.exportar.outputs.clave }}
+        run: |
+          printf '%s\n' "$CLAVE" > "$RUNNER_TEMP/ultimo-intento-decisiones.txt"
+          ruta=estado/ultimo-intento-decisiones.txt
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/contents/$ruta?ref=main" --jq .sha 2>/dev/null || true)"
+          args=(-f "message=Clave del último intento de exportar decisiones" -f "branch=main" -f "content=$(base64 < "$RUNNER_TEMP/ultimo-intento-decisiones.txt" | tr -d '\n')")
+          if [ -n "$sha" ]; then
+            args+=(-f "sha=$sha")
+          fi
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$ruta" "${args[@]}" > /dev/null
+
+  avisar:
+    needs: [exportar, importar, abrir-pr]
+    if: always() && needs.exportar.outputs.trabajo == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Abrir o cerrar la issue de aviso
+        env:
+          EXPORTAR: ${{ needs.exportar.result }}
+          IMPORTAR: ${{ needs.importar.result }}
+          ABRIR: ${{ needs.abrir-pr.result }}
+          FALLOS: ${{ needs.importar.outputs.fallos }}
+          FASE: ${{ needs.abrir-pr.outputs.fase || needs.importar.outputs.fase || needs.exportar.outputs.fase }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          abiertas="$(gh issue list -R "$GITHUB_REPOSITORY" --label exportar-decisiones --state open --json number --jq '.[].number')"
+          fallo=no
+          if [ "$EXPORTAR" = failure ] || [ "$IMPORTAR" = failure ] || [ "$ABRIR" = failure ]; then
+            fallo=si
+          elif [ "$FALLOS" = si ]; then
+            fallo=si
+            FASE=importacion_parcial
+          fi
+          if [ "$fallo" = si ]; then
+            if [ -n "$abiertas" ]; then
+              echo "Ya hay un aviso abierto."
+              exit 0
+            fi
+            case "$FASE" in
+              estado) texto='No se ha exportado nada. El fichero estado/backoffice.json del repo privado no es válido. Para ver el detalle, abre ese fichero y comprueba que los municipios son códigos de cinco dígitos.' ;;
+              exportacion) texto='No se ha exportado nada. El Worker no ha contestado 200 con el esquema esperado, o falta la variable BACKOFFICE_URL, o no se ha podido leer main del repo público. Para ver el detalle, descarga a mano las rutas de exportar con tu sesión de Access.' ;;
+              sincronizacion) texto='No se ha importado nada. No se han podido bajar los paquetes de candidatos del catálogo. Para ver el detalle, ejecuta en local `datos-privados sincronizar --fuente backoffice_paquetes`.' ;;
+              importacion) texto='No se ha abierto ninguna PR. Una importación no ha escrito su resumen. Para ver el detalle, ejecuta en local los comandos importar-decisiones, importar-decisiones-indicios e importar-campo con sus exportaciones.' ;;
+              importacion_parcial) texto='Se ha abierto la PR con lo importado, pero algún municipio ha fallado entero (todo o nada por municipio). Para ver el detalle, ejecuta en local el importador de ese municipio.' ;;
+              comprobacion) texto='No se ha abierto ninguna PR. La revisión de indicios ha fallado tras importar. Para ver el detalle, ejecuta en local `revision-indicios` con los municipios de indicios.' ;;
+              rutas) texto='No se ha abierto ninguna PR. Las importaciones han cambiado ficheros fuera de las rutas permitidas, o un fichero no es JSON, o es demasiado grande, o el cuerpo lleva algo no permitido. Para ver el detalle, ejecuta en local las importaciones y `git status`.' ;;
+              rama_ajena) texto='No se ha tocado la rama decisiones-backoffice: su última cabeza no es de la GitHub App, así que alguien la ha editado a mano. Para retomarlo, cierra la PR, borra la rama y lanza el workflow a mano.' ;;
+              pr) texto='No se ha podido crear o actualizar la rama o la PR del repo público. Para ver el detalle, comprueba que la GitHub App sigue instalada solo en paso-comun con los permisos Contents y Pull requests de escritura.' ;;
+              *) FASE=desconocida; texto='No se sabe qué fase ha fallado. Abre la ejecución para ver el detalle.' ;;
+            esac
+            {
+              printf 'La exportación automática de decisiones ha fallado en la fase «%s».\n\n' "$FASE"
+              printf '%s\n\n' "$texto"
+              printf 'Ejecución: %s\n' "$RUN_URL"
+            } > "$RUNNER_TEMP/aviso.md"
+            gh issue create -R "$GITHUB_REPOSITORY" --title "Ha fallado la exportación automática de decisiones" --label exportar-decisiones --body-file "$RUNNER_TEMP/aviso.md"
+          elif [ -n "$abiertas" ]; then
+            printf 'La exportación automática de decisiones ha vuelto a funcionar. Se cierra este aviso.\n\nEjecución: %s\n' "$RUN_URL" > "$RUNNER_TEMP/cierre.md"
+            for numero in $abiertas; do
+              gh issue close "$numero" -R "$GITHUB_REPOSITORY" --comment "$(cat "$RUNNER_TEMP/cierre.md")"
+            done
+          fi
