@@ -149,8 +149,11 @@ def test_campo_en_sin_confirmar_solo_con_la_constante(
     assert mark.review is not None and mark.field is not None
 
 
-def test_sin_la_marca_de_los_textos_falla_solo_si_hay_marca_que_dar(tmp_path: Path) -> None:
+def test_sin_la_marca_de_los_textos_falla_solo_si_hay_marca_que_dar(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     review, field = _states(tmp_path, [review_entry(ID_A, INDICIO_AB, "revisora-uno")])
+    monkeypatch.setattr(texts, "INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION", None)
     with pytest.raises(texts.UnapprovedIndicioPublicReviewTextError):
         indicio_public_marks(review, field)  # marca vigente del módulo: None
     wrong = TextValidation(OK.validated_by_founder, OK.validation_url, "0" * 64)
