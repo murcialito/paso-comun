@@ -91,8 +91,11 @@ export function modeloCola(indice, mis) {
     };
   });
   const mostrados = mis?.disputas === null || mis === null ? ESTADOS.filter((e) => e !== "en_disputa") : ESTADOS;
+  const ids = new Set(indice.candidatos.map((c) => c.candidate_id));
+  const huerfanas = mis === null ? 0 : [...mis.propias.keys()].filter((id) => !ids.has(id)).length;
   return {
     municipio: indice.municipio,
+    huerfanas,
     decisionesDisponibles: mis !== null,
     filas,
     resumen: mostrados.map((estado) => ({ estado, texto: TEXTOS.estados[estado], n: conteo[estado] })),

@@ -4,7 +4,7 @@ Nombre público del proyecto desde el 2026-11-26 (antes «Parcel Intel»). Repo 
 
 Herramienta abierta y sin ánimo de lucro para la defensa de caminos públicos: reconstruye qué trazados deberían ser públicos (vías pecuarias oficiales, Catastro, cartografía histórica) y señala los tramos donde hoy parecen desaparecer o quedar dentro de una finca cerrada. Principios innegociables: el sistema señala **indicios a verificar**, con confianza y evidencia — nunca ilegalidades ni dictámenes; **nunca se nombra a propietarios**; las reglas propuestas por IA requieren aprobación humana antes de usarse.
 
-Primer hito en Colmenar de Oreja y municipios vecinos (Comunidad de Madrid). Cambio de rumbo del 25 nov 2026: el informe de due diligence por referencia catastral (historias 0001–0020) queda como base reutilizable y posible fase posterior; pisos, fuera. Ver [`docs/vision.md`](docs/vision.md) y el ADR 0021.
+Primer hito en Colmenar de Oreja y municipios vecinos (Comunidad de Madrid). Ver [`docs/vision.md`](docs/vision.md) y el ADR 0021.
 
 ## Arquitectura: hexagonal, innegociable
 
@@ -63,7 +63,6 @@ La referencia de **cada comando del CLI** (`uv run python -m parcel_intel.cli.ma
 - Modelo: sin ánimo de lucro y código abierto. Sin clientes, precios ni cuentas de pago; solo se plantearían aportaciones si hubiera costes reales de funcionamiento.
 - Usuarios: asociaciones de defensa de caminos, senderistas, ciclistas, ganaderos y ayuntamientos pequeños.
 - Fase 1 (actual): caminos públicos. Primer hito en Colmenar de Oreja y vecinos: (a) mapa de trazados que deberían ser públicos, (b) candidatos a corte, (c) visor web estático. Después: avisos ciudadanos con foto y dossier para el ayuntamiento.
-- Fase posterior posible: informe de rústico para compradores (reutiliza 0001–0020). Pisos: fuera del alcance.
 - Validación: casos de caminos cerrados ya documentados públicamente; el sistema debe señalarlos por sí solo.
 - **Antes de programar el hito**: verificar resolución, frecuencia y licencia de cada fuente de imágenes y cartografía, y si cada municipio tiene inventario de caminos publicado (resultado en `src/parcel_intel/sources/REGISTRY.md`).
 - LLM: API de DeepSeek (`DEEPSEEK_API_KEY`), solo fuera de línea, siempre detrás de una interfaz única en `ports/`. Todo consumo se registra (coste y tokens).

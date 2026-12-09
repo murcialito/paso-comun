@@ -6,7 +6,7 @@ Como proyecto abierto que va a **publicar** un mapa de trazados que deberían se
 
 ## Contexto
 
-Cambio de rumbo del 2026-11-25 ([ADR 0021](../adr/0021-cambio-de-rumbo-caminos-publicos-coste-casi-cero.md), [`docs/vision.md`](../vision.md), punto 7): ninguna historia de código del hito empieza hasta cerrar esta. Hasta ahora las licencias de casi todas las fuentes de `REGISTRY.md` estaban `asumido`, lo que era tolerable para informes privados. Para un mapa público, la licencia decide si una capa se puede publicar.
+Según el [ADR 0021](../adr/0021-caminos-publicos-fase-1-coste-casi-cero.md), [`docs/vision.md`](../vision.md), punto 7): ninguna historia de código del hito empieza hasta cerrar esta. Hasta ahora las licencias de casi todas las fuentes de `REGISTRY.md` estaban `asumido`, lo que era tolerable para informes privados. Para un mapa público, la licencia decide si una capa se puede publicar.
 
 Historia sin código de producción: el entregable es `REGISTRY.md` más las fixtures o capturas de las respuestas reales. Sigue la regla de `LESSONS.md`: solo cuenta como verificado lo comprobado con una petición real. Las páginas de licencia se citan con su URL y la frase exacta que concede o restringe el uso.
 
