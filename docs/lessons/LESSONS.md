@@ -2390,6 +2390,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: una entrada nueva obligatoria de `publicar-discrepancias` rompe a la vez las aceptaciones de #94, #316, #403, #459 y #625: añade el doble común (ficheros de señal «sin retirada» declarados sintéticos) en `tests/indicio_publication_support.py` en el primer commit y pasa esas suites antes de escribir las propias. Una colección vacía también llega al kit de campo: su lector tiene que admitir `atribucion: []`.
   - **Aplica a**: arquitecto e implementación (entradas nuevas en comandos de publicación).
 
+
+## [2026-12-09] Historia #735 — marca de revisión y de campo en publicar-discrepancias
+
+- **Lección**: un tipo del dominio que otra entidad ya publicada necesita (`PublicFieldMark`) puede arrastrar un ciclo de imports: `published_discrepancy` → `field_check` → `candidate_review` → `published_discrepancy`. Antes de poner un campo nuevo en una entidad de `published_discrepancy`, sube los tipos a un módulo hoja (`indicio_public_marks.py`, `field_check_texts.py`) y deja la función que construye la entidad en `published_discrepancy`; el módulo que la importa lo hace con `import ... as` explícito para que mypy estricto lo vea reexportado.
+  - **Aplica a**: arquitecto e implementación (entidades de `published_discrepancy`).
+- **Lección**: calcular la huella desde lo publicado exige que el sink sepa pintarlo sin escribir (`render`); el doble de un test que implementa el port tiene que delegar en el sink real (con un directorio que nunca se escribe), no devolver un fichero a mano, o la huella del test no casa con la de producción.
+  - **Aplica a**: implementación (ports nuevos de lectura previa a escritura).
+- **Lección**: `ruff format .` y `ruff check --fix .` sin ruta reescriben ficheros ajenos a la historia (se vio en `import_backoffice_decisions.py`): pasa siempre las rutas tocadas.
+  - **Aplica a**: implementación.
+
 ## [2026-12-09] Historia #706 — cruces con suelo de infraestructuras
 
 - **Lección**: antes de un recuento real que depende de los intervalos de km de los trozos (#729), mira el `metodo` del fichero de `tramos-indicio` de cada municipio en `data/`: en 28052 seguía siendo `@1` (sin `intervalos_km`) y todos los cruces con eje salían «sin proyección». Regenéralo en un directorio temporal (`tramos-indicio --ambito --salida <tmp>`, sin red) en vez de sacar conclusiones del contador.

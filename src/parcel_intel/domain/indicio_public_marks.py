@@ -1,0 +1,40 @@
+"""Tipos de la marca pública de revisión y de campo de un tramo de indicio — historia #735,
+ADR 0129. Módulo ligero (sin imports de revisión ni de campo) para que `published_discrepancy`
+pueda importarlo sin ciclos. Solo stdlib y `domain`."""
+
+from dataclasses import dataclass
+from typing import Literal
+
+from parcel_intel.domain.field_check_texts import PublicFieldMark
+from parcel_intel.domain.public_card import TextValidation
+
+PublicReviewState = Literal["revisado", "sin_confirmar"]
+
+
+@dataclass(frozen=True)
+class PublicReviewMark:
+    estado: PublicReviewState
+    texto: str  # REVIEWED_MARK_TEXT o UNCONFIRMED_MARK_TEXT
+
+
+@dataclass(frozen=True)
+class IndicioPublicMarks:
+    tramo_id: str
+    review: PublicReviewMark | None
+    field: PublicFieldMark | None
+
+
+@dataclass(frozen=True)
+class IndicioReviewNotes:
+    """Bloque `revision_indicios` del `.procedencia.json` y avisos de la CLI."""
+
+    reviewed: int
+    unconfirmed: int
+    unmarked: int
+    field_marks: int
+    validation: TextValidation | None  # marca vigente de los textos; None sin marcas de revisión
+    # Solo para la CLI (no se publican):
+    stale_reviews: int = 0
+    orphan_reviews: int = 0
+    stale_checks: int = 0
+    orphan_checks: int = 0

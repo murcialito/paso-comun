@@ -333,7 +333,17 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # cuenta. El bloque `retirada` (método `retirada_trozos@2`) añade `infraestructura` (regla, `clases_planeamiento`, categoría, comparación; nunca la nota interna) y los recuentos
 # `cruces_infraestructura`, `metros_infraestructura` y `cruces_infraestructura_sin_proyeccion`. Un fichero de planeamiento por trozo @1 falla con «de otro
 # método» y uno @2 sin la señal, con «no válido». La línea de resumen añade `infraestructura: N cruces, M m, K sin proyección`.
-uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--zona-edificada data/derived/zona_edificada/interno] [--planeamiento-trozos data/derived/planeamiento_trozos/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--umbral-aparece 0.5] [--salida site/datos]
+# Marca de revisión y de campo de cada tramo (historia #735, ADR 0129): al final (orden: … → planeamiento → revisión → campo) pide al sink la colección que escribiría
+# (`render`), calcula la huella `huella_indicio@1` de cada tramo sobre ella y cruza `--revisiones-indicios` (con el régimen de `--revisoras`) y `--campo` (solo la
+# colección `indicios`; solo lectura). `aprobado` vigente → `revision = {estado: revisado, texto}`; `rechazado` con todas sus decisiones sobre la huella actual → `sin_confirmar`
+# (sigue publicado; ni motivo, nota, revisora ni modalidad salen); `comprobado_en_campo` vigente → `campo = {valor, mes, texto}` (nunca en un `sin_confirmar` salvo
+# `FIELD_MARK_ON_UNCONFIRMED`). Un tramo con `revision` lleva el aviso de imágenes de revisado. `confianza`, `convergencia` e `indicio_fingerprint` no cambian. Sin una marca de
+# revisión que dar no mira `INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION` (ni `FIELD_CHECK_TEXT_VALIDATION` sin marca de campo); con ella y sin la huella vigente sale con 1 sin
+# escribir. Un fichero no válido falla el municipio; las aprobaciones caducadas y las revisiones o comprobaciones huérfanas no: el tramo sale sin marca y se imprime
+# `<ine>: revisión no vigente: caducadas=C huérfanas=H; campo no vigente: caducadas=C2 huérfanas=H2; ejecuta revision-indicios y revision-campo` (salida 0). Resumen por
+# municipio: `<ine>: revisión: revisados=N sin_confirmar=M marcas_campo=F`. El `.procedencia.json` gana `revision_indicios` {metodo, criterio, textos, recuento}. Sin
+# revisiones ni comprobaciones, el fichero y su `.procedencia.json` no cambian.
+uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--zona-edificada data/derived/zona_edificada/interno] [--planeamiento-trozos data/derived/planeamiento_trozos/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--revisiones-indicios curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--campo curated/campo] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 
 # Kit de campo (historia #213): exporta lo ya publicado en site/datos/<capa>/<ine>.geojson (vias_pecuarias, camino_actual, discrepancias y, si existe,

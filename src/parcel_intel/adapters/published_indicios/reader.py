@@ -39,40 +39,48 @@ class PublishedIndicioFileReader:
             document = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError) as error:
             raise PublishedIndicioFileError("el fichero publicado no es un JSON legible") from error
-        root = _object(document, "el fichero publicado no es un objeto JSON")
-        raw_features = root.get("features")
-        if root.get("type") != "FeatureCollection" or not isinstance(raw_features, list):
-            raise PublishedIndicioFileError("el fichero publicado no es una FeatureCollection")
-        collection = _object(root.get("properties"), "la colección publicada no tiene propiedades")
-        if collection.get("municipio") != municipality_code:
-            raise PublishedIndicioFileError("el fichero publicado es de otro municipio")
-        attribution = collection.get("atribucion")
-        provenance = collection.get("procedencia")
-        features: list[PublishedIndicioFeature] = []
-        for raw in raw_features:
-            feature = _object(raw, "un elemento publicado no es un objeto")
-            geometry = feature.get("geometry")
-            identifier = feature.get("id")
-            features.append(
-                PublishedIndicioFeature(
-                    identifier=identifier if isinstance(identifier, str) else None,
-                    geometry=geometry if isinstance(geometry, dict) else None,
-                    properties=_object(
-                        feature.get("properties"), "un elemento publicado no tiene propiedades"
-                    ),
-                )
+        return parse_published_indicio_document(document, municipality_code)
+
+
+def parse_published_indicio_document(
+    document: object, municipality_code: str
+) -> PublishedIndicioFile:
+    """Parsea un documento `indicios_por_tramo@1` ya cargado (lo comparten el lector de
+    `site/datos/` y `render` del sink de #735). Mismos motivos fijos que `read`."""
+    root = _object(document, "el fichero publicado no es un objeto JSON")
+    raw_features = root.get("features")
+    if root.get("type") != "FeatureCollection" or not isinstance(raw_features, list):
+        raise PublishedIndicioFileError("el fichero publicado no es una FeatureCollection")
+    collection = _object(root.get("properties"), "la colección publicada no tiene propiedades")
+    if collection.get("municipio") != municipality_code:
+        raise PublishedIndicioFileError("el fichero publicado es de otro municipio")
+    attribution = collection.get("atribucion")
+    provenance = collection.get("procedencia")
+    features: list[PublishedIndicioFeature] = []
+    for raw in raw_features:
+        feature = _object(raw, "un elemento publicado no es un objeto")
+        geometry = feature.get("geometry")
+        identifier = feature.get("id")
+        features.append(
+            PublishedIndicioFeature(
+                identifier=identifier if isinstance(identifier, str) else None,
+                geometry=geometry if isinstance(geometry, dict) else None,
+                properties=_object(
+                    feature.get("properties"), "un elemento publicado no tiene propiedades"
+                ),
             )
-        formato = collection.get("formato")
-        return PublishedIndicioFile(
-            municipality_code=municipality_code,
-            municipality_name=_text(collection.get("nombre_municipio")),
-            format=formato if isinstance(formato, str) else None,
-            notice=_text(collection.get("aviso")),
-            attribution=(
-                tuple(a for a in attribution if isinstance(a, str))
-                if isinstance(attribution, list)
-                else ()
-            ),
-            provenance=provenance if isinstance(provenance, dict) else {},
-            features=tuple(features),
         )
+    formato = collection.get("formato")
+    return PublishedIndicioFile(
+        municipality_code=municipality_code,
+        municipality_name=_text(collection.get("nombre_municipio")),
+        format=formato if isinstance(formato, str) else None,
+        notice=_text(collection.get("aviso")),
+        attribution=(
+            tuple(a for a in attribution if isinstance(a, str))
+            if isinstance(attribution, list)
+            else ()
+        ),
+        provenance=provenance if isinstance(provenance, dict) else {},
+        features=tuple(features),
+    )

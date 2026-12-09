@@ -21,6 +21,8 @@ opciones nuevas a `tmp_path` o a la fixture, de forma explícita:
 - `--zona-edificada` y `--planeamiento-trozos` (historia #416) apuntan a señales por trozo
   SINTÉTICAS (`write_no_withdrawal_signal_files`): ningún trozo se retira y cada indicio se
   publica como antes de #416;
+- `--revisiones-indicios`, `--revisoras` y `--campo` (historia #735) apuntan a rutas que no
+  existen: ninguna revisión ni comprobación real marca un tramo (lección de #416);
 - `--capas` lleva desde la historia #625 una capa del callejero (`callejero_caminos/<ine>.geojson`)
   SINTÉTICA y vacía, escrita con el escritor real de #624 (`write_empty_street_road_layers`):
   ningún indicio lleva la cita y se publica como antes. En las fixtures versionadas de
@@ -291,4 +293,11 @@ def indicio_publication_options(
         str(base / "zona_edificada"),
         "--planeamiento-trozos",
         str(base / "planeamiento_trozos"),
+        # Historia #735: ni revisiones, ni régimen, ni comprobaciones de campo reales.
+        "--revisiones-indicios",
+        str(base / "sin_revisiones_indicios"),
+        "--revisoras",
+        str(base / "sin_revisoras.json"),
+        "--campo",
+        str(base / "sin_campo"),
     ]

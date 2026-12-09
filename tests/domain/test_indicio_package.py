@@ -11,6 +11,7 @@ from parcel_intel.domain.indicio_package import (
     INDICIO_FINGERPRINT_METHOD,
     INDICIO_INDEX_FILE_NAME,
     INDICIO_PACKAGE_KEYS,
+    REVIEW_OUTPUT_KEYS,
     InvalidIndicioError,
     PublishedIndicioFeature,
     PublishedIndicioFile,
@@ -249,7 +250,8 @@ def test_la_barrera_rechaza_sin_repetir_el_valor(tmp_path: Path) -> None:
 
 def test_la_lista_blanca_de_propiedades_es_la_del_kit() -> None:
     schema = INDICIO_PACKAGE_KEYS["propiedades"]
-    assert set(schema) == set(ALLOWED_PROPERTIES["discrepancias"])
+    # `revision` y `campo` (#735) se admiten en el kit y no entran en el paquete (revisión ciega).
+    assert set(schema) == set(ALLOWED_PROPERTIES["discrepancias"]) - REVIEW_OUTPUT_KEYS
 
 
 def test_casacion_indice_paquetes(tmp_path: Path) -> None:
@@ -278,3 +280,44 @@ def test_cajas() -> None:
     assert window == (-ENTORNO_GRADOS, -ENTORNO_GRADOS, 1 + ENTORNO_GRADOS, 1 + ENTORNO_GRADOS)
     assert boxes_touch(window, (1.002, 0.5, 2.0, 0.6))
     assert not boxes_touch(window, (1.004, 0.5, 2.0, 0.6))
+
+
+_MARKS: dict[str, object] = {
+    "revision": {"estado": "revisado", "texto": "Revisado a mano."},
+    "campo": {
+        "valor": "comprobado_en_campo",
+        "mes": "2026-12",
+        "texto": "Comprobado sobre el terreno, diciembre de 2026",
+    },
+}
+
+
+def _marked_document() -> dict[str, object]:
+    document = mutated([], None) if False else mutated(["type"], "FeatureCollection")
+    features = document["features"]
+    assert isinstance(features, list)
+    properties = features[0]["properties"]
+    properties.update(copy.deepcopy(_MARKS))
+    properties["imagenes_comparacion"]["aviso"] = "Aviso de revisado distinto."
+    return document
+
+
+def test_735_la_huella_no_cambia_con_revision_campo_ni_aviso_de_revisado(tmp_path: Path) -> None:
+    plain = _sha(tmp_path, mutated(["type"], "FeatureCollection"))
+    assert _sha(tmp_path, _marked_document()) == plain
+
+
+def test_735_el_paquete_quita_revision_y_campo_y_la_barrera_los_veta(tmp_path: Path) -> None:
+    file = _file(tmp_path, _marked_document())
+    item = reviewable_indicios(file)[0]
+    assert REVIEW_OUTPUT_KEYS <= set(item.feature.properties)
+    block = {"estado": "sin_datos", "motivo": "capa sin publicar"}
+    package = build_indicio_package(file, item, {"vias_pecuarias": block, "camino_actual": block})
+    properties = package["propiedades"]
+    assert isinstance(properties, dict)
+    assert not REVIEW_OUTPUT_KEYS & set(properties)
+    assert indicio_package_problems(package, "paquete") == ()
+    properties.update(copy.deepcopy(_MARKS))
+    problems = indicio_package_problems(package, "paquete")
+    for key in sorted(REVIEW_OUTPUT_KEYS):
+        assert f"propiedades.{key}: resultado de la revisión fuera del paquete" in problems

@@ -33,6 +33,10 @@ from parcel_intel.domain.comparison_image import (
 )
 from parcel_intel.domain.discrepancy_criterion import CriterionRef
 from parcel_intel.domain.geometry import MultiLineGeometry
+from parcel_intel.domain.indicio_public_review_texts import (
+    INDICIO_IMAGES_WARNING_REVIEWED,
+    indicio_public_review_texts_approved,
+)
 from parcel_intel.domain.orthophoto import OrthophotoWindow
 from parcel_intel.domain.public_card import TextValidation
 from parcel_intel.domain.published_comparison import (
@@ -163,7 +167,13 @@ class IndicioImages:
 def check_indicio_images(images: IndicioImages) -> None:
     """Invariantes del bloque; `ComparisonNotPublishableError` con motivo fijo si no se
     cumplen. La usan la entidad y la última barrera del sink."""
-    if images.warning != INDICIO_IMAGES_WARNING or not indicio_images_texts_approved():
+    if not indicio_images_texts_approved():
+        raise ComparisonNotPublishableError(IMAGES_WARNING_NOT_APPROVED)
+    if images.warning == INDICIO_IMAGES_WARNING_REVIEWED:
+        # El aviso de un tramo revisado (#735, ADR 0129) solo con la marca de sus textos vigente.
+        if not indicio_public_review_texts_approved():
+            raise ComparisonNotPublishableError(IMAGES_WARNING_NOT_APPROVED)
+    elif images.warning != INDICIO_IMAGES_WARNING:
         raise ComparisonNotPublishableError(IMAGES_WARNING_NOT_APPROVED)
     window = images.window
     if window is None:
