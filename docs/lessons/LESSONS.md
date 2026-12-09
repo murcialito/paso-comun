@@ -2363,3 +2363,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación y pruebas (guiones con `gh api`).
 - **Lección**: `actions/create-github-app-token` v3 deprecia `app-id` en favor de `client-id` y expone `app-slug`; con el slug se comprueba que la cabeza de la rama es de la App (`<slug>[bot]`) sin una llamada autenticada como App.
   - **Aplica a**: implementación (workflows con GitHub App).
+
+## [2026-12-09] Evidencia histórica sobre páginas de PDF (JPEG)
+
+- **Lección**: el ADR 0110 dejó admitida la evidencia sobre JPEG, pero nadie la programó: `historico imagen-pdf` guarda la página como `<unit_id>.jpg` y el renderizador de evidencia buscaba siempre `<unit_id>.png`, así que la primera hoja de Loup ajustada no podía sacar evidencia. No sirve convertir la página a PNG: cambia el sha256 declarado en `unidad.json`. El renderizador elige ahora la extensión y el decodificador por `WorkingImage.format`.
+  - **Aplica a**: arquitecto e implementación (un ADR que dice «sin decisiones nuevas salvo X» deja X por hacer: comprobar que X tiene historia o se hace en la misma PR).

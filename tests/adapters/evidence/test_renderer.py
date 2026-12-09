@@ -118,3 +118,49 @@ def test_el_panel_1_se_reduce_por_el_escalon_y_el_2_sigue_la_formula(tmp_path: P
     assert (left == (230, 0, 0)).all(axis=2).any()
     # La línea de 2 px mide 2 px de panel, es decir, ~6 px de la imagen: solo cambia una franja.
     assert ((left != 120).any(axis=2)).sum() < 700 * 8
+
+
+def _jpeg_setup(tmp_path: Path) -> tuple[PngTrailEvidence, GeoreferenceUnit]:
+    """Imagen de trabajo en JPEG, como las páginas de PDF (ADR 0110): `<unit_id>.jpg`."""
+    from dataclasses import replace
+    from io import BytesIO
+
+    from PIL import Image
+
+    buffer = BytesIO()
+    Image.new("RGB", (600, 600), (120, 120, 120)).save(buffer, format="JPEG", quality=95)
+    body = buffer.getvalue()
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    (raw / "280075-w1.jpg").write_bytes(body)
+    fetcher = CachedRawFetcher(Http(_gray(500, 400)), tmp_path / "pnoa", lambda: TODAY)
+    renderer = PngTrailEvidence(raw, tmp_path / "curated", PnoaPngSource(fetcher))
+    unit = make_unit(TRANSFORM, 600, 600, 4.75, hashlib.sha256(body).hexdigest())
+    return renderer, replace(unit, image=replace(unit.image, format="image/jpeg"))
+
+
+def test_imagen_de_trabajo_jpeg_se_lee_del_jpg(tmp_path: Path) -> None:
+    renderer, unit = _jpeg_setup(tmp_path)
+    record = renderer.render(unit, make_trail((100, 300), (300, 300)))
+    png = (tmp_path / "curated" / "280075-w1" / "evidencia" / "T003.png").read_bytes()
+    assert hashlib.sha256(png).hexdigest() == record.png_sha256
+    panel = decode_png(png)
+    assert panel.shape[2] == 3 and panel.shape[0] > 0
+
+
+def test_imagen_jpeg_no_busca_el_png(tmp_path: Path) -> None:
+    renderer, unit = _jpeg_setup(tmp_path)
+    (tmp_path / "raw" / "280075-w1.jpg").rename(tmp_path / "raw" / "280075-w1.png")
+    with pytest.raises(RawImageMismatchError, match=r"falta 280075-w1\.jpg"):
+        renderer.render(unit, make_trail((100, 300), (300, 300)))
+
+
+def test_imagen_declarada_jpeg_que_no_lo_es_es_un_error(tmp_path: Path) -> None:
+    from dataclasses import replace
+
+    renderer, unit = _jpeg_setup(tmp_path)
+    png = encode_png_rgb(np.full((600, 600, 3), 120, dtype=np.uint8))
+    (tmp_path / "raw" / "280075-w1.jpg").write_bytes(png)
+    fake = replace(unit, image=replace(unit.image, sha256=hashlib.sha256(png).hexdigest()))
+    with pytest.raises(EvidenceImageFormatError, match="se esperaba JPEG"):
+        renderer.render(fake, make_trail((100, 300), (300, 300)))
