@@ -1,0 +1,14 @@
+point_id,col,row,x_25830,y_25830,coordinate_source,description,retained,discard_reason
+P01,3613,896,451004.6,4441418.0,Línea límite municipal del IGN (unidades administrativas) (propuesta de Claude; a revisar),Vértice entrante de la linde con Bayona (hoy Titulcia),true,
+P02,4777,406,452491.7,4441806.8,Línea límite municipal del IGN (unidades administrativas) (propuesta de Claude; a revisar),Esquina noreste de la linde con Bayona (hoy Titulcia),true,
+P03,4050,1417,451439.0,4440693.7,Línea límite municipal del IGN (unidades administrativas) (propuesta de Claude; a revisar),Quiebro de la linde al bajar de la esquina noreste,true,
+P04,3672,1649,450942.4,4440491.1,Línea límite municipal del IGN (unidades administrativas) (propuesta de Claude; a revisar),Quiebro de la linde donde empieza a bajar hacia el sur (marca de Loup),true,
+P05,3480,2967,450483.3,4438905.5,Línea límite municipal del IGN (unidades administrativas) (propuesta de Claude; a revisar),Encuentro de las lindes con Chinchón y Colmenar de Oreja (marca de Loup),true,
+P06,2462,2852,449290.0,4439182.0,Lectura sobre el vuelo americano 1956-57 (PNOA histórico del IGN) (propuesta de Claude; a revisar),Cruce del camino del Puente Largo con la Cárcava Grande,false,Sobre el camino del Puente Largo trazado de nuevo después de 1810: en el vuelo de 1956 va hasta unos 180 m apartado del de Loup. Descartado por el fundador (2026-12-09)
+P07,2925,1140,450120.0,4441216.0,Lectura sobre el vuelo americano 1956-57 (PNOA histórico del IGN) (propuesta de Claude; a revisar),Casa del Guarda del Soto de las Cuevas: edificio,true,
+P08,3268,795,450606.0,4441616.0,Lectura sobre el vuelo americano 1956-57 (PNOA histórico del IGN) (propuesta de Claude; a revisar),Encuentro del camino de la Casa del Guarda con el de Aranjuez a Bayona,false,Sobre el camino del Puente Largo trazado de nuevo después de 1810: en el vuelo de 1956 va hasta unos 180 m apartado del de Loup. Descartado por el fundador (2026-12-09)
+P09,4661,796,452287.0,4441349.7,Línea límite municipal del IGN (unidades administrativas) (propuesta de Claude; a revisar),Quiebro de la linde con Bayona al sur de la esquina noreste,true,
+P10,4351,1103,451852.1,4441024.7,Línea límite municipal del IGN (unidades administrativas) (propuesta de Claude; a revisar),Quiebro de la linde con Bayona a media bajada,true,
+P11,3725,1557,451014.8,4440585.9,Línea límite municipal del IGN (unidades administrativas) (propuesta de Claude; a revisar),Quiebro de la linde sobre el encuentro con Chinchón,true,
+P12,3473,2691,450514.4,4439267.2,Línea límite municipal del IGN (unidades administrativas) (propuesta de Claude; a revisar),Quiebro de la linde con Chinchón al norte de la marca de Colmenar,true,
+P13,1887,4352,448332.0,4437478.0,Lectura sobre el vuelo americano 1956-57 (PNOA histórico del IGN) (propuesta de Claude; a revisar),Llegada del camino de la Cárcava Chica al extremo este del Puente Largo,true,
