@@ -44,3 +44,41 @@ def test_json_corrupto_falla(tmp_path: Path) -> None:
     (tmp_path / "d/vias_pecuarias/28043.geojson").write_text("{", encoding="utf-8")
     with pytest.raises(PublishedLayerFileError):
         PublishedLayerFileReader(tmp_path / "d").read("vias_pecuarias", "28043")
+
+
+def _write_empty(root: Path, attribution: object) -> None:
+    layer = root / "discrepancias"
+    layer.mkdir(parents=True)
+    (layer / "28043.geojson").write_text(
+        json.dumps({"type": "FeatureCollection", "features": []}), encoding="utf-8"
+    )
+    sidecar = {
+        "capa": "discrepancias",
+        "municipio": "28043",
+        "fuente": "x",
+        "licencia": "y",
+        "atribucion": attribution,
+        "aviso": "z",
+    }
+    (layer / "28043.geojson.procedencia.json").write_text(json.dumps(sidecar), encoding="utf-8")
+
+
+def test_coleccion_vacia_sin_atribucion_se_lee(tmp_path: Path) -> None:
+    """#416: si se retira todo, la colección vacía no cita a nadie."""
+    _write_empty(tmp_path, [])
+    read = PublishedLayerFileReader(tmp_path).read("discrepancias", "28043")
+    assert read is not None and read.features == () and read.attribution == ()
+
+
+def test_atribucion_vacia_con_features_falla(tmp_path: Path) -> None:
+    _write_empty(tmp_path, [])
+    path = tmp_path / "discrepancias" / "28043.geojson"
+    feature = {
+        "type": "Feature",
+        "id": "a",
+        "properties": {},
+        "geometry": {"type": "Point", "coordinates": [-3.4, 40.1]},
+    }
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": [feature]}), "utf-8")
+    with pytest.raises(PublishedLayerFileError):
+        PublishedLayerFileReader(tmp_path).read("discrepancias", "28043")
