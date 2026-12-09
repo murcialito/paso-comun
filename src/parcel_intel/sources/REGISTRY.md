@@ -2905,7 +2905,7 @@ Redistribución: los **trazados derivados** (dibujados a mano sobre la página y
 - Licencia literal: `CC-BY 4.0 ign.es` — estado **`asumido`**. Las condiciones de licencia del IGN (https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf, punto 4) fijan la fórmula «Obra derivada de <identificador del producto> <fecha> CC-BY 4.0 <atribución de productores>»; no se ha encontrado una página del IGN que diga expresamente que los fondos digitalizados de la Cartoteca entran en esa licencia (las «Normas de la Biblioteca y Cartoteca», enero 2025, no hablan de licencia). El literal de atribución por capa es el del `.procedencia.json` del fundador (#532).
 - Atribución por capa: «Obra derivada de Biblioteca del Instituto Geográfico Nacional CC-BY 4.0 ign.es». Por trazado (`derived_work_attribution`): «Obra derivada de Santiago Loup, Planos del Real Sitio de Aranjuez, Cartoteca del IGN, signatura G-10-1, página <n> 1810 CC-BY 4.0 ign.es».
 - Fichero en la caché interna: `data/raw/cartografia_historica_aranjuez/<fichero>.pdf` (nombre del fundador). Páginas: 11 (de #532; se confirma en local).
-- Fecha de descarga: 2026-12-02 (`.procedencia.json` del fundador)
+- Fecha de descarga: `2026-12-02` (`.procedencia.json` del fundador)
 - sha256: `6da1336d3f4c51aaf821c9ba5cae817ded5e68e1bf81012d65666da2a6df9cfe`
 - `redistribucion`: trazados derivados `publicable`; imagen de la página `solo_uso_interno`.
 - Unidades: `loup1810-p<NN>-h<n>` (página del PDF 01..11), imagen `pagina_pdf`, umbral absoluto de georreferenciación (RMSE LOO ≤ 20 m, residuo máximo ≤ 45 m; valores iniciales no validados) y tolerancia del criterio de 45 m.
