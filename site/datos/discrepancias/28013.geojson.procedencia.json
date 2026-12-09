@@ -294,16 +294,27 @@
     }
    ]
   },
-  "metodo": "retirada_trozos@1",
+  "infraestructura": {
+   "categoria": "no_urbanizable",
+   "clases_planeamiento": [
+    "Suelo No Urbanizable Protegido. Infraestructuras"
+   ],
+   "comparacion": "exacta tras quitar tildes, mayúsculas, paréntesis y espacios repetidos",
+   "regla": "se retira la parte de un trozo publicado que cruza la longitud mínima indicada o más seguidos de suelo de infraestructuras del planeamiento"
+  },
+  "metodo": "retirada_trozos@2",
   "metodos_senales": {
-   "planeamiento": "planeamiento_trozo@1",
+   "planeamiento": "planeamiento_trozo@2",
    "tramos": "tramos_indicio@2",
    "zona_edificada": "zona_edificada@2"
   },
-  "politica": "Un trozo de indicio no se publica si está en zona edificada (construcciones a menos de la distancia indicada a lo largo de la longitud mínima indicada) o si la categoría de planeamiento que ocupa la mayor parte de su longitud es parcelación catalogada, suelo urbano o suelo urbanizable sectorizado o sin precisar. Si a un trozo le falta una de las dos señales, esa señal no lo retira. El indicio completo se conserva para la revisión interna.",
+  "politica": "Un trozo de indicio no se publica si está en zona edificada (construcciones a menos de la distancia indicada a lo largo de la longitud mínima indicada) o si la categoría de planeamiento que ocupa la mayor parte de su longitud es parcelación catalogada, suelo urbano o suelo urbanizable sectorizado o sin precisar. Si a un trozo le falta una de las dos señales, esa señal no lo retira. El indicio completo se conserva para la revisión interna. Tampoco se publica la parte de un trozo que cruza 25 m o más seguidos de suelo clasificado por el planeamiento como suelo no urbanizable protegido de infraestructuras; esa parte se conserva para la revisión interna.",
   "recuento": {
+   "cruces_infraestructura": 0,
+   "cruces_infraestructura_sin_proyeccion": 0,
    "indicios_recortados": 8,
    "indicios_retirados": 4,
+   "metros_infraestructura": 0,
    "metros_por_motivo": {
     "parcelacion_catalogada": 0,
     "suelo_urbanizable": 0,
@@ -326,6 +337,7 @@
   },
   "umbrales": {
    "hueco_fusion_m": 25.0,
+   "infraestructura_longitud_minima_m": 25.0,
    "nota": "valores iniciales no validados",
    "residuo_m": 25.0,
    "zona_edificada_distancia_m": 25.0,
