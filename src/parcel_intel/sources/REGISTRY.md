@@ -2925,6 +2925,16 @@ Redistribución: los **trazados derivados** (dibujados a mano sobre la página y
   - Hoja 9 («Plan 8me, Los Llanos de Ququete», `loup1810-p09-h1`), linde con Yepes: 10 puntos (6 de linde, 4 de 1956) en 3 cuadrantes, sin ninguno en el suroeste; RMSE 12,51 m, residuo máximo 20,20 m, **RMSE LOO 19,60 m**; aceptable por poco margen. Ocho trazados.
   - Hoja 10 («Plan 9me, Los Altos de la Madre Vieja», `loup1810-p10-h1`), linde con Villasequilla: 9 puntos (8 de linde, 1 de 1956) en 3 cuadrantes, sin ninguno en el noreste; RMSE 10,77 m, residuo máximo 21,11 m, **RMSE LOO 16,77 m**; aceptable. Cinco trazados.
   - Los veinte trazados `camino` tienen evidencia y los aprobó el fundador el 2026-12-09. Los caminos de Toledo y de Yepes van por el borde común de las hojas 9 y 10 y están en las dos.
+- Hojas 2, 5 y 7, 2026-12-09, por el mismo método (subagentes en paralelo, revisión en la sesión principal). Ningún punto sale de Catastro y ninguno está descartado.
+  - Hoja 2 («Plan 1er, Sitio de Aranjuez», `loup1810-p02-h1`), el núcleo, con linde con Ontígola en la esquina sureste: 17 puntos (10 sobre el PNOA actual, 4 de 1956 y 3 de linde) en 4 cuadrantes; RMSE 14,83 m, residuo máximo 30,13 m, **RMSE LOO 18,74 m**; aceptable. Tres trazados. El extremo este (Calle y Puente de la Reina) no tiene puntos seguros y no lleva trazados.
+  - Hoja 5 («Plan 4me, Real Cortijo», `loup1810-p05-h1`), linde con Colmenar de Oreja: 15 puntos (7 de linde, 8 de 1956) en 4 cuadrantes; RMSE 13,45 m, residuo máximo 26,23 m, **RMSE LOO 15,97 m**; aceptable. Diez trazados, ocho de ellos calles arboladas del Real Sitio.
+  - Hoja 7 («Plan 6me, Campo Flamenco», `loup1810-p07-h1`), linde con Ontígola: 11 puntos (5 de linde, 6 de 1956) en 4 cuadrantes; RMSE 11,89 m, residuo máximo 24,89 m, **RMSE LOO 17,21 m**; aceptable. Seis trazados; uno (T005) pasa por un trozo de papel pegado al margen de la hoja.
+  - Los diecinueve trazados `camino` tienen evidencia y los aprobó el fundador el 2026-12-09.
+- Hojas sin georreferenciación aceptable con las fuentes actuales (2026-12-09), sin unidad en `curated/`:
+  - Hoja 1 (plano general, unos 4,9 m/px): con 19 puntos (15 de linde) da RMSE LOO 45 m. El núcleo está desplazado unos 75 m respecto a las lindes en el dibujo, y solo con las lindes bajaría a unos 26 m: el umbral de 20 m son 4 px a esa escala.
+  - Hoja 8 («Plan 7me, La Gradera»): 6 puntos de 1956 en un solo cuadrante; RMSE LOO 39 m. No toca ninguna linde, el soto es hoy regadío y el río se ha movido unos 300 m.
+  - Hoja 11 («Plan 10me, La Isla y Vega de Castillejo»): 3 puntos fiables en 2 cuadrantes; la mitad oeste es río y arbolado.
+- Con esto el atlas queda revisado entero: ocho de sus once hojas georreferenciadas.
 
 ### Topografía del Real Sitio de Aranjuez (Domingo de Aguirre, 1775) — `topografia_grabada`
 
