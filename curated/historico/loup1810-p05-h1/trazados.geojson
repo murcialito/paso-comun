@@ -40,7 +40,11 @@
         "trail_id": "T001",
         "kind": "camino",
         "label": "Calle y Camino de Colmenar",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "6a25e47b2f400bc4a092eb32ace11183aa356c8cf9b9bdaf307e9c94dbf549a6"
       }
     },
     {
@@ -74,7 +78,11 @@
         "trail_id": "T002",
         "kind": "camino",
         "label": "Calle del Campamento",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "6a25e47b2f400bc4a092eb32ace11183aa356c8cf9b9bdaf307e9c94dbf549a6"
       }
     },
     {
@@ -120,7 +128,11 @@
         "trail_id": "T003",
         "kind": "camino",
         "label": "Calle del Gobernador",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "6a25e47b2f400bc4a092eb32ace11183aa356c8cf9b9bdaf307e9c94dbf549a6"
       }
     },
     {
@@ -166,7 +178,11 @@
         "trail_id": "T004",
         "kind": "camino",
         "label": "Calle de los Confesores",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "6a25e47b2f400bc4a092eb32ace11183aa356c8cf9b9bdaf307e9c94dbf549a6"
       }
     },
     {
@@ -212,7 +228,11 @@
         "trail_id": "T005",
         "kind": "camino",
         "label": "Calle del Cortijo hacia el sur",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "6a25e47b2f400bc4a092eb32ace11183aa356c8cf9b9bdaf307e9c94dbf549a6"
       }
     },
     {
@@ -246,7 +266,11 @@
         "trail_id": "T006",
         "kind": "camino",
         "label": "Calle del Cortijo hacia el norte",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "6a25e47b2f400bc4a092eb32ace11183aa356c8cf9b9bdaf307e9c94dbf549a6"
       }
     },
     {
@@ -292,7 +316,11 @@
         "trail_id": "T007",
         "kind": "camino",
         "label": "Calle diagonal del Cortijo al Embocador",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "6a25e47b2f400bc4a092eb32ace11183aa356c8cf9b9bdaf307e9c94dbf549a6"
       }
     },
     {
@@ -326,7 +354,11 @@
         "trail_id": "T008",
         "kind": "camino",
         "label": "Calle de poniente del Cortijo",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "6a25e47b2f400bc4a092eb32ace11183aa356c8cf9b9bdaf307e9c94dbf549a6"
       }
     },
     {
@@ -360,7 +392,11 @@
         "trail_id": "T009",
         "kind": "camino",
         "label": "Camino Carretero",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "6a25e47b2f400bc4a092eb32ace11183aa356c8cf9b9bdaf307e9c94dbf549a6"
       }
     },
     {
@@ -418,7 +454,11 @@
         "trail_id": "T010",
         "kind": "camino",
         "label": "Camino carretero hacia Colmenar",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "6a25e47b2f400bc4a092eb32ace11183aa356c8cf9b9bdaf307e9c94dbf549a6"
       }
     }
   ]

@@ -52,7 +52,11 @@
         "trail_id": "T001",
         "kind": "camino",
         "label": "Calle y Camino de Toledo",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5971909d245587cecd820e83e50ae43a5eda2760b64cc5f15216c5c9cc790d47"
       }
     },
     {
@@ -142,7 +146,11 @@
         "trail_id": "T002",
         "kind": "camino",
         "label": "Camino de la Casa del Monte",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5971909d245587cecd820e83e50ae43a5eda2760b64cc5f15216c5c9cc790d47"
       }
     },
     {
@@ -192,7 +200,11 @@
         "trail_id": "T003",
         "kind": "camino",
         "label": "Camino del Retamar a la Casa del Monte",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5971909d245587cecd820e83e50ae43a5eda2760b64cc5f15216c5c9cc790d47"
       }
     },
     {
@@ -278,7 +290,11 @@
         "trail_id": "T004",
         "kind": "camino",
         "label": "Camino del Regajal a Ontígola",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5971909d245587cecd820e83e50ae43a5eda2760b64cc5f15216c5c9cc790d47"
       }
     },
     {
@@ -328,7 +344,11 @@
         "trail_id": "T005",
         "kind": "camino",
         "label": "Camino de Ontígola por el Mar",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5971909d245587cecd820e83e50ae43a5eda2760b64cc5f15216c5c9cc790d47"
       }
     },
     {
@@ -418,7 +438,11 @@
         "trail_id": "T006",
         "kind": "camino",
         "label": "Camino de la Salina de Paralejos",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5971909d245587cecd820e83e50ae43a5eda2760b64cc5f15216c5c9cc790d47"
       }
     }
   ]

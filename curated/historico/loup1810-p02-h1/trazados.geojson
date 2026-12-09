@@ -48,7 +48,11 @@
         "trail_id": "T001",
         "kind": "camino",
         "label": "Camino de Andalucía",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "3a3884aa8378f164b25bb20f9a005029560d972c7d31a31fdbd953fad8fd82e8"
       }
     },
     {
@@ -134,7 +138,11 @@
         "trail_id": "T002",
         "kind": "camino",
         "label": "Camino de Ocaña",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "3a3884aa8378f164b25bb20f9a005029560d972c7d31a31fdbd953fad8fd82e8"
       }
     },
     {
@@ -200,7 +208,11 @@
         "trail_id": "T003",
         "kind": "camino",
         "label": "Camino del Convento de San Pascual hacia el sur",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "3a3884aa8378f164b25bb20f9a005029560d972c7d31a31fdbd953fad8fd82e8"
       }
     }
   ]
