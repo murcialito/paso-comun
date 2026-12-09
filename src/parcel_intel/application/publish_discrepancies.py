@@ -88,6 +88,7 @@ from parcel_intel.domain.piece_withdrawal import (
     measured_selection,
     remaining_shape,
     remaining_stretches,
+    resolve_crossings,
     withdrawal_notes,
 )
 from parcel_intel.domain.publication import NotRedistributableError
@@ -389,7 +390,14 @@ class PublishDiscrepanciesUseCase:
             decided = self._withdrawals.execute(code, report.criterion_id, published)
         except WithdrawalError as error:
             raise _MunicipalityFailed(f"{_WITHDRAWAL}: {error.reason}") from error
-        return decided.by_record, withdrawal_notes(decided.by_record, stretches, decided.sources)
+        # Cruces con suelo de infraestructuras (#706, ADR 0130): recorte propio sobre #416.
+        by_record = {
+            record_id: resolve_crossings(
+                withdrawal, stretches[record_id], internal_by_id[record_id].discrepancy.zone
+            )
+            for record_id, withdrawal in decided.by_record.items()
+        }
+        return by_record, withdrawal_notes(by_record, stretches, decided.sources)
 
     def _tables(
         self,

@@ -61,6 +61,26 @@ class _Cover:
         return tuple(tuple(0.0 for _ in zones) for _ in lines)
 
 
+class _Intervals:
+    """Doble de `LineZoneIntervalsPort` (#706): devuelve lo que se le diga y guarda las
+    llamadas."""
+
+    def __init__(self, rows: tuple[tuple[tuple[float, float], ...], ...] | None = None) -> None:
+        self.rows = rows
+        self.calls: list[frozenset[int]] = []
+
+    def intervals_inside(
+        self,
+        lines: Sequence[Line],
+        zones: Sequence[tuple[PolygonPart, ...]],
+        selected: frozenset[int],
+    ) -> tuple[tuple[tuple[float, float], ...], ...]:
+        self.calls.append(selected)
+        if self.rows is not None:
+            return self.rows
+        return tuple(() for _ in lines)
+
+
 class _Sink:
     def __init__(self) -> None:
         self.reports: list[MunicipalPlanningStretchReport] = []
@@ -90,7 +110,10 @@ REPORT = report_of(
 
 
 def _run(
-    layers: _Layers, cover: _Cover | None = None, report: object = REPORT
+    layers: _Layers,
+    cover: _Cover | None = None,
+    report: object = REPORT,
+    intervals: _Intervals | None = None,
 ) -> tuple[MunicipalPlanningStretchReport | None, _Sink, _Cover]:
     sink = _Sink()
     cover = cover or _Cover()
@@ -98,6 +121,7 @@ def _run(
         ReportSource(report),  # type: ignore[arg-type]
         layers,
         cover,
+        intervals or _Intervals(),
         sink,
     )
     return use_case.execute("28043"), sink, cover
@@ -163,7 +187,9 @@ def test_errores_que_se_propagan_sin_escribir(error: Exception) -> None:
         )
     )
     sink = _Sink()
-    use_case = AssessPlanningStretchesUseCase(ReportSource(REPORT), layers, _Cover(), sink)
+    use_case = AssessPlanningStretchesUseCase(
+        ReportSource(REPORT), layers, _Cover(), _Intervals(), sink
+    )
     with pytest.raises(type(error)):
         use_case.execute("28043")
     assert sink.reports == []
@@ -182,3 +208,40 @@ def test_sin_indicios_publicables_no_llama_al_port() -> None:
     assert result is not None
     assert result.stretches == ()
     assert cover.calls == []
+
+
+INFRA = PlanningLayerPolygon(
+    "infra",
+    PlanningCategory.NO_URBANIZABLE,
+    "Suelo No Urbanizable Protegido",
+    "Suelo No Urbanizable Protegido. Infraestructuras",
+    parts(30, 0, 40, 100),
+)
+
+
+def test_sin_poligonos_de_infraestructuras_no_llama_al_port() -> None:
+    intervals = _Intervals()
+    result, _, _ = _run(_Layers(_snapshot(BIG, SMALL)), intervals=intervals)
+    assert intervals.calls == []
+    assert result is not None
+    assert [s.infrastructure for s in result.stretches] == [()]
+    assert result.layer_infrastructure_polygon_count == 0
+
+
+def test_con_infraestructuras_pasa_los_indices_y_guarda_los_intervalos() -> None:
+    intervals = _Intervals(rows=(((30.0, 40.0),),))
+    cover = _Cover(rows=((10.0, 40.0),))  # INFRA (menor) y BIG
+    result, _, _ = _run(_Layers(_snapshot(BIG, INFRA)), cover, intervals=intervals)
+    assert intervals.calls == [frozenset({0})]
+    assert result is not None
+    [item] = result.stretches
+    assert item.infrastructure == ((30.0, 40.0),)
+    assert item.metres_of(C.NO_URBANIZABLE) == 50.0  # sigue siendo no_urbanizable
+    assert result.layer_infrastructure_polygon_count == 1
+
+
+def test_infraestructura_por_encima_del_no_urbanizable_falla() -> None:
+    intervals = _Intervals(rows=(((0.0, 45.0),),))
+    cover = _Cover(rows=((10.0, 0.0),))
+    with pytest.raises(PlanningCoverInconsistentError):
+        _run(_Layers(_snapshot(BIG, INFRA)), cover, intervals=intervals)

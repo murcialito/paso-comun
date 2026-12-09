@@ -17,6 +17,7 @@ from parcel_intel.domain.planning_stretch import (
     PlanningContextCategory,
     PlanningLayerSnapshot,
     StretchPlanning,
+    is_infrastructure_polygon,
     planning_zones,
     stretch_planning,
     stretch_planning_unavailable,
@@ -29,6 +30,7 @@ from parcel_intel.ports.errors import (
     PlanningLayerUnavailableError,
 )
 from parcel_intel.ports.line_zone_cover import LineZoneCoverPort
+from parcel_intel.ports.line_zone_intervals import LineZoneIntervalsPort
 from parcel_intel.ports.planning_layer_source import PlanningLayerSource
 from parcel_intel.ports.planning_stretch_sink import PlanningStretchSink
 
@@ -42,11 +44,13 @@ class AssessPlanningStretchesUseCase:
         reports: DiscrepancyReportSource,
         layers: PlanningLayerSource,
         cover: LineZoneCoverPort,
+        intervals: LineZoneIntervalsPort,
         sink: PlanningStretchSink,
     ) -> None:
         self._reports = reports
         self._layers = layers
         self._cover = cover
+        self._intervals = intervals
         self._sink = sink
 
     def execute(self, municipality_code: str) -> MunicipalPlanningStretchReport | None:
@@ -101,8 +105,19 @@ class AssessPlanningStretchesUseCase:
             )
             if len(lengths) != len(pieces) or any(len(row) != len(zones) for row in lengths):
                 raise ValueError("el cruce de trozos y zonas no tiene la forma esperada")
+            # Suelo de infraestructuras (#706): sin polígonos de la lista no se llama al port.
+            selected = frozenset(i for i, zone in enumerate(zones) if zone.infrastructure)
+            infrastructure: tuple[tuple[tuple[float, float], ...], ...] = tuple(() for _ in pieces)
+            if selected and pieces:
+                infrastructure = self._intervals.intervals_inside(
+                    [piece for _, _, piece in pieces], [zone.parts for zone in zones], selected
+                )
+                if len(infrastructure) != len(pieces):
+                    raise ValueError("intervalos de infraestructura con otra forma")
             stretches = []
-            for (record_id, k, piece), row in zip(pieces, lengths, strict=True):
+            for (record_id, k, piece), row, crossing in zip(
+                pieces, lengths, infrastructure, strict=True
+            ):
                 inside: dict[PlanningContextCategory, list[float]] = {}
                 for zone, metres in zip(zones, row, strict=True):
                     inside.setdefault(zone.category, []).append(metres)
@@ -112,6 +127,7 @@ class AssessPlanningStretchesUseCase:
                         k,
                         line_length(piece),
                         {category: math.fsum(values) for category, values in inside.items()},
+                        crossing,
                     )
                 )
 
@@ -126,6 +142,11 @@ class AssessPlanningStretchesUseCase:
             layer_sha256=snapshot.sha256 if snapshot is not None else None,
             layer_provenance=snapshot.provenance if snapshot is not None else None,
             stretches=tuple(stretches),
+            layer_infrastructure_polygon_count=(
+                sum(1 for p in snapshot.polygons if is_infrastructure_polygon(p))
+                if snapshot is not None
+                else 0
+            ),
         )
         self._sink.write(result)
         return result

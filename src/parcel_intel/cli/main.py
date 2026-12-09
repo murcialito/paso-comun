@@ -261,7 +261,10 @@ from parcel_intel.adapters.shapely_geometry.line_area_length import ShapelyLineA
 from parcel_intel.adapters.shapely_geometry.line_proximity_cover import (
     ShapelyLineProximityCover,
 )
-from parcel_intel.adapters.shapely_geometry.line_zone_cover import ShapelyLineZoneCover
+from parcel_intel.adapters.shapely_geometry.line_zone_cover import (
+    ShapelyLineZoneCover,
+    ShapelyLineZoneIntervals,
+)
 from parcel_intel.adapters.shapely_geometry.strip_skeleton import ShapelyStripSkeleton
 from parcel_intel.adapters.sigpac import client as sigpac_client
 from parcel_intel.adapters.sigpac.adapter import SigpacEnclosureAdapter
@@ -2719,8 +2722,14 @@ def build_planning_stretch_use_case(
         reports=GeoJsonDiscrepancyReportReader(entrada),
         layers=GeoJsonPlanningLayerReader(capa),
         cover=ShapelyLineZoneCover(),
+        intervals=ShapelyLineZoneIntervals(),
         sink=JsonPlanningStretchWriter(salida),
     )
+
+
+def _infrastructure_metres(report: MunicipalPlanningStretchReport) -> int:
+    total = math.fsum(b - a for s in report.stretches for a, b in s.infrastructure)
+    return math.floor(total + 0.5)
 
 
 def _format_planning_stretch_report(
@@ -2733,7 +2742,9 @@ def _format_planning_stretch_report(
     counts = " ".join(f"{c.value}={predominant[c.value]}" for c in CATEGORY_ORDER)
     line = (
         f"{code}: {report.indicio_count} indicios, {len(report.stretches)} trozos "
-        f"({without} sin_datos); predominante: {counts} -> {output_dir / f'{code}.json'}"
+        f"({without} sin_datos); predominante: {counts}; infraestructura: "
+        f"{sum(1 for s in report.stretches if s.infrastructure)} trozos con cruce, "
+        f"{_infrastructure_metres(report)} m -> {output_dir / f'{code}.json'}"
     )
     if report.layer_reason is None:
         return line, None
@@ -4876,7 +4887,9 @@ def _withdrawal_summary(code: str, notes: WithdrawalNotes) -> tuple[str, str | N
         "trozos: "
         + ", ".join(f"{reason} {reasons[reason]}" for reason in WITHDRAWAL_REASONS)
         + f"; sin datos: zona edificada {missing['zona_edificada']}, "
-        f"planeamiento {missing['planeamiento']}"
+        f"planeamiento {missing['planeamiento']}; infraestructura: "
+        f"{notes.infrastructure_crossings} cruces, {notes.infrastructure_metres} m, "
+        f"{notes.infrastructure_unmapped} sin proyección"
     )
     if not missing["zona_edificada"] and not missing["planeamiento"]:
         return line, None
