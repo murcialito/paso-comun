@@ -9,8 +9,10 @@ descomprimen con zlib (con tope de tamaño) y sus objetos, sin flujo, se suman a
 número está suelto y dentro de un ObjStm manda el suelto: sin tabla `xref` (que no se lee) no hay
 forma segura de saber cuál es más reciente, y el suelto es el que un escritor incremental deja
 visible en el cuerpo. Una imagen nunca está dentro de un ObjStm. Cualquier otra variante o un
-árbol ilegible se rechaza con motivo: no se adivina. Los mensajes nunca vuelcan bytes, rutas ni
-valores.
+árbol ilegible se rechaza con motivo: no se adivina. Un XObject de formulario se ignora solo si
+no puede contener ninguna imagen: sin `/XObject` en sus recursos y con un contenido (sin filtro
+o `/FlateDecode` sin parámetros) sin ningún operador `Do`; cualquier otro formulario se rechaza.
+Los mensajes nunca vuelcan bytes, rutas ni valores.
 """
 
 import re
@@ -43,6 +45,8 @@ _DECODEPARMS_RE = re.compile(rb"/(?:DecodeParms|DP)(?![A-Za-z0-9])")
 _N_RE = re.compile(rb"/N[ \t\r\n]+(\d+)(?![0-9.])")
 _FIRST_RE = re.compile(rb"/First[ \t\r\n]+(\d+)(?![0-9.])")
 _PAIR_RE = re.compile(rb"[ \t\r\n]*(\d+)[ \t\r\n]+(\d+)")
+_DO_RE = re.compile(rb"(?<![A-Za-z0-9_.*'\"])Do(?![A-Za-z0-9_.*'\"])")
+_XOBJECT_KEY_RE = re.compile(rb"/XObject(?![A-Za-z0-9])")
 _MAX_DEPTH = 32
 _MAX_OBJSTM_BYTES = 64 * 1024 * 1024
 _MAX_OBJSTM_OBJECTS = 1_000_000
@@ -72,7 +76,7 @@ def extract_page_jpeg(pdf_bytes: bytes, page: int) -> ExtractedJpeg:
         )
     number = page_numbers[page - 1]
     page_dictionary = objects[number].dictionary
-    image_numbers = _page_image_numbers(objects, number)
+    image_numbers = _page_image_numbers(pdf_bytes, objects, number)
     if not image_numbers:
         raise SheetPdfFormatError("la página no trae ninguna imagen")
     if len(image_numbers) > 1:
@@ -239,7 +243,34 @@ def _value(objects: dict[int, _PdfObject], dictionary: bytes, key: bytes) -> byt
     return None
 
 
-def _page_image_numbers(objects: dict[int, _PdfObject], page_number: int) -> list[int]:
+def _check_inert_form(pdf_bytes: bytes, objects: dict[int, _PdfObject], form: _PdfObject) -> None:
+    """Admite (ignora) un formulario que no puede dibujar ninguna imagen; si no, falla."""
+    refuse = SheetPdfFormatError("la página usa un XObject de formulario, no admitido")
+    if form.stream_start is None:
+        raise refuse
+    resources = _value(objects, form.dictionary, b"Resources")
+    if resources is not None and _XOBJECT_KEY_RE.search(resources):
+        raise refuse
+    raw = pdf_bytes[form.stream_start : form.stream_start + (form.stream_length or 0)]
+    if _FILTER_RE.search(form.dictionary):
+        if _DECODEPARMS_RE.search(form.dictionary) or not _FLATE_RE.search(form.dictionary):
+            raise refuse
+        if len(_FILTER_RE.findall(form.dictionary)) != 1:
+            raise refuse
+        decompressor = zlib.decompressobj()
+        try:
+            raw = decompressor.decompress(raw, _MAX_OBJSTM_BYTES + 1)
+        except zlib.error:
+            raise refuse from None
+        if len(raw) > _MAX_OBJSTM_BYTES or not decompressor.eof:
+            raise refuse
+    if _DO_RE.search(raw):
+        raise refuse
+
+
+def _page_image_numbers(
+    pdf_bytes: bytes, objects: dict[int, _PdfObject], page_number: int
+) -> list[int]:
     """Objetos de imagen distintos de los recursos de la página (heredados del padre si hace
     falta). Un XObject de formulario se rechaza: podría esconder otra imagen."""
     number: int | None = page_number
@@ -265,7 +296,8 @@ def _page_image_numbers(objects: dict[int, _PdfObject], page_number: int) -> lis
             raise SheetPdfFormatError("la página referencia un objeto que no está en el PDF")
         dictionary = objects[target].dictionary
         if _FORM_RE.search(dictionary):
-            raise SheetPdfFormatError("la página usa un XObject de formulario, no admitido")
+            _check_inert_form(pdf_bytes, objects, objects[target])
+            continue
         if _IMAGE_RE.search(dictionary) and target not in images:
             images.append(target)
     return images

@@ -75,10 +75,10 @@ def test_recursos_heredados_del_nodo_de_paginas() -> None:
     assert extract_page_jpeg(pdf, 1).data == jpeg
 
 
-def test_xobject_de_formulario_se_rechaza() -> None:
-    pdf = build_multipage_pdf([PageSpec((ImageSpec(tiny_jpeg(1), 24, 16),), form_xobject=True)])
-    with pytest.raises(SheetPdfFormatError, match="formulario"):
-        extract_page_jpeg(pdf, 1)
+def test_xobject_de_formulario_vacio_se_ignora() -> None:
+    jpeg = tiny_jpeg(1)
+    pdf = build_multipage_pdf([PageSpec((ImageSpec(jpeg, 24, 16),), form_xobject=True)])
+    assert extract_page_jpeg(pdf, 1).data == jpeg
 
 
 def _pdf_con_objstm(
@@ -174,3 +174,67 @@ def test_flujo_de_objetos_con_n_incoherente(n_delta: int) -> None:
         extract_page_jpeg(pdf, 1)
     # Con /N de menos faltan objetos: se rechaza por árbol ilegible, también con motivo.
     assert ("flujo de objetos" if n_delta > 0 else "árbol de páginas") in str(error.value)
+
+
+def _pdf_con_formulario(
+    dictionary_extra: bytes,
+    content: bytes,
+    *,
+    compress: bool = True,
+    filter_entry: bytes | None = None,
+) -> bytes:
+    """Página con una imagen y un formulario sintético (objeto 9) en sus recursos."""
+    base, _ = _pdf_con_objstm(
+        members=[
+            (1, b"<< /Type /Catalog /Pages 2 0 R >>"),
+            (2, b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>"),
+            (
+                3,
+                b"<< /Type /Page /Parent 2 0 R /Resources "
+                b"<< /XObject << /Fm0 9 0 R /Im0 4 0 R >> >> >>",
+            ),
+        ]
+    )
+    body = zlib.compress(content) if compress else content
+    entry = (
+        filter_entry if filter_entry is not None else b"/Filter /FlateDecode " if compress else b""
+    )
+    form = (
+        b"9 0 obj\n<< /Type /XObject /Subtype /Form /BBox [0 0 9 9] "
+        + entry
+        + dictionary_extra
+        + b" /Length %d >>\nstream\n" % len(body)
+        + body
+        + b"\nendstream\nendobj\n"
+    )
+    return base + form
+
+
+@pytest.mark.parametrize("compress", [True, False])
+def test_formulario_sin_imagenes_se_ignora(compress: bool) -> None:
+    pdf = _pdf_con_formulario(
+        b"/Resources << /Font << /F1 5 0 R >> >>", b"BT /F1 9 Tf (xx) Tj ET", compress=compress
+    )
+    assert extract_page_jpeg(pdf, 1).page_rotate == 0
+
+
+@pytest.mark.parametrize(
+    ("extra", "content"),
+    [
+        (b"/Resources << /XObject << /Im1 4 0 R >> >>", b"q Q"),
+        (b"/Resources << /Font << >> >>", b"q /Im1 Do Q"),
+        (b"/DecodeParms << /Predictor 12 >>", b"q Q"),
+    ],
+)
+def test_formulario_que_podria_tener_imagenes_se_rechaza(extra: bytes, content: bytes) -> None:
+    with pytest.raises(SheetPdfFormatError, match="formulario"):
+        extract_page_jpeg(_pdf_con_formulario(extra, content), 1)
+
+
+def test_formulario_con_filtro_no_admitido_o_contenido_ilegible() -> None:
+    lzw = _pdf_con_formulario(b"", b"q Q", filter_entry=b"/Filter /LZWDecode ")
+    with pytest.raises(SheetPdfFormatError, match="formulario"):
+        extract_page_jpeg(lzw, 1)
+    broken = _pdf_con_formulario(b"", b"q Q", compress=False, filter_entry=b"/Filter /FlateDecode ")
+    with pytest.raises(SheetPdfFormatError, match="formulario"):
+        extract_page_jpeg(broken, 1)
