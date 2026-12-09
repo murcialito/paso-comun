@@ -24,3 +24,5 @@ El fundador decidió el 2026-11-29 (#328) que los trozos de indicio en parcelaci
 - Qué categorías retira la publicación es decisión de producto de #416; `suelo_urbanizable_sin_precisar` y `suelo_urbanizable_no_sectorizado` quedan registradas sin decidir.
 - La categoría se basa en la fecha del instrumento de la capa, no en su vigencia actual (aviso de #398): una modificación posterior no se ve.
 - Ninguna dependencia nueva.
+
+- Actualización (#697, 2026-12-09): desde #697 las zonas conservan los huecos de la capa derivada (#494): el lector acepta anillos interiores, `LineZoneCoverPort` recibe `PolygonPart` y el hueco no es zona. La ordenación «menor área primero» usa el área neta (exterior menos huecos, sumada por partes); sin huecos el resultado es idéntico al anterior. Sin cambios en el informe.

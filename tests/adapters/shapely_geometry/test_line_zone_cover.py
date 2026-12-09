@@ -3,14 +3,14 @@
 import pytest
 
 from parcel_intel.adapters.shapely_geometry.line_zone_cover import ShapelyLineZoneCover
-from parcel_intel.domain.geometry import Geometry
+from parcel_intel.domain.geometry import PolygonPart
 
 X, Y = 450000.0, 4435000.0
 
 
-def rect(x0: float, y0: float, x1: float, y1: float, srid: int = 25830) -> Geometry:
+def rect(x0: float, y0: float, x1: float, y1: float) -> tuple[PolygonPart, ...]:
     a, b, c, d = X + x0, Y + y0, X + x1, Y + y1
-    return Geometry((((a, b), (c, b), (c, d), (a, d), (a, b)),), srid)
+    return (PolygonPart(((a, b), (c, b), (c, d), (a, d), (a, b))),)
 
 
 def line(*points: tuple[float, float]) -> tuple[tuple[float, float], ...]:
@@ -35,7 +35,7 @@ def test_borde_compartido_no_cuenta_dos_veces() -> None:
 
 
 def test_zona_multiparte_y_linea_que_sale_y_vuelve() -> None:
-    zone = Geometry(rect(0, 0, 10, 10).rings + rect(20, 0, 30, 10).rings, 25830)
+    zone = rect(0, 0, 10, 10) + rect(20, 0, 30, 10)
     [row] = ShapelyLineZoneCover().lengths_inside([line((-5, 5), (35, 5))], [zone])
     assert row == pytest.approx((20.0,))
 
@@ -56,11 +56,6 @@ def test_zona_lejos_y_contacto_puntual() -> None:
 
 
 def test_zona_invalida_se_repara() -> None:
-    bowtie = Geometry((((X, Y), (X + 10, Y + 10), (X + 10, Y), (X, Y + 10), (X, Y)),), 25830)
+    bowtie = (PolygonPart(((X, Y), (X + 10, Y + 10), (X + 10, Y), (X, Y + 10), (X, Y))),)
     [row] = ShapelyLineZoneCover().lengths_inside([line((0, 2), (10, 2))], [bowtie])
     assert row[0] == pytest.approx(4.0)
-
-
-def test_srid_distinto_falla() -> None:
-    with pytest.raises(ValueError):
-        ShapelyLineZoneCover().lengths_inside([line((0, 0), (1, 0))], [rect(0, 0, 1, 1, 4326)])

@@ -94,7 +94,7 @@ class AssessPlanningStretchesUseCase:
             zones = planning_zones(snapshot.polygons)
             lengths = (
                 self._cover.lengths_inside(
-                    [piece for _, _, piece in pieces], [zone.geometry for zone in zones]
+                    [piece for _, _, piece in pieces], [zone.parts for zone in zones]
                 )
                 if pieces
                 else ()

@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from parcel_intel.domain.geometry import Geometry
+from parcel_intel.domain.geometry import PolygonPart
 from parcel_intel.domain.planning_polygon import (
     PlanningCategory,
     UnknownPlanningClassificationError,
@@ -31,8 +31,8 @@ RID = "0123456789abcdef"
 PROV = Provenance("idem", "https://example.invalid", date(2026, 12, 2))
 
 
-def square(x: float, side: float) -> Geometry:
-    return Geometry((((x, 0.0), (x + side, 0.0), (x + side, side), (x, side), (x, 0.0)),), 25830)
+def square(x: float, side: float) -> tuple[PolygonPart, ...]:
+    return (PolygonPart(((x, 0.0), (x + side, 0.0), (x + side, side), (x, side), (x, 0.0))),)
 
 
 def test_orden_de_categorias() -> None:
@@ -154,7 +154,7 @@ def test_instantanea_y_informe_validan() -> None:
     with pytest.raises(ValueError, match="repetidos"):
         PlanningLayerSnapshot("28043", (polygon, polygon), PROV, "0" * 64)
     with pytest.raises(ValueError):
-        PlanningLayerPolygon("x", PlanningCategory.URBANO, "Suelo Urbano", "", Geometry((), 4326))
+        PlanningLayerPolygon("x", PlanningCategory.URBANO, "Suelo Urbano", "", ())
     with pytest.raises(ValueError):
         MunicipalPlanningStretchReport("28043", "m", "c", 0, "disponible", None, 0, None, None, ())
     with pytest.raises(ValueError):
