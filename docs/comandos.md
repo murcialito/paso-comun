@@ -314,7 +314,20 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # «CC BY 4.0 Comunidad de Madrid». El kit, `site/gpx.js` y `paquete-indicios` admiten la clave sin exportarla; `huella_indicio@1` no cambia. Orden de los fallos: #94 → interno →
 # tramos → tabla → imágenes → estado jurídico → callejero → planeamiento. Orden completo: `planeamiento-municipios --ambito` → `vias-pecuarias-municipios` →
 # `callejero-caminos-municipios` → `discrepancias` → `tramos-indicio` → `imagenes-comparacion-indicios` → `publicar-discrepancias`.
-uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--umbral-aparece 0.5] [--salida site/datos]
+# Retirada de trozos (historia #416, ADR 0128): justo después de los tramos lee los ficheros INTERNOS de `zona-edificada` (--zona-edificada) y `planeamiento-trozos`
+# (--planeamiento-trozos) y el sha256 de `--capas`/planeamiento/<ine>.geojson. Un trozo con zona edificada `si` o con predominante parcelación catalogada, suelo urbano o
+# urbanizable sectorizado o sin precisar NO se publica: un tramo con eje que toca lo retirado se parte (ids nuevos; el id del tramo original va a `ids_anteriores`; partes de
+# menos de 25 m junto a lo retirado se descartan como residuo), un indicio sin eje publica la MultiLineString de los trozos que quedan, un indicio sin nada que quede no sale y,
+# si no queda ninguno en el municipio, se publica una colección VACÍA con su .procedencia.json (sustituye a la anterior; sin entrada en el índice). `sin_datos` en una señal no
+# retira por esa señal: se cuenta y sale `AVISO <ine>: N señales de trozo sin datos; …` en stderr. Tabla, imágenes, callejero y planeamiento, sobre lo que queda; un indicio
+# sin trozos retirados sale igual que antes. El .procedencia.json lleva el bloque `retirada` (método `retirada_trozos@1`, política, umbrales con su nota, métodos de las
+# señales, capa de planeamiento con sha256, origen/licencia/fechas de las construcciones sin URLs, recuentos). Fichero ausente, ilegible, de otro método, municipio o criterio,
+# sin algún indicio, con otros trozos o longitudes (0,01 m) o, el de planeamiento, con otro sha256 de capa: `ERROR <ine>: retirada de trozos: … ejecuta zona-edificada` (o
+# `planeamiento-trozos`), sin ids, y no escribe nada. Orden de los fallos: #94 → interno → tramos → zona edificada → planeamiento por trozo → tabla → imágenes → estado jurídico →
+# callejero → planeamiento. La línea de resumen añade `<ine>: retirada: N indicios enteros, M recortados, T tramos recortados, W tramos retirados, R residuos; trozos: …; sin
+# datos: zona edificada x, planeamiento y`. Orden completo: … → `discrepancias` → `zona-edificada` → `planeamiento-trozos` → `tramos-indicio` → `imagenes-comparacion-indicios` →
+# `publicar-discrepancias` → `publicar-kit-campo`.
+uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--zona-edificada data/derived/zona_edificada/interno] [--planeamiento-trozos data/derived/planeamiento_trozos/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 
 # Kit de campo (historia #213): exporta lo ya publicado en site/datos/<capa>/<ine>.geojson (vias_pecuarias, camino_actual, discrepancias y, si existe,

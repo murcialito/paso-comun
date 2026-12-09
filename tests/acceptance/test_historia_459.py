@@ -89,6 +89,7 @@ from tests.indicio_publication_support import (
     indicio_publication_options,
     write_empty_street_road_layers,
     write_indicio_manifests,
+    write_no_withdrawal_signal_files,
 )
 from tests.site.nodo import _node_json, assert_node_tests_pass
 
@@ -165,6 +166,13 @@ def pipeline(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
         assert _run([*argv, "--cache", str(scenario.raw), "--salida", str(tramos)]) == 0
         write_indicio_manifests(scenario.interno, comparacion, base / "cache_img", [INE])
         write_empty_street_road_layers(scenario.derived, [INE])  # sin cita (#625)
+        write_no_withdrawal_signal_files(  # sin retirada (#416)
+            scenario.interno,
+            base / "zona_edificada",
+            base / "planeamiento_trozos",
+            scenario.derived,
+            [INE],
+        )
     return {
         "base": base,
         "raw": scenario.raw,
@@ -173,6 +181,8 @@ def pipeline(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
         "publicable": scenario.interno.parent / "publicable",
         "tramos": tramos,
         "comparacion": comparacion,
+        "zona_edificada": base / "zona_edificada",
+        "planeamiento_trozos": base / "planeamiento_trozos",
     }
 
 
@@ -186,6 +196,8 @@ def _publish_argv(p: dict[str, Path], salida: Path, **changes: Path) -> list[str
         "--cache-historico": p["base"] / "sin_cache_historico",
         "--curated-vias": p["base"] / "sin_curated_vias",
         "--tramos": p["tramos"],
+        "--zona-edificada": p["zona_edificada"],
+        "--planeamiento-trozos": p["planeamiento_trozos"],
         "--salida": salida,
     }
     for key, value in changes.items():
@@ -665,6 +677,8 @@ def test_ca7_por_encima_de_3_000_000_bytes_falla_y_no_escribe(
         tmp_path / "sin_curated_vias",
         size_threshold_bytes=size - 1,
         stretches_dir=pipeline["tramos"],
+        built_zone_dir=pipeline["zona_edificada"],
+        planning_stretches_dir=pipeline["planeamiento_trozos"],
     )
     with pytest.raises(PublishedLayerError):
         use_case.execute([INE])

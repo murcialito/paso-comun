@@ -58,6 +58,7 @@ from parcel_intel.domain.historic_coverage import (
     historic_trail_shape,
 )
 from parcel_intel.domain.historic_trail import HistoricDocumentKind
+from parcel_intel.domain.indicio_images import stretch_length_in_window
 from parcel_intel.domain.public_card import (
     BANNED_WORDS,
     CATASTRO_ATTRIBUTION,
@@ -409,6 +410,10 @@ class ConvergenceStretch:
     municipality_code: str  # 5 dígitos
     origin: SourceRef  # fuente del trazado del que sale el tramo: fija la tolerancia del par
     shape: TrailShape  # EPSG:25830; trail_samples(shape) no vacío
+    # Lo publicado de un indicio recortado (#416, ADR 0128 §5): con ella, las filas de capa e
+    # históricas se miden sobre `selection` y las de ortofoto solo cuentan las ventanas que la
+    # tocan; la coherencia con el manifiesto sigue siendo con `image_axis(shape)`.
+    selection: MultiLineGeometry | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.stretch_id, str) or not _STRETCH_ID_RE.fullmatch(self.stretch_id):
@@ -428,6 +433,12 @@ class ConvergenceStretch:
         # Sin muestras, `compare_trail` devolvería None, que se leería como «Aparece».
         if not trail_samples(self.shape):
             raise InvalidConvergenceStretchError("shape no tiene ningún tramo medible")
+        if self.selection is not None and (
+            not isinstance(self.selection, MultiLineGeometry)
+            or self.selection.srid != METRIC_SRID
+            or not trail_samples(self.selection)
+        ):
+            raise InvalidConvergenceStretchError("selection no es una multilínea medible")
 
 
 def stretch_from_candidate(candidate: CutCandidate) -> ConvergenceStretch:
@@ -705,7 +716,16 @@ def orthophoto_rows(
         if error.reason != NO_IMAGES:
             raise StretchNotComputableError(error.reason) from error
         return tuple(_image_row(slot, ()) for slot in slots)
-    images = published.images()
+    windows = published.windows
+    if stretch.selection is not None and comparison is not None:
+        # Solo las ventanas que tocan lo publicado (#416), la regla de `build_indicio_images`.
+        selection = stretch.selection
+        windows = tuple(
+            window
+            for window, source in zip(windows, comparison.windows, strict=True)
+            if stretch_length_in_window(selection, source.window) > 0
+        )
+    images = [image for window in windows for image in window.images]
     return tuple(_image_row(slot, [i for i in images if i.slot == slot]) for slot in slots)
 
 
@@ -739,13 +759,20 @@ def build_convergence_table(
                 raise
             images_unavailable = True
     rows: list[ConvergenceRow] = []
+    measured = (
+        stretch
+        if stretch.selection is None
+        else ConvergenceStretch(
+            stretch.stretch_id, stretch.municipality_code, stretch.origin, stretch.selection
+        )
+    )
     for source in sources:
         if isinstance(source, LayerRowSource):
-            rows.append(layer_row(stretch, source.kind, layers.get(source.kind), threshold))
+            rows.append(layer_row(measured, source.kind, layers.get(source.kind), threshold))
         elif isinstance(source, HistoricRowSource):
             if source.document_kind not in historic:
                 raise ValueError(f"falta la cobertura histórica de {source.document_kind}")
-            rows.append(historic_row(stretch, historic[source.document_kind], threshold))
+            rows.append(historic_row(measured, historic[source.document_kind], threshold))
         elif not images_unavailable:
             rows.append(images[orthophoto_source_key(source.slot)])
     return ConvergenceTable(

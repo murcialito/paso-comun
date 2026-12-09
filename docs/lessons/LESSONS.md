@@ -2380,3 +2380,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: reutiliza `polygon_parts` del lector de #401 (rango de EPSG:25830, cierre, huecos) en vez de copiarlo; sus mensajes ya llevan la posición de la feature y no el valor leído.
   - **Aplica a**: implementación (lectores de capas en `adapters/`).
 
+
+## [2026-12-09] Historia #416 — retirada de trozos en publicar-discrepancias
+
+- **Lección**: los ids de las historias (o de una lección anterior) se quedan viejos cuando se regenera `discrepancias`: el indicio vive con otro id y el antiguo solo aparece en `predecesores_anteriores` del informe interno. Antes de medir «el indicio X» con datos reales, busca su sucesor por esa cadena; si no, la medición dice «no está» y parece que se retiró.
+  - **Aplica a**: implementación (criterios `[integración]` que nombran indicios).
+- **Lección**: para contar construcciones de la caché de Catastro sin red hay que pedir exactamente las teselas de la rejilla municipal (`municipality_tiles` sobre el bbox del límite del IGN). Una rejilla propia alineada a múltiplos de 900 m falla todas en caché y da «0 cruzadas» engañoso. Y una zona de planeamiento unida con `unary_union` puede romper GEOS al intersecar: interseca polígono a polígono y une el resultado.
+  - **Aplica a**: implementación y mediciones locales.
+- **Lección**: una entrada nueva obligatoria de `publicar-discrepancias` rompe a la vez las aceptaciones de #94, #316, #403, #459 y #625: añade el doble común (ficheros de señal «sin retirada» declarados sintéticos) en `tests/indicio_publication_support.py` en el primer commit y pasa esas suites antes de escribir las propias. Una colección vacía también llega al kit de campo: su lector tiene que admitir `atribucion: []`.
+  - **Aplica a**: arquitecto e implementación (entradas nuevas en comandos de publicación).

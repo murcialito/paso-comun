@@ -26,6 +26,7 @@ from parcel_intel.adapters.barrier_signal_files import (
     JsonBarrierSignalWriter,
 )
 from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter
+from parcel_intel.adapters.built_zone_files.json_reader import JsonBuiltZoneReader
 from parcel_intel.adapters.callejero_madrid import client as callejero_client
 from parcel_intel.adapters.callejero_madrid.adapter import CallejeroMadridAdapter
 from parcel_intel.adapters.cartografia_historica.working_image import (
@@ -168,6 +169,8 @@ from parcel_intel.adapters.parcel_strip_files import (
     GeoJsonParcelStripWriter,
 )
 from parcel_intel.adapters.planning_stretch_files import JsonPlanningStretchWriter
+from parcel_intel.adapters.planning_stretch_files.json_reader import JsonPlanningStretchReader
+from parcel_intel.adapters.planning_stretch_files.layer_digest import FilePlanningLayerDigest
 from parcel_intel.adapters.pnoa import client as pnoa_client
 from parcel_intel.adapters.pnoa.window import PnoaWindowAdapter
 from parcel_intel.adapters.postgis.connection import get_connection
@@ -379,6 +382,7 @@ from parcel_intel.application.cut_signals import (
     CadastralZoningSignalProvider,
     CutSignalProvider,
 )
+from parcel_intel.application.decide_piece_withdrawals import DecidePieceWithdrawalsUseCase
 from parcel_intel.application.derive_field_cases import (
     DeriveFieldCasesUseCase,
     MunicipalFieldCaseOutcome,
@@ -603,6 +607,7 @@ from parcel_intel.domain.parcel_strip import (
 )
 from parcel_intel.domain.parcel_strip_calibration import MunicipalCalibration
 from parcel_intel.domain.physical_barrier import BARRIER_KINDS, BarrierDownload
+from parcel_intel.domain.piece_withdrawal import WITHDRAWAL_REASONS, WithdrawalNotes
 from parcel_intel.domain.planning_polygon import UnknownPlanningClassificationError
 from parcel_intel.domain.planning_stretch import (
     CATEGORY_ORDER,
@@ -4680,6 +4685,8 @@ def build_publish_discrepancies_use_case(
     appears_min_fraction: float = APPEARS_MIN_FRACTION,
     size_threshold_bytes: int = PUBLISH_SIZE_THRESHOLD_BYTES,
     stretches_dir: Path = Path("data/derived/tramos_indicio/interno"),
+    built_zone_dir: Path = Path("data/derived/zona_edificada/interno"),
+    planning_stretches_dir: Path = Path("data/derived/planeamiento_trozos/interno"),
 ) -> PublishDiscrepanciesUseCase:
     """Composition root de `publicar-discrepancias` (historias #94, #316 y #399, ADR 0044,
     0057 y 0088).
@@ -4695,7 +4702,10 @@ def build_publish_discrepancies_use_case(
     (#459, ADR 0097). La cita del callejero oficial (#625, ADR 0117) lee la capa interna de
     `derived_dir / "callejero_caminos"` (#624). El contexto de planeamiento (#403, ADR 0124)
     lee la capa derivada de `derived_dir / "planeamiento"` (#398) con el lector de #401, solo
-    con la marca vigente de sus textos (leída en cada llamada: los tests la cambian)."""
+    con la marca vigente de sus textos (leída en cada llamada: los tests la cambian). La
+    retirada de trozos (#416, ADR 0128) lee los ficheros INTERNOS de `zona-edificada` en
+    `built_zone_dir` y de `planeamiento-trozos` en `planning_stretches_dir`, y el sha256 de la
+    capa derivada de `derived_dir / "planeamiento"`."""
     comparisons = JsonComparisonManifestReader(comparison_dir)
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),
@@ -4728,6 +4738,11 @@ def build_publish_discrepancies_use_case(
             layers=GeoJsonPlanningZoneReader(derived_dir / "planeamiento"),
             cover=ShapelyLineAreaLength(),
             validation=planning_context_module.PLANNING_CONTEXT_TEXT_VALIDATION,
+        ),
+        withdrawals=DecidePieceWithdrawalsUseCase(
+            JsonBuiltZoneReader(built_zone_dir),
+            JsonPlanningStretchReader(planning_stretches_dir),
+            FilePlanningLayerDigest(derived_dir / "planeamiento"),
         ),
     )
 
@@ -4764,6 +4779,8 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         args.curated_vias,
         appears_min_fraction=threshold,
         stretches_dir=args.tramos,
+        built_zone_dir=args.zona_edificada,
+        planning_stretches_dir=args.planeamiento_trozos,
     )
     try:
         result = use_case.execute(codes)
@@ -4807,6 +4824,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         code: (with_, without) for code, with_, without in result.street_citation_counts
     }
     planning_counts = dict(result.planning_counts)
+    withdrawal_counts = dict(result.withdrawal_counts)
     for published in result.published:
         by_kind = Counter(kinds[published.municipality_code])
         total = sum(by_kind.values())
@@ -4837,7 +4855,35 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         planning = planning_counts.get(published.municipality_code)
         if planning is not None:
             print(f"{published.municipality_code}: planeamiento: {_planning_summary(planning)}")
+        withdrawal = withdrawal_counts.get(published.municipality_code)
+        if withdrawal is not None:
+            line, warning = _withdrawal_summary(published.municipality_code, withdrawal)
+            print(line)
+            if warning is not None:
+                print(warning, file=sys.stderr)
     return 0
+
+
+def _withdrawal_summary(code: str, notes: WithdrawalNotes) -> tuple[str, str | None]:
+    """Línea de resumen de la retirada de trozos de un municipio y su aviso (#416, CA3, CA4);
+    sin ids."""
+    reasons = dict(notes.pieces_by_reason)
+    missing = dict(notes.pieces_missing)
+    line = (
+        f"{code}: retirada: {notes.indicios_withdrawn} indicios enteros, "
+        f"{notes.indicios_cut} recortados, {notes.stretches_cut} tramos recortados, "
+        f"{notes.stretches_withdrawn} tramos retirados, {notes.slivers_withdrawn} residuos; "
+        "trozos: "
+        + ", ".join(f"{reason} {reasons[reason]}" for reason in WITHDRAWAL_REASONS)
+        + f"; sin datos: zona edificada {missing['zona_edificada']}, "
+        f"planeamiento {missing['planeamiento']}"
+    )
+    if not missing["zona_edificada"] and not missing["planeamiento"]:
+        return line, None
+    return line, (
+        f"AVISO {code}: {missing['zona_edificada'] + missing['planeamiento']} señales de trozo "
+        "sin datos; esa señal no retira el trozo"
+    )
 
 
 _PLANNING_CONTEXT_REGENERATE_HINT = "regenera la capa con planeamiento-municipios --sin-red"
@@ -8304,6 +8350,20 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path("data/derived/tramos_indicio/interno"),
         help="Directorio con los ficheros internos <ine>.json de `tramos-indicio` "
         "(nunca se publican)",
+    )
+    indicios_parser.add_argument(
+        "--zona-edificada",
+        type=Path,
+        default=Path("data/derived/zona_edificada/interno"),
+        help="Directorio con los ficheros internos <ine>.json de `zona-edificada` "
+        "(nunca se publican; historia #416)",
+    )
+    indicios_parser.add_argument(
+        "--planeamiento-trozos",
+        type=Path,
+        default=Path("data/derived/planeamiento_trozos/interno"),
+        help="Directorio con los ficheros internos <ine>.json de `planeamiento-trozos` "
+        "(nunca se publican; historia #416)",
     )
     indicios_parser.add_argument(
         "--umbral-aparece",

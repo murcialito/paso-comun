@@ -379,6 +379,7 @@ def test_cada_indicio_lleva_su_tabla() -> None:
             "catastro_vt",
         ]
         assert item.convergence.images_note is None
+    assert publication.convergence_notes is not None
     assert publication.convergence_notes.appears_min_fraction == 0.5
     assert setup.layers.calls and setup.historic.calls and setup.comparisons.calls
 

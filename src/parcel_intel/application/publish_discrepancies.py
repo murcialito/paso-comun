@@ -21,13 +21,18 @@ La cita «consta en el callejero oficial» de cada feature (#625, ADR 0117) sale
 interna de caminos del callejero (#624), leída después del estado jurídico.
 El contexto de planeamiento de cada feature (#403, ADR 0124) sale de la capa derivada de
 planeamiento (#398/#494), leída después del callejero y solo con la marca de sus textos.
-Orden de los fallos: #94 → interno → tramos → tabla → imágenes → estado jurídico → callejero →
-planeamiento.
+La retirada de trozos en zona edificada, urbana o urbanizable (#416, ADR 0128) se decide justo
+después de los tramos, con los ficheros INTERNOS de `zona-edificada` y `planeamiento-trozos`;
+la tabla, las imágenes, el estado jurídico, el callejero y el planeamiento se calculan solo
+sobre lo que queda publicado.
+Orden de los fallos: #94 → interno → tramos → zona edificada → planeamiento por trozo →
+tabla → imágenes → estado jurídico → callejero → planeamiento.
 
 Ningún mensaje lleva un `record_id`: solo el `public_id`, que ya es público.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import replace
 
 from parcel_intel.application.build_convergence_tables import (
     NO_MANIFEST,
@@ -47,6 +52,11 @@ from parcel_intel.application.build_street_citations import (
     StreetCitationError,
     StreetCitations,
 )
+from parcel_intel.application.decide_piece_withdrawals import (
+    DecidePieceWithdrawalsUseCase,
+    WithdrawalError,
+)
+from parcel_intel.domain.built_zone import line_length
 from parcel_intel.domain.convergence import (
     ConvergenceNotComputableError,
     ConvergenceTable,
@@ -70,6 +80,15 @@ from parcel_intel.domain.indicio_stretches import (
     IndicioStretches,
     StretchFileMismatchError,
     check_stretch_file,
+)
+from parcel_intel.domain.piece_withdrawal import (
+    IndicioWithdrawal,
+    WithdrawalNotes,
+    indicio_kept,
+    measured_selection,
+    remaining_shape,
+    remaining_stretches,
+    withdrawal_notes,
 )
 from parcel_intel.domain.publication import NotRedistributableError
 from parcel_intel.domain.published_comparison import (
@@ -117,6 +136,7 @@ _LEGAL_STATUS = "estado jurídico"
 _STRETCHES = "tramos de indicio"
 _STREET = "callejero oficial"
 _PLANNING = "planeamiento"
+_WITHDRAWAL = "retirada de trozos"
 _INVALID_ROW = "fila no válida"
 _RERUN_SUFFIXES = ("ejecuta imagenes-comparacion", "ejecutar imagenes-comparacion")
 
@@ -147,9 +167,12 @@ class PublishDiscrepanciesUseCase:
         stretches: IndicioStretchSource,
         street_citations: BuildStreetCitationsUseCase,
         planning_contexts: BuildIndicioPlanningContextsUseCase | None = None,
+        withdrawals: DecidePieceWithdrawalsUseCase | None = None,
     ) -> None:
         """`planning_contexts` None: sin contexto de planeamiento ni su bloque (solo tests
-        anteriores a #403; la CLI lo inyecta siempre)."""
+        anteriores a #403; la CLI lo inyecta siempre). `withdrawals` None: no se retira ningún
+        trozo ni sale el bloque `retirada` (solo tests anteriores a #416; la CLI lo inyecta
+        siempre)."""
         self._reports = reports
         self._sink = sink
         self._internal_reports = internal_reports
@@ -159,6 +182,7 @@ class PublishDiscrepanciesUseCase:
         self._stretches = stretches
         self._street_citations = street_citations
         self._planning_contexts = planning_contexts
+        self._withdrawals = withdrawals
 
     def execute(self, municipality_codes: Sequence[str]) -> DiscrepancyPublicationResult:
         publications: list[DiscrepancyLayerPublication] = []
@@ -225,6 +249,11 @@ class PublishDiscrepanciesUseCase:
                 for p in publications
                 if p.planning_notes is not None
             ),
+            withdrawal_counts=tuple(
+                (p.municipality_code, p.withdrawal_notes)
+                for p in publications
+                if p.withdrawal_notes is not None
+            ),
         )
 
     def _build(self, code: str) -> DiscrepancyLayerBuild:
@@ -252,14 +281,24 @@ class PublishDiscrepanciesUseCase:
         except NotPublishableReportError as error:
             raise _MunicipalityFailed(error.reason) from error  # sin «no publicable:»
         stretches = self._indicio_stretches(code, report, internal, ids)
-        tables = self._tables(code, report, internal, dict(ids))
-        images, images_notes = self._images(code, report, internal, ids, stretches)
-        livestock = indicio_livestock_trail_ids(report, internal)
+        decided = self._decide_withdrawals(code, report, internal, ids, stretches)
+        by_record: Mapping[str, IndicioWithdrawal] = decided[0] if decided is not None else {}
+        kept = tuple(
+            (record_id, public_id)
+            for record_id, public_id in ids
+            if indicio_kept(stretches[record_id], by_record.get(record_id))
+        )
+        tables = self._tables(code, report, internal, kept, by_record)
+        images, images_notes = self._images(code, report, internal, ids, stretches, by_record)
+        kept_ids = {record_id for record_id, _ in kept}
+        livestock = tuple(
+            entry for entry in indicio_livestock_trail_ids(report, internal) if entry[0] in kept_ids
+        )
         try:
             statuses = self._legal_statuses.execute(code, livestock)
         except IndicioLegalStatusError as error:
             raise _MunicipalityFailed(f"{_LEGAL_STATUS}: {error.reason}") from error
-        lines = feature_lines(report, internal, ids, stretches)
+        lines = feature_lines(report, internal, ids, stretches, by_record)
         citations = self._citations(code, lines)
         planning = self._planning(code, lines, livestock)
         try:
@@ -274,6 +313,8 @@ class PublishDiscrepanciesUseCase:
                 street_citation_snapshot=citations.snapshot,
                 planning_contexts=planning.contexts if planning is not None else None,
                 planning_notes=planning.notes if planning is not None else None,
+                withdrawals=by_record if decided is not None else None,
+                withdrawal_notes=decided[1] if decided is not None else None,
             )
         except StreetCitationNotPublishableError as error:
             raise _MunicipalityFailed(f"{_STREET}: {error.reason}") from error
@@ -321,15 +362,56 @@ class PublishDiscrepanciesUseCase:
             raise _MunicipalityFailed(f"{_STRETCHES}: {error.reason}") from error
         return {indicio.record_id: indicio for indicio in file.indicios}
 
+    def _decide_withdrawals(
+        self,
+        code: str,
+        report: MunicipalDiscrepancyReport,
+        internal: MunicipalDiscrepancyReport,
+        ids: tuple[tuple[str, str], ...],
+        stretches: dict[str, IndicioStretches],
+    ) -> tuple[Mapping[str, IndicioWithdrawal], WithdrawalNotes] | None:
+        """Decisión de cada trozo de cada indicio publicado (#416) y sus notas, o None sin
+        caso de uso. Precondición: `_indicio_stretches` ya pasó."""
+        if self._withdrawals is None:
+            return None
+        internal_by_id = {record.record_id: record for record in internal.records}
+        published = [
+            (
+                record_id,
+                tuple(
+                    line_length(piece)
+                    for piece in indicio_pieces(internal_by_id[record_id].discrepancy.zone)
+                ),
+            )
+            for record_id, _ in ids
+        ]
+        try:
+            decided = self._withdrawals.execute(code, report.criterion_id, published)
+        except WithdrawalError as error:
+            raise _MunicipalityFailed(f"{_WITHDRAWAL}: {error.reason}") from error
+        return decided.by_record, withdrawal_notes(decided.by_record, stretches, decided.sources)
+
     def _tables(
         self,
         code: str,
         report: MunicipalDiscrepancyReport,
         internal: MunicipalDiscrepancyReport,
-        public: dict[str, str],
+        kept: tuple[tuple[str, str], ...],
+        by_record: Mapping[str, IndicioWithdrawal],
     ) -> dict[str, ConvergenceTable]:
+        """Tabla de cada indicio que queda publicado; la de uno recortado mide lo que queda
+        (#416, CA2)."""
+        public = dict(kept)
+        if not public:
+            return {}
+        measured = []
+        for stretch in indicio_stretches(report, internal):
+            if stretch.stretch_id not in public:
+                continue
+            selection = measured_selection(stretch.shape, by_record.get(stretch.stretch_id))
+            measured.append(stretch if selection is None else replace(stretch, selection=selection))
         try:
-            result = self._convergence.execute(code, indicio_stretches(report, internal))
+            result = self._convergence.execute(code, measured)
         except InvalidConvergenceStretchError as error:
             raise _MunicipalityFailed(f"{_TABLE}: tramo no válido") from error
         except TrailLayerFileError as error:
@@ -392,6 +474,7 @@ class PublishDiscrepanciesUseCase:
         internal: MunicipalDiscrepancyReport,
         ids: tuple[tuple[str, str], ...],
         stretches: dict[str, IndicioStretches],
+        by_record: Mapping[str, IndicioWithdrawal],
     ) -> tuple[dict[str, tuple[IndicioImages, ...]], IndicioImagesNotes]:
         """Imágenes «antes y ahora» de cada indicio, por `record_id`: una por tramo (la
         ventana que mejor cubre ese tramo, #459) o una sola si no tiene eje; y sus notas
@@ -409,19 +492,26 @@ class PublishDiscrepanciesUseCase:
         convergence = indicio_stretches(report, internal)
         images: dict[str, tuple[IndicioImages, ...]] = {}
         for (record_id, public_id), stretch in zip(ids, convergence, strict=True):
+            entry = stretches[record_id]
+            withdrawal = by_record.get(record_id)
+            if not indicio_kept(entry, withdrawal):
+                continue  # retirado entero (#416, CA3)
             axis = image_axis(stretch.shape)
             comparison = manifest.stretch(record_id)
-            entry = stretches[record_id]
             try:
                 if entry.stretches:
                     images[record_id] = tuple(
                         build_indicio_images(
-                            axis, comparison, MultiLineGeometry((s.line,), axis.srid)
+                            axis, comparison, MultiLineGeometry((s.stretch.line,), axis.srid)
                         )
-                        for s in entry.stretches
+                        for s in remaining_stretches(entry, withdrawal)
                     )
                 else:
-                    images[record_id] = (build_indicio_images(axis, comparison),)
+                    images[record_id] = (
+                        build_indicio_images(
+                            axis, comparison, measured_selection(stretch.shape, withdrawal)
+                        ),
+                    )
             except ComparisonNotPublishableError as error:
                 raise _MunicipalityFailed(
                     f"indicio {public_id}: {_IMAGES}: {_for_indicios(error.reason)}"
@@ -434,18 +524,28 @@ def feature_lines(
     internal: MunicipalDiscrepancyReport,
     ids: tuple[tuple[str, str], ...],
     stretches: dict[str, IndicioStretches],
+    withdrawals: Mapping[str, IndicioWithdrawal] | None = None,
 ) -> dict[str, tuple[MultiLineGeometry, ...]]:
     """Por `record_id`, la línea de cada feature publicada del indicio: la de cada tramo
-    (#459) o, sin eje, `image_axis` de su zona. Precondición: `check_internal_report` pasó."""
+    (#459) o, sin eje, `image_axis` de su zona. Con `withdrawals` (#416), solo lo que queda
+    publicado: los tramos recortados y, sin eje, los trozos que quedan; un indicio retirado
+    entero no está. Precondición: `check_internal_report` pasó."""
+    by_record = withdrawals or {}
     found: dict[str, tuple[MultiLineGeometry, ...]] = {}
     for (record_id, _), stretch in zip(ids, indicio_stretches(report, internal), strict=True):
-        axis = image_axis(stretch.shape)
         entry = stretches[record_id]
-        found[record_id] = (
-            tuple(MultiLineGeometry((s.line,), axis.srid) for s in entry.stretches)
-            if entry.stretches
-            else (axis,)
-        )
+        withdrawal = by_record.get(record_id)
+        if not indicio_kept(entry, withdrawal):
+            continue
+        axis = image_axis(stretch.shape)
+        if entry.stretches:
+            found[record_id] = tuple(
+                MultiLineGeometry((s.stretch.line,), axis.srid)
+                for s in remaining_stretches(entry, withdrawal)
+            )
+        else:
+            shape = remaining_shape(stretch.shape, withdrawal)
+            found[record_id] = (image_axis(shape) if shape is not None else axis,)
     return found
 
 

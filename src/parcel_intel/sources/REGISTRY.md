@@ -2425,6 +2425,17 @@ Pasada real (CA10): ejecutada en local por Claude Code el 2026-12-02, a petició
 | Villarejo de Salvanés (28180) | 10 | 8 | 2 | 2 (no ordenable 1, vía no pecuaria 1) | 7 | 93.692 |
 | Belmonte de Tajo (28019) y Valdelaguna (28157) | — | — | — | — | — | sin indicios publicables |
 
+## Retirada de trozos (#416, ADR 0128)
+
+No hay fuente nueva: `publicar-discrepancias` lee los ficheros internos de `zona-edificada` (#414) y `planeamiento-trozos` (#415). Pasada real (CA9): ejecutada en local por Claude Code el 2026-12-09, sin red, con `tramos-indicio` → `zona-edificada --sin-red` (caché de Catastro de #37) → `planeamiento-trozos` → `publicar-discrepancias` sobre Colmenar de Oreja (28043) y Aranjuez (28013), en un directorio temporal (no se tocó `site/`). Las construcciones cruzadas se cuentan con las huellas de la caché en las teselas de la rejilla municipal que tocan lo publicado; «antes» es lo publicado hoy en `site/datos/`. Cifras agregadas, sin ids.
+
+| Municipio | Retirada (resumen de la CLI) | Comprobación |
+|---|---|---|
+| Colmenar de Oreja (28043) | 1 indicio entero, 6 recortados, 2 tramos recortados, 9 tramos retirados, 4 residuos; trozos: parcelación catalogada 7, zona edificada 12, suelo urbano 1, urbanizable 0; sin datos 0 | El indicio sobre la urbanización (#414) pasa de 10 construcciones cruzadas a 0 (de 2.638 m a 1.586 m publicados). El de la vía que cruza la parcelación: de sus 14 trozos quedan los 9 de `no_urbanizable` con `zona_edificada = no`; se retiran 2 en zona edificada, 2 de parcelación catalogada y 1 de suelo urbano; pasa de 2 construcciones cruzadas a 0 (de 1.759 m a 1.385 m) |
+| Aranjuez (28013) | Repetida el 2026-12-09 tras `zona-edificada` con red (248 trozos: 20 en zona edificada, 228 no, 0 sin datos): 4 indicios enteros, 8 recortados, 2 tramos recortados, 13 tramos retirados, 0 residuos; trozos retirados por zona edificada 20 y por suelo urbano 20 (se solapan) | Las líneas publicadas (medidas en EPSG:25830) pasan de 42.896 m a 28.624 m, y los elementos de 90 a 75. Dentro de `suelo_urbano` quedan **145 m** (antes 12.247 m); dentro de urbanizable, 202 m, todos en urbanizable no programado, que la regla no retira (antes 258 m); en parcelación catalogada, 0 m. Los 145 m son metros urbanos de trozos de predominante rural (límite conocido de la regla por predominante, ADR 0128) |
+
+`zona-edificada` ya se pasó con red en Aranjuez (2026-12-09). Umbral y regla no se cambian aquí: los decide el fundador con estas cifras.
+
 ## Catálogo de destinatarios de los informes (curated/informes/destinatarios.json, historia #568, ADR 0105)
 
 No es una fuente de trazados: es la lista curada de a quién va cada informe (área de competencia × municipio). Solo nombres institucionales, sin correos, teléfonos, direcciones ni personas. Consultado el 2026-12-05; ninguna página declara una licencia de reutilización en lo leído (las de los ayuntamientos y la de la Comunidad enlazan a un «Aviso legal» que no se abrió), así que la `licencia` es «sin licencia declarada en la página (dato institucional público)».
