@@ -1,0 +1,20 @@
+{
+  "unit_id": "loup1810-p07-h1",
+  "document_id": "loup1810-p07",
+  "document_kind": "plano_real_sitio",
+  "municipality_code": "28013",
+  "document_date": "1810-01-01",
+  "document_date_precision": "year",
+  "scale_denominator": null,
+  "image": {
+    "kind": "pagina_pdf",
+    "url": "https://www.ign.es/web/catalogo-cartoteca/resources/html/009572.html",
+    "sha256": "3ae6e780a2533d9513990acd7752c8be2c1c80fb5ce329dfe75376a9d6f7a578",
+    "width_px": 6023,
+    "height_px": 4448,
+    "retrieved_at": "2026-12-02"
+  },
+  "provenance_source": "Santiago Loup, Planos del Real Sitio de Aranjuez, Cartoteca del IGN, signatura G-10-1, página 7",
+  "georeferenced_by": "murcialito",
+  "georeferenced_at": "2026-12-09T14:53:44+00:00"
+}
