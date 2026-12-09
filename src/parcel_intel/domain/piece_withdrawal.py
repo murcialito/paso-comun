@@ -106,7 +106,7 @@ def infrastructure_rule() -> dict[str, object]:
     """Regla de infraestructura del bloque `retirada` (#706, CA7): sin la nota interna."""
     return {
         "regla": INFRASTRUCTURE_RULE,
-        "clases": list(INFRASTRUCTURE_DETAIL_CLASSES),
+        "clases_planeamiento": list(INFRASTRUCTURE_DETAIL_CLASSES),
         "categoria": INFRASTRUCTURE_CATEGORY,
         "comparacion": INFRASTRUCTURE_COMPARISON,
     }
