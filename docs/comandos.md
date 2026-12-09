@@ -730,7 +730,8 @@ uv run python -m parcel_intel.cli.main historico cargar 280075-w1 --curated test
 # Evidencia de los trazados históricos propuestos de una unidad (historia #140, ADR 0043): un PNG de dos paneles por trazado `propuesto`
 # (la planimetría con el trazado; PNOA en PNG con el trazado transformado y su banda de ± 2 × LOO) y su .procedencia.json, en
 # <curated>/<unit_id>/evidencia/. Los aprobados y rechazados no se tocan. Sin base de datos. Sale con 1, sin escribir, si la unidad no es
-# aceptable o tiene aprobaciones caducadas. La imagen de trabajo sale de --cache y PNOA de --cache-pnoa; --sin-red: solo desde las cachés.
+# aceptable o tiene aprobaciones caducadas. La imagen de trabajo sale de --cache (`<unit_id>.png`, o `<unit_id>.jpg` si es página de PDF,
+# ADR 0110) y PNOA de --cache-pnoa; --sin-red: solo desde las cachés.
 uv run python -m parcel_intel.cli.main historico evidencia <unit_id> [--curated curated/historico] [--cache data/raw/ign_planimetrias] [--cache-pnoa data/raw/pnoa_ma] [--sin-red]
 
 # Imagen de trabajo de una página de PDF (historia #537, ADR 0110, patrón de #307): coloca en la caché `data/raw/ign_planimetrias/` la imagen de la página N (base 1) del PDF de Loup

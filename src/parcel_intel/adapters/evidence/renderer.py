@@ -1,7 +1,8 @@
 """Evidencia PNG de dos paneles de un trazado propuesto — historia #140 (hija E
 de #20), ADR 0043 y diseño de #20 (2.d).
 
-Panel 1: el recorte de la imagen de trabajo con el trazado (línea de 2 px).
+Panel 1: el recorte de la imagen de trabajo (PNG, o JPEG si es página de PDF, ADR
+0110) con el trazado (línea de 2 px).
 Panel 2: la ortofoto PNOA con la banda de ± 2 × RMSE LOO mezclada al 35 % y,
 encima, el trazado transformado. Van lado a lado, rellenos de blanco hasta la
 altura mayor. Se escribe `<unit_id>/evidencia/<trail_id>.png` y su
@@ -9,6 +10,7 @@ altura mayor. Se escribe `<unit_id>/evidencia/<trail_id>.png` y su
 """
 
 import hashlib
+import io
 import json
 import os
 import tempfile
@@ -17,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 import numpy.typing as npt
+from PIL import Image, UnidentifiedImageError
 
 from parcel_intel.adapters.evidence.png import Rgb, decode_png, encode_png_rgb
 from parcel_intel.adapters.evidence.pnoa_png import PnoaPngSource
@@ -40,6 +43,21 @@ from parcel_intel.ports.errors import EvidenceImageFormatError, RawImageMismatch
 
 _Floats = npt.NDArray[np.float64]
 _PNOA_SOURCE = "pnoa-ma"
+# Extensión del cuerpo en caché según el formato declarado de la imagen de trabajo:
+# las páginas de PDF (ADR 0110) se guardan como el JPEG tal cual sale del PDF.
+_SUFFIX = {"image/png": ".png", "image/jpeg": ".jpg"}
+
+
+def decode_jpeg(data: bytes) -> Rgb:
+    """JPEG a matriz RGB de 8 bits con Pillow (ADR 0110: evidencia sobre JPEG).
+    Cualquier cosa que no sea un JPEG legible lanza `EvidenceImageFormatError`."""
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            if image.format != "JPEG":
+                raise EvidenceImageFormatError(f"se esperaba JPEG y es {image.format}")
+            return np.asarray(image.convert("RGB"), dtype=np.uint8).copy()
+    except (UnidentifiedImageError, OSError) as error:
+        raise EvidenceImageFormatError("JPEG ilegible") from error
 
 
 def within_distance(
@@ -121,7 +139,8 @@ class PngTrailEvidence:
     def _planimetry_panel(
         self, unit: GeoreferenceUnit, trail: DigitizedTrail, layout: EvidenceLayout
     ) -> Rgb:
-        path = self._raw_image_dir / f"{unit.spec.unit_id}.png"
+        jpeg = unit.image.format == "image/jpeg"
+        path = self._raw_image_dir / f"{unit.spec.unit_id}{_SUFFIX[unit.image.format]}"
         try:
             content = path.read_bytes()
         except FileNotFoundError as error:
@@ -130,7 +149,7 @@ class PngTrailEvidence:
             raise RawImageMismatchError(
                 unit.spec.unit_id, "el cuerpo en caché no es la imagen de trabajo declarada"
             )
-        image = decode_png(content)
+        image = decode_jpeg(content) if jpeg else decode_png(content)
         if image.shape[:2] != (unit.image.height_px, unit.image.width_px):
             raise RawImageMismatchError(
                 unit.spec.unit_id, "dimensiones distintas de las declaradas"

@@ -472,8 +472,17 @@ def test_ca11_claude_md_documenta_el_comando_y_no_hay_dependencias_nuevas(setup:
     pyproject = tomllib.loads((REPO / "pyproject.toml").read_text(encoding="utf-8"))
     dependencies = " ".join(pyproject["project"]["dependencies"]).lower()
     # Pillow entró con #307 (ADR 0074), confinado a `adapters/` por import-linter; la evidencia
-    # de #140 sigue escribiendo el PNG con su codificador propio, sin Pillow ni imageio.
+    # de #140 sigue escribiendo el PNG con su codificador propio, sin Pillow ni imageio. El ADR
+    # 0110 admite Pillow en `renderer.py` solo para leer la imagen de trabajo JPEG de las
+    # páginas de PDF: nunca para escribir.
     assert "imageio" not in dependencies
-    evidence_sources = (REPO / "src" / "parcel_intel" / "adapters" / "evidence").rglob("*.py")
-    assert all("PIL" not in path.read_text(encoding="utf-8") for path in evidence_sources)
+    evidence_dir = REPO / "src" / "parcel_intel" / "adapters" / "evidence"
+    with_pil = {
+        path.name
+        for path in evidence_dir.rglob("*.py")
+        if "PIL" in path.read_text(encoding="utf-8")
+    }
+    assert with_pil <= {"renderer.py"}
+    renderer_source = (evidence_dir / "renderer.py").read_text(encoding="utf-8")
+    assert ".save(" not in renderer_source
     assert HttpStatusError is not None
