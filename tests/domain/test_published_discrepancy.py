@@ -89,7 +89,7 @@ def _record(
 def _report(*records: DiscrepancyRecord, **changes: object) -> MunicipalDiscrepancyReport:
     report = MunicipalDiscrepancyReport(
         municipality_code="28043",
-        criterion_id="discrepancia_trazados@2",
+        criterion_id="discrepancia_trazados@3",
         layers=(),
         records=records,
         redacted=True,
@@ -185,7 +185,7 @@ def test_publica_la_ficha_y_la_zona_y_cuenta_el_lado_a_redactado() -> None:
     assert items[0].zone == LINE
     assert items[0].provenance == publishable.discrepancy.subject.source.provenance
     assert build.publication.municipality_name == "Colmenar de Oreja"
-    assert build.publication.criterion_id == "discrepancia_trazados@2"
+    assert build.publication.criterion_id == "discrepancia_trazados@3"
     assert build.publication.content.name == "discrepancias/28043"
 
 

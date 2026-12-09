@@ -12,7 +12,7 @@
  "aviso": "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.",
  "capa": "candidatos",
  "convergencia": {
-  "criterio": "discrepancia_trazados v2",
+  "criterio": "discrepancia_trazados v3",
   "fuentes": [
    {
     "atribucion": [

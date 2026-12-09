@@ -5,7 +5,10 @@ from typing import get_args
 import pytest
 
 from parcel_intel.domain.discrepancy import Discrepancy, Measurement, SourceRef, TrailRef
-from parcel_intel.domain.discrepancy_criterion import CRITERION, PREVIOUS_CRITERION
+from parcel_intel.domain.discrepancy_criterion import (
+    ANCESTOR_CRITERIA,
+    CRITERION,
+)
 from parcel_intel.domain.discrepancy_detection import (
     CANONICAL_SOURCES,
     InconsistentLayersError,
@@ -54,7 +57,7 @@ KNOWN_INDICIO = Discrepancy(
     counterpart_trails=(),
     confidence=0.5,
     evidence=(Measurement("longitud_no_coincidente_m", 730.25, "m"),),
-    criterion=PREVIOUS_CRITERION,
+    criterion=ANCESTOR_CRITERIA[0],
 )
 KNOWN_INDICIO_ID = "eeaa9ac3e1ec2182"
 
@@ -64,7 +67,7 @@ def test_id_base_del_indicio_con_los_mismos_bytes_que_antes_de_542() -> None:
     mismos bytes para un id conocido, y `public_indicio_id` la llama."""
     assert indicio_public_base_id(KNOWN_INDICIO) == KNOWN_INDICIO_ID
     assert public_indicio_id(KNOWN_INDICIO) == KNOWN_INDICIO_ID
-    # El criterio entra en el hash: el mismo indicio con @2 tiene otro id.
+    # El criterio entra en el hash: el mismo indicio con @3 tiene otro id.
     current = dataclasses.replace(KNOWN_INDICIO, criterion=CRITERION)
     assert indicio_public_base_id(current) != KNOWN_INDICIO_ID
 
@@ -309,3 +312,23 @@ def test_un_trazado_solo_contraparte_cuenta_como_equivalente() -> None:
         [],
     )
     assert [r.discrepancy.kind for r in vacia.records] == ["AUSENTE_EN_FUENTE"]
+
+
+def test_ids_anteriores_sin_repetir_el_predecesor() -> None:
+    """`_earlier_ids` (#703, ADR 0126 §5): en orden, sin el predecesor y sin repetidos."""
+    from parcel_intel.domain.discrepancy_detection import _earlier_ids
+
+    key: tuple[SourceKind, str, SourceKind] = (
+        "via_pecuaria_oficial",
+        "VP-1",
+        "ign_red_transporte",
+    )
+    ancestors = [{key: "a" * 16}, {key: "a" * 16}, {key: "b" * 16}]
+    assert _earlier_ids(key, None, ancestors) == ("a" * 16, "b" * 16)
+    assert _earlier_ids(key, "a" * 16, ancestors) == ("b" * 16,)
+    other: tuple[SourceKind, str, SourceKind] = (
+        "via_pecuaria_oficial",
+        "VP-2",
+        "ign_red_transporte",
+    )
+    assert _earlier_ids(other, None, ancestors) == ()

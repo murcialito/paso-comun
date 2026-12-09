@@ -55,11 +55,11 @@ from parcel_intel.domain.discrepancy import (
     compare_trail_versions,
 )
 from parcel_intel.domain.discrepancy_criterion import (
-    CRITERION,
-    PREVIOUS_CRITERION,
+    ANCESTOR_CRITERIA,
     STRIP_COVER_MIN_ALIGNED_M,
     strip_border_margin_m,
 )
+from parcel_intel.domain.discrepancy_criterion import PREVIOUS_CRITERION as CRITERION
 from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport
 from parcel_intel.domain.geometry import Geometry, MultiLineGeometry, Point
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
@@ -75,6 +75,12 @@ from tests.fixtures.historia_542 import sintetico as fx
 from tests.fixtures.historia_542.criterio_v1 import compare_trail_v1
 
 pytestmark = pytest.mark.acceptance
+
+# Desde #703 (ADR 0126) el criterio actual es @3: @2, el de esta historia, es
+# `TrailComparison.previous`, y @1 es `ancestors[0]`. Aquí `CRITERION` es @2 y
+# `PREVIOUS_CRITERION` es @1, y `_compare`/`_layer_comparison` devuelven la vista @2 frente a
+# @1 (`_v2_view`). Los tests que pasan por la CLI ven el informe @3.
+PREVIOUS_CRITERION = ANCESTOR_CRITERIA[0]
 
 ROOT = Path(__file__).resolve().parents[2]
 DERIVED = ROOT / "data" / "derived"
@@ -126,7 +132,18 @@ def _compare(
     b: SourceRef = IGN,
 ) -> TrailComparison:
     counterpart = ComparableTrail(TrailRef("R", b), road, paved_road=paved)
-    return compare_trail_versions(ComparableTrail(TrailRef("S", a), subject), b, [counterpart])
+    return _v2_view(
+        compare_trail_versions(ComparableTrail(TrailRef("S", a), subject), b, [counterpart])
+    )
+
+
+def _v2_view(comparison: TrailComparison) -> TrailComparison:
+    """@2 (el criterio de #542) como `current` y @1 como `previous` (ver arriba)."""
+    return TrailComparison(
+        current=comparison.previous,
+        previous=comparison.ancestors[0] if comparison.ancestors else None,
+        unpaved_strip_m=comparison.unpaved_strip_m,
+    )
 
 
 def _metres(discrepancy: Discrepancy | None) -> float:
@@ -177,8 +194,15 @@ def test_ca1_una_carretera_que_recorre_la_franja_por_dentro_la_cubre() -> None:
     # Sin asfaltar: no cubre (decisión del fundador); @2 = @1.
     dirt = _compare(_strip(WIDE), ROAD_INSIDE, paved=False)
     assert dirt.current == _as_current(dirt.previous)
-    # ...pero se cuentan los metros que un camino sin asfaltar recorre por dentro (CA8).
-    assert dirt.unpaved_strip_m == pytest.approx(320.0)
+    # Con @2 se contaban aparte los metros que un camino sin asfaltar recorre por dentro (CA8).
+    # Desde #703 (@3) en una vía pecuaria esos metros ya cubren y no se cuentan aparte.
+    raw = compare_trail_versions(
+        ComparableTrail(TrailRef("S", VIA), _strip(WIDE)),
+        IGN,
+        [ComparableTrail(TrailRef("R", IGN), ROAD_INSIDE)],
+    )
+    assert raw.current is not None and raw.unpaved_strip_m == 0.0
+    assert raw.current.measurement("longitud_cubierta_por_franja_m") == pytest.approx(320.0)
 
     # Dos anillos exteriores y una contraparte multilínea de dos partes, una por anillo.
     second = _rect(0.0, 1000.0, 400.0, 1060.0)
@@ -280,8 +304,10 @@ def _layer_comparison(layers: Path, subject_id: str) -> TrailComparison:
         for t in network.trails
     ]
     a = SourceRef("via_pecuaria_oficial", subject.provenance, subject.data_date)
-    return compare_trail_versions(
-        ComparableTrail(TrailRef(subject_id, a), subject.geometry), b, counterparts
+    return _v2_view(
+        compare_trail_versions(
+            ComparableTrail(TrailRef(subject_id, a), subject.geometry), b, counterparts
+        )
     )
 
 
@@ -316,28 +342,20 @@ def test_ca4_los_dos_casos_de_la_issue_por_la_cli(
         == 0
     )
     printed = capsys.readouterr().out
-    assert "cambio de criterio discrepancia_trazados@1 → discrepancia_trazados@2" in printed
+    # Con @2 el sur (camino de tierra) seguía saliendo igual que con @1 (decisión del fundador
+    # en #542) y se contaba aparte...
+    assert sur.current == _as_current(sur.previous)
+    # ...y desde #703 (ADR 0126, decisión del fundador del 2026-12-08) el camino de tierra
+    # también cubre la franja de una vía pecuaria: con @3 ninguno de los dos sale.
+    assert "cambio de criterio discrepancia_trazados@2 → discrepancia_trazados@3" in printed
     report = read_report(out / "interno" / f"{fx.INE}.geojson")
-    assert report.criterion_id == "discrepancia_trazados@2"
+    assert report.criterion_id == "discrepancia_trazados@3"
     subjects = {
-        (r.discrepancy.subject.trail_id, r.discrepancy.kind)
+        r.discrepancy.subject.trail_id
         for r in report.records
         if r.discrepancy.subject.source.kind == "via_pecuaria_oficial"
     }
-    # El Tajo (carretera asfaltada dentro de la franja) ya no sale.
-    assert all(trail_id != fx.TAJO_ID for trail_id, _ in subjects)
-    # El sur (camino de tierra) sigue saliendo igual que con @1 (decisión del fundador)...
-    assert (fx.SUR_ID, "SOLAPE") in subjects
-    [sur_record] = [r for r in report.records if r.discrepancy.subject.trail_id == fx.SUR_ID]
-    current = sur_record.discrepancy
-    assert current.criterion == CRITERION and current.kind == sur.previous.kind
-    assert current.confidence == sur.previous.confidence
-    assert current.measurement("longitud_no_coincidente_m") == pytest.approx(
-        sur.previous.measurement("longitud_no_coincidente_m"), abs=0.01
-    )
-    assert [m.name for m in current.evidence] == [m.name for m in sur.previous.evidence]
-    assert sur_record.predecessor_public_id is not None
-    # ...y se cuenta aparte, con los metros que el camino de tierra recorre por dentro.
+    assert fx.TAJO_ID not in subjects and fx.SUR_ID not in subjects
     change = report.criterion_change
     assert change is not None
     [row] = [
@@ -345,24 +363,18 @@ def test_ca4_los_dos_casos_de_la_issue_por_la_cli(
         for r in change.rows
         if r.source_a == "via_pecuaria_oficial" and r.source_b == "ign_red_transporte"
     ]
+    # @2 → @3: el sur, el único que quedaba con @2, desaparece; ya no se cuenta aparte.
     assert (row.previous_kind, row.previous_count, row.disappeared, row.unchanged) == (
         "SOLAPE",
-        2,
         1,
         1,
+        0,
     )
-    [dirt] = change.unpaved_inside
-    assert (dirt.source_a, dirt.source_b, dirt.kind, dirt.count) == (
-        "via_pecuaria_oficial",
-        "ign_red_transporte",
-        "SOLAPE",
-        1,
-    )
-    assert dirt.metres == pytest.approx(730.0)
+    assert change.unpaved_inside == ()
     document = json.loads((out / "publicable" / f"{fx.INE}.geojson").read_text(encoding="utf-8"))
     block = document["properties"]["cambio_criterio"]
-    assert block["criterio_anterior"] == "discrepancia_trazados@1"
-    assert block["camino_sin_asfaltar_en_franja"][0]["indicios"] == 1
+    assert block["criterio_anterior"] == "discrepancia_trazados@2"
+    assert block["camino_sin_asfaltar_en_franja"] == []
 
 
 # --- CA5 -----------------------------------------------------------------------------------
@@ -416,6 +428,17 @@ def tajo_report(tmp_path_factory: pytest.TempPathFactory) -> MunicipalDiscrepanc
     twin["id"] = "VP-542-SUR-COPIA"
     document["features"].append(twin)
     (layers / "vias_pecuarias" / f"{fx.INE}.geojson").write_text(json.dumps(document), "utf-8")
+    # Desde #703 (@3) el camino de tierra del sur cubre su franja y el indicio no saldría: se
+    # aparta su desvío a 7 m fuera del borde (más que el margen de 5 m), así que el sur y su
+    # copia siguen saliendo, iguales con @1, @2 y @3, y colisionan.
+    dirt_path = layers / "camino_actual" / f"{fx.INE}.geojson"
+    dirt = json.loads(dirt_path.read_text("utf-8"))
+    detour_y = fx.SUR_ORIGIN[1] + 12.0
+    for feature in dirt["features"]:
+        feature["geometry"]["coordinates"] = [
+            [x, y + 5.0 if y == detour_y else y] for x, y in feature["geometry"]["coordinates"]
+        ]
+    dirt_path.write_text(json.dumps(dirt), "utf-8")
     out = base / "salida"
     with contextlib.redirect_stdout(io.StringIO()):
         assert (
@@ -440,13 +463,14 @@ def test_ca6_predecesor_ids_anteriores_y_colisiones(
 ) -> None:
     """CA6. Dado el cambio de criterio, cuando se publican los indicios, entonces `criterio` pasa a `discrepancia_trazados@2` y, según el ADR 0097 y el nuevo (Diseño, §5): el id público del mismo indicio con el criterio anterior (misma fuente A, trazado A y fuente B) está en `ids_anteriores` de todas sus features (con y sin eje); un indicio anterior que desaparece no está en ningún `ids_anteriores` (el visor muestra «tramo no publicado», no otro indicio); un id anterior que colisionaba no se hereda; y ningún id anterior está en los `ids_anteriores` de dos indicios distintos (si pasara, falla el municipio)."""
     report = tajo_report
-    assert report.criterion_id == "discrepancia_trazados@2"
+    assert report.criterion_id == "discrepancia_trazados@3"
     vias = [
         r for r in report.records if r.discrepancy.subject.source.kind == "via_pecuaria_oficial"
     ]
     # Las dos copias del sur daban con @1 el mismo id base: colisión, no se hereda.
     assert {r.discrepancy.subject.trail_id for r in vias} == {fx.SUR_ID, "VP-542-SUR-COPIA"}
     assert all(r.predecessor_public_id is None for r in vias)
+    assert all(r.earlier_public_ids == () for r in vias)  # ni con @1 (#703)
     # El del Tajo desaparece: su id @1 no es el predecesor de nadie.
     layers = fx.write_layers(tmp_path / "capas")
     tajo = _layer_comparison(layers, fx.TAJO_ID)
@@ -477,7 +501,7 @@ def test_ca6_predecesor_ids_anteriores_y_colisiones(
     assert build.publication is not None
     [item] = build.publication.content.items
     assert item.previous_ids == ("0123456789abcdef",)
-    assert item.card.criterion == "discrepancia_trazados v2"
+    assert item.card.criterion == "discrepancia_trazados v3"
 
     # Un mismo id anterior en dos indicios distintos hace fallar el municipio.
     shared = dataclasses.replace(
@@ -596,9 +620,16 @@ def test_ca7_aparece_en_el_informe() -> None:
     kinds = [(r.discrepancy.subject.trail_id, r.discrepancy.kind) for r in report.records]
     assert ("VP-1", "SOLAPE") in kinds
     assert report.criterion_change is not None
-    assert [(a.kind, a.count) for a in report.criterion_change.appeared] == [("SOLAPE", 1)]
+    # Aparece con @2 frente a @1 (vista de #542)...
+    appears = _compare(_strip(WIDE), ROAD_INSIDE)
+    assert appears.previous is not None and appears.previous.kind == "DESPLAZAMIENTO"
+    assert appears.current is not None and appears.current.kind == "SOLAPE"
+    # ...y desde #703 el informe compara @2 con @3: ya salía con @2, así que no «aparece»; su
+    # predecesor es el @2 y no hay @1 (era un DESPLAZAMIENTO, que no se conserva).
+    assert report.criterion_change.appeared == ()
     [record] = [r for r in report.records if r.discrepancy.subject.trail_id == "VP-1"]
-    assert record.predecessor_public_id is None
+    assert record.predecessor_public_id is not None
+    assert record.earlier_public_ids == ()
 
 
 # --- CA8, CA9, CA10, CA12, CA13 (pasada real, local) ---------------------------------------
@@ -743,7 +774,7 @@ def test_ca13_previous_coincide_con_la_implementacion_anterior() -> None:
                 compare_trail_versions(subject, b, counterparts)
             continue
         versions = compare_trail_versions(subject, b, counterparts)
-        assert versions.previous == expected
+        assert (versions.ancestors[0] if versions.ancestors else None) == expected
         assert compare_trail(subject, b, counterparts) == versions.current
 
 

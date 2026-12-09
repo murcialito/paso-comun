@@ -52,9 +52,9 @@ de `compute_stretch_text_hash()`). Si no coincide, no se publica ningún tramo (
 STRETCH_TEXTS_NOT_APPROVED: Final = "el rótulo de los tramos no tiene el visto bueno del fundador"
 
 ID_RULE_TEXT: Final = (
-    "ids públicos del indicio con ADR 0044 §3 y, si lo hay, el del mismo indicio (misma "
-    "fuente A, trazado A y fuente B) con el criterio anterior (ADR 0102); los trozos nunca "
-    "tuvieron id público"
+    "ids públicos del indicio con ADR 0044 §3 y, si los hay, los del mismo indicio (misma "
+    "fuente A, trazado A y fuente B) con los criterios anteriores (ADR 0102, ADR 0126); los "
+    "trozos nunca tuvieron id público"
 )
 """`regla_ids_anteriores` del `.procedencia.json` (texto técnico, no es ficha)."""
 AXIS_SOURCE_TEXT: Final = (

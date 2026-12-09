@@ -5,13 +5,14 @@ Borde de validación del lector: lo que no cumple el formato no llega al dominio
 Las claves que añadió #94 (`nombre_municipio`, `procedencia_b`, `fecha_dato_b`,
 `redistribucion`) son **obligatorias**, para que un fichero escrito antes se
 rechace y se regenere con `discrepancias` en vez de leerse a medias. Igual las de
-#542 (ADR 0102): `predecesor` por feature y `cambio_criterio` en la colección.
+#542 (ADR 0102): `predecesor` por feature y `cambio_criterio` en la colección. Y la de
+#703 (ADR 0126): `predecesores_anteriores` por feature.
 """
 
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from parcel_intel.adapters.trail_layers.models import (
     LineStringModel,
@@ -79,6 +80,16 @@ class FeaturePropertiesModel(_Model):
     zona_omitida_por_licencia: bool
     trazados: list[TrailModel] = Field(min_length=1)
     predecesor: str | None = Field(pattern=r"^[0-9a-f]{16}$")
+    predecesores_anteriores: list[Annotated[str, Field(pattern=r"^[0-9a-f]{16}$")]]
+
+    @model_validator(mode="after")
+    def _earlier_ids_distinct(self) -> "FeaturePropertiesModel":
+        earlier = self.predecesores_anteriores
+        if len(set(earlier)) != len(earlier):
+            raise ValueError("predecesores_anteriores con ids repetidos")
+        if self.predecesor is not None and self.predecesor in earlier:
+            raise ValueError("predecesores_anteriores contiene el predecesor")
+        return self
 
 
 class FeatureModel(_Model):

@@ -125,6 +125,7 @@ def redact_for_publication(report: MunicipalDiscrepancyReport) -> MunicipalDiscr
                 trails=tuple(_redact_evidence(e) for e in record.trails),
                 zone_redacted=zone_redacted or record.zone_redacted,
                 predecessor_public_id=record.predecessor_public_id,
+                earlier_public_ids=record.earlier_public_ids,
             )
         )
     return dataclasses.replace(report, records=tuple(records), redacted=True)

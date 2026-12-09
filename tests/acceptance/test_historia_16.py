@@ -117,7 +117,7 @@ def test_ca2_ficha_con_confianza_en_palabras_fuentes_y_criterio() -> None:
     assert subject.retrieved_at == date(2026, 11, 25)
     assert subject.license == "CC BY 4.0"
     assert "CC BY 4.0 Comunidad de Madrid" in subject.attribution
-    assert card.criterion == "discrepancia_trazados v2"
+    assert card.criterion == "discrepancia_trazados v3"
     assert card.criterion_description
     assert card.text
 

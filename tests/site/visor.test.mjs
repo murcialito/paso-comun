@@ -1216,7 +1216,8 @@ test("H95 CA10: las fichas del GeoJSON real no llevan refcat ni propiedades fuer
     assert.ok(!REFCAT.test(t), t);
     assert.ok(!t.includes("Persona Inventada") && !t.includes("99999A00100001"));
     assert.ok(!JSON.stringify(ficha).includes("Persona Inventada"));
-    assert.deepEqual(Object.keys(ficha).sort(), [
+    // `planeamiento` es opcional: solo si el indicio cruza planeamiento (#403, ADR 0124).
+    assert.deepEqual(Object.keys(ficha).filter((k) => k !== "planeamiento").sort(), [
       "aviso",
       "avisoOmision",
       "confianza",

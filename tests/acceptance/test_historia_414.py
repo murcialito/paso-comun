@@ -164,7 +164,7 @@ def _line(*points: tuple[float, float]) -> MultiLineGeometry:
 
 
 def _report(*records: DiscrepancyRecord) -> MunicipalDiscrepancyReport:
-    return MunicipalDiscrepancyReport(INE, "discrepancia_trazados@2", (), records, False, "Sint")
+    return MunicipalDiscrepancyReport(INE, "discrepancia_trazados@3", (), records, False, "Sint")
 
 
 def scenario_report() -> MunicipalDiscrepancyReport:

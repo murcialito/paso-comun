@@ -116,19 +116,20 @@ HTML_190: dict[tuple[str, str, str], str] = {
         "15330c11b979a6018738e692d0236c46aeff3baa6cfd94b59bed73e8afd414ff"
     ),
     ("disc", "sin_img", "sin_norm"): (
-        "dc0a0855f659e34cdb5d83d66bd9c894a5debf0e845ba3359346d0fcd53dff65"
+        "4bf0c0421c0d8a9bc3821fe7c5155c231b9db116bbd375fe3c65b624c294a1c5"
     ),
     ("disc", "sin_img", "norm"): (
-        "c0d5dd190d5dae23a56d36f2396e35b281212968dfc91811aad72b160e6c1852"
+        "01793b2d6425592de69f9dbb8ab3e1d596cce5742dbffe9301971153811729ea"
     ),
     ("disc", "img", "sin_norm"): (
-        "96390e042599ed9414455325c563c9d875e2fa6c837ab2f03187a27aa9900bc4"
+        "b0eacaa385bf4e187daf2f23fc0877707514b04095ca96134cefbfd822454eef"
     ),
-    ("disc", "img", "norm"): ("318da36a9294caa47f974188f31ba3fc3ed11cc5c6361cc0c87952df5b804f54"),
+    ("disc", "img", "norm"): ("0fb140762b139f241b4778fa144d825a578a2b69cc7178776331d51a27f4dd12"),
 }
 """sha256 del HTML que producía #190 (código de `main` en efc019c) por variante. Las cuatro
 `disc` se recalcularon en #542: la ficha de discrepancia cita el criterio, que pasó a
-«discrepancia_trazados v2» (ADR 0102); es el único cambio del HTML."""
+«discrepancia_trazados v2» (ADR 0102), y otra vez en #703, a «v3» (ADR 0126); es el único
+cambio del HTML."""
 
 
 class _Html(HTMLParser):

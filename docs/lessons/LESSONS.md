@@ -2325,6 +2325,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (listas cerradas de bloques publicados).
 - **Lección**: los derivados locales de `data/derived/` pueden estar desfasados entre sí (el fichero de `tramos-indicio` ya no casaba con el informe de `discrepancias`), así que un criterio `[datos reales]` que repite la tubería entera no se puede pasar sin regenerarla. Para comprobar el cálculo nuevo sin regenerar todo, mide con el código de la rama las features ya publicadas en `site/datos/` (reproyectadas a EPSG:25830) contra la capa regenerada en un directorio temporal con enlaces simbólicos al resto de `data/derived/`, sin tocar `data/`.
   - **Aplica a**: implementación (criterios con datos reales, `publicar-discrepancias`).
+
+## [2026-12-08] Historia #703 — Caminos de tierra en la franja de las vías pecuarias (criterio @3)
+
+- **Lección**: al subir otra vez la versión de un criterio con predecesor (aquí @2 → @3), mira qué versión está **publicada** de verdad, no la anterior del código: `site/datos/discrepancias/` seguía en @1 porque los ids @2 nunca se publicaron, y heredar solo el @2 habría roto todos los enlaces. De ahí la cadena `predecesores_anteriores`.
+  - **Aplica a**: arquitecto | implementación (ids públicos con predecesor).
+- **Lección**: los tests de una historia anterior que comparan «criterio actual frente al anterior» (`current`/`previous`) se conservan envolviendo el resultado en una vista (`_v2_view`: @2 como `current`, @1 como `previous`) en vez de reescribir cada aserción; solo los que pasan por la CLI ven el criterio nuevo y se rehacen. Y los literales de pesos: la franja pesa 0,5·L por muestra, así que «≥ 25 m alineados» se ve como 12,5 m o más en `longitud_cubierta_por_franja_m`.
+  - **Aplica a**: implementación (subidas de versión de un criterio).
+- **Lección**: el directorio `data/` no existe en un worktree; para la pasada real con los datos del portátil basta un enlace simbólico `data` → `<repo>/data`, excluido en `.git/info/exclude` (el `data/` de `.gitignore` no cubre un enlace). Guarda antes una copia de los derivados que vas a regenerar para el «antes».
+  - **Aplica a**: implementación (pasadas reales desde un worktree).
 ## [2026-12-08] Historia #710 — service token de solo exportar en el backoffice
 
 - **Lección**: el JWT de un service token de Access no lleva `email` (`type` `app`, `sub` vacío, `common_name` = Client ID). Un Worker que identifique al servicio lo hace tras la firma y comprueba `common_name` contra un secreto exacto sin normalizar; la identidad sintética no casa con el patrón de alias de GitHub, para que ninguna ruta de escritura la acepte aunque se le abra el rol por error. Un JWT con `email` y `common_name` es de persona y no se mira `common_name`.

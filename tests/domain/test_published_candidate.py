@@ -375,7 +375,7 @@ def test_cada_aprobado_lleva_su_tabla_sin_id_y_la_capa_sus_notas() -> None:
     build = _layer(list(found.values()), approve=[found["aprobado"], found["propuesto"]])
     for item in build.publication.content.items:
         assert item.convergence.method == "convergencia_fuentes v2"
-        assert item.convergence.criterion == "discrepancia_trazados v2"
+        assert item.convergence.criterion == "discrepancia_trazados v3"
         assert item.convergence.images_note is None
         assert len(item.convergence.rows) == 14  # minutas #221, Loup #544
     notes = build.publication.convergence_notes

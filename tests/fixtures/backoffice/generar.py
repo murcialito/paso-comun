@@ -206,7 +206,7 @@ def report(found: dict[str, CutCandidate] | None = None) -> MunicipalCutCandidat
     return MunicipalCutCandidateReport(
         municipality_code=INE,
         method=FIXTURE_METHOD,
-        discrepancy_criterion_id="discrepancia_trazados@2",
+        discrepancy_criterion_id="discrepancia_trazados@3",
         base_record_ids=tuple(sorted(RECORD_IDS.values())),
         signals=(SignalRunSummary(PARCEL_SIGNAL, "ejecutada", None, (CATASTRO_PROVENANCE,)),),
         candidates=tuple(sorted(found.values(), key=lambda c: c.candidate_id)),
@@ -258,7 +258,7 @@ def discrepancy_report() -> MunicipalDiscrepancyReport:
     )
     return MunicipalDiscrepancyReport(
         municipality_code=INE,
-        criterion_id="discrepancia_trazados@2",
+        criterion_id="discrepancia_trazados@3",
         layers=layers,
         records=records,
         redacted=False,

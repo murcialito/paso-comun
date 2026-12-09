@@ -347,9 +347,11 @@ def _indicio_items(
     discrepancy = record.discrepancy
     provenance = discrepancy.subject.source.provenance
     predecessor = record.predecessor_public_id
-    # ADR 0097 §5 precisado por el ADR 0102 §6: el id del mismo indicio con el criterio
-    # anterior (el de los enlaces ya publicados) también lleva a sus tramos.
-    inherited = (predecessor,) if predecessor is not None and predecessor != public_id else ()
+    # ADR 0097 §5 precisado por el ADR 0102 §6 y el ADR 0126 §5: los ids del mismo indicio con
+    # los criterios anteriores (@2 y @1, los de los enlaces ya publicados) también llevan a sus
+    # tramos, sin el propio y sin repetidos.
+    chain = (*((predecessor,) if predecessor is not None else ()), *record.earlier_public_ids)
+    inherited = tuple(dict.fromkeys(value for value in chain if value != public_id))
     if not entry.stretches:
         if len(images) != 1 or entry.no_axis_reason is None:
             raise ValueError("build_discrepancy_layer: imágenes o tramos incoherentes")

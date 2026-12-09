@@ -316,7 +316,7 @@ def test_ca1_cada_indicio_lleva_su_tabla_y_la_lista_blanca_crece_solo_en_converg
             assert set(row) == set(ADR_ROW_KEYS)
         assert table["titulo"] == CONVERGENCE_TITLE and table["aviso"] == CONVERGENCE_WARNING
         assert table["metodo"] == "convergencia_fuentes v2"
-        assert table["criterio"] == "discrepancia_trazados v2"
+        assert table["criterio"] == "discrepancia_trazados v3"
         assert table["imagenes"] is None
         expected = tables[record_id]
         assert expected is not None

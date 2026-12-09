@@ -794,7 +794,7 @@ def test_ca9_politica_de_comparacion() -> None:
     new_pairs = {(s, b) for s in PAGED_SOURCES for b in (CATASTRO, IGN)}
     assert new_pairs <= ABSENCE_PAIRS
     assert len(ABSENCE_PAIRS) == 12 + 4
-    assert CRITERION.version == 2
+    assert CRITERION.version == 3  # #703
     assert CUT_METHOD.version == 2
 
 
