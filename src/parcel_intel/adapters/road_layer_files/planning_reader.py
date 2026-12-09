@@ -3,9 +3,10 @@
 Inverso estricto de `planning_writer.py` (#398): lee `<directorio>/<ine>.geojson` y devuelve
 un `PlanningLayerSnapshot`. Sin fichero: `PlanningLayerUnavailableError` («no hay capa»).
 Fichero que no vale: `PlanningLayerInvalidError` (fallo real, nunca «ausente»): JSON
-ilegible, otro CRS, otra fuente u otro municipio, id repetido, un hueco (el escritor nunca lo
-escribe), una clave fuera de la lista blanca o una `categoria` que no corresponde a sus
-textos de clasificación.
+ilegible, otro CRS, otra fuente u otro municipio, id repetido, un anillo (exterior o hueco)
+fuera del rango de EPSG:25830, sin cerrar o de menos de 4 posiciones, una clave fuera de la
+lista blanca o una `categoria` que no corresponde a sus textos de
+clasificación. Los huecos se conservan (#697).
 
 El instrumento y las fechas se leen solo para validar las claves y se descartan (CA4). Los
 mensajes nombran el campo y la posición de la feature, nunca el valor leído ni el id.
@@ -21,7 +22,6 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from parcel_intel.adapters.road_layer_files.planning_writer import SOURCE_KIND
-from parcel_intel.adapters.trail_layers.area_geometry import area_geometry
 from parcel_intel.adapters.trail_layers.geojson_reader import (
     provenance_from_model,
     summarize_validation_error,
@@ -32,6 +32,7 @@ from parcel_intel.adapters.trail_layers.models import (
     PolygonModel,
     ProvenanceModel,
 )
+from parcel_intel.adapters.trail_layers.planning_reader import polygon_parts
 from parcel_intel.domain.planning_polygon import (
     PlanningCategory,
     UnknownPlanningClassificationError,
@@ -41,7 +42,6 @@ from parcel_intel.domain.planning_stretch import PlanningLayerPolygon, PlanningL
 from parcel_intel.ports.errors import PlanningLayerInvalidError, PlanningLayerUnavailableError
 
 _MUNICIPALITY_RE = re.compile(r"\d{5}")
-_METRIC_SRID = 25830
 
 
 class _Strict(BaseModel):
@@ -140,16 +140,16 @@ class GeoJsonPlanningLayerReader:
             if expected is not category:
                 raise invalid(f"{where}: categoria no corresponde a sus textos de clasificación")
             try:
-                geometry = area_geometry(where, feature.geometry, _METRIC_SRID)
+                parts = polygon_parts(where, feature.geometry)
             except ValueError as error:
-                raise invalid(str(error).replace(repr(where), where)) from error
+                raise invalid(str(error)) from error
             polygons.append(
                 PlanningLayerPolygon(
                     record_id=feature.id,
                     category=category,
                     general_classification=props.clasificacion_general,
                     detailed_classification=detail,
-                    geometry=geometry,
+                    parts=parts,
                 )
             )
         return PlanningLayerSnapshot(

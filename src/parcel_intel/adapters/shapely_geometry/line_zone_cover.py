@@ -1,7 +1,7 @@
 """Metros de cada línea dentro de cada zona, con lo solapado para la primera (historia #415).
 
 Implementa `LineZoneCoverPort` con shapely (ADR 0032). Cada zona se construye una sola vez
-(`unary_union` de `make_valid(Polygon(anillo))`, solo partes de área). Por línea se va
+(`unary_union` de `make_valid(Polygon(exterior, huecos))`, solo partes de área). Por línea se va
 restando de lo que queda cada zona ya contada: restar la zona de lo que queda (y no la línea
 ya asignada) es robusto ante el ruido de coma flotante. Sin red ni E/S.
 """
@@ -12,9 +12,7 @@ import shapely
 from shapely.geometry import LineString, MultiLineString, MultiPolygon, Polygon
 from shapely.geometry.base import BaseGeometry
 
-from parcel_intel.domain.geometry import Geometry, Line
-
-_METRIC_SRID = 25830
+from parcel_intel.domain.geometry import Line, PolygonPart
 
 
 def _area_parts(shape: BaseGeometry) -> list[Polygon]:
@@ -27,12 +25,10 @@ def _area_parts(shape: BaseGeometry) -> list[Polygon]:
     return [poly for part in getattr(shape, "geoms", ()) for poly in _area_parts(part)]
 
 
-def _zone_shape(zone: Geometry) -> BaseGeometry:
+def _zone_shape(zone: tuple[PolygonPart, ...]) -> BaseGeometry:
     polygons: list[Polygon] = []
-    for ring in zone.rings:
-        if len(ring) < 4:
-            continue
-        polygon = Polygon(ring)
+    for part in zone:
+        polygon = Polygon(part.exterior, part.holes)
         polygons.extend(_area_parts(polygon if polygon.is_valid else shapely.make_valid(polygon)))
     return shapely.unary_union(polygons) if polygons else MultiPolygon()
 
@@ -54,11 +50,8 @@ class ShapelyLineZoneCover:
     """Implementa `LineZoneCoverPort`."""
 
     def lengths_inside(
-        self, lines: Sequence[Line], zones: Sequence[Geometry]
+        self, lines: Sequence[Line], zones: Sequence[tuple[PolygonPart, ...]]
     ) -> tuple[tuple[float, ...], ...]:
-        for zone in zones:
-            if zone.srid != _METRIC_SRID:
-                raise ValueError(f"zona en EPSG:{zone.srid}, se esperaba {_METRIC_SRID}")
         shapes = [_zone_shape(zone) for zone in zones]
         bounds = [tuple(shape.bounds) if not shape.is_empty else None for shape in shapes]
         result: list[tuple[float, ...]] = []

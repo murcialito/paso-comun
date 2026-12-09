@@ -10,7 +10,7 @@ from parcel_intel.application.assess_planning_stretches import (
     AssessPlanningStretchesUseCase,
 )
 from parcel_intel.domain.discrepancy_policy import redact_for_publication
-from parcel_intel.domain.geometry import Geometry, Line
+from parcel_intel.domain.geometry import Line, PolygonPart
 from parcel_intel.domain.planning_polygon import (
     PlanningCategory,
     UnknownPlanningClassificationError,
@@ -50,10 +50,10 @@ class _Cover:
 
     def __init__(self, rows: tuple[tuple[float, ...], ...] | None = None) -> None:
         self.rows = rows
-        self.calls: list[tuple[list[Line], list[Geometry]]] = []
+        self.calls: list[tuple[list[Line], list[tuple[PolygonPart, ...]]]] = []
 
     def lengths_inside(
-        self, lines: Sequence[Line], zones: Sequence[Geometry]
+        self, lines: Sequence[Line], zones: Sequence[tuple[PolygonPart, ...]]
     ) -> tuple[tuple[float, ...], ...]:
         self.calls.append((list(lines), list(zones)))
         if self.rows is not None:
@@ -73,11 +73,15 @@ def _snapshot(*polygons: PlanningLayerPolygon) -> PlanningLayerSnapshot:
     return PlanningLayerSnapshot("28043", polygons, IDEM, "a" * 64)
 
 
+def parts(x0: float, y0: float, x1: float, y1: float) -> tuple[PolygonPart, ...]:
+    return (PolygonPart(rect(x0, y0, x1, y1).rings[0]),)
+
+
 BIG = PlanningLayerPolygon(
-    "big", PlanningCategory.NO_URBANIZABLE, "Suelo No Urbanizable", "", rect(0, 0, 100, 100)
+    "big", PlanningCategory.NO_URBANIZABLE, "Suelo No Urbanizable", "", parts(0, 0, 100, 100)
 )
 SMALL = PlanningLayerPolygon(
-    "small", PlanningCategory.URBANO, "Suelo Urbano", "", rect(10, 10, 20, 20)
+    "small", PlanningCategory.URBANO, "Suelo Urbano", "", parts(10, 10, 20, 20)
 )
 REPORT = report_of(
     base_record(ID1, line((0.0, 15.0), (50.0, 15.0))),
@@ -116,7 +120,7 @@ def test_una_sola_llamada_con_las_zonas_en_orden_de_menor_area() -> None:
     assert result is not None and sink.reports == [result]
     [(lines, zones)] = cover.calls
     assert len(lines) == 1  # el indicio de Catastro no se evalúa
-    assert zones == [SMALL.geometry, BIG.geometry]
+    assert zones == [SMALL.parts, BIG.parts]
     [item] = result.stretches
     assert item.metres_of(C.SUELO_URBANO) == 10.0
     assert item.metres_of(C.NO_URBANIZABLE) == 40.0
@@ -153,7 +157,7 @@ def test_errores_que_se_propagan_sin_escribir(error: Exception) -> None:
         else _Layers(
             _snapshot(
                 PlanningLayerPolygon(
-                    "x", PlanningCategory.URBANIZABLE, "Urbanizable Raro", "", rect(0, 0, 1, 1)
+                    "x", PlanningCategory.URBANIZABLE, "Urbanizable Raro", "", parts(0, 0, 1, 1)
                 )
             )
         )

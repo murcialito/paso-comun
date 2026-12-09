@@ -2368,3 +2368,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: el ADR 0110 dejó admitida la evidencia sobre JPEG, pero nadie la programó: `historico imagen-pdf` guarda la página como `<unit_id>.jpg` y el renderizador de evidencia buscaba siempre `<unit_id>.png`, así que la primera hoja de Loup ajustada no podía sacar evidencia. No sirve convertir la página a PNG: cambia el sha256 declarado en `unidad.json`. El renderizador elige ahora la extensión y el decodificador por `WorkingImage.format`.
   - **Aplica a**: arquitecto e implementación (un ADR que dice «sin decisiones nuevas salvo X» deja X por hacer: comprobar que X tiene historia o se hace en la misma PR).
+
+## [2026-12-09] Historia #697 — planeamiento-trozos con huecos
+
+- **Lección**: cuando una capa derivada pasa a conservar un dato que su lector rechazaba (huecos, #494), el cierre no es solo el lector: el hueco tiene que viajar por dominio, port y adapter, o se descarta en silencio y un trozo sobre un hueco cuenta como la zona que lo rodea. Las lecciones de #415 y #494 lo anticipaban; esta historia las cierra. Para polígonos sin huecos el resultado no cambia, y es lo que cubren los tests de #415.
+  - **Aplica a**: arquitecto e implementación (lectores estrictos que rechazan lo que el escritor aún no emite).
+- **Lección**: reutiliza `polygon_parts` del lector de #401 (rango de EPSG:25830, cierre, huecos) en vez de copiarlo; sus mensajes ya llevan la posición de la feature y no el valor leído.
+  - **Aplica a**: implementación (lectores de capas en `adapters/`).
+

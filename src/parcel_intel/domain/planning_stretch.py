@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Literal, get_args
 
-from parcel_intel.domain.geometry import Geometry, polygon_area
+from parcel_intel.domain.geometry import PolygonPart, polygon_part_area
 from parcel_intel.domain.planning_polygon import (
     PlanningCategory,
     UnknownPlanningClassificationError,
@@ -54,7 +54,6 @@ PLANNING_CATEGORY_SOURCE_URL = "https://www.boe.es/buscar/act.php?id=BOE-A-2001-
 PlanningStretchStatus = Literal["calculado", "sin_datos"]
 LayerStatus = Literal["disponible", "sin_datos"]
 
-_METRIC_SRID = 25830
 _RECORD_ID_RE = re.compile(r"[0-9a-f]{16}")
 _MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
 _PARENTHESIS_RE = re.compile(r"\([^)]*\)")
@@ -129,13 +128,13 @@ class PlanningLayerPolygon:
     category: PlanningCategory
     general_classification: str
     detailed_classification: str
-    geometry: Geometry  # EPSG:25830, anillos exteriores
+    parts: tuple[PolygonPart, ...]  # EPSG:25830 (fijo), con sus huecos (#697)
 
     def __post_init__(self) -> None:
         if not isinstance(self.record_id, str) or not self.record_id:
             raise ValueError("record_id vacío")
-        if self.geometry.srid != _METRIC_SRID:
-            raise ValueError(f"el polígono debe estar en EPSG:{_METRIC_SRID}")
+        if not self.parts:
+            raise ValueError("el polígono necesita al menos una parte")
 
 
 @dataclass(frozen=True)
@@ -159,7 +158,7 @@ class PlanningLayerSnapshot:
 class PlanningZone:
     record_id: str  # CDID
     category: PlanningContextCategory
-    geometry: Geometry  # EPSG:25830, anillos exteriores (sin huecos, como en #398)
+    parts: tuple[PolygonPart, ...]  # EPSG:25830, con huecos (#697)
 
 
 def planning_zones(polygons: Sequence[PlanningLayerPolygon]) -> tuple[PlanningZone, ...]:
@@ -174,18 +173,23 @@ def planning_zones(polygons: Sequence[PlanningLayerPolygon]) -> tuple[PlanningZo
                     polygon.general_classification,
                     polygon.detailed_classification,
                 ),
-                polygon.geometry,
+                polygon.parts,
             )
             for polygon in polygons
         ]
     )
 
 
+def _net_area(parts: Sequence[PolygonPart]) -> float:
+    return math.fsum(polygon_part_area(part) for part in parts)
+
+
 def zone_cover_order(zones: Sequence[PlanningZone]) -> tuple[PlanningZone, ...]:
-    """Orden por (área, id): «menor área primero». Una isla que ocupa el hueco de otro
+    """Orden por (área neta, id): «menor área primero»; el área neta es la del exterior menos
+    la de los huecos, sumada por partes (#697). Una isla que ocupa el hueco de otro
     polígono siempre es menor que él y gana sea cual sea su categoría (CA7), y el resultado
     no depende del orden de entrada (CA2)."""
-    return tuple(sorted(zones, key=lambda zone: (polygon_area(zone.geometry), zone.record_id)))
+    return tuple(sorted(zones, key=lambda zone: (_net_area(zone.parts), zone.record_id)))
 
 
 def _finite_non_negative(value: object) -> bool:
