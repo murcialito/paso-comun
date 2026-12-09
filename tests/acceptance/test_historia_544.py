@@ -350,8 +350,9 @@ def test_ca7_pendiente_local_documentado_y_sin_datos_reales() -> None:
     ejecuta `ajuste` y `evidencia` y anota en la issue RMSE, LOO y veredicto. No bloquea el
     cierre de esta historia.
 
-    Aquí solo se comprueba que el comando exacto consta en REGISTRY.md y que el agente no ha
-    escrito ninguna unidad real de Loup."""
+    Aquí se comprueba que el comando exacto consta en REGISTRY.md y que, si ya hay una unidad
+    real de Loup (la pasada del 2026-12-09), cada trazado aprobado lo aprobó un CODEOWNER de
+    `curated/` con la huella vigente de los puntos: nunca un agente por su cuenta."""
     registry = REGISTRY.read_text(encoding="utf-8")
     for command in (
         "historico imagen-pdf --pdf <ruta.pdf> --pagina 3 --documento loup",
@@ -359,4 +360,17 @@ def test_ca7_pendiente_local_documentado_y_sin_datos_reales() -> None:
         "historico evidencia loup1810-p03-h1",
     ):
         assert command in registry
-    assert not list((REPO / "curated" / "historico").glob("loup1810*"))
+    owners = {
+        word.lstrip("@")
+        for line in (REPO / ".github" / "CODEOWNERS").read_text(encoding="utf-8").splitlines()
+        if line.startswith("curated/")
+        for word in line.split()[1:]
+    }
+    for unit_dir in (REPO / "curated" / "historico").glob("loup1810*"):
+        points_sha = hashlib.sha256((unit_dir / "puntos_control.csv").read_bytes()).hexdigest()
+        trails = json.loads((unit_dir / "trazados.geojson").read_text(encoding="utf-8"))
+        for feature in trails["features"]:
+            properties = feature["properties"]
+            if properties["review"] == "aprobado":
+                assert properties["reviewed_by"] in owners
+                assert properties["control_points_sha256"] == points_sha
