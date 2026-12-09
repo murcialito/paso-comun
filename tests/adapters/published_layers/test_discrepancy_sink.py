@@ -518,3 +518,141 @@ def test_sin_notas_del_callejero_no_hay_bloque(tmp_path: Path) -> None:
     GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish([_publication()])
     sidecar = _load(tmp_path / "discrepancias" / "28043.geojson.procedencia.json")
     assert "callejero" not in sidecar
+
+
+# --- Marca de revisión y de campo (historia #735, ADR 0129) -----------------------------------
+
+
+def _marked(
+    monkeypatch: pytest.MonkeyPatch,
+    review: str | None = "revisado",
+    field: bool = False,
+) -> DiscrepancyLayerPublication:
+    from parcel_intel.domain import indicio_public_review_texts as review_texts
+    from parcel_intel.domain.field_check_texts import PublicFieldMark
+    from parcel_intel.domain.indicio_public_marks import (
+        IndicioPublicMarks,
+        IndicioReviewNotes,
+        PublicReviewMark,
+    )
+    from parcel_intel.domain.public_card import TextValidation
+    from parcel_intel.domain.published_discrepancy import with_review_marks
+
+    validation = TextValidation(
+        date(2026, 12, 9),
+        "https://example.invalid/sintetico",
+        review_texts.compute_indicio_public_review_text_hash(),
+    )
+    monkeypatch.setattr(review_texts, "INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION", validation)
+    publication = _publication()
+    (item,) = publication.content.items
+    texts = {
+        "revisado": review_texts.REVIEWED_MARK_TEXT,
+        "sin_confirmar": review_texts.UNCONFIRMED_MARK_TEXT,
+    }
+    review_mark = (
+        PublicReviewMark(review, texts[review])  # type: ignore[arg-type]
+        if review is not None
+        else None
+    )
+    field_mark = (
+        PublicFieldMark(
+            "comprobado_en_campo", "2026-12", "Comprobado sobre el terreno, diciembre de 2026"
+        )
+        if field
+        else None
+    )
+    notes = IndicioReviewNotes(
+        1 if review == "revisado" else 0,
+        1 if review == "sin_confirmar" else 0,
+        0,
+        1 if field else 0,
+        validation if review is not None else None,
+    )
+    mark = IndicioPublicMarks(item.public_id, review_mark, field_mark)
+    return with_review_marks(publication, [mark], notes)
+
+
+def test_735_feature_con_revision_y_campo_y_bloque_del_sidecar(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from parcel_intel.domain.indicio_public_review_texts import INDICIO_IMAGES_WARNING_REVIEWED
+
+    publication = _marked(monkeypatch, field=True)
+    sink = GeoJsonPublishedDiscrepancySink(tmp_path, REPO)
+    rendered = sink.render(publication)
+    (feature,) = rendered.features
+    assert feature.properties["revision"] == {"estado": "revisado", "texto": "Revisado a mano."}
+    assert feature.properties["campo"] == {
+        "valor": "comprobado_en_campo",
+        "mes": "2026-12",
+        "texto": "Comprobado sobre el terreno, diciembre de 2026",
+    }
+    images = feature.properties["imagenes_comparacion"]
+    assert isinstance(images, dict) and images["aviso"] == INDICIO_IMAGES_WARNING_REVIEWED
+    assert list(tmp_path.iterdir()) == []  # render no escribe
+    sink.publish([publication])
+    sidecar = _load(tmp_path / "discrepancias" / "28043.geojson.procedencia.json")
+    block = sidecar["revision_indicios"]
+    assert isinstance(block, dict)
+    assert set(block) == {"metodo", "criterio", "textos", "recuento"}
+    assert block["metodo"] == "marca_revision_indicio@1"
+    assert block["recuento"] == {
+        "revisados": 1,
+        "sin_confirmar": 0,
+        "sin_marca": 0,
+        "comprobados_en_campo": 1,
+    }
+    assert isinstance(block["textos"], dict) and len(block["textos"]["huella"]) == 64
+
+
+def test_735_sin_marcas_el_documento_no_cambia(tmp_path: Path) -> None:
+    sink = GeoJsonPublishedDiscrepancySink(tmp_path, REPO)
+    (feature,) = sink.render(_publication()).features
+    assert "revision" not in feature.properties and "campo" not in feature.properties
+    sink.publish([_publication()])
+    assert "revision_indicios" not in _load(
+        tmp_path / "discrepancias" / "28043.geojson.procedencia.json"
+    )
+
+
+def test_735_marca_sin_visto_bueno_no_escribe_nada(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from parcel_intel.domain import indicio_public_review_texts as review_texts
+
+    publication = _marked(monkeypatch)
+    monkeypatch.setattr(review_texts, "INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION", None)
+    with pytest.raises(PublishedLayerError, match="visto bueno"):
+        GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish([publication])
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_735_marca_con_otro_texto_o_aviso_incoherente_no_escribe_nada(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    publication = _marked(monkeypatch)
+    (item,) = publication.content.items
+    assert item.review_mark is not None
+    altered = dataclasses.replace(item.review_mark, texto="Revisado y bien.")
+    content = dataclasses.replace(
+        publication.content, items=(dataclasses.replace(item, review_mark=altered),)
+    )
+    sink = GeoJsonPublishedDiscrepancySink(tmp_path, REPO)
+    with pytest.raises(PublishedLayerError, match="claves fuera de la lista cerrada"):
+        sink.publish([dataclasses.replace(publication, content=content)])
+    no_mark = dataclasses.replace(
+        publication.content, items=(dataclasses.replace(item, review_mark=None),)
+    )
+    with pytest.raises(PublishedLayerError, match="aviso de imágenes incoherente"):
+        sink.publish([dataclasses.replace(publication, content=no_mark)])
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_735_campo_junto_a_sin_confirmar_no_se_publica_por_defecto(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    publication = _marked(monkeypatch, review="sin_confirmar", field=True)
+    with pytest.raises(PublishedLayerError, match="sin confirmar"):
+        GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish([publication])
+    assert list(tmp_path.iterdir()) == []

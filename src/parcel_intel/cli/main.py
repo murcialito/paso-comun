@@ -559,6 +559,7 @@ from parcel_intel.domain.indicio_planning_context import (
     PlanningContextNotes,
     compute_planning_context_text_hash,
 )
+from parcel_intel.domain.indicio_public_marks import IndicioReviewNotes
 from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
 from parcel_intel.domain.legal_status import (
     TRAIL_LEGAL_STATES,
@@ -4687,6 +4688,9 @@ def build_publish_discrepancies_use_case(
     stretches_dir: Path = Path("data/derived/tramos_indicio/interno"),
     built_zone_dir: Path = Path("data/derived/zona_edificada/interno"),
     planning_stretches_dir: Path = Path("data/derived/planeamiento_trozos/interno"),
+    indicio_reviews_dir: Path = Path("curated/indicios"),
+    roster_path: Path = Path("curated/candidatos/revisoras.json"),
+    field_dir: Path = Path("curated/campo"),
 ) -> PublishDiscrepanciesUseCase:
     """Composition root de `publicar-discrepancias` (historias #94, #316 y #399, ADR 0044,
     0057 y 0088).
@@ -4705,7 +4709,10 @@ def build_publish_discrepancies_use_case(
     con la marca vigente de sus textos (leída en cada llamada: los tests la cambian). La
     retirada de trozos (#416, ADR 0128) lee los ficheros INTERNOS de `zona-edificada` en
     `built_zone_dir` y de `planeamiento-trozos` en `planning_stretches_dir`, y el sha256 de la
-    capa derivada de `derived_dir / "planeamiento"`."""
+    capa derivada de `derived_dir / "planeamiento"`. La marca de revisión y de campo (#735,
+    ADR 0129) lee `curated/indicios/` (`indicio_reviews_dir`, con el régimen de
+    `roster_path`) y `curated/campo/` (`field_dir`); la marca de sus textos se lee del módulo
+    en cada llamada."""
     comparisons = JsonComparisonManifestReader(comparison_dir)
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),
@@ -4744,6 +4751,8 @@ def build_publish_discrepancies_use_case(
             JsonPlanningStretchReader(planning_stretches_dir),
             FilePlanningLayerDigest(derived_dir / "planeamiento"),
         ),
+        reviews=CuratedIndicioReviewFiles(indicio_reviews_dir, roster_path),
+        field_checks=CuratedFieldCheckFiles(field_dir),
     )
 
 
@@ -4781,6 +4790,9 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         stretches_dir=args.tramos,
         built_zone_dir=args.zona_edificada,
         planning_stretches_dir=args.planeamiento_trozos,
+        indicio_reviews_dir=args.revisiones_indicios,
+        roster_path=args.revisoras,
+        field_dir=args.campo,
     )
     try:
         result = use_case.execute(codes)
@@ -4825,6 +4837,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
     }
     planning_counts = dict(result.planning_counts)
     withdrawal_counts = dict(result.withdrawal_counts)
+    review_counts = dict(result.review_counts)
     for published in result.published:
         by_kind = Counter(kinds[published.municipality_code])
         total = sum(by_kind.values())
@@ -4861,7 +4874,27 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
             print(line)
             if warning is not None:
                 print(warning, file=sys.stderr)
+        review = review_counts.get(published.municipality_code)
+        if review is not None:
+            for line in _review_summary(published.municipality_code, review):
+                print(line)
     return 0
+
+
+def _review_summary(code: str, notes: IndicioReviewNotes) -> list[str]:
+    """Líneas de la revisión y del campo de un municipio (#735, CA7); sin ids."""
+    lines = [
+        f"{code}: revisión: revisados={notes.reviewed} sin_confirmar={notes.unconfirmed} "
+        f"marcas_campo={notes.field_marks}"
+    ]
+    if notes.stale_reviews or notes.orphan_reviews or notes.stale_checks or notes.orphan_checks:
+        lines.append(
+            f"{code}: revisión no vigente: caducadas={notes.stale_reviews} "
+            f"huérfanas={notes.orphan_reviews}; campo no vigente: "
+            f"caducadas={notes.stale_checks} huérfanas={notes.orphan_checks}; "
+            "ejecuta revision-indicios y revision-campo"
+        )
+    return lines
 
 
 def _withdrawal_summary(code: str, notes: WithdrawalNotes) -> tuple[str, str | None]:
@@ -8364,6 +8397,24 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path("data/derived/planeamiento_trozos/interno"),
         help="Directorio con los ficheros internos <ine>.json de `planeamiento-trozos` "
         "(nunca se publican; historia #416)",
+    )
+    indicios_parser.add_argument(
+        "--revisiones-indicios",
+        type=Path,
+        default=Path("curated/indicios"),
+        help="Revisiones de los indicios (solo lectura; <ine>/revisiones/<usuario>.json; #735)",
+    )
+    indicios_parser.add_argument(
+        "--revisoras",
+        type=Path,
+        default=Path("curated/candidatos/revisoras.json"),
+        help="Régimen de revisión vigente (solo lectura; #735)",
+    )
+    indicios_parser.add_argument(
+        "--campo",
+        type=Path,
+        default=Path("curated/campo"),
+        help="Comprobaciones de campo (solo lectura; <ine>/<usuario>.json; #735)",
     )
     indicios_parser.add_argument(
         "--umbral-aparece",

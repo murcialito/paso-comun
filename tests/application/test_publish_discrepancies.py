@@ -4,11 +4,16 @@ SINTÉTICOS: coordenadas inventadas cerca de `X0, Y0` de `tests/convergence_supp
 
 import dataclasses
 from collections.abc import Sequence
-from datetime import date
+from datetime import UTC, date, datetime
+from pathlib import Path
 from types import MappingProxyType
+from typing import Any
 
 import pytest
 
+from parcel_intel.adapters.published_layers.discrepancy_sink import (
+    GeoJsonPublishedDiscrepancySink,
+)
 from parcel_intel.application.build_convergence_tables import (
     NO_MANIFEST,
     BuildConvergenceTablesUseCase,
@@ -19,17 +24,26 @@ from parcel_intel.application.publish_discrepancies import (
     _for_indicios,
 )
 from parcel_intel.domain import indicio_images
+from parcel_intel.domain import indicio_public_review_texts as review_texts
 from parcel_intel.domain.comparison_image import ComparisonManifest
 from parcel_intel.domain.convergence import image_axis, stretch_from_discrepancy
 from parcel_intel.domain.discrepancy import Discrepancy, Measurement, SourceRef, TrailRef
 from parcel_intel.domain.discrepancy_criterion import CRITERION
 from parcel_intel.domain.discrepancy_policy import redact_for_publication
 from parcel_intel.domain.discrepancy_report import DiscrepancyRecord, MunicipalDiscrepancyReport
+from parcel_intel.domain.field_check import FieldCheck, FieldCheckSet
 from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.historic_coverage import HistoricCoverage
 from parcel_intel.domain.historic_trail import HistoricDocumentKind
 from parcel_intel.domain.indicio_images import IMAGES_WARNING_NOT_APPROVED, INDICIO_IMAGE_SLOTS
+from parcel_intel.domain.indicio_package import (
+    PublishedIndicioFile,
+    indicio_fingerprint,
+    reviewable_indicios,
+)
+from parcel_intel.domain.indicio_review import IndicioReview, IndicioReviewSet
 from parcel_intel.domain.provenance import Provenance, Redistribution
+from parcel_intel.domain.public_card import TextValidation
 from parcel_intel.domain.published_comparison import (
     INCOHERENT,
     NO_IMAGES,
@@ -49,9 +63,13 @@ from parcel_intel.domain.trail import SourceKind
 from parcel_intel.ports.errors import (
     ComparisonManifestFileError,
     DiscrepancyReportUnavailableError,
+    FieldCheckFileError,
     HistoricCoverageError,
+    IndicioReviewFileError,
     TrailLayerFileError,
 )
+from parcel_intel.ports.field_check_source import FieldCheckSource
+from parcel_intel.ports.indicio_review_source import IndicioReviewSource
 from tests.convergence_support import (
     X0,
     Y0,
@@ -161,6 +179,11 @@ class _Sink:
     def __init__(self) -> None:
         self.calls: list[list[DiscrepancyLayerPublication]] = []
 
+    def render(self, publication: DiscrepancyLayerPublication) -> PublishedIndicioFile:
+        return GeoJsonPublishedDiscrepancySink(Path("."), "https://example.invalid/repo").render(
+            publication
+        )
+
     def publish(
         self, publications: Sequence[DiscrepancyLayerPublication]
     ) -> tuple[PublishedFile, ...]:
@@ -209,6 +232,8 @@ class _Setup:
         pieces: FakePieces | None = None,
         stretches: FakeStretchSource | None = None,
         streets: FakeStreetRoadLayers | None = None,
+        reviews: IndicioReviewSource | None = None,
+        field_checks: FieldCheckSource | None = None,
     ) -> None:
         self.reports = _Reports({p.municipality_code: p for p, _ in pairs})
         # Callejero de #625: por defecto, una capa vacía (ningún indicio lleva la cita).
@@ -244,6 +269,8 @@ class _Setup:
             comparisons=self.comparisons,  # el MISMO lector que la tabla (#456)
             stretches=self.stretches,
             street_citations=self.street_citations,
+            reviews=reviews,
+            field_checks=field_checks,
         )
 
     def reads(self) -> int:
@@ -574,3 +601,181 @@ def test_for_indicios_reescribe_solo_los_que_mandan_a_imagenes_comparacion(
     if "imagenes-comparacion" in reason:
         assert rewritten.endswith("imagenes-comparacion-indicios")
         assert rewritten.count("imagenes-comparacion") == 1
+
+
+# --- Marca de revisión y de campo (historia #735, ADR 0129) -----------------------------------
+
+
+class _Reviews:
+    def __init__(self, result: IndicioReviewSet | Exception) -> None:
+        self._result = result
+        self.calls: list[str] = []
+
+    def reviews(self, municipality_code: str) -> IndicioReviewSet:
+        self.calls.append(municipality_code)
+        if isinstance(self._result, Exception):
+            raise self._result
+        return self._result
+
+
+class _Checks:
+    def __init__(self, result: FieldCheckSet | Exception) -> None:
+        self._result = result
+
+    def checks(self, municipality_code: str) -> FieldCheckSet:
+        if isinstance(self._result, Exception):
+            raise self._result
+        return self._result
+
+
+def _published_items(pairs: Sequence[tuple[Any, Any]], code: str = "28043") -> list[Any]:
+    """Los tramos que se publicarían (id, indicio y huella), sin revisiones."""
+    setup = _Setup(pairs)
+    assert setup.use_case.execute([code]).failures == ()
+    return list(reviewable_indicios(setup.sink.render(setup.sink.calls[0][0])))
+
+
+def _approve(item: Any, sha: str | None = None, reviewer: str = "revisora-uno") -> IndicioReview:
+    return IndicioReview(
+        item.tramo_id,
+        item.indicio,
+        "approved",
+        reviewer,
+        datetime(2026, 12, 9, 10, 0, tzinfo=UTC),
+        indicio_sha256=sha or indicio_fingerprint(item),
+    )
+
+
+def _checked(item: Any, sha: str | None = None, result: str = "comprobado_en_campo") -> FieldCheck:
+    return FieldCheck(
+        "indicios",
+        item.tramo_id,
+        result,  # type: ignore[arg-type]
+        "2026-12",
+        sha or indicio_fingerprint(item),
+        "campista-uno",
+        datetime(2026, 12, 9, 10, 0, tzinfo=UTC),
+        "0123456789abcdef",
+        indicio=item.indicio,
+    )
+
+
+@pytest.fixture
+def approved_texts(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        review_texts,
+        "INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION",
+        TextValidation(
+            date(2026, 12, 9),
+            "https://example.invalid/sintetico",
+            review_texts.compute_indicio_public_review_text_hash(),
+        ),
+    )
+
+
+PAIRS = [_pair("28043", _record(), _record(ID_B, offset=300.0))]
+
+
+def test_735_sin_lectores_la_publicacion_sale_tal_cual() -> None:
+    setup = _Setup(PAIRS)
+    result = setup.use_case.execute(["28043"])
+    (publication,) = setup.sink.calls[0]
+    assert result.review_counts == ()
+    assert publication.review_notes is None
+    assert all(i.review_mark is None and i.field_mark is None for i in publication.content.items)
+
+
+def test_735_sin_revisiones_ni_comprobaciones_no_cambia_nada() -> None:
+    plain = _Setup(PAIRS)
+    plain.use_case.execute(["28043"])
+    empty = _Setup(
+        PAIRS, reviews=_Reviews(IndicioReviewSet()), field_checks=_Checks(FieldCheckSet())
+    )
+    result = empty.use_case.execute(["28043"])
+    assert result.review_counts == ()
+    assert empty.sink.calls == plain.sink.calls
+
+
+def test_735_aprobado_vigente_marca_revisado_y_cambia_el_aviso_de_imagenes(
+    approved_texts: None,
+) -> None:
+    first, second, *_ = _published_items(PAIRS)
+    setup = _Setup(
+        PAIRS,
+        reviews=_Reviews(IndicioReviewSet((_approve(first),))),
+        field_checks=_Checks(FieldCheckSet((_checked(first),))),
+    )
+    result = setup.use_case.execute(["28043"])
+    (publication,) = setup.sink.calls[0]
+    by_id = {i.public_id: i for i in publication.content.items}
+    marked, plain = by_id[first.tramo_id], by_id[second.tramo_id]
+    assert marked.review_mark is not None and marked.review_mark.estado == "revisado"
+    assert marked.field_mark is not None and marked.field_mark.mes == "2026-12"
+    assert marked.images.warning == review_texts.INDICIO_IMAGES_WARNING_REVIEWED
+    assert plain.review_mark is None and plain.field_mark is None
+    assert plain.images.warning == indicio_images.INDICIO_IMAGES_WARNING
+    ((code, notes),) = result.review_counts
+    assert code == "28043" and (notes.reviewed, notes.field_marks) == (1, 1)
+
+
+def test_735_la_huella_se_calcula_sobre_lo_publicado(approved_texts: None) -> None:
+    (first, *_) = _published_items(PAIRS)
+    stale = _approve(first, sha="e" * 64)
+    setup = _Setup(PAIRS, reviews=_Reviews(IndicioReviewSet((stale,))))
+    result = setup.use_case.execute(["28043"])  # caducada: no falla
+    (publication,) = setup.sink.calls[0]
+    assert all(i.review_mark is None for i in publication.content.items)
+    ((_, notes),) = result.review_counts
+    assert (notes.stale_reviews, notes.reviewed) == (1, 0)
+
+
+def test_735_sin_la_marca_de_los_textos_falla_el_municipio_sin_escribir() -> None:
+    (first, *_) = _published_items(PAIRS)
+    setup = _Setup(PAIRS, reviews=_Reviews(IndicioReviewSet((_approve(first),))))
+    assert _failure(setup) == review_texts.INDICIO_PUBLIC_REVIEW_TEXTS_NOT_APPROVED
+
+
+def test_735_sin_marcas_que_dar_no_mira_la_marca_de_los_textos(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (first, *_) = _published_items(PAIRS)
+    monkeypatch.setattr(review_texts, "INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION", None)
+    stale = _approve(first, sha="e" * 64)
+    setup = _Setup(PAIRS, reviews=_Reviews(IndicioReviewSet((stale,))))
+    assert setup.use_case.execute(["28043"]).failures == ()
+
+
+def test_735_un_fichero_no_valido_falla_el_municipio_sin_repetir_valores() -> None:
+    reviews = _Reviews(IndicioReviewFileError("curated/indicios", "28043: algo mal"))
+    assert _failure(_Setup(PAIRS, reviews=reviews)) == "revisión de indicios: 28043: algo mal"
+    checks = _Checks(FieldCheckFileError("curated/campo", "28043: otra cosa"))
+    assert (
+        _failure(_Setup(PAIRS, field_checks=checks)) == "comprobaciones de campo: 28043: otra cosa"
+    )
+
+
+def test_735_revision_de_otro_indicio_para_el_mismo_tramo_falla(approved_texts: None) -> None:
+    (first, *_) = _published_items(PAIRS)
+    wrong = dataclasses.replace(_approve(first), indicio="ffffffffffffffff")
+    reason = _failure(_Setup(PAIRS, reviews=_Reviews(IndicioReviewSet((wrong,)))))
+    assert (
+        reason
+        == f"revisión de indicios: {first.tramo_id}: indicio no coincide con el tramo publicado"
+    )
+
+
+def test_735_los_candidatos_de_campo_no_cuentan_como_huerfanos(approved_texts: None) -> None:
+    (first, *_) = _published_items(PAIRS)
+    candidate = FieldCheck(
+        "candidatos",
+        "c" * 16,
+        "comprobado_en_campo",
+        "2026-12",
+        "f" * 64,
+        "campista-uno",
+        datetime(2026, 12, 9, tzinfo=UTC),
+        "0123456789abcdef",
+    )
+    setup = _Setup(PAIRS, field_checks=_Checks(FieldCheckSet((candidate,))))
+    result = setup.use_case.execute(["28043"])
+    assert result.failures == () and result.review_counts == ()

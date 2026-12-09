@@ -47,10 +47,12 @@ retiran todos los indicios del municipio se publica una colección vacía con su
 índice (no tiene extensión).
 """
 
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from parcel_intel.adapters.published_indicios.reader import parse_published_indicio_document
 from parcel_intel.adapters.published_layers.comparison import (
     IMAGE_KEYS,
     OMISSION_KEYS,
@@ -89,16 +91,30 @@ from parcel_intel.adapters.published_layers.legal_status import (
 )
 from parcel_intel.adapters.published_layers.projection import DECIMALS, SOURCE_CRS, TARGET_CRS
 from parcel_intel.adapters.road_layer_files.common import write_atomic
+from parcel_intel.domain.field_check import MONTH_RE
+from parcel_intel.domain.field_check_texts import (
+    field_check_mark_text,
+    field_check_texts_approved,
+)
 from parcel_intel.domain.indicio_images import (
     INDICIO_IMAGE_SLOTS,
     IndicioImages,
     IndicioImagesNotes,
     check_indicio_images,
 )
+from parcel_intel.domain.indicio_package import PublishedIndicioFile
 from parcel_intel.domain.indicio_planning_context import (
     PLANNING_CONTEXT_MIN_M_VALIDATED,
     PlanningContextNotes,
     PublishedPlanningContext,
+)
+from parcel_intel.domain.indicio_public_marks import IndicioReviewNotes
+from parcel_intel.domain.indicio_public_review_texts import (
+    FIELD_MARK_ON_UNCONFIRMED,
+    INDICIO_IMAGES_WARNING_REVIEWED,
+    REVIEWED_MARK_TEXT,
+    UNCONFIRMED_MARK_TEXT,
+    indicio_public_review_texts_approved,
 )
 from parcel_intel.domain.indicio_stretches import (
     STRETCH_ID_RE,
@@ -157,6 +173,7 @@ from parcel_intel.domain.street_directory_citation import (
     without_approved_street_citation,
 )
 from parcel_intel.domain.strip_axis import AXIS_METHOD
+from parcel_intel.ports.errors import PublishedIndicioFileError
 
 
 def _criterion_label(criterion_id: str) -> str:
@@ -412,6 +429,41 @@ def planning_sidecar(notes: PlanningContextNotes) -> dict[str, object]:
     }
 
 
+REVIEW_SIDECAR_KEYS = ("metodo", "criterio", "textos", "recuento")
+REVIEW_COUNT_KEYS = ("revisados", "sin_confirmar", "sin_marca", "comprobados_en_campo")
+REVIEW_METHOD = "marca_revision_indicio@1"
+REVIEW_CRITERION = (
+    "Doble revisión del ADR 0068 sobre la huella huella_indicio@1 del tramo publicado; solo "
+    "marcan las decisiones vigentes; las caducadas y huérfanas no dan marca."
+)
+"""Listas cerradas de los bloques `revision` y `campo` de cada feature y del bloque
+`revision_indicios` del `.procedencia.json` (#735, ADR 0129)."""
+
+
+def review_sidecar(notes: IndicioReviewNotes) -> dict[str, object]:
+    """Bloque `revision_indicios` del `.procedencia.json`: sin ids, alias ni fechas de decisión."""
+    validation = notes.validation
+    return {
+        "metodo": REVIEW_METHOD,
+        "criterio": REVIEW_CRITERION,
+        "textos": (
+            {
+                "validado_por_fundador": validation.validated_by_founder.isoformat(),
+                "url": validation.validation_url,
+                "huella": validation.text_hash,
+            }
+            if validation is not None
+            else None
+        ),
+        "recuento": {
+            "revisados": notes.reviewed,
+            "sin_confirmar": notes.unconfirmed,
+            "sin_marca": notes.unmarked,
+            "comprobados_en_campo": notes.field_marks,
+        },
+    }
+
+
 WITHDRAWAL_SIDECAR_KEYS = (
     "metodo",
     "politica",
@@ -516,6 +568,17 @@ def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
         properties["estado_juridico"] = legal_status_document(item.legal_status)
     if item.planning_context is not None:  # solo si cruza parcelación catalogada (#403)
         properties["planeamiento"] = planning_context_document(item.planning_context)
+    if item.review_mark is not None:  # solo con revisión vigente (#735)
+        properties["revision"] = {
+            "estado": item.review_mark.estado,
+            "texto": item.review_mark.texto,
+        }
+    if item.field_mark is not None:  # solo con comprobación de campo vigente (#735)
+        properties["campo"] = {
+            "valor": item.field_mark.valor,
+            "mes": item.field_mark.mes,
+            "texto": item.field_mark.texto,
+        }
     return {
         "type": "Feature",
         "id": item.public_id,
@@ -681,6 +744,8 @@ def sidecar_document(
         document["planeamiento"] = planning_sidecar(publication.planning_notes)
     if publication.withdrawal_notes is not None:  # siempre que se calculó (#416)
         document["retirada"] = withdrawal_sidecar(publication.withdrawal_notes)
+    if publication.review_notes is not None:  # solo con revisiones o comprobaciones (#735)
+        document["revision_indicios"] = review_sidecar(publication.review_notes)
     return document
 
 
@@ -743,6 +808,19 @@ class GeoJsonPublishedDiscrepancySink:
         self._repository_url = repository_url
         self._threshold = size_threshold_bytes
 
+    def render(self, publication: DiscrepancyLayerPublication) -> PublishedIndicioFile:
+        """La colección que `publish` escribiría, leída como la lee `PublishedIndicioSource`
+        (#735, ADR 0129). No escribe nada."""
+        serialized = self._serialize(publication)
+        try:
+            return parse_published_indicio_document(
+                json.loads(serialized.text), publication.municipality_code
+            )
+        except PublishedIndicioFileError as error:
+            raise PublishedLayerError(
+                f"{DISCREPANCY_LAYER_ID}/{publication.municipality_code}: {error}"
+            ) from error
+
     def publish(
         self, publications: Sequence[DiscrepancyLayerPublication]
     ) -> tuple[PublishedFile, ...]:
@@ -773,6 +851,41 @@ class GeoJsonPublishedDiscrepancySink:
         write_atomic(self._directory, INDEX_FILENAME, index_text)
         write_atomic(self._directory, INDEX_FILENAME + PROVENANCE_SUFFIX, index_provenance_text)
         return tuple(item.file for item in serialized)
+
+    @staticmethod
+    def _check_marks(label: str, item: PublishedDiscrepancy) -> None:
+        """Última barrera de las marcas de revisión y de campo (#735): lista cerrada de claves,
+        textos constantes, marca de los textos vigente y aviso de imágenes coherente."""
+        mark = item.review_mark
+        reviewed_warning = item.images.warning == INDICIO_IMAGES_WARNING_REVIEWED
+        if (mark is not None) != reviewed_warning:
+            raise PublishedLayerError(
+                f"{label}: revisión de indicios: aviso de imágenes incoherente"
+            )
+        if mark is not None:
+            expected = {"revisado": REVIEWED_MARK_TEXT, "sin_confirmar": UNCONFIRMED_MARK_TEXT}
+            if expected.get(mark.estado) != mark.texto:
+                raise PublishedLayerError(f"{label}: revisión de indicios: {_INVALID_KEYS}")
+            if not indicio_public_review_texts_approved():
+                raise PublishedLayerError(f"{label}: revisión de indicios: textos sin aprobar")
+        field = item.field_mark
+        if field is not None:
+            if (
+                field.valor != "comprobado_en_campo"
+                or MONTH_RE.fullmatch(field.mes) is None
+                or field.texto != field_check_mark_text(field.mes)
+            ):
+                raise PublishedLayerError(f"{label}: comprobación de campo: {_INVALID_KEYS}")
+            if not field_check_texts_approved():
+                raise PublishedLayerError(f"{label}: comprobación de campo: textos sin aprobar")
+            if (
+                mark is not None
+                and mark.estado == "sin_confirmar"
+                and not FIELD_MARK_ON_UNCONFIRMED
+            ):
+                raise PublishedLayerError(
+                    f"{label}: comprobación de campo: no se publica en un tramo sin confirmar"
+                )
 
     def _serialize(self, publication: DiscrepancyLayerPublication) -> _Serialized:
         code = publication.municipality_code
@@ -813,6 +926,7 @@ class GeoJsonPublishedDiscrepancySink:
                 block = planning_context_document(item.planning_context)
                 if tuple(block) != PLANNING_FEATURE_KEYS:
                     raise PublishedLayerError(f"{label}: planeamiento: {_INVALID_KEYS}")
+            self._check_marks(label, item)
             for status in item.legal_status:
                 try:
                     check_published_legal_status(status)
@@ -840,6 +954,14 @@ class GeoJsonPublishedDiscrepancySink:
             or set(planning_block) != set(PLANNING_SIDECAR_KEYS)
         ):
             raise PublishedLayerError(f"{label}: planeamiento: {_INVALID_KEYS}")
+        review_block = sidecar_doc.get("revision_indicios")
+        if review_block is not None and (
+            not isinstance(review_block, dict)
+            or tuple(review_block) != REVIEW_SIDECAR_KEYS
+            or not isinstance(review_block["recuento"], dict)
+            or tuple(review_block["recuento"]) != REVIEW_COUNT_KEYS
+        ):
+            raise PublishedLayerError(f"{label}: revisión de indicios: {_INVALID_KEYS}")
         withdrawal_block = sidecar_doc.get("retirada")
         if withdrawal_block is not None and (
             not isinstance(withdrawal_block, dict)

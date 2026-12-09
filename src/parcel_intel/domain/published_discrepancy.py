@@ -24,7 +24,7 @@ El dominio no conoce EPSG:4326: la zona sigue en EPSG:25830.
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import Final
 
@@ -43,12 +43,19 @@ from parcel_intel.domain.discrepancy_policy import (
     is_publishable_indicio as is_publishable_indicio,
 )
 from parcel_intel.domain.discrepancy_report import DiscrepancyRecord, MunicipalDiscrepancyReport
+from parcel_intel.domain.field_check_texts import PublicFieldMark
 from parcel_intel.domain.geometry import Geometry, MultiLineGeometry, TrailShape
 from parcel_intel.domain.indicio_images import IndicioImages, IndicioImagesNotes
 from parcel_intel.domain.indicio_planning_context import (
     PlanningContextNotes,
     PublishedPlanningContext,
 )
+from parcel_intel.domain.indicio_public_marks import (
+    IndicioPublicMarks,
+    IndicioReviewNotes,
+    PublicReviewMark,
+)
+from parcel_intel.domain.indicio_public_review_texts import INDICIO_IMAGES_WARNING_REVIEWED
 from parcel_intel.domain.indicio_stretches import IndicioStretches
 from parcel_intel.domain.parcel_identifiers import (
     CADASTRAL_REFERENCE_RE as CADASTRAL_REFERENCE_RE,
@@ -148,6 +155,10 @@ class PublishedDiscrepancy:
     street_citation: PublishedStreetCitation | None = None
     # Contexto de planeamiento de esta feature (#403); None si no cruza parcelación catalogada.
     planning_context: PublishedPlanningContext | None = None
+    # Marca de revisión humana de esta feature (#735, ADR 0129); None sin revisión vigente.
+    review_mark: PublicReviewMark | None = None
+    # Marca de comprobación de campo de esta feature (#735, ADR 0129); None sin ella.
+    field_mark: PublicFieldMark | None = None
 
 
 @dataclass(frozen=True)
@@ -179,6 +190,8 @@ class DiscrepancyLayerPublication:
     planning_notes: PlanningContextNotes | None = None
     # Bloque `retirada` del .procedencia.json (#416); presente siempre que se calculó.
     withdrawal_notes: WithdrawalNotes | None = None
+    # Bloque `revision_indicios` del .procedencia.json (#735); None sin revisiones ni campo.
+    review_notes: IndicioReviewNotes | None = None
 
 
 @dataclass(frozen=True)
@@ -211,6 +224,8 @@ class DiscrepancyPublicationResult:
     planning_counts: tuple[tuple[str, PlanningContextNotes], ...] = ()
     # Por municipio publicado: notas de la retirada de trozos (#416).
     withdrawal_counts: tuple[tuple[str, WithdrawalNotes], ...] = ()
+    # Por municipio publicado: notas de la revisión y del campo (#735), si las hay.
+    review_counts: tuple[tuple[str, IndicioReviewNotes], ...] = ()
 
 
 def public_indicio_id(discrepancy: Discrepancy) -> str:
@@ -623,3 +638,33 @@ def build_discrepancy_layer(
         ),
         omitted=omitted,
     )
+
+
+def with_review_marks(
+    publication: DiscrepancyLayerPublication,
+    marks: Sequence[IndicioPublicMarks],
+    notes: IndicioReviewNotes | None,
+) -> DiscrepancyLayerPublication:
+    """Copia con `review_mark`/`field_mark` en las features marcadas, el aviso de imágenes de
+    revisado en las que tienen marca de revisión y `review_notes` (#735, ADR 0129). Un
+    `tramo_id` de `marks` que no está en la publicación es un error de programación."""
+    by_id = {mark.tramo_id: mark for mark in marks}
+    present = {item.public_id for item in publication.content.items}
+    if not set(by_id) <= present:
+        raise ValueError("with_review_marks: marca de un tramo que no está publicado")
+    items: list[PublishedDiscrepancy] = []
+    for item in publication.content.items:
+        mark = by_id.get(item.public_id)
+        if mark is None:
+            items.append(item)
+            continue
+        images = item.images
+        if mark.review is not None:
+            images = replace(images, warning=INDICIO_IMAGES_WARNING_REVIEWED)
+        items.append(replace(item, review_mark=mark.review, field_mark=mark.field, images=images))
+    content = PublishableLayer[PublishedDiscrepancy](
+        name=publication.content.name,
+        items=tuple(items),
+        layer_provenance=publication.content.layer_provenance,
+    )
+    return replace(publication, content=content, review_notes=notes)

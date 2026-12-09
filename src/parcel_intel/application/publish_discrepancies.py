@@ -25,8 +25,14 @@ La retirada de trozos en zona edificada, urbana o urbanizable (#416, ADR 0128) s
 después de los tramos, con los ficheros INTERNOS de `zona-edificada` y `planeamiento-trozos`;
 la tabla, las imágenes, el estado jurídico, el callejero y el planeamiento se calculan solo
 sobre lo que queda publicado.
+La marca de revisión y de campo de cada tramo (#735, ADR 0129) se añade al final: pide al sink
+la colección que escribiría (`render`), calcula la huella `huella_indicio@1` de cada tramo
+sobre ella y cruza las revisiones (`curated/indicios/`) y las comprobaciones de campo
+(`curated/campo/`, solo la colección `indicios`). Un fichero no válido hace fallar el
+municipio; las aprobaciones caducadas y las revisiones o comprobaciones huérfanas no: ese tramo
+sale sin marca y la CLI lo avisa.
 Orden de los fallos: #94 → interno → tramos → zona edificada → planeamiento por trozo →
-tabla → imágenes → estado jurídico → callejero → planeamiento.
+tabla → imágenes → estado jurídico → callejero → planeamiento → revisión → campo.
 
 Ningún mensaje lleva un `record_id`: solo el `public_id`, que ya es público.
 """
@@ -66,6 +72,12 @@ from parcel_intel.domain.convergence import (
     image_axis,
 )
 from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport
+from parcel_intel.domain.field_check import (
+    FieldCheckSet,
+    InvalidFieldCheckError,
+    reconcile_field_checks,
+)
+from parcel_intel.domain.field_check_texts import UnapprovedFieldCheckTextError
 from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.indicio_images import (
     IndicioImages,
@@ -73,7 +85,17 @@ from parcel_intel.domain.indicio_images import (
     build_indicio_images,
     indicio_images_notes,
 )
+from parcel_intel.domain.indicio_package import InvalidIndicioError, reviewable_indicios
 from parcel_intel.domain.indicio_pieces import indicio_pieces
+from parcel_intel.domain.indicio_public_review import indicio_public_marks
+from parcel_intel.domain.indicio_public_review_texts import (
+    UnapprovedIndicioPublicReviewTextError,
+)
+from parcel_intel.domain.indicio_review import (
+    IndicioReviewSet,
+    InvalidIndicioReviewError,
+    reconcile_indicios,
+)
 from parcel_intel.domain.indicio_stretches import (
     STRETCH_FILE_INVALID,
     STRETCH_FILE_MISSING,
@@ -110,6 +132,7 @@ from parcel_intel.domain.published_discrepancy import (
     indicio_livestock_trail_ids,
     indicio_stretches,
     published_indicio_ids,
+    with_review_marks,
 )
 from parcel_intel.domain.published_legal_status import LegalStatusNotPublishableError
 from parcel_intel.domain.published_stretches import StretchNotPublishableError
@@ -119,10 +142,14 @@ from parcel_intel.ports.discrepancy_report_source import DiscrepancyReportSource
 from parcel_intel.ports.errors import (
     ComparisonManifestFileError,
     DiscrepancyReportUnavailableError,
+    FieldCheckFileError,
     HistoricCoverageError,
+    IndicioReviewFileError,
     IndicioStretchFileUnreadableError,
     TrailLayerFileError,
 )
+from parcel_intel.ports.field_check_source import FieldCheckSource
+from parcel_intel.ports.indicio_review_source import IndicioReviewSource
 from parcel_intel.ports.indicio_stretch_source import IndicioStretchSource
 from parcel_intel.ports.published_discrepancy_sink import PublishedDiscrepancySink
 
@@ -137,6 +164,9 @@ _STRETCHES = "tramos de indicio"
 _STREET = "callejero oficial"
 _PLANNING = "planeamiento"
 _WITHDRAWAL = "retirada de trozos"
+_REVIEW = "revisión de indicios"
+_FIELD = "comprobaciones de campo"
+NOT_REVIEWABLE = f"{_REVIEW}: el fichero que se publicaría no es revisable"
 _INVALID_ROW = "fila no válida"
 _RERUN_SUFFIXES = ("ejecuta imagenes-comparacion", "ejecutar imagenes-comparacion")
 
@@ -147,6 +177,9 @@ def _for_indicios(reason: str) -> str:
     if reason.endswith(_RERUN_SUFFIXES):
         return f"{reason}-indicios"
     return reason
+
+
+_NO_REVIEWS = IndicioReviewSet()
 
 
 class _MunicipalityFailed(Exception):
@@ -168,11 +201,14 @@ class PublishDiscrepanciesUseCase:
         street_citations: BuildStreetCitationsUseCase,
         planning_contexts: BuildIndicioPlanningContextsUseCase | None = None,
         withdrawals: DecidePieceWithdrawalsUseCase | None = None,
+        reviews: IndicioReviewSource | None = None,
+        field_checks: FieldCheckSource | None = None,
     ) -> None:
         """`planning_contexts` None: sin contexto de planeamiento ni su bloque (solo tests
         anteriores a #403; la CLI lo inyecta siempre). `withdrawals` None: no se retira ningún
         trozo ni sale el bloque `retirada` (solo tests anteriores a #416; la CLI lo inyecta
-        siempre)."""
+        siempre). `reviews` y `field_checks` None: ni lee ni marca (solo tests anteriores a #735;
+        la CLI los inyecta siempre)."""
         self._reports = reports
         self._sink = sink
         self._internal_reports = internal_reports
@@ -183,6 +219,8 @@ class PublishDiscrepanciesUseCase:
         self._street_citations = street_citations
         self._planning_contexts = planning_contexts
         self._withdrawals = withdrawals
+        self._reviews = reviews
+        self._field_checks = field_checks
 
     def execute(self, municipality_codes: Sequence[str]) -> DiscrepancyPublicationResult:
         publications: list[DiscrepancyLayerPublication] = []
@@ -254,6 +292,11 @@ class PublishDiscrepanciesUseCase:
                 for p in publications
                 if p.withdrawal_notes is not None
             ),
+            review_counts=tuple(
+                (p.municipality_code, p.review_notes)
+                for p in publications
+                if p.review_notes is not None
+            ),
         )
 
     def _build(self, code: str) -> DiscrepancyLayerBuild:
@@ -302,7 +345,7 @@ class PublishDiscrepanciesUseCase:
         citations = self._citations(code, lines)
         planning = self._planning(code, lines, livestock)
         try:
-            return build_discrepancy_layer(
+            build = build_discrepancy_layer(
                 report,
                 tables,
                 statuses,
@@ -328,6 +371,47 @@ class PublishDiscrepanciesUseCase:
             raise _MunicipalityFailed(f"{_TABLE}: {error.reason}") from error
         except LegalStatusNotPublishableError as error:
             raise _MunicipalityFailed(f"{_LEGAL_STATUS}: {error.reason}") from error
+        return self._mark(code, build)
+
+    def _mark(self, code: str, build: DiscrepancyLayerBuild) -> DiscrepancyLayerBuild:
+        """Marca de revisión y de campo de cada tramo (#735, ADR 0129). Sin lectores, o sin
+        colección que marcar (#416), la publicación sale tal cual; igual sin revisiones ni
+        comprobaciones (nada cambia)."""
+        publication = build.publication
+        if publication is None or (self._reviews is None and self._field_checks is None):
+            return build
+        try:
+            items = reviewable_indicios(self._sink.render(publication))
+        except InvalidIndicioError as error:
+            raise _MunicipalityFailed(NOT_REVIEWABLE) from error
+        try:
+            review_set = self._reviews.reviews(code) if self._reviews is not None else None
+            review_state = reconcile_indicios(
+                code, items, review_set if review_set is not None else _NO_REVIEWS
+            )
+        except IndicioReviewFileError as error:
+            raise _MunicipalityFailed(f"{_REVIEW}: {error.detail}") from error  # sin la ruta
+        except InvalidIndicioReviewError as error:
+            raise _MunicipalityFailed(f"{_REVIEW}: {error}") from error
+        try:
+            checks = self._field_checks.checks(code) if self._field_checks is not None else None
+            own = FieldCheckSet(
+                tuple(c for c in checks.checks if c.collection == "indicios")
+                if checks is not None
+                else ()
+            )
+            field_state = reconcile_field_checks(code, items, None, own)
+        except FieldCheckFileError as error:
+            raise _MunicipalityFailed(f"{_FIELD}: {error.detail}") from error  # sin la ruta
+        except InvalidFieldCheckError as error:
+            raise _MunicipalityFailed(f"{_FIELD}: {error}") from error
+        try:
+            marks, notes = indicio_public_marks(review_state, field_state)
+        except (UnapprovedIndicioPublicReviewTextError, UnapprovedFieldCheckTextError) as error:
+            raise _MunicipalityFailed(str(error)) from error
+        if notes is None:
+            return build
+        return replace(build, publication=with_review_marks(publication, marks, notes))
 
     def _indicio_stretches(
         self,

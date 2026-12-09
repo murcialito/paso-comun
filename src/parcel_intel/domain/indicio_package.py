@@ -53,6 +53,10 @@ ENTORNO_GRADOS: Final = 0.003
 """Margen, en grados, con el que se amplía la caja del tramo para el entorno (≈ 250-330 m).
 Valor inicial a revisar con el fundador (ADR de #513)."""
 
+REVIEW_OUTPUT_KEYS: Final = frozenset({"revision", "campo"})
+"""Propiedades con el resultado de la revisión o del campo (#735, ADR 0129): fuera del paquete
+del backoffice, para que la revisión siga siendo ciega."""
+
 TRAMO_ID_RE: Final = re.compile(r"^[0-9a-f]{16}(-[1-9][0-9]*)?$")
 """Forma de un `tramo_id` (y de un id público de indicio): 16 hex y, si lo lleva, `-N`."""
 
@@ -493,7 +497,9 @@ def build_indicio_package(
         "atribucion": list(file.attribution),
         "procedencia": dict(file.provenance),
         "geometria": dict(item.feature.geometry or {}),
-        "propiedades": dict(item.feature.properties),
+        "propiedades": {
+            k: v for k, v in item.feature.properties.items() if k not in REVIEW_OUTPUT_KEYS
+        },
         "entorno": {key: dict(value) for key, value in entorno.items()},
     }
 
@@ -864,7 +870,11 @@ def indicio_package_problems(
         found += _hash_problems(document.get("tramo_sha256"), "tramo_sha256")
         properties = document.get("propiedades")
         if isinstance(properties, dict):
-            extra = set(properties) - set(ALLOWED_PROPERTIES["discrepancias"])
+            found += [
+                f"propiedades.{key}: resultado de la revisión fuera del paquete"
+                for key in sorted(REVIEW_OUTPUT_KEYS & set(properties))
+            ]
+            extra = set(properties) - set(ALLOWED_PROPERTIES["discrepancias"]) - REVIEW_OUTPUT_KEYS
             found += [
                 f"propiedades.{key}: clave fuera de ALLOWED_PROPERTIES" for key in sorted(extra)
             ]

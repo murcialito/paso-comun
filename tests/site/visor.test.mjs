@@ -8462,6 +8462,12 @@ test("H403 CA3: sin bloque, o con un bloque que no vale, no hay línea (falla ce
   assert.ok(!Object.hasOwn(fichaIndicio(propsIndicio(), CONFIG), "planeamiento"));
 });
 
+test("H735 CA8: el GPX admite las claves revision y campo", () => {
+  for (const clave of ["revision", "campo"]) {
+    assert.ok(gpxMod.PROPIEDADES_PERMITIDAS.discrepancias.includes(clave));
+  }
+});
+
 test("H403 CA9: el GPX admite la clave planeamiento y no la exporta", () => {
   assert.ok(gpxMod.PROPIEDADES_PERMITIDAS.discrepancias.includes("planeamiento"));
 });
