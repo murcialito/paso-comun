@@ -1,0 +1,449 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3690.0,
+            500.0
+          ],
+          [
+            3300.0,
+            720.0
+          ],
+          [
+            3000.0,
+            905.0
+          ],
+          [
+            2600.0,
+            1150.0
+          ],
+          [
+            2300.0,
+            1345.0
+          ],
+          [
+            1965.0,
+            1560.0
+          ],
+          [
+            1292.0,
+            1983.0
+          ],
+          [
+            812.0,
+            2292.0
+          ],
+          [
+            300.0,
+            2615.0
+          ],
+          [
+            20.0,
+            2795.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T001",
+        "kind": "camino",
+        "label": "Calle y Camino de Toledo",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5971909d245587cecd820e83e50ae43a5eda2760b64cc5f15216c5c9cc790d47"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            2440.0,
+            1305.0
+          ],
+          [
+            2400.0,
+            1400.0
+          ],
+          [
+            2372.0,
+            1520.0
+          ],
+          [
+            2368.0,
+            1650.0
+          ],
+          [
+            2390.0,
+            1720.0
+          ],
+          [
+            2395.0,
+            1850.0
+          ],
+          [
+            2385.0,
+            1960.0
+          ],
+          [
+            2350.0,
+            2060.0
+          ],
+          [
+            2295.0,
+            2160.0
+          ],
+          [
+            2245.0,
+            2260.0
+          ],
+          [
+            2195.0,
+            2400.0
+          ],
+          [
+            2160.0,
+            2520.0
+          ],
+          [
+            2130.0,
+            2650.0
+          ],
+          [
+            2112.0,
+            2780.0
+          ],
+          [
+            2115.0,
+            2900.0
+          ],
+          [
+            2130.0,
+            2950.0
+          ],
+          [
+            2040.0,
+            2965.0
+          ],
+          [
+            1950.0,
+            2985.0
+          ],
+          [
+            1880.0,
+            3010.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T002",
+        "kind": "camino",
+        "label": "Camino de la Casa del Monte",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5971909d245587cecd820e83e50ae43a5eda2760b64cc5f15216c5c9cc790d47"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            1530.0,
+            2260.0
+          ],
+          [
+            1560.0,
+            2350.0
+          ],
+          [
+            1590.0,
+            2480.0
+          ],
+          [
+            1620.0,
+            2600.0
+          ],
+          [
+            1640.0,
+            2750.0
+          ],
+          [
+            1650.0,
+            2900.0
+          ],
+          [
+            1660.0,
+            3050.0
+          ],
+          [
+            1665.0,
+            3200.0
+          ],
+          [
+            1670.0,
+            3250.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T003",
+        "kind": "camino",
+        "label": "Camino del Retamar a la Casa del Monte",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5971909d245587cecd820e83e50ae43a5eda2760b64cc5f15216c5c9cc790d47"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            4780.0,
+            1420.0
+          ],
+          [
+            4783.0,
+            1600.0
+          ],
+          [
+            4830.0,
+            1670.0
+          ],
+          [
+            4900.0,
+            1800.0
+          ],
+          [
+            4950.0,
+            1950.0
+          ],
+          [
+            4985.0,
+            2110.0
+          ],
+          [
+            5050.0,
+            2180.0
+          ],
+          [
+            5150.0,
+            2260.0
+          ],
+          [
+            5230.0,
+            2320.0
+          ],
+          [
+            5250.0,
+            2400.0
+          ],
+          [
+            5255.0,
+            2500.0
+          ],
+          [
+            5250.0,
+            2620.0
+          ],
+          [
+            5245.0,
+            2800.0
+          ],
+          [
+            5235.0,
+            2950.0
+          ],
+          [
+            5200.0,
+            3120.0
+          ],
+          [
+            5130.0,
+            3250.0
+          ],
+          [
+            5050.0,
+            3330.0
+          ],
+          [
+            5045.0,
+            3385.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T004",
+        "kind": "camino",
+        "label": "Camino del Regajal a Ontígola",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5971909d245587cecd820e83e50ae43a5eda2760b64cc5f15216c5c9cc790d47"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            4800.0,
+            1450.0
+          ],
+          [
+            4950.0,
+            1500.0
+          ],
+          [
+            5050.0,
+            1530.0
+          ],
+          [
+            5130.0,
+            1550.0
+          ],
+          [
+            5300.0,
+            1556.0
+          ],
+          [
+            5500.0,
+            1716.0
+          ],
+          [
+            5700.0,
+            1877.0
+          ],
+          [
+            5850.0,
+            1990.0
+          ],
+          [
+            5960.0,
+            2072.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T005",
+        "kind": "camino",
+        "label": "Camino de Ontígola por el Mar",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5971909d245587cecd820e83e50ae43a5eda2760b64cc5f15216c5c9cc790d47"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3320.0,
+            1880.0
+          ],
+          [
+            3255.0,
+            2050.0
+          ],
+          [
+            3245.0,
+            2250.0
+          ],
+          [
+            3290.0,
+            2380.0
+          ],
+          [
+            3390.0,
+            2500.0
+          ],
+          [
+            3480.0,
+            2600.0
+          ],
+          [
+            3560.0,
+            2700.0
+          ],
+          [
+            3620.0,
+            2800.0
+          ],
+          [
+            3665.0,
+            2900.0
+          ],
+          [
+            3710.0,
+            3000.0
+          ],
+          [
+            3760.0,
+            3100.0
+          ],
+          [
+            3820.0,
+            3200.0
+          ],
+          [
+            3880.0,
+            3300.0
+          ],
+          [
+            3935.0,
+            3400.0
+          ],
+          [
+            3975.0,
+            3500.0
+          ],
+          [
+            4020.0,
+            3600.0
+          ],
+          [
+            4070.0,
+            3700.0
+          ],
+          [
+            4150.0,
+            3800.0
+          ],
+          [
+            4240.0,
+            3900.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T006",
+        "kind": "camino",
+        "label": "Camino de la Salina de Paralejos",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T15:11:43+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5971909d245587cecd820e83e50ae43a5eda2760b64cc5f15216c5c9cc790d47"
+      }
+    }
+  ]
+}
