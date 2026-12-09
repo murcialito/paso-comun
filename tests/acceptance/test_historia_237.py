@@ -725,6 +725,8 @@ def test_ca17_el_revision_json_real_sin_revisoras_sigue_en_transicion(tmp_path: 
     revisiones son de origen `heredada` y la política es de transición (la publicación real no
     cambia)."""
     real = ROOT / "curated" / "candidatos" / "28043" / "revision.json"
+    if not real.is_file():
+        pytest.skip("sin revision.json heredado: las 40 aprobaciones de prueba se retiraron")
     (tmp_path / "28043").mkdir()
     shutil.copyfile(real, tmp_path / "28043" / "revision.json")
     reviews = CuratedCandidateReviewFiles(tmp_path).reviews("28043")
