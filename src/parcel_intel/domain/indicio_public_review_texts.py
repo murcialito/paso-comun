@@ -3,8 +3,8 @@
 Dos marcas cortas y neutras («Revisado a mano.» y «Revisado a mano: sin confirmar.») y el aviso
 de imágenes de un tramo revisado (el de siempre dice «no ha sido revisado por una persona» y
 se contradiría con la marca). Los valores son **propuestas**: los decide el fundador en la PR
-(lección de #567). `INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION` se queda en `None` hasta que él dé
-la marca; sin ella vigente, un municipio con una marca de revisión que dar no se publica.
+(lección de #567). El fundador dio la marca el 2026-12-09 (comentario de #735); si cambia un
+texto, la marca deja de valer y un municipio con una marca de revisión que dar no se publica.
 
 `FIELD_MARK_ON_UNCONFIRMED` entra en la huella: junto a «sin confirmar», «comprobado sobre el
 terreno» se leería como el motivo del rechazo; lo fija el fundador al dar la marca. No hay
@@ -14,6 +14,7 @@ Solo stdlib y `domain`; puro y determinista.
 """
 
 import hashlib
+from datetime import date
 from typing import Final
 
 from parcel_intel.domain.public_card import TextValidation
@@ -27,7 +28,11 @@ INDICIO_IMAGES_WARNING_REVIEWED: Final = (
 FIELD_MARK_ON_UNCONFIRMED: Final = False
 """¿Sale la marca de campo en un tramo «sin confirmar»? Recomendación: no."""
 
-INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION: TextValidation | None = None
+INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 9),
+    validation_url="https://github.com/murcialito/paso-comun/issues/735#issuecomment-7563279069",
+    text_hash="35ab3ed6bf7cb29e5b33217f3793051353edfef313c3c70b6ea5a03f7f1bc96f",
+)
 """Marca del visto bueno del fundador: fecha, URL y sha256 de
 `indicio_public_review_text_fingerprint()`. La da él, no un agente."""
 

@@ -730,8 +730,11 @@ def test_735_la_huella_se_calcula_sobre_lo_publicado(approved_texts: None) -> No
     assert (notes.stale_reviews, notes.reviewed) == (1, 0)
 
 
-def test_735_sin_la_marca_de_los_textos_falla_el_municipio_sin_escribir() -> None:
+def test_735_sin_la_marca_de_los_textos_falla_el_municipio_sin_escribir(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     (first, *_) = _published_items(PAIRS)
+    monkeypatch.setattr(review_texts, "INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION", None)
     setup = _Setup(PAIRS, reviews=_Reviews(IndicioReviewSet((_approve(first),))))
     assert _failure(setup) == review_texts.INDICIO_PUBLIC_REVIEW_TEXTS_NOT_APPROVED
 

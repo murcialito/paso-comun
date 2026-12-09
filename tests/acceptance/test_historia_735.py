@@ -314,7 +314,7 @@ def test_ca6_sin_marca_de_los_textos_falla_con_1_sin_escribir_y_sin_marcas_no_la
 ) -> None:
     """CA6. Dado un municipio con al menos una marca de revisión que dar y `INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION` sin la huella vigente cuando se ejecuta `publicar-discrepancias` entonces falla con 1 sin escribir nada (todo o nada), con el motivo fijo de los textos sin aprobar. Sin marcas que dar no mira la marca (patrón de `public_field_mark`). Lo mismo con la marca de campo y `FIELD_CHECK_TEXT_VALIDATION`."""
     a = base["items"][0]
-    assert review_texts.INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION is None
+    monkeypatch.setattr(review_texts, "INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION", None)
     directory = tmp_path / "site"
     setup = _Setup(
         PAIRS,
