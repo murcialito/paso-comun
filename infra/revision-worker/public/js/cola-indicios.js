@@ -98,8 +98,11 @@ export function modeloColaIndicios(indice, mis) {
   });
   // «en disputa» solo lo ve quien desempata (la API da `disputas` solo a esa persona).
   const mostrados = mis === null || mis.disputas === null ? ESTADOS_INDICIOS.filter((e) => e !== "en_disputa") : ESTADOS_INDICIOS;
+  const ids = new Set(indice.indicios.map((c) => c.tramo_id));
+  const huerfanas = mis === null ? 0 : [...mis.propias.keys()].filter((id) => !ids.has(id)).length;
   return {
     municipio: indice.municipio,
+    huerfanas,
     nombreMunicipio: indice.nombre_municipio,
     decisionesDisponibles: mis !== null,
     filas,
