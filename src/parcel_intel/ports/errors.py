@@ -964,6 +964,15 @@ class CandidateReviewSinkError(Exception):
         self.detail = detail
 
 
+class ImportSummaryFileError(Exception):
+    """No se pudo escribir o leer un `resumen_importacion@1` -- historia #709. Motivo fijo,
+    sin valores ni rutas."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
 class HistoricSheetAnnotationFileError(Exception):
     """El fichero de anotaciones de hojas históricas
     (`curated/catastro_historico/<ine>/anotaciones.json`) no cumple el formato -- historia

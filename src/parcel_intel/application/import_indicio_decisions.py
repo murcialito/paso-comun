@@ -21,6 +21,7 @@ from parcel_intel.application.import_backoffice_decisions import (
 )
 from parcel_intel.domain.human_review import github_user_key
 from parcel_intel.domain.indicio_backoffice_export import (
+    ExportedIndicioDecision,
     IndicioBackofficeExport,
     InvalidIndicioExportError,
     MergedIndicioReviewerFile,
@@ -40,7 +41,7 @@ from parcel_intel.domain.indicio_review import (
     reconcile_indicios,
 )
 from parcel_intel.domain.published_stretches import PUBLISHED_FORMAT
-from parcel_intel.domain.review_import import ImportOutcome
+from parcel_intel.domain.review_import import ImportOutcome, StalePolicy, split_by_fingerprint
 from parcel_intel.ports.errors import (
     IndicioExportFileError,
     IndicioReviewFileError,
@@ -92,7 +93,12 @@ class ImportIndicioDecisionsUseCase:
         self._reviews = reviews
         self._sink = sink
 
-    def execute(self, municipality_codes: Sequence[str], entries: Sequence[str]) -> ImportResult:
+    def execute(
+        self,
+        municipality_codes: Sequence[str],
+        entries: Sequence[str],
+        stale_policy: StalePolicy = "fallar",
+    ) -> ImportResult:
         codes = tuple(dict.fromkeys(municipality_codes))
         failed_entries: list[FailedEntry] = []
         by_code: dict[str, list[IndicioBackofficeExport]] = {}
@@ -122,7 +128,7 @@ class ImportIndicioDecisionsUseCase:
                 failed.append(FailedMunicipality(code, "más de una exportación del municipio"))
                 continue
             try:
-                imported.append(self._import(found[0]))
+                imported.append(self._import(found[0], stale_policy))
             except _Failure as error:
                 failed.append(FailedMunicipality(code, str(error)))
         return ImportResult(tuple(imported), tuple(failed_entries), tuple(failed))
@@ -143,32 +149,37 @@ class ImportIndicioDecisionsUseCase:
         except InvalidIndicioError as error:
             raise _Failure(f"fichero publicado no válido: {error}; {REPUBLISH_HINT}") from error
 
-    def _import(self, export: IndicioBackofficeExport) -> MunicipalImport:
+    def _import(
+        self, export: IndicioBackofficeExport, stale_policy: StalePolicy
+    ) -> MunicipalImport:
         code = export.municipality_code
         items = self._published_items(code)
         fingerprints = {i.tramo_id: indicio_fingerprint(i) for i in items}
         indicios = {i.tramo_id: i.indicio for i in items}
-        missing = sorted({d.tramo_id for d in export.decisions if d.tramo_id not in fingerprints})
-        stale = sorted(
-            {
-                d.tramo_id
-                for d in export.decisions
-                if d.tramo_id in fingerprints and d.tramo_sha256 != fingerprints[d.tramo_id]
-            }
+        split = split_by_fingerprint(
+            [(d.tramo_id, d.tramo_sha256) for d in export.decisions], fingerprints
         )
-        if missing or stale:
-            parts = []
-            if stale:
-                parts.append("huella distinta de la del fichero publicado: " + ", ".join(stale))
-            if missing:
-                parts.append("tramos que ya no están publicados: " + ", ".join(missing))
-            raise _Failure("; ".join(parts) + f"; {REEXPORT_HINT}")
+        decisions = export.decisions
+        if stale_policy == "fallar":
+            if split.missing or split.stale:
+                parts = []
+                if split.stale:
+                    parts.append(
+                        "huella distinta de la del fichero publicado: " + ", ".join(split.stale)
+                    )
+                if split.missing:
+                    parts.append("tramos que ya no están publicados: " + ", ".join(split.missing))
+                raise _Failure("; ".join(parts) + f"; {REEXPORT_HINT}")
+        else:
+            decisions = tuple(
+                d for d in decisions if fingerprints.get(d.tramo_id) == d.tramo_sha256
+            )
         try:
             review_set = self._reviews.reviews(code)
         except IndicioReviewFileError as error:
             raise _Failure(f"fichero de revisión no válido: {error.detail}") from error
-        self._check_aliases(export, review_set.reviews)
-        merged = self._merge(export, indicios, review_set.reviews)
+        self._check_aliases(decisions, review_set.reviews)
+        merged = self._merge(decisions, indicios, review_set.reviews)
         aliases = {m.file.reviewer for m in merged}
         final = tuple(r for r in review_set.reviews if r.reviewed_by not in aliases) + tuple(
             r for m in merged for r in m.file.reviews
@@ -190,7 +201,7 @@ class ImportIndicioDecisionsUseCase:
                 f"aviso {code}: régimen de la exportación {export.regime}, "
                 f"revisoras.json {roster_regime}"
             )
-        modes = {d.tramo_id: d.mode for d in export.decisions}
+        modes = {d.tramo_id: d.mode for d in decisions}
         for item in state.indicios:
             tramo = item.tramo_id
             if tramo not in modes:
@@ -208,17 +219,21 @@ class ImportIndicioDecisionsUseCase:
                 raise _Failure(error.detail) from error
         return MunicipalImport(
             municipality_code=code,
-            decisions=len(export.decisions),
+            decisions=len(decisions),
             files_written=len(changed),
             counts=_count(merged),
             warnings=tuple(warnings),
+            stale=split.stale,
+            missing=split.missing,
         )
 
     @staticmethod
-    def _check_aliases(export: IndicioBackofficeExport, existing: Sequence[IndicioReview]) -> None:
+    def _check_aliases(
+        decisions: Sequence[ExportedIndicioDecision], existing: Sequence[IndicioReview]
+    ) -> None:
         """Un alias que solo coincide sin distinguir mayúsculas con el de otro fichero de
         `revisiones/`, o dos alias de la exportación que solo difieren en ellas."""
-        aliases = {d.reviewer for d in export.decisions}
+        aliases = {d.reviewer for d in decisions}
         if len({github_user_key(a) for a in aliases}) != len(aliases):
             raise _Failure("dos alias de la exportación solo se distinguen por las mayúsculas")
         files = {r.reviewed_by for r in existing}
@@ -232,12 +247,12 @@ class ImportIndicioDecisionsUseCase:
 
     @staticmethod
     def _merge(
-        export: IndicioBackofficeExport,
+        decisions: Sequence[ExportedIndicioDecision],
         indicios: dict[str, str],
         existing: Sequence[IndicioReview],
     ) -> tuple[MergedIndicioReviewerFile, ...]:
         by_alias: dict[str, list[IndicioReview]] = {}
-        for decision in export.decisions:
+        for decision in decisions:
             by_alias.setdefault(decision.reviewer, []).append(
                 to_indicio_review(decision, indicios[decision.tramo_id])
             )

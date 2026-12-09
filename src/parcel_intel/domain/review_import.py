@@ -9,7 +9,8 @@ Los mensajes empiezan por la etiqueta del elemento (un id ya validado) y nunca r
 del fichero. Solo stdlib.
 """
 
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Literal, Protocol
 
@@ -17,6 +18,37 @@ from parcel_intel.domain.human_review import github_user_key
 from parcel_intel.domain.review_resolution import REVIEW_TIEBREAKERS
 
 ImportOutcome = Literal["nueva", "actualizada", "sin_cambios", "conservada"]
+
+StalePolicy = Literal["fallar", "informar"]
+"""Qué hacer con una decisión de huella caducada o de elemento ausente (historia #709): `fallar`
+tumba el municipio (como siempre); `informar` la salta y la lista."""
+
+
+@dataclass(frozen=True)
+class StaleSplit[K]:
+    """Claves de una exportación según su huella: vigentes, caducadas y ausentes. `stale` y
+    `missing` van ordenadas y sin repetidos."""
+
+    current: tuple[K, ...]
+    stale: tuple[K, ...]
+    missing: tuple[K, ...]
+
+
+def split_by_fingerprint[K: (str, tuple[str, str])](
+    keys_and_shas: Sequence[tuple[K, str]], fingerprints: Mapping[K, str]
+) -> StaleSplit[K]:
+    """Reparte las claves exportadas (con la huella que traen) contra las huellas actuales."""
+    current: list[K] = []
+    stale: set[K] = set()
+    missing: set[K] = set()
+    for key, sha in keys_and_shas:
+        if key not in fingerprints:
+            missing.add(key)
+        elif fingerprints[key] != sha:
+            stale.add(key)
+        else:
+            current.append(key)
+    return StaleSplit(tuple(current), tuple(sorted(stale)), tuple(sorted(missing)))
 
 
 class InvalidReviewImportError(ValueError):
