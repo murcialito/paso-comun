@@ -809,6 +809,8 @@ def test_ca13_candidatos_y_aprobaciones_de_colmenar_anotados(tmp_path: Path) -> 
     al fundador para que las revise (ADR 0047)."""
     derived = _local_data_or_skip()
     revision = ROOT / "curated" / "candidatos" / "28043" / "revision.json"
+    if not revision.is_file():
+        pytest.skip("sin revision.json heredado: las 40 aprobaciones de prueba se retiraron")
     before = revision.read_bytes()
     out, candidates = tmp_path / "discrepancias", tmp_path / "candidatos"
     assert (
