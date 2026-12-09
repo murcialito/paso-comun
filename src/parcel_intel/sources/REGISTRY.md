@@ -2915,6 +2915,11 @@ Redistribución: los **trazados derivados** (dibujados a mano sobre la página y
   - Ajuste: 7 puntos retenidos en 4 cuadrantes; RMSE 8,98 m, residuo máximo 11,69 m, **RMSE LOO 15,62 m**; veredicto **aceptable** (umbrales 20 m y 45 m).
   - Siete trazados `camino` con evidencia de dos paneles, aprobados por el fundador el 2026-12-09.
   - Para que la evidencia saliera hubo que enseñar al renderizador a leer la página en JPEG (#721).
+- Segunda unidad, hoja 4 («Plan 3, Cárcava Chica», `loup1810-p04-h1`), 2026-12-09, en el equipo del fundador. Término de Aranjuez, en la linde con Titulcia (la «Bayona» de Loup), Chinchón y Colmenar de Oreja.
+  - La línea límite actual del IGN sigue la linde de Loup quiebro a quiebro: es la base del ajuste. Trece puntos propuestos por Claude y revisados por el fundador: nueve vértices de esa linde y cuatro lecturas sobre el vuelo americano de 1956-57. Ninguno sale de Catastro.
+  - Dos descartados por el fundador: están sobre el camino del Puente Largo, trazado de nuevo después de 1810 (en 1956 va hasta unos 180 m apartado del de Loup).
+  - Ajuste: 11 puntos retenidos en 4 cuadrantes; RMSE 10,88 m, residuo máximo 22,62 m, **RMSE LOO 17,59 m**; veredicto **aceptable**. La zona del Puente Largo es la menos segura: solo la sujeta un punto.
+  - Dos trazados `camino` con evidencia, aprobados por el fundador el 2026-12-09: el camino de Aranjuez a Bayona y el de la Casa del Guarda del Soto de las Cuevas.
 
 ### Topografía del Real Sitio de Aranjuez (Domingo de Aguirre, 1775) — `topografia_grabada`
 
