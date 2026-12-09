@@ -23,21 +23,43 @@ export function crearVistaCola(documento, textos) {
     return lista;
   }
 
-  // Casilla «solo pendientes»: oculta las filas que no están pendientes.
-  function filtro(filas, id) {
-    const etiqueta = el("label", "pc-ficha-opcion");
-    const caja = el("input");
-    caja.setAttribute("type", "checkbox");
-    caja.setAttribute("id", id);
-    etiqueta.appendChild(caja);
-    etiqueta.appendChild(el("span", null, textos.soloPendientes));
-    caja.addEventListener("change", () => {
+  // Casillas de filtro: «solo pendientes» y «solo a revisar de nuevo» (filas «caducada»). Cada una
+  // oculta con `hidden` las filas de otro estado; marcar una desmarca la otra (nunca se ocultan todas).
+  function filtros(filas, id) {
+    const contenedor = el("div", "pc-cola-filtros");
+    const cajas = [];
+    const aplicar = () => {
+      const activos = cajas.filter((c) => c.caja.checked).map((c) => c.estado);
       for (const fila of filas) {
-        if (caja.checked && fila.estado !== "pendiente") fila.nodo.setAttribute("hidden", "");
+        if (activos.length > 0 && !activos.includes(fila.estado)) fila.nodo.setAttribute("hidden", "");
         else fila.nodo.removeAttribute("hidden");
       }
-    });
-    return etiqueta;
+    };
+    for (const [estado, sufijo, texto] of [
+      ["pendiente", "", textos.soloPendientes],
+      ["caducada", "-revisar", textos.soloRevisar],
+    ]) {
+      const etiqueta = el("label", "pc-ficha-opcion");
+      const caja = el("input");
+      caja.setAttribute("type", "checkbox");
+      caja.setAttribute("id", id + sufijo);
+      etiqueta.appendChild(caja);
+      etiqueta.appendChild(el("span", null, texto));
+      caja.addEventListener("change", () => {
+        if (caja.checked) for (const c of cajas) if (c.caja !== caja) c.caja.checked = false;
+        aplicar();
+      });
+      cajas.push({ caja, estado });
+      contenedor.appendChild(etiqueta);
+    }
+    return contenedor;
+  }
+
+  // Aviso con recuento (sin ids) de decisiones propias cuyo elemento ya no está en el índice.
+  function avisoHuerfanas(n) {
+    const p = el("p", "pc-ficha-nota", textos.avisoHuerfanas.replace("{n}", String(n)));
+    p.setAttribute("data-huerfanas", String(n));
+    return p;
   }
 
   // `rotulos` son los textos de la cabecera, en el orden de las columnas: cada celda lleva el suyo
@@ -80,6 +102,7 @@ export function crearVistaCola(documento, textos) {
     }
     if (modelo.decisionesDisponibles) {
       s.appendChild(resumen(modelo));
+      if (modelo.huerfanas > 0) s.appendChild(avisoHuerfanas(modelo.huerfanas));
     } else {
       const aviso = el("p", "pc-ficha-error", textos.errorDecisiones);
       aviso.setAttribute("role", "alert");
@@ -109,7 +132,7 @@ export function crearVistaCola(documento, textos) {
     for (const f of filas) cuerpo.appendChild(f.nodo);
     tabla.appendChild(cabeza);
     tabla.appendChild(cuerpo);
-    if (modelo.decisionesDisponibles) s.appendChild(filtro(filas, `solo-pendientes-${municipio}`));
+    if (modelo.decisionesDisponibles) s.appendChild(filtros(filas, `solo-pendientes-${municipio}`));
     const contenedor = el("div", "pc-ficha-tabla");
     contenedor.appendChild(tabla);
     s.appendChild(contenedor);
