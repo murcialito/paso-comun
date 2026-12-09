@@ -524,7 +524,7 @@ def _assess(*polygons: PlanningLayerPolygon) -> MunicipalPlanningStretchReport:
 
     report = report_of(base_record("1" * 16, line((0.0, 0.0), (300.0, 0.0))))
     result = AssessPlanningStretchesUseCase(
-        ReportSource(report),  # type: ignore[arg-type]
+        ReportSource(report),
         Layers(),
         ShapelyLineZoneCover(),
         ShapelyLineZoneIntervals(),
