@@ -572,7 +572,7 @@ def build_discrepancy_layer(
     for _, record, public_id in selected:
         withdrawal = withdrawals.get(record.record_id) if withdrawals is not None else None
         entry = stretches.get(record.record_id)
-        if withdrawal is not None and withdrawal.any_withdrawn:
+        if withdrawal is not None and withdrawal.affects_publication:
             if entry is None:
                 raise StretchNotPublishableError(NO_INDICIO_STRETCHES)
             if not indicio_kept(entry, withdrawal):

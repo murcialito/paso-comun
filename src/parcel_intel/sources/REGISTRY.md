@@ -2436,6 +2436,20 @@ No hay fuente nueva: `publicar-discrepancias` lee los ficheros internos de `zona
 
 `zona-edificada` ya se pasó con red en Aranjuez (2026-12-09). Umbral y regla no se cambian aquí: los decide el fundador con estas cifras.
 
+## Cruces con suelo de infraestructuras (#706, ADR 0130)
+
+No hay fuente nueva: la señal sale de la capa derivada de planeamiento de IDEM (#398, CC BY 4.0 Comunidad de Madrid), que `planeamiento-trozos` (`planeamiento_trozo@2`) cruza con cada trozo de indicio. Lista cerrada: solo `clasificacion_detalle` «Suelo No Urbanizable Protegido. Infraestructuras». Recuento real (CA8): ejecutado en local por Claude Code el 2026-12-09, sin red y con `nice -n 19`, con `planeamiento-trozos --ambito` y `tramos-indicio --ambito` (método `@2`, regenerado en un directorio temporal porque el fichero de 28052 en `data/` era `@1`) y la decisión de retirada del dominio («antes» = solo #416; «después» = #416 más los cruces). Sin `zona-edificada` en 28052, 28170 y 28180, ahí la parte de #416 es solo la del planeamiento.
+
+| Municipio | `planeamiento-trozos` | Publicación: antes → después |
+|---|---|---|
+| Chinchón (28052) | 61 trozos con suelo de infraestructuras, 8.126 m en total (8 polígonos de la clase) | Indicios 33 → 31, features 90 → 85, metros de tramos con eje 18.625 → 16.167; 43 cruces de 25 m o más recortados (5.124 m, de ellos 2.685 m en indicios sin eje); 1 cruce sin proyección sobre los tramos (no se retira); 11 indicios afectados |
+| Aranjuez (28013) | 0 | Sin cambios (40 indicios, 75 features) |
+| Colmenar de Oreja (28043) | 0 | Sin cambios (30 indicios, 81 features) |
+| Villaconejos (28170), Villarejo de Salvanés (28180) | 0 (en 28180 solo hay «Sistema General de Infraestructura …», fuera de la lista) | Sin cambios |
+| Belmonte de Tajo (28019), Valdelaguna (28157) | 0 | Sin indicios |
+
+Efecto solo en 28052, como se esperaba. El umbral (25 m) y la lista de clases no se cambian aquí: los decide el fundador con estas cifras.
+
 ## Catálogo de destinatarios de los informes (curated/informes/destinatarios.json, historia #568, ADR 0105)
 
 No es una fuente de trazados: es la lista curada de a quién va cada informe (área de competencia × municipio). Solo nombres institucionales, sin correos, teléfonos, direcciones ni personas. Consultado el 2026-12-05; ninguna página declara una licencia de reutilización en lo leído (las de los ayuntamientos y la de la Comunidad enlazan a un «Aviso legal» que no se abrió), así que la `licencia` es «sin licencia declarada en la página (dato institucional público)».

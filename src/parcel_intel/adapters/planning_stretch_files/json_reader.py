@@ -3,7 +3,10 @@ ADR 0128).
 
 Lee `<directorio>/<ine>.json`, el fichero que escribe `JsonPlanningStretchWriter` (#415, ADR
 0096), lo valida con pydantic en el borde (`extra="forbid"`: lista blanca = la del escritor)
-y construye las entidades de `domain/planning_stretch.py`. `categorias`, `reglas`, `resumen`,
+y construye las entidades de `domain/planning_stretch.py`. Los campos de #706 (`@2`) tienen
+valor por defecto: un fichero `@1` se lee y lo rechaza el dominio por su método (CA9 de #706,
+lección de #729), no como ilegible; uno `@2` sin la señal de infraestructura (reglas o
+intervalos de un trozo calculado) es ilegible (CA9 de #706). `categorias`, `reglas`, `resumen`,
 `indicios`, `uso` y `aviso` solo se validan; el método lo compara el dominio. Sin red. Un
 fichero ilegible o fuera de forma lanza `PlanningStretchFileUnreadableError` con la ruta y sin
 ningún valor: nunca `None`.
@@ -18,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, Valid
 
 from parcel_intel.domain.planning_stretch import (
     CATEGORY_ORDER,
+    PLANNING_STRETCH_METHOD,
     MunicipalPlanningStretchReport,
     PlanningContextCategory,
     StretchPlanning,
@@ -32,11 +36,19 @@ class _Model(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class _InfrastructureRulesModel(_Model):
+    clases: list[str]
+    comparacion: str
+    categoria: str
+    nota: str
+
+
 class _RulesModel(_Model):
     solape: str
     fundamento_categorias: str
     fundamento_url: str
     tolerancia_suma_m: _Number
+    infraestructura: _InfrastructureRulesModel | None = None
 
 
 class _ReportModel(_Model):
@@ -56,6 +68,7 @@ class _LayerModel(_Model):
     estado: Literal["disponible", "sin_datos"]
     motivo: str | None
     poligonos: StrictInt = Field(ge=0)
+    poligonos_infraestructura: StrictInt = Field(default=0, ge=0)
     sha256: str | None = Field(pattern=r"^[0-9a-f]{64}$")
     procedencia: _ProvenanceModel | None
 
@@ -64,6 +77,8 @@ class _SummaryModel(_Model):
     trozos: StrictInt
     sin_datos: StrictInt
     predominante: dict[str, StrictInt]
+    trozos_con_infraestructura: StrictInt = 0
+    metros_infraestructura: _Number = 0
 
 
 class _IndicioModel(_Model):
@@ -71,6 +86,7 @@ class _IndicioModel(_Model):
     trozos: StrictInt
     longitud_m: _Number
     metros: dict[str, _Number] | None
+    metros_infraestructura: _Number | None = None
 
 
 class _StretchModel(_Model):
@@ -81,6 +97,7 @@ class _StretchModel(_Model):
     metros: dict[str, _Number] | None
     predominante: str | None
     motivo: str | None
+    infraestructura: list[tuple[_Number, _Number]] | None = None
 
 
 class _FileModel(_Model):
@@ -121,6 +138,11 @@ def _provenance(model: _ProvenanceModel | None) -> Provenance | None:
 
 def _report(model: _FileModel) -> MunicipalPlanningStretchReport:
     layer = model.capa_planeamiento
+    if model.metodo == PLANNING_STRETCH_METHOD and (
+        model.reglas.infraestructura is None
+        or any(s.planeamiento == "calculado" and s.infraestructura is None for s in model.trozos)
+    ):
+        raise ValueError("fichero @2 sin la señal de infraestructura")
     return MunicipalPlanningStretchReport(
         municipality_code=model.municipio,
         method=model.metodo,
@@ -142,9 +164,11 @@ def _report(model: _FileModel) -> MunicipalPlanningStretchReport:
                     PlanningContextCategory(s.predominante) if s.predominante is not None else None
                 ),
                 reason=s.motivo,
+                infrastructure=tuple((float(a), float(b)) for a, b in (s.infraestructura or ())),
             )
             for s in model.trozos
         ),
+        layer_infrastructure_polygon_count=layer.poligonos_infraestructura,
     )
 
 

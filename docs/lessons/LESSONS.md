@@ -2400,5 +2400,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: `ruff format .` y `ruff check --fix .` sin ruta reescriben ficheros ajenos a la historia (se vio en `import_backoffice_decisions.py`): pasa siempre las rutas tocadas.
   - **Aplica a**: implementación.
 
+## [2026-12-09] Historia #706 — cruces con suelo de infraestructuras
+
+- **Lección**: antes de un recuento real que depende de los intervalos de km de los trozos (#729), mira el `metodo` del fichero de `tramos-indicio` de cada municipio en `data/`: en 28052 seguía siendo `@1` (sin `intervalos_km`) y todos los cruces con eje salían «sin proyección». Regenéralo en un directorio temporal (`tramos-indicio --ambito --salida <tmp>`, sin red) en vez de sacar conclusiones del contador.
+  - **Aplica a**: implementación y mediciones locales.
+- **Lección**: un campo nuevo con valor por defecto en el lector deja pasar el fichero del método anterior hasta el dominio (motivo «de otro método»), pero también deja pasar un fichero del método nuevo al que le falta la señal. Si el criterio exige fallar en ese caso, el lector lo comprueba solo para el método vigente.
+  - **Aplica a**: implementación (versionado de ficheros internos).
+- **Lección**: `uv run ruff format src` reformatea ficheros ajenos a la historia; formatea solo los que tocas o revisa `git status` antes del commit.
+  - **Aplica a**: implementación.
 - **Lección** (2026-12-09): el cliente de Catastro solo reintenta cortes de red; un 5xx de una tesela de `wfsBU` salía como `requests.HTTPError`, que no está en `TILE_UNAVAILABLE`, y `zona-edificada --municipio 28013` abortaba el municipio entero (salida 1, sin fichero) por un 500 transitorio, contra lo documentado en #414. El adapter traduce todo `requests.RequestException` de una tesela a `CadastralServiceError` (`CachedRawFetcher` no cachea lo que no llega); los trozos que la tocan quedan `sin_datos` con motivo. Todo adapter nuevo que use `TILE_UNAVAILABLE` debe cubrir los errores HTTP, no solo los de parseo; el de parcelas (`area_adapter`) y el de franja no se tocaron aquí y conviene revisarlos. (Cerrado en la misma PR para `CatastroAreaAdapter.get_parcels_in_bbox`, que usan también la franja, el estrechamiento y las señales de corte; `zoning_adapter` y `get_land_use` quedan sin traducir.)
   - **Aplica a**: implementación (adapters de teselas de Catastro y señales por trozo).
