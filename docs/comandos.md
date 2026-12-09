@@ -738,7 +738,7 @@ uv run python -m parcel_intel.cli.main historico evidencia <unit_id> [--curated 
 # (`--documento loup`, 11 páginas) o de Aguirre (`aguirre`, 16) como `<slug>-p<NN>-h<hoja>.jpg` (flujo JPEG tal cual, sin recodificar) y su `.provenance.json` (claves exactas del ADR 0110 §3:
 # fuente, url, fecha_descarga —la del PDF—, licencia, atribucion, sha256, formato, ancho_px, alto_px, pdf_sha256, pagina; fuente, url, licencia y atribución salen de `PAGED_DOCUMENTS`,
 # no del PDF). Sin red ni LLM. Lee `<pdf>.procedencia.json` (sha256 y fecha_descarga) y exige que el sha256 del PDF coincida. Solo admite una página con exactamente una imagen `DCTDecode`
-# (sin `/Decode`, cifrado, filtros encadenados, XObject de formulario ni `/ObjStm`); si no, falla con motivo y sin escribir. Cuerpo antes que sidecar; misma imagen = «ya estaba», otra = falla
+# (sin `/Decode`, cifrado, filtros encadenados, ni XObject de formulario; los `/ObjStm` solo con `/FlateDecode` sin `/DecodeParms`); si no, falla con motivo y sin escribir. Cuerpo antes que sidecar; misma imagen = «ya estaba», otra = falla
 # sin sobrescribir. Imprime solo unidad, página, sha256 del PDF y de la imagen y píxeles (nunca texto del PDF ni rutas); nada va a `site/` ni `curated/`. `--hoja` (por defecto 1) es la `h<n>` de la
 # unidad. `IgnHistoricImageAdapter` lee después esa imagen de la caché para `historico ajuste|evidencia|cargar`. La pasada real sobre los PDF es local (CA8, `pendiente-local`).
 uv run python -m parcel_intel.cli.main historico imagen-pdf --pdf <ruta.pdf> --pagina N --documento <loup|aguirre> [--hoja 1] [--cache data/raw/ign_planimetrias]

@@ -3,12 +3,18 @@
 Generaliza `catastro_historico.pdf.extract_jpeg` (#307, que no cambia) a un PDF con varias
 páginas: recorre el árbol de páginas desde el catálogo, elige la página N (base 1) y admite
 exactamente una imagen `DCTDecode` en sus recursos, con las mismas garantías (bytes tal cual,
-sin `/Decode`, sin filtros encadenados, sin cifrar). Un PDF con flujos de objetos (`/ObjStm`) o
-sin árbol legible se rechaza con motivo: no se adivina. Los mensajes nunca vuelcan bytes,
-rutas ni valores.
+sin `/Decode`, sin filtros encadenados, sin cifrar). Admite flujos de objetos (`/ObjStm`) solo
+si son `/Filter /FlateDecode` sin `/DecodeParms` (sin predictor ni filtros encadenados): se
+descomprimen con zlib (con tope de tamaño) y sus objetos, sin flujo, se suman al mapa. Si un
+número está suelto y dentro de un ObjStm manda el suelto: sin tabla `xref` (que no se lee) no hay
+forma segura de saber cuál es más reciente, y el suelto es el que un escritor incremental deja
+visible en el cuerpo. Una imagen nunca está dentro de un ObjStm. Cualquier otra variante o un
+árbol ilegible se rechaza con motivo: no se adivina. Los mensajes nunca vuelcan bytes, rutas ni
+valores.
 """
 
 import re
+import zlib
 from dataclasses import dataclass
 
 from parcel_intel.adapters.catastro_historico.pdf import (
@@ -31,7 +37,15 @@ _PARENT_RE = re.compile(rb"/Parent[ \t\r\n]+(\d+)[ \t\r\n]+\d+[ \t\r\n]+R")
 _ROTATE_RE = re.compile(rb"/Rotate[ \t\r\n]+(-?\d+)")
 _IMAGE_RE = re.compile(rb"/Subtype[ \t\r\n]*/Image(?![A-Za-z0-9])")
 _FORM_RE = re.compile(rb"/Subtype[ \t\r\n]*/Form(?![A-Za-z0-9])")
+_FLATE_RE = re.compile(rb"/Filter[ \t\r\n]*/FlateDecode(?![A-Za-z0-9])")
+_FILTER_RE = re.compile(rb"/Filter(?![A-Za-z0-9])")
+_DECODEPARMS_RE = re.compile(rb"/(?:DecodeParms|DP)(?![A-Za-z0-9])")
+_N_RE = re.compile(rb"/N[ \t\r\n]+(\d+)(?![0-9.])")
+_FIRST_RE = re.compile(rb"/First[ \t\r\n]+(\d+)(?![0-9.])")
+_PAIR_RE = re.compile(rb"[ \t\r\n]*(\d+)[ \t\r\n]+(\d+)")
 _MAX_DEPTH = 32
+_MAX_OBJSTM_BYTES = 64 * 1024 * 1024
+_MAX_OBJSTM_OBJECTS = 1_000_000
 
 
 @dataclass(frozen=True)
@@ -75,6 +89,7 @@ def extract_page_jpeg(pdf_bytes: bytes, page: int) -> ExtractedJpeg:
 
 def _scan_objects(pdf_bytes: bytes) -> dict[int, _PdfObject]:
     objects: dict[int, _PdfObject] = {}
+    object_streams: list[tuple[bytes, int, int]] = []
     pos = 0
     while True:
         header = _OBJ_RE.search(pdf_bytes, pos)
@@ -87,10 +102,16 @@ def _scan_objects(pdf_bytes: bytes) -> dict[int, _PdfObject]:
         if stream is not None and (end_obj == -1 or stream.start() < end_obj):
             dictionary = pdf_bytes[body_start : stream.start()]
             if _OBJSTM_RE.search(dictionary):
-                raise SheetPdfFormatError("el PDF usa flujos de objetos (/ObjStm), no admitido")
+                is_object_stream = True
+            else:
+                is_object_stream = False
             data_start = stream.end()
             declared = _declared_length(pdf_bytes, dictionary)
             data_end = _stream_end(pdf_bytes, data_start, declared)
+            if is_object_stream:
+                object_streams.append((dictionary, data_start, data_end))
+                pos = max(data_end, body_start)
+                continue
             objects[number] = _PdfObject(dictionary, data_start, data_end - data_start)
             pos = max(data_end, body_start)
             continue
@@ -98,7 +119,57 @@ def _scan_objects(pdf_bytes: bytes) -> dict[int, _PdfObject]:
             break
         objects[number] = _PdfObject(pdf_bytes[body_start:end_obj], None, None)
         pos = end_obj + len(b"endobj")
+    for dictionary, start, end in object_streams:
+        for number, body in _object_stream_members(dictionary, pdf_bytes[start:end]):
+            objects.setdefault(number, _PdfObject(body, None, None))
     return objects
+
+
+def _object_stream_members(dictionary: bytes, raw: bytes) -> list[tuple[int, bytes]]:
+    """Objetos (número, cuerpo) de un `/ObjStm`. Solo `/FlateDecode` sin `/DecodeParms`."""
+    if (
+        _DECODEPARMS_RE.search(dictionary)
+        or not _FLATE_RE.search(dictionary)
+        or len(_FILTER_RE.findall(dictionary)) != 1
+    ):
+        raise SheetPdfFormatError(
+            "un flujo de objetos del PDF usa un filtro no admitido "
+            "(solo FlateDecode, sin parámetros)"
+        )
+    n_found = _N_RE.search(dictionary)
+    first_found = _FIRST_RE.search(dictionary)
+    if n_found is None or first_found is None:
+        raise SheetPdfFormatError("un flujo de objetos del PDF no declara /N y /First")
+    count, first = int(n_found.group(1)), int(first_found.group(1))
+    if count > _MAX_OBJSTM_OBJECTS:
+        raise SheetPdfFormatError("un flujo de objetos del PDF declara demasiados objetos")
+    decompressor = zlib.decompressobj()
+    try:
+        data = decompressor.decompress(raw, _MAX_OBJSTM_BYTES + 1)
+    except zlib.error:
+        raise SheetPdfFormatError("un flujo de objetos del PDF está corrupto") from None
+    if len(data) > _MAX_OBJSTM_BYTES:
+        raise SheetPdfFormatError("un flujo de objetos del PDF descomprimido es demasiado grande")
+    if not decompressor.eof:
+        raise SheetPdfFormatError("un flujo de objetos del PDF está truncado")
+    pairs: list[tuple[int, int]] = []
+    pos = 0
+    for _ in range(count):
+        pair = _PAIR_RE.match(data, pos)
+        if pair is None or pair.end() > first:
+            raise SheetPdfFormatError("un flujo de objetos del PDF no cuadra con su /N")
+        pairs.append((int(pair.group(1)), int(pair.group(2))))
+        pos = pair.end()
+    if first > len(data):
+        raise SheetPdfFormatError("un flujo de objetos del PDF no cuadra con su /First")
+    members: list[tuple[int, bytes]] = []
+    for index, (number, offset) in enumerate(pairs):
+        start = first + offset
+        end = first + pairs[index + 1][1] if index + 1 < len(pairs) else len(data)
+        if start > end or end > len(data):
+            raise SheetPdfFormatError("un flujo de objetos del PDF tiene desplazamientos erróneos")
+        members.append((number, data[start:end]))
+    return members
 
 
 def _page_object_numbers(objects: dict[int, _PdfObject]) -> list[int]:

@@ -2368,3 +2368,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección**: el ADR 0110 dejó admitida la evidencia sobre JPEG, pero nadie la programó: `historico imagen-pdf` guarda la página como `<unit_id>.jpg` y el renderizador de evidencia buscaba siempre `<unit_id>.png`, así que la primera hoja de Loup ajustada no podía sacar evidencia. No sirve convertir la página a PNG: cambia el sha256 declarado en `unidad.json`. El renderizador elige ahora la extensión y el decodificador por `WorkingImage.format`.
   - **Aplica a**: arquitecto e implementación (un ADR que dice «sin decisiones nuevas salvo X» deja X por hacer: comprobar que X tiene historia o se hace en la misma PR).
+
+## [2026-12-09] Fix — PDF de página con flujos de objetos (/ObjStm)
+
+- **Lección**: el PDF real de Aguirre guarda catálogo, árbol y páginas dentro de un `/ObjStm`, y la lección de #537 ya lo advertía: el rechazo total dejó las 16 páginas sin extraer. `pdf_page` ahora lo admite con la stdlib solo para `/FlateDecode` sin `/DecodeParms` (zlib con tope de 64 MiB; `/N` y `/First` deben cuadrar); cualquier predictor o filtro encadenado se rechaza con motivo. Si un número está suelto y dentro de un ObjStm, manda el suelto (sin leer `xref` no se sabe cuál es más reciente). Las imágenes nunca van dentro de un ObjStm, así que se leen igual.
+  - **Aplica a**: implementación (lectura de PDF sin dependencias). Si otro PDF falla por predictor (`/Predictor`) o `/XRef` comprimido, es el siguiente paso, no una adivinanza.
