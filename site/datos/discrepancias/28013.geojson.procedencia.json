@@ -4,6 +4,7 @@
   "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos.",
   "Comunidad de Madrid. Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)",
   "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta.",
+  "Obra derivada de Biblioteca del Instituto Geográfico Nacional CC-BY 4.0 ign.es",
   "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional",
   "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
   "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
@@ -82,8 +83,10 @@
     "fuente": "minuta_mtn50_historica"
    },
    {
-    "atribucion": [],
-    "fecha_consulta": null,
+    "atribucion": [
+     "Obra derivada de Biblioteca del Instituto Geográfico Nacional CC-BY 4.0 ign.es"
+    ],
+    "fecha_consulta": "2026-12-02",
     "fuente": "plano_real_sitio_historico"
    },
    {
