@@ -53,6 +53,7 @@ from parcel_intel.domain.published_discrepancy import (
     build_discrepancy_layer,
 )
 from parcel_intel.domain.published_layers import PUBLISHED_LAYERS
+from parcel_intel.domain.street_directory_citation import without_approved_street_citation
 from tests.convergence_support import indicio_images, indicio_tables, no_axis_stretches
 from tests.fixtures.published_layers import write_real_derived_layers
 from tests.indicio_publication_support import indicio_publication_options
@@ -718,7 +719,10 @@ def test_ca15_datos_reales_de_colmenar_en_el_repo() -> None:
         }
         assert FEATURE_KEYS - optional <= set(feature["properties"]) <= FEATURE_KEYS
         assert feature["properties"]["texto"].startswith("Indicio a verificar:")
-        assert banned_words_in(json.dumps(feature, ensure_ascii=False)) == ()
+        # Única excepción: el literal exacto de la cita del callejero aprobada por el
+        # fundador (#625, ADR 0117 §6), solo con su marca vigente; como el sink y H96.
+        serialized = json.dumps(feature, ensure_ascii=False)
+        assert banned_words_in(without_approved_street_citation(serialized)) == ()
     (entry,) = [m for m in _load(SITE_DATOS / "indice.json")["municipios"] if m["ine"] == "28043"]
     assert entry["capas"]["discrepancias"] == "discrepancias/28043.geojson"
     # Colmenar sigue publicado; el resto del ámbito lo publica #96 (su test lo comprueba).

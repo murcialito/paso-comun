@@ -32,7 +32,9 @@ OTHER_CODE = "2345-6789-ABCD"
 EMAIL = "persona.sintetica@example.org"
 POINT = (123456.789, 4437000.321)
 POINT_TEXT = ("123456.789", "4437000.321")
-TRAIL = "4bb7d47423d242f7"
+# Indicio real de site/datos/discrepancias/28043.geojson; con @3 (#703) cambió su tramo y su
+# id anterior quedó en `ids_anteriores`.
+TRAIL = "1b96a80b1b59278f"
 MUNICIPALITY = "28043"
 LAYER = "discrepancias"
 PUBLIC_URL = "https://fotos.example.org"

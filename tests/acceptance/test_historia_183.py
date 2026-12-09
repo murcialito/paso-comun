@@ -685,11 +685,15 @@ def test_ca8_colmenar_con_red_los_solapes_sobre_asfalto_desaparecen_y_el_desplaz
         for record in report.records
     }
     assert published <= subjects.keys()
-    # Ids de @1 (ADR 0102): el `predecesor` de cada registro, hacia su id público de @2.
+    # Ids de @1 (ADR 0102): desde #703 (@3, ADR 0126) el `predecesor` es el id de @2 y el de @1
+    # va en `predecesores_anteriores`; se busca en toda la cadena, hacia su id público actual.
     by_predecessor = {
-        record.predecessor_public_id: public_indicio_id(record.discrepancy)
+        earlier: public_indicio_id(record.discrepancy)
         for record in report.records
-        if record.predecessor_public_id is not None
+        for earlier in (
+            *((record.predecessor_public_id,) if record.predecessor_public_id else ()),
+            *record.earlier_public_ids,
+        )
     }
     # Los dos SOLAPE sobre asfalto no se publican: ni con su id de @1 ni como predecesor de otro.
     assert not published & set(INDICIOS_SOBRE_ASFALTO_28043)
