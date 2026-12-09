@@ -25,8 +25,8 @@ La retirada de trozos en zona edificada, urbana o urbanizable (#416, ADR 0128) s
 después de los tramos, con los ficheros INTERNOS de `zona-edificada` y `planeamiento-trozos`;
 la tabla, las imágenes, el estado jurídico, el callejero y el planeamiento se calculan solo
 sobre lo que queda publicado.
-Orden de los fallos: #94 → interno → tramos → zona edificada → planeamiento por trozo → tabla →
-imágenes → estado jurídico → callejero → planeamiento.
+Orden de los fallos: #94 → interno → tramos → zona edificada → planeamiento por trozo →
+tabla → imágenes → estado jurídico → callejero → planeamiento.
 
 Ningún mensaje lleva un `record_id`: solo el `public_id`, que ya es público.
 """

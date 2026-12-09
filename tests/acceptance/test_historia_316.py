@@ -739,6 +739,8 @@ def test_ca8_por_encima_del_umbral_de_peso_falla_y_no_escribe(
         tmp_path / "sin_curated_vias",  # #399: sin estado jurídico curado
         size_threshold_bytes=size - 1,
         stretches_dir=derived / "tramos_indicio",  # #459: el sintético del ayudante
+        built_zone_dir=derived / "zona_edificada",  # #416: el sintético del ayudante
+        planning_stretches_dir=derived / "planeamiento_trozos",
     )
     with pytest.raises(PublishedLayerError) as error:
         use_case.execute([INE])

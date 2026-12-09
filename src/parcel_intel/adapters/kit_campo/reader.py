@@ -74,7 +74,10 @@ def _geometry(value: object, where: str) -> KitGeometry:
     raise PublishedLayerFileError(f"{where}: tipo de geometría no admitido: {kind!r}")
 
 
-def _attribution(value: object, where: str) -> tuple[str, ...]:
+def _attribution(value: object, where: str, empty: bool = False) -> tuple[str, ...]:
+    """`empty`: una colección vacía (#416, todo retirado) no cita a nadie: admite `[]`."""
+    if empty and value == []:
+        return ()
     if isinstance(value, str) and value.strip():
         return (value,)
     if isinstance(value, list) and value and all(isinstance(i, str) and i.strip() for i in value):
@@ -134,6 +137,6 @@ class PublishedLayerFileReader:
             features=tuple(features),
             source=_string(sidecar, "fuente", where),
             license=_string(sidecar, "licencia", where),
-            attribution=_attribution(sidecar.get("atribucion"), where),
+            attribution=_attribution(sidecar.get("atribucion"), where, empty=not features),
             notice=_string(sidecar, "aviso", where),
         )
