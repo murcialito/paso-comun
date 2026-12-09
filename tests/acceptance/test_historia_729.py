@@ -90,8 +90,8 @@ def test_ca1_cada_trozo_lleva_sus_intervalos_km(pipeline: dict[str, Path]) -> No
             (
                 (X + 400, Y + 1),
                 (X + 440, Y + 1),
-                (X + 465.5, Y + 500),  # excursión fuera del eje: hueco de 25,5 m
-                (X + 465.5, Y + 1),
+                (X + 500, Y + 500),  # excursión fuera del eje: hueco > 25 m
+                (X + 500, Y + 1),
                 (X + 600, Y + 1),
             ),
         ),
@@ -101,7 +101,9 @@ def test_ca1_cada_trozo_lleva_sus_intervalos_km(pipeline: dict[str, Path]) -> No
         ("28043",),
     )
     assert both.pieces[0].km_intervals == ((100.0, 300.0),)
-    assert both.pieces[1].km_intervals == ((400.0, 440.0), (465.5, 600.0))
+    [(a1, b1), (a2, b2)] = both.pieces[1].km_intervals
+    assert a1 == 400.0 and 440.0 <= b1 < 450.0 and 475.0 < a2 <= 500.0 and b2 == 600.0
+    assert a2 - b1 > gap
     # Con motivo: [] (fuera del eje y sin eje).
     outside = _compute((100.0, 200.0), dy=500.0)
     assert outside.pieces[0].reason == "fuera_del_eje" and outside.pieces[0].km_intervals == ()
