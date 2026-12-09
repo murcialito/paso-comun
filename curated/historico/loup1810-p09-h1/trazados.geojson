@@ -40,7 +40,11 @@
         "trail_id": "T001",
         "kind": "camino",
         "label": "Camino de Toledo",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "00f3219c8d11ab0a95a7f622926ef3bd861c33a5f84d39d4e368156fefe06813"
       }
     },
     {
@@ -126,7 +130,11 @@
         "trail_id": "T002",
         "kind": "camino",
         "label": "Camino de Yepes",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "00f3219c8d11ab0a95a7f622926ef3bd861c33a5f84d39d4e368156fefe06813"
       }
     },
     {
@@ -192,7 +200,11 @@
         "trail_id": "T003",
         "kind": "camino",
         "label": "Camino de Ocaña",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "00f3219c8d11ab0a95a7f622926ef3bd861c33a5f84d39d4e368156fefe06813"
       }
     },
     {
@@ -266,7 +278,11 @@
         "trail_id": "T004",
         "kind": "camino",
         "label": "Camino del Camino de Toledo al cruce central",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "00f3219c8d11ab0a95a7f622926ef3bd861c33a5f84d39d4e368156fefe06813"
       }
     },
     {
@@ -320,7 +336,11 @@
         "trail_id": "T005",
         "kind": "camino",
         "label": "Camino del Camino de Ocaña al cruce central",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "00f3219c8d11ab0a95a7f622926ef3bd861c33a5f84d39d4e368156fefe06813"
       }
     },
     {
@@ -378,7 +398,11 @@
         "trail_id": "T006",
         "kind": "camino",
         "label": "Camino del cruce central hacia Yepes (oeste)",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "00f3219c8d11ab0a95a7f622926ef3bd861c33a5f84d39d4e368156fefe06813"
       }
     },
     {
@@ -444,7 +468,11 @@
         "trail_id": "T007",
         "kind": "camino",
         "label": "Camino del cruce central hacia Yepes (este)",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "00f3219c8d11ab0a95a7f622926ef3bd861c33a5f84d39d4e368156fefe06813"
       }
     },
     {
@@ -502,7 +530,11 @@
         "trail_id": "T008",
         "kind": "camino",
         "label": "Camino junto a la linde de Yepes",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "00f3219c8d11ab0a95a7f622926ef3bd861c33a5f84d39d4e368156fefe06813"
       }
     }
   ]

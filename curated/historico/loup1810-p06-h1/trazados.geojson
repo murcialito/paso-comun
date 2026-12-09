@@ -76,7 +76,11 @@
         "trail_id": "T001",
         "kind": "camino",
         "label": "Camino del Valle de Valverde",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5efafe8206772a095fe37dabfe060c0d31b6cbf33dd1a0a3bd61e92745952f71"
       }
     },
     {
@@ -110,7 +114,11 @@
         "trail_id": "T002",
         "kind": "camino",
         "label": "Camino del cruce hacia la linde este",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5efafe8206772a095fe37dabfe060c0d31b6cbf33dd1a0a3bd61e92745952f71"
       }
     },
     {
@@ -152,7 +160,11 @@
         "trail_id": "T003",
         "kind": "camino",
         "label": "Camino del cruce hacia la linde sur",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5efafe8206772a095fe37dabfe060c0d31b6cbf33dd1a0a3bd61e92745952f71"
       }
     },
     {
@@ -210,7 +222,11 @@
         "trail_id": "T004",
         "kind": "camino",
         "label": "Carretero junto al Soto Mayor",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5efafe8206772a095fe37dabfe060c0d31b6cbf33dd1a0a3bd61e92745952f71"
       }
     },
     {
@@ -272,7 +288,11 @@
         "trail_id": "T005",
         "kind": "camino",
         "label": "Camino de la Casa de Soto Mayor",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5efafe8206772a095fe37dabfe060c0d31b6cbf33dd1a0a3bd61e92745952f71"
       }
     },
     {
@@ -362,7 +382,11 @@
         "trail_id": "T006",
         "kind": "camino",
         "label": "Carretero del oeste",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5efafe8206772a095fe37dabfe060c0d31b6cbf33dd1a0a3bd61e92745952f71"
       }
     },
     {
@@ -416,7 +440,11 @@
         "trail_id": "T007",
         "kind": "camino",
         "label": "Camino de la bifurcación hacia la linde sur",
-        "review": "propuesto"
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T14:33:14+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "5efafe8206772a095fe37dabfe060c0d31b6cbf33dd1a0a3bd61e92745952f71"
       }
     }
   ]
