@@ -1,0 +1,12 @@
+{
+  "municipio": "28043",
+  "revisiones": [
+    {
+      "candidate_id": "9a2321716ecaec68",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-08T16:53:35+00:00",
+      "candidate_sha256": "7ecd07174ce68a375d06268f825ed615947e847b9322469626e23ca7210d2cd4"
+    }
+  ]
+}
