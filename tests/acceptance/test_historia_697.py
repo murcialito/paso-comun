@@ -202,6 +202,7 @@ def test_ca7_el_informe_no_cambia_de_campos() -> None:
         "layer_sha256",
         "layer_provenance",
         "stretches",
+        "layer_infrastructure_polygon_count",  # #706 (ADR 0130): campo nuevo de esa historia
     ]
     assert [f.name for f in dataclasses.fields(StretchPlanning)] == [
         "record_id",
@@ -211,6 +212,7 @@ def test_ca7_el_informe_no_cambia_de_campos() -> None:
         "metres",
         "predominant",
         "reason",
+        "infrastructure",  # #706 (ADR 0130)
     ]
     assert len(PlanningCategory) == 4  # el enum de categorías sigue siendo el de #398
     assert PlanningLayerPolygon.__dataclass_fields__.keys() >= {"parts"}

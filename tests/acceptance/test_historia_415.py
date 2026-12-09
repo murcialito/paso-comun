@@ -254,6 +254,10 @@ def test_ca4_solo_categorias_metros_y_procedencia(
     data = json.loads(text)
     assert "coordinates" not in text
     assert "geometry" not in text
+    # #706 (ADR 0130, enmienda del ADR 0096 §6): la lista cerrada de clases de infraestructuras
+    # es una constante del método en `reglas.infraestructura`, no un dato por trozo.
+    rules = data["reglas"].pop("infraestructura")
+    assert rules["clases"] == ["Suelo No Urbanizable Protegido. Infraestructuras"]
     strings = set(_strings(data)) | {out, err}
     for forbidden in (esc.INSTRUMENT, *esc.CLASSIFICATION_TEXTS):
         assert not any(forbidden in s for s in strings), forbidden
@@ -294,6 +298,7 @@ def test_ca4_solo_categorias_metros_y_procedencia(
             "metros",
             "predominante",
             "motivo",
+            "infraestructura",  # #706
         }
 
 
@@ -347,7 +352,7 @@ def test_ca6_determinista_sin_llm_y_sin_red(
     assert code == 0, err
     assert path.read_bytes() == first
     assert first.endswith(b"\n")
-    assert json.loads(first)["metodo"] == PLANNING_STRETCH_METHOD == "planeamiento_trozo@1"
+    assert json.loads(first)["metodo"] == PLANNING_STRETCH_METHOD == "planeamiento_trozo@2"  # #706
     # Ninguna fecha de generación: la única fecha es la de descarga de la capa.
     assert first.decode("utf-8").count("2026-") == 1
     # Ningún módulo de la historia importa un LLM ni un cliente HTTP.

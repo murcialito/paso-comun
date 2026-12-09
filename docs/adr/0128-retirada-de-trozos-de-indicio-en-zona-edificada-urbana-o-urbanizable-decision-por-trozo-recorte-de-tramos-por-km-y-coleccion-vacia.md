@@ -30,3 +30,6 @@ Un indicio que cruza una urbanización dibuja una línea sobre casas con número
 - Retirar el tramo entero si toca un trozo retirado: en Aranjuez se perderían km rurales del mismo tramo.
 - Publicar los km retirados con su texto: volvería a situar el trozo sobre las casas (#730 lo da por vía, sin km).
 - Medir la tabla de un indicio recortado sobre las líneas de los tramos (eje de la IDEM) en vez de sobre sus trozos: cambiaría lo que mide la tabla (la zona del indicio, ADR 0057) solo por haber retirado algo.
+
+## Actualización (#706)
+Enmendado por el ADR 0130: cruces con suelo de infraestructuras del planeamiento (intervalos por trozo en `planeamiento_trozo@2` y recorte propio en `retirada_trozos@2`).

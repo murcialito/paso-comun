@@ -439,7 +439,7 @@ def test_ca6_bloque_retirada_en_la_procedencia(
     block = _sidecar(cut["site"])["retirada"]
     assert set(block) == set(WITHDRAWAL_SIDECAR_KEYS)
     assert set(block["recuento"]) == set(WITHDRAWAL_COUNT_KEYS)
-    assert block["metodo"] == "retirada_trozos@1"
+    assert block["metodo"] == "retirada_trozos@2"  # #706
     assert "zona edificada" in block["politica"] and "suelo urbano" in block["politica"]
     umbrales = block["umbrales"]
     assert umbrales["zona_edificada_distancia_m"] == 25.0
@@ -447,7 +447,7 @@ def test_ca6_bloque_retirada_en_la_procedencia(
     assert umbrales["residuo_m"] == WITHDRAWAL_SLIVER_M == 25.0
     assert umbrales["nota"] == "valores iniciales no validados"
     assert block["metodos_senales"]["zona_edificada"] == "zona_edificada@2"
-    assert block["metodos_senales"]["planeamiento"] == "planeamiento_trozo@1"
+    assert block["metodos_senales"]["planeamiento"] == "planeamiento_trozo@2"  # #706
     construcciones = block["construcciones"]
     assert construcciones["fuentes"] == [
         {"origen": "catastro_inspire_bu", "licencia": "Catastro INSPIRE (sintética)"}

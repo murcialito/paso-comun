@@ -111,6 +111,7 @@ from parcel_intel.domain.piece_withdrawal import (
     WITHDRAWAL_POLICY,
     WITHDRAWAL_THRESHOLDS_NOTE,
     WithdrawalNotes,
+    infrastructure_rule,
     withdrawal_thresholds,
 )
 from parcel_intel.domain.planning_polygon import PLANNING_LICENSE
@@ -416,6 +417,7 @@ WITHDRAWAL_SIDECAR_KEYS = (
     "metodo",
     "politica",
     "umbrales",
+    "infraestructura",
     "metodos_senales",
     "capa_planeamiento",
     "construcciones",
@@ -431,6 +433,9 @@ WITHDRAWAL_COUNT_KEYS = (
     "trozos_por_motivo",
     "metros_por_motivo",
     "trozos_sin_datos",
+    "cruces_infraestructura",
+    "metros_infraestructura",
+    "cruces_infraestructura_sin_proyeccion",
 )
 
 
@@ -444,6 +449,7 @@ def withdrawal_sidecar(notes: WithdrawalNotes) -> dict[str, object]:
         "metodo": WITHDRAWAL_METHOD,
         "politica": WITHDRAWAL_POLICY,
         "umbrales": {**withdrawal_thresholds(), "nota": WITHDRAWAL_THRESHOLDS_NOTE},
+        "infraestructura": infrastructure_rule(),  # #706: sin la nota interna
         "metodos_senales": {
             **SIGNAL_METHODS,
             "zona_edificada": sources.built_zone_method,
@@ -477,6 +483,9 @@ def withdrawal_sidecar(notes: WithdrawalNotes) -> dict[str, object]:
             "trozos_por_motivo": dict(notes.pieces_by_reason),
             "metros_por_motivo": dict(notes.metres_by_reason),
             "trozos_sin_datos": dict(notes.pieces_missing),
+            "cruces_infraestructura": notes.infrastructure_crossings,
+            "metros_infraestructura": notes.infrastructure_metres,
+            "cruces_infraestructura_sin_proyeccion": notes.infrastructure_unmapped,
         },
     }
 
