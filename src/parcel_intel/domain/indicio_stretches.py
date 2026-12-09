@@ -13,7 +13,7 @@ import bisect
 import hashlib
 import math
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
@@ -34,7 +34,9 @@ from parcel_intel.domain.strip_axis import (
     StripAxis,
 )
 
-STRETCH_METHOD = "tramos_indicio@1"
+STRETCH_METHOD = "tramos_indicio@2"
+STRETCH_ID_KEY = "tramos_indicio@1"
+"""Clave del hash del id `ti-`: fija desde @1 para que los ids no cambien al subir de método."""
 STRETCH_ID_PREFIX = "ti-"
 STRETCH_ID_RE = re.compile(r"ti-[0-9a-f]{16}")
 
@@ -67,6 +69,7 @@ PieceReason = Literal[
 ]
 
 _DECIMALS = 2
+_KM_TOLERANCE = 0.01
 
 
 @dataclass(frozen=True)
@@ -88,6 +91,9 @@ class PieceMapping:
     stretch_id: str | None
     other_stretch_ids: tuple[str, ...]
     reason: PieceReason | None
+    km_intervals: tuple[tuple[float, float], ...] = ()
+    """Km del eje que cubre el trozo: unión de sus piezas válidas fundida a
+    `STRETCH_MERGE_GAP_M`, a 0,01 m, ordenada y sin solapes. `()` si lleva motivo."""
 
 
 @dataclass(frozen=True)
@@ -119,8 +125,19 @@ def _half_up(value: float) -> int:
 def stretch_id(record_id: str, route_id: str, km_start: float, km_end: float) -> str:
     """`ti-` + 16 hex del sha256 de `tramos_indicio@1|<record_id>|<route_id>|<ini>|<fin>`,
     con los km a metros enteros por `floor(x + 0,5)` (no `round`, que redondea al par)."""
-    key = f"{STRETCH_METHOD}|{record_id}|{route_id}|{_half_up(km_start)}|{_half_up(km_end)}"
+    key = f"{STRETCH_ID_KEY}|{record_id}|{route_id}|{_half_up(km_start)}|{_half_up(km_end)}"
     return STRETCH_ID_PREFIX + hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
+
+
+def _merge_intervals(intervals: Iterable[tuple[float, float]]) -> list[list[float]]:
+    """Funde intervalos con huecos <= `STRETCH_MERGE_GAP_M` (inclusivo)."""
+    groups: list[list[float]] = []
+    for start, end in sorted(intervals):
+        if groups and start <= groups[-1][1] + STRETCH_MERGE_GAP_M:
+            groups[-1][1] = max(groups[-1][1], end)
+        else:
+            groups.append([start, end])
+    return groups
 
 
 def _length(line: Line) -> float:
@@ -266,12 +283,7 @@ def compute_stretches(
         per_piece.append(intervals)
         any_inside.append(inside)
 
-    groups: list[list[float]] = []
-    for start, end in sorted(interval for intervals in per_piece for interval in intervals):
-        if groups and start <= groups[-1][1] + STRETCH_MERGE_GAP_M:
-            groups[-1][1] = max(groups[-1][1], end)
-        else:
-            groups.append([start, end])
+    groups = _merge_intervals(interval for intervals in per_piece for interval in intervals)
 
     stretches: list[IndicioStretch] = []
     group_stretch: list[int | None] = []
@@ -309,6 +321,11 @@ def compute_stretches(
             length, count = weights.get(position, (0.0, 0))
             weights[position] = (length + (end - start), count + 1)
         piece_length = round(_length(piece), _DECIMALS) + 0.0
+        km_intervals: list[tuple[float, float]] = []
+        for start, end in _merge_intervals(per_piece[k]):
+            km_a, km_b = round(start, _DECIMALS) + 0.0, round(end, _DECIMALS) + 0.0
+            if km_a < km_b:
+                km_intervals.append((km_a, km_b))
         if not weights:
             reason: PieceReason
             if not _sub_pieces(piece):
@@ -331,6 +348,7 @@ def compute_stretches(
                 stretches[main].stretch_id,
                 tuple(stretches[p].stretch_id for p in others),
                 None,
+                tuple(km_intervals),
             )
         )
 
@@ -438,6 +456,20 @@ def _check_indicio_stretches(indicio: IndicioStretches, municipality_code: str) 
     for piece in indicio.pieces:
         if piece.reason is not None and piece.reason not in _PIECE_REASONS:
             raise invalid
+        if piece.reason is not None and piece.km_intervals:
+            raise invalid  # un trozo con motivo no cubre km
+        previous_km: float | None = None
+        for km_a, km_b in piece.km_intervals:
+            if (
+                not km_a < km_b
+                or (previous_km is not None and not previous_km < km_a)
+                or not any(
+                    s.km_start - _KM_TOLERANCE <= km_a and km_b <= s.km_end + _KM_TOLERANCE
+                    for s in indicio.stretches
+                )
+            ):
+                raise invalid
+            previous_km = km_b
         if (piece.stretch_id is None) == (piece.reason is None):
             raise invalid  # un trozo va a un tramo o lleva motivo, nunca las dos cosas
         if piece.stretch_id is not None and piece.stretch_id not in ids:

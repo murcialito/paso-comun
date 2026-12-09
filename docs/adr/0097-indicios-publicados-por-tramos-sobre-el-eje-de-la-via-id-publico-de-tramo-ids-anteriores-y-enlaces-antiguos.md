@@ -45,8 +45,8 @@ publicarlos sin romper los enlaces `?municipio=&tramo=` (#185), sin publicar ids
    sin `ids_anteriores` (formato anterior) se lee igual.
 8. **Entrada y coherencia**: port `IndicioStretchSource` + `JsonIndicioStretchReader` sobre
    `data/derived/tramos_indicio/interno/`. Antes de la tabla, `check_stretch_file` exige mismo método, método de eje y
-   umbrales de #458; mismo municipio, criterio y secuencia de `record_id`; por indicio, tipo, contraparte y número de trozos;
-   y los invariantes de los tramos (km crecientes, ids `ti-` válidos y únicos, trozos que apuntan a tramos existentes, motivo
+   umbrales de #458 (el método esperado es `tramos_indicio@2` desde #729: un `@1` sin `intervalos_km` se rechaza); mismo municipio, criterio y secuencia de `record_id`; por indicio, tipo, contraparte y número de trozos;
+   y los invariantes de los tramos (km crecientes, ids `ti-` válidos y únicos, trozos que apuntan a tramos existentes, `intervalos_km` ordenados y dentro de algún tramo (vacíos si hay motivo), motivo
    o tramos pero no los dos). Si no, falla el municipio con un motivo fijo que manda a `tramos-indicio` y no lleva ids.
    Orden de fallos: #94 → informe interno → tramos → tabla → imágenes → estado jurídico. Un municipio sin indicios
    publicables no lee el fichero de tramos.

@@ -144,3 +144,8 @@ Ejecutada en local por Claude Code a petición del fundador el 2026-12-01, con l
 - Reproducible byte a byte con la misma versión de shapely/GEOS (`uv.lock`).
 - Ninguna dependencia ni fuente nueva.
 - Coherencia del consumidor (#459): como ADR 0084 §8, quien cruce este fichero con el informe interno recalcula `indicio_pieces` y exige, por indicio publicable, el mismo `record_id` y el mismo número de trozos; si no, el fichero está caducado y se regenera con `tramos-indicio`.
+
+## Enmienda 2026-12-09 (historia #729)
+
+- §7: la tabla trozo → tramo lleva además, por trozo, `intervalos_km`: los intervalos `[inicio, fin]` de km del eje (0,01 m, ordenados, sin solapes) que resultan de unir los de sus piezas válidas con huecos de hasta 25 m; `[]` si el trozo lleva motivo. Así #416 puede restar de un tramo los km de un trozo retirado sin releer el eje. El método pasa a `tramos_indicio@2`.
+- §6: la clave del hash del id sigue siendo `tramos_indicio@1|…` (constante `STRETCH_ID_KEY`), de modo que los ids `ti-` no cambian con el método.
