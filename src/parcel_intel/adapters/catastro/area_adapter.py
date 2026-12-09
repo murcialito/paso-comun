@@ -4,6 +4,8 @@ Historia #37, ADR 0028. Todas las peticiones pasan por `CachedRawFetcher`: la ca
 es inmutable y la fecha de descarga de `Provenance` es la real, no la de lectura.
 """
 
+import requests
+
 from parcel_intel.adapters.catastro.client import DNPPP_URL, WFS_PARCEL_URL, wfs_getfeature_params
 from parcel_intel.adapters.catastro.parsing import (
     geometry_from_rings,
@@ -64,7 +66,14 @@ class CatastroAreaAdapter:
             if returned < matched:
                 raise TruncatedAreaQueryError(bbox, matched, returned)
 
-        response = self._fetcher.fetch(WFS_PARCEL_URL, params, validate=validate)
+        try:
+            response = self._fetcher.fetch(WFS_PARCEL_URL, params, validate=validate)
+        except requests.RequestException as error:
+            # Un 5xx/4xx o un corte que sigue tras los reintentos del cliente: tesela no
+            # disponible (`TILE_UNAVAILABLE`); no se cachea nada.
+            raise CadastralServiceError(
+                f"wfs parcelas falló: {type(error).__name__}: {error}"
+            ) from error
         provenance = Provenance(
             source="catastro_wfs_cp",
             url=response.url,

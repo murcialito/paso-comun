@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+import requests
 
 from parcel_intel.adapters.catastro.area_adapter import (
     CATASTRO_INSPIRE_LICENSE,
@@ -88,5 +89,22 @@ def test_otra_excepcion_del_wfs_es_un_error_y_no_se_cachea(tmp_path: Path) -> No
     )
     adapter = _adapter(tmp_path, FixtureCatastroHttp(wfs=cuerpo))
     with pytest.raises(CadastralServiceError):
+        adapter.get_parcels_in_bbox(WINDOW)
+    assert not any(p.is_file() for p in (tmp_path / "cache").rglob("*"))
+
+
+def test_un_http_error_del_wfs_de_parcelas_es_error_de_servicio_y_no_se_cachea(
+    tmp_path: Path,
+) -> None:
+    def http_500(url: str, params: dict[str, str]) -> bytes:
+        response = requests.Response()
+        response.status_code = 500
+        response.url = url
+        response.raise_for_status()
+        raise AssertionError("inalcanzable")
+
+    fetcher = CachedRawFetcher(http_500, tmp_path / "cache", lambda: TODAY, sleep=lambda _s: None)
+    adapter = CatastroAreaAdapter("MADRID", "COLMENAR DE OREJA", fetcher)
+    with pytest.raises(CadastralServiceError, match="HTTPError"):
         adapter.get_parcels_in_bbox(WINDOW)
     assert not any(p.is_file() for p in (tmp_path / "cache").rglob("*"))
