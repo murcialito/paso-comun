@@ -25,7 +25,7 @@ export function crearVistaColaIndicios(documento, textos, nuevos) {
   }
 
   // Casillas de filtro: «solo pendientes» y «solo a revisar de nuevo» (filas «caducada»). Cada una
-  // oculta con `hidden` las filas de otro estado; si hay las dos marcadas se muestran ambos estados.
+  // oculta con `hidden` las filas de otro estado; marcar una desmarca la otra (nunca se ocultan todas).
   function filtros(filas, id) {
     const contenedor = el("div", "pc-cola-filtros");
     const cajas = [];
@@ -46,7 +46,10 @@ export function crearVistaColaIndicios(documento, textos, nuevos) {
       caja.setAttribute("id", id + sufijo);
       etiqueta.appendChild(caja);
       etiqueta.appendChild(el("span", null, texto));
-      caja.addEventListener("change", aplicar);
+      caja.addEventListener("change", () => {
+        if (caja.checked) for (const c of cajas) if (c.caja !== caja) c.caja.checked = false;
+        aplicar();
+      });
       cajas.push({ caja, estado });
       contenedor.appendChild(etiqueta);
     }

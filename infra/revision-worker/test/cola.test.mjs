@@ -387,7 +387,7 @@ test("H712 CA1: en la cola de tramos el aviso lleva el recuento, sin ids, y solo
   assert.ok(!textoDe(sin).includes("ya no existen"));
 });
 
-test("H712 CA2: el filtro «Solo a revisar de nuevo» muestra solo las filas caducadas, en candidatos y en tramos", async () => {
+test("H712 CA4: el filtro «Solo a revisar de nuevo» muestra solo las filas caducadas, en candidatos y en tramos", async () => {
   const { raiz } = await cola({ [RUTA_MIS]: mis({ decisiones: [propia(SIMPLE, "aprobado", false), propia(CATASTRO, "aprobado")] }) });
   const cajas = porEtiqueta(raiz, "input");
   assert.equal(cajas.length, 2);
@@ -409,8 +409,75 @@ test("H712 CA2: el filtro «Solo a revisar de nuevo» muestra solo las filas cad
   assert.deepEqual(v2.map((tr) => tr.getAttribute("data-estado")), ["caducada"]);
 });
 
-test("H712 CA3: no se cambian los textos de estado aprobados y la huérfana no se enlaza con ningún elemento actual", async () => {
+test("H712 CA6: no se cambian los textos de estado aprobados y la huérfana no se enlaza con ningún elemento actual", async () => {
   assert.equal(TEXTOS.estados.caducada, "Decisión caducada: la evidencia cambió, hay que volver a decidir");
   const { raiz } = await cola({ [RUTA_MIS]: mis({ decisiones: [huerfanaCandidato] }) });
   assert.ok(filasDe(raiz).every((tr) => tr.getAttribute("data-estado") !== "caducada"));
+});
+
+test("H712 CA2: con N = 0 o sin respuesta de la API no aparece el aviso, ni en candidatos ni en tramos", async () => {
+  const { raiz } = await cola({ [RUTA_MIS]: mis({ decisiones: [propia(CATASTRO, "aprobado")] }) });
+  assert.ok(!textoDe(raiz).includes("ya no existen"));
+  const { raiz: sinApi } = await cola({ [RUTA_MIS]: 404 });
+  assert.ok(!textoDe(sinApi).includes("ya no existen"));
+  const { raiz: t } = await pintarColaIndicios({ respuestas: { [RUTA_MIS_INDICIOS]: 404 } });
+  assert.ok(!textoDe(t).includes("ya no existen"));
+  const { raiz: t0 } = await pintarColaIndicios({ respuestas: { [RUTA_MIS_INDICIOS]: misIndicios({ decisiones: [] }) } });
+  assert.ok(!textoDe(t0).includes("ya no existen"));
+});
+
+test("H712 CA3: una decisión caducada cuyo id sigue en el índice no cuenta en el aviso y sigue como «Caducada»", async () => {
+  const { raiz } = await cola({ [RUTA_MIS]: mis({ decisiones: [propia(SIMPLE, "aprobado", false)] }) });
+  assert.ok(!textoDe(raiz).includes("ya no existen"));
+  assert.ok(filasDe(raiz).some((tr) => tr.getAttribute("data-estado") === "caducada"));
+  const { raiz: t } = await pintarColaIndicios({ respuestas: { [RUTA_MIS_INDICIOS]: misIndicios({ decisiones: [propiaIndicio(TRAMO_A, "aprobado", false)] }) } });
+  assert.ok(!textoDe(t).includes("ya no existen"));
+  assert.ok(porEtiqueta(t, "tr").some((tr) => tr.getAttribute("data-estado") === "caducada"));
+});
+
+test("H712 CA4: sin decisiones disponibles no se muestra ninguna casilla de filtro", async () => {
+  const { raiz } = await cola({ [RUTA_MIS]: 404 });
+  assert.equal(porEtiqueta(raiz, "input").length, 0);
+  const { raiz: t } = await pintarColaIndicios({ respuestas: { [RUTA_MIS_INDICIOS]: 404 } });
+  assert.equal(porEtiqueta(t, "input").length, 0);
+});
+
+test("H712 CA5: marcar una casilla desmarca la otra y nunca se ocultan todas las filas", async () => {
+  const { raiz } = await cola({ [RUTA_MIS]: mis({ decisiones: [propia(SIMPLE, "aprobado", false)] }) });
+  for (const doc of [raiz, (await pintarColaIndicios({ respuestas: { [RUTA_MIS_INDICIOS]: misIndicios({ decisiones: [propiaIndicio(TRAMO_A, "aprobado", false)] }) } })).raiz]) {
+    const [pend, rev] = porEtiqueta(doc, "input");
+    const filas = porEtiqueta(doc, "tr").filter((tr) => tr.getAttribute("data-estado"));
+    pend.checked = true;
+    pend.disparar("change");
+    rev.checked = true;
+    rev.disparar("change");
+    assert.equal(pend.checked, false);
+    assert.equal(rev.checked, true);
+    assert.ok(filas.some((tr) => !tr.hasAttribute("hidden")));
+    pend.checked = true;
+    pend.disparar("change");
+    assert.equal(rev.checked, false);
+    assert.ok(filas.some((tr) => !tr.hasAttribute("hidden")));
+  }
+});
+
+test("H712 CA6: los estados y los recuentos existentes no cambian con las decisiones huérfanas", async () => {
+  const base = await cola({ [RUTA_MIS]: mis({ decisiones: [propia(SIMPLE, "aprobado", false)] }) });
+  const con = await cola({ [RUTA_MIS]: mis({ decisiones: [propia(SIMPLE, "aprobado", false), huerfanaCandidato] }) });
+  assert.deepEqual(con.resultados[0].modelo.resumen, base.resultados[0].modelo.resumen);
+  assert.deepEqual(Object.keys(TEXTOS.estados), ["pendiente", "dudoso", "aprobado", "rechazado", "caducada", "completo", "en_disputa"]);
+});
+
+test("H712 CA7: el aviso y el filtro funcionan igual en la cola de candidatos y en la de tramos", async () => {
+  const c = await cola({ [RUTA_MIS]: mis({ decisiones: [huerfanaCandidato, propia(SIMPLE, "aprobado", false)] }) });
+  const t = await pintarColaIndicios({ respuestas: { [RUTA_MIS_INDICIOS]: misIndicios({ decisiones: [huerfanaTramo, propiaIndicio(TRAMO_A, "aprobado", false)] }) } });
+  for (const { raiz } of [c, t]) {
+    assert.ok(textoDe(raiz).includes(AVISO_712(1)));
+    const cajas = porEtiqueta(raiz, "input");
+    assert.deepEqual(cajas.map((x) => x.getAttribute("id").endsWith("-revisar")), [false, true]);
+    cajas[1].checked = true;
+    cajas[1].disparar("change");
+    const vis = porEtiqueta(raiz, "tr").filter((tr) => tr.getAttribute("data-estado") && !tr.hasAttribute("hidden"));
+    assert.deepEqual(vis.map((tr) => tr.getAttribute("data-estado")), ["caducada"]);
+  }
 });
