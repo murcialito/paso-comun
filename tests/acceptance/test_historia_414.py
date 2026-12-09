@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import requests
 
 from parcel_intel.adapters.catastro.area_adapter import CATASTRO_WFS_TILE_SIDE_M
 from parcel_intel.adapters.catastro.client import WFS_BUILDING_URL, wfs_getfeature_params
@@ -866,3 +867,46 @@ def test_ca13_comportamiento_de_la_cli(
     assert all("límite municipal del IGN no disponible" in t["motivo"] for t in data["trozos"])
     assert f"aviso {INE}: 2 trozos sin_datos: límite municipal del IGN" in err
     assert f"{INE}: 2 trozos (si=0 no=0 sin_datos=2)" in out
+
+
+# --- Regresión 2026-12-09: un HTTP 500 de una tesela no aborta el municipio --------------
+
+
+class _Http500OnTileB(CatastroHttp):
+    """Como `CatastroHttp`, pero la tesela B de edificios responde un 500 del servidor."""
+
+    def __call__(self, url: str, params: dict[str, str]) -> bytes:
+        if (_bbox(params), params["typenames"]) == (TILE_B, "bu:Building"):
+            self.calls.append((TILE_B, "bu:Building"))
+            response = requests.Response()
+            response.status_code = 500
+            response.url = url
+            response.raise_for_status()
+        return super().__call__(url, params)
+
+
+def test_http_500_de_una_tesela_deja_sus_trozos_sin_datos_y_no_aborta(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """Un `HTTPError` (5xx) de una tesela de `wfsBU` deja `sin_datos` los trozos que la tocan
+    (I1), el resto (I2) se evalúa igual, se avisa en stderr, sale con 0 y la respuesta de
+    error no se cachea: repetir con el servidor sano la pide de nuevo."""
+    write_reports(tmp_path)
+    argv = [a for a in cli_args(tmp_path) if a != "--sin-red"]
+    http = _Http500OnTileB()
+    code, out, err = run_cli(monkeypatch, capsys, argv, catastro=http, ign=ign_http)
+    assert code == 0, err
+    assert "FALLO" not in err
+    data = output(tmp_path)
+    assert marks(data) == {(I1, 0): "sin_datos", (I2, 0): "no"}
+    (trozo,) = [t for t in data["trozos"] if t["indicio"] == I1]
+    assert "HTTPError" in trozo["motivo"]
+    assert f"aviso {INE}: 1 trozos sin_datos: tesela de Catastro sin datos" in err
+    assert data["teselas"] == {"pedidas": 2, "sin_datos": 1}
+
+    # Nada cacheado para esa tesela: con el servidor sano se vuelve a pedir y ya da datos.
+    healthy = CatastroHttp()
+    code, _out, err = run_cli(monkeypatch, capsys, argv, catastro=healthy, ign=ign_http)
+    assert code == 0, err
+    assert (TILE_B, "bu:Building") in healthy.calls
+    assert "sin_datos" not in set(marks(output(tmp_path)).values())

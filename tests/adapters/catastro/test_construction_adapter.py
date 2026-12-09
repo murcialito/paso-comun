@@ -5,6 +5,7 @@ from datetime import date
 from pathlib import Path
 
 import pytest
+import requests
 
 from parcel_intel.adapters.catastro.client import WFS_BUILDING_URL
 from parcel_intel.adapters.catastro.construction_adapter import CatastroConstructionAdapter
@@ -179,3 +180,20 @@ def test_parte_de_solo_sotano_no_cuenta_y_con_plantas_si(tmp_path: Path) -> None
     xs = sorted({x for ring in bboxes for x, _y in ring})
     # P1 (450420–450530) y P3 (450440–450460); P2 (450600–450720), de solo sótano, fuera.
     assert min(xs) == 450420.0 and max(xs) == 450530.0
+
+
+def test_un_http_error_de_una_tesela_es_cadastral_service_error_y_no_se_cachea(
+    tmp_path: Path,
+) -> None:
+    class _Http500(_Http):
+        def __call__(self, url: str, params: dict[str, str]) -> bytes:
+            response = requests.Response()
+            response.status_code = 500
+            response.url = url
+            response.raise_for_status()
+            raise AssertionError("inalcanzable")
+
+    http = _Http500(b"", b"")
+    with pytest.raises(CadastralServiceError, match="HTTPError"):
+        _adapter(tmp_path, http).get_constructions_in_bbox(BBOX)
+    assert not [p for p in tmp_path.rglob("*") if p.is_file()]
