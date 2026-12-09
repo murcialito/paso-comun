@@ -2369,6 +2369,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el ADR 0110 dejó admitida la evidencia sobre JPEG, pero nadie la programó: `historico imagen-pdf` guarda la página como `<unit_id>.jpg` y el renderizador de evidencia buscaba siempre `<unit_id>.png`, así que la primera hoja de Loup ajustada no podía sacar evidencia. No sirve convertir la página a PNG: cambia el sha256 declarado en `unidad.json`. El renderizador elige ahora la extensión y el decodificador por `WorkingImage.format`.
   - **Aplica a**: arquitecto e implementación (un ADR que dice «sin decisiones nuevas salvo X» deja X por hacer: comprobar que X tiene historia o se hace en la misma PR).
 
+## [2026-12-09] Intervalos de km por trozo en tramos-indicio (#729)
+
+- **Lección**: al subir el método de un fichero interno cuyo hash de id depende de la cadena del método, el id arrastra el método: fija la clave del hash en una constante aparte (`STRETCH_ID_KEY`) o cambias todos los ids públicos. Y que el lector acepte un campo nuevo con valor por defecto permite que un fichero del método anterior llegue a `check_stretch_file` y falle con el motivo claro (`STRETCH_FILE_METHOD`) en vez de como ilegible.
+  - **Aplica a**: arquitecto e implementación (versionado de ficheros internos con ids derivados).
 ## [2026-12-09] Historia #697 — planeamiento-trozos con huecos
 
 - **Lección**: cuando una capa derivada pasa a conservar un dato que su lector rechazaba (huecos, #494), el cierre no es solo el lector: el hueco tiene que viajar por dominio, port y adapter, o se descarta en silencio y un trozo sobre un hueco cuenta como la zona que lo rodea. Las lecciones de #415 y #494 lo anticipaban; esta historia las cierra. Para polígonos sin huecos el resultado no cambia, y es lo que cubren los tests de #415.

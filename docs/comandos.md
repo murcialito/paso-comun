@@ -421,7 +421,7 @@ uv run python -m parcel_intel.cli.main planeamiento-trozos --municipio 28043 [--
 # `sin_eje_no_ordenable` con detalle `ramificado`/`bucle`/`partes_no_encadenables`/`esqueleto_no_disponible`, `sin_tramos_sobre_eje`). Umbrales (fusión 25 m, `muy_corto`
 # < 50 m, distancia al eje, salto, poda, hueco entre partes 250 m) = valores iniciales NO validados. Siempre sin red (no hay --sin-red). Escribe el fichero INTERNO
 # data/derived/tramos_indicio/interno/<ine>.json (lleva record_id: NUNCA se publica; nada va a site/), con la geometría de cada tramo tomada del eje (IDEM), sin Catastro
-# ni titularidad; reproducible byte a byte. Por municipio imprime indicios con y sin eje por motivo, tramos, `muy_corto`, trozos sin tramo y el histograma de longitudes.
+# ni titularidad; reproducible byte a byte. Desde #729 (método `tramos_indicio@2`) cada trozo lleva `intervalos_km` ([inicio, fin] en m del eje, 0,01 m; `[]` con motivo); un fichero @1 se regenera con este comando. Por municipio imprime indicios con y sin eje por motivo, tramos, `muy_corto`, trozos sin tramo y el histograma de longitudes.
 # Sin informe: «sin informe de discrepancias», no escribe, no es fallo; sin indicios sobre vías no lee la caché de vías. Un informe publicable, un fichero roto, una caché de
 # vías que falta o que no corresponde al informe (`vuelve a ejecutar vias-pecuarias-municipios y discrepancias`): `FALLO <ine>: …`, el lote sigue y sale con 1. Sin --municipio
 # ni --ambito sale con 1. Orden: `vias-pecuarias-municipios` → `discrepancias` → `tramos-indicio`.

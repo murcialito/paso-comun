@@ -60,7 +60,7 @@ def test_documento_determinista_y_con_su_forma(tmp_path: Path) -> None:
     assert first.endswith(b"}\n")
     assert sorted(p.name for p in tmp_path.iterdir()) == ["28043.json"]
     data = json.loads(first)
-    assert data["metodo"] == "tramos_indicio@1" and data["metodo_eje"] == "eje_franja_voronoi@1"
+    assert data["metodo"] == "tramos_indicio@2" and data["metodo_eje"] == "eje_franja_voronoi@1"
     assert data["uso"] == "solo_uso_interno"
     assert data["procedencia_vias"] == [
         {
