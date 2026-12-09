@@ -1,1 +1,7 @@
 point_id,col,row,x_25830,y_25830,coordinate_source,description,retained,discard_reason
+P01,3077,408,448380.0,4437405.0,Lectura sobre el PNOA actual (IGN) (propuesta de Claude; a revisar),Centro de la plaza circular al sur del Puente Largo: hoy la rotonda,true,
+P02,4058,1980,449341.6,4435366.0,Línea límite municipal del IGN (unidades administrativas) (propuesta de Claude; a revisar),Vértice agudo de la linde Aranjuez–Colmenar de Oreja,true,
+P03,3085,3262,448020.0,4433930.0,Lectura sobre el PNOA actual (IGN) (propuesta de Claude; a revisar),Casa de la Montaña: edificio principal de la finca,true,
+P04,3000,1197,448174.0,4436448.0,Lectura sobre el vuelo americano 1956-57 (PNOA histórico del IGN) (propuesta de Claude; a revisar),Centro de la segunda plaza circular de la calle arbolada: marca circular en el cultivo,true,
+P05,2860,2470,447859.0,4434874.0,Lectura sobre el vuelo americano 1956-57 (PNOA histórico del IGN) (propuesta de Claude; a revisar),Centro de la Plaza de Guyarral: marca circular en el cultivo,true,
+P06,3828,993,449198.0,4436610.0,Lectura sobre el vuelo americano 1956-57 (PNOA histórico del IGN) (propuesta de Claude; a revisar),Bifurcación de caminos al este de la calle arbolada,true,
