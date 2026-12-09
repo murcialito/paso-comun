@@ -234,6 +234,7 @@ class _Setup:
         streets: FakeStreetRoadLayers | None = None,
         reviews: IndicioReviewSource | None = None,
         field_checks: FieldCheckSource | None = None,
+        sink: Any = None,
     ) -> None:
         self.reports = _Reports({p.municipality_code: p for p, _ in pairs})
         # Callejero de #625: por defecto, una capa vacía (ningún indicio lleva la cita).
@@ -252,7 +253,7 @@ class _Setup:
         )
         self.layers = layers or FakeLayers()
         self.historic = historic or FakeHistoric()
-        self.sink = _Sink()
+        self.sink = sink or _Sink()
         # Piezas de vías pecuarias de fuera del ámbito: «Sin datos de estado jurídico» (#399).
         self.pieces = pieces or FakePieces(pieces_for(*(i for _, i in pairs)))
         self.use_case = PublishDiscrepanciesUseCase(

@@ -91,6 +91,7 @@ from parcel_intel.adapters.published_layers.legal_status import (
 )
 from parcel_intel.adapters.published_layers.projection import DECIMALS, SOURCE_CRS, TARGET_CRS
 from parcel_intel.adapters.road_layer_files.common import write_atomic
+from parcel_intel.domain import indicio_public_review_texts as review_texts
 from parcel_intel.domain.field_check import MONTH_RE
 from parcel_intel.domain.field_check_texts import (
     field_check_mark_text,
@@ -110,7 +111,6 @@ from parcel_intel.domain.indicio_planning_context import (
 )
 from parcel_intel.domain.indicio_public_marks import IndicioReviewNotes
 from parcel_intel.domain.indicio_public_review_texts import (
-    FIELD_MARK_ON_UNCONFIRMED,
     INDICIO_IMAGES_WARNING_REVIEWED,
     REVIEWED_MARK_TEXT,
     UNCONFIRMED_MARK_TEXT,
@@ -881,7 +881,7 @@ class GeoJsonPublishedDiscrepancySink:
             if (
                 mark is not None
                 and mark.estado == "sin_confirmar"
-                and not FIELD_MARK_ON_UNCONFIRMED
+                and not review_texts.FIELD_MARK_ON_UNCONFIRMED
             ):
                 raise PublishedLayerError(
                     f"{label}: comprobación de campo: no se publica en un tramo sin confirmar"
