@@ -27,8 +27,8 @@
   },
   "metodo": "cita_callejero@1",
   "recuento": {
-   "tramos_con_cita": 2,
-   "tramos_sin_cita": 88
+   "tramos_con_cita": 1,
+   "tramos_sin_cita": 74
   },
   "textos": {
    "huella": "4bffef13bdcdcad590829535d97e7b4041f164999e55d3646864683035c7237f",
@@ -268,22 +268,86 @@
   "umbral_validado": false
  },
  "redistribucion": "publicable",
+ "retirada": {
+  "capa_planeamiento": {
+   "fecha_descarga": "2026-12-02",
+   "licencia": "CC BY 4.0 Comunidad de Madrid",
+   "origen": "idem",
+   "sha256": "8299779c5b66ebf232388ccdc853d199db94526abda5819065e06938ac3899d4",
+   "url": "https://idem.comunidad.madrid/geoidem/UsoDelSuelo/wfs?CQL_FILTER=CD_MUNICIPIO%3D%27013%27&request=GetFeature&service=WFS&typenames=UsoDelSuelo%3AVPLA_V_CLASIFICACION&version=2.0.0"
+  },
+  "construcciones": {
+   "fecha_descarga_max": "2026-12-09",
+   "fecha_descarga_min": "2026-12-09",
+   "fuentes": [
+    {
+     "licencia": "Licencia de acceso y uso de los servicios y conjuntos de datos INSPIRE de la Dirección General del Catastro, v1.0 (julio de 2016) — https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf",
+     "origen": "catastro_wfs_bu_edificios"
+    },
+    {
+     "licencia": "Licencia de acceso y uso de los servicios y conjuntos de datos INSPIRE de la Dirección General del Catastro, v1.0 (julio de 2016) — https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf",
+     "origen": "catastro_wfs_bu_otras_construcciones"
+    },
+    {
+     "licencia": "Licencia de acceso y uso de los servicios y conjuntos de datos INSPIRE de la Dirección General del Catastro, v1.0 (julio de 2016) — https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf",
+     "origen": "catastro_wfs_bu_partes_edificio"
+    }
+   ]
+  },
+  "metodo": "retirada_trozos@1",
+  "metodos_senales": {
+   "planeamiento": "planeamiento_trozo@1",
+   "tramos": "tramos_indicio@2",
+   "zona_edificada": "zona_edificada@2"
+  },
+  "politica": "Un trozo de indicio no se publica si está en zona edificada (construcciones a menos de la distancia indicada a lo largo de la longitud mínima indicada) o si la categoría de planeamiento que ocupa la mayor parte de su longitud es parcelación catalogada, suelo urbano o suelo urbanizable sectorizado o sin precisar. Si a un trozo le falta una de las dos señales, esa señal no lo retira. El indicio completo se conserva para la revisión interna.",
+  "recuento": {
+   "indicios_recortados": 8,
+   "indicios_retirados": 4,
+   "metros_por_motivo": {
+    "parcelacion_catalogada": 0,
+    "suelo_urbanizable": 0,
+    "suelo_urbano": 956,
+    "zona_edificada": 23639
+   },
+   "residuos_retirados": 0,
+   "tramos_recortados": 2,
+   "tramos_retirados": 13,
+   "trozos_por_motivo": {
+    "parcelacion_catalogada": 0,
+    "suelo_urbanizable": 0,
+    "suelo_urbano": 20,
+    "zona_edificada": 20
+   },
+   "trozos_sin_datos": {
+    "planeamiento": 0,
+    "zona_edificada": 0
+   }
+  },
+  "umbrales": {
+   "hueco_fusion_m": 25.0,
+   "nota": "valores iniciales no validados",
+   "residuo_m": 25.0,
+   "zona_edificada_distancia_m": 25.0,
+   "zona_edificada_longitud_minima_m": 100.0
+  }
+ },
  "tramos": {
   "formato": "indicios_por_tramo@1",
   "fuente_eje": "Elemento completo de la capa de vías pecuarias de la IDEM (Comunidad de Madrid), el de las fuentes de la evidencia",
   "id_publico": "tramo_publico@1",
-  "ids_anteriores": 113,
-  "indicios_con_tramos": 25,
+  "ids_anteriores": 105,
+  "indicios_con_tramos": 23,
   "indicios_sin_tramos": {
-   "sin_eje_anejo": 10,
+   "sin_eje_anejo": 8,
    "sin_eje_no_ordenable": 5,
    "sin_eje_via_no_pecuaria": 4
   },
-  "metodo": "tramos_indicio@1",
+  "metodo": "tramos_indicio@2",
   "metodo_eje": "eje_franja_voronoi@1",
-  "muy_cortos": 28,
+  "muy_cortos": 26,
   "regla_ids_anteriores": "ids públicos del indicio con ADR 0044 §3 y, si los hay, los del mismo indicio (misma fuente A, trazado A y fuente B) con los criterios anteriores (ADR 0102, ADR 0126); los trozos nunca tuvieron id público",
-  "tramos": 71,
+  "tramos": 58,
   "umbrales": {
    "distancia_eje_minima_m": 10.0,
    "espolon_minimo_m": 10.0,
