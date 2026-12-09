@@ -34,7 +34,7 @@ def test_lee_lo_que_escribe_el_escritor(tmp_path: Path) -> None:
     assert by_id["par-cat"].category is PlanningCategory.PARCELACION_CATALOGADA
     assert by_id["ur-noprog"].detailed_classification == ""
     assert by_id["ur-contra"].detailed_classification == "No Programado"
-    assert len(by_id["nu-grande"].geometry.rings) == 1
+    assert len(by_id["nu-grande"].parts) == 1
 
 
 def test_sin_fichero_es_ausente(tmp_path: Path) -> None:
@@ -103,7 +103,7 @@ def test_detalle_vacio_se_lee_como_cadena_vacia_y_multipoligono(tmp_path: Path) 
     snapshot = GeoJsonPlanningLayerReader(tmp_path).read(esc.INE)
     first_id = json.loads(path.read_text("utf-8"))["features"][0]["id"]
     [polygon] = [p for p in snapshot.polygons if p.record_id == first_id]
-    assert len(polygon.geometry.rings) == 2
+    assert len(polygon.parts) == 2
 
 
 @pytest.mark.parametrize("anterior", ["quitar", "planeamiento@1"])
