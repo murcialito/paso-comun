@@ -221,3 +221,56 @@ def test_line_between() -> None:
     assert line_between(line, 0.0, 20.0) == line
     with pytest.raises(ValueError):
         line_between(((0.0, 0.0),), 0.0, 1.0)
+
+
+# --- Cruces con suelo de infraestructuras (#706). -------------------------------------------
+
+
+def test_rachas_de_infraestructura() -> None:
+    assert pw.infrastructure_runs([(10.0, 30.0), (30.01, 40.0)], 100.0, False) == (((10.0, 40.0),),)
+    assert pw.infrastructure_runs([(10.0, 34.99)], 100.0, False) == ()
+    assert pw.infrastructure_runs([(10.0, 35.0)], 100.0, False) == (((10.0, 35.0),),)
+    # Arranque de un anillo: se unen solo con loop.
+    split = [(0.0, 15.0), (85.0, 100.0)]
+    assert pw.infrastructure_runs(split, 100.0, False) == ()
+    assert pw.infrastructure_runs(split, 100.0, True) == (((0.0, 15.0), (85.0, 100.0)),)
+
+
+def _crossing_w(
+    along: tuple[tuple[float, float], ...], length: float = 1000.0
+) -> pw.IndicioWithdrawal:
+    return pw.IndicioWithdrawal(R1, (pw.PieceWithdrawal(0, length, None, False, False, along),))
+
+
+def test_km_de_un_cruce_y_recorte() -> None:
+    from parcel_intel.domain.geometry import MultiLineGeometry
+
+    entry = _entry(((0.0, 1000.0),))
+    zone = MultiLineGeometry((((0.0, 3.0), (1000.0, 3.0)),), 25830)
+    assert pw.resolve_crossings(_crossing_w(()), entry, zone) == _crossing_w(())
+    same = _crossing_w(((100.0, 110.0),))
+    assert pw.resolve_crossings(same, entry, zone) is same  # menos de 25 m: el mismo objeto
+    resolved = pw.resolve_crossings(_crossing_w(((400.0, 450.0),)), entry, zone)
+    [crossing] = resolved.crossings
+    assert crossing.km == ((400.0, 450.0),) and crossing.length_m == 50.0
+    parts = pw.remaining_stretches(entry, resolved)
+    assert [(p.stretch.km_start, p.stretch.km_end) for p in parts] == [
+        (0.0, 400.0),
+        (450.0, 1000.0),
+    ]
+    notes = pw.withdrawal_notes(
+        {R1: resolved}, {R1: entry}, pw.withdrawal_sources(_built(), _planning())
+    )
+    assert (notes.infrastructure_crossings, notes.infrastructure_metres) == (1, 50)
+    assert dict(notes.pieces_by_reason)["suelo_urbano"] == 0
+
+
+def test_cruce_sin_ventana_de_km_no_se_aplica() -> None:
+    from parcel_intel.domain.geometry import MultiLineGeometry
+
+    entry = _entry(())
+    zone = MultiLineGeometry((((0.0, 3.0), (1000.0, 3.0)),), 25830)
+    resolved = pw.resolve_crossings(_crossing_w(((400.0, 450.0),)), entry, zone)
+    assert resolved.crossings == () and resolved.crossings_unmapped == 1
+    assert not resolved.affects_publication
+    assert pw.remaining_stretches(entry, resolved)[0].stretch is entry.stretches[0]

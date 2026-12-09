@@ -320,13 +320,19 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # menos de 25 m junto a lo retirado se descartan como residuo), un indicio sin eje publica la MultiLineString de los trozos que quedan, un indicio sin nada que quede no sale y,
 # si no queda ninguno en el municipio, se publica una colección VACÍA con su .procedencia.json (sustituye a la anterior; sin entrada en el índice). `sin_datos` en una señal no
 # retira por esa señal: se cuenta y sale `AVISO <ine>: N señales de trozo sin datos; …` en stderr. Tabla, imágenes, callejero y planeamiento, sobre lo que queda; un indicio
-# sin trozos retirados sale igual que antes. El .procedencia.json lleva el bloque `retirada` (método `retirada_trozos@1`, política, umbrales con su nota, métodos de las
+# sin trozos retirados sale igual que antes. El .procedencia.json lleva el bloque `retirada` (método `retirada_trozos@1`, `@2` desde #706, política, umbrales con su nota, métodos de las
 # señales, capa de planeamiento con sha256, origen/licencia/fechas de las construcciones sin URLs, recuentos). Fichero ausente, ilegible, de otro método, municipio o criterio,
 # sin algún indicio, con otros trozos o longitudes (0,01 m) o, el de planeamiento, con otro sha256 de capa: `ERROR <ine>: retirada de trozos: … ejecuta zona-edificada` (o
 # `planeamiento-trozos`), sin ids, y no escribe nada. Orden de los fallos: #94 → interno → tramos → zona edificada → planeamiento por trozo → tabla → imágenes → estado jurídico →
 # callejero → planeamiento. La línea de resumen añade `<ine>: retirada: N indicios enteros, M recortados, T tramos recortados, W tramos retirados, R residuos; trozos: …; sin
 # datos: zona edificada x, planeamiento y`. Orden completo: … → `discrepancias` → `zona-edificada` → `planeamiento-trozos` → `tramos-indicio` → `imagenes-comparacion-indicios` →
 # `publicar-discrepancias` → `publicar-kit-campo`.
+# Cruces con suelo de infraestructuras (historia #706, ADR 0130): en los trozos que se publican, una racha de 25 m o más seguidos (valor inicial NO validado)
+# dentro de «Suelo No Urbanizable Protegido. Infraestructuras» (lista cerrada; los intervalos los escribe `planeamiento-trozos` @2) se recorta: con eje, por
+# sus km proyectados sobre los tramos (que se suman a lo retirado por #416); sin eje, partiendo el trozo. Un cruce con eje que no proyecta no se retira y se
+# cuenta. El bloque `retirada` (método `retirada_trozos@2`) añade `infraestructura` (regla, clases, categoría, comparación; nunca la nota interna) y los recuentos
+# `cruces_infraestructura`, `metros_infraestructura` y `cruces_infraestructura_sin_proyeccion`. Un fichero de planeamiento por trozo @1 falla con «de otro
+# método» y uno @2 sin la señal, con «no válido». La línea de resumen añade `infraestructura: N cruces, M m, K sin proyección`.
 uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--zona-edificada data/derived/zona_edificada/interno] [--planeamiento-trozos data/derived/planeamiento_trozos/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 
@@ -424,6 +430,9 @@ uv run python -m parcel_intel.cli.main zona-edificada --municipio 28043 [--munic
 # (otro municipio, id repetido, hueco, clave fuera de la lista blanca, categoría que no casa con sus textos) o un texto de clasificación fuera de la tabla:
 # `FALLO <ine>: …` (sin repetir el valor), el lote sigue y sale con 1. Sin --municipio ni --ambito sale con 1. Sin red ni LLM. Orden: `planeamiento-municipios`
 # → `discrepancias` → `planeamiento-trozos`.
+# Desde #706 (ADR 0130, método `planeamiento_trozo@2`) cada trozo calculado lleva `infraestructura`: [[desde_m, hasta_m], ...] a lo largo del trozo dentro de
+# polígonos «Suelo No Urbanizable Protegido. Infraestructuras» (mismo reparto «menor área primero»; siguen contando como no_urbanizable); `reglas.infraestructura`
+# lleva la lista cerrada y la nota INTERNA de revisión. El resumen añade `infraestructura: N trozos con cruce, M m`. Un fichero @1 se regenera con este comando.
 uv run python -m parcel_intel.cli.main planeamiento-trozos --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/discrepancias/interno] [--capa data/derived/planeamiento] [--salida data/derived/planeamiento_trozos/interno]
 
 # Tramos de indicio sobre el eje de la vía (historia #458, ADR 0091): cada indicio publicable del informe INTERNO (--entrada) cuyo sujeto es una vía pecuaria

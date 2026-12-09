@@ -5,7 +5,8 @@ Lee `<directorio>/<ine>.json`, el fichero que escribe `JsonPlanningStretchWriter
 0096), lo valida con pydantic en el borde (`extra="forbid"`: lista blanca = la del escritor)
 y construye las entidades de `domain/planning_stretch.py`. Los campos de #706 (`@2`) tienen
 valor por defecto: un fichero `@1` se lee y lo rechaza el dominio por su método (CA9 de #706,
-lección de #729), no como ilegible. `categorias`, `reglas`, `resumen`,
+lección de #729), no como ilegible; uno `@2` sin la señal de infraestructura (reglas o
+intervalos de un trozo calculado) es ilegible (CA9 de #706). `categorias`, `reglas`, `resumen`,
 `indicios`, `uso` y `aviso` solo se validan; el método lo compara el dominio. Sin red. Un
 fichero ilegible o fuera de forma lanza `PlanningStretchFileUnreadableError` con la ruta y sin
 ningún valor: nunca `None`.
@@ -20,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, StrictFloat, StrictInt, Valid
 
 from parcel_intel.domain.planning_stretch import (
     CATEGORY_ORDER,
+    PLANNING_STRETCH_METHOD,
     MunicipalPlanningStretchReport,
     PlanningContextCategory,
     StretchPlanning,
@@ -136,6 +138,11 @@ def _provenance(model: _ProvenanceModel | None) -> Provenance | None:
 
 def _report(model: _FileModel) -> MunicipalPlanningStretchReport:
     layer = model.capa_planeamiento
+    if model.metodo == PLANNING_STRETCH_METHOD and (
+        model.reglas.infraestructura is None
+        or any(s.planeamiento == "calculado" and s.infraestructura is None for s in model.trozos)
+    ):
+        raise ValueError("fichero @2 sin la señal de infraestructura")
     return MunicipalPlanningStretchReport(
         municipality_code=model.municipio,
         method=model.metodo,

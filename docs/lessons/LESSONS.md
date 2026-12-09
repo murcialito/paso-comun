@@ -2389,3 +2389,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación y mediciones locales.
 - **Lección**: una entrada nueva obligatoria de `publicar-discrepancias` rompe a la vez las aceptaciones de #94, #316, #403, #459 y #625: añade el doble común (ficheros de señal «sin retirada» declarados sintéticos) en `tests/indicio_publication_support.py` en el primer commit y pasa esas suites antes de escribir las propias. Una colección vacía también llega al kit de campo: su lector tiene que admitir `atribucion: []`.
   - **Aplica a**: arquitecto e implementación (entradas nuevas en comandos de publicación).
+
+## [2026-12-09] Historia #706 — cruces con suelo de infraestructuras
+
+- **Lección**: antes de un recuento real que depende de los intervalos de km de los trozos (#729), mira el `metodo` del fichero de `tramos-indicio` de cada municipio en `data/`: en 28052 seguía siendo `@1` (sin `intervalos_km`) y todos los cruces con eje salían «sin proyección». Regenéralo en un directorio temporal (`tramos-indicio --ambito --salida <tmp>`, sin red) en vez de sacar conclusiones del contador.
+  - **Aplica a**: implementación y mediciones locales.
+- **Lección**: un campo nuevo con valor por defecto en el lector deja pasar el fichero del método anterior hasta el dominio (motivo «de otro método»), pero también deja pasar un fichero del método nuevo al que le falta la señal. Si el criterio exige fallar en ese caso, el lector lo comprueba solo para el método vigente.
+  - **Aplica a**: implementación (versionado de ficheros internos).
+- **Lección**: `uv run ruff format src` reformatea ficheros ajenos a la historia; formatea solo los que tocas o revisa `git status` antes del commit.
+  - **Aplica a**: implementación.

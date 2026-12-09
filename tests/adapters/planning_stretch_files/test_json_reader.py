@@ -56,6 +56,8 @@ def test_sin_datos_y_sin_fichero(tmp_path: Path) -> None:
         lambda d: d["trozos"][0].update(infraestructura=[[1.0]]),  # #706
         lambda d: d["trozos"][0].update(infraestructura=[[5.0, 1.0]]),
         lambda d: d["trozos"][0].update(infraestructura=[[0.0, 9.0]]),  # > no_urbanizable
+        lambda d: d["trozos"][0].pop("infraestructura"),  # @2 sin la señal
+        lambda d: d["reglas"].pop("infraestructura"),
     ],
 )
 def test_fuera_de_forma_falla(tmp_path: Path, change: object) -> None:

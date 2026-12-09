@@ -26,3 +26,6 @@ El fundador decidió el 2026-11-29 (#328) que los trozos de indicio en parcelaci
 - Ninguna dependencia nueva.
 
 - Actualización (#697, 2026-12-09): desde #697 las zonas conservan los huecos de la capa derivada (#494): el lector acepta anillos interiores, `LineZoneCoverPort` recibe `PolygonPart` y el hueco no es zona. La ordenación «menor área primero» usa el área neta (exterior menos huecos, sumada por partes); sin huecos el resultado es idéntico al anterior. Sin cambios en el informe.
+
+## Actualización (#706)
+Enmendado por el ADR 0130: cruces con suelo de infraestructuras del planeamiento (intervalos por trozo en `planeamiento_trozo@2` y recorte propio en `retirada_trozos@2`).
