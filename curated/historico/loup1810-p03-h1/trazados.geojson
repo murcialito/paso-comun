@@ -1,0 +1,435 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3045.0,
+            440.0
+          ],
+          [
+            3026.0,
+            500.0
+          ],
+          [
+            2987.0,
+            800.0
+          ],
+          [
+            2945.0,
+            1100.0
+          ],
+          [
+            2907.0,
+            1400.0
+          ],
+          [
+            2872.0,
+            1700.0
+          ],
+          [
+            2830.0,
+            2000.0
+          ],
+          [
+            2792.0,
+            2300.0
+          ],
+          [
+            2762.0,
+            2600.0
+          ],
+          [
+            2717.0,
+            2900.0
+          ],
+          [
+            2692.0,
+            3150.0
+          ],
+          [
+            2690.0,
+            3175.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T001",
+        "kind": "camino",
+        "label": "Calle arbolada oeste",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T12:29:23+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "e7fa2dac812900906b7ebfc9c6c035b9deea2493300fce452e14245c570644fd"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3080.0,
+            445.0
+          ],
+          [
+            3077.0,
+            500.0
+          ],
+          [
+            3037.0,
+            800.0
+          ],
+          [
+            3010.0,
+            1100.0
+          ],
+          [
+            2977.0,
+            1400.0
+          ],
+          [
+            2950.0,
+            1700.0
+          ],
+          [
+            2917.0,
+            2000.0
+          ],
+          [
+            2895.0,
+            2300.0
+          ],
+          [
+            2860.0,
+            2600.0
+          ],
+          [
+            2832.0,
+            2900.0
+          ],
+          [
+            2807.0,
+            3150.0
+          ],
+          [
+            2800.0,
+            3220.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T002",
+        "kind": "camino",
+        "label": "Calle arbolada este",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T12:29:23+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "e7fa2dac812900906b7ebfc9c6c035b9deea2493300fce452e14245c570644fd"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3140.0,
+            390.0
+          ],
+          [
+            3210.0,
+            480.0
+          ],
+          [
+            3280.0,
+            590.0
+          ],
+          [
+            3360.0,
+            705.0
+          ],
+          [
+            3450.0,
+            755.0
+          ],
+          [
+            3580.0,
+            800.0
+          ],
+          [
+            3700.0,
+            850.0
+          ],
+          [
+            3760.0,
+            920.0
+          ],
+          [
+            3820.0,
+            980.0
+          ],
+          [
+            3830.0,
+            990.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T003",
+        "kind": "camino",
+        "label": "Camino de la plaza del Puente Largo a la bifurcación",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T12:29:23+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "e7fa2dac812900906b7ebfc9c6c035b9deea2493300fce452e14245c570644fd"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3830.0,
+            990.0
+          ],
+          [
+            3870.0,
+            1035.0
+          ],
+          [
+            3872.0,
+            1100.0
+          ],
+          [
+            3870.0,
+            1200.0
+          ],
+          [
+            3890.0,
+            1300.0
+          ],
+          [
+            3919.0,
+            1425.0
+          ],
+          [
+            3943.0,
+            1567.0
+          ],
+          [
+            3967.0,
+            1708.0
+          ],
+          [
+            3992.0,
+            1822.0
+          ],
+          [
+            4015.0,
+            1865.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T004",
+        "kind": "camino",
+        "label": "Ramal sur de la bifurcación",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T12:29:23+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "e7fa2dac812900906b7ebfc9c6c035b9deea2493300fce452e14245c570644fd"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            3830.0,
+            990.0
+          ],
+          [
+            3880.0,
+            1010.0
+          ],
+          [
+            3950.0,
+            1045.0
+          ],
+          [
+            4000.0,
+            1090.0
+          ],
+          [
+            4050.0,
+            1145.0
+          ],
+          [
+            4110.0,
+            1165.0
+          ],
+          [
+            4180.0,
+            1195.0
+          ],
+          [
+            4250.0,
+            1220.0
+          ],
+          [
+            4270.0,
+            1230.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T005",
+        "kind": "camino",
+        "label": "Ramal sureste de la bifurcación hasta la linde",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T12:29:23+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "e7fa2dac812900906b7ebfc9c6c035b9deea2493300fce452e14245c570644fd"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            2706.0,
+            3175.0
+          ],
+          [
+            2825.0,
+            3162.0
+          ],
+          [
+            2950.0,
+            3144.0
+          ],
+          [
+            2987.0,
+            3150.0
+          ],
+          [
+            3100.0,
+            3162.0
+          ],
+          [
+            3200.0,
+            3131.0
+          ],
+          [
+            3325.0,
+            3000.0
+          ],
+          [
+            3437.0,
+            2862.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T006",
+        "kind": "camino",
+        "label": "Camino al norte de la Casa de la Montaña",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T12:29:23+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "e7fa2dac812900906b7ebfc9c6c035b9deea2493300fce452e14245c570644fd"
+      }
+    },
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "LineString",
+        "coordinates": [
+          [
+            4015.0,
+            1865.0
+          ],
+          [
+            3967.0,
+            1920.0
+          ],
+          [
+            3940.0,
+            2007.0
+          ],
+          [
+            3900.0,
+            2100.0
+          ],
+          [
+            3853.0,
+            2193.0
+          ],
+          [
+            3807.0,
+            2273.0
+          ],
+          [
+            3753.0,
+            2367.0
+          ],
+          [
+            3700.0,
+            2447.0
+          ],
+          [
+            3647.0,
+            2513.0
+          ],
+          [
+            3633.0,
+            2553.0
+          ],
+          [
+            3627.0,
+            2647.0
+          ],
+          [
+            3607.0,
+            2713.0
+          ],
+          [
+            3567.0,
+            2780.0
+          ],
+          [
+            3500.0,
+            2820.0
+          ],
+          [
+            3437.0,
+            2862.0
+          ]
+        ]
+      },
+      "properties": {
+        "trail_id": "T008",
+        "kind": "camino",
+        "label": "Camino de la bifurcación hacia el suroeste por Los Altos de Mira el Rey",
+        "review": "aprobado",
+        "reviewed_by": "murcialito",
+        "reviewed_at": "2026-12-09T12:29:23+00:00",
+        "review_note": "Aprobado por el fundador en el chat de la sesión local (2026-12-09), tras revisar la evidencia",
+        "control_points_sha256": "e7fa2dac812900906b7ebfc9c6c035b9deea2493300fce452e14245c570644fd"
+      }
+    }
+  ]
+}
