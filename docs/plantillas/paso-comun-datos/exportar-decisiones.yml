@@ -340,8 +340,13 @@ jobs:
     permissions:
       contents: read
     outputs:
-      fase: ${{ steps.publicar.outputs.fase || steps.barrera.outputs.fase }}
+      fase: ${{ steps.publicar.outputs.fase || steps.previa_token.outputs.fase || steps.barrera.outputs.fase || steps.inicio.outputs.fase }}
     steps:
+      # Un fallo al bajar el repo o los artefactos, o al pedir el token, se cuenta como fase «pr».
+      - name: Fase inicial
+        id: inicio
+        run: echo "fase=pr" >> "$GITHUB_OUTPUT"
+
       - name: Checkout del repo privado
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -386,6 +391,10 @@ jobs:
             echo "El cuerpo de la PR lleva algo con forma de referencia catastral."
             exit 1
           fi
+
+      - name: Fase de la PR
+        id: previa_token
+        run: echo "fase=pr" >> "$GITHUB_OUTPUT"
 
       - name: Token de la GitHub App
         id: token
