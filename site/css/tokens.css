@@ -75,6 +75,7 @@
   --capa-camino: #fdf3c4;    --capa-camino-halo: #1b1b17;
   --capa-historico: #e3a6d0; --capa-historico-halo: #2a1424;
   --capa-indicio: #56b4e9;   --capa-indicio-halo: #0b2433;
+  --capa-sin-confirmar: #8a9096; --capa-sin-confirmar-halo: #15181b;
   --capa-candidato: #d55e00; --capa-candidato-halo: #2b1100;
   --capa-monte: #3c8d4f;     --capa-monte-halo: #0f1f13;
   --capa-servidumbre: #5b7f95; --capa-servidumbre-halo: #101a20;
@@ -93,7 +94,7 @@
     --shadow-1: 0 1px 2px rgb(0 0 0 / .4); --shadow-2: 0 2px 6px rgb(0 0 0 / .35), 0 8px 24px rgb(0 0 0 / .4);
     --map-tiles-filter: brightness(.82) saturate(.9);
     --capa-vias: #f2b33d; --capa-camino: #fff6d6; --capa-historico: #edb9dd; --capa-indicio: #7cc8f0;
-    --capa-candidato: #f08a3a; --capa-monte: #6fc185; --capa-servidumbre: #9dbfd3; --capa-ngbe: #6cc1dc; --capa-planeamiento: #b9aad6;
+    --capa-sin-confirmar: #b9c0c6; --capa-candidato: #f08a3a; --capa-monte: #6fc185; --capa-servidumbre: #9dbfd3; --capa-ngbe: #6cc1dc; --capa-planeamiento: #b9aad6;
     --capa-seleccion-halo: #e8ebe8;
     --map-mapa-filter: brightness(.88) contrast(.92);
     --capa-cobertura: #7cc290; --capa-cobertura-velo: rgb(0 0 0 / .28);
@@ -107,7 +108,7 @@
   --shadow-1: 0 1px 2px rgb(0 0 0 / .4); --shadow-2: 0 2px 6px rgb(0 0 0 / .35), 0 8px 24px rgb(0 0 0 / .4);
   --map-tiles-filter: brightness(.82) saturate(.9);
   --capa-vias: #f2b33d; --capa-camino: #fff6d6; --capa-historico: #edb9dd; --capa-indicio: #7cc8f0;
-  --capa-candidato: #f08a3a; --capa-monte: #6fc185; --capa-servidumbre: #9dbfd3; --capa-ngbe: #6cc1dc; --capa-planeamiento: #b9aad6;
+  --capa-sin-confirmar: #b9c0c6; --capa-candidato: #f08a3a; --capa-monte: #6fc185; --capa-servidumbre: #9dbfd3; --capa-ngbe: #6cc1dc; --capa-planeamiento: #b9aad6;
   --capa-seleccion-halo: #e8ebe8;
   --map-mapa-filter: brightness(.88) contrast(.92);
   --capa-cobertura: #7cc290; --capa-cobertura-velo: rgb(0 0 0 / .28);

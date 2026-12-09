@@ -12,6 +12,7 @@ export const CLAVES = Object.freeze([
   "indicioBaja",
   "indicioMedia",
   "indicioAlta",
+  "indicioSinConfirmar",
   "candidato",
   "montesUtilidadPublica",
   "servidumbreCauces",
@@ -40,6 +41,10 @@ const claro = {
   indicioBaja: { color: "#56b4e9", weight: 5, opacity: 0.85, dashArray: "1 12", lineCap: "round", halo: { color: "#0b2433", extra: 3, opacity: 0.55, dashArray: "1 12" } },
   indicioMedia: { color: "#56b4e9", weight: 7, opacity: 0.95, dashArray: "1 11", lineCap: "round", halo: { color: "#0b2433", extra: 3, opacity: 0.65, dashArray: "1 11" } },
   indicioAlta: { color: "#56b4e9", weight: 9, opacity: 1, dashArray: "1 10", lineCap: "round", halo: { color: "#0b2433", extra: 3, opacity: 0.75, dashArray: "1 10" } },
+  // Indicio revisado a mano «sin confirmar» (historia #736): no desaparece, pero se lee distinto de
+  // los tres de confianza (punteado azul) y del atenuado de #478 (el mismo estilo, más fino):
+  // gris, raya corta discontinua de cabo recto y menos opacidad. No es parte del sistema de diseño.
+  indicioSinConfirmar: { color: "#8a9096", weight: 5, opacity: 0.8, dashArray: "9 6", lineCap: "butt", halo: { color: "#15181b", extra: 3, opacity: 0.6, dashArray: "9 6" } },
   // Tramos a verificar (historia #171): raya y punto en bermellón, distinta de las demás por
   // color y por patrón. No es parte del sistema de diseño original (docs/design-system).
   candidato: { color: "#d55e00", weight: 4, opacity: 1, dashArray: "14 6 2 6", lineCap: "butt", halo: { color: "#2b1100", extra: 3, opacity: 0.7, dashArray: "14 6 2 6" } },
@@ -62,6 +67,7 @@ oscuro.viasPecuarias.color = "#f2b33d";
 oscuro.caminoActual.color = "#fff6d6";
 oscuro.trazadoHistorico.color = "#edb9dd";
 for (const clave of ["indicioBaja", "indicioMedia", "indicioAlta"]) oscuro[clave].color = "#7cc8f0";
+oscuro.indicioSinConfirmar.color = "#b9c0c6";
 oscuro.candidato.color = "#f08a3a";
 oscuro.montesUtilidadPublica.color = "#6fc185";
 oscuro.servidumbreCauces.color = "#9dbfd3";
@@ -84,6 +90,7 @@ export const RELLENO = congelar({
   indicioBaja: 0.1,
   indicioMedia: 0.1,
   indicioAlta: 0.1,
+  indicioSinConfirmar: 0.06,
 });
 
 // Radio de los puntos por estado (historia #633, primera capa de puntos del visor).

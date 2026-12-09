@@ -31,6 +31,7 @@ CANDIDATOS_IDEM = ROOT / "tests" / "fixtures" / "site" / "candidatos_comparacion
 CANDIDATOS_DESAPARICION = (
     ROOT / "tests" / "fixtures" / "site" / "candidatos_desaparicion_28043.geojson"
 )
+INDICIOS_REVISION = ROOT / "tests" / "fixtures" / "site" / "indicios_revision_28043.geojson"
 DISENO = ROOT / "docs" / "design-system" / "site" / "js" / "estilos-capas.js"
 MODULOS = (
     "avisos.js",
@@ -87,6 +88,8 @@ def run_node_tests(pattern: str, workdir: Path) -> NodeResult:
         "VISOR_CANDIDATOS_IDEM": str(CANDIDATOS_IDEM),
         # Con el bloque `desaparicion` de #253 en un tramo y sin él en otro (historia #254).
         "VISOR_CANDIDATOS_DESAPARICION": str(CANDIDATOS_DESAPARICION),
+        # Indicios con revisión «revisado»/«sin confirmar» y campo, sintético (historia #736).
+        "VISOR_INDICIOS_REVISION": str(INDICIOS_REVISION),
         # Original del sistema de diseño, contra el que se compara estilos-capas.js (#165 CA1).
         "VISOR_DISENO": str(DISENO),
         "VISOR_REFCAT_RE": CADASTRAL_REFERENCE_RE.pattern,

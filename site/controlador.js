@@ -576,7 +576,13 @@ const imagenIndicioValida = (i) =>
 export function fichaImagenesIndicio(propiedades, notas, config) {
   const b = propiedades?.imagenes_comparacion;
   if (b === null || typeof b !== "object" || Array.isArray(b)) return null;
-  if (b.aviso !== config.textos.avisoImagenesLimitadas) return null;
+  // Historia #736: el de siempre, o el de un tramo revisado (copia aprobada en `config.textos`).
+  if (
+    b.aviso !== config.textos.avisoImagenesLimitadas &&
+    !(revisionIndicio(propiedades, config) !== null && b.aviso === config.textos.revisionIndicios.avisoImagenes)
+  ) {
+    return null;
+  }
   if (!Array.isArray(b.ventanas) || b.ventanas.length === 0) return null;
   for (const v of b.ventanas) {
     if (v === null || typeof v !== "object") return null;
@@ -667,15 +673,67 @@ export function mensajeErrorCapa(capa, municipio) {
 
 // Opciones de estilo que `mapa.anadirCapa` espera, a partir de la descripción de `config.js`
 // (#165): `{ clave }` fija o `{ claveDe }`, que elige la clave por una propiedad del trazado.
-export function opcionesDeEstilo(capa) {
-  const { clave, porPropiedad, claves, defecto } = capa.estilo;
+// Historia #736: con `config`, una capa cuyo estilo declara `sinConfirmar` pinta con esa clave los
+// tramos con revisión «sin confirmar» válida (publicada y con el texto aprobado); no cambia nada más.
+export function opcionesDeEstilo(capa, config = null) {
+  const { clave, porPropiedad, claves, defecto, sinConfirmar } = capa.estilo;
   if (clave !== undefined) return { clave };
   return {
     claveDe: (propiedades) => {
+      if (sinConfirmar !== undefined && config !== null && revisionIndicio(propiedades, config)?.estado === "sin_confirmar") {
+        return sinConfirmar;
+      }
       const valor = propiedades?.[porPropiedad];
       return typeof valor === "string" && Object.hasOwn(claves, valor) ? claves[valor] : defecto;
     },
   };
+}
+
+// Historia #736 (#515 §7): marca de revisión a mano de un indicio publicado (#735). Lista blanca
+// cerrada: `revision = {estado, texto}` con estado «revisado» o «sin_confirmar» y el texto igual a
+// la copia aprobada de `config.js`. Ausente: `null` sin ruido. De forma desconocida o con otro
+// texto: `null` (el tramo se pinta y se muestra como antes) y un `console.error` por propiedad,
+// sin el texto. No recalcula nada ni lee motivos.
+const ESTADOS_REVISION = Object.freeze({ revisado: "revisado", sin_confirmar: "sinConfirmar" });
+const registradas = new WeakSet();
+
+function registrarUna(propiedades, mensaje) {
+  if (propiedades !== null && typeof propiedades === "object") {
+    if (registradas.has(propiedades)) return;
+    registradas.add(propiedades);
+  }
+  console.error(mensaje);
+}
+
+export function revisionIndicio(propiedades, config) {
+  const r = propiedades?.revision;
+  if (r === undefined || r === null) return null;
+  const copias = config.textos.revisionIndicios;
+  const clave = r !== null && typeof r === "object" && !Array.isArray(r) ? ESTADOS_REVISION[r.estado] : undefined;
+  if (typeof r.estado !== "string" || !Object.hasOwn(ESTADOS_REVISION, r.estado) || r.texto !== copias[clave]) {
+    registrarUna(propiedades, "Indicio con marca de revisión de forma desconocida: se muestra sin marca");
+    return null;
+  }
+  return { estado: r.estado, texto: r.texto };
+}
+
+// Historia #736: marca de comprobación sobre el terreno de un indicio (#735, ADR 0123). El texto
+// publicado debe ser la plantilla aprobada con el mes del propio dato; si no, no hay marca.
+export function marcaCampo(propiedades, config) {
+  const c = propiedades?.campo;
+  if (c === undefined || c === null) return null;
+  const { plantilla, meses } = config.textos.revisionIndicios.campo;
+  const m = c !== null && typeof c === "object" ? /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(c.mes)) : null;
+  if (
+    c === null || typeof c !== "object" ||
+    c.valor !== "comprobado_en_campo" ||
+    m === null ||
+    c.texto !== plantilla.replace("{mes}", meses[Number(m[2]) - 1]).replace("{anio}", m[1])
+  ) {
+    registrarUna(propiedades, "Indicio con marca de campo de forma desconocida: se muestra sin marca");
+    return null;
+  }
+  return { texto: c.texto };
 }
 
 
@@ -919,6 +977,8 @@ export function crearControlador({
         convergencia: fichaConvergencia(propiedades),
         desaparicion: fichaDesaparicion(propiedades),
         revision: esCandidato(capa) ? marcaRevision(propiedades, config) : null,
+        revisionIndicio: esCandidato(capa) ? null : revisionIndicio(propiedades, config),
+        campo: esCandidato(capa) ? null : marcaCampo(propiedades, config),
         tramo: modeloTramo(capa, json, propiedades, id),
       };
     }
@@ -1175,7 +1235,7 @@ export function crearControlador({
       estado.origen[capa.id] = origen;
       estado.datos[capa.id] = geojson;
       mapa.anadirCapa(capa.id, geojson, {
-        ...opcionesDeEstilo(capa),
+        ...opcionesDeEstilo(capa, config),
         orden: capa.orden,
         alPulsar: (propiedades, id) => abrirFicha(capa, propiedades, id),
       });
@@ -1266,7 +1326,7 @@ export function crearControlador({
     estado.origen[capa.id] = origen;
     estado.datos[capa.id] = geojson;
     mapa.anadirCapa(capa.id, geojson, {
-      ...opcionesDeEstilo(capa),
+      ...opcionesDeEstilo(capa, config),
       orden: capa.orden,
       alPulsar: (propiedades, id) => abrirFicha(capa, propiedades, id),
       atenuar: atenuadoZona(capa.id),
@@ -1471,7 +1531,7 @@ export function crearControlador({
       }
       estado.datos[capa.id] = geojson;
       mapa.anadirCapa(capa.id, geojson, {
-        ...opcionesDeEstilo(capa),
+        ...opcionesDeEstilo(capa, config),
         orden: capa.orden,
         alPulsar: (propiedades, id) => abrirFicha(capa, propiedades, id),
       });
