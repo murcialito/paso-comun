@@ -375,6 +375,19 @@ export function crearVista(documento, textos) {
       }
       nodo.appendChild(seccion);
     }
+    // Historia #730: qué comprobar donde el mapa no dibuja un indicio por atravesar suelo urbano,
+    // urbanizable o edificado. Encabezado y textos salen del dato, tal cual; sin km ni ids.
+    if (via.contextoRetirado && via.contextoRetirado.textos.length > 0) {
+      const seccion = crear("section", "ficha-via__seccion ficha-via__retirado");
+      seccion.setAttribute("aria-labelledby", "ficha-via-retirado");
+      const cabecera = parrafo("ficha-texto ficha-via__retirado-titulo", via.contextoRetirado.encabezado);
+      cabecera.setAttribute("id", "ficha-via-retirado");
+      seccion.appendChild(cabecera);
+      const lista = crear("ul", "ficha-via__lista ficha-via__retirado-lista");
+      for (const texto of via.contextoRetirado.textos) lista.appendChild(crear("li", "ficha-texto", texto));
+      seccion.appendChild(lista);
+      nodo.appendChild(seccion);
+    }
     if (via.continuacion !== null) {
       nodo.appendChild(parrafo("ficha-aviso ficha-via__continuacion", via.continuacion));
     }

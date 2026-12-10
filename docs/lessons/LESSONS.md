@@ -2420,6 +2420,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: una clave de estilo nueva (`indicioSinConfirmar`) se añade a la lista de claves propias que tres tests de #165 excluyen de la comparación con `docs/design-system` (`PROPIAS`, `CLAVES` y `RELLENO`); el color nuevo en `tokens.css` se copia también a `docs/design-system/site/css/tokens.css` (#185 CA los compara byte a byte). Sin Playwright local, las capturas salen del navegador del panel con el sitio servido desde una copia en el scratchpad con datos marcados a mano (nunca `site/datos`).
   - **Aplica a**: implementación (diseñador).
 
+## [2026-12-10] Historia #730 — qué comprobar en la ficha de la vía donde se retiraron trozos
+
+- **Lección**: un texto del dato que el visor cruza por vía y une entre municipios no puede reordenarse «en el orden fijo» si `textos` es una lista de cadenas sin clave de motivo: con `[T2,T3]` y `[T1,T3]` el orden relativo de T1 y T2 no se puede deducir. El visor inserta cada texto nuevo antes del primer texto posterior de su lista que ya esté puesto; es determinista y exacto cuando las listas comparten un texto con el que ordenar, y si no, sale en el orden de los municipios del índice. Si el fundador quiere el orden exacto, el dato necesita una clave de motivo (formato `@2`).
+  - **Aplica a**: diseño de datos publicados que el visor une entre ficheros.
+- **Lección**: una marca por huella con valor `None` hasta el visto bueno del fundador (propuesta) se prueba parcheando el módulo con la huella de hoy (`monkeypatch.setattr(modulo, "..._VALIDATION", TextValidation(..., modulo.compute_..._hash()))`); nunca se escribe la marca real en el código ni en un test, la da él.
+  - **Aplica a**: implementación (textos públicos nuevos).
+
 ## [2026-12-10] Historia #747 — cruces con infraestructura en el Worker del backoffice
 
 - **Lección**: una sección nueva apagada por interruptor (`CONFIG.cruces.activo`) se prueba con tres comparaciones de árbol: apagado con el fichero disponible, encendido sin fichero (404) y encendido con un fichero inválido menos la sección de error; las tres tienen que dar el árbol de antes. Además, la lista de rutas pedidas del `pedir` falso no contiene `cruces` con el interruptor apagado. Ese patrón (de #657) detecta un nodo o una petición que se cuela.
