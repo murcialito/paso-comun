@@ -2369,6 +2369,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: el ADR 0110 dejó admitida la evidencia sobre JPEG, pero nadie la programó: `historico imagen-pdf` guarda la página como `<unit_id>.jpg` y el renderizador de evidencia buscaba siempre `<unit_id>.png`, así que la primera hoja de Loup ajustada no podía sacar evidencia. No sirve convertir la página a PNG: cambia el sha256 declarado en `unidad.json`. El renderizador elige ahora la extensión y el decodificador por `WorkingImage.format`.
   - **Aplica a**: arquitecto e implementación (un ADR que dice «sin decisiones nuevas salvo X» deja X por hacer: comprobar que X tiene historia o se hace en la misma PR).
 
+## [2026-12-09] Fix — PDF de página con flujos de objetos (/ObjStm)
+
+- **Lección**: el PDF real de Aguirre guarda catálogo, árbol y páginas dentro de un `/ObjStm`, y la lección de #537 ya lo advertía: el rechazo total dejó las 16 páginas sin extraer. `pdf_page` ahora lo admite con la stdlib solo para `/FlateDecode` sin `/DecodeParms` (zlib con tope de 64 MiB; `/N` y `/First` deben cuadrar); cualquier predictor o filtro encadenado se rechaza con motivo. Si un número está suelto y dentro de un ObjStm, manda el suelto (sin leer `xref` no se sabe cuál es más reciente). Las imágenes nunca van dentro de un ObjStm, así que se leen igual.
+  - **Aplica a**: implementación (lectura de PDF sin dependencias). Si otro PDF falla por predictor (`/Predictor`) o `/XRef` comprimido, es el siguiente paso, no una adivinanza.
+- **Lección**: el PDF real de Aguirre, ya con ObjStm, caía en el rechazo de formularios: las 16 páginas llevan un formulario de marca de agua de texto. Se ignora un formulario solo si no puede dibujar imágenes (sin `/XObject` en sus recursos y sin ningún `Do` en su contenido, sin filtro o `/FlateDecode` sin parámetros); cualquier otro sigue rechazado. La página sigue exigiendo exactamente una imagen.
+  - **Aplica a**: implementación (los tests usan formularios sintéticos, nunca texto de un PDF real).
 ## [2026-12-09] Intervalos de km por trozo en tramos-indicio (#729)
 
 - **Lección**: al subir el método de un fichero interno cuyo hash de id depende de la cadena del método, el id arrastra el método: fija la clave del hash en una constante aparte (`STRETCH_ID_KEY`) o cambias todos los ids públicos. Y que el lector acepte un campo nuevo con valor por defecto permite que un fichero del método anterior llegue a `check_stretch_file` y falle con el motivo claro (`STRETCH_FILE_METHOD`) en vez de como ilegible.
