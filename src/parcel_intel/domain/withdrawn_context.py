@@ -17,6 +17,7 @@ Solo stdlib y `domain`; puro y determinista.
 import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import date
 from typing import Final, Literal
 
 from parcel_intel.domain.piece_withdrawal import WithdrawalReason
@@ -85,10 +86,15 @@ _TEXT_BY_MOTIVE: Final[dict[WithdrawnContextMotive, str]] = {
     "infraestructura": WITHDRAWN_CONTEXT_INFRASTRUCTURE,
 }
 
-WITHDRAWN_CONTEXT_TEXT_VALIDATION: TextValidation | None = None
+WITHDRAWN_CONTEXT_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 10),
+    validation_url="https://github.com/murcialito/paso-comun/issues/751#issuecomment-7590609084",
+    text_hash="dfb2d93963526e322de2b418fefc9b95dfc9f6d43c28cfc288259dddae1b6327",
+)
 """Marca del visto bueno del fundador: fecha, URL y sha256 de
 `withdrawn_context_text_fingerprint()`. La de #730 caducó con #751 (encabezado y quinto texto
-nuevos); sin ella vigente el bloque no se publica."""
+nuevos); el fundador dio la nueva el 2026-12-10 (comentario de #751). Sin ella vigente el bloque
+no se publica."""
 
 
 def withdrawn_context_text_fingerprint() -> str:
