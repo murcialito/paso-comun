@@ -6,8 +6,9 @@
 // blanca y huella contra el índice → pintar. Cualquier fallo: mensaje fijo, nada más. Es ciega:
 // solo pide `GET /api/indicios/mis-decisiones` (CA3).
 
-import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_ENLACES_EXTERNOS, TEXTOS_INDICIOS } from "./config.js";
+import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_ENLACES_EXTERNOS, TEXTOS_INDICIOS } from "./config.js";
 import { validarMisDecisionesIndicios } from "./cola-indicios.js";
+import { crucesDelIndicio, rutaCruces, validarCruces } from "./cruces.js";
 import { DECISIONES_INDICIOS } from "./decision.js";
 import { crearMapaFicha } from "./mapa-ficha.js";
 import { crearSeccionCampo } from "./pagina-campo.js";
@@ -22,6 +23,7 @@ import {
   validarPaqueteIndicio,
   validarParametrosIndicio,
 } from "./paquete-indicio.js";
+import { crearVistaCruces } from "./vista-cruces.js";
 import { crearVistaDecision } from "./vista-decision.js";
 import { crearVistaFichaIndicio } from "./vista-ficha-indicio.js";
 
@@ -32,7 +34,7 @@ export const COLECCION_INDICIOS = Object.freeze({
   campoHuella: "tramo_sha256",
 });
 
-export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro", campoActivo = CONFIG.campo.activo, ahora }) {
+export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro", campoActivo = CONFIG.campo.activo, crucesActivo = CONFIG.cruces.activo, ahora }) {
   const raiz = documento.getElementById("ficha");
   const vista = crearVistaFichaIndicio(documento, TEXTOS, TEXTOS_INDICIOS, ENLACES_EXTERNOS_VALIDADOS ? TEXTOS_ENLACES_EXTERNOS : null);
   const error = () => {
@@ -45,10 +47,12 @@ export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = nul
   const { municipio, tramo } = parametros;
 
   vista.pintarCargando(raiz);
-  const [json, jsonIndice, jsonMis] = await Promise.all([
+  // Cruces con infraestructura (#747): con el interruptor apagado no se pide el fichero.
+  const [json, jsonIndice, jsonMis, jsonCruces] = await Promise.all([
     pedirJson(pedir, rutaPaqueteIndicio(RUTA_PAQUETES_INDICIOS, municipio, tramo)),
     pedirJson(pedir, rutaIndiceIndicios(RUTA_PAQUETES_INDICIOS, municipio)),
     pedirJson(pedir, rutaMisDecisionesIndicios(municipio)),
+    crucesActivo ? pedirJson(pedir, rutaCruces(RUTA_PAQUETES_INDICIOS, municipio)) : null,
   ]);
   const paquete = validarPaqueteIndicio(json, { municipio, tramo });
   if (!paquete.ok) return error();
@@ -73,6 +77,18 @@ export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = nul
   const campo = campoActivo
     ? await crearSeccionCampo({ documento, pedir, municipio, coleccion: "indicios", id: tramo, huella: paquete.paquete.tramo_sha256, ahora })
     : null;
+  // Sin fichero (404) no hay sección; un fichero que no vale deja el error fijo y el resto igual.
+  let cruces = null;
+  if (crucesActivo && jsonCruces !== null) {
+    const vistaCruces = crearVistaCruces(documento, TEXTOS_CRUCES, ENLACES_EXTERNOS_VALIDADOS ? TEXTOS_ENLACES_EXTERNOS : null);
+    const valido = validarCruces(jsonCruces, municipio);
+    if (!valido.ok) {
+      cruces = vistaCruces.seccionError();
+    } else {
+      const propios = crucesDelIndicio(valido.doc, paquete.paquete.indicio);
+      if (propios.length > 0) cruces = vistaCruces.seccionFicha(propios);
+    }
+  }
   let mapa = null;
   const pintada = vista.pintarFicha(raiz, modelo, {
     fondos: FONDOS,
@@ -82,6 +98,7 @@ export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = nul
     alCambiarCapa: (id, visible) => mapa?.mostrarCapa(id, visible),
     decision: vistaDecision.raiz,
     campo: campo?.raiz ?? null,
+    cruces,
   });
   if (L) {
     mapa = crearMapaFicha(L, pintada.contenedorMapa, modelo.mapa, {

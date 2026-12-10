@@ -248,12 +248,13 @@ def test_paginas_sin_script_en_linea_estilos_ni_urls_externas() -> None:
     HTML de `public/` lleva script en línea, `style`, manejadores `on…=` ni URLs absolutas; los
     `<script>` solo con `src` relativo y `type="module"` (o el `leaflet.js` copiado)."""
     paginas = sorted(PUBLIC.glob("*.html"))
-    # Historia #567 añade las dos páginas de los indicios; el resto de la prueba no cambia.
+    # Historia #567 añade las dos páginas de los indicios y #747 la de cruces; el resto no cambia.
     assert {p.name for p in paginas} == {
         "index.html",
         "ficha.html",
         "indicios.html",
         "ficha-indicio.html",
+        "cruces.html",
     }
     for pagina in paginas:
         html = pagina.read_text(encoding="utf-8")

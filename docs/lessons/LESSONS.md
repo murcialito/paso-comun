@@ -2419,3 +2419,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (visor).
 - **Lección**: una clave de estilo nueva (`indicioSinConfirmar`) se añade a la lista de claves propias que tres tests de #165 excluyen de la comparación con `docs/design-system` (`PROPIAS`, `CLAVES` y `RELLENO`); el color nuevo en `tokens.css` se copia también a `docs/design-system/site/css/tokens.css` (#185 CA los compara byte a byte). Sin Playwright local, las capturas salen del navegador del panel con el sitio servido desde una copia en el scratchpad con datos marcados a mano (nunca `site/datos`).
   - **Aplica a**: implementación (diseñador).
+
+## [2026-12-10] Historia #747 — cruces con infraestructura en el Worker del backoffice
+
+- **Lección**: una sección nueva apagada por interruptor (`CONFIG.cruces.activo`) se prueba con tres comparaciones de árbol: apagado con el fichero disponible, encendido sin fichero (404) y encendido con un fichero inválido menos la sección de error; las tres tienen que dar el árbol de antes. Además, la lista de rutas pedidas del `pedir` falso no contiene `cruces` con el interruptor apagado. Ese patrón (de #657) detecta un nodo o una petición que se cuela.
+  - **Aplica a**: implementación (Worker del backoffice).
+- **Lección**: `pedirJson` devuelve `null` tanto para un 404 como para un JSON ilegible o un fallo de red, así que «sin fichero» y «fichero ausente por un corte» se pintan igual (sin sección). Si algún día importa distinguirlos, hay que cambiar `pedirJson` (lo usan todas las fichas) y no solo la página nueva.
+  - **Aplica a**: implementación (Worker del backoffice).
+- **Lección**: una página HTML nueva de `public/` obliga a actualizar la lista de páginas de `tests/infra/test_revision_worker.py` (`test_paginas_sin_script_en_linea_estilos_ni_urls_externas`); sin eso, CI falla aunque la página sea correcta. Los enlaces externos reutilizan `enlacesExternos` con un `Polygon` de un solo vértice para pasar un punto (el módulo no admite `Point` y no está en el alcance).
+  - **Aplica a**: implementación (Worker del backoffice).
