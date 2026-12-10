@@ -324,7 +324,7 @@ function estadoDivulgado(valor, textos) {
 // aviso sale del dato. Los municipios salen de `via.municipios` (sin astillas), en el orden del
 // índice. Sin municipios (solo astillas) o sin forma esperada: `null` y se cae a la ficha del trazado.
 // Historia #524: tipo, anchura legal y estado jurídico salen YA redactados del dato; aquí solo se copian.
-export function fichaVia(via, municipios, aviso, config) {
+export function fichaVia(via, municipios, aviso, config, contextoRetirado = null) {
   if (via === null || typeof via !== "object" || !Array.isArray(via.municipios)) return null;
   const textos = config.fichaVia.textos;
   const nombres = municipios.filter((m) => via.municipios.includes(m.ine)).map((m) => m.nombre);
@@ -358,9 +358,43 @@ export function fichaVia(via, municipios, aviso, config) {
       : null,
     competencia: textos.competencia,
     continuacion: continua ? conNumero(textos.continuacion, Math.floor(parte * 100)) : null,
+    // Historia #730: lo que ya viene redactado en el dato (`contexto_retirado@1`); `null` sin entrada.
+    contextoRetirado,
     aviso,
     boton: textos.verEntera,
   };
+}
+
+// Historia #730: qué comprobar donde #416 retiró trozos de indicio. `colecciones` son las
+// `properties` de las colecciones de `discrepancias` cargadas, en el orden del índice. Los textos
+// y el encabezado viajan en el dato, ya aprobados por el fundador: el visor no guarda copia. Sin
+// formato `contexto_retirado@1`, sin encabezado o sin la vía, esa colección no aporta nada. Con
+// varias colecciones que nombran la vía, los textos se unen sin repetir, manteniendo el orden
+// relativo de cada lista (el orden fijo de motivos); sin ningún texto, `null`. Pura.
+export const FORMATO_CONTEXTO_RETIRADO = "contexto_retirado@1";
+
+export function contextoRetiradoVia(viaId, colecciones) {
+  let encabezado = null;
+  const textos = [];
+  for (const propiedades of Array.isArray(colecciones) ? colecciones : []) {
+    const bloque = propiedades?.contexto_retirado;
+    if (!esObjeto(bloque) || bloque.formato !== FORMATO_CONTEXTO_RETIRADO) continue;
+    const cabecera = cadenaNoVacia(bloque.encabezado);
+    if (cabecera === null || !Array.isArray(bloque.vias)) continue;
+    const entrada = bloque.vias.find((v) => esObjeto(v) && v.via === viaId);
+    if (!entrada || !Array.isArray(entrada.textos)) continue;
+    const propios = entrada.textos.map(cadenaNoVacia).filter((t) => t !== null);
+    if (propios.length === 0) continue;
+    if (encabezado === null) encabezado = cabecera;
+    propios.forEach((t, i) => {
+      if (textos.includes(t)) return;
+      // Antes del primer texto posterior de esta lista que ya esté; si no, al final.
+      const siguiente = propios.slice(i + 1).map((x) => textos.indexOf(x)).filter((k) => k >= 0);
+      if (siguiente.length === 0) textos.push(t);
+      else textos.splice(Math.min(...siguiente), 0, t);
+    });
+  }
+  return encabezado === null ? null : { encabezado, textos };
 }
 
 const CONFIANZAS = new Set(["baja", "media", "alta"]);
@@ -796,6 +830,7 @@ export function crearControlador({
     erroresGlobales: [], // mensajes de las cargas globales fallidas (se mantienen a la vista)
     // Historia #407: capas por zona. Una entrada por (capa, municipio) en `zonaCargada`.
     zonaCargada: new Map(), // `capa|ine` -> features del fichero, tal cual
+    zonaPropiedades: new Map(), // `capa|ine` -> `properties` de la colección (#730)
     zonaEnCurso: new Map(), // `capa|ine` -> ficha de la petición (anulable)
     zonaFallida: new Map(), // `capa|ine` -> mensaje de error
     zonaConservar: new Set(), // ine cuyas cargas se aceptan y se conservan
@@ -1000,8 +1035,18 @@ export function crearControlador({
     if (estado.vias === false) return { ...modelo, nota: config.fichaVia.textos.noDisponible };
     if (estado.vias === null) return modelo;
     const via = estado.vias.porTrozo.get(`${origen.ine}|${origen.id}`);
-    const ficha = via ? fichaVia(via, estado.municipios, estado.vias.aviso, config) : null;
+    const ficha = via
+      ? fichaVia(via, estado.municipios, estado.vias.aviso, config, contextoRetiradoDe(via.id))
+      : null;
     return ficha === null ? modelo : { ...modelo, tipo: "via", via: ficha };
+  }
+
+  // Historia #730: las propiedades de las colecciones de indicios cargadas, en el orden del índice.
+  function contextoRetiradoDe(viaId) {
+    const colecciones = estado.municipios
+      .map((m) => estado.zonaPropiedades.get(claveZona("discrepancias", m.ine)))
+      .filter((p) => p !== undefined);
+    return contextoRetiradoVia(viaId, colecciones);
   }
 
   // Historia #405: la vía resaltada deja de estarlo al abrir otra ficha o cerrarla.
@@ -1349,9 +1394,12 @@ export function crearControlador({
     estado.zonaEnCurso.set(clave, ficha);
     estado.zonaFallida.delete(clave);
     let features = null;
+    let propiedades = null;
     let fallo = false;
     try {
-      features = (await cargarCapa(capa, municipio.capas[capa.id])).json.features;
+      const { json } = await cargarCapa(capa, municipio.capas[capa.id]);
+      features = json.features;
+      propiedades = json.properties ?? null;
     } catch {
       fallo = true;
     }
@@ -1363,7 +1411,10 @@ export function crearControlador({
       return;
     }
     if (fallo) estado.zonaFallida.set(clave, mensajeErrorCapa(capa, municipio));
-    else estado.zonaCargada.set(clave, features);
+    else {
+      estado.zonaCargada.set(clave, features);
+      if (propiedades !== null) estado.zonaPropiedades.set(clave, propiedades);
+    }
     dibujarZona(capa);
     refrescarMensajes();
   }
@@ -1376,6 +1427,7 @@ export function crearControlador({
         const [capaId, ine] = clave.split("|");
         if (estado.zonaConservar.has(ine)) continue;
         claves.delete(clave);
+        estado.zonaPropiedades.delete(clave);
         afectadas.add(capaId);
       }
     }
@@ -1415,6 +1467,7 @@ export function crearControlador({
   // Vacía la zona: se vuelve a la vista de España.
   function limpiarZona() {
     estado.zonaCargada.clear();
+    estado.zonaPropiedades.clear();
     estado.zonaEnCurso.clear();
     estado.zonaFallida.clear();
     estado.zonaConservar = new Set();

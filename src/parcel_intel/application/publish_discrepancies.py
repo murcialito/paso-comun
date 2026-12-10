@@ -343,6 +343,11 @@ class PublishDiscrepanciesUseCase:
                 (item.municipality_code, len(item.crossings), item.unmapped) for item in stored
             ),
             crossings_failure=crossings_failure,
+            withdrawn_context_counts=tuple(
+                (p.municipality_code, p.withdrawn_context_notes)
+                for p in publications
+                if p.withdrawn_context_notes is not None
+            ),
         )
 
     def _crossing_file(

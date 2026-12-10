@@ -350,6 +350,13 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # `metros` y `punto` (EPSG:25830, 2 decimales; el medio del intervalo más largo). Ni record_id, ni `ti-…`, ni referencias catastrales, ni geometría de planeamiento. Sin cruces,
 # `cruces: []` y lo publicado no cambia. Si la publicación se escribe y el fichero no, sale con 1 y un mensaje fijo sin rutas ni valores. Resumen: `<ine>: cruces con infraestructura:
 # N en el fichero interno, K sin proyección`. Lo lee `InfrastructureCrossingSource` (#746); lo sube al repo privado `datos-privados subir-cruces` (#748) en la misma pasada de publicación.
+# Contexto retirado de la ficha de la vía (historia #730): con trozos retirados por #416 sobre una vía pecuaria (`WithdrawalNotes.by_route`), la colección gana el miembro
+# `contexto_retirado` = {formato `contexto_retirado@1`, encabezado, vias: [{via, textos}]}: un texto por motivo en el orden fijo (parcelación catalogada, zona edificada,
+# suelo urbano o urbanizable en una sola línea), vías por id, **sin km, metros, recuentos ni ids de indicio o tramo**; los indicios sin vía pecuaria no tienen ficha de vía y solo
+# se cuentan. El visor lo cruza por `via` en la ficha de la vía. Los textos llevan marca por huella (`WITHDRAWN_CONTEXT_TEXT_VALIDATION`, leída del módulo en cada llamada):
+# sin ella, o con otra huella, no sale el miembro, el comando no falla y el resumen dice `<ine>: contexto retirado: N vías con trozos retirados; textos sin la marca del
+# fundador (huella <sha256>); no se publica`. El `.procedencia.json` gana `contexto_retirado` {formato, textos: {validado_por_fundador, url, huella} | null, vias: n}.
+# El kit de campo, QField, `site/gpx.js`, `paquete-indicios` y el lector de lo publicado ignoran el miembro (es propiedad de la colección, no de un tramo).
 uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--zona-edificada data/derived/zona_edificada/interno] [--planeamiento-trozos data/derived/planeamiento_trozos/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--revisiones-indicios curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--campo curated/campo] [--cruces data/derived/cruces_infraestructura/interno] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 

@@ -350,6 +350,8 @@ body[data-ficha="abierta"] .leaflet-right { right: calc(var(--ficha-ancho) + var
 /* Historia #524: secciones de tipo y estado jurídico, y listas de órdenes y actos. */
 .ficha-via__seccion { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
 .ficha-via__titulo { margin: 0; font-size: var(--text-md); font-weight: var(--weight-bold); }
+.ficha-via__retirado { padding-left: var(--space-3); border-left: 3px solid var(--color-nota-border); }
+.ficha-via__retirado-titulo { font-weight: var(--weight-bold); }
 .ficha-via__lista { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
 .ficha-via .ficha-enlace, .ficha-via .ficha-enlace-interno { display: inline-block; min-height: var(--tap); line-height: var(--tap); }
 .ficha-enlace-interno { font-weight: var(--weight-bold); }
