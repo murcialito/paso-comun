@@ -340,3 +340,7 @@ a:hover { color: var(--color-accent-hover); }
 /* Historia #567: enlace de la barra entre la cola de candidatos y la de indicios. */
 .pc-barra__enlace { margin-inline-start: var(--space-4); color: var(--color-fg); }
 .pc-cola__id { color: var(--color-muted); }
+
+/* Historia #747: página de cruces con infraestructura. */
+.pc-cruce__retirado { font-weight: 600; }
+.pc-cruce { margin-block: var(--space-3); }

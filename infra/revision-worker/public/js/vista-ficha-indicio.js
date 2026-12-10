@@ -319,7 +319,7 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
 
   // --- API ------------------------------------------------------------------------------
 
-  function pintarFicha(raiz, modelo, { fondos, fondoInicial, abiertas = true, alCambiarFondo, alCambiarCapa, decision = null, campo = null } = {}) {
+  function pintarFicha(raiz, modelo, { fondos, fondoInicial, abiertas = true, alCambiarFondo, alCambiarCapa, decision = null, campo = null, cruces = null } = {}) {
     const opciones = { plegable: true, abiertas };
     const m = mapa(modelo.mapa, fondos ?? [], fondoInicial, alCambiarFondo, alCambiarCapa);
     raiz.replaceChildren(
@@ -328,6 +328,7 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
       ...(campo ? [campo] : []),
       fichaPublicada(modelo.ficha, opciones),
       tramo(modelo.tramo, opciones),
+      ...(cruces ? [cruces] : []),
       m.raiz,
       convergencia(modelo.convergencia, opciones),
       estadoJuridico(modelo.estadoJuridico, opciones),
