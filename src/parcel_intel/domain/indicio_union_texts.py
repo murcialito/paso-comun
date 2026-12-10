@@ -15,10 +15,10 @@ from typing import Final
 from parcel_intel.domain.public_card import TextValidation
 
 UNION_CARD_TEMPLATE: Final = (
-    "Indicio a verificar: según {fuente_a}, {anio_a} existe un trazado en este "
-    "tramo que no aparece en {fuentes_b}."
+    "Indicio a verificar: según {fuente_a} ({anio_a}), existe un trazado en este "
+    "tramo que no aparece ni en {fuentes_b}."
 )
-UNION_SOURCE_ITEM: Final = "{fuente}, {anio}"
+UNION_SOURCE_ITEM: Final = "{fuente} ({anio})"
 UNION_SOURCE_JOINER: Final = " ni en "
 
 UNION_TEXTS: Final[Mapping[str, str]] = MappingProxyType(

@@ -71,9 +71,9 @@ def test_une_dos_ausentes_con_el_id_del_catastro(monkeypatch: pytest.MonkeyPatch
     assert ign.public_id in merged.previous_ids
     assert [s.role for s in merged.card.sources] == ["sujeto", "contraparte", "contraparte"]
     assert merged.card.text == (
-        "Indicio a verificar: según vías pecuarias (IDEM), 2014 existe un trazado en este tramo "
-        "que no aparece en trazado derivado de datos del Catastro, 2025 ni en red de transporte "
-        "del IGN, 2026."
+        "Indicio a verificar: según vías pecuarias (IDEM) (2014), existe un trazado en este tramo "
+        "que no aparece ni en trazado derivado de datos del Catastro (2025) ni en red de "
+        "transporte del IGN (2026)."
     )
     assert merged.union is not None
     assert [o.tramo_id for o in merged.union.origins] == [catastro.public_id, ign.public_id]

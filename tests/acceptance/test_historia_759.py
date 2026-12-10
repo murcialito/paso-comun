@@ -192,8 +192,8 @@ def test_ca3_la_ficha_dice_en_que_fuentes_no_aparece(tmp_path: Path, marked: Any
     (feature,) = document["features"]
     props = feature["properties"]
     assert props["texto"] == (
-        "Indicio a verificar: según vías pecuarias (IDEM), 2014 existe un trazado en este tramo "
-        f"que no aparece en {CATASTRO}, 2025 ni en {IGN}, 2026."
+        "Indicio a verificar: según vías pecuarias (IDEM) (2014), existe un trazado en este tramo "
+        f"que no aparece ni en {CATASTRO} (2025) ni en {IGN} (2026)."
     )
     assert [(e["papel"], e["fuente"]) for e in props["evidencia"]] == [
         ("sujeto", "vías pecuarias (IDEM)"),
