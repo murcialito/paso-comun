@@ -11,6 +11,7 @@ from parcel_intel.domain.indicio_package import (
     INDICIO_FINGERPRINT_METHOD,
     INDICIO_INDEX_FILE_NAME,
     INDICIO_PACKAGE_KEYS,
+    PACKAGE_EXCLUDED_KEYS,
     REVIEW_OUTPUT_KEYS,
     InvalidIndicioError,
     PublishedIndicioFeature,
@@ -250,8 +251,9 @@ def test_la_barrera_rechaza_sin_repetir_el_valor(tmp_path: Path) -> None:
 
 def test_la_lista_blanca_de_propiedades_es_la_del_kit() -> None:
     schema = INDICIO_PACKAGE_KEYS["propiedades"]
-    # `revision` y `campo` (#735) se admiten en el kit y no entran en el paquete (revisión ciega).
-    assert set(schema) == set(ALLOWED_PROPERTIES["discrepancias"]) - REVIEW_OUTPUT_KEYS
+    # `revision` y `campo` (#735) se admiten en el kit y no entran en el paquete (revisión ciega);
+    # tampoco `union` (#759), que va al índice como `origenes`.
+    assert set(schema) == set(ALLOWED_PROPERTIES["discrepancias"]) - PACKAGE_EXCLUDED_KEYS
 
 
 def test_casacion_indice_paquetes(tmp_path: Path) -> None:

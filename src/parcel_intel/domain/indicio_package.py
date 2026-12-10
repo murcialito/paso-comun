@@ -31,6 +31,7 @@ from typing import Final, Literal
 
 from parcel_intel.domain.evidence_package import TAX_ID_RE
 from parcel_intel.domain.indicio_stretches import STRETCH_ID_RE
+from parcel_intel.domain.indicio_union_types import UNION_PROPERTY, UnionOrigin
 from parcel_intel.domain.kit_campo import (
     ALLOWED_PROPERTIES,
     KitGeometry,
@@ -56,6 +57,9 @@ Valor inicial a revisar con el fundador (ADR de #513)."""
 REVIEW_OUTPUT_KEYS: Final = frozenset({"revision", "campo"})
 """Propiedades con el resultado de la revisión o del campo (#735, ADR 0129): fuera del paquete
 del backoffice, para que la revisión siga siendo ciega."""
+PACKAGE_EXCLUDED_KEYS: Final = REVIEW_OUTPUT_KEYS | {UNION_PROPERTY}
+"""Propiedades que no van a `propiedades` del paquete: las de #735 y el bloque `union` de un
+tramo unido (#759, ADR 0133 §5), que va al índice como `origenes`."""
 
 TRAMO_ID_RE: Final = re.compile(r"^[0-9a-f]{16}(-[1-9][0-9]*)?$")
 """Forma de un `tramo_id` (y de un id público de indicio): 16 hex y, si lo lleva, `-N`."""
@@ -202,6 +206,9 @@ class ReviewableIndicio:
     legal_status: tuple[Mapping[str, object], ...] | None
     images: tuple[tuple[str, str], ...]  # (franja, periodo)
     feature: PublishedIndicioFeature = field(compare=False)
+    # Orígenes de un tramo unido por fuente de contraste (#759, ADR 0133); () si no lo es. No
+    # entra en la huella.
+    origins: tuple[UnionOrigin, ...] = ()
 
     def bbox(self) -> tuple[float, float, float, float]:
         points = list(_points(self.lines)) + list(_points(self.polygons))
@@ -245,6 +252,35 @@ def _bool(value: object, position: int) -> bool:
     if not isinstance(value, bool):
         raise _fail(position, "tramo sin muy_corto")
     return value
+
+
+def _origins(
+    properties: Mapping[str, object], tramo_id: str, position: int
+) -> tuple[UnionOrigin, ...]:
+    """`union.origenes` de una feature unida (#759): ids con `TRAMO_ID_RE`, huella de 64 hex, el
+    primero es la propia feature y sin repetidos. Motivos fijos, sin valores."""
+    if properties.get(UNION_PROPERTY) is None:
+        return ()
+    block = _object(properties[UNION_PROPERTY], position, "unión no válida")
+    raw = _array(block.get("origenes"), position, "unión sin orígenes")
+    origins: list[UnionOrigin] = []
+    for index, value in enumerate(raw):
+        item = _object(value, position, f"unión: origen {index} no válido")
+        tramo, indicio, sha = item.get("tramo"), item.get("indicio"), item.get("huella_sha256")
+        if not isinstance(tramo, str) or TRAMO_ID_RE.fullmatch(tramo) is None:
+            raise _fail(position, f"unión: origen {index} sin la forma de un id de tramo")
+        if not isinstance(indicio, str) or TRAMO_ID_RE.fullmatch(indicio) is None:
+            raise _fail(position, f"unión: origen {index} sin la forma de un id de indicio")
+        if not isinstance(sha, str) or _SHA256_RE.fullmatch(sha) is None:
+            raise _fail(position, f"unión: origen {index} sin una huella de 64 hex")
+        origins.append(UnionOrigin(tramo, indicio, sha))
+    if len(origins) < 2:
+        raise _fail(position, "unión con menos de dos orígenes")
+    if origins[0].tramo_id != tramo_id:
+        raise _fail(position, "unión cuyo primer origen no es el tramo")
+    if len({o.tramo_id for o in origins}) != len(origins):
+        raise _fail(position, "unión con orígenes repetidos")
+    return tuple(origins)
 
 
 def parse_reviewable_indicio(
@@ -345,6 +381,7 @@ def parse_reviewable_indicio(
         legal_status=legal,
         images=tuple(images),
         feature=feature,
+        origins=_origins(properties, tramo_id, position),
     )
 
 
@@ -498,7 +535,7 @@ def build_indicio_package(
         "procedencia": dict(file.provenance),
         "geometria": dict(item.feature.geometry or {}),
         "propiedades": {
-            k: v for k, v in item.feature.properties.items() if k not in REVIEW_OUTPUT_KEYS
+            k: v for k, v in item.feature.properties.items() if k not in PACKAGE_EXCLUDED_KEYS
         },
         "entorno": {key: dict(value) for key, value in entorno.items()},
     }
@@ -512,23 +549,26 @@ def build_indicio_index(
     for item in items:
         stretch = item.feature.properties.get("tramo")
         block = stretch if isinstance(stretch, dict) else {}
-        entries.append(
-            {
-                "tramo_id": item.tramo_id,
-                "indicio": item.indicio,
-                "tramo_sha256": indicio_fingerprint(item),
-                "fichero": f"{item.tramo_id}.json",
-                "tipo": item.kind,
-                "confianza": item.confidence,
-                "estado_tramo": block.get("estado"),
-                "via": block.get("via"),
-                "km_inicio": block.get("km_inicio"),
-                "km_fin": block.get("km_fin"),
-                "longitud_m": block.get("longitud_m"),
-                "muy_corto": block.get("muy_corto"),
-                "rotulo": block.get("rotulo"),
-            }
-        )
+        entry: dict[str, object] = {
+            "tramo_id": item.tramo_id,
+            "indicio": item.indicio,
+            "tramo_sha256": indicio_fingerprint(item),
+            "fichero": f"{item.tramo_id}.json",
+            "tipo": item.kind,
+            "confianza": item.confidence,
+            "estado_tramo": block.get("estado"),
+            "via": block.get("via"),
+            "km_inicio": block.get("km_inicio"),
+            "km_fin": block.get("km_fin"),
+            "longitud_m": block.get("longitud_m"),
+            "muy_corto": block.get("muy_corto"),
+            "rotulo": block.get("rotulo"),
+        }
+        if item.origins:  # solo en las entradas unidas (#759, ADR 0133 §5)
+            entry["origenes"] = [
+                {"tramo_id": o.tramo_id, "tramo_sha256": o.fingerprint} for o in item.origins
+            ]
+        entries.append(entry)
     return {
         "esquema": INDICIO_INDEX_SCHEMA,
         "municipio": file.municipality_code,
@@ -710,6 +750,7 @@ INDICIO_INDEX_KEYS: Final = {
             "longitud_m": "nn",
             "muy_corto": "any",
             "rotulo": "sn",
+            "origenes": [{"tramo_id": "s", "tramo_sha256": "s"}],  # #759: solo en las unidas
         }
     ],
 }
@@ -887,6 +928,15 @@ def indicio_package_problems(
                     found += _id_problems(entry.get("tramo_id"), f"{where}.tramo_id")
                     found += _id_problems(entry.get("indicio"), f"{where}.indicio")
                     found += _hash_problems(entry.get("tramo_sha256"), f"{where}.tramo_sha256")
+                    origins = entry.get("origenes")
+                    if isinstance(origins, list):
+                        for index, origin in enumerate(origins):
+                            if isinstance(origin, dict):
+                                at = f"{where}.origenes[{index}]"
+                                found += _id_problems(origin.get("tramo_id"), f"{at}.tramo_id")
+                                found += _hash_problems(
+                                    origin.get("tramo_sha256"), f"{at}.tramo_sha256"
+                                )
     return tuple(dict.fromkeys(found))
 
 

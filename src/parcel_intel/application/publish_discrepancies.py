@@ -36,6 +36,8 @@ en un fichero INTERNO por municipio (`crossings`, #745, ADR 0131) con la huella 
 que se escribe (`render`, calculada tras la marca): solo si no falla ningún municipio y después
 de publicar; si publicar funciona y el fichero interno no, el resultado lo dice
 (`crossings_failure`).
+Antes de la marca, los tramos que solo difieren en la fuente de contraste se unen en una feature
+(#759, ADR 0133) con la huella de cada origen calculada sobre la colección sin unir (`render`).
 Orden de los fallos: #94 → interno → tramos → zona edificada → planeamiento por trozo →
 tabla → imágenes → estado jurídico → callejero → planeamiento → revisión → campo.
 
@@ -90,7 +92,11 @@ from parcel_intel.domain.indicio_images import (
     build_indicio_images,
     indicio_images_notes,
 )
-from parcel_intel.domain.indicio_package import InvalidIndicioError, reviewable_indicios
+from parcel_intel.domain.indicio_package import (
+    InvalidIndicioError,
+    indicio_fingerprint,
+    reviewable_indicios,
+)
 from parcel_intel.domain.indicio_pieces import indicio_pieces
 from parcel_intel.domain.indicio_public_review import indicio_public_marks
 from parcel_intel.domain.indicio_public_review_texts import (
@@ -108,6 +114,7 @@ from parcel_intel.domain.indicio_stretches import (
     StretchFileMismatchError,
     check_stretch_file,
 )
+from parcel_intel.domain.indicio_union import has_contrast_groups, merge_contrast_sources
 from parcel_intel.domain.infrastructure_crossing import (
     MunicipalInfrastructureCrossings,
     municipal_crossings,
@@ -214,6 +221,7 @@ class _CrossingInputs:
 class _Built:
     build: DiscrepancyLayerBuild
     crossings: _CrossingInputs | None = None
+    union_warning: str | None = None
 
 
 class _MunicipalityFailed(Exception):
@@ -265,10 +273,12 @@ class PublishDiscrepanciesUseCase:
         omitted: list[tuple[str, OmittedByLicense]] = []
         failures: list[DiscrepancyPublicationFailure] = []
         stored: list[MunicipalInfrastructureCrossings] = []
+        union_warning: str | None = None
         for code in municipality_codes:
             try:
                 built = self._build(code)
                 build = built.build
+                union_warning = union_warning or built.union_warning
                 if built.crossings is not None and build.publication is not None:
                     stored.append(self._crossing_file(code, build.publication, built.crossings))
             except _MunicipalityFailed as error:
@@ -343,6 +353,12 @@ class PublishDiscrepanciesUseCase:
                 (item.municipality_code, len(item.crossings), item.unmapped) for item in stored
             ),
             crossings_failure=crossings_failure,
+            union_counts=tuple(
+                (p.municipality_code, p.union_notes)
+                for p in publications
+                if p.union_notes is not None
+            ),
+            union_warning=union_warning,
             withdrawn_context_counts=tuple(
                 (p.municipality_code, p.withdrawn_context_notes)
                 for p in publications
@@ -456,7 +472,25 @@ class PublishDiscrepanciesUseCase:
                 withdrawals=by_record,
                 zones={rid: internal_by_id[rid].discrepancy.zone for rid, _ in ids},
             )
-        return _Built(self._mark(code, build), inputs)
+        merged, warning = self._merge(build)
+        return _Built(self._mark(code, merged), inputs, warning)
+
+    def _merge(self, build: DiscrepancyLayerBuild) -> tuple[DiscrepancyLayerBuild, str | None]:
+        """Une los tramos que solo difieren en la fuente de contraste (#759, ADR 0133), antes de
+        las marcas. La huella de cada origen se calcula sobre la colección sin unir que se
+        escribiría (`render`)."""
+        publication = build.publication
+        if publication is None or not has_contrast_groups(publication):
+            return build, None
+        try:
+            items = reviewable_indicios(self._sink.render(publication))
+        except InvalidIndicioError as error:
+            raise _MunicipalityFailed(NOT_REVIEWABLE) from error
+        fingerprints = {item.tramo_id: indicio_fingerprint(item) for item in items}
+        result = merge_contrast_sources(publication, fingerprints)
+        if result.publication is publication:
+            return build, result.warning
+        return replace(build, publication=result.publication), result.warning
 
     def _mark(self, code: str, build: DiscrepancyLayerBuild) -> DiscrepancyLayerBuild:
         """Marca de revisión y de campo de cada tramo (#735, ADR 0129). Sin lectores, o sin

@@ -57,6 +57,7 @@ from parcel_intel.domain.indicio_public_marks import (
 )
 from parcel_intel.domain.indicio_public_review_texts import INDICIO_IMAGES_WARNING_REVIEWED
 from parcel_intel.domain.indicio_stretches import IndicioStretches
+from parcel_intel.domain.indicio_union_types import PublishedUnion, UnionNotes
 from parcel_intel.domain.parcel_identifiers import (
     CADASTRAL_REFERENCE_RE as CADASTRAL_REFERENCE_RE,
 )
@@ -165,6 +166,10 @@ class PublishedDiscrepancy:
     review_mark: PublicReviewMark | None = None
     # Marca de comprobación de campo de esta feature (#735, ADR 0129); None sin ella.
     field_mark: PublicFieldMark | None = None
+    # Fuente de contraste del indicio (#759, ADR 0133); no se serializa: la usa la unión.
+    counterpart_kind: SourceKind | None = None
+    # Bloque `union` de una feature unida por fuente de contraste (#759, ADR 0133); None si no.
+    union: PublishedUnion | None = None
 
 
 @dataclass(frozen=True)
@@ -203,6 +208,8 @@ class DiscrepancyLayerPublication:
     # con trozos retirados en vías, lleve o no la marca.
     withdrawn_context: PublishedWithdrawnContext | None = None
     withdrawn_context_notes: WithdrawnContextNotes | None = None
+    # Bloque `union_fuentes_contraste` del .procedencia.json (#759); None si no hubo grupos.
+    union_notes: UnionNotes | None = None
 
 
 @dataclass(frozen=True)
@@ -243,6 +250,10 @@ class DiscrepancyPublicationResult:
     crossing_counts: tuple[tuple[str, int, int], ...] = ()
     # Texto fijo si la publicación se escribió y el fichero interno de cruces no (#745, CA8).
     crossings_failure: str | None = None
+    # Por municipio con grupos de unión por fuente de contraste: sus recuentos (#759).
+    union_counts: tuple[tuple[str, UnionNotes], ...] = ()
+    # Aviso fijo si los textos de la unión no tienen la marca y había algo que unir (#759, CA10).
+    union_warning: str | None = None
 
 
 def public_indicio_id(discrepancy: Discrepancy) -> str:
@@ -392,6 +403,7 @@ def _indicio_items(
     Ficha, tabla y estado jurídico son los del indicio, iguales en cada tramo (CA6)."""
     discrepancy = record.discrepancy
     provenance = discrepancy.subject.source.provenance
+    counterpart = discrepancy.counterpart_source.kind
     predecessor = record.predecessor_public_id
     # ADR 0097 §5 precisado por el ADR 0102 §6 y el ADR 0126 §5: los ids del mismo indicio con
     # los criterios anteriores (@2 y @1, los de los enlaces ya publicados) también llevan a sus
@@ -424,6 +436,7 @@ def _indicio_items(
                 legal_status=legal_status,
                 street_citation=citations[0] if citations is not None else None,
                 planning_context=planning[0] if planning is not None else None,
+                counterpart_kind=counterpart,
             )
         ]
     remaining: tuple[RemainingStretch, ...] = remaining_stretches(entry, withdrawal)
@@ -469,19 +482,20 @@ def _indicio_items(
                 legal_status=legal_status,
                 street_citation=citation,
                 planning_context=context,
+                counterpart_kind=counterpart,
             )
         )
     return items
 
 
-def _stretch_key(item: PublishedDiscrepancy) -> tuple[str, int, int, str]:
+def stretch_key(item: PublishedDiscrepancy) -> tuple[str, int, int, str]:
     placement = item.placement
     if not isinstance(placement, PublishedStretch):  # pragma: no cover - invariante
         raise TypeError("solo se ordenan tramos con eje")
     return (placement.route_id, placement.km_start_m, placement.km_end_m, item.public_id)
 
 
-def _check_feature_ids(items: list[PublishedDiscrepancy]) -> None:
+def check_feature_ids(items: Sequence[PublishedDiscrepancy]) -> None:
     """Ids de feature únicos, ninguno en los `previous_ids` de otra (ADR 0097 §5) y ningún id
     anterior en los `previous_ids` de dos indicios distintos (ADR 0102 §6)."""
     ids = [item.public_id for item in items]
@@ -630,8 +644,8 @@ def build_discrepancy_layer(
             planning,
         )
         (with_axis if entry.stretches else without_axis).extend(found)
-    items = sorted(with_axis, key=_stretch_key) + without_axis
-    _check_feature_ids(items)
+    items = sorted(with_axis, key=stretch_key) + without_axis
+    check_feature_ids(items)
     citation_notes: StreetCitationNotes | None = None
     if street_citation_snapshot is not None:
         cited = sum(1 for item in items if item.street_citation is not None)
