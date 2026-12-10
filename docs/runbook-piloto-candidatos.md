@@ -16,18 +16,22 @@ a `verificado`, esta tabla se actualiza en la misma PR.
 | Municipio | INE | Límite del IGN | Código de Catastro | Estado | Orden de `catastro-caminos` |
 |---|---|---|---|---|---|
 | Colmenar de Oreja | 28043 | Colmenar de Oreja | 28043 | verificado | `uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "COLMENAR DE OREJA" --codigo 28043` |
-| Aranjuez | 28013 | Aranjuez | 28013 | pendiente_local | `uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "ARANJUEZ" --codigo 28013` |
-| Chinchón | 28052 | Chinchón | 28052 | pendiente_local | `uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "CHINCHON" --codigo 28052` |
-| Belmonte de Tajo | 28019 | Belmonte de Tajo | 28019 | pendiente_local | `uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "BELMONTE DE TAJO" --codigo 28019` |
-| Villaconejos | 28170 | Villaconejos | 28170 | pendiente_local | `uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "VILLACONEJOS" --codigo 28170` |
-| Villarejo de Salvanés | 28180 | Villarejo de Salvanés | 28180 | pendiente_local | `uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "VILLAREJO DE SALVANES" --codigo 28180` |
-| Valdelaguna | 28157 | Valdelaguna | 28157 | pendiente_local | `uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "VALDELAGUNA" --codigo 28157` |
+| Aranjuez | 28013 | Aranjuez | 28013 | verificado | `uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "ARANJUEZ" --codigo 28013` |
+| Chinchón | 28052 | Chinchón | 28052 | verificado | `uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "CHINCHON" --codigo 28052` |
+| Belmonte de Tajo | 28019 | Belmonte de Tajo | 28019 | verificado | `uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "BELMONTE DE TAJO" --codigo 28019` |
+| Villaconejos | 28170 | Villaconejos | 28170 | verificado | `uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "VILLACONEJOS" --codigo 28170` |
+| Villarejo de Salvanés | 28180 | Villarejo de Salvanés | 28180 | verificado | `uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "VILLAREJO DE SALVANES" --codigo 28180` |
+| Valdelaguna | 28157 | Valdelaguna | 28157 | verificado | `uv run python -m parcel_intel.cli.main catastro-caminos --provincia MADRID --municipio "VALDELAGUNA" --codigo 28157` |
 
 `--codigo` es el **INE** del ámbito (el código de Catastro sale de la tabla); `--provincia` y
 `--municipio` son opcionales y, si se pasan, mandan en `Consulta_DNPPP`. Sin `--bbox`, la rejilla es
 el límite del IGN redondeado hacia fuera.
 
 ## 2. Municipios `pendiente_local` (#511)
+
+Desde el 2026-12-10 los siete municipios del piloto están `verificado` (dos pasadas del CA6 de #511 en
+local, 2026-12-05 y 2026-12-10; `REGISTRY.md`). Esta sección vale para un municipio nuevo que entre
+en la tabla como `pendiente_local`.
 
 Un municipio `pendiente_local` se ejecuta igual, pero:
 

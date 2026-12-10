@@ -192,7 +192,8 @@ def test_un_fallo_impide_publicar_todo() -> None:
     result = use_case.execute([INE, "28013"])
     assert result.published == ()
     assert [f.municipality_code for f in result.failures] == ["28013"]
-    assert "código de Catastro verificado (28043)" in result.failures[0].reason
+    # Aranjuez está `verificado` desde el 2026-12-10: falla por no tener fichero de candidatos.
+    assert "sin fichero de candidatos" in result.failures[0].reason
     assert sink.received == []
 
 

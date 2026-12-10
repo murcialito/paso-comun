@@ -57,6 +57,11 @@ class CadastreMunicipality:
             raise ValueError(f"{self.ine_code}: falta el nombre del límite del IGN")
 
 
+_EVIDENCE_LOCAL_CHECK = (
+    "feed ATOM INSPIRE de Catastro (Madrid), consulta 2026-12-03; WFS y Consulta_DNPPP, "
+    "CA6 de #511 en local 2026-12-05 y 2026-12-10"
+)
+
 CADASTRE_MUNICIPALITIES: tuple[CadastreMunicipality, ...] = (
     CadastreMunicipality(
         ine_code="28043",
@@ -71,48 +76,48 @@ CADASTRE_MUNICIPALITIES: tuple[CadastreMunicipality, ...] = (
         cadastre_code="28013",
         name="Aranjuez",
         cadastre_name="ARANJUEZ",
-        status=CadastreCodeStatus.PENDING_LOCAL,
-        evidence="feed ATOM INSPIRE de Catastro (Madrid), consulta 2026-12-03",
+        status=CadastreCodeStatus.VERIFIED,
+        evidence=_EVIDENCE_LOCAL_CHECK,
     ),
     CadastreMunicipality(
         ine_code="28052",
         cadastre_code="28052",
         name="Chinchón",
         cadastre_name="CHINCHON",
-        status=CadastreCodeStatus.PENDING_LOCAL,
-        evidence="feed ATOM INSPIRE de Catastro (Madrid), consulta 2026-12-03",
+        status=CadastreCodeStatus.VERIFIED,
+        evidence=_EVIDENCE_LOCAL_CHECK,
     ),
     CadastreMunicipality(
         ine_code="28019",
         cadastre_code="28019",
         name="Belmonte de Tajo",
         cadastre_name="BELMONTE DE TAJO",
-        status=CadastreCodeStatus.PENDING_LOCAL,
-        evidence="feed ATOM INSPIRE de Catastro (Madrid), consulta 2026-12-03",
+        status=CadastreCodeStatus.VERIFIED,
+        evidence=_EVIDENCE_LOCAL_CHECK,
     ),
     CadastreMunicipality(
         ine_code="28170",
         cadastre_code="28170",
         name="Villaconejos",
         cadastre_name="VILLACONEJOS",
-        status=CadastreCodeStatus.PENDING_LOCAL,
-        evidence="feed ATOM INSPIRE de Catastro (Madrid), consulta 2026-12-03",
+        status=CadastreCodeStatus.VERIFIED,
+        evidence=_EVIDENCE_LOCAL_CHECK,
     ),
     CadastreMunicipality(
         ine_code="28180",
         cadastre_code="28180",
         name="Villarejo de Salvanés",
         cadastre_name="VILLAREJO DE SALVANES",
-        status=CadastreCodeStatus.PENDING_LOCAL,
-        evidence="feed ATOM INSPIRE de Catastro (Madrid), consulta 2026-12-03",
+        status=CadastreCodeStatus.VERIFIED,
+        evidence=_EVIDENCE_LOCAL_CHECK,
     ),
     CadastreMunicipality(
         ine_code="28157",
         cadastre_code="28157",
         name="Valdelaguna",
         cadastre_name="VALDELAGUNA",
-        status=CadastreCodeStatus.PENDING_LOCAL,
-        evidence="feed ATOM INSPIRE de Catastro (Madrid), consulta 2026-12-03",
+        status=CadastreCodeStatus.VERIFIED,
+        evidence=_EVIDENCE_LOCAL_CHECK,
     ),
 )
 

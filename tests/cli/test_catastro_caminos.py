@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import argparse
+import dataclasses
 from pathlib import Path
 
 import pytest
 
 from parcel_intel.cli import main
+from parcel_intel.domain import cadastre_codes
 from parcel_intel.domain.cadastral_road import CadastralRoadLayer
 from parcel_intel.domain.geometry import BBox
 from parcel_intel.ports.errors import AreaQueryLimitExceededError
@@ -118,6 +120,17 @@ def test_provincia_y_municipio_son_opcionales_y_salen_de_la_tabla(
         raise AreaQueryLimitExceededError(WINDOW)
 
     monkeypatch.setattr(main, "build_cadastral_road_layer", captura)
+    # Los siete están `verificado` desde el 2026-12-10; el aviso se prueba con Chinchón pendiente.
+    monkeypatch.setattr(
+        cadastre_codes,
+        "CADASTRE_MUNICIPALITIES",
+        tuple(
+            dataclasses.replace(e, status=cadastre_codes.CadastreCodeStatus.PENDING_LOCAL)
+            if e.ine_code == "28052"
+            else e
+            for e in cadastre_codes.CADASTRE_MUNICIPALITIES
+        ),
+    )
     argv = ["catastro-caminos", "--codigo", "28052", "--bbox", "469000,4439000,469600,4439600"]
     assert _run([*argv, "--salida", str(tmp_path)]) == 1
     assert received == [("MADRID", "CHINCHON", "28052")]

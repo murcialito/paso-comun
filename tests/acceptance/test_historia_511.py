@@ -19,6 +19,7 @@ import pytest
 
 from parcel_intel.adapters.catastro.client import DNPPP_URL, WFS_PARCEL_URL
 from parcel_intel.adapters.ign_admin_units import IgnAdministrativeUnitsAdapter
+from parcel_intel.application import publish_candidates
 from parcel_intel.application.cadastral_shapefile_report import (
     BuildCadastralShapefileReportUseCase,
 )
@@ -121,13 +122,17 @@ def test_ca1_una_entrada_por_municipio_del_ambito() -> None:
 def test_ca2_colmenar_verificado_y_los_seis_pendientes() -> None:
     """CA2. Dado Colmenar (`28043`), cuando se consulta, entonces consta `verificado` con la
     procedencia ya registrada (ADR 0028). Los otros seis constan `pendiente_local` mientras el
-    fundador no pase la comprobación."""
+    fundador no pase la comprobación.
+
+    Pasada en local el 2026-12-05 y el 2026-12-10 (CA6, `REGISTRY.md`): desde el 2026-12-10 los seis
+    constan `verificado` y su procedencia cita la comprobación."""
     colmenar = _entry("28043")
     assert colmenar.status is CadastreCodeStatus.VERIFIED
     assert colmenar.cadastre_code == "28043"
     assert "ADR 0028" in colmenar.evidence and "#37" in colmenar.evidence
     for ine in SIX:
-        assert _entry(ine).status is CadastreCodeStatus.PENDING_LOCAL, ine
+        assert _entry(ine).status is CadastreCodeStatus.VERIFIED, ine
+        assert "CA6 de #511" in _entry(ine).evidence, ine
 
 
 def test_ca3_pendiente_usa_la_tabla_y_avisa(
@@ -247,7 +252,9 @@ def test_ca3b_catastro_poligonos_no_consulta_la_tabla(
     _run([*argv, "--cache-dir", str(tmp_path / "c")])
 
 
-def test_ca4_publicar_solo_verificados(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+def test_ca4_publicar_solo_verificados(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
     """CA4. Dado `publicar-candidatos`, cuando se pide un municipio, entonces solo se acepta uno
     `verificado` (el mismo conjunto que hoy publica `CANDIDATE_PUBLISHABLE_MUNICIPALITIES`, derivado
     ahora de la tabla); uno `pendiente_local` falla con 1 diciendo que falta verificar su código de
@@ -258,7 +265,23 @@ def test_ca4_publicar_solo_verificados(tmp_path: Path, capsys: pytest.CaptureFix
         for e in CADASTRE_MUNICIPALITIES
         if e.status is CadastreCodeStatus.VERIFIED
     }
-    assert dict(CANDIDATE_PUBLISHABLE_MUNICIPALITIES) == verified == {"28043": "Colmenar de Oreja"}
+    assert dict(CANDIDATE_PUBLISHABLE_MUNICIPALITIES) == verified
+    assert set(verified) == {"28043", *SIX}  # los siete, desde el 2026-12-10
+    # Un municipio pendiente sigue sin publicarse: tabla con los seis otra vez `pendiente_local`.
+    _swap_table(
+        monkeypatch,
+        *(
+            e
+            if e.ine_code == "28043"
+            else dataclasses.replace(e, status=CadastreCodeStatus.PENDING_LOCAL)
+            for e in CADASTRE_MUNICIPALITIES
+        ),
+    )
+    monkeypatch.setattr(
+        publish_candidates,
+        "CANDIDATE_PUBLISHABLE_MUNICIPALITIES",
+        {"28043": "Colmenar de Oreja"},
+    )
     site = tmp_path / "site"
     for ine in SIX:
         assert _publicar(site, ine) == 1
