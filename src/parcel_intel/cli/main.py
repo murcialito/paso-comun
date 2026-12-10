@@ -141,7 +141,10 @@ from parcel_intel.adapters.ign_historic import default_http_get as historic_defa
 from parcel_intel.adapters.image_redaction import PillowPhotoRedactor
 from parcel_intel.adapters.indicio_stretch_files.json_reader import JsonIndicioStretchReader
 from parcel_intel.adapters.indicio_stretch_files.json_writer import JsonIndicioStretchWriter
-from parcel_intel.adapters.infrastructure_crossing_files import JsonInfrastructureCrossingSink
+from parcel_intel.adapters.infrastructure_crossing_files import (
+    JsonInfrastructureCrossingReader,
+    JsonInfrastructureCrossingSink,
+)
 from parcel_intel.adapters.kit_campo import (
     FileFieldKitSink,
     FileFieldProjectSink,
@@ -4778,6 +4781,7 @@ def build_publish_discrepancies_use_case(
 
 
 DEFAULT_CROSSINGS_DIR = Path("data/derived/cruces_infraestructura/interno")
+DEFAULT_BACKOFFICE_CROSSINGS_DIR = Path("data/derived/backoffice/cruces_infraestructura")
 """Destino por defecto de `publicar-discrepancias --cruces` (#745). Constante de módulo: los
 tests la apuntan a un directorio temporal para no escribir en `data/`."""
 
@@ -5221,14 +5225,18 @@ def _paquete_evidencia(args: argparse.Namespace) -> int:
 
 
 def build_indicio_packages_use_case(
-    published_dir: Path, output_dir: Path
+    published_dir: Path, output_dir: Path, crossings_dir: Path | None = None
 ) -> BuildIndicioPackagesUseCase:
     """Composition root de `paquete-indicios` (historia #563). Solo ficheros publicados
-    (`site/datos`, solo lectura): sin red, base de datos ni LLM."""
+    (`site/datos`, solo lectura) y, con `crossings_dir`, el fichero interno de cruces con
+    infraestructura (#746, ADR 0131): sin red, base de datos ni LLM."""
     return BuildIndicioPackagesUseCase(
         source=PublishedIndicioFileReader(published_dir),
         layers=PublishedLayerFileReader(published_dir),
         sink=JsonIndicioPackageSink(output_dir),
+        crossings=(
+            JsonInfrastructureCrossingReader(crossings_dir) if crossings_dir is not None else None
+        ),
     )
 
 
@@ -5246,7 +5254,7 @@ def _paquete_indicios(args: argparse.Namespace) -> int:
     if is_under_site(args.salida):
         print("ERROR --salida: los paquetes son internos; nunca bajo site/", file=sys.stderr)
         return 1
-    use_case = build_indicio_packages_use_case(args.publicado, args.salida)
+    use_case = build_indicio_packages_use_case(args.publicado, args.salida, args.cruces)
     failed = False
     for result in use_case.execute(codes):
         code = result.municipality_code
@@ -5256,6 +5264,10 @@ def _paquete_indicios(args: argparse.Namespace) -> int:
                 f"{code}: {result.packages} paquetes -> {args.salida / result.written.directory}/ "
                 f"({result.written.size_bytes} bytes)"
             )
+            if result.crossings:
+                print(f"{code}: {result.crossings} cruces con infraestructura")
+            if result.crossings_warning is not None:
+                print(f"AVISO {code}: {result.crossings_warning}")
         elif result.outcome == "sin_indicios":
             print(f"{code}: sin indicios publicados")
         else:
@@ -5325,6 +5337,7 @@ def build_prepare_backoffice_release(
     worker_dir: Path,
     output_dir: Path,
     state_path: Path | None,
+    crossings_dir: Path | None = None,
 ) -> PrepareBackofficeReleaseUseCase:
     """Composition root de `preparar-despliegue-backoffice` (historia #651, ADR de #649). Solo
     ficheros: sin red, Wrangler, Cloudflare ni LLM; nunca despliega."""
@@ -5332,7 +5345,9 @@ def build_prepare_backoffice_release(
         packages_dir, worker_dir, output_dir, indicio_packages_dir
     )
     return PrepareBackofficeReleaseUseCase(
-        indicio_packages=build_indicio_packages_use_case(published_dir, indicio_packages_dir),
+        indicio_packages=build_indicio_packages_use_case(
+            published_dir, indicio_packages_dir, crossings_dir
+        ),
         assembler=AssembleBackofficeDeploymentUseCase(directory),
         directory=directory,
         state=JsonReleaseStateFile(state_path) if state_path is not None else None,
@@ -5384,6 +5399,7 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
         args.worker,
         args.salida,
         args.estado,
+        args.cruces,
     )
     result = use_case.execute(candidate_codes, indicio_codes)
     if result.phase == "generacion":
@@ -5423,6 +5439,11 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
     print(f"indicios: {indicios} ({sum(i.files for i in result.indicios)} ficheros)")
     if result.without_indicios:
         print(f"sin indicios publicados: {','.join(result.without_indicios)}")
+    if result.crossings or result.crossings_warnings:
+        print(
+            f"cruces con infraestructura: {result.crossings} "
+            f"({result.crossings_warnings} municipios sin cruces por aviso)"
+        )
     print(f"total: {summary.ficheros} ficheros, {summary.bytes} bytes")
     return 0
 
@@ -8677,6 +8698,13 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path("data/derived/backoffice/paquetes_indicios"),
         help="Directorio de salida (nunca site/)",
     )
+    indicios_parser.add_argument(
+        "--cruces",
+        type=Path,
+        default=DEFAULT_CROSSINGS_DIR,
+        help="Directorio del fichero INTERNO <ine>.json de cruces con infraestructura que "
+        "deja publicar-discrepancias (por defecto data/derived/cruces_infraestructura/interno)",
+    )
     indicios_parser.set_defaults(func=_paquete_indicios)
 
     dossier_parser = subparsers.add_parser(
@@ -9310,6 +9338,13 @@ def _build_parser() -> argparse.ArgumentParser:
         "--paquetes-indicios",
         type=Path,
         default=Path("data/derived/backoffice/paquetes_indicios"),
+    )
+    preparar_parser.add_argument(
+        "--cruces",
+        type=Path,
+        default=DEFAULT_BACKOFFICE_CROSSINGS_DIR,
+        help="Directorio de los ficheros INTERNOS <ine>.json de cruces con infraestructura "
+        "(destino de la sincronización del repo privado, ADR 0131)",
     )
     preparar_parser.add_argument("--worker", type=Path, default=Path("infra/revision-worker"))
     preparar_parser.add_argument(

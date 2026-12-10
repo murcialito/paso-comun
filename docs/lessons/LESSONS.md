@@ -2446,3 +2446,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (casos de uso con dos escrituras).
 - **Lección**: `huella_publicacion` no puede calcularse dentro de `_mark` (que sale pronto sin revisiones ni campo): se vuelve a pedir `render` del sink sobre la publicación ya marcada. La huella de #513 ignora textos y marcas, así que la marca no la cambia; solo cambian geometría, km, tipo, evidencia, convergencia o imágenes.
   - **Aplica a**: implementación (publicación de indicios).
+
+- **Lección**: `cruces.json` (#746) va en el mismo directorio que los paquetes de indicios, así que el lector del despliegue (`read_indicio_packages`) lo separa de `documents`: si no, la casación índice ↔ paquetes lo marcaría «sobra». El lector de candidatos no lo separa (allí un `cruces.json` sí es un intruso). Lo ilegible se distingue de lo ausente con `crossings_state`.
+  - **Aplica a**: implementación (despliegue del backoffice).
+- **Lección**: el oráculo «igual que en `main`» de un comando CLI se monta con `git worktree add --detach <dir> origin/main` y el mismo comando por subproceso con `PYTHONPATH=<dir>/src`, comprobando antes que `parcel_intel.__file__` cae en el worktree (si no, se prueba el código propio contra sí mismo). Si `origin/main` no existe, el test se salta.
+  - **Aplica a**: implementación (tests de aceptación).
