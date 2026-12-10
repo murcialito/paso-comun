@@ -44,6 +44,15 @@
   }
  },
  "capa": "discrepancias",
+ "contexto_retirado": {
+  "formato": "contexto_retirado@1",
+  "textos": {
+   "huella": "7c7988ce761fd408817c5deadcc80a87d9592f1410d90bd0e15de4cf6ec08fe9",
+   "url": "https://github.com/murcialito/paso-comun/issues/730#issuecomment-7580015060",
+   "validado_por_fundador": "2026-12-10"
+  },
+  "vias": 5
+ },
  "convergencia": {
   "criterio": "discrepancia_trazados v3",
   "fuentes": [
