@@ -46,12 +46,45 @@ def test_orden_fijo_y_un_solo_texto_para_urbano_y_urbanizable(approved: TextVali
     block = wc.withdrawn_context(by_route)
     assert block is not None
     assert [r.route for r in block.routes] == ["vp-1", "vp-2"]
-    assert block.routes[0].texts == (
-        wc.WITHDRAWN_CONTEXT_CATALOGUED,
-        wc.WITHDRAWN_CONTEXT_BUILT,
-        wc.WITHDRAWN_CONTEXT_URBAN,
+    assert [(t.motive, t.text) for t in block.routes[0].texts] == [
+        ("parcelacion_catalogada", wc.WITHDRAWN_CONTEXT_CATALOGUED),
+        ("zona_edificada", wc.WITHDRAWN_CONTEXT_BUILT),
+        ("suelo_urbano_o_urbanizable", wc.WITHDRAWN_CONTEXT_URBAN),
+    ]
+    assert [(t.motive, t.text) for t in block.routes[1].texts] == [
+        ("suelo_urbano_o_urbanizable", wc.WITHDRAWN_CONTEXT_URBAN)
+    ]
+
+
+def test_infraestructura_al_final_y_vias_solo_de_infraestructura(approved: TextValidation) -> None:
+    by_route: tuple[tuple[str, tuple[WithdrawalReason, ...]], ...] = (
+        ("vp-2", ("zona_edificada",)),
     )
-    assert block.routes[1].texts == (wc.WITHDRAWN_CONTEXT_URBAN,)
+    block = wc.withdrawn_context(by_route, ("vp-1", "vp-2"))
+    assert block is not None
+    assert [r.route for r in block.routes] == ["vp-1", "vp-2"]
+    assert [t.motive for t in block.routes[0].texts] == ["infraestructura"]
+    assert [t.motive for t in block.routes[1].texts] == ["zona_edificada", "infraestructura"]
+    assert block.routes[0].texts[0].text == wc.WITHDRAWN_CONTEXT_INFRASTRUCTURE
+    notes = wc.withdrawn_context_notes(by_route, ("vp-1", "vp-2"))
+    assert notes is not None and notes.routes == 2
+
+
+def test_una_via_solo_de_infraestructura_cuenta_sin_marca(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(wc, "WITHDRAWN_CONTEXT_TEXT_VALIDATION", None)
+    assert wc.withdrawn_context((), ("vp-1",)) is None
+    assert wc.withdrawn_context_notes((), ("vp-1",)) == wc.WithdrawnContextNotes(
+        routes=1, validation=None
+    )
+
+
+def test_texto_y_motivos_invalidos_fallan() -> None:
+    with pytest.raises(wc.InvalidWithdrawnContextError):
+        wc.PublishedWithdrawnText(motive="infraestructura", text="")
+    first = wc.PublishedWithdrawnText(motive="infraestructura", text="a")
+    second = wc.PublishedWithdrawnText(motive="zona_edificada", text="b")
+    with pytest.raises(wc.InvalidWithdrawnContextError):
+        wc.PublishedWithdrawnRoute(route="vp-1", texts=(first, second))
 
 
 def test_sin_vias_no_hay_bloque_ni_notas(approved: TextValidation) -> None:

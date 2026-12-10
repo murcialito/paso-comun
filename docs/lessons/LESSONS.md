@@ -2458,3 +2458,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (repo privado, catálogos).
 - **Lección**: «sin pasos manuales del fundador» no cambia la regla de que ningún workflow o agente del repo público toca el privado: el paso lo ejecuta la sesión local de Claude Code dentro de la pasada de publicación cuando él la pide, y un test sobre `.github/workflows/` comprueba que ninguno referencia `subir-cruces` ni usa `gh` con `paso-comun-datos`. Los criterios de docs se comprueban con tests sobre el texto (el paso aparece como de la sesión local; ninguna frase se lo asigna al fundador).
   - **Aplica a**: proceso (historias con pasos locales), documentación.
+
+## [2026-12-10] Historia #751 — la ficha de la vía explica también los recortes por infraestructura
+
+- **Lección**: un texto publicado que se une entre municipios necesita clave de motivo en el dato, no solo orden en la lista: `contexto_retirado@2` lleva `{motivo, texto}` con una clave por texto (no por `WithdrawalReason`, porque `suelo_urbano` y `suelo_urbanizable` comparten texto) y el visor ordena por la lista de claves sin guardar los textos. Con colecciones `@1` y `@2` mezcladas, gana `@2` (orden por clave, encabezado de la primera que aporta) y los `@1` se unen después sin repetir.
+  - **Aplica a**: implementación (formatos publicados, visor).
+- **Lección**: una señal binaria por vía (`WithdrawalNotes.infrastructure_routes`) en un campo propio sirve para publicar un texto fijo sin abrir `WithdrawalReason` ni `by_route` ni acercar los cruces (km, metros, recuentos, ids) a lo publicado. Misma población que `by_route` (indicios con vía) y misma condición que el recuento de cruces (`count > 0`): lo ya retirado por #416 o sin proyección no aporta.
+  - **Aplica a**: implementación (dominio de la retirada de trozos).
+- **Lección**: al cambiar un texto con marca por huella, la marca anterior caduca sola y el módulo queda en `None` hasta el visto bueno del fundador; los tests que dependían de la marca la fijan con `monkeypatch` y `compute_..._hash()` (nunca la marca real). Mientras no haya marca no se regenera `site/datos/`: una pasada sin ella quitaría el bloque ya publicado. Los oráculos «igual que `main`» siguen en verde si el escenario no publica el bloque (sin marca no sale).
+  - **Aplica a**: proceso (textos con marca del fundador), tests.

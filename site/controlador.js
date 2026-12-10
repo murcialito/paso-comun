@@ -358,34 +358,78 @@ export function fichaVia(via, municipios, aviso, config, contextoRetirado = null
       : null,
     competencia: textos.competencia,
     continuacion: continua ? conNumero(textos.continuacion, Math.floor(parte * 100)) : null,
-    // Historia #730: lo que ya viene redactado en el dato (`contexto_retirado@1`); `null` sin entrada.
+    // Historia #730: lo que ya viene redactado en el dato (`contexto_retirado@1` o `@2`); `null` sin entrada.
     contextoRetirado,
     aviso,
     boton: textos.verEntera,
   };
 }
 
-// Historia #730: qué comprobar donde #416 retiró trozos de indicio. `colecciones` son las
-// `properties` de las colecciones de `discrepancias` cargadas, en el orden del índice. Los textos
-// y el encabezado viajan en el dato, ya aprobados por el fundador: el visor no guarda copia. Sin
-// formato `contexto_retirado@1`, sin encabezado o sin la vía, esa colección no aporta nada. Con
-// varias colecciones que nombran la vía, los textos se unen sin repetir, manteniendo el orden
-// relativo de cada lista (el orden fijo de motivos); sin ningún texto, `null`. Pura.
+// Historias #730 y #751: qué comprobar donde #416 retiró trozos de indicio o un cruce con suelo de
+// infraestructuras recortó algo. `colecciones` son las `properties` de las colecciones de
+// `discrepancias` cargadas, en el orden del índice. Los textos y el encabezado viajan en el dato,
+// ya aprobados por el fundador: el visor no guarda copia (solo las claves de motivo, para ordenar).
+// `contexto_retirado@2` lleva cada texto con su motivo: se ordenan por `MOTIVOS_CONTEXTO_RETIRADO`
+// (gana la primera colección en el orden del índice) y una entrada con motivo repetido,
+// desconocido o fuera de orden, o con un texto vacío, no aporta nada en esa colección.
+// `contexto_retirado@1` (textos sin clave) se une después con el algoritmo de #730, sin repetir
+// textos, manteniendo el orden relativo de cada lista. Encabezado: el de la primera colección
+// `@2` que aporta; si no hay, el de la primera `@1`. Sin ningún texto, `null`. Pura.
 export const FORMATO_CONTEXTO_RETIRADO = "contexto_retirado@1";
+export const FORMATO_CONTEXTO_RETIRADO_2 = "contexto_retirado@2";
+export const FORMATOS_CONTEXTO_RETIRADO = [FORMATO_CONTEXTO_RETIRADO, FORMATO_CONTEXTO_RETIRADO_2];
+export const MOTIVOS_CONTEXTO_RETIRADO = [
+  "parcelacion_catalogada",
+  "zona_edificada",
+  "suelo_urbano_o_urbanizable",
+  "infraestructura",
+];
+
+// Textos de una entrada `@2` por motivo (`[motivo, texto]`), o `null` si la forma no es válida.
+function textosContextoV2(textos) {
+  if (!Array.isArray(textos) || textos.length === 0) return null;
+  const pares = [];
+  let ultimo = -1;
+  for (const t of textos) {
+    if (!esObjeto(t)) return null;
+    const posicion = MOTIVOS_CONTEXTO_RETIRADO.indexOf(t.motivo);
+    const texto = cadenaNoVacia(t.texto);
+    if (posicion <= ultimo || texto === null) return null;
+    ultimo = posicion;
+    pares.push([t.motivo, texto]);
+  }
+  return pares;
+}
 
 export function contextoRetiradoVia(viaId, colecciones) {
-  let encabezado = null;
-  const textos = [];
+  let encabezadoV2 = null;
+  let encabezadoV1 = null;
+  const porMotivo = new Map();
+  const listasV1 = [];
   for (const propiedades of Array.isArray(colecciones) ? colecciones : []) {
     const bloque = propiedades?.contexto_retirado;
-    if (!esObjeto(bloque) || bloque.formato !== FORMATO_CONTEXTO_RETIRADO) continue;
+    if (!esObjeto(bloque) || !FORMATOS_CONTEXTO_RETIRADO.includes(bloque.formato)) continue;
     const cabecera = cadenaNoVacia(bloque.encabezado);
     if (cabecera === null || !Array.isArray(bloque.vias)) continue;
     const entrada = bloque.vias.find((v) => esObjeto(v) && v.via === viaId);
     if (!entrada || !Array.isArray(entrada.textos)) continue;
-    const propios = entrada.textos.map(cadenaNoVacia).filter((t) => t !== null);
-    if (propios.length === 0) continue;
-    if (encabezado === null) encabezado = cabecera;
+    if (bloque.formato === FORMATO_CONTEXTO_RETIRADO_2) {
+      const pares = textosContextoV2(entrada.textos);
+      if (pares === null) continue;
+      if (encabezadoV2 === null) encabezadoV2 = cabecera;
+      for (const [motivo, texto] of pares) if (!porMotivo.has(motivo)) porMotivo.set(motivo, texto);
+    } else {
+      const propios = entrada.textos.map(cadenaNoVacia).filter((t) => t !== null);
+      if (propios.length === 0) continue;
+      if (encabezadoV1 === null) encabezadoV1 = cabecera;
+      listasV1.push(propios);
+    }
+  }
+  const textos = [];
+  for (const motivo of MOTIVOS_CONTEXTO_RETIRADO) {
+    if (porMotivo.has(motivo) && !textos.includes(porMotivo.get(motivo))) textos.push(porMotivo.get(motivo));
+  }
+  for (const propios of listasV1) {
     propios.forEach((t, i) => {
       if (textos.includes(t)) return;
       // Antes del primer texto posterior de esta lista que ya esté; si no, al final.
@@ -394,6 +438,7 @@ export function contextoRetiradoVia(viaId, colecciones) {
       else textos.splice(Math.min(...siguiente), 0, t);
     });
   }
+  const encabezado = encabezadoV2 ?? encabezadoV1;
   return encabezado === null ? null : { encabezado, textos };
 }
 
