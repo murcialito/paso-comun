@@ -39,10 +39,14 @@ export const TRAMOS_TEXTOS_VALIDACION = Object.freeze({
 
 // Historia #736: marca de validación del fundador de la leyenda «sin confirmar» y de los valores del
 // estilo `indicioSinConfirmar` (los textos de las marcas ya tienen la suya en el dominio,
-// `INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION`, #735). `null` hasta que el fundador la dé en la PR; un
+// `INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION`, #735). La dio el fundador el 2026-12-10 en la issue; un
 // test la compara con la huella recalculada (texto canónico en `tests/site/visor.test.mjs`) y falla
 // sin ella. La da él, no un agente.
-export const REVISION_INDICIOS_VALIDACION = null;
+export const REVISION_INDICIOS_VALIDACION = Object.freeze({
+  fecha: "2026-12-10",
+  comentario: "comentario del fundador en la issue #736",
+  sha256: "b2bf73781ccad7e1c888d61b429a348629d6b991fa676112727818ab961b0301",
+});
 
 export const CONFIG = Object.freeze({
   // Índice de municipios publicado por `publicar-capas` (#84). Rutas relativas al sitio.
