@@ -49,3 +49,48 @@ def test_tramo_fuera_del_indice() -> None:
     cruce = {**CRUCE, "tramos": ["ffffffffffffffff"]}
     found = crossings_index_problems({**GOOD, "cruces": [cruce]}, INDEX)
     assert found == ["cruces.json: cruces[0].tramos[0]: no está en el índice"]
+
+
+# --- Historia #759 (ADR 0133, Diseño §5): cruces de un indicio absorbido por una unión ---
+
+
+def test_759_el_indicio_absorbido_apunta_al_tramo_unido_y_no_duplica() -> None:
+    from parcel_intel.domain.indicio_crossings_document import build_indicio_crossings
+    from parcel_intel.domain.infrastructure_crossing import (
+        StoredInfrastructureCrossing,
+        StoredInfrastructureCrossings,
+    )
+    from tests.fixtures.indicios_revision import ID_D, INDICIO_D, published_file, reviewables
+    from tests.union_support import ABSORBED_INDICIO, united_document
+
+    document = united_document()
+    file = published_file(document)
+    items = reviewables(document)
+
+    def crossing(indicio: str, km: float = 100.0) -> StoredInfrastructureCrossing:
+        return StoredInfrastructureCrossing(
+            indicio, "vp-28043001", ((km, km + 40.0),), 40.0, (-3.4, 40.1)
+        )
+
+    stored = StoredInfrastructureCrossings(
+        "28043",
+        "retirada_trozos@2",
+        "a" * 64,
+        0,
+        (
+            crossing(INDICIO_D),
+            crossing(ABSORBED_INDICIO),  # mismo cruce visto desde la otra fuente: no se repite
+            crossing(ABSORBED_INDICIO, km=300.0),  # cruce solo del absorbido: va al tramo unido
+            crossing("ffffffffffffffff"),  # indicio retirado entero: sigue con []
+        ),
+    )
+    built = build_indicio_crossings(file, items, stored)
+    assert built is not None
+    rows = built["cruces"]
+    assert isinstance(rows, list)
+    assert [(r["indicio"], r["km"], r["tramos"]) for r in rows] == [
+        (INDICIO_D, [[100, 140]], [ID_D]),
+        (ABSORBED_INDICIO, [[300, 340]], [ID_D]),
+        ("ffffffffffffffff", [[100, 140]], []),
+    ]
+    assert indicio_crossings_problems(built) == []
