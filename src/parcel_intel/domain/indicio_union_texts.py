@@ -9,6 +9,7 @@ Módulo hoja: solo importa `public_card`. Solo stdlib.
 
 import hashlib
 from collections.abc import Mapping, Sequence
+from datetime import date
 from types import MappingProxyType
 from typing import Final
 
@@ -30,7 +31,11 @@ UNION_TEXTS: Final[Mapping[str, str]] = MappingProxyType(
 )
 """Textos públicos nuevos de la ficha, por nombre de constante. Huella propia."""
 
-UNION_TEXT_VALIDATION: TextValidation | None = None
+UNION_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 10),
+    validation_url="https://github.com/murcialito/paso-comun/issues/759#issuecomment-7598493068",
+    text_hash="d2896ba2a848d1cb7be193ddcdf84026a84087e1beacf57d7410be19c136a120",
+)
 """Marca de aprobación del fundador de `UNION_TEXTS` (fecha, URL de su comentario y huella de
 `compute_union_text_hash()`). None hasta que la dé: sin ella no se publican tramos unidos de tipo
 `AUSENTE_EN_FUENTE` (CA10)."""
