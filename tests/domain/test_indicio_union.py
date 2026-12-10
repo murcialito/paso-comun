@@ -50,8 +50,9 @@ def test_sin_grupos_sale_el_mismo_objeto_y_sin_aviso() -> None:
     assert result.warning is None
 
 
-def test_sin_la_marca_no_une_los_ausentes_y_avisa() -> None:
-    assert texts.UNION_TEXT_VALIDATION is None  # la marca la da el fundador en la PR
+def test_sin_la_marca_no_une_los_ausentes_y_avisa(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert texts.union_texts_approved()  # la marca vigente del fundador casa con su huella
+    monkeypatch.setattr(texts, "UNION_TEXT_VALIDATION", None)
     assert not texts.union_texts_approved()
     pub = _pair()
     result = merge_contrast_sources(pub, fingerprints(pub))

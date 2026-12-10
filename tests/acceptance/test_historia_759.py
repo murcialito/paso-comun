@@ -396,11 +396,14 @@ def test_ca9_la_publicacion_real_pierde_los_pares_duplicados() -> None:
 # --- CA10 ----------------------------------------------------------------------------------
 
 
-def test_ca10_sin_la_marca_no_se_publican_tramos_unidos(tmp_path: Path) -> None:
+def test_ca10_sin_la_marca_no_se_publican_tramos_unidos(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """CA10. Los textos públicos nuevos (la línea de fuentes de la ficha y el rótulo si cambia)
     llevan marca del fundador con huella (patrón `TextValidation`); sin ella no se publican tramos
     unidos."""
-    assert union_texts.UNION_TEXT_VALIDATION is None
+    assert union_texts.union_texts_approved()  # la marca vigente casa con su huella
+    monkeypatch.setattr(union_texts, "UNION_TEXT_VALIDATION", None)
     result, published, document, sidecar, _ = _publish(tmp_path, _records())
     assert len(document["features"]) == 2
     assert all("union" not in f["properties"] for f in document["features"])
