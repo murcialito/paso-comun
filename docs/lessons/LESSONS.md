@@ -2467,3 +2467,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (dominio de la retirada de trozos).
 - **Lección**: al cambiar un texto con marca por huella, la marca anterior caduca sola y el módulo queda en `None` hasta el visto bueno del fundador; los tests que dependían de la marca la fijan con `monkeypatch` y `compute_..._hash()` (nunca la marca real). Mientras no haya marca no se regenera `site/datos/`: una pasada sin ella quitaría el bloque ya publicado. Los oráculos «igual que `main`» siguen en verde si el escenario no publica el bloque (sin marca no sale).
   - **Aplica a**: proceso (textos con marca del fundador), tests.
+
+## [2026-12-10] Historia #759 — unión de tramos por fuente de contraste
+
+- **Lección**: para unir elementos publicados sin dejar huérfanas las decisiones ya tomadas, publica en el propio elemento unido la huella que cada origen habría tenido (`union.origenes`) y traslada solo rechazos con esa huella: el Worker, la importación y la reconciliación lo comprueban contra lo publicado, sin tabla interna ni paso manual, y una aprobación nunca pasa a algo que nadie vio.
+  - **Aplica a**: diseño (identidad de lo publicado, revisión).
+- **Lección**: un id anterior no puede pertenecer a dos elementos (ADR 0102 §6): al absorber un tramo, su id de indicio solo pasa a `ids_anteriores` si ese indicio no conserva otro tramo publicado. Los tests sintéticos deben cubrir el indicio partido en varios tramos, no solo el par limpio.
+  - **Aplica a**: implementación (ids públicos).
+- **Lección**: un criterio `[integración]` sobre la publicación real que depende de una marca del fundador no puede exigir la republicación en la misma PR: el test calcula la regla sobre lo publicado hoy y, si ya está republicado, comprueba los recuentos del fichero. Así no bloquea ni obliga a regenerar `site/datos`.
+  - **Aplica a**: tests (aceptación con datos reales).

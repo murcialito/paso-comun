@@ -184,3 +184,70 @@ def test_ni_motivo_ni_nota_ni_revisora_en_la_marca(tmp_path: Path) -> None:
     marks, notes = indicio_public_marks(review, field, OK)
     assert "NOTA-SECRETA" not in repr((marks, notes))
     assert "revisora-uno" not in repr((marks, notes))
+
+
+# --- Historia #759 (CA13): marca de un tramo unido con un rechazo heredado -----------------
+
+
+def _united_mark(*reviews: object) -> str | None:
+    from parcel_intel.domain.indicio_public_review import public_review_mark
+    from parcel_intel.domain.indicio_review import IndicioReviewSet, reconcile_indicios
+    from tests.union_support import united_document
+
+    state = reconcile_indicios(INE, reviewables(united_document()), IndicioReviewSet(reviews))  # type: ignore[arg-type]
+    (united,) = (i for i in state.indicios if i.tramo_id == ID_D)
+    return public_review_mark(united)
+
+
+def _rejection(tramo: str, indicio: str, sha: str, by: str = "ana") -> object:
+    from datetime import datetime
+
+    from parcel_intel.domain.indicio_review import IndicioReview
+
+    return IndicioReview(
+        tramo_id=tramo,
+        indicio=indicio,
+        status="rejected",
+        reviewed_by=by,
+        reviewed_at=datetime.fromisoformat("2026-12-03T10:00:00+01:00"),
+        indicio_sha256=sha,
+        review_note="Visto.",
+    )
+
+
+def test_759_rechazo_heredado_con_su_huella_de_origen_da_sin_confirmar() -> None:
+    from tests.union_support import ABSORBED_INDICIO, ABSORBED_ORIGIN_SHA, ABSORBED_TRAMO
+
+    assert _united_mark(_rejection(ABSORBED_TRAMO, ABSORBED_INDICIO, ABSORBED_ORIGIN_SHA)) == (
+        "sin_confirmar"
+    )
+    assert _united_mark(_rejection(ABSORBED_TRAMO, ABSORBED_INDICIO, "f" * 64)) is None
+
+
+def test_759_rechazo_del_origen_que_conserva_el_id_con_su_huella_de_origen() -> None:
+    from tests.union_support import KEPT_ORIGIN_SHA
+
+    assert _united_mark(_rejection(ID_D, INDICIO_D, KEPT_ORIGIN_SHA)) == "sin_confirmar"
+    assert _united_mark(_rejection(ID_D, INDICIO_D, "f" * 64)) is None
+
+
+def test_759_con_conflicto_entre_origenes_no_hay_marca() -> None:
+    from datetime import datetime
+
+    from parcel_intel.domain.indicio_review import IndicioReview
+    from tests.union_support import (
+        ABSORBED_INDICIO,
+        ABSORBED_ORIGIN_SHA,
+        ABSORBED_TRAMO,
+        KEPT_ORIGIN_SHA,
+    )
+
+    approval = IndicioReview(
+        tramo_id=ABSORBED_TRAMO,
+        indicio=ABSORBED_INDICIO,
+        status="approved",
+        reviewed_by="bea",
+        reviewed_at=datetime.fromisoformat("2026-12-03T10:00:00+01:00"),
+        indicio_sha256=ABSORBED_ORIGIN_SHA,
+    )
+    assert _united_mark(_rejection(ID_D, INDICIO_D, KEPT_ORIGIN_SHA), approval) is None

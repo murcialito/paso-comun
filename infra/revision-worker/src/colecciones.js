@@ -76,4 +76,7 @@ export const INDICIOS = Object.freeze({
   resumenConDecisiones: "tramos_con_decisiones",
   resumenExportados: "tramos_exportados",
   motivos: MOTIVOS_INDICIOS,
+  // Historia #759 (ADR 0133 §6): las entradas de un tramo unido por fuente de contraste traen
+  // `origenes` = [{tramo_id, tramo_sha256}] con la huella de cada origen antes de unir.
+  campoOrigenes: "origenes",
 });

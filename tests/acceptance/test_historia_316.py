@@ -828,6 +828,7 @@ def test_ca10_los_tests_de_otras_historias_usan_los_productores_reales() -> None
         "ids_anteriores",
         "tramo",
         "planeamiento",  # #403, ADR 0124
+        "union",  # #759, ADR 0133
     }
 
 

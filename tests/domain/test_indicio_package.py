@@ -1,6 +1,7 @@
 """Huella, paquete, índice y barrera de los indicios publicados (historia #563)."""
 
 import copy
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -323,3 +324,90 @@ def test_735_el_paquete_quita_revision_y_campo_y_la_barrera_los_veta(tmp_path: P
     problems = indicio_package_problems(package, "paquete")
     for key in sorted(REVIEW_OUTPUT_KEYS):
         assert f"propiedades.{key}: resultado de la revisión fuera del paquete" in problems
+
+
+# --- Historia #759 (ADR 0133 §5, CA15): orígenes de un tramo unido ------------------------
+
+
+def test_759_union_fuera_de_la_huella_del_paquete_y_en_el_indice(tmp_path: Path) -> None:
+    from tests.union_support import (
+        ABSORBED_ORIGIN_SHA,
+        ABSORBED_TRAMO,
+        KEPT_ORIGIN_SHA,
+        united_document,
+    )
+
+    plain = reviewable_indicios(_file(tmp_path))
+    file = _file(tmp_path, united_document())
+    items = reviewable_indicios(file)
+    united = next(i for i in items if i.tramo_id == ID_D)
+    assert [o.tramo_id for o in united.origins] == [ID_D, ABSORBED_TRAMO]
+    assert all(i.origins == () for i in items if i.tramo_id != ID_D)
+    # `union` no entra en la huella (solo cambian los `ids_anteriores`, que tampoco entran).
+    assert indicio_fingerprint(united) == indicio_fingerprint(plain[3])
+    block = {"estado": "sin_datos", "motivo": "capa sin publicar"}
+    package = build_indicio_package(file, united, {"vias_pecuarias": block, "camino_actual": block})
+    properties = package["propiedades"]
+    assert isinstance(properties, dict) and "union" not in properties
+    assert indicio_package_problems(package, "paquete") == ()
+    properties["union"] = {"metodo": "x"}
+    assert "propiedades.union: clave fuera de la lista blanca" in indicio_package_problems(
+        package, "paquete"
+    )
+    index = build_indicio_index(file, items)
+    entries = index["indicios"]
+    assert isinstance(entries, list)
+    assert entries[3]["origenes"] == [
+        {"tramo_id": ID_D, "tramo_sha256": KEPT_ORIGIN_SHA},
+        {"tramo_id": ABSORBED_TRAMO, "tramo_sha256": ABSORBED_ORIGIN_SHA},
+    ]
+    assert all("origenes" not in e for e in entries[:3])
+    assert indicio_package_problems(index, "indice") == ()
+    entries[3]["origenes"][1]["tramo_sha256"] = "no-es-huella"
+    assert indicio_package_problems(index, "indice") == (
+        "indicios[3].origenes[1].tramo_sha256: no es un sha256 de 64 hexadecimales",
+    )
+
+
+def _drop_last(union: dict[str, list[dict[str, str]]]) -> None:
+    union["origenes"].pop()
+
+
+def _reverse(union: dict[str, list[dict[str, str]]]) -> None:
+    union["origenes"].reverse()
+
+
+def _bad_id(union: dict[str, list[dict[str, str]]]) -> None:
+    union["origenes"][1]["tramo"] = "ti-x"
+
+
+def _bad_sha(union: dict[str, list[dict[str, str]]]) -> None:
+    union["origenes"][1]["huella_sha256"] = "ti-x"
+
+
+def _repeated(union: dict[str, list[dict[str, str]]]) -> None:
+    union["origenes"][1]["tramo"] = ID_D
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        (_drop_last, "menos de dos orígenes"),
+        (_reverse, "primer origen no es el tramo"),
+        (_bad_id, "origen 1 sin la forma de un id"),
+        (_bad_sha, "origen 1 sin una huella"),
+        (_repeated, "orígenes repetidos"),
+    ],
+)
+def test_759_union_mal_formada_falla_con_motivo_fijo(
+    tmp_path: Path, change: Callable[[dict[str, list[dict[str, str]]]], None], reason: str
+) -> None:
+    from tests.union_support import united_document
+
+    document = united_document()
+    features = document["features"]
+    assert isinstance(features, list)
+    change(features[3]["properties"]["union"])
+    with pytest.raises(InvalidIndicioError, match=reason) as error:
+        reviewable_indicios(_file(tmp_path, document))
+    assert "ti-x" not in str(error.value)

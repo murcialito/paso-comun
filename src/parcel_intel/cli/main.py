@@ -4810,6 +4810,12 @@ def _format_omitted(omitted: OmittedByLicense) -> str:
     )
 
 
+def union_warning_line(warning: str) -> str:
+    """Aviso de la unión por fuente de contraste sin la marca de sus textos (#759, CA10), con la
+    huella que el fundador tiene que aprobar."""
+    return f"AVISO {warning} (huella {compute_union_text_hash()})"
+
+
 def _publicar_discrepancias(args: argparse.Namespace) -> int:
     try:
         threshold = check_appears_min_fraction(args.umbral_aparece)
@@ -4889,9 +4895,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
     context_counts = dict(result.withdrawn_context_counts)
     union_counts = dict(result.union_counts)
     if result.union_warning is not None:
-        print(
-            f"AVISO {result.union_warning} (huella {compute_union_text_hash()})", file=sys.stderr
-        )
+        print(union_warning_line(result.union_warning), file=sys.stderr)
     for published in result.published:
         by_kind = Counter(kinds[published.municipality_code])
         total = sum(by_kind.values())
