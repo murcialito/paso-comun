@@ -174,6 +174,13 @@ from parcel_intel.domain.street_directory_citation import (
     without_approved_street_citation,
 )
 from parcel_intel.domain.strip_axis import AXIS_METHOD
+from parcel_intel.domain.withdrawn_context import (
+    WITHDRAWN_CONTEXT_FORMAT,
+    WITHDRAWN_CONTEXT_KEYS,
+    WITHDRAWN_CONTEXT_ROUTE_KEYS,
+    PublishedWithdrawnContext,
+    WithdrawnContextNotes,
+)
 from parcel_intel.ports.errors import PublishedIndicioFileError
 
 
@@ -542,6 +549,49 @@ def withdrawal_sidecar(notes: WithdrawalNotes) -> dict[str, object]:
     }
 
 
+WITHDRAWN_CONTEXT_SIDECAR_KEYS = ("formato", "textos", "vias")
+"""Lista cerrada del bloque `contexto_retirado` del `.procedencia.json` (#730)."""
+
+
+def withdrawn_context_document(context: PublishedWithdrawnContext) -> dict[str, object]:
+    """Miembro `contexto_retirado` de la colección: sin km, metros, recuentos ni ids (#730)."""
+    return {
+        "formato": WITHDRAWN_CONTEXT_FORMAT,
+        "encabezado": context.header,
+        "vias": [{"via": route.route, "textos": list(route.texts)} for route in context.routes],
+    }
+
+
+def check_withdrawn_context_document(document: dict[str, object]) -> None:
+    """Lista cerrada de claves del miembro y de cada vía, antes de serializar."""
+    if tuple(document) != WITHDRAWN_CONTEXT_KEYS:
+        raise ValueError(_INVALID_KEYS)
+    routes = document["vias"]
+    if not isinstance(routes, list):
+        raise ValueError(_INVALID_KEYS)
+    for route in routes:
+        if not isinstance(route, dict) or tuple(route) != WITHDRAWN_CONTEXT_ROUTE_KEYS:
+            raise ValueError(_INVALID_KEYS)
+
+
+def withdrawn_context_sidecar(notes: WithdrawnContextNotes) -> dict[str, object]:
+    """Bloque `contexto_retirado` del `.procedencia.json`: sin ids de vía."""
+    validation = notes.validation
+    return {
+        "formato": WITHDRAWN_CONTEXT_FORMAT,
+        "textos": (
+            {
+                "validado_por_fundador": validation.validated_by_founder.isoformat(),
+                "url": validation.validation_url,
+                "huella": validation.text_hash,
+            }
+            if validation is not None
+            else None
+        ),
+        "vias": notes.routes,
+    }
+
+
 def _has_planning(publication: DiscrepancyLayerPublication) -> bool:
     return any(item.planning_context is not None for item in publication.content.items)
 
@@ -684,19 +734,22 @@ def _images_sidecar(publication: DiscrepancyLayerPublication) -> dict[str, objec
 def layer_document(
     publication: DiscrepancyLayerPublication, provenance: Provenance
 ) -> dict[str, object]:
+    properties: dict[str, object] = {
+        "capa": DISCREPANCY_LAYER_ID,
+        "municipio": publication.municipality_code,
+        "nombre_municipio": publication.municipality_name,
+        "criterio": _criterion_label(publication.criterion_id),
+        "aviso": WARNING,
+        "formato": PUBLISHED_FORMAT,
+        "comparacion": _comparison_notes(publication.images_notes),
+    }
+    if publication.withdrawn_context is not None:  # #730: solo con la marca del fundador
+        properties["contexto_retirado"] = withdrawn_context_document(publication.withdrawn_context)
+    properties["atribucion"] = _attributions(publication)
+    properties["procedencia"] = provenance_document(provenance)
     return {
         "type": "FeatureCollection",
-        "properties": {
-            "capa": DISCREPANCY_LAYER_ID,
-            "municipio": publication.municipality_code,
-            "nombre_municipio": publication.municipality_name,
-            "criterio": _criterion_label(publication.criterion_id),
-            "aviso": WARNING,
-            "formato": PUBLISHED_FORMAT,
-            "comparacion": _comparison_notes(publication.images_notes),
-            "atribucion": _attributions(publication),
-            "procedencia": provenance_document(provenance),
-        },
+        "properties": properties,
         "features": [_feature(item) for item in publication.content.items],
     }
 
@@ -755,6 +808,10 @@ def sidecar_document(
         document["retirada"] = withdrawal_sidecar(publication.withdrawal_notes)
     if publication.review_notes is not None:  # solo con revisiones o comprobaciones (#735)
         document["revision_indicios"] = review_sidecar(publication.review_notes)
+    if publication.withdrawn_context_notes is not None:  # con trozos retirados en vías (#730)
+        document["contexto_retirado"] = withdrawn_context_sidecar(
+            publication.withdrawn_context_notes
+        )
     return document
 
 
@@ -943,6 +1000,18 @@ class GeoJsonPublishedDiscrepancySink:
                     raise PublishedLayerError(
                         f"{label}: estado jurídico: {error.reason}"
                     ) from error
+        if publication.withdrawn_context is not None:
+            try:
+                check_withdrawn_context_document(
+                    withdrawn_context_document(publication.withdrawn_context)
+                )
+            except ValueError as error:
+                raise PublishedLayerError(f"{label}: contexto retirado: {error}") from error
+            context_notes = publication.withdrawn_context_notes
+            if context_notes is None or context_notes.validation is None:
+                raise PublishedLayerError(
+                    f"{label}: contexto retirado: bloque sin la marca de los textos"
+                )
         provenance = layer_provenance(publication, self._repository_url)
         document = layer_document(publication, provenance)
         text = dump_compact(document)
@@ -979,6 +1048,12 @@ class GeoJsonPublishedDiscrepancySink:
             or tuple(withdrawal_block["recuento"]) != WITHDRAWAL_COUNT_KEYS
         ):
             raise PublishedLayerError(f"{label}: retirada de trozos: {_INVALID_KEYS}")
+        context_block = sidecar_doc.get("contexto_retirado")
+        if context_block is not None and (
+            not isinstance(context_block, dict)
+            or tuple(context_block) != WITHDRAWN_CONTEXT_SIDECAR_KEYS
+        ):
+            raise PublishedLayerError(f"{label}: contexto retirado: {_INVALID_KEYS}")
         sidecar = dump_provenance(sidecar_doc)
         # Única excepción a las palabras vetadas: el literal aprobado de la cita (#625), que solo
         # va en el fichero de la capa; el .procedencia.json se mira entero.

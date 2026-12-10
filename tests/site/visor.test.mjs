@@ -8668,3 +8668,116 @@ test("H736 CA9: invariantes del visor en lo nuevo: sin palabras vetadas ni refer
   assert.equal(INDICIOS.visibleInicial, false);
 });
 }
+
+// --- Historia #730: la ficha de la vía dice qué comprobar donde se retiraron trozos de indicio (nombres «H730 CA<n>:») ----
+// Fixtures SINTÉTICAS en línea. Los textos viajan en el dato (`contexto_retirado@1`); el visor no guarda copia.
+{
+const { contextoRetiradoVia, FORMATO_CONTEXTO_RETIRADO } = controladorMod;
+const ENC = "Encabezado sintético de prueba:";
+const T1 = "Texto uno sintético.";
+const T2 = "Texto dos sintético.";
+const T3 = "Texto tres sintético.";
+const bloque = (vias, encabezado = ENC) => ({ contexto_retirado: { formato: FORMATO_CONTEXTO_RETIRADO, encabezado, vias } });
+
+function cargador730(propiedadesPorIne) {
+  const coleccion = (ine) => ({ type: "FeatureCollection", properties: propiedadesPorIne[ine] ?? {}, features: [] });
+  return async (ruta) => {
+    if (ruta.endsWith("indice.json")) {
+      return {
+        municipios: INDICE.municipios.map((m) =>
+          m.ine in propiedadesPorIne ? { ...m, capas: { ...m.capas, discrepancias: `discrepancias/${m.ine}.geojson` } } : m,
+        ),
+      };
+    }
+    const dis = /discrepancias\/(\d+)\.geojson$/.exec(ruta);
+    if (dis) return coleccion(dis[1]);
+    return cargadorVias405()(ruta);
+  };
+}
+
+async function abrir730(propiedadesPorIne) {
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  const ctl = crearControlador({ mapa, cargarJson: cargador730(propiedadesPorIne), vista, config: CONFIG });
+  await ctl.iniciar({ municipio: A.ine });
+  pulsar(mapa, "vias_pecuarias", 0); // vp-sint-a
+  return { mapa, vista, ctl };
+}
+
+test("H730 CA3: la ficha de la vía muestra el encabezado y una línea por texto, tal cual vienen en el dato", async () => {
+  const d = await abrir730({ [A.ine]: bloque([{ via: "vp-sint-a", textos: [T1, T2] }]) });
+  assert.equal(d.vista.ficha.tipo, "via");
+  assert.deepEqual(d.vista.ficha.via.contextoRetirado, { encabezado: ENC, textos: [T1, T2] });
+  // La vista pinta una sección con el encabezado y una línea (li) por texto, solo con textContent.
+  const doc = documentoFalso();
+  const vista = crearVista(doc, CONFIG.textos);
+  vista.abrirFicha(d.vista.ficha);
+  const cuerpo = doc.elementos["ficha-cuerpo"];
+  const seccion = hijos(cuerpo).find((n) => String(n.className).includes("ficha-via__retirado") && n.tagName === "section");
+  assert.ok(seccion, "hay sección");
+  const titulo = hijos(seccion).find((n) => String(n.className).includes("ficha-via__retirado-titulo"));
+  assert.equal(titulo.textContent, ENC);
+  assert.deepEqual(hijos(seccion).filter((n) => n.tagName === "li").map((n) => n.textContent), [T1, T2]);
+});
+
+test("H730 CA3: una vía sin entrada, o un dato sin la forma esperada, no lleva sección", async () => {
+  const sin = await abrir730({ [A.ine]: bloque([{ via: "vp-sint-otra", textos: [T1] }]) });
+  assert.equal(sin.vista.ficha.via.contextoRetirado, null);
+  const sinMiembro = await abrir730({ [A.ine]: {} });
+  assert.equal(sinMiembro.vista.ficha.via.contextoRetirado, null);
+  const doc = documentoFalso();
+  crearVista(doc, CONFIG.textos).abrirFicha(sin.vista.ficha);
+  assert.ok(!hijos(doc.elementos["ficha-cuerpo"]).some((n) => String(n.className).includes("ficha-via__retirado")));
+  for (const malo of [
+    { contexto_retirado: { formato: "contexto_retirado@2", encabezado: ENC, vias: [{ via: "vp-sint-a", textos: [T1] }] } },
+    { contexto_retirado: { formato: FORMATO_CONTEXTO_RETIRADO, encabezado: " ", vias: [{ via: "vp-sint-a", textos: [T1] }] } },
+    { contexto_retirado: { formato: FORMATO_CONTEXTO_RETIRADO, encabezado: ENC, vias: "x" } },
+    { contexto_retirado: { formato: FORMATO_CONTEXTO_RETIRADO, encabezado: ENC, vias: [{ via: "vp-sint-a", textos: [] }] } },
+    { contexto_retirado: [] },
+    null,
+  ]) {
+    assert.equal(contextoRetiradoVia("vp-sint-a", [malo]), null);
+  }
+});
+
+test("H730 CA3: con varios municipios cargados que nombran la vía, los textos se unen sin repetir y en el orden fijo", async () => {
+  // Orden fijo de motivos: T1, T2, T3. Cada municipio trae su subconjunto en ese orden.
+  const unidos = contextoRetiradoVia("vp-sint-a", [
+    bloque([{ via: "vp-sint-a", textos: [T1, T3] }]),
+    bloque([{ via: "vp-sint-a", textos: [T2, T3] }]),
+  ]);
+  assert.deepEqual(unidos, { encabezado: ENC, textos: [T1, T2, T3] });
+  assert.deepEqual(
+    contextoRetiradoVia("vp-sint-a", [bloque([{ via: "vp-sint-a", textos: [T1] }]), bloque([{ via: "vp-sint-a", textos: [T1] }])]).textos,
+    [T1],
+  );
+  // Un municipio que no nombra la vía no aporta nada.
+  assert.deepEqual(
+    contextoRetiradoVia("vp-sint-a", [bloque([{ via: "vp-sint-z", textos: [T3] }]), bloque([{ via: "vp-sint-a", textos: [T2] }])]),
+    { encabezado: ENC, textos: [T2] },
+  );
+  // Por el controlador, con los dos municipios de la vía cargados en la zona.
+  const d = await abrir730({
+    [A.ine]: bloque([{ via: "vp-sint-a", textos: [T2] }]),
+    [D.ine]: bloque([{ via: "vp-sint-a", textos: [T1, T2] }]),
+  });
+  const textos = d.vista.ficha.via.contextoRetirado.textos;
+  assert.ok(textos.includes(T2) && new Set(textos).size === textos.length);
+  if (textos.length === 2) assert.deepEqual(textos, [T1, T2]);
+});
+
+test("H730 CA3: el visor no guarda copia de los textos y el dato sintético no trae palabras vetadas", async () => {
+  const fuente = (await readFile(join(process.env.VISOR_DIR, "config.js"), "utf8")) + (await readFile(join(process.env.VISOR_DIR, "controlador.js"), "utf8"));
+  for (const frase of ["atraviesan suelo urbano", "parcelación catalogada", "zona edificada"]) {
+    assert.ok(!fuente.includes(frase), `el visor no debe copiar «${frase}»`);
+  }
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS);
+  const sintetico = JSON.stringify(bloque([{ via: "vp-sint-a", textos: [T1] }])).toLowerCase();
+  for (const w of vetadas) assert.ok(!sintetico.includes(w), w);
+});
+
+test("H730 CA4: el GPX del visor admite el miembro de la colección sin exportarlo", () => {
+  // Es una propiedad de la colección, no de un tramo: no está en la lista de lo que se exporta.
+  assert.ok(!JSON.stringify(gpxMod.PROPIEDADES_PERMITIDAS).includes("contexto_retirado"));
+});
+}

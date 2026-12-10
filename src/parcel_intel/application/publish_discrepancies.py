@@ -298,6 +298,11 @@ class PublishDiscrepanciesUseCase:
                 for p in publications
                 if p.review_notes is not None
             ),
+            withdrawn_context_counts=tuple(
+                (p.municipality_code, p.withdrawn_context_notes)
+                for p in publications
+                if p.withdrawn_context_notes is not None
+            ),
         )
 
     def _build(self, code: str) -> DiscrepancyLayerBuild:

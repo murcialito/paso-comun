@@ -103,6 +103,12 @@ from parcel_intel.domain.street_directory_citation import (
     street_citation_notes,
 )
 from parcel_intel.domain.trail import SourceKind
+from parcel_intel.domain.withdrawn_context import (
+    PublishedWithdrawnContext,
+    WithdrawnContextNotes,
+    withdrawn_context,
+    withdrawn_context_notes,
+)
 
 DISCREPANCY_LAYER_ID: Final = "discrepancias"
 DISCREPANCY_LAYER_SOURCE = "Parcel Intel, indicios de discrepancia entre trazados"
@@ -192,6 +198,11 @@ class DiscrepancyLayerPublication:
     withdrawal_notes: WithdrawalNotes | None = None
     # Bloque `revision_indicios` del .procedencia.json (#735); None sin revisiones ni campo.
     review_notes: IndicioReviewNotes | None = None
+    # Miembro `contexto_retirado` de la colección (#730); None sin trozos retirados en vías o
+    # sin la marca del fundador. Sus notas (`contexto_retirado` del `.procedencia.json`) salen
+    # con trozos retirados en vías, lleve o no la marca.
+    withdrawn_context: PublishedWithdrawnContext | None = None
+    withdrawn_context_notes: WithdrawnContextNotes | None = None
 
 
 @dataclass(frozen=True)
@@ -226,6 +237,8 @@ class DiscrepancyPublicationResult:
     withdrawal_counts: tuple[tuple[str, WithdrawalNotes], ...] = ()
     # Por municipio publicado: notas de la revisión y del campo (#735), si las hay.
     review_counts: tuple[tuple[str, IndicioReviewNotes], ...] = ()
+    # Por municipio publicado con trozos retirados en vías: notas del contexto retirado (#730).
+    withdrawn_context_counts: tuple[tuple[str, WithdrawnContextNotes], ...] = ()
 
 
 def public_indicio_id(discrepancy: Discrepancy) -> str:
@@ -635,6 +648,12 @@ def build_discrepancy_layer(
             street_citation_notes=citation_notes,
             planning_notes=planning_notes,
             withdrawal_notes=withdrawal_notes,
+            withdrawn_context=(
+                withdrawn_context(withdrawal_notes.by_route) if withdrawal_notes else None
+            ),
+            withdrawn_context_notes=(
+                withdrawn_context_notes(withdrawal_notes.by_route) if withdrawal_notes else None
+            ),
         ),
         omitted=omitted,
     )

@@ -643,6 +643,10 @@ from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
 from parcel_intel.domain.strip_review import ReviewedStripIndicio
 from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasementLayer
 from parcel_intel.domain.width_signal import MunicipalWidthReport
+from parcel_intel.domain.withdrawn_context import (
+    WithdrawnContextNotes,
+    compute_withdrawn_context_text_hash,
+)
 from parcel_intel.ports.candidate_fingerprint_source import CandidateFingerprintSource
 from parcel_intel.ports.errors import (
     AreaQueryLimitExceededError,
@@ -4849,6 +4853,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
     planning_counts = dict(result.planning_counts)
     withdrawal_counts = dict(result.withdrawal_counts)
     review_counts = dict(result.review_counts)
+    context_counts = dict(result.withdrawn_context_counts)
     for published in result.published:
         by_kind = Counter(kinds[published.municipality_code])
         total = sum(by_kind.values())
@@ -4885,11 +4890,24 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
             print(line)
             if warning is not None:
                 print(warning, file=sys.stderr)
+        context = context_counts.get(published.municipality_code)
+        if context is not None:
+            print(_withdrawn_context_summary(published.municipality_code, context))
         review = review_counts.get(published.municipality_code)
         if review is not None:
             for line in _review_summary(published.municipality_code, review):
                 print(line)
     return 0
+
+
+def _withdrawn_context_summary(code: str, notes: WithdrawnContextNotes) -> str:
+    """Línea del contexto retirado de la ficha de la vía (#730); sin ids de vía."""
+    if notes.validation is None:
+        return (
+            f"{code}: contexto retirado: {notes.routes} vías con trozos retirados; textos sin la "
+            f"marca del fundador (huella {compute_withdrawn_context_text_hash()}); no se publica"
+        )
+    return f"{code}: contexto retirado: {notes.routes} vías con texto en la ficha"
 
 
 def _review_summary(code: str, notes: IndicioReviewNotes) -> list[str]:
