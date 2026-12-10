@@ -1333,12 +1333,12 @@ test("H165 CA1: estilo() es idéntico al del sistema de diseño en todas las com
   // #171 añade la clave `candidato`, que no existe en el sistema de diseño original: se compara
   // todo lo que el original define y se comprueba que `candidato` es lo único añadido.
   // #226 añade también `montesUtilidadPublica`.
-  const PROPIAS = ["candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"];
+  const PROPIAS = ["indicioSinConfirmar", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"];
   const sinPropia = (o) => Object.fromEntries(Object.entries(plano(o)).filter(([k]) => !PROPIAS.includes(k)));
   const sinCandidato = (porTema) => Object.fromEntries(Object.entries(plano(porTema)).map(([t, v]) => [t, typeof v === "object" ? sinPropia(v) : v]));
   assert.deepEqual(sinCandidato(BASE), plano(original.BASE));
   assert.deepEqual(sinCandidato(ESTILOS), plano(original.ESTILOS));
-  assert.deepEqual([...CLAVES].filter((c) => !(c in original.BASE.claro)), ["candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"]);
+  assert.deepEqual([...CLAVES].filter((c) => !(c in original.BASE.claro)), ["indicioSinConfirmar", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"]);
   for (const clave of ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta"]) {
     for (const e of ESTADOS) {
       for (const t of TEMAS) {
@@ -1497,13 +1497,13 @@ test("H165 CA4: opcionesDeEstilo traduce config.js; confianza desconocida da ind
 });
 
 test("H165 CA6: el módulo exporta lo acordado, congelado, y estilo() devuelve copias", () => {
-  assert.deepEqual([...CLAVES], ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"]);
+  assert.deepEqual([...CLAVES], ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta", "indicioSinConfirmar", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"]);
   for (const nombre of ["BASE", "ESTILOS", "CLAVES", "RELLENO", "estilo", "estiloTrazado", "temaDe"]) {
     assert.ok(nombre in estilosMod, nombre);
   }
   const congelado = (o) => Object.isFrozen(o) && Object.values(o).every((v) => v === null || typeof v !== "object" || congelado(v));
   assert.ok(congelado(BASE), "BASE congelado en profundidad");
-  assert.deepEqual({ ...RELLENO }, { viasPecuarias: 0.15, montesUtilidadPublica: 0.12, servidumbreCauces: 0.1, planeamiento: 0.05, nomenclatorNgbe: 0.6, indicioBaja: 0.1, indicioMedia: 0.1, indicioAlta: 0.1 });
+  assert.deepEqual({ ...RELLENO }, { viasPecuarias: 0.15, montesUtilidadPublica: 0.12, servidumbreCauces: 0.1, planeamiento: 0.05, nomenclatorNgbe: 0.6, indicioBaja: 0.1, indicioMedia: 0.1, indicioAlta: 0.1, indicioSinConfirmar: 0.06 });
   for (const clave of CLAVES) assert.ok(ESTILOS.claro[clave].normal.linea && ESTILOS.oscuro[clave].seleccionado.halo, clave);
   const primero = estilo("indicioAlta", "hover", "oscuro");
   primero.linea.weight = 999;
@@ -8471,3 +8471,200 @@ test("H735 CA8: el GPX admite las claves revision y campo", () => {
 test("H403 CA9: el GPX admite la clave planeamiento y no la exporta", () => {
   assert.ok(gpxMod.PROPIEDADES_PERMITIDAS.discrepancias.includes("planeamiento"));
 });
+
+// --- Historia #736: el visor pinta los indicios revisados y los «sin confirmar» (nombres «H736 CA<n>:») ----
+// Fixture SINTÉTICA `tests/fixtures/site/indicios_revision_28043.geojson`, con la forma de #735: un tramo sin
+// revisión, uno revisado con marca de campo, uno «sin confirmar» y uno con una marca de forma desconocida.
+// Todo el bloque va entre llaves: sus ayudantes no pisan los de otras historias (lección de #460).
+{
+const REV = JSON.parse(await readFile(process.env.VISOR_INDICIOS_REVISION, "utf8"));
+const T = CONFIG.textos.revisionIndicios;
+const [F_SIN, F_REV, F_NO, F_RARO] = REV.features;
+const estilosMod = await importar("estilos-capas.js");
+const ctlMod = await importar("controlador.js");
+const clavePorProps = (p) => ctlMod.opcionesDeEstilo(INDICIOS, CONFIG).claveDe(p);
+const porClase736 = (nodo, clase) => hijos(nodo).filter((n) => String(n.className).split(" ").includes(clase));
+
+async function abrir736(col = REV, idFicha = F_REV.id) {
+  const { cargar } = cargadorIndicios(col);
+  const mapa = crearMapaDoble();
+  const doc = documentoFalso();
+  const vista = crearVista(doc, CONFIG.textos);
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  await ctl.iniciar({ municipio: INDICE.municipios[0].ine });
+  const dibujada = mapa.r.anadidas.find((a) => a.id === "discrepancias");
+  const f = dibujada.geojson.features.find((x) => String(x.id).endsWith(idFicha));
+  dibujada.opciones.alPulsar(f.properties, f.id);
+  return { mapa, doc, dibujada, ficha: doc.elementos["ficha-cuerpo"] };
+}
+const marcas736 = (ficha) => porClase736(ficha, "pc-marca");
+const textoMarca = (n) => hijos(n).filter((h) => String(h.className).includes("pc-marca__texto")).map((h) => h.textContent).join("");
+
+async function registrando(fn) {
+  const original = console.error;
+  const registrados = [];
+  console.error = (...args) => registrados.push(args.join(" "));
+  try {
+    return [await fn(), registrados];
+  } finally {
+    console.error = original;
+  }
+}
+
+test("H736 CA1: un tramo revisado muestra «Revisado a mano.» junto a la confianza y conserva su estilo", async () => {
+  const d = await abrir736();
+  const ms = marcas736(d.ficha);
+  assert.equal(ms.filter((m) => String(m.className).includes("pc-marca--revisado")).length, 1);
+  assert.equal(textoMarca(ms[0]), T.revisado);
+  assert.equal(T.revisado, "Revisado a mano.");
+  const texto = d.ficha.textContent;
+  assert.ok(texto.includes("confianza alta"), "la confianza publicada no cambia");
+  assert.ok(texto.indexOf("confianza alta") < texto.indexOf(T.revisado) && texto.indexOf(T.revisado) < texto.indexOf(CONFIG.textos.avisoIndicio));
+  assert.equal(clavePorProps(F_REV.properties), "indicioAlta", "en el mapa conserva el estilo de su confianza");
+});
+
+test("H736 CA2: un «sin confirmar» se pinta con indicioSinConfirmar, no se oculta y su ficha lo dice con la confianza", async () => {
+  const d = await abrir736(REV, F_NO.id);
+  assert.equal(d.dibujada.geojson.features.length, REV.features.length, "ningún tramo se filtra");
+  assert.equal(clavePorProps(F_NO.properties), "indicioSinConfirmar");
+  assert.equal(INDICIOS.estilo.sinConfirmar, "indicioSinConfirmar");
+  const ms = marcas736(d.ficha);
+  assert.equal(ms.length, 1);
+  assert.equal(textoMarca(ms[0]), T.sinConfirmar);
+  assert.ok(String(ms[0].className).includes("pc-marca--sin-confirmar"));
+  assert.ok(d.ficha.textContent.includes("confianza media"));
+  // Distinto del atenuado de #478 y de los tres de confianza, en los dos temas.
+  const { estilo, BASE } = estilosMod;
+  for (const tema of ["claro", "oscuro"]) {
+    const sc = estilo("indicioSinConfirmar", "normal", tema).linea;
+    for (const c of ["indicioBaja", "indicioMedia", "indicioAlta"]) {
+      for (const e of [estilo(c, "normal", tema).linea, estilo(c, "normal", tema, true).linea]) {
+        assert.notEqual(`${sc.color}|${sc.dashArray}`, `${e.color}|${e.dashArray}`, `${c} ${tema}`);
+      }
+    }
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(sc.color.slice(i, i + 2), 16));
+    assert.ok(Math.max(r, g, b) - Math.min(r, g, b) <= 24 && r > 100, "gris");
+    assert.ok(sc.opacity < estilo("indicioBaja", "normal", tema).linea.opacity, "menos opacidad");
+    const [raya, hueco] = sc.dashArray.split(" ").map(Number);
+    assert.ok(raya > 1 && hueco > 1, "discontinuo");
+  }
+  assert.ok(BASE.claro.indicioSinConfirmar && BASE.oscuro.indicioSinConfirmar);
+});
+
+test("H736 CA3: sin revisión o con una forma desconocida se pinta y se muestra como hoy, y se registra sin el texto", async () => {
+  const [d, errores] = await registrando(async () => {
+    const sin = await abrir736(REV, F_SIN.id);
+    assert.equal(marcas736(sin.ficha).length, 0);
+    assert.equal(clavePorProps(F_SIN.properties), "indicioMedia");
+    const raro = await abrir736(REV, F_RARO.id);
+    assert.equal(marcas736(raro.ficha).length, 0);
+    assert.equal(clavePorProps(F_RARO.properties), "indicioBaja");
+    for (const r of [{ estado: "otro", texto: T.revisado }, { estado: "revisado" }, "revisado", [], { estado: "sin_confirmar", texto: T.revisado }]) {
+      assert.equal(clavePorProps({ ...F_SIN.properties, revision: r }), "indicioMedia");
+    }
+    return raro;
+  });
+  assert.ok(errores.length >= 2, "se registra");
+  const textoRaro = F_RARO.properties.revision.texto;
+  for (const e of errores) assert.ok(!e.includes(textoRaro) && !e.includes("undefined"), e);
+  assert.equal(d.dibujada.geojson.features.length, REV.features.length);
+});
+
+test("H736 CA4: la marca de campo es aparte de la de revisión; sin campo no hay nada", async () => {
+  const d = await abrir736();
+  const ms = marcas736(d.ficha);
+  assert.equal(ms.length, 2);
+  assert.ok(String(ms[1].className).includes("pc-marca--campo"));
+  assert.equal(textoMarca(ms[1]), "Comprobado sobre el terreno, diciembre de 2026");
+  assert.equal(textoMarca(ms[1]), F_REV.properties.campo.texto);
+  assert.equal(marcas736((await abrir736(REV, F_SIN.id)).ficha).length, 0);
+  // Un campo con otro texto, otro valor o un mes inválido no se muestra.
+  const [, errores] = await registrando(async () => {
+    const malos = [
+      { ...F_REV.properties.campo, texto: "Comprobado sobre el terreno, enero de 2026" },
+      { ...F_REV.properties.campo, valor: "no_comprobable" },
+      { ...F_REV.properties.campo, mes: "2026-13" },
+    ];
+    for (const c of malos) {
+      const col = { ...REV, features: [{ ...F_REV, properties: { ...F_REV.properties, campo: c } }] };
+      const x = await abrir736(col);
+      assert.equal(marcas736(x.ficha).filter((m) => String(m.className).includes("pc-marca--campo")).length, 0);
+    }
+  });
+  assert.equal(errores.length, 3);
+  assert.ok(errores.every((e) => !e.includes("terreno")));
+});
+
+test("H736 CA5: los tres estados se distinguen sin el color: patrón, texto de la marca, leyenda y lector de pantalla", async () => {
+  const { estilo } = estilosMod;
+  const patron = (c) => estilo(c, "normal", "claro").linea.dashArray;
+  assert.notEqual(patron("indicioMedia"), patron("indicioSinConfirmar"));
+  // Texto de las marcas: visible y no solo icono (el icono es decorativo).
+  const d = await abrir736();
+  for (const m of marcas736(d.ficha)) {
+    assert.equal(m.tagName, "li");
+    assert.ok(textoMarca(m).length > 10);
+    const icono = hijos(m).filter((h) => String(h.className).includes("pc-marca__icono"));
+    assert.equal(icono.length, 1);
+    assert.equal(icono[0].atributos["aria-hidden"], "true");
+    assert.equal(icono[0].textContent, "");
+  }
+  // Leyenda: entrada para «sin confirmar» con el texto de la config y la muestra del trazo.
+  const html = readFileSync(new URL("../../site/index.html", import.meta.url), "utf-8");
+  assert.ok(html.includes(`</svg> ${T.leyendaSinConfirmar}</span>`));
+  assert.match(html, /pc-muestra--sinconfirmar" aria-hidden="true"/);
+  const css = readFileSync(new URL("../../site/estilo.css", import.meta.url), "utf-8");
+  assert.match(css, /\.pc-marca \{[^}]*font-size: var\(--text-sm\)/);
+  assert.match(css, /\.pc-marca--sin-confirmar \{[^}]*border-style: dashed/);
+  assert.ok(!/\.pc-marca[^{]*\{[^}]*outline: none/.test(css));
+  assert.match(css, /\.pc-muestra--sinconfirmar \.h, \.pc-muestra--sinconfirmar \.l \{ stroke-dasharray: 9 6/);
+});
+
+test("H736 CA6: un tramo revisado pinta su bloque de imágenes con el aviso de revisado y no con otro texto", async () => {
+  const d = await abrir736(REV, F_REV.id);
+  const avisos = hijos(d.ficha).filter((n) => String(n.className).includes("pc-comparacion__aviso"));
+  assert.equal(avisos.length, 1);
+  assert.equal(avisos[0].textContent, T.avisoImagenes);
+  assert.equal(porTag(d.ficha, "img").length, 2);
+  // El de siempre sigue valiendo; cualquier otro texto no pinta el bloque.
+  const conAviso = (aviso) => ({
+    ...F_REV.properties,
+    imagenes_comparacion: { ...F_REV.properties.imagenes_comparacion, aviso },
+  });
+  const bloque = (aviso) => ctlMod.fichaImagenesIndicio(conAviso(aviso), null, CONFIG);
+  assert.notEqual(bloque(CONFIG.textos.avisoImagenesLimitadas), null);
+  assert.notEqual(bloque(T.avisoImagenes), null);
+  assert.equal(bloque(`${T.avisoImagenes} más`), null);
+  assert.equal(bloque("otro"), null);
+  // El aviso de revisado en un tramo sin marca de revisión no vale.
+  const sinMarca = { ...conAviso(T.avisoImagenes), revision: undefined };
+  assert.equal(ctlMod.fichaImagenesIndicio(sinMarca, null, CONFIG), null);
+});
+
+test("H736 CA7: las copias de config.js son las aprobadas y la marca del fundador es la vigente", async () => {
+  assert.equal(T.sinConfirmar, "Revisado a mano: sin confirmar.");
+  assert.equal(T.avisoImagenes, "Imágenes limitadas: solo se muestran dos épocas de este tramo. Las imágenes muestran el terreno; no prueban nada.");
+  const { createHash } = await import("node:crypto");
+  const { BASE, RELLENO } = estilosMod;
+  const valores = (tema) => {
+    const b = BASE[tema].indicioSinConfirmar;
+    return `${tema}|${b.color}|${b.weight}|${b.opacity}|${b.dashArray}|${b.lineCap}|${b.halo.color}|${b.halo.extra}|${b.halo.opacity}|${b.halo.dashArray}`;
+  };
+  // Texto canónico: la entrada de leyenda y los valores del estilo (claro, oscuro y relleno).
+  const canonico = ["LEYENDA|" + T.leyendaSinConfirmar, valores("claro"), valores("oscuro"), `RELLENO|${RELLENO.indicioSinConfirmar}`].join("\n");
+  const huella = createHash("sha256").update(canonico, "utf8").digest("hex");
+  const marca = (await importar("config.js")).REVISION_INDICIOS_VALIDACION;
+  assert.ok(
+    marca !== null && typeof marca === "object" && /^\d{4}-\d{2}-\d{2}$/.test(marca.fecha) && /issue #\d+/.test(marca.comentario) && marca.sha256 === huella,
+    `falta el visto bueno del fundador: REVISION_INDICIOS_VALIDACION debe ser { fecha, comentario: "comentario del fundador en la issue #n", sha256: "${huella}" } (huella de la leyenda y de los valores del estilo)`,
+  );
+});
+
+test("H736 CA9: invariantes del visor en lo nuevo: sin palabras vetadas ni referencias catastrales; la capa nace apagada", () => {
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS);
+  const textos = JSON.stringify(T).toLowerCase();
+  for (const w of vetadas) assert.ok(!textos.includes(w), w);
+  assert.ok(!new RegExp(process.env.VISOR_REFCAT_RE).test(JSON.stringify(REV)));
+  assert.equal(INDICIOS.visibleInicial, false);
+});
+}

@@ -415,6 +415,25 @@ export function crearVista(documento, textos) {
     return svg;
   }
 
+  // Historia #736: marcas de un indicio revisado y de campo. Cada una es un `<li>` con su texto
+  // publicado y un icono decorativo (`aria-hidden`); el patrón del borde repite el del trazo.
+  function nodoMarcas({ revision = null, campo = null }) {
+    const lista = crear("ul", "pc-marcas");
+    const marca = (clase, texto) => {
+      const li = crear("li", `pc-marca ${clase}`);
+      const icono = crear("span", "pc-marca__icono");
+      icono.setAttribute("aria-hidden", "true");
+      li.appendChild(icono);
+      li.appendChild(crear("span", "pc-marca__texto", texto));
+      lista.appendChild(li);
+    };
+    if (revision !== null) {
+      marca(revision.estado === "sin_confirmar" ? "pc-marca--sin-confirmar" : "pc-marca--revisado", revision.texto);
+    }
+    if (campo !== null) marca("pc-marca--campo", campo.texto);
+    return lista;
+  }
+
   // Bloque plegable del detalle: `<details>` con su `<summary>`.
   function detalle(titulo, clase = "") {
     const d = crear("details", `pc-detalle ${clase}`.trim());
@@ -695,6 +714,7 @@ export function crearVista(documento, textos) {
     revision = null,
     avisable = false,
     tramo = null,
+    marcas = null,
   ) {
     const nodo = crear("div", "ficha ficha-indicio");
     if (tramo !== null) nodo.appendChild(nodoTramoCabecera(tramo));
@@ -709,6 +729,10 @@ export function crearVista(documento, textos) {
       p.appendChild(muestraConfianza(ficha.confianza.replace("confianza ", "")));
       p.appendChild(crear("span", "", ficha.confianza));
       nodo.appendChild(p);
+    }
+    // Historia #736: marcas de revisión y de campo, texto visible (no solo icono) junto a la confianza.
+    if (marcas !== null && (marcas.revision != null || marcas.campo != null)) {
+      nodo.appendChild(nodoMarcas(marcas));
     }
     nodo.appendChild(parrafo("ficha-aviso", ficha.aviso));
     if (ficha.avisoOmision !== null) nodo.appendChild(parrafo("ficha-aviso", ficha.avisoOmision));
@@ -773,6 +797,7 @@ export function crearVista(documento, textos) {
         modelo.revision ?? null,
         modelo.avisable === true,
         modelo.tramo ?? null,
+        { revision: modelo.revisionIndicio ?? null, campo: modelo.campo ?? null },
       );
     }
     porId("ficha-titulo").textContent = titulo;

@@ -37,6 +37,17 @@ export const TRAMOS_TEXTOS_VALIDACION = Object.freeze({
   sha256: "d56b5b2931f95049f7256c0fb30fe808481ddfabd6853131247bd3a7cd40742d",
 });
 
+// Historia #736: marca de validación del fundador de la leyenda «sin confirmar» y de los valores del
+// estilo `indicioSinConfirmar` (los textos de las marcas ya tienen la suya en el dominio,
+// `INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION`, #735). La dio el fundador el 2026-12-10 en la issue; un
+// test la compara con la huella recalculada (texto canónico en `tests/site/visor.test.mjs`) y falla
+// sin ella. La da él, no un agente.
+export const REVISION_INDICIOS_VALIDACION = Object.freeze({
+  fecha: "2026-12-10",
+  comentario: "comentario del fundador en la issue #736",
+  sha256: "b2bf73781ccad7e1c888d61b429a348629d6b991fa676112727818ab961b0301",
+});
+
 export const CONFIG = Object.freeze({
   // Índice de municipios publicado por `publicar-capas` (#84). Rutas relativas al sitio.
   indice: "datos/indice.json",
@@ -259,6 +270,8 @@ export const CONFIG = Object.freeze({
           alta: "indicioAlta",
         }),
         defecto: "indicioBaja",
+        // Historia #736: un tramo revisado «sin confirmar» se pinta con esta clave (se ve, no se oculta).
+        sinConfirmar: "indicioSinConfirmar",
       }),
       orden: 40,
       ambito: "zona",
@@ -627,6 +640,22 @@ export const CONFIG = Object.freeze({
     avisoImagenesLimitadas:
       "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; no prueban nada.",
     fichaNoDisponible: "ficha no disponible",
+    // Historia #736 (#515 §7, #735): marcas de revisión y de campo de los indicios. `revisado`,
+    // `sinConfirmar` y `avisoImagenes` los aprobó el fundador el 2026-12-09 (comentario de #735) y son
+    // copia literal de `indicio_public_review_texts.py`; `campo` es la plantilla aprobada de
+    // `field_check_texts.py`. `leyendaSinConfirmar` es PROPUESTA del diseño, a decidir en la PR.
+    revisionIndicios: Object.freeze({
+      revisado: "Revisado a mano.",
+      sinConfirmar: "Revisado a mano: sin confirmar.",
+      avisoImagenes:
+        "Imágenes limitadas: solo se muestran dos épocas de este tramo. Las imágenes muestran el terreno; no prueban nada.",
+      leyendaSinConfirmar: "Revisado a mano: sin confirmar",
+      campo: Object.freeze({
+        plantilla: "Comprobado sobre el terreno, {mes} de {anio}",
+        meses: Object.freeze(["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]),
+      }),
+    }),
+
     // Historia #244: marca de revisión de cada tramo (valores cerrados; frases aprobadas por el
     // fundador el 2026-11-29, sin nombres ni fechas). Un test las compara con el dominio.
     marcasRevision: Object.freeze({
