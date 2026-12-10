@@ -3,7 +3,9 @@
 // color. El filtro «solo pendientes» oculta filas con el atributo `hidden`. Los textos propios del
 // indicio llegan en `nuevos` (`TEXTOS_INDICIOS`); los compartidos con los candidatos, en `textos`.
 
-export function crearVistaColaIndicios(documento, textos, nuevos) {
+import { enlacePaginaCruces } from "./cruces.js";
+
+export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos = null) {
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -101,6 +103,8 @@ export function crearVistaColaIndicios(documento, textos, nuevos) {
       s.appendChild(el("p", "pc-ficha-sin-datos", nuevos.sin_paquetes));
       return s;
     }
+    // Cruces con infraestructura (#747): solo con el interruptor encendido.
+    if (crucesTextos) s.appendChild(enlaceACruces(municipio));
     if (modelo.decisionesDisponibles) {
       s.appendChild(resumen(modelo));
       if (modelo.huerfanas > 0) s.appendChild(avisoHuerfanas(modelo.huerfanas));
@@ -130,6 +134,15 @@ export function crearVistaColaIndicios(documento, textos, nuevos) {
     contenedor.appendChild(tabla);
     s.appendChild(contenedor);
     return s;
+  }
+
+  function enlaceACruces(municipio) {
+    const p = el("p", "pc-ficha-nota");
+    p.setAttribute("data-enlace", "cruces");
+    const a = el("a", null, crucesTextos.enlace_cola);
+    a.setAttribute("href", enlacePaginaCruces(municipio));
+    p.appendChild(a);
+    return p;
   }
 
   function enlaceACandidatos() {
