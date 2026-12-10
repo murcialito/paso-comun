@@ -420,7 +420,11 @@ def test_ca5_nada_en_el_lugar_de_lo_retirado(
     before_keys = {k for f in published["document"]["features"] for k in f["properties"]}
     assert {k for f in features for k in f["properties"]} <= before_keys
     document = _load(cut["site"] / "discrepancias" / f"{INE}.geojson")
-    assert set(document["properties"]) == set(published["document"]["properties"])
+    # #730: con la marca de sus textos vigente, la colección gana `contexto_retirado` (textos por
+    # vía, sin km, metros ni ids: lo comprueba #730 CA1). Nada más cambia en las propiedades.
+    extra = set(document["properties"]) - set(published["document"]["properties"])
+    assert extra <= {"contexto_retirado"}
+    assert set(published["document"]["properties"]) <= set(document["properties"])
     assert len(features) <= len(published["document"]["features"]) + 1
     for feature in features:
         assert feature["geometry"]["type"] in (
