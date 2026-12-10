@@ -10,11 +10,16 @@ escritura todo o nada con zona de preparación, dos `os.replace` y vuelta atrás
 
 import os
 import shutil
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from parcel_intel.adapters.evidence_packages.json_sink import STAGING_DIRECTORY, is_under_site
 from parcel_intel.adapters.published_layers.geojson_sink import dump_compact
+from parcel_intel.domain.indicio_crossings_document import (
+    INDICIO_CROSSINGS_FILE_NAME,
+    INDICIO_CROSSINGS_MAX_BYTES,
+    indicio_crossings_problems,
+)
 from parcel_intel.domain.indicio_package import (
     INDICIO_INDEX_FILE_NAME,
     INDICIO_PACKAGE_MAX_BYTES,
@@ -34,21 +39,24 @@ def serialize(
     problems: list[str] = []
     for name in sorted(documents):
         document = documents[name]
-        if name != INDICIO_INDEX_FILE_NAME and not (
+        crossings = name == INDICIO_CROSSINGS_FILE_NAME
+        if name not in (INDICIO_INDEX_FILE_NAME, INDICIO_CROSSINGS_FILE_NAME) and not (
             name.endswith(".json") and TRAMO_ID_RE.fullmatch(name.removesuffix(".json"))
         ):
             problems.append(f"{name}: nombre de fichero no válido")
             continue
-        found = indicio_package_problems(
-            document, "indice" if name == INDICIO_INDEX_FILE_NAME else "paquete"
-        )
+        if crossings:
+            found: Sequence[str] = indicio_crossings_problems(document)
+        else:
+            found = indicio_package_problems(
+                document, "indice" if name == INDICIO_INDEX_FILE_NAME else "paquete"
+            )
         problems += [f"{name}: {p}" for p in found]
         text = dump_compact(dict(document))
         size = len(text.encode("utf-8"))
-        if size > INDICIO_PACKAGE_MAX_BYTES:
-            problems.append(
-                f"{name}: pesa {size} bytes, por encima del tope de {INDICIO_PACKAGE_MAX_BYTES}"
-            )
+        limit = INDICIO_CROSSINGS_MAX_BYTES if crossings else INDICIO_PACKAGE_MAX_BYTES
+        if size > limit:
+            problems.append(f"{name}: pesa {size} bytes, por encima del tope de {limit}")
         texts[name] = text
     if problems:
         raise IndicioPackageRejectedError(municipality_code, tuple(problems))

@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Literal, Protocol
 
 from parcel_intel.domain.backoffice_release import FileDigest
 
@@ -16,6 +16,10 @@ class MunicipalPackageFiles:
     index: Mapping[str, object] | None
     documents: Mapping[str, Mapping[str, object] | None]
     sizes: Mapping[str, int]
+    crossings: Mapping[str, object] | None = None
+    """`cruces.json` (#746) ya leído, si es legible; no cuenta como paquete en `documents`."""
+    crossings_state: Literal["ausente", "legible", "ilegible"] = "ausente"
+    crossings_size: int = 0
 
 
 @dataclass(frozen=True)

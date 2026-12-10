@@ -38,6 +38,11 @@ No bloquean.
 - Los textos de `TEXTOS_CRUCES` (los decide en la PR de #747).
 - Caja de validez del `punto` (lon [-10, 5], lat [35, 44,5]).
 
+## Anotaciones de #746
+- `cruces.json` lo valida el Worker con `validarCruces` (#747) y los tests de #746 comprueban con Node que el documento de `paquete-indicios` pasa por él: el formato casa.
+- El tercer aviso de `paquete-indicios` (fichero interno ilegible o de otro formato: «fichero de cruces no legible; vuelve a publicar con publicar-discrepancias») completa los dos de la historia; sigue sin ser un fallo.
+- `preparar-despliegue-backoffice` lee el fichero interno con el mismo lector, desde `--cruces` (`data/derived/backoffice/cruces_infraestructura`).
+
 ## No verificado
 - Que la sincronización del privado acepte una entrada `fichero` con destino `.json` dentro de `derived/backoffice/` en el CI (lo prueban los tests de `private_catalog`; no se ha ejecutado en el privado).
 - El fichero interno con datos reales de los 7 municipios (28052 es el único con la clase de infraestructuras): los tests usan fixtures sintéticas de #706.

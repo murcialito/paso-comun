@@ -60,6 +60,8 @@ class PreparationResult:
     candidates: tuple[MunicipalDeployment, ...] = ()
     indicios: tuple[MunicipalDeployment, ...] = ()
     without_indicios: tuple[str, ...] = ()
+    crossings: int = 0
+    crossings_warnings: int = 0
 
 
 def _arming_failures(problems: tuple[str, ...]) -> tuple[ArmingFailure, ...]:
@@ -94,10 +96,13 @@ class PrepareBackofficeReleaseUseCase:
         """`candidate_codes` es `None` para todos los municipios con paquetes de candidatos."""
         indicios: list[str] = []
         without: list[str] = []
+        crossings = warnings = 0
         for result in self._indicio_packages.execute(indicio_codes):
             if result.outcome == "fallo":
                 return PreparationResult("generacion", failed_municipality=result.municipality_code)
             (indicios if result.outcome == "escrito" else without).append(result.municipality_code)
+            crossings += result.crossings
+            warnings += result.crossings_warning is not None
         candidates = (
             self._directory.package_municipalities() if candidate_codes is None else candidate_codes
         )
@@ -141,6 +146,8 @@ class PrepareBackofficeReleaseUseCase:
             candidates=armed.municipalities,
             indicios=armed.indicio_municipalities,
             without_indicios=tuple(without),
+            crossings=crossings,
+            crossings_warnings=warnings,
         )
 
     @staticmethod
