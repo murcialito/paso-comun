@@ -863,6 +863,14 @@ uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data]
 # imprime «sin acceso al repo de datos privados» y sale con 1. La fecha sale del reloj de `cli/` y el commit de `git rev-parse HEAD`. La subida real se pasa a mano (`pendiente-local`, CA8 de #652).
 uv run python -m parcel_intel.cli.main datos-privados subir-paquetes --municipio 28043 [--municipio ...] [--paquetes data/derived/backoffice/paquetes]
 
+# Subir los cruces con infraestructura al repo privado (historia #748, ADR 0131 §4): por municipio lee `<--cruces>/<ine>.json` (el fichero interno de `publicar-discrepancias`, #745) con el mismo lector
+# validado y, si su sha256 no es el de la entrada vigente de `catalogo/backoffice_cruces.json`, publica la release `backoffice-cruces-<ine>-<AAAAMMDD>-<sha8>` con el fichero como adjunto (`fichero`, sin tar,
+# destino `derived/backoffice/cruces_infraestructura/<ine>.json`), escribe la procedencia y, el último, el catálogo; con el mismo sha256 imprime `<ine>: sin cambios` y no escribe nada. Misma pieza que
+# `subir-paquetes`, parametrizada por fuente. Salida: `<ine>: subido <id> (<N> cruces, <bytes> bytes)`; sin fichero o no válido, `FALLO <ine>: …` (texto fijo, sin ids ni km ni rutas) y sale con 1; el lote sigue.
+# PASO OBLIGATORIO de la pasada de publicación: lo ejecuta la sesión local de Claude Code, cuando el fundador le pide publicar o republicar, tras `publicar-discrepancias` de un municipio con cruces; no es una
+# acción aparte del fundador (ADR 0055 §5, enmienda del 2026-11-28; runbook-backoffice «Subir los cruces con infraestructura»). Con `CI` o `GITHUB_ACTIONS` definidas se niega y sale con 1 sin excepción.
+uv run python -m parcel_intel.cli.main datos-privados subir-cruces --municipio 28043 [--municipio ...] [--cruces data/derived/cruces_infraestructura/interno]
+
 # Importar las decisiones del backoffice (historia #418, ADR 0094, que desarrolla el §5 del ADR 0078): lee ficheros `exportacion@1` (ADR 0089 §5) que el
 # fundador descarga de /api/exportar a data/raw/backoffice/ y escribe SOLO curated/candidatos/<ine>/revisiones/<alias>.json (formato de la doble revisión, que
 # leen `revision-candidatos` y `publicar-candidatos` sin cambios); el fundador abre después la PR de curated/. Lo lanza el fundador en local o, si él lo pide en

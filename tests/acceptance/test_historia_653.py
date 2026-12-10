@@ -87,7 +87,10 @@ def test_ca1_disparos_concurrencia_permisos_y_jobs() -> None:
     disparos = _disparos()
     assert disparos["schedule"] == [{"cron": "17 * * * *"}]
     assert disparos["push"]["branches"] == ["main"]
-    assert disparos["push"]["paths"] == ["catalogo/backoffice_paquetes.json"]
+    assert disparos["push"]["paths"] == [
+        "catalogo/backoffice_paquetes.json",
+        "catalogo/backoffice_cruces.json",  # #748
+    ]
     assert disparos["workflow_dispatch"]["inputs"]["forzar"]["type"] == "boolean"
     assert set(disparos) == {"schedule", "push", "workflow_dispatch"}
     assert not re.search(r"pull_request", _texto())

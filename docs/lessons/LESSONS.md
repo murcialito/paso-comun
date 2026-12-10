@@ -2451,3 +2451,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (despliegue del backoffice).
 - **Lección**: el oráculo «igual que en `main`» de un comando CLI se monta con `git worktree add --detach <dir> origin/main` y el mismo comando por subproceso con `PYTHONPATH=<dir>/src`, comprobando antes que `parcel_intel.__file__` cae en el worktree (si no, se prueba el código propio contra sí mismo). Si `origin/main` no existe, el test se salta.
   - **Aplica a**: implementación (tests de aceptación).
+
+## [2026-12-10] Historia #748 — subir los cruces con infraestructura al repo privado
+
+- **Lección**: la subida de un segundo tipo de dato al repo privado se parametriza con un `UploadKind` congelado (fuente, producto, esquema, destino, disposición, comando y claves de la procedencia) y `build_package_upload(kind=CANDIDATE_PACKAGES)`; los valores por defecto son los de los candidatos para que los tests de #652 pasen sin tocar aserciones. Una entrada `fichero` lleva destino de fichero (`…/<ine>.json`) y no colisiona con la raíz `tar` de otra fuente (`validate_catalog_set`).
+  - **Aplica a**: implementación (repo privado, catálogos).
+- **Lección**: «sin pasos manuales del fundador» no cambia la regla de que ningún workflow o agente del repo público toca el privado: el paso lo ejecuta la sesión local de Claude Code dentro de la pasada de publicación cuando él la pide, y un test sobre `.github/workflows/` comprueba que ninguno referencia `subir-cruces` ni usa `gh` con `paso-comun-datos`. Los criterios de docs se comprueban con tests sobre el texto (el paso aparece como de la sesión local; ninguna frase se lo asigna al fundador).
+  - **Aplica a**: proceso (historias con pasos locales), documentación.
