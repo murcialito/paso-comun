@@ -667,12 +667,19 @@ def test_ca12_todo_o_nada_y_solo_municipios_verificados(
     """CA12. Dado `--municipio` con un municipio que falla y otro válido, cuando se ejecuta,
     entonces no se escribe ninguno de los dos (todo o nada) y el comando sale con 1; sin
     `--municipio` sale con 1. No hay `--ambito`: solo se acepta un municipio con código de
-    Catastro verificado (hoy, 28043), y otro código sale con 1 sin escribir."""
+    Catastro verificado (los siete del piloto desde el 2026-12-10), y otro código sale con 1 sin
+    escribir."""
     site = tmp_path / "site"
+    # Aranjuez está verificado pero aquí no tiene fichero de candidatos: falla y no se escribe nada.
     assert _publicar(site, INE, "28013") == 1
     err = capsys.readouterr().err
-    assert "ERROR 28013: solo se publican candidatos de municipios con código de Catastro" in err
+    assert "ERROR 28013: sin fichero de candidatos" in err
     assert f"No se ha escrito nada en {site}." in err
+    assert _snapshot(site) == {}
+    # Un municipio fuera de la tabla de códigos (Madrid) no se publica.
+    assert _publicar(site, INE, "28079") == 1
+    err = capsys.readouterr().err
+    assert "ERROR 28079: solo se publican candidatos de municipios con código de Catastro" in err
     assert _snapshot(site) == {}
 
     assert _publicar(site) == 1

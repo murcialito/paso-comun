@@ -888,6 +888,7 @@ Catastro numera los municipios a su manera y no siempre coincide con el INE. La 
   - Villaconejos: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
   - Villarejo de Salvanés: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
   - Nota de la pasada: en Belmonte de Tajo y Villarejo de Salvanés la tesela cae en el casco y trae parcelas urbanas sin prefijo de municipio; la comprobación se limitó a las rústicas (`parse_rural_reference`), que llevan todas el código de la tabla.
+  - Segunda pasada, 2026-12-10, en el portátil del fundador y lanzada por Claude Code a petición suya: los seis, correctos (6 de 6). Con las dos pasadas, los seis pasan a `verificado` en `CADASTRE_MUNICIPALITIES` (PR que fusiona el fundador).
 
 ### PNOA — vuelos reales sobre el ámbito — `confirmado`
 
