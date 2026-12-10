@@ -17,21 +17,33 @@ Solo stdlib y `domain`; puro y determinista.
 import hashlib
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date
-from typing import Final
+from typing import Final, Literal
 
-from parcel_intel.domain.piece_withdrawal import WITHDRAWAL_REASONS, WithdrawalReason
+from parcel_intel.domain.piece_withdrawal import WithdrawalReason
 from parcel_intel.domain.public_card import TextValidation, banned_words_in
 
-WITHDRAWN_CONTEXT_FORMAT: Final = "contexto_retirado@1"
+WITHDRAWN_CONTEXT_FORMAT: Final = "contexto_retirado@2"
 WITHDRAWN_CONTEXT_KEYS: Final = ("formato", "encabezado", "vias")
 WITHDRAWN_CONTEXT_ROUTE_KEYS: Final = ("via", "textos")
+WITHDRAWN_CONTEXT_TEXT_KEYS: Final = ("motivo", "texto")
+
+WithdrawnContextMotive = Literal[
+    "parcelacion_catalogada", "zona_edificada", "suelo_urbano_o_urbanizable", "infraestructura"
+]
+WITHDRAWN_CONTEXT_MOTIVES: Final[tuple[WithdrawnContextMotive, ...]] = (
+    "parcelacion_catalogada",
+    "zona_edificada",
+    "suelo_urbano_o_urbanizable",
+    "infraestructura",
+)
+"""Orden fijo publicado (#751); una clave por texto, no por `WithdrawalReason`."""
 
 # --- Textos y marca ------------------------------------------------------------------------
 
 WITHDRAWN_CONTEXT_HEADER: Final = (
     "Partes de esta vía que no se señalan como indicio: en este municipio, algunos trozos "
-    "atraviesan suelo urbano, urbanizable o edificado y no se dibujan. Qué comprobar en ellos:"
+    "no se dibujan porque cruzan suelo urbano, urbanizable, edificado o reservado a "
+    "infraestructuras. Qué comprobar en ellos:"
 )
 WITHDRAWN_CONTEXT_CATALOGUED: Final = (
     "La vía cruza una zona que el planeamiento municipal clasifica como parcelación catalogada; "
@@ -46,30 +58,37 @@ WITHDRAWN_CONTEXT_URBAN: Final = (
     "La vía cruza suelo urbano o urbanizable según el planeamiento; consultar si el planeamiento "
     "aprobó una modificación de trazado."
 )
+WITHDRAWN_CONTEXT_INFRASTRUCTURE: Final = (
+    "La vía cruza suelo reservado a infraestructuras (una autovía o un ferrocarril); "
+    "comprobar si hay paso habilitado."
+)
 
 WITHDRAWN_CONTEXT_TEXTS: Final[dict[str, str]] = {
     "ENCABEZADO": WITHDRAWN_CONTEXT_HEADER,
     "PARCELACION_CATALOGADA": WITHDRAWN_CONTEXT_CATALOGUED,
     "ZONA_EDIFICADA": WITHDRAWN_CONTEXT_BUILT,
     "SUELO_URBANO_O_URBANIZABLE": WITHDRAWN_CONTEXT_URBAN,
+    "INFRAESTRUCTURA": WITHDRAWN_CONTEXT_INFRASTRUCTURE,
 }
-"""Propuesta de #730 (cuatro textos de la issue; el fundador los decide)."""
+"""Propuesta de #730 y #751 (encabezado y cuatro textos; el fundador los decide)."""
 
-_TEXT_BY_REASON: Final[dict[WithdrawalReason, str]] = {
+_MOTIVE_BY_REASON: Final[dict[WithdrawalReason, WithdrawnContextMotive]] = {
+    "parcelacion_catalogada": "parcelacion_catalogada",
+    "zona_edificada": "zona_edificada",
+    "suelo_urbano": "suelo_urbano_o_urbanizable",
+    "suelo_urbanizable": "suelo_urbano_o_urbanizable",
+}
+_TEXT_BY_MOTIVE: Final[dict[WithdrawnContextMotive, str]] = {
     "parcelacion_catalogada": WITHDRAWN_CONTEXT_CATALOGUED,
     "zona_edificada": WITHDRAWN_CONTEXT_BUILT,
-    "suelo_urbano": WITHDRAWN_CONTEXT_URBAN,
-    "suelo_urbanizable": WITHDRAWN_CONTEXT_URBAN,
+    "suelo_urbano_o_urbanizable": WITHDRAWN_CONTEXT_URBAN,
+    "infraestructura": WITHDRAWN_CONTEXT_INFRASTRUCTURE,
 }
 
-WITHDRAWN_CONTEXT_TEXT_VALIDATION: TextValidation | None = TextValidation(
-    validated_by_founder=date(2026, 12, 10),
-    validation_url="https://github.com/murcialito/paso-comun/issues/730#issuecomment-7580015060",
-    text_hash="7c7988ce761fd408817c5deadcc80a87d9592f1410d90bd0e15de4cf6ec08fe9",
-)
+WITHDRAWN_CONTEXT_TEXT_VALIDATION: TextValidation | None = None
 """Marca del visto bueno del fundador: fecha, URL y sha256 de
-`withdrawn_context_text_fingerprint()`. La dio el fundador el 2026-12-10 (comentario de #730);
-sin ella vigente el bloque no se publica."""
+`withdrawn_context_text_fingerprint()`. La de #730 caducó con #751 (encabezado y quinto texto
+nuevos); sin ella vigente el bloque no se publica."""
 
 
 def withdrawn_context_text_fingerprint() -> str:
@@ -110,14 +129,27 @@ class InvalidWithdrawnContextError(ValueError):
 
 
 @dataclass(frozen=True)
+class PublishedWithdrawnText:
+    motive: WithdrawnContextMotive
+    text: str
+
+    def __post_init__(self) -> None:
+        if not self.text:
+            raise InvalidWithdrawnContextError("texto vacío")
+
+
+@dataclass(frozen=True)
 class PublishedWithdrawnRoute:
     route: str  # id público de la vía (`vp-…`)
-    texts: tuple[str, ...]  # un texto por motivo, en el orden fijo de `WITHDRAWAL_REASONS`
+    texts: tuple[PublishedWithdrawnText, ...]  # un texto por motivo, en el orden fijo
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "texts", tuple(self.texts))
         if not self.route or not self.texts:
             raise InvalidWithdrawnContextError("vía o textos vacíos")
+        positions = [WITHDRAWN_CONTEXT_MOTIVES.index(t.motive) for t in self.texts]
+        if positions != sorted(set(positions)):
+            raise InvalidWithdrawnContextError("motivos repetidos o desordenados")
 
 
 @dataclass(frozen=True)
@@ -144,20 +176,37 @@ class WithdrawnContextNotes:
     validation: TextValidation | None  # None: el bloque no se publica
 
 
-def _reason_texts(reasons: Sequence[WithdrawalReason]) -> tuple[str, ...]:
-    found = set(reasons)
-    texts: list[str] = []
-    for reason in WITHDRAWAL_REASONS:
-        if reason in found and _TEXT_BY_REASON[reason] not in texts:
-            texts.append(_TEXT_BY_REASON[reason])
-    return tuple(texts)
+def _route_texts(
+    reasons: Sequence[WithdrawalReason], infrastructure: bool
+) -> tuple[PublishedWithdrawnText, ...]:
+    found: set[WithdrawnContextMotive] = {_MOTIVE_BY_REASON[reason] for reason in reasons}
+    if infrastructure:
+        found.add("infraestructura")
+    return tuple(
+        PublishedWithdrawnText(motive=motive, text=_TEXT_BY_MOTIVE[motive])
+        for motive in WITHDRAWN_CONTEXT_MOTIVES
+        if motive in found
+    )
+
+
+def _merged_routes(
+    by_route: Sequence[tuple[str, tuple[WithdrawalReason, ...]]],
+    infrastructure_routes: Sequence[str],
+) -> dict[str, tuple[PublishedWithdrawnText, ...]]:
+    reasons = {route: rs for route, rs in by_route if rs}
+    infra = set(infrastructure_routes)
+    return {
+        route: _route_texts(reasons.get(route, ()), route in infra)
+        for route in sorted(set(reasons) | infra)
+    }
 
 
 def withdrawn_context_notes(
     by_route: Sequence[tuple[str, tuple[WithdrawalReason, ...]]],
+    infrastructure_routes: Sequence[str] = (),
 ) -> WithdrawnContextNotes | None:
-    """Notas del `.procedencia.json`; None si no hay trozos retirados en vías pecuarias."""
-    routes = sum(1 for _, reasons in by_route if reasons)
+    """Notas del `.procedencia.json`; None si no hay vías con trozos retirados o recortados."""
+    routes = len(_merged_routes(by_route, infrastructure_routes))
     if routes == 0:
         return None
     validation = current_withdrawn_context_validation()
@@ -169,15 +218,15 @@ def withdrawn_context_notes(
 
 def withdrawn_context(
     by_route: Sequence[tuple[str, tuple[WithdrawalReason, ...]]],
+    infrastructure_routes: Sequence[str] = (),
 ) -> PublishedWithdrawnContext | None:
-    """El bloque de un municipio desde `WithdrawalNotes.by_route` (vía → motivos), o None sin
-    trozos retirados en vías pecuarias o sin la marca del fundador vigente."""
+    """El bloque de un municipio desde `WithdrawalNotes` (vía → motivos y vías con cruce), o
+    None sin nada que explicar o sin la marca del fundador vigente."""
     if not withdrawn_context_texts_approved(current_withdrawn_context_validation()):
         return None
     routes = tuple(
-        PublishedWithdrawnRoute(route=route, texts=_reason_texts(reasons))
-        for route, reasons in sorted(by_route)
-        if reasons
+        PublishedWithdrawnRoute(route=route, texts=texts)
+        for route, texts in _merged_routes(by_route, infrastructure_routes).items()
     )
     if not routes:
         return None

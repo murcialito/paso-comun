@@ -3,6 +3,7 @@
 - Estado: propuesta (la acepta el fundador al aprobar la PR)
 - Fecha: 2026-12-09
 - Historia: #706. Enmienda los ADR 0096 (§3, §6) y 0128 (§1, §2, §3, §7). Parte de #415, #416, #729. Consumidor: #737.
+- Enmendado por el ADR 0132 (§4): se publica una señal binaria por vía en la ficha (texto fijo); los cruces siguen internos.
 
 ## Contexto
 Revisando indicios en el backoffice (2026-12-08), el fundador vio trozos que solo cruzan un corredor de autovía o ferrocarril clasificado por el planeamiento como «Suelo No Urbanizable Protegido. Infraestructuras». Como indicio no aportan, pero una infraestructura que corta una vía pecuaria sin paso habilitado es un caso clásico: no se descartan, se quedan en uso interno. La clase solo aparece en 28052 (8 polígonos). La categoría predominante de #416 no sirve: un cruce mide decenas de metros dentro de un trozo de cientos.

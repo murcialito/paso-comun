@@ -375,8 +375,9 @@ export function crearVista(documento, textos) {
       }
       nodo.appendChild(seccion);
     }
-    // Historia #730: qué comprobar donde el mapa no dibuja un indicio por atravesar suelo urbano,
-    // urbanizable o edificado. Encabezado y textos salen del dato, tal cual; sin km ni ids.
+    // Historias #730 y #751: qué comprobar donde el mapa no dibuja un trozo por atravesar suelo
+    // urbano, urbanizable, edificado o de infraestructuras. Encabezado y textos salen del dato,
+    // tal cual; sin km ni ids.
     if (via.contextoRetirado && via.contextoRetirado.textos.length > 0) {
       const seccion = crear("section", "ficha-via__seccion ficha-via__retirado");
       seccion.setAttribute("aria-labelledby", "ficha-via-retirado");

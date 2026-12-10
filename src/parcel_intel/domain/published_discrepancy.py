@@ -653,10 +653,16 @@ def build_discrepancy_layer(
             planning_notes=planning_notes,
             withdrawal_notes=withdrawal_notes,
             withdrawn_context=(
-                withdrawn_context(withdrawal_notes.by_route) if withdrawal_notes else None
+                withdrawn_context(withdrawal_notes.by_route, withdrawal_notes.infrastructure_routes)
+                if withdrawal_notes
+                else None
             ),
             withdrawn_context_notes=(
-                withdrawn_context_notes(withdrawal_notes.by_route) if withdrawal_notes else None
+                withdrawn_context_notes(
+                    withdrawal_notes.by_route, withdrawal_notes.infrastructure_routes
+                )
+                if withdrawal_notes
+                else None
             ),
         ),
         omitted=omitted,

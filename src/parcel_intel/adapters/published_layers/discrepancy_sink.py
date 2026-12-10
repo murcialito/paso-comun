@@ -177,7 +177,9 @@ from parcel_intel.domain.strip_axis import AXIS_METHOD
 from parcel_intel.domain.withdrawn_context import (
     WITHDRAWN_CONTEXT_FORMAT,
     WITHDRAWN_CONTEXT_KEYS,
+    WITHDRAWN_CONTEXT_MOTIVES,
     WITHDRAWN_CONTEXT_ROUTE_KEYS,
+    WITHDRAWN_CONTEXT_TEXT_KEYS,
     PublishedWithdrawnContext,
     WithdrawnContextNotes,
 )
@@ -558,7 +560,13 @@ def withdrawn_context_document(context: PublishedWithdrawnContext) -> dict[str, 
     return {
         "formato": WITHDRAWN_CONTEXT_FORMAT,
         "encabezado": context.header,
-        "vias": [{"via": route.route, "textos": list(route.texts)} for route in context.routes],
+        "vias": [
+            {
+                "via": route.route,
+                "textos": [{"motivo": t.motive, "texto": t.text} for t in route.texts],
+            }
+            for route in context.routes
+        ],
     }
 
 
@@ -572,6 +580,20 @@ def check_withdrawn_context_document(document: dict[str, object]) -> None:
     for route in routes:
         if not isinstance(route, dict) or tuple(route) != WITHDRAWN_CONTEXT_ROUTE_KEYS:
             raise ValueError(_INVALID_KEYS)
+        texts = route["textos"]
+        if not isinstance(texts, list) or not texts:
+            raise ValueError(_INVALID_KEYS)
+        last = -1
+        for item in texts:
+            if not isinstance(item, dict) or tuple(item) != WITHDRAWN_CONTEXT_TEXT_KEYS:
+                raise ValueError(_INVALID_KEYS)
+            motive, text = item["motivo"], item["texto"]
+            if motive not in WITHDRAWN_CONTEXT_MOTIVES or not isinstance(text, str) or not text:
+                raise ValueError(_INVALID_KEYS)
+            position = WITHDRAWN_CONTEXT_MOTIVES.index(motive)
+            if position <= last:
+                raise ValueError(_INVALID_KEYS)
+            last = position
 
 
 def withdrawn_context_sidecar(notes: WithdrawnContextNotes) -> dict[str, object]:

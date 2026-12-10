@@ -731,6 +731,8 @@ class WithdrawalNotes:
     infrastructure_crossings: int = 0  # cruces que recortan algo fuera de lo de #416 (#706)
     infrastructure_metres: int = 0  # metros recortados por infraestructura, fuera de #416
     infrastructure_unmapped: int = 0  # cruces con eje sin proyección (CA13 de #706)
+    infrastructure_routes: tuple[str, ...] = ()
+    """Vías con un cruce que recorta algo (#751); interno, ordenadas, sin repetir."""
 
 
 def withdrawal_thresholds() -> dict[str, float]:
@@ -757,6 +759,7 @@ def withdrawal_notes(
     crossings = unmapped = 0
     crossing_metres: list[float] = []
     routes: dict[str, set[WithdrawalReason]] = {}
+    infra_routes: set[str] = set()
     for record_id, withdrawal in withdrawals.items():
         entry = entries[record_id]
         for piece in withdrawal.pieces:
@@ -771,6 +774,8 @@ def withdrawal_notes(
         if not withdrawal.affects_publication:
             continue
         count, length = _crossing_counts(withdrawal, entry)
+        if count > 0 and entry.route_id is not None:
+            infra_routes.add(entry.route_id)
         crossings += count
         crossing_metres.append(length)
         cut = _cut(entry, withdrawal)
@@ -800,6 +805,7 @@ def withdrawal_notes(
         infrastructure_crossings=crossings,
         infrastructure_metres=math.floor(math.fsum(crossing_metres) + 0.5),
         infrastructure_unmapped=unmapped,
+        infrastructure_routes=tuple(sorted(infra_routes)),
     )
 
 

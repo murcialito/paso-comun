@@ -83,12 +83,12 @@ def test_ca1_miembro_contexto_retirado_por_via_sin_cifras(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """CA1. Dado un municipio con trozos retirados de indicios sobre la vía `vp-X`, cuando se ejecuta `publicar-discrepancias` con la marca del fundador vigente, entonces la colección de `site/datos/discrepancias/<ine>.geojson` lleva el miembro `contexto_retirado` = `{"formato": "contexto_retirado@1", "encabezado": …, "vias": [{"via": "vp-X", "textos": [texto por motivo, en el orden fijo de motivos de #416]}]}`. Las vías van ordenadas por id. Sin trozos retirados en vías pecuarias no hay miembro. Nunca lleva km, metros, recuentos, ids de indicio ni de tramo."""
+    """CA1. Dado un municipio con trozos retirados de indicios sobre la vía `vp-X`, cuando se ejecuta `publicar-discrepancias` con la marca del fundador vigente, entonces la colección de `site/datos/discrepancias/<ine>.geojson` lleva el miembro `contexto_retirado` = `{"formato": "contexto_retirado@2", "encabezado": …, "vias": [{"via": "vp-X", "textos": [texto por motivo, en el orden fijo de motivos de #416]}]}`. Las vías van ordenadas por id. Sin trozos retirados en vías pecuarias no hay miembro. Nunca lleva km, metros, recuentos, ids de indicio ni de tramo."""
     mark = _approve(monkeypatch)
     site, _, _ = _published_cut(pipeline, tmp_path, CUT)
     block = _collection(site)["properties"]["contexto_retirado"]
     assert set(block) == {"formato", "encabezado", "vias"}
-    assert block["formato"] == "contexto_retirado@1"
+    assert block["formato"] == "contexto_retirado@2"
     assert block["encabezado"] == wc.WITHDRAWN_CONTEXT_HEADER
     vias = block["vias"]
     assert [v["via"] for v in vias] == sorted(v["via"] for v in vias) and vias
@@ -104,17 +104,21 @@ def test_ca1_miembro_contexto_retirado_por_via_sin_cifras(
             "si": wc.WITHDRAWN_CONTEXT_BUILT,
         }[signal]
         expected.setdefault(route, set()).add(text)
-    assert {v["via"]: set(v["textos"]) for v in vias} == expected
+    assert all(
+        set(t) == {"motivo", "texto"} for v in vias for t in v["textos"]
+    )  # #751: texto con clave de motivo
+    assert {v["via"]: {t["texto"] for t in v["textos"]} for v in vias} == expected
     order = [
         wc.WITHDRAWN_CONTEXT_CATALOGUED,
         wc.WITHDRAWN_CONTEXT_BUILT,
         wc.WITHDRAWN_CONTEXT_URBAN,
     ]
     for item in vias:  # orden fijo de motivos, un texto por motivo
-        assert item["textos"] == [t for t in order if t in item["textos"]]
+        texts = [t["texto"] for t in item["textos"]]
+        assert texts == [t for t in order if t in texts]
     # Nunca km, metros, recuentos ni ids de indicio o de tramo.
     text = json.dumps(block, ensure_ascii=False)
-    bare = re.sub(r"vp-\d+", "", text.replace("contexto_retirado@1", ""))
+    bare = re.sub(r"vp-\d+", "", text.replace("contexto_retirado@2", ""))
     assert not any(ch.isdigit() for ch in bare)
     for feature in _collection(site)["features"]:
         assert feature["properties"]["indicio"] not in text
@@ -122,7 +126,7 @@ def test_ca1_miembro_contexto_retirado_por_via_sin_cifras(
     # El `.procedencia.json` cuenta las vías y cita la marca, sin ids.
     side = _sidecar(site)["contexto_retirado"]
     assert side == {
-        "formato": "contexto_retirado@1",
+        "formato": "contexto_retirado@2",
         "textos": {
             "validado_por_fundador": "2026-12-10",
             "url": FAKE_URL,
@@ -178,9 +182,14 @@ def test_ca4_kit_qfield_gpx_paquete_y_lector_admiten_el_miembro(
     """CA4. El kit de campo (GPX, KML, QField), `site/gpx.js`, `paquete-indicios` y el lector de lo publicado admiten el miembro sin exportarlo."""
     _approve(monkeypatch)
     member = {
-        "formato": "contexto_retirado@1",
+        "formato": "contexto_retirado@2",
         "encabezado": wc.WITHDRAWN_CONTEXT_HEADER,
-        "vias": [{"via": "vp-0000001", "textos": [wc.WITHDRAWN_CONTEXT_BUILT]}],
+        "vias": [
+            {
+                "via": "vp-0000001",
+                "textos": [{"motivo": "zona_edificada", "texto": wc.WITHDRAWN_CONTEXT_BUILT}],
+            }
+        ],
     }
     fixtures = ROOT / "tests" / "fixtures" / "kit_campo" / "datos"
     ine = "28043"
@@ -232,10 +241,11 @@ def test_ca5_textos_sin_palabras_vetadas_y_marca_por_huella() -> None:
         "PARCELACION_CATALOGADA",
         "ZONA_EDIFICADA",
         "SUELO_URBANO_O_URBANIZABLE",
+        "INFRAESTRUCTURA",  # #751
     }
     # La huella es la del texto canónico «CLAVE|texto» ordenado por clave.
     lines = wc.withdrawn_context_text_fingerprint().split("\n")
-    assert lines == sorted(lines) and len(lines) == 4
+    assert lines == sorted(lines) and len(lines) == 5
     # La marca vigente, si existe, casa con la huella de hoy; sin marca (propuesta aún sin visto
     # bueno del fundador) no se publica nada.
     mark = wc.WITHDRAWN_CONTEXT_TEXT_VALIDATION

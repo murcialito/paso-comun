@@ -4934,8 +4934,9 @@ def _withdrawn_context_summary(code: str, notes: WithdrawnContextNotes) -> str:
     """Línea del contexto retirado de la ficha de la vía (#730); sin ids de vía."""
     if notes.validation is None:
         return (
-            f"{code}: contexto retirado: {notes.routes} vías con trozos retirados; textos sin la "
-            f"marca del fundador (huella {compute_withdrawn_context_text_hash()}); no se publica"
+            f"{code}: contexto retirado: {notes.routes} vías con trozos retirados o recortados "
+            "por infraestructura; textos sin la marca del fundador "
+            f"(huella {compute_withdrawn_context_text_hash()}); no se publica"
         )
     return f"{code}: contexto retirado: {notes.routes} vías con texto en la ficha"
 

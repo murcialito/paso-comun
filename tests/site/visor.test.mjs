@@ -8729,7 +8729,7 @@ test("H730 CA3: una vía sin entrada, o un dato sin la forma esperada, no lleva 
   crearVista(doc, CONFIG.textos).abrirFicha(sin.vista.ficha);
   assert.ok(!hijos(doc.elementos["ficha-cuerpo"]).some((n) => String(n.className).includes("ficha-via__retirado")));
   for (const malo of [
-    { contexto_retirado: { formato: "contexto_retirado@2", encabezado: ENC, vias: [{ via: "vp-sint-a", textos: [T1] }] } },
+    { contexto_retirado: { formato: "contexto_retirado@3", encabezado: ENC, vias: [{ via: "vp-sint-a", textos: [T1] }] } },
     { contexto_retirado: { formato: FORMATO_CONTEXTO_RETIRADO, encabezado: " ", vias: [{ via: "vp-sint-a", textos: [T1] }] } },
     { contexto_retirado: { formato: FORMATO_CONTEXTO_RETIRADO, encabezado: ENC, vias: "x" } },
     { contexto_retirado: { formato: FORMATO_CONTEXTO_RETIRADO, encabezado: ENC, vias: [{ via: "vp-sint-a", textos: [] }] } },
@@ -8779,5 +8779,64 @@ test("H730 CA3: el visor no guarda copia de los textos y el dato sintético no t
 test("H730 CA4: el GPX del visor admite el miembro de la colección sin exportarlo", () => {
   // Es una propiedad de la colección, no de un tramo: no está en la lista de lo que se exporta.
   assert.ok(!JSON.stringify(gpxMod.PROPIEDADES_PERMITIDAS).includes("contexto_retirado"));
+});
+
+// --- Historia #751: `contexto_retirado@2` (texto con clave de motivo) y quinto texto de infraestructura ----
+const ENC2 = "Encabezado @2 sintético:";
+const MV = ["parcelacion_catalogada", "zona_edificada", "suelo_urbano_o_urbanizable", "infraestructura"];
+const TX = { parcelacion_catalogada: "Texto P.", zona_edificada: "Texto E.", suelo_urbano_o_urbanizable: "Texto U.", infraestructura: "Texto I." };
+const par = (...motivos) => motivos.map((m) => ({ motivo: m, texto: TX[m] }));
+const bloque2 = (vias, encabezado = ENC2) => ({ contexto_retirado: { formato: "contexto_retirado@2", encabezado, vias } });
+
+test("H751 CA6: la ficha pinta el encabezado y una viñeta por texto en orden de motivo (@2)", async () => {
+  const d = await abrir730({ [A.ine]: bloque2([{ via: "vp-sint-a", textos: par("zona_edificada", "infraestructura") }]) });
+  assert.deepEqual(d.vista.ficha.via.contextoRetirado, { encabezado: ENC2, textos: [TX.zona_edificada, TX.infraestructura] });
+  const doc = documentoFalso();
+  crearVista(doc, CONFIG.textos).abrirFicha(d.vista.ficha);
+  const seccion = hijos(doc.elementos["ficha-cuerpo"]).find((n) => String(n.className).includes("ficha-via__retirado") && n.tagName === "section");
+  assert.ok(seccion);
+  assert.deepEqual(hijos(seccion).filter((n) => n.tagName === "li").map((n) => n.textContent), [TX.zona_edificada, TX.infraestructura]);
+});
+
+test("H751 CA6: al unir municipios @2 salen en el orden fijo de motivos y gana el primero", () => {
+  const unido = contextoRetiradoVia("vp-sint-a", [
+    bloque2([{ via: "vp-sint-a", textos: par("zona_edificada", "infraestructura") }]),
+    bloque2([{ via: "vp-sint-a", textos: [{ motivo: "parcelacion_catalogada", texto: "Otro P." }, ...par("zona_edificada")] }], "Otro encabezado:"),
+  ]);
+  assert.deepEqual(unido, { encabezado: ENC2, textos: ["Otro P.", TX.zona_edificada, TX.infraestructura] });
+});
+
+test("H751 CA6: una forma @2 no válida no aporta nada y no rompe la ficha", () => {
+  const malas = [
+    [{ motivo: "otro", texto: "x" }],
+    [{ motivo: "infraestructura", texto: "" }],
+    [{ motivo: "infraestructura", texto: " " }],
+    ["texto suelto"],
+    [],
+    par("infraestructura", "zona_edificada"),
+    par("zona_edificada", "zona_edificada"),
+  ];
+  for (const textos of malas) {
+    assert.equal(contextoRetiradoVia("vp-sint-a", [bloque2([{ via: "vp-sint-a", textos }])]), null);
+  }
+});
+
+test("H751 CA11: @1 y @2 mezclados: los @2 en orden de motivo, los @1 se unen con el algoritmo de #730 sin repetir, encabezado del primer @2", () => {
+  const mezcla = [
+    bloque([{ via: "vp-sint-a", textos: [T1, TX.zona_edificada] }]), // @1 primero en el índice
+    bloque2([{ via: "vp-sint-a", textos: par("zona_edificada", "infraestructura") }]),
+  ];
+  assert.deepEqual(contextoRetiradoVia("vp-sint-a", mezcla), { encabezado: ENC2, textos: [T1, TX.zona_edificada, TX.infraestructura] });  // el @1 se inserta antes del texto posterior ya puesto (algoritmo de #730)
+  // Sin @2 que aporte: encabezado del primer @1. Un @2 inválido no aporta ni encabezado.
+  const solo1 = contextoRetiradoVia("vp-sint-a", [
+    bloque2([{ via: "vp-sint-a", textos: par("infraestructura", "zona_edificada") }]),
+    bloque([{ via: "vp-sint-a", textos: [T1] }]),
+  ]);
+  assert.deepEqual(solo1, { encabezado: ENC, textos: [T1] });
+});
+
+test("H751 CA6: el visor no guarda copia del texto de infraestructura", async () => {
+  const fuente = (await readFile(join(process.env.VISOR_DIR, "config.js"), "utf8")) + (await readFile(join(process.env.VISOR_DIR, "controlador.js"), "utf8"));
+  assert.ok(!fuente.includes("infraestructuras (una autovía"));
 });
 }
