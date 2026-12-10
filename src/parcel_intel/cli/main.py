@@ -141,6 +141,7 @@ from parcel_intel.adapters.ign_historic import default_http_get as historic_defa
 from parcel_intel.adapters.image_redaction import PillowPhotoRedactor
 from parcel_intel.adapters.indicio_stretch_files.json_reader import JsonIndicioStretchReader
 from parcel_intel.adapters.indicio_stretch_files.json_writer import JsonIndicioStretchWriter
+from parcel_intel.adapters.infrastructure_crossing_files import JsonInfrastructureCrossingSink
 from parcel_intel.adapters.kit_campo import (
     FileFieldKitSink,
     FileFieldProjectSink,
@@ -4706,6 +4707,7 @@ def build_publish_discrepancies_use_case(
     indicio_reviews_dir: Path = Path("curated/indicios"),
     roster_path: Path = Path("curated/candidatos/revisoras.json"),
     field_dir: Path = Path("curated/campo"),
+    crossings_dir: Path | None = None,
 ) -> PublishDiscrepanciesUseCase:
     """Composition root de `publicar-discrepancias` (historias #94, #316 y #399, ADR 0044,
     0057 y 0088).
@@ -4727,7 +4729,8 @@ def build_publish_discrepancies_use_case(
     capa derivada de `derived_dir / "planeamiento"`. La marca de revisión y de campo (#735,
     ADR 0129) lee `curated/indicios/` (`indicio_reviews_dir`, con el régimen de
     `roster_path`) y `curated/campo/` (`field_dir`); la marca de sus textos se lee del módulo
-    en cada llamada."""
+    en cada llamada. Con `crossings_dir`, deja los cruces con suelo de infraestructuras (#706) en
+    `<ine>.json` de ese directorio, INTERNO (#745, ADR 0131); sin él, no los guarda."""
     comparisons = JsonComparisonManifestReader(comparison_dir)
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),
@@ -4768,8 +4771,15 @@ def build_publish_discrepancies_use_case(
         ),
         reviews=CuratedIndicioReviewFiles(indicio_reviews_dir, roster_path),
         field_checks=CuratedFieldCheckFiles(field_dir),
+        crossings=(
+            JsonInfrastructureCrossingSink(crossings_dir) if crossings_dir is not None else None
+        ),
     )
 
+
+DEFAULT_CROSSINGS_DIR = Path("data/derived/cruces_infraestructura/interno")
+"""Destino por defecto de `publicar-discrepancias --cruces` (#745). Constante de módulo: los
+tests la apuntan a un directorio temporal para no escribir en `data/`."""
 
 _INDICIO_KINDS: tuple[DiscrepancyKind, ...] = ("AUSENTE_EN_FUENTE", "DESPLAZAMIENTO", "SOLAPE")
 
@@ -4808,6 +4818,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         indicio_reviews_dir=args.revisiones_indicios,
         roster_path=args.revisoras,
         field_dir=args.campo,
+        crossings_dir=args.cruces if args.cruces is not None else DEFAULT_CROSSINGS_DIR,
     )
     try:
         result = use_case.execute(codes)
@@ -4853,6 +4864,9 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
     planning_counts = dict(result.planning_counts)
     withdrawal_counts = dict(result.withdrawal_counts)
     review_counts = dict(result.review_counts)
+    crossing_counts = {
+        code: (applied, unmapped) for code, applied, unmapped in result.crossing_counts
+    }
     context_counts = dict(result.withdrawn_context_counts)
     for published in result.published:
         by_kind = Counter(kinds[published.municipality_code])
@@ -4897,6 +4911,15 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         if review is not None:
             for line in _review_summary(published.municipality_code, review):
                 print(line)
+        crossing = crossing_counts.get(published.municipality_code)
+        if crossing is not None and result.crossings_failure is None:
+            print(
+                f"{published.municipality_code}: cruces con infraestructura: {crossing[0]} "
+                f"en el fichero interno, {crossing[1]} sin proyección"
+            )
+    if result.crossings_failure is not None:
+        print(f"ERROR {result.crossings_failure}", file=sys.stderr)
+        return 1
     return 0
 
 
@@ -8446,6 +8469,14 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("curated/campo"),
         help="Comprobaciones de campo (solo lectura; <ine>/<usuario>.json; #735)",
+    )
+    indicios_parser.add_argument(
+        "--cruces",
+        type=Path,
+        default=None,
+        help="Directorio del fichero INTERNO <ine>.json con los cruces con suelo de "
+        "infraestructuras que recorta el visor (nunca se publica; historia #745). Por defecto "
+        "data/derived/cruces_infraestructura/interno",
     )
     indicios_parser.add_argument(
         "--umbral-aparece",

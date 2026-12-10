@@ -343,6 +343,13 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # `<ine>: revisión no vigente: caducadas=C huérfanas=H; campo no vigente: caducadas=C2 huérfanas=H2; ejecuta revision-indicios y revision-campo` (salida 0). Resumen por
 # municipio: `<ine>: revisión: revisados=N sin_confirmar=M marcas_campo=F`. El `.procedencia.json` gana `revision_indicios` {metodo, criterio, textos, recuento}. Sin
 # revisiones ni comprobaciones, el fichero y su `.procedencia.json` no cambian.
+# Cruces con infraestructura en un fichero interno (historia #745, ADR 0131): después de publicar y solo si no falla ningún municipio, escribe por municipio publicado
+# `--cruces` (por defecto data/derived/cruces_infraestructura/interno)`/<ine>.json` (`cruces_infraestructura@1`, INTERNO, nunca a site/): `metodo_retirada`,
+# `huella_publicacion` (sha256 de la lista canónica `[tramo_id, huella_indicio@1]` de la colección escrita, calculada tras la marca de #735), `sin_proyeccion` y un
+# elemento por cruce aplicado de #706 (también de un indicio retirado entero): `indicio` (id público), `via` (`vp-…` o null), `km` (m sobre el eje, 2 decimales; [] sin eje),
+# `metros` y `punto` (EPSG:25830, 2 decimales; el medio del intervalo más largo). Ni record_id, ni `ti-…`, ni referencias catastrales, ni geometría de planeamiento. Sin cruces,
+# `cruces: []` y lo publicado no cambia. Si la publicación se escribe y el fichero no, sale con 1 y un mensaje fijo sin rutas ni valores. Resumen: `<ine>: cruces con infraestructura:
+# N en el fichero interno, K sin proyección`. Lo lee `InfrastructureCrossingSource` (#746); lo sube al repo privado `datos-privados subir-cruces` (#748) en la misma pasada de publicación.
 # Contexto retirado de la ficha de la vía (historia #730): con trozos retirados por #416 sobre una vía pecuaria (`WithdrawalNotes.by_route`), la colección gana el miembro
 # `contexto_retirado` = {formato `contexto_retirado@1`, encabezado, vias: [{via, textos}]}: un texto por motivo en el orden fijo (parcelación catalogada, zona edificada,
 # suelo urbano o urbanizable en una sola línea), vías por id, **sin km, metros, recuentos ni ids de indicio o tramo**; los indicios sin vía pecuaria no tienen ficha de vía y solo
@@ -350,7 +357,7 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # sin ella, o con otra huella, no sale el miembro, el comando no falla y el resumen dice `<ine>: contexto retirado: N vías con trozos retirados; textos sin la marca del
 # fundador (huella <sha256>); no se publica`. El `.procedencia.json` gana `contexto_retirado` {formato, textos: {validado_por_fundador, url, huella} | null, vias: n}.
 # El kit de campo, QField, `site/gpx.js`, `paquete-indicios` y el lector de lo publicado ignoran el miembro (es propiedad de la colección, no de un tramo).
-uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--zona-edificada data/derived/zona_edificada/interno] [--planeamiento-trozos data/derived/planeamiento_trozos/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--revisiones-indicios curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--campo curated/campo] [--umbral-aparece 0.5] [--salida site/datos]
+uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--zona-edificada data/derived/zona_edificada/interno] [--planeamiento-trozos data/derived/planeamiento_trozos/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--revisiones-indicios curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--campo curated/campo] [--cruces data/derived/cruces_infraestructura/interno] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 
 # Kit de campo (historia #213): exporta lo ya publicado en site/datos/<capa>/<ine>.geojson (vias_pecuarias, camino_actual, discrepancias y, si existe,

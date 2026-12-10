@@ -9,6 +9,19 @@ from parcel_intel.adapters.postgis.rule_repository import PostgisRuleRepository
 from tests.red_support import run_with_service_retries
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _crossings_default_in_tmp(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """`publicar-discrepancias` escribe por defecto en `data/derived/cruces_infraestructura/
+    interno` (#745): los tests que no pasan `--cruces` lo hacen en un directorio temporal."""
+    patch = pytest.MonkeyPatch()
+    patch.setattr(
+        "parcel_intel.cli.main.DEFAULT_CROSSINGS_DIR",
+        tmp_path_factory.mktemp("cruces_por_defecto"),
+    )
+    yield
+    patch.undo()
+
+
 @pytest.hookimpl(tryfirst=True)
 def pytest_pyfunc_call(pyfuncitem: pytest.Function) -> bool | None:
     """Tests `red` (historia #386): un servicio que no responde se reintenta y, si sigue
