@@ -44,10 +44,10 @@
  },
  "capa": "discrepancias",
  "contexto_retirado": {
-  "formato": "contexto_retirado@1",
+  "formato": "contexto_retirado@2",
   "textos": {
-   "huella": "7c7988ce761fd408817c5deadcc80a87d9592f1410d90bd0e15de4cf6ec08fe9",
-   "url": "https://github.com/murcialito/paso-comun/issues/730#issuecomment-7580015060",
+   "huella": "dfb2d93963526e322de2b418fefc9b95dfc9f6d43c28cfc288259dddae1b6327",
+   "url": "https://github.com/murcialito/paso-comun/issues/751#issuecomment-7590609084",
    "validado_por_fundador": "2026-12-10"
   },
   "vias": 7
