@@ -2428,3 +2428,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (Worker del backoffice).
 - **Lección**: una página HTML nueva de `public/` obliga a actualizar la lista de páginas de `tests/infra/test_revision_worker.py` (`test_paginas_sin_script_en_linea_estilos_ni_urls_externas`); sin eso, CI falla aunque la página sea correcta. Los enlaces externos reutilizan `enlacesExternos` con un `Polygon` de un solo vértice para pasar un punto (el módulo no admite `Point` y no está en el alcance).
   - **Aplica a**: implementación (Worker del backoffice).
+
+## [2026-12-10] Historia #745 — fichero interno de cruces con infraestructura
+
+- **Lección**: un comando que gana un directorio de salida por defecto relativo (`data/derived/...`) escribe en el repo desde cada test que lo ejecuta sin pasarlo (aquí, once ficheros de aceptación y `tests/cli`). En vez de tocarlos todos, el destino por defecto es una constante de módulo (`cli.main.DEFAULT_CROSSINGS_DIR`) que un fixture de sesión autouse de `tests/conftest.py` apunta a un directorio temporal; el `default` del argumento es `None` y se resuelve al ejecutar. Los casos de uso reciben `None` y no escriben (los tests anteriores no cambian).
+  - **Aplica a**: implementación (CLI, tests de comandos que escriben datos derivados).
+- **Lección**: para probar «lo publicado sale byte a byte igual» cuando un efecto lateral nuevo cuelga del mismo comando, se sustituye el sink nuevo por uno que no escribe (`monkeypatch` del nombre en `cli.main`) y se compara el árbol de `site/` con `filecmp.dircmp` y `cmpfiles(shallow=False)` sobre el escenario CON cruces; es más fuerte que comparar con un escenario sin ellos.
+  - **Aplica a**: implementación (publicación), revisión.
+- **Lección**: `publicar-discrepancias` guarda en el resultado un `crossings_failure` fijo en lugar de dejar propagar el error del sink de cruces: así la CLI imprime lo publicado, avisa del fichero interno que falta y sale con 1 (CA8 de #745), en vez de perder el resumen. El fichero interno se escribe después de `publish` y solo si ningún municipio falla; los ficheros se preparan todos como temporales antes de renombrar el primero.
+  - **Aplica a**: implementación (casos de uso con dos escrituras).
+- **Lección**: `huella_publicacion` no puede calcularse dentro de `_mark` (que sale pronto sin revisiones ni campo): se vuelve a pedir `render` del sink sobre la publicación ya marcada. La huella de #513 ignora textos y marcas, así que la marca no la cambia; solo cambian geometría, km, tipo, evidencia, convergencia o imágenes.
+  - **Aplica a**: implementación (publicación de indicios).

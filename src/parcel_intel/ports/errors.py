@@ -1288,3 +1288,22 @@ class FieldCaseSinkError(Exception):
     def __init__(self, detail: str) -> None:
         super().__init__(detail)
         self.detail = detail
+
+
+class InfrastructureCrossingFileError(Exception):
+    """El fichero interno de cruces con infraestructura existe pero no se puede leer, es de otro
+    formato o de otro municipio -- historia #745, ADR 0131. `reason` es un motivo fijo: nunca
+    lleva la ruta ni un valor del fichero."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+class InfrastructureCrossingWriteError(Exception):
+    """No se pudo escribir el fichero interno de cruces con infraestructura -- historia #745.
+    Texto fijo, sin rutas ni valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail

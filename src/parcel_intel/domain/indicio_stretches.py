@@ -201,6 +201,16 @@ def _point_at(line: Line, cumulative: Sequence[float], m: float) -> Point:
     return (a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]))
 
 
+def point_along(line: Line, m: float) -> Point:
+    """Punto de `line` a `m` metros de su primer punto, a lo largo de ella. `m` fuera de la
+    línea se recorta a sus extremos (historia #745)."""
+    if len(line) < 2:
+        if not line:
+            raise ValueError("point_along: la línea está vacía")
+        return line[0]
+    return _point_at(line, _cumulative(line), m)
+
+
 def _sub_line(line: Line, cumulative: Sequence[float], start: float, end: float) -> Line:
     points: list[Point] = [_point_at(line, cumulative, start)]
     first = bisect.bisect_right(cumulative, start)

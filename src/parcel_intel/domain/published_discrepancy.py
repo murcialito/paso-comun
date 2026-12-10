@@ -226,6 +226,10 @@ class DiscrepancyPublicationResult:
     withdrawal_counts: tuple[tuple[str, WithdrawalNotes], ...] = ()
     # Por municipio publicado: notas de la revisión y del campo (#735), si las hay.
     review_counts: tuple[tuple[str, IndicioReviewNotes], ...] = ()
+    # Por municipio con fichero interno de cruces (#745): (cruces aplicados, sin proyección).
+    crossing_counts: tuple[tuple[str, int, int], ...] = ()
+    # Texto fijo si la publicación se escribió y el fichero interno de cruces no (#745, CA8).
+    crossings_failure: str | None = None
 
 
 def public_indicio_id(discrepancy: Discrepancy) -> str:

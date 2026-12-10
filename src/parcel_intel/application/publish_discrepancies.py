@@ -31,6 +31,11 @@ sobre ella y cruza las revisiones (`curated/indicios/`) y las comprobaciones de 
 (`curated/campo/`, solo la colección `indicios`). Un fichero no válido hace fallar el
 municipio; las aprobaciones caducadas y las revisiones o comprobaciones huérfanas no: ese tramo
 sale sin marca y la CLI lo avisa.
+Los cruces con suelo de infraestructuras que recortan algo (#706, ADR 0130) se guardan al final
+en un fichero INTERNO por municipio (`crossings`, #745, ADR 0131) con la huella de la colección
+que se escribe (`render`, calculada tras la marca): solo si no falla ningún municipio y después
+de publicar; si publicar funciona y el fichero interno no, el resultado lo dice
+(`crossings_failure`).
 Orden de los fallos: #94 → interno → tramos → zona edificada → planeamiento por trozo →
 tabla → imágenes → estado jurídico → callejero → planeamiento → revisión → campo.
 
@@ -38,7 +43,7 @@ Ningún mensaje lleva un `record_id`: solo el `public_id`, que ya es público.
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 from parcel_intel.application.build_convergence_tables import (
     NO_MANIFEST,
@@ -78,7 +83,7 @@ from parcel_intel.domain.field_check import (
     reconcile_field_checks,
 )
 from parcel_intel.domain.field_check_texts import UnapprovedFieldCheckTextError
-from parcel_intel.domain.geometry import MultiLineGeometry
+from parcel_intel.domain.geometry import MultiLineGeometry, TrailShape
 from parcel_intel.domain.indicio_images import (
     IndicioImages,
     IndicioImagesNotes,
@@ -102,6 +107,10 @@ from parcel_intel.domain.indicio_stretches import (
     IndicioStretches,
     StretchFileMismatchError,
     check_stretch_file,
+)
+from parcel_intel.domain.infrastructure_crossing import (
+    MunicipalInfrastructureCrossings,
+    municipal_crossings,
 )
 from parcel_intel.domain.piece_withdrawal import (
     IndicioWithdrawal,
@@ -147,11 +156,13 @@ from parcel_intel.ports.errors import (
     HistoricCoverageError,
     IndicioReviewFileError,
     IndicioStretchFileUnreadableError,
+    InfrastructureCrossingWriteError,
     TrailLayerFileError,
 )
 from parcel_intel.ports.field_check_source import FieldCheckSource
 from parcel_intel.ports.indicio_review_source import IndicioReviewSource
 from parcel_intel.ports.indicio_stretch_source import IndicioStretchSource
+from parcel_intel.ports.infrastructure_crossing_store import InfrastructureCrossingSink
 from parcel_intel.ports.published_discrepancy_sink import PublishedDiscrepancySink
 
 INDICIO_COMPARISON_COMMAND = "imagenes-comparacion-indicios"
@@ -183,6 +194,28 @@ def _for_indicios(reason: str) -> str:
 _NO_REVIEWS = IndicioReviewSet()
 
 
+CROSSINGS_NOT_WRITTEN = (
+    "fichero interno de cruces con infraestructura: no se ha podido escribir; "
+    "la publicación sí se ha escrito"
+)
+
+
+@dataclass(frozen=True)
+class _CrossingInputs:
+    """Lo que hace falta para guardar los cruces de un municipio (#745)."""
+
+    ids: tuple[tuple[str, str], ...]
+    stretches: Mapping[str, IndicioStretches]
+    withdrawals: Mapping[str, IndicioWithdrawal]
+    zones: Mapping[str, TrailShape]
+
+
+@dataclass(frozen=True)
+class _Built:
+    build: DiscrepancyLayerBuild
+    crossings: _CrossingInputs | None = None
+
+
 class _MunicipalityFailed(Exception):
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
@@ -204,12 +237,14 @@ class PublishDiscrepanciesUseCase:
         withdrawals: DecidePieceWithdrawalsUseCase | None = None,
         reviews: IndicioReviewSource | None = None,
         field_checks: FieldCheckSource | None = None,
+        crossings: InfrastructureCrossingSink | None = None,
     ) -> None:
         """`planning_contexts` None: sin contexto de planeamiento ni su bloque (solo tests
         anteriores a #403; la CLI lo inyecta siempre). `withdrawals` None: no se retira ningún
         trozo ni sale el bloque `retirada` (solo tests anteriores a #416; la CLI lo inyecta
         siempre). `reviews` y `field_checks` None: ni lee ni marca (solo tests anteriores a #735;
-        la CLI los inyecta siempre)."""
+        la CLI los inyecta siempre). `crossings` None: no se escribe el fichero interno de cruces
+        (#745; la CLI lo inyecta siempre)."""
         self._reports = reports
         self._sink = sink
         self._internal_reports = internal_reports
@@ -222,15 +257,20 @@ class PublishDiscrepanciesUseCase:
         self._withdrawals = withdrawals
         self._reviews = reviews
         self._field_checks = field_checks
+        self._crossings = crossings
 
     def execute(self, municipality_codes: Sequence[str]) -> DiscrepancyPublicationResult:
         publications: list[DiscrepancyLayerPublication] = []
         empty: list[str] = []
         omitted: list[tuple[str, OmittedByLicense]] = []
         failures: list[DiscrepancyPublicationFailure] = []
+        stored: list[MunicipalInfrastructureCrossings] = []
         for code in municipality_codes:
             try:
-                build = self._build(code)
+                built = self._build(code)
+                build = built.build
+                if built.crossings is not None and build.publication is not None:
+                    stored.append(self._crossing_file(code, build.publication, built.crossings))
             except _MunicipalityFailed as error:
                 failures.append(DiscrepancyPublicationFailure(code, error.reason))
                 continue
@@ -244,6 +284,7 @@ class PublishDiscrepanciesUseCase:
                 published=(), empty=tuple(empty), omitted=tuple(omitted), failures=tuple(failures)
             )
         published = self._sink.publish(publications) if publications else ()
+        crossings_failure = self._write_crossings(stored)
         return DiscrepancyPublicationResult(
             published=published,
             empty=tuple(empty),
@@ -298,9 +339,38 @@ class PublishDiscrepanciesUseCase:
                 for p in publications
                 if p.review_notes is not None
             ),
+            crossing_counts=tuple(
+                (item.municipality_code, len(item.crossings), item.unmapped) for item in stored
+            ),
+            crossings_failure=crossings_failure,
         )
 
-    def _build(self, code: str) -> DiscrepancyLayerBuild:
+    def _crossing_file(
+        self,
+        code: str,
+        publication: DiscrepancyLayerPublication,
+        inputs: _CrossingInputs,
+    ) -> MunicipalInfrastructureCrossings:
+        """Los cruces del municipio con la huella de la colección que se escribiría (tras la
+        marca de #735). Sin sink, no se calcula nada."""
+        try:
+            items = reviewable_indicios(self._sink.render(publication))
+        except InvalidIndicioError as error:
+            raise _MunicipalityFailed(NOT_REVIEWABLE) from error
+        return municipal_crossings(
+            code, inputs.ids, inputs.stretches, inputs.withdrawals, inputs.zones, items
+        )
+
+    def _write_crossings(self, stored: Sequence[MunicipalInfrastructureCrossings]) -> str | None:
+        if self._crossings is None or not stored:
+            return None
+        try:
+            self._crossings.write(stored)
+        except InfrastructureCrossingWriteError:
+            return CROSSINGS_NOT_WRITTEN
+        return None
+
+    def _build(self, code: str) -> _Built:
         try:
             report = self._reports.get_report(code)
         except DiscrepancyReportUnavailableError as error:
@@ -311,7 +381,7 @@ class PublishDiscrepanciesUseCase:
             # Reglas de #94 primero, sin leer el interno, el manifiesto ni las capas (CA12).
             ids = published_indicio_ids(report)
             if not ids:
-                return build_discrepancy_layer(report, {})
+                return _Built(build_discrepancy_layer(report, {}))
         except NotPublishableReportError as error:
             raise _MunicipalityFailed(f"no publicable: {error.reason}") from error
         except NotRedistributableError as error:
@@ -372,7 +442,16 @@ class PublishDiscrepanciesUseCase:
             raise _MunicipalityFailed(f"{_TABLE}: {error.reason}") from error
         except LegalStatusNotPublishableError as error:
             raise _MunicipalityFailed(f"{_LEGAL_STATUS}: {error.reason}") from error
-        return self._mark(code, build)
+        inputs = None
+        if self._crossings is not None and decided is not None:
+            internal_by_id = {record.record_id: record for record in internal.records}
+            inputs = _CrossingInputs(
+                ids=ids,
+                stretches=stretches,
+                withdrawals=by_record,
+                zones={rid: internal_by_id[rid].discrepancy.zone for rid, _ in ids},
+            )
+        return _Built(self._mark(code, build), inputs)
 
     def _mark(self, code: str, build: DiscrepancyLayerBuild) -> DiscrepancyLayerBuild:
         """Marca de revisión y de campo de cada tramo (#735, ADR 0129). Sin lectores, o sin
