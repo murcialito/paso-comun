@@ -108,6 +108,7 @@ class _PieceModel(_Model):
     tramo: str | None
     otros_tramos: list[str]
     motivo: PieceReason | None
+    intervalos_km: list[tuple[_Number, _Number]] = []  # ausente en @1: lo rechaza el dominio
 
 
 class _IndicioModel(_Model):
@@ -164,6 +165,7 @@ def _indicio(model: _IndicioModel) -> IndicioStretches:
                 stretch_id=p.tramo,
                 other_stretch_ids=tuple(p.otros_tramos),
                 reason=p.motivo,
+                km_intervals=tuple((float(a), float(b)) for a, b in p.intervalos_km),
             )
             for p in model.trozos
         ),

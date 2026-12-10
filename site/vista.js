@@ -375,6 +375,20 @@ export function crearVista(documento, textos) {
       }
       nodo.appendChild(seccion);
     }
+    // Historias #730 y #751: qué comprobar donde el mapa no dibuja un trozo por atravesar suelo
+    // urbano, urbanizable, edificado o de infraestructuras. Encabezado y textos salen del dato,
+    // tal cual; sin km ni ids.
+    if (via.contextoRetirado && via.contextoRetirado.textos.length > 0) {
+      const seccion = crear("section", "ficha-via__seccion ficha-via__retirado");
+      seccion.setAttribute("aria-labelledby", "ficha-via-retirado");
+      const cabecera = parrafo("ficha-texto ficha-via__retirado-titulo", via.contextoRetirado.encabezado);
+      cabecera.setAttribute("id", "ficha-via-retirado");
+      seccion.appendChild(cabecera);
+      const lista = crear("ul", "ficha-via__lista ficha-via__retirado-lista");
+      for (const texto of via.contextoRetirado.textos) lista.appendChild(crear("li", "ficha-texto", texto));
+      seccion.appendChild(lista);
+      nodo.appendChild(seccion);
+    }
     if (via.continuacion !== null) {
       nodo.appendChild(parrafo("ficha-aviso ficha-via__continuacion", via.continuacion));
     }
@@ -413,6 +427,25 @@ export function crearVista(documento, textos) {
       svg.appendChild(linea);
     }
     return svg;
+  }
+
+  // Historia #736: marcas de un indicio revisado y de campo. Cada una es un `<li>` con su texto
+  // publicado y un icono decorativo (`aria-hidden`); el patrón del borde repite el del trazo.
+  function nodoMarcas({ revision = null, campo = null }) {
+    const lista = crear("ul", "pc-marcas");
+    const marca = (clase, texto) => {
+      const li = crear("li", `pc-marca ${clase}`);
+      const icono = crear("span", "pc-marca__icono");
+      icono.setAttribute("aria-hidden", "true");
+      li.appendChild(icono);
+      li.appendChild(crear("span", "pc-marca__texto", texto));
+      lista.appendChild(li);
+    };
+    if (revision !== null) {
+      marca(revision.estado === "sin_confirmar" ? "pc-marca--sin-confirmar" : "pc-marca--revisado", revision.texto);
+    }
+    if (campo !== null) marca("pc-marca--campo", campo.texto);
+    return lista;
   }
 
   // Bloque plegable del detalle: `<details>` con su `<summary>`.
@@ -695,6 +728,7 @@ export function crearVista(documento, textos) {
     revision = null,
     avisable = false,
     tramo = null,
+    marcas = null,
   ) {
     const nodo = crear("div", "ficha ficha-indicio");
     if (tramo !== null) nodo.appendChild(nodoTramoCabecera(tramo));
@@ -709,6 +743,10 @@ export function crearVista(documento, textos) {
       p.appendChild(muestraConfianza(ficha.confianza.replace("confianza ", "")));
       p.appendChild(crear("span", "", ficha.confianza));
       nodo.appendChild(p);
+    }
+    // Historia #736: marcas de revisión y de campo, texto visible (no solo icono) junto a la confianza.
+    if (marcas !== null && (marcas.revision != null || marcas.campo != null)) {
+      nodo.appendChild(nodoMarcas(marcas));
     }
     nodo.appendChild(parrafo("ficha-aviso", ficha.aviso));
     if (ficha.avisoOmision !== null) nodo.appendChild(parrafo("ficha-aviso", ficha.avisoOmision));
@@ -773,6 +811,7 @@ export function crearVista(documento, textos) {
         modelo.revision ?? null,
         modelo.avisable === true,
         modelo.tramo ?? null,
+        { revision: modelo.revisionIndicio ?? null, campo: modelo.campo ?? null },
       );
     }
     porId("ficha-titulo").textContent = titulo;

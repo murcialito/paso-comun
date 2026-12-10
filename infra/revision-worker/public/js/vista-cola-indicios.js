@@ -3,7 +3,9 @@
 // color. El filtro «solo pendientes» oculta filas con el atributo `hidden`. Los textos propios del
 // indicio llegan en `nuevos` (`TEXTOS_INDICIOS`); los compartidos con los candidatos, en `textos`.
 
-export function crearVistaColaIndicios(documento, textos, nuevos) {
+import { enlacePaginaCruces } from "./cruces.js";
+
+export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos = null) {
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -24,20 +26,43 @@ export function crearVistaColaIndicios(documento, textos, nuevos) {
     return lista;
   }
 
-  function filtro(filas, id) {
-    const etiqueta = el("label", "pc-ficha-opcion");
-    const caja = el("input");
-    caja.setAttribute("type", "checkbox");
-    caja.setAttribute("id", id);
-    etiqueta.appendChild(caja);
-    etiqueta.appendChild(el("span", null, textos.soloPendientes));
-    caja.addEventListener("change", () => {
+  // Casillas de filtro: «solo pendientes» y «solo a revisar de nuevo» (filas «caducada»). Cada una
+  // oculta con `hidden` las filas de otro estado; marcar una desmarca la otra (nunca se ocultan todas).
+  function filtros(filas, id) {
+    const contenedor = el("div", "pc-cola-filtros");
+    const cajas = [];
+    const aplicar = () => {
+      const activos = cajas.filter((c) => c.caja.checked).map((c) => c.estado);
       for (const fila of filas) {
-        if (caja.checked && fila.estado !== "pendiente") fila.nodo.setAttribute("hidden", "");
+        if (activos.length > 0 && !activos.includes(fila.estado)) fila.nodo.setAttribute("hidden", "");
         else fila.nodo.removeAttribute("hidden");
       }
-    });
-    return etiqueta;
+    };
+    for (const [estado, sufijo, texto] of [
+      ["pendiente", "", textos.soloPendientes],
+      ["caducada", "-revisar", textos.soloRevisar],
+    ]) {
+      const etiqueta = el("label", "pc-ficha-opcion");
+      const caja = el("input");
+      caja.setAttribute("type", "checkbox");
+      caja.setAttribute("id", id + sufijo);
+      etiqueta.appendChild(caja);
+      etiqueta.appendChild(el("span", null, texto));
+      caja.addEventListener("change", () => {
+        if (caja.checked) for (const c of cajas) if (c.caja !== caja) c.caja.checked = false;
+        aplicar();
+      });
+      cajas.push({ caja, estado });
+      contenedor.appendChild(etiqueta);
+    }
+    return contenedor;
+  }
+
+  // Aviso con recuento (sin ids) de decisiones propias cuyo elemento ya no está en el índice.
+  function avisoHuerfanas(n) {
+    const p = el("p", "pc-ficha-nota", textos.avisoHuerfanas.replace("{n}", String(n)));
+    p.setAttribute("data-huerfanas", String(n));
+    return p;
   }
 
   // `rotulos` son los textos de la cabecera, en el orden de las columnas: cada celda lleva el suyo
@@ -78,8 +103,11 @@ export function crearVistaColaIndicios(documento, textos, nuevos) {
       s.appendChild(el("p", "pc-ficha-sin-datos", nuevos.sin_paquetes));
       return s;
     }
+    // Cruces con infraestructura (#747): solo con el interruptor encendido.
+    if (crucesTextos) s.appendChild(enlaceACruces(municipio));
     if (modelo.decisionesDisponibles) {
       s.appendChild(resumen(modelo));
+      if (modelo.huerfanas > 0) s.appendChild(avisoHuerfanas(modelo.huerfanas));
     } else {
       const aviso = el("p", "pc-ficha-error", textos.errorDecisiones);
       aviso.setAttribute("role", "alert");
@@ -101,11 +129,20 @@ export function crearVistaColaIndicios(documento, textos, nuevos) {
     for (const f of filas) cuerpo.appendChild(f.nodo);
     tabla.appendChild(cabeza);
     tabla.appendChild(cuerpo);
-    if (modelo.decisionesDisponibles) s.appendChild(filtro(filas, `solo-pendientes-${municipio}`));
+    if (modelo.decisionesDisponibles) s.appendChild(filtros(filas, `solo-pendientes-${municipio}`));
     const contenedor = el("div", "pc-ficha-tabla");
     contenedor.appendChild(tabla);
     s.appendChild(contenedor);
     return s;
+  }
+
+  function enlaceACruces(municipio) {
+    const p = el("p", "pc-ficha-nota");
+    p.setAttribute("data-enlace", "cruces");
+    const a = el("a", null, crucesTextos.enlace_cola);
+    a.setAttribute("href", enlacePaginaCruces(municipio));
+    p.appendChild(a);
+    return p;
   }
 
   function enlaceACandidatos() {

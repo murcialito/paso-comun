@@ -11,6 +11,12 @@ from parcel_intel.domain.evidence_package import (
     index_package_problems,
     package_document_problems,
 )
+from parcel_intel.domain.indicio_crossings_document import (
+    INDICIO_CROSSINGS_FILE_NAME,
+    INDICIO_CROSSINGS_MAX_BYTES,
+    crossings_index_problems,
+    indicio_crossings_problems,
+)
 from parcel_intel.domain.indicio_package import (
     INDICIO_PACKAGE_MAX_BYTES,
     index_indicio_package_problems,
@@ -108,4 +114,23 @@ class AssembleBackofficeDeploymentUseCase:
             for name, size in sorted(files.sizes.items())
             if size > INDICIO_PACKAGE_MAX_BYTES
         ]
+        found += AssembleBackofficeDeploymentUseCase._crossings_problems(files)
+        return found
+
+    @staticmethod
+    def _crossings_problems(files: MunicipalPackageFiles) -> list[str]:
+        """Barrera, tope y casación con el índice de `cruces.json` (#746, ADR 0131)."""
+        name = INDICIO_CROSSINGS_FILE_NAME
+        if files.crossings_state == "ausente":
+            return []
+        if files.crossings is None:
+            return [f"{name}: no es un JSON legible"]
+        found = [f"{name}: {p}" for p in indicio_crossings_problems(files.crossings)]
+        if files.crossings_size > INDICIO_CROSSINGS_MAX_BYTES:
+            found.append(
+                f"{name}: pesa {files.crossings_size} bytes, por encima del tope de "
+                f"{INDICIO_CROSSINGS_MAX_BYTES}"
+            )
+        if files.index is not None:
+            found += crossings_index_problems(files.crossings, files.index)
         return found

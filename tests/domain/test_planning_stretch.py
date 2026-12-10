@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from parcel_intel.domain.geometry import Geometry
+from parcel_intel.domain.geometry import PolygonPart
 from parcel_intel.domain.planning_polygon import (
     PlanningCategory,
     UnknownPlanningClassificationError,
@@ -18,6 +18,7 @@ from parcel_intel.domain.planning_stretch import (
     PlanningLayerSnapshot,
     PlanningZone,
     StretchPlanning,
+    is_infrastructure_polygon,
     planning_context_category,
     planning_zones,
     stretch_planning,
@@ -31,8 +32,8 @@ RID = "0123456789abcdef"
 PROV = Provenance("idem", "https://example.invalid", date(2026, 12, 2))
 
 
-def square(x: float, side: float) -> Geometry:
-    return Geometry((((x, 0.0), (x + side, 0.0), (x + side, side), (x, side), (x, 0.0)),), 25830)
+def square(x: float, side: float) -> tuple[PolygonPart, ...]:
+    return (PolygonPart(((x, 0.0), (x + side, 0.0), (x + side, side), (x, side), (x, 0.0))),)
 
 
 def test_orden_de_categorias() -> None:
@@ -154,8 +155,75 @@ def test_instantanea_y_informe_validan() -> None:
     with pytest.raises(ValueError, match="repetidos"):
         PlanningLayerSnapshot("28043", (polygon, polygon), PROV, "0" * 64)
     with pytest.raises(ValueError):
-        PlanningLayerPolygon("x", PlanningCategory.URBANO, "Suelo Urbano", "", Geometry((), 4326))
+        PlanningLayerPolygon("x", PlanningCategory.URBANO, "Suelo Urbano", "", ())
     with pytest.raises(ValueError):
         MunicipalPlanningStretchReport("28043", "m", "c", 0, "disponible", None, 0, None, None, ())
     with pytest.raises(ValueError):
         MunicipalPlanningStretchReport("28043", "m", "c", 0, "sin_datos", None, 0, None, None, ())
+
+
+# --- Suelo de infraestructuras (#706). ------------------------------------------------------
+
+
+def _polygon(category: PlanningCategory, general: str, detail: str) -> PlanningLayerPolygon:
+    return PlanningLayerPolygon("p", category, general, detail, square(0.0, 10.0))
+
+
+def test_lista_cerrada_de_infraestructuras() -> None:
+    nu = PlanningCategory.NO_URBANIZABLE
+    general = "Suelo No Urbanizable Protegido"
+    assert is_infrastructure_polygon(
+        _polygon(nu, general, "Suelo No Urbanizable Protegido. Infraestructuras")
+    )
+    assert is_infrastructure_polygon(
+        _polygon(nu, general, "suelo  no urbanizable protegido. INFRAESTRUCTURAS (aplazado)")
+    )
+    assert not is_infrastructure_polygon(
+        _polygon(nu, general, "Sistema General de Infraestructura E.D.A.R")
+    )
+    assert not is_infrastructure_polygon(_polygon(nu, general, "Infraestructuras viarias"))
+    assert not is_infrastructure_polygon(
+        _polygon(nu, "Suelo No Urbanizable Protegido. Infraestructuras", "")
+    )
+    assert not is_infrastructure_polygon(
+        _polygon(
+            PlanningCategory.URBANO,
+            "Suelo Urbano",
+            "Suelo No Urbanizable Protegido. Infraestructuras",
+        )
+    )
+    zones = planning_zones(
+        [_polygon(nu, general, "Suelo No Urbanizable Protegido. Infraestructuras")]
+    )
+    assert zones[0].infrastructure and zones[0].category is C.NO_URBANIZABLE
+
+
+def test_intervalos_normalizados() -> None:
+    item = stretch_planning(
+        RID,
+        0,
+        100.0,
+        {C.NO_URBANIZABLE: 100.0},
+        [(50.0, 60.004), (-1e-9, 10.0), (60.01, 70.0), (80.0, 80.0), (95.0, 120.0)],
+    )
+    assert item.infrastructure == ((0.0, 10.0), (50.0, 70.0), (95.0, 100.0))
+
+
+def test_infraestructura_acotada_por_el_no_urbanizable() -> None:
+    with pytest.raises(PlanningCoverInconsistentError):
+        stretch_planning(RID, 0, 100.0, {C.NO_URBANIZABLE: 10.0}, [(0.0, 20.0)])
+    ok = stretch_planning(RID, 0, 100.0, {C.NO_URBANIZABLE: 10.0}, [(0.0, 10.04)])
+    assert ok.infrastructure == ((0.0, 10.04),)
+    with pytest.raises(ValueError):
+        StretchPlanning(RID, 0, 5.0, "sin_datos", None, None, "motivo", ((0.0, 1.0),))
+    with pytest.raises(ValueError):
+        StretchPlanning(
+            RID,
+            0,
+            5.0,
+            "calculado",
+            tuple((c, 5.0 if c is C.NO_URBANIZABLE else 0.0) for c in CATEGORY_ORDER),
+            C.NO_URBANIZABLE,
+            None,
+            ((2.0, 3.0), (1.0, 1.5)),
+        )

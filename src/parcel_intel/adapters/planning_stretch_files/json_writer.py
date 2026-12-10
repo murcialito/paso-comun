@@ -4,7 +4,10 @@
 ordenadas, `indent=1`, sin fecha de generación y con `\\n` final (escribir dos veces da los
 mismos bytes); metros a 2 decimales. Escritura atómica (temporal en el mismo directorio +
 `os.replace`). Solo categorías, metros y la procedencia de la capa: ninguna geometría, ningún
-texto de clasificación ni de instrumento, ninguna titularidad (CA4). Lleva `record_id`:
+texto de clasificación ni de instrumento, ninguna titularidad (CA4). Desde #706 (ADR 0130,
+`planeamiento_trozo@2`) cada trozo lleva sus intervalos en suelo de infraestructuras y
+`reglas.infraestructura` la lista cerrada de clases y la nota interna: la lista es una
+constante del método, no un dato por trozo. Lleva `record_id`:
 **nunca se publica** (ADR 0057), aunque la capa sea CC BY 4.0.
 """
 
@@ -16,6 +19,9 @@ from pathlib import Path
 
 from parcel_intel.domain.planning_stretch import (
     CATEGORY_ORDER,
+    INFRASTRUCTURE_COMPARISON,
+    INFRASTRUCTURE_CROSSING_NOTE,
+    INFRASTRUCTURE_DETAIL_CLASSES,
     PLANNING_CATEGORY_SOURCE,
     PLANNING_CATEGORY_SOURCE_URL,
     PLANNING_OVERLAP_RULE,
@@ -58,7 +64,16 @@ def _stretch(stretch: StretchPlanning) -> dict[str, object]:
         "metros": _metres_block(dict(stretch.metres)) if stretch.metres is not None else None,
         "predominante": stretch.predominant.value if stretch.predominant is not None else None,
         "motivo": stretch.reason,
+        "infraestructura": (
+            [[_metres(a), _metres(b)] for a, b in stretch.infrastructure]
+            if stretch.status == "calculado"
+            else None
+        ),
     }
+
+
+def _infrastructure_metres(stretch: StretchPlanning) -> float:
+    return math.fsum(b - a for a, b in stretch.infrastructure)
 
 
 def _indicios(report: MunicipalPlanningStretchReport) -> list[dict[str, object]]:
@@ -68,7 +83,9 @@ def _indicios(report: MunicipalPlanningStretchReport) -> list[dict[str, object]]
     result: list[dict[str, object]] = []
     for record_id, stretches in grouped.items():
         metres: dict[str, float] | None = None
+        infrastructure: float | None = None
         if all(s.metres is not None for s in stretches):
+            infrastructure = _metres(math.fsum(_infrastructure_metres(s) for s in stretches))
             metres = _metres_block(
                 {
                     category: math.fsum(s.metres_of(category) for s in stretches)
@@ -81,6 +98,7 @@ def _indicios(report: MunicipalPlanningStretchReport) -> list[dict[str, object]]
                 "trozos": len(stretches),
                 "longitud_m": _metres(math.fsum(s.length_m for s in stretches)),
                 "metros": metres,
+                "metros_infraestructura": infrastructure,
             }
         )
     return result
@@ -102,6 +120,12 @@ def report_to_json_text(report: MunicipalPlanningStretchReport) -> str:
             "fundamento_categorias": PLANNING_CATEGORY_SOURCE,
             "fundamento_url": PLANNING_CATEGORY_SOURCE_URL,
             "tolerancia_suma_m": PLANNING_SUM_TOLERANCE_M,
+            "infraestructura": {
+                "clases": list(INFRASTRUCTURE_DETAIL_CLASSES),
+                "comparacion": INFRASTRUCTURE_COMPARISON,
+                "categoria": PlanningContextCategory.NO_URBANIZABLE.value,
+                "nota": INFRASTRUCTURE_CROSSING_NOTE,
+            },
         },
         "informe_discrepancias": {
             "criterio": report.discrepancy_criterion_id,
@@ -111,6 +135,7 @@ def report_to_json_text(report: MunicipalPlanningStretchReport) -> str:
             "estado": report.layer_status,
             "motivo": report.layer_reason,
             "poligonos": report.layer_polygon_count,
+            "poligonos_infraestructura": report.layer_infrastructure_polygon_count,
             "sha256": report.layer_sha256,
             "procedencia": (
                 _provenance(report.layer_provenance)
@@ -122,6 +147,10 @@ def report_to_json_text(report: MunicipalPlanningStretchReport) -> str:
             "trozos": len(report.stretches),
             "sin_datos": sum(1 for s in report.stretches if s.status == "sin_datos"),
             "predominante": predominant,
+            "trozos_con_infraestructura": sum(1 for s in report.stretches if s.infrastructure),
+            "metros_infraestructura": _metres(
+                math.fsum(_infrastructure_metres(s) for s in report.stretches)
+            ),
         },
         "indicios": _indicios(report),
         "trozos": [_stretch(s) for s in report.stretches],

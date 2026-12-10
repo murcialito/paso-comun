@@ -9,10 +9,21 @@ Solo stdlib y `domain`; puro y determinista.
 """
 
 import hashlib
+from dataclasses import dataclass
 from datetime import date
-from typing import Final
+from typing import Final, Literal
 
 from parcel_intel.domain.public_card import TextValidation
+
+
+@dataclass(frozen=True)
+class PublicFieldMark:
+    """Lo único que se publica de una comprobación: el valor cerrado, el mes y la frase."""
+
+    valor: Literal["comprobado_en_campo"]
+    mes: str  # `AAAA-MM`
+    texto: str
+
 
 FIELD_CHECK_MARK_TEMPLATE: Final = "Comprobado sobre el terreno, {mes} de {anio}"
 

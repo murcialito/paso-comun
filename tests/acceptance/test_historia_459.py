@@ -89,6 +89,7 @@ from tests.indicio_publication_support import (
     indicio_publication_options,
     write_empty_street_road_layers,
     write_indicio_manifests,
+    write_no_withdrawal_signal_files,
 )
 from tests.site.nodo import _node_json, assert_node_tests_pass
 
@@ -165,6 +166,13 @@ def pipeline(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
         assert _run([*argv, "--cache", str(scenario.raw), "--salida", str(tramos)]) == 0
         write_indicio_manifests(scenario.interno, comparacion, base / "cache_img", [INE])
         write_empty_street_road_layers(scenario.derived, [INE])  # sin cita (#625)
+        write_no_withdrawal_signal_files(  # sin retirada (#416)
+            scenario.interno,
+            base / "zona_edificada",
+            base / "planeamiento_trozos",
+            scenario.derived,
+            [INE],
+        )
     return {
         "base": base,
         "raw": scenario.raw,
@@ -173,6 +181,8 @@ def pipeline(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
         "publicable": scenario.interno.parent / "publicable",
         "tramos": tramos,
         "comparacion": comparacion,
+        "zona_edificada": base / "zona_edificada",
+        "planeamiento_trozos": base / "planeamiento_trozos",
     }
 
 
@@ -186,6 +196,8 @@ def _publish_argv(p: dict[str, Path], salida: Path, **changes: Path) -> list[str
         "--cache-historico": p["base"] / "sin_cache_historico",
         "--curated-vias": p["base"] / "sin_curated_vias",
         "--tramos": p["tramos"],
+        "--zona-edificada": p["zona_edificada"],
+        "--planeamiento-trozos": p["planeamiento_trozos"],
         "--salida": salida,
     }
     for key, value in changes.items():
@@ -385,7 +397,7 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
     block = published["sidecar"]["tramos"]
     assert set(block) == set(STRETCHES_SIDECAR_KEYS)
     assert block["formato"] == PUBLISHED_FORMAT == "indicios_por_tramo@1"
-    assert block["metodo"] == "tramos_indicio@1"
+    assert block["metodo"] == "tramos_indicio@2"
     assert block["metodo_eje"] == "eje_franja_voronoi@1"
     assert block["id_publico"] == "tramo_publico@1"
     assert block["umbrales"]["nota"] == "valores iniciales no validados"
@@ -563,7 +575,7 @@ def _mutations() -> dict[str, tuple[Callable[[dict[str, Any]], None], str]]:
         _first_with(data, 1)["motivo"] = "sin_tramos_sobre_eje"
 
     return {
-        "otro metodo": (set_(("metodo",), "tramos_indicio@2"), STRETCH_FILE_METHOD),
+        "otro metodo": (set_(("metodo",), "tramos_indicio@1"), STRETCH_FILE_METHOD),
         "otro metodo de eje": (set_(("metodo_eje",), "otro_eje@1"), STRETCH_FILE_METHOD),
         "otros umbrales": (set_(("umbrales", "hueco_fusion_m"), 30.0), STRETCH_FILE_METHOD),
         "otro municipio": (set_(("municipio",), "28013"), STRETCH_FILE_MISMATCH),
@@ -665,6 +677,8 @@ def test_ca7_por_encima_de_3_000_000_bytes_falla_y_no_escribe(
         tmp_path / "sin_curated_vias",
         size_threshold_bytes=size - 1,
         stretches_dir=pipeline["tramos"],
+        built_zone_dir=pipeline["zona_edificada"],
+        planning_stretches_dir=pipeline["planeamiento_trozos"],
     )
     with pytest.raises(PublishedLayerError):
         use_case.execute([INE])

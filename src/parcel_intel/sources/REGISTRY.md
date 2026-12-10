@@ -753,7 +753,7 @@ Verificado en profundidad el 2026-10-16, para la historia 0015, a partir de un h
 
 ## Fuentes del primer hito de caminos públicos — resolución, frecuencia y licencia (historia 0021)
 
-Verificado el 2026-11-25 para la [historia 0021](../../../docs/stories/0021-verificacion-fuentes-caminos-publicos.md), tras el cambio de rumbo del [ADR 0021](../../../docs/adr/0021-cambio-de-rumbo-caminos-publicos-coste-casi-cero.md). Cambia la pregunta: ya no basta con "¿responde el endpoint?". Ahora hace falta saber si la capa **distingue un camino**, **de cuándo es** y **si se puede publicar** en un mapa abierto. Fixtures en `tests/fixtures/caminos/` salvo que se indique otra cosa.
+Verificado el 2026-11-25 para la [historia 0021](../../../docs/stories/0021-verificacion-fuentes-caminos-publicos.md), según el [ADR 0021](../../../docs/adr/0021-caminos-publicos-fase-1-coste-casi-cero.md). Cambia la pregunta: ya no basta con "¿responde el endpoint?". Ahora hace falta saber si la capa **distingue un camino**, **de cuándo es** y **si se puede publicar** en un mapa abierto. Fixtures en `tests/fixtures/caminos/` salvo que se indique otra cosa.
 
 Conclusión por capa: **publicar** (puede salir en el mapa público), **interno** (sirve para analizar, pero no se redistribuye tal cual) o **no usar**.
 
@@ -888,6 +888,7 @@ Catastro numera los municipios a su manera y no siempre coincide con el INE. La 
   - Villaconejos: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
   - Villarejo de Salvanés: correcto, 2026-12-05 (pasada local; código de la tabla confirmado en el WFS y, si la tesela trae rústica, en `Consulta_DNPPP`).
   - Nota de la pasada: en Belmonte de Tajo y Villarejo de Salvanés la tesela cae en el casco y trae parcelas urbanas sin prefijo de municipio; la comprobación se limitó a las rústicas (`parse_rural_reference`), que llevan todas el código de la tabla.
+  - Segunda pasada, 2026-12-10, en el portátil del fundador y lanzada por Claude Code a petición suya: los seis, correctos (6 de 6). Con las dos pasadas, los seis pasan a `verificado` en `CADASTRE_MUNICIPALITIES` (PR que fusiona el fundador).
 
 ### PNOA — vuelos reales sobre el ámbito — `confirmado`
 
@@ -2424,6 +2425,31 @@ Pasada real (CA10): ejecutada en local por Claude Code el 2026-12-02, a petició
 | Villaconejos (28170) | 2 | 1 | 0 | 1 (no ordenable 1) | 1 | 29.735 |
 | Villarejo de Salvanés (28180) | 10 | 8 | 2 | 2 (no ordenable 1, vía no pecuaria 1) | 7 | 93.692 |
 | Belmonte de Tajo (28019) y Valdelaguna (28157) | — | — | — | — | — | sin indicios publicables |
+
+## Retirada de trozos (#416, ADR 0128)
+
+No hay fuente nueva: `publicar-discrepancias` lee los ficheros internos de `zona-edificada` (#414) y `planeamiento-trozos` (#415). Pasada real (CA9): ejecutada en local por Claude Code el 2026-12-09, sin red, con `tramos-indicio` → `zona-edificada --sin-red` (caché de Catastro de #37) → `planeamiento-trozos` → `publicar-discrepancias` sobre Colmenar de Oreja (28043) y Aranjuez (28013), en un directorio temporal (no se tocó `site/`). Las construcciones cruzadas se cuentan con las huellas de la caché en las teselas de la rejilla municipal que tocan lo publicado; «antes» es lo publicado hoy en `site/datos/`. Cifras agregadas, sin ids.
+
+| Municipio | Retirada (resumen de la CLI) | Comprobación |
+|---|---|---|
+| Colmenar de Oreja (28043) | 1 indicio entero, 6 recortados, 2 tramos recortados, 9 tramos retirados, 4 residuos; trozos: parcelación catalogada 7, zona edificada 12, suelo urbano 1, urbanizable 0; sin datos 0 | El indicio sobre la urbanización (#414) pasa de 10 construcciones cruzadas a 0 (de 2.638 m a 1.586 m publicados). El de la vía que cruza la parcelación: de sus 14 trozos quedan los 9 de `no_urbanizable` con `zona_edificada = no`; se retiran 2 en zona edificada, 2 de parcelación catalogada y 1 de suelo urbano; pasa de 2 construcciones cruzadas a 0 (de 1.759 m a 1.385 m) |
+| Aranjuez (28013) | Repetida el 2026-12-09 tras `zona-edificada` con red (248 trozos: 20 en zona edificada, 228 no, 0 sin datos): 4 indicios enteros, 8 recortados, 2 tramos recortados, 13 tramos retirados, 0 residuos; trozos retirados por zona edificada 20 y por suelo urbano 20 (se solapan) | Las líneas publicadas (medidas en EPSG:25830) pasan de 42.896 m a 28.624 m, y los elementos de 90 a 75. Dentro de `suelo_urbano` quedan **145 m** (antes 12.247 m); dentro de urbanizable, 202 m, todos en urbanizable no programado, que la regla no retira (antes 258 m); en parcelación catalogada, 0 m. Los 145 m son metros urbanos de trozos de predominante rural (límite conocido de la regla por predominante, ADR 0128) |
+
+`zona-edificada` ya se pasó con red en Aranjuez (2026-12-09). Umbral y regla no se cambian aquí: los decide el fundador con estas cifras.
+
+## Cruces con suelo de infraestructuras (#706, ADR 0130)
+
+No hay fuente nueva: la señal sale de la capa derivada de planeamiento de IDEM (#398, CC BY 4.0 Comunidad de Madrid), que `planeamiento-trozos` (`planeamiento_trozo@2`) cruza con cada trozo de indicio. Lista cerrada: solo `clasificacion_detalle` «Suelo No Urbanizable Protegido. Infraestructuras». Recuento real (CA8): ejecutado en local por Claude Code el 2026-12-09, sin red y con `nice -n 19`, con `planeamiento-trozos --ambito` y `tramos-indicio --ambito` (método `@2`, regenerado en un directorio temporal porque el fichero de 28052 en `data/` era `@1`) y la decisión de retirada del dominio («antes» = solo #416; «después» = #416 más los cruces). Sin `zona-edificada` en 28052, 28170 y 28180, ahí la parte de #416 es solo la del planeamiento.
+
+| Municipio | `planeamiento-trozos` | Publicación: antes → después |
+|---|---|---|
+| Chinchón (28052) | 61 trozos con suelo de infraestructuras, 8.126 m en total (8 polígonos de la clase) | Indicios 33 → 31, features 90 → 85, metros de tramos con eje 18.625 → 16.167; 43 cruces de 25 m o más recortados (5.124 m, de ellos 2.685 m en indicios sin eje); 1 cruce sin proyección sobre los tramos (no se retira); 11 indicios afectados |
+| Aranjuez (28013) | 0 | Sin cambios (40 indicios, 75 features) |
+| Colmenar de Oreja (28043) | 0 | Sin cambios (30 indicios, 81 features) |
+| Villaconejos (28170), Villarejo de Salvanés (28180) | 0 (en 28180 solo hay «Sistema General de Infraestructura …», fuera de la lista) | Sin cambios |
+| Belmonte de Tajo (28019), Valdelaguna (28157) | 0 | Sin indicios |
+
+Efecto solo en 28052, como se esperaba. El umbral (25 m) y la lista de clases no se cambian aquí: los decide el fundador con estas cifras.
 
 ## Catálogo de destinatarios de los informes (curated/informes/destinatarios.json, historia #568, ADR 0105)
 

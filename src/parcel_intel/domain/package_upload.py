@@ -25,12 +25,14 @@ from parcel_intel.domain.private_catalog import (
 )
 
 PACKAGES_SOURCE: Final = "backoffice_paquetes"
+CROSSINGS_SOURCE: Final = "backoffice_cruces"
 CATALOG_PATH: Final = f"catalogo/{PACKAGES_SOURCE}.json"
 CATALOG_SCHEMA: Final = 1
 PACKAGES_PRODUCT: Final = "paquetes_evidencia"
 PACKAGES_SCHEMA_NAME: Final = "paquete@2"
 UPLOAD_COMMAND: Final = "datos-privados subir-paquetes"
 DESTINATION_PREFIX: Final = "derived/backoffice/paquetes"
+CROSSINGS_DESTINATION_PREFIX: Final = "derived/backoffice/cruces_infraestructura"
 LICENSE_TEXT: Final = (
     "Obra transformada propia (paquete@2, ADR 0080); lo que deriva de Catastro está sujeto a "
     "la licencia INSPIRE de la DGC de 2016"
@@ -44,6 +46,67 @@ SHA8_LENGTH: Final = 8
 
 
 @dataclass(frozen=True)
+class UploadKind:
+    """Qué se sube y cómo se cataloga: lo único que cambia entre los paquetes de candidatos y
+    los cruces con infraestructura (historia #748, ADR 0131 §4)."""
+
+    source: str
+    product: str
+    schema_name: str
+    destination_prefix: str
+    layout: EntryLayout
+    license_text: str
+    use_restrictions: tuple[str, ...]
+    command: str
+    id_prefix: str
+    count_key: str
+    schema_key: str
+
+    @property
+    def catalog_path(self) -> str:
+        return f"catalogo/{self.source}.json"
+
+    def destination(self, municipality_code: str) -> str:
+        suffix = ".json" if self.layout is EntryLayout.FILE else ""
+        return f"{self.destination_prefix}/{municipality_code}{suffix}"
+
+    @property
+    def asset_suffix(self) -> str:
+        return ".json" if self.layout is EntryLayout.FILE else ".tar.gz"
+
+
+CANDIDATE_PACKAGES: Final = UploadKind(
+    source=PACKAGES_SOURCE,
+    product=PACKAGES_PRODUCT,
+    schema_name=PACKAGES_SCHEMA_NAME,
+    destination_prefix=DESTINATION_PREFIX,
+    layout=EntryLayout.TAR,
+    license_text=LICENSE_TEXT,
+    use_restrictions=USE_RESTRICTIONS,
+    command=UPLOAD_COMMAND,
+    id_prefix="backoffice-paquetes",
+    count_key="paquetes",
+    schema_key="esquema_paquete",
+)
+INFRASTRUCTURE_CROSSINGS: Final = UploadKind(
+    source=CROSSINGS_SOURCE,
+    product="cruces_infraestructura",
+    schema_name="cruces_infraestructura@1",
+    destination_prefix=CROSSINGS_DESTINATION_PREFIX,
+    layout=EntryLayout.FILE,
+    license_text=(
+        "Obra transformada propia (cruces_infraestructura@1, ADR 0131); lo que deriva de "
+        "Catastro está sujeto a la licencia INSPIRE de la DGC de 2016"
+    ),
+    use_restrictions=USE_RESTRICTIONS,
+    command="datos-privados subir-cruces",
+    id_prefix="backoffice-cruces",
+    count_key="cruces",
+    schema_key="esquema_cruces",
+)
+
+
+@dataclass(frozen=True)
 class PackageUpload:
     """Lo que hay que escribir en el repo privado para un municipio, ya validado."""
 
@@ -54,14 +117,14 @@ class PackageUpload:
     catalog: bytes
 
 
-def package_entry_id(municipality_code: str, day: date, sha256: str) -> str:
-    return (
-        f"backoffice-paquetes-{municipality_code}-{day.strftime('%Y%m%d')}-{sha256[:SHA8_LENGTH]}"
-    )
+def package_entry_id(
+    municipality_code: str, day: date, sha256: str, kind: UploadKind = CANDIDATE_PACKAGES
+) -> str:
+    return f"{kind.id_prefix}-{municipality_code}-{day.strftime('%Y%m%d')}-{sha256[:SHA8_LENGTH]}"
 
 
-def provenance_path(entry_id: str) -> str:
-    return f"{PROVENANCE_ROOT}/{PACKAGES_SOURCE}/{entry_id}.procedencia.json"
+def provenance_path(entry_id: str, kind: UploadKind = CANDIDATE_PACKAGES) -> str:
+    return f"{PROVENANCE_ROOT}/{kind.source}/{entry_id}.procedencia.json"
 
 
 def current_entry(
@@ -92,27 +155,28 @@ def build_package_upload(
     sha256: str,
     size_bytes: int,
     package_count: int,
+    kind: UploadKind = CANDIDATE_PACKAGES,
 ) -> PackageUpload:
     """Entrada, procedencia y catálogo nuevo del municipio. La entrada vigente anterior del
     municipio pasa a `sustituido_por` la nueva. `PrivateCatalogError` si lo resultante no
     valida (nunca con valores)."""
-    entry_id = package_entry_id(municipality_code, day, sha256)
-    asset_name = f"{entry_id}.tar.gz"
-    path = provenance_path(entry_id)
+    entry_id = package_entry_id(municipality_code, day, sha256, kind)
+    asset_name = f"{entry_id}{kind.asset_suffix}"
+    path = provenance_path(entry_id, kind)
     entry = PrivateCatalogEntry(
         entry_id=entry_id,
-        source=PACKAGES_SOURCE,
+        source=kind.source,
         url=f"{repository_url}/tree/{commit}",
         downloaded_on=day,
-        license=LICENSE_TEXT,
-        use_restrictions=USE_RESTRICTIONS,
+        license=kind.license_text,
+        use_restrictions=kind.use_restrictions,
         sha256=sha256,
         size_bytes=size_bytes,
         storage=ReleaseAsset(tag=entry_id, asset=asset_name),
-        layout=EntryLayout.TAR,
-        destination=f"{DESTINATION_PREFIX}/{municipality_code}",
+        layout=kind.layout,
+        destination=kind.destination(municipality_code),
         provenance=GitFile(path=path),
-        product=PACKAGES_PRODUCT,
+        product=kind.product,
         municipality_code=municipality_code,
     )
     previous = current_entry(existing, municipality_code)
@@ -121,20 +185,20 @@ def build_package_upload(
         kept = [replace(item, replaced_by=entry_id) if item is previous else item for item in kept]
     records = [catalog_record(item) for item in [*kept, entry]]
     catalog_bytes = _json_bytes(
-        {"esquema": CATALOG_SCHEMA, "fuente": PACKAGES_SOURCE, "entradas": records}
+        {"esquema": CATALOG_SCHEMA, "fuente": kind.source, "entradas": records}
     )
-    parse_catalog(CatalogDocument(name=f"{PACKAGES_SOURCE}.json", content=catalog_bytes))
+    parse_catalog(CatalogDocument(name=f"{kind.source}.json", content=catalog_bytes))
     provenance = _json_bytes(
         {
-            "fuente": PACKAGES_SOURCE,
+            "fuente": kind.source,
             "id": entry_id,
-            "comando": UPLOAD_COMMAND,
+            "comando": kind.command,
             "commit_publico": commit,
             "fecha": day.isoformat(),
             "sha256": sha256,
             "tamano_bytes": size_bytes,
-            "paquetes": package_count,
-            "esquema_paquete": PACKAGES_SCHEMA_NAME,
+            kind.count_key: package_count,
+            kind.schema_key: kind.schema_name,
             "municipio_ine": municipality_code,
         }
     )

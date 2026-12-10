@@ -2375,3 +2375,101 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (lectura de PDF sin dependencias). Si otro PDF falla por predictor (`/Predictor`) o `/XRef` comprimido, es el siguiente paso, no una adivinanza.
 - **Lección**: el PDF real de Aguirre, ya con ObjStm, caía en el rechazo de formularios: las 16 páginas llevan un formulario de marca de agua de texto. Se ignora un formulario solo si no puede dibujar imágenes (sin `/XObject` en sus recursos y sin ningún `Do` en su contenido, sin filtro o `/FlateDecode` sin parámetros); cualquier otro sigue rechazado. La página sigue exigiendo exactamente una imagen.
   - **Aplica a**: implementación (los tests usan formularios sintéticos, nunca texto de un PDF real).
+## [2026-12-09] Intervalos de km por trozo en tramos-indicio (#729)
+
+- **Lección**: al subir el método de un fichero interno cuyo hash de id depende de la cadena del método, el id arrastra el método: fija la clave del hash en una constante aparte (`STRETCH_ID_KEY`) o cambias todos los ids públicos. Y que el lector acepte un campo nuevo con valor por defecto permite que un fichero del método anterior llegue a `check_stretch_file` y falle con el motivo claro (`STRETCH_FILE_METHOD`) en vez de como ilegible.
+  - **Aplica a**: arquitecto e implementación (versionado de ficheros internos con ids derivados).
+## [2026-12-09] Historia #697 — planeamiento-trozos con huecos
+
+- **Lección**: cuando una capa derivada pasa a conservar un dato que su lector rechazaba (huecos, #494), el cierre no es solo el lector: el hueco tiene que viajar por dominio, port y adapter, o se descarta en silencio y un trozo sobre un hueco cuenta como la zona que lo rodea. Las lecciones de #415 y #494 lo anticipaban; esta historia las cierra. Para polígonos sin huecos el resultado no cambia, y es lo que cubren los tests de #415.
+  - **Aplica a**: arquitecto e implementación (lectores estrictos que rechazan lo que el escritor aún no emite).
+- **Lección**: reutiliza `polygon_parts` del lector de #401 (rango de EPSG:25830, cierre, huecos) en vez de copiarlo; sus mensajes ya llevan la posición de la feature y no el valor leído.
+  - **Aplica a**: implementación (lectores de capas en `adapters/`).
+
+
+## [2026-12-09] Historia #416 — retirada de trozos en publicar-discrepancias
+
+- **Lección**: los ids de las historias (o de una lección anterior) se quedan viejos cuando se regenera `discrepancias`: el indicio vive con otro id y el antiguo solo aparece en `predecesores_anteriores` del informe interno. Antes de medir «el indicio X» con datos reales, busca su sucesor por esa cadena; si no, la medición dice «no está» y parece que se retiró.
+  - **Aplica a**: implementación (criterios `[integración]` que nombran indicios).
+- **Lección**: para contar construcciones de la caché de Catastro sin red hay que pedir exactamente las teselas de la rejilla municipal (`municipality_tiles` sobre el bbox del límite del IGN). Una rejilla propia alineada a múltiplos de 900 m falla todas en caché y da «0 cruzadas» engañoso. Y una zona de planeamiento unida con `unary_union` puede romper GEOS al intersecar: interseca polígono a polígono y une el resultado.
+  - **Aplica a**: implementación y mediciones locales.
+- **Lección**: una entrada nueva obligatoria de `publicar-discrepancias` rompe a la vez las aceptaciones de #94, #316, #403, #459 y #625: añade el doble común (ficheros de señal «sin retirada» declarados sintéticos) en `tests/indicio_publication_support.py` en el primer commit y pasa esas suites antes de escribir las propias. Una colección vacía también llega al kit de campo: su lector tiene que admitir `atribucion: []`.
+  - **Aplica a**: arquitecto e implementación (entradas nuevas en comandos de publicación).
+
+
+## [2026-12-09] Historia #735 — marca de revisión y de campo en publicar-discrepancias
+
+- **Lección**: un tipo del dominio que otra entidad ya publicada necesita (`PublicFieldMark`) puede arrastrar un ciclo de imports: `published_discrepancy` → `field_check` → `candidate_review` → `published_discrepancy`. Antes de poner un campo nuevo en una entidad de `published_discrepancy`, sube los tipos a un módulo hoja (`indicio_public_marks.py`, `field_check_texts.py`) y deja la función que construye la entidad en `published_discrepancy`; el módulo que la importa lo hace con `import ... as` explícito para que mypy estricto lo vea reexportado.
+  - **Aplica a**: arquitecto e implementación (entidades de `published_discrepancy`).
+- **Lección**: calcular la huella desde lo publicado exige que el sink sepa pintarlo sin escribir (`render`); el doble de un test que implementa el port tiene que delegar en el sink real (con un directorio que nunca se escribe), no devolver un fichero a mano, o la huella del test no casa con la de producción.
+  - **Aplica a**: implementación (ports nuevos de lectura previa a escritura).
+- **Lección**: `ruff format .` y `ruff check --fix .` sin ruta reescriben ficheros ajenos a la historia (se vio en `import_backoffice_decisions.py`): pasa siempre las rutas tocadas.
+  - **Aplica a**: implementación.
+
+## [2026-12-09] Historia #706 — cruces con suelo de infraestructuras
+
+- **Lección**: antes de un recuento real que depende de los intervalos de km de los trozos (#729), mira el `metodo` del fichero de `tramos-indicio` de cada municipio en `data/`: en 28052 seguía siendo `@1` (sin `intervalos_km`) y todos los cruces con eje salían «sin proyección». Regenéralo en un directorio temporal (`tramos-indicio --ambito --salida <tmp>`, sin red) en vez de sacar conclusiones del contador.
+  - **Aplica a**: implementación y mediciones locales.
+- **Lección**: un campo nuevo con valor por defecto en el lector deja pasar el fichero del método anterior hasta el dominio (motivo «de otro método»), pero también deja pasar un fichero del método nuevo al que le falta la señal. Si el criterio exige fallar en ese caso, el lector lo comprueba solo para el método vigente.
+  - **Aplica a**: implementación (versionado de ficheros internos).
+- **Lección**: `uv run ruff format src` reformatea ficheros ajenos a la historia; formatea solo los que tocas o revisa `git status` antes del commit.
+  - **Aplica a**: implementación.
+- **Lección** (2026-12-09): el cliente de Catastro solo reintenta cortes de red; un 5xx de una tesela de `wfsBU` salía como `requests.HTTPError`, que no está en `TILE_UNAVAILABLE`, y `zona-edificada --municipio 28013` abortaba el municipio entero (salida 1, sin fichero) por un 500 transitorio, contra lo documentado en #414. El adapter traduce todo `requests.RequestException` de una tesela a `CadastralServiceError` (`CachedRawFetcher` no cachea lo que no llega); los trozos que la tocan quedan `sin_datos` con motivo. Todo adapter nuevo que use `TILE_UNAVAILABLE` debe cubrir los errores HTTP, no solo los de parseo; el de parcelas (`area_adapter`) y el de franja no se tocaron aquí y conviene revisarlos. (Cerrado en la misma PR para `CatastroAreaAdapter.get_parcels_in_bbox`, que usan también la franja, el estrechamiento y las señales de corte; `zoning_adapter` y `get_land_use` quedan sin traducir.)
+  - **Aplica a**: implementación (adapters de teselas de Catastro y señales por trozo).
+
+## [2026-12-09] Historia #736 — Indicios revisados y «sin confirmar» en el visor
+
+- **Lección**: en los datos reales los tramos de una misma vía se solapan (km 3,4–4,4 y 3,7–4,8 de la misma cañada, de indicios distintos). Un tramo «sin confirmar» queda entonces **debajo** de uno vigente y casi no se ve: para ver su estilo en capturas hay que usar uno sin solape (o una copia del sitio con solo los tramos de la escena). No lo reordenes para ponerlo encima: un descartado no debe tapar a un indicio vigente.
+  - **Aplica a**: diseñador | revisor (capturas de estilos nuevos).
+- **Lección**: `revision` ya existía en los tramos a verificar como **cadena** (modalidad, #244) y en los indicios es un **objeto** `{estado, texto}` (#735). Cada lectura va por su capa (`marcaRevision` para candidatos, `revisionIndicio` para indicios); mezclarlas pinta o filtra mal. Los ids de feature en la capa global llevan `ine:` delante: en tests, busca la feature por `endsWith`.
+  - **Aplica a**: implementación (visor).
+- **Lección**: una clave de estilo nueva (`indicioSinConfirmar`) se añade a la lista de claves propias que tres tests de #165 excluyen de la comparación con `docs/design-system` (`PROPIAS`, `CLAVES` y `RELLENO`); el color nuevo en `tokens.css` se copia también a `docs/design-system/site/css/tokens.css` (#185 CA los compara byte a byte). Sin Playwright local, las capturas salen del navegador del panel con el sitio servido desde una copia en el scratchpad con datos marcados a mano (nunca `site/datos`).
+  - **Aplica a**: implementación (diseñador).
+
+## [2026-12-10] Historia #730 — qué comprobar en la ficha de la vía donde se retiraron trozos
+
+- **Lección**: un texto del dato que el visor cruza por vía y une entre municipios no puede reordenarse «en el orden fijo» si `textos` es una lista de cadenas sin clave de motivo: con `[T2,T3]` y `[T1,T3]` el orden relativo de T1 y T2 no se puede deducir. El visor inserta cada texto nuevo antes del primer texto posterior de su lista que ya esté puesto; es determinista y exacto cuando las listas comparten un texto con el que ordenar, y si no, sale en el orden de los municipios del índice. Si el fundador quiere el orden exacto, el dato necesita una clave de motivo (formato `@2`).
+  - **Aplica a**: diseño de datos publicados que el visor une entre ficheros.
+- **Lección**: una marca por huella con valor `None` hasta el visto bueno del fundador (propuesta) se prueba parcheando el módulo con la huella de hoy (`monkeypatch.setattr(modulo, "..._VALIDATION", TextValidation(..., modulo.compute_..._hash()))`); nunca se escribe la marca real en el código ni en un test, la da él.
+  - **Aplica a**: implementación (textos públicos nuevos).
+
+## [2026-12-10] Historia #747 — cruces con infraestructura en el Worker del backoffice
+
+- **Lección**: una sección nueva apagada por interruptor (`CONFIG.cruces.activo`) se prueba con tres comparaciones de árbol: apagado con el fichero disponible, encendido sin fichero (404) y encendido con un fichero inválido menos la sección de error; las tres tienen que dar el árbol de antes. Además, la lista de rutas pedidas del `pedir` falso no contiene `cruces` con el interruptor apagado. Ese patrón (de #657) detecta un nodo o una petición que se cuela.
+  - **Aplica a**: implementación (Worker del backoffice).
+- **Lección**: `pedirJson` devuelve `null` tanto para un 404 como para un JSON ilegible o un fallo de red, así que «sin fichero» y «fichero ausente por un corte» se pintan igual (sin sección). Si algún día importa distinguirlos, hay que cambiar `pedirJson` (lo usan todas las fichas) y no solo la página nueva.
+  - **Aplica a**: implementación (Worker del backoffice).
+- **Lección**: una página HTML nueva de `public/` obliga a actualizar la lista de páginas de `tests/infra/test_revision_worker.py` (`test_paginas_sin_script_en_linea_estilos_ni_urls_externas`); sin eso, CI falla aunque la página sea correcta. Los enlaces externos reutilizan `enlacesExternos` con un `Polygon` de un solo vértice para pasar un punto (el módulo no admite `Point` y no está en el alcance).
+  - **Aplica a**: implementación (Worker del backoffice).
+
+## [2026-12-10] Historia #745 — fichero interno de cruces con infraestructura
+
+- **Lección**: un comando que gana un directorio de salida por defecto relativo (`data/derived/...`) escribe en el repo desde cada test que lo ejecuta sin pasarlo (aquí, once ficheros de aceptación y `tests/cli`). En vez de tocarlos todos, el destino por defecto es una constante de módulo (`cli.main.DEFAULT_CROSSINGS_DIR`) que un fixture de sesión autouse de `tests/conftest.py` apunta a un directorio temporal; el `default` del argumento es `None` y se resuelve al ejecutar. Los casos de uso reciben `None` y no escriben (los tests anteriores no cambian).
+  - **Aplica a**: implementación (CLI, tests de comandos que escriben datos derivados).
+- **Lección**: para probar «lo publicado sale byte a byte igual» cuando un efecto lateral nuevo cuelga del mismo comando, se sustituye el sink nuevo por uno que no escribe (`monkeypatch` del nombre en `cli.main`) y se compara el árbol de `site/` con `filecmp.dircmp` y `cmpfiles(shallow=False)` sobre el escenario CON cruces. Es un oráculo distinto del «igual que en `main`» (worktree de `main` y `filecmp.dircmp`): prueba que el sink nuevo no influye en lo publicado, no que el resto del código no haya cambiado; no lo sustituye.
+  - **Aplica a**: implementación (publicación), revisión.
+- **Lección**: `publicar-discrepancias` guarda en el resultado un `crossings_failure` fijo en lugar de dejar propagar el error del sink de cruces: así la CLI imprime lo publicado, avisa del fichero interno que falta y sale con 1 (CA8 de #745), en vez de perder el resumen. El fichero interno se escribe después de `publish` y solo si ningún municipio falla; los ficheros se preparan todos como temporales antes de renombrar el primero.
+  - **Aplica a**: implementación (casos de uso con dos escrituras).
+- **Lección**: `huella_publicacion` no puede calcularse dentro de `_mark` (que sale pronto sin revisiones ni campo): se vuelve a pedir `render` del sink sobre la publicación ya marcada. La huella de #513 ignora textos y marcas, así que la marca no la cambia; solo cambian geometría, km, tipo, evidencia, convergencia o imágenes.
+  - **Aplica a**: implementación (publicación de indicios).
+
+- **Lección**: `cruces.json` (#746) va en el mismo directorio que los paquetes de indicios, así que el lector del despliegue (`read_indicio_packages`) lo separa de `documents`: si no, la casación índice ↔ paquetes lo marcaría «sobra». El lector de candidatos no lo separa (allí un `cruces.json` sí es un intruso). Lo ilegible se distingue de lo ausente con `crossings_state`.
+  - **Aplica a**: implementación (despliegue del backoffice).
+- **Lección**: el oráculo «igual que en `main`» de un comando CLI se monta con `git worktree add --detach <dir> origin/main` y el mismo comando por subproceso con `PYTHONPATH=<dir>/src`, comprobando antes que `parcel_intel.__file__` cae en el worktree (si no, se prueba el código propio contra sí mismo). Si `origin/main` no existe, el test se salta.
+  - **Aplica a**: implementación (tests de aceptación).
+
+## [2026-12-10] Historia #748 — subir los cruces con infraestructura al repo privado
+
+- **Lección**: la subida de un segundo tipo de dato al repo privado se parametriza con un `UploadKind` congelado (fuente, producto, esquema, destino, disposición, comando y claves de la procedencia) y `build_package_upload(kind=CANDIDATE_PACKAGES)`; los valores por defecto son los de los candidatos para que los tests de #652 pasen sin tocar aserciones. Una entrada `fichero` lleva destino de fichero (`…/<ine>.json`) y no colisiona con la raíz `tar` de otra fuente (`validate_catalog_set`).
+  - **Aplica a**: implementación (repo privado, catálogos).
+- **Lección**: «sin pasos manuales del fundador» no cambia la regla de que ningún workflow o agente del repo público toca el privado: el paso lo ejecuta la sesión local de Claude Code dentro de la pasada de publicación cuando él la pide, y un test sobre `.github/workflows/` comprueba que ninguno referencia `subir-cruces` ni usa `gh` con `paso-comun-datos`. Los criterios de docs se comprueban con tests sobre el texto (el paso aparece como de la sesión local; ninguna frase se lo asigna al fundador).
+  - **Aplica a**: proceso (historias con pasos locales), documentación.
+
+## [2026-12-10] Historia #751 — la ficha de la vía explica también los recortes por infraestructura
+
+- **Lección**: un texto publicado que se une entre municipios necesita clave de motivo en el dato, no solo orden en la lista: `contexto_retirado@2` lleva `{motivo, texto}` con una clave por texto (no por `WithdrawalReason`, porque `suelo_urbano` y `suelo_urbanizable` comparten texto) y el visor ordena por la lista de claves sin guardar los textos. Con colecciones `@1` y `@2` mezcladas, gana `@2` (orden por clave, encabezado de la primera que aporta) y los `@1` se unen después sin repetir.
+  - **Aplica a**: implementación (formatos publicados, visor).
+- **Lección**: una señal binaria por vía (`WithdrawalNotes.infrastructure_routes`) en un campo propio sirve para publicar un texto fijo sin abrir `WithdrawalReason` ni `by_route` ni acercar los cruces (km, metros, recuentos, ids) a lo publicado. Misma población que `by_route` (indicios con vía) y misma condición que el recuento de cruces (`count > 0`): lo ya retirado por #416 o sin proyección no aporta.
+  - **Aplica a**: implementación (dominio de la retirada de trozos).
+- **Lección**: al cambiar un texto con marca por huella, la marca anterior caduca sola y el módulo queda en `None` hasta el visto bueno del fundador; los tests que dependían de la marca la fijan con `monkeypatch` y `compute_..._hash()` (nunca la marca real). Mientras no haya marca no se regenera `site/datos/`: una pasada sin ella quitaría el bloque ya publicado. Los oráculos «igual que `main`» siguen en verde si el escenario no publica el bloque (sin marca no sale).
+  - **Aplica a**: proceso (textos con marca del fundador), tests.

@@ -26,7 +26,7 @@
   "metodo": "cita_callejero@1",
   "recuento": {
    "tramos_con_cita": 0,
-   "tramos_sin_cita": 6
+   "tramos_sin_cita": 3
   },
   "textos": {
    "huella": "4bffef13bdcdcad590829535d97e7b4041f164999e55d3646864683035c7237f",
@@ -41,6 +41,15 @@
   }
  },
  "capa": "discrepancias",
+ "contexto_retirado": {
+  "formato": "contexto_retirado@2",
+  "textos": {
+   "huella": "dfb2d93963526e322de2b418fefc9b95dfc9f6d43c28cfc288259dddae1b6327",
+   "url": "https://github.com/murcialito/paso-comun/issues/751#issuecomment-7590609084",
+   "validado_por_fundador": "2026-12-10"
+  },
+  "vias": 2
+ },
  "convergencia": {
   "criterio": "discrepancia_trazados v3",
   "fuentes": [
@@ -212,13 +221,6 @@
  "fuente": "Parcel Intel, indicios de discrepancia entre trazados",
  "fuentes": [
   {
-   "atribucion": "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta.",
-   "fecha_descarga": "2026-12-01",
-   "licencia": "Licencia de acceso y uso de los servicios y conjuntos de datos INSPIRE de la Dirección General del Catastro, v1.0 (julio de 2016) — https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf",
-   "origen": "catastro_wfs_cp",
-   "url": "https://ovc.catastro.meh.es/INSPIRE/wfsCP.aspx?bbox=475575.0%2C4447017.0%2C476475.0%2C4447917.0%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A25830&request=GetFeature&service=WFS&srsname=urn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A25830&typenames=cp%3ACadastralParcel&version=2.0.0"
-  },
-  {
    "atribucion": "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde.",
    "fecha_descarga": "2026-12-01",
    "licencia": "CC BY 4.0 Comunidad de Madrid",
@@ -298,21 +300,96 @@
   "umbral_validado": false
  },
  "redistribucion": "publicable",
+ "retirada": {
+  "capa_planeamiento": {
+   "fecha_descarga": "2026-12-02",
+   "licencia": "CC BY 4.0 Comunidad de Madrid",
+   "origen": "idem",
+   "sha256": "db9c1403a5da46704661956ee107f911bfe388322ef2985b46bf8d54389fa2f4",
+   "url": "https://idem.comunidad.madrid/geoidem/UsoDelSuelo/wfs?CQL_FILTER=CD_MUNICIPIO%3D%27180%27&request=GetFeature&service=WFS&typenames=UsoDelSuelo%3AVPLA_V_CLASIFICACION&version=2.0.0"
+  },
+  "construcciones": {
+   "fecha_descarga_max": "2026-12-09",
+   "fecha_descarga_min": "2026-12-09",
+   "fuentes": [
+    {
+     "licencia": "Licencia de acceso y uso de los servicios y conjuntos de datos INSPIRE de la Dirección General del Catastro, v1.0 (julio de 2016) — https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf",
+     "origen": "catastro_wfs_bu_edificios"
+    },
+    {
+     "licencia": "Licencia de acceso y uso de los servicios y conjuntos de datos INSPIRE de la Dirección General del Catastro, v1.0 (julio de 2016) — https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf",
+     "origen": "catastro_wfs_bu_otras_construcciones"
+    },
+    {
+     "licencia": "Licencia de acceso y uso de los servicios y conjuntos de datos INSPIRE de la Dirección General del Catastro, v1.0 (julio de 2016) — https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf",
+     "origen": "catastro_wfs_bu_partes_edificio"
+    }
+   ]
+  },
+  "infraestructura": {
+   "categoria": "no_urbanizable",
+   "clases_planeamiento": [
+    "Suelo No Urbanizable Protegido. Infraestructuras"
+   ],
+   "comparacion": "exacta tras quitar tildes, mayúsculas, paréntesis y espacios repetidos",
+   "regla": "se retira la parte de un trozo publicado que cruza la longitud mínima indicada o más seguidos de suelo de infraestructuras del planeamiento"
+  },
+  "metodo": "retirada_trozos@2",
+  "metodos_senales": {
+   "planeamiento": "planeamiento_trozo@2",
+   "tramos": "tramos_indicio@2",
+   "zona_edificada": "zona_edificada@2"
+  },
+  "politica": "Un trozo de indicio no se publica si está en zona edificada (construcciones a menos de la distancia indicada a lo largo de la longitud mínima indicada) o si la categoría de planeamiento que ocupa la mayor parte de su longitud es parcelación catalogada, suelo urbano o suelo urbanizable sectorizado o sin precisar. Si a un trozo le falta una de las dos señales, esa señal no lo retira. El indicio completo se conserva para la revisión interna. Tampoco se publica la parte de un trozo que cruza 25 m o más seguidos de suelo clasificado por el planeamiento como suelo no urbanizable protegido de infraestructuras; esa parte se conserva para la revisión interna.",
+  "recuento": {
+   "cruces_infraestructura": 0,
+   "cruces_infraestructura_sin_proyeccion": 0,
+   "indicios_recortados": 0,
+   "indicios_retirados": 3,
+   "metros_infraestructura": 0,
+   "metros_por_motivo": {
+    "parcelacion_catalogada": 0,
+    "suelo_urbanizable": 0,
+    "suelo_urbano": 3572,
+    "zona_edificada": 0
+   },
+   "residuos_retirados": 0,
+   "tramos_recortados": 0,
+   "tramos_retirados": 2,
+   "trozos_por_motivo": {
+    "parcelacion_catalogada": 0,
+    "suelo_urbanizable": 0,
+    "suelo_urbano": 5,
+    "zona_edificada": 0
+   },
+   "trozos_sin_datos": {
+    "planeamiento": 0,
+    "zona_edificada": 5
+   }
+  },
+  "umbrales": {
+   "hueco_fusion_m": 25.0,
+   "infraestructura_longitud_minima_m": 25.0,
+   "nota": "valores iniciales no validados",
+   "residuo_m": 25.0,
+   "zona_edificada_distancia_m": 25.0,
+   "zona_edificada_longitud_minima_m": 100.0
+  }
+ },
  "tramos": {
   "formato": "indicios_por_tramo@1",
   "fuente_eje": "Elemento completo de la capa de vías pecuarias de la IDEM (Comunidad de Madrid), el de las fuentes de la evidencia",
   "id_publico": "tramo_publico@1",
-  "ids_anteriores": 16,
-  "indicios_con_tramos": 4,
+  "ids_anteriores": 8,
+  "indicios_con_tramos": 2,
   "indicios_sin_tramos": {
-   "sin_eje_no_ordenable": 1,
-   "sin_eje_via_no_pecuaria": 1
+   "sin_eje_no_ordenable": 1
   },
-  "metodo": "tramos_indicio@1",
+  "metodo": "tramos_indicio@2",
   "metodo_eje": "eje_franja_voronoi@1",
   "muy_cortos": 0,
   "regla_ids_anteriores": "ids públicos del indicio con ADR 0044 §3 y, si los hay, los del mismo indicio (misma fuente A, trazado A y fuente B) con los criterios anteriores (ADR 0102, ADR 0126); los trozos nunca tuvieron id público",
-  "tramos": 4,
+  "tramos": 2,
   "umbrales": {
    "distancia_eje_minima_m": 10.0,
    "espolon_minimo_m": 10.0,

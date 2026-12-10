@@ -13,9 +13,9 @@ import unicodedata
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from enum import Enum
-from typing import Literal, get_args
+from typing import Final, Literal, get_args
 
-from parcel_intel.domain.geometry import Geometry, polygon_area
+from parcel_intel.domain.geometry import PolygonPart, polygon_part_area
 from parcel_intel.domain.planning_polygon import (
     PlanningCategory,
     UnknownPlanningClassificationError,
@@ -39,12 +39,16 @@ CATEGORY_ORDER: tuple[PlanningContextCategory, ...] = tuple(PlanningContextCateg
 """Orden de las claves del informe y desempate del predominante (sesgo hacia la categoría
 que retira, como el ADR 0084)."""
 
-PLANNING_STRETCH_METHOD = "planeamiento_trozo@1"
+PLANNING_STRETCH_METHOD = "planeamiento_trozo@2"
+"""`@2` (#706, ADR 0130): cada trozo lleva además sus intervalos en suelo de infraestructuras."""
 PLANNING_SUM_TOLERANCE_M = 0.05
 """Tolerancia fija de redondeo entre la suma de metros (a 2 decimales) y la longitud."""
 PLANNING_EXCESS_LIMIT_M = 0.01
 """Exceso máximo de la suma de metros sobre la longitud que se atribuye a coma flotante; por
 encima, el cruce es incoherente y el municipio falla."""
+_INTERVAL_TOLERANCE_M = 0.01
+"""Un intervalo de infraestructura puede pasar del final del trozo hasta esto (redondeo)."""
+_INTERVAL_DECIMALS = 2
 PLANNING_OVERLAP_RULE = "lo solapado cuenta para el polígono de menor área (empate: id menor)"
 PLANNING_CATEGORY_SOURCE = (
     "Ley 9/2001 del Suelo de la Comunidad de Madrid, disposición transitoria primera"
@@ -54,10 +58,25 @@ PLANNING_CATEGORY_SOURCE_URL = "https://www.boe.es/buscar/act.php?id=BOE-A-2001-
 PlanningStretchStatus = Literal["calculado", "sin_datos"]
 LayerStatus = Literal["disponible", "sin_datos"]
 
-_METRIC_SRID = 25830
 _RECORD_ID_RE = re.compile(r"[0-9a-f]{16}")
 _MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
 _PARENTHESIS_RE = re.compile(r"\([^)]*\)")
+
+
+INFRASTRUCTURE_DETAIL_CLASSES: Final[tuple[str, ...]] = (
+    "Suelo No Urbanizable Protegido. Infraestructuras",
+)
+"""Lista cerrada (#706, ADR 0130). Comparación exacta tras `_normalize`; ampliarla es otra
+historia. Los «Sistemas Generales de Infraestructura» (EDAR, depósitos) quedan fuera."""
+INFRASTRUCTURE_COMPARISON: Final = (
+    "exacta tras quitar tildes, mayúsculas, paréntesis y espacios repetidos"
+)
+INFRASTRUCTURE_CROSSING_NOTE: Final = (
+    "Cruce con infraestructura prevista en el planeamiento (suelo de infraestructuras):"
+    " revisar si hay paso habilitado"
+)
+"""Texto INTERNO (fichero de planeamiento-trozos y, con #737, backoffice). Publicarlo exige la
+marca del fundador (ADR 0124)."""
 
 
 class PlanningCoverInconsistentError(ValueError):
@@ -89,6 +108,9 @@ def _sectorization(text: str) -> _Sectorization:
     if norm in ("suelo urbanizable", "urbanizable"):
         return "sin_precisar"
     raise UnknownPlanningClassificationError("clasificación urbanizable fuera de la tabla")
+
+
+_INFRASTRUCTURE_NORMALIZED = frozenset(_normalize(text) for text in INFRASTRUCTURE_DETAIL_CLASSES)
 
 
 def planning_context_category(
@@ -129,13 +151,23 @@ class PlanningLayerPolygon:
     category: PlanningCategory
     general_classification: str
     detailed_classification: str
-    geometry: Geometry  # EPSG:25830, anillos exteriores
+    parts: tuple[PolygonPart, ...]  # EPSG:25830 (fijo), con sus huecos (#697)
 
     def __post_init__(self) -> None:
         if not isinstance(self.record_id, str) or not self.record_id:
             raise ValueError("record_id vacío")
-        if self.geometry.srid != _METRIC_SRID:
-            raise ValueError(f"el polígono debe estar en EPSG:{_METRIC_SRID}")
+        if not self.parts:
+            raise ValueError("el polígono necesita al menos una parte")
+
+
+def is_infrastructure_polygon(polygon: PlanningLayerPolygon) -> bool:
+    """Suelo de infraestructuras (#706, CA1): categoría `no_urbanizable` y clasificación de
+    detalle, normalizada, en la lista cerrada. La general no cuenta; «Sistema General de
+    Infraestructura …» o la palabra suelta en otro texto, tampoco."""
+    return (
+        polygon.category is PlanningCategory.NO_URBANIZABLE
+        and _normalize(polygon.detailed_classification) in _INFRASTRUCTURE_NORMALIZED
+    )
 
 
 @dataclass(frozen=True)
@@ -159,7 +191,8 @@ class PlanningLayerSnapshot:
 class PlanningZone:
     record_id: str  # CDID
     category: PlanningContextCategory
-    geometry: Geometry  # EPSG:25830, anillos exteriores (sin huecos, como en #398)
+    parts: tuple[PolygonPart, ...]  # EPSG:25830, con huecos (#697)
+    infrastructure: bool = False  # suelo de infraestructuras (#706); no cambia el orden
 
 
 def planning_zones(polygons: Sequence[PlanningLayerPolygon]) -> tuple[PlanningZone, ...]:
@@ -174,18 +207,24 @@ def planning_zones(polygons: Sequence[PlanningLayerPolygon]) -> tuple[PlanningZo
                     polygon.general_classification,
                     polygon.detailed_classification,
                 ),
-                polygon.geometry,
+                polygon.parts,
+                is_infrastructure_polygon(polygon),
             )
             for polygon in polygons
         ]
     )
 
 
+def _net_area(parts: Sequence[PolygonPart]) -> float:
+    return math.fsum(polygon_part_area(part) for part in parts)
+
+
 def zone_cover_order(zones: Sequence[PlanningZone]) -> tuple[PlanningZone, ...]:
-    """Orden por (área, id): «menor área primero». Una isla que ocupa el hueco de otro
+    """Orden por (área neta, id): «menor área primero»; el área neta es la del exterior menos
+    la de los huecos, sumada por partes (#697). Una isla que ocupa el hueco de otro
     polígono siempre es menor que él y gana sea cual sea su categoría (CA7), y el resultado
     no depende del orden de entrada (CA2)."""
-    return tuple(sorted(zones, key=lambda zone: (polygon_area(zone.geometry), zone.record_id)))
+    return tuple(sorted(zones, key=lambda zone: (_net_area(zone.parts), zone.record_id)))
 
 
 def _finite_non_negative(value: object) -> bool:
@@ -206,6 +245,9 @@ class StretchPlanning:
     metres: tuple[tuple[PlanningContextCategory, float], ...] | None  # las 7 en CATEGORY_ORDER
     predominant: PlanningContextCategory | None
     reason: str | None  # solo con sin_datos
+    infrastructure: tuple[tuple[float, float], ...] = ()
+    """Metros (desde, hasta) a lo largo del trozo desde su primer punto en suelo de
+    infraestructuras (#706), a 0,01 m, ordenados y disjuntos. `()` con sin_datos."""
 
     def __post_init__(self) -> None:
         if not isinstance(self.record_id, str) or not _RECORD_ID_RE.fullmatch(self.record_id):
@@ -221,6 +263,8 @@ class StretchPlanning:
         if self.status not in get_args(PlanningStretchStatus):
             raise ValueError("estado de planeamiento desconocido")
         if self.status == "sin_datos":
+            if self.infrastructure:
+                raise ValueError("sin_datos no lleva intervalos de infraestructura")
             if self.metres is not None or self.predominant is not None:
                 raise ValueError("sin_datos no lleva metros ni predominante")
             if not isinstance(self.reason, str) or not self.reason.strip():
@@ -234,6 +278,23 @@ class StretchPlanning:
             raise ValueError("los metros deben ser finitos y no negativos")
         if self.predominant not in CATEGORY_ORDER:
             raise ValueError("calculado exige la categoría predominante")
+        self._check_infrastructure()
+
+    def _check_infrastructure(self) -> None:
+        previous = -1.0
+        for interval in self.infrastructure:
+            if not isinstance(interval, tuple) or len(interval) != 2:
+                raise ValueError("cada intervalo de infraestructura es (desde, hasta)")
+            start, end = interval
+            if not _finite_non_negative(start) or not _finite_non_negative(end):
+                raise ValueError("intervalo de infraestructura no finito o negativo")
+            if not previous < start < end <= self.length_m + _INTERVAL_TOLERANCE_M:
+                raise ValueError("intervalos de infraestructura desordenados o fuera del trozo")
+            previous = end
+        total = math.fsum(end - start for start, end in self.infrastructure)
+        no_urbanizable = self.metres_of(PlanningContextCategory.NO_URBANIZABLE)
+        if total > no_urbanizable + PLANNING_SUM_TOLERANCE_M:
+            raise ValueError("los metros de infraestructura superan los de no_urbanizable")
 
     def metres_of(self, category: PlanningContextCategory) -> float:
         if self.metres is None:
@@ -246,12 +307,18 @@ def stretch_planning(
     piece_index: int,
     length_m: float,
     inside: Mapping[PlanningContextCategory, float],
+    infrastructure: Sequence[tuple[float, float]] = (),
 ) -> StretchPlanning:
     """`sin_clasificar` = longitud − Σ `inside` (que no puede traer `sin_clasificar`). Un
     exceso de la suma de más de `PLANNING_EXCESS_LIMIT_M` lanza
     `PlanningCoverInconsistentError`; uno menor se recorta (a costa de la categoría con más
     metros, para que la suma siga siendo la longitud). Predominante = la de más metros (sin
-    redondear); empate exacto por `CATEGORY_ORDER`. Longitud 0: todo 0 y `sin_clasificar`."""
+    redondear); empate exacto por `CATEGORY_ORDER`. Longitud 0: todo 0 y `sin_clasificar`.
+
+    `infrastructure` (#706): intervalos a lo largo del trozo en suelo de infraestructuras; se
+    recortan a [0, longitud], se redondean a 0,01 m, se funden los huecos de 0,01 m o menos y
+    se quitan los de longitud 0. Si su suma supera los metros `no_urbanizable` en más de
+    `PLANNING_SUM_TOLERANCE_M`, `PlanningCoverInconsistentError` (CA11)."""
     if PlanningContextCategory.SIN_CLASIFICAR in inside:
         raise ValueError("sin_clasificar no se mide: es el resto")
     if not all(_finite_non_negative(value) for value in inside.values()):
@@ -274,6 +341,15 @@ def stretch_planning(
     predominant = next(c for c in CATEGORY_ORDER if values[c] == best)
     if length_m == 0.0:
         predominant = PlanningContextCategory.SIN_CLASIFICAR
+    intervals = _infrastructure_intervals(infrastructure, length_m)
+    excess_infrastructure = (
+        math.fsum(b - a for a, b in intervals) - values[PlanningContextCategory.NO_URBANIZABLE]
+    )
+    if excess_infrastructure > PLANNING_SUM_TOLERANCE_M:
+        raise PlanningCoverInconsistentError(
+            "los metros en suelo de infraestructuras superan los no_urbanizable en "
+            f"{excess_infrastructure:.3f} m"
+        )
     return StretchPlanning(
         record_id,
         piece_index,
@@ -282,7 +358,24 @@ def stretch_planning(
         tuple((c, values[c]) for c in CATEGORY_ORDER),
         predominant,
         None,
+        intervals,
     )
+
+
+def _infrastructure_intervals(
+    intervals: Sequence[tuple[float, float]], length_m: float
+) -> tuple[tuple[float, float], ...]:
+    groups: list[list[float]] = []
+    for raw_start, raw_end in sorted(intervals):
+        if not math.isfinite(raw_start) or not math.isfinite(raw_end):
+            raise ValueError("intervalo de infraestructura no finito o negativo")
+        start = round(max(0.0, min(length_m, raw_start)), _INTERVAL_DECIMALS) + 0.0
+        end = round(max(0.0, min(length_m, raw_end)), _INTERVAL_DECIMALS) + 0.0
+        if groups and start <= groups[-1][1] + _INTERVAL_TOLERANCE_M:
+            groups[-1][1] = max(groups[-1][1], end)
+        elif end > start:
+            groups.append([start, end])
+    return tuple((a, b) for a, b in groups if b > a)
 
 
 def stretch_planning_unavailable(
@@ -303,6 +396,7 @@ class MunicipalPlanningStretchReport:
     layer_sha256: str | None  # None sin fichero
     layer_provenance: Provenance | None  # None sin fichero
     stretches: tuple[StretchPlanning, ...]  # orden: indicio (orden del informe), luego trozo
+    layer_infrastructure_polygon_count: int = 0  # polígonos de suelo de infraestructuras (#706)
 
     def __post_init__(self) -> None:
         if not _MUNICIPALITY_RE.fullmatch(self.municipality_code):
@@ -315,5 +409,9 @@ class MunicipalPlanningStretchReport:
             self.layer_sha256 is None or self.layer_provenance is None
         ):
             raise ValueError("una capa disponible lleva sha256 y procedencia")
-        if self.indicio_count < 0 or self.layer_polygon_count < 0:
+        if (
+            self.indicio_count < 0
+            or self.layer_polygon_count < 0
+            or not 0 <= self.layer_infrastructure_polygon_count <= self.layer_polygon_count
+        ):
             raise ValueError("recuentos negativos")

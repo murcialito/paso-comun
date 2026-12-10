@@ -227,6 +227,9 @@ legend { padding: 0; font-size: var(--text-xs); font-weight: var(--weight-bold);
 .pc-muestra--indicio .h, .pc-muestra--indicio .l { stroke-linecap: round; }
 .pc-muestra--indicio .h { stroke: var(--capa-indicio-halo); }
 .pc-muestra--indicio .l { stroke: var(--capa-indicio); }
+.pc-muestra--sinconfirmar .h, .pc-muestra--sinconfirmar .l { stroke-dasharray: 9 6; }
+.pc-muestra--sinconfirmar .h { stroke: var(--capa-sin-confirmar-halo); stroke-opacity: 0.6; stroke-width: 8; }
+.pc-muestra--sinconfirmar .l { stroke: var(--capa-sin-confirmar); stroke-opacity: 0.8; stroke-width: 5; }
 .pc-muestra--candidato .h, .pc-muestra--candidato .l { stroke-dasharray: 14 6 2 6; }
 .pc-muestra--candidato .h { stroke: var(--capa-candidato-halo); stroke-opacity: 0.7; stroke-width: 7; }
 .pc-muestra--candidato .l { stroke: var(--capa-candidato); stroke-width: 4; }
@@ -321,6 +324,16 @@ body[data-ficha="abierta"] .leaflet-right { right: calc(var(--ficha-ancho) + var
 .ficha-fuente { color: var(--color-muted); font-size: var(--text-sm); }
 .ficha-confianza { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-bold); font-size: var(--text-sm); }
 .ficha-confianza .pc-muestra { width: 32px; }
+/* Historia #736: marcas de revisión y de campo del indicio. Texto siempre; el borde repite el patrón del trazo
+   (continuo = revisado, discontinuo = sin confirmar) para no depender solo del color. */
+.pc-marcas { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pc-marca { display: inline-flex; align-items: center; gap: var(--space-2); padding: 2px var(--space-3) 2px var(--space-2); border: 1.5px solid var(--color-line-strong); border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: 1.4; color: var(--color-fg); background: var(--color-surface); }
+.pc-marca__icono { flex: none; width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box; }
+.pc-marca--revisado { border-color: var(--color-accent); background: var(--color-accent-soft); }
+.pc-marca--revisado .pc-marca__icono { background: var(--color-accent); }
+.pc-marca--sin-confirmar { border-style: dashed; border-color: var(--color-muted); }
+.pc-marca--sin-confirmar .pc-marca__icono { border: 2px dashed var(--color-muted); }
+.pc-marca--campo .pc-marca__icono { border-radius: 2px; transform: rotate(45deg); background: var(--color-fg); }
 .ficha-aviso { background: var(--color-nota-bg); color: var(--color-nota-fg); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-nota-border); border-radius: var(--radius-md); font-size: var(--text-sm); line-height: 1.4; }
 .ficha-nota { color: var(--color-muted); font-size: var(--text-sm); }
 /* Historia #403: contexto de planeamiento del tramo (texto del dato, aprobado por el fundador). */
@@ -337,6 +350,8 @@ body[data-ficha="abierta"] .leaflet-right { right: calc(var(--ficha-ancho) + var
 /* Historia #524: secciones de tipo y estado jurídico, y listas de órdenes y actos. */
 .ficha-via__seccion { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
 .ficha-via__titulo { margin: 0; font-size: var(--text-md); font-weight: var(--weight-bold); }
+.ficha-via__retirado { padding-left: var(--space-3); border-left: 3px solid var(--color-nota-border); }
+.ficha-via__retirado-titulo { font-weight: var(--weight-bold); }
 .ficha-via__lista { margin: 0; padding-left: var(--space-4); display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
 .ficha-via .ficha-enlace, .ficha-via .ficha-enlace-interno { display: inline-block; min-height: var(--tap); line-height: var(--tap); }
 .ficha-enlace-interno { font-weight: var(--weight-bold); }

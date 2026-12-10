@@ -72,6 +72,9 @@ export const TEXTOS = Object.freeze({
   posicion: "Nº",
   resumenTitulo: "Resumen por estado",
   soloPendientes: "Solo pendientes",
+  soloRevisar: "Solo a revisar de nuevo",
+  avisoHuerfanas:
+    "{n} de tus decisiones son de elementos que ya no existen o cambiaron de identificador; no se pueden volver a abrir desde aquí",
   verFicha: "Abrir la ficha",
   estados: Object.freeze({
     pendiente: "Pendiente: aún no has decidido este tramo a verificar",
@@ -311,6 +314,9 @@ export const TEXTOS_ENLACES_EXTERNOS = Object.freeze({
 // marca `FIELD_CHECK_REVIEW_TEXT_VALIDATION` vigente del fundador; un test lo comprueba.
 export const CONFIG = Object.freeze({
   campo: Object.freeze({ activo: false }),
+  // Cruces con infraestructura (historia #747, hija de #737): encendido con la marca
+  // `CROSSING_REVIEW_TEXT_VALIDATION` del fundador (2026-12-10); un test comprueba que van a la par.
+  cruces: Object.freeze({ activo: true }),
 });
 
 // Copia de `FIELD_CHECK_REVIEW_TEXTS` de `domain/field_check_review_texts.py`; un test compara las dos.
@@ -345,4 +351,31 @@ export const TEXTOS_CAMPO = Object.freeze({
   error_red: "No se pudo contactar con el servidor. No se sabe si se registró la comprobación: recarga la página y mira tu última comprobación antes de repetirla.",
   error_general: "El servidor no pudo registrar la comprobación. Recarga la página y vuelve a intentarlo.",
   error_lectura: "No se pudo leer tu última comprobación. Puedes registrar una nueva igualmente.",
+});
+
+// --- Historia #747 (hija de #737): cruces con infraestructura --------------------------------------
+
+// Los cruces de cada municipio van en `<RUTA_PAQUETES_INDICIOS><ine>/cruces.json` (los coloca el
+// armado de #746).
+// Copia de `CROSSING_REVIEW_TEXTS` de `domain/crossing_review_texts.py` (marca
+// `CROSSING_REVIEW_TEXT_VALIDATION`, que da el fundador); un test compara las dos y la nota es
+// `INFRASTRUCTURE_CROSSING_NOTE`. Con `CONFIG.cruces.activo` apagado no se usan.
+export const TEXTOS_CRUCES = Object.freeze({
+  titulo: "Cruces con infraestructura",
+  intro: "Partes de este indicio que cruzan suelo reservado a infraestructuras en el planeamiento (una autovía, un ferrocarril u otra). Se retiraron del visor y solo se ven aquí.",
+  nota: "Cruce con infraestructura prevista en el planeamiento (suelo de infraestructuras): revisar si hay paso habilitado",
+  rotulo_via: "Vía",
+  rotulo_km: "Cruce en km",
+  rotulo_metros: "Metros en el cruce",
+  sin_via: "Sin eje sobre una vía",
+  error_seccion: "No se pudieron mostrar los cruces con infraestructura de este municipio: el fichero de cruces no es válido.",
+  pagina_titulo: "Cruces con infraestructura del municipio",
+  pagina_nota: "Todos los cruces con suelo de infraestructuras de este municipio, también los de los indicios retirados enteros del visor. Solo se ven: no se decide sobre ellos.",
+  pagina_cargando: "Cargando los cruces con infraestructura…",
+  pagina_error: "No se pudo mostrar la página de cruces: el municipio no es válido o el fichero de cruces no es válido.",
+  pagina_sin_cruces: "Este municipio no tiene cruces con infraestructura en este despliegue.",
+  retirado_entero: "Indicio retirado entero del visor",
+  ver_ficha: "Abrir la ficha del tramo",
+  enlace_cola: "Cruces con infraestructura de este municipio",
+  volver_a_indicios: "Volver a la lista de indicios",
 });

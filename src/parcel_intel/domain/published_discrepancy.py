@@ -24,7 +24,7 @@ El dominio no conoce EPSG:4326: la zona sigue en EPSG:25830.
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 from typing import Final
 
@@ -43,17 +43,32 @@ from parcel_intel.domain.discrepancy_policy import (
     is_publishable_indicio as is_publishable_indicio,
 )
 from parcel_intel.domain.discrepancy_report import DiscrepancyRecord, MunicipalDiscrepancyReport
+from parcel_intel.domain.field_check_texts import PublicFieldMark
 from parcel_intel.domain.geometry import Geometry, MultiLineGeometry, TrailShape
 from parcel_intel.domain.indicio_images import IndicioImages, IndicioImagesNotes
 from parcel_intel.domain.indicio_planning_context import (
     PlanningContextNotes,
     PublishedPlanningContext,
 )
+from parcel_intel.domain.indicio_public_marks import (
+    IndicioPublicMarks,
+    IndicioReviewNotes,
+    PublicReviewMark,
+)
+from parcel_intel.domain.indicio_public_review_texts import INDICIO_IMAGES_WARNING_REVIEWED
 from parcel_intel.domain.indicio_stretches import IndicioStretches
 from parcel_intel.domain.parcel_identifiers import (
     CADASTRAL_REFERENCE_RE as CADASTRAL_REFERENCE_RE,
 )
 from parcel_intel.domain.parcel_identifiers import PARCEL_LOCATOR_RE as PARCEL_LOCATOR_RE
+from parcel_intel.domain.piece_withdrawal import (
+    IndicioWithdrawal,
+    RemainingStretch,
+    WithdrawalNotes,
+    indicio_kept,
+    remaining_shape,
+    remaining_stretches,
+)
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.public_card import PublicCard, build_card
 from parcel_intel.domain.publication import PublishableLayer
@@ -88,6 +103,12 @@ from parcel_intel.domain.street_directory_citation import (
     street_citation_notes,
 )
 from parcel_intel.domain.trail import SourceKind
+from parcel_intel.domain.withdrawn_context import (
+    PublishedWithdrawnContext,
+    WithdrawnContextNotes,
+    withdrawn_context,
+    withdrawn_context_notes,
+)
 
 DISCREPANCY_LAYER_ID: Final = "discrepancias"
 DISCREPANCY_LAYER_SOURCE = "Parcel Intel, indicios de discrepancia entre trazados"
@@ -140,6 +161,10 @@ class PublishedDiscrepancy:
     street_citation: PublishedStreetCitation | None = None
     # Contexto de planeamiento de esta feature (#403); None si no cruza parcelación catalogada.
     planning_context: PublishedPlanningContext | None = None
+    # Marca de revisión humana de esta feature (#735, ADR 0129); None sin revisión vigente.
+    review_mark: PublicReviewMark | None = None
+    # Marca de comprobación de campo de esta feature (#735, ADR 0129); None sin ella.
+    field_mark: PublicFieldMark | None = None
 
 
 @dataclass(frozen=True)
@@ -158,7 +183,8 @@ class DiscrepancyLayerPublication:
     municipality_name: str
     criterion_id: str  # "discrepancia_trazados@2"
     content: PublishableLayer[PublishedDiscrepancy]  # pasa la puerta de ADR 0028
-    convergence_notes: ConvergenceNotes  # bloque `convergencia` del .procedencia.json
+    # Bloque `convergencia` del .procedencia.json; None solo si se retiraron todos (#416, CA3).
+    convergence_notes: ConvergenceNotes | None
     # Bloque `imagenes_comparacion` del .procedencia.json y `comparacion` de la colección (#456).
     images_notes: IndicioImagesNotes
     stretch_notes: StretchNotes  # bloque `tramos` del .procedencia.json (#459)
@@ -168,6 +194,15 @@ class DiscrepancyLayerPublication:
     street_citation_notes: StreetCitationNotes | None = None
     # Bloque `planeamiento` del .procedencia.json (#403); presente siempre que se calculó.
     planning_notes: PlanningContextNotes | None = None
+    # Bloque `retirada` del .procedencia.json (#416); presente siempre que se calculó.
+    withdrawal_notes: WithdrawalNotes | None = None
+    # Bloque `revision_indicios` del .procedencia.json (#735); None sin revisiones ni campo.
+    review_notes: IndicioReviewNotes | None = None
+    # Miembro `contexto_retirado` de la colección (#730); None sin trozos retirados en vías o
+    # sin la marca del fundador. Sus notas (`contexto_retirado` del `.procedencia.json`) salen
+    # con trozos retirados en vías, lleve o no la marca.
+    withdrawn_context: PublishedWithdrawnContext | None = None
+    withdrawn_context_notes: WithdrawnContextNotes | None = None
 
 
 @dataclass(frozen=True)
@@ -198,6 +233,16 @@ class DiscrepancyPublicationResult:
     street_citation_counts: tuple[tuple[str, int, int], ...] = ()
     # Por municipio publicado: notas del contexto de planeamiento (#403).
     planning_counts: tuple[tuple[str, PlanningContextNotes], ...] = ()
+    # Por municipio publicado: notas de la retirada de trozos (#416).
+    withdrawal_counts: tuple[tuple[str, WithdrawalNotes], ...] = ()
+    # Por municipio publicado: notas de la revisión y del campo (#735), si las hay.
+    review_counts: tuple[tuple[str, IndicioReviewNotes], ...] = ()
+    # Por municipio publicado con trozos retirados en vías: notas del contexto retirado (#730).
+    withdrawn_context_counts: tuple[tuple[str, WithdrawnContextNotes], ...] = ()
+    # Por municipio con fichero interno de cruces (#745): (cruces aplicados, sin proyección).
+    crossing_counts: tuple[tuple[str, int, int], ...] = ()
+    # Texto fijo si la publicación se escribió y el fichero interno de cruces no (#745, CA8).
+    crossings_failure: str | None = None
 
 
 def public_indicio_id(discrepancy: Discrepancy) -> str:
@@ -335,6 +380,7 @@ def _indicio_items(
     record: DiscrepancyRecord,
     public_id: str,
     entry: IndicioStretches,
+    withdrawal: IndicioWithdrawal | None,
     images: tuple[IndicioImages, ...],
     card: PublicCard,
     convergence: PublishedConvergence,
@@ -355,6 +401,9 @@ def _indicio_items(
     if not entry.stretches:
         if len(images) != 1 or entry.no_axis_reason is None:
             raise ValueError("build_discrepancy_layer: imágenes o tramos incoherentes")
+        zone = remaining_shape(discrepancy.zone, withdrawal)
+        if zone is None:
+            raise ValueError("build_discrepancy_layer: indicio sin trozos que publicar")
         if citations is not None and len(citations) != 1:
             raise ValueError("build_discrepancy_layer: citas del callejero incoherentes")
         if planning is not None and len(planning) != 1:
@@ -367,7 +416,7 @@ def _indicio_items(
                 placement=PublishedNoStretch(
                     entry.route_id, entry.no_axis_reason, entry.no_axis_detail
                 ),
-                zone=discrepancy.zone,
+                zone=zone,
                 card=card,
                 provenance=provenance,
                 convergence=convergence,
@@ -377,28 +426,40 @@ def _indicio_items(
                 planning_context=planning[0] if planning is not None else None,
             )
         ]
-    if len(images) != len(entry.stretches) or entry.route_id is None:
+    remaining: tuple[RemainingStretch, ...] = remaining_stretches(entry, withdrawal)
+    if len(images) != len(remaining) or entry.route_id is None:
         raise ValueError("build_discrepancy_layer: imágenes o tramos incoherentes")
-    if citations is not None and len(citations) != len(entry.stretches):
+    if citations is not None and len(citations) != len(remaining):
         raise ValueError("build_discrepancy_layer: citas del callejero incoherentes")
-    if planning is not None and len(planning) != len(entry.stretches):
+    if planning is not None and len(planning) != len(remaining):
         raise ValueError("build_discrepancy_layer: contexto de planeamiento incoherente")
     if not stretch_texts_approved():
         raise StretchNotPublishableError(STRETCH_TEXTS_NOT_APPROVED)
     items: list[PublishedDiscrepancy] = []
-    per_stretch = citations if citations is not None else (None,) * len(entry.stretches)
-    per_planning = planning if planning is not None else (None,) * len(entry.stretches)
-    for stretch, stretch_images, citation, context in zip(
-        entry.stretches, images, per_stretch, per_planning, strict=True
+    per_stretch = citations if citations is not None else (None,) * len(remaining)
+    per_planning = planning if planning is not None else (None,) * len(remaining)
+    for part, stretch_images, citation, context in zip(
+        remaining, images, per_stretch, per_planning, strict=True
     ):
+        stretch = part.stretch
         placement = publish_stretch(stretch, entry.route_id, discrepancy.kind, name)
+        feature_id = public_stretch_id(
+            public_id, entry.route_id, placement.km_start_m, placement.km_end_m
+        )
+        previous = (public_id, *inherited)
+        if part.original is not None:
+            # ADR 0128 §2: un enlace al tramo original abre sus partes (la primera en el orden).
+            original = publish_stretch(part.original, entry.route_id, discrepancy.kind, name)
+            original_id = public_stretch_id(
+                public_id, entry.route_id, original.km_start_m, original.km_end_m
+            )
+            if original_id != feature_id and original_id not in previous:
+                previous = (*previous, original_id)
         items.append(
             PublishedDiscrepancy(
-                public_id=public_stretch_id(
-                    public_id, entry.route_id, placement.km_start_m, placement.km_end_m
-                ),
+                public_id=feature_id,
                 indicio_id=public_id,
-                previous_ids=(public_id, *inherited),
+                previous_ids=previous,
                 placement=placement,
                 zone=MultiLineGeometry((stretch.line,), discrepancy.zone.srid),
                 card=card,
@@ -465,6 +526,8 @@ def build_discrepancy_layer(
     street_citation_snapshot: StreetRoadLayerSnapshot | None = None,
     planning_contexts: Mapping[str, tuple[PublishedPlanningContext | None, ...]] | None = None,
     planning_notes: PlanningContextNotes | None = None,
+    withdrawals: Mapping[str, IndicioWithdrawal] | None = None,
+    withdrawal_notes: WithdrawalNotes | None = None,
 ) -> DiscrepancyLayerBuild:
     """Indicios publicables de `report`, cada uno con su tabla de convergencia (`tables`, por
     `record_id`), sus tramos de #458 (`stretches`, por `record_id`; #459), las imágenes «antes
@@ -477,7 +540,13 @@ def build_discrepancy_layer(
     orden de sus tramos; #625) y su `street_citation_snapshot`, cada feature con coincidencia
     lleva la fila informativa de la cita del callejero; sin ellos (None), ninguna. La cita no
     cambia la ficha, la tabla ni el orden. Igual con `planning_contexts` (un bloque o None por
-    feature, #403) y sus `planning_notes`: si se da uno, se da el otro.
+    feature, #403) y sus `planning_notes`: si se da uno, se da el otro. Igual con
+    `withdrawals` (por `record_id`, la decisión de cada trozo, #416) y sus
+    `withdrawal_notes`: un indicio sin trozos que queden no sale (después de asignar los
+    `public_id`, así que los sufijos de los demás no cambian), uno recortado sale con lo que
+    queda (`remaining_stretches`, `remaining_shape`) y, si no queda ninguno en el municipio,
+    la publicación sale con cero features (CA3); las tablas, imágenes, citas y bloques de
+    planeamiento de los indicios que quedan corresponden a lo publicado.
 
     Orden: primero los tramos por (vía, km inicio, km fin, id); después los indicios sin eje
     en el orden canónico (ADR 0097 §6).
@@ -511,18 +580,26 @@ def build_discrepancy_layer(
         raise ValueError("build_discrepancy_layer: citas del callejero sin su capa o al revés")
     if (planning_contexts is None) != (planning_notes is None):
         raise ValueError("build_discrepancy_layer: planeamiento sin sus notas o al revés")
+    if (withdrawals is None) != (withdrawal_notes is None):
+        raise ValueError("build_discrepancy_layer: retirada sin sus notas o al revés")
     citation_row: PublishedStreetCitation | None = None
     if street_citations is not None and street_citation_snapshot is not None:
         if any(match is not None for found in street_citations.values() for match in found):
             citation_row = publish_street_citation(street_citation_snapshot)
     for _, record, public_id in selected:
+        withdrawal = withdrawals.get(record.record_id) if withdrawals is not None else None
+        entry = stretches.get(record.record_id)
+        if withdrawal is not None and withdrawal.affects_publication:
+            if entry is None:
+                raise StretchNotPublishableError(NO_INDICIO_STRETCHES)
+            if not indicio_kept(entry, withdrawal):
+                continue  # retirado entero (CA3): ni tabla, ni imágenes, ni feature
         table = tables.get(record.record_id)
         if table is None:
             raise NotPublishableReportError(code, f"indicio {public_id}: {NO_CONVERGENCE_TABLE}")
         indicio_images = images.get(record.record_id)
         if indicio_images is None:
             raise NotPublishableReportError(code, f"indicio {public_id}: {NO_INDICIO_IMAGES}")
-        entry = stretches.get(record.record_id)
         if entry is None:
             raise StretchNotPublishableError(NO_INDICIO_STRETCHES)
         used.append(table)
@@ -544,6 +621,7 @@ def build_discrepancy_layer(
             record,
             public_id,
             entry,
+            withdrawal,
             indicio_images,
             build_card(record.discrepancy),
             publish_convergence(table),
@@ -567,12 +645,55 @@ def build_discrepancy_layer(
             municipality_name=name,
             criterion_id=report.criterion_id,
             content=content,
-            convergence_notes=convergence_notes(used),
+            convergence_notes=convergence_notes(used) if used else None,
             images_notes=images_notes,
             stretch_notes=stretch_notes(items),
             legal_status_notes=legal_status_notes(statuses),
             street_citation_notes=citation_notes,
             planning_notes=planning_notes,
+            withdrawal_notes=withdrawal_notes,
+            withdrawn_context=(
+                withdrawn_context(withdrawal_notes.by_route, withdrawal_notes.infrastructure_routes)
+                if withdrawal_notes
+                else None
+            ),
+            withdrawn_context_notes=(
+                withdrawn_context_notes(
+                    withdrawal_notes.by_route, withdrawal_notes.infrastructure_routes
+                )
+                if withdrawal_notes
+                else None
+            ),
         ),
         omitted=omitted,
     )
+
+
+def with_review_marks(
+    publication: DiscrepancyLayerPublication,
+    marks: Sequence[IndicioPublicMarks],
+    notes: IndicioReviewNotes | None,
+) -> DiscrepancyLayerPublication:
+    """Copia con `review_mark`/`field_mark` en las features marcadas, el aviso de imágenes de
+    revisado en las que tienen marca de revisión y `review_notes` (#735, ADR 0129). Un
+    `tramo_id` de `marks` que no está en la publicación es un error de programación."""
+    by_id = {mark.tramo_id: mark for mark in marks}
+    present = {item.public_id for item in publication.content.items}
+    if not set(by_id) <= present:
+        raise ValueError("with_review_marks: marca de un tramo que no está publicado")
+    items: list[PublishedDiscrepancy] = []
+    for item in publication.content.items:
+        mark = by_id.get(item.public_id)
+        if mark is None:
+            items.append(item)
+            continue
+        images = item.images
+        if mark.review is not None:
+            images = replace(images, warning=INDICIO_IMAGES_WARNING_REVIEWED)
+        items.append(replace(item, review_mark=mark.review, field_mark=mark.field, images=images))
+    content = PublishableLayer[PublishedDiscrepancy](
+        name=publication.content.name,
+        items=tuple(items),
+        layer_provenance=publication.content.layer_provenance,
+    )
+    return replace(publication, content=content, review_notes=notes)

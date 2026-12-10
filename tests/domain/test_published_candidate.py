@@ -301,8 +301,17 @@ def test_senal_de_catastro_sin_fecha_falla() -> None:
         _layer([dataclasses.replace(base, signals=(signal,))])
 
 
-def test_solo_colmenar_es_publicable() -> None:
-    assert dict(CANDIDATE_PUBLISHABLE_MUNICIPALITIES) == {"28043": "Colmenar de Oreja"}
+def test_los_siete_del_piloto_son_publicables() -> None:
+    """Desde el 2026-12-10 los siete municipios del piloto están `verificado` (CA6 de #511)."""
+    assert dict(CANDIDATE_PUBLISHABLE_MUNICIPALITIES) == {
+        "28043": "Colmenar de Oreja",
+        "28013": "Aranjuez",
+        "28052": "Chinchón",
+        "28019": "Belmonte de Tajo",
+        "28170": "Villaconejos",
+        "28180": "Villarejo de Salvanés",
+        "28157": "Valdelaguna",
+    }
 
 
 def test_los_textos_de_la_medicion_son_los_del_adr() -> None:

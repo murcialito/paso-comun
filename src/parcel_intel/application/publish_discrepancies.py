@@ -21,13 +21,29 @@ La cita «consta en el callejero oficial» de cada feature (#625, ADR 0117) sale
 interna de caminos del callejero (#624), leída después del estado jurídico.
 El contexto de planeamiento de cada feature (#403, ADR 0124) sale de la capa derivada de
 planeamiento (#398/#494), leída después del callejero y solo con la marca de sus textos.
-Orden de los fallos: #94 → interno → tramos → tabla → imágenes → estado jurídico → callejero →
-planeamiento.
+La retirada de trozos en zona edificada, urbana o urbanizable (#416, ADR 0128) se decide justo
+después de los tramos, con los ficheros INTERNOS de `zona-edificada` y `planeamiento-trozos`;
+la tabla, las imágenes, el estado jurídico, el callejero y el planeamiento se calculan solo
+sobre lo que queda publicado.
+La marca de revisión y de campo de cada tramo (#735, ADR 0129) se añade al final: pide al sink
+la colección que escribiría (`render`), calcula la huella `huella_indicio@1` de cada tramo
+sobre ella y cruza las revisiones (`curated/indicios/`) y las comprobaciones de campo
+(`curated/campo/`, solo la colección `indicios`). Un fichero no válido hace fallar el
+municipio; las aprobaciones caducadas y las revisiones o comprobaciones huérfanas no: ese tramo
+sale sin marca y la CLI lo avisa.
+Los cruces con suelo de infraestructuras que recortan algo (#706, ADR 0130) se guardan al final
+en un fichero INTERNO por municipio (`crossings`, #745, ADR 0131) con la huella de la colección
+que se escribe (`render`, calculada tras la marca): solo si no falla ningún municipio y después
+de publicar; si publicar funciona y el fichero interno no, el resultado lo dice
+(`crossings_failure`).
+Orden de los fallos: #94 → interno → tramos → zona edificada → planeamiento por trozo →
+tabla → imágenes → estado jurídico → callejero → planeamiento → revisión → campo.
 
 Ningún mensaje lleva un `record_id`: solo el `public_id`, que ya es público.
 """
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
 
 from parcel_intel.application.build_convergence_tables import (
     NO_MANIFEST,
@@ -47,6 +63,11 @@ from parcel_intel.application.build_street_citations import (
     StreetCitationError,
     StreetCitations,
 )
+from parcel_intel.application.decide_piece_withdrawals import (
+    DecidePieceWithdrawalsUseCase,
+    WithdrawalError,
+)
+from parcel_intel.domain.built_zone import line_length
 from parcel_intel.domain.convergence import (
     ConvergenceNotComputableError,
     ConvergenceTable,
@@ -56,20 +77,50 @@ from parcel_intel.domain.convergence import (
     image_axis,
 )
 from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport
-from parcel_intel.domain.geometry import MultiLineGeometry
+from parcel_intel.domain.field_check import (
+    FieldCheckSet,
+    InvalidFieldCheckError,
+    reconcile_field_checks,
+)
+from parcel_intel.domain.field_check_texts import UnapprovedFieldCheckTextError
+from parcel_intel.domain.geometry import MultiLineGeometry, TrailShape
 from parcel_intel.domain.indicio_images import (
     IndicioImages,
     IndicioImagesNotes,
     build_indicio_images,
     indicio_images_notes,
 )
+from parcel_intel.domain.indicio_package import InvalidIndicioError, reviewable_indicios
 from parcel_intel.domain.indicio_pieces import indicio_pieces
+from parcel_intel.domain.indicio_public_review import indicio_public_marks
+from parcel_intel.domain.indicio_public_review_texts import (
+    UnapprovedIndicioPublicReviewTextError,
+)
+from parcel_intel.domain.indicio_review import (
+    IndicioReviewSet,
+    InvalidIndicioReviewError,
+    reconcile_indicios,
+)
 from parcel_intel.domain.indicio_stretches import (
     STRETCH_FILE_INVALID,
     STRETCH_FILE_MISSING,
     IndicioStretches,
     StretchFileMismatchError,
     check_stretch_file,
+)
+from parcel_intel.domain.infrastructure_crossing import (
+    MunicipalInfrastructureCrossings,
+    municipal_crossings,
+)
+from parcel_intel.domain.piece_withdrawal import (
+    IndicioWithdrawal,
+    WithdrawalNotes,
+    indicio_kept,
+    measured_selection,
+    remaining_shape,
+    remaining_stretches,
+    resolve_crossings,
+    withdrawal_notes,
 )
 from parcel_intel.domain.publication import NotRedistributableError
 from parcel_intel.domain.published_comparison import (
@@ -91,6 +142,7 @@ from parcel_intel.domain.published_discrepancy import (
     indicio_livestock_trail_ids,
     indicio_stretches,
     published_indicio_ids,
+    with_review_marks,
 )
 from parcel_intel.domain.published_legal_status import LegalStatusNotPublishableError
 from parcel_intel.domain.published_stretches import StretchNotPublishableError
@@ -100,11 +152,17 @@ from parcel_intel.ports.discrepancy_report_source import DiscrepancyReportSource
 from parcel_intel.ports.errors import (
     ComparisonManifestFileError,
     DiscrepancyReportUnavailableError,
+    FieldCheckFileError,
     HistoricCoverageError,
+    IndicioReviewFileError,
     IndicioStretchFileUnreadableError,
+    InfrastructureCrossingWriteError,
     TrailLayerFileError,
 )
+from parcel_intel.ports.field_check_source import FieldCheckSource
+from parcel_intel.ports.indicio_review_source import IndicioReviewSource
 from parcel_intel.ports.indicio_stretch_source import IndicioStretchSource
+from parcel_intel.ports.infrastructure_crossing_store import InfrastructureCrossingSink
 from parcel_intel.ports.published_discrepancy_sink import PublishedDiscrepancySink
 
 INDICIO_COMPARISON_COMMAND = "imagenes-comparacion-indicios"
@@ -117,6 +175,10 @@ _LEGAL_STATUS = "estado jurídico"
 _STRETCHES = "tramos de indicio"
 _STREET = "callejero oficial"
 _PLANNING = "planeamiento"
+_WITHDRAWAL = "retirada de trozos"
+_REVIEW = "revisión de indicios"
+_FIELD = "comprobaciones de campo"
+NOT_REVIEWABLE = f"{_REVIEW}: el fichero que se publicaría no es revisable"
 _INVALID_ROW = "fila no válida"
 _RERUN_SUFFIXES = ("ejecuta imagenes-comparacion", "ejecutar imagenes-comparacion")
 
@@ -127,6 +189,31 @@ def _for_indicios(reason: str) -> str:
     if reason.endswith(_RERUN_SUFFIXES):
         return f"{reason}-indicios"
     return reason
+
+
+_NO_REVIEWS = IndicioReviewSet()
+
+
+CROSSINGS_NOT_WRITTEN = (
+    "fichero interno de cruces con infraestructura: no se ha podido escribir; "
+    "la publicación sí se ha escrito"
+)
+
+
+@dataclass(frozen=True)
+class _CrossingInputs:
+    """Lo que hace falta para guardar los cruces de un municipio (#745)."""
+
+    ids: tuple[tuple[str, str], ...]
+    stretches: Mapping[str, IndicioStretches]
+    withdrawals: Mapping[str, IndicioWithdrawal]
+    zones: Mapping[str, TrailShape]
+
+
+@dataclass(frozen=True)
+class _Built:
+    build: DiscrepancyLayerBuild
+    crossings: _CrossingInputs | None = None
 
 
 class _MunicipalityFailed(Exception):
@@ -147,9 +234,17 @@ class PublishDiscrepanciesUseCase:
         stretches: IndicioStretchSource,
         street_citations: BuildStreetCitationsUseCase,
         planning_contexts: BuildIndicioPlanningContextsUseCase | None = None,
+        withdrawals: DecidePieceWithdrawalsUseCase | None = None,
+        reviews: IndicioReviewSource | None = None,
+        field_checks: FieldCheckSource | None = None,
+        crossings: InfrastructureCrossingSink | None = None,
     ) -> None:
         """`planning_contexts` None: sin contexto de planeamiento ni su bloque (solo tests
-        anteriores a #403; la CLI lo inyecta siempre)."""
+        anteriores a #403; la CLI lo inyecta siempre). `withdrawals` None: no se retira ningún
+        trozo ni sale el bloque `retirada` (solo tests anteriores a #416; la CLI lo inyecta
+        siempre). `reviews` y `field_checks` None: ni lee ni marca (solo tests anteriores a #735;
+        la CLI los inyecta siempre). `crossings` None: no se escribe el fichero interno de cruces
+        (#745; la CLI lo inyecta siempre)."""
         self._reports = reports
         self._sink = sink
         self._internal_reports = internal_reports
@@ -159,15 +254,23 @@ class PublishDiscrepanciesUseCase:
         self._stretches = stretches
         self._street_citations = street_citations
         self._planning_contexts = planning_contexts
+        self._withdrawals = withdrawals
+        self._reviews = reviews
+        self._field_checks = field_checks
+        self._crossings = crossings
 
     def execute(self, municipality_codes: Sequence[str]) -> DiscrepancyPublicationResult:
         publications: list[DiscrepancyLayerPublication] = []
         empty: list[str] = []
         omitted: list[tuple[str, OmittedByLicense]] = []
         failures: list[DiscrepancyPublicationFailure] = []
+        stored: list[MunicipalInfrastructureCrossings] = []
         for code in municipality_codes:
             try:
-                build = self._build(code)
+                built = self._build(code)
+                build = built.build
+                if built.crossings is not None and build.publication is not None:
+                    stored.append(self._crossing_file(code, build.publication, built.crossings))
             except _MunicipalityFailed as error:
                 failures.append(DiscrepancyPublicationFailure(code, error.reason))
                 continue
@@ -181,6 +284,7 @@ class PublishDiscrepanciesUseCase:
                 published=(), empty=tuple(empty), omitted=tuple(omitted), failures=tuple(failures)
             )
         published = self._sink.publish(publications) if publications else ()
+        crossings_failure = self._write_crossings(stored)
         return DiscrepancyPublicationResult(
             published=published,
             empty=tuple(empty),
@@ -225,9 +329,53 @@ class PublishDiscrepanciesUseCase:
                 for p in publications
                 if p.planning_notes is not None
             ),
+            withdrawal_counts=tuple(
+                (p.municipality_code, p.withdrawal_notes)
+                for p in publications
+                if p.withdrawal_notes is not None
+            ),
+            review_counts=tuple(
+                (p.municipality_code, p.review_notes)
+                for p in publications
+                if p.review_notes is not None
+            ),
+            crossing_counts=tuple(
+                (item.municipality_code, len(item.crossings), item.unmapped) for item in stored
+            ),
+            crossings_failure=crossings_failure,
+            withdrawn_context_counts=tuple(
+                (p.municipality_code, p.withdrawn_context_notes)
+                for p in publications
+                if p.withdrawn_context_notes is not None
+            ),
         )
 
-    def _build(self, code: str) -> DiscrepancyLayerBuild:
+    def _crossing_file(
+        self,
+        code: str,
+        publication: DiscrepancyLayerPublication,
+        inputs: _CrossingInputs,
+    ) -> MunicipalInfrastructureCrossings:
+        """Los cruces del municipio con la huella de la colección que se escribiría (tras la
+        marca de #735). Sin sink, no se calcula nada."""
+        try:
+            items = reviewable_indicios(self._sink.render(publication))
+        except InvalidIndicioError as error:
+            raise _MunicipalityFailed(NOT_REVIEWABLE) from error
+        return municipal_crossings(
+            code, inputs.ids, inputs.stretches, inputs.withdrawals, inputs.zones, items
+        )
+
+    def _write_crossings(self, stored: Sequence[MunicipalInfrastructureCrossings]) -> str | None:
+        if self._crossings is None or not stored:
+            return None
+        try:
+            self._crossings.write(stored)
+        except InfrastructureCrossingWriteError:
+            return CROSSINGS_NOT_WRITTEN
+        return None
+
+    def _build(self, code: str) -> _Built:
         try:
             report = self._reports.get_report(code)
         except DiscrepancyReportUnavailableError as error:
@@ -238,7 +386,7 @@ class PublishDiscrepanciesUseCase:
             # Reglas de #94 primero, sin leer el interno, el manifiesto ni las capas (CA12).
             ids = published_indicio_ids(report)
             if not ids:
-                return build_discrepancy_layer(report, {})
+                return _Built(build_discrepancy_layer(report, {}))
         except NotPublishableReportError as error:
             raise _MunicipalityFailed(f"no publicable: {error.reason}") from error
         except NotRedistributableError as error:
@@ -252,18 +400,28 @@ class PublishDiscrepanciesUseCase:
         except NotPublishableReportError as error:
             raise _MunicipalityFailed(error.reason) from error  # sin «no publicable:»
         stretches = self._indicio_stretches(code, report, internal, ids)
-        tables = self._tables(code, report, internal, dict(ids))
-        images, images_notes = self._images(code, report, internal, ids, stretches)
-        livestock = indicio_livestock_trail_ids(report, internal)
+        decided = self._decide_withdrawals(code, report, internal, ids, stretches)
+        by_record: Mapping[str, IndicioWithdrawal] = decided[0] if decided is not None else {}
+        kept = tuple(
+            (record_id, public_id)
+            for record_id, public_id in ids
+            if indicio_kept(stretches[record_id], by_record.get(record_id))
+        )
+        tables = self._tables(code, report, internal, kept, by_record)
+        images, images_notes = self._images(code, report, internal, ids, stretches, by_record)
+        kept_ids = {record_id for record_id, _ in kept}
+        livestock = tuple(
+            entry for entry in indicio_livestock_trail_ids(report, internal) if entry[0] in kept_ids
+        )
         try:
             statuses = self._legal_statuses.execute(code, livestock)
         except IndicioLegalStatusError as error:
             raise _MunicipalityFailed(f"{_LEGAL_STATUS}: {error.reason}") from error
-        lines = feature_lines(report, internal, ids, stretches)
+        lines = feature_lines(report, internal, ids, stretches, by_record)
         citations = self._citations(code, lines)
         planning = self._planning(code, lines, livestock)
         try:
-            return build_discrepancy_layer(
+            build = build_discrepancy_layer(
                 report,
                 tables,
                 statuses,
@@ -274,6 +432,8 @@ class PublishDiscrepanciesUseCase:
                 street_citation_snapshot=citations.snapshot,
                 planning_contexts=planning.contexts if planning is not None else None,
                 planning_notes=planning.notes if planning is not None else None,
+                withdrawals=by_record if decided is not None else None,
+                withdrawal_notes=decided[1] if decided is not None else None,
             )
         except StreetCitationNotPublishableError as error:
             raise _MunicipalityFailed(f"{_STREET}: {error.reason}") from error
@@ -287,6 +447,56 @@ class PublishDiscrepanciesUseCase:
             raise _MunicipalityFailed(f"{_TABLE}: {error.reason}") from error
         except LegalStatusNotPublishableError as error:
             raise _MunicipalityFailed(f"{_LEGAL_STATUS}: {error.reason}") from error
+        inputs = None
+        if self._crossings is not None and decided is not None:
+            internal_by_id = {record.record_id: record for record in internal.records}
+            inputs = _CrossingInputs(
+                ids=ids,
+                stretches=stretches,
+                withdrawals=by_record,
+                zones={rid: internal_by_id[rid].discrepancy.zone for rid, _ in ids},
+            )
+        return _Built(self._mark(code, build), inputs)
+
+    def _mark(self, code: str, build: DiscrepancyLayerBuild) -> DiscrepancyLayerBuild:
+        """Marca de revisión y de campo de cada tramo (#735, ADR 0129). Sin lectores, o sin
+        colección que marcar (#416), la publicación sale tal cual; igual sin revisiones ni
+        comprobaciones (nada cambia)."""
+        publication = build.publication
+        if publication is None or (self._reviews is None and self._field_checks is None):
+            return build
+        try:
+            items = reviewable_indicios(self._sink.render(publication))
+        except InvalidIndicioError as error:
+            raise _MunicipalityFailed(NOT_REVIEWABLE) from error
+        try:
+            review_set = self._reviews.reviews(code) if self._reviews is not None else None
+            review_state = reconcile_indicios(
+                code, items, review_set if review_set is not None else _NO_REVIEWS
+            )
+        except IndicioReviewFileError as error:
+            raise _MunicipalityFailed(f"{_REVIEW}: {error.detail}") from error  # sin la ruta
+        except InvalidIndicioReviewError as error:
+            raise _MunicipalityFailed(f"{_REVIEW}: {error}") from error
+        try:
+            checks = self._field_checks.checks(code) if self._field_checks is not None else None
+            own = FieldCheckSet(
+                tuple(c for c in checks.checks if c.collection == "indicios")
+                if checks is not None
+                else ()
+            )
+            field_state = reconcile_field_checks(code, items, None, own)
+        except FieldCheckFileError as error:
+            raise _MunicipalityFailed(f"{_FIELD}: {error.detail}") from error  # sin la ruta
+        except InvalidFieldCheckError as error:
+            raise _MunicipalityFailed(f"{_FIELD}: {error}") from error
+        try:
+            marks, notes = indicio_public_marks(review_state, field_state)
+        except (UnapprovedIndicioPublicReviewTextError, UnapprovedFieldCheckTextError) as error:
+            raise _MunicipalityFailed(str(error)) from error
+        if notes is None:
+            return build
+        return replace(build, publication=with_review_marks(publication, marks, notes))
 
     def _indicio_stretches(
         self,
@@ -321,15 +531,63 @@ class PublishDiscrepanciesUseCase:
             raise _MunicipalityFailed(f"{_STRETCHES}: {error.reason}") from error
         return {indicio.record_id: indicio for indicio in file.indicios}
 
+    def _decide_withdrawals(
+        self,
+        code: str,
+        report: MunicipalDiscrepancyReport,
+        internal: MunicipalDiscrepancyReport,
+        ids: tuple[tuple[str, str], ...],
+        stretches: dict[str, IndicioStretches],
+    ) -> tuple[Mapping[str, IndicioWithdrawal], WithdrawalNotes] | None:
+        """Decisión de cada trozo de cada indicio publicado (#416) y sus notas, o None sin
+        caso de uso. Precondición: `_indicio_stretches` ya pasó."""
+        if self._withdrawals is None:
+            return None
+        internal_by_id = {record.record_id: record for record in internal.records}
+        published = [
+            (
+                record_id,
+                tuple(
+                    line_length(piece)
+                    for piece in indicio_pieces(internal_by_id[record_id].discrepancy.zone)
+                ),
+            )
+            for record_id, _ in ids
+        ]
+        try:
+            decided = self._withdrawals.execute(code, report.criterion_id, published)
+        except WithdrawalError as error:
+            raise _MunicipalityFailed(f"{_WITHDRAWAL}: {error.reason}") from error
+        # Cruces con suelo de infraestructuras (#706, ADR 0130): recorte propio sobre #416.
+        by_record = {
+            record_id: resolve_crossings(
+                withdrawal, stretches[record_id], internal_by_id[record_id].discrepancy.zone
+            )
+            for record_id, withdrawal in decided.by_record.items()
+        }
+        return by_record, withdrawal_notes(by_record, stretches, decided.sources)
+
     def _tables(
         self,
         code: str,
         report: MunicipalDiscrepancyReport,
         internal: MunicipalDiscrepancyReport,
-        public: dict[str, str],
+        kept: tuple[tuple[str, str], ...],
+        by_record: Mapping[str, IndicioWithdrawal],
     ) -> dict[str, ConvergenceTable]:
+        """Tabla de cada indicio que queda publicado; la de uno recortado mide lo que queda
+        (#416, CA2)."""
+        public = dict(kept)
+        if not public:
+            return {}
+        measured = []
+        for stretch in indicio_stretches(report, internal):
+            if stretch.stretch_id not in public:
+                continue
+            selection = measured_selection(stretch.shape, by_record.get(stretch.stretch_id))
+            measured.append(stretch if selection is None else replace(stretch, selection=selection))
         try:
-            result = self._convergence.execute(code, indicio_stretches(report, internal))
+            result = self._convergence.execute(code, measured)
         except InvalidConvergenceStretchError as error:
             raise _MunicipalityFailed(f"{_TABLE}: tramo no válido") from error
         except TrailLayerFileError as error:
@@ -392,6 +650,7 @@ class PublishDiscrepanciesUseCase:
         internal: MunicipalDiscrepancyReport,
         ids: tuple[tuple[str, str], ...],
         stretches: dict[str, IndicioStretches],
+        by_record: Mapping[str, IndicioWithdrawal],
     ) -> tuple[dict[str, tuple[IndicioImages, ...]], IndicioImagesNotes]:
         """Imágenes «antes y ahora» de cada indicio, por `record_id`: una por tramo (la
         ventana que mejor cubre ese tramo, #459) o una sola si no tiene eje; y sus notas
@@ -409,19 +668,26 @@ class PublishDiscrepanciesUseCase:
         convergence = indicio_stretches(report, internal)
         images: dict[str, tuple[IndicioImages, ...]] = {}
         for (record_id, public_id), stretch in zip(ids, convergence, strict=True):
+            entry = stretches[record_id]
+            withdrawal = by_record.get(record_id)
+            if not indicio_kept(entry, withdrawal):
+                continue  # retirado entero (#416, CA3)
             axis = image_axis(stretch.shape)
             comparison = manifest.stretch(record_id)
-            entry = stretches[record_id]
             try:
                 if entry.stretches:
                     images[record_id] = tuple(
                         build_indicio_images(
-                            axis, comparison, MultiLineGeometry((s.line,), axis.srid)
+                            axis, comparison, MultiLineGeometry((s.stretch.line,), axis.srid)
                         )
-                        for s in entry.stretches
+                        for s in remaining_stretches(entry, withdrawal)
                     )
                 else:
-                    images[record_id] = (build_indicio_images(axis, comparison),)
+                    images[record_id] = (
+                        build_indicio_images(
+                            axis, comparison, measured_selection(stretch.shape, withdrawal)
+                        ),
+                    )
             except ComparisonNotPublishableError as error:
                 raise _MunicipalityFailed(
                     f"indicio {public_id}: {_IMAGES}: {_for_indicios(error.reason)}"
@@ -434,18 +700,28 @@ def feature_lines(
     internal: MunicipalDiscrepancyReport,
     ids: tuple[tuple[str, str], ...],
     stretches: dict[str, IndicioStretches],
+    withdrawals: Mapping[str, IndicioWithdrawal] | None = None,
 ) -> dict[str, tuple[MultiLineGeometry, ...]]:
     """Por `record_id`, la línea de cada feature publicada del indicio: la de cada tramo
-    (#459) o, sin eje, `image_axis` de su zona. Precondición: `check_internal_report` pasó."""
+    (#459) o, sin eje, `image_axis` de su zona. Con `withdrawals` (#416), solo lo que queda
+    publicado: los tramos recortados y, sin eje, los trozos que quedan; un indicio retirado
+    entero no está. Precondición: `check_internal_report` pasó."""
+    by_record = withdrawals or {}
     found: dict[str, tuple[MultiLineGeometry, ...]] = {}
     for (record_id, _), stretch in zip(ids, indicio_stretches(report, internal), strict=True):
-        axis = image_axis(stretch.shape)
         entry = stretches[record_id]
-        found[record_id] = (
-            tuple(MultiLineGeometry((s.line,), axis.srid) for s in entry.stretches)
-            if entry.stretches
-            else (axis,)
-        )
+        withdrawal = by_record.get(record_id)
+        if not indicio_kept(entry, withdrawal):
+            continue
+        axis = image_axis(stretch.shape)
+        if entry.stretches:
+            found[record_id] = tuple(
+                MultiLineGeometry((s.stretch.line,), axis.srid)
+                for s in remaining_stretches(entry, withdrawal)
+            )
+        else:
+            shape = remaining_shape(stretch.shape, withdrawal)
+            found[record_id] = (image_axis(shape) if shape is not None else axis,)
     return found
 
 

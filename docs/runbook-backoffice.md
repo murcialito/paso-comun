@@ -253,8 +253,8 @@ de Cloudflare.
 
 ### Una vez (lo hace el fundador)
 
-1. Copiar al repo privado las dos plantillas de `docs/plantillas/paso-comun-datos/`:
-   `desplegar-backoffice.yml` a `.github/workflows/` y `comprobar-cierre.sh` a `.github/scripts/`.
+1. Copiar la plantilla al repo privado: la hace la sesión local de Claude Code cuando el fundador se lo
+   pide en esa sesión (ver «Copiar la plantilla al repo privado (instrucción para la sesión local)»).
 2. Crear en Cloudflare el token de API con el permiso «Edit Cloudflare Workers», limitado a la cuenta y con
    caducidad de un año.
 3. Poner en el repo privado (Settings → Secrets and variables → Actions) los secretos
@@ -266,6 +266,37 @@ de Cloudflare.
    en local»): sin `catalogo/backoffice_paquetes.json` en el privado, la fase de sincronización falla.
 7. Lanzar el workflow a mano con `forzar` y anotar el resultado en el §10 (fecha, versión de Wrangler,
    recuentos de municipios y ficheros, fase y comprobación de cierre).
+
+### Copiar la plantilla al repo privado (instrucción para la sesión local)
+
+Cuando el fundador pide en la sesión local de Claude Code copiar o actualizar la plantilla del despliegue
+(historia #748, ADR 0131 §4), la sesión local hace esto, con `gh` y git en el portátil. Nunca lo hace un
+workflow ni un agente del repo público (ADR 0055 §5), y no lo hace sin que él lo pida en esa sesión:
+
+1. Clonar el repo privado en un directorio temporal (`gh repo clone murcialito/paso-comun-datos`).
+2. Copiar `docs/plantillas/paso-comun-datos/desplegar-backoffice.yml` a `.github/workflows/desplegar-backoffice.yml`
+   y `docs/plantillas/paso-comun-datos/comprobar-cierre.sh` a `.github/scripts/comprobar-cierre.sh` del privado.
+3. Hacer commit y `git push` a `main` del privado, y comprobar en el log del push que el workflow aparece.
+
+### Subir los cruces con infraestructura (paso de la pasada de publicación)
+
+`datos-privados subir-cruces` (historia #748, ADR 0131 §4) es un paso obligatorio de la pasada de
+publicación, que ejecuta la sesión local de Claude Code cuando el fundador le pide publicar o republicar,
+justo después de `publicar-discrepancias` de un municipio con cruces; el fundador no lo lanza aparte.
+Sin esa subida el backoffice sigue sin cruces (o con los de antes, descartados por desfasados):
+
+```bash
+uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 ...
+# a continuación, en la misma pasada de la sesión local:
+uv run python -m parcel_intel.cli.main datos-privados subir-cruces --municipio 28043 [--municipio ...]
+```
+
+- Sube `data/derived/cruces_infraestructura/interno/<ine>.json` como adjunto de release del repo privado
+  (catálogo `backoffice_cruces`, destino `derived/backoffice/cruces_infraestructura/<ine>.json`); el
+  `push` del catálogo dispara el despliegue, que lo sincroniza si el catálogo existe y lo pasa con `--cruces`.
+- Con el mismo contenido sale `<ine>: sin cambios` y no escribe nada. Sin fichero o con uno no válido,
+  `FALLO <ine>: …` y sale con 1; los demás municipios siguen.
+- Se niega con `CI` o `GITHUB_ACTIONS` definidas: ningún workflow lo lanza.
 
 ### Rotación del token
 

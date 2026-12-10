@@ -54,6 +54,8 @@ ALLOWED_PROPERTIES: Mapping[KitLayerId, frozenset[str]] = MappingProxyType(
             "ids_anteriores",
             "tramo",
             "planeamiento",  # #403, ADR 0124: se admite y no se exporta
+            "revision",  # #735, ADR 0129: marca de revisión; se admite y no se exporta
+            "campo",  # #735, ADR 0129: marca de campo; se admite y no se exporta
         },
         # `desaparicion` (#253, ADR 0063) también se admite y no se exporta.
         # `revision` (#244, la modalidad) se admite y no se exporta.

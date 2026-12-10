@@ -18,6 +18,11 @@ opciones nuevas a `tmp_path` o a la fixture, de forma explícita:
   estado jurídico»;
 - `--tramos` (historia #459) apunta a un fichero de tramos SINTÉTICO, con todos los indicios
   sin eje (`write_no_axis_stretch_files`): cada indicio sale como antes de #459;
+- `--zona-edificada` y `--planeamiento-trozos` (historia #416) apuntan a señales por trozo
+  SINTÉTICAS (`write_no_withdrawal_signal_files`): ningún trozo se retira y cada indicio se
+  publica como antes de #416;
+- `--revisiones-indicios`, `--revisoras` y `--campo` (historia #735) apuntan a rutas que no
+  existen: ninguna revisión ni comprobación real marca un tramo (lección de #416);
 - `--capas` lleva desde la historia #625 una capa del callejero (`callejero_caminos/<ine>.geojson`)
   SINTÉTICA y vacía, escrita con el escritor real de #624 (`write_empty_street_road_layers`):
   ningún indicio lleva la cita y se publica como antes. En las fixtures versionadas de
@@ -30,16 +35,34 @@ from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
+from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter
 from parcel_intel.adapters.discrepancy_files import GeoJsonDiscrepancyReportReader
 from parcel_intel.adapters.indicio_stretch_files.json_writer import JsonIndicioStretchWriter
+from parcel_intel.adapters.planning_stretch_files import JsonPlanningStretchWriter
+from parcel_intel.adapters.planning_stretch_files.layer_digest import FilePlanningLayerDigest
 from parcel_intel.adapters.raw_cache import HttpGet
 from parcel_intel.adapters.road_layer_files.street_directory_writer import (
     GeoJsonStreetRoadLayerWriter,
 )
 from parcel_intel.cli import main
+from parcel_intel.domain.built_zone import (
+    BUILT_ZONE_METHOD,
+    BuiltZoneAssessment,
+    MunicipalBuiltZoneReport,
+    StretchBuiltZone,
+    line_length,
+)
+from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport
 from parcel_intel.domain.geometry import Geometry
+from parcel_intel.domain.indicio_pieces import indicio_pieces
 from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
 from parcel_intel.domain.municipality import MunicipalBoundary
+from parcel_intel.domain.planning_stretch import (
+    PLANNING_STRETCH_METHOD,
+    MunicipalPlanningStretchReport,
+    StretchPlanning,
+    stretch_planning,
+)
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.published_discrepancy import is_publishable_indicio
 from parcel_intel.domain.street_directory import MunicipalStreetRoadLayer
@@ -158,6 +181,72 @@ def write_no_axis_stretch_files(internal: Path, output: Path, codes: Sequence[st
         )
 
 
+SYNTHETIC_CONSTRUCTION_PROVENANCE = Provenance(
+    source="catastro_inspire_bu",
+    url="https://example.invalid/wfsBU",
+    retrieved_at=date(2026, 12, 1),
+    license="Catastro INSPIRE (sintética)",
+    redistribution=Redistribution.INTERNAL_ONLY,
+)
+
+
+def no_withdrawal_signal_reports(
+    report: MunicipalDiscrepancyReport, layer_sha256: str | None
+) -> tuple[MunicipalBuiltZoneReport, MunicipalPlanningStretchReport]:
+    """Señales por trozo SINTÉTICAS (historia #416) de cada indicio publicable de `report`
+    (informe interno): todos los trozos `no` en zona edificada y `sin_clasificar` en el
+    planeamiento, así que ninguno se retira y el indicio se publica como antes de #416. La
+    capa de planeamiento sale `disponible` con `layer_sha256` (el de la capa derivada de
+    hoy) o `sin_datos` si es None."""
+    built: list[StretchBuiltZone] = []
+    planning: list[StretchPlanning] = []
+    indicios = [r for r in report.records if is_publishable_indicio(r.discrepancy)]
+    for record in indicios:
+        for k, piece in enumerate(indicio_pieces(record.discrepancy.zone)):
+            length = line_length(piece)
+            built.append(
+                StretchBuiltZone(record.record_id, k, BuiltZoneAssessment("no", length, 0.0, None))
+            )
+            planning.append(stretch_planning(record.record_id, k, length, {}))
+    built_report = MunicipalBuiltZoneReport(
+        municipality_code=report.municipality_code,
+        method=BUILT_ZONE_METHOD,
+        discrepancy_criterion_id=report.criterion_id,
+        indicio_count=len(indicios),
+        construction_provenance=(SYNTHETIC_CONSTRUCTION_PROVENANCE,),
+        tiles_requested=1,
+        tiles_failed=0,
+        stretches=tuple(built),
+    )
+    planning_report = MunicipalPlanningStretchReport(
+        municipality_code=report.municipality_code,
+        method=PLANNING_STRETCH_METHOD,
+        discrepancy_criterion_id=report.criterion_id,
+        indicio_count=len(indicios),
+        layer_status="disponible" if layer_sha256 is not None else "sin_datos",
+        layer_reason=None if layer_sha256 is not None else "sin capa (sintética)",
+        layer_polygon_count=0,
+        layer_sha256=layer_sha256,
+        layer_provenance=SYNTHETIC_BOUNDARY_PROVENANCE if layer_sha256 is not None else None,
+        stretches=tuple(planning),
+    )
+    return built_report, planning_report
+
+
+def write_no_withdrawal_signal_files(
+    internal: Path, built_zone: Path, planning_stretches: Path, capas: Path, codes: Sequence[str]
+) -> None:
+    """Escribe con los escritores reales de #414 y #415 las señales SINTÉTICAS de
+    `no_withdrawal_signal_reports` de cada municipio de `codes` (historia #416). El sha256 de
+    la capa de planeamiento es el de `capas/planeamiento/<ine>.geojson` si existe."""
+    reader = GeoJsonDiscrepancyReportReader(internal)
+    digest = FilePlanningLayerDigest(capas / "planeamiento")
+    for code in codes:
+        built, planning = no_withdrawal_signal_reports(reader.get_report(code), digest.sha256(code))
+        JsonBuiltZoneWriter(built_zone).write(built)
+        JsonPlanningStretchWriter(planning_stretches).write(planning)
+
+
 def indicio_publication_options(
     publicable: Path,
     capas: Path,
@@ -182,6 +271,9 @@ def indicio_publication_options(
         write_indicio_manifests(internal, comparison, base / "cache_indicios", wanted, http)
         write_no_axis_stretch_files(internal, base / "tramos_indicio", wanted)
         write_empty_street_road_layers(capas, wanted)
+        write_no_withdrawal_signal_files(
+            internal, base / "zona_edificada", base / "planeamiento_trozos", capas, wanted
+        )
     return [
         "--interno",
         str(internal),
@@ -197,4 +289,15 @@ def indicio_publication_options(
         str(base / "sin_curated_vias"),
         "--tramos",
         str(base / "tramos_indicio"),
+        "--zona-edificada",
+        str(base / "zona_edificada"),
+        "--planeamiento-trozos",
+        str(base / "planeamiento_trozos"),
+        # Historia #735: ni revisiones, ni régimen, ni comprobaciones de campo reales.
+        "--revisiones-indicios",
+        str(base / "sin_revisiones_indicios"),
+        "--revisoras",
+        str(base / "sin_revisoras.json"),
+        "--campo",
+        str(base / "sin_campo"),
     ]

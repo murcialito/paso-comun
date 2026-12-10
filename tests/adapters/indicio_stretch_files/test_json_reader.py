@@ -51,6 +51,7 @@ def test_ida_y_vuelta_con_el_escritor(tmp_path: Path) -> None:
         assert [(p.stretch_id, p.other_stretch_ids, p.reason) for p in got.pieces] == [
             (p.stretch_id, p.other_stretch_ids, p.reason) for p in want.pieces
         ]
+        assert [p.km_intervals for p in got.pieces] == [p.km_intervals for p in want.pieces]
         assert len(got.stretches) == len(want.stretches)
         for gs, ws in zip(got.stretches, want.stretches, strict=True):
             assert gs.stretch_id == ws.stretch_id and gs.too_short == ws.too_short

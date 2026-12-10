@@ -112,6 +112,7 @@ ALLOWED_KEYS = frozenset(
         "trozo",
         "tramo",
         "otros_tramos",
+        "intervalos_km",
     }
 )
 """Claves fijas. Las de `sin_eje` y `trozos_sin_tramo` son motivos cerrados y se comprueban
@@ -181,6 +182,7 @@ def _piece(piece: PieceMapping) -> dict[str, object]:
         "tramo": piece.stretch_id,
         "otros_tramos": list(piece.other_stretch_ids),
         "motivo": piece.reason,
+        "intervalos_km": [[a, b] for a, b in piece.km_intervals],
     }
 
 

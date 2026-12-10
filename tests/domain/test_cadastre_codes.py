@@ -47,8 +47,17 @@ def test_lee_la_tabla_en_cada_llamada(monkeypatch: pytest.MonkeyPatch) -> None:
     assert dict(verified_municipality_names()) == {}
 
 
-def test_solo_colmenar_verificado() -> None:
-    assert dict(verified_municipality_names()) == {"28043": "Colmenar de Oreja"}
+def test_los_siete_del_piloto_verificados() -> None:
+    """Desde el 2026-12-10 (dos pasadas locales del CA6 de #511)."""
+    assert dict(verified_municipality_names()) == {
+        "28043": "Colmenar de Oreja",
+        "28013": "Aranjuez",
+        "28052": "Chinchón",
+        "28019": "Belmonte de Tajo",
+        "28170": "Villaconejos",
+        "28180": "Villarejo de Salvanés",
+        "28157": "Valdelaguna",
+    }
 
 
 def test_aviso_de_pendiente() -> None:

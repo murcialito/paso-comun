@@ -24,6 +24,9 @@ from typing import Final, Literal, get_args
 from parcel_intel.domain.candidate_review import candidate_fingerprint, is_candidate_id, is_sha256
 from parcel_intel.domain.cut_candidate import CutCandidate
 from parcel_intel.domain.field_check_texts import (
+    PublicFieldMark as PublicFieldMark,
+)
+from parcel_intel.domain.field_check_texts import (
     UnapprovedFieldCheckTextError,
     field_check_mark_text,
     field_check_texts_approved,
@@ -257,15 +260,6 @@ def reconcile_field_checks(
                 )
             )
     return FieldCheckState(municipality_code, tuple(elements), tuple(orphans))
-
-
-@dataclass(frozen=True)
-class PublicFieldMark:
-    """Lo único que se publica de una comprobación: el valor cerrado, el mes y la frase."""
-
-    valor: Literal["comprobado_en_campo"]
-    mes: str  # `AAAA-MM`
-    texto: str
 
 
 def public_field_mark(

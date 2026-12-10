@@ -52,6 +52,9 @@ DOCUMENT_KEYS = {
     # colección desde #459 (indicios_por_tramo@1): sin titularidad ni referencias.
     "comparacion",
     "formato",
+    # Qué comprobar en las vías con trozos retirados (#730, `contexto_retirado@1`): textos fijos por
+    # vía, sin km, metros, ids de indicio ni titularidad (lo comprueba #730 CA1).
+    "contexto_retirado",
 }
 FEATURE_TOP_KEYS = {"type", "id", "geometry", "properties"}
 OWNERSHIP_KEY_RE = re.compile(

@@ -1032,6 +1032,26 @@ class IndicioStretchFileUnreadableError(Exception):
         self.municipality_code = municipality_code
 
 
+class BuiltZoneFileUnreadableError(Exception):
+    """El fichero INTERNO de zona edificada de un municipio existe pero no se puede leer o no
+    cumple el formato de #414 (ADR 0084 §7) -- historia #416. No equivale a «sin fichero»
+    (`None`). El mensaje lleva la ruta y ningún valor del fichero."""
+
+    def __init__(self, path: str) -> None:
+        super().__init__(f"Fichero de zona edificada no válido: {path}")
+        self.path = path
+
+
+class PlanningStretchFileUnreadableError(Exception):
+    """El fichero INTERNO de planeamiento por trozo de un municipio existe pero no se puede
+    leer o no cumple el formato de #415 (ADR 0096) -- historia #416. No equivale a «sin
+    fichero» (`None`). El mensaje lleva la ruta y ningún valor del fichero."""
+
+    def __init__(self, path: str) -> None:
+        super().__init__(f"Fichero de planeamiento por trozo no válido: {path}")
+        self.path = path
+
+
 class PublishedIndicioFileError(ValueError):
     """El fichero publicado de indicios existe pero no se puede leer o no es un
     `FeatureCollection` válido -- historia #563. El motivo es fijo: nunca lleva valores."""
@@ -1264,6 +1284,25 @@ class FieldCaseFileError(Exception):
 class FieldCaseSinkError(Exception):
     """No se pudo escribir `curated/validacion/campo/<ine>.json` -- historia #547. El fichero
     anterior queda como estaba. Motivo fijo, sin valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+class InfrastructureCrossingFileError(Exception):
+    """El fichero interno de cruces con infraestructura existe pero no se puede leer, es de otro
+    formato o de otro municipio -- historia #745, ADR 0131. `reason` es un motivo fijo: nunca
+    lleva la ruta ni un valor del fichero."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+class InfrastructureCrossingWriteError(Exception):
+    """No se pudo escribir el fichero interno de cruces con infraestructura -- historia #745.
+    Texto fijo, sin rutas ni valores."""
 
     def __init__(self, detail: str) -> None:
         super().__init__(detail)

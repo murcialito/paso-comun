@@ -324,7 +324,7 @@ function estadoDivulgado(valor, textos) {
 // aviso sale del dato. Los municipios salen de `via.municipios` (sin astillas), en el orden del
 // índice. Sin municipios (solo astillas) o sin forma esperada: `null` y se cae a la ficha del trazado.
 // Historia #524: tipo, anchura legal y estado jurídico salen YA redactados del dato; aquí solo se copian.
-export function fichaVia(via, municipios, aviso, config) {
+export function fichaVia(via, municipios, aviso, config, contextoRetirado = null) {
   if (via === null || typeof via !== "object" || !Array.isArray(via.municipios)) return null;
   const textos = config.fichaVia.textos;
   const nombres = municipios.filter((m) => via.municipios.includes(m.ine)).map((m) => m.nombre);
@@ -358,9 +358,88 @@ export function fichaVia(via, municipios, aviso, config) {
       : null,
     competencia: textos.competencia,
     continuacion: continua ? conNumero(textos.continuacion, Math.floor(parte * 100)) : null,
+    // Historia #730: lo que ya viene redactado en el dato (`contexto_retirado@1` o `@2`); `null` sin entrada.
+    contextoRetirado,
     aviso,
     boton: textos.verEntera,
   };
+}
+
+// Historias #730 y #751: qué comprobar donde #416 retiró trozos de indicio o un cruce con suelo de
+// infraestructuras recortó algo. `colecciones` son las `properties` de las colecciones de
+// `discrepancias` cargadas, en el orden del índice. Los textos y el encabezado viajan en el dato,
+// ya aprobados por el fundador: el visor no guarda copia (solo las claves de motivo, para ordenar).
+// `contexto_retirado@2` lleva cada texto con su motivo: se ordenan por `MOTIVOS_CONTEXTO_RETIRADO`
+// (gana la primera colección en el orden del índice) y una entrada con motivo repetido,
+// desconocido o fuera de orden, o con un texto vacío, no aporta nada en esa colección.
+// `contexto_retirado@1` (textos sin clave) se une después con el algoritmo de #730, sin repetir
+// textos, manteniendo el orden relativo de cada lista. Encabezado: el de la primera colección
+// `@2` que aporta; si no hay, el de la primera `@1`. Sin ningún texto, `null`. Pura.
+export const FORMATO_CONTEXTO_RETIRADO = "contexto_retirado@1";
+export const FORMATO_CONTEXTO_RETIRADO_2 = "contexto_retirado@2";
+export const FORMATOS_CONTEXTO_RETIRADO = [FORMATO_CONTEXTO_RETIRADO, FORMATO_CONTEXTO_RETIRADO_2];
+export const MOTIVOS_CONTEXTO_RETIRADO = [
+  "parcelacion_catalogada",
+  "zona_edificada",
+  "suelo_urbano_o_urbanizable",
+  "infraestructura",
+];
+
+// Textos de una entrada `@2` por motivo (`[motivo, texto]`), o `null` si la forma no es válida.
+function textosContextoV2(textos) {
+  if (!Array.isArray(textos) || textos.length === 0) return null;
+  const pares = [];
+  let ultimo = -1;
+  for (const t of textos) {
+    if (!esObjeto(t)) return null;
+    const posicion = MOTIVOS_CONTEXTO_RETIRADO.indexOf(t.motivo);
+    const texto = cadenaNoVacia(t.texto);
+    if (posicion <= ultimo || texto === null) return null;
+    ultimo = posicion;
+    pares.push([t.motivo, texto]);
+  }
+  return pares;
+}
+
+export function contextoRetiradoVia(viaId, colecciones) {
+  let encabezadoV2 = null;
+  let encabezadoV1 = null;
+  const porMotivo = new Map();
+  const listasV1 = [];
+  for (const propiedades of Array.isArray(colecciones) ? colecciones : []) {
+    const bloque = propiedades?.contexto_retirado;
+    if (!esObjeto(bloque) || !FORMATOS_CONTEXTO_RETIRADO.includes(bloque.formato)) continue;
+    const cabecera = cadenaNoVacia(bloque.encabezado);
+    if (cabecera === null || !Array.isArray(bloque.vias)) continue;
+    const entrada = bloque.vias.find((v) => esObjeto(v) && v.via === viaId);
+    if (!entrada || !Array.isArray(entrada.textos)) continue;
+    if (bloque.formato === FORMATO_CONTEXTO_RETIRADO_2) {
+      const pares = textosContextoV2(entrada.textos);
+      if (pares === null) continue;
+      if (encabezadoV2 === null) encabezadoV2 = cabecera;
+      for (const [motivo, texto] of pares) if (!porMotivo.has(motivo)) porMotivo.set(motivo, texto);
+    } else {
+      const propios = entrada.textos.map(cadenaNoVacia).filter((t) => t !== null);
+      if (propios.length === 0) continue;
+      if (encabezadoV1 === null) encabezadoV1 = cabecera;
+      listasV1.push(propios);
+    }
+  }
+  const textos = [];
+  for (const motivo of MOTIVOS_CONTEXTO_RETIRADO) {
+    if (porMotivo.has(motivo) && !textos.includes(porMotivo.get(motivo))) textos.push(porMotivo.get(motivo));
+  }
+  for (const propios of listasV1) {
+    propios.forEach((t, i) => {
+      if (textos.includes(t)) return;
+      // Antes del primer texto posterior de esta lista que ya esté; si no, al final.
+      const siguiente = propios.slice(i + 1).map((x) => textos.indexOf(x)).filter((k) => k >= 0);
+      if (siguiente.length === 0) textos.push(t);
+      else textos.splice(Math.min(...siguiente), 0, t);
+    });
+  }
+  const encabezado = encabezadoV2 ?? encabezadoV1;
+  return encabezado === null ? null : { encabezado, textos };
 }
 
 const CONFIANZAS = new Set(["baja", "media", "alta"]);
@@ -576,7 +655,13 @@ const imagenIndicioValida = (i) =>
 export function fichaImagenesIndicio(propiedades, notas, config) {
   const b = propiedades?.imagenes_comparacion;
   if (b === null || typeof b !== "object" || Array.isArray(b)) return null;
-  if (b.aviso !== config.textos.avisoImagenesLimitadas) return null;
+  // Historia #736: el de siempre, o el de un tramo revisado (copia aprobada en `config.textos`).
+  if (
+    b.aviso !== config.textos.avisoImagenesLimitadas &&
+    !(revisionIndicio(propiedades, config) !== null && b.aviso === config.textos.revisionIndicios.avisoImagenes)
+  ) {
+    return null;
+  }
   if (!Array.isArray(b.ventanas) || b.ventanas.length === 0) return null;
   for (const v of b.ventanas) {
     if (v === null || typeof v !== "object") return null;
@@ -667,15 +752,67 @@ export function mensajeErrorCapa(capa, municipio) {
 
 // Opciones de estilo que `mapa.anadirCapa` espera, a partir de la descripción de `config.js`
 // (#165): `{ clave }` fija o `{ claveDe }`, que elige la clave por una propiedad del trazado.
-export function opcionesDeEstilo(capa) {
-  const { clave, porPropiedad, claves, defecto } = capa.estilo;
+// Historia #736: con `config`, una capa cuyo estilo declara `sinConfirmar` pinta con esa clave los
+// tramos con revisión «sin confirmar» válida (publicada y con el texto aprobado); no cambia nada más.
+export function opcionesDeEstilo(capa, config = null) {
+  const { clave, porPropiedad, claves, defecto, sinConfirmar } = capa.estilo;
   if (clave !== undefined) return { clave };
   return {
     claveDe: (propiedades) => {
+      if (sinConfirmar !== undefined && config !== null && revisionIndicio(propiedades, config)?.estado === "sin_confirmar") {
+        return sinConfirmar;
+      }
       const valor = propiedades?.[porPropiedad];
       return typeof valor === "string" && Object.hasOwn(claves, valor) ? claves[valor] : defecto;
     },
   };
+}
+
+// Historia #736 (#515 §7): marca de revisión a mano de un indicio publicado (#735). Lista blanca
+// cerrada: `revision = {estado, texto}` con estado «revisado» o «sin_confirmar» y el texto igual a
+// la copia aprobada de `config.js`. Ausente: `null` sin ruido. De forma desconocida o con otro
+// texto: `null` (el tramo se pinta y se muestra como antes) y un `console.error` por propiedad,
+// sin el texto. No recalcula nada ni lee motivos.
+const ESTADOS_REVISION = Object.freeze({ revisado: "revisado", sin_confirmar: "sinConfirmar" });
+const registradas = new WeakSet();
+
+function registrarUna(propiedades, mensaje) {
+  if (propiedades !== null && typeof propiedades === "object") {
+    if (registradas.has(propiedades)) return;
+    registradas.add(propiedades);
+  }
+  console.error(mensaje);
+}
+
+export function revisionIndicio(propiedades, config) {
+  const r = propiedades?.revision;
+  if (r === undefined || r === null) return null;
+  const copias = config.textos.revisionIndicios;
+  const clave = r !== null && typeof r === "object" && !Array.isArray(r) ? ESTADOS_REVISION[r.estado] : undefined;
+  if (typeof r.estado !== "string" || !Object.hasOwn(ESTADOS_REVISION, r.estado) || r.texto !== copias[clave]) {
+    registrarUna(propiedades, "Indicio con marca de revisión de forma desconocida: se muestra sin marca");
+    return null;
+  }
+  return { estado: r.estado, texto: r.texto };
+}
+
+// Historia #736: marca de comprobación sobre el terreno de un indicio (#735, ADR 0123). El texto
+// publicado debe ser la plantilla aprobada con el mes del propio dato; si no, no hay marca.
+export function marcaCampo(propiedades, config) {
+  const c = propiedades?.campo;
+  if (c === undefined || c === null) return null;
+  const { plantilla, meses } = config.textos.revisionIndicios.campo;
+  const m = c !== null && typeof c === "object" ? /^(\d{4})-(0[1-9]|1[0-2])$/.exec(String(c.mes)) : null;
+  if (
+    c === null || typeof c !== "object" ||
+    c.valor !== "comprobado_en_campo" ||
+    m === null ||
+    c.texto !== plantilla.replace("{mes}", meses[Number(m[2]) - 1]).replace("{anio}", m[1])
+  ) {
+    registrarUna(propiedades, "Indicio con marca de campo de forma desconocida: se muestra sin marca");
+    return null;
+  }
+  return { texto: c.texto };
 }
 
 
@@ -738,6 +875,7 @@ export function crearControlador({
     erroresGlobales: [], // mensajes de las cargas globales fallidas (se mantienen a la vista)
     // Historia #407: capas por zona. Una entrada por (capa, municipio) en `zonaCargada`.
     zonaCargada: new Map(), // `capa|ine` -> features del fichero, tal cual
+    zonaPropiedades: new Map(), // `capa|ine` -> `properties` de la colección (#730)
     zonaEnCurso: new Map(), // `capa|ine` -> ficha de la petición (anulable)
     zonaFallida: new Map(), // `capa|ine` -> mensaje de error
     zonaConservar: new Set(), // ine cuyas cargas se aceptan y se conservan
@@ -919,6 +1057,8 @@ export function crearControlador({
         convergencia: fichaConvergencia(propiedades),
         desaparicion: fichaDesaparicion(propiedades),
         revision: esCandidato(capa) ? marcaRevision(propiedades, config) : null,
+        revisionIndicio: esCandidato(capa) ? null : revisionIndicio(propiedades, config),
+        campo: esCandidato(capa) ? null : marcaCampo(propiedades, config),
         tramo: modeloTramo(capa, json, propiedades, id),
       };
     }
@@ -940,8 +1080,18 @@ export function crearControlador({
     if (estado.vias === false) return { ...modelo, nota: config.fichaVia.textos.noDisponible };
     if (estado.vias === null) return modelo;
     const via = estado.vias.porTrozo.get(`${origen.ine}|${origen.id}`);
-    const ficha = via ? fichaVia(via, estado.municipios, estado.vias.aviso, config) : null;
+    const ficha = via
+      ? fichaVia(via, estado.municipios, estado.vias.aviso, config, contextoRetiradoDe(via.id))
+      : null;
     return ficha === null ? modelo : { ...modelo, tipo: "via", via: ficha };
+  }
+
+  // Historia #730: las propiedades de las colecciones de indicios cargadas, en el orden del índice.
+  function contextoRetiradoDe(viaId) {
+    const colecciones = estado.municipios
+      .map((m) => estado.zonaPropiedades.get(claveZona("discrepancias", m.ine)))
+      .filter((p) => p !== undefined);
+    return contextoRetiradoVia(viaId, colecciones);
   }
 
   // Historia #405: la vía resaltada deja de estarlo al abrir otra ficha o cerrarla.
@@ -1175,7 +1325,7 @@ export function crearControlador({
       estado.origen[capa.id] = origen;
       estado.datos[capa.id] = geojson;
       mapa.anadirCapa(capa.id, geojson, {
-        ...opcionesDeEstilo(capa),
+        ...opcionesDeEstilo(capa, config),
         orden: capa.orden,
         alPulsar: (propiedades, id) => abrirFicha(capa, propiedades, id),
       });
@@ -1266,7 +1416,7 @@ export function crearControlador({
     estado.origen[capa.id] = origen;
     estado.datos[capa.id] = geojson;
     mapa.anadirCapa(capa.id, geojson, {
-      ...opcionesDeEstilo(capa),
+      ...opcionesDeEstilo(capa, config),
       orden: capa.orden,
       alPulsar: (propiedades, id) => abrirFicha(capa, propiedades, id),
       atenuar: atenuadoZona(capa.id),
@@ -1289,9 +1439,12 @@ export function crearControlador({
     estado.zonaEnCurso.set(clave, ficha);
     estado.zonaFallida.delete(clave);
     let features = null;
+    let propiedades = null;
     let fallo = false;
     try {
-      features = (await cargarCapa(capa, municipio.capas[capa.id])).json.features;
+      const { json } = await cargarCapa(capa, municipio.capas[capa.id]);
+      features = json.features;
+      propiedades = json.properties ?? null;
     } catch {
       fallo = true;
     }
@@ -1303,7 +1456,10 @@ export function crearControlador({
       return;
     }
     if (fallo) estado.zonaFallida.set(clave, mensajeErrorCapa(capa, municipio));
-    else estado.zonaCargada.set(clave, features);
+    else {
+      estado.zonaCargada.set(clave, features);
+      if (propiedades !== null) estado.zonaPropiedades.set(clave, propiedades);
+    }
     dibujarZona(capa);
     refrescarMensajes();
   }
@@ -1316,6 +1472,7 @@ export function crearControlador({
         const [capaId, ine] = clave.split("|");
         if (estado.zonaConservar.has(ine)) continue;
         claves.delete(clave);
+        estado.zonaPropiedades.delete(clave);
         afectadas.add(capaId);
       }
     }
@@ -1355,6 +1512,7 @@ export function crearControlador({
   // Vacía la zona: se vuelve a la vista de España.
   function limpiarZona() {
     estado.zonaCargada.clear();
+    estado.zonaPropiedades.clear();
     estado.zonaEnCurso.clear();
     estado.zonaFallida.clear();
     estado.zonaConservar = new Set();
@@ -1471,7 +1629,7 @@ export function crearControlador({
       }
       estado.datos[capa.id] = geojson;
       mapa.anadirCapa(capa.id, geojson, {
-        ...opcionesDeEstilo(capa),
+        ...opcionesDeEstilo(capa, config),
         orden: capa.orden,
         alPulsar: (propiedades, id) => abrirFicha(capa, propiedades, id),
       });

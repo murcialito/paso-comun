@@ -136,6 +136,14 @@ def build_index(
     return {"municipios": municipalities}, provenance
 
 
+def _empty_collection(document: object) -> bool:
+    return (
+        isinstance(document, dict)
+        and document.get("type") == "FeatureCollection"
+        and document.get("features") == []
+    )
+
+
 def read_existing_entries(directory: Path, skip: set[tuple[str, str]]) -> list[IndexEntry]:
     """Entradas del índice de los ficheros ya publicados en `directory` que no se van
     a reemplazar, en todas las capas de `INDEXED_LAYER_IDS` (#94: así `publicar-capas`
@@ -157,6 +165,8 @@ def read_existing_entries(directory: Path, skip: set[tuple[str, str]]) -> list[I
                 continue
             try:
                 document = json.loads(path.read_text(encoding="utf-8"))
+                if _empty_collection(document):
+                    continue  # colección vacía publicada (#416): sin extensión, sin entrada
                 entries.append(entry_from_document(layer_id, match.group(1), document))
             except (OSError, UnicodeDecodeError, ValueError) as error:
                 # `PublishedLayerError` es un `ValueError`, como el de JSON ilegible.

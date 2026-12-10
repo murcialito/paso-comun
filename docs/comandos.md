@@ -314,7 +314,50 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # «CC BY 4.0 Comunidad de Madrid». El kit, `site/gpx.js` y `paquete-indicios` admiten la clave sin exportarla; `huella_indicio@1` no cambia. Orden de los fallos: #94 → interno →
 # tramos → tabla → imágenes → estado jurídico → callejero → planeamiento. Orden completo: `planeamiento-municipios --ambito` → `vias-pecuarias-municipios` →
 # `callejero-caminos-municipios` → `discrepancias` → `tramos-indicio` → `imagenes-comparacion-indicios` → `publicar-discrepancias`.
-uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--umbral-aparece 0.5] [--salida site/datos]
+# Retirada de trozos (historia #416, ADR 0128): justo después de los tramos lee los ficheros INTERNOS de `zona-edificada` (--zona-edificada) y `planeamiento-trozos`
+# (--planeamiento-trozos) y el sha256 de `--capas`/planeamiento/<ine>.geojson. Un trozo con zona edificada `si` o con predominante parcelación catalogada, suelo urbano o
+# urbanizable sectorizado o sin precisar NO se publica: un tramo con eje que toca lo retirado se parte (ids nuevos; el id del tramo original va a `ids_anteriores`; partes de
+# menos de 25 m junto a lo retirado se descartan como residuo), un indicio sin eje publica la MultiLineString de los trozos que quedan, un indicio sin nada que quede no sale y,
+# si no queda ninguno en el municipio, se publica una colección VACÍA con su .procedencia.json (sustituye a la anterior; sin entrada en el índice). `sin_datos` en una señal no
+# retira por esa señal: se cuenta y sale `AVISO <ine>: N señales de trozo sin datos; …` en stderr. Tabla, imágenes, callejero y planeamiento, sobre lo que queda; un indicio
+# sin trozos retirados sale igual que antes. El .procedencia.json lleva el bloque `retirada` (método `retirada_trozos@1`, `@2` desde #706, política, umbrales con su nota, métodos de las
+# señales, capa de planeamiento con sha256, origen/licencia/fechas de las construcciones sin URLs, recuentos). Fichero ausente, ilegible, de otro método, municipio o criterio,
+# sin algún indicio, con otros trozos o longitudes (0,01 m) o, el de planeamiento, con otro sha256 de capa: `ERROR <ine>: retirada de trozos: … ejecuta zona-edificada` (o
+# `planeamiento-trozos`), sin ids, y no escribe nada. Orden de los fallos: #94 → interno → tramos → zona edificada → planeamiento por trozo → tabla → imágenes → estado jurídico →
+# callejero → planeamiento. La línea de resumen añade `<ine>: retirada: N indicios enteros, M recortados, T tramos recortados, W tramos retirados, R residuos; trozos: …; sin
+# datos: zona edificada x, planeamiento y`. Orden completo: … → `discrepancias` → `zona-edificada` → `planeamiento-trozos` → `tramos-indicio` → `imagenes-comparacion-indicios` →
+# `publicar-discrepancias` → `publicar-kit-campo`.
+# Cruces con suelo de infraestructuras (historia #706, ADR 0130): en los trozos que se publican, una racha de 25 m o más seguidos (valor inicial NO validado)
+# dentro de «Suelo No Urbanizable Protegido. Infraestructuras» (lista cerrada; los intervalos los escribe `planeamiento-trozos` @2) se recorta: con eje, por
+# sus km proyectados sobre los tramos (que se suman a lo retirado por #416); sin eje, partiendo el trozo. Un cruce con eje que no proyecta no se retira y se
+# cuenta. El bloque `retirada` (método `retirada_trozos@2`) añade `infraestructura` (regla, `clases_planeamiento`, categoría, comparación; nunca la nota interna) y los recuentos
+# `cruces_infraestructura`, `metros_infraestructura` y `cruces_infraestructura_sin_proyeccion`. Un fichero de planeamiento por trozo @1 falla con «de otro
+# método» y uno @2 sin la señal, con «no válido». La línea de resumen añade `infraestructura: N cruces, M m, K sin proyección`.
+# Marca de revisión y de campo de cada tramo (historia #735, ADR 0129): al final (orden: … → planeamiento → revisión → campo) pide al sink la colección que escribiría
+# (`render`), calcula la huella `huella_indicio@1` de cada tramo sobre ella y cruza `--revisiones-indicios` (con el régimen de `--revisoras`) y `--campo` (solo la
+# colección `indicios`; solo lectura). `aprobado` vigente → `revision = {estado: revisado, texto}`; `rechazado` con todas sus decisiones sobre la huella actual → `sin_confirmar`
+# (sigue publicado; ni motivo, nota, revisora ni modalidad salen); `comprobado_en_campo` vigente → `campo = {valor, mes, texto}` (nunca en un `sin_confirmar` salvo
+# `FIELD_MARK_ON_UNCONFIRMED`). Un tramo con `revision` lleva el aviso de imágenes de revisado. `confianza`, `convergencia` e `indicio_fingerprint` no cambian. Sin una marca de
+# revisión que dar no mira `INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION` (ni `FIELD_CHECK_TEXT_VALIDATION` sin marca de campo); con ella y sin la huella vigente sale con 1 sin
+# escribir. Un fichero no válido falla el municipio; las aprobaciones caducadas y las revisiones o comprobaciones huérfanas no: el tramo sale sin marca y se imprime
+# `<ine>: revisión no vigente: caducadas=C huérfanas=H; campo no vigente: caducadas=C2 huérfanas=H2; ejecuta revision-indicios y revision-campo` (salida 0). Resumen por
+# municipio: `<ine>: revisión: revisados=N sin_confirmar=M marcas_campo=F`. El `.procedencia.json` gana `revision_indicios` {metodo, criterio, textos, recuento}. Sin
+# revisiones ni comprobaciones, el fichero y su `.procedencia.json` no cambian.
+# Cruces con infraestructura en un fichero interno (historia #745, ADR 0131): después de publicar y solo si no falla ningún municipio, escribe por municipio publicado
+# `--cruces` (por defecto data/derived/cruces_infraestructura/interno)`/<ine>.json` (`cruces_infraestructura@1`, INTERNO, nunca a site/): `metodo_retirada`,
+# `huella_publicacion` (sha256 de la lista canónica `[tramo_id, huella_indicio@1]` de la colección escrita, calculada tras la marca de #735), `sin_proyeccion` y un
+# elemento por cruce aplicado de #706 (también de un indicio retirado entero): `indicio` (id público), `via` (`vp-…` o null), `km` (m sobre el eje, 2 decimales; [] sin eje),
+# `metros` y `punto` (EPSG:25830, 2 decimales; el medio del intervalo más largo). Ni record_id, ni `ti-…`, ni referencias catastrales, ni geometría de planeamiento. Sin cruces,
+# `cruces: []` y lo publicado no cambia. Si la publicación se escribe y el fichero no, sale con 1 y un mensaje fijo sin rutas ni valores. Resumen: `<ine>: cruces con infraestructura:
+# N en el fichero interno, K sin proyección`. Lo lee `InfrastructureCrossingSource` (#746); lo sube al repo privado `datos-privados subir-cruces` (#748) en la misma pasada de publicación.
+# Contexto retirado de la ficha de la vía (historia #730): con trozos retirados por #416 sobre una vía pecuaria (`WithdrawalNotes.by_route`), la colección gana el miembro
+# `contexto_retirado` = {formato `contexto_retirado@2`, encabezado, vias: [{via, textos: [{motivo, texto}]}]}: un texto por motivo en el orden fijo (parcelación catalogada, zona edificada,
+# suelo urbano o urbanizable en una sola línea y, desde #751, `infraestructura` al final: vía con un cruce con suelo de infraestructuras que recorta algo, señal binaria, ADR 0132), vías por id, **sin km, metros, recuentos ni ids de indicio o tramo**; los indicios sin vía pecuaria no tienen ficha de vía y solo
+# se cuentan. El visor lo cruza por `via` en la ficha de la vía. Los textos llevan marca por huella (`WITHDRAWN_CONTEXT_TEXT_VALIDATION`, leída del módulo en cada llamada):
+# sin ella, o con otra huella, no sale el miembro, el comando no falla y el resumen dice `<ine>: contexto retirado: N vías con trozos retirados o recortados por infraestructura; textos sin la marca del
+# fundador (huella <sha256>); no se publica`. El `.procedencia.json` gana `contexto_retirado` {formato, textos: {validado_por_fundador, url, huella} | null, vias: n}.
+# El kit de campo, QField, `site/gpx.js`, `paquete-indicios` y el lector de lo publicado ignoran el miembro (es propiedad de la colección, no de un tramo).
+uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--zona-edificada data/derived/zona_edificada/interno] [--planeamiento-trozos data/derived/planeamiento_trozos/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--revisiones-indicios curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--campo curated/campo] [--cruces data/derived/cruces_infraestructura/interno] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 
 # Kit de campo (historia #213): exporta lo ya publicado en site/datos/<capa>/<ine>.geojson (vias_pecuarias, camino_actual, discrepancias y, si existe,
@@ -411,6 +454,9 @@ uv run python -m parcel_intel.cli.main zona-edificada --municipio 28043 [--munic
 # (otro municipio, id repetido, hueco, clave fuera de la lista blanca, categoría que no casa con sus textos) o un texto de clasificación fuera de la tabla:
 # `FALLO <ine>: …` (sin repetir el valor), el lote sigue y sale con 1. Sin --municipio ni --ambito sale con 1. Sin red ni LLM. Orden: `planeamiento-municipios`
 # → `discrepancias` → `planeamiento-trozos`.
+# Desde #706 (ADR 0130, método `planeamiento_trozo@2`) cada trozo calculado lleva `infraestructura`: [[desde_m, hasta_m], ...] a lo largo del trozo dentro de
+# polígonos «Suelo No Urbanizable Protegido. Infraestructuras» (mismo reparto «menor área primero»; siguen contando como no_urbanizable); `reglas.infraestructura`
+# lleva la lista cerrada y la nota INTERNA de revisión. El resumen añade `infraestructura: N trozos con cruce, M m`. Un fichero @1 se regenera con este comando.
 uv run python -m parcel_intel.cli.main planeamiento-trozos --municipio 28043 [--municipio ...] [--ambito] [--entrada data/derived/discrepancias/interno] [--capa data/derived/planeamiento] [--salida data/derived/planeamiento_trozos/interno]
 
 # Tramos de indicio sobre el eje de la vía (historia #458, ADR 0091): cada indicio publicable del informe INTERNO (--entrada) cuyo sujeto es una vía pecuaria
@@ -421,7 +467,7 @@ uv run python -m parcel_intel.cli.main planeamiento-trozos --municipio 28043 [--
 # `sin_eje_no_ordenable` con detalle `ramificado`/`bucle`/`partes_no_encadenables`/`esqueleto_no_disponible`, `sin_tramos_sobre_eje`). Umbrales (fusión 25 m, `muy_corto`
 # < 50 m, distancia al eje, salto, poda, hueco entre partes 250 m) = valores iniciales NO validados. Siempre sin red (no hay --sin-red). Escribe el fichero INTERNO
 # data/derived/tramos_indicio/interno/<ine>.json (lleva record_id: NUNCA se publica; nada va a site/), con la geometría de cada tramo tomada del eje (IDEM), sin Catastro
-# ni titularidad; reproducible byte a byte. Por municipio imprime indicios con y sin eje por motivo, tramos, `muy_corto`, trozos sin tramo y el histograma de longitudes.
+# ni titularidad; reproducible byte a byte. Desde #729 (método `tramos_indicio@2`) cada trozo lleva `intervalos_km` ([inicio, fin] en m del eje, 0,01 m; `[]` con motivo); un fichero @1 se regenera con este comando. Por municipio imprime indicios con y sin eje por motivo, tramos, `muy_corto`, trozos sin tramo y el histograma de longitudes.
 # Sin informe: «sin informe de discrepancias», no escribe, no es fallo; sin indicios sobre vías no lee la caché de vías. Un informe publicable, un fichero roto, una caché de
 # vías que falta o que no corresponde al informe (`vuelve a ejecutar vias-pecuarias-municipios y discrepancias`): `FALLO <ine>: …`, el lote sigue y sale con 1. Sin --municipio
 # ni --ambito sale con 1. Orden: `vias-pecuarias-municipios` → `discrepancias` → `tramos-indicio`.
@@ -817,6 +863,14 @@ uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data]
 # imprime «sin acceso al repo de datos privados» y sale con 1. La fecha sale del reloj de `cli/` y el commit de `git rev-parse HEAD`. La subida real se pasa a mano (`pendiente-local`, CA8 de #652).
 uv run python -m parcel_intel.cli.main datos-privados subir-paquetes --municipio 28043 [--municipio ...] [--paquetes data/derived/backoffice/paquetes]
 
+# Subir los cruces con infraestructura al repo privado (historia #748, ADR 0131 §4): por municipio lee `<--cruces>/<ine>.json` (el fichero interno de `publicar-discrepancias`, #745) con el mismo lector
+# validado y, si su sha256 no es el de la entrada vigente de `catalogo/backoffice_cruces.json`, publica la release `backoffice-cruces-<ine>-<AAAAMMDD>-<sha8>` con el fichero como adjunto (`fichero`, sin tar,
+# destino `derived/backoffice/cruces_infraestructura/<ine>.json`), escribe la procedencia y, el último, el catálogo; con el mismo sha256 imprime `<ine>: sin cambios` y no escribe nada. Misma pieza que
+# `subir-paquetes`, parametrizada por fuente. Salida: `<ine>: subido <id> (<N> cruces, <bytes> bytes)`; sin fichero o no válido, `FALLO <ine>: …` (texto fijo, sin ids ni km ni rutas) y sale con 1; el lote sigue.
+# PASO OBLIGATORIO de la pasada de publicación: lo ejecuta la sesión local de Claude Code, cuando el fundador le pide publicar o republicar, tras `publicar-discrepancias` de un municipio con cruces; no es una
+# acción aparte del fundador (ADR 0055 §5, enmienda del 2026-11-28; runbook-backoffice «Subir los cruces con infraestructura»). Con `CI` o `GITHUB_ACTIONS` definidas se niega y sale con 1 sin excepción.
+uv run python -m parcel_intel.cli.main datos-privados subir-cruces --municipio 28043 [--municipio ...] [--cruces data/derived/cruces_infraestructura/interno]
+
 # Importar las decisiones del backoffice (historia #418, ADR 0094, que desarrolla el §5 del ADR 0078): lee ficheros `exportacion@1` (ADR 0089 §5) que el
 # fundador descarga de /api/exportar a data/raw/backoffice/ y escribe SOLO curated/candidatos/<ine>/revisiones/<alias>.json (formato de la doble revisión, que
 # leen `revision-candidatos` y `publicar-candidatos` sin cambios); el fundador abre después la PR de curated/. Lo lanza el fundador en local o, si él lo pide en
@@ -881,6 +935,8 @@ uv run python -m parcel_intel.cli.main cuerpo-pr-decisiones --resumen resumen-ca
 # Cola y ficha de los indicios (historia #567): páginas `/indicios` y `/ficha-indicio` (`js/paquete-indicio.js`, `cola-indicios.js`, `vista-*-indicio*.js`, `pagina-*-indicio*.js`; roots `ficha-indicio.js` e `inicio-indicios.js`),
 # ciegas (solo `GET /api/indicios/mis-decisiones`) y con dos botones; los textos nuevos están en `domain/indicio_review_texts.py` (`INDICIO_REVIEW_TEXTS`, copia en `TEXTOS_INDICIOS` de `config.js`).
 # `armar-backoffice --municipio-indicios` sale con 1 sin escribir nada mientras `INDICIO_REVIEW_TEXT_VALIDATION` (marca del fundador) no lleve la huella vigente. Capturas locales: `test/capturar-indicio.mjs`.
+# Historia #746: si `<paquetes-indicios>/<ine>/cruces.json` existe, `armar-backoffice` lo valida (`indicio_crossings_problems`, tope y casación con el índice: mismo `municipio` y todo `tramos` en el índice;
+# no cuenta como paquete en la casación índice ↔ paquetes) y lo copia a `public/paquetes-indicios/<ine>/cruces.json`; uno que no valga rechaza el armado entero.
 uv run python -m parcel_intel.cli.main armar-backoffice [--municipio 28043 ...] [--municipio-indicios 28043 ...] [--paquetes data/derived/backoffice/paquetes] [--paquetes-indicios data/derived/backoffice/paquetes_indicios] [--worker infra/revision-worker] [--salida data/derived/backoffice/despliegue]
 
 # Preparar el despliegue del backoffice sin desplegar (historia #651, ADR de #649): genera en proceso los paquetes de indicios de lo publicado (`--publicado`, como `paquete-indicios`), arma `--salida`
@@ -893,7 +949,10 @@ uv run python -m parcel_intel.cli.main armar-backoffice [--municipio 28043 ...] 
 # Salidas: 0 bien; 1 uso (sin tipo de paquete, exclusiones, código que no tiene 5 dígitos, --salida bajo `site/` o dentro de `infra/`, --resumen bajo `site/`), sin leer paquetes; 3 `FALLO generacion <ine>`
 # (fichero publicado ilegible o en el formato anterior), sin armar; 4 `FALLO armado: <N> problemas en candidatos|indicios de <ine>` y la salida anterior intacta (el detalle, con `armar-backoffice` en local);
 # 5 `FALLO estado: <campo>: <motivo>` sin repetir el valor. Orden: `paquete-evidencia` → `preparar-despliegue-backoffice` → despliegue.
-uv run python -m parcel_intel.cli.main preparar-despliegue-backoffice [--municipio 28043 ... | --todos-los-paquetes] [--municipio-indicios 28043 ... | --indicios-ambito] [--publicado site/datos] [--paquetes data/derived/backoffice/paquetes] [--paquetes-indicios data/derived/backoffice/paquetes_indicios] [--worker infra/revision-worker] [--salida data/derived/backoffice/despliegue] [--estado estado_backoffice.json] [--resumen resumen.json]
+# `--cruces` (historia #746, por defecto `data/derived/backoffice/cruces_infraestructura`, el destino de la sincronización del repo privado) es el directorio del fichero interno de cruces; con él los paquetes
+# de indicios llevan `cruces.json` (ver `paquete-indicios`) y `huella_despliegue@1` cambia cuando cambia. Sin fichero o desfasado, despliega como antes. Imprime `cruces con infraestructura: <n> (<n> municipios
+# sin cruces por aviso)` solo si hay cruces o avisos: solo recuentos.
+uv run python -m parcel_intel.cli.main preparar-despliegue-backoffice [--municipio 28043 ... | --todos-los-paquetes] [--municipio-indicios 28043 ... | --indicios-ambito] [--publicado site/datos] [--paquetes data/derived/backoffice/paquetes] [--paquetes-indicios data/derived/backoffice/paquetes_indicios] [--worker infra/revision-worker] [--salida data/derived/backoffice/despliegue] [--cruces data/derived/backoffice/cruces_infraestructura] [--estado estado_backoffice.json] [--resumen resumen.json]
 # Pasada del piloto en los 7 municipios (historia #512): sin comando nuevo. `docs/runbook-piloto-candidatos.md` fija el orden (capas previas → `catastro-caminos` → `discrepancias` → `candidatos-corte` →
 # `imagenes-comparacion` → `paquete-evidencia` → `armar-backoffice`), la tabla de municipios (comparada por test con `CADASTRE_MUNICIPALITIES`), la verificación por paso y la plantilla de
 # resultados («Pasada local del piloto (#512)» en REGISTRY.md, solo recuentos). La pasada real con Catastro es local y del fundador (`pendiente-local`); nada de los `pendiente_local` se publica.
@@ -912,7 +971,14 @@ uv run python -m parcel_intel.cli.main preparar-despliegue-backoffice [--municip
 # y sin reloj. Una línea `<ine>: N paquetes -> <salida>/<ine>/ (<bytes> bytes)`, `<ine>: sin indicios publicados` (sin fichero o sin features: no escribe, no es fallo) o `FALLO <ine>: <motivo>`
 # (stderr, sale con 1; un fichero sin `formato: indicios_por_tramo@1` o ilegible añade «vuelve a publicar con publicar-discrepancias»). Sin --municipio ni --ambito sale con 1.
 # Los textos nuevos de la ficha (`INDICIO_REVIEW_TEXT_VALIDATION`, ADR 0107 §8) llegan con #567; este comando no los usa.
-uv run python -m parcel_intel.cli.main paquete-indicios --municipio 28043 [--municipio ...] [--ambito] [--publicado site/datos] [--salida data/derived/backoffice/paquetes_indicios]
+# Cruces con infraestructura (historia #746, ADR 0131 §2): `--cruces` (por defecto `data/derived/cruces_infraestructura/interno`, el fichero interno `cruces_infraestructura@1` de
+# `publicar-discrepancias`, #745) se lee con `JsonInfrastructureCrossingReader`. Si su `huella_publicacion` casa con `publication_fingerprint` de lo publicado de hoy y trae cruces, escribe también
+# `<salida>/<ine>/cruces.json` (`cruces_backoffice@1`: `municipio`, `nombre_municipio`, `regla`, y por cruce `indicio`, `via`, `km` y `metros` en metros enteros `floor(x + 0,5)`, `punto` `[lon, lat]`
+# a 6 decimales y `tramos`, los `tramo_id` publicados del indicio, `[]` si se retiró entero), con la barrera `indicio_crossings_problems` y el tope de 2.000.000 bytes. Paquetes e índice no cambian.
+# Con `cruces: []` no hay `cruces.json` y no se avisa; sin fichero imprime `AVISO <ine>: sin fichero de cruces`, con otra publicación `AVISO <ine>: cruces de otra publicación; vuelve a publicar con
+# publicar-discrepancias` y con uno ilegible `AVISO <ine>: fichero de cruces no legible; vuelve a publicar con publicar-discrepancias`: nunca es un fallo y el municipio sale `escrito`. Con cruces añade
+# `<ine>: N cruces con infraestructura`; nunca ids, km ni nombres de fichero de cruces.
+uv run python -m parcel_intel.cli.main paquete-indicios --municipio 28043 [--municipio ...] [--ambito] [--publicado site/datos] [--salida data/derived/backoffice/paquetes_indicios] [--cruces data/derived/cruces_infraestructura/interno]
 
 # Catálogo de citas normativas (historia #187, ADR 0060): curated/normativa/catalogo.json se edita a mano en una PR (guardia de curated/**), sin comando.
 # Solo texto literal del texto consolidado del BOE (https://www.boe.es/buscar/act.php?id=BOE-A-…[#ancla]), con su procedencia y huellas. Lo valida el test

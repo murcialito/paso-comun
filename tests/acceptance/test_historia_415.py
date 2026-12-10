@@ -22,6 +22,7 @@ from parcel_intel.adapters.idem.planning_parsing import parse_wfs_planning_polyg
 from parcel_intel.adapters.shapely_geometry.line_zone_cover import ShapelyLineZoneCover
 from parcel_intel.cli import main
 from parcel_intel.domain.built_zone import line_length
+from parcel_intel.domain.geometry import PolygonPart
 from parcel_intel.domain.indicio_pieces import indicio_pieces
 from parcel_intel.domain.planning_polygon import (
     PlanningCategory,
@@ -118,7 +119,7 @@ def edit_layer(base: Path, change: Any) -> None:
 
 
 def rect_zone(record_id: str, category: C, box: tuple[float, float, float, float]) -> PlanningZone:
-    return PlanningZone(record_id, category, esc.rect(*box))
+    return PlanningZone(record_id, category, (PolygonPart(esc.rect(*box).rings[0]),))
 
 
 # --- CA1 ----------------------------------------------------------------------------------
@@ -197,7 +198,7 @@ def test_ca2_dos_categorias_y_el_reparto_no_depende_del_orden() -> None:
         shuffled = list(zones)
         rng.shuffle(shuffled)
         ordered = zone_cover_order(shuffled)
-        [row] = cover.lengths_inside([line], [z.geometry for z in ordered])
+        [row] = cover.lengths_inside([line], [z.parts for z in ordered])
         by_category: dict[C, float] = {}
         for zone, metres in zip(ordered, row, strict=True):
             by_category[zone.category] = by_category.get(zone.category, 0.0) + metres
@@ -253,6 +254,10 @@ def test_ca4_solo_categorias_metros_y_procedencia(
     data = json.loads(text)
     assert "coordinates" not in text
     assert "geometry" not in text
+    # #706 (ADR 0130, enmienda del ADR 0096 §6): la lista cerrada de clases de infraestructuras
+    # es una constante del método en `reglas.infraestructura`, no un dato por trozo.
+    rules = data["reglas"].pop("infraestructura")
+    assert rules["clases"] == ["Suelo No Urbanizable Protegido. Infraestructuras"]
     strings = set(_strings(data)) | {out, err}
     for forbidden in (esc.INSTRUMENT, *esc.CLASSIFICATION_TEXTS):
         assert not any(forbidden in s for s in strings), forbidden
@@ -293,6 +298,7 @@ def test_ca4_solo_categorias_metros_y_procedencia(
             "metros",
             "predominante",
             "motivo",
+            "infraestructura",  # #706
         }
 
 
@@ -346,7 +352,7 @@ def test_ca6_determinista_sin_llm_y_sin_red(
     assert code == 0, err
     assert path.read_bytes() == first
     assert first.endswith(b"\n")
-    assert json.loads(first)["metodo"] == PLANNING_STRETCH_METHOD == "planeamiento_trozo@1"
+    assert json.loads(first)["metodo"] == PLANNING_STRETCH_METHOD == "planeamiento_trozo@2"  # #706
     # Ninguna fecha de generación: la única fecha es la de descarga de la capa.
     assert first.decode("utf-8").count("2026-") == 1
     # Ningún módulo de la historia importa un LLM ni un cliente HTTP.
@@ -488,7 +494,9 @@ def _breakers() -> dict[str, Any]:
     def hole(data: dict[str, Any]) -> None:
         polygon = data["features"][0]["geometry"]["coordinates"]
         x, y = polygon[0][0]
-        polygon.append([[x + 10, y + 10], [x + 20, y + 10], [x + 20, y + 20], [x + 10, y + 10]])
+        polygon.append(
+            [[x + 10, y + 10], [x + 20, y + 10], [x + 20, y + 20], [x + 11, y + 10]]
+        )  # hueco sin cerrar (#697)
 
     def extra_key(data: dict[str, Any]) -> None:
         data["features"][0]["properties"]["titular"] = "Fulano"
@@ -500,7 +508,7 @@ def _breakers() -> dict[str, Any]:
         "ilegible": unreadable,
         "otro municipio": other_municipality,
         "id repetido": repeated_id,
-        "hueco": hole,
+        "hueco sin cerrar": hole,
         "clave fuera de la lista blanca": extra_key,
         "categoria que no corresponde": wrong_category,
     }
@@ -511,8 +519,8 @@ def test_ca9_capa_no_valida_falla_el_municipio(
     case: str, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """CA9 (añadido). Dado un fichero de planeamiento ilegible, de otro municipio, con un id
-    repetido, con un hueco, con una clave fuera de la lista blanca o cuya `categoria` no
-    corresponde a sus textos de clasificación, entonces ese municipio falla
+    repetido, con un hueco sin cerrar, con una clave fuera de la lista blanca o cuya
+    `categoria` no corresponde a sus textos de clasificación, entonces ese municipio falla
     (`FALLO <ine>: capa de planeamiento: <motivo>`) y no se escribe; una capa que existe pero
     tiene cero polígonos deja todos los trozos `sin_datos` con su motivo y no es fallo."""
     scenario(tmp_path)

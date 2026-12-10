@@ -13,9 +13,11 @@ import os
 import re
 import shutil
 from pathlib import Path
+from typing import Literal
 
 from parcel_intel.domain.backoffice_release import FileDigest
 from parcel_intel.domain.evidence_package import INDEX_FILE_NAME, deployment_limit_problems
+from parcel_intel.domain.indicio_crossings_document import INDICIO_CROSSINGS_FILE_NAME
 from parcel_intel.ports.backoffice_deployment import MunicipalDeployment, MunicipalPackageFiles
 from parcel_intel.ports.errors import BackofficeDeploymentRejectedError
 
@@ -98,7 +100,7 @@ class FileBackofficeDeploymentDirectory:
         return self._read(self._packages / municipality_code)
 
     def read_indicio_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
-        return self._read(self._indicio_packages / municipality_code)
+        return self._read(self._indicio_packages / municipality_code, crossings=True)
 
     def package_municipalities(self) -> tuple[str, ...]:
         if not self._packages.is_dir():
@@ -128,18 +130,32 @@ class FileBackofficeDeploymentDirectory:
         return tuple(sorted(digests, key=lambda item: item.path))
 
     @staticmethod
-    def _read(directory: Path) -> MunicipalPackageFiles | None:
+    def _read(directory: Path, crossings: bool = False) -> MunicipalPackageFiles | None:
         if not directory.is_dir():
             return None
         documents: dict[str, dict[str, object] | None] = {}
         sizes: dict[str, int] = {}
+        crossings_document: dict[str, object] | None = None
+        crossings_state: Literal["ausente", "legible", "ilegible"] = "ausente"
+        crossings_size = 0
         for entry in sorted(directory.iterdir()):
+            if crossings and entry.name == INDICIO_CROSSINGS_FILE_NAME:
+                crossings_document = _read_json(entry)
+                crossings_state = "ilegible" if crossings_document is None else "legible"
+                if entry.is_file() and not entry.is_symlink():
+                    crossings_size = entry.stat().st_size
+                continue
             if entry.is_file() and not entry.is_symlink():
                 sizes[entry.name] = entry.stat().st_size
             if entry.name != INDEX_FILE_NAME:
                 documents[entry.name] = _read_json(entry)
         return MunicipalPackageFiles(
-            index=_read_json(directory / INDEX_FILE_NAME), documents=documents, sizes=sizes
+            index=_read_json(directory / INDEX_FILE_NAME),
+            documents=documents,
+            sizes=sizes,
+            crossings=crossings_document,
+            crossings_state=crossings_state,
+            crossings_size=crossings_size,
         )
 
     def assemble(

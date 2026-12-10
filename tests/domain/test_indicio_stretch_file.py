@@ -67,7 +67,7 @@ def test_fichero_coherente_pasa() -> None:
 
 
 def test_otro_metodo_o_umbrales() -> None:
-    assert _reason(replace(_file(), method="tramos_indicio@2")) == st.STRETCH_FILE_METHOD
+    assert _reason(replace(_file(), method="tramos_indicio@1")) == st.STRETCH_FILE_METHOD
     assert _reason(replace(_file(), axis_method="otro@1")) == st.STRETCH_FILE_METHOD
     thresholds = dict(st.stretch_thresholds(), hueco_fusion_m=30.0)
     assert (

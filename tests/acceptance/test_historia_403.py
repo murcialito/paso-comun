@@ -52,7 +52,10 @@ from tests.fixtures.planeamiento_publicacion import (
     write_planning_layers,
     zone,
 )
-from tests.indicio_publication_support import indicio_publication_options
+from tests.indicio_publication_support import (
+    indicio_publication_options,
+    write_no_withdrawal_signal_files,
+)
 from tests.network_guard import no_network
 from tests.site.nodo import run_node_tests
 
@@ -128,6 +131,16 @@ def _zones() -> dict[str, tuple[Any, ...]]:
 def _publish(
     scenario: dict[str, Any], capas: Path, site: Path, *extra: str
 ) -> tuple[int, str, str]:
+    # Señales sintéticas de #416 con el sha256 de la capa de planeamiento de `capas` (la que
+    # cada test cambia): ningún trozo se retira y el orden de los fallos de #403 no cambia.
+    signals = site.parent / f"{site.name}-senales"
+    write_no_withdrawal_signal_files(
+        scenario["publicable"].parent / "interno",
+        signals / "zona_edificada",
+        signals / "planeamiento_trozos",
+        capas,
+        [INE],
+    )
     out, err = io.StringIO(), io.StringIO()
     with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
         code = _run(
@@ -142,6 +155,10 @@ def _publish(
                 *scenario["options"],
                 "--capas",
                 str(capas),
+                "--zona-edificada",
+                str(signals / "zona_edificada"),
+                "--planeamiento-trozos",
+                str(signals / "planeamiento_trozos"),
                 *extra,
             ]
         )

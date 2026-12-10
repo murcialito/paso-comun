@@ -26,6 +26,7 @@ from parcel_intel.adapters.barrier_signal_files import (
     JsonBarrierSignalWriter,
 )
 from parcel_intel.adapters.built_zone_files import JsonBuiltZoneWriter
+from parcel_intel.adapters.built_zone_files.json_reader import JsonBuiltZoneReader
 from parcel_intel.adapters.callejero_madrid import client as callejero_client
 from parcel_intel.adapters.callejero_madrid.adapter import CallejeroMadridAdapter
 from parcel_intel.adapters.cartografia_historica.working_image import (
@@ -140,6 +141,10 @@ from parcel_intel.adapters.ign_historic import default_http_get as historic_defa
 from parcel_intel.adapters.image_redaction import PillowPhotoRedactor
 from parcel_intel.adapters.indicio_stretch_files.json_reader import JsonIndicioStretchReader
 from parcel_intel.adapters.indicio_stretch_files.json_writer import JsonIndicioStretchWriter
+from parcel_intel.adapters.infrastructure_crossing_files import (
+    JsonInfrastructureCrossingReader,
+    JsonInfrastructureCrossingSink,
+)
 from parcel_intel.adapters.kit_campo import (
     FileFieldKitSink,
     FileFieldProjectSink,
@@ -168,6 +173,8 @@ from parcel_intel.adapters.parcel_strip_files import (
     GeoJsonParcelStripWriter,
 )
 from parcel_intel.adapters.planning_stretch_files import JsonPlanningStretchWriter
+from parcel_intel.adapters.planning_stretch_files.json_reader import JsonPlanningStretchReader
+from parcel_intel.adapters.planning_stretch_files.layer_digest import FilePlanningLayerDigest
 from parcel_intel.adapters.pnoa import client as pnoa_client
 from parcel_intel.adapters.pnoa.window import PnoaWindowAdapter
 from parcel_intel.adapters.postgis.connection import get_connection
@@ -258,7 +265,10 @@ from parcel_intel.adapters.shapely_geometry.line_area_length import ShapelyLineA
 from parcel_intel.adapters.shapely_geometry.line_proximity_cover import (
     ShapelyLineProximityCover,
 )
-from parcel_intel.adapters.shapely_geometry.line_zone_cover import ShapelyLineZoneCover
+from parcel_intel.adapters.shapely_geometry.line_zone_cover import (
+    ShapelyLineZoneCover,
+    ShapelyLineZoneIntervals,
+)
 from parcel_intel.adapters.shapely_geometry.strip_skeleton import ShapelyStripSkeleton
 from parcel_intel.adapters.sigpac import client as sigpac_client
 from parcel_intel.adapters.sigpac.adapter import SigpacEnclosureAdapter
@@ -379,6 +389,7 @@ from parcel_intel.application.cut_signals import (
     CadastralZoningSignalProvider,
     CutSignalProvider,
 )
+from parcel_intel.application.decide_piece_withdrawals import DecidePieceWithdrawalsUseCase
 from parcel_intel.application.derive_field_cases import (
     DeriveFieldCasesUseCase,
     MunicipalFieldCaseOutcome,
@@ -461,6 +472,9 @@ from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
 from parcel_intel.application.upload_evidence_packages import (
     MunicipalUpload,
     UploadEvidencePackagesUseCase,
+)
+from parcel_intel.application.upload_infrastructure_crossings import (
+    UploadInfrastructureCrossingsUseCase,
 )
 from parcel_intel.domain import dossier_frames, field_case_texts
 from parcel_intel.domain import indicio_planning_context as planning_context_module
@@ -555,6 +569,7 @@ from parcel_intel.domain.indicio_planning_context import (
     PlanningContextNotes,
     compute_planning_context_text_hash,
 )
+from parcel_intel.domain.indicio_public_marks import IndicioReviewNotes
 from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
 from parcel_intel.domain.legal_status import (
     TRAIL_LEGAL_STATES,
@@ -603,6 +618,7 @@ from parcel_intel.domain.parcel_strip import (
 )
 from parcel_intel.domain.parcel_strip_calibration import MunicipalCalibration
 from parcel_intel.domain.physical_barrier import BARRIER_KINDS, BarrierDownload
+from parcel_intel.domain.piece_withdrawal import WITHDRAWAL_REASONS, WithdrawalNotes
 from parcel_intel.domain.planning_polygon import UnknownPlanningClassificationError
 from parcel_intel.domain.planning_stretch import (
     CATEGORY_ORDER,
@@ -634,6 +650,10 @@ from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
 from parcel_intel.domain.strip_review import ReviewedStripIndicio
 from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasementLayer
 from parcel_intel.domain.width_signal import MunicipalWidthReport
+from parcel_intel.domain.withdrawn_context import (
+    WithdrawnContextNotes,
+    compute_withdrawn_context_text_hash,
+)
 from parcel_intel.ports.candidate_fingerprint_source import CandidateFingerprintSource
 from parcel_intel.ports.errors import (
     AreaQueryLimitExceededError,
@@ -2714,8 +2734,14 @@ def build_planning_stretch_use_case(
         reports=GeoJsonDiscrepancyReportReader(entrada),
         layers=GeoJsonPlanningLayerReader(capa),
         cover=ShapelyLineZoneCover(),
+        intervals=ShapelyLineZoneIntervals(),
         sink=JsonPlanningStretchWriter(salida),
     )
+
+
+def _infrastructure_metres(report: MunicipalPlanningStretchReport) -> int:
+    total = math.fsum(b - a for s in report.stretches for a, b in s.infrastructure)
+    return math.floor(total + 0.5)
 
 
 def _format_planning_stretch_report(
@@ -2728,7 +2754,9 @@ def _format_planning_stretch_report(
     counts = " ".join(f"{c.value}={predominant[c.value]}" for c in CATEGORY_ORDER)
     line = (
         f"{code}: {report.indicio_count} indicios, {len(report.stretches)} trozos "
-        f"({without} sin_datos); predominante: {counts} -> {output_dir / f'{code}.json'}"
+        f"({without} sin_datos); predominante: {counts}; infraestructura: "
+        f"{sum(1 for s in report.stretches if s.infrastructure)} trozos con cruce, "
+        f"{_infrastructure_metres(report)} m -> {output_dir / f'{code}.json'}"
     )
     if report.layer_reason is None:
         return line, None
@@ -4680,6 +4708,12 @@ def build_publish_discrepancies_use_case(
     appears_min_fraction: float = APPEARS_MIN_FRACTION,
     size_threshold_bytes: int = PUBLISH_SIZE_THRESHOLD_BYTES,
     stretches_dir: Path = Path("data/derived/tramos_indicio/interno"),
+    built_zone_dir: Path = Path("data/derived/zona_edificada/interno"),
+    planning_stretches_dir: Path = Path("data/derived/planeamiento_trozos/interno"),
+    indicio_reviews_dir: Path = Path("curated/indicios"),
+    roster_path: Path = Path("curated/candidatos/revisoras.json"),
+    field_dir: Path = Path("curated/campo"),
+    crossings_dir: Path | None = None,
 ) -> PublishDiscrepanciesUseCase:
     """Composition root de `publicar-discrepancias` (historias #94, #316 y #399, ADR 0044,
     0057 y 0088).
@@ -4695,7 +4729,14 @@ def build_publish_discrepancies_use_case(
     (#459, ADR 0097). La cita del callejero oficial (#625, ADR 0117) lee la capa interna de
     `derived_dir / "callejero_caminos"` (#624). El contexto de planeamiento (#403, ADR 0124)
     lee la capa derivada de `derived_dir / "planeamiento"` (#398) con el lector de #401, solo
-    con la marca vigente de sus textos (leída en cada llamada: los tests la cambian)."""
+    con la marca vigente de sus textos (leída en cada llamada: los tests la cambian). La
+    retirada de trozos (#416, ADR 0128) lee los ficheros INTERNOS de `zona-edificada` en
+    `built_zone_dir` y de `planeamiento-trozos` en `planning_stretches_dir`, y el sha256 de la
+    capa derivada de `derived_dir / "planeamiento"`. La marca de revisión y de campo (#735,
+    ADR 0129) lee `curated/indicios/` (`indicio_reviews_dir`, con el régimen de
+    `roster_path`) y `curated/campo/` (`field_dir`); la marca de sus textos se lee del módulo
+    en cada llamada. Con `crossings_dir`, deja los cruces con suelo de infraestructuras (#706) en
+    `<ine>.json` de ese directorio, INTERNO (#745, ADR 0131); sin él, no los guarda."""
     comparisons = JsonComparisonManifestReader(comparison_dir)
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),
@@ -4729,8 +4770,23 @@ def build_publish_discrepancies_use_case(
             cover=ShapelyLineAreaLength(),
             validation=planning_context_module.PLANNING_CONTEXT_TEXT_VALIDATION,
         ),
+        withdrawals=DecidePieceWithdrawalsUseCase(
+            JsonBuiltZoneReader(built_zone_dir),
+            JsonPlanningStretchReader(planning_stretches_dir),
+            FilePlanningLayerDigest(derived_dir / "planeamiento"),
+        ),
+        reviews=CuratedIndicioReviewFiles(indicio_reviews_dir, roster_path),
+        field_checks=CuratedFieldCheckFiles(field_dir),
+        crossings=(
+            JsonInfrastructureCrossingSink(crossings_dir) if crossings_dir is not None else None
+        ),
     )
 
+
+DEFAULT_CROSSINGS_DIR = Path("data/derived/cruces_infraestructura/interno")
+DEFAULT_BACKOFFICE_CROSSINGS_DIR = Path("data/derived/backoffice/cruces_infraestructura")
+"""Destino por defecto de `publicar-discrepancias --cruces` (#745). Constante de módulo: los
+tests la apuntan a un directorio temporal para no escribir en `data/`."""
 
 _INDICIO_KINDS: tuple[DiscrepancyKind, ...] = ("AUSENTE_EN_FUENTE", "DESPLAZAMIENTO", "SOLAPE")
 
@@ -4764,6 +4820,12 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         args.curated_vias,
         appears_min_fraction=threshold,
         stretches_dir=args.tramos,
+        built_zone_dir=args.zona_edificada,
+        planning_stretches_dir=args.planeamiento_trozos,
+        indicio_reviews_dir=args.revisiones_indicios,
+        roster_path=args.revisoras,
+        field_dir=args.campo,
+        crossings_dir=args.cruces if args.cruces is not None else DEFAULT_CROSSINGS_DIR,
     )
     try:
         result = use_case.execute(codes)
@@ -4807,6 +4869,12 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         code: (with_, without) for code, with_, without in result.street_citation_counts
     }
     planning_counts = dict(result.planning_counts)
+    withdrawal_counts = dict(result.withdrawal_counts)
+    review_counts = dict(result.review_counts)
+    crossing_counts = {
+        code: (applied, unmapped) for code, applied, unmapped in result.crossing_counts
+    }
+    context_counts = dict(result.withdrawn_context_counts)
     for published in result.published:
         by_kind = Counter(kinds[published.municipality_code])
         total = sum(by_kind.values())
@@ -4837,7 +4905,80 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         planning = planning_counts.get(published.municipality_code)
         if planning is not None:
             print(f"{published.municipality_code}: planeamiento: {_planning_summary(planning)}")
+        withdrawal = withdrawal_counts.get(published.municipality_code)
+        if withdrawal is not None:
+            line, warning = _withdrawal_summary(published.municipality_code, withdrawal)
+            print(line)
+            if warning is not None:
+                print(warning, file=sys.stderr)
+        context = context_counts.get(published.municipality_code)
+        if context is not None:
+            print(_withdrawn_context_summary(published.municipality_code, context))
+        review = review_counts.get(published.municipality_code)
+        if review is not None:
+            for line in _review_summary(published.municipality_code, review):
+                print(line)
+        crossing = crossing_counts.get(published.municipality_code)
+        if crossing is not None and result.crossings_failure is None:
+            print(
+                f"{published.municipality_code}: cruces con infraestructura: {crossing[0]} "
+                f"en el fichero interno, {crossing[1]} sin proyección"
+            )
+    if result.crossings_failure is not None:
+        print(f"ERROR {result.crossings_failure}", file=sys.stderr)
+        return 1
     return 0
+
+
+def _withdrawn_context_summary(code: str, notes: WithdrawnContextNotes) -> str:
+    """Línea del contexto retirado de la ficha de la vía (#730); sin ids de vía."""
+    if notes.validation is None:
+        return (
+            f"{code}: contexto retirado: {notes.routes} vías con trozos retirados o recortados "
+            "por infraestructura; textos sin la marca del fundador "
+            f"(huella {compute_withdrawn_context_text_hash()}); no se publica"
+        )
+    return f"{code}: contexto retirado: {notes.routes} vías con texto en la ficha"
+
+
+def _review_summary(code: str, notes: IndicioReviewNotes) -> list[str]:
+    """Líneas de la revisión y del campo de un municipio (#735, CA7); sin ids."""
+    lines = [
+        f"{code}: revisión: revisados={notes.reviewed} sin_confirmar={notes.unconfirmed} "
+        f"marcas_campo={notes.field_marks}"
+    ]
+    if notes.stale_reviews or notes.orphan_reviews or notes.stale_checks or notes.orphan_checks:
+        lines.append(
+            f"{code}: revisión no vigente: caducadas={notes.stale_reviews} "
+            f"huérfanas={notes.orphan_reviews}; campo no vigente: "
+            f"caducadas={notes.stale_checks} huérfanas={notes.orphan_checks}; "
+            "ejecuta revision-indicios y revision-campo"
+        )
+    return lines
+
+
+def _withdrawal_summary(code: str, notes: WithdrawalNotes) -> tuple[str, str | None]:
+    """Línea de resumen de la retirada de trozos de un municipio y su aviso (#416, CA3, CA4);
+    sin ids."""
+    reasons = dict(notes.pieces_by_reason)
+    missing = dict(notes.pieces_missing)
+    line = (
+        f"{code}: retirada: {notes.indicios_withdrawn} indicios enteros, "
+        f"{notes.indicios_cut} recortados, {notes.stretches_cut} tramos recortados, "
+        f"{notes.stretches_withdrawn} tramos retirados, {notes.slivers_withdrawn} residuos; "
+        "trozos: "
+        + ", ".join(f"{reason} {reasons[reason]}" for reason in WITHDRAWAL_REASONS)
+        + f"; sin datos: zona edificada {missing['zona_edificada']}, "
+        f"planeamiento {missing['planeamiento']}; infraestructura: "
+        f"{notes.infrastructure_crossings} cruces, {notes.infrastructure_metres} m, "
+        f"{notes.infrastructure_unmapped} sin proyección"
+    )
+    if not missing["zona_edificada"] and not missing["planeamiento"]:
+        return line, None
+    return line, (
+        f"AVISO {code}: {missing['zona_edificada'] + missing['planeamiento']} señales de trozo "
+        "sin datos; esa señal no retira el trozo"
+    )
 
 
 _PLANNING_CONTEXT_REGENERATE_HINT = "regenera la capa con planeamiento-municipios --sin-red"
@@ -5088,14 +5229,18 @@ def _paquete_evidencia(args: argparse.Namespace) -> int:
 
 
 def build_indicio_packages_use_case(
-    published_dir: Path, output_dir: Path
+    published_dir: Path, output_dir: Path, crossings_dir: Path | None = None
 ) -> BuildIndicioPackagesUseCase:
     """Composition root de `paquete-indicios` (historia #563). Solo ficheros publicados
-    (`site/datos`, solo lectura): sin red, base de datos ni LLM."""
+    (`site/datos`, solo lectura) y, con `crossings_dir`, el fichero interno de cruces con
+    infraestructura (#746, ADR 0131): sin red, base de datos ni LLM."""
     return BuildIndicioPackagesUseCase(
         source=PublishedIndicioFileReader(published_dir),
         layers=PublishedLayerFileReader(published_dir),
         sink=JsonIndicioPackageSink(output_dir),
+        crossings=(
+            JsonInfrastructureCrossingReader(crossings_dir) if crossings_dir is not None else None
+        ),
     )
 
 
@@ -5113,7 +5258,7 @@ def _paquete_indicios(args: argparse.Namespace) -> int:
     if is_under_site(args.salida):
         print("ERROR --salida: los paquetes son internos; nunca bajo site/", file=sys.stderr)
         return 1
-    use_case = build_indicio_packages_use_case(args.publicado, args.salida)
+    use_case = build_indicio_packages_use_case(args.publicado, args.salida, args.cruces)
     failed = False
     for result in use_case.execute(codes):
         code = result.municipality_code
@@ -5123,6 +5268,10 @@ def _paquete_indicios(args: argparse.Namespace) -> int:
                 f"{code}: {result.packages} paquetes -> {args.salida / result.written.directory}/ "
                 f"({result.written.size_bytes} bytes)"
             )
+            if result.crossings:
+                print(f"{code}: {result.crossings} cruces con infraestructura")
+            if result.crossings_warning is not None:
+                print(f"AVISO {code}: {result.crossings_warning}")
         elif result.outcome == "sin_indicios":
             print(f"{code}: sin indicios publicados")
         else:
@@ -5192,6 +5341,7 @@ def build_prepare_backoffice_release(
     worker_dir: Path,
     output_dir: Path,
     state_path: Path | None,
+    crossings_dir: Path | None = None,
 ) -> PrepareBackofficeReleaseUseCase:
     """Composition root de `preparar-despliegue-backoffice` (historia #651, ADR de #649). Solo
     ficheros: sin red, Wrangler, Cloudflare ni LLM; nunca despliega."""
@@ -5199,7 +5349,9 @@ def build_prepare_backoffice_release(
         packages_dir, worker_dir, output_dir, indicio_packages_dir
     )
     return PrepareBackofficeReleaseUseCase(
-        indicio_packages=build_indicio_packages_use_case(published_dir, indicio_packages_dir),
+        indicio_packages=build_indicio_packages_use_case(
+            published_dir, indicio_packages_dir, crossings_dir
+        ),
         assembler=AssembleBackofficeDeploymentUseCase(directory),
         directory=directory,
         state=JsonReleaseStateFile(state_path) if state_path is not None else None,
@@ -5251,6 +5403,7 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
         args.worker,
         args.salida,
         args.estado,
+        args.cruces,
     )
     result = use_case.execute(candidate_codes, indicio_codes)
     if result.phase == "generacion":
@@ -5290,6 +5443,11 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
     print(f"indicios: {indicios} ({sum(i.files for i in result.indicios)} ficheros)")
     if result.without_indicios:
         print(f"sin indicios publicados: {','.join(result.without_indicios)}")
+    if result.crossings or result.crossings_warnings:
+        print(
+            f"cruces con infraestructura: {result.crossings} "
+            f"({result.crossings_warnings} municipios sin cruces por aviso)"
+        )
     print(f"total: {summary.ficheros} ficheros, {summary.bytes} bytes")
     return 0
 
@@ -6059,6 +6217,54 @@ def _datos_privados_subir_paquetes(args: argparse.Namespace) -> int:
     for result in results:
         _print_package_upload(result)
     return 1 if any(result.status == "fallo" for result in results) else 0
+
+
+def _datos_privados_subir_cruces(args: argparse.Namespace) -> int:
+    """Historia #748 (ADR 0131 §4): sube al repo privado el fichero interno de cruces con
+    infraestructura de #745. Misma guarda que `subir-paquetes`: con `CI` o `GITHUB_ACTIONS`
+    definidas se niega antes de llamar a `gh` o a git. Las salidas solo llevan recuentos."""
+    if _private_data_guard_active():
+        print(PRIVATE_UPLOAD_REFUSAL, file=sys.stderr)
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    codes = tuple(dict.fromkeys(args.municipio))
+    try:
+        commit = _upload_head_commit()
+    except GitHeadError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    with tempfile.TemporaryDirectory(prefix="subir-cruces-") as work:
+        use_case = UploadInfrastructureCrossingsUseCase(
+            source=JsonInfrastructureCrossingReader(args.cruces),
+            publisher=build_package_publisher(),
+            crossings_root=args.cruces,
+            work_dir=Path(work),
+        )
+        try:
+            results = use_case.execute(
+                codes, day=_upload_today(), commit=commit, repository_url=REPOSITORY_URL
+            )
+        except PrivateDataUnavailable:
+            print(PRIVATE_UPLOAD_NO_ACCESS, file=sys.stderr)
+            return 1
+    for result in results:
+        _print_crossing_upload(result)
+    return 1 if any(result.status == "fallo" for result in results) else 0
+
+
+def _print_crossing_upload(result: MunicipalUpload) -> None:
+    code = result.municipality_code
+    if result.status == "subido":
+        print(
+            f"{code}: subido {result.entry_id} "
+            f"({result.packages} cruces, {result.size_bytes} bytes)"
+        )
+    elif result.status == "sin_cambios":
+        print(f"{code}: sin cambios")
+    else:
+        print(f"FALLO {code}: {result.reason}", file=sys.stderr)
 
 
 def _source_argument(value: str) -> str:
@@ -8306,6 +8512,46 @@ def _build_parser() -> argparse.ArgumentParser:
         "(nunca se publican)",
     )
     indicios_parser.add_argument(
+        "--zona-edificada",
+        type=Path,
+        default=Path("data/derived/zona_edificada/interno"),
+        help="Directorio con los ficheros internos <ine>.json de `zona-edificada` "
+        "(nunca se publican; historia #416)",
+    )
+    indicios_parser.add_argument(
+        "--planeamiento-trozos",
+        type=Path,
+        default=Path("data/derived/planeamiento_trozos/interno"),
+        help="Directorio con los ficheros internos <ine>.json de `planeamiento-trozos` "
+        "(nunca se publican; historia #416)",
+    )
+    indicios_parser.add_argument(
+        "--revisiones-indicios",
+        type=Path,
+        default=Path("curated/indicios"),
+        help="Revisiones de los indicios (solo lectura; <ine>/revisiones/<usuario>.json; #735)",
+    )
+    indicios_parser.add_argument(
+        "--revisoras",
+        type=Path,
+        default=Path("curated/candidatos/revisoras.json"),
+        help="Régimen de revisión vigente (solo lectura; #735)",
+    )
+    indicios_parser.add_argument(
+        "--campo",
+        type=Path,
+        default=Path("curated/campo"),
+        help="Comprobaciones de campo (solo lectura; <ine>/<usuario>.json; #735)",
+    )
+    indicios_parser.add_argument(
+        "--cruces",
+        type=Path,
+        default=None,
+        help="Directorio del fichero INTERNO <ine>.json con los cruces con suelo de "
+        "infraestructuras que recorta el visor (nunca se publica; historia #745). Por defecto "
+        "data/derived/cruces_infraestructura/interno",
+    )
+    indicios_parser.add_argument(
         "--umbral-aparece",
         # Sin validar aquí: argparse saldría con 2 y el criterio pide 1 (#315, #316).
         type=float,
@@ -8503,6 +8749,13 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("data/derived/backoffice/paquetes_indicios"),
         help="Directorio de salida (nunca site/)",
+    )
+    indicios_parser.add_argument(
+        "--cruces",
+        type=Path,
+        default=DEFAULT_CROSSINGS_DIR,
+        help="Directorio del fichero INTERNO <ine>.json de cruces con infraestructura que "
+        "deja publicar-discrepancias (por defecto data/derived/cruces_infraestructura/interno)",
     )
     indicios_parser.set_defaults(func=_paquete_indicios)
 
@@ -9138,6 +9391,13 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("data/derived/backoffice/paquetes_indicios"),
     )
+    preparar_parser.add_argument(
+        "--cruces",
+        type=Path,
+        default=DEFAULT_BACKOFFICE_CROSSINGS_DIR,
+        help="Directorio de los ficheros INTERNOS <ine>.json de cruces con infraestructura "
+        "(destino de la sincronización del repo privado, ADR 0131)",
+    )
     preparar_parser.add_argument("--worker", type=Path, default=Path("infra/revision-worker"))
     preparar_parser.add_argument(
         "--salida",
@@ -9199,6 +9459,23 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de paquetes de candidatos (<ine>/ por municipio)",
     )
     subir_parser.set_defaults(func=_datos_privados_subir_paquetes)
+    subir_cruces_parser = privados_subparsers.add_parser(
+        "subir-cruces",
+        help="Subir al repo privado los cruces con infraestructura de un municipio (historia #748)",
+    )
+    subir_cruces_parser.add_argument(
+        "--municipio",
+        action="append",
+        required=True,
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    subir_cruces_parser.add_argument(
+        "--cruces",
+        type=Path,
+        default=DEFAULT_CROSSINGS_DIR,
+        help="Directorio del fichero INTERNO <ine>.json que deja publicar-discrepancias",
+    )
+    subir_cruces_parser.set_defaults(func=_datos_privados_subir_cruces)
 
     avisos_parser = subparsers.add_parser(
         "avisos",

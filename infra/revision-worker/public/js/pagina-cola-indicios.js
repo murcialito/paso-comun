@@ -5,15 +5,15 @@
 // romper los demás.
 
 import { modeloColaIndicios, validarMisDecisionesIndicios } from "./cola-indicios.js";
-import { MUNICIPIOS_INDICIOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_INDICIOS } from "./config.js";
+import { CONFIG, MUNICIPIOS_INDICIOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_INDICIOS } from "./config.js";
 import { rutaMisDecisionesIndicios } from "./pagina-decision.js";
 import { pedirJson } from "./pagina-ficha.js";
 import { rutaIndiceIndicios, validarIndiceIndicios } from "./paquete-indicio.js";
 import { crearVistaColaIndicios } from "./vista-cola-indicios.js";
 
-export async function arrancarInicioIndicios({ documento, pedir, municipios = MUNICIPIOS_INDICIOS }) {
+export async function arrancarInicioIndicios({ documento, pedir, municipios = MUNICIPIOS_INDICIOS, crucesActivo = CONFIG.cruces.activo }) {
   const raiz = documento.getElementById("lista");
-  const vista = crearVistaColaIndicios(documento, TEXTOS, TEXTOS_INDICIOS);
+  const vista = crearVistaColaIndicios(documento, TEXTOS, TEXTOS_INDICIOS, crucesActivo ? TEXTOS_CRUCES : null);
   vista.pintarCargando(raiz);
   const resultados = await Promise.all(
     municipios.map(async (municipio) => {
