@@ -144,12 +144,12 @@ test("H747 CA2: la cola de indicios enlaza a la página solo con el interruptor 
 // --- CA3: apagado, nada cambia -------------------------------------------------------------------
 
 test("H747 CA3: con el interruptor apagado no se pide cruces.json ni se crea ningún nodo", async () => {
-  assert.equal(CONFIG.cruces.activo, false);
+  // El fundador lo encendió el 2026-12-10 (marca de #747): aquí se apaga de forma explícita.
+  assert.equal(typeof CONFIG.cruces.activo, "boolean");
   assert.ok(Object.isFrozen(CONFIG.cruces));
-  // Por defecto (valor de config.js): ficha, cola y página.
   const documento = documentoFalso();
   const pedir = pedirFalso({ [RUTA_MIS]: mis(), [RUTA_CRUCES]: crucesDePrueba() });
-  const resultado = await arrancarFichaIndicio({ documento, pedir, busqueda: busquedaDe(TRAMO_A), L: null });
+  const resultado = await arrancarFichaIndicio({ documento, pedir, busqueda: busquedaDe(TRAMO_A), L: null, crucesActivo: false });
   assert.equal(resultado.estado, "ficha");
   assert.ok(!pedir.rutas().some((r) => r.includes("cruces")));
   assert.equal(seccion(documento.elementos.ficha, "cruces"), null);
@@ -159,7 +159,7 @@ test("H747 CA3: con el interruptor apagado no se pide cruces.json ni se crea nin
 
   const cola = documentoFalso();
   const pedirCola = pedirFalso({ [RUTA_MIS]: mis(), [RUTA_CRUCES]: crucesDePrueba() });
-  await arrancarInicioIndicios({ documento: cola, pedir: pedirCola, municipios: [INE] });
+  await arrancarInicioIndicios({ documento: cola, pedir: pedirCola, municipios: [INE], crucesActivo: false });
   assert.ok(!pedirCola.rutas().some((r) => r.includes("cruces")));
   const colaAntes = documentoFalso();
   await arrancarInicioIndicios({ documento: colaAntes, pedir: pedirFalso({ [RUTA_MIS]: mis() }), municipios: [INE], crucesActivo: false });
@@ -167,7 +167,7 @@ test("H747 CA3: con el interruptor apagado no se pide cruces.json ni se crea nin
 
   const paginaDoc = documentoFalso();
   const pedirPagina = pedirFalso({ [RUTA_CRUCES]: crucesDePrueba() });
-  const r = await arrancarPaginaCruces({ documento: paginaDoc, pedir: pedirPagina, busqueda: `?municipio=${INE}` });
+  const r = await arrancarPaginaCruces({ documento: paginaDoc, pedir: pedirPagina, busqueda: `?municipio=${INE}`, crucesActivo: false });
   assert.equal(r.estado, "apagado");
   assert.equal(pedirPagina.llamadas.length, 0);
   assert.equal(paginaDoc.elementos.lista.children.length, 0);

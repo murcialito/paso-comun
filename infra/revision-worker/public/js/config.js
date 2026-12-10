@@ -314,9 +314,9 @@ export const TEXTOS_ENLACES_EXTERNOS = Object.freeze({
 // marca `FIELD_CHECK_REVIEW_TEXT_VALIDATION` vigente del fundador; un test lo comprueba.
 export const CONFIG = Object.freeze({
   campo: Object.freeze({ activo: false }),
-  // Cruces con infraestructura (historia #747, hija de #737): apagado hasta la marca
-  // `CROSSING_REVIEW_TEXT_VALIDATION` del fundador; un test comprueba que van a la par.
-  cruces: Object.freeze({ activo: false }),
+  // Cruces con infraestructura (historia #747, hija de #737): encendido con la marca
+  // `CROSSING_REVIEW_TEXT_VALIDATION` del fundador (2026-12-10); un test comprueba que van a la par.
+  cruces: Object.freeze({ activo: true }),
 });
 
 // Copia de `FIELD_CHECK_REVIEW_TEXTS` de `domain/field_check_review_texts.py`; un test compara las dos.

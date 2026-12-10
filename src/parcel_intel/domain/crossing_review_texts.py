@@ -15,6 +15,7 @@ esta marca (lección «sin bloqueo», #682). Solo stdlib.
 """
 
 import hashlib
+from datetime import date
 from typing import Final
 
 from parcel_intel.domain.planning_stretch import INFRASTRUCTURE_CROSSING_NOTE
@@ -53,9 +54,13 @@ CROSSING_REVIEW_TEXTS: Final[dict[str, str]] = {
 }
 """Todos los textos nuevos, por clave; todos entran en la huella."""
 
-CROSSING_REVIEW_TEXT_VALIDATION: TextValidation | None = None
-"""Marca de aprobación del fundador de `CROSSING_REVIEW_TEXTS`: `None` hasta que dé el visto bueno
-en la PR de #747. Encender la sección (`CONFIG.cruces.activo = true`) exige que su huella sea la
+CROSSING_REVIEW_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 10),
+    validation_url="https://github.com/murcialito/paso-comun/issues/747#issuecomment-7587443131",
+    text_hash="cbce2a8d7f38ea703040e7625cae4c9c758be4897182609754d6fa814ad56744",
+)
+"""Marca de aprobación del fundador de `CROSSING_REVIEW_TEXTS`: la dio el 2026-12-10 (comentario de
+#747). Encender la sección (`CONFIG.cruces.activo = true`) exige que su huella sea la
 de los textos de hoy."""
 
 

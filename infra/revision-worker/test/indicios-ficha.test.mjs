@@ -7,7 +7,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { ESTADOS_INDICIOS, modeloColaIndicios, validarMisDecisionesIndicios } from "../public/js/cola-indicios.js";
-import { TEXTOS, TEXTOS_INDICIOS } from "../public/js/config.js";
+import { CONFIG, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_INDICIOS } from "../public/js/config.js";
+import { rutaCruces } from "../public/js/cruces.js";
 import { DECISIONES_INDICIOS, prepararDecision } from "../public/js/decision.js";
 import {
   CLAVES_PAQUETE_INDICIO,
@@ -258,7 +259,10 @@ test("H567 CA2: el modelo cubre todas las claves del paquete (una clave nueva ro
 
 test("H567 CA3: la ficha solo pide el paquete, el índice y `mis-decisiones` de indicios", async () => {
   const { pedir } = await pintarFichaIndicio();
-  assert.deepEqual([...pedir.rutas()].sort(), [rutaPaquete(TRAMO_A), RUTA_INDICE, RUTA_MIS].sort());
+  // Con los cruces encendidos (#747) pide además el `cruces.json` de su municipio: solo lectura y
+  // sin decisiones de nadie, así que la ficha sigue ciega.
+  const cruces = CONFIG.cruces.activo ? [rutaCruces(RUTA_PAQUETES_INDICIOS, INE)] : [];
+  assert.deepEqual([...pedir.rutas()].sort(), [rutaPaquete(TRAMO_A), RUTA_INDICE, RUTA_MIS, ...cruces].sort());
   assert.ok(pedir.llamadas.every((l) => l.metodo === "GET"));
   assert.ok(!pedir.rutas().some((r) => r.includes("exportar") || r.startsWith("/api/mis-decisiones")));
 });
