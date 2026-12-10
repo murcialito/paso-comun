@@ -473,6 +473,9 @@ from parcel_intel.application.upload_evidence_packages import (
     MunicipalUpload,
     UploadEvidencePackagesUseCase,
 )
+from parcel_intel.application.upload_infrastructure_crossings import (
+    UploadInfrastructureCrossingsUseCase,
+)
 from parcel_intel.domain import dossier_frames, field_case_texts
 from parcel_intel.domain import indicio_planning_context as planning_context_module
 from parcel_intel.domain.archive_citation import (
@@ -6215,6 +6218,54 @@ def _datos_privados_subir_paquetes(args: argparse.Namespace) -> int:
     return 1 if any(result.status == "fallo" for result in results) else 0
 
 
+def _datos_privados_subir_cruces(args: argparse.Namespace) -> int:
+    """Historia #748 (ADR 0131 §4): sube al repo privado el fichero interno de cruces con
+    infraestructura de #745. Misma guarda que `subir-paquetes`: con `CI` o `GITHUB_ACTIONS`
+    definidas se niega antes de llamar a `gh` o a git. Las salidas solo llevan recuentos."""
+    if _private_data_guard_active():
+        print(PRIVATE_UPLOAD_REFUSAL, file=sys.stderr)
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    codes = tuple(dict.fromkeys(args.municipio))
+    try:
+        commit = _upload_head_commit()
+    except GitHeadError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    with tempfile.TemporaryDirectory(prefix="subir-cruces-") as work:
+        use_case = UploadInfrastructureCrossingsUseCase(
+            source=JsonInfrastructureCrossingReader(args.cruces),
+            publisher=build_package_publisher(),
+            crossings_root=args.cruces,
+            work_dir=Path(work),
+        )
+        try:
+            results = use_case.execute(
+                codes, day=_upload_today(), commit=commit, repository_url=REPOSITORY_URL
+            )
+        except PrivateDataUnavailable:
+            print(PRIVATE_UPLOAD_NO_ACCESS, file=sys.stderr)
+            return 1
+    for result in results:
+        _print_crossing_upload(result)
+    return 1 if any(result.status == "fallo" for result in results) else 0
+
+
+def _print_crossing_upload(result: MunicipalUpload) -> None:
+    code = result.municipality_code
+    if result.status == "subido":
+        print(
+            f"{code}: subido {result.entry_id} "
+            f"({result.packages} cruces, {result.size_bytes} bytes)"
+        )
+    elif result.status == "sin_cambios":
+        print(f"{code}: sin cambios")
+    else:
+        print(f"FALLO {code}: {result.reason}", file=sys.stderr)
+
+
 def _source_argument(value: str) -> str:
     if not SOURCE_RE.fullmatch(value):
         raise argparse.ArgumentTypeError("fuente no válida (^[a-z0-9_]{1,64}$)")
@@ -9407,6 +9458,23 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de paquetes de candidatos (<ine>/ por municipio)",
     )
     subir_parser.set_defaults(func=_datos_privados_subir_paquetes)
+    subir_cruces_parser = privados_subparsers.add_parser(
+        "subir-cruces",
+        help="Subir al repo privado los cruces con infraestructura de un municipio (historia #748)",
+    )
+    subir_cruces_parser.add_argument(
+        "--municipio",
+        action="append",
+        required=True,
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    subir_cruces_parser.add_argument(
+        "--cruces",
+        type=Path,
+        default=DEFAULT_CROSSINGS_DIR,
+        help="Directorio del fichero INTERNO <ine>.json que deja publicar-discrepancias",
+    )
+    subir_cruces_parser.set_defaults(func=_datos_privados_subir_cruces)
 
     avisos_parser = subparsers.add_parser(
         "avisos",

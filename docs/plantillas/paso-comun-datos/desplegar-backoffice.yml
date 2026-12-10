@@ -1,8 +1,9 @@
 # Plantilla del workflow que despliega el backoffice de revisión (historia #653, ADR 0122).
 #
-# NO es un workflow de este repo. El fundador lo copia una vez al repo privado de datos como
-# `.github/workflows/desplegar-backoffice.yml`, junto con `comprobar-cierre.sh`, que va en
-# `.github/scripts/comprobar-cierre.sh` del privado. En `.github/` del repo público no se pone
+# NO es un workflow de este repo. La sesión local de Claude Code lo copia al repo privado de datos
+# como `.github/workflows/desplegar-backoffice.yml`, cuando el fundador se lo pide en esa sesión,
+# junto con `comprobar-cierre.sh`, que va en `.github/scripts/comprobar-cierre.sh` del privado
+# (instrucción exacta en docs/runbook-backoffice.md). En `.github/` del repo público no se pone
 # nada de esto (ningún workflow del repo público despliega el backoffice).
 #
 # Hace falta en el privado (runbook-backoffice, «Despliegue con datos»): los secretos del token de
@@ -23,6 +24,7 @@ on:
     branches: [main]
     paths:
       - catalogo/backoffice_paquetes.json
+      - catalogo/backoffice_cruces.json
   workflow_dispatch:
     inputs:
       forzar:
@@ -47,7 +49,7 @@ jobs:
       clave: ${{ steps.clave.outputs.clave }}
       commit: ${{ steps.clave.outputs.commit }}
       cambia: ${{ steps.armar.outputs.cambia }}
-      fase: ${{ steps.armar.outputs.fase || steps.sincronizar.outputs.fase || steps.pruebas.outputs.fase }}
+      fase: ${{ steps.armar.outputs.fase || steps.cruces.outputs.fase || steps.sincronizar.outputs.fase || steps.pruebas.outputs.fase }}
     steps:
       - name: Checkout del repo privado
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -74,7 +76,17 @@ jobs:
             echo "No se pudo leer el catálogo del repo privado."
             exit 1
           fi
+          # Los cruces con infraestructura (ADR 0131) entran en la clave solo si hay catálogo.
+          cruces="$(git -C privado rev-parse --verify --quiet HEAD:catalogo/backoffice_cruces.json || true)"
+          cruces="${cruces:-sin-catalogo}"
+          if ! printf '%s' "$cruces" | grep -Eq '^([0-9a-f]{40}|sin-catalogo)$'; then
+            echo "No se pudo leer el catálogo de cruces del repo privado."
+            exit 1
+          fi
           clave="$commit $blob"
+          if [ "$cruces" != sin-catalogo ]; then
+            clave="$clave $cruces"
+          fi
           previa="$(cat privado/estado/ultimo-intento.txt 2>/dev/null || true)"
           trabajo=si
           if [ "$EVENTO" = schedule ] && [ "$clave" = "$previa" ]; then
@@ -125,6 +137,19 @@ jobs:
           echo "fase=sincronizacion" >> "$GITHUB_OUTPUT"
           uv run python -m parcel_intel.cli.main datos-privados sincronizar --fuente backoffice_paquetes
 
+      - name: Bajar los cruces con infraestructura
+        id: cruces
+        if: steps.clave.outputs.trabajo == 'si'
+        working-directory: publico
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "fase=sincronizacion" >> "$GITHUB_OUTPUT"
+          # Sin catálogo de cruces el despliegue sigue, sin cruces (ADR 0131 §4).
+          if [ -f ../privado/catalogo/backoffice_cruces.json ]; then
+            uv run python -m parcel_intel.cli.main datos-privados sincronizar --fuente backoffice_cruces
+          fi
+
       - name: Preparar el despliegue
         id: armar
         if: steps.clave.outputs.trabajo == 'si'
@@ -139,7 +164,8 @@ jobs:
           fi
           set +e
           uv run python -m parcel_intel.cli.main preparar-despliegue-backoffice \
-            --todos-los-paquetes --indicios-ambito "${estado[@]}" \
+            --todos-los-paquetes --indicios-ambito \
+            --cruces data/derived/backoffice/cruces_infraestructura "${estado[@]}" \
             --resumen "$RUNNER_TEMP/resumen.json"
           codigo=$?
           set -e
