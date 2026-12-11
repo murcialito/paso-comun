@@ -114,6 +114,7 @@ from parcel_intel.adapters.evidence_packages import (
 from parcel_intel.adapters.evidence_packages.deployment_directory import is_forbidden_output
 from parcel_intel.adapters.evidence_packages.indicio_json_sink import JsonIndicioPackageSink
 from parcel_intel.adapters.evidence_packages.json_sink import is_under_site
+from parcel_intel.adapters.evidence_packages.review_imagery import WmsReviewImageryPlanner
 from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.fototeca_cnig import client as fototeca_client
 from parcel_intel.adapters.fototeca_cnig.footprints import FototecaFootprintAdapter
@@ -5268,6 +5269,7 @@ def build_indicio_packages_use_case(
         crossings=(
             JsonInfrastructureCrossingReader(crossings_dir) if crossings_dir is not None else None
         ),
+        imagery=WmsReviewImageryPlanner(),
     )
 
 

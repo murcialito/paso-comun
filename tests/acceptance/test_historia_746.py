@@ -297,6 +297,16 @@ def _oracle_run(oracle: Path, tmp_path: Path) -> Path:
     return tmp_path / "oraculo_out"
 
 
+def _without_centre(files: dict[str, bytes]) -> dict[str, object]:
+    found: dict[str, object] = dict(files)
+    if "indice.json" in files:
+        index = json.loads(files["indice.json"])
+        for entry in index.get("indicios", []):
+            entry.pop("centro", None)
+        found["indice.json"] = index
+    return found
+
+
 def test_ca4_sin_cruces_sin_fichero_o_de_otra_publicacion_todo_igual_que_en_main(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
@@ -322,7 +332,9 @@ def test_ca4_sin_cruces_sin_fichero_o_de_otra_publicacion_todo_igual_que_en_main
         got = tree(tmp_path / out_name / INE)
         assert not any(n.endswith("cruces.json") for n in got)
         oracle_files = {n.split("/", 1)[1]: d for n, d in expected.items()}
-        assert got == oracle_files, name
+        # #760 (ADR 0134 §2) añade `centro` a cada entrada del índice; mientras `main` no lo
+        # lleve, el índice se compara sin esa clave. Los paquetes, byte a byte.
+        assert _without_centre(got) == _without_centre(oracle_files), name
         if warning is None:
             assert "AVISO" not in out
         else:

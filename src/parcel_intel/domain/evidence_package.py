@@ -55,6 +55,7 @@ from parcel_intel.domain.network_priority import (
     describe_priority,
     review_queue_key,
 )
+from parcel_intel.domain.package_marker import marker_problems
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.public_candidate_card import CATASTRO_PROVENANCE_PREFIX
@@ -928,6 +929,7 @@ INDEX_KEYS: Final[_Schema] = _Obj(
                     "confianza": _NUM,
                     "longitud_m": _NUM,
                     "condiciones": _List(_STR),
+                    "centro": _List(_NUM),  # #760, ADR 0134 §2: marcador [lon, lat], opcional
                 }
             )
         ),
@@ -1051,6 +1053,11 @@ def package_document_problems(
     found = _problems(dict(document), schema, "")
     if document.get("esquema") != expected:
         found.append("esquema: no es el esquema esperado")
+    entries = document.get("candidatos") if kind == "indice" else None
+    if isinstance(entries, list):
+        for position, entry in enumerate(entries):
+            if isinstance(entry, dict) and "centro" in entry:
+                found += marker_problems(entry["centro"], f"candidatos[{position}].centro")
     return tuple(found)
 
 

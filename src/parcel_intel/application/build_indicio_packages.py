@@ -23,10 +23,14 @@ from parcel_intel.domain.indicio_package import (
     build_indicio_index,
     build_indicio_package,
     entorno_block,
+    has_published_windows,
+    indicio_lines,
+    indicio_polygons,
     reviewable_indicios,
 )
 from parcel_intel.domain.infrastructure_crossing import publication_fingerprint
 from parcel_intel.domain.published_stretches import PUBLISHED_FORMAT
+from parcel_intel.domain.review_imagery import ReviewImagery
 from parcel_intel.ports.errors import (
     IndicioPackageRejectedError,
     IndicioPackageWriteError,
@@ -38,6 +42,7 @@ from parcel_intel.ports.indicio_package_sink import IndicioPackageSink
 from parcel_intel.ports.infrastructure_crossing_store import InfrastructureCrossingSource
 from parcel_intel.ports.kit_campo import PublishedLayerFileError, PublishedLayerSource
 from parcel_intel.ports.published_indicio_source import PublishedIndicioSource
+from parcel_intel.ports.review_imagery import ReviewImageryPlanner
 
 REPUBLISH_HINT = "vuelve a publicar con publicar-discrepancias"
 CROSSINGS_MISSING = "sin fichero de cruces"
@@ -63,11 +68,13 @@ class BuildIndicioPackagesUseCase:
         layers: PublishedLayerSource,
         sink: IndicioPackageSink,
         crossings: InfrastructureCrossingSource | None = None,
+        imagery: ReviewImageryPlanner | None = None,
     ) -> None:
         self._source = source
         self._layers = layers
         self._sink = sink
         self._crossings = crossings
+        self._imagery = imagery
 
     def execute(self, municipality_codes: Iterable[str]) -> tuple[IndicioPackagesResult, ...]:
         return tuple(self._one(code) for code in municipality_codes)
@@ -105,7 +112,9 @@ class BuildIndicioPackagesUseCase:
             entorno: dict[str, Mapping[str, object]] = {
                 layer: entorno_block(layer, layer_files[layer], box) for layer in ENTORNO_LAYERS
             }
-            documents[f"{item.tramo_id}.json"] = build_indicio_package(file, item, entorno)
+            documents[f"{item.tramo_id}.json"] = build_indicio_package(
+                file, item, entorno, self._review_imagery(item)
+            )
         documents[INDICIO_INDEX_FILE_NAME] = build_indicio_index(file, items)
         crossings, warning = self._crossings_document(file, items)
         count = 0
@@ -121,6 +130,13 @@ class BuildIndicioPackagesUseCase:
             crossings=count,
             crossings_warning=warning,
         )
+
+    def _review_imagery(self, item: ReviewableIndicio) -> ReviewImagery | None:
+        """Imágenes de revisión (#760, ADR 0134 §4): solo si la feature publicada no trae
+        ninguna ventana y hay planner. `None` si el tramo no tiene nada medible."""
+        if self._imagery is None or has_published_windows(item):
+            return None
+        return self._imagery.plan(indicio_lines(item), indicio_polygons(item))
 
     def _crossings_document(
         self, file: PublishedIndicioFile, items: Sequence[ReviewableIndicio]
