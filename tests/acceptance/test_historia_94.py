@@ -61,6 +61,18 @@ from tests.network_guard import no_network
 
 pytestmark = pytest.mark.acceptance
 
+
+@pytest.fixture(autouse=True)
+def _sin_union_por_fuente_de_contraste(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Estos fixtures traen `AUSENTE_EN_FUENTE` del mismo tramo frente a Catastro y frente al IGN,
+    que con la marca del fundador se unen (historia #759, ADR 0133) y cambiarían recuentos, ids,
+    textos y peso. Aquí se prueba lo de esta historia, no la unión (la cubre
+    `test_historia_759.py`): se quita la marca solo en el test."""
+    from parcel_intel.domain import indicio_union_texts
+
+    monkeypatch.setattr(indicio_union_texts, "UNION_TEXT_VALIDATION", None)
+
+
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "discrepancias_publicar" / "entrada"
 NOTICE = ROOT / "NOTICE"
