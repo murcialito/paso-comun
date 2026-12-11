@@ -2482,3 +2482,18 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (ids públicos).
 - **Lección**: un criterio `[integración]` sobre la publicación real que depende de una marca del fundador no puede exigir la republicación en la misma PR: el test calcula la regla sobre lo publicado hoy y, si ya está republicado, comprueba los recuentos del fichero. Así no bloquea ni obliga a regenerar `site/datos`.
   - **Aplica a**: tests (aceptación con datos reales).
+
+## [2026-12-11] Historia #760 — usabilidad del backoffice: portada, municipio con mapa, motivo, glosario y calificativo
+
+- **Lección**: en un grid CSS, una pista `1fr` o automática se ensancha hasta el contenido más largo (una URL, un `<pre>`, una leyenda sin cortes) y desborda en 390 px. Usa `minmax(0, 1fr)` en las columnas que llevan texto ajeno y comprueba el desbordamiento horizontal en el guion de capturas (`scrollWidth > clientWidth`), no solo a ojo.
+  - **Aplica a**: diseño (CSS del visor y del backoffice).
+- **Lección**: un `<dt>` que lleva un botón «?» al lado necesita envolver el término en un `span` propio: si no, el botón y la nota desplegada rompen la rejilla `dt/dd`. La nota desplegada ocupa la fila entera (`grid-column: 1 / -1`, con `:has` para que el `dd` siga debajo).
+  - **Aplica a**: diseño (glosario en fichas).
+- **Lección**: la prueba de #394 CA11 asocia «llama a `fetch`» a «está en `COMPOSITION_ROOTS`». Una raíz que deja de pedir datos (una portada con tabla estática o una página que solo redirige) sigue siendo raíz: se declara en `RAICES_SIN_RED` en vez de relajar la regla.
+  - **Aplica a**: tests (backoffice).
+- **Lección**: para capturas en local sin descargar navegadores basta `playwright-core` con `channel: "chrome"` (el Chrome del sistema). El guion lo carga desde `PW_DIR` igual que el de CI, así que sirve en los dos.
+  - **Aplica a**: proceso (capturas del diseñador).
+- **Lección**: el backoffice no admite popups (`bindPopup`/`setContent` meten HTML y la prueba estática los veta). Para elegir un caso en el mapa, usa un marcador `divIcon` con un nodo creado por `createElement` (Leaflet admite un `HTMLElement` en `html`) y una tarjeta al lado del mapa que se rellena al pinchar.
+  - **Aplica a**: diseño (mapas del backoffice).
+- **Lección**: un importador que compara decisiones por instante («misma hora, contenido distinto» es fallo) obliga a que un test que «añade» un dato a una decisión ya importada lo haga con una decisión nueva y posterior, como en el backoffice. La `exportado_en` de la exportación sintética debe ser posterior a todas las decisiones.
+  - **Aplica a**: tests (importadores de decisiones).
