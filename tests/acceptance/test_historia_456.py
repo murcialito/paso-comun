@@ -62,6 +62,17 @@ from tests.site.nodo import _node_json, assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
 
+
+@pytest.fixture(autouse=True)
+def _sin_union_por_fuente_de_contraste(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Las capas de #94 traen `AUSENTE_EN_FUENTE` del mismo tramo frente a Catastro y frente al
+    IGN, que con la marca del fundador se unen (historia #759, ADR 0133). Aquí se prueban las
+    imágenes, no la unión (la cubre `test_historia_759.py`): se quita la marca solo en el test."""
+    from parcel_intel.domain import indicio_union_texts
+
+    monkeypatch.setattr(indicio_union_texts, "UNION_TEXT_VALIDATION", None)
+
+
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = historia_316.FIXTURES
 CAPAS_315 = historia_316.CAPAS_315

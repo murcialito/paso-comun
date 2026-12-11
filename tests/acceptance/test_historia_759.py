@@ -68,6 +68,15 @@ from tests.union_support import (
 
 pytestmark = pytest.mark.acceptance
 
+
+@pytest.fixture(autouse=True)
+def _sin_guarda_de_ci(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Los importadores se niegan con `CI` o `GITHUB_ACTIONS` definidas (solo el fundador los lanza
+    en local); el CI de GitHub las define, así que se quitan en estos tests (como #566)."""
+    for name in cli.PRIVATE_DATA_ENV_GUARD:
+        monkeypatch.delenv(name, raising=False)
+
+
 ROOT = Path(__file__).resolve().parents[2]
 REAL = ROOT / "site" / "datos" / "discrepancias"
 REPO = "https://example.invalid/repo"
