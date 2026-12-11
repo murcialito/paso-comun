@@ -6,13 +6,15 @@
 // blanca y huella contra el índice → pintar. Cualquier fallo: mensaje fijo, nada más. Es ciega:
 // solo pide `GET /api/indicios/mis-decisiones` (CA3).
 
-import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_ENLACES_EXTERNOS, TEXTOS_INDICIOS } from "./config.js";
+import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_ENLACES_EXTERNOS, TEXTOS_INDICIOS, TEXTOS_NAVEGACION, CALIFICATIVOS_INDICIOS } from "./config.js";
 import { validarMisDecisionesIndicios } from "./cola-indicios.js";
 import { crucesDelIndicio, rutaCruces, validarCruces } from "./cruces.js";
 import { DECISIONES_INDICIOS } from "./decision.js";
 import { crearMapaFicha } from "./mapa-ficha.js";
+import { guiaDeLaFicha } from "./guia.js";
+import { enlaceVolver } from "./municipio.js";
 import { crearSeccionCampo } from "./pagina-campo.js";
-import { crearControlDecision, RUTA_DECISIONES_INDICIOS, rutaMisDecisionesIndicios } from "./pagina-decision.js";
+import { crearControlDecision, RUTA_DECISIONES_INDICIOS, rutaMiNotaIndicio, rutaMisDecisionesIndicios } from "./pagina-decision.js";
 import { pedirJson } from "./pagina-ficha.js";
 import {
   entradaDelIndiceIndicios,
@@ -26,17 +28,20 @@ import {
 import { crearVistaCruces } from "./vista-cruces.js";
 import { crearVistaDecision } from "./vista-decision.js";
 import { crearVistaFichaIndicio } from "./vista-ficha-indicio.js";
+import { crearGuia } from "./vista-guia.js";
 
 export const COLECCION_INDICIOS = Object.freeze({
   ruta: RUTA_DECISIONES_INDICIOS,
   admitidas: DECISIONES_INDICIOS,
   campoId: "tramo_id",
   campoHuella: "tramo_sha256",
+  rutaNota: rutaMiNotaIndicio,
+  esquemaNota: "mi_nota_indicio@1",
 });
 
-export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro", campoActivo = CONFIG.campo.activo, crucesActivo = CONFIG.cruces.activo, ahora }) {
+export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro", campoActivo = CONFIG.campo.activo, crucesActivo = CONFIG.cruces.activo, guia = guiaDeLaFicha(), ahora }) {
   const raiz = documento.getElementById("ficha");
-  const vista = crearVistaFichaIndicio(documento, TEXTOS, TEXTOS_INDICIOS, ENLACES_EXTERNOS_VALIDADOS ? TEXTOS_ENLACES_EXTERNOS : null);
+  const vista = crearVistaFichaIndicio(documento, TEXTOS, TEXTOS_INDICIOS, ENLACES_EXTERNOS_VALIDADOS ? TEXTOS_ENLACES_EXTERNOS : null, { guia, nav: TEXTOS_NAVEGACION });
   const error = () => {
     vista.pintarError(raiz);
     return { estado: "error" };
@@ -61,9 +66,15 @@ export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = nul
   const entrada = entradaDelIndiceIndicios(indice.indice, tramo, paquete.paquete.tramo_sha256);
   if (entrada === null) return error();
 
-  const modelo = modeloFichaIndicio(paquete.paquete, entrada);
+  // Imágenes de revisión (#760): van con el glosario, tras el mismo interruptor y la misma marca.
+  const modelo = modeloFichaIndicio(paquete.paquete, entrada, { imagenesRevision: guia !== null });
   // Tu decisión: la huella enviada es la del paquete abierto, no la del índice de ahora.
-  const vistaDecision = crearVistaDecision(documento, TEXTOS, DECISIONES_INDICIOS);
+  // El calificativo (#760, CA20) solo en la ficha de un indicio, con su «?» si la guía está activa.
+  const vistaDecision = crearVistaDecision(documento, TEXTOS, DECISIONES_INDICIOS, {
+    nav: TEXTOS_NAVEGACION,
+    calificativos: CALIFICATIVOS_INDICIOS,
+    ayuda: crearGuia(documento, guia).ayuda,
+  });
   const decision = crearControlDecision({
     vista: vistaDecision,
     pedir,
@@ -99,6 +110,7 @@ export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = nul
     decision: vistaDecision.raiz,
     campo: campo?.raiz ?? null,
     cruces,
+    volver: enlaceVolver(busqueda, { municipio, pestana: "indicios", id: tramo }),
   });
   if (L) {
     mapa = crearMapaFicha(L, pintada.contenedorMapa, modelo.mapa, {

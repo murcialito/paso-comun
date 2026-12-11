@@ -5,10 +5,13 @@
 // `nuevos` (`TEXTOS_INDICIOS`), y los compartidos con los candidatos, en `textos`.
 
 import { pintarEnlacesExternos } from "./vista-enlaces-externos.js";
+import { crearGuia, crearPlegable } from "./vista-guia.js";
 
 const SVG_NS = "http:" + "//www.w3.org/2000/svg";
 
-export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos = null) {
+// `guia` (#760): lo que da `guiaDeLaFicha()`, o `null` (sin «?»). `nav`: `TEXTOS_NAVEGACION`.
+export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos = null, { guia = null, nav = null } = {}) {
+  const { ayuda, ayudaRotulo } = crearGuia(documento, guia);
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -21,11 +24,14 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
   };
   const sinDatos = (texto) => el("p", "pc-ficha-sin-datos", texto);
 
+  // Rótulo de una definición, con su «?» del glosario si lo tiene (#760, CA14).
+  const dt = (rotulo) => hijos(el("dt", null, rotulo), ayudaRotulo(rotulo));
+
   function definiciones(pares) {
     const dl = el("dl", "pc-ficha-datos");
     for (const [rotulo, valor] of pares) {
       if (valor === null || valor === undefined) continue;
-      hijos(dl, el("dt", null, rotulo), el("dd", null, valor));
+      hijos(dl, dt(rotulo), el("dd", null, valor));
     }
     return dl;
   }
@@ -96,8 +102,8 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
 
   // --- secciones ------------------------------------------------------------------------
 
-  // El aviso del paquete, arriba de todo y literal.
-  function cabecera(c) {
+  // Título, y debajo el aviso del paquete, literal (#760, CA15: orden de lectura = orden visual).
+  function cabecera(c, volverA) {
     const titulo = hijos(el("h1", "pc-ficha-titulo", `${nuevos.ficha_titulo} `), el("span", "pc-ficha-mono", c.tramo));
     const huella = el("dd", "pc-ficha-mono pc-ficha-huella", c.huellaCorta);
     huella.setAttribute("title", c.huella);
@@ -106,14 +112,22 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
       datos,
       el("dt", null, textos.municipio),
       el("dd", null, `${c.municipio} · ${c.nombreMunicipio}`),
-      el("dt", null, textos.huella),
+      dt(textos.huella),
       huella,
-      el("dt", null, textos.metodo),
+      dt(textos.metodo),
       el("dd", "pc-ficha-mono", c.metodo),
     );
-    const volver = el("a", null, nuevos.volver_a_indicios);
-    volver.setAttribute("href", "/indicios");
-    return hijos(el("header", "pc-ficha-cabecera"), el("p", "pc-ficha-aviso", c.aviso), titulo, datos, hijos(el("p"), volver));
+    const volver = el("a", "pc-volver", volverA ? nav.volver_al_municipio : nuevos.volver_a_indicios);
+    volver.setAttribute("href", volverA ?? "/indicios");
+    // #760 (CA13): el aviso del backoffice, como en todas las páginas, y después el del paquete.
+    return hijos(
+      el("header", "pc-ficha-cabecera"),
+      hijos(el("p", "pc-ficha-migas"), volver),
+      titulo,
+      el("p", "pc-ficha-aviso", textos.aviso),
+      el("p", "pc-ficha-aviso pc-ficha-aviso--paquete", c.aviso),
+      datos,
+    );
   }
 
   function fichaPublicada(f, opciones) {
@@ -137,7 +151,7 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
     const { raiz, cuerpo } = seccion("tramo", nuevos.seccion_tramo, opciones);
     if (!t.conEje) {
       cuerpo.appendChild(
-        el("p", null, nuevos.sin_eje + [t.motivo, t.detalle].filter(Boolean).join(" · ")),
+        hijos(el("p", null, nuevos.sin_eje + [t.motivo, t.detalle].filter(Boolean).join(" · ")), ayuda("sin_eje")),
       );
       return raiz;
     }
@@ -219,6 +233,13 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
       return raiz;
     }
     if (m.aviso) cuerpo.appendChild(el("p", "pc-ficha-nota", m.aviso));
+    // Imágenes de revisión (#760, CA10 y CA19): aviso fijo y, si se recortó, cuántas se ven.
+    if (m.revision) {
+      const aviso = hijos(el("p", "pc-ficha-revision"), el("span", null, m.revision.aviso), ayuda("franja"));
+      aviso.setAttribute("data-imagenes-revision", "");
+      cuerpo.appendChild(aviso);
+      if (m.revision.recortado) cuerpo.appendChild(el("p", "pc-ficha-nota", m.revision.recortado));
+    }
     m.ventanas.forEach((v, i) => {
       if (m.ventanas.length > 1) cuerpo.appendChild(el("h3", "pc-ficha-subtitulo", textos.ventana.replace("{n}", String(i + 1))));
       const tira = el("div", "pc-ficha-serie");
@@ -294,13 +315,22 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
     hijos(controles, grupoFondo, grupoCapas);
 
     // Leyenda: la procedencia de cada capa en texto; una capa sin datos dice «Sin datos: <motivo>».
+    // #760 (CA3): plegada tras un botón; la atribución del mapa sigue a la vista en el control.
     const leyenda = el("div", "pc-ficha-leyenda");
     leyenda.appendChild(el("h3", "pc-ficha-subtitulo", textos.leyendaProcedencia));
     const lista = el("ul", "pc-ficha-lista");
     lista.appendChild(el("li", null, `${nuevos.capa_tramo} (${m.tramo.fuente}): ${m.tramo.atribucion ?? "—"}`));
     for (const c of m.capas) lista.appendChild(el("li", null, `${c.titulo}: ${c.sinDatos ?? c.atribucion ?? "—"}`));
     leyenda.appendChild(lista);
-    hijos(cuerpo, avisoFondo, contenedor, controles, pintarEnlacesExternos(documento, m.enlaces, enlacesTextos), leyenda);
+    const fuentes = nav ? crearPlegable(documento, { id: "fuentes-mapa", rotulo: nav.mostrar_fuentes, contenido: [leyenda] }) : null;
+    hijos(
+      cuerpo,
+      avisoFondo,
+      contenedor,
+      controles,
+      pintarEnlacesExternos(documento, m.enlaces, enlacesTextos),
+      ...(fuentes ? [fuentes.boton, fuentes.panel] : [leyenda]),
+    );
     return { raiz, contenedor, avisoFondo };
   }
 
@@ -319,14 +349,15 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
 
   // --- API ------------------------------------------------------------------------------
 
-  function pintarFicha(raiz, modelo, { fondos, fondoInicial, abiertas = true, alCambiarFondo, alCambiarCapa, decision = null, campo = null, cruces = null } = {}) {
+  // #760 (CA15): título y aviso, el resumen llano (la ficha publicada) y después la decisión.
+  function pintarFicha(raiz, modelo, { fondos, fondoInicial, abiertas = true, alCambiarFondo, alCambiarCapa, decision = null, campo = null, cruces = null, volver = null } = {}) {
     const opciones = { plegable: true, abiertas };
     const m = mapa(modelo.mapa, fondos ?? [], fondoInicial, alCambiarFondo, alCambiarCapa);
     raiz.replaceChildren(
-      cabecera(modelo.cabecera),
+      cabecera(modelo.cabecera, volver),
+      fichaPublicada(modelo.ficha, opciones),
       ...(decision ? [decision] : []),
       ...(campo ? [campo] : []),
-      fichaPublicada(modelo.ficha, opciones),
       tramo(modelo.tramo, opciones),
       ...(cruces ? [cruces] : []),
       m.raiz,

@@ -4,7 +4,7 @@
 // tramos cerrados y, a quien puede desempatar, los tramos en disputa; nunca el contenido de
 // decisiones ajenas.
 
-import { TEXTOS, TEXTOS_INDICIOS } from "./config.js";
+import { CALIFICATIVOS_INDICIOS, TEXTOS, TEXTOS_INDICIOS } from "./config.js";
 import { metrosTexto } from "./paquete.js";
 import { enlaceFichaIndicio, TRAMO_RE } from "./paquete-indicio.js";
 
@@ -31,11 +31,15 @@ export function validarMisDecisionesIndicios(json, municipio) {
       if (!esObjeto(d) || typeof d.tramo_id !== "string" || !TRAMO_RE.test(d.tramo_id)) return null;
       if (!["aprobado", "rechazado"].includes(d.decision)) return null;
       if (typeof d.decidido_en !== "string" || typeof d.vigente !== "boolean") return null;
+      // #760: `calificativos` solo llega si la decisión los tiene, de la lista cerrada.
+      const calificativos = Object.hasOwn(d, "calificativos") ? d.calificativos : [];
+      if (!Array.isArray(calificativos) || !calificativos.every((c) => CALIFICATIVOS_INDICIOS.includes(c))) return null;
       propias.set(d.tramo_id, {
         decision: d.decision,
         decidido_en: d.decidido_en,
         vigente: d.vigente,
         tramo_sha256: typeof d.tramo_sha256 === "string" ? d.tramo_sha256 : null,
+        calificativos: [...calificativos],
       });
     }
     if (!json.cerrados.every((c) => typeof c === "string" && TRAMO_RE.test(c))) return null;
@@ -83,6 +87,9 @@ export function modeloColaIndicios(indice, mis) {
   const filas = indice.indicios.map((c, i) => {
     const estado = mis === null ? null : estadoDeIndicio(c.tramo_id, mis);
     if (estado !== null) conteo[estado] += 1;
+    // Calificativo vigente (#760, CA20): solo el de una aprobación propia vigente.
+    const propia = mis?.propias.get(c.tramo_id);
+    const calificativos = estado === "aprobado" && propia ? propia.calificativos : [];
     return {
       posicion: i + 1,
       tramo: c.tramo_id,
@@ -94,6 +101,8 @@ export function modeloColaIndicios(indice, mis) {
       muyCorto: c.muy_corto === true,
       estado,
       estadoTexto: estado === null ? TEXTOS.estadoNoDisponible : TEXTOS.estados[estado],
+      calificativos,
+      centro: c.centro ?? null,
     };
   });
   // «en disputa» solo lo ve quien desempata (la API da `disputas` solo a esa persona).
@@ -106,6 +115,7 @@ export function modeloColaIndicios(indice, mis) {
     nombreMunicipio: indice.nombre_municipio,
     decisionesDisponibles: mis !== null,
     filas,
+    conCalificativo: filas.filter((f) => f.calificativos.length > 0).length,
     resumen: mostrados.map((estado) => ({ estado, texto: TEXTOS.estados[estado], n: conteo[estado] })),
   };
 }

@@ -38,14 +38,31 @@ a:hover { color: var(--color-accent-hover); }
 }
 
 /* --- Avisos y estados -------------------------------------------------------------------- */
+/* Historia #760 (CA13): el aviso es una línea pequeña con icono, no un bloque destacado; el texto
+   íntegro siempre visible (envuelve en móvil). El icono es decorativo: texto alternativo vacío. */
 .pc-ficha-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
   margin: 0;
-  padding: var(--space-3) var(--space-4);
-  background: var(--color-nota-bg);
-  color: var(--color-nota-fg);
-  border: 1px solid var(--color-nota-border);
-  border-radius: var(--radius-md);
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: var(--leading-normal);
+}
+.pc-ficha-aviso::before {
+  content: "i" / "";
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.0625rem;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
   font-weight: var(--weight-bold);
+  line-height: 1;
 }
 .pc-ficha-cargando { color: var(--color-muted); }
 .pc-ficha-error {
@@ -344,3 +361,230 @@ a:hover { color: var(--color-accent-hover); }
 /* Historia #747: página de cruces con infraestructura. */
 .pc-cruce__retirado { font-weight: 600; }
 .pc-cruce { margin-block: var(--space-3); }
+
+/* --- Historia #760: navegación, glosario, franja de fuentes, motivo y calificativo ------------- */
+.pc-ficha-migas { margin: 0; font-size: var(--text-sm); }
+.pc-volver { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--tap); font-weight: var(--weight-bold); }
+.pc-volver::before { content: "←" / ""; }
+
+/* «?» del glosario: botón redondo de 1,75 rem (objetivo táctil ampliado con el margen). */
+.pc-guia { display: inline; }
+.pc-guia__boton {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-inline-start: var(--space-1);
+  padding: 0;
+  vertical-align: middle;
+  border: 1.5px solid var(--color-line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  cursor: pointer;
+}
+.pc-guia__boton:hover { border-color: var(--color-accent); color: var(--color-accent); }
+.pc-guia__boton[aria-expanded="true"] { background: var(--color-accent); border-color: var(--color-accent); color: var(--color-on-accent); }
+.pc-guia__texto {
+  display: block;
+  margin: var(--space-2) 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--color-accent);
+  background: var(--color-surface-2);
+  color: var(--color-fg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  max-width: 60ch;
+}
+.pc-guia__texto[hidden] { display: none; }
+.pc-ficha-datos dt .pc-guia__texto { color: var(--color-fg); }
+
+/* Franja de fuentes plegable (CA3). */
+.pc-plegable__boton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  margin-top: var(--space-3);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.pc-plegable__boton:hover { border-color: var(--color-accent); }
+.pc-plegable__icono {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+}
+.pc-plegable__boton[aria-expanded="true"] .pc-plegable__icono { transform: rotate(45deg); }
+.pc-plegable__panel { margin-top: var(--space-2); }
+
+/* Tu motivo (CA8): la nota propia, citada. */
+.pc-decision__motivo { margin: 0; padding: var(--space-2) var(--space-3); border-left: 3px solid var(--color-line-strong); background: var(--color-surface-2); }
+.pc-decision__motivo[data-anterior="si"] { border-left-style: dashed; }
+.pc-decision__motivo-rotulo { margin: 0; color: var(--color-muted); font-size: var(--text-sm); font-weight: var(--weight-bold); }
+.pc-decision__motivo-texto { margin: var(--space-1) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Calificativo de la aprobación (CA20). */
+.pc-decision__calificativos { margin: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-line); border-radius: var(--radius-md); }
+.pc-decision__calificativos legend { padding: 0 var(--space-1); font-weight: var(--weight-bold); }
+.pc-decision__calificativo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.pc-decision__calificativo input { width: 1.25rem; height: 1.25rem; accent-color: var(--color-accent); }
+.pc-decision__calificativos .pc-ficha-nota { margin: var(--space-1) 0 0; }
+
+/* Imágenes de revisión (CA10). */
+.pc-ficha-revision { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border-left: 3px solid var(--color-nota-border); background: var(--color-nota-bg); color: var(--color-nota-fg); font-size: var(--text-sm); }
+
+/* --- Portada (CA4) -------------------------------------------------------------------------- */
+.pc-portada__intro { margin: 0; color: var(--color-muted); }
+.pc-buscador { display: grid; gap: var(--space-1); max-width: 36rem; }
+.pc-buscador__rotulo { font-weight: var(--weight-bold); }
+.pc-buscador__campo {
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font: inherit;
+}
+.pc-buscador .pc-ficha-nota { margin: 0; }
+.pc-buscador__recuento { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
+.pc-portada__lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pc-portada__enlace {
+  display: grid;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-1);
+  color: var(--color-fg);
+  text-decoration: none;
+}
+.pc-portada__enlace:hover { border-color: var(--color-accent); color: var(--color-fg); }
+.pc-portada__nombre { font-size: var(--text-md); font-weight: var(--weight-bold); color: var(--color-accent); }
+.pc-portada__lugar, .pc-portada__ine { color: var(--color-muted); font-size: var(--text-sm); }
+.pc-portada__vacio { padding: var(--space-4); border: 1px dashed var(--color-line-strong); border-radius: var(--radius-md); }
+.pc-portada__vacio-titulo { margin: 0; font-weight: var(--weight-bold); }
+
+/* --- Municipio: pestañas, vista y mapa (CA2, CA5, CA6, CA7) -------------------------------- */
+.pc-municipio__cabecera { display: grid; gap: var(--space-2); }
+.pc-municipio__lugar { margin: 0; color: var(--color-muted); font-size: var(--text-sm); }
+.pc-municipio__barra { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-3); border-bottom: 1px solid var(--color-line-strong); }
+.pc-pestanas { display: flex; gap: var(--space-1); margin-bottom: -1px; }
+.pc-pestana {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  background: transparent;
+  color: var(--color-muted);
+  font: inherit;
+  font-weight: var(--weight-bold);
+  cursor: pointer;
+}
+.pc-pestana[aria-selected="true"] {
+  border-color: var(--color-line-strong);
+  background: var(--color-bg);
+  color: var(--color-fg);
+  box-shadow: inset 0 3px 0 var(--color-accent);
+}
+.pc-pestana__n {
+  min-width: 1.75rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-line-strong);
+  color: var(--color-fg);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.pc-vista { display: flex; align-items: center; gap: var(--space-2); padding-bottom: var(--space-2); }
+.pc-vista__rotulo { color: var(--color-muted); font-size: var(--text-sm); }
+.pc-vista__opciones { display: inline-flex; border: 1px solid var(--color-line-strong); border-radius: var(--radius-md); overflow: hidden; }
+.pc-vista__boton {
+  min-height: 2.5rem;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: var(--color-surface);
+  color: var(--color-fg);
+  font: inherit;
+  cursor: pointer;
+}
+.pc-vista__boton + .pc-vista__boton { border-left: 1px solid var(--color-line-strong); }
+.pc-vista__boton[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); font-weight: var(--weight-bold); }
+.pc-municipio__panel { display: grid; gap: var(--space-3); min-width: 0; }
+.pc-municipio__mapa-zona { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-3); align-items: start; }
+.pc-municipio__mapa {
+  height: min(70vh, 40rem);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-line);
+  background-color: var(--color-surface-2);
+  font-family: var(--font-sans);
+}
+.pc-municipio__mapa .pc-fondo--ortofoto { filter: var(--map-tiles-filter); }
+.pc-municipio__mapa .pc-fondo--mapa { filter: var(--map-mapa-filter); }
+.pc-municipio__seleccion { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-1); }
+.pc-municipio__seleccion h2 { margin: 0; font-size: var(--text-md); }
+.pc-municipio__seleccion .pc-ficha-datos { grid-template-columns: max-content 1fr; }
+.pc-municipio__seleccion .pc-ficha-boton { justify-self: start; }
+.pc-municipio__leyenda { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.pc-municipio__leyenda li { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* Marcadores: forma y símbolo según el estado propio; el color solo refuerza (CA2). */
+.pc-marca { background: none; border: 0; }
+.pc-marca__simbolo {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 2px solid var(--capa-candidato-halo);
+  border-radius: var(--radius-pill);
+  background: var(--capa-candidato);
+  color: var(--capa-candidato-halo);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--capa-seleccion-halo);
+}
+.pc-marca--aprobado .pc-marca__simbolo { border-radius: var(--radius-sm); background: var(--color-accent); border-color: var(--color-on-accent); color: var(--color-on-accent); }
+.pc-marca--rechazado .pc-marca__simbolo { border-radius: 0; background: var(--color-surface-2); border-color: var(--color-fg); color: var(--color-fg); }
+.pc-marca--dudoso .pc-marca__simbolo, .pc-marca--caducada .pc-marca__simbolo, .pc-marca--en_disputa .pc-marca__simbolo { background: var(--color-nota-bg); border-color: var(--color-nota-fg); color: var(--color-nota-fg); border-style: dashed; }
+.pc-marca--completo .pc-marca__simbolo, .pc-marca--sin_datos .pc-marca__simbolo { background: var(--color-surface-2); border-color: var(--color-muted); color: var(--color-fg); }
+.pc-marca--sel .pc-marca__simbolo { width: 2.25rem; height: 2.25rem; box-shadow: 0 0 0 3px var(--capa-seleccion-halo), 0 0 0 6px var(--color-focus); }
+.leaflet-marker-icon.pc-marca:focus-visible { outline: none; }
+.leaflet-marker-icon.pc-marca:focus-visible .pc-marca__simbolo { box-shadow: 0 0 0 3px var(--capa-seleccion-halo), 0 0 0 6px var(--color-focus); }
+.pc-municipio__leyenda .pc-marca__simbolo { width: 1.5rem; height: 1.5rem; box-shadow: none; }
+
+@media (max-width: 47.99rem) {
+  .pc-municipio__barra { align-items: stretch; }
+  .pc-pestanas { width: 100%; }
+  .pc-pestana { flex: 1; justify-content: center; padding: var(--space-2); }
+  .pc-vista { width: 100%; justify-content: space-between; }
+  .pc-municipio__mapa-zona { grid-template-columns: 1fr; }
+  .pc-municipio__mapa { height: 58vh; }
+}

@@ -33,8 +33,11 @@ export function prepararDecision({
   admitidas = DECISIONES,
   campoId = "candidate_id",
   campoHuella = "candidate_sha256",
+  calificativos = [],
 }) {
   if (!admitidas.includes(decision)) return { ok: false, motivo: "general" };
+  // #760 (CA20): un calificativo solo acompaña a una aprobación; el Worker también lo exige.
+  if (calificativos.length > 0 && decision !== "aprobado") return { ok: false, motivo: "calificativo_con_rechazo" };
   const limpia = notaLimpia(nota);
   if (limpia !== null && limpia.length > MAX_NOTA) return { ok: false, motivo: "notaLarga" };
   const exige = decision === "rechazado" || (desempate && decision !== "dudoso");
@@ -46,6 +49,7 @@ export function prepararDecision({
     decision,
   };
   if (limpia !== null) peticion.nota = limpia;
+  if (calificativos.length > 0) peticion.calificativos = [...calificativos];
   return { ok: true, peticion };
 }
 

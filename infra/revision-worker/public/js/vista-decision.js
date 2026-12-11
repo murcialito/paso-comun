@@ -5,7 +5,10 @@
 import { contadorTexto, horaTexto } from "./decision.js";
 
 // `decisiones` (historia #567): los botones que lleva; los indicios no tienen «dudoso».
-export function crearVistaDecision(documento, textos, decisiones = ["aprobado", "rechazado", "dudoso"]) {
+// `extra` (#760): `nav` (`TEXTOS_NAVEGACION`), `calificativos` (los de la lista cerrada que se
+// ofrecen; solo indicios) y `ayuda(clave)` del glosario (o una función que devuelve `null`).
+export function crearVistaDecision(documento, textos, decisiones = ["aprobado", "rechazado", "dudoso"], extra = {}) {
+  const { nav = null, calificativos = [], ayuda = () => null } = extra;
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -22,6 +25,13 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
   const intro = el("p", "pc-ficha-nota", textos.decisionIntro);
   const estado = el("p", "pc-decision__estado");
   estado.setAttribute("role", "status");
+  // Tu motivo (#760, CA8): la nota propia tal como se escribió, solo con textContent.
+  const motivo = el("div", "pc-decision__motivo");
+  motivo.setAttribute("data-motivo", "");
+  const motivoRotulo = el("p", "pc-decision__motivo-rotulo", nav?.tu_motivo ?? "");
+  const motivoTexto = el("p", "pc-decision__motivo-texto");
+  motivo.appendChild(motivoRotulo);
+  motivo.appendChild(motivoTexto);
   const cerrado = el("p", "pc-ficha-sin-datos", textos.cerradoTexto);
 
   const desempate = el("div", "pc-decision__desempate");
@@ -56,21 +66,59 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
   for (const b of todos) botones.appendChild(b);
   const mensaje = el("p", "pc-decision__mensaje");
   mensaje.setAttribute("role", "alert");
-  for (const n of [etiqueta, nota, contador, botones, mensaje]) formulario.appendChild(n);
 
-  for (const n of [titulo, intro, estado, cerrado, desempate, formulario]) raiz.appendChild(n);
+  // Calificativos de la aprobación (#760, CA20): casillas de la lista cerrada, con su «?».
+  const cajas = [];
+  let grupoCalificativos = null;
+  if (calificativos.length > 0 && nav) {
+    grupoCalificativos = el("fieldset", "pc-decision__calificativos");
+    grupoCalificativos.appendChild(el("legend", null, nav.calificativo_leyenda));
+    for (const id of calificativos) {
+      const fila = el("div", "pc-decision__calificativo");
+      const etiquetaCaja = el("label", "pc-ficha-opcion");
+      const caja = documento.createElement("input");
+      caja.setAttribute("type", "checkbox");
+      caja.setAttribute("id", `calificativo-${id}`);
+      caja.setAttribute("value", id);
+      caja.setAttribute("data-calificativo", id);
+      caja.setAttribute("aria-describedby", "calificativo-nota");
+      etiquetaCaja.appendChild(caja);
+      etiquetaCaja.appendChild(el("span", null, nav.calificativos[id]));
+      fila.appendChild(etiquetaCaja);
+      const a = ayuda("calificativo");
+      if (a) fila.appendChild(a);
+      grupoCalificativos.appendChild(fila);
+      cajas.push(caja);
+    }
+    const notaCalificativo = el("p", "pc-ficha-nota", nav.calificativo_solo_aprobar);
+    notaCalificativo.setAttribute("id", "calificativo-nota");
+    grupoCalificativos.appendChild(notaCalificativo);
+  }
+  for (const n of [etiqueta, nota, contador, grupoCalificativos, botones, mensaje]) if (n) formulario.appendChild(n);
+
+  for (const n of [titulo, intro, estado, motivo, cerrado, desempate, formulario]) raiz.appendChild(n);
+  ocultar(motivo, true);
   ocultar(cerrado, true);
   ocultar(desempate, true);
   ocultar(mensaje, true);
 
-  // `modelo`: { propia: {decision, decidido_en, vigente}|null, cerrado, disputa: [...]|null,
-  //            enviando, mensaje: {tipo: "error"|"ok", texto}|null }
+  // `modelo`: { propia: {decision, decidido_en, vigente, calificativos?}|null, cerrado,
+  //            disputa: [...]|null, enviando, mensaje: {tipo: "error"|"ok", texto}|null,
+  //            motivo: {nota, anterior}|null (#760) }
   function actualizar(modelo) {
-    const { propia, cerrado: estaCerrado, disputa, enviando, mensaje: aviso } = modelo;
+    const { propia, cerrado: estaCerrado, disputa, enviando, mensaje: aviso, motivo: nota = null } = modelo;
     if (propia === null) estado.textContent = textos.decisionSin;
     else {
       const rotulo = propia.vigente ? textos.decisionPropia : textos.decisionPropiaCaducada;
-      estado.textContent = `${rotulo}${textos.estadosCortos[propia.decision]} · ${horaTexto(propia.decidido_en)}`;
+      const extras = (propia.calificativos ?? []).map((c) => ` · ${nav?.calificativos_cortos[c] ?? c}`).join("");
+      estado.textContent = `${rotulo}${textos.estadosCortos[propia.decision]}${extras} · ${horaTexto(propia.decidido_en)}`;
+    }
+    if (nota === null || !nav) ocultar(motivo, true);
+    else {
+      motivoRotulo.textContent = nota.anterior ? `${nav.tu_motivo} (${nav.version_anterior})` : nav.tu_motivo;
+      motivoTexto.textContent = nota.nota;
+      motivo.setAttribute("data-anterior", nota.anterior ? "si" : "no");
+      ocultar(motivo, false);
     }
     ocultar(cerrado, !estaCerrado);
     ocultar(formulario, estaCerrado);
@@ -99,6 +147,10 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
     botones: Object.fromEntries(todos.map((b) => [b.getAttribute("data-decision"), b])),
     campoNota: nota,
     leerNota: () => nota.value ?? "",
+    leerCalificativos: () => cajas.filter((c) => c.checked).map((c) => c.getAttribute("value")),
+    limpiarCalificativos: () => {
+      for (const c of cajas) c.checked = false;
+    },
     contarNota: (n) => {
       contador.textContent = contadorTexto(n);
     },

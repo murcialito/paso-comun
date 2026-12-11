@@ -239,6 +239,10 @@ def test_ningun_workflow_referencia_un_secreto_distinto_de_los_de_hoy() -> None:
     assert usados <= SECRETOS_DEL_PUBLICO, usados - SECRETOS_DEL_PUBLICO
 
 
+AVISO_BACKOFFICE = (
+    '<p class="pc-ficha-aviso">Indicio a verificar, no es un dictamen. Uso interno del backoffice'
+    " de revisión: no se publica.</p>"
+)
 SCRIPT_RE = re.compile(r"<script\b([^>]*)>(.*?)</script>", re.DOTALL | re.IGNORECASE)
 SCRIPTS_CLASICOS = {"vendor/leaflet/leaflet.js"}
 
@@ -248,19 +252,23 @@ def test_paginas_sin_script_en_linea_estilos_ni_urls_externas() -> None:
     HTML de `public/` lleva script en línea, `style`, manejadores `on…=` ni URLs absolutas; los
     `<script>` solo con `src` relativo y `type="module"` (o el `leaflet.js` copiado)."""
     paginas = sorted(PUBLIC.glob("*.html"))
-    # Historia #567 añade las dos páginas de los indicios y #747 la de cruces; el resto no cambia.
+    # Historia #567 añade las dos páginas de los indicios, #747 la de cruces y #760 la del
+    # municipio; el resto no cambia.
     assert {p.name for p in paginas} == {
         "index.html",
         "ficha.html",
         "indicios.html",
         "ficha-indicio.html",
         "cruces.html",
+        "municipio.html",
     }
     for pagina in paginas:
         html = pagina.read_text(encoding="utf-8")
         assert '<html lang="es">' in html, pagina.name
         assert '<meta name="robots" content="noindex">' in html, pagina.name
         assert "<title>" in html and "Paso Común — revisión</title>" in html, pagina.name
+        # #760 (CA13): el aviso de principio está, literal, en todas las páginas.
+        assert AVISO_BACKOFFICE in html, pagina.name
         for prohibido in ("style=", "<style", "http://", "https://", "//", "javascript:"):
             assert prohibido not in html, (pagina.name, prohibido)
         assert not re.search(r"\son[a-z]+\s*=", html, re.IGNORECASE), pagina.name

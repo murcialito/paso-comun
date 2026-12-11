@@ -5,7 +5,7 @@
 // No se pide ni se pinta ninguna decisión ajena: solo las propias y, si la API las da a quien
 // puede desempatar, las dos de la disputa.
 
-import { TEXTOS } from "./config.js";
+import { TEXTOS, TEXTOS_NAVEGACION } from "./config.js";
 import { claveDeError, prepararDecision, textoDeError } from "./decision.js";
 
 export const RUTA_DECISIONES = "/api/decisiones";
@@ -14,6 +14,20 @@ export const rutaMisDecisiones = (municipio) => `/api/mis-decisiones?municipio=$
 // Historia #567: la misma pareja para los indicios, con su colección propia de la API (ADR 0107 §5).
 export const RUTA_DECISIONES_INDICIOS = "/api/indicios/decisiones";
 export const rutaMisDecisionesIndicios = (municipio) => `/api/indicios/mis-decisiones?municipio=${municipio}`;
+
+// Historia #760 (CA8, CA9): la nota propia de la última decisión, una por caso.
+export const rutaMiNota = (municipio, id) => `/api/mi-nota?${new URLSearchParams({ municipio, candidate_id: id })}`;
+export const rutaMiNotaIndicio = (municipio, id) => `/api/indicios/mi-nota?${new URLSearchParams({ municipio, tramo_id: id })}`;
+
+// `{ nota, anterior }` si la respuesta es la de este caso y trae nota; `null` en cualquier otro caso
+// (sin nota, sin decisión, esquema o ids que no casan). Nunca se pinta nada que no valide.
+export function motivoDe(json, { esquema, municipio, campoId, campoHuella, id, huella }) {
+  if (json === null || typeof json !== "object" || Array.isArray(json)) return null;
+  if (json.esquema !== esquema || json.municipio !== municipio || json[campoId] !== id) return null;
+  if (typeof json.nota !== "string" || json.nota.trim() === "") return null;
+  if (typeof json[campoHuella] !== "string") return null;
+  return { nota: json.nota, anterior: json[campoHuella] !== huella };
+}
 
 async function jsonDe(respuesta) {
   try {
@@ -28,7 +42,14 @@ async function jsonDe(respuesta) {
 // `coleccion` (historia #567) elige la ruta de la API, los campos del cuerpo y las decisiones
 // admitidas; por defecto, la de los candidatos, sin cambios.
 export function crearControlDecision({ vista, pedir, municipio, candidato, huella, mis, coleccion = {} }) {
-  const { ruta = RUTA_DECISIONES, admitidas, campoId, campoHuella } = coleccion;
+  const {
+    ruta = RUTA_DECISIONES,
+    admitidas,
+    campoId = "candidate_id",
+    campoHuella = "candidate_sha256",
+    rutaNota = rutaMiNota,
+    esquemaNota = "mi_nota@1",
+  } = coleccion;
   const propia = mis?.propias.get(candidato) ?? null;
   const disputa = mis?.disputas?.get(candidato) ?? null;
   const estado = {
@@ -37,6 +58,7 @@ export function crearControlDecision({ vista, pedir, municipio, candidato, huell
     disputa,
     enviando: false,
     mensaje: mis === null ? { tipo: "error", texto: TEXTOS.errorDecisiones } : null,
+    motivo: null,
   };
   const pintar = () => vista.actualizar(estado);
 
@@ -45,6 +67,7 @@ export function crearControlDecision({ vista, pedir, municipio, candidato, huell
     const preparada = prepararDecision({
       decision,
       nota: vista.leerNota(),
+      calificativos: vista.leerCalificativos?.() ?? [],
       municipio,
       candidato,
       huella,
@@ -54,7 +77,7 @@ export function crearControlDecision({ vista, pedir, municipio, candidato, huell
       campoHuella,
     });
     if (!preparada.ok) {
-      estado.mensaje = { tipo: "error", texto: TEXTOS[preparada.motivo] ?? TEXTOS.errores.general };
+      estado.mensaje = { tipo: "error", texto: TEXTOS[preparada.motivo] ?? TEXTOS_NAVEGACION[preparada.motivo] ?? TEXTOS.errores.general };
       pintar();
       return { estado: "no_enviada", motivo: preparada.motivo };
     }
@@ -79,9 +102,12 @@ export function crearControlDecision({ vista, pedir, municipio, candidato, huell
     }
     const cuerpo = await jsonDe(respuesta);
     if (respuesta.status === 201 && cuerpo !== null && typeof cuerpo.decidido_en === "string") {
-      estado.propia = { decision, decidido_en: cuerpo.decidido_en, vigente: true };
+      const enviados = preparada.peticion.calificativos ?? [];
+      estado.propia = { decision, decidido_en: cuerpo.decidido_en, vigente: true, calificativos: enviados };
+      estado.motivo = preparada.peticion.nota ? { nota: preparada.peticion.nota, anterior: false } : null;
       estado.mensaje = { tipo: "ok", texto: TEXTOS.decisionRegistrada + TEXTOS.estadosCortos[decision] };
       vista.limpiarNota();
+      vista.limpiarCalificativos?.();
       pintar();
       return { estado: "registrada", decision, decidido_en: cuerpo.decidido_en };
     }
@@ -96,5 +122,25 @@ export function crearControlDecision({ vista, pedir, municipio, candidato, huell
   }
   vista.campoNota.addEventListener("input", () => vista.contarNota(vista.leerNota().length));
   pintar();
-  return { decidir };
+
+  // Tu motivo (#760, CA8): solo si hay decisión propia. Un fallo no rompe la ficha: no sale nada.
+  async function cargarMotivo() {
+    if (propia === null) return null;
+    let json = null;
+    try {
+      const respuesta = await pedir(rutaNota(municipio, candidato));
+      json = respuesta?.ok ? await respuesta.json() : null;
+    } catch {
+      json = null;
+    }
+    const motivo = motivoDe(json, { esquema: esquemaNota, municipio, campoId, campoHuella, id: candidato, huella });
+    // Una decisión registrada mientras tanto manda sobre la leída.
+    if (motivo !== null && estado.propia === propia) {
+      estado.motivo = motivo;
+      pintar();
+    }
+    return motivo;
+  }
+  const motivo = cargarMotivo();
+  return { decidir, motivo };
 }

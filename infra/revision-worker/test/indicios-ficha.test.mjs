@@ -11,6 +11,7 @@ import { CONFIG, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_INDICIOS } from "../publ
 import { rutaCruces } from "../public/js/cruces.js";
 import { DECISIONES_INDICIOS, prepararDecision } from "../public/js/decision.js";
 import {
+  CLAVES_OPCIONALES_INDICIO,
   CLAVES_PAQUETE_INDICIO,
   entradaDelIndiceIndicios,
   validarIndiceIndicios,
@@ -192,10 +193,12 @@ test("H567 CA2: arriba va el aviso del paquete y después la ficha publicada, el
   assert.equal(resultado.estado, "ficha");
   const p = paqueteDe(TRAMO_A);
   const cabecera = porClase(raiz, "pc-ficha-cabecera")[0];
-  assert.equal(textoDe(porClase(cabecera, "pc-ficha-aviso")[0]), p.aviso);
+  // #760 (CA13): primero el aviso del backoffice (el de todas las páginas) y luego el del paquete.
+  assert.deepEqual(porClase(cabecera, "pc-ficha-aviso").map(textoDe), [TEXTOS.aviso, p.aviso]);
   assert.equal(raiz.children[0], cabecera);
   const orden = raiz.children.map((n) => n.getAttribute("data-seccion"));
-  assert.deepEqual(orden.slice(1), ["decision", "ficha", "tramo", "mapa", "convergencia", "estado_juridico", "imagenes", "evidencia"]);
+  // #760 (CA15): la ficha publicada (el resumen llano) va antes que la decisión.
+  assert.deepEqual(orden.slice(1), ["ficha", "decision", "tramo", "mapa", "convergencia", "estado_juridico", "imagenes", "evidencia"]);
   const ficha = textoDe(seccion(raiz, "ficha"));
   for (const t of [p.propiedades.etiqueta, p.propiedades.texto, p.propiedades.confianza, p.propiedades.criterio, p.propiedades.aviso]) {
     assert.ok(ficha.includes(t), t);
@@ -251,7 +254,9 @@ test("H567 CA2: el mapa dibuja el tramo y el entorno, y lo que no hay sale «Sin
 });
 
 test("H567 CA2: el modelo cubre todas las claves del paquete (una clave nueva rompe este test)", () => {
-  assert.deepEqual([...CLAVES_PAQUETE_INDICIO].sort(), Object.keys(paqueteDe(TRAMO_A)).sort());
+  // #760: `imagenes_revision` es opcional (solo en los indicios sin ventana publicada).
+  const obligatorias = CLAVES_PAQUETE_INDICIO.filter((k) => !CLAVES_OPCIONALES_INDICIO.includes(k));
+  assert.deepEqual(obligatorias.sort(), Object.keys(paqueteDe(TRAMO_A)).sort());
   assert.equal(validarPaqueteIndicio(paqueteDe(TRAMO_A), { municipio: INE, tramo: TRAMO_A }).ok, true);
 });
 

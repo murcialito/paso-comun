@@ -1,13 +1,4 @@
-// Composition root de la cola de los indicios (historia #567, ADR 0107): con ficha-indicio.js, el
-// único sitio de este flujo que usa la red y el documento reales.
+// `/indicios` (historia #567) quedó en la página de cada municipio (historia #760, ADR 0134 §4):
+// los enlaces guardados van a la portada. Solo usa `location` real; no pide nada a la red.
 
-import { arrancarInicioIndicios } from "./pagina-cola-indicios.js";
-
-const pedir = (ruta, init = {}) =>
-  fetch(ruta, {
-    credentials: "same-origin",
-    ...init,
-    headers: { Accept: "application/json", ...(init.headers ?? {}) },
-  });
-
-arrancarInicioIndicios({ documento: document, pedir });
+location.replace("/");

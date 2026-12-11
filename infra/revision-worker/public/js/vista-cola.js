@@ -92,10 +92,11 @@ export function crearVistaCola(documento, textos) {
   }
 
   // `modelo` es el de `modeloCola`, o `null` si el índice falta o no vale.
-  function seccionMunicipio(municipio, modelo) {
+  // `conTitulo` (#760): la página del municipio ya lo nombra; su pestaña rotula la sección.
+  function seccionMunicipio(municipio, modelo, { conTitulo = true } = {}) {
     const s = el("section", "pc-ficha-seccion");
     s.setAttribute("data-municipio", municipio);
-    s.appendChild(el("h2", "pc-ficha-seccion__titulo", `${textos.municipio} ${municipio}`));
+    if (conTitulo) s.appendChild(el("h2", "pc-ficha-seccion__titulo", `${textos.municipio} ${municipio}`));
     if (modelo === null || modelo.filas.length === 0) {
       s.appendChild(el("p", "pc-ficha-sin-datos", textos.errorLista));
       return s;
@@ -153,5 +154,5 @@ export function crearVistaCola(documento, textos) {
     );
   }
 
-  return { pintarCola, pintarCargando };
+  return { pintarCola, pintarCargando, seccionMunicipio };
 }

@@ -116,8 +116,8 @@ def test_ca1_cola_de_indicios_en_el_orden_del_indice_con_su_estado() -> None:
         "process.stdout.write(JSON.stringify(modelo.filas.map((f) => f.tramo)));"
     )
     assert salida == entradas
-    # Enlaces entre las dos colas; la de candidatos conserva su página y su módulo.
-    assert 'href="/indicios"' in (PUBLIC / "index.html").read_text(encoding="utf-8")
+    # #760: las dos colas viven ahora en las pestañas de la página de cada municipio; `/` es la
+    # portada y `/indicios` (enlaces guardados) lleva a ella.
     indicios = (PUBLIC / "indicios.html").read_text(encoding="utf-8")
     assert 'href="/"' in indicios and 'src="js/inicio-indicios.js"' in indicios
     assert 'src="js/inicio.js"' in (PUBLIC / "index.html").read_text(encoding="utf-8")
@@ -207,16 +207,9 @@ def test_ca5_textos_nuevos_con_marca_y_copia_fiel() -> None:
         fuente = (JS / nombre).read_text(encoding="utf-8")
         for clave in re.findall(r"(?:nuevos|TEXTOS_INDICIOS)\.([a-z_]+)", fuente):
             assert clave in INDICIO_REVIEW_TEXTS, (nombre, clave)
-    # Las páginas estáticas repiten textos de la copia: han de coincidir.
-    assert INDICIO_REVIEW_TEXTS["enlace_a_indicios"] in (PUBLIC / "index.html").read_text(
-        encoding="utf-8"
-    )
-    assert INDICIO_REVIEW_TEXTS["enlace_a_candidatos"] in (PUBLIC / "indicios.html").read_text(
-        encoding="utf-8"
-    )
-    assert INDICIO_REVIEW_TEXTS["cola_cargando"] in (PUBLIC / "indicios.html").read_text(
-        encoding="utf-8"
-    )
+    # Las páginas estáticas repiten textos de la copia: han de coincidir. #760: `index.html` es la
+    # portada y `indicios.html` solo redirige a ella, así que ya no repiten los enlaces entre las
+    # dos colas ni el «cargando» de la cola (las colas viven en la página de cada municipio).
     assert INDICIO_REVIEW_TEXTS["ficha_cargando"] in (PUBLIC / "ficha-indicio.html").read_text(
         encoding="utf-8"
     )
@@ -291,7 +284,9 @@ def test_ca6_nada_de_lo_existente_se_rompe_y_los_ficheros_nuevos_cumplen_la_csp(
         urls = re.findall(r"https?://[^\s\"'`)]+", sin_comentarios)
         assert urls == [], (nombre, urls)
         llama = re.search(r"(?<![.\w])fetch\s*\(", sin_comentarios) is not None
-        assert llama == (nombre in {"ficha-indicio.js", "inicio-indicios.js"}), nombre
+        # #760: `/indicios` pasó a la página de cada municipio; `inicio-indicios.js` solo redirige
+        # a la portada y ya no pide nada a la red.
+        assert llama == (nombre == "ficha-indicio.js"), nombre
     for nombre in NUEVAS_PAGINAS:
         html = (PUBLIC / nombre).read_text(encoding="utf-8")
         for prohibido in ("style=", "<style", "http://", "https://", "javascript:"):

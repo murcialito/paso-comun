@@ -59,7 +59,12 @@ COMPOSITION_ROOTS = {
     "ficha-indicio.js",
     "inicio-indicios.js",
     "inicio-cruces.js",  # #747: arranque de la página de cruces
+    "inicio-municipio.js",  # #760: página de un municipio
 }
+
+# #760: roots que usan el documento o `location` reales pero no piden nada a la red (la portada
+# sale de una tabla estática y `/indicios` solo redirige a ella).
+RAICES_SIN_RED = {"inicio.js", "inicio-indicios.js"}
 
 # Copias fieles del visor (CA12): destino en public/ → original en site/.
 COPIAS = {
@@ -371,7 +376,7 @@ def test_ca11_compatible_con_la_csp_y_sin_html_inyectado() -> None:
         for prohibido in prohibidos:
             assert prohibido not in texto, (fichero.name, prohibido)
         llama = estatico.FETCH_RE.search(texto) is not None
-        assert llama == (fichero.name in COMPOSITION_ROOTS), fichero.name
+        assert llama == (fichero.name in COMPOSITION_ROOTS - RAICES_SIN_RED), fichero.name
         if fichero.name not in COMPOSITION_ROOTS:
             assert not GLOBAL_REAL_RE.search(texto), fichero.name
     mapa = (JS / "mapa-ficha.js").read_text(encoding="utf-8")
