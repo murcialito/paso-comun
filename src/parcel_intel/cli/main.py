@@ -571,6 +571,7 @@ from parcel_intel.domain.indicio_planning_context import (
     compute_planning_context_text_hash,
 )
 from parcel_intel.domain.indicio_public_marks import IndicioReviewNotes
+from parcel_intel.domain.indicio_review import INDICIO_QUALIFIERS, IndicioQualifier
 from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
 from parcel_intel.domain.indicio_union_texts import compute_union_text_hash
 from parcel_intel.domain.legal_status import (
@@ -3531,6 +3532,36 @@ def _print_indicio_review_listing(listing: MunicipalIndicioReviewListing) -> Non
         f"en_disputa={counts['en_disputa']} caducados={counts['stale']} "
         f"huerfanas={len(state.orphans)}"
     )
+    for qualifier in INDICIO_QUALIFIERS:  # #760, ADR 0134 §7: interno, no se publica
+        print(f"  {QUALIFIER_LABELS[qualifier]}: {state.count_qualifier(qualifier)}")
+
+
+QUALIFIER_LABELS: Mapping[str, str] = {
+    "estrechamiento_requiere_deslinde": "estrechamiento (requiere deslinde)",
+}
+"""Rótulo de cada calificativo en la salida de `revision-indicios` (#760)."""
+
+
+def _print_qualified_indicios(
+    listing: MunicipalIndicioReviewListing, qualifier: IndicioQualifier
+) -> None:
+    """`revision-indicios --calificativo`: solo los tramos aprobados con ese calificativo
+    vigente, en el orden publicado (id de tramo, rótulo y vía/km). No imprime notas."""
+    code = listing.municipality_code
+    if listing.outcome == "fallo":
+        _print_indicio_review_listing(listing)
+        return
+    state = listing.state
+    assert state is not None
+    found = state.with_qualifier(qualifier)
+    print(f"{code}: {QUALIFIER_LABELS[qualifier]}: {len(found)}")
+    for item in found:
+        block = item.item.feature.properties.get("tramo")
+        stretch = block if isinstance(block, dict) else {}
+        via = stretch.get("via") or "-"
+        start, end = stretch.get("km_inicio"), stretch.get("km_fin")
+        km = f"{start}–{end}" if start is not None and end is not None else "-"
+        print(f"  {item.tramo_id} via={via} km={km} {item.label}")
 
 
 def _revision_indicios(args: argparse.Namespace) -> int:
@@ -3542,7 +3573,10 @@ def _revision_indicios(args: argparse.Namespace) -> int:
     use_case = build_indicio_review_use_case(args.curated, args.revisoras, args.publicado)
     listings = use_case.execute(codes)
     for listing in listings:
-        _print_indicio_review_listing(listing)
+        if args.calificativo is not None:
+            _print_qualified_indicios(listing, args.calificativo)
+        else:
+            _print_indicio_review_listing(listing)
     return 1 if any(listing.failed for listing in listings) else 0
 
 
@@ -6564,6 +6598,8 @@ def _print_import_result(
         )
         if stale_policy == "informar":
             print(_stale_line(item.stale, item.missing))
+        for qualifier, count in item.qualifiers:  # #760: solo indicios
+            print(f"  {count} con calificativo {qualifier}")
         for warning in item.warnings:
             print(warning)
 
@@ -7973,6 +8009,12 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("site/datos"),
         help="Capas publicadas (solo lectura): usa discrepancias/<ine>.geojson",
+    )
+    revision_indicios_parser.add_argument(
+        "--calificativo",
+        choices=INDICIO_QUALIFIERS,
+        default=None,
+        help="Lista solo los tramos aprobados con ese calificativo vigente (interno; #760)",
     )
     revision_indicios_parser.set_defaults(func=_revision_indicios)
 

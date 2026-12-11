@@ -24,7 +24,12 @@ from parcel_intel.domain.backoffice_export import (
 )
 from parcel_intel.domain.candidate_review import is_sha256
 from parcel_intel.domain.human_review import github_user_key, is_github_user
-from parcel_intel.domain.indicio_review import IndicioReview, is_tramo_id
+from parcel_intel.domain.indicio_review import (
+    IndicioQualifier,
+    IndicioReview,
+    is_tramo_id,
+    qualifiers_problem,
+)
 from parcel_intel.domain.review_import import (
     ImportOutcome,
     InvalidReviewImportError,
@@ -64,6 +69,8 @@ class ExportedIndicioDecision:
     decided_at: datetime  # UTC, sin microsegundos
     decision_id: str  # 16 hex
     mode: ReviewMode
+    # Calificativos de la aprobación (#760, ADR 0134 §7): solo con `aprobado`.
+    qualifiers: tuple[IndicioQualifier, ...] = ()
 
     def __post_init__(self) -> None:
         if not is_tramo_id(self.tramo_id):
@@ -83,6 +90,9 @@ class ExportedIndicioDecision:
             raise InvalidIndicioExportError(f"{where}: decision_id no cumple ^[0-9a-f]{{16}}$")
         if self.mode not in get_args(ReviewMode):
             raise InvalidIndicioExportError(f"{where}: modalidad no reconocida")
+        problem = qualifiers_problem(self.qualifiers, self.decision == "aprobado")
+        if problem is not None:
+            raise InvalidIndicioExportError(f"{where}: {problem}")
 
 
 @dataclass(frozen=True)
@@ -192,6 +202,7 @@ def to_indicio_review(decision: ExportedIndicioDecision, indicio: str) -> Indici
         reviewed_at=decision.decided_at,
         indicio_sha256=decision.tramo_sha256,
         review_note=note,
+        qualifiers=decision.qualifiers,
     )
 
 
@@ -230,6 +241,7 @@ def _same(a: IndicioReview, b: IndicioReview) -> bool:
         and a.reviewed_at == b.reviewed_at
         and a.indicio_sha256 == b.indicio_sha256
         and a.review_note == b.review_note
+        and a.qualifiers == b.qualifiers
     )
 
 

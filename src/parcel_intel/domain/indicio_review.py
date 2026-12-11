@@ -40,6 +40,30 @@ OrphanReason = Literal["tramo_sustituido", "id_anterior", "indicio_retirado"]
 
 ORPHAN_REASONS: Final[tuple[str, ...]] = get_args(OrphanReason)
 
+IndicioQualifier = Literal["estrechamiento_requiere_deslinde"]
+INDICIO_QUALIFIERS: Final[tuple[IndicioQualifier, ...]] = get_args(IndicioQualifier)
+"""Lista cerrada de calificativos de una aprobación de indicio (#760, ADR 0134 §7). Internos:
+se cuentan y se listan, no se publican ni entran en ninguna huella."""
+
+
+def qualifiers_problem(qualifiers: object, approved: bool) -> str | None:
+    """Motivo fijo (sin valores) por el que una lista de calificativos no vale, o None: solo
+    con una aprobación, valores de la lista cerrada, sin repetidos y en el orden de
+    `INDICIO_QUALIFIERS`."""
+    if not isinstance(qualifiers, tuple):
+        return "calificativos debe ser una lista"
+    if not qualifiers:
+        return None
+    if not approved:
+        return "calificativos solo con una revisión aprobado"
+    if any(not isinstance(q, str) or q not in INDICIO_QUALIFIERS for q in qualifiers):
+        return "calificativo fuera de la lista cerrada"
+    if len(set(qualifiers)) != len(qualifiers):
+        return "calificativo repetido"
+    if list(qualifiers) != sorted(qualifiers, key=INDICIO_QUALIFIERS.index):
+        return "calificativos fuera de orden"
+    return None
+
 
 class InvalidIndicioReviewError(ValueError):
     """Una revisión de indicio no cumple sus invariantes. El mensaje empieza por el `tramo_id`
@@ -61,6 +85,8 @@ class IndicioReview:
     reviewed_at: datetime
     indicio_sha256: str | None = None  # 64 hex; obligatoria al aprobar
     review_note: str | None = None  # obligatoria al rechazar
+    # Calificativos de una aprobación (#760, ADR 0134 §7); al final, con defecto (lección #463).
+    qualifiers: tuple[IndicioQualifier, ...] = ()
 
     def __post_init__(self) -> None:
         if not is_tramo_id(self.tramo_id):
@@ -84,6 +110,9 @@ class IndicioReview:
             self._fail("una revisión rechazado necesita review_note")
         if self.status == "approved" and self.indicio_sha256 is None:
             self._fail("una revisión aprobado necesita huella_sha256 (64 hex minúsculas)")
+        problem = qualifiers_problem(self.qualifiers, self.status == "approved")
+        if problem is not None:
+            self._fail(problem)
 
     @property
     def approved_sha256(self) -> str | None:
@@ -120,6 +149,21 @@ class ReviewedIndicio:
     def tramo_id(self) -> str:
         return self.item.tramo_id
 
+    @property
+    def qualifiers(self) -> tuple[IndicioQualifier, ...]:
+        """Unión, en el orden de INDICIO_QUALIFIERS, de los calificativos de las aprobaciones de
+        `used` con la huella actual. Vacío si el estado no es `approved`. Una aprobación
+        caducada no cuenta."""
+        if self.status != "approved":
+            return ()
+        found = {
+            q
+            for r in self.used
+            if r.status == "approved" and r.indicio_sha256 == self.fingerprint
+            for q in r.qualifiers
+        }
+        return tuple(q for q in get_args(IndicioQualifier) if q in found)
+
     def stale_approvals(self) -> tuple[IndicioReview, ...]:
         """Aprobaciones de `used` cuya huella no es la actual."""
         return tuple(
@@ -147,6 +191,13 @@ class IndicioReviewState:
     def is_current(self) -> bool:
         """Sin aprobaciones caducadas ni revisiones huérfanas (`en_disputa` no caduca)."""
         return not self.stale_ids() and not self.orphans
+
+    def with_qualifier(self, qualifier: IndicioQualifier) -> tuple[ReviewedIndicio, ...]:
+        """Tramos aprobados con ese calificativo vigente, en el orden publicado (#760)."""
+        return tuple(i for i in self.indicios if qualifier in i.qualifiers)
+
+    def count_qualifier(self, qualifier: IndicioQualifier) -> int:
+        return len(self.with_qualifier(qualifier))
 
 
 def _label(item: ReviewableIndicio) -> str:

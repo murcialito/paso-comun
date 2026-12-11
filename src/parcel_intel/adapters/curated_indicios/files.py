@@ -21,6 +21,7 @@ validados; las claves desconocidas se cuentan sin nombrarlas.
 import re
 from datetime import datetime
 from pathlib import Path
+from typing import cast
 
 from parcel_intel.adapters.curated_candidates.files import (
     InvalidReviewFile,
@@ -33,6 +34,7 @@ from parcel_intel.adapters.curated_candidates.files import (
 from parcel_intel.domain.candidate_review import TRANSITION, ReviewerRoster
 from parcel_intel.domain.human_review import github_user_key, is_github_user
 from parcel_intel.domain.indicio_review import (
+    IndicioQualifier,
     IndicioReview,
     IndicioReviewSet,
     IndicioReviewStatus,
@@ -46,7 +48,7 @@ REVIEWERS_DIRECTORY = "revisiones"
 _MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
 _TOP_KEYS = frozenset({"municipio", "revisiones"})
 _REQUIRED_KEYS = frozenset({"tramo", "indicio", "review", "reviewed_by", "reviewed_at"})
-_OPTIONAL_KEYS = frozenset({"huella_sha256", "review_note"})
+_OPTIONAL_KEYS = frozenset({"huella_sha256", "review_note", "calificativos"})  # #760
 _REVIEW_STATES: dict[str, IndicioReviewStatus] = {"aprobado": "approved", "rechazado": "rejected"}
 
 
@@ -79,6 +81,11 @@ def _parse_review(raw: object, position: int, reviewer: str) -> IndicioReview:
         reviewed_at = datetime.fromisoformat(reviewed_at_raw)
     except ValueError as exc:
         raise InvalidReviewFile(f"{tramo}: reviewed_at no es un instante ISO 8601") from exc
+    qualifiers = data.get("calificativos", [])
+    if not isinstance(qualifiers, list) or not all(isinstance(q, str) for q in qualifiers):
+        raise InvalidReviewFile(f"{tramo}: calificativos debe ser una lista de textos")
+    if "calificativos" in data and not qualifiers:
+        raise InvalidReviewFile(f"{tramo}: calificativos no puede ir vacía")
     try:
         return IndicioReview(
             tramo_id=tramo,
@@ -88,6 +95,7 @@ def _parse_review(raw: object, position: int, reviewer: str) -> IndicioReview:
             reviewed_at=reviewed_at,
             indicio_sha256=optional_text(data, "huella_sha256", tramo),
             review_note=optional_text(data, "review_note", tramo),
+            qualifiers=cast(tuple[IndicioQualifier, ...], tuple(qualifiers)),
         )
     except InvalidIndicioReviewError as exc:
         raise InvalidReviewFile(str(exc)) from exc

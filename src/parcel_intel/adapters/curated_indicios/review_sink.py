@@ -49,6 +49,8 @@ def review_entry(review: IndicioReview) -> dict[str, object]:
         entry["huella_sha256"] = review.indicio_sha256
     if review.review_note is not None:
         entry["review_note"] = review.review_note
+    if review.qualifiers:  # #760, ADR 0134 §7: solo si no está vacía
+        entry["calificativos"] = list(review.qualifiers)
     return entry
 
 

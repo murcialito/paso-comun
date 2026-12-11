@@ -259,3 +259,51 @@ def test_759_por_persona_vale_la_mas_reciente_y_en_empate_la_directa() -> None:
     united = _by_id(_united(inherited, direct_same))[ID_D]
     assert united.reviews == (direct_same,) and united.inherited == ()
     assert united.status == "approved"
+
+
+# --- Historia #760: calificativo «estrechamiento: requiere deslinde» -------------------------
+
+_Q = "estrechamiento_requiere_deslinde"
+
+
+def _qualified(tramo: str, indicio: str, by: str, **kwargs: object) -> IndicioReview:
+    from dataclasses import replace
+
+    return replace(_review(tramo, indicio, by, **kwargs), qualifiers=(_Q,))  # type: ignore[arg-type]
+
+
+def test_760_calificativo_solo_en_aprobaciones_de_la_lista_cerrada() -> None:
+    from dataclasses import replace
+
+    approved = _review(ID_A, INDICIO_AB, "ana")
+    assert replace(approved, qualifiers=(_Q,)).qualifiers == (_Q,)
+    rejected = _review(ID_A, INDICIO_AB, "ana", status="rejected", note="Motivo de prueba.")
+    for bad, reason in (
+        ((_Q,), "solo con una revisión aprobado"),
+        (("otro",), None),
+        ((_Q, _Q), None),
+    ):
+        base = rejected if reason else approved
+        with pytest.raises(InvalidIndicioReviewError) as caught:
+            replace(base, qualifiers=bad)  # type: ignore[arg-type]
+        assert "otro" not in str(caught.value)
+
+
+def test_760_cuenta_y_lista_solo_aprobaciones_vigentes() -> None:
+    stale = _qualified(ID_B, INDICIO_AB, "ana", sha="0" * 64)
+    state = _state(_qualified(ID_A, INDICIO_AB, "ana"), stale, _review(ID_D, INDICIO_D, "ana"))
+    assert state.count_qualifier(_Q) == 1  # type: ignore[arg-type]
+    assert [i.tramo_id for i in state.with_qualifier(_Q)] == [ID_A]  # type: ignore[arg-type]
+    by_id = _by_id(state)
+    assert by_id[ID_B].qualifiers == () and by_id[ID_D].qualifiers == ()
+    assert by_id[ID_C].qualifiers == ()
+
+
+def test_760_doble_revision_basta_con_una_aprobacion_con_calificativo() -> None:
+    state = _state(
+        _qualified(ID_A, INDICIO_AB, "ana"),
+        _review(ID_A, INDICIO_AB, "bea", at="2026-12-03T11:00:00+01:00"),
+        roster=DOUBLE,
+    )
+    item = _by_id(state)[ID_A]
+    assert item.status == "approved" and item.qualifiers == (_Q,)
