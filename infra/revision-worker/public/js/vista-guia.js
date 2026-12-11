@@ -6,7 +6,14 @@
 //   crearGuia(documento, { glosario, textos, rotulos }) -> { ayuda(clave), ayudaRotulo(rotulo) }
 //   (cada una devuelve un nodo o `null`).
 
-let siguiente = 0;
+// Contador de ids por documento: único dentro de la página y el mismo DOM en cada pintado.
+const contadores = new WeakMap();
+
+function siguienteId(documento, clave) {
+  const n = (contadores.get(documento) ?? 0) + 1;
+  contadores.set(documento, n);
+  return `guia-${clave}-${n}`;
+}
 
 export function crearGuia(documento, guia) {
   if (!guia) return { ayuda: () => null, ayudaRotulo: () => null };
@@ -14,8 +21,7 @@ export function crearGuia(documento, guia) {
   function ayuda(clave) {
     const entrada = glosario[clave];
     if (!entrada) return null;
-    siguiente += 1;
-    const id = `guia-${clave}-${siguiente}`;
+    const id = siguienteId(documento, clave);
     const envoltorio = documento.createElement("span");
     envoltorio.className = "pc-guia";
     const boton = documento.createElement("button");

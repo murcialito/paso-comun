@@ -43,7 +43,10 @@ import { porClase, porEtiqueta, seccion, todos } from "./dom-falso.mjs";
 const textoDe = (n) => n?.textContent ?? "";
 const filasDe = (raiz) => porEtiqueta(porEtiqueta(raiz, "tbody")[0], "tr");
 const esError = (r) => r.resultado.estado === "error" && textoDe(r.raiz).includes(TEXTOS_INDICIOS.ficha_error);
-const botonesDe = (raiz) => porEtiqueta(seccion(raiz, "decision"), "button");
+// Botones de la caja de decisión. Desde #760 la caja puede llevar también el «?» del glosario
+// (calificativo); no es un botón de decisión y se comprueba aparte que sea solo eso.
+const todosLosBotones = (raiz) => porEtiqueta(seccion(raiz, "decision"), "button");
+const botonesDe = (raiz) => todosLosBotones(raiz).filter((b) => b.hasAttribute("data-decision"));
 
 // --- CA1: cola de indicios ----------------------------------------------------------------------
 
@@ -300,6 +303,8 @@ test("H567 CA4: solo hay dos botones, Aprobar y Rechazar, y ninguno dice «Dudos
   const { raiz } = await pintarFichaIndicio();
   const botones = botonesDe(raiz);
   assert.deepEqual(botones.map((b) => b.getAttribute("data-decision")), ["aprobado", "rechazado"]);
+  const otros = todosLosBotones(raiz).filter((b) => !b.hasAttribute("data-decision"));
+  assert.ok(otros.every((b) => b.className === "pc-guia__boton" && b.textContent === "?"));
   assert.ok(!textoDe(seccion(raiz, "decision")).includes("Dudoso"));
   assert.deepEqual(DECISIONES_INDICIOS, ["aprobado", "rechazado"]);
   assert.equal(prepararDecision({ decision: "dudoso", municipio: INE, candidato: TRAMO_A, huella: "x", admitidas: DECISIONES_INDICIOS }).ok, false);

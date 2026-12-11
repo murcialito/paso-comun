@@ -518,7 +518,7 @@ export const GLOSARIO = Object.freeze({
     texto: "No se pudo situar el indicio sobre el eje de una vía, así que no tiene kilómetros. El motivo sale al lado.",
   }),
   franja: Object.freeze({
-    termino: "franja",
+    termino: "época",
     texto: "El periodo de la serie de ortofotos (por ejemplo, 1956-1957 o reciente). Cada ventana es un recuadro del tramo; un tramo largo puede necesitar varias.",
   }),
   calificativo: Object.freeze({
@@ -527,10 +527,11 @@ export const GLOSARIO = Object.freeze({
   }),
 });
 
-// Marca del fundador: la huella SHA-256 de `textoCanonicoGuia()`. `null` hasta su visto bueno.
-export const GUIA_VALIDACION = null;
+// Marca del fundador: la huella SHA-256 de `textoCanonicoGuia()`. Visto bueno del 2026-12-11:
+// https://github.com/murcialito/paso-comun/issues/760#issuecomment-7616145118
+export const GUIA_VALIDACION = "c383e5f576f1a655480b5b751ae67fd167b8139f3f476eca107166e3269a3561";
 // Interruptor del glosario y de las imágenes de revisión: solo se enciende con la marca.
-export const GUIA_VALIDADA = false;
+export const GUIA_VALIDADA = true;
 
 export function textoCanonicoGuia() {
   const ordenado = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
