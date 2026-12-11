@@ -26,7 +26,7 @@
   "metodo": "cita_callejero@1",
   "recuento": {
    "tramos_con_cita": 0,
-   "tramos_sin_cita": 4
+   "tramos_sin_cita": 3
   },
   "textos": {
    "huella": "4bffef13bdcdcad590829535d97e7b4041f164999e55d3646864683035c7237f",
@@ -338,8 +338,8 @@
   "formato": "indicios_por_tramo@1",
   "fuente_eje": "Elemento completo de la capa de vías pecuarias de la IDEM (Comunidad de Madrid), el de las fuentes de la evidencia",
   "id_publico": "tramo_publico@1",
-  "ids_anteriores": 10,
-  "indicios_con_tramos": 2,
+  "ids_anteriores": 11,
+  "indicios_con_tramos": 1,
   "indicios_sin_tramos": {
    "sin_eje_no_ordenable": 2
   },
@@ -347,7 +347,7 @@
   "metodo_eje": "eje_franja_voronoi@1",
   "muy_cortos": 0,
   "regla_ids_anteriores": "ids públicos del indicio con ADR 0044 §3 y, si los hay, los del mismo indicio (misma fuente A, trazado A y fuente B) con los criterios anteriores (ADR 0102, ADR 0126); los trozos nunca tuvieron id público",
-  "tramos": 2,
+  "tramos": 1,
   "umbrales": {
    "distancia_eje_minima_m": 10.0,
    "espolon_minimo_m": 10.0,
@@ -368,6 +368,20 @@
   "crs_origen": "EPSG:25830",
   "decimales": 6,
   "simplificacion": null
+ },
+ "union_fuentes_contraste": {
+  "metodo": "union_contraste@1",
+  "recuento": {
+   "pares_no_unidos": 0,
+   "tramos_absorbidos": 1,
+   "tramos_unidos": 1
+  },
+  "regla": "Se unen en una feature los tramos AUSENTE_EN_FUENTE o SOLAPE del mismo criterio, geometría, tramo, trazado A y procedencia que solo difieren en la fuente de contraste (catastro_vt, ign_red_transporte), si coinciden el estado jurídico, la cita del callejero, el planeamiento, los textos fijos de la ficha y las filas de capa de la convergencia. Conserva el id del origen cuya contraparte va primero en ese orden; los demás pasan a ids_anteriores. Confianza: la mayor de los orígenes. Imágenes y filas de ortofoto: las del primer origen con ventana. DESPLAZAMIENTO no se une (ADR 0133).",
+  "textos": {
+   "huella": "d2896ba2a848d1cb7be193ddcdf84026a84087e1beacf57d7410be19c136a120",
+   "url": "https://github.com/murcialito/paso-comun/issues/759#issuecomment-7598493068",
+   "validado_por_fundador": "2026-12-10"
+  }
  },
  "url": "https://github.com/murcialito/paso-comun"
 }

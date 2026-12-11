@@ -1063,6 +1063,7 @@ def test_ca13_el_kit_de_campo_no_exporta_convergencia(
         "ids_anteriores",
         "tramo",
         "planeamiento",  # #403, ADR 0124
+        "union",  # #759, ADR 0133
     }
     # Y el fichero de este sink la cumple.
     for feature in published["document"]["features"]:
