@@ -105,7 +105,8 @@ export async function arrancarMunicipio({
       return;
     }
     const estados = [...new Set(conPosicion.map((c) => c.estado))].sort((a, b) => ESTADOS.indexOf(a) - ESTADOS.indexOf(b));
-    const textosEstado = { ...TEXTOS.estados, sin_datos: TEXTOS.estadoNoDisponible };
+    // La leyenda usa los rótulos cortos; el `title` y la tarjeta, el estado completo.
+    const textosEstado = { ...TEXTOS.estadosCortos, sin_datos: TEXTOS.estadoNoDisponible };
     tarjeta = vista.pintarMapa(panel, {
       estados,
       textosEstado,

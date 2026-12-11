@@ -402,6 +402,12 @@ a:hover { color: var(--color-accent-hover); }
 }
 .pc-guia__texto[hidden] { display: none; }
 .pc-ficha-datos dt .pc-guia__texto { color: var(--color-fg); }
+/* Un rótulo con «?»: sin los dos puntos (el «?» separa) y, desplegado, a todo lo ancho. */
+.pc-ficha-datos:not(.pc-ficha-datos--fila) dt { grid-column: 1; }
+.pc-ficha-datos:not(.pc-ficha-datos--fila) dd { grid-column: 2; }
+.pc-ficha-datos:not(.pc-ficha-datos--fila) dt:has(.pc-guia__boton[aria-expanded="true"]) { grid-column: 1 / -1; }
+.pc-ficha-datos--fila dt.pc-dt--guia::after { content: none; }
+.pc-ficha-datos--fila dt:has(.pc-guia__boton[aria-expanded="true"]) { flex-basis: 100%; }
 
 /* Franja de fuentes plegable (CA3). */
 .pc-plegable__boton {
@@ -536,7 +542,7 @@ a:hover { color: var(--color-accent-hover); }
 }
 .pc-vista__boton + .pc-vista__boton { border-left: 1px solid var(--color-line-strong); }
 .pc-vista__boton[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); font-weight: var(--weight-bold); }
-.pc-municipio__panel { display: grid; gap: var(--space-3); min-width: 0; }
+.pc-municipio__panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
 .pc-municipio__mapa-zona { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: var(--space-3); align-items: start; }
 .pc-municipio__mapa {
   height: min(70vh, 40rem);
@@ -547,9 +553,9 @@ a:hover { color: var(--color-accent-hover); }
 }
 .pc-municipio__mapa .pc-fondo--ortofoto { filter: var(--map-tiles-filter); }
 .pc-municipio__mapa .pc-fondo--mapa { filter: var(--map-mapa-filter); }
-.pc-municipio__seleccion { display: grid; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-1); }
+.pc-municipio__seleccion { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--color-line); border-radius: var(--radius-lg); background: var(--color-surface); box-shadow: var(--shadow-1); }
 .pc-municipio__seleccion h2 { margin: 0; font-size: var(--text-md); }
-.pc-municipio__seleccion .pc-ficha-datos { grid-template-columns: max-content 1fr; }
+.pc-municipio__seleccion .pc-ficha-datos { grid-template-columns: max-content minmax(0, 1fr); }
 .pc-municipio__seleccion .pc-ficha-boton { justify-self: start; }
 .pc-municipio__leyenda { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
 .pc-municipio__leyenda li { display: inline-flex; align-items: center; gap: var(--space-2); }
@@ -583,8 +589,12 @@ a:hover { color: var(--color-accent-hover); }
 @media (max-width: 47.99rem) {
   .pc-municipio__barra { align-items: stretch; }
   .pc-pestanas { width: 100%; }
-  .pc-pestana { flex: 1; justify-content: center; padding: var(--space-2); }
+  .pc-pestana { flex: 1; justify-content: center; padding: var(--space-2); font-size: var(--text-sm); white-space: nowrap; }
   .pc-vista { width: 100%; justify-content: space-between; }
-  .pc-municipio__mapa-zona { grid-template-columns: 1fr; }
-  .pc-municipio__mapa { height: 58vh; }
+  .pc-municipio__mapa-zona { grid-template-columns: minmax(0, 1fr); }
+  .pc-municipio__mapa { height: 52vh; }
+  /* En móvil la lista de datos es de una columna: rótulo encima del valor. */
+  .pc-ficha-datos:not(.pc-ficha-datos--fila) dt,
+  .pc-ficha-datos:not(.pc-ficha-datos--fila) dd { grid-column: 1; }
+  .pc-municipio__seleccion .pc-ficha-datos { grid-template-columns: minmax(0, 1fr); }
 }

@@ -25,7 +25,11 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
   const sinDatos = (texto) => el("p", "pc-ficha-sin-datos", texto);
 
   // Rótulo de una definición, con su «?» del glosario si lo tiene (#760, CA14).
-  const dt = (rotulo) => hijos(el("dt", null, rotulo), ayudaRotulo(rotulo));
+  // Con «?», el rótulo va en su propio `span` para que la explicación desplegada no lo descoloque.
+  const dt = (rotulo) => {
+    const ayudaDe = ayudaRotulo(rotulo);
+    return ayudaDe === null ? el("dt", null, rotulo) : hijos(el("dt", "pc-dt--guia"), el("span", "pc-dt__rotulo", rotulo), ayudaDe);
+  };
 
   function definiciones(pares) {
     const dl = el("dl", "pc-ficha-datos");
@@ -355,7 +359,8 @@ export function crearVistaFichaIndicio(documento, textos, nuevos, enlacesTextos 
     const m = mapa(modelo.mapa, fondos ?? [], fondoInicial, alCambiarFondo, alCambiarCapa);
     raiz.replaceChildren(
       cabecera(modelo.cabecera, volver),
-      fichaPublicada(modelo.ficha, opciones),
+      // El resumen llano (CA15) nace abierto también en móvil: es lo primero que se lee.
+      fichaPublicada(modelo.ficha, { ...opciones, abiertas: true }),
       ...(decision ? [decision] : []),
       ...(campo ? [campo] : []),
       tramo(modelo.tramo, opciones),

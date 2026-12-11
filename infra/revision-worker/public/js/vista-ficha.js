@@ -31,7 +31,11 @@ export function crearVistaFicha(documento, textos, enlacesTextos = null, { guia 
   }
 
   // Rótulo de una definición, con su «?» del glosario si lo tiene (#760, CA14).
-  const dt = (rotulo) => hijos(el("dt", null, rotulo), ayudaRotulo(rotulo));
+  // Con «?», el rótulo va en su propio `span` para que la explicación desplegada no lo descoloque.
+  const dt = (rotulo) => {
+    const ayudaDe = ayudaRotulo(rotulo);
+    return ayudaDe === null ? el("dt", null, rotulo) : hijos(el("dt", "pc-dt--guia"), el("span", "pc-dt__rotulo", rotulo), ayudaDe);
+  };
 
   // Lista de definiciones con pares [rótulo, valor]; los valores nulos no salen.
   function definiciones(pares, clase = "pc-ficha-datos") {

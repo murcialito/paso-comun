@@ -66,8 +66,8 @@ export function crearVistaPortada(documento, textos, nav) {
     campo.addEventListener("input", () => buscar(campo.value ?? ""));
 
     raiz.replaceChildren(
-      el("p", "pc-ficha-aviso", textos.aviso),
       el("h1", "pc-ficha-titulo", nav.portada_titulo),
+      el("p", "pc-ficha-aviso", textos.aviso),
       el("p", "pc-portada__intro", nav.portada_intro),
       buscador,
       recuento,

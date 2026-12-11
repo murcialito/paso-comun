@@ -184,7 +184,7 @@ test("H760 CA2: el estado de cada marcador va en su texto (title) y en su símbo
   assert.equal(textoDe(b.icono.opciones.html), "✕");
   assert.equal(typeof a.icono.opciones.html, "object", "el icono es un nodo, nunca una cadena HTML");
   const leyenda = textoDe(porClase(raiz, "pc-municipio__leyenda")[0]);
-  for (const e of ["aprobado", "rechazado", "pendiente"]) assert.ok(leyenda.includes(TEXTOS.estados[e]), e);
+  for (const e of ["aprobado", "rechazado", "pendiente"]) assert.ok(leyenda.includes(TEXTOS.estadosCortos[e]), e);
 });
 
 test("H760 CA2: mover el mapa reescribe la zona en la URL y en el enlace de la ficha elegida", async () => {
