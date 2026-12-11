@@ -110,6 +110,11 @@ class ReviewedIndicio:
     reviews: tuple[IndicioReview, ...]  # todas las del tramo
     used: tuple[IndicioReview, ...]  # las que fijan el estado
     mode: ReviewMode | None  # solo con approved/rejected
+    # Rechazos heredados de un tramo de origen de una feature unida que entran en `reviews`
+    # (#759, ADR 0133 §6).
+    inherited: tuple[IndicioReview, ...] = ()
+    # Otro origen tiene una aprobación con su huella de origen (#759, ADR 0133 §7, CA12).
+    origin_conflict: bool = False
 
     @property
     def tramo_id(self) -> str:
@@ -202,6 +207,40 @@ def _orphan(review: IndicioReview, items: Sequence[ReviewableIndicio]) -> Indici
     return IndicioOrphan(review, reason, related)
 
 
+def _latest_per_person(
+    direct: Sequence[IndicioReview], inherited: Sequence[IndicioReview]
+) -> tuple[IndicioReview, ...]:
+    """Por persona, la decisiva más reciente entre las directas y las heredadas; en empate, la
+    directa (ADR 0133 §6). Orden: el de entrada, primero las directas."""
+    chosen: dict[str, IndicioReview] = {}
+    for review in direct:
+        chosen[github_user_key(review.reviewed_by)] = review
+    for review in inherited:
+        key = github_user_key(review.reviewed_by)
+        current = chosen.get(key)
+        if current is None or review.reviewed_at > current.reviewed_at:
+            chosen[key] = review
+    return tuple(chosen.values())
+
+
+def _inherited(
+    item: ReviewableIndicio, by_id: dict[str, list[IndicioReview]]
+) -> tuple[tuple[IndicioReview, ...], bool]:
+    """Rechazos de los otros orígenes de una feature unida (por su `tramo` y su `indicio` de
+    origen) y si alguno de ellos tiene una aprobación con su huella de origen."""
+    rejected: list[IndicioReview] = []
+    conflict = False
+    for origin in item.origins[1:]:
+        for review in by_id.get(origin.tramo_id, ()):
+            if review.indicio != origin.indicio_id:
+                continue  # no es la decisión sobre ese origen: queda huérfana como hoy
+            if review.status == "rejected":
+                rejected.append(review)
+            elif review.indicio_sha256 == origin.fingerprint:
+                conflict = True
+    return tuple(rejected), conflict
+
+
 def reconcile_indicios(
     municipality_code: str, reviewables: Sequence[ReviewableIndicio], reviews: IndicioReviewSet
 ) -> IndicioReviewState:
@@ -223,18 +262,35 @@ def reconcile_indicios(
                 f"{tramo_id}: indicio no coincide con el tramo publicado"
             )
     reviewed: list[ReviewedIndicio] = []
+    heirs: set[int] = set()  # id() de las revisiones heredadas: no son huérfanas
     for item in reviewables:
         fingerprint = indicio_fingerprint(item)
-        found = tuple(by_id.get(item.tramo_id, ()))
+        direct = tuple(by_id.get(item.tramo_id, ()))
+        candidates, conflict = _inherited(item, by_id)
+        heirs.update(id(r) for r in candidates)
+        found = _latest_per_person(direct, candidates) if candidates else direct
+        inherited = tuple(r for r in found if any(r is c for c in candidates))
         try:
             status, used, mode = resolve_reviews(found, fingerprint, reviews.roster)
         except ReviewResolutionError as error:
             raise InvalidIndicioReviewError(f"{item.tramo_id}: {error}") from error
-        reviewed.append(ReviewedIndicio(item, _label(item), fingerprint, status, found, used, mode))
+        reviewed.append(
+            ReviewedIndicio(
+                item,
+                _label(item),
+                fingerprint,
+                status,
+                found,
+                used,
+                mode,
+                inherited=inherited,
+                origin_conflict=conflict,
+            )
+        )
     orphans = tuple(
         _orphan(review, reviewables)
         for review in sorted(
-            (r for r in reviews.reviews if r.tramo_id not in published),
+            (r for r in reviews.reviews if r.tramo_id not in published and id(r) not in heirs),
             key=lambda r: (r.tramo_id, github_user_key(r.reviewed_by)),
         )
     )

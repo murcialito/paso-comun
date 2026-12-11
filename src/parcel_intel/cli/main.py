@@ -571,6 +571,7 @@ from parcel_intel.domain.indicio_planning_context import (
 )
 from parcel_intel.domain.indicio_public_marks import IndicioReviewNotes
 from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
+from parcel_intel.domain.indicio_union_texts import compute_union_text_hash
 from parcel_intel.domain.legal_status import (
     TRAIL_LEGAL_STATES,
     LegalStatusMatch,
@@ -3501,9 +3502,20 @@ def _print_indicio_review_listing(listing: MunicipalIndicioReviewListing) -> Non
             f"huella={item.fingerprint}{approved} {item.label}"
         )
         for review in sorted(item.reviews, key=lambda r: (r.reviewed_at, r.reviewed_by)):
+            # Rechazo heredado de un tramo de origen de una feature unida (#759, ADR 0133 §6).
+            heir = (
+                f" heredada de {review.tramo_id}"
+                if any(review is h for h in item.inherited)
+                else ""
+            )
             print(
                 f"    {review.reviewed_by} {_REVIEW_LABEL[review.status]} "
-                f"{review.reviewed_at.isoformat()}"
+                f"{review.reviewed_at.isoformat()}{heir}"
+            )
+        if item.origin_conflict:
+            print(
+                "    aviso: otro tramo de origen tiene una aprobación con su huella de origen; "
+                "el tramo unido no lleva marca pública"
             )
     for orphan in state.orphans:
         related = f" actuales={','.join(orphan.related)}" if orphan.related else ""
@@ -4798,6 +4810,12 @@ def _format_omitted(omitted: OmittedByLicense) -> str:
     )
 
 
+def union_warning_line(warning: str) -> str:
+    """Aviso de la unión por fuente de contraste sin la marca de sus textos (#759, CA10), con la
+    huella que el fundador tiene que aprobar."""
+    return f"AVISO {warning} (huella {compute_union_text_hash()})"
+
+
 def _publicar_discrepancias(args: argparse.Namespace) -> int:
     try:
         threshold = check_appears_min_fraction(args.umbral_aparece)
@@ -4875,6 +4893,9 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         code: (applied, unmapped) for code, applied, unmapped in result.crossing_counts
     }
     context_counts = dict(result.withdrawn_context_counts)
+    union_counts = dict(result.union_counts)
+    if result.union_warning is not None:
+        print(union_warning_line(result.union_warning), file=sys.stderr)
     for published in result.published:
         by_kind = Counter(kinds[published.municipality_code])
         total = sum(by_kind.values())
@@ -4914,6 +4935,12 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         context = context_counts.get(published.municipality_code)
         if context is not None:
             print(_withdrawn_context_summary(published.municipality_code, context))
+        union = union_counts.get(published.municipality_code)
+        if union is not None:
+            print(
+                f"{published.municipality_code}: tramos unidos: {union.merged} "
+                f"(absorbidos {union.absorbed}, no unidos {union.not_merged})"
+            )
         review = review_counts.get(published.municipality_code)
         if review is not None:
             for line in _review_summary(published.municipality_code, review):

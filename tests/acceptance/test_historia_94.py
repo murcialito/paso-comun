@@ -61,6 +61,18 @@ from tests.network_guard import no_network
 
 pytestmark = pytest.mark.acceptance
 
+
+@pytest.fixture(autouse=True)
+def _sin_union_por_fuente_de_contraste(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Estos fixtures traen `AUSENTE_EN_FUENTE` del mismo tramo frente a Catastro y frente al IGN,
+    que con la marca del fundador se unen (historia #759, ADR 0133) y cambiarían recuentos, ids,
+    textos y peso. Aquí se prueba lo de esta historia, no la unión (la cubre
+    `test_historia_759.py`): se quita la marca solo en el test."""
+    from parcel_intel.domain import indicio_union_texts
+
+    monkeypatch.setattr(indicio_union_texts, "UNION_TEXT_VALIDATION", None)
+
+
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "discrepancias_publicar" / "entrada"
 NOTICE = ROOT / "NOTICE"
@@ -85,6 +97,7 @@ FEATURE_KEYS = {
     "ids_anteriores",  # #459: ids antiguos que resuelven a esta feature
     "tramo",  # #459: el tramo sobre el eje de la vía, o sin eje y su motivo
     "planeamiento",  # #403: contexto de planeamiento del tramo (ADR 0124)
+    "union",  # #759: orígenes de un tramo unido por fuente de contraste (ADR 0133)
 }
 EVIDENCE_KEYS = {
     "papel",
@@ -259,7 +272,8 @@ def test_ca2_zona_del_tramo_y_propiedades_de_la_ficha(pipeline: dict[str, Any]) 
     for feature, record in zip(features, published, strict=True):
         card = build_card(record.discrepancy)
         props = feature["properties"]
-        assert set(props) == FEATURE_KEYS - {"planeamiento"}  # #403: sin capa de planeamiento
+        # #403: sin capa de planeamiento; #759: sin tramos unidos.
+        assert set(props) == FEATURE_KEYS - {"planeamiento", "union"}
         assert props["tipo"] == card.kind
         assert props["etiqueta"] == card.label
         assert props["texto"] == card.text and props["texto"].startswith("Indicio a verificar:")
@@ -716,6 +730,7 @@ def test_ca15_datos_reales_de_colmenar_en_el_repo() -> None:
             "ids_anteriores",
             "tramo",
             "planeamiento",  # #403: solo si el tramo cruza parcelación catalogada
+            "union",  # #759: solo en un tramo unido por fuente de contraste
         }
         assert FEATURE_KEYS - optional <= set(feature["properties"]) <= FEATURE_KEYS
         assert feature["properties"]["texto"].startswith("Indicio a verificar:")

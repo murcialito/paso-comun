@@ -43,14 +43,22 @@ def build_indicio_crossings(
     stored: StoredInfrastructureCrossings,
 ) -> dict[str, object] | None:
     """El documento, o `None` si no hay cruces. `tramos` son los `tramo_id` publicados del
-    indicio, en el orden del fichero publicado (`[]` si se retiró entero)."""
+    indicio, en el orden del fichero publicado (`[]` si se retiró entero). Un indicio absorbido
+    por una unión de fuentes de contraste (#759, ADR 0133) sigue visible en el tramo unido: sus
+    tramos son los de las features cuyo `union.origenes` lo nombra, y un cruce suyo igual (vía,
+    km, metros, punto y tramos) a uno ya listado no se repite."""
     if not stored.crossings:
         return None
     published: dict[str, list[str]] = {}
     for item in items:
-        published.setdefault(item.indicio, []).append(item.tramo_id)
-    crossings: list[dict[str, object]] = [
-        {
+        for indicio in (item.indicio, *(origin.indicio_id for origin in item.origins)):
+            tramos = published.setdefault(indicio, [])
+            if item.tramo_id not in tramos:
+                tramos.append(item.tramo_id)
+    crossings: list[dict[str, object]] = []
+    seen: set[str] = set()
+    for crossing in stored.crossings:
+        entry: dict[str, object] = {
             "indicio": crossing.indicio_id,
             "via": crossing.route_id,
             "km": [[metres(start), metres(end)] for start, end in crossing.km],
@@ -58,8 +66,12 @@ def build_indicio_crossings(
             "punto": [round(crossing.lonlat[0], 6), round(crossing.lonlat[1], 6)],
             "tramos": list(published.get(crossing.indicio_id, [])),
         }
-        for crossing in stored.crossings
-    ]
+        if entry["tramos"]:
+            key = repr([entry[k] for k in ("via", "km", "metros", "punto", "tramos")])
+            if key in seen:
+                continue
+            seen.add(key)
+        crossings.append(entry)
     return {
         "esquema": INDICIO_CROSSINGS_SCHEMA,
         "municipio": file.municipality_code,

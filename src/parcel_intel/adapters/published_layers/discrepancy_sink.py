@@ -48,6 +48,7 @@ retiran todos los indicios del municipio se publica una colección vacía con su
 """
 
 import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -92,6 +93,7 @@ from parcel_intel.adapters.published_layers.legal_status import (
 from parcel_intel.adapters.published_layers.projection import DECIMALS, SOURCE_CRS, TARGET_CRS
 from parcel_intel.adapters.road_layer_files.common import write_atomic
 from parcel_intel.domain import indicio_public_review_texts as review_texts
+from parcel_intel.domain import indicio_union_texts as union_texts
 from parcel_intel.domain.field_check import MONTH_RE
 from parcel_intel.domain.field_check_texts import (
     field_check_mark_text,
@@ -103,7 +105,7 @@ from parcel_intel.domain.indicio_images import (
     IndicioImagesNotes,
     check_indicio_images,
 )
-from parcel_intel.domain.indicio_package import PublishedIndicioFile
+from parcel_intel.domain.indicio_package import TRAMO_ID_RE, PublishedIndicioFile
 from parcel_intel.domain.indicio_planning_context import (
     PLANNING_CONTEXT_MIN_M_VALIDATED,
     PlanningContextNotes,
@@ -121,6 +123,7 @@ from parcel_intel.domain.indicio_stretches import (
     STRETCH_METHOD,
     stretch_thresholds,
 )
+from parcel_intel.domain.indicio_union_types import UNION_METHOD, PublishedUnion, UnionNotes
 from parcel_intel.domain.piece_withdrawal import (
     SIGNAL_METHODS,
     WITHDRAWAL_METHOD,
@@ -209,6 +212,7 @@ def evidence_document(source: PublicSource) -> dict[str, object]:
 IMAGES_BLOCK_KEYS = ("aviso", "ventanas", "no_disponible")
 """Lista cerrada del bloque `imagenes_comparacion` de un indicio (ADR 0092 §3)."""
 _INVALID_KEYS = "claves fuera de la lista cerrada"
+_SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _INVALID_SLOT = "franja fuera de las dos épocas"
 
 
@@ -614,6 +618,50 @@ def withdrawn_context_sidecar(notes: WithdrawnContextNotes) -> dict[str, object]
     }
 
 
+UNION_KEYS = ("metodo", "fuentes", "origenes")
+UNION_ORIGIN_KEYS = ("tramo", "indicio", "huella_sha256")
+UNION_SIDECAR_KEYS = ("metodo", "regla", "textos", "recuento")
+UNION_COUNT_KEYS = ("tramos_unidos", "tramos_absorbidos", "pares_no_unidos")
+"""Listas cerradas del bloque `union` de cada feature unida y del bloque
+`union_fuentes_contraste` del `.procedencia.json` (#759, ADR 0133)."""
+
+
+def union_document(union: PublishedUnion) -> dict[str, object]:
+    """Bloque `union` de una feature unida: método, contrapartes y orígenes con su huella."""
+    return {
+        "metodo": UNION_METHOD,
+        "fuentes": list(union.sources),
+        "origenes": [
+            {"tramo": o.tramo_id, "indicio": o.indicio_id, "huella_sha256": o.fingerprint}
+            for o in union.origins
+        ],
+    }
+
+
+def union_sidecar(notes: UnionNotes) -> dict[str, object]:
+    """Bloque `union_fuentes_contraste` del `.procedencia.json`: regla, marca y recuentos, sin
+    ids."""
+    validation = union_texts.UNION_TEXT_VALIDATION if union_texts.union_texts_approved() else None
+    return {
+        "metodo": UNION_METHOD,
+        "regla": union_texts.UNION_RULE_TEXT,
+        "textos": (
+            {
+                "validado_por_fundador": validation.validated_by_founder.isoformat(),
+                "url": validation.validation_url,
+                "huella": validation.text_hash,
+            }
+            if validation is not None
+            else None
+        ),
+        "recuento": {
+            "tramos_unidos": notes.merged,
+            "tramos_absorbidos": notes.absorbed,
+            "pares_no_unidos": notes.not_merged,
+        },
+    }
+
+
 def _has_planning(publication: DiscrepancyLayerPublication) -> bool:
     return any(item.planning_context is not None for item in publication.content.items)
 
@@ -660,6 +708,8 @@ def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
             "mes": item.field_mark.mes,
             "texto": item.field_mark.texto,
         }
+    if item.union is not None:  # solo en una feature unida por fuente de contraste (#759)
+        properties["union"] = union_document(item.union)
     return {
         "type": "Feature",
         "id": item.public_id,
@@ -834,6 +884,8 @@ def sidecar_document(
         document["contexto_retirado"] = withdrawn_context_sidecar(
             publication.withdrawn_context_notes
         )
+    if publication.union_notes is not None:  # solo con grupos de unión (#759, CA8)
+        document["union_fuentes_contraste"] = union_sidecar(publication.union_notes)
     return document
 
 
@@ -975,6 +1027,36 @@ class GeoJsonPublishedDiscrepancySink:
                     f"{label}: comprobación de campo: no se publica en un tramo sin confirmar"
                 )
 
+    @staticmethod
+    def _check_union(label: str, item: PublishedDiscrepancy) -> None:
+        """Última barrera del bloque `union` (#759): lista cerrada, orígenes con forma de id y de
+        huella, el primero es la propia feature y, en un `AUSENTE_EN_FUENTE`, la marca vigente."""
+        union = item.union
+        if union is None:
+            return
+        block = union_document(union)
+        origins = block["origenes"]
+        assert isinstance(origins, list)
+        ids = [o.tramo_id for o in union.origins]
+        if (
+            tuple(block) != UNION_KEYS
+            or len(union.origins) < 2
+            or len(union.sources) != len(union.origins)
+            or len(set(ids)) != len(ids)
+            or union.origins[0].tramo_id != item.public_id
+            or union.origins[0].indicio_id != item.indicio_id
+            or any(tuple(o) != UNION_ORIGIN_KEYS for o in origins)
+            or any(
+                TRAMO_ID_RE.fullmatch(o.tramo_id) is None
+                or TRAMO_ID_RE.fullmatch(o.indicio_id) is None
+                or _SHA256_RE.fullmatch(o.fingerprint) is None
+                for o in union.origins
+            )
+        ):
+            raise PublishedLayerError(f"{label}: unión por fuente de contraste: {_INVALID_KEYS}")
+        if item.card.kind == "AUSENTE_EN_FUENTE" and not union_texts.union_texts_approved():
+            raise PublishedLayerError(f"{label}: unión por fuente de contraste: textos sin aprobar")
+
     def _serialize(self, publication: DiscrepancyLayerPublication) -> _Serialized:
         code = publication.municipality_code
         label = f"{DISCREPANCY_LAYER_ID}/{code}"
@@ -1015,6 +1097,7 @@ class GeoJsonPublishedDiscrepancySink:
                 if tuple(block) != PLANNING_FEATURE_KEYS:
                     raise PublishedLayerError(f"{label}: planeamiento: {_INVALID_KEYS}")
             self._check_marks(label, item)
+            self._check_union(label, item)
             for status in item.legal_status:
                 try:
                     check_published_legal_status(status)
@@ -1070,6 +1153,14 @@ class GeoJsonPublishedDiscrepancySink:
             or tuple(withdrawal_block["recuento"]) != WITHDRAWAL_COUNT_KEYS
         ):
             raise PublishedLayerError(f"{label}: retirada de trozos: {_INVALID_KEYS}")
+        union_block = sidecar_doc.get("union_fuentes_contraste")
+        if union_block is not None and (
+            not isinstance(union_block, dict)
+            or tuple(union_block) != UNION_SIDECAR_KEYS
+            or not isinstance(union_block["recuento"], dict)
+            or tuple(union_block["recuento"]) != UNION_COUNT_KEYS
+        ):
+            raise PublishedLayerError(f"{label}: unión por fuente de contraste: {_INVALID_KEYS}")
         context_block = sidecar_doc.get("contexto_retirado")
         if context_block is not None and (
             not isinstance(context_block, dict)

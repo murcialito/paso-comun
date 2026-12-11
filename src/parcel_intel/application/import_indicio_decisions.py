@@ -156,10 +156,22 @@ class ImportIndicioDecisionsUseCase:
         items = self._published_items(code)
         fingerprints = {i.tramo_id: indicio_fingerprint(i) for i in items}
         indicios = {i.tramo_id: i.indicio for i in items}
-        split = split_by_fingerprint(
-            [(d.tramo_id, d.tramo_sha256) for d in export.decisions], fingerprints
+        # Un rechazo sobre un tramo de origen de una feature unida, con su huella de origen, sigue
+        # al tramo unido (#759, ADR 0133 §6): se guarda con el `tramo` y el `indicio` de origen y no
+        # cuenta como caducado ni ausente en ningún modo.
+        origins = {
+            (o.tramo_id, o.fingerprint): (o.indicio_id, i.tramo_id)
+            for i in items
+            for o in i.origins
+        }
+        inherited = tuple(
+            d
+            for d in export.decisions
+            if d.decision == "rechazado" and (d.tramo_id, d.tramo_sha256) in origins
         )
-        decisions = export.decisions
+        rest = tuple(d for d in export.decisions if d not in inherited)
+        split = split_by_fingerprint([(d.tramo_id, d.tramo_sha256) for d in rest], fingerprints)
+        decisions = rest
         if stale_policy == "fallar":
             if split.missing or split.stale:
                 parts = []
@@ -178,8 +190,12 @@ class ImportIndicioDecisionsUseCase:
             review_set = self._reviews.reviews(code)
         except IndicioReviewFileError as error:
             raise _Failure(f"fichero de revisión no válido: {error.detail}") from error
+        pairs = tuple((d, indicios[d.tramo_id]) for d in decisions) + tuple(
+            (d, origins[(d.tramo_id, d.tramo_sha256)][0]) for d in inherited
+        )
+        decisions = tuple(d for d, _ in pairs)
         self._check_aliases(decisions, review_set.reviews)
-        merged = self._merge(decisions, indicios, review_set.reviews)
+        merged = self._merge(pairs, review_set.reviews)
         aliases = {m.file.reviewer for m in merged}
         final = tuple(r for r in review_set.reviews if r.reviewed_by not in aliases) + tuple(
             r for m in merged for r in m.file.reviews
@@ -201,7 +217,9 @@ class ImportIndicioDecisionsUseCase:
                 f"aviso {code}: régimen de la exportación {export.regime}, "
                 f"revisoras.json {roster_regime}"
             )
-        modes = {d.tramo_id: d.mode for d in decisions}
+        modes = {d.tramo_id: d.mode for d in decisions if d not in inherited}
+        for d in inherited:  # el aviso se compara contra el estado de la feature unida
+            modes.setdefault(origins[(d.tramo_id, d.tramo_sha256)][1], d.mode)
         for item in state.indicios:
             tramo = item.tramo_id
             if tramo not in modes:
@@ -247,15 +265,14 @@ class ImportIndicioDecisionsUseCase:
 
     @staticmethod
     def _merge(
-        decisions: Sequence[ExportedIndicioDecision],
-        indicios: dict[str, str],
+        pairs: Sequence[tuple[ExportedIndicioDecision, str]],
         existing: Sequence[IndicioReview],
     ) -> tuple[MergedIndicioReviewerFile, ...]:
+        """`pairs`: cada decisión con el id de indicio que se guarda (el publicado o, en un rechazo
+        heredado, el de su origen)."""
         by_alias: dict[str, list[IndicioReview]] = {}
-        for decision in decisions:
-            by_alias.setdefault(decision.reviewer, []).append(
-                to_indicio_review(decision, indicios[decision.tramo_id])
-            )
+        for decision, indicio in pairs:
+            by_alias.setdefault(decision.reviewer, []).append(to_indicio_review(decision, indicio))
         merged: list[MergedIndicioReviewerFile] = []
         for alias in sorted(by_alias):
             current = [r for r in existing if r.reviewed_by == alias]

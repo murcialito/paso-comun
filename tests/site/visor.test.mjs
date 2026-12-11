@@ -8840,3 +8840,86 @@ test("H751 CA6: el visor no guarda copia del texto de infraestructura", async ()
   assert.ok(!fuente.includes("infraestructuras (una autovía"));
 });
 }
+
+// --- Historia #759: un tramo que falta en varias fuentes es un solo indicio (nombres «H759 CA<n>:») ---
+// Fichero SINTÉTICO con la forma de `indicios_por_tramo@1`: un tramo unido (Catastro e IGN) que
+// conserva el id de su origen del Catastro y lleva en `ids_anteriores` el id de tramo y el id de
+// indicio del origen del IGN, más un tramo sin unir. El visor no cambia: ya pinta la evidencia de
+// cualquier longitud y resuelve `?tramo=` por `ids_anteriores` (ADR 0097 §7).
+{
+const UNIDO = "7590000000000001";
+const ABSORBIDO = "7590000000000002"; // id de tramo del origen del IGN
+const INDICIO_ABSORBIDO = "7590000000000003";
+const SUELTO = "7590000000000004";
+const contraparte = (fuente) => ({
+  papel: "contraparte",
+  fuente,
+  anio: 2025,
+  origen: "sintetico",
+  url: "https://ejemplo.invalid/c",
+  fecha_descarga: "2026-11-25",
+  licencia: "CC BY 4.0 sintética",
+  atribucion: "Atribución sintética",
+});
+function ficheroUnido() {
+  const unido = propsIndicio({
+    indicio: ID_A,
+    ids_anteriores: [ID_A, ABSORBIDO, INDICIO_ABSORBIDO],
+    tramo: tramoCon("vp-2804303", 0.004, 3.378),
+    texto: "Indicio a verificar: no aparece en la fuente B ni en la fuente C.",
+    union: {
+      metodo: "union_contraste@1",
+      fuentes: ["fuente sintética B", "fuente sintética C"],
+      origenes: [
+        { tramo: UNIDO, indicio: ID_A, huella_sha256: "d".repeat(64) },
+        { tramo: ABSORBIDO, indicio: INDICIO_ABSORBIDO, huella_sha256: "e".repeat(64) },
+      ],
+    },
+  });
+  unido.evidencia = [...unido.evidencia, contraparte("fuente sintética C")];
+  return conIds(
+    coleccion(unido, propsIndicio({ indicio: ID_B, ids_anteriores: [ID_B], tramo: tramoCon("vp-2804304", 0.1, 0.4) })),
+    UNIDO,
+    SUELTO,
+  );
+}
+
+test("H759 CA4: un enlace antiguo al tramo absorbido abre la feature unida y reescribe el enlace", async () => {
+  for (const viejo of [ABSORBIDO, INDICIO_ABSORBIDO]) {
+    const { vista, enlacesEscritos } = await abrirEnlace(ficheroUnido(), viejo);
+    assert.equal(vista.ficha.id, UNIDO, viejo);
+    assert.deepEqual(ultima(enlacesEscritos), { municipio: A.ine, tramo: UNIDO });
+    assert.notEqual(vista.mensaje, CONFIG.textos.tramoNoPublicado);
+  }
+  const propio = await abrirEnlace(ficheroUnido(), UNIDO);
+  assert.equal(propio.vista.ficha.id, UNIDO);
+});
+
+test("H759 CA3: la ficha de la feature unida lleva la evidencia de las dos fuentes", async () => {
+  const { vista } = await abrirEnlace(ficheroUnido(), UNIDO);
+  const ficha = vista.ficha.ficha;
+  assert.equal(ficha.texto, "Indicio a verificar: no aparece en la fuente B ni en la fuente C.");
+  const texto = JSON.stringify(ficha);
+  for (const fuente of ["fuente sintética A", "fuente sintética B", "fuente sintética C"]) {
+    assert.ok(texto.includes(fuente), fuente);
+  }
+  // El bloque `union` no se pinta en la ficha.
+  assert.ok(!texto.includes("union_contraste@1") && !texto.includes(ABSORBIDO));
+});
+
+test("H759 CA15: el GPX admite la clave union y no la exporta", () => {
+  assert.ok(gpxMod.PROPIEDADES_PERMITIDAS.discrepancias.includes("union"));
+  assert.ok(!gpxMod.PROPIEDADES_PERMITIDAS.candidatos.includes("union"));
+  const base = {
+    type: "Feature",
+    id: UNIDO,
+    properties: { etiqueta: "Solape parcial", texto: "Texto.", aviso: "Esto no es un dictamen.", confianza: "alta", criterio: "c", descripcion_criterio: "d", evidencia: [{ fuente: "idem", url: "https://x.test/?bbox=1" }], tipo: "t" },
+    geometry: LINEA_412,
+  };
+  const union = { metodo: "union_contraste@1", fuentes: ["MARCA759"], origenes: [{ tramo: ABSORBIDO, indicio: INDICIO_ABSORBIDO, huella_sha256: "e".repeat(64) }] };
+  const sin = generar412(base, { capaId: "discrepancias" });
+  const con = generar412({ ...base, properties: { ...base.properties, union } }, { capaId: "discrepancias" });
+  assert.equal(con.xml, sin.xml);
+  for (const marca of ["MARCA759", ABSORBIDO, INDICIO_ABSORBIDO, "union_contraste"]) assert.ok(!con.xml.includes(marca), marca);
+});
+}

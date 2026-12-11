@@ -357,6 +357,13 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # sin ella, o con otra huella, no sale el miembro, el comando no falla y el resumen dice `<ine>: contexto retirado: N vías con trozos retirados o recortados por infraestructura; textos sin la marca del
 # fundador (huella <sha256>); no se publica`. El `.procedencia.json` gana `contexto_retirado` {formato, textos: {validado_por_fundador, url, huella} | null, vias: n}.
 # El kit de campo, QField, `site/gpx.js`, `paquete-indicios` y el lector de lo publicado ignoran el miembro (es propiedad de la colección, no de un tramo).
+# Unión por fuente de contraste (historia #759, ADR 0133): dos tramos `AUSENTE_EN_FUENTE` o `SOLAPE` con el mismo criterio, geometría, tramo y sujeto que solo difieren en la contraparte
+# (`catastro_vt`, `ign_red_transporte`) salen como UNA feature con el id del primero en ese orden, los ids del otro en `ids_anteriores`, la evidencia de las dos fuentes, la confianza mayor y
+# `union` {metodo, fuentes, origenes: [{tramo, indicio, huella_sha256}]} (fuera de `huella_indicio@1`; el kit, QField, el GPX y `paquete-indicios` lo admiten sin exportarlo; el índice lleva
+# `origenes`). No se unen si difieren estado jurídico, cita del callejero, planeamiento, rótulo o filas de capa de la convergencia (sí las imágenes), ni los `DESPLAZAMIENTO`: se cuentan como
+# no unidos. El texto de la ficha unida de `AUSENTE_EN_FUENTE` lleva marca (`UNION_TEXT_VALIDATION`): sin ella esos pares no se unen y sale `AVISO <texto fijo> (huella <sha256>)` en stderr
+# (no es fallo). Resumen: `<ine>: tramos unidos: N (absorbidos M, no unidos K)`. El `.procedencia.json` gana `union_fuentes_contraste` {metodo, regla, textos | null, recuento} sin ids,
+# solo si hubo pares. Un municipio sin pares no cambia ni un byte.
 uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--zona-edificada data/derived/zona_edificada/interno] [--planeamiento-trozos data/derived/planeamiento_trozos/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--revisiones-indicios curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--campo curated/campo] [--cruces data/derived/cruces_infraestructura/interno] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 
@@ -567,6 +574,8 @@ uv run python -m parcel_intel.cli.main revision-franja --municipio 28043 [--muni
 # actual, que se nombra), `tramo_sustituido` (su `indicio` sigue publicado: lista los tramos actuales) o `indicio_retirado`; nunca se traslada a otro tramo. `en_disputa` no hace salir con 1.
 # Un `indicio` que no es el del tramo publicado falla el municipio. Sin fichero publicado: «sin indicios publicados» (no es fallo; con revisiones, todas huérfanas); en formato anterior:
 # `FALLO <ine>: …; vuelve a publicar con publicar-discrepancias`. Un fichero no válido falla el municipio sin repetir valores. Sin --municipio ni --ambito sale con 1. No escribe nada, sin red ni LLM.
+# Tramo unido (#759, ADR 0133): un rechazo sobre un tramo de `union.origenes` con su huella de origen cuenta para el tramo unido (`heredada de <tramo>`); una aprobación de otro origen sale
+# huérfana `id_anterior`, el tramo resuelve con la tabla común, se avisa del conflicto y sale con 1.
 uv run python -m parcel_intel.cli.main revision-indicios --municipio 28043 [--municipio ...] [--ambito] [--curated curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos]
 
 # Comprobaciones de campo de indicios y candidatos (historia #655, ADR 0123): dato APARTE de la revisión (`comprobado_en_campo` | `no_comprobable`; sin registro = «sin comprobar»); no cambia
@@ -900,6 +909,8 @@ uv run python -m parcel_intel.cli.main importar-decisiones --municipio 28043 [--
 # municipio (sustitución del directorio `revisiones/` con vuelta atrás; `.revisiones-importando/` se borra siempre; un `.revisiones-anterior/` sin `revisiones/` es fallo que pide
 # devolverlo a mano). Se niega si `--curated` es un directorio `candidatos` o está dentro de uno; nunca toca `curated/candidatos/`. El régimen sale de --revisoras (el de los candidatos).
 # `importar-decisiones` rechaza un `exportacion_indicios@1` por su esquema y a la inversa. Lo común con los candidatos vive en `domain/review_import.py`. Salida como la de `importar-decisiones`.
+# Tramo unido (#759, ADR 0133): un `rechazado` cuyo (tramo, huella) es un origen de `union.origenes` se importa (también con --caducadas informar) con el `tramo` y el `indicio` de origen, sin
+# reescribirlo; una aprobación sobre un origen sigue caducada o ausente. El Worker lo exporta igual con el `origenes` del índice.
 uv run python -m parcel_intel.cli.main importar-decisiones-indicios --municipio 28043 [--municipio ...] --entrada data/raw/backoffice/<fichero>.json [--entrada ...] [--curated curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos] [--caducadas fallar|informar] [--resumen FICHERO]
 
 # Importar las comprobaciones de campo del backoffice (historia #658, ADR 0123 §6): lee una `exportacion_campo@1` (la de `GET /api/campo/exportar`, #656; esquema cerrado, tope 2.000.000 bytes,

@@ -26,12 +26,19 @@ from parcel_intel.domain.public_card import TextValidation
 
 
 def public_review_mark(reviewed: ReviewedIndicio) -> PublicReviewState | None:
-    """`approved` → «revisado». `rejected` → «sin_confirmar» solo si TODAS las decisiones de
-    `used` tienen `indicio_sha256` igual a `reviewed.fingerprint`. Cualquier otro estado, None."""
+    """`approved` → «revisado». `rejected` → «sin_confirmar» solo si no hay conflicto entre
+    orígenes y TODAS las decisiones de `used` tienen `indicio_sha256` igual a
+    `reviewed.fingerprint` o, si su `tramo` es un origen de una feature unida, a la huella de ese
+    origen (ADR 0129 §3 enmendado por el ADR 0133 §8). Cualquier otro estado, None."""
     if reviewed.status == "approved":
         return "revisado"
-    if reviewed.status == "rejected" and reviewed.used:
-        if all(r.indicio_sha256 == reviewed.fingerprint for r in reviewed.used):
+    if reviewed.status == "rejected" and reviewed.used and not reviewed.origin_conflict:
+        origins = {o.tramo_id: o.fingerprint for o in reviewed.item.origins}
+        if all(
+            r.indicio_sha256 == reviewed.fingerprint
+            or (r.tramo_id in origins and r.indicio_sha256 == origins[r.tramo_id])
+            for r in reviewed.used
+        ):
             return "sin_confirmar"
     return None
 

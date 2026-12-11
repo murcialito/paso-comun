@@ -326,3 +326,68 @@ def test_avisos_de_regimen_y_de_estado() -> None:
     assert any(
         "régimen de la exportación doble, revisoras.json transicion" in w for w in item.warnings
     )
+
+
+# --- Historia #759 (ADR 0133 §6, CA5, CA11): rechazos sobre los orígenes de un tramo unido ---
+
+
+def _united_use_case(
+    export: IndicioBackofficeExport, reviews: _Reviews | None = None
+) -> tuple[ImportIndicioDecisionsUseCase, _Sink]:
+    from tests.union_support import united_document
+
+    sink = _Sink()
+    use_case = ImportIndicioDecisionsUseCase(
+        _Exports({"e": export}),
+        _Published(published_file(united_document())),
+        reviews or _Reviews(IndicioReviewSet()),
+        sink,
+    )
+    return use_case, sink
+
+
+def test_759_un_rechazo_sobre_un_origen_con_su_huella_de_origen_se_importa_sin_reescribir() -> None:
+    from tests.fixtures.indicios_revision import ID_D, INDICIO_D
+    from tests.union_support import (
+        ABSORBED_INDICIO,
+        ABSORBED_ORIGIN_SHA,
+        ABSORBED_TRAMO,
+        KEPT_ORIGIN_SHA,
+    )
+
+    for tramo, sha, indicio in (
+        (ABSORBED_TRAMO, ABSORBED_ORIGIN_SHA, ABSORBED_INDICIO),
+        (ID_D, KEPT_ORIGIN_SHA, INDICIO_D),
+    ):
+        export = _export(
+            _decision(tramo, A, T9, "rechazado", sha=sha, mode="simple"), regime="transicion"
+        )
+        for policy in ("fallar", "informar"):
+            use_case, sink = _united_use_case(export)
+            result = use_case.execute([INE], ["e"], policy)
+            assert result.failed_municipalities == (), policy
+            (imported,) = result.imported
+            assert imported.stale == () and imported.missing == ()
+            (written,) = sink.written
+            (reviewer_file,) = written[1]
+            (review,) = reviewer_file.reviews
+            assert (review.tramo_id, review.indicio, review.indicio_sha256) == (tramo, indicio, sha)
+            assert review.status == "rejected"
+
+
+def test_759_una_aprobacion_sobre_un_origen_sigue_fuera() -> None:
+    from tests.union_support import ABSORBED_ORIGIN_SHA, ABSORBED_TRAMO
+
+    export = _export(
+        _decision(ABSORBED_TRAMO, A, T9, "aprobado", sha=ABSORBED_ORIGIN_SHA, mode="simple"),
+        regime="transicion",
+    )
+    use_case, _ = _united_use_case(export)
+    result = use_case.execute([INE], ["e"], "fallar")
+    assert result.imported == ()
+    (failure,) = result.failed_municipalities
+    assert ABSORBED_TRAMO in failure.reason and "ya no están publicados" in failure.reason
+    use_case, sink = _united_use_case(export)
+    result = use_case.execute([INE], ["e"], "informar")
+    (imported,) = result.imported
+    assert imported.missing == (ABSORBED_TRAMO,) and sink.written == []

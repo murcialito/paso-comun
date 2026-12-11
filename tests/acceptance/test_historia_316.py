@@ -78,6 +78,18 @@ from tests.indicio_publication_support import indicio_publication_options
 
 pytestmark = pytest.mark.acceptance
 
+
+@pytest.fixture(autouse=True)
+def _sin_union_por_fuente_de_contraste(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Estos fixtures traen `AUSENTE_EN_FUENTE` del mismo tramo frente a Catastro y frente al IGN,
+    que con la marca del fundador se unen (historia #759, ADR 0133) y cambiarían recuentos, ids,
+    textos y peso. Aquí se prueba lo de esta historia, no la unión (la cubre
+    `test_historia_759.py`): se quita la marca solo en el test."""
+    from parcel_intel.domain import indicio_union_texts
+
+    monkeypatch.setattr(indicio_union_texts, "UNION_TEXT_VALIDATION", None)
+
+
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "discrepancias_publicar" / "entrada"
 CAPAS_315 = ROOT / "tests" / "fixtures" / "candidatos_publicar" / "capas"
@@ -828,6 +840,7 @@ def test_ca10_los_tests_de_otras_historias_usan_los_productores_reales() -> None
         "ids_anteriores",
         "tramo",
         "planeamiento",  # #403, ADR 0124
+        "union",  # #759, ADR 0133
     }
 
 

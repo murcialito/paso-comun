@@ -80,7 +80,9 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (gastadas > OPERACIONES_MAX) throw new Presupuesto();
     };
 
-    // Índice desplegado de la colección: Map<id, sha> o `null` si no hay índice válido.
+    // Índice desplegado de la colección: Map<id, sha> o `null` si no hay índice válido. Con
+    // `col.campoOrigenes` (indicios, #759), el mapa lleva además `origenes`: Map<tramo_id de
+    // origen, sha de origen> de las entradas unidas que lo traen.
     async function indice(col, ine) {
       gastar();
       const r = await env.ASSETS.fetch(new Request(url.origin + col.rutaIndice(ine)));
@@ -93,11 +95,21 @@ export function crearApi({ ahoraMs, aleatorio }) {
       }
       if (doc?.esquema !== col.esquemaIndice || !Array.isArray(doc[col.listaIndice])) return null;
       const mapa = new Map();
+      const origenes = new Map();
       for (const c of doc[col.listaIndice]) {
         if (typeof c?.[col.campoId] === "string" && typeof c?.[col.campoHuella] === "string") {
           mapa.set(c[col.campoId], c[col.campoHuella]);
+          const lista = col.campoOrigenes ? c[col.campoOrigenes] : undefined;
+          if (Array.isArray(lista)) {
+            for (const o of lista) {
+              if (typeof o?.[col.campoId] === "string" && typeof o?.[col.campoHuella] === "string") {
+                origenes.set(o[col.campoId], o[col.campoHuella]);
+              }
+            }
+          }
         }
       }
+      if (col.campoOrigenes) mapa.origenes = origenes;
       return mapa;
     }
 
@@ -250,7 +262,14 @@ export function crearApi({ ahoraMs, aleatorio }) {
       const salen = [];
       const candidatos = [...ultimasPorPersona(entradas)].sort((a, b) => (a[0] < b[0] ? -1 : 1));
       for (const [candidato, personas] of candidatos) {
-        const r = resolverExportacion(personas, huellas.get(candidato), doble);
+        let r = resolverExportacion(personas, huellas.get(candidato), doble);
+        // Historia #759 (ADR 0133 §6): un rechazo sobre un tramo de origen de un tramo unido, con
+        // su huella de origen, se exporta con ella. Nunca una aprobación.
+        const origen = huellas.origenes?.get(candidato);
+        if (r.salen === undefined && origen !== undefined && (r.motivo === "fuera_del_indice" || r.motivo === "huella_caducada")) {
+          const otra = resolverExportacion(personas, origen, doble);
+          if (otra.salen !== undefined && otra.salen.every((e) => e.decision === "rechazado")) r = otra;
+        }
         if (r.salen === undefined) {
           if (r.motivo !== null) no[r.motivo] += 1;
           continue;

@@ -61,6 +61,21 @@ from tests.site.nodo import run_node_tests
 
 pytestmark = pytest.mark.acceptance
 
+
+@pytest.fixture(scope="module", autouse=True)
+def _sin_union_por_fuente_de_contraste() -> Iterator[None]:
+    """Estos fixtures traen `AUSENTE_EN_FUENTE` del mismo tramo frente a Catastro y frente al IGN,
+    que con la marca del fundador se unen (historia #759, ADR 0133) y cambiarían recuentos, ids,
+    textos y peso. Aquí se prueba lo de esta historia, no la unión (la cubre
+    `test_historia_759.py`): se quita la marca solo en este módulo. Alcance de módulo porque el
+    escenario (`scenario`) se publica una vez para todo el módulo."""
+    from parcel_intel.domain import indicio_union_texts
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(indicio_union_texts, "UNION_TEXT_VALIDATION", None)
+        yield
+
+
 ROOT = Path(__file__).resolve().parents[2]
 FIXTURES = ROOT / "tests" / "fixtures" / "discrepancias_publicar" / "entrada"
 INE = "28043"

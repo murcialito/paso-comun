@@ -190,3 +190,72 @@ def test_rechazo_sin_nota_falla() -> None:
             reviewed_by="ana",
             reviewed_at=datetime.fromisoformat("2026-12-03T10:00:00+01:00"),
         )
+
+
+# --- Historia #759 (ADR 0133 §6 y §7): rechazos heredados de los orígenes de un tramo unido ---
+
+
+def _united(*reviews: IndicioReview) -> IndicioReviewState:
+    from tests.union_support import united_document
+
+    return reconcile_indicios(
+        INE, reviewables(united_document()), IndicioReviewSet(tuple(reviews), ReviewerRoster())
+    )
+
+
+def test_759_un_rechazo_sobre_el_origen_absorbido_cuenta_y_no_es_huerfano() -> None:
+    from tests.union_support import ABSORBED_INDICIO, ABSORBED_ORIGIN_SHA, ABSORBED_TRAMO
+
+    rejection = _review(
+        ABSORBED_TRAMO, ABSORBED_INDICIO, "ana", "rejected", sha=ABSORBED_ORIGIN_SHA, note="Visto."
+    )
+    state = _united(rejection)
+    united = _by_id(state)[ID_D]
+    assert united.status == "rejected" and united.mode == "simple"
+    assert united.inherited == (rejection,) and united.used == (rejection,)
+    assert not united.origin_conflict
+    assert state.orphans == ()
+
+
+def test_759_un_rechazo_con_otro_indicio_queda_huerfano_como_hoy() -> None:
+    from tests.union_support import ABSORBED_TRAMO
+
+    rejection = _review(ABSORBED_TRAMO, INDICIO_AB, "ana", "rejected", note="Visto.")
+    state = _united(rejection)
+    assert _by_id(state)[ID_D].status == "proposed"
+    (orphan,) = state.orphans
+    assert orphan.reason == "id_anterior" and orphan.related == (ID_D,)
+
+
+def test_759_una_aprobacion_de_otro_origen_es_huerfana_y_marca_conflicto() -> None:
+    from tests.union_support import (
+        ABSORBED_INDICIO,
+        ABSORBED_ORIGIN_SHA,
+        ABSORBED_TRAMO,
+        KEPT_ORIGIN_SHA,
+    )
+
+    rejection = _review(ID_D, INDICIO_D, "ana", "rejected", sha=KEPT_ORIGIN_SHA, note="Visto.")
+    approval = _review(ABSORBED_TRAMO, ABSORBED_INDICIO, "bea", sha=ABSORBED_ORIGIN_SHA)
+    state = _united(rejection, approval)
+    united = _by_id(state)[ID_D]
+    assert united.status == "rejected"
+    assert united.origin_conflict
+    (orphan,) = state.orphans
+    assert orphan.review == approval and orphan.reason == "id_anterior"
+    assert not state.is_current()
+
+
+def test_759_por_persona_vale_la_mas_reciente_y_en_empate_la_directa() -> None:
+    from tests.union_support import ABSORBED_INDICIO, ABSORBED_TRAMO
+
+    old = "2026-12-03T10:00:00+01:00"
+    new = "2026-12-04T10:00:00+01:00"
+    inherited = _review(ABSORBED_TRAMO, ABSORBED_INDICIO, "ana", "rejected", at=new, note="Visto.")
+    direct = _review(ID_D, INDICIO_D, "ana", at=old)
+    united = _by_id(_united(inherited, direct))[ID_D]
+    assert united.reviews == (inherited,) and united.status == "rejected"
+    direct_same = _review(ID_D, INDICIO_D, "ana", at=new)
+    united = _by_id(_united(inherited, direct_same))[ID_D]
+    assert united.reviews == (direct_same,) and united.inherited == ()
+    assert united.status == "approved"
