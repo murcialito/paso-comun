@@ -6,7 +6,7 @@
 // paquete. Toda validación devuelve `{ ok: false }` sin motivo: los mensajes de error de la
 // página son fijos y nunca repiten un valor leído.
 
-import { TEXTOS, TEXTOS_INDICIOS } from "./config.js";
+import { GUIA_VALIDADA, TEXTOS, TEXTOS_GUIA, TEXTOS_INDICIOS } from "./config.js";
 import { enlacesExternos } from "./enlaces-externos.js";
 import { atribucionDe, esUrlImagenAdmitida, limites, metrosTexto, numeroTexto } from "./paquete.js";
 
@@ -30,7 +30,12 @@ export const CLAVES_PAQUETE_INDICIO = Object.freeze([
   "geometria",
   "propiedades",
   "entorno",
+  "imagenes_revision",
 ]);
+
+// Claves opcionales del paquete (historia #760, ADR 0134 §3): un paquete antiguo sin ellas vale.
+export const CLAVES_OPCIONALES_INDICIO = Object.freeze(["imagenes_revision"]);
+export const METODO_IMAGENES_REVISION = "imagenes_revision@1";
 
 export const CAPAS_ENTORNO = Object.freeze(["vias_pecuarias", "camino_actual"]);
 
@@ -155,14 +160,27 @@ function propiedadesValidas(p) {
   );
 }
 
+// Bloque `imagenes_revision@1` (#760): la misma forma de ventanas que `imagenes_comparacion`, con
+// su método y `recortado`. Las URL se filtran después con `esUrlImagenAdmitida`, como siempre.
+function imagenesRevisionValidas(b) {
+  return (
+    esObjeto(b) &&
+    b.metodo === METODO_IMAGENES_REVISION &&
+    typeof b.recortado === "boolean" &&
+    listaDe(b.ventanas, (v) => esObjeto(v) && esNumero(v.ancho_px) && esNumero(v.alto_px) && listaDe(v.imagenes, esObjeto))
+  );
+}
+
 // `{ ok: true, paquete }` o `{ ok: false }`, sin motivo (nunca se repite un valor leído).
 export function validarPaqueteIndicio(json, { municipio, tramo }) {
   try {
     if (!esObjeto(json)) return { ok: false };
     const claves = Object.keys(json);
-    if (claves.length !== CLAVES_PAQUETE_INDICIO.length || !CLAVES_PAQUETE_INDICIO.every((k) => claves.includes(k))) {
+    const obligatorias = CLAVES_PAQUETE_INDICIO.filter((k) => !CLAVES_OPCIONALES_INDICIO.includes(k));
+    if (!obligatorias.every((k) => claves.includes(k)) || !claves.every((k) => CLAVES_PAQUETE_INDICIO.includes(k))) {
       return { ok: false };
     }
+    if (json.imagenes_revision !== undefined && !imagenesRevisionValidas(json.imagenes_revision)) return { ok: false };
     if (json.esquema !== ESQUEMA_PAQUETE_INDICIO || json.metodo_huella !== METODO_HUELLA_INDICIO) return { ok: false };
     if (json.municipio !== municipio || json.tramo_id !== tramo) return { ok: false };
     if (!esTexto(json.nombre_municipio) || !esTexto(json.indicio) || !TRAMO_RE.test(json.indicio)) return { ok: false };
@@ -273,6 +291,24 @@ function imagenesModelo(b) {
     aviso: esTexto(b.aviso) ? b.aviso : null,
     ventanas,
     noDisponible: esTexto(b.no_disponible) ? b.no_disponible : null,
+    revision: null,
+  };
+}
+
+// CA10/CA11 de #760: las imágenes de revisión solo se usan si la ficha publicada no trae ninguna
+// ventana y el interruptor de la guía está encendido; si no, el modelo es exactamente el de antes.
+function imagenesDeLaFicha(props, revision, usarRevision) {
+  const publicadas = imagenesModelo(props.imagenes_comparacion);
+  if (!usarRevision || publicadas.ventanas.length > 0 || !esObjeto(revision) || revision.ventanas.length === 0) {
+    return publicadas;
+  }
+  const generadas = imagenesModelo({ ventanas: revision.ventanas });
+  return {
+    ...generadas,
+    revision: {
+      aviso: TEXTOS_GUIA.aviso_imagenes_revision,
+      recortado: revision.recortado === true ? TEXTOS_GUIA.imagenes_recortadas : null,
+    },
   };
 }
 
@@ -311,8 +347,9 @@ function mapaModelo(p) {
   };
 }
 
-// `entrada` es la del índice (ya casada por huella).
-export function modeloFichaIndicio(paquete, entrada) {
+// `entrada` es la del índice (ya casada por huella). `imagenesRevision` (#760) sigue al
+// interruptor `GUIA_VALIDADA`; los tests lo pasan explícito.
+export function modeloFichaIndicio(paquete, entrada, { imagenesRevision = GUIA_VALIDADA } = {}) {
   const p = paquete;
   const props = p.propiedades;
   return {
@@ -339,7 +376,7 @@ export function modeloFichaIndicio(paquete, entrada) {
     tramo: { ...tramoModelo(p), longitudIndice: entrada?.longitud_m ?? null },
     convergencia: convergenciaModelo(props.convergencia),
     estadoJuridico: estadoJuridicoModelo(props.estado_juridico),
-    imagenes: imagenesModelo(props.imagenes_comparacion),
+    imagenes: imagenesDeLaFicha(props, p.imagenes_revision, imagenesRevision),
     mapa: mapaModelo(p),
     atribucion: [...p.atribucion],
   };

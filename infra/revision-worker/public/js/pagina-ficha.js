@@ -5,9 +5,11 @@
 // Orden (CA9): parámetros → (solo si valen) paquete e índice → esquema, identificadores y bloques
 // → entrada del índice con la misma huella → pintar. Cualquier fallo: mensaje fijo, nada más.
 
-import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES, TEXTOS, TEXTOS_ENLACES_EXTERNOS } from "./config.js";
+import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES, TEXTOS, TEXTOS_ENLACES_EXTERNOS, TEXTOS_NAVEGACION } from "./config.js";
 import { validarMisDecisiones } from "./cola.js";
 import { crearMapaFicha } from "./mapa-ficha.js";
+import { guiaDeLaFicha } from "./guia.js";
+import { enlaceVolver } from "./municipio.js";
 import { crearSeccionCampo } from "./pagina-campo.js";
 import { crearControlDecision, rutaMisDecisiones } from "./pagina-decision.js";
 import {
@@ -33,9 +35,9 @@ export async function pedirJson(pedir, ruta) {
   }
 }
 
-export async function arrancarFicha({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro", campoActivo = CONFIG.campo.activo, ahora }) {
+export async function arrancarFicha({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro", campoActivo = CONFIG.campo.activo, guia = guiaDeLaFicha(), ahora }) {
   const raiz = documento.getElementById("ficha");
-  const vista = crearVistaFicha(documento, TEXTOS, ENLACES_EXTERNOS_VALIDADOS ? TEXTOS_ENLACES_EXTERNOS : null);
+  const vista = crearVistaFicha(documento, TEXTOS, ENLACES_EXTERNOS_VALIDADOS ? TEXTOS_ENLACES_EXTERNOS : null, { guia, nav: TEXTOS_NAVEGACION });
   const error = () => {
     vista.pintarError(raiz);
     return { estado: "error" };
@@ -60,7 +62,7 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
 
   const modelo = modeloFicha(paquete.paquete, entrada);
   // Tu decisión (#464): la huella enviada es la del paquete abierto, no la del índice de ahora.
-  const vistaDecision = crearVistaDecision(documento, TEXTOS);
+  const vistaDecision = crearVistaDecision(documento, TEXTOS, undefined, { nav: TEXTOS_NAVEGACION });
   const decision = crearControlDecision({
     vista: vistaDecision,
     pedir,
@@ -82,6 +84,7 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
     alCambiarCapa: (id, visible) => mapa?.mostrarCapa(id, visible),
     decision: vistaDecision.raiz,
     campo: campo?.raiz ?? null,
+    volver: enlaceVolver(busqueda, { municipio, pestana: "candidatos", id: candidato }),
   });
   if (L) {
     mapa = crearMapaFicha(L, pintada.contenedorMapa, modelo.mapa, {

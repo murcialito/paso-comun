@@ -5,7 +5,8 @@
 
 import { enlacePaginaCruces } from "./cruces.js";
 
-export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos = null) {
+// `nav` (#760): `TEXTOS_NAVEGACION`, para el calificativo (recuento, filtro y texto del estado).
+export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos = null, nav = null) {
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -23,6 +24,13 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
       li.appendChild(el("span", null, ` ${textos.estadosCortos[r.estado]}`));
       lista.appendChild(li);
     }
+    if (nav) {
+      const li = el("li", "pc-cola-resumen__estado pc-estado pc-estado--calificativo");
+      li.setAttribute("data-estado", "calificativo");
+      li.appendChild(el("strong", null, String(modelo.conCalificativo ?? 0)));
+      li.appendChild(el("span", null, ` ${nav.con_calificativo.toLowerCase()}`));
+      lista.appendChild(li);
+    }
     return lista;
   }
 
@@ -32,16 +40,19 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
     const contenedor = el("div", "pc-cola-filtros");
     const cajas = [];
     const aplicar = () => {
-      const activos = cajas.filter((c) => c.caja.checked).map((c) => c.estado);
+      const activos = cajas.filter((c) => c.caja.checked).map((c) => c.pasa);
       for (const fila of filas) {
-        if (activos.length > 0 && !activos.includes(fila.estado)) fila.nodo.setAttribute("hidden", "");
+        if (activos.length > 0 && !activos.some((pasa) => pasa(fila))) fila.nodo.setAttribute("hidden", "");
         else fila.nodo.removeAttribute("hidden");
       }
     };
-    for (const [estado, sufijo, texto] of [
-      ["pendiente", "", textos.soloPendientes],
-      ["caducada", "-revisar", textos.soloRevisar],
-    ]) {
+    const opciones = [
+      [(f) => f.estado === "pendiente", "", textos.soloPendientes],
+      [(f) => f.estado === "caducada", "-revisar", textos.soloRevisar],
+    ];
+    // #760 (CA20): «Solo con calificativo», las aprobaciones propias vigentes con calificativo.
+    if (nav) opciones.push([(f) => f.calificativo, "-calificativo", nav.solo_calificativo]);
+    for (const [pasa, sufijo, texto] of opciones) {
       const etiqueta = el("label", "pc-ficha-opcion");
       const caja = el("input");
       caja.setAttribute("type", "checkbox");
@@ -52,7 +63,7 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
         if (caja.checked) for (const c of cajas) if (c.caja !== caja) c.caja.checked = false;
         aplicar();
       });
-      cajas.push({ caja, estado });
+      cajas.push({ caja, pasa });
       contenedor.appendChild(etiqueta);
     }
     return contenedor;
@@ -88,17 +99,19 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
     tr.appendChild(celda(el("td", null, f.confianza), rotulos, 3));
     tr.appendChild(celda(el("td", null, f.muyCorto ? `${f.longitud} · ${nuevos.muy_corto}` : f.longitud), rotulos, 4));
     const celdaEstado = celda(el("td"), rotulos, 5);
-    celdaEstado.appendChild(el("span", `pc-estado pc-estado--${f.estado ?? "sin_datos"}`, f.estadoTexto));
+    const extras = nav ? (f.calificativos ?? []).map((c) => ` · ${nav.calificativos_cortos[c]}`).join("") : "";
+    celdaEstado.appendChild(el("span", `pc-estado pc-estado--${f.estado ?? "sin_datos"}`, f.estadoTexto + extras));
     tr.appendChild(celdaEstado);
     return tr;
   }
 
   // `modelo` es el de `modeloColaIndicios`, o `null` si el índice falta o no vale.
-  function seccionMunicipio(municipio, modelo) {
+  // `conTitulo` (#760): la página del municipio ya lo nombra; su pestaña rotula la sección.
+  function seccionMunicipio(municipio, modelo, { conTitulo = true } = {}) {
     const s = el("section", "pc-ficha-seccion");
     s.setAttribute("data-municipio", municipio);
     const nombre = modelo?.nombreMunicipio ? ` · ${modelo.nombreMunicipio}` : "";
-    s.appendChild(el("h2", "pc-ficha-seccion__titulo", `${textos.municipio} ${municipio}${nombre}`));
+    if (conTitulo) s.appendChild(el("h2", "pc-ficha-seccion__titulo", `${textos.municipio} ${municipio}${nombre}`));
     if (modelo === null || modelo.filas.length === 0) {
       s.appendChild(el("p", "pc-ficha-sin-datos", nuevos.sin_paquetes));
       return s;
@@ -125,7 +138,7 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
     }
     cabeza.appendChild(fila);
     const cuerpo = el("tbody");
-    const filas = modelo.filas.map((f) => ({ nodo: filaDe(f, columnas), estado: f.estado }));
+    const filas = modelo.filas.map((f) => ({ nodo: filaDe(f, columnas), estado: f.estado, calificativo: (f.calificativos ?? []).length > 0 }));
     for (const f of filas) cuerpo.appendChild(f.nodo);
     tabla.appendChild(cabeza);
     tabla.appendChild(cuerpo);
@@ -168,5 +181,5 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
     );
   }
 
-  return { pintarCola, pintarCargando };
+  return { pintarCola, pintarCargando, seccionMunicipio };
 }

@@ -35,6 +35,7 @@ from parcel_intel.domain.indicio_package import (
     reviewable_indicios,
 )
 from parcel_intel.domain.indicio_review import (
+    INDICIO_QUALIFIERS,
     IndicioReview,
     IndicioReviewSet,
     InvalidIndicioReviewError,
@@ -243,6 +244,9 @@ class ImportIndicioDecisionsUseCase:
             warnings=tuple(warnings),
             stale=split.stale,
             missing=split.missing,
+            qualifiers=tuple(
+                (q, sum(1 for d in decisions if q in d.qualifiers)) for q in INDICIO_QUALIFIERS
+            ),
         )
 
     @staticmethod

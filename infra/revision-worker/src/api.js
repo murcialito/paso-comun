@@ -1,8 +1,8 @@
 // API de decisiones del backoffice (historia #463, ADR 0078 §4 y §5, ADR 0089).
 //
-// Rutas: POST /api/decisiones, GET /api/mis-decisiones y GET /api/exportar, y sus hermanas de
-// indicios (historia #564) bajo /api/indicios/…, con su propia colección (prefijo de R2, índice y
-// esquemas; `colecciones.js`). Solo lee ASSETS (el
+// Rutas: POST /api/decisiones, GET /api/mis-decisiones, GET /api/mi-nota (#760) y
+// GET /api/exportar, y sus hermanas de indicios (historia #564) bajo /api/indicios/…, con su
+// propia colección (prefijo de R2, índice y esquemas; `colecciones.js`). Solo lee ASSETS (el
 // índice de paquetes desplegado) y el bucket DECISIONES; ninguna otra llamada a red. Cada petición
 // gasta como mucho OPERACIONES_MAX operaciones de R2/ASSETS. Los errores llevan un código fijo;
 // nunca repiten el cuerpo, la nota ni el alias de otra persona.
@@ -177,6 +177,9 @@ export function crearApi({ ahoraMs, aleatorio }) {
         decidido_en: iso,
       };
       if (tieneNota) documento.nota = v.nota;
+      if (v.calificativos !== undefined) documento.calificativos = v.calificativos;
+      const metadatos = { decision: v.decision, sha: v.sha, nota: tieneNota ? "1" : "0" };
+      if (v.calificativos !== undefined) metadatos.calificativos = v.calificativos.join(",");
       gastar();
       const guardado = await env.DECISIONES.put(
         claveDecision(
@@ -193,7 +196,7 @@ export function crearApi({ ahoraMs, aleatorio }) {
         {
           onlyIf: { etagDoesNotMatch: "*" },
           httpMetadata: { contentType: "application/json" },
-          customMetadata: { decision: v.decision, sha: v.sha, nota: tieneNota ? "1" : "0" },
+          customMetadata: metadatos,
         },
       );
       if (guardado === null || guardado === undefined) return error(409, "conflicto");
@@ -224,13 +227,15 @@ export function crearApi({ ahoraMs, aleatorio }) {
       for (const [candidato, personas] of [...porCandidato].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
         const mia = personas.get(yo);
         if (mia !== undefined) {
-          propias.push({
+          const propia = {
             [col.campoId]: candidato,
             [col.campoHuella]: mia.sha,
             decision: mia.decision,
             decidido_en: mia.decidido_en,
             vigente: huellas.get(candidato) === mia.sha,
-          });
+          };
+          if (mia.calificativos !== undefined) propia.calificativos = mia.calificativos;
+          propias.push(propia);
         }
         const sha = huellas.get(candidato);
         if (sha === undefined) continue;
@@ -246,6 +251,57 @@ export function crearApi({ ahoraMs, aleatorio }) {
       }
       const cuerpo = { esquema: col.esquemaMis, municipio: ine, decisiones: propias, cerrados };
       if (desempatadora) cuerpo.disputas = disputas;
+      return json(200, cuerpo);
+    }
+
+    // --- GET /api/mi-nota y /api/indicios/mi-nota (historia #760, ADR 0134 §3) -------------
+    // Solo la última decisión de quien pregunta sobre un caso, con su nota si la tiene. Una lista
+    // del prefijo del caso y, si hay nota, un `get` de ese objeto. Nunca la de otra persona
+    // (ADR 0089). `vigente` no se calcula: el front compara la huella con la de su paquete.
+    async function miNota(col) {
+      if (!puedeDecidir(revisora)) return error(403, "sin_permiso");
+      const p = url.searchParams;
+      const ine = p.get("municipio");
+      const id = p.get(col.campoId);
+      const claves = [...p.keys()];
+      if (
+        claves.length !== 2 ||
+        p.getAll("municipio").length !== 1 ||
+        p.getAll(col.campoId).length !== 1 ||
+        !esIne(ine) ||
+        typeof id !== "string" ||
+        !col.idRe.test(id)
+      ) {
+        return error(400, "peticion_no_valida");
+      }
+      const base = { esquema: col.esquemaNota, municipio: ine, [col.campoId]: id };
+      const entradas = await listar(col, `${col.prefijo}/${ine}/${id}/`);
+      const mia = ultimasPorPersona(entradas).get(id)?.get(revisora.alias.toLowerCase());
+      if (mia === undefined) return json(200, { ...base, decision: null, nota: null });
+      let nota = null;
+      if (mia.nota) {
+        gastar();
+        const objeto = await env.DECISIONES.get(mia.clave);
+        if (objeto === null || objeto === undefined) return error(503, "no_disponible");
+        const doc = JSON.parse(await objeto.text());
+        if (
+          doc?.esquema !== col.esquemaDecision ||
+          typeof doc.revisora !== "string" ||
+          doc.revisora.toLowerCase() !== revisora.alias.toLowerCase() ||
+          notaProblema(doc.nota) !== null
+        ) {
+          return error(503, "no_disponible");
+        }
+        nota = doc.nota;
+      }
+      const cuerpo = {
+        ...base,
+        [col.campoHuella]: mia.sha,
+        decision: mia.decision,
+        decidido_en: mia.decidido_en,
+        nota,
+      };
+      if (mia.calificativos !== undefined) cuerpo.calificativos = mia.calificativos;
       return json(200, cuerpo);
     }
 
@@ -275,7 +331,7 @@ export function crearApi({ ahoraMs, aleatorio }) {
           continue;
         }
         for (const e of r.salen) {
-          salen.push({
+          const sale = {
             [col.campoId]: candidato,
             [col.campoHuella]: e.sha,
             decision: e.decision,
@@ -283,7 +339,9 @@ export function crearApi({ ahoraMs, aleatorio }) {
             decidido_en: e.decidido_en,
             decision_id: e.decision_id,
             modalidad: r.modalidad,
-          });
+          };
+          if (e.calificativos !== undefined) sale.calificativos = e.calificativos;
+          salen.push(sale);
         }
       }
       return json(200, {
@@ -488,6 +546,8 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (ruta === "/api/indicios/decisiones" && metodo === "POST") return await decidir(INDICIOS);
       if (ruta === "/api/indicios/mis-decisiones" && metodo === "GET") return await misDecisiones(INDICIOS);
       if (ruta === "/api/indicios/exportar" && metodo === "GET") return await exportar(INDICIOS);
+      if (ruta === "/api/mi-nota" && metodo === "GET") return await miNota(CANDIDATOS);
+      if (ruta === "/api/indicios/mi-nota" && metodo === "GET") return await miNota(INDICIOS);
       if (ruta === "/api/campo/registros" && metodo === "POST") return await registrarCampo();
       if (ruta === "/api/campo/mis-registros" && metodo === "GET") return await misRegistrosCampo();
       if (ruta === "/api/campo/exportar" && metodo === "GET") return await exportarCampo();

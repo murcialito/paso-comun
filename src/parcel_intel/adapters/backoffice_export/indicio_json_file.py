@@ -50,7 +50,12 @@ from parcel_intel.domain.indicio_backoffice_export import (
     IndicioExportSummary,
     InvalidIndicioExportError,
 )
-from parcel_intel.domain.indicio_review import is_tramo_id
+from parcel_intel.domain.indicio_review import (
+    INDICIO_QUALIFIERS,
+    IndicioQualifier,
+    is_tramo_id,
+    qualifiers_problem,
+)
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
 from parcel_intel.domain.review_resolution import ReviewMode
 from parcel_intel.ports.errors import IndicioExportFileError
@@ -67,6 +72,7 @@ _DECISION_KEYS = frozenset(
         "modalidad",
     }
 )
+_OPTIONAL_DECISION_KEY = "calificativos"  # #760, ADR 0134 §7: solo con `aprobado`
 _SUMMARY_KEYS = frozenset(
     {"tramos_con_decisiones", "tramos_exportados", "decisiones_exportadas", "no_exportados"}
 )
@@ -81,6 +87,7 @@ class RawIndicioDecision(TypedDict):
     decidido_en: datetime
     decision_id: str
     modalidad: ReviewMode
+    calificativos: tuple[IndicioQualifier, ...]
 
 
 class RawIndicioSummary(TypedDict):
@@ -101,7 +108,9 @@ class RawIndicioExport(TypedDict):
 def _decision(raw: object, position: int) -> RawIndicioDecision:
     where = f"decisión {position}"
     data = _object(raw, where)
-    _check_keys(data, _DECISION_KEYS, where)
+    _check_keys(
+        {k: v for k, v in data.items() if k != _OPTIONAL_DECISION_KEY}, _DECISION_KEYS, where
+    )
     tramo_id = data["tramo_id"]
     if not is_tramo_id(tramo_id):
         raise _Invalid(f"{where}: tramo_id no cumple el formato de id de tramo")
@@ -120,6 +129,7 @@ def _decision(raw: object, position: int) -> RawIndicioDecision:
     mode = data["modalidad"]
     if mode not in get_args(ReviewMode):
         raise _Invalid(f"{where}: modalidad no reconocida")
+    qualifiers = _qualifiers(data, decision == "aprobado", where)
     return RawIndicioDecision(
         tramo_id=cast(str, tramo_id),
         tramo_sha256=cast(str, sha),
@@ -128,7 +138,27 @@ def _decision(raw: object, position: int) -> RawIndicioDecision:
         decidido_en=_instant(data["decidido_en"], f"{where}: decidido_en"),
         decision_id=cast(str, decision_id),
         modalidad=cast(ReviewMode, mode),
+        calificativos=qualifiers,
     )
+
+
+def _qualifiers(
+    data: dict[str, object], approved: bool, where: str
+) -> tuple[IndicioQualifier, ...]:
+    """`calificativos` opcional: lista no vacía de la lista cerrada, sin repetidos, solo con
+    `aprobado`. Ausente → `()`. Motivos fijos, sin valores."""
+    if _OPTIONAL_DECISION_KEY not in data:
+        return ()
+    raw = data[_OPTIONAL_DECISION_KEY]
+    if not isinstance(raw, list) or not raw or not all(isinstance(q, str) for q in raw):
+        raise _Invalid(f"{where}: calificativos debe ser una lista de textos no vacía")
+    ordered = tuple(sorted(raw, key=lambda q: (q not in INDICIO_QUALIFIERS, q)))
+    if all(q in INDICIO_QUALIFIERS for q in ordered):
+        ordered = tuple(sorted(ordered, key=INDICIO_QUALIFIERS.index))
+    problem = qualifiers_problem(ordered, approved)
+    if problem is not None:
+        raise _Invalid(f"{where}: {problem}")
+    return cast(tuple[IndicioQualifier, ...], ordered)
 
 
 def _summary(raw: object) -> RawIndicioSummary:
@@ -210,6 +240,7 @@ def build_indicio_export(raw: RawIndicioExport) -> IndicioBackofficeExport:
                 decided_at=d["decidido_en"],
                 decision_id=d["decision_id"],
                 mode=d["modalidad"],
+                qualifiers=d["calificativos"],
             )
             for d in raw["decisiones"]
         ),

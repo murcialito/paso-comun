@@ -11,6 +11,7 @@ import { CONFIG, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_INDICIOS } from "../publ
 import { rutaCruces } from "../public/js/cruces.js";
 import { DECISIONES_INDICIOS, prepararDecision } from "../public/js/decision.js";
 import {
+  CLAVES_OPCIONALES_INDICIO,
   CLAVES_PAQUETE_INDICIO,
   entradaDelIndiceIndicios,
   validarIndiceIndicios,
@@ -42,7 +43,10 @@ import { porClase, porEtiqueta, seccion, todos } from "./dom-falso.mjs";
 const textoDe = (n) => n?.textContent ?? "";
 const filasDe = (raiz) => porEtiqueta(porEtiqueta(raiz, "tbody")[0], "tr");
 const esError = (r) => r.resultado.estado === "error" && textoDe(r.raiz).includes(TEXTOS_INDICIOS.ficha_error);
-const botonesDe = (raiz) => porEtiqueta(seccion(raiz, "decision"), "button");
+// Botones de la caja de decisión. Desde #760 la caja puede llevar también el «?» del glosario
+// (calificativo); no es un botón de decisión y se comprueba aparte que sea solo eso.
+const todosLosBotones = (raiz) => porEtiqueta(seccion(raiz, "decision"), "button");
+const botonesDe = (raiz) => todosLosBotones(raiz).filter((b) => b.hasAttribute("data-decision"));
 
 // --- CA1: cola de indicios ----------------------------------------------------------------------
 
@@ -192,10 +196,12 @@ test("H567 CA2: arriba va el aviso del paquete y después la ficha publicada, el
   assert.equal(resultado.estado, "ficha");
   const p = paqueteDe(TRAMO_A);
   const cabecera = porClase(raiz, "pc-ficha-cabecera")[0];
-  assert.equal(textoDe(porClase(cabecera, "pc-ficha-aviso")[0]), p.aviso);
+  // #760 (CA13): primero el aviso del backoffice (el de todas las páginas) y luego el del paquete.
+  assert.deepEqual(porClase(cabecera, "pc-ficha-aviso").map(textoDe), [TEXTOS.aviso, p.aviso]);
   assert.equal(raiz.children[0], cabecera);
   const orden = raiz.children.map((n) => n.getAttribute("data-seccion"));
-  assert.deepEqual(orden.slice(1), ["decision", "ficha", "tramo", "mapa", "convergencia", "estado_juridico", "imagenes", "evidencia"]);
+  // #760 (CA15): la ficha publicada (el resumen llano) va antes que la decisión.
+  assert.deepEqual(orden.slice(1), ["ficha", "decision", "tramo", "mapa", "convergencia", "estado_juridico", "imagenes", "evidencia"]);
   const ficha = textoDe(seccion(raiz, "ficha"));
   for (const t of [p.propiedades.etiqueta, p.propiedades.texto, p.propiedades.confianza, p.propiedades.criterio, p.propiedades.aviso]) {
     assert.ok(ficha.includes(t), t);
@@ -251,7 +257,9 @@ test("H567 CA2: el mapa dibuja el tramo y el entorno, y lo que no hay sale «Sin
 });
 
 test("H567 CA2: el modelo cubre todas las claves del paquete (una clave nueva rompe este test)", () => {
-  assert.deepEqual([...CLAVES_PAQUETE_INDICIO].sort(), Object.keys(paqueteDe(TRAMO_A)).sort());
+  // #760: `imagenes_revision` es opcional (solo en los indicios sin ventana publicada).
+  const obligatorias = CLAVES_PAQUETE_INDICIO.filter((k) => !CLAVES_OPCIONALES_INDICIO.includes(k));
+  assert.deepEqual(obligatorias.sort(), Object.keys(paqueteDe(TRAMO_A)).sort());
   assert.equal(validarPaqueteIndicio(paqueteDe(TRAMO_A), { municipio: INE, tramo: TRAMO_A }).ok, true);
 });
 
@@ -295,6 +303,8 @@ test("H567 CA4: solo hay dos botones, Aprobar y Rechazar, y ninguno dice «Dudos
   const { raiz } = await pintarFichaIndicio();
   const botones = botonesDe(raiz);
   assert.deepEqual(botones.map((b) => b.getAttribute("data-decision")), ["aprobado", "rechazado"]);
+  const otros = todosLosBotones(raiz).filter((b) => !b.hasAttribute("data-decision"));
+  assert.ok(otros.every((b) => b.className === "pc-guia__boton" && b.textContent === "?"));
   assert.ok(!textoDe(seccion(raiz, "decision")).includes("Dudoso"));
   assert.deepEqual(DECISIONES_INDICIOS, ["aprobado", "rechazado"]);
   assert.equal(prepararDecision({ decision: "dudoso", municipio: INE, candidato: TRAMO_A, huella: "x", admitidas: DECISIONES_INDICIOS }).ok, false);

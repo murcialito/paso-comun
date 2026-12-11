@@ -30,6 +30,7 @@ from dataclasses import dataclass, field
 from typing import Final, Literal
 
 from parcel_intel.domain.evidence_package import TAX_ID_RE
+from parcel_intel.domain.indicio_images import INDICIO_IMAGE_ALT_TEXT
 from parcel_intel.domain.indicio_stretches import STRETCH_ID_RE
 from parcel_intel.domain.indicio_union_types import UNION_PROPERTY, UnionOrigin
 from parcel_intel.domain.kit_campo import (
@@ -38,8 +39,14 @@ from parcel_intel.domain.kit_campo import (
     PublishedLayerFile,
     forbidden_property_keys,
 )
+from parcel_intel.domain.package_marker import marker_point, marker_problems
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
 from parcel_intel.domain.public_card import banned_words_in
+from parcel_intel.domain.review_imagery import (
+    REVIEW_IMAGERY_KEY,
+    REVIEW_IMAGERY_METHOD,
+    ReviewImagery,
+)
 from parcel_intel.domain.street_directory_citation import (
     STREET_CITATION_EVIDENCE_KIND,
     without_approved_street_citation,
@@ -516,13 +523,71 @@ def entorno_block(
 # --- Constructores -------------------------------------------------------------------------
 
 
+def _coordinate_lists(value: object) -> list[list[tuple[float, float]]]:
+    """Líneas (o anillos) de `[lon, lat]` como tuplas, para el marcador y el plan de imágenes."""
+    found: list[list[tuple[float, float]]] = []
+    if isinstance(value, list | tuple):
+        for line in value:
+            if isinstance(line, list | tuple):
+                found.append([(float(p[0]), float(p[1])) for p in _points(line)])
+    return found
+
+
+def indicio_lines(item: ReviewableIndicio) -> list[list[tuple[float, float]]]:
+    """Las líneas publicadas del indicio, como listas de `(lon, lat)`."""
+    return _coordinate_lists(item.lines)
+
+
+def indicio_polygons(item: ReviewableIndicio) -> list[list[list[tuple[float, float]]]]:
+    """Los polígonos publicados del indicio (anillos de `(lon, lat)`)."""
+    return [_coordinate_lists(polygon) for polygon in item.polygons]
+
+
+def has_published_windows(item: ReviewableIndicio) -> bool:
+    """Si la feature publicada trae alguna ventana en `imagenes_comparacion.ventanas` (#760)."""
+    block = item.feature.properties.get("imagenes_comparacion")
+    windows = block.get("ventanas") if isinstance(block, dict) else None
+    return isinstance(windows, list) and len(windows) > 0
+
+
+def review_imagery_document(imagery: ReviewImagery) -> dict[str, object]:
+    """El bloque `imagenes_revision@1` (misma forma por ventana que `imagenes_comparacion`)."""
+    windows: list[dict[str, object]] = []
+    for window in imagery.windows:
+        images: list[dict[str, object]] = []
+        for image in window.images:
+            document: dict[str, object] = {
+                "url": image.url,
+                "franja": image.slot,
+                "periodo": image.period,
+                "resolucion_m": image.resolution_m,
+                "atribucion": image.attribution,
+                "texto_alternativo": INDICIO_IMAGE_ALT_TEXT.format(periodo=image.period),
+            }
+            if image.notice is not None:
+                document["aviso_fuente"] = image.notice
+            images.append(document)
+        windows.append(
+            {
+                "ancho_px": window.width_px,
+                "alto_px": window.height_px,
+                "trazo_px": [[[x, y] for x, y in part] for part in window.stroke_px],
+                "imagenes": images,
+                "omitidas": [],
+            }
+        )
+    return {"metodo": REVIEW_IMAGERY_METHOD, "recortado": imagery.truncated, "ventanas": windows}
+
+
 def build_indicio_package(
     file: PublishedIndicioFile,
     item: ReviewableIndicio,
     entorno: Mapping[str, Mapping[str, object]],
+    imagery: ReviewImagery | None = None,
 ) -> dict[str, object]:
-    """El documento `paquete_indicio@1` de una feature publicada."""
-    return {
+    """El documento `paquete_indicio@1` de una feature publicada. Con `imagery` (#760), el
+    bloque de primer nivel `imagenes_revision`, fuera de `propiedades` y de la huella."""
+    document: dict[str, object] = {
         "esquema": INDICIO_PACKAGE_SCHEMA,
         "municipio": file.municipality_code,
         "nombre_municipio": file.municipality_name,
@@ -539,6 +604,9 @@ def build_indicio_package(
         },
         "entorno": {key: dict(value) for key, value in entorno.items()},
     }
+    if imagery is not None:
+        document[REVIEW_IMAGERY_KEY] = review_imagery_document(imagery)
+    return document
 
 
 def build_indicio_index(
@@ -564,6 +632,9 @@ def build_indicio_index(
             "muy_corto": block.get("muy_corto"),
             "rotulo": block.get("rotulo"),
         }
+        centre = marker_point(indicio_lines(item), indicio_polygons(item), lonlat=True)
+        if centre is not None:  # #760, ADR 0134 §2: solo marcador, fuera de toda huella
+            entry["centro"] = [centre[0], centre[1]]
         if item.origins:  # solo en las entradas unidas (#759, ADR 0133 §5)
             entry["origenes"] = [
                 {"tramo_id": o.tramo_id, "tramo_sha256": o.fingerprint} for o in item.origins
@@ -728,6 +799,8 @@ INDICIO_PACKAGE_KEYS: Final = {
     "geometria": "geom",
     "propiedades": _PROPERTIES,
     "entorno": {"vias_pecuarias": _ENTORNO_BLOCK, "camino_actual": _ENTORNO_BLOCK},
+    # Imágenes de revisión (#760, ADR 0134 §4): solo si la feature no trae ventanas.
+    REVIEW_IMAGERY_KEY: {"metodo": "s", "recortado": "b", "ventanas": [_WINDOW]},
 }
 """Árbol de lista blanca de `paquete_indicio@1`."""
 
@@ -751,6 +824,7 @@ INDICIO_INDEX_KEYS: Final = {
             "muy_corto": "any",
             "rotulo": "sn",
             "origenes": [{"tramo_id": "s", "tramo_sha256": "s"}],  # #759: solo en las unidas
+            "centro": ["n"],  # #760: marcador [lon, lat], opcional
         }
     ],
 }
@@ -909,6 +983,9 @@ def indicio_package_problems(
         found += _id_problems(document.get("tramo_id"), "tramo_id")
         found += _id_problems(document.get("indicio"), "indicio")
         found += _hash_problems(document.get("tramo_sha256"), "tramo_sha256")
+        review = document.get(REVIEW_IMAGERY_KEY)
+        if isinstance(review, dict) and review.get("metodo") != REVIEW_IMAGERY_METHOD:
+            found.append(f"{REVIEW_IMAGERY_KEY}.metodo: no es el método esperado")
         properties = document.get("propiedades")
         if isinstance(properties, dict):
             found += [
@@ -928,6 +1005,8 @@ def indicio_package_problems(
                     found += _id_problems(entry.get("tramo_id"), f"{where}.tramo_id")
                     found += _id_problems(entry.get("indicio"), f"{where}.indicio")
                     found += _hash_problems(entry.get("tramo_sha256"), f"{where}.tramo_sha256")
+                    if "centro" in entry:
+                        found += marker_problems(entry["centro"], f"{where}.centro")
                     origins = entry.get("origenes")
                     if isinstance(origins, list):
                         for index, origin in enumerate(origins):

@@ -88,6 +88,7 @@ export function modeloCola(indice, mis) {
       condiciones: c.condiciones.join(", "),
       estado,
       estadoTexto: estado === null ? TEXTOS.estadoNoDisponible : TEXTOS.estados[estado],
+      centro: c.centro ?? null,
     };
   });
   const mostrados = mis?.disputas === null || mis === null ? ESTADOS.filter((e) => e !== "en_disputa") : ESTADOS;

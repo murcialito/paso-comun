@@ -57,6 +57,9 @@ class MunicipalImport:
     warnings: tuple[str, ...]  # sin valores libres (CA6, CA10)
     stale: tuple[str, ...] = ()  # candidate_id de decisiones saltadas por huella caducada (#709)
     missing: tuple[str, ...] = ()  # candidate_id de decisiones de candidatos que ya no existen
+    # Por calificativo de la lista cerrada, cuántas decisiones importadas lo llevan (#760; solo
+    # indicios: vacío en los candidatos, cuya salida no cambia).
+    qualifiers: tuple[tuple[str, int], ...] = ()
 
 
 @dataclass(frozen=True)
@@ -174,9 +177,7 @@ class ImportBackofficeDecisionsUseCase:
                 raise _Failure("; ".join(parts) + "; vuelve a exportar tras desplegar los paquetes")
         else:
             decisions = tuple(
-                d
-                for d in decisions
-                if fingerprints.get(d.candidate_id) == d.candidate_sha256
+                d for d in decisions if fingerprints.get(d.candidate_id) == d.candidate_sha256
             )
         try:
             review_set = self._reviews.reviews(code)

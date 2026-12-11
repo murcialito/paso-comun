@@ -9,6 +9,7 @@
 
 export const DECISIONES_CANDIDATOS = Object.freeze(["aprobado", "rechazado", "dudoso"]);
 export const DECISIONES_INDICIOS = Object.freeze(["aprobado", "rechazado"]);
+export const CALIFICATIVOS_INDICIOS = Object.freeze(["estrechamiento_requiere_deslinde"]);
 
 // Motivos por los que un elemento no sale en la exportación, en este orden.
 export const MOTIVOS = Object.freeze([
@@ -50,6 +51,7 @@ export const CANDIDATOS = Object.freeze({
   clavesCuerpo: Object.freeze(["candidate_id", "candidate_sha256", "decision", "municipio", "nota"]),
   esquemaDecision: "decision@1",
   esquemaMis: "mis_decisiones@1",
+  esquemaNota: "mi_nota@1",
   esquemaExportacion: "exportacion@1",
   resumenConDecisiones: "candidatos_con_decisiones",
   resumenExportados: "candidatos_exportados",
@@ -69,9 +71,10 @@ export const INDICIOS = Object.freeze({
   campoId: "tramo_id",
   campoHuella: "tramo_sha256",
   decisiones: DECISIONES_INDICIOS,
-  clavesCuerpo: Object.freeze(["decision", "municipio", "nota", "tramo_id", "tramo_sha256"]),
+  clavesCuerpo: Object.freeze(["calificativos", "decision", "municipio", "nota", "tramo_id", "tramo_sha256"]),
   esquemaDecision: "decision_indicio@1",
   esquemaMis: "mis_decisiones_indicios@1",
+  esquemaNota: "mi_nota_indicio@1",
   esquemaExportacion: "exportacion_indicios@1",
   resumenConDecisiones: "tramos_con_decisiones",
   resumenExportados: "tramos_exportados",
@@ -79,4 +82,7 @@ export const INDICIOS = Object.freeze({
   // Historia #759 (ADR 0133 §6): las entradas de un tramo unido por fuente de contraste traen
   // `origenes` = [{tramo_id, tramo_sha256}] con la huella de cada origen antes de unir.
   campoOrigenes: "origenes",
+  // Historia #760 (ADR 0134 §7): calificativos cerrados de una aprobación de indicio. Copia de
+  // `INDICIO_QUALIFIERS` de `domain/indicio_review.py` (un test las compara).
+  calificativos: CALIFICATIVOS_INDICIOS,
 });

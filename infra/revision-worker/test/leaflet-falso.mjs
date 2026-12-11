@@ -3,7 +3,7 @@
 // función que devuelve un nodo), grupos de capas y control de atribución. Registra las llamadas.
 
 export function crearLFalso() {
-  const reg = { mapas: [], tiles: [], geojsons: [], grupos: [], controles: [] };
+  const reg = { mapas: [], tiles: [], geojsons: [], grupos: [], controles: [], marcadores: [], iconos: [] };
   class Capa {
     constructor(tipo, datos, opciones) {
       Object.assign(this, { tipo, datos, opciones, eventos: {}, subcapas: [] });
@@ -41,6 +41,27 @@ export function crearLFalso() {
           m.encuadres.push({ limites, opciones: opcionesEncuadre });
           return m;
         },
+        // Historia #760: vista, eventos y retirada del mapa del municipio.
+        eventos: {},
+        vista: null,
+        retirado: false,
+        on(evento, fn) {
+          m.eventos[evento] = fn;
+          return m;
+        },
+        disparar(evento) {
+          m.eventos[evento]?.({});
+        },
+        setView(centro, zoom) {
+          m.vista = { centro, zoom };
+          return m;
+        },
+        getCenter: () => ({ lat: m.vista?.centro[0] ?? 40.1, lng: m.vista?.centro[1] ?? -3.38 }),
+        getZoom: () => m.vista?.zoom ?? 13,
+        remove() {
+          m.retirado = true;
+          return m;
+        },
       };
       reg.mapas.push(m);
       return m;
@@ -67,6 +88,21 @@ export function crearLFalso() {
         reg.controles.push(c);
         return c;
       },
+    },
+    divIcon(opciones) {
+      const icono = { opciones };
+      reg.iconos.push(icono);
+      return icono;
+    },
+    marker(posicion, opciones) {
+      const marcador = new Capa("marcador", posicion, opciones);
+      marcador.icono = opciones.icon;
+      marcador.setIcon = (icono) => {
+        marcador.icono = icono;
+        return marcador;
+      };
+      reg.marcadores.push(marcador);
+      return marcador;
     },
     tileLayer(url, opciones) {
       const capa = new Capa("tile", url, opciones);

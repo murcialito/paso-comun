@@ -7,10 +7,13 @@
 const SVG_NS = "http:" + "//www.w3.org/2000/svg";
 
 import { pintarEnlacesExternos } from "./vista-enlaces-externos.js";
+import { crearGuia, crearPlegable } from "./vista-guia.js";
 
 // `enlacesTextos`: los textos de los enlaces externos (#682); `null` hasta que el fundador los
 // valide, y entonces no hay sección.
-export function crearVistaFicha(documento, textos, enlacesTextos = null) {
+// `guia` (#760): lo que da `guiaDeLaFicha()`, o `null` (sin «?»). `nav`: `TEXTOS_NAVEGACION`.
+export function crearVistaFicha(documento, textos, enlacesTextos = null, { guia = null, nav = null } = {}) {
+  const { ayudaRotulo } = crearGuia(documento, guia);
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -27,12 +30,19 @@ export function crearVistaFicha(documento, textos, enlacesTextos = null) {
     return el("p", "pc-ficha-sin-datos", texto);
   }
 
+  // Rótulo de una definición, con su «?» del glosario si lo tiene (#760, CA14).
+  // Con «?», el rótulo va en su propio `span` para que la explicación desplegada no lo descoloque.
+  const dt = (rotulo) => {
+    const ayudaDe = ayudaRotulo(rotulo);
+    return ayudaDe === null ? el("dt", null, rotulo) : hijos(el("dt", "pc-dt--guia"), el("span", "pc-dt__rotulo", rotulo), ayudaDe);
+  };
+
   // Lista de definiciones con pares [rótulo, valor]; los valores nulos no salen.
   function definiciones(pares, clase = "pc-ficha-datos") {
     const dl = el("dl", clase);
     for (const [rotulo, valor, claseValor] of pares) {
       if (valor === null || valor === undefined) continue;
-      hijos(dl, el("dt", null, rotulo), el("dd", claseValor ?? null, valor));
+      hijos(dl, dt(rotulo), el("dd", claseValor ?? null, valor));
     }
     return dl;
   }
@@ -106,7 +116,8 @@ export function crearVistaFicha(documento, textos, enlacesTextos = null) {
 
   // --- secciones ------------------------------------------------------------------------
 
-  function cabecera(c) {
+  // #760 (CA15): enlace de vuelta, título, aviso y datos, en el orden en que se leen.
+  function cabecera(c, volverA) {
     const titulo = hijos(el("h1", "pc-ficha-titulo", textos.candidato + " "), el("span", "pc-ficha-mono", c.candidato));
     // La huella corta, con el valor entero en `title` (la que comprobará #396).
     const huella = el("dd", "pc-ficha-mono pc-ficha-huella", c.huellaCorta);
@@ -116,12 +127,18 @@ export function crearVistaFicha(documento, textos, enlacesTextos = null) {
       datos,
       el("dt", null, textos.municipio),
       el("dd", null, c.municipio),
-      el("dt", null, textos.huella),
+      dt(textos.huella),
       huella,
-      el("dt", null, textos.metodo),
+      dt(textos.metodo),
       el("dd", "pc-ficha-mono", c.metodo),
     );
-    return hijos(el("header", "pc-ficha-cabecera"), el("p", "pc-ficha-aviso", c.aviso), titulo, datos);
+    let volver = null;
+    if (volverA && nav) {
+      const a = el("a", "pc-volver", nav.volver_al_municipio);
+      a.setAttribute("href", volverA);
+      volver = hijos(el("p", "pc-ficha-migas"), a);
+    }
+    return hijos(el("header", "pc-ficha-cabecera"), volver, titulo, el("p", "pc-ficha-aviso", c.aviso), datos);
   }
 
   function resumen(r) {
@@ -144,6 +161,7 @@ export function crearVistaFicha(documento, textos, enlacesTextos = null) {
     hijos(
       cuerpo,
       etiquetas,
+      ayudaRotulo(textos.condiciones),
       definiciones([
         [textos.confianza, r.confianza],
         [textos.longitud, r.longitud],
@@ -204,7 +222,17 @@ export function crearVistaFicha(documento, textos, enlacesTextos = null) {
     lista.appendChild(el("li", null, `${textos.capas.zonas}: ${zonas}`));
     leyenda.appendChild(lista);
 
-    hijos(cuerpo, avisoFondo, contenedor, controles, pintarEnlacesExternos(documento, m.enlaces, enlacesTextos), leyenda);
+    // #760 (CA3): la leyenda de procedencias, plegada tras un botón; la atribución del mapa sigue
+    // a la vista en su control.
+    const fuentes = nav ? crearPlegable(documento, { id: "fuentes-mapa", rotulo: nav.mostrar_fuentes, contenido: [leyenda] }) : null;
+    hijos(
+      cuerpo,
+      avisoFondo,
+      contenedor,
+      controles,
+      pintarEnlacesExternos(documento, m.enlaces, enlacesTextos),
+      ...(fuentes ? [fuentes.boton, fuentes.panel] : [leyenda]),
+    );
     return { raiz, contenedor, avisoFondo };
   }
 
@@ -477,7 +505,7 @@ export function crearVistaFicha(documento, textos, enlacesTextos = null) {
       return raiz;
     }
     const tabla = el("table", "pc-ficha-pesos");
-    tabla.appendChild(el("caption", null, textos.pesos));
+    tabla.appendChild(hijos(el("caption", null, textos.pesos), ayudaRotulo(textos.pesos)));
     const cabeza = el("thead");
     const fila = el("tr");
     for (const t of [textos.clave, textos.peso, textos.veces]) {
@@ -570,14 +598,15 @@ export function crearVistaFicha(documento, textos, enlacesTextos = null) {
   // --- API ------------------------------------------------------------------------------
 
   // Pinta la ficha entera en `raiz`. Devuelve el contenedor del mapa y el aviso de fondo.
-  function pintarFicha(raiz, modelo, { fondos, fondoInicial, abiertas = true, alCambiarFondo, alCambiarCapa, decision = null, campo = null } = {}) {
+  // #760 (CA15): el resumen llano va antes que la decisión.
+  function pintarFicha(raiz, modelo, { fondos, fondoInicial, abiertas = true, alCambiarFondo, alCambiarCapa, decision = null, campo = null, volver = null } = {}) {
     const opciones = { plegable: true, abiertas };
     const m = mapa(modelo.mapa, fondos ?? [], fondoInicial, alCambiarFondo, alCambiarCapa);
     raiz.replaceChildren(
-      cabecera(modelo.cabecera),
+      cabecera(modelo.cabecera, volver),
+      resumen(modelo.resumen),
       ...(decision ? [decision] : []),
       ...(campo ? [campo] : []),
-      resumen(modelo.resumen),
       m.raiz,
       imagenes(modelo.imagenes),
       parcelas(modelo.parcelas),

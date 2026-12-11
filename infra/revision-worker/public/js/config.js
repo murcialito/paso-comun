@@ -379,3 +379,164 @@ export const TEXTOS_CRUCES = Object.freeze({
   enlace_cola: "Cruces con infraestructura de este municipio",
   volver_a_indicios: "Volver a la lista de indicios",
 });
+
+// --- Historia #760 (ADR 0134): portada por municipio, mapa, nota propia y glosario --------------
+
+// Municipios del ámbito con su nombre, provincia y comunidad. Un test compara `nombre` con
+// `domain/cadastre_codes.py` y con `nombre_municipio` de los índices de indicios. ⚑ Un municipio
+// nuevo exige su fila aquí.
+export const MUNICIPIOS_AMBITO = Object.freeze(
+  [
+    ["28043", "Colmenar de Oreja"],
+    ["28013", "Aranjuez"],
+    ["28052", "Chinchón"],
+    ["28019", "Belmonte de Tajo"],
+    ["28170", "Villaconejos"],
+    ["28180", "Villarejo de Salvanés"],
+    ["28157", "Valdelaguna"],
+  ].map(([ine, nombre]) => Object.freeze({ ine, nombre, provincia: "Madrid", comunidad: "Comunidad de Madrid" })),
+);
+
+// Rótulos de interfaz de la portada, la página de municipio, la nota propia y el calificativo.
+// Son interfaz (como `TEXTOS`): sin marca del fundador. Pasan el veto de palabras.
+export const TEXTOS_NAVEGACION = Object.freeze({
+  portada_titulo: "Revisión por municipio",
+  portada_intro: "Elige un municipio para revisar sus indicios y sus tramos a verificar.",
+  buscar_rotulo: "Buscar municipio",
+  buscar_ayuda: "Por nombre, provincia, comunidad o código INE; da igual tildes y mayúsculas.",
+  resultados: "{n} de {total} municipios",
+  sin_resultados: "Sin resultados",
+  sin_resultados_ayuda: "Prueba con otra parte del nombre o con el código INE.",
+  codigo_ine: "INE",
+  todos_los_municipios: "Todos los municipios",
+  municipio_cargando: "Cargando el municipio…",
+  municipio_desconocido: "Este municipio no está en la tabla del backoffice. Vuelve a la lista de municipios.",
+  pestanas_rotulo: "Qué revisar en este municipio",
+  pestana_indicios: "Indicios",
+  pestana_candidatos: "Tramos a verificar",
+  sin_paquetes: "Sin paquetes desplegados",
+  vista_rotulo: "Ver como",
+  vista_lista: "Lista",
+  vista_mapa: "Mapa",
+  mapa_titulo: "Casos en el mapa",
+  mapa_region: "Mapa de los casos del municipio",
+  mapa_sin_posiciones: "Este despliegue no trae posiciones de los casos: usa la lista.",
+  mapa_elige: "Elige un caso en el mapa para ver su resumen.",
+  mapa_leyenda: "Tu estado",
+  caso_estado: "Tu estado",
+  caso_confianza: "Confianza",
+  caso_tramo: "Tramo {n}",
+  abrir_ficha: "Abrir la ficha",
+  con_calificativo: "Con calificativo",
+  solo_calificativo: "Solo con calificativo",
+  calificativos: Object.freeze({
+    estrechamiento_requiere_deslinde: "Estrechamiento: requiere deslinde",
+  }),
+  calificativos_cortos: Object.freeze({
+    estrechamiento_requiere_deslinde: "estrechamiento: requiere deslinde",
+  }),
+  calificativo_leyenda: "Calificativo de la aprobación",
+  calificativo_solo_aprobar: "Solo se guarda si apruebas. Para rechazar, desmárcalo.",
+  tu_motivo: "Tu motivo:",
+  version_anterior: "de una versión anterior",
+  mostrar_fuentes: "Fuentes y atribuciones de las capas",
+  que_significa: "Qué significa «{termino}»",
+  volver_al_municipio: "Volver al municipio",
+  calificativo_con_rechazo: "El calificativo solo vale al aprobar: desmárcalo para rechazar.",
+});
+
+// Lista cerrada de calificativos de una aprobación de indicio (#760, ADR 0134 §3). Un test la
+// compara con `INDICIO_QUALIFIERS` del dominio y con `CALIFICATIVOS_INDICIOS` del Worker.
+export const CALIFICATIVOS_INDICIOS = Object.freeze(["estrechamiento_requiere_deslinde"]);
+
+// Glosario de términos técnicos y avisos de las imágenes de revisión (CA10, CA14). Explican la
+// evidencia, así que llevan marca del fundador por huella (`textoCanonicoGuia()`, patrón de #510)
+// y un interruptor (patrón de #682, sin bloqueo): con `GUIA_VALIDADA` apagado no se pinta ningún
+// «?» ni ninguna imagen de revisión y la ficha queda como antes. Un test exige que el
+// interruptor y la marca vayan a la par y que la huella sea la de estos textos.
+export const TEXTOS_GUIA = Object.freeze({
+  aviso_imagenes_revision:
+    "Imágenes de revisión: se piden al servicio oficial para el cuadro del tramo porque la ficha publicada no trae ninguna. No las ha revisado una persona y no se publican. Si un vuelo no cubre la zona, su hueco sale vacío.",
+  imagenes_recortadas: "El tramo es largo: solo se muestran sus cuatro primeras ventanas.",
+});
+
+export const GLOSARIO = Object.freeze({
+  metodo: Object.freeze({
+    termino: "método",
+    texto: "La versión del procedimiento que generó este caso (por ejemplo, candidato_corte@2 o huella_indicio@1). Sirve para saber con qué reglas se calculó; no dice nada de si el camino está cortado.",
+  }),
+  huella: Object.freeze({
+    termino: "huella",
+    texto: "Código que resume la evidencia que tienes abierta. Si la evidencia cambia, cambia la huella y tu decisión anterior deja de valer. No identifica a ninguna persona.",
+  }),
+  version: Object.freeze({
+    termino: "versión",
+    texto: "La versión de la señal o de la regla que se aplicó. Dos versiones distintas pueden dar resultados distintos sobre el mismo tramo.",
+  }),
+  apoya: Object.freeze({
+    termino: "apoya",
+    texto: "Indica si esta señal refuerza el indicio. Que apoye no lo confirma: solo suma a lo que hay que comprobar.",
+  }),
+  contraparte: Object.freeze({
+    termino: "contraparte",
+    texto: "La fuente con la que se compara el trazado oficial (por ejemplo, el camino actual del IGN). Si no lo recoge, puede ser un hueco de esa fuente y no un cambio en el terreno.",
+  }),
+  conjunto: Object.freeze({
+    termino: "conjunto",
+    texto: "El conjunto de casos ya comprobados con el que se midió el método (por ejemplo, validacion-v1). Mide cuánto acierta en general, no en este tramo.",
+  }),
+  pesos: Object.freeze({
+    termino: "pesos",
+    texto: "Cuánto suma cada conexión del tramo con la red de caminos a su prioridad. Ordena la cola; no mide si el tramo está cortado.",
+  }),
+  condiciones: Object.freeze({
+    termino: "condiciones",
+    texto: "Las comprobaciones automáticas que cumple el tramo. Cada una es un motivo para mirarlo, no una prueba.",
+  }),
+  puntuacion: Object.freeze({
+    termino: "prioridad",
+    texto: "Orden de revisión según lo conectado que está el tramo con otros caminos. Más prioridad no significa más indicios.",
+  }),
+  confianza: Object.freeze({
+    termino: "confianza",
+    texto: "Lo fuerte que es el indicio según las fuentes que coinciden. Alta no es una certeza: sigue siendo algo a verificar.",
+  }),
+  criterio: Object.freeze({
+    termino: "criterio",
+    texto: "La regla con la que se comparan las fuentes y sus umbrales. Explica por qué salió el caso, no si lo que se ve es correcto.",
+  }),
+  tipo: Object.freeze({
+    termino: "tipo",
+    texto: "Qué se ha visto al comparar el trazado oficial con el camino actual: que falta en una fuente (AUSENTE_EN_FUENTE), que se solapa en parte (SOLAPE) o que está desplazado (DESPLAZAMIENTO).",
+  }),
+  muy_corto: Object.freeze({
+    termino: "muy corto",
+    texto: "El tramo mide poco y puede ser un ajuste del dibujo entre fuentes. Míralo con más cuidado antes de aprobarlo.",
+  }),
+  sin_eje: Object.freeze({
+    termino: "sin eje",
+    texto: "No se pudo situar el indicio sobre el eje de una vía, así que no tiene kilómetros. El motivo sale al lado.",
+  }),
+  franja: Object.freeze({
+    termino: "época",
+    texto: "El periodo de la serie de ortofotos (por ejemplo, 1956-1957 o reciente). Cada ventana es un recuadro del tramo; un tramo largo puede necesitar varias.",
+  }),
+  calificativo: Object.freeze({
+    termino: "estrechamiento: requiere deslinde",
+    texto: "La franja parece ocupada en parte (por ejemplo, una carretera a pocos metros). Ir al terreno no lo resuelve; solo un deslinde de la Administración. Nota interna de la revisión: no se publica ni es un dictamen.",
+  }),
+});
+
+// Marca del fundador: la huella SHA-256 de `textoCanonicoGuia()`. Visto bueno del 2026-12-11:
+// https://github.com/murcialito/paso-comun/issues/760#issuecomment-7616145118
+export const GUIA_VALIDACION = "c383e5f576f1a655480b5b751ae67fd167b8139f3f476eca107166e3269a3561";
+// Interruptor del glosario y de las imágenes de revisión: solo se enciende con la marca.
+export const GUIA_VALIDADA = true;
+
+export function textoCanonicoGuia() {
+  const ordenado = (o) => Object.fromEntries(Object.entries(o).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  const glosario = Object.fromEntries(
+    Object.entries(ordenado(GLOSARIO)).map(([k, v]) => [k, { termino: v.termino, texto: v.texto }]),
+  );
+  return JSON.stringify({ glosario, textos: ordenado(TEXTOS_GUIA) });
+}

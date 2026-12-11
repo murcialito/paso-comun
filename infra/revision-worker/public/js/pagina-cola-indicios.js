@@ -11,20 +11,21 @@ import { pedirJson } from "./pagina-ficha.js";
 import { rutaIndiceIndicios, validarIndiceIndicios } from "./paquete-indicio.js";
 import { crearVistaColaIndicios } from "./vista-cola-indicios.js";
 
+// Índice y decisiones propias de un municipio (también lo usa la página del municipio, #760).
+export async function cargarColaIndiciosMunicipio(pedir, municipio) {
+  const jsonIndice = await pedirJson(pedir, rutaIndiceIndicios(RUTA_PAQUETES_INDICIOS, municipio));
+  const indice = validarIndiceIndicios(jsonIndice, municipio);
+  // Sin índice válido no se piden las decisiones de ese municipio (la API responde 404).
+  if (!indice.ok) return { municipio, modelo: null };
+  const mis = validarMisDecisionesIndicios(await pedirJson(pedir, rutaMisDecisionesIndicios(municipio)), municipio);
+  return { municipio, modelo: modeloColaIndicios(indice.indice, mis) };
+}
+
 export async function arrancarInicioIndicios({ documento, pedir, municipios = MUNICIPIOS_INDICIOS, crucesActivo = CONFIG.cruces.activo }) {
   const raiz = documento.getElementById("lista");
   const vista = crearVistaColaIndicios(documento, TEXTOS, TEXTOS_INDICIOS, crucesActivo ? TEXTOS_CRUCES : null);
   vista.pintarCargando(raiz);
-  const resultados = await Promise.all(
-    municipios.map(async (municipio) => {
-      const jsonIndice = await pedirJson(pedir, rutaIndiceIndicios(RUTA_PAQUETES_INDICIOS, municipio));
-      const indice = validarIndiceIndicios(jsonIndice, municipio);
-      // Sin índice válido no se piden las decisiones de ese municipio (la API responde 404).
-      if (!indice.ok) return { municipio, modelo: null };
-      const mis = validarMisDecisionesIndicios(await pedirJson(pedir, rutaMisDecisionesIndicios(municipio)), municipio);
-      return { municipio, modelo: modeloColaIndicios(indice.indice, mis) };
-    }),
-  );
+  const resultados = await Promise.all(municipios.map((municipio) => cargarColaIndiciosMunicipio(pedir, municipio)));
   vista.pintarCola(raiz, resultados);
   return resultados;
 }

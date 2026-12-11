@@ -257,10 +257,11 @@ def _window_for_chunk(min_x: float, min_y: float, max_x: float, max_y: float) ->
     return OrthophotoWindow(cx - half, cy - half, cx + half, cy + half, _SRID, pixels, pixels)
 
 
-def comparison_windows(stretch: MultiLineGeometry) -> tuple[OrthophotoWindow, ...] | None:
-    """Ventanas de comparación del tramo (ADR 0042 §2), en el orden de sus partes.
-    `None` = `tramo_demasiado_largo`. `DegenerateStretchError` si no hay segmento
-    medible."""
+def _chunk_windows(
+    stretch: MultiLineGeometry, limit: int
+) -> tuple[tuple[OrthophotoWindow, ...], bool]:
+    """Ventanas del tramo en el orden de sus partes, hasta `limit`, y si quedaban más.
+    `DegenerateStretchError` si no hay segmento medible."""
     parts = _measurable_parts(stretch)
     if not parts:
         raise DegenerateStretchError("el tramo no tiene ningún segmento medible")
@@ -274,14 +275,20 @@ def comparison_windows(stretch: MultiLineGeometry) -> tuple[OrthophotoWindow, ..
                     box = grown
                     continue
                 windows.append(_window_for_chunk(*box))
-                if len(windows) >= MAX_WINDOWS_PER_STRETCH:
-                    return None  # ya habría al menos una ventana más
+                if len(windows) >= limit:
+                    return tuple(windows), True  # ya habría al menos una ventana más
             box = (x, y, x, y)
     assert box is not None
     windows.append(_window_for_chunk(*box))
-    if len(windows) > MAX_WINDOWS_PER_STRETCH:
-        return None
-    return tuple(windows)
+    return tuple(windows), False
+
+
+def comparison_windows(stretch: MultiLineGeometry) -> tuple[OrthophotoWindow, ...] | None:
+    """Ventanas de comparación del tramo (ADR 0042 §2), en el orden de sus partes.
+    `None` = `tramo_demasiado_largo`. `DegenerateStretchError` si no hay segmento
+    medible."""
+    windows, more = _chunk_windows(stretch, MAX_WINDOWS_PER_STRETCH)
+    return None if more else windows
 
 
 def stretch_pixels(

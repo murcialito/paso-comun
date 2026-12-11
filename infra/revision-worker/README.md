@@ -31,8 +31,9 @@ su propio prefijo de R2 y su propio índice. No hay variable, secreto, binding n
 
 | Ruta | Qué |
 |---|---|
-| `POST /api/indicios/decisiones` | Cuerpo cerrado `{municipio, tramo_id, tramo_sha256, decision, nota?}`; `decision` solo `aprobado` o `rechazado` (sin `dudoso`). La huella se compara con `/paquetes-indicios/<ine>/indice.json` (`indice_paquetes_indicios@1`). Guarda `decision_indicio@1` en `decisiones-indicios/<ine>/<tramo_id>/<alias>/<AAAAMMDDTHHMMSSZ>-<decision_id>.json`. El `tramo_id` admite el sufijo `-N`. |
+| `POST /api/indicios/decisiones` | Cuerpo cerrado `{municipio, tramo_id, tramo_sha256, decision, nota?}`; `decision` solo `aprobado` o `rechazado` (sin `dudoso`). Desde #760 admite `calificativos` (lista cerrada: `estrechamiento_requiere_deslinde`), solo con `aprobado`; si no, 400 sin guardar nada. La huella se compara con `/paquetes-indicios/<ine>/indice.json` (`indice_paquetes_indicios@1`). Guarda `decision_indicio@1` en `decisiones-indicios/<ine>/<tramo_id>/<alias>/<AAAAMMDDTHHMMSSZ>-<decision_id>.json`. El `tramo_id` admite el sufijo `-N`. |
 | `GET /api/indicios/mis-decisiones?municipio=<ine>` | `mis_decisiones_indicios@1`: solo lo de quien llama, los `cerrados` y, a la desempatadora que no está en la disputa, las `disputas` sin nota. |
+| `GET /api/indicios/mi-nota?municipio=<ine>&tramo=<id>` | #760 (ADR 0134 §3): solo la última decisión de quien llama (`decision: null` si no tiene), con su nota y sus `calificativos`. Permiso de decidir; la identidad de servicio recibe 403. Errores con código fijo, sin nota ni alias. `GET /api/mi-nota?municipio=<ine>&candidato=<id>` es la de candidatos. |
 | `GET /api/indicios/exportar?municipio=<ine>` | Rol `exportar`. `exportacion_indicios@1` con `tramos_con_decisiones`, `tramos_exportados`, `decisiones_exportadas` y `no_exportados` (`una_sola_decision`, `disputa_sin_desempate`, `huella_caducada`, `fuera_del_indice`, `inconsistente`), sin notas. |
 
 `decisiones/` (candidatos) y `decisiones-indicios/` son prefijos disjuntos: ninguna ruta de una
@@ -48,7 +49,9 @@ Páginas estáticas en `public/`, servidas por el mismo Worker (que no cambia) d
 
 | Ruta | Fichero | Qué |
 |---|---|---|
-| `/` | `index.html` + `js/inicio.js` | La cola de revisión (#464): candidatos por municipio en el orden de `indice.json`, con tu estado en cada uno, resumen por estado y filtro «solo pendientes». |
+| `/` | `index.html` + `js/inicio.js` | Portada (#760, ADR 0134 §1): buscador por comunidad, provincia, municipio o INE (sin tildes ni mayúsculas) sobre `MUNICIPIOS_AMBITO` de `config.js`. |
+| `/municipio?municipio=<ine>&pestana=indicios\|candidatos&vista=lista\|mapa&zona=<lat>,<lon>,<z>&caso=<id>` | `municipio.html` + `js/inicio-municipio.js` | Pestañas «Indicios» y «Tramos a verificar» (las colas de #464 y #567, con recuento y filtros) y vista de mapa con un marcador por caso (`centro` del índice) y tarjeta al lado; el estado va en la URL. |
+| `/indicios` | `indicios.html` | Redirige a la portada (#760). |
 | `/ficha?municipio=<ine>&candidato=<candidate_id>` | `ficha.html` + `js/ficha.js` | La ficha: mapa, serie de ortofotos, parcelario de Catastro por fecha, señales, discrepancias, medición, convergencia, parcelas en la franja, prioridad, intervalo, conexiones, hojas y procedencias. |
 | `/paquetes/<ine>/indice.json`, `/paquetes/<ine>/<candidate_id>.json` | **no están en el repo** | `paquete@2` de `paquete-evidencia` (ADR 0080); los junta el armado del despliegue (#436). |
 
@@ -61,7 +64,9 @@ Páginas estáticas en `public/`, servidas por el mismo Worker (que no cambia) d
 | `mapa-ficha.js` | Mapa con Leaflet inyectado; tooltips como nodos y atribuciones escapadas. |
 | `pagina-ficha.js`, `pagina-cola.js`, `pagina-decision.js` | Flujo de cada página y de «Tu decisión», con `pedir(ruta, init)` inyectado. |
 | `campo.js`, `vista-campo.js`, `pagina-campo.js` | «Comprobación de campo» (#657, ADR 0123 §5): validación y cuerpo puros, vista DOM y flujo con `pedir` inyectado. Apagada (`CONFIG.campo.activo = false`) hasta la marca del fundador; ver `docs/diseno/comprobacion-campo-backoffice.md`. |
-| `ficha.js`, `inicio.js` | Composition roots: los únicos con `fetch`, `location`, `window` y `document` reales. |
+| `portada.js`, `municipio.js`, `guia.js` | Puros (#760): búsqueda de municipios, estado de la URL del municipio y enlaces de vuelta, glosario y su interruptor. |
+| `vista-portada.js`, `vista-municipio.js`, `vista-guia.js`, `mapa-municipio.js` | DOM (#760): portada, pestañas y mapa del municipio (marcadores `divIcon` con forma y texto, sin popups), «?» del glosario y plegables. |
+| `ficha.js`, `inicio-municipio.js`, `ficha-indicio.js` | Composition roots con `fetch`. `inicio.js` e `inicio-indicios.js` son raíces sin red (portada y redirección). |
 | `estilos-capas.js` | Copia fiel de `site/estilos-capas.js`. |
 
 `vendor/leaflet/`, `fonts/` y `css/tokens.css` son copias byte a byte de `site/` (un test las
@@ -74,6 +79,7 @@ imagen neutra «imagen de prueba» (ver `docs/diseno/ficha-backoffice.md`):
 PW_DIR=<dir con playwright> node infra/revision-worker/test/capturar-ficha.mjs
 PW_DIR=<dir con playwright> node infra/revision-worker/test/capturar-cola.mjs   # cola y decisión (#464), con la API simulada
 PW_DIR=<dir con playwright> node infra/revision-worker/test/capturar-campo.mjs   # comprobación de campo (#657), encendida solo en el guion
+GUIA=1 PW_DIR=<dir> node infra/revision-worker/test/capturar-municipio.mjs . <salida>   # portada, municipio, fichas (#760); GUIA=1 enciende el glosario solo en el guion
 ```
 
 ## Tests

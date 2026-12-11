@@ -10,7 +10,7 @@ real: ids, nombres y coordenadas están inventados.
 import copy
 import json
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
     from parcel_intel.domain.public_card import TextValidation
@@ -335,22 +335,46 @@ def published_with_real_warning() -> dict[str, object]:
     return document
 
 
-def package_files() -> dict[Path, bytes]:
+# Paquete de un indicio SIN ventana publicada (#760, ADR 0134 §4): el mismo publicado con las
+# ventanas de `ID_C` vaciadas, para que la ficha pinte `imagenes_revision`. Se versiona aparte
+# (`paquetes_sin_ventana/28043/<ID_C>.json`) para no tocar los cuatro paquetes de #567.
+WITHOUT_WINDOWS_DIRECTORY = Path(__file__).resolve().parent / "paquetes_sin_ventana"
+
+
+def published_without_windows(identifier: str = ID_C) -> dict[str, object]:
+    """El publicado con el aviso real y sin ventanas en la feature `identifier`."""
+    document: Any = published_with_real_warning()
+    for feature in document["features"]:
+        if feature["id"] == identifier:
+            feature["properties"]["imagenes_comparacion"]["ventanas"] = []
+    result: dict[str, object] = document
+    return result
+
+
+def without_windows_files() -> dict[Path, bytes]:
+    """Ruta relativa a `paquetes_sin_ventana/` → bytes del paquete de `ID_C` sin ventanas."""
+    files = package_files(published_without_windows())
+    return {path: data for path, data in files.items() if path.name == f"{ID_C}.json"}
+
+
+def package_files(published: dict[str, object] | None = None) -> dict[Path, bytes]:
     """Ruta relativa a `paquetes/` → bytes: el índice y un paquete por feature."""
     import tempfile
 
     from parcel_intel.adapters.evidence_packages.indicio_json_sink import JsonIndicioPackageSink
+    from parcel_intel.adapters.evidence_packages.review_imagery import WmsReviewImageryPlanner
     from parcel_intel.adapters.kit_campo.reader import PublishedLayerFileReader
     from parcel_intel.adapters.published_indicios.reader import PublishedIndicioFileReader
     from parcel_intel.application.build_indicio_packages import BuildIndicioPackagesUseCase
 
     with tempfile.TemporaryDirectory() as temporary:
         root = Path(temporary)
-        write_published(root / "pub", published_with_real_warning())
+        write_published(root / "pub", published or published_with_real_warning())
         case = BuildIndicioPackagesUseCase(
             source=PublishedIndicioFileReader(root / "pub"),
             layers=PublishedLayerFileReader(root / "pub"),
             sink=JsonIndicioPackageSink(root / "out"),
+            imagery=WmsReviewImageryPlanner(),
         )
         results = case.execute([INE])
         assert results[0].outcome == "escrito", results
@@ -363,11 +387,15 @@ def package_files() -> dict[Path, bytes]:
 def main() -> None:
     import shutil
 
-    shutil.rmtree(PACKAGES_DIRECTORY, ignore_errors=True)
-    for relative, data in package_files().items():
-        path = PACKAGES_DIRECTORY / relative
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(data)
+    for directory, files in (
+        (PACKAGES_DIRECTORY, package_files()),
+        (WITHOUT_WINDOWS_DIRECTORY, without_windows_files()),
+    ):
+        shutil.rmtree(directory, ignore_errors=True)
+        for relative, data in files.items():
+            path = directory / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
 
 
 if __name__ == "__main__":

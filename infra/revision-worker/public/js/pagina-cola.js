@@ -9,21 +9,22 @@ import { pedirJson } from "./pagina-ficha.js";
 import { rutaIndice, validarIndice } from "./paquete.js";
 import { crearVistaCola } from "./vista-cola.js";
 
+// Índice y decisiones propias de un municipio (también lo usa la página del municipio, #760).
+export async function cargarColaMunicipio(pedir, municipio) {
+  const [jsonIndice, jsonMis] = await Promise.all([
+    pedirJson(pedir, rutaIndice(RUTA_PAQUETES, municipio)),
+    pedirJson(pedir, rutaMisDecisiones(municipio)),
+  ]);
+  const indice = validarIndice(jsonIndice, municipio);
+  const mis = validarMisDecisiones(jsonMis, municipio);
+  return { municipio, modelo: indice.ok ? modeloCola(indice.indice, mis) : null };
+}
+
 export async function arrancarInicio({ documento, pedir, municipios = MUNICIPIOS }) {
   const raiz = documento.getElementById("lista");
   const vista = crearVistaCola(documento, TEXTOS);
   vista.pintarCargando(raiz);
-  const resultados = await Promise.all(
-    municipios.map(async (municipio) => {
-      const [jsonIndice, jsonMis] = await Promise.all([
-        pedirJson(pedir, rutaIndice(RUTA_PAQUETES, municipio)),
-        pedirJson(pedir, rutaMisDecisiones(municipio)),
-      ]);
-      const indice = validarIndice(jsonIndice, municipio);
-      const mis = validarMisDecisiones(jsonMis, municipio);
-      return { municipio, modelo: indice.ok ? modeloCola(indice.indice, mis) : null };
-    }),
-  );
+  const resultados = await Promise.all(municipios.map((municipio) => cargarColaMunicipio(pedir, municipio)));
   vista.pintarCola(raiz, resultados);
   return resultados;
 }

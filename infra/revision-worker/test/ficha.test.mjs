@@ -431,8 +431,9 @@ test("H394 CA8: ninguna sección se omite ni queda vacía, con o sin datos", asy
     }
     const ids = todos(raiz).filter((n) => n.hasAttribute?.("data-seccion")).map((n) => n.getAttribute("data-seccion"));
     assert.deepEqual(ids, [
-      "decision", // historia #464: «Tu decisión» va tras la cabecera
+      // #760 (CA15): el resumen llano es lo primero tras el título; «Tu decisión» (#464) va después.
       "resumen",
+      "decision",
       "mapa",
       "enlaces-externos", // historia #682, con la marca del fundador
       "imagenes",

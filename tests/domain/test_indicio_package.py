@@ -411,3 +411,48 @@ def test_759_union_mal_formada_falla_con_motivo_fijo(
     with pytest.raises(InvalidIndicioError, match=reason) as error:
         reviewable_indicios(_file(tmp_path, document))
     assert "ti-x" not in str(error.value)
+
+
+# --- Historia #760: `centro` del índice e `imagenes_revision` del paquete --------------------
+
+
+def _index_with(centre: object) -> dict[str, object]:
+    import json
+    from pathlib import Path
+
+    path = Path("tests/fixtures/backoffice_indicios/paquetes/28043/indice.json")
+    document: dict[str, object] = json.loads(path.read_text(encoding="utf-8"))
+    entries = document["indicios"]
+    assert isinstance(entries, list)
+    entries[0]["centro"] = centre
+    return document
+
+
+def test_760_centro_del_indice_valido_y_rangos() -> None:
+    from parcel_intel.domain.indicio_package import indicio_package_problems
+
+    assert indicio_package_problems(_index_with([-3.379, 40.1005]), "indice") == ()
+    for bad in ([-3.0], [200.0, 40.0], ["a", 40.0]):
+        problems = indicio_package_problems(_index_with(bad), "indice")
+        assert any(p.startswith("indicios[0].centro") for p in problems)
+
+
+def test_760_imagenes_revision_en_lista_blanca_y_metodo() -> None:
+    import json
+    from pathlib import Path
+
+    from parcel_intel.domain.indicio_package import indicio_package_problems
+
+    path = Path(
+        "tests/fixtures/backoffice_indicios/paquetes_sin_ventana/28043/c3d4e5f607182930-2.json"
+    )
+    document = json.loads(path.read_text(encoding="utf-8"))
+    assert indicio_package_problems(document, "paquete") == ()
+    document["imagenes_revision"]["metodo"] = "otro@1"
+    assert "imagenes_revision.metodo: no es el método esperado" in indicio_package_problems(
+        document, "paquete"
+    )
+    document["imagenes_revision"]["extra"] = 1
+    assert "imagenes_revision.extra: clave fuera de la lista blanca" in indicio_package_problems(
+        document, "paquete"
+    )

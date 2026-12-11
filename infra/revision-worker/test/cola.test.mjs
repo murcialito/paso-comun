@@ -216,11 +216,13 @@ test("H464 CA2: un segundo clic mientras se envía no envía otra petición", as
   const { resultado, raiz } = await pintar({ respuestas });
   const primera = resultado.decision.decidir("aprobado");
   assert.equal((await resultado.decision.decidir("aprobado")).estado, "enviando");
-  assert.ok(porEtiqueta(raiz, "button").every((b) => b.hasAttribute("disabled")));
+  // #760: la ficha tiene otros botones (plegar las fuentes del mapa); aquí cuentan los de decidir.
+  const deDecidir = () => porEtiqueta(raiz, "button").filter((b) => b.hasAttribute("data-decision"));
+  assert.ok(deDecidir().every((b) => b.hasAttribute("disabled")));
   liberar(crear(201, { decision_id: "0123456789abcdef", decidido_en: "2026-12-01T10:05:30Z" }));
   await primera;
   assert.equal(envios.length, 1);
-  assert.ok(porEtiqueta(raiz, "button").every((b) => !b.hasAttribute("disabled")));
+  assert.ok(deDecidir().every((b) => !b.hasAttribute("disabled")));
 });
 
 // --- CA3 ------------------------------------------------------------------------------------

@@ -65,3 +65,60 @@ def test_feature_no_valida_falla_el_municipio(tmp_path: Path) -> None:
     assert result.outcome == "fallo"
     assert result.reason is not None and "NO-ES-UN-ID" not in result.reason
     assert not (tmp_path / "out").exists()
+
+
+# --- Historia #760: imágenes de revisión y centro del índice ---------------------------------
+
+
+def _with_planner(published: Path, out: Path) -> BuildIndicioPackagesUseCase:
+    from parcel_intel.adapters.evidence_packages.review_imagery import WmsReviewImageryPlanner
+
+    return BuildIndicioPackagesUseCase(
+        PublishedIndicioFileReader(published),
+        PublishedLayerFileReader(published),
+        JsonIndicioPackageSink(out),
+        imagery=WmsReviewImageryPlanner(),
+    )
+
+
+def test_con_ventanas_publicadas_el_paquete_sale_igual_que_sin_planner(tmp_path: Path) -> None:
+    write_published(tmp_path / "pub")
+    _use_case(tmp_path / "pub", tmp_path / "a").execute([INE])
+    _with_planner(tmp_path / "pub", tmp_path / "b").execute([INE])
+    for path in sorted((tmp_path / "a" / INE).glob("*.json")):
+        if path.name != "indice.json":
+            assert path.read_bytes() == (tmp_path / "b" / INE / path.name).read_bytes()
+
+
+def test_sin_ventanas_lleva_imagenes_revision_fuera_de_la_huella(tmp_path: Path) -> None:
+    from tests.fixtures.backoffice_indicios.generar import published_without_windows
+
+    write_published(tmp_path / "pub", published_without_windows(ID_C))
+    _use_case(tmp_path / "pub", tmp_path / "a").execute([INE])
+    (result,) = _with_planner(tmp_path / "pub", tmp_path / "b").execute([INE])
+    assert result.outcome == "escrito"
+    before = _load(tmp_path / "a" / INE / f"{ID_C}.json")
+    after = _load(tmp_path / "b" / INE / f"{ID_C}.json")
+    block = after.pop("imagenes_revision")
+    assert after == before  # misma huella, mismas propiedades
+    assert isinstance(block, dict) and block["metodo"] == "imagenes_revision@1"
+    assert block["recortado"] is False and len(block["ventanas"]) == 1
+    assert "imagenes_revision" not in _load(tmp_path / "b" / INE / f"{ID_A}.json")
+
+
+def test_el_indice_lleva_centro_sin_cambiar_huellas_ni_ids(tmp_path: Path) -> None:
+    write_published(tmp_path / "pub")
+    _with_planner(tmp_path / "pub", tmp_path / "b").execute([INE])
+    _use_case(tmp_path / "pub", tmp_path / "a").execute([INE])
+    index = _load(tmp_path / "b" / INE / "indice.json")
+    entries = index["indicios"]
+    assert isinstance(entries, list)
+    for entry in entries:
+        lon, lat = entry["centro"]
+        assert -3.4 < lon < -3.3 and 40.0 < lat < 40.2
+        assert round(lon, 5) == lon and round(lat, 5) == lat
+    old = _load(tmp_path / "a" / INE / "indice.json")["indicios"]
+    assert isinstance(old, list)
+    assert [(e["tramo_id"], e["tramo_sha256"]) for e in entries] == [
+        (e["tramo_id"], e["tramo_sha256"]) for e in old
+    ]

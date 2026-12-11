@@ -27,6 +27,7 @@ from parcel_intel.adapters.published_layers.convergence import convergence_docum
 from parcel_intel.adapters.published_layers.geojson_sink import dump_compact
 from parcel_intel.adapters.published_layers.geometry import shape_to_geojson
 from parcel_intel.adapters.published_layers.index import PublishedLayerError
+from parcel_intel.adapters.published_layers.projection import to_lonlat
 from parcel_intel.domain.discrepancy import Measurement
 from parcel_intel.domain.evidence_package import (
     CATASTRO_NOTICE,
@@ -36,6 +37,7 @@ from parcel_intel.domain.evidence_package import (
     INDEX_ORDER_TEXT,
     PACKAGE_MAX_BYTES,
     PACKAGE_NOTICE,
+    EvidenceIndexEntry,
     EvidencePackage,
     MunicipalEvidencePackages,
     NoData,
@@ -45,6 +47,7 @@ from parcel_intel.domain.evidence_package import (
     package_document_problems,
 )
 from parcel_intel.domain.geometry import TrailShape
+from parcel_intel.domain.package_marker import MARKER_DECIMALS, marker_point
 from parcel_intel.domain.strip_parcel_sources import SourceReading
 from parcel_intel.ports.errors import EvidencePackageRejectedError, EvidencePackageWriteError
 from parcel_intel.ports.evidence_package_sink import WrittenPackages
@@ -295,8 +298,36 @@ def package_document(package: EvidencePackage) -> dict[str, object]:
     }
 
 
+def _centre(package: EvidencePackage) -> list[float] | None:
+    """`centro` del índice (#760, ADR 0134 §2): punto a mitad de longitud del tramo, medido en
+    EPSG:25830 y pasado a WGS84 con `MARKER_DECIMALS` decimales. Solo un marcador."""
+    point = marker_point(package.stretch.lines, lonlat=False)
+    if point is None:
+        return None
+    lon, lat = to_lonlat((point,))[0]
+    return [round(lon, MARKER_DECIMALS), round(lat, MARKER_DECIMALS)]
+
+
+def _index_entry(entry: EvidenceIndexEntry, centre: list[float] | None) -> dict[str, object]:
+    document: dict[str, object] = {
+        "candidate_id": entry.candidate_id,
+        "candidate_sha256": entry.candidate_sha256,
+        "fichero": f"{entry.candidate_id}.json",
+        "puntuacion": entry.score,
+        "sin_prioridad": entry.no_priority_reason,
+        "confianza": entry.confidence,
+        "longitud_m": entry.length_m,
+        "condiciones": list(entry.conditions),
+    }
+    if centre is not None:
+        document["centro"] = centre
+    return document
+
+
 def index_document(packages: MunicipalEvidencePackages) -> dict[str, object]:
-    """El documento `indice_paquetes@1`, en el orden de la cola."""
+    """El documento `indice_paquetes@1`, en el orden de la cola. Cada entrada lleva `centro`
+    del paquete con su mismo `candidate_id` (#760)."""
+    centres = {package.candidate_id: _centre(package) for package in packages.packages}
     return {
         "esquema": EVIDENCE_INDEX_SCHEMA,
         "aviso": PACKAGE_NOTICE,
@@ -304,17 +335,7 @@ def index_document(packages: MunicipalEvidencePackages) -> dict[str, object]:
         "metodo": _method(packages),
         "orden": INDEX_ORDER_TEXT,
         "candidatos": [
-            {
-                "candidate_id": entry.candidate_id,
-                "candidate_sha256": entry.candidate_sha256,
-                "fichero": f"{entry.candidate_id}.json",
-                "puntuacion": entry.score,
-                "sin_prioridad": entry.no_priority_reason,
-                "confianza": entry.confidence,
-                "longitud_m": entry.length_m,
-                "condiciones": list(entry.conditions),
-            }
-            for entry in packages.index
+            _index_entry(entry, centres.get(entry.candidate_id)) for entry in packages.index
         ],
     }
 

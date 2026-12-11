@@ -75,13 +75,31 @@ export function validarCuerpo(obj, coleccion = CANDIDATOS) {
   if (!esHuella(obj[campoHuella])) return null;
   if (typeof obj.decision !== "string" || !coleccion.decisiones.includes(obj.decision)) return null;
   if (Object.hasOwn(obj, "nota") && typeof obj.nota !== "string") return null;
+  let calificativos;
+  if (Object.hasOwn(obj, "calificativos")) {
+    calificativos = calificativosValidos(obj.calificativos, obj.decision, coleccion);
+    if (calificativos === null) return null;
+  }
   return {
     municipio: obj.municipio,
     id: obj[campoId],
     sha: obj[campoHuella],
     decision: obj.decision,
     nota: Object.hasOwn(obj, "nota") ? obj.nota : undefined,
+    calificativos,
   };
+}
+
+// Calificativos de una aprobación de indicio (historia #760, ADR 0134 §7): lista de 1 a
+// `coleccion.calificativos.length` textos de la lista cerrada, sin repetidos y solo con
+// `aprobado`. Devuelve la lista en el orden de la lista cerrada, o `null`.
+export function calificativosValidos(lista, decision, coleccion = CANDIDATOS) {
+  const cerrada = coleccion.calificativos;
+  if (!Array.isArray(cerrada) || !Array.isArray(lista) || decision !== "aprobado") return null;
+  if (lista.length < 1 || lista.length > cerrada.length) return null;
+  if (!lista.every((c) => typeof c === "string" && cerrada.includes(c))) return null;
+  if (new Set(lista).size !== lista.length) return null;
+  return cerrada.filter((c) => lista.includes(c));
 }
 
 // --- Tiempo y claves --------------------------------------------------------------------------
@@ -104,7 +122,16 @@ export function entradaDe(objeto, coleccion = CANDIDATOS) {
   const meta = objeto?.customMetadata;
   if (m === null || meta === undefined || meta === null) return null;
   if (!coleccion.decisiones.includes(meta.decision) || !esHuella(meta.sha)) return null;
-  return {
+  let calificativos;
+  if (meta.calificativos !== undefined) {
+    // #760: «a,b» en los metadatos; inválido → la entrada se descarta como un metadato roto.
+    calificativos =
+      typeof meta.calificativos === "string"
+        ? calificativosValidos(meta.calificativos.split(","), meta.decision, coleccion)
+        : null;
+    if (calificativos === null) return null;
+  }
+  const entrada = {
     municipio: m[1],
     candidato: m[2],
     alias: m[3],
@@ -113,7 +140,10 @@ export function entradaDe(objeto, coleccion = CANDIDATOS) {
     decision: meta.decision,
     sha: meta.sha,
     nota: meta.nota === "1",
+    clave: objeto.key,
   };
+  if (calificativos !== undefined) entrada.calificativos = calificativos;
+  return entrada;
 }
 
 const clavePersona = (e) => e.alias.toLowerCase();

@@ -320,3 +320,22 @@ def test_bloque_sin_datos_exacto_y_geometria_solo_type_y_coordinates() -> None:
     assert "tramo.geometria.coordinates: coordenadas no válidas" in package_document_problems(
         {"esquema": "paquete@2", **nan}, "paquete"
     )
+
+
+def test_760_centro_opcional_en_el_indice_de_candidatos() -> None:
+    import json
+    from pathlib import Path
+
+    from parcel_intel.domain.evidence_package import package_document_problems
+
+    path = Path("tests/fixtures/backoffice_ficha/completa/28043/indice.json")
+    document = json.loads(path.read_text(encoding="utf-8"))
+    entries = document["candidatos"]
+    assert all(len(e["centro"]) == 2 for e in entries)
+    assert package_document_problems(document, "indice") == ()
+    del entries[0]["centro"]  # los índices antiguos siguen valiendo
+    assert package_document_problems(document, "indice") == ()
+    entries[0]["centro"] = [0.0, 95.0]
+    assert package_document_problems(document, "indice") == (
+        "candidatos[0].centro: fuera de rango",
+    )
