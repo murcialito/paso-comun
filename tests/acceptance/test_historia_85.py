@@ -423,6 +423,7 @@ _INDICIO_PROPS = {
     "ids_anteriores",  # #459: ids antiguos que resuelven a esta feature
     "tramo",  # #459: tramo sobre el eje de la vía, o sin eje con su motivo
     "planeamiento",  # #403 (ADR 0124): contexto de planeamiento, si cruza parcelación
+    "union",  # #759 (ADR 0133): tramo unido por fuente de contraste, con la huella de cada origen
 }
 _PROHIBIDAS = re.compile(r"catastr|titular|propietari|refcat|referencia_catastral", re.IGNORECASE)
 
