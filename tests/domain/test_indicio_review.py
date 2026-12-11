@@ -4,6 +4,7 @@ import pytest
 
 from parcel_intel.domain.candidate_review import ReviewerRoster
 from parcel_intel.domain.indicio_review import (
+    IndicioQualifier,
     IndicioReview,
     IndicioReviewSet,
     IndicioReviewState,
@@ -263,7 +264,7 @@ def test_759_por_persona_vale_la_mas_reciente_y_en_empate_la_directa() -> None:
 
 # --- Historia #760: calificativo «estrechamiento: requiere deslinde» -------------------------
 
-_Q = "estrechamiento_requiere_deslinde"
+_Q: IndicioQualifier = "estrechamiento_requiere_deslinde"
 
 
 def _qualified(tramo: str, indicio: str, by: str, **kwargs: object) -> IndicioReview:
@@ -292,8 +293,8 @@ def test_760_calificativo_solo_en_aprobaciones_de_la_lista_cerrada() -> None:
 def test_760_cuenta_y_lista_solo_aprobaciones_vigentes() -> None:
     stale = _qualified(ID_B, INDICIO_AB, "ana", sha="0" * 64)
     state = _state(_qualified(ID_A, INDICIO_AB, "ana"), stale, _review(ID_D, INDICIO_D, "ana"))
-    assert state.count_qualifier(_Q) == 1  # type: ignore[arg-type]
-    assert [i.tramo_id for i in state.with_qualifier(_Q)] == [ID_A]  # type: ignore[arg-type]
+    assert state.count_qualifier(_Q) == 1
+    assert [i.tramo_id for i in state.with_qualifier(_Q)] == [ID_A]
     by_id = _by_id(state)
     assert by_id[ID_B].qualifiers == () and by_id[ID_D].qualifiers == ()
     assert by_id[ID_C].qualifiers == ()

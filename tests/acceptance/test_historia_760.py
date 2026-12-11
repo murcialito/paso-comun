@@ -41,7 +41,11 @@ from parcel_intel.domain.indicio_package import (
     indicio_polygons,
     reviewable_indicios,
 )
-from parcel_intel.domain.indicio_review import INDICIO_QUALIFIERS, IndicioReviewSet
+from parcel_intel.domain.indicio_review import (
+    INDICIO_QUALIFIERS,
+    IndicioQualifier,
+    IndicioReviewSet,
+)
 from parcel_intel.domain.public_card import TextValidation, banned_words_in
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
 from parcel_intel.domain.review_imagery import MAX_REVIEW_WINDOWS, review_windows
@@ -73,7 +77,7 @@ pytestmark = pytest.mark.acceptance
 HISTORIA = 760
 INE = "28043"
 PUBLIC = WORKER / "public"
-QUALIFIER = "estrechamiento_requiere_deslinde"
+QUALIFIER: IndicioQualifier = "estrechamiento_requiere_deslinde"
 AVISO = (
     "Indicio a verificar, no es un dictamen. Uso interno del backoffice de revisión: no se publica."
 )
@@ -559,7 +563,11 @@ def test_ca22_revision_indicios_cuenta_y_lista_y_no_se_publica(
         ),
     )
     salidas = []
-    for nombre, calificativos in (("sin", ()), ("con", (QUALIFIER,))):
+    casos: tuple[tuple[str, tuple[IndicioQualifier, ...]], ...] = (
+        ("sin", ()),
+        ("con", (QUALIFIER,)),
+    )
+    for nombre, calificativos in casos:
         directorio = tmp_path / nombre
         base = _Setup(PAIRS_735, sink=GeoJsonPublishedDiscrepancySink(directorio / "x", REPO_735))
         base.use_case.execute([INE])
