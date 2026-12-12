@@ -1307,3 +1307,28 @@ class InfrastructureCrossingWriteError(Exception):
     def __init__(self, detail: str) -> None:
         super().__init__(detail)
         self.detail = detail
+
+
+class StripPackageRejectedError(Exception):
+    """Los paquetes de franjas de un municipio no pasan la última barrera (lista blanca,
+    formas de referencia, DNI/NIE/NIF, `@`, titularidad o tope de bytes) -- historia #771.
+    Los problemas nombran la ruta de la clave, nunca el valor. No se ha escrito nada."""
+
+    def __init__(self, municipality_code: str, problems: tuple[str, ...]) -> None:
+        super().__init__(
+            f"paquetes de franjas de {municipality_code} rechazados: " + "; ".join(problems[:20])
+        )
+        self.municipality_code = municipality_code
+        self.problems = problems
+
+
+class StripPackageWriteError(Exception):
+    """No se pudieron escribir los paquetes de franjas de un municipio -- historia #771.
+    `detail` es fijo (el tipo de error). El directorio anterior queda intacto."""
+
+    def __init__(self, municipality_code: str, detail: str) -> None:
+        super().__init__(
+            f"no se pudieron escribir los paquetes de franjas de {municipality_code}: {detail}"
+        )
+        self.municipality_code = municipality_code
+        self.detail = detail

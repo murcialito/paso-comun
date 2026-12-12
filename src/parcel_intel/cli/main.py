@@ -115,6 +115,7 @@ from parcel_intel.adapters.evidence_packages.deployment_directory import is_forb
 from parcel_intel.adapters.evidence_packages.indicio_json_sink import JsonIndicioPackageSink
 from parcel_intel.adapters.evidence_packages.json_sink import is_under_site
 from parcel_intel.adapters.evidence_packages.review_imagery import WmsReviewImageryPlanner
+from parcel_intel.adapters.evidence_packages.strip_json_sink import JsonStripPackageSink
 from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.fototeca_cnig import client as fototeca_client
 from parcel_intel.adapters.fototeca_cnig.footprints import FototecaFootprintAdapter
@@ -370,6 +371,7 @@ from parcel_intel.application.build_street_citations import BuildStreetCitations
 from parcel_intel.application.build_street_directory_layer import (
     BuildStreetDirectoryRoadLayersUseCase,
 )
+from parcel_intel.application.build_strip_packages import BuildStripPackagesUseCase
 from parcel_intel.application.build_trail_evidence import BuildTrailEvidenceUseCase
 from parcel_intel.application.cadastral_shapefile_report import (
     BuildCadastralShapefileReportUseCase,
@@ -650,6 +652,8 @@ from parcel_intel.domain.rule import Rule, WithinDistanceCondition
 from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
 from parcel_intel.domain.street_directory import MunicipalStreetRoadLayer
 from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
+from parcel_intel.domain.strip_package import queue_signals
+from parcel_intel.domain.strip_parcel_sources import StripSignalName
 from parcel_intel.domain.strip_review import ReviewedStripIndicio
 from parcel_intel.domain.watercourse_easement import MunicipalWatercourseEasementLayer
 from parcel_intel.domain.width_signal import MunicipalWidthReport
@@ -710,6 +714,7 @@ from parcel_intel.ports.municipal_boundary import MunicipalBoundaryPort
 from parcel_intel.ports.notice_store import NoticeStore
 from parcel_intel.ports.physical_barrier import BarrierDataUnavailableError, PhysicalBarrierPort
 from parcel_intel.ports.private_data_publisher import PrivateDataPublisher
+from parcel_intel.ports.strip_signal_source import StripSignalSource
 
 _LAYER_CHOICES = ["dph_cauce", "via_pecuaria", "red_natura_plan"]
 
@@ -5343,6 +5348,74 @@ def _paquete_indicios(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def build_strip_packages_use_case(
+    curated_dir: Path,
+    roster_path: Path,
+    derived_dir: Path,
+    width_dir: Path,
+    parcel_strip_dir: Path,
+    output_dir: Path,
+) -> BuildStripPackagesUseCase:
+    """Composition root de `paquete-franjas` (historia #771, ADR A de #769). Solo ficheros
+    internos: las señales de `queue_signals()` (SIGPAC no), la capa de vías pecuarias y las
+    revisiones de `curated/franjas/`. Sin red, base de datos ni LLM."""
+    signals: dict[StripSignalName, StripSignalSource] = {
+        "estrechamiento_via_pecuaria": GeoJsonWidthSignalReader(width_dir),
+        "parcela_en_franja": GeoJsonParcelStripReader(parcel_strip_dir),
+    }
+    layers = _trail_layer_reader(derived_dir)
+    return BuildStripPackagesUseCase(
+        listing=ListStripReviewsUseCase(
+            pieces=GeoJsonLivestockTrailPiecesReader(derived_dir / "vias_pecuarias"),
+            layers=layers,
+            signals={name: signals[name] for name in queue_signals()},
+            reviews=CuratedStripReviewFiles(curated_dir, roster_path),
+        ),
+        signals=signals,
+        layers=layers,
+        sink=JsonStripPackageSink(output_dir, WmsReviewImageryPlanner()),
+    )
+
+
+def _paquete_franjas(args: argparse.Namespace) -> int:
+    """Historia #771: un paquete de evidencia por indicio de franja pendiente de revisar
+    (confianza alta o media, sin SIGPAC) e índice, en `--salida/<ine>/`. Interno: nunca bajo
+    `site/` ni dentro de `infra/`. Solo ficheros internos; sin red ni LLM."""
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    if is_forbidden_output(args.salida):
+        print(
+            "ERROR --salida: los paquetes son internos; nunca bajo site/ ni dentro de infra/",
+            file=sys.stderr,
+        )
+        return 1
+    use_case = build_strip_packages_use_case(
+        args.curated,
+        args.revisoras,
+        args.capas,
+        args.estrechamiento,
+        args.parcela_franja,
+        args.salida,
+    )
+    failed = False
+    for result in use_case.execute(codes):
+        code = result.municipality_code
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        if result.outcome == "escrito":
+            print(
+                f"{shown}: {result.packages} paquetes (alta {result.high}, media {result.medium})"
+            )
+        elif result.outcome == "sin_vias":
+            print(f"{shown}: sin vías pecuarias que revisar")
+        else:
+            failed = True
+            print(f"FALLO {shown}: {result.reason}", file=sys.stderr)
+    return 1 if failed else 0
+
+
 def _armar_backoffice(args: argparse.Namespace) -> int:
     """Historia #436 (ADR 0078 §6): arma `--salida` con el Worker, sus activos y los paquetes
     de evidencia de los municipios pedidos. Interno: nunca bajo `site/` ni dentro de `infra/`.
@@ -8829,6 +8902,55 @@ def _build_parser() -> argparse.ArgumentParser:
         "deja publicar-discrepancias (por defecto data/derived/cruces_infraestructura/interno)",
     )
     indicios_parser.set_defaults(func=_paquete_indicios)
+
+    franjas_parser = subparsers.add_parser(
+        "paquete-franjas",
+        help="Reúne en local el paquete de evidencia de cada indicio de franja pendiente de "
+        "revisar, confianza alta o media (interno; nunca en site/; solo ficheros internos)",
+    )
+    franjas_parser.add_argument(
+        "--municipio", action="append", default=[], help="Código INE (repetible)"
+    )
+    franjas_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    franjas_parser.add_argument(
+        "--capas",
+        type=Path,
+        default=Path("data/derived"),
+        help="Directorio de las capas derivadas (usa vias_pecuarias/<ine>.geojson)",
+    )
+    franjas_parser.add_argument(
+        "--estrechamiento",
+        type=Path,
+        default=Path("data/derived/estrechamiento/interno"),
+        help="Ficheros internos <codigo_ine>.geojson de `estrechamiento-via-pecuaria`",
+    )
+    franjas_parser.add_argument(
+        "--parcela-franja",
+        type=Path,
+        default=Path("data/derived/parcela_franja/interno"),
+        help="Ficheros internos <codigo_ine>.geojson de `parcela-en-franja`",
+    )
+    franjas_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/franjas"),
+        help="Revisiones humanas versionadas: <ine>/revisiones/<usuario>.json",
+    )
+    franjas_parser.add_argument(
+        "--revisoras",
+        type=Path,
+        default=Path("curated/candidatos/revisoras.json"),
+        help="Revisoras activas: fija el régimen",
+    )
+    franjas_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/backoffice/paquetes_franjas"),
+        help="Directorio de salida (nunca site/ ni infra/)",
+    )
+    franjas_parser.set_defaults(func=_paquete_franjas)
 
     dossier_parser = subparsers.add_parser(
         "dossier",
