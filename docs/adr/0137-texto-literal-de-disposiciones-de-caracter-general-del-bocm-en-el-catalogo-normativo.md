@@ -4,9 +4,9 @@ Estado: aceptado
 Fecha: 2026-12-12
 Historias: #767 (enmienda el alcance del ADR 0060, decisión 2)
 
-> Numeración: el diseño de #767 proponía el 0135, pero el 0135 lo cogió #771 (fusionada) y el
-> 0136 #772 (PR #778). El 0137 era el siguiente libre el 2026-12-12, comprobado en `main` y en
-> las ramas `claude/historia-*` al crear el fichero.
+> Numeración: el diseño de #767 proponía el 0135, pero el 0135 y el 0136 ya los
+> habían cogido otras dos historias de franjas que diseñaban ADR a la vez.
+> El 0137 era el siguiente libre el 2026-12-12, comprobado en `main` y en las ramas `claude/historia-*` al crear el fichero.
 
 ## Contexto
 
