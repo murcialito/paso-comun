@@ -122,6 +122,7 @@ def test_ca1_lee_una_entidad_por_via_con_actos_ordenados(tmp_path: Path) -> None
         "deslinde_aprobado",
         "amojonamiento",
         "antecedente_acuerdo_municipal",
+        "clasificacion_anulada_sentencia",  # #794, ADR 0139
     }
     by_kind = {a.kind: a for a in canuelo.acts}
     assert by_kind["clasificacion"].url == "https://www.boe.es/buscar/doc.php?id=BOE-A-1969-49149"
@@ -248,6 +249,7 @@ def test_ca4_estado_cerrado_con_prioridad_y_amojonamiento_coherente(tmp_path: Pa
         "deslinde_sin_tramo_asignado",
         "deslinde_en_tramitacion",
         "clasificada_sin_deslinde_localizado",
+        "sin_clasificacion_vigente_localizada",  # #794, ADR 0139
         "antecedente_sin_deslinde_aprobado",
         "sin_datos",
     )
@@ -379,6 +381,24 @@ def test_ca7_textos_cerrados_con_disposicion_y_no_localizado() -> None:
         "clasificada_sin_deslinde_localizado": [act("clasificacion")],
         "antecedente_sin_deslinde_aprobado": [act("antecedente_acuerdo_municipal")],
         "sin_datos": [],
+        # #794 (ADR 0139): la clasificación y el acto que la anula.
+        "sin_clasificacion_vigente_localizada": [
+            act("clasificacion"),
+            LegalAct(
+                kind="clasificacion_anulada_sentencia",
+                act_date=date(2011, 1, 1),
+                date_precision="dia",
+                scope=ActScope("via_completa"),
+                identifier="BOE-A-1978-27728",
+                bulletin="BOE",
+                url="https://example.invalid",
+                published_on=None,
+                page=None,
+                section_description=None,
+                provenance=Provenance("x", "https://example.invalid", date(2026, 11, 29)),
+                annuls="BOCM-20110114-14",
+            ),
+        ],
     }
     for state in TRAIL_LEGAL_STATES:
         text = describe_legal_status(state, cited[state])
@@ -430,7 +450,8 @@ def test_ca8_comando_solo_imprime(
         "28180 Villarejo de Salvanés",
         "  fichero: sí",
         "  deslindada=3 deslinde_sin_tramo_asignado=0 deslinde_en_tramitacion=0 "
-        "clasificada_sin_deslinde_localizado=1 antecedente_sin_deslinde_aprobado=0 sin_datos=0",
+        "clasificada_sin_deslinde_localizado=1 sin_clasificacion_vigente_localizada=0 "
+        "antecedente_sin_deslinde_aprobado=0 sin_datos=0",
         "  casada=4 ambigua=0 sin_casar=0 huerfana=0 otros_municipios=3",
     ]
     assert lines[4] == (

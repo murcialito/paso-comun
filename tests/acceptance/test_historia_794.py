@@ -296,9 +296,7 @@ def test_ca3_anchuras_legales_casada_con_texto_interno_sin_cifra(tmp_path: Path)
         assert match.outcome == "casada"
         assert match.width is not None and match.order is not None
         assert describe_legal_width(match.width, match.order) == line
-    assert all(
-        m.width is None or m.width.status != "variable_con_minimo" for m in matches
-    )
+    assert all(m.width is None or m.width.status != "variable_con_minimo" for m in matches)
 
 
 def _statuses_doc() -> dict[str, object]:
@@ -352,7 +350,7 @@ def test_ca4_acto_de_anulacion_y_estado_sin_clasificacion_vigente(tmp_path: Path
     state = legal_state(toledana, None)
     assert state == "sin_clasificacion_vigente_localizada"
     text = describe_legal_status(state, toledana.acts)
-    assert "no localizada" in text or "sin clasificación vigente localizada" in text
+    assert "no localizada" in text
     assert "no exist" not in text.casefold()
     assert ANNULLING in text and ANNULLED in text
 
@@ -520,9 +518,7 @@ def test_ca8_ficha_de_inventario_sin_anchura_de_orden_ni_de_ley() -> None:
     # Con otra vía con orden en la misma ficha, la anulada sale sin valores.
     match_annulled = coincidencia(elemento("2818009", ANNULLED_NAME, "Vereda"))
     match_other = coincidencia(elemento("2818001", "Vereda del Cañuelo", "Vereda"))
-    result = build_official_width(
-        "28180", [match_other, match_annulled], catalog, normativa_real()
-    )
+    result = build_official_width("28180", [match_other, match_annulled], catalog, normativa_real())
     assert result.width is not None
     other, annulled = result.width.entries
     assert other.values and not annulled.values

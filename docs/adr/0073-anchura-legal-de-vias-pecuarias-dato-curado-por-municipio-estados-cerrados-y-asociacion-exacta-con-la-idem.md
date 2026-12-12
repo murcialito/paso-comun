@@ -3,6 +3,7 @@
 - Estado: aceptado
 - Fecha: 2026-11-27 (diseño); 2026-11-29 (implementación)
 - Historias: #283 (feature #280)
+- Enmendado por: ADR 0139 (clasificación anulada por sentencia, #794)
 - Número: el diseño de #283 decía «el siguiente libre». El 0064 lo ocupa la PR abierta de #104, el 0070 la de
   #289 y el 0071 las de #354 y #241; se escribió como 0072. Renumerado a **0073** al fusionar `main` (2026-11-29):
   `main` ya trae el ADR 0072 (zona de servidumbre de los cauces, #251/#354) y la PR abierta #360 ocupa el 0071.

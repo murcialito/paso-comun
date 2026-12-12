@@ -2559,3 +2559,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección** (#780): un cotejo con la fuente debe comparar con la versión que la procedencia de la cita declara (consolidada vigente o original), no con una fuente única; si no, la primera norma modificada rompe la prueba. Y el mensaje de fallo nombra la cita y la fuente comparada.
   - **Aplica a**: citas normativas, cotejo con el BOE.
+
+## [2026-12-12] Historia #794 — clasificación anulada por sentencia
+
+- **Lección** (#794): antes de diseñar cómo se publica una vía curada, comprobar con `anchuras-legales`/`estado-juridico-vias` sobre la caché que casa con un tramo de la IDEM. Una «huérfana» no llega a `vias.json` ni a las fichas: la vía anulada de 28180 nunca se había publicado y los criterios que daban por hecho que «sale casada» no se podían cumplir con el dato real.
+  - **Aplica a**: refinado y diseño de historias sobre `curated/vias_pecuarias/`.
+- **Lección** (#794): un estado o resultado nuevo sin texto público aprobado se cierra con un motivo fijo en la función de texto público (no con un `KeyError` ni dejándolo caer a otro estado): así no sale nada de él y los tests que recorren `TRAIL_LEGAL_STATES` dicen qué falta.
+  - **Aplica a**: textos públicos con marca del fundador, estado jurídico, anchura legal.

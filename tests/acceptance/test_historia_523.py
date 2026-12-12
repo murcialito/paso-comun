@@ -105,7 +105,12 @@ CURATED_ROUTES.update(
         "vp-2801313": ("Colada de la Barca de Requena", "deslindada"),
     }
 )
-UNMATCHED_CURATED = {("28052", "canada galiana"), ("28052", "vereda de molincaldo")}
+# #794 (ADR 0139): la vía de 28180 con la clasificación anulada no tiene tramo en la IDEM.
+UNMATCHED_CURATED = {
+    ("28052", "canada galiana"),
+    ("28052", "vereda de molincaldo"),
+    ("28180", "colada toledana"),
+}
 CURATED_MUNICIPALITIES = ("28013", "28043", "28052", "28170", "28180")
 COUNTS = {
     "deslindada": 15,
@@ -116,7 +121,8 @@ COUNTS = {
 }
 SUMMARY = (
     "estado jurídico: deslindada=15 deslinde_sin_tramo_asignado=2 deslinde_en_tramitacion=0 "
-    "clasificada_sin_deslinde_localizado=11 antecedente_sin_deslinde_aprobado=1 sin_datos=38 "
+    "clasificada_sin_deslinde_localizado=11 sin_clasificacion_vigente_localizada=0 "
+    "antecedente_sin_deslinde_aprobado=1 sin_datos=38 "
     "(municipios con fichero: 28013, 28043, 28052, 28170, 28180)\n"
 )
 

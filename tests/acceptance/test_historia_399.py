@@ -426,7 +426,12 @@ def test_ca2_textos_aprobados_con_fecha_y_cita_y_marca_de_validacion(
         ),
         "sin_datos": "Sin datos de estado jurídico",
     }
-    assert set(texts) == set(TRAIL_LEGAL_STATES)
+    # #794 (ADR 0139): el estado de una clasificación anulada por sentencia no tiene aún texto
+    # público aprobado; publicarlo falla con un motivo fijo.
+    assert set(texts) == set(TRAIL_LEGAL_STATES) - {"sin_clasificacion_vigente_localizada"}
+    with pytest.raises(pls.LegalStatusNotPublishableError) as annulled:
+        pls.public_legal_status_text("sin_clasificacion_vigente_localizada", [])
+    assert annulled.value.reason == pls.REASON_ANNULMENT_NOT_PUBLISHABLE
     # Varios deslindes aprobados se enumeran, en orden de fecha.
     second = _act("deslinde_aprobado", (2015, 11, 20), "BOCM-20151201-7")
     assert pls.public_legal_status_text("deslindada", [second, approved]) == (

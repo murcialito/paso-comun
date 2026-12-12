@@ -1131,7 +1131,7 @@ def describe_legal_status(state: TrailLegalState, acts: Sequence[LegalAct]) -> s
             f"{format_act_date(annulment.act_date, annulment.date_precision)} "
             f"({cite_disposition(annulment)}) anula la clasificación de la orden de "
             f"{format_act_date(annulled.act_date, annulled.date_precision)} "
-            f"({cite_disposition(annulled)}); sin clasificación vigente localizada en las "
+            f"({cite_disposition(annulled)}); clasificación vigente no localizada en las "
             "fuentes consultadas"
         )
     if state == "antecedente_sin_deslinde_aprobado":
