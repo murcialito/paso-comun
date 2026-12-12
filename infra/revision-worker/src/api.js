@@ -23,7 +23,7 @@ import {
   enDisputa,
   esDesempatadora,
 } from "./decisiones.js";
-import { CANDIDATOS, INDICIOS } from "./colecciones.js";
+import { CANDIDATOS, FRANJAS, INDICIOS } from "./colecciones.js";
 import { COLECCIONES_CAMPO, PREFIJO_CAMPO, claveCampo, entradaCampoDe, ultimosPorPersonaYElemento, validarCuerpoCampo } from "./campo.js";
 import { json, vacia } from "./respuestas.js";
 import { tieneRol } from "./revisoras.js";
@@ -548,6 +548,10 @@ export function crearApi({ ahoraMs, aleatorio }) {
       if (ruta === "/api/indicios/exportar" && metodo === "GET") return await exportar(INDICIOS);
       if (ruta === "/api/mi-nota" && metodo === "GET") return await miNota(CANDIDATOS);
       if (ruta === "/api/indicios/mi-nota" && metodo === "GET") return await miNota(INDICIOS);
+      if (ruta === "/api/franjas/decisiones" && metodo === "POST") return await decidir(FRANJAS);
+      if (ruta === "/api/franjas/mis-decisiones" && metodo === "GET") return await misDecisiones(FRANJAS);
+      if (ruta === "/api/franjas/exportar" && metodo === "GET") return await exportar(FRANJAS);
+      if (ruta === "/api/franjas/mi-nota" && metodo === "GET") return await miNota(FRANJAS);
       if (ruta === "/api/campo/registros" && metodo === "POST") return await registrarCampo();
       if (ruta === "/api/campo/mis-registros" && metodo === "GET") return await misRegistrosCampo();
       if (ruta === "/api/campo/exportar" && metodo === "GET") return await exportarCampo();

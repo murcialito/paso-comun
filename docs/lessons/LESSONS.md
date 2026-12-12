@@ -2533,3 +2533,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección** (CA8, 2026-12-12): para verificar el piloto en local hace falta regenerar `retirada/interno` y lo publicado con `publicar-discrepancias --salida <tmp> --retirados <tmp> --cruces <tmp>` (tarda unos 15 minutos con los siete municipios) y pasar esos directorios a `paquete-franjas`; así no se toca `site/` ni `data/`. Recuento: 28043 19 en cola, 0 sin señal, 0 sin pieza, 1 sin eje; 28013 0 en cola, 30 sin señal, 1 sin pieza, 9 sin eje; 28052 5 en cola, 0 sin señal, 1 sin pieza, 2 sin eje; 28170 0 trozos; 28180 0 en cola, 3 sin señal, 1 sin pieza, 1 sin eje; 28157 sin discrepancias publicadas; 28019 sin vías pecuarias. El recuento no ha identificado qué caso concreto es el de #768; con 19 trozos en cola en 28043 y 5 en 28052, la comprobación de que entra queda para la revisora (no se nombran vías ni km aquí).
   - **Aplica a**: verificación del piloto, trozos retirados.
 
+## [2026-12-12] Historia #773 — colección franjas en la API del backoffice
+
+- **Lección** (#773): un id con barra (`<señal>/<pieza>`) cabe en la clave de R2 sin tocar `claves.js` ni `decisiones.js`: el prefijo `decisiones-franjas/<ine>/<id>/` sigue acotando el caso y `claveRe` casa el id completo con la lista de señales dentro. La lista de señales del Worker es copia de `queue_signals()` y un test de pytest las compara; una señal nueva con puerta abierta rompe ese test antes que el despliegue.
+  - **Aplica a**: Worker del backoffice, colecciones nuevas, ids compuestos.
+- **Lección** (#773): la nota de una decisión de franja se valida con `notaProblema` de siempre, que no rechaza `@` (solo referencia catastral, localizador y palabras vetadas). Añadir el `@` solo a franjas rompería la paridad con `indicios`; si se quiere, se decide para las tres colecciones a la vez (CA4 de #773: byte a byte).
+  - **Aplica a**: validación de notas del backoffice.
