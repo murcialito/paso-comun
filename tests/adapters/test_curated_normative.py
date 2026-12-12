@@ -85,3 +85,44 @@ def test_mensaje_nombra_el_fichero(tmp_path: Path) -> None:
         _write(tmp_path, "{").catalog()
     assert info.value.path == str(tmp_path / "catalogo.json")
     assert str(tmp_path / "catalogo.json") in str(info.value)
+
+
+# --- fuente, rango y apartado (historia #767, ADR 0137) ----------------------------------
+def test_fuente_es_obligatoria(tmp_path: Path) -> None:
+    cites = generar.citations()
+    del cites[1]["fuente"]
+    with pytest.raises(NormativeCatalogFileError, match="sintetica-art-01: faltan fuente"):
+        _write(tmp_path, generar.render(generar.document(cites))).catalog()
+
+
+@pytest.mark.parametrize("value", ["boe", "DOGC", 1, None])
+def test_fuente_de_valor_cerrado(value: Any, tmp_path: Path) -> None:
+    with pytest.raises(NormativeCatalogFileError) as info:
+        _write(tmp_path, _doc_with(1, "fuente", value)).catalog()
+    message = str(info.value)
+    assert "sintetica-art-01: " in message and "fuente" in message
+    if isinstance(value, str):
+        assert value not in message.split("sintetica-art-01: ", 1)[1]
+
+
+def test_cita_del_bocm_se_carga(tmp_path: Path) -> None:
+    cites = [*generar.citations(), generar.bocm_citation()]
+    catalog = _write(tmp_path, generar.render(generar.document(cites))).catalog()
+    bocm = next(c for c in catalog.citations if c.source == "BOCM")
+    assert (bocm.rank, bocm.section) == ("DECRETO", "A) Disposiciones Generales")
+    assert all(c.rank is None and c.section is None for c in catalog.citations if c is not bocm)
+
+
+@pytest.mark.parametrize(("key", "value"), [("rango", "RESOLUCIÓN"), ("apartado", "D) Anuncios")])
+def test_bocm_fuera_de_la_lista_cerrada_se_rechaza(key: str, value: str, tmp_path: Path) -> None:
+    raw = generar.bocm_citation()
+    raw[key] = value
+    with pytest.raises(NormativeCatalogFileError) as info:
+        _write(tmp_path, generar.render(generar.document([raw]))).catalog()
+    assert f"sintetico-bocm-art-01: {key}: " in str(info.value)
+    assert value not in str(info.value)
+
+
+def test_rango_en_cita_del_boe_se_rechaza(tmp_path: Path) -> None:
+    with pytest.raises(NormativeCatalogFileError, match="sintetica-art-01: rango: "):
+        _write(tmp_path, _doc_with(1, "rango", "DECRETO")).catalog()

@@ -27,6 +27,8 @@ pytestmark = pytest.mark.acceptance
 REPO = Path(__file__).resolve().parents[2]
 REGISTRY = REPO / "src" / "parcel_intel" / "sources" / "REGISTRY.md"
 IDS = [
+    "decreto-7-2021-art-26",  # #767: BOCM (ADR 0137)
+    "decreto-7-2021-art-27",
     "ley-3-1995-art-01",
     "ley-3-1995-art-02",
     "ley-3-1995-art-04",
@@ -76,6 +78,7 @@ RETRIEVED = (
         for cid in ("ley-3-1995-art-01", "ley-3-1995-art-16", "ley-3-1995-art-17")
     }
     | {cid: date(2026, 12, 6) for cid in IDS if cid not in _ANTERIORES}
+    | {cid: date(2026, 12, 12) for cid in IDS if cid.startswith("decreto-7-2021-")}
 )
 OTHER_KINDS: tuple[SourceKind, ...] = (
     "catastro_vt",
@@ -95,12 +98,13 @@ def test_ca1_catalogo_real_carga_version_4_con_huellas_y_orden() -> None:
     `version_catalogo` 2, `huella_catalogo` y `texto_sha256` correctas y orden por `id`.
 
     Actualizado por #290 (CA9): la cita del art. 4 sube el catálogo a la versión 3; por #526
-    (CA7), las citas de los arts. 1, 16 y 17 lo suben a la versión 4."""
+    (CA7), las citas de los arts. 1, 16 y 17 lo suben a la versión 4; #528, a la 5, y #767
+    (citas del BOCM, ADR 0137), a la 6."""
     catalog = _catalog()
-    assert catalog.version == 5
-    assert all(c.catalog_version == 5 for c in catalog.citations)
+    assert catalog.version == 6
+    assert all(c.catalog_version == 6 for c in catalog.citations)
     assert all(c.text_sha256 == text_fingerprint(c.text) for c in catalog.citations)
-    assert catalog.fingerprint == catalog_fingerprint(5, catalog.citations)
+    assert catalog.fingerprint == catalog_fingerprint(6, catalog.citations)
     ids = [c.citation_id for c in catalog.citations]
     assert ids == sorted(ids)
 
@@ -136,6 +140,31 @@ def test_ca3_huellas_y_palabras_clave_de_naturaleza_juridica() -> None:
     assert "\n" in by_id["ley-3-1995-art-08"].text  # párrafos unidos con \n
 
 
+# #780: citas cuyo texto vigente es el consolidado (ADR 0060): la procedencia declara
+# `act.php` y `ultima_actualizacion`, no el XML original. Art. 5 de la Ley 8/1998: versión
+# vigente desde 30-12-2023 (Ley 16/2023, art. 2.1); el original dice «Patronato».
+CONSOLIDADA = {"ley-8-1998-art-05": "a5"}
+# Art. 50 de la Ley 8/1998: `xml.php` trae «Levantar acta de» y la consolidada (act.php) «actas»
+# (corrección de errores posterior). La API consolidada no sirve (bloque `a5-2`, omite el
+# apartado 3.a), así que se coteja con `xml.php` aplicando esa corrección conocida.
+CORRECCIONES = {"ley-8-1998-art-50": ("Levantar acta de", "Levantar actas de")}
+CONSOLIDADA_API = (
+    "https://www.boe.es/datosabiertos/api/legislacion-consolidada/id/{boe_id}/texto/bloque/{block}"
+)
+
+
+def _boe_consolidated_article(boe_id: str, block: str) -> str:
+    """Última `<version>` del bloque consolidado, párrafos `parrafo` unidos con `\\n`."""
+    request = urllib.request.Request(  # noqa: S310 - URL fija del BOE
+        CONSOLIDADA_API.format(boe_id=boe_id, block=block), headers={"Accept": "application/xml"}
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:  # noqa: S310
+        root = ET.fromstring(response.read())
+    versions = root.findall(".//bloque/version")
+    assert versions, "la API consolidada no devolvió ninguna versión"
+    return "\n".join("".join(p.itertext()) for p in versions[-1] if p.get("class") == "parrafo")
+
+
 def _boe_article(boe_id: str, number: int) -> str:
     url = f"https://www.boe.es/diario_boe/xml.php?id={boe_id}"
     with urllib.request.urlopen(url, timeout=60) as response:  # noqa: S310 - URL fija del BOE
@@ -166,12 +195,38 @@ def test_ca3_texto_coincide_con_el_xml_del_boe() -> None:
     artículo en el XML del BOE (párrafos unidos con `\\n`, sin el título) entonces coincide
     carácter a carácter, incluida la errata «inalineables»."""
     for citation in _catalog().citations:
+        if citation.source != "BOE":  # las del BOCM las coteja #767 (CA6)
+            continue
         number = int(citation.citation_id.rsplit("-", 1)[1])
-        body = _boe_article(citation.boe_id, number)
+        consolidated = citation.citation_id in CONSOLIDADA
+        body = (
+            _boe_consolidated_article(citation.identifier, CONSOLIDADA[citation.citation_id])
+            if consolidated
+            else _boe_article(citation.identifier, number)
+        )
+        if citation.citation_id in CORRECCIONES:
+            body = body.replace(*CORRECCIONES[citation.citation_id])
+        source = "API consolidada (última versión)" if consolidated else "XML original (xml.php)"
         if "(apartado" in citation.article:  # cita parcial (#526): sus párrafos, literales
-            assert all(line in body.split("\n") for line in citation.text.split("\n"))
+            assert all(line in body.split("\n") for line in citation.text.split("\n")), (
+                citation.citation_id,
+                source,
+            )
         else:
-            assert citation.text == body, citation.citation_id
+            assert citation.text == body, f"{citation.citation_id}: difiere de {source}"
+
+
+def test_ca3_cotejo_con_la_version_declarada_historia_780() -> None:
+    """#780 CA3/CA5. Dada una cita cuyo texto difiera de su fuente cuando falla la prueba
+    entonces el mensaje nombra la cita y la fuente comparada; el art. 5 de la Ley 8/1998 se
+    coteja con la consolidada y el catálogo no cambia (huella sin tocar)."""
+    assert set(CONSOLIDADA) == {"ley-8-1998-art-05"}
+    by_id = {c.citation_id: c for c in _catalog().citations}
+    art5 = by_id["ley-8-1998-art-05"]
+    assert art5.text_sha256 == text_fingerprint(art5.text)
+    assert "órgano competente consultivo en materia de medio ambiente" in art5.text
+    assert "Patronato de la Red" not in art5.text
+    assert art5.url.endswith("#a5")
 
 
 def test_ca4_procedencia_de_cada_cita() -> None:
@@ -179,20 +234,34 @@ def test_ca4_procedencia_de_cada_cita() -> None:
     `ultima_actualizacion` leída de la página consolidada, `consultado` con la fecha real de
     la lectura, `url` con ancla `#a<n>` y la licencia cerrada de ADR 0060.
 
-    Actualizado por #290 (CA9): la fecha de consulta es la de cada cita."""
+    Actualizado por #290 (CA9): la fecha de consulta es la de cada cita; por #767, el
+    test cubre las citas del BOE (las del BOCM las comprueba `test_historia_767`)."""
     expected = {
         "ley-3-1995": ("BOE-A-1995-7241", date(1995, 3, 23), date(2009, 12, 23)),
         "ley-8-1998": ("BOE-A-1998-20648", date(1998, 6, 15), date(2026, 6, 15)),
     }
     for citation in _catalog().citations:
+        if citation.source != "BOE":
+            continue
         boe_id, norm_date, updated = expected[citation.citation_id.rsplit("-art-", 1)[0]]
         number = int(citation.citation_id.rsplit("-", 1)[1])
-        assert citation.boe_id == boe_id
+        assert citation.identifier == boe_id
         assert citation.norm_date == norm_date
         assert citation.last_updated == updated
         assert citation.retrieved_at == RETRIEVED[citation.citation_id]
         assert citation.url == f"https://www.boe.es/buscar/act.php?id={boe_id}#a{number}"
         assert citation.license == BOE_REUSE_LICENSE
+
+
+def test_ca4_registry_anota_la_consolidada_del_art_5_historia_780() -> None:
+    """#780 CA4. Dado `REGISTRY.md` (sección BOE) cuando se lee entonces anota que
+    `ley-8-1998-art-05` es la versión consolidada de Ley 16/2023, vigente desde 30-12-2023, y
+    por qué difiere del XML original."""
+    text = REGISTRY.read_text(encoding="utf-8")
+    start = text.index("### Contenido del catálogo — historia #188")
+    section = text[start : text.index("\n## ", start)]
+    for needle in ("ley-8-1998-art-05", "Ley 16/2023", "30-12-2023", "Patronato", "#780"):
+        assert needle in section, needle
 
 
 def test_ca5_registry_recoge_lecturas_y_decisiones() -> None:

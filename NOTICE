@@ -186,6 +186,24 @@ Solo trazados derivados, cuando haya una unidad aceptada; las imágenes de los p
   consideración de oficiales y auténticos los textos publicados en la edición electrónica del
   Boletín Oficial del Estado. La Agencia no participa, patrocina ni apoya este uso.
 
+### Boletín Oficial de la Comunidad de Madrid — texto de disposiciones de carácter general citadas (historia #767, ADR 0137)
+
+- Qué se publica: el texto literal de artículos de disposiciones de carácter general
+  (decretos, leyes y órdenes normativas del apartado «A) Disposiciones Generales») tal como
+  se publicaron en el BOCM, copiado del XML de la disposición
+  (`https://www.bocm.es/boletin/CM_Orden_BOCM/AAAA/MM/DD/<identificador>.xml`) en
+  `curated/normativa/catalogo.json`. Hoy, los arts. 26 y 27 del Decreto 7/2021, de 27 de
+  enero, Reglamento de Vías Pecuarias de la Comunidad de Madrid (BOCM-20210201-1).
+- Base: el aviso legal del BOCM (https://www.bocm.es/aviso-legal) no publica condiciones de
+  reutilización; las disposiciones legales y reglamentarias no son objeto de propiedad
+  intelectual (art. 13 del texto refundido de la Ley de Propiedad Intelectual,
+  BOE-A-1996-8930). No se publica ningún otro texto del BOCM (anuncios, resoluciones).
+- Atribución: `Fuente: BOCM`, con la URL del XML de la disposición, la fecha de consulta y la
+  de publicación.
+- Aviso: texto tal como se publicó en el Boletín Oficial de la Comunidad de Madrid, sin las
+  modificaciones posteriores que pueda tener. Únicamente tiene la consideración de oficial el
+  texto publicado en el Boletín Oficial de la Comunidad de Madrid.
+
 ## Información derivada de fuentes que no se publican
 
 ### Dirección General del Catastro — indicios derivados (ADR 0041)

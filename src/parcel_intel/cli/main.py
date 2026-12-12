@@ -87,7 +87,10 @@ from parcel_intel.adapters.curated_indicios.review_sink import (
 from parcel_intel.adapters.curated_legal_status import CuratedLegalStatusCatalog
 from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
 from parcel_intel.adapters.curated_normative import CuratedNormativeCatalogFile
-from parcel_intel.adapters.curated_strips import CuratedStripReviewFiles
+from parcel_intel.adapters.curated_strips import (
+    CuratedStripReviewFiles,
+    CuratedWithdrawnStripReviewFiles,
+)
 from parcel_intel.adapters.cut_candidate_files import (
     GeoJsonCutCandidateReader,
     GeoJsonCutCandidateWriter,
@@ -376,7 +379,10 @@ from parcel_intel.application.build_street_citations import BuildStreetCitations
 from parcel_intel.application.build_street_directory_layer import (
     BuildStreetDirectoryRoadLayersUseCase,
 )
-from parcel_intel.application.build_strip_packages import BuildStripPackagesUseCase
+from parcel_intel.application.build_strip_packages import (
+    BuildStripPackagesUseCase,
+    WithdrawnStripCounts,
+)
 from parcel_intel.application.build_trail_evidence import BuildTrailEvidenceUseCase
 from parcel_intel.application.cadastral_shapefile_report import (
     BuildCadastralShapefileReportUseCase,
@@ -5399,18 +5405,24 @@ def build_strip_packages_use_case(
     width_dir: Path,
     parcel_strip_dir: Path,
     output_dir: Path,
+    withdrawn_dir: Path | None = None,
+    published_dir: Path | None = None,
 ) -> BuildStripPackagesUseCase:
     """Composition root de `paquete-franjas` (historia #771, ADR A de #769). Solo ficheros
     internos: las señales de `queue_signals()` (SIGPAC no), la capa de vías pecuarias y las
-    revisiones de `curated/franjas/`. Sin red, base de datos ni LLM."""
+    revisiones de `curated/franjas/`. Con `withdrawn_dir` y `published_dir` (#783, ADR 0138)
+    añade los trozos retirados por #416 con señal de franja; sin ellos, solo franjas. Sin red,
+    base de datos ni LLM."""
     signals: dict[StripSignalName, StripSignalSource] = {
         "estrechamiento_via_pecuaria": GeoJsonWidthSignalReader(width_dir),
         "parcela_en_franja": GeoJsonParcelStripReader(parcel_strip_dir),
     }
     layers = _trail_layer_reader(derived_dir)
+    pieces = GeoJsonLivestockTrailPiecesReader(derived_dir / "vias_pecuarias")
+    with_withdrawn = withdrawn_dir is not None and published_dir is not None
     return BuildStripPackagesUseCase(
         listing=ListStripReviewsUseCase(
-            pieces=GeoJsonLivestockTrailPiecesReader(derived_dir / "vias_pecuarias"),
+            pieces=pieces,
             layers=layers,
             signals={name: signals[name] for name in queue_signals()},
             reviews=CuratedStripReviewFiles(curated_dir, roster_path),
@@ -5418,6 +5430,23 @@ def build_strip_packages_use_case(
         signals=signals,
         layers=layers,
         sink=JsonStripPackageSink(output_dir, WmsReviewImageryPlanner()),
+        withdrawn=JsonWithdrawnPiecesReader(withdrawn_dir) if withdrawn_dir is not None else None,
+        published=PublishedIndicioFileReader(published_dir) if published_dir is not None else None,
+        pieces=pieces if with_withdrawn else None,
+        withdrawn_reviews=(
+            CuratedWithdrawnStripReviewFiles(curated_dir, roster_path) if with_withdrawn else None
+        ),
+    )
+
+
+def _withdrawn_strip_line(counts: WithdrawnStripCounts) -> str:
+    """La línea de trozos retirados de `paquete-franjas --retirados` (#783, ADR 0138)."""
+    if counts.without_publication:
+        return "trozos retirados: sin discrepancias publicadas; solo franjas"
+    return (
+        f"trozos retirados: {counts.queued} en cola, {counts.without_signal} sin señal, "
+        f"{counts.without_piece} sin pieza, {counts.without_route} sin eje, "
+        f"{counts.resolved} resueltos"
     )
 
 
@@ -5436,6 +5465,9 @@ def _paquete_franjas(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
+    if (args.retirados is None) != (args.publicado is None):
+        print("ERROR: --retirados y --publicado van juntas o ninguna.", file=sys.stderr)
+        return 2
     use_case = build_strip_packages_use_case(
         args.curated,
         args.revisoras,
@@ -5443,6 +5475,8 @@ def _paquete_franjas(args: argparse.Namespace) -> int:
         args.estrechamiento,
         args.parcela_franja,
         args.salida,
+        withdrawn_dir=args.retirados,
+        published_dir=args.publicado,
     )
     failed = False
     for result in use_case.execute(codes):
@@ -5452,6 +5486,8 @@ def _paquete_franjas(args: argparse.Namespace) -> int:
             print(
                 f"{shown}: {result.packages} paquetes (alta {result.high}, media {result.medium})"
             )
+            if result.withdrawn is not None:
+                print(f"{shown}: {_withdrawn_strip_line(result.withdrawn)}")
         elif result.outcome == "sin_vias":
             print(f"{shown}: sin vías pecuarias que revisar")
         else:
@@ -9022,6 +9058,21 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("curated/candidatos/revisoras.json"),
         help="Revisoras activas: fija el régimen",
+    )
+    franjas_parser.add_argument(
+        "--retirados",
+        type=Path,
+        default=None,
+        help="Ficheros internos <ine>.json de trozos retirados por #416 (por defecto "
+        "data/derived/retirada/interno, a partir de #784); con --publicado añade a la cola los "
+        "trozos cuya pieza tiene señal de franja media o alta (ADR 0138). Sin ambos, solo franjas",
+    )
+    franjas_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=None,
+        help="Capas publicadas (solo lectura): discrepancias/<ine>.geojson, con cuya huella "
+        "debe casar el fichero de trozos retirados. Va con --retirados",
     )
     franjas_parser.add_argument(
         "--salida",

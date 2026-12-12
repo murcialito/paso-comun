@@ -32,3 +32,5 @@
 - Cortar la pieza por km sobre el eje: la pieza es un polígono, y haría falta el eje y un corte perpendicular.
 - Restar zonas de Catastro o del planeamiento directamente: deja de ser «los mismos trozos» y obliga a leer Catastro al publicar.
 - Retirar la pieza entera si toca un trozo retirado: perdería kilómetros rurales de piezas largas.
+
+Trozos retirados en el backoffice: ADR 0138.

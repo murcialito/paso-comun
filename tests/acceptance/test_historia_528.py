@@ -127,9 +127,9 @@ def test_ca3_citas_y_articulos_coinciden_con_el_catalogo() -> None:
     consolidado; un test lo comprueba contra el catálogo normativo
     (`curated/normativa/catalogo.json`, subiendo su `version` si se añaden citas, ADR 0060)."""
     catalogo = _catalogo()
-    assert catalogo.version == 5
-    assert all(c.catalog_version == 5 for c in catalogo.citations)
-    assert catalogo.fingerprint == catalog_fingerprint(5, catalogo.citations)
+    assert catalogo.version == 6  # #767 sube el catálogo a la versión 6
+    assert all(c.catalog_version == 6 for c in catalogo.citations)
+    assert catalogo.fingerprint == catalog_fingerprint(6, catalogo.citations)
     por_id = {c.citation_id: c for c in catalogo.citations}
     for cita in por_id.values():
         assert cita.text_sha256 == text_fingerprint(cita.text)
