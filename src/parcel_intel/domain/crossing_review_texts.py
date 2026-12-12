@@ -74,9 +74,7 @@ class CrossingReviewTextsError(ValueError):
 
 def crossing_review_text_fingerprint() -> str:
     """Texto canónico de los textos: líneas `clave|texto` ordenadas por clave."""
-    return "\n".join(
-        f"{key}|{CROSSING_REVIEW_TEXTS[key]}" for key in sorted(CROSSING_REVIEW_TEXTS)
-    )
+    return "\n".join(f"{key}|{CROSSING_REVIEW_TEXTS[key]}" for key in sorted(CROSSING_REVIEW_TEXTS))
 
 
 def compute_crossing_review_text_hash() -> str:

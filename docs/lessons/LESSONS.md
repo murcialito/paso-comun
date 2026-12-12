@@ -2497,3 +2497,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: diseño (mapas del backoffice).
 - **Lección**: un importador que compara decisiones por instante («misma hora, contenido distinto» es fallo) obliga a que un test que «añade» un dato a una decisión ya importada lo haga con una decisión nueva y posterior, como en el backoffice. La `exportado_en` de la exportación sintética debe ser posterior a todas las decisiones.
   - **Aplica a**: tests (importadores de decisiones).
+- **Lección** (#771): la fracción de una señal de franja no significa lo mismo en todas: en estrechamiento es lo **cubierto** por parcela de camino (`1 − f` es lo afectado) y en parcela en la franja es lo afectado. Ordenar la cola por la fracción cruda pone primero la pieza menos grave; ordena siempre por `affected_fraction` y deja en el test una pieza de cada señal en la misma banda.
+  - **Aplica a**: paquetes de franjas, backoffice, señales de franja.
+- **Lección** (#771): una barrera de `@` sobre el documento serializado tiene que admitir el sufijo de versión de los esquemas y métodos (`paquete_franja@1`, `estrechamiento_via_pecuaria@2`); sin esa excepción rechaza todo paquete. La excepción es solo `(?<=[a-z_])@[0-9]+`: cualquier otra arroba sigue siendo un correo.
+  - **Aplica a**: barreras de paquetes del backoffice.
