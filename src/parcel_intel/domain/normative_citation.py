@@ -219,9 +219,7 @@ class NormativeCitation:
             raise fail("consultado", "anterior a fecha_norma")
         if self.retrieved_at < self.last_updated:
             raise fail("consultado", "anterior a ultima_actualizacion")
-        if self.source == "BOCM" and self.last_updated != _bocm_publication_date(
-            self.identifier
-        ):
+        if self.source == "BOCM" and self.last_updated != _bocm_publication_date(self.identifier):
             raise fail(
                 "ultima_actualizacion",
                 "en el BOCM debe ser la fecha de publicación de su identificador",

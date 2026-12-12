@@ -2501,3 +2501,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: paquetes de franjas, backoffice, señales de franja.
 - **Lección** (#771): una barrera de `@` sobre el documento serializado tiene que admitir el sufijo de versión de los esquemas y métodos (`paquete_franja@1`, `estrechamiento_via_pecuaria@2`); sin esa excepción rechaza todo paquete. La excepción es solo `(?<=[a-z_])@[0-9]+`: cualquier otra arroba sigue siendo un correo.
   - **Aplica a**: barreras de paquetes del backoffice.
+
+## [2026-12-12] Historia #767 — Citas del BOCM en el catálogo normativo
+
+- **Lección**: el portal de legislación consolidada de la Comunidad de Madrid (`gestiona.comunidad.madrid/wleg_pub/servlet/Servidor?opcion=VerHtml&nmnorma=<n>`, en `consolidada_por` del XML del BOCM) carga el texto con JavaScript: con `curl` solo llega la plantilla, y cambiar `opcion` (`VerPdf`, `VerWord`) devuelve lo mismo. Con el navegador integrado sí se lee: el texto está en un `<embed>` a `/wleg_pub/html/ficheroTemporal_<n>.html`, que se puede pedir con `fetch` desde la propia página. Las notas de pie del consolidado (`[1].- BOCM de …`) dicen si hubo modificaciones. «ver Análisis» descarga un fichero y no se lee así.
+  - **Aplica a**: implementación (antes de citar una norma de la Comunidad, comprobar si está modificada).
+- **Lección**: el buscador avanzado del BOCM no aplica la frase exacta con números de norma: `"Decreto 7/2021"` devuelve edictos judiciales con «7/2021» y no el propio decreto. Con la fecha (`"Decreto 7/2021, de 27 de enero"`) el decreto sale el primero y sirve de control positivo. Su primera página no es un negativo; el negativo lo da el consolidado.
+  - **Aplica a**: implementación y refinador (búsquedas en el BOCM, como en #282).
+- **Lección**: el texto del XML del BOCM trae dobles espacios tras el número de apartado y tabuladores tras las letras («a)\tEn zona urbana»). La cita se copia byte a byte y la huella cubre esos caracteres; no se normaliza nada. Para comparar con el consolidado (otro formato), se pliegan espacios, comillas y mayúsculas en los dos lados y se comparan las huellas.
+  - **Aplica a**: implementación (citas del BOCM).
+- **Lección**: renombrar un campo de una entidad congelada (`boe_id` → `identifier`) rompe también los tests que construyen la entidad por nombre (`identifier=`) y los diccionarios de campos (`"boe_id": …`). `grep -rn "boe_id" tests src` antes de dar por cerrado el cambio; en macOS, `sed` no entiende `\b`: usa `perl -pi -e`.
+  - **Aplica a**: implementación.
