@@ -4,6 +4,8 @@
 // `recorrer.js` (¿cae este punto en zona excluida?) y a `mapa.js` (dibujar solo lo que no cae).
 
 const EPS = 1e-12;
+const TOLERANCIA = 1e-10; // grados (~1 cm): un vértice a esa distancia de una arista está sobre ella
+const LADO = 1e-9; // grados: desplazamiento a cada lado de un borde para saber qué hay a cada lado
 
 const esNumero = (n) => typeof n === "number" && Number.isFinite(n);
 const esPar = (p) => Array.isArray(p) && p.length >= 2 && esNumero(p[0]) && esNumero(p[1]);
@@ -95,6 +97,54 @@ function cruce(a, b, c, d) {
   return { t, u, p: [a[0] + t * rx, a[1] + t * ry] };
 }
 
+// Posición t (0..1, extremos excluidos) del punto p sobre el segmento a-b, o `null` si no está en él.
+function posicionEnSegmento(p, a, b) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const largo2 = dx * dx + dy * dy;
+  const t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / largo2;
+  if (t <= EPS || t >= 1 - EPS) return null;
+  const distancia = Math.abs(dx * (p[1] - a[1]) - dy * (p[0] - a[0])) / Math.sqrt(largo2);
+  return distancia <= TOLERANCIA ? t : null;
+}
+
+// Parte las aristas de zonas distintas en sus cruces y en los vértices de una que caen sobre la otra
+// (bordes compartidos o solapados), para que cada trozo quede entero a un lado de las demás zonas.
+function partirEntreZonas(aristasZ) {
+  for (let i = 0; i < aristasZ.length; i += 1) {
+    for (let j = i + 1; j < aristasZ.length; j += 1) {
+      const e1 = aristasZ[i];
+      const e2 = aristasZ[j];
+      if (e1.dueno === e2.dueno || !cajasSeCruzan(e1.caja, e2.caja)) continue;
+      const x = cruce(e1.a, e1.b, e2.a, e2.b);
+      if (x !== null) {
+        e1.cortes.push({ t: x.t, p: x.p });
+        e2.cortes.push({ t: x.u, p: x.p });
+        continue;
+      }
+      for (const p of [e2.a, e2.b]) {
+        const t = posicionEnSegmento(p, e1.a, e1.b);
+        if (t !== null) e1.cortes.push({ t, p });
+      }
+      for (const p of [e1.a, e1.b]) {
+        const t = posicionEnSegmento(p, e2.a, e2.b);
+        if (t !== null) e2.cortes.push({ t, p });
+      }
+    }
+  }
+}
+
+// ¿Es el trozo borde de la unión de las zonas? Sí si, a un lado, hay zona y, al otro, no (así un
+// borde compartido o tapado por otra zona no cuenta).
+function bordeDeLaUnion(trozo, zonas) {
+  const dx = trozo[1][0] - trozo[0][0];
+  const dy = trozo[1][1] - trozo[0][1];
+  const largo = Math.hypot(dx, dy);
+  const m = [(trozo[0][0] + trozo[1][0]) / 2, (trozo[0][1] + trozo[1][1]) / 2];
+  const n = [(-dy / largo) * LADO, (dx / largo) * LADO];
+  return enZonas([m[0] + n[0], m[1] + n[1]], zonas) !== enZonas([m[0] - n[0], m[1] - n[1]], zonas);
+}
+
 // Aristas de un anillo (sin las de largo cero), cada una con la lista de cortes que se le añadirán.
 function aristasDe(anillo, dueno) {
   const aristas = [];
@@ -170,6 +220,7 @@ function recortarPoligono(anillos, zonas) {
       ez.cortes.push({ t: x.u, p: x.p });
     }
   }
+  partirEntreZonas(aristasZ);
   const conservadas = [];
   for (const ea of aristasA) {
     for (const trozo of trozosDe(ea)) {
@@ -180,7 +231,7 @@ function recortarPoligono(anillos, zonas) {
   for (const ez of aristasZ) {
     for (const trozo of trozosDe(ez)) {
       const medio = [(trozo[0][0] + trozo[1][0]) / 2, (trozo[0][1] + trozo[1][1]) / 2];
-      if (dentroDeAnillos(medio, anillos) && !enZonas(medio, zonas, ez.dueno)) conservadas.push(trozo);
+      if (dentroDeAnillos(medio, anillos) && bordeDeLaUnion(trozo, zonas)) conservadas.push(trozo);
     }
   }
   return encadenar(conservadas);

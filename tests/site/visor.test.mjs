@@ -9222,3 +9222,27 @@ test("H411 CA8: con el modo inactivo los estilos y las geometrías de la capa no
   assert.equal(JSON.stringify(colPlan), copia, "el dato de planeamiento no se modifica");
   assert.equal(JSON.stringify(viaA.geometry), JSON.stringify({ type: "Polygon", coordinates: caja(-3.401, 40.1, VIA_A_ESTE, 40.101) }));
 });
+
+test("H411 CA1: varias zonas solapadas o adyacentes recortan como su unión (sin resalte en suelo urbanizado)", () => {
+  const franja = { type: "Polygon", coordinates: caja(-3.4010, 40.1000, -3.3990, 40.1010) };
+  const par = (c1, c2, cat2 = "urbanizable") =>
+    zonasExcluidas(planeamiento411(feature411("a", "urbano", poligono411(c1)), feature411("b", cat2, poligono411(c2))), EX.categorias);
+  const escenarios = {
+    solapadas: par(caja(-3.4006, 40.0995, -3.4000, 40.1004), caja(-3.4003, 40.1002, -3.3996, 40.1015)),
+    adyacentes: par(caja(-3.4006, 40.0995, -3.4000, 40.1015), caja(-3.4000, 40.0995, -3.3994, 40.1015)),
+    contenida: par(caja(-3.4006, 40.0995, -3.3996, 40.1015), caja(-3.4004, 40.0998, -3.3999, 40.1012), "parcelacion_catalogada"),
+    bordeParcial: par(caja(-3.4006, 40.0995, -3.4000, 40.1004), caja(-3.4000, 40.1000, -3.3995, 40.1008)),
+  };
+  for (const [nombre, zonas] of Object.entries(escenarios)) {
+    const recorte = recortarGeometria(franja, zonas);
+    let comprobados = 0;
+    for (let i = 0; i < 80; i += 1) {
+      for (let j = 0; j < 40; j += 1) {
+        const p = [-3.4010 + ((i + 0.37) / 80) * 0.002, 40.1 + ((j + 0.61) / 40) * 0.001];
+        assert.equal(dentroDe(recorte, p), !enZonas(p, zonas), `${nombre}: ${p}`);
+        comprobados += 1;
+      }
+    }
+    assert.equal(comprobados, 3200);
+  }
+});
