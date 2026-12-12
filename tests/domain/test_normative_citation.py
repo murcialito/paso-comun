@@ -1,18 +1,30 @@
-"""Tests unitarios de `domain/normative_citation.py` (historia #187). Datos sintéticos."""
+"""Tests unitarios de `domain/normative_citation.py` (historias #187 y #767). Datos
+sintéticos."""
 
 from datetime import date
 from typing import Any, get_args
 
 import pytest
 
+from parcel_intel.domain.legal_status import BOCM_LICENSE
 from parcel_intel.domain.normative_citation import (
+    BOCM_DATE_LABEL,
+    BOCM_GENERAL_PROVISION_RANKS,
+    BOCM_GENERAL_PROVISION_SECTION,
+    BOCM_INFORMATIVE_NOTICE,
+    BOCM_NORMATIVE_LICENSE,
+    BOE_DATE_LABEL,
+    BOE_INFORMATIVE_NOTICE,
     BOE_REUSE_LICENSE,
+    BOE_SOURCE_NOTICE,
     MAX_TEXT_LENGTH,
     InvalidNormativeCitationError,
     NormativeCatalog,
     NormativeCitation,
+    bocm_xml_url,
     build_catalog,
     catalog_fingerprint,
+    citation_attribution,
     citation_payload,
     is_citation_id,
     text_fingerprint,
@@ -26,7 +38,7 @@ def _citation(**overrides: Any) -> NormativeCitation:
     fields: dict[str, Any] = {
         "citation_id": "sintetica-art-01",
         "norm_title": "Ley sintética 9/2090",
-        "boe_id": "BOE-A-9999-1",
+        "identifier": "BOE-A-9999-1",
         "article": "Artículo 1",
         "norm_date": date(2090, 3, 23),
         "last_updated": date(2090, 3, 23),
@@ -134,7 +146,7 @@ def test_payload_y_huella_coinciden_con_el_oraculo_independiente() -> None:
     assert catalog_fingerprint(1, citations[::-1]) == catalog_fingerprint(1, citations)
     payload = citation_payload(citations[1])
     assert payload["nota"] is None
-    assert set(payload) == set(cites[0]) | {"nota"}
+    assert set(payload) == set(cites[0]) | {"nota", "rango", "apartado"}
 
 
 def test_catalogo_vacio_y_por_fuente() -> None:
@@ -167,3 +179,114 @@ def test_for_source_con_cita_de_dos_tipos() -> None:
     assert [c.citation_id for c in catalog.for_source("catastro_vt")] == ["a", "b"]
     assert [c.citation_id for c in catalog.for_source("via_pecuaria_oficial")] == ["a"]
     assert catalog.for_source("mtn50_historico") == ()
+
+
+# --- BOCM (historia #767, ADR 0137) ------------------------------------------------------
+_BOCM_ID = "BOCM-20900324-1"
+_BOCM_URL = f"https://www.bocm.es/boletin/CM_Orden_BOCM/2090/03/24/{_BOCM_ID}.xml"
+
+
+def _bocm(**overrides: Any) -> NormativeCitation:
+    fields: dict[str, Any] = {
+        "citation_id": "sintetico-bocm-art-01",
+        "identifier": _BOCM_ID,
+        "norm_date": date(2090, 3, 20),
+        "last_updated": date(2090, 3, 24),
+        "url": _BOCM_URL,
+        "retrieved_at": date(2099, 1, 1),
+        "license": BOCM_NORMATIVE_LICENSE,
+        "source": "BOCM",
+        "rank": "DECRETO",
+        "section": BOCM_GENERAL_PROVISION_SECTION,
+    }
+    fields.update(overrides)
+    return _citation(**fields)
+
+
+def test_cita_del_bocm_valida() -> None:
+    citation = _bocm()
+    assert citation.source == "BOCM"
+    assert citation.rank == "DECRETO"
+
+
+@pytest.mark.parametrize("rank", BOCM_GENERAL_PROVISION_RANKS)
+def test_rangos_admitidos_del_bocm(rank: str) -> None:
+    _bocm(rank=rank)
+
+
+@pytest.mark.parametrize(
+    ("overrides", "field"),
+    [
+        ({"source": "DOGC"}, "fuente"),
+        ({"identifier": "BOE-A-9999-1"}, "identificador"),
+        ({"identifier": "BOCM-20900230-1", "url": _BOCM_URL}, "identificador"),
+        ({"url": _BOCM_URL.replace(".xml", ".PDF")}, "url"),
+        ({"url": _BOCM_URL + "#a1"}, "url"),
+        ({"url": "https://www.bocm.es/bocm-20900324-1"}, "url"),
+        ({"url": _BOCM_URL.replace("/24/", "/25/")}, "url"),
+        ({"license": BOE_REUSE_LICENSE}, "licencia"),
+        ({"license": BOCM_LICENSE}, "licencia"),
+        ({"rank": None}, "rango"),
+        ({"rank": "RESOLUCIÓN"}, "rango"),
+        ({"rank": "ANUNCIO"}, "rango"),
+        ({"rank": "decreto"}, "rango"),
+        ({"section": None}, "apartado"),
+        ({"section": "C) Otras Disposiciones"}, "apartado"),
+        ({"section": "a) disposiciones generales"}, "apartado"),
+        ({"last_updated": date(2090, 3, 23)}, "ultima_actualizacion"),
+    ],
+)
+def test_cita_del_bocm_no_valida(overrides: dict[str, Any], field: str) -> None:
+    with pytest.raises(InvalidNormativeCitationError) as info:
+        _bocm(**overrides)
+    assert str(info.value).startswith(f"sintetico-bocm-art-01: {field}: ")
+    for value in overrides.values():
+        if isinstance(value, str) and value not in {BOCM_GENERAL_PROVISION_SECTION}:
+            assert value not in str(info.value)
+
+
+@pytest.mark.parametrize(("field", "value"), [("rank", "DECRETO"), ("section", "x")])
+def test_cita_del_boe_con_rango_o_apartado_se_rechaza(field: str, value: str) -> None:
+    with pytest.raises(InvalidNormativeCitationError) as info:
+        _citation(**{field: value})
+    assert ("rango" if field == "rank" else "apartado") in str(info.value)
+    assert value not in str(info.value).split(": ", 2)[2]
+
+
+def test_url_del_xml_del_bocm() -> None:
+    assert bocm_xml_url(_BOCM_ID) == _BOCM_URL
+    with pytest.raises(InvalidNormativeCitationError, match="identificador"):
+        bocm_xml_url("BOCM-2090-1")
+
+
+def test_licencia_del_bocm_distinta_de_la_del_estado_juridico() -> None:
+    assert BOCM_NORMATIVE_LICENSE != BOCM_LICENSE
+    assert "art. 13" in BOCM_NORMATIVE_LICENSE
+
+
+def test_atribucion_por_fuente() -> None:
+    boe = citation_attribution(_citation())
+    assert (boe.source_notice, boe.date_label) == (BOE_SOURCE_NOTICE, BOE_DATE_LABEL)
+    assert boe.informative_notice == BOE_INFORMATIVE_NOTICE
+    bocm = citation_attribution(_bocm())
+    assert bocm.source_notice == "Fuente: BOCM"
+    assert bocm.date_label == BOCM_DATE_LABEL
+    assert bocm.url == _BOCM_URL
+    assert bocm.retrieved_at == date(2099, 1, 1)
+    assert bocm.last_updated == date(2090, 3, 24)
+    assert bocm.informative_notice == BOCM_INFORMATIVE_NOTICE
+
+
+def test_payload_del_bocm_y_oraculo() -> None:
+    raw = generar.bocm_citation()
+    citation = _bocm(text=raw["texto"], norm_title=raw["norma"], article=raw["articulo"])
+    payload = citation_payload(citation)
+    assert (payload["fuente"], payload["rango"], payload["apartado"]) == (
+        "BOCM",
+        "DECRETO",
+        BOCM_GENERAL_PROVISION_SECTION,
+    )
+    assert payload == raw | {"nota": None, "version_catalogo": 1}
+    assert catalog_fingerprint(1, [citation]) == generar.catalog_fingerprint(1, [raw])
+    boe = citation_payload(_citation())
+    assert (boe["fuente"], boe["rango"], boe["apartado"]) == ("BOE", None, None)

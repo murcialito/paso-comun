@@ -117,7 +117,7 @@ def render_applicable_regulation(block: ApplicableRegulationBlock) -> str:
                     f"URL oficial: {cited.url}",
                     f"Consultado: {cited.retrieved_at.isoformat()}",
                     f"{attribution.source_notice}. "
-                    f"Última actualización: {attribution.last_updated.isoformat()}",
+                    f"{attribution.date_label}: {attribution.last_updated.isoformat()}",
                     attribution.informative_notice,
                 )
             )
