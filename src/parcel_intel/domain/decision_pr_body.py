@@ -15,18 +15,25 @@ from typing import Final
 
 from parcel_intel.domain.import_summary import ImportSummary, MunicipalSummary
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
+from parcel_intel.domain.strip_package import STRIP_ID_RE
 
 MAX_IDS_PER_LIST: Final = 200
 MAX_BODY_CHARS: Final = 60_000
 
 _COMMIT_RE: Final = re.compile(r"[0-9a-f]{40}")
 _ALLOWED_RE: Final = re.compile(r"[A-Za-zÁÉÍÓÚÜÑáéíóúüñ0-9 \n.,:;()/\-«»#*]*")
+_STRIP_ID_TOKEN_RE: Final = re.compile(
+    r"franjas/(?:" + STRIP_ID_RE.pattern.removeprefix("^").removesuffix("$") + ")"
+)
+"""Un id de franja del resumen (`franjas/<señal>/<pieza>`, historia #775): lleva «_» en la señal,
+que la lista blanca no admite en ningún otro sitio (#709: nombres de fichero)."""
 _CAPS: Final = (MAX_IDS_PER_LIST, 100, 50, 20, 10, 0)
 
 _TITLES: Final = {
     "candidatos": "Candidatos a corte",
     "indicios": "Indicios de tramos",
     "campo": "Comprobaciones de campo",
+    "franjas": "Indicios de franja",
 }
 
 
@@ -45,7 +52,7 @@ def pr_body_problems(text: str) -> tuple[str, ...]:
         problems.append("lleva algo con forma de localizador de parcela")
     if len(text) > MAX_BODY_CHARS:
         problems.append("pasa del máximo de caracteres")
-    if _ALLOWED_RE.fullmatch(text) is None:
+    if _ALLOWED_RE.fullmatch(_STRIP_ID_TOKEN_RE.sub("", text)) is None:
         problems.append("lleva un carácter fuera de la lista blanca")
     return tuple(problems)
 

@@ -1114,6 +1114,36 @@ class IndicioReviewSinkError(Exception):
         self.detail = detail
 
 
+class StripExportFileError(Exception):
+    """Una exportación de franjas del backoffice (`exportacion_franjas@1`) no se puede leer o no
+    cumple el formato -- historia #775. Se rechaza entera. El mensaje público es solo `detail`
+    (sin la ruta ni ningún valor del fichero)."""
+
+    def __init__(self, entry: str, detail: str) -> None:
+        super().__init__(detail)
+        self.entry = entry
+        self.detail = detail
+
+
+class StripReviewSinkError(Exception):
+    """No se pudieron escribir los ficheros `revisiones/<revisora>.json` de franjas de un
+    municipio -- historia #775. `revisiones/` queda como estaba. Motivo fijo, sin valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+class StripFingerprintFileError(Exception):
+    """El índice de paquetes de franjas (`indice_paquetes_franjas@1`) no se puede leer o no
+    cumple el formato -- historia #775. El detalle nombra rutas de claves, nunca el valor."""
+
+    def __init__(self, where: str, detail: str) -> None:
+        super().__init__(f"{where}: {detail}")
+        self.where = where
+        self.detail = detail
+
+
 class StreetDirectorySourceUnavailableError(Exception):
     """Un recurso del Callejero de la Comunidad de Madrid no está en la caché cruda con el modo
     sin red -- historia #624 (CA1). `resource` es «feed de servicio», «feed del dataset» o
