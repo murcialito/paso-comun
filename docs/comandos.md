@@ -1017,7 +1017,16 @@ uv run python -m parcel_intel.cli.main paquete-indicios --municipio 28043 [--mun
 # serializado y tope de 2.000.000 bytes por fichero: rechaza el municipio entero sin escribir nada (el directorio anterior queda intacto) y los mensajes nombran la ruta de claves, nunca el valor.
 # Salida: `<ine>: N paquetes (alta a, media m)`, `<ine>: sin vías pecuarias que revisar` o `FALLO <ine>: <motivo fijo>` (stderr, sale con 1); un municipio que falla no frena el lote. Mismos
 # ficheros, mismos bytes. Sin --municipio ni --ambito sale con 1.
-uv run python -m parcel_intel.cli.main paquete-franjas --municipio 28043 [--municipio ...] [--ambito] [--capas data/derived] [--estrechamiento data/derived/estrechamiento/interno] [--parcela-franja data/derived/parcela_franja/interno] [--curated curated/franjas] [--revisoras curated/candidatos/revisoras.json] [--salida data/derived/backoffice/paquetes_franjas]
+# Trozos retirados por #416 (historia #783, ADR 0138): con `--retirados DIR` (los `<ine>.json` internos de `publicar-discrepancias`, `trozos_retirados@1`) y `--publicado DIR` (raíz de lo publicado,
+# `discrepancias/<ine>.geojson`; solo para la huella) añade a la cola los trozos cuya pieza tiene `parcela_en_franja` o `estrechamiento_via_pecuaria` con confianza media o alta (SIGPAC no cuenta). Cada
+# trozo se asocia a la pieza de su vía (`vp-<CD_VP>`) que contiene su punto medio (sin rescate por distancia) y sale como `retirado/<pieza>/<k>.json` (`paquete_trozo_retirado@1`: pieza y trozo en
+# EPSG:4326, motivo fijo, longitud, km, señales con confianza y evidencia, procedencia con método y huella de la retirada, cuadro de imágenes centrado en el trozo) con entrada de índice
+# `origen: "retirado"` y `motivo`; `k` es el ordinal del trozo entre los de su pieza en el orden del fichero. Nada va a `site/`. Un trozo sin vía, sin pieza, sin señal que cuente (o solo baja o SIGPAC) o
+# con decisión resuelta en `curated/franjas/<ine>/retirados/<usuario>.json` (registro interno de #785) no entra y se cuenta. Antes se comprueba, con la misma pieza que `publicar-franja`, que el
+# fichero es del método vigente y casa con la huella de lo publicado; si no, `FALLO <ine>: <motivo fijo>` y no se escribe nada de ese municipio. Sin ninguno de los dos ficheros, el municipio sale solo
+# con franjas. Con la opción la salida añade `<ine>: trozos retirados: N en cola, S sin señal, P sin pieza, E sin eje, R resueltos` (o `...: sin discrepancias publicadas; solo franjas`). Con solo una
+# de las dos opciones sale con 2 sin leer nada; sin ninguna, todo es byte a byte como antes (hasta #784 no hay valor por defecto).
+uv run python -m parcel_intel.cli.main paquete-franjas --municipio 28043 [--municipio ...] [--ambito] [--capas data/derived] [--estrechamiento data/derived/estrechamiento/interno] [--parcela-franja data/derived/parcela_franja/interno] [--curated curated/franjas] [--revisoras curated/candidatos/revisoras.json] [--retirados data/derived/retirada/interno --publicado site/datos] [--salida data/derived/backoffice/paquetes_franjas]
 
 # Catálogo de citas normativas (historia #187, ADR 0060): curated/normativa/catalogo.json se edita a mano en una PR (guardia de curated/**), sin comando.
 # Solo texto literal del texto consolidado del BOE (https://www.boe.es/buscar/act.php?id=BOE-A-…[#ancla]), con su procedencia y huellas. Lo valida el test

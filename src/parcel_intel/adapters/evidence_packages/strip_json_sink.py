@@ -19,19 +19,22 @@ from parcel_intel.adapters.evidence_packages.json_sink import STAGING_DIRECTORY,
 from parcel_intel.adapters.published_layers.geojson_sink import dump_compact
 from parcel_intel.adapters.published_layers.geometry import shape_to_geojson
 from parcel_intel.adapters.published_layers.index import PublishedLayerError
+from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.indicio_package import review_imagery_document
 from parcel_intel.domain.package_marker import marker_point
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.review_imagery import REVIEW_IMAGERY_KEY
 from parcel_intel.domain.strip_package import (
     CONFIDENCE_WORDS,
-    STRIP_ID_RE,
     STRIP_INDEX_FILE_NAME,
     STRIP_INDEX_SCHEMA,
+    STRIP_ITEM_ID_RE,
     STRIP_PACKAGE_MAX_BYTES,
     STRIP_PACKAGE_SCHEMA,
+    WITHDRAWN_STRIP_PACKAGE_SCHEMA,
     StripIndex,
     StripPackage,
+    WithdrawnStripPackage,
     index_strip_package_problems,
     strip_package_problems,
 )
@@ -107,9 +110,65 @@ def package_document(
     return document, marker_point(lines, polygons, lonlat=True)
 
 
+def _line_geojson(line: Sequence[tuple[float, float]]) -> dict[str, object]:
+    return shape_to_geojson(MultiLineGeometry((tuple(line),), 25830), "trozo")
+
+
+def withdrawn_package_document(
+    package: WithdrawnStripPackage, imagery: ReviewImageryPlanner | None
+) -> tuple[dict[str, object], tuple[float, float] | None]:
+    """El `paquete_trozo_retirado@1` (pieza y trozo en EPSG:4326, cuadro de imágenes planificado
+    sobre el trozo) y el centro `(lon, lat)` a mitad de longitud del trozo (ADR 0138 §5)."""
+    geometry = shape_to_geojson(package.piece_geometry, "pieza")
+    line_geometry = _line_geojson(package.line)
+    lines, _ = _lines_and_polygons(line_geometry)
+    document: dict[str, object] = {
+        "esquema": WITHDRAWN_STRIP_PACKAGE_SCHEMA,
+        "municipio": package.municipality_code,
+        "franja_id": package.franja_id,
+        "pieza": package.piece_id,
+        "trozo": package.ordinal,
+        "nombre": package.name,
+        "tipo": package.trail_type,
+        "motivo": package.reason,
+        "motivo_texto": package.reason_text,
+        "longitud_m": package.length_m,
+        "km": [[a, b] for a, b in package.km],
+        "senales": [
+            {
+                "senal": s.signal,
+                "metodo": s.method,
+                "confianza": s.confidence,
+                "confianza_texto": CONFIDENCE_WORDS[s.confidence],
+                "fraccion": s.fraction,
+                "fraccion_afectada": s.affected_fraction,
+                "evidencia": s.evidence,
+            }
+            for s in package.signals
+        ],
+        "estado_revision": package.status,
+        "franja_sha256": package.fingerprint,
+        "procedencia": {
+            "senal": [_provenance_document(p) for s in package.signals for p in s.provenance],
+            "capa": _provenance_document(package.layer_provenance),
+            "retirada": {
+                "metodo": package.withdrawal_method,
+                "huella_publicacion": package.withdrawal_fingerprint,
+            },
+        },
+        "geometria": geometry,
+        "geometria_trozo": line_geometry,
+    }
+    if imagery is not None:
+        plan = imagery.plan(lines, [])
+        if plan is not None:
+            document[REVIEW_IMAGERY_KEY] = review_imagery_document(plan)
+    return document, marker_point(lines, [], lonlat=True)
+
+
 def serialize(
     municipality_code: str,
-    packages: Sequence[StripPackage],
+    packages: Sequence[StripPackage | WithdrawnStripPackage],
     index: StripIndex,
     imagery: ReviewImageryPlanner | None,
 ) -> dict[str, str]:
@@ -121,7 +180,12 @@ def serialize(
     for package in packages:
         name = f"{package.franja_id}.json"
         try:
-            documents[name], centres[package.franja_id] = package_document(package, imagery)
+            if isinstance(package, WithdrawnStripPackage):
+                documents[name], centres[package.franja_id] = withdrawn_package_document(
+                    package, imagery
+                )
+            else:
+                documents[name], centres[package.franja_id] = package_document(package, imagery)
         except PublishedLayerError:
             problems.append(f"{name}: {_INVALID_GEOMETRY}")
     entries: list[dict[str, object]] = []
@@ -136,6 +200,9 @@ def serialize(
             "franja_sha256": entry.fingerprint,
             "fichero": entry.file_name,
         }
+        if entry.origin == "retirado":
+            item["origen"] = entry.origin
+            item["motivo"] = entry.reason_text
         centre = centres.get(entry.franja_id)
         if centre is not None:
             item["centro"] = [centre[0], centre[1]]
@@ -148,7 +215,7 @@ def serialize(
     texts: dict[str, str] = {}
     for name in sorted(documents):
         stem = name.removesuffix(".json")
-        if STRIP_ID_RE.fullmatch(stem) is None:
+        if STRIP_ITEM_ID_RE.fullmatch(stem) is None:
             problems.append(f"{name}: nombre de fichero no válido")
             continue
         texts[name] = _checked(name, documents[name], "paquete", problems)
@@ -188,7 +255,10 @@ class JsonStripPackageSink:
         self._imagery = imagery
 
     def write(
-        self, municipality_code: str, packages: Sequence[StripPackage], index: StripIndex
+        self,
+        municipality_code: str,
+        packages: Sequence[StripPackage | WithdrawnStripPackage],
+        index: StripIndex,
     ) -> WrittenPackages:
         code = municipality_code
         texts = serialize(code, packages, index, self._imagery)

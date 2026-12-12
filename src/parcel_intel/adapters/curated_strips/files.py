@@ -127,6 +127,10 @@ def _read(path: Path, shown: str) -> str:
         raise StripReviewFileError(str(path), f"{shown}: no se puede leer") from exc
 
 
+read_review_file = _read
+"""Lectura UTF-8 con errores sin valores; la comparte `withdrawn_files.py` (#783)."""
+
+
 class CuratedStripReviewFiles:
     """Implementa `StripReviewSource` sobre `<root>/<ine>/revisiones/<usuario>.json` y el
     `revisoras.json` de los candidatos (`roster_path`)."""

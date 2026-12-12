@@ -2532,6 +2532,17 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección** (#545): una fila nueva en `CONVERGENCE_ROW_SOURCES` toca más tests de los que nombra la historia (240 CA3/CA8, 536 CA7, 544 CA3, `test_published_convergence`, `test_published_candidate`, fixtures publicadas de #456 y del backoffice). Antes de abrir la PR, `grep -rln "plano_real_sitio_historico" tests` da la lista exacta.
   - **Aplica a**: tabla de convergencia, publicación.
 
+## [2026-12-12] Historia #783 — paquetes de los trozos retirados por #416 con señal de franja
+
+- **Lección**: el trozo retirado es por km sobre el eje de una vía y la señal de franja es por pieza `via`; hay que cruzarlos por el **punto medio del trozo dentro del polígono de la pieza**, sin rescate por distancia, y separar en el recuento «sin pieza» (ninguna pieza de la vía lo contiene) de «sin señal» (la contiene una pieza sin señal media o alta). El caso no trivial es una vía con dos piezas (`X-1` sin señal, `X-2` con señal media): con la vía entera se habrían puesto en cola los dos trozos.
+  - **Aplica a**: paquetes de trozos retirados, backoffice.
+- **Lección**: una decisión de revisión de un elemento identificado por ordinal (`retirado/<pieza>/<k>`) nunca debe heredarse por renumeración; la huella cubre la línea y, además, el rechazo con otra huella cuenta como `stale` (la tabla común deja un rechazo vigente aunque la huella no case) y las dos decisiones llevan huella obligatoria.
+  - **Aplica a**: revisión humana con ids ordinales.
+- **Lección**: extraer una comprobación (`checked_withdrawn_pieces`) cambia qué ocurre en el borde (fichero de trozos ausente con discrepancias presentes). `publicar-franja` conserva sus motivos fijos exactos con «ninguno de los dos → None» tratado por quien llama; la ausencia de ambos no es fallo en `paquete-franjas` pero sí en `publicar-franja`.
+  - **Aplica a**: `publicar-franja`, `paquete-franjas`.
+- **Lección** (CA8, 2026-12-12): para verificar el piloto en local hace falta regenerar `retirada/interno` y lo publicado con `publicar-discrepancias --salida <tmp> --retirados <tmp> --cruces <tmp>` (tarda unos 15 minutos con los siete municipios) y pasar esos directorios a `paquete-franjas`; así no se toca `site/` ni `data/`. Recuento: 28043 19 en cola, 0 sin señal, 0 sin pieza, 1 sin eje; 28013 0 en cola, 30 sin señal, 1 sin pieza, 9 sin eje; 28052 5 en cola, 0 sin señal, 1 sin pieza, 2 sin eje; 28170 0 trozos; 28180 0 en cola, 3 sin señal, 1 sin pieza, 1 sin eje; 28157 sin discrepancias publicadas; 28019 sin vías pecuarias. El recuento no ha identificado qué caso concreto es el de #768; con 19 trozos en cola en 28043 y 5 en 28052, la comprobación de que entra queda para la revisora (no se nombran vías ni km aquí).
+  - **Aplica a**: verificación del piloto, trozos retirados.
+
 ## [2026-12-12] Historia #773 — colección franjas en la API del backoffice
 
 - **Lección** (#773): un id con barra (`<señal>/<pieza>`) cabe en la clave de R2 sin tocar `claves.js` ni `decisiones.js`: el prefijo `decisiones-franjas/<ine>/<id>/` sigue acotando el caso y `claveRe` casa el id completo con la lista de señales dentro. La lista de señales del Worker es copia de `queue_signals()` y un test de pytest las compara; una señal nueva con puerta abierta rompe ese test antes que el despliegue.
