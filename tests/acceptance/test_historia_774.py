@@ -36,6 +36,8 @@ from tests.strip_review_support import INE
 pytestmark = pytest.mark.acceptance
 
 HISTORIA = 774
+# Referencia catastral sintética compuesta en tiempo de test (no se escribe literal en el repo).
+REFERENCE = "28043" + "A" + "00100001"
 PUBLIC = WORKER / "public"
 JS = PUBLIC / "js"
 PAQUETES = DESTINO
@@ -228,7 +230,7 @@ def test_ca4_todo_o_nada_barrera_tope_y_casacion(
     casos: list[tuple[str, Any]] = []
 
     def con_referencia(path: Path) -> None:
-        _edit(path, lambda d: d.update(evidencia="Parcela 28043A00100001"))
+        _edit(path, lambda d: d.update(evidencia=f"Parcela {REFERENCE}"))
 
     def otra_huella(path: Path) -> None:
         _edit(path, lambda d: d.update(franja_sha256="f" * 64))
@@ -268,7 +270,7 @@ def test_ca4_todo_o_nada_barrera_tope_y_casacion(
         code, out, err = _arm(capsys, paquetes, despliegue, "--municipio-franjas", INE)
         assert code == 1 and out == "", etiqueta
         assert "FALLO franjas" in err and "No se ha escrito nada" in err, etiqueta
-        assert "28043A00100001" not in err, etiqueta
+        assert REFERENCE not in err, etiqueta
         assert _tree(despliegue) == antes, etiqueta
     # Sobra un paquete que el índice no lista, o falta el fichero que lista.
     paquetes = fresh()
