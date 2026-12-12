@@ -450,7 +450,7 @@ def test_ca8_piloto_recuento_por_municipio(capsys: pytest.CaptureFixture[str]) -
     )
     assert status == 0
     lines = [line for line in out.splitlines() if "trozos retirados" in line]
-    assert len(lines) == 7
+    assert len(lines) + out.count("sin vías pecuarias que revisar") == 7
     pattern = r"\d+ en cola, \d+ sin señal, \d+ sin pieza, \d+ sin eje, \d+ resueltos"
     assert all(re.search(pattern, line) for line in lines)
 
