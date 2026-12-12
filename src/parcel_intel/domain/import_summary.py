@@ -1,9 +1,9 @@
 """Resumen de una pasada de importación de decisiones — historia #709 (hija A2 de #707).
 
-Lo que un importador (`candidatos`, `indicios`, `campo`) cuenta por municipio: recuentos, los ids
-de las decisiones saltadas por caducadas o ausentes y los municipios que fallaron (solo el
-código, sin motivo). Es lo único que llega al cuerpo de la PR de decisiones, así que no lleva
-huellas, notas, alias ni nada del fichero: solo ids con forma cerrada y números.
+Lo que un importador (`candidatos`, `indicios`, `campo`, `franjas`) cuenta por municipio:
+recuentos, los ids de las decisiones saltadas por caducadas o ausentes y los municipios que
+fallaron (solo el código, sin motivo). Es lo único que llega al cuerpo de la PR de decisiones,
+así que no lleva huellas, notas, alias ni nada del fichero: solo ids con forma cerrada y números.
 
 `summary_document` / `parse_summary` son el esquema `resumen_importacion@1`, con lista blanca
 exacta. Ningún mensaje de error repite un valor. Solo stdlib.
@@ -16,10 +16,11 @@ from typing import Any, Final, Literal, get_args
 
 from parcel_intel.domain.candidate_review import CANDIDATE_ID_RE
 from parcel_intel.domain.dossier import PUBLIC_ID_RE
+from parcel_intel.domain.strip_package import STRIP_ID_RE
 
 SUMMARY_FORMAT: Final = "resumen_importacion@1"
 
-Importer = Literal["candidatos", "indicios", "campo"]
+Importer = Literal["candidatos", "indicios", "campo", "franjas"]
 MunicipalStatus = Literal["importado", "fallo"]
 
 _MUNICIPALITY_RE: Final = re.compile(r"[0-9]{5}")
@@ -43,6 +44,11 @@ def _id_ok(importer: str, value: object) -> bool:
         return CANDIDATE_ID_RE.fullmatch(value) is not None
     if importer == "indicios":
         return PUBLIC_ID_RE.fullmatch(value) is not None
+    if importer == "franjas":
+        return (
+            value.startswith("franjas/")
+            and STRIP_ID_RE.fullmatch(value.removeprefix("franjas/")) is not None
+        )
     return _FIELD_ID_RE.fullmatch(value) is not None
 
 

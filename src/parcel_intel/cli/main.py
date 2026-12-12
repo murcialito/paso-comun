@@ -19,6 +19,7 @@ from parcel_intel.adapters.backoffice_export.field_check_json_file import FieldC
 from parcel_intel.adapters.backoffice_export.import_summary_json import ImportSummaryFiles
 from parcel_intel.adapters.backoffice_export.indicio_json_file import IndicioExportFiles
 from parcel_intel.adapters.backoffice_export.json_file import BackofficeExportFiles
+from parcel_intel.adapters.backoffice_export.strip_json_file import StripExportFiles
 from parcel_intel.adapters.backoffice_release.state_file import JsonReleaseStateFile
 from parcel_intel.adapters.barrier_signal_files import (
     JsonBarrierMeasurementWriter,
@@ -88,6 +89,12 @@ from parcel_intel.adapters.curated_legal_status import CuratedLegalStatusCatalog
 from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
 from parcel_intel.adapters.curated_normative import CuratedNormativeCatalogFile
 from parcel_intel.adapters.curated_strips import CuratedStripReviewFiles
+from parcel_intel.adapters.curated_strips.review_sink import (
+    CuratedStripReviewerFilesWriter,
+)
+from parcel_intel.adapters.curated_strips.review_sink import (
+    is_protected_directory as is_strip_protected_directory,
+)
 from parcel_intel.adapters.cut_candidate_files import (
     GeoJsonCutCandidateReader,
     GeoJsonCutCandidateWriter,
@@ -115,6 +122,7 @@ from parcel_intel.adapters.evidence_packages.deployment_directory import is_forb
 from parcel_intel.adapters.evidence_packages.indicio_json_sink import JsonIndicioPackageSink
 from parcel_intel.adapters.evidence_packages.json_sink import is_under_site
 from parcel_intel.adapters.evidence_packages.review_imagery import WmsReviewImageryPlanner
+from parcel_intel.adapters.evidence_packages.strip_index_fingerprints import StripIndexFingerprints
 from parcel_intel.adapters.evidence_packages.strip_json_sink import JsonStripPackageSink
 from parcel_intel.adapters.files import FileDossierSink
 from parcel_intel.adapters.fototeca_cnig import client as fototeca_client
@@ -424,6 +432,10 @@ from parcel_intel.application.import_backoffice_decisions import (
 )
 from parcel_intel.application.import_field_checks import FieldImportResult, ImportFieldChecksUseCase
 from parcel_intel.application.import_indicio_decisions import ImportIndicioDecisionsUseCase
+from parcel_intel.application.import_strip_decisions import (
+    ImportStripDecisionsUseCase,
+    ListedStripFingerprints,
+)
 from parcel_intel.application.kit_campo import PublishFieldKitUseCase, PublishFieldProjectUseCase
 from parcel_intel.application.list_candidate_reviews import (
     ListCandidateReviewsUseCase,
@@ -719,6 +731,7 @@ from parcel_intel.ports.municipal_boundary import MunicipalBoundaryPort
 from parcel_intel.ports.notice_store import NoticeStore
 from parcel_intel.ports.physical_barrier import BarrierDataUnavailableError, PhysicalBarrierPort
 from parcel_intel.ports.private_data_publisher import PrivateDataPublisher
+from parcel_intel.ports.strip_fingerprint_source import StripFingerprintSource
 from parcel_intel.ports.strip_signal_source import StripSignalSource
 
 _LAYER_CHOICES = ["dph_cauce", "via_pecuaria", "red_natura_plan"]
@@ -766,6 +779,16 @@ IMPORT_INDICIO_DECISIONS_REFUSAL = (
 )
 """`importar-decisiones-indicios` (historia #566) se niega con este texto en las mismas
 condiciones que `importar-decisiones`."""
+IMPORT_STRIP_DECISIONS_REFUSAL = (
+    "la importación de decisiones de franjas del backoffice solo la lanza el fundador desde "
+    "su terminal"
+)
+"""`importar-decisiones-franja` (historia #775) se niega con este texto en las mismas condiciones
+que `importar-decisiones`."""
+STRIP_SOURCES_CLASH = (
+    "--paquetes-franjas y los ficheros internos (--capas, --estrechamiento, --ocupacion, "
+    "--parcela-franja) se excluyen: da solo uno"
+)
 CANDIDATE_SOURCES_CLASH = "--entrada-candidatos y --paquetes-candidatos se excluyen: da solo uno"
 IMPORT_FIELD_CHECKS_REFUSAL = (
     "la importación de comprobaciones de campo del backoffice solo la lanza el fundador desde "
@@ -6806,6 +6829,91 @@ def _importar_decisiones_indicios(args: argparse.Namespace) -> int:
     return 0 if result.ok() else 1
 
 
+def build_import_strip_decisions(
+    curated: Path,
+    roster_path: Path,
+    packages_dir: Path | None,
+    derived_dir: Path = Path("data/derived"),
+    width_dir: Path = Path("data/derived/estrechamiento/interno"),
+    occupation_dir: Path = Path("data/derived/ocupacion/interno"),
+    parcel_strip_dir: Path = Path("data/derived/parcela_franja/interno"),
+) -> ImportStripDecisionsUseCase:
+    """Composition root de `importar-decisiones-franja` (historia #775, ADR de #769): las huellas
+    vienen del índice de paquetes si se da `packages_dir`; si no, de los ficheros internos."""
+    fingerprints: StripFingerprintSource
+    if packages_dir is not None:
+        fingerprints = StripIndexFingerprints(packages_dir)
+    else:
+        fingerprints = ListedStripFingerprints(
+            build_strip_review_use_case(
+                curated, roster_path, derived_dir, width_dir, occupation_dir, parcel_strip_dir
+            )
+        )
+    return ImportStripDecisionsUseCase(
+        exports=StripExportFiles(),
+        fingerprints=fingerprints,
+        reviews=CuratedStripReviewFiles(curated, roster_path),
+        sink=CuratedStripReviewerFilesWriter(curated),
+    )
+
+
+def _importar_decisiones_franja(args: argparse.Namespace) -> int:
+    if _private_repo_guard_active():
+        print(IMPORT_STRIP_DECISIONS_REFUSAL, file=sys.stderr)
+        return 1
+    internal = (args.capas, args.estrechamiento, args.ocupacion, args.parcela_franja)
+    if args.paquetes_franjas is not None and any(path is not None for path in internal):
+        print(STRIP_SOURCES_CLASH, file=sys.stderr)
+        return 1
+    if not args.municipio or not args.entrada:
+        print(
+            "importar-decisiones-franja necesita al menos un --municipio y una --entrada",
+            file=sys.stderr,
+        )
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    if is_strip_protected_directory(args.curated):
+        print(
+            "--curated no puede ser un directorio candidatos, indicios ni campo ni estar dentro "
+            "de uno: las decisiones de franjas no se escriben bajo curated/candidatos/, "
+            "curated/indicios/ ni campo/",
+            file=sys.stderr,
+        )
+        return 1
+    if args.resumen is not None and _under_protected_dir(args.resumen, args.curated):
+        print(SUMMARY_UNDER_PROTECTED, file=sys.stderr)
+        return 1
+    use_case = build_import_strip_decisions(
+        args.curated,
+        args.revisoras,
+        args.paquetes_franjas,
+        args.capas or Path("data/derived"),
+        args.estrechamiento or Path("data/derived/estrechamiento/interno"),
+        args.ocupacion or Path("data/derived/ocupacion/interno"),
+        args.parcela_franja or Path("data/derived/parcela_franja/interno"),
+    )
+    result = use_case.execute(args.municipio, args.entrada, args.caducadas)
+    _print_import_result(result, args.curated, args.caducadas)
+    _write_import_summary(
+        "franjas",
+        args.resumen,
+        [
+            _municipal_summary(
+                i.municipality_code,
+                i.counts,
+                i.files_written,
+                [f"franjas/{k}" for k in i.stale],
+                [f"franjas/{k}" for k in i.missing],
+            )
+            for i in result.imported
+        ],
+        [f.municipality_code for f in result.failed_municipalities],
+    )
+    return 0 if result.ok() else 1
+
+
 def build_import_field_checks(
     curated: Path,
     published_dir: Path,
@@ -9479,6 +9587,89 @@ def _build_parser() -> argparse.ArgumentParser:
         "estar bajo site/ ni curated/ (historia #709)",
     )
     importar_indicios_parser.set_defaults(func=_importar_decisiones_indicios)
+
+    importar_franja_parser = subparsers.add_parser(
+        "importar-decisiones-franja",
+        help="Importar a curated/franjas/<ine>/revisiones/ las decisiones de franjas exportadas "
+        "del backoffice (historia #775, ADR de #769). Solo el fundador, en local; ningún agente "
+        "ni workflow lo ejecuta. Sin red",
+    )
+    importar_franja_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (obligatorio, repetible); debe casar con el del fichero",
+    )
+    importar_franja_parser.add_argument(
+        "--entrada",
+        action="append",
+        default=[],
+        help="Fichero exportacion_franjas@1 descargado de /api/franjas/exportar (obligatorio, "
+        "repetible), normalmente en data/raw/backoffice/",
+    )
+    importar_franja_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/franjas"),
+        help="Entrada humana versionada; solo se escribe en <curated>/<ine>/revisiones/. No "
+        "puede ser un directorio candidatos, indicios ni campo ni estar dentro de uno",
+    )
+    importar_franja_parser.add_argument(
+        "--revisoras",
+        type=Path,
+        default=Path("curated/candidatos/revisoras.json"),
+        help="Régimen de revisoras (el mismo de los candidatos; solo se lee)",
+    )
+    importar_franja_parser.add_argument(
+        "--paquetes-franjas",
+        type=Path,
+        default=None,
+        help="Directorio con <ine>/indice.json de los paquetes de franjas (tras `datos-privados "
+        "sincronizar`): de él salen las huellas (ADR 0127, repo privado). Excluyente con los "
+        "ficheros internos",
+    )
+    importar_franja_parser.add_argument(
+        "--capas",
+        type=Path,
+        default=None,
+        help="Capas derivadas (vias_pecuarias/<ine>.geojson) para las huellas locales "
+        "(por defecto data/derived)",
+    )
+    importar_franja_parser.add_argument(
+        "--estrechamiento",
+        type=Path,
+        default=None,
+        help="Ficheros internos de `estrechamiento-via-pecuaria` "
+        "(por defecto data/derived/estrechamiento/interno)",
+    )
+    importar_franja_parser.add_argument(
+        "--ocupacion",
+        type=Path,
+        default=None,
+        help="Ficheros internos de `ocupacion-franja` (por defecto data/derived/ocupacion/interno)",
+    )
+    importar_franja_parser.add_argument(
+        "--parcela-franja",
+        type=Path,
+        default=None,
+        help="Ficheros internos de `parcela-en-franja` "
+        "(por defecto data/derived/parcela_franja/interno)",
+    )
+    importar_franja_parser.add_argument(
+        "--caducadas",
+        choices=("fallar", "informar"),
+        default="fallar",
+        help="Qué hacer con una decisión de huella caducada o de franja que ya no existe: "
+        "fallar el municipio entero (por defecto) o saltarla y listarla (historia #709)",
+    )
+    importar_franja_parser.add_argument(
+        "--resumen",
+        type=Path,
+        default=None,
+        help="Escribe aquí el resumen_importacion@1 (recuentos e ids, nada más); no puede "
+        "estar bajo site/ ni curated/ (historia #709)",
+    )
+    importar_franja_parser.set_defaults(func=_importar_decisiones_franja)
 
     cuerpo_parser = subparsers.add_parser(
         "cuerpo-pr-decisiones",
