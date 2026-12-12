@@ -334,7 +334,7 @@ def _judgment(annuls: str | None = "BOE-A-1969-49149", **changes: object) -> Cla
         "annuls": annuls,
     }
     values.update(changes)
-    return order("BOE-A-1978-27728", **values)
+    return order("BOE-A-1978-27728", **values)  # type: ignore[arg-type]
 
 
 def test_orden_de_cumplimiento_de_sentencia_exige_anula_valida() -> None:
