@@ -186,6 +186,17 @@ Solo trazados derivados, cuando haya una unidad aceptada; las imágenes de los p
   consideración de oficiales y auténticos los textos publicados en la edición electrónica del
   Boletín Oficial del Estado. La Agencia no participa, patrocina ni apoya este uso.
 
+### Agencia Estatal Boletín Oficial del Estado — datos de cita de las órdenes de clasificación de vías pecuarias (historias #283, #469 y #794)
+
+- Qué se publica: solo datos de cita (identificador, tipo, fecha, URL de la ficha y del PDF,
+  fecha de descarga) de las órdenes del BOE transcritas en
+  `curated/vias_pecuarias/<ine>/anchuras.json`, y la cifra y el estado de la anchura; nunca el
+  texto de la orden. Desde #794 (ADR 0139) el catálogo recoge también órdenes de cumplimiento
+  de sentencia que anulan una clasificación (hoy, BOE-A-1978-27728, que anula en parte
+  BOE-A-1974-44786); de ellas no se transcriben las partes del pleito.
+- Licencia y atribución: las de la sección anterior (condiciones de reutilización del BOE;
+  `Basado en datos de la Agencia Estatal Boletín Oficial del Estado`).
+
 ### Boletín Oficial de la Comunidad de Madrid — texto de disposiciones de carácter general citadas (historia #767, ADR 0137)
 
 - Qué se publica: el texto literal de artículos de disposiciones de carácter general

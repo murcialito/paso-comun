@@ -195,8 +195,9 @@ class _OrderWidth:
 
 def _order_widths(
     municipality_code: str, element: MatchedLivestockElement, catalog: LegalWidthCatalog
-) -> tuple[list[_OrderWidth], bool]:
-    """(anchuras de orden con cifra del elemento, viene de un `ambigua`)."""
+) -> tuple[list[_OrderWidth], bool, bool]:
+    """(anchuras de orden con cifra del elemento, viene de un `ambigua`, alguna anchura es
+    `clasificacion_anulada`). Una anulada no aporta valor de orden (ADR 0139)."""
     assert element.identifier is not None
     assert element.name is not None
     assert element.trail_type is not None
@@ -210,17 +211,22 @@ def _order_widths(
         assert match.unit is not None
         assert match.width is not None
         assert match.order is not None
+        if match.width.status == "clasificacion_anulada":
+            return [], False, True
         if match.width.status == "sin_anchura_en_orden":
-            return [], False
-        return [_OrderWidth(match.width, match.order, match.unit.section)], False
+            return [], False, False
+        return [_OrderWidth(match.width, match.order, match.unit.section)], False, False
     if match.outcome == "ambigua":
         found: list[_OrderWidth] = []
+        annulled = False
         for unit in match.candidates:
             width, order = unit_legal_width(catalog, unit)
-            if width.status != "sin_anchura_en_orden":
+            if width.status == "clasificacion_anulada":
+                annulled = True
+            elif width.status != "sin_anchura_en_orden":
                 found.append(_OrderWidth(width, order, unit.section))
-        return found, bool(found)
-    return [], False
+        return found, bool(found), annulled
+    return [], False, False
 
 
 def _order_value(item: _OrderWidth) -> InventoryWidthValue:
@@ -299,15 +305,22 @@ def _entry_values(
     legal_widths: LegalWidthCatalog | None,
     normative: NormativeCatalog,
 ) -> tuple[tuple[InventoryWidthValue, ...], str | None]:
-    """(valores de una sola fuente, nota). Orden > ley > sin dato."""
+    """(valores de una sola fuente, nota). Orden > ley > sin dato.
+
+    Un elemento propio con la clasificación anulada por sentencia (ADR 0139), sin otra
+    anchura de orden, deja la entrada sin valores: no cae al máximo de la ley (#794 CA8)."""
     order_items: dict[_OrderKey, _OrderWidth] = {}
     several = False
+    annulled = False
     if legal_widths is not None:
         for element in match.elements:
             if not is_own_element(municipality_code, element):
                 continue
-            found, from_ambiguous = _order_widths(municipality_code, element, legal_widths)
+            found, from_ambiguous, element_annulled = _order_widths(
+                municipality_code, element, legal_widths
+            )
             several = several or from_ambiguous
+            annulled = annulled or element_annulled
             for item in found:
                 order_items.setdefault(item.key(), item)
     if order_items:
@@ -318,6 +331,8 @@ def _entry_values(
         return tuple(_order_value(item) for item in ordered), (
             WIDTH_ORDER_SEVERAL if several else None
         )
+    if annulled:
+        return (), None
     law_types = [
         trail_type
         for trail_type in LAW_PHRASES

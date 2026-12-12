@@ -120,6 +120,22 @@
           "tramo_descrito": "desde la raya jurisdiccional de Fuentidueña de Tajo hasta la zona concentrada de Villamanrique de Tajo"
         }
       ]
+    },
+    {
+      "nombre": "Colada Toledana",
+      "numero_tramos": 1,
+      "actos": [
+        {
+          "tipo": "clasificacion",
+          "disposicion": "BOE-A-1974-44786",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "clasificacion_anulada_sentencia",
+          "disposicion": "BOE-A-1978-27728",
+          "alcance": "via_completa"
+        }
+      ]
     }
   ]
 }

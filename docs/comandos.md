@@ -33,6 +33,10 @@ uv run python -m parcel_intel.cli.main vias-pecuarias-municipios --sin-red   # s
 # otros_municipios, una línea por tramo (CD_VP, tipo, nombre, tramo, resultado y la anchura con su estado y su orden, el motivo o las candidatas) y las
 # huérfanas. No escribe nada (ni site/ ni data/derived/); sin LLM. Sin fichero = «sin orden localizada» (no es fallo). Un fichero no válido, un código
 # fuera del ámbito o un DS_TIPO desconocido en un municipio con orden fallan ese municipio (el lote sigue) y salen con 1. Sin --municipio ni --ambito sale con 1.
+# Clasificación anulada por sentencia (historia #794, ADR 0139): una orden puede ser `"tipo": "cumplimiento_de_sentencia"` con `"anula": "<id de otra orden
+# del fichero, de fecha anterior>"` y `frase_deslinde: false`; nunca es la `orden` de una vía. Las vías cuya clasificación anula llevan en todos sus tramos
+# `{"estado": "clasificacion_anulada", "anulada_por": "<id>"}`, sin cifra, y conservan su `orden`. Línea interna: «clasificación anulada por sentencia (orden …);
+# la orden … que la clasificaba no rige para esta vía; sin anchura vigente». Hoy: 28180, orden BOE-A-1978-27728 (la vía anulada no tiene tramo en la IDEM: sale huérfana).
 uv run python -m parcel_intel.cli.main anchuras-legales --municipio 28052 [--municipio ...] [--ambito] [--curated curated/vias_pecuarias] [--cache data/raw] [--sin-red]
 
 # Estado jurídico de las vías pecuarias (historia #390, ADR 0082): lee curated/vias_pecuarias/<ine>/estado_juridico.json (entrada humana bajo la guardia
@@ -49,6 +53,10 @@ uv run python -m parcel_intel.cli.main anchuras-legales --municipio 28052 [--mun
 # "licencia"}` (hoja «Datos a …» del Portal de Transparencia; URL de sus descargas, licencia literal del aviso legal; sin boletín). Solo la citan `clasificacion` (con `fecha`),
 # `deslinde_aprobado` y `amojonamiento`, con fecha de día no posterior a la extracción; pesan como uno de boletín. Cita interna «inventario de la Comunidad de Madrid, datos a
 # mayo de 2026». anchuras.json solo se lee si alguna clasificación cita una orden del BOE. Hoy curados: 28043, 28052 y 28170 (con la orden del BOE de anchuras.json), 28180.
+# Anulación (historia #794, ADR 0139): acto `clasificacion_anulada_sentencia` que cita, sin `fecha`, la orden `cumplimiento_de_sentencia` de anchuras.json y
+# exige en la misma vía una `clasificacion` de la orden anulada que alcance todos sus tramos. Una clasificación anulada no cuenta: la unidad queda
+# `sin_clasificacion_vigente_localizada` (prioridad entre clasificada_sin_deslinde_localizado y antecedente_sin_deslinde_aprobado; un deslinde aprobado sigue
+# mandando). Ese estado no tiene aún texto público aprobado: su publicación falla con un motivo fijo.
 uv run python -m parcel_intel.cli.main estado-juridico-vias --municipio 28180 [--municipio ...] [--ambito] [--curated curated/vias_pecuarias] [--cache data/raw] [--sin-red]
 
 # Capa de montes de utilidad pública por municipio (historia #220): IDEM `Zonas:IDEM_MA_MONTES_UP`, recorte con los límites del IGN, en

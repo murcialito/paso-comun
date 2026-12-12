@@ -117,6 +117,11 @@ _OUTCOME_BY_STATUS: dict[LegalWidthStatus, PublishedWidthOutcome] = {
     "sin_anchura_en_orden": "sin_anchura_en_orden",
 }
 _FORMULA_RE = re.compile(r"miteco|aproximativ", re.IGNORECASE)
+REASON_ANNULLED_NOT_PUBLISHABLE = (
+    "anchura clasificacion_anulada: no hay texto público aprobado; pide el texto al fundador"
+)
+"""Motivo fijo (#794, ADR 0139): una anchura anulada por sentencia no se publica hasta que
+el fundador apruebe su texto; nunca sale con la cifra anulada ni como otro resultado."""
 
 
 class PublishedLegalWidthError(ValueError):
@@ -215,6 +220,8 @@ class PublishedWidthValue:
             isinstance(self.section, bool) or not isinstance(self.section, int) or self.section < 1
         ):
             raise PublishedLegalWidthError("tramo_orden debe ser un entero desde 1 o nulo")
+        if self.status == "clasificacion_anulada":
+            raise PublishedLegalWidthError(REASON_ANNULLED_NOT_PUBLISHABLE)
         try:
             LegalWidth(self.section or 1, self.status, self.metres, self.minimum_m)
         except InvalidLegalWidthError as error:
