@@ -1,0 +1,14 @@
+{
+  "municipio": "28170",
+  "revisiones": [
+    {
+      "tramo": "ad8195b576e0a5f7",
+      "indicio": "c746a4a76ce9716d",
+      "review": "rechazado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-10T18:31:17+00:00",
+      "huella_sha256": "0ecf9a2953439f80f86a457c98a472675e926c7ff4228fe9ff8ddf0d6f78fdb0",
+      "review_note": "Motivo en el registro privado del backoffice (decisión 01b440bfd7ed2243)."
+    }
+  ]
+}

@@ -1006,6 +1006,19 @@ uv run python -m parcel_intel.cli.main preparar-despliegue-backoffice [--municip
 # Centro e imágenes de revisión (historia #760, ADR 0134 §2 y §4): cada entrada de `indice_paquetes_indicios@1` lleva `centro = [lon, lat]` (5 decimales, sobre la geometría publicada). Un paquete cuya feature no trae ninguna ventana gana el bloque `imagenes_revision` (`imagenes_revision@1`: ventanas de `comparison_windows` del tramo, las 4 primeras y `recortado: true` si es largo, una imagen por franja con la URL WMS canónica de www.ign.es o idem.comunidad.madrid, sin red al construir), fuera de `propiedades` y de `tramo_sha256`. Los paquetes que ya traen ventanas salen byte a byte iguales. Es solo del backoffice: nada de esto va a `site/`.
 uv run python -m parcel_intel.cli.main paquete-indicios --municipio 28043 [--municipio ...] [--ambito] [--publicado site/datos] [--salida data/derived/backoffice/paquetes_indicios] [--cruces data/derived/cruces_infraestructura/interno]
 
+# Paquetes de franjas para el backoffice (historia #771, ADR 0135): un `paquete_franja@1` por indicio de franja pendiente de revisar e `indice_paquetes_franjas@1`, en `--salida/<ine>/`
+# (`indice.json` y `<senal>/<pieza>.json`). Interno: nunca bajo `site/` ni dentro de `infra/` (sale con 1). Lee FICHEROS INTERNOS, no lo publicado: la capa de vías pecuarias (`--capas`,
+# `vias_pecuarias/<ine>.geojson`), los ficheros de `estrechamiento-via-pecuaria` (`--estrechamiento`) y de `parcela-en-franja` (`--parcela-franja`) y las revisiones de `curated/franjas/`
+# (`--curated`, `--revisoras`) con `ListStripReviewsUseCase`, solo con las señales de puerta abierta (SIGPAC no se lee). Sin red, sin LLM y sin reloj. Entra en la cola cada (señal, pieza) con
+# resultado `indicio`, confianza `alta` o `media` y estado `proposed`, `stale` o `en_disputa`; no una `baja`, ni `sin_indicio`, ni una `approved`/`rejected` con la huella vigente. Orden del
+# índice: confianza (alta antes), fracción afectada de mayor a menor (`1 - fracción` en estrechamiento, la fracción en parcela en la franja) y `franja_id`. Cada paquete: `franja_id`, `fraccion` y
+# `fraccion_afectada` (3 decimales), `confianza` y `confianza_texto`, `evidencia` (texto aprobado de #538 con su porcentaje), `franja_sha256` (= `strip_fingerprint`), `estado_revision`,
+# `procedencia` (señal y capa), `geometria` (pieza en EPSG:4326) e `imagenes_revision` (ADR 0134 §4). El índice lleva por entrada `centro` [lon, lat]. Última barrera `strip_package_problems` sobre lo
+# serializado y tope de 2.000.000 bytes por fichero: rechaza el municipio entero sin escribir nada (el directorio anterior queda intacto) y los mensajes nombran la ruta de claves, nunca el valor.
+# Salida: `<ine>: N paquetes (alta a, media m)`, `<ine>: sin vías pecuarias que revisar` o `FALLO <ine>: <motivo fijo>` (stderr, sale con 1); un municipio que falla no frena el lote. Mismos
+# ficheros, mismos bytes. Sin --municipio ni --ambito sale con 1.
+uv run python -m parcel_intel.cli.main paquete-franjas --municipio 28043 [--municipio ...] [--ambito] [--capas data/derived] [--estrechamiento data/derived/estrechamiento/interno] [--parcela-franja data/derived/parcela_franja/interno] [--curated curated/franjas] [--revisoras curated/candidatos/revisoras.json] [--salida data/derived/backoffice/paquetes_franjas]
+
 # Catálogo de citas normativas (historia #187, ADR 0060): curated/normativa/catalogo.json se edita a mano en una PR (guardia de curated/**), sin comando.
 # Solo texto literal del texto consolidado del BOE (https://www.boe.es/buscar/act.php?id=BOE-A-…[#ancla]), con su procedencia y huellas. Lo valida el test
 # de CA8 de #187; si una huella no coincide, el mensaje da la calculada (texto_sha256 o huella_catalogo) para copiarla tras comprobar el texto. Cualquier

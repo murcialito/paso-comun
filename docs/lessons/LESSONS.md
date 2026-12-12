@@ -2506,3 +2506,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: tests (publicación de franjas).
 - **Lección**: una pieza sin resto tras el recorte no es una aprobación huérfana ni caducada: la huella de revisión es la de la pieza entera. El recuento va aparte (`StripCutNotes`) y se lleva también a `MunicipalStripPublication` aunque la capa quede vacía, para poder decirlo en la salida.
   - **Aplica a**: dominio y aplicación (publicación de franjas).
+- **Lección** (#771): la fracción de una señal de franja no significa lo mismo en todas: en estrechamiento es lo **cubierto** por parcela de camino (`1 − f` es lo afectado) y en parcela en la franja es lo afectado. Ordenar la cola por la fracción cruda pone primero la pieza menos grave; ordena siempre por `affected_fraction` y deja en el test una pieza de cada señal en la misma banda.
+  - **Aplica a**: paquetes de franjas, backoffice, señales de franja.
+- **Lección** (#771): una barrera de `@` sobre el documento serializado tiene que admitir el sufijo de versión de los esquemas y métodos (`paquete_franja@1`, `estrechamiento_via_pecuaria@2`); sin esa excepción rechaza todo paquete. La excepción es solo `(?<=[a-z_])@[0-9]+`: cualquier otra arroba sigue siendo un correo.
+  - **Aplica a**: barreras de paquetes del backoffice.
