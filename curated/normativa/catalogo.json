@@ -1,9 +1,50 @@
 {
-  "version": 5,
-  "huella_catalogo": "dbaddf109b0399676848fa6c728b68d3ccc4d7c5134d6c65289f49a7ecf3e82e",
+  "version": 6,
+  "huella_catalogo": "a4a6ba73eb9265850c0514198c59f2c85b2cc68958e62de048140c215452d69f",
   "citas": [
     {
+      "id": "decreto-7-2021-art-26",
+      "fuente": "BOCM",
+      "norma": "Decreto 7/2021, de 27 de enero, del Consejo de Gobierno, por el que se aprueba el Reglamento de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOCM-20210201-1",
+      "articulo": "Artículo 26. Cruces de vías pecuarias por una obra pública",
+      "fecha_norma": "2021-01-27",
+      "ultima_actualizacion": "2021-02-01",
+      "texto": "1.  Cuando la obra a realizar consistiera en líneas férreas o carreteras que simplemente hayan de cruzar la vía pecuaria, no será necesario proceder a la modificación del trazado de la misma.\nSin embargo, la Administración promotora de la obra o el concesionario, en su caso, deberá habilitar los pasos necesarios, al mismo o distinto nivel que garanticen el tránsito ganadero y los demás usos de la vía en condiciones de rapidez, comodidad y seguridad.\n2.  Los cruces al mismo nivel de vía pecuaria con viales rodados sólo podrán realizarse en los cascos urbanos o cuando las condiciones de seguridad vial lo permitan en una carretera de un sólo carril por sentido.\nLa señalización de los cruces al mismo nivel tendrá que cumplir las siguientes especificaciones:\na)\tEn zona urbana: la calzada en la zona de cruce será de textura diferente no asfáltica.\nb)\tEn zona no urbana: la calzada deberá estar diferenciada y contar con señalización tanto horizontal como vertical de “Paso de Ganado” en la forma prevista en la legislación de seguridad vial y el Código de Circulación. Además, en los casos necesarios y por motivos de seguridad, deberán instalarse bandas sonoras de reducción de velocidad perpendiculares al eje de la calzada avisando a los conductores de la presencia de la intersección de la carretera con la vía pecuaria.\n3.  Cuando el trazado de la vía pecuaria esté interrumpido por rotondas, se habilitará un paso de 12 metros, salvo casos excepcionales, debidamente motivados, que requerirán la previa conformidad de la dirección general competente en materia de Vías Pecuarias. El paso deberá estar fuera de la zona asfaltada, bordeando la misma y con estructuras que impidan que los vehículos invadan la vía pecuaria. Los cruces de la vía pecuaria con el viario rodado, se señalizarán según lo indicado.\n4.  Los cruces a distinto nivel serán obligatorios en las carreteras de más de un carril por sentido. El paso habilitado tendrá una dimensión de anchura mínima de 12 metros y gálibo vertical mínimo de 5 metros, salvo casos excepcionales, debidamente motivados, que requerirán la previa conformidad de la dirección general competente en materia de Vías Pecuarias.\nLos cruces con las vías de comunicación estarán señalizados verticalmente con el texto “Vía pecuaria paso habilitado”, especificando sus dimensiones, si fuese necesaria o precisa su señalización.",
+      "texto_sha256": "b4b4890775bb07a1643aae0912fd2227f0646d50188cdf854393708112886e3b",
+      "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2021/02/01/BOCM-20210201-1.xml",
+      "consultado": "2026-12-12",
+      "licencia": "Disposición de carácter general publicada en el Boletín Oficial de la Comunidad de Madrid: las disposiciones legales y reglamentarias no son objeto de propiedad intelectual (art. 13 del texto refundido de la Ley de Propiedad Intelectual, BOE-A-1996-8930); se cita la fuente y no se sugiere carácter oficial",
+      "version_catalogo": 6,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ],
+      "rango": "DECRETO",
+      "apartado": "A) Disposiciones Generales"
+    },
+    {
+      "id": "decreto-7-2021-art-27",
+      "fuente": "BOCM",
+      "norma": "Decreto 7/2021, de 27 de enero, del Consejo de Gobierno, por el que se aprueba el Reglamento de Vías Pecuarias de la Comunidad de Madrid",
+      "identificador": "BOCM-20210201-1",
+      "articulo": "Artículo 27. Procedimiento de autorización de cruces de una vía pecuaria por una obra pública",
+      "fecha_norma": "2021-01-27",
+      "ultima_actualizacion": "2021-02-01",
+      "texto": "1.  A efectos de lo dispuesto en el artículo anterior, la Administración promotora de la obra deberá solicitar a la dirección general competente en materia de Vías Pecuarias la correspondiente autorización, acreditando la necesidad de la realización del cruce y acompañando un proyecto, en formato digital, que cumpla con las instrucciones básicas exigidas por la consejería competente en materia de Vías Pecuarias, y que incluya cartografía del proyecto a realizar tanto en pdf como dwg, y georreferenciado a una escala de 1:5000 o superior.\n2.  En la solicitud a la que se refiere el apartado anterior, la Administración promotora de la obra deberá proponer un nuevo trazado de la vía pecuaria que garantice el mantenimiento de la integridad superficial de la misma, el carácter idóneo del nuevo itinerario y la continuidad de aquélla, de modo que no se interrumpa el tránsito ganadero ni resulten obstáculos para el ejercicio de los demás usos complementarios y compatibles con aquel de la vía pecuaria. A tal efecto, la Administración interesada en la realización de la obra pública o la concesionaria, en su caso, deberá adquirir los terrenos limítrofes necesarios para mantener la vía pecuaria en las mismas condiciones que antes tenía y aportarlos, con carácter previo.\n3.  La solicitud y su documentación se someterá a un trámite de información pública durante un plazo de un mes, publicándose en el BOLETÍN OFICIAL DE LA COMUNIDAD DE MADRID, así como en el Portal de la Transparencia de la Comunidad de Madrid.\nAsimismo, se dará audiencia a la Cámara Agraria, organizaciones profesionales agrarias, organizaciones, asociaciones o colectivos que tenga por finalidad la defensa del medio ambiente.\n4.  A la vista de los informes emitidos, de las alegaciones presentadas y de los demás actos de instrucción realizados, la dirección general competente en materia de Vías Pecuarias deberá resolver y notificar el otorgamiento o la denegación de la autorización en el plazo máximo de un año, transcurrido el cual sin que se hubiera producido la aprobación y notificación de la resolución, la solicitud podrá entenderse desestimada.",
+      "texto_sha256": "d17b0a0efba3d6a532a64b10757919cac3645ca359c604737f33bc5aa9efa06c",
+      "url": "https://www.bocm.es/boletin/CM_Orden_BOCM/2021/02/01/BOCM-20210201-1.xml",
+      "consultado": "2026-12-12",
+      "licencia": "Disposición de carácter general publicada en el Boletín Oficial de la Comunidad de Madrid: las disposiciones legales y reglamentarias no son objeto de propiedad intelectual (art. 13 del texto refundido de la Ley de Propiedad Intelectual, BOE-A-1996-8930); se cita la fuente y no se sugiere carácter oficial",
+      "version_catalogo": 6,
+      "tipos_fuente": [
+        "via_pecuaria_oficial"
+      ],
+      "rango": "DECRETO",
+      "apartado": "A) Disposiciones Generales"
+    },
+    {
       "id": "ley-3-1995-art-01",
+      "fuente": "BOE",
       "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
       "identificador": "BOE-A-1995-7241",
       "articulo": "Artículo 1. Objeto y definición",
@@ -14,13 +55,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a1",
       "consultado": "2026-12-05",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-3-1995-art-02",
+      "fuente": "BOE",
       "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
       "identificador": "BOE-A-1995-7241",
       "articulo": "Artículo 2. Naturaleza jurídica de las vías pecuarias",
@@ -31,13 +73,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a2",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-3-1995-art-04",
+      "fuente": "BOE",
       "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
       "identificador": "BOE-A-1995-7241",
       "articulo": "Artículo 4. Tipos de vías pecuarias",
@@ -48,13 +91,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4",
       "consultado": "2026-11-29",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-3-1995-art-05",
+      "fuente": "BOE",
       "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
       "identificador": "BOE-A-1995-7241",
       "articulo": "Artículo 5. Conservación y defensa de las vías pecuarias",
@@ -65,13 +109,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a5",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-3-1995-art-07",
+      "fuente": "BOE",
       "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
       "identificador": "BOE-A-1995-7241",
       "articulo": "Artículo 7. Acto de clasificación",
@@ -82,13 +127,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a7",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-3-1995-art-08",
+      "fuente": "BOE",
       "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
       "identificador": "BOE-A-1995-7241",
       "articulo": "Artículo 8. Deslinde",
@@ -99,13 +145,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a8",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-3-1995-art-09",
+      "fuente": "BOE",
       "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
       "identificador": "BOE-A-1995-7241",
       "articulo": "Artículo 9. Amojonamiento",
@@ -116,13 +163,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a9",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-3-1995-art-10",
+      "fuente": "BOE",
       "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
       "identificador": "BOE-A-1995-7241",
       "articulo": "Artículo 10. Desafectación",
@@ -133,13 +181,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a10",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-3-1995-art-11",
+      "fuente": "BOE",
       "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
       "identificador": "BOE-A-1995-7241",
       "articulo": "Artículo 11. Modificaciones del trazado",
@@ -150,13 +199,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a11",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-3-1995-art-12",
+      "fuente": "BOE",
       "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
       "identificador": "BOE-A-1995-7241",
       "articulo": "Artículo 12. Modificaciones del trazado como consecuencia de una nueva ordenación territorial",
@@ -167,13 +217,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a12",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-3-1995-art-13",
+      "fuente": "BOE",
       "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
       "identificador": "BOE-A-1995-7241",
       "articulo": "Artículo 13. Modificaciones por la realización de obras públicas sobre terrenos de vías pecuarias",
@@ -184,13 +235,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a13",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-3-1995-art-16",
+      "fuente": "BOE",
       "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
       "identificador": "BOE-A-1995-7241",
       "articulo": "Artículo 16. Usos compatibles (apartado 1, párrafo primero, y apartado 2)",
@@ -201,13 +253,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a16",
       "consultado": "2026-12-05",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-3-1995-art-17",
+      "fuente": "BOE",
       "norma": "Ley 3/1995, de 23 de marzo, de Vías Pecuarias",
       "identificador": "BOE-A-1995-7241",
       "articulo": "Artículo 17. Usos complementarios (apartado 1)",
@@ -218,13 +271,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a17",
       "consultado": "2026-12-05",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-8-1998-art-03",
+      "fuente": "BOE",
       "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
       "identificador": "BOE-A-1998-20648",
       "articulo": "Artículo 3. Naturaleza jurídica",
@@ -235,13 +289,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a3",
       "consultado": "2026-11-28",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-8-1998-art-05",
+      "fuente": "BOE",
       "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
       "identificador": "BOE-A-1998-20648",
       "articulo": "Artículo 5. De las competencias",
@@ -252,13 +307,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a5",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-8-1998-art-10",
+      "fuente": "BOE",
       "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
       "identificador": "BOE-A-1998-20648",
       "articulo": "Artículo 10. Recuperación, ampliación y defensa",
@@ -269,13 +325,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a10",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-8-1998-art-13",
+      "fuente": "BOE",
       "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
       "identificador": "BOE-A-1998-20648",
       "articulo": "Artículo 13. Clasificación",
@@ -286,13 +343,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a13",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-8-1998-art-14",
+      "fuente": "BOE",
       "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
       "identificador": "BOE-A-1998-20648",
       "articulo": "Artículo 14. Delimitación provisional",
@@ -303,13 +361,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a14",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-8-1998-art-15",
+      "fuente": "BOE",
       "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
       "identificador": "BOE-A-1998-20648",
       "articulo": "Artículo 15. Deslinde",
@@ -320,13 +379,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a15",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-8-1998-art-16",
+      "fuente": "BOE",
       "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
       "identificador": "BOE-A-1998-20648",
       "articulo": "Artículo 16. Amojonamiento",
@@ -337,13 +397,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a16",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-8-1998-art-20",
+      "fuente": "BOE",
       "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
       "identificador": "BOE-A-1998-20648",
       "articulo": "Artículo 20. Desafectación",
@@ -354,13 +415,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a20",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-8-1998-art-23",
+      "fuente": "BOE",
       "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
       "identificador": "BOE-A-1998-20648",
       "articulo": "Artículo 23. Modificaciones del trazado",
@@ -371,13 +433,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a23",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-8-1998-art-24",
+      "fuente": "BOE",
       "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
       "identificador": "BOE-A-1998-20648",
       "articulo": "Artículo 24. Procedimiento para acordar la modificación",
@@ -388,13 +451,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a24",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-8-1998-art-46",
+      "fuente": "BOE",
       "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
       "identificador": "BOE-A-1998-20648",
       "articulo": "Artículo 46. Colaboración con las corporaciones locales",
@@ -405,13 +469,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a46",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-8-1998-art-50",
+      "fuente": "BOE",
       "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
       "identificador": "BOE-A-1998-20648",
       "articulo": "Artículo 50. De las funciones de policía, vigilancia e inspección en materia de vías pecuarias",
@@ -422,13 +487,14 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a50",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]
     },
     {
       "id": "ley-8-1998-art-56",
+      "fuente": "BOE",
       "norma": "Ley 8/1998, de 15 de junio, de Vías Pecuarias de la Comunidad de Madrid",
       "identificador": "BOE-A-1998-20648",
       "articulo": "Artículo 56. Acción pública",
@@ -439,7 +505,7 @@
       "url": "https://www.boe.es/buscar/act.php?id=BOE-A-1998-20648#a56",
       "consultado": "2026-12-06",
       "licencia": "Condiciones de reutilización de la Agencia Estatal Boletín Oficial del Estado (https://www.boe.es/informacion/aviso_legal/index.php)",
-      "version_catalogo": 5,
+      "version_catalogo": 6,
       "tipos_fuente": [
         "via_pecuaria_oficial"
       ]

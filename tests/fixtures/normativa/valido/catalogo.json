@@ -1,9 +1,10 @@
 {
   "version": 1,
-  "huella_catalogo": "7a3d8576bf81561092216d403bf68e1b5488b53f46d32bfb7ac3125a8cde58fd",
+  "huella_catalogo": "69ea83ec3d5057d8b9c1d7d088d782ee6e1177567642dc988b4f5c74ecb19333",
   "citas": [
     {
       "id": "sintetica-art-10",
+      "fuente": "BOE",
       "norma": "Ley sintética 9/2090, de 23 de marzo, de prueba",
       "identificador": "BOE-A-9999-1",
       "articulo": "Artículo 10",
@@ -22,6 +23,7 @@
     },
     {
       "id": "sintetica-art-01",
+      "fuente": "BOE",
       "norma": "Ley sintética 9/2090, de 23 de marzo, de prueba",
       "identificador": "BOE-A-9999-1",
       "articulo": "Artículo 1",
@@ -39,6 +41,7 @@
     },
     {
       "id": "sintetica-art-02",
+      "fuente": "BOE",
       "norma": "Ley sintética 9/2090, de 23 de marzo, de prueba",
       "identificador": "BOE-A-9999-1",
       "articulo": "Artículo 2",

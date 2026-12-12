@@ -6,7 +6,11 @@ un repo **público**. Formato cerrado:
     {"version": 1, "huella_catalogo": "<64 hex>",
      "citas": [{"id", "norma", "identificador", "articulo", "fecha_norma",
                 "ultima_actualizacion", "texto", "texto_sha256", "url", "consultado",
-                "licencia", "version_catalogo", "tipos_fuente", "nota"?}]}
+                "licencia", "version_catalogo", "tipos_fuente", "fuente", "nota"?,
+                "rango"?, "apartado"?}]}
+
+`fuente` es `BOE` o `BOCM` (ADR 0137); `rango` y `apartado` solo valen en el BOCM, y la
+entidad comprueba la coherencia por fuente.
 
 Cualquier otra clave rechaza el fichero entero (así no cabe ningún campo de finca, tramo,
 municipio ni persona). Todo o nada: un fallo no devuelve nada. Con stdlib `json`, no
@@ -20,10 +24,12 @@ from datetime import date
 from pathlib import Path
 
 from parcel_intel.domain.normative_citation import (
+    NORM_SOURCES,
     SOURCE_KINDS,
     InvalidNormativeCitationError,
     NormativeCatalog,
     NormativeCitation,
+    NormSource,
     catalog_fingerprint,
     is_citation_id,
 )
@@ -49,9 +55,10 @@ _REQUIRED_KEYS = frozenset(
         "licencia",
         "version_catalogo",
         "tipos_fuente",
+        "fuente",
     }
 )
-_OPTIONAL_KEYS = frozenset({"nota"})
+_OPTIONAL_KEYS = frozenset({"nota", "rango", "apartado"})
 
 
 class _Invalid(Exception):
@@ -124,6 +131,14 @@ def _kinds(data: dict[str, object], key: str, where: str) -> tuple[SourceKind, .
     return tuple(sorted(kinds))
 
 
+def _source(data: dict[str, object], key: str, where: str) -> NormSource:
+    value = data[key]
+    match = next((source for source in NORM_SOURCES if source == value), None)
+    if match is None:
+        raise _Invalid(f"{where}: {key}: debe ser BOE o BOCM")
+    return match
+
+
 def _parse_citation(raw: object, position: int) -> NormativeCitation:
     where = f"cita {position}"
     data = _object(raw, where)
@@ -137,7 +152,7 @@ def _parse_citation(raw: object, position: int) -> NormativeCitation:
         return NormativeCitation(
             citation_id=citation_id,
             norm_title=_text(data, "norma", citation_id),
-            boe_id=_text(data, "identificador", citation_id),
+            identifier=_text(data, "identificador", citation_id),
             article=_text(data, "articulo", citation_id),
             norm_date=_date(data, "fecha_norma", citation_id),
             last_updated=_date(data, "ultima_actualizacion", citation_id),
@@ -149,6 +164,9 @@ def _parse_citation(raw: object, position: int) -> NormativeCitation:
             text_sha256=_text(data, "texto_sha256", citation_id),
             source_kinds=_kinds(data, "tipos_fuente", citation_id),
             note=_optional_text(data, "nota", citation_id),
+            source=_source(data, "fuente", citation_id),
+            rank=_optional_text(data, "rango", citation_id),
+            section=_optional_text(data, "apartado", citation_id),
         )
     except InvalidNormativeCitationError as exc:
         raise _Invalid(str(exc)) from exc
