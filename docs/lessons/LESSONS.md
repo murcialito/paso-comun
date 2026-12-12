@@ -2538,3 +2538,6 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: Worker del backoffice, colecciones nuevas, ids compuestos.
 - **Lección** (#773): la nota de una decisión de franja se valida con `notaProblema` de siempre, que no rechaza `@` (solo referencia catastral, localizador y palabras vetadas). Añadir el `@` solo a franjas rompería la paridad con `indicios`; si se quiere, se decide para las tres colecciones a la vez (CA4 de #773: byte a byte).
   - **Aplica a**: validación de notas del backoffice.
+
+- **Lección** (#780): un cotejo con la fuente debe comparar con la versión que la procedencia de la cita declara (consolidada vigente o original), no con una fuente única; si no, la primera norma modificada rompe la prueba. Y el mensaje de fallo nombra la cita y la fuente comparada.
+  - **Aplica a**: citas normativas, cotejo con el BOE.
