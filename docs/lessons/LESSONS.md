@@ -2557,3 +2557,5 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección** (#775): los ids de franja llevan «_» (`estrechamiento_via_pecuaria/...`) y la lista blanca de `pr_body_problems` (#709) no lo admite porque rechaza nombres de fichero como `IMG_1234.jpg`. Se quitan antes de la barrera solo los tokens `franjas/<señal>/<pieza>` que casan con `STRIP_ID_RE`; ampliar la lista blanca rompe el test de #709.
   - **Aplica a**: cuerpo de la PR de decisiones, `resumen_importacion@1`.
 
+- **Lección** (#780): un cotejo con la fuente debe comparar con la versión que la procedencia de la cita declara (consolidada vigente o original), no con una fuente única; si no, la primera norma modificada rompe la prueba. Y el mensaje de fallo nombra la cita y la fuente comparada.
+  - **Aplica a**: citas normativas, cotejo con el BOE.
