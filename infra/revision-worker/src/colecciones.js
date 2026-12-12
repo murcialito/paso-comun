@@ -35,6 +35,14 @@ export const ID_CANDIDATO_RE = /^[0-9a-f]{16}$/;
 // Literal de la historia #564 (CA6): 16 hexadecimales y, opcional, el sufijo `-N` (N >= 1).
 export const TRAMO_ID_RE = /^[0-9a-f]{16}(-[1-9][0-9]*)?$/;
 
+// Historia #773 (ADR 0135 §4): `<señal con puerta abierta>/<pieza>`. Las señales son las de
+// `queue_signals()` de `domain/strip_package.py` (un test de pytest las compara; CA6) y la pieza
+// la de `PIECE_ID_RE` de `domain/strip_review.py`: `CD_VP`, con «,n» y «-k» opcionales.
+export const SENALES_FRANJA = Object.freeze(["estrechamiento_via_pecuaria", "parcela_en_franja"]);
+const PIEZA_FRANJA = "[0-9A-Z]{7}(?:,[0-9]+)?(?:-[0-9]+)?";
+const ID_FRANJA = `(?:${SENALES_FRANJA.join("|")})/${PIEZA_FRANJA}`;
+export const STRIP_ID_RE = new RegExp(`^${ID_FRANJA}$`);
+
 export const CANDIDATOS = Object.freeze({
   nombre: "candidatos",
   prefijo: "decisiones",
@@ -85,4 +93,30 @@ export const INDICIOS = Object.freeze({
   // Historia #760 (ADR 0134 §7): calificativos cerrados de una aprobación de indicio. Copia de
   // `INDICIO_QUALIFIERS` de `domain/indicio_review.py` (un test las compara).
   calificativos: CALIFICATIVOS_INDICIOS,
+});
+
+// Historia #773 (ADR 0135 §4): indicios de franja. Mismas reglas que `indicios`, sin calificativos
+// ni orígenes. El id lleva una barra (`<señal>/<pieza>`): la clave de R2 es
+// `decisiones-franjas/<ine>/<señal>/<pieza>/<alias>/<momento>-<hash16>.json`.
+export const FRANJAS = Object.freeze({
+  nombre: "franjas",
+  prefijo: "decisiones-franjas",
+  idRe: STRIP_ID_RE,
+  claveRe: new RegExp(
+    `^decisiones-franjas/([0-9]{5})/(${ID_FRANJA})/(${ALIAS_CLAVE})/(${MOMENTO_CLAVE})-([0-9a-f]{16})\\.json$`,
+  ),
+  rutaIndice: (ine) => `/paquetes-franjas/${ine}/indice.json`,
+  esquemaIndice: "indice_paquetes_franjas@1",
+  listaIndice: "franjas",
+  campoId: "franja_id",
+  campoHuella: "franja_sha256",
+  decisiones: DECISIONES_INDICIOS,
+  clavesCuerpo: Object.freeze(["decision", "franja_id", "franja_sha256", "municipio", "nota"]),
+  esquemaDecision: "decision_franja@1",
+  esquemaMis: "mis_decisiones_franjas@1",
+  esquemaNota: "mi_nota_franja@1",
+  esquemaExportacion: "exportacion_franjas@1",
+  resumenConDecisiones: "franjas_con_decisiones",
+  resumenExportados: "franjas_exportadas",
+  motivos: MOTIVOS_INDICIOS,
 });
