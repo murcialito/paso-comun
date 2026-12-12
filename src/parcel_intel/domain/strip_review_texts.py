@@ -13,6 +13,7 @@ con 1 sin escribir nada. Solo stdlib.
 """
 
 import hashlib
+from datetime import date
 from typing import Final
 
 from parcel_intel.domain.public_card import TextValidation, banned_words_in
@@ -75,9 +76,13 @@ STRIP_REVIEW_TEXTS: Final[dict[str, str]] = {
 }
 """Todos los textos nuevos, por clave; todos entran en la huella."""
 
-STRIP_REVIEW_TEXT_VALIDATION: TextValidation | None = None
-"""Marca de aprobación del fundador de `STRIP_REVIEW_TEXTS`. PENDIENTE: la pone el fundador en la
-issue #774 tras ver los textos exactos; mientras sea `None`, el armado con franjas no escribe."""
+STRIP_REVIEW_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 12),
+    validation_url="https://github.com/murcialito/paso-comun/pull/789#issuecomment-7659305684",
+    text_hash="aea4ff73fac3a66180d8ef5153726a74bffaaed8ebbae253ca8c2cc80dac3a3c",
+)
+"""Marca de aprobación del fundador de `STRIP_REVIEW_TEXTS` (PR #789, 2026-12-12). Si cambia un
+texto, cambia la huella y el armado con franjas deja de escribir hasta una marca nueva."""
 
 
 class StripReviewTextsError(ValueError):
