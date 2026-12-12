@@ -26,6 +26,16 @@ from parcel_intel.domain.indicio_review_texts import (
     IndicioReviewTextsError,
     check_indicio_review_texts,
 )
+from parcel_intel.domain.strip_package import (
+    STRIP_INDEX_FILE_NAME,
+    STRIP_PACKAGE_MAX_BYTES,
+    index_strip_package_problems,
+    strip_package_problems,
+)
+from parcel_intel.domain.strip_review_texts import (
+    StripReviewTextsError,
+    check_strip_review_texts,
+)
 from parcel_intel.ports.backoffice_deployment import (
     BackofficeDeploymentDirectory,
     MunicipalDeployment,
@@ -34,6 +44,7 @@ from parcel_intel.ports.backoffice_deployment import (
 from parcel_intel.ports.errors import (
     BackofficeDeploymentMissingIndicioPackagesError,
     BackofficeDeploymentMissingPackagesError,
+    BackofficeDeploymentMissingStripPackagesError,
     BackofficeDeploymentRejectedError,
 )
 
@@ -43,6 +54,7 @@ class AssembleResult:
     municipalities: tuple[MunicipalDeployment, ...]
     total_files: int
     indicio_municipalities: tuple[MunicipalDeployment, ...] = ()
+    strip_municipalities: tuple[MunicipalDeployment, ...] = ()
 
 
 def candidate_package_problems(code: str, files: MunicipalPackageFiles) -> list[str]:
@@ -69,7 +81,10 @@ class AssembleBackofficeDeploymentUseCase:
         self._directory = directory
 
     def execute(
-        self, municipality_codes: tuple[str, ...], indicio_codes: tuple[str, ...] = ()
+        self,
+        municipality_codes: tuple[str, ...],
+        indicio_codes: tuple[str, ...] = (),
+        strip_codes: tuple[str, ...] = (),
     ) -> AssembleResult:
         problems = list(self._directory.source_problems())
         if problems:
@@ -80,6 +95,13 @@ class AssembleBackofficeDeploymentUseCase:
             try:
                 check_indicio_review_texts()
             except IndicioReviewTextsError as error:
+                raise BackofficeDeploymentRejectedError((error.reason,)) from error
+        if strip_codes:
+            # Historia #774 (ADR 0135 §7): sin la marca vigente de los textos de franjas no se
+            # arma nada (ni nada más: todo o nada).
+            try:
+                check_strip_review_texts()
+            except StripReviewTextsError as error:
                 raise BackofficeDeploymentRejectedError((error.reason,)) from error
         for code in municipality_codes:
             files = self._directory.read_packages(code)
@@ -93,12 +115,37 @@ class AssembleBackofficeDeploymentUseCase:
             problems += [
                 f"indicios {code}/{item}" for item in self._indicio_problems(indicio_files)
             ]
+        for code in strip_codes:
+            strip_files = self._directory.read_strip_packages(code)
+            if strip_files is None:
+                raise BackofficeDeploymentMissingStripPackagesError(code)
+            problems += [f"franjas {code}/{item}" for item in self._strip_problems(strip_files)]
         if problems:
             raise BackofficeDeploymentRejectedError(tuple(problems))
-        deployed = self._directory.assemble(municipality_codes, indicio_codes)
+        deployed = self._directory.assemble(municipality_codes, indicio_codes, strip_codes)
         candidates = tuple(item for item in deployed if item.kind == "candidatos")
         indicios = tuple(item for item in deployed if item.kind == "indicios")
-        return AssembleResult(candidates, sum(item.files for item in deployed), indicios)
+        strips = tuple(item for item in deployed if item.kind == "franjas")
+        return AssembleResult(candidates, sum(item.files for item in deployed), indicios, strips)
+
+    @staticmethod
+    def _strip_problems(files: MunicipalPackageFiles) -> list[str]:
+        """Barrera, tope y casación índice ↔ paquetes de franjas (#774, ADR 0135 §3 y §5)."""
+        if files.index is None:
+            return [f"{STRIP_INDEX_FILE_NAME}: falta o no es un JSON legible"]
+        found = [
+            f"{STRIP_INDEX_FILE_NAME}: {p}" for p in strip_package_problems(files.index, "indice")
+        ]
+        for name, document in sorted(files.documents.items()):
+            if document is not None:
+                found += [f"{name}: {p}" for p in strip_package_problems(document, "paquete")]
+        found += index_strip_package_problems(files.index, files.documents)
+        found += [
+            f"{name}: pesa {size} bytes, por encima del tope de {STRIP_PACKAGE_MAX_BYTES}"
+            for name, size in sorted(files.sizes.items())
+            if size > STRIP_PACKAGE_MAX_BYTES
+        ]
+        return found
 
     @staticmethod
     def _indicio_problems(files: MunicipalPackageFiles) -> list[str]:

@@ -671,6 +671,7 @@ from parcel_intel.ports.errors import (
     AreaQueryLimitExceededError,
     BackofficeDeploymentMissingIndicioPackagesError,
     BackofficeDeploymentMissingPackagesError,
+    BackofficeDeploymentMissingStripPackagesError,
     BackofficeDeploymentRejectedError,
     BarrierSignalFileError,
     CadastralServiceError,
@@ -5463,9 +5464,11 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
     """Historia #436 (ADR 0078 §6): arma `--salida` con el Worker, sus activos y los paquetes
     de evidencia de los municipios pedidos. Interno: nunca bajo `site/` ni dentro de `infra/`.
     Sin red ni LLM; ningún workflow lo ejecuta."""
-    if not args.municipio and not args.municipio_indicios:
+    if not args.municipio and not args.municipio_indicios and not args.municipio_franjas:
         print(
-            "Indica --municipio <INE> o --municipio-indicios <INE> (repetibles).", file=sys.stderr
+            "Indica --municipio <INE>, --municipio-indicios <INE> o --municipio-franjas <INE> "
+            "(repetibles).",
+            file=sys.stderr,
         )
         return 1
     if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
@@ -5473,6 +5476,9 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
         return 1
     if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio_indicios):
         print("--municipio-indicios: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio_franjas):
+        print("--municipio-franjas: código INE de 5 dígitos esperado", file=sys.stderr)
         return 1
     if is_forbidden_output(args.salida):
         print(
@@ -5482,16 +5488,22 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
         return 1
     codes = tuple(dict.fromkeys(args.municipio))
     indicio_codes = tuple(dict.fromkeys(args.municipio_indicios))
+    strip_codes = tuple(dict.fromkeys(args.municipio_franjas))
     use_case = AssembleBackofficeDeploymentUseCase(
         FileBackofficeDeploymentDirectory(
-            args.paquetes, args.worker, args.salida, args.paquetes_indicios
+            args.paquetes,
+            args.worker,
+            args.salida,
+            args.paquetes_indicios,
+            args.paquetes_franjas,
         )
     )
     try:
-        result = use_case.execute(codes, indicio_codes)
+        result = use_case.execute(codes, indicio_codes, strip_codes)
     except (
         BackofficeDeploymentMissingPackagesError,
         BackofficeDeploymentMissingIndicioPackagesError,
+        BackofficeDeploymentMissingStripPackagesError,
     ) as error:
         print(f"FALLO {error.municipality_code}: {error}", file=sys.stderr)
         return 1
@@ -5504,6 +5516,8 @@ def _armar_backoffice(args: argparse.Namespace) -> int:
         print(f"{item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
     for item in result.indicio_municipalities:
         print(f"indicios {item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
+    for item in result.strip_municipalities:
+        print(f"franjas {item.municipality_code}: {item.files} ficheros, {item.size_bytes} bytes")
     print(f"despliegue: {result.total_files} paquetes e índices -> {args.salida}/")
     return 0
 
@@ -9584,6 +9598,19 @@ def _build_parser() -> argparse.ArgumentParser:
         action="append",
         default=[],
         help="Código INE de los paquetes de indicios (repetible; basta uno de los dos)",
+    )
+    armar_parser.add_argument(
+        "--municipio-franjas",
+        action="append",
+        default=[],
+        help="Código INE de los paquetes de franjas (repetible; basta uno de los tres). Exige la "
+        "marca de los textos de las franjas (historia #774)",
+    )
+    armar_parser.add_argument(
+        "--paquetes-franjas",
+        type=Path,
+        default=Path("data/derived/backoffice/paquetes_franjas"),
+        help="Salida de paquete-franjas",
     )
     armar_parser.add_argument(
         "--paquetes-indicios",

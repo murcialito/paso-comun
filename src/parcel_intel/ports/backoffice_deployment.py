@@ -27,7 +27,7 @@ class MunicipalDeployment:
     municipality_code: str
     files: int
     size_bytes: int
-    kind: str = "candidatos"  # "candidatos" o "indicios" (historia #563)
+    kind: str = "candidatos"  # "candidatos", "indicios" (historia #563) o "franjas" (#774)
 
 
 class BackofficeDeploymentDirectory(Protocol):
@@ -46,6 +46,12 @@ class BackofficeDeploymentDirectory(Protocol):
         tiene directorio."""
         ...
 
+    def read_strip_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
+        """Los ficheros de paquetes de franjas del municipio (historia #774), o `None` si no tiene
+        directorio. Los nombres de `documents` y `sizes` son rutas relativas con barra
+        (`<señal>/<pieza>.json`); `indice.json` va en `index`."""
+        ...
+
     def package_municipalities(self) -> tuple[str, ...]:
         """Códigos de 5 dígitos con `indice.json` bajo el directorio de paquetes de candidatos
         (historia #651), ordenados. Sin directorio, `()`."""
@@ -57,10 +63,15 @@ class BackofficeDeploymentDirectory(Protocol):
         ...
 
     def assemble(
-        self, municipality_codes: tuple[str, ...], indicio_codes: tuple[str, ...] = ()
+        self,
+        municipality_codes: tuple[str, ...],
+        indicio_codes: tuple[str, ...] = (),
+        strip_codes: tuple[str, ...] = (),
     ) -> tuple[MunicipalDeployment, ...]:
         """Arma el despliegue en una zona de preparación, comprueba los límites y sustituye el
         directorio entero. Lanza `BackofficeDeploymentRejectedError` (nada escrito, el
         despliegue anterior intacto). Copia también `public/paquetes-indicios/<ine>/` de cada
-        código de `indicio_codes`; devuelve primero los de candidatos y después los de indicios."""
+        código de `indicio_codes` y `public/paquetes-franjas/<ine>/` (con sus subcarpetas por
+        señal) de cada código de `strip_codes`; devuelve primero los de candidatos, después los
+        de indicios y al final los de franjas."""
         ...
