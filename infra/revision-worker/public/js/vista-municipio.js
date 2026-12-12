@@ -48,7 +48,7 @@ export function crearVistaMunicipio(documento, textos, nav) {
   const ROTULO_VISTA = { lista: () => nav.vista_lista, mapa: () => nav.vista_mapa };
 
   // `recuentos`: { indicios: n|null, candidatos: n|null }. Devuelve el panel y `marcar(estado)`.
-  function pintarMunicipio(raiz, m, { estado, recuentos, alPestana, alVista }) {
+  function pintarMunicipio(raiz, m, { estado, recuentos, alPestana, alVista, franjas = null }) {
     const lista = el("div", "pc-pestanas");
     lista.setAttribute("role", "tablist");
     lista.setAttribute("aria-label", nav.pestanas_rotulo);
@@ -99,7 +99,13 @@ export function crearVistaMunicipio(documento, textos, nav) {
       for (const id of VISTAS) vistas[id].setAttribute("aria-pressed", id === e.vista ? "true" : "false");
     }
     marcar(estado);
-    raiz.replaceChildren(cabecera(m), hijos(el("div", "pc-municipio__barra"), lista, conmutador), panel);
+    // Historia #774: enlace a la cola de franjas solo si hay índice desplegado.
+    let enlaceFranjas = null;
+    if (franjas) {
+      enlaceFranjas = hijos(el("p", "pc-ficha-nota"), enlace(franjas.texto, franjas.href));
+      enlaceFranjas.setAttribute("data-enlace", "franjas");
+    }
+    raiz.replaceChildren(cabecera(m), ...(enlaceFranjas ? [enlaceFranjas] : []), hijos(el("div", "pc-municipio__barra"), lista, conmutador), panel);
     return { panel, marcar };
   }
 

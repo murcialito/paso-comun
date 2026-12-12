@@ -15,6 +15,12 @@ export const rutaMisDecisiones = (municipio) => `/api/mis-decisiones?municipio=$
 export const RUTA_DECISIONES_INDICIOS = "/api/indicios/decisiones";
 export const rutaMisDecisionesIndicios = (municipio) => `/api/indicios/mis-decisiones?municipio=${municipio}`;
 
+// Historia #774 (ADR 0135 §4): la tercera pareja, la de los indicios de franja; el id lleva barra y
+// puede llevar coma, así que la nota se pide con el id codificado.
+export const RUTA_DECISIONES_FRANJAS = "/api/franjas/decisiones";
+export const rutaMisDecisionesFranjas = (municipio) => `/api/franjas/mis-decisiones?municipio=${municipio}`;
+export const rutaMiNotaFranja = (municipio, id) => `/api/franjas/mi-nota?${new URLSearchParams({ municipio, franja_id: id })}`;
+
 // Historia #760 (CA8, CA9): la nota propia de la última decisión, una por caso.
 export const rutaMiNota = (municipio, id) => `/api/mi-nota?${new URLSearchParams({ municipio, candidate_id: id })}`;
 export const rutaMiNotaIndicio = (municipio, id) => `/api/indicios/mi-nota?${new URLSearchParams({ municipio, tramo_id: id })}`;

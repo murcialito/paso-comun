@@ -1094,6 +1094,17 @@ class BackofficeDeploymentMissingIndicioPackagesError(Exception):
         self.municipality_code = municipality_code
 
 
+class BackofficeDeploymentMissingStripPackagesError(Exception):
+    """El municipio no tiene directorio de paquetes de franjas -- historia #774."""
+
+    def __init__(self, municipality_code: str) -> None:
+        super().__init__(
+            f"el municipio {municipality_code} no tiene paquetes de franjas; "
+            "ejecuta paquete-franjas"
+        )
+        self.municipality_code = municipality_code
+
+
 class IndicioExportFileError(Exception):
     """Una exportación de indicios del backoffice (`exportacion_indicios@1`) no se puede leer o
     no cumple el formato -- historia #566. Se rechaza entera. El mensaje público es solo

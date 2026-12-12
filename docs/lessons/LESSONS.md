@@ -2550,6 +2550,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección** (#773): la nota de una decisión de franja se valida con `notaProblema` de siempre, que no rechaza `@` (solo referencia catastral, localizador y palabras vetadas). Añadir el `@` solo a franjas rompería la paridad con `indicios`; si se quiere, se decide para las tres colecciones a la vez (CA4 de #773: byte a byte).
   - **Aplica a**: validación de notas del backoffice.
 
+## [2026-12-12] Historia #774 — cola y ficha de franjas en el backoffice
+
+- **Lección** (#774): un id con coma (`<señal>/<pieza>` con pieza `2804301,1`) hay que codificarlo dos veces distinto: en la URL de la página con `URLSearchParams` (barra y coma pasan a `%2F` y `%2C`) y en la ruta del paquete con `encodeURIComponent` solo de la pieza, dejando la barra entre señal y pieza como separador de carpeta. El `pedir` falso de los tests descodifica la ruta para leer el fichero, como hace el Worker de activos; si en el despliegue real los activos no sirvieran `%2C`, la ficha de esas piezas diría el error fijo, así que conviene abrir una en el primer despliegue.
+  - **Aplica a**: páginas del backoffice con ids compuestos, rutas de paquetes con subcarpetas.
+- **Lección** (#774): al añadir métodos al Protocol `BackofficeDeploymentDirectory` o parámetros a `AssembleBackofficeDeploymentUseCase.execute`, los dobles de `tests/application/test_prepare_backoffice_release.py` (`FakeDirectory`, `FakeAssembler`) tienen que repetir la firma o mypy falla por la sustitución (Liskov); es la única edición de un test ajeno que hace falta.
+  - **Aplica a**: despliegue del backoffice, dobles de test de ports.
+- **Lección** (#774): la fixture de paquetes de franjas no se escribe a mano: `tests/fixtures/backoffice_franjas/generar.py` ejecuta `paquete-franjas` sobre el mundo sintético de `tests/strip_review_support.py`. El pipeline no genera piezas con coma, así que los tests de Node derivan el paquete de la coma del de la pieza `2804301` cambiando solo `franja_id` y `pieza`.
+  - **Aplica a**: fixtures del backoffice, tests de Node.
 ## [2026-12-12] Historia #775 — importar-decisiones-franja
 
 - **Lección** (#775): con las huellas solo del índice de paquetes no hay `StripIndicio` para llamar a `reconcile_strips` en el importador; la comprobación del estado final se hace con `resolve_reviews` por `franja_id` y la huella del índice. `reconcile_strips` queda para los tests (CA6), que sí montan el mundo local de #534.
