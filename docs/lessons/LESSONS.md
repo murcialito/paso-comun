@@ -2558,5 +2558,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: despliegue del backoffice, dobles de test de ports.
 - **Lección** (#774): la fixture de paquetes de franjas no se escribe a mano: `tests/fixtures/backoffice_franjas/generar.py` ejecuta `paquete-franjas` sobre el mundo sintético de `tests/strip_review_support.py`. El pipeline no genera piezas con coma, así que los tests de Node derivan el paquete de la coma del de la pieza `2804301` cambiando solo `franja_id` y `pieza`.
   - **Aplica a**: fixtures del backoffice, tests de Node.
+## [2026-12-12] Historia #775 — importar-decisiones-franja
+
+- **Lección** (#775): con las huellas solo del índice de paquetes no hay `StripIndicio` para llamar a `reconcile_strips` en el importador; la comprobación del estado final se hace con `resolve_reviews` por `franja_id` y la huella del índice. `reconcile_strips` queda para los tests (CA6), que sí montan el mundo local de #534.
+  - **Aplica a**: importadores de decisiones, franjas.
+- **Lección** (#775): los ids de franja llevan «_» (`estrechamiento_via_pecuaria/...`) y la lista blanca de `pr_body_problems` (#709) no lo admite porque rechaza nombres de fichero como `IMG_1234.jpg`. Se quitan antes de la barrera solo los tokens `franjas/<señal>/<pieza>` que casan con `STRIP_ID_RE`; ampliar la lista blanca rompe el test de #709.
+  - **Aplica a**: cuerpo de la PR de decisiones, `resumen_importacion@1`.
+
 - **Lección** (#780): un cotejo con la fuente debe comparar con la versión que la procedencia de la cita declara (consolidada vigente o original), no con una fuente única; si no, la primera norma modificada rompe la prueba. Y el mensaje de fallo nombra la cita y la fuente comparada.
   - **Aplica a**: citas normativas, cotejo con el BOE.
