@@ -472,7 +472,7 @@ def test_ca3_todo_o_nada_por_cada_motivo(
     capas = _copy_capas(tmp_path / "anio")
     path = capas / "camino_actual" / f"{INE}.geojson"
     document = _load(path)
-    document["features"][0]["properties"]["fecha_dato"] = "1700-01-01"
+    document["features"][0]["properties"]["fecha_dato"] = "1600-01-01"
     path.write_text(json.dumps(document), encoding="utf-8")
     _fails(
         tmp_path / "s6", capsys, f"ERROR {INE}: tabla de convergencia: fila no válida", capas=capas
@@ -625,7 +625,7 @@ def test_ca8_tramo_demasiado_largo_sin_filas_de_imagen() -> None:
     )
     assert table.images_unavailable is True
     assert all(row.evidence_kind == "trazado" for row in table.rows)
-    assert [row.source_key for row in table.rows] == list(ROW_SOURCE_KEYS[:7])  # 7 desde #544
+    assert [row.source_key for row in table.rows] == list(ROW_SOURCE_KEYS[:8])  # 8 desde #545
     assert publish_convergence(table).images_note == "Imagen no disponible"
     # Otro motivo se sigue propagando con la opción activa.
     with pytest.raises(StretchNotComputableError) as error:
