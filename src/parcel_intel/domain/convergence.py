@@ -136,6 +136,14 @@ PLANO_REAL_SITIO_ROW_LABEL_VALIDATION = TextValidation(
     validation_url="https://github.com/murcialito/paso-comun/issues/544",
     text_hash="ddec4ed4c0d38d4c87fa785cb68bb96bfdce072c2b92ee739d110fcb2ea2302f",
 )
+# Historia #545 (ADR 0110 §8): rótulo aprobado por el fundador el 2026-12-12 (sesión local;
+# constancia en la issue #545).
+TOPOGRAFIA_GRABADA_ROW_LABEL = "Topografía del Real Sitio de Aranjuez (Aguirre, 1775)"
+TOPOGRAFIA_GRABADA_ROW_LABEL_VALIDATION = TextValidation(
+    validated_by_founder=date(2026, 12, 12),
+    validation_url="https://github.com/murcialito/paso-comun/issues/545",
+    text_hash="84ae4a637bf6229be4e11fe50a824effcebcaaec68a1984ac3ce35f15b4fa378",
+)
 ROW_LABELS_APPROVAL_URL = (
     "https://github.com/murcialito/paso-comun/issues/240#issuecomment-7224620545"
 )
@@ -151,6 +159,8 @@ LAYER_ROW_LABEL: Mapping[SourceKind, str] = MappingProxyType(
         # Historia #544 (ADR 0110 §8): rótulo aprobado por el fundador el 2026-12-05
         # (issue #544, comentario «1 sí, 2 sí»); lo cubre `PLANO_REAL_SITIO_ROW_LABEL_VALIDATION`.
         "plano_real_sitio_historico": PLANO_REAL_SITIO_ROW_LABEL,
+        # Historia #545: `TOPOGRAFIA_GRABADA_ROW_LABEL_VALIDATION`.
+        "topografia_grabada_historica": TOPOGRAFIA_GRABADA_ROW_LABEL,
     }
 )
 ORTHOPHOTO_ROW_LABEL = "Ortofoto {franja}"  # «Ortofoto 1956-1957» … «Ortofoto reciente»
@@ -162,7 +172,7 @@ _MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
 _CUT_WORD_RE = re.compile(r"\bcorte\b")
 _SLOT_NAMES = tuple(slot.name for slot in COMPARISON_SLOTS)
 _LAYER_KINDS: tuple[SourceKind, ...] = ("via_pecuaria_oficial", "ign_red_transporte", "catastro_vt")
-_MIN_YEAR, _MAX_YEAR = 1800, 2100
+_MIN_YEAR, _MAX_YEAR = 1700, 2100  # 1700: Aguirre 1775 (#545)
 
 
 # --- Errores de dominio. ----------------------------------------------------------------
@@ -217,7 +227,7 @@ def vetoed_terms_in(text: str) -> tuple[str, ...]:
 @dataclass(frozen=True)
 class YearSpan:
     first: int
-    last: int  # 1800 <= first <= last <= 2100
+    last: int  # 1700 <= first <= last <= 2100
 
     def __post_init__(self) -> None:
         for field, value in (("first", self.first), ("last", self.last)):
@@ -518,20 +528,13 @@ CONVERGENCE_ROW_SOURCES: tuple[RowSource, ...] = (
     HistoricRowSource("mtn50"),
     HistoricRowSource("minuta_mtn50"),  # historia #221, ADR 0066: tras el MTN50 (§8)
     HistoricRowSource("plano_real_sitio"),  # historia #544, ADR 0110 §8: tras la minuta
+    HistoricRowSource("topografia_grabada"),  # historia #545: tras la fila de Loup
     *(OrthophotoRowSource(slot.name) for slot in COMPARISON_SLOTS),  # orden cronológico de #172
 )
 """Orden fijo de filas (ADR 0054 §8). Una fuente nueva se añade sin mover las demás: un tipo
 histórico nuevo tras el MTN50; una franja nueva, en su sitio de `COMPARISON_SLOTS`."""
 
-_NO_ROW_UNTIL_ACCEPTED = (
-    "sin fila hasta su primera unidad aceptada y el visto bueno del fundador a su rótulo "
-    "(ADR 0110, decisión 8)"
-)
-HISTORIC_KINDS_WITHOUT_ROW: Mapping[HistoricDocumentKind, str] = MappingProxyType(
-    {
-        "topografia_grabada": _NO_ROW_UNTIL_ACCEPTED,
-    }
-)
+HISTORIC_KINDS_WITHOUT_ROW: Mapping[HistoricDocumentKind, str] = MappingProxyType({})
 """Tipos históricos sin fila en la tabla de convergencia, con su motivo. Todo tipo de
 `HistoricDocumentKind` está en `CONVERGENCE_ROW_SOURCES` o aquí, nunca en los dos."""
 

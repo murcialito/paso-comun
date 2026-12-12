@@ -45,6 +45,7 @@ MODULOS = (
     "medicion.js",
     "recorrer-aviso.js",
     "recorrer.js",
+    "recorte.js",
     "vista-avisos.js",
     "vista.js",
 )

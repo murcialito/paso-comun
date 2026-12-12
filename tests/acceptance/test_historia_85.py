@@ -259,6 +259,7 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
         "medicion.js",  # historia #480: medición de visitas (módulo puro, sin DOM ni red)
         "recorrer-aviso.js",  # historia #410: aviso del modo recorrer (módulo puro, sin DOM ni red)
         "recorrer.js",  # historia #408: modo recorrer (módulo puro, sin DOM ni red)
+        "recorte.js",  # historia #411: recorte de la franja por zonas de planeamiento (puro)
         "vista.js",
     }, importados
 

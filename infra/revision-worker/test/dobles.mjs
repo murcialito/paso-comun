@@ -128,7 +128,7 @@ function leerDe(base, ruta) {
 // a `/` (aquí con una Set-Cookie, para probar que se borra). Historia #394: sirve además
 // cualquier fichero de `public/` (`/ficha` es `ficha.html`) y, con `paquetes` (URL de un
 // directorio con `<ine>/…json`), los paquetes en `/paquetes/…`, como el armado de #436.
-export function assetsFalso({ paquetes = null, indices = {}, indicesIndicios = {} } = {}) {
+export function assetsFalso({ paquetes = null, indices = {}, indicesIndicios = {}, indicesFranjas = {} } = {}) {
   const llamadas = [];
   return {
     llamadas,
@@ -157,6 +157,10 @@ export function assetsFalso({ paquetes = null, indices = {}, indicesIndicios = {
       const mx = /^\/paquetes-indicios\/([0-9]{5})\/indice\.json$/.exec(ruta);
       if (mx && Object.hasOwn(indicesIndicios, mx[1])) {
         return new Response(JSON.stringify(indicesIndicios[mx[1]]), { status: 200, headers: { "Content-Type": "application/json" } });
+      }
+      const mf = /^\/paquetes-franjas\/([0-9]{5})\/indice\.json$/.exec(ruta);
+      if (mf && Object.hasOwn(indicesFranjas, mf[1])) {
+        return new Response(JSON.stringify(indicesFranjas[mf[1]]), { status: 200, headers: { "Content-Type": "application/json" } });
       }
       let datos = null;
       let fichero = ruta;
@@ -237,10 +241,10 @@ export function reloj(inicio = INICIO_MS) {
 }
 
 // Escenario completo: manejador con dobles, entorno y ASSETS falsos.
-export async function escenario({ claves, env = {}, pedir, revisoras, paquetes = null, indices = {}, indicesIndicios = {} } = {}) {
+export async function escenario({ claves, env = {}, pedir, revisoras, paquetes = null, indices = {}, indicesIndicios = {}, indicesFranjas = {} } = {}) {
   const tiempo = reloj();
   const certs = pedir ?? pedirCertsFalso({ claves: [claves] });
-  const assets = assetsFalso({ paquetes, indices, indicesIndicios });
+  const assets = assetsFalso({ paquetes, indices, indicesIndicios, indicesFranjas });
   const decisiones = bucketFalso();
   const textoRevisoras =
     revisoras !== undefined

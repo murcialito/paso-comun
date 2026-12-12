@@ -2497,6 +2497,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: diseño (mapas del backoffice).
 - **Lección**: un importador que compara decisiones por instante («misma hora, contenido distinto» es fallo) obliga a que un test que «añade» un dato a una decisión ya importada lo haga con una decisión nueva y posterior, como en el backoffice. La `exportado_en` de la exportación sintética debe ser posterior a todas las decisiones.
   - **Aplica a**: tests (importadores de decisiones).
+
+## [2026-12-12] Historia #772 — publicar-franja recorta las piezas aprobadas con los trozos retirados por #416
+
+- **Lección**: el recorte con `shapely` normaliza el orden y el vértice inicial de los anillos aunque no reste nada, y eso cambia los bytes del GeoJSON. Para «igual que antes, byte a byte» hay que decidir antes si el pasillo toca la pieza (cajas envolventes en el dominio y área de intersección 0 en el adapter, que devuelve entonces los anillos tal cual) y dejar pasar la geometría original sin tocar.
+  - **Aplica a**: adapters (geometría con `shapely`), publicación.
+- **Lección**: un fichero interno casado por huella con lo publicado (ADR 0131, ADR 0136) obliga a todo test que ejecute `publicar-franja` a dejar antes un par coherente (colección publicada vacía y fichero de trozos con la huella de la lista vacía). `tests/strip_publication_support.run` lo hace por defecto; los tests que rompen el par lo piden con `withdrawn=False`.
+  - **Aplica a**: tests (publicación de franjas).
+- **Lección**: una pieza sin resto tras el recorte no es una aprobación huérfana ni caducada: la huella de revisión es la de la pieza entera. El recuento va aparte (`StripCutNotes`) y se lleva también a `MunicipalStripPublication` aunque la capa quede vacía, para poder decirlo en la salida.
+  - **Aplica a**: dominio y aplicación (publicación de franjas).
 - **Lección** (#771): la fracción de una señal de franja no significa lo mismo en todas: en estrechamiento es lo **cubierto** por parcela de camino (`1 − f` es lo afectado) y en parcela en la franja es lo afectado. Ordenar la cola por la fracción cruda pone primero la pieza menos grave; ordena siempre por `affected_fraction` y deja en el test una pieza de cada señal en la misma banda.
   - **Aplica a**: paquetes de franjas, backoffice, señales de franja.
 - **Lección** (#771): una barrera de `@` sobre el documento serializado tiene que admitir el sufijo de versión de los esquemas y métodos (`paquete_franja@1`, `estrechamiento_via_pecuaria@2`); sin esa excepción rechaza todo paquete. La excepción es solo `(?<=[a-z_])@[0-9]+`: cualquier otra arroba sigue siendo un correo.
@@ -2512,3 +2521,20 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: implementación (citas del BOCM).
 - **Lección**: renombrar un campo de una entidad congelada (`boe_id` → `identifier`) rompe también los tests que construyen la entidad por nombre (`identifier=`) y los diccionarios de campos (`"boe_id": …`). `grep -rn "boe_id" tests src` antes de dar por cerrado el cambio; en macOS, `sed` no entiende `\b`: usa `perl -pi -e`.
   - **Aplica a**: implementación.
+## [2026-12-12] Historia #411 — modo recorrer sin franja en zonas urbanizadas
+
+- **Lección** (#411): «no resaltar las partes en zona» no se resuelve decidiendo por el punto más próximo: la franja oficial es un polígono largo que cruza la zona, y el resalte hay que **recortarlo**. Sin librería de geometría (el visor no lleva ninguna), el recorte se hace en `site/recorte.js` partiendo los bordes de la franja y de las zonas en sus cruces, quedándose con los trozos de la franja fuera de zona y los de la zona dentro de la franja, y enlazándolos en anillos para pintarlos con relleno par-impar (que no depende de cómo se enlacen). Los datos y la geometría original no se tocan: el mapa solo cambia lo dibujado (`setLatLngs`) y lo restaura al salir del modo.
+  - **Aplica a**: visor, modo recorrer, cualquier recorte de capas en el navegador.
+- **Lección** (#411): la capa de planeamiento ya está cargada con el municipio aunque esté apagada, así que el modo recorrer solo la **lee**; encenderla y apagarla para el modo cambiaría la capa normal y obligaría a restaurar su estado.
+  - **Aplica a**: visor, dependencias entre capas.
+- **Lección** (#545): un documento histórico anterior a 1800 chocaba con `YearSpan` (1800–2100) al llegar a la tabla de convergencia: con datos sintéticos de 1775, `build_convergence_table` fallaba con `InvalidConvergenceRowError`. El límite inferior pasa a 1700. Al añadir un documento con fecha fuera de rango, el test de la fila con unidad utilizable (no solo el de «Sin cobertura») es el que lo descubre.
+  - **Aplica a**: tabla de convergencia, documentos históricos paginados.
+- **Lección** (#545): una fila nueva en `CONVERGENCE_ROW_SOURCES` toca más tests de los que nombra la historia (240 CA3/CA8, 536 CA7, 544 CA3, `test_published_convergence`, `test_published_candidate`, fixtures publicadas de #456 y del backoffice). Antes de abrir la PR, `grep -rln "plano_real_sitio_historico" tests` da la lista exacta.
+  - **Aplica a**: tabla de convergencia, publicación.
+
+## [2026-12-12] Historia #773 — colección franjas en la API del backoffice
+
+- **Lección** (#773): un id con barra (`<señal>/<pieza>`) cabe en la clave de R2 sin tocar `claves.js` ni `decisiones.js`: el prefijo `decisiones-franjas/<ine>/<id>/` sigue acotando el caso y `claveRe` casa el id completo con la lista de señales dentro. La lista de señales del Worker es copia de `queue_signals()` y un test de pytest las compara; una señal nueva con puerta abierta rompe ese test antes que el despliegue.
+  - **Aplica a**: Worker del backoffice, colecciones nuevas, ids compuestos.
+- **Lección** (#773): la nota de una decisión de franja se valida con `notaProblema` de siempre, que no rechaza `@` (solo referencia catastral, localizador y palabras vetadas). Añadir el `@` solo a franjas rompería la paridad con `indicios`; si se quiere, se decide para las tres colecciones a la vez (CA4 de #773: byte a byte).
+  - **Aplica a**: validación de notas del backoffice.

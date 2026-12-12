@@ -534,6 +534,17 @@ export const CONFIG = Object.freeze({
         "La franja dibujada es la de la cartografía informativa de la Comunidad de Madrid (IDEM): no es un deslinde y puede no coincidir con el terreno. Un desvío aparente puede seguir dentro de la anchura legal de la vía.",
       validacion: Object.freeze({ fecha: "2026-12-01", comentario: "comentario del fundador en la issue #409" }),
     }),
+    // Historia #411: partes de la franja oficial que no se proponen para recorrer. Las categorías son
+    // las del planeamiento publicado (#402); sin dato de planeamiento no se excluye nada. El texto es
+    // LITERAL, aprobado por el fundador en la issue #411 (2026-12-12): cambiar una palabra exige una
+    // aprobación nueva. No menciona fincas, propietarios ni cortes.
+    exclusion: Object.freeze({
+      capaPlaneamientoId: "planeamiento",
+      categorias: Object.freeze(["urbano", "urbanizable", "parcelacion_catalogada"]),
+      texto:
+        "En este tramo la cartografía oficial pasa por una zona urbanizada. No lo proponemos para recorrer; puede pasar por calles o por terrenos con acceso privado.",
+      validacion: Object.freeze({ fecha: "2026-12-12", comentario: "comentario del fundador en la issue #411" }),
+    }),
     textos: Object.freeze({
       boton: "Recorrer",
       botonActivo: "Dejar de recorrer",

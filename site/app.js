@@ -230,12 +230,17 @@ document.addEventListener("keydown", (evento) => {
 
 // --- modo recorrer (historia #408) --------------------------------------------------------
 // La geolocalización del navegador entra aquí como dependencia; la posición no sale de recorrer.js,
-// el mapa y la vista. Solo se lee la colección de vías pecuarias ya cargada (nunca otras capas).
+// el mapa y la vista. Solo se leen las colecciones de vías pecuarias y de planeamiento ya cargadas (nunca otras capas).
 document.getElementById("recorrer-nota").textContent = CONFIG.recorrer.textos.nota;
 document.getElementById("recorrer-precision").textContent = CONFIG.recorrer.avisoPrecision.texto; // fijo, no se re-anuncia
 const recorrido = crearRecorrido({
   geolocalizacion: globalThis.navigator?.geolocation,
   vias: () => (controlador.estado.capas.vias_pecuarias?.cargada ? controlador.estado.datos.vias_pecuarias : null),
+  // Historia #411: el planeamiento ya cargado del municipio (la capa puede estar apagada); sin dato, null.
+  planeamiento: () =>
+    controlador.estado.capas[CONFIG.recorrer.exclusion.capaPlaneamientoId]?.cargada
+      ? controlador.estado.datos[CONFIG.recorrer.exclusion.capaPlaneamientoId]
+      : null,
   municipios: () => controlador.estado.municipios,
   mapa,
   vista,

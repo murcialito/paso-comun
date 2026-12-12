@@ -255,6 +255,7 @@ from parcel_intel.adapters.road_layer_files.watercourse_easement_writer import (
 from parcel_intel.adapters.road_network import client as roadlink_client
 from parcel_intel.adapters.road_network.adapter import RoadNetworkAdapter
 from parcel_intel.adapters.shapely_geometry import (
+    ShapelyCorridorSubtractor,
     ShapelyEnclosureCover,
     ShapelyLineBuffer,
     ShapelyLineClipper,
@@ -311,6 +312,10 @@ from parcel_intel.adapters.validation_cases.geometrias_curadas import (
 )
 from parcel_intel.adapters.width_signal_files import GeoJsonWidthSignalWriter
 from parcel_intel.adapters.width_signal_files.geojson_reader import GeoJsonWidthSignalReader
+from parcel_intel.adapters.withdrawn_pieces_files import (
+    JsonWithdrawnPiecesReader,
+    JsonWithdrawnPiecesSink,
+)
 from parcel_intel.application.annotate_historic_sheets import (
     AnnotateHistoricSheetsUseCase,
     MunicipalSheetListing,
@@ -3792,10 +3797,15 @@ def build_publish_strip_use_case(
     occupation_dir: Path,
     parcel_strip_dir: Path,
     output_dir: Path,
+    withdrawn_dir: Path | None = None,
+    published_dir: Path | None = None,
 ) -> PublishStripIndiciosUseCase:
     """Composition root de `publicar-franja` (historia #538, ADR 0104). Solo ficheros: sin
     red, base de datos ni LLM. El lector de SIGPAC se inyecta, pero con la puerta de su
-    licencia cerrada el caso de uso no lo llama."""
+    licencia cerrada el caso de uso no lo llama. Con `withdrawn_dir` y `published_dir` (#772,
+    ADR 0136) recorta cada pieza con el fichero interno de trozos retirados de
+    `publicar-discrepancias` y lo casa con `discrepancias/<ine>.geojson` publicado; sin ellos
+    no recorta (solo tests anteriores a #772)."""
     return PublishStripIndiciosUseCase(
         pieces=GeoJsonLivestockTrailPiecesReader(derived_dir / "vias_pecuarias", strict=True),
         layers=_trail_layer_reader(derived_dir),
@@ -3806,6 +3816,9 @@ def build_publish_strip_use_case(
         },
         reviews=CuratedStripReviewFiles(curated_dir, roster_path),
         sink=GeoJsonPublishedStripSink(output_dir, REPOSITORY_URL),
+        withdrawn=JsonWithdrawnPiecesReader(withdrawn_dir) if withdrawn_dir is not None else None,
+        published=PublishedIndicioFileReader(published_dir) if published_dir is not None else None,
+        cutter=ShapelyCorridorSubtractor() if withdrawn_dir is not None else None,
     )
 
 
@@ -3826,7 +3839,13 @@ def _print_strip_publication(result: StripPublicationResult, output_dir: Path) -
             continue
         if item.publication is None:
             suffix = "; retirado" if code in result.retired else ""
-            print(f"{code}: sin indicios aprobados{suffix}")
+            if item.cut_notes is not None and item.cut_notes.removed:
+                print(
+                    f"{code}: sin piezas que publicar: las {item.cut_notes.removed} piezas "
+                    f"aprobadas quedan dentro de trozos retirados{suffix}"
+                )
+            else:
+                print(f"{code}: sin indicios aprobados{suffix}")
             continue
         counts = " ".join(f"{name} {n}" for name, n in sorted(item.counts.items()))
         file = published.get(code)
@@ -3835,6 +3854,13 @@ def _print_strip_publication(result: StripPublicationResult, output_dir: Path) -
             print(f"{head}; no se escribe (otro municipio falla)")
         else:
             print(f"{head} -> {output_dir / file.path}")
+        notes = item.cut_notes
+        if notes is not None:
+            print(
+                f"{code}: recorte por trozos retirados: {notes.cut} piezas recortadas, "
+                f"{notes.removed} sin resto (no se publican, su aprobación sigue vigente), "
+                f"{notes.holed_parts} partes con hueco descartadas"
+            )
 
 
 def _publicar_franja(args: argparse.Namespace) -> int:
@@ -3852,6 +3878,8 @@ def _publicar_franja(args: argparse.Namespace) -> int:
         args.ocupacion,
         args.parcela_franja,
         args.salida,
+        withdrawn_dir=args.retirados,
+        published_dir=args.publicado,
     )
     try:
         result = use_case.execute(codes)
@@ -4766,6 +4794,7 @@ def build_publish_discrepancies_use_case(
     roster_path: Path = Path("curated/candidatos/revisoras.json"),
     field_dir: Path = Path("curated/campo"),
     crossings_dir: Path | None = None,
+    withdrawn_dir: Path | None = None,
 ) -> PublishDiscrepanciesUseCase:
     """Composition root de `publicar-discrepancias` (historias #94, #316 y #399, ADR 0044,
     0057 y 0088).
@@ -4788,7 +4817,9 @@ def build_publish_discrepancies_use_case(
     ADR 0129) lee `curated/indicios/` (`indicio_reviews_dir`, con el régimen de
     `roster_path`) y `curated/campo/` (`field_dir`); la marca de sus textos se lee del módulo
     en cada llamada. Con `crossings_dir`, deja los cruces con suelo de infraestructuras (#706) en
-    `<ine>.json` de ese directorio, INTERNO (#745, ADR 0131); sin él, no los guarda."""
+    `<ine>.json` de ese directorio, INTERNO (#745, ADR 0131); sin él, no los guarda. Con
+    `withdrawn_dir`, deja igual los trozos retirados por #416 (`trozos_retirados@1`, #772, ADR
+    0136) con los que `publicar-franja` recorta; sin él, no los guarda."""
     comparisons = JsonComparisonManifestReader(comparison_dir)
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),
@@ -4832,9 +4863,13 @@ def build_publish_discrepancies_use_case(
         crossings=(
             JsonInfrastructureCrossingSink(crossings_dir) if crossings_dir is not None else None
         ),
+        withdrawn=JsonWithdrawnPiecesSink(withdrawn_dir) if withdrawn_dir is not None else None,
     )
 
 
+DEFAULT_WITHDRAWN_DIR = Path("data/derived/retirada/interno")
+"""Destino por defecto de `publicar-discrepancias --retirados` y origen de `publicar-franja
+--retirados` (#772). Constante de módulo: los tests la apuntan a un directorio temporal."""
 DEFAULT_CROSSINGS_DIR = Path("data/derived/cruces_infraestructura/interno")
 DEFAULT_BACKOFFICE_CROSSINGS_DIR = Path("data/derived/backoffice/cruces_infraestructura")
 """Destino por defecto de `publicar-discrepancias --cruces` (#745). Constante de módulo: los
@@ -4884,6 +4919,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         roster_path=args.revisoras,
         field_dir=args.campo,
         crossings_dir=args.cruces if args.cruces is not None else DEFAULT_CROSSINGS_DIR,
+        withdrawn_dir=args.retirados if args.retirados is not None else DEFAULT_WITHDRAWN_DIR,
     )
     try:
         result = use_case.execute(codes)
@@ -4991,8 +5027,15 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
                 f"{published.municipality_code}: cruces con infraestructura: {crossing[0]} "
                 f"en el fichero interno, {crossing[1]} sin proyección"
             )
+    withdrawn_pieces = dict(result.withdrawn_piece_counts)
+    for code, count in sorted(withdrawn_pieces.items()):
+        if result.withdrawn_pieces_failure is None:
+            print(f"{code}: trozos retirados en el fichero interno: {count}")
+    if result.withdrawn_pieces_failure is not None:
+        print(f"ERROR {result.withdrawn_pieces_failure}", file=sys.stderr)
     if result.crossings_failure is not None:
         print(f"ERROR {result.crossings_failure}", file=sys.stderr)
+    if result.crossings_failure is not None or result.withdrawn_pieces_failure is not None:
         return 1
     return 0
 
@@ -8261,6 +8304,20 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Revisoras activas (el mismo fichero de los candidatos): fija el régimen",
     )
     publicar_franja_parser.add_argument(
+        "--retirados",
+        type=Path,
+        default=DEFAULT_WITHDRAWN_DIR,
+        help="Ficheros internos <ine>.json de trozos retirados por #416 que deja "
+        "publicar-discrepancias (por defecto data/derived/retirada/interno); recortan las piezas",
+    )
+    publicar_franja_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Capas publicadas (solo lectura): discrepancias/<ine>.geojson, con cuya huella "
+        "debe casar el fichero de trozos retirados",
+    )
+    publicar_franja_parser.add_argument(
         "--salida",
         type=Path,
         default=Path("site/datos"),
@@ -8694,6 +8751,14 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio del fichero INTERNO <ine>.json con los cruces con suelo de "
         "infraestructuras que recorta el visor (nunca se publica; historia #745). Por defecto "
         "data/derived/cruces_infraestructura/interno",
+    )
+    indicios_parser.add_argument(
+        "--retirados",
+        type=Path,
+        default=None,
+        help="Directorio del fichero INTERNO <ine>.json con los trozos retirados por #416 con "
+        "los que publicar-franja recorta las piezas (nunca se publica; historia #772). Por "
+        "defecto data/derived/retirada/interno",
     )
     indicios_parser.add_argument(
         "--umbral-aparece",

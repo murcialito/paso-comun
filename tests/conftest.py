@@ -22,6 +22,19 @@ def _crossings_default_in_tmp(tmp_path_factory: pytest.TempPathFactory) -> Itera
     patch.undo()
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _withdrawn_default_in_tmp(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """`publicar-discrepancias` escribe por defecto en `data/derived/retirada/interno` (#772):
+    los tests que no pasan `--retirados` lo hacen en un directorio temporal."""
+    patch = pytest.MonkeyPatch()
+    patch.setattr(
+        "parcel_intel.cli.main.DEFAULT_WITHDRAWN_DIR",
+        tmp_path_factory.mktemp("retirados_por_defecto"),
+    )
+    yield
+    patch.undo()
+
+
 @pytest.hookimpl(tryfirst=True)
 def pytest_pyfunc_call(pyfuncitem: pytest.Function) -> bool | None:
     """Tests `red` (historia #386): un servicio que no responde se reintenta y, si sigue
