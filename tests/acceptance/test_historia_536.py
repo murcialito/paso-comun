@@ -646,10 +646,14 @@ def test_ca7_lote_de_publicacion_sin_cambios() -> None:
     Las salidas byte a byte las comprueban los tests de #456, #316, #170 y #393 sobre esas
     fixtures, que esta historia no toca; aquí se fijan las filas y los rótulos."""
     rows = [s.document_kind for s in CONVERGENCE_ROW_SOURCES if isinstance(s, HistoricRowSource)]
-    assert rows == ["planimetria", "mtn50", "minuta_mtn50", "plano_real_sitio"]  # #544
-    assert set(HISTORIC_KINDS_WITHOUT_ROW) == {"topografia_grabada"}
-    for reason in HISTORIC_KINDS_WITHOUT_ROW.values():
-        assert "visto bueno del fundador" in reason
+    assert rows == [
+        "planimetria",
+        "mtn50",
+        "minuta_mtn50",
+        "plano_real_sitio",  # #544
+        "topografia_grabada",  # #545
+    ]
+    assert not HISTORIC_KINDS_WITHOUT_ROW  # #545: ya todos tienen fila
     assert set(LAYER_ROW_LABEL) == {
         VIA,
         IGN,
@@ -658,6 +662,7 @@ def test_ca7_lote_de_publicacion_sin_cambios() -> None:
         "mtn50_historico",
         "minuta_mtn50_historica",
         "plano_real_sitio_historico",  # historia #544
+        "topografia_grabada_historica",  # historia #545
     }
     for directory in ("historia_456/esperado", "backoffice_ficha"):
         assert (REPO / "tests" / "fixtures" / directory).is_dir()

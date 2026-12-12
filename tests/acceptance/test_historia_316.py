@@ -646,7 +646,7 @@ def test_ca5_todo_o_nada_por_cada_motivo(
     path = capas / "camino_actual" / f"{INE}.geojson"
     document = _load(path)
     for feature in document["features"]:
-        feature["properties"]["fecha_dato"] = "1700-01-01"
+        feature["properties"]["fecha_dato"] = "1600-01-01"
     path.write_text(json.dumps(document), encoding="utf-8")
     errors.append(
         _fails(
@@ -681,7 +681,7 @@ def test_ca6_indicio_demasiado_largo_sin_filas_de_imagen(
     (feature,) = _load(_files(site)[0])["features"]
     table = feature["properties"]["convergencia"]
     assert table["imagenes"] == NOT_AVAILABLE_TEXT == "Imagen no disponible"
-    assert [row["fuente"] for row in table["filas"]] == list(ROW_SOURCE_KEYS[:7])  # 7 desde #544
+    assert [row["fuente"] for row in table["filas"]] == list(ROW_SOURCE_KEYS[:8])  # 8 desde #545
     assert all(row["tipo_evidencia"] == "trazado" for row in table["filas"])
 
 

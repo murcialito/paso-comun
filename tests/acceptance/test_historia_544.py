@@ -230,13 +230,13 @@ def test_ca3_fila_propia_tras_la_minuta_con_rotulo_validado() -> None:
     Sitio de Aranjuez (Loup, 1810)» colocada justo después de la fila de la minuta del MTN50,
     sin mover las demás, con la atribución de capa «Obra derivada de Biblioteca del Instituto
     Geográfico Nacional CC-BY 4.0 ign.es»; `plano_real_sitio` sale de
-    `HISTORIC_KINDS_WITHOUT_ROW` (queda `topografia_grabada`) y el rótulo es una constante con
+    `HISTORIC_KINDS_WITHOUT_ROW` (#545 vació la lista) y el rótulo es una constante con
     marca de validación del fundador (2026-12-05), como los demás textos públicos."""
     sources = list(CONVERGENCE_ROW_SOURCES)
     position = sources.index(HistoricRowSource("minuta_mtn50"))
     assert sources[position + 1] == HistoricRowSource("plano_real_sitio")
     assert sources[3:position] == [HistoricRowSource("planimetria"), HistoricRowSource("mtn50")]
-    assert set(HISTORIC_KINDS_WITHOUT_ROW) == {"topografia_grabada"}
+    assert not HISTORIC_KINDS_WITHOUT_ROW  # #545: Aguirre ya tiene fila
     assert PLANO_REAL_SITIO_ROW_LABEL == "Plano del Real Sitio de Aranjuez (Loup, 1810)"
     assert LAYER_ROW_LABEL["plano_real_sitio_historico"] == PLANO_REAL_SITIO_ROW_LABEL
     validation = PLANO_REAL_SITIO_ROW_LABEL_VALIDATION
