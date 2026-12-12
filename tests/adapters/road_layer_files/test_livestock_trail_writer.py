@@ -146,3 +146,16 @@ def test_fallo_de_escritura_no_deja_fichero_a_medias(
         GeoJsonLivestockTrailLayerWriter(tmp_path).write(_layer(_piece("A", _SQUARE)))
 
     assert list(tmp_path.iterdir()) == []
+
+
+def test_cada_pieza_lleva_la_anchura_media_del_elemento_completo() -> None:
+    """#792: 2·área/perímetro de la geometría del elemento sin recortar, 2 decimales."""
+    source_ring = ((0.0, 0.0), (10.0, 0.0), (10.0, 3.0), (0.0, 3.0), (0.0, 0.0))
+    geometry = Geometry(rings=(_SQUARE,), srid=25830)
+    full = Geometry(rings=(source_ring,), srid=25830)
+    source = LivestockTrail("Vereda", "V", "28043", "C", "A", 10.0, 99.0, full, _IDEM)
+    piece = ClippedLivestockTrail(source, geometry, 1.0, 0.1)
+
+    (feature,) = _features(_layer(piece))
+
+    assert feature["properties"]["anchura_media_via_m"] == 2.31  # type: ignore[index]  # 60/26

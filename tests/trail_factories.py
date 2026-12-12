@@ -45,6 +45,7 @@ def make_trail(
     municipality_code: str = MUNICIPALITY,
     data_date: date | None = None,
     provenance_tag: str | None = None,
+    source_mean_width_m: float | None = None,
 ) -> Trail:
     return Trail(
         identifier=identifier,
@@ -57,6 +58,7 @@ def make_trail(
         provenance=make_provenance(source, provenance_tag or identifier),
         data_date=data_date,
         character="dato sintético de prueba",
+        source_mean_width_m=source_mean_width_m,
     )
 
 

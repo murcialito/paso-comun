@@ -196,3 +196,34 @@ def test_ids_de_pieza_repetidos_fallan() -> None:
         livestock_trail_piece_ids(pieces)
     with pytest.raises(RouteBuildError, match="municipio 28013"):
         build_routes([layer("28013", *pieces)])
+
+
+@pytest.mark.parametrize(
+    ("piece", "source", "expected"),
+    [
+        (0.99, None, "absoluta"),
+        (0.99, 100.0, "absoluta"),
+        (1.0, None, None),  # estricto: 1,0 m exactos no es astilla absoluta
+        (5.1, None, None),  # sin anchura de la vía solo cuenta la absoluta
+        (5.1, 18.9, "relativa"),  # 5,1 < 0,35 × 18,9 = 6,615
+        (3.15, 19.5, "relativa"),
+        (8.0, 1000.0, None),  # estricto: 8,0 exactos no es astilla relativa
+        (7.99, 1000.0, "relativa"),
+        (7.0, 20.0, None),  # 0,35 × 20 = 7,0: cociente exacto no es astilla
+        (22.75, 38.9, None),  # pieza legítima recortada (cociente 0,58)
+        (5.6, 5.6, None),  # vía estrecha real (cociente 1,0)
+        (9.0, 100.0, None),  # por encima del tope absoluto de la relativa
+    ],
+)
+def test_sliver_kind(piece: float, source: float | None, expected: str | None) -> None:
+    from parcel_intel.domain.livestock_trail_route import sliver_kind
+
+    assert sliver_kind(piece, source) == expected
+
+
+def test_constantes_de_la_astilla_del_limite_no_validadas() -> None:
+    from parcel_intel.domain import livestock_trail_route as module
+
+    assert module.BOUNDARY_SLIVER_MAX_MEAN_WIDTH_M == 8.0
+    assert module.BOUNDARY_SLIVER_MAX_WIDTH_RATIO == 0.35
+    assert module.SLIVER_MAX_MEAN_WIDTH_M == 1.0  # el criterio absoluto de #404 no cambia

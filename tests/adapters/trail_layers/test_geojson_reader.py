@@ -184,3 +184,32 @@ def test_el_error_de_formato_es_el_error_de_fichero_del_port(tmp_path: Path) -> 
     with pytest.raises(TrailLayerFileError) as caught:
         reader.get_layer("via_pecuaria_oficial", "28043")
     assert caught.value.source == "via_pecuaria_oficial"
+
+
+def test_la_anchura_de_la_via_llega_al_trazado_y_su_ausencia_es_none(tmp_path: Path) -> None:
+    """#792: `anchura_media_via_m` → `Trail.source_mean_width_m`; capa anterior → None."""
+    square = {
+        "type": "Polygon",
+        "coordinates": [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]],
+    }
+    layer = _layer(
+        tmp_path,
+        [
+            _feature("A", square, anchura_media_via_m=19.5),
+            _feature("B", square),
+        ],
+    )
+
+    by_id = {trail.identifier: trail for trail in layer.trails}
+    assert by_id["A"].source_mean_width_m == 19.5
+    assert by_id["B"].source_mean_width_m is None
+
+
+def test_una_anchura_de_la_via_negativa_es_error_de_formato(tmp_path: Path) -> None:
+    square = {
+        "type": "Polygon",
+        "coordinates": [[[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]]],
+    }
+    _write(tmp_path, [_feature("A", square, anchura_media_via_m=-1.0)])
+    with pytest.raises(TrailLayerFormatError):
+        GeoJsonTrailLayerReader({VIA: tmp_path}).get_layer(VIA, "28043")

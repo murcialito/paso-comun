@@ -2207,11 +2207,20 @@ def _discrepancias(args: argparse.Namespace) -> int:
         by_kind = Counter(record.discrepancy.kind for record in report.records)
         summary = ", ".join(f"{kind}={by_kind[kind]}" for kind in sorted(by_kind)) or "ninguna"
         absent = [layer.source for layer in report.layers if layer.status is LayerStatus.AUSENTE]
+        slivers = sum(len(layer.sliver_subject_ids) for layer in report.layers)
+        without_width = sum(layer.without_source_width for layer in report.layers)
         print(
             f"{code}: {len(report.records)} discrepancias ({summary}); "
             f"capas ausentes: {', '.join(absent) or 'ninguna'}; "
+            f"astillas del límite no evaluadas: {slivers}; "
             f"{time.monotonic() - started:.1f} s -> {args.salida}"
         )
+        if without_width > 0:
+            print(
+                f"aviso {code}: {without_width} piezas de vía pecuaria sin anchura de la vía "
+                "completa; regenera con vias-pecuarias-municipios --sin-red",
+                file=sys.stderr,
+            )
         change = report.criterion_change
         if change is not None:
             print("  " + criterion_change_line(change))

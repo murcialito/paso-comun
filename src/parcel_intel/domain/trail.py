@@ -65,6 +65,9 @@ class Trail:
     counterpart_only: bool = False
     """Solo contraparte: cuenta como equivalente de trazados de otras fuentes, pero
     nunca es sujeto de una discrepancia (tramos asfaltados del IGN, ADR 0050)."""
+    source_mean_width_m: float | None = None
+    """Anchura media (2·área/perímetro, EPSG:25830) del elemento completo de la fuente antes del
+    recorte municipal. Hoy solo la dan las vías pecuarias (#792); None si la capa no la trae."""
 
     def __post_init__(self) -> None:
         _require_text(self.identifier, "identifier")
@@ -98,6 +101,16 @@ class Trail:
         if not isinstance(self.counterpart_only, bool):
             raise InvalidTrailError(
                 f"counterpart_only debe ser un booleano: {self.counterpart_only!r}"
+            )
+        width = self.source_mean_width_m
+        if width is not None and (
+            isinstance(width, bool)
+            or not isinstance(width, int | float)
+            or not math.isfinite(width)
+            or width < 0
+        ):
+            raise InvalidTrailError(
+                f"source_mean_width_m debe ser None o un número finito ≥ 0: {width!r}"
             )
 
 

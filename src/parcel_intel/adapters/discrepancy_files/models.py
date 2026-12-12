@@ -106,6 +106,8 @@ class LayerModel(_Model):
     trazados: int = Field(ge=0)
     ids_sin_geometria: list[str]
     motivo_ausencia: str | None
+    ids_astilla_limite: list[str] = []  # #792; informes anteriores no lo traen
+    sin_anchura_via: int = Field(default=0, ge=0)
 
 
 class ChangeRowModel(_Model):

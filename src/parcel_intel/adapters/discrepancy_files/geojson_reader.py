@@ -175,6 +175,8 @@ def _layer(model: LayerModel) -> LayerSummary:
         trail_count=model.trazados,
         empty_geometry_ids=tuple(model.ids_sin_geometria),
         missing_reason=model.motivo_ausencia,
+        sliver_subject_ids=tuple(model.ids_astilla_limite),
+        without_source_width=model.sin_anchura_via,
     )
 
 

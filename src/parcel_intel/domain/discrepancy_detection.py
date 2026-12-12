@@ -52,6 +52,7 @@ from parcel_intel.domain.geometry import (
     bbox_of,
     expand_bbox,
 )
+from parcel_intel.domain.livestock_trail_route import mean_width_m, sliver_kind
 from parcel_intel.domain.spatial_index import GridIndex
 from parcel_intel.domain.trail import SourceKind, Trail
 
@@ -75,6 +76,8 @@ class _Prepared:
     index: GridIndex[ComparableTrail]
     by_id: dict[str, Trail]
     empty_ids: tuple[str, ...]
+    sliver_ids: frozenset[str] = frozenset()  # astillas del límite: nunca sujeto (#792)
+    without_source_width: int = 0  # piezas de vía pecuaria sin anchura del elemento completo
 
 
 def criterion_label() -> str:
@@ -105,12 +108,20 @@ def _prepare(layer: TrailLayer) -> _Prepared:
 
     items: list[tuple[BBox, ComparableTrail]] = []
     empty: list[str] = []
+    slivers: set[str] = set()
+    is_livestock = layer.source == "via_pecuaria_oficial"
     for trail in sorted(layer.trails, key=lambda t: t.identifier):
         try:
             bbox = bbox_of(trail.geometry)
         except EmptyGeometryError:
             empty.append(trail.identifier)
             continue
+        if (
+            is_livestock
+            and isinstance(trail.geometry, Geometry)
+            and sliver_kind(mean_width_m(trail.geometry), trail.source_mean_width_m) is not None
+        ):
+            slivers.add(trail.identifier)
         comparable = ComparableTrail(
             ref=TrailRef(trail_id=trail.identifier, source=source_ref),
             shape=trail.geometry,
@@ -124,6 +135,10 @@ def _prepare(layer: TrailLayer) -> _Prepared:
         index=GridIndex.build(items),
         by_id={trail.identifier: trail for trail in layer.trails},
         empty_ids=tuple(empty),
+        sliver_ids=frozenset(slivers),
+        without_source_width=(
+            sum(1 for t in layer.trails if t.source_mean_width_m is None) if is_livestock else 0
+        ),
     )
 
 
@@ -226,6 +241,8 @@ def _compare_pair(a: _Prepared, b: _Prepared) -> list[_Outcome]:
         trail = a.by_id[subject.ref.trail_id]
         if trail.counterpart_only:
             continue  # solo contraparte (tramos asfaltados del IGN, ADR 0050): nunca sujeto
+        if trail.identifier in a.sliver_ids:
+            continue  # astilla del límite: nunca sujeto (#792, ADR 0083)
         kept = kinds_kept(kind_a, kind_b, subject_is_anejo=trail.role == "anejo")
         if not kept:
             continue
@@ -478,6 +495,8 @@ def detect_municipal_discrepancies(
             trail_count=len(p.layer.trails),
             empty_geometry_ids=p.empty_ids,
             missing_reason=None,
+            sliver_subject_ids=tuple(sorted(p.sliver_ids)),
+            without_source_width=p.without_source_width,
         )
         for p in prepared
     ]

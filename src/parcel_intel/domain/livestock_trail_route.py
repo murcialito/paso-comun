@@ -17,6 +17,7 @@ import re
 from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
+from typing import Literal
 
 from parcel_intel.domain.geometry import Geometry, polygon_area, ring_perimeter
 from parcel_intel.domain.legal_width import normalize_trail_name
@@ -115,6 +116,27 @@ def mean_width_m(geometry: Geometry) -> float:
 def is_sliver(geometry: Geometry) -> bool:
     """Anchura media estrictamente menor que `SLIVER_MAX_MEAN_WIDTH_M`."""
     return mean_width_m(geometry) < SLIVER_MAX_MEAN_WIDTH_M
+
+
+# --- Astilla del límite como sujeto de discrepancia (#792): elegidas sobre datos del
+# piloto, NO validadas
+BOUNDARY_SLIVER_MAX_MEAN_WIDTH_M = 8.0
+BOUNDARY_SLIVER_MAX_WIDTH_RATIO = 0.35
+SliverKind = Literal["absoluta", "relativa"]
+
+
+def sliver_kind(piece_mean_width_m: float, source_mean_width_m: float | None) -> SliverKind | None:
+    """`absoluta` si piece < SLIVER_MAX_MEAN_WIDTH_M; `relativa` si source no es None y
+    piece < BOUNDARY_SLIVER_MAX_MEAN_WIDTH_M y piece < RATIO × source; si no, None. Estricto."""
+    if piece_mean_width_m < SLIVER_MAX_MEAN_WIDTH_M:
+        return "absoluta"
+    if (
+        source_mean_width_m is not None
+        and piece_mean_width_m < BOUNDARY_SLIVER_MAX_MEAN_WIDTH_M
+        and piece_mean_width_m < BOUNDARY_SLIVER_MAX_WIDTH_RATIO * source_mean_width_m
+    ):
+        return "relativa"
+    return None
 
 
 @dataclass(frozen=True)
