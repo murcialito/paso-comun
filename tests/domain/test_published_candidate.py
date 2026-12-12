@@ -386,7 +386,7 @@ def test_cada_aprobado_lleva_su_tabla_sin_id_y_la_capa_sus_notas() -> None:
         assert item.convergence.method == "convergencia_fuentes v2"
         assert item.convergence.criterion == "discrepancia_trazados v3"
         assert item.convergence.images_note is None
-        assert len(item.convergence.rows) == 14  # minutas #221, Loup #544
+        assert len(item.convergence.rows) == 15  # #221, #544, #545
     notes = build.publication.convergence_notes
     assert notes.appears_min_fraction == 0.5
     assert [key for key, _, _ in notes.sources][:3] == [

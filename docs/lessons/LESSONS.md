@@ -2508,3 +2508,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: visor, modo recorrer, cualquier recorte de capas en el navegador.
 - **Lección** (#411): la capa de planeamiento ya está cargada con el municipio aunque esté apagada, así que el modo recorrer solo la **lee**; encenderla y apagarla para el modo cambiaría la capa normal y obligaría a restaurar su estado.
   - **Aplica a**: visor, dependencias entre capas.
+- **Lección** (#545): un documento histórico anterior a 1800 chocaba con `YearSpan` (1800–2100) al llegar a la tabla de convergencia: con datos sintéticos de 1775, `build_convergence_table` fallaba con `InvalidConvergenceRowError`. El límite inferior pasa a 1700. Al añadir un documento con fecha fuera de rango, el test de la fila con unidad utilizable (no solo el de «Sin cobertura») es el que lo descubre.
+  - **Aplica a**: tabla de convergencia, documentos históricos paginados.
+- **Lección** (#545): una fila nueva en `CONVERGENCE_ROW_SOURCES` toca más tests de los que nombra la historia (240 CA3/CA8, 536 CA7, 544 CA3, `test_published_convergence`, `test_published_candidate`, fixtures publicadas de #456 y del backoffice). Antes de abrir la PR, `grep -rln "plano_real_sitio_historico" tests` da la lista exacta.
+  - **Aplica a**: tabla de convergencia, publicación.

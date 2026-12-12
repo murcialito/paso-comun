@@ -239,6 +239,7 @@ def test_ca3_filas_de_las_cinco_fuentes_e_historicas_sin_cobertura() -> None:
         "mtn50_historico",
         "minuta_mtn50_historica",  # historia #221, ADR 0066
         "plano_real_sitio_historico",  # historia #544
+        "topografia_grabada_historica",  # historia #545
     ]
     assert [row.label for row in table.rows] == [
         "Vía pecuaria oficial",
@@ -248,6 +249,7 @@ def test_ca3_filas_de_las_cinco_fuentes_e_historicas_sin_cobertura() -> None:
         "MTN50, primera edición (IGN)",
         "Minuta del MTN50 (IGN)",
         "Plano del Real Sitio de Aranjuez (Loup, 1810)",  # historia #544
+        "Topografía del Real Sitio de Aranjuez (Aguirre, 1775)",  # historia #545
     ]
     assert _row(table, "planimetria_historica").value == "sin_cobertura"
     assert _row(table, "mtn50_historico").value == "sin_cobertura"
@@ -480,7 +482,7 @@ def test_ca8_fuente_nueva_anade_fila_sin_cambiar_las_demas() -> None:
         assert smaller.rows == full.rows[:index] + full.rows[index + 1 :]
 
     # Orden fijo y documentado.
-    assert CONVERGENCE_ROW_SOURCES[:7] == (
+    assert CONVERGENCE_ROW_SOURCES[:8] == (
         LayerRowSource("via_pecuaria_oficial"),
         LayerRowSource("ign_red_transporte"),
         LayerRowSource("catastro_vt"),
@@ -488,8 +490,9 @@ def test_ca8_fuente_nueva_anade_fila_sin_cambiar_las_demas() -> None:
         HistoricRowSource("mtn50"),
         HistoricRowSource("minuta_mtn50"),  # historia #221, ADR 0066: tras el MTN50
         HistoricRowSource("plano_real_sitio"),  # historia #544, ADR 0110 §8: tras la minuta
+        HistoricRowSource("topografia_grabada"),  # historia #545: tras la de Loup
     )
-    assert CONVERGENCE_ROW_SOURCES[7:] == tuple(
+    assert CONVERGENCE_ROW_SOURCES[8:] == tuple(
         OrthophotoRowSource(s.name) for s in COMPARISON_SLOTS
     )
     # Todo tipo de documento histórico tiene su fila o, con motivo, consta sin fila (#536,

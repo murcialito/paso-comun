@@ -98,7 +98,9 @@ def test_year_span_rotulos() -> None:
     assert YearSpan(2017, 2026).label() == "2017–2026"
 
 
-@pytest.mark.parametrize(("first", "last"), [(1799, 1800), (2000, 1999), (2000, 2101)])
+@pytest.mark.parametrize(
+    ("first", "last"), [(1699, 1700), (1600, 1775), (2000, 1999), (2000, 2101)]
+)
 def test_year_span_fuera_de_rango(first: int, last: int) -> None:
     with pytest.raises(InvalidConvergenceRowError, match="years"):
         YearSpan(first, last)
@@ -281,7 +283,7 @@ def test_eje_de_imagen() -> None:
 
 # --- Fuentes de fila. -------------------------------------------------------------------
 def test_fuentes_de_fila_validas_e_invalidas() -> None:
-    assert len(CONVERGENCE_ROW_SOURCES) == 7 + len(COMPARISON_SLOTS)  # minutas #221, Loup #544
+    assert len(CONVERGENCE_ROW_SOURCES) == 8 + len(COMPARISON_SLOTS)  # #221, #544, #545
     with pytest.raises(ValueError, match="no admite"):
         LayerRowSource("planimetria_historica")
     with pytest.raises(ValueError, match="no admite"):
@@ -461,6 +463,7 @@ def test_tramo_demasiado_largo_sin_imagenes_solo_con_la_opcion() -> None:
         "mtn50_historico",
         "minuta_mtn50_historica",  # historia #221
         "plano_real_sitio_historico",  # historia #544
+        "topografia_grabada_historica",  # historia #545
     ]
 
 
