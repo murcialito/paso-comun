@@ -27,10 +27,12 @@ from parcel_intel.application.build_indicio_legal_statuses import (
     REASON_LAYER_MISSING,
 )
 from parcel_intel.application.list_strip_reviews import ListStripReviewsUseCase
+from parcel_intel.application.withdrawn_pieces_check import (
+    REASON_WITHDRAWN_MISSING,
+    WithdrawnCheckError,
+    checked_withdrawn_pieces,
+)
 from parcel_intel.domain.geometry import Geometry
-from parcel_intel.domain.indicio_package import InvalidIndicioError, reviewable_indicios
-from parcel_intel.domain.infrastructure_crossing import publication_fingerprint
-from parcel_intel.domain.piece_withdrawal import WITHDRAWAL_METHOD
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.publication import NotRedistributableError, PublishableLayer
 from parcel_intel.domain.published_layers import PublishedFile
@@ -57,12 +59,10 @@ from parcel_intel.domain.trail import SourceKind, Trail
 from parcel_intel.domain.withdrawn_pieces import StoredWithdrawnPieces
 from parcel_intel.ports.corridor_subtraction import CorridorSubtractionPort
 from parcel_intel.ports.errors import (
-    PublishedIndicioFileError,
     StripSignalFileError,
     StripSignalUnavailableError,
     TrailLayerFileError,
     TrailLayerUnavailableError,
-    WithdrawnPiecesFileError,
 )
 from parcel_intel.ports.livestock_trail_pieces import LivestockTrailPiecesPort
 from parcel_intel.ports.published_indicio_source import PublishedIndicioSource
@@ -81,13 +81,6 @@ TEXTS_NOT_APPROVED = (
 REASON_NOT_REDISTRIBUTABLE = "la capa de vías pecuarias no es publicable"
 REASON_NO_NAME = "capa de vías pecuarias sin nombre de municipio; regenérala"
 REASON_ORPHANS_WITHOUT_TRAILS = "revisiones de franja sin vías pecuarias en el municipio"
-_RERUN = "vuelve a ejecutar publicar-discrepancias"
-REASON_WITHDRAWN_MISSING = f"sin fichero de trozos retirados; {_RERUN}"
-REASON_WITHDRAWN_INVALID = f"fichero de trozos retirados no válido; {_RERUN}"
-REASON_WITHDRAWN_OTHER_METHOD = f"fichero de trozos retirados de otro método; {_RERUN}"
-REASON_WITHDRAWN_STALE = f"el fichero de trozos retirados no corresponde a lo publicado; {_RERUN}"
-REASON_DISCREPANCIES_MISSING = "sin discrepancias publicadas; ejecuta publicar-discrepancias"
-REASON_DISCREPANCIES_INVALID = f"discrepancias publicadas no legibles; {_RERUN}"
 REASON_PIECE_CRS = "pieza aprobada fuera de EPSG:25830; no se puede recortar"
 _METRIC_SRID = 25830
 
@@ -288,25 +281,15 @@ class PublishStripIndiciosUseCase:
 
     def _stored_pieces(self, code: str) -> StoredWithdrawnPieces:
         """El fichero interno de trozos retirados, comprobado contra lo publicado (ADR 0136
-        §2). Los motivos son fijos y piden volver a ejecutar `publicar-discrepancias`."""
+        §2; la comprobación vive en `withdrawn_pieces_check`, ADR 0138). Sin ninguno de los
+        dos ficheros falla igual que con uno solo."""
         assert self._withdrawn is not None and self._published is not None
         try:
-            stored = self._withdrawn.read(code)
-        except WithdrawnPiecesFileError as error:
-            raise _Failure(REASON_WITHDRAWN_INVALID) from error
+            stored = checked_withdrawn_pieces(code, self._withdrawn, self._published)
+        except WithdrawnCheckError as error:
+            raise _Failure(error.reason) from error
         if stored is None:
             raise _Failure(REASON_WITHDRAWN_MISSING)
-        if stored.method != WITHDRAWAL_METHOD:
-            raise _Failure(REASON_WITHDRAWN_OTHER_METHOD)
-        try:
-            file = self._published.read(code)
-            if file is None:
-                raise _Failure(REASON_DISCREPANCIES_MISSING)
-            fingerprint = publication_fingerprint(reviewable_indicios(file))
-        except (PublishedIndicioFileError, InvalidIndicioError) as error:
-            raise _Failure(REASON_DISCREPANCIES_INVALID) from error
-        if fingerprint != stored.publication_fingerprint:
-            raise _Failure(REASON_WITHDRAWN_STALE)
         return stored
 
     def _layer(self, code: str, piece_ids: set[str]) -> tuple[dict[str, Trail], Provenance, str]:

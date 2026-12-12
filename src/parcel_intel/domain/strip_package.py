@@ -14,6 +14,11 @@ huella `strip_fingerprint` de #534. A diferencia de los paquetes de indicios (AD
   documento ya serializado: lista blanca de claves y tipos y, en toda cadena, formas de
   referencia catastral, localizador de parcela, DNI/NIE/NIF, `@` y términos de titularidad.
   Sus mensajes nombran la ruta de claves, nunca el valor. Solo stdlib.
+
+Trozos retirados (#783, ADR 0138): el mismo directorio e índice llevan también
+`paquete_trozo_retirado@1` (`retirado/<pieza>/<k>.json`), con su propia lista blanca; las
+entradas del índice de esos paquetes llevan `origen: "retirado"` y `motivo`. Sin trozos, los
+bytes del índice y de los paquetes de franja son los de antes de #783.
 """
 
 import math
@@ -39,6 +44,8 @@ from parcel_intel.domain.strip_signals import STRIP_SIGNALS, StripSignalSpec
 STRIP_PACKAGE_SCHEMA: Final = "paquete_franja@1"
 STRIP_INDEX_SCHEMA: Final = "indice_paquetes_franjas@1"
 STRIP_INDEX_FILE_NAME: Final = "indice.json"
+WITHDRAWN_STRIP_PACKAGE_SCHEMA: Final = "paquete_trozo_retirado@1"
+WITHDRAWN_STRIP_PREFIX: Final = "retirado"
 STRIP_PACKAGE_MAX_BYTES: Final = 2_000_000
 STRIP_QUEUE_CONFIDENCES: Final[tuple[Confidence, ...]] = ("alta", "media")
 COMPLEMENT_FRACTION_SIGNALS: Final = frozenset({"estrechamiento_via_pecuaria"})
@@ -65,8 +72,25 @@ def queue_signals(
     return tuple(sorted(name for name, spec in specs.items() if spec.gate_open))
 
 
+WITHDRAWN_STRIP_SIGNALS: Final[frozenset[StripSignalName]] = frozenset(
+    name for name in queue_signals() if name != "ocupacion_franja_sigpac"
+)
+"""Señales que califican un trozo retirado (ADR 0138 §3): las de la cola sin SIGPAC, que no
+cuenta en ninguna (decisión del fundador, 2026-12-12). Explícito por si SIGPAC abre la puerta."""
+
 STRIP_ID_RE: Final = re.compile("^(" + "|".join(queue_signals()) + ")/" + PIECE_ID_RE.pattern + "$")
 """`<señal con puerta abierta>/<pieza>`. El Worker guarda una copia de la lista de señales."""
+
+
+WITHDRAWN_STRIP_ID_RE: Final = re.compile(
+    "^" + WITHDRAWN_STRIP_PREFIX + "/" + PIECE_ID_RE.pattern + "/[1-9][0-9]{0,3}$"
+)
+"""`retirado/<pieza>/<k>`, con `k` el ordinal del trozo entre los de la pieza (1…9999)."""
+
+STRIP_ITEM_ID_RE: Final = re.compile(
+    "^(?:" + STRIP_ID_RE.pattern[1:-1] + "|" + WITHDRAWN_STRIP_ID_RE.pattern[1:-1] + ")$"
+)
+"""Un id de franja o de trozo retirado: la barrera del índice y los consumidores de ids."""
 
 
 def strip_id(indicio: StripIndicio) -> str:
@@ -154,6 +178,8 @@ class StripIndexEntry:
     confidence: Confidence
     affected_fraction: float
     fingerprint: str
+    origin: Literal["franja", "retirado"] = "franja"
+    reason_text: str | None = None  # solo con origin == "retirado"
 
     @property
     def file_name(self) -> str:
@@ -193,23 +219,91 @@ def build_strip_package(
     )
 
 
-def build_strip_index(municipality_code: str, items: Sequence[StripPackage]) -> StripIndex:
+@dataclass(frozen=True)
+class WithdrawnStripSignal:
+    """Una señal de franja que califica un trozo retirado (ADR 0138 §3)."""
+
+    signal: StripSignalName
+    method: str
+    confidence: Confidence
+    fraction: float
+    affected_fraction: float
+    evidence: str
+    provenance: tuple[Provenance, ...]
+
+
+@dataclass(frozen=True)
+class WithdrawnStripPackage:
+    """Un paquete de trozo retirado por #416: lo que ve la revisora (ADR 0138 §5). La pieza y
+    el trozo van en EPSG:25830; la reproyección la hace el sink."""
+
+    municipality_code: str
+    franja_id: str  # retirado/<pieza>/<k>
+    piece_id: str
+    ordinal: int
+    name: str
+    trail_type: str
+    reason: str  # WithdrawalReason
+    reason_text: str
+    length_m: float
+    km: tuple[tuple[float, float], ...]
+    signals: tuple[WithdrawnStripSignal, ...]  # al menos una, la primera es la que ordena
+    status: EffectiveStatus
+    fingerprint: str
+    piece_geometry: TrailShape
+    line: tuple[tuple[float, float], ...]
+    layer_provenance: Provenance
+    withdrawal_method: str
+    withdrawal_fingerprint: str  # huella_publicacion del fichero de trozos
+
+    @property
+    def confidence(self) -> Confidence:
+        return self.signals[0].confidence
+
+    @property
+    def affected_fraction(self) -> float:
+        return self.signals[0].affected_fraction
+
+
+def queue_order_key(package: StripPackage | WithdrawnStripPackage) -> tuple[int, float, str]:
+    """Orden de la cola común: confianza (alta antes), fracción afectada de mayor a menor (la
+    de la primera señal en un trozo) y `franja_id`."""
+    return (_CONFIDENCE_ORDER[package.confidence], -package.affected_fraction, package.franja_id)
+
+
+def build_strip_index(
+    municipality_code: str, items: Sequence[StripPackage | WithdrawnStripPackage]
+) -> StripIndex:
     """El índice, en el orden recibido (el de la cola)."""
-    return StripIndex(
-        municipality_code,
-        tuple(
-            StripIndexEntry(
-                p.franja_id,
-                p.signal,
-                p.piece_id,
-                p.name,
-                p.confidence,
-                p.affected_fraction,
-                p.fingerprint,
+    entries: list[StripIndexEntry] = []
+    for p in items:
+        if isinstance(p, WithdrawnStripPackage):
+            entries.append(
+                StripIndexEntry(
+                    p.franja_id,
+                    p.signals[0].signal,
+                    p.piece_id,
+                    p.name,
+                    p.confidence,
+                    p.affected_fraction,
+                    p.fingerprint,
+                    origin="retirado",
+                    reason_text=p.reason_text,
+                )
             )
-            for p in items
-        ),
-    )
+        else:
+            entries.append(
+                StripIndexEntry(
+                    p.franja_id,
+                    p.signal,
+                    p.piece_id,
+                    p.name,
+                    p.confidence,
+                    p.affected_fraction,
+                    p.fingerprint,
+                )
+            )
+    return StripIndex(municipality_code, tuple(entries))
 
 
 # --- Última barrera: lista blanca del documento serializado --------------------------------
@@ -269,6 +363,43 @@ STRIP_PACKAGE_KEYS: Final = {
 }
 """Árbol de lista blanca de `paquete_franja@1`."""
 
+WITHDRAWN_STRIP_PACKAGE_KEYS: Final = {
+    "esquema": "s",
+    "municipio": "s",
+    "franja_id": "s",
+    "pieza": "s",
+    "trozo": "n",
+    "nombre": "s",
+    "tipo": "s",
+    "motivo": "s",
+    "motivo_texto": "s",
+    "longitud_m": "n",
+    "km": [["n"]],
+    "senales": [
+        {
+            "senal": "s",
+            "metodo": "s",
+            "confianza": "s",
+            "confianza_texto": "s",
+            "fraccion": "n",
+            "fraccion_afectada": "n",
+            "evidencia": "s",
+        }
+    ],
+    "estado_revision": "s",
+    "franja_sha256": "s",
+    "procedencia": {
+        "senal": [_PROVENANCE],
+        "capa": _PROVENANCE,
+        "retirada": {"metodo": "s", "huella_publicacion": "s"},
+    },
+    "geometria": "geom",
+    "geometria_trozo": "geom",
+    REVIEW_IMAGERY_KEY: {"metodo": "s", "recortado": "b", "ventanas": [_WINDOW]},
+}
+"""Árbol de lista blanca de `paquete_trozo_retirado@1` (ADR 0138 §5). Ni `record_id`, ni ids
+`ti-`, ni anchuras en metros: lo que no está aquí no sale."""
+
 STRIP_INDEX_KEYS: Final = {
     "esquema": "s",
     "municipio": "s",
@@ -283,6 +414,8 @@ STRIP_INDEX_KEYS: Final = {
             "franja_sha256": "s",
             "fichero": "s",
             "centro": ["n"],
+            "origen": "s",
+            "motivo": "s",
         }
     ],
 }
@@ -382,8 +515,9 @@ def _problems(value: object, schema: object, path: str) -> list[str]:
     return found
 
 
-def _id_problems(value: object, path: str) -> list[str]:
-    if not isinstance(value, str) or STRIP_ID_RE.fullmatch(value) is None:
+def _id_problems(value: object, path: str, *, withdrawn: bool = False) -> list[str]:
+    pattern = WITHDRAWN_STRIP_ID_RE if withdrawn else STRIP_ID_RE
+    if not isinstance(value, str) or pattern.fullmatch(value) is None:
         return [f"{path}: no tiene la forma de un id de franja"]
     return []
 
@@ -402,13 +536,20 @@ def _band_problems(value: object, path: str) -> list[str]:
 
 def strip_package_problems(document: object, kind: Literal["paquete", "indice"]) -> tuple[str, ...]:
     """Problemas del documento ya serializado (dict de JSON) frente a la lista blanca de
-    `paquete_franja@1` o `indice_paquetes_franjas@1` y, en todas sus cadenas, referencia
-    catastral, localizador de parcela, DNI/NIE/NIF, `@` y términos de titularidad. Cada
-    problema es `"<ruta.de.claves>: <motivo>"`, sin repetir nunca el valor. Vacío = vale."""
+    `paquete_franja@1`, `paquete_trozo_retirado@1` (según su `esquema`) o
+    `indice_paquetes_franjas@1` y, en todas sus cadenas, referencia catastral, localizador de
+    parcela, DNI/NIE/NIF, `@` y términos de titularidad. Cada problema es
+    `"<ruta.de.claves>: <motivo>"`, sin repetir nunca el valor. Vacío = vale."""
     if not isinstance(document, dict):
         return ("(raíz): debe ser un objeto",)
-    schema = STRIP_PACKAGE_KEYS if kind == "paquete" else STRIP_INDEX_KEYS
-    expected = STRIP_PACKAGE_SCHEMA if kind == "paquete" else STRIP_INDEX_SCHEMA
+    withdrawn = kind == "paquete" and document.get("esquema") == WITHDRAWN_STRIP_PACKAGE_SCHEMA
+    if kind == "indice":
+        schema: object = STRIP_INDEX_KEYS
+        expected = STRIP_INDEX_SCHEMA
+    elif withdrawn:
+        schema, expected = WITHDRAWN_STRIP_PACKAGE_KEYS, WITHDRAWN_STRIP_PACKAGE_SCHEMA
+    else:
+        schema, expected = STRIP_PACKAGE_KEYS, STRIP_PACKAGE_SCHEMA
     found = _problems(document, schema, "")
     if document.get("esquema") != expected:
         found.append("esquema: no es el esquema esperado")
@@ -416,9 +557,12 @@ def strip_package_problems(document: object, kind: Literal["paquete", "indice"])
     if not isinstance(municipality, str) or _MUNICIPALITY_RE.fullmatch(municipality) is None:
         found.append("municipio: no es un código de municipio de 5 dígitos")
     if kind == "paquete":
-        found += _id_problems(document.get("franja_id"), "franja_id")
+        found += _id_problems(document.get("franja_id"), "franja_id", withdrawn=withdrawn)
         found += _hash_problems(document.get("franja_sha256"), "franja_sha256")
-        found += _band_problems(document.get("confianza"), "confianza")
+        if withdrawn:
+            found += _withdrawn_package_problems(document)
+        else:
+            found += _band_problems(document.get("confianza"), "confianza")
         review = document.get(REVIEW_IMAGERY_KEY)
         if isinstance(review, dict) and review.get("metodo") != REVIEW_IMAGERY_METHOD:
             found.append(f"{REVIEW_IMAGERY_KEY}.metodo: no es el método esperado")
@@ -428,12 +572,41 @@ def strip_package_problems(document: object, kind: Literal["paquete", "indice"])
             for position, entry in enumerate(entries):
                 if isinstance(entry, dict):
                     where = f"franjas[{position}]"
-                    found += _id_problems(entry.get("franja_id"), f"{where}.franja_id")
+                    is_withdrawn = entry.get("origen") == "retirado"
+                    if ("origen" in entry or "motivo" in entry) and not (
+                        is_withdrawn and isinstance(entry.get("motivo"), str)
+                    ):
+                        found.append(f"{where}.origen: origen y motivo van juntos y son «retirado»")
+                    found += _id_problems(
+                        entry.get("franja_id"), f"{where}.franja_id", withdrawn=is_withdrawn
+                    )
                     found += _hash_problems(entry.get("franja_sha256"), f"{where}.franja_sha256")
                     found += _band_problems(entry.get("confianza"), f"{where}.confianza")
                     if "centro" in entry:
                         found += marker_problems(entry["centro"], f"{where}.centro")
     return tuple(dict.fromkeys(found))
+
+
+def _withdrawn_package_problems(document: Mapping[str, object]) -> list[str]:
+    found: list[str] = []
+    piece, ordinal = document.get("pieza"), document.get("trozo")
+    if not isinstance(piece, str) or PIECE_ID_RE.fullmatch(piece) is None:
+        found.append("pieza: no tiene la forma de un id de pieza")
+    if not isinstance(ordinal, int) or isinstance(ordinal, bool) or not 1 <= ordinal <= 9999:
+        found.append("trozo: no es un ordinal de 1 a 9999")
+    elif document.get("franja_id") != f"{WITHDRAWN_STRIP_PREFIX}/{piece}/{ordinal}":
+        found.append("franja_id: no casa con la pieza y el trozo")
+    signals = document.get("senales")
+    if not isinstance(signals, list) or not signals:
+        found.append("senales: debe tener al menos una señal")
+    else:
+        for position, signal in enumerate(signals):
+            if isinstance(signal, dict):
+                where = f"senales[{position}]"
+                found += _band_problems(signal.get("confianza"), f"{where}.confianza")
+                if signal.get("senal") not in WITHDRAWN_STRIP_SIGNALS:
+                    found.append(f"{where}.senal: señal que no cuenta para un trozo retirado")
+    return found
 
 
 def index_strip_package_problems(
@@ -475,6 +648,9 @@ def index_strip_package_problems(
             problems.append(f"{where}.municipio: no casa con el del paquete")
         if entry.get("franja_sha256") != document.get("franja_sha256"):
             problems.append(f"{where}.franja_sha256: no casa con el del paquete")
+        is_withdrawn = document.get("esquema") == WITHDRAWN_STRIP_PACKAGE_SCHEMA
+        if (entry.get("origen") == "retirado") != is_withdrawn:
+            problems.append(f"{where}.origen: no casa con el esquema del paquete")
     if set(documents) - listed:
         problems.append(f"{STRIP_INDEX_FILE_NAME}: hay paquetes que no están en el índice")
     return tuple(problems)

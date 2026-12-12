@@ -481,13 +481,13 @@ def test_ca9_catalogo_normativo_version_3_con_el_art_4() -> None:
     las cinco citas y la fecha de consulta de cada una, y su `test_ca3` de integración
     (cotejo con el XML del BOE) cubre también la nueva."""
     catalog = CuratedNormativeCatalogFile(ROOT / "curated" / "normativa").catalog()
-    assert catalog.version == 5  # #528: sube de la versión 4 a la 5 sin cambiar el art. 4
-    assert all(c.catalog_version == 5 for c in catalog.citations)
-    assert catalog.fingerprint == catalog_fingerprint(5, catalog.citations)
+    assert catalog.version == 6  # #528 la sube a 5 y #767 a 6, sin cambiar el art. 4
+    assert all(c.catalog_version == 6 for c in catalog.citations)
+    assert catalog.fingerprint == catalog_fingerprint(6, catalog.citations)
     [citation] = [c for c in catalog.citations if c.citation_id == LAW_CITATION_ID]
     assert citation.text_sha256 == text_fingerprint(citation.text)
     assert citation.source_kinds == ("via_pecuaria_oficial",)
-    assert citation.boe_id == "BOE-A-1995-7241"
+    assert citation.identifier == "BOE-A-1995-7241"
     assert citation.article == "Artículo 4. Tipos de vías pecuarias"
     assert citation.url == "https://www.boe.es/buscar/act.php?id=BOE-A-1995-7241#a4"
     assert citation.norm_date == date(1995, 3, 23)
@@ -500,7 +500,7 @@ def test_ca9_catalogo_normativo_version_3_con_el_art_4() -> None:
         "la anchura de las coladas será determinada por dicho acto de clasificación."
     )
     source = (ROOT / "tests/acceptance/test_historia_188.py").read_text(encoding="utf-8")
-    assert '"ley-3-1995-art-04"' in source and "catalog.version == 5" in source
+    assert '"ley-3-1995-art-04"' in source and "catalog.version == 6" in source  # #767: versión 6
 
 
 # --- CA10 --------------------------------------------------------------------------------

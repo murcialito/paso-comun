@@ -4,6 +4,8 @@ Estado: aceptado
 Fecha: 2026-11-28
 Historias: #187 (feature #105; contenido en #188, consumo en #189)
 
+> Decisión 2 enmendada por el ADR 0137 (BOCM, disposiciones de carácter general).
+
 > Numeración: el diseño de #187 dejaba el número «al crear el fichero». El siguiente libre el
 > 2026-11-28 era el 0060.
 

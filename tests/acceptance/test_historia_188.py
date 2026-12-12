@@ -27,6 +27,8 @@ pytestmark = pytest.mark.acceptance
 REPO = Path(__file__).resolve().parents[2]
 REGISTRY = REPO / "src" / "parcel_intel" / "sources" / "REGISTRY.md"
 IDS = [
+    "decreto-7-2021-art-26",  # #767: BOCM (ADR 0137)
+    "decreto-7-2021-art-27",
     "ley-3-1995-art-01",
     "ley-3-1995-art-02",
     "ley-3-1995-art-04",
@@ -76,6 +78,7 @@ RETRIEVED = (
         for cid in ("ley-3-1995-art-01", "ley-3-1995-art-16", "ley-3-1995-art-17")
     }
     | {cid: date(2026, 12, 6) for cid in IDS if cid not in _ANTERIORES}
+    | {cid: date(2026, 12, 12) for cid in IDS if cid.startswith("decreto-7-2021-")}
 )
 OTHER_KINDS: tuple[SourceKind, ...] = (
     "catastro_vt",
@@ -95,12 +98,13 @@ def test_ca1_catalogo_real_carga_version_4_con_huellas_y_orden() -> None:
     `version_catalogo` 2, `huella_catalogo` y `texto_sha256` correctas y orden por `id`.
 
     Actualizado por #290 (CA9): la cita del art. 4 sube el catálogo a la versión 3; por #526
-    (CA7), las citas de los arts. 1, 16 y 17 lo suben a la versión 4."""
+    (CA7), las citas de los arts. 1, 16 y 17 lo suben a la versión 4; #528, a la 5, y #767
+    (citas del BOCM, ADR 0137), a la 6."""
     catalog = _catalog()
-    assert catalog.version == 5
-    assert all(c.catalog_version == 5 for c in catalog.citations)
+    assert catalog.version == 6
+    assert all(c.catalog_version == 6 for c in catalog.citations)
     assert all(c.text_sha256 == text_fingerprint(c.text) for c in catalog.citations)
-    assert catalog.fingerprint == catalog_fingerprint(5, catalog.citations)
+    assert catalog.fingerprint == catalog_fingerprint(6, catalog.citations)
     ids = [c.citation_id for c in catalog.citations]
     assert ids == sorted(ids)
 
@@ -166,8 +170,10 @@ def test_ca3_texto_coincide_con_el_xml_del_boe() -> None:
     artículo en el XML del BOE (párrafos unidos con `\\n`, sin el título) entonces coincide
     carácter a carácter, incluida la errata «inalineables»."""
     for citation in _catalog().citations:
+        if citation.source != "BOE":  # las del BOCM las coteja #767 (CA6)
+            continue
         number = int(citation.citation_id.rsplit("-", 1)[1])
-        body = _boe_article(citation.boe_id, number)
+        body = _boe_article(citation.identifier, number)
         if "(apartado" in citation.article:  # cita parcial (#526): sus párrafos, literales
             assert all(line in body.split("\n") for line in citation.text.split("\n"))
         else:
@@ -179,15 +185,18 @@ def test_ca4_procedencia_de_cada_cita() -> None:
     `ultima_actualizacion` leída de la página consolidada, `consultado` con la fecha real de
     la lectura, `url` con ancla `#a<n>` y la licencia cerrada de ADR 0060.
 
-    Actualizado por #290 (CA9): la fecha de consulta es la de cada cita."""
+    Actualizado por #290 (CA9): la fecha de consulta es la de cada cita; por #767, el
+    test cubre las citas del BOE (las del BOCM las comprueba `test_historia_767`)."""
     expected = {
         "ley-3-1995": ("BOE-A-1995-7241", date(1995, 3, 23), date(2009, 12, 23)),
         "ley-8-1998": ("BOE-A-1998-20648", date(1998, 6, 15), date(2026, 6, 15)),
     }
     for citation in _catalog().citations:
+        if citation.source != "BOE":
+            continue
         boe_id, norm_date, updated = expected[citation.citation_id.rsplit("-art-", 1)[0]]
         number = int(citation.citation_id.rsplit("-", 1)[1])
-        assert citation.boe_id == boe_id
+        assert citation.identifier == boe_id
         assert citation.norm_date == norm_date
         assert citation.last_updated == updated
         assert citation.retrieved_at == RETRIEVED[citation.citation_id]

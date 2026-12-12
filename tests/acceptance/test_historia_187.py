@@ -49,7 +49,7 @@ def _citation(**overrides: Any) -> NormativeCitation:
     fields: dict[str, Any] = {
         "citation_id": "sintetica-art-01",
         "norm_title": "Ley sintética 9/2090, de prueba",
-        "boe_id": "BOE-A-9999-1",
+        "identifier": "BOE-A-9999-1",
         "article": "Artículo 1",
         "norm_date": date(2090, 3, 23),
         "last_updated": date(2095, 12, 23),
@@ -113,7 +113,7 @@ def test_ca1_cita_completa_es_entidad_congelada_con_huella_del_texto() -> None:
         ({"retrieved_at": date(2095, 12, 22)}, "consultado"),
         ({"text_sha256": "0" * 64}, "texto_sha256"),
         ({"license": "CC BY 4.0"}, "licencia"),
-        ({"boe_id": "BOCM-20900323-1"}, "identificador"),
+        ({"identifier": "BOCM-20900323-1"}, "identificador"),
     ],
 )
 def test_ca2_cita_mal_formada_se_rechaza_nombrando_cita_y_campo(

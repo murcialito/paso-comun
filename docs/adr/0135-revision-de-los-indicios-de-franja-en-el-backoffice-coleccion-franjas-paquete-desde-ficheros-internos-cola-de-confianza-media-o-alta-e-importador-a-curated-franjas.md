@@ -30,3 +30,5 @@
 - Meter las franjas en la colección `indicios`: el elemento no es un tramo publicado ni tiene `tramo_id`, y mezclarlos rompe la huella y la casación con lo publicado.
 - Publicar primero las franjas y revisarlas desde lo publicado (como el ADR 0107): publicaría sin revisión, contra el ADR 0104.
 - Solo confianza alta: descartado por el fundador el 2026-12-12.
+
+Trozos retirados en el backoffice: ADR 0138.

@@ -2511,6 +2511,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección** (#771): una barrera de `@` sobre el documento serializado tiene que admitir el sufijo de versión de los esquemas y métodos (`paquete_franja@1`, `estrechamiento_via_pecuaria@2`); sin esa excepción rechaza todo paquete. La excepción es solo `(?<=[a-z_])@[0-9]+`: cualquier otra arroba sigue siendo un correo.
   - **Aplica a**: barreras de paquetes del backoffice.
 
+## [2026-12-12] Historia #767 — Citas del BOCM en el catálogo normativo
+
+- **Lección**: el portal de legislación consolidada de la Comunidad de Madrid (`gestiona.comunidad.madrid/wleg_pub/servlet/Servidor?opcion=VerHtml&nmnorma=<n>`, en `consolidada_por` del XML del BOCM) carga el texto con JavaScript: con `curl` solo llega la plantilla, y cambiar `opcion` (`VerPdf`, `VerWord`) devuelve lo mismo. Con el navegador integrado sí se lee: el texto está en un `<embed>` a `/wleg_pub/html/ficheroTemporal_<n>.html`, que se puede pedir con `fetch` desde la propia página. Las notas de pie del consolidado (`[1].- BOCM de …`) dicen si hubo modificaciones. «ver Análisis» descarga un fichero y no se lee así.
+  - **Aplica a**: implementación (antes de citar una norma de la Comunidad, comprobar si está modificada).
+- **Lección**: el buscador avanzado del BOCM no aplica la frase exacta con números de norma: `"Decreto 7/2021"` devuelve edictos judiciales con «7/2021» y no el propio decreto. Con la fecha (`"Decreto 7/2021, de 27 de enero"`) el decreto sale el primero y sirve de control positivo. Su primera página no es un negativo; el negativo lo da el consolidado.
+  - **Aplica a**: implementación y refinador (búsquedas en el BOCM, como en #282).
+- **Lección**: el texto del XML del BOCM trae dobles espacios tras el número de apartado y tabuladores tras las letras («a)\tEn zona urbana»). La cita se copia byte a byte y la huella cubre esos caracteres; no se normaliza nada. Para comparar con el consolidado (otro formato), se pliegan espacios, comillas y mayúsculas en los dos lados y se comparan las huellas.
+  - **Aplica a**: implementación (citas del BOCM).
+- **Lección**: renombrar un campo de una entidad congelada (`boe_id` → `identifier`) rompe también los tests que construyen la entidad por nombre (`identifier=`) y los diccionarios de campos (`"boe_id": …`). `grep -rn "boe_id" tests src` antes de dar por cerrado el cambio; en macOS, `sed` no entiende `\b`: usa `perl -pi -e`.
+  - **Aplica a**: implementación.
 ## [2026-12-12] Historia #411 — modo recorrer sin franja en zonas urbanizadas
 
 - **Lección** (#411): «no resaltar las partes en zona» no se resuelve decidiendo por el punto más próximo: la franja oficial es un polígono largo que cruza la zona, y el resalte hay que **recortarlo**. Sin librería de geometría (el visor no lleva ninguna), el recorte se hace en `site/recorte.js` partiendo los bordes de la franja y de las zonas en sus cruces, quedándose con los trozos de la franja fuera de zona y los de la zona dentro de la franja, y enlazándolos en anillos para pintarlos con relleno par-impar (que no depende de cómo se enlacen). Los datos y la geometría original no se tocan: el mapa solo cambia lo dibujado (`setLatLngs`) y lo restaura al salir del modo.
@@ -2521,6 +2531,17 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: tabla de convergencia, documentos históricos paginados.
 - **Lección** (#545): una fila nueva en `CONVERGENCE_ROW_SOURCES` toca más tests de los que nombra la historia (240 CA3/CA8, 536 CA7, 544 CA3, `test_published_convergence`, `test_published_candidate`, fixtures publicadas de #456 y del backoffice). Antes de abrir la PR, `grep -rln "plano_real_sitio_historico" tests` da la lista exacta.
   - **Aplica a**: tabla de convergencia, publicación.
+
+## [2026-12-12] Historia #783 — paquetes de los trozos retirados por #416 con señal de franja
+
+- **Lección**: el trozo retirado es por km sobre el eje de una vía y la señal de franja es por pieza `via`; hay que cruzarlos por el **punto medio del trozo dentro del polígono de la pieza**, sin rescate por distancia, y separar en el recuento «sin pieza» (ninguna pieza de la vía lo contiene) de «sin señal» (la contiene una pieza sin señal media o alta). El caso no trivial es una vía con dos piezas (`X-1` sin señal, `X-2` con señal media): con la vía entera se habrían puesto en cola los dos trozos.
+  - **Aplica a**: paquetes de trozos retirados, backoffice.
+- **Lección**: una decisión de revisión de un elemento identificado por ordinal (`retirado/<pieza>/<k>`) nunca debe heredarse por renumeración; la huella cubre la línea y, además, el rechazo con otra huella cuenta como `stale` (la tabla común deja un rechazo vigente aunque la huella no case) y las dos decisiones llevan huella obligatoria.
+  - **Aplica a**: revisión humana con ids ordinales.
+- **Lección**: extraer una comprobación (`checked_withdrawn_pieces`) cambia qué ocurre en el borde (fichero de trozos ausente con discrepancias presentes). `publicar-franja` conserva sus motivos fijos exactos con «ninguno de los dos → None» tratado por quien llama; la ausencia de ambos no es fallo en `paquete-franjas` pero sí en `publicar-franja`.
+  - **Aplica a**: `publicar-franja`, `paquete-franjas`.
+- **Lección** (CA8, 2026-12-12): para verificar el piloto en local hace falta regenerar `retirada/interno` y lo publicado con `publicar-discrepancias --salida <tmp> --retirados <tmp> --cruces <tmp>` (tarda unos 15 minutos con los siete municipios) y pasar esos directorios a `paquete-franjas`; así no se toca `site/` ni `data/`. Recuento: 28043 19 en cola, 0 sin señal, 0 sin pieza, 1 sin eje; 28013 0 en cola, 30 sin señal, 1 sin pieza, 9 sin eje; 28052 5 en cola, 0 sin señal, 1 sin pieza, 2 sin eje; 28170 0 trozos; 28180 0 en cola, 3 sin señal, 1 sin pieza, 1 sin eje; 28157 sin discrepancias publicadas; 28019 sin vías pecuarias. El recuento no ha identificado qué caso concreto es el de #768; con 19 trozos en cola en 28043 y 5 en 28052, la comprobación de que entra queda para la revisora (no se nombran vías ni km aquí).
+  - **Aplica a**: verificación del piloto, trozos retirados.
 
 ## [2026-12-12] Historia #773 — colección franjas en la API del backoffice
 

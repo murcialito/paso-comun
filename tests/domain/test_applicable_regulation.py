@@ -25,7 +25,7 @@ def _catalog() -> NormativeCatalog:
     cita = NormativeCitation(
         citation_id="sintetica-01",
         norm_title="Ley sintética 9/2090",
-        boe_id="BOE-A-9999-1",
+        identifier="BOE-A-9999-1",
         article="Artículo 1",
         norm_date=date(2090, 3, 23),
         last_updated=date(2090, 3, 23),

@@ -45,7 +45,7 @@ def _citation(cid: str, kinds: tuple[Any, ...], text: str | None = None) -> Norm
     return NormativeCitation(
         citation_id=cid,
         norm_title="Ley sintética 9/2090",
-        boe_id="BOE-A-9999-1",
+        identifier="BOE-A-9999-1",
         article=f"Artículo {cid[-2:]}",
         norm_date=date(2090, 3, 23),
         last_updated=date(2095, 12, 23),
