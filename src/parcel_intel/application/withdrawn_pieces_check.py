@@ -37,9 +37,9 @@ def checked_withdrawn_pieces(
 ) -> StoredWithdrawnPieces | None:
     """El fichero de trozos retirados, comprobado contra lo publicado.
 
-    Devuelve `None` solo si **no existe ninguno de los dos** ficheros (el fichero de trozos y
-    `discrepancias/<ine>.geojson`). Si existe uno sin el otro, un fichero ilegible, de otro
-    método o de otra publicación, lanza `WithdrawnCheckError` con un motivo fijo."""
+    Devuelve `None` solo si **no existe ninguno de los dos** ficheros (el de trozos y las
+    discrepancias publicadas del municipio). Si existe uno sin el otro, un fichero ilegible, de
+    otro método o de otra publicación, lanza `WithdrawnCheckError` con un motivo fijo."""
     try:
         stored = withdrawn.read(municipality_code)
     except WithdrawnPiecesFileError as error:
