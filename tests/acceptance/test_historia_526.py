@@ -92,7 +92,9 @@ def test_ca2_cifras_y_citas_coinciden_con_el_catalogo() -> None:
         assert cita.text_sha256 == text_fingerprint(cita.text)
         assert cita.catalog_version == 6  # #528: versión 5; #767: versión 6
         assert cita.url == f"{URL_LEY}#a{int(art)}"
-    corpus = _plano(" ".join(c.text for c in catalogo.citations if c.identifier == "BOE-A-1995-7241"))
+    corpus = _plano(
+        " ".join(c.text for c in catalogo.citations if c.identifier == "BOE-A-1995-7241")
+    )
     texto = _texto()
     citas = _citas_literales(texto)
     assert len(citas) == 6
