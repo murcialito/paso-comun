@@ -12,7 +12,7 @@ o nombran solo `<señal>/<pieza>` (ya públicos).
 
 Recorte (#772, ADR 0136): con el fichero interno `trozos_retirados@1` (`withdrawn`), cada
 municipio con aprobados comprueba que es de `WITHDRAWAL_METHOD` y que su huella es la de
-`discrepancias/<ine>.geojson` publicado (`published`), y recorta cada pieza con el pasillo de
+la colección `discrepancias` publicada de ese municipio (`published`), y recorta cada pieza con el pasillo de
 los trozos retirados por #416 (`cutter`) antes de armar la capa. Una pieza sin resto no se
 publica y su aprobación sigue vigente. Sin fichero, de otro método o de otra publicación, falla
 el municipio (todo o nada). Sin `withdrawn` (solo tests anteriores a #772) no se recorta.
