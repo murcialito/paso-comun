@@ -36,6 +36,7 @@ from parcel_intel.adapters.published_layers.index import (
 )
 from parcel_intel.adapters.published_layers.projection import DECIMALS, SOURCE_CRS, TARGET_CRS
 from parcel_intel.adapters.road_layer_files.common import write_atomic
+from parcel_intel.domain.piece_withdrawal import WITHDRAWAL_SLIVER_M
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.public_card import WARNING
 from parcel_intel.domain.published_layers import PublishedFile
@@ -53,6 +54,11 @@ from parcel_intel.domain.published_strip import (
     text_problem,
 )
 from parcel_intel.domain.strip_parcel_sources import public_strip_parcel_section_properties
+from parcel_intel.domain.strip_withdrawal_cut import (
+    STRIP_CUT_METHOD,
+    STRIP_WITHDRAWAL_CORRIDOR_HALF_WIDTH_M,
+    StripCutNotes,
+)
 
 FEATURE_KEYS = frozenset({"type", "id", "geometry", "properties"})
 FEATURE_PROPERTY_KEYS = frozenset(
@@ -89,6 +95,20 @@ SIDECAR_KEYS = PROVENANCE_KEYS | frozenset(
         "textos",
         "revision",
         "transformacion",
+        "retirada",
+    }
+)
+CUT_KEYS = frozenset(
+    {
+        "metodo",
+        "semiancho_pasillo_m",
+        "residuo_m",
+        "metodo_trozos",
+        "huella_trozos",
+        "trozos_retirados",
+        "piezas_recortadas",
+        "piezas_retiradas",
+        "partes_con_hueco_descartadas",
     }
 )
 SIDECAR_SIGNAL_KEYS = frozenset({"senal", "metodo", "umbrales", "fuentes"})
@@ -167,11 +187,27 @@ def _signal_notes_document(note: StripSignalNotes) -> dict[str, object]:
     }
 
 
+def _cut_document(notes: StripCutNotes) -> dict[str, object]:
+    """Bloque `retirada` de la procedencia (#772, ADR 0136): método, parámetros, método y huella
+    del fichero de trozos retirados y recuentos. Ni km, ni ids, ni geometrías."""
+    return {
+        "metodo": STRIP_CUT_METHOD,
+        "semiancho_pasillo_m": STRIP_WITHDRAWAL_CORRIDOR_HALF_WIDTH_M,
+        "residuo_m": WITHDRAWAL_SLIVER_M,
+        "metodo_trozos": notes.file_method,
+        "huella_trozos": notes.file_fingerprint,
+        "trozos_retirados": notes.withdrawn_pieces,
+        "piezas_recortadas": notes.cut,
+        "piezas_retiradas": notes.removed,
+        "partes_con_hueco_descartadas": notes.holed_parts,
+    }
+
+
 def sidecar_document(
     publication: StripLayerPublication, provenance: Provenance
 ) -> dict[str, object]:
     validation = STRIP_INDICIO_TEXT_VALIDATION
-    return {
+    document: dict[str, object] = {
         **provenance_document(provenance),
         "capa": STRIP_LAYER_ID,
         "municipio": publication.municipality_code,
@@ -193,6 +229,9 @@ def sidecar_document(
             "simplificacion": None,
         },
     }
+    if publication.cut_notes is not None:
+        document["retirada"] = _cut_document(publication.cut_notes)
+    return document
 
 
 def _keys(label: str, value: object, allowed: frozenset[str]) -> dict[str, object]:
@@ -226,6 +265,8 @@ def check_sidecar_keys(label: str, document: dict[str, object]) -> None:
     _keys(f"{label} geometría", document.get("geometria"), PROVENANCE_KEYS)
     _keys(f"{label} textos", document.get("textos"), TEXTS_KEYS)
     _keys(f"{label} revisión", document.get("revision"), REVIEW_COUNT_KEYS)
+    if "retirada" in document:
+        _keys(f"{label} retirada", document["retirada"], CUT_KEYS)
     signals = document.get("senales")
     if not isinstance(signals, list):
         raise PublishedLayerError(f"{label}: sin señales; no se publica nada")
