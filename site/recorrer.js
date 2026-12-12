@@ -1,7 +1,9 @@
 // Modo recorrer (historia #408, hija de #395): posición de la persona y distancia a la vía pecuaria
-// oficial más cercana. Todo ocurre en el navegador: este módulo no importa nada, no toca el DOM, no
-// hace peticiones, no guarda nada y no escribe en el enlace. El mapa, la vista y la geolocalización
+// oficial más cercana. Todo ocurre en el navegador: este módulo solo importa `recorte.js` (puro), no
+// toca el DOM, no hace peticiones, no guarda nada y no escribe en el enlace. El mapa, la vista y la geolocalización
 // se inyectan (así se prueba con dobles). La ubicación no sale del teléfono.
+
+import { enZonas, recortarGeometria, zonasExcluidas } from "./recorte.js";
 
 const METROS_POR_GRADO = 111_320; // en el ecuador; la longitud se escala por cos(lat)
 const RAD = Math.PI / 180;
@@ -15,25 +17,29 @@ function proyector(origen) {
   return (p) => [(p[0] - origen[0]) * k * METROS_POR_GRADO, (p[1] - origen[1]) * METROS_POR_GRADO];
 }
 
-// Distancia del origen (0, 0) al segmento a-b, todo en metros planos.
-function distanciaOrigenSegmento(a, b) {
+// Punto del segmento a-b más cercano al origen (0, 0), todo en metros planos.
+function puntoMasCercanoSegmento(a, b) {
   const dx = b[0] - a[0];
   const dy = b[1] - a[1];
   const largo2 = dx * dx + dy * dy;
   let t = largo2 === 0 ? 0 : -(a[0] * dx + a[1] * dy) / largo2;
   t = Math.max(0, Math.min(1, t));
-  return Math.hypot(a[0] + t * dx, a[1] + t * dy);
+  return [a[0] + t * dx, a[1] + t * dy];
 }
 
-// Distancia mínima del origen a una polilínea (lista de puntos ya proyectados).
-function distanciaALinea(puntos) {
-  if (puntos.length === 1) return Math.hypot(puntos[0][0], puntos[0][1]);
-  let minima = Infinity;
+// Punto más cercano del origen a una polilínea (lista de puntos ya proyectados) y su distancia.
+function masCercanoDeLinea(puntos) {
+  if (puntos.length === 1) return { distancia: Math.hypot(puntos[0][0], puntos[0][1]), punto: puntos[0] };
+  let mejor = { distancia: Infinity, punto: puntos[0] };
   for (let i = 1; i < puntos.length; i += 1) {
-    minima = Math.min(minima, distanciaOrigenSegmento(puntos[i - 1], puntos[i]));
+    const punto = puntoMasCercanoSegmento(puntos[i - 1], puntos[i]);
+    const distancia = Math.hypot(punto[0], punto[1]);
+    if (distancia < mejor.distancia) mejor = { distancia, punto };
   }
-  return minima;
+  return mejor;
 }
+
+const mejorDe = (medidas) => medidas.reduce((a, b) => (b.distancia < a.distancia ? b : a));
 
 // Par-impar sobre todos los anillos de un polígono (exterior y huecos): un punto dentro de un hueco
 // queda fuera. El punto es el origen (0, 0).
@@ -67,10 +73,7 @@ function medirGeometria(geometria, proyectar) {
     if (!Array.isArray(lineas)) return null;
     const validas = lineas.filter((l) => Array.isArray(l) && l.length > 0 && l.every(esPar));
     if (validas.length === 0) return null;
-    return {
-      distancia: Math.min(...validas.map((l) => distanciaALinea(l.map(proyectar)))),
-      dentro: false,
-    };
+    return { ...mejorDe(validas.map((l) => masCercanoDeLinea(l.map(proyectar)))), dentro: false };
   }
   if (tipo === "Polygon" || tipo === "MultiPolygon") {
     const poligonos = tipo === "Polygon" ? [c] : c;
@@ -80,12 +83,39 @@ function medirGeometria(geometria, proyectar) {
       const anillos = poligonoDe(poligono, proyectar).filter((a) => a.length > 0);
       if (anillos.length === 0) continue;
       const dentro = origenDentroDeAnillos(anillos);
-      const distancia = dentro ? 0 : Math.min(...anillos.map(distanciaALinea));
-      if (mejor === null || distancia < mejor.distancia) mejor = { distancia, dentro };
+      const medida = dentro ? { distancia: 0, punto: [0, 0] } : mejorDe(anillos.map(masCercanoDeLinea));
+      if (mejor === null || medida.distancia < mejor.distancia) mejor = { ...medida, dentro };
     }
     return mejor;
   }
   return null;
+}
+
+// Una medida por cada vía medible, de menor a mayor distancia: `{ distancia (m, sin redondear), dentro,
+// id (el de la feature, o null), nombre, cercano ([lon, lat] del punto más próximo de la franja) }`.
+// Pura: sin DOM ni red.
+function medidasDeVias(punto, colecciones) {
+  if (!esPar(punto)) return [];
+  const lista = Array.isArray(colecciones) ? colecciones : [colecciones];
+  const proyectar = proyector(punto);
+  const k = Math.cos(punto[1] * RAD);
+  const medidas = [];
+  for (const coleccion of lista) {
+    const rasgos = Array.isArray(coleccion?.features) ? coleccion.features : [];
+    for (const rasgo of rasgos) {
+      const medida = medirGeometria(rasgo?.geometry, proyectar);
+      if (medida === null) continue;
+      const nombre = rasgo.properties?.nombre;
+      medidas.push({
+        distancia: medida.distancia,
+        dentro: medida.dentro,
+        id: rasgo.id === undefined || rasgo.id === null ? null : String(rasgo.id),
+        nombre: typeof nombre === "string" && nombre.trim() !== "" ? nombre.trim() : null,
+        cercano: [punto[0] + medida.punto[0] / (k * METROS_POR_GRADO), punto[1] + medida.punto[1] / METROS_POR_GRADO],
+      });
+    }
+  }
+  return medidas.sort((x, y) => x.distancia - y.distancia); // estable: a igual distancia, la primera
 }
 
 // Vía más cercana al punto [lon, lat] entre las colecciones GeoJSON dadas (o una sola). Devuelve
@@ -93,27 +123,10 @@ function medirGeometria(geometria, proyectar) {
 // (colecciones vacías o ausentes). Un polígono con el punto dentro mide 0 y `dentro: true`; fuera,
 // la distancia a su borde (también desde un hueco). Pura: sin DOM ni red.
 export function distanciaAVias(punto, colecciones) {
-  if (!esPar(punto)) return null;
-  const lista = Array.isArray(colecciones) ? colecciones : [colecciones];
-  const proyectar = proyector(punto);
-  let mejor = null;
-  for (const coleccion of lista) {
-    const rasgos = Array.isArray(coleccion?.features) ? coleccion.features : [];
-    for (const rasgo of rasgos) {
-      const medida = medirGeometria(rasgo?.geometry, proyectar);
-      if (medida === null) continue;
-      if (mejor === null || medida.distancia < mejor.distancia) {
-        const nombre = rasgo.properties?.nombre;
-        mejor = {
-          distancia: medida.distancia,
-          dentro: medida.dentro,
-          id: rasgo.id === undefined || rasgo.id === null ? null : String(rasgo.id),
-          nombre: typeof nombre === "string" && nombre.trim() !== "" ? nombre.trim() : null,
-        };
-      }
-    }
-  }
-  return mejor;
+  const mejor = medidasDeVias(punto, colecciones)[0];
+  if (mejor === undefined) return null;
+  const { cercano, ...medida } = mejor;
+  return medida;
 }
 
 // ¿Está el punto dentro de la caja de algún municipio con datos, ampliada `margenM` metros?
@@ -140,18 +153,25 @@ export function redondearMetros(metros) {
 }
 
 // Clasifica una posición y devuelve el resultado que `mensajeRecorrer` convierte en texto:
-// `{ estado: "fuera" | "dentro" | "cerca" | "lejos", metros?, nombre?, id?, precision }`. Pura.
+// `{ estado: "fuera" | "dentro" | "cerca" | "lejos" | "excluida", metros?, nombre?, id?, precision }`. Pura.
 // `id` es la vía más cercana (solo «dentro» y «cerca»): es la que el mapa destaca (#409).
-export function evaluarPosicion({ punto, precision }, colecciones, municipios, umbrales) {
+// `zonas` (#411): zonas de planeamiento excluidas (`zonasExcluidas`) o `null` si no hay dato. Una vía
+// cuyo punto más próximo cae en una zona excluida no se devuelve (se elige la siguiente que no);
+// si solo quedaban vías así a su alcance, el estado es «excluida».
+export function evaluarPosicion({ punto, precision }, colecciones, municipios, umbrales, zonas = null) {
   const base = { precision: esNumero(precision) ? precision : null };
   if (!dentroDelAmbito(punto, municipios, umbrales.margenAmbitoM)) return { ...base, estado: "fuera" };
-  const via = distanciaAVias(punto, colecciones);
-  if (via === null) return { ...base, estado: "lejos" };
-  if (via.dentro) return { ...base, estado: "dentro", nombre: via.nombre, id: via.id };
-  if (via.distancia <= umbrales.cercaM) {
+  let excluida = false;
+  for (const via of medidasDeVias(punto, colecciones)) {
+    if (!via.dentro && via.distancia > umbrales.cercaM) break; // las siguientes están aún más lejos
+    if (enZonas(via.cercano, zonas)) {
+      excluida = true;
+      continue;
+    }
+    if (via.dentro) return { ...base, estado: "dentro", nombre: via.nombre, id: via.id };
     return { ...base, estado: "cerca", nombre: via.nombre, id: via.id, metros: redondearMetros(via.distancia) };
   }
-  return { ...base, estado: "lejos" };
+  return { ...base, estado: excluida ? "excluida" : "lejos" };
 }
 
 // Texto del mensaje para un resultado: `{ estado: "buscando" | ... }` y, para los de posición,
@@ -174,6 +194,9 @@ export function mensajeRecorrer(resultado, textos) {
     case "lejos":
       texto = textos.lejos;
       break;
+    case "excluida":
+      texto = textos.excluida;
+      break;
     default:
       return "";
   }
@@ -194,16 +217,35 @@ function errorDe(error, textos) {
 // Controla el modo. Dependencias (todas inyectadas):
 //   geolocalizacion  `navigator.geolocation` o undefined
 //   vias()           colección GeoJSON de vías pecuarias ya cargada en el visor, o null si aún no
+//   planeamiento()   colección GeoJSON de planeamiento ya cargada, o null si no hay dato (#411, opcional)
 //   municipios()     municipios del índice, con `bbox`
 //   mapa             { ponerPosicion(lonlat, precisionM, centrar), quitarPosicion(),
-//                      ponerEstiloRecorrer(capaId | null), destacarViaRecorrer(id | null) } (los dos
-//                      últimos, de #409, son opcionales)
+//                      ponerEstiloRecorrer(capaId | null), destacarViaRecorrer(id | null),
+//                      ponerZonasRecorrer(zonas | null, recortar) } (los tres últimos son opcionales)
 //   vista            { ponerRecorrer({ activo, disponible }), mostrarRecorrer(texto) }
 //   config           CONFIG.recorrer
-export function crearRecorrido({ geolocalizacion, vias, municipios, mapa, vista, config }) {
+export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios, mapa, vista, config }) {
   const { textos } = config;
   const umbrales = { cercaM: config.cercaM, margenAmbitoM: config.margenAmbitoM };
-  const textosMensaje = { ...textos, precisionBajaM: config.precisionBajaM };
+  const textosMensaje = { ...textos, excluida: config.exclusion?.texto ?? "", precisionBajaM: config.precisionBajaM };
+  // Zonas excluidas del planeamiento (#411): se recalculan solo si cambia la colección. Sin dato
+  // (capa sin cargar, sin fichero o geometría no utilizable) no se excluye nada.
+  let coleccionZonas = null;
+  let zonas = null;
+  let ultimoExcluido = false;
+
+  function sincronizarZonas() {
+    let coleccion = null;
+    try {
+      coleccion = typeof planeamiento === "function" ? (planeamiento() ?? null) : null;
+    } catch {
+      coleccion = null;
+    }
+    if (coleccion === coleccionZonas) return;
+    coleccionZonas = coleccion;
+    zonas = coleccion === null ? null : zonasExcluidas(coleccion, config.exclusion?.categorias ?? []);
+    mapa.ponerZonasRecorrer?.(zonas !== null && zonas.length > 0 ? zonas : null, recortarGeometria);
+  }
   const disponible = Boolean(geolocalizacion && typeof geolocalizacion.watchPosition === "function");
   let activo = false;
   let id = null;
@@ -229,8 +271,11 @@ export function crearRecorrido({ geolocalizacion, vias, municipios, mapa, vista,
     }
     if (estabaActivo) {
       mapa.quitarPosicion();
-      mapa.ponerEstiloRecorrer?.(null); // todo vuelve al estilo normal
+      mapa.ponerEstiloRecorrer?.(null); // todo vuelve al estilo normal, sin recorte
     }
+    coleccionZonas = null;
+    zonas = null;
+    ultimoExcluido = false;
     vista.ponerRecorrer({ activo: false, disponible });
   }
 
@@ -242,20 +287,25 @@ export function crearRecorrido({ geolocalizacion, vias, municipios, mapa, vista,
     const precision = esNumero(c.accuracy) && c.accuracy >= 0 ? c.accuracy : null;
     mapa.ponerPosicion(punto, precision, primera);
     primera = false;
+    sincronizarZonas();
     const coleccion = vias();
     if (coleccion === null || coleccion === undefined) {
       mapa.destacarViaRecorrer?.(null);
       vista.mostrarRecorrer(textos.viasSinCargar);
       return;
     }
-    const resultado = evaluarPosicion({ punto, precision }, [coleccion], municipios(), umbrales);
+    const resultado = evaluarPosicion({ punto, precision }, [coleccion], municipios(), umbrales, zonas);
     mapa.destacarViaRecorrer?.(resultado.id ?? null); // sin posición cercana, ninguna destacada
-    vista.mostrarRecorrer(mensajeRecorrer(resultado, textosMensaje));
+    const excluido = resultado.estado === "excluida";
+    // El texto de exclusión no se repite mientras siga igual: la región `aria-live` no insiste.
+    if (!(excluido && ultimoExcluido)) vista.mostrarRecorrer(mensajeRecorrer(resultado, textosMensaje));
+    ultimoExcluido = excluido;
   }
 
   function alError(error) {
     if (!activo) return;
     const { mensaje, seguir } = errorDe(error, textos);
+    ultimoExcluido = false;
     if (!seguir) {
       detener();
       vista.mostrarRecorrer(mensaje); // el mensaje se queda tras desactivar el modo
@@ -274,6 +324,7 @@ export function crearRecorrido({ geolocalizacion, vias, municipios, mapa, vista,
     primera = true;
     vista.ponerRecorrer({ activo: true, disponible: true });
     mapa.ponerEstiloRecorrer?.(config.capaViasId);
+    sincronizarZonas();
     vista.mostrarRecorrer(mensajeRecorrer({ estado: "buscando" }, textosMensaje));
     let nuevo;
     try {
@@ -285,6 +336,8 @@ export function crearRecorrido({ geolocalizacion, vias, municipios, mapa, vista,
     } catch {
       activo = false;
       mapa.ponerEstiloRecorrer?.(null);
+      coleccionZonas = null;
+      zonas = null;
       vista.ponerRecorrer({ activo: false, disponible });
       vista.mostrarRecorrer(textos.noDisponible);
       return;

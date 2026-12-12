@@ -205,6 +205,8 @@ export function crearMapa(contenedor, opciones) {
   // vía (por id de mapa) destacada. Solo afecta al estado «normal»; hover y selección mandan.
   let recorrerCapa = null;
   let recorrerDestacada = null;
+  let recorrerRecorte = null; // función (geometría, zonas) -> geometría recortada o null; la entrega recorrer.js
+  let recorrerZonas = null; // zonas de planeamiento excluidas (#411): la franja se dibuja sin ellas
 
   function pintar(trazado, estado) {
     trazado.estado = estado;
@@ -332,7 +334,29 @@ export function crearMapa(contenedor, opciones) {
     const grupo = L.layerGroup(capaDiana ? [capaHalo, capaLinea, capaDiana] : [capaHalo, capaLinea]);
     capas.set(id, { grupo, trazados, porId });
     grupo.addTo(mapa);
-    if (recorrerCapa === id) for (const trazado of trazados) pintar(trazado, trazado.estado);
+    if (recorrerCapa === id) {
+      recortarTrazados(id);
+      for (const trazado of trazados) pintar(trazado, trazado.estado);
+    }
+  }
+
+  // Coordenadas GeoJSON -> `[lat, lon]` anidadas como espera Leaflet (anillos o polígonos de anillos).
+  const aLatLng = (c) => (typeof c[0] === "number" ? [c[1], c[0]] : c.map(aLatLng));
+  const latLngsDe = (geometria) => (geometria?.coordinates ? aLatLng(geometria.coordinates) : null);
+
+  // Historia #411: con zonas excluidas, cada franja de la capa de recorrer se dibuja solo fuera de
+  // ellas (el recorte es de la capa de dibujo; los datos y la geometría original no se tocan). Sin
+  // zonas, o fuera del modo, cada trazado recupera su geometría original.
+  function recortarTrazados(capaId) {
+    for (const trazado of capas.get(capaId)?.trazados ?? []) {
+      const recorte = recorrerZonas !== null && typeof recorrerRecorte === "function" && capaId === recorrerCapa ? recorrerRecorte(trazado.geometria, recorrerZonas) : null;
+      if ((trazado.recorte ?? null) === recorte) continue;
+      const destino = latLngsDe(recorte ?? trazado.geometria);
+      if (destino === null || typeof trazado.linea.setLatLngs !== "function") continue;
+      trazado.recorte = recorte;
+      trazado.linea.setLatLngs(destino);
+      trazado.halo?.setLatLngs?.(destino);
+    }
   }
 
   // Historia #478: cambia qué rasgos se ven atenuados sin recrear la capa (ni tocar la selección,
@@ -354,9 +378,23 @@ export function crearMapa(contenedor, opciones) {
     const anterior = recorrerCapa;
     recorrerCapa = capaId ?? null;
     recorrerDestacada = null;
+    if (recorrerCapa === null) {
+      recorrerZonas = null;
+      recorrerRecorte = null;
+    }
     for (const id of new Set([anterior, recorrerCapa])) {
+      if (id === null) continue;
+      recortarTrazados(id);
       for (const trazado of capas.get(id)?.trazados ?? []) pintar(trazado, trazado.estado);
     }
+  }
+
+  // Historia #411: zonas de planeamiento excluidas (de `zonasExcluidas`) o `null`. La franja de
+  // recorrer se dibuja sin ellas; no cambia la capa normal.
+  function ponerZonasRecorrer(zonas, recortar) {
+    recorrerRecorte = typeof recortar === "function" ? recortar : null;
+    recorrerZonas = Array.isArray(zonas) && zonas.length > 0 ? zonas : null;
+    if (recorrerCapa !== null) recortarTrazados(recorrerCapa);
   }
 
   // Destaca una vía por su id de mapa (o ninguna con `null`); solo repinta lo que cambia.
@@ -654,6 +692,7 @@ export function crearMapa(contenedor, opciones) {
     ponerPosicion,
     quitarPosicion,
     ponerEstiloRecorrer,
+    ponerZonasRecorrer,
     destacarViaRecorrer,
     geometriaDe,
   };

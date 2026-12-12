@@ -2510,6 +2510,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: paquetes de franjas, backoffice, señales de franja.
 - **Lección** (#771): una barrera de `@` sobre el documento serializado tiene que admitir el sufijo de versión de los esquemas y métodos (`paquete_franja@1`, `estrechamiento_via_pecuaria@2`); sin esa excepción rechaza todo paquete. La excepción es solo `(?<=[a-z_])@[0-9]+`: cualquier otra arroba sigue siendo un correo.
   - **Aplica a**: barreras de paquetes del backoffice.
+
+## [2026-12-12] Historia #411 — modo recorrer sin franja en zonas urbanizadas
+
+- **Lección** (#411): «no resaltar las partes en zona» no se resuelve decidiendo por el punto más próximo: la franja oficial es un polígono largo que cruza la zona, y el resalte hay que **recortarlo**. Sin librería de geometría (el visor no lleva ninguna), el recorte se hace en `site/recorte.js` partiendo los bordes de la franja y de las zonas en sus cruces, quedándose con los trozos de la franja fuera de zona y los de la zona dentro de la franja, y enlazándolos en anillos para pintarlos con relleno par-impar (que no depende de cómo se enlacen). Los datos y la geometría original no se tocan: el mapa solo cambia lo dibujado (`setLatLngs`) y lo restaura al salir del modo.
+  - **Aplica a**: visor, modo recorrer, cualquier recorte de capas en el navegador.
+- **Lección** (#411): la capa de planeamiento ya está cargada con el municipio aunque esté apagada, así que el modo recorrer solo la **lee**; encenderla y apagarla para el modo cambiaría la capa normal y obligaría a restaurar su estado.
+  - **Aplica a**: visor, dependencias entre capas.
 - **Lección** (#545): un documento histórico anterior a 1800 chocaba con `YearSpan` (1800–2100) al llegar a la tabla de convergencia: con datos sintéticos de 1775, `build_convergence_table` fallaba con `InvalidConvergenceRowError`. El límite inferior pasa a 1700. Al añadir un documento con fecha fuera de rango, el test de la fila con unidad utilizable (no solo el de «Sin cobertura») es el que lo descubre.
   - **Aplica a**: tabla de convergencia, documentos históricos paginados.
 - **Lección** (#545): una fila nueva en `CONVERGENCE_ROW_SOURCES` toca más tests de los que nombra la historia (240 CA3/CA8, 536 CA7, 544 CA3, `test_published_convergence`, `test_published_candidate`, fixtures publicadas de #456 y del backoffice). Antes de abrir la PR, `grep -rln "plano_real_sitio_historico" tests` da la lista exacta.
