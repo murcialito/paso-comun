@@ -250,6 +250,10 @@ class DiscrepancyPublicationResult:
     crossing_counts: tuple[tuple[str, int, int], ...] = ()
     # Texto fijo si la publicación se escribió y el fichero interno de cruces no (#745, CA8).
     crossings_failure: str | None = None
+    # Por municipio con fichero interno de trozos retirados (#772): trozos con motivo de #416.
+    withdrawn_piece_counts: tuple[tuple[str, int], ...] = ()
+    # Texto fijo si la publicación se escribió y el fichero de trozos retirados no (#772, CA1).
+    withdrawn_pieces_failure: str | None = None
     # Por municipio con grupos de unión por fuente de contraste: sus recuentos (#759).
     union_counts: tuple[tuple[str, UnionNotes], ...] = ()
     # Aviso fijo si los textos de la unión no tienen la marca y había algo que unir (#759, CA10).

@@ -1309,6 +1309,24 @@ class InfrastructureCrossingWriteError(Exception):
         self.detail = detail
 
 
+class WithdrawnPiecesFileError(Exception):
+    """El fichero interno de trozos retirados existe pero no se puede leer, es de otro formato o
+    de otro municipio -- historia #772, ADR 0136. `reason` es un motivo fijo: nunca lleva la ruta
+    ni un valor del fichero."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(reason)
+        self.reason = reason
+
+
+class WithdrawnPiecesWriteError(Exception):
+    """No se pudo escribir el fichero interno de trozos retirados -- historia #772. Texto fijo,
+    sin rutas ni valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+
+
 class StripPackageRejectedError(Exception):
     """Los paquetes de franjas de un municipio no pasan la última barrera (lista blanca,
     formas de referencia, DNI/NIE/NIF, `@`, titularidad o tope de bytes) -- historia #771.

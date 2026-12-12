@@ -350,6 +350,11 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # `metros` y `punto` (EPSG:25830, 2 decimales; el medio del intervalo más largo). Ni record_id, ni `ti-…`, ni referencias catastrales, ni geometría de planeamiento. Sin cruces,
 # `cruces: []` y lo publicado no cambia. Si la publicación se escribe y el fichero no, sale con 1 y un mensaje fijo sin rutas ni valores. Resumen: `<ine>: cruces con infraestructura:
 # N en el fichero interno, K sin proyección`. Lo lee `InfrastructureCrossingSource` (#746); lo sube al repo privado `datos-privados subir-cruces` (#748) en la misma pasada de publicación.
+# Trozos retirados en un fichero interno (historia #772, ADR 0136): en el mismo momento que los cruces, escribe por municipio publicado `--retirados` (por defecto
+# data/derived/retirada/interno)`/<ine>.json` (`trozos_retirados@1`, INTERNO, nunca a site/): `metodo` (`retirada_trozos@2`), `huella_publicacion` (la misma de los cruces) y un registro por trozo con
+# motivo de #416 (los cruces con infraestructura de #706 no entran): `via` (`vp-…` o null), `motivo`, `longitud_m`, `km` y `linea` (EPSG:25830, 0,01 m), ordenados por vía, km y línea. Sin record_id, ni `ti-…`.
+# Un municipio sin trozos retirados escribe `trozos: []`. Si la publicación se escribe y el fichero no, sale con 1 y un mensaje fijo. Resumen: `<ine>: trozos retirados en el fichero interno: N`.
+# Lo lee `publicar-franja` para recortar las piezas aprobadas.
 # Contexto retirado de la ficha de la vía (historia #730): con trozos retirados por #416 sobre una vía pecuaria (`WithdrawalNotes.by_route`), la colección gana el miembro
 # `contexto_retirado` = {formato `contexto_retirado@2`, encabezado, vias: [{via, textos: [{motivo, texto}]}]}: un texto por motivo en el orden fijo (parcelación catalogada, zona edificada,
 # suelo urbano o urbanizable en una sola línea y, desde #751, `infraestructura` al final: vía con un cruce con suelo de infraestructuras que recorta algo, señal binaria, ADR 0132), vías por id, **sin km, metros, recuentos ni ids de indicio o tramo**; los indicios sin vía pecuaria no tienen ficha de vía y solo
@@ -364,7 +369,7 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # no unidos. El texto de la ficha unida de `AUSENTE_EN_FUENTE` lleva marca (`UNION_TEXT_VALIDATION`): sin ella esos pares no se unen y sale `AVISO <texto fijo> (huella <sha256>)` en stderr
 # (no es fallo). Resumen: `<ine>: tramos unidos: N (absorbidos M, no unidos K)`. El `.procedencia.json` gana `union_fuentes_contraste` {metodo, regla, textos | null, recuento} sin ids,
 # solo si hubo pares. Un municipio sin pares no cambia ni un byte.
-uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--zona-edificada data/derived/zona_edificada/interno] [--planeamiento-trozos data/derived/planeamiento_trozos/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--revisiones-indicios curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--campo curated/campo] [--cruces data/derived/cruces_infraestructura/interno] [--umbral-aparece 0.5] [--salida site/datos]
+uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--zona-edificada data/derived/zona_edificada/interno] [--planeamiento-trozos data/derived/planeamiento_trozos/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--revisiones-indicios curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--campo curated/campo] [--cruces data/derived/cruces_infraestructura/interno] [--retirados data/derived/retirada/interno] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 
 # Kit de campo (historia #213): exporta lo ya publicado en site/datos/<capa>/<ine>.geojson (vias_pecuarias, camino_actual, discrepancias y, si existe,
@@ -622,8 +627,14 @@ uv run python -m parcel_intel.cli.main casos-campo --municipio 28043 [--municipi
 # caducados o huérfanos fallan el municipio nombrando `<senal>/<pieza>`. Todo o nada por ejecución: si un municipio falla (`FALLO <ine>: …`) no se escribe nada y sale con 1.
 # Un municipio sin aprobados dice «sin indicios aprobados» y retira su fichero anterior (`; retirado`). Tope 3.000.000 bytes; reproducible byte a byte. El kit y QField
 # no la leen; el visor no la pinta todavía. Orden: `vias-pecuarias-municipios` → `publicar-capas --ambito` → `estrechamiento-via-pecuaria` (local) → revisión en
-# curated/franjas/ (PR del fundador) → `revision-franja` → `publicar-franja` (local).
-uv run python -m parcel_intel.cli.main publicar-franja --municipio 28043 [--municipio ...] [--ambito] [--capas data/derived] [--estrechamiento data/derived/estrechamiento/interno] [--ocupacion data/derived/ocupacion/interno] [--curated curated/franjas] [--revisoras curated/candidatos/revisoras.json] [--salida site/datos]
+# curated/franjas/ (PR del fundador) → `revision-franja` → `publicar-discrepancias` → `publicar-franja` (local).
+# Recorte por los trozos retirados de #416 (historia #772, ADR 0136): a cada pieza aprobada se le resta la unión de los pasillos de 40 m a cada lado (extremos planos) de cada trozo del fichero interno
+# `--retirados` (por defecto data/derived/retirada/interno; lo deja `publicar-discrepancias`); no sale la parte con hueco ni el resto menor que `WITHDRAWAL_SLIVER_M` × anchura media (2·área/perímetro) de la pieza. Una
+# pieza sin resto no se publica, pero su aprobación sigue vigente (ni huérfana ni caducada) y el recuento sale en `<ine>: recorte por trozos retirados: N piezas recortadas, M sin resto, K partes con hueco
+# descartadas` y en el bloque `retirada` del `.procedencia.json` (método `recorte_franja@1`, `semiancho_pasillo_m`, `residuo_m`, método y huella del fichero, recuentos; sin km, ids ni geometrías). El fichero se casa
+# con `--publicado` (por defecto site/datos): su `huella_publicacion` debe ser la de `discrepancias/<ine>.geojson`; sin fichero, de otro método o de otra publicación falla el municipio pidiendo volver a ejecutar
+# `publicar-discrepancias` (todo o nada). La huella de revisión no cambia. Sin trozos retirados cerca, `franjas/<ine>.geojson` sale byte a byte igual que antes.
+uv run python -m parcel_intel.cli.main publicar-franja --municipio 28043 [--municipio ...] [--ambito] [--capas data/derived] [--estrechamiento data/derived/estrechamiento/interno] [--ocupacion data/derived/ocupacion/interno] [--curated curated/franjas] [--revisoras curated/candidatos/revisoras.json] [--retirados data/derived/retirada/interno] [--publicado site/datos] [--salida site/datos]
 
 # Observaciones por vuelo e intervalo de desaparición (historia #252, ADR 0063): lista, por candidato, su estado de revisión, cada vuelo de su serie
 # (los vuelos con imagen en el manifiesto de `imagenes-comparacion`, ordenados por el periodo de `FLIGHTS`) con franja, periodo, **huella actual** (la que se copia en

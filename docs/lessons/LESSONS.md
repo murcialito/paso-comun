@@ -2497,6 +2497,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: diseño (mapas del backoffice).
 - **Lección**: un importador que compara decisiones por instante («misma hora, contenido distinto» es fallo) obliga a que un test que «añade» un dato a una decisión ya importada lo haga con una decisión nueva y posterior, como en el backoffice. La `exportado_en` de la exportación sintética debe ser posterior a todas las decisiones.
   - **Aplica a**: tests (importadores de decisiones).
+
+## [2026-12-12] Historia #772 — publicar-franja recorta las piezas aprobadas con los trozos retirados por #416
+
+- **Lección**: el recorte con `shapely` normaliza el orden y el vértice inicial de los anillos aunque no reste nada, y eso cambia los bytes del GeoJSON. Para «igual que antes, byte a byte» hay que decidir antes si el pasillo toca la pieza (cajas envolventes en el dominio y área de intersección 0 en el adapter, que devuelve entonces los anillos tal cual) y dejar pasar la geometría original sin tocar.
+  - **Aplica a**: adapters (geometría con `shapely`), publicación.
+- **Lección**: un fichero interno casado por huella con lo publicado (ADR 0131, ADR 0136) obliga a todo test que ejecute `publicar-franja` a dejar antes un par coherente (colección publicada vacía y fichero de trozos con la huella de la lista vacía). `tests/strip_publication_support.run` lo hace por defecto; los tests que rompen el par lo piden con `withdrawn=False`.
+  - **Aplica a**: tests (publicación de franjas).
+- **Lección**: una pieza sin resto tras el recorte no es una aprobación huérfana ni caducada: la huella de revisión es la de la pieza entera. El recuento va aparte (`StripCutNotes`) y se lleva también a `MunicipalStripPublication` aunque la capa quede vacía, para poder decirlo en la salida.
+  - **Aplica a**: dominio y aplicación (publicación de franjas).
 - **Lección** (#771): la fracción de una señal de franja no significa lo mismo en todas: en estrechamiento es lo **cubierto** por parcela de camino (`1 − f` es lo afectado) y en parcela en la franja es lo afectado. Ordenar la cola por la fracción cruda pone primero la pieza menos grave; ordena siempre por `affected_fraction` y deja en el test una pieza de cada señal en la misma banda.
   - **Aplica a**: paquetes de franjas, backoffice, señales de franja.
 - **Lección** (#771): una barrera de `@` sobre el documento serializado tiene que admitir el sufijo de versión de los esquemas y métodos (`paquete_franja@1`, `estrechamiento_via_pecuaria@2`); sin esa excepción rechaza todo paquete. La excepción es solo `(?<=[a-z_])@[0-9]+`: cualquier otra arroba sigue siendo un correo.

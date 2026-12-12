@@ -67,6 +67,7 @@ from parcel_intel.domain.strip_parcel_sources import (
 )
 from parcel_intel.domain.strip_review import ReviewedStripIndicio
 from parcel_intel.domain.strip_signals import STRIP_SIGNALS, StripSignalSpec
+from parcel_intel.domain.strip_withdrawal_cut import StripCutNotes
 from parcel_intel.domain.trail import Trail
 from parcel_intel.domain.width_signal import (
     MAX_CONFIDENCE,
@@ -294,6 +295,7 @@ class StripLayerPublication:
     geometry_provenance: Provenance  # la de la capa de vías pecuarias (IDEM), publicable
     signal_notes: tuple[StripSignalNotes, ...]  # una por señal publicada, por nombre
     method: str = STRIP_METHOD
+    cut_notes: StripCutNotes | None = None  # #772: recuentos del recorte; None sin recorte
 
     def __post_init__(self) -> None:
         if not self.items:
@@ -353,10 +355,16 @@ def build_strip_layer(
     geometry_provenance: Provenance,
     signal_provenance: Mapping[StripSignalName, tuple[Provenance, ...]],
     specs: Mapping[StripSignalName, StripSignalSpec] = STRIP_SIGNALS,
+    geometries: Mapping[str, Geometry | None] | None = None,
+    cut_notes: StripCutNotes | None = None,
 ) -> StripLayerPublication | None:
     """Capa del municipio con los indicios `approved` (todos `approved` y de una señal
     publicable); `None` si no hay ninguno. La geometría y el nombre salen de la pieza de la
-    capa de vías pecuarias (`trails`, por id de pieza)."""
+    capa de vías pecuarias (`trails`, por id de pieza).
+
+    `geometries` (#772, ADR 0136): la geometría ya recortada de cada pieza por id de pieza;
+    `None` como valor, o sea sin resto, salta la pieza, y una pieza que no está en el mapa sale
+    entera. Si no queda ninguna pieza, devuelve `None`."""
     if not approved:
         return None
     by_piece: dict[str, list[PublishedStripSignal]] = {}
@@ -374,6 +382,12 @@ def build_strip_layer(
         indicio = next(i.indicio for i in approved if i.indicio.piece_id == piece_id)
         if trail is None:
             raise StripPublicationError("pieza aprobada que no está en la capa de vías pecuarias")
+        shape = trail.geometry
+        if geometries is not None and piece_id in geometries:
+            cut = geometries[piece_id]
+            if cut is None:
+                continue
+            shape = cut
         section: PublicStripParcelSection | None = None
         if any(s.signal == "parcela_en_franja" for s in by_piece[piece_id]):
             try:
@@ -391,10 +405,12 @@ def build_strip_layer(
                 trail_type=indicio.trail_type,
                 card=PublishedStripCard(),
                 signals=tuple(sorted(by_piece[piece_id], key=lambda s: s.signal)),
-                geometry=trail.geometry,
+                geometry=shape,
                 parcel_section=section,
             )
         )
+    if not items:
+        return None
     used = sorted({s.signal for item in items for s in item.signals})
     notes = tuple(
         StripSignalNotes(
@@ -411,4 +427,5 @@ def build_strip_layer(
         items=tuple(items),
         geometry_provenance=geometry_provenance,
         signal_notes=notes,
+        cut_notes=cut_notes,
     )
