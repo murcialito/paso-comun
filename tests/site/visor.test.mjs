@@ -9036,7 +9036,7 @@ test("H411 CA1: las partes de la franja en zona excluida no se dibujan (el resal
 test("H411 CA1: el mapa dibuja la franja recortada solo en modo recorrer y restaura la original", () => {
   const { mapa, porId } = mapaConVias();
   const sub = porId("28043:1");
-  mapa.ponerZonasRecorrer(ZONAS_411); // sin modo activo no dibuja nada distinto
+  mapa.ponerZonasRecorrer(ZONAS_411, recortarGeometria); // sin modo activo no dibuja nada distinto
   assert.deepEqual(sub.latlngs, []);
   mapa.ponerEstiloRecorrer("vias_pecuarias");
   const recortada = sub.latlngs.at(-1);
@@ -9161,7 +9161,7 @@ test("H411 CA6: «Dejar de recorrer» o un error de permiso no dejan resalte ni 
   // El mapa devuelve la geometría original y no queda recorte.
   const { mapa, porId } = mapaConVias();
   mapa.ponerEstiloRecorrer("vias_pecuarias");
-  mapa.ponerZonasRecorrer(ZONAS_411);
+  mapa.ponerZonasRecorrer(ZONAS_411, recortarGeometria);
   mapa.ponerEstiloRecorrer(null);
   assert.deepEqual(porId("28043:1").latlngs.at(-1), [caja(-3.401, 40.1, VIA_A_ESTE, 40.101)[0].map(([x, y]) => [y, x])]);
   mapa.ponerEstiloRecorrer("vias_pecuarias"); // un modo nuevo no hereda las zonas anteriores
@@ -9211,7 +9211,7 @@ test("H411 CA7: la exclusión no usa red, almacenamiento, cookies ni enlace y no
 test("H411 CA8: con el modo inactivo los estilos y las geometrías de la capa normal no cambian", () => {
   const { mapa, lineas } = mapaConVias();
   const estilos = lineas.map((s) => [s.estilos.length, s.latlngs.length]);
-  mapa.ponerZonasRecorrer(ZONAS_411);
+  mapa.ponerZonasRecorrer(ZONAS_411, recortarGeometria);
   mapa.ponerZonasRecorrer(null);
   assert.deepEqual(lineas.map((s) => [s.estilos.length, s.latlngs.length]), estilos);
   const zonasPlaneamiento = feature411("p", "urbano", poligono411(caja(-3.4002, 40.0995, -3.3995, 40.1015)));

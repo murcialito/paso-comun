@@ -3,7 +3,7 @@
 // toca el DOM, no hace peticiones, no guarda nada y no escribe en el enlace. El mapa, la vista y la geolocalización
 // se inyectan (así se prueba con dobles). La ubicación no sale del teléfono.
 
-import { enZonas, zonasExcluidas } from "./recorte.js";
+import { enZonas, recortarGeometria, zonasExcluidas } from "./recorte.js";
 
 const METROS_POR_GRADO = 111_320; // en el ecuador; la longitud se escala por cos(lat)
 const RAD = Math.PI / 180;
@@ -221,7 +221,7 @@ function errorDe(error, textos) {
 //   municipios()     municipios del índice, con `bbox`
 //   mapa             { ponerPosicion(lonlat, precisionM, centrar), quitarPosicion(),
 //                      ponerEstiloRecorrer(capaId | null), destacarViaRecorrer(id | null),
-//                      ponerZonasRecorrer(zonas | null) } (los tres últimos son opcionales)
+//                      ponerZonasRecorrer(zonas | null, recortar) } (los tres últimos son opcionales)
 //   vista            { ponerRecorrer({ activo, disponible }), mostrarRecorrer(texto) }
 //   config           CONFIG.recorrer
 export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios, mapa, vista, config }) {
@@ -244,7 +244,7 @@ export function crearRecorrido({ geolocalizacion, vias, planeamiento, municipios
     if (coleccion === coleccionZonas) return;
     coleccionZonas = coleccion;
     zonas = coleccion === null ? null : zonasExcluidas(coleccion, config.exclusion?.categorias ?? []);
-    mapa.ponerZonasRecorrer?.(zonas !== null && zonas.length > 0 ? zonas : null);
+    mapa.ponerZonasRecorrer?.(zonas !== null && zonas.length > 0 ? zonas : null, recortarGeometria);
   }
   const disponible = Boolean(geolocalizacion && typeof geolocalizacion.watchPosition === "function");
   let activo = false;

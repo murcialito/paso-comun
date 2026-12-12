@@ -31,7 +31,6 @@
 // Sin popups: al pulsar un trazado se llama a `alPulsar` y la ficha la pinta la vista en su
 // panel (historia #185).
 
-import { recortarGeometria } from "./recorte.js";
 import { CLAVES, COBERTURA, RADIO_PUNTO, estiloFranjaRecorrer, estiloTrazado } from "./estilos-capas.js";
 
 // Marca del punto de un aviso: el estilo del tramo seleccionado, en círculo (historia #369).
@@ -206,6 +205,7 @@ export function crearMapa(contenedor, opciones) {
   // vía (por id de mapa) destacada. Solo afecta al estado «normal»; hover y selección mandan.
   let recorrerCapa = null;
   let recorrerDestacada = null;
+  let recorrerRecorte = null; // función (geometría, zonas) -> geometría recortada o null; la entrega recorrer.js
   let recorrerZonas = null; // zonas de planeamiento excluidas (#411): la franja se dibuja sin ellas
 
   function pintar(trazado, estado) {
@@ -349,7 +349,7 @@ export function crearMapa(contenedor, opciones) {
   // zonas, o fuera del modo, cada trazado recupera su geometría original.
   function recortarTrazados(capaId) {
     for (const trazado of capas.get(capaId)?.trazados ?? []) {
-      const recorte = recorrerZonas !== null && capaId === recorrerCapa ? recortarGeometria(trazado.geometria, recorrerZonas) : null;
+      const recorte = recorrerZonas !== null && typeof recorrerRecorte === "function" && capaId === recorrerCapa ? recorrerRecorte(trazado.geometria, recorrerZonas) : null;
       if ((trazado.recorte ?? null) === recorte) continue;
       const destino = latLngsDe(recorte ?? trazado.geometria);
       if (destino === null || typeof trazado.linea.setLatLngs !== "function") continue;
@@ -378,7 +378,10 @@ export function crearMapa(contenedor, opciones) {
     const anterior = recorrerCapa;
     recorrerCapa = capaId ?? null;
     recorrerDestacada = null;
-    if (recorrerCapa === null) recorrerZonas = null;
+    if (recorrerCapa === null) {
+      recorrerZonas = null;
+      recorrerRecorte = null;
+    }
     for (const id of new Set([anterior, recorrerCapa])) {
       if (id === null) continue;
       recortarTrazados(id);
@@ -388,7 +391,8 @@ export function crearMapa(contenedor, opciones) {
 
   // Historia #411: zonas de planeamiento excluidas (de `zonasExcluidas`) o `null`. La franja de
   // recorrer se dibuja sin ellas; no cambia la capa normal.
-  function ponerZonasRecorrer(zonas) {
+  function ponerZonasRecorrer(zonas, recortar) {
+    recorrerRecorte = typeof recortar === "function" ? recortar : null;
     recorrerZonas = Array.isArray(zonas) && zonas.length > 0 ? zonas : null;
     if (recorrerCapa !== null) recortarTrazados(recorrerCapa);
   }
