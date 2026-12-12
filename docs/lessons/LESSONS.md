@@ -2501,3 +2501,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: paquetes de franjas, backoffice, señales de franja.
 - **Lección** (#771): una barrera de `@` sobre el documento serializado tiene que admitir el sufijo de versión de los esquemas y métodos (`paquete_franja@1`, `estrechamiento_via_pecuaria@2`); sin esa excepción rechaza todo paquete. La excepción es solo `(?<=[a-z_])@[0-9]+`: cualquier otra arroba sigue siendo un correo.
   - **Aplica a**: barreras de paquetes del backoffice.
+
+## [2026-12-12] Historia #411 — modo recorrer sin franja en zonas urbanizadas
+
+- **Lección** (#411): «no resaltar las partes en zona» no se resuelve decidiendo por el punto más próximo: la franja oficial es un polígono largo que cruza la zona, y el resalte hay que **recortarlo**. Sin librería de geometría (el visor no lleva ninguna), el recorte se hace en `site/recorte.js` partiendo los bordes de la franja y de las zonas en sus cruces, quedándose con los trozos de la franja fuera de zona y los de la zona dentro de la franja, y enlazándolos en anillos para pintarlos con relleno par-impar (que no depende de cómo se enlacen). Los datos y la geometría original no se tocan: el mapa solo cambia lo dibujado (`setLatLngs`) y lo restaura al salir del modo.
+  - **Aplica a**: visor, modo recorrer, cualquier recorte de capas en el navegador.
+- **Lección** (#411): la capa de planeamiento ya está cargada con el municipio aunque esté apagada, así que el modo recorrer solo la **lee**; encenderla y apagarla para el modo cambiaría la capa normal y obligaría a restaurar su estado.
+  - **Aplica a**: visor, dependencias entre capas.

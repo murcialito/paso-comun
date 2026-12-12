@@ -434,6 +434,11 @@ function instalarLFalso() {
             sub.estilos.push(estilo);
             return sub;
           },
+          latlngs: [], // historia #411: llamadas a setLatLngs
+          setLatLngs(valor) {
+            sub.latlngs.push(valor);
+            return sub;
+          },
           bringToFront() {
             sub.frentes += 1;
             return sub;
@@ -8923,3 +8928,297 @@ test("H759 CA15: el GPX admite la clave union y no la exporta", () => {
   for (const marca of ["MARCA759", ABSORBIDO, INDICIO_ABSORBIDO, "union_contraste"]) assert.ok(!con.xml.includes(marca), marca);
 });
 }
+
+// --- Historia #411: modo recorrer — la franja oficial no se resalta en zonas urbanizadas -----
+const recorteMod = await importar("recorte.js");
+const { zonasExcluidas, recortarGeometria, enZonas } = recorteMod;
+const EX = RC.exclusion;
+const feature411 = (id, categoria, geometry) => ({ type: "Feature", id, properties: { categoria }, geometry });
+const poligono411 = (coordinates) => ({ type: "Polygon", coordinates });
+const planeamiento411 = (...features) => ({ type: "FeatureCollection", features });
+// Suelo urbano que cubre el lado este de la vía A (-3.4002 .. -3.3995) y el hueco hasta la B.
+const URBANO_ESTE = feature411("p1", "urbano", poligono411(caja(-3.4002, 40.0995, -3.3995, 40.1015)));
+const ZONAS_411 = zonasExcluidas(planeamiento411(URBANO_ESTE), EX.categorias);
+
+function dentroDe(geometria, punto) {
+  const polis = geometria.type === "Polygon" ? [geometria.coordinates] : geometria.coordinates;
+  return polis.some((anillos) => {
+    let dentro = false;
+    for (const anillo of anillos) {
+      for (let i = 0, j = anillo.length - 1; i < anillo.length; j = i, i += 1) {
+        const [xi, yi] = anillo[i];
+        const [xj, yj] = anillo[j];
+        if (yi > punto[1] !== yj > punto[1] && punto[0] < ((xj - xi) * (punto[1] - yi)) / (yj - yi) + xi) dentro = !dentro;
+      }
+    }
+    return dentro;
+  });
+}
+
+const SOLO_A = { type: "FeatureCollection", features: [viaA] };
+
+function recorridoConPlaneamiento(planeamiento, { vias = SOLO_A, ...extra } = {}) {
+  const d = recorridoDoble(extra);
+  const mapa = d.mapa;
+  mapa.zonas = [];
+  mapa.ponerZonasRecorrer = (z) => mapa.zonas.push(z);
+  const r = crearRecorrido({
+    geolocalizacion: d.geo,
+    vias: () => vias,
+    planeamiento,
+    municipios: () => MUNICIPIOS_R,
+    mapa,
+    vista: d.vista,
+    config: RC,
+  });
+  return { ...d, r };
+}
+
+test("H411 CA1: un punto más próximo en zona excluida no se devuelve, no se destaca y muestra el texto", () => {
+  for (const categoria of EX.categorias) {
+    const zona = feature411("p", categoria, poligono411(caja(-3.4002, 40.0995, -3.3995, 40.1015)));
+    const d = recorridoConPlaneamiento(() => planeamiento411(zona));
+    d.r.alternar();
+    d.geo.ok(posicion(-3.4001, LAT0)); // dentro de la franja A y dentro de la zona
+    assert.equal(d.mapa.destacadas.at(-1), null, categoria);
+    assert.equal(d.ultimoMensaje(), EX.texto, categoria);
+  }
+  const resultado = evaluarPosicion({ punto: [-3.4001, LAT0], precision: 5 }, [SOLO_A], MUNICIPIOS_R, UMBRALES, ZONAS_411);
+  assert.equal(resultado.estado, "excluida");
+  assert.equal(resultado.id, undefined);
+  // Fuera de la zona, la misma vía sigue como en #408.
+  const fuera = evaluarPosicion({ punto: [-3.4008, LAT0], precision: 5 }, [SOLO_A], MUNICIPIOS_R, UMBRALES, ZONAS_411);
+  assert.equal(fuera.estado, "dentro");
+  assert.equal(fuera.id, "28043:1");
+});
+
+test("H411 CA1: si otra vía tiene su punto más próximo fuera de zona se elige esa", () => {
+  // A 20 m al este de la A: su punto más próximo (el borde) está en zona; la B empieza a 45 m, fuera.
+  const punto = [VIA_A_ESTE + dLon(20), LAT0];
+  const sin = evaluarPosicion({ punto, precision: 5 }, [COLECCION_VIAS], MUNICIPIOS_R, UMBRALES, null);
+  assert.equal(sin.id, "28043:1", "sin planeamiento manda la A (#408)");
+  const con = evaluarPosicion({ punto, precision: 5 }, [COLECCION_VIAS], MUNICIPIOS_R, UMBRALES, ZONAS_411);
+  assert.equal(con.estado, "cerca");
+  assert.equal(con.id, "28043:2");
+  const d = recorridoConPlaneamiento(() => planeamiento411(URBANO_ESTE), { vias: COLECCION_VIAS });
+  d.r.alternar();
+  d.geo.ok(posicion(punto[0], punto[1]));
+  assert.equal(d.mapa.destacadas.at(-1), "28043:2");
+  assert.notEqual(d.ultimoMensaje(), EX.texto);
+});
+
+test("H411 CA1: las partes de la franja en zona excluida no se dibujan (el resalte se recorta)", () => {
+  const recorte = recortarGeometria(viaA.geometry, ZONAS_411);
+  assert.equal(recorte.type, "MultiPolygon");
+  assert.equal(dentroDe(recorte, [-3.4001, LAT0]), false, "la parte en zona no se resalta");
+  assert.equal(dentroDe(recorte, [-3.4008, LAT0]), true, "la parte fuera de zona sí");
+  assert.equal(dentroDe(recorte, [-3.40005, 40.1008]), false);
+  // Una zona que no toca la franja no la cambia; una que la cubre entera la deja vacía.
+  const lejos = zonasExcluidas(planeamiento411(feature411("l", "urbano", poligono411(caja(-3.39, 40.2, -3.38, 40.21)))), EX.categorias);
+  assert.equal(recortarGeometria(viaA.geometry, lejos), null);
+  const todo = zonasExcluidas(planeamiento411(feature411("t", "urbano", poligono411(caja(-3.402, 40.099, -3.399, 40.102)))), EX.categorias);
+  assert.deepEqual(recortarGeometria(viaA.geometry, todo), { type: "MultiPolygon", coordinates: [] });
+  // Una zona dentro de la franja la agujerea.
+  const dentro = zonasExcluidas(planeamiento411(feature411("d", "urbano", poligono411(caja(-3.4006, 40.1003, -3.4004, 40.1007)))), EX.categorias);
+  const agujereada = recortarGeometria(viaA.geometry, dentro);
+  assert.equal(dentroDe(agujereada, [-3.4005, 40.1005]), false);
+  assert.equal(dentroDe(agujereada, [-3.4008, 40.1005]), true);
+  // MultiPolygon con hueco (la C): se recorta cada parte y se respeta su hueco.
+  const sobreC = zonasExcluidas(planeamiento411(feature411("c", "urbano", poligono411(caja(-3.3899, 40.0995, -3.3894, 40.1015)))), EX.categorias);
+  const recortadaC = recortarGeometria(viaC.geometry, sobreC);
+  assert.equal(dentroDe(recortadaC, [-3.3896, 40.1005]), false, "en el hueco, que además está en zona");
+  assert.equal(dentroDe(recortadaC, [-3.3898, 40.1001]), false, "en zona");
+  assert.equal(dentroDe(recortadaC, [-3.3892, 40.1001]), true, "fuera de zona y de hueco");
+  assert.equal(dentroDe(recortadaC, [-3.3895, 40.1001]), false, "en zona");
+  assert.equal(dentroDe(recortadaC, [-3.3875, 40.1005]), true, "la otra parte, intacta");
+});
+
+test("H411 CA1: el mapa dibuja la franja recortada solo en modo recorrer y restaura la original", () => {
+  const { mapa, porId } = mapaConVias();
+  const sub = porId("28043:1");
+  mapa.ponerZonasRecorrer(ZONAS_411); // sin modo activo no dibuja nada distinto
+  assert.deepEqual(sub.latlngs, []);
+  mapa.ponerEstiloRecorrer("vias_pecuarias");
+  const recortada = sub.latlngs.at(-1);
+  assert.notDeepEqual(recortada, [caja(-3.401, 40.1, VIA_A_ESTE, 40.101)[0].map(([x, y]) => [y, x])]);
+  const pares = [];
+  const recoger = (x) => (typeof x[0] === "number" ? pares.push(x) : x.forEach(recoger));
+  recoger(recortada);
+  const lonMax = Math.max(...pares.map(([, lon]) => lon));
+  assert.ok(lonMax <= -3.4002 + 1e-9, "nada se dibuja dentro de la zona");
+  assert.equal(porId("28043:3").latlngs.length, 0, "una vía que no toca la zona no se redibuja");
+  mapa.ponerEstiloRecorrer(null);
+  assert.deepEqual(sub.latlngs.at(-1), [caja(-3.401, 40.1, VIA_A_ESTE, 40.101)[0].map(([x, y]) => [y, x])]);
+  assert.equal(sub.feature.geometry, viaA.geometry, "la geometría de los datos no se toca");
+});
+
+test("H411 CA2: en no_urbanizable o fuera de todo polígono se comporta como #408 y #409", () => {
+  const noUrb = feature411("n", "no_urbanizable", poligono411(caja(-3.4002, 40.0995, -3.3995, 40.1015)));
+  const zonas = zonasExcluidas(planeamiento411(noUrb), EX.categorias);
+  assert.deepEqual(zonas, []);
+  for (const punto of [[-3.4001, LAT0], [VIA_A_ESTE + dLon(20), LAT0], [VIA_A_ESTE + dLon(900), LAT0], [-3.4008, LAT0]]) {
+    const base = evaluarPosicion({ punto, precision: 5 }, [COLECCION_VIAS], MUNICIPIOS_R, UMBRALES);
+    assert.deepEqual(evaluarPosicion({ punto, precision: 5 }, [COLECCION_VIAS], MUNICIPIOS_R, UMBRALES, zonas), base);
+    assert.deepEqual(evaluarPosicion({ punto: [punto[0], punto[1]], precision: 5 }, [COLECCION_VIAS], MUNICIPIOS_R, UMBRALES, ZONAS_411.slice(0, 0)), base);
+  }
+  // Fuera de todo polígono con la capa cargada (el urbano está lejos).
+  const lejos = zonasExcluidas(planeamiento411(feature411("l", "urbano", poligono411(caja(-3.3, 40.15, -3.29, 40.16)))), EX.categorias);
+  const punto = [-3.4008, LAT0];
+  assert.deepEqual(
+    evaluarPosicion({ punto, precision: 5 }, [COLECCION_VIAS], MUNICIPIOS_R, UMBRALES, lejos),
+    evaluarPosicion({ punto, precision: 5 }, [COLECCION_VIAS], MUNICIPIOS_R, UMBRALES),
+  );
+  const d = recorridoConPlaneamiento(() => planeamiento411(noUrb));
+  d.r.alternar();
+  d.geo.ok(posicion(-3.4001, LAT0));
+  assert.equal(d.mapa.destacadas.at(-1), "28043:1");
+  assert.notEqual(d.ultimoMensaje(), EX.texto);
+});
+
+test("H411 CA3: un hueco o un MultiPolygon de planeamiento: un punto en el hueco no cuenta como dentro", () => {
+  const conHueco = feature411(
+    "h",
+    "urbano",
+    poligono411([caja(-3.4002, 40.0995, -3.3995, 40.1015)[0], caja(-3.4006, 40.1003, -3.4004, 40.1007)[0]].map((a, i) => (i === 0 ? caja(-3.4015, 40.0995, -3.3995, 40.1015)[0] : a))),
+  );
+  const multi = feature411("m", "parcelacion_catalogada", { type: "MultiPolygon", coordinates: [caja(-3.39, 40.2, -3.389, 40.201), conHueco.geometry.coordinates] });
+  const zonas = zonasExcluidas(planeamiento411(multi), EX.categorias);
+  assert.equal(zonas.length, 2);
+  assert.equal(enZonas([-3.4010, LAT0], zonas), true, "en el polígono");
+  assert.equal(enZonas([-3.4005, LAT0], zonas), false, "en el hueco");
+  assert.equal(enZonas([-3.3895, 40.2005], zonas), true, "en la otra parte");
+  const dentroHueco = evaluarPosicion({ punto: [-3.4005, LAT0], precision: 5 }, [COLECCION_VIAS], MUNICIPIOS_R, UMBRALES, zonas);
+  assert.equal(dentroHueco.estado, "dentro");
+  assert.equal(dentroHueco.id, "28043:1");
+});
+
+test("H411 CA4: sin planeamiento (sin cargar, sin fichero o geometría rota) no se excluye nada ni falla", () => {
+  const rota = planeamiento411(
+    feature411("r1", "urbano", { type: "Polygon", coordinates: [[["a", "b"], [1, 2], [3, 4]]] }),
+    feature411("r2", "urbano", null),
+    feature411("r3", "urbano", { type: "Point", coordinates: [-3.4, 40.1] }),
+    { type: "Feature", id: "r4", properties: null, geometry: poligono411([[[-3.4, 40.1]]]) },
+  );
+  const casos = [() => null, () => undefined, () => ({}), () => ({ features: "no" }), () => planeamiento411(), () => rota, () => { throw new Error("x"); }];
+  for (const caso of casos) {
+    const d = recorridoConPlaneamiento(caso, { vias: COLECCION_VIAS });
+    d.r.alternar();
+    d.geo.ok(posicion(-3.4001, LAT0));
+    assert.equal(d.mapa.destacadas.at(-1), "28043:1");
+    assert.notEqual(d.ultimoMensaje(), EX.texto);
+    assert.ok(d.mapa.zonas.every((z) => z === null), "no se recorta ningún dibujo");
+  }
+  assert.equal(zonasExcluidas(null, EX.categorias), null);
+  const sin = recorridoDoble(); // sin dependencia `planeamiento` (como #408)
+  sin.r.alternar();
+  sin.geo.ok(posicion(-3.4001, LAT0));
+  assert.equal(sin.mapa.destacadas.at(-1), "28043:1");
+});
+
+test("H411 CA5: el texto es el aprobado, con su visto bueno, sin palabras vetadas y no insiste en aria-live", () => {
+  assert.equal(
+    EX.texto,
+    "En este tramo la cartografía oficial pasa por una zona urbanizada. No lo proponemos para recorrer; puede pasar por calles o por terrenos con acceso privado.",
+  );
+  assert.equal(EX.validacion.fecha, "2026-12-12");
+  assert.ok(EX.validacion.comentario.includes("#411"));
+  assert.deepEqual([...EX.categorias], ["urbano", "urbanizable", "parcelacion_catalogada"]);
+  const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
+  assert.ok(vetadas.length > 0);
+  const norm = (t) => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+  for (const palabra of [...vetadas, "denuncia", "finca", "propietari", "corte", "cortad"]) {
+    assert.ok(!norm(EX.texto).includes(norm(palabra)), `palabra vetada: ${palabra}`);
+  }
+  assert.equal(mensajeRecorrer({ estado: "excluida", precision: 5 }, { ...TEXTOS_R, excluida: EX.texto }), EX.texto);
+  // Se muestra en el mismo párrafo del panel y no se vuelve a escribir mientras siga igual.
+  assert.match(HTML_VISOR, /id="recorrer-mensaje"[^>]*aria-live="polite"/);
+  const d = recorridoConPlaneamiento(() => planeamiento411(URBANO_ESTE));
+  d.r.alternar();
+  const antes = d.vista.mensajes.length;
+  d.geo.ok(posicion(-3.4001, LAT0));
+  d.geo.ok(posicion(-3.40012, LAT0));
+  d.geo.ok(posicion(-3.40014, LAT0));
+  assert.equal(d.vista.mensajes.length, antes + 1, "el texto se anuncia una sola vez");
+  d.geo.ok(posicion(-3.4008, LAT0));
+  d.geo.ok(posicion(-3.4001, LAT0));
+  assert.equal(d.vista.mensajes.at(-1), EX.texto, "vuelve a anunciarse al volver a entrar");
+});
+
+test("H411 CA6: «Dejar de recorrer» o un error de permiso no dejan resalte ni texto de exclusión", () => {
+  const d = recorridoConPlaneamiento(() => planeamiento411(URBANO_ESTE));
+  d.r.alternar();
+  d.geo.ok(posicion(-3.4001, LAT0));
+  assert.equal(d.ultimoMensaje(), EX.texto);
+  d.r.alternar();
+  assert.equal(d.ultimoMensaje(), "");
+  assert.equal(d.mapa.estilo.at(-1), null);
+  const e = recorridoConPlaneamiento(() => planeamiento411(URBANO_ESTE));
+  e.r.alternar();
+  e.geo.ok(posicion(-3.4001, LAT0));
+  e.geo.error({ code: 1 });
+  assert.equal(e.mapa.estilo.at(-1), null);
+  assert.equal(e.ultimoMensaje(), RC.textos.permiso);
+  // El mapa devuelve la geometría original y no queda recorte.
+  const { mapa, porId } = mapaConVias();
+  mapa.ponerEstiloRecorrer("vias_pecuarias");
+  mapa.ponerZonasRecorrer(ZONAS_411);
+  mapa.ponerEstiloRecorrer(null);
+  assert.deepEqual(porId("28043:1").latlngs.at(-1), [caja(-3.401, 40.1, VIA_A_ESTE, 40.101)[0].map(([x, y]) => [y, x])]);
+  mapa.ponerEstiloRecorrer("vias_pecuarias"); // un modo nuevo no hereda las zonas anteriores
+  assert.deepEqual(porId("28043:1").latlngs.at(-1), [caja(-3.401, 40.1, VIA_A_ESTE, 40.101)[0].map(([x, y]) => [y, x])]);
+  // La capa de planeamiento no se enciende ni se apaga: solo se lee lo ya cargado.
+  const app = readFileSync(join(SITE_DIR, "app.js"), "utf8");
+  const bloque = app.slice(app.indexOf("const recorrido = crearRecorrido"), app.indexOf("const avisoRecorrer"));
+  assert.match(bloque, /planeamiento: \(\) =>/);
+  assert.doesNotMatch(bloque, /cambiarCapa|mostrarCapa|visible/);
+});
+
+test("H411 CA7: la exclusión no usa red, almacenamiento, cookies ni enlace y no relaja la CSP", () => {
+  const llamadas = [];
+  const espia = (n) => (...args) => llamadas.push([n, args]);
+  const guardados = {};
+  const poner = (nombre, valor) => {
+    guardados[nombre] = Object.getOwnPropertyDescriptor(globalThis, nombre);
+    Object.defineProperty(globalThis, nombre, { value: valor, configurable: true, writable: true });
+  };
+  const { mapa } = mapaConVias();
+  const d = recorridoDoble();
+  poner("fetch", espia("fetch"));
+  poner("XMLHttpRequest", function XHR() {
+    llamadas.push(["XMLHttpRequest"]);
+  });
+  poner("localStorage", new Proxy({}, { get: (_, p) => espia(`localStorage.${String(p)}`), set: () => (llamadas.push(["ls.set"]), true) }));
+  poner("history", { pushState: espia("pushState"), replaceState: espia("replaceState") });
+  try {
+    const r = crearRecorrido({ geolocalizacion: d.geo, vias: () => COLECCION_409, planeamiento: () => planeamiento411(URBANO_ESTE), municipios: () => MUNICIPIOS_R, mapa, vista: d.vista, config: RC });
+    r.alternar();
+    d.geo.ok(posicion(-3.4001, LAT0));
+    r.alternar();
+  } finally {
+    for (const [n, desc] of Object.entries(guardados)) {
+      if (desc) Object.defineProperty(globalThis, n, desc);
+      else delete globalThis[n];
+    }
+  }
+  assert.deepEqual(llamadas, []);
+  for (const modulo of ["recorte.js", "recorrer.js"]) {
+    const codigo = readFileSync(join(SITE_DIR, modulo), "utf8");
+    assert.ok(!/fetch\(|localStorage|cookie|history\.|document\./.test(codigo.replace(/\/\/.*$/gm, "")), modulo);
+  }
+  assert.doesNotMatch(HTML_VISOR, /unsafe-inline|unsafe-eval/);
+});
+
+test("H411 CA8: con el modo inactivo los estilos y las geometrías de la capa normal no cambian", () => {
+  const { mapa, lineas } = mapaConVias();
+  const estilos = lineas.map((s) => [s.estilos.length, s.latlngs.length]);
+  mapa.ponerZonasRecorrer(ZONAS_411);
+  mapa.ponerZonasRecorrer(null);
+  assert.deepEqual(lineas.map((s) => [s.estilos.length, s.latlngs.length]), estilos);
+  const zonasPlaneamiento = feature411("p", "urbano", poligono411(caja(-3.4002, 40.0995, -3.3995, 40.1015)));
+  const colPlan = planeamiento411(zonasPlaneamiento);
+  const copia = JSON.stringify(colPlan);
+  zonasExcluidas(colPlan, EX.categorias);
+  recortarGeometria(viaA.geometry, ZONAS_411);
+  assert.equal(JSON.stringify(colPlan), copia, "el dato de planeamiento no se modifica");
+  assert.equal(JSON.stringify(viaA.geometry), JSON.stringify({ type: "Polygon", coordinates: caja(-3.401, 40.1, VIA_A_ESTE, 40.101) }));
+});
