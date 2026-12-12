@@ -2521,3 +2521,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: tabla de convergencia, documentos históricos paginados.
 - **Lección** (#545): una fila nueva en `CONVERGENCE_ROW_SOURCES` toca más tests de los que nombra la historia (240 CA3/CA8, 536 CA7, 544 CA3, `test_published_convergence`, `test_published_candidate`, fixtures publicadas de #456 y del backoffice). Antes de abrir la PR, `grep -rln "plano_real_sitio_historico" tests` da la lista exacta.
   - **Aplica a**: tabla de convergencia, publicación.
+
+## [2026-12-12] Historia #773 — colección franjas en la API del backoffice
+
+- **Lección** (#773): un id con barra (`<señal>/<pieza>`) cabe en la clave de R2 sin tocar `claves.js` ni `decisiones.js`: el prefijo `decisiones-franjas/<ine>/<id>/` sigue acotando el caso y `claveRe` casa el id completo con la lista de señales dentro. La lista de señales del Worker es copia de `queue_signals()` y un test de pytest las compara; una señal nueva con puerta abierta rompe ese test antes que el despliegue.
+  - **Aplica a**: Worker del backoffice, colecciones nuevas, ids compuestos.
+- **Lección** (#773): la nota de una decisión de franja se valida con `notaProblema` de siempre, que no rechaza `@` (solo referencia catastral, localizador y palabras vetadas). Añadir el `@` solo a franjas rompería la paridad con `indicios`; si se quiere, se decide para las tres colecciones a la vez (CA4 de #773: byte a byte).
+  - **Aplica a**: validación de notas del backoffice.
