@@ -541,3 +541,62 @@ def test_vocabulario_prohibido_en_el_fuente(relative: str) -> None:
         assert word.casefold() not in text, word
         assert word.casefold() not in comments, word
     assert "finca" in PERSON_MARKERS  # la lista de marcas sí la nombra
+
+
+# --- Clasificación anulada por sentencia (historia #794, ADR 0139) ------------------------
+def _boe_act(kind: str, identifier: str, year: int, annuls: str | None = None) -> LegalAct:
+    return LegalAct(
+        kind=kind,  # type: ignore[arg-type]
+        act_date=date(year, 1, 1),
+        date_precision="dia",
+        scope=ActScope("via_completa"),
+        identifier=identifier,
+        bulletin="BOE",
+        url=f"https://www.boe.es/buscar/doc.php?id={identifier}",
+        published_on=None,
+        page=None,
+        section_description=None,
+        provenance=Provenance("BOE", "https://www.boe.es", date(2026, 12, 12)),
+        annuls=annuls,
+    )
+
+
+def test_anulacion_lleva_annuls_y_solo_ella() -> None:
+    with pytest.raises(InvalidLegalStatusError, match="annuls"):
+        _boe_act("clasificacion_anulada_sentencia", "BOE-A-1978-1", 1978)
+    with pytest.raises(InvalidLegalStatusError, match="annuls"):
+        _boe_act("clasificacion", "BOE-A-1974-1", 1974, annuls="BOE-A-1960-1")
+
+
+def test_anulacion_sin_fecha_y_sin_alcance_sin_tramo() -> None:
+    CuratedLegalAct(
+        "clasificacion_anulada_sentencia", "BOE-A-1978-1", ActScope("via_completa"), None
+    )
+    with pytest.raises(InvalidLegalStatusError, match="no lleva fecha"):
+        CuratedLegalAct(
+            "clasificacion_anulada_sentencia",
+            "BOE-A-1978-1",
+            ActScope("via_completa"),
+            date(1978, 1, 1),
+        )
+    with pytest.raises(InvalidLegalStatusError, match="sin_tramo_asignado"):
+        CuratedLegalAct(
+            "clasificacion_anulada_sentencia", "BOE-A-1978-1", ActScope("sin_tramo_asignado"), None
+        )
+
+
+def test_estado_con_clasificacion_anulada() -> None:
+    classification = _boe_act("clasificacion", "BOE-A-1974-1", 1974)
+    annulment = _boe_act("clasificacion_anulada_sentencia", "BOE-A-1978-1", 1978, "BOE-A-1974-1")
+    other = _boe_act("clasificacion", "BOE-A-1969-1", 1969)
+    status = TrailLegalStatus("Colada", 1, (classification, annulment))
+    assert legal_state(status, None) == "sin_clasificacion_vigente_localizada"
+    text = describe_legal_status("sin_clasificacion_vigente_localizada", status.acts)
+    assert text == (
+        "clasificación anulada por sentencia: la orden de 1 de enero de 1978 (BOE-A-1978-1) "
+        "anula la clasificación de la orden de 1 de enero de 1974 (BOE-A-1974-1); "
+        "clasificación vigente no localizada en las fuentes consultadas"
+    )
+    both = TrailLegalStatus("Colada", 1, (other, classification, annulment))
+    assert legal_state(both, None) == "clasificada_sin_deslinde_localizado"
+    assert "clasificación anulada por sentencia" in cite_legal_act(annulment)

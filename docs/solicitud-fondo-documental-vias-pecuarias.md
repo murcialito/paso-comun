@@ -56,7 +56,7 @@ Formulario oficial: [formulariofdm (PDF)](https://www.miteco.gob.es/content/dam/
 > 1. **Proyecto de clasificación** de las vías pecuarias: memoria, relación de vías con su anchura legal, descripción del recorrido y **croquis a escala 1:25.000**, junto con los abrevaderos y descansaderos.
 > 2. **Órdenes de aprobación y sus modificaciones.** Nos constan estas:
 >    - Chinchón: Orden de 20 de mayo de 1974 (BOE-A-1974-44784), sobre el proyecto de 13 de abril de 1967;
->    - Villarejo de Salvanés: Orden de 8 de octubre de 1969 (BOE-A-1969-49149) y su primera modificación, de 20 de mayo de 1974 (BOE-A-1974-44786);
+>    - Villarejo de Salvanés: Orden de 8 de octubre de 1969 (BOE-A-1969-49149) y su primera modificación, de 20 de mayo de 1974 (BOE-A-1974-44786), anulada en parte por la Orden de 15 de septiembre de 1978 (15-09-1978, BOE-A-1978-27728), que dispone cumplir una sentencia del Tribunal Supremo de 24 de abril de 1978 en lo referente a una de las dos vías que la modificación de 1974 incluía. Les agradeceríamos el expediente de esa sentencia y de su ejecución, y cualquier clasificación posterior de la vía a la que se refiere (que no figura en la clasificación de 1969), o la indicación de que no consta;
 >    - Villaconejos: Orden de 13 de julio de 1972 (BOE-A-1972-46448).
 >
 >    No hemos encontrado en el BOE las de Colmenar de Oreja, Aranjuez, Belmonte de Tajo y Valdelaguna. Si no constan en el Fondo, les agradeceríamos que nos lo indicaran, y también si se clasificaron después del traspaso de competencias a la Comunidad de Madrid.

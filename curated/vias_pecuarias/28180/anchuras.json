@@ -22,6 +22,18 @@
       "licencia": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024)",
       "atribucion": "Basado en datos de la Agencia Estatal Boletín Oficial del Estado",
       "frase_deslinde": false
+    },
+    {
+      "id": "BOE-A-1978-27728",
+      "tipo": "cumplimiento_de_sentencia",
+      "fecha_orden": "1978-09-15",
+      "url_ficha": "https://www.boe.es/buscar/doc.php?id=BOE-A-1978-27728",
+      "url_pdf": "https://www.boe.es/boe/dias/1978/11/07/pdfs/A25501-25501.pdf",
+      "fecha_descarga": "2026-12-12",
+      "licencia": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024)",
+      "atribucion": "Basado en datos de la Agencia Estatal Boletín Oficial del Estado",
+      "frase_deslinde": false,
+      "anula": "BOE-A-1974-44786"
     }
   ],
   "vias": [
@@ -63,7 +75,7 @@
       "clase": "colada",
       "orden": "BOE-A-1974-44786",
       "anchuras": [
-        {"tramo": 1, "estado": "variable_con_minimo", "minimo_metros": 6}
+        {"tramo": 1, "estado": "clasificacion_anulada", "anulada_por": "BOE-A-1978-27728"}
       ]
     }
   ]

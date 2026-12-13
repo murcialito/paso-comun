@@ -1016,7 +1016,7 @@ En #26 las siete filas quedaron `bloqueado`: solo se había buscado en el BOCM, 
 | Chinchón | 28052 | Orden de 20/05/1974, BOE-A-1974-44784 (sección #281) | `confirmado` |
 | Belmonte de Tajo | 28019 | no localizada en BOE ni BOCM (canales en #282) | no localizada |
 | Villaconejos | 28170 | Orden de 13/07/1972, BOE-A-1972-46448 (sección #281) | `confirmado` |
-| Villarejo de Salvanés | 28180 | Orden de 08/10/1969, BOE-A-1969-49149, y primera modificación de 20/05/1974, BOE-A-1974-44786 (sección #281) | `confirmado` |
+| Villarejo de Salvanés | 28180 | Orden de 08/10/1969, BOE-A-1969-49149, y primera modificación de 20/05/1974, BOE-A-1974-44786 (sección #281); la de 1974, anulada en parte por la Orden de 15/09/1978, BOE-A-1978-27728 (cumplimiento de sentencia, #794) | `confirmado` |
 | Valdelaguna | 28157 | no localizada en BOE ni BOCM (canales en #282) | no localizada |
 
 `asumido`: la clasificación de vías pecuarias en la Comunidad de Madrid se aprueba por orden de la Consejería competente en medio ambiente (Ley 8/1998, citada en el `Abstract` del WMS `Zonas`, `wms_zonas_getcapabilities.xml`). Por eso el sitio donde buscarla es el BOCM. La cita exacta de la norma de cada municipio no se ha comprobado.
@@ -1120,6 +1120,18 @@ Amplía la clasificación de 1969 con dos vías y rectifica el recorrido de otra
 | 3 b) | Vereda de las Asperillas, segundo tramo | vereda | no se da anchura | «su itinerario queda fijado de conformidad con la descripción» del proyecto de modificación (recorrido rectificado) |
 
 Frase de deslinde: esta orden no la repite; la anchura de la Colada Toledana la fija el deslinde por su propio texto. La cifra 33,43 m (inusual frente a los 20,89 m de la orden de 1969) se comprobó en la imagen: «33,43 metros».
+
+#### Villarejo de Salvanés — Orden de 15/09/1978 (BOE-A-1978-27728), cumplimiento de sentencia (historia #794, ADR 0139)
+
+| Disposición | Fecha de la orden | Ficha | PDF | Copia local | Estado |
+| --- | --- | --- | --- | --- | --- |
+| BOE-A-1978-27728, cumplimiento de sentencia | 1978-09-15 (BOE 266, 07-11-1978, p. 25501) | https://www.boe.es/buscar/doc.php?id=BOE-A-1978-27728 | https://www.boe.es/boe/dias/1978/11/07/pdfs/A25501-25501.pdf | `data/raw/boe_clasificaciones/BOE-A-1978-27728.pdf` (fuera de git; sha256 `38e3755a…e89e01`, descargado el 2026-12-12, con su `.procedencia.json`) | `confirmado` |
+
+Dispone que se cumpla una sentencia firme de la Sala Cuarta del Tribunal Supremo (24-04-1978) que anula la orden de 20-05-1974 (BOE-A-1974-44786) **solo en lo referente a la vía n.º 4 de la tabla de arriba** (la colada de anchura variable con mínimo de 6 m), por no ajustada al ordenamiento jurídico. No toca la clasificación de 1969 ni la vereda de 33,43 m. Esa vía no figura en la orden de 1969: queda **sin clasificación vigente localizada** y sin anchura legal. En `anchuras.json` la orden es `cumplimiento_de_sentencia` con `anula: BOE-A-1974-44786` y la vía pasa a `clasificacion_anulada` (sin cifra, conserva su `orden`); en `estado_juridico.json`, acto `clasificacion_anulada_sentencia` y estado `sin_clasificacion_vigente_localizada`. Solo datos de cita: no se transcriben las partes del pleito ni el texto de la orden, que comparte página con otras disposiciones sin relación. Licencia y atribución: las del BOE de arriba.
+
+Canales consultados para una reclasificación posterior de esa vía: BOE por título y por texto, 1960-2026, sin resultado. **No consultados**: BOPM, BOCM anterior a 2009 y Fondo Documental de Vías Pecuarias (pregunta añadida a `docs/solicitud-fondo-documental-vias-pecuarias.md`). «No localizada» no equivale a «no existe».
+
+La IDEM no tiene ningún tramo de esa vía en 28180 (caché del 2026-12-01) ni la recoge la hoja del inventario de la Comunidad (mayo de 2026): en `anchuras-legales` y `estado-juridico-vias` sale huérfana, antes y después de #794, y no está en `site/datos/vias.json`.
 
 #### Villaconejos — Orden de 13/07/1972 (BOE-A-1972-46448), 2 vías
 

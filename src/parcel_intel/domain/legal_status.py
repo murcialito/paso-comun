@@ -15,6 +15,11 @@ un dictamen: «no localizado» describe lo que se buscó, no lo que hay.
   nunca por parecido ni con un LLM; `CD_VP` no decide.
 - `describe_legal_status` es la única fuente de texto de un estado. Textos internos hasta #399.
 
+Desde #794 (ADR 0139) un acto `clasificacion_anulada_sentencia` cita, como una
+clasificación, una orden de `anchuras.json`: la de cumplimiento de sentencia que anula la
+clasificación de la vía. Una clasificación anulada no cuenta como clasificación: la unidad
+queda `sin_clasificacion_vigente_localizada` salvo que otro acto mande más.
+
 Desde #618 (ADR 0113) un acto puede citar también la hoja del inventario de vías pecuarias
 de la Comunidad de Madrid (`InventoryDisposition`, origen `inventario_comunidad`): no es una
 disposición oficial, no tiene boletín ni fecha de publicación, y solo la citan
@@ -33,6 +38,7 @@ from parcel_intel.domain.legal_width import (
     BOE_IDENTIFIER_RE,
     BOE_REUSE_LICENSE,
     BOE_SOURCE,
+    CLASSIFYING_ORDER_KINDS,
     REASON_NO_MATCH,
     REASON_TRAMO_CONFLICT,
     AssociationOutcome,
@@ -55,12 +61,14 @@ LegalActKind = Literal[
     "deslinde_aprobado",
     "amojonamiento",
     "antecedente_acuerdo_municipal",
+    "clasificacion_anulada_sentencia",
 ]
 TrailLegalState = Literal[
     "deslindada",
     "deslinde_sin_tramo_asignado",
     "deslinde_en_tramitacion",
     "clasificada_sin_deslinde_localizado",
+    "sin_clasificacion_vigente_localizada",
     "antecedente_sin_deslinde_aprobado",
     "sin_datos",
 ]
@@ -82,6 +90,10 @@ SURVEY_KINDS: frozenset[LegalActKind] = frozenset(
 _IN_PROGRESS_KINDS: frozenset[LegalActKind] = frozenset(
     {"deslinde_inicio", "deslinde_informacion_publica"}
 )
+WIDTH_ORDER_ACT_KINDS: frozenset[LegalActKind] = frozenset(
+    {"clasificacion", "clasificacion_anulada_sentencia"}
+)
+"""Actos de boletín que citan una orden de `anchuras.json` y toman de ella fecha y URL."""
 INVENTORY_ACT_KINDS: frozenset[LegalActKind] = frozenset(
     {"clasificacion", "deslinde_aprobado", "amojonamiento"}
 )
@@ -159,6 +171,7 @@ ACT_LABELS: dict[LegalActKind, str] = {
     "deslinde_aprobado": "aprobación del deslinde",
     "amojonamiento": "amojonamiento",
     "antecedente_acuerdo_municipal": "acuerdo municipal de deslinde",
+    "clasificacion_anulada_sentencia": "clasificación anulada por sentencia",
 }
 
 REASON_NO_FILE = "sin fichero de estado jurídico"
@@ -455,6 +468,8 @@ class CuratedLegalAct:
 
     `clasificacion`: `disposition_id` es un `BOE-A-…` de `anchuras.json` y no lleva fecha,
     o (ADR 0113) un `INVENTARIO-VP-CM-AAAA-MM` declarado, con fecha de día.
+    `clasificacion_anulada_sentencia` (ADR 0139): siempre un `BOE-A-…` de `anchuras.json`,
+    sin fecha.
     El resto: `disposition_id` es el de una disposición declarada y la fecha es obligatoria;
     con precisión de mes, la fecha es el día 1. Un acto de inventario solo es
     `clasificacion`, `deslinde_aprobado` o `amojonamiento`, con precisión de día."""
@@ -487,15 +502,14 @@ class CuratedLegalAct:
                 raise InvalidLegalStatusError(
                     "una clasificación no admite el alcance sin_tramo_asignado"
                 )
-        elif self.kind == "clasificacion":
+        elif self.kind in WIDTH_ORDER_ACT_KINDS:
+            what = "una clasificación" if self.kind == "clasificacion" else "una anulación"
             if not BOE_IDENTIFIER_RE.fullmatch(self.disposition_id):
-                raise InvalidLegalStatusError("una clasificación cita una orden BOE-A-AAAA-N")
+                raise InvalidLegalStatusError(f"{what} cita una orden BOE-A-AAAA-N")
             if self.act_date is not None or self.date_precision != "dia":
-                raise InvalidLegalStatusError("una clasificación no lleva fecha: la da su orden")
+                raise InvalidLegalStatusError(f"{what} no lleva fecha: la da su orden")
             if self.scope.kind == "sin_tramo_asignado":
-                raise InvalidLegalStatusError(
-                    "una clasificación no admite el alcance sin_tramo_asignado"
-                )
+                raise InvalidLegalStatusError(f"{what} no admite el alcance sin_tramo_asignado")
         else:
             if bulletin_of(self.disposition_id) is None:
                 raise InvalidLegalStatusError("disposicion no cumple el formato de su boletín")
@@ -515,8 +529,9 @@ class CuratedLegalAct:
 
     @property
     def cites_width_order(self) -> bool:
-        """Una clasificación que cita una orden del BOE de `anchuras.json`."""
-        return self.kind == "clasificacion" and self.origin == "boletin"
+        """Una clasificación (o anulación de clasificación, ADR 0139) que cita una orden del
+        BOE de `anchuras.json`."""
+        return self.kind in WIDTH_ORDER_ACT_KINDS and self.origin == "boletin"
 
 
 def _check_landmarking(acts: Sequence[CuratedLegalAct], section_count: int) -> None:
@@ -649,7 +664,8 @@ class LegalAct:
     """Acto resuelto. En una clasificación de boletín, fecha y URL son las de su orden de
     `anchuras.json` y `published_on` es None. Un acto de inventario (ADR 0113) lleva
     `origin == "inventario_comunidad"`, `bulletin`, `published_on` y `page` None, y la URL
-    de la hoja."""
+    de la hoja. `annuls` (ADR 0139) solo en `clasificacion_anulada_sentencia`: el
+    identificador de la orden cuya clasificación anula."""
 
     kind: LegalActKind
     act_date: date
@@ -666,10 +682,15 @@ class LegalAct:
     clasificación de boletín o la de la `InventoryDisposition` (#399: va al bloque
     `estado_juridico` del `.procedencia.json`)."""
     origin: DispositionOrigin = "boletin"
+    annuls: str | None = None
 
     def __post_init__(self) -> None:
         if self.origin not in DISPOSITION_ORIGINS:
             raise InvalidLegalStatusError("origen de la disposición no reconocido")
+        if (self.kind == "clasificacion_anulada_sentencia") != (self.annuls is not None):
+            raise InvalidLegalStatusError(
+                "annuls es obligatorio en clasificacion_anulada_sentencia y solo vale ahí"
+            )
         if (self.origin == "boletin") != (self.bulletin is not None):
             raise InvalidLegalStatusError("solo un acto de boletín lleva boletín")
         if self.origin == "inventario_comunidad":
@@ -703,7 +724,11 @@ def resolve_legal_statuses(
 ) -> tuple[TrailLegalStatus, ...]:
     """Sustituye cada clasificación por su orden de `anchuras.json` (fecha, ficha del BOE).
     Una orden que `anchuras.json` no declara, o sin `anchuras.json`, es un error que nombra
-    vía y acto por posición, sin el identificador."""
+    vía y acto por posición, sin el identificador.
+
+    ADR 0139: una `clasificacion` cita una orden que clasifica; una
+    `clasificacion_anulada_sentencia`, una de cumplimiento de sentencia, y exige en la misma
+    vía una `clasificacion` de la orden que anula cuyo alcance cubra todos sus tramos."""
     if widths is not None and widths.municipality_code != catalog.municipality_code:
         raise InvalidLegalStatusError("anchuras.json es de otro municipio")
     orders: dict[str, ClassificationOrder] = (
@@ -715,12 +740,24 @@ def resolve_legal_statuses(
         acts: list[LegalAct] = []
         for act_position, act in enumerate(trail.acts, start=1):
             if act.cites_width_order:
+                where = f"vía {trail_position}, acto {act_position}"
                 order = orders.get(act.disposition_id)
                 if order is None:
                     raise InvalidLegalStatusError(
-                        f"vía {trail_position}, acto {act_position}: la clasificación cita "
-                        "una orden que anchuras.json no declara"
+                        f"{where}: la clasificación cita una orden que anchuras.json no declara"
                     )
+                if act.kind == "clasificacion" and order.kind not in CLASSIFYING_ORDER_KINDS:
+                    raise InvalidLegalStatusError(
+                        f"{where}: la clasificación cita una orden que no es de clasificación "
+                        "ni de modificación"
+                    )
+                if act.kind == "clasificacion_anulada_sentencia":
+                    if order.kind != "cumplimiento_de_sentencia" or order.annuls is None:
+                        raise InvalidLegalStatusError(
+                            f"{where}: la anulación cita una orden que no es de cumplimiento "
+                            "de sentencia"
+                        )
+                    _check_annulled_classification(trail, act, order.annuls, where)
                 acts.append(
                     LegalAct(
                         kind=act.kind,
@@ -734,6 +771,7 @@ def resolve_legal_statuses(
                         page=None,
                         section_description=act.section_description,
                         provenance=order.provenance,
+                        annuls=order.annuls if act.kind != "clasificacion" else None,
                     )
                 )
                 continue
@@ -777,6 +815,20 @@ def resolve_legal_statuses(
     return tuple(result)
 
 
+def _check_annulled_classification(
+    trail: CuratedTrailLegalStatus, annulment: CuratedLegalAct, annulled_id: str, where: str
+) -> None:
+    reached: set[int] = set()
+    for act in trail.acts:
+        if act.kind == "clasificacion" and act.disposition_id == annulled_id:
+            reached |= act.scope.section_set(trail.section_count)
+    if not reached or not annulment.scope.section_set(trail.section_count) <= reached:
+        raise InvalidLegalStatusError(
+            f"{where}: la anulación no tiene en la misma vía una clasificación de la orden "
+            "anulada que alcance todos sus tramos"
+        )
+
+
 def needs_width_orders(catalog: LegalStatusCatalog) -> bool:
     """Si alguna clasificación cita una orden del BOE de `anchuras.json` (ADR 0113: una
     clasificación de inventario no la necesita)."""
@@ -807,8 +859,11 @@ def _state(acts: Sequence[LegalAct]) -> TrailLegalState:
         return "deslinde_sin_tramo_asignado"
     if any(a.kind in _IN_PROGRESS_KINDS for a in assigned):
         return "deslinde_en_tramitacion"
-    if any(a.kind == "clasificacion" for a in assigned):
+    annulled = {a.annuls for a in assigned if a.kind == "clasificacion_anulada_sentencia"}
+    if any(a.kind == "clasificacion" and a.identifier not in annulled for a in assigned):
         return "clasificada_sin_deslinde_localizado"
+    if annulled:
+        return "sin_clasificacion_vigente_localizada"
     if any(a.kind == "antecedente_acuerdo_municipal" for a in acts):
         return "antecedente_sin_deslinde_aprobado"
     return "sin_datos"
@@ -1020,6 +1075,19 @@ def _latest(acts: Sequence[LegalAct], state: TrailLegalState) -> LegalAct:
     return max(acts, key=LegalAct.sort_key)
 
 
+def annulment_acts(acts: Sequence[LegalAct]) -> tuple[LegalAct, LegalAct]:
+    """(anulación más reciente con alcance asignado, clasificación que anula) de una unidad
+    `sin_clasificacion_vigente_localizada` (ADR 0139)."""
+    state: TrailLegalState = "sin_clasificacion_vigente_localizada"
+    assigned = [a for a in acts if a.scope.kind != "sin_tramo_asignado"]
+    annulment = _latest([a for a in assigned if a.kind == "clasificacion_anulada_sentencia"], state)
+    annulled = _latest(
+        [a for a in assigned if a.kind == "clasificacion" and a.identifier == annulment.annuls],
+        state,
+    )
+    return annulment, annulled
+
+
 def describe_legal_status(state: TrailLegalState, acts: Sequence[LegalAct]) -> str:
     """Única fuente de texto de un estado (CA7): textos cerrados e internos (hasta #399),
     siempre con la disposición citada salvo `sin_datos`, y «no localizado» para la ausencia."""
@@ -1055,6 +1123,16 @@ def describe_legal_status(state: TrailLegalState, acts: Sequence[LegalAct]) -> s
         return (
             f"clasificada por la orden de {format_act_date(act.act_date, act.date_precision)} "
             f"({cite_disposition(act)}); deslinde no localizado en las fuentes consultadas"
+        )
+    if state == "sin_clasificacion_vigente_localizada":
+        annulment, annulled = annulment_acts(acts)
+        return (
+            "clasificación anulada por sentencia: la orden de "
+            f"{format_act_date(annulment.act_date, annulment.date_precision)} "
+            f"({cite_disposition(annulment)}) anula la clasificación de la orden de "
+            f"{format_act_date(annulled.act_date, annulled.date_precision)} "
+            f"({cite_disposition(annulled)}); clasificación vigente no localizada en las "
+            "fuentes consultadas"
         )
     if state == "antecedente_sin_deslinde_aprobado":
         act = _latest([a for a in acts if a.kind == "antecedente_acuerdo_municipal"], state)

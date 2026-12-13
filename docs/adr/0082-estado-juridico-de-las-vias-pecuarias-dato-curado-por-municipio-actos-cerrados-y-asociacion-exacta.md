@@ -4,6 +4,7 @@
 - Fecha: 2026-11-29 (diseño); 2026-11-30 (implementación)
 - Historias: #390 (hija de #366, épica #4)
 - Extiende: ADR 0073
+- Enmendado por: ADR 0139 (clasificación anulada por sentencia, #794)
 - Número: el diseño proponía el 0077. En `main` ya están el 0077 (receptor de avisos, #368) y el 0078 (backoffice,
   #391), y las PR abiertas ocupan el 0079 (#422), el 0080 (#424) y el 0081 (#430); la #382 trae otro 0077. Se
   escribe como **0082** (comprobado el 2026-11-30 con `gh pr list --json files` y el historial de las ramas
