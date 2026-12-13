@@ -300,7 +300,7 @@
   "metodo": "retirada_trozos@2",
   "metodos_senales": {
    "planeamiento": "planeamiento_trozo@2",
-   "tramos": "tramos_indicio@2",
+   "tramos": "tramos_indicio@3",
    "zona_edificada": "zona_edificada@2"
   },
   "politica": "Un trozo de indicio no se publica si está en zona edificada (construcciones a menos de la distancia indicada a lo largo de la longitud mínima indicada) o si la categoría de planeamiento que ocupa la mayor parte de su longitud es parcelación catalogada, suelo urbano o suelo urbanizable sectorizado o sin precisar. Si a un trozo le falta una de las dos señales, esa señal no lo retira. El indicio completo se conserva para la revisión interna. Tampoco se publica la parte de un trozo que cruza 25 m o más seguidos de suelo clasificado por el planeamiento como suelo no urbanizable protegido de infraestructuras; esa parte se conserva para la revisión interna.",
@@ -353,13 +353,14 @@
  "tramos": {
   "formato": "indicios_por_tramo@1",
   "fuente_eje": "Elemento completo de la capa de vías pecuarias de la IDEM (Comunidad de Madrid), el de las fuentes de la evidencia",
+  "fuera_del_municipio": 0,
   "id_publico": "tramo_publico@1",
   "ids_anteriores": 11,
   "indicios_con_tramos": 1,
   "indicios_sin_tramos": {
    "sin_eje_no_ordenable": 2
   },
-  "metodo": "tramos_indicio@2",
+  "metodo": "tramos_indicio@3",
   "metodo_eje": "eje_franja_voronoi@1",
   "muy_cortos": 0,
   "regla_ids_anteriores": "ids públicos del indicio con ADR 0044 §3 y, si los hay, los del mismo indicio (misma fuente A, trazado A y fuente B) con los criterios anteriores (ADR 0102, ADR 0126); los trozos nunca tuvieron id público",
