@@ -360,6 +360,11 @@ def _real_groups(code: str) -> dict[str, Any]:
         )
 
     pairs = [g for g in groups.values() if len(g) > 1]
+    near = [
+        f
+        for f in document["features"]
+        if f["properties"].get("union", {}).get("metodo") == "union_casi_igual@1"
+    ]
     mergeable = [
         g
         for g in pairs
@@ -368,6 +373,9 @@ def _real_groups(code: str) -> dict[str, Any]:
     return {
         "features": len(document["features"]),
         "united": sum(1 for f in document["features"] if "union" in f["properties"]),
+        # Tramos que absorbe la unión por casi igualdad de #804 (ADR 0140), que esta CA no mide.
+        "near_united": len(near),
+        "near_absorbed": sum(len(f["properties"]["union"]["origenes"]) - 1 for f in near),
         "pares": pairs,
         "unibles": mergeable,
     }
@@ -390,10 +398,11 @@ def test_ca9_la_publicacion_real_pierde_los_pares_duplicados() -> None:
     for code, (pairs, mergeable, after) in expected.items():
         groups = _real_groups(code)
         if groups["united"]:
-            assert groups["features"] == after, code
+            assert groups["features"] + groups["near_absorbed"] == after, code
             sidecar = json.loads((REAL / f"{code}.geojson.procedencia.json").read_text("utf-8"))
             count = sidecar["union_fuentes_contraste"]["recuento"]
-            assert count["tramos_unidos"] == mergeable, code
+            near = count.get("tramos_unidos_casi_iguales", 0)
+            assert count["tramos_unidos"] - near == mergeable, code
             assert count["pares_no_unidos"] == pairs - mergeable, code
             continue
         assert len(groups["pares"]) == pairs, code
@@ -402,7 +411,7 @@ def test_ca9_la_publicacion_real_pierde_los_pares_duplicados() -> None:
         assert groups["features"] - absorbed == after, code
     for code in ("28043", "28180"):
         groups = _real_groups(code)
-        assert groups["pares"] == [] and groups["united"] == 0, code
+        assert groups["pares"] == [] and groups["united"] == groups["near_united"], code
 
 
 # --- CA10 ----------------------------------------------------------------------------------

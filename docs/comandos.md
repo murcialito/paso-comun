@@ -384,6 +384,11 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 # no unidos. El texto de la ficha unida de `AUSENTE_EN_FUENTE` lleva marca (`UNION_TEXT_VALIDATION`): sin ella esos pares no se unen y sale `AVISO <texto fijo> (huella <sha256>)` en stderr
 # (no es fallo). Resumen: `<ine>: tramos unidos: N (absorbidos M, no unidos K)`. El `.procedencia.json` gana `union_fuentes_contraste` {metodo, regla, textos | null, recuento} sin ids,
 # solo si hubo pares. Un municipio sin pares no cambia ni un byte.
+# Casi igualdad (historia #804, ADR 0140): dos de esos tramos de línea con la misma vía conocida y distinta contraparte, sin la misma geometría ni los mismos km, son candidatos si su
+# solape mutuo a 10 m es >= 0,8 (EPSG:25830) y se unen si además su Hausdorff es <= 100 m y coinciden los campos de arriba; la feature unida toma geometría, km e id del primer origen y su
+# `union.metodo` es `union_casi_igual@1`. Un grupo de candidatos (componente conexa) solo se une si todos sus pares cumplen y no repite contraparte; si no, se cuenta. Con algún candidato en
+# el municipio, `union_fuentes_contraste` pasa a `union_contraste@2` con recuento {tramos_unidos, tramos_unidos_casi_iguales, tramos_absorbidos, pares_no_unidos,
+# pares_casi_iguales_no_unidos} y el resumen a `<ine>: tramos unidos: N (casi iguales C, absorbidos M, no unidos K, casi iguales no unidos J)`. Sin candidatos, todo sigue como arriba.
 uv run python -m parcel_intel.cli.main publicar-discrepancias --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/publicable] [--interno data/derived/discrepancias/interno] [--tramos data/derived/tramos_indicio/interno] [--zona-edificada data/derived/zona_edificada/interno] [--planeamiento-trozos data/derived/planeamiento_trozos/interno] [--comparacion data/derived/comparacion_indicios] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--curated-vias curated/vias_pecuarias] [--revisiones-indicios curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--campo curated/campo] [--cruces data/derived/cruces_infraestructura/interno] [--retirados data/derived/retirada/interno] [--umbral-aparece 0.5] [--salida site/datos]
 uv run python -m parcel_intel.cli.main publicar-discrepancias --ambito
 

@@ -7,7 +7,11 @@ import pytest
 
 from parcel_intel.domain import indicio_union_texts as texts
 from parcel_intel.domain.convergence import ConvergenceRow
-from parcel_intel.domain.indicio_union import has_contrast_groups, merge_contrast_sources
+from parcel_intel.domain.indicio_union import (
+    contrast_groups,
+    has_contrast_groups,
+    merge_contrast_sources,
+)
 from parcel_intel.domain.indicio_union_types import CONTRAST_ORDER, UnionNotes
 from parcel_intel.domain.publication import PublishableLayer
 from parcel_intel.domain.published_comparison import NOT_AVAILABLE_TEXT
@@ -20,9 +24,12 @@ from tests.union_support import (
     OTHER_LINE,
     approve_union_texts,
     fingerprints,
+    near_pair,
     on_axis,
     publication,
     record,
+    straight,
+    with_route,
 )
 
 
@@ -234,3 +241,52 @@ def test_la_huella_de_los_textos_es_la_de_los_textos_actuales() -> None:
         f"UNION_SOURCE_JOINER|{texts.UNION_SOURCE_JOINER}",
     ]
     assert len(texts.compute_union_text_hash()) == 64
+
+
+# --- Casi igualdad (historia #804, ADR 0140) ----------------------------------------------
+
+
+def test_solape_0_8_es_candidato_y_0_799_no() -> None:
+    """Frontera inclusiva del solape: 800 m de 1000 cerca (0,8) cuenta; 799 m, no."""
+    pub = near_pair(straight(0, 1000), straight(0, 790))
+    result = merge_contrast_sources(pub, fingerprints(pub))
+    assert result.publication.union_notes == UnionNotes(0, 0, 0, merged_near=0, near_not_merged=1)
+    pub = near_pair(straight(0, 1000), straight(0, 789))
+    assert not has_contrast_groups(pub)
+    assert merge_contrast_sources(pub, fingerprints(pub)).publication is pub
+
+
+def test_hausdorff_100_se_une_y_100_5_no(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Frontera inclusiva de Hausdorff: los extremos a 100 m se unen; a 100,5 m, no."""
+    approve_union_texts(monkeypatch)
+    pub = near_pair(straight(0, 1000), straight(100, 900))
+    result = merge_contrast_sources(pub, fingerprints(pub)).publication
+    (merged,) = result.content.items
+    assert merged.union is not None and merged.union.near
+    assert result.union_notes == UnionNotes(1, 1, 0, merged_near=1, near_not_merged=0)
+    pub = near_pair(straight(0, 1000), straight(100.5, 899.5))
+    result = merge_contrast_sources(pub, fingerprints(pub)).publication
+    assert len(result.content.items) == 2
+    assert result.union_notes == UnionNotes(0, 0, 0, merged_near=0, near_not_merged=1)
+
+
+def test_la_misma_contraparte_no_es_candidata() -> None:
+    """Dos tramos casi iguales de la misma fuente de contraste no forman grupo."""
+    pub = with_route(
+        publication(
+            record("catastro_vt", zone=straight(0, 1000)),
+            record("catastro_vt", zone=straight(0, 990, 2.0)),
+        )
+    )
+    assert contrast_groups(pub) == ()
+
+
+def test_desplazamiento_casi_igual_no_es_candidato() -> None:
+    pub = near_pair(straight(0, 1000), straight(0, 995, 3.0), kind="DESPLAZAMIENTO")
+    assert contrast_groups(pub) == ()
+
+
+def test_un_grupo_exacto_sigue_siendo_exacto() -> None:
+    (group,) = contrast_groups(_pair())
+    assert group.exact and group.close
+    assert [m.counterpart_kind for m in group.members] == list(CONTRAST_ORDER)
