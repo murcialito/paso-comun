@@ -298,6 +298,25 @@ uv run python -m parcel_intel.cli.main datos-privados subir-cruces --municipio 2
   `FALLO <ine>: …` y sale con 1; los demás municipios siguen.
 - Se niega con `CI` o `GITHUB_ACTIONS` definidas: ningún workflow lo lanza.
 
+### Subir los paquetes de franjas (historia #776, ADR 0135)
+
+Los paquetes de franjas (`paquete-franjas`, #771) derivan de Catastro y viajan como los de
+candidatos: sin esta subida, el primer despliegue automático arma sin la cola de franjas.
+
+```bash
+uv run python -m parcel_intel.cli.main datos-privados subir-paquetes --fuente franjas --municipio 28043 [--municipio ...] [--paquetes-franjas data/derived/backoffice/paquetes_franjas]
+```
+
+- Valida con la barrera de #774 (`strip_package_problems`, casación índice ↔ paquetes y tope) y sube
+  `backoffice-franjas-<ine>-<AAAAMMDD>-<sha8>.tar.gz` (catálogo `backoffice_franjas`, destino
+  `derived/backoffice/paquetes_franjas/<ine>/`). Mismo contenido: `<ine>: sin cambios`. Mismas guardas
+  que `subir-paquetes` de candidatos (se niega con `CI` o `GITHUB_ACTIONS`).
+- **Pendiente en el repo privado (lo hace una sesión local solo cuando el fundador lo pide, ADR 0055 §5):**
+  el workflow `desplegar-backoffice` debe sincronizar la fuente `backoffice_franjas` (como `backoffice_paquetes`
+  y `backoffice_cruces`) y pasar `--paquetes-franjas` a `preparar-despliegue-backoffice`; su valor por defecto,
+  `data/derived/backoffice/paquetes_franjas`, ya coincide con el destino del catálogo. El `push` del
+  catálogo dispara el despliegue. Sin ese cambio, el despliegue automático seguirá sin franjas.
+
 ### Rotación del token
 
 Cada año, o al momento ante cualquier sospecha: crear un token nuevo con el mismo permiso y límite,

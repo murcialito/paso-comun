@@ -57,6 +57,10 @@ class BackofficeDeploymentDirectory(Protocol):
         (historia #651), ordenados. Sin directorio, `()`."""
         ...
 
+    def strip_package_municipalities(self) -> tuple[str, ...]:
+        """Como `package_municipalities`, para los paquetes de franjas (historia #776)."""
+        ...
+
     def assembled_file_digests(self) -> tuple[FileDigest, ...]:
         """sha256 de cada fichero del directorio armado (sin `.wrangler/`), ordenados por
         ruta (historia #651)."""
