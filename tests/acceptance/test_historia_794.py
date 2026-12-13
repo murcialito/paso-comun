@@ -262,12 +262,13 @@ def test_ca2_estado_clasificacion_anulada_y_rechazos(tmp_path: Path) -> None:
         assert expected in message, (expected, message)
 
 
-def test_ca3_anchuras_legales_casada_con_texto_interno_sin_cifra(tmp_path: Path) -> None:
-    """CA3. Dado `anchuras-legales` sobre 28180 cuando se ejecuta entonces esa vía sale
-    `casada` con el texto interno «clasificación anulada por sentencia (orden
-    BOE-A-1978-27728); la orden BOE-A-1974-44786 que la clasificaba no rige para esta vía; sin
-    anchura vigente», sin cifra, y no sale `variable_con_minimo`. Las demás vías dan la misma
-    línea que en `main`."""
+def test_ca3_huerfana_y_si_casara_texto_interno_sin_cifra(tmp_path: Path) -> None:
+    """CA3. Dado `anchuras-legales` sobre 28180 cuando se ejecuta entonces esa vía sale huérfana
+    (no tiene tramo en la IDEM), como en `main`, y no sale `variable_con_minimo`; si un tramo
+    casara con ella, saldría `casada` con el texto interno «clasificación anulada por sentencia
+    (orden BOE-A-1978-27728); la orden BOE-A-1974-44786 que la clasificaba no rige para esta
+    vía; sin anchura vigente», sin cifra (se prueba con un tramo sintético). Las demás vías dan
+    la misma línea que en `main`."""
     catalog = _real_widths()
     idem = [
         idem_trail("2818001", "Vereda del Cañuelo"),
@@ -276,6 +277,10 @@ def test_ca3_anchuras_legales_casada_con_texto_interno_sin_cifra(tmp_path: Path)
         idem_trail("2818003,2", "Vereda de las Asperillas.(Tramo 2)"),
         idem_trail("2818009", ANNULLED_NAME, "Colada"),  # tramo sintético
     ]
+    # Con los tramos reales (sin el de la vía anulada), sale huérfana.
+    real_matches, orphans = associate_legal_widths("28180", idem[:-1], catalog)
+    assert ANNULLED_NAME in {unit.name for unit in orphans}
+    assert all(m.width is None or m.width.status != "variable_con_minimo" for m in real_matches)
     matches, _ = associate_legal_widths("28180", idem, catalog)
     by_code = {m.trail_code: m for m in matches}
     toledana = by_code["2818009"]
@@ -393,21 +398,12 @@ def test_ca4_acto_de_anulacion_y_estado_sin_clasificacion_vigente(tmp_path: Path
     assert legal_state(unit, None) == "clasificada_sin_deslinde_localizado"
 
 
-def test_ca5_publicacion_sin_cifra_anulada_y_demas_vias_iguales() -> None:
-    """CA5. Dado `vias.json` y las fichas de indicio cuando se publican entonces esa vía se
-    sigue publicando con `anchura_legal.resultado = "clasificacion_anulada"`, el texto
-    aprobado de anchura y el de estado jurídico (los dos dicen «sin clasificación vigente
-    localizada» y citan BOE-A-1974-44786 y BOE-A-1978-27728), y su valor lleva `orden` y
-    `anulada_por`. Sin la marca de los textos nuevos (`None`) la publicación de 28180 falla
-    con un motivo fijo y la de un municipio sin anulación no la pide. Un test comprueba que
-    ni el texto ni el valor publicado llevan la cifra de 6 m ni `minimo_m` distinto de nulo,
-    y que las demás vías de `vias.json` salen byte a byte como antes (lección de #523/#404:
-    fijar la fecha de descarga de la cadena de fixtures).
-
-    Pendiente de decisión del fundador (comentario en #794): la vía no tiene tramo en la
-    IDEM de 28180, así que no está en `vias.json` ni en `main` ni en la rama. Mientras no
-    haya texto aprobado, la publicación de una anchura o un estado anulados falla con un
-    motivo fijo y nunca sale la cifra anulada."""
+def test_ca5_no_se_publica_y_si_casara_falla_sin_texto_aprobado() -> None:
+    """CA5. Dado `vias.json` y las fichas de indicio cuando se publican entonces esa vía no se
+    publica (sale huérfana); si casara, la publicación de su anchura `clasificacion_anulada` o
+    de su estado `sin_clasificacion_vigente_localizada` falla con un motivo fijo hasta que haya
+    texto aprobado por el fundador. Un test comprueba que `vias.json` no lleva la cifra de 6 m
+    ni `minimo_m` distinto de nulo para la orden anulada, y que no cambia."""
     catalog = _real_widths()
     [toledana] = [t for t in catalog.trails if t.name == ANNULLED_NAME]
     with pytest.raises(PublishedLegalWidthError) as error:
