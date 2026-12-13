@@ -253,7 +253,7 @@ def test_paginas_sin_script_en_linea_estilos_ni_urls_externas() -> None:
     `<script>` solo con `src` relativo y `type="module"` (o el `leaflet.js` copiado)."""
     paginas = sorted(PUBLIC.glob("*.html"))
     # Historia #567 añade las dos páginas de los indicios, #747 la de cruces y #760 la del
-    # municipio; el resto no cambia.
+    # municipio, #774 las dos de las franjas; el resto no cambia.
     assert {p.name for p in paginas} == {
         "index.html",
         "ficha.html",
@@ -261,6 +261,8 @@ def test_paginas_sin_script_en_linea_estilos_ni_urls_externas() -> None:
         "ficha-indicio.html",
         "cruces.html",
         "municipio.html",
+        "franjas.html",
+        "ficha-franja.html",
     }
     for pagina in paginas:
         html = pagina.read_text(encoding="utf-8")

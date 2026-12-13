@@ -1094,6 +1094,17 @@ class BackofficeDeploymentMissingIndicioPackagesError(Exception):
         self.municipality_code = municipality_code
 
 
+class BackofficeDeploymentMissingStripPackagesError(Exception):
+    """El municipio no tiene directorio de paquetes de franjas -- historia #774."""
+
+    def __init__(self, municipality_code: str) -> None:
+        super().__init__(
+            f"el municipio {municipality_code} no tiene paquetes de franjas; "
+            "ejecuta paquete-franjas"
+        )
+        self.municipality_code = municipality_code
+
+
 class IndicioExportFileError(Exception):
     """Una exportación de indicios del backoffice (`exportacion_indicios@1`) no se puede leer o
     no cumple el formato -- historia #566. Se rechaza entera. El mensaje público es solo
@@ -1111,6 +1122,36 @@ class IndicioReviewSinkError(Exception):
 
     def __init__(self, detail: str) -> None:
         super().__init__(detail)
+        self.detail = detail
+
+
+class StripExportFileError(Exception):
+    """Una exportación de franjas del backoffice (`exportacion_franjas@1`) no se puede leer o no
+    cumple el formato -- historia #775. Se rechaza entera. El mensaje público es solo `detail`
+    (sin la ruta ni ningún valor del fichero)."""
+
+    def __init__(self, entry: str, detail: str) -> None:
+        super().__init__(detail)
+        self.entry = entry
+        self.detail = detail
+
+
+class StripReviewSinkError(Exception):
+    """No se pudieron escribir los ficheros `revisiones/<revisora>.json` de franjas de un
+    municipio -- historia #775. `revisiones/` queda como estaba. Motivo fijo, sin valores."""
+
+    def __init__(self, detail: str) -> None:
+        super().__init__(detail)
+        self.detail = detail
+
+
+class StripFingerprintFileError(Exception):
+    """El índice de paquetes de franjas (`indice_paquetes_franjas@1`) no se puede leer o no
+    cumple el formato -- historia #775. El detalle nombra rutas de claves, nunca el valor."""
+
+    def __init__(self, where: str, detail: str) -> None:
+        super().__init__(f"{where}: {detail}")
+        self.where = where
         self.detail = detail
 
 

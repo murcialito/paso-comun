@@ -48,7 +48,10 @@ class FakeAssembler(AssembleBackofficeDeploymentUseCase):
         self.calls: list[tuple[tuple[str, ...], tuple[str, ...]]] = []
 
     def execute(
-        self, municipality_codes: tuple[str, ...], indicio_codes: tuple[str, ...] = ()
+        self,
+        municipality_codes: tuple[str, ...],
+        indicio_codes: tuple[str, ...] = (),
+        strip_codes: tuple[str, ...] = (),
     ) -> AssembleResult:
         self.calls.append((tuple(municipality_codes), tuple(indicio_codes)))
         if self._error is not None:
@@ -70,6 +73,9 @@ class FakeDirectory:
     def read_indicio_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
         return None
 
+    def read_strip_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
+        return None
+
     def package_municipalities(self) -> tuple[str, ...]:
         return ("28043", "28052")
 
@@ -77,7 +83,10 @@ class FakeDirectory:
         return (FileDigest("a", H1),)
 
     def assemble(
-        self, municipality_codes: tuple[str, ...], indicio_codes: tuple[str, ...] = ()
+        self,
+        municipality_codes: tuple[str, ...],
+        indicio_codes: tuple[str, ...] = (),
+        strip_codes: tuple[str, ...] = (),
     ) -> tuple[MunicipalDeployment, ...]:
         raise AssertionError("no se arma aquí")
 
