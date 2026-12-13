@@ -383,7 +383,10 @@ def test_ca9_la_publicacion_real_pierde_los_pares_duplicados() -> None:
     No bloquea: si `site/datos` aún no se ha vuelto a publicar, comprueba sobre lo publicado hoy
     que la regla de unión da 68, 82 y 3 elementos (un par `SOLAPE` de 28013 no se une, ADR 0133);
     si ya se volvió a publicar con la marca, comprueba esos recuentos en el fichero."""
-    expected = {"28013": (8, 7, 68), "28052": (3, 3, 82), "28170": (1, 1, 3)}
+    # Tras #792 (astillas del límite municipal, regeneración del 2026-12-13) salen 10 indicios
+    # de 28013 y 19 de 28052, y con ellos 4 pares de 28013 y 1 de 28052: la publicación real
+    # queda en 58 y 63 elementos. Los recuentos de #759 sin #792 eran (8, 7, 68) y (3, 3, 82).
+    expected = {"28013": (4, 3, 58), "28052": (2, 2, 63), "28170": (1, 1, 3)}
     for code, (pairs, mergeable, after) in expected.items():
         groups = _real_groups(code)
         if groups["united"]:
