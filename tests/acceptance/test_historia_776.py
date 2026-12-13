@@ -199,3 +199,19 @@ def test_ca4_el_runbook_pide_sincronizar_backoffice_franjas() -> None:
     text = (Path(__file__).parents[2] / "docs" / "runbook-backoffice.md").read_text("utf-8")
     assert "backoffice_franjas" in text
     assert "subir-paquetes --fuente franjas" in text
+
+
+def test_plantilla_del_workflow_privado_sincroniza_y_pasa_las_franjas() -> None:
+    """Complemento de CA4: la plantilla `desplegar-backoffice.yml` del repo privado baja la fuente
+    `backoffice_franjas` y pasa `--paquetes-franjas` solo cuando hay catálogo de franjas."""
+    text = (
+        Path(__file__).parents[2]
+        / "docs"
+        / "plantillas"
+        / "paso-comun-datos"
+        / "desplegar-backoffice.yml"
+    ).read_text("utf-8")
+    assert "datos-privados sincronizar --fuente backoffice_franjas" in text
+    assert "--paquetes-franjas data/derived/backoffice/paquetes_franjas" in text
+    assert text.count("if [ -f ../privado/catalogo/backoffice_franjas.json ]") == 2
+    assert "catalogo/backoffice_franjas.json" in text.split("workflow_dispatch:")[0]
