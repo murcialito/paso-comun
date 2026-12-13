@@ -540,3 +540,51 @@ export function textoCanonicoGuia() {
   );
   return JSON.stringify({ glosario, textos: ordenado(TEXTOS_GUIA) });
 }
+
+// --- Historia #774 (ADR 0135 §5 y §7): cola y ficha de los indicios de franja -------------------
+
+// Ruta de los paquetes de franjas en el despliegue (los coloca `armar-backoffice --municipio-franjas`).
+export const RUTA_PAQUETES_FRANJAS = "/paquetes-franjas/";
+
+// Copia de `STRIP_REVIEW_TEXTS` de `domain/strip_review_texts.py` (marca
+// `STRIP_REVIEW_TEXT_VALIDATION`, que da el fundador); un test compara las dos.
+export const TEXTOS_FRANJAS = Object.freeze({
+  cola_titulo: "Indicios de franja a revisar",
+  cola_nota: "Cola de los indicios de franja del municipio, de mayor a menor confianza y, dentro de cada banda, de mayor a menor fracción afectada. Cada pieza es un indicio a verificar; el estado es el tuyo.",
+  cola_cargando: "Cargando la cola de indicios de franja…",
+  cola_desconocida: "No se pudo mostrar la cola: el municipio del enlace no es válido o no está en el ámbito.",
+  sin_paquetes: "Sin paquetes de franjas desplegados",
+  col_franja: "Franja",
+  col_senal: "Señal",
+  col_afectada: "Fracción afectada",
+  volver_al_municipio: "Volver al municipio",
+  volver_a_municipios: "Ir a la lista de municipios",
+  enlace_a_franjas_n: "Indicios de franja a revisar ({n})",
+  ficha_titulo: "Indicio de franja",
+  ficha_cargando: "Cargando la evidencia del indicio de franja…",
+  ficha_error: "No se pudo mostrar la ficha de este indicio de franja: el enlace no es válido o su paquete de evidencia no está en este despliegue o no corresponde a la lista.",
+  volver_a_franjas: "Volver a la cola de indicios de franja",
+  seccion_resumen: "Resumen del indicio",
+  seccion_mapa: "Mapa de la pieza",
+  seccion_imagenes: "Antes y ahora",
+  seccion_procedencia: "Procedencia de los datos",
+  rotulo_senal: "Señal",
+  rotulo_tipo: "Tipo de vía",
+  rotulo_fraccion: "Fracción medida",
+  rotulo_afectada: "Fracción afectada",
+  rotulo_redistribucion: "Redistribución",
+  senal_estrechamiento_via_pecuaria: "Estrechamiento de la vía pecuaria",
+  senal_parcela_en_franja: "Parcela de camino en la franja",
+  confianza_alta: "Confianza alta",
+  confianza_media: "Confianza media",
+  confianza_baja: "Confianza baja",
+  porcentaje: "{n} %",
+  menos_de_uno: "menos del 1 %",
+  nota_indicio: "Indicio a verificar sobre el terreno: la medida sale de datos públicos y puede no reflejar la realidad.",
+  capa_pieza: "Pieza de la franja",
+  procedencia_senal: "Señal",
+  procedencia_capa: "Capa de vías pecuarias",
+  sin_imagenes: "Esta franja no lleva imágenes de revisión.",
+  aviso_imagenes: "Imágenes de revisión: se piden al servicio oficial para el cuadro de la franja. No las ha revisado una persona y no se publican. Si un vuelo no cubre la zona, su hueco sale vacío.",
+  imagenes_recortadas: "La franja es larga: solo se muestran sus primeras ventanas.",
+});

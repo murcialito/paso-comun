@@ -25,6 +25,7 @@ WORKER_FILES = ("wrangler.toml", "package.json")
 WORKER_DIRECTORIES = ("src", "public")
 PACKAGES_DIRECTORY = "paquetes"
 INDICIO_PACKAGES_DIRECTORY = "paquetes-indicios"
+STRIP_PACKAGES_DIRECTORY = "paquetes-franjas"
 STAGING_NAME = ".despliegue-preparacion"
 WRANGLER_DIRECTORY = ".wrangler"
 _MUNICIPALITY_DIR_RE = re.compile(r"[0-9]{5}")
@@ -61,11 +62,13 @@ class FileBackofficeDeploymentDirectory:
         worker_dir: Path,
         output_dir: Path,
         indicio_packages_dir: Path = Path("data/derived/backoffice/paquetes_indicios"),
+        strip_packages_dir: Path = Path("data/derived/backoffice/paquetes_franjas"),
     ) -> None:
         if is_forbidden_output(output_dir):
             raise ValueError("el despliegue no puede ir bajo site/ ni dentro de infra/")
         self._packages = packages_dir
         self._indicio_packages = indicio_packages_dir
+        self._strip_packages = strip_packages_dir
         self._worker = worker_dir
         self._output = output_dir
 
@@ -86,6 +89,10 @@ class FileBackofficeDeploymentDirectory:
             problems.append(
                 "public/paquetes-indicios: los activos de origen no pueden traer paquetes"
             )
+        if (self._worker / "public" / STRIP_PACKAGES_DIRECTORY).exists():
+            problems.append(
+                "public/paquetes-franjas: los activos de origen no pueden traer paquetes"
+            )
         for name in WORKER_DIRECTORIES:
             root = self._worker / name
             if root.is_dir():
@@ -101,6 +108,23 @@ class FileBackofficeDeploymentDirectory:
 
     def read_indicio_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
         return self._read(self._indicio_packages / municipality_code, crossings=True)
+
+    def read_strip_packages(self, municipality_code: str) -> MunicipalPackageFiles | None:
+        """Paquetes de franjas (#774): `indice.json` y `<señal>/<pieza>.json`, un nivel de
+        subcarpeta. Cualquier otro fichero o subcarpeta se lee igual y la casación lo rechaza."""
+        directory = self._strip_packages / municipality_code
+        if not directory.is_dir():
+            return None
+        documents: dict[str, dict[str, object] | None] = {}
+        sizes: dict[str, int] = {}
+        for path in _files(directory):
+            name = path.relative_to(directory).as_posix()
+            sizes[name] = path.stat().st_size
+            if name != INDEX_FILE_NAME:
+                documents[name] = _read_json(path)
+        return MunicipalPackageFiles(
+            index=_read_json(directory / INDEX_FILE_NAME), documents=documents, sizes=sizes
+        )
 
     def package_municipalities(self) -> tuple[str, ...]:
         if not self._packages.is_dir():
@@ -159,7 +183,10 @@ class FileBackofficeDeploymentDirectory:
         )
 
     def assemble(
-        self, municipality_codes: tuple[str, ...], indicio_codes: tuple[str, ...] = ()
+        self,
+        municipality_codes: tuple[str, ...],
+        indicio_codes: tuple[str, ...] = (),
+        strip_codes: tuple[str, ...] = (),
     ) -> tuple[MunicipalDeployment, ...]:
         staging = self._output.parent / STAGING_NAME
         previous = self._output.parent / f"{STAGING_NAME}.anterior"
@@ -180,11 +207,18 @@ class FileBackofficeDeploymentDirectory:
             for kind, directory, base, codes in (
                 ("candidatos", PACKAGES_DIRECTORY, self._packages, municipality_codes),
                 ("indicios", INDICIO_PACKAGES_DIRECTORY, self._indicio_packages, indicio_codes),
+                ("franjas", STRIP_PACKAGES_DIRECTORY, self._strip_packages, strip_codes),
             ):
                 for code in codes:
                     copied = _files(base / code)
                     for source in copied:
-                        target = staging / "public" / directory / code / source.name
+                        # Solo los paquetes de franjas llevan una subcarpeta por señal.
+                        relative = (
+                            source.relative_to(base / code)
+                            if kind == "franjas"
+                            else Path(source.name)
+                        )
+                        target = staging / "public" / directory / code / relative
                         target.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copyfile(source, target)
                     deployed.append(

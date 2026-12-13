@@ -7,11 +7,13 @@
 // y no rompe la otra (CA6). El estado (pestaña, vista, zona y caso elegido) vive en la URL y se
 // reescribe con `replaceState` (CA5, CA1).
 
-import { CONFIG, FONDOS, MUNICIPIOS_AMBITO, TEXTOS, TEXTOS_CRUCES, TEXTOS_INDICIOS, TEXTOS_NAVEGACION } from "./config.js";
+import { CONFIG, FONDOS, MUNICIPIOS_AMBITO, TEXTOS, TEXTOS_CRUCES, TEXTOS_FRANJAS, TEXTOS_INDICIOS, TEXTOS_NAVEGACION } from "./config.js";
 import { ESTADOS } from "./cola.js";
 import { crearMapaMunicipio } from "./mapa-municipio.js";
 import { centroDe, parametrosDeVuelta, urlMunicipio, validarEstadoMunicipio } from "./municipio.js";
 import { cargarColaMunicipio } from "./pagina-cola.js";
+import { cargarColaFranjasMunicipio } from "./pagina-cola-franjas.js";
+import { enlaceColaFranjas } from "./paquete-franja.js";
 import { cargarColaIndiciosMunicipio } from "./pagina-cola-indicios.js";
 import { crearVistaCola } from "./vista-cola.js";
 import { crearVistaColaIndicios } from "./vista-cola-indicios.js";
@@ -59,10 +61,20 @@ export async function arrancarMunicipio({
   const estado = { ine: validado.ine, pestana: validado.pestana, vista: validado.vista, zona: validado.zona, sel: validado.sel };
   vista.pintarCargando(raiz, ficha);
 
-  const [indicios, candidatos] = await Promise.all([
+  const [indicios, candidatos, franjas] = await Promise.all([
     cargarColaIndiciosMunicipio(pedir, estado.ine),
     cargarColaMunicipio(pedir, estado.ine),
+    cargarColaFranjasMunicipio(pedir, estado.ine),
   ]);
+  // Historia #774 (ADR 0135 §5): con índice de franjas desplegado, un enlace a su cola; sin él, la
+  // página queda exactamente como antes.
+  const enlaceFranjas =
+    franjas.modelo === null || franjas.modelo.filas.length === 0
+      ? null
+      : {
+          href: enlaceColaFranjas(estado.ine),
+          texto: TEXTOS_FRANJAS.enlace_a_franjas_n.replace("{n}", String(franjas.modelo.filas.length)),
+        };
   const modelos = { indicios: indicios.modelo, candidatos: candidatos.modelo };
   const recuentos = {
     indicios: modelos.indicios?.filas.length ?? null,
@@ -141,6 +153,7 @@ export async function arrancarMunicipio({
   const pintado = vista.pintarMunicipio(raiz, ficha, {
     estado,
     recuentos,
+    franjas: enlaceFranjas,
     alPestana: (id) => {
       if (estado.pestana === id) return;
       estado.pestana = id;
@@ -158,5 +171,5 @@ export async function arrancarMunicipio({
     },
   });
   pintarPanel(pintado.panel);
-  return { estado: "municipio", modelos, recuentos, url: () => urlMunicipio(estado), mapa: () => mapa };
+  return { estado: "municipio", modelos, recuentos, franjas: enlaceFranjas, url: () => urlMunicipio(estado), mapa: () => mapa };
 }

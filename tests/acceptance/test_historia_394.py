@@ -60,6 +60,8 @@ COMPOSITION_ROOTS = {
     "inicio-indicios.js",
     "inicio-cruces.js",  # #747: arranque de la página de cruces
     "inicio-municipio.js",  # #760: página de un municipio
+    "inicio-franjas.js",  # #774: cola de franjas
+    "ficha-franja.js",  # #774: ficha de una franja
 }
 
 # #760: roots que usan el documento o `location` reales pero no piden nada a la red (la portada
