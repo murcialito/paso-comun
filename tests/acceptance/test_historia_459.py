@@ -131,7 +131,9 @@ COLLECTION_KEYS = {
     "atribucion",
     "procedencia",
 }
-NO_AXIS_REASONS: tuple[NoAxisReason, ...] = get_args(NoAxisReason)
+NO_AXIS_REASONS: tuple[NoAxisReason, ...] = tuple(
+    reason for reason in get_args(NoAxisReason) if reason != "sin_tramos_en_municipio"
+)  # #793: ese motivo no se publica (test_historia_793)
 
 
 # --- Utilidades -----------------------------------------------------------------------
