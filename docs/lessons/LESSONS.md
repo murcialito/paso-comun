@@ -2595,3 +2595,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección** (#800): un test `red` que ejecuta un comando que captura el error de red y sale con 1 no deja pasar la excepción al hook de `red`; compruebe el código con `assert_exit_ok(code, capsys.readouterr().err)` (`tests/red_support.py`), que convierte las líneas `FALLO` de solo servicio no disponible en una excepción reintentable y omitible, y deja como fallo todo lo demás.
   - **Aplica a**: tests `red` que comprueban el código de salida de un comando de la CLI.
+
+## [2026-12-13] Historia #804 — unión de tramos casi iguales
+
+- **Lección** (#804): al pasar de una clave de igualdad exacta a grupos por parecido, los tests sintéticos que reutilizan la misma línea para «otro» tramo (p. ej. un segundo tramo del mismo indicio en otros km) se vuelven casi iguales al del grupo y cambian el resultado; dales una geometría distinta en vez de relajar la regla.
+  - **Aplica a**: `tests/union_support.py`, tests de la unión por fuente de contraste.
+- **Lección** (#804): Hausdorff o solape entre multilíneas en stdlib son viables con una rejilla de segmentos (celdas de 25 m, cada segmento troceado a ese lado) y búsqueda por anillos de celdas hasta que ninguna celda sin mirar puede estar más cerca; el test que compara con `distance_point_to_shape` sobre los mismos puntos densificados (no solo sobre los vértices: el máximo puede caer dentro de un segmento) fija que la rejilla no cambia el valor.
+  - **Aplica a**: dominio de geometría, `line_similarity.py`.
+- **Lección** (#804): un test de aceptación que compara recuentos con lo publicado en `site/datos` (p. ej. #759 CA9) debe distinguir las uniones por método (`union.metodo`) cuando aparece una regla nueva, o la siguiente regeneración lo rompe sin que la regla vieja haya cambiado.
+  - **Aplica a**: tests `integration` sobre `site/datos/discrepancias`.

@@ -211,3 +211,46 @@ def united_document() -> dict[str, object]:
             ],
         }
     return document
+
+
+# --- Casi igualdad (historia #804, ADR 0140) ----------------------------------------------
+X0, Y0 = 470000.0, 4445000.0
+
+
+def straight(x_start: float, x_end: float, y: float = 0.0) -> MultiLineGeometry:
+    """Línea recta SINTÉTICA de `x_start` a `x_end` (m) a la altura `y`, en EPSG:25830."""
+    return MultiLineGeometry(lines=(((X0 + x_start, Y0 + y), (X0 + x_end, Y0 + y)),), srid=25830)
+
+
+def polyline(*points: tuple[float, float]) -> MultiLineGeometry:
+    return MultiLineGeometry(lines=(tuple((X0 + x, Y0 + y) for x, y in points),), srid=25830)
+
+
+def with_route(
+    pub: DiscrepancyLayerPublication, route: str | None = ROUTE
+) -> DiscrepancyLayerPublication:
+    """La misma publicación sin eje con la vía conocida (`route_id`) en cada feature."""
+    items = []
+    for item in pub.content.items:
+        assert not isinstance(item.placement, PublishedStretch)
+        items.append(
+            dataclasses.replace(item, placement=dataclasses.replace(item.placement, route_id=route))
+        )
+    return dataclasses.replace(
+        pub,
+        content=PublishableLayer[PublishedDiscrepancy](name=pub.content.name, items=tuple(items)),
+    )
+
+
+def near_pair(
+    catastro_zone: MultiLineGeometry,
+    ign_zone: MultiLineGeometry,
+    kind: DiscrepancyKind = "AUSENTE_EN_FUENTE",
+) -> DiscrepancyLayerPublication:
+    """Un indicio frente al Catastro y otro frente al IGN, sin eje, de la vía `ROUTE`."""
+    return with_route(
+        publication(
+            record("ign_red_transporte", zone=ign_zone, kind=kind),
+            record("catastro_vt", zone=catastro_zone, kind=kind),
+        )
+    )

@@ -600,6 +600,7 @@ from parcel_intel.domain.indicio_public_marks import IndicioReviewNotes
 from parcel_intel.domain.indicio_review import INDICIO_QUALIFIERS, IndicioQualifier
 from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
 from parcel_intel.domain.indicio_union_texts import compute_union_text_hash
+from parcel_intel.domain.indicio_union_types import UnionNotes
 from parcel_intel.domain.legal_status import (
     TRAIL_LEGAL_STATES,
     LegalStatusMatch,
@@ -4929,6 +4930,21 @@ def _format_omitted(omitted: OmittedByLicense) -> str:
     )
 
 
+def union_summary_line(code: str, union: UnionNotes) -> str:
+    """Resumen de la unión por fuente de contraste (#759); con candidatos casi iguales (#804, ADR
+    0140), también los unidos y no unidos por casi igualdad."""
+    if union.near_candidates:
+        return (
+            f"{code}: tramos unidos: {union.merged} (casi iguales {union.merged_near}, "
+            f"absorbidos {union.absorbed}, no unidos {union.not_merged}, "
+            f"casi iguales no unidos {union.near_not_merged})"
+        )
+    return (
+        f"{code}: tramos unidos: {union.merged} "
+        f"(absorbidos {union.absorbed}, no unidos {union.not_merged})"
+    )
+
+
 def union_warning_line(warning: str) -> str:
     """Aviso de la unión por fuente de contraste sin la marca de sus textos (#759, CA10), con la
     huella que el fundador tiene que aprobar."""
@@ -5058,10 +5074,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
             print(_withdrawn_context_summary(published.municipality_code, context))
         union = union_counts.get(published.municipality_code)
         if union is not None:
-            print(
-                f"{published.municipality_code}: tramos unidos: {union.merged} "
-                f"(absorbidos {union.absorbed}, no unidos {union.not_merged})"
-            )
+            print(union_summary_line(published.municipality_code, union))
         review = review_counts.get(published.municipality_code)
         if review is not None:
             for line in _review_summary(published.municipality_code, review):
