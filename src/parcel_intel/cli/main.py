@@ -334,6 +334,7 @@ from parcel_intel.application.annotate_historic_sheets import (
 from parcel_intel.application.archive_catalog import ReadArchiveCatalogsUseCase
 from parcel_intel.application.assemble_backoffice_deployment import (
     AssembleBackofficeDeploymentUseCase,
+    strip_package_set_problems,
 )
 from parcel_intel.application.assess_built_zones import AssessBuiltZonesUseCase
 from parcel_intel.application.assess_planning_stretches import AssessPlanningStretchesUseCase
@@ -635,6 +636,7 @@ from parcel_intel.domain.named_place import (
 from parcel_intel.domain.network_priority import describe_priority
 from parcel_intel.domain.notice import RejectionReason
 from parcel_intel.domain.notice_moderation import new_notice_public_id, new_photo_name
+from parcel_intel.domain.package_upload import STRIP_PACKAGES
 from parcel_intel.domain.parcel import Parcel
 from parcel_intel.domain.parcel_strip import (
     HIGH_CONFIDENCE_FRACTION,
@@ -4902,6 +4904,7 @@ DEFAULT_WITHDRAWN_DIR = Path("data/derived/retirada/interno")
 --retirados` (#772). Constante de módulo: los tests la apuntan a un directorio temporal."""
 DEFAULT_CROSSINGS_DIR = Path("data/derived/cruces_infraestructura/interno")
 DEFAULT_BACKOFFICE_CROSSINGS_DIR = Path("data/derived/backoffice/cruces_infraestructura")
+DEFAULT_BACKOFFICE_STRIP_PACKAGES_DIR = Path("data/derived/backoffice/paquetes_franjas")
 """Destino por defecto de `publicar-discrepancias --cruces` (#745). Constante de módulo: los
 tests la apuntan a un directorio temporal para no escribir en `data/`."""
 
@@ -5594,11 +5597,16 @@ def build_prepare_backoffice_release(
     output_dir: Path,
     state_path: Path | None,
     crossings_dir: Path | None = None,
+    strip_packages_dir: Path = DEFAULT_BACKOFFICE_STRIP_PACKAGES_DIR,
 ) -> PrepareBackofficeReleaseUseCase:
     """Composition root de `preparar-despliegue-backoffice` (historia #651, ADR de #649). Solo
     ficheros: sin red, Wrangler, Cloudflare ni LLM; nunca despliega."""
     directory = FileBackofficeDeploymentDirectory(
-        packages_dir, worker_dir, output_dir, indicio_packages_dir
+        packages_dir,
+        worker_dir,
+        output_dir,
+        indicio_packages_dir,
+        strip_packages_dir=strip_packages_dir,
     )
     return PrepareBackofficeReleaseUseCase(
         indicio_packages=build_indicio_packages_use_case(
@@ -5656,6 +5664,7 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
         args.salida,
         args.estado,
         args.cruces,
+        args.paquetes_franjas,
     )
     result = use_case.execute(candidate_codes, indicio_codes)
     if result.phase == "generacion":
@@ -5693,6 +5702,9 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
     indicios = ",".join(summary.municipios_indicios) or "ninguno"
     print(f"candidatos: {candidates} ({sum(i.files for i in result.candidates)} ficheros)")
     print(f"indicios: {indicios} ({sum(i.files for i in result.indicios)} ficheros)")
+    if result.strips:
+        strip_codes = ",".join(i.municipality_code for i in result.strips)
+        print(f"franjas: {strip_codes} ({sum(i.files for i in result.strips)} ficheros)")
     if result.without_indicios:
         print(f"sin indicios publicados: {','.join(result.without_indicios)}")
     if result.crossings or result.crossings_warnings:
@@ -6449,16 +6461,34 @@ def _datos_privados_subir_paquetes(args: argparse.Namespace) -> int:
     except GitHeadError as error:
         print(str(error), file=sys.stderr)
         return 1
+    strips = args.fuente == "franjas"
+    packages_root = args.paquetes_franjas if strips else args.paquetes
     with tempfile.TemporaryDirectory(prefix="subir-paquetes-") as work:
-        use_case = UploadEvidencePackagesUseCase(
-            directory=FileBackofficeDeploymentDirectory(
-                args.paquetes, Path("infra/revision-worker"), Path(work) / "despliegue"
-            ),
-            archiver=ReproducibleTarArchiver(),
-            publisher=build_package_publisher(),
-            packages_root=args.paquetes,
-            work_dir=Path(work),
+        directory = FileBackofficeDeploymentDirectory(
+            args.paquetes,
+            Path("infra/revision-worker"),
+            Path(work) / "despliegue",
+            strip_packages_dir=args.paquetes_franjas,
         )
+        if strips:
+            use_case = UploadEvidencePackagesUseCase(
+                directory=directory,
+                archiver=ReproducibleTarArchiver(recursive=True),
+                publisher=build_package_publisher(),
+                packages_root=packages_root,
+                work_dir=Path(work),
+                kind=STRIP_PACKAGES,
+                validate=lambda _code, files: strip_package_set_problems(files),
+                read=directory.read_strip_packages,
+            )
+        else:
+            use_case = UploadEvidencePackagesUseCase(
+                directory=directory,
+                archiver=ReproducibleTarArchiver(),
+                publisher=build_package_publisher(),
+                packages_root=packages_root,
+                work_dir=Path(work),
+            )
         try:
             results = use_case.execute(
                 codes, day=_upload_today(), commit=commit, repository_url=REPOSITORY_URL
@@ -9925,6 +9955,13 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de los ficheros INTERNOS <ine>.json de cruces con infraestructura "
         "(destino de la sincronización del repo privado, ADR 0131)",
     )
+    preparar_parser.add_argument(
+        "--paquetes-franjas",
+        type=Path,
+        default=DEFAULT_BACKOFFICE_STRIP_PACKAGES_DIR,
+        help="Directorio de paquetes de franjas (<ine>/ por municipio); entran todos los "
+        "municipios con índice (historia #776). Sin el directorio, no hay franjas",
+    )
     preparar_parser.add_argument("--worker", type=Path, default=Path("infra/revision-worker"))
     preparar_parser.add_argument(
         "--salida",
@@ -9984,6 +10021,18 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("data/derived/backoffice/paquetes"),
         help="Directorio de paquetes de candidatos (<ine>/ por municipio)",
+    )
+    subir_parser.add_argument(
+        "--fuente",
+        choices=("candidatos", "franjas"),
+        default="candidatos",
+        help="Qué paquetes subir: los de candidatos (por defecto) o los de franjas (#776)",
+    )
+    subir_parser.add_argument(
+        "--paquetes-franjas",
+        type=Path,
+        default=Path("data/derived/backoffice/paquetes_franjas"),
+        help="Directorio de paquetes de franjas (<ine>/ por municipio), con --fuente franjas",
     )
     subir_parser.set_defaults(func=_datos_privados_subir_paquetes)
     subir_cruces_parser = privados_subparsers.add_parser(

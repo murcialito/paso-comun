@@ -1,6 +1,7 @@
 """Empaquetado reproducible de los paquetes de un municipio (historia #652, diseño de #649 §2).
 
-Miembros en la raíz, ordenados, sin fecha, sin propietario, modo 0o644 y solo ficheros
+Miembros ordenados por ruta relativa (las franjas llevan una subcarpeta por señal, #776),
+sin fecha, sin propietario, modo 0o644 y solo ficheros
 regulares; gzip sin nombre ni fecha. El mismo directorio da siempre los mismos bytes."""
 
 import gzip
@@ -14,10 +15,16 @@ CHUNK_BYTES = 1 << 20
 
 
 class ReproducibleTarArchiver:
+    def __init__(self, recursive: bool = False) -> None:
+        """`recursive` recorre subcarpetas (paquetes de franjas, #776); por defecto solo la
+        raíz, como los paquetes de candidatos."""
+        self._recursive = recursive
+
     def archive(self, directory: Path, target: Path) -> tuple[str, int]:
+        entries = directory.rglob("*") if self._recursive else directory.iterdir()
         files = sorted(
-            (p for p in directory.iterdir() if p.is_file() and not p.is_symlink()),
-            key=lambda p: p.name,
+            (p for p in entries if p.is_file() and not p.is_symlink()),
+            key=lambda p: p.relative_to(directory).as_posix(),
         )
         with target.open("xb") as raw:
             with gzip.GzipFile(
@@ -26,7 +33,7 @@ class ReproducibleTarArchiver:
                 with tarfile.open(fileobj=zipped, mode="w", format=tarfile.GNU_FORMAT) as archive:
                     for path in files:
                         data = path.read_bytes()
-                        info = tarfile.TarInfo(name=path.name)
+                        info = tarfile.TarInfo(name=path.relative_to(directory).as_posix())
                         info.size = len(data)
                         info.mtime = 0
                         info.mode = TAR_MODE

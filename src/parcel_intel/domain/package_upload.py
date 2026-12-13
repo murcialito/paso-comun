@@ -32,6 +32,8 @@ PACKAGES_PRODUCT: Final = "paquetes_evidencia"
 PACKAGES_SCHEMA_NAME: Final = "paquete@2"
 UPLOAD_COMMAND: Final = "datos-privados subir-paquetes"
 DESTINATION_PREFIX: Final = "derived/backoffice/paquetes"
+STRIPS_SOURCE: Final = "backoffice_franjas"
+STRIPS_DESTINATION_PREFIX: Final = "derived/backoffice/paquetes_franjas"
 CROSSINGS_DESTINATION_PREFIX: Final = "derived/backoffice/cruces_infraestructura"
 LICENSE_TEXT: Final = (
     "Obra transformada propia (paquete@2, ADR 0080); lo que deriva de Catastro está sujeto a "
@@ -103,6 +105,22 @@ INFRASTRUCTURE_CROSSINGS: Final = UploadKind(
     id_prefix="backoffice-cruces",
     count_key="cruces",
     schema_key="esquema_cruces",
+)
+STRIP_PACKAGES: Final = UploadKind(
+    source=STRIPS_SOURCE,
+    product="paquetes_franjas",
+    schema_name="paquete_franja@1",
+    destination_prefix=STRIPS_DESTINATION_PREFIX,
+    layout=EntryLayout.TAR,
+    license_text=(
+        "Obra transformada propia (paquete_franja@1, ADR 0135); lo que deriva de Catastro "
+        "está sujeto a la licencia INSPIRE de la DGC de 2016"
+    ),
+    use_restrictions=USE_RESTRICTIONS,
+    command="datos-privados subir-paquetes --fuente franjas",
+    id_prefix="backoffice-franjas",
+    count_key="paquetes",
+    schema_key="esquema_paquete",
 )
 
 

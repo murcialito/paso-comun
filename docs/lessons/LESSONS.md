@@ -2567,3 +2567,6 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 
 - **Lección** (#780): un cotejo con la fuente debe comparar con la versión que la procedencia de la cita declara (consolidada vigente o original), no con una fuente única; si no, la primera norma modificada rompe la prueba. Y el mensaje de fallo nombra la cita y la fuente comparada.
   - **Aplica a**: citas normativas, cotejo con el BOE.
+
+- **Lección** (#776): un tipo de paquete nuevo que viaja al repo privado reutiliza la subida parametrizada (`UploadKind` + barrera inyectada), no un comando aparte; y el armado del despliegue debe tratar «solo hay paquetes nuevos» como armable (las franjas no dependen de lo publicado), no como «nada que armar». El empaquetado reproducible recorre subcarpetas (una por señal) con ruta relativa ordenada; con paquetes planos los bytes no cambian.
+  - **Aplica a**: `datos-privados subir-paquetes`, `preparar-despliegue-backoffice`, `ReproducibleTarArchiver`.

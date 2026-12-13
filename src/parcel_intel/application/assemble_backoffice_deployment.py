@@ -76,6 +76,23 @@ def candidate_package_problems(code: str, files: MunicipalPackageFiles) -> list[
     return [f"{code}/{item}" for item in found]
 
 
+def strip_package_set_problems(files: MunicipalPackageFiles) -> list[str]:
+    """Barrera, tope y casación índice ↔ paquetes de franjas (#774, ADR 0135 §3 y §5)."""
+    if files.index is None:
+        return [f"{STRIP_INDEX_FILE_NAME}: falta o no es un JSON legible"]
+    found = [f"{STRIP_INDEX_FILE_NAME}: {p}" for p in strip_package_problems(files.index, "indice")]
+    for name, document in sorted(files.documents.items()):
+        if document is not None:
+            found += [f"{name}: {p}" for p in strip_package_problems(document, "paquete")]
+    found += index_strip_package_problems(files.index, files.documents)
+    found += [
+        f"{name}: pesa {size} bytes, por encima del tope de {STRIP_PACKAGE_MAX_BYTES}"
+        for name, size in sorted(files.sizes.items())
+        if size > STRIP_PACKAGE_MAX_BYTES
+    ]
+    return found
+
+
 class AssembleBackofficeDeploymentUseCase:
     def __init__(self, directory: BackofficeDeploymentDirectory) -> None:
         self._directory = directory
@@ -130,22 +147,7 @@ class AssembleBackofficeDeploymentUseCase:
 
     @staticmethod
     def _strip_problems(files: MunicipalPackageFiles) -> list[str]:
-        """Barrera, tope y casación índice ↔ paquetes de franjas (#774, ADR 0135 §3 y §5)."""
-        if files.index is None:
-            return [f"{STRIP_INDEX_FILE_NAME}: falta o no es un JSON legible"]
-        found = [
-            f"{STRIP_INDEX_FILE_NAME}: {p}" for p in strip_package_problems(files.index, "indice")
-        ]
-        for name, document in sorted(files.documents.items()):
-            if document is not None:
-                found += [f"{name}: {p}" for p in strip_package_problems(document, "paquete")]
-        found += index_strip_package_problems(files.index, files.documents)
-        found += [
-            f"{name}: pesa {size} bytes, por encima del tope de {STRIP_PACKAGE_MAX_BYTES}"
-            for name, size in sorted(files.sizes.items())
-            if size > STRIP_PACKAGE_MAX_BYTES
-        ]
-        return found
+        return strip_package_set_problems(files)
 
     @staticmethod
     def _indicio_problems(files: MunicipalPackageFiles) -> list[str]:

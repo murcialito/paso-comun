@@ -79,6 +79,9 @@ class FakeDirectory:
     def package_municipalities(self) -> tuple[str, ...]:
         return ("28043", "28052")
 
+    def strip_package_municipalities(self) -> tuple[str, ...]:
+        return ()
+
     def assembled_file_digests(self) -> tuple[FileDigest, ...]:
         return (FileDigest("a", H1),)
 
