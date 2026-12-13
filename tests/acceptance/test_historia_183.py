@@ -44,6 +44,7 @@ from parcel_intel.domain.published_discrepancy import public_indicio_id
 from parcel_intel.domain.road_segment import RoadSurface
 from tests.cut_signal_support import ORDINARY, Boundaries, ParcelsPort, Sink, parcel, rect
 from tests.indicio_publication_support import indicio_publication_options
+from tests.red_support import assert_exit_ok
 from tests.road_layer_fixtures import prepare_road_batches, recorte_for
 
 pytestmark = pytest.mark.acceptance
@@ -592,6 +593,7 @@ indicio es el del criterio @2 y el de @1 viaja en `predecesor`: el test los busc
 @pytest.mark.red
 def test_ca8_colmenar_con_red_los_solapes_sobre_asfalto_desaparecen_y_el_desplazamiento_sigue(
     tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
 ) -> None:
     """CA8. [integración] [red] Dado Colmenar con red, cuando se regeneran la capa y las
     discrepancias, entonces:
@@ -653,7 +655,9 @@ def test_ca8_colmenar_con_red_los_solapes_sobre_asfalto_desaparecen_y_el_desplaz
         assert batch.failures == ()
         GeoJsonRoadLayerWriter(derived / folder).write(batch.layers[0])
 
-    assert _discrepancias(derived, tmp_path / "discrepancias", "28043") == 0
+    assert_exit_ok(
+        _discrepancias(derived, tmp_path / "discrepancias", "28043"), capsys.readouterr().err
+    )
     site = tmp_path / "site"
     assert (
         _run_cli(

@@ -10,6 +10,7 @@ import pytest
 from parcel_intel.domain.candidate_evaluation import has_cadastral_reference_shape
 from tests.calibrar_parcela_franja_support import calibrar, escribir_senal
 from tests.medir_candidatos_support import escribir_casos
+from tests.red_support import assert_exit_ok
 
 pytestmark = pytest.mark.acceptance
 
@@ -122,7 +123,7 @@ def test_ca5_pieza_sin_datos_no_es_candidata_ni_entra_en_la_precision(tmp_path: 
 @pytest.mark.integration
 @pytest.mark.fuera_de_ci
 @pytest.mark.red
-def test_ca6_numeros_del_catastro_real_de_colmenar() -> None:
+def test_ca6_numeros_del_catastro_real_de_colmenar(capsys: pytest.CaptureFixture[str]) -> None:
     """CA6. [integración, `pendiente-local`] Los números salen del Catastro real de Colmenar
     de Oreja: se ejecuta `parcela-en-franja` y la medición sobre los 15 tramos y el conjunto
     congelado, y se pegan los informes agregados en la issue. Un runner de Actions no puede
@@ -132,5 +133,5 @@ def test_ca6_numeros_del_catastro_real_de_colmenar() -> None:
         pytest.skip("falta el fichero real de `parcela-en-franja` (se pasa en local)")
     casos = Path("docs/validacion/casos.json")
     salida = Path("data/derived/validacion/parcela_franja.json")
-    assert calibrar(casos, fichero.parent, salida) == 0
+    assert_exit_ok(calibrar(casos, fichero.parent, salida), capsys.readouterr().err)
     assert salida.is_file()

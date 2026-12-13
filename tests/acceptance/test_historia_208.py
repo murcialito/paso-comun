@@ -58,6 +58,7 @@ from parcel_intel.domain.orthophoto import HistoricalVintage, Orthophoto, Orthop
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.published_comparison import SERVED_BY_TEXT
 from tests.fixtures.candidatos_publicar import generar, generar_idem
+from tests.red_support import assert_exit_ok
 from tests.site.nodo import assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
@@ -606,7 +607,9 @@ def test_ca9_el_lector_acepta_1975_y_1991_y_rechaza_otras(case: dict[str, Any]) 
 
 @pytest.mark.integration
 @pytest.mark.red
-def test_ca10_integracion_colmenar_contra_la_idem(tmp_path: Path) -> None:
+def test_ca10_integracion_colmenar_contra_la_idem(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     """CA10. [integración, marcador `red`: corre en `red-externa`, no bloquea] Dado un tramo
     real de Colmenar de Oreja con cobertura, cuando se ejecuta `imagenes-comparacion
     --municipio 28043` contra la IDEM, entonces el manifiesto trae las imágenes de Madrid y
@@ -626,7 +629,7 @@ def test_ca10_integracion_colmenar_contra_la_idem(tmp_path: Path) -> None:
             str(out),
         ]
     )
-    assert code == 0
+    assert_exit_ok(code, capsys.readouterr().err)
     (stretch,) = _load(out / f"{INE}.json")["tramos"]
     (window,) = stretch["ventanas"]
     madrid = {i["franja"]: i for i in window["imagenes"] if i["vuelo"] in ("CM_1975", "CM_1991")}
