@@ -587,6 +587,7 @@ def _cut(entry: IndicioStretches, withdrawal: IndicioWithdrawal | None) -> _Cut:
                         municipality_code=stretch.municipality_code,
                         route_municipalities=stretch.route_municipalities,
                         line=line_between(stretch.line, km_start - a, km_end - a),
+                        share_in_municipality=stretch.share_in_municipality,
                     ),
                     stretch,
                 )
@@ -665,7 +666,10 @@ def remaining_shape(zone: TrailShape, withdrawal: IndicioWithdrawal | None) -> T
 
 def indicio_kept(entry: IndicioStretches, withdrawal: IndicioWithdrawal | None) -> bool:
     """¿Sale alguna feature del indicio? Con eje, si queda algún tramo; sin eje, si queda
-    algún trozo o alguna parte de un trozo con cruces (CA3; #706, CA14)."""
+    algún trozo o alguna parte de un trozo con cruces (CA3; #706, CA14). Un indicio sin tramos
+    en su municipio (#793) no sale nunca."""
+    if entry.no_axis_reason == "sin_tramos_en_municipio":
+        return False
     if withdrawal is None or not withdrawal.affects_publication:
         return True
     if entry.stretches:

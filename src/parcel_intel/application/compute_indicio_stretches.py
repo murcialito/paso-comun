@@ -17,6 +17,7 @@ from parcel_intel.domain.indicio_stretches import (
     AxisProjector,
     IndicioStretches,
     MunicipalIndicioStretchReport,
+    MunicipalityRings,
     NoAxisReason,
     compute_stretches,
     without_axis,
@@ -113,12 +114,14 @@ class ComputeIndicioStretchesUseCase:
 
         pieces_by_id: dict[str, ClippedLivestockTrail] = {}
         municipalities: dict[str, tuple[str, ...]] = {}
+        rings: MunicipalityRings | None = None
         if any(r.discrepancy.subject.source.kind == LIVESTOCK_TRAIL_SOURCE for r in records):
             layer = self._layer(municipality_code)
             pieces_by_id = dict(
                 zip(livestock_trail_piece_ids(layer.trails), layer.trails, strict=True)
             )
             municipalities = self._municipalities_by_code()
+            rings = MunicipalityRings(layer.municipality.geometry.rings)
 
         indicios: list[IndicioStretches] = []
         used: dict[str, _ElementAxis] = {}
@@ -126,7 +129,7 @@ class ComputeIndicioStretchesUseCase:
         for record in records:
             indicios.append(
                 self._indicio(
-                    record, municipality_code, pieces_by_id, municipalities, used, provenance
+                    record, municipality_code, pieces_by_id, municipalities, rings, used, provenance
                 )
             )
 
@@ -148,6 +151,7 @@ class ComputeIndicioStretchesUseCase:
         municipality_code: str,
         pieces_by_id: dict[str, ClippedLivestockTrail],
         municipalities: dict[str, tuple[str, ...]],
+        rings: MunicipalityRings | None,
         used: dict[str, _ElementAxis],
         provenance: set[Provenance],
     ) -> IndicioStretches:
@@ -160,7 +164,7 @@ class ComputeIndicioStretchesUseCase:
                 record.record_id, kind, counterpart, pieces, None, "sin_eje_via_no_pecuaria", None
             )
         piece = pieces_by_id.get(discrepancy.subject.trail_id)
-        if piece is None:
+        if piece is None or rings is None:
             raise LayerMismatchError(municipality_code)
         source = piece.source
         route = route_id(source.trail_code)
@@ -196,5 +200,6 @@ class ComputeIndicioStretchesUseCase:
             element.mean_width,
             municipality_code,
             municipalities.get(source.trail_code, ()),
+            rings,
             projector=element.projector,
         )

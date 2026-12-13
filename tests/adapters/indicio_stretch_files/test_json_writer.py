@@ -17,6 +17,8 @@ from parcel_intel.domain import indicio_stretches as st
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.strip_axis import AxisFailure, StripAxis
 
+WORLD = (((-1e9, -1e9), (1e9, -1e9), (1e9, 1e9), (-1e9, 1e9)),)  # lo contiene todo
+
 X, Y = 460000.0, 4436000.0
 PROV = Provenance("idem", "https://example.invalid/idem", date(2026, 12, 1), "CC BY 4.0")
 AXIS = StripAxis("vp-2804399", ((X, Y), (X + 100, Y)), 100.0, 2, 1, (12.345,), 210.0)
@@ -32,6 +34,7 @@ def report() -> st.MunicipalIndicioStretchReport:
         20.0,
         "28043",
         ("28013", "28043"),
+        WORLD,
     )
     without = st.without_axis(
         "b" * 16,
@@ -60,7 +63,7 @@ def test_documento_determinista_y_con_su_forma(tmp_path: Path) -> None:
     assert first.endswith(b"}\n")
     assert sorted(p.name for p in tmp_path.iterdir()) == ["28043.json"]
     data = json.loads(first)
-    assert data["metodo"] == "tramos_indicio@2" and data["metodo_eje"] == "eje_franja_voronoi@1"
+    assert data["metodo"] == "tramos_indicio@3" and data["metodo_eje"] == "eje_franja_voronoi@1"
     assert data["uso"] == "solo_uso_interno"
     assert data["procedencia_vias"] == [
         {

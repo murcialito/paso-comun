@@ -19,7 +19,7 @@ from typing import Literal
 
 from parcel_intel.domain.discrepancy import DiscrepancyKind
 from parcel_intel.domain.discrepancy_criterion import SourceKind
-from parcel_intel.domain.geometry import BBox, Line, Point
+from parcel_intel.domain.geometry import BBox, Line, Point, Ring
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.spatial_index import GridIndex
 from parcel_intel.domain.strip_axis import (
@@ -34,7 +34,7 @@ from parcel_intel.domain.strip_axis import (
     StripAxis,
 )
 
-STRETCH_METHOD = "tramos_indicio@2"
+STRETCH_METHOD = "tramos_indicio@3"
 STRETCH_ID_KEY = "tramos_indicio@1"
 """Clave del hash del id `ti-`: fija desde @1 para que los ids no cambien al subir de método."""
 STRETCH_ID_PREFIX = "ti-"
@@ -63,13 +63,22 @@ NoAxisReason = Literal[
     "sin_eje_sin_geometria",
     "sin_eje_no_ordenable",
     "sin_tramos_sobre_eje",
+    "sin_tramos_en_municipio",
 ]
 PieceReason = Literal[
-    "indicio_sin_eje", "fuera_del_eje", "salto_de_proyeccion", "sin_longitud_sobre_eje"
+    "indicio_sin_eje",
+    "fuera_del_eje",
+    "salto_de_proyeccion",
+    "sin_longitud_sobre_eje",
+    "tramo_fuera_del_municipio",
 ]
 
 _DECIMALS = 2
+_SHARE_DECIMALS = 3
 _KM_TOLERANCE = 0.01
+_MAX_BANDS = 200
+RING_BAND_M = 50.0
+"""Alto de las bandas de y del índice de aristas del límite municipal."""
 
 
 @dataclass(frozen=True)
@@ -82,6 +91,9 @@ class IndicioStretch:
     municipality_code: str
     route_municipalities: tuple[str, ...]
     line: Line  # trozo del eje entre km_start y km_end, 0,01 m
+    share_in_municipality: float = 1.0
+    """Parte de la longitud del tramo dentro del límite del municipio (0–1, 3 decimales;
+    ADR 0091, enmienda #793). Un tramo escrito nunca tiene 0."""
 
 
 @dataclass(frozen=True)
@@ -116,6 +128,92 @@ class MunicipalIndicioStretchReport:
     axes: tuple[StripAxis | AxisFailure, ...]  # solo las vías usadas, por route_id
     livestock_provenance: tuple[Provenance, ...]  # de los elementos usados, ordenada
     method: str = STRETCH_METHOD
+
+
+class MunicipalityRings:
+    """Aristas de los anillos del límite de un municipio, indexadas por bandas de y de
+    `RING_BAND_M` (historia #793): se construye una vez por municipio y sirve para medir
+    muchos tramos. Dentro = dentro de alguno de los anillos (como `point_in_any_ring`)."""
+
+    def __init__(self, rings: tuple[Ring, ...]) -> None:
+        self.rings = rings
+        self._bands: dict[int, list[tuple[int, int, float, float, float, float]]] = {}
+        self._long: list[tuple[int, int, float, float, float, float]] = []
+        """Aristas de más de `_MAX_BANDS` bandas: se miran siempre, sin repartirlas."""
+        for ring_index, ring in enumerate(rings):
+            n = len(ring)
+            for i in range(n):
+                (x1, y1), (x2, y2) = ring[i], ring[(i + 1) % n]
+                if y1 == y2 and x1 == x2:
+                    continue
+                low = math.floor(min(y1, y2) / RING_BAND_M)
+                high = math.floor(max(y1, y2) / RING_BAND_M)
+                edge = (ring_index, i, x1, y1, x2, y2)
+                if high - low > _MAX_BANDS:
+                    self._long.append(edge)
+                    continue
+                for band in range(low, high + 1):
+                    self._bands.setdefault(band, []).append(edge)
+
+    def contains(self, point: Point) -> bool:
+        """Mismo resultado que `point_in_any_ring` (ray casting por anillo)."""
+        x, y = point
+        parity: set[int] = set()
+        near = (*self._bands.get(math.floor(y / RING_BAND_M), ()), *self._long)
+        for ring_index, _, x1, y1, x2, y2 in near:
+            if (y1 > y) != (y2 > y) and x < x1 + (y - y1) * (x2 - x1) / (y2 - y1):
+                parity ^= {ring_index}
+        return bool(parity)
+
+    def crossings(self, a: Point, b: Point) -> list[float]:
+        """Parámetros t en (0, 1) donde el segmento `a`-`b` cruza una arista del límite,
+        ordenados y sin repetidos."""
+        low = math.floor(min(a[1], b[1]) / RING_BAND_M)
+        high = math.floor(max(a[1], b[1]) / RING_BAND_M)
+        seen: set[tuple[int, int]] = set()
+        found: set[float] = set()
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        min_x, max_x = min(a[0], b[0]), max(a[0], b[0])
+        candidates = [self._bands.get(band, ()) for band in range(low, high + 1)] + [self._long]
+        for edges in candidates:
+            for ring_index, i, x1, y1, x2, y2 in edges:
+                if (ring_index, i) in seen:
+                    continue
+                seen.add((ring_index, i))
+                if max(x1, x2) < min_x or min(x1, x2) > max_x:
+                    continue
+                ex, ey = x2 - x1, y2 - y1
+                denominator = dx * ey - dy * ex
+                if denominator == 0.0:
+                    continue  # paralelos: lo resuelve el punto medio de cada subsegmento
+                t = ((x1 - a[0]) * ey - (y1 - a[1]) * ex) / denominator
+                u = ((x1 - a[0]) * dy - (y1 - a[1]) * dx) / denominator
+                if 0.0 < t < 1.0 and 0.0 <= u <= 1.0:
+                    found.add(t)
+        return sorted(found)
+
+
+def line_share_inside(line: Line, rings: tuple[Ring, ...] | MunicipalityRings) -> float:
+    """Longitud de `line` dentro de los anillos / longitud total, exacta (historia #793, CA6):
+    cada segmento se corta en sus cruces con las aristas y cada subsegmento se clasifica por
+    su punto medio. 0.0 si la línea no tiene longitud."""
+    index = rings if isinstance(rings, MunicipalityRings) else MunicipalityRings(rings)
+    total = 0.0
+    inside = 0.0
+    for a, b in zip(line, line[1:], strict=False):
+        length = math.dist(a, b)
+        if length == 0.0:
+            continue
+        total += length
+        cuts = [0.0, *index.crossings(a, b), 1.0]
+        for t0, t1 in zip(cuts, cuts[1:], strict=False):
+            tm = (t0 + t1) / 2
+            middle = (a[0] + tm * (b[0] - a[0]), a[1] + tm * (b[1] - a[1]))
+            if index.contains(middle):
+                inside += (t1 - t0) * length
+    if total == 0.0:
+        return 0.0
+    return min(1.0, inside / total)
 
 
 def _half_up(value: float) -> int:
@@ -285,9 +383,19 @@ def compute_stretches(
     element_mean_width_m: float,
     municipality_code: str,
     route_municipalities: tuple[str, ...],
+    municipality_rings: tuple[Ring, ...] | MunicipalityRings,
     projector: AxisProjector | None = None,
 ) -> IndicioStretches:
-    """Tramos de un indicio sobre el eje de su vía y la tabla trozo → tramo (ADR 0091 §5)."""
+    """Tramos de un indicio sobre el eje de su vía y la tabla trozo → tramo (ADR 0091 §5).
+
+    Cada tramo mide su `share_in_municipality` contra `municipality_rings` (el límite del
+    informe); el de parte 0 no se escribe y sus trozos llevan `tramo_fuera_del_municipio`;
+    sin ningún tramo que quede, el indicio es `sin_tramos_en_municipio` (enmienda #793)."""
+    rings = (
+        municipality_rings
+        if isinstance(municipality_rings, MunicipalityRings)
+        else MunicipalityRings(municipality_rings)
+    )
     projector = projector if projector is not None else AxisProjector(axis)
     radius = max_offset_m(element_mean_width_m)
     cache: dict[Point, tuple[float, float]] = {}
@@ -321,13 +429,20 @@ def compute_stretches(
 
     stretches: list[IndicioStretch] = []
     group_stretch: list[int | None] = []
-    for start, end in groups:
+    outside_groups: set[int] = set()  # grupos con tramo, descartado por caer fuera del municipio
+    for group_index, (start, end) in enumerate(groups):
         km_start = round(start, _DECIMALS) + 0.0
         km_end = round(end, _DECIMALS) + 0.0
         if not km_start < km_end:
             group_stretch.append(None)
             continue
         length = round(km_end - km_start, _DECIMALS) + 0.0
+        line = projector.sub_line(km_start, km_end)
+        share = round(line_share_inside(line, rings), _SHARE_DECIMALS) + 0.0
+        if share == 0.0:
+            group_stretch.append(None)
+            outside_groups.add(group_index)
+            continue
         group_stretch.append(len(stretches))
         stretches.append(
             IndicioStretch(
@@ -338,7 +453,8 @@ def compute_stretches(
                 too_short=length < STRETCH_MIN_LENGTH_M,
                 municipality_code=municipality_code,
                 route_municipalities=route_municipalities,
-                line=projector.sub_line(km_start, km_end),
+                line=line,
+                share_in_municipality=share,
             )
         )
     if len({s.stretch_id for s in stretches}) != len(stretches):
@@ -348,21 +464,30 @@ def compute_stretches(
     mappings: list[PieceMapping] = []
     for k, piece in enumerate(pieces):
         weights: dict[int, tuple[float, int]] = {}
+        kept_intervals: list[tuple[float, float]] = []
+        in_outside = False
         for start, end in per_piece[k]:
-            position = group_stretch[bisect.bisect_right(starts, start) - 1]
+            group = bisect.bisect_right(starts, start) - 1
+            if group in outside_groups:
+                in_outside = True
+                continue
+            position = group_stretch[group]
             if position is None:
                 continue
+            kept_intervals.append((start, end))
             length, count = weights.get(position, (0.0, 0))
             weights[position] = (length + (end - start), count + 1)
         piece_length = round(_length(piece), _DECIMALS) + 0.0
         km_intervals: list[tuple[float, float]] = []
-        for start, end in _merge_intervals(per_piece[k]):
+        for start, end in _merge_intervals(kept_intervals):
             km_a, km_b = round(start, _DECIMALS) + 0.0, round(end, _DECIMALS) + 0.0
             if km_a < km_b:
                 km_intervals.append((km_a, km_b))
         if not weights:
             reason: PieceReason
-            if not _sub_pieces(piece):
+            if in_outside:
+                reason = "tramo_fuera_del_municipio"
+            elif not _sub_pieces(piece):
                 reason = "sin_longitud_sobre_eje"
             elif not any_inside[k]:
                 reason = "fuera_del_eje"
@@ -386,12 +511,15 @@ def compute_stretches(
             )
         )
 
+    no_axis_reason: NoAxisReason | None = None
+    if not stretches:
+        no_axis_reason = "sin_tramos_en_municipio" if outside_groups else "sin_tramos_sobre_eje"
     return IndicioStretches(
         record_id=record_id,
         kind=kind,
         counterpart_source=counterpart_source,
         route_id=axis.route_id,
-        no_axis_reason=None if stretches else "sin_tramos_sobre_eje",
+        no_axis_reason=no_axis_reason,
         no_axis_detail=None,
         stretches=tuple(stretches),
         pieces=tuple(mappings),
@@ -416,10 +544,17 @@ _NO_AXIS_REASONS: frozenset[str] = frozenset(
         "sin_eje_sin_geometria",
         "sin_eje_no_ordenable",
         "sin_tramos_sobre_eje",
+        "sin_tramos_en_municipio",
     }
 )
 _PIECE_REASONS: frozenset[str] = frozenset(
-    {"indicio_sin_eje", "fuera_del_eje", "salto_de_proyeccion", "sin_longitud_sobre_eje"}
+    {
+        "indicio_sin_eje",
+        "fuera_del_eje",
+        "salto_de_proyeccion",
+        "sin_longitud_sobre_eje",
+        "tramo_fuera_del_municipio",
+    }
 )
 
 
@@ -482,6 +617,7 @@ def _check_indicio_stretches(indicio: IndicioStretches, municipality_code: str) 
             or not stretch.km_start < stretch.km_end
             or (previous_end is not None and not previous_end < stretch.km_start)
             or len(stretch.line) < 2
+            or not 0.0 < stretch.share_in_municipality <= 1.0
             or stretch.municipality_code != municipality_code
         ):
             raise invalid

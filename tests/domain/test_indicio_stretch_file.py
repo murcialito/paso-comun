@@ -9,6 +9,8 @@ from parcel_intel.domain.discrepancy import DiscrepancyKind
 from parcel_intel.domain.strip_axis import AXIS_METHOD, StripAxis
 from parcel_intel.domain.trail import SourceKind
 
+WORLD = (((-1e9, -1e9), (1e9, -1e9), (1e9, 1e9), (-1e9, 1e9)),)  # lo contiene todo
+
 X, Y = 460000.0, 4436000.0
 AXIS = StripAxis("vp-2804399", ((X, Y), (X + 1000, Y)), 1000.0, 1, 0, (), 2000.0)
 
@@ -23,6 +25,7 @@ def _file() -> st.IndicioStretchFile:
         20.0,
         "28043",
         ("28043",),
+        WORLD,
     )
     without = st.without_axis(
         "b" * 16,

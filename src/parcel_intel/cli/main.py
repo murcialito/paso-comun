@@ -2935,7 +2935,9 @@ def _format_indicio_stretch_report(
         f"{code}: {len(report.indicios)} indicios (con eje={len(report.indicios) - without_total}, "
         f"sin eje={without_total}{detail(without)}), "
         f"{len(stretches)} tramos (muy_corto={sum(1 for s in stretches if s.too_short)}), "
-        f"trozos={pieces} (sin tramo={sum(unmapped.values())}{detail(unmapped)}) "
+        f"trozos={pieces} (sin tramo={sum(unmapped.values())}{detail(unmapped)}), "
+        f"fuera del municipio (indicios={without['sin_tramos_en_municipio']}, "
+        f"trozos={unmapped['tramo_fuera_del_municipio']}) "
         f"-> {output_dir / f'{code}.json'}"
     )
     bins = " ".join(
@@ -5028,12 +5030,13 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         )
         counts = stretch_counts.get(published.municipality_code)
         if counts is not None:
-            indicios, stretches, too_short, without = counts
+            indicios, stretches, too_short, without, outside = counts
             motivos = ", ".join(f"{motivo}={n}" for motivo, n in without)
             print(
                 f"{published.municipality_code}: {indicios} indicios en {stretches} tramos "
                 f"({too_short} muy cortos); {sum(n for _, n in without)} sin tramos"
                 + (f" ({motivos})" if motivos else "")
+                + f"; {outside} fuera del municipio"
             )
         street = street_counts.get(published.municipality_code)
         if street is not None:

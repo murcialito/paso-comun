@@ -347,6 +347,7 @@ class PublishDiscrepanciesUseCase:
                     p.stretch_notes.stretches,
                     p.stretch_notes.too_short,
                     p.stretch_notes.indicios_without_stretches,
+                    p.stretch_notes.outside_municipality,
                 )
                 for p in publications
             ),
@@ -470,7 +471,13 @@ class PublishDiscrepanciesUseCase:
         except NotPublishableReportError as error:
             raise _MunicipalityFailed(error.reason) from error  # sin «no publicable:»
         stretches = self._indicio_stretches(code, report, internal, ids)
-        decided = self._decide_withdrawals(code, report, internal, ids, stretches)
+        # Sin tramos en su municipio (#793): no se publica, y tampoco cuenta como retirado por #416.
+        in_municipality = tuple(
+            (record_id, public_id)
+            for record_id, public_id in ids
+            if stretches[record_id].no_axis_reason != "sin_tramos_en_municipio"
+        )
+        decided = self._decide_withdrawals(code, report, internal, in_municipality, stretches)
         by_record: Mapping[str, IndicioWithdrawal] = decided[0] if decided is not None else {}
         kept = tuple(
             (record_id, public_id)
@@ -521,10 +528,10 @@ class PublishDiscrepanciesUseCase:
         if (self._crossings is not None or self._withdrawn is not None) and decided is not None:
             internal_by_id = {record.record_id: record for record in internal.records}
             inputs = _CrossingInputs(
-                ids=ids,
+                ids=in_municipality,
                 stretches=stretches,
                 withdrawals=by_record,
-                zones={rid: internal_by_id[rid].discrepancy.zone for rid, _ in ids},
+                zones={rid: internal_by_id[rid].discrepancy.zone for rid, _ in in_municipality},
             )
         merged, warning = self._merge(build)
         return _Built(self._mark(code, merged), inputs, warning)

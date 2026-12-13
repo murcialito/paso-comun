@@ -8,6 +8,8 @@ from parcel_intel.domain import indicio_stretches as st
 from parcel_intel.domain.geometry import Line
 from parcel_intel.domain.strip_axis import StripAxis
 
+WORLD = (((-1e9, -1e9), (1e9, -1e9), (1e9, 1e9), (-1e9, 1e9)),)  # lo contiene todo
+
 X, Y = 460000.0, 4436000.0
 RID = "a" * 16
 
@@ -22,7 +24,7 @@ STRAIGHT = axis((X, Y), (X + 1000, Y))
 
 def compute(*pieces: Line, ax: StripAxis = STRAIGHT, width: float = 20.0) -> st.IndicioStretches:
     return st.compute_stretches(
-        RID, "SOLAPE", "ign_red_transporte", pieces, ax, width, "28043", ("28043",)
+        RID, "SOLAPE", "ign_red_transporte", pieces, ax, width, "28043", ("28043",), WORLD
     )
 
 
@@ -83,6 +85,7 @@ def test_salto_de_proyeccion_y_fuera_del_eje() -> None:
         200.0,
         "28043",
         (),
+        WORLD,
     )
     assert jump.pieces[0].reason in {"salto_de_proyeccion", None}
 
