@@ -28,12 +28,13 @@ from parcel_intel.ports.backoffice_release_state import ReleaseStateReader
 from parcel_intel.ports.errors import (
     BackofficeDeploymentMissingIndicioPackagesError,
     BackofficeDeploymentMissingPackagesError,
+    BackofficeDeploymentMissingStripPackagesError,
     BackofficeDeploymentRejectedError,
 )
 
 Phase = Literal["ok", "generacion", "armado", "estado"]
 
-_PROBLEM_PREFIX_RE = re.compile(r"^(indicios )?([0-9]{5})/")
+_PROBLEM_PREFIX_RE = re.compile(r"^(indicios |franjas )?([0-9]{5})/")
 _MUNICIPALITY_RE = re.compile(r"[0-9]{5}")
 GENERAL = "despliegue"
 """Tipo de los problemas que no son de un municipio (origen del Worker, límites, textos)."""
@@ -41,8 +42,8 @@ GENERAL = "despliegue"
 
 @dataclass(frozen=True)
 class ArmingFailure:
-    """Recuento de problemas de armado de un tipo (`candidatos`, `indicios` o `despliegue`) y
-    municipio (`""` si no es de uno)."""
+    """Recuento de problemas de armado de un tipo (`candidatos`, `indicios`, `franjas` o
+    `despliegue`) y municipio (`""` si no es de uno)."""
 
     kind: str
     municipality_code: str
@@ -59,6 +60,7 @@ class PreparationResult:
     summary: PreparationSummary | None = None
     candidates: tuple[MunicipalDeployment, ...] = ()
     indicios: tuple[MunicipalDeployment, ...] = ()
+    strips: tuple[MunicipalDeployment, ...] = ()
     without_indicios: tuple[str, ...] = ()
     crossings: int = 0
     crossings_warnings: int = 0
@@ -71,7 +73,8 @@ def _arming_failures(problems: tuple[str, ...]) -> tuple[ArmingFailure, ...]:
         if found is None:
             counts[(GENERAL, "")] += 1
         else:
-            counts[("indicios" if found.group(1) else "candidatos", found.group(2))] += 1
+            kind = found.group(1).strip() if found.group(1) else "candidatos"
+            counts[(kind, found.group(2))] += 1
     return tuple(ArmingFailure(kind, code, count) for (kind, code), count in sorted(counts.items()))
 
 
@@ -106,18 +109,22 @@ class PrepareBackofficeReleaseUseCase:
         candidates = (
             self._directory.package_municipalities() if candidate_codes is None else candidate_codes
         )
-        if not candidates and not indicios:
+        # Historia #776: las franjas no dependen de lo publicado; todos los municipios con índice.
+        strips = self._directory.strip_package_municipalities()
+        if not candidates and not indicios and not strips:
             return PreparationResult(
                 "armado",
                 arming_failures=(ArmingFailure(GENERAL, "", 1),),
                 without_indicios=tuple(without),
             )
         try:
-            armed = self._assembler.execute(candidates, tuple(indicios))
+            armed = self._assembler.execute(candidates, tuple(indicios), strips)
         except BackofficeDeploymentMissingPackagesError as error:
             return self._missing("candidatos", error.municipality_code, without)
         except BackofficeDeploymentMissingIndicioPackagesError as error:
             return self._missing("indicios", error.municipality_code, without)
+        except BackofficeDeploymentMissingStripPackagesError as error:
+            return self._missing("franjas", error.municipality_code, without)
         except BackofficeDeploymentRejectedError as error:
             return PreparationResult(
                 "armado",
@@ -138,13 +145,15 @@ class PrepareBackofficeReleaseUseCase:
             ),
             ficheros=armed.total_files,
             bytes=sum(item.size_bytes for item in armed.municipalities)
-            + sum(item.size_bytes for item in armed.indicio_municipalities),
+            + sum(item.size_bytes for item in armed.indicio_municipalities)
+            + sum(item.size_bytes for item in armed.strip_municipalities),
         )
         return PreparationResult(
             "ok",
             summary=summary,
             candidates=armed.municipalities,
             indicios=armed.indicio_municipalities,
+            strips=armed.strip_municipalities,
             without_indicios=tuple(without),
             crossings=crossings,
             crossings_warnings=warnings,

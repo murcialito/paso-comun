@@ -32,3 +32,5 @@
 - Solo confianza alta: descartado por el fundador el 2026-12-12.
 
 Trozos retirados en el backoffice: ADR 0138.
+
+Transporte en #776: los paquetes de franjas viajan al repo privado con `datos-privados subir-paquetes --fuente franjas` (catálogo `backoffice_franjas`, destino `derived/backoffice/paquetes_franjas/<ine>/`) y `preparar-despliegue-backoffice --paquetes-franjas` los arma sin depender de lo publicado.

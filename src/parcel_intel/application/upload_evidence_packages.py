@@ -9,14 +9,15 @@ Los mensajes llevan solo recuentos y textos fijos: nunca ids de candidato ni nom
 fichero. Sin red propia (todo pasa por los ports), sin LLM y sin reloj (la fecha llega dada).
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
 from parcel_intel.application.assemble_backoffice_deployment import candidate_package_problems
 from parcel_intel.domain.package_upload import (
-    CATALOG_PATH,
-    PACKAGES_SOURCE,
+    CANDIDATE_PACKAGES,
+    UploadKind,
     build_package_upload,
     current_entry,
 )
@@ -26,7 +27,10 @@ from parcel_intel.domain.private_catalog import (
     PrivateCatalogError,
     parse_catalog,
 )
-from parcel_intel.ports.backoffice_deployment import BackofficeDeploymentDirectory
+from parcel_intel.ports.backoffice_deployment import (
+    BackofficeDeploymentDirectory,
+    MunicipalPackageFiles,
+)
 from parcel_intel.ports.errors import PrivateDataStoreError
 from parcel_intel.ports.package_archive import PackageArchiver
 from parcel_intel.ports.private_data_publisher import PrivateDataPublisher
@@ -54,7 +58,16 @@ class UploadEvidencePackagesUseCase:
         publisher: PrivateDataPublisher,
         packages_root: Path,
         work_dir: Path,
+        *,
+        kind: UploadKind = CANDIDATE_PACKAGES,
+        validate: Callable[[str, MunicipalPackageFiles], list[str]] = candidate_package_problems,
+        read: Callable[[str], MunicipalPackageFiles | None] | None = None,
     ) -> None:
+        """`kind`, `validate` y `read` eligen la fuente (historia #776: paquetes de franjas con
+        la barrera de #774); por defecto, los paquetes de candidatos de #652."""
+        self._kind = kind
+        self._validate = validate
+        self._read = read if read is not None else directory.read_packages
         self._directory = directory
         self._archiver = archiver
         self._publisher = publisher
@@ -68,10 +81,10 @@ class UploadEvidencePackagesUseCase:
         return tuple(self._upload(code, day, commit, repository_url) for code in municipality_codes)
 
     def _upload(self, code: str, day: date, commit: str, repository_url: str) -> MunicipalUpload:
-        files = self._directory.read_packages(code)
+        files = self._read(code)
         if files is None:
             return MunicipalUpload(code, "fallo", reason=REASON_NO_PACKAGES)
-        problems = candidate_package_problems(code, files)
+        problems = self._validate(code, files)
         if problems:
             return MunicipalUpload(
                 code, "fallo", reason=f"{len(problems)} problemas en los paquetes"
@@ -84,7 +97,7 @@ class UploadEvidencePackagesUseCase:
             return MunicipalUpload(code, "fallo", reason=REASON_LOCAL_IO)
         packages = len(files.documents)
         try:
-            blob = self._publisher.catalog_blob(PACKAGES_SOURCE)
+            blob = self._publisher.catalog_blob(self._kind.source)
             existing = self._parse(blob)
             previous = current_entry(existing, code)
             if previous is not None and previous.sha256 == sha256:
@@ -98,6 +111,7 @@ class UploadEvidencePackagesUseCase:
                 sha256=sha256,
                 size_bytes=size,
                 package_count=packages,
+                kind=self._kind,
             )
             asset = target.parent / upload.asset_name
             target.rename(asset)
@@ -105,7 +119,7 @@ class UploadEvidencePackagesUseCase:
             self._publisher.publish_release_asset(upload.entry_id, upload.asset_name, asset)
             self._publisher.commit_file(upload.provenance_path, upload.provenance, None, message)
             self._publisher.commit_file(
-                CATALOG_PATH, upload.catalog, None if blob is None else blob[1], message
+                self._kind.catalog_path, upload.catalog, None if blob is None else blob[1], message
             )
         except PrivateCatalogError:
             return MunicipalUpload(code, "fallo", reason=REASON_CATALOG)
@@ -113,8 +127,7 @@ class UploadEvidencePackagesUseCase:
             return MunicipalUpload(code, "fallo", reason=error.reason)
         return MunicipalUpload(code, "subido", upload.entry_id, packages, size)
 
-    @staticmethod
-    def _parse(blob: tuple[bytes, str] | None) -> PrivateCatalog | None:
+    def _parse(self, blob: tuple[bytes, str] | None) -> PrivateCatalog | None:
         if blob is None:
             return None
-        return parse_catalog(CatalogDocument(name=f"{PACKAGES_SOURCE}.json", content=blob[0]))
+        return parse_catalog(CatalogDocument(name=f"{self._kind.source}.json", content=blob[0]))
