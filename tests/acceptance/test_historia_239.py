@@ -44,6 +44,7 @@ from tests.fixtures.sigpac.servidor import (
     resources,
 )
 from tests.network_guard import no_network
+from tests.red_support import assert_exit_ok
 
 pytestmark = pytest.mark.acceptance
 
@@ -505,7 +506,7 @@ def test_ca9_colmenar_con_red_real(
     code, out, err = run(
         monkeypatch, capsys, default_http_getter, *layer_args(cache, salida, "--municipio", "28043")
     )
-    assert code == 0, err
+    assert_exit_ok(code, err)
     document = read_layer(salida)
     recintos = document["properties"]["resumen"]["recintos"]
     assert 10_000 <= recintos <= 50_000, recintos

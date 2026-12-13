@@ -86,6 +86,11 @@
     "fuente": "plano_real_sitio_historico"
    },
    {
+    "atribucion": [],
+    "fecha_consulta": null,
+    "fuente": "topografia_grabada_historica"
+   },
+   {
     "atribucion": [
      "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es"
     ],
@@ -333,6 +338,17 @@
    "zona_edificada_distancia_m": 25.0,
    "zona_edificada_longitud_minima_m": 100.0
   }
+ },
+ "revision_indicios": {
+  "criterio": "Doble revisión del ADR 0068 sobre la huella huella_indicio@1 del tramo publicado; solo marcan las decisiones vigentes; las caducadas y huérfanas no dan marca.",
+  "metodo": "marca_revision_indicio@1",
+  "recuento": {
+   "comprobados_en_campo": 0,
+   "revisados": 0,
+   "sin_confirmar": 0,
+   "sin_marca": 3
+  },
+  "textos": null
  },
  "tramos": {
   "formato": "indicios_por_tramo@1",

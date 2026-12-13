@@ -43,6 +43,7 @@ from parcel_intel.domain.comparison_image import (
 )
 from parcel_intel.domain.public_card import BANNED_WORDS, banned_words_in
 from tests.adapters.pnoa.helpers import FIXTURES_DIR, LayerFixtureHttpGet
+from tests.red_support import assert_exit_ok
 
 IDEM_FIXTURE = (
     Path(__file__).parents[1] / "fixtures" / "idem_vuelos" / "tesela_1975_colmenar_z18.png"
@@ -361,13 +362,15 @@ def test_ca6_mismo_lote_mismos_bytes(tmp_path: Path) -> None:
 
 @pytest.mark.integration
 @pytest.mark.red
-def test_ca7_integracion_tramo_real_corto(tmp_path: Path) -> None:
+def test_ca7_integracion_tramo_real_corto(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     """CA7. [integración] Dado un tramo real corto del ámbito, cuando se ejecuta con red,
     entonces se cachean en `data/raw/` las cinco franjas (o sus omisiones `sin_cobertura`) y
     el manifiesto apunta a URL que devuelven los mismos sha256; nada se escribe en `site/`."""
     tramos = _write_stretches(tmp_path / "t.geojson", [_feature("a" * 16, X0, Y0, 80)])
     cache, out = tmp_path / "raw", tmp_path / "out"
-    assert _run(tramos, cache, out) == 0
+    assert_exit_ok(_run(tramos, cache, out), capsys.readouterr().err)
     assert list(cache.rglob("*.body"))
     (ventana,) = _manifest(out)["tramos"][0]["ventanas"]
     franjas = {i["franja"] for i in ventana["imagenes"]} | {

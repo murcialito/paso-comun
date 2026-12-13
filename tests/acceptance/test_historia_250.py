@@ -22,6 +22,7 @@ from parcel_intel.domain.watercourse_easement import (
     width_used,
 )
 from tests.municipal_layer_fixtures import FakeIgnHttp, NoNetwork
+from tests.red_support import assert_exit_ok
 
 pytestmark = pytest.mark.acceptance
 
@@ -337,7 +338,7 @@ def test_ca7_dos_ejecuciones_dan_ficheros_identicos(
 @pytest.mark.integration
 @pytest.mark.red
 def test_ca8_aranjuez_real_completa_con_al_menos_una_franja(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """[integración] Dado Aranjuez, cuando se descargan los cauces reales de IDEE y se
     cachean en `data/raw`, entonces el comando completa y el fichero tiene al menos una
@@ -352,6 +353,6 @@ def test_ca8_aranjuez_real_completa_con_al_menos_una_franja(
         "--salida",
         str(out),
     )
-    assert code == 0
+    assert_exit_ok(code, capsys.readouterr().err)
     data = json.loads((out / f"{ARANJUEZ}.geojson").read_text("utf-8"))
     assert len(data["features"]) >= 1

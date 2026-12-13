@@ -2591,3 +2591,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `publicar-discrepancias`, retirada de trozos, informes de diferencias.
 - **Lección** (#793): al medir cuánto cae de una línea dentro de un polígono sin shapely, cortar por los cruces y clasificar el punto medio da el resultado exacto, y un índice de aristas por bandas de y (50 m) lo hace rápido; los segmentos paralelos a una arista no dan cruce y quedan resueltos por el punto medio.
   - **Aplica a**: dominio de geometría, límites municipales.
+## [2026-12-13] Historia #800 — un timeout dentro de un comando no es un cambio real
+
+- **Lección** (#800): un test `red` que ejecuta un comando que captura el error de red y sale con 1 no deja pasar la excepción al hook de `red`; compruebe el código con `assert_exit_ok(code, capsys.readouterr().err)` (`tests/red_support.py`), que convierte las líneas `FALLO` de solo servicio no disponible en una excepción reintentable y omitible, y deja como fallo todo lo demás.
+  - **Aplica a**: tests `red` que comprueban el código de salida de un comando de la CLI.
