@@ -394,7 +394,9 @@ def test_ca9_la_publicacion_real_pierde_los_pares_duplicados() -> None:
     # Tras #792 (astillas del límite municipal, regeneración del 2026-12-13) salen 10 indicios
     # de 28013 y 19 de 28052, y con ellos 4 pares de 28013 y 1 de 28052: la publicación real
     # queda en 58 y 63 elementos. Los recuentos de #759 sin #792 eran (8, 7, 68) y (3, 3, 82).
-    expected = {"28013": (4, 3, 58), "28052": (2, 2, 63), "28170": (1, 1, 3)}
+    # Tras #793 (regeneración del 2026-12-13) salen 3 indicios más de 28013, todos sus tramos
+    # fuera del municipio, y con ellos un par: 28013 queda en 55 elementos.
+    expected = {"28013": (3, 2, 55), "28052": (2, 2, 63), "28170": (1, 1, 3)}
     for code, (pairs, mergeable, after) in expected.items():
         groups = _real_groups(code)
         if groups["united"]:
