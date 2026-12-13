@@ -160,6 +160,12 @@ REASON_PARTIAL_WITHOUT_RESOLUTION = (
     "aprobado; pide el texto al fundador"
 )
 REASON_MISSING_ACTS = "faltan los actos que cita el estado"
+REASON_ANNULMENT_NOT_PUBLISHABLE = (
+    "estado sin_clasificacion_vigente_localizada: no hay texto público aprobado; pide el "
+    "texto al fundador"
+)
+"""Motivo fijo (#794, ADR 0139): el estado de una clasificación anulada por sentencia no se
+publica hasta que el fundador apruebe su texto."""
 REASON_UNKNOWN_TYPE = "un tramo de la IDEM tiene un DS_TIPO desconocido"
 REASON_TEXTS_NOT_APPROVED = (
     "la huella de los textos del estado jurídico no es la aprobada; pide el visto bueno al fundador"
@@ -409,6 +415,8 @@ def public_legal_status_text(state: TrailLegalState, acts: Sequence[LegalAct]) -
             raise LegalStatusNotPublishableError(REASON_MISSING_ACTS)
         latest = max(precedents, key=LegalAct.sort_key)
         return LEGAL_STATUS_PRECEDENT.format(anio=latest.act_date.year)
+    if state == "sin_clasificacion_vigente_localizada":
+        raise LegalStatusNotPublishableError(REASON_ANNULMENT_NOT_PUBLISHABLE)
     if state in _FIXED_TEXTS:
         return _FIXED_TEXTS[state]
     raise LegalStatusNotPublishableError("estado no reconocido")

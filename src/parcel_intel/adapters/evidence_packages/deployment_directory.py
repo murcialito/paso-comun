@@ -127,12 +127,19 @@ class FileBackofficeDeploymentDirectory:
         )
 
     def package_municipalities(self) -> tuple[str, ...]:
-        if not self._packages.is_dir():
+        return self._municipalities_with_index(self._packages)
+
+    def strip_package_municipalities(self) -> tuple[str, ...]:
+        return self._municipalities_with_index(self._strip_packages)
+
+    @staticmethod
+    def _municipalities_with_index(root: Path) -> tuple[str, ...]:
+        if not root.is_dir():
             return ()
         return tuple(
             sorted(
                 entry.name
-                for entry in self._packages.iterdir()
+                for entry in root.iterdir()
                 if _MUNICIPALITY_DIR_RE.fullmatch(entry.name)
                 and entry.is_dir()
                 and not entry.is_symlink()

@@ -323,3 +323,68 @@ def test_coma_decimal_sin_ceros_sobrantes(metres: float, text: str) -> None:
         LegalWidth(1, "fijada_en_orden", metres), order(survey_clause=False)
     )
     assert described.startswith(f"{text} según")
+
+
+# --- Clasificación anulada por sentencia (historia #794, ADR 0139) ------------------------
+def _judgment(annuls: str | None = "BOE-A-1969-49149", **changes: object) -> ClassificationOrder:
+    values: dict[str, object] = {
+        "kind": "cumplimiento_de_sentencia",
+        "order_date": date(1978, 9, 15),
+        "survey_clause": False,
+        "annuls": annuls,
+    }
+    values.update(changes)
+    return order("BOE-A-1978-27728", **values)  # type: ignore[arg-type]
+
+
+def test_orden_de_cumplimiento_de_sentencia_exige_anula_valida() -> None:
+    judgment = _judgment()
+    assert judgment.annuls == "BOE-A-1969-49149"
+    for bad in (None, "no-boe", "BOE-A-1978-27728"):
+        with pytest.raises(InvalidLegalWidthError) as error:
+            _judgment(bad)
+        assert "annuls" in str(error.value)
+    with pytest.raises(InvalidLegalWidthError, match="frase de deslinde"):
+        _judgment(survey_clause=True)
+    with pytest.raises(InvalidLegalWidthError, match="annuls solo vale"):
+        order(annuls="BOE-A-1960-1")
+
+
+def test_anchura_anulada_sin_cifra_y_con_orden_de_sentencia() -> None:
+    judgment = _judgment()
+    width = LegalWidth(1, "clasificacion_anulada", annulled_by=judgment)
+    assert describe_legal_width(width, order()) == (
+        "clasificación anulada por sentencia (orden BOE-A-1978-27728); la orden "
+        "BOE-A-1969-49149 que la clasificaba no rige para esta vía; sin anchura vigente"
+    )
+    with pytest.raises(InvalidLegalWidthError, match="exige annulled_by"):
+        LegalWidth(1, "clasificacion_anulada")
+    with pytest.raises(InvalidLegalWidthError, match="no lleva cifra"):
+        LegalWidth(1, "clasificacion_anulada", minimum_m=6, annulled_by=judgment)
+    with pytest.raises(InvalidLegalWidthError, match="cumplimiento de sentencia"):
+        LegalWidth(1, "clasificacion_anulada", annulled_by=order())
+    with pytest.raises(InvalidLegalWidthError, match="solo vale en clasificacion_anulada"):
+        LegalWidth(1, "sin_anchura_en_orden", annulled_by=judgment)
+
+
+def test_via_y_catalogo_con_anulacion() -> None:
+    judgment = _judgment()
+    annulled = LegalWidth(1, "clasificacion_anulada", annulled_by=judgment)
+    trail = via("Colada", annulled)
+    catalog = LegalWidthCatalog("28180", (order(), judgment), (trail,))
+    assert catalog.trails[0].widths[0].annulled_by == judgment
+    with pytest.raises(InvalidLegalWidthError, match="clasificación o de modificación"):
+        via("Colada", LegalWidth(1, "sin_anchura_en_orden"), order_=judgment)
+    with pytest.raises(InvalidLegalWidthError, match="todos los tramos"):
+        via("Colada", annulled, LegalWidth(2, "pendiente_de_deslinde", 20.89))
+    with pytest.raises(InvalidLegalWidthError, match="no anula la orden de la vía"):
+        via("Colada", LegalWidth(1, "clasificacion_anulada", annulled_by=_judgment("BOE-A-1960-1")))
+    with pytest.raises(InvalidLegalWidthError, match="no declara"):
+        LegalWidthCatalog("28180", (order(),), (trail,))
+    later = _judgment(order_date=date(1960, 1, 1))
+    with pytest.raises(InvalidLegalWidthError, match="igual o posterior"):
+        LegalWidthCatalog(
+            "28180",
+            (order(), later),
+            (via("Colada", LegalWidth(1, "clasificacion_anulada", annulled_by=later)),),
+        )

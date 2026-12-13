@@ -35,6 +35,10 @@ uv run python -m parcel_intel.cli.main vias-pecuarias-municipios --sin-red   # s
 # otros_municipios, una línea por tramo (CD_VP, tipo, nombre, tramo, resultado y la anchura con su estado y su orden, el motivo o las candidatas) y las
 # huérfanas. No escribe nada (ni site/ ni data/derived/); sin LLM. Sin fichero = «sin orden localizada» (no es fallo). Un fichero no válido, un código
 # fuera del ámbito o un DS_TIPO desconocido en un municipio con orden fallan ese municipio (el lote sigue) y salen con 1. Sin --municipio ni --ambito sale con 1.
+# Clasificación anulada por sentencia (historia #794, ADR 0139): una orden puede ser `"tipo": "cumplimiento_de_sentencia"` con `"anula": "<id de otra orden
+# del fichero, de fecha anterior>"` y `frase_deslinde: false`; nunca es la `orden` de una vía. Las vías cuya clasificación anula llevan en todos sus tramos
+# `{"estado": "clasificacion_anulada", "anulada_por": "<id>"}`, sin cifra, y conservan su `orden`. Línea interna: «clasificación anulada por sentencia (orden …);
+# la orden … que la clasificaba no rige para esta vía; sin anchura vigente». Hoy: 28180, orden BOE-A-1978-27728 (la vía anulada no tiene tramo en la IDEM: sale huérfana).
 uv run python -m parcel_intel.cli.main anchuras-legales --municipio 28052 [--municipio ...] [--ambito] [--curated curated/vias_pecuarias] [--cache data/raw] [--sin-red]
 
 # Estado jurídico de las vías pecuarias (historia #390, ADR 0082): lee curated/vias_pecuarias/<ine>/estado_juridico.json (entrada humana bajo la guardia
@@ -51,6 +55,10 @@ uv run python -m parcel_intel.cli.main anchuras-legales --municipio 28052 [--mun
 # "licencia"}` (hoja «Datos a …» del Portal de Transparencia; URL de sus descargas, licencia literal del aviso legal; sin boletín). Solo la citan `clasificacion` (con `fecha`),
 # `deslinde_aprobado` y `amojonamiento`, con fecha de día no posterior a la extracción; pesan como uno de boletín. Cita interna «inventario de la Comunidad de Madrid, datos a
 # mayo de 2026». anchuras.json solo se lee si alguna clasificación cita una orden del BOE. Hoy curados: 28043, 28052 y 28170 (con la orden del BOE de anchuras.json), 28180.
+# Anulación (historia #794, ADR 0139): acto `clasificacion_anulada_sentencia` que cita, sin `fecha`, la orden `cumplimiento_de_sentencia` de anchuras.json y
+# exige en la misma vía una `clasificacion` de la orden anulada que alcance todos sus tramos. Una clasificación anulada no cuenta: la unidad queda
+# `sin_clasificacion_vigente_localizada` (prioridad entre clasificada_sin_deslinde_localizado y antecedente_sin_deslinde_aprobado; un deslinde aprobado sigue
+# mandando). Ese estado no tiene aún texto público aprobado: su publicación falla con un motivo fijo.
 uv run python -m parcel_intel.cli.main estado-juridico-vias --municipio 28180 [--municipio ...] [--ambito] [--curated curated/vias_pecuarias] [--cache data/raw] [--sin-red]
 
 # Capa de montes de utilidad pública por municipio (historia #220): IDEM `Zonas:IDEM_MA_MONTES_UP`, recorte con los límites del IGN, en
@@ -890,7 +898,7 @@ uv run python -m parcel_intel.cli.main datos-privados sincronizar [--datos data]
 # en stderr con solo recuentos (sin nombres de fichero ni `candidate_id`) y sale con 1; el lote sigue con el resto. Solo local: lo lanza el fundador o, si él lo pide en la sesión, Claude Code (ADR 0055 §5,
 # enmienda del 2026-11-28); con `CI` o `GITHUB_ACTIONS` definidas (aunque vacías) se niega y sale con 1 SIN excepción por `GITHUB_REPOSITORY` y sin llamar a `gh`. Sin acceso (sin `gh`, sin sesión)
 # imprime «sin acceso al repo de datos privados» y sale con 1. La fecha sale del reloj de `cli/` y el commit de `git rev-parse HEAD`. La subida real se pasa a mano (`pendiente-local`, CA8 de #652).
-uv run python -m parcel_intel.cli.main datos-privados subir-paquetes --municipio 28043 [--municipio ...] [--paquetes data/derived/backoffice/paquetes]
+uv run python -m parcel_intel.cli.main datos-privados subir-paquetes --municipio 28043 [--municipio ...] [--paquetes data/derived/backoffice/paquetes] [--fuente candidatos|franjas] [--paquetes-franjas data/derived/backoffice/paquetes_franjas]  # con --fuente franjas (#776) sube los paquetes de franjas: valida con la barrera de #774, catálogo backoffice_franjas, destino derived/backoffice/paquetes_franjas/<ine>/; salida `<ine>: subido <id> (<N> paquetes, <bytes> bytes)` o `<ine>: sin cambios`
 
 # Subir los cruces con infraestructura al repo privado (historia #748, ADR 0131 §4): por municipio lee `<--cruces>/<ine>.json` (el fichero interno de `publicar-discrepancias`, #745) con el mismo lector
 # validado y, si su sha256 no es el de la entrada vigente de `catalogo/backoffice_cruces.json`, publica la release `backoffice-cruces-<ine>-<AAAAMMDD>-<sha8>` con el fichero como adjunto (`fichero`, sin tar,
@@ -998,7 +1006,8 @@ uv run python -m parcel_intel.cli.main armar-backoffice [--municipio 28043 ...] 
 # `--cruces` (historia #746, por defecto `data/derived/backoffice/cruces_infraestructura`, el destino de la sincronización del repo privado) es el directorio del fichero interno de cruces; con él los paquetes
 # de indicios llevan `cruces.json` (ver `paquete-indicios`) y `huella_despliegue@1` cambia cuando cambia. Sin fichero o desfasado, despliega como antes. Imprime `cruces con infraestructura: <n> (<n> municipios
 # sin cruces por aviso)` solo si hay cruces o avisos: solo recuentos.
-uv run python -m parcel_intel.cli.main preparar-despliegue-backoffice [--municipio 28043 ... | --todos-los-paquetes] [--municipio-indicios 28043 ... | --indicios-ambito] [--publicado site/datos] [--paquetes data/derived/backoffice/paquetes] [--paquetes-indicios data/derived/backoffice/paquetes_indicios] [--worker infra/revision-worker] [--salida data/derived/backoffice/despliegue] [--cruces data/derived/backoffice/cruces_infraestructura] [--estado estado_backoffice.json] [--resumen resumen.json]
+# `--paquetes-franjas` (historia #776, por defecto `data/derived/backoffice/paquetes_franjas`, destino de la sincronización de `backoffice_franjas`) incluye en el armado todos los municipios con `indice.json` bajo ese directorio (las franjas no dependen de lo publicado: un municipio sin indicios publicados se arma igual). Sin directorio, huella y salida como antes. Imprime `franjas: <ine,…> (<n> ficheros)`; un paquete que no vale sale con 4 (`FALLO armado: <N> problemas en franjas de <ine>`).
+uv run python -m parcel_intel.cli.main preparar-despliegue-backoffice [--municipio 28043 ... | --todos-los-paquetes] [--municipio-indicios 28043 ... | --indicios-ambito] [--publicado site/datos] [--paquetes data/derived/backoffice/paquetes] [--paquetes-indicios data/derived/backoffice/paquetes_indicios] [--worker infra/revision-worker] [--salida data/derived/backoffice/despliegue] [--cruces data/derived/backoffice/cruces_infraestructura] [--paquetes-franjas data/derived/backoffice/paquetes_franjas] [--estado estado_backoffice.json] [--resumen resumen.json]
 # Pasada del piloto en los 7 municipios (historia #512): sin comando nuevo. `docs/runbook-piloto-candidatos.md` fija el orden (capas previas → `catastro-caminos` → `discrepancias` → `candidatos-corte` →
 # `imagenes-comparacion` → `paquete-evidencia` → `armar-backoffice`), la tabla de municipios (comparada por test con `CADASTRE_MUNICIPALITIES`), la verificación por paso y la plantilla de
 # resultados («Pasada local del piloto (#512)» en REGISTRY.md, solo recuentos). La pasada real con Catastro es local y del fundador (`pendiente-local`); nada de los `pendiente_local` se publica.

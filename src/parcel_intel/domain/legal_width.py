@@ -22,15 +22,22 @@ from parcel_intel.domain.livestock_trail import LivestockTrail, livestock_trail_
 from parcel_intel.domain.provenance import Provenance, Redistribution
 
 LegalWidthStatus = Literal[
-    "fijada_en_orden", "pendiente_de_deslinde", "variable_con_minimo", "sin_anchura_en_orden"
+    "fijada_en_orden",
+    "pendiente_de_deslinde",
+    "variable_con_minimo",
+    "sin_anchura_en_orden",
+    "clasificacion_anulada",
 ]
 LivestockTrailClass = Literal["cañada", "cordel", "vereda", "colada"]
-OrderKind = Literal["clasificacion", "modificacion"]
+OrderKind = Literal["clasificacion", "modificacion", "cumplimiento_de_sentencia"]
 AssociationOutcome = Literal["casada", "ambigua", "sin_casar"]
 
 LEGAL_WIDTH_STATUSES: tuple[LegalWidthStatus, ...] = get_args(LegalWidthStatus)
 LIVESTOCK_TRAIL_CLASSES: tuple[LivestockTrailClass, ...] = get_args(LivestockTrailClass)
 ORDER_KINDS: tuple[OrderKind, ...] = get_args(OrderKind)
+CLASSIFYING_ORDER_KINDS: frozenset[OrderKind] = frozenset({"clasificacion", "modificacion"})
+"""Órdenes que clasifican: las únicas que pueden ser la `orden` de una vía. Una de
+cumplimiento de sentencia solo anula (historia #794, ADR 0139)."""
 
 BOE_SOURCE = "BOE"
 BOE_REUSE_LICENSE = (
@@ -82,8 +89,10 @@ def _positive_figure(value: float | None, field: str) -> None:
 
 @dataclass(frozen=True)
 class ClassificationOrder:
-    """Disposición del BOE que clasifica (o modifica la clasificación de) las vías
-    pecuarias de un término. `survey_clause` es verdadero si su texto dice que la
+    """Disposición del BOE del catálogo de un término: la que clasifica (o modifica la
+    clasificación de) sus vías pecuarias o, desde #794 (ADR 0139), la que cumple una
+    sentencia que anula otra orden del catálogo (`annuls`, solo en
+    `cumplimiento_de_sentencia`). `survey_clause` es verdadero si su texto dice que la
     anchura «quedará definitivamente fijada al practicarse el deslinde»."""
 
     identifier: str
@@ -94,12 +103,26 @@ class ClassificationOrder:
     attribution: str
     survey_clause: bool
     provenance: Provenance
+    annuls: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.identifier, str) or not BOE_IDENTIFIER_RE.fullmatch(self.identifier):
             raise InvalidLegalWidthError("identifier no cumple ^BOE-A-AAAA-N$")
         if self.kind not in ORDER_KINDS:
             raise InvalidLegalWidthError("kind no reconocido")
+        if self.kind == "cumplimiento_de_sentencia":
+            if not isinstance(self.annuls, str) or not BOE_IDENTIFIER_RE.fullmatch(self.annuls):
+                raise InvalidLegalWidthError(
+                    "annuls es obligatorio en cumplimiento_de_sentencia y cumple ^BOE-A-AAAA-N$"
+                )
+            if self.annuls == self.identifier:
+                raise InvalidLegalWidthError("annuls no puede ser la propia orden")
+            if self.survey_clause is not False:
+                raise InvalidLegalWidthError(
+                    "una orden de cumplimiento de sentencia no lleva la frase de deslinde"
+                )
+        elif self.annuls is not None:
+            raise InvalidLegalWidthError("annuls solo vale en cumplimiento_de_sentencia")
         if self.record_url != boe_record_url(self.identifier):
             raise InvalidLegalWidthError("record_url no es la ficha del BOE de la orden")
         if not isinstance(self.pdf_url, str) or not BOE_PDF_URL_RE.fullmatch(self.pdf_url):
@@ -128,12 +151,16 @@ class LegalWidth:
 
     - `fijada_en_orden` y `pendiente_de_deslinde`: `metres` > 0, sin mínimo.
     - `variable_con_minimo`: `minimum_m` > 0, sin `metres`.
-    - `sin_anchura_en_orden`: ni `metres` ni mínimo."""
+    - `sin_anchura_en_orden`: ni `metres` ni mínimo.
+    - `clasificacion_anulada` (#794, ADR 0139): ni `metres` ni mínimo; `annulled_by` es la
+      orden de cumplimiento de sentencia que anula la clasificación. Solo este estado lo
+      lleva."""
 
     section: int
     status: LegalWidthStatus
     metres: float | None = None
     minimum_m: float | None = None
+    annulled_by: ClassificationOrder | None = None
 
     def __post_init__(self) -> None:
         if isinstance(self.section, bool) or not isinstance(self.section, int):
@@ -151,7 +178,16 @@ class LegalWidth:
             if self.metres is not None:
                 raise InvalidLegalWidthError("metres no vale en variable_con_minimo")
         elif self.metres is not None or self.minimum_m is not None:
-            raise InvalidLegalWidthError("sin_anchura_en_orden no lleva cifra")
+            raise InvalidLegalWidthError(f"{self.status} no lleva cifra")
+        if self.status == "clasificacion_anulada":
+            if not isinstance(self.annulled_by, ClassificationOrder):
+                raise InvalidLegalWidthError("clasificacion_anulada exige annulled_by")
+            if self.annulled_by.kind != "cumplimiento_de_sentencia":
+                raise InvalidLegalWidthError(
+                    "annulled_by debe ser una orden de cumplimiento de sentencia"
+                )
+        elif self.annulled_by is not None:
+            raise InvalidLegalWidthError("annulled_by solo vale en clasificacion_anulada")
 
 
 @dataclass(frozen=True)
@@ -176,7 +212,25 @@ class ClassifiedLivestockTrail:
             raise InvalidLegalWidthError("widths necesita al menos una anchura")
         if [w.section for w in self.widths] != list(range(1, len(self.widths) + 1)):
             raise InvalidLegalWidthError("los tramos deben ser 1..n consecutivos y en orden")
+        if self.order.kind not in CLASSIFYING_ORDER_KINDS:
+            raise InvalidLegalWidthError(
+                "la orden de una vía debe ser de clasificación o de modificación"
+            )
         statuses = {w.status for w in self.widths}
+        if "clasificacion_anulada" in statuses:
+            if statuses != {"clasificacion_anulada"}:
+                raise InvalidLegalWidthError(
+                    "o todos los tramos de una vía están anulados o ninguno"
+                )
+            annulling = {w.annulled_by for w in self.widths}
+            if len(annulling) != 1:
+                raise InvalidLegalWidthError(
+                    "todos los tramos anulados de una vía citan la misma orden en annulled_by"
+                )
+            [annulment] = annulling
+            assert annulment is not None
+            if annulment.annuls != self.order.identifier:
+                raise InvalidLegalWidthError("annulled_by no anula la orden de la vía")
         if self.order.survey_clause and "fijada_en_orden" in statuses:
             raise InvalidLegalWidthError(
                 "en una orden con la frase de deslinde, toda anchura con cifra es "
@@ -224,6 +278,23 @@ class LegalWidthCatalog:
                 )
             names.add(key)
             cited.add(trail.order.identifier)
+            for width in trail.widths:
+                if width.annulled_by is None:
+                    continue
+                if width.annulled_by not in self.orders:
+                    raise InvalidLegalWidthError(
+                        "una anchura anulada cita una orden que el catálogo no declara"
+                    )
+                cited.add(width.annulled_by.identifier)
+        by_id = {order.identifier: order for order in self.orders}
+        for order in self.orders:
+            if order.annuls is None:
+                continue
+            annulled = by_id.get(order.annuls)
+            if annulled is None:
+                raise InvalidLegalWidthError("una orden anula otra que el catálogo no declara")
+            if annulled.order_date >= order.order_date:
+                raise InvalidLegalWidthError("una orden anula otra de fecha igual o posterior")
         if cited != set(identifiers):
             raise InvalidLegalWidthError("una orden no la cita ninguna vía")
 
@@ -500,5 +571,12 @@ def describe_legal_width(width: LegalWidth, order: ClassificationOrder) -> str:
         return (
             f"variable, mínimo {format_metres(width.minimum_m)} m según la orden "
             f"{identifier}; la determina el deslinde"
+        )
+    if width.status == "clasificacion_anulada":
+        assert width.annulled_by is not None
+        return (
+            "clasificación anulada por sentencia (orden "
+            f"{width.annulled_by.identifier}); la orden {identifier} que la clasificaba no rige "
+            "para esta vía; sin anchura vigente"
         )
     return f"la orden {identifier} no da anchura"

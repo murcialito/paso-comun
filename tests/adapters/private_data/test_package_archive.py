@@ -35,3 +35,17 @@ def test_distinta_hora_de_modificacion_da_los_mismos_bytes(tmp_path: Path) -> No
     second = tmp_path / "2.tar.gz"
     ReproducibleTarArchiver().archive(source, second)
     assert first.read_bytes() == second.read_bytes()
+
+
+def test_subcarpetas_con_ruta_relativa_ordenada(tmp_path: Path) -> None:
+    """Historia #776: los paquetes de franjas llevan una subcarpeta por señal."""
+    root = tmp_path / "28043"
+    (root / "senal_b").mkdir(parents=True)
+    (root / "senal_a").mkdir()
+    (root / "indice.json").write_text("{}", encoding="utf-8")
+    (root / "senal_b" / "1.json").write_text("{}", encoding="utf-8")
+    (root / "senal_a" / "2.json").write_text("{}", encoding="utf-8")
+    target = tmp_path / "a.tar.gz"
+    ReproducibleTarArchiver(recursive=True).archive(root, target)
+    with tarfile.open(target, "r:gz") as archive:
+        assert archive.getnames() == ["indice.json", "senal_a/2.json", "senal_b/1.json"]

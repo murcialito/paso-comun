@@ -450,7 +450,8 @@ def test_ca7_fichero_real_17_vias_y_20_anchuras() -> None:
     assert statuses == {
         "pendiente_de_deslinde": 17,
         "fijada_en_orden": 1,
-        "variable_con_minimo": 1,
+        # #794 (ADR 0139): la de mínimo 6 m de 28180 quedó anulada por la orden de 1978.
+        "clasificacion_anulada": 1,
         "sin_anchura_en_orden": 1,
     }
     assert figures[("28170", "Vereda del Raso", 1)] == ("pendiente_de_deslinde", 20.89, None)
@@ -458,7 +459,8 @@ def test_ca7_fichero_real_17_vias_y_20_anchuras() -> None:
     assert figures[("28052", "Cañada Galiana", 2)] == ("pendiente_de_deslinde", 75.22, None)
     assert figures[("28180", "Vereda de las Asperillas", 1)] == ("fijada_en_orden", 33.43, None)
     assert figures[("28180", "Vereda de las Asperillas", 2)] == ("sin_anchura_en_orden", None, None)
-    assert figures[("28180", "Colada Toledana", 1)] == ("variable_con_minimo", None, 6.0)
+    # #794 (ADR 0139): anulada por la orden de 1978; ya no lleva el mínimo de 6 m.
+    assert figures[("28180", "Colada Toledana", 1)] == ("clasificacion_anulada", None, None)
     assert figures[("28052", "Colada del Serranillo", 1)] == ("pendiente_de_deslinde", 12.0, None)
     assert figures[("28052", "Vereda de La Blanca", 1)] == ("pendiente_de_deslinde", 6.69, None)
     # Cifras de REGISTRY (sección de #281).

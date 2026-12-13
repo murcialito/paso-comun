@@ -24,7 +24,9 @@ La citan solo `clasificacion` (que entonces lleva `fecha`), `deslinde_aprobado` 
 `amojonamiento`, con fecha de día no posterior a la extracción.
 
 `fecha_publicacion` solo en las disposiciones del BOE (en BOCM y BOPM sale del id). Una
-`clasificacion` no lleva `fecha`. `alcance`: `"via_completa"`, `"sin_tramo_asignado"` o una
+`clasificacion` de boletín no lleva `fecha`, ni tampoco una
+`clasificacion_anulada_sentencia` (ADR 0139: cita la orden de cumplimiento de sentencia de
+`anchuras.json`). `alcance`: `"via_completa"`, `"sin_tramo_asignado"` o una
 lista de tramos. Un fichero ausente es «sin datos» (`None`); uno que existe y no vale lanza
 `LegalStatusCatalogFileError`. Con stdlib `json` (lección de #168): los mensajes nombran
 campo y posición («disposición 2», «vía 1, acto 3») y cuentan las claves desconocidas sin
@@ -45,6 +47,7 @@ from parcel_intel.domain.legal_status import (
     INVENTORY_SOURCE,
     LEGAL_ACT_KINDS,
     LEGAL_STATUS_FILE_NAME,
+    WIDTH_ORDER_ACT_KINDS,
     ActScope,
     Bulletin,
     BulletinDisposition,
@@ -258,7 +261,8 @@ def _parse_act(raw: object, where: str, dispositions: dict[str, Disposition]) ->
         raise _Invalid(f"{where}: tipo no reconocido (válidos: {', '.join(LEGAL_ACT_KINDS)})")
     raw_id = data.get("disposicion")
     inventory = isinstance(raw_id, str) and INVENTORY_IDENTIFIER_RE.fullmatch(raw_id) is not None
-    required = _ACT_BASE if kind == "clasificacion" and not inventory else _ACT_BASE | {"fecha"}
+    width_order = kind in WIDTH_ORDER_ACT_KINDS and not inventory
+    required = _ACT_BASE if width_order else _ACT_BASE | {"fecha"}
     _check_keys(data, required, required | _ACT_OPTIONAL, where)
     disposition_id = data["disposicion"]
     if not isinstance(disposition_id, str):
@@ -268,9 +272,10 @@ def _parse_act(raw: object, where: str, dispositions: dict[str, Disposition]) ->
             raise _Invalid(f"{where}: disposicion no está declarada en disposiciones")
         act_date: date | None
         act_date, precision = _act_date(data, where, None)
-    elif kind == "clasificacion":
+    elif width_order:
         if not BOE_IDENTIFIER_RE.fullmatch(disposition_id):
-            raise _Invalid(f"{where}: disposicion de una clasificación no cumple ^BOE-A-AAAA-N$")
+            what = "clasificación" if kind == "clasificacion" else "anulación"
+            raise _Invalid(f"{where}: disposicion de una {what} no cumple ^BOE-A-AAAA-N$")
         act_date = None
         precision = "dia"
     else:
