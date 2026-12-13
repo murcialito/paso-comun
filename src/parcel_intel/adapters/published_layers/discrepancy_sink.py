@@ -123,7 +123,13 @@ from parcel_intel.domain.indicio_stretches import (
     STRETCH_METHOD,
     stretch_thresholds,
 )
-from parcel_intel.domain.indicio_union_types import UNION_METHOD, PublishedUnion, UnionNotes
+from parcel_intel.domain.indicio_union_types import (
+    UNION_METHOD,
+    UNION_NEAR_METHOD,
+    UNION_SIDECAR_METHOD_V2,
+    PublishedUnion,
+    UnionNotes,
+)
 from parcel_intel.domain.piece_withdrawal import (
     SIGNAL_METHODS,
     WITHDRAWAL_METHOD,
@@ -624,14 +630,27 @@ UNION_KEYS = ("metodo", "fuentes", "origenes")
 UNION_ORIGIN_KEYS = ("tramo", "indicio", "huella_sha256")
 UNION_SIDECAR_KEYS = ("metodo", "regla", "textos", "recuento")
 UNION_COUNT_KEYS = ("tramos_unidos", "tramos_absorbidos", "pares_no_unidos")
+UNION_COUNT_KEYS_V2 = (
+    "tramos_unidos",
+    "tramos_unidos_casi_iguales",
+    "tramos_absorbidos",
+    "pares_no_unidos",
+    "pares_casi_iguales_no_unidos",
+)
+UNION_FEATURE_METHODS = (UNION_METHOD, UNION_NEAR_METHOD)
+UNION_SIDECAR_COUNT_KEYS = {
+    UNION_METHOD: UNION_COUNT_KEYS,
+    UNION_SIDECAR_METHOD_V2: UNION_COUNT_KEYS_V2,
+}
 """Listas cerradas del bloque `union` de cada feature unida y del bloque
-`union_fuentes_contraste` del `.procedencia.json` (#759, ADR 0133)."""
+`union_fuentes_contraste` del `.procedencia.json` (#759, ADR 0133), por versión: @2 si en el
+municipio hubo candidatos casi iguales (#804, ADR 0140)."""
 
 
 def union_document(union: PublishedUnion) -> dict[str, object]:
     """Bloque `union` de una feature unida: método, contrapartes y orígenes con su huella."""
     return {
-        "metodo": UNION_METHOD,
+        "metodo": UNION_NEAR_METHOD if union.near else UNION_METHOD,
         "fuentes": list(union.sources),
         "origenes": [
             {"tramo": o.tramo_id, "indicio": o.indicio_id, "huella_sha256": o.fingerprint}
@@ -642,11 +661,27 @@ def union_document(union: PublishedUnion) -> dict[str, object]:
 
 def union_sidecar(notes: UnionNotes) -> dict[str, object]:
     """Bloque `union_fuentes_contraste` del `.procedencia.json`: regla, marca y recuentos, sin
-    ids."""
+    ids. Sin candidatos casi iguales, el de #759 byte a byte; con ellos, @2 (#804, ADR 0140)."""
     validation = union_texts.UNION_TEXT_VALIDATION if union_texts.union_texts_approved() else None
+    near = notes.near_candidates
+    count: dict[str, int] = (
+        {
+            "tramos_unidos": notes.merged,
+            "tramos_unidos_casi_iguales": notes.merged_near,
+            "tramos_absorbidos": notes.absorbed,
+            "pares_no_unidos": notes.not_merged,
+            "pares_casi_iguales_no_unidos": notes.near_not_merged,
+        }
+        if near
+        else {
+            "tramos_unidos": notes.merged,
+            "tramos_absorbidos": notes.absorbed,
+            "pares_no_unidos": notes.not_merged,
+        }
+    )
     return {
-        "metodo": UNION_METHOD,
-        "regla": union_texts.UNION_RULE_TEXT,
+        "metodo": UNION_SIDECAR_METHOD_V2 if near else UNION_METHOD,
+        "regla": union_texts.UNION_RULE_TEXT_V2 if near else union_texts.UNION_RULE_TEXT,
         "textos": (
             {
                 "validado_por_fundador": validation.validated_by_founder.isoformat(),
@@ -656,11 +691,7 @@ def union_sidecar(notes: UnionNotes) -> dict[str, object]:
             if validation is not None
             else None
         ),
-        "recuento": {
-            "tramos_unidos": notes.merged,
-            "tramos_absorbidos": notes.absorbed,
-            "pares_no_unidos": notes.not_merged,
-        },
+        "recuento": count,
     }
 
 
@@ -1042,6 +1073,7 @@ class GeoJsonPublishedDiscrepancySink:
         ids = [o.tramo_id for o in union.origins]
         if (
             tuple(block) != UNION_KEYS
+            or block["metodo"] not in UNION_FEATURE_METHODS
             or len(union.origins) < 2
             or len(union.sources) != len(union.origins)
             or len(set(ids)) != len(ids)
@@ -1160,7 +1192,8 @@ class GeoJsonPublishedDiscrepancySink:
             not isinstance(union_block, dict)
             or tuple(union_block) != UNION_SIDECAR_KEYS
             or not isinstance(union_block["recuento"], dict)
-            or tuple(union_block["recuento"]) != UNION_COUNT_KEYS
+            or tuple(union_block["recuento"])
+            != UNION_SIDECAR_COUNT_KEYS.get(str(union_block["metodo"]))
         ):
             raise PublishedLayerError(f"{label}: unión por fuente de contraste: {_INVALID_KEYS}")
         context_block = sidecar_doc.get("contexto_retirado")
