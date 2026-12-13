@@ -15,6 +15,7 @@ from parcel_intel.adapters.published_layers.discrepancy_sink import (
     UNION_COUNT_KEYS_V2,
     GeoJsonPublishedDiscrepancySink,
 )
+from parcel_intel.cli import main as cli
 from parcel_intel.domain import indicio_union
 from parcel_intel.domain.discrepancy_report import DiscrepancyRecord, MunicipalDiscrepancyReport
 from parcel_intel.domain.geometry import Geometry, MultiLineGeometry
@@ -69,6 +70,14 @@ CATASTRO_CUT = polyline((0, 0), (450, 10), (900, 0))
 IGN_CUT = polyline((40, 3), (450, 13), (860, 4))
 TIP = polyline((0, 0), (450, 10), (900, 0), (1020, 0))  # sobresale 120 m: Hausdorff ~160 m
 LONG_TIP = polyline((0, 0), (450, 10), (900, 0), (1300, 0))  # sobresale 400 m: solape < 0,8
+
+
+@pytest.fixture(autouse=True)
+def _sin_guarda_de_ci(monkeypatch: pytest.MonkeyPatch) -> None:
+    """`importar-decisiones-indicios` se niega con `CI` o `GITHUB_ACTIONS` definidas (solo lo
+    lanza el fundador en local); el CI de GitHub las define, así que CA6 las quita (como #759)."""
+    for name in cli.PRIVATE_DATA_ENV_GUARD:
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture

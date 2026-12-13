@@ -290,3 +290,29 @@ def test_un_grupo_exacto_sigue_siendo_exacto() -> None:
     (group,) = contrast_groups(_pair())
     assert group.exact and group.close
     assert [m.counterpart_kind for m in group.members] == list(CONTRAST_ORDER)
+
+
+def test_casi_igual_imagenes_del_origen_que_conserva_la_geometria(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """ADR 0140 §4: imágenes y filas de ortofoto del origen que conserva la geometría si tiene
+    ventana; solo si no la tiene, del otro."""
+    approve_union_texts(monkeypatch)
+    pub = near_pair(straight(0, 1000), straight(40, 960, 3.0))
+    items = list(pub.content.items)
+    catastro = next(i for i in items if i.counterpart_kind == "catastro_vt")
+    ign = next(i for i in items if i.counterpart_kind == "ign_red_transporte")
+    assert catastro.images.window is not None and ign.images.window is not None
+    assert catastro.images != ign.images
+    (merged,) = merge_contrast_sources(pub, fingerprints(pub)).publication.content.items
+    assert merged.zone == catastro.zone
+    assert merged.images == catastro.images
+    assert merged.convergence.images_note == catastro.convergence.images_note
+    without = dataclasses.replace(
+        catastro,
+        images=dataclasses.replace(catastro.images, window=None, not_available=NOT_AVAILABLE_TEXT),
+    )
+    pub = _replace_items(pub, [without if i is catastro else i for i in items])
+    (merged,) = merge_contrast_sources(pub, fingerprints(pub)).publication.content.items
+    assert merged.zone == catastro.zone
+    assert merged.images == ign.images
