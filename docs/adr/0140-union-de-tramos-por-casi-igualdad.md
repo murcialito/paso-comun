@@ -21,7 +21,7 @@ La unión de la #759 (ADR 0133) solo junta dos tramos que solo difieren en la fu
 
 ## Consecuencias
 
-- Se unen unos 12 pares más en lo publicado hoy; dos pares de ~0,8 con puntas de 160–220 m siguen separados y se cuentan.
+- Se unen unos 12 pares más en lo publicado antes de #793 (medido con shapely en el diseño); dos pares de ~0,8 con puntas de 160–220 m siguen separados y se cuentan. Con la implementación stdlib, sobre la regeneración local con #793: 11 unidos por casi igualdad (28043: 3, 28052: 7, 28170: 1) y 11 grupos candidatos no unidos (28013: 4, 28043: 5, 28052: 2); 28180 no cambia ni un byte y 28013 solo cambia su `.procedencia.json` (pasa a @2 por sus candidatos no unidos).
 - La feature unida muestra el recorte del primer origen: puede diferir del de la otra fuente hasta 100 m en un extremo. Es un indicio a verificar, no una medida de la segunda fuente.
 - Las aprobaciones de los tramos unidos caducan una vez; los rechazos se trasladan.
 - Los umbrales son valores técnicos medidos sobre cinco municipios: si al ampliar aparecen pares en el hueco 62–161 m, se revisan con una historia nueva.
