@@ -172,6 +172,8 @@ class StretchNotes:
     stretches: int
     too_short: int
     previous_ids: int  # ids anteriores distintos
+    outside_municipality: int = 0
+    """Indicios que no se publican porque todos sus tramos caen fuera del municipio (#793)."""
 
 
 __all__ = [

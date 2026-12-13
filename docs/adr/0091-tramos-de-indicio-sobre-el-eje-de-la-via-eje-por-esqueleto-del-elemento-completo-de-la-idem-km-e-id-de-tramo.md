@@ -149,3 +149,20 @@ Ejecutada en local por Claude Code a petición del fundador el 2026-12-01, con l
 
 - §7: la tabla trozo → tramo lleva además, por trozo, `intervalos_km`: los intervalos `[inicio, fin]` de km del eje (0,01 m, ordenados, sin solapes) que resultan de unir los de sus piezas válidas con huecos de hasta 25 m; `[]` si el trozo lleva motivo. Así #416 puede restar de un tramo los km de un trozo retirado sin releer el eje. El método pasa a `tramos_indicio@2`.
 - §6: la clave del hash del id sigue siendo `tramos_indicio@1|…` (constante `STRETCH_ID_KEY`), de modo que los ids `ti-` no cambian con el método.
+
+## Enmienda 2026-12-12 (historia #793, hija de #791): tramos fuera del municipio
+
+Contexto. El tramo es un trozo del eje del elemento completo de la IDEM y puede salir del municipio del informe. En el piloto había tramos publicados con el 0 % de su longitud dentro de su municipio.
+
+Decisión.
+1. Cada tramo mide `parte_en_municipio` (`IndicioStretch.share_in_municipality`): longitud del tramo dentro del límite del IGN del municipio del informe / longitud del tramo. Es exacta (el eje se corta en sus cruces con el límite y cada subsegmento se clasifica por su punto medio; `line_share_inside`, en el dominio) y se guarda con 3 decimales.
+2. Un tramo con parte 0 (a 3 decimales) no se escribe; sus trozos llevan el motivo `tramo_fuera_del_municipio`. Un indicio que se queda sin tramos es `sin_tramos_en_municipio` (distinto de `sin_tramos_sobre_eje`, que sigue publicándose como sin eje) y no se publica: `publicar-discrepancias` lo cuenta (`fuera_del_municipio` en el bloque `tramos` del `.procedencia.json`, sin ids).
+3. Un tramo parcialmente dentro se publica entero, con su id y sus km: no se recorta.
+4. Método `tramos_indicio@3`; la clave del id sigue siendo `tramos_indicio@1`. Un fichero @2 lo rechaza `publicar-discrepancias` con `STRETCH_FILE_METHOD`.
+5. El fundador aceptó (2026-12-12) que esto retire automáticamente también indicios dudosos de piezas legítimas, con su motivo en el informe de diferencias; prevalece sobre «los dudosos no se eliminan automáticamente» del CA5 de #791 para ese caso.
+
+Alternativas descartadas.
+- Recortar el tramo al límite: la línea del IGN y la de la IDEM no coinciden, y el eje de una vía que va por la linde la cruza una y otra vez; recortar trocearía tramos legítimos y cambiaría sus ids públicos (llevan los km). Además exigiría un port de geoprocesamiento de líneas.
+- Un umbral de parte mínima distinto de 0: sin datos para fijarlo; queda para cuando haya casos.
+
+Consecuencias. Algunos tramos dibujados siguen cruzando un poco el límite. Las revisiones sobre un indicio que deja de publicarse salen huérfanas `indicio_retirado` (mecanismo existente). Un indicio retirado así no cuenta como retirado por #416.

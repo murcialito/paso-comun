@@ -28,6 +28,8 @@ from tests.acceptance.test_historia_459 import (  # noqa: F401  (fixtures de mó
 
 pytestmark = pytest.mark.acceptance
 
+WORLD = (((-1e9, -1e9), (1e9, -1e9), (1e9, 1e9), (-1e9, 1e9)),)  # lo contiene todo
+
 X, Y = 460000.0, 4436000.0
 AXIS = StripAxis("vp-2804399", ((X, Y), (X + 2000.0, Y)), 2000.0, 1, 0, (), 4000.0)
 
@@ -42,6 +44,7 @@ def _compute(*pieces: tuple[float, float], dy: float = 1.0) -> st.IndicioStretch
         20.0,
         "28043",
         ("28043",),
+        WORLD,
     )
 
 
@@ -99,6 +102,7 @@ def test_ca1_cada_trozo_lleva_sus_intervalos_km(pipeline: dict[str, Path]) -> No
         20.0,
         "28043",
         ("28043",),
+        WORLD,
     )
     assert both.pieces[0].km_intervals == ((100.0, 300.0),)
     [(a1, b1), (a2, b2)] = both.pieces[1].km_intervals
@@ -136,15 +140,15 @@ def test_ca2_la_union_de_los_intervalos_da_los_tramos() -> None:
 
 
 def test_ca3_metodo_2_con_ids_estables(published: Any) -> None:  # noqa: F811
-    """CA3. El método pasa a `tramos_indicio@2`. Los ids `ti-…` no cambian: su clave de hash
+    """CA3. El método pasa a `tramos_indicio@3`. Los ids `ti-…` no cambian: su clave de hash
     sigue empezando por `tramos_indicio@1|`, que queda en una constante aparte
     (`STRETCH_ID_KEY`). Un fichero `@1` lo rechaza `check_stretch_file` con
     `STRETCH_FILE_METHOD` (el mensaje manda a `tramos-indicio`)."""
-    assert st.STRETCH_METHOD == "tramos_indicio@2"
+    assert st.STRETCH_METHOD == "tramos_indicio@3"
     assert st.STRETCH_ID_KEY == "tramos_indicio@1"
     digest = hashlib.sha256(b"tramos_indicio@1|" + b"a" * 16 + b"|vp-2804303|11|100")
     assert st.stretch_id("a" * 16, "vp-2804303", 10.5, 100.0) == "ti-" + digest.hexdigest()[:16]
-    assert published["stretch_file"]["metodo"] == "tramos_indicio@2"
+    assert published["stretch_file"]["metodo"] == "tramos_indicio@3"
     old = Path(published["site"]).parent / "tramos_v1"
     old.mkdir(exist_ok=True)
     data = dict(published["stretch_file"], metodo="tramos_indicio@1")
@@ -233,7 +237,7 @@ def test_ca5_lo_publicado_no_depende_de_los_intervalos(
     with contextlib.redirect_stdout(io.StringIO()):
         assert _run(_publish_argv(dict(pipeline, tramos=bare), site)) == 0
     assert _snapshot(site) == _snapshot(published["site"])
-    assert published["sidecar"]["tramos"]["metodo"] == "tramos_indicio@2"
+    assert published["sidecar"]["tramos"]["metodo"] == "tramos_indicio@3"
     for name, content in _snapshot(published["site"]).items():
         text = content.decode("utf-8", errors="ignore")
         assert "intervalos_km" not in text and '"ti-' not in text, name

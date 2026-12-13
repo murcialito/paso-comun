@@ -131,7 +131,9 @@ COLLECTION_KEYS = {
     "atribucion",
     "procedencia",
 }
-NO_AXIS_REASONS: tuple[NoAxisReason, ...] = get_args(NoAxisReason)
+NO_AXIS_REASONS: tuple[NoAxisReason, ...] = tuple(
+    reason for reason in get_args(NoAxisReason) if reason != "sin_tramos_en_municipio"
+)  # #793: ese motivo no se publica (test_historia_793)
 
 
 # --- Utilidades -----------------------------------------------------------------------
@@ -402,7 +404,7 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
     block = published["sidecar"]["tramos"]
     assert set(block) == set(STRETCHES_SIDECAR_KEYS)
     assert block["formato"] == PUBLISHED_FORMAT == "indicios_por_tramo@1"
-    assert block["metodo"] == "tramos_indicio@2"
+    assert block["metodo"] == "tramos_indicio@3"
     assert block["metodo_eje"] == "eje_franja_voronoi@1"
     assert block["id_publico"] == "tramo_publico@1"
     assert block["umbrales"]["nota"] == "valores iniciales no validados"

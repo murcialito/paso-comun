@@ -234,8 +234,9 @@ class DiscrepancyPublicationResult:
     kinds: tuple[tuple[str, tuple[DiscrepancyKind, ...]], ...] = ()
     # Por municipio publicado: (features con imágenes, sin imágenes).
     image_counts: tuple[tuple[str, int, int], ...] = ()
-    # Por municipio publicado: (indicios con tramos, tramos, muy cortos, sin eje por motivo).
-    stretch_counts: tuple[tuple[str, int, int, int, tuple[tuple[str, int], ...]], ...] = ()
+    # Por municipio publicado: (indicios con tramos, tramos, muy cortos, sin eje por motivo,
+    # indicios fuera del municipio, #793).
+    stretch_counts: tuple[tuple[str, int, int, int, tuple[tuple[str, int], ...], int], ...] = ()
     # Por municipio publicado: (features con la cita del callejero, sin cita) (#625).
     street_citation_counts: tuple[tuple[str, int, int], ...] = ()
     # Por municipio publicado: notas del contexto de planeamiento (#403).
@@ -516,7 +517,9 @@ def check_feature_ids(items: Sequence[PublishedDiscrepancy]) -> None:
                 raise StretchNotPublishableError(PREDECESSOR_SHARED)
 
 
-def stretch_notes(items: Sequence[PublishedDiscrepancy]) -> StretchNotes:
+def stretch_notes(
+    items: Sequence[PublishedDiscrepancy], outside_municipality: int = 0
+) -> StretchNotes:
     """Recuentos del bloque `tramos` del `.procedencia.json` (sin ids)."""
     placements = [item.placement for item in items]
     stretches = [p for p in placements if isinstance(p, PublishedStretch)]
@@ -529,6 +532,7 @@ def stretch_notes(items: Sequence[PublishedDiscrepancy]) -> StretchNotes:
         stretches=len(stretches),
         too_short=sum(1 for s in stretches if s.too_short),
         previous_ids=len({prev for item in items for prev in item.previous_ids}),
+        outside_municipality=outside_municipality,
     )
 
 
@@ -594,6 +598,7 @@ def build_discrepancy_layer(
     without_axis: list[PublishedDiscrepancy] = []
     used: list[ConvergenceTable] = []
     statuses: list[tuple[PublishedLegalStatus, ...]] = []
+    outside = 0
     if (street_citations is None) != (street_citation_snapshot is None):
         raise ValueError("build_discrepancy_layer: citas del callejero sin su capa o al revés")
     if (planning_contexts is None) != (planning_notes is None):
@@ -607,6 +612,9 @@ def build_discrepancy_layer(
     for _, record, public_id in selected:
         withdrawal = withdrawals.get(record.record_id) if withdrawals is not None else None
         entry = stretches.get(record.record_id)
+        if entry is not None and entry.no_axis_reason == "sin_tramos_en_municipio":
+            outside += 1  # todos sus tramos caen fuera del municipio (#793): no se publica
+            continue
         if withdrawal is not None and withdrawal.affects_publication:
             if entry is None:
                 raise StretchNotPublishableError(NO_INDICIO_STRETCHES)
@@ -665,7 +673,7 @@ def build_discrepancy_layer(
             content=content,
             convergence_notes=convergence_notes(used) if used else None,
             images_notes=images_notes,
-            stretch_notes=stretch_notes(items),
+            stretch_notes=stretch_notes(items, outside),
             legal_status_notes=legal_status_notes(statuses),
             street_citation_notes=citation_notes,
             planning_notes=planning_notes,

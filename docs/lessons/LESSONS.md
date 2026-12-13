@@ -2585,6 +2585,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección** (#776): un tipo de paquete nuevo que viaja al repo privado reutiliza la subida parametrizada (`UploadKind` + barrera inyectada), no un comando aparte; y el armado del despliegue debe tratar «solo hay paquetes nuevos» como armable (las franjas no dependen de lo publicado), no como «nada que armar». El empaquetado reproducible recorre subcarpetas (una por señal) con ruta relativa ordenada; con paquetes planos los bytes no cambian.
   - **Aplica a**: `datos-privados subir-paquetes`, `preparar-despliegue-backoffice`, `ReproducibleTarArchiver`.
 
+## [2026-12-13] Historia #793 — tramo de indicio fuera de su municipio
+
+- **Lección** (#793): quitar un indicio de la publicación por una causa nueva (como `sin_tramos_en_municipio`) hay que hacerlo también en `_decide_withdrawals`, los ficheros de cruces y los recuentos de #416: si el indicio llega a esos pasos cuenta como «retirado por #416» y mezcla causas. Se filtra una sola vez en `_build` y `indicio_kept` devuelve False como defensa para imágenes y líneas de feature, que recorren todos los ids.
+  - **Aplica a**: `publicar-discrepancias`, retirada de trozos, informes de diferencias.
+- **Lección** (#793): al medir cuánto cae de una línea dentro de un polígono sin shapely, cortar por los cruces y clasificar el punto medio da el resultado exacto, y un índice de aristas por bandas de y (50 m) lo hace rápido; los segmentos paralelos a una arista no dan cruce y quedan resueltos por el punto medio.
+  - **Aplica a**: dominio de geometría, límites municipales.
 ## [2026-12-13] Historia #800 — un timeout dentro de un comando no es un cambio real
 
 - **Lección** (#800): un test `red` que ejecuta un comando que captura el error de red y sale con 1 no deja pasar la excepción al hook de `red`; compruebe el código con `assert_exit_ok(code, capsys.readouterr().err)` (`tests/red_support.py`), que convierte las líneas `FALLO` de solo servicio no disponible en una excepción reintentable y omitible, y deja como fallo todo lo demás.

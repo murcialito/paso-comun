@@ -97,6 +97,7 @@ class _StretchModel(_Model):
     km_fin: _Number
     longitud_m: _Number
     muy_corto: StrictBool
+    parte_en_municipio: _Number = 1.0  # ausente en @2: lo rechaza el dominio por el método
     municipio: str = Field(pattern=r"^[0-9]{5}$")
     municipios_via: list[str]
     geometria: list[tuple[_Number, _Number]]
@@ -146,6 +147,7 @@ def _stretch(model: _StretchModel) -> IndicioStretch:
         municipality_code=model.municipio,
         route_municipalities=tuple(model.municipios_via),
         line=tuple((float(x), float(y)) for x, y in model.geometria),
+        share_in_municipality=float(model.parte_en_municipio),
     )
 
 
