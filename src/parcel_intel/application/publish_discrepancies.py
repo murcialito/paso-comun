@@ -118,7 +118,7 @@ from parcel_intel.domain.indicio_stretches import (
     StretchFileMismatchError,
     check_stretch_file,
 )
-from parcel_intel.domain.indicio_union import has_contrast_groups, merge_contrast_sources
+from parcel_intel.domain.indicio_union import contrast_groups, merge_contrast_sources
 from parcel_intel.domain.infrastructure_crossing import (
     MunicipalInfrastructureCrossings,
     municipal_crossings,
@@ -539,16 +539,18 @@ class PublishDiscrepanciesUseCase:
     def _merge(self, build: DiscrepancyLayerBuild) -> tuple[DiscrepancyLayerBuild, str | None]:
         """Une los tramos que solo difieren en la fuente de contraste (#759, ADR 0133), antes de
         las marcas. La huella de cada origen se calcula sobre la colección sin unir que se
-        escribiría (`render`)."""
+        escribiría (`render`). Los grupos, también los de casi igualdad (#804, ADR 0140), se
+        calculan una sola vez y después de todo lo que quita features (#792, #793)."""
         publication = build.publication
-        if publication is None or not has_contrast_groups(publication):
+        groups = contrast_groups(publication) if publication is not None else ()
+        if publication is None or not groups:
             return build, None
         try:
             items = reviewable_indicios(self._sink.render(publication))
         except InvalidIndicioError as error:
             raise _MunicipalityFailed(NOT_REVIEWABLE) from error
         fingerprints = {item.tramo_id: indicio_fingerprint(item) for item in items}
-        result = merge_contrast_sources(publication, fingerprints)
+        result = merge_contrast_sources(publication, fingerprints, groups)
         if result.publication is publication:
             return build, result.warning
         return replace(build, publication=result.publication), result.warning

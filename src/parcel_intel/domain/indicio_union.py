@@ -15,6 +15,13 @@ mismo tipo, criterio, geometría, tramo y trazado A que solo difieren en la cont
   `ids_anteriores` (con su id de indicio y su cadena solo si su indicio no conserva otra
   feature, ADR 0102 §6) y la feature publica el bloque `union` con la huella de cada origen.
 
+Casi igualdad (historia #804, ADR 0140): dentro de la clave sin zona ni km, dos tramos de línea
+de vía conocida y contrapartes distintas son candidatos si su solape mutuo a 10 m es >= 0,8; el
+grupo (componente conexa de iguales y candidatos) se une solo si cada par es igual o tiene además
+Hausdorff <= 100 m, no repite contraparte y cumple lo anterior; si no, se cuenta. La feature unida
+toma geometría, tramo e id del primer origen en `CONTRAST_ORDER` (bloque `union` de método
+`union_casi_igual@1`).
+
 Sin la marca de los textos nuevos (`union_texts_approved`), los `AUSENTE_EN_FUENTE` no se unen y
 el resultado lleva el aviso fijo `UNION_TEXTS_NOT_APPROVED` (CA10). Sin grupos, la publicación
 sale idéntica (el mismo objeto, CA2). Solo stdlib y `domain`.
@@ -26,12 +33,18 @@ from typing import Final
 
 from parcel_intel.domain import indicio_union_texts as texts
 from parcel_intel.domain.discrepancy import DiscrepancyKind
+from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.indicio_union_types import (
     CONTRAST_ORDER,
+    NEAR_MAX_HAUSDORFF_M,
+    NEAR_MIN_OVERLAP,
+    NEAR_STEP_M,
+    NEAR_TOLERANCE_M,
     PublishedUnion,
     UnionNotes,
     UnionOrigin,
 )
+from parcel_intel.domain.line_similarity import hausdorff_m, mutual_overlap
 from parcel_intel.domain.public_card import UNKNOWN_YEAR, ConfidenceLevel, PublicSource
 from parcel_intel.domain.publication import PublishableLayer
 from parcel_intel.domain.published_convergence import PublishedConvergence
@@ -56,18 +69,117 @@ class UnionResult:
     warning: str | None  # UNION_TEXTS_NOT_APPROVED si había AUSENTE_EN_FUENTE que unir sin marca
 
 
-def _key(item: PublishedDiscrepancy) -> tuple[object, ...] | None:
-    """Clave de unión, o None si la feature no entra en ningún grupo."""
+def _route_key(item: PublishedDiscrepancy) -> tuple[object, ...]:
+    placement = item.placement
+    if isinstance(placement, PublishedStretch):
+        return ("eje", placement.route_id)
+    return ("sin_eje", placement.route_id, placement.reason, placement.detail)
+
+
+def _coarse_key(item: PublishedDiscrepancy) -> tuple[object, ...] | None:
+    """Clave de unión sin zona ni km (ADR 0140 §1), o None si la feature no entra en ningún
+    grupo. Dentro de ella, los grupos salen de la igualdad exacta y de la casi igualdad."""
     card = item.card
     if item.counterpart_kind not in CONTRAST_ORDER or card.kind not in GROUPED_KINDS:
         return None
     if len(card.sources) != 2 or card.sources[0].role != "sujeto":
         return None  # contraparte omitida: no hay de dónde sacar la fuente B
-    return (card.kind, card.criterion, item.zone, card.sources[0], item.provenance, item.placement)
+    return (card.kind, card.criterion, card.sources[0], item.provenance, _route_key(item))
+
+
+def _exact(a: PublishedDiscrepancy, b: PublishedDiscrepancy) -> bool:
+    """La igualdad de #759 (ADR 0133 §2): misma zona y mismo tramo."""
+    return a.zone == b.zone and a.placement == b.placement
+
+
+def _near_eligible(item: PublishedDiscrepancy) -> MultiLineGeometry | None:
+    """La zona de línea de una feature que puede unirse por casi igualdad (ADR 0140 §1): tipo
+    que se une, vía conocida y zona de línea. Las demás solo se unen por igualdad exacta."""
+    if item.card.kind not in MERGEABLE_KINDS or item.placement.route_id is None:
+        return None
+    return item.zone if isinstance(item.zone, MultiLineGeometry) else None
+
+
+@dataclass(frozen=True)
+class _Pair:
+    exact: bool
+    near: bool  # candidato: contrapartes distintas y solape mutuo >= NEAR_MIN_OVERLAP
+    close: bool  # candidato y además Hausdorff <= NEAR_MAX_HAUSDORFF_M
+
+
+_UNRELATED: Final = _Pair(exact=False, near=False, close=False)
+
+
+def _relate(a: PublishedDiscrepancy, b: PublishedDiscrepancy) -> _Pair:
+    if _exact(a, b):
+        return _Pair(exact=True, near=False, close=False)
+    if a.counterpart_kind == b.counterpart_kind:
+        return _UNRELATED
+    zone_a, zone_b = _near_eligible(a), _near_eligible(b)
+    if zone_a is None or zone_b is None:
+        return _UNRELATED
+    if mutual_overlap(zone_a, zone_b, NEAR_TOLERANCE_M, NEAR_STEP_M) < NEAR_MIN_OVERLAP:
+        return _UNRELATED
+    close = hausdorff_m(zone_a, zone_b, NEAR_STEP_M) <= NEAR_MAX_HAUSDORFF_M
+    return _Pair(exact=False, near=True, close=close)
+
+
+@dataclass(frozen=True)
+class ContrastGroup:
+    """Un grupo de features unibles: componente conexa (por igualdad exacta o casi igualdad) de
+    dos o más features con la misma clave gruesa."""
+
+    members: tuple[PublishedDiscrepancy, ...]  # en CONTRAST_ORDER
+    exact: bool  # todos sus pares son iguales (#759); si no, es candidato a casi igualdad
+    close: bool  # todos sus pares son iguales o casi iguales con Hausdorff dentro de la cota
+
+
+def _components(bucket: Sequence[PublishedDiscrepancy]) -> list[ContrastGroup]:
+    members = sorted(bucket, key=lambda i: i.public_id)  # orden canónico (CA5)
+    n = len(members)
+    pairs = {(i, j): _relate(members[i], members[j]) for i in range(n) for j in range(i + 1, n)}
+    seen: set[int] = set()
+    groups: list[ContrastGroup] = []
+    for start in range(n):
+        if start in seen:
+            continue
+        component = [start]
+        seen.add(start)
+        for current in component:  # recorrido en anchura; `component` crece mientras se recorre
+            for other in range(n):
+                if other in seen:
+                    continue
+                pair = pairs[(min(current, other), max(current, other))]
+                if pair.exact or pair.near:
+                    seen.add(other)
+                    component.append(other)
+        if len(component) < 2:
+            continue
+        inside = [pairs[(i, j)] for i in sorted(component) for j in sorted(component) if i < j]
+        groups.append(
+            ContrastGroup(
+                members=tuple(sorted((members[i] for i in component), key=_order)),
+                exact=all(p.exact for p in inside),
+                close=all(p.exact or p.close for p in inside),
+            )
+        )
+    return groups
+
+
+def contrast_groups(publication: DiscrepancyLayerPublication) -> tuple[ContrastGroup, ...]:
+    """Los grupos de unión de `publication` (sin calcular huellas), en orden canónico."""
+    buckets: dict[tuple[object, ...], list[PublishedDiscrepancy]] = {}
+    for item in publication.content.items:
+        key = _coarse_key(item)
+        if key is not None:
+            buckets.setdefault(key, []).append(item)
+    return tuple(
+        group for bucket in buckets.values() if len(bucket) > 1 for group in _components(bucket)
+    )
 
 
 def _order(item: PublishedDiscrepancy) -> int:
-    assert item.counterpart_kind is not None  # garantizado por `_key`
+    assert item.counterpart_kind is not None  # garantizado por `_coarse_key`
     return CONTRAST_ORDER.index(item.counterpart_kind)
 
 
@@ -126,6 +238,7 @@ def _merge(
     members: Sequence[PublishedDiscrepancy],
     fingerprints: Mapping[str, str],
     surviving_indicios: frozenset[str],
+    exact: bool,
 ) -> PublishedDiscrepancy:
     first = members[0]
     images_origin = next((m for m in members if m.images.window is not None), first)
@@ -166,55 +279,53 @@ def _merge(
         card=card,
         convergence=_merged_convergence(first, images_origin),
         images=images_origin.images,
-        union=PublishedUnion(sources=tuple(c.label for c in counterparts), origins=tuple(origins)),
+        union=PublishedUnion(
+            sources=tuple(c.label for c in counterparts), origins=tuple(origins), near=not exact
+        ),
     )
 
 
-def _groups(
-    items: Sequence[PublishedDiscrepancy],
-) -> dict[tuple[object, ...], list[PublishedDiscrepancy]]:
-    groups: dict[tuple[object, ...], list[PublishedDiscrepancy]] = {}
-    for item in items:
-        key = _key(item)
-        if key is not None:
-            groups.setdefault(key, []).append(item)
-    return groups
-
-
 def has_contrast_groups(publication: DiscrepancyLayerPublication) -> bool:
-    """Hay al menos dos features con la misma clave de unión (sin calcular huellas)."""
-    return any(len(group) > 1 for group in _groups(publication.content.items).values())
+    """Hay al menos un grupo de unión (sin calcular huellas)."""
+    return bool(contrast_groups(publication))
 
 
 def merge_contrast_sources(
-    publication: DiscrepancyLayerPublication, fingerprints: Mapping[str, str]
+    publication: DiscrepancyLayerPublication,
+    fingerprints: Mapping[str, str],
+    groups: Sequence[ContrastGroup] | None = None,
 ) -> UnionResult:
     """Une las features de `publication` que solo difieren en la fuente de contraste.
     `fingerprints`: por `tramo_id`, la huella `huella_indicio@1` de la colección sin unir (una
-    que falte en un origen es un error de programación, `ValueError`)."""
+    que falte en un origen es un error de programación, `ValueError`). `groups`: los de
+    `contrast_groups(publication)` si ya se calcularon (la geometría se mide una sola vez)."""
     items = publication.content.items
-    groups = _groups(items)
+    if groups is None:
+        groups = contrast_groups(publication)
     approved = texts.union_texts_approved()
     warning: str | None = None
-    to_merge: list[list[PublishedDiscrepancy]] = []
+    to_merge: list[ContrastGroup] = []
     not_merged = 0
-    for group in groups.values():
-        if len(group) < 2:
+    near_not_merged = 0
+    for group in groups:
+        members = group.members
+        if not group.exact and not (group.close and _mergeable(members)):
+            near_not_merged += 1  # ADR 0140 §2: no se une ninguno y se cuenta
             continue
-        members = sorted(group, key=_order)
-        if not _mergeable(members):
+        if group.exact and not _mergeable(members):
             not_merged += 1
             continue
         if members[0].card.kind == "AUSENTE_EN_FUENTE" and not approved:
             warning = texts.UNION_TEXTS_NOT_APPROVED
             continue
-        to_merge.append(members)
-    if not to_merge and not not_merged:
+        to_merge.append(group)
+    if not to_merge and not not_merged and not near_not_merged:
         return UnionResult(publication, warning)
-    absorbed = {m.public_id for members in to_merge for m in members[1:]}
+    absorbed = {m.public_id for group in to_merge for m in group.members[1:]}
     surviving = frozenset(i.indicio_id for i in items if i.public_id not in absorbed)
     merged = {
-        members[0].public_id: _merge(members, fingerprints, surviving) for members in to_merge
+        group.members[0].public_id: _merge(group.members, fingerprints, surviving, group.exact)
+        for group in to_merge
     }
     kept = [merged.get(i.public_id, i) for i in items if i.public_id not in absorbed]
     with_axis = sorted(
@@ -241,7 +352,11 @@ def merge_contrast_sources(
             stretch_notes=stretch_notes(result) if to_merge else publication.stretch_notes,
             street_citation_notes=citation_notes,
             union_notes=UnionNotes(
-                merged=len(to_merge), absorbed=len(absorbed), not_merged=not_merged
+                merged=len(to_merge),
+                absorbed=len(absorbed),
+                not_merged=not_merged,
+                merged_near=sum(1 for group in to_merge if not group.exact),
+                near_not_merged=near_not_merged,
             ),
         ),
         warning,

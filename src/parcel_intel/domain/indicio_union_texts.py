@@ -1,4 +1,5 @@
-"""Textos de la ficha de un tramo unido por fuente de contraste (historia #759, ADR 0133 §4).
+"""Textos de la ficha de un tramo unido por fuente de contraste (historia #759, ADR 0133 §4) y
+reglas técnicas del `.procedencia.json` (#759 y #804, ADR 0140).
 
 Patrón `TextValidation` (como `published_stretches.STRETCH_TEXTS`): los textos públicos nuevos
 llevan la marca del fundador con la huella de `union_text_fingerprint()`. Sin la marca vigente
@@ -57,6 +58,19 @@ UNION_RULE_TEXT: Final = (
 )
 """`regla` del bloque `union_fuentes_contraste` del `.procedencia.json` (texto técnico, no es
 ficha y no lleva marca)."""
+
+UNION_RULE_TEXT_V2: Final = (
+    UNION_RULE_TEXT
+    + " Casi igualdad (ADR 0140): dos tramos AUSENTE_EN_FUENTE o SOLAPE de línea con la misma "
+    "vía conocida, criterio, trazado A y procedencia y distinta fuente de contraste son "
+    "candidatos si su solape mutuo con 10 m de tolerancia es >= 0,8 (EPSG:25830, muestreo a "
+    "1 m); se unen si además su distancia de Hausdorff es <= 100 m y coinciden los mismos "
+    "campos. Un grupo de candidatos solo se une si todos sus pares cumplen y no repiten fuente; "
+    "si no, ninguno se une y se cuenta. La feature unida conserva la geometría, el tramo y el id "
+    "del origen cuya contraparte va primero."
+)
+"""`regla` del `union_fuentes_contraste` @2 (#804): la de #759 más la casi igualdad. Texto
+técnico: no es ficha y no lleva marca."""
 
 
 def union_text_fingerprint() -> str:

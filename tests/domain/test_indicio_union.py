@@ -198,11 +198,13 @@ def test_indicio_absorbido_que_conserva_otro_tramo(monkeypatch: pytest.MonkeyPat
     pub = on_axis(_pair())
     items = list(pub.content.items)
     ign = next(i for i in items if i.counterpart_kind == "ign_red_transporte")
-    # Un segundo tramo del indicio del IGN, en otros km, que no tiene pareja.
+    # Un segundo tramo del indicio del IGN, en otros km y en otro sitio (#804: con la misma
+    # línea sería casi igual al del Catastro y el grupo de tres no se uniría), sin pareja.
     assert isinstance(ign.placement, PublishedStretch)
     extra = dataclasses.replace(
         ign,
         public_id="0123456789abcdef",
+        zone=OTHER_LINE,
         placement=dataclasses.replace(ign.placement, km_start_m=500, km_end_m=600),
     )
     pub = _replace_items(pub, [*items, extra])
