@@ -5,6 +5,7 @@ cambio de su respuesta: el test se reintenta y, si sigue sin responder, se omite
 excepción (aserciones, errores de programación, respuestas que llegan pero no valen) es un fallo.
 """
 
+import re
 import time
 from collections.abc import Callable
 
@@ -16,6 +17,18 @@ BACKOFF_SECONDS = (2.0, 5.0)
 
 _RETRYABLE_STATUS = frozenset({429})
 _MAX_CHAIN = 10
+
+# Marcadores de «servicio no disponible» en una línea `FALLO` de la salida de error de un comando.
+_UNAVAILABLE_MARKERS = re.compile(
+    r"timeout|timed out|ConnectionError|Max retries exceeded"
+    r"|HTTP (?:5\d\d|429)|status (?:5\d\d|429)",
+    re.IGNORECASE,
+)
+
+
+class ServiceUnavailableExit(TimeoutError):
+    """Un comando salió con error porque un servicio público no respondió (historia #800).
+    Hereda de `TimeoutError` para que `service_unavailable_cause` la reconozca."""
 
 
 def _is_retryable_status(status: int) -> bool:
@@ -72,3 +85,18 @@ def run_with_service_retries(
                 return
             sleep(BACKOFF_SECONDS[min(attempt, len(BACKOFF_SECONDS) - 1)])
             attempt += 1
+
+
+def assert_exit_ok(code: int, stderr: str) -> None:
+    """Comprueba el código de salida de un comando de un test `red`.
+
+    Con 0 no hace nada. Si no, y todas las líneas `FALLO` de `stderr` se atribuyen a un servicio
+    no disponible, lanza `ServiceUnavailableExit` (el hook de `red` reintenta y omite); en
+    cualquier otro caso (alguna línea ajena, o ninguna línea `FALLO`) falla con `AssertionError`.
+    Ante la duda, falla."""
+    if code == 0:
+        return
+    failures = [line for line in stderr.splitlines() if line.startswith("FALLO")]
+    if failures and all(_UNAVAILABLE_MARKERS.search(line) for line in failures):
+        raise ServiceUnavailableExit(f"comando con código {code}: {failures[0]}")
+    raise AssertionError(f"código de salida {code} (se esperaba 0):\n{stderr}")

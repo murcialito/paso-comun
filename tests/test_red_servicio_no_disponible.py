@@ -4,7 +4,12 @@ import pytest
 import requests
 
 from tests import red_support
-from tests.red_support import run_with_service_retries, service_unavailable_cause
+from tests.red_support import (
+    ServiceUnavailableExit,
+    assert_exit_ok,
+    run_with_service_retries,
+    service_unavailable_cause,
+)
 
 pytest_plugins = ["pytester"]
 
@@ -167,3 +172,38 @@ def test_timeout_sin_marca():
 """
     )
     pytester.runpytest("-p", "no:cacheprovider").assert_outcomes(failed=1)
+
+
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        "FALLO 28043 franja 1975: ReadTimeout",
+        "FALLO 28043: ConnectTimeout: HTTPSConnectionPool timed out",
+        "FALLO 28043: ConnectionError: Max retries exceeded",
+        "FALLO 28043: HTTPError: HTTP 503 Service Unavailable",
+        "FALLO 28043: HTTP 429",
+        "linea ajena\nFALLO a franja 1975: ReadTimeout\nFALLO b franja 1991: ReadTimeout",
+    ],
+)
+def test_salida_con_solo_servicio_no_disponible_lanza_excepcion_reconocida(stderr: str) -> None:
+    with pytest.raises(ServiceUnavailableExit) as info:
+        assert_exit_ok(1, stderr)
+    assert service_unavailable_cause(info.value) is not None
+
+
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        "FALLO 28043 franja 1975: ReadTimeout\nFALLO 28043: KeyError: 'x'",
+        "FALLO 28043: HTTP 404",
+        "",
+        "error sin formato: ReadTimeout",
+    ],
+)
+def test_salida_con_fallo_ajeno_o_vacia_es_aserto(stderr: str) -> None:
+    with pytest.raises(AssertionError):
+        assert_exit_ok(1, stderr)
+
+
+def test_codigo_cero_no_hace_nada() -> None:
+    assert_exit_ok(0, "FALLO 28043: ReadTimeout")

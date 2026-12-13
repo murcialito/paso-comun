@@ -34,6 +34,7 @@ from tests.fixtures.published_layers import (
     zigzag,
 )
 from tests.municipal_layer_fixtures import prepare_cache
+from tests.red_support import assert_exit_ok
 from tests.road_layer_fixtures import prepare_road_cache
 
 pytestmark = pytest.mark.acceptance
@@ -689,7 +690,9 @@ def test_ca14_multiparte_conserva_tipo_partes_y_anillos_cerrados(
 
 @pytest.mark.integration
 @pytest.mark.red
-def test_ca15_integracion_colmenar_real_19_vias_y_893_tramos(tmp_path: Path) -> None:
+def test_ca15_integracion_colmenar_real_19_vias_y_893_tramos(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     """[integración, red] Dada la ejecución real de `camino-actual-municipios` y
     `vias-pecuarias-municipios` y luego `publicar-capas --municipio 28043`, entonces la PR incluye
     `site/datos/{vias_pecuarias,camino_actual}/28043.geojson`, sus procedencias e `indice.json`,
@@ -705,7 +708,7 @@ def test_ca15_integracion_colmenar_real_19_vias_y_893_tramos(tmp_path: Path) -> 
         GeoJsonRoadLayerWriter(derived / "camino_actual").write(road)
     salida = tmp_path / "datos"
 
-    assert _publish(derived, salida, "28043") == 0
+    assert_exit_ok(_publish(derived, salida, "28043"), capsys.readouterr().err)
 
     for datos in (salida, ROOT / "site" / "datos"):
         assert len(_load(datos / "vias_pecuarias" / "28043.geojson")["features"]) == 19

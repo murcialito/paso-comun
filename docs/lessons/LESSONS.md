@@ -2584,3 +2584,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: textos públicos con marca del fundador, estado jurídico, anchura legal.
 - **Lección** (#776): un tipo de paquete nuevo que viaja al repo privado reutiliza la subida parametrizada (`UploadKind` + barrera inyectada), no un comando aparte; y el armado del despliegue debe tratar «solo hay paquetes nuevos» como armable (las franjas no dependen de lo publicado), no como «nada que armar». El empaquetado reproducible recorre subcarpetas (una por señal) con ruta relativa ordenada; con paquetes planos los bytes no cambian.
   - **Aplica a**: `datos-privados subir-paquetes`, `preparar-despliegue-backoffice`, `ReproducibleTarArchiver`.
+
+## [2026-12-13] Historia #800 — un timeout dentro de un comando no es un cambio real
+
+- **Lección** (#800): un test `red` que ejecuta un comando que captura el error de red y sale con 1 no deja pasar la excepción al hook de `red`; compruebe el código con `assert_exit_ok(code, capsys.readouterr().err)` (`tests/red_support.py`), que convierte las líneas `FALLO` de solo servicio no disponible en una excepción reintentable y omitible, y deja como fallo todo lo demás.
+  - **Aplica a**: tests `red` que comprueban el código de salida de un comando de la CLI.
