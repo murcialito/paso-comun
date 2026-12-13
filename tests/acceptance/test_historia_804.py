@@ -266,8 +266,8 @@ def test_ca6_rechazo_se_traslada_aprobacion_nunca(
     original = union_support.united_document
 
     def near_document() -> dict[str, Any]:
-        document = original()
-        for feature in document["features"]:  # type: ignore[union-attr]
+        document: dict[str, Any] = original()
+        for feature in document["features"]:
             if feature["id"] == ID_D:
                 feature["properties"]["union"]["metodo"] = UNION_NEAR_METHOD
         return document
@@ -447,7 +447,7 @@ def _metric(coords: list[list[float]]) -> tuple[tuple[float, float], ...]:
 
 
 def _published_lines(path: Path) -> list[tuple[tuple[object, ...], str, MultiLineGeometry]]:
-    out = []
+    out: list[tuple[tuple[object, ...], str, MultiLineGeometry]] = []
     for feature in json.loads(path.read_text("utf-8"))["features"]:
         props, geometry = feature["properties"], feature["geometry"]
         if len(props.get("evidencia", [])) != 2 or props["tipo"] == "DESPLAZAMIENTO":
