@@ -313,17 +313,15 @@ def test_ca5_sin_eje_conserva_sus_trozos_con_motivo(
     ordenar), cuando se calcula, entonces conserva su forma actual (sus trozos tal cual) con
     un motivo explícito de cerrado (`sin_eje_via_no_pecuaria`, `sin_eje_sin_geometria`,
     `sin_eje_no_ordenable`…); nunca se omite ni se fuerza un eje."""
-    # Real: 2804301 (Colmenar) se ramifica y 2801309 tiene tres partes que no se encadenan.
+    # Real: 2804301 (Colmenar) se ramifica. La 2801309 (tres partes que no se encadenan) y la
+    # 2817001 son astillas reales del límite: desde #792 ya no son sujeto y no salen
+    # (`partes_no_encadenables` se prueba con una vía sintética más abajo).
     ramificada = _by_route(result, "vp-2804301")
     assert (ramificada["motivo"], ramificada["detalle"]) == ("sin_eje_no_ordenable", "ramificado")
-    partes = _by_route(result, "vp-2801309")
-    assert (partes["motivo"], partes["detalle"]) == (
-        "sin_eje_no_ordenable",
-        "partes_no_encadenables",
-    )
+    assert not [i for i in result["indicios"] if i["via"] in ("vp-2801309", "vp-2817001")]
     anejo = _by_route(result, "vp-280430B")
     assert anejo["motivo"] == "sin_eje_anejo"
-    for indicio in (ramificada, partes, anejo):
+    for indicio in (ramificada, anejo):
         assert indicio["tramos"] == []
         assert indicio["trozos"] and all(
             p["motivo"] == "indicio_sin_eje" and p["tramo"] is None for p in indicio["trozos"]
@@ -343,8 +341,30 @@ def test_ca5_sin_eje_conserva_sus_trozos_con_motivo(
             ),
             syn.record("b" * 16, zone, "2804398"),
             syn.record("c" * 16, zone, "2804399"),
+            syn.record("d" * 16, zone, "2804397"),
         ),
-        syn.FakeLayers(syn.layer(syn.trail("2804398", [sliver]), syn.trail("2804399", [ring]))),
+        syn.FakeLayers(
+            syn.layer(
+                syn.trail("2804398", [sliver]),
+                syn.trail("2804399", [ring]),
+                # Vía sintética no astilla con tres partes que no se encadenan (hueco > 250 m):
+                # sustituye a la 2801309 real (astilla del límite desde #792).
+                syn.trail(
+                    "2804397",
+                    [
+                        syn.strip_along(
+                            ((syn.X, syn.Y + 2000), (syn.X + 500.0, syn.Y + 2000)), 10.0
+                        ),
+                        syn.strip_along(
+                            ((syn.X + 900, syn.Y + 2000), (syn.X + 1400.0, syn.Y + 2000)), 10.0
+                        ),
+                        syn.strip_along(
+                            ((syn.X + 1800, syn.Y + 2000), (syn.X + 2300.0, syn.Y + 2000)), 10.0
+                        ),
+                    ],
+                ),
+            )
+        ),
     )
     report = uc.execute(syn.INE)
     assert report is not None
@@ -353,8 +373,9 @@ def test_ca5_sin_eje_conserva_sus_trozos_con_motivo(
         ("a", "sin_eje_via_no_pecuaria", None),
         ("b", "sin_eje_sin_geometria", "sin_geometria"),
         ("c", None, None),
+        ("d", "sin_eje_no_ordenable", "partes_no_encadenables"),
     ]
-    assert [len(i.pieces) for i in report.indicios] == [1, 1, 1]
+    assert [len(i.pieces) for i in report.indicios] == [1, 1, 1, 1]
     assert report.indicios[0].route_id is None
 
 

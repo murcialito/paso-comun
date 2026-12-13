@@ -28,6 +28,7 @@ from parcel_intel.adapters.road_layer_files.common import (
     write_atomic,
 )
 from parcel_intel.domain.geometry import Geometry
+from parcel_intel.domain.livestock_trail_route import mean_width_m
 from parcel_intel.domain.municipal_livestock_trails import (
     ClippedLivestockTrail,
     DuplicateLivestockTrailPieceIdError,
@@ -78,6 +79,8 @@ def _feature(piece: ClippedLivestockTrail, identifier: str) -> dict[str, object]
             "municipio_tramo": source.municipality_code,
             "area_m2": round(piece.area_m2, 2),
             "parte_del_tramo": round(piece.share_of_source, 4),
+            # Anchura media del elemento completo de la IDEM antes del recorte (#792, ADR 0083)
+            "anchura_media_via_m": round(mean_width_m(source.geometry), 2),
             "fecha_dato": None,
             "procedencia": provenance_properties(piece.provenance),
         },

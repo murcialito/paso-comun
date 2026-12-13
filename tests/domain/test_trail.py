@@ -117,3 +117,14 @@ def test_counterpart_only_es_false_por_defecto_y_se_puede_marcar() -> None:
 def test_replace_con_campo_invalido_vuelve_a_validar() -> None:
     with pytest.raises(InvalidTrailError, match="municipality_code"):
         dataclasses.replace(_trail(), municipality_code="123")
+
+
+@pytest.mark.parametrize("width", [None, 0.0, 19.5])
+def test_source_mean_width_m_valido(width: float | None) -> None:
+    assert _trail(source_mean_width_m=width).source_mean_width_m == width
+
+
+@pytest.mark.parametrize("width", [-0.1, float("nan"), float("inf")])
+def test_source_mean_width_m_invalido(width: float) -> None:
+    with pytest.raises(InvalidTrailError):
+        _trail(source_mean_width_m=width)

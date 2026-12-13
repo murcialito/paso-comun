@@ -85,3 +85,20 @@ def test_no_es_coleccion_o_no_es_json(tmp_path: Path) -> None:
     (tmp_path / "28043.geojson").write_text("{", encoding="utf-8")
     with pytest.raises(TrailLayerFormatError):
         GeoJsonLivestockTrailPiecesReader(tmp_path).get_pieces("28043")
+
+
+def test_la_clave_de_anchura_de_la_via_entra_en_el_lector_estricto() -> None:
+    """#792: `publicar-franja` no debe fallar con la capa regenerada."""
+    from parcel_intel.adapters.trail_layers.livestock_trail_pieces_reader import (
+        LAYER_PROPERTY_KEYS,
+    )
+
+    assert "anchura_media_via_m" in LAYER_PROPERTY_KEYS
+
+
+def test_lee_una_capa_con_la_anchura_de_la_via(tmp_path: Path) -> None:
+    _write(tmp_path, _feature("2818003-1", anchura_media_via_m=19.5))
+
+    pieces = GeoJsonLivestockTrailPiecesReader(tmp_path).get_pieces("28043")
+
+    assert [p.piece_id for p in pieces] == ["2818003-1"]

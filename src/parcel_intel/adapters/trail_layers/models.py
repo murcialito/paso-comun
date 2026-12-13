@@ -62,6 +62,8 @@ class FeaturePropertiesModel(_Model):
     nombre: str | None = None
     tipo: str | None = None
     superficie: Literal["unpaved", "paved"] | None = None  # red del IGN (#183)
+    # Anchura media del elemento completo de la IDEM antes del recorte (vías pecuarias, #792)
+    anchura_media_via_m: float | None = Field(default=None, ge=0)
 
 
 class FeatureModel(_Model):

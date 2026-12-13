@@ -225,6 +225,7 @@ class GeoJsonTrailLayerReader:
                         ),
                         data_date=feature.properties.fecha_dato,
                         character=character,
+                        source_mean_width_m=feature.properties.anchura_media_via_m,
                     )
                 )
             except (ValueError, InvalidTrailError) as error:

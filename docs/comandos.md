@@ -24,6 +24,8 @@ uv run python -m parcel_intel.cli.main review reject <identifier>
 
 # Capa de vías pecuarias por municipio del ámbito (historias #36, #83): recorte con los límites del IGN, en data/derived/vias_pecuarias/<ine>.geojson
 # Cada pieza lleva `codigo_via` (CD_VP), `nombre`, `tipo` y, desde #399 (ADR 0088), `municipio_tramo` (CD_MUNI del tramo); regenerar no cambia los `id`.
+# Desde #792 (ADR 0083, enmienda 2026-12-12) cada pieza lleva también `anchura_media_via_m` (2·área/perímetro del elemento completo de la IDEM antes del
+# recorte, EPSG:25830, 2 decimales): es la que usa `discrepancias` para no tomar como sujeto las astillas del límite. Regenerar con `--sin-red` (sin red) para añadirla; el resto del fichero no cambia.
 uv run python -m parcel_intel.cli.main vias-pecuarias-municipios             # descarga y cachea en data/raw
 uv run python -m parcel_intel.cli.main vias-pecuarias-municipios --sin-red   # solo desde la caché
 
@@ -178,6 +180,11 @@ uv run python -m parcel_intel.cli.main catastro-shapefile-informe --entrada data
 # `predecesor` (id público base @2 del mismo indicio o null) y `predecesores_anteriores` (el id @1, si es otro; lista) y cada informe el bloque agregado
 # `cambio_criterio` (sin ids); el resumen añade la línea `cambio de criterio discrepancia_trazados@2 → discrepancia_trazados@3: N sin cambios, C cambian,
 # D desaparecen (X m), A aparecen (Y m); K con camino sin asfaltar dentro de la franja (Z m, se mantienen)`.
+# Astillas del límite (historia #792, ADR 0083 enmienda): una pieza de vía pecuaria con anchura media < 1,0 m, o < 8,0 m y < 0,35 × `anchura_media_via_m` (la del
+# elemento completo, de la capa de `vias-pecuarias-municipios`), nunca es sujeto; sigue siendo contraparte y NO cambia el criterio ni su versión (los ids que quedan no cambian).
+# La línea de cada municipio añade `astillas del límite no evaluadas: N`; el resumen de la capa `via_pecuaria_oficial` del informe lleva `ids_astilla_limite` y `sin_anchura_via`.
+# Con una capa derivada anterior (sin la anchura) solo se aplica la absoluta y sale por stderr `aviso <ine>: N piezas de vía pecuaria sin anchura de la vía completa; regenera con
+# vias-pecuarias-municipios --sin-red` (código de salida igual). Orden de regeneración: `vias-pecuarias-municipios --sin-red` → `discrepancias` → `tramos-indicio` → `imagenes-comparacion-indicios` → `publicar-discrepancias`.
 # Un informe @2 ya no se lee: regenerar `discrepancias` → `tramos-indicio` → `imagenes-comparacion-indicios` → `publicar-discrepancias` (y `candidatos-corte` →
 # `medir-candidatos` → `revision-candidatos`). `ids_anteriores` de los tramos publicados lleva también el predecesor @2 y el @1, para que los enlaces antiguos sigan resolviendo.
 uv run python -m parcel_intel.cli.main discrepancias --municipio 28043 [--municipio ...]

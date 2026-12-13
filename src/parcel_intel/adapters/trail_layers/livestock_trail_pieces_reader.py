@@ -35,11 +35,13 @@ LAYER_PROPERTY_KEYS = frozenset(
         "municipio_tramo",
         "area_m2",
         "parte_del_tramo",
+        "anchura_media_via_m",
         "fecha_dato",
         "procedencia",
     }
 )
-"""Propiedades de una pieza de la capa derivada (#36/#83, #399); `papel` lo admite el lector."""
+"""Propiedades de una pieza de la capa derivada (#36/#83, #399, #792); `papel` lo admite
+el lector."""
 
 
 class _Model(BaseModel):

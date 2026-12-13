@@ -2568,6 +2568,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección** (#780): un cotejo con la fuente debe comparar con la versión que la procedencia de la cita declara (consolidada vigente o original), no con una fuente única; si no, la primera norma modificada rompe la prueba. Y el mensaje de fallo nombra la cita y la fuente comparada.
   - **Aplica a**: citas normativas, cotejo con el BOE.
 
+## [2026-12-12] Historia #792 — las astillas del límite municipal no son sujeto de discrepancia
+
+- **Lección** (#792): la anchura de una pieza recortada no basta para saber si es astilla: una pieza de 3,15 m de una vía de 19,5 m es resto de la linde y una vía real de 5,6 m no. Hay que medir también el elemento completo antes del recorte (cociente pieza/elemento) y llevarlo en la capa derivada, porque `discrepancias` solo lee capas derivadas. Los umbrales (8,0 m y 0,35) se eligieron en los huecos medidos del piloto y NO están validados.
+  - **Aplica a**: vías pecuarias, discrepancias, cualquier recorte municipal.
+- **Lección** (#792): para excluir un sujeto sin cambiar ningún otro indicio no se marca la pieza `counterpart_only` (en `_prepare` eso la trata como carretera asfaltada y cambia las contrapartes); se salta como sujeto en `_compare_pair` y entra en el índice como siempre. Los ids no cambian porque el criterio (y su versión) no se tocan.
+  - **Aplica a**: detección de discrepancias, ids públicos estables.
+- **Lección** (#792): una propiedad nueva en la capa derivada de vías hay que añadirla a `LAYER_PROPERTY_KEYS` (lector estricto de `publicar-franja`); si no, regenerar la capa rompe `publicar-franja`.
+  - **Aplica a**: capas derivadas, `publicar-franja`.
 ## [2026-12-12] Historia #794 — clasificación anulada por sentencia
 
 - **Lección** (#794): antes de diseñar cómo se publica una vía curada, comprobar con `anchuras-legales`/`estado-juridico-vias` sobre la caché que casa con un tramo de la IDEM. Una «huérfana» no llega a `vias.json` ni a las fichas: la vía anulada de 28180 nunca se había publicado y los criterios que daban por hecho que «sale casada» no se podían cumplir con el dato real.

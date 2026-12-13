@@ -134,7 +134,7 @@ def _feature(record: DiscrepancyRecord) -> dict[str, object]:
 
 
 def _layer(summary: LayerSummary) -> dict[str, object]:
-    return {
+    data: dict[str, object] = {
         "fuente": summary.source,
         "estado": summary.status.value,
         "procedencia": _provenance(summary.provenance) if summary.provenance else None,
@@ -142,6 +142,11 @@ def _layer(summary: LayerSummary) -> dict[str, object]:
         "ids_sin_geometria": list(summary.empty_geometry_ids),
         "motivo_ausencia": summary.missing_reason,
     }
+    if summary.source == "via_pecuaria_oficial" and summary.status.value == "disponible":
+        # Astillas del límite excluidas como sujeto (#792, ADR 0083): ids de pieza ya públicos
+        data["ids_astilla_limite"] = sorted(summary.sliver_subject_ids)
+        data["sin_anchura_via"] = summary.without_source_width
+    return data
 
 
 _METRES_DECIMALS = 3  # metros del bloque `cambio_criterio`

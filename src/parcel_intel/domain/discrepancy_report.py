@@ -43,6 +43,10 @@ class LayerSummary:
     # descartan en silencio.
     empty_geometry_ids: tuple[str, ...]
     missing_reason: str | None  # solo si AUSENTE
+    # Solo `via_pecuaria_oficial` (#792): ids de pieza excluidos como sujeto por astilla del
+    # límite (ordenados) y piezas sin anchura del elemento completo.
+    sliver_subject_ids: tuple[str, ...] = ()
+    without_source_width: int = 0
 
 
 @dataclass(frozen=True)

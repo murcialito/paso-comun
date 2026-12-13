@@ -142,3 +142,48 @@ comando `publicar-vias` en `cli/main.py`. Orden: `vias-pecuarias-municipios` →
 - Si la IDEM recodifica, el id de la vía cambia y no hay tabla de equivalencias.
 - Cambiar el criterio (por ejemplo, fundir continuaciones) exige un método nuevo
   (`via_por_cd_vp@2`) y este ADR enmendado.
+
+## Enmienda 2026-12-12 (historia #792): las astillas del límite no son sujeto de discrepancia
+
+Contexto. Medición local del 2026-12-12 sobre los 237 indicios publicados del piloto: 31 salían
+de piezas que solo entran en el municipio como astilla de la diferencia entre la linde del IGN y
+la de la IDEM (22 con el tramo publicado entero fuera del municipio). 27 de ellas tienen anchura
+media < 1,0 m (ya `astilla` por §3); 4 miden 3,15 y 5,1 m, pero su elemento completo mide 19,5 y
+18,9 m (cociente 0,16 y 0,27). La «pieza real más estrecha (3,15 m)» del apartado de umbrales es
+en realidad una de estas astillas relativas. Las piezas legítimas recortadas por un límite dan
+cociente 0,58–1,0, y la vía estrecha real del piloto mide 5,6 m en toda su extensión (cociente 1,0).
+
+Decisión.
+1. Una pieza es **astilla del límite** si es astilla absoluta (§3: < 1,0 m) o relativa: anchura
+   media < 8,0 m y < 0,35 × la anchura media del elemento completo de la IDEM antes del recorte
+   (2·área/perímetro, EPSG:25830). Desigualdades estrictas. `sliver_kind` en
+   `domain/livestock_trail_route.py`.
+2. Una pieza de vía pecuaria astilla del límite nunca es sujeto de una discrepancia. Sigue siendo
+   contraparte como antes, para no cambiar ningún otro indicio.
+3. No cambia el criterio de comparación ni su versión: va en el id público (ADR 0044 §3) y
+   cambiaría todos los ids. Los indicios que quedan conservan id e `ids_anteriores`.
+4. La anchura del elemento se mide en `vias-pecuarias-municipios` y se escribe en cada pieza de la
+   capa derivada (`anchura_media_via_m`); llega a la detección en `Trail.source_mean_width_m`. Con
+   una capa anterior solo se aplica la astilla absoluta y el comando lo avisa.
+5. El informe de discrepancias declara las piezas excluidas (`ids_astilla_limite`) y las que no
+   tenían anchura del elemento (`sin_anchura_via`).
+6. `municipios` de `vias.json` sigue con el criterio absoluto (§3): lo publicado de vías no cambia.
+
+Umbrales elegidos sobre datos del piloto, NO validados: `BOUNDARY_SLIVER_MAX_MEAN_WIDTH_M = 8.0`
+(por encima de la astilla relativa más ancha medida, 5,1 m) y
+`BOUNDARY_SLIVER_MAX_WIDTH_RATIO = 0.35` (en el hueco 0,27–0,58).
+
+Alternativas descartadas.
+- Subir solo el umbral absoluto: habría que pasar de 5,1 m y caerían vías estrechas reales.
+- Evaluar sobre el polígono sin recortar: cambia la unidad de atribución, los ids, `ids_anteriores`
+  y los ficheros por municipio.
+- Marcar la astilla como solo contraparte (`counterpart_only`): la detección la trataría como
+  carretera asfaltada (ADR 0050) y cambiarían otros indicios.
+- Leer la caché cruda desde `discrepancias`: el comando dejaría de depender solo de capas
+  derivadas, y los tests de CLI que lo llaman necesitarían la caché.
+
+Consecuencias. Desaparecen unos 31 indicios publicados (26 de confianza alta). Una revisión del
+backoffice sobre un indicio retirado sale huérfana `indicio_retirado`. Orden de regeneración:
+`vias-pecuarias-municipios --sin-red` → `discrepancias` → `tramos-indicio` →
+`imagenes-comparacion-indicios` → `publicar-discrepancias`. Unificar el criterio de `municipios`
+con la astilla relativa es una decisión aparte.

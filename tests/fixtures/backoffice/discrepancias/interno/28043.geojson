@@ -382,6 +382,7 @@
    {
     "estado": "disponible",
     "fuente": "via_pecuaria_oficial",
+    "ids_astilla_limite": [],
     "ids_sin_geometria": [],
     "motivo_ausencia": null,
     "procedencia": {
@@ -391,6 +392,7 @@
      "redistribucion": "publicable",
      "url": "https://example.invalid/idem"
     },
+    "sin_anchura_via": 0,
     "trazados": 3
    }
   ],
