@@ -5,8 +5,10 @@ Escenario principal (productor → consumidor, lección de #160): el de #458
 caché, `vias-pecuarias-municipios` y `discrepancias` escriben la capa y el informe de Colmenar
 con un camino SINTÉTICO sobre parte de la Vereda de la Mesa; después se ejecutan de verdad
 `tramos-indicio`, `imagenes-comparacion-indicios` (con el `http_get` falso de #208: las
-imágenes NO son reales) y `publicar-discrepancias`, sin red. En ese escenario salen 18
-indicios: 12 con eje en 14 tramos (uno `muy_corto`) y 6 sin eje (4 anejos y 2 no ordenables).
+imágenes NO son reales) y `publicar-discrepancias`, sin red. En ese escenario salen 17
+indicios (#792: las dos astillas reales del límite, `2801309` y `2817001`, ya no son sujeto, y se
+añade un registro SINTÉTICO sin eje de una red del IGN): 11 con eje en 13 tramos (ninguno
+`muy_corto`) y 6 sin eje (4 anejos, 1 no ordenable y el sintético, vía no pecuaria).
 
 CA11 (dos tramos en ventanas distintas) usa un indicio SINTÉTICO de 1000 m sobre las capas de
 #315 (como el CA de #456) con un fichero de tramos SINTÉTICO de dos tramos escrito con el
@@ -268,7 +270,7 @@ def test_ca1_una_feature_por_tramo_con_km_via_tipo_y_rotulo_ordenadas(published:
     stretch_file = published["stretch_file"]
     expected = sum(len(i["tramos"]) for i in stretch_file["indicios"])
     with_axis = _with_axis(document)
-    assert len(with_axis) == expected == 14
+    assert len(with_axis) == expected == 13  # 14 antes de #792 (astilla real 2817001)
     for feature in with_axis:
         props = feature["properties"]
         tramo = props["tramo"]
@@ -308,13 +310,16 @@ def test_ca1_una_feature_por_tramo_con_km_via_tipo_y_rotulo_ordenadas(published:
         "km 3,2–3,9 · Solape parcial · Colmenar de Oreja"
     )
     short = [f for f in with_axis if f["properties"]["tramo"]["muy_corto"]]
-    assert [f["properties"]["tramo"]["rotulo"] for f in short] == [
+    # #792: el único tramo muy corto del escenario era de la astilla real 2817001 (0,02 m), que
+    # ya no es sujeto; el rótulo de un tramo muy corto se comprueba con la función.
+    assert short == []
+    assert stretch_label(811, 843, "AUSENTE_EN_FUENTE", NAME) == (
         "km 0,81–0,84 · Trazado en una fuente y no en otra · Colmenar de Oreja"
-    ]
+    )
     # El resumen de la CLI.
     assert (
-        f"{INE}: 12 indicios en 14 tramos (1 muy cortos); 6 sin tramos "
-        "(sin_eje_anejo=4, sin_eje_no_ordenable=2)"
+        f"{INE}: 11 indicios en 13 tramos (0 muy cortos); 6 sin tramos "
+        "(sin_eje_anejo=4, sin_eje_no_ordenable=1, sin_eje_via_no_pecuaria=1)"
     ) in published["out"]
 
 
@@ -401,11 +406,19 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
     assert block["metodo_eje"] == "eje_franja_voronoi@1"
     assert block["id_publico"] == "tramo_publico@1"
     assert block["umbrales"]["nota"] == "valores iniciales no validados"
-    assert (block["indicios_con_tramos"], block["tramos"], block["muy_cortos"]) == (12, 14, 1)
-    assert block["indicios_sin_tramos"] == {"sin_eje_anejo": 4, "sin_eje_no_ordenable": 2}
-    # 12 ids de indicio con eje y, desde #542, el predecesor de cada indicio publicado (con y
-    # sin eje); desde #703, el @2 y el @1: aquí los tienen los 18.
-    assert block["ids_anteriores"] == 12 + sum(len(p) for p in predecessors.values()) == 48
+    assert (block["indicios_con_tramos"], block["tramos"], block["muy_cortos"]) == (
+        11,
+        13,
+        0,
+    )  # #792: sin la astilla real con eje 2817001 (era uno muy corto)
+    assert block["indicios_sin_tramos"] == {
+        "sin_eje_anejo": 4,
+        "sin_eje_no_ordenable": 1,  # 2 antes de #792: la 2801309 es astilla real
+        "sin_eje_via_no_pecuaria": 1,  # el registro SINTÉTICO del escenario (#792)
+    }
+    # 11 ids de indicio con eje (12 antes de #792) y, desde #542, el predecesor de cada indicio
+    # publicado (con y sin eje); desde #703, el @2 y el @1: aquí los tienen los 17.
+    assert block["ids_anteriores"] == 11 + sum(len(p) for p in predecessors.values()) == 43
     block_text = json.dumps(block, ensure_ascii=False)
     assert HEX16.search(block_text) is None and STRETCH_ID_RE.search(block_text) is None
     internal: MunicipalDiscrepancyReport = published["internal"]
@@ -459,9 +472,14 @@ def test_ca5_indicios_sin_eje_del_escenario_salen_como_hoy(published: Any) -> No
             "detalle": entry["detalle"],
         }
         assert set(props["tramo"]) == set(STRETCH_KEYS_WITHOUT_AXIS)
-        assert feature["geometry"]["type"] in {"Polygon", "MultiPolygon"}  # la zona (franja)
+        if props["tramo"]["motivo"] == "sin_eje_via_no_pecuaria":
+            assert feature["geometry"]["type"] == "MultiLineString"  # zona SINTÉTICA de líneas
+        else:
+            assert feature["geometry"]["type"] in {"Polygon", "MultiPolygon"}  # la zona (franja)
     detalles = sorted(str(f["properties"]["tramo"]["detalle"]) for f in without)
-    assert detalles == ["None"] * 4 + ["partes_no_encadenables", "ramificado"]
+    # #792: sin `partes_no_encadenables` (la 2801309 real es astilla; ese detalle se prueba en
+    # memoria en #458 CA5); el sintético no tiene detalle.
+    assert detalles == ["None"] * 5 + ["ramificado"]
 
 
 @pytest.mark.parametrize("reason", NO_AXIS_REASONS)

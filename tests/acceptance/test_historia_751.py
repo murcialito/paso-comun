@@ -109,7 +109,10 @@ def test_ca1_via_con_solo_recorte_de_infraestructura(
     block = _block(site)
     assert block["formato"] == "contexto_retirado@2"
     assert block["encabezado"] == wc.WITHDRAWN_CONTEXT_HEADER
-    routes = {str(_entry(pipeline, p).route_id) for p in (SOLAPE, SIN_EJE)}
+    # #792: el «sin eje» del escenario es SINTÉTICO y no es una vía pecuaria (antes lo era la
+    # astilla real 2801309): su cruce no suma una vía al bloque, solo la del SOLAPE.
+    assert _entry(pipeline, SIN_EJE).route_id is None
+    routes = {str(_entry(pipeline, SOLAPE).route_id)}
     assert {v["via"] for v in block["vias"]} == routes
     for item in block["vias"]:
         assert item["textos"] == [{"motivo": "infraestructura", "texto": EXPECTED_INFRA}]
@@ -221,7 +224,9 @@ def test_ca4_la_senal_viaja_en_su_campo_y_no_cambia_lo_demas(
     sidecar = _load(tmp_path / "site" / "discrepancias" / f"{INE}.geojson.procedencia.json")
     block = sidecar["contexto_retirado"]
     assert block["formato"] == "contexto_retirado@2" and block["textos"] is None
-    assert block["vias"] == 2  # las dos vías con cruce, aunque no salga el bloque
+    # una sola vía con cruce (#792: el segundo cruce es del indicio sintético, que no es vía),
+    # aunque no salga el bloque
+    assert block["vias"] == 1
 
 
 def test_ca5_huella_de_cinco_entradas_y_marca_caducada(monkeypatch: pytest.MonkeyPatch) -> None:
