@@ -26,7 +26,7 @@
   "metodo": "cita_callejero@1",
   "recuento": {
    "tramos_con_cita": 0,
-   "tramos_sin_cita": 82
+   "tramos_sin_cita": 63
   },
   "textos": {
    "huella": "4bffef13bdcdcad590829535d97e7b4041f164999e55d3646864683035c7237f",
@@ -95,6 +95,11 @@
     "fuente": "plano_real_sitio_historico"
    },
    {
+    "atribucion": [],
+    "fecha_consulta": null,
+    "fuente": "topografia_grabada_historica"
+   },
+   {
     "atribucion": [
      "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es"
     ],
@@ -153,14 +158,6 @@
  "criterio": "discrepancia_trazados v3",
  "estado_juridico": {
   "disposiciones": [
-   {
-    "boletin": "BOE",
-    "cita": "BOE-A-1972-46448",
-    "fecha_descarga": "2026-11-27",
-    "licencia": "Condiciones de reutilización del BOE (licencia tipo, Resolución de 27 de junio de 2024)",
-    "origen": "BOE",
-    "url": "https://www.boe.es/buscar/doc.php?id=BOE-A-1972-46448"
-   },
    {
     "boletin": "BOE",
     "cita": "BOE-A-1974-44784",
@@ -347,17 +344,17 @@
   "formato": "indicios_por_tramo@1",
   "fuente_eje": "Elemento completo de la capa de vías pecuarias de la IDEM (Comunidad de Madrid), el de las fuentes de la evidencia",
   "id_publico": "tramo_publico@1",
-  "ids_anteriores": 88,
-  "indicios_con_tramos": 18,
+  "ids_anteriores": 75,
+  "indicios_con_tramos": 15,
   "indicios_sin_tramos": {
    "sin_eje_anejo": 8,
    "sin_eje_no_ordenable": 4
   },
   "metodo": "tramos_indicio@2",
   "metodo_eje": "eje_franja_voronoi@1",
-  "muy_cortos": 34,
+  "muy_cortos": 20,
   "regla_ids_anteriores": "ids públicos del indicio con ADR 0044 §3 y, si los hay, los del mismo indicio (misma fuente A, trazado A y fuente B) con los criterios anteriores (ADR 0102, ADR 0126); los trozos nunca tuvieron id público",
-  "tramos": 70,
+  "tramos": 51,
   "umbrales": {
    "distancia_eje_minima_m": 10.0,
    "espolon_minimo_m": 10.0,
@@ -383,8 +380,8 @@
   "metodo": "union_contraste@1",
   "recuento": {
    "pares_no_unidos": 0,
-   "tramos_absorbidos": 3,
-   "tramos_unidos": 3
+   "tramos_absorbidos": 2,
+   "tramos_unidos": 2
   },
   "regla": "Se unen en una feature los tramos AUSENTE_EN_FUENTE o SOLAPE del mismo criterio, geometría, tramo, trazado A y procedencia que solo difieren en la fuente de contraste (catastro_vt, ign_red_transporte), si coinciden el estado jurídico, la cita del callejero, el planeamiento, los textos fijos de la ficha y las filas de capa de la convergencia. Conserva el id del origen cuya contraparte va primero en ese orden; los demás pasan a ids_anteriores. Confianza: la mayor de los orígenes. Imágenes y filas de ortofoto: las del primer origen con ventana. DESPLAZAMIENTO no se une (ADR 0133).",
   "textos": {

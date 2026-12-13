@@ -5,7 +5,6 @@
   "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos.",
   "Comunidad de Madrid. Instituto de Estadística, Callejero de la Comunidad de Madrid (CC BY 4.0)",
   "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta.",
-  "Obra derivada de Biblioteca del Instituto Geográfico Nacional CC-BY 4.0 ign.es",
   "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional",
   "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
   "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
@@ -29,7 +28,7 @@
   "metodo": "cita_callejero@1",
   "recuento": {
    "tramos_con_cita": 1,
-   "tramos_sin_cita": 80
+   "tramos_sin_cita": 78
   },
   "textos": {
    "huella": "4bffef13bdcdcad590829535d97e7b4041f164999e55d3646864683035c7237f",
@@ -93,11 +92,14 @@
     "fuente": "minuta_mtn50_historica"
    },
    {
-    "atribucion": [
-     "Obra derivada de Biblioteca del Instituto Geográfico Nacional CC-BY 4.0 ign.es"
-    ],
-    "fecha_consulta": "2026-12-02",
+    "atribucion": [],
+    "fecha_consulta": null,
     "fuente": "plano_real_sitio_historico"
+   },
+   {
+    "atribucion": [],
+    "fecha_consulta": null,
+    "fuente": "topografia_grabada_historica"
    },
    {
     "atribucion": [
@@ -366,11 +368,11 @@
   "formato": "indicios_por_tramo@1",
   "fuente_eje": "Elemento completo de la capa de vías pecuarias de la IDEM (Comunidad de Madrid), el de las fuentes de la evidencia",
   "id_publico": "tramo_publico@1",
-  "ids_anteriores": 81,
+  "ids_anteriores": 77,
   "indicios_con_tramos": 19,
   "indicios_sin_tramos": {
    "sin_eje_anejo": 5,
-   "sin_eje_no_ordenable": 4,
+   "sin_eje_no_ordenable": 2,
    "sin_eje_via_no_pecuaria": 2
   },
   "metodo": "tramos_indicio@2",
