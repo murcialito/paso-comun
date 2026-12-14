@@ -193,6 +193,19 @@ def test_ca2_publicar_y_revision_dan_los_mismos_bytes(
         if "WITHDRAWN_STRIP_REVIEWS_DIRECTORY" in p.read_text("utf-8")
         or "CuratedWithdrawnStripReviewFiles" in p.read_text("utf-8")
     )
+    literals = sorted(
+        str(p.relative_to(ROOT / "src"))
+        for p in (ROOT / "src").rglob("*.py")
+        if re.search(r"[\"']retirados[\"']", p.read_text("utf-8"))
+    )
+    # Excepciones: el sink y el lector del registro (clave del JSON), la constante del dominio
+    # (`WITHDRAWN_STRIP_REVIEWS_DIRECTORY`) y el aviso del importador (nombre del directorio).
+    assert literals == [
+        "parcel_intel/adapters/curated_strips/review_sink.py",
+        "parcel_intel/adapters/curated_strips/withdrawn_files.py",
+        "parcel_intel/application/import_strip_decisions.py",
+        "parcel_intel/domain/withdrawn_strip_review.py",
+    ]
     assert readers == [
         "parcel_intel/adapters/curated_strips/__init__.py",
         "parcel_intel/adapters/curated_strips/review_sink.py",
@@ -433,3 +446,40 @@ def test_ca6_reimportar_da_los_mismos_bytes_y_el_desempate_se_reconcilia(
     assert (item.status, item.mode) == ("approved", "desempate")
     note = _document(world, "retirados", T)["retirados"][0]["review_note"]
     assert note == BACKOFFICE_NOTE_TEMPLATE.format(decision_id=f"{3:016x}")
+
+
+def test_ca4_un_resto_obsoleto_del_segundo_directorio_no_se_usa_en_el_rollback(
+    tmp_path: Path,
+) -> None:
+    """CA4 (sink). Si falla el preparado del primer directorio, un `.retirados-anterior/` obsoleto no sustituye al `retirados/` presente."""
+    from datetime import UTC, datetime
+
+    from parcel_intel.adapters.curated_strips.review_sink import (
+        STAGING_DIRECTORY,
+        WITHDRAWN_PREVIOUS_DIRECTORY,
+        CuratedStripReviewerFilesWriter,
+    )
+    from parcel_intel.domain.strip_review import StripReview
+    from parcel_intel.domain.strip_review_import import (
+        StripReviewerFile,
+        WithdrawnStripReviewerFile,
+    )
+    from parcel_intel.domain.withdrawn_strip_review import WithdrawnStripReview
+    from parcel_intel.ports.errors import StripReviewSinkError
+
+    at = datetime(2026, 12, 3, 10, tzinfo=UTC)
+    franja = StripReviewerFile(
+        A, (StripReview("parcela_en_franja", PIECE, "approved", A, at, "a" * 64, None),)
+    )
+    trozo = WithdrawnStripReviewerFile(
+        A, (WithdrawnStripReview(PIECE, 1, "approved", A, at, "b" * 64, None),)
+    )
+    base = tmp_path / INE
+    (base / "retirados").mkdir(parents=True)
+    (base / "retirados" / "actual.json").write_text("{}", encoding="utf-8")
+    (base / WITHDRAWN_PREVIOUS_DIRECTORY).mkdir()
+    (base / WITHDRAWN_PREVIOUS_DIRECTORY / "viejo.json").write_text("{}", encoding="utf-8")
+    (base / STAGING_DIRECTORY).write_text("un fichero", encoding="utf-8")  # el preparado falla
+    with pytest.raises(StripReviewSinkError):
+        CuratedStripReviewerFilesWriter(tmp_path).write_reviewer_files(INE, [franja], [trozo])
+    assert sorted(p.name for p in (base / "retirados").iterdir()) == ["actual.json"]

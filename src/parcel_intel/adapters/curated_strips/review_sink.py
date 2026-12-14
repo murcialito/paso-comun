@@ -208,6 +208,7 @@ class CuratedStripReviewerFilesWriter:
     def _replace(replacements: list[_Replacement]) -> None:
         """Prepara todas las zonas y las sustituye; si algo falla, devuelve lo que ya se movió."""
         swapped: list[_Replacement] = []
+        moved: list[_Replacement] = []  # su destino se movió a `previous` en esta ejecución
         created: list[_Replacement] = []  # directorios que no existían antes
         try:
             for item in replacements:
@@ -223,6 +224,7 @@ class CuratedStripReviewerFilesWriter:
             for item in replacements:
                 if item.target.exists():
                     os.replace(item.target, item.previous)
+                    moved.append(item)
                 else:
                     created.append(item)
                 os.replace(item.staging, item.target)
@@ -231,7 +233,7 @@ class CuratedStripReviewerFilesWriter:
             for item in created:
                 if item in swapped and item.target.exists():
                     shutil.rmtree(item.target)
-            for item in [*swapped, *replacements]:
+            for item in moved:  # nunca un `previous` obsoleto de otra ejecución
                 if item.previous.exists():
                     if item.target.exists():
                         shutil.rmtree(item.target)
