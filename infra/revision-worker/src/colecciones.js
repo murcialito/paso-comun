@@ -40,8 +40,18 @@ export const TRAMO_ID_RE = /^[0-9a-f]{16}(-[1-9][0-9]*)?$/;
 // la de `PIECE_ID_RE` de `domain/strip_review.py`: `CD_VP`, con «,n» y «-k» opcionales.
 export const SENALES_FRANJA = Object.freeze(["estrechamiento_via_pecuaria", "parcela_en_franja"]);
 const PIEZA_FRANJA = "[0-9A-Z]{7}(?:,[0-9]+)?(?:-[0-9]+)?";
-const ID_FRANJA = `(?:${SENALES_FRANJA.join("|")})/${PIEZA_FRANJA}`;
-export const STRIP_ID_RE = new RegExp(`^${ID_FRANJA}$`);
+const ID_FRANJA_SENAL = `(?:${SENALES_FRANJA.join("|")})/${PIEZA_FRANJA}`;
+export const STRIP_ID_RE = new RegExp(`^${ID_FRANJA_SENAL}$`);
+
+// Historia #784 (ADR 0138 §5): un trozo retirado por #416 es un elemento más de la colección,
+// `retirado/<pieza>/<k>` con `k` de 1 a 9999 (el ordinal entre los trozos de la pieza). El prefijo
+// `retirado` no es el nombre de una señal, así que los dos tipos no se confunden. Un test de
+// pytest compara esta expresión con `WITHDRAWN_STRIP_ID_RE` de `domain/strip_package.py`.
+export const PREFIJO_RETIRADO = "retirado";
+const ID_RETIRADO = `${PREFIJO_RETIRADO}/${PIEZA_FRANJA}/[1-9][0-9]{0,3}`;
+export const WITHDRAWN_STRIP_ID_RE = new RegExp(`^${ID_RETIRADO}$`);
+const ID_FRANJA = `(?:${ID_FRANJA_SENAL}|${ID_RETIRADO})`;
+export const STRIP_ITEM_ID_RE = new RegExp(`^${ID_FRANJA}$`);
 
 export const CANDIDATOS = Object.freeze({
   nombre: "candidatos",
@@ -97,11 +107,12 @@ export const INDICIOS = Object.freeze({
 
 // Historia #773 (ADR 0135 §4): indicios de franja. Mismas reglas que `indicios`, sin calificativos
 // ni orígenes. El id lleva una barra (`<señal>/<pieza>`): la clave de R2 es
-// `decisiones-franjas/<ine>/<señal>/<pieza>/<alias>/<momento>-<hash16>.json`.
+// `decisiones-franjas/<ine>/<señal>/<pieza>/<alias>/<momento>-<hash16>.json`; el de un trozo
+// retirado lleva dos (`retirado/<pieza>/<k>`, #784).
 export const FRANJAS = Object.freeze({
   nombre: "franjas",
   prefijo: "decisiones-franjas",
-  idRe: STRIP_ID_RE,
+  idRe: STRIP_ITEM_ID_RE,
   claveRe: new RegExp(
     `^decisiones-franjas/([0-9]{5})/(${ID_FRANJA})/(${ALIAS_CLAVE})/(${MOMENTO_CLAVE})-([0-9a-f]{16})\\.json$`,
   ),

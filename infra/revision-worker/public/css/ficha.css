@@ -358,6 +358,10 @@ a:hover { color: var(--color-accent-hover); }
 .pc-barra__enlace { margin-inline-start: var(--space-4); color: var(--color-fg); }
 .pc-cola__id { color: var(--color-muted); }
 
+/* Historia #784: marca de origen y motivo de un trozo retirado en la cola de franjas. */
+.pc-cola__origen { display: inline-block; margin-block-start: var(--space-1); font-weight: var(--weight-bold); border-style: dashed; }
+.pc-cola__motivo { margin: var(--space-1) 0 0; }
+
 /* Historia #747: página de cruces con infraestructura. */
 .pc-cruce__retirado { font-weight: 600; }
 .pc-cruce { margin-block: var(--space-3); }

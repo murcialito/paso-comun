@@ -12,6 +12,8 @@ import { documentoFalso } from "./dom-falso.mjs";
 import { crearLFalso } from "./leaflet-falso.mjs";
 
 export const FIXTURES = new URL("../../../tests/fixtures/backoffice_franjas/paquetes/", import.meta.url);
+// Historia #784: la misma fixture con dos trozos retirados por #416 (`generar_con_retirados`).
+export const FIXTURES_RETIRADOS = new URL("../../../tests/fixtures/backoffice_franjas/paquetes_retirados/", import.meta.url);
 export const INE = "28043";
 export const ID_A = "estrechamiento_via_pecuaria/2804301";
 export const ID_B = "parcela_en_franja/2804301";
@@ -25,14 +27,16 @@ export const RUTA_MIS = `/api/franjas/mis-decisiones?municipio=${INE}`;
 export const RUTA_DECISIONES = "/api/franjas/decisiones";
 // Ruta del paquete como la pide la página: la barra entre señal y pieza, la pieza codificada.
 export const rutaPaquete = (id) => {
-  const [senal, pieza] = id.split("/");
-  return `/paquetes-franjas/${INE}/${senal}/${encodeURIComponent(pieza)}.json`;
+  const [senal, pieza, trozo] = id.split("/");
+  return `/paquetes-franjas/${INE}/${senal}/${encodeURIComponent(pieza)}${trozo === undefined ? "" : `/${trozo}`}.json`;
 };
 
 export const copia = (x) => JSON.parse(JSON.stringify(x));
-export const leerJson = (fichero) => JSON.parse(readFileSync(new URL(`${INE}/${fichero}`, FIXTURES), "utf-8"));
+export const leerJson = (fichero, fixtures = FIXTURES) => JSON.parse(readFileSync(new URL(`${INE}/${fichero}`, fixtures), "utf-8"));
 export const indiceReal = () => leerJson("indice.json");
 export const paqueteReal = (id) => leerJson(`${id}.json`);
+export const indiceRetirados = () => leerJson("indice.json", FIXTURES_RETIRADOS);
+export const paqueteRetirado = (id) => leerJson(`${id}.json`, FIXTURES_RETIRADOS);
 
 // El paquete de A con la pieza `2804301,1`, y el índice con la entrada correspondiente.
 export function paqueteComa() {
@@ -66,7 +70,9 @@ export const propia = (id, decision, vigente = true) => ({
 // `pedir` falso: `/paquetes-franjas/<ine>/<señal>/<pieza>.json` → la fixture (la pieza se
 // descodifica para leer el fichero); `respuestas` (ruta → objeto JSON, texto crudo, número de
 // estado o función) manda sobre ella. Registra las rutas pedidas.
-export function pedirFalso(respuestas = {}) {
+export const pedirFalso = (respuestas = {}) => pedirFalsoEn(FIXTURES, respuestas);
+
+export function pedirFalsoEn(fixtures, respuestas = {}) {
   const llamadas = [];
   const pedir = async (ruta, init) => {
     llamadas.push({ ruta, metodo: init?.method ?? "GET", cuerpo: init?.body ?? null });
@@ -80,7 +86,7 @@ export function pedirFalso(respuestas = {}) {
     const m = /^\/paquetes-franjas\/([0-9]{5})\/(.+\.json)$/.exec(ruta);
     if (!m || m[1] !== INE) return new Response("", { status: 404 });
     try {
-      return new Response(readFileSync(new URL(`${m[1]}/${decodeURIComponent(m[2])}`, FIXTURES)), { status: 200 });
+      return new Response(readFileSync(new URL(`${m[1]}/${decodeURIComponent(m[2])}`, fixtures)), { status: 200 });
     } catch {
       return new Response("", { status: 404 });
     }
@@ -92,17 +98,17 @@ export function pedirFalso(respuestas = {}) {
 
 export const busquedaDe = (id, municipio = INE) => `?${new URLSearchParams({ municipio, id })}`;
 
-export async function pintarFichaFranja({ id = ID_A, respuestas = {}, busqueda, abiertas = true, conMapa = true } = {}) {
+export async function pintarFichaFranja({ id = ID_A, respuestas = {}, busqueda, abiertas = true, conMapa = true, fixtures = FIXTURES } = {}) {
   const documento = documentoFalso();
-  const pedir = pedirFalso({ [RUTA_MIS]: mis(), ...respuestas });
+  const pedir = pedirFalsoEn(fixtures, { [RUTA_MIS]: mis(), ...respuestas });
   const { L, reg } = crearLFalso();
   const resultado = await arrancarFichaFranja({ documento, pedir, busqueda: busqueda ?? busquedaDe(id), L: conMapa ? L : null, abiertas });
   return { documento, raiz: documento.elementos.ficha, pedir, reg, resultado };
 }
 
-export async function pintarColaFranjas({ respuestas = {}, busqueda = `?municipio=${INE}` } = {}) {
+export async function pintarColaFranjas({ respuestas = {}, busqueda = `?municipio=${INE}`, fixtures = FIXTURES } = {}) {
   const documento = documentoFalso();
-  const pedir = pedirFalso({ [RUTA_MIS]: mis(), ...respuestas });
+  const pedir = pedirFalsoEn(fixtures, { [RUTA_MIS]: mis(), ...respuestas });
   const resultado = await arrancarColaFranjas({ documento, pedir, busqueda });
   return { documento, raiz: documento.elementos.lista, pedir, resultado };
 }

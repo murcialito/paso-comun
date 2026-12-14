@@ -23,6 +23,19 @@ def _crossings_default_in_tmp(tmp_path_factory: pytest.TempPathFactory) -> Itera
 
 
 @pytest.fixture(scope="session", autouse=True)
+def _strip_published_default_in_tmp(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """`paquete-franjas` lee por defecto las capas publicadas de `site/datos` (#784): los tests que
+    no pasan `--publicado` ni `--sin-retirados` las leen de un directorio temporal vacío."""
+    patch = pytest.MonkeyPatch()
+    patch.setattr(
+        "parcel_intel.cli.main.DEFAULT_STRIP_PUBLISHED_DIR",
+        tmp_path_factory.mktemp("publicado_por_defecto"),
+    )
+    yield
+    patch.undo()
+
+
+@pytest.fixture(scope="session", autouse=True)
 def _withdrawn_default_in_tmp(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
     """`publicar-discrepancias` escribe por defecto en `data/derived/retirada/interno` (#772):
     los tests que no pasan `--retirados` lo hacen en un directorio temporal."""

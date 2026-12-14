@@ -69,6 +69,7 @@ def _run(
         "--estrechamiento", str(world.width),
         "--parcela-franja", str(world.parcel_strip),
         "--salida", str(out),
+        "--sin-retirados",
     ]  # fmt: skip
     for code in municipios:
         argv += ["--municipio", code]

@@ -6,13 +6,13 @@
 
 import { TEXTOS, TEXTOS_FRANJAS } from "./config.js";
 import { ESTADOS_INDICIOS, estadoDeIndicio } from "./cola-indicios.js";
-import { enlaceFichaFranja, FRANJA_ID_RE, porcentajeTexto } from "./paquete-franja.js";
+import { analizarIdFranja, enlaceFichaFranja, ORIGEN_RETIRADO, porcentajeTexto } from "./paquete-franja.js";
 
 // Los mismos estados que la cola de indicios: dos decisiones, sin «dudoso».
 export const ESTADOS_FRANJAS = ESTADOS_INDICIOS;
 
 const esObjeto = (x) => x !== null && typeof x === "object" && !Array.isArray(x);
-const esIdFranja = (x) => typeof x === "string" && FRANJA_ID_RE.test(x);
+const esIdFranja = (x) => analizarIdFranja(x) !== null;
 const DECISIONES = ["aprobado", "rechazado"];
 
 // `mis_decisiones_franjas@1` tal como la da la API; `null` si no vale. Devuelve la misma forma que
@@ -66,7 +66,8 @@ export function modeloColaFranjas(indice, mis) {
   const filas = indice.franjas.map((c, i) => {
     const estado = mis === null ? null : estadoDeFranja(c.franja_id, mis);
     if (estado !== null) conteo[estado] += 1;
-    return {
+    const retirado = c.origen === ORIGEN_RETIRADO;
+    const fila = {
       posicion: i + 1,
       franja: c.franja_id,
       enlace: enlaceFichaFranja(indice.municipio, c.franja_id),
@@ -79,6 +80,13 @@ export function modeloColaFranjas(indice, mis) {
       estadoTexto: estado === null ? TEXTOS.estadoNoDisponible : TEXTOS.estados[estado],
       centro: c.centro ?? null,
     };
+    // Solo los trozos retirados (#784) llevan marca de origen y motivo: la fila de una franja es la de #774.
+    if (retirado) {
+      fila.origen = ORIGEN_RETIRADO;
+      fila.origenTexto = TEXTOS_FRANJAS.origen_retirado;
+      fila.motivo = c.motivo;
+    }
+    return fila;
   });
   // «en disputa» solo lo ve quien desempata (la API da `disputas` solo a esa persona).
   const mostrados = mis === null || mis.disputas === null ? ESTADOS_FRANJAS.filter((e) => e !== "en_disputa") : ESTADOS_FRANJAS;
@@ -86,6 +94,7 @@ export function modeloColaFranjas(indice, mis) {
   const huerfanas = mis === null ? 0 : [...mis.propias.keys()].filter((id) => !ids.has(id)).length;
   return {
     municipio: indice.municipio,
+    hayRetirados: filas.some((f) => f.origen === ORIGEN_RETIRADO),
     huerfanas,
     decisionesDisponibles: mis !== null,
     filas,
