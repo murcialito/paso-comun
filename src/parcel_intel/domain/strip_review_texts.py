@@ -13,6 +13,7 @@ con 1 sin escribir nada. Solo stdlib.
 """
 
 import hashlib
+from datetime import date
 from typing import Final
 
 from parcel_intel.domain.public_card import TextValidation, banned_words_in
@@ -112,11 +113,14 @@ STRIP_REVIEW_TEXTS: Final[dict[str, str]] = {
 }
 """Todos los textos nuevos, por clave; todos entran en la huella."""
 
-STRIP_REVIEW_TEXT_VALIDATION: TextValidation | None = None
-"""Marca de aprobación del fundador de `STRIP_REVIEW_TEXTS`. La de #789 (2026-12-12) cubría los
-textos de franjas sin los de los trozos retirados (#784, ADR 0138): al entrar éstos la huella
-cambió y el armado con franjas no escribe hasta que el fundador dé una marca nueva con la huella
-de `compute_strip_review_text_hash()`."""
+STRIP_REVIEW_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 14),
+    validation_url="https://github.com/murcialito/paso-comun/pull/812",
+    text_hash="1760e6d8646baeb7cfd0b0ab698789119e39da9f8c6b22317da4ec9b4053fedf",
+)
+"""Marca de aprobación del fundador de `STRIP_REVIEW_TEXTS` (PR #812, 2026-12-14), que sustituye a
+la de #789 al entrar los textos de los trozos retirados (#784, ADR 0138). Si cambia un texto,
+cambia la huella y el armado con franjas deja de escribir hasta una marca nueva."""
 
 
 class StripReviewTextsError(ValueError):
