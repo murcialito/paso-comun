@@ -1168,6 +1168,11 @@ uv run python -m parcel_intel.cli.main bocm-historico-criba [--municipio INE ...
 # Sin red: valida curated/bocm_historico/hallazgos.json (`bocm_hallazgos@1`, solo metadatos: id bh-NNN, boletin (parte), pagina, url, ine, acto y organismo de
 # listas cerradas, via —nula solo en informe_sin_vias_clasificadas—; sin texto ni particulares; lo edita una persona y lo fusiona el fundador) y lo cruza con la
 # caché (parte y página existentes, url igual a la de su procedencia). Después, por municipio y acto de fondo sin hallazgo: «no localizado en el BOCM 1983–2008
-# (N boletines leídos, M no legibles)», nunca «no existe». --solo-formato valida sin caché (lo que corre en CI si el fichero existe). Nada pasa a estado_juridico.json.
-uv run python -m parcel_intel.cli.main bocm-historico-validar [--fichero curated/bocm_historico/hallazgos.json] [--solo-formato] [--raiz ...]
+# (N boletines leídos, M no legibles)», nunca «no existe». --solo-formato valida sin caché (lo que corre en CI si el fichero existe).
+# Desde #810 valida también curated/bocm_historico/revisados.json (`bocm_revisados@1`: id + huella sha256 de los campos del hallazgo en el momento de la revisión; ausente = nada
+# revisado): falla con id inexistente o repetido, hallazgo de acto no admitido (solo amojonamiento y referencia_clasificacion) o huella que no casa (revisión obsoleta), y con la
+# caché cruza también parte y página de los revisados. Solo un hallazgo revisado puede citarse desde `estado_juridico.json` como disposición {"id": "bh-NNN", "origen":
+# "bocm_historico", "fecha_descarga", "licencia"} (actos `amojonamiento` y `clasificacion`, sin `fecha`); `publicar-vias` y `publicar-discrepancias` la leen de
+# curated/bocm_historico/ (carpeta hermana de la de vías pecuarias) y publican solo la cita, con un texto que exige su visto bueno (ADR 0141, enmienda de #810).
+uv run python -m parcel_intel.cli.main bocm-historico-validar [--fichero curated/bocm_historico/hallazgos.json] [--revisados curated/bocm_historico/revisados.json] [--solo-formato] [--raiz ...]
 ```

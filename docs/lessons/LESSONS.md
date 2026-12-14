@@ -2613,3 +2613,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: adapters de red con `Crawl-delay` o cuota.
 - **Lección** (#807): para probar un lector de PDF sin fixtures de terceros basta un PDF mínimo escrito en el test con stdlib (catálogo, páginas, una fuente Type1 estándar y un flujo `BT … Tj ET`, con su `xref`): `pypdf` extrae su texto tal cual. Así no entra en git ninguna línea de un boletín.
   - **Aplica a**: tests de `adapters/bocm_historico/` y de cualquier lector de PDF.
+
+## [2026-12-14] Historia #810 — hallazgos revisados del BOCM histórico en las fichas
+
+- **Lección** (#810): una revisión humana de datos curados se marca con la huella (sha256 de los campos) y no con un booleano dentro del dato: si el dato cambia, la marca deja de casar y vuelve a «pendiente» sola. El validador falla con el motivo fijo («huella obsoleta»), sin repetir ids ni valores.
+  - **Aplica a**: ficheros curados con revisión del fundador (`revisados.json`).
+- **Lección** (#810): al añadir un origen nuevo de acto al estado jurídico, busca cada sitio que da por hecho `origin == "boletin"` o `bulletin is not None` (invariantes de `LegalAct`, última barrera de publicación, claves del sidecar): un acto que no cambia el estado (amojonamiento) acaba en un estado `sin_datos` con actos, que la barrera rechazaba. Reutilizar el patrón del inventario (#618: marca propia con `None` hasta el visto bueno, solo exigida si hay algo que publicar) deja el resto de la publicación idéntica byte a byte.
+  - **Aplica a**: `domain/legal_status.py`, `domain/published_legal_status.py`, sidecar del estado jurídico.

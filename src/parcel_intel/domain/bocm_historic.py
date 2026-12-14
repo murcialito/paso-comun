@@ -6,6 +6,7 @@ curados (solo metadatos, sin texto del BOCM ni particulares). El texto y los PDF
 interno (`Redistribution.INTERNAL_ONLY`): nada de este módulo los copia fuera de la caché.
 """
 
+import hashlib
 import re
 import unicodedata
 from collections.abc import Callable, Iterable, Mapping, Sequence
@@ -17,12 +18,13 @@ from typing import Literal, get_args
 from parcel_intel.domain.archive_citation import archive_text_problem
 from parcel_intel.domain.cadastre_codes import CADASTRE_MUNICIPALITIES
 from parcel_intel.domain.legal_status import BOCM_LICENSE
+from parcel_intel.domain.legal_status import HISTORIC_SOURCE as BOCM_HISTORIC_SOURCE
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
 from parcel_intel.domain.public_card import banned_words_in
 
 BOCM_SITE = "https://www.bocm.es"
 PDF_DIRECTORY = f"{BOCM_SITE}/boletin/CM_Boletin_BOCM/"
-HISTORIC_SOURCE = "BOCM, boletín completo (capa de OCR del PDF)"
+HISTORIC_SOURCE = BOCM_HISTORIC_SOURCE
 HISTORIC_LICENSE = BOCM_LICENSE
 INTERNAL_REDISTRIBUTION = "interna"
 PAGE_SEPARATOR = "\n\f\n"
@@ -482,3 +484,102 @@ def not_located_lines(
         for act in SUBSTANTIVE_ACTS
         if (ine, act) not in located
     )
+
+
+# --- Hallazgos revisados (historia #810) ----------------------------------------------------
+
+REVIEWED_FORMAT = "bocm_revisados@1"
+REVIEWABLE_ACTS: tuple[HistoricActKind, ...] = ("amojonamiento", "referencia_clasificacion")
+"""Los únicos actos que pueden pasar al estado jurídico de una ficha (decisión del fundador,
+#810): ni ocupaciones temporales, ni planeamiento, ni informes «sin vías clasificadas»."""
+
+_REVIEWED_TOP_KEYS = frozenset({"formato", "revisados"})
+_REVIEWED_KEYS = frozenset({"id", "huella"})
+_SHA256_RE = re.compile(r"[0-9a-f]{64}")
+
+
+class InvalidReviewedFindingError(ValueError):
+    """Revisión no válida: el mensaje da posición y campo, nunca el valor."""
+
+
+@dataclass(frozen=True)
+class ReviewedFinding:
+    """Un hallazgo que el fundador ha revisado: su id y la huella que tenía al revisarlo."""
+
+    finding_id: str
+    fingerprint: str
+
+
+def finding_fingerprint(finding: HistoricFinding) -> str:
+    """sha256 de los campos del hallazgo, en orden fijo: si cambia uno, la revisión caduca."""
+    fields = (
+        finding.finding_id,
+        finding.part_id,
+        str(finding.page),
+        finding.pdf_url,
+        finding.ine,
+        finding.act,
+        finding.trail_name or "",
+        finding.body,
+    )
+    return hashlib.sha256("\n".join(fields).encode("utf-8")).hexdigest()
+
+
+def _reviewed_fail(where: str, why: str) -> InvalidReviewedFindingError:
+    return InvalidReviewedFindingError(f"{where}: {why}")
+
+
+def parse_reviewed(raw: object, findings: Sequence[HistoricFinding]) -> tuple[ReviewedFinding, ...]:
+    """Todo o nada. Falla un id inexistente o repetido, un hallazgo de acto no admitido o
+    una huella que no casa con el hallazgo actual (revisión obsoleta); sin valores."""
+    if not isinstance(raw, dict):
+        raise _reviewed_fail("raíz", "no es un objeto")
+    if set(raw) != _REVIEWED_TOP_KEYS:
+        raise _reviewed_fail("raíz", "claves no exactas (formato, revisados)")
+    if raw["formato"] != REVIEWED_FORMAT:
+        raise _reviewed_fail("formato", f"se espera {REVIEWED_FORMAT}")
+    items = raw["revisados"]
+    if not isinstance(items, list):
+        raise _reviewed_fail("revisados", "se espera una lista")
+    by_id = {f.finding_id: f for f in findings}
+    seen: set[str] = set()
+    result: list[ReviewedFinding] = []
+    for position, item in enumerate(items):
+        where = f"revisados[{position}]"
+        if not isinstance(item, dict) or set(item) != _REVIEWED_KEYS:
+            raise _reviewed_fail(where, "claves no exactas (id, huella)")
+        finding_id, fingerprint = item["id"], item["huella"]
+        if not isinstance(finding_id, str) or not isinstance(fingerprint, str):
+            raise _reviewed_fail(where, "id y huella deben ser texto")
+        if finding_id in seen:
+            raise _reviewed_fail(f"{where}.id", "repetido")
+        seen.add(finding_id)
+        finding = by_id.get(finding_id)
+        if finding is None:
+            raise _reviewed_fail(f"{where}.id", "no existe en los hallazgos")
+        if finding.act not in REVIEWABLE_ACTS:
+            raise _reviewed_fail(
+                f"{where}.id",
+                "hallazgo de un acto no admitido (solo amojonamiento y referencia_clasificacion)",
+            )
+        if _SHA256_RE.fullmatch(fingerprint) is None:
+            raise _reviewed_fail(f"{where}.huella", "se espera un sha256 en hexadecimal")
+        if fingerprint != finding_fingerprint(finding):
+            raise _reviewed_fail(f"{where}.huella", "no casa con el hallazgo actual (obsoleta)")
+        result.append(ReviewedFinding(finding_id, fingerprint))
+    return tuple(result)
+
+
+def admitted_findings(
+    findings: Sequence[HistoricFinding], reviewed: Sequence[ReviewedFinding]
+) -> dict[str, HistoricFinding]:
+    """Hallazgos que pueden citarse desde `estado_juridico.json`: revisados, de acto
+    admitido y con la huella vigente."""
+    by_id = {f.finding_id: f for f in findings}
+    return {
+        r.finding_id: by_id[r.finding_id]
+        for r in reviewed
+        if r.finding_id in by_id
+        and by_id[r.finding_id].act in REVIEWABLE_ACTS
+        and finding_fingerprint(by_id[r.finding_id]) == r.fingerprint
+    }

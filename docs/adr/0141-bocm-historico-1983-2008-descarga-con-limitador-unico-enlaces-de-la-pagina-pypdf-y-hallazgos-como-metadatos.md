@@ -23,6 +23,15 @@ Entre el 2026-12-11 y el 2026-12-14 un script de sesión leyó unos 10.700 bolet
 9. **«No localizado» no es «no existe»**: «no localizado en el BOCM 1983–2008 (N boletines leídos, M no legibles)».
 10. **Sin efecto en lo publicado**: nada entra en `estado_juridico.json`, `site/` ni las fichas. Los amojonamientos y la referencia a la orden de clasificación se evalúan en una historia hija tras la revisión del fundador.
 
+### Enmienda (historia #810, 2026-12-14): hallazgos revisados en las fichas
+
+Decisiones del fundador: la revisión se marca en `curated/bocm_historico/revisados.json` (`bocm_revisados@1`: id y huella sha256 de los campos del hallazgo en el momento de revisarlo; lo escribe una sesión solo cuando el fundador lo pide en el chat y lo fusiona él); en las fichas entran solo los de acto `amojonamiento` y `referencia_clasificacion`.
+
+- Un hallazgo cambiado deja de casar con su huella: la revisión caduca y `bocm-historico-validar` falla (también con `--solo-formato`).
+- `estado_juridico.json` puede citar un hallazgo como disposición `{"id": "bh-NNN", "origen": "bocm_historico", "fecha_descarga", "licencia"}`; boletín, fecha (la del slug), página y URL salen del hallazgo. Lo citan `amojonamiento` y `clasificacion` (referencia a la orden), sin `fecha`. Solo se acepta si está revisado, con huella vigente, de acto admitido y del INE del fichero; si no, el municipio falla entero (ADR 0088 §5). El estado lo sigue calculando el mecanismo de siempre.
+- La ficha publica solo la cita (tipo, fecha, página, URL) con una plantilla propia que aclara que el boletín solo anuncia el acto; lleva su marca de aprobación (`LEGAL_STATUS_BOCM_HISTORIC_TEXT_VALIDATION`, `None` hasta el visto bueno del fundador: sin ella no se publica nada del BOCM histórico). El `.procedencia.json` lista el boletín con URL, fecha de descarga y licencia literal, y el bloque gana `textos_bocm_historico` solo si hay alguna cita.
+- Ocupaciones temporales, planeamiento e informes «sin vías clasificadas» no entran en ninguna ficha, ni se muestra «no localizado» como dato de la vía.
+
 ## Consecuencias
 
 - Coste cero; una dependencia nueva sin coste (`pypdf`), confinada al adapter.

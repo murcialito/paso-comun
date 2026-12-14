@@ -11,11 +11,16 @@ claves (`SIDECAR_INVENTORY_DISPOSITION_KEYS`: `origen` = `inventario_comunidad`,
 URL de la hoja, fecha de extracción, licencia literal, la mención que exige su aviso legal y
 un aviso de que no es una disposición oficial) y el bloque gana `textos_inventario`. Sin
 actos de inventario, el bloque es el de antes byte a byte.
+
+Desde #810 (ADR 0141), una disposición del BOCM histórico lleva las claves de un boletín
+(`boletin` = BOCM, `origen` = la fuente del canal histórico, URL del PDF, fecha de descarga y
+licencia literal de la procedencia) y el bloque gana `textos_bocm_historico` con la marca de su
+cita. Sin actos del BOCM histórico, el bloque es el de antes byte a byte.
 """
 
 from collections.abc import Sequence
 
-from parcel_intel.domain.legal_status import INVENTORY_SOURCE
+from parcel_intel.domain.legal_status import HISTORIC_SOURCE, INVENTORY_SOURCE
 from parcel_intel.domain.public_card import TextValidation
 from parcel_intel.domain.published_legal_status import (
     LEGAL_STATUS_INVENTORY_NOTICE,
@@ -30,6 +35,7 @@ ITEM_KEYS = ("via", "estado", "texto", "actos")
 ACT_KEYS = ("tipo", "fecha", "cita", "url")
 SIDECAR_KEYS = ("textos", "uso", "disposiciones")
 SIDECAR_INVENTORY_TEXTS_KEY = "textos_inventario"
+SIDECAR_BOCM_HISTORIC_TEXTS_KEY = "textos_bocm_historico"
 SIDECAR_TEXT_KEYS = ("validado_por_fundador", "url", "huella")
 SIDECAR_DISPOSITION_KEYS = ("boletin", "cita", "origen", "url", "fecha_descarga", "licencia")
 SIDECAR_INVENTORY_DISPOSITION_KEYS = (
@@ -102,17 +108,25 @@ def check_legal_status_sidecar_block(block: dict[str, object], keys: frozenset[s
     if not isinstance(dispositions, list):
         raise ValueError("claves del bloque estado_juridico fuera de la lista blanca")
     inventory = False
+    historic = False
     for disposition in dispositions:
         if not isinstance(disposition, dict):
             raise ValueError("claves de una disposición citada fuera de la lista blanca")
         if disposition.get("origen") == INVENTORY_ORIGIN:
             inventory = True
             expected = set(SIDECAR_INVENTORY_DISPOSITION_KEYS)
+        elif disposition.get("origen") == HISTORIC_SOURCE:
+            historic = True
+            expected = set(SIDECAR_DISPOSITION_KEYS)
         else:
             expected = set(SIDECAR_DISPOSITION_KEYS)
         if set(disposition) != expected:
             raise ValueError("claves de una disposición citada fuera de la lista blanca")
-    allowed = keys | {SIDECAR_INVENTORY_TEXTS_KEY} if inventory else keys
+    allowed = set(keys)
+    if inventory:
+        allowed.add(SIDECAR_INVENTORY_TEXTS_KEY)
+    if historic:
+        allowed.add(SIDECAR_BOCM_HISTORIC_TEXTS_KEY)
     if set(block) != allowed:
         raise ValueError("claves del bloque estado_juridico fuera de la lista blanca")
 
@@ -126,4 +140,6 @@ def legal_status_sidecar(notes: LegalStatusNotes) -> dict[str, object]:
     }
     if notes.inventory_validation is not None:
         block[SIDECAR_INVENTORY_TEXTS_KEY] = _texts(notes.inventory_validation)
+    if notes.bocm_historic_validation is not None:
+        block[SIDECAR_BOCM_HISTORIC_TEXTS_KEY] = _texts(notes.bocm_historic_validation)
     return block

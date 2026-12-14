@@ -74,7 +74,7 @@ TrailLegalState = Literal[
 ]
 """En este orden = prioridad (CA4)."""
 Bulletin = Literal["BOE", "BOCM", "BOPM"]
-DispositionOrigin = Literal["boletin", "inventario_comunidad"]
+DispositionOrigin = Literal["boletin", "inventario_comunidad", "bocm_historico"]
 DatePrecision = Literal["dia", "mes"]
 ScopeKind = Literal["via_completa", "tramos", "sin_tramo_asignado"]
 
@@ -99,6 +99,16 @@ INVENTORY_ACT_KINDS: frozenset[LegalActKind] = frozenset(
 )
 """Lo que recoge la hoja del inventario (ADR 0113 §2): ni inicio, ni información pública,
 ni antecedentes."""
+HISTORIC_ACT_KINDS: frozenset[LegalActKind] = frozenset({"clasificacion", "amojonamiento"})
+"""Lo que puede citar un hallazgo revisado del BOCM histórico (#810): `clasificacion` (la
+referencia a la orden de clasificación) y `amojonamiento`. No lleva fecha propia: es la del
+boletín."""
+HistoricFindingAct = Literal["amojonamiento", "referencia_clasificacion"]
+HISTORIC_FINDING_ACT: dict[LegalActKind, HistoricFindingAct] = {
+    "amojonamiento": "amojonamiento",
+    "clasificacion": "referencia_clasificacion",
+}
+"""Acto del hallazgo que tiene que citar cada tipo de acto de origen `bocm_historico`."""
 
 LEGAL_STATUS_FILE_NAME = "estado_juridico.json"
 
@@ -123,6 +133,10 @@ BULLETIN_LICENSE: dict[Bulletin, str] = {
     "BOCM": BOCM_LICENSE,
     "BOPM": BOPM_LICENSE,
 }
+HISTORIC_IDENTIFIER_RE = re.compile(r"bh-\d{3,}")
+"""Identificador de un hallazgo de `curated/bocm_historico/hallazgos.json` (#810)."""
+HISTORIC_SOURCE = "BOCM, boletín completo (capa de OCR del PDF)"
+HISTORIC_PDF_DIRECTORY = "https://www.bocm.es/boletin/CM_Boletin_BOCM/"
 INVENTORY_IDENTIFIER_RE = re.compile(r"INVENTARIO-VP-CM-(\d{4})-(0[1-9]|1[0-2])")
 """Identificador de una edición de la hoja del inventario: año y mes de «Datos a …»."""
 INVENTORY_URL_PREFIX = (
@@ -252,6 +266,8 @@ def disposition_origin(identifier: str) -> DispositionOrigin | None:
         return "boletin"
     if inventory_edition(identifier) is not None:
         return "inventario_comunidad"
+    if HISTORIC_IDENTIFIER_RE.fullmatch(identifier):
+        return "bocm_historico"
     return None
 
 
@@ -422,7 +438,54 @@ class InventoryDisposition:
             )
 
 
-Disposition = BulletinDisposition | InventoryDisposition
+@dataclass(frozen=True)
+class HistoricDisposition:
+    """Hallazgo revisado del BOCM histórico 1983–2008 citado por actos (#810, ADR 0141).
+
+    No es una disposición transcrita: es una cita (boletín, fecha, página, URL) de un
+    hallazgo que el fundador ha revisado. `published_on` es la fecha del boletín;
+    `finding_act` el acto del hallazgo (`amojonamiento` o `referencia_clasificacion`);
+    `provenance`, la del boletín (fuente, URL, fecha de descarga, licencia y uso interno)."""
+
+    identifier: str
+    published_on: date
+    page: int
+    url: str
+    finding_act: HistoricFindingAct
+    provenance: Provenance
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.identifier, str) or not HISTORIC_IDENTIFIER_RE.fullmatch(
+            self.identifier
+        ):
+            raise InvalidLegalStatusError("identifier no cumple ^bh-NNN$")
+        if not isinstance(self.published_on, date) or self.published_on < BOCM_FIRST_DAY:
+            raise InvalidLegalStatusError("el boletín del hallazgo es anterior a 1983")
+        if isinstance(self.page, bool) or not isinstance(self.page, int) or self.page < 1:
+            raise InvalidLegalStatusError("page debe ser un entero mayor que 0")
+        if (
+            not isinstance(self.url, str)
+            or not self.url.startswith(HISTORIC_PDF_DIRECTORY)
+            or any(c.isspace() for c in self.url)
+        ):
+            raise InvalidLegalStatusError("url no es un PDF del BOCM")
+        if self.finding_act not in HISTORIC_FINDING_ACT.values():
+            raise InvalidLegalStatusError("acto del hallazgo no admitido")
+        provenance = self.provenance
+        if (
+            provenance.source != HISTORIC_SOURCE
+            or provenance.url != self.url
+            or provenance.license != BOCM_LICENSE
+            or provenance.redistribution is not Redistribution.INTERNAL_ONLY
+        ):
+            raise InvalidLegalStatusError(
+                "provenance debe ser la del BOCM histórico: fuente, URL, licencia y uso interno"
+            )
+        if provenance.retrieved_at < self.published_on:
+            raise InvalidLegalStatusError("la fecha de descarga es anterior a la del boletín")
+
+
+Disposition = BulletinDisposition | InventoryDisposition | HistoricDisposition
 
 
 @dataclass(frozen=True)
@@ -488,7 +551,18 @@ class CuratedLegalAct:
             raise InvalidLegalStatusError("precisión de fecha no reconocida")
         if not isinstance(self.disposition_id, str):
             raise InvalidLegalStatusError("disposicion debe ser un identificador")
-        if self.origin == "inventario_comunidad":
+        if self.origin == "bocm_historico":
+            if self.kind not in HISTORIC_ACT_KINDS:
+                raise InvalidLegalStatusError(
+                    "un acto del BOCM histórico solo puede ser clasificacion o amojonamiento"
+                )
+            if self.act_date is not None or self.date_precision != "dia":
+                raise InvalidLegalStatusError("un acto del BOCM histórico no lleva fecha")
+            if self.kind == "clasificacion" and self.scope.kind == "sin_tramo_asignado":
+                raise InvalidLegalStatusError(
+                    "una clasificación no admite el alcance sin_tramo_asignado"
+                )
+        elif self.origin == "inventario_comunidad":
             if self.kind not in INVENTORY_ACT_KINDS:
                 raise InvalidLegalStatusError(
                     "un acto de inventario solo puede ser clasificacion, deslinde_aprobado o "
@@ -537,8 +611,8 @@ class CuratedLegalAct:
 def _check_landmarking(acts: Sequence[CuratedLegalAct], section_count: int) -> None:
     approved = [a for a in acts if a.kind == "deslinde_aprobado"]
     for position, act in enumerate(acts, start=1):
-        if act.kind != "amojonamiento":
-            continue
+        if act.kind != "amojonamiento" or act.origin == "bocm_historico":
+            continue  # el del BOCM histórico es una cita del boletín, sin deslinde previo
         assert act.act_date is not None
         earlier = [a for a in approved if a.act_date is not None and a.act_date <= act.act_date]
         if act.scope.kind == "sin_tramo_asignado":
@@ -632,6 +706,12 @@ class LegalStatusCatalog:
                         f"{where}: disposicion no está declarada en disposiciones"
                     )
                 cited.add(act.disposition_id)
+                if isinstance(disposition, HistoricDisposition):
+                    if disposition.finding_act != HISTORIC_FINDING_ACT[act.kind]:
+                        raise InvalidLegalStatusError(
+                            f"{where}: el tipo de acto no casa con el acto del hallazgo citado"
+                        )
+                    continue
                 assert act.act_date is not None
                 if isinstance(disposition, InventoryDisposition):
                     if act.act_date > disposition.extracted_on:
@@ -691,9 +771,20 @@ class LegalAct:
             raise InvalidLegalStatusError(
                 "annuls es obligatorio en clasificacion_anulada_sentencia y solo vale ahí"
             )
-        if (self.origin == "boletin") != (self.bulletin is not None):
+        if (self.origin != "inventario_comunidad") != (self.bulletin is not None):
             raise InvalidLegalStatusError("solo un acto de boletín lleva boletín")
-        if self.origin == "inventario_comunidad":
+        if self.origin == "bocm_historico":
+            if self.kind not in HISTORIC_ACT_KINDS:
+                raise InvalidLegalStatusError(
+                    "un acto del BOCM histórico solo puede ser clasificacion o amojonamiento"
+                )
+            if self.bulletin != "BOCM" or self.published_on is None or self.page is None:
+                raise InvalidLegalStatusError(
+                    "un acto del BOCM histórico lleva boletín BOCM, fecha de publicación y página"
+                )
+            if not HISTORIC_IDENTIFIER_RE.fullmatch(self.identifier):
+                raise InvalidLegalStatusError("identifier no cumple ^bh-NNN$")
+        elif self.origin == "inventario_comunidad":
             if self.published_on is not None or self.page is not None:
                 raise InvalidLegalStatusError(
                     "un acto de inventario no lleva fecha de publicación ni página"
@@ -776,6 +867,24 @@ def resolve_legal_statuses(
                 )
                 continue
             disposition = by_id[act.disposition_id]
+            if isinstance(disposition, HistoricDisposition):
+                acts.append(
+                    LegalAct(
+                        kind=act.kind,
+                        act_date=disposition.published_on,
+                        date_precision="dia",
+                        scope=act.scope,
+                        identifier=disposition.identifier,
+                        bulletin="BOCM",
+                        url=disposition.url,
+                        published_on=disposition.published_on,
+                        page=disposition.page,
+                        section_description=act.section_description,
+                        provenance=disposition.provenance,
+                        origin="bocm_historico",
+                    )
+                )
+                continue
             assert act.act_date is not None
             if isinstance(disposition, InventoryDisposition):
                 acts.append(
@@ -1055,6 +1164,9 @@ def cite_disposition(act: LegalAct) -> str:
         edition = inventory_edition(act.identifier)
         assert edition is not None
         return f"inventario de la Comunidad de Madrid, datos a {format_edition(*edition)}"
+    if act.origin == "bocm_historico":
+        assert act.published_on is not None and act.page is not None
+        return f"BOCM de {format_act_date(act.published_on, 'dia')}, p. {act.page}"
     if act.bulletin == "BOPM":
         assert act.published_on is not None and act.page is not None
         return f"BOPM de {format_act_date(act.published_on, 'dia')}, p. {act.page}"
@@ -1115,6 +1227,11 @@ def describe_legal_status(state: TrailLegalState, acts: Sequence[LegalAct]) -> s
         )
     if state == "clasificada_sin_deslinde_localizado":
         act = _latest([a for a in assigned if a.kind == "clasificacion"], state)
+        if act.origin == "bocm_historico":
+            return (
+                f"clasificación referida en el boletín ({cite_disposition(act)}); el boletín "
+                "solo anuncia el acto; deslinde no localizado en las fuentes consultadas"
+            )
         if act.origin == "inventario_comunidad":
             return (
                 f"clasificada el {format_act_date(act.act_date, act.date_precision)} "

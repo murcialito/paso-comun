@@ -23,6 +23,13 @@ propia (`LEGAL_STATUS_INVENTORY_TEXT_VALIDATION`, `None` hasta el visto bueno de
 la marca solo se exige cuando hay algo de inventario que publicar. Si una unidad tiene un
 acto de boletín del tipo que decide su estado, manda el de boletín con el texto de #399.
 
+Desde #810 (ADR 0141) un acto puede ser un hallazgo revisado del BOCM histórico 1983–2008
+(`amojonamiento` o referencia a la orden de clasificación). Su cita es una plantilla aparte
+(`LEGAL_STATUS_BOCM_HISTORIC_TEXTS`) con su marca propia
+(`LEGAL_STATUS_BOCM_HISTORIC_TEXT_VALIDATION`, `None` hasta el visto bueno del fundador); la
+marca solo se exige cuando hay algún acto del BOCM histórico que publicar. No cambia el estado:
+lo sigue calculando el mecanismo de siempre.
+
 Solo stdlib. Ningún motivo de error repite un valor del fichero curado ni un id de trazado.
 """
 
@@ -35,6 +42,8 @@ from datetime import date
 
 from parcel_intel.domain.legal_status import (
     BOCM_IDENTIFIER_RE,
+    HISTORIC_ACT_KINDS,
+    HISTORIC_PDF_DIRECTORY,
     INVENTORY_ACT_KINDS,
     INVENTORY_URL_PREFIX,
     LEGAL_ACT_KINDS,
@@ -144,6 +153,20 @@ LEGAL_STATUS_INVENTORY_TEXT_VALIDATION: TextValidation | None = TextValidation(
 """Marca de aprobación del fundador de `LEGAL_STATUS_INVENTORY_TEXTS` (visto bueno del
 2026-12-06). Sin ella, o con otra huella, no se publica nada de inventario (lección de #569)."""
 
+# --- Texto público del BOCM histórico (#810, ADR 0141; pendiente del visto bueno) ------------
+LEGAL_STATUS_BOCM_HISTORIC_CITATION = (
+    "BOCM de {fecha}, p. {pagina}; el boletín solo anuncia el acto, ver el documento original"
+)
+
+LEGAL_STATUS_BOCM_HISTORIC_TEXTS: dict[str, str] = {
+    "LEGAL_STATUS_BOCM_HISTORIC_CITATION": LEGAL_STATUS_BOCM_HISTORIC_CITATION,
+}
+"""Las plantillas del BOCM histórico, por nombre de constante."""
+
+LEGAL_STATUS_BOCM_HISTORIC_TEXT_VALIDATION: TextValidation | None = None
+"""Marca de aprobación del fundador de `LEGAL_STATUS_BOCM_HISTORIC_TEXTS`. Mientras sea `None`
+(o la huella no case), no se publica nada del BOCM histórico (lección de #569)."""
+
 LEGAL_STATUS_USE_NOTICE = (
     "Solo datos de cita de cada disposición (tipo de acto, fecha, identificador y URL); no "
     "se reproduce su texto. «No localizado» describe lo buscado en las fuentes consultadas, "
@@ -172,6 +195,11 @@ REASON_TEXTS_NOT_APPROVED = (
 )
 REASON_INVENTORY_TEXTS_NOT_APPROVED = (
     "la huella de los textos del estado jurídico del inventario no es la aprobada; pide el "
+    "visto bueno al fundador"
+)
+
+REASON_BOCM_HISTORIC_TEXTS_NOT_APPROVED = (
+    "la huella del texto del BOCM histórico en el estado jurídico no es la aprobada; pide el "
     "visto bueno al fundador"
 )
 
@@ -204,6 +232,9 @@ def _template_re(template: str, **groups: str) -> re.Pattern[str]:
     return re.compile(pattern)
 
 
+_BOCM_HISTORIC_CITATION_RE = _template_re(
+    LEGAL_STATUS_BOCM_HISTORIC_CITATION, fecha=_PUBLIC_DAY, pagina="[1-9][0-9]*"
+)
 _INVENTORY_CITATION_RE = _template_re(LEGAL_STATUS_INVENTORY_CITATION, edicion=_EDITION)
 _INVENTORY_STATE_RES: dict[TrailLegalState, tuple[re.Pattern[str], LegalActKind]] = {
     "deslindada": (
@@ -267,6 +298,28 @@ def check_published_legal_status_inventory_texts() -> TextValidation:
     return validation
 
 
+def legal_status_bocm_historic_text_fingerprint() -> str:
+    """Texto canónico de las plantillas del BOCM histórico: líneas `CLAVE|plantilla`."""
+    return "\n".join(
+        f"{key}|{LEGAL_STATUS_BOCM_HISTORIC_TEXTS[key]}"
+        for key in sorted(LEGAL_STATUS_BOCM_HISTORIC_TEXTS)
+    )
+
+
+def compute_legal_status_bocm_historic_text_hash() -> str:
+    return hashlib.sha256(legal_status_bocm_historic_text_fingerprint().encode("utf-8")).hexdigest()
+
+
+def check_published_legal_status_bocm_historic_texts() -> TextValidation:
+    """La marca de `LEGAL_STATUS_BOCM_HISTORIC_TEXTS`, o
+    `LegalStatusNotPublishableError(REASON_BOCM_HISTORIC_TEXTS_NOT_APPROVED)` si es `None` o su
+    huella no coincide (CA4 de #810)."""
+    validation = LEGAL_STATUS_BOCM_HISTORIC_TEXT_VALIDATION
+    if validation is None or compute_legal_status_bocm_historic_text_hash() != validation.text_hash:
+        raise LegalStatusNotPublishableError(REASON_BOCM_HISTORIC_TEXTS_NOT_APPROVED)
+    return validation
+
+
 # --- Entidades -----------------------------------------------------------------------------
 @dataclass(frozen=True)
 class LivestockTrailPiece:
@@ -319,6 +372,7 @@ class LegalStatusNotes:
     validation: TextValidation
     dispositions: tuple[PublishedLegalAct, ...]  # una por disposición citada, ordenadas
     inventory_validation: TextValidation | None = None
+    bocm_historic_validation: TextValidation | None = None
 
 
 # --- Textos --------------------------------------------------------------------------------
@@ -353,6 +407,12 @@ def public_citation(act: LegalAct) -> str:
     de `LEGAL_STATUS_INVENTORY_CITATION`."""
     if act.origin == "inventario_comunidad":
         return inventory_citation(act.identifier)
+    if act.origin == "bocm_historico":
+        if act.published_on is None or act.page is None:
+            raise LegalStatusNotPublishableError("una cita del BOCM histórico sin fecha o página")
+        return LEGAL_STATUS_BOCM_HISTORIC_CITATION.format(
+            fecha=public_day(act.published_on), pagina=act.page
+        )
     if act.bulletin == "BOPM":
         if act.published_on is None or act.page is None:
             raise LegalStatusNotPublishableError("una cita del BOPM sin fecha o sin página")
@@ -525,6 +585,8 @@ def publish_legal_statuses(units: Sequence[LegalStatusUnit]) -> tuple[PublishedL
     inventario no la mira (CA11)."""
     if any(act.origin == "inventario_comunidad" for unit in units for act in unit.acts):
         check_published_legal_status_inventory_texts()
+    if any(act.origin == "bocm_historico" for unit in units for act in unit.acts):
+        check_published_legal_status_bocm_historic_texts()
     grouped: dict[tuple[str, TrailLegalState], set[LegalAct]] = {}
     for unit in units:
         grouped.setdefault((unit.trail_name, unit.state), set()).update(unit.acts)
@@ -581,10 +643,14 @@ def legal_status_notes(
             by_key.setdefault(key, act)
     dispositions = tuple(by_key[key] for key in sorted(by_key))
     inventory = any(d.origin == "inventario_comunidad" for d in dispositions)
+    historic = any(d.origin == "bocm_historico" for d in dispositions)
     return LegalStatusNotes(
         validation=LEGAL_STATUS_TEXT_VALIDATION,
         dispositions=dispositions,
         inventory_validation=check_published_legal_status_inventory_texts() if inventory else None,
+        bocm_historic_validation=(
+            check_published_legal_status_bocm_historic_texts() if historic else None
+        ),
     )
 
 
@@ -609,6 +675,22 @@ def _check_act(act: PublishedLegalAct) -> None:
             _fail("cita de un acto de inventario sin la forma aprobada")
         if not act.url.startswith(INVENTORY_URL_PREFIX) or any(c.isspace() for c in act.url):
             _fail("URL de un acto de inventario que no es la de la hoja")
+        return
+    if act.origin == "bocm_historico":
+        if act.bulletin != "BOCM":
+            _fail("un acto del BOCM histórico lleva boletín BOCM")
+        if act.kind not in HISTORIC_ACT_KINDS:
+            _fail("un acto del BOCM histórico de un tipo que no admite")
+        if not _ISO_DAY_RE.fullmatch(act.date_text):
+            _fail("un acto del BOCM histórico sin fecha de día")
+        if not _BOCM_HISTORIC_CITATION_RE.fullmatch(act.citation):
+            _fail("cita de un acto del BOCM histórico sin la forma aprobada")
+        if (
+            not act.url.startswith(HISTORIC_PDF_DIRECTORY)
+            or not act.url.lower().endswith(".pdf")
+            or any(c.isspace() for c in act.url)
+        ):
+            _fail("URL de un acto del BOCM histórico que no es un PDF del BOCM")
         return
     if act.origin != "boletin" or act.bulletin is None:
         _fail("acto de origen no reconocido o sin boletín")
@@ -694,7 +776,10 @@ def check_published_legal_status(status: PublishedLegalStatus) -> None:
     elif status.state == "clasificada_sin_deslinde_localizado":
         if text != LEGAL_STATUS_CLASSIFIED:
             _fail("texto que no es el aprobado de su estado")
-        if not any(a.kind == "clasificacion" and a.origin == "boletin" for a in status.acts):
+        if not any(
+            a.kind == "clasificacion" and a.origin in ("boletin", "bocm_historico")
+            for a in status.acts
+        ):
             _fail("texto de una clasificación de boletín sin acto de boletín")
     elif status.state in _FIXED_TEXTS:
         if text != _FIXED_TEXTS[status.state]:
@@ -710,7 +795,7 @@ def check_published_legal_status(status: PublishedLegalStatus) -> None:
         }
         if match is None or match.group(1) not in years:
             _fail("texto que no tiene la forma aprobada de su estado")
-    if status.state == "sin_datos" and status.acts:
+    if status.state == "sin_datos" and any(a.origin != "bocm_historico" for a in status.acts):
         _fail("un estado sin datos no lleva actos")
     every = " ".join([status.trail_name, text, *(a.citation for a in status.acts)])
     if _ABSENCE_RE.search(every):

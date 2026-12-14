@@ -220,3 +220,19 @@ def test_no_localizado() -> None:
         "(8 boletines leídos, 1 no legibles)"
     )
     assert len(lines) == 4
+
+
+def test_huella_y_revision_de_hallazgos_810() -> None:
+    from parcel_intel.domain.bocm_historic import (
+        InvalidReviewedFindingError,
+        finding_fingerprint,
+        parse_reviewed,
+    )
+    from tests.bocm_revision_support import AMOJONAMIENTO, parsed, reviewed_document
+
+    findings = parsed()
+    assert len(finding_fingerprint(findings[0])) == 64
+    assert len({finding_fingerprint(f) for f in findings}) == len(findings)
+    assert parse_reviewed(reviewed_document(AMOJONAMIENTO), findings)[0].finding_id == AMOJONAMIENTO
+    with pytest.raises(InvalidReviewedFindingError):
+        parse_reviewed([], findings)
