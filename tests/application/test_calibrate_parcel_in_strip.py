@@ -87,6 +87,17 @@ def test_indicio_cubre_el_caso_y_estados_de_municipio() -> None:
     assert out.failed
 
 
+def test_expone_los_ejes_de_las_piezas_con_indicio_como_metodo_medido() -> None:
+    """#548: la precisión de campo de la franja se mide con estas piezas, no con candidatos."""
+    pieces = (_piece("a", "indicio"), _piece("b", "sin_indicio", y=500.0))
+    file = CalibrationFile("28043", "parcela_en_franja@1", 0.15, pieces)
+    out = CalibrateParcelInStripUseCase(_Source({"28043": file})).execute(
+        ["28043"], [_case()], MATCH_CRITERION_V1
+    )
+    assert [m.municipality_ine for m in out.measured] == ["28043"]
+    assert out.measured[0].candidate_id == candidate_id_for("28043", "a")
+
+
 def test_candidate_id_es_opaco_y_estable() -> None:
     first = candidate_id_for("28043", "2804301")
     assert first == candidate_id_for("28043", "2804301")

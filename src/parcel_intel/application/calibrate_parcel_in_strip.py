@@ -41,6 +41,8 @@ class ParcelStripMeasurement:
     total: MunicipalCalibration
     evaluation: EvaluationResult
     method: str = CALIBRATION_METHOD
+    measured: tuple[EvaluableCandidate, ...] = ()
+    """Ejes de las piezas con indicio: el método medido de la precisión de campo (#548)."""
 
     @property
     def failed(self) -> bool:
@@ -81,4 +83,6 @@ class CalibrateParcelInStripUseCase:
         evaluation = EvaluateCandidatesUseCase().execute(
             cases, candidates, with_candidates, criterion
         )
-        return ParcelStripMeasurement(tuple(results), calibrate(all_pieces), evaluation)
+        return ParcelStripMeasurement(
+            tuple(results), calibrate(all_pieces), evaluation, measured=tuple(candidates)
+        )

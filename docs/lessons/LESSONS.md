@@ -2632,6 +2632,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección** (#784): añadir textos a `STRIP_REVIEW_TEXTS` cambia su huella y deja caducada la marca del fundador; `STRIP_REVIEW_TEXT_VALIDATION` pasa a `None` en la misma PR y `armar-backoffice --municipio-franjas` sale con 1 hasta la marca nueva. Hay que pedírsela en la PR con los textos exactos.
   - **Aplica a**: `domain/strip_review_texts.py`, `docs/comandos.md`.
 
+
+## [2026-12-14] Historia #548 — precisión con casos de campo en medir-candidatos y calibrar-parcela-franja
+
+- **Lección** (#548): un conjunto etiquetado que va fijado a la huella de lo que se generó (casos de campo) necesita dos entradas distintas al medir: la **referencia** para decidir si el caso sigue vigente y el **método medido** para decidir si sigue señalado. Con una sola, medir umbrales nuevos cambia la huella de todo (confianza y fracciones entran en ella) y caduca todos los casos, o cuenta como falso positivo un negativo que el método nuevo ya corrigió.
+  - **Aplica a**: `domain/field_precision.py`, cualquier medición futura con casos derivados de la salida del sistema.
+- **Lección** (#548): al añadir opciones con valor por defecto relativo al repo a un comando que ya tienen tests (`medir-candidatos --campo curated/validacion/campo`), los tests antiguos que no las pasan leen el directorio real; mientras no exista no pasa nada, pero el día que el fundador importe casos cambiarían. Los tests nuevos pasan siempre las tres rutas (`opciones_campo` en `tests/field_precision_support.py`) y el bloque sin fichero no lee nada más, así que los antiguos solo ven ceros o el estado real.
+  - **Aplica a**: `tests/medir_candidatos_support.py`, `tests/calibrar_parcela_franja_support.py`.
 ## [2026-12-14] Historia #785 — importar las decisiones sobre trozos retirados
 
 - **Lección** (#785): cuando un importador pasa a escribir dos directorios del mismo municipio, la atomicidad no es hacer dos veces la sustitución de uno: se preparan las dos zonas hermanas antes de mover ninguna, se apunta cuáles se movieron y cuáles no existían antes, y el rollback quita las creadas nuevas y restaura las anteriores. Se prueba haciendo fallar el tercer `os.replace` con `monkeypatch`, no con permisos de fichero.
