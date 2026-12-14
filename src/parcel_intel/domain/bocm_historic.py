@@ -31,10 +31,10 @@ BulletinPartId = str
 """`bocm-AAAAMMDD-[supl-K-]N`, con sufijo `-pJ` (J>=1) en las partes que no son la primera."""
 
 _SLUG_RE = re.compile(
-    r"bocm-(?P<y>\d{4})(?P<m>\d{2})(?P<d>\d{2})-(?:supl-(?P<supl>[1-9]\d*)-)?(?P<num>[1-9]\d*)"
+    r"bocm-(?P<y>\d{4})(?P<m>\d{2})(?P<d>\d{2})-(?:supl-(?P<supl>\d+)-)?(?P<num>[1-9]\d*)"
     r"(?:-p(?P<part>[1-9]\d*))?"
 )
-_ISSUE_HREF_RE = re.compile(r'href="/boletin/(bocm-\d{8}-(?:supl-[1-9]\d*-)?[1-9]\d*)"')
+_ISSUE_HREF_RE = re.compile(r'href="/boletin/(bocm-\d{8}-(?:supl-\d+-)?[1-9]\d*)"')
 _PDF_HREF_RE = re.compile(
     r'href="((?:https://www\.bocm\.es)?/boletin/CM_Boletin_BOCM/[^"]+\.pdf)"', re.IGNORECASE
 )
@@ -48,7 +48,7 @@ class BulletinSlug:
     issue: str  # slug del boletín sin parte
     published_on: date
     number: int
-    supplement: int  # 0 si no es suplemento
+    supplement: int  # 0 si no es suplemento (o «supl-0», que el BOCM también usa)
     part: int  # 0 = primera; J del sufijo -pJ
 
     @property
@@ -71,8 +71,8 @@ def parse_bulletin_slug(text: str) -> BulletinSlug:
         raise ValueError("el slug de boletín no trae una fecha válida") from None
     supplement = int(match["supl"]) if match["supl"] else 0
     number = int(match["num"])
-    stem = f"bocm-{match['y']}{match['m']}{match['d']}-"
-    issue = f"{stem}supl-{supplement}-{number}" if supplement else f"{stem}{number}"
+    # El slug del boletín se conserva tal cual (el BOCM usa también «supl-0»).
+    issue = text[: match.start("part") - 2] if match["part"] else text
     return BulletinSlug(
         issue=issue,
         published_on=published_on,
@@ -475,13 +475,10 @@ def not_located_lines(
     unreadable = len({f.issue for year in coverage for f in year.failures})
     years = [year.year for year in coverage]
     span = f"{min(years)}–{max(years)}" if years else "sin años"
-    suffix = (
-        f"no localizado en el BOCM {span} ({read} boletines leídos, {unreadable} no legibles)"
-    )
+    suffix = f"no localizado en el BOCM {span} ({read} boletines leídos, {unreadable} no legibles)"
     return tuple(
         f"{ine}: {act}: {suffix}"
         for ine in municipalities
         for act in SUBSTANTIVE_ACTS
         if (ine, act) not in located
     )
-

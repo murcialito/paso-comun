@@ -1148,4 +1148,26 @@ uv run pytest tests/infra/test_revision_worker.py
 # fundador el 2026-12-05 (issue #510); la redacción final de los fragmentos está pendiente de su visto bueno (`textos_aprobados_por: null`). Marca por huella
 # (`VALIDACION_RESUMEN`, como `LEGAL_STATUS_TEXT_VALIDATION`): cambiar un texto exige un visto bueno nuevo.
 uv run pytest tests/acceptance/test_historia_510.py
+# BOCM histórico 1983–2008, boletines completos (historia #807, ADR 0141). INTERNO: texto y PDF son `INTERNAL_ONLY`, nada se publica ni va a git.
+# Caché en data/raw/bocm_historico/ sobre la disposición heredada del recorrido de sesión de 2026-12 (sin migrarla): texto/<año>/<parte>.txt (páginas unidas con
+# \n\f\n) + <parte>.procedencia.json, pdf/<año>/ (lo nuevo), recorrido/hechos.txt y recorrido/fallos*.txt (se leen todos; solo se escribe fallos.txt),
+# indice/ y paginas/ (HTML crudo con procedencia). Nunca sobrescribe un fichero; coincidencias.jsonl (lleva texto) no lo usa ningún comando.
+# `bocm-historico` es el ÚNICO que abre red: índice por año → página de cada boletín pendiente → PDF de cada parte (enlaces de la página; los nombres adivinados
+# solo si no trae enlaces) → pypdf → texto y procedencia (con `extractor`). Un limitador por proceso: 10 s entre peticiones, nunca dos a la vez, 3 intentos con
+# 60 s salvo 404, User-Agent `paso-comun/0.1 (+https://pasocomun.org/)`. Pide del directorio que `robots.txt` prohíbe por decisión del fundador (ADR 0141 §2).
+# Un boletín entra en hechos.txt cuando están todas sus partes; una parte que falla va a fallos.txt con motivo y el lote sigue. Sale con 1 si queda algún fallo
+# vigente en el rango; --reintentar pide solo los boletines con fallo vigente (sin repetir las partes leídas). Un año entero cuesta horas.
+uv run python -m parcel_intel.cli.main bocm-historico --desde 1983 --hasta 2008 [--reintentar] [--raiz data/raw/bocm_historico]
+# Sin red: por año, boletines hechos, textos, páginas y fallos vigentes por clase (no_encontrado, pdf_ilegible, otro); --detalle lista las partes con fallo.
+# Señala por fichero y motivo (sin valores) las procedencias sin clave obligatoria, con redistribucion distinta de interna o con paginas distinto del texto, y
+# los .txt sin procedencia; sale con 1 si hay alguno. Lee todo el texto (~7,6 GB en la caché real: ~1 min).
+uv run python -m parcel_intel.cli.main bocm-historico-estado [--desde 1983] [--hasta 2008] [--detalle] [--raiz ...]
+# Sin red, determinista: páginas con término de vía pecuaria y (municipio de --municipio, por defecto los 7, o acto) a data/derived/bocm_historico/candidatas.jsonl,
+# una línea por página con parte, página, URL de la procedencia, INE y etiquetas de las listas cerradas; NUNCA texto. --salida no admite curated/ ni site/.
+uv run python -m parcel_intel.cli.main bocm-historico-criba [--municipio INE ...] [--desde/--hasta] [--salida data/derived/bocm_historico/candidatas.jsonl] [--raiz ...]
+# Sin red: valida curated/bocm_historico/hallazgos.json (`bocm_hallazgos@1`, solo metadatos: id bh-NNN, boletin (parte), pagina, url, ine, acto y organismo de
+# listas cerradas, via —nula solo en informe_sin_vias_clasificadas—; sin texto ni particulares; lo edita una persona y lo fusiona el fundador) y lo cruza con la
+# caché (parte y página existentes, url igual a la de su procedencia). Después, por municipio y acto de fondo sin hallazgo: «no localizado en el BOCM 1983–2008
+# (N boletines leídos, M no legibles)», nunca «no existe». --solo-formato valida sin caché (lo que corre en CI si el fichero existe). Nada pasa a estado_juridico.json.
+uv run python -m parcel_intel.cli.main bocm-historico-validar [--fichero curated/bocm_historico/hallazgos.json] [--solo-formato] [--raiz ...]
 ```
