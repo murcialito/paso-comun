@@ -36,6 +36,7 @@ ACT_KEYS = ("tipo", "fecha", "cita", "url")
 SIDECAR_KEYS = ("textos", "uso", "disposiciones")
 SIDECAR_INVENTORY_TEXTS_KEY = "textos_inventario"
 SIDECAR_BOCM_HISTORIC_TEXTS_KEY = "textos_bocm_historico"
+SIDECAR_BOCM_REFERENCE_TEXTS_KEY = "textos_bocm_referencia"
 SIDECAR_TEXT_KEYS = ("validado_por_fundador", "url", "huella")
 SIDECAR_DISPOSITION_KEYS = ("boletin", "cita", "origen", "url", "fecha_descarga", "licencia")
 SIDECAR_INVENTORY_DISPOSITION_KEYS = (
@@ -127,6 +128,8 @@ def check_legal_status_sidecar_block(block: dict[str, object], keys: frozenset[s
         allowed.add(SIDECAR_INVENTORY_TEXTS_KEY)
     if historic:
         allowed.add(SIDECAR_BOCM_HISTORIC_TEXTS_KEY)
+    if SIDECAR_BOCM_REFERENCE_TEXTS_KEY in block:
+        allowed.add(SIDECAR_BOCM_REFERENCE_TEXTS_KEY)
     if set(block) != allowed:
         raise ValueError("claves del bloque estado_juridico fuera de la lista blanca")
 
@@ -140,6 +143,8 @@ def legal_status_sidecar(notes: LegalStatusNotes) -> dict[str, object]:
     }
     if notes.inventory_validation is not None:
         block[SIDECAR_INVENTORY_TEXTS_KEY] = _texts(notes.inventory_validation)
+    if notes.bocm_reference_validation is not None:
+        block[SIDECAR_BOCM_REFERENCE_TEXTS_KEY] = _texts(notes.bocm_reference_validation)
     if notes.bocm_historic_validation is not None:
         block[SIDECAR_BOCM_HISTORIC_TEXTS_KEY] = _texts(notes.bocm_historic_validation)
     return block

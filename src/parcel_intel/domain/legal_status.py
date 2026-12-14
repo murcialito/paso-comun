@@ -62,6 +62,7 @@ LegalActKind = Literal[
     "amojonamiento",
     "antecedente_acuerdo_municipal",
     "clasificacion_anulada_sentencia",
+    "referencia_clasificacion",
 ]
 TrailLegalState = Literal[
     "deslindada",
@@ -70,6 +71,7 @@ TrailLegalState = Literal[
     "clasificada_sin_deslinde_localizado",
     "sin_clasificacion_vigente_localizada",
     "antecedente_sin_deslinde_aprobado",
+    "referencia_clasificacion_bocm",
     "sin_datos",
 ]
 """En este orden = prioridad (CA4)."""
@@ -99,14 +101,16 @@ INVENTORY_ACT_KINDS: frozenset[LegalActKind] = frozenset(
 )
 """Lo que recoge la hoja del inventario (ADR 0113 §2): ni inicio, ni información pública,
 ni antecedentes."""
-HISTORIC_ACT_KINDS: frozenset[LegalActKind] = frozenset({"clasificacion", "amojonamiento"})
-"""Lo que puede citar un hallazgo revisado del BOCM histórico (#810): `clasificacion` (la
-referencia a la orden de clasificación) y `amojonamiento`. No lleva fecha propia: es la del
-boletín."""
+HISTORIC_ACT_KINDS: frozenset[LegalActKind] = frozenset(
+    {"referencia_clasificacion", "amojonamiento"}
+)
+"""Lo que puede citar un hallazgo revisado del BOCM histórico (#810): `referencia_clasificacion`
+(consta una referencia a la orden de clasificación, sin haber leído la orden; no es una
+clasificación) y `amojonamiento`. No lleva fecha propia: es la del boletín."""
 HistoricFindingAct = Literal["amojonamiento", "referencia_clasificacion"]
 HISTORIC_FINDING_ACT: dict[LegalActKind, HistoricFindingAct] = {
     "amojonamiento": "amojonamiento",
-    "clasificacion": "referencia_clasificacion",
+    "referencia_clasificacion": "referencia_clasificacion",
 }
 """Acto del hallazgo que tiene que citar cada tipo de acto de origen `bocm_historico`."""
 
@@ -186,6 +190,7 @@ ACT_LABELS: dict[LegalActKind, str] = {
     "amojonamiento": "amojonamiento",
     "antecedente_acuerdo_municipal": "acuerdo municipal de deslinde",
     "clasificacion_anulada_sentencia": "clasificación anulada por sentencia",
+    "referencia_clasificacion": "referencia a la orden de clasificación",
 }
 
 REASON_NO_FILE = "sin fichero de estado jurídico"
@@ -554,13 +559,14 @@ class CuratedLegalAct:
         if self.origin == "bocm_historico":
             if self.kind not in HISTORIC_ACT_KINDS:
                 raise InvalidLegalStatusError(
-                    "un acto del BOCM histórico solo puede ser clasificacion o amojonamiento"
+                    "un acto del BOCM histórico solo puede ser referencia_clasificacion o "
+                    "amojonamiento"
                 )
             if self.act_date is not None or self.date_precision != "dia":
                 raise InvalidLegalStatusError("un acto del BOCM histórico no lleva fecha")
-            if self.kind == "clasificacion" and self.scope.kind == "sin_tramo_asignado":
+            if self.kind == "referencia_clasificacion" and self.scope.kind == "sin_tramo_asignado":
                 raise InvalidLegalStatusError(
-                    "una clasificación no admite el alcance sin_tramo_asignado"
+                    "una referencia a la clasificación no admite el alcance sin_tramo_asignado"
                 )
         elif self.origin == "inventario_comunidad":
             if self.kind not in INVENTORY_ACT_KINDS:
@@ -776,7 +782,8 @@ class LegalAct:
         if self.origin == "bocm_historico":
             if self.kind not in HISTORIC_ACT_KINDS:
                 raise InvalidLegalStatusError(
-                    "un acto del BOCM histórico solo puede ser clasificacion o amojonamiento"
+                    "un acto del BOCM histórico solo puede ser referencia_clasificacion o "
+                    "amojonamiento"
                 )
             if self.bulletin != "BOCM" or self.published_on is None or self.page is None:
                 raise InvalidLegalStatusError(
@@ -975,6 +982,8 @@ def _state(acts: Sequence[LegalAct]) -> TrailLegalState:
         return "sin_clasificacion_vigente_localizada"
     if any(a.kind == "antecedente_acuerdo_municipal" for a in acts):
         return "antecedente_sin_deslinde_aprobado"
+    if any(a.kind == "referencia_clasificacion" for a in assigned):
+        return "referencia_clasificacion_bocm"
     return "sin_datos"
 
 
@@ -1227,11 +1236,6 @@ def describe_legal_status(state: TrailLegalState, acts: Sequence[LegalAct]) -> s
         )
     if state == "clasificada_sin_deslinde_localizado":
         act = _latest([a for a in assigned if a.kind == "clasificacion"], state)
-        if act.origin == "bocm_historico":
-            return (
-                f"clasificación referida en el boletín ({cite_disposition(act)}); el boletín "
-                "solo anuncia el acto; deslinde no localizado en las fuentes consultadas"
-            )
         if act.origin == "inventario_comunidad":
             return (
                 f"clasificada el {format_act_date(act.act_date, act.date_precision)} "
@@ -1257,6 +1261,12 @@ def describe_legal_status(state: TrailLegalState, acts: Sequence[LegalAct]) -> s
             "antecedente: acuerdo municipal de deslinde de "
             f"{format_act_date(act.act_date, act.date_precision)} ({cite_disposition(act)}); "
             "deslinde aprobado no localizado en las fuentes consultadas"
+        )
+    if state == "referencia_clasificacion_bocm":
+        act = _latest([a for a in assigned if a.kind == "referencia_clasificacion"], state)
+        return (
+            "consta en el BOCM una referencia a una orden de clasificación "
+            f"({cite_disposition(act)}); la orden no se ha leído; el boletín solo anuncia el acto"
         )
     if state == "sin_datos":
         return (

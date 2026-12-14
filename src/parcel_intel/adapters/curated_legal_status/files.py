@@ -30,9 +30,9 @@ se copian:
     {"id": "bh-NNN", "origen": "bocm_historico", "fecha_descarga": "2026-12-14",
      "licencia": "<la del BOCM>"}
 
-La citan solo `amojonamiento` (hallazgo de acto `amojonamiento`) y `clasificacion` (hallazgo
-`referencia_clasificacion`), sin `fecha` (es la del boletín). Solo se acepta un hallazgo
-revisado, de acto admitido, con huella vigente y del INE del fichero; si no, el municipio
+La citan solo `amojonamiento` y `referencia_clasificacion` (cada uno, un hallazgo de su acto),
+sin `fecha` (es la del boletín). Solo se acepta un hallazgo revisado, de acto admitido, con
+huella vigente y del INE del fichero; si no, el municipio
 falla entero (ADR 0088 §5).
 
 `fecha_publicacion` solo en las disposiciones del BOE (en BOCM y BOPM sale del id). Una
@@ -348,7 +348,7 @@ def _parse_act(raw: object, where: str, dispositions: dict[str, Disposition]) ->
     if historic:
         if kind not in HISTORIC_ACT_KINDS:
             raise _Invalid(
-                f"{where}: el BOCM histórico solo lo citan clasificacion y amojonamiento"
+                f"{where}: el BOCM histórico solo lo citan referencia_clasificacion y amojonamiento"
             )
         if not isinstance(dispositions.get(disposition_id), HistoricDisposition):
             raise _Invalid(f"{where}: disposicion no está declarada en disposiciones")

@@ -1172,7 +1172,7 @@ uv run python -m parcel_intel.cli.main bocm-historico-criba [--municipio INE ...
 # Desde #810 valida también curated/bocm_historico/revisados.json (`bocm_revisados@1`: id + huella sha256 de los campos del hallazgo en el momento de la revisión; ausente = nada
 # revisado): falla con id inexistente o repetido, hallazgo de acto no admitido (solo amojonamiento y referencia_clasificacion) o huella que no casa (revisión obsoleta), y con la
 # caché cruza también parte y página de los revisados. Solo un hallazgo revisado puede citarse desde `estado_juridico.json` como disposición {"id": "bh-NNN", "origen":
-# "bocm_historico", "fecha_descarga", "licencia"} (actos `amojonamiento` y `clasificacion`, sin `fecha`); `publicar-vias` y `publicar-discrepancias` la leen de
+# "bocm_historico", "fecha_descarga", "licencia"} (actos `amojonamiento` y `referencia_clasificacion`, sin `fecha`); `publicar-vias` y `publicar-discrepancias` la leen de
 # curated/bocm_historico/ (carpeta hermana de la de vías pecuarias) y publican solo la cita, con un texto que exige su visto bueno (ADR 0141, enmienda de #810).
 uv run python -m parcel_intel.cli.main bocm-historico-validar [--fichero curated/bocm_historico/hallazgos.json] [--revisados curated/bocm_historico/revisados.json] [--solo-formato] [--raiz ...]
 ```

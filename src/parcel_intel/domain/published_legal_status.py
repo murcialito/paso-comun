@@ -163,9 +163,26 @@ LEGAL_STATUS_BOCM_HISTORIC_TEXTS: dict[str, str] = {
 }
 """Las plantillas del BOCM histórico, por nombre de constante."""
 
-LEGAL_STATUS_BOCM_HISTORIC_TEXT_VALIDATION: TextValidation | None = None
-"""Marca de aprobación del fundador de `LEGAL_STATUS_BOCM_HISTORIC_TEXTS`. Mientras sea `None`
-(o la huella no case), no se publica nada del BOCM histórico (lección de #569)."""
+LEGAL_STATUS_BOCM_HISTORIC_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 14),
+    validation_url="https://github.com/murcialito/paso-comun/pull/811",
+    text_hash="c9a070b6dc03fe8d6bc0077e67fb63584e886faba7843b6bcf09d932548d3fc0",
+)
+"""Marca de aprobación del fundador de `LEGAL_STATUS_BOCM_HISTORIC_TEXTS` (visto bueno en la
+sesión local del 2026-12-14, PR #811). Sin ella, o con otra huella, no se publica nada del
+BOCM histórico (lección de #569)."""
+
+LEGAL_STATUS_BOCM_REFERENCE = (
+    "Consta en el BOCM una referencia a una orden de clasificación; la orden no se ha leído"
+)
+LEGAL_STATUS_BOCM_REFERENCE_TEXTS: dict[str, str] = {
+    "LEGAL_STATUS_BOCM_REFERENCE": LEGAL_STATUS_BOCM_REFERENCE,
+}
+"""Texto del estado `referencia_clasificacion_bocm` (#810, decisión del fundador)."""
+
+LEGAL_STATUS_BOCM_REFERENCE_TEXT_VALIDATION: TextValidation | None = None
+"""Marca de aprobación del fundador de `LEGAL_STATUS_BOCM_REFERENCE_TEXTS`: `None` hasta su visto
+bueno. Mientras tanto, un estado `referencia_clasificacion_bocm` no se publica."""
 
 LEGAL_STATUS_USE_NOTICE = (
     "Solo datos de cita de cada disposición (tipo de acto, fecha, identificador y URL); no "
@@ -203,6 +220,11 @@ REASON_BOCM_HISTORIC_TEXTS_NOT_APPROVED = (
     "visto bueno al fundador"
 )
 
+REASON_BOCM_REFERENCE_TEXTS_NOT_APPROVED = (
+    "la huella del texto del estado de referencia a una clasificación del BOCM no es la "
+    "aprobada; pide el visto bueno al fundador"
+)
+
 ROUTE_LEGAL_STATUS_METHOD = "estado_juridico_por_tramo_idem@1"
 """Método del estado jurídico de cada vía de `vias.json` (historia #523, ADR 0103)."""
 
@@ -218,6 +240,7 @@ _PRECEDENT_RE = re.compile(
 _FIXED_TEXTS: dict[TrailLegalState, str] = {
     "deslinde_en_tramitacion": LEGAL_STATUS_IN_PROGRESS,
     "clasificada_sin_deslinde_localizado": LEGAL_STATUS_CLASSIFIED,
+    "referencia_clasificacion_bocm": LEGAL_STATUS_BOCM_REFERENCE,
     "sin_datos": LEGAL_STATUS_NO_DATA,
 }
 _ABSENCE_RE = re.compile(r"\bno\s+exist", re.IGNORECASE)
@@ -320,6 +343,28 @@ def check_published_legal_status_bocm_historic_texts() -> TextValidation:
     return validation
 
 
+def legal_status_bocm_reference_text_fingerprint() -> str:
+    return "\n".join(
+        f"{key}|{LEGAL_STATUS_BOCM_REFERENCE_TEXTS[key]}"
+        for key in sorted(LEGAL_STATUS_BOCM_REFERENCE_TEXTS)
+    )
+
+
+def compute_legal_status_bocm_reference_text_hash() -> str:
+    text = legal_status_bocm_reference_text_fingerprint()
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def check_published_legal_status_bocm_reference_texts() -> TextValidation:
+    """La marca del texto del estado de referencia del BOCM, o
+    `LegalStatusNotPublishableError(REASON_BOCM_REFERENCE_TEXTS_NOT_APPROVED)`."""
+    validation = LEGAL_STATUS_BOCM_REFERENCE_TEXT_VALIDATION
+    current = compute_legal_status_bocm_reference_text_hash()
+    if validation is None or current != validation.text_hash:
+        raise LegalStatusNotPublishableError(REASON_BOCM_REFERENCE_TEXTS_NOT_APPROVED)
+    return validation
+
+
 # --- Entidades -----------------------------------------------------------------------------
 @dataclass(frozen=True)
 class LivestockTrailPiece:
@@ -373,6 +418,7 @@ class LegalStatusNotes:
     dispositions: tuple[PublishedLegalAct, ...]  # una por disposición citada, ordenadas
     inventory_validation: TextValidation | None = None
     bocm_historic_validation: TextValidation | None = None
+    bocm_reference_validation: TextValidation | None = None
 
 
 # --- Textos --------------------------------------------------------------------------------
@@ -587,6 +633,8 @@ def publish_legal_statuses(units: Sequence[LegalStatusUnit]) -> tuple[PublishedL
         check_published_legal_status_inventory_texts()
     if any(act.origin == "bocm_historico" for unit in units for act in unit.acts):
         check_published_legal_status_bocm_historic_texts()
+    if any(unit.state == "referencia_clasificacion_bocm" for unit in units):
+        check_published_legal_status_bocm_reference_texts()
     grouped: dict[tuple[str, TrailLegalState], set[LegalAct]] = {}
     for unit in units:
         grouped.setdefault((unit.trail_name, unit.state), set()).update(unit.acts)
@@ -650,6 +698,11 @@ def legal_status_notes(
         inventory_validation=check_published_legal_status_inventory_texts() if inventory else None,
         bocm_historic_validation=(
             check_published_legal_status_bocm_historic_texts() if historic else None
+        ),
+        bocm_reference_validation=(
+            check_published_legal_status_bocm_reference_texts()
+            if any(status.state == "referencia_clasificacion_bocm" for status in statuses)
+            else None
         ),
     )
 
@@ -776,14 +829,16 @@ def check_published_legal_status(status: PublishedLegalStatus) -> None:
     elif status.state == "clasificada_sin_deslinde_localizado":
         if text != LEGAL_STATUS_CLASSIFIED:
             _fail("texto que no es el aprobado de su estado")
-        if not any(
-            a.kind == "clasificacion" and a.origin in ("boletin", "bocm_historico")
-            for a in status.acts
-        ):
+        if not any(a.kind == "clasificacion" and a.origin == "boletin" for a in status.acts):
             _fail("texto de una clasificación de boletín sin acto de boletín")
     elif status.state in _FIXED_TEXTS:
         if text != _FIXED_TEXTS[status.state]:
             _fail("texto que no es el aprobado de su estado")
+        if status.state == "referencia_clasificacion_bocm" and not any(
+            a.kind == "referencia_clasificacion" and a.origin == "bocm_historico"
+            for a in status.acts
+        ):
+            _fail("texto de una referencia del BOCM sin acto de referencia del BOCM")
     elif status.state == "deslindada":
         _check_resolutions(text, LEGAL_STATUS_DELIMITED, status.acts)
     elif status.state == "deslinde_sin_tramo_asignado":

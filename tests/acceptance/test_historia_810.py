@@ -92,8 +92,9 @@ def _units(statuses: tuple[TrailLegalStatus, ...]) -> list[LegalStatusUnit]:
 
 
 def _approve(monkeypatch: pytest.MonkeyPatch) -> None:
-    mark = approved_mark(pls.compute_legal_status_bocm_historic_text_hash())
-    monkeypatch.setattr(pls, "LEGAL_STATUS_BOCM_HISTORIC_TEXT_VALIDATION", mark)
+    """Aprueba (de prueba) el texto del estado de referencia, que en el código sigue sin marca."""
+    mark = approved_mark(pls.compute_legal_status_bocm_reference_text_hash())
+    monkeypatch.setattr(pls, "LEGAL_STATUS_BOCM_REFERENCE_TEXT_VALIDATION", mark)
 
 
 def _reject(tmp_path: Path, doc: dict[str, object], historic: Path | None) -> str:
@@ -178,7 +179,7 @@ def test_ca2_carga_solo_hallazgos_revisados(tmp_path: Path) -> None:
     kinds = {
         act.kind for status in statuses for act in status.acts if act.origin == "bocm_historico"
     }
-    assert kinds == {"amojonamiento", "clasificacion"}
+    assert kinds == {"amojonamiento", "referencia_clasificacion"}
 
     doc = estado_con_bocm()
     # Sin revisar, sin carpeta, con huella obsoleta, con INE distinto o con acto distinto: falla.
@@ -256,17 +257,24 @@ def test_ca3_la_ficha_lleva_la_cita_del_bocm(
         for act in status.acts
         if act.bulletin == "BOCM" and act.origin == "bocm_historico"
     ]
-    assert {act.kind for _, act in cited} == {"amojonamiento", "clasificacion"}
+    assert {act.kind for _, act in cited} == {"amojonamiento", "referencia_clasificacion"}
     for status, act in cited:
         assert act.date_text == "1990-01-05"
         assert act.citation == CITATION
         assert act.url == "https://www.bocm.es/boletin/CM_Boletin_BOCM/1990/01/05/00300.pdf"
         check_published_legal_status(status)
-    # La referencia a la orden de clasificación deja la vía «clasificada» (mecanismo de siempre)
-    # y el amojonamiento no cambia el estado de su vía.
+    # La referencia a la orden de clasificación, sola, da su estado propio; en una vía con un
+    # estado más fuerte solo añade la cita, y el amojonamiento no cambia el estado.
     by_name = {s.trail_name: s for s in published}
-    assert by_name["Vía Sintética Dos"].state == "clasificada_sin_deslinde_localizado"
-    assert by_name["Vereda del Cañuelo"].state == "deslindada"
+    assert by_name["Vía Sintética Dos"].state == "referencia_clasificacion_bocm"
+    assert by_name["Vía Sintética Dos"].text == pls.LEGAL_STATUS_BOCM_REFERENCE
+    strong = by_name["Vereda del Cañuelo"]
+    assert strong.state == "deslindada" and strong.text.startswith("Vía deslindada")
+    assert {a.kind for a in strong.acts if a.origin == "bocm_historico"} == {
+        "amojonamiento",
+        "referencia_clasificacion",
+    }
+    assert notes_reference_ok(published)
     notes = legal_status_notes([published])
     assert notes is not None and notes.bocm_historic_validation is not None
     assert (
@@ -276,24 +284,57 @@ def test_ca3_la_ficha_lleva_la_cita_del_bocm(
     block = legal_status_sidecar(notes)
     assert block["textos_bocm_historico"] == {
         "validado_por_fundador": "2026-12-14",
-        "url": "https://example.invalid/prueba",
-        "huella": pls.compute_legal_status_bocm_historic_text_hash(),
+        "url": "https://github.com/murcialito/paso-comun/pull/811",
+        "huella": "c9a070b6dc03fe8d6bc0077e67fb63584e886faba7843b6bcf09d932548d3fc0",
     }
+    assert "textos_bocm_referencia" in block
     check_legal_status_sidecar_block(block, KEYS)
     broken = {k: v for k, v in block.items() if k != "textos_bocm_historico"}
     with pytest.raises(ValueError, match="lista blanca"):
         check_legal_status_sidecar_block(broken, KEYS)
 
 
-def test_ca3_el_texto_nuevo_esta_sin_marca_hasta_que_lo_apruebe_el_fundador() -> None:
-    """CA3/CA4. El texto nuevo no lleva marca en esta PR: la aprobación y su huella las
-    pone el fundador. Cuando la ponga, `LEGAL_STATUS_BOCM_HISTORIC_TEXT_VALIDATION` tendrá la
-    huella de `compute_legal_status_bocm_historic_text_hash()` y este test pasa a comprobarlo."""
+def test_ca3_el_texto_de_la_cita_lleva_la_marca_aprobada() -> None:
+    """CA3. La cita del BOCM lleva su marca: aprobada por el fundador en la sesión local del
+    2026-12-14 con la huella de `LEGAL_STATUS_BOCM_HISTORIC_TEXTS`. El texto del estado nuevo
+    (`referencia_clasificacion_bocm`) sigue SIN marca hasta su visto bueno."""
     mark = pls.LEGAL_STATUS_BOCM_HISTORIC_TEXT_VALIDATION
-    assert mark is None or mark.text_hash == pls.compute_legal_status_bocm_historic_text_hash()
+    assert mark is not None
+    assert mark.validated_by_founder.isoformat() == "2026-12-14"
+    assert mark.text_hash == pls.compute_legal_status_bocm_historic_text_hash()
+    assert mark.text_hash == "c9a070b6dc03fe8d6bc0077e67fb63584e886faba7843b6bcf09d932548d3fc0"
     assert set(pls.LEGAL_STATUS_BOCM_HISTORIC_TEXTS) == {"LEGAL_STATUS_BOCM_HISTORIC_CITATION"}
     assert set(pls.LEGAL_STATUS_BOCM_HISTORIC_TEXTS).isdisjoint(pls.LEGAL_STATUS_TEXTS)
     assert set(pls.LEGAL_STATUS_BOCM_HISTORIC_TEXTS).isdisjoint(pls.LEGAL_STATUS_INVENTORY_TEXTS)
+    assert set(pls.LEGAL_STATUS_BOCM_REFERENCE_TEXTS).isdisjoint(pls.LEGAL_STATUS_TEXTS)
+    # En esta PR el texto del estado nuevo no tiene marca (la pone el fundador al aprobarlo).
+    reference = pls.LEGAL_STATUS_BOCM_REFERENCE_TEXT_VALIDATION
+    assert reference is None or (
+        reference.text_hash == pls.compute_legal_status_bocm_reference_text_hash()
+    )
+
+
+def test_estado_de_referencia_sin_marca_no_se_publica(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """El estado `referencia_clasificacion_bocm` exige la marca de su texto: sin ella o con
+    otra huella la publicación falla con motivo fijo."""
+    historic = write_historic(tmp_path / "bocm", AMOJONAMIENTO, CLASIFICACION)
+    units = _units(_statuses(tmp_path / "e", estado_con_bocm(), historic))
+    for mark in (None, approved_mark("0" * 64)):
+        monkeypatch.setattr(pls, "LEGAL_STATUS_BOCM_REFERENCE_TEXT_VALIDATION", mark)
+        with pytest.raises(LegalStatusNotPublishableError) as info:
+            publish_legal_statuses(units)
+        assert info.value.reason == pls.REASON_BOCM_REFERENCE_TEXTS_NOT_APPROVED
+    # Sin ese estado (solo amojonamiento) no se mira esa marca.
+    only_cut = _units(_statuses(tmp_path / "f", estado_con_bocm(clasificacion=False), historic))
+    monkeypatch.setattr(pls, "LEGAL_STATUS_BOCM_REFERENCE_TEXT_VALIDATION", None)
+    assert publish_legal_statuses(only_cut)
+
+
+def notes_reference_ok(published: tuple[pls.PublishedLegalStatus, ...]) -> bool:
+    notes = legal_status_notes([published])
+    return notes is not None and notes.bocm_reference_validation is not None
 
 
 def test_ca4_sin_marca_o_con_otra_huella_no_se_publica_nada(
@@ -304,12 +345,14 @@ def test_ca4_sin_marca_o_con_otra_huella_no_se_publica_nada(
     motivo fijo (como `REASON_TEXTS_NOT_APPROVED`). La huella la aprueba el fundador en la PR."""
     historic = write_historic(tmp_path / "bocm", AMOJONAMIENTO, CLASIFICACION)
     units = _units(_statuses(tmp_path / "e", estado_con_bocm(), historic))
+    real = pls.LEGAL_STATUS_BOCM_HISTORIC_TEXT_VALIDATION
     for mark in (None, approved_mark("0" * 64)):
         monkeypatch.setattr(pls, "LEGAL_STATUS_BOCM_HISTORIC_TEXT_VALIDATION", mark)
         with pytest.raises(LegalStatusNotPublishableError) as info:
             publish_legal_statuses(units)
         assert info.value.reason == REASON_BOCM_HISTORIC_TEXTS_NOT_APPROVED
     assert "visto bueno al fundador" in REASON_BOCM_HISTORIC_TEXTS_NOT_APPROVED
+    monkeypatch.setattr(pls, "LEGAL_STATUS_BOCM_HISTORIC_TEXT_VALIDATION", real)
     _approve(monkeypatch)
     published = publish_legal_statuses(units)
     monkeypatch.setattr(pls, "LEGAL_STATUS_BOCM_HISTORIC_TEXT_VALIDATION", None)

@@ -109,13 +109,21 @@ def estado_con_bocm(amojonamiento: bool = True, clasificacion: bool = True) -> d
         )
     if clasificacion:
         dispositions.append(disposition(CLASIFICACION))
+        # También sobre una vía con un estado más fuerte: solo añade la cita.
+        acts(doc, 0).append(
+            {
+                "tipo": "referencia_clasificacion",
+                "disposicion": CLASIFICACION,
+                "alcance": "via_completa",
+            }
+        )
         trails(doc).append(
             {
                 "nombre": "Vía Sintética Dos",
                 "numero_tramos": 1,
                 "actos": [
                     {
-                        "tipo": "clasificacion",
+                        "tipo": "referencia_clasificacion",
                         "disposicion": CLASIFICACION,
                         "alcance": "via_completa",
                     }
