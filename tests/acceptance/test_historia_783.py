@@ -112,6 +112,8 @@ def _run(
     ]  # fmt: skip
     if retirados:
         argv += ["--retirados", str(withdrawn_of(world)), "--publicado", str(published_of(world))]
+    else:
+        argv += ["--sin-retirados"]  # #784 CA6: sin la opción, los valores por defecto leen datos
     args = cli._build_parser().parse_args([*argv, *extra])
     status: int = args.func(args)
     captured = capsys.readouterr()
@@ -363,7 +365,7 @@ def test_ca5_la_barrera_admite_el_paquete_de_trozo_y_sigue_rechazando(
 def test_ca6_sin_las_dos_opciones_la_salida_es_la_de_hoy(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """CA6. Sin `--retirados` ni `--publicado`, la salida (paquetes, índice y texto de la CLI) es idéntica byte a byte a la de hoy; con una sola de las dos opciones sale con 2 sin leer nada."""
+    """CA6. Sin `--retirados` ni `--publicado`, la salida (paquetes, índice y texto de la CLI) es idéntica byte a byte a la de hoy; con una sola de las dos opciones sale con 2 sin leer nada. (Desde #784 CA6 «sin ellos» es `--sin-retirados`, porque las dos opciones tienen valor por defecto; `--sin-retirados` con cualquiera de ellas sale con 2.)"""
     world = _world(tmp_path)
     status, plain_text, _, out = _run(world, capsys, retirados=False)
     assert status == 0
@@ -389,6 +391,7 @@ def test_ca6_sin_las_dos_opciones_la_salida_es_la_de_hoy(
                 INE,
                 "--salida",
                 str(fresh / "p"),
+                "--sin-retirados",
                 option,
                 str(fresh / "no-existe"),
             ]

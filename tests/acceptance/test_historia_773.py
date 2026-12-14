@@ -10,7 +10,12 @@ import json
 
 import pytest
 
-from parcel_intel.domain.strip_package import STRIP_ID_RE, queue_signals
+from parcel_intel.domain.strip_package import (
+    STRIP_ID_RE,
+    STRIP_ITEM_ID_RE,
+    WITHDRAWN_STRIP_ID_RE,
+    queue_signals,
+)
 from tests.infra.nodo_revision import (
     assert_node_tests_pass,
     node_eval_json,
@@ -70,12 +75,32 @@ def test_ca6_las_senales_de_colecciones_js_son_las_de_queue_signals() -> None:
         for senal in queue_signals()
         for pieza in ("2804301", "2804301,2", "2804301-3", "2804301,2-3", "ABCDEFG-12")
     ] + ["otra/2804301", "parcela_en_franja/280430", "parcela_en_franja/2804301/x"]
+    # #784 CA7: la lista de ids admitidos incluye el trozo retirado; se compara también su expresión
+    # y la unión (la de las señales sigue siendo `STRIP_ID_RE`, sin cambios).
+    retirados = [
+        f"retirado/{pieza}/{k}"
+        for pieza in ("2804301", "2804301,2-3", "ABCDEFG-12")
+        for k in ("1", "9999")
+    ] + [
+        "retirado/2804301/0",
+        "retirado/2804301/10000",
+        "retirado/2804301/01",
+        "retirado/2804301",
+        "retirado/2804301/1/2",
+        "retirado/280430/1",
+    ]
+    todos = casos + retirados
     js = node_eval_json(
-        "import { SENALES_FRANJA, STRIP_ID_RE } from './src/colecciones.js';\n"
-        f"const casos = {json.dumps(casos)};\n"
+        "import { SENALES_FRANJA, STRIP_ID_RE, STRIP_ITEM_ID_RE, WITHDRAWN_STRIP_ID_RE } "
+        "from './src/colecciones.js';\n"
+        f"const casos = {json.dumps(todos)};\n"
         "process.stdout.write(JSON.stringify({ senales: SENALES_FRANJA, "
-        "res: casos.map((c) => STRIP_ID_RE.test(c)) }));"
+        "res: casos.map((c) => STRIP_ID_RE.test(c)), "
+        "retirado: casos.map((c) => WITHDRAWN_STRIP_ID_RE.test(c)), "
+        "union: casos.map((c) => STRIP_ITEM_ID_RE.test(c)) }));"
     )
     assert isinstance(js, dict)
     assert js["senales"] == list(queue_signals())
-    assert js["res"] == [STRIP_ID_RE.fullmatch(c) is not None for c in casos]
+    assert js["res"] == [STRIP_ID_RE.fullmatch(c) is not None for c in todos]
+    assert js["retirado"] == [WITHDRAWN_STRIP_ID_RE.fullmatch(c) is not None for c in todos]
+    assert js["union"] == [STRIP_ITEM_ID_RE.fullmatch(c) is not None for c in todos]

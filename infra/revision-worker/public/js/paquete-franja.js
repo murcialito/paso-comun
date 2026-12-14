@@ -20,6 +20,23 @@ export const METODO_IMAGENES_REVISION = "imagenes_revision@1";
 export const SENALES_FRANJA = Object.freeze(["estrechamiento_via_pecuaria", "parcela_en_franja"]);
 export const PIEZA_FRANJA_RE = /^[0-9A-Z]{7}(?:,[0-9]+)?(?:-[0-9]+)?$/;
 export const FRANJA_ID_RE = new RegExp(`^(${SENALES_FRANJA.join("|")})/([0-9A-Z]{7}(?:,[0-9]+)?(?:-[0-9]+)?)$`);
+// Historia #784 (ADR 0138 §5): el trozo retirado por #416 es `retirado/<pieza>/<k>`, con `k` de 1 a
+// 9999; un test lo compara con `WITHDRAWN_STRIP_ID_RE` del dominio y con `colecciones.js`.
+export const ESQUEMA_PAQUETE_RETIRADO = "paquete_trozo_retirado@1";
+export const ORIGEN_RETIRADO = "retirado";
+export const RETIRADO_ID_RE = /^retirado\/([0-9A-Z]{7}(?:,[0-9]+)?(?:-[0-9]+)?)\/([1-9][0-9]{0,3})$/;
+
+export const esIdRetirado = (id) => typeof id === "string" && RETIRADO_ID_RE.test(id);
+
+// `{ tipo: "franja", senal, pieza }`, `{ tipo: "retirado", pieza, trozo }` o `null`.
+export function analizarIdFranja(id) {
+  if (typeof id !== "string") return null;
+  const f = FRANJA_ID_RE.exec(id);
+  if (f !== null) return { tipo: "franja", senal: f[1], pieza: f[2] };
+  const r = RETIRADO_ID_RE.exec(id);
+  if (r !== null) return { tipo: ORIGEN_RETIRADO, pieza: r[1], trozo: Number(r[2]) };
+  return null;
+}
 
 // Claves de primer nivel de `paquete_franja@1` (lista blanca `STRIP_PACKAGE_KEYS`): un test las
 // cruza con el dominio; una clave nueva rompe el test hasta que se pinte.
@@ -74,15 +91,21 @@ export function validarParametrosFranja(busqueda) {
   if (municipios.length !== 1 || ids.length !== 1) return { ok: false };
   const [municipio] = municipios;
   const [id] = ids;
-  const partes = FRANJA_ID_RE.exec(id);
+  const partes = analizarIdFranja(id);
   if (!MUNICIPIO_RE.test(municipio) || partes === null) return { ok: false };
-  return { ok: true, municipio, id, senal: partes[1], pieza: partes[2] };
+  // Sin `tipo`: la forma de una franja es la de #774; la del trozo retirado lleva `trozo`.
+  const { tipo, ...resto } = partes;
+  return { ok: true, municipio, id, ...resto };
 }
 
-// La pieza lleva «,» (y puede llevar «-»): se codifica en la ruta; la barra entre señal y pieza no.
+// La pieza lleva «,» (y puede llevar «-»): se codifica en la ruta; las barras entre señal y pieza
+// (o entre `retirado`, pieza y ordinal) no.
 export const rutaPaqueteFranja = (base, municipio, id) => {
-  const partes = FRANJA_ID_RE.exec(id);
-  return `${base}${municipio}/${partes[1]}/${encodeURIComponent(partes[2])}.json`;
+  const partes = analizarIdFranja(id);
+  if (partes.tipo === ORIGEN_RETIRADO) {
+    return `${base}${municipio}/retirado/${encodeURIComponent(partes.pieza)}/${partes.trozo}.json`;
+  }
+  return `${base}${municipio}/${partes.senal}/${encodeURIComponent(partes.pieza)}.json`;
 };
 export const rutaIndiceFranjas = (base, municipio) => `${base}${municipio}/indice.json`;
 
@@ -98,11 +121,16 @@ export function validarIndiceFranjas(json, municipio) {
     if (!esObjeto(json) || json.esquema !== ESQUEMA_INDICE_FRANJAS || json.municipio !== municipio) return { ok: false };
     const valido = listaDe(json.franjas, (c) => {
       if (!esObjeto(c) || !esTexto(c.franja_id)) return false;
-      const partes = FRANJA_ID_RE.exec(c.franja_id);
+      const partes = analizarIdFranja(c.franja_id);
+      if (partes === null) return false;
+      // Las entradas de franja no llevan `origen` ni `motivo`; las de trozo retirado, sí (#784).
+      const retirado = partes.tipo === ORIGEN_RETIRADO;
+      if (retirado ? c.origen !== ORIGEN_RETIRADO || !esTextoNoVacio(c.motivo) : c.origen !== undefined || c.motivo !== undefined) {
+        return false;
+      }
       return (
-        partes !== null &&
-        c.senal === partes[1] &&
-        c.pieza === partes[2] &&
+        (retirado ? SENALES_FRANJA.includes(c.senal) : c.senal === partes.senal) &&
+        c.pieza === partes.pieza &&
         esTexto(c.nombre) &&
         BANDAS.includes(c.confianza) &&
         esFraccion(c.fraccion_afectada) &&
@@ -127,9 +155,9 @@ export function entradaDelIndiceFranjas(indice, id, sha256) {
   return entrada;
 }
 
-const geometriaValida = (g) => esObjeto(g) && TIPOS_GEOMETRIA.has(g.type) && esLista(g.coordinates);
+export const geometriaValida = (g) => esObjeto(g) && TIPOS_GEOMETRIA.has(g.type) && esLista(g.coordinates);
 
-function procedenciaValida(p) {
+export function procedenciaValida(p) {
   return (
     esObjeto(p) &&
     esTexto(p.fuente) &&
@@ -140,7 +168,7 @@ function procedenciaValida(p) {
   );
 }
 
-function imagenesRevisionValidas(b) {
+export function imagenesRevisionValidas(b) {
   return (
     esObjeto(b) &&
     b.metodo === METODO_IMAGENES_REVISION &&
@@ -187,7 +215,7 @@ const textoDe = (x) => (esTexto(x) ? x : "—");
 const enlaceHttps = (url) => esTexto(url) && /^https:\/\/\S+$/.test(url);
 const imagen = (url) => (esUrlImagenAdmitida(url) ? { url, admitida: true } : { url: null, admitida: false });
 
-function procedenciaModelo(p, rotulo) {
+export function procedenciaModelo(p, rotulo) {
   return {
     rotulo,
     fuente: textoDe(p.fuente),
@@ -199,7 +227,7 @@ function procedenciaModelo(p, rotulo) {
   };
 }
 
-function imagenesModelo(revision) {
+export function imagenesModelo(revision) {
   if (!esObjeto(revision) || revision.ventanas.length === 0) return { ventanas: [], revision: null };
   const ventanas = revision.ventanas.map((v) => ({
     ancho: v.ancho_px,

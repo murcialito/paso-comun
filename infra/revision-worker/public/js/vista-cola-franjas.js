@@ -72,6 +72,15 @@ export function crearVistaColaFranjas(documento, textos, nuevos) {
     enlace.setAttribute("href", f.enlace);
     enlace.setAttribute("aria-label", `${textos.verFicha} ${f.franja}`);
     hijos(th, enlace, el("span", "pc-ficha-mono pc-cola__id", ` ${f.franja}`));
+    if (f.origen === "retirado") {
+      // Marca de origen y motivo del índice (#784): nada de esto sale en las franjas.
+      tr.setAttribute("data-origen", f.origen);
+      const marca = el("div", "pc-estado pc-fila-origen", f.origenTexto);
+      marca.setAttribute("data-origen-marca", "");
+      const motivo = el("div", "pc-ficha-nota pc-fila-motivo", f.motivo);
+      motivo.setAttribute("data-motivo-retirada", "");
+      hijos(th, marca, motivo);
+    }
     tr.appendChild(th);
     tr.appendChild(celda(el("td", null, f.senalTexto), rotulos, 2));
     tr.appendChild(celda(el("td", null, f.confianza), rotulos, 3));
@@ -104,6 +113,7 @@ export function crearVistaColaFranjas(documento, textos, nuevos) {
       aviso.setAttribute("role", "alert");
       s.appendChild(aviso);
     }
+    if (modelo.hayRetirados) s.appendChild(el("p", "pc-ficha-nota", nuevos.retirado_cola_nota));
     const tabla = el("table", "pc-lista pc-cola");
     tabla.appendChild(el("caption", null, `${nuevos.cola_titulo} · ${ficha.ine}`));
     const columnas = [textos.posicion, nuevos.col_franja, nuevos.col_senal, textos.confianza, nuevos.col_afectada, textos.estadoRotulo];

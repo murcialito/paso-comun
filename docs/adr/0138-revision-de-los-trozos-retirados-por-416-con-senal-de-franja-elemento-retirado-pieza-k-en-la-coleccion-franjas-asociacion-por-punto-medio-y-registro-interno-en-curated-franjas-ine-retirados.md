@@ -33,3 +33,8 @@ La regla de #416 (ADR 0128) retira de lo publicado los trozos de indicio en zona
 - Recalcular la retirada al armar el paquete: duplica la decisión del ADR 0128 (mismo motivo que en el ADR 0136).
 - Asociar por distancia al eje o con tolerancia amplia: puede atribuir el trozo a la pieza vecina con señal.
 - Que aprobar añada una frase a la ficha de la vía o publique el trozo: descartado por el fundador el 2026-12-12.
+
+## Implementación
+
+- #783: paquetes de trozo, entidades, reconciliación y lector del registro.
+- #784: el Worker admite `retirado/<pieza>/<k>` en la colección `franjas` (`WITHDRAWN_STRIP_ID_RE` y `STRIP_ITEM_ID_RE` en `colecciones.js`; `STRIP_ID_RE` sigue siendo solo el de las señales), la cola marca el origen y el motivo del índice, y `ficha-franja` despacha por id a `vista-ficha-retirado.js` con los textos de `STRIP_REVIEW_TEXTS`. `paquete-franjas` lee por defecto `data/derived/retirada/interno` y `site/datos` (`--sin-retirados` los desactiva).

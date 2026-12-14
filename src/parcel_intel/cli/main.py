@@ -4919,6 +4919,8 @@ def build_publish_discrepancies_use_case(
 DEFAULT_WITHDRAWN_DIR = Path("data/derived/retirada/interno")
 """Destino por defecto de `publicar-discrepancias --retirados` y origen de `publicar-franja
 --retirados` (#772). Constante de módulo: los tests la apuntan a un directorio temporal."""
+DEFAULT_STRIP_PUBLISHED_DIR = Path("site/datos")
+"""Capas publicadas que lee `paquete-franjas` (#784) para casar la huella de los trozos."""
 DEFAULT_CROSSINGS_DIR = Path("data/derived/cruces_infraestructura/interno")
 DEFAULT_BACKOFFICE_CROSSINGS_DIR = Path("data/derived/backoffice/cruces_infraestructura")
 DEFAULT_BACKOFFICE_STRIP_PACKAGES_DIR = Path("data/derived/backoffice/paquetes_franjas")
@@ -5521,9 +5523,13 @@ def _paquete_franjas(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 1
-    if (args.retirados is None) != (args.publicado is None):
-        print("ERROR: --retirados y --publicado van juntas o ninguna.", file=sys.stderr)
-        return 2
+    withdrawn_dir: Path | None = args.retirados
+    published_dir: Path | None = args.publicado
+    if args.sin_retirados:
+        if args.retirados != DEFAULT_WITHDRAWN_DIR or args.publicado != DEFAULT_STRIP_PUBLISHED_DIR:
+            print("ERROR: --sin-retirados no va con --retirados ni --publicado.", file=sys.stderr)
+            return 2
+        withdrawn_dir = published_dir = None
     use_case = build_strip_packages_use_case(
         args.curated,
         args.revisoras,
@@ -5531,8 +5537,8 @@ def _paquete_franjas(args: argparse.Namespace) -> int:
         args.estrechamiento,
         args.parcela_franja,
         args.salida,
-        withdrawn_dir=args.retirados,
-        published_dir=args.publicado,
+        withdrawn_dir=withdrawn_dir,
+        published_dir=published_dir,
     )
     failed = False
     for result in use_case.execute(codes):
@@ -9230,17 +9236,24 @@ def _build_parser() -> argparse.ArgumentParser:
     franjas_parser.add_argument(
         "--retirados",
         type=Path,
-        default=None,
+        default=DEFAULT_WITHDRAWN_DIR,
         help="Ficheros internos <ine>.json de trozos retirados por #416 (por defecto "
-        "data/derived/retirada/interno, a partir de #784); con --publicado añade a la cola los "
-        "trozos cuya pieza tiene señal de franja media o alta (ADR 0138). Sin ambos, solo franjas",
+        "data/derived/retirada/interno); con --publicado añade a la cola los trozos cuya pieza "
+        "tiene señal de franja media o alta (ADR 0138). Un municipio sin ninguno de los dos "
+        "ficheros sale solo con franjas",
     )
     franjas_parser.add_argument(
         "--publicado",
         type=Path,
-        default=None,
-        help="Capas publicadas (solo lectura): discrepancias/<ine>.geojson, con cuya huella "
-        "debe casar el fichero de trozos retirados. Va con --retirados",
+        default=DEFAULT_STRIP_PUBLISHED_DIR,
+        help="Capas publicadas (solo lectura; por defecto site/datos): "
+        "discrepancias/<ine>.geojson, con cuya huella debe casar el fichero de trozos retirados",
+    )
+    franjas_parser.add_argument(
+        "--sin-retirados",
+        action="store_true",
+        help="No lee los trozos retirados: solo franjas, como antes de #783 (no va con "
+        "--retirados ni --publicado)",
     )
     franjas_parser.add_argument(
         "--salida",

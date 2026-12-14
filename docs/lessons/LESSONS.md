@@ -2620,3 +2620,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: ficheros curados con revisión del fundador (`revisados.json`).
 - **Lección** (#810): al añadir un origen nuevo de acto al estado jurídico, busca cada sitio que da por hecho `origin == "boletin"` o `bulletin is not None` (invariantes de `LegalAct`, última barrera de publicación, claves del sidecar): un acto que no cambia el estado (amojonamiento) acaba en un estado `sin_datos` con actos, que la barrera rechazaba. Una referencia a una orden no leída no es la clasificación: se modela con un acto y un estado propios (más débiles), no reutilizando `clasificacion`, o la ficha afirma más de lo que consta. Reutilizar el patrón del inventario (#618: marca propia con `None` hasta el visto bueno, solo exigida si hay algo que publicar) deja el resto de la publicación idéntica byte a byte.
   - **Aplica a**: `domain/legal_status.py`, `domain/published_legal_status.py`, sidecar del estado jurídico.
+
+## [2026-12-14] Historia #784 — trozos retirados en la API, la cola y la ficha de franjas
+
+- **Lección** (#784): ampliar la forma de un identificador compartido (`retirado/<pieza>/<k>` junto a `<señal>/<pieza>`) pide una expresión nueva (`STRIP_ITEM_ID_RE`) y dejar intacta la antigua (`STRIP_ID_RE`): el test de pytest de #773 CA6 compara la antigua con las señales de la cola, y quien valida «una señal» no debe aceptar el trozo. Los consumidores que admiten ambos usan la unión; la clave de R2 con dos barras sigue sin ambigüedad porque el prefijo de lista termina en barra (`…/retirado/<pieza>/1/` no ve `…/12/`).
+  - **Aplica a**: `colecciones.js`, `domain/strip_package.py`, cualquier lista de objetos de R2 por prefijo.
+- **Lección** (#784): cuando una opción pasa de opt-in a valor por defecto (`paquete-franjas --retirados`), cada test y cada generador de fixtures que la invoca sin ella empieza a leer `data/` y `site/` reales en la máquina del fundador: añade una opción de salida explícita (`--sin-retirados`) y úsala en los tests que no la quieren, en lugar de confiar en que el directorio no exista.
+  - **Aplica a**: `cli/main.py` (`paquete-franjas`), `tests/fixtures/backoffice_franjas/generar.py`.
+- **Lección** (#784): `test_la_huella_cubre_cada_clave_y_cada_texto` ordena las líneas `clave|texto`, no las claves: una clave que es prefijo de otra más `_` (`cola_nota` y `cola_nota_retirados`) rompe el orden porque `|` pesa más que `_`. Nombra las claves nuevas con un prefijo propio (`retirado_…`).
+  - **Aplica a**: `domain/strip_review_texts.py`.
+- **Lección** (#784): añadir textos a `STRIP_REVIEW_TEXTS` cambia su huella y deja caducada la marca del fundador; `STRIP_REVIEW_TEXT_VALIDATION` pasa a `None` en la misma PR y `armar-backoffice --municipio-franjas` sale con 1 hasta la marca nueva. Hay que pedírsela en la PR con los textos exactos.
+  - **Aplica a**: `domain/strip_review_texts.py`, `docs/comandos.md`.
+

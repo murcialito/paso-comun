@@ -40,6 +40,16 @@ export function estiloAsfaltado(tema = "claro") {
   };
 }
 
+// Pieza de contexto (historia #784): la pieza de la franja en trazo fino bajo el trozo retirado, que
+// se pinta encima con el estilo del candidato. Se parte del estilo de las vías pecuarias.
+export function estiloPieza(tema = "claro") {
+  const { halo, linea } = estilo("viasPecuarias", "normal", tema);
+  return {
+    halo: { ...halo, weight: 4.5, fill: false },
+    linea: { ...linea, weight: 1.5, opacity: 0.95, fillOpacity: 0.08, className: "pc-ficha-pieza" },
+  };
+}
+
 export function crearMapaFicha(L, contenedor, modelo, opciones) {
   const { fondos = [], fondoInicial, documento, textos, alFallarTesela, tema = "claro" } = opciones;
 
@@ -133,6 +143,10 @@ export function crearMapaFicha(L, contenedor, modelo, opciones) {
   if (asfaltado?.sinDatos === null) {
     const e = estiloAsfaltado(tema);
     anadir("camino_asfaltado", asfaltado.elementos, (_f, parte) => ({ ...e[parte] }));
+  }
+  if (modelo.pieza) {
+    const e = estiloPieza(tema);
+    anadir("pieza", [{ geometria: modelo.pieza.geometria }], (_f, parte) => ({ ...e[parte] }));
   }
   if (modelo.zonas.sinDatos === null) {
     anadir("zonas", modelo.zonas.elementos, (f, parte) => {

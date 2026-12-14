@@ -96,8 +96,8 @@ export function crearVistaFichaFranja(documento, textos, nuevos, enlacesTextos =
 
   // --- secciones ------------------------------------------------------------------------
 
-  function cabecera(c, volverA) {
-    const titulo = hijos(el("h1", "pc-ficha-titulo", `${nuevos.ficha_titulo} `), el("span", "pc-ficha-mono", c.id));
+  function cabecera(c, volverA, rotuloTitulo = nuevos.ficha_titulo) {
+    const titulo = hijos(el("h1", "pc-ficha-titulo", `${rotuloTitulo} `), el("span", "pc-ficha-mono", c.id));
     const huella = el("dd", "pc-ficha-mono pc-ficha-huella", c.huellaCorta);
     huella.setAttribute("title", c.huella);
     const datos = el("dl", "pc-ficha-datos pc-ficha-datos--fila");
@@ -133,7 +133,8 @@ export function crearVistaFichaFranja(documento, textos, nuevos, enlacesTextos =
     return raiz;
   }
 
-  function procedencia(lista, opciones) {
+  // `lineas` (#784): textos de más líneas de la lista (la retirada del trozo).
+  function procedencia(lista, opciones, lineas = []) {
     const { raiz, cuerpo } = seccion("procedencia", nuevos.seccion_procedencia, opciones);
     const ul = el("ul", "pc-ficha-lista");
     for (const p of lista) {
@@ -145,6 +146,7 @@ export function crearVistaFichaFranja(documento, textos, nuevos, enlacesTextos =
       li.appendChild(enlaceOTexto(p.url, p.enlace));
       ul.appendChild(li);
     }
+    for (const texto of lineas) ul.appendChild(el("li", null, texto));
     cuerpo.appendChild(ul);
     return raiz;
   }
@@ -195,10 +197,12 @@ export function crearVistaFichaFranja(documento, textos, nuevos, enlacesTextos =
   }
 
   function mapa(m, fondos, fondoInicial, alCambiarFondo) {
-    const { raiz, cuerpo } = seccion("mapa", nuevos.seccion_mapa);
+    // `m.titulo` y `m.leyenda` (#784): la ficha del trozo retirado pinta dos capas con su rótulo.
+    const tituloMapa = m.titulo ?? nuevos.seccion_mapa;
+    const { raiz, cuerpo } = seccion("mapa", tituloMapa);
     const contenedor = el("div", "pc-ficha-mapa");
     contenedor.setAttribute("role", "region");
-    contenedor.setAttribute("aria-label", nuevos.seccion_mapa);
+    contenedor.setAttribute("aria-label", tituloMapa);
     const avisoFondo = el("p", "pc-ficha-mapa__aviso", textos.mapaBaseNoDisponible);
     avisoFondo.setAttribute("hidden", "");
     const grupoFondo = el("fieldset", "pc-ficha-control");
@@ -216,7 +220,8 @@ export function crearVistaFichaFranja(documento, textos, nuevos, enlacesTextos =
     }
     const leyenda = el("div", "pc-ficha-leyenda");
     leyenda.appendChild(el("h3", "pc-ficha-subtitulo", textos.leyendaProcedencia));
-    leyenda.appendChild(hijos(el("ul", "pc-ficha-lista"), el("li", null, `${nuevos.capa_pieza} (${m.tramo.fuente}): ${m.tramo.atribucion ?? "—"}`)));
+    const lineasLeyenda = m.leyenda ?? [`${nuevos.capa_pieza} (${m.tramo.fuente}): ${m.tramo.atribucion ?? "—"}`];
+    leyenda.appendChild(hijos(el("ul", "pc-ficha-lista"), ...lineasLeyenda.map((t) => el("li", null, t))));
     hijos(cuerpo, avisoFondo, contenedor, hijos(el("div", "pc-ficha-controles"), grupoFondo), pintarEnlacesExternos(documento, m.enlaces, enlacesTextos), leyenda);
     return { raiz, contenedor, avisoFondo };
   }
@@ -256,5 +261,7 @@ export function crearVistaFichaFranja(documento, textos, nuevos, enlacesTextos =
     raiz.replaceChildren(el("p", "pc-ficha-aviso", textos.aviso), el("p", "pc-ficha-cargando", nuevos.ficha_cargando));
   }
 
-  return { pintarFicha, pintarError, pintarCargando };
+  // Las piezas que comparte la ficha del trozo retirado (`vista-ficha-retirado.js`, #784).
+  const bloques = { el, hijos, definiciones, seccion, cabecera, procedencia, imagenes, mapa, sinDatos };
+  return { pintarFicha, pintarError, pintarCargando, bloques };
 }

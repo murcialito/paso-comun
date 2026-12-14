@@ -6,6 +6,9 @@
 //       [--salida docs/diseno/capturas/ficha-franja-backoffice]
 //   node infra/revision-worker/test/capturar-franja.mjs --servir [--puerto 8791]
 //       (solo sirve la maqueta, para abrirla en el navegador integrado con `preview_start`)
+//   Con `--retirados` (historia #784, CA8) usa `tests/fixtures/backoffice_franjas/paquetes_retirados/`
+//   (la misma fixture con dos trozos retirados por #416) y la ficha es la del primer trozo; la
+//   salida por defecto pasa a `docs/diseno/capturas/ficha-retirado-backoffice`.
 //
 // Sirve, sin el Worker (la CSP no se aplica aquí: la cubren los tests estáticos), una copia de
 // `public/` con los paquetes de `tests/fixtures/backoffice_franjas/paquetes/` en `/paquetes-franjas/`
@@ -27,9 +30,10 @@ const opcion = (nombre, porDefecto) => {
   return i >= 0 ? args[i + 1] : porDefecto;
 };
 const soloServir = args.includes("--servir");
-const salida = resolve(opcion("--salida", "docs/diseno/capturas/ficha-franja-backoffice"));
+const conRetirados = args.includes("--retirados");
+const salida = resolve(opcion("--salida", `docs/diseno/capturas/ficha-${conRetirados ? "retirado" : "franja"}-backoffice`));
 const PUBLIC = resolve("infra/revision-worker/public");
-const PAQUETES = resolve("tests/fixtures/backoffice_franjas/paquetes");
+const PAQUETES = resolve(`tests/fixtures/backoffice_franjas/${conRetirados ? "paquetes_retirados" : "paquetes"}`);
 const INE = "28043";
 const HOSTS = ["www.ign.es", "idem.comunidad.madrid", "ovc.catastro.meh.es"];
 
@@ -49,6 +53,8 @@ const NEUTRA =
 
 const indice = JSON.parse(readFileSync(join(PAQUETES, INE, "indice.json"), "utf-8"));
 const ids = indice.franjas.map((c) => c.franja_id);
+// La ficha de la escena: la primera franja o, con `--retirados`, el primer trozo retirado.
+const idFicha = conRetirados ? indice.franjas.find((c) => c.origen === "retirado").franja_id : ids[0];
 const decision = (id, d, vigente = true) => ({
   franja_id: id,
   franja_sha256: indice.franjas.find((c) => c.franja_id === id).franja_sha256,
@@ -114,7 +120,7 @@ if (soloServir) {
     { nombre: "cola", url: `${base}/franjas?municipio=${INE}` },
     {
       nombre: "ficha",
-      url: `${base}/ficha-franja?${new URLSearchParams({ municipio: INE, id: ids[0] })}`,
+      url: `${base}/ficha-franja?${new URLSearchParams({ municipio: INE, id: idFicha })}`,
       despues: async (pagina) => {
         await pagina.locator('[data-seccion="decision"]').scrollIntoViewIfNeeded();
       },
@@ -134,7 +140,7 @@ if (soloServir) {
           (ruta) => ruta.fulfill({ status: 200, contentType: "image/svg+xml", body: NEUTRA }),
         );
         const pagina = await contexto.newPage();
-        const etiqueta = `ficha-franja-backoffice-${escena.nombre}-${pantalla}-claro`;
+        const etiqueta = `ficha-${conRetirados ? "retirado" : "franja"}-backoffice-${escena.nombre}-${pantalla}-claro`;
         pagina.on("console", (m) => {
           if (m.type() === "error" && !(m.text().includes("404") && esperado404(m.location().url || ""))) errores.push(`${etiqueta}: consola: ${m.text()}`);
         });

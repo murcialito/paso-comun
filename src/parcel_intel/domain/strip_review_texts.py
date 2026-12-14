@@ -73,16 +73,54 @@ STRIP_REVIEW_TEXTS: Final[dict[str, str]] = {
         "vacío."
     ),
     "imagenes_recortadas": "La franja es larga: solo se muestran sus primeras ventanas.",
+    # Trozos retirados por #416 con señal de franja (#784, ADR 0138 §5).
+    "origen_retirado": "Trozo retirado del mapa",
+    "retirado_cola_nota": (
+        "Los trozos retirados del mapa llevan su motivo. Decidir sobre uno es un registro "
+        "interno: no publica nada."
+    ),
+    "retirado_ficha_titulo": "Trozo retirado con señal de franja",
+    "retirado_seccion_resumen": "Resumen del trozo retirado",
+    "retirado_seccion_mapa": "Mapa de la pieza y del trozo retirado",
+    "seccion_senales": "Señales de franja que lo califican",
+    "rotulo_motivo": "Motivo de la retirada",
+    "rotulo_longitud": "Longitud del trozo",
+    "rotulo_km": "Posición sobre el eje",
+    "longitud_metros": "{n} m",
+    "km_rango": "de {a} m a {b} m",
+    "capa_trozo": "Trozo retirado",
+    "procedencia_retirada": "Retirada del mapa",
+    "rotulo_metodo_retirada": "Método",
+    "rotulo_huella_publicacion": "Huella de la publicación",
+    "aviso_sin_publicar": (
+        "Esta decisión no publica nada: es un registro interno y no cambia el mapa ni la ficha "
+        "de la vía."
+    ),
+    "nota_retirado": (
+        "Indicio a verificar sobre el terreno: el trozo no se dibuja en el mapa público; la "
+        "señal de franja sale de datos públicos y puede no reflejar la realidad."
+    ),
+    "boton_aprobar_retirado": "La señal de franja es real (a comprobar en campo)",
+    "boton_rechazar_retirado": "Es calle urbana",
+    "motivo_parcelacion_catalogada": (
+        "Retirado del mapa por parcelación catalogada; señal de franja media o alta"
+    ),
+    "motivo_zona_edificada": "Retirado del mapa por zona edificada; señal de franja media o alta",
+    "motivo_suelo_urbano": "Retirado del mapa por suelo urbano; señal de franja media o alta",
+    "motivo_suelo_urbanizable": (
+        "Retirado del mapa por suelo urbanizable; señal de franja media o alta"
+    ),
 }
 """Todos los textos nuevos, por clave; todos entran en la huella."""
 
 STRIP_REVIEW_TEXT_VALIDATION: TextValidation | None = TextValidation(
-    validated_by_founder=date(2026, 12, 12),
-    validation_url="https://github.com/murcialito/paso-comun/pull/789#issuecomment-7659305684",
-    text_hash="aea4ff73fac3a66180d8ef5153726a74bffaaed8ebbae253ca8c2cc80dac3a3c",
+    validated_by_founder=date(2026, 12, 14),
+    validation_url="https://github.com/murcialito/paso-comun/pull/812",
+    text_hash="1760e6d8646baeb7cfd0b0ab698789119e39da9f8c6b22317da4ec9b4053fedf",
 )
-"""Marca de aprobación del fundador de `STRIP_REVIEW_TEXTS` (PR #789, 2026-12-12). Si cambia un
-texto, cambia la huella y el armado con franjas deja de escribir hasta una marca nueva."""
+"""Marca de aprobación del fundador de `STRIP_REVIEW_TEXTS` (PR #812, 2026-12-14), que sustituye a
+la de #789 al entrar los textos de los trozos retirados (#784, ADR 0138). Si cambia un texto,
+cambia la huella y el armado con franjas deja de escribir hasta una marca nueva."""
 
 
 class StripReviewTextsError(ValueError):
