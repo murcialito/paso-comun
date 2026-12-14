@@ -470,6 +470,10 @@ from parcel_intel.application.measure_barrier_signal import (
     BarrierSignalMismatchError,
     MeasureBarrierSignalUseCase,
 )
+from parcel_intel.application.measure_field_precision import (
+    FieldPrecisionMeasurement,
+    MeasureFieldPrecisionUseCase,
+)
 from parcel_intel.application.moderate_notices import ModerateNoticesUseCase, ModerationResult
 from parcel_intel.application.prepare_backoffice_release import (
     PrepareBackofficeReleaseUseCase,
@@ -505,6 +509,7 @@ from parcel_intel.application.upload_infrastructure_crossings import (
 )
 from parcel_intel.cli import bocm_historico
 from parcel_intel.domain import dossier_frames, field_case_texts
+from parcel_intel.domain import field_case as field_case_domain
 from parcel_intel.domain import indicio_planning_context as planning_context_module
 from parcel_intel.domain.archive_citation import (
     ARCHIVE_FUNDS,
@@ -540,6 +545,7 @@ from parcel_intel.domain.candidate_evaluation import (
     CandidateEvaluationInputError,
     EvaluableCandidate,
     EvaluationResult,
+    MatchCriterion,
     ValidationCase,
 )
 from parcel_intel.domain.candidate_inventory import CandidateInventoryState
@@ -564,6 +570,11 @@ from parcel_intel.domain.discrepancy import DiscrepancyKind
 from parcel_intel.domain.discrepancy_detection import criterion_label
 from parcel_intel.domain.discrepancy_report import CriterionChange, LayerStatus
 from parcel_intel.domain.field_case import FIELD_CASE_CIRCULARITY
+from parcel_intel.domain.field_precision import (
+    NO_FIELD_CASES,
+    NOT_ENOUGH_FIELD_CASES,
+    FieldPrecision,
+)
 from parcel_intel.domain.geometry import BBox, bbox_with_margin, outward_integer_bbox, shape_bbox
 from parcel_intel.domain.georeferencing import (
     ControlPointSet,
@@ -4288,6 +4299,103 @@ def _validation_boundaries(args: argparse.Namespace) -> MunicipalBoundaryPort:
     )
 
 
+def build_field_precision_use_case(
+    field_cases_dir: Path, published_dir: Path, reference_candidates_dir: Path
+) -> MeasureFieldPrecisionUseCase:
+    """Composition root de la precisión de campo (historia #548, ADR 0142): solo lectores de
+    ficheros locales; sin red, base de datos ni LLM."""
+    return MeasureFieldPrecisionUseCase(
+        cases=CasosCampoFiles(field_cases_dir),
+        published=PublishedIndicioFileReader(published_dir),
+        reference_candidates=GeoJsonCutCandidateReader(reference_candidates_dir),
+    )
+
+
+def _field_precision_entry(item: FieldPrecision) -> dict[str, object]:
+    """Una colección en un municipio o en el total. Lista blanca: solo recuentos."""
+    precision = item.precision
+    entry: dict[str, object] = {
+        "casos": item.cases,
+        "positivos": item.positives,
+        "negativos": item.negatives,
+        "caso_caducado": item.stale,
+        "ya_no_senalado": item.no_longer_flagged,
+        "evaluables": item.evaluable,
+        "verdaderos_positivos": item.true_positives,
+        "falsos_positivos": item.false_positives,
+        "precision": None if precision is None else round(precision, 4),
+    }
+    if precision is None:
+        entry["nota"] = NOT_ENOUGH_FIELD_CASES
+    entry["fuera"] = dict(item.excluded)
+    return entry
+
+
+def build_field_precision_block(
+    measurement: FieldPrecisionMeasurement, criterion: MatchCriterion
+) -> dict[str, object]:
+    """Bloque `campo` de `medicion.json` y `parcela_franja.json` (historia #548, ADR 0142):
+    solo agregados, ni ids de caso ni de candidato. Las colecciones nunca se mezclan."""
+    block: dict[str, object] = {"aviso": FIELD_CASE_CIRCULARITY}
+    if not measurement.has_files:
+        block["nota"] = NO_FIELD_CASES
+    measured = [m for m in measurement.municipalities if m.precision is not None]
+    block["minimo_evaluables"] = field_case_domain.FIELD_CASE_MIN_EVALUABLE
+    block["criterio_casamiento"] = {
+        "identificador": criterion.identifier,
+        "version": criterion.version,
+    }
+    block["municipios_sin_fichero"] = sum(
+        1 for m in measurement.municipalities if m.status == "sin_fichero"
+    )
+    collections: dict[str, object] = {}
+    for collection, total in measurement.total:
+        collections[collection] = {
+            "total": _field_precision_entry(total),
+            "municipios": {
+                m.municipality_code: _field_precision_entry(m.precision.collection(collection))
+                for m in measured
+                if m.precision is not None
+            },
+        }
+    block["colecciones"] = collections
+    return block
+
+
+def _measure_field_precision(
+    args: argparse.Namespace, codes: Sequence[str], measured: Sequence[EvaluableCandidate]
+) -> FieldPrecisionMeasurement | None:
+    """Mide la precisión de campo; con un municipio fallido imprime los fallos (sin valores)
+    y devuelve `None`: quien llama no escribe el informe (CA6 de #548)."""
+    measurement = build_field_precision_use_case(
+        args.campo, args.publicado, args.referencia_candidatos
+    ).execute(sorted(set(codes)), measured, MATCH_CRITERION_V1)
+    if not measurement.failed:
+        return measurement
+    for item in measurement.municipalities:
+        if item.status == "fallo":
+            print(f"FALLO {item.municipality_code}: {item.error}", file=sys.stderr)
+    print("No se ha escrito el informe.", file=sys.stderr)
+    return None
+
+
+def _print_field_precision(measurement: FieldPrecisionMeasurement) -> None:
+    """Consola: la frase de circularidad y el total de cada colección. Nunca ids."""
+    print(FIELD_CASE_CIRCULARITY)
+    if not measurement.has_files:
+        print(NO_FIELD_CASES)
+        return
+    for collection, total in measurement.total:
+        precision = total.precision
+        if precision is None:
+            print(f"Campo {collection}: {NOT_ENOUGH_FIELD_CASES} ({total.evaluable} evaluables)")
+        else:
+            print(
+                f"Campo {collection}: {total.true_positives}/{total.evaluable} = "
+                f"{precision * 100:.1f} %"
+            )
+
+
 def _medir_candidatos(args: argparse.Namespace) -> int:
     """Composition root de `medir-candidatos` (historia #111). Sin red ni LLM."""
     loaded = _load_validation_set(args.casos, args.geometrias, _validation_boundaries(args))
@@ -4304,7 +4412,8 @@ def _medir_candidatos(args: argparse.Namespace) -> int:
         # candidatos de un municipio del ámbito sin casos cuentan como no evaluables, y así
         # `metodo_candidatos` recoge lo que de verdad se midió.
         case_codes = {case.municipality_ine for case in cases if case.municipality_ine}
-        for code in sorted(case_codes | set(HITO_MUNICIPALITY_CODES)):
+        measured_codes = sorted(case_codes | set(HITO_MUNICIPALITY_CODES))
+        for code in measured_codes:
             report = reader.get_report(code)
             if report is None:
                 continue
@@ -4317,12 +4426,15 @@ def _medir_candidatos(args: argparse.Namespace) -> int:
         result = EvaluateCandidatesUseCase().execute(
             cases, candidates, with_candidates, MATCH_CRITERION_V1
         )
+        field = _measure_field_precision(args, measured_codes, candidates)
     except CutCandidateFileError as error:
         print(f"ERROR fichero de candidatos {error.path}: {error.detail}", file=sys.stderr)
         print("No se ha escrito el informe.", file=sys.stderr)
         return 1
     except CandidateEvaluationInputError as error:
         print(f"ERROR en la evaluación: {error}; no se ha escrito el informe.", file=sys.stderr)
+        return 1
+    if field is None:
         return 1
 
     report_data = build_measurement_report(
@@ -4337,6 +4449,7 @@ def _medir_candidatos(args: argparse.Namespace) -> int:
     )
     if not loaded.frozen:
         report_data["aviso"] = loaded.notice
+    report_data["campo"] = build_field_precision_block(field, MATCH_CRITERION_V1)
     args.salida.parent.mkdir(parents=True, exist_ok=True)
     args.salida.write_text(
         json.dumps(report_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -4349,9 +4462,10 @@ def _medir_candidatos(args: argparse.Namespace) -> int:
         f"Cobertura: {_percent(report_data['cobertura'])} "
         f"({len(result.flagged_case_ids)}/{len(result.evaluable_case_ids)} casos)\n"
         f"Precisión (cota inferior): {_percent(report_data['precision'])} "
-        f"({result.hit_candidates}/{result.evaluable_candidates} candidatos)\n"
-        f"-> {args.salida}"
+        f"({result.hit_candidates}/{result.evaluable_candidates} candidatos)"
     )
+    _print_field_precision(field)
+    print(f"-> {args.salida}")
     return 0
 
 
@@ -4462,6 +4576,13 @@ def _calibrar_parcela_franja(args: argparse.Namespace) -> int:
     if measurement.failed:
         print("No se ha escrito el informe.", file=sys.stderr)
         return 1
+    try:
+        field = _measure_field_precision(args, codes, measurement.measured)
+    except CandidateEvaluationInputError as error:
+        print(f"ERROR en la evaluación: {error}; no se ha escrito el informe.", file=sys.stderr)
+        return 1
+    if field is None:
+        return 1
     report_data = build_parcel_strip_measurement_report(
         measurement,
         label=loaded.label,
@@ -4472,6 +4593,7 @@ def _calibrar_parcela_franja(args: argparse.Namespace) -> int:
         notice=loaded.notice,
         geometry_counts=loaded.geometry_counts,
     )
+    report_data["campo"] = build_field_precision_block(field, MATCH_CRITERION_V1)
     args.salida.parent.mkdir(parents=True, exist_ok=True)
     args.salida.write_text(
         json.dumps(report_data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -4482,9 +4604,10 @@ def _calibrar_parcela_franja(args: argparse.Namespace) -> int:
         f"Cobertura: {_percent(report_data['cobertura'])} "
         f"({len(result.flagged_case_ids)}/{len(result.evaluable_case_ids)} casos)\n"
         f"Precisión (cota inferior): {_percent(report_data['precision'])} "
-        f"({result.hit_candidates}/{result.evaluable_candidates} candidatos)\n"
-        f"-> {args.salida}"
+        f"({result.hit_candidates}/{result.evaluable_candidates} candidatos)"
     )
+    _print_field_precision(field)
+    print(f"-> {args.salida}")
     return 0
 
 
@@ -8665,6 +8788,24 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Solo desde la caché; sin el límite, las geometrías curadas no se aplican",
     )
+    medir_parser.add_argument(
+        "--campo",
+        type=Path,
+        default=Path("curated/validacion/campo"),
+        help="Casos de campo casos_campo@1 (<ine>.json) para la precisión de campo (#548)",
+    )
+    medir_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Indicios publicados de referencia: huella de los casos de indicios (#548)",
+    )
+    medir_parser.add_argument(
+        "--referencia-candidatos",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Candidatos internos de referencia: huella de los casos de candidatos (#548)",
+    )
     medir_parser.set_defaults(func=_medir_candidatos)
 
     barreras_medir_parser = subparsers.add_parser(
@@ -8764,6 +8905,24 @@ def _build_parser() -> argparse.ArgumentParser:
         "--sin-red",
         action="store_true",
         help="Solo desde la caché; sin el límite, las geometrías curadas no se aplican",
+    )
+    calibrar_parser.add_argument(
+        "--campo",
+        type=Path,
+        default=Path("curated/validacion/campo"),
+        help="Casos de campo casos_campo@1 (<ine>.json) para la precisión de campo (#548)",
+    )
+    calibrar_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Indicios publicados de referencia: huella de los casos de indicios (#548)",
+    )
+    calibrar_parser.add_argument(
+        "--referencia-candidatos",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Candidatos internos de referencia: huella de los casos de candidatos (#548)",
     )
     calibrar_parser.set_defaults(func=_calibrar_parcela_franja)
 

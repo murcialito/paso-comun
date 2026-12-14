@@ -132,3 +132,11 @@ independiente (cobertura).
   elemento cambió de huella queda `caso_caducado` para la medición (#548).
 - **Mínimo**: 10 casos (positivos + negativos) por municipio para dar una cifra de precisión; por
   debajo, «no calculable» con el recuento (lo aplica #548).
+- **Medición (historia #548, ADR 0142).** `medir-candidatos` y `calibrar-parcela-franja` añaden
+  al informe un bloque `campo` con la precisión de campo por municipio y en total, **por
+  colección** (`indicios` y `candidatos`, nunca mezcladas). Cada caso es, por este orden,
+  `caso_caducado` (huella distinta en la referencia: lo publicado o el informe interno de
+  candidatos), `ya_no_senalado` (el método medido ya no lo cubre con `MATCH_CRITERION_V1`) o
+  evaluable (verdadero o falso positivo). Precisión = verdaderos / evaluables con 10 evaluables o
+  más; por debajo, «no hay casos suficientes para cifrar». La cobertura sigue saliendo solo de
+  `casos.json`.
