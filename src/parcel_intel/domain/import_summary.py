@@ -16,7 +16,7 @@ from typing import Any, Final, Literal, get_args
 
 from parcel_intel.domain.candidate_review import CANDIDATE_ID_RE
 from parcel_intel.domain.dossier import PUBLIC_ID_RE
-from parcel_intel.domain.strip_package import STRIP_ID_RE
+from parcel_intel.domain.strip_package import STRIP_ITEM_ID_RE
 
 SUMMARY_FORMAT: Final = "resumen_importacion@1"
 
@@ -47,7 +47,7 @@ def _id_ok(importer: str, value: object) -> bool:
     if importer == "franjas":
         return (
             value.startswith("franjas/")
-            and STRIP_ID_RE.fullmatch(value.removeprefix("franjas/")) is not None
+            and STRIP_ITEM_ID_RE.fullmatch(value.removeprefix("franjas/")) is not None
         )
     return _FIELD_ID_RE.fullmatch(value) is not None
 

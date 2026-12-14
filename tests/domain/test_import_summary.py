@@ -78,3 +78,12 @@ def test_resumen_de_campo_exige_la_coleccion_y_el_orden() -> None:
         ImportSummary("campo", (unsorted,))
     ok = MunicipalSummary("28043", "importado", stale=(f"candidatos/{ID_B}", f"indicios/{ID_A}"))
     assert ImportSummary("campo", (ok,)).municipalities == (ok,)
+
+
+def test_resumen_de_franjas_admite_ids_de_trozos_retirados() -> None:
+    ids = ("franjas/parcela_en_franja/2804302-2", "franjas/retirado/2804302-2/1")
+    summary = ImportSummary("franjas", (MunicipalSummary("28043", "importado", stale=ids),))
+    assert parse_summary(summary_document(summary)) == summary
+    bad = MunicipalSummary("28043", "importado", stale=("franjas/retirado/2804302-2/0",))
+    with pytest.raises(InvalidImportSummaryError):
+        ImportSummary("franjas", (bad,))

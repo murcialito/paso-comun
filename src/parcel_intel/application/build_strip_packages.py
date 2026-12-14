@@ -22,11 +22,11 @@ from dataclasses import dataclass
 from typing import Literal
 
 from parcel_intel.application.list_strip_reviews import ListStripReviewsUseCase
+from parcel_intel.application.trail_piece_refs import trail_piece_refs
 from parcel_intel.application.withdrawn_pieces_check import (
     WithdrawnCheckError,
     checked_withdrawn_pieces,
 )
-from parcel_intel.domain.livestock_trail import UnknownLivestockTrailTypeError, livestock_trail_role
 from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.strip_package import (
     StripPackage,
@@ -41,12 +41,10 @@ from parcel_intel.domain.strip_package import (
 from parcel_intel.domain.strip_parcel_sources import StripSignalName
 from parcel_intel.domain.strip_review import StripReviewState
 from parcel_intel.domain.strip_signals import STRIP_SIGNALS
-from parcel_intel.domain.trail import SourceKind
 from parcel_intel.domain.withdrawn_pieces import StoredWithdrawnPieces
 from parcel_intel.domain.withdrawn_strip_review import (
     InvalidWithdrawnStripReviewError,
     QueuedWithdrawnStrip,
-    TrailPieceRef,
     associate_withdrawn_strips,
     build_withdrawn_strip_package,
     reconcile_withdrawn_strips,
@@ -77,7 +75,6 @@ NO_SIGNAL_FILES = (
 WRITE_FAILED = "no se pudieron escribir los paquetes de franjas"
 SIGNAL_UNREADABLE = "fichero de señal de franja no válido; regenera las señales de franja"
 LAYER_UNREADABLE = "capa de vías pecuarias no legible"
-_LIVESTOCK_SOURCE: SourceKind = "via_pecuaria_oficial"
 
 
 @dataclass(frozen=True)
@@ -220,7 +217,8 @@ class BuildStripPackagesUseCase:
         stored = checked_withdrawn_pieces(code, self._withdrawn, self._published)
         if stored is None:
             return (), WithdrawnStripCounts(without_publication=True), None
-        refs = self._piece_refs(code)
+        assert self._pieces is not None
+        refs = trail_piece_refs(self._pieces, self._layers, code)
         association = associate_withdrawn_strips(
             code, stored, refs, [item.indicio for item in state.indicios]
         )
@@ -236,29 +234,6 @@ class BuildStripPackagesUseCase:
             without_route=association.without_route,
         )
         return queue, counts, stored
-
-    def _piece_refs(self, code: str) -> list[TrailPieceRef]:
-        """Las piezas `via` de la capa con su geometría (EPSG:25830)."""
-        assert self._pieces is not None
-        trails = {t.identifier: t for t in self._layers.get_layer(_LIVESTOCK_SOURCE, code).trails}
-        refs: list[TrailPieceRef] = []
-        for piece in self._pieces.get_pieces(code):
-            try:
-                role = livestock_trail_role(piece.trail_type, piece.trail_code)
-            except UnknownLivestockTrailTypeError:  # el listado ya lo habría rechazado
-                continue
-            trail = trails.get(piece.piece_id)
-            if role == "via" and trail is not None:
-                refs.append(
-                    TrailPieceRef(
-                        piece.piece_id,
-                        piece.trail_code,
-                        piece.name,
-                        piece.trail_type,
-                        trail.geometry,
-                    )
-                )
-        return refs
 
     def _signal_provenance(
         self, code: str, signals: set[StripSignalName]

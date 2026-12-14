@@ -33,8 +33,12 @@ from parcel_intel.domain.review_import import (
     merge_by_instant,
 )
 from parcel_intel.domain.review_resolution import ReviewMode
-from parcel_intel.domain.strip_package import STRIP_ID_RE
+from parcel_intel.domain.strip_package import STRIP_ID_RE, STRIP_ITEM_ID_RE, WITHDRAWN_STRIP_ID_RE
 from parcel_intel.domain.strip_review import StripReview
+from parcel_intel.domain.withdrawn_strip_review import (
+    InvalidWithdrawnStripReviewError,
+    WithdrawnStripReview,
+)
 
 STRIP_EXPORT_SCHEMA: Final = "exportacion_franjas@1"
 STRIP_NOT_EXPORTED_REASONS: Final[tuple[str, ...]] = (
@@ -54,7 +58,18 @@ class InvalidStripExportError(ValueError):
 
 
 def is_strip_id(value: object) -> bool:
+    """Un id de franja (`<señal>/<pieza>`)."""
     return isinstance(value, str) and STRIP_ID_RE.fullmatch(value) is not None
+
+
+def is_withdrawn_strip_id(value: object) -> bool:
+    """Un id de trozo retirado (`retirado/<pieza>/<k>`, #785)."""
+    return isinstance(value, str) and WITHDRAWN_STRIP_ID_RE.fullmatch(value) is not None
+
+
+def is_strip_item_id(value: object) -> bool:
+    """Un id de franja o de trozo retirado: los dos viven en la colección `franjas`."""
+    return isinstance(value, str) and STRIP_ITEM_ID_RE.fullmatch(value) is not None
 
 
 @dataclass(frozen=True)
@@ -62,7 +77,7 @@ class ExportedStripDecision:
     """Una decisión de `exportacion_franjas@1`: `{franja_id, franja_sha256, decision, revisora,
     decidido_en, decision_id, modalidad}`."""
 
-    franja_id: str  # `<señal>/<pieza>`
+    franja_id: str  # `<señal>/<pieza>` o `retirado/<pieza>/<k>` (#785)
     franja_sha256: str  # 64 hex
     decision: ExportDecisionValue
     reviewer: str
@@ -71,7 +86,7 @@ class ExportedStripDecision:
     mode: ReviewMode
 
     def __post_init__(self) -> None:
-        if not is_strip_id(self.franja_id):
+        if not is_strip_item_id(self.franja_id):
             raise InvalidStripExportError(
                 "decisión: franja_id no cumple el formato de id de franja"
             )
@@ -90,12 +105,24 @@ class ExportedStripDecision:
             raise InvalidStripExportError(f"{where}: modalidad no reconocida")
 
     @property
+    def is_withdrawn(self) -> bool:
+        """La decisión es sobre un trozo retirado (`retirado/<pieza>/<k>`), no sobre una franja."""
+        return is_withdrawn_strip_id(self.franja_id)
+
+    @property
     def signal(self) -> str:
         return self.franja_id.split("/", 1)[0]
 
     @property
     def piece_id(self) -> str:
-        return self.franja_id.split("/", 1)[1]
+        return self.franja_id.split("/")[1]
+
+    @property
+    def ordinal(self) -> int:
+        """Ordinal `k` de un trozo retirado; las franjas no lo tienen."""
+        if not self.is_withdrawn:
+            raise InvalidStripExportError(f"{self.franja_id}: una franja no tiene ordinal")
+        return int(self.franja_id.rsplit("/", 1)[1])
 
 
 @dataclass(frozen=True)
@@ -185,15 +212,18 @@ def strip_backoffice_note(decision_id: str) -> str:
     return BACKOFFICE_NOTE_TEMPLATE.format(decision_id=decision_id)
 
 
+def _note(decision: ExportedStripDecision) -> str | None:
+    """Nota fija en todo `rechazado` y en las decisiones de un desempate; ninguna en el resto."""
+    if decision.decision == "rechazado" or decision.mode == "desempate":
+        return strip_backoffice_note(decision.decision_id)
+    return None
+
+
 def to_strip_review(decision: ExportedStripDecision) -> StripReview:
     """La decisión como entrada de `revisiones/<alias>.json`: nota fija en todo `rechazado` y en
     las decisiones de un desempate; ninguna en el resto."""
     rejected = decision.decision == "rechazado"
-    note = (
-        strip_backoffice_note(decision.decision_id)
-        if rejected or decision.mode == "desempate"
-        else None
-    )
+    note = _note(decision)
     return StripReview(
         signal=decision.signal,  # type: ignore[arg-type]  # validada por STRIP_ID_RE
         piece_id=decision.piece_id,
@@ -261,3 +291,79 @@ def merge_strip_reviewer_file(
     file = StripReviewerFile(reviewer, reviews)
     changed = any(outcome in ("nueva", "actualizada") for _, outcome in outcomes)
     return MergedStripReviewerFile(file, outcomes, changed)
+
+
+def to_withdrawn_strip_review(decision: ExportedStripDecision) -> WithdrawnStripReview:
+    """La decisión sobre un trozo retirado como entrada de `retirados/<alias>.json` (#785,
+    ADR 0138 §7): solo pieza y ordinal, la huella y la misma nota fija que las franjas."""
+    try:
+        return WithdrawnStripReview(
+            piece_id=decision.piece_id,
+            ordinal=decision.ordinal,
+            status="rejected" if decision.decision == "rechazado" else "approved",
+            reviewed_by=decision.reviewer,
+            reviewed_at=decision.decided_at,
+            strip_sha256=decision.franja_sha256,
+            review_note=_note(decision),
+        )
+    except InvalidWithdrawnStripReviewError as error:
+        raise InvalidStripExportError(str(error)) from error
+
+
+@dataclass(frozen=True)
+class WithdrawnStripReviewerFile:
+    """Contenido de `retirados/<reviewer>.json`: decisiones de esa persona, por trozo."""
+
+    reviewer: str  # nombre exacto del fichero, sin `.json`
+    reviews: tuple[WithdrawnStripReview, ...]
+
+    def __post_init__(self) -> None:
+        if not is_github_user(self.reviewer):
+            raise InvalidStripExportError("retirados/: nombre de fichero no válido")
+        keys = [(r.piece_id, r.ordinal) for r in self.reviews]
+        if keys != sorted(set(keys)):
+            raise InvalidStripExportError("retirados/: las decisiones van por trozo, sin repetir")
+        for review in self.reviews:
+            if review.reviewed_by != self.reviewer:
+                raise InvalidStripExportError(
+                    f"{review.key}: revisión de otra persona en el fichero"
+                )
+
+
+@dataclass(frozen=True)
+class MergedWithdrawnStripReviewerFile:
+    file: WithdrawnStripReviewerFile
+    outcomes: tuple[tuple[str, ImportOutcome], ...]  # (retirado/<pieza>/<k>, resultado)
+    changed: bool  # alguna nueva o actualizada
+
+
+def _same_withdrawn(a: WithdrawnStripReview, b: WithdrawnStripReview) -> bool:
+    return (
+        a.status == b.status
+        and a.reviewed_at == b.reviewed_at
+        and a.strip_sha256 == b.strip_sha256
+        and a.review_note == b.review_note
+    )
+
+
+def merge_withdrawn_strip_reviewer_file(
+    reviewer: str,
+    existing: Sequence[WithdrawnStripReview],
+    imported: Sequence[WithdrawnStripReview],
+) -> MergedWithdrawnStripReviewerFile:
+    """Como `merge_strip_reviewer_file`, por (alias, `retirado/<pieza>/<k>`)."""
+    try:
+        reviews, outcomes = merge_by_instant(
+            existing,
+            imported,
+            key=lambda r: r.key,
+            instant=lambda r: r.reviewed_at,
+            same=_same_withdrawn,
+        )
+    except InvalidReviewImportError as error:
+        raise InvalidStripExportError(str(error)) from error
+    file = WithdrawnStripReviewerFile(
+        reviewer, tuple(sorted(reviews, key=lambda r: (r.piece_id, r.ordinal)))
+    )
+    changed = any(outcome in ("nueva", "actualizada") for _, outcome in outcomes)
+    return MergedWithdrawnStripReviewerFile(file, outcomes, changed)

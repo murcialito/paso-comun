@@ -15,7 +15,7 @@ from typing import Final
 
 from parcel_intel.domain.import_summary import ImportSummary, MunicipalSummary
 from parcel_intel.domain.parcel_identifiers import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
-from parcel_intel.domain.strip_package import STRIP_ID_RE
+from parcel_intel.domain.strip_package import STRIP_ID_RE, WITHDRAWN_STRIP_ID_RE
 
 MAX_IDS_PER_LIST: Final = 200
 MAX_BODY_CHARS: Final = 60_000
@@ -27,6 +27,9 @@ _STRIP_ID_TOKEN_RE: Final = re.compile(
 )
 """Un id de franja del resumen (`franjas/<señal>/<pieza>`, historia #775): lleva «_» en la señal,
 que la lista blanca no admite en ningún otro sitio (#709: nombres de fichero)."""
+_WITHDRAWN_PREFIX: Final = "franjas/retirado/"
+INTERNAL_RECORD_LABEL: Final = "trozos retirados (registro interno, no publica nada)"
+"""Cómo presenta la PR las listas de ids de trozos retirados (#785, ADR 0138 §6)."""
 _CAPS: Final = (MAX_IDS_PER_LIST, 100, 50, 20, 10, 0)
 
 _TITLES: Final = {
@@ -57,6 +60,12 @@ def pr_body_problems(text: str) -> tuple[str, ...]:
     return tuple(problems)
 
 
+def _is_withdrawn(item_id: str) -> bool:
+    return item_id.startswith(_WITHDRAWN_PREFIX) and (
+        WITHDRAWN_STRIP_ID_RE.fullmatch(item_id.removeprefix("franjas/")) is not None
+    )
+
+
 def _id_list(label: str, ids: tuple[str, ...], cap: int) -> list[str]:
     if not ids:
         return []
@@ -77,8 +86,13 @@ def _municipal_lines(item: MunicipalSummary, cap: int) -> list[str]:
         f"- Nuevas {item.new}, actualizadas {item.updated}, sin cambios {item.unchanged}, "
         f"conservadas {item.kept}; ficheros escritos {item.files}.",
     ]
-    lines += _id_list("Caducadas, saltadas", item.stale, cap)
-    lines += _id_list("Ausentes, saltadas", item.missing, cap)
+    for label, ids in (("Caducadas, saltadas", item.stale), ("Ausentes, saltadas", item.missing)):
+        lines += _id_list(label, tuple(i for i in ids if not _is_withdrawn(i)), cap)
+        lines += _id_list(
+            f"{label}, {INTERNAL_RECORD_LABEL}",
+            tuple(i for i in ids if _is_withdrawn(i)),
+            cap,
+        )
     return lines
 
 

@@ -2632,3 +2632,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección** (#784): añadir textos a `STRIP_REVIEW_TEXTS` cambia su huella y deja caducada la marca del fundador; `STRIP_REVIEW_TEXT_VALIDATION` pasa a `None` en la misma PR y `armar-backoffice --municipio-franjas` sale con 1 hasta la marca nueva. Hay que pedírsela en la PR con los textos exactos.
   - **Aplica a**: `domain/strip_review_texts.py`, `docs/comandos.md`.
 
+## [2026-12-14] Historia #785 — importar las decisiones sobre trozos retirados
+
+- **Lección** (#785): cuando un importador pasa a escribir dos directorios del mismo municipio, la atomicidad no es hacer dos veces la sustitución de uno: se preparan las dos zonas hermanas antes de mover ninguna, se apunta cuáles se movieron y cuáles no existían antes, y el rollback quita las creadas nuevas y restaura las anteriores. Se prueba haciendo fallar el tercer `os.replace` con `monkeypatch`, no con permisos de fichero.
+  - **Aplica a**: `adapters/curated_strips/review_sink.py` y cualquier sink de `curated/` con más de un directorio.
+- **Lección** (#785): las huellas locales de un tipo de elemento que exige leer ficheros extra (los trozos retirados piden el fichero de trozos, las discrepancias publicadas y la capa) deben leerse solo si la exportación trae ese tipo; si no, una exportación de franjas de hoy empezaría a fallar por un fichero de trozos que no necesita.
+  - **Aplica a**: `ImportStripDecisionsUseCase` (`withdrawn_fingerprints`), futuras fuentes de huellas opcionales.
+- **Lección** (#785): para demostrar que una decisión «no publica nada» no basta con comparar bytes antes y después de un comando: se añade una guarda estática que lista los módulos que mencionan el directorio (`WITHDRAWN_STRIP_REVIEWS_DIRECTORY`) y los constructores de `cli/main.py` que crean su lector, de modo que un lector nuevo en `publicar-*` rompe el test.
+  - **Aplica a**: `tests/acceptance/test_historia_785.py`, registros internos en `curated/`.
+
