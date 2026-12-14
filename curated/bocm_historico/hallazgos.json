@@ -1,0 +1,377 @@
+{
+  "formato": "bocm_hallazgos@1",
+  "fuente": "BOCM, boletín completo (capa de OCR del PDF)",
+  "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+  "hallazgos": [
+    {
+      "id": "bh-001",
+      "boletin": "bocm-19960315-64",
+      "pagina": 24,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/1996/03/15/06400.pdf",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Vereda de la Fuente la Reina",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-002",
+      "boletin": "bocm-19960315-64",
+      "pagina": 24,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/1996/03/15/06400.pdf",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Colada de Toledo",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-003",
+      "boletin": "bocm-19960903-210",
+      "pagina": 4,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/1996/09/03/21000.pdf",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Colada de Toledo",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-004",
+      "boletin": "bocm-19991117-273",
+      "pagina": 29,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/1999/11/17/27300.pdf",
+      "ine": "28013",
+      "acto": "amojonamiento",
+      "via": "Colada de Toledo",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-005",
+      "boletin": "bocm-19991117-273",
+      "pagina": 29,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/1999/11/17/27300.pdf",
+      "ine": "28013",
+      "acto": "amojonamiento",
+      "via": "Vereda de la Mora",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-006",
+      "boletin": "bocm-19991117-273",
+      "pagina": 29,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/1999/11/17/27300.pdf",
+      "ine": "28013",
+      "acto": "amojonamiento",
+      "via": "Colada de la Isla Chamula o Mazarabuzaque",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-007",
+      "boletin": "bocm-20000510-110",
+      "pagina": 24,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2000/05/10/11000.PDF",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Cordel de Titulcia o de la Senda Galiana",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-008",
+      "boletin": "bocm-20000510-110",
+      "pagina": 24,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2000/05/10/11000.PDF",
+      "ine": "28043",
+      "acto": "ocupacion_temporal",
+      "via": "Cañada de los Lanchares",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-009",
+      "boletin": "bocm-20001011-242",
+      "pagina": 44,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2000/10/11/24200.PDF",
+      "ine": "28013",
+      "acto": "amojonamiento",
+      "via": "Cordel de Titulcia",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-010",
+      "boletin": "bocm-20001011-242",
+      "pagina": 44,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2000/10/11/24200.PDF",
+      "ine": "28013",
+      "acto": "amojonamiento",
+      "via": "Colada de Cañete",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-011",
+      "boletin": "bocm-20000714-supl-1-166",
+      "pagina": 18,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2000/07/14/16601.PDF",
+      "ine": "28013",
+      "acto": "mencion_planeamiento",
+      "via": "Cordel de Titulcia o de la Senda Galiana",
+      "organismo": "ayuntamiento"
+    },
+    {
+      "id": "bh-012",
+      "boletin": "bocm-20000714-supl-1-166",
+      "pagina": 18,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2000/07/14/16601.PDF",
+      "ine": "28013",
+      "acto": "mencion_planeamiento",
+      "via": "Vereda del Vadillo de los Pastores o del Puente de Valdelascasas",
+      "organismo": "ayuntamiento"
+    },
+    {
+      "id": "bh-013",
+      "boletin": "bocm-20000714-supl-1-166",
+      "pagina": 18,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2000/07/14/16601.PDF",
+      "ine": "28013",
+      "acto": "mencion_planeamiento",
+      "via": "Vereda de Ontígola",
+      "organismo": "ayuntamiento"
+    },
+    {
+      "id": "bh-014",
+      "boletin": "bocm-20000714-supl-1-166",
+      "pagina": 18,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2000/07/14/16601.PDF",
+      "ine": "28013",
+      "acto": "mencion_planeamiento",
+      "via": "Colada del Regajal",
+      "organismo": "ayuntamiento"
+    },
+    {
+      "id": "bh-015",
+      "boletin": "bocm-20010619-144",
+      "pagina": 25,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2001/06/19/14400.PDF",
+      "ine": "28013",
+      "acto": "referencia_clasificacion",
+      "via": "Vereda del Vadillo de los Pastores o del Puente de Valdelascasas",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-016",
+      "boletin": "bocm-20010731-180",
+      "pagina": 49,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2001/07/31/18000.PDF",
+      "ine": "28013",
+      "acto": "amojonamiento",
+      "via": "Vereda de Colmenar",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-017",
+      "boletin": "bocm-20010731-180",
+      "pagina": 49,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2001/07/31/18000.PDF",
+      "ine": "28013",
+      "acto": "amojonamiento",
+      "via": "Vereda del Vadillo de los Pastores o del Puente de Valdelascasas",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-018",
+      "boletin": "bocm-20050411-85",
+      "pagina": 24,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2005/04/11/08500.PDF",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Colada del Regajal",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-019",
+      "boletin": "bocm-20061228-308",
+      "pagina": 94,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2006/12/28/30800.PDF",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Colada de Toledo",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-020",
+      "boletin": "bocm-20061228-308",
+      "pagina": 94,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2006/12/28/30800.PDF",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Vereda del Puente de la Reina",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-021",
+      "boletin": "bocm-20061228-308",
+      "pagina": 94,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2006/12/28/30800.PDF",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Colada del Regajal",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-022",
+      "boletin": "bocm-20070409-83",
+      "pagina": 55,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2007/04/09/08300.pdf",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Descansadero-abrevadero del Puente de Valdelascasas",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-023",
+      "boletin": "bocm-20070918-222",
+      "pagina": 50,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2007/09/18/22200.pdf",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Vereda del Vadillo de los Pastores o del Puente de Valdelascasas",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-024",
+      "boletin": "bocm-20070918-222",
+      "pagina": 50,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2007/09/18/22200.pdf",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Descansadero-Abrevadero del Puente de Valdelascasas",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-025",
+      "boletin": "bocm-20071009-240",
+      "pagina": 34,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2007/10/09/24000.pdf",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Colada de Toledo",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-026",
+      "boletin": "bocm-20071009-240",
+      "pagina": 34,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2007/10/09/24000.pdf",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Vereda de Mora",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-027",
+      "boletin": "bocm-20071009-240",
+      "pagina": 34,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2007/10/09/24000.pdf",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Vereda de Ontígola",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-028",
+      "boletin": "bocm-20080915-220",
+      "pagina": 27,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2008/09/15/22000.pdf",
+      "ine": "28013",
+      "acto": "ocupacion_temporal",
+      "via": "Colada de la Casa Blanca",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-029",
+      "boletin": "bocm-20001031-259",
+      "pagina": 104,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2000/10/31/25900.PDF",
+      "ine": "28043",
+      "acto": "ocupacion_temporal",
+      "via": "Vereda de la Camera",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-030",
+      "boletin": "bocm-20080910-216",
+      "pagina": 21,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2008/09/10/21600.pdf",
+      "ine": "28052",
+      "acto": "ocupacion_temporal",
+      "via": "Vereda de la Blanca",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-031",
+      "boletin": "bocm-20010525-123",
+      "pagina": 65,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2001/05/25/12300.PDF",
+      "ine": "28180",
+      "acto": "ocupacion_temporal",
+      "via": "Vereda de las Asperillas",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-032",
+      "boletin": "bocm-20021007-238",
+      "pagina": 41,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2002/10/07/23800.PDF",
+      "ine": "28180",
+      "acto": "ocupacion_temporal",
+      "via": "Vereda de las Asperillas",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-033",
+      "boletin": "bocm-20060802-182",
+      "pagina": 32,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2006/08/02/18200.pdf",
+      "ine": "28180",
+      "acto": "ocupacion_temporal",
+      "via": "Vereda de las Asperillas",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-034",
+      "boletin": "bocm-20060802-182",
+      "pagina": 32,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2006/08/02/18200.pdf",
+      "ine": "28180",
+      "acto": "ocupacion_temporal",
+      "via": "Abrevadero de las Choperas",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-035",
+      "boletin": "bocm-20071107-265",
+      "pagina": 43,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2007/11/07/26500.pdf",
+      "ine": "28180",
+      "acto": "ocupacion_temporal",
+      "via": "Vereda de Cañuelo",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-036",
+      "boletin": "bocm-19990317-64",
+      "pagina": 13,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/1999/03/17/06400.pdf",
+      "ine": "28019",
+      "acto": "informe_sin_vias_clasificadas",
+      "via": null,
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-037",
+      "boletin": "bocm-19990317-64",
+      "pagina": 16,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/1999/03/17/06400.pdf",
+      "ine": "28157",
+      "acto": "informe_sin_vias_clasificadas",
+      "via": null,
+      "organismo": "comunidad_madrid"
+    }
+  ]
+}
