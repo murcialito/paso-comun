@@ -1,0 +1,27 @@
+{
+  "formato": "bocm_hallazgos@1",
+  "fuente": "BOCM, boletín completo (capa de OCR del PDF)",
+  "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+  "hallazgos": [
+    {
+      "id": "bh-001",
+      "boletin": "bocm-19010105-3",
+      "pagina": 2,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/1901/01/05/00300.pdf",
+      "ine": "28043",
+      "acto": "amojonamiento",
+      "via": "Vereda sintética de ejemplo",
+      "organismo": "comunidad_madrid"
+    },
+    {
+      "id": "bh-002",
+      "boletin": "bocm-19010107-4-p1",
+      "pagina": 1,
+      "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/1901/01/07/00400.PDF",
+      "ine": "28180",
+      "acto": "informe_sin_vias_clasificadas",
+      "via": null,
+      "organismo": "comunidad_madrid"
+    }
+  ]
+}

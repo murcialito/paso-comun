@@ -16,6 +16,7 @@ dependencies = [
     "pydantic>=2.0",
     "shapely>=2.2.0",
     "pillow>=13.0.0",
+    "pypdf>=7.3,<8",
 ]
 
 [project.optional-dependencies]
@@ -96,6 +97,7 @@ forbidden_modules = [
     "pyproj",
     "shapely",
     "PIL",
+    "pypdf",
 ]
 
 [[tool.importlinter.contracts]]
@@ -110,4 +112,20 @@ source_modules = [
 ]
 forbidden_modules = ["PIL"]
 # Los adapters (que sí importan PIL) los importa el composition root: solo cuenta el import directo.
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
+name = "pypdf solo se importa en parcel_intel.adapters.bocm_historico (ADR 0141)"
+type = "forbidden"
+source_modules = [
+    "parcel_intel.domain",
+    "parcel_intel.ports",
+    "parcel_intel.application",
+    "parcel_intel.adapters",
+    "parcel_intel.cli",
+    "parcel_intel.api",
+]
+forbidden_modules = ["pypdf"]
+ignore_imports = ["parcel_intel.adapters.bocm_historico.** -> pypdf"]
+# El composition root importa el adapter que sí lo importa: solo cuenta el import directo.
 allow_indirect_imports = true

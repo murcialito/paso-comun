@@ -2604,3 +2604,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: dominio de geometría, `line_similarity.py`.
 - **Lección** (#804): un test de aceptación que compara recuentos con lo publicado en `site/datos` (p. ej. #759 CA9) debe distinguir las uniones por método (`union.metodo`) cuando aparece una regla nueva, o la siguiente regeneración lo rompe sin que la regla vieja haya cambiado.
   - **Aplica a**: tests `integration` sobre `site/datos/discrepancias`.
+
+## [2026-12-14] Historia #807 — BOCM histórico 1983–2008 como fuente interna
+
+- **Lección** (#807): antes de fijar un patrón de slug para una caché heredada, pásalo por la caché real (en local, sin red): el BOCM usa también `supl-0` en los slugs de algunos boletines y un patrón con `supl-[1-9]` los rechazaba como «nombre que no es un slug». Y el slug se conserva tal cual; reconstruirlo desde sus números lo cambia.
+  - **Aplica a**: implementación (cachés heredadas de scripts de sesión, slugs del BOCM).
+- **Lección** (#807): un limitador de peticiones se prueba con un reloj falso en el que `sleep` y la propia petición avanzan el tiempo, anotando inicio y fin de cada llamada: así se comprueba «10 s entre el fin de una y el inicio de la siguiente», incluidos reintentos y errores de red, sin dormir de verdad.
+  - **Aplica a**: adapters de red con `Crawl-delay` o cuota.
+- **Lección** (#807): para probar un lector de PDF sin fixtures de terceros basta un PDF mínimo escrito en el test con stdlib (catálogo, páginas, una fuente Type1 estándar y un flujo `BT … Tj ET`, con su `xref`): `pypdf` extrae su texto tal cual. Así no entra en git ninguna línea de un boletín.
+  - **Aplica a**: tests de `adapters/bocm_historico/` y de cualquier lector de PDF.

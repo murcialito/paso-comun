@@ -503,6 +503,7 @@ from parcel_intel.application.upload_evidence_packages import (
 from parcel_intel.application.upload_infrastructure_crossings import (
     UploadInfrastructureCrossingsUseCase,
 )
+from parcel_intel.cli import bocm_historico
 from parcel_intel.domain import dossier_frames, field_case_texts
 from parcel_intel.domain import indicio_planning_context as planning_context_module
 from parcel_intel.domain.archive_citation import (
@@ -10117,6 +10118,8 @@ def _build_parser() -> argparse.ArgumentParser:
                 choices=[reason.value for reason in RejectionReason],
             )
     avisos_parser.set_defaults(func=_avisos)
+
+    bocm_historico.register(subparsers)
 
     return parser
 
