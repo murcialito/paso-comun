@@ -55,15 +55,15 @@ test("H784 CA3: la cola muestra los trozos retirados en el orden del índice con
   assert.equal(retirados.length, 2);
   for (const tr of retirados) {
     assert.ok(textoDe(tr).includes(TEXTOS_FRANJAS.origen_retirado));
-    assert.equal(porClase(tr, "pc-cola__motivo").length, 1);
+    assert.equal(porClase(tr, "pc-fila-motivo").length, 1);
   }
   // El motivo visible es el del índice, tal cual.
   const motivos = indice.franjas.filter((c) => c.origen === "retirado").map((c) => c.motivo);
-  assert.deepEqual(retirados.map((tr) => textoDe(porClase(tr, "pc-cola__motivo")[0])), motivos);
+  assert.deepEqual(retirados.map((tr) => textoDe(porClase(tr, "pc-fila-motivo")[0])), motivos);
   // Las franjas no llevan marca ni motivo.
   for (const tr of filas.filter((t) => t.getAttribute("data-origen") === null)) {
     assert.ok(!textoDe(tr).includes(TEXTOS_FRANJAS.origen_retirado));
-    assert.equal(porClase(tr, "pc-cola__motivo").length, 0);
+    assert.equal(porClase(tr, "pc-fila-motivo").length, 0);
   }
   assert.ok(textoDe(raiz).includes(TEXTOS_FRANJAS.retirado_cola_nota));
 });
@@ -72,7 +72,7 @@ test("H784 CA3: la cola de un índice sin trozos retirados es la de siempre: sin
   const { raiz } = await pintarColaFranjas();
   assert.ok(!textoDe(raiz).includes(TEXTOS_FRANJAS.origen_retirado));
   assert.ok(!textoDe(raiz).includes(TEXTOS_FRANJAS.retirado_cola_nota));
-  assert.equal(porClase(raiz, "pc-cola__motivo").length, 0);
+  assert.equal(porClase(raiz, "pc-fila-motivo").length, 0);
 });
 
 test("H784 CA3: el índice con trozos valida y sus estados salen de las decisiones propias, también para un id retirado", async () => {

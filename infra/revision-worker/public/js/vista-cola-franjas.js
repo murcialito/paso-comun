@@ -75,9 +75,9 @@ export function crearVistaColaFranjas(documento, textos, nuevos) {
     if (f.origen === "retirado") {
       // Marca de origen y motivo del índice (#784): nada de esto sale en las franjas.
       tr.setAttribute("data-origen", f.origen);
-      const marca = el("div", "pc-estado pc-cola__origen", f.origenTexto);
+      const marca = el("div", "pc-estado pc-fila-origen", f.origenTexto);
       marca.setAttribute("data-origen-marca", "");
-      const motivo = el("div", "pc-ficha-nota pc-cola__motivo", f.motivo);
+      const motivo = el("div", "pc-ficha-nota pc-fila-motivo", f.motivo);
       motivo.setAttribute("data-motivo-retirada", "");
       hijos(th, marca, motivo);
     }
