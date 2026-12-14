@@ -13,7 +13,7 @@ from parcel_intel.domain.strip_package import (
     STRIP_INDEX_SCHEMA,
     strip_package_problems,
 )
-from parcel_intel.domain.strip_review_import import is_strip_id
+from parcel_intel.domain.strip_review_import import is_strip_item_id
 from parcel_intel.ports.errors import StripFingerprintFileError
 
 MAX_INDEX_BYTES = 2_000_000
@@ -75,7 +75,7 @@ class StripIndexFingerprints:
         for entry in entries:
             strip_id = entry.get("franja_id") if isinstance(entry, dict) else None
             sha256 = entry.get("franja_sha256") if isinstance(entry, dict) else None
-            if not is_strip_id(strip_id):
+            if not is_strip_item_id(strip_id):
                 raise StripFingerprintFileError(where, "franjas.franja_id: no válido")
             if not is_sha256(sha256):
                 raise StripFingerprintFileError(
