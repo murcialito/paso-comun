@@ -2639,3 +2639,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `domain/field_precision.py`, cualquier medición futura con casos derivados de la salida del sistema.
 - **Lección** (#548): al añadir opciones con valor por defecto relativo al repo a un comando que ya tienen tests (`medir-candidatos --campo curated/validacion/campo`), los tests antiguos que no las pasan leen el directorio real; mientras no exista no pasa nada, pero el día que el fundador importe casos cambiarían. Los tests nuevos pasan siempre las tres rutas (`opciones_campo` en `tests/field_precision_support.py`) y el bloque sin fichero no lee nada más, así que los antiguos solo ven ceros o el estado real.
   - **Aplica a**: `tests/medir_candidatos_support.py`, `tests/calibrar_parcela_franja_support.py`.
+## [2026-12-14] Historia #785 — importar las decisiones sobre trozos retirados
+
+- **Lección** (#785): cuando un importador pasa a escribir dos directorios del mismo municipio, la atomicidad no es hacer dos veces la sustitución de uno: se preparan las dos zonas hermanas antes de mover ninguna, se apunta cuáles se movieron y cuáles no existían antes, y el rollback quita las creadas nuevas y restaura las anteriores. Se prueba haciendo fallar el tercer `os.replace` con `monkeypatch`, no con permisos de fichero.
+  - **Aplica a**: `adapters/curated_strips/review_sink.py` y cualquier sink de `curated/` con más de un directorio.
+- **Lección** (#785): las huellas locales de un tipo de elemento que exige leer ficheros extra (los trozos retirados piden el fichero de trozos, las discrepancias publicadas y la capa) deben leerse solo si la exportación trae ese tipo; si no, una exportación de franjas de hoy empezaría a fallar por un fichero de trozos que no necesita.
+  - **Aplica a**: `ImportStripDecisionsUseCase` (`withdrawn_fingerprints`), futuras fuentes de huellas opcionales.
+- **Lección** (#785): para demostrar que una decisión «no publica nada» no basta con comparar bytes antes y después de un comando: se añade una guarda estática que lista los módulos que mencionan el directorio (`WITHDRAWN_STRIP_REVIEWS_DIRECTORY`) y los constructores de `cli/main.py` que crean su lector, de modo que un lector nuevo en `publicar-*` rompe el test.
+  - **Aplica a**: `tests/acceptance/test_historia_785.py`, registros internos en `curated/`.
+

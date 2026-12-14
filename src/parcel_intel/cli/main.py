@@ -442,6 +442,7 @@ from parcel_intel.application.import_indicio_decisions import ImportIndicioDecis
 from parcel_intel.application.import_strip_decisions import (
     ImportStripDecisionsUseCase,
     ListedStripFingerprints,
+    ListedWithdrawnStripFingerprints,
 )
 from parcel_intel.application.kit_campo import PublishFieldKitUseCase, PublishFieldProjectUseCase
 from parcel_intel.application.list_candidate_reviews import (
@@ -809,7 +810,7 @@ IMPORT_STRIP_DECISIONS_REFUSAL = (
 que `importar-decisiones`."""
 STRIP_SOURCES_CLASH = (
     "--paquetes-franjas y los ficheros internos (--capas, --estrechamiento, --ocupacion, "
-    "--parcela-franja) se excluyen: da solo uno"
+    "--parcela-franja, --retirados, --publicado) se excluyen: da solo uno"
 )
 CANDIDATE_SOURCES_CLASH = "--entrada-candidatos y --paquetes-candidatos se excluyen: da solo uno"
 IMPORT_FIELD_CHECKS_REFUSAL = (
@@ -7076,23 +7077,36 @@ def build_import_strip_decisions(
     width_dir: Path = Path("data/derived/estrechamiento/interno"),
     occupation_dir: Path = Path("data/derived/ocupacion/interno"),
     parcel_strip_dir: Path = Path("data/derived/parcela_franja/interno"),
+    withdrawn_dir: Path = DEFAULT_WITHDRAWN_DIR,
+    published_dir: Path = DEFAULT_STRIP_PUBLISHED_DIR,
 ) -> ImportStripDecisionsUseCase:
     """Composition root de `importar-decisiones-franja` (historia #775, ADR de #769): las huellas
-    vienen del índice de paquetes si se da `packages_dir`; si no, de los ficheros internos."""
+    vienen del índice de paquetes si se da `packages_dir`; si no, de los ficheros internos. Desde
+    #785 (ADR 0138 §6) las de los trozos retirados vienen del mismo índice o, en local, de
+    `withdrawn_dir` y `published_dir` (solo se leen si la exportación trae trozos)."""
     fingerprints: StripFingerprintSource
+    withdrawn_fingerprints: StripFingerprintSource | None = None
     if packages_dir is not None:
         fingerprints = StripIndexFingerprints(packages_dir)
     else:
-        fingerprints = ListedStripFingerprints(
-            build_strip_review_use_case(
-                curated, roster_path, derived_dir, width_dir, occupation_dir, parcel_strip_dir
-            )
+        listing = build_strip_review_use_case(
+            curated, roster_path, derived_dir, width_dir, occupation_dir, parcel_strip_dir
+        )
+        fingerprints = ListedStripFingerprints(listing)
+        withdrawn_fingerprints = ListedWithdrawnStripFingerprints(
+            listing,
+            JsonWithdrawnPiecesReader(withdrawn_dir),
+            PublishedIndicioFileReader(published_dir),
+            GeoJsonLivestockTrailPiecesReader(derived_dir / "vias_pecuarias"),
+            _trail_layer_reader(derived_dir),
         )
     return ImportStripDecisionsUseCase(
         exports=StripExportFiles(),
         fingerprints=fingerprints,
         reviews=CuratedStripReviewFiles(curated, roster_path),
         sink=CuratedStripReviewerFilesWriter(curated),
+        withdrawn_reviews=CuratedWithdrawnStripReviewFiles(curated, roster_path),
+        withdrawn_fingerprints=withdrawn_fingerprints,
     )
 
 
@@ -7100,7 +7114,14 @@ def _importar_decisiones_franja(args: argparse.Namespace) -> int:
     if _private_repo_guard_active():
         print(IMPORT_STRIP_DECISIONS_REFUSAL, file=sys.stderr)
         return 1
-    internal = (args.capas, args.estrechamiento, args.ocupacion, args.parcela_franja)
+    internal = (
+        args.capas,
+        args.estrechamiento,
+        args.ocupacion,
+        args.parcela_franja,
+        args.retirados,
+        args.publicado,
+    )
     if args.paquetes_franjas is not None and any(path is not None for path in internal):
         print(STRIP_SOURCES_CLASH, file=sys.stderr)
         return 1
@@ -7132,6 +7153,8 @@ def _importar_decisiones_franja(args: argparse.Namespace) -> int:
         args.estrechamiento or Path("data/derived/estrechamiento/interno"),
         args.ocupacion or Path("data/derived/ocupacion/interno"),
         args.parcela_franja or Path("data/derived/parcela_franja/interno"),
+        args.retirados or DEFAULT_WITHDRAWN_DIR,
+        args.publicado or DEFAULT_STRIP_PUBLISHED_DIR,
     )
     result = use_case.execute(args.municipio, args.entrada, args.caducadas)
     _print_import_result(result, args.curated, args.caducadas)
@@ -9853,8 +9876,8 @@ def _build_parser() -> argparse.ArgumentParser:
         "--curated",
         type=Path,
         default=Path("curated/indicios"),
-        help="Entrada humana versionada; solo se escribe en <curated>/<ine>/revisiones/. No "
-        "puede ser un directorio candidatos ni estar dentro de uno",
+        help="Entrada humana versionada; solo se escribe en <curated>/<ine>/revisiones/ y "
+        "retirados/. No puede ser un directorio candidatos ni estar dentro de uno",
     )
     importar_indicios_parser.add_argument(
         "--revisoras",
@@ -9888,8 +9911,9 @@ def _build_parser() -> argparse.ArgumentParser:
     importar_franja_parser = subparsers.add_parser(
         "importar-decisiones-franja",
         help="Importar a curated/franjas/<ine>/revisiones/ las decisiones de franjas exportadas "
-        "del backoffice (historia #775, ADR de #769). Solo el fundador, en local; ningún agente "
-        "ni workflow lo ejecuta. Sin red",
+        "del backoffice, y a retirados/ las de los trozos retirados, un registro interno que no "
+        "publica nada (historias #775 y #785, ADR de #769 y 0138). Solo el fundador, en local; "
+        "ningún agente ni workflow lo ejecuta. Sin red",
     )
     importar_franja_parser.add_argument(
         "--municipio",
@@ -9908,8 +9932,9 @@ def _build_parser() -> argparse.ArgumentParser:
         "--curated",
         type=Path,
         default=Path("curated/franjas"),
-        help="Entrada humana versionada; solo se escribe en <curated>/<ine>/revisiones/. No "
-        "puede ser un directorio candidatos, indicios ni campo ni estar dentro de uno",
+        help="Entrada humana versionada; solo se escribe en <curated>/<ine>/revisiones/ y "
+        "retirados/. No puede ser un directorio candidatos, indicios ni campo ni estar dentro "
+        "de uno",
     )
     importar_franja_parser.add_argument(
         "--revisoras",
@@ -9921,9 +9946,9 @@ def _build_parser() -> argparse.ArgumentParser:
         "--paquetes-franjas",
         type=Path,
         default=None,
-        help="Directorio con <ine>/indice.json de los paquetes de franjas (tras `datos-privados "
-        "sincronizar`): de él salen las huellas (ADR 0127, repo privado). Excluyente con los "
-        "ficheros internos",
+        help="Directorio con <ine>/indice.json de los paquetes de franjas y trozos retirados (tras "
+        "`datos-privados sincronizar`): de él salen las huellas (ADR 0127, repo privado). "
+        "Excluyente con los ficheros internos",
     )
     importar_franja_parser.add_argument(
         "--capas",
@@ -9951,6 +9976,20 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Ficheros internos de `parcela-en-franja` "
         "(por defecto data/derived/parcela_franja/interno)",
+    )
+    importar_franja_parser.add_argument(
+        "--retirados",
+        type=Path,
+        default=None,
+        help="Ficheros internos <ine>.json de trozos retirados por #416 para las huellas locales "
+        "de los ids retirado/<pieza>/<k> (por defecto data/derived/retirada/interno; #785)",
+    )
+    importar_franja_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=None,
+        help="Capas publicadas (solo lectura; por defecto site/datos) con cuya huella debe "
+        "casar el fichero de trozos retirados (#785)",
     )
     importar_franja_parser.add_argument(
         "--caducadas",

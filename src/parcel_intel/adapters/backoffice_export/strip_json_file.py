@@ -49,7 +49,7 @@ from parcel_intel.domain.strip_review_import import (
     InvalidStripExportError,
     StripBackofficeExport,
     StripExportSummary,
-    is_strip_id,
+    is_strip_item_id,
 )
 from parcel_intel.ports.errors import StripExportFileError
 
@@ -101,7 +101,7 @@ def _decision(raw: object, position: int) -> RawStripDecision:
     data = _object(raw, where)
     _check_keys(data, _DECISION_KEYS, where)
     strip_id = data["franja_id"]
-    if not is_strip_id(strip_id):
+    if not is_strip_item_id(strip_id):
         raise _Invalid(f"{where}: franja_id no cumple el formato de id de franja")
     sha = data["franja_sha256"]
     if not is_sha256(sha):
