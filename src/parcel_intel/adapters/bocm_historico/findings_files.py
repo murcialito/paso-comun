@@ -21,3 +21,16 @@ class JsonHistoricFindingsFile:
             raise HistoricFindingsFileError(
                 f"{self._path} no es JSON en UTF-8 ({type(exc).__name__})"
             ) from None
+
+
+DEFAULT_REVIEWED_PATH = Path("curated/bocm_historico/revisados.json")
+
+
+class JsonHistoricReviewedFile(JsonHistoricFindingsFile):
+    """`curated/bocm_historico/revisados.json` (formato `bocm_revisados@1`, #810). Un fichero
+    ausente es «nada revisado»: la revisión es opcional y la escribe el fundador."""
+
+    def load(self) -> object:
+        if not self._path.is_file():
+            return {"formato": "bocm_revisados@1", "revisados": []}
+        return super().load()

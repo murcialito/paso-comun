@@ -64,7 +64,7 @@ def test_salida_de_villarejo_linea_a_linea(
         "  fichero: sí",
         "  deslindada=3 deslinde_sin_tramo_asignado=0 deslinde_en_tramitacion=0 "
         "clasificada_sin_deslinde_localizado=1 sin_clasificacion_vigente_localizada=0 "
-        "antecedente_sin_deslinde_aprobado=0 sin_datos=0",
+        "antecedente_sin_deslinde_aprobado=0 referencia_clasificacion_bocm=0 sin_datos=0",
         "  casada=4 ambigua=0 sin_casar=0 huerfana=0 otros_municipios=3",
         "  tramo CD_VP=2818001 tipo=Vereda «Vereda del Cañuelo» tramo=-: casada con «Vereda "
         "del Cañuelo» tramo=-: deslindada: deslinde aprobado el 8 de marzo de 2013 "

@@ -383,3 +383,36 @@ def test_huella_de_los_textos(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(LegalStatusNotPublishableError) as info:
         pls.check_published_legal_status_texts()
     assert info.value.reason == pls.REASON_TEXTS_NOT_APPROVED
+
+
+# --- BOCM histórico (#810) -------------------------------------------------------------------
+
+
+def test_bocm_historico_cita_y_ultima_barrera() -> None:
+    from parcel_intel.domain.published_legal_status import PublishedLegalAct
+
+    good = PublishedLegalAct(
+        kind="amojonamiento",
+        date_text="1990-01-05",
+        citation=pls.LEGAL_STATUS_BOCM_HISTORIC_CITATION.format(fecha="5-01-1990", pagina=12),
+        url="https://www.bocm.es/boletin/CM_Boletin_BOCM/1990/01/05/00300.pdf",
+        bulletin="BOCM",
+        provenance=PROV,
+        origin="bocm_historico",
+        identifier="bh-901",
+    )
+    status = PublishedLegalStatus("Vía X", "sin_datos", "Sin datos de estado jurídico", (good,))
+    check_published_legal_status(status)
+    for bad in (
+        replace(good, citation="BOCM-19900105-3"),
+        replace(good, url="https://example.invalid/x.pdf"),
+        replace(good, kind="deslinde_aprobado"),
+        replace(good, bulletin="BOE"),
+    ):
+        with pytest.raises(LegalStatusNotPublishableError):
+            check_published_legal_status(replace(status, acts=(bad,)))
+    # Un estado sin datos con un acto que no es del BOCM histórico sigue sin valer.
+    with pytest.raises(LegalStatusNotPublishableError):
+        check_published_legal_status(
+            replace(status, acts=(replace(good, origin="boletin", bulletin="BOCM"),))
+        )

@@ -23,6 +23,18 @@ pecuarias de la Comunidad de Madrid, sin boletín:
 La citan solo `clasificacion` (que entonces lleva `fecha`), `deslinde_aprobado` y
 `amojonamiento`, con fecha de día no posterior a la extracción.
 
+Desde #810 (ADR 0141) una disposición puede ser un hallazgo revisado del BOCM histórico
+1983–2008 (`curated/bocm_historico/`); el boletín, la página y la URL salen del hallazgo, no
+se copian:
+
+    {"id": "bh-NNN", "origen": "bocm_historico", "fecha_descarga": "2026-12-14",
+     "licencia": "<la del BOCM>"}
+
+La citan solo `amojonamiento` y `referencia_clasificacion` (cada uno, un hallazgo de su acto),
+sin `fecha` (es la del boletín). Solo se acepta un hallazgo revisado, de acto admitido, con
+huella vigente y del INE del fichero; si no, el municipio
+falla entero (ADR 0088 §5).
+
 `fecha_publicacion` solo en las disposiciones del BOE (en BOCM y BOPM sale del id). Una
 `clasificacion` de boletín no lleva `fecha`, ni tampoco una
 `clasificacion_anulada_sentencia` (ADR 0139: cita la orden de cumplimiento de sentencia de
@@ -35,13 +47,27 @@ nombrarlas; nunca repiten un valor del fichero.
 
 import json
 import re
+from collections.abc import Callable, Mapping
 from datetime import date
 from pathlib import Path
 
+from parcel_intel.domain.bocm_historic import (
+    HistoricFinding,
+    InvalidHistoricFindingError,
+    InvalidReviewedFindingError,
+    admitted_findings,
+    parse_bulletin_slug,
+    parse_findings,
+    parse_reviewed,
+)
 from parcel_intel.domain.legal_status import (
+    BOCM_LICENSE,
     BULLETIN_LICENSE,
     BULLETIN_SOURCE,
     BULLETINS,
+    HISTORIC_ACT_KINDS,
+    HISTORIC_IDENTIFIER_RE,
+    HISTORIC_SOURCE,
     INVENTORY_IDENTIFIER_RE,
     INVENTORY_LICENSE,
     INVENTORY_SOURCE,
@@ -55,6 +81,7 @@ from parcel_intel.domain.legal_status import (
     CuratedTrailLegalStatus,
     DatePrecision,
     Disposition,
+    HistoricDisposition,
     InvalidLegalStatusError,
     InventoryDisposition,
     LegalActKind,
@@ -76,6 +103,12 @@ _DISPOSITION_KEYS = frozenset({"id", "boletin", "url", "fecha_descarga", "licenc
 _BOE_DISPOSITION_KEYS = _DISPOSITION_KEYS | {"fecha_publicacion"}
 _INVENTORY_DISPOSITION_KEYS = frozenset({"id", "origen", "url", "fecha_extraccion", "licencia"})
 _INVENTORY_ORIGIN = "inventario_comunidad"
+_HISTORIC_DISPOSITION_KEYS = frozenset({"id", "origen", "fecha_descarga", "licencia"})
+_HISTORIC_ORIGIN = "bocm_historico"
+DEFAULT_HISTORIC_DIR = Path("curated/bocm_historico")
+REASON_HISTORIC_FILES = "hallazgos o revisados del BOCM histórico no válidos"
+"""Motivo fijo cuando `hallazgos.json` o `revisados.json` no se pueden usar (sin valores)."""
+AdmittedFindings = Callable[[], Mapping[str, HistoricFinding]]
 _TRAIL_KEYS = frozenset({"nombre", "numero_tramos", "actos"})
 _ACT_BASE = frozenset({"tipo", "disposicion", "alcance"})
 _ACT_OPTIONAL = frozenset({"tramo_descrito"})
@@ -170,9 +203,51 @@ def _parse_inventory_disposition(data: dict[str, object], where: str) -> Invento
         raise _Invalid(f"{where}: {exc}") from exc
 
 
-def _parse_disposition(raw: object, position: int) -> Disposition:
+def _parse_historic_disposition(
+    data: dict[str, object], where: str, municipality_code: str, admitted: AdmittedFindings | None
+) -> HistoricDisposition:
+    _check_keys(data, _HISTORIC_DISPOSITION_KEYS, _HISTORIC_DISPOSITION_KEYS, where)
+    identifier = data["id"]
+    if not isinstance(identifier, str) or not HISTORIC_IDENTIFIER_RE.fullmatch(identifier):
+        raise _Invalid(f"{where}: id no cumple ^bh-NNN$")
+    retrieved_on = _iso_date(data, "fecha_descarga", where)
+    if data["licencia"] != BOCM_LICENSE:
+        raise _Invalid(f"{where}: licencia no es la del BOCM")
+    finding = None if admitted is None else admitted().get(identifier)
+    if finding is None:
+        raise _Invalid(
+            f"{where}: el hallazgo no está revisado con huella vigente, o no es de un acto admitido"
+        )
+    if finding.ine != municipality_code:
+        raise _Invalid(f"{where}: el INE del hallazgo no es el del fichero")
+    try:
+        return HistoricDisposition(
+            identifier=identifier,
+            published_on=parse_bulletin_slug(finding.part_id).published_on,
+            page=finding.page,
+            url=finding.pdf_url,
+            finding_act="amojonamiento"
+            if finding.act == "amojonamiento"
+            else "referencia_clasificacion",
+            provenance=Provenance(
+                source=HISTORIC_SOURCE,
+                url=finding.pdf_url,
+                retrieved_at=retrieved_on,
+                license=BOCM_LICENSE,
+                redistribution=Redistribution.INTERNAL_ONLY,
+            ),
+        )
+    except InvalidLegalStatusError as exc:
+        raise _Invalid(f"{where}: {exc}") from exc
+
+
+def _parse_disposition(
+    raw: object, position: int, municipality_code: str, admitted: AdmittedFindings | None
+) -> Disposition:
     where = f"disposición {position}"
     data = _object(raw, where)
+    if data.get("origen") == _HISTORIC_ORIGIN:
+        return _parse_historic_disposition(data, where, municipality_code, admitted)
     if "origen" in data:
         return _parse_inventory_disposition(data, where)
     bulletin = _bulletin(data.get("boletin"))
@@ -261,16 +336,27 @@ def _parse_act(raw: object, where: str, dispositions: dict[str, Disposition]) ->
         raise _Invalid(f"{where}: tipo no reconocido (válidos: {', '.join(LEGAL_ACT_KINDS)})")
     raw_id = data.get("disposicion")
     inventory = isinstance(raw_id, str) and INVENTORY_IDENTIFIER_RE.fullmatch(raw_id) is not None
-    width_order = kind in WIDTH_ORDER_ACT_KINDS and not inventory
-    required = _ACT_BASE if width_order else _ACT_BASE | {"fecha"}
+    historic = isinstance(raw_id, str) and HISTORIC_IDENTIFIER_RE.fullmatch(raw_id) is not None
+    width_order = kind in WIDTH_ORDER_ACT_KINDS and not inventory and not historic
+    required = _ACT_BASE if width_order or historic else _ACT_BASE | {"fecha"}
     _check_keys(data, required, required | _ACT_OPTIONAL, where)
     disposition_id = data["disposicion"]
     if not isinstance(disposition_id, str):
         raise _Invalid(f"{where}: disposicion no cumple el formato de su boletín")
-    if inventory:
+    act_date: date | None
+    precision: DatePrecision
+    if historic:
+        if kind not in HISTORIC_ACT_KINDS:
+            raise _Invalid(
+                f"{where}: el BOCM histórico solo lo citan referencia_clasificacion y amojonamiento"
+            )
+        if not isinstance(dispositions.get(disposition_id), HistoricDisposition):
+            raise _Invalid(f"{where}: disposicion no está declarada en disposiciones")
+        act_date = None
+        precision = "dia"
+    elif inventory:
         if not isinstance(dispositions.get(disposition_id), InventoryDisposition):
             raise _Invalid(f"{where}: disposicion no está declarada en disposiciones")
-        act_date: date | None
         act_date, precision = _act_date(data, where, None)
     elif width_order:
         if not BOE_IDENTIFIER_RE.fullmatch(disposition_id):
@@ -336,8 +422,13 @@ def _load(text: str) -> object:
         raise _Invalid(f"no es JSON válido (línea {exc.lineno}, columna {exc.colno})") from exc
 
 
-def parse_legal_statuses(text: str, municipality_code: str) -> LegalStatusCatalog:
-    """Valida el texto completo de un `estado_juridico.json`; lanza `_Invalid` con el motivo."""
+def parse_legal_statuses(
+    text: str, municipality_code: str, admitted: AdmittedFindings | None = None
+) -> LegalStatusCatalog:
+    """Valida el texto completo de un `estado_juridico.json`; lanza `_Invalid` con el motivo.
+
+    `admitted` da, solo si hace falta, los hallazgos del BOCM histórico que se pueden citar;
+    sin él, una disposición `bocm_historico` se rechaza."""
     top = _object(_load(text), "el documento")
     _check_keys(top, _TOP_KEYS, _TOP_KEYS, "el documento")
     if top["municipio"] != municipality_code:
@@ -345,7 +436,7 @@ def parse_legal_statuses(text: str, municipality_code: str) -> LegalStatusCatalo
     dispositions: dict[str, Disposition] = {}
     raw_dispositions = _list(top["disposiciones"], "disposiciones", allow_empty=True)
     for position, raw in enumerate(raw_dispositions, start=1):
-        disposition = _parse_disposition(raw, position)
+        disposition = _parse_disposition(raw, position, municipality_code, admitted)
         if disposition.identifier in dispositions:
             raise _Invalid(f"disposición {position}: id repetido")
         dispositions[disposition.identifier] = disposition
@@ -362,8 +453,35 @@ def parse_legal_statuses(text: str, municipality_code: str) -> LegalStatusCatalo
 class CuratedLegalStatusCatalog:
     """Implementa `LegalStatusCatalogPort` sobre `<root>/<ine>/estado_juridico.json`."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, historic_dir: Path | None = None) -> None:
         self._root = root
+        self._historic_dir = historic_dir
+
+    def _admitted(self) -> Mapping[str, HistoricFinding]:
+        """Hallazgos citables del BOCM histórico (`hallazgos.json` + `revisados.json` de
+        `historic_dir`). Sin carpeta o sin hallazgos, ninguno; si un fichero existe y no vale,
+        `_Invalid` con motivo fijo."""
+        if self._historic_dir is None:
+            return {}
+        try:
+            findings_path = self._historic_dir / "hallazgos.json"
+            if not findings_path.is_file():
+                return {}
+            findings = parse_findings(json.loads(findings_path.read_text(encoding="utf-8")))
+            reviewed_path = self._historic_dir / "revisados.json"
+            if not reviewed_path.is_file():
+                return {}
+            reviewed = parse_reviewed(
+                json.loads(reviewed_path.read_text(encoding="utf-8")), findings
+            )
+        except (
+            OSError,
+            ValueError,
+            InvalidHistoricFindingError,
+            InvalidReviewedFindingError,
+        ):
+            raise _Invalid(REASON_HISTORIC_FILES) from None
+        return admitted_findings(findings, reviewed)
 
     def path(self, municipality_code: str) -> Path:
         return self._root / municipality_code / FILE_NAME
@@ -384,6 +502,6 @@ class CuratedLegalStatusCatalog:
         except OSError as exc:
             raise LegalStatusCatalogFileError(str(path), "no se puede leer") from exc
         try:
-            return parse_legal_statuses(text, municipality_code)
+            return parse_legal_statuses(text, municipality_code, self._admitted)
         except _Invalid as exc:
             raise LegalStatusCatalogFileError(str(path), str(exc)) from exc

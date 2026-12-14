@@ -3,7 +3,8 @@
 - `bocm-historico`: el único que abre red; descarga lo que falta y reanuda sin repetir.
 - `bocm-historico-estado`: cobertura y problemas de la caché, sin red.
 - `bocm-historico-criba`: páginas candidatas a `data/derived/`, sin texto, sin red.
-- `bocm-historico-validar`: hallazgos curados (`--solo-formato` sin caché, es lo de CI).
+- `bocm-historico-validar`: hallazgos curados y su revisión (`--solo-formato` sin caché, es lo
+  de CI).
 """
 
 import argparse
@@ -25,7 +26,9 @@ from parcel_intel.adapters.bocm_historico.candidates_files import (
 )
 from parcel_intel.adapters.bocm_historico.findings_files import (
     DEFAULT_FINDINGS_PATH,
+    DEFAULT_REVIEWED_PATH,
     JsonHistoricFindingsFile,
+    JsonHistoricReviewedFile,
 )
 from parcel_intel.adapters.bocm_historico.pdf_reader import PypdfBulletinReader
 from parcel_intel.adapters.bocm_historico.site import BocmHistoricSite, HttpGet
@@ -143,7 +146,10 @@ def _bocm_historico_criba(args: argparse.Namespace) -> int:
 def _bocm_historico_validar(args: argparse.Namespace) -> int:
     cache = None if args.solo_formato else BocmHistoricCacheFiles(args.raiz)
     use_case = ValidateHistoricFindingsUseCase(
-        JsonHistoricFindingsFile(args.fichero), cache, (args.desde, args.hasta)
+        JsonHistoricFindingsFile(args.fichero),
+        cache,
+        (args.desde, args.hasta),
+        JsonHistoricReviewedFile(args.revisados),
     )
     try:
         result = use_case.execute()
@@ -154,7 +160,10 @@ def _bocm_historico_validar(args: argparse.Namespace) -> int:
         print(f"error: {error}", file=sys.stderr)
     if result.errors:
         return 1
-    print(f"bocm-historico-validar: {len(result.findings)} hallazgos válidos")
+    print(
+        f"bocm-historico-validar: {len(result.findings)} hallazgos válidos, "
+        f"{len(result.reviewed)} revisados"
+    )
     for line in result.not_located:
         print(line)
     return 0
@@ -226,6 +235,12 @@ def register(subparsers: "argparse._SubParsersAction[argparse.ArgumentParser]") 
         "la caché; dice qué actos de fondo no se localizaron. Sin red",
     )
     validate.add_argument("--fichero", type=Path, default=DEFAULT_FINDINGS_PATH)
+    validate.add_argument(
+        "--revisados",
+        type=Path,
+        default=DEFAULT_REVIEWED_PATH,
+        help="curated/bocm_historico/revisados.json (id y huella de cada hallazgo revisado)",
+    )
     _add_root(validate)
     _add_range(validate, required=False)
     validate.add_argument(

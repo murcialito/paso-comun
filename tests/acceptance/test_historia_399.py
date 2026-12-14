@@ -428,7 +428,14 @@ def test_ca2_textos_aprobados_con_fecha_y_cita_y_marca_de_validacion(
     }
     # #794 (ADR 0139): el estado de una clasificación anulada por sentencia no tiene aún texto
     # público aprobado; publicarlo falla con un motivo fijo.
-    assert set(texts) == set(TRAIL_LEGAL_STATES) - {"sin_clasificacion_vigente_localizada"}
+    assert set(texts) == set(TRAIL_LEGAL_STATES) - {
+        "sin_clasificacion_vigente_localizada",
+        "referencia_clasificacion_bocm",  # #810: su texto y su marca van aparte
+    }
+    assert (
+        pls.public_legal_status_text("referencia_clasificacion_bocm", [])
+        == pls.LEGAL_STATUS_BOCM_REFERENCE
+    )
     with pytest.raises(pls.LegalStatusNotPublishableError) as annulled:
         pls.public_legal_status_text("sin_clasificacion_vigente_localizada", [])
     assert annulled.value.reason == pls.REASON_ANNULMENT_NOT_PUBLISHABLE

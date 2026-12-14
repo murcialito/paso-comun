@@ -421,7 +421,7 @@ def test_ca4_vias_json_e_indicios_de_chinchon_y_villaconejos(
     assert (
         "estado jurídico: deslindada=15 deslinde_sin_tramo_asignado=2 deslinde_en_tramitacion=0 "
         "clasificada_sin_deslinde_localizado=11 sin_clasificacion_vigente_localizada=0 "
-        "antecedente_sin_deslinde_aprobado=1 sin_datos=38 "
+        "antecedente_sin_deslinde_aprobado=1 referencia_clasificacion_bocm=0 sin_datos=38 "
         "(municipios con fichero: 28013, 28043, 28052, 28170, 28180)\n"
     ) in ambito.stdout
     classified = {

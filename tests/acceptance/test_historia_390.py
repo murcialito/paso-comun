@@ -123,6 +123,7 @@ def test_ca1_lee_una_entidad_por_via_con_actos_ordenados(tmp_path: Path) -> None
         "amojonamiento",
         "antecedente_acuerdo_municipal",
         "clasificacion_anulada_sentencia",  # #794, ADR 0139
+        "referencia_clasificacion",  # #810: solo del BOCM histórico
     }
     by_kind = {a.kind: a for a in canuelo.acts}
     assert by_kind["clasificacion"].url == "https://www.boe.es/buscar/doc.php?id=BOE-A-1969-49149"
@@ -251,6 +252,7 @@ def test_ca4_estado_cerrado_con_prioridad_y_amojonamiento_coherente(tmp_path: Pa
         "clasificada_sin_deslinde_localizado",
         "sin_clasificacion_vigente_localizada",  # #794, ADR 0139
         "antecedente_sin_deslinde_aprobado",
+        "referencia_clasificacion_bocm",  # #810
         "sin_datos",
     )
 
@@ -400,9 +402,29 @@ def test_ca7_textos_cerrados_con_disposicion_y_no_localizado() -> None:
             ),
         ],
     }
+    # #810: la referencia del BOCM histórico (acto propio, sin clasificación).
+    cited["referencia_clasificacion_bocm"] = [
+        LegalAct(
+            kind="referencia_clasificacion",
+            act_date=date(1990, 1, 5),
+            date_precision="dia",
+            scope=ActScope("via_completa"),
+            identifier="bh-901",
+            bulletin="BOCM",
+            url="https://www.bocm.es/boletin/CM_Boletin_BOCM/1990/01/05/00300.pdf",
+            published_on=date(1990, 1, 5),
+            page=12,
+            section_description=None,
+            provenance=Provenance("x", "https://example.invalid", date(2026, 11, 29)),
+            origin="bocm_historico",
+        )
+    ]
     for state in TRAIL_LEGAL_STATES:
         text = describe_legal_status(state, cited[state])
         assert "no existe" not in text
+        if state == "referencia_clasificacion_bocm":
+            assert "referencia a una orden de clasificación" in text and "no se ha leído" in text
+            continue
         if state == "sin_datos":
             assert "BOCM" not in text
         else:
@@ -451,7 +473,7 @@ def test_ca8_comando_solo_imprime(
         "  fichero: sí",
         "  deslindada=3 deslinde_sin_tramo_asignado=0 deslinde_en_tramitacion=0 "
         "clasificada_sin_deslinde_localizado=1 sin_clasificacion_vigente_localizada=0 "
-        "antecedente_sin_deslinde_aprobado=0 sin_datos=0",
+        "antecedente_sin_deslinde_aprobado=0 referencia_clasificacion_bocm=0 sin_datos=0",
         "  casada=4 ambigua=0 sin_casar=0 huerfana=0 otros_municipios=3",
     ]
     assert lines[4] == (

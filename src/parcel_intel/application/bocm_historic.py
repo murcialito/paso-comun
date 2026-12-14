@@ -20,7 +20,9 @@ from parcel_intel.domain.bocm_historic import (
     CacheProblem,
     HistoricFinding,
     InvalidHistoricFindingError,
+    InvalidReviewedFindingError,
     PageCandidate,
+    ReviewedFinding,
     YearCoverage,
     bulletin_page_url,
     current_failures,
@@ -30,6 +32,7 @@ from parcel_intel.domain.bocm_historic import (
     not_located_lines,
     parse_bulletin_slug,
     parse_findings,
+    parse_reviewed,
     part_ids,
     pdf_links_in_bulletin_page,
     screen_page,
@@ -244,6 +247,7 @@ class FindingsValidation:
     findings: tuple[HistoricFinding, ...]
     errors: tuple[str, ...]
     not_located: tuple[str, ...]  # vacío con --solo-formato (no hay cobertura)
+    reviewed: tuple[ReviewedFinding, ...] = ()
 
 
 class ValidateHistoricFindingsUseCase:
@@ -252,19 +256,27 @@ class ValidateHistoricFindingsUseCase:
         source: HistoricFindingsSource,
         cache: HistoricBulletinCache | None,
         years: tuple[int, int] = (1983, 2008),
+        reviewed_source: HistoricFindingsSource | None = None,
     ) -> None:
         self._source = source
         self._cache = cache
         self._years = years
+        self._reviewed_source = reviewed_source
 
     def execute(self) -> FindingsValidation:
         try:
             findings = parse_findings(self._source.load())
         except InvalidHistoricFindingError as exc:
             return FindingsValidation((), (str(exc),), ())
+        reviewed: tuple[ReviewedFinding, ...] = ()
+        if self._reviewed_source is not None:
+            try:
+                reviewed = parse_reviewed(self._reviewed_source.load(), findings)
+            except InvalidReviewedFindingError as exc:
+                return FindingsValidation(findings, (str(exc),), ())
         if self._cache is None:
-            return FindingsValidation(findings, (), ())
-        errors = tuple(
+            return FindingsValidation(findings, (), (), reviewed)
+        errors = [
             problem
             for position, finding in enumerate(findings)
             if (
@@ -273,8 +285,16 @@ class ValidateHistoricFindingsUseCase:
                 )
             )
             is not None
-        )
+        ]
+        by_id = {f.finding_id: f for f in findings}
+        for position, item in enumerate(reviewed):
+            finding = by_id[item.finding_id]
+            problem = finding_cache_problem(position, finding, self._cache.record(finding.part_id))
+            if problem is not None:
+                errors.append(problem.replace("hallazgos[", "revisados[", 1))
         survey = SurveyHistoricBulletinCacheUseCase(self._cache).execute(
             *self._years, check_files=False
         )
-        return FindingsValidation(findings, errors, not_located_lines(findings, survey.coverage))
+        return FindingsValidation(
+            findings, tuple(errors), not_located_lines(findings, survey.coverage), reviewed
+        )

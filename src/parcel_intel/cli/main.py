@@ -1137,7 +1137,8 @@ def _estado_juridico_vias(args: argparse.Namespace) -> int:
         print(f"Error de red: {error}", file=sys.stderr)
         return 1
     use_case = AssociateLegalStatusesUseCase(
-        CuratedLegalStatusCatalog(args.curated), CuratedLegalWidthCatalog(args.curated)
+        CuratedLegalStatusCatalog(args.curated, args.curated.parent / "bocm_historico"),
+        CuratedLegalWidthCatalog(args.curated),
     )
     failed = False
     for result in use_case.execute(layers, codes):
@@ -4615,7 +4616,8 @@ def publish_livestock_trail_routes(
         sink=JsonLivestockTrailRouteSink(output_dir),
         legal_widths=CuratedLegalWidthCatalog(curated_dir),
         legal_statuses=AssociateLegalStatusesUseCase(
-            CuratedLegalStatusCatalog(curated_dir), CuratedLegalWidthCatalog(curated_dir)
+            CuratedLegalStatusCatalog(curated_dir, curated_dir.parent / "bocm_historico"),
+            CuratedLegalWidthCatalog(curated_dir),
         ),
         normative=CuratedNormativeCatalogFile(normative_dir),
     )
@@ -4883,7 +4885,9 @@ def build_publish_discrepancies_use_case(
         legal_statuses=BuildIndicioLegalStatusesUseCase(
             GeoJsonLivestockTrailPiecesReader(derived_dir / "vias_pecuarias"),
             AssociateLegalStatusesUseCase(
-                CuratedLegalStatusCatalog(curated_trails_dir),
+                CuratedLegalStatusCatalog(
+                    curated_trails_dir, curated_trails_dir.parent / "bocm_historico"
+                ),
                 CuratedLegalWidthCatalog(curated_trails_dir),
             ),
         ),
