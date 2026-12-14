@@ -180,9 +180,14 @@ LEGAL_STATUS_BOCM_REFERENCE_TEXTS: dict[str, str] = {
 }
 """Texto del estado `referencia_clasificacion_bocm` (#810, decisión del fundador)."""
 
-LEGAL_STATUS_BOCM_REFERENCE_TEXT_VALIDATION: TextValidation | None = None
-"""Marca de aprobación del fundador de `LEGAL_STATUS_BOCM_REFERENCE_TEXTS`: `None` hasta su visto
-bueno. Mientras tanto, un estado `referencia_clasificacion_bocm` no se publica."""
+LEGAL_STATUS_BOCM_REFERENCE_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 14),
+    validation_url="https://github.com/murcialito/paso-comun/pull/811",
+    text_hash="a5b3197803925a1017b5718f251c0afa589363087723d73342352877d798612a",
+)
+"""Marca de aprobación del fundador de `LEGAL_STATUS_BOCM_REFERENCE_TEXTS` (visto bueno en la
+sesión local del 2026-12-14, PR #811). Sin ella, o con otra huella, un estado
+`referencia_clasificacion_bocm` no se publica."""
 
 LEGAL_STATUS_USE_NOTICE = (
     "Solo datos de cita de cada disposición (tipo de acto, fecha, identificador y URL); no "

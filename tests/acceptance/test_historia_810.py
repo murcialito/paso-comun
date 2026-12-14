@@ -307,10 +307,12 @@ def test_ca3_el_texto_de_la_cita_lleva_la_marca_aprobada() -> None:
     assert set(pls.LEGAL_STATUS_BOCM_HISTORIC_TEXTS).isdisjoint(pls.LEGAL_STATUS_TEXTS)
     assert set(pls.LEGAL_STATUS_BOCM_HISTORIC_TEXTS).isdisjoint(pls.LEGAL_STATUS_INVENTORY_TEXTS)
     assert set(pls.LEGAL_STATUS_BOCM_REFERENCE_TEXTS).isdisjoint(pls.LEGAL_STATUS_TEXTS)
-    # En esta PR el texto del estado nuevo no tiene marca (la pone el fundador al aprobarlo).
+    # El fundador aprobó el texto del estado nuevo en la sesión local del 2026-12-14.
     reference = pls.LEGAL_STATUS_BOCM_REFERENCE_TEXT_VALIDATION
-    assert reference is None or (
-        reference.text_hash == pls.compute_legal_status_bocm_reference_text_hash()
+    assert reference is not None
+    assert reference.text_hash == pls.compute_legal_status_bocm_reference_text_hash()
+    assert reference.text_hash == (
+        "a5b3197803925a1017b5718f251c0afa589363087723d73342352877d798612a"
     )
 
 
