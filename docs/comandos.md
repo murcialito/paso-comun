@@ -266,6 +266,14 @@ uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publi
 uv run python -m parcel_intel.cli.main publicar-cobertura --ambito --sin-red
 uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--municipio ...] [--cache data/raw] [--salida site/datos]
 
+# Publicar el estado del inventario de caminos por municipio (historia #238, ADR 0144): lee curated/inventario/estado.json (formato
+# inventario_caminos@1, claves cerradas; estados sin_localizar, publicado —con enlace https— y solicitado) y escribe site/datos/inventario.json
+# con su .procedencia.json (fichero global sin geometría; indice.json no cambia). Sin red. Exige la marca vigente de los textos
+# (INVENTORY_TEXT_VALIDATION) y el ámbito completo. Todo o nada: sale con 1 (`ERROR: <ubicación>: <motivo>`, con campo y posición, sin valores
+# del fichero) y no escribe. Cambiar un estado es una PR sobre curated/ (la fusiona el fundador) y volver a ejecutarlo.
+uv run python -m parcel_intel.cli.main publicar-inventario --ambito
+uv run python -m parcel_intel.cli.main publicar-inventario --municipio 28043 [--municipio ...] [--curated curated/inventario/estado.json] [--salida site/datos]
+
 # Publicar los indicios de discrepancia en site/datos/discrepancias/<ine>.geojson con la ficha de #16 (historia #94, ADR 0044): lee
 # data/derived/discrepancias/publicable/<ine>.geojson (regenerarlo con `discrepancias` si es anterior a #94), EPSG:4326, cada fichero con su
 # .procedencia.json, y el índice. Sin red. Todo o nada: sale con 1 y no escribe si un municipio falta o no es publicable; uno sin indicios publicables se informa como vacío.

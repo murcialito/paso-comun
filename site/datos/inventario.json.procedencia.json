@@ -1,0 +1,13 @@
+{
+ "fecha_descarga": "2026-11-25",
+ "fuente": "Paso Común, estado del inventario de caminos por municipio (dato curado a mano)",
+ "licencia": "CC BY 4.0",
+ "metodo": "inventario_caminos@1",
+ "redistribucion": "publicable",
+ "url": "https://github.com/murcialito/paso-comun/blob/main/curated/inventario/estado.json",
+ "validacion_textos": {
+  "fecha": "2026-12-15",
+  "sha256": "aaa3ce6a728708f51fb84638ebb82de040a4408062ca24f168255a98a3a8821a",
+  "url": "https://github.com/murcialito/paso-comun/pull/816"
+ }
+}

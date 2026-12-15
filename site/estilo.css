@@ -149,6 +149,10 @@ a { color: var(--color-accent); }
 .pc-ambito__nombre { margin: 0; font-size: var(--text-lg); font-weight: var(--weight-bold); line-height: var(--leading-tight); }
 .pc-ambito__resumen { margin: var(--space-1) 0 0; color: var(--color-muted); font-size: var(--text-sm); }
 body[data-ambito="municipio"] .pc-ambito__resumen { display: none; }
+.pc-ambito__inventario { margin-top: var(--space-2); font-size: var(--text-sm); }
+.pc-ambito__inventario-titulo { margin: 0; font-weight: var(--weight-bold); }
+.pc-ambito__inventario-texto { margin: var(--space-1) 0 0; }
+.pc-ambito__inventario-aviso { margin: var(--space-1) 0 0; color: var(--color-muted); }
 .mensaje:not(:empty) {
   color: var(--color-nota-fg);
   background: var(--color-nota-bg);

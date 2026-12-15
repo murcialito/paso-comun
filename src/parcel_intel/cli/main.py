@@ -85,6 +85,7 @@ from parcel_intel.adapters.curated_indicios.review_sink import (
     CuratedIndicioReviewerFilesWriter,
     is_candidates_directory,
 )
+from parcel_intel.adapters.curated_inventory import CuratedInventoryStatusFile
 from parcel_intel.adapters.curated_legal_status import CuratedLegalStatusCatalog
 from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
 from parcel_intel.adapters.curated_normative import CuratedNormativeCatalogFile
@@ -207,6 +208,7 @@ from parcel_intel.adapters.published_layers import (
     JsonMeasurementReportReader,
     PublishedLayerError,
 )
+from parcel_intel.adapters.published_layers.inventory_sink import InventoryStatusJsonSink
 from parcel_intel.adapters.published_layers.projection import PyprojMetricProjection
 from parcel_intel.adapters.published_layers.route_sink import JsonLivestockTrailRouteSink
 from parcel_intel.adapters.published_layers.strip_sink import GeoJsonPublishedStripSink
@@ -493,6 +495,7 @@ from parcel_intel.application.prioritize_candidates import PrioritizeCandidatesU
 from parcel_intel.application.publish_candidates import PublishCandidatesUseCase
 from parcel_intel.application.publish_coverage import PublishCoverageUseCase
 from parcel_intel.application.publish_discrepancies import PublishDiscrepanciesUseCase
+from parcel_intel.application.publish_inventory_status import PublishInventoryStatusUseCase
 from parcel_intel.application.publish_layers import (
     DEFAULT_LAYERS,
     PublishLayersUseCase,
@@ -518,6 +521,7 @@ from parcel_intel.cli import bocm_historico
 from parcel_intel.domain import dossier_frames, field_case_texts
 from parcel_intel.domain import field_case as field_case_domain
 from parcel_intel.domain import indicio_planning_context as planning_context_module
+from parcel_intel.domain import inventory_status as inventory_status_module
 from parcel_intel.domain.archive_citation import (
     ARCHIVE_FUNDS,
     ArchiveCatalog,
@@ -755,6 +759,7 @@ from parcel_intel.ports.errors import (
 )
 from parcel_intel.ports.georeference_repository import GeoreferenceRepositoryPort
 from parcel_intel.ports.historic_coverage import HistoricCoverageSource
+from parcel_intel.ports.inventory_status import InventoryStatusFileError
 from parcel_intel.ports.kit_campo import KitSinkError, PublishedLayerFileError
 from parcel_intel.ports.municipal_boundary import MunicipalBoundaryPort
 from parcel_intel.ports.notice_store import NoticeStore
@@ -4938,6 +4943,45 @@ def _publicar_cobertura(args: argparse.Namespace) -> int:
         f"publicada {args.salida / published.path} {published.size_bytes} bytes "
         f"({len(published.municipality_codes)} municipios: "
         f"{', '.join(published.municipality_codes)})"
+    )
+    return 0
+
+
+def build_publish_inventory_status_use_case(
+    curated_path: Path, output_dir: Path, today: Callable[[], date] = _today
+) -> PublishInventoryStatusUseCase:
+    """Composition root de `publicar-inventario` (historia #238, ADR 0144): sin red. La marca
+    de los textos se lee del módulo en cada llamada (un test puede retirarla)."""
+    return PublishInventoryStatusUseCase(
+        source=CuratedInventoryStatusFile(curated_path, today=today),
+        sink=InventoryStatusJsonSink(output_dir),
+        validation=lambda: inventory_status_module.INVENTORY_TEXT_VALIDATION,
+    )
+
+
+def _publicar_inventario(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 2
+    use_case = build_publish_inventory_status_use_case(args.curated, args.salida)
+    try:
+        published = use_case.execute(codes)
+    except InventoryStatusFileError as error:
+        print(f"ERROR: {error}; no se ha publicado nada", file=sys.stderr)
+        return 1
+    except (
+        inventory_status_module.InvalidInventoryStatusError,
+        inventory_status_module.InventoryTextsNotApprovedError,
+        PublishedLayerError,
+        OSError,
+    ) as error:
+        print(f"ERROR: {args.curated}: {error}; no se ha publicado nada", file=sys.stderr)
+        return 1
+    print(
+        f"publicado {published.path} ({len(published.municipality_codes)} municipios, "
+        f"{published.size_bytes} bytes)"
     )
     return 0
 
@@ -9366,6 +9410,31 @@ def _build_parser() -> argparse.ArgumentParser:
         "--salida", type=Path, default=Path("site/datos"), help="Directorio publicado del sitio"
     )
     cobertura_parser.set_defaults(func=_publicar_cobertura)
+
+    inventario_parser = subparsers.add_parser(
+        "publicar-inventario",
+        help="Publica en site/datos el estado del inventario de caminos por municipio (visor)",
+    )
+    inventario_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    inventario_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    inventario_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated/inventario/estado.json"),
+        help="Fichero curado del estado del inventario",
+    )
+    inventario_parser.add_argument(
+        "--salida", type=Path, default=Path("site/datos"), help="Directorio publicado del sitio"
+    )
+    inventario_parser.set_defaults(func=_publicar_inventario)
 
     indicios_parser = subparsers.add_parser(
         "publicar-discrepancias",

@@ -100,6 +100,16 @@ export const CONFIG = Object.freeze({
     zoomEtiqueta: 9,
   }),
 
+  // Historia #238 (ADR 0144): estado del inventario de caminos por municipio, de
+  // `publicar-inventario`. Fichero global sin geometría (no está en `indice.json`). Solo se pide si
+  // está publicado; un test ata este valor a que exista `site/datos/inventario.json` y a que la
+  // marca de los textos (`INVENTORY_TEXT_VALIDATION`) esté vigente. Los textos vienen del fichero.
+  inventario: Object.freeze({
+    publicado: true,
+    ruta: "datos/inventario.json",
+    formato: "inventario_caminos@1",
+  }),
+
   // Kit de campo (historia #223): índice publicado por `publicar-kit-campo` (#213). Solo se enlaza
   // una clave de `ficheros` que esté aquí; `{tamano}` es el tamaño legible. Rótulos aprobados por
   // el fundador el 2026-11-27. El de QField no lleva tamaño y solo sale si el índice trae la clave.

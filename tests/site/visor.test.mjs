@@ -22,7 +22,7 @@ if (!VISOR_DIR || !FIXTURES) throw new Error("faltan VISOR_DIR o VISOR_FIXTURES"
 const importar = (nombre) => import(pathToFileURL(join(VISOR_DIR, nombre)).href);
 const { CONFIG } = await importar("config.js");
 const controladorMod = await importar("controlador.js");
-const { ampliarBbox, municipiosEnZona, crearControlador, validarIndice, validarIndiceKit, tamanoLegible, fichaDe, atribucionesVisibles, filtrarMunicipios, normalizar } = controladorMod;
+const { ampliarBbox, municipiosEnZona, crearControlador, validarIndice, validarIndiceKit, validarInventario, tamanoLegible, fichaDe, atribucionesVisibles, filtrarMunicipios, normalizar } = controladorMod;
 const { crearMapa, escaparTexto } = await importar("mapa.js");
 const estilosMod = await importar("estilos-capas.js");
 const { crearVista } = await importar("vista.js");
@@ -274,7 +274,7 @@ function documentoFalso() {
   const elementos = {};
   const capas = ["vias_pecuarias", "camino_actual", "montes_utilidad_publica", "servidumbre_cauces", "planeamiento", "nomenclator_ngbe", "discrepancias", "candidatos"];
   for (const id of [
-    "mensaje", "aviso-base", "resumen-candidatos", "kit-campo", "kit-cuerpo",
+    "mensaje", "aviso-base", "resumen-candidatos", "kit-campo", "kit-cuerpo", "ambito-inventario",
     // Historia #185: buscador, ámbito, ficha en panel, hoja móvil y aviso flotante.
     "buscar", "sugerencias", "ambito-nombre", "ambito-resumen", "ver-espana", "plegar",
     "ficha", "ficha-tipo", "ficha-titulo", "ficha-cuerpo", "ficha-ampliar", "aviso-flotante",
@@ -904,6 +904,7 @@ test("unidad: una elección antigua que termina tarde no pisa la más reciente",
     if (ruta.endsWith("cobertura.geojson")) return cargarJsonFixture(ruta); // #185
     if (ruta.includes("vias_pecuarias/")) return cargarJsonFixture(ruta); // global (#406)
     if (ruta.endsWith("vias.json")) return cargarJsonFixture(ruta); // global (#405)
+    if (ruta.endsWith("inventario.json")) return cargarJsonFixture(ruta); // global (#238)
     return new Promise((resolve, reject) => {
       esperas.push(() => cargarJsonFixture(ruta).then(resolve, reject));
     });
@@ -9245,4 +9246,169 @@ test("H411 CA1: varias zonas solapadas o adyacentes recortan como su unión (sin
     }
     assert.equal(comprobados, 3200);
   }
+});
+
+// --- Historia #238: estado del inventario de caminos por municipio --------------------------
+
+const INV_CABECERA = { titulo: "Título", aviso: "Aviso común", rotulo_enlace: "Ver" };
+const invDoc = (municipios, extra = {}) => ({ formato: "inventario_caminos@1", ...INV_CABECERA, municipios, ...extra });
+const invEntrada = (ine, estado = "sin_localizar", extra = {}) => ({
+  ine, nombre: "x", estado, fecha: "2026-11-25", texto: `Texto de ${ine} (${estado})`, ...extra,
+});
+const conInventario = (doc, pedidas = []) => async (ruta) => {
+  pedidas.push(ruta);
+  if (ruta === CONFIG.inventario.ruta) {
+    if (doc instanceof Error) throw doc;
+    return doc;
+  }
+  return cargarJsonFixture(ruta);
+};
+// La sección se carga sin bloquear la elección (#238): se deja correr la carga antes de mirar.
+const soltar238 = () => new Promise((r) => setImmediate(r));
+async function iniciado238(cargarJson, config = CONFIG) {
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  vista.inventarios = [];
+  vista.ponerInventario = (entrada, cabecera) => {
+    vista.inventario = entrada ? { entrada, cabecera } : null;
+    vista.inventarios.push(vista.inventario);
+  };
+  const ctl = crearControlador({ mapa, cargarJson, vista, config });
+  await ctl.iniciar();
+  return { mapa, vista, ctl };
+}
+const pintar238 = (entrada, cabecera) => {
+  const doc = documentoFalso();
+  crearVista(doc, CONFIG.textos).ponerInventario(entrada, cabecera);
+  return doc.elementos["ambito-inventario"];
+};
+
+test("H238 CA6: al elegir un municipio con entrada se muestra título, texto y, si es publicado, el enlace; en España o sin entrada no", async () => {
+  const doc = invDoc([invEntrada(A.ine, "publicado", { enlace: "https://ejemplo.es/inventario.pdf" }), invEntrada(B.ine)]);
+  const { vista, ctl } = await iniciado238(conInventario(doc));
+  assert.equal(vista.inventario ?? null, null, "en la vista de España no hay sección");
+  await ctl.elegirMunicipio(A.ine);
+  await soltar238();
+  assert.equal(vista.inventario.entrada.texto, `Texto de ${A.ine} (publicado)`);
+  assert.equal(vista.inventario.entrada.enlace, "https://ejemplo.es/inventario.pdf");
+  assert.deepEqual(vista.inventario.cabecera, { titulo: "Título", aviso: "Aviso común", rotuloEnlace: "Ver" });
+  const nodo = pintar238(vista.inventario.entrada, vista.inventario.cabecera);
+  assert.equal(nodo.getAttribute("hidden"), null);
+  assert.match(nodo.textContent, /^Título/);
+  assert.ok(nodo.textContent.includes(`Texto de ${A.ine} (publicado)`));
+  assert.ok(nodo.textContent.includes("Aviso común"));
+  assert.equal(enlaces223(nodo).length, 1);
+  await ctl.elegirMunicipio(B.ine);
+  await soltar238();
+  assert.equal(vista.inventario.entrada.enlace, null);
+  assert.equal(enlaces223(pintar238(vista.inventario.entrada, vista.inventario.cabecera)).length, 0);
+  await ctl.elegirMunicipio(C.ine);
+  await soltar238();
+  assert.equal(vista.inventario, null, "municipio sin entrada: sin sección");
+  await ctl.elegirMunicipio(A.ine);
+  await soltar238();
+  ctl.verEspana();
+  assert.equal(vista.inventario, null, "vuelta a España: sin sección");
+  assert.equal(pintar238(null).getAttribute("hidden"), "");
+});
+
+test("H238 CA6: sin fichero, apagado o con un fichero que no valida, el visor funciona igual y no pide nada que dé 404", async () => {
+  for (const doc of [new Error("HTTP 404 en datos/inventario.json"), new SyntaxError("JSON"), { formato: "otro" }, invDoc("no"), null]) {
+    const { vista, mapa, ctl } = await iniciado238(conInventario(doc));
+    await ctl.elegirMunicipio(A.ine);
+    await soltar238();
+    assert.equal(vista.inventario, null);
+    assert.equal(vista.mensajes.length, 0, "ningún error a la persona");
+    assert.ok(mapa.r.anadidas.length > 0, "las capas se dibujan igual");
+  }
+  const apagado = Object.freeze({ ...CONFIG, inventario: Object.freeze({ ...CONFIG.inventario, publicado: false }) });
+  const pedidas = [];
+  const { vista, ctl } = await iniciado238(conInventario(invDoc([invEntrada(A.ine)]), pedidas), apagado);
+  await ctl.elegirMunicipio(A.ine);
+  await soltar238();
+  assert.equal(vista.inventario, null);
+  assert.ok(!pedidas.includes(CONFIG.inventario.ruta), "apagado: no se pide el fichero");
+});
+
+test("H238 CA6: el fichero se pide una sola vez, la primera vez que se elige un municipio", async () => {
+  const pedidas = [];
+  const { ctl } = await iniciado238(conInventario(invDoc([invEntrada(A.ine)]), pedidas));
+  assert.ok(!pedidas.includes(CONFIG.inventario.ruta), "no al arrancar");
+  await ctl.elegirMunicipio(A.ine);
+  await soltar238();
+  await ctl.elegirMunicipio(B.ine);
+  await soltar238();
+  assert.equal(pedidas.filter((r) => r === CONFIG.inventario.ruta).length, 1);
+});
+
+test("H238 CA10: el texto se pinta con textContent y el enlace solo con publicado y https, con rel noopener noreferrer", () => {
+  const cabecera = { titulo: "T", aviso: "A", rotuloEnlace: "Ver" };
+  const html = "<img src=x onerror=alert(1)>";
+  const nodo = pintar238({ estado: "sin_localizar", texto: html, enlace: null }, cabecera);
+  assert.ok(nodo.textContent.includes(html), "texto literal, sin interpretar");
+  const conEnlace = pintar238({ estado: "publicado", texto: "t", enlace: "https://ejemplo.es/i" }, cabecera);
+  const [a] = enlaces223(conEnlace);
+  assert.equal(a.getAttribute("href"), "https://ejemplo.es/i");
+  assert.equal(a.getAttribute("rel"), "noopener noreferrer");
+  assert.equal(a.textContent, "Ver");
+  for (const entrada of [
+    { estado: "publicado", texto: "t", enlace: "http://ejemplo.es/i" },
+    { estado: "publicado", texto: "t", enlace: "javascript:alert(1)" },
+    { estado: "solicitado", texto: "t", enlace: "https://ejemplo.es/i" },
+  ]) {
+    assert.equal(enlaces223(pintar238(entrada, cabecera)).length, 0, JSON.stringify(entrada));
+  }
+  // El validador descarta el documento entero si un enlace no es seguro o sobra.
+  for (const malo of [
+    invEntrada(A.ine, "publicado", { enlace: "http://ejemplo.es" }),
+    invEntrada(A.ine, "publicado"),
+    invEntrada(A.ine, "solicitado", { enlace: "https://ejemplo.es" }),
+    invEntrada(A.ine, "otro"),
+    invEntrada("123"),
+    invEntrada(A.ine, "sin_localizar", { texto: "" }),
+  ]) {
+    assert.equal(validarInventario(invDoc([malo]), CONFIG), null, JSON.stringify(malo));
+  }
+  assert.equal(validarInventario(invDoc([invEntrada(A.ine), invEntrada(A.ine)]), CONFIG), null, "ine repetido");
+  const bueno = validarInventario(invDoc([invEntrada(A.ine, "publicado", { enlace: "https://ejemplo.es" })]), CONFIG);
+  assert.equal(bueno.entradas.get(A.ine).enlace, "https://ejemplo.es");
+});
+
+test("H238 CA6: el fichero publicado en site/datos valida con el visor", { skip: !DATOS }, async () => {
+  const ruta = join(DATOS, "inventario.json");
+  if (!existsSync(ruta)) {
+    assert.equal(CONFIG.inventario.publicado, false, "encendido sin fichero publicado");
+    return;
+  }
+  const valido = validarInventario(JSON.parse(readFileSync(ruta, "utf8")), CONFIG);
+  assert.ok(valido, "el fichero publicado valida");
+  for (const [ine, e] of valido.entradas) {
+    const nodo = pintar238(e, valido.cabecera);
+    assert.ok(nodo.textContent.includes(e.texto), ine);
+  }
+});
+
+test("H238 CA6: si inventario.json no responde nunca, elegir un municipio termina igual", async () => {
+  const nunca = async (ruta) => (ruta === CONFIG.inventario.ruta ? new Promise(() => {}) : cargarJsonFixture(ruta));
+  const { vista, mapa, ctl } = await iniciado238(nunca);
+  const resultado = await Promise.race([
+    ctl.elegirMunicipio(A.ine).then(() => "terminada"),
+    new Promise((r) => setTimeout(() => r("colgada"), 1000)),
+  ]);
+  assert.equal(resultado, "terminada");
+  assert.equal(ctl.estado.actual, A.ine);
+  assert.ok(mapa.r.anadidas.length > 0, "las capas se dibujan igual");
+  assert.equal(vista.inventario, null);
+});
+
+test("H238 CA6: una respuesta tardía del inventario no pinta un municipio que ya no está elegido", async () => {
+  let soltar;
+  const retenido = new Promise((r) => { soltar = r; });
+  const tarde = async (ruta) => (ruta === CONFIG.inventario.ruta ? retenido : cargarJsonFixture(ruta));
+  const { vista, ctl } = await iniciado238(tarde);
+  await ctl.elegirMunicipio(A.ine);
+  ctl.verEspana();
+  soltar(invDoc([invEntrada(A.ine)]));
+  await soltar238();
+  assert.equal(vista.inventario, null);
 });

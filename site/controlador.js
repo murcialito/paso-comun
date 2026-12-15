@@ -115,6 +115,31 @@ export function validarIndiceKit(json, config) {
   return kit;
 }
 
+// Valida `datos/inventario.json` (historia #238, ADR 0144). Devuelve `{ cabecera, entradas }`
+// (entradas: Map ine -> { estado, texto, enlace }) o `null` si el documento no vale: entonces la
+// sección no se pinta y no se avisa a la persona. Todo o nada, como el publicador.
+const ESTADOS_INVENTARIO = new Set(["sin_localizar", "publicado", "solicitado"]);
+const ENLACE_HTTPS = /^https:\/\/\S+$/;
+const textoNoVacio = (v) => typeof v === "string" && v.trim() !== "";
+export function validarInventario(documento, config) {
+  if (!documento || typeof documento !== "object" || Array.isArray(documento)) return null;
+  if (documento.formato !== config.inventario.formato) return null;
+  const { titulo, aviso, rotulo_enlace: rotuloEnlace, municipios } = documento;
+  if (![titulo, aviso, rotuloEnlace].every(textoNoVacio)) return null;
+  if (!Array.isArray(municipios)) return null;
+  const entradas = new Map();
+  for (const m of municipios) {
+    if (!m || typeof m !== "object") return null;
+    if (typeof m.ine !== "string" || !INE.test(m.ine) || entradas.has(m.ine)) return null;
+    if (!ESTADOS_INVENTARIO.has(m.estado) || !textoNoVacio(m.texto)) return null;
+    const publicado = m.estado === "publicado";
+    if (publicado && !(typeof m.enlace === "string" && ENLACE_HTTPS.test(m.enlace))) return null;
+    if (!publicado && m.enlace !== undefined) return null;
+    entradas.set(m.ine, { estado: m.estado, texto: m.texto, enlace: publicado ? m.enlace : null });
+  }
+  return { cabecera: { titulo, aviso, rotuloEnlace }, entradas };
+}
+
 // Modelo de la sección «Kit de campo» para la vista, o null si el municipio no tiene kit.
 export function modeloKit(entrada, municipio, config) {
   if (!entrada) return null;
@@ -932,6 +957,35 @@ export function crearControlador({
     }
   }
 
+  // Historia #238: estado del inventario de caminos del municipio elegido. Se pide perezosamente
+  // la primera vez que se elige un municipio y solo si está publicado (sin 404). Si falta o no
+  // vale, la sección no se pinta y el visor sigue igual (solo `console`).
+  let inventarioPendiente = null;
+  function cargarInventario() {
+    if (!config.inventario?.publicado) return Promise.resolve(null);
+    inventarioPendiente ??= (async () => {
+      try {
+        return validarInventario(await cargarJson(config.inventario.ruta), config);
+      } catch (error) {
+        console.warn("Inventario de caminos no disponible:", error?.message ?? error);
+        return null;
+      }
+    })();
+    return inventarioPendiente;
+  }
+
+  async function mostrarInventario(ine) {
+    if (ine === null) {
+      vista.ponerInventario?.(null);
+      return;
+    }
+    vista.ponerInventario?.(null);
+    const inventario = await cargarInventario();
+    if (estado.actual !== ine) return; // otra elección más reciente manda
+    const entrada = inventario?.entradas.get(ine) ?? null;
+    vista.ponerInventario?.(entrada, inventario?.cabecera);
+  }
+
   // Se enlazan los indicios y tramos y, desde #405, los trozos de vía pecuaria (con su id de trozo).
   const admiteEnlace = (capa) => esIndicio(capa) || capa.id === config.fichaVia.capaId;
 
@@ -1549,6 +1603,7 @@ export function crearControlador({
     for (const capa of [...capasZona, ...capasPorMunicipio]) vista.ponerEstadoCapa(capa.id, "sin_municipio");
     vista.seleccionarMunicipio(null);
     mostrarKit();
+    mostrarInventario(null);
     mapa.resaltarMunicipio?.(null);
     if (!estado.fondoElegido) ponerFondo(config.fondoInicial);
     actualizarAtribuciones();
@@ -1592,6 +1647,10 @@ export function crearControlador({
     mostrarErroresGlobales();
     vista.seleccionarMunicipio(municipio.ine, municipio.nombre);
     mostrarKit();
+    // Sin bloquear la elección: la guarda de `mostrarInventario` descarta respuestas tardías (#238).
+    mostrarInventario(municipio.ine).catch((error) => {
+      console.warn("Inventario de caminos no disponible:", error?.message ?? error);
+    });
     mapa.resaltarMunicipio?.(municipio.ine);
     reestilarZona();
     quitarCapasDelMunicipio();

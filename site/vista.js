@@ -206,6 +206,31 @@ export function crearVista(documento, textos) {
     if (radio) radio.checked = true;
   }
 
+  // --- inventario de caminos (historia #238) ------------------------------------------
+  // Título, texto del estado y aviso del fichero publicado, tal cual con textContent; el enlace
+  // solo si el estado es `publicado` y la URL es https. `null` oculta y vacía la sección.
+  function ponerInventario(entrada, cabecera) {
+    const seccion = porId("ambito-inventario");
+    seccion.replaceChildren();
+    if (!entrada || !cabecera) {
+      seccion.setAttribute("hidden", "");
+      return;
+    }
+    seccion.appendChild(parrafo("pc-ambito__inventario-titulo", cabecera.titulo));
+    seccion.appendChild(parrafo("pc-ambito__inventario-texto", entrada.texto));
+    if (entrada.estado === "publicado" && typeof entrada.enlace === "string" && ENLACE_SEGURO.test(entrada.enlace)) {
+      const enlace = crear("a", "pc-ambito__inventario-enlace", cabecera.rotuloEnlace);
+      enlace.setAttribute("href", entrada.enlace);
+      enlace.setAttribute("target", "_blank");
+      enlace.setAttribute("rel", "noopener noreferrer");
+      const p = parrafo("pc-ambito__inventario-texto");
+      p.appendChild(enlace);
+      seccion.appendChild(p);
+    }
+    seccion.appendChild(parrafo("pc-ambito__inventario-aviso", cabecera.aviso));
+    seccion.removeAttribute("hidden");
+  }
+
   // --- kit de campo (historia #223) ----------------------------------------------------
   // Sección del panel con los enlaces de descarga del municipio actual. `null` la oculta y la
   // vacía. Todo con createElement/textContent; el `href` viene de `config.kit.base` + una ruta ya
@@ -998,6 +1023,7 @@ export function crearVista(documento, textos) {
     ponerCapaDisponible,
     ponerRecuentoCapa,
     ponerKit,
+    ponerInventario,
     marcarCapa,
     ponerFondo,
     mostrarMensaje,
