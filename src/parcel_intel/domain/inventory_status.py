@@ -58,7 +58,11 @@ INVENTORY_NOTICE: Final = (
     "Es el resultado de nuestra búsqueda en fuentes públicas, no una valoración del ayuntamiento."
 )
 
-INVENTORY_TEXT_VALIDATION: TextValidation | None = None
+INVENTORY_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 15),
+    validation_url="https://github.com/murcialito/paso-comun/pull/816",
+    text_hash="aaa3ce6a728708f51fb84638ebb82de040a4408062ca24f168255a98a3a8821a",
+)
 """Marca de aprobación del fundador de los textos del inventario; `None` sin su visto bueno."""
 
 

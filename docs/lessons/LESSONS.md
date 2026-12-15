@@ -2655,3 +2655,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `adapters/validation_cases/congelacion.py`, `_load_validation_set` en `cli/main.py`, cualquier congelación futura de entradas en `curated/`.
 - **Lección** (#549): ampliar un formato congelado con claves nuevas sin tocar la versión vieja exige que las claves vayan «todas o ninguna», que solo se admitan desde la versión nueva y que el campo nuevo del dataclass vaya al final con `None` por defecto: así `CONGELADO.md` (v1) se lee igual byte a byte y los tests de #54 que construyen `Congelado` por posición siguen valiendo. El texto del criterio traía la huella de v1 con un carácter mal copiado (`f2f376da…` frente a `f2f376df…`): compara siempre con el fichero, no con la issue.
   - **Aplica a**: `leer_congelado`, `docs/validacion/CONGELADO*.md`.
+
+## [2026-12-15] Historia #238 — estado del inventario de caminos por municipio
+
+- **Lección** (#238): un fichero global sin geometría que el visor pide **perezosamente** al elegir el primer municipio rompe los tests de carrera que cuentan las peticiones de una elección («A pide solo su camino actual»): hay que añadirlo a la lista de rutas globales que esos tests resuelven al momento, como `vias.json` y `cobertura.geojson`. Y `elegirMunicipio` debe esperar a la promesa de la sección (que nunca rechaza) para que los tests vean el estado final tras `await`.
+  - **Aplica a**: `site/controlador.js`, `tests/site/visor.test.mjs` (cualquier fichero global nuevo del visor).
+- **Lección** (#238): con la marca por huella de textos nuevos aprobados en la propia historia, la URL de la marca es la de la PR: abre la PR en borrador con la marca en `None`, calcula la huella y ponla después con el número ya conocido; compara los textos del código con los del comentario aprobado de forma automática (extraer las comillas « » y comparar), no a ojo.
+  - **Aplica a**: proceso (textos con marca del fundador).
