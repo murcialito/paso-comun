@@ -2,13 +2,21 @@
   "municipio": "28170",
   "revisiones": [
     {
+      "tramo": "028ef468704af6a6",
+      "indicio": "028ef468704af6a6",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-15T18:27:22+00:00",
+      "huella_sha256": "0bdd1a6dc523774f61a064011fdf55f6cced86d67fea38e53cf05f67d916546d"
+    },
+    {
       "tramo": "ad8195b576e0a5f7",
       "indicio": "c746a4a76ce9716d",
       "review": "rechazado",
       "reviewed_by": "murcialito",
-      "reviewed_at": "2026-12-12T16:12:05+00:00",
-      "huella_sha256": "b755b7bbafb0f314b91e339920e0764966d1ed6dcb3ef1c5f4b6ac6a0f9b99a9",
-      "review_note": "Motivo en el registro privado del backoffice (decisión b47ac54a3b62c33c)."
+      "reviewed_at": "2026-12-15T18:26:33+00:00",
+      "huella_sha256": "413366f774856abc73ba99015ff09eb03f1cea573f4467b6c7484fbe326ca1f4",
+      "review_note": "Motivo en el registro privado del backoffice (decisión 401c9a10bebe298f)."
     }
   ]
 }

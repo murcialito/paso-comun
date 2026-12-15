@@ -1,0 +1,64 @@
+{
+  "municipio": "28170",
+  "revisiones": [
+    {
+      "candidate_id": "05e53967e78d5c55",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-15T18:34:47+00:00",
+      "candidate_sha256": "f33a1d77b621bd2df3b24a3d708467ac312c0477805617cc3398c399ed8834bc"
+    },
+    {
+      "candidate_id": "10116d7686fd9e69",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-15T18:31:25+00:00",
+      "candidate_sha256": "b542439a91122ae1279274be9ec2f628a47db4e2f7dc3a01ea1e430433703ea2"
+    },
+    {
+      "candidate_id": "3f953c6aa9f27289",
+      "review": "rechazado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-15T18:31:43+00:00",
+      "candidate_sha256": "04fea91bac84bb43dff9c94a7ac5dde02b2882889b7718cda72f78c0bcc9c450",
+      "review_note": "Motivo en el registro privado del backoffice (decisión f6706653ab3b4557)."
+    },
+    {
+      "candidate_id": "603cb45674e1d3eb",
+      "review": "rechazado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-15T18:33:04+00:00",
+      "candidate_sha256": "05aad1043a16d4b80de3c607ebc57a3eb0165d46f1a0236246028dc04468fca8",
+      "review_note": "Motivo en el registro privado del backoffice (decisión 10f9e0b4ff791a0a)."
+    },
+    {
+      "candidate_id": "702bd35f0ac72ec4",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-15T18:32:37+00:00",
+      "candidate_sha256": "8cb8e9b0dadf5a3c83f8bb8d4ea41ad4cc0e100352ca4b2da1ac4d8aab4f41ef"
+    },
+    {
+      "candidate_id": "a10b0843f99b00fb",
+      "review": "rechazado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-15T18:32:13+00:00",
+      "candidate_sha256": "72f095bdc4383ad26fbf29ab9a026dd7497b8eb55b61e1cc2cc3eb95b21b2074",
+      "review_note": "Motivo en el registro privado del backoffice (decisión 8b52b251547d89fb)."
+    },
+    {
+      "candidate_id": "c93575e94aec75ac",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-15T18:30:20+00:00",
+      "candidate_sha256": "d5488bd1b778141e0884a29fda6bf2d487599fad72466d7558b0fac5cd6dcccf"
+    },
+    {
+      "candidate_id": "d293f3cfcdedcfe9",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-15T18:30:52+00:00",
+      "candidate_sha256": "c01807624c25197d29ec5ccd5c9b29882f117723f803762e3e0811a9f6114e6e"
+    }
+  ]
+}
