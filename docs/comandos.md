@@ -706,6 +706,20 @@ uv run python -m parcel_intel.cli.main calibrar-parcela-franja --municipio 28043
 # falla el conjunto entero con campo y motivo, sin repetir el valor (sale con 1). Sin aprobar (sin reviewed_by/reviewed_at válidos), caducada (huella distinta) o sin límite en la
 # caché (--sin-red): no se aplica y se avisa en stderr (sin ids de caso), sin salir con 1. Con alguna aplicada el informe sale `congelado: false`, sin etiqueta, con el aviso «conjunto
 # no congelado: incluye geometrías de curated/validacion aún no congeladas» y `geometrias_casos` = {casos_json, curated_validacion} (solo agregados). Formato y procedimiento: docs/validacion/README.md.
+# Desde la historia #549 (ADR 0143), con una versión vigente con partes (`validacion-v2` en adelante) esa regla cambia: el informe de `medir-candidatos` y
+# `calibrar-parcela-franja` está congelado si coinciden las huellas de `casos.json`, `geometrias` (--geometrias) y `campo` (--campo) con las de la vigente y se aplican
+# tantas geometrías como `geometrias_total`; si no, avisa «conjunto no congelado: cambió <partes> desde validacion-vN» (o «geometrias aplicadas X de Y congeladas»), sin ids,
+# y añade `partes_no_congeladas` (nombres de parte). `medir-barreras-osm` no lee casos de campo: solo compara `casos.json` y geometrías. Con la vigente v1 rige la regla de arriba.
+
+# Congelar la versión siguiente del conjunto de validación con sus tres partes (historia #549, ADR 0143). Solo en local: se niega con CI o GITHUB_ACTIONS antes de
+# leer nada. Escribe docs/validacion/CONGELADO-v<N>.md (N = vigente + 1; nunca sobrescribe) con fecha, motivo (obligatorio), las huellas de casos.json, geometrias y
+# campo, la del conjunto, `geometrias_total` y `campo_casos`. Se niega sin escribir si alguna geometría curada no se aplica (recuentos por motivo: sin aprobar,
+# caducada por huella_caso, sin el límite del IGN en la caché) o si un fichero de campo no valida `casos_campo@1`, no se llama <ine>.json o tiene casos caducados
+# frente a --publicado / --referencia-candidatos («regenera con casos-campo»). Parte sin ficheros = huella del texto vacío. Sin ids ni coordenadas en la salida.
+uv run python -m parcel_intel.cli.main congelar-validacion --motivo "<motivo>" [--fecha AAAA-MM-DD] [--casos docs/validacion/casos.json] [--geometrias curated/validacion/geometrias] [--campo curated/validacion/campo] [--publicado site/datos] [--referencia-candidatos data/derived/candidatos/interno] [--cache data/raw] [--sin-red]
+# Comprobar qué parte cambió desde la versión vigente (historia #549, CA7): sin red ni caché, solo hashes de ficheros; corre en cualquier sitio (también CI). Imprime por
+# parte `igual`, `cambió` o `no congelada en validacion-v1`; sale con 0 si todo es igual y con 1 si alguna parte cambió o el CONGELADO*.md no es válido.
+uv run python -m parcel_intel.cli.main comprobar-validacion [--casos docs/validacion/casos.json] [--geometrias curated/validacion/geometrias] [--campo curated/validacion/campo]
 
 # Publicar los tramos a verificar aprobados (historia #170, ADR 0048) en site/datos/candidatos/<ine>.geojson: EPSG:4326, ficha de #169, id
 # público propio, resumen de la medición («no calculable» si no hay evaluables) y «revisado a mano»; con su .procedencia.json y el índice.

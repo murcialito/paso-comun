@@ -100,8 +100,8 @@ con el límite del IGN de la caché cruda (`--cache`; con `--sin-red` y límite 
 geometría no se aplica y se avisa). Con alguna geometría aplicada, el informe sale
 `congelado: false` con el aviso «conjunto no congelado: incluye geometrías de curated/validacion
 aún no congeladas», y lleva `geometrias_casos` (casos con línea de `casos.json` y de
-`curated/validacion`, solo agregados). La versión congelada nueva que las incluya es otra historia
-de #539.
+`curated/validacion`, solo agregados). Desde la historia #549 una versión congelada con partes
+(`validacion-v2` en adelante) las incluye: ver «Congelación `validacion-v2`».
 
 Los mínimos del conjunto (6 casos, 2 de ellos en el ámbito; la meta de 10/5 se alcanzará con nuevas versiones congeladas) los comprueban las
 historias #52, #53 y #54, no este formato.
@@ -140,3 +140,47 @@ independiente (cobertura).
   evaluable (verdadero o falso positivo). Precisión = verdaderos / evaluables con 10 evaluables o
   más; por debajo, «no hay casos suficientes para cifrar». La cobertura sigue saliendo solo de
   `casos.json`.
+
+## Congelación `validacion-v2` (historia #549, ADR 0143)
+
+`validacion-v1` (`CONGELADO.md`) congela solo `casos.json` y no cambia. Desde `validacion-v2`, un
+`CONGELADO-v<N>.md` puede congelar **tres partes por separado**, cada una con su huella, y además
+una huella del conjunto:
+
+| Parte | Fichero(s) | Qué mide |
+|---|---|---|
+| `casos.json` | `docs/validacion/casos.json` | Casos independientes (documentados públicamente): **cobertura y precisión**. |
+| `geometrias` | `curated/validacion/geometrias/<ine>.json` | No mide por sí sola: las geometrías curadas **hacen evaluables los casos de Aranjuez** (y cualquier caso sin línea) para ambas métricas. |
+| `campo` | `curated/validacion/campo/<ine>.json` | Casos de campo, circulares: **solo precisión**, nunca cobertura. |
+
+**Huellas.** `casos.json`: SHA-256 de sus bytes (como en v1). `geometrias` y `campo`: SHA-256 de
+las líneas `<sha256 del fichero>  <nombre>` (formato `sha256sum`) de los `*.json` del directorio
+(sin subdirectorios), ordenados por nombre; renombrar un fichero también cambia la huella. Una
+parte sin ficheros tiene la huella del texto vacío (`e3b0c442…b855`), no es un error. Conjunto:
+SHA-256 de `casos.json <a>`, `geometrias <b>` y `campo <c>`, una por línea. El fichero añade
+`sha256_geometrias`, `sha256_campo`, `sha256_conjunto`, `geometrias_total` (geometrías aplicadas)
+y `campo_casos`; solo huellas y recuentos, nunca ids ni coordenadas.
+
+**Cómo se congela.** Lo hace el fundador en su equipo (el comando se niega con `CI` o
+`GITHUB_ACTIONS`), cuando existan las geometrías revisadas y los casos de campo:
+
+```bash
+uv run python -m parcel_intel.cli.main congelar-validacion --motivo "<por qué hay versión nueva>"
+```
+
+Escribe la versión siguiente (`CONGELADO-v2.md`, luego `-v3`…) junto a `casos.json` y nunca
+sobrescribe. Se niega sin escribir nada si alguna geometría curada no se aplica (sin aprobar,
+caducada por `huella_caso` o sin el límite del IGN en la caché; da los recuentos por motivo) o si
+algún fichero de campo no pasa el esquema `casos_campo@1` o tiene casos caducados frente a la
+referencia de #548 (hay que regenerarlo con `casos-campo`). Lo congelado es exactamente lo que se
+aplica al medir. El `CONGELADO-v<N>.md` sube en una PR de `docs/` que fusiona el fundador.
+
+**Cómo se comprueba.** `comprobar-validacion` (sin red; corre en cualquier sitio) dice, por parte,
+`igual`, `cambió` o `no congelada en validacion-v1`, y sale con 1 si alguna cambió.
+`medir-candidatos` y `calibrar-parcela-franja` marcan el informe como congelado solo si coinciden
+las tres huellas y se aplican tantas geometrías como `geometrias_total`; si no, avisan
+«conjunto no congelado: cambió <partes> desde validacion-vN» (o «geometrias aplicadas X de Y
+congeladas») y añaden `partes_no_congeladas`. `medir-barreras-osm` no lee casos de campo y solo
+comprueba `casos.json` y las geometrías. El test de integridad del repo sigue mirando solo
+`casos.json`: un cambio en `curated/validacion/` no rompe CI, solo desmarca los informes; para
+volver a medir «congelado» hace falta una versión nueva con motivo.

@@ -2648,3 +2648,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección** (#785): para demostrar que una decisión «no publica nada» no basta con comparar bytes antes y después de un comando: se añade una guarda estática que lista los módulos que mencionan el directorio (`WITHDRAWN_STRIP_REVIEWS_DIRECTORY`) y los constructores de `cli/main.py` que crean su lector, de modo que un lector nuevo en `publicar-*` rompe el test.
   - **Aplica a**: `tests/acceptance/test_historia_785.py`, registros internos en `curated/`.
 
+
+## [2026-12-15] Historia #549 — congelación `validacion-v2` con tres partes
+
+- **Lección** (#549): al congelar entradas humanas que el lector aplica de forma condicional (geometrías curadas que necesitan aprobación, huella vigente y el límite del IGN en la caché), la huella de los bytes no basta: dos máquinas con los mismos ficheros pueden medir conjuntos distintos. Se congela además el **recuento de lo aplicado** y se exige al congelar que todo se aplique; al medir, «congelado» pide huellas iguales y el mismo recuento.
+  - **Aplica a**: `adapters/validation_cases/congelacion.py`, `_load_validation_set` en `cli/main.py`, cualquier congelación futura de entradas en `curated/`.
+- **Lección** (#549): ampliar un formato congelado con claves nuevas sin tocar la versión vieja exige que las claves vayan «todas o ninguna», que solo se admitan desde la versión nueva y que el campo nuevo del dataclass vaya al final con `None` por defecto: así `CONGELADO.md` (v1) se lee igual byte a byte y los tests de #54 que construyen `Congelado` por posición siguen valiendo. El texto del criterio traía la huella de v1 con un carácter mal copiado (`f2f376da…` frente a `f2f376df…`): compara siempre con el fichero, no con la issue.
+  - **Aplica a**: `leer_congelado`, `docs/validacion/CONGELADO*.md`.
