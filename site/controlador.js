@@ -1647,7 +1647,10 @@ export function crearControlador({
     mostrarErroresGlobales();
     vista.seleccionarMunicipio(municipio.ine, municipio.nombre);
     mostrarKit();
-    const inventarioMostrado = mostrarInventario(municipio.ine);
+    // Sin bloquear la elección: la guarda de `mostrarInventario` descarta respuestas tardías (#238).
+    mostrarInventario(municipio.ine).catch((error) => {
+      console.warn("Inventario de caminos no disponible:", error?.message ?? error);
+    });
     mapa.resaltarMunicipio?.(municipio.ine);
     reestilarZona();
     quitarCapasDelMunicipio();
@@ -1667,7 +1670,6 @@ export function crearControlador({
       pendientes.map((capa) => cargarCapa(capa, municipio.capas[capa.id])),
     );
     await zona;
-    await inventarioMostrado; // nunca rechaza (#238)
     if (peticion !== estado.peticion) return; // otra elección más reciente manda
 
     const errores = [];

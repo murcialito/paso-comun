@@ -9263,6 +9263,8 @@ const conInventario = (doc, pedidas = []) => async (ruta) => {
   }
   return cargarJsonFixture(ruta);
 };
+// La sección se carga sin bloquear la elección (#238): se deja correr la carga antes de mirar.
+const soltar238 = () => new Promise((r) => setImmediate(r));
 async function iniciado238(cargarJson, config = CONFIG) {
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
@@ -9286,6 +9288,7 @@ test("H238 CA6: al elegir un municipio con entrada se muestra título, texto y, 
   const { vista, ctl } = await iniciado238(conInventario(doc));
   assert.equal(vista.inventario ?? null, null, "en la vista de España no hay sección");
   await ctl.elegirMunicipio(A.ine);
+  await soltar238();
   assert.equal(vista.inventario.entrada.texto, `Texto de ${A.ine} (publicado)`);
   assert.equal(vista.inventario.entrada.enlace, "https://ejemplo.es/inventario.pdf");
   assert.deepEqual(vista.inventario.cabecera, { titulo: "Título", aviso: "Aviso común", rotuloEnlace: "Ver" });
@@ -9296,11 +9299,14 @@ test("H238 CA6: al elegir un municipio con entrada se muestra título, texto y, 
   assert.ok(nodo.textContent.includes("Aviso común"));
   assert.equal(enlaces223(nodo).length, 1);
   await ctl.elegirMunicipio(B.ine);
+  await soltar238();
   assert.equal(vista.inventario.entrada.enlace, null);
   assert.equal(enlaces223(pintar238(vista.inventario.entrada, vista.inventario.cabecera)).length, 0);
   await ctl.elegirMunicipio(C.ine);
+  await soltar238();
   assert.equal(vista.inventario, null, "municipio sin entrada: sin sección");
   await ctl.elegirMunicipio(A.ine);
+  await soltar238();
   ctl.verEspana();
   assert.equal(vista.inventario, null, "vuelta a España: sin sección");
   assert.equal(pintar238(null).getAttribute("hidden"), "");
@@ -9310,6 +9316,7 @@ test("H238 CA6: sin fichero, apagado o con un fichero que no valida, el visor fu
   for (const doc of [new Error("HTTP 404 en datos/inventario.json"), new SyntaxError("JSON"), { formato: "otro" }, invDoc("no"), null]) {
     const { vista, mapa, ctl } = await iniciado238(conInventario(doc));
     await ctl.elegirMunicipio(A.ine);
+    await soltar238();
     assert.equal(vista.inventario, null);
     assert.equal(vista.mensajes.length, 0, "ningún error a la persona");
     assert.ok(mapa.r.anadidas.length > 0, "las capas se dibujan igual");
@@ -9318,6 +9325,7 @@ test("H238 CA6: sin fichero, apagado o con un fichero que no valida, el visor fu
   const pedidas = [];
   const { vista, ctl } = await iniciado238(conInventario(invDoc([invEntrada(A.ine)]), pedidas), apagado);
   await ctl.elegirMunicipio(A.ine);
+  await soltar238();
   assert.equal(vista.inventario, null);
   assert.ok(!pedidas.includes(CONFIG.inventario.ruta), "apagado: no se pide el fichero");
 });
@@ -9327,7 +9335,9 @@ test("H238 CA6: el fichero se pide una sola vez, la primera vez que se elige un 
   const { ctl } = await iniciado238(conInventario(invDoc([invEntrada(A.ine)]), pedidas));
   assert.ok(!pedidas.includes(CONFIG.inventario.ruta), "no al arrancar");
   await ctl.elegirMunicipio(A.ine);
+  await soltar238();
   await ctl.elegirMunicipio(B.ine);
+  await soltar238();
   assert.equal(pedidas.filter((r) => r === CONFIG.inventario.ruta).length, 1);
 });
 
@@ -9376,4 +9386,29 @@ test("H238 CA6: el fichero publicado en site/datos valida con el visor", { skip:
     const nodo = pintar238(e, valido.cabecera);
     assert.ok(nodo.textContent.includes(e.texto), ine);
   }
+});
+
+test("H238 CA6: si inventario.json no responde nunca, elegir un municipio termina igual", async () => {
+  const nunca = async (ruta) => (ruta === CONFIG.inventario.ruta ? new Promise(() => {}) : cargarJsonFixture(ruta));
+  const { vista, mapa, ctl } = await iniciado238(nunca);
+  const resultado = await Promise.race([
+    ctl.elegirMunicipio(A.ine).then(() => "terminada"),
+    new Promise((r) => setTimeout(() => r("colgada"), 1000)),
+  ]);
+  assert.equal(resultado, "terminada");
+  assert.equal(ctl.estado.actual, A.ine);
+  assert.ok(mapa.r.anadidas.length > 0, "las capas se dibujan igual");
+  assert.equal(vista.inventario, null);
+});
+
+test("H238 CA6: una respuesta tardía del inventario no pinta un municipio que ya no está elegido", async () => {
+  let soltar;
+  const retenido = new Promise((r) => { soltar = r; });
+  const tarde = async (ruta) => (ruta === CONFIG.inventario.ruta ? retenido : cargarJsonFixture(ruta));
+  const { vista, ctl } = await iniciado238(tarde);
+  await ctl.elegirMunicipio(A.ine);
+  ctl.verEspana();
+  soltar(invDoc([invEntrada(A.ine)]));
+  await soltar238();
+  assert.equal(vista.inventario, null);
 });
