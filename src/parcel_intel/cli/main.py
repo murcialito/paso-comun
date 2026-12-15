@@ -4745,9 +4745,14 @@ def _freeze_field_cases(args: argparse.Namespace) -> int | None:
     failed = sum(1 for item in measurement.municipalities if item.status == "fallo")
     stale = sum(total.stale for _, total in measurement.total)
     if failed or stale:
+        # Solo el código del municipio y un motivo genérico: el texto del error podría llevar
+        # ids de caso (nota del revisor de #549).
         for item in measurement.municipalities:
             if item.status == "fallo":
-                print(f"FALLO {item.municipality_code}: {item.error}", file=sys.stderr)
+                print(
+                    f"FALLO {item.municipality_code}: fichero de campo o referencia no válido",
+                    file=sys.stderr,
+                )
         print(
             "No se congela: hay casos de campo caducados o no válidos "
             f"(ficheros no válidos: {failed}; casos caducados: {stale}). "

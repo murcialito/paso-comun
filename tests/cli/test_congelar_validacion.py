@@ -166,3 +166,33 @@ def test_comprobar_validacion_por_parte(
     assert "geometrias: cambió" in salida.out
     assert "campo: igual" in salida.out
     assert "Cambió geometrias desde validacion-v2" in salida.err
+
+
+@pytest.mark.parametrize(
+    ("viejo", "nuevo"),
+    [
+        ('"etiqueta": "positivo"', '"etiqueta": "{ident}"'),
+        ('"id": "{ident}"', '"id": "{ident}-roto"'),
+    ],
+)
+def test_fichero_de_campo_no_valido_no_muestra_ids(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    viejo: str,
+    nuevo: str,
+) -> None:
+    esc = preparar(tmp_path)
+    ident = caso_indicio(EJE_COLMENAR).element_id
+    fichero = esc.campo / "28043.json"
+    texto = fichero.read_text(encoding="utf-8")
+    assert viejo.format(ident=ident) in texto
+    fichero.write_text(
+        texto.replace(viejo.format(ident=ident), nuevo.format(ident=ident), 1), encoding="utf-8"
+    )
+    assert congelar_v2(esc, monkeypatch) == 1
+    salida = capsys.readouterr()
+    assert "ficheros no válidos: 1" in salida.err
+    assert "FALLO 28043: fichero de campo o referencia no válido" in salida.err
+    assert ident not in salida.out and ident not in salida.err
+    assert not (esc.validacion / "CONGELADO-v2.md").exists()
