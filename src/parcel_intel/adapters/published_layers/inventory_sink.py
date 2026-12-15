@@ -3,7 +3,7 @@
 Fichero global sin geometría que el visor localiza por `CONFIG.inventario.ruta`; no entra en
 `indice.json`. Se serializa en memoria, se barre (palabras vetadas, frases prohibidas,
 referencias catastrales) y se colocan los dos ficheros con `os.replace`: todo o nada. Sin fecha
-de generación: dos pasadas con el mismo dato dan los mismos bytes.
+de generación: dos pasadas con el mismo dato dan un fichero idéntico.
 """
 
 import os

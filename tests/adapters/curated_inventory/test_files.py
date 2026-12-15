@@ -78,7 +78,7 @@ def test_rechazos_con_motivo_sin_valores(
 
 
 def test_referencia_catastral_en_el_texto(tmp_path: Path) -> None:
-    source = _write(tmp_path, _doc(_m(nota="28043A00100001")))
+    source = _write(tmp_path, _doc(_m(nota="0000000AA0000A")))
     with pytest.raises(InventoryStatusFileError, match="referencia catastral"):
         source.load()
 
