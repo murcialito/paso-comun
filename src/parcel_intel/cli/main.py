@@ -312,10 +312,16 @@ from parcel_intel.adapters.validation_cases.casos_json import (
     parse_validation_cases,
 )
 from parcel_intel.adapters.validation_cases.congelacion import (
+    PARTES,
     Congelado,
     ErrorCongelacion,
+    OrigenPartes,
     calcular_huella,
     cargar_casos,
+    congelar,
+    etiqueta_de,
+    nombre_fichero,
+    partes_cambiadas,
     versiones,
 )
 from parcel_intel.adapters.validation_cases.geometrias_curadas import (
@@ -4219,13 +4225,17 @@ def _percent(entry: object) -> str:
 class LoadedValidationSet:
     """Conjunto de validación cargado (historia #540): casos (con las líneas de `curated`
     aplicadas), huella de `casos.json`, última versión congelada, si el conjunto está
-    congelado y el recuento de casos con línea por origen (`None` sin curated)."""
+    congelado y el recuento de casos con línea por origen (`None` sin curated). Con una
+    vigente con partes (historia #549), `changed_parts` nombra las partes cuya huella no
+    coincide y `applied_geometries` cuenta las geometrías curadas aplicadas."""
 
     cases: list[ValidationCase]
     sha256: str
     current: Congelado | None
     frozen: bool
     geometry_counts: tuple[int, int] | None
+    changed_parts: tuple[str, ...] = ()
+    applied_geometries: int = 0
 
     @property
     def label(self) -> str | None:
@@ -4233,6 +4243,8 @@ class LoadedValidationSet:
 
     @property
     def notice(self) -> str:
+        if self.current is not None and self.current.partes is not None:
+            return frozen_parts_notice(self.current, self.changed_parts, self.applied_geometries)
         if self.geometry_counts is not None:
             return CURATED_GEOMETRIES_NOTICE
         return "conjunto no congelado: la huella no coincide con la vigente"
@@ -4243,16 +4255,34 @@ CURATED_GEOMETRIES_NOTICE = (
 )
 
 
+def frozen_parts_notice(current: Congelado, changed: Sequence[str], applied: int) -> str:
+    """Aviso de un conjunto con partes (historia #549, ADR 0143): nombres de parte y recuentos,
+    nunca ids ni rutas."""
+    assert current.partes is not None
+    reasons: list[str] = []
+    if changed:
+        reasons.append(f"cambió {', '.join(changed)} desde {current.etiqueta}")
+    if applied != current.partes.geometrias_total:
+        reasons.append(
+            f"geometrias aplicadas {applied} de {current.partes.geometrias_total} congeladas"
+        )
+    return "conjunto no congelado: " + "; ".join(reasons)
+
+
 def _load_validation_set(
     casos_path: Path,
     geometrias: Path | None = None,
     boundaries: MunicipalBoundaryPort | None = None,
+    campo: Path | None = None,
 ) -> LoadedValidationSet | None:
     """Casos, huella, última versión congelada y si la huella coincide (`medir-candidatos`
     #111 y `calibrar-parcela-franja` #444). Con `geometrias` (historia #540) aplica en
-    memoria las líneas aprobadas y vigentes de `curated/validacion/geometrias`; con alguna
-    aplicada el conjunto deja de ser «congelado». Avisa en stderr (sin ids de caso); con un
-    conjunto no válido imprime el error y devuelve `None`."""
+    memoria las líneas aprobadas y vigentes de `curated/validacion/geometrias`. Con una
+    vigente sin partes (v1), alguna geometría aplicada desmarca el conjunto. Con una vigente
+    con partes (historia #549, ADR 0143) está congelado si coinciden las huellas de las
+    partes pasadas (`casos.json`, `geometrias`, `campo`) y se aplican tantas geometrías como
+    `geometrias_total`. Avisa en stderr (sin ids de caso); con un conjunto no válido imprime
+    el error y devuelve `None`."""
     try:
         raw_cases = cargar_casos(casos_path)
         frozen_versions = versiones(casos_path.parent)
@@ -4266,9 +4296,11 @@ def _load_validation_set(
         print(f"ERROR en el conjunto de validación: {error}", file=sys.stderr)
         return None
     geometry_counts: tuple[int, int] | None = None
+    applied = 0
     if curated is not None:
         for warning in curated.warnings:
             print(f"AVISO: geometrías curadas: {warning}", file=sys.stderr)
+        applied = len(curated.lines)
         if curated.lines:
             geometry_counts = (
                 sum(1 for case in cases if case.line is not None),
@@ -4277,16 +4309,40 @@ def _load_validation_set(
             cases = apply_curated_lines(cases, curated.lines)
     sha256 = calcular_huella(casos_path)
     current = frozen_versions[-1] if frozen_versions else None
-    frozen = current is not None and current.sha256 == sha256 and geometry_counts is None
+    changed: tuple[str, ...] = ()
+    if current is not None and current.partes is not None:
+        changed = partes_cambiadas(current, casos_path, geometrias=geometrias, campo=campo)
+        frozen = not changed and applied == current.partes.geometrias_total
+    else:
+        frozen = current is not None and current.sha256 == sha256 and geometry_counts is None
     if not frozen:
-        if geometry_counts is not None:
+        if current is not None and current.partes is not None:
+            reason = frozen_parts_notice(current, changed, applied).removeprefix(
+                "conjunto no congelado: "
+            )
+        elif geometry_counts is not None:
             reason = CURATED_GEOMETRIES_NOTICE.removeprefix("conjunto no congelado: ")
         elif current is None:
             reason = "no hay ningún CONGELADO*.md"
         else:
             reason = f"la huella no coincide con la de {current.etiqueta}"
         print(f"AVISO: conjunto no congelado: {reason}", file=sys.stderr)
-    return LoadedValidationSet(list(cases), sha256, current, frozen, geometry_counts)
+    return LoadedValidationSet(
+        list(cases), sha256, current, frozen, geometry_counts, changed, applied
+    )
+
+
+def _not_frozen_parts(loaded: LoadedValidationSet) -> list[str] | None:
+    """`partes_no_congeladas` del informe (historia #549): nombres de parte, solo con una
+    vigente con partes y el conjunto no congelado; `geometrias` también si no cuadra el
+    recuento de aplicadas."""
+    current = loaded.current
+    if loaded.frozen or current is None or current.partes is None:
+        return None
+    parts = list(loaded.changed_parts)
+    if loaded.applied_geometries != current.partes.geometrias_total and "geometrias" not in parts:
+        parts.append("geometrias")
+    return [part for part in PARTES if part in parts]
 
 
 def _validation_boundaries(args: argparse.Namespace) -> MunicipalBoundaryPort:
@@ -4399,7 +4455,9 @@ def _print_field_precision(measurement: FieldPrecisionMeasurement) -> None:
 
 def _medir_candidatos(args: argparse.Namespace) -> int:
     """Composition root de `medir-candidatos` (historia #111). Sin red ni LLM."""
-    loaded = _load_validation_set(args.casos, args.geometrias, _validation_boundaries(args))
+    loaded = _load_validation_set(
+        args.casos, args.geometrias, _validation_boundaries(args), args.campo
+    )
     if loaded is None:
         return 1
     cases = loaded.cases
@@ -4450,6 +4508,9 @@ def _medir_candidatos(args: argparse.Namespace) -> int:
     )
     if not loaded.frozen:
         report_data["aviso"] = loaded.notice
+    not_frozen_parts = _not_frozen_parts(loaded)
+    if not_frozen_parts is not None:
+        report_data["partes_no_congeladas"] = not_frozen_parts
     report_data["campo"] = build_field_precision_block(field, MATCH_CRITERION_V1)
     args.salida.parent.mkdir(parents=True, exist_ok=True)
     args.salida.write_text(
@@ -4546,7 +4607,9 @@ def _calibrar_parcela_franja(args: argparse.Namespace) -> int:
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
-    loaded = _load_validation_set(args.casos, args.geometrias, _validation_boundaries(args))
+    loaded = _load_validation_set(
+        args.casos, args.geometrias, _validation_boundaries(args), args.campo
+    )
     if loaded is None:
         return 1
     cases = loaded.cases
@@ -4594,6 +4657,9 @@ def _calibrar_parcela_franja(args: argparse.Namespace) -> int:
         notice=loaded.notice,
         geometry_counts=loaded.geometry_counts,
     )
+    not_frozen_parts = _not_frozen_parts(loaded)
+    if not_frozen_parts is not None:
+        report_data["partes_no_congeladas"] = not_frozen_parts
     report_data["campo"] = build_field_precision_block(field, MATCH_CRITERION_V1)
     args.salida.parent.mkdir(parents=True, exist_ok=True)
     args.salida.write_text(
@@ -4609,6 +4675,174 @@ def _calibrar_parcela_franja(args: argparse.Namespace) -> int:
     )
     _print_field_precision(field)
     print(f"-> {args.salida}")
+    return 0
+
+
+FREEZE_VALIDATION_CI_REFUSAL = (
+    "congelar-validacion no se ejecuta en CI: lo lanza el fundador en su equipo."
+)
+_FIELD_FILE_RE = re.compile(r"^[0-9]{5}\.json$")
+
+
+def _curated_geometry_entries(directory: Path) -> int:
+    """Entradas de todos los `<ine>.json` de geometrías curadas (ya validados por
+    `cargar_geometrias_curadas`)."""
+    if not directory.is_dir():
+        return 0
+    total = 0
+    for path in sorted(directory.iterdir()):
+        if path.is_file() and _FIELD_FILE_RE.match(path.name):
+            data = json.loads(path.read_text(encoding="utf-8"))
+            entries = data.get("geometrias") if isinstance(data, dict) else None
+            total += len(entries) if isinstance(entries, list) else 0
+    return total
+
+
+def _freeze_geometries(args: argparse.Namespace, raw_cases: list[dict[str, object]]) -> int | None:
+    """Geometrías curadas para `congelar-validacion` (CA8 de #549): todas deben aplicarse. Con
+    alguna sin aplicar imprime los recuentos por motivo (sin ids ni coordenadas) y devuelve
+    `None`; si no, el número de aplicadas."""
+    try:
+        curated = cargar_geometrias_curadas(
+            args.geometrias, raw_cases, _validation_boundaries(args)
+        )
+        entries = _curated_geometry_entries(args.geometrias)
+    except (ValueError, OSError) as error:
+        print(f"ERROR en las geometrías curadas: {error}", file=sys.stderr)
+        return None
+    unapproved = sum(1 for w in curated.warnings if "sin aprobar" in w)
+    stale = sum(1 for w in curated.warnings if "caducada" in w)
+    no_boundary = entries - len(curated.lines) - unapproved - stale
+    if unapproved or stale or no_boundary:
+        print(
+            "No se congela: hay geometrías curadas que no se aplican al medir "
+            f"(sin aprobar: {unapproved}; caducadas por huella_caso: {stale}; "
+            f"sin el límite del IGN en la caché: {no_boundary}).",
+            file=sys.stderr,
+        )
+        return None
+    return len(curated.lines)
+
+
+def _freeze_field_cases(args: argparse.Namespace) -> int | None:
+    """Casos de campo para `congelar-validacion` (CA4 de #549): cada fichero debe validar el
+    esquema de #547 y ningún caso estar caducado frente a la referencia de #548. Devuelve el
+    número de casos o `None` (con los recuentos en stderr, sin ids)."""
+    names: list[str] = []
+    if args.campo.is_dir():
+        names = sorted(p.name for p in args.campo.iterdir() if p.is_file() and p.suffix == ".json")
+    wrong_names = [name for name in names if not _FIELD_FILE_RE.match(name)]
+    if wrong_names:
+        print(
+            f"No se congela: {len(wrong_names)} fichero(s) de campo sin nombre <ine>.json.",
+            file=sys.stderr,
+        )
+        return None
+    codes = sorted(set(HITO_MUNICIPALITY_CODES) | {name.removesuffix(".json") for name in names})
+    measurement = build_field_precision_use_case(
+        args.campo, args.publicado, args.referencia_candidatos
+    ).execute(codes, [], MATCH_CRITERION_V1)
+    failed = sum(1 for item in measurement.municipalities if item.status == "fallo")
+    stale = sum(total.stale for _, total in measurement.total)
+    if failed or stale:
+        for item in measurement.municipalities:
+            if item.status == "fallo":
+                print(f"FALLO {item.municipality_code}: {item.error}", file=sys.stderr)
+        print(
+            "No se congela: hay casos de campo caducados o no válidos "
+            f"(ficheros no válidos: {failed}; casos caducados: {stale}). "
+            "Regenera con `casos-campo`.",
+            file=sys.stderr,
+        )
+        return None
+    return sum(total.cases for _, total in measurement.total)
+
+
+def _congelar_validacion(args: argparse.Namespace) -> int:
+    """`congelar-validacion` (historia #549, ADR 0143): congela la versión siguiente del
+    conjunto con sus tres partes. Se niega en CI antes de leer nada; nunca sobrescribe; ante
+    cualquier error sale con 1 sin escribir."""
+    if any(name in os.environ for name in PRIVATE_DATA_ENV_GUARD):
+        print(FREEZE_VALIDATION_CI_REFUSAL, file=sys.stderr)
+        return 1
+    if not args.motivo.strip():
+        print("Hace falta un --motivo no vacío.", file=sys.stderr)
+        return 1
+    directory: Path = args.casos.parent
+    try:
+        raw_cases = cargar_casos(args.casos)
+        version = len(versiones(directory)) + 1
+    except (ErrorCongelacion, OSError) as error:
+        print(f"ERROR en el conjunto de validación: {error}", file=sys.stderr)
+        return 1
+    if version < 2:
+        print("No hay validacion-v1: congela antes casos.json (CONGELADO.md).", file=sys.stderr)
+        return 1
+    target = directory / nombre_fichero(version)
+    if target.exists():
+        print(f"{target.name} ya existe; no se sobrescribe.", file=sys.stderr)
+        return 1
+    geometries = _freeze_geometries(args, raw_cases)
+    if geometries is None:
+        return 1
+    field_cases = _freeze_field_cases(args)
+    if field_cases is None:
+        return 1
+    try:
+        frozen = congelar(
+            args.casos,
+            args.fecha or _today(),
+            directory,
+            version=version,
+            motivo=args.motivo,
+            partes=OrigenPartes(args.geometrias, args.campo, geometries, field_cases),
+        )
+    except ErrorCongelacion as error:
+        print(f"ERROR al congelar: {error}", file=sys.stderr)
+        return 1
+    assert frozen.partes is not None
+    print(
+        f"{frozen.etiqueta} -> {target}\n"
+        f"  casos.json: {frozen.sha256[:12]} ({frozen.casos_total} casos, "
+        f"{frozen.casos_ambito} en el ámbito)\n"
+        f"  geometrias: {frozen.partes.sha256_geometrias[:12]} "
+        f"({frozen.partes.geometrias_total} aplicadas)\n"
+        f"  campo: {frozen.partes.sha256_campo[:12]} ({frozen.partes.campo_casos} casos)\n"
+        f"  conjunto: {frozen.partes.sha256_conjunto[:12]}"
+    )
+    return 0
+
+
+def _comprobar_validacion(args: argparse.Namespace) -> int:
+    """`comprobar-validacion` (historia #549, CA7): por parte, si su huella coincide con la de
+    la versión vigente. Sin red ni caché; solo hashes de ficheros. 0 si todo es igual."""
+    try:
+        current = versiones(args.casos.parent)
+    except (ErrorCongelacion, OSError) as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    if not current:
+        print("ERROR: no hay ningún CONGELADO*.md", file=sys.stderr)
+        return 1
+    vigente = current[-1]
+    if not args.casos.is_file():
+        print("ERROR: no se encuentra casos.json", file=sys.stderr)
+        return 1
+    changed = partes_cambiadas(vigente, args.casos, geometrias=args.geometrias, campo=args.campo)
+    print(f"Vigente: {vigente.etiqueta} ({nombre_fichero(vigente.version)})")
+    for part in PARTES:
+        if part != "casos.json" and vigente.partes is None:
+            status = f"no congelada en {vigente.etiqueta}"
+        else:
+            status = "cambió" if part in changed else "igual"
+        print(f"  {part}: {status}")
+    if changed:
+        print(
+            f"Cambió {', '.join(changed)} desde {vigente.etiqueta}: hace falta "
+            f"{etiqueta_de(vigente.version + 1)} con motivo.",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 
@@ -8948,6 +9182,88 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Candidatos internos de referencia: huella de los casos de candidatos (#548)",
     )
     calibrar_parser.set_defaults(func=_calibrar_parcela_franja)
+
+    congelar_validacion_parser = subparsers.add_parser(
+        "congelar-validacion",
+        help="Congela la versión siguiente del conjunto de validación con sus tres partes "
+        "(casos.json, geometrías curadas y casos de campo); solo en local, nunca en CI",
+    )
+    congelar_validacion_parser.add_argument(
+        "--motivo", required=True, help="Motivo de la versión nueva (obligatorio, no vacío)"
+    )
+    congelar_validacion_parser.add_argument(
+        "--fecha",
+        type=date.fromisoformat,
+        default=None,
+        help="Fecha de la congelación AAAA-MM-DD (por defecto, hoy)",
+    )
+    congelar_validacion_parser.add_argument(
+        "--casos",
+        type=Path,
+        default=Path("docs/validacion/casos.json"),
+        help="casos.json; el CONGELADO-v<N>.md se escribe en su directorio",
+    )
+    congelar_validacion_parser.add_argument(
+        "--geometrias",
+        type=Path,
+        default=Path("curated/validacion/geometrias"),
+        help="Geometrías curadas (#540); todas deben aplicarse",
+    )
+    congelar_validacion_parser.add_argument(
+        "--campo",
+        type=Path,
+        default=Path("curated/validacion/campo"),
+        help="Casos de campo casos_campo@1 (#547); ninguno caducado ni inválido",
+    )
+    congelar_validacion_parser.add_argument(
+        "--publicado",
+        type=Path,
+        default=Path("site/datos"),
+        help="Indicios publicados de referencia para la huella de los casos de indicios",
+    )
+    congelar_validacion_parser.add_argument(
+        "--referencia-candidatos",
+        type=Path,
+        default=Path("data/derived/candidatos/interno"),
+        help="Candidatos internos de referencia para la huella de los casos de candidatos",
+    )
+    congelar_validacion_parser.add_argument(
+        "--cache",
+        type=Path,
+        default=Path("data/raw"),
+        help="Caché cruda; el límite del IGN comprueba que la línea está dentro del término",
+    )
+    congelar_validacion_parser.add_argument(
+        "--sin-red",
+        action="store_true",
+        help="Solo desde la caché; sin el límite, las geometrías no se aplican y no se congela",
+    )
+    congelar_validacion_parser.set_defaults(func=_congelar_validacion)
+
+    comprobar_validacion_parser = subparsers.add_parser(
+        "comprobar-validacion",
+        help="Dice qué parte del conjunto de validación (casos.json, geometrias, campo) "
+        "cambió desde la versión vigente; sin red",
+    )
+    comprobar_validacion_parser.add_argument(
+        "--casos",
+        type=Path,
+        default=Path("docs/validacion/casos.json"),
+        help="casos.json; los CONGELADO*.md se buscan en su directorio",
+    )
+    comprobar_validacion_parser.add_argument(
+        "--geometrias",
+        type=Path,
+        default=Path("curated/validacion/geometrias"),
+        help="Directorio de las geometrías curadas",
+    )
+    comprobar_validacion_parser.add_argument(
+        "--campo",
+        type=Path,
+        default=Path("curated/validacion/campo"),
+        help="Directorio de los casos de campo",
+    )
+    comprobar_validacion_parser.set_defaults(func=_comprobar_validacion)
 
     publicar_parser = subparsers.add_parser(
         "publicar-capas",
