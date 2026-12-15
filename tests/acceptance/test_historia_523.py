@@ -147,6 +147,13 @@ def _bopm_citation(identifier: str) -> str:
     return f"BOPM de {int(stamp[6:])}-{stamp[4:6]}-{stamp[:4]}, p. {page.removeprefix('p')}"
 
 
+def _historic_findings() -> dict[str, dict[str, Any]]:
+    """Hallazgos del BOCM histórico (#810), por id, de `curated/bocm_historico/`."""
+    path = CURATED.parent / "bocm_historico" / "hallazgos.json"
+    data = _load(path)
+    return {item["id"]: item for item in data["hallazgos"]}
+
+
 def _curated_acts(code: str, name: str) -> list[dict[str, Any]]:
     """Los actos curados de la vía `name` en el municipio `code`, en la forma publicada."""
     data = _statuses()[code]
@@ -159,6 +166,15 @@ def _curated_acts(code: str, name: str) -> list[dict[str, Any]]:
         if dispositions.get(ident, {}).get("origen") == "inventario_comunidad":
             # Desde #630 (Aranjuez): un acto de inventario cita la hoja, sin boletín.
             url, fecha, cita = dispositions[ident]["url"], act["fecha"], INVENTORY_CITATION
+        elif dispositions.get(ident, {}).get("origen") == "bocm_historico":
+            # Desde #810: el acto cita el hallazgo revisado del BOCM histórico (boletín y página).
+            finding = _historic_findings()[ident]
+            day = finding["boletin"].split("-")[1]  # bocm-AAAAMMDD-n
+            fecha = f"{day[:4]}-{day[4:6]}-{day[6:]}"
+            cita = pls.LEGAL_STATUS_BOCM_HISTORIC_CITATION.format(
+                fecha=f"{day[6:]}-{day[4:6]}-{day[:4]}", pagina=finding["pagina"]
+            )
+            url = finding["url"]
         elif act["tipo"] == "clasificacion":
             order = orders[ident]
             url, fecha, cita = order["url_ficha"], order["fecha_orden"], ident
@@ -228,7 +244,8 @@ def _domain_acts(code: str, name: str) -> list[Any]:
     from parcel_intel.application.associate_legal_statuses import AssociateLegalStatusesUseCase
 
     loaded = AssociateLegalStatusesUseCase(
-        CuratedLegalStatusCatalog(CURATED), CuratedLegalWidthCatalog(CURATED)
+        CuratedLegalStatusCatalog(CURATED, CURATED.parent / "bocm_historico"),
+        CuratedLegalWidthCatalog(CURATED),
     ).load_statuses(code)
     assert isinstance(loaded, tuple)
     [status] = [s for s in loaded if normalize_trail_name(s.name) == normalize_trail_name(name)]
@@ -281,8 +298,9 @@ def test_ca3_fichero_curado_no_valido_o_estado_sin_texto_sale_con_1(
 def test_ca4_procedencia_con_las_disposiciones_citadas_y_el_aviso(ambito: Ambito) -> None:
     """CA4. Dado el `.procedencia.json`, entonces lleva el bloque `estado_juridico` con las disposiciones citadas (boletín, URL, fecha de descarga, licencia literal) y el aviso de uso."""
     block = ambito.sidecar["estado_juridico"]
-    # Desde #630 (Aranjuez) el bloque lleva también `textos_inventario` (#618).
-    assert set(block) == SIDECAR_KEYS | {"textos_inventario"}
+    # Desde #630 (Aranjuez) el bloque lleva también `textos_inventario` (#618) y, desde #810,
+    # `textos_bocm_historico`.
+    assert set(block) == SIDECAR_KEYS | {"textos_inventario", "textos_bocm_historico"}
     assert block["metodo"] == "estado_juridico_por_tramo_idem@1"
     assert block["uso"] == pls.LEGAL_STATUS_USE_NOTICE
     assert block["municipios_con_fichero"] == list(CURATED_MUNICIPALITIES)
@@ -300,6 +318,13 @@ def test_ca4_procedencia_con_las_disposiciones_citadas_y_el_aviso(ambito: Ambito
             continue
         assert set(disposition) == DISPOSITION_KEYS
         cita = disposition["cita"]
+        if cita.startswith("BOCM de "):
+            # Desde #810: hallazgo revisado del BOCM histórico; su ficha cita boletín y página.
+            historic = [d for d in curated.values() if d.get("origen") == "bocm_historico"]
+            assert disposition["url"] in {f["url"] for f in _historic_findings().values()}
+            assert disposition["licencia"] in {d["licencia"] for d in historic}
+            assert disposition["fecha_descarga"] in {d["fecha_descarga"] for d in historic}
+            continue
         source = orders.get(cita) or next(
             (
                 d
@@ -313,7 +338,11 @@ def test_ca4_procedencia_con_las_disposiciones_citadas_y_el_aviso(ambito: Ambito
         assert disposition["fecha_descarga"] == source["fecha_descarga"]
         assert disposition["url"] in (source.get("url"), source.get("url_ficha"))
     # #618: más las órdenes del BOE de Chinchón y Villaconejos (10 disposiciones).
-    boletines = [d["boletin"] for d in block["disposiciones"] if "boletin" in d]
+    boletines = [
+        d["boletin"]
+        for d in block["disposiciones"]
+        if "boletin" in d and not d["cita"].startswith("BOCM de ")  # (#810: aparte)
+    ]
     assert Counter(boletines) == {"BOCM": 5, "BOE": 4, "BOPM": 1}
     assert SUMMARY in ambito.stdout
 

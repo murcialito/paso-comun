@@ -272,6 +272,8 @@ def contrast_municipality(
         if not sections:
             continue  # huérfana: no se contrasta
         for act in status.acts:
+            if act.origin == "bocm_historico":
+                continue  # (#810) lo da el BOCM histórico, no la hoja del inventario
             if act.scope.kind == "tramos":
                 codes = [sections[s] for s in act.scope.sections if s in sections]
             else:
@@ -356,8 +358,11 @@ def contrast(
     """Contraste de todos los `estado_juridico.json` de `curated` con la hoja: asocia cada
     fichero con la capa de la IDEM (como `estado-juridico-vias`) y compara cada acto de
     cada vía casada (ver arriba). Lista vacía = coinciden."""
+    # Los hallazgos del BOCM histórico viven en la carpeta hermana (#810).
+    historic = curated.parent / "bocm_historico"
     use_case = AssociateLegalStatusesUseCase(
-        CuratedLegalStatusCatalog(curated), CuratedLegalWidthCatalog(curated)
+        CuratedLegalStatusCatalog(curated, historic if historic.is_dir() else None),
+        CuratedLegalWidthCatalog(curated),
     )
     widths = CuratedLegalWidthCatalog(curated)
     problems: list[str] = []

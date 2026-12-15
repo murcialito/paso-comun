@@ -98,6 +98,38 @@
   "disposiciones": [
    {
     "boletin": "BOCM",
+    "cita": "BOCM de 11-10-2000, p. 44; el boletín solo anuncia el acto, ver el documento original",
+    "fecha_descarga": "2026-12-13",
+    "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+    "origen": "BOCM, boletín completo (capa de OCR del PDF)",
+    "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2000/10/11/24200.PDF"
+   },
+   {
+    "boletin": "BOCM",
+    "cita": "BOCM de 17-11-1999, p. 29; el boletín solo anuncia el acto, ver el documento original",
+    "fecha_descarga": "2026-12-13",
+    "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+    "origen": "BOCM, boletín completo (capa de OCR del PDF)",
+    "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/1999/11/17/27300.pdf"
+   },
+   {
+    "boletin": "BOCM",
+    "cita": "BOCM de 19-06-2001, p. 25; el boletín solo anuncia el acto, ver el documento original",
+    "fecha_descarga": "2026-12-13",
+    "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+    "origen": "BOCM, boletín completo (capa de OCR del PDF)",
+    "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2001/06/19/14400.PDF"
+   },
+   {
+    "boletin": "BOCM",
+    "cita": "BOCM de 31-07-2001, p. 49; el boletín solo anuncia el acto, ver el documento original",
+    "fecha_descarga": "2026-12-13",
+    "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
+    "origen": "BOCM, boletín completo (capa de OCR del PDF)",
+    "url": "https://www.bocm.es/boletin/CM_Boletin_BOCM/2001/07/31/18000.PDF"
+   },
+   {
+    "boletin": "BOCM",
     "cita": "BOCM-20100420-5",
     "fecha_descarga": "2026-11-30",
     "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno",
@@ -199,6 +231,11 @@
    "huella": "37a59147def2d6b7df4aa13f4e44aa148bbb5312201ca59ccf43135218c98977",
    "url": "https://github.com/murcialito/paso-comun/issues/399#issuecomment-7288564258",
    "validado_por_fundador": "2026-11-30"
+  },
+  "textos_bocm_historico": {
+   "huella": "c9a070b6dc03fe8d6bc0077e67fb63584e886faba7843b6bcf09d932548d3fc0",
+   "url": "https://github.com/murcialito/paso-comun/pull/811",
+   "validado_por_fundador": "2026-12-14"
   },
   "textos_inventario": {
    "huella": "75048782aac6adb2046a0df2996ac1583382b8e863ae51e31b24bc1724bcf2fb",

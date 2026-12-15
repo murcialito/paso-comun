@@ -7,6 +7,54 @@
       "url": "https://www.comunidad.madrid/transparencia/sites/default/files/open-data/downloads/inventario_vp_mayo_2026.xlsx",
       "fecha_extraccion": "2026-12-05",
       "licencia": "La Comunidad de Madrid permite la reutilización de todos los contenidos y datos difundidos por medio de este sitio, siempre que no se indique lo contrario, a condición de que no se altere el contenido de la información, no se modifique o desnaturalice el sentido de la información, se mencione la fuente, se indique la fecha de extracción o uso de la información, y no se pueda deducir que la Comunidad de Madrid patrocina o apoya la actividad en la que se reutiliza la información."
+    },
+    {
+      "id": "bh-004",
+      "origen": "bocm_historico",
+      "fecha_descarga": "2026-12-13",
+      "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
+    },
+    {
+      "id": "bh-005",
+      "origen": "bocm_historico",
+      "fecha_descarga": "2026-12-13",
+      "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
+    },
+    {
+      "id": "bh-006",
+      "origen": "bocm_historico",
+      "fecha_descarga": "2026-12-13",
+      "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
+    },
+    {
+      "id": "bh-009",
+      "origen": "bocm_historico",
+      "fecha_descarga": "2026-12-13",
+      "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
+    },
+    {
+      "id": "bh-010",
+      "origen": "bocm_historico",
+      "fecha_descarga": "2026-12-13",
+      "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
+    },
+    {
+      "id": "bh-015",
+      "origen": "bocm_historico",
+      "fecha_descarga": "2026-12-13",
+      "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
+    },
+    {
+      "id": "bh-016",
+      "origen": "bocm_historico",
+      "fecha_descarga": "2026-12-13",
+      "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
+    },
+    {
+      "id": "bh-017",
+      "origen": "bocm_historico",
+      "fecha_descarga": "2026-12-13",
+      "licencia": "Sin condiciones de reutilización publicadas en el aviso legal del BOCM (consultado el 2026-11-29); solo datos de cita, uso interno"
     }
   ],
   "vias": [
@@ -24,6 +72,11 @@
           "tipo": "deslinde_aprobado",
           "disposicion": "INVENTARIO-VP-CM-2026-05",
           "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "amojonamiento",
+          "disposicion": "bh-009",
           "alcance": "via_completa"
         }
       ]
@@ -79,6 +132,11 @@
           "disposicion": "INVENTARIO-VP-CM-2026-05",
           "fecha": "1944-10-05",
           "alcance": "via_completa"
+        },
+        {
+          "tipo": "amojonamiento",
+          "disposicion": "bh-006",
+          "alcance": "via_completa"
         }
       ]
     },
@@ -97,6 +155,12 @@
           "disposicion": "INVENTARIO-VP-CM-2026-05",
           "fecha": "1944-10-05",
           "alcance": "via_completa"
+        },
+        {
+          "tipo": "amojonamiento",
+          "disposicion": "bh-004",
+          "alcance": "sin_tramo_asignado",
+          "tramo_descrito": "entre el punto 159 del deslinde y el límite con Toledo"
         }
       ]
     },
@@ -114,6 +178,11 @@
           "tipo": "deslinde_aprobado",
           "disposicion": "INVENTARIO-VP-CM-2026-05",
           "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "amojonamiento",
+          "disposicion": "bh-005",
           "alcance": "via_completa"
         }
       ]
@@ -151,6 +220,11 @@
           "disposicion": "INVENTARIO-VP-CM-2026-05",
           "fecha": "1944-10-05",
           "alcance": "via_completa"
+        },
+        {
+          "tipo": "amojonamiento",
+          "disposicion": "bh-016",
+          "alcance": "via_completa"
         }
       ]
     },
@@ -175,6 +249,16 @@
           "disposicion": "INVENTARIO-VP-CM-2026-05",
           "fecha": "1972-04-20",
           "alcance": "sin_tramo_asignado"
+        },
+        {
+          "tipo": "referencia_clasificacion",
+          "disposicion": "bh-015",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "amojonamiento",
+          "disposicion": "bh-017",
+          "alcance": "via_completa"
         }
       ]
     },
@@ -210,6 +294,11 @@
           "tipo": "deslinde_aprobado",
           "disposicion": "INVENTARIO-VP-CM-2026-05",
           "fecha": "1944-10-05",
+          "alcance": "via_completa"
+        },
+        {
+          "tipo": "amojonamiento",
+          "disposicion": "bh-010",
           "alcance": "via_completa"
         }
       ]

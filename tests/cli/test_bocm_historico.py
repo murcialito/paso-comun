@@ -20,11 +20,12 @@ def _run(monkeypatch: pytest.MonkeyPatch, *argv: str) -> int:
     return code if isinstance(code, int) else 1
 
 
-def test_ejemplo_sintetico_valida_solo_formato(monkeypatch: pytest.MonkeyPatch) -> None:
-    assert (
-        _run(monkeypatch, "bocm-historico-validar", "--fichero", str(EXAMPLE), "--solo-formato")
-        == 0
-    )
+def test_ejemplo_sintetico_valida_solo_formato(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    # Sin revisados: el revisados.json real cita ids que el ejemplo sintético no tiene (#810).
+    argv = ("--fichero", str(EXAMPLE), "--revisados", str(tmp_path / "no.json"), "--solo-formato")
+    assert _run(monkeypatch, "bocm-historico-validar", *argv) == 0
 
 
 def test_fichero_curado_valida_solo_formato_si_existe(monkeypatch: pytest.MonkeyPatch) -> None:

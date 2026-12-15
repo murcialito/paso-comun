@@ -438,8 +438,9 @@ def test_ca4_vias_json_e_indicios_de_chinchon_y_villaconejos(
         assert act["url"] == f"https://www.boe.es/buscar/doc.php?id={act['cita']}"
     block = ambito.sidecar["estado_juridico"]
     assert block["municipios_con_fichero"] == ["28013", "28043", "28052", "28170", "28180"]
-    # 10 de #618 más la disposición de inventario de Aranjuez (#630).
-    assert len(block["disposiciones"]) == 11
+    # 10 de #618, la disposición de inventario de Aranjuez (#630) y los 4 boletines del BOCM
+    # histórico con hallazgos revisados de Aranjuez (#810).
+    assert len(block["disposiciones"]) == 15
     assert {"BOE-A-1974-44784", "BOE-A-1972-46448"} <= {d["cita"] for d in block["disposiciones"]}
     # Las demás vías (28043, 28180 y el resto), iguales que lo publicado antes de #618
     # (`site/datos/vias.json` de main, sin las 11 vías que cambian).
@@ -583,8 +584,11 @@ def test_ca6_procedencia_de_una_disposicion_de_inventario(
     # Las de boletín, iguales que sin inventario.
     # (Desde #630 la procedencia lleva también la de inventario de Aranjuez; sin «boletin».)
     boletin = [d for d in block["disposiciones"] if "boletin" in d]
+    # (Las de `bocm_historico` (#810) son de 28013, que aquí se sustituye por el sintético.)
     assert boletin == [
-        d for d in ambito.sidecar["estado_juridico"]["disposiciones"] if "boletin" in d
+        d
+        for d in ambito.sidecar["estado_juridico"]["disposiciones"]
+        if "boletin" in d and "bocm.es/boletin/CM_Boletin_BOCM/" not in d["url"]
     ]
     # publicar-discrepancias
     base = tmp_path / "disc"
@@ -602,7 +606,11 @@ def test_ca6_procedencia_de_una_disposicion_de_inventario(
     assert set(block) == {"metodo", "textos", "uso", "disposiciones", "municipios_con_fichero"}
     assert all(set(d) == set(SIDECAR_DISPOSITION_KEYS) for d in block["disposiciones"])
     committed = _load(ROOT / "site" / "datos" / "vias.json.procedencia.json")["estado_juridico"]
-    assert block["disposiciones"] == [d for d in committed["disposiciones"] if "boletin" in d]
+    assert block["disposiciones"] == [
+        d
+        for d in committed["disposiciones"]
+        if "boletin" in d and "bocm.es/boletin/CM_Boletin_BOCM/" not in d["url"]  # (#810: aparte)
+    ]
     assert block["municipios_con_fichero"] == [
         m for m in committed["municipios_con_fichero"] if m != "28013"
     ]
@@ -717,6 +725,8 @@ def test_ca8_contraste_con_la_hoja_del_inventario(cache_dir: Path, tmp_path: Pat
     # Un fichero alterado (fecha de deslinde cambiada) falla con municipio, código y campo.
     altered = tmp_path / "alterado"
     shutil.copytree(CURATED, altered)
+    # Los hallazgos del BOCM histórico (#810) viven en la carpeta hermana de `curated`.
+    shutil.copytree(CURATED.parent / "bocm_historico", tmp_path / "bocm_historico")
     path = altered / "28180" / "estado_juridico.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     act = next(a for a in data["vias"][0]["actos"] if a["tipo"] == "deslinde_aprobado")
