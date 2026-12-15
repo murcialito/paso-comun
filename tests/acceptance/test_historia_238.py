@@ -10,6 +10,7 @@ import argparse
 import json
 import re
 import shutil
+from collections.abc import Mapping
 from datetime import date
 from pathlib import Path
 
@@ -18,8 +19,8 @@ import pytest
 from parcel_intel.cli import main as cli
 from parcel_intel.domain import inventory_status as mod
 from parcel_intel.domain.inventory_status import (
-    INVENTORY_TEMPLATES,
     FORBIDDEN_PHRASES,
+    INVENTORY_TEMPLATES,
     InventoryState,
     MunicipalInventoryStatus,
     compute_inventory_text_hash,
@@ -52,7 +53,7 @@ def _write(tmp_path: Path, municipios: list[dict[str, object]]) -> Path:
     return path
 
 
-def _seven(**overrides: dict[str, object]) -> list[dict[str, object]]:
+def _seven(**overrides: Mapping[str, object]) -> list[dict[str, object]]:
     return [
         {"ine": ine, "estado": "sin_localizar", "fecha": "2026-11-25", **overrides.get(ine, {})}
         for ine in HITO_MUNICIPALITY_CODES

@@ -55,6 +55,7 @@ def inventory_to_texts(inventory: PublishedInventory) -> tuple[str, str]:
         "url": SOURCE_URL,
         "fecha_descarga": inventory.data_date.isoformat(),
         "licencia": LICENSE,
+        "redistribucion": "publicable",  # dato propio (barrera de `scripts/construir_sitio.py`)
         "metodo": INVENTORY_FORMAT,
         "validacion_textos": {
             "fecha": inventory.validation.validated_by_founder.isoformat(),

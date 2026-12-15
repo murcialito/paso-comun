@@ -3,6 +3,7 @@
  "fuente": "Paso Común, estado del inventario de caminos por municipio (dato curado a mano)",
  "licencia": "CC BY 4.0",
  "metodo": "inventario_caminos@1",
+ "redistribucion": "publicable",
  "url": "https://github.com/murcialito/paso-comun/blob/main/curated/inventario/estado.json",
  "validacion_textos": {
   "fecha": "2026-12-15",

@@ -54,6 +54,7 @@ def test_escribe_fichero_y_procedencia_deterministas(tmp_path: Path) -> None:
         sidecar
     )
     assert sidecar["fecha_descarga"] == "2026-12-01"
+    assert sidecar["redistribucion"] == "publicable"
     assert sidecar["validacion_textos"]["sha256"] == compute_inventory_text_hash()
     assert sorted(p.name for p in tmp_path.iterdir()) == [
         "inventario.json",
