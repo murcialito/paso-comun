@@ -145,12 +145,20 @@ def test_ca2_contraste_con_la_hoja_del_inventario(cache_dir: Path) -> None:
     assert all(not row.bulletins() for row in rows)
     assert all(row.dates("clasificacion_aprobacion") == {date(1935, 9, 30)} for row in rows)
     assert all(row.dates("deslinde_total") == {date(1944, 10, 5)} for row in rows)
-    # El fichero curado: solo disposiciones de inventario, y solo las fechas de la hoja.
+    # El fichero curado: una disposición de inventario y, aparte, las del BOCM histórico (#810);
+    # los actos de inventario solo llevan las fechas de la hoja.
     doc = _real()
-    assert [d["origen"] for d in doc["disposiciones"]] == ["inventario_comunidad"]
+    assert [d["origen"] for d in doc["disposiciones"] if d["origen"] != "bocm_historico"] == [
+        "inventario_comunidad"
+    ]
     assert doc["disposiciones"][0]["id"] == INVENTORY_ID
     assert doc["disposiciones"][0]["url"] == INVENTORY_URL
-    actos = [(a["tipo"], a["fecha"], a["disposicion"]) for v in doc["vias"] for a in v["actos"]]
+    actos = [
+        (a["tipo"], a["fecha"], a["disposicion"])
+        for v in doc["vias"]
+        for a in v["actos"]
+        if a["disposicion"] == INVENTORY_ID
+    ]
     assert {(tipo, fecha) for tipo, fecha, _ in actos} == {
         ("clasificacion", "1935-09-30"),
         ("deslinde_aprobado", "1944-10-05"),
@@ -194,8 +202,10 @@ def test_ca3_publicar_vias_y_discrepancias_con_aranjuez_curado(
         expected = "deslindada"
         assert item["estado"] == expected, name
         assert item["actos"], name
-        assert all(a["url"] == INVENTORY_URL for a in item["actos"]), name
-        assert all(a["cita"] == INVENTORY_CITATION for a in item["actos"]), name
+        # Los actos `bocm_historico` (#810) citan su boletín, no el inventario.
+        inventario = [a for a in item["actos"] if "BOCM" not in a["cita"]]
+        assert inventario and all(a["url"] == INVENTORY_URL for a in inventario), name
+        assert all(a["cita"] == INVENTORY_CITATION for a in inventario), name
     assert routes["Vereda de Mora"]["texto"] == DELIMITED_1944
     block = _load(pub / "vias.json.procedencia.json")["estado_juridico"]
     [inventory] = [d for d in block["disposiciones"] if d.get("origen") == "inventario_comunidad"]
@@ -243,6 +253,7 @@ def test_ca4_todo_texto_de_aranjuez_nombra_el_inventario(ambito: Ambito, tmp_pat
         assert not any(word in texto.lower() for word in LEGAL_TEXT_WORDS), texto
         if item["estado"] != "sin_datos":
             assert "inventario de la Comunidad de Madrid" in texto, texto
-            assert all(a["url"] == INVENTORY_URL for a in item["actos"]), item["via"]
+            inventario = [a for a in item["actos"] if "BOCM" not in a["cita"]]  # (#810: aparte)
+            assert all(a["url"] == INVENTORY_URL for a in inventario), item["via"]
         if item["estado"] == "deslindada":
             assert "según el inventario de la Comunidad de Madrid" in texto, texto

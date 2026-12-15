@@ -584,8 +584,11 @@ def test_ca6_procedencia_de_una_disposicion_de_inventario(
     # Las de boletín, iguales que sin inventario.
     # (Desde #630 la procedencia lleva también la de inventario de Aranjuez; sin «boletin».)
     boletin = [d for d in block["disposiciones"] if "boletin" in d]
+    # (Las de `bocm_historico` (#810) son de 28013, que aquí se sustituye por el sintético.)
     assert boletin == [
-        d for d in ambito.sidecar["estado_juridico"]["disposiciones"] if "boletin" in d
+        d
+        for d in ambito.sidecar["estado_juridico"]["disposiciones"]
+        if "boletin" in d and "bocm.es/boletin/CM_Boletin_BOCM/" not in d["url"]
     ]
     # publicar-discrepancias
     base = tmp_path / "disc"
@@ -603,7 +606,11 @@ def test_ca6_procedencia_de_una_disposicion_de_inventario(
     assert set(block) == {"metodo", "textos", "uso", "disposiciones", "municipios_con_fichero"}
     assert all(set(d) == set(SIDECAR_DISPOSITION_KEYS) for d in block["disposiciones"])
     committed = _load(ROOT / "site" / "datos" / "vias.json.procedencia.json")["estado_juridico"]
-    assert block["disposiciones"] == [d for d in committed["disposiciones"] if "boletin" in d]
+    assert block["disposiciones"] == [
+        d
+        for d in committed["disposiciones"]
+        if "boletin" in d and "bocm.es/boletin/CM_Boletin_BOCM/" not in d["url"]  # (#810: aparte)
+    ]
     assert block["municipios_con_fichero"] == [
         m for m in committed["municipios_con_fichero"] if m != "28013"
     ]
@@ -718,6 +725,8 @@ def test_ca8_contraste_con_la_hoja_del_inventario(cache_dir: Path, tmp_path: Pat
     # Un fichero alterado (fecha de deslinde cambiada) falla con municipio, código y campo.
     altered = tmp_path / "alterado"
     shutil.copytree(CURATED, altered)
+    # Los hallazgos del BOCM histórico (#810) viven en la carpeta hermana de `curated`.
+    shutil.copytree(CURATED.parent / "bocm_historico", tmp_path / "bocm_historico")
     path = altered / "28180" / "estado_juridico.json"
     data = json.loads(path.read_text(encoding="utf-8"))
     act = next(a for a in data["vias"][0]["actos"] if a["tipo"] == "deslinde_aprobado")

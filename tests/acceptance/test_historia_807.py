@@ -50,6 +50,10 @@ def _wire(monkeypatch: pytest.MonkeyPatch, network: FakeNetwork) -> None:
 
 
 def _run(monkeypatch: pytest.MonkeyPatch, *argv: str) -> int:
+    if argv[0] == "bocm-historico-validar" and "--revisados" not in argv:
+        # El validador lee por defecto el `revisados.json` real (#810), que no casa con los
+        # hallazgos de estos tests: un fichero inexistente vale como «sin revisados».
+        argv = (*argv, "--revisados", "/nonexistent/revisados.json")
     monkeypatch.setattr(sys, "argv", ["parcel_intel.cli.main", *argv])
     with pytest.raises(SystemExit) as exit_info:
         main.main()

@@ -162,8 +162,11 @@ def test_ca1_el_fichero_curado_vacio_es_valido() -> None:
     path = ROOT_DIR / "curated" / "bocm_historico" / "revisados.json"
     raw = json.loads(path.read_text(encoding="utf-8"))
     hallazgos = json.loads((path.parent / "hallazgos.json").read_text(encoding="utf-8"))
-    assert raw == {"formato": REVIEWED_FORMAT, "revisados": []}
-    assert parse_reviewed(raw, parse_findings(hallazgos)) == ()
+    # Desde la revisión de Aranjuez el fichero ya trae entradas (id y huella de cada una).
+    assert raw["formato"] == REVIEWED_FORMAT
+    assert all(set(item) == {"id", "huella"} for item in raw["revisados"])
+    revisados = parse_reviewed(raw, parse_findings(hallazgos))
+    assert len(revisados) == len(raw["revisados"])
 
 
 # --- CA2 --------------------------------------------------------------------------------
