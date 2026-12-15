@@ -1,0 +1,12 @@
+{
+ "formato": "inventario_caminos@1",
+ "municipios": [
+  {"ine": "28013", "estado": "sin_localizar", "fecha": "2026-11-25"},
+  {"ine": "28019", "estado": "sin_localizar", "fecha": "2026-11-25"},
+  {"ine": "28043", "estado": "sin_localizar", "fecha": "2026-11-25"},
+  {"ine": "28052", "estado": "sin_localizar", "fecha": "2026-11-25"},
+  {"ine": "28157", "estado": "sin_localizar", "fecha": "2026-11-25"},
+  {"ine": "28170", "estado": "sin_localizar", "fecha": "2026-11-25"},
+  {"ine": "28180", "estado": "sin_localizar", "fecha": "2026-11-25"}
+ ]
+}
