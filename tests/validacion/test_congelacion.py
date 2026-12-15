@@ -8,13 +8,18 @@ from pathlib import Path
 import pytest
 
 from parcel_intel.adapters.validation_cases.congelacion import (
+    HUELLA_VACIA,
     Congelado,
     ErrorCongelacion,
+    OrigenPartes,
     calcular_huella,
     comprobar_integridad,
     congelar,
     contar_casos,
+    huella_conjunto,
+    huella_parte,
     leer_congelado,
+    partes_cambiadas,
     render_congelado,
     version_vigente,
 )
@@ -224,3 +229,194 @@ def test_congelado_es_inmutable() -> None:
     c = Congelado(1, "2026-12-01", 10, 5, "a" * 64, "validacion-v1")
     with pytest.raises(AttributeError):
         c.version = 2  # type: ignore[misc]
+
+
+# --- validacion-v2 con partes (historia #549, ADR 0143) ------------------------------------
+
+
+def _parte(carpeta: Path, ficheros: dict[str, bytes]) -> Path:
+    carpeta.mkdir(parents=True, exist_ok=True)
+    for nombre, contenido in ficheros.items():
+        (carpeta / nombre).write_bytes(contenido)
+    return carpeta
+
+
+def _congelar_v2(tmp_path: Path, geometrias: Path, campo: Path) -> Congelado:
+    ruta = escribir_casos(tmp_path)
+    congelar(ruta, FECHA, tmp_path)
+    return congelar(
+        ruta,
+        FECHA,
+        tmp_path,
+        version=2,
+        motivo="partes nuevas",
+        partes=OrigenPartes(geometrias, campo, 1, 3),
+    )
+
+
+def test_huella_parte_vacia_e_inexistente_es_la_constante(tmp_path: Path) -> None:
+    assert HUELLA_VACIA == hashlib.sha256(b"").hexdigest()
+    assert huella_parte(tmp_path / "no-existe") == HUELLA_VACIA
+    assert huella_parte(_parte(tmp_path / "vacia", {})) == HUELLA_VACIA
+
+
+def test_huella_parte_es_sha256sum_ordenado(tmp_path: Path) -> None:
+    carpeta = _parte(tmp_path / "p", {"28043.json": b"b", "28013.json": b"a"})
+    lineas = (
+        f"{hashlib.sha256(b'a').hexdigest()}  28013.json\n"
+        f"{hashlib.sha256(b'b').hexdigest()}  28043.json\n"
+    )
+    assert huella_parte(carpeta) == hashlib.sha256(lineas.encode()).hexdigest()
+    assert huella_parte(carpeta) != HUELLA_VACIA
+
+
+def test_huella_parte_ignora_no_json_y_subdirectorios(tmp_path: Path) -> None:
+    carpeta = _parte(tmp_path / "p", {"28013.json": b"a"})
+    antes = huella_parte(carpeta)
+    (carpeta / "LEEME.md").write_text("x", encoding="utf-8")
+    _parte(carpeta / "sub", {"28043.json": b"z"})
+    assert huella_parte(carpeta) == antes
+
+
+def test_renombrar_o_cambiar_un_byte_cambia_la_huella(tmp_path: Path) -> None:
+    carpeta = _parte(tmp_path / "p", {"28013.json": b"a"})
+    antes = huella_parte(carpeta)
+    (carpeta / "28013.json").rename(carpeta / "28043.json")
+    renombrada = huella_parte(carpeta)
+    assert renombrada != antes
+    (carpeta / "28043.json").write_bytes(b"a\n")
+    assert huella_parte(carpeta) not in (antes, renombrada)
+
+
+def test_huella_conjunto() -> None:
+    a, b, c = "1" * 64, "2" * 64, "3" * 64
+    texto = f"casos.json {a}\ngeometrias {b}\ncampo {c}\n"
+    assert huella_conjunto(a, b, c) == hashlib.sha256(texto.encode()).hexdigest()
+    assert huella_conjunto(a, c, b) != huella_conjunto(a, b, c)
+
+
+def test_congelar_v2_con_partes_escribe_y_se_lee(tmp_path: Path) -> None:
+    geometrias = _parte(tmp_path / "geo", {"28013.json": b"g"})
+    campo = _parte(tmp_path / "campo", {"28043.json": b"c"})
+    escrito = _congelar_v2(tmp_path, geometrias, campo)
+    leido = version_vigente(tmp_path)
+    assert leido == escrito
+    assert leido.partes is not None
+    assert leido.partes.sha256_geometrias == huella_parte(geometrias)
+    assert leido.partes.sha256_campo == huella_parte(campo)
+    assert leido.partes.geometrias_total == 1
+    assert leido.partes.campo_casos == 3
+    texto = (tmp_path / "CONGELADO-v2.md").read_text(encoding="utf-8")
+    claves = [linea.split(":")[0] for linea in texto.splitlines() if ": " in linea]
+    assert claves[-5:] == [
+        "sha256_geometrias",
+        "sha256_campo",
+        "sha256_conjunto",
+        "geometrias_total",
+        "campo_casos",
+    ]
+
+
+def test_partes_exigen_version_2(tmp_path: Path) -> None:
+    ruta = escribir_casos(tmp_path)
+    with pytest.raises(ErrorCongelacion, match="desde la versión 2"):
+        congelar(ruta, FECHA, tmp_path, partes=OrigenPartes(tmp_path, tmp_path, 0, 0))
+    assert not (tmp_path / "CONGELADO.md").exists()
+
+
+def _reescribir(ruta: Path, viejo: str, nuevo: str) -> None:
+    ruta.write_text(ruta.read_text(encoding="utf-8").replace(viejo, nuevo), encoding="utf-8")
+
+
+def test_claves_de_partes_todo_o_nada(tmp_path: Path) -> None:
+    _congelar_v2(tmp_path, tmp_path / "g", tmp_path / "c")
+    fichero = tmp_path / "CONGELADO-v2.md"
+    texto = fichero.read_text(encoding="utf-8")
+    fichero.write_text(
+        "\n".join(linea for linea in texto.splitlines() if not linea.startswith("campo_casos")),
+        encoding="utf-8",
+    )
+    with pytest.raises(ErrorCongelacion, match="incompletas"):
+        leer_congelado(fichero)
+
+
+def test_partes_en_v1_son_error(tmp_path: Path) -> None:
+    _congelar_v2(tmp_path, tmp_path / "g", tmp_path / "c")
+    texto = (tmp_path / "CONGELADO-v2.md").read_text(encoding="utf-8")
+    texto = texto.replace("version: 2", "version: 1")
+    (tmp_path / "otro.md").write_text(texto, encoding="utf-8")
+    with pytest.raises(ErrorCongelacion, match="desde la versión 2"):
+        leer_congelado(tmp_path / "otro.md")
+
+
+def test_conjunto_que_no_cuadra_es_error(tmp_path: Path) -> None:
+    congelado = _congelar_v2(tmp_path, tmp_path / "g", tmp_path / "c")
+    assert congelado.partes is not None
+    _reescribir(tmp_path / "CONGELADO-v2.md", congelado.partes.sha256_conjunto, "0" * 64)
+    with pytest.raises(ErrorCongelacion, match="no cuadra"):
+        leer_congelado(tmp_path / "CONGELADO-v2.md")
+
+
+def test_recuento_negativo_es_error(tmp_path: Path) -> None:
+    _congelar_v2(tmp_path, tmp_path / "g", tmp_path / "c")
+    _reescribir(tmp_path / "CONGELADO-v2.md", "campo_casos: 3", "campo_casos: -3")
+    with pytest.raises(ErrorCongelacion, match="entero no negativo"):
+        leer_congelado(tmp_path / "CONGELADO-v2.md")
+
+
+def test_partes_cambiadas_una_a_una_y_a_la_vez(tmp_path: Path) -> None:
+    geometrias = _parte(tmp_path / "geo", {"28013.json": b"g"})
+    campo = _parte(tmp_path / "campo", {"28043.json": b"c"})
+    vigente = _congelar_v2(tmp_path, geometrias, campo)
+    casos = tmp_path / "casos.json"
+    assert partes_cambiadas(vigente, casos, geometrias=geometrias, campo=campo) == ()
+    (campo / "28043.json").write_bytes(b"c2")
+    assert partes_cambiadas(vigente, casos, geometrias=geometrias, campo=campo) == ("campo",)
+    assert partes_cambiadas(vigente, casos, geometrias=geometrias, campo=None) == ()
+    (geometrias / "28013.json").write_bytes(b"g2")
+    casos.write_bytes(casos.read_bytes() + b"\n")
+    assert partes_cambiadas(vigente, casos, geometrias=geometrias, campo=campo) == (
+        "casos.json",
+        "geometrias",
+        "campo",
+    )
+
+
+def test_partes_cambiadas_con_vigente_v1_solo_mira_casos(tmp_path: Path) -> None:
+    ruta = escribir_casos(tmp_path)
+    v1 = congelar(ruta, FECHA, tmp_path)
+    otra = _parte(tmp_path / "geo", {"28013.json": b"g"})
+    assert partes_cambiadas(v1, ruta, geometrias=otra, campo=otra) == ()
+
+
+@pytest.mark.parametrize(
+    ("con_geometrias", "con_campo"),
+    [(True, True), (True, False), (False, True), (False, False)],
+)
+def test_se_congela_con_cualquier_combinacion_de_partes(
+    tmp_path: Path, con_geometrias: bool, con_campo: bool
+) -> None:
+    geometrias = _parte(tmp_path / "geo", {"28013.json": b"g"} if con_geometrias else {})
+    campo = tmp_path / "campo"
+    if con_campo:
+        _parte(campo, {"28043.json": b"c"})
+    congelado = _congelar_v2(tmp_path, geometrias, campo)
+    assert congelado.partes is not None
+    assert (congelado.partes.sha256_geometrias == HUELLA_VACIA) is not con_geometrias
+    assert (congelado.partes.sha256_campo == HUELLA_VACIA) is not con_campo
+    assert version_vigente(tmp_path) == congelado
+
+
+def test_comprobar_integridad_nombra_la_parte_cambiada(tmp_path: Path) -> None:
+    geometrias = _parte(tmp_path / "geo", {"28013.json": b"g"})
+    campo = _parte(tmp_path / "campo", {"28043.json": b"c"})
+    _congelar_v2(tmp_path, geometrias, campo)
+    casos = tmp_path / "casos.json"
+    assert comprobar_integridad(tmp_path, casos, geometrias=geometrias, campo=campo) == []
+    (geometrias / "28013.json").write_bytes(b"g2")
+    errores = comprobar_integridad(tmp_path, casos, geometrias=geometrias, campo=campo)
+    assert len(errores) == 1
+    assert errores[0].startswith("geometrias ha cambiado desde validacion-v2")
+    assert str(tmp_path) not in errores[0]
+    # Sin partes, la firma de siempre: solo casos.json.
+    assert comprobar_integridad(tmp_path, casos) == []
