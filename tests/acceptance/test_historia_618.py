@@ -438,8 +438,9 @@ def test_ca4_vias_json_e_indicios_de_chinchon_y_villaconejos(
         assert act["url"] == f"https://www.boe.es/buscar/doc.php?id={act['cita']}"
     block = ambito.sidecar["estado_juridico"]
     assert block["municipios_con_fichero"] == ["28013", "28043", "28052", "28170", "28180"]
-    # 10 de #618 más la disposición de inventario de Aranjuez (#630).
-    assert len(block["disposiciones"]) == 11
+    # 10 de #618, la disposición de inventario de Aranjuez (#630) y los 4 boletines del BOCM
+    # histórico con hallazgos revisados de Aranjuez (#810).
+    assert len(block["disposiciones"]) == 15
     assert {"BOE-A-1974-44784", "BOE-A-1972-46448"} <= {d["cita"] for d in block["disposiciones"]}
     # Las demás vías (28043, 28180 y el resto), iguales que lo publicado antes de #618
     # (`site/datos/vias.json` de main, sin las 11 vías que cambian).

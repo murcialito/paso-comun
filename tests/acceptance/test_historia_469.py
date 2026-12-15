@@ -137,6 +137,9 @@ def _copy(ambito: Ambito, tmp_path: Path) -> tuple[Path, Path, Path]:
     shutil.copytree(ambito.raw, raw)
     shutil.copytree(ambito.pub, pub)
     shutil.copytree(CURATED, curated)
+    # Los hallazgos del BOCM histórico viven en la carpeta hermana (#810): una disposición
+    # `bocm_historico` de estado_juridico.json solo vale si están junto a la copia.
+    shutil.copytree(CURATED.parent / "bocm_historico", curated.parent / "bocm_historico")
     return raw, pub, curated
 
 

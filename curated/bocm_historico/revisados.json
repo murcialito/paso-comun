@@ -1,4 +1,37 @@
 {
   "formato": "bocm_revisados@1",
-  "revisados": []
+  "revisados": [
+    {
+      "id": "bh-004",
+      "huella": "e1cf24cb04b29cd43833920d4a37396a71bd8c534b0121d439ac86ec7206f219"
+    },
+    {
+      "id": "bh-005",
+      "huella": "05a2bdfeb614268e5e99a20ceb2a629ab207e547135d10481a4781cb1b206297"
+    },
+    {
+      "id": "bh-006",
+      "huella": "2df359218c32482ddec2c696efa1b1f2e3e9d5d7445cab362475838de1c8c94a"
+    },
+    {
+      "id": "bh-009",
+      "huella": "66600d30f8ef237923e9e03173f5378ae3573d022a008ed18205199af941620d"
+    },
+    {
+      "id": "bh-010",
+      "huella": "4c87e6fac00401f169559cc91d46722f7c889c5d9584514d43fc26f56d6a3bb4"
+    },
+    {
+      "id": "bh-015",
+      "huella": "b10d894afe8be77f59221a26745a7ebbe2f59ba2ec19ed1a02b769c5d194acc9"
+    },
+    {
+      "id": "bh-016",
+      "huella": "be9fe3aa3f27312cc937f5fcf0786e90804270c21303d44dfa22b376174d6428"
+    },
+    {
+      "id": "bh-017",
+      "huella": "2522e77a86bab136f8b10e637fdf43e8ef012024c085e31db9e9f9bbf3faee29"
+    }
+  ]
 }

@@ -213,6 +213,7 @@ def test_ca3_publicar_vias_y_discrepancias_con_aranjuez_curado(
     base = tmp_path / "disc"
     curated_disc = base / "curated"
     shutil.copytree(CURATED, curated_disc)
+    shutil.copytree(CURATED.parent / "bocm_historico", base / "bocm_historico")  # (#810)
     document_, _ = h399._publish_ok(derived, base, capsys, {"VP-2": MORA}, curated=curated_disc)
     texts = {
         item["texto"]
