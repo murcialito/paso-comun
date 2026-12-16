@@ -2662,3 +2662,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `site/controlador.js`, `tests/site/visor.test.mjs` (cualquier fichero global nuevo del visor).
 - **Lección** (#238): con la marca por huella de textos nuevos aprobados en la propia historia, la URL de la marca es la de la PR: abre la PR en borrador con la marca en `None`, calcula la huella y ponla después con el número ya conocido; compara los textos del código con los del comentario aprobado de forma automática (extraer las comillas « » y comparar), no a ojo.
   - **Aplica a**: proceso (textos con marca del fundador).
+
+## [2026-12-16] Historia #819 — texto del SOLAPE: «cobertura parcial entre fuentes»
+
+- **Lección** (#819): cambiar etiqueta, plantilla o rótulo de un tipo de indicio **no toca `huella_indicio@1`** (lista blanca: geometría, tipo por código, confianza, criterio, fuentes, convergencia, estado jurídico, imágenes y `estado`/`via`/`km`/`muy_corto` del tramo), así que las decisiones de revisión importadas no caducan; solo cambian las huellas de textos (`public_card.VALIDATION`, `UNION_TEXT_VALIDATION`), que exigen la aprobación del fundador. Un test con una revisión de fixture (CA8) lo vigila. Para comprobarlo en datos reales guarda las huellas de antes (`tests/fixtures/historia_819/`) y compáralas con los ficheros publicados.
+  - **Aplica a**: `domain/public_card.py`, `domain/indicio_union_texts.py`, `domain/indicio_package.py`, cualquier cambio de textos públicos de indicios.
+- **Lección** (#819): al regenerar capas publicadas solo por un cambio de texto, la caché local puede ser más nueva o más vieja que lo publicado (decisiones, estado jurídico e imágenes de otras historias). Regenera en un directorio temporal, compara con lo publicado y vuelca solo los campos de texto (`etiqueta`, `texto`, `tramo.rotulo`, `union_fuentes_contraste.textos`); el resto se queda como estaba, para no mezclar cambios.
+  - **Aplica a**: `publicar-discrepancias`, historias de solo texto.
+- **Lección** (#819): una plantilla de unión que nombra las contrapartes necesita su propia plantilla y su marca; el `SOLAPE` unido ya no puede reutilizar el texto individual, que mostraría una sola fuente. Sin la marca vigente no se une ni `AUSENTE_EN_FUENTE` ni `SOLAPE`.
+  - **Aplica a**: `domain/indicio_union.py`, `domain/indicio_union_texts.py`.

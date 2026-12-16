@@ -94,7 +94,7 @@ Panel lateral (escritorio) u hoja inferior (móvil). Nunca popup.
 ```
 ┌─────────────────────────────────────┐
 │ INDICIO A VERIFICAR            ✕    │  ← tipo, en versalitas
-│ Solape parcial                      │  ← etiqueta (título)
+│ Cobertura parcial entre fuentes                      │  ← etiqueta (título)
 │ ●●● Confianza alta                  │  ← insignia con la muestra de la línea
 │                                     │
 │ Indicio a verificar: según vías     │  ← texto validado (#16/#169), tal cual
