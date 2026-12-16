@@ -5035,7 +5035,7 @@ test("H459 CA13: el GPX de un tramo admite indicio, ids_anteriores y tramo y no 
   const base = {
     type: "Feature",
     id: "1111111111111111",
-    properties: { etiqueta: "Solape parcial", texto: "Texto.", aviso: "Esto no es un dictamen.", confianza: "alta", criterio: "c", descripcion_criterio: "d", evidencia: [{ fuente: "idem", url: "https://x.test/?bbox=1" }], tipo: "t" },
+    properties: { etiqueta: "Cobertura parcial entre fuentes", texto: "Texto.", aviso: "Esto no es un dictamen.", confianza: "alta", criterio: "c", descripcion_criterio: "d", evidencia: [{ fuente: "idem", url: "https://x.test/?bbox=1" }], tipo: "t" },
     geometry: LINEA_412,
   };
   const tramo = {
@@ -5045,7 +5045,7 @@ test("H459 CA13: el GPX de un tramo admite indicio, ids_anteriores y tramo y no 
     km_fin: 3.9,
     longitud_m: 700,
     muy_corto: false,
-    rotulo: "km 3,2–3,9 · Solape parcial · MARCA459",
+    rotulo: "km 3,2–3,9 · Cobertura parcial entre fuentes · MARCA459",
     aviso: "Los km MARCA459 son orientativos.",
   };
   const con = { ...base, properties: { ...base.properties, indicio: "0123456789abcdef", ids_anteriores: ["0123456789abcdef"], tramo } };
@@ -6655,7 +6655,7 @@ const tramo460 = (via, ini, fin, extra = {}) => ({
   km_fin: fin,
   longitud_m: Math.round((fin - ini) * 1000),
   muy_corto: false,
-  rotulo: `km ${km460(ini)}–${km460(fin)} · Solape parcial · Municipio sintético A`,
+  rotulo: `km ${km460(ini)}–${km460(fin)} · Cobertura parcial entre fuentes · Municipio sintético A`,
   aviso: AVISO_KM_460,
   ...extra,
 });
@@ -6898,7 +6898,7 @@ test("H460 CA11: tras elegir otro tramo, acercar y el GPX actúan sobre ese tram
     geometry: LINEA_412,
   };
   const { xml } = generar412(f, { capaId: "discrepancias" });
-  for (const marca of [ID_A, "vp-sint-a", "ids_anteriores", "Solape parcial", AVISO_KM_460]) assert.ok(!xml.includes(marca), marca);
+  for (const marca of [ID_A, "vp-sint-a", "ids_anteriores", "Cobertura parcial entre fuentes", AVISO_KM_460]) assert.ok(!xml.includes(marca), marca);
 });
 
 test("H460 CA12: ni record_id, ni ti-…, ni referencias catastrales en el visor; la medición no conoce los tramos", async () => {
@@ -8919,7 +8919,7 @@ test("H759 CA15: el GPX admite la clave union y no la exporta", () => {
   const base = {
     type: "Feature",
     id: UNIDO,
-    properties: { etiqueta: "Solape parcial", texto: "Texto.", aviso: "Esto no es un dictamen.", confianza: "alta", criterio: "c", descripcion_criterio: "d", evidencia: [{ fuente: "idem", url: "https://x.test/?bbox=1" }], tipo: "t" },
+    properties: { etiqueta: "Cobertura parcial entre fuentes", texto: "Texto.", aviso: "Esto no es un dictamen.", confianza: "alta", criterio: "c", descripcion_criterio: "d", evidencia: [{ fuente: "idem", url: "https://x.test/?bbox=1" }], tipo: "t" },
     geometry: LINEA_412,
   };
   const union = { metodo: "union_contraste@1", fuentes: ["MARCA759"], origenes: [{ tramo: ABSORBIDO, indicio: INDICIO_ABSORBIDO, huella_sha256: "e".repeat(64) }] };

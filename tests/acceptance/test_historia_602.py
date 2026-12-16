@@ -226,7 +226,11 @@ def test_ca3_como_funciona() -> None:
     # Cartografía histórica: hoy da las imágenes de comparación; su capa, en preparación.
     assert "Hoy dan las imágenes de comparación" in texto
     assert "Una capa propia con los trazados de los mapas antiguos está en preparación" in texto
-    for tipo in ("Trazado en una fuente y no en otra.", "Desplazamiento entre fuentes.", "Solape"):
+    for tipo in (
+        "Trazado en una fuente y no en otra.",
+        "Desplazamiento entre fuentes.",
+        "Cobertura parcial entre fuentes.",
+    ):
         assert tipo in texto, tipo
     assert "ninguna inteligencia artificial" in texto
     assert "Una persona revisa cada tramo antes de publicarlo." in texto

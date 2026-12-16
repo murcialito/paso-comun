@@ -740,23 +740,20 @@ def test_ca15_union_fuera_del_kit_de_la_huella_y_del_paquete(tmp_path: Path) -> 
 def test_ca16_solape_sin_eje_y_desplazamiento(tmp_path: Path, marked: Any) -> None:
     """CA16. Dados dos indicios `SOLAPE` del mismo tramo, uno contra el Catastro y otro contra el
     IGN, cuando se publica, entonces sale una feature con las dos contrapartes en `evidencia` y en
-    `union.fuentes`, y con el texto de `SOLAPE` de hoy, que no nombra la fuente B y no necesita
-    marca nueva. Dados dos indicios **sin eje** de la misma clave, cuando se publica, entonces se
-    unen igual: el id es el del indicio del primer origen y el otro id de indicio pasa a
-    `ids_anteriores`. Dados dos `DESPLAZAMIENTO` de la misma clave, no se unen y se cuentan en
-    `pares_no_unidos`. Hoy no hay ninguno, ni tampoco ningún par sin eje."""
+    `union.fuentes`, y con el texto de unión de `SOLAPE` (desde #819, con su propia plantilla
+    y la marca de esa historia). Dados dos indicios **sin eje** de la misma clave, cuando se
+    publica, entonces se unen igual: el id es el del indicio del primer origen y el otro id
+    de indicio pasa a `ids_anteriores`. Dados dos `DESPLAZAMIENTO` de la misma clave, no se unen
+    y se cuentan en `pares_no_unidos`. Hoy no hay ninguno, ni tampoco ningún par sin eje."""
     tramos, indicios = _origin_pairs()
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(union_texts, "UNION_TEXT_VALIDATION", None)
-        _, _, document, _, _ = _publish(tmp_path / "solape", _records("SOLAPE"))
+    _, _, document, _, _ = _publish(tmp_path / "solape", _records("SOLAPE"))
     (feature,) = document["features"]
     props = feature["properties"]
     assert props["union"]["fuentes"] == [CATASTRO, IGN]
     assert [e["fuente"] for e in props["evidencia"][1:]] == [CATASTRO, IGN]
-    assert props["texto"] == (
-        "Indicio a verificar: el trazado de vías pecuarias (IDEM) coincide en parte con otro "
-        "elemento del mapa; conviene comprobarlo sobre el terreno."
-    )
+    assert props["texto"].startswith("Indicio a verificar: ")
+    assert "muestran el trazado de vías pecuarias (IDEM) en otra parte de la vía" in props["texto"]
+    assert "coincide en parte" not in props["texto"]
     # Sin eje (AUSENTE_EN_FUENTE): id del indicio del Catastro; el del IGN, en ids_anteriores.
     _, _, document, _, _ = _publish(tmp_path / "sin_eje", _records())
     (feature,) = document["features"]

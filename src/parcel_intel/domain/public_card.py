@@ -52,7 +52,7 @@ KIND_LABEL: Mapping[DiscrepancyKind, str] = MappingProxyType(
     {
         "AUSENTE_EN_FUENTE": "Trazado en una fuente y no en otra",
         "DESPLAZAMIENTO": "Desplazamiento entre fuentes",
-        "SOLAPE": "Solape parcial",
+        "SOLAPE": "Cobertura parcial entre fuentes",
     }
 )
 
@@ -67,8 +67,8 @@ TEMPLATES: Mapping[DiscrepancyKind, str] = MappingProxyType(
             "unos {n} m en este tramo."
         ),
         "SOLAPE": (
-            "Indicio a verificar: el trazado de {fuente_a} coincide en parte con otro "
-            "elemento del mapa; conviene comprobarlo sobre el terreno."
+            "Indicio a verificar: {fuente_b} muestra el trazado de {fuente_a} en otra parte "
+            "de la vía, pero no en el tramo marcado; conviene comprobarlo sobre el terreno."
         ),
     }
 )
@@ -88,9 +88,9 @@ class TextValidation:
 
 
 VALIDATION = TextValidation(
-    validated_by_founder=date(2026, 11, 26),
-    validation_url="https://github.com/murcialito/paso-comun/issues/16#issuecomment-7186000359",
-    text_hash="e188f341db01c25879884b6a62d6515321b06819af375a9fa30768fe5ccb651c",
+    validated_by_founder=date(2026, 12, 16),
+    validation_url="https://github.com/murcialito/paso-comun/issues/819#issuecomment-7783163821",
+    text_hash="1755daedc5df9b04f3c05a112575ee084add60bc5541c3f104c2fd12454af70c",
 )
 
 

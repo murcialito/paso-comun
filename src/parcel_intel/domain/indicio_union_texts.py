@@ -3,7 +3,7 @@ reglas técnicas del `.procedencia.json` (#759 y #804, ADR 0140).
 
 Patrón `TextValidation` (como `published_stretches.STRETCH_TEXTS`): los textos públicos nuevos
 llevan la marca del fundador con la huella de `union_text_fingerprint()`. Sin la marca vigente
-no se une ningún `AUSENTE_EN_FUENTE` (CA10); los `SOLAPE` usan el texto de hoy y se unen igual.
+no se une ningún `AUSENTE_EN_FUENTE` ni `SOLAPE` (CA10; #819 añade la plantilla del SOLAPE).
 
 Módulo hoja: solo importa `public_card`. Solo stdlib.
 """
@@ -20,12 +20,17 @@ UNION_CARD_TEMPLATE: Final = (
     "Indicio a verificar: según {fuente_a} ({anio_a}), existe un trazado en este "
     "tramo que no aparece ni en {fuentes_b}."
 )
+UNION_SOLAPE_CARD_TEMPLATE: Final = (
+    "Indicio a verificar: {fuentes_b} muestran el trazado de {fuente_a} en otra parte de la "
+    "vía, pero ninguna lo muestra en el tramo marcado; conviene comprobarlo sobre el terreno."
+)
 UNION_SOURCE_ITEM: Final = "{fuente} ({anio})"
 UNION_SOURCE_JOINER: Final = " ni en "
 
 UNION_TEXTS: Final[Mapping[str, str]] = MappingProxyType(
     {
         "UNION_CARD_TEMPLATE": UNION_CARD_TEMPLATE,
+        "UNION_SOLAPE_CARD_TEMPLATE": UNION_SOLAPE_CARD_TEMPLATE,
         "UNION_SOURCE_ITEM": UNION_SOURCE_ITEM,
         "UNION_SOURCE_JOINER": UNION_SOURCE_JOINER,
     }
@@ -33,13 +38,13 @@ UNION_TEXTS: Final[Mapping[str, str]] = MappingProxyType(
 """Textos públicos nuevos de la ficha, por nombre de constante. Huella propia."""
 
 UNION_TEXT_VALIDATION: TextValidation | None = TextValidation(
-    validated_by_founder=date(2026, 12, 10),
-    validation_url="https://github.com/murcialito/paso-comun/issues/759#issuecomment-7598493068",
-    text_hash="d2896ba2a848d1cb7be193ddcdf84026a84087e1beacf57d7410be19c136a120",
+    validated_by_founder=date(2026, 12, 16),
+    validation_url="https://github.com/murcialito/paso-comun/issues/819#issuecomment-7783163821",
+    text_hash="b6cac93b7d2ac1914b883b2075ed54e00d3cf909fb565588e2aac9b017f7047d",
 )
 """Marca de aprobación del fundador de `UNION_TEXTS` (fecha, URL de su comentario y huella de
 `compute_union_text_hash()`). None hasta que la dé: sin ella no se publican tramos unidos de tipo
-`AUSENTE_EN_FUENTE` (CA10)."""
+`AUSENTE_EN_FUENTE` ni `SOLAPE` (CA10)."""
 
 UNION_TEXTS_NOT_APPROVED: Final = (
     "unión por fuente de contraste: el texto de la ficha no tiene el visto bueno del fundador; "
@@ -88,9 +93,15 @@ def union_texts_approved() -> bool:
     return validation is not None and validation.text_hash == compute_union_text_hash()
 
 
-def union_card_text(subject: tuple[str, str], counterparts: Sequence[tuple[str, str]]) -> str:
-    """El texto de la ficha unida: `subject` y cada contraparte como (rótulo, año en texto)."""
+def union_card_text(
+    subject: tuple[str, str],
+    counterparts: Sequence[tuple[str, str]],
+    kind: str = "AUSENTE_EN_FUENTE",
+) -> str:
+    """El texto de la ficha unida: `subject` y cada contraparte como (rótulo, año en texto).
+    `kind` elige la plantilla (`SOLAPE` tiene la suya, #819)."""
     sources = UNION_SOURCE_JOINER.join(
         UNION_SOURCE_ITEM.format(fuente=label, anio=year) for label, year in counterparts
     )
-    return UNION_CARD_TEMPLATE.format(fuente_a=subject[0], anio_a=subject[1], fuentes_b=sources)
+    template = UNION_SOLAPE_CARD_TEMPLATE if kind == "SOLAPE" else UNION_CARD_TEMPLATE
+    return template.format(fuente_a=subject[0], anio_a=subject[1], fuentes_b=sources)

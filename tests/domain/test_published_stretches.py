@@ -40,7 +40,7 @@ def test_km_redondeo_half_up_sin_float() -> None:
 def test_rotulo_con_la_etiqueta_aprobada_de_16_tal_cual() -> None:
     label = ps.stretch_label(3200, 3900, "SOLAPE", "Colmenar de Oreja")
     assert label == f"km 3,2–3,9 · {KIND_LABEL['SOLAPE']} · Colmenar de Oreja"
-    assert label == "km 3,2–3,9 · Solape parcial · Colmenar de Oreja"
+    assert label == "km 3,2–3,9 · Cobertura parcial entre fuentes · Colmenar de Oreja"
 
 
 def test_id_publico_de_tramo_determinista_y_solo_con_datos_publicos() -> None:
