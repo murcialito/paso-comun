@@ -576,11 +576,11 @@ test("H760 CA20: la ficha del indicio ofrece «Estrechamiento: requiere deslinde
   };
   const { raiz, resultado } = await fichaIndicio({ respuestas });
   const caja = porAtributo(raiz, "data-calificativo", "estrechamiento_requiere_deslinde")[0];
-  assert.ok(textoDe(porClase(raiz, "pc-decision__calificativos")[0]).includes("Estrechamiento: requiere deslinde"));
+  assert.ok(textoDe(porClase(raiz, "pc-decision__calificativos")[0]).includes("Estrechamiento de la franja"));
   caja.checked = true;
   await resultado.decision.decidir("aprobado");
   assert.deepEqual(enviados[0].calificativos, ["estrechamiento_requiere_deslinde"]);
-  assert.ok(textoDe(seccion(raiz, "decision")).includes(`${TEXTOS.estadosCortos.aprobado} · estrechamiento: requiere deslinde · 2026-12-02 09:00 UTC`));
+  assert.ok(textoDe(seccion(raiz, "decision")).includes(`${TEXTOS.estadosCortos.aprobado} · estrechamiento de la franja · 2026-12-02 09:00 UTC`));
   assert.equal(caja.checked, false);
 });
 
@@ -603,7 +603,7 @@ test("H760 CA20: la ficha del tramo a verificar no ofrece calificativo", async (
 test("H760 CA20: «Tu decisión» muestra el calificativo que trae mis-decisiones", async () => {
   const conCalificativo = { ...propia(TRAMO_A, "aprobado"), calificativos: ["estrechamiento_requiere_deslinde"] };
   const { raiz } = await fichaIndicio({ respuestas: { [RUTA_MIS]: mis({ decisiones: [conCalificativo] }) } });
-  assert.ok(textoDe(seccion(raiz, "decision")).includes(`${TEXTOS.estadosCortos.aprobado} · estrechamiento: requiere deslinde · `));
+  assert.ok(textoDe(seccion(raiz, "decision")).includes(`${TEXTOS.estadosCortos.aprobado} · estrechamiento de la franja · `));
 });
 
 test("H760 CA20: la pestaña Indicios cuenta y filtra los aprobados con calificativo vigente", async () => {
@@ -621,11 +621,11 @@ test("H760 CA20: la pestaña Indicios cuenta y filtra los aprobados con califica
   caja.disparar("change");
   const visibles = porEtiqueta(porEtiqueta(panel, "tbody")[0], "tr").filter((tr) => !tr.hasAttribute("hidden"));
   assert.equal(visibles.length, 1);
-  assert.ok(textoDe(visibles[0]).includes("estrechamiento: requiere deslinde"));
+  assert.ok(textoDe(visibles[0]).includes("estrechamiento de la franja"));
 });
 
 test("H760 CA20: mis-decisiones con un calificativo fuera de la lista cerrada no vale", () => {
   const malo = mis({ decisiones: [{ ...propia(TRAMO_A, "aprobado"), calificativos: ["otro"] }] });
   assert.equal(validarMisDecisionesIndicios(malo, INE), null);
-  assert.deepEqual(CALIFICATIVOS_INDICIOS, ["estrechamiento_requiere_deslinde"]);
+  assert.deepEqual([...CALIFICATIVOS_INDICIOS], ["estrechamiento_requiere_deslinde", "desplazado_transitable", "acceso_dificil_sin_ocupacion", "desdibujado_sin_ocupacion"]);
 });

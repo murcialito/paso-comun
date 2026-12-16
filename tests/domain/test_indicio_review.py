@@ -308,3 +308,26 @@ def test_760_doble_revision_basta_con_una_aprobacion_con_calificativo() -> None:
     )
     item = _by_id(state)[ID_A]
     assert item.status == "approved" and item.qualifiers == (_Q,)
+
+
+# --- Historia #820: calificativos informativos y prioridad baja ------------------------------
+
+
+def test_820_los_informativos_van_al_final_con_el_resto_en_su_orden() -> None:
+    from dataclasses import replace
+
+    a = replace(_review(ID_A, INDICIO_AB, "ana"), qualifiers=("desplazado_transitable",))
+    b = replace(_review(ID_B, INDICIO_AB, "ana"), qualifiers=("estrechamiento_requiere_deslinde",))
+    state = _state(a, b)
+    assert [i.tramo_id for i in state.by_priority()] == [ID_B, ID_C, ID_D, ID_A]
+    assert _by_id(state)[ID_A].is_low_priority and not _by_id(state)[ID_B].is_low_priority
+
+
+def test_820_una_aprobacion_caducada_no_baja_la_prioridad() -> None:
+    from dataclasses import replace
+
+    stale = replace(
+        _review(ID_A, INDICIO_AB, "ana", sha="0" * 64), qualifiers=("acceso_dificil_sin_ocupacion",)
+    )
+    state = _state(stale)
+    assert [i.tramo_id for i in state.by_priority()] == [ID_A, ID_B, ID_C, ID_D]

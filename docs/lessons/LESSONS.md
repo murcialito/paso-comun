@@ -2662,3 +2662,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `site/controlador.js`, `tests/site/visor.test.mjs` (cualquier fichero global nuevo del visor).
 - **Lección** (#238): con la marca por huella de textos nuevos aprobados en la propia historia, la URL de la marca es la de la PR: abre la PR en borrador con la marca en `None`, calcula la huella y ponla después con el número ya conocido; compara los textos del código con los del comentario aprobado de forma automática (extraer las comillas « » y comparar), no a ojo.
   - **Aplica a**: proceso (textos con marca del fundador).
+
+## [2026-12-16] Historia #820 — calificativos informativos de un indicio
+
+- **Lección** (#820): el glosario del backoffice (`GLOSARIO` y `TEXTOS_GUIA` en `config.js`) lleva marca del fundador por huella: cambiar el término o el texto de «?» apaga la guía entera. Al renombrar un rótulo de interfaz (`TEXTOS_NAVEGACION.calificativos`) no toques el glosario; si el término del glosario debe cambiar, hace falta nueva aprobación y nueva huella. El «?» de una casilla de calificativo solo se pinta para el calificativo que el glosario explica (el estrechamiento); los demás no lo llevan.
+  - **Aplica a**: `infra/revision-worker/public/js/config.js`, `vista-decision.js`.
+- **Lección** (#820): `posicion` en la cola de indicios es la del fichero publicado, no el lugar en pantalla: con la partición «informativos al final» el número de la primera columna deja de ser correlativo a propósito. El dossier de `generate_dossier.py` no trata indicios, así que el orden de prioridad solo aplica a `revision-indicios` y a la cola.
+  - **Aplica a**: `cola-indicios.js`, `ReviewState.by_priority`.

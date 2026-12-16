@@ -1,10 +1,10 @@
 // Cola de revisión de los indicios (historia #567, ADR 0107 §5 y §8). Une `indice.json` (en el orden
-// del fichero publicado: NUNCA se reordena aquí) con `mis_decisiones_indicios@1` y da el estado de
+// del fichero publicado; solo pasan al final los de prioridad baja, #820) con `mis_decisiones_indicios@1` y da el estado de
 // cada tramo PARA QUIEN MIRA. Puro: sin DOM, sin red. Solo usa las decisiones propias, la lista de
 // tramos cerrados y, a quien puede desempatar, los tramos en disputa; nunca el contenido de
 // decisiones ajenas.
 
-import { CALIFICATIVOS_INDICIOS, TEXTOS, TEXTOS_INDICIOS } from "./config.js";
+import { CALIFICATIVOS_INDICIOS, CALIFICATIVOS_INFORMATIVOS, TEXTOS, TEXTOS_INDICIOS } from "./config.js";
 import { metrosTexto } from "./paquete.js";
 import { enlaceFichaIndicio, TRAMO_RE } from "./paquete-indicio.js";
 
@@ -84,7 +84,7 @@ function rotuloDe(c) {
 // respondió: los estados no se conocen y se dice, no se inventan).
 export function modeloColaIndicios(indice, mis) {
   const conteo = Object.fromEntries(ESTADOS_INDICIOS.map((e) => [e, 0]));
-  const filas = indice.indicios.map((c, i) => {
+  const filasPublicadas = indice.indicios.map((c, i) => {
     const estado = mis === null ? null : estadoDeIndicio(c.tramo_id, mis);
     if (estado !== null) conteo[estado] += 1;
     // Calificativo vigente (#760, CA20): solo el de una aprobación propia vigente.
@@ -105,6 +105,10 @@ export function modeloColaIndicios(indice, mis) {
       centro: c.centro ?? null,
     };
   });
+  // #820: los tramos con un calificativo informativo vigente van al final; el resto conserva el orden
+  // publicado (partición estable). `posicion` sigue siendo la del fichero publicado.
+  const informativo = (f) => f.calificativos.some((c) => CALIFICATIVOS_INFORMATIVOS.includes(c));
+  const filas = [...filasPublicadas.filter((f) => !informativo(f)), ...filasPublicadas.filter(informativo)];
   // «en disputa» solo lo ve quien desempata (la API da `disputas` solo a esa persona).
   const mostrados = mis === null || mis.disputas === null ? ESTADOS_INDICIOS.filter((e) => e !== "en_disputa") : ESTADOS_INDICIOS;
   const ids = new Set(indice.indicios.map((c) => c.tramo_id));
