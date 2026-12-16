@@ -426,6 +426,20 @@ _INDICIO_PROPS = {
     "planeamiento",  # #403 (ADR 0124): contexto de planeamiento, si cruza parcelación
     "union",  # #759 (ADR 0133): tramo unido por fuente de contraste, con la huella de cada origen
 }
+# Lista blanca de la capa de tramos a verificar (#170/#171, ADR 0048): la ficha de los indicios
+# (ADR 0044) sin criterio ni tramo, más la modalidad de revisión de #244 (nunca quién revisó).
+_CANDIDATO_PROPS = {
+    "etiqueta",
+    "texto",
+    "aviso",
+    "aviso_omision",
+    "confianza",
+    "evidencia",
+    "convergencia",
+    "imagenes_comparacion",
+    "desaparicion",  # #253 (ADR 0063): intervalo de desaparición, si lo hay
+    "revision",  # #244 (ADR 0068): simple | doble | desempate
+}
 _PROHIBIDAS = re.compile(r"catastr|titular|propietari|refcat|referencia_catastral", re.IGNORECASE)
 
 
@@ -449,6 +463,8 @@ def _comprobar_datos(datos: Path) -> None:
         except ValueError:
             continue  # el JSON roto sintético de CA9
         permitidas = _INDICIO_PROPS if geojson.parent.name == "discrepancias" else _FEATURE_PROPS
+        if geojson.parent.name == "candidatos":
+            permitidas = _CANDIDATO_PROPS
         if geojson.name == "cobertura.geojson":
             permitidas = {"ine", "nombre"}  # historia #185: contorno de cada municipio cubierto
         if geojson.parent.name == "montes_utilidad_publica":
