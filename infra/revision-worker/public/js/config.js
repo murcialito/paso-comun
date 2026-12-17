@@ -430,10 +430,16 @@ export const TEXTOS_NAVEGACION = Object.freeze({
   con_calificativo: "Con calificativo",
   solo_calificativo: "Solo con calificativo",
   calificativos: Object.freeze({
-    estrechamiento_requiere_deslinde: "Estrechamiento: requiere deslinde",
+    estrechamiento_requiere_deslinde: "Estrechamiento de la franja",
+    desplazado_transitable: "Trazado desplazado, transitable (informativo)",
+    acceso_dificil_sin_ocupacion: "Acceso difícil, sin ocupación (informativo)",
+    desdibujado_sin_ocupacion: "Camino desdibujado, sin ocupación (informativo)",
   }),
   calificativos_cortos: Object.freeze({
-    estrechamiento_requiere_deslinde: "estrechamiento: requiere deslinde",
+    estrechamiento_requiere_deslinde: "estrechamiento de la franja",
+    desplazado_transitable: "desplazado, transitable",
+    acceso_dificil_sin_ocupacion: "acceso difícil, sin ocupación",
+    desdibujado_sin_ocupacion: "desdibujado, sin ocupación",
   }),
   calificativo_leyenda: "Calificativo de la aprobación",
   calificativo_solo_aprobar: "Solo se guarda si apruebas. Para rechazar, desmárcalo.",
@@ -445,9 +451,13 @@ export const TEXTOS_NAVEGACION = Object.freeze({
   calificativo_con_rechazo: "El calificativo solo vale al aprobar: desmárcalo para rechazar.",
 });
 
+// Calificativos informativos (#820): prioridad baja; en la cola van al final. Subconjunto de la lista
+// de abajo; un test lo compara con `INFORMATIVE_QUALIFIERS` del dominio.
+export const CALIFICATIVOS_INFORMATIVOS = Object.freeze(["desplazado_transitable", "acceso_dificil_sin_ocupacion", "desdibujado_sin_ocupacion"]);
+
 // Lista cerrada de calificativos de una aprobación de indicio (#760, ADR 0134 §3). Un test la
 // compara con `INDICIO_QUALIFIERS` del dominio y con `CALIFICATIVOS_INDICIOS` del Worker.
-export const CALIFICATIVOS_INDICIOS = Object.freeze(["estrechamiento_requiere_deslinde"]);
+export const CALIFICATIVOS_INDICIOS = Object.freeze(["estrechamiento_requiere_deslinde", "desplazado_transitable", "acceso_dificil_sin_ocupacion", "desdibujado_sin_ocupacion"]);
 
 // Glosario de términos técnicos y avisos de las imágenes de revisión (CA10, CA14). Explican la
 // evidencia, así que llevan marca del fundador por huella (`textoCanonicoGuia()`, patrón de #510)

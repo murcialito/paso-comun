@@ -9,7 +9,7 @@
 
 export const DECISIONES_CANDIDATOS = Object.freeze(["aprobado", "rechazado", "dudoso"]);
 export const DECISIONES_INDICIOS = Object.freeze(["aprobado", "rechazado"]);
-export const CALIFICATIVOS_INDICIOS = Object.freeze(["estrechamiento_requiere_deslinde"]);
+export const CALIFICATIVOS_INDICIOS = Object.freeze(["estrechamiento_requiere_deslinde", "desplazado_transitable", "acceso_dificil_sin_ocupacion", "desdibujado_sin_ocupacion"]);
 
 // Motivos por los que un elemento no sale en la exportación, en este orden.
 export const MOTIVOS = Object.freeze([

@@ -546,10 +546,10 @@ def test_ca22_revision_indicios_cuenta_y_lista_y_no_se_publica(
     sin = review_entry(ID_D, INDICIO_D, "revisora-a")
     write_reviews(tmp_path / "curated", "revisora-a", [con, caducada, sin])
     listado = _listing(tmp_path, capsys)
-    assert "  estrechamiento (requiere deslinde): 1" in listado
+    assert "  estrechamiento de la franja: 1" in listado
     solo = _listing(tmp_path, capsys, "--calificativo", QUALIFIER)
     lineas = solo.splitlines()
-    assert lineas[0] == f"{INE}: estrechamiento (requiere deslinde): 1"
+    assert lineas[0] == f"{INE}: estrechamiento de la franja: 1"
     assert len(lineas) == 2 and lineas[1].startswith(f"  {ID_A} ")
     assert ID_B not in solo and ID_D not in solo
     # La publicación ignora el calificativo: mismos bytes con y sin él.

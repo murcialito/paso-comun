@@ -2663,6 +2663,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección** (#238): con la marca por huella de textos nuevos aprobados en la propia historia, la URL de la marca es la de la PR: abre la PR en borrador con la marca en `None`, calcula la huella y ponla después con el número ya conocido; compara los textos del código con los del comentario aprobado de forma automática (extraer las comillas « » y comparar), no a ojo.
   - **Aplica a**: proceso (textos con marca del fundador).
 
+## [2026-12-16] Historia #820 — calificativos informativos de un indicio
+
+- **Lección** (#820): el glosario del backoffice (`GLOSARIO` y `TEXTOS_GUIA` en `config.js`) lleva marca del fundador por huella: cambiar el término o el texto de «?» apaga la guía entera. Al renombrar un rótulo de interfaz (`TEXTOS_NAVEGACION.calificativos`) no toques el glosario; si el término del glosario debe cambiar, hace falta nueva aprobación y nueva huella. El «?» de una casilla de calificativo solo se pinta para el calificativo que el glosario explica (el estrechamiento); los demás no lo llevan.
+  - **Aplica a**: `infra/revision-worker/public/js/config.js`, `vista-decision.js`.
+- **Lección** (#820): `posicion` en la cola de indicios es la del fichero publicado, no el lugar en pantalla: con la partición «informativos al final» el número de la primera columna deja de ser correlativo a propósito. El dossier de `generate_dossier.py` no trata indicios, así que el orden de prioridad solo aplica a `revision-indicios` y a la cola.
+  - **Aplica a**: `cola-indicios.js`, `ReviewState.by_priority`.
 ## [2026-12-16] Historia #819 — texto del SOLAPE: «cobertura parcial entre fuentes»
 
 - **Lección** (#819): cambiar etiqueta, plantilla o rótulo de un tipo de indicio **no toca `huella_indicio@1`** (lista blanca: geometría, tipo por código, confianza, criterio, fuentes, convergencia, estado jurídico, imágenes y `estado`/`via`/`km`/`muy_corto` del tramo), así que las decisiones de revisión importadas no caducan; solo cambian las huellas de textos (`public_card.VALIDATION`, `UNION_TEXT_VALIDATION`), que exigen la aprobación del fundador. Un test con una revisión de fixture (CA8) lo vigila. Para comprobarlo en datos reales guarda las huellas de antes (`tests/fixtures/historia_819/`) y compáralas con los ficheros publicados.

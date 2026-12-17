@@ -40,10 +40,21 @@ OrphanReason = Literal["tramo_sustituido", "id_anterior", "indicio_retirado"]
 
 ORPHAN_REASONS: Final[tuple[str, ...]] = get_args(OrphanReason)
 
-IndicioQualifier = Literal["estrechamiento_requiere_deslinde"]
+IndicioQualifier = Literal[
+    "estrechamiento_requiere_deslinde",
+    "desplazado_transitable",
+    "acceso_dificil_sin_ocupacion",
+    "desdibujado_sin_ocupacion",
+]
 INDICIO_QUALIFIERS: Final[tuple[IndicioQualifier, ...]] = get_args(IndicioQualifier)
-"""Lista cerrada de calificativos de una aprobación de indicio (#760, ADR 0134 §7). Internos:
-se cuentan y se listan, no se publican ni entran en ninguna huella."""
+"""Lista cerrada de calificativos de una aprobación de indicio (#760, #820, ADR 0134 §7).
+Internos: se cuentan y se listan, no se publican ni entran en ninguna huella."""
+
+INFORMATIVE_QUALIFIERS: Final[frozenset[IndicioQualifier]] = frozenset(
+    ("desplazado_transitable", "acceso_dificil_sin_ocupacion", "desdibujado_sin_ocupacion")
+)
+"""Calificativos informativos (#820): el tramo no corta el paso ni lo ocupa nadie; prioridad
+baja en las listas internas, la cola de revisión y el dossier. Solo ordenan."""
 
 
 def qualifiers_problem(qualifiers: object, approved: bool) -> str | None:
@@ -150,6 +161,11 @@ class ReviewedIndicio:
         return self.item.tramo_id
 
     @property
+    def is_low_priority(self) -> bool:
+        """Lleva algún calificativo informativo vigente (#820): va al final de las listas."""
+        return any(q in INFORMATIVE_QUALIFIERS for q in self.qualifiers)
+
+    @property
     def qualifiers(self) -> tuple[IndicioQualifier, ...]:
         """Unión, en el orden de INDICIO_QUALIFIERS, de los calificativos de las aprobaciones de
         `used` con la huella actual. Vacío si el estado no es `approved`. Una aprobación
@@ -191,6 +207,13 @@ class IndicioReviewState:
     def is_current(self) -> bool:
         """Sin aprobaciones caducadas ni revisiones huérfanas (`en_disputa` no caduca)."""
         return not self.stale_ids() and not self.orphans
+
+    def by_priority(self) -> tuple[ReviewedIndicio, ...]:
+        """Orden de las listas internas (#820): los tramos con calificativo informativo vigente
+        al final; el resto, y el orden relativo dentro de cada grupo, como el publicado."""
+        return tuple(i for i in self.indicios if not i.is_low_priority) + tuple(
+            i for i in self.indicios if i.is_low_priority
+        )
 
     def with_qualifier(self, qualifier: IndicioQualifier) -> tuple[ReviewedIndicio, ...]:
         """Tramos aprobados con ese calificativo vigente, en el orden publicado (#760)."""

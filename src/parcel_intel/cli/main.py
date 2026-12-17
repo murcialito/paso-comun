@@ -3572,7 +3572,7 @@ def _print_indicio_review_listing(listing: MunicipalIndicioReviewListing) -> Non
             f"doble ({reviewers} revisoras)" if state.roster.double_required() else "transición"
         )
         print(f"{code}: régimen={regime}")
-    for item in state.indicios:
+    for item in state.by_priority():  # #820: los informativos al final
         approved = ""
         stale = item.stale_approvals()
         if item.status == "stale" and stale:
@@ -3616,7 +3616,10 @@ def _print_indicio_review_listing(listing: MunicipalIndicioReviewListing) -> Non
 
 
 QUALIFIER_LABELS: Mapping[str, str] = {
-    "estrechamiento_requiere_deslinde": "estrechamiento (requiere deslinde)",
+    "estrechamiento_requiere_deslinde": "estrechamiento de la franja",
+    "desplazado_transitable": "trazado desplazado, transitable",
+    "acceso_dificil_sin_ocupacion": "acceso difícil, sin ocupación",
+    "desdibujado_sin_ocupacion": "camino desdibujado, sin ocupación",
 }
 """Rótulo de cada calificativo en la salida de `revision-indicios` (#760)."""
 

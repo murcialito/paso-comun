@@ -85,7 +85,8 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
       etiquetaCaja.appendChild(caja);
       etiquetaCaja.appendChild(el("span", null, nav.calificativos[id]));
       fila.appendChild(etiquetaCaja);
-      const a = ayuda("calificativo");
+      // El glosario aprobado solo explica el estrechamiento (#820): los informativos no llevan «?».
+      const a = id === "estrechamiento_requiere_deslinde" ? ayuda("calificativo") : null;
       if (a) fila.appendChild(a);
       grupoCalificativos.appendChild(fila);
       cajas.push(caja);
