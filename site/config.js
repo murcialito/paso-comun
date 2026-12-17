@@ -302,8 +302,8 @@ export const CONFIG = Object.freeze({
     // Título y nota: literales aprobados por el fundador (`INFORMATIVOS_VALIDACION`).
     Object.freeze({
       id: "discrepancias_informativas",
-      datosDe: "discrepancias",
       titulo: "Trazados informativos (prioridad baja)",
+      datosDe: "discrepancias",
       nota: "Tramos revisados por una persona que difieren del trazado oficial pero no impiden el paso. Son informativos: no son cortes ni indican ninguna irregularidad. Pueden interesar al ayuntamiento para aclarar el trazado.",
       fuente: "Parcel Intel, indicios de discrepancia entre trazados",
       atribucion: "Indicios elaborados por Paso Común a partir de las fuentes que cita cada ficha",

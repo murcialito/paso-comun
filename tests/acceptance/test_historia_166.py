@@ -185,12 +185,14 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
         "planeamiento",
         "nomenclator_ngbe",
         "discrepancias",
+        "discrepancias_informativas",  # #825
         "candidatos",
     }
     familias = {
         "vias_pecuarias": "vias",
         "camino_actual": "camino",
         "discrepancias": "indicio",
+        "discrepancias_informativas": "informativo",  # #825
         "candidatos": "candidato",
         "montes_utilidad_publica": "monte",
         "servidumbre_cauces": "servidumbre",
@@ -198,7 +200,7 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
         "nomenclator_ngbe": "ngbe",
     }
     capas = _buscar(raiz, "li", "pc-capa")
-    assert len(capas) == 8
+    assert len(capas) == 9  # #825: capa informativa
     visto = []
     for li in capas:
         filas = [h for h in li.hijos if h.tag == "label"]
@@ -252,6 +254,7 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
         "planeamiento",
         "nomenclator_ngbe",
         "discrepancias",
+        "discrepancias_informativas",  # #825
         "candidatos",
     ]
     html = INDEX.read_text(encoding="utf-8")
@@ -261,7 +264,7 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
     nativos = ("select", "input", "textarea")
     controles = [n for n in raiz.descendientes() if n.tag in nativos]
     # #226: montes de utilidad pública; #355: servidumbre; #633: NGBE; #402: planeamiento
-    assert len(controles) == 11
+    assert len(controles) == 12  # #825: interruptor de la capa informativa
     etiquetas = {n.attrs.get("for") for n in _buscar(raiz, "label")}
     for c in controles:
         assert c.attrs.get("id") in etiquetas
