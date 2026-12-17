@@ -18,10 +18,23 @@ class PublicReviewMark:
 
 
 @dataclass(frozen=True)
+class PublicInformativeMark:
+    """Clave `informativo` de un tramo «revisado» con calificativos informativos vigentes
+    (#825, ADR 0145): solo los textos aprobados, nunca el identificador del calificativo."""
+
+    textos: tuple[str, ...]  # no vacía, sin repetidos, en el orden de INDICIO_QUALIFIERS
+
+    def __post_init__(self) -> None:
+        if not self.textos or len(set(self.textos)) != len(self.textos):
+            raise ValueError("PublicInformativeMark: textos vacíos o repetidos")
+
+
+@dataclass(frozen=True)
 class IndicioPublicMarks:
     tramo_id: str
     review: PublicReviewMark | None
     field: PublicFieldMark | None
+    informative: PublicInformativeMark | None = None
 
 
 @dataclass(frozen=True)
@@ -38,3 +51,6 @@ class IndicioReviewNotes:
     orphan_reviews: int = 0
     stale_checks: int = 0
     orphan_checks: int = 0
+    # Bloque `indicios_informativos` (#825, ADR 0145): tramos informativos y marca de sus textos.
+    informative: int = 0
+    informative_validation: TextValidation | None = None

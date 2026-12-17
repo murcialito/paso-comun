@@ -656,3 +656,119 @@ def test_735_campo_junto_a_sin_confirmar_no_se_publica_por_defecto(
     with pytest.raises(PublishedLayerError, match="sin confirmar"):
         GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish([publication])
     assert list(tmp_path.iterdir()) == []
+
+
+# --- Capa informativa (historia #825, ADR 0145) ---------------------------------------------
+
+
+def _informative(
+    monkeypatch: pytest.MonkeyPatch, textos: tuple[str, ...] | None = None
+) -> DiscrepancyLayerPublication:
+    from parcel_intel.domain import indicio_informative_texts as informative
+    from parcel_intel.domain.indicio_public_marks import PublicInformativeMark
+
+    publication = _marked(monkeypatch)
+    (item,) = publication.content.items
+    chosen = textos or (informative.INFORMATIVE_CARD_TEXTS["desplazado_transitable"],)
+    notes = publication.review_notes
+    assert notes is not None
+    content = dataclasses.replace(
+        publication.content,
+        items=(dataclasses.replace(item, informative_mark=PublicInformativeMark(chosen)),),
+    )
+    return dataclasses.replace(
+        publication,
+        content=content,
+        review_notes=dataclasses.replace(
+            notes,
+            informative=1,
+            informative_validation=informative.INDICIO_INFORMATIVE_TEXT_VALIDATION,
+        ),
+    )
+
+
+def test_825_feature_con_informativo_y_bloque_del_sidecar(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from parcel_intel.domain import indicio_informative_texts as informative
+
+    publication = _informative(monkeypatch)
+    sink = GeoJsonPublishedDiscrepancySink(tmp_path, REPO)
+    (feature,) = sink.render(publication).features
+    assert feature.properties["informativo"] == {
+        "textos": [informative.INFORMATIVE_CARD_TEXTS["desplazado_transitable"]]
+    }
+    sink.publish([publication])
+    sidecar = _load(tmp_path / "discrepancias" / "28043.geojson.procedencia.json")
+    block = sidecar["indicios_informativos"]
+    mark = informative.INDICIO_INFORMATIVE_TEXT_VALIDATION
+    assert mark is not None
+    assert block == {
+        "metodo": "capa_informativa_indicio@1",
+        "textos": {
+            "validado_por_fundador": "2026-12-16",
+            "url": mark.validation_url,
+            "huella": mark.text_hash,
+        },
+        "recuento": 1,
+    }
+
+
+def test_825_sin_informativos_no_hay_clave_ni_bloque(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    publication = _marked(monkeypatch)
+    sink = GeoJsonPublishedDiscrepancySink(tmp_path, REPO)
+    (feature,) = sink.render(publication).features
+    assert "informativo" not in feature.properties
+    sink.publish([publication])
+    sidecar = _load(tmp_path / "discrepancias" / "28043.geojson.procedencia.json")
+    assert "indicios_informativos" not in sidecar
+
+
+@pytest.mark.parametrize(
+    "textos",
+    [
+        ("Informativo: un texto que no es el aprobado.",),
+        (
+            "Informativo: el camino se ha ido desdibujando con el tiempo; no se observa ocupación.",
+            "Informativo: trazado desplazado respecto al oficial, transitable.",
+        ),
+    ],
+)
+def test_825_texto_no_aprobado_o_fuera_de_orden_no_escribe_nada(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, textos: tuple[str, ...]
+) -> None:
+    publication = _informative(monkeypatch, textos)
+    with pytest.raises(PublishedLayerError, match="indicios informativos"):
+        GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish([publication])
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_825_sin_la_marca_de_los_textos_o_sin_revisado_no_escribe_nada(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from parcel_intel.domain import indicio_informative_texts as informative
+
+    publication = _informative(monkeypatch)
+    (item,) = publication.content.items
+    unconfirmed = dataclasses.replace(
+        publication.content,
+        items=(
+            dataclasses.replace(
+                item,
+                review_mark=dataclasses.replace(
+                    item.review_mark,  # type: ignore[type-var]
+                    estado="sin_confirmar",
+                    texto="Revisado a mano: sin confirmar.",
+                ),
+            ),
+        ),
+    )
+    sink = GeoJsonPublishedDiscrepancySink(tmp_path, REPO)
+    with pytest.raises(PublishedLayerError, match="indicios informativos"):
+        sink.publish([dataclasses.replace(publication, content=unconfirmed)])
+    monkeypatch.setattr(informative, "INDICIO_INFORMATIVE_TEXT_VALIDATION", None)
+    with pytest.raises(PublishedLayerError, match="indicios informativos"):
+        sink.publish([publication])
+    assert list(tmp_path.iterdir()) == []

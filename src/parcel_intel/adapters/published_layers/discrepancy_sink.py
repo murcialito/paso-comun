@@ -105,6 +105,10 @@ from parcel_intel.domain.indicio_images import (
     IndicioImagesNotes,
     check_indicio_images,
 )
+from parcel_intel.domain.indicio_informative_texts import (
+    INFORMATIVE_CARD_TEXTS,
+    indicio_informative_texts_approved,
+)
 from parcel_intel.domain.indicio_package import TRAMO_ID_RE, PublishedIndicioFile
 from parcel_intel.domain.indicio_planning_context import (
     PLANNING_CONTEXT_MIN_M_VALIDATED,
@@ -486,6 +490,29 @@ def review_sidecar(notes: IndicioReviewNotes) -> dict[str, object]:
     }
 
 
+INFORMATIVE_SIDECAR_KEYS = ("metodo", "textos", "recuento")
+INFORMATIVE_TEXT_KEYS = ("validado_por_fundador", "url", "huella")
+INFORMATIVE_METHOD = "capa_informativa_indicio@1"
+"""Lista cerrada del bloque `indicios_informativos` del `.procedencia.json` (#825, ADR 0145):
+método, marca de los textos y recuento de tramos informativos; sin ids."""
+
+
+def informative_sidecar(notes: IndicioReviewNotes) -> dict[str, object]:
+    """Bloque `indicios_informativos`; solo se llama con `notes.informative > 0`."""
+    validation = notes.informative_validation
+    if validation is None:
+        raise ValueError("informative_sidecar: tramos informativos sin la marca de los textos")
+    return {
+        "metodo": INFORMATIVE_METHOD,
+        "textos": {
+            "validado_por_fundador": validation.validated_by_founder.isoformat(),
+            "url": validation.validation_url,
+            "huella": validation.text_hash,
+        },
+        "recuento": notes.informative,
+    }
+
+
 WITHDRAWAL_SIDECAR_KEYS = (
     "metodo",
     "politica",
@@ -741,6 +768,8 @@ def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
             "mes": item.field_mark.mes,
             "texto": item.field_mark.texto,
         }
+    if item.informative_mark is not None:  # solo «revisado» con calificativo informativo (#825)
+        properties["informativo"] = {"textos": list(item.informative_mark.textos)}
     if item.union is not None:  # solo en una feature unida por fuente de contraste (#759)
         properties["union"] = union_document(item.union)
     return {
@@ -913,6 +942,8 @@ def sidecar_document(
         document["retirada"] = withdrawal_sidecar(publication.withdrawal_notes)
     if publication.review_notes is not None:  # solo con revisiones o comprobaciones (#735)
         document["revision_indicios"] = review_sidecar(publication.review_notes)
+        if publication.review_notes.informative > 0:  # solo con tramos informativos (#825)
+            document["indicios_informativos"] = informative_sidecar(publication.review_notes)
     if publication.withdrawn_context_notes is not None:  # con trozos retirados en vías (#730)
         document["contexto_retirado"] = withdrawn_context_sidecar(
             publication.withdrawn_context_notes
@@ -1041,6 +1072,18 @@ class GeoJsonPublishedDiscrepancySink:
                 raise PublishedLayerError(f"{label}: revisión de indicios: {_INVALID_KEYS}")
             if not indicio_public_review_texts_approved():
                 raise PublishedLayerError(f"{label}: revisión de indicios: textos sin aprobar")
+        informative = item.informative_mark
+        if informative is not None:
+            allowed = tuple(INFORMATIVE_CARD_TEXTS.values())
+            if (
+                mark is None
+                or mark.estado != "revisado"
+                or not set(informative.textos) <= set(allowed)
+                or list(informative.textos) != sorted(informative.textos, key=allowed.index)
+            ):
+                raise PublishedLayerError(f"{label}: indicios informativos: {_INVALID_KEYS}")
+            if not indicio_informative_texts_approved():
+                raise PublishedLayerError(f"{label}: indicios informativos: textos sin aprobar")
         field = item.field_mark
         if field is not None:
             if (
@@ -1179,6 +1222,22 @@ class GeoJsonPublishedDiscrepancySink:
             or tuple(review_block["recuento"]) != REVIEW_COUNT_KEYS
         ):
             raise PublishedLayerError(f"{label}: revisión de indicios: {_INVALID_KEYS}")
+        informative_block = sidecar_doc.get("indicios_informativos")
+        informative_features = sum(
+            1 for feature in publication.content.items if feature.informative_mark is not None
+        )
+        if (informative_block is None) != (informative_features == 0) or (
+            informative_block is not None
+            and (
+                not isinstance(informative_block, dict)
+                or tuple(informative_block) != INFORMATIVE_SIDECAR_KEYS
+                or informative_block["metodo"] != INFORMATIVE_METHOD
+                or not isinstance(informative_block["textos"], dict)
+                or tuple(informative_block["textos"]) != INFORMATIVE_TEXT_KEYS
+                or informative_block["recuento"] != informative_features
+            )
+        ):
+            raise PublishedLayerError(f"{label}: indicios informativos: {_INVALID_KEYS}")
         withdrawal_block = sidecar_doc.get("retirada")
         if withdrawal_block is not None and (
             not isinstance(withdrawal_block, dict)

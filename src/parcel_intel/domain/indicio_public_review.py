@@ -12,12 +12,14 @@ Ni motivo, ni nota, ni revisora, ni modalidad, ni fechas salen de aquí. No toca
 `published_discrepancy` para no crear un ciclo de imports. Solo stdlib y `domain`.
 """
 
+from parcel_intel.domain import indicio_informative_texts as informative_texts
 from parcel_intel.domain import indicio_public_review_texts as texts
 from parcel_intel.domain.field_check import FieldCheckState, public_field_mark
 from parcel_intel.domain.field_check_texts import PublicFieldMark
 from parcel_intel.domain.indicio_public_marks import (
     IndicioPublicMarks,
     IndicioReviewNotes,
+    PublicInformativeMark,
     PublicReviewMark,
     PublicReviewState,
 )
@@ -52,16 +54,21 @@ def indicio_public_marks(
     review_state: IndicioReviewState,
     field_state: FieldCheckState,
     validation: TextValidation | None = None,
+    informative_validation: TextValidation | None = None,
 ) -> tuple[tuple[IndicioPublicMarks, ...], IndicioReviewNotes | None]:
     """Una entrada por tramo con alguna marca, en el orden publicado, y las notas (None si el
     municipio no tiene revisiones ni comprobaciones). Lanza
     `UnapprovedIndicioPublicReviewTextError` si hay una marca de revisión que dar y la marca de
     los textos no es la vigente, y `UnapprovedFieldCheckTextError` (de `public_field_mark`) con
     la de campo. Quita la marca de campo de un tramo `sin_confirmar` salvo
-    `FIELD_MARK_ON_UNCONFIRMED`."""
+    `FIELD_MARK_ON_UNCONFIRMED`.
+
+    Un tramo «revisado» con calificativos informativos vigentes gana `informative` con sus
+    textos aprobados (#825, ADR 0145); si la marca de esos textos no es la vigente, lanza
+    `UnapprovedIndicioInformativeTextError`. `estrechamiento_requiere_deslinde` no da marca."""
     field_by_id = {e.element_id: e for e in field_state.elements if e.collection == "indicios"}
     marks: list[IndicioPublicMarks] = []
-    reviewed = unconfirmed = field_marks = 0
+    reviewed = unconfirmed = field_marks = informative = 0
     for item in review_state.indicios:
         state = public_review_mark(item)
         review = _mark(state) if state is not None else None
@@ -71,6 +78,14 @@ def indicio_public_marks(
         element = field_by_id.get(item.tramo_id)
         if element is not None and (state != "sin_confirmar" or texts.FIELD_MARK_ON_UNCONFIRMED):
             field = public_field_mark(element)
+        informative_mark: PublicInformativeMark | None = None
+        if state == "revisado":
+            card_texts = informative_texts.informative_card_texts(item.qualifiers)
+            if card_texts:
+                if not informative_texts.indicio_informative_texts_approved(informative_validation):
+                    raise informative_texts.UnapprovedIndicioInformativeTextError()
+                informative_mark = PublicInformativeMark(card_texts)
+                informative += 1
         if review is None and field is None:
             continue
         if state == "revisado":
@@ -79,7 +94,7 @@ def indicio_public_marks(
             unconfirmed += 1
         if field is not None:
             field_marks += 1
-        marks.append(IndicioPublicMarks(item.tramo_id, review, field))
+        marks.append(IndicioPublicMarks(item.tramo_id, review, field, informative_mark))
     has_reviews = any(i.reviews for i in review_state.indicios) or bool(review_state.orphans)
     has_checks = bool(field_state.elements) or bool(field_state.orphans)
     if not has_reviews and not has_checks:
@@ -99,5 +114,15 @@ def indicio_public_marks(
         orphan_reviews=len(review_state.orphans),
         stale_checks=field_state.stale_count(),
         orphan_checks=len(field_state.orphans),
+        informative=informative,
+        informative_validation=(
+            (
+                informative_texts.INDICIO_INFORMATIVE_TEXT_VALIDATION
+                if informative_validation is None
+                else informative_validation
+            )
+            if informative
+            else None
+        ),
     )
     return tuple(marks), notes

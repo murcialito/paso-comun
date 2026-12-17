@@ -234,6 +234,10 @@ legend { padding: 0; font-size: var(--text-xs); font-weight: var(--weight-bold);
 .pc-muestra--sinconfirmar .h, .pc-muestra--sinconfirmar .l { stroke-dasharray: 9 6; }
 .pc-muestra--sinconfirmar .h { stroke: var(--capa-sin-confirmar-halo); stroke-opacity: 0.6; stroke-width: 8; }
 .pc-muestra--sinconfirmar .l { stroke: var(--capa-sin-confirmar); stroke-opacity: 0.8; stroke-width: 5; }
+/* Historia #825: capa informativa de indicios (estilo `indicioInformativo`, valor inicial a revisar). */
+.pc-muestra--informativo .h, .pc-muestra--informativo .l { stroke-dasharray: 2 8; stroke-linecap: round; }
+.pc-muestra--informativo .h { stroke: var(--capa-informativo-halo); stroke-opacity: 0.45; stroke-width: 6; }
+.pc-muestra--informativo .l { stroke: var(--capa-informativo); stroke-opacity: 0.75; stroke-width: 3; }
 .pc-muestra--candidato .h, .pc-muestra--candidato .l { stroke-dasharray: 14 6 2 6; }
 .pc-muestra--candidato .h { stroke: var(--capa-candidato-halo); stroke-opacity: 0.7; stroke-width: 7; }
 .pc-muestra--candidato .l { stroke: var(--capa-candidato); stroke-width: 4; }
@@ -335,6 +339,8 @@ body[data-ficha="abierta"] .leaflet-right { right: calc(var(--ficha-ancho) + var
 .pc-marca__icono { flex: none; width: 10px; height: 10px; border-radius: 50%; box-sizing: border-box; }
 .pc-marca--revisado { border-color: var(--color-accent); background: var(--color-accent-soft); }
 .pc-marca--revisado .pc-marca__icono { background: var(--color-accent); }
+/* Historia #825: textos de la capa informativa en la ficha. */
+.ficha-informativo { color: var(--color-fg); font-weight: 500; margin: var(--space-2) 0; }
 .pc-marca--sin-confirmar { border-style: dashed; border-color: var(--color-muted); }
 .pc-marca--sin-confirmar .pc-marca__icono { border: 2px dashed var(--color-muted); }
 .pc-marca--campo .pc-marca__icono { border-radius: 2px; transform: rotate(45deg); background: var(--color-fg); }

@@ -272,7 +272,7 @@ class ElementoFalso {
 
 function documentoFalso() {
   const elementos = {};
-  const capas = ["vias_pecuarias", "camino_actual", "montes_utilidad_publica", "servidumbre_cauces", "planeamiento", "nomenclator_ngbe", "discrepancias", "candidatos"];
+  const capas = ["vias_pecuarias", "camino_actual", "montes_utilidad_publica", "servidumbre_cauces", "planeamiento", "nomenclator_ngbe", "discrepancias", "discrepancias_informativas", "candidatos"];
   for (const id of [
     "mensaje", "aviso-base", "resumen-candidatos", "kit-campo", "kit-cuerpo", "ambito-inventario",
     // Historia #185: buscador, ámbito, ficha en panel, hoja móvil y aviso flotante.
@@ -1339,12 +1339,12 @@ test("H165 CA1: estilo() es idéntico al del sistema de diseño en todas las com
   // #171 añade la clave `candidato`, que no existe en el sistema de diseño original: se compara
   // todo lo que el original define y se comprueba que `candidato` es lo único añadido.
   // #226 añade también `montesUtilidadPublica`.
-  const PROPIAS = ["indicioSinConfirmar", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"];
+  const PROPIAS = ["indicioSinConfirmar", "indicioInformativo", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"];
   const sinPropia = (o) => Object.fromEntries(Object.entries(plano(o)).filter(([k]) => !PROPIAS.includes(k)));
   const sinCandidato = (porTema) => Object.fromEntries(Object.entries(plano(porTema)).map(([t, v]) => [t, typeof v === "object" ? sinPropia(v) : v]));
   assert.deepEqual(sinCandidato(BASE), plano(original.BASE));
   assert.deepEqual(sinCandidato(ESTILOS), plano(original.ESTILOS));
-  assert.deepEqual([...CLAVES].filter((c) => !(c in original.BASE.claro)), ["indicioSinConfirmar", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"]);
+  assert.deepEqual([...CLAVES].filter((c) => !(c in original.BASE.claro)), ["indicioSinConfirmar", "indicioInformativo", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"]);
   for (const clave of ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta"]) {
     for (const e of ESTADOS) {
       for (const t of TEMAS) {
@@ -1503,13 +1503,13 @@ test("H165 CA4: opcionesDeEstilo traduce config.js; confianza desconocida da ind
 });
 
 test("H165 CA6: el módulo exporta lo acordado, congelado, y estilo() devuelve copias", () => {
-  assert.deepEqual([...CLAVES], ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta", "indicioSinConfirmar", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"]);
+  assert.deepEqual([...CLAVES], ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta", "indicioSinConfirmar", "indicioInformativo", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"]);
   for (const nombre of ["BASE", "ESTILOS", "CLAVES", "RELLENO", "estilo", "estiloTrazado", "temaDe"]) {
     assert.ok(nombre in estilosMod, nombre);
   }
   const congelado = (o) => Object.isFrozen(o) && Object.values(o).every((v) => v === null || typeof v !== "object" || congelado(v));
   assert.ok(congelado(BASE), "BASE congelado en profundidad");
-  assert.deepEqual({ ...RELLENO }, { viasPecuarias: 0.15, montesUtilidadPublica: 0.12, servidumbreCauces: 0.1, planeamiento: 0.05, nomenclatorNgbe: 0.6, indicioBaja: 0.1, indicioMedia: 0.1, indicioAlta: 0.1, indicioSinConfirmar: 0.06 });
+  assert.deepEqual({ ...RELLENO }, { viasPecuarias: 0.15, montesUtilidadPublica: 0.12, servidumbreCauces: 0.1, planeamiento: 0.05, nomenclatorNgbe: 0.6, indicioBaja: 0.1, indicioMedia: 0.1, indicioAlta: 0.1, indicioSinConfirmar: 0.06, indicioInformativo: 0.05 });
   for (const clave of CLAVES) assert.ok(ESTILOS.claro[clave].normal.linea && ESTILOS.oscuro[clave].seleccionado.halo, clave);
   const primero = estilo("indicioAlta", "hover", "oscuro");
   primero.linea.weight = 999;
@@ -1571,7 +1571,7 @@ test("H165 CA8: cada capa tiene su pane con zIndex 400 + orden, sea cual sea el 
   assert.equal(z("discrepancias"), 440);
   assert.ok(z("vias_pecuarias") < z("camino_actual") && z("camino_actual") < z("discrepancias"));
   for (const capa of reg.geojsons) assert.ok(capa.opciones.pane.startsWith("pc-capa-"));
-  assert.deepEqual(CONFIG.capas.map((c) => [c.id, c.orden]), [["vias_pecuarias", 10], ["camino_actual", 30], ["montes_utilidad_publica", 20], ["servidumbre_cauces", 5], ["planeamiento", 6], ["nomenclator_ngbe", 35], ["discrepancias", 40], ["candidatos", 50]]);
+  assert.deepEqual(CONFIG.capas.map((c) => [c.id, c.orden]), [["vias_pecuarias", 10], ["camino_actual", 30], ["montes_utilidad_publica", 20], ["servidumbre_cauces", 5], ["planeamiento", 6], ["nomenclator_ngbe", 35], ["discrepancias", 40], ["discrepancias_informativas", 38], ["candidatos", 50]]);
   // Volver a dibujar una capa reutiliza su pane.
   const antes = reg.panes["pc-capa-camino_actual"];
   dibujar(mapa, reg, "camino_actual", coleccionDe(), { clave: "caminoActual", orden: 30 });
@@ -2411,7 +2411,8 @@ test("H185: mapa.js cambia de fondo sin duplicar teselas y selecciona un trazado
 test("H185 CA5: ningún texto nuevo del visor lleva palabras vetadas ni referencias catastrales", () => {
   const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
   const textos = Object.values(CONFIG.textos).filter((t) => typeof t === "string");
-  textos.push(...CONFIG.capas.map((c) => c.nombre), ...CONFIG.fondos.map((f) => f.titulo));
+  // Historia #825: la capa informativa no tiene `nombre` (la ficha usa su título) y lleva `nota`.
+  textos.push(...CONFIG.capas.map((c) => c.nombre ?? c.titulo), ...CONFIG.capas.filter((c) => c.nota).map((c) => c.nota), ...CONFIG.fondos.map((f) => f.titulo));
   for (const t of textos) {
     for (const v of vetadas) assert.ok(!normalizar(t).includes(normalizar(v)), `${v} en «${t}»`);
     assert.doesNotMatch(t, REFCAT);
@@ -4173,7 +4174,8 @@ const mensajeErrorCapaDe = (capa, municipio) => `No se pudo cargar la capa «${c
 const esperarUnPoco = () => new Promise((r) => setTimeout(r, 10));
 
 test("H407: las capas de zona están marcadas en la config y las demás no cambian", () => {
-  assert.deepEqual(CONFIG.capas.filter((c) => c.ambito === "zona").map((c) => c.id), ["camino_actual", "discrepancias"]);
+  // Historia #825: la capa informativa es por zona y se alimenta del fichero de indicios.
+  assert.deepEqual(CONFIG.capas.filter((c) => c.ambito === "zona").map((c) => c.id), ["camino_actual", "discrepancias", "discrepancias_informativas"]);
   assert.equal(CONFIG.zona.margen, 0.1);
 });
 
@@ -6118,10 +6120,10 @@ test("H478 CA7: vías pecuarias y capas por municipio no se atenúan ni se reest
   await z.ctl.iniciar();
   await z.ctl.elegirMunicipio(Z(1));
   await z.ctl.elegirMunicipio(Z(2));
-  for (const a of z.mapa.r.anadidas.filter((x) => x.id !== "camino_actual" && x.id !== "discrepancias")) {
+  for (const a of z.mapa.r.anadidas.filter((x) => !["camino_actual", "discrepancias", "discrepancias_informativas"].includes(x.id))) {
     assert.equal(a.opciones.atenuar, undefined, a.id);
   }
-  assert.deepEqual([...new Set(z.mapa.r.reestiladas.map((x) => x.id))].sort(), ["camino_actual", "discrepancias"]);
+  assert.deepEqual([...new Set(z.mapa.r.reestiladas.map((x) => x.id))].sort(), ["camino_actual", "discrepancias", "discrepancias_informativas"]);
 });
 
 test("H478 CA8/CA9: el enlace sigue señalando un municipio y un fallo de un vecino se avisa igual", async () => {
@@ -9412,3 +9414,237 @@ test("H238 CA6: una respuesta tardía del inventario no pinta un municipio que y
   await soltar238();
   assert.equal(vista.inventario, null);
 });
+
+// --- Historia #825: capa informativa de trazados de prioridad baja (nombres «H825 CA<n>:») ----
+// Ficheros SINTÉTICOS con la forma de `indicios_por_tramo@1` y la clave `informativo` (ADR 0145).
+// Todo el bloque va entre llaves: sus ayudantes no pisan los de otras historias (lección de #460).
+{
+const { createHash } = await import("node:crypto");
+const INF = CONFIG.capas.find((c) => c.id === "discrepancias_informativas");
+const TI = CONFIG.textos.informativos;
+const REVISADO = { estado: "revisado", texto: CONFIG.textos.revisionIndicios.revisado };
+const INE825 = INDICE.municipios[0].ine;
+const V1 = "b000000000000001";
+const V2 = "b000000000000002";
+const V3 = "b000000000000003";
+const V4 = "b000000000000004";
+const ANTIGUO = "b0000000000000aa";
+const tramo825 = (ini, fin) => ({
+  estado: "con_eje",
+  via: "vp-sint-825",
+  km_inicio: ini,
+  km_fin: fin,
+  longitud_m: Math.round((fin - ini) * 1000),
+  muy_corto: false,
+  rotulo: `km ${String(ini).replace(".", ",")}–${String(fin).replace(".", ",")} · Tramo sintético`,
+  aviso: "Los km son orientativos (sintético).",
+});
+// V1 y V2 son tramos del mismo indicio: V1 en la capa de indicios, V2 informativo (con un id
+// antiguo). V3 lleva un `informativo` con un texto no aprobado: se queda en la capa de indicios.
+// V4 es de otro indicio, informativo con dos textos.
+function fichero825({ raro = { textos: ["Texto que no es copia aprobada."] } } = {}) {
+  return conIds(
+    coleccion(
+      propsIndicio({ indicio: ID_A, ids_anteriores: [ID_A], tramo: tramo825(0.1, 1.2) }),
+      propsIndicio({
+        indicio: ID_A,
+        ids_anteriores: [ANTIGUO],
+        tramo: tramo825(1.2, 2.5),
+        revision: REVISADO,
+        informativo: { textos: [TI.desplazado_transitable] },
+      }),
+      propsIndicio({ indicio: ID_B, tramo: tramo825(3, 4), revision: REVISADO, informativo: raro }),
+      propsIndicio({
+        indicio: "fedcba9876543210",
+        tramo: tramo825(5, 6),
+        revision: REVISADO,
+        informativo: { textos: [TI.acceso_dificil_sin_ocupacion, TI.desdibujado_sin_ocupacion] },
+      }),
+    ),
+    V1, V2, V3, V4,
+  );
+}
+
+async function registrando825(fn) {
+  const original = console.error;
+  const registrados = [];
+  console.error = (...args) => registrados.push(args.join(" "));
+  try {
+    return [await fn(), registrados];
+  } finally {
+    console.error = original;
+  }
+}
+
+async function abrir825(col = fichero825(), tramo = null) {
+  const { cargar, llamadas } = cargadorIndicios(col);
+  const enlaces = [];
+  const mapa = crearMapaDoble();
+  const doc = documentoFalso();
+  const vista = crearVista(doc, CONFIG.textos);
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG, alCambiarEnlace: (e) => enlaces.push(e) });
+  vista.conectar({ alElegirTramo: (id) => ctl.elegirTramo(id) });
+  await ctl.iniciar({ municipio: INE825, tramo });
+  const capa = (id) => mapa.r.anadidas.filter((a) => a.id === id).at(-1);
+  return {
+    ctl, mapa, doc, vista, enlaces, llamadas, capa,
+    ids: (id) => capa(id).geojson.features.map((f) => String(f.id).split(":")[1]),
+    get ficha() { return doc.elementos["ficha-cuerpo"]; },
+    get filas() { return hijos(doc.elementos["ficha-cuerpo"]).filter((n) => String(n.className).split(" ").includes("pc-tramos__fila")); },
+  };
+}
+const parrafosInformativos = (ficha) =>
+  hijos(ficha).filter((n) => String(n.className).split(" ").includes("ficha-informativo")).map((n) => n.textContent);
+
+test("H825 CA3: la capa informativa existe con su nota, desmarcada, por zona y alimentada por el fichero de indicios", () => {
+  assert.ok(INF, "existe la capa");
+  assert.equal(INF.titulo, "Trazados informativos (prioridad baja)");
+  assert.equal(
+    INF.nota,
+    "Tramos revisados por una persona que difieren del trazado oficial pero no impiden el paso. Son informativos: no son cortes ni indican ninguna irregularidad. Pueden interesar al ayuntamiento para aclarar el trazado.",
+  );
+  assert.equal(INF.visibleInicial, false);
+  assert.equal(INF.datosDe, "discrepancias");
+  assert.equal(INF.ambito, "zona");
+  assert.equal(INF.tipo, "indicio");
+  assert.equal(INF.nombre, undefined, "sin nombre: la ficha usa el título");
+  assert.deepEqual({ ...INF.estilo }, { clave: "indicioInformativo" });
+  assert.ok(INF.orden < CONFIG.capas.find((c) => c.id === "discrepancias").orden, "debajo de los indicios");
+});
+
+test("H825 CA3: los tramos informativos válidos se pintan solo en su capa, con una sola petición, y cada recuento cuenta los suyos", async () => {
+  const [d, errores] = await registrando825(() => abrir825());
+  assert.equal(d.llamadas.filter((r) => r.includes("discrepancias")).length, 1, "una sola petición del fichero de indicios");
+  assert.deepEqual(d.ids("discrepancias"), [V1, V3]);
+  assert.deepEqual(d.ids("discrepancias_informativas"), [V2, V4]);
+  assert.equal(d.capa("discrepancias_informativas").opciones.clave, "indicioInformativo");
+  assert.equal(d.doc.elementos["recuento-discrepancias"].textContent, "2");
+  assert.equal(d.doc.elementos["recuento-discrepancias_informativas"].textContent, "2");
+  assert.equal(d.ctl.estado.capas.discrepancias_informativas.visible, false, "nace apagada");
+  assert.equal(errores.length, 1, "un console.error por feature de forma desconocida");
+  assert.ok(!errores[0].includes("Texto que no es copia"), "sin el texto");
+});
+
+test("H825 CA3: un informativo de forma desconocida deja el tramo en la capa de indicios, sin marca", async () => {
+  const malos = [
+    { textos: [] },
+    { textos: "x" },
+    { textos: [TI.desplazado_transitable, TI.desplazado_transitable] },
+    { textos: [TI.desdibujado_sin_ocupacion, TI.desplazado_transitable] },
+    { textos: [TI.desplazado_transitable], calificativo: "desplazado_transitable" },
+    [TI.desplazado_transitable],
+    "desplazado_transitable",
+    { textos: ["Informativo: algo no aprobado."] },
+  ];
+  for (const raro of malos) {
+    const [d, errores] = await registrando825(() => abrir825(fichero825({ raro })));
+    assert.deepEqual(d.ids("discrepancias"), [V1, V3], JSON.stringify(raro));
+    assert.equal(controladorMod.informativoIndicio({ informativo: raro }, CONFIG), null);
+    assert.equal(errores.length >= 1, true);
+  }
+  assert.equal(controladorMod.informativoIndicio({}, CONFIG), null);
+  assert.deepEqual(controladorMod.informativoIndicio({ informativo: { textos: [TI.desplazado_transitable] } }, CONFIG), { textos: [TI.desplazado_transitable] });
+});
+
+test("H825 CA3: sin tramos informativos la capa queda vacía y la de indicios como antes", async () => {
+  const col = fichero825();
+  const sin = { ...col, features: [col.features[0]] };
+  const d = await abrir825(sin);
+  assert.deepEqual(d.ids("discrepancias"), [V1]);
+  assert.equal(d.capa("discrepancias_informativas"), undefined, "no se dibuja");
+  assert.equal(d.doc.elementos["estado-discrepancias_informativas"].textContent, CONFIG.textos.sinIndicios);
+});
+
+test("H825 CA4: la ficha de un tramo informativo muestra el título de la capa, sus textos, «Revisado a mano.» y el aviso", async () => {
+  const d = await abrir825(fichero825(), V4);
+  assert.equal(d.doc.elementos["ficha-tipo"].textContent, INF.titulo);
+  assert.deepEqual(parrafosInformativos(d.ficha), [TI.acceso_dificil_sin_ocupacion, TI.desdibujado_sin_ocupacion]);
+  const texto = d.ficha.textContent;
+  assert.ok(texto.includes(CONFIG.textos.revisionIndicios.revisado));
+  assert.ok(texto.includes(CONFIG.textos.avisoIndicio));
+  assert.ok(texto.indexOf(TI.acceso_dificil_sin_ocupacion) < texto.indexOf(CONFIG.textos.revisionIndicios.revisado), "antes de las marcas");
+  // El enlace encendió la capa informativa, que estaba apagada.
+  assert.equal(d.ctl.estado.capas.discrepancias_informativas.visible, true);
+  assert.deepEqual(ultima(d.mapa.r.selecciones), ["discrepancias_informativas", `${INE825}:${V4}`]);
+  // Un tramo de la capa de indicios no lleva párrafos informativos.
+  const otro = await abrir825(fichero825(), V3);
+  assert.deepEqual(parrafosInformativos(otro.ficha), []);
+});
+
+test("H825 CA4: los hermanos cruzan las dos capas y elegir uno de la otra capa la enciende", async () => {
+  const d = await abrir825(fichero825(), V1);
+  assert.equal(d.ctl.estado.seleccion.capaId, "discrepancias");
+  assert.equal(d.filas.length, 2, "V1 y V2, cada uno en su capa");
+  d.filas[1].disparar("click");
+  assert.equal(d.ctl.estado.seleccion.capaId, "discrepancias_informativas");
+  assert.equal(d.ctl.estado.seleccion.id, `${INE825}:${V2}`);
+  assert.equal(d.ctl.estado.capas.discrepancias_informativas.visible, true);
+  assert.deepEqual(ultima(d.enlaces), { municipio: INE825, tramo: V2 });
+  assert.equal(d.filas.length, 2);
+  // Y de vuelta: la capa de indicios se enciende si se había apagado.
+  d.ctl.cambiarCapa("discrepancias", false);
+  d.filas[0].disparar("click");
+  assert.equal(d.ctl.estado.seleccion.capaId, "discrepancias");
+  assert.equal(d.ctl.estado.capas.discrepancias.visible, true);
+});
+
+test("H825 CA4: un enlace con un id anterior abre el tramo informativo que lo hereda y enciende su capa", async () => {
+  const d = await abrir825(fichero825(), ANTIGUO);
+  assert.equal(d.ctl.estado.seleccion.capaId, "discrepancias_informativas");
+  assert.equal(d.ctl.estado.seleccion.id, `${INE825}:${V2}`);
+  assert.equal(d.ctl.estado.capas.discrepancias_informativas.visible, true);
+  assert.deepEqual(ultima(d.enlaces), { municipio: INE825, tramo: V2 });
+});
+
+test("H825 CA5: el GPX admite la clave informativo y no la exporta; la capa informativa no ofrece GPX ni avisos", () => {
+  assert.ok(gpxMod.PROPIEDADES_PERMITIDAS.discrepancias.includes("informativo"));
+  assert.ok(!CONFIG.gpx.capas.includes("discrepancias_informativas"));
+  assert.ok(!Object.hasOwn(gpxMod.PROPIEDADES_PERMITIDAS, "discrepancias_informativas"));
+  const avisosCapas = CONFIG.avisos?.capas ?? [];
+  assert.ok(!avisosCapas.includes("discrepancias_informativas"));
+  const feature = {
+    type: "Feature",
+    id: V2,
+    properties: { ...propsIndicio({ informativo: { textos: [TI.desplazado_transitable] } }) },
+    geometry: { type: "LineString", coordinates: [[-3.4, 40.1], [-3.39, 40.11]] },
+  };
+  let xml = "";
+  try {
+    xml = crearGpx({
+      capaId: "discrepancias",
+      municipio: INE825,
+      id: V2,
+      feature,
+      procedencia: { atribucion: "CC BY 4.0 Comunidad de Madrid", fecha_descarga: "2026-11-26", fuente: "idem", licencia: "CC BY 4.0 Comunidad de Madrid", redistribucion: "publicable" },
+      fecha: "2026-12-17",
+    }).xml;
+  } catch (e) {
+    assert.fail(`el GPX no admite informativo: ${e.message}`);
+  }
+  assert.ok(!String(xml).includes(TI.desplazado_transitable), "no se exporta");
+});
+
+test("H825 CA6: las copias de config.js llevan la huella de INFORMATIVOS_VALIDACION", async () => {
+  const marca = (await importar("config.js")).INFORMATIVOS_VALIDACION;
+  const canonico = [
+    `CAPA_TITULO|${INF.titulo}`,
+    `CAPA_NOTA|${INF.nota}`,
+    ...Object.entries(TI).map(([q, t]) => `${q}|${t}`),
+  ].join("\n");
+  const huella = createHash("sha256").update(canonico, "utf8").digest("hex");
+  assert.ok(marca && /^\d{4}-\d{2}-\d{2}$/.test(marca.fecha) && /issue #820/.test(marca.comentario));
+  assert.equal(marca.sha256, huella);
+  assert.deepEqual(Object.keys(TI), ["desplazado_transitable", "acceso_dificil_sin_ocupacion", "desdibujado_sin_ocupacion"]);
+});
+
+test("H825 CA7: los textos de la capa no llevan palabras vetadas, «corte», «desuso», «ilegal» ni referencias catastrales", () => {
+  const vetadas = [...JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]"), "corte", "desuso", "ilegal"];
+  // La nota aprobada (#820) solo dice «corte» para negarlo: «no son cortes». Fuera de esa negación,
+  // ningún texto lo lleva (ADR 0145).
+  assert.equal(INF.nota.split("no son cortes").length, 2);
+  for (const t of [INF.titulo, INF.nota.replace("no son cortes", ""), ...Object.values(TI)]) {
+    for (const v of vetadas) assert.ok(!normalizar(t).includes(normalizar(v)), `${v} en «${t}»`);
+    assert.doesNotMatch(t, new RegExp(process.env.VISOR_REFCAT_RE));
+  }
+});
+}

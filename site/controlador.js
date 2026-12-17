@@ -166,6 +166,11 @@ export function atribucionesVisibles(config, estado) {
       const e = estado.capas[capa.id];
       return Boolean(e && e.cargada && e.visible);
     })
+    // Historia #825: una capa derivada comparte la atribución de su fuente; no se repite.
+    .filter((capa) => {
+      const fuente = capa.datosDe === undefined ? undefined : estado.capas[capa.datosDe];
+      return !(fuente && fuente.cargada && fuente.visible);
+    })
     .map((capa) => capa.atribucion);
   const cobertura = estado.cobertura ? [config.cobertura.atribucion] : [];
   return [...fondo.atribuciones, ...cobertura, ...deCapas];
@@ -821,6 +826,31 @@ export function revisionIndicio(propiedades, config) {
   return { estado: r.estado, texto: r.texto };
 }
 
+// Historia #825 (ADR 0145): textos de la capa informativa de un tramo de indicio. Lista blanca
+// cerrada: `informativo = {textos}` con `textos` un array no vacío, sin repetidos, de copias
+// aprobadas de `config.textos.informativos` en su orden. Ausente: `null` sin ruido. De forma
+// desconocida o con un texto no aprobado: `null` (el tramo se queda en la capa de indicios, sin
+// marca) y un `console.error` por feature, sin el texto.
+export function informativoIndicio(propiedades, config) {
+  const i = propiedades?.informativo;
+  if (i === undefined || i === null) return null;
+  const aprobados = Object.values(config.textos.informativos ?? {});
+  const objeto = typeof i === "object" && !Array.isArray(i);
+  const textos = objeto ? i.textos : undefined;
+  const valido =
+    objeto &&
+    Object.keys(i).length === 1 &&
+    Array.isArray(textos) &&
+    textos.length > 0 &&
+    textos.every((t) => typeof t === "string" && aprobados.includes(t)) &&
+    textos.every((t, k) => k === 0 || aprobados.indexOf(textos[k - 1]) < aprobados.indexOf(t));
+  if (!valido) {
+    registrarUna(propiedades, "Indicio con marca informativa de forma desconocida: se muestra en la capa de indicios");
+    return null;
+  }
+  return { textos: [...textos] };
+}
+
 // Historia #736: marca de comprobación sobre el terreno de un indicio (#735, ADR 0123). El texto
 // publicado debe ser la plantilla aprobada con el mes del propio dato; si no, no hay marca.
 export function marcaCampo(propiedades, config) {
@@ -928,6 +958,19 @@ export function crearControlador({
   const margenZona = config.zona?.margen ?? 0.1;
   const retardoZona = config.zona?.retardoMs ?? 300;
   const claveZona = (capaId, ine) => `${capaId}|${ine}`;
+  // Historia #825: una capa derivada (`datosDe`) no tiene fichero propio; se alimenta del de su
+  // fuente. `ficheroDe` es la capa cuyo fichero se pide; `derivadasDe`, las que reparten el suyo.
+  const ficheroDe = (capa) => capa.datosDe ?? capa.id;
+  const derivadasDe = (capa) => capasZona.filter((c) => c.datosDe === capa.id);
+  // Features de una capa por zona en un municipio: la derivada recibe las de `informativo` válido
+  // y su fuente el resto; `undefined` si el fichero no está cargado.
+  function featuresDeZona(capa, ine) {
+    const todas = estado.zonaCargada.get(claveZona(ficheroDe(capa), ine));
+    if (todas === undefined) return undefined;
+    const derivada = capa.datosDe !== undefined;
+    if (!derivada && derivadasDe(capa).length === 0) return todas;
+    return todas.filter((f) => (informativoIndicio(f?.properties, config) !== null) === derivada);
+  }
   // Id de un rasgo en el mapa -> `{ine, id}` del fichero de origen. En las capas globales y por
   // zona el id del mapa lleva el prefijo `<ine>:` (los ids se repiten en las lindes); en las demás
   // capas es el del fichero y el municipio es el elegido.
@@ -1062,17 +1105,21 @@ export function crearControlador({
     if (textos === undefined) return null;
     if (ficha.estado === "sin_eje") return { estado: "sin_eje", textos };
     const ine = origenDe(capa.id, String(id)).ine;
-    const hermanos = tramosHermanos(
-      json,
-      propiedades.indicio,
-      (f) => origenDe(capa.id, String(f.id)).ine === ine,
-    );
+    // Historia #825: en una capa por zona, los hermanos salen del fichero entero del municipio,
+    // así que la lista cruza la capa de indicios y la informativa (abrirTramo enciende la suya).
+    const todas = esZona(capa) ? estado.zonaCargada.get(claveZona(ficheroDe(capa), ine)) : undefined;
+    const hermanos =
+      todas !== undefined
+        ? tramosHermanos({ features: todas.map((f) => ({ ...f, id: `${ine}:${f?.id}` })) }, propiedades.indicio)
+        : tramosHermanos(json, propiedades.indicio, (f) => origenDe(capa.id, String(f.id)).ine === ine);
+    const idDelFichero = (idMapa) =>
+      todas !== undefined ? idMapa.slice(String(ine).length + 1) : origenDe(capa.id, idMapa).id;
     const pos = hermanos.findIndex((h) => h.idMapa === String(id));
     const lista =
       pos < 0 || hermanos.length < 2
         ? []
         : hermanos.map((h, i) => ({
-            id: origenDe(capa.id, h.idMapa).id,
+            id: idDelFichero(h.idMapa),
             rotulo: rotuloCorto(h.ficha),
             longitud: longitudLegible(h.ficha.longitudM),
             muyCorto: h.ficha.muyCorto,
@@ -1113,6 +1160,7 @@ export function crearControlador({
         revision: esCandidato(capa) ? marcaRevision(propiedades, config) : null,
         revisionIndicio: esCandidato(capa) ? null : revisionIndicio(propiedades, config),
         campo: esCandidato(capa) ? null : marcaCampo(propiedades, config),
+        informativo: esCandidato(capa) ? null : informativoIndicio(propiedades, config),
         tramo: modeloTramo(capa, json, propiedades, id),
       };
     }
@@ -1397,13 +1445,14 @@ export function crearControlador({
 
   // --- capas por zona (historia #407) ------------------------------------------------------
   const municipiosCargados = (capa) =>
-    estado.municipios.filter((m) => estado.zonaCargada.has(claveZona(capa.id, m.ine)));
+    estado.municipios.filter((m) => estado.zonaCargada.has(claveZona(ficheroDe(capa), m.ine)));
 
   // Estado de la capa en el panel, a partir de lo cargado, lo que carga y lo que falla.
   function actualizarVistaZona(capa) {
     const total = estado.datos[capa.id]?.features.length ?? 0;
-    const delElegido = claveZona(capa.id, estado.actual);
-    const fallos = [...estado.zonaFallida.keys()].some((k) => k.startsWith(`${capa.id}|`));
+    // Una capa derivada (#825) carga y falla con su fuente.
+    const delElegido = claveZona(ficheroDe(capa), estado.actual);
+    const fallos = [...estado.zonaFallida.keys()].some((k) => k.startsWith(`${ficheroDe(capa)}|`));
     let valor;
     if (estado.zonaEnCurso.has(delElegido)) valor = "cargando";
     else if (fallos) valor = total > 0 ? "error_parcial" : "error";
@@ -1421,7 +1470,7 @@ export function crearControlador({
 
   // Recuento del panel: solo los rasgos del municipio elegido (los vecinos son contexto).
   function actualizarRecuentoZona(capa) {
-    const delElegido = estado.zonaCargada.get(claveZona(capa.id, estado.actual));
+    const delElegido = featuresDeZona(capa, estado.actual);
     vista.ponerRecuentoCapa?.(capa.id, delElegido ? delElegido.length : null);
   }
 
@@ -1456,7 +1505,7 @@ export function crearControlador({
     const origen = new Map();
     const features = [];
     for (const m of municipios) {
-      for (const f of estado.zonaCargada.get(claveZona(capa.id, m.ine))) {
+      for (const f of featuresDeZona(capa, m.ine)) {
         if (f?.id === undefined || f?.id === null) {
           features.push(f);
           continue;
@@ -1465,6 +1514,15 @@ export function crearControlador({
         origen.set(idMapa, { ine: m.ine, id: String(f.id) });
         features.push({ ...f, id: idMapa });
       }
+    }
+    if (capa.datosDe !== undefined && features.length === 0) {
+      // Historia #825: una capa derivada sin tramos no se dibuja; su recuento es 0, no «sin cargar».
+      quitarCapaZona(capa);
+      if (estado.seleccion?.capaId === capa.id) cerrarFicha();
+      actualizarRecuentoZona(capa);
+      actualizarVistaZona(capa);
+      actualizarAtribuciones();
+      return;
     }
     const geojson = { type: "FeatureCollection", features };
     estado.origen[capa.id] = origen;
@@ -1506,7 +1564,7 @@ export function crearControlador({
     estado.zonaEnCurso.delete(clave);
     if (!estado.zonaConservar.has(municipio.ine)) {
       // Ya no interesa (otro municipio elegido o salió de pantalla): no se guarda ni se avisa.
-      actualizarVistaZona(capa);
+      for (const c of [capa, ...derivadasDe(capa)]) actualizarVistaZona(c);
       return;
     }
     if (fallo) estado.zonaFallida.set(clave, mensajeErrorCapa(capa, municipio));
@@ -1514,7 +1572,7 @@ export function crearControlador({
       estado.zonaCargada.set(clave, features);
       if (propiedades !== null) estado.zonaPropiedades.set(clave, propiedades);
     }
-    dibujarZona(capa);
+    for (const c of [capa, ...derivadasDe(capa)]) dibujarZona(c);
     refrescarMensajes();
   }
 
@@ -1530,7 +1588,10 @@ export function crearControlador({
         afectadas.add(capaId);
       }
     }
-    for (const capaId of afectadas) dibujarZona(capaPorId(capaId));
+    for (const capaId of afectadas) {
+      const capa = capaPorId(capaId);
+      for (const c of [capa, ...derivadasDe(capa)]) dibujarZona(c);
+    }
     if (afectadas.size > 0) refrescarMensajes();
   }
 
@@ -1552,7 +1613,8 @@ export function crearControlador({
     for (const ine of quiere) {
       const municipio = estado.municipios.find((m) => m.ine === ine);
       for (const capa of capasZona) {
-        if (!(capa.id in municipio.capas)) continue;
+        // Una capa derivada (#825) no se pide: llega con el fichero de su fuente.
+        if (capa.datosDe !== undefined || !(capa.id in municipio.capas)) continue;
         const clave = claveZona(capa.id, ine);
         if (estado.zonaCargada.has(clave) || estado.zonaEnCurso.has(clave)) continue;
         if (estado.zonaFallida.has(clave) && previos.has(ine)) continue; // sigue en pantalla
@@ -1733,19 +1795,19 @@ export function crearControlador({
     }
     // Historia #459: un id antiguo de indicio abre el primer tramo (orden del fichero, el de menor
     // km) que lo lleva en `ids_anteriores`; la ficha reescribe el enlace con el id nuevo.
-    const capaIndicios = capaPorId("discrepancias");
-    const heredera = capaIndicios
-      ? estado.datos[capaIndicios.id]?.features.find((f) => {
-          const anteriores = f?.properties?.ids_anteriores;
-          return (
-            Array.isArray(anteriores) &&
-            anteriores.every((a) => typeof a === "string") &&
-            anteriores.includes(id) &&
-            origenDe(capaIndicios.id, String(f.id)).ine === estado.actual
-          );
-        })
-      : undefined;
-    if (heredera) return abrirTramo(origenDe(capaIndicios.id, String(heredera.id)).id);
+    // Historia #825: se busca en el fichero entero del municipio, así que también encuentra los
+    // tramos de la capa informativa, que se alimenta del mismo fichero.
+    const heredera = estado.zonaCargada.get(claveZona("discrepancias", estado.actual))?.find((f) => {
+      const anteriores = f?.properties?.ids_anteriores;
+      return (
+        f?.id !== undefined &&
+        f?.id !== null &&
+        Array.isArray(anteriores) &&
+        anteriores.every((a) => typeof a === "string") &&
+        anteriores.includes(id)
+      );
+    });
+    if (heredera) return abrirTramo(String(heredera.id));
     vista.mostrarMensaje(config.textos.tramoNoPublicado);
     avisarEnlace();
     return false;
@@ -1819,7 +1881,7 @@ export function crearControlador({
     }
     estado.municipios = municipios;
     for (const capa of config.capas.filter((c) => c.ocultarSiAusente)) {
-      vista.ponerCapaDisponible?.(capa.id, municipios.some((m) => capa.id in m.capas));
+      vista.ponerCapaDisponible?.(capa.id, municipios.some((m) => ficheroDe(capa) in m.capas));
     }
     vista.ponerMunicipios(municipios.map((m) => ({ ine: m.ine, nombre: m.nombre })));
     vista.ponerResumenCobertura?.(conNumero(config.textos.resumenCobertura, municipios.length));

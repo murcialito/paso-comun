@@ -61,9 +61,10 @@ ENTORNO_GRADOS: Final = 0.003
 """Margen, en grados, con el que se amplía la caja del tramo para el entorno (≈ 250-330 m).
 Valor inicial a revisar con el fundador (ADR de #513)."""
 
-REVIEW_OUTPUT_KEYS: Final = frozenset({"revision", "campo"})
-"""Propiedades con el resultado de la revisión o del campo (#735, ADR 0129): fuera del paquete
-del backoffice, para que la revisión siga siendo ciega."""
+REVIEW_OUTPUT_KEYS: Final = frozenset({"revision", "campo", "informativo"})
+"""Propiedades con el resultado de la revisión o del campo (#735, ADR 0129) y la capa
+informativa que sale de la revisión (#825, ADR 0145): fuera del paquete del backoffice, para
+que la revisión siga siendo ciega."""
 PACKAGE_EXCLUDED_KEYS: Final = REVIEW_OUTPUT_KEYS | {UNION_PROPERTY}
 """Propiedades que no van a `propiedades` del paquete: las de #735 y el bloque `union` de un
 tramo unido (#759, ADR 0133 §5), que va al índice como `origenes`."""

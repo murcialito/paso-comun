@@ -48,6 +48,16 @@ export const REVISION_INDICIOS_VALIDACION = Object.freeze({
   sha256: "b2bf73781ccad7e1c888d61b429a348629d6b991fa676112727818ab961b0301",
 });
 
+// Historia #825 (ADR 0145): marca de validación del fundador de los textos de la capa informativa
+// (título, nota y los tres textos de ficha de `CONFIG.textos.informativos`), aprobados el
+// 2026-12-16 en #820. Es la misma huella que `INDICIO_INFORMATIVE_TEXT_VALIDATION` de
+// `domain/indicio_informative_texts.py`; un test la recalcula y compara las copias.
+export const INFORMATIVOS_VALIDACION = Object.freeze({
+  fecha: "2026-12-16",
+  comentario: "comentarios de aprobación del fundador en la issue #820",
+  sha256: "e1ff13412f40e2a8cdd15fe8158d891c9048a689913c7fcf46641a0d58f34368",
+});
+
 export const CONFIG = Object.freeze({
   // Índice de municipios publicado por `publicar-capas` (#84). Rutas relativas al sitio.
   indice: "datos/indice.json",
@@ -284,6 +294,25 @@ export const CONFIG = Object.freeze({
         sinConfirmar: "indicioSinConfirmar",
       }),
       orden: 40,
+      ambito: "zona",
+    }),
+    // Historia #825 (ADR 0145): tramos de indicio revisados con un calificativo informativo (#820).
+    // Sin fichero propio: `datosDe` la alimenta del fichero de indicios (una sola petición); el
+    // controlador le da las features con `informativo` válido. Nace apagada; sin GPX ni avisos.
+    // Título y nota: literales aprobados por el fundador (`INFORMATIVOS_VALIDACION`).
+    Object.freeze({
+      id: "discrepancias_informativas",
+      titulo: "Trazados informativos (prioridad baja)",
+      datosDe: "discrepancias",
+      nota: "Tramos revisados por una persona que difieren del trazado oficial pero no impiden el paso. Son informativos: no son cortes ni indican ninguna irregularidad. Pueden interesar al ayuntamiento para aclarar el trazado.",
+      fuente: "Parcel Intel, indicios de discrepancia entre trazados",
+      atribucion: "Indicios elaborados por Paso Común a partir de las fuentes que cita cada ficha",
+      propiedadNombre: null,
+      tipo: "indicio",
+      visibleInicial: false,
+      estilo: Object.freeze({ clave: "indicioInformativo" }),
+      // Valor inicial a revisar con el fundador: debajo de los indicios (40).
+      orden: 38,
       ambito: "zona",
     }),
     // Historia #171: tramos a verificar aprobados a mano y publicados por #170 (ADR 0048). Nace
@@ -675,6 +704,15 @@ export const CONFIG = Object.freeze({
         plantilla: "Comprobado sobre el terreno, {mes} de {anio}",
         meses: Object.freeze(["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]),
       }),
+    }),
+
+    // Historia #825 (ADR 0145): textos de ficha de la capa informativa, copia literal de
+    // `INFORMATIVE_CARD_TEXTS` (aprobados en #820; huella en `INFORMATIVOS_VALIDACION`), en el orden
+    // de `INDICIO_QUALIFIERS`. El visor solo acepta en `informativo.textos` estas copias.
+    informativos: Object.freeze({
+      desplazado_transitable: "Informativo: trazado desplazado respecto al oficial, transitable.",
+      acceso_dificil_sin_ocupacion: "Informativo: acceso difícil por una obra o un desnivel; no se observa ocupación.",
+      desdibujado_sin_ocupacion: "Informativo: el camino se ha ido desdibujando con el tiempo; no se observa ocupación.",
     }),
 
     // Historia #244: marca de revisión de cada tramo (valores cerrados; frases aprobadas por el

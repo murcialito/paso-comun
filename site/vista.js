@@ -769,6 +769,8 @@ export function crearVista(documento, textos) {
       p.appendChild(crear("span", "", ficha.confianza));
       nodo.appendChild(p);
     }
+    // Historia #825: textos aprobados de la capa informativa, un párrafo cada uno, antes de las marcas.
+    for (const texto of marcas?.informativo?.textos ?? []) nodo.appendChild(parrafo("ficha-informativo", texto));
     // Historia #736: marcas de revisión y de campo, texto visible (no solo icono) junto a la confianza.
     if (marcas !== null && (marcas.revision != null || marcas.campo != null)) {
       nodo.appendChild(nodoMarcas(marcas));
@@ -836,7 +838,11 @@ export function crearVista(documento, textos) {
         modelo.revision ?? null,
         modelo.avisable === true,
         modelo.tramo ?? null,
-        { revision: modelo.revisionIndicio ?? null, campo: modelo.campo ?? null },
+        {
+          revision: modelo.revisionIndicio ?? null,
+          campo: modelo.campo ?? null,
+          informativo: modelo.informativo ?? null,
+        },
       );
     }
     porId("ficha-titulo").textContent = titulo;

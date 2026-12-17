@@ -292,6 +292,10 @@ _MARKS: dict[str, object] = {
         "mes": "2026-12",
         "texto": "Comprobado sobre el terreno, diciembre de 2026",
     },
+    # Historia #825 (ADR 0145): la capa informativa sale de la revisión; fuera del paquete.
+    "informativo": {
+        "textos": ["Informativo: trazado desplazado respecto al oficial, transitable."]
+    },
 }
 
 

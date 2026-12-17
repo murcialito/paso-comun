@@ -5539,6 +5539,8 @@ def _review_summary(code: str, notes: IndicioReviewNotes) -> list[str]:
             f"caducadas={notes.stale_checks} huérfanas={notes.orphan_checks}; "
             "ejecuta revision-indicios y revision-campo"
         )
+    if notes.informative > 0:  # #825, ADR 0145
+        lines.append(f"{code}: {notes.informative} tramos informativos")
     return lines
 
 
