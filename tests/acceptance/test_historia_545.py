@@ -375,13 +375,17 @@ def test_ca6_sin_imagenes_ni_nombres_y_nada_en_site(tmp_path: Path) -> None:
     assert LABEL not in text
     for marker in (".jpg", ".png", "data:image", "pagina_pdf", "aguirre1775-p06"):
         assert marker not in text, marker
-    discrepancias = REPO / "site" / "datos" / "discrepancias"
+    # Los indicios y los tramos a verificar llevan la fila de convergencia (fuente y atribución).
+    con_convergencia = (
+        REPO / "site" / "datos" / "discrepancias",
+        REPO / "site" / "datos" / "candidatos",
+    )
     for path in (REPO / "site").rglob("*"):
         if path.is_file() and path.suffix in {".json", ".geojson"}:
             content = path.read_text(encoding="utf-8")
             for marker in ("pagina_pdf", "aguirre1775-p"):
                 assert marker not in content, (path, marker)
-            if discrepancias not in path.parents:
+            if not any(capa in path.parents for capa in con_convergencia):
                 assert "topografia_grabada" not in content, path
 
 
