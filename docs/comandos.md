@@ -305,7 +305,7 @@ uv run python -m parcel_intel.cli.main publicar-inventario --municipio 28043 [--
 # Indicios por tramos (historia #459, ADR 0097): un indicio con eje (#458) sale como UNA FEATURE POR TRAMO del fichero INTERNO de `tramos-indicio` (--tramos;
 # nunca se publica): geometría = la línea del tramo, id público de tramo (16 hex de `tramo_publico@1|<id del indicio>|<vp-…>|<ini m>|<fin m>`; el `ti-…` NUNCA
 # sale), `indicio`, `ids_anteriores: [<id del indicio>]` y `tramo` = {estado con_eje, via, km_inicio, km_fin (km, 3 decimales), longitud_m, muy_corto, rotulo
-# «km 3,2–3,9 · Solape parcial · Colmenar de Oreja», aviso de km} con textos aprobados (STRETCH_TEXT_VALIDATION; sin visto bueno no se publica). Sin eje: como
+# «km 3,2–3,9 · Cobertura parcial entre fuentes · Colmenar de Oreja», aviso de km} con textos aprobados (STRETCH_TEXT_VALIDATION; sin visto bueno no se publica). Sin eje: como
 # antes, con `tramo` = {estado sin_eje, via, motivo, detalle} e `ids_anteriores: []`. Ficha, tabla y estado jurídico se heredan del indicio; las imágenes se eligen
 # por tramo (`ventana_antes_ahora@2`). Orden: tramos por (vía, km, id) y luego los sin eje. Colección `formato: indicios_por_tramo@1`; .procedencia.json gana el
 # bloque `tramos` (recuentos, sin ids). Un fichero de tramos ausente, ilegible, de otro método o que no casa con el informe falla el municipio sin escribir
@@ -389,7 +389,8 @@ uv run python -m parcel_intel.cli.main publicar-inventario --municipio 28043 [--
 # (`catastro_vt`, `ign_red_transporte`) salen como UNA feature con el id del primero en ese orden, los ids del otro en `ids_anteriores`, la evidencia de las dos fuentes, la confianza mayor y
 # `union` {metodo, fuentes, origenes: [{tramo, indicio, huella_sha256}]} (fuera de `huella_indicio@1`; el kit, QField, el GPX y `paquete-indicios` lo admiten sin exportarlo; el índice lleva
 # `origenes`). No se unen si difieren estado jurídico, cita del callejero, planeamiento, rótulo o filas de capa de la convergencia (sí las imágenes), ni los `DESPLAZAMIENTO`: se cuentan como
-# no unidos. El texto de la ficha unida de `AUSENTE_EN_FUENTE` lleva marca (`UNION_TEXT_VALIDATION`): sin ella esos pares no se unen y sale `AVISO <texto fijo> (huella <sha256>)` en stderr
+# no unidos. El texto de la ficha unida de `AUSENTE_EN_FUENTE` y de `SOLAPE` (plantilla propia desde #819) lleva marca (`UNION_TEXT_VALIDATION`): sin ella esos pares no se unen y sale `AVISO <texto fijo> (huella <sha256>)` en stderr
+# Desde #819 la etiqueta de `SOLAPE` es «Cobertura parcial entre fuentes» (antes «Solape parcial») y la ficha dice que la otra fuente no muestra el trazado en el tramo marcado; el cambio no altera `huella_indicio@1` (no incluye etiqueta, plantilla ni rótulo) ni caduca decisiones importadas.
 # (no es fallo). Resumen: `<ine>: tramos unidos: N (absorbidos M, no unidos K)`. El `.procedencia.json` gana `union_fuentes_contraste` {metodo, regla, textos | null, recuento} sin ids,
 # solo si hubo pares. Un municipio sin pares no cambia ni un byte.
 # Casi igualdad (historia #804, ADR 0140): dos de esos tramos de línea con la misma vía conocida y distinta contraparte, sin la misma geometría ni los mismos km, son candidatos si su

@@ -388,9 +388,9 @@
   },
   "regla": "Se unen en una feature los tramos AUSENTE_EN_FUENTE o SOLAPE del mismo criterio, geometría, tramo, trazado A y procedencia que solo difieren en la fuente de contraste (catastro_vt, ign_red_transporte), si coinciden el estado jurídico, la cita del callejero, el planeamiento, los textos fijos de la ficha y las filas de capa de la convergencia. Conserva el id del origen cuya contraparte va primero en ese orden; los demás pasan a ids_anteriores. Confianza: la mayor de los orígenes. Imágenes y filas de ortofoto: las del primer origen con ventana. DESPLAZAMIENTO no se une (ADR 0133). Casi igualdad (ADR 0140): dos tramos AUSENTE_EN_FUENTE o SOLAPE de línea con la misma vía conocida, criterio, trazado A y procedencia y distinta fuente de contraste son candidatos si su solape mutuo con 10 m de tolerancia es >= 0,8 (EPSG:25830, muestreo a 1 m); se unen si además su distancia de Hausdorff es <= 100 m y coinciden los mismos campos. Un grupo de candidatos solo se une si todos sus pares cumplen y no repiten fuente; si no, ninguno se une y se cuenta. La feature unida conserva la geometría, el tramo y el id del origen cuya contraparte va primero.",
   "textos": {
-   "huella": "d2896ba2a848d1cb7be193ddcdf84026a84087e1beacf57d7410be19c136a120",
-   "url": "https://github.com/murcialito/paso-comun/issues/759#issuecomment-7598493068",
-   "validado_por_fundador": "2026-12-10"
+   "huella": "b6cac93b7d2ac1914b883b2075ed54e00d3cf909fb565588e2aac9b017f7047d",
+   "url": "https://github.com/murcialito/paso-comun/issues/819#issuecomment-7783163821",
+   "validado_por_fundador": "2026-12-16"
   }
  },
  "url": "https://github.com/murcialito/paso-comun"

@@ -22,9 +22,9 @@ Hausdorff <= 100 m, no repite contraparte y cumple lo anterior; si no, se cuenta
 toma geometría, tramo e id del primer origen en `CONTRAST_ORDER` (bloque `union` de método
 `union_casi_igual@1`).
 
-Sin la marca de los textos nuevos (`union_texts_approved`), los `AUSENTE_EN_FUENTE` no se unen y
-el resultado lleva el aviso fijo `UNION_TEXTS_NOT_APPROVED` (CA10). Sin grupos, la publicación
-sale idéntica (el mismo objeto, CA2). Solo stdlib y `domain`.
+Sin la marca de los textos nuevos (`union_texts_approved`), ningún `AUSENTE_EN_FUENTE` ni
+`SOLAPE` se une y el resultado lleva el aviso fijo `UNION_TEXTS_NOT_APPROVED` (CA10). Sin
+grupos, la publicación sale idéntica (el mismo objeto, CA2). Solo stdlib y `domain`.
 """
 
 from collections.abc import Mapping, Sequence
@@ -244,12 +244,11 @@ def _merge(
     images_origin = next((m for m in members if m.images.window is not None), first)
     subject = first.card.sources[0]
     counterparts = tuple(m.card.sources[1] for m in members)
-    if first.card.kind == "AUSENTE_EN_FUENTE":
-        text = texts.union_card_text(
-            (subject.label, _year(subject)), [(c.label, _year(c)) for c in counterparts]
-        )
-    else:  # SOLAPE: la plantilla de hoy no nombra la fuente B
-        text = first.card.text
+    text = texts.union_card_text(
+        (subject.label, _year(subject)),
+        [(c.label, _year(c)) for c in counterparts],
+        first.card.kind,
+    )
     card = replace(
         first.card,
         sources=(subject, *counterparts),
@@ -315,7 +314,7 @@ def merge_contrast_sources(
         if group.exact and not _mergeable(members):
             not_merged += 1
             continue
-        if members[0].card.kind == "AUSENTE_EN_FUENTE" and not approved:
+        if not approved:
             warning = texts.UNION_TEXTS_NOT_APPROVED
             continue
         to_merge.append(group)

@@ -147,7 +147,7 @@ def _properties(
 ) -> dict[str, object]:
     properties: dict[str, object] = {
         "tipo": "solape_parcial",
-        "etiqueta": "Solape parcial",
+        "etiqueta": "Cobertura parcial entre fuentes",
         "texto": "El trazado oficial parece no coincidir con el camino actual.",
         "aviso": WARNING,
         "confianza": "media",
@@ -174,7 +174,7 @@ def _with_axis(start: float, end: float, short: bool) -> dict[str, object]:
         "km_fin": end,
         "longitud_m": round((end - start) * 1000),
         "muy_corto": short,
-        "rotulo": f"km {start}–{end} · Solape parcial · Colmenar de Oreja",
+        "rotulo": f"km {start}–{end} · Cobertura parcial entre fuentes · Colmenar de Oreja",
         "aviso": "Los km se miden sobre el eje calculado de la vía.",
     }
 
