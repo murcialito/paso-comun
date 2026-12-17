@@ -184,7 +184,7 @@ class CommandPublicationRehearsal:
             roster_path=self._curated / "candidatos" / "revisoras.json",
             field_dir=self._curated / "campo",
             crossings_dir=work / "cruces",
-            withdrawn_dir=work / "retirados",
+            withdrawn_dir=work / "retirada",
         )
         result = use_case.execute([code])
         if result.failures:

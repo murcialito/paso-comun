@@ -48,9 +48,7 @@ La historia 0009 (ingesta de BOCM con filtro por municipio) deja seis preguntas 
        descargar `sumarios.rss` (URL fija) y, por cada disposición descubierta,
        su XML (URL distinta por llamada, descubierta en tiempo de ejecución).
        Un único seam por URL cubre ambos casos sin duplicar el contrato."""
-
        def __call__(self, url: str) -> bytes: ...
-
 
    def default_url_getter(url: str) -> bytes:
        response = requests.get(url, timeout=30)
