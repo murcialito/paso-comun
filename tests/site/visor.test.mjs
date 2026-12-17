@@ -272,7 +272,7 @@ class ElementoFalso {
 
 function documentoFalso() {
   const elementos = {};
-  const capas = ["vias_pecuarias", "camino_actual", "montes_utilidad_publica", "servidumbre_cauces", "planeamiento", "nomenclator_ngbe", "discrepancias", "candidatos"];
+  const capas = ["vias_pecuarias", "camino_actual", "montes_utilidad_publica", "servidumbre_cauces", "planeamiento", "nomenclator_ngbe", "discrepancias", "discrepancias_informativas", "candidatos"];
   for (const id of [
     "mensaje", "aviso-base", "resumen-candidatos", "kit-campo", "kit-cuerpo", "ambito-inventario",
     // Historia #185: buscador, ámbito, ficha en panel, hoja móvil y aviso flotante.
@@ -1339,12 +1339,12 @@ test("H165 CA1: estilo() es idéntico al del sistema de diseño en todas las com
   // #171 añade la clave `candidato`, que no existe en el sistema de diseño original: se compara
   // todo lo que el original define y se comprueba que `candidato` es lo único añadido.
   // #226 añade también `montesUtilidadPublica`.
-  const PROPIAS = ["indicioSinConfirmar", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"];
+  const PROPIAS = ["indicioSinConfirmar", "indicioInformativo", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"];
   const sinPropia = (o) => Object.fromEntries(Object.entries(plano(o)).filter(([k]) => !PROPIAS.includes(k)));
   const sinCandidato = (porTema) => Object.fromEntries(Object.entries(plano(porTema)).map(([t, v]) => [t, typeof v === "object" ? sinPropia(v) : v]));
   assert.deepEqual(sinCandidato(BASE), plano(original.BASE));
   assert.deepEqual(sinCandidato(ESTILOS), plano(original.ESTILOS));
-  assert.deepEqual([...CLAVES].filter((c) => !(c in original.BASE.claro)), ["indicioSinConfirmar", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"]);
+  assert.deepEqual([...CLAVES].filter((c) => !(c in original.BASE.claro)), ["indicioSinConfirmar", "indicioInformativo", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"]);
   for (const clave of ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta"]) {
     for (const e of ESTADOS) {
       for (const t of TEMAS) {
@@ -1503,13 +1503,13 @@ test("H165 CA4: opcionesDeEstilo traduce config.js; confianza desconocida da ind
 });
 
 test("H165 CA6: el módulo exporta lo acordado, congelado, y estilo() devuelve copias", () => {
-  assert.deepEqual([...CLAVES], ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta", "indicioSinConfirmar", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"]);
+  assert.deepEqual([...CLAVES], ["viasPecuarias", "caminoActual", "trazadoHistorico", "indicioBaja", "indicioMedia", "indicioAlta", "indicioSinConfirmar", "indicioInformativo", "candidato", "montesUtilidadPublica", "servidumbreCauces", "planeamiento", "nomenclatorNgbe"]);
   for (const nombre of ["BASE", "ESTILOS", "CLAVES", "RELLENO", "estilo", "estiloTrazado", "temaDe"]) {
     assert.ok(nombre in estilosMod, nombre);
   }
   const congelado = (o) => Object.isFrozen(o) && Object.values(o).every((v) => v === null || typeof v !== "object" || congelado(v));
   assert.ok(congelado(BASE), "BASE congelado en profundidad");
-  assert.deepEqual({ ...RELLENO }, { viasPecuarias: 0.15, montesUtilidadPublica: 0.12, servidumbreCauces: 0.1, planeamiento: 0.05, nomenclatorNgbe: 0.6, indicioBaja: 0.1, indicioMedia: 0.1, indicioAlta: 0.1, indicioSinConfirmar: 0.06 });
+  assert.deepEqual({ ...RELLENO }, { viasPecuarias: 0.15, montesUtilidadPublica: 0.12, servidumbreCauces: 0.1, planeamiento: 0.05, nomenclatorNgbe: 0.6, indicioBaja: 0.1, indicioMedia: 0.1, indicioAlta: 0.1, indicioSinConfirmar: 0.06, indicioInformativo: 0.05 });
   for (const clave of CLAVES) assert.ok(ESTILOS.claro[clave].normal.linea && ESTILOS.oscuro[clave].seleccionado.halo, clave);
   const primero = estilo("indicioAlta", "hover", "oscuro");
   primero.linea.weight = 999;
@@ -1571,7 +1571,7 @@ test("H165 CA8: cada capa tiene su pane con zIndex 400 + orden, sea cual sea el 
   assert.equal(z("discrepancias"), 440);
   assert.ok(z("vias_pecuarias") < z("camino_actual") && z("camino_actual") < z("discrepancias"));
   for (const capa of reg.geojsons) assert.ok(capa.opciones.pane.startsWith("pc-capa-"));
-  assert.deepEqual(CONFIG.capas.map((c) => [c.id, c.orden]), [["vias_pecuarias", 10], ["camino_actual", 30], ["montes_utilidad_publica", 20], ["servidumbre_cauces", 5], ["planeamiento", 6], ["nomenclator_ngbe", 35], ["discrepancias", 40], ["candidatos", 50]]);
+  assert.deepEqual(CONFIG.capas.map((c) => [c.id, c.orden]), [["vias_pecuarias", 10], ["camino_actual", 30], ["montes_utilidad_publica", 20], ["servidumbre_cauces", 5], ["planeamiento", 6], ["nomenclator_ngbe", 35], ["discrepancias", 40], ["discrepancias_informativas", 38], ["candidatos", 50]]);
   // Volver a dibujar una capa reutiliza su pane.
   const antes = reg.panes["pc-capa-camino_actual"];
   dibujar(mapa, reg, "camino_actual", coleccionDe(), { clave: "caminoActual", orden: 30 });
@@ -2411,7 +2411,8 @@ test("H185: mapa.js cambia de fondo sin duplicar teselas y selecciona un trazado
 test("H185 CA5: ningún texto nuevo del visor lleva palabras vetadas ni referencias catastrales", () => {
   const vetadas = JSON.parse(process.env.VISOR_BANNED_WORDS ?? "[]");
   const textos = Object.values(CONFIG.textos).filter((t) => typeof t === "string");
-  textos.push(...CONFIG.capas.map((c) => c.nombre), ...CONFIG.fondos.map((f) => f.titulo));
+  // Historia #825: la capa informativa no tiene `nombre` (la ficha usa su título) y lleva `nota`.
+  textos.push(...CONFIG.capas.map((c) => c.nombre ?? c.titulo), ...CONFIG.capas.filter((c) => c.nota).map((c) => c.nota), ...CONFIG.fondos.map((f) => f.titulo));
   for (const t of textos) {
     for (const v of vetadas) assert.ok(!normalizar(t).includes(normalizar(v)), `${v} en «${t}»`);
     assert.doesNotMatch(t, REFCAT);
@@ -4173,7 +4174,8 @@ const mensajeErrorCapaDe = (capa, municipio) => `No se pudo cargar la capa «${c
 const esperarUnPoco = () => new Promise((r) => setTimeout(r, 10));
 
 test("H407: las capas de zona están marcadas en la config y las demás no cambian", () => {
-  assert.deepEqual(CONFIG.capas.filter((c) => c.ambito === "zona").map((c) => c.id), ["camino_actual", "discrepancias"]);
+  // Historia #825: la capa informativa es por zona y se alimenta del fichero de indicios.
+  assert.deepEqual(CONFIG.capas.filter((c) => c.ambito === "zona").map((c) => c.id), ["camino_actual", "discrepancias", "discrepancias_informativas"]);
   assert.equal(CONFIG.zona.margen, 0.1);
 });
 
@@ -6118,10 +6120,10 @@ test("H478 CA7: vías pecuarias y capas por municipio no se atenúan ni se reest
   await z.ctl.iniciar();
   await z.ctl.elegirMunicipio(Z(1));
   await z.ctl.elegirMunicipio(Z(2));
-  for (const a of z.mapa.r.anadidas.filter((x) => x.id !== "camino_actual" && x.id !== "discrepancias")) {
+  for (const a of z.mapa.r.anadidas.filter((x) => !["camino_actual", "discrepancias", "discrepancias_informativas"].includes(x.id))) {
     assert.equal(a.opciones.atenuar, undefined, a.id);
   }
-  assert.deepEqual([...new Set(z.mapa.r.reestiladas.map((x) => x.id))].sort(), ["camino_actual", "discrepancias"]);
+  assert.deepEqual([...new Set(z.mapa.r.reestiladas.map((x) => x.id))].sort(), ["camino_actual", "discrepancias", "discrepancias_informativas"]);
 });
 
 test("H478 CA8/CA9: el enlace sigue señalando un municipio y un fallo de un vecino se avisa igual", async () => {

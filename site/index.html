@@ -191,6 +191,14 @@
           <p class="pc-capa__niveles pc-capa__niveles--revision"><span class="pc-nivel"><svg class="pc-muestra pc-muestra--sinconfirmar" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg> Revisado a mano: sin confirmar</span></p>
         </li>
         <li class="pc-capa">
+          <label for="capa-discrepancias_informativas" class="pc-capa__fila">
+            <svg class="pc-muestra pc-muestra--informativo" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg>
+            <span class="pc-capa__texto"><span class="pc-capa__nombre">Trazados informativos (prioridad baja)</span> <span class="pc-capa__recuento" id="recuento-discrepancias_informativas"></span><span class="pc-capa__desc">Tramos revisados por una persona que difieren del trazado oficial pero no impiden el paso. Son informativos: no son cortes ni indican ninguna irregularidad. Pueden interesar al ayuntamiento para aclarar el trazado.</span></span>
+            <input type="checkbox" role="switch" class="pc-switch" id="capa-discrepancias_informativas" name="discrepancias_informativas">
+          </label>
+          <div class="pc-capa__estado" id="estado-discrepancias_informativas"></div>
+        </li>
+        <li class="pc-capa">
           <label for="capa-candidatos" class="pc-capa__fila">
             <svg class="pc-muestra pc-muestra--candidato" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg>
             <span class="pc-capa__texto"><span class="pc-capa__nombre">Tramos a verificar (no son un dictamen)</span> <span class="pc-capa__recuento" id="recuento-candidatos"></span><span class="pc-capa__desc">Raya y punto · revisados a mano</span></span>

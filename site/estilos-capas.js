@@ -13,6 +13,7 @@ export const CLAVES = Object.freeze([
   "indicioMedia",
   "indicioAlta",
   "indicioSinConfirmar",
+  "indicioInformativo",
   "candidato",
   "montesUtilidadPublica",
   "servidumbreCauces",
@@ -47,6 +48,9 @@ const claro = {
   indicioSinConfirmar: { color: "#8a9096", weight: 5, opacity: 0.8, dashArray: "9 6", lineCap: "butt", halo: { color: "#15181b", extra: 3, opacity: 0.6, dashArray: "9 6" } },
   // Tramos a verificar (historia #171): raya y punto en bermellón, distinta de las demás por
   // color y por patrón. No es parte del sistema de diseño original (docs/design-system).
+  // Historia #825: capa informativa (prioridad baja); menos enfática que `indicioBaja` y distinta
+  // de `indicioSinConfirmar`. Valor inicial a revisar con el fundador (ADR 0145).
+  indicioInformativo: { color: "#9db8a4", weight: 3, opacity: 0.75, dashArray: "2 8", lineCap: "round", halo: { color: "#17201a", extra: 3, opacity: 0.45, dashArray: "2 8" } },
   candidato: { color: "#d55e00", weight: 4, opacity: 1, dashArray: "14 6 2 6", lineCap: "butt", halo: { color: "#2b1100", extra: 3, opacity: 0.7, dashArray: "14 6 2 6" } },
   // Montes de utilidad pública (historia #226): capa de contexto, no indicio. Contorno verde fino y
   // continuo con relleno tenue y halo discreto; sin punteado.
@@ -68,6 +72,7 @@ oscuro.caminoActual.color = "#fff6d6";
 oscuro.trazadoHistorico.color = "#edb9dd";
 for (const clave of ["indicioBaja", "indicioMedia", "indicioAlta"]) oscuro[clave].color = "#7cc8f0";
 oscuro.indicioSinConfirmar.color = "#b9c0c6";
+oscuro.indicioInformativo.color = "#c4dccb";
 oscuro.candidato.color = "#f08a3a";
 oscuro.montesUtilidadPublica.color = "#6fc185";
 oscuro.servidumbreCauces.color = "#9dbfd3";
@@ -91,6 +96,7 @@ export const RELLENO = congelar({
   indicioMedia: 0.1,
   indicioAlta: 0.1,
   indicioSinConfirmar: 0.06,
+  indicioInformativo: 0.05,
 });
 
 // Radio de los puntos por estado (historia #633, primera capa de puntos del visor).

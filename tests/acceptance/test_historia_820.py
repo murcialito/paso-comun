@@ -212,8 +212,12 @@ def test_ca8_publicar_no_cambia_ni_un_byte(tmp_path: Path, monkeypatch: pytest.M
             public_review_texts.compute_indicio_public_review_text_hash(),
         ),
     )
+    # Historia #825 (ADR 0145) deja obsoleta la mitad de este criterio: un tramo con calificativo
+    # informativo publica ya su texto aprobado (`informativo`) y el bloque `indicios_informativos`.
+    # Se conserva lo que sigue en pie: `estrechamiento_requiere_deslinde` no cambia ni un byte y el
+    # identificador de ningún calificativo sale publicado.
     salidas = []
-    for nombre, calificativos in (("sin", ()), ("con", NUEVOS)):
+    for nombre, calificativos in (("sin", ()), ("con", (ESTRECHAMIENTO,)), ("informativos", NUEVOS)):
         directorio = tmp_path / nombre
         base = _Setup(PAIRS_735, sink=GeoJsonPublishedDiscrepancySink(directorio / "x", REPO_735))
         base.use_case.execute([INE])
@@ -231,9 +235,10 @@ def test_ca8_publicar_no_cambia_ni_un_byte(tmp_path: Path, monkeypatch: pytest.M
             }
         )
     assert salidas[0] == salidas[1] and salidas[0]
-    for contenido in salidas[1].values():
-        texto = contenido.decode("utf-8", errors="ignore")
-        assert not any(q in texto for q in NUEVOS)
+    for salida in salidas[1:]:
+        for contenido in salida.values():
+            texto = contenido.decode("utf-8", errors="ignore")
+            assert not any(q in texto for q in INDICIO_QUALIFIERS)
 
 
 def _set(review: Any) -> Any:
