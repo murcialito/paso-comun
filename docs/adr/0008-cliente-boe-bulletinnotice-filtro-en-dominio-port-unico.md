@@ -21,10 +21,10 @@ La historia 0008 (ingesta diaria de BOE con filtro por texto configurable) deja 
 ```python
 @dataclass(frozen=True)
 class BulletinNotice:
-    identifier: str  # p. ej. "BOE-A-2026-21445"
+    identifier: str          # p. ej. "BOE-A-2026-21445"
     title: str
-    section_code: str  # p. ej. "1", "5A" — tal cual viene del JSON real
-    section_name: str  # p. ej. "I. Disposiciones generales"
+    section_code: str        # p. ej. "1", "5A" — tal cual viene del JSON real
+    section_name: str        # p. ej. "I. Disposiciones generales"
     pdf_url: str
     provenance: Provenance
 ```
@@ -67,15 +67,12 @@ y `filter_by_title` aplica `_normalize(search_text) in _normalize(notice.title)`
 class InvalidBulletinDayError(Exception):
     """El día pedido no tiene formato AAAAMMDD válido (longitud, no numérico,
     o fecha de calendario inexistente). Se lanza antes de cualquier petición de red."""
-
     def __init__(self, day: str) -> None: ...
-
 
 class BulletinNotPublishedError(Exception):
     """BOE no tiene sumario publicado para el día pedido (fin de semana, festivo,
     o fecha futura todavía sin publicar) — confirmado con HTTP 404 real, distinto
     del caso 'sumario con cero coincidencias de filtro'."""
-
     def __init__(self, day: str) -> None: ...
 ```
 
@@ -86,7 +83,6 @@ Un solo tipo de error para "fin de semana/festivo" y "fecha futura": el hallazgo
 ```python
 class DailySummaryGetter(Protocol):
     def __call__(self, day: str) -> tuple[int, bytes]: ...
-
 
 def default_daily_summary_getter(day: str) -> tuple[int, bytes]:
     response = requests.get(
@@ -102,9 +98,7 @@ Mismo criterio que llevó al ADR 0007 a definir `JsonPoster`/`RangedHttpGetter` 
 **7. `adapters/boe/parsing.py` debe recorrer explícitamente las tres variantes dict-o-lista encontradas (hallazgo 1), con un helper único reutilizado en los tres niveles:**
 
 ```python
-def _as_list(
-    value: object,
-) -> list[dict[str, object]]: ...  # [] si None, [value] si dict, value si ya es list
+def _as_list(value: object) -> list[dict[str, object]]: ...  # [] si None, [value] si dict, value si ya es list
 ```
 
 y un `TypedDict` para el ítem hoja (`RawItem`, con `control` como `NotRequired[str]` dado que está presente en 80 de 164 ítems reales y ausente en 84 — no es un campo fiable como requerido), siguiendo la lección ya registrada tras la historia 0001 de no usar `dict[str, object]` en el borde adapter↔dominio. El recorrido debe cubrir explícitamente el caso "ítem directo bajo `departamento`, sin `epigrafe`" (84 de 164 disposiciones reales el día de verificación) — un test que solo cubra `epigrafe[].item` y no `departamento.item` directo pierde más de la mitad del sumario en silencio, exactamente el tipo de caso que la lección de la historia 0002 pide cubrir explícitamente ("el caso no trivial, no solo lista vacía o un único elemento").

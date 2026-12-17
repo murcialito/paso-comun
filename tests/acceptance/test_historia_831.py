@@ -343,7 +343,7 @@ def test_ca8_el_ensayo_va_al_temporal_y_data_no_cambia(world: _World) -> None:
     no cambia (ensayo real en tests/cli/test_republicacion_real.py)."""
     source = (ROOT / "src/parcel_intel/cli/republicacion.py").read_text()
     assert (
-        'crossings_dir=work / "cruces"' in source and 'withdrawn_dir=work / "retirados"' in source
+        'crossings_dir=work / "cruces"' in source and 'withdrawn_dir=work / "retirada"' in source
     )
     assert 'Path("data' not in source
 

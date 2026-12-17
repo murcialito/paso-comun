@@ -41,7 +41,6 @@ class EnrichedParcelReport:
     distinto: la fuente respondió pero ninguna disposición mencionaba el
     municipio ese día (mismo matiz ya confirmado real en ADR 0008/0009 para
     BOE, "0 coincidencias" es un resultado, no un fallo)."""
-
     report: ParcelReport
     orthophoto: Orthophoto | None
     ndvi_summary: NdviSummary | None
@@ -68,9 +67,8 @@ class GenerateEnrichedParcelReportUseCase:
     def execute(self, cadastral_reference: str) -> EnrichedParcelReport:
         report = self._base_use_case.execute(cadastral_reference)  # cacheado, sin cambios
         geometry = report.parcel.geometry
-        orthophoto = self._safe(
-            lambda: self._orthophoto_port.get_current_orthophoto(geometry, ORTHOPHOTO_MARGIN_M)
-        )
+        orthophoto = self._safe(lambda: self._orthophoto_port.get_current_orthophoto(
+            geometry, ORTHOPHOTO_MARGIN_M))
         ndvi_summary = self._safe(lambda: summarize_ndvi_grid(self._latest_ndvi_grid(geometry)))
         day = self._today().strftime("%Y%m%d")
         term = report.parcel.municipality
@@ -92,7 +90,6 @@ class NdviSummary:
     scene_date: date
     cloud_cover_percent: float
     provenance: Provenance
-
 
 def summarize_ndvi_grid(grid: NdviGrid) -> NdviSummary:
     values = [v for row in grid.values for v in row if not math.isnan(v)]
