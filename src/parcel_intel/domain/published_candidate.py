@@ -357,6 +357,10 @@ def public_candidate_ids(approved: Sequence[CutCandidate]) -> dict[str, str]:
     return ids
 
 
+NO_APPROVED_CANDIDATES_REASON = "ningún candidato aprobado"
+"""Motivo cuando el municipio no tiene ningún tramo aprobado (señal `no_approved`, #831)."""
+
+
 def check_approved_publishable(state: CandidateReviewState, manifest: ComparisonManifest) -> None:
     """Las comprobaciones de #170 y #172 sobre los aprobados, sin la tabla de convergencia:
     revisiones vigentes, manifiesto utilizable, al menos un aprobado y, por aprobado,
@@ -368,7 +372,7 @@ def check_approved_publishable(state: CandidateReviewState, manifest: Comparison
     check_comparison_manifest(manifest, code)
     approved = state.approved()
     if not approved:
-        raise CandidatesNotPublishableError(code, "ningún candidato aprobado")
+        raise CandidatesNotPublishableError(code, NO_APPROVED_CANDIDATES_REASON)
     for candidate in approved:
         _card_and_comparison(code, candidate, manifest)
 
@@ -436,7 +440,7 @@ def build_candidate_layer(
     notes = check_comparison_manifest(manifest, code)
     approved = state.approved()
     if not approved:
-        raise CandidatesNotPublishableError(code, "ningún candidato aprobado")
+        raise CandidatesNotPublishableError(code, NO_APPROVED_CANDIDATES_REASON)
     items: list[PublishedCandidate] = []
     used: list[ConvergenceTable] = []
     public_ids = public_candidate_ids(approved)

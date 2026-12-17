@@ -46,6 +46,7 @@ from parcel_intel.domain.public_candidate_card import MissingCatastroDateError
 from parcel_intel.domain.publication import NotRedistributableError
 from parcel_intel.domain.published_candidate import (
     CANDIDATE_PUBLISHABLE_MUNICIPALITIES,
+    NO_APPROVED_CANDIDATES_REASON,
     CandidateConvergenceMissingError,
     CandidateLayerBuild,
     CandidateLayerPublication,
@@ -80,6 +81,7 @@ from parcel_intel.ports.year_observation_source import YearObservationSource
 class CandidatePublicationFailure:
     municipality_code: str
     reason: str
+    no_approved: bool = False  # el único motivo es que no hay ningún tramo aprobado (#831)
 
 
 @dataclass(frozen=True)
@@ -108,9 +110,10 @@ class CandidatePublicationResult:
 
 
 class _MunicipalityFailed(Exception):
-    def __init__(self, reason: str) -> None:
+    def __init__(self, reason: str, no_approved: bool = False) -> None:
         super().__init__(reason)
         self.reason = reason
+        self.no_approved = no_approved
 
 
 def _pairs(pairs: Sequence[tuple[str, str]]) -> str:
@@ -182,7 +185,7 @@ class PublishCandidatesUseCase:
             try:
                 builds.append(self._build(code, measurement))
             except _MunicipalityFailed as error:
-                failures.append(CandidatePublicationFailure(code, error.reason))
+                failures.append(CandidatePublicationFailure(code, error.reason, error.no_approved))
         counts = tuple(
             (b.publication.municipality_code, b.approved, b.proposed, b.rejected) for b in builds
         )
@@ -282,7 +285,10 @@ class PublishCandidatesUseCase:
                 f"corrígelas en curated/candidatos/{code}/revision.json"
             ) from error
         except CandidatesNotPublishableError as error:
-            raise _MunicipalityFailed(f"no publicable: {error.reason}") from error
+            raise _MunicipalityFailed(
+                f"no publicable: {error.reason}",
+                no_approved=error.reason == NO_APPROVED_CANDIDATES_REASON,
+            ) from error
         except MissingCatastroDateError as error:
             raise _MunicipalityFailed(f"no publicable: {error}") from error
         except NotRedistributableError as error:

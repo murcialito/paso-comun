@@ -2697,3 +2697,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `domain/republication.py` (`normalize_published`).
 - **Lección** (#830): las pruebas de subida usan fixtures y `tmp_path` (`tests/fixtures/publicacion_entrada/`); nunca se enlaza el `data/` real del repo principal en un worktree, porque un test que escribe en `data/derived` lo reescribiría.
   - **Aplica a**: tests de los comandos que leen `data/derived/` en worktrees.
+
+## Lección de #831: la guarda de republicación compara lo normalizado y el `bbox` del índice no cuenta
+
+- El `bbox` de un municipio en `site/datos/indice.json` une todas sus capas, candidatos incluidos: una decisión que añade o quita tramos a verificar lo cambia. Si entrara en `huella_publicado@1`, la guarda bloquearía una republicación legítima y, tras fusionarla, la entrada quedaría desactualizada. `normalize_published` lo quita de la entrada del municipio, y `check_republication` solo admite que cambie si cambia un fichero de `candidatos/`.
+- Una cobertura histórica sin unidades aceptadas pide `today()` para la fecha de su procedencia: el reloj que lanza de la republicación hace fallar esos municipios con `reloj`. Es lo que se quiere (una fecha de hoy en lo publicado es el riesgo de #829); los tests del ensayo inyectan una cobertura vacía de fecha fija.
+- El ensayo copia todo `site/datos` (17 MB): `publicar-*` regeneran `indice.json` entero leyendo las capas ya publicadas, así que un temporal con solo los ficheros del municipio daría un índice sin los demás.

@@ -1032,6 +1032,19 @@ uv run python -m parcel_intel.cli.main importar-campo --municipio 28043 [--munic
 # Cuerpo de la PR de decisiones: lee los resúmenes y escribe el cuerpo (texto fijo, recuentos e ids; máx. 200 ids por lista y «y N más»; ≤ 60.000 caracteres; sin `@`, referencias catastrales ni localizadores). Sale con 1 si un resumen no vale, la barrera salta o `--salida` está bajo `site/` o `curated/`. Sin red ni guarda de entorno: no lee nada privado.
 uv run python -m parcel_intel.cli.main cuerpo-pr-decisiones --resumen resumen-candidatos.json [--resumen ...] --commit <40 hex de main> --salida cuerpo-pr.md
 
+# Republicar tras las decisiones (historia #831, hija B de #823, ADR 0146): por municipio y EN SECUENCIA (comparten `indice.json`) comprueba la entrada de publicación (`<entradas>/<ine>/` con `manifiesto.json` y el espejo de
+# `data/derived/`, de `subir-entrada-publicacion`; miembros y sha256), compara `huella_publicado@1` del manifiesto con `site/datos`, ensaya `publicar-candidatos` (solo si el municipio es `verificado` en
+# `CADASTRE_MUNICIPALITIES` y la entrada trae `candidatos/interno`) y `publicar-discrepancias` sobre una COPIA de `site/datos` en un temporal (con `--cruces` y `--retirados` también en el temporal: `data/derived/` no
+# cambia; `curated/` del checkout), y solo escribe en `site/datos` la lista blanca: `revision`, `campo`, `informativo`, el aviso de imágenes entre sus dos textos aprobados, los bloques `revision_indicios` e
+# `indicios_informativos` de la procedencia, altas y bajas de tramos a verificar (los que siguen, iguales salvo `revision`), el borrado de `candidatos/<ine>.geojson[.procedencia.json]` sin aprobados (`no_approved`) y las
+# entradas del municipio en `indice.json` (su `bbox` no cuenta: lo cambian los candidatos). Reloj inyectado que lanza: un `today()` hace fallar el municipio con `reloj`. Salida: `<ine>: republicado (N ficheros; revisados R,
+# sin confirmar S, informativos I, marcas de campo F, tramos a verificar T)`, `<ine>: sin cambios` o, en stderr, `FALLO <ine>: derivados distintos de los publicados (<motivo>)` con motivo `entrada_ausente`,
+# `entrada_incompleta`, `entrada_desactualizada`, `publicacion_fallida`, `huella_distinta`, `fuera_de_lista_blanca`, `fecha_consulta` o `reloj`. Un fallo no frena a los demás (esos sí se escriben); sale con 1 si falla alguno.
+# `--resumen` escribe `republicacion@1` (por municipio: estado, motivo, ficheros y recuentos; sin ids ni rutas; no puede estar bajo `site/` ni `curated/`). Sin red, privado, LLM ni guarda de entorno.
+uv run python -m parcel_intel.cli.main republicar-decisiones --municipio 28043 [--municipio ...] [--entradas data/derived/publicacion_entrada] [--cache-historico data/raw/ign_planimetrias] [--publicado site/datos] [--curated curated] [--resumen FICHERO]
+# Cuerpo de la PR de republicación: texto fijo y recuentos con la misma barrera que `cuerpo-pr-decisiones` (sin `@`, referencias catastrales, localizadores ni ids). Sale con 1 si el resumen no vale o las rutas caen bajo `site/` o `curated/`.
+uv run python -m parcel_intel.cli.main cuerpo-pr-republicacion --resumen resumen.json --commit <40 hex de main> --salida cuerpo-pr.md
+
 # Armar el despliegue del backoffice con datos (historia #436, ADR 0078 §6 y 0080): en LOCAL, copia byte a byte `wrangler.toml`, `package.json`, `src/` y `public/` de
 # --worker y añade `public/paquetes/<ine>/` (índice y paquetes de `paquete-evidencia`) en --salida (INTERNO: fuera de git; se niega, sin leer nada, bajo `site/` o dentro de
 # `infra/`, o si los activos de origen ya traen `paquetes/`). Antes de escribir pasa `package_document_problems` a cada paquete y al índice, el tope de bytes por paquete y la
