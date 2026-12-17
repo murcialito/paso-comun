@@ -45,6 +45,8 @@ El repo público no conoce ninguna credencial del privado ni lo llama.
 - **CI del privado, job `desplegar`, el único con `CLOUDFLARE_API_TOKEN`**: no ejecuta código Python del público. Baja el directorio armado como artefacto, rechaza un `wrangler.toml` con `[build]` o `command`, anota la versión activa, despliega con `npx --yes wrangler@4.169.1` con la salida a un fichero que no se imprime, y comprueba que la URL sin sesión da el login de Access (302/303 a `*.cloudflareaccess.com`) o 401/403. Si no, vuelve a la versión anterior con `wrangler rollback`.
 - **Registro**: el estado (`estado_backoffice@1`: commit, huella, versión y municipios) y la clave del último intento se guardan en `estado/` del privado. El comando solo lo lee.
 
+- **Enmienda de #832 (2026-12-17, ADR 0146).** Segundo workflow del privado que ejecuta código de `main` del público: `republicar-decisiones` (plantilla en `docs/plantillas/paso-comun-datos/`). La parte de publicación (`publicar-candidatos` y `publicar-discrepancias`) que era local pasa a CI del privado, con las entradas de publicación subidas desde local; Catastro sigue siendo solo local.
+
 ### 3. Fallos y avisos
 
 Todo fallo antes del despliegue deja intacta la versión activa (Cloudflare no cambia nada si `deploy` falla). Un fallo después del despliegue vuelve a la anterior. El aviso es una issue del repo privado con texto fijo por fase (`pruebas`, `sincronizacion`, `generacion`, `armado`, `estado`, `comprobacion_previa`, `despliegue`, `cierre`, `cierre_sin_vuelta_atras`), sin salida de ningún comando ni datos internos. Se cierra sola en el siguiente despliegue correcto. La misma clave no se reintenta en el sondeo.
