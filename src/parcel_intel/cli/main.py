@@ -197,6 +197,7 @@ from parcel_intel.adapters.postgis.rule_repository import PostgisRuleRepository
 from parcel_intel.adapters.private_data import GhCliPrivateDataStore, LocalPrivateDataArea
 from parcel_intel.adapters.private_data.gh_publisher import GhCliPrivateDataPublisher
 from parcel_intel.adapters.private_data.package_archive import ReproducibleTarArchiver
+from parcel_intel.adapters.private_data.publication_input_files import LocalPublicationInputFiles
 from parcel_intel.adapters.public_utility_forests import client as forest_client
 from parcel_intel.adapters.public_utility_forests.adapter import PublicUtilityForestAdapter
 from parcel_intel.adapters.published_indicios.reader import PublishedIndicioFileReader
@@ -516,6 +517,10 @@ from parcel_intel.application.upload_evidence_packages import (
 )
 from parcel_intel.application.upload_infrastructure_crossings import (
     UploadInfrastructureCrossingsUseCase,
+)
+from parcel_intel.application.upload_publication_inputs import (
+    HISTORIC_LABEL,
+    UploadPublicationInputsUseCase,
 )
 from parcel_intel.cli import bocm_historico
 from parcel_intel.domain import dossier_frames, field_case_texts
@@ -6949,6 +6954,67 @@ def _datos_privados_subir_paquetes(args: argparse.Namespace) -> int:
     return 1 if any(result.status == "fallo" for result in results) else 0
 
 
+def _datos_privados_subir_entrada_publicacion(args: argparse.Namespace) -> int:
+    """Historia #830 (hija A de #823, ADR 0146): sube al repo privado la entrada de publicación
+    de un municipio (espejo de `data/derived/` con manifiesto) y, con `--historico`, la caché
+    `data/raw/ign_planimetrias`. Paso de la pasada de publicación de la sesión local, tras
+    `publicar-*`. Misma guarda que `subir-paquetes`: con `CI` o `GITHUB_ACTIONS` definidas se
+    niega antes de llamar a `gh` o a git. Las salidas solo llevan recuentos."""
+    if _private_data_guard_active():
+        print(PRIVATE_UPLOAD_REFUSAL, file=sys.stderr)
+        return 1
+    if not args.municipio and not args.historico:
+        print("Indica --municipio <ine> (repetible) o --historico", file=sys.stderr)
+        return 1
+    if not all(MUNICIPALITY_RE.fullmatch(code) for code in args.municipio):
+        print("--municipio: código INE de 5 dígitos esperado", file=sys.stderr)
+        return 1
+    codes = tuple(dict.fromkeys(args.municipio))
+    try:
+        commit = _upload_head_commit()
+    except GitHeadError as error:
+        print(str(error), file=sys.stderr)
+        return 1
+    results: list[MunicipalUpload] = []
+    with tempfile.TemporaryDirectory(prefix="subir-entrada-publicacion-") as work:
+        use_case = UploadPublicationInputsUseCase(
+            files=LocalPublicationInputFiles(args.derivados, args.publicado, args.cache_historico),
+            archiver=ReproducibleTarArchiver(recursive=True),
+            publisher=build_package_publisher(),
+            historic_root=args.cache_historico,
+            work_dir=Path(work),
+        )
+        try:
+            day = _upload_today()
+            results.extend(
+                use_case.execute(codes, day=day, commit=commit, repository_url=REPOSITORY_URL)
+            )
+            if args.historico:
+                results.append(
+                    use_case.execute_historic(day=day, commit=commit, repository_url=REPOSITORY_URL)
+                )
+        except PrivateDataUnavailable:
+            print(PRIVATE_UPLOAD_NO_ACCESS, file=sys.stderr)
+            return 1
+    for result in results:
+        _print_publication_input_upload(result)
+    return 1 if any(result.status == "fallo" for result in results) else 0
+
+
+def _print_publication_input_upload(result: MunicipalUpload) -> None:
+    label = result.municipality_code
+    if result.status == "subido":
+        what = "ficheros" if label == HISTORIC_LABEL else "miembros"
+        print(
+            f"{label}: subido {result.entry_id} ({result.packages} {what}, "
+            f"{result.size_bytes} bytes)"
+        )
+    elif result.status == "sin_cambios":
+        print(f"{label}: sin cambios")
+    else:
+        print(f"FALLO {label}: {result.reason}", file=sys.stderr)
+
+
 def _datos_privados_subir_cruces(args: argparse.Namespace) -> int:
     """Historia #748 (ADR 0131 §4): sube al repo privado el fichero interno de cruces con
     infraestructura de #745. Misma guarda que `subir-paquetes`: con `CI` o `GITHUB_ACTIONS`
@@ -10688,6 +10754,35 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio del fichero INTERNO <ine>.json que deja publicar-discrepancias",
     )
     subir_cruces_parser.set_defaults(func=_datos_privados_subir_cruces)
+
+    subir_entrada_parser = privados_subparsers.add_parser(
+        "subir-entrada-publicacion",
+        help="Subir al repo privado la entrada de publicación de un municipio (historia #830)",
+    )
+    subir_entrada_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    subir_entrada_parser.add_argument(
+        "--historico",
+        action="store_true",
+        help="Sube también la caché histórica data/raw/ign_planimetrias (sin municipio)",
+    )
+    subir_entrada_parser.add_argument(
+        "--derivados", type=Path, default=Path("data/derived"), help="Raíz de los derivados"
+    )
+    subir_entrada_parser.add_argument(
+        "--publicado", type=Path, default=Path("site/datos"), help="Raíz de lo publicado"
+    )
+    subir_entrada_parser.add_argument(
+        "--cache-historico",
+        type=Path,
+        default=Path("data/raw/ign_planimetrias"),
+        help="Caché de imágenes históricas del IGN",
+    )
+    subir_entrada_parser.set_defaults(func=_datos_privados_subir_entrada_publicacion)
 
     avisos_parser = subparsers.add_parser(
         "avisos",

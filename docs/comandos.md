@@ -951,6 +951,22 @@ uv run python -m parcel_intel.cli.main datos-privados subir-paquetes --municipio
 # acción aparte del fundador (ADR 0055 §5, enmienda del 2026-11-28; runbook-backoffice «Subir los cruces con infraestructura»). Con `CI` o `GITHUB_ACTIONS` definidas se niega y sale con 1 sin excepción.
 uv run python -m parcel_intel.cli.main datos-privados subir-cruces --municipio 28043 [--municipio ...] [--cruces data/derived/cruces_infraestructura/interno]
 
+# Subir la entrada de publicación de un municipio al repo privado (historia #830, hija A de #823; ADR 0146): arma `publicacion-entrada-<ine>-<AAAAMMDD>-<sha8>.tar.gz` reproducible (misma pieza que
+# `subir-paquetes`: miembros ordenados, mtime 0, uid/gid 0, modo 0644, gzip sin nombre ni fecha) cuyo árbol es un espejo de `data/derived/` con los miembros de `PUBLICATION_INPUT_MEMBERS(<ine>)` presentes
+# (lista cerrada en `domain/republication.py`; los obligatorios son los de `required_input_members`, los opcionales solo si existen: `candidatos/interno`, `comparacion` y `validacion/medicion.json`) y un
+# `manifiesto.json` (`entrada_publicacion@1`: municipio, commit, fecha, miembros con sha256 y bytes, `huella_publicado`). `huella_publicado` (`huella_publicado@1`) es el sha256 de lo publicado en
+# `--publicado` (`candidatos/<ine>.geojson[.procedencia.json]`, `discrepancias/<ine>.geojson[.procedencia.json]` y la entrada del municipio en `indice.json`) sin lo que depende de las decisiones
+# (`revision`, `campo`, `informativo`, el aviso de imágenes entre sus dos textos aprobados, los bloques `revision_indicios`/`indicios_informativos`, la lista de tramos de candidatos y su recuento
+# `revision`, las capas `candidatos`/`discrepancias` de la entrada del índice y los otros municipios). Orden de escritura y reglas como `subir-paquetes`: release en borrador, adjunto, publicar,
+# procedencia y por último `catalogo/publicacion_entradas.json` (destino `derived/publicacion_entrada/<ine>`); la entrada vigente anterior pasa a `sustituido_por`; mismo sha256 imprime
+# `<ine>: sin cambios` y no escribe (el manifiesto lleva commit y fecha, así que otro commit o día es otra entrada). Falta un miembro obligatorio: `FALLO <ine>: entrada incompleta` (texto fijo, sin
+# rutas) y no sube nada. Con `--historico` sube también `data/raw/ign_planimetrias` como `publicacion-historico-<AAAAMMDD>-<sha8>.tar.gz` (catálogo `publicacion_historico`, destino
+# `raw/ign_planimetrias`, sin `municipio_ine`; salida `histórico: subido <id> (<N> ficheros, <bytes> bytes)`). PASO OBLIGATORIO de la pasada de publicación: lo ejecuta la sesión local de Claude Code,
+# cuando el fundador le pide publicar o republicar, tras `publicar-candidatos`/`publicar-discrepancias` del municipio (junto a `subir-cruces`) y con `--historico` cuando cambia la caché; no es una acción
+# aparte del fundador ni de ningún workflow (ADR 0146, ADR 0055 §4 y §5). Con `CI` o `GITHUB_ACTIONS` definidas se niega y sale con 1 sin excepción por `GITHUB_REPOSITORY` y sin llamar a `gh`; sin acceso:
+# «sin acceso al repo de datos privados». Ninguna salida lleva ids de candidato, referencias catastrales ni rutas. La subida real es de la sesión local cuando el fundador lo pida (`pendiente-local`).
+uv run python -m parcel_intel.cli.main datos-privados subir-entrada-publicacion --municipio 28043 [--municipio ...] [--historico] [--derivados data/derived] [--publicado site/datos] [--cache-historico data/raw/ign_planimetrias]
+
 # Importar las decisiones del backoffice (historia #418, ADR 0094, que desarrolla el §5 del ADR 0078): lee ficheros `exportacion@1` (ADR 0089 §5) que el
 # fundador descarga de /api/exportar a data/raw/backoffice/ y escribe SOLO curated/candidatos/<ine>/revisiones/<alias>.json (formato de la doble revisión, que
 # leen `revision-candidatos` y `publicar-candidatos` sin cambios); el fundador abre después la PR de curated/. Lo lanza el fundador en local o, si él lo pide en
