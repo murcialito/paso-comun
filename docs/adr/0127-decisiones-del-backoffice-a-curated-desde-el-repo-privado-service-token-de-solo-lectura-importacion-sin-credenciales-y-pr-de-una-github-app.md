@@ -51,6 +51,8 @@ Modo `--caducadas informar`, solo el del workflow: importa las vigentes, salta l
 - El cuerpo solo lleva texto fijo, recuentos, ids y el commit, tras una barrera (ningún `@`, ninguna referencia, lista blanca de caracteres).
 - Nadie salvo el fundador fusiona: siguen la protección de `main`, el CI y la guardia de `curated/` de `fusionar.yml`.
 
+- **Enmienda de #832 (2026-12-17, ADR 0146).** La PR de decisiones ya no es el último paso manual: al terminar «Exportar decisiones», el workflow `republicar-decisiones` del privado abre otra PR (rama `republicacion-decisiones`, solo `site/datos/**`) con la misma App, el mismo reparto de poderes y la misma regla de que la fusiona el fundador.
+
 ### 7. Credenciales y coste
 - En el privado: `BACKOFFICE_EXPORTAR_CLIENT_ID` y `_SECRET`, `DECISIONES_APP_ID` y `DECISIONES_APP_PRIVATE_KEY`.
 - En el Worker: `SERVICIO_EXPORTAR`.

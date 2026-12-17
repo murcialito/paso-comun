@@ -221,6 +221,7 @@ Ante la sospecha de una fuga: desde la aplicación de Access, revocar todas las 
 | 2026-12-08 | 4.169.1 | Pasada real del workflow `desplegar-backoffice` con `forzar` (§11, ADR 0122) | Sí. Sincronización: 7 paquetes de candidatos descargados, 0 fallidos. Desplegados: candidatos de 7 municipios (111 ficheros) e indicios de 5 (314 ficheros; 28019 y 28157 sin indicios publicados), 425 ficheros en total. Fase final `despliegue`, comprobación de cierre en verde (la URL sigue tras Access) y estado registrado en el privado. `deployments status --json` da `versions[].version_id` y `wrangler deploy` imprime el id de la versión nueva, que la plantilla lee |
 | 2026-12-09 | — | Primera pasada del workflow `exportar-decisiones` con `forzar` (§11, ADR 0127, CA8 de #711) | Exportación correcta (19 ficheros, así que el service token, la política *Service Auth* y `SERVICIO_EXPORTAR` funcionan). Los candidatos de 28043 fallaron enteros: el `revision.json` heredado tenía una aprobación de prueba de la misma persona sobre el mismo candidato. No había nada más que importar, así que no se abrió PR, y el aviso `importacion_parcial` decía lo contrario (texto corregido en #719). Se retiraron las 40 aprobaciones de prueba (#718) |
 | 2026-12-09 | — | Segunda pasada del workflow `exportar-decisiones` con `forzar`, tras #718 | Sí. Los cinco jobs en verde. Abrió la PR #720 desde `decisiones-backoffice` con 1 fichero en `curated/candidatos/28043/revisiones/` (1 decisión nueva). Autor del commit: `paso-comun-decisiones[bot]`, así que la comprobación de autor de la App funciona. La issue de aviso de la primera pasada se cerró sola |
+| | — | Primera pasada del workflow `republicar-decisiones` con `forzar`, con las entradas subidas y `main` al día (§11, ADR 0146, CA8 de #832) | pendiente (debe dar `sin cambios` en todos los municipios; comprueba que Linux y macOS escriben los mismos bytes) |
 
 ## 11. Despliegue con datos (historia #436, ADR 0078 §6; automático desde #649, ADR 0122)
 
@@ -386,6 +387,53 @@ una clave nueva en los ajustes de la App, sustituir `DECISIONES_APP_PRIVATE_KEY`
 no cambia nada en el repo público.
 
 Los apartados manuales de importar (candidatos, indicios y campo) siguen valiendo como emergencia.
+
+### Republicación tras decisiones (historia #832, ADR 0146)
+
+El workflow `republicar-decisiones` del repo privado lleva lo aprobado al mapa sin que lances nada: tras cada
+«Exportar decisiones» (4 al día), con cada subida de un catálogo de entradas de publicación y a mano, republica
+con `republicar-decisiones` y abre **una** PR en la rama `republicacion-decisiones` con solo `site/datos/**`. La
+fusionas tú. Ningún workflow del repo público lo nombra ni toca el privado.
+
+**Una vez (cuando el fundador lo pida, lo hace la sesión local)**
+
+1. Copiar al repo privado `republicar-decisiones.yml` a `.github/workflows/` y `comprobar-rutas-republicacion.sh`
+   a `.github/scripts/` (ambos de `docs/plantillas/paso-comun-datos/`).
+2. Crear la etiqueta `republicar-decisiones`. Los secretos `DECISIONES_APP_ID` y `DECISIONES_APP_PRIVATE_KEY` ya
+   son los de `exportar-decisiones` (ninguna credencial nueva).
+3. Con las entradas subidas (`datos-privados subir-entrada-publicacion`, paso obligatorio de la pasada de
+   publicación) y `main` al día, lanzarlo a mano con `forzar`: debe decir `sin cambios` en todos los municipios
+   (CA8 de #832, anotarlo en el §10).
+
+**Qué hace cada pasada**
+
+- `clave` (sin credenciales): lee `main` del público con `git ls-remote`, un clon parcial sin blobs y los hashes de
+  `curated/{candidatos,indicios,campo}` y de `site/datos/{candidatos,discrepancias,indice.json}`, más el sha256 de
+  los dos catálogos. Con la misma clave que el último intento (`estado/ultimo-intento-republicacion.txt`), no hace
+  nada salvo `forzar`. Los municipios son los de las entradas vigentes de `catalogo/publicacion_entradas.json`.
+- `republicar` (sin credenciales salvo `github.token`): baja las entradas, ejecuta `republicar-decisiones`, pasa la
+  barrera de rutas (solo `site/datos/(candidatos|discrepancias)/<ine>.geojson[.procedencia.json]` e
+  `indice.json[.procedencia.json]`; borrados solo de `candidatos/`) y compone el cuerpo.
+- `abrir-pr` (el único con la App): repite la barrera, comprueba JSON y 3.000.000 bytes por fichero y deja un commit
+  en `republicacion-decisiones` (borrados con `sha: null`). Edita la PR abierta o crea una; nunca fusiona.
+- Si algo falla, se abre una issue del repo privado con la etiqueta `republicar-decisiones`, texto fijo por fase. Se
+  cierra sola en la siguiente pasada correcta.
+
+**Qué hacer con cada aviso**
+
+| Fase | Qué hacer |
+|---|---|
+| `clave` | Comprobar que `catalogo/publicacion_entradas.json` tiene códigos de cinco dígitos y que el público responde. |
+| `sincronizacion` | En local, `datos-privados sincronizar --fuente publicacion_entradas --fuente publicacion_historico`. |
+| `republicacion` | En local, `republicar-decisiones` con los municipios de las entradas y ver el motivo. |
+| `republicacion_parcial` | El aviso lista los INE que no se publicaron. Subir la entrada con `datos-privados subir-entrada-publicacion` o fusionar la PR de publicación pendiente, y lanzarlo a mano. |
+| `rutas` | Cambios fuera de lo permitido, fichero que no es JSON o demasiado grande: reproducir en local con `git status`. |
+| `rama_ajena` | Alguien editó `republicacion-decisiones` a mano: cerrar la PR, borrar la rama y lanzar el workflow a mano. |
+| `pr` | Comprobar que la App sigue instalada solo en `paso-comun` con Contents y Pull requests de escritura. |
+
+**Forzar**: Actions → Republicar decisiones → Run workflow con `forzar`. **Coste**: unos 420 min al mes de Actions
+del privado (ADR 0146 §7); no hay sondeo propio, así que la latencia es de 6 horas como mucho tras fusionar las
+decisiones.
 
 ### Emergencia y vuelta atrás
 

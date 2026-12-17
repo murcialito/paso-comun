@@ -1,0 +1,508 @@
+# Plantilla del workflow que republica lo aprobado en el mapa tras las decisiones (historia #832, hija C
+# de #823, ADR 0146).
+#
+# NO es un workflow de este repo. La sesión local de Claude Code lo copia al repo privado de datos
+# como `.github/workflows/republicar-decisiones.yml`, junto con `comprobar-rutas-republicacion.sh`,
+# que va en `.github/scripts/comprobar-rutas-republicacion.sh` del privado, SOLO cuando el fundador lo
+# pide. En `.github/` del repo público no se pone nada de esto (ningún workflow del repo público
+# republica ni toca el privado).
+#
+# Hace falta en el privado (runbook-backoffice, «Republicación tras decisiones»):
+#   secretos  DECISIONES_APP_ID y DECISIONES_APP_PRIVATE_KEY, los mismos de `exportar-decisiones`
+#             (la GitHub App de ADR 0127); ninguna credencial nueva;
+#   etiqueta  republicar-decisiones.
+# Aquí no hay ningún valor real.
+#
+# Disparo sin sondeo propio (cuesta minutos de Actions): al terminar «Exportar decisiones» (4 al día),
+# con cada subida de un catálogo de entradas de publicación y a mano.
+#
+# Reparto de poderes:
+#   clave      sin credenciales; no ejecuta código del público ni Python.
+#   republicar ejecuta código de main del público; NO tiene credenciales (solo github.token del
+#              privado para sincronizar las entradas de publicación).
+#   abrir-pr   único con la GitHub App; NO hace checkout del público ni ejecuta Python.
+#   registrar  escribe la clave del intento en el privado.
+#   avisar     abre o cierra la issue de aviso; texto fijo, nunca salida de un comando.
+# La PR no se fusiona aquí: la fusiona siempre el fundador.
+name: Republicar decisiones
+
+on:
+  workflow_run:
+    workflows: ["Exportar decisiones"]
+    types: [completed]
+  push:
+    branches: [main]
+    paths:
+      - catalogo/publicacion_entradas.json
+      - catalogo/publicacion_historico.json
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Republicar aunque la clave sea la del último intento"
+        type: boolean
+        default: false
+
+concurrency:
+  group: republicar-decisiones
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  clave:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      trabajo: ${{ steps.clave.outputs.trabajo }}
+      clave: ${{ steps.clave.outputs.clave }}
+      commit: ${{ steps.clave.outputs.commit }}
+      municipios: ${{ steps.clave.outputs.municipios }}
+      fase: ${{ steps.clave.outputs.fase }}
+    steps:
+      - name: Checkout del repo privado
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: privado
+          persist-credentials: false
+
+      - name: Clave del intento
+        id: clave
+        env:
+          EVENTO: ${{ github.event_name }}
+          FORZAR: ${{ inputs.forzar }}
+        run: |
+          echo "fase=clave" >> "$GITHUB_OUTPUT"
+          commit="$(git ls-remote https://github.com/murcialito/paso-comun refs/heads/main | cut -f1)"
+          if ! printf '%s' "$commit" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "No se pudo leer main del repo público."
+            exit 1
+          fi
+          # Clon parcial sin blobs: basta con los árboles para leer los hashes de las carpetas.
+          mkdir -p "$RUNNER_TEMP/ligero"
+          git -C "$RUNNER_TEMP/ligero" init --quiet
+          git -C "$RUNNER_TEMP/ligero" remote add origin https://github.com/murcialito/paso-comun
+          git -C "$RUNNER_TEMP/ligero" fetch --quiet --depth 1 --filter=blob:none origin "$commit"
+          arbol() {
+            # Hash del árbol o del fichero en ese commit; vale «vacio» si no existe.
+            valor="$(git -C "$RUNNER_TEMP/ligero" rev-parse --verify --quiet "$commit:$1" || true)"
+            valor="${valor:-vacio}"
+            if ! printf '%s' "$valor" | grep -Eq '^([0-9a-f]{40}|vacio)$'; then
+              echo "No se pudo leer un árbol del repo público."
+              exit 1
+            fi
+            printf '%s' "$valor"
+          }
+          catalogo() {
+            # sha256 del catálogo o «sin-catalogo».
+            if [ -f "privado/catalogo/$1" ]; then
+              sha256sum "privado/catalogo/$1" | cut -d' ' -f1
+            else
+              printf '%s' sin-catalogo
+            fi
+          }
+          clave="$commit"
+          for ruta in curated/candidatos curated/indicios curated/campo site/datos/candidatos site/datos/discrepancias site/datos/indice.json; do
+            clave="$clave $(arbol "$ruta")"
+          done
+          clave="$clave $(catalogo publicacion_entradas.json) $(catalogo publicacion_historico.json)"
+          # Municipios: los de las entradas vigentes (sin `sustituido_por`) del catálogo.
+          municipios=""
+          fichero=privado/catalogo/publicacion_entradas.json
+          if [ -f "$fichero" ]; then
+            if ! jq -e '.entradas | type == "array"' "$fichero" > /dev/null; then
+              echo "El catálogo de entradas de publicación no tiene la forma esperada."
+              exit 1
+            fi
+            municipios="$(jq -r '[.entradas[] | select((.sustituido_por // null) == null) | .municipio_ine] | map(select(. != null)) | sort | unique | join(" ")' "$fichero")"
+          fi
+          for codigo in $municipios; do
+            if ! printf '%s' "$codigo" | grep -Eq '^[0-9]{5}$'; then
+              echo "Un código de municipio del catálogo no tiene cinco dígitos."
+              exit 1
+            fi
+          done
+          previa="$(cat privado/estado/ultimo-intento-republicacion.txt 2>/dev/null || true)"
+          trabajo=si
+          if [ -z "$municipios" ]; then
+            echo "Sin entradas de publicación vigentes: no hay nada que republicar."
+            trabajo=no
+          elif [ "$clave" = "$previa" ] && { [ "$EVENTO" != workflow_dispatch ] || [ "$FORZAR" != true ]; }; then
+            echo "Misma clave que el último intento: no hay nada que hacer."
+            trabajo=no
+          fi
+          {
+            echo "commit=$commit"
+            echo "clave=$clave"
+            echo "trabajo=$trabajo"
+            echo "municipios=$municipios"
+          } >> "$GITHUB_OUTPUT"
+
+  republicar:
+    needs: clave
+    if: needs.clave.outputs.trabajo == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      cambia: ${{ steps.rutas.outputs.cambia }}
+      fallos: ${{ steps.republicacion.outputs.fallos }}
+      fallidos: ${{ steps.republicacion.outputs.fallidos }}
+      fase: ${{ steps.cuerpo.outputs.fase || steps.rutas.outputs.fase || steps.republicacion.outputs.fase || steps.sincronizacion.outputs.fase || steps.inicio.outputs.fase }}
+    steps:
+      # Un fallo al bajar el repo o instalar uv se cuenta como fase «sincronizacion».
+      - name: Fase inicial
+        id: inicio
+        run: echo "fase=sincronizacion" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout del repo privado
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: privado
+          persist-credentials: false
+
+      - name: Checkout del repo público en el commit de la clave
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: murcialito/paso-comun
+          ref: ${{ needs.clave.outputs.commit }}
+          path: publico
+          persist-credentials: false
+
+      - name: Instalar uv
+        uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6
+
+      - name: Bajar las entradas de publicación
+        id: sincronizacion
+        working-directory: publico
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "fase=sincronizacion" >> "$GITHUB_OUTPUT"
+          uv sync --frozen --extra dev
+          uv run python -m parcel_intel.cli.main datos-privados sincronizar --fuente publicacion_entradas --fuente publicacion_historico
+
+      - name: Republicar los municipios
+        id: republicacion
+        working-directory: publico
+        env:
+          MUNICIPIOS: ${{ needs.clave.outputs.municipios }}
+        run: |
+          echo "fase=republicacion" >> "$GITHUB_OUTPUT"
+          argumentos=()
+          for ine in $MUNICIPIOS; do
+            if ! printf '%s' "$ine" | grep -Eq '^[0-9]{5}$'; then
+              echo "Un código de municipio no tiene cinco dígitos."
+              exit 1
+            fi
+            argumentos+=(--municipio "$ine")
+          done
+          resumen="$RUNNER_TEMP/resumen.json"
+          set +e
+          uv run python -m parcel_intel.cli.main republicar-decisiones "${argumentos[@]}" --resumen "$resumen"
+          codigo=$?
+          set -e
+          # Sin resumen no se sabe qué ha pasado: la fase falla. Con resumen, se sigue y se avisa.
+          if [ ! -s "$resumen" ]; then
+            echo "La republicación no ha escrito resumen."
+            exit 1
+          fi
+          fallos=no
+          fallidos=""
+          if [ "$codigo" -ne 0 ]; then
+            fallos=si
+            fallidos="$(jq -r '[.municipios[] | select(.estado == "fallo") | .municipio] | join(" ")' "$resumen")"
+            for ine in $fallidos; do
+              if ! printf '%s' "$ine" | grep -Eq '^[0-9]{5}$'; then
+                echo "Un municipio fallido del resumen no tiene cinco dígitos."
+                exit 1
+              fi
+            done
+          fi
+          {
+            echo "fallos=$fallos"
+            echo "fallidos=$fallidos"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Barrera de rutas y ficheros cambiados
+        id: rutas
+        working-directory: publico
+        run: |
+          echo "fase=rutas" >> "$GITHUB_OUTPUT"
+          git status --porcelain=v1 -z --untracked-files=all > "$RUNNER_TEMP/estado.nul"
+          if [ ! -s "$RUNNER_TEMP/estado.nul" ]; then
+            echo "Sin cambios en site/datos."
+            echo "cambia=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          bash ../privado/.github/scripts/comprobar-rutas-republicacion.sh < "$RUNNER_TEMP/estado.nul"
+          salida="$RUNNER_TEMP/salida"
+          mkdir -p "$salida/ficheros"
+          : > "$salida/borrados.txt"
+          while IFS= read -r -d '' entrada; do
+            ruta="${entrada:3}"
+            if [ "${entrada:0:3}" = " D " ]; then
+              printf '%s\n' "$ruta" >> "$salida/borrados.txt"
+            else
+              mkdir -p "$salida/ficheros/$(dirname "$ruta")"
+              cp "$ruta" "$salida/ficheros/$ruta"
+            fi
+          done < "$RUNNER_TEMP/estado.nul"
+          echo "cambia=true" >> "$GITHUB_OUTPUT"
+
+      - name: Cuerpo de la PR
+        id: cuerpo
+        if: steps.rutas.outputs.cambia == 'true'
+        working-directory: publico
+        env:
+          COMMIT: ${{ needs.clave.outputs.commit }}
+        run: |
+          echo "fase=republicacion" >> "$GITHUB_OUTPUT"
+          uv run python -m parcel_intel.cli.main cuerpo-pr-republicacion \
+            --resumen "$RUNNER_TEMP/resumen.json" --commit "$COMMIT" --salida "$RUNNER_TEMP/salida/cuerpo.md"
+
+      - name: Subir ficheros cambiados, borrados y cuerpo
+        if: steps.rutas.outputs.cambia == 'true'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: republicacion
+          path: ${{ runner.temp }}/salida
+          if-no-files-found: error
+          retention-days: 1
+
+  abrir-pr:
+    needs: [clave, republicar]
+    if: needs.republicar.outputs.cambia == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      fase: ${{ steps.publicar.outputs.fase || steps.previa_token.outputs.fase || steps.barrera.outputs.fase || steps.inicio.outputs.fase }}
+    steps:
+      # Un fallo al bajar el repo o los artefactos, o al pedir el token, se cuenta como fase «pr».
+      - name: Fase inicial
+        id: inicio
+        run: echo "fase=pr" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout del repo privado
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: privado
+          persist-credentials: false
+
+      - name: Bajar lo republicado
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: republicacion
+          path: ${{ runner.temp }}/republicacion
+
+      - name: Barrera sobre lo descargado
+        id: barrera
+        run: |
+          echo "fase=rutas" >> "$GITHUB_OUTPUT"
+          raiz="$RUNNER_TEMP/republicacion"
+          # Rutas relativas sin «./», separadas por NUL.
+          (cd "$raiz/ficheros" && find . -type f -print0 | while IFS= read -r -d '' f; do printf '%s\0' "${f#./}"; done) | bash privado/.github/scripts/comprobar-rutas-republicacion.sh --rutas
+          tr '\n' '\0' < "$raiz/borrados.txt" | bash privado/.github/scripts/comprobar-rutas-republicacion.sh --borrados
+          while IFS= read -r -d '' fichero; do
+            if ! jq -e . "$fichero" > /dev/null 2>&1; then
+              echo "Un fichero cambiado no es JSON."
+              exit 1
+            fi
+            if [ "$(wc -c < "$fichero")" -gt 3000000 ]; then
+              echo "Un fichero cambiado pasa de 3.000.000 bytes."
+              exit 1
+            fi
+          done < <(find "$raiz/ficheros" -type f -print0)
+          if grep -q '@' "$raiz/cuerpo.md"; then
+            echo "El cuerpo de la PR lleva una arroba."
+            exit 1
+          fi
+          # Misma forma que CADASTRAL_REFERENCE_RE del dominio (un test comprueba que es la misma).
+          if grep -Eq '\b[0-9]{5}[A-Z][0-9]{8}([0-9]{4}[A-Z]{2})?\b|\b[0-9]{7}[A-Z]{2}[0-9]{4}[A-Z]([0-9]{4}[A-Z]{2})?\b' "$raiz/cuerpo.md"; then
+            echo "El cuerpo de la PR lleva algo con forma de referencia catastral."
+            exit 1
+          fi
+
+      - name: Fase de la PR
+        id: previa_token
+        run: echo "fase=pr" >> "$GITHUB_OUTPUT"
+
+      - name: Token de la GitHub App
+        id: token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ secrets.DECISIONES_APP_ID }}
+          private-key: ${{ secrets.DECISIONES_APP_PRIVATE_KEY }}
+          owner: murcialito
+          repositories: paso-comun
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Publicar la rama y abrir o editar la PR
+        id: publicar
+        env:
+          GH_TOKEN: ${{ steps.token.outputs.token }}
+          APP_SLUG: ${{ steps.token.outputs.app-slug }}
+          COMMIT: ${{ needs.clave.outputs.commit }}
+          REPO: murcialito/paso-comun
+          RAMA: republicacion-decisiones
+        run: |
+          echo "fase=pr" >> "$GITHUB_OUTPUT"
+          raiz="$RUNNER_TEMP/republicacion"
+          total=0
+          if [ -d "$raiz/ficheros/site" ]; then
+            total="$(find "$raiz/ficheros/site" -type f | wc -l | tr -d ' ')"
+          fi
+          borrados="$(grep -c . "$raiz/borrados.txt" || true)"
+          if [ "$total" -eq 0 ] && [ "${borrados:-0}" -eq 0 ]; then
+            echo "Sin ficheros ni borrados bajo site/datos: no se toca nada."
+            exit 0
+          fi
+          # La rama solo se mueve si su cabeza es de la App; con una cabeza ajena no se toca nada.
+          existe=no
+          cabeza=""
+          if cabeza="$(gh api "repos/$REPO/git/ref/heads/$RAMA" --jq .object.sha 2> "$RUNNER_TEMP/error.txt")"; then
+            existe=si
+          elif grep -q 'Not Found' "$RUNNER_TEMP/error.txt"; then
+            cabeza=""
+          else
+            echo "No se pudo leer la rama."
+            exit 1
+          fi
+          if [ "$existe" = si ]; then
+            autor="$(gh api "repos/$REPO/commits/$cabeza" --jq '.author.login // ""')"
+            if [ "$autor" != "${APP_SLUG}[bot]" ]; then
+              echo "fase=rama_ajena" >> "$GITHUB_OUTPUT"
+              echo "La cabeza de la rama no es de la App: no se toca."
+              exit 1
+            fi
+          fi
+          : > "$RUNNER_TEMP/entradas.jsonl"
+          if [ -d "$raiz/ficheros/site" ]; then
+            cd "$raiz/ficheros"
+            while IFS= read -r -d '' fichero; do
+              sha="$(jq -n --rawfile contenido "$fichero" '{content: $contenido, encoding: "utf-8"}' | gh api "repos/$REPO/git/blobs" --input - --jq .sha)"
+              jq -nc --arg ruta "$fichero" --arg sha "$sha" '{path: $ruta, mode: "100644", type: "blob", sha: $sha}' >> "$RUNNER_TEMP/entradas.jsonl"
+            done < <(find site -type f -print0)
+          fi
+          # Los borrados van con `sha: null` sobre el árbol base (doc de Git Trees de GitHub).
+          while IFS= read -r ruta; do
+            if [ -n "$ruta" ]; then
+              jq -nc --arg ruta "$ruta" '{path: $ruta, mode: "100644", type: "blob", sha: null}' >> "$RUNNER_TEMP/entradas.jsonl"
+            fi
+          done < "$raiz/borrados.txt"
+          base="$(gh api "repos/$REPO/git/commits/$COMMIT" --jq .tree.sha)"
+          arbol="$(jq -s --arg base "$base" '{base_tree: $base, tree: .}' "$RUNNER_TEMP/entradas.jsonl" | gh api "repos/$REPO/git/trees" --input - --jq .sha)"
+          mover=si
+          if [ "$existe" = si ]; then
+            actual="$(gh api "repos/$REPO/git/commits/$cabeza" --jq .tree.sha)"
+            if [ "$actual" = "$arbol" ]; then
+              echo "La rama ya tiene este árbol: no se mueve."
+              mover=no
+            fi
+          fi
+          if [ "$mover" = si ]; then
+            nuevo="$(jq -nc --arg mensaje 'Republicación tras decisiones (automático)' --arg arbol "$arbol" --arg padre "$COMMIT" '{message: $mensaje, tree: $arbol, parents: [$padre]}' | gh api "repos/$REPO/git/commits" --input - --jq .sha)"
+            if [ "$existe" = si ]; then
+              # Solo esta App escribe en la rama y la concurrencia es 1.
+              gh api -X PATCH "repos/$REPO/git/refs/heads/$RAMA" -f "sha=$nuevo" -F force=true > /dev/null
+            else
+              gh api -X POST "repos/$REPO/git/refs" -f "ref=refs/heads/$RAMA" -f "sha=$nuevo" > /dev/null
+            fi
+          fi
+          abierta="$(gh pr list --repo "$REPO" --head "$RAMA" --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$abierta" ]; then
+            gh pr edit "$abierta" --repo "$REPO" --body-file "$raiz/cuerpo.md"
+          else
+            gh pr create --repo "$REPO" --base main --head "$RAMA" --title "Republicación tras decisiones" --body-file "$raiz/cuerpo.md"
+          fi
+
+  registrar:
+    needs: [clave, republicar, abrir-pr]
+    if: always() && needs.clave.outputs.trabajo == 'si'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Escribir la clave del intento en el repo privado
+        env:
+          CLAVE: ${{ needs.clave.outputs.clave }}
+        run: |
+          printf '%s\n' "$CLAVE" > "$RUNNER_TEMP/ultimo-intento-republicacion.txt"
+          ruta=estado/ultimo-intento-republicacion.txt
+          sha="$(gh api "repos/$GITHUB_REPOSITORY/contents/$ruta?ref=main" --jq .sha 2>/dev/null || true)"
+          args=(-f "message=Clave del último intento de republicar decisiones" -f "branch=main" -f "content=$(base64 < "$RUNNER_TEMP/ultimo-intento-republicacion.txt" | tr -d '\n')")
+          if [ -n "$sha" ]; then
+            args+=(-f "sha=$sha")
+          fi
+          gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/$ruta" "${args[@]}" > /dev/null
+
+  avisar:
+    needs: [clave, republicar, abrir-pr]
+    if: always() && (needs.clave.result == 'failure' || needs.clave.outputs.trabajo == 'si')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Abrir o cerrar la issue de aviso
+        env:
+          CLAVE: ${{ needs.clave.result }}
+          REPUBLICAR: ${{ needs.republicar.result }}
+          ABRIR: ${{ needs.abrir-pr.result }}
+          FALLOS: ${{ needs.republicar.outputs.fallos }}
+          FALLIDOS: ${{ needs.republicar.outputs.fallidos }}
+          FASE: ${{ needs.abrir-pr.outputs.fase || needs.republicar.outputs.fase || needs.clave.outputs.fase }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          abiertas="$(gh issue list -R "$GITHUB_REPOSITORY" --label republicar-decisiones --state open --json number --jq '.[].number')"
+          fallo=no
+          if [ "$CLAVE" = failure ] || [ "$REPUBLICAR" = failure ] || [ "$ABRIR" = failure ]; then
+            fallo=si
+          elif [ "$FALLOS" = si ]; then
+            fallo=si
+            FASE=republicacion_parcial
+          fi
+          if [ "$fallo" = si ]; then
+            if [ -n "$abiertas" ]; then
+              echo "Ya hay un aviso abierto."
+              exit 0
+            fi
+            # Solo códigos de cinco dígitos; cualquier otra cosa se descarta.
+            lista=""
+            for ine in $FALLIDOS; do
+              if printf '%s' "$ine" | grep -Eq '^[0-9]{5}$'; then
+                lista="${lista:+$lista, }$ine"
+              fi
+            done
+            case "$FASE" in
+              clave) texto='No se ha republicado nada. No se ha podido leer main del repo público, o el catálogo de entradas de publicación no tiene la forma esperada. Para ver el detalle, abre catalogo/publicacion_entradas.json del repo privado y comprueba que las entradas vigentes llevan un código de municipio de cinco dígitos.' ;;
+              sincronizacion) texto='No se ha republicado nada. No se han podido bajar las entradas de publicación del catálogo. Para ver el detalle, ejecuta en local `datos-privados sincronizar --fuente publicacion_entradas --fuente publicacion_historico`.' ;;
+              republicacion) texto='No se ha abierto ninguna PR. La republicación no ha escrito su resumen. Para ver el detalle, ejecuta en local `republicar-decisiones` con los municipios de las entradas.' ;;
+              republicacion_parcial) texto="Algún municipio no se ha republicado (todo o nada por municipio): ${lista:-sin lista}. Lo demás va en la PR, si había algo que cambiar. Para retomarlo, sube la entrada con \`datos-privados subir-entrada-publicacion\` o fusiona la PR de publicación pendiente, y lanza el workflow a mano." ;;
+              rutas) texto='No se ha abierto ninguna PR. La republicación ha cambiado ficheros fuera de las rutas permitidas, o un fichero no es JSON, o es demasiado grande, o el cuerpo lleva algo no permitido. Para ver el detalle, ejecuta en local `republicar-decisiones` y `git status`.' ;;
+              rama_ajena) texto='No se ha tocado la rama republicacion-decisiones: su última cabeza no es de la GitHub App, así que alguien la ha editado a mano. Para retomarlo, cierra la PR, borra la rama y lanza el workflow a mano.' ;;
+              pr) texto='No se ha podido crear o actualizar la rama o la PR del repo público. Para ver el detalle, comprueba que la GitHub App sigue instalada solo en paso-comun con los permisos Contents y Pull requests de escritura.' ;;
+              *) FASE=desconocida; texto='No se sabe qué fase ha fallado. Abre la ejecución para ver el detalle.' ;;
+            esac
+            {
+              printf 'La republicación automática tras las decisiones ha fallado en la fase «%s».\n\n' "$FASE"
+              printf '%s\n\n' "$texto"
+              printf 'Ejecución: %s\n' "$RUN_URL"
+            } > "$RUNNER_TEMP/aviso.md"
+            gh issue create -R "$GITHUB_REPOSITORY" --title "Ha fallado la republicación automática tras las decisiones" --label republicar-decisiones --body-file "$RUNNER_TEMP/aviso.md"
+          elif [ -n "$abiertas" ]; then
+            printf 'La republicación automática tras las decisiones ha vuelto a funcionar. Se cierra este aviso.\n\nEjecución: %s\n' "$RUN_URL" > "$RUNNER_TEMP/cierre.md"
+            for numero in $abiertas; do
+              gh issue close "$numero" -R "$GITHUB_REPOSITORY" --comment "$(cat "$RUNNER_TEMP/cierre.md")"
+            done
+          fi

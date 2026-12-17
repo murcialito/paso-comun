@@ -1045,6 +1045,8 @@ uv run python -m parcel_intel.cli.main republicar-decisiones --municipio 28043 [
 # Cuerpo de la PR de republicación: texto fijo y recuentos con la misma barrera que `cuerpo-pr-decisiones` (sin `@`, referencias catastrales, localizadores ni ids). Sale con 1 si el resumen no vale o las rutas caen bajo `site/` o `curated/`.
 uv run python -m parcel_intel.cli.main cuerpo-pr-republicacion --resumen resumen.json --commit <40 hex de main> --salida cuerpo-pr.md
 
+# Workflow `republicar-decisiones` (historia #832, hija C de #823, ADR 0146): plantilla en `docs/plantillas/paso-comun-datos/republicar-decisiones.yml` (+ `comprobar-rutas-republicacion.sh`), que la sesión local copia al repo privado solo cuando el fundador lo pide. Se dispara al terminar «Exportar decisiones», con cada push de `catalogo/publicacion_entradas.json` o `catalogo/publicacion_historico.json` y a mano (`forzar`); ejecuta `datos-privados sincronizar --fuente publicacion_entradas --fuente publicacion_historico`, `republicar-decisiones` y `cuerpo-pr-republicacion`, y la GitHub App de ADR 0127 abre una PR (rama `republicacion-decisiones`) con solo `site/datos/**`. No añade comandos.
+
 # Armar el despliegue del backoffice con datos (historia #436, ADR 0078 §6 y 0080): en LOCAL, copia byte a byte `wrangler.toml`, `package.json`, `src/` y `public/` de
 # --worker y añade `public/paquetes/<ine>/` (índice y paquetes de `paquete-evidencia`) en --salida (INTERNO: fuera de git; se niega, sin leer nada, bajo `site/` o dentro de
 # `infra/`, o si los activos de origen ya traen `paquetes/`). Antes de escribir pasa `package_document_problems` a cada paquete y al índice, el tope de bytes por paquete y la
