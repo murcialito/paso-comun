@@ -841,6 +841,8 @@ def test_ca10_los_tests_de_otras_historias_usan_los_productores_reales() -> None
         "tramo",
         "planeamiento",  # #403, ADR 0124
         "union",  # #759, ADR 0133
+        "revision",  # ADR 0129
+        "informativo",  # #825, ADR 0145
     }
 
 
@@ -1064,6 +1066,8 @@ def test_ca13_el_kit_de_campo_no_exporta_convergencia(
         "tramo",
         "planeamiento",  # #403, ADR 0124
         "union",  # #759, ADR 0133
+        "revision",  # ADR 0129
+        "informativo",  # #825, ADR 0145
     }
     # Y el fichero de este sink la cumple.
     for feature in published["document"]["features"]:

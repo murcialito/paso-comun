@@ -426,6 +426,8 @@ _INDICIO_PROPS = {
     "tramo",  # #459: tramo sobre el eje de la vía, o sin eje con su motivo
     "planeamiento",  # #403 (ADR 0124): contexto de planeamiento, si cruza parcelación
     "union",  # #759 (ADR 0133): tramo unido por fuente de contraste, con la huella de cada origen
+    "revision",  # ADR 0129: marca pública de la revisión (estado y texto; nunca quién revisó)
+    "informativo",  # #825 (ADR 0145): textos aprobados de la capa informativa, sin calificativo
 }
 # Lista blanca de la capa de tramos a verificar (#170/#171, ADR 0048): la ficha de los indicios
 # (ADR 0044) sin criterio ni tramo, más la modalidad de revisión de #244 (nunca quién revisó).
