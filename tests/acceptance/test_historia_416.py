@@ -804,7 +804,10 @@ def test_ca15_viñeta_en_metodologia_y_marca() -> None:
         (ROOT / "curated" / "paginas" / "validaciones.json").read_text(encoding="utf-8")
     )
     mark = marks["paginas"]["metodologia"]
-    assert mark["comentario"].endswith("/issues/703#issuecomment-7529207684")
+    # #819 renovó la marca de la página entera con la aprobación del párrafo del SOLAPE.
+    assert mark["comentario"].endswith(
+        ("/issues/703#issuecomment-7529207684", "/issues/819#issuecomment-7783163821")
+    )
     assert mark["fecha"] >= "2026-12-09"
     assert (
         problemas_validacion(ROOT / "site", ROOT / "curated" / "paginas" / "validaciones.json")

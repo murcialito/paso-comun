@@ -216,10 +216,11 @@ def test_ca6_fuente_sin_licencia_verificada_se_omite(monkeypatch: pytest.MonkeyP
 def test_ca7_cambiar_el_texto_exige_nueva_validacion() -> None:
     """CA7. Dadas las plantillas, cuando cambia su texto sin actualizar la marca de
     validación (fecha y enlace al comentario de aprobación), entonces un test falla. La
-    marca inicial es 2026-11-26 y el enlace del comentario citado arriba."""
-    assert VALIDATION.validated_by_founder == date(2026, 11, 26)
+    marca inicial era 2026-11-26 (comentario citado arriba); la vigente es la de #819, que
+    cambió la etiqueta y la plantilla del SOLAPE."""
+    assert VALIDATION.validated_by_founder == date(2026, 12, 16)
     assert VALIDATION.validation_url == (
-        "https://github.com/murcialito/paso-comun/issues/16#issuecomment-7186000359"
+        "https://github.com/murcialito/paso-comun/issues/819#issuecomment-7783163821"
     )
     assert compute_text_hash() == VALIDATION.text_hash, (
         "Cambió el texto público (plantillas, etiquetas o aviso): hace falta nueva "

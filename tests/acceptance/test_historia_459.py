@@ -266,7 +266,8 @@ def test_ca1_una_feature_por_tramo_con_km_via_tipo_y_rotulo_ordenadas(published:
     cuando se ejecuta `publicar-discrepancias`, entonces el fichero del municipio lleva una
     feature por tramo continuo, con `tramo.km_inicio`, `tramo.km_fin`, la vía (`tramo.via`,
     `vp-…`), el tipo de discrepancia y el rótulo aprobado (`tramo.rotulo`, p. ej. «km 3,2–3,9 ·
-    Solape parcial · Colmenar de Oreja»), y las features de tramos van ordenadas por vía,
+    Cobertura parcial entre fuentes · Colmenar de Oreja»),
+    y las features de tramos van ordenadas por vía,
     `km_inicio`, `km_fin` e id."""
     document = published["document"]
     stretch_file = published["stretch_file"]
@@ -300,8 +301,8 @@ def test_ca1_una_feature_por_tramo_con_km_via_tipo_y_rotulo_ordenadas(published:
     # El rótulo de la Vereda de la Mesa (SOLAPE), con el texto aprobado de #16 tal cual.
     mesa = [f for f in with_axis if f["properties"]["tramo"]["via"] == MESA_ROUTE]
     assert [f["properties"]["tramo"]["rotulo"] for f in mesa] == [
-        "km 0,0–3,4 · Solape parcial · Colmenar de Oreja",
-        "km 5,8–9,7 · Solape parcial · Colmenar de Oreja",
+        "km 0,0–3,4 · Cobertura parcial entre fuentes · Colmenar de Oreja",
+        "km 5,8–9,7 · Cobertura parcial entre fuentes · Colmenar de Oreja",
     ]
     assert STRETCH_LABEL_TEMPLATE == "km {inicio}–{fin} · {tipo} · {municipio}"
     # Km con 1 decimal; 2 o 3 solo si con 1 saldrían iguales (decisión 3 del fundador).
@@ -309,7 +310,7 @@ def test_ca1_una_feature_por_tramo_con_km_via_tipo_y_rotulo_ordenadas(published:
     assert km_text(811, 843) == ("0,81", "0,84")
     assert km_text(3201, 3204) == ("3,201", "3,204")
     assert stretch_label(3200, 3900, "SOLAPE", NAME) == (
-        "km 3,2–3,9 · Solape parcial · Colmenar de Oreja"
+        "km 3,2–3,9 · Cobertura parcial entre fuentes · Colmenar de Oreja"
     )
     short = [f for f in with_axis if f["properties"]["tramo"]["muy_corto"]]
     # #792: el único tramo muy corto del escenario era de la astilla real 2817001 (0,02 m), que

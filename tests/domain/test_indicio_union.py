@@ -108,14 +108,19 @@ def test_la_confianza_es_la_mayor_nunca_la_suma(monkeypatch: pytest.MonkeyPatch)
     assert merged.card.confidence_level == "baja"
 
 
-def test_solape_se_une_sin_marca_con_el_texto_de_hoy() -> None:
+def test_solape_se_une_con_su_plantilla_y_no_sin_marca(monkeypatch: pytest.MonkeyPatch) -> None:
+    """#819: el SOLAPE unido nombra todas las contrapartes y, sin marca, no se une."""
     pub = _pair(kind="SOLAPE")
-    first = next(i for i in pub.content.items if i.counterpart_kind == "catastro_vt")
     result = merge_contrast_sources(pub, fingerprints(pub))
     (merged,) = result.publication.content.items
-    assert merged.card.text == first.card.text
+    assert "muestran el trazado de" in merged.card.text
+    assert "ninguna lo muestra en el tramo marcado" in merged.card.text
     assert len(merged.card.sources) == 3
     assert result.warning is None
+    monkeypatch.setattr(texts, "UNION_TEXT_VALIDATION", None)
+    sin_marca = merge_contrast_sources(pub, fingerprints(pub))
+    assert len(sin_marca.publication.content.items) == 2
+    assert sin_marca.warning == texts.UNION_TEXTS_NOT_APPROVED
 
 
 def test_desplazamiento_no_se_une_y_cuenta(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -237,6 +242,7 @@ def test_el_orden_de_contraste_es_fijo() -> None:
 def test_la_huella_de_los_textos_es_la_de_los_textos_actuales() -> None:
     assert texts.union_text_fingerprint().splitlines() == [
         f"UNION_CARD_TEMPLATE|{texts.UNION_CARD_TEMPLATE}",
+        f"UNION_SOLAPE_CARD_TEMPLATE|{texts.UNION_SOLAPE_CARD_TEMPLATE}",
         f"UNION_SOURCE_ITEM|{texts.UNION_SOURCE_ITEM}",
         f"UNION_SOURCE_JOINER|{texts.UNION_SOURCE_JOINER}",
     ]
