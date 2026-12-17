@@ -18,6 +18,7 @@ No hay todavía ningún caso de uso en `application/` que consuma ortofotos: est
 ```python
 BBox = tuple[float, float, float, float]  # (minx, miny, maxx, maxy)
 
+
 def bbox_with_margin(geometry: Geometry, margin_m: float) -> BBox: ...
 ```
 
@@ -27,7 +28,10 @@ Calcula el rectángulo envolvente de todos los puntos de todos los anillos de `g
 
 ```python
 Vintage = Literal["actual"] | HistoricalVintage
-HistoricalVintage = int | Literal["AMS_1956-1957", "Interministerial_1973-1986", "Nacional_1981-1986"]
+HistoricalVintage = (
+    int | Literal["AMS_1956-1957", "Interministerial_1973-1986", "Nacional_1981-1986"]
+)
+
 
 @dataclass(frozen=True)
 class Orthophoto:

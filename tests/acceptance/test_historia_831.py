@@ -328,7 +328,7 @@ def test_ca6_completitud_la_lista_cerrada_y_quitar_un_miembro(world: _World) -> 
 
 def test_ca7_ningun_today_en_la_ruta() -> None:
     """CA7. Ningún `today()` en la ruta: el reloj inyectado lanza y, si se llama, el municipio
-    falla con motivo `reloj` (probado con el ensayo real en tests/cli/test_republicacion.py)."""
+    falla con motivo `reloj` (ensayo real en tests/cli/test_republicacion_real.py)."""
     for name in ("republicacion.py",):
         source = (ROOT / "src/parcel_intel/cli" / name).read_text()
         assert (
@@ -340,7 +340,7 @@ def test_ca7_ningun_today_en_la_ruta() -> None:
 
 def test_ca8_el_ensayo_va_al_temporal_y_data_no_cambia(world: _World) -> None:
     """CA8. `--cruces` y `--retirados` del ensayo van al temporal: `data/derived/` del checkout
-    no cambia (probado con el ensayo real en tests/cli/test_republicacion.py)."""
+    no cambia (ensayo real en tests/cli/test_republicacion_real.py)."""
     source = (ROOT / "src/parcel_intel/cli/republicacion.py").read_text()
     assert (
         'crossings_dir=work / "cruces"' in source and 'withdrawn_dir=work / "retirados"' in source

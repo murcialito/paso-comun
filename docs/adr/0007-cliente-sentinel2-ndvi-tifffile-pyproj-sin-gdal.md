@@ -28,11 +28,13 @@ Antes de decidir, se verificó contra datos reales (siguiendo la lección regist
 from parcel_intel.domain.geometry import BBox
 from parcel_intel.domain.provenance import Provenance
 
-Grid = tuple[tuple[float, ...], ...]       # row-major, valores NDVI en [-1, 1]
+Grid = tuple[tuple[float, ...], ...]  # row-major, valores NDVI en [-1, 1]
 ChangeGrid = tuple[tuple[bool, ...], ...]  # misma forma que los Grid comparados
+
 
 class MismatchedNdviGridError(Exception):
     """Dos NdviGrid no comparten bbox/srid/forma: no se puede calcular una máscara."""
+
 
 @dataclass(frozen=True)
 class NdviGrid:
@@ -43,6 +45,7 @@ class NdviGrid:
     cloud_cover_percent: float
     provenance: Provenance
 
+
 @dataclass(frozen=True)
 class ChangeMask:
     changed: ChangeGrid
@@ -51,6 +54,7 @@ class ChangeMask:
     before: NdviGrid
     after: NdviGrid
     threshold: float
+
 
 def compute_change_mask(before: NdviGrid, after: NdviGrid, threshold: float) -> ChangeMask: ...
 ```
@@ -84,10 +88,13 @@ La capacidad de "máscara de cambios" se resuelve con `compute_change_mask` en `
 class JsonPoster(Protocol):
     def __call__(self, url: str, json_body: dict[str, object]) -> dict[str, object]: ...
 
+
 def default_json_poster(url: str, json_body: dict[str, object]) -> dict[str, object]: ...
+
 
 class RangedHttpGetter(Protocol):
     def __call__(self, url: str, start: int, length: int) -> bytes: ...
+
 
 def default_ranged_http_getter(url: str, start: int, length: int) -> bytes: ...
 ```

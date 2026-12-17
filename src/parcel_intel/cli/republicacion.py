@@ -5,7 +5,8 @@ municipio sobre una COPIA de `site/datos` en un temporal, con los `build_*` de `
 apuntados a `<entradas>/<ine>/` (espejo de `data/derived/`). `--cruces` y `--retirados` van al
 temporal y se descartan: `data/derived/` del checkout no cambia. El reloj es inyectado y lanza
 si se llama (un `today()` escondido cambiaría una fecha publicada): el municipio falla con
-motivo `reloj`. Sin red, sin LLM, sin PostGIS."""
+motivo `reloj`. Única excepción: la fecha de procedencia de una cobertura histórica vacía,
+constante y que no llega a lo publicado. Sin red, sin LLM, sin PostGIS."""
 
 import shutil
 import tempfile
@@ -26,6 +27,16 @@ from parcel_intel.ports.republication import RehearsalOutcome
 
 class ClockCalledError(RuntimeError):
     """Algo de la ruta de publicación pidió la fecha de hoy."""
+
+
+# Fecha de la procedencia de una cobertura histórica VACÍA (documento sin unidades aceptadas).
+# Constante y fuera del reloj vigilado: esa fecha no llega a nada publicado (la tabla de
+# convergencia solo lee unidades y trazados) y, si llegara, la guarda de derivados lo vería.
+EMPTY_COVERAGE_DATE = date(1970, 1, 1)
+
+
+def _empty_coverage_date() -> date:
+    return EMPTY_COVERAGE_DATE
 
 
 def raising_clock() -> date:
@@ -88,7 +99,10 @@ class CommandPublicationRehearsal:
 
         mirror = self._entries / code
         historic = main.build_historic_coverage_source(
-            self._curated / "historico", self._cache, self._clock
+            self._curated / "historico",
+            self._cache,
+            self._clock,
+            empty_coverage_clock=_empty_coverage_date,
         )
         no_approved = False
         try:

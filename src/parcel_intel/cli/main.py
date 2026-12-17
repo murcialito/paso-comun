@@ -5598,7 +5598,10 @@ def _offline_http_get(url: str, headers: Mapping[str, str]) -> bytes:
 
 
 def build_historic_coverage_source(
-    curated: Path, cache: Path, today: Callable[[], date] = _today
+    curated: Path,
+    cache: Path,
+    today: Callable[[], date] = _today,
+    empty_coverage_clock: Callable[[], date] | None = None,
 ) -> CuratedHistoricCoverageSource:
     """Cobertura histórica de la tabla de convergencia desde `curated/historico/` y la caché
     de imágenes de trabajo, sin red ni PostGIS (historia #313, ADR 0057 §7). La comparten
@@ -5608,7 +5611,7 @@ def build_historic_coverage_source(
         files,
         files,
         IgnHistoricImageAdapter(cache, http_get=_offline_http_get, clock=today, offline=True),
-        today,
+        empty_coverage_clock or today,
     )
 
 

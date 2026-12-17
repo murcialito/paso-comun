@@ -40,7 +40,9 @@ class _EmptyHistoric:
         return ()
 
 
-def _historic_without_clock(curated: Path, cache: Path, today: Any = None) -> _EmptyHistoric:
+def _historic_without_clock(
+    curated: Path, cache: Path, today: Any = None, **kwargs: Any
+) -> _EmptyHistoric:
     return _EmptyHistoric()
 
 
@@ -100,15 +102,18 @@ def test_sin_aprobados_borra_la_capa_y_su_entrada_del_indice(world: SimpleNamesp
     assert all("candidatos" not in m["capas"] for m in index["municipios"])
 
 
-def test_el_reloj_que_lanza_hace_fallar_el_municipio_con_reloj(
+def test_la_cobertura_vacia_de_produccion_no_pide_el_reloj(
     world: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-
-    # El de producción: con la cobertura real sin unidades aceptadas, se pide la fecha de hoy.
+    # El de producción: cobertura real sin unidades aceptadas; su fecha es constante.
     monkeypatch.undo()
-    monkeypatch.setattr(main, "build_publish_discrepancies_use_case", lambda *a, **k: None)
+    monkeypatch.setattr(
+        main,
+        "build_publish_discrepancies_use_case",
+        lambda *a, **k: SimpleNamespace(execute=lambda codes: SimpleNamespace(failures=())),
+    )
     outcome = world.rehearsal.rehearse(INE, {})
-    assert outcome.failure == "reloj"
+    assert outcome.failure is None
 
 
 def test_cruces_y_retirados_van_a_un_temporal(world: SimpleNamespace) -> None:
