@@ -1,0 +1,35 @@
+{
+  "municipio": "28180",
+  "revisiones": [
+    {
+      "tramo": "51147689ea3f2bfe",
+      "indicio": "34a2a7935005653a",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-16T19:31:43+00:00",
+      "huella_sha256": "db1708612206a48bddd99ad0705218dbd58d23be7586e08f1d0a344c755867e4"
+    },
+    {
+      "tramo": "61a713a32e316f20",
+      "indicio": "61a713a32e316f20",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-17T08:50:09+00:00",
+      "huella_sha256": "c9d0e59c79750e0f399997c3fddcc1e897e6124a4fb66f80832c93d8852311a5",
+      "calificativos": [
+        "acceso_dificil_sin_ocupacion"
+      ]
+    },
+    {
+      "tramo": "9c5330d1e211fa72",
+      "indicio": "a448ef4e881740e6",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-17T08:49:48+00:00",
+      "huella_sha256": "c6b7fb3e3a6968b7d6975b91ea50ff4a853f0703edf40642c34f76f258417433",
+      "calificativos": [
+        "desplazado_transitable"
+      ]
+    }
+  ]
+}
