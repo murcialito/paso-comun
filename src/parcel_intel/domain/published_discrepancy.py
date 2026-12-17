@@ -53,6 +53,7 @@ from parcel_intel.domain.indicio_planning_context import (
 from parcel_intel.domain.indicio_public_marks import (
     IndicioPublicMarks,
     IndicioReviewNotes,
+    PublicInformativeMark,
     PublicReviewMark,
 )
 from parcel_intel.domain.indicio_public_review_texts import INDICIO_IMAGES_WARNING_REVIEWED
@@ -166,6 +167,8 @@ class PublishedDiscrepancy:
     review_mark: PublicReviewMark | None = None
     # Marca de comprobación de campo de esta feature (#735, ADR 0129); None sin ella.
     field_mark: PublicFieldMark | None = None
+    # Clave `informativo` (#825, ADR 0145): textos aprobados de la capa informativa; None si no.
+    informative_mark: PublicInformativeMark | None = None
     # Fuente de contraste del indicio (#759, ADR 0133); no se serializa: la usa la unión.
     counterpart_kind: SourceKind | None = None
     # Bloque `union` de una feature unida por fuente de contraste (#759, ADR 0133); None si no.
@@ -700,8 +703,9 @@ def with_review_marks(
     marks: Sequence[IndicioPublicMarks],
     notes: IndicioReviewNotes | None,
 ) -> DiscrepancyLayerPublication:
-    """Copia con `review_mark`/`field_mark` en las features marcadas, el aviso de imágenes de
-    revisado en las que tienen marca de revisión y `review_notes` (#735, ADR 0129). Un
+    """Copia con `review_mark`/`field_mark`/`informative_mark` (#825) en las features marcadas,
+    el aviso de imágenes de revisado en las que tienen marca de revisión y `review_notes` (#735,
+    ADR 0129). Un
     `tramo_id` de `marks` que no está en la publicación es un error de programación."""
     by_id = {mark.tramo_id: mark for mark in marks}
     present = {item.public_id for item in publication.content.items}
@@ -716,7 +720,15 @@ def with_review_marks(
         images = item.images
         if mark.review is not None:
             images = replace(images, warning=INDICIO_IMAGES_WARNING_REVIEWED)
-        items.append(replace(item, review_mark=mark.review, field_mark=mark.field, images=images))
+        items.append(
+            replace(
+                item,
+                review_mark=mark.review,
+                field_mark=mark.field,
+                informative_mark=mark.informative,
+                images=images,
+            )
+        )
     content = PublishableLayer[PublishedDiscrepancy](
         name=publication.content.name,
         items=tuple(items),

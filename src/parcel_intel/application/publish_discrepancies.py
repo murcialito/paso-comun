@@ -95,6 +95,9 @@ from parcel_intel.domain.indicio_images import (
     build_indicio_images,
     indicio_images_notes,
 )
+from parcel_intel.domain.indicio_informative_texts import (
+    UnapprovedIndicioInformativeTextError,
+)
 from parcel_intel.domain.indicio_package import (
     InvalidIndicioError,
     ReviewableIndicio,
@@ -589,7 +592,11 @@ class PublishDiscrepanciesUseCase:
             raise _MunicipalityFailed(f"{_FIELD}: {error}") from error
         try:
             marks, notes = indicio_public_marks(review_state, field_state)
-        except (UnapprovedIndicioPublicReviewTextError, UnapprovedFieldCheckTextError) as error:
+        except (
+            UnapprovedIndicioPublicReviewTextError,
+            UnapprovedFieldCheckTextError,
+            UnapprovedIndicioInformativeTextError,
+        ) as error:
             raise _MunicipalityFailed(str(error)) from error
         if notes is None:
             return build
