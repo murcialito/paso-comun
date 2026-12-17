@@ -278,6 +278,15 @@
    "https://www.ign.es/wms/pnoa-historico"
   ]
  },
+ "indicios_informativos": {
+  "metodo": "capa_informativa_indicio@1",
+  "recuento": 2,
+  "textos": {
+   "huella": "e1ff13412f40e2a8cdd15fe8158d891c9048a689913c7fcf46641a0d58f34368",
+   "url": "https://github.com/murcialito/paso-comun/issues/820#issuecomment-7784295098",
+   "validado_por_fundador": "2026-12-16"
+  }
+ },
  "licencia": "CC BY 4.0",
  "municipio": "28180",
  "planeamiento": {
@@ -379,6 +388,21 @@
    "residuo_m": 25.0,
    "zona_edificada_distancia_m": 25.0,
    "zona_edificada_longitud_minima_m": 100.0
+  }
+ },
+ "revision_indicios": {
+  "criterio": "Doble revisión del ADR 0068 sobre la huella huella_indicio@1 del tramo publicado; solo marcan las decisiones vigentes; las caducadas y huérfanas no dan marca.",
+  "metodo": "marca_revision_indicio@1",
+  "recuento": {
+   "comprobados_en_campo": 0,
+   "revisados": 3,
+   "sin_confirmar": 0,
+   "sin_marca": 0
+  },
+  "textos": {
+   "huella": "35ab3ed6bf7cb29e5b33217f3793051353edfef313c3c70b6ea5a03f7f1bc96f",
+   "url": "https://github.com/murcialito/paso-comun/issues/735#issuecomment-7563279069",
+   "validado_por_fundador": "2026-12-09"
   }
  },
  "tramos": {
