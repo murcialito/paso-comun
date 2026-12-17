@@ -7299,6 +7299,102 @@ def _cuerpo_pr_decisiones(args: argparse.Namespace) -> int:
     return 0
 
 
+def _republicar_decisiones(args: argparse.Namespace) -> int:
+    """`republicar-decisiones` (historia #831, ADR 0146): republica tramos a verificar e
+    indicios de cada municipio desde su entrada de publicación si solo cambia lo que sale de las
+    decisiones. Por municipio y en secuencia; sin red, privado, reloj ni LLM."""
+    from parcel_intel.adapters.published_tree import FilePublicationInputSource, FilePublishedTree
+    from parcel_intel.application.republish_decisions import RepublishDecisionsUseCase
+    from parcel_intel.cli.republicacion import CommandPublicationRehearsal
+    from parcel_intel.domain.republication_summary import (
+        MunicipalRepublicationSummary,
+        summary_document,
+    )
+
+    codes: list[str] = []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible).", file=sys.stderr)
+        return 2
+    if args.resumen is not None and _under_protected_dir(args.resumen):
+        print(SUMMARY_UNDER_PROTECTED, file=sys.stderr)
+        return 1
+    use_case = RepublishDecisionsUseCase(
+        FilePublicationInputSource(args.entradas),
+        FilePublishedTree(args.publicado),
+        CommandPublicationRehearsal(
+            args.entradas, args.publicado, args.cache_historico, args.curated
+        ),
+    )
+    result = use_case.execute(codes)
+    for item in result.municipalities:
+        code = item.municipality_code
+        counts = item.counts
+        if item.status == "fallo":
+            print(
+                f"FALLO {code}: derivados distintos de los publicados ({item.reason})",
+                file=sys.stderr,
+            )
+        elif item.status == "sin_cambios":
+            print(f"{code}: sin cambios")
+        else:
+            print(
+                f"{code}: republicado ({item.files_written} ficheros; "
+                f"revisados {counts.reviewed}, sin confirmar {counts.unconfirmed}, "
+                f"informativos {counts.informative}, marcas de campo {counts.field_marks}, "
+                f"tramos a verificar {counts.stretches})"
+            )
+    if args.resumen is not None:
+        document = summary_document(
+            [
+                MunicipalRepublicationSummary(
+                    i.municipality_code, i.status, i.reason, i.files_written, i.counts
+                )
+                for i in result.municipalities
+            ]
+        )
+        try:
+            args.resumen.parent.mkdir(parents=True, exist_ok=True)
+            args.resumen.write_bytes(document)
+        except OSError:
+            print("ERROR: no se pudo escribir el resumen", file=sys.stderr)
+    return 1 if result.failed else 0
+
+
+def _cuerpo_pr_republicacion(args: argparse.Namespace) -> int:
+    """`cuerpo-pr-republicacion` (historia #831): `republicacion@1` -> cuerpo de la PR. Texto
+    fijo y recuentos; sin red ni guarda de entorno."""
+    from parcel_intel.domain.republication_summary import (
+        InvalidRepublicationSummaryError,
+        parse_summary,
+        republication_pr_body,
+    )
+
+    if not _COMMIT_HEX_RE.fullmatch(args.commit):
+        print("--commit: 40 caracteres hexadecimales esperados", file=sys.stderr)
+        return 1
+    if _under_protected_dir(args.salida) or _under_protected_dir(args.resumen):
+        print(SUMMARY_UNDER_PROTECTED, file=sys.stderr)
+        return 1
+    try:
+        items = parse_summary(args.resumen.read_bytes())
+        body = republication_pr_body(items, args.commit)
+    except InvalidRepublicationSummaryError as error:
+        print(f"ERROR: {error}", file=sys.stderr)
+        return 1
+    except OSError:
+        print("ERROR: no se pudo leer el resumen", file=sys.stderr)
+        return 1
+    try:
+        args.salida.parent.mkdir(parents=True, exist_ok=True)
+        args.salida.write_text(body, encoding="utf-8")
+    except OSError:
+        print("ERROR: no se pudo escribir el cuerpo", file=sys.stderr)
+        return 1
+    print(f"cuerpo: {len(body)} caracteres -> {args.salida}")
+    return 0
+
+
 def build_import_decisions(
     curated: Path, candidates_dir: Path | None, packages_dir: Path | None = None
 ) -> ImportBackofficeDecisionsUseCase:
@@ -10467,6 +10563,40 @@ def _build_parser() -> argparse.ArgumentParser:
         "estar bajo site/ ni curated/ (historia #709)",
     )
     importar_franja_parser.set_defaults(func=_importar_decisiones_franja)
+
+    republicar_parser = subparsers.add_parser(
+        "republicar-decisiones",
+        help="Republica en site/datos los tramos a verificar y los indicios de un municipio "
+        "desde su entrada de publicación, solo si cambia lo que sale de las decisiones "
+        "(historia #831, ADR 0146). Sin red",
+    )
+    republicar_parser.add_argument(
+        "--municipio", type=_municipality_code, action="append", default=[], help="INE (repetible)"
+    )
+    republicar_parser.add_argument(
+        "--entradas",
+        type=Path,
+        default=Path("data/derived/publicacion_entrada"),
+        help="<ine>/ con el espejo de data/derived y su manifiesto.json",
+    )
+    republicar_parser.add_argument(
+        "--cache-historico", type=Path, default=Path("data/raw/ign_planimetrias")
+    )
+    republicar_parser.add_argument("--publicado", type=Path, default=Path("site/datos"))
+    republicar_parser.add_argument("--curated", type=Path, default=Path("curated"))
+    republicar_parser.add_argument(
+        "--resumen", type=Path, default=None, help="Escribe el republicacion@1 (sin ids ni rutas)"
+    )
+    republicar_parser.set_defaults(func=_republicar_decisiones)
+
+    cuerpo_rep_parser = subparsers.add_parser(
+        "cuerpo-pr-republicacion",
+        help="Cuerpo de la PR de republicación desde el republicacion@1 (historia #831)",
+    )
+    cuerpo_rep_parser.add_argument("--resumen", type=Path, required=True)
+    cuerpo_rep_parser.add_argument("--commit", required=True, help="Commit de main (40 hex)")
+    cuerpo_rep_parser.add_argument("--salida", type=Path, required=True)
+    cuerpo_rep_parser.set_defaults(func=_cuerpo_pr_republicacion)
 
     cuerpo_parser = subparsers.add_parser(
         "cuerpo-pr-decisiones",
