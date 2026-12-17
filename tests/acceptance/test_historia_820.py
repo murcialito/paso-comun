@@ -217,7 +217,11 @@ def test_ca8_publicar_no_cambia_ni_un_byte(tmp_path: Path, monkeypatch: pytest.M
     # Se conserva lo que sigue en pie: `estrechamiento_requiere_deslinde` no cambia ni un byte y el
     # identificador de ningún calificativo sale publicado.
     salidas = []
-    for nombre, calificativos in (("sin", ()), ("con", (ESTRECHAMIENTO,)), ("informativos", NUEVOS)):
+    for nombre, calificativos in (
+        ("sin", ()),
+        ("con", (ESTRECHAMIENTO,)),
+        ("informativos", NUEVOS),
+    ):
         directorio = tmp_path / nombre
         base = _Setup(PAIRS_735, sink=GeoJsonPublishedDiscrepancySink(directorio / "x", REPO_735))
         base.use_case.execute([INE])

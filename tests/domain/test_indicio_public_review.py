@@ -251,3 +251,75 @@ def test_759_con_conflicto_entre_origenes_no_hay_marca() -> None:
         indicio_sha256=ABSORBED_ORIGIN_SHA,
     )
     assert _united_mark(_rejection(ID_D, INDICIO_D, KEPT_ORIGIN_SHA), approval) is None
+
+
+# --- Historia #825 (ADR 0145): marca informativa ------------------------------------------
+
+from parcel_intel.domain import indicio_informative_texts as informative  # noqa: E402
+
+INFORMATIVE_OK = TextValidation(
+    validated_by_founder=date(2026, 12, 16),
+    validation_url="https://example.invalid/sintetico",
+    text_hash=informative.compute_indicio_informative_text_hash(),
+)
+
+
+def _with_qualifiers(entry: dict[str, object], *qualifiers: str) -> dict[str, object]:
+    return {**entry, "calificativos": list(qualifiers)}
+
+
+def test_825_revisado_con_calificativos_informativos_da_sus_textos_en_orden(
+    tmp_path: Path,
+) -> None:
+    entry = review_entry(ID_A, INDICIO_AB, "revisora-uno")
+    review, field = _states(
+        tmp_path,
+        [
+            _with_qualifiers(
+                entry,
+                "estrechamiento_requiere_deslinde",
+                "desplazado_transitable",
+                "desdibujado_sin_ocupacion",
+            )
+        ],
+    )
+    marks, notes = indicio_public_marks(review, field, OK, INFORMATIVE_OK)
+    (mark,) = marks
+    assert mark.informative is not None
+    assert mark.informative.textos == (
+        informative.INFORMATIVE_CARD_TEXTS["desplazado_transitable"],
+        informative.INFORMATIVE_CARD_TEXTS["desdibujado_sin_ocupacion"],
+    )
+    assert notes is not None
+    assert (notes.informative, notes.informative_validation) == (1, INFORMATIVE_OK)
+
+
+def test_825_solo_estrechamiento_no_da_marca_informativa(tmp_path: Path) -> None:
+    entry = review_entry(ID_A, INDICIO_AB, "revisora-uno")
+    review, field = _states(tmp_path, [_with_qualifiers(entry, "estrechamiento_requiere_deslinde")])
+    marks, notes = indicio_public_marks(review, field, OK, None)
+    assert marks[0].informative is None
+    assert notes is not None
+    assert (notes.informative, notes.informative_validation) == (0, None)
+
+
+def test_825_aprobacion_caducada_no_da_marca_informativa(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(informative, "INDICIO_INFORMATIVE_TEXT_VALIDATION", None)
+    entry = review_entry(ID_A, INDICIO_AB, "revisora-uno", sha="e" * 64)
+    review, field = _states(tmp_path, [_with_qualifiers(entry, "desplazado_transitable")])
+    marks, notes = indicio_public_marks(review, field, OK)  # no se exige la marca: no falla
+    assert all(m.informative is None for m in marks)
+    assert notes is not None and notes.informative == 0
+
+
+def test_825_sin_la_marca_de_los_textos_falla_con_mensaje_fijo(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(informative, "INDICIO_INFORMATIVE_TEXT_VALIDATION", None)
+    entry = review_entry(ID_A, INDICIO_AB, "revisora-uno")
+    review, field = _states(tmp_path, [_with_qualifiers(entry, "acceso_dificil_sin_ocupacion")])
+    with pytest.raises(informative.UnapprovedIndicioInformativeTextError) as error:
+        indicio_public_marks(review, field, OK)
+    assert str(error.value) == informative.INDICIO_INFORMATIVE_TEXTS_NOT_APPROVED

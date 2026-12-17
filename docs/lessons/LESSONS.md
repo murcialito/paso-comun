@@ -2677,3 +2677,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `publicar-discrepancias`, historias de solo texto.
 - **Lección** (#819): una plantilla de unión que nombra las contrapartes necesita su propia plantilla y su marca; el `SOLAPE` unido ya no puede reutilizar el texto individual, que mostraría una sola fuente. Sin la marca vigente no se une ni `AUSENTE_EN_FUENTE` ni `SOLAPE`.
   - **Aplica a**: `domain/indicio_union.py`, `domain/indicio_union_texts.py`.
+
+## [2026-12-17] Historia #825 — capa informativa de indicios en el visor
+
+- **Lección** (#825): el panel de capas del visor es HTML estático (`site/index.html`), no se pinta desde `CONFIG.capas`: una entrada nueva en `CONFIG.capas` sin su fila (`capa-<id>`, `recuento-<id>`, `estado-<id>`) rompe `app.js` y casi todos los tests del controlador, que buscan esos ids en `documentoFalso()` de `tests/site/visor.test.mjs`. Añade la fila con el patrón de las demás y el id a esa lista; los tests que fijan listas cerradas de capas (`orden`, ámbito `zona`, `CLAVES`, `RELLENO`, `PROPIAS`, capas reestiladas) hay que ampliarlos en la misma PR.
+  - **Aplica a**: `site/index.html`, `site/config.js`, `tests/site/visor.test.mjs` (cualquier capa nueva del visor).
+- **Lección** (#825): una capa derivada (`datosDe`) que reparte el fichero de otra no debe guardarse aparte en `zonaCargada`: se guarda el fichero una vez bajo la fuente y cada capa filtra al dibujar (`featuresDeZona`). Así la carga, el fallo, la liberación por zona y los hermanos de un tramo (que salen del fichero entero) siguen siendo uno solo; la derivada vacía no se dibuja, para no cambiar el número de capas que cuentan los tests de #165/#478.
+  - **Aplica a**: `site/controlador.js` (capas por zona, #407).
+- **Lección** (#825): un criterio que prohíbe una palabra («corte») puede chocar con un literal ya aprobado que la usa para negarla («no son cortes»). No se reescribe el literal: el test admite solo esa negación exacta y lo deja anotado en el ADR como valor a revisar con el fundador.
+  - **Aplica a**: tests estáticos de textos públicos con marca del fundador.

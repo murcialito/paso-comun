@@ -366,6 +366,13 @@ uv run python -m parcel_intel.cli.main publicar-inventario --municipio 28043 [--
 # `<ine>: revisión no vigente: caducadas=C huérfanas=H; campo no vigente: caducadas=C2 huérfanas=H2; ejecuta revision-indicios y revision-campo` (salida 0). Resumen por
 # municipio: `<ine>: revisión: revisados=N sin_confirmar=M marcas_campo=F`. El `.procedencia.json` gana `revision_indicios` {metodo, criterio, textos, recuento}. Sin
 # revisiones ni comprobaciones, el fichero y su `.procedencia.json` no cambian.
+# Capa informativa (historia #825, ADR 0145): un tramo `revisado` cuya aprobación vigente lleva calificativos informativos de #820 (`desplazado_transitable`,
+# `acceso_dificil_sin_ocupacion`, `desdibujado_sin_ocupacion`) gana la clave opcional `informativo = {textos: [...]}` con el texto aprobado de cada uno, en el orden
+# de `INDICIO_QUALIFIERS`; nunca el identificador del calificativo ni `estrechamiento_requiere_deslinde`. Caducada, en disputa, sin resolver o rechazada: sin clave.
+# Fuera de la huella `huella_indicio@1` y del paquete del backoffice (`REVIEW_OUTPUT_KEYS`); el kit, QField y el GPX la admiten y no la exportan. Con algún tramo
+# informativo, el `.procedencia.json` gana `indicios_informativos` {metodo: `capa_informativa_indicio@1`, textos: {validado_por_fundador, url, huella}, recuento} (sin
+# ids) y el resumen imprime `<ine>: N tramos informativos`; sin la huella vigente de `INDICIO_INFORMATIVE_TEXT_VALIDATION` el municipio falla con un mensaje fijo sin
+# escribir. Sin tramos informativos no se mira la marca y nada cambia. El visor los pinta en la capa derivada `discrepancias_informativas` (apagada por defecto).
 # Cruces con infraestructura en un fichero interno (historia #745, ADR 0131): después de publicar y solo si no falla ningún municipio, escribe por municipio publicado
 # `--cruces` (por defecto data/derived/cruces_infraestructura/interno)`/<ine>.json` (`cruces_infraestructura@1`, INTERNO, nunca a site/): `metodo_retirada`,
 # `huella_publicacion` (sha256 de la lista canónica `[tramo_id, huella_indicio@1]` de la colección escrita, calculada tras la marca de #735), `sin_proyeccion` y un
