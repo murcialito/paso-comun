@@ -45,6 +45,10 @@ USE_RESTRICTIONS: Final = (
     "citar «Dirección General del Catastro» y la fecha de acceso en lo que derive de Catastro",
 )
 SHA8_LENGTH: Final = 8
+SCOPE_MUNICIPALITY: Final = "municipio"
+SCOPE_ALL: Final = "todo"
+PUBLICATIONS_SOURCE: Final = "publicacion_entradas"
+PUBLICATION_HISTORIC_SOURCE: Final = "publicacion_historico"
 
 
 @dataclass(frozen=True)
@@ -63,12 +67,15 @@ class UploadKind:
     id_prefix: str
     count_key: str
     schema_key: str
+    scope: str = SCOPE_MUNICIPALITY  # SCOPE_ALL: una entrada sin `municipio_ine` (#830)
 
     @property
     def catalog_path(self) -> str:
         return f"catalogo/{self.source}.json"
 
-    def destination(self, municipality_code: str) -> str:
+    def destination(self, municipality_code: str | None) -> str:
+        if self.scope == SCOPE_ALL or municipality_code is None:
+            return self.destination_prefix
         suffix = ".json" if self.layout is EntryLayout.FILE else ""
         return f"{self.destination_prefix}/{municipality_code}{suffix}"
 
@@ -122,6 +129,45 @@ STRIP_PACKAGES: Final = UploadKind(
     count_key="paquetes",
     schema_key="esquema_paquete",
 )
+PUBLICATION_INPUTS: Final = UploadKind(
+    source=PUBLICATIONS_SOURCE,
+    product="entrada_publicacion",
+    schema_name="entrada_publicacion@1",
+    destination_prefix="derived/publicacion_entrada",
+    layout=EntryLayout.TAR,
+    license_text=(
+        "Obra transformada propia (entrada_publicacion@1, ADR 0146); lo que deriva de Catastro "
+        "está sujeto a la licencia INSPIRE de la DGC de 2016 (uso interno); IGN e IDEM bajo "
+        "CC BY 4.0 y Callejero de la Comunidad de Madrid bajo CC BY 4.0"
+    ),
+    use_restrictions=(
+        "solo uso interno",
+        "entrada de la republicación automática (ADR 0146)",
+        "citar «Dirección General del Catastro» y la fecha de acceso en lo que derive de Catastro",
+    ),
+    command="datos-privados subir-entrada-publicacion",
+    id_prefix="publicacion-entrada",
+    count_key="miembros",
+    schema_key="esquema_entrada",
+)
+PUBLICATION_HISTORIC: Final = UploadKind(
+    source=PUBLICATION_HISTORIC_SOURCE,
+    product="cache_historica_publicacion",
+    schema_name="cache_ign_planimetrias@1",
+    destination_prefix="raw/ign_planimetrias",
+    layout=EntryLayout.TAR,
+    license_text="Instituto Geográfico Nacional, CC BY 4.0 (imágenes de planimetrías históricas)",
+    use_restrictions=(
+        "solo uso interno",
+        "caché de la republicación automática (ADR 0146)",
+        "citar «Instituto Geográfico Nacional» en lo que derive de ella",
+    ),
+    command="datos-privados subir-entrada-publicacion --historico",
+    id_prefix="publicacion-historico",
+    count_key="ficheros",
+    schema_key="esquema_cache",
+    scope=SCOPE_ALL,
+)
 
 
 @dataclass(frozen=True)
@@ -136,9 +182,15 @@ class PackageUpload:
 
 
 def package_entry_id(
-    municipality_code: str, day: date, sha256: str, kind: UploadKind = CANDIDATE_PACKAGES
+    municipality_code: str | None,
+    day: date,
+    sha256: str,
+    kind: UploadKind = CANDIDATE_PACKAGES,
 ) -> str:
-    return f"{kind.id_prefix}-{municipality_code}-{day.strftime('%Y%m%d')}-{sha256[:SHA8_LENGTH]}"
+    stamp = f"{day.strftime('%Y%m%d')}-{sha256[:SHA8_LENGTH]}"
+    if kind.scope == SCOPE_ALL or municipality_code is None:
+        return f"{kind.id_prefix}-{stamp}"
+    return f"{kind.id_prefix}-{municipality_code}-{stamp}"
 
 
 def provenance_path(entry_id: str, kind: UploadKind = CANDIDATE_PACKAGES) -> str:
@@ -146,7 +198,7 @@ def provenance_path(entry_id: str, kind: UploadKind = CANDIDATE_PACKAGES) -> str
 
 
 def current_entry(
-    catalog: PrivateCatalog | None, municipality_code: str
+    catalog: PrivateCatalog | None, municipality_code: str | None
 ) -> PrivateCatalogEntry | None:
     """La entrada vigente (sin `sustituido_por`) del municipio, si la hay."""
     if catalog is None:
@@ -166,7 +218,7 @@ def _json_bytes(document: object) -> bytes:
 def build_package_upload(
     *,
     existing: PrivateCatalog | None,
-    municipality_code: str,
+    municipality_code: str | None,
     day: date,
     commit: str,
     repository_url: str,
@@ -178,6 +230,8 @@ def build_package_upload(
     """Entrada, procedencia y catálogo nuevo del municipio. La entrada vigente anterior del
     municipio pasa a `sustituido_por` la nueva. `PrivateCatalogError` si lo resultante no
     valida (nunca con valores)."""
+    if kind.scope == SCOPE_ALL:
+        municipality_code = None
     entry_id = package_entry_id(municipality_code, day, sha256, kind)
     asset_name = f"{entry_id}{kind.asset_suffix}"
     path = provenance_path(entry_id, kind)
@@ -206,19 +260,19 @@ def build_package_upload(
         {"esquema": CATALOG_SCHEMA, "fuente": kind.source, "entradas": records}
     )
     parse_catalog(CatalogDocument(name=f"{kind.source}.json", content=catalog_bytes))
-    provenance = _json_bytes(
-        {
-            "fuente": kind.source,
-            "id": entry_id,
-            "comando": kind.command,
-            "commit_publico": commit,
-            "fecha": day.isoformat(),
-            "sha256": sha256,
-            "tamano_bytes": size_bytes,
-            kind.count_key: package_count,
-            kind.schema_key: kind.schema_name,
-            "municipio_ine": municipality_code,
-        }
-    )
+    document: dict[str, object] = {
+        "fuente": kind.source,
+        "id": entry_id,
+        "comando": kind.command,
+        "commit_publico": commit,
+        "fecha": day.isoformat(),
+        "sha256": sha256,
+        "tamano_bytes": size_bytes,
+        kind.count_key: package_count,
+        kind.schema_key: kind.schema_name,
+    }
+    if municipality_code is not None:
+        document["municipio_ine"] = municipality_code
+    provenance = _json_bytes(document)
     parse_provenance(entry_id, provenance)
     return PackageUpload(entry_id, asset_name, path, provenance, catalog_bytes)

@@ -2686,3 +2686,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `site/controlador.js` (capas por zona, #407).
 - **Lección** (#825): un criterio que prohíbe una palabra («corte») puede chocar con un literal ya aprobado que la usa para negarla («no son cortes»). No se reescribe el literal: el test admite solo esa negación exacta y lo deja anotado en el ADR como valor a revisar con el fundador.
   - **Aplica a**: tests estáticos de textos públicos con marca del fundador.
+
+## [2026-12-17] Historia #830 — entrada de publicación al repo privado (hija A de #823)
+
+- **Lección** (#830): una subida «por ámbito» (la caché histórica, sin municipio) cabe en `UploadKind` con un campo `scope`; con `scope = todo` el id, el destino, la entrada del catálogo y la procedencia no llevan municipio, y `current_entry(catálogo, None)` busca la vigente sin `municipio_ine`. No hace falta otro caso de uso para el catálogo; solo cambia qué se empaqueta.
+  - **Aplica a**: `domain/package_upload.py`, `application/upload_publication_inputs.py`.
+- **Lección** (#830): el manifiesto de la entrada lleva commit y fecha, así que el sha256 del tar cambia con cada commit o día aunque los derivados sean los mismos: `sin cambios` solo salta con el mismo commit y día. Es deliberado (la entrada dice con qué commit de `main` se armó) y no sobrescribe nada; si el volumen de releases molesta, la hija B puede comparar `huella_publicado` y los sha256 de los miembros del manifiesto en vez del tar.
+  - **Aplica a**: `datos-privados subir-entrada-publicacion`.
+- **Lección** (#830): la huella de lo publicado normaliza también las capas `candidatos`/`discrepancias` de la entrada del municipio en `indice.json` (aparecen o desaparecen con la primera o la última aprobación) y se queda solo con esa entrada. Sin eso, republicar una capa nueva dejaría la entrada «desactualizada» para la pasada siguiente.
+  - **Aplica a**: `domain/republication.py` (`normalize_published`).
+- **Lección** (#830): las pruebas de subida usan fixtures y `tmp_path` (`tests/fixtures/publicacion_entrada/`); nunca se enlaza el `data/` real del repo principal en un worktree, porque un test que escribe en `data/derived` lo reescribiría.
+  - **Aplica a**: tests de los comandos que leen `data/derived/` en worktrees.

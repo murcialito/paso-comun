@@ -130,6 +130,7 @@ Lo que #295 debe respetar (sin firmas, que se fijan allí): el catálogo se vali
   - La procedencia de la instantánea lleva el commit del repo público y la fecha. Así, cada tramo publicado se puede rastrear hasta su evidencia aunque el código cambie después y la regeneración dé otra huella.
 - No se copian las fuentes públicas (IGN, IDEM, BOE): no hacen falta aquí.
 - **Enmienda de #649 (2026-12-07, ADR 0122).** Segunda excepción a «de `data/derived/*/interno/` no se copia nada»: los paquetes de evidencia de los candidatos que `datos-privados subir-paquetes` sube (solo en local) como adjunto de release, con la entrada `backoffice_paquetes` del catálogo, para que el workflow del propio repo privado pueda desplegar el backoffice. Siguen siendo internos (`publicable: false`) y no llevan titularidad.
+- **Enmienda de #823 (2026-12-17, ADR 0146).** Tercera excepción a «de `data/derived/*/interno/` no se copia nada», y copia de una fuente pública: la entrada de publicación de cada municipio (espejo de `data/derived/` con los ficheros que leen `publicar-candidatos` y `publicar-discrepancias`) y la caché `data/raw/ign_planimetrias` (IGN, CC BY 4.0), que `datos-privados subir-entrada-publicacion` sube (solo en local, en la pasada de publicación) con las entradas `publicacion_entradas` y `publicacion_historico` del catálogo, para que un workflow del propio repo privado republique tras las decisiones. Siguen siendo internas (`publicable: false`), sin titularidad.
 
 ### 5. Acceso y autenticación
 

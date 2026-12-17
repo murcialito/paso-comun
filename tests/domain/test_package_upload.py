@@ -90,3 +90,38 @@ def test_mismo_dia_y_sha_repetido_no_pasa_la_validacion_del_conjunto() -> None:
     document = CatalogDocument("backoffice_paquetes.json", twin.catalog)
     with pytest.raises(PrivateCatalogError):
         validate_catalog_set([parse_catalog(document)])
+
+
+def test_ambito_todo_no_lleva_municipio_ni_en_id_ni_en_catalogo_ni_en_procedencia() -> None:
+    from parcel_intel.domain.package_upload import PUBLICATION_HISTORIC
+
+    upload = build_package_upload(
+        existing=None,
+        municipality_code="28043",  # se ignora: la caché histórica es de todo el ámbito
+        day=DAY,
+        commit=COMMIT,
+        repository_url=REPO_URL,
+        sha256=SHA_A,
+        size_bytes=9,
+        package_count=52,
+        kind=PUBLICATION_HISTORIC,
+    )
+    assert upload.entry_id == "publicacion-historico-20261207-aaaaaaaa"
+    catalog = parse_catalog(CatalogDocument("publicacion_historico.json", upload.catalog))
+    (entry,) = catalog.entries
+    assert entry.municipality_code is None
+    assert entry.destination == "raw/ign_planimetrias"
+    assert "municipio_ine" not in json.loads(upload.provenance)
+    assert "28043" not in upload.entry_id + upload.catalog.decode()
+    newer = build_package_upload(
+        existing=catalog,
+        municipality_code=None,
+        day=DAY,
+        commit=COMMIT,
+        repository_url=REPO_URL,
+        sha256=SHA_B,
+        size_bytes=9,
+        package_count=53,
+        kind=PUBLICATION_HISTORIC,
+    )
+    assert newer.catalog.count(b"sustituido_por") == 1
