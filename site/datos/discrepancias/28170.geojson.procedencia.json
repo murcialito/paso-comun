@@ -344,11 +344,15 @@
   "metodo": "marca_revision_indicio@1",
   "recuento": {
    "comprobados_en_campo": 0,
-   "revisados": 0,
-   "sin_confirmar": 0,
-   "sin_marca": 2
+   "revisados": 1,
+   "sin_confirmar": 1,
+   "sin_marca": 0
   },
-  "textos": null
+  "textos": {
+   "huella": "35ab3ed6bf7cb29e5b33217f3793051353edfef313c3c70b6ea5a03f7f1bc96f",
+   "url": "https://github.com/murcialito/paso-comun/issues/735#issuecomment-7563279069",
+   "validado_por_fundador": "2026-12-09"
+  }
  },
  "tramos": {
   "formato": "indicios_por_tramo@1",
