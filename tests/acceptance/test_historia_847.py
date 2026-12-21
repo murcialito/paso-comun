@@ -51,6 +51,7 @@ from parcel_intel.domain.review_transfer import (
 from tests.application.test_publish_discrepancies import _pair, _record, _Reviews, _Setup
 from tests.fixtures import traslados as tr
 from tests.fixtures.candidatos_revision import generar as cand
+from tests.fixtures.indicios_revision import published_file
 from tests.fixtures.traslados import NEW_CRITERION, OLD_CRITERION, Spec
 
 pytestmark = pytest.mark.acceptance
@@ -194,6 +195,7 @@ class _Pass:
         new_candidates: list[CutCandidate] | None = None,
         candidate_reviews: list[CandidateReview] | None = None,
         checks: list[FieldCheck] | None = None,
+        old_document: dict[str, Any] | None = None,
     ) -> None:
         self.curated = tmp / "curated"
         self.curated.mkdir(parents=True, exist_ok=True)
@@ -201,7 +203,7 @@ class _Pass:
         self.new_items = tr.items(new, NEW_CRITERION)
         _write_layer(
             tmp / "antes",
-            tr.document(old, OLD_CRITERION),
+            old_document or tr.document(old, OLD_CRITERION),
             len(old_revisable) - len(old) if old_revisable else 0,
         )
         if old_revisable is not None:
@@ -722,3 +724,26 @@ def test_ca8_informe_por_municipio_y_coleccion_con_datos_locales(tmp_path: Path)
             )
             assert not re.search(r"[0-9a-f]{16}", line)
             print(line)
+
+
+def test_ca2_feature_unida_con_solo_rechazos_heredados_no_se_traslada(tmp_path: Path) -> None:
+    """CA2 (limitación del ADR 0148, features unidas de #759). Un tramo viejo unido cuya única decisión vigente es un rechazo heredado de otro origen no genera traslado: queda en `sin_traslado` como `ambiguo_varios_origenes` y la publicación no falla por `origen sin revisión`."""
+    old = [Spec(A1, I1, (0.0, 1.0))]
+    new = [Spec(B1, J1, (0.0, 1.0), previous=(I1,))]
+    document = tr.document(old, OLD_CRITERION)
+    document["features"][0]["properties"]["union"] = {
+        "origenes": [
+            {"tramo": A1, "indicio": I1, "huella_sha256": "3" * 64},
+            {"tramo": A2, "indicio": I2, "huella_sha256": "4" * 64},
+        ]
+    }
+    (unioned,) = reviewable_indicios(published_file(document))
+    inherited = replace(
+        tr.review(unioned, status="rejected", note="Rechazo del otro origen."),
+        tramo_id=A2,
+        indicio=I2,
+    )
+    run = _Pass(tmp_path, old, new, [inherited], old_document=document)
+    file = run.file("indicios")
+    assert file["traslados"] == []
+    assert run.reasons() == {A1: ("ambiguo_varios_origenes", [])}

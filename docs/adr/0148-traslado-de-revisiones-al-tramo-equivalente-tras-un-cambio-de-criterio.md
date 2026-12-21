@@ -30,7 +30,7 @@ Desde #870 y #871 (ADR 0153), un tramo con rechazo vigente ya no está en `site/
 - Un cambio de criterio deja de costar la revisión hecha, salvo en los casos ambiguos, que se ven en la PR.
 - Hay que exportar las decisiones del backoffice justo antes de regenerar. Las tomadas entre la exportación y el redespliegue apuntan a ids viejos y quedan huérfanas, como hoy.
 - `republicar-decisiones` no cambia: los traslados forman parte de `curated/` y el ensayo solo cambia bloques `revision`/`campo` o retira rechazos, dentro de la lista blanca.
-- Los rechazos heredados por una feature unida (#759) desde sus orígenes no unidos no se trasladan: solo viaja lo que cuelga del `tramo_id` del elemento viejo. Si la pasada real lo muestra, historia aparte.
+- Los rechazos heredados por una feature unida (#759) desde sus orígenes no unidos no se trasladan: solo viaja lo que cuelga del `tramo_id` del elemento viejo. Una feature unida cuya única decisión vigente es heredada no genera traslado (escribirlo fallaría la publicación por «origen sin revisión»): se lista en `sin_traslado` como `ambiguo_varios_origenes`. Si la pasada real lo muestra, historia aparte.
 - Sin dependencias, red, LLM ni coste.
 
 ## Alternativas descartadas

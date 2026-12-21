@@ -200,16 +200,25 @@ class TransferReviews:
         state = reconcile_indicios(code, old_items, self._indicio_reviews.reviews(code))
         vigent: set[str] = set()
         with_data: set[str] = set()
+        inherited_only: set[str] = set()
         for reviewed in state.indicios:
             if reviewed.reviews:
                 with_data.add(reviewed.tramo_id)
-            if any(
-                r.status == "rejected" or r.indicio_sha256 == reviewed.fingerprint
+            current = [
+                r
                 for r in reviewed.reviews
-            ):
+                if r.status == "rejected" or r.indicio_sha256 == reviewed.fingerprint
+            ]
+            # Solo viaja lo que cuelga del propio tramo (directa o ya trasladada): los rechazos
+            # heredados de los orígenes de una feature unida (#759) no (ADR 0148, Consecuencias).
+            own = [r for r in current if not any(r is i for i in reviewed.inherited)]
+            if own:
                 vigent.add(reviewed.tramo_id)
+            elif current:
+                inherited_only.add(reviewed.tramo_id)
         with_data.update(o.review.tramo_id for o in state.orphans)
         self._field_data("indicios", field, vigent, with_data)
+        inherited_only -= vigent
         return self._file(
             code,
             "indicios",
@@ -219,6 +228,7 @@ class TransferReviews:
             with_data,
             _criterion(old_items),
             _criterion(new_items),
+            union_only=inherited_only,
         )
 
     def _candidates(
@@ -280,16 +290,24 @@ class TransferReviews:
         with_data: set[str],
         origin_criterion: str,
         target_criterion: str,
+        union_only: set[str] | None = None,
     ) -> ReviewTransferFile | None:
         new_ids = {e.element_id for e in new_elements}
+        # Feature unida con solo rechazos heredados de sus orígenes: no se traslada y se lista
+        # como `ambiguo_varios_origenes` (diseño de #847 §1, features unidas).
+        union = (union_only or set()) - new_ids
         # Un elemento cuyo id no cambia no necesita traslado (CA5).
         reviewed = vigent - new_ids
         transfers, no_transfers = match_elements(collection, old_elements, new_elements, reviewed)
         stale = tuple(
             NoTransfer(collection, element_id, "no_vigente")
-            for element_id in sorted(with_data - vigent - new_ids)
+            for element_id in sorted(with_data - vigent - new_ids - union)
         )
-        listed = tuple(sorted(no_transfers + stale, key=lambda n: n.origin_id))
+        unions = tuple(
+            NoTransfer(collection, element_id, "ambiguo_varios_origenes")
+            for element_id in sorted(union)
+        )
+        listed = tuple(sorted(no_transfers + stale + unions, key=lambda n: n.origin_id))
         if not transfers and not listed:
             return None
         return ReviewTransferFile(
