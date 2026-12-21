@@ -1,6 +1,7 @@
 """`scripts/comprobar_peso_sitio.py` con ficheros SINTÉTICOS de tamaño controlado."""
 
 import importlib.util
+import os
 from pathlib import Path
 from typing import Any
 
@@ -94,3 +95,72 @@ def test_discrepancias_cuenta_en_fichero_pantalla_y_total(tmp_path: Path) -> Non
     _write(pantalla, "datos/vias_pecuarias/28013.geojson", 2_300_000)
     (error,) = peso.comprobar(pantalla)
     assert "municipio 28013" in error and "8100000" in error
+
+
+def _rand(site: Path, relative: str, size: int) -> None:
+    path = site / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(os.urandom(size))
+
+
+def test_pesos_devuelve_disco_y_gzip(tmp_path: Path) -> None:
+    _write(tmp_path, "datos/camino_actual/28001.geojson", 100_000)
+    disco, comp = peso.pesos(tmp_path)[Path("datos/camino_actual/28001.geojson")]
+    assert disco == 100_000 and 0 < comp < 1000
+
+
+def test_resumen_imprime_gzip(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _write(tmp_path, "datos/camino_actual/28001.geojson", 1000)
+    assert peso.main(str(tmp_path)) == 0
+    out = capsys.readouterr().out
+    assert "gzip=" in out and "pantalla 28001" in out and "sitio:" in out
+
+
+def test_geojson_sobre_umbral_gzip(tmp_path: Path) -> None:
+    _rand(tmp_path, "datos/camino_actual/28001.geojson", 1_100_000)
+    errors = peso.comprobar(tmp_path)
+    assert any("28001.geojson" in e and "(red)" in e for e in errors)
+    assert not any("(disco)" in e for e in errors)
+
+
+def test_pantalla_sobre_umbral_gzip(tmp_path: Path) -> None:
+    for layer in ("a", "b", "c", "d"):
+        _rand(tmp_path, f"datos/{layer}/28001.geojson", 800_000)
+    errors = peso.comprobar(tmp_path)
+    assert [e for e in errors if "municipio 28001" in e and "(red)" in e]
+
+
+def test_vista_amplia_gzip_y_disco(tmp_path: Path) -> None:
+    for ine in ("28001", "28002", "28003", "28004"):
+        _rand(tmp_path, f"datos/camino_actual/{ine}.geojson", 900_000)
+    assert peso.comprobar(tmp_path, max_municipios=3) == []
+    errors = peso.comprobar(tmp_path, max_municipios=4)
+    assert any("vista amplia" in e and "(red)" in e for e in errors)
+    for ine in ("1", "2", "3", "4"):
+        _write(tmp_path, f"datos/discrepancias/2800{ine}.geojson", 2_900_000)
+    errors = peso.comprobar(tmp_path, max_municipios=4)
+    assert any("vista amplia" in e and "(disco)" in e for e in errors)
+
+
+def test_max_municipios_se_lee_de_config(tmp_path: Path) -> None:
+    for ine in ("28001", "28002", "28003", "28004"):
+        _rand(tmp_path, f"datos/camino_actual/{ine}.geojson", 900_000)
+    (tmp_path / "config.js").write_text("export const X = { maxMunicipios: 3 };\n")
+    assert peso.leer_max_municipios(tmp_path) == 3
+    assert peso.comprobar(tmp_path) == []
+
+
+def test_sitio_con_el_doble_de_municipios_sigue_en_verde(tmp_path: Path) -> None:
+    for i in range(14):
+        ine = f"280{i:02d}"
+        _rand(tmp_path, f"datos/camino_actual/{ine}.geojson", 60_000)
+        _rand(tmp_path, f"datos/discrepancias/{ine}.geojson", 20_000)
+        _rand(tmp_path, f"datos/cauces/{ine}.geojson", 150_000)
+    assert peso.comprobar(tmp_path, max_municipios=7) == []
+
+
+def test_aviso_nombra_los_dos_umbrales(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    _write(tmp_path, "datos/camino_actual/28013.geojson", 3_000_001)
+    peso.main(str(tmp_path))
+    err = capsys.readouterr().err
+    assert "red (gzip)" in err and "disco" in err and "pmtiles" in err

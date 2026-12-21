@@ -169,11 +169,17 @@ export function crearVista(documento, textos) {
   }
 
   // Historia #226: un interruptor de capa sin datos en el índice no se ofrece (se oculta su fila).
+  // Historia #856: un grupo de la hoja con todas sus filas ocultas tampoco se muestra.
   function ponerCapaDisponible(id, disponible) {
     const fila = documento.getElementById(`capa-${id}`)?.closest?.("li");
     if (!fila) return;
     if (disponible) fila.removeAttribute("hidden");
     else fila.setAttribute("hidden", "");
+    const grupo = fila.closest?.("fieldset");
+    const filas = grupo?.querySelectorAll?.("li.pc-capa");
+    if (!grupo || !filas) return;
+    if ([...filas].every((f) => f.getAttribute("hidden") !== null)) grupo.setAttribute("hidden", "");
+    else grupo.removeAttribute("hidden");
   }
 
   function ponerRecuentoCapa(id, n) {
@@ -204,6 +210,153 @@ export function crearVista(documento, textos) {
   function ponerFondo(id) {
     const radio = documento.getElementById(`fondo-${id}`);
     if (radio) radio.checked = true;
+    // #856: el segmento de la fila de ajustes sigue al radio de la hoja.
+    for (const boton of conAtributo(documento.getElementById("ajustes"), "data-fondo")) {
+      boton.setAttribute("aria-pressed", String(boton.getAttribute("data-fondo") === id));
+    }
+  }
+
+  // --- modos (historia #856, ADR 0154) ---------------------------------------------------
+  // Descendientes de `raiz` con el atributo `nombre` (y valor, si se da). Recorre `children`, sin
+  // selectores CSS (los valores vienen de la tabla de modos, nunca se interpolan en un selector).
+  function conAtributo(raiz, nombre, valor) {
+    const encontrados = [];
+    const visitar = (nodo) => {
+      for (const hijo of nodo?.children ?? []) {
+        const v = hijo.getAttribute?.(nombre);
+        if (v !== null && v !== undefined && (valor === undefined || v === valor)) encontrados.push(hijo);
+        visitar(hijo);
+      }
+    };
+    visitar(raiz);
+    return encontrados;
+  }
+  // Muestra SVG de una capa con las clases de su fila (`pc-muestra--*`), decorativa.
+  function muestraDe(clases) {
+    const svg = documento.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("class", `pc-muestra ${clases}`);
+    svg.setAttribute("viewBox", "0 0 44 16");
+    svg.setAttribute("aria-hidden", "true");
+    const punto = clases.includes("pc-muestra--ngbe");
+    for (const clase of ["h", "l"]) {
+      const linea = documento.createElementNS(SVG_NS, "line");
+      const coordenadas = punto ? ["22", "8", "22.1", "8"] : ["4", "8", "40", "8"];
+      for (const [k, v] of [["class", clase], ["x1", coordenadas[0]], ["y1", coordenadas[1]], ["x2", coordenadas[2]], ["y2", coordenadas[3]]]) {
+        linea.setAttribute(k, v);
+      }
+      svg.appendChild(linea);
+    }
+    return svg;
+  }
+
+  // Barra de modos: un botón por entrada de la tabla, en su orden, con `aria-pressed`. Si ya están
+  // los mismos botones solo cambia cuál está pulsado (el foco no se pierde).
+  function ponerModos(lista, activo) {
+    const barra = documento.getElementById("modos");
+    if (!barra) return;
+    const ids = lista.map((m) => m.id).join("|");
+    if (barra.getAttribute("data-modos") !== ids) {
+      barra.replaceChildren(
+        ...lista.map((m) => {
+          const boton = crear("button", "pc-modos__boton", undefined);
+          boton.setAttribute("type", "button");
+          boton.setAttribute("data-modo", m.id);
+          boton.appendChild(crear("span", "pc-modos__texto", m.nombre));
+          boton.addEventListener?.("click", () => acciones.alElegirModo?.(m.id));
+          return boton;
+        }),
+      );
+      barra.setAttribute("data-modos", ids);
+    }
+    for (const boton of conAtributo(barra, "data-modo")) {
+      boton.setAttribute("aria-pressed", String(boton.getAttribute("data-modo") === activo));
+    }
+  }
+
+  function ponerModoActivo(id, paleta) {
+    documento.body?.setAttribute?.("data-modo", id);
+    documento.body?.setAttribute?.("data-paleta", paleta);
+  }
+
+  // Fila de ajustes del modo: `role="switch"` por ajuste de capas y un segmento Mapa/Ortofoto
+  // (`aria-pressed`) para el de fondo; el «+N» (#mas-capas, estático) queda siempre al final. Si
+  // los ajustes son los mismos solo se actualiza su estado, para no perder el foco.
+  function ponerAjustes(modelo) {
+    const fila = documento.getElementById("ajustes");
+    if (!fila) return;
+    const mas = documento.getElementById("mas-capas");
+    const firma = modelo.map((a) => (a.tipo === "fondo" ? `fondo:${a.opciones.map((o) => o.id).join(",")}` : a.id)).join("|");
+    if (fila.getAttribute("data-ajustes") !== firma) {
+      const nodos = modelo.map((a) => {
+        if (a.tipo === "fondo") {
+          const grupo = crear("div", "pc-ajuste-fondo", undefined);
+          grupo.setAttribute("role", "group");
+          grupo.setAttribute("aria-label", textos.fondo ?? "Fondo");
+          for (const opcion of a.opciones) {
+            const boton = crear("button", "pc-ajuste-fondo__opcion", opcion.texto);
+            boton.setAttribute("type", "button");
+            boton.setAttribute("data-fondo", opcion.id);
+            boton.addEventListener?.("click", () => acciones.alCambiarFondo?.(opcion.id));
+            grupo.appendChild(boton);
+          }
+          return grupo;
+        }
+        const boton = crear("button", "pc-ajuste", undefined);
+        boton.setAttribute("type", "button");
+        boton.setAttribute("role", "switch");
+        boton.setAttribute("data-ajuste", a.id);
+        const marca = crear("span", "pc-ajuste__marca", undefined);
+        marca.setAttribute("aria-hidden", "true");
+        boton.appendChild(marca);
+        boton.appendChild(crear("span", "pc-ajuste__texto", a.texto));
+        boton.addEventListener?.("click", () => acciones.alCambiarAjuste?.(a.id));
+        return boton;
+      });
+      fila.replaceChildren(...nodos, ...(mas ? [mas] : []));
+      fila.setAttribute("data-ajustes", firma);
+    }
+    for (const a of modelo) {
+      if (a.tipo === "fondo") {
+        for (const o of a.opciones) {
+          conAtributo(fila, "data-fondo", o.id)[0]?.setAttribute("aria-pressed", String(o.activo));
+        }
+      } else {
+        conAtributo(fila, "data-ajuste", a.id)[0]?.setAttribute("aria-checked", String(a.activo));
+      }
+    }
+  }
+
+  // «+N capas»: texto ya resuelto por el controlador (singular o plural).
+  function ponerMas(n, texto) {
+    const boton = documento.getElementById("mas-capas");
+    if (!boton) return;
+    boton.textContent = texto;
+    boton.setAttribute("data-n", String(n));
+  }
+
+  // Leyenda compacta: solo las capas encendidas y cargadas, con la muestra de su fila.
+  function ponerLeyenda(entradas) {
+    const lista = documento.getElementById("leyenda");
+    if (!lista) return;
+    const firma = entradas.map((e) => e.id).join("|");
+    if (lista.getAttribute("data-capas") === firma) return;
+    lista.replaceChildren(
+      ...entradas.map((e) => {
+        const item = crear("li", "pc-leyenda__item", undefined);
+        item.setAttribute("data-capa", e.id);
+        if (e.muestra) item.appendChild(muestraDe(e.muestra));
+        item.appendChild(crear("span", "pc-leyenda__texto", e.texto));
+        return item;
+      }),
+    );
+    lista.setAttribute("data-capas", firma);
+    if (entradas.length === 0) lista.setAttribute("hidden", "");
+    else lista.removeAttribute("hidden");
+  }
+
+  function anunciar(texto) {
+    const zona = documento.getElementById("anuncio-modo");
+    if (zona) zona.textContent = texto;
   }
 
   // --- inventario de caminos (historia #238) ------------------------------------------
@@ -924,6 +1077,8 @@ export function crearVista(documento, textos) {
   function plegarPanel(abierto) {
     const boton = porId("plegar");
     boton.setAttribute("aria-expanded", String(Boolean(abierto)));
+    // #856: el «+N» abre y cierra la misma hoja.
+    documento.getElementById("mas-capas")?.setAttribute("aria-expanded", String(Boolean(abierto)));
     documento.body?.setAttribute?.("data-panel", abierto ? "abierto" : "plegado");
   }
 
@@ -1032,6 +1187,12 @@ export function crearVista(documento, textos) {
     ponerInventario,
     marcarCapa,
     ponerFondo,
+    ponerModos,
+    ponerModoActivo,
+    ponerAjustes,
+    ponerMas,
+    ponerLeyenda,
+    anunciar,
     mostrarMensaje,
     limpiarMensaje,
     mostrarAvisoBase,

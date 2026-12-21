@@ -2704,6 +2704,20 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Una cobertura histórica sin unidades aceptadas pide `today()` para la fecha de su procedencia: el reloj que lanza de la republicación hace fallar esos municipios con `reloj`. Es lo que se quiere (una fecha de hoy en lo publicado es el riesgo de #829); los tests del ensayo inyectan una cobertura vacía de fecha fija.
 - El ensayo copia todo `site/datos` (17 MB): `publicar-*` regeneran `indice.json` entero leyendo las capas ya publicadas, así que un temporal con solo los ficheros del municipio daría un índice sin los demás.
 
+## Lección de #856: modos del visor (campos nuevos en `config.js`, colores literales y capturas sin Playwright)
+
+- Varios tests de aceptación leen `site/config.js` con expresiones regulares que suponen `id:` seguido de `titulo:` (#166 CA1, #171 CA8). Un campo nuevo en una capa va **después de `titulo`/`nombre`** (aquí, `grupo` y `muestra` justo antes de `orden`), o esos tests dejan de encontrar las capas sin dar un error claro.
+  - **Aplica a**: `site/config.js` (capas).
+- `site/estilo.css` no admite colores literales (#166 CA5): una paleta nueva (aquí «hilo roto») se escribe como tokens en `site/css/tokens.css` y en su copia idéntica `docs/design-system/site/css/tokens.css` (#114 CA4), en claro y en los dos bloques de oscuro, y `estilo.css` solo los reasigna con `var()`.
+  - **Aplica a**: `site/estilo.css`, tokens del sistema de diseño.
+- `site/css/tokens.css` tiene una tercera copia byte a byte en `infra/revision-worker/public/css/tokens.css` (#394 CA12): se actualiza a la vez; lo mismo `site/estilos-capas.js` con `infra/revision-worker/public/js/estilos-capas.js`.
+  - **Aplica a**: tokens del visor y del backoffice.
+- `test_historia_185.py` CA6 cuenta todos los PNG de `docs/diseno/capturas/` (como mucho 8): las capturas de otra historia van en una subcarpeta (`capturas/modos-856/`).
+  - **Aplica a**: capturas del agente diseñador.
+- `vista.js` se prueba con un documento falso sin `querySelector`: para buscar botones por `data-*` dentro de un contenedor, se recorren los `children` (además, así ningún valor de la tabla se interpola en un selector).
+  - **Aplica a**: `site/vista.js`, `tests/site/visor.test.mjs`.
+- Sin Playwright instalado, las capturas se pueden hacer con el Chrome del equipo en modo sin interfaz por el protocolo de depuración (CDP) y el `WebSocket` global de Node 22, sirviendo `site/` con un servidor estático propio. Las de escritorio de un municipio con muchos trazados pasan de 400 KB en PNG: se reducen a 960 px de ancho y 256 colores con Pillow.
+  - **Aplica a**: capturas de `docs/diseno/capturas/`.
 ## Lección de #860: una serie nueva junto a la vieja se prueba contra los bytes de antes
 
 - **Lección**: para ampliar una serie de la que dependen ficheros publicados (aquí, `FLIGHTS` y las imágenes de comparación), se escribe un manifiesto aparte con su propia política (v3) y se calculan **antes de tocar nada** los sha256 de lo publicado con las fixtures de las historias que lo cubren (#172, #456). El test los compara después del cambio. Conviene comprobar también que no dependen de la fecha del día: se calcularon con dos fechas distintas y dieron lo mismo.
@@ -2725,3 +2739,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - `camino_actual` ya no lleva `procedencia` por rasgo: va en la colección y en `.procedencia.json`, que es lo único que leen el visor (`controlador.js`), el GPX y el kit de campo (`procedencia` sigue en su lista blanca, pero es opcional). `vias_pecuarias` y montes la conservan. Antes de quitar un campo publicado, `grep` en `site/`, `kit_campo/` y `published_layers/`.
 - `servidumbre_cauces` y `planeamiento` pasan por `drop_repeated_vertices` (solo vértices consecutivos idénticos tras redondear a 6 decimales; sin pérdida). Ganan poco (1-2 %): el peso está en la geometría y reducirlo más exige ADR.
 - Sin `data/` en un worktree se puede republicar transformando los GeoJSON ya publicados con las mismas funciones del sink, comprobando antes que `dump_compact(json.loads(x)) == x`.
+## El control de peso del sitio mide red (gzip) y disco por separado (#876)
+
+- Los bytes en disco no dicen lo que baja el navegador: Pages/Cloudflare sirven gzip y las capas bajan al 11-25 %. `scripts/comprobar_peso_sitio.py` mide gzip nivel 6 (`mtime=0`, determinista) y disco, con dos juegos de umbrales, y suma además la «vista amplia» (`camino_actual` + `discrepancias` de los N municipios más pesados, N = `maxMunicipios` de `config.js` o `--max-municipios`).
+- En los tests, `b"x" * n` comprime a nada: para ejercitar un umbral de red hay que escribir bytes aleatorios (`os.urandom`).
+  - **Aplica a**: cambios en el control de peso o en las capas por zona del visor (#875).
