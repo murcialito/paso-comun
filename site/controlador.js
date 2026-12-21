@@ -912,6 +912,10 @@ export function crearControlador({
     poner: (fn, ms) => setTimeout(fn, ms),
     quitar: (id) => clearTimeout(id),
   },
+  // Historia #856 (ADR 0154): `{ lista, porDefecto, modoDe, visiblesDelModo, contarMas,
+  // estadoAjustes, leyendaDe }` de modos.js, inyectado por app.js (este módulo no importa). Sin él,
+  // el visor se comporta como antes de los modos (los tests de historias anteriores).
+  modos = null,
 }) {
   const estado = {
     municipios: [],
@@ -941,6 +945,9 @@ export function crearControlador({
     // Historia #405: `null` = aún sin cargar; `false` = no disponible; si no, `validarVias`.
     vias: null,
     viaResaltada: false,
+    // Historia #856: modo activo (id) y capas ofrecidas (las de `ocultarSiAusente` sin datos salen).
+    modo: null,
+    disponibles: new Set(config.capas.map((c) => c.id)),
   };
   for (const capa of config.capas) {
     estado.capas[capa.id] = { cargada: false, visible: capa.visibleInicial ?? true };
@@ -981,6 +988,74 @@ export function crearControlador({
     const lista = atribucionesVisibles(config, estado);
     mapa.ponerAtribuciones(lista);
     vista.ponerAtribuciones?.(lista); // pie de las hojas en móvil (#185)
+    refrescarModo(); // #856: se llama tras cada cambio de capa visible, cargada o de fondo
+  }
+
+  // --- modos (historia #856, ADR 0154) -----------------------------------------------------
+  const modoActual = () => (modos === null || estado.modo === null ? null : modos.modoDe(modos.lista, estado.modo, modos.porDefecto));
+  // Fondo automático: el del modo activo; sin modos, el de antes (ADR 0051 §3).
+  const fondoAutomatico = (enMunicipio) => modoActual()?.fondo ?? (enMunicipio ? config.fondoMunicipio : config.fondoInicial);
+  const visibles = () => Object.fromEntries(config.capas.map((c) => [c.id, estado.capas[c.id].visible]));
+
+  // Fila de ajustes y leyenda compacta: reflejan el estado actual de las capas y del fondo (CA8).
+  function refrescarModo() {
+    const modo = modoActual();
+    if (modo === null) return;
+    vista.ponerAjustes?.(modos.estadoAjustes(modo, visibles(), estado.fondo, config.fondos, config.capas));
+    vista.ponerLeyenda?.(modos.leyendaDe(config.capas, estado.capas));
+  }
+
+  function ponerMas() {
+    const modo = modoActual();
+    if (modo === null) return;
+    const n = modos.contarMas(modo, estado.disponibles);
+    vista.ponerMas?.(n, n === 1 ? config.textos.masCapa : conNumero(config.textos.masCapas, n));
+  }
+
+  // Elegir un modo aplica sus capas (por la misma vía que el interruptor), su fondo, su paleta y sus
+  // rótulos. Elegir el modo que ya está activo no hace nada: los cambios de la persona se
+  // conservan mientras no cambie de modo (CA6). `forzar` lo aplica de nuevo (al arrancar).
+  function elegirModo(id, { forzar = false } = {}) {
+    if (modos === null) return;
+    const modo = modos.modoDe(modos.lista, id, modos.porDefecto);
+    if (modo.id === estado.modo && !forzar) return;
+    const cambia = estado.modo !== null && modo.id !== estado.modo;
+    estado.modo = modo.id;
+    const quiere = modos.visiblesDelModo(modo, config.capas);
+    for (const capa of config.capas) {
+      cambiarCapa(capa.id, quiere[capa.id]);
+      vista.marcarCapa?.(capa.id, quiere[capa.id]);
+    }
+    estado.fondoElegido = false;
+    ponerFondo(modo.fondo);
+    mapa.ponerPaleta?.(modo.paleta);
+    mapa.ponerEtiquetas?.(
+      Object.fromEntries((modo.etiquetas ?? []).map((capaId) => [capaId, capaPorId(capaId)?.nombre ?? capaPorId(capaId)?.titulo])),
+    );
+    vista.ponerModos?.(modos.lista.map((m) => ({ id: m.id, nombre: m.nombre })), modo.id);
+    vista.ponerModoActivo?.(modo.id, modo.paleta);
+    ponerMas();
+    refrescarModo();
+    if (cambia) vista.anunciar?.(config.textos.modoActivo.replaceAll("{nombre}", modo.nombre));
+    if (!forzar) avisarEnlace();
+  }
+
+  // Un ajuste de capas enciende todas sus capas si alguna está apagada y las apaga si todas están
+  // encendidas. El de fondo se cambia con `cambiarFondo`.
+  function cambiarAjuste(id) {
+    const ajuste = modoActual()?.ajustes.find((a) => a.id === id);
+    if (!ajuste || ajuste.tipo !== "capas") return;
+    const encender = !ajuste.capas.every((capaId) => estado.capas[capaId]?.visible === true);
+    for (const capaId of ajuste.capas) {
+      cambiarCapa(capaId, encender);
+      vista.marcarCapa?.(capaId, encender);
+    }
+  }
+
+  function ponerCapaDisponible(id, disponible) {
+    if (disponible) estado.disponibles.add(id);
+    else estado.disponibles.delete(id);
+    vista.ponerCapaDisponible?.(id, disponible);
   }
 
   // Sección «Kit de campo» del municipio actual; sin kit (o en España) se vacía (#223).
@@ -1052,7 +1127,14 @@ export function crearControlador({
       const origen = origenDe(estado.seleccion.capaId, estado.seleccion.id);
       if (origen.ine === estado.actual) tramo = origen.id;
     }
-    alCambiarEnlace({ municipio: estado.actual, tramo });
+    // #856: el modo solo va en el enlace si no es el de por defecto.
+    // Sin modos (tests de historias anteriores) el estado es el de siempre, sin la clave `modo`.
+    if (modos === null) {
+      alCambiarEnlace({ municipio: estado.actual, tramo });
+      return;
+    }
+    const modo = estado.modo !== null && estado.modo !== modos.porDefecto ? estado.modo : null;
+    alCambiarEnlace({ municipio: estado.actual, tramo, modo });
   }
 
   function ponerFondo(id, porPersona = false) {
@@ -1667,7 +1749,7 @@ export function crearControlador({
     mostrarKit();
     mostrarInventario(null);
     mapa.resaltarMunicipio?.(null);
-    if (!estado.fondoElegido) ponerFondo(config.fondoInicial);
+    if (!estado.fondoElegido) ponerFondo(fondoAutomatico(false));
     actualizarAtribuciones();
     mapa.encuadrar(config.espana);
     avisarEnlace();
@@ -1716,7 +1798,7 @@ export function crearControlador({
     mapa.resaltarMunicipio?.(municipio.ine);
     reestilarZona();
     quitarCapasDelMunicipio();
-    if (!estado.fondoElegido) ponerFondo(config.fondoMunicipio);
+    if (!estado.fondoElegido) ponerFondo(fondoAutomatico(true));
     actualizarAtribuciones();
     mapa.encuadrar(municipio.bbox);
     avisarEnlace();
@@ -1869,7 +1951,11 @@ export function crearControlador({
     if (estado.seleccion) mapa.encuadrarRasgo?.(estado.seleccion.capaId, estado.seleccion.id);
   }
 
-  async function iniciar({ municipio = null, tramo = null } = {}) {
+  // `modo` (#856): id leído del enlace; uno desconocido o `null` abre el de por defecto. Se aplica
+  // antes de abrir el municipio: así un tramo enlazado de una capa que el modo no enciende la
+  // enciende encima, como un cambio de la persona (ADR 0051 §8).
+  async function iniciar({ municipio = null, tramo = null, modo = null } = {}) {
+    if (modos !== null) elegirModo(modo ?? modos.porDefecto, { forzar: true });
     actualizarAtribuciones();
     const kitCargado = cargarKit(); // en paralelo al índice; nunca rechaza
     let municipios;
@@ -1881,8 +1967,9 @@ export function crearControlador({
     }
     estado.municipios = municipios;
     for (const capa of config.capas.filter((c) => c.ocultarSiAusente)) {
-      vista.ponerCapaDisponible?.(capa.id, municipios.some((m) => ficheroDe(capa) in m.capas));
+      ponerCapaDisponible(capa.id, municipios.some((m) => ficheroDe(capa) in m.capas));
     }
+    ponerMas();
     vista.ponerMunicipios(municipios.map((m) => ({ ine: m.ine, nombre: m.nombre })));
     vista.ponerResumenCobertura?.(conNumero(config.textos.resumenCobertura, municipios.length));
     const globalesCargadas = cargarCapasGlobales(); // en paralelo a la cobertura (#406)
@@ -1944,6 +2031,8 @@ export function crearControlador({
     verHito,
     cambiarCapa,
     cambiarFondo: (id) => ponerFondo(id, true),
+    elegirModo: (id) => elegirModo(id),
+    cambiarAjuste,
     cerrarFicha,
     abrirAviso,
     puedeAvisar,

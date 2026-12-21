@@ -96,6 +96,9 @@ export const CONFIG = Object.freeze({
   ]),
   // Fondo de la vista de España; al entrar en un municipio se pasa a `fondoMunicipio` salvo que
   // la persona haya elegido uno (decisión del fundador, 2026-11-27).
+  // Historia #856 (ADR 0154, enmienda del ADR 0051 §3): con modos, el fondo automático es el del
+  // modo activo (`fondo` en modos.js), en España y en un municipio; estos dos quedan para el
+  // controlador sin modos (los tests de historias anteriores).
   fondoInicial: "mapa",
   fondoMunicipio: "ortofoto",
 
@@ -142,6 +145,20 @@ export const CONFIG = Object.freeze({
   // parar el movimiento antes de cargar.
   zona: Object.freeze({ margen: 0.1, retardoMs: 300 }),
 
+  // Historia #856 (ADR 0154): grupos de la hoja «+N», en este orden. Un grupo sin capas ofrecidas
+  // no se muestra (hoy «historicas» no tiene ninguna y no está en index.html). Las capas de
+  // «contexto» no pertenecen a ningún modo: solo se encienden desde la hoja (decisión del fundador).
+  grupos: Object.freeze([
+    Object.freeze({ id: "oficiales", titulo: "Oficiales" }),
+    Object.freeze({ id: "actuales", titulo: "Actuales" }),
+    Object.freeze({ id: "historicas", titulo: "Históricas" }),
+    Object.freeze({ id: "indicios", titulo: "Indicios" }),
+    Object.freeze({ id: "contexto", titulo: "Contexto" }),
+  ]),
+  // Historia #856: rótulos «Indicio a verificar» / «Tramo a verificar» en el mapa desde este zoom
+  // (valor inicial a revisar con el fundador).
+  etiquetas: Object.freeze({ zoomMin: 15 }),
+
   capas: Object.freeze([
     Object.freeze({
       id: "vias_pecuarias",
@@ -154,6 +171,9 @@ export const CONFIG = Object.freeze({
       tipo: "poligono",
       // Los colores y trazos viven en estilos-capas.js (#165); aquí solo se nombra la clave.
       estilo: Object.freeze({ clave: "viasPecuarias" }),
+      // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
+      grupo: "oficiales",
+      muestra: "pc-muestra--vias",
       orden: 10,
       // Historia #406: se carga una vez para todo el ámbito (sin corte en las lindes).
       ambito: "global",
@@ -173,6 +193,9 @@ export const CONFIG = Object.freeze({
         "Camino sin asfaltar que existe sobre el terreno según la red de transporte del IGN. El IGN registra los caminos que se ven, sean públicos o privados: estar en esta capa no indica que el camino sea público ni que se pueda pasar.",
       tipo: "linea",
       estilo: Object.freeze({ clave: "caminoActual" }),
+      // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
+      grupo: "actuales",
+      muestra: "pc-muestra--camino",
       orden: 30,
       // Historia #407: se carga por zona (el municipio elegido y los que entran en pantalla).
       ambito: "zona",
@@ -195,6 +218,9 @@ export const CONFIG = Object.freeze({
       tipo: "poligono",
       visibleInicial: false,
       estilo: Object.freeze({ clave: "montesUtilidadPublica" }),
+      // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
+      grupo: "contexto",
+      muestra: "pc-muestra--monte",
       orden: 20,
     }),
     // Historia #355: zona de servidumbre aproximada de los cauces (#354, ADR 0068). Capa de contexto,
@@ -215,6 +241,9 @@ export const CONFIG = Object.freeze({
       tipo: "poligono",
       visibleInicial: false,
       estilo: Object.freeze({ clave: "servidumbreCauces" }),
+      // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
+      grupo: "contexto",
+      muestra: "pc-muestra--servidumbre",
       orden: 5,
     }),
     // Historia #402: planeamiento (#401, ADR 0119). Capa de contexto, apagada y debajo de los trazados.
@@ -240,6 +269,9 @@ export const CONFIG = Object.freeze({
       tipo: "poligono",
       visibleInicial: false,
       estilo: Object.freeze({ clave: "planeamiento" }),
+      // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
+      grupo: "contexto",
+      muestra: "pc-muestra--planeamiento",
       orden: 6,
     }),
     // Historia #633: puntos del NGBE (#632). Capa de contexto, apagada y de puntos. `textoFicha` y la
@@ -266,6 +298,9 @@ export const CONFIG = Object.freeze({
       tipo: "punto",
       visibleInicial: false,
       estilo: Object.freeze({ clave: "nomenclatorNgbe" }),
+      // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
+      grupo: "contexto",
+      muestra: "pc-muestra--ngbe",
       orden: 35,
     }),
     // Historia #95: indicios de discrepancia publicados por #94 (ADR 0044). Nace apagada: un
@@ -293,6 +328,9 @@ export const CONFIG = Object.freeze({
         // Historia #736: un tramo revisado «sin confirmar» se pinta con esta clave (se ve, no se oculta).
         sinConfirmar: "indicioSinConfirmar",
       }),
+      // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
+      grupo: "indicios",
+      muestra: "pc-muestra--indicio pc-muestra--media",
       orden: 40,
       ambito: "zona",
     }),
@@ -312,6 +350,9 @@ export const CONFIG = Object.freeze({
       visibleInicial: false,
       estilo: Object.freeze({ clave: "indicioInformativo" }),
       // Valor inicial a revisar con el fundador: debajo de los indicios (40).
+      // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
+      grupo: "indicios",
+      muestra: "pc-muestra--informativo",
       orden: 38,
       ambito: "zona",
     }),
@@ -328,6 +369,9 @@ export const CONFIG = Object.freeze({
       tipo: "candidato",
       visibleInicial: false,
       estilo: Object.freeze({ clave: "candidato" }),
+      // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
+      grupo: "indicios",
+      muestra: "pc-muestra--candidato",
       orden: 50,
     }),
   ]),
@@ -677,6 +721,14 @@ export const CONFIG = Object.freeze({
   }),
 
   textos: Object.freeze({
+    // Historia #856 (ADR 0154): barra de modos, fila de ajustes y hoja «+N».
+    modos: "Modos del mapa",
+    modoActivo: "Modo {nombre}",
+    ajustes: "Ajustes del modo",
+    fondo: "Fondo",
+    leyenda: "Leyenda",
+    masCapas: "+{n} capas",
+    masCapa: "+1 capa",
     sinIndicios: "sin indicios publicados",
     sinCandidatos: "sin tramos a verificar publicados",
     anioNoDeclarado: "año no declarado",
