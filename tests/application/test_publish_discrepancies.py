@@ -61,6 +61,7 @@ from parcel_intel.domain.published_discrepancy import (
 )
 from parcel_intel.domain.published_layers import PublishedFile
 from parcel_intel.domain.trail import SourceKind
+from parcel_intel.ports.comparison_series import ComparisonSeriesSource
 from parcel_intel.ports.errors import (
     ComparisonManifestFileError,
     DiscrepancyReportUnavailableError,
@@ -90,6 +91,7 @@ from tests.legal_status_publication_support import (
     legal_statuses_use_case,
     pieces_for,
 )
+from tests.series_support import FakeSeriesSource
 
 ID_A = "00000000000000a1"
 ID_B = "00000000000000b2"
@@ -243,6 +245,7 @@ class _Setup:
         field_checks: FieldCheckSource | None = None,
         sink: Any = None,
         revisables: Any = None,
+        series: ComparisonSeriesSource | None = None,
     ) -> None:
         self.reports = _Reports({p.municipality_code: p for p, _ in pairs})
         # Callejero de #625: por defecto, una capa vacía (ningún indicio lleva la cita).
@@ -276,6 +279,7 @@ class _Setup:
             ),
             legal_statuses=legal_statuses_use_case(self.pieces),
             comparisons=self.comparisons,  # el MISMO lector que la tabla (#456)
+            series=FakeSeriesSource(self.comparisons) if series is None else series,
             stretches=self.stretches,
             street_citations=self.street_citations,
             reviews=reviews,

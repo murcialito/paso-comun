@@ -5012,7 +5012,7 @@ test("H456 CA8: el GPX de un indicio admite imagenes_comparacion y estado_juridi
     geometry: LINEA_412,
   };
   const bloque = {
-    aviso: "Imágenes limitadas: este indicio no ha sido revisado por una persona.",
+    aviso: "Este indicio no ha sido revisado por una persona. Las imágenes MARCA456AVISO.",
     ventanas: [
       {
         ancho_px: 448,
@@ -5028,7 +5028,7 @@ test("H456 CA8: el GPX de un indicio admite imagenes_comparacion y estado_juridi
   const sin = generar412(base, { capaId: "discrepancias" });
   const conBloque = generar412(con, { capaId: "discrepancias" });
   assert.equal(conBloque.xml, sin.xml);
-  for (const marca of ["MARCA456", "pnoa-historico", "Imágenes limitadas", "trazo_px"]) {
+  for (const marca of ["MARCA456", "pnoa-historico", "MARCA456AVISO", "trazo_px"]) {
     assert.ok(!conBloque.xml.includes(marca), marca);
   }
 });
@@ -5896,7 +5896,7 @@ test("H413 CA7: el rótulo sale de config.js y el tramo y la vía comparten vali
 // --- Historia #457: «antes y ahora» en la ficha del indicio (nombres «H457 CA<n>:») ----------
 
 const AVISO_457 =
-  "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; no prueban nada.";
+  "Este indicio no ha sido revisado por una persona. Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un corte del camino.";
 const IMG_457 = (franja, periodo) => ({
   url: `https://www.ign.es/wms/pnoa-historico?layers=${franja}&request=GetMap`,
   franja,
@@ -5994,7 +5994,7 @@ test("H457 CA4: sin bloque, o con uno que no valida, no hay sección ni error ni
 test("H457 CA5: la ficha de un tramo a verificar sigue igual: sin aviso de imágenes limitadas", async () => {
   const ficha = await fichaPulsada(PUBLICADO_IMG, copia(CON_IMG));
   assert.equal(porTag(ficha, "img").length, 2);
-  assert.ok(!ficha.textContent.includes("Imágenes limitadas"));
+  assert.ok(!ficha.textContent.includes(AVISO_457));
   // Un tramo no admite el bloque de indicio (objeto) en lugar de su lista de ventanas.
   const p = { ...copia(SIN_IMG), imagenes_comparacion: BLOQUE_457() };
   assert.equal(porTag(await fichaPulsada(PUBLICADO_IMG, p), "img").length, 0);
@@ -8651,7 +8651,7 @@ test("H736 CA6: un tramo revisado pinta su bloque de imágenes con el aviso de r
 
 test("H736 CA7: las copias de config.js son las aprobadas y la marca del fundador es la vigente", async () => {
   assert.equal(T.sinConfirmar, "Revisado a mano: sin confirmar.");
-  assert.equal(T.avisoImagenes, "Imágenes limitadas: solo se muestran dos épocas de este tramo. Las imágenes muestran el terreno; no prueban nada.");
+  assert.equal(T.avisoImagenes, "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un corte del camino.");
   const { createHash } = await import("node:crypto");
   const { BASE, RELLENO } = estilosMod;
   const valores = (tema) => {

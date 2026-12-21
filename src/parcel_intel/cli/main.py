@@ -5292,6 +5292,8 @@ def build_publish_discrepancies_use_case(
     crossings_dir: Path | None = None,
     withdrawn_dir: Path | None = None,
     revisables_dir: Path | None = None,
+    series_dir: Path = Path("data/derived/comparacion_serie_indicios"),
+    series: ComparisonSeriesSource | None = None,
 ) -> PublishDiscrepanciesUseCase:
     """Composition root de `publicar-discrepancias` (historias #94, #316 y #399, ADR 0044,
     0057 y 0088).
@@ -5318,7 +5320,9 @@ def build_publish_discrepancies_use_case(
     `withdrawn_dir`, deja igual los trozos retirados por #416 (`trozos_retirados@1`, #772, ADR
     0136) con los que `publicar-franja` recorta; sin él, no los guarda. Con `revisables_dir`,
     deja la colección revisable interna de cada municipio, lo que se publicaría sin aplicar
-    decisiones (#870, ADR 0153); sin él, no la guarda."""
+    decisiones (#870, ADR 0153); sin él, no la guarda. El recorrido de cada indicio (#880, ADR
+    0155) lee el manifiesto v3 de `imagenes-serie-indicios` en `series_dir`; sin él, el
+    municipio no se publica."""
     comparisons = JsonComparisonManifestReader(comparison_dir)
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),
@@ -5344,6 +5348,7 @@ def build_publish_discrepancies_use_case(
             ),
         ),
         comparisons=comparisons,
+        series=series if series is not None else JsonComparisonSeriesReader(series_dir),
         stretches=JsonIndicioStretchReader(stretches_dir),
         street_citations=BuildStreetCitationsUseCase(
             GeoJsonStreetRoadLayerReader(derived_dir / "callejero_caminos"),
@@ -5455,6 +5460,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         crossings_dir=args.cruces if args.cruces is not None else DEFAULT_CROSSINGS_DIR,
         withdrawn_dir=args.retirados if args.retirados is not None else DEFAULT_WITHDRAWN_DIR,
         revisables_dir=args.revisables,
+        series_dir=args.serie,
     )
     try:
         result = use_case.execute(codes)
@@ -9872,6 +9878,13 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("data/derived/comparacion_indicios"),
         help="Directorio con los manifiestos <ine>.json de `imagenes-comparacion-indicios`",
+    )
+    indicios_parser.add_argument(
+        "--serie",
+        type=Path,
+        default=Path("data/derived/comparacion_serie_indicios"),
+        help="Directorio con los manifiestos v3 <ine>.json de `imagenes-serie-indicios` "
+        "(recorrido)",
     )
     indicios_parser.add_argument(
         "--capas",

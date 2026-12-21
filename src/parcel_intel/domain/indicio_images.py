@@ -59,9 +59,8 @@ INDICIO_IMAGE_SLOTS: Final[tuple[str, str]] = ("1956-1957", "reciente")
 """Nombres de franjas de `COMPARISON_SLOTS`, en su orden (un test lo comprueba)."""
 
 INDICIO_IMAGES_WARNING: Final = (
-    "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, "
-    "se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; "
-    "no prueban nada."
+    "Este indicio no ha sido revisado por una persona. Las imágenes muestran el terreno en "
+    "cada vuelo disponible; no prueban por sí solas un corte del camino."
 )
 INDICIO_IMAGES_TEXTS: Final[Mapping[str, str]] = MappingProxyType(
     {"INDICIO_IMAGES_WARNING": INDICIO_IMAGES_WARNING}
@@ -69,9 +68,9 @@ INDICIO_IMAGES_TEXTS: Final[Mapping[str, str]] = MappingProxyType(
 """Textos aprobados por el fundador, por nombre de constante. Huella propia."""
 
 INDICIO_IMAGES_TEXT_VALIDATION: Final = TextValidation(
-    validated_by_founder=date(2026, 12, 1),
-    validation_url="https://github.com/murcialito/paso-comun/issues/447#issuecomment-7302918105",
-    text_hash="fe229ba6aec23298b91faaddccbdaf2927dc236ec836618882be47adead8b7df",
+    validated_by_founder=date(2026, 12, 21),
+    validation_url="https://github.com/murcialito/paso-comun/issues/861#issuecomment-7912241745",
+    text_hash="e115c0eff0244e1aa806101d9ecd0d2b77a34d5854bd46e0ec18258ac7623385",
 )
 """Marca de aprobación del fundador de `INDICIO_IMAGES_TEXTS` (fecha, URL de su comentario y
 huella de `compute_indicio_images_text_hash()`). Si no coincide, no se publica nada (CA10)."""
@@ -249,6 +248,45 @@ def _reduced(window: PublishedWindow) -> PublishedWindow:
     )
 
 
+def _choose_window(
+    stretch: MultiLineGeometry,
+    comparison: StretchComparison,
+    selection: MultiLineGeometry | None,
+) -> tuple[int, PublishedWindow] | None:
+    """Índice y ventana publicada elegidos, o `None` si ninguna contiene el tramo. Comprueba
+    antes el manifiesto entero (`check_comparison_coherent` y `publish_window`)."""
+    check_comparison_coherent(stretch, comparison)
+    published = [publish_window(window, INDICIO_IMAGE_ALT_TEXT) for window in comparison.windows]
+    trace = stretch if selection is None else selection
+    candidates = [
+        (index, window, stretch_length_in_window(trace, comparison.windows[index].window))
+        for index, window in enumerate(published)
+    ]
+    inside = [candidate for candidate in candidates if candidate[2] > 0]
+    if not inside:
+        return None
+    pool = [candidate for candidate in inside if _has_both(candidate[1])] or inside
+    # Mayor longitud; en empate, el menor índice del manifiesto.
+    index, chosen, _ = min(pool, key=lambda c: (-c[2], c[0]))
+    return index, chosen
+
+
+def indicio_window_choice(
+    stretch: MultiLineGeometry,
+    comparison: StretchComparison,
+    selection: MultiLineGeometry | None = None,
+) -> int | None:
+    """Índice en `comparison.windows` de la ventana que `build_indicio_images` publica, o
+    `None` si el tramo no tiene (un `tramo_demasiado_largo` o fuera de toda ventana). Pura; la
+    usan «antes y ahora» y el recorrido, para que enseñen el mismo encuadre (ADR 0155 §3).
+    Lanza lo mismo que `build_indicio_images` ante un manifiesto incoherente o con una imagen
+    mala."""
+    if comparison.status == "tramo_demasiado_largo":
+        return None
+    chosen = _choose_window(stretch, comparison, selection)
+    return chosen[0] if chosen is not None else None
+
+
 def build_indicio_images(
     stretch: MultiLineGeometry,
     comparison: StretchComparison | None,
@@ -272,20 +310,10 @@ def build_indicio_images(
         raise ComparisonNotPublishableError(NOT_IN_MANIFEST)
     if comparison.status == "tramo_demasiado_largo":
         return IndicioImages(None, INDICIO_IMAGES_WARNING, NOT_AVAILABLE_TEXT)
-    check_comparison_coherent(stretch, comparison)
-    published = [publish_window(window, INDICIO_IMAGE_ALT_TEXT) for window in comparison.windows]
-    trace = stretch if selection is None else selection
-    candidates = [
-        (index, window, stretch_length_in_window(trace, comparison.windows[index].window))
-        for index, window in enumerate(published)
-    ]
-    inside = [candidate for candidate in candidates if candidate[2] > 0]
-    if not inside:
+    chosen = _choose_window(stretch, comparison, selection)
+    if chosen is None:
         return IndicioImages(None, INDICIO_IMAGES_WARNING, NOT_AVAILABLE_TEXT)
-    pool = [candidate for candidate in inside if _has_both(candidate[1])] or inside
-    # Mayor longitud; en empate, el menor índice del manifiesto.
-    _, chosen, _ = min(pool, key=lambda c: (-c[2], c[0]))
-    return IndicioImages(_reduced(chosen), INDICIO_IMAGES_WARNING, None)
+    return IndicioImages(_reduced(chosen[1]), INDICIO_IMAGES_WARNING, None)
 
 
 __all__ = [
@@ -306,5 +334,6 @@ __all__ = [
     "indicio_images_notes",
     "indicio_images_text_fingerprint",
     "indicio_images_texts_approved",
+    "indicio_window_choice",
     "stretch_length_in_window",
 ]

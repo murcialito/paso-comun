@@ -278,6 +278,7 @@ def _merge(
         card=card,
         convergence=_merged_convergence(first, images_origin),
         images=images_origin.images,
+        recorrido=images_origin.recorrido,
         union=PublishedUnion(
             sources=tuple(c.label for c in counterparts), origins=tuple(origins), near=not exact
         ),

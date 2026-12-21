@@ -22,16 +22,16 @@ from parcel_intel.domain.public_card import TextValidation
 REVIEWED_MARK_TEXT: Final = "Revisado a mano."
 UNCONFIRMED_MARK_TEXT: Final = "Revisado a mano: sin confirmar."
 INDICIO_IMAGES_WARNING_REVIEWED: Final = (
-    "Imágenes limitadas: solo se muestran dos épocas de este tramo. "
-    "Las imágenes muestran el terreno; no prueban nada."
+    "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un "
+    "corte del camino."
 )
 FIELD_MARK_ON_UNCONFIRMED: Final = False
 """¿Sale la marca de campo en un tramo «sin confirmar»? Recomendación: no."""
 
 INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION: TextValidation | None = TextValidation(
-    validated_by_founder=date(2026, 12, 9),
-    validation_url="https://github.com/murcialito/paso-comun/issues/735#issuecomment-7563279069",
-    text_hash="35ab3ed6bf7cb29e5b33217f3793051353edfef313c3c70b6ea5a03f7f1bc96f",
+    validated_by_founder=date(2026, 12, 21),
+    validation_url="https://github.com/murcialito/paso-comun/issues/861#issuecomment-7915886867",
+    text_hash="327c4da6b2c6e48cd6a26a283e305473c5f0d30e42cb1a06056302033cf297ea",
 )
 """Marca del visto bueno del fundador: fecha, URL y sha256 de
 `indicio_public_review_text_fingerprint()`. La da él, no un agente."""

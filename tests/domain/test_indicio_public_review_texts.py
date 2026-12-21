@@ -17,10 +17,11 @@ def _validation(text_hash: str | None = None) -> TextValidation:
 
 
 def test_la_marca_del_fundador_es_la_de_los_textos_de_hoy() -> None:
-    """El fundador dio la marca el 2026-12-09 (comentario de #735): vale para los textos de hoy."""
+    """El fundador dio la marca el 2026-12-21 (comentario de #861, que sustituye a la de #735 al
+    cambiar el aviso de imágenes, #880): vale para los textos de hoy."""
     mark = texts.INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION
     assert mark is not None
-    assert mark.validation_url.startswith("https://github.com/murcialito/paso-comun/issues/735#")
+    assert mark.validation_url.startswith("https://github.com/murcialito/paso-comun/issues/861#")
     assert texts.indicio_public_review_texts_approved() is True
 
 
