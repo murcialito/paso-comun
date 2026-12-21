@@ -2787,3 +2787,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Cambiar la salida de un importador compartido con muchas historias (`  N con calificativo X`) rompe tests que comparan la salida entera: en candidatos se imprimen solo los calificativos que aparecen, y sin calificativos la salida es la de siempre.
 - Para probar «la exportación sin calificativos es la misma, byte a byte, que antes», se grabó la salida del arnés `escenarios-exportacion.mjs` con el código de `origin/main` (`git archive` a un directorio temporal; los dobles son deterministas) como fixture.
   - **Aplica a**: `domain/backoffice_export.py`, `adapters/backoffice_export/json_file.py`, `infra/revision-worker/src/colecciones.js`, `public/js/rechazos-provisionales.js`.
+## Límites de carga de las capas por zona del visor (#878)
+
+- `cargarZona` pide solo las capas por zona **encendidas** (una derivada cuenta con el fichero de su fuente), y a zoom bajo `CONFIG.zona.zoomMinimo` solo el municipio elegido; por encima, como mucho `maxMunicipios` (elegido y los más cercanos al centro del encuadre). Lo ya cargado se conserva (`zonaConservar` crece con lo anterior a zoom bajo). Lo omitido por el tope no entra en `zonaVista`, así que al volver se reintenta como un municipio que entra.
+- Una capa apagada y sin pedir no está «vacía»: `actualizarVistaZona` la deja en blanco, no en «sin trazados». Al encenderla, `cambiarCapa` llama a `cargarZona` con el encuadre actual.
+- El mapa expone `zoomActual()`; si falta (dobles de prueba) no se limita por zoom. `scripts/comprobar_peso_sitio.py` lee `maxMunicipios` con una expresión regular de `config.js`: no lo calcules ni lo pongas en otra forma.
+- Los tests del visor anteriores a #878 daban por hecho que las capas apagadas se cargan; usan `CONFIG_HEREDADA` (`soloEncendidas: false`, sin zoom mínimo ni tope). Las nuevas pruebas de carga usan `CONFIG`.
+  - **Aplica a**: `site/controlador.js`, `site/config.js` (`zona`), `tests/site/visor.test.mjs`.
