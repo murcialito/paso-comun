@@ -19,9 +19,16 @@ de parcela, o lleva una palabra vetada, no se escribe nada; antes, cada tabla pa
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 from parcel_intel.adapters.published_layers.comparison import (
+    check_recorrido_feature,
+    check_recorrido_table,
     image_sources,
+    recorrido_document,
+    recorrido_published_images,
+    recorrido_sidecar,
+    recorrido_table_document,
     server_of,
 )
 from parcel_intel.adapters.published_layers.comparison import (
@@ -140,6 +147,8 @@ def _feature(item: PublishedCandidate) -> dict[str, object]:
     if item.disappearance is not None:
         properties["desaparicion"] = disappearance_document(item.disappearance)
     properties["convergencia"] = convergence_document(item.convergence)
+    if item.recorrido is not None:
+        properties["recorrido"] = recorrido_document(item.recorrido)
     return {
         "type": "Feature",
         "id": item.public_id,
@@ -172,6 +181,18 @@ def _published_images(publication: CandidateLayerPublication) -> list[PublishedI
     return [image for item in publication.content.items for image in item.comparison.images()]
 
 
+def _recorrido_images(publication: CandidateLayerPublication) -> list[PublishedImage]:
+    notes = publication.recorrido_notes
+    if notes is None:
+        return []
+    return [
+        image
+        for item in publication.content.items
+        if item.recorrido is not None
+        for image in recorrido_published_images(item.recorrido, notes)
+    ]
+
+
 def layer_provenance(publication: CandidateLayerPublication, repository_url: str) -> Provenance:
     """Procedencia de la capa publicada: Paso Común, CC BY 4.0 (ADR 0035 §2), con la
     fecha de descarga más reciente de la evidencia citada y de las imágenes."""
@@ -182,6 +203,7 @@ def layer_provenance(publication: CandidateLayerPublication, repository_url: str
         )
     dates = [source.retrieved_at for source in sources]
     dates += [image.retrieved_at for image in _published_images(publication)]
+    dates += [image.retrieved_at for image in _recorrido_images(publication)]
     return Provenance(
         source=CANDIDATE_LAYER_SOURCE,
         url=repository_url,
@@ -194,6 +216,7 @@ def layer_provenance(publication: CandidateLayerPublication, repository_url: str
 def _attributions(publication: CandidateLayerPublication) -> list[str]:
     found = {source.attribution for source in _sources(publication) if source.attribution}
     found |= {image.attribution for image in _published_images(publication)}
+    found |= {image.attribution for image in _recorrido_images(publication)}
     return sorted(found)
 
 
@@ -210,22 +233,25 @@ def _image_block(publication: CandidateLayerPublication) -> dict[str, object]:
 def layer_document(
     publication: CandidateLayerPublication, provenance: Provenance
 ) -> dict[str, object]:
+    properties: dict[str, object] = {
+        "capa": CANDIDATE_LAYER_ID,
+        "nombre_capa": CANDIDATE_LAYER_NAME,
+        "municipio": publication.municipality_code,
+        "nombre_municipio": publication.municipality_name,
+        "metodo": publication.method,
+        "aviso": WARNING,
+        "revisado_a_mano": REVIEWED_BY_HAND,
+        "revision": _review_counts(publication),
+        "medicion": measurement_document(publication.measurement),
+        "comparacion": _comparison_notes(publication.comparison_notes),
+        "atribucion": _attributions(publication),
+        "procedencia": provenance_document(provenance),
+    }
+    if publication.recorrido_notes is not None:
+        properties["recorrido"] = recorrido_table_document(publication.recorrido_notes)
     return {
         "type": "FeatureCollection",
-        "properties": {
-            "capa": CANDIDATE_LAYER_ID,
-            "nombre_capa": CANDIDATE_LAYER_NAME,
-            "municipio": publication.municipality_code,
-            "nombre_municipio": publication.municipality_name,
-            "metodo": publication.method,
-            "aviso": WARNING,
-            "revisado_a_mano": REVIEWED_BY_HAND,
-            "revision": _review_counts(publication),
-            "medicion": measurement_document(publication.measurement),
-            "comparacion": _comparison_notes(publication.comparison_notes),
-            "atribucion": _attributions(publication),
-            "procedencia": provenance_document(provenance),
-        },
+        "properties": properties,
         "features": [_feature(item) for item in publication.content.items],
     }
 
@@ -238,6 +264,9 @@ def sidecar_document(
         for s in _sources(publication)
     }
     summary = publication.measurement
+    recorrido: dict[str, object] = {}
+    if publication.recorrido_notes is not None:
+        recorrido["recorrido"] = recorrido_sidecar(publication.recorrido_notes)
     intervals = sum(1 for item in publication.content.items if item.disappearance is not None)
     disappearance: dict[str, object] = {}
     if intervals:
@@ -276,8 +305,9 @@ def sidecar_document(
             }
             for origin, url, retrieved_at, license, attribution in sorted(sources)
         ]
-        + image_sources(_published_images(publication)),
+        + image_sources(_published_images(publication) + _recorrido_images(publication)),
         "imagenes_comparacion": _image_block(publication),
+        **recorrido,
         **disappearance,
         "convergencia": convergence_sidecar(publication.convergence_notes),
         "transformacion": {
@@ -287,6 +317,29 @@ def sidecar_document(
             "simplificacion": None,
         },
     }
+
+
+def _check_recorrido(publication: CandidateLayerPublication, document: dict[str, object]) -> None:
+    """Última barrera del bloque `recorrido` (ADR 0155 §7), sobre lo que se va a escribir."""
+    notes = publication.recorrido_notes
+    if notes is None:
+        return
+    properties = cast(dict[str, object], document["properties"])
+    table = cast(dict[str, object], properties["recorrido"])
+    check_recorrido_table(table, notes)
+    flights = cast(list[dict[str, object]], table["vuelos"])
+    features = cast(list[dict[str, object]], document["features"])
+    for item, feature in zip(publication.content.items, features, strict=True):
+        feature_properties = cast(dict[str, object], feature["properties"])
+        if item.recorrido is None:
+            raise PublishedLayerError("recorrido: falta en un tramo; no se publica nada")
+        check_recorrido_feature(
+            feature_properties.get("recorrido"),
+            item.recorrido,
+            notes,
+            flights,
+            cast(list[dict[str, object]], feature_properties["imagenes_comparacion"]),
+        )
 
 
 @dataclass(frozen=True)
@@ -350,6 +403,7 @@ class GeoJsonPublishedCandidateSink:
                 ) from error
         provenance = layer_provenance(publication, self._repository_url)
         document = layer_document(publication, provenance)
+        _check_recorrido(publication, document)
         text = dump_compact(document)
         sidecar = dump_provenance(sidecar_document(publication, provenance))
         for name, content in ((label, text), (label + PROVENANCE_SUFFIX, sidecar)):

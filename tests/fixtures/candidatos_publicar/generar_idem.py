@@ -27,13 +27,18 @@ import math
 import tempfile
 from pathlib import Path
 
-from parcel_intel.adapters.comparison_files import read_stretches
+from parcel_intel.adapters.comparison_files import (
+    JsonComparisonManifestReader,
+    JsonComparisonSeriesWriter,
+    read_stretches,
+)
 from parcel_intel.adapters.cut_candidate_files import GeoJsonCutCandidateWriter
 from parcel_intel.cli import main
 from parcel_intel.domain.candidate_review import candidate_fingerprint
 from parcel_intel.domain.cut_candidate import CutCandidate
 from tests.fixtures.candidatos_publicar import generar
 from tests.fixtures.candidatos_revision import generar as revision
+from tests.series_support import derive_series
 
 ROOT = Path(__file__).resolve().parents[3]
 INE = revision.INE
@@ -99,6 +104,10 @@ def write_inputs(base: Path, http: FakeServers | None = None) -> Path:
         sleep=lambda seconds: None,
     )
     use_case.execute(INE, read_stretches(base / "candidatos" / f"{INE}.geojson", INE))
+    # #879: el v3 sintético derivado del v2 (la fixture no pide la serie completa).
+    manifest = JsonComparisonManifestReader(base / "comparacion").get_manifest(INE)
+    assert manifest is not None
+    JsonComparisonSeriesWriter(base / "serie").write(derive_series(manifest))
     return base
 
 
@@ -115,6 +124,8 @@ def publish_args(base: Path, site: Path) -> list[str]:
         str(base / "curated"),
         "--comparacion",
         str(base / "comparacion"),
+        "--serie",
+        str(base / "serie"),
         "--salida",
         str(site),
         # #315: capas sintéticas de la fixture de #170 y sin cobertura histórica.

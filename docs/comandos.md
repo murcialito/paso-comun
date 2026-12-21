@@ -796,7 +796,15 @@ uv run python -m parcel_intel.cli.main comprobar-validacion [--casos docs/valida
 # pendientes y en disputa no salen ni hacen fallar el municipio. El visor no pinta un tramo sin modalidad conocida.
 # Solo municipios `verificado` en CADASTRE_MUNICIPALITIES (historia #511; hoy, 28043; uno `pendiente_local` sale con 1 diciendo que falta verificar su código de
 # Catastro; pasarlo a `verificado` es una línea en una PR del fundador tras la comprobación local de REGISTRY.md); sin --municipio sale con 1; no hay --ambito. Se ejecuta en local.
-uv run python -m parcel_intel.cli.main publicar-candidatos --municipio 28043 [--medicion data/derived/validacion/medicion.json] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--comparacion data/derived/comparacion] [--salida site/datos] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--umbral-aparece 0.5]
+# Recorrido (historia #879, ADR 0155): lee también el manifiesto v3 de `imagenes-serie` (--serie) y publica la serie completa de vuelos del municipio en forma compacta: la colección lleva
+# `recorrido` = {politica: `imagenes_comparacion v3`, vuelos: [{periodo, resolucion_m, atribucion, texto_alternativo, plantilla_url[, aviso_fuente]}]} y cada tramo `recorrido` = una ventana
+# {encuadre, vuelos: [índices]} por cada una de `imagenes_comparacion` (la k es la k), con los vuelos que tienen imagen en ella (un `sin_cobertura` no figura). El visor compone la URL sustituyendo
+# {encuadre}, {ancho} y {alto} en la plantilla; el sink comprueba que sale exactamente la URL canónica y que el servidor es el del IGN histórico o la IDEM. Sin estado por vuelo ni lectura de
+# `observaciones.json`. El `.procedencia.json` gana el bloque `recorrido` (politica, servidores, alojadas_en_el_sitio, vuelos, excluidos {periodo, motivo, ventanas_probadas}, atribucion);
+# `imagenes_comparacion` sigue en v2 y `fuentes` lleva una fuente por vuelo publicado. Sin manifiesto v3, o con uno de otro municipio, otra política, otros huecos o incoherente con el v2 falla el
+# municipio entero, sin escribir, con motivo fijo que nombra `imagenes-serie`. Orden de la tubería: `imagenes-comparacion` → `imagenes-serie` → `publicar-candidatos`. La entrada de `republicar-decisiones`
+# gana el miembro opcional `comparacion_serie/<ine>.json`.
+uv run python -m parcel_intel.cli.main publicar-candidatos --municipio 28043 [--medicion data/derived/validacion/medicion.json] [--entrada data/derived/candidatos/interno] [--curated curated/candidatos] [--comparacion data/derived/comparacion] [--serie data/derived/comparacion_serie] [--salida site/datos] [--capas data/derived] [--curated-historico curated/historico] [--cache-historico data/raw/ign_planimetrias] [--umbral-aparece 0.5]
 
 # Paquete de evidencia por candidato para el backoffice (historia #393, ADR 0080, que desarrolla el §10 del ADR 0078): en LOCAL y por lotes, un fichero
 # `paquete@2` por candidate_id y un `indice.json` (`indice_paquetes@1`, orden de la cola de `revision-candidatos` con `review_queue_key`) en <salida>/<ine>/ (INTERNO:

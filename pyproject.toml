@@ -46,6 +46,7 @@ markers = [
     "integration: tests que llaman a red real o a una base de datos PostGIS local (excluidos por defecto)",
     "acceptance: tests de aceptación, uno por criterio Dado/Cuando/Entonces de una historia (tests/acceptance/)",
     "red: llaman en vivo a un servicio público externo (IGN, IDEE, PNOA, CNIG, IDEM...); CI los ejecuta en un job aparte que no bloquea el merge, para que la caída de un servicio ajeno no pare la tubería",
+    "serie_real: no sustituye el manifiesto v3 de `publicar-candidatos` por el sintético derivado del v2 (tests/series_support.py, #879)",
     "fuera_de_ci: necesitan un servicio real que rechaza los runners de GitHub Actions (p. ej. el WFS de Catastro); CI no los ejecuta y se pasan en local antes de fusionar",
 ]
 addopts = "-m 'not integration'"

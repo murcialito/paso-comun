@@ -102,6 +102,7 @@ FEATURE_KEYS = {
     "imagenes_comparacion",
     "convergencia",  # #315
     "revision",  # #244
+    "recorrido",  # #879, ADR 0155
 }
 COLLECTION_KEYS = {
     "capa",
@@ -116,6 +117,7 @@ COLLECTION_KEYS = {
     "comparacion",
     "atribucion",
     "procedencia",
+    "recorrido",  # #879, ADR 0155
 }
 APROBADO_TEXT = (
     "Indicio a verificar: este tramo de 200 m figura como vías pecuarias (IDEM), año no "
@@ -453,9 +455,13 @@ def test_ca7_geometria_del_tramo_ficha_y_lista_blanca_cerrada(published: dict[st
             "imagenes",
             "omitidas",
         }
+        # #879: el recorrido (serie de vuelos) tiene su lista cerrada (ADR 0155 §7).
+        recorrido = feature["properties"].pop("recorrido")
+        assert all(set(window) == {"encuadre", "vuelos"} for window in recorrido)
         table = feature["properties"].pop("convergencia")
         assert set(table) == set(TABLE_KEYS)
         assert all(set(row) == set(ROW_KEYS) for row in table["filas"])
+    assert set(document["properties"].pop("recorrido")) == {"politica", "vuelos"}
     text = json.dumps(document, ensure_ascii=False)
     for leaked in (
         revision.REVIEWER,

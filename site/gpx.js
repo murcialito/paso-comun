@@ -42,6 +42,7 @@ export const PROPIEDADES_PERMITIDAS = Object.freeze({
     "convergencia",
     "desaparicion",
     "revision",
+    "recorrido", // #879, ADR 0155: se admite y no se exporta
   ]),
 });
 
