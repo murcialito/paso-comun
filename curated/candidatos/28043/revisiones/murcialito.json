@@ -1,0 +1,140 @@
+{
+  "municipio": "28043",
+  "revisiones": [
+    {
+      "candidate_id": "1c608b950c955ab9",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:36:04+00:00",
+      "candidate_sha256": "7913156438822acabb1311753b77c0eb07f51d35bcbf2fae6fb9f37056a3998e"
+    },
+    {
+      "candidate_id": "1d10e36a2450915c",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:36:36+00:00",
+      "candidate_sha256": "70538077c0919425179a2071c71170262eca9ee6f1eeb231b51c634999f46f67"
+    },
+    {
+      "candidate_id": "2421c3b246329354",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:36:41+00:00",
+      "candidate_sha256": "b284877c2cc234328b7daef525e9c255b5df8f1dd96da61a1472f10f68d5bd23"
+    },
+    {
+      "candidate_id": "25730072e5cc9718",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:36:32+00:00",
+      "candidate_sha256": "48eeba192e45599bb8366c0a5a0a1980f1772b805559f3ba003e49a9354ac450"
+    },
+    {
+      "candidate_id": "414d234c850ff5c0",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:36:00+00:00",
+      "candidate_sha256": "1eb6b46c56147280f40a5c35a3b02ae0290efd6caccfe0264071d560489a2182"
+    },
+    {
+      "candidate_id": "43b0fe20d0c5be9c",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:36:19+00:00",
+      "candidate_sha256": "04a2cd1f8954a475fd409cf77bd1c5e69bebd3276cbdc8d3131b3e6b71690266"
+    },
+    {
+      "candidate_id": "48fc688a30afe618",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:37:30+00:00",
+      "candidate_sha256": "cc0044bc474d138f8a8cbcd638ea5dc301ca2a840667bdee2a1d0487189432d8"
+    },
+    {
+      "candidate_id": "64f9fa103434e392",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:36:44+00:00",
+      "candidate_sha256": "c8665d7b256facf6a09e68db7b5790f71447a07056cf301f2e122b31b8ad17fa"
+    },
+    {
+      "candidate_id": "6ff82229b0f8bc04",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:36:27+00:00",
+      "candidate_sha256": "763bf7032d0662aeade65c2116aeead74a5742e7e48e77e4e85bcd2f6642b936"
+    },
+    {
+      "candidate_id": "75796d61946428f3",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:36:49+00:00",
+      "candidate_sha256": "dbbae4cded508b97f3f47b185a20f7c23a7225b2468c5c315b80c39b3c1d9ae9"
+    },
+    {
+      "candidate_id": "7ee244fed4882d1e",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:36:52+00:00",
+      "candidate_sha256": "ea79a5dacca1236d8c937cc8b6d4f7adf235d8b7c28f2b8e2ae6ff6cca1676b2"
+    },
+    {
+      "candidate_id": "8225288e4d25d873",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:35:45+00:00",
+      "candidate_sha256": "8f6b1edc1ba1780311761e870c605b850e9b3fc1624f0c6adfffb1858e095337"
+    },
+    {
+      "candidate_id": "9cf9266db0ec3060",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:36:09+00:00",
+      "candidate_sha256": "17e50a525d1a4b564d86631a7907b91fa9f14a9637f352e6ac7eeb8d1d820627"
+    },
+    {
+      "candidate_id": "9e9b5dbd7d6a8c41",
+      "review": "rechazado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:35:27+00:00",
+      "candidate_sha256": "2dcae93a0e610a959ac02b11202f0099f04eb6acb4e5eea40d0ae110c71fccf3",
+      "review_note": "Motivo en el registro privado del backoffice (decisión fc574515961e42f3)."
+    },
+    {
+      "candidate_id": "a25f78dfb301829f",
+      "review": "rechazado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:37:01+00:00",
+      "candidate_sha256": "e3fabcfd01182dda19110fdc55f1d2b3863439268ba49ab6828fbe066e116013",
+      "review_note": "Motivo en el registro privado del backoffice (decisión 871ecac4672e47e4)."
+    },
+    {
+      "candidate_id": "aa4c84e551606943",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:37:04+00:00",
+      "candidate_sha256": "3d9e9a7d6a99c56ac4aab30f5409c704f2e34960d00dd78b444d2b71a43de2f7"
+    },
+    {
+      "candidate_id": "dffc284888aa649f",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:36:23+00:00",
+      "candidate_sha256": "f1e581fdf12707e7f7921574a3300dda8805e8c20cef96af1cd4e82ccb2cd84b"
+    },
+    {
+      "candidate_id": "ed87e94c2d4aa22d",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:37:16+00:00",
+      "candidate_sha256": "5124ea398811a031fadce8886891dcf7f2b32748a039516154cc269cc09531e9"
+    },
+    {
+      "candidate_id": "fade48b9274381c2",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T11:36:15+00:00",
+      "candidate_sha256": "e1b317779e2a1f6510e61ef1eae6faffce534a44cff4a94a0222c950cc4b87a1"
+    }
+  ]
+}

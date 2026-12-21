@@ -1,0 +1,89 @@
+{
+  "municipio": "28013",
+  "revisiones": [
+    {
+      "candidate_id": "1e03e028e4c967fa",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T10:45:36+00:00",
+      "candidate_sha256": "fb55d431dd21bfc6f0f848b0f810b67195fd200846cf711973f615565e91c82d"
+    },
+    {
+      "candidate_id": "2968c707d4be84f2",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T10:49:07+00:00",
+      "candidate_sha256": "8d32c7be1673f6debfadd4ed4c9b011c09885e168e066ff2f3ad06c612e19fb3"
+    },
+    {
+      "candidate_id": "43b967513ac0381b",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T10:45:22+00:00",
+      "candidate_sha256": "7e03088d1fbbdaf04aac9d09d7a3a86cdbbd1495bcb8e67fa1b921d43a6e20f2"
+    },
+    {
+      "candidate_id": "5c2e813d60b58f47",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T10:45:53+00:00",
+      "candidate_sha256": "8cef9c75bf3d1bcc9d5228048e7e61b41c21600ea4457384ee481b6bb4443797"
+    },
+    {
+      "candidate_id": "6d0c2aa4cb252ccd",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T10:49:12+00:00",
+      "candidate_sha256": "8c8fdc5ffb25a741439dc769ed01572593aa1e8fd5d2bd21b418cf245edcbe55"
+    },
+    {
+      "candidate_id": "76be7c61b16a1e13",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T10:46:09+00:00",
+      "candidate_sha256": "48c1c1f34a90cd7e361efe4d96c3396a8485656b89e9d7803572b77305eb77ad"
+    },
+    {
+      "candidate_id": "a591f80ce3c0d2bb",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T10:49:22+00:00",
+      "candidate_sha256": "9e27d8ea20d04080c7b868e6e63caf09a14348251ce1c932dd8d202c72c72117"
+    },
+    {
+      "candidate_id": "b40f710843e89de6",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T10:49:58+00:00",
+      "candidate_sha256": "99729544088040e96cad064e25c757f8639ed01c235cec94f768fd697cbd27c0"
+    },
+    {
+      "candidate_id": "c441987edcc36ec3",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T10:48:34+00:00",
+      "candidate_sha256": "1aaddacf493ebef1443f810f46fd23006ebb610dc957daa0be1a2d92a60b599d"
+    },
+    {
+      "candidate_id": "f0f3008f00be3530",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T10:50:02+00:00",
+      "candidate_sha256": "8e79893ef05069df09abd4494ebb8e2b79c49d4df1ebf5459a6502a9f0a47864"
+    },
+    {
+      "candidate_id": "fd2993b4818c01aa",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T10:50:10+00:00",
+      "candidate_sha256": "2f2330da620c922b9b64c76d2b0afdd11abf9dc6891326aa5a7d0eae845d31e6"
+    },
+    {
+      "candidate_id": "fd72152e1226ecb6",
+      "review": "aprobado",
+      "reviewed_by": "murcialito",
+      "reviewed_at": "2026-12-21T10:49:00+00:00",
+      "candidate_sha256": "b43f67a0bd63945a3be05769933694205405aeb52a2b4b738eba7ab1b66610d3"
+    }
+  ]
+}
