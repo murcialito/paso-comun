@@ -2703,3 +2703,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - El `bbox` de un municipio en `site/datos/indice.json` une todas sus capas, candidatos incluidos: una decisión que añade o quita tramos a verificar lo cambia. Si entrara en `huella_publicado@1`, la guarda bloquearía una republicación legítima y, tras fusionarla, la entrada quedaría desactualizada. `normalize_published` lo quita de la entrada del municipio, y `check_republication` solo admite que cambie si cambia un fichero de `candidatos/`.
 - Una cobertura histórica sin unidades aceptadas pide `today()` para la fecha de su procedencia: el reloj que lanza de la republicación hace fallar esos municipios con `reloj`. Es lo que se quiere (una fecha de hoy en lo publicado es el riesgo de #829); los tests del ensayo inyectan una cobertura vacía de fecha fija.
 - El ensayo copia todo `site/datos` (17 MB): `publicar-*` regeneran `indice.json` entero leyendo las capas ya publicadas, así que un temporal con solo los ficheros del municipio daría un índice sin los demás.
+
+## Lección de #863: el sondeo del privado compara entradas, no el commit de `main`
+
+- Un `schedule` que usara la clave completa (empieza por el commit de `main` del público) lanzaría una republicación completa con cada PR de código fusionada o con la propia PR de republicación. En un sondeo solo cuentan las posiciones 2-4 y 8-9 de la clave (`curated/{candidatos,indicios,campo}` y los dos catálogos); `site/datos` y el commit no.
+- Sin clave previa un sondeo da trabajo (`-n "$previa"` se comprueba aparte): el primer intento nunca se salta.
+  - **Aplica a**: plantillas de workflows del privado con `schedule`; cambios en la composición de la clave (si se reordena, actualizar `cut -f`).
