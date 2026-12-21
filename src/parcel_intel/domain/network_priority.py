@@ -6,10 +6,11 @@ IGN) en trozos? ¿Queda algún trozo sin otra salida (fondo de saco)? Es un **or
 relativo para revisar**, nunca gravedad, probabilidad ni dictamen, y no toca la
 `confidence` del candidato ni su huella de revisión (ADR 0047).
 
-Método (`prioridad_red@1`): un grafo de **piezas de 5 m** (`trail_samples`, ADR 0025)
-de las dos capas de red. Por candidato se bloquea su tramo (y las piezas del mismo
-trazado sujeto a <= la tolerancia del par sujeto–IGN) y se miran las componentes que
-tocaban el bloqueo. Determinista, sin LLM ni red. Solo stdlib.
+Método (`prioridad_red@2`; @1 con el pseudo-eje anterior, historia #846): un grafo de
+**piezas de 5 m** (`trail_samples`, ADR 0025) de las dos capas de red. Por candidato se
+bloquea su tramo (y las piezas del mismo trazado sujeto a <= la tolerancia del par
+sujeto–IGN) y se miran las componentes que tocaban el bloqueo. Determinista, sin LLM ni red.
+Solo stdlib.
 
 Sin ningún campo de titularidad, propietario, parcela ni referencia catastral: los
 únicos identificadores que salen son de vías pecuarias e IGN (`NetworkTrailRef`).
@@ -47,8 +48,9 @@ from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.spatial_index import GridIndex
 from parcel_intel.domain.trail import Trail
 
-NETWORK_PRIORITY_METHOD = CriterionRef("prioridad_red", 1)
-"""Cualquier cambio de pesos, constantes o algoritmo sube la versión."""
+NETWORK_PRIORITY_METHOD = CriterionRef("prioridad_red", 2)
+"""Cualquier cambio de pesos, constantes o algoritmo sube la versión. @2 (historia #846, ADR
+0147): las piezas salen del pseudo-eje con holgura de `trail_samples`."""
 
 NETWORK_SOURCES: tuple[SourceKind, ...] = ("ign_red_transporte", "via_pecuaria_oficial")
 """Fuentes que forman red, en orden canónico. Ni Catastro ni los históricos."""

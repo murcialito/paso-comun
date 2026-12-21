@@ -1,7 +1,8 @@
 """Copia de REFERENCIA del criterio @1 (`compare_trail` de `main` antes de la historia #542),
 para CA13: `compare_trail_versions(...).previous` debe coincidir campo a campo con esto. Texto
-copiado tal cual de `git show main:src/parcel_intel/domain/discrepancy.py` (en f99d7af), salvo el nombre de la función y `criterion=ANCESTOR_CRITERIA[0]` (antes
-`CRITERION`, que valía @1; `PREVIOUS_CRITERION` hasta #703). No se usa fuera de los tests."""
+copiado tal cual de `git show main:src/parcel_intel/domain/discrepancy.py` (en f99d7af), salvo el nombre de la función y `criterion=ANCESTOR_CRITERIA[-1]` (antes
+`CRITERION`, que valía @1; `PREVIOUS_CRITERION` hasta #703) y `legacy_trail_samples` (antes `trail_samples`, que desde #846
+usa el pseudo-eje con holgura). No se usa fuera de los tests."""
 
 # ruff: noqa: E501
 import math
@@ -19,7 +20,7 @@ from parcel_intel.domain.discrepancy import (
     _expand,
     _rounded,
     _uncovered_zone,
-    trail_samples,
+    legacy_trail_samples,
 )
 from parcel_intel.domain.discrepancy_criterion import (
     ANCESTOR_CRITERIA,
@@ -68,7 +69,7 @@ def compare_trail_v1(
     radius = search_radius_m(tolerance)
 
     # 3. Muestreo del sujeto.
-    samples = trail_samples(subject.shape)
+    samples = legacy_trail_samples(subject.shape)
     if not samples:
         return None
 
@@ -176,5 +177,5 @@ def compare_trail_v1(
         counterpart_trails=implicated,
         confidence=_rounded(strength * precision_factor),
         evidence=tuple(evidence),
-        criterion=ANCESTOR_CRITERIA[0],
+        criterion=ANCESTOR_CRITERIA[-1],
     )

@@ -187,6 +187,11 @@ uv run python -m parcel_intel.cli.main catastro-shapefile-informe --entrada data
 # vias-pecuarias-municipios --sin-red` (código de salida igual). Orden de regeneración: `vias-pecuarias-municipios --sin-red` → `discrepancias` → `tramos-indicio` → `imagenes-comparacion-indicios` → `publicar-discrepancias`.
 # Un informe @2 ya no se lee: regenerar `discrepancias` → `tramos-indicio` → `imagenes-comparacion-indicios` → `publicar-discrepancias` (y `candidatos-corte` →
 # `medir-candidatos` → `revision-candidatos`). `ids_anteriores` de los tramos publicados lleva también el predecesor @2 y el @1, para que los enlaces antiguos sigan resolviendo.
+# Criterio @4 (historia #846, ADR 0147): el @3 con el pseudo-eje de franja con holgura al borde opuesto (`domain/strip_pseudo_axis.py`): donde la sección de la franja
+# mide menos de h + 1 m (puntas, cabeceras recortadas) el punto se queda a 1 m del borde opuesto, y un extremo en un vértice agudo no sale más de 1 m de la franja.
+# `predecesor` es el id @3 calculado con el pseudo-eje anterior (el publicado) y `predecesores_anteriores` los @2 y @1, también con el anterior; `cambio_criterio`
+# y la línea del resumen comparan @3 con @4 (`cambio de criterio discrepancia_trazados@3 → discrepancia_trazados@4: …`). Un informe @3 ya no se lee: regenerar
+# la cadena entera en el mismo orden (también `candidatos-corte` → `prioridad-red` → `medir-candidatos` → `revision-candidatos`).
 uv run python -m parcel_intel.cli.main discrepancias --municipio 28043 [--municipio ...]
 uv run python -m parcel_intel.cli.main discrepancias --ambito                # los 7 municipios del primer hito
 
@@ -482,6 +487,8 @@ uv run python -m parcel_intel.cli.main candidatos-corte --ambito
 # (también un límite que falta en la caché con --sin-red) el municipio sale «sin datos» con su motivo (nunca 0) y se escribe igual; una capa vacía sí vale.
 # Sin fichero de candidatos: «sin candidatos», no escribe, no es fallo. Camino actual sin su fichero asfaltado (capa anterior a #183) o un fichero roto:
 # `FALLO <ine>: …`, el lote sigue y sale con 1. Sin --municipio ni --ambito sale con 1. No imprime trail_id ni procedencias. Sin LLM; sin red con --sin-red.
+# Método `prioridad_red@2` (historia #846, ADR 0147): las piezas salen del pseudo-eje con holgura de `trail_samples`; un informe `prioridad_red@1` ya no se lee
+# (`informe de prioridad de otro método; regenera con `prioridad-red``), y un fichero de candidatos con otro `criterio_discrepancias` tampoco (`regenera con `candidatos-corte``).
 uv run python -m parcel_intel.cli.main prioridad-red --municipio 28043 [--municipio ...] [--entrada data/derived/candidatos/interno] [--capas data/derived] [--salida data/derived/prioridad_red/interno] [--cache data/raw] [--sin-red]
 uv run python -m parcel_intel.cli.main prioridad-red --ambito --sin-red
 

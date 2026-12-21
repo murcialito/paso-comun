@@ -38,7 +38,7 @@ def _file() -> st.IndicioStretchFile:
     )
     return st.IndicioStretchFile(
         municipality_code="28043",
-        discrepancy_criterion_id="discrepancia_trazados@3",
+        discrepancy_criterion_id="discrepancia_trazados@4",
         method=st.STRETCH_METHOD,
         axis_method=AXIS_METHOD,
         thresholds=tuple(sorted(st.stretch_thresholds().items())),
@@ -54,7 +54,7 @@ EXPECTED: Expected = [
 
 
 def _check(file: st.IndicioStretchFile, expected: Expected = EXPECTED) -> None:
-    st.check_stretch_file(file, "28043", "discrepancia_trazados@3", expected)
+    st.check_stretch_file(file, "28043", "discrepancia_trazados@4", expected)
 
 
 def _reason(file: st.IndicioStretchFile, expected: Expected = EXPECTED) -> str:

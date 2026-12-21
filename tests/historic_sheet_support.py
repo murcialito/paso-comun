@@ -125,7 +125,7 @@ def report(*candidates: CutCandidate) -> MunicipalCutCandidateReport:
     return MunicipalCutCandidateReport(
         municipality_code=INE,
         method=CUT_METHOD,
-        discrepancy_criterion_id="c",
+        discrepancy_criterion_id="discrepancia_trazados@4",
         base_record_ids=("r1",),
         signals=(),
         candidates=tuple(candidates),

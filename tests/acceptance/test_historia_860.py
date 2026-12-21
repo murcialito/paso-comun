@@ -90,14 +90,18 @@ _JPEG = b"\xff\xd8"
 CADASTRAL_REFERENCE = re.compile(r"\b\d{7}[A-Z]{2}\d{4}[A-Z](?:\d{4}[A-Z]{2})?\b", re.IGNORECASE)
 
 # sha256 de los ficheros publicados con las fixtures de #172 y #456, calculados en `main`
-# (250119ed) antes de tocar nada.
+# (250119ed) antes de tocar nada. Los dos de candidatos se recalcularon en #846: el único
+# cambio es la etiqueta del criterio (`discrepancia_trazados@3`/`v3` → `@4`/`v4`). Los dos de
+# discrepancias y el manifiesto de indicios también: además de la etiqueta cambian los ids (de
+# registro, públicos y `ids_anteriores`; el criterio va en el id, ADR 0044 §3); geometrías,
+# imágenes y textos son los mismos.
 BEFORE = {
-    "candidatos.geojson": "c6fa41950d45aa4dd232be59e624586853c382b62b4331a130db16c0a8dcd876",
-    "candidatos.procedencia": "36ce6bb5bd53bd1fb7db28bf29e30842ae9382e47fefd2ec835e5822030bb5d5",
+    "candidatos.geojson": "9630ec88c42e2fe19a4f1f4c7823af2ff5d1fc1937e3f0b3a950fb9f9b09fe3c",
+    "candidatos.procedencia": "36c7569b2b2def3d5099a00254f65296a954ee6e9024b70fbfd60069703a6b5e",
     "comparacion_v2": "1748369478be2601494a0b0972ea5485a90e16fcd704d085f859d3a4b4baac86",
-    "discrepancias.geojson": "5846e8ceed67c5c8e149b2154d7a0a9c644ab2a35f0eaad6bd327682e0953ca1",
-    "discrepancias.procedencia": "dea951eaaf24bd5ae129619f2dd77b4679ac137010a63fef6040f2e6bb276251",
-    "comparacion_indicios_v2": "ca39bde4ebe1e4f63ac3942e08608ca9cd51157dca6ef1727bc48cc71e2b36f8",
+    "discrepancias.geojson": "e8568dbf8c74d6b5432922bb9d8c8b197536bb80ca58f5a6e6ab89bf24a5e7c4",
+    "discrepancias.procedencia": "721dc0595113694c86b4c7d65c3258f0e2aa07d7e935068f58a4ee0238d0aa5b",
+    "comparacion_indicios_v2": "7a3784b4a76ea8e785bdf51ae7e961b4e08a360445d7a49a13a96d93cc91abb7",
 }
 
 

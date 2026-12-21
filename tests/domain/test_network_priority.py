@@ -84,7 +84,7 @@ def test_campos_fijos_sin_titularidad(cls: type, expected: list[str]) -> None:
 
 def test_metodo_y_pesos() -> None:
     assert NETWORK_PRIORITY_METHOD.identifier == "prioridad_red"
-    assert NETWORK_PRIORITY_METHOD.version == 1
+    assert NETWORK_PRIORITY_METHOD.version == 2  # historia #846
     assert dict(NETWORK_PRIORITY_WEIGHTS) == {"une_partes": 2, "fondo_de_saco": 1}
 
 

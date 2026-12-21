@@ -89,9 +89,9 @@ RETIRAN = (
 NO_RETIRAN = (C.SUELO_URBANIZABLE_NO_SECTORIZADO, C.NO_URBANIZABLE, C.SIN_CLASIFICAR)
 
 # Del escenario de #459 (tramos de la Vereda de la Mesa y de las vías de Colmenar):
-SOLAPE = "f09c5c"  # con eje, dos tramos y cuatro trozos; el trozo 1 cubre el final del primero
-SIN_EJE = "91ae54"  # SINTÉTICO (escenario de #459, #792): sin eje (vía no pecuaria), tres trozos
-UN_TROZO = "282fce"  # con eje, un trozo y un tramo
+SOLAPE = "a2b8d4"  # con eje, dos tramos y cuatro trozos; el trozo 1 cubre el final del primero
+SIN_EJE = "33f20c"  # SINTÉTICO (escenario de #459, #792): sin eje (vía no pecuaria), tres trozos
+UN_TROZO = "5c05b6"  # con eje, un trozo y un tramo
 
 Change = tuple[str, int, str]  # (prefijo del record_id, trozo, señal)
 

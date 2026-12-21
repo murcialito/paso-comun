@@ -642,14 +642,15 @@ def test_ca6_peso_del_recorrido_con_46_ventanas_y_17_vuelos() -> None:
 # sha256 del fichero publicado por `main` (oráculo: `git worktree` de origin/main, mismas
 # fixtures: `tests/fixtures/historia_456/esperado/` antes de #879), tras quitar `recorrido`,
 # `atribucion`, `fuentes` y `fecha_descarga` y volcar con claves ordenadas.
+# Recalculados en #846: el único cambio es la etiqueta del criterio (`v3`/`@3` → `v4`/`@4`).
 ORACLE_SHA256 = {
-    "base/28043.geojson": "67c3e97f2f5befb8b5ab64fd5cea6b8e096a83ebeb5ecc7da1b64105efac3386",
+    "base/28043.geojson": "bd540dd08820d802aa86b56887ab8675c09171661d52e8847059c43810cacf9c",
     "base/28043.geojson.procedencia.json": (
-        "7172937a997585df49a17300cb4bec2a067c993d5d1cc98072980190aab5d405"
+        "ed68eff6f09ff31b4a3630a56a8e22896be09ced7e12518be6c4dc2ab5ae59ef"
     ),
-    "idem/28043.geojson": "81fc9fc3c889ee2bd2007148858e9a633946b0441cea6e223c071c460947e248",
+    "idem/28043.geojson": "3cbabd565c6888339a9d841583d8aadad044b761fbc434db985b56beb2f93008",
     "idem/28043.geojson.procedencia.json": (
-        "ea12a0f99d658ff63269ebb9a6438f1ef480ad891d8d1a4098d92b3f12a9cf52"
+        "6cb1e7805b1d1aa51534a8ec0b8479cb0fdb8edea9ed35a8f78efa0519939639"
     ),
 }
 
