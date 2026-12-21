@@ -2810,3 +2810,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - El mapa expone `zoomActual()`; si falta (dobles de prueba) no se limita por zoom. `scripts/comprobar_peso_sitio.py` lee `maxMunicipios` con una expresión regular de `config.js`: no lo calcules ni lo pongas en otra forma.
 - Los tests del visor anteriores a #878 daban por hecho que las capas apagadas se cargan; usan `CONFIG_HEREDADA` (`soloEncendidas: false`, sin zoom mínimo ni tope). Las nuevas pruebas de carga usan `CONFIG`.
   - **Aplica a**: `site/controlador.js`, `site/config.js` (`zona`), `tests/site/visor.test.mjs`.
+
+## Lección de #866: una paleta de modo y un dato por fila sin tocar las listas blancas
+
+- `fichaConvergencia` tiene lista blanca de claves fija (#248 CA6 la compara con `deepEqual`): para dar a cada fila algo nuevo (aquí, la hebra de su fuente) se calcula aparte con el mismo filtro y se pasa alineado (`hebrasConvergencia`), en vez de añadir una clave al modelo de la tabla.
+  - **Aplica a**: `site/controlador.js` (modelos de ficha con lista blanca).
+- Una muestra que solo debe verse en un modo se pinta siempre y se oculta por CSS con `body[data-paleta=…]`: así no hay que repintar la ficha abierta al cambiar de modo y el texto de la tabla queda idéntico en todos (`textContent` no cambia con un `svg` decorativo).
+  - **Aplica a**: `site/vista.js`, `site/estilo.css`.
+- `estilos-capas.js` y `css/tokens.css` tienen copia byte a byte en `infra/revision-worker/public/` (y los tokens, en `docs/design-system/`): una paleta nueva toca las tres copias aunque la issue no las nombre en `Toca`.
+  - **Aplica a**: paletas y tokens del visor.
+- El script de capturas por CDP (lección de #856) debe partir `nombre=ruta` por el primer `=`: la ruta lleva `?municipio=…&modo=…` y un `split("=")` la corta y captura la portada sin avisar.
+  - **Aplica a**: capturas del diseñador sin Playwright.

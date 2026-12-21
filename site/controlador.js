@@ -747,6 +747,35 @@ export function fichaConvergencia(propiedades) {
   };
 }
 
+// Historia #866 (modo Evidencia): fuente de una fila de la tabla de convergencia -> capa del mapa
+// que la dibuja. Tabla literal y cerrada: el resto de fuentes (Catastro, histórica, ortofotos) no
+// son capa del visor y no llevan hebra. La clave `fuente` solo se lee aquí; nunca se muestra.
+export const FUENTE_CAPA = Object.freeze({
+  via_pecuaria_oficial: "vias_pecuarias",
+  ign_red_transporte: "camino_actual",
+});
+
+// Hebra de cada fila de `fichaConvergencia` (mismo filtro, mismo orden): `{ capa, muestra }` con las
+// clases de la muestra de esa capa, o `null`. Devuelve null si no hay tabla válida. Pura.
+export function hebrasConvergencia(propiedades, capas) {
+  if (fichaConvergencia(propiedades) === null) return null;
+  return propiedades.convergencia.filas
+    .filter((f) => f !== null && typeof f === "object" && cadenaNoVacia(f.rotulo) && cadenaNoVacia(f.texto))
+    .map((f) => {
+      const id = typeof f.fuente === "string" && Object.hasOwn(FUENTE_CAPA, f.fuente) ? FUENTE_CAPA[f.fuente] : null;
+      const capa = id === null ? undefined : (capas ?? []).find((c) => c.id === id);
+      return capa && cadenaNoVacia(capa.muestra) ? { capa: capa.id, muestra: capa.muestra } : null;
+    });
+}
+
+// Rótulo de un indicio o tramo en el mapa con su confianza en palabras (historia #866): la misma
+// que publica la ficha (`CONFIANZAS`). Una confianza ausente o desconocida no lleva sufijo.
+export function rotuloConConfianza(nombre, propiedades, plantilla) {
+  const nivel = propiedades?.confianza;
+  if (typeof nivel !== "string" || !CONFIANZAS.has(nivel) || !cadenaNoVacia(plantilla)) return nombre;
+  return plantilla.replaceAll("{nombre}", nombre).replaceAll("{nivel}", nivel);
+}
+
 // Intervalo de desaparición de un tramo (historia #254, ADR 0063 §5, hija de #253). Pura y
 // tolerante, en la línea de `fichaComparacion`: copia lo publicado (texto, años, periodo,
 // atribución y URL) y no redacta nada. Devuelve null si falta el bloque o no cumple la forma
@@ -1019,7 +1048,9 @@ export function crearControlador({
     const modo = modoActual();
     if (modo === null) return;
     vista.ponerAjustes?.(modos.estadoAjustes(modo, visibles(), estado.fondo, config.fondos, config.capas));
-    vista.ponerLeyenda?.(modos.leyendaDe(config.capas, estado.capas));
+    // #866: bloque «Confianza del indicio» solo en un modo con `confianza` y el indicio cargado.
+    const conConfianza = modos.confianzaEnLeyenda?.(modo, estado.capas) === true && config.textos.leyendaConfianza;
+    vista.ponerLeyenda?.(modos.leyendaDe(config.capas, estado.capas), conConfianza ? config.textos.leyendaConfianza : null);
   }
 
   function ponerMas() {
@@ -1047,7 +1078,14 @@ export function crearControlador({
     ponerFondo(modo.fondo);
     mapa.ponerPaleta?.(modo.paleta);
     mapa.ponerEtiquetas?.(
-      Object.fromEntries((modo.etiquetas ?? []).map((capaId) => [capaId, capaPorId(capaId)?.nombre ?? capaPorId(capaId)?.titulo])),
+      Object.fromEntries(
+        (modo.etiquetas ?? []).map((capaId) => {
+          const nombre = capaPorId(capaId)?.nombre ?? capaPorId(capaId)?.titulo;
+          // #866: con `confianza`, el rótulo de cada rasgo lleva la suya (función de sus propiedades).
+          if (modo.confianza !== true || typeof nombre !== "string") return [capaId, nombre];
+          return [capaId, (propiedades) => rotuloConConfianza(nombre, propiedades, config.textos.rotuloConfianza)];
+        }),
+      ),
     );
     vista.ponerModos?.(modos.lista.map((m) => ({ id: m.id, nombre: m.nombre })), modo.id);
     vista.ponerModoActivo?.(modo.id, modo.paleta);
@@ -1255,6 +1293,7 @@ export function crearControlador({
           ? fichaComparacion(propiedades, notas, config)
           : fichaImagenesIndicio(propiedades, notas, config),
         convergencia: fichaConvergencia(propiedades),
+        hebras: hebrasConvergencia(propiedades, config.capas), // #866: muestra de su hebra por fila
         desaparicion: fichaDesaparicion(propiedades),
         revision: esCandidato(capa) ? marcaRevision(propiedades, config) : null,
         revisionIndicio: esCandidato(capa) ? null : revisionIndicio(propiedades, config),

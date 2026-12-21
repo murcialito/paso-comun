@@ -335,20 +335,34 @@ export function crearVista(documento, textos) {
   }
 
   // Leyenda compacta: solo las capas encendidas y cargadas, con la muestra de su fila.
-  function ponerLeyenda(entradas) {
+  // `confianza` (#866): `{ titulo, frase, niveles }` añade el bloque «Confianza del indicio» con las
+  // tres muestras del punteado de la ficha, cada una con su nivel escrito; `null`, sin bloque.
+  function ponerLeyenda(entradas, confianza = null) {
     const lista = documento.getElementById("leyenda");
     if (!lista) return;
-    const firma = entradas.map((e) => e.id).join("|");
+    const firma = entradas.map((e) => e.id).join("|") + (confianza ? "|+confianza" : "");
     if (lista.getAttribute("data-capas") === firma) return;
-    lista.replaceChildren(
-      ...entradas.map((e) => {
-        const item = crear("li", "pc-leyenda__item", undefined);
-        item.setAttribute("data-capa", e.id);
-        if (e.muestra) item.appendChild(muestraDe(e.muestra));
-        item.appendChild(crear("span", "pc-leyenda__texto", e.texto));
-        return item;
-      }),
-    );
+    const items = entradas.map((e) => {
+      const item = crear("li", "pc-leyenda__item", undefined);
+      item.setAttribute("data-capa", e.id);
+      if (e.muestra) item.appendChild(muestraDe(e.muestra));
+      item.appendChild(crear("span", "pc-leyenda__texto", e.texto));
+      return item;
+    });
+    if (confianza) {
+      const bloque = crear("li", "pc-leyenda__confianza", undefined);
+      bloque.appendChild(crear("span", "pc-leyenda__confianza-titulo", confianza.titulo));
+      for (const nivel of confianza.niveles) {
+        const n = crear("span", "pc-nivel", undefined);
+        n.setAttribute("data-nivel", nivel);
+        n.appendChild(muestraConfianza(nivel));
+        n.appendChild(crear("span", "", nivel));
+        bloque.appendChild(n);
+      }
+      bloque.appendChild(parrafo("pc-leyenda__confianza-frase", confianza.frase));
+      items.push(bloque);
+    }
+    lista.replaceChildren(...items);
     lista.setAttribute("data-capas", firma);
     if (entradas.length === 0) lista.setAttribute("hidden", "");
     else lista.removeAttribute("hidden");
@@ -727,15 +741,24 @@ export function crearVista(documento, textos) {
 
   // Tabla de convergencia (historia #248): `<table>` con `<caption>`, una fila por fuente con su
   // rótulo como `th scope="row"`; todo con textContent y los enlaces solo si pasan ENLACE_SEGURO.
-  function nodoConvergencia(tabla) {
+  // Historia #866: `hebras` (alineada con `tabla.filas`) pone delante del rótulo la muestra de la capa
+  // que dibuja esa fuente; decorativa (el rótulo escrito la nombra) y visible solo en el modo
+  // Evidencia (`body[data-paleta="hebras"]` en estilo.css). Filas, textos y orden no cambian.
+  function nodoConvergencia(tabla, hebras = null) {
     const bloque = crear("div", "pc-convergencia");
     const t = crear("table", "pc-convergencia__tabla");
     t.appendChild(crear("caption", "pc-convergencia__titulo", tabla.titulo));
     const cuerpo = documento.createElement("tbody");
-    for (const fila of tabla.filas) {
+    for (const [i, fila] of tabla.filas.entries()) {
       const tr = documento.createElement("tr");
       const th = crear("th", "pc-convergencia__fuente", fila.rotulo);
       th.setAttribute("scope", "row");
+      const hebra = Array.isArray(hebras) ? hebras[i] : null;
+      if (hebra?.muestra) {
+        const muestra = muestraDe(`${hebra.muestra} pc-convergencia__hebra`);
+        muestra.setAttribute("data-capa", hebra.capa);
+        th.insertBefore?.(muestra, th.firstChild ?? null) ?? th.appendChild(muestra);
+      }
       tr.appendChild(th);
       const td = crear("td", "pc-convergencia__detalle");
       td.appendChild(crear("span", "pc-convergencia__valor", fila.texto));
@@ -907,6 +930,7 @@ export function crearVista(documento, textos) {
     avisable = false,
     tramo = null,
     marcas = null,
+    hebras = null,
   ) {
     const nodo = crear("div", "ficha ficha-indicio");
     if (tramo !== null) nodo.appendChild(nodoTramoCabecera(tramo));
@@ -944,7 +968,7 @@ export function crearVista(documento, textos) {
       }
     }
     nodo.appendChild(nodoAcciones(avisable));
-    if (convergencia !== null) nodo.appendChild(nodoConvergencia(convergencia));
+    if (convergencia !== null) nodo.appendChild(nodoConvergencia(convergencia, hebras));
     if (comparacion !== null) {
       // Indicios (#457): el aviso va fuera del desplegable, siempre visible junto a las imágenes.
       if (typeof comparacion.aviso === "string" && comparacion.aviso !== "") {
@@ -996,6 +1020,7 @@ export function crearVista(documento, textos) {
           campo: modelo.campo ?? null,
           informativo: modelo.informativo ?? null,
         },
+        modelo.hebras ?? null,
       );
     }
     porId("ficha-titulo").textContent = titulo;

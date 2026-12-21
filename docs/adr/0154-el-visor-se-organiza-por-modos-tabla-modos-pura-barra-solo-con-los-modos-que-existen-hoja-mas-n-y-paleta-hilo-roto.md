@@ -31,6 +31,15 @@ La lista de interruptores del visor crece con cada fuente (nueve capas más el f
 - Un modo nuevo es una entrada en `MODOS` y, si hace falta, su paleta en `PALETAS` y su componente. Un campo nuevo de la tabla lo añade la historia que lo usa.
 - Los tests de marcado de #85, #95, #114, #165, #166, #171, #185, #226, #355, #402, #633 y #825 se reescriben sobre la estructura nueva sin relajarlos.
 
+## Enmienda (historia #866, 2026-12-21): modo Evidencia
+
+- **Segunda entrada de `MODOS`**: `evidencia`, «Evidencia», mismas capas que Caminos, ajustes «Fuentes» (`vias_pecuarias` y `camino_actual` a la vez), «Indicios a verificar» y fondo; fondo «Mapa» (al 72 %, como Caminos); paleta `hebras`; rótulos en `discrepancias` y `candidatos`. Campo nuevo `confianza: true` (booleano; `validarModos` lo comprueba): el rótulo del mapa lleva la confianza en palabras y la leyenda, el bloque «Confianza del indicio».
+- **Paleta `hebras`**: la de `hiloRoto` más el Camino actual en verde azulado (`#009e73` claro, `#2fc3a0` oscuro; Okabe-Ito). Solo color; patrón y grosor de siempre; mismo test de tono (sin rojo) y contraste 3:1 con el halo. Token nuevo `--capa-hebra-camino` (y `-halo`) en las tres copias de `tokens.css`; `body[data-paleta="hebras"]` reasigna `--capa-camino`. `BASE` no cambia.
+- **Rótulo con confianza**: `Mapa.ponerEtiquetas` acepta, por capa, un texto o una función de las propiedades del rasgo; el controlador da `rotuloConConfianza(nombre, propiedades, "{nombre} · confianza {nivel}")`, que solo añade el sufijo con `baja|media|alta` (los mismos `CONFIANZAS` de la ficha). El reparto (uno por zona, no en atenuados, desde el zoom 15) no cambia.
+- **Fuente → capa**: tabla literal `FUENTE_CAPA` en `controlador.js` (`via_pecuaria_oficial → vias_pecuarias`, `ign_red_transporte → camino_actual`). `hebrasConvergencia` da, alineada con las filas de `fichaConvergencia`, la muestra de la capa o `null`; la lista blanca de la tabla (#248) no cambia y la clave `fuente` nunca se muestra. La muestra se pinta en el `th` y solo se ve con `body[data-paleta="hebras"]`.
+- **Frase de la leyenda**: «La confianza indica cuánta evidencia respalda el indicio. No es un dictamen.» Comprobada contra `descripcion_criterio` (compara trazados con una tolerancia según la precisión de cada fuente: la confianza mide cuánto respaldan las fuentes la diferencia) y contra la metodología publicada («resume cuánta evidencia lo respalda»): encaja, se mantiene la de la issue.
+- Sin datos, red ni ficheros publicados nuevos; coste 0 €.
+
 ## Alternativas descartadas
 
 - Mostrar los cuatro modos con «próximamente»: botones vacíos en un sitio público (decisión del fundador).
@@ -48,3 +57,4 @@ No bloquean; cambiarlos es tocar una constante y anotarlo aquí.
 - Zoom 15 para los rótulos del mapa y separación mínima entre rótulos (150 × 30 px).
 - Qué muestra la tarjeta mínima en móvil (hoy, el aviso fijo).
 - Ancho del panel de escritorio (23,5rem).
+- (#866) Verde azulado del Camino actual en `hebras` y el texto del ajuste «Fuentes», que coincide con el botón «Fuentes» de la atribución plegada en móvil (#884).

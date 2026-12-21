@@ -101,9 +101,18 @@ const hiloRoto = (tema) => ({
   indicioAlta: ambar(tema),
   candidato: ambar(tema),
 });
+// «hebras» (modo Evidencia, historia #866): cada fuente que el mapa dibuja es una hebra con color
+// propio, igual en el mapa, la leyenda y la tabla de la ficha: la vía pecuaria en el azul de
+// `hiloRoto` y el Camino actual (IGN) en verde azulado (Okabe-Ito, distinguible con daltonismo).
+// El ámbar sigue siendo solo de indicios y tramos a verificar. Valores iniciales, a revisar.
+const hebras = (tema) => ({
+  ...hiloRoto(tema),
+  caminoActual: { color: tema === "claro" ? "#009e73" : "#2fc3a0" },
+});
 export const PALETAS = congelar({
   base: { claro: {}, oscuro: {} },
   hiloRoto: { claro: hiloRoto("claro"), oscuro: hiloRoto("oscuro") },
+  hebras: { claro: hebras("claro"), oscuro: hebras("oscuro") },
 });
 
 const CAMPOS_PALETA = Object.freeze(["color", "opacity"]);
