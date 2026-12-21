@@ -52,6 +52,7 @@ jobs:
       municipios: ${{ steps.estado.outputs.municipios }}
       indicios: ${{ steps.estado.outputs.indicios }}
       campo: ${{ steps.estado.outputs.campo }}
+      franjas: ${{ steps.exportacion.outputs.franjas }}
       fase: ${{ steps.clave.outputs.fase || steps.exportacion.outputs.fase || steps.estado.outputs.fase }}
     steps:
       - name: Checkout del repo privado
@@ -108,6 +109,7 @@ jobs:
           esac
           destino="$RUNNER_TEMP/exportaciones"
           mkdir -p "$destino"
+          franjas=""
           descargar() {
             # $1: ruta de la API; $2: esquema esperado; $3: prefijo del fichero; $4…: municipios.
             ruta="$1"; esquema="$2"; prefijo="$3"; shift 3
@@ -117,6 +119,12 @@ jobs:
               codigo="$(curl -sS --max-time 30 -o "$fichero" -w '%{http_code}' \
                 -H "CF-Access-Client-Id: $CF_ID" -H "CF-Access-Client-Secret: $CF_SECRET" \
                 "${BACKOFFICE_URL%/}${ruta}?municipio=${ine}" || true)"
+              # Solo las franjas toleran un municipio sin paquete: 404 con ese cuerpo exacto, y nada más.
+              if [ "$prefijo" = exportacion_franjas ] && [ "$codigo" = 404 ] \
+                && jq -e '. == {"error": "municipio_desconocido"}' "$fichero" > /dev/null 2>&1; then
+                rm -f "$fichero"
+                continue
+              fi
               if [ "$codigo" != 200 ]; then
                 echo "La exportación ${prefijo} de un municipio no ha dado 200."
                 exit 1
@@ -124,6 +132,9 @@ jobs:
               if ! jq -e --arg esquema "$esquema" '.esquema == $esquema' "$fichero" > /dev/null 2>&1; then
                 echo "La exportación ${prefijo} de un municipio no tiene el esquema esperado."
                 exit 1
+              fi
+              if [ "$prefijo" = exportacion_franjas ]; then
+                franjas="${franjas:+$franjas }$ine"
               fi
             done
           }
@@ -133,6 +144,13 @@ jobs:
           descargar /api/indicios/exportar exportacion_indicios@1 exportacion_indicios $INDICIOS
           # shellcheck disable=SC2086
           descargar /api/campo/exportar exportacion_campo@1 exportacion_campo $CAMPO
+          # Franjas (historia #857, ADR 0135): solo si el privado tiene el catálogo de paquetes de franjas
+          # y para todos los municipios de campo; los que no tienen franjas contestan 404 y se saltan.
+          if [ -f privado/catalogo/backoffice_franjas.json ]; then
+            # shellcheck disable=SC2086
+            descargar /api/franjas/exportar exportacion_franjas@1 exportacion_franjas $CAMPO
+          fi
+          echo "franjas=$franjas" >> "$GITHUB_OUTPUT"
 
       - name: Clave del intento
         id: clave
@@ -186,7 +204,7 @@ jobs:
     outputs:
       cambia: ${{ steps.rutas.outputs.cambia }}
       fallos: ${{ steps.importacion.outputs.fallos }}
-      fase: ${{ steps.cuerpo.outputs.fase || steps.rutas.outputs.fase || steps.comprobacion.outputs.fase || steps.importacion.outputs.fase || steps.sincronizacion.outputs.fase || steps.revisables.outputs.fase }}
+      fase: ${{ steps.cuerpo.outputs.fase || steps.rutas.outputs.fase || steps.comprobacion.outputs.fase || steps.importacion.outputs.fase || steps.sincronizacion.outputs.fase || steps.revisables.outputs.fase || steps.paquetes_franjas.outputs.fase }}
     steps:
       - name: Checkout del repo privado
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -240,6 +258,19 @@ jobs:
             done
           fi
 
+      - name: Bajar los paquetes de franjas
+        id: paquetes_franjas
+        working-directory: publico
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "fase=sincronizacion" >> "$GITHUB_OUTPUT"
+          # Historia #857: las huellas de las franjas salen del índice de sus paquetes. Sin catálogo
+          # no hay franjas que importar y no falla nada.
+          if [ -f ../privado/catalogo/backoffice_franjas.json ]; then
+            uv run python -m parcel_intel.cli.main datos-privados sincronizar --fuente backoffice_franjas
+          fi
+
       - name: Importar las decisiones
         id: importacion
         working-directory: publico
@@ -247,6 +278,7 @@ jobs:
           MUNICIPIOS: ${{ needs.exportar.outputs.municipios }}
           INDICIOS: ${{ needs.exportar.outputs.indicios }}
           CAMPO: ${{ needs.exportar.outputs.campo }}
+          FRANJAS: ${{ needs.exportar.outputs.franjas }}
         run: |
           echo "fase=importacion" >> "$GITHUB_OUTPUT"
           entradas="$RUNNER_TEMP/exportaciones"
@@ -281,6 +313,10 @@ jobs:
           for ine in $CAMPO; do
             importar importar-campo exportacion_campo "$ine" \
               --paquetes-candidatos data/derived/backoffice/paquetes
+          done
+          for ine in $FRANJAS; do
+            importar importar-decisiones-franja exportacion_franjas "$ine" \
+              --paquetes-franjas data/derived/backoffice/paquetes_franjas
           done
           echo "fallos=$fallos" >> "$GITHUB_OUTPUT"
 
@@ -553,12 +589,12 @@ jobs:
             fi
             case "$FASE" in
               estado) texto='No se ha exportado nada. El fichero estado/backoffice.json del repo privado no es válido. Para ver el detalle, abre ese fichero y comprueba que los municipios son códigos de cinco dígitos.' ;;
-              exportacion) texto='No se ha exportado nada. El Worker no ha contestado 200 con el esquema esperado, o falta la variable BACKOFFICE_URL, o no se ha podido leer main del repo público. Para ver el detalle, descarga a mano las rutas de exportar con tu sesión de Access.' ;;
-              sincronizacion) texto='No se ha importado nada. No se han podido bajar los paquetes de candidatos del catálogo. Para ver el detalle, ejecuta en local `datos-privados sincronizar --fuente backoffice_paquetes`.' ;;
-              importacion) texto='No se ha abierto ninguna PR. Una importación no ha escrito su resumen. Para ver el detalle, ejecuta en local los comandos importar-decisiones, importar-decisiones-indicios e importar-campo con sus exportaciones.' ;;
-              importacion_parcial) texto='Algún municipio ha fallado y no se ha importado nada de él (todo o nada por municipio). Lo demás va en la PR, si había algo que importar. Para ver el detalle, ejecuta en local el importador de ese municipio.' ;;
+              exportacion) texto='No se ha exportado nada. El Worker no ha contestado 200 (salvo un 404 `municipio_desconocido` en franjas) con el esquema esperado, o falta la variable BACKOFFICE_URL, o no se ha podido leer main del repo público. Para ver el detalle, descarga a mano las rutas de exportar con tu sesión de Access.' ;;
+              sincronizacion) texto='No se ha importado nada. No se han podido bajar los paquetes de candidatos o de franjas del catálogo. Para ver el detalle, ejecuta en local `datos-privados sincronizar --fuente backoffice_paquetes` (y `--fuente backoffice_franjas`).' ;;
+              importacion) texto='No se ha abierto ninguna PR. Una importación no ha escrito su resumen. Para ver el detalle, ejecuta en local los comandos importar-decisiones, importar-decisiones-indicios, importar-campo e importar-decisiones-franja con sus exportaciones.' ;;
+              importacion_parcial) texto='Algún municipio ha fallado y no se ha importado nada de él (todo o nada por municipio). Lo demás va en la PR, si había algo que importar. Para ver el detalle, ejecuta en local el importador de ese municipio (importar-decisiones, importar-decisiones-indicios, importar-campo o importar-decisiones-franja).' ;;
               comprobacion) texto='No se ha abierto ninguna PR. La revisión de indicios ha fallado tras importar. Para ver el detalle, ejecuta en local `revision-indicios` con los municipios de indicios.' ;;
-              rutas) texto='No se ha abierto ninguna PR. Las importaciones han cambiado ficheros fuera de las rutas permitidas, o un fichero no es JSON, o es demasiado grande, o el cuerpo lleva algo no permitido. Para ver el detalle, ejecuta en local las importaciones y `git status`.' ;;
+              rutas) texto='No se ha abierto ninguna PR. Las importaciones (también la de franjas, importar-decisiones-franja) han cambiado ficheros fuera de las rutas permitidas, o un fichero no es JSON, o es demasiado grande, o el cuerpo lleva algo no permitido. Para ver el detalle, ejecuta en local las importaciones y `git status`.' ;;
               rama_ajena) texto='No se ha tocado la rama decisiones-backoffice: su última cabeza no es de la GitHub App, así que alguien la ha editado a mano. Para retomarlo, cierra la PR, borra la rama y lanza el workflow a mano.' ;;
               pr) texto='No se ha podido crear o actualizar la rama o la PR del repo público. Para ver el detalle, comprueba que la GitHub App sigue instalada solo en paso-comun con los permisos Contents y Pull requests de escritura.' ;;
               *) FASE=desconocida; texto='No se sabe qué fase ha fallado. Abre la ejecución para ver el detalle.' ;;
