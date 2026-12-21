@@ -1,0 +1,210 @@
+{
+  "_procedencia": "Salida de infra/revision-worker/test/escenarios-exportacion.mjs en origin/main 02e8d8b4 (antes de la historia #839), con 'argumento'. Sintética: sin datos reales.",
+  "argumento": {
+    "candidatos": {
+      "aprobado": {
+        "id": "00000000000000a1",
+        "sha": "1111111111111111111111111111111111111111111111111111111111111111"
+      },
+      "rechazado": {
+        "id": "00000000000000a2",
+        "sha": "2222222222222222222222222222222222222222222222222222222222222222"
+      },
+      "propuesto": {
+        "id": "00000000000000a3",
+        "sha": "3333333333333333333333333333333333333333333333333333333333333333"
+      },
+      "caducado": {
+        "id": "00000000000000a4",
+        "sha": "4444444444444444444444444444444444444444444444444444444444444444"
+      },
+      "sin_revision": {
+        "id": "00000000000000a5",
+        "sha": "5555555555555555555555555555555555555555555555555555555555555555"
+      }
+    },
+    "alias": {
+      "a": "revisora-a",
+      "b": "revisora-b",
+      "t": "murcialito"
+    }
+  },
+  "exportaciones": {
+    "acuerdo": {
+      "esquema": "exportacion@1",
+      "municipio": "28043",
+      "exportado_en": "2027-01-15T08:00:04Z",
+      "regimen": "doble",
+      "decisiones": [
+        {
+          "candidate_id": "00000000000000a1",
+          "candidate_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "decision": "aprobado",
+          "revisora": "revisora-a",
+          "decidido_en": "2027-01-15T08:00:02Z",
+          "decision_id": "25303b46515c6772",
+          "modalidad": "doble"
+        },
+        {
+          "candidate_id": "00000000000000a1",
+          "candidate_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+          "decision": "aprobado",
+          "revisora": "revisora-b",
+          "decidido_en": "2027-01-15T08:00:04Z",
+          "decision_id": "4a55606b76818c97",
+          "modalidad": "doble"
+        }
+      ],
+      "resumen": {
+        "candidatos_con_decisiones": 1,
+        "candidatos_exportados": 1,
+        "decisiones_exportadas": 2,
+        "no_exportados": {
+          "dudoso": 0,
+          "una_sola_decision": 0,
+          "disputa_sin_desempate": 0,
+          "huella_caducada": 0,
+          "fuera_del_indice": 0,
+          "inconsistente": 0
+        }
+      }
+    },
+    "rechazo_doble": {
+      "esquema": "exportacion@1",
+      "municipio": "28043",
+      "exportado_en": "2027-01-15T08:00:04Z",
+      "regimen": "doble",
+      "decisiones": [
+        {
+          "candidate_id": "00000000000000a2",
+          "candidate_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "decision": "rechazado",
+          "revisora": "revisora-a",
+          "decidido_en": "2027-01-15T08:00:02Z",
+          "decision_id": "25303b46515c6772",
+          "modalidad": "doble"
+        },
+        {
+          "candidate_id": "00000000000000a2",
+          "candidate_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "decision": "rechazado",
+          "revisora": "revisora-b",
+          "decidido_en": "2027-01-15T08:00:04Z",
+          "decision_id": "4a55606b76818c97",
+          "modalidad": "doble"
+        }
+      ],
+      "resumen": {
+        "candidatos_con_decisiones": 1,
+        "candidatos_exportados": 1,
+        "decisiones_exportadas": 2,
+        "no_exportados": {
+          "dudoso": 0,
+          "una_sola_decision": 0,
+          "disputa_sin_desempate": 0,
+          "huella_caducada": 0,
+          "fuera_del_indice": 0,
+          "inconsistente": 0
+        }
+      }
+    },
+    "disputa": {
+      "esquema": "exportacion@1",
+      "municipio": "28043",
+      "exportado_en": "2027-01-15T08:00:04Z",
+      "regimen": "doble",
+      "decisiones": [],
+      "resumen": {
+        "candidatos_con_decisiones": 1,
+        "candidatos_exportados": 0,
+        "decisiones_exportadas": 0,
+        "no_exportados": {
+          "dudoso": 0,
+          "una_sola_decision": 0,
+          "disputa_sin_desempate": 1,
+          "huella_caducada": 0,
+          "fuera_del_indice": 0,
+          "inconsistente": 0
+        }
+      }
+    },
+    "desempate": {
+      "esquema": "exportacion@1",
+      "municipio": "28043",
+      "exportado_en": "2027-01-15T08:00:06Z",
+      "regimen": "doble",
+      "decisiones": [
+        {
+          "candidate_id": "00000000000000a4",
+          "candidate_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "decision": "aprobado",
+          "revisora": "revisora-a",
+          "decidido_en": "2027-01-15T08:00:02Z",
+          "decision_id": "25303b46515c6772",
+          "modalidad": "desempate"
+        },
+        {
+          "candidate_id": "00000000000000a4",
+          "candidate_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "decision": "rechazado",
+          "revisora": "revisora-b",
+          "decidido_en": "2027-01-15T08:00:04Z",
+          "decision_id": "4a55606b76818c97",
+          "modalidad": "desempate"
+        },
+        {
+          "candidate_id": "00000000000000a4",
+          "candidate_sha256": "4444444444444444444444444444444444444444444444444444444444444444",
+          "decision": "rechazado",
+          "revisora": "murcialito",
+          "decidido_en": "2027-01-15T08:00:06Z",
+          "decision_id": "6f7a85909ba6b1bc",
+          "modalidad": "desempate"
+        }
+      ],
+      "resumen": {
+        "candidatos_con_decisiones": 1,
+        "candidatos_exportados": 1,
+        "decisiones_exportadas": 3,
+        "no_exportados": {
+          "dudoso": 0,
+          "una_sola_decision": 0,
+          "disputa_sin_desempate": 0,
+          "huella_caducada": 0,
+          "fuera_del_indice": 0,
+          "inconsistente": 0
+        }
+      }
+    },
+    "transicion": {
+      "esquema": "exportacion@1",
+      "municipio": "28043",
+      "exportado_en": "2027-01-15T08:00:02Z",
+      "regimen": "transicion",
+      "decisiones": [
+        {
+          "candidate_id": "00000000000000a5",
+          "candidate_sha256": "5555555555555555555555555555555555555555555555555555555555555555",
+          "decision": "aprobado",
+          "revisora": "revisora-a",
+          "decidido_en": "2027-01-15T08:00:02Z",
+          "decision_id": "25303b46515c6772",
+          "modalidad": "simple"
+        }
+      ],
+      "resumen": {
+        "candidatos_con_decisiones": 1,
+        "candidatos_exportados": 1,
+        "decisiones_exportadas": 1,
+        "no_exportados": {
+          "dudoso": 0,
+          "una_sola_decision": 0,
+          "disputa_sin_desempate": 0,
+          "huella_caducada": 0,
+          "fuera_del_indice": 0,
+          "inconsistente": 0
+        }
+      }
+    }
+  }
+}

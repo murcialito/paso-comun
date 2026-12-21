@@ -4,7 +4,7 @@
 // candidatos cerrados y, a quien puede desempatar, los candidatos en disputa; nunca el contenido de
 // decisiones ajenas.
 
-import { TEXTOS } from "./config.js";
+import { CALIFICATIVOS_CANDIDATOS, TEXTOS } from "./config.js";
 import { confianzaTexto, enlaceFicha, metrosTexto } from "./paquete.js";
 
 export const ESTADOS = Object.freeze([
@@ -30,11 +30,16 @@ export function validarMisDecisiones(json, municipio) {
       if (!esObjeto(d) || typeof d.candidate_id !== "string" || !CANDIDATO_RE.test(d.candidate_id)) return null;
       if (!["aprobado", "rechazado", "dudoso"].includes(d.decision)) return null;
       if (typeof d.decidido_en !== "string" || typeof d.vigente !== "boolean") return null;
+      // #839 (ADR 0156): `calificativos` solo llega con un rechazo, de la lista cerrada de tramos.
+      const calificativos = Object.hasOwn(d, "calificativos") ? d.calificativos : [];
+      if (!Array.isArray(calificativos) || !calificativos.every((c) => CALIFICATIVOS_CANDIDATOS.includes(c))) return null;
+      if (calificativos.length > 0 && d.decision !== "rechazado") return null;
       propias.set(d.candidate_id, {
         decision: d.decision,
         decidido_en: d.decidido_en,
         vigente: d.vigente,
         candidate_sha256: typeof d.candidate_sha256 === "string" ? d.candidate_sha256 : null,
+        calificativos: [...calificativos],
       });
     }
     if (!json.cerrados.every((c) => typeof c === "string" && CANDIDATO_RE.test(c))) return null;
@@ -73,11 +78,24 @@ export function estadoDe(candidato, mis) {
 
 // `indice` ya validado; `mis` es lo que devuelve `validarMisDecisiones` o `null` (la API no
 // respondió: los estados no se conocen y se dice, no se inventan).
+// Rechazos propios sin calificativo, vigentes o caducados (#839, ADR 0156 §7): los únicos cuya nota
+// se lee al buscar rechazos provisionales. Ordenados por id.
+export function rechazosSinCalificativo(mis) {
+  if (mis === null) return [];
+  return [...mis.propias]
+    .filter(([, p]) => p.decision === "rechazado" && (p.calificativos ?? []).length === 0)
+    .map(([id]) => id)
+    .sort();
+}
+
 export function modeloCola(indice, mis) {
   const conteo = Object.fromEntries(ESTADOS.map((e) => [e, 0]));
-  const filas = indice.candidatos.map((c, i) => {
+  const filasIndice = indice.candidatos.map((c, i) => {
     const estado = mis === null ? null : estadoDe(c.candidate_id, mis);
     if (estado !== null) conteo[estado] += 1;
+    // Calificativo vigente (#839): solo el de un rechazo propio vigente.
+    const propia = mis?.propias.get(c.candidate_id);
+    const calificativos = estado === "rechazado" && propia ? (propia.calificativos ?? []) : [];
     return {
       posicion: i + 1,
       candidato: c.candidate_id,
@@ -88,9 +106,14 @@ export function modeloCola(indice, mis) {
       condiciones: c.condiciones.join(", "),
       estado,
       estadoTexto: estado === null ? TEXTOS.estadoNoDisponible : TEXTOS.estados[estado],
+      calificativos,
       centro: c.centro ?? null,
     };
   });
+  // #839 (ADR 0156 §6): los tramos con calificativo van al final, en partición estable; `posicion`
+  // sigue siendo la del índice (lección de #820).
+  const conCal = (f) => f.calificativos.length > 0;
+  const filas = [...filasIndice.filter((f) => !conCal(f)), ...filasIndice.filter(conCal)];
   const mostrados = mis?.disputas === null || mis === null ? ESTADOS.filter((e) => e !== "en_disputa") : ESTADOS;
   const ids = new Set(indice.candidatos.map((c) => c.candidate_id));
   const huerfanas = mis === null ? 0 : [...mis.propias.keys()].filter((id) => !ids.has(id)).length;
@@ -99,6 +122,7 @@ export function modeloCola(indice, mis) {
     huerfanas,
     decisionesDisponibles: mis !== null,
     filas,
+    conCalificativo: filas.filter(conCal).length,
     resumen: mostrados.map((estado) => ({ estado, texto: TEXTOS.estados[estado], n: conteo[estado] })),
   };
 }

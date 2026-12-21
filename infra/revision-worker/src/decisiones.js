@@ -90,12 +90,13 @@ export function validarCuerpo(obj, coleccion = CANDIDATOS) {
   };
 }
 
-// Calificativos de una aprobación de indicio (historia #760, ADR 0134 §7): lista de 1 a
+// Calificativos de una decisión (historia #760, ADR 0134 §7; #839, ADR 0156): lista de 1 a
 // `coleccion.calificativos.length` textos de la lista cerrada, sin repetidos y solo con
-// `aprobado`. Devuelve la lista en el orden de la lista cerrada, o `null`.
+// `coleccion.decisionCalificable` (indicios: `aprobado`; tramos: `rechazado`; franjas: ninguna).
+// Devuelve la lista en el orden de la lista cerrada, o `null`.
 export function calificativosValidos(lista, decision, coleccion = CANDIDATOS) {
   const cerrada = coleccion.calificativos;
-  if (!Array.isArray(cerrada) || !Array.isArray(lista) || decision !== "aprobado") return null;
+  if (!Array.isArray(cerrada) || !Array.isArray(lista) || decision !== coleccion.decisionCalificable) return null;
   if (lista.length < 1 || lista.length > cerrada.length) return null;
   if (!lista.every((c) => typeof c === "string" && cerrada.includes(c))) return null;
   if (new Set(lista).size !== lista.length) return null;
