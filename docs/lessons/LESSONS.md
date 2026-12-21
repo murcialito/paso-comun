@@ -2719,3 +2719,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un `schedule` que usara la clave completa (empieza por el commit de `main` del público) lanzaría una republicación completa con cada PR de código fusionada o con la propia PR de republicación. En un sondeo solo cuentan las posiciones 2-4 y 8-9 de la clave (`curated/{candidatos,indicios,campo}` y los dos catálogos); `site/datos` y el commit no.
 - Sin clave previa un sondeo da trabajo (`-n "$previa"` se comprueba aparte): el primer intento nunca se salta.
   - **Aplica a**: plantillas de workflows del privado con `schedule`; cambios en la composición de la clave (si se reordena, actualizar `cut -f`).
+
+## El control de peso del sitio mide red (gzip) y disco por separado (#876)
+
+- Los bytes en disco no dicen lo que baja el navegador: Pages/Cloudflare sirven gzip y las capas bajan al 11-25 %. `scripts/comprobar_peso_sitio.py` mide gzip nivel 6 (`mtime=0`, determinista) y disco, con dos juegos de umbrales, y suma además la «vista amplia» (`camino_actual` + `discrepancias` de los N municipios más pesados, N = `maxMunicipios` de `config.js` o `--max-municipios`).
+- En los tests, `b"x" * n` comprime a nada: para ejercitar un umbral de red hay que escribir bytes aleatorios (`os.urandom`).
+  - **Aplica a**: cambios en el control de peso o en las capas por zona del visor (#875).
