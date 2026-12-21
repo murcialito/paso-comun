@@ -6,7 +6,7 @@
 // puede desempatar, las dos de la disputa.
 
 import { TEXTOS, TEXTOS_NAVEGACION } from "./config.js";
-import { claveDeError, prepararDecision, textoDeError } from "./decision.js";
+import { claveDeError, notaConMotivo, prepararDecision, textoDeError } from "./decision.js";
 
 export const RUTA_DECISIONES = "/api/decisiones";
 export const rutaMisDecisiones = (municipio) => `/api/mis-decisiones?municipio=${municipio}`;
@@ -125,6 +125,22 @@ export function crearControlDecision({ vista, pedir, municipio, candidato, huell
 
   for (const [id, boton] of Object.entries(vista.botones)) {
     boton.addEventListener("click", () => decidir(id));
+  }
+  // Motivos rápidos (#848): solo rellenan la nota; confirmar es el botón de siempre.
+  const textosMotivo = Object.keys(vista.botonesMotivo ?? {}).map((id) => vista.textoMotivo(id));
+  for (const [id, boton] of Object.entries(vista.botonesMotivo ?? {})) {
+    boton.addEventListener("click", () => {
+      if (estado.enviando) return;
+      const nueva = notaConMotivo(vista.leerNota(), vista.textoMotivo(id), textosMotivo);
+      if (nueva === null) {
+        estado.mensaje = { tipo: "error", texto: TEXTOS.notaLarga };
+        pintar();
+        return;
+      }
+      estado.mensaje = null;
+      vista.ponerNota(nueva);
+      pintar();
+    });
   }
   vista.campoNota.addEventListener("input", () => vista.contarNota(vista.leerNota().length));
   pintar();

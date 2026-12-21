@@ -1,0 +1,231 @@
+{
+ "atribucion": [
+  "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde.",
+  "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta.",
+  "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+  "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+  "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es",
+  "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es",
+  "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es",
+  "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
+ ],
+ "aviso": "Esto no es un dictamen ni afirma que haya ninguna irregularidad. Es un indicio automático, con la confianza indicada, que debe contrastarse con la administración competente.",
+ "capa": "candidatos",
+ "convergencia": {
+  "criterio": "discrepancia_trazados v3",
+  "fuentes": [
+   {
+    "atribucion": [
+     "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde."
+    ],
+    "fecha_consulta": "2026-12-01",
+    "fuente": "via_pecuaria_oficial"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de IGR-RT 2026 CC-BY 4.0 Instituto Geográfico Nacional"
+    ],
+    "fecha_consulta": "2026-11-27",
+    "fuente": "ign_red_transporte"
+   },
+   {
+    "atribucion": [
+     "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta."
+    ],
+    "fecha_consulta": "2026-12-02",
+    "fuente": "catastro_vt"
+   },
+   {
+    "atribucion": [],
+    "fecha_consulta": null,
+    "fuente": "planimetria_historica"
+   },
+   {
+    "atribucion": [],
+    "fecha_consulta": null,
+    "fuente": "mtn50_historico"
+   },
+   {
+    "atribucion": [],
+    "fecha_consulta": null,
+    "fuente": "minuta_mtn50_historica"
+   },
+   {
+    "atribucion": [],
+    "fecha_consulta": null,
+    "fuente": "plano_real_sitio_historico"
+   },
+   {
+    "atribucion": [],
+    "fecha_consulta": null,
+    "fuente": "topografia_grabada_historica"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es"
+    ],
+    "fecha_consulta": "2026-12-10",
+    "fuente": "ortofoto:1956-1957"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+     "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
+    ],
+    "fecha_consulta": "2026-12-10",
+    "fuente": "ortofoto:1975"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+     "Cartografía de carácter informativo, sin valor vinculante en procedimientos administrativos."
+    ],
+    "fecha_consulta": "2026-12-10",
+    "fuente": "ortofoto:1991"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es"
+    ],
+    "fecha_consulta": "2026-12-10",
+    "fuente": "ortofoto:1997-2003"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es"
+    ],
+    "fecha_consulta": "2026-12-10",
+    "fuente": "ortofoto:2006-2011"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es"
+    ],
+    "fecha_consulta": "2026-12-10",
+    "fuente": "ortofoto:2014-2020"
+   },
+   {
+    "atribucion": [
+     "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
+    ],
+    "fecha_consulta": "2026-12-10",
+    "fuente": "ortofoto:reciente"
+   }
+  ],
+  "metodo": "convergencia_fuentes v2",
+  "red_ign": "sin asfaltar y asfaltada (ADR 0050)",
+  "umbral_aparece": 0.5
+ },
+ "fecha_descarga": "2026-12-10",
+ "fuente": "Paso Común, tramos a verificar revisados a mano",
+ "fuentes": [
+  {
+   "atribucion": "Elaboración propia a partir de datos de la Dirección General del Catastro (licencia INSPIRE v1.0), consultados en la fecha indicada. No es un producto oficial del Catastro ni reproduce su dato original, carece de fehaciencia y puede haber cambiado desde la consulta.",
+   "fecha_descarga": "2026-12-02",
+   "licencia": "Licencia de acceso y uso de los servicios y conjuntos de datos INSPIRE de la Dirección General del Catastro, v1.0 (julio de 2016) — https://www.catastro.hacienda.gob.es/webinspire/documentos/Licencia.pdf",
+   "origen": "catastro_wfs_cp",
+   "url": "https://ovc.catastro.meh.es/INSPIRE/wfsCP.aspx?bbox=452283.0%2C4446105.0%2C453183.0%2C4447005.0%2Curn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A25830&request=GetFeature&service=WFS&srsname=urn%3Aogc%3Adef%3Acrs%3AEPSG%3A%3A25830&typenames=cp%3ACadastralParcel&version=2.0.0"
+  },
+  {
+   "atribucion": "CC BY 4.0 Comunidad de Madrid. Cartografía informativa, no es un deslinde.",
+   "fecha_descarga": "2026-12-01",
+   "licencia": "CC BY 4.0 Comunidad de Madrid",
+   "origen": "idem",
+   "url": "https://idem.comunidad.madrid/geoidem/Zonas/wfs?bbox=450481.2643447236%2C4438903.484455425%2C467201.7415247015%2C4452070.124828265%2CEPSG%3A25830&request=GetFeature&service=WFS&typenames=Zonas%3AIDEM_MA_VIAS_PECUARIAS&version=2.0.0"
+  },
+  {
+   "atribucion": "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+   "fecha_descarga": "2026-12-10",
+   "licencia": "CC BY 4.0",
+   "origen": "idem-vuelos-historicos",
+   "periodo": "1975",
+   "url": "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2"
+  },
+  {
+   "atribucion": "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+   "fecha_descarga": "2026-12-10",
+   "licencia": "CC BY 4.0",
+   "origen": "idem-vuelos-historicos",
+   "periodo": "1991",
+   "url": "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2"
+  },
+  {
+   "atribucion": "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+   "fecha_descarga": "2026-12-10",
+   "licencia": "CC BY 4.0",
+   "origen": "pnoa-historico",
+   "periodo": "1956-1957",
+   "url": "https://www.ign.es/wms/pnoa-historico"
+  },
+  {
+   "atribucion": "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es",
+   "fecha_descarga": "2026-12-10",
+   "licencia": "CC BY 4.0",
+   "origen": "pnoa-historico",
+   "periodo": "1997-2003",
+   "url": "https://www.ign.es/wms/pnoa-historico"
+  },
+  {
+   "atribucion": "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es",
+   "fecha_descarga": "2026-12-10",
+   "licencia": "CC BY 4.0",
+   "origen": "pnoa-historico",
+   "periodo": "2009",
+   "url": "https://www.ign.es/wms/pnoa-historico"
+  },
+  {
+   "atribucion": "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es",
+   "fecha_descarga": "2026-12-10",
+   "licencia": "CC BY 4.0",
+   "origen": "pnoa-historico",
+   "periodo": "2017",
+   "url": "https://www.ign.es/wms/pnoa-historico"
+  },
+  {
+   "atribucion": "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es",
+   "fecha_descarga": "2026-12-10",
+   "licencia": "CC BY 4.0",
+   "origen": "pnoa-historico",
+   "periodo": "2023",
+   "url": "https://www.ign.es/wms/pnoa-historico"
+  }
+ ],
+ "imagenes_comparacion": {
+  "alojadas_en_el_sitio": false,
+  "atribucion": [
+   "Obra derivada de Información geográfica de la Comunidad de Madrid. Acceso público y gratuito en CC BY 4.0 Comunidad de Madrid .",
+   "Obra derivada de Orto-AMS 1956-1957 CC-BY 4.0 ejercito.defensa.gob.es",
+   "Obra derivada de Orto-SIGPAC 1997-2003 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2009 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
+  ],
+  "politica": "imagenes_comparacion v2",
+  "servidores": [
+   "https://idem.comunidad.madrid/srvimagenes2/ogc/wms/visorcartografia2",
+   "https://www.ign.es/wms/pnoa-historico"
+  ]
+ },
+ "licencia": "CC BY 4.0",
+ "medicion": {
+  "conjunto": "validacion-v1",
+  "fecha": "2026-12-08",
+  "metodo": "candidato_corte v2"
+ },
+ "metodo": "candidato_corte v2",
+ "municipio": "28052",
+ "redistribucion": "publicable",
+ "revisado_a_mano": "Revisado a mano: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; la marca de cada tramo dice cuántas.",
+ "revision": {
+  "doble_revision": 0,
+  "revision_desempate": 0,
+  "revision_simple": 42
+ },
+ "transformacion": {
+  "crs_destino": "EPSG:4326",
+  "crs_origen": "EPSG:25830",
+  "decimales": 6,
+  "simplificacion": null
+ },
+ "url": "https://github.com/murcialito/paso-comun"
+}

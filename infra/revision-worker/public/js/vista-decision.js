@@ -6,9 +6,9 @@ import { contadorTexto, horaTexto } from "./decision.js";
 
 // `decisiones` (historia #567): los botones que lleva; los indicios no tienen «dudoso».
 // `extra` (#760): `nav` (`TEXTOS_NAVEGACION`), `calificativos` (los de la lista cerrada que se
-// ofrecen; solo indicios) y `ayuda(clave)` del glosario (o una función que devuelve `null`).
+// ofrecen; solo indicios), `motivosRapidos` (claves de los motivos de rechazo rápido, #848) y `ayuda(clave)` del glosario (o una función que devuelve `null`).
 export function crearVistaDecision(documento, textos, decisiones = ["aprobado", "rechazado", "dudoso"], extra = {}) {
-  const { nav = null, calificativos = [], ayuda = () => null } = extra;
+  const { nav = null, calificativos = [], motivosRapidos = [], ayuda = () => null } = extra;
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -95,7 +95,26 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
     notaCalificativo.setAttribute("id", "calificativo-nota");
     grupoCalificativos.appendChild(notaCalificativo);
   }
-  for (const n of [etiqueta, nota, contador, grupoCalificativos, botones, mensaje]) if (n) formulario.appendChild(n);
+  // Motivos rápidos de rechazo (#848): botones que rellenan la nota; no envían nada.
+  const botonesMotivo = {};
+  let grupoMotivos = null;
+  if (motivosRapidos.length > 0 && nav) {
+    grupoMotivos = el("fieldset", "pc-decision__motivos-rapidos");
+    grupoMotivos.setAttribute("data-motivos-rapidos", "");
+    grupoMotivos.appendChild(el("legend", null, nav.motivos_rapidos_leyenda));
+    const fila = el("div", "pc-decision__motivos-botones");
+    for (const id of motivosRapidos) {
+      const b = el("button", "pc-boton pc-boton--motivo", nav.motivos_rapidos[id]);
+      b.setAttribute("type", "button");
+      b.setAttribute("data-motivo-rapido", id);
+      botonesMotivo[id] = b;
+      fila.appendChild(b);
+    }
+    grupoMotivos.appendChild(fila);
+    grupoMotivos.appendChild(el("p", "pc-ficha-nota", nav.motivos_rapidos_ayuda));
+  }
+  const botonesTodos = [...todos, ...Object.values(botonesMotivo)];
+  for (const n of [etiqueta, nota, contador, grupoMotivos, grupoCalificativos, botones, mensaje]) if (n) formulario.appendChild(n);
 
   for (const n of [titulo, intro, estado, motivo, cerrado, desempate, formulario]) raiz.appendChild(n);
   ocultar(motivo, true);
@@ -129,7 +148,7 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
         el("li", null, `${d.revisora}: ${textos.estadosCortos[d.decision]} · ${horaTexto(d.decidido_en)}`),
       ),
     );
-    for (const b of todos) {
+    for (const b of botonesTodos) {
       if (enviando) b.setAttribute("disabled", "");
       else b.removeAttribute("disabled");
     }
@@ -146,6 +165,14 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
   return {
     raiz,
     botones: Object.fromEntries(todos.map((b) => [b.getAttribute("data-decision"), b])),
+    botonesMotivo,
+    textoMotivo: (id) => nav?.motivos_rapidos[id] ?? null,
+    // Escribe la nota, actualiza el contador y deja el foco en «Rechazar».
+    ponerNota: (texto) => {
+      nota.value = texto;
+      contador.textContent = contadorTexto(texto.length);
+      rechazar.focus?.();
+    },
     campoNota: nota,
     leerNota: () => nota.value ?? "",
     leerCalificativos: () => cajas.filter((c) => c.checked).map((c) => c.getAttribute("value")),

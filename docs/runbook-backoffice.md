@@ -391,9 +391,22 @@ Los apartados manuales de importar (candidatos, indicios y campo) siguen valiend
 ### Republicación tras decisiones (historia #832, ADR 0146)
 
 El workflow `republicar-decisiones` del repo privado lleva lo aprobado al mapa sin que lances nada: tras cada
-«Exportar decisiones» (4 al día), con cada subida de un catálogo de entradas de publicación y a mano, republica
+«Exportar decisiones» (4 al día), con cada subida de un catálogo de entradas de publicación, a mano y con un
+sondeo propio (historia #863, abajo), republica
 con `republicar-decisiones` y abre **una** PR en la rama `republicacion-decisiones` con solo `site/datos/**`. La
 fusionas tú. Ningún workflow del repo público lo nombra ni toca el privado.
+
+**Sondeo (historia #863).** El privado no se entera de que fusionas la PR de decisiones (la exportación termina
+antes y ningún workflow del público lo avisa), así que mira por su cuenta: `schedule` `41 3,9,15,21 * * *`,
+4 al día, desfasado 3 h de «Exportar decisiones» (`41 */6 * * *`; latencia máxima ≈ 3 h tras fusionar). En un
+sondeo la clave se reduce a las entradas (hashes de `curated/{candidatos,indicios,campo}` y sha256 de los dos
+catálogos, posiciones 2-4 y 8-9): un cambio solo del commit de `main` o de `site/datos` (una PR de código, la
+propia de republicación) da `trabajo=no`. Con trabajo, sigue todo igual y registra la clave completa. Un sondeo
+sin trabajo es solo el job `clave` (sin `uv`, sin credenciales, lectura anónima): ≈ 1 min, ≈ 120 min/mes. Cada
+fusión real de decisiones suma una republicación completa. `concurrency: republicar-decisiones` con
+`cancel-in-progress: false` evita que un sondeo y un `workflow_run` se pisen (la exportación tiene su grupo
+propio); una PR de decisiones sin fusionar no cambia `main`, así que no dispara nada. Si el consumo mensual se
+acerca a 2.000 min, bajar a 2 al día o proponer el webhook (ADR propio).
 
 **Una vez (cuando el fundador lo pida, lo hace la sesión local)**
 

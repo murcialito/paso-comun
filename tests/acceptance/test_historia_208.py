@@ -664,7 +664,11 @@ def test_ca11_serie_y_fuentes_coherentes_con_los_adapters(tmp_path: Path) -> Non
     adapter no diverjan."""
     in_slots = [v for slot in COMPARISON_SLOTS for v in slot.vintages]
     assert set(in_slots) <= set(FLIGHTS)
-    assert sorted(map(str, in_slots)) == sorted(map(str, FLIGHTS))
+    # Desde #860 (ADR 0152) `FLIGHTS` gana cinco vuelos de Castilla-La Mancha que solo usa la
+    # serie v3 (`SERIES_CANDIDATES`); los demás siguen en exactamente una franja.
+    series_only = {2012, 2015, 2018, 2021, 2024}
+    assert sorted(map(str, in_slots)) == sorted(str(v) for v in FLIGHTS if v not in series_only)
+    assert series_only <= set(FLIGHTS) and not series_only & set(in_slots)
     assert len(in_slots) == len(set(in_slots))
     assert "CM_1956" not in FLIGHTS and "CM_1956" not in in_slots
     assert [s.name for s in COMPARISON_SLOTS] == SLOT_ORDER
