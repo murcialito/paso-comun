@@ -51,7 +51,7 @@ from parcel_intel.domain.indicio_planning_context import (
     PublishedPlanningContext,
 )
 from parcel_intel.domain.indicio_public_marks import (
-    IndicioPublicMarks,
+    IndicioPublicMarking,
     IndicioReviewNotes,
     PublicInformativeMark,
     PublicReviewMark,
@@ -213,6 +213,10 @@ class DiscrepancyLayerPublication:
     withdrawn_context_notes: WithdrawnContextNotes | None = None
     # Bloque `union_fuentes_contraste` del .procedencia.json (#759); None si no hubo grupos.
     union_notes: UnionNotes | None = None
+    # Tramos con rechazo vigente (#871, ADR 0153): fuera de `content.items`, sin marcar y en el
+    # orden de la colección. No se publican; solo cuentan en los agregados de la procedencia,
+    # que describen la tubería antes de la revisión.
+    withdrawn_by_review: tuple[PublishedDiscrepancy, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -702,19 +706,24 @@ def build_discrepancy_layer(
 
 def with_review_marks(
     publication: DiscrepancyLayerPublication,
-    marks: Sequence[IndicioPublicMarks],
-    notes: IndicioReviewNotes | None,
+    marking: IndicioPublicMarking,
 ) -> DiscrepancyLayerPublication:
     """Copia con `review_mark`/`field_mark`/`informative_mark` (#825) en las features marcadas,
     el aviso de imágenes de revisado en las que tienen marca de revisión y `review_notes` (#735,
-    ADR 0129). Un
-    `tramo_id` de `marks` que no está en la publicación es un error de programación."""
-    by_id = {mark.tramo_id: mark for mark in marks}
+    ADR 0129). Las de `marking.retired` salen de `content.items` y quedan, sin marcar, en
+    `withdrawn_by_review` (#871, ADR 0153). No recalcula ninguna nota: se calculan antes. Un
+    `tramo_id` de `marking` que no está en la publicación es un error de programación."""
+    by_id = {mark.tramo_id: mark for mark in marking.marks}
+    retired = set(marking.retired)
     present = {item.public_id for item in publication.content.items}
-    if not set(by_id) <= present:
+    if not set(by_id) <= present or not retired <= present or retired & set(by_id):
         raise ValueError("with_review_marks: marca de un tramo que no está publicado")
     items: list[PublishedDiscrepancy] = []
+    withdrawn: list[PublishedDiscrepancy] = []
     for item in publication.content.items:
+        if item.public_id in retired:
+            withdrawn.append(item)
+            continue
         mark = by_id.get(item.public_id)
         if mark is None:
             items.append(item)
@@ -736,4 +745,9 @@ def with_review_marks(
         items=tuple(items),
         layer_provenance=publication.content.layer_provenance,
     )
-    return replace(publication, content=content, review_notes=notes)
+    return replace(
+        publication,
+        content=content,
+        review_notes=marking.notes,
+        withdrawn_by_review=publication.withdrawn_by_review + tuple(withdrawn),
+    )

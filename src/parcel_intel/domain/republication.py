@@ -3,9 +3,15 @@ ADR 0146).
 
 Solo stdlib. La entrada es un espejo de `data/derived/` con los ficheros de un municipio que
 leen `publicar-candidatos` y `publicar-discrepancias`; su manifiesto `entrada_publicacion@1`
-lleva la huella `huella_publicado@1`: el sha256 de lo publicado en `site/datos` sin lo que
-depende de las decisiones (revisión, campo, informativo, aviso de imágenes entre sus dos textos
-aprobados y los bloques de revisión de la procedencia). Los mensajes de error son fijos.
+lleva la huella `huella_publicado` (`@2` desde #871): el sha256 de lo publicado en `site/datos`
+sin lo que depende de las decisiones (revisión, campo, informativo, aviso de imágenes entre sus
+dos textos aprobados y los bloques de revisión de la procedencia). Los mensajes de error son fijos.
+
+`huella_publicado@2` (#871, ADR 0153 §4, enmienda del ADR 0146 §1 y §2) no cuenta las features
+de `discrepancias/<ine>.geojson`, como ya no contaba las de `candidatos`: un tramo retirado por
+revisión depende de las decisiones. La guarda las mira aparte, contra la colección revisable del
+ensayo (`IndicioWithdrawalCheck`). Mientras queden entradas subidas con `@1`, la
+republicación acepta las dos.
 """
 
 import hashlib
@@ -22,12 +28,19 @@ from parcel_intel.domain.indicio_package import (
     InvalidIndicioError,
     PublishedIndicioFeature,
     PublishedIndicioFile,
+    ReviewableIndicio,
+    indicio_fingerprint,
     reviewable_indicios,
 )
 from parcel_intel.domain.indicio_public_review_texts import INDICIO_IMAGES_WARNING_REVIEWED
 from parcel_intel.domain.infrastructure_crossing import publication_fingerprint
 
-PUBLISHED_FINGERPRINT_METHOD: Final = "huella_publicado@1"
+PUBLISHED_FINGERPRINT_METHOD: Final = "huella_publicado@2"
+LEGACY_PUBLISHED_FINGERPRINT_METHOD: Final = "huella_publicado@1"
+ACCEPTED_PUBLISHED_FINGERPRINT_METHODS: Final = (
+    PUBLISHED_FINGERPRINT_METHOD,
+    LEGACY_PUBLISHED_FINGERPRINT_METHOD,
+)
 INPUT_MANIFEST_SCHEMA: Final = "entrada_publicacion@1"
 MANIFEST_NAME: Final = "manifiesto.json"
 INDEX_PATH: Final = "indice.json"
@@ -104,6 +117,11 @@ def published_paths(municipality_code: str) -> tuple[str, ...]:
     )
 
 
+def indicio_sidecar_path(municipality_code: str) -> str:
+    """`.procedencia.json` de los indicios del municipio, relativo a `site/datos` (#871)."""
+    return published_paths(municipality_code)[3]
+
+
 def _normalize_images_warning(value: object) -> object:
     """Cambia el aviso de imágenes por una marca solo si es uno de los dos textos aprobados."""
     if isinstance(value, dict):
@@ -168,9 +186,17 @@ def _normalize_index(document: dict[str, object], municipality_code: str) -> dic
     return result
 
 
-def normalize_published(relative_path: str, municipality_code: str, content: bytes) -> bytes:
+def normalize_published(
+    relative_path: str,
+    municipality_code: str,
+    content: bytes,
+    method: str = PUBLISHED_FINGERPRINT_METHOD,
+) -> bytes:
     """JSON canónico del fichero publicado sin lo que depende de las decisiones (ADR 0146).
-    `PublicationInputError` con texto fijo si no es JSON."""
+    Con `huella_publicado@2` (ADR 0153 §4) tampoco cuentan las features de los indicios.
+    `PublicationInputError` con texto fijo si no es JSON o el método no se conoce."""
+    if method not in ACCEPTED_PUBLISHED_FINGERPRINT_METHODS:
+        raise PublicationInputError("método de huella no contemplado")
     code = _checked(municipality_code)
     try:
         document = json.loads(content)
@@ -179,7 +205,9 @@ def normalize_published(relative_path: str, municipality_code: str, content: byt
     if not isinstance(document, dict):
         raise PublicationInputError("fichero publicado no es un objeto JSON")
     if relative_path == f"discrepancias/{code}.geojson":
-        normalized = _normalize_collection(document, drop_features=False)
+        normalized = _normalize_collection(
+            document, drop_features=method != LEGACY_PUBLISHED_FINGERPRINT_METHOD
+        )
     elif relative_path == f"discrepancias/{code}.geojson.procedencia.json":
         normalized = _without(document, BLOCKS_OUT_OF_REVIEW)
     elif relative_path == f"candidatos/{code}.geojson":
@@ -199,18 +227,24 @@ def _canonical(document: object) -> bytes:
     )
 
 
-def published_fingerprint(municipality_code: str, files: Mapping[str, bytes | None]) -> str:
-    """`huella_publicado@1`: sha256 del JSON canónico de los ficheros publicados normalizados.
-    Un fichero ausente (o `None`) cuenta como ausente."""
+def published_fingerprint(
+    municipality_code: str,
+    files: Mapping[str, bytes | None],
+    method: str = PUBLISHED_FINGERPRINT_METHOD,
+) -> str:
+    """`huella_publicado@2` (o `@1`, la de las entradas antiguas): sha256 del JSON canónico de
+    los ficheros publicados normalizados. Un fichero ausente (o `None`) cuenta como ausente."""
     parts: dict[str, object] = {}
     for path in published_paths(municipality_code):
         content = files.get(path)
         parts[path] = (
             None
             if content is None
-            else hashlib.sha256(normalize_published(path, municipality_code, content)).hexdigest()
+            else hashlib.sha256(
+                normalize_published(path, municipality_code, content, method)
+            ).hexdigest()
         )
-    document = {"metodo": PUBLISHED_FINGERPRINT_METHOD, "ficheros": parts}
+    document = {"metodo": method, "ficheros": parts}
     return hashlib.sha256(_canonical(document)).hexdigest()
 
 
@@ -295,7 +329,7 @@ class PublicationInputManifest:
 
 INDEX_PROVENANCE_PATH: Final = "indice.json.procedencia.json"
 """Procedencia del índice: se compara aparte (solo puede cambiar su `fecha_descarga`)."""
-REPUBLICATION_SUMMARY_SCHEMA: Final = "republicacion@1"
+REPUBLICATION_SUMMARY_SCHEMA: Final = "republicacion@2"
 
 RepublicationReason = Literal[
     "entrada_ausente",
@@ -340,7 +374,7 @@ class RepublicationCounts:
     """Recuentos de lo ensayado. Solo números: ni ids ni rutas."""
 
     reviewed: int = 0
-    unconfirmed: int = 0
+    withdrawn: int = 0  # retirados por revisión (#871, ADR 0153)
     informative: int = 0
     field_marks: int = 0
     stretches: int = 0  # tramos a verificar publicados
@@ -392,39 +426,18 @@ def _canonical_equal(left: bytes, right: bytes) -> bool:
 def _indicio_fingerprint(municipality_code: str, content: bytes) -> str | None:
     """Huella de publicación de los indicios (`[tramo_id, huella_indicio@1]`, #745) de un
     fichero publicado; `None` si no se puede leer como tal."""
-    try:
-        document = json.loads(content)
-        raw = document["features"]
-        features = tuple(
-            PublishedIndicioFeature(
-                identifier=item.get("id") if isinstance(item.get("id"), str) else None,
-                geometry=item.get("geometry"),
-                properties=item["properties"],
-            )
-            for item in raw
-        )
-        file = PublishedIndicioFile(
-            municipality_code=municipality_code,
-            municipality_name="",
-            format=None,
-            notice="",
-            attribution=(),
-            provenance={},
-            features=features,
-        )
-        return publication_fingerprint(reviewable_indicios(file))
-    except (InvalidIndicioError, ValueError, KeyError, TypeError, AttributeError):
-        return None
+    items = collection_indicios(municipality_code, content)
+    return None if items is None else publication_fingerprint(items)
 
 
 def _check_discrepancies(
-    code: str, path: str, change: PublishedChange, *, sidecar: bool
+    code: str, path: str, change: PublishedChange, *, sidecar: bool, method: str
 ) -> RepublicationReason | None:
     if change.before is None or change.after is None:
         return "fuera_de_lista_blanca"
     try:
-        before = normalize_published(path, code, change.before)
-        after = normalize_published(path, code, change.after)
+        before = normalize_published(path, code, change.before, method)
+        after = normalize_published(path, code, change.after, method)
     except PublicationInputError:
         return "fuera_de_lista_blanca"
     if _canonical_equal(before, after):
@@ -433,6 +446,125 @@ def _check_discrepancies(
     return (
         "fecha_consulta" if _is_date_difference(diff, sidecar=sidecar) else "fuera_de_lista_blanca"
     )
+
+
+@dataclass(frozen=True)
+class IndicioWithdrawalCheck:
+    """Lo que la guarda necesita para admitir una retirada por revisión (#871, ADR 0153 §4): la
+    colección revisable del ensayo como `(tramo_id, huella_indicio@1)` en su orden, los
+    `tramo_id` con rechazo vigente según `curated/indicios` sobre ella, y el
+    `retirados_por_revision` de la procedencia de antes y de después (0 si no está)."""
+
+    revisable: tuple[tuple[str, str], ...]
+    retired: frozenset[str]
+    withdrawn_before: int = 0
+    withdrawn_after: int = 0
+
+
+def withdrawn_count(sidecar: bytes | None) -> int:
+    """`revision_indicios.recuento.retirados_por_revision` de un `.procedencia.json` de
+    indicios; 0 si falta el fichero, el bloque o la clave, o no es JSON."""
+    try:
+        document = _load(sidecar)
+    except PublicationInputError:
+        return 0
+    return _count(document, "revision_indicios", "recuento", "retirados_por_revision")
+
+
+def collection_indicios(
+    municipality_code: str, content: bytes | None
+) -> tuple[ReviewableIndicio, ...] | None:
+    """Los indicios de una colección de indicios (publicada o revisable, ADR 0153) en su orden;
+    `None` si falta o no se puede leer como tal."""
+    if content is None:
+        return None
+    try:
+        return reviewable_indicios(_indicio_file(municipality_code, json.loads(content)))
+    except (InvalidIndicioError, ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def _indicio_file(municipality_code: str, document: object) -> PublishedIndicioFile:
+    if not isinstance(document, dict) or not isinstance(document.get("features"), list):
+        raise ValueError("no es una colección")
+    raw = document["features"]
+    return PublishedIndicioFile(
+        municipality_code=municipality_code,
+        municipality_name="",
+        format=None,
+        notice="",
+        attribution=(),
+        provenance={},
+        features=tuple(
+            PublishedIndicioFeature(
+                identifier=item.get("id") if isinstance(item.get("id"), str) else None,
+                geometry=item.get("geometry"),
+                properties=item["properties"],
+            )
+            for item in raw
+        ),
+    )
+
+
+def _indicio_features(
+    municipality_code: str, content: bytes
+) -> tuple[tuple[str, str, object], ...] | None:
+    """`(tramo_id, huella_indicio@1, feature normalizada)` de cada feature publicada, en su
+    orden; la feature sin las claves de revisión y con el aviso de imágenes normalizado.
+    `None` si no se puede leer como colección de indicios."""
+    items = collection_indicios(municipality_code, content)
+    if items is None:
+        return None
+    raw = json.loads(content)["features"]
+    normalized = _normalize_collection({"features": raw}, drop_features=False)["features"]
+    if not isinstance(normalized, list) or len(normalized) != len(items):
+        return None
+    return tuple(
+        (item.tramo_id, indicio_fingerprint(item), _normalize_images_warning(feature))
+        for item, feature in zip(items, normalized, strict=True)
+    )
+
+
+def _check_withdrawal(
+    code: str, change: PublishedChange, check: IndicioWithdrawalCheck
+) -> tuple[RepublicationReason | None, bool]:
+    """G1–G5 del ADR 0153 §4 sobre las features de antes (B) y de después (A). Devuelve el
+    motivo y si cambia el conjunto de ids (entonces se admite que cambie el `bbox`)."""
+    if change.before is None or change.after is None:
+        return "fuera_de_lista_blanca", False
+    before = _indicio_features(code, change.before)
+    after = _indicio_features(code, change.after)
+    if before is None or after is None:
+        return "huella_distinta", False
+    revisable = dict(check.revisable)
+    if len(revisable) != len(check.revisable):
+        return "huella_distinta", False
+    # G1: toda feature de antes y de después está en la revisable con la misma huella.
+    if any(revisable.get(tramo) != fingerprint for tramo, fingerprint, _ in before + after):
+        return "huella_distinta", False
+    # G2: lo publicado es la revisable menos `retirados_por_revision`, antes y después.
+    if not (
+        len(before) + check.withdrawn_before == len(revisable) == len(after) + check.withdrawn_after
+    ):
+        return "huella_distinta", False
+    ids_before = [tramo for tramo, _, _ in before]
+    ids_after = [tramo for tramo, _, _ in after]
+    changed = set(ids_before) != set(ids_after)
+    # G3: las que siguen son iguales (sin revisión, aviso normalizado) y en el mismo orden.
+    old = {tramo: feature for tramo, _, feature in before}
+    new = {tramo: feature for tramo, _, feature in after}
+    common = set(old) & set(new)
+    if any(old[tramo] != new[tramo] for tramo in common) or [
+        tramo for tramo in ids_before if tramo in common
+    ] != [tramo for tramo in ids_after if tramo in common]:
+        return "fuera_de_lista_blanca", changed
+    # G4: solo desaparece lo que tiene un rechazo vigente.
+    if not (set(old) - set(new)) <= check.retired:
+        return "fuera_de_lista_blanca", changed
+    # G5: no sigue publicado ningún rechazado y no falta ninguno de la revisable.
+    if set(new) & check.retired or set(new) | check.retired != set(revisable):
+        return "fuera_de_lista_blanca", changed
+    return None, changed
 
 
 def _features_by_id(document: object) -> dict[str, object] | None:
@@ -483,7 +615,7 @@ def _check_candidates(
 
 
 def _check_index(
-    code: str, change: PublishedChange, candidates_changed: bool
+    code: str, change: PublishedChange, extent_may_change: bool
 ) -> RepublicationReason | None:
     if change.before is None or change.after is None:
         return "fuera_de_lista_blanca"
@@ -517,7 +649,7 @@ def _check_index(
         return "fuera_de_lista_blanca"
     if old_norm != new_norm:
         return "fuera_de_lista_blanca"
-    if old_own[0].get("bbox") != new_own[0].get("bbox") and not candidates_changed:
+    if old_own[0].get("bbox") != new_own[0].get("bbox") and not extent_may_change:
         return "fuera_de_lista_blanca"
     return None
 
@@ -544,11 +676,19 @@ _PRIORITY: Final[tuple[RepublicationReason, ...]] = (
 
 
 def check_republication(
-    municipality_code: str, changes: Sequence[PublishedChange], no_approved_candidates: bool
+    municipality_code: str,
+    changes: Sequence[PublishedChange],
+    no_approved_candidates: bool,
+    indicios: IndicioWithdrawalCheck | None = None,
 ) -> RepublicationVerdict:
     """Lista blanca de la guarda (ADR 0146 §2): solo pasa lo que depende de las decisiones.
-    Primero la huella de los indicios; después, por fichero, la diferencia que no está en la
-    lista (`fecha_consulta` si es una fecha de fuente, `fuera_de_lista_blanca` si no)."""
+    Primero los indicios; después, por fichero, la diferencia que no está en la lista
+    (`fecha_consulta` si es una fecha de fuente, `fuera_de_lista_blanca` si no).
+
+    Con `indicios` (ADR 0153 §4, #871) las features de los indicios se comparan con la
+    revisable del ensayo (G1–G5 de `_check_withdrawal`) y el resto de la colección con
+    `huella_publicado@2`. Sin él, como antes: misma huella de publicación de los indicios y
+    features iguales salvo la revisión (`@1`)."""
     code = _checked(municipality_code)
     by_path: dict[str, PublishedChange] = {}
     for change in changes:
@@ -558,26 +698,39 @@ def check_republication(
         return RepublicationVerdict(False, "fuera_de_lista_blanca")
     disc_path = f"discrepancias/{code}.geojson"
     disc = by_path.get(disc_path)
-    if disc is not None and disc.before is not None and disc.after is not None:
+    found: list[RepublicationReason] = []
+    ids_changed = False
+    method = LEGACY_PUBLISHED_FINGERPRINT_METHOD
+    if indicios is not None:
+        method = PUBLISHED_FINGERPRINT_METHOD
+        if disc is None:
+            if indicios.withdrawn_before != indicios.withdrawn_after:
+                return RepublicationVerdict(False, "huella_distinta")
+        else:
+            withdrawal, ids_changed = _check_withdrawal(code, disc, indicios)
+            if withdrawal == "huella_distinta":
+                return RepublicationVerdict(False, withdrawal)
+            if withdrawal is not None:
+                found.append(withdrawal)
+    elif disc is not None and disc.before is not None and disc.after is not None:
         if _indicio_fingerprint(code, disc.before) != _indicio_fingerprint(code, disc.after):
             return RepublicationVerdict(False, "huella_distinta")
     candidates_path = f"candidatos/{code}.geojson"
     candidates_changed = (
         candidates_path in by_path or f"{candidates_path}.procedencia.json" in by_path
     )
-    found: list[RepublicationReason] = []
     for path, change in sorted(by_path.items()):
         reason: RepublicationReason | None
         if path == disc_path:
-            reason = _check_discrepancies(code, path, change, sidecar=False)
+            reason = _check_discrepancies(code, path, change, sidecar=False, method=method)
         elif path == f"{disc_path}.procedencia.json":
-            reason = _check_discrepancies(code, path, change, sidecar=True)
+            reason = _check_discrepancies(code, path, change, sidecar=True, method=method)
         elif path == candidates_path:
             reason = _check_candidates(code, path, change, no_approved_candidates, sidecar=False)
         elif path == f"{candidates_path}.procedencia.json":
             reason = _check_candidates(code, path, change, no_approved_candidates, sidecar=True)
         elif path == INDEX_PATH:
-            reason = _check_index(code, change, candidates_changed)
+            reason = _check_index(code, change, candidates_changed or ids_changed)
         else:
             reason = _check_index_provenance(change)
         if reason is not None:
@@ -614,7 +767,7 @@ def count_published(
     features = candidates.get("features") if isinstance(candidates, dict) else None
     return RepublicationCounts(
         reviewed=_count(sidecar, "revision_indicios", "recuento", "revisados"),
-        unconfirmed=_count(sidecar, "revision_indicios", "recuento", "sin_confirmar"),
+        withdrawn=_count(sidecar, "revision_indicios", "recuento", "retirados_por_revision"),
         informative=_count(sidecar, "indicios_informativos", "recuento"),
         field_marks=_count(sidecar, "revision_indicios", "recuento", "comprobados_en_campo"),
         stretches=len(features) if isinstance(features, list) else 0,

@@ -37,17 +37,6 @@ export const TRAMOS_TEXTOS_VALIDACION = Object.freeze({
   sha256: "d56b5b2931f95049f7256c0fb30fe808481ddfabd6853131247bd3a7cd40742d",
 });
 
-// Historia #736: marca de validación del fundador de la leyenda «sin confirmar» y de los valores del
-// estilo `indicioSinConfirmar` (los textos de las marcas ya tienen la suya en el dominio,
-// `INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION`, #735). La dio el fundador el 2026-12-10 en la issue; un
-// test la compara con la huella recalculada (texto canónico en `tests/site/visor.test.mjs`) y falla
-// sin ella. La da él, no un agente.
-export const REVISION_INDICIOS_VALIDACION = Object.freeze({
-  fecha: "2026-12-10",
-  comentario: "comentario del fundador en la issue #736",
-  sha256: "b2bf73781ccad7e1c888d61b429a348629d6b991fa676112727818ab961b0301",
-});
-
 // Historia #825 (ADR 0145): marca de validación del fundador de los textos de la capa informativa
 // (título, nota y los tres textos de ficha de `CONFIG.textos.informativos`), aprobados el
 // 2026-12-16 en #820. Es la misma huella que `INDICIO_INFORMATIVE_TEXT_VALIDATION` de
@@ -330,8 +319,6 @@ export const CONFIG = Object.freeze({
           alta: "indicioAlta",
         }),
         defecto: "indicioBaja",
-        // Historia #736: un tramo revisado «sin confirmar» se pinta con esta clave (se ve, no se oculta).
-        sinConfirmar: "indicioSinConfirmar",
       }),
       // Historia #856: grupo de la hoja «+N» y clases de su muestra (las de su fila en index.html).
       grupo: "indicios",
@@ -747,16 +734,14 @@ export const CONFIG = Object.freeze({
     avisoImagenesLimitadas:
       "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; no prueban nada.",
     fichaNoDisponible: "ficha no disponible",
-    // Historia #736 (#515 §7, #735): marcas de revisión y de campo de los indicios. `revisado`,
-    // `sinConfirmar` y `avisoImagenes` los aprobó el fundador el 2026-12-09 (comentario de #735) y son
-    // copia literal de `indicio_public_review_texts.py`; `campo` es la plantilla aprobada de
-    // `field_check_texts.py`. `leyendaSinConfirmar` es PROPUESTA del diseño, a decidir en la PR.
+    // Historia #736 (#515 §7, #735): marcas de revisión y de campo de los indicios. `revisado` y
+    // `avisoImagenes` los aprobó el fundador el 2026-12-09 (comentario de #735) y son copia literal de
+    // `indicio_public_review_texts.py`; `campo` es la plantilla aprobada de `field_check_texts.py`.
+    // Historia #871 (ADR 0153): un tramo rechazado ya no se publica; no hay marca «sin confirmar».
     revisionIndicios: Object.freeze({
       revisado: "Revisado a mano.",
-      sinConfirmar: "Revisado a mano: sin confirmar.",
       avisoImagenes:
         "Imágenes limitadas: solo se muestran dos épocas de este tramo. Las imágenes muestran el terreno; no prueban nada.",
-      leyendaSinConfirmar: "Revisado a mano: sin confirmar",
       campo: Object.freeze({
         plantilla: "Comprobado sobre el terreno, {mes} de {anio}",
         meses: Object.freeze(["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]),

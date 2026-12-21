@@ -16,9 +16,11 @@ from parcel_intel.domain.field_check_texts import (
     FIELD_CHECK_TEXT_VALIDATION,
     UnapprovedFieldCheckTextError,
 )
+from parcel_intel.domain.indicio_public_marks import IndicioPublicMarking
 from parcel_intel.domain.indicio_public_review import (
     indicio_public_marks,
     public_review_mark,
+    retired_by_review,
 )
 from parcel_intel.domain.indicio_review import IndicioReviewState, reconcile_indicios
 from parcel_intel.domain.public_card import TextValidation
@@ -65,7 +67,8 @@ def _states(
 
 def test_aprobado_vigente_da_revisado(tmp_path: Path) -> None:
     review, field = _states(tmp_path, [review_entry(ID_A, INDICIO_AB, "revisora-uno")])
-    marks, notes = indicio_public_marks(review, field, OK)
+    marking = indicio_public_marks(review, field, OK)
+    marks, notes = marking.marks, marking.notes
     assert [(m.tramo_id, m.review) for m in marks] == [(ID_A, marks[0].review)] and marks[
         0
     ].review is not None
@@ -73,11 +76,11 @@ def test_aprobado_vigente_da_revisado(tmp_path: Path) -> None:
     assert marks[0].review.texto == texts.REVIEWED_MARK_TEXT
     assert marks[0].field is None
     assert notes is not None
-    assert (notes.reviewed, notes.unconfirmed, notes.unmarked, notes.field_marks) == (1, 0, 3, 0)
+    assert (notes.reviewed, notes.withdrawn, notes.unmarked, notes.field_marks) == (1, 0, 3, 0)
     assert notes.validation == OK
 
 
-def test_rechazado_con_huella_vigente_da_sin_confirmar_y_sin_ella_no(tmp_path: Path) -> None:
+def test_rechazado_con_huella_vigente_se_retira_y_sin_ella_no(tmp_path: Path) -> None:
     fingerprint = fingerprint_of(ID_A)
     entries = [
         review_entry(ID_A, INDICIO_AB, "revisora-uno", "rechazado", sha=fingerprint, note="x"),
@@ -86,18 +89,21 @@ def test_rechazado_con_huella_vigente_da_sin_confirmar_y_sin_ella_no(tmp_path: P
     ]
     review, field = _states(tmp_path, entries)
     by_id = {r.tramo_id: public_review_mark(r) for r in review.indicios}
-    assert by_id == {ID_A: "sin_confirmar", ID_B: None, ID_C: None, ID_D: None}
-    marks, notes = indicio_public_marks(review, field, OK)
-    assert [m.tramo_id for m in marks] == [ID_A]
-    assert marks[0].review is not None and marks[0].review.texto == texts.UNCONFIRMED_MARK_TEXT
-    assert notes is not None and (notes.unconfirmed, notes.reviewed) == (1, 0)
+    assert by_id == {ID_A: "retirado", ID_B: None, ID_C: None, ID_D: None}
+    assert retired_by_review(review) == frozenset({ID_A})
+    marking = indicio_public_marks(review, field)  # sin «revisado» no se exige la marca
+    marks, notes = marking.marks, marking.notes
+    assert marks == () and marking.retired == (ID_A,)
+    assert notes is not None
+    assert (notes.withdrawn, notes.reviewed, notes.unmarked, notes.validation) == (1, 0, 3, None)
 
 
 def test_aprobacion_caducada_y_sin_revision_no_dan_marca(tmp_path: Path) -> None:
     entries = [review_entry(ID_A, INDICIO_AB, "revisora-uno", sha="b" * 64)]
     review, field = _states(tmp_path, entries)
     assert [public_review_mark(r) for r in review.indicios] == [None] * 4
-    marks, notes = indicio_public_marks(review, field)  # sin marca: no la mira
+    marking = indicio_public_marks(review, field)
+    marks, notes = marking.marks, marking.notes  # sin marca: no la mira
     assert marks == ()
     assert notes is not None
     assert (notes.stale_reviews, notes.unmarked, notes.validation) == (1, 4, None)
@@ -105,13 +111,14 @@ def test_aprobacion_caducada_y_sin_revision_no_dan_marca(tmp_path: Path) -> None
 
 def test_sin_revisiones_ni_comprobaciones_no_hay_notas(tmp_path: Path) -> None:
     review, field = _states(tmp_path, [])
-    assert indicio_public_marks(review, field) == ((), None)
+    assert indicio_public_marks(review, field) == IndicioPublicMarking((), (), None)
 
 
 def test_revision_huerfana_cuenta_y_no_marca(tmp_path: Path) -> None:
     entries = [review_entry("e5f6071829304152", INDICIO_AB, "revisora-uno", sha="c" * 64)]
     review, field = _states(tmp_path, entries)
-    marks, notes = indicio_public_marks(review, field)
+    marking = indicio_public_marks(review, field)
+    marks, notes = marking.marks, marking.notes
     assert marks == ()
     assert notes is not None and notes.orphan_reviews == 1
 
@@ -123,7 +130,8 @@ def test_marca_de_campo_con_comprobacion_vigente(tmp_path: Path) -> None:
         check_entry(ID_D, INDICIO_D, "campista-uno", sha="d" * 64),
     ]
     review, field = _states(tmp_path, [], checks)
-    marks, notes = indicio_public_marks(review, field)
+    marking = indicio_public_marks(review, field)
+    marks, notes = marking.marks, marking.notes
     assert [m.tramo_id for m in marks] == [ID_A]
     assert marks[0].review is None
     assert marks[0].field is not None
@@ -132,21 +140,14 @@ def test_marca_de_campo_con_comprobacion_vigente(tmp_path: Path) -> None:
     assert (notes.field_marks, notes.stale_checks, notes.reviewed) == (1, 1, 0)
 
 
-def test_campo_en_sin_confirmar_solo_con_la_constante(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_retirado_no_lleva_ni_marca_de_campo_ni_informativo(tmp_path: Path) -> None:
     rejected = review_entry(
         ID_A, INDICIO_AB, "revisora-uno", "rechazado", sha=fingerprint_of(ID_A), note="x"
     )
     review, field = _states(tmp_path, [rejected], [check_entry(ID_A, INDICIO_AB, "campista-uno")])
-    (mark,) = indicio_public_marks(review, field, OK)[0]
-    assert mark.review is not None and mark.field is None
-    monkeypatch.setattr(texts, "FIELD_MARK_ON_UNCONFIRMED", True)
-    approved = TextValidation(
-        OK.validated_by_founder, OK.validation_url, texts.compute_indicio_public_review_text_hash()
-    )
-    (mark,) = indicio_public_marks(review, field, approved)[0]
-    assert mark.review is not None and mark.field is not None
+    marking = indicio_public_marks(review, field, OK)
+    assert marking.marks == () and marking.retired == (ID_A,)
+    assert marking.notes is not None and marking.notes.field_marks == 0
 
 
 def test_sin_la_marca_de_los_textos_falla_solo_si_hay_marca_que_dar(
@@ -181,7 +182,8 @@ def test_ni_motivo_ni_nota_ni_revisora_en_la_marca(tmp_path: Path) -> None:
         note="NOTA-SECRETA-DE-MOTIVO",
     )
     review, field = _states(tmp_path, [entry])
-    marks, notes = indicio_public_marks(review, field, OK)
+    marking = indicio_public_marks(review, field, OK)
+    marks, notes = marking.marks, marking.notes
     assert "NOTA-SECRETA" not in repr((marks, notes))
     assert "revisora-uno" not in repr((marks, notes))
 
@@ -215,11 +217,11 @@ def _rejection(tramo: str, indicio: str, sha: str, by: str = "ana") -> object:
     )
 
 
-def test_759_rechazo_heredado_con_su_huella_de_origen_da_sin_confirmar() -> None:
+def test_759_rechazo_heredado_con_su_huella_de_origen_se_retira() -> None:
     from tests.union_support import ABSORBED_INDICIO, ABSORBED_ORIGIN_SHA, ABSORBED_TRAMO
 
     assert _united_mark(_rejection(ABSORBED_TRAMO, ABSORBED_INDICIO, ABSORBED_ORIGIN_SHA)) == (
-        "sin_confirmar"
+        "retirado"
     )
     assert _united_mark(_rejection(ABSORBED_TRAMO, ABSORBED_INDICIO, "f" * 64)) is None
 
@@ -227,7 +229,7 @@ def test_759_rechazo_heredado_con_su_huella_de_origen_da_sin_confirmar() -> None
 def test_759_rechazo_del_origen_que_conserva_el_id_con_su_huella_de_origen() -> None:
     from tests.union_support import KEPT_ORIGIN_SHA
 
-    assert _united_mark(_rejection(ID_D, INDICIO_D, KEPT_ORIGIN_SHA)) == "sin_confirmar"
+    assert _united_mark(_rejection(ID_D, INDICIO_D, KEPT_ORIGIN_SHA)) == "retirado"
     assert _united_mark(_rejection(ID_D, INDICIO_D, "f" * 64)) is None
 
 
@@ -283,7 +285,8 @@ def test_825_revisado_con_calificativos_informativos_da_sus_textos_en_orden(
             )
         ],
     )
-    marks, notes = indicio_public_marks(review, field, OK, INFORMATIVE_OK)
+    marking = indicio_public_marks(review, field, OK, INFORMATIVE_OK)
+    marks, notes = marking.marks, marking.notes
     (mark,) = marks
     assert mark.informative is not None
     assert mark.informative.textos == (
@@ -297,7 +300,8 @@ def test_825_revisado_con_calificativos_informativos_da_sus_textos_en_orden(
 def test_825_solo_estrechamiento_no_da_marca_informativa(tmp_path: Path) -> None:
     entry = review_entry(ID_A, INDICIO_AB, "revisora-uno")
     review, field = _states(tmp_path, [_with_qualifiers(entry, "estrechamiento_requiere_deslinde")])
-    marks, notes = indicio_public_marks(review, field, OK, None)
+    marking = indicio_public_marks(review, field, OK, None)
+    marks, notes = marking.marks, marking.notes
     assert marks[0].informative is None
     assert notes is not None
     assert (notes.informative, notes.informative_validation) == (0, None)
@@ -309,7 +313,8 @@ def test_825_aprobacion_caducada_no_da_marca_informativa(
     monkeypatch.setattr(informative, "INDICIO_INFORMATIVE_TEXT_VALIDATION", None)
     entry = review_entry(ID_A, INDICIO_AB, "revisora-uno", sha="e" * 64)
     review, field = _states(tmp_path, [_with_qualifiers(entry, "desplazado_transitable")])
-    marks, notes = indicio_public_marks(review, field, OK)  # no se exige la marca: no falla
+    marking = indicio_public_marks(review, field, OK)
+    marks, notes = marking.marks, marking.notes  # no se exige la marca: no falla
     assert all(m.informative is None for m in marks)
     assert notes is not None and notes.informative == 0
 

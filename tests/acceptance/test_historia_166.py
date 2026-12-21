@@ -234,10 +234,8 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
         niveles = _buscar(li, "p", "pc-capa__niveles")
         if ident == "discrepancias":
             assert "pc-muestra--media" in svg.clases()
-            # #736: una segunda línea (`pc-capa__niveles--revision`) con la entrada «sin confirmar».
-            assert len(niveles) == 2
-            assert "pc-capa__niveles--revision" in niveles[1].clases()
-            assert len(_buscar(niveles[1], "span", "pc-nivel")) == 1
+            # #736 puso una segunda línea con «sin confirmar»; #871 (ADR 0153) la quita.
+            assert len(niveles) == 1
             items = _buscar(niveles[0], "span", "pc-nivel")
             assert len(items) == 3
             for item, nivel in zip(items, ("baja", "media", "alta"), strict=True):

@@ -156,3 +156,20 @@ def test_sin_serie_v3_en_la_entrada_no_publica_candidatos(world: SimpleNamespace
     shutil.rmtree(world.tmp / "entradas" / INE / "comparacion_serie")
     outcome = world.rehearsal.rehearse(INE, {})
     assert outcome.failure == "publicacion_fallida" and outcome.files == {}
+
+
+def test_el_ensayo_devuelve_la_coleccion_revisable(
+    world: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#871, ADR 0153 §4: la guarda recibe la revisable que deja el ensayo en su temporal."""
+    assert world.rehearsal.rehearse(INE, {}).revisable is None  # sin revisable: None
+
+    def writing(*args: Any, **kwargs: Any) -> Any:
+        target = Path(kwargs["revisables_dir"]) / f"{INE}.geojson"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b'{"features": []}')
+        return SimpleNamespace(execute=lambda codes: SimpleNamespace(failures=()))
+
+    monkeypatch.setattr(main, "build_publish_discrepancies_use_case", writing)
+    outcome = world.rehearsal.rehearse(INE, {})
+    assert outcome.failure is None and outcome.revisable == b'{"features": []}'
