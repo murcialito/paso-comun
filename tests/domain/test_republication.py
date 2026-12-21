@@ -50,7 +50,7 @@ def _fingerprint(**changes: object) -> str:
 def test_miembros_son_los_obligatorios_mas_los_opcionales() -> None:
     members = PUBLICATION_INPUT_MEMBERS(INE)
     assert members == required_input_members(INE) + optional_input_members(INE)
-    assert len(members) == len(set(members)) == 15
+    assert len(members) == len(set(members)) == 16
     assert all(INE in member or member == "validacion/medicion.json" for member in members)
     with pytest.raises(PublicationInputError):
         PUBLICATION_INPUT_MEMBERS("1234")

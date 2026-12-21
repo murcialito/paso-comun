@@ -2714,6 +2714,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: cualquier cambio de versión de un criterio que deba conservar ids anteriores.
 - Al rechazar en el lector de candidatos un `criterio_discrepancias` distinto del actual, caen todas las fixtures que escribían un criterio inventado (`"x"`, `"c"`, `criterio_sintetico@1`): se regeneran con su generador o se pone el criterio real. Y los prefijos de `record_id` fijados a mano en `test_historia_416.py` (los usan 706, 730, 748 y 772) cambian con cada versión del criterio: se sacan del escenario de #459 con el código nuevo, por orden de registro.
   - **Aplica a**: cualquier subida de `discrepancia_trazados`.
+## [2026-12-21] Historia #870 — colección revisable interna de los indicios (hija A de #868)
+
+- **Lección** (#870): cuando una comprobación lee «lo publicado» y lo publicado va a depender de decisiones, la colección que se revisa tiene que salir de la tubería **antes** de aplicar las decisiones (`layer_text` de la publicación unida y sin marcar), no de `site/datos`. Así retirar un tramo del mapa no deja huérfana su revisión. Lo publicado es la revisable menos los retirados; el lector del dominio (`merge_revisable`) lo verifica con la huella `huella_indicio@1` y con un recuento público (`retirados_por_revision`), sin publicar ids.
+  - **Aplica a**: `domain/indicio_revisable.py`, `adapters/published_indicios/revisable_reader.py`, `publicar-discrepancias`.
+- **Lección** (#870): un directorio por defecto nuevo que escribe `publicar-discrepancias` y leen otros comandos hay que apuntarlo a un temporal en `tests/conftest.py` **por sesión** (los fixtures de módulo) y **por test** (un lector de otro test no puede ver la colección que dejó un test anterior para el mismo municipio: fallaría con «otra publicación» según el orden de ejecución). Es el mismo patrón de `DEFAULT_CROSSINGS_DIR`.
+  - **Aplica a**: `tests/conftest.py`, cualquier historia que añada un `--<algo>` interno con directorio por defecto.
+- **Lección** (#870): un miembro nuevo de la entrada de publicación (ADR 0146) basta con añadirlo a `optional_input_members`; `subir-entrada-publicacion`, el manifiesto y el ensayo lo recogen solos. Hay que actualizar el test que cuenta los miembros (`len(members) == 16`) y, en el ensayo de `republicar-decisiones`, apuntar el directorio nuevo a un temporal (`work / "revisables"`) para que `data/derived/` del checkout no cambie.
+  - **Aplica a**: `domain/republication.py`, `cli/republicacion.py`.
 ## Lección de #856: modos del visor (campos nuevos en `config.js`, colores literales y capturas sin Playwright)
 
 - Varios tests de aceptación leen `site/config.js` con expresiones regulares que suponen `id:` seguido de `titulo:` (#166 CA1, #171 CA8). Un campo nuevo en una capa va **después de `titulo`/`nombre`** (aquí, `grupo` y `muestra` justo antes de `orden`), o esos tests dejan de encontrar las capas sin dar un error claro.
