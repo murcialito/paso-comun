@@ -30,8 +30,13 @@ import sys
 import tempfile
 from pathlib import Path
 
+from parcel_intel.adapters.comparison_files import (
+    JsonComparisonManifestReader,
+    JsonComparisonSeriesWriter,
+)
 from parcel_intel.cli import main
 from tests.fixtures.candidatos_publicar import generar, generar_idem
+from tests.series_support import derive_series
 
 INE = "28043"
 FILES = (f"candidatos/{INE}.geojson", f"candidatos/{INE}.geojson.procedencia.json")
@@ -46,6 +51,10 @@ def _run(args: list[str]) -> None:
 def publish_candidates(salida: Path, trabajo: Path) -> None:
     """Publica los dos casos y deja solo los dos ficheros de cada uno en `salida/<caso>/`."""
     site = trabajo / "site_base"
+    # #879: el v3 sintético derivado del v2 (la fixture no pide la serie completa).
+    manifest = JsonComparisonManifestReader(generar.DIRECTORY / "comparacion").get_manifest(INE)
+    assert manifest is not None
+    JsonComparisonSeriesWriter(trabajo / "serie_base").write(derive_series(manifest))
     _run(
         [
             "publicar-candidatos",
@@ -59,6 +68,8 @@ def publish_candidates(salida: Path, trabajo: Path) -> None:
             str(generar.DIRECTORY / "curated"),
             "--comparacion",
             str(generar.DIRECTORY / "comparacion"),
+            "--serie",
+            str(trabajo / "serie_base"),
             "--salida",
             str(site),
             "--capas",

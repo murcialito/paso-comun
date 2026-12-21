@@ -177,6 +177,92 @@
  },
  "metodo": "candidato_corte v1",
  "municipio": "28043",
+ "recorrido": {
+  "alojadas_en_el_sitio": false,
+  "atribucion": [
+   "Obra derivada de Orto-OLISTAT 1997-1999 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2006 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2017 CC-BY 4.0 scne.es",
+   "Obra derivada de PNOA 2023 CC-BY 4.0 scne.es"
+  ],
+  "excluidos": [
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "1956-1957",
+    "ventanas_probadas": 5
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "1975",
+    "ventanas_probadas": 5
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "1991",
+    "ventanas_probadas": 5
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "1997-2003",
+    "ventanas_probadas": 5
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2009",
+    "ventanas_probadas": 5
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2011",
+    "ventanas_probadas": 5
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2012",
+    "ventanas_probadas": 5
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2014",
+    "ventanas_probadas": 5
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2015",
+    "ventanas_probadas": 5
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2018",
+    "ventanas_probadas": 5
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2020",
+    "ventanas_probadas": 5
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2021",
+    "ventanas_probadas": 5
+   },
+   {
+    "motivo": "sin_imagen_en_el_municipio",
+    "periodo": "2024",
+    "ventanas_probadas": 5
+   }
+  ],
+  "politica": "imagenes_comparacion v3",
+  "servidores": [
+   "https://www.ign.es/wms/pnoa-historico"
+  ],
+  "vuelos": [
+   "1997-1999",
+   "2006",
+   "2017",
+   "2023"
+  ]
+ },
  "redistribucion": "publicable",
  "revisado_a_mano": "Revisado a mano: cada tramo publicado lo han aprobado una o dos personas tras mirarlo; la marca de cada tramo dice cuántas.",
  "revision": {

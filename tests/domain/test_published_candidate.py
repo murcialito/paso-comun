@@ -472,3 +472,37 @@ def test_modalidad_de_revision_fuera_del_conjunto_no_se_construye() -> None:
     item = build.publication.content.items[0]
     with pytest.raises(ValueError, match="modalidad"):
         dataclasses.replace(item, review_mode="otra")  # type: ignore[arg-type]
+
+
+# --- recorrido (historia #879, ADR 0155) -----------------------------------------------
+
+
+def test_publicacion_exige_recorrido_y_notas_juntos_y_alineados() -> None:
+    from parcel_intel.domain.published_series import PublishedRecorrido
+    from tests.series_support import derive_series
+
+    roles = generar.candidates()
+    candidates = [roles["aprobado"], roles["propuesto"]]
+    report = dataclasses.replace(
+        generar.report(), candidates=tuple(sorted(candidates, key=lambda c: c.candidate_id))
+    )
+    state = reconcile(report, [_approved(c) for c in candidates])
+    summary = summarize_measurement(_report(), FIXTURE_METHOD)
+    manifest = publicar.manifest_for(candidates)
+    tables, failures = candidate_tables(state.approved(), manifest)
+    publication = build_candidate_layer(
+        state, summary, "x", manifest, tables, failures, series=derive_series(manifest)
+    ).publication
+    assert publication.recorrido_notes is not None
+    assert all(item.recorrido is not None for item in publication.content.items)
+    plain = build_candidate_layer(state, summary, "x", manifest, tables, failures).publication
+    assert plain.recorrido_notes is None
+    assert all(item.recorrido is None for item in plain.content.items)
+    with pytest.raises(ValueError, match="van juntos"):
+        dataclasses.replace(publication, recorrido_notes=None)
+    short = dataclasses.replace(
+        publication.content.items[0], recorrido=PublishedRecorrido(windows=())
+    )
+    content = dataclasses.replace(publication.content, items=(short,))
+    with pytest.raises(ValueError, match="tantas ventanas"):
+        dataclasses.replace(publication, content=content)

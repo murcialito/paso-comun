@@ -27,6 +27,7 @@ from parcel_intel.domain.candidate_review import (
     check_candidate_approvals_current,
 )
 from parcel_intel.domain.comparison_image import ComparisonManifest
+from parcel_intel.domain.comparison_series import SeriesManifest
 from parcel_intel.domain.convergence import ConvergenceTable
 from parcel_intel.domain.cut_candidate import CutCandidate
 from parcel_intel.domain.disappearance import (
@@ -44,6 +45,7 @@ from parcel_intel.domain.provenance import Provenance
 from parcel_intel.domain.public_candidate_card import PublicCandidateCard, build_candidate_card
 from parcel_intel.domain.publication import PublishableLayer
 from parcel_intel.domain.published_comparison import (
+    IMAGE_ALT_TEXT,
     ComparisonNotes,
     ComparisonNotPublishableError,
     PublishedComparison,
@@ -55,6 +57,12 @@ from parcel_intel.domain.published_convergence import (
     PublishedConvergence,
     convergence_notes,
     publish_convergence,
+)
+from parcel_intel.domain.published_series import (
+    PublishedRecorrido,
+    RecorridoNotes,
+    build_recorrido,
+    check_series_manifest,
 )
 
 CANDIDATE_LAYER_ID: Final = "candidatos"
@@ -263,6 +271,7 @@ class PublishedCandidate:
     convergence: PublishedConvergence  # tabla de convergencia (#315, ADR 0057), sin id interno
     disappearance: PublishedDisappearance | None = None  # intervalo de desaparición (#253)
     review_mode: PublishedReviewMode = "simple"  # modalidad de revisión (#244)
+    recorrido: PublishedRecorrido | None = None  # serie completa de vuelos (#879, ADR 0155)
 
     def __post_init__(self) -> None:
         if self.review_mode not in get_args(PublishedReviewMode):
@@ -278,6 +287,18 @@ class CandidateLayerPublication:
     content: PublishableLayer[PublishedCandidate]  # name = "candidatos/<ine>"
     comparison_notes: ComparisonNotes  # bloque `comparacion` de la colección (#172)
     convergence_notes: ConvergenceNotes  # bloque `convergencia` del .procedencia.json (#315)
+    recorrido_notes: RecorridoNotes | None = None  # tabla de vuelos del recorrido (#879)
+
+    def __post_init__(self) -> None:
+        """O todos los tramos llevan recorrido y hay notas, o ninguno (ADR 0155 §1); con
+        tantas ventanas como en `comparison`."""
+        for item in self.content.items:
+            if (item.recorrido is None) != (self.recorrido_notes is None):
+                raise ValueError("el recorrido y su tabla de vuelos van juntos o no van")
+            if item.recorrido is not None and len(item.recorrido.windows) != len(
+                item.comparison.windows
+            ):
+                raise ValueError("el recorrido debe tener tantas ventanas como las imágenes")
 
 
 @dataclass(frozen=True)
@@ -361,20 +382,45 @@ NO_APPROVED_CANDIDATES_REASON = "ningún candidato aprobado"
 """Motivo cuando el municipio no tiene ningún tramo aprobado (señal `no_approved`, #831)."""
 
 
-def check_approved_publishable(state: CandidateReviewState, manifest: ComparisonManifest) -> None:
+def check_approved_publishable(
+    state: CandidateReviewState,
+    manifest: ComparisonManifest,
+    series: SeriesManifest | None = None,
+) -> None:
     """Las comprobaciones de #170 y #172 sobre los aprobados, sin la tabla de convergencia:
     revisiones vigentes, manifiesto utilizable, al menos un aprobado y, por aprobado,
     fuente redistribuible, licencia de la ficha e imágenes publicables. Lanza los mismos
     errores que `build_candidate_layer`; el caso de uso la llama antes de leer ninguna
-    capa (CA12 de #315)."""
+    capa (CA12 de #315). Con `series` (#879, ADR 0155), también el recorrido de cada uno."""
     code = state.municipality_code
     check_candidate_approvals_current(state)
     check_comparison_manifest(manifest, code)
+    notes = check_series_manifest(series, code, IMAGE_ALT_TEXT) if series is not None else None
     approved = state.approved()
     if not approved:
         raise CandidatesNotPublishableError(code, NO_APPROVED_CANDIDATES_REASON)
     for candidate in approved:
         _card_and_comparison(code, candidate, manifest)
+        if series is not None and notes is not None:
+            _recorrido(code, candidate, manifest, series, notes)
+
+
+def _recorrido(
+    code: str,
+    candidate: CutCandidate,
+    manifest: ComparisonManifest,
+    series: SeriesManifest,
+    notes: RecorridoNotes,
+) -> PublishedRecorrido:
+    comparison = manifest.stretch(candidate.candidate_id)
+    if comparison is None:  # ya lo ha comprobado `_card_and_comparison`
+        raise CandidatesNotPublishableError(code, f"el candidato {candidate.candidate_id}")
+    try:
+        return build_recorrido(comparison, series.stretch(candidate.candidate_id), notes)
+    except ComparisonNotPublishableError as error:
+        raise CandidatesNotPublishableError(
+            code, f"el candidato {candidate.candidate_id}: {error.reason}"
+        ) from error
 
 
 def _card_and_comparison(
@@ -412,6 +458,7 @@ def build_candidate_layer(
     tables: Mapping[str, ConvergenceTable],
     table_failures: Mapping[str, str],
     observations: Sequence[YearObservation] = (),
+    series: SeriesManifest | None = None,
 ) -> CandidateLayerBuild:
     """Capa publicable con los candidatos aprobados vigentes de `state`, en orden de
     `candidate_id`.
@@ -434,10 +481,18 @@ def build_candidate_layer(
 
     Las observaciones por vuelo (#253, ADR 0063) se cruzan tras las comprobaciones de #170
     y #172: `StaleYearObservationError` si alguna, de cualquier candidato del fichero, está
-    caducada o huérfana. Un aprobado con intervalo lleva `disappearance`; sin él, `None`."""
+    caducada o huérfana. Un aprobado con intervalo lleva `disappearance`; sin él, `None`.
+
+    Con `series` (el manifiesto v3 de #860; #879, ADR 0155), cada tramo lleva `recorrido` y la
+    publicación su tabla de vuelos: `ComparisonManifestNotUsableError` si el v3 entero no
+    sirve; `CandidatesNotPublishableError` con el `candidate_id` si el de un aprobado falta o
+    no casa con el v2. Sin `series`, ni uno ni otra."""
     code = state.municipality_code
     check_candidate_approvals_current(state)
     notes = check_comparison_manifest(manifest, code)
+    recorrido_notes = (
+        check_series_manifest(series, code, IMAGE_ALT_TEXT) if series is not None else None
+    )
     approved = state.approved()
     if not approved:
         raise CandidatesNotPublishableError(code, NO_APPROVED_CANDIDATES_REASON)
@@ -452,6 +507,11 @@ def build_candidate_layer(
     modes = {c.candidate.candidate_id: c.mode for c in state.candidates}
     for candidate in approved:
         card, comparison = _card_and_comparison(code, candidate, manifest)
+        recorrido = (
+            _recorrido(code, candidate, manifest, series, recorrido_notes)
+            if series is not None and recorrido_notes is not None
+            else None
+        )
         mode = modes[candidate.candidate_id]
         if mode is None:
             raise CandidatesNotPublishableError(
@@ -481,6 +541,7 @@ def build_candidate_layer(
                     else None
                 ),
                 review_mode=mode,
+                recorrido=recorrido,
             )
         )
     content = PublishableLayer[PublishedCandidate](
@@ -495,6 +556,7 @@ def build_candidate_layer(
             content=content,
             comparison_notes=notes,
             convergence_notes=convergence_notes(used),
+            recorrido_notes=recorrido_notes,
         ),
         approved=len(items),
         proposed=sum(1 for c in state.candidates if c.status == "proposed" and not c.used),

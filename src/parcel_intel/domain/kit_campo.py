@@ -60,9 +60,10 @@ ALLOWED_PROPERTIES: Mapping[KitLayerId, frozenset[str]] = MappingProxyType(
             "union",  # #759, ADR 0133: orígenes de un tramo unido; se admite y no se exporta
         },
         # `desaparicion` (#253, ADR 0063) también se admite y no se exporta.
-        # `revision` (#244, la modalidad) se admite y no se exporta.
+        # `revision` (#244, la modalidad) y `recorrido` (#879, ADR 0155) se admiten y no se
+        # exportan.
         "candidatos": _CARD_PROPERTIES
-        | {"imagenes_comparacion", "convergencia", "desaparicion", "revision"},
+        | {"imagenes_comparacion", "convergencia", "desaparicion", "revision", "recorrido"},
     }
 )
 DEFAULT_NAME: Mapping[KitLayerId, str] = MappingProxyType(

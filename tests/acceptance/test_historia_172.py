@@ -77,6 +77,7 @@ from parcel_intel.domain.trail import SourceKind
 from tests.convergence_support import candidate_tables
 from tests.fixtures.candidatos_publicar import generar
 from tests.fixtures.candidatos_revision import generar as revision
+from tests.series_support import derive_series
 
 pytestmark = pytest.mark.acceptance
 
@@ -268,7 +269,13 @@ def _publication() -> CandidateLayerPublication:
     layers = {kind: prepare_layer(reader.get_layer(kind, INE)) for kind in kinds}
     tables, failures = candidate_tables(state.approved(), manifest, layers)
     return build_candidate_layer(
-        state, summary, "Colmenar de Oreja", manifest, tables, failures
+        state,
+        summary,
+        "Colmenar de Oreja",
+        manifest,
+        tables,
+        failures,
+        series=derive_series(manifest),
     ).publication
 
 
@@ -719,6 +726,7 @@ def test_ca9_por_encima_del_umbral_falla_sin_escribir(
         CANDIDATES_DIR,
         CURATED_DIR,
         COMPARISON_DIR,
+        tmp_path / "sin_serie",
         site,
         CAPAS_DIR,
         main.build_historic_coverage_source(tmp_path / "sin_historico", tmp_path / "sin_cache"),

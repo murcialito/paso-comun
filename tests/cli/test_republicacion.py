@@ -10,11 +10,15 @@ from typing import Any
 
 import pytest
 
+from parcel_intel.adapters.comparison_files import (
+    JsonComparisonManifestReader,
+    JsonComparisonSeriesWriter,
+)
 from parcel_intel.cli import main
 from parcel_intel.cli.republicacion import CommandPublicationRehearsal
 from parcel_intel.domain.historic_coverage import HistoricCoverage
 from parcel_intel.domain.provenance import Provenance, Redistribution
-from parcel_intel.domain.republication import published_paths
+from parcel_intel.domain.republication import optional_input_members, published_paths
 from tests.acceptance.test_historia_170 import (
     CANDIDATES_DIR,
     CAPAS_DIR,
@@ -23,6 +27,7 @@ from tests.acceptance.test_historia_170 import (
     INE,
     MEASUREMENT,
 )
+from tests.series_support import derive_series
 
 DAY = date(2026, 12, 1)
 
@@ -55,6 +60,10 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     (mirror / "validacion").mkdir()
     shutil.copy(MEASUREMENT, mirror / "validacion" / "medicion.json")
     shutil.copytree(COMPARISON_DIR, mirror / "comparacion")
+    # #879: la entrada trae el manifiesto v3 (sintético, derivado del v2 de la fixture).
+    comparison = JsonComparisonManifestReader(COMPARISON_DIR).get_manifest(INE)
+    assert comparison is not None
+    JsonComparisonSeriesWriter(mirror / "comparacion_serie").write(derive_series(comparison))
     for layer in CAPAS_DIR.iterdir():
         shutil.copytree(layer, mirror / layer.name)
     curated = tmp_path / "curated"
@@ -128,3 +137,22 @@ def test_cruces_retirados_y_revisables_van_a_un_temporal(world: SimpleNamespace)
 def test_los_ficheros_ensayados_son_los_publicados(world: SimpleNamespace) -> None:
     outcome = world.rehearsal.rehearse(INE, {})
     assert set(outcome.files) == {*published_paths(INE), "indice.json.procedencia.json"}
+
+
+def test_ensaya_un_municipio_con_candidatos_y_serie_v3(world: SimpleNamespace) -> None:
+    """CA10 de #879. La entrada con `comparacion_serie/<ine>.json` publica los candidatos con
+    `recorrido`; el miembro es opcional en la entrada y se pasa a `publicar-candidatos`."""
+    outcome = world.rehearsal.rehearse(INE, {})
+    assert outcome.failure is None
+    document = json.loads(outcome.files[f"candidatos/{INE}.geojson"] or b"{}")
+    assert document["properties"]["recorrido"]["politica"] == "imagenes_comparacion v3"
+    assert all("recorrido" in f["properties"] for f in document["features"])
+    assert f"comparacion_serie/{INE}.json" in optional_input_members(INE)
+
+
+@pytest.mark.serie_real
+def test_sin_serie_v3_en_la_entrada_no_publica_candidatos(world: SimpleNamespace) -> None:
+    """Hasta que el fundador suba la entrada con el v3, el ensayo falla con motivo fijo."""
+    shutil.rmtree(world.tmp / "entradas" / INE / "comparacion_serie")
+    outcome = world.rehearsal.rehearse(INE, {})
+    assert outcome.failure == "publicacion_fallida" and outcome.files == {}

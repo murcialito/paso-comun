@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from typing import Any
 
 import psycopg
 import pytest
@@ -46,6 +47,37 @@ def _withdrawn_default_in_tmp(tmp_path_factory: pytest.TempPathFactory) -> Itera
     )
     yield
     patch.undo()
+
+
+@pytest.fixture(autouse=True)
+def _serie_sintetica_en_publicar_candidatos(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`publicar-candidatos` exige el manifiesto v3 (#879, ADR 0155). Las fixtures de las
+    historias anteriores solo tienen el v2: si el v3 no existe, un doble **sintético** lo
+    deriva del v2 (`tests/series_support.py`). Los tests que prueban la ausencia del v3 llevan
+    `@pytest.mark.serie_real`."""
+    if request.node.get_closest_marker("serie_real") is not None:
+        return
+    from parcel_intel.adapters.comparison_files import (
+        JsonComparisonManifestReader,
+        JsonComparisonSeriesReader,
+    )
+    from parcel_intel.cli import main
+    from tests.series_support import FallbackSeriesSource
+
+    real = main.build_publish_candidates_use_case
+
+    def con_serie_sintetica(*args: Any, **kwargs: Any) -> Any:
+        # Posicionales: medición, candidatos, curated, comparación, serie, ...
+        comparison_dir = args[3] if len(args) > 3 else kwargs["comparison_dir"]
+        series_dir = args[4] if len(args) > 4 else kwargs["series_dir"]
+        kwargs["series"] = FallbackSeriesSource(
+            JsonComparisonSeriesReader(series_dir), JsonComparisonManifestReader(comparison_dir)
+        )
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(main, "build_publish_candidates_use_case", con_serie_sintetica)
 
 
 @pytest.fixture(scope="session", autouse=True)
