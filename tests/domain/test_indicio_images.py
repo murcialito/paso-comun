@@ -111,9 +111,8 @@ def test_longitud_recortada_a_la_ventana(stretch: MultiLineGeometry, expected: f
 
 def test_el_aviso_es_el_aprobado_y_su_huella_coincide() -> None:
     assert INDICIO_IMAGES_WARNING == (
-        "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se "
-        "revise, se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran "
-        "el terreno; no prueban nada."
+        "Este indicio no ha sido revisado por una persona. Las imágenes muestran el terreno en "
+        "cada vuelo disponible; no prueban por sí solas un corte del camino."
     )
     assert indicio_images_text_fingerprint() == f"INDICIO_IMAGES_WARNING|{INDICIO_IMAGES_WARNING}"
     assert (
@@ -122,7 +121,7 @@ def test_el_aviso_es_el_aprobado_y_su_huella_coincide() -> None:
     )
     assert INDICIO_IMAGES_TEXT_VALIDATION.text_hash == compute_indicio_images_text_hash()
     assert indicio_images_texts_approved()
-    assert "issues/447#issuecomment-" in INDICIO_IMAGES_TEXT_VALIDATION.validation_url
+    assert "issues/861#issuecomment-" in INDICIO_IMAGES_TEXT_VALIDATION.validation_url
 
 
 def test_aviso_cambiado_sin_visto_bueno_no_se_publica(monkeypatch: pytest.MonkeyPatch) -> None:
