@@ -10,6 +10,7 @@ import { urlMunicipio } from "./municipio.js";
 import { rutaMisDecisionesFranjas } from "./pagina-decision.js";
 import { pedirJson } from "./pagina-ficha.js";
 import { rutaIndiceFranjas, validarIndiceFranjas, validarMunicipioFranjas } from "./paquete-franja.js";
+import { almacenNavegador } from "./filtro-pendientes.js";
 import { crearVistaColaFranjas } from "./vista-cola-franjas.js";
 
 // Índice y decisiones propias de un municipio (también lo usa la página del municipio para saber si
@@ -21,9 +22,9 @@ export async function cargarColaFranjasMunicipio(pedir, municipio) {
   return { municipio, modelo: modeloColaFranjas(indice.indice, mis) };
 }
 
-export async function arrancarColaFranjas({ documento, pedir, busqueda, municipios = MUNICIPIOS_AMBITO }) {
+export async function arrancarColaFranjas({ documento, pedir, busqueda, municipios = MUNICIPIOS_AMBITO, almacen = almacenNavegador() }) {
   const raiz = documento.getElementById("lista");
-  const vista = crearVistaColaFranjas(documento, TEXTOS, TEXTOS_FRANJAS);
+  const vista = crearVistaColaFranjas(documento, TEXTOS, TEXTOS_FRANJAS, almacen);
   let parametros;
   try {
     parametros = new URLSearchParams(typeof busqueda === "string" ? busqueda : "");

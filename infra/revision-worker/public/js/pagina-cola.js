@@ -7,6 +7,7 @@ import { MUNICIPIOS, RUTA_PAQUETES, TEXTOS } from "./config.js";
 import { rutaMisDecisiones } from "./pagina-decision.js";
 import { pedirJson } from "./pagina-ficha.js";
 import { rutaIndice, validarIndice } from "./paquete.js";
+import { almacenNavegador } from "./filtro-pendientes.js";
 import { crearVistaCola } from "./vista-cola.js";
 
 // Índice y decisiones propias de un municipio (también lo usa la página del municipio, #760).
@@ -20,9 +21,9 @@ export async function cargarColaMunicipio(pedir, municipio) {
   return { municipio, modelo: indice.ok ? modeloCola(indice.indice, mis) : null };
 }
 
-export async function arrancarInicio({ documento, pedir, municipios = MUNICIPIOS }) {
+export async function arrancarInicio({ documento, pedir, municipios = MUNICIPIOS, almacen = almacenNavegador() }) {
   const raiz = documento.getElementById("lista");
-  const vista = crearVistaCola(documento, TEXTOS);
+  const vista = crearVistaCola(documento, TEXTOS, almacen);
   vista.pintarCargando(raiz);
   const resultados = await Promise.all(municipios.map((municipio) => cargarColaMunicipio(pedir, municipio)));
   vista.pintarCola(raiz, resultados);

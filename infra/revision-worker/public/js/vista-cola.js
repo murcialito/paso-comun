@@ -2,7 +2,9 @@
 // textContent; el `documento` se inyecta. El estado de cada tramo sale con texto, no solo con
 // color. El filtro «solo pendientes» oculta filas con el atributo `hidden`.
 
-export function crearVistaCola(documento, textos) {
+import { crearFiltros } from "./filtro-pendientes.js";
+
+export function crearVistaCola(documento, textos, almacen = null) {
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -23,36 +25,9 @@ export function crearVistaCola(documento, textos) {
     return lista;
   }
 
-  // Casillas de filtro: «solo pendientes» y «solo a revisar de nuevo» (filas «caducada»). Cada una
-  // oculta con `hidden` las filas de otro estado; marcar una desmarca la otra (nunca se ocultan todas).
+  // Casillas de filtro (historia #841): ver `filtro-pendientes.js`.
   function filtros(filas, id) {
-    const contenedor = el("div", "pc-cola-filtros");
-    const cajas = [];
-    const aplicar = () => {
-      const activos = cajas.filter((c) => c.caja.checked).map((c) => c.estado);
-      for (const fila of filas) {
-        if (activos.length > 0 && !activos.includes(fila.estado)) fila.nodo.setAttribute("hidden", "");
-        else fila.nodo.removeAttribute("hidden");
-      }
-    };
-    for (const [estado, sufijo, texto] of [
-      ["pendiente", "", textos.soloPendientes],
-      ["caducada", "-revisar", textos.soloRevisar],
-    ]) {
-      const etiqueta = el("label", "pc-ficha-opcion");
-      const caja = el("input");
-      caja.setAttribute("type", "checkbox");
-      caja.setAttribute("id", id + sufijo);
-      etiqueta.appendChild(caja);
-      etiqueta.appendChild(el("span", null, texto));
-      caja.addEventListener("change", () => {
-        if (caja.checked) for (const c of cajas) if (c.caja !== caja) c.caja.checked = false;
-        aplicar();
-      });
-      cajas.push({ caja, estado });
-      contenedor.appendChild(etiqueta);
-    }
-    return contenedor;
+    return crearFiltros({ documento, textos, almacen, tipo: "tramos", filas, id });
   }
 
   // Aviso con recuento (sin ids) de decisiones propias cuyo elemento ya no está en el índice.

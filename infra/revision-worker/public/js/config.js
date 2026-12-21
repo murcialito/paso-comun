@@ -73,6 +73,8 @@ export const TEXTOS = Object.freeze({
   resumenTitulo: "Resumen por estado",
   soloPendientes: "Solo pendientes",
   soloRevisar: "Solo a revisar de nuevo",
+  recuentoPendientes: "{n} pendientes de {m}",
+  nadaPendiente: "No queda nada pendiente en este municipio. Desmarca «Solo pendientes» para ver los ya revisados.",
   avisoHuerfanas:
     "{n} de tus decisiones son de elementos que ya no existen o cambiaron de identificador; no se pueden volver a abrir desde aquí",
   verFicha: "Abrir la ficha",
