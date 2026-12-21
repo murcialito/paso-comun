@@ -394,7 +394,8 @@ test("H712 CA1: en la cola de tramos el aviso lleva el recuento, sin ids, y solo
 test("H712 CA4: el filtro «Solo a revisar de nuevo» muestra solo las filas caducadas, en candidatos y en tramos", async () => {
   const { raiz } = await cola({ [RUTA_MIS]: mis({ decisiones: [propia(SIMPLE, "aprobado", false), propia(CATASTRO, "aprobado")] }) });
   const cajas = porEtiqueta(raiz, "input");
-  assert.equal(cajas.length, 2);
+  // #839: la cola de tramos suma «Solo con calificativo» como tercera casilla.
+  assert.equal(cajas.length, 3);
   assert.ok(textoDe(raiz).includes(TEXTOS.soloRevisar));
   const visibles = () => filasDe(raiz).filter((tr) => !tr.hasAttribute("hidden")).map((tr) => tr.getAttribute("data-estado"));
   cajas[0].checked = false;
@@ -482,7 +483,8 @@ test("H712 CA7: el aviso y el filtro funcionan igual en la cola de candidatos y 
   const t = await pintarColaIndicios({ respuestas: { [RUTA_MIS_INDICIOS]: misIndicios({ decisiones: [huerfanaTramo, propiaIndicio(TRAMO_A, "aprobado", false)] }) } });
   for (const { raiz } of [c, t]) {
     assert.ok(textoDe(raiz).includes(AVISO_712(1)));
-    const cajas = porEtiqueta(raiz, "input");
+    // #839: la cola de candidatos lleva además «Solo con calificativo», tras las dos de siempre.
+    const cajas = porEtiqueta(raiz, "input").slice(0, 2);
     assert.deepEqual(cajas.map((x) => x.getAttribute("id").endsWith("-revisar")), [false, true]);
     cajas[1].checked = true;
     cajas[1].disparar("change");

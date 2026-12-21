@@ -83,7 +83,7 @@ export async function arrancarMunicipio({
     candidatos: modelos.candidatos?.filas.length ?? null,
   };
   const vistaIndicios = crearVistaColaIndicios(documento, TEXTOS, TEXTOS_INDICIOS, crucesActivo ? TEXTOS_CRUCES : null, TEXTOS_NAVEGACION, almacen);
-  const vistaCandidatos = crearVistaCola(documento, TEXTOS, almacen);
+  const vistaCandidatos = crearVistaCola(documento, TEXTOS, almacen, TEXTOS_NAVEGACION);
 
   const escribirUrl = () => historial?.replaceState(null, "", urlMunicipio(estado));
   let mapa = null;
@@ -96,7 +96,7 @@ export async function arrancarMunicipio({
     const seccion =
       pestana === "indicios"
         ? vistaIndicios.seccionMunicipio(estado.ine, conEnlaces, { conTitulo: false })
-        : vistaCandidatos.seccionMunicipio(estado.ine, conEnlaces, { conTitulo: false });
+        : vistaCandidatos.seccionMunicipio(estado.ine, conEnlaces, { conTitulo: false, buscarProvisionales: candidatos.buscarProvisionales ?? null });
     panel.appendChild(seccion);
   }
 

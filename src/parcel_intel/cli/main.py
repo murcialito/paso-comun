@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import cast
 
 import requests
 
@@ -577,7 +578,11 @@ from parcel_intel.domain.candidate_evaluation import (
     ValidationCase,
 )
 from parcel_intel.domain.candidate_inventory import CandidateInventoryState
-from parcel_intel.domain.candidate_review import ReviewedCandidate
+from parcel_intel.domain.candidate_review import (
+    CANDIDATE_QUALIFIERS,
+    CandidateQualifier,
+    ReviewedCandidate,
+)
 from parcel_intel.domain.comparison_image import DegenerateStretchError, StretchComparison
 from parcel_intel.domain.comparison_series import SeriesManifest
 from parcel_intel.domain.convergence import (
@@ -3371,6 +3376,9 @@ def _print_review_listing(listing: MunicipalReviewListing) -> None:
         + (f" sin_prioridad={without_priority}" if listing.priorities else "")
         + f" en_disputa={counts['en_disputa']}"
     )
+    qualified = [(q, state.count_qualifier(q)) for q in CANDIDATE_QUALIFIERS]
+    if any(count for _, count in qualified):  # #839: sin calificativos la salida no cambia
+        print(f"calificativos {code}: " + " ".join(f"{q}={count}" for q, count in qualified))
     if without_images:
         print(f"aviso {code}: {without_images} candidatos sin imágenes de comparación")
     _print_agreement(code, listing.agreement)
@@ -3466,8 +3474,25 @@ def _revision_candidatos(args: argparse.Namespace) -> int:
     )
     listings = use_case.execute(codes)
     for listing in listings:
-        _print_review_listing(listing)
+        if args.calificativo is not None:
+            _print_qualifier_listing(listing, args.calificativo)
+        else:
+            _print_review_listing(listing)
     return 1 if any(listing.failed for listing in listings) else 0
+
+
+def _print_qualifier_listing(listing: MunicipalReviewListing, qualifier: str) -> None:
+    """`revision-candidatos --calificativo` (#839, ADR 0156): los `candidate_id` rechazados
+    con ese calificativo en las revisiones que fijan el estado, uno por línea. Solo ids."""
+    code = listing.municipality_code
+    if listing.outcome == "fallo":
+        _print_review_listing(listing)
+        return
+    state = listing.state
+    found = state.with_qualifier(cast(CandidateQualifier, qualifier)) if state else ()
+    print(f"municipio {code}: {len(found)} con calificativo {qualifier}")
+    for candidate_id in found:
+        print(f"  {candidate_id}")
 
 
 def build_strip_review_use_case(
@@ -7640,7 +7665,7 @@ def _print_import_result(
         )
         if stale_policy == "informar":
             print(_stale_line(item.stale, item.missing))
-        for qualifier, count in item.qualifiers:  # #760: solo indicios
+        for qualifier, count in item.qualifiers:  # #760 indicios, #839 candidatos
             print(f"  {count} con calificativo {qualifier}")
         for warning in item.warnings:
             print(warning)
@@ -9082,6 +9107,13 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de los informes internos <codigo_ine>.json de `barreras-osm-candidatos`; "
         "solo se lee si la señal está activada (interruptor de dominio apagado por defecto: "
         "no se lee nada y la salida no cambia)",
+    )
+    revision_parser.add_argument(
+        "--calificativo",
+        choices=CANDIDATE_QUALIFIERS,
+        default=None,
+        help="Solo lista los candidatos rechazados con ese calificativo informativo "
+        "(#839, ADR 0156); no escribe nada",
     )
     revision_parser.set_defaults(func=_revision_candidatos)
 

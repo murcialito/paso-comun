@@ -17,8 +17,10 @@ from datetime import datetime
 from typing import Literal, get_args
 
 from parcel_intel.domain.candidate_review import (
+    CandidateQualifier,
     CandidateReview,
     ReviewMode,
+    candidate_qualifiers_problem,
     is_candidate_id,
     is_sha256,
 )
@@ -66,7 +68,7 @@ def is_decision_id(value: object) -> bool:
 @dataclass(frozen=True)
 class ExportedDecision:
     """Una decisión de `exportacion@1`: `{candidate_id, candidate_sha256, decision, revisora,
-    decidido_en, decision_id, modalidad}`."""
+    decidido_en, decision_id, modalidad}` y, opcional, `calificativos` (#839, ADR 0156)."""
 
     candidate_id: str  # 16 hex
     candidate_sha256: str  # 64 hex
@@ -75,6 +77,8 @@ class ExportedDecision:
     decided_at: datetime  # UTC, sin microsegundos
     decision_id: str  # 16 hex
     mode: ReviewMode
+    # Calificativos informativos de un rechazo (#839, ADR 0156); al final, con defecto.
+    qualifiers: tuple[CandidateQualifier, ...] = ()
 
     def __post_init__(self) -> None:
         if not is_candidate_id(self.candidate_id):
@@ -92,6 +96,9 @@ class ExportedDecision:
             raise InvalidBackofficeExportError(f"{where}: decision_id no cumple ^[0-9a-f]{{16}}$")
         if self.mode not in get_args(ReviewMode):
             raise InvalidBackofficeExportError(f"{where}: modalidad no reconocida")
+        problem = candidate_qualifiers_problem(self.qualifiers, self.decision == "rechazado")
+        if problem is not None:
+            raise InvalidBackofficeExportError(f"{where}: {problem}")
 
 
 @dataclass(frozen=True)
@@ -203,6 +210,7 @@ def to_candidate_review(decision: ExportedDecision) -> CandidateReview:
         review_note=note,
         candidate_sha256=decision.candidate_sha256,
         origin="por_revisora",
+        qualifiers=decision.qualifiers,
     )
 
 
@@ -241,6 +249,7 @@ def _same(a: CandidateReview, b: CandidateReview) -> bool:
         and a.reviewed_at == b.reviewed_at
         and a.candidate_sha256 == b.candidate_sha256
         and a.review_note == b.review_note
+        and a.qualifiers == b.qualifiers
     )
 
 
@@ -250,9 +259,9 @@ def merge_reviewer_file(
     imported: Sequence[CandidateReview],
 ) -> MergedReviewerFile:
     """Fusiona lo importado para `reviewer` con su fichero (CA6 de #418): sin entrada →
-    `nueva`; igual (estado, instante, huella y nota) → `sin_cambios`; distinta y anterior →
-    `actualizada`; distinta y posterior → `conservada`; distinta con el mismo instante →
-    `InvalidBackofficeExportError`. Las entradas de otros candidatos pasan tal cual."""
+    `nueva`; igual (estado, instante, huella, nota y calificativos) → `sin_cambios`; distinta
+    y anterior → `actualizada`; distinta y posterior → `conservada`; distinta con el mismo
+    instante → `InvalidBackofficeExportError`. Las entradas de otros candidatos pasan tal cual."""
 
     def instant(review: CandidateReview) -> datetime:
         assert review.reviewed_at is not None

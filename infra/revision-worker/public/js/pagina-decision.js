@@ -55,6 +55,7 @@ export function crearControlDecision({ vista, pedir, municipio, candidato, huell
     campoHuella = "candidate_sha256",
     rutaNota = rutaMiNota,
     esquemaNota = "mi_nota@1",
+    calificable = "aprobado",
   } = coleccion;
   const propia = mis?.propias.get(candidato) ?? null;
   const disputa = mis?.disputas?.get(candidato) ?? null;
@@ -81,6 +82,7 @@ export function crearControlDecision({ vista, pedir, municipio, candidato, huell
       admitidas,
       campoId,
       campoHuella,
+      calificable,
     });
     if (!preparada.ok) {
       estado.mensaje = { tipo: "error", texto: TEXTOS[preparada.motivo] ?? TEXTOS_NAVEGACION[preparada.motivo] ?? TEXTOS.errores.general };

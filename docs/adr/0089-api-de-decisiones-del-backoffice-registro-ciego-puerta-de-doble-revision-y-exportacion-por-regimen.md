@@ -38,6 +38,8 @@ Cuerpo cerrado: `{municipio, candidate_id, candidate_sha256, decision, nota?}`. 
 
 Respuesta `201 {"decision_id", "decidido_en"}`. `decidido_en` es el reloj del Worker, al segundo, en UTC; `decision_id`, 16 hex aleatorios. El objeto es el `decision@1` del ADR 0078 §4 en `decisiones/<ine>/<candidate_id>/<alias>/<AAAAMMDDTHHMMSSZ>-<decision_id>.json`, con el alias de `REVISORAS`, nunca el correo, la IP ni el agente de usuario.
 
+*Nota (#839, 21-12-2026).* Desde el ADR 0156 las decisiones nuevas de tramos son `decision@2` (`decision@1` más `calificativos` opcional, solo con «rechazado»); `mi-nota` lee las dos y lo guardado no se reescribe.
+
 El objeto lleva además `customMetadata` de R2: `decision`, `sha` (la huella) y `nota` (`"1"`/`"0"`, solo si hay nota). Sirven para listar sin `get`: una página de `list` (hasta 1000 objetos) con `include: ["customMetadata"]` trae todo lo necesario.
 
 ### 3. Cambio de opinión y «dudoso»

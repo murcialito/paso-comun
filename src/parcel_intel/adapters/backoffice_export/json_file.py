@@ -7,7 +7,7 @@ El fundador descarga `GET /api/exportar` a `data/raw/backoffice/` (fuera de git)
     {"esquema": "exportacion@1", "municipio": "28043", "exportado_en": "AAAA-MM-DDTHH:MM:SSZ",
      "regimen": "doble" | "transicion",
      "decisiones": [{"candidate_id", "candidate_sha256", "decision", "revisora",
-                     "decidido_en", "decision_id", "modalidad"}],
+                     "decidido_en", "decision_id", "modalidad"} + opcional "calificativos"],
      "resumen": {"candidatos_con_decisiones", "candidatos_exportados", "decisiones_exportadas",
                  "no_exportados": {<motivo>: <entero>, ...}}}
 
@@ -16,6 +16,10 @@ rechaza entero. Con stdlib `json`, no pydantic: sus errores repiten la entrada, 
 ningún mensaje puede repetirla (podría ser una nota, un correo o una referencia). Los
 mensajes solo nombran campos y posiciones («decisión 3»); las claves desconocidas se cuentan
 sin nombrarlas.
+
+`calificativos` (#839, ADR 0156) es la única clave opcional de una decisión: lista no vacía de
+`CANDIDATE_QUALIFIERS`, en su orden, sin repetidos y solo con `rechazado`. Las exportaciones
+antiguas, sin ella, se leen igual.
 """
 
 import json
@@ -35,7 +39,13 @@ from parcel_intel.domain.backoffice_export import (
     InvalidBackofficeExportError,
     is_decision_id,
 )
-from parcel_intel.domain.candidate_review import ReviewMode, is_candidate_id, is_sha256
+from parcel_intel.domain.candidate_review import (
+    CandidateQualifier,
+    ReviewMode,
+    candidate_qualifiers_problem,
+    is_candidate_id,
+    is_sha256,
+)
 from parcel_intel.domain.human_review import is_github_user
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
 from parcel_intel.ports.errors import BackofficeExportFileError
@@ -56,6 +66,7 @@ _DECISION_KEYS = frozenset(
         "modalidad",
     }
 )
+_OPTIONAL_DECISION_KEY = "calificativos"  # #839, ADR 0156: solo con `rechazado`
 _SUMMARY_KEYS = frozenset(
     {
         "candidatos_con_decisiones",
@@ -75,6 +86,7 @@ class RawDecision(TypedDict):
     decidido_en: datetime
     decision_id: str
     modalidad: ReviewMode
+    calificativos: tuple[CandidateQualifier, ...]
 
 
 class RawSummary(TypedDict):
@@ -165,7 +177,9 @@ def _count(value: object, what: str) -> int:
 def _decision(raw: object, position: int) -> RawDecision:
     where = f"decisión {position}"
     data = _object(raw, where)
-    _check_keys(data, _DECISION_KEYS, where)
+    _check_keys(
+        {k: v for k, v in data.items() if k != _OPTIONAL_DECISION_KEY}, _DECISION_KEYS, where
+    )
     candidate_id = data["candidate_id"]
     if not is_candidate_id(candidate_id):
         raise _Invalid(f"{where}: candidate_id no cumple ^[0-9a-f]{{16}}$")
@@ -184,6 +198,7 @@ def _decision(raw: object, position: int) -> RawDecision:
     mode = data["modalidad"]
     if mode not in get_args(ReviewMode):
         raise _Invalid(f"{where}: modalidad no reconocida")
+    qualifiers = _qualifiers(data, decision == "rechazado", where)
     return RawDecision(
         candidate_id=cast(str, candidate_id),
         candidate_sha256=cast(str, sha),
@@ -192,7 +207,26 @@ def _decision(raw: object, position: int) -> RawDecision:
         decidido_en=_instant(data["decidido_en"], f"{where}: decidido_en"),
         decision_id=cast(str, decision_id),
         modalidad=cast(ReviewMode, mode),
+        calificativos=qualifiers,
     )
+
+
+def _qualifiers(
+    data: dict[str, object], rejected: bool, where: str
+) -> tuple[CandidateQualifier, ...]:
+    """`calificativos` opcional (#839): lista no vacía de textos; el resto (lista cerrada,
+    orden, repetidos, solo con `rechazado`) lo decide el dominio. Ausente → `()`. Motivos
+    fijos, sin valores."""
+    if _OPTIONAL_DECISION_KEY not in data:
+        return ()
+    raw = data[_OPTIONAL_DECISION_KEY]
+    if not isinstance(raw, list) or not raw or not all(isinstance(q, str) for q in raw):
+        raise _Invalid(f"{where}: calificativos debe ser una lista de textos no vacía")
+    qualifiers = tuple(raw)
+    problem = candidate_qualifiers_problem(qualifiers, rejected)
+    if problem is not None:
+        raise _Invalid(f"{where}: {problem}")
+    return cast(tuple[CandidateQualifier, ...], qualifiers)
 
 
 def _summary(raw: object) -> RawSummary:
@@ -276,6 +310,7 @@ def build_export(raw: RawExport) -> BackofficeExport:
                 decided_at=d["decidido_en"],
                 decision_id=d["decision_id"],
                 mode=d["modalidad"],
+                qualifiers=d["calificativos"],
             )
             for d in raw["decisiones"]
         ),

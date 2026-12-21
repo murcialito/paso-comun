@@ -23,6 +23,8 @@ Revisando Villaconejos, el fundador se perdió en el backoffice: la cola de cand
 
    *Nota (#825, 17-12-2026, ADR 0145).* Enmienda acotada de «es interno»: la pertenencia a la capa informativa y su texto aprobado se publican desde #825 (clave `informativo` de la feature y capa `discrepancias_informativas` del visor, desmarcada); el identificador del calificativo sigue interno, y `estrechamiento_requiere_deslinde` no se publica de ninguna forma.
 
+   *Nota (#839, 21-12-2026, ADR 0156).* Desde el ADR 0156 la colección de tramos a verificar admite los tres calificativos informativos, pero solo con un rechazo (`decision@2`); aquí siguen solo con la aprobación de un indicio. Cada colección declara qué decisión admite calificativo (`decisionCalificable`).
+
 8. **Interfaz sin popups.** El mapa del municipio no usa `bindPopup` ni `setContent` (la prueba estática de #394 CA11 los prohíbe, porque meten HTML). Pinchar un marcador rellena una tarjeta al lado del mapa (debajo en móvil) con el rótulo, el estado, la confianza y el enlace a la ficha, y deja el marcador resaltado. Los marcadores son `divIcon` con un nodo construido con `createElement`: forma y texto además del color, para no depender de él. La franja de fuentes de la ficha y el resumen técnico se pliegan tras un botón con `aria-expanded`. El resumen en lenguaje llano va antes de la caja de decisión, en el DOM y en pantalla.
 
 ## Consecuencias

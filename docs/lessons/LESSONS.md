@@ -2786,6 +2786,13 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Al añadir una regla que depende de un atributo derivado, comprobar con datos reales (fixture leída del disco por el lector) que la regla se dispara; un test con objetos de dominio a mano no lo demuestra. Un valor ausente no es el valor por defecto: el modelo lo distingue (`None`) y quien lo lee decide.
 - Un error de formato por valor desconocido lleva mensaje fijo, sin el valor ni el id del elemento.
   - **Aplica a**: `adapters/trail_layers/geojson_reader.py`, `livestock_trail_writer.py`, reglas de política de `discrepancy_policy.py`.
+## La nota de un rechazo no llega a `curated/` (#839)
+
+- `to_candidate_review` escribe siempre el texto fijo «Motivo en el registro privado del backoffice (decisión …)»: la nota libre de un rechazo solo vive en R2. Un comando del CLI sobre `curated/` no puede encontrar un criterio provisional escrito en la nota; la búsqueda tiene que hacerse en el backoffice, con `GET /api/mi-nota` (solo la nota propia, ADR 0089), y la nota se evalúa y se descarta sin pintarla ni guardarla.
+- Un calificativo que va con «rechazado» falla hacia no publicar: la publicación de candidatos solo lee `approved`. Por eso `decisionCalificable` es por colección (indicios «aprobado», tramos «rechazado») y el lector de la exportación rechaza calificativos desordenados en vez de ordenarlos (el de indicios los ordena).
+- Cambiar la salida de un importador compartido con muchas historias (`  N con calificativo X`) rompe tests que comparan la salida entera: en candidatos se imprimen solo los calificativos que aparecen, y sin calificativos la salida es la de siempre.
+- Para probar «la exportación sin calificativos es la misma, byte a byte, que antes», se grabó la salida del arnés `escenarios-exportacion.mjs` con el código de `origin/main` (`git archive` a un directorio temporal; los dobles son deterministas) como fixture.
+  - **Aplica a**: `domain/backoffice_export.py`, `adapters/backoffice_export/json_file.py`, `infra/revision-worker/src/colecciones.js`, `public/js/rechazos-provisionales.js`.
 ## Límites de carga de las capas por zona del visor (#878)
 
 - `cargarZona` pide solo las capas por zona **encendidas** (una derivada cuenta con el fichero de su fuente), y a zoom bajo `CONFIG.zona.zoomMinimo` solo el municipio elegido; por encima, como mucho `maxMunicipios` (elegido y los más cercanos al centro del encuadre). Lo ya cargado se conserva (`zonaConservar` crece con lo anterior a zoom bajo). Lo omitido por el tope no entra en `zonaVista`, así que al volver se reintenta como un municipio que entra.

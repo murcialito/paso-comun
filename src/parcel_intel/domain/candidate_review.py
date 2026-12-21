@@ -25,7 +25,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Literal, get_args
+from typing import Final, Literal, get_args
 
 from parcel_intel.domain.cut_candidate import CutCandidate, MunicipalCutCandidateReport
 from parcel_intel.domain.cut_method import stretch_key
@@ -58,6 +58,36 @@ ManifestImageState = Literal["con_imagenes", "sin_imagenes", "tramo_demasiado_la
 ImageAvailability = Literal[
     "con_imagenes", "sin_imagenes", "tramo_demasiado_largo", "no_en_manifiesto", "sin_manifiesto"
 ]
+
+CandidateQualifier = Literal[
+    "desplazado_transitable",
+    "acceso_dificil_sin_ocupacion",
+    "desdibujado_sin_ocupacion",
+]
+CANDIDATE_QUALIFIERS: Final[tuple[CandidateQualifier, ...]] = get_args(CandidateQualifier)
+"""Calificativos informativos de un rechazo de tramo a verificar (#839, ADR 0156): los tres
+informativos de los indicios, en su orden. Se repiten aquí y no se importan de
+`indicio_review` (que ya importa este módulo); un test vigila la paridad. Internos: se cuentan
+y se listan, no se publican ni entran en la resolución ni en ninguna huella."""
+
+
+def candidate_qualifiers_problem(qualifiers: object, rejected: bool) -> str | None:
+    """Motivo fijo (sin valores) por el que una lista de calificativos de tramo no vale, o
+    None: solo con un rechazo, valores de la lista cerrada, sin repetidos y en el orden de
+    `CANDIDATE_QUALIFIERS`. Mismo esqueleto que `qualifiers_problem` de los indicios."""
+    if not isinstance(qualifiers, tuple):
+        return "calificativos debe ser una lista"
+    if not qualifiers:
+        return None
+    if not rejected:
+        return "calificativos solo con una revisión rechazado"
+    if any(not isinstance(q, str) or q not in CANDIDATE_QUALIFIERS for q in qualifiers):
+        return "calificativo fuera de la lista cerrada"
+    if len(set(qualifiers)) != len(qualifiers):
+        return "calificativo repetido"
+    if list(qualifiers) != sorted(qualifiers, key=CANDIDATE_QUALIFIERS.index):
+        return "calificativos fuera de orden"
+    return None
 
 
 CANDIDATE_TIEBREAKERS: frozenset[str] = REVIEW_TIEBREAKERS
@@ -117,6 +147,9 @@ class CandidateReview:
     review_note: str | None = None
     candidate_sha256: str | None = None  # ^[0-9a-f]{64}$
     origin: ReviewOrigin = "heredada"  # #237: de revision.json o de revisiones/<usuario>.json
+    # Calificativos informativos de un rechazo (#839, ADR 0156); al final, con defecto
+    # (lección de #463). Solo en revisiones por revisora: revision.json no cambia de formato.
+    qualifiers: tuple[CandidateQualifier, ...] = ()
 
     def __post_init__(self) -> None:
         if not is_candidate_id(self.candidate_id):
@@ -125,6 +158,11 @@ class CandidateReview:
             self._fail("estado de revisión desconocido")
         if self.origin not in get_args(ReviewOrigin):
             self._fail("origen de revisión desconocido")
+        problem = candidate_qualifiers_problem(self.qualifiers, self.status == "rejected")
+        if problem is not None:
+            self._fail(problem)
+        if self.qualifiers and self.origin != "por_revisora":
+            self._fail("calificativos solo en una revisión por revisora")
         if self.origin == "por_revisora" and self.status == "proposed":
             self._fail("una revisión por revisora no puede ser propuesto")
         if self.review_note is not None:
@@ -259,6 +297,15 @@ class ReviewedCandidate:
     used: tuple[CandidateReview, ...]  # las que fijan el estado (tabla de #237)
     mode: ReviewMode | None  # solo con approved/rejected; None en el resto
 
+    @property
+    def qualifiers(self) -> tuple[CandidateQualifier, ...]:
+        """Con estado `rejected`, la unión de los calificativos de los rechazos de `used`, en el
+        orden de CANDIDATE_QUALIFIERS (#839); en cualquier otro estado, vacío."""
+        if self.status != "rejected":
+            return ()
+        found = {q for r in self.used if r.status == "rejected" for q in r.qualifiers}
+        return tuple(q for q in CANDIDATE_QUALIFIERS if q in found)
+
     def stale_approvals(self) -> tuple[CandidateReview, ...]:
         """Aprobaciones de `used` cuya `candidate_sha256` no es la huella actual."""
         return tuple(
@@ -288,6 +335,14 @@ class CandidateReviewState:
     def approved(self) -> tuple[CutCandidate, ...]:
         """Los candidatos con una aprobación vigente (lo que podrá publicar #170)."""
         return tuple(c.candidate for c in self.candidates if c.status == "approved")
+
+    def with_qualifier(self, qualifier: CandidateQualifier) -> tuple[str, ...]:
+        """`candidate_id` rechazados con ese calificativo en las revisiones que fijan el estado,
+        ordenados (#839). Solo lectura: no publica nada."""
+        return tuple(c.candidate.candidate_id for c in self.candidates if qualifier in c.qualifiers)
+
+    def count_qualifier(self, qualifier: CandidateQualifier) -> int:
+        return len(self.with_qualifier(qualifier))
 
 
 class StaleCandidateApprovalError(Exception):
