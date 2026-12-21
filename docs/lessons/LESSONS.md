@@ -2712,3 +2712,5 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: desarrollo; arquitecto al proponer nombres de módulo.
 - Para que un predecesor sea el id **publicado**, las muestras del pseudo-eje anterior se grabaron en una fixture con el código de `main` antes de tocarlo (`tests/fixtures/historia_846/`), y el id @3 de un escenario sintético se calculó igual. Copiar el algoritmo viejo a mano en el test no prueba nada si la copia ya tiene el cambio.
   - **Aplica a**: cualquier cambio de versión de un criterio que deba conservar ids anteriores.
+- Al rechazar en el lector de candidatos un `criterio_discrepancias` distinto del actual, caen todas las fixtures que escribían un criterio inventado (`"x"`, `"c"`, `criterio_sintetico@1`): se regeneran con su generador o se pone el criterio real. Y los prefijos de `record_id` fijados a mano en `test_historia_416.py` (los usan 706, 730, 748 y 772) cambian con cada versión del criterio: se sacan del escenario de #459 con el código nuevo, por orden de registro.
+  - **Aplica a**: cualquier subida de `discrepancia_trazados`.

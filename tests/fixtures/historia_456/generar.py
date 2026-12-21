@@ -22,7 +22,8 @@ Historia #542 (ADR 0102): el criterio de discrepancia pasó a `discrepancia_traz
 etiqueta de la tabla de convergencia pasa sola a «discrepancia_trazados v2». Se regeneraron
 con el código de la rama (`... generar tests/fixtures/historia_456/esperado`); el único cambio
 es esa etiqueta, la serialización de las ventanas no cambia. Lo mismo con la historia #703
-(ADR 0126): `discrepancia_trazados@3`, etiqueta «discrepancia_trazados v3».
+(ADR 0126): `discrepancia_trazados@3`, etiqueta «discrepancia_trazados v3», y con la #846
+(ADR 0147): `discrepancia_trazados@4`, etiqueta «discrepancia_trazados v4».
 """
 
 import shutil
