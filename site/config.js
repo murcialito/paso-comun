@@ -137,7 +137,9 @@ export const CONFIG = Object.freeze({
   // Historia #407: carga por zona de las capas con `ambito: "zona"`. `margen` es la fracción del
   // encuadre con que se amplía para decidir qué municipios entran; `retardoMs`, la espera tras
   // parar el movimiento antes de cargar.
-  zona: Object.freeze({ margen: 0.1, retardoMs: 300 }),
+  // Historia #878: límites de carga. Por debajo de `zoomMinimo` solo se pide el municipio elegido;
+  // por encima, como mucho `maxMunicipios` (el elegido y los más cercanos al centro del encuadre).
+  zona: Object.freeze({ margen: 0.1, retardoMs: 300, zoomMinimo: 12, maxMunicipios: 4 }),
 
   // Historia #856 (ADR 0154): grupos de la hoja «+N», en este orden. Un grupo sin capas ofrecidas
   // no se muestra (hoy «historicas» no tiene ninguna y no está en index.html). Las capas de
@@ -778,6 +780,11 @@ export const CONFIG = Object.freeze({
     errorIndice: "No se pudo cargar la lista de municipios. Prueba a recargar la página.",
     // Historia #185: rediseño (buscador, cobertura, ficha en panel).
     sinMunicipio: "elige un municipio",
+    // Historia #878: aviso neutro por capa cuando el zoom deja sin pedir los municipios vecinos.
+    // Texto pendiente de validar por el fundador (PR de #878).
+    zonaLejos: Object.freeze({
+      camino_actual: "Acerca el mapa para ver el camino actual de los municipios vecinos",
+    }),
     espana: "España",
     // «{n}» es el número de municipios con datos.
     resumenCobertura:

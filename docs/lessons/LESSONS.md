@@ -2779,3 +2779,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Los fixtures sintéticos de la republicación (`publicacion_entrada/generar.py`) tenían features que no eran indicios: en cuanto la guarda lee la colección como indicios hay que darles features válidas (se reutilizan las de `backoffice_indicios`).
 - `console.error` de una forma desconocida se registra una vez por objeto de propiedades (`WeakSet`): un test que cuenta avisos debe usar un objeto nuevo, o el aviso ya lo gastó un test anterior.
   - **Aplica a**: `discrepancy_sink.py`, `domain/republication.py`, tests del visor con `registrando`.
+
+## Límites de carga de las capas por zona del visor (#878)
+
+- `cargarZona` pide solo las capas por zona **encendidas** (una derivada cuenta con el fichero de su fuente), y a zoom bajo `CONFIG.zona.zoomMinimo` solo el municipio elegido; por encima, como mucho `maxMunicipios` (elegido y los más cercanos al centro del encuadre). Lo ya cargado se conserva (`zonaConservar` crece con lo anterior a zoom bajo). Lo omitido por el tope no entra en `zonaVista`, así que al volver se reintenta como un municipio que entra.
+- Una capa apagada y sin pedir no está «vacía»: `actualizarVistaZona` la deja en blanco, no en «sin trazados». Al encenderla, `cambiarCapa` llama a `cargarZona` con el encuadre actual.
+- El mapa expone `zoomActual()`; si falta (dobles de prueba) no se limita por zoom. `scripts/comprobar_peso_sitio.py` lee `maxMunicipios` con una expresión regular de `config.js`: no lo calcules ni lo pongas en otra forma.
+- Los tests del visor anteriores a #878 daban por hecho que las capas apagadas se cargan; usan `CONFIG_HEREDADA` (`soloEncendidas: false`, sin zoom mínimo ni tope). Las nuevas pruebas de carga usan `CONFIG`.
+  - **Aplica a**: `site/controlador.js`, `site/config.js` (`zona`), `tests/site/visor.test.mjs`.

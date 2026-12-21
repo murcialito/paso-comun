@@ -24,6 +24,7 @@
 //   Mapa.encuadrar([oeste, sur, este, norte])           // lon/lat EPSG:4326
 //   Mapa.ponerAtribuciones(textos)                      // lista completa, en texto plano
 //   Mapa.encuadreActual() -> [oeste, sur, este, norte] | null   // lo que se ve ahora (#407)
+//   Mapa.zoomActual() -> number | null                            // zoom del mapa (#878)
 //   (opción `alTerminarMovimiento()`: se llama al terminar cada movimiento o zoom, #407)
 //   Mapa.pedirPunto(alPulsar)       // un clic devuelve [lon, lat] y sale del modo (#369)
 //   Mapa.cancelarPunto()            // sale del modo punto sin llamar a nada (Escape, en app.js)
@@ -193,6 +194,12 @@ export function crearMapa(contenedor, opciones) {
     if (!b || typeof b.getWest !== "function") return null;
     const caja = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()];
     return caja.every((n) => Number.isFinite(n)) ? caja : null;
+  }
+
+  // Zoom actual (historia #878), o null si el mapa aún no lo sabe.
+  function zoomActual() {
+    const z = mapa.getZoom?.();
+    return Number.isFinite(z) ? z : null;
   }
 
   const opcionesEncuadre = () => {
@@ -798,6 +805,7 @@ export function crearMapa(contenedor, opciones) {
     mostrarCapa,
     encuadrar,
     encuadreActual,
+    zoomActual,
     encuadrarRasgo,
     resaltarVia,
     quitarResaltadoVia,
