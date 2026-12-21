@@ -157,6 +157,16 @@ export function modeloKit(entrada, municipio, config) {
   };
 }
 
+// Historia #886: función pura. Si la lista trae las frases de todas las capas de `unida.capas`,
+// las sustituye por `unida.texto` en el lugar de la primera; si falta alguna, no toca nada.
+export function unirAtribuciones(lista, config, unida) {
+  if (!unida) return lista;
+  const frases = unida.capas.map((id) => config.capas.find((c) => c.id === id)?.atribucion);
+  if (frases.some((f) => f === undefined || !lista.includes(f))) return lista;
+  const primera = lista.findIndex((t) => frases.includes(t));
+  return lista.flatMap((t, i) => (i === primera ? [unida.texto] : frases.includes(t) ? [] : [t]));
+}
+
 // Lista completa de atribuciones a mostrar: las del fondo activo siempre, la de la cobertura
 // si está dibujada, y la de cada capa solo si está cargada en el mapa y activa.
 export function atribucionesVisibles(config, estado) {
@@ -173,7 +183,7 @@ export function atribucionesVisibles(config, estado) {
     })
     .map((capa) => capa.atribucion);
   const cobertura = estado.cobertura ? [config.cobertura.atribucion] : [];
-  return [...fondo.atribuciones, ...cobertura, ...deCapas];
+  return unirAtribuciones([...fondo.atribuciones, ...cobertura, ...deCapas], config, config.atribucionUnida);
 }
 
 // Texto sin tildes ni mayúsculas, para buscar «chinchon» y encontrar «Chinchón».

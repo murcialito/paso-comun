@@ -22,7 +22,7 @@ if (!VISOR_DIR || !FIXTURES) throw new Error("faltan VISOR_DIR o VISOR_FIXTURES"
 const importar = (nombre) => import(pathToFileURL(join(VISOR_DIR, nombre)).href);
 const { CONFIG } = await importar("config.js");
 const controladorMod = await importar("controlador.js");
-const { ampliarBbox, municipiosEnZona, crearControlador, validarIndice, validarIndiceKit, validarInventario, tamanoLegible, fichaDe, atribucionesVisibles, filtrarMunicipios, normalizar } = controladorMod;
+const { ampliarBbox, municipiosEnZona, crearControlador, validarIndice, validarIndiceKit, validarInventario, tamanoLegible, fichaDe, atribucionesVisibles, unirAtribuciones, filtrarMunicipios, normalizar } = controladorMod;
 const { crearMapa, escaparTexto } = await importar("mapa.js");
 const estilosMod = await importar("estilos-capas.js");
 const { crearVista } = await importar("vista.js");
@@ -10020,4 +10020,40 @@ test("H856 CA14: hilo roto sin rojo ni bermellón, ámbar solo en indicios y tra
   // `BASE` sigue siendo la del sistema de diseño: la paleta base no sustituye nada.
   assert.deepEqual(PALETAS.base, { claro: {}, oscuro: {} });
   assert.deepEqual(estilo("candidato", "normal", "claro"), estilo("candidato", "normal", "claro", false, "base"));
+});
+
+// --- historia #886: una sola frase para indicios y tramos a verificar -------------------
+const FRASE_UNIDA = "Indicios y tramos a verificar elaborados por Paso Común a partir de las fuentes que cita cada ficha";
+const DISC = CONFIG.capas.find((c) => c.id === "discrepancias");
+const CAND = CONFIG.capas.find((c) => c.id === "candidatos");
+const estado886 = (ids) => ({
+  fondo: "mapa",
+  cobertura: false,
+  capas: Object.fromEntries(ids.map((id) => [id, { cargada: true, visible: true }])),
+});
+
+test("H886 CA1: con las dos capas encendidas se muestra una sola vez la frase aprobada", () => {
+  const l = atribucionesVisibles(CONFIG, estado886(["vias_pecuarias", "discrepancias", "candidatos"]));
+  assert.deepEqual(l, [...MAPA.atribuciones, VIAS.atribucion, FRASE_UNIDA]);
+  assert.equal(CONFIG.atribucionUnida.texto, FRASE_UNIDA);
+});
+
+test("H886 CA2: con solo una encendida se muestra su frase de hoy", () => {
+  assert.deepEqual(atribucionesVisibles(CONFIG, estado886(["discrepancias"])), [...MAPA.atribuciones, DISC.atribucion]);
+  assert.deepEqual(atribucionesVisibles(CONFIG, estado886(["candidatos"])), [...MAPA.atribuciones, CAND.atribucion]);
+});
+
+test("H886 CA3: las demás atribuciones y el orden no cambian", () => {
+  const l = atribucionesVisibles(CONFIG, estado886(["candidatos", "camino_actual", "discrepancias"]));
+  const sin = atribucionesVisibles(CONFIG, estado886(["camino_actual"]));
+  assert.deepEqual(l.filter((t) => t !== FRASE_UNIDA), sin);
+  assert.equal(l.length, sin.length + 1);
+});
+
+test("H886 CA5: unirAtribuciones es pura y no toca la lista de entrada", () => {
+  const entrada = ["a", DISC.atribucion, "b", CAND.atribucion];
+  const copia = [...entrada];
+  assert.deepEqual(unirAtribuciones(entrada, CONFIG, CONFIG.atribucionUnida), ["a", FRASE_UNIDA, "b"]);
+  assert.deepEqual(entrada, copia);
+  assert.deepEqual(unirAtribuciones(entrada, CONFIG, undefined), entrada);
 });
