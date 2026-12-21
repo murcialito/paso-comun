@@ -36,3 +36,12 @@ Tras fusionar las decisiones del backoffice hay que correr `publicar-candidatos`
 - Que Linux y macOS escriban los mismos bytes en los dos comandos (CA11, primera pasada real).
 
 **Límite conocido.** Una primera aprobación (`before is None`, sin versión previa publicada de ese bloque) acepta cualquier procedencia: la lista blanca compara contra lo publicado y no hay nada con lo que comparar. Esa primera publicación la revisa el fundador en la PR.
+
+## Enmienda (2026-12-21, historia #863): sondeo `schedule`
+
+El workflow del privado añade un `schedule` de 4 sondeos al día (`41 3,9,15,21 * * *`) porque no se entera de la
+fusión de la PR de decisiones (la exportación acaba antes). El sondeo compara solo las entradas (hashes de
+`curated/candidatos`, `indicios`, `campo` y los dos catálogos), no el commit de `main` ni `site/datos`. Un sondeo
+sin trabajo es un job `clave` (≈ 1 min; ≈ 120 min/mes), por encima del §coste anterior de «sin sondeo propio». No
+cambia el reparto de poderes ni añade credenciales. Descartado por ahora el webhook de la GitHub App (credencial
+nueva con poder de ejecución en el privado; ADR propio si el sondeo resulta caro).
