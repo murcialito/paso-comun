@@ -102,10 +102,12 @@ class CriterionRef:
 
 CRITERION = CriterionRef(identifier="discrepancia_trazados", version=4)
 """@4 (historia #846, ADR 0147): el @3 con el pseudo-eje de franja con holgura al borde opuesto
-(`strip_pseudo_axis.py`). @3 (historia #703, ADR 0126): en las vías pecuarias, también un camino sin
-asfaltar del IGN que recorre la franja por dentro la cubre. @2 (historia #542, ADR 0102): una
-carretera asfaltada que recorre la franja por dentro la cubre. @1: solo la distancia al
-pseudo-eje (ADR 0025)."""
+(`strip_pseudo_axis.py`), más la cobertura de un tercero de la historia #845 (ADR 0151): en los
+pares de `THIRD_PARTY_COVER_PAIRS`, una carretera asfaltada del IGN que recorre la franja por
+dentro la cubre. Las dos entran en el mismo @4 porque ninguna se llegó a publicar. @3 (historia
+#703, ADR 0126): en las vías pecuarias, también un camino sin asfaltar del IGN que recorre la
+franja por dentro la cubre. @2 (historia #542, ADR 0102): una carretera asfaltada que recorre la
+franja por dentro la cubre. @1: solo la distancia al pseudo-eje (ADR 0025)."""
 
 PREVIOUS_CRITERION = CriterionRef(identifier="discrepancia_trazados", version=3)
 """Solo para calcular el predecesor de cada indicio y el bloque `cambio_criterio` (ADR 0102,
@@ -142,6 +144,23 @@ STRIP_AXIS_CLEARANCE_M = 1.0
 def strip_border_margin_m(counterpart: SourceKind) -> float:
     """Margen de borde: solo el error posicional de la contraparte (ADR 0102 §2)."""
     return SOURCE_PRECISION[counterpart].positional_tolerance_m
+
+
+# --- Cobertura de un tercero (historia #845, ADR 0151). Razonada, no calibrada.
+THIRD_PARTY_COVER_PAIRS: frozenset[tuple[SourceKind, SourceKind]] = frozenset(
+    {("via_pecuaria_oficial", "catastro_vt")}
+)
+"""Pares (A, B) en los que una carretera asfaltada de `THIRD_PARTY_COVER_SOURCE` que recorre la
+franja A por dentro la cubre aunque no sea de B (historia #845, ADR 0151). Misma regla que el
+ADR 0102: la carretera existe sobre el terreno aunque Catastro no la recoja como camino. Solo
+asfaltadas (`paved_road`): los caminos sin asfaltar del IGN no cubren frente a Catastro."""
+THIRD_PARTY_COVER_SOURCE: SourceKind = "ign_red_transporte"
+
+
+def third_party_cover_margin_m() -> float:
+    """Margen de borde de la cobertura de un tercero: el error posicional de la fuente que
+    CUBRE (el IGN, 5 m), no el de B (ADR 0102 §2, ADR 0151 §2)."""
+    return strip_border_margin_m(THIRD_PARTY_COVER_SOURCE)
 
 
 def pair_tolerance_m(a: SourceKind, b: SourceKind) -> float:

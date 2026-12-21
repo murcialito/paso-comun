@@ -44,6 +44,7 @@ NoTransferReason = Literal[
     "tipo_distinto",
     "via_distinta",
     "no_vigente",
+    "cubierto_por_red_ign",
 ]
 TRANSFER_COLLECTIONS: Final[tuple[str, ...]] = get_args(TransferCollection)
 NO_TRANSFER_REASONS: Final[tuple[str, ...]] = get_args(NoTransferReason)
@@ -271,11 +272,14 @@ def match_elements(
     old: Sequence[TransferElement],
     new: Sequence[TransferElement],
     reviewed: Collection[str],
+    road_covered: Collection[str] = (),
 ) -> tuple[tuple[ReviewTransfer, ...], tuple[NoTransfer, ...]]:
     """Regla de correspondencia del ADR 0148 §1, solo para los elementos viejos de `reviewed`.
     Se traslada si el viejo tiene exactamente un candidato nuevo y ese nuevo lo es de un solo
     viejo revisado. Sin candidato, el motivo es el del par que más lejos llegó en el orden de
-    CA2. Ordenado por id de origen."""
+    CA2; en los indicios, si ese motivo es `sin_pareja` o `solape_insuficiente` y el indicio
+    viejo está en `road_covered` (ids anteriores que la red asfaltada del IGN cubre, ADR 0151),
+    es `cubierto_por_red_ign`. Ordenado por id de origen."""
     origins = sorted((o for o in old if o.element_id in reviewed), key=lambda o: o.element_id)
     matches: dict[str, list[tuple[TransferElement, float]]] = {}
     failures: dict[str, NoTransferReason] = {}
@@ -298,6 +302,12 @@ def match_elements(
         found = matches[origin.element_id]
         if not found:
             reason = failures[origin.element_id]
+            if (
+                collection == "indicios"
+                and reason in ("sin_pareja", "solape_insuficiente")
+                and origin.indicio in road_covered
+            ):
+                reason = "cubierto_por_red_ign"  # lo cubre la carretera del IGN (ADR 0151)
             no_transfers.append(NoTransfer(collection, origin.element_id, reason))
             continue
         if len(found) > 1:

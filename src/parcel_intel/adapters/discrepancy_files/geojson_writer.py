@@ -97,12 +97,18 @@ def _measure(measurement: Measurement) -> float:
     return round(measurement.value, decimals)
 
 
+def _cover_trail(evidence: TrailEvidence) -> dict[str, object]:
+    item = _trail(evidence, "")
+    del item["lado"]
+    return item
+
+
 def _feature(record: DiscrepancyRecord) -> dict[str, object]:
     discrepancy = record.discrepancy
     measurements = discrepancy.evidence
     counterpart = discrepancy.counterpart_source
     zone = None if record.zone_redacted else _geometry(discrepancy.zone)
-    return {
+    feature: dict[str, object] = {
         "type": "Feature",
         "id": record.record_id,
         "geometry": zone,
@@ -131,6 +137,13 @@ def _feature(record: DiscrepancyRecord) -> dict[str, object]:
             ],
         },
     }
+    if record.cover_trails:
+        # Tramos del IGN que cubren como tercero (#845, ADR 0151); no van en `trazados`, que
+        # tras el primero son todos del lado B.
+        properties = feature["properties"]
+        assert isinstance(properties, dict)
+        properties["trazados_cobertura"] = [_cover_trail(e) for e in record.cover_trails]
+    return feature
 
 
 def _layer(summary: LayerSummary) -> dict[str, object]:
@@ -166,7 +179,7 @@ def _criterion_change(change: CriterionChange | None) -> dict[str, object] | Non
     """Bloque agregado `cambio_criterio` (ADR 0102 §5): sin ids; `items` nunca se escribe."""
     if change is None:
         return None
-    return {
+    block: dict[str, object] = {
         "criterio_anterior": change.previous_criterion,
         "filas": [
             {
@@ -188,6 +201,12 @@ def _criterion_change(change: CriterionChange | None) -> dict[str, object] | Non
         "aparecen": [_appeared(row) for row in change.appeared],
         "camino_sin_asfaltar_en_franja": [_appeared(row) for row in change.unpaved_inside],
     }
+    if change.road_covered or change.road_covered_previous_ids:
+        # Cobertura de la red asfaltada del IGN (#845, ADR 0151): ids públicos base, sin
+        # record_id ni trail_id.
+        block["cubierto_por_red_ign"] = [_appeared(row) for row in change.road_covered]
+        block["ids_anteriores_cubiertos_por_red_ign"] = list(change.road_covered_previous_ids)
+    return block
 
 
 def report_to_geojson_text(report: MunicipalDiscrepancyReport) -> str:

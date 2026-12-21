@@ -45,9 +45,11 @@ from parcel_intel.domain.review_transfer import (
 from parcel_intel.domain.review_transfer_elements import candidate_element, indicio_element
 from parcel_intel.ports.candidate_review_source import CandidateReviewSource
 from parcel_intel.ports.cut_candidate_source import CutCandidateSource
+from parcel_intel.ports.discrepancy_report_source import DiscrepancyReportSource
 from parcel_intel.ports.errors import (
     CandidateReviewFileError,
     CutCandidateFileError,
+    DiscrepancyReportUnavailableError,
     FieldCheckFileError,
     IndicioReviewFileError,
     PublishedIndicioFileError,
@@ -59,6 +61,11 @@ from parcel_intel.ports.published_indicio_source import PublishedIndicioSource
 from parcel_intel.ports.review_transfer_sink import ReviewTransferSink
 
 TransferOutcome = Literal["trasladado", "sin_cambios", "fallo"]
+
+NO_DISCREPANCY_REPORT = (
+    "trasladar-revisiones: no hay informe de discrepancias nuevo del municipio; regenéralo con "
+    "`discrepancias` (historia #845)"
+)
 
 
 @dataclass(frozen=True)
@@ -119,6 +126,7 @@ class TransferReviews:
         date: str,
         commit: str | None = None,
         previous_candidates: str | None = None,
+        discrepancies: DiscrepancyReportSource | None = None,
     ) -> None:
         self._old_indicios = old_indicios
         self._new_indicios = new_indicios
@@ -131,6 +139,7 @@ class TransferReviews:
         self._date = date
         self._commit = commit
         self._previous_candidates = previous_candidates
+        self._discrepancies = discrepancies
 
     def execute(self, codes: Sequence[str]) -> tuple[MunicipalTransferResult, ...]:
         return tuple(self._one(code) for code in codes)
@@ -161,7 +170,8 @@ class TransferReviews:
             field = reconcile_field_checks(code, old_items, old_candidates, checks)
             files: list[ReviewTransferFile] = []
             if old_file is not None and new_file is not None:
-                found = self._indicios(code, old_items, new_items, field)
+                road_covered = self._road_covered(code)
+                found = self._indicios(code, old_items, new_items, field, road_covered)
                 if found is not None:
                     files.append(found)
             if old_report is not None and new_report is not None:
@@ -186,6 +196,19 @@ class TransferReviews:
         ) as error:
             raise _Failed(str(error)) from error
 
+    def _road_covered(self, code: str) -> frozenset[str]:
+        """Ids anteriores que la red asfaltada del IGN cubre (`ids_anteriores_cubiertos_por_
+        red_ign` del informe nuevo, ADR 0151). Sin fuente, ninguno. Sin informe, el municipio falla
+        con un mensaje fijo; un informe ilegible o de otro criterio se propaga."""
+        if self._discrepancies is None:
+            return frozenset()
+        try:
+            report = self._discrepancies.get_report(code)
+        except DiscrepancyReportUnavailableError as error:
+            raise _Failed(NO_DISCREPANCY_REPORT) from error
+        change = report.criterion_change
+        return frozenset(change.road_covered_previous_ids) if change is not None else frozenset()
+
     @staticmethod
     def _report(source: CutCandidateSource | None, code: str) -> MunicipalCutCandidateReport | None:
         return source.get_report(code) if source is not None else None
@@ -196,6 +219,7 @@ class TransferReviews:
         old_items: Sequence[ReviewableIndicio],
         new_items: Sequence[ReviewableIndicio],
         field: FieldCheckState,
+        road_covered: frozenset[str] = frozenset(),
     ) -> ReviewTransferFile | None:
         state = reconcile_indicios(code, old_items, self._indicio_reviews.reviews(code))
         vigent: set[str] = set()
@@ -229,6 +253,7 @@ class TransferReviews:
             _criterion(old_items),
             _criterion(new_items),
             union_only=inherited_only,
+            road_covered=road_covered,
         )
 
     def _candidates(
@@ -291,6 +316,7 @@ class TransferReviews:
         origin_criterion: str,
         target_criterion: str,
         union_only: set[str] | None = None,
+        road_covered: frozenset[str] = frozenset(),
     ) -> ReviewTransferFile | None:
         new_ids = {e.element_id for e in new_elements}
         # Feature unida con solo rechazos heredados de sus orígenes: no se traslada y se lista
@@ -298,7 +324,9 @@ class TransferReviews:
         union = (union_only or set()) - new_ids
         # Un elemento cuyo id no cambia no necesita traslado (CA5).
         reviewed = vigent - new_ids
-        transfers, no_transfers = match_elements(collection, old_elements, new_elements, reviewed)
+        transfers, no_transfers = match_elements(
+            collection, old_elements, new_elements, reviewed, road_covered
+        )
         stale = tuple(
             NoTransfer(collection, element_id, "no_vigente")
             for element_id in sorted(with_data - vigent - new_ids - union)
