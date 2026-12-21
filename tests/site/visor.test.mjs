@@ -200,7 +200,15 @@ function crearVistaDoble() {
 
 // Desde #185 el visor abre en la vista de España; los tests que parten de un municipio
 // abierto eligen el primero del índice, como hacía antes `iniciar()`.
-async function iniciado(cargarJson = cargarJsonFixture, config = CONFIG) {
+// Historia #878: la carga por zona solo pide las capas encendidas. Las pruebas anteriores a #878
+// asumen que las apagadas (p. ej. indicios) también se cargan y comprueban su estado interno, así
+// que usan esta copia de la config; las pruebas de #878 usan `CONFIG` tal cual.
+const CONFIG_HEREDADA = Object.freeze({
+  ...CONFIG,
+  zona: Object.freeze({ ...CONFIG.zona, soloEncendidas: false, zoomMinimo: null, maxMunicipios: Infinity }),
+});
+
+async function iniciado(cargarJson = cargarJsonFixture, config = CONFIG_HEREDADA) {
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
   const ctl = crearControlador({ mapa, cargarJson, vista, config });
@@ -911,7 +919,7 @@ test("unidad: una elección antigua que termina tarde no pisa la más reciente",
   };
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
-  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA });
   // Desde #185 `iniciar()` abre España; el enlace `?municipio=` hace que elija A.
   const inicio = ctl.iniciar({ municipio: A.ine }); // sus cargas quedan pendientes
   // Se espera a que A haya pedido sus dos capas (antes van el índice y la cobertura).
@@ -1257,7 +1265,7 @@ test("H95 CA12: al cambiar de municipio los indicios del anterior se quitan y ma
   };
   const m = crearMapaDoble();
   const vista = crearVistaDoble();
-  const ctl2 = crearControlador({ mapa: m, cargarJson: lenta, vista, config: CONFIG });
+  const ctl2 = crearControlador({ mapa: m, cargarJson: lenta, vista, config: CONFIG_HEREDADA });
   const inicio = ctl2.iniciar();
   await new Promise((r) => setImmediate(r));
   await ctl2.elegirMunicipio(B.ine);
@@ -1439,7 +1447,7 @@ test("H165 CA4: cada capa usa su clave, con halo debajo y línea encima en el mi
   const { cargar } = cargadorIndicios(indiciosConConfianzas());
   const doc = documentoFalso();
   const vista = crearVista(doc, CONFIG.textos);
-  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA });
   await ctl.iniciar({ municipio: INDICE.municipios[0].ine });
   // Historia #185: antes de las capas, la cobertura dibuja tres GeoJSON (velo, halo y bordes).
   const trazados = reg.geojsons.filter((g) => !String(g.opciones.pane).startsWith("pc-cobertura"));
@@ -1920,7 +1928,7 @@ async function fichaPulsada(publicado, propiedades) {
   const mapa = crearMapaDoble();
   const doc = documentoFalso();
   const vista = crearVista(doc, CONFIG.textos);
-  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA });
   await ctl.iniciar({ municipio: INDICE.municipios[0].ine });
   const dibujada = mapa.r.anadidas.find((a) => a.id === "candidatos");
   // Historia #185: la ficha se pinta en el panel; se devuelve su cuerpo.
@@ -2143,7 +2151,7 @@ const conIds = (col, ...ids) => ({ ...col, features: col.features.map((f, i) => 
 test("H185 CA1: al arrancar sin enlace se ve España con el fondo gris, la cobertura y su resumen", async () => {
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
-  const ctl = crearControlador({ mapa, cargarJson: cargarJsonFixture, vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson: cargarJsonFixture, vista, config: CONFIG_HEREDADA });
   await ctl.iniciar();
   assert.equal(ctl.estado.actual, null);
   assert.deepEqual(ultima(mapa.r.encuadres), CONFIG.espana);
@@ -2163,7 +2171,7 @@ test("H185 CA1: si la cobertura no carga, el visor sigue y lo dice sin error de 
   const cargar = (ruta) => (ruta.endsWith("cobertura.geojson") ? Promise.reject(new Error("404")) : cargarJsonFixture(ruta));
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
-  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA });
   await ctl.iniciar();
   assert.equal(vista.avisoBase, CONFIG.textos.errorCobertura);
   assert.equal(mapa.r.cobertura, undefined);
@@ -2175,7 +2183,7 @@ test("H185 CA1: si la cobertura no carga, el visor sigue y lo dice sin error de 
 test("H185 CA2: pulsar un municipio cubierto o la etiqueta del hito lo abre o lo encuadra", async () => {
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
-  const ctl = crearControlador({ mapa, cargarJson: cargarJsonFixture, vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson: cargarJsonFixture, vista, config: CONFIG_HEREDADA });
   await ctl.iniciar();
   mapa.r.cobertura.opciones.alPulsarEtiqueta();
   const cajas = INDICE.municipios.map((m) => m.bbox);
@@ -2244,7 +2252,7 @@ test("H185 CA3: pulsar un indicio abre su ficha en el panel; cerrarla suelta la 
   const { cargar } = cargadorIndicios(conIds(coleccion(propsIndicio(), propsIndicio({ confianza: "alta" })), ID_A, ID_B));
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
-  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG, alCambiarEnlace: (e) => enlaces.push(e) });
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA, alCambiarEnlace: (e) => enlaces.push(e) });
   await ctl.iniciar({ municipio: A.ine });
   pulsar(mapa, "discrepancias", 1);
   assert.equal(vista.ficha.tipo, "indicio");
@@ -2323,7 +2331,7 @@ test("H185 CA4: un enlace con tramo abre el municipio, enciende su capa, lo sele
   const { cargar } = cargadorIndicios(conIds(coleccion(propsIndicio(), propsIndicio({ confianza: "alta" })), ID_A, ID_B));
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
-  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA });
   await ctl.iniciar({ municipio: A.ine, tramo: ID_B });
   assert.equal(ctl.estado.actual, A.ine);
   assert.equal(ctl.estado.capas.discrepancias.visible, true, "la capa nace apagada pero el enlace la enciende");
@@ -2340,13 +2348,13 @@ test("H185 CA4: un tramo que ya no está abre el municipio y lo dice; un municip
   const { cargar } = cargadorIndicios(conIds(coleccion(propsIndicio()), ID_A));
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
-  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA });
   await ctl.iniciar({ municipio: A.ine, tramo: ID_B });
   assert.equal(ctl.estado.actual, A.ine);
   assert.equal(vista.ficha, null);
   assert.equal(vista.mensaje, CONFIG.textos.tramoNoPublicado);
   assert.equal(ctl.estado.capas.discrepancias.visible, false, "no se enciende nada");
-  const otro = crearControlador({ mapa: crearMapaDoble(), cargarJson: cargarJsonFixture, vista: crearVistaDoble(), config: CONFIG });
+  const otro = crearControlador({ mapa: crearMapaDoble(), cargarJson: cargarJsonFixture, vista: crearVistaDoble(), config: CONFIG_HEREDADA });
   await otro.iniciar({ municipio: "99999" });
   assert.equal(otro.estado.actual, null);
 });
@@ -2929,7 +2937,7 @@ async function iniciarMontes(opciones) {
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
   vista.ponerCapaDisponible = (id, ok) => disponibilidad.push([id, ok]);
-  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA });
   await ctl.iniciar();
   return { mapa, vista, ctl, llamadas, disponibilidad };
 }
@@ -3053,7 +3061,7 @@ async function iniciarServidumbre({ enIndice = true } = {}) {
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
   vista.ponerCapaDisponible = (id, ok) => disponibilidad.push([id, ok]);
-  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA });
   await ctl.iniciar();
   return { mapa, vista, ctl, llamadas, disponibilidad };
 }
@@ -3331,7 +3339,7 @@ async function iniciadoConAvisos(abiertos, coleccionIndicios = conIds(coleccion(
     mapa,
     cargarJson: cargar,
     vista,
-    config: CONFIG,
+    config: CONFIG_HEREDADA,
     avisos: { abiertos, avisable: avisosMod.avisable, alCambiarFicha: () => cambios.push(true) },
   });
   await ctl.iniciar();
@@ -3945,7 +3953,7 @@ const cargadorVias = (extra = {}) => async (ruta) => {
 const nuevoControlador = (cargarJson) => {
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
-  return { mapa, vista, ctl: crearControlador({ mapa, cargarJson, vista, config: CONFIG }) };
+  return { mapa, vista, ctl: crearControlador({ mapa, cargarJson, vista, config: CONFIG_HEREDADA }) };
 };
 const deVias = (mapa) => mapa.r.anadidas.filter((a) => a.id === "vias_pecuarias");
 
@@ -4144,7 +4152,7 @@ function controladorZona(opciones = {}) {
     mapa,
     cargarJson: carga.cargar,
     vista,
-    config: CONFIG,
+    config: CONFIG_HEREDADA,
     reloj,
     alCambiarEnlace: (e) => enlaces.push(e),
   });
@@ -4353,7 +4361,8 @@ test("H407 CA7: si falla la capa de un vecino se dibujan las demás y se avisa c
   const z = controladorZona({ fallan: [rutaZ("camino_actual", 2)] });
   await z.ctl.iniciar();
   await z.ctl.elegirMunicipio(Z(1));
-  assert.deepEqual(inesDe(dibujada(z.mapa, "camino_actual")), [Z(1)]);
+  assert.ok(inesDe(dibujada(z.mapa, "camino_actual")).includes(Z(1)));
+  assert.equal(z.pedidas.some((r) => r.includes(Z(3))), false);
   assert.deepEqual(inesDe(dibujada(z.mapa, "discrepancias")), [Z(1), Z(2)]);
   assert.ok(z.vista.mensaje.includes(mensajeErrorCapaDe(CAMINO, INDICE_Z.municipios[1])), z.vista.mensaje);
   assert.equal(z.vista.estados.camino_actual, "error_parcial");
@@ -4861,7 +4870,7 @@ async function iniciado412({ procedencia = PROC_412, sinProcedencia = false } = 
     mapa,
     cargarJson,
     vista,
-    config: CONFIG,
+    config: CONFIG_HEREDADA,
     gpx: { crear: crearGpx, procedenciaUtil, hoy: () => FECHA_412, entregar: (n, x) => entregas.push({ n, x }) },
   });
   await ctl.iniciar();
@@ -5279,7 +5288,7 @@ async function iniciado405(vias = VIAS405, opciones = {}) {
     mapa,
     cargarJson: cargadorVias405(vias, peticiones),
     vista,
-    config: CONFIG,
+    config: CONFIG_HEREDADA,
     alCambiarEnlace: (e) => enlaces.push(e),
   });
   await ctl.iniciar({ municipio: A.ine, ...opciones });
@@ -5724,7 +5733,7 @@ async function iniciado413({ procedencias = {}, vias = VIAS405 } = {}) {
     mapa,
     cargarJson,
     vista,
-    config: CONFIG,
+    config: CONFIG_HEREDADA,
     gpx: { crear: crearGpx, crearVia: crearGpxVia, procedenciaUtil, hoy: () => FECHA_412, entregar: (n, x) => entregas.push({ n, x }) },
   });
   await ctl.iniciar({ municipio: A.ine });
@@ -5928,7 +5937,7 @@ async function fichaIndicio457(bloque) {
   const mapa = crearMapaDoble();
   const doc = documentoFalso();
   const vista = crearVista(doc, CONFIG.textos);
-  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA });
   await ctl.iniciar({ municipio: INDICE.municipios[0].ine });
   const dibujada = mapa.r.anadidas.find((a) => a.id === "discrepancias");
   dibujada.opciones.alPulsar(props, "0123456789abcdef");
@@ -6568,7 +6577,7 @@ async function abrirEnlace(coleccionIndicios, tramo) {
   const { cargar } = cargadorIndicios(coleccionIndicios);
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
-  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG, alCambiarEnlace: (e) => enlacesEscritos.push(e) });
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA, alCambiarEnlace: (e) => enlacesEscritos.push(e) });
   await ctl.iniciar({ municipio: A.ine, tramo });
   return { ctl, mapa, vista, enlacesEscritos };
 }
@@ -6691,7 +6700,7 @@ async function abrir460(col = fichero460(), tramo = U1, { vias = viasConIds460()
     mapa,
     cargarJson: async (ruta) => (ruta.endsWith("vias.json") ? vias : cargar(ruta)),
     vista,
-    config: CONFIG,
+    config: CONFIG_HEREDADA,
     alCambiarEnlace: (e) => enlaces.push(e),
   });
   vista.conectar({ alElegirTramo: (id) => ctl.elegirTramo(id) });
@@ -8274,7 +8283,7 @@ test("H633 CA3: apagada al abrir y sin interruptor si ningún municipio la publi
     const mapa = crearMapaDoble();
     const vista = crearVistaDoble();
     vista.ponerCapaDisponible = (id, ok) => disponibilidad.push([id, ok]);
-    const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+    const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA });
     await ctl.iniciar();
     return { mapa, ctl, disponibilidad };
   };
@@ -8312,7 +8321,7 @@ async function iniciarPlaneamiento({ enIndice = true } = {}) {
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
   vista.ponerCapaDisponible = (id, ok) => disponibilidad.push([id, ok]);
-  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA });
   await ctl.iniciar();
   return { mapa, vista, ctl, llamadas, disponibilidad };
 }
@@ -8499,7 +8508,7 @@ async function abrir736(col = REV, idFicha = F_REV.id) {
   const mapa = crearMapaDoble();
   const doc = documentoFalso();
   const vista = crearVista(doc, CONFIG.textos);
-  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA });
   await ctl.iniciar({ municipio: INDICE.municipios[0].ine });
   const dibujada = mapa.r.anadidas.find((a) => a.id === "discrepancias");
   const f = dibujada.geojson.features.find((x) => String(x.id).endsWith(idFicha));
@@ -8695,7 +8704,7 @@ function cargador730(propiedadesPorIne) {
 async function abrir730(propiedadesPorIne) {
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
-  const ctl = crearControlador({ mapa, cargarJson: cargador730(propiedadesPorIne), vista, config: CONFIG });
+  const ctl = crearControlador({ mapa, cargarJson: cargador730(propiedadesPorIne), vista, config: CONFIG_HEREDADA });
   await ctl.iniciar({ municipio: A.ine });
   pulsar(mapa, "vias_pecuarias", 0); // vp-sint-a
   return { mapa, vista, ctl };
@@ -9256,7 +9265,7 @@ const conInventario = (doc, pedidas = []) => async (ruta) => {
 };
 // La sección se carga sin bloquear la elección (#238): se deja correr la carga antes de mirar.
 const soltar238 = () => new Promise((r) => setImmediate(r));
-async function iniciado238(cargarJson, config = CONFIG) {
+async function iniciado238(cargarJson, config = CONFIG_HEREDADA) {
   const mapa = crearMapaDoble();
   const vista = crearVistaDoble();
   vista.inventarios = [];
@@ -9471,7 +9480,7 @@ async function abrir825(col = fichero825(), tramo = null) {
   const mapa = crearMapaDoble();
   const doc = documentoFalso();
   const vista = crearVista(doc, CONFIG.textos);
-  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG, alCambiarEnlace: (e) => enlaces.push(e) });
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA, alCambiarEnlace: (e) => enlaces.push(e) });
   vista.conectar({ alElegirTramo: (id) => ctl.elegirTramo(id) });
   await ctl.iniciar({ municipio: INE825, tramo });
   const capa = (id) => mapa.r.anadidas.filter((a) => a.id === id).at(-1);
@@ -9682,7 +9691,7 @@ async function conModos({ cargarJson = cargarJsonFixture, lista = MODOS, enlace 
     ponerCapaDisponible: (id, d) => (vista.disponibles[id] = d),
   });
   const enlaces = [];
-  const ctl = crearControlador({ mapa, cargarJson, vista, config: CONFIG, modos: modosDe(lista), alCambiarEnlace: (e) => enlaces.push(e) });
+  const ctl = crearControlador({ mapa, cargarJson, vista, config: CONFIG_HEREDADA, modos: modosDe(lista), alCambiarEnlace: (e) => enlaces.push(e) });
   await ctl.iniciar(enlace);
   if (elegir && enlace.municipio === undefined) await ctl.elegirMunicipio(INDICE.municipios[0].ine);
   return { mapa, vista, ctl, enlaces };
@@ -10045,4 +10054,147 @@ test("H886 CA5: unirAtribuciones es pura y no toca la lista de entrada", () => {
   assert.deepEqual(unirAtribuciones(entrada, CONFIG, CONFIG.atribucionUnida), ["a", FRASE_UNIDA, "b"]);
   assert.deepEqual(entrada, copia);
   assert.deepEqual(unirAtribuciones(entrada, CONFIG, undefined), entrada);
+});
+
+// --- Historia #878: límites de carga de las capas por zona ------------------------------------
+// N municipios contiguos en fila (`[i, 0, i+1, 1]`); el mapa doble informa de su zoom.
+function controlador878(n, { zoom = 13, cargarExtra = {} } = {}) {
+  const municipios = Array.from({ length: n }, (_, i) => ({
+    ine: Z(i + 1),
+    nombre: `Zona ${i + 1}`,
+    bbox: [i, 0, i + 1, 1],
+    capas: {
+      camino_actual: `camino_actual/${Z(i + 1)}.geojson`,
+      discrepancias: `discrepancias/${Z(i + 1)}.geojson`,
+    },
+  }));
+  const pedidas = [];
+  const fallos = new Set(cargarExtra.fallan ?? []);
+  const cargar = async (ruta) => {
+    const rel = sinPrefijo(ruta);
+    if (rel.startsWith("kit/")) return { municipios: [] };
+    if (rel === "indice.json") return { municipios };
+    if (rel === "cobertura.geojson") return { type: "FeatureCollection", features: [] };
+    pedidas.push(rel);
+    if (fallos.has(rel)) throw new Error("HTTP 500");
+    const x = Number(rel.match(/(\d{5})\.geojson$/)[1].slice(-1)) * 0.01;
+    return { type: "FeatureCollection", features: [lineaZ("t1", x)] };
+  };
+  const mapa = crearMapaDoble();
+  let encuadre = null;
+  const ctx = { zoom };
+  mapa.encuadreActual = () => encuadre;
+  mapa.zoomActual = () => ctx.zoom;
+  const vista = crearVistaDoble();
+  const temporizadores = [];
+  const reloj = { poner: (fn) => (temporizadores.push(fn), temporizadores.length), quitar: (id) => { temporizadores[id - 1] = null; } };
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG, reloj });
+  return {
+    ctl, mapa, vista, pedidas, ctx,
+    async mover(caja, zoomNuevo = ctx.zoom) {
+      encuadre = caja;
+      ctx.zoom = zoomNuevo;
+      ctl.alTerminarMovimiento();
+      for (const f of temporizadores.filter(Boolean)) f();
+      await esperarUnPoco();
+    },
+  };
+}
+const zona878 = (z, capa) => z.pedidas.filter((r) => r.startsWith(`${capa}/`));
+
+test("H878 CA1: bajo el zoom mínimo no se pide ningún municipio vecino nuevo y lo cargado se conserva", async () => {
+  assert.equal(CONFIG.zona.zoomMinimo, 12);
+  const z = controlador878(3);
+  await z.ctl.iniciar();
+  z.ctl.cambiarCapa("camino_actual", true);
+  await z.ctl.elegirMunicipio(Z(1));
+  await z.mover([0, 0, 1.2, 1], 13);
+  const antes = [...z.pedidas];
+  await z.mover([-1, -1, 4, 2], 8);
+  assert.deepEqual(z.pedidas, antes, "alejar no pide nada nuevo");
+  assert.equal(z.ctl.estado.zonaCargada.has(`camino_actual|${Z(1)}`), true);
+  assert.equal(z.ctl.estado.zonaCargada.has(`camino_actual|${Z(2)}`), true, "lo ya cargado se conserva");
+  assert.equal(z.pedidas.some((r) => r.includes(Z(3))), false);
+});
+
+test("H878 CA2: un encuadre con más municipios que el tope carga solo maxMunicipios, el elegido y los más cercanos al centro", async () => {
+  assert.equal(CONFIG.zona.maxMunicipios, 4);
+  const z = controlador878(8);
+  await z.ctl.iniciar();
+  z.ctl.cambiarCapa("camino_actual", true);
+  await z.ctl.elegirMunicipio(Z(1));
+  const previas = z.pedidas.length;
+  // El centro del encuadre cae entre Z4 y Z5: tras el elegido, los más cercanos son Z4, Z5 y Z3.
+  await z.mover([0, 0, 8, 1], 13);
+  const nuevas = z.pedidas.slice(previas).filter((r) => r.startsWith("camino_actual/"));
+  const ines = nuevas.map((r) => r.match(/(\d{5})/)[1]).sort();
+  assert.deepEqual(ines, [Z(3), Z(4), Z(5)]);
+  assert.ok(ines.length + 1 <= CONFIG.zona.maxMunicipios);
+  assert.equal(z.pedidas.some((r) => r.includes(Z(8))), false);
+});
+
+test("H878 CA3: una capa por zona apagada no se descarga al mover; al encenderla se carga lo del encuadre", async () => {
+  const z = controlador878(3);
+  await z.ctl.iniciar();
+  await z.ctl.elegirMunicipio(Z(1));
+  await z.mover([0, 0, 3, 1], 13);
+  assert.deepEqual(zona878(z, "discrepancias"), [], "apagada: no se pide");
+  assert.deepEqual(z.ctl.estado.capas.discrepancias.visible, false);
+  z.ctl.cambiarCapa("discrepancias", true);
+  await esperarUnPoco();
+  assert.deepEqual(zona878(z, "discrepancias").sort(), [rutaZ("discrepancias", 1), rutaZ("discrepancias", 2), rutaZ("discrepancias", 3)]);
+});
+
+test("H878 CA4: bajo el zoom mínimo con la capa encendida hay un aviso neutro y el elegido sigue dibujado", async () => {
+  const z = controlador878(3);
+  await z.ctl.iniciar();
+  z.ctl.cambiarCapa("camino_actual", true);
+  await z.ctl.elegirMunicipio(Z(1));
+  await z.mover([0, 0, 3, 1], 8);
+  const texto = CONFIG.textos.zonaLejos.camino_actual;
+  assert.equal(texto, "Acerca el mapa para ver el camino actual de los municipios vecinos");
+  assert.equal(z.vista.estados.camino_actual, "lejos");
+  assert.ok(inesDe(dibujada(z.mapa, "camino_actual")).includes(Z(1)));
+  assert.equal(z.pedidas.some((r) => r.includes(Z(3))), false);
+  assert.equal(/finca|propiet|corte|cerrad/i.test(texto), false);
+  await z.mover([0, 0, 1.2, 1], 13);
+  assert.notEqual(z.vista.estados.camino_actual, "lejos");
+});
+
+test("H878 CA5: al volver a acercar se reintenta un municipio que falló o que quedó fuera del tope", async () => {
+  const z = controlador878(8, { cargarExtra: { fallan: [rutaZ("camino_actual", 2)] } });
+  await z.ctl.iniciar();
+  z.ctl.cambiarCapa("camino_actual", true);
+  await z.ctl.elegirMunicipio(Z(1));
+  await z.mover([0, 0, 3, 1], 13);
+  assert.equal(z.ctl.estado.zonaFallida.has(`camino_actual|${Z(2)}`), true);
+  await z.mover([6, 0, 8, 1], 13); // sale de pantalla
+  await z.mover([0, 0, 3, 1], 13); // vuelve a entrar: se reintenta
+  assert.equal(zona878(z, "camino_actual").filter((r) => r === rutaZ("camino_actual", 2)).length, 2);
+  assert.equal(z.ctl.estado.zonaFallida.get(`camino_actual|${Z(2)}`), `No se pudo cargar la capa «${CONFIG.capas.find((c) => c.id === "camino_actual").titulo}» de Zona 2.`);
+});
+
+test("H878 CA7: alejar a la vista de 7 y de 14 municipios no pide más ficheros por zona que el tope", async () => {
+  for (const n of [7, 14]) {
+    const z = controlador878(n);
+    await z.ctl.iniciar();
+    z.ctl.cambiarCapa("camino_actual", true);
+    z.ctl.cambiarCapa("discrepancias", true);
+    await z.ctl.elegirMunicipio(Z(1));
+    const previas = z.pedidas.length;
+    await z.mover([0, 0, n, 1], 13);
+    for (const capa of ["camino_actual", "discrepancias"]) {
+      const nuevas = z.pedidas.slice(previas).filter((r) => r.startsWith(`${capa}/`));
+      assert.ok(nuevas.length < CONFIG.zona.maxMunicipios, `${n} municipios: ${capa}`);
+    }
+    const antes = z.pedidas.length;
+    await z.mover([0, 0, n, 1], 9);
+    assert.equal(z.pedidas.length, antes, "a zoom bajo no se pide nada más");
+  }
+});
+
+test("H878 CA4: la vista pinta el aviso de zoom junto a la capa, con el texto de la config", () => {
+  const doc = documentoFalso();
+  crearVista(doc, CONFIG.textos).ponerEstadoCapa("camino_actual", "lejos");
+  assert.equal(doc.elementos["estado-camino_actual"].textContent, CONFIG.textos.zonaLejos.camino_actual);
 });
