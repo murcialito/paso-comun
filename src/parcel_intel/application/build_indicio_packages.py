@@ -151,6 +151,8 @@ class BuildIndicioPackagesUseCase:
             return None, CROSSINGS_UNREADABLE
         if stored is None:
             return None, CROSSINGS_MISSING
-        if stored.publication_fingerprint != publication_fingerprint(items):
+        # Solo las features publicadas: las retiradas por revisión (#870) no cuentan.
+        published = [item for item in items if item.tramo_id not in file.retired_by_review]
+        if stored.publication_fingerprint != publication_fingerprint(published):
             return None, CROSSINGS_OTHER_PUBLICATION
-        return build_indicio_crossings(file, items, stored), None
+        return build_indicio_crossings(file, published, stored), None

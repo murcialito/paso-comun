@@ -2,11 +2,12 @@
 
 `CommandPublicationRehearsal` ensaya `publicar-candidatos` y `publicar-discrepancias` de un
 municipio sobre una COPIA de `site/datos` en un temporal, con los `build_*` de `cli/main.py`
-apuntados a `<entradas>/<ine>/` (espejo de `data/derived/`). `--cruces` y `--retirados` van al
-temporal y se descartan: `data/derived/` del checkout no cambia. El reloj es inyectado y lanza
-si se llama (un `today()` escondido cambiaría una fecha publicada): el municipio falla con
-motivo `reloj`. Única excepción: la fecha de procedencia de una cobertura histórica vacía,
-constante y que no llega a lo publicado. Sin red, sin LLM, sin PostGIS."""
+apuntados a `<entradas>/<ine>/` (espejo de `data/derived/`). `--cruces`, `--retirados` y
+`--revisables` van al temporal y se descartan: `data/derived/` del checkout no cambia. El
+reloj es inyectado y lanza si se llama (un `today()` escondido cambiaría una fecha
+publicada): el municipio falla con motivo `reloj`. Única excepción: la fecha de procedencia
+de una cobertura histórica vacía, constante y que no llega a lo publicado. Sin red, sin LLM,
+sin PostGIS."""
 
 import shutil
 import tempfile
@@ -186,6 +187,7 @@ class CommandPublicationRehearsal:
             field_dir=self._curated / "campo",
             crossings_dir=work / "cruces",
             withdrawn_dir=work / "retirada",
+            revisables_dir=work / "revisables",
         )
         result = use_case.execute([code])
         if result.failures:

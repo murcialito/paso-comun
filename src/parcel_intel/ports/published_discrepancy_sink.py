@@ -15,6 +15,11 @@ class PublishedDiscrepancySink(Protocol):
         nada. Lanza `PublishedLayerError` como `publish` (#735, ADR 0129)."""
         ...
 
+    def layer_text(self, publication: DiscrepancyLayerPublication) -> str:
+        """El texto exacto que `publish` escribiría para `discrepancias/<ine>.geojson`, con las
+        mismas barreras (#870, ADR 0153). No escribe nada."""
+        ...
+
     def publish(
         self, publications: Sequence[DiscrepancyLayerPublication]
     ) -> tuple[PublishedFile, ...]:

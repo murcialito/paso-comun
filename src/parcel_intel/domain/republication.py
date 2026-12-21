@@ -76,6 +76,7 @@ def optional_input_members(municipality_code: str) -> tuple[str, ...]:
         f"comparacion/{code}.json",
         f"comparacion_serie/{code}.json",
         "validacion/medicion.json",
+        f"discrepancias/revisables/{code}.geojson",  # #870, ADR 0153
     )
 
 

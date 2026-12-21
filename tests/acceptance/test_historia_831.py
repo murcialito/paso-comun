@@ -314,7 +314,9 @@ def test_ca6_completitud_la_lista_cerrada_y_quitar_un_miembro(world: _World) -> 
     assert set(PUBLICATION_INPUT_MEMBERS(INE)) == set(required_input_members(INE)) | {
         f"candidatos/interno/{INE}.geojson",
         f"comparacion/{INE}.json",
+        f"comparacion_serie/{INE}.json",  # #879
         "validacion/medicion.json",
+        f"discrepancias/revisables/{INE}.geojson",  # #870
     }
     source = FilePublicationInputSource(world.entries)
     assert source.missing_members(INE) == ()
