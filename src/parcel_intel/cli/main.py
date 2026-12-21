@@ -727,6 +727,7 @@ from parcel_intel.domain.withdrawn_context import (
     compute_withdrawn_context_text_hash,
 )
 from parcel_intel.ports.candidate_fingerprint_source import CandidateFingerprintSource
+from parcel_intel.ports.comparison_series import ComparisonSeriesSource
 from parcel_intel.ports.errors import (
     AreaQueryLimitExceededError,
     BackofficeDeploymentMissingIndicioPackagesError,
@@ -5637,6 +5638,7 @@ def build_publish_candidates_use_case(
     historic: HistoricCoverageSource,
     appears_min_fraction: float = APPEARS_MIN_FRACTION,
     size_threshold_bytes: int = PUBLISH_SIZE_THRESHOLD_BYTES,
+    series: ComparisonSeriesSource | None = None,
 ) -> PublishCandidatesUseCase:
     """Composition root de `publicar-candidatos` (historias #170, #172, #315 y #879, ADR 0048,
     0049, 0057 y 0155). Solo ficheros: nada con red, base de datos ni LLM. La tabla de
@@ -5647,7 +5649,7 @@ def build_publish_candidates_use_case(
         candidates=GeoJsonCutCandidateReader(candidates_dir),
         reviews=CuratedCandidateReviewFiles(curated_dir),
         comparisons=comparisons,
-        series=JsonComparisonSeriesReader(series_dir),
+        series=series if series is not None else JsonComparisonSeriesReader(series_dir),
         sink=GeoJsonPublishedCandidateSink(
             output_dir, REPOSITORY_URL, size_threshold_bytes=size_threshold_bytes
         ),

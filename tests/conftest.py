@@ -59,15 +59,23 @@ def _serie_sintetica_en_publicar_candidatos(
     `@pytest.mark.serie_real`."""
     if request.node.get_closest_marker("serie_real") is not None:
         return
+    from parcel_intel.adapters.comparison_files import (
+        JsonComparisonManifestReader,
+        JsonComparisonSeriesReader,
+    )
     from parcel_intel.cli import main
     from tests.series_support import FallbackSeriesSource
 
     real = main.build_publish_candidates_use_case
 
     def con_serie_sintetica(*args: Any, **kwargs: Any) -> Any:
-        use_case = real(*args, **kwargs)
-        use_case._series = FallbackSeriesSource(use_case._series, use_case._comparisons)
-        return use_case
+        # Posicionales: medición, candidatos, curated, comparación, serie, ...
+        comparison_dir = args[3] if len(args) > 3 else kwargs["comparison_dir"]
+        series_dir = args[4] if len(args) > 4 else kwargs["series_dir"]
+        kwargs["series"] = FallbackSeriesSource(
+            JsonComparisonSeriesReader(series_dir), JsonComparisonManifestReader(comparison_dir)
+        )
+        return real(*args, **kwargs)
 
     monkeypatch.setattr(main, "build_publish_candidates_use_case", con_serie_sintetica)
 
