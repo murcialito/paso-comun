@@ -27,5 +27,9 @@ def test_default_http_getter_pide_identity_y_pasa_params(monkeypatch: pytest.Mon
     cuerpo = default_http_getter("https://www.ign.es/wms/pnoa-historico", {"layers": "PNOA2009"})
 
     assert cuerpo == b"\xff\xd8 jpeg"
-    assert llamadas[0]["headers"] == {"Accept-Encoding": "identity"}
+    # Desde #860 también el User-Agent del proyecto (lección de #17).
+    assert llamadas[0]["headers"] == {
+        "Accept-Encoding": "identity",
+        "User-Agent": "parcel-intel-verificacion/0.1",
+    }
     assert llamadas[0]["params"] == {"layers": "PNOA2009"}

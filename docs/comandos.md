@@ -546,6 +546,27 @@ uv run python -m parcel_intel.cli.main imagenes-comparacion --municipio 28043 --
 uv run python -m parcel_intel.cli.main imagenes-comparacion-indicios --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/interno] [--salida data/derived/comparacion_indicios] [--cache data/raw] [--sin-red]
 uv run python -m parcel_intel.cli.main imagenes-comparacion-indicios --ambito
 
+# Serie completa de vuelos de los tramos de un municipio (`imagenes-serie`, historia #860, ADR 0152; política `imagenes_comparacion` v3): pide CADA vuelo de
+# `SERIES_CANDIDATES` (los 17 de `FLIGHTS`: AMS 1956-57, IDEM 1975 y 1991, OLISTAT, SIGPAC y PNOA 2006, 2009, 2011, 2012, 2014, 2015, 2017, 2018, 2020, 2021, 2023
+# y 2024) en cada ventana, y escribe el manifiesto INTERNO data/derived/comparacion_serie/<ine>.json, aparte del v2 (que no cambia ni lo lee nadie más). Misma
+# entrada que `imagenes-comparacion` (--tramos), mismas ventanas, ids y trazo. La serie se calcula en el lote: entra un vuelo con imagen en al menos una ventana del
+# municipio; los demás van una sola vez a `serie.excluidos` (`sin_imagen_en_el_municipio` con `ventanas_probadas`, o `sin_ventanas`). En cada ventana, una entrada por
+# vuelo de la serie: con imagen (sha256, bytes, procedencia) o `estado: "sin_cobertura"` con `imagen: null`. Todo o nada: un fallo de petición (red, ServiceException,
+# hueco en la caché con --sin-red) nunca es blanco; sale `FALLO <id> vuelo <vuelo>: <tipo>`, no escribe y sale con 1. Antes de pedir nada sale con 1 con más de 400
+# ventanas o con ventanas × 17 > 7.000 peticiones; también con un manifiesto de más de 3.000.000 bytes. Línea final: `<ine>: N tramos, V ventanas; serie de K vuelos;
+# excluidos: … -> <ruta>`. Coste: ventanas × 17 peticiones por municipio, por el mismo CachedRawFetcher que `imagenes-comparacion` (misma caché data/raw, pausa de 1 s,
+# User-Agent del proyecto y `Accept-Encoding: identity`): las ya cacheadas por v2 no se repiten. Estimación del ámbito (2026-12-21): 87 ventanas de candidatos y 102 de
+# indicios, ≈ 3.230 peticiones, ≈ 1.900 nuevas (≈ 35 min); las blancas pesan 1,5 kB. Nada va a site/. Orden: `candidatos-corte` → `imagenes-serie`.
+uv run python -m parcel_intel.cli.main imagenes-serie --municipio 28043 --tramos data/derived/candidatos/interno/28043.geojson [--salida data/derived/comparacion_serie] [--cache data/raw] [--sin-red]
+
+# Serie completa de vuelos de los INDICIOS (`imagenes-serie-indicios`, historia #860, ADR 0152): los mismos tramos que `imagenes-comparacion-indicios` (id `record_id`,
+# trazo `image_axis`, del informe INTERNO) con la serie de `imagenes-serie`. Escribe data/derived/comparacion_serie_indicios/<ine>.json. Por municipio todo o nada,
+# el lote sigue con los demás y sale con 1 si alguno falla; sin --municipio ni --ambito sale con 2; un informe publicable (redactado) en --entrada falla. Mismo coste
+# y misma caché que `imagenes-serie`. La serie de un municipio puede diferir de la de sus candidatos (salen de ventanas distintas). Orden: `discrepancias` →
+# `imagenes-serie-indicios`. Es independiente del manifiesto v2.
+uv run python -m parcel_intel.cli.main imagenes-serie-indicios --municipio 28043 [--municipio ...] [--entrada data/derived/discrepancias/interno] [--salida data/derived/comparacion_serie_indicios] [--cache data/raw] [--sin-red]
+uv run python -m parcel_intel.cli.main imagenes-serie-indicios --ambito
+
 # Fotogramas históricos de los candidatos aprobados (historia #626, hija A de #621, ADR 0120 «el ADR de #621»): uso INTERNO, solo en local. Por candidato APROBADO
 # vigente (`reconcile(...).approved()` con la doble revisión; propuestos, en disputa, caducados y rechazados no se piden) y por vuelo (Interministerial A-0004 y Nacional A-0005 de
 # la Fototeca Digital del CNIG), elige el fotograma cuya huella (`GetFeatureInfo` del WMS `https://wms-fototeca.idee.es/fototeca`, por lista blanca `cod_fotograma_a`, `fecha_fotograma`,
