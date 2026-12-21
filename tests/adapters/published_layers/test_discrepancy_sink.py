@@ -531,6 +531,7 @@ def _marked(
     from parcel_intel.domain import indicio_public_review_texts as review_texts
     from parcel_intel.domain.field_check_texts import PublicFieldMark
     from parcel_intel.domain.indicio_public_marks import (
+        IndicioPublicMarking,
         IndicioPublicMarks,
         IndicioReviewNotes,
         PublicReviewMark,
@@ -546,13 +547,9 @@ def _marked(
     monkeypatch.setattr(review_texts, "INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION", validation)
     publication = _publication()
     (item,) = publication.content.items
-    texts = {
-        "revisado": review_texts.REVIEWED_MARK_TEXT,
-        "sin_confirmar": review_texts.UNCONFIRMED_MARK_TEXT,
-    }
     review_mark = (
-        PublicReviewMark(review, texts[review])  # type: ignore[arg-type]
-        if review is not None
+        PublicReviewMark("revisado", review_texts.REVIEWED_MARK_TEXT)
+        if review == "revisado"
         else None
     )
     field_mark = (
@@ -564,13 +561,15 @@ def _marked(
     )
     notes = IndicioReviewNotes(
         1 if review == "revisado" else 0,
-        1 if review == "sin_confirmar" else 0,
+        1 if review == "retirado" else 0,
         0,
         1 if field else 0,
-        validation if review is not None else None,
+        validation if review == "revisado" else None,
     )
+    if review == "retirado":  # #871, ADR 0153: se retira, sin marca
+        return with_review_marks(publication, IndicioPublicMarking((), (item.public_id,), notes))
     mark = IndicioPublicMarks(item.public_id, review_mark, field_mark)
-    return with_review_marks(publication, [mark], notes)
+    return with_review_marks(publication, IndicioPublicMarking((mark,), (), notes))
 
 
 def test_735_feature_con_revision_y_campo_y_bloque_del_sidecar(
@@ -596,10 +595,10 @@ def test_735_feature_con_revision_y_campo_y_bloque_del_sidecar(
     block = sidecar["revision_indicios"]
     assert isinstance(block, dict)
     assert set(block) == {"metodo", "criterio", "textos", "recuento"}
-    assert block["metodo"] == "marca_revision_indicio@1"
+    assert block["metodo"] == "marca_revision_indicio@2"
     assert block["recuento"] == {
         "revisados": 1,
-        "sin_confirmar": 0,
+        "retirados_por_revision": 0,
         "sin_marca": 0,
         "comprobados_en_campo": 1,
     }
@@ -649,12 +648,67 @@ def test_735_marca_con_otro_texto_o_aviso_incoherente_no_escribe_nada(
     assert list(tmp_path.iterdir()) == []
 
 
-def test_735_campo_junto_a_sin_confirmar_no_se_publica_por_defecto(
+def test_871_estado_sin_confirmar_ya_no_se_publica(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    publication = _marked(monkeypatch, review="sin_confirmar", field=True)
-    with pytest.raises(PublishedLayerError, match="sin confirmar"):
-        GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish([publication])
+    publication = _marked(monkeypatch)
+    (item,) = publication.content.items
+    assert item.review_mark is not None
+    old = dataclasses.replace(
+        item.review_mark,
+        estado="sin_confirmar",  # type: ignore[arg-type]
+        texto="Revisado a mano: sin confirmar.",
+    )
+    content = dataclasses.replace(
+        publication.content, items=(dataclasses.replace(item, review_mark=old),)
+    )
+    with pytest.raises(PublishedLayerError, match="revisión de indicios"):
+        GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish(
+            [dataclasses.replace(publication, content=content)]
+        )
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_871_retirado_no_se_escribe_y_los_agregados_no_cambian(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Colección vacía sin entrada en el índice (ADR 0128 §4); `procedencia`, `atribucion`,
+    `fuentes` e `imagenes_comparacion` como sin la retirada (ADR 0153 §3)."""
+    unmarked = _publication()
+    retired = _marked(monkeypatch, review="retirado")
+    assert retired.content.items == () and len(retired.withdrawn_by_review) == 1
+    before_dir, after_dir = tmp_path / "antes", tmp_path / "despues"
+    GeoJsonPublishedDiscrepancySink(before_dir, REPO).publish([unmarked])
+    GeoJsonPublishedDiscrepancySink(after_dir, REPO).publish([retired])
+    layer_before = _load(before_dir / "discrepancias" / "28043.geojson")
+    layer_after = _load(after_dir / "discrepancias" / "28043.geojson")
+    assert layer_after["features"] == []
+    assert layer_after["properties"] == layer_before["properties"]
+    sidecar_before = _load(before_dir / "discrepancias" / "28043.geojson.procedencia.json")
+    sidecar_after = _load(after_dir / "discrepancias" / "28043.geojson.procedencia.json")
+    block = sidecar_after.pop("revision_indicios")
+    assert sidecar_after == sidecar_before
+    assert isinstance(block, dict) and block["textos"] is None
+    assert block["recuento"] == {
+        "revisados": 0,
+        "retirados_por_revision": 1,
+        "sin_marca": 0,
+        "comprobados_en_campo": 0,
+    }
+    index = _load(after_dir / "indice.json")
+    assert "discrepancias" not in json.dumps(index)
+
+
+def test_871_recuento_de_retirados_incoherente_no_escribe_nada(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    retired = _marked(monkeypatch, review="retirado")
+    assert retired.review_notes is not None
+    wrong = dataclasses.replace(
+        retired, review_notes=dataclasses.replace(retired.review_notes, withdrawn=0)
+    )
+    with pytest.raises(PublishedLayerError, match="retirada incoherente"):
+        GeoJsonPublishedDiscrepancySink(tmp_path, REPO).publish([wrong])
     assert list(tmp_path.iterdir()) == []
 
 
@@ -752,7 +806,7 @@ def test_825_sin_la_marca_de_los_textos_o_sin_revisado_no_escribe_nada(
 
     publication = _informative(monkeypatch)
     (item,) = publication.content.items
-    unconfirmed = dataclasses.replace(
+    unconfirmed = dataclasses.replace(  # forma antigua: ya no se publica (#871)
         publication.content,
         items=(
             dataclasses.replace(
@@ -766,7 +820,7 @@ def test_825_sin_la_marca_de_los_textos_o_sin_revisado_no_escribe_nada(
         ),
     )
     sink = GeoJsonPublishedDiscrepancySink(tmp_path, REPO)
-    with pytest.raises(PublishedLayerError, match="indicios informativos"):
+    with pytest.raises(PublishedLayerError, match="revisión de indicios"):
         sink.publish([dataclasses.replace(publication, content=unconfirmed)])
     monkeypatch.setattr(informative, "INDICIO_INFORMATIVE_TEXT_VALIDATION", None)
     with pytest.raises(PublishedLayerError, match="indicios informativos"):

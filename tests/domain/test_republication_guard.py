@@ -210,12 +210,12 @@ def test_procedencia_del_indice_solo_cambia_su_fecha() -> None:
 def test_recuentos_de_lo_ensayado() -> None:
     side = {
         "revision_indicios": {
-            "recuento": {"revisados": 3, "sin_confirmar": 1, "comprobados_en_campo": 2}
+            "recuento": {"revisados": 3, "retirados_por_revision": 1, "comprobados_en_campo": 2}
         },
         "indicios_informativos": {"recuento": 4},
     }
     counts = count_published(INE, {SIDE: raw(side), CAND: raw(cand_doc(("a", "b")))})
-    assert (counts.reviewed, counts.unconfirmed, counts.informative) == (3, 1, 4)
+    assert (counts.reviewed, counts.withdrawn, counts.informative) == (3, 1, 4)
     assert (counts.field_marks, counts.stretches) == (2, 2)
     assert count_published(INE, {}).stretches == 0
 

@@ -5591,8 +5591,8 @@ def _withdrawn_context_summary(code: str, notes: WithdrawnContextNotes) -> str:
 def _review_summary(code: str, notes: IndicioReviewNotes) -> list[str]:
     """Líneas de la revisión y del campo de un municipio (#735, CA7); sin ids."""
     lines = [
-        f"{code}: revisión: revisados={notes.reviewed} sin_confirmar={notes.unconfirmed} "
-        f"marcas_campo={notes.field_marks}"
+        f"{code}: revisión: revisados={notes.reviewed} "
+        f"retirados_por_revision={notes.withdrawn} marcas_campo={notes.field_marks}"
     ]
     if notes.stale_reviews or notes.orphan_reviews or notes.stale_checks or notes.orphan_checks:
         lines.append(
@@ -7527,6 +7527,11 @@ def _republicar_decisiones(args: argparse.Namespace) -> int:
         CommandPublicationRehearsal(
             args.entradas, args.publicado, args.cache_historico, args.curated
         ),
+        # Los rechazos vigentes sobre la revisable del ensayo (#871, ADR 0153 §4), con el mismo
+        # régimen que `publicar-discrepancias`.
+        CuratedIndicioReviewFiles(
+            args.curated / "indicios", args.curated / "candidatos" / "revisoras.json"
+        ),
     )
     result = use_case.execute(codes)
     for item in result.municipalities:
@@ -7542,7 +7547,7 @@ def _republicar_decisiones(args: argparse.Namespace) -> int:
         else:
             print(
                 f"{code}: republicado ({item.files_written} ficheros; "
-                f"revisados {counts.reviewed}, sin confirmar {counts.unconfirmed}, "
+                f"revisados {counts.reviewed}, retirados por revisión {counts.withdrawn}, "
                 f"informativos {counts.informative}, marcas de campo {counts.field_marks}, "
                 f"tramos a verificar {counts.stretches})"
             )

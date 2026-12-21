@@ -620,7 +620,7 @@ export function crearVista(documento, textos) {
       lista.appendChild(li);
     };
     if (revision !== null) {
-      marca(revision.estado === "sin_confirmar" ? "pc-marca--sin-confirmar" : "pc-marca--revisado", revision.texto);
+      marca("pc-marca--revisado", revision.texto);
     }
     if (campo !== null) marca("pc-marca--campo", campo.texto);
     return lista;

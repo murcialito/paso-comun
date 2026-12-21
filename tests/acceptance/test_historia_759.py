@@ -608,19 +608,24 @@ def test_ca12_decisiones_contrarias_en_los_origenes(
 def test_ca13_rechazo_heredado_da_sin_confirmar(tmp_path: Path, marked: Any) -> None:
     """CA13. Dado un tramo unido con un rechazo heredado con su huella de origen y sin conflicto,
     cuando se publica, entonces lleva `revision.estado = "sin_confirmar"` (ADR 0129 §3 enmendado);
-    con un rechazo de una huella de origen distinta, sin marca."""
+    con un rechazo de una huella de origen distinta, sin marca.
+
+    Enmendado por #871 (ADR 0153 §1): con la huella de origen, el tramo unido se retira."""
     _, _, document, _, _ = _publish(tmp_path / "base", _records())
     (feature,) = document["features"]
     absorbed = feature["properties"]["union"]["origenes"][1]
-    for sha, expected in ((absorbed["huella_sha256"], "sin_confirmar"), ("f" * 64, None)):
+    for sha, retired in ((absorbed["huella_sha256"], True), ("f" * 64, False)):
         review = IndicioReview(
             absorbed["tramo"], absorbed["indicio"], "rejected", "revisora-a", AT, sha, "Visto."
         )
         _, _, marked_doc, _, _ = _publish(
             tmp_path / sha[:4], _records(), reviews=_Reviews(IndicioReviewSet((review,)))
         )
-        (out,) = marked_doc["features"]
-        assert out["properties"].get("revision", {}).get("estado") == expected
+        if retired:
+            assert marked_doc["features"] == []
+        else:
+            (out,) = marked_doc["features"]
+            assert "revision" not in out["properties"]
 
 
 # --- CA14 ----------------------------------------------------------------------------------

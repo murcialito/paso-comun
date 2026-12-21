@@ -4,6 +4,7 @@
 El ensayo real de los dos comandos de publicación se cubre en `tests/cli/test_republicacion.py`
 (CA3, CA7, CA8); aquí la CLI usa un ensayo doble que devuelve lo que el test decide."""
 
+import dataclasses
 import json
 import re
 from collections.abc import Mapping
@@ -82,7 +83,14 @@ def world(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> _World:
             pass
 
         def rehearse(self, code: str, current: Mapping[str, bytes | None]) -> RehearsalOutcome:
-            return w.outcome.get(code, RehearsalOutcome(dict(current)))
+            outcome = w.outcome.get(code, RehearsalOutcome(dict(current)))
+            if outcome.revisable is not None or outcome.failure is not None:
+                return outcome
+            # #871: sin retiradas, la revisable es lo publicado que deja el ensayo.
+            disc = outcome.files.get(f"discrepancias/{code}.geojson")
+            return dataclasses.replace(
+                outcome, revisable=disc or current.get(f"discrepancias/{code}.geojson")
+            )
 
     monkeypatch.setattr(republicacion, "CommandPublicationRehearsal", Fake)
     return w
@@ -126,7 +134,7 @@ def test_ca1_republica_solo_lo_que_cambia(
     assert _run(world) == 0
     out = capsys.readouterr().out
     assert re.fullmatch(
-        rf"{INE}: republicado \(2 ficheros; revisados 0, sin confirmar 0, "
+        rf"{INE}: republicado \(2 ficheros; revisados 0, retirados por revisión 0, "
         r"informativos 0, marcas de campo 0, tramos a verificar 0\)\n",
         out,
     )
@@ -160,7 +168,9 @@ def test_ca2_entrada_incompleta(world: _World, capsys: pytest.CaptureFixture[str
 
 def test_ca2_entrada_desactualizada(world: _World, capsys: pytest.CaptureFixture[str]) -> None:
     """CA2. Guarda: motivo `entrada_desactualizada` (huella del manifiesto distinta)."""
-    write_json(world.site / f"discrepancias/{INE}.geojson", discrepancies(warning="otro texto"))
+    stale = discrepancies()
+    stale["properties"] = {"capa": "discrepancias", "municipio": "otro"}  # #871: huella @2
+    write_json(world.site / f"discrepancias/{INE}.geojson", stale)
     _fail(world, capsys, "entrada_desactualizada")
 
 
@@ -263,12 +273,12 @@ def test_ca5_resumen_y_cuerpo_sin_ids_ni_arrobas(
     world: _World, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """CA5. `--resumen` escribe `republicacion@1` (por municipio: estado, motivo, recuentos; sin
-    ids ni rutas). `cuerpo-pr-republicacion --resumen --commit --salida` escribe texto fijo con
+    ids ni rutas; `@2` desde #871). `cuerpo-pr-republicacion --resumen --commit --salida` escribe texto fijo con
     recuentos; no lleva `@`, ids de tramo ni nada con forma de referencia catastral."""
     resumen = tmp_path / "salida" / "resumen.json"
     assert _run(world, "--resumen", str(resumen), codes=(INE, OTHER_INE)) == 1
     document = json.loads(resumen.read_text())
-    assert document["esquema"] == "republicacion@1"
+    assert document["esquema"] == "republicacion@2"  # #871, ADR 0153
     assert [(m["municipio"], m["estado"], m["motivo"]) for m in document["municipios"]] == [
         (OTHER_INE, "fallo", "entrada_ausente"),
         (INE, "sin_cambios", None),

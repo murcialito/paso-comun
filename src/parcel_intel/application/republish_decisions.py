@@ -4,22 +4,35 @@ entrada de publicación, solo si lo único que cambia es lo que sale de las deci
 
 Por municipio y en secuencia (comparten el índice): entrada -> miembros -> huella de lo
 publicado -> ensayo -> guarda -> escritura. Un fallo no frena a los demás. Los motivos son
-fijos y nunca llevan valores."""
+fijos y nunca llevan valores.
+
+Desde #871 (ADR 0153 §4) la guarda recibe la colección revisable del ensayo y los tramos con
+rechazo vigente según `curated/indicios` sobre ella (`reviews`), y admite que desaparezca solo
+un tramo así. La entrada vale si casa `huella_publicado@2` o, mientras queden, `@1`."""
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
+from parcel_intel.domain.indicio_package import indicio_fingerprint
+from parcel_intel.domain.indicio_public_review import retired_by_review
+from parcel_intel.domain.indicio_review import InvalidIndicioReviewError, reconcile_indicios
 from parcel_intel.domain.republication import (
+    ACCEPTED_PUBLISHED_FINGERPRINT_METHODS,
     INDEX_PROVENANCE_PATH,
+    IndicioWithdrawalCheck,
     PublicationInputError,
     PublishedChange,
     RepublicationCounts,
     RepublicationReason,
     check_republication,
+    collection_indicios,
     published_fingerprint,
     published_paths,
+    withdrawn_count,
 )
+from parcel_intel.ports.errors import IndicioReviewFileError
+from parcel_intel.ports.indicio_review_source import IndicioReviewSource
 from parcel_intel.ports.republication import (
     PublicationInputSource,
     PublicationRehearsal,
@@ -53,10 +66,13 @@ class RepublishDecisionsUseCase:
         inputs: PublicationInputSource,
         published: PublishedTree,
         rehearsal: PublicationRehearsal,
+        reviews: IndicioReviewSource | None = None,
     ) -> None:
+        """`reviews` None: la guarda de antes de #871, sin retiradas (solo tests antiguos)."""
         self._inputs = inputs
         self._published = published
         self._rehearsal = rehearsal
+        self._reviews = reviews
 
     def execute(self, codes: Sequence[str]) -> RepublicationResult:
         return RepublicationResult(tuple(self._one(code) for code in codes))
@@ -80,12 +96,15 @@ class RepublishDecisionsUseCase:
         paths = (*published_paths(code), INDEX_PROVENANCE_PATH)
         try:
             current = {path: self._published.read(path) for path in paths}
-            fingerprint = published_fingerprint(code, current)
+            fingerprints = {
+                published_fingerprint(code, current, method)
+                for method in ACCEPTED_PUBLISHED_FINGERPRINT_METHODS
+            }
         except PublicationInputError:
             return self._fail(code, "entrada_desactualizada")
         except OSError:
             return self._fail(code, "publicacion_fallida")
-        if fingerprint != manifest.published_fingerprint:
+        if manifest.published_fingerprint not in fingerprints:
             return self._fail(code, "entrada_desactualizada")
         outcome = self._rehearsal.rehearse(code, current)
         if outcome.failure is not None:
@@ -97,7 +116,23 @@ class RepublishDecisionsUseCase:
             for path in paths
             if path in outcome.files and outcome.files[path] != current[path]
         )
-        verdict = check_republication(code, changes, outcome.no_approved_candidates)
+        indicios: IndicioWithdrawalCheck | None = None
+        if self._reviews is not None:
+            sidecar = f"discrepancias/{code}.geojson.procedencia.json"
+            revisable = collection_indicios(code, outcome.revisable)
+            if revisable is None:
+                return self._fail(code, "publicacion_fallida")
+            try:
+                state = reconcile_indicios(code, revisable, self._reviews.reviews(code))
+            except (IndicioReviewFileError, InvalidIndicioReviewError, OSError):
+                return self._fail(code, "publicacion_fallida")
+            indicios = IndicioWithdrawalCheck(
+                revisable=tuple((item.tramo_id, indicio_fingerprint(item)) for item in revisable),
+                retired=retired_by_review(state),
+                withdrawn_before=withdrawn_count(current.get(sidecar)),
+                withdrawn_after=withdrawn_count(outcome.files.get(sidecar)),
+            )
+        verdict = check_republication(code, changes, outcome.no_approved_candidates, indicios)
         if not verdict.allowed:
             return self._fail(code, verdict.reason or "fuera_de_lista_blanca")
         if not changes:

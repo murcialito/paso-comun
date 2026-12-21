@@ -117,9 +117,9 @@ def test_entrada_ausente_e_incompleta_y_desactualizada() -> None:
     assert result.municipalities[0].reason == "entrada_ausente" and rehearsal.calls == 0
     result, *_ = run(RehearsalOutcome(files), inputs=Inputs({INE: manifest(INE, files)}, ("x",)))
     assert result.municipalities[0].reason == "entrada_incompleta"
-    stale = manifest(
-        INE, {**files, f"discrepancias/{INE}.geojson": raw(discrepancies(warning="otro texto"))}
-    )
+    other = discrepancies()
+    other["properties"] = {"capa": "discrepancias", "municipio": "otro"}  # #871: huella @2
+    stale = manifest(INE, {**files, f"discrepancias/{INE}.geojson": raw(other)})
     result, _, rehearsal = run(RehearsalOutcome(files), inputs=Inputs({INE: stale}))
     assert result.municipalities[0].reason == "entrada_desactualizada" and rehearsal.calls == 0
 

@@ -3,7 +3,8 @@
 `CommandPublicationRehearsal` ensaya `publicar-candidatos` y `publicar-discrepancias` de un
 municipio sobre una COPIA de `site/datos` en un temporal, con los `build_*` de `cli/main.py`
 apuntados a `<entradas>/<ine>/` (espejo de `data/derived/`). `--cruces`, `--retirados` y
-`--revisables` van al temporal y se descartan: `data/derived/` del checkout no cambia. El
+`--revisables` van al temporal: `data/derived/` del checkout no cambia. La colección revisable
+del ensayo se devuelve a la guarda (#871, ADR 0153 §4) y después se descarta. El
 reloj es inyectado y lanza si se llama (un `today()` escondido cambiaría una fecha
 publicada): el municipio falla con motivo `reloj`. Única excepción: la fecha de procedencia
 de una cobertura histórica vacía, constante y que no llega a lo publicado. Sin red, sin LLM,
@@ -89,10 +90,12 @@ class CommandPublicationRehearsal:
             for path in (*published_paths(municipality_code), INDEX_PROVENANCE_PATH):
                 target = site / path
                 files[path] = target.read_bytes() if target.is_file() else None
+            revisable = work / "revisables" / f"{municipality_code}.geojson"
             return RehearsalOutcome(
                 files,
                 no_approved_candidates=no_approved,
                 counts=count_published(municipality_code, files),
+                revisable=revisable.read_bytes() if revisable.is_file() else None,
             )
 
     def _run(self, code: str, work: Path, site: Path) -> bool:

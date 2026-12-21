@@ -7,6 +7,7 @@ import pytest
 
 from parcel_intel.domain.indicio_public_review_texts import INDICIO_IMAGES_WARNING_REVIEWED
 from parcel_intel.domain.republication import (
+    LEGACY_PUBLISHED_FINGERPRINT_METHOD,
     PUBLICATION_INPUT_MEMBERS,
     PublicationInputError,
     PublicationInputManifest,
@@ -80,21 +81,32 @@ def test_lo_que_no_depende_de_las_decisiones_cambia_la_huella() -> None:
     base = _fingerprint()
     provenance = discrepancies_provenance()
     provenance["fecha_descarga"] = "2026-12-06"  # una fecha_consulta o de descarga
+    collection = discrepancies()
+    collection["properties"]["municipio"] = "otro"  # type: ignore[index]
+    for path, document in {
+        f"discrepancias__{INE}.geojson.procedencia.json": provenance,
+        f"discrepancias__{INE}.geojson": collection,
+    }.items():
+        assert _fingerprint(**{path: document}) != base, path
+
+
+def test_huella_2_no_cuenta_las_features_de_los_indicios_y_la_1_si() -> None:
+    """#871, ADR 0153 §4: con `@2` una retirada por revisión no desactualiza la entrada; `@1`
+    (entradas antiguas) sigue contando las features."""
     geometry = discrepancies()
     geometry["features"][0]["geometry"]["coordinates"][0][0] = -3.6  # type: ignore[index]
     indicio = discrepancies()
     indicio["features"][0]["properties"]["indicio"] = "otro"  # type: ignore[index]
     other_warning = discrepancies(warning="Texto no aprobado")
-    for path, document in {
-        f"discrepancias__{INE}.geojson.procedencia.json": provenance,
-        f"discrepancias__{INE}.geojson": geometry,
-    }.items():
-        assert _fingerprint(**{path: document}) != base, path
-    assert _fingerprint(**{f"discrepancias__{INE}.geojson": indicio}) != base
-    assert _fingerprint(**{f"discrepancias__{INE}.geojson": other_warning}) != base
     removed = discrepancies()
     removed["features"] = removed["features"][:1]  # type: ignore[index]
-    assert _fingerprint(**{f"discrepancias__{INE}.geojson": removed}) != base
+    path = f"discrepancias__{INE}.geojson"
+    legacy = LEGACY_PUBLISHED_FINGERPRINT_METHOD
+    base_1 = published_fingerprint(INE, _files(), legacy)
+    assert base_1 != _fingerprint()
+    for document in (geometry, indicio, other_warning, removed):
+        assert _fingerprint(**{path: document}) == _fingerprint()
+        assert published_fingerprint(INE, _files(**{path: document}), legacy) != base_1
 
 
 def test_una_capa_ausente_no_es_lo_mismo_que_una_presente() -> None:

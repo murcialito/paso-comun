@@ -782,16 +782,13 @@ export function mensajeErrorCapa(capa, municipio) {
 
 // Opciones de estilo que `mapa.anadirCapa` espera, a partir de la descripción de `config.js`
 // (#165): `{ clave }` fija o `{ claveDe }`, que elige la clave por una propiedad del trazado.
-// Historia #736: con `config`, una capa cuyo estilo declara `sinConfirmar` pinta con esa clave los
-// tramos con revisión «sin confirmar» válida (publicada y con el texto aprobado); no cambia nada más.
+// Historia #871 (ADR 0153): la marca de revisión no cambia el estilo; `config` se acepta por
+// compatibilidad con las llamadas de siempre.
 export function opcionesDeEstilo(capa, config = null) {
-  const { clave, porPropiedad, claves, defecto, sinConfirmar } = capa.estilo;
+  const { clave, porPropiedad, claves, defecto } = capa.estilo;
   if (clave !== undefined) return { clave };
   return {
     claveDe: (propiedades) => {
-      if (sinConfirmar !== undefined && config !== null && revisionIndicio(propiedades, config)?.estado === "sin_confirmar") {
-        return sinConfirmar;
-      }
       const valor = propiedades?.[porPropiedad];
       return typeof valor === "string" && Object.hasOwn(claves, valor) ? claves[valor] : defecto;
     },
@@ -799,11 +796,12 @@ export function opcionesDeEstilo(capa, config = null) {
 }
 
 // Historia #736 (#515 §7): marca de revisión a mano de un indicio publicado (#735). Lista blanca
-// cerrada: `revision = {estado, texto}` con estado «revisado» o «sin_confirmar» y el texto igual a
-// la copia aprobada de `config.js`. Ausente: `null` sin ruido. De forma desconocida o con otro
-// texto: `null` (el tramo se pinta y se muestra como antes) y un `console.error` por propiedad,
-// sin el texto. No recalcula nada ni lee motivos.
-const ESTADOS_REVISION = Object.freeze({ revisado: "revisado", sin_confirmar: "sinConfirmar" });
+// cerrada: `revision = {estado, texto}` con estado «revisado» y el texto igual a la copia aprobada
+// de `config.js`. Ausente: `null` sin ruido. De forma desconocida o con otro texto: `null` (el
+// tramo se pinta y se muestra como antes) y un `console.error` por propiedad, sin el texto. No
+// recalcula nada ni lee motivos. Historia #871 (ADR 0153 §5): un `sin_confirmar` de un fichero
+// antiguo es una forma desconocida (ADR 0129 §9).
+const ESTADOS_REVISION = Object.freeze({ revisado: "revisado" });
 const registradas = new WeakSet();
 
 function registrarUna(propiedades, mensaje) {
