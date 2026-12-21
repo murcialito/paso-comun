@@ -386,7 +386,8 @@ LINE_RE = re.compile(
     r"^(?P<ine>\d{5}): (?P<n>\d+) indicios \(con eje=(?P<con>\d+), sin eje=(?P<sin>\d+)"
     r"(?:: (?P<motivos>[a-z_=0-9, ]+))?\), (?P<t>\d+) tramos \(muy_corto=(?P<mc>\d+)\), "
     r"trozos=(?P<k>\d+) \(sin tramo=(?P<st>\d+)(?:: [a-z_=0-9, ]+)?\), "
-    r"fuera del municipio \(indicios=\d+, trozos=\d+\) -> .+\.json$"
+    r"fuera del municipio \(indicios=\d+, trozos=\d+\), "
+    r"no significativos \(indicios=\d+, tramos=\d+, trozos=\d+\) -> .+\.json$"  # #843
 )
 HIST_RE = re.compile(
     r"^(?P<ine>\d{5}): longitudes de tramo: <25=\d+ 25-50=\d+ 50-100=\d+ 100-250=\d+ "

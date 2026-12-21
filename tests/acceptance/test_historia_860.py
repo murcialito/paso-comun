@@ -94,13 +94,15 @@ CADASTRAL_REFERENCE = re.compile(r"\b\d{7}[A-Z]{2}\d{4}[A-Z](?:\d{4}[A-Z]{2})?\b
 # cambio es la etiqueta del criterio (`discrepancia_trazados@3`/`v3` → `@4`/`v4`). Los dos de
 # discrepancias y el manifiesto de indicios también: además de la etiqueta cambian los ids (de
 # registro, públicos y `ids_anteriores`; el criterio va en el id, ADR 0044 §3); geometrías,
-# imágenes y textos son los mismos.
+# imágenes y textos son los mismos. El de la procedencia de discrepancias se recalculó en #843:
+# el bloque `tramos` pasa a `tramos_indicio@4`, con `umbrales.longitud_descarte_m` y la clave
+# `sin_tramos_significativos` (ADR 0149); la capa no cambia.
 BEFORE = {
     "candidatos.geojson": "9630ec88c42e2fe19a4f1f4c7823af2ff5d1fc1937e3f0b3a950fb9f9b09fe3c",
     "candidatos.procedencia": "36c7569b2b2def3d5099a00254f65296a954ee6e9024b70fbfd60069703a6b5e",
     "comparacion_v2": "1748369478be2601494a0b0972ea5485a90e16fcd704d085f859d3a4b4baac86",
     "discrepancias.geojson": "e8568dbf8c74d6b5432922bb9d8c8b197536bb80ca58f5a6e6ab89bf24a5e7c4",
-    "discrepancias.procedencia": "721dc0595113694c86b4c7d65c3258f0e2aa07d7e935068f58a4ee0238d0aa5b",
+    "discrepancias.procedencia": "015343f44a24ada880426981bb177212503a84d17f7641bdb9127d31d0b58a45",
     "comparacion_indicios_v2": "7a3784b4a76ea8e785bdf51ae7e961b4e08a360445d7a49a13a96d93cc91abb7",
 }
 
