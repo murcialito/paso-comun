@@ -2712,3 +2712,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `tests/conftest.py`, cualquier historia que añada un `--<algo>` interno con directorio por defecto.
 - **Lección** (#870): un miembro nuevo de la entrada de publicación (ADR 0146) basta con añadirlo a `optional_input_members`; `subir-entrada-publicacion`, el manifiesto y el ensayo lo recogen solos. Hay que actualizar el test que cuenta los miembros (`len(members) == 16`) y, en el ensayo de `republicar-decisiones`, apuntar el directorio nuevo a un temporal (`work / "revisables"`) para que `data/derived/` del checkout no cambie.
   - **Aplica a**: `domain/republication.py`, `cli/republicacion.py`.
+## Lección de #863: el sondeo del privado compara entradas, no el commit de `main`
+
+- Un `schedule` que usara la clave completa (empieza por el commit de `main` del público) lanzaría una republicación completa con cada PR de código fusionada o con la propia PR de republicación. En un sondeo solo cuentan las posiciones 2-4 y 8-9 de la clave (`curated/{candidatos,indicios,campo}` y los dos catálogos); `site/datos` y el commit no.
+- Sin clave previa un sondeo da trabajo (`-n "$previa"` se comprueba aparte): el primer intento nunca se salta.
+  - **Aplica a**: plantillas de workflows del privado con `schedule`; cambios en la composición de la clave (si se reordena, actualizar `cut -f`).
