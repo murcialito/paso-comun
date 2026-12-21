@@ -363,3 +363,48 @@ def test_reviewer_file_valida_su_contenido() -> None:
         ReviewerFile("ana-r", (_review(CID_2), _review(CID_1)))
     with pytest.raises(InvalidBackofficeExportError, match="nombre"):
         ReviewerFile("ana_r", ())
+
+
+# --- Historia #839 (ADR 0156) ----------------------------------------------------------------
+
+
+def _decision_839(decision: str = "rechazado", qualifiers: tuple[str, ...] = ()) -> object:
+    from datetime import UTC, datetime
+
+    from parcel_intel.domain.backoffice_export import ExportedDecision
+
+    return ExportedDecision(
+        candidate_id="0123456789abcdef",
+        candidate_sha256="a" * 64,
+        decision=decision,  # type: ignore[arg-type]
+        reviewer="ana-r",
+        decided_at=datetime(2026, 12, 1, 9, tzinfo=UTC),
+        decision_id="d000000000000001",
+        mode="simple",
+        qualifiers=qualifiers,  # type: ignore[arg-type]
+    )
+
+
+def test_calificativos_de_una_decision_exportada_839() -> None:
+    from dataclasses import replace
+
+    import pytest as _pytest
+
+    from parcel_intel.domain.backoffice_export import (
+        InvalidBackofficeExportError,
+        merge_reviewer_file,
+        to_candidate_review,
+    )
+
+    decision = _decision_839(qualifiers=("desplazado_transitable",))
+    review = to_candidate_review(decision)  # type: ignore[arg-type]
+    assert review.qualifiers == ("desplazado_transitable",)
+    with _pytest.raises(InvalidBackofficeExportError, match="solo con una revisión rechazado"):
+        _decision_839("aprobado", ("desplazado_transitable",))
+    # Reconvertir es una decisión posterior: sale `actualizada`; mismo instante distinto: error.
+    plain = to_candidate_review(_decision_839())  # type: ignore[arg-type]
+    later = replace(review, reviewed_at=review.reviewed_at.replace(hour=10))  # type: ignore[union-attr]
+    merged = merge_reviewer_file("ana-r", (plain,), (later,))
+    assert merged.outcomes == (("0123456789abcdef", "actualizada"),)
+    with _pytest.raises(InvalidBackofficeExportError):
+        merge_reviewer_file("ana-r", (plain,), (review,))

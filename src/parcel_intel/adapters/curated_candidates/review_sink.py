@@ -3,7 +3,8 @@ ADR 0094 (desarrolla el §5 del ADR 0078).
 
 Formato de #237 (el que lee `files.py`, que no cambia), serializado de forma determinista:
 entradas por `candidate_id`, claves en el orden `candidate_id, review, reviewed_by,
-reviewed_at, candidate_sha256, review_note` (se omiten las vacías), `indent=2`,
+reviewed_at, candidate_sha256, review_note, calificativos` (se omiten las vacías; la última,
+de #839 y ADR 0156, solo en un rechazo con calificativos), `indent=2`,
 `ensure_ascii=False` y salto de línea final.
 
 Escritura todo o nada por municipio: se prepara el directorio `revisiones/` entero en la
@@ -44,6 +45,8 @@ def review_entry(review: CandidateReview) -> dict[str, object]:
         entry["candidate_sha256"] = review.candidate_sha256
     if review.review_note is not None:
         entry["review_note"] = review.review_note
+    if review.qualifiers:
+        entry["calificativos"] = list(review.qualifiers)
     return entry
 
 

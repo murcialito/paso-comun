@@ -76,7 +76,7 @@ const claves_ = (e) => [...e.decisiones.objetos.keys()];
 
 // --- CA1 ----------------------------------------------------------------------------------------
 
-test("H463 CA1: una decisión válida da 201 y deja un objeto decision@1 con el alias y el reloj del Worker", async () => {
+test("H463 CA1: una decisión válida da 201 y deja un objeto decision@2 con el alias y el reloj del Worker", async () => {
   const { e, yo } = await montar();
   const r = await yo("pc-1").decidir(cuerpoDe(C1, "aprobado", { nota: NOTA }));
   assert.equal(r.status, 201);
@@ -89,7 +89,7 @@ test("H463 CA1: una decisión válida da 201 y deja un objeto decision@1 con el 
   assert.equal(clave, `decisiones/${INE}/${C1}/pc-1/${compacto}-${cuerpo.decision_id}.json`);
   const guardado = JSON.parse(e.decisiones.objetos.get(clave).valor);
   assert.deepEqual(guardado, {
-    esquema: "decision@1",
+    esquema: "decision@2",
     decision_id: cuerpo.decision_id,
     municipio: INE,
     candidate_id: C1,

@@ -3,12 +3,16 @@
 // No es un test: lo lanza pytest con `node escenarios-exportacion.mjs '<json>'`, donde el JSON es
 // `{"candidatos": {papel: {"id", "sha"}}, "alias": {"a", "b", "t"}}` con los ids y las huellas
 // reales de la fixture de Python. Escribe en la salida estándar, por escenario, la `exportacion@1`
-// que da el Worker y los `decision@1` guardados en el bucket falso. Sin red.
+// que da el Worker y los documentos guardados en el bucket falso (`decision@2` desde #839). Sin red.
+//
+// Historia #839 (ADR 0156): con `"con_calificativos": true` en el JSON se añade el escenario
+// `rechazo_calificado` (dos rechazos en doble, uno con calificativo y otro sin él). Sin esa clave la
+// salida es la de siempre.
 
 import { CABECERAS } from "../src/respuestas.js";
 import { escenario, generarClaves, jwtValido, revisorasPara } from "./dobles.mjs";
 
-const { candidatos, alias } = JSON.parse(process.argv[2]);
+const { candidatos, alias, con_calificativos: conCalificativos = false } = JSON.parse(process.argv[2]);
 const ORIGEN = "https://paso-comun-revision.ejemplo.workers.dev";
 const INE = "28043";
 const NOTA = "Se ve.";
@@ -27,7 +31,7 @@ const indice = {
   candidatos: Object.values(candidatos).map((c) => ({ candidate_id: c.id, candidate_sha256: c.sha })),
 };
 
-// [papel, alias, decision]
+// [papel, alias, decision, calificativos?]
 const ESCENARIOS = {
   acuerdo: { doble: true, pasos: [["aprobado", alias.a, "aprobado"], ["aprobado", alias.b, "aprobado"]] },
   rechazo_doble: { doble: true, pasos: [["rechazado", alias.a, "rechazado"], ["rechazado", alias.b, "rechazado"]] },
@@ -38,6 +42,12 @@ const ESCENARIOS = {
   },
   transicion: { doble: false, pasos: [["sin_revision", alias.a, "aprobado"]] },
 };
+if (conCalificativos) {
+  ESCENARIOS.rechazo_calificado = {
+    doble: true,
+    pasos: [["rechazado", alias.a, "rechazado", ["desplazado_transitable"]], ["rechazado", alias.b, "rechazado"]],
+  };
+}
 
 const salida = {};
 for (const [nombre, { doble, pasos }] of Object.entries(ESCENARIOS)) {
@@ -47,7 +57,7 @@ for (const [nombre, { doble, pasos }] of Object.entries(ESCENARIOS)) {
     indices: { [INE]: indice },
     env: doble ? { REVISION_DOBLE: "1" } : {},
   });
-  for (const [papel, quien, decision] of pasos) {
+  for (const [papel, quien, decision, calificativos] of pasos) {
     e.tiempo.avanzar(2000);
     const r = await e.pedir("/api/decisiones", {
       jwt: jwts[quien],
@@ -59,6 +69,7 @@ for (const [nombre, { doble, pasos }] of Object.entries(ESCENARIOS)) {
         candidate_sha256: candidatos[papel].sha,
         decision,
         nota: decision === "aprobado" ? undefined : NOTA,
+        calificativos,
       }),
     });
     if (r.status !== 201) throw new Error(`${nombre}: ${r.status}`);
