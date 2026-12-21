@@ -121,6 +121,7 @@ from parcel_intel.domain.indicio_stretches import (
     IndicioStretches,
     StretchFileMismatchError,
     check_stretch_file,
+    stretches_unpublished,
 )
 from parcel_intel.domain.indicio_union import contrast_groups, merge_contrast_sources
 from parcel_intel.domain.infrastructure_crossing import (
@@ -366,6 +367,7 @@ class PublishDiscrepanciesUseCase:
                     p.stretch_notes.too_short,
                     p.stretch_notes.indicios_without_stretches,
                     p.stretch_notes.outside_municipality,
+                    p.stretch_notes.not_significant,
                 )
                 for p in publications
             ),
@@ -506,11 +508,12 @@ class PublishDiscrepanciesUseCase:
         except NotPublishableReportError as error:
             raise _MunicipalityFailed(error.reason) from error  # sin «no publicable:»
         stretches = self._indicio_stretches(code, report, internal, ids)
-        # Sin tramos en su municipio (#793): no se publica, y tampoco cuenta como retirado por #416.
+        # Sin tramos en su municipio (#793) o sin tramos significativos (#843): no se publica, y
+        # tampoco cuenta como retirado por #416.
         in_municipality = tuple(
             (record_id, public_id)
             for record_id, public_id in ids
-            if stretches[record_id].no_axis_reason != "sin_tramos_en_municipio"
+            if not stretches_unpublished(stretches[record_id])
         )
         decided = self._decide_withdrawals(code, report, internal, in_municipality, stretches)
         by_record: Mapping[str, IndicioWithdrawal] = decided[0] if decided is not None else {}

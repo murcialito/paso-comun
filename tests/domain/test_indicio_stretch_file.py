@@ -126,3 +126,67 @@ def test_motivos_sin_ids() -> None:
         st.STRETCH_FILE_METHOD,
     ):
         assert "tramos-indicio" in reason and "ti-" not in reason
+
+
+def _short_file() -> st.IndicioStretchFile:
+    """Un indicio con un tramo y otro descartado por corto (#843)."""
+    with_short = st.compute_stretches(
+        "a" * 16,
+        "SOLAPE",
+        "ign_red_transporte",
+        (((X + 10, Y + 2), (X + 15, Y + 2)), ((X + 500, Y), (X + 700, Y))),
+        AXIS,
+        20.0,
+        "28043",
+        ("28043",),
+        WORLD,
+    )
+    return replace(_file(), indicios=(with_short, _file().indicios[1]))
+
+
+def test_tramos_descartados_coherentes_pasan_y_los_incoherentes_no() -> None:
+    file = _short_file()
+    indicio = file.indicios[0]
+    assert indicio.discarded_km == ((10.0, 15.0),)
+    _check(file)
+
+    def with_first(**changes: object) -> st.IndicioStretchFile:
+        return replace(file, indicios=(replace(indicio, **changes), file.indicios[1]))  # type: ignore[arg-type]
+
+    for bad in (
+        ((15.0, 10.0),),  # al revés
+        ((10.0, 20.0),),  # no es corto
+        ((10.0, 15.0), (12.0, 14.0)),  # solapados o desordenados
+        ((550.0, 555.0),),  # encima de un tramo
+    ):
+        assert _reason(with_first(discarded_km=bad)) == st.STRETCH_FILE_INVALID
+    # Un trozo `tramo_no_significativo` sin km descartados no es coherente.
+    assert _reason(with_first(discarded_km=())) == st.STRETCH_FILE_INVALID
+
+
+def test_sin_tramos_significativos_necesita_descartados() -> None:
+    only_short = st.compute_stretches(
+        "a" * 16,
+        "SOLAPE",
+        "ign_red_transporte",
+        (((X + 10, Y + 2), (X + 15, Y + 2)), ((X + 500, Y), (X + 507, Y))),
+        AXIS,
+        20.0,
+        "28043",
+        ("28043",),
+        WORLD,
+    )
+    assert only_short.no_axis_reason == "sin_tramos_significativos"
+    file = replace(_file(), indicios=(only_short, _file().indicios[1]))
+    _check(file)
+    broken = replace(only_short, discarded_km=())
+    file = replace(file, indicios=(broken, file.indicios[1]))
+    assert _reason(file) == st.STRETCH_FILE_INVALID
+
+
+def test_umbral_de_descarte_en_los_umbrales() -> None:
+    assert st.stretch_thresholds()["longitud_descarte_m"] == st.STRETCH_DISCARD_BELOW_M
+    thresholds = dict(st.stretch_thresholds())
+    del thresholds["longitud_descarte_m"]
+    file = replace(_file(), thresholds=tuple(sorted(thresholds.items())))
+    assert _reason(file) == st.STRETCH_FILE_METHOD

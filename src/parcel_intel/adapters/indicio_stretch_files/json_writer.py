@@ -15,6 +15,7 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from parcel_intel.domain.indicio_stretches import (
+    STRETCH_DISCARD_BELOW_M,
     STRETCH_MAX_JUMP_M,
     STRETCH_MAX_OFFSET_FACTOR,
     STRETCH_MAX_OFFSET_MIN_M,
@@ -73,6 +74,7 @@ ALLOWED_KEYS = frozenset(
         "salto_max_m",
         "hueco_fusion_m",
         "longitud_minima_m",
+        "longitud_descarte_m",
         "nota",
         # informe y procedencia
         "criterio",
@@ -97,6 +99,7 @@ ALLOWED_KEYS = frozenset(
         "muy_cortos",
         "trozos",
         "trozos_sin_tramo",
+        "tramos_descartados",
         # indicios, tramos y trozos
         "indicio",
         "tipo",
@@ -114,6 +117,7 @@ ALLOWED_KEYS = frozenset(
         "tramo",
         "otros_tramos",
         "intervalos_km",
+        "tramos_descartados_km",
     }
 )
 """Claves fijas. Las de `sin_eje` y `trozos_sin_tramo` son motivos cerrados y se comprueban
@@ -198,6 +202,7 @@ def _indicio(indicio: IndicioStretches) -> dict[str, object]:
         "detalle": indicio.no_axis_detail,
         "tramos": [_stretch(s) for s in indicio.stretches],
         "trozos": [_piece(p) for p in indicio.pieces],
+        "tramos_descartados_km": [[a, b] for a, b in indicio.discarded_km],
     }
 
 
@@ -213,6 +218,7 @@ def summary(report: MunicipalIndicioStretchReport) -> dict[str, object]:
         "muy_cortos": sum(1 for s in stretches if s.too_short),
         "trozos": sum(len(i.pieces) for i in report.indicios),
         "trozos_sin_tramo": dict(sorted(unmapped.items())),
+        "tramos_descartados": sum(len(i.discarded_km) for i in report.indicios),
     }
 
 
@@ -235,6 +241,7 @@ def report_to_document(report: MunicipalIndicioStretchReport) -> dict[str, objec
             "salto_max_m": STRETCH_MAX_JUMP_M,
             "hueco_fusion_m": STRETCH_MERGE_GAP_M,
             "longitud_minima_m": STRETCH_MIN_LENGTH_M,
+            "longitud_descarte_m": STRETCH_DISCARD_BELOW_M,
             "nota": THRESHOLDS_NOTE,
         },
         "informe_discrepancias": {

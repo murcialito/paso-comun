@@ -24,6 +24,7 @@ from typing import Final, Literal, get_args
 
 from parcel_intel.domain.geometry import Line, MultiLineGeometry, distance_point_to_shape
 from parcel_intel.domain.human_review import github_user_key
+from parcel_intel.domain.indicio_stretches import STRETCH_DISCARD_BELOW_M
 
 TRANSFER_METHOD: Final = "traslado_revision@1"
 TRANSFER_MIN_OVERLAP: Final = 0.5
@@ -44,6 +45,7 @@ NoTransferReason = Literal[
     "tipo_distinto",
     "via_distinta",
     "no_vigente",
+    "tramo_no_significativo",
 ]
 TRANSFER_COLLECTIONS: Final[tuple[str, ...]] = get_args(TransferCollection)
 NO_TRANSFER_REASONS: Final[tuple[str, ...]] = get_args(NoTransferReason)
@@ -111,6 +113,8 @@ class TransferElement:
     interval_km: tuple[float, float] | None  # km_inicio, km_fin si con_eje
     lines: tuple[Line, ...]  # tramo de candidato en EPSG:25830 (vacío en indicios)
     fingerprint: str  # huella vigente (indicio_fingerprint / candidate_fingerprint)
+    length_m: float | None = None
+    """`longitud_m` publicada del tramo (None sin eje y en candidatos; ADR 0149)."""
 
 
 @dataclass(frozen=True)
@@ -275,7 +279,9 @@ def match_elements(
     """Regla de correspondencia del ADR 0148 §1, solo para los elementos viejos de `reviewed`.
     Se traslada si el viejo tiene exactamente un candidato nuevo y ese nuevo lo es de un solo
     viejo revisado. Sin candidato, el motivo es el del par que más lejos llegó en el orden de
-    CA2. Ordenado por id de origen."""
+    CA2; si ese motivo es `sin_pareja` o `solape_insuficiente` y el tramo viejo mide menos de
+    `STRETCH_DISCARD_BELOW_M`, es `tramo_no_significativo` (ADR 0149). Ordenado por id de
+    origen."""
     origins = sorted((o for o in old if o.element_id in reviewed), key=lambda o: o.element_id)
     matches: dict[str, list[tuple[TransferElement, float]]] = {}
     failures: dict[str, NoTransferReason] = {}
@@ -298,6 +304,12 @@ def match_elements(
         found = matches[origin.element_id]
         if not found:
             reason = failures[origin.element_id]
+            if (
+                reason in ("sin_pareja", "solape_insuficiente")
+                and origin.length_m is not None
+                and origin.length_m < STRETCH_DISCARD_BELOW_M
+            ):
+                reason = "tramo_no_significativo"  # el tramo ya no existe por corto (ADR 0149)
             no_transfers.append(NoTransfer(collection, origin.element_id, reason))
             continue
         if len(found) > 1:
