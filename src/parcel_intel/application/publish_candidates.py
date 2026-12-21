@@ -25,6 +25,7 @@ from parcel_intel.domain.cadastre_codes import (
     cadastre_municipality,
 )
 from parcel_intel.domain.candidate_review import (
+    CandidateReviewSet,
     CandidateReviewState,
     InvalidCandidateReviewError,
     StaleCandidateApprovalError,
@@ -38,6 +39,7 @@ from parcel_intel.domain.convergence import (
     InvalidConvergenceTableError,
     stretch_from_candidate,
 )
+from parcel_intel.domain.cut_candidate import MunicipalCutCandidateReport
 from parcel_intel.domain.disappearance import (
     InvalidYearObservationError,
     StaleYearObservationError,
@@ -60,6 +62,7 @@ from parcel_intel.domain.published_candidate import (
 from parcel_intel.domain.published_comparison import ComparisonManifestNotUsableError
 from parcel_intel.domain.published_convergence import ConvergenceNotPublishableError
 from parcel_intel.domain.published_layers import PublishedFile
+from parcel_intel.domain.review_transfer import transfer_problem
 from parcel_intel.ports.candidate_review_source import CandidateReviewSource
 from parcel_intel.ports.comparison_manifest_source import ComparisonManifestSource
 from parcel_intel.ports.comparison_series import ComparisonSeriesSource
@@ -68,11 +71,13 @@ from parcel_intel.ports.errors import (
     CandidateReviewFileError,
     ComparisonManifestFileError,
     CutCandidateFileError,
+    FieldCheckFileError,
     HistoricCoverageError,
     MeasurementReportUnavailableError,
     TrailLayerFileError,
     YearObservationFileError,
 )
+from parcel_intel.ports.field_check_source import FieldCheckSource
 from parcel_intel.ports.measurement_report_source import MeasurementReportSource
 from parcel_intel.ports.published_candidate_sink import PublishedCandidateSink
 from parcel_intel.ports.year_observation_source import YearObservationSource
@@ -165,9 +170,13 @@ class PublishCandidatesUseCase:
         convergence: BuildConvergenceTablesUseCase,
         series: ComparisonSeriesSource,
         observations: YearObservationSource | None = None,
+        field_checks: FieldCheckSource | None = None,
     ) -> None:
         self._measurement = measurement
         self._observations = observations
+        # Solo para validar los traslados (#847, ADR 0148): un origen con una comprobación de
+        # campo y sin revisión es válido.
+        self._field_checks = field_checks
         self._convergence = convergence
         self._candidates = candidates
         self._reviews = reviews
@@ -246,7 +255,9 @@ class PublishCandidatesUseCase:
                     "sin manifiesto de la serie de vuelos; ejecuta imagenes-serie"
                 )
             summary = summarize_measurement(measurement, report.method)
-            state = reconcile(report, self._reviews.reviews(code))
+            review_set = self._reviews.reviews(code)
+            self._check_transfers(code, report, review_set)
+            state = reconcile(report, review_set)
             # Lo de #170 y #172 primero, sin leer capas ni curated/historico (CA12 de #315).
             check_approved_publishable(state, manifest, series)
             tables, failures = self._tables(code, state)
@@ -260,6 +271,8 @@ class PublishCandidatesUseCase:
             ComparisonManifestFileError,
         ) as error:
             raise _MunicipalityFailed(str(error)) from error
+        except FieldCheckFileError as error:
+            raise _MunicipalityFailed(error.detail) from error
         except YearObservationFileError as error:
             raise _MunicipalityFailed(
                 f"{error}; corrígelo en curated/candidatos/{code}/observaciones.json"
@@ -313,6 +326,22 @@ class PublishCandidatesUseCase:
             raise _MunicipalityFailed(f"{_TABLE}: {error.reason}") from error
         except (InvalidConvergenceRowError, InvalidConvergenceTableError) as error:
             raise _MunicipalityFailed(f"{_TABLE}: {_INVALID_ROW}") from error
+
+    def _check_transfers(
+        self, code: str, report: MunicipalCutCandidateReport, review_set: CandidateReviewSet
+    ) -> None:
+        """Traslados de candidatos válidos ante el fichero que se publica (#847, CA6)."""
+        transfers = tuple(t for t in review_set.transfers if t.collection == "candidatos")
+        if not transfers:
+            return
+        origins = {r.candidate_id for r in review_set.reviews if r.status != "proposed"}
+        if self._field_checks is not None:
+            checks = self._field_checks.checks(code)
+            origins |= {c.element_id for c in checks.checks if c.collection == "candidatos"}
+        present: dict[str, str | None] = {c.candidate_id: None for c in report.candidates}
+        problem = transfer_problem(transfers, present, origins)
+        if problem is not None:
+            raise _MunicipalityFailed(problem)
 
     def _tables(
         self, code: str, state: CandidateReviewState

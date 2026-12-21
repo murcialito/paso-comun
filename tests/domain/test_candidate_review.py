@@ -443,6 +443,42 @@ def test_resolve_reviews_coincide_con_reconcile_y_lanza_las_mismas_excepciones()
     assert str(found.value) == str(expected.value)
 
 
+# -- Traslados (historia #847, ADR 0148) ------------------------------------------------------
+
+
+def _moved_set(*reviews: CandidateReview, target: CutCandidate = APPROVED) -> CandidateReviewSet:
+    from parcel_intel.domain.review_transfer import ReviewTransfer
+
+    transfer = ReviewTransfer(
+        "candidatos", "f000000000000001", None, "1" * 64, target.candidate_id, None,
+        candidate_fingerprint(target), 0.9,
+    )  # fmt: skip
+    return CandidateReviewSet(tuple(reviews), transfers=(transfer,))
+
+
+def test_traslado_de_candidato_copia_la_revision_entera() -> None:
+    old = _approved(candidate_id="f000000000000001", candidate_sha256="1" * 64)
+    old = dataclasses.replace(old, review_note="Visto con la ortofoto.")
+    state = reconcile(generar.report(), _moved_set(old))
+    (item,) = (c for c in state.candidates if c.candidate.candidate_id == CID)
+    assert item.status == "approved" and state.orphans == ()
+    (used,) = item.used
+    assert used == dataclasses.replace(
+        old, candidate_id=CID, candidate_sha256=candidate_fingerprint(APPROVED)
+    )
+
+
+def test_traslado_de_candidato_no_lleva_propuestas_ni_aprobaciones_caducadas() -> None:
+    stale = _approved(candidate_id="f000000000000001", candidate_sha256="7" * 64)
+    state = reconcile(generar.report(), _moved_set(stale))
+    (item,) = (c for c in state.candidates if c.candidate.candidate_id == CID)
+    assert item.status == "proposed"
+    assert [r.candidate_id for r in state.orphans] == ["f000000000000001"]
+    proposed = CandidateReview("f000000000000001", "proposed")
+    state = reconcile(generar.report(), _moved_set(proposed))
+    assert [r.candidate_id for r in state.orphans] == ["f000000000000001"]
+
+
 # --- Historia #839 (ADR 0156): calificativos informativos del rechazo -------------------------
 
 DESPL: CandidateQualifier = "desplazado_transitable"

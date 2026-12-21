@@ -9,6 +9,8 @@ versionada en un repo **público**. Formato cerrado, un fichero por revisora:
                      "reviewed_at": "2026-12-03T10:00:00+01:00",
                      "huella_sha256": "<64 hex>", "review_note": "opcional"}]}
 
+Los traslados de `<root>/<ine>/traslados/` (historia #847, ADR 0148) entran en el set.
+
 `review` solo `aprobado` o `rechazado`; `reviewed_by` igual al nombre del fichero; una entrada
 por `tramo`. El régimen (una o dos revisoras) sale de `curated/candidatos/revisoras.json`, el
 mismo fichero de los candidatos. Sin directorio `revisiones/`: sin revisiones (transición).
@@ -31,6 +33,7 @@ from parcel_intel.adapters.curated_candidates.files import (
     optional_text,
     parse_roster,
 )
+from parcel_intel.adapters.curated_candidates.transfers import read_transfers
 from parcel_intel.domain.candidate_review import TRANSITION, ReviewerRoster
 from parcel_intel.domain.human_review import github_user_key, is_github_user
 from parcel_intel.domain.indicio_review import (
@@ -41,7 +44,7 @@ from parcel_intel.domain.indicio_review import (
     InvalidIndicioReviewError,
     is_tramo_id,
 )
-from parcel_intel.ports.errors import IndicioReviewFileError
+from parcel_intel.ports.errors import IndicioReviewFileError, ReviewTransferFileError
 
 REVIEWERS_DIRECTORY = "revisiones"
 
@@ -147,7 +150,14 @@ class CuratedIndicioReviewFiles:
     def reviews(self, municipality_code: str) -> IndicioReviewSet:
         if not _MUNICIPALITY_RE.fullmatch(municipality_code):
             raise ValueError("código INE de 5 dígitos esperado")
-        return IndicioReviewSet(self._by_reviewer(municipality_code), self._roster())
+        reviews = self._by_reviewer(municipality_code)
+        try:
+            transfers = read_transfers(
+                self._root / municipality_code, "indicios", municipality_code
+            )
+        except ReviewTransferFileError as exc:
+            raise IndicioReviewFileError(exc.path, exc.detail) from exc
+        return IndicioReviewSet(reviews, self._roster(), transfers)
 
     def _roster(self) -> ReviewerRoster:
         path = self._roster_path

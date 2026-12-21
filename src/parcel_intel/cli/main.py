@@ -76,6 +76,7 @@ from parcel_intel.adapters.curated_candidates import (
     CuratedYearObservationFiles,
 )
 from parcel_intel.adapters.curated_candidates.review_sink import CuratedReviewerFilesWriter
+from parcel_intel.adapters.curated_candidates.transfers import CuratedReviewTransferFiles
 from parcel_intel.adapters.curated_field_checks import (
     CuratedFieldCheckFiles,
     CuratedFieldCheckFilesWriter,
@@ -524,6 +525,7 @@ from parcel_intel.application.publish_strip_indicios import (
 from parcel_intel.application.read_cadastral_zoning import ReadCadastralZoningUseCase
 from parcel_intel.application.read_strip_parcel_sources import ReadStripParcelSourcesUseCase
 from parcel_intel.application.sync_private_data import SyncPrivateDataUseCase
+from parcel_intel.application.transfer_reviews import MunicipalTransferResult, TransferReviews
 from parcel_intel.application.upload_evidence_packages import (
     MunicipalUpload,
     UploadEvidencePackagesUseCase,
@@ -3721,6 +3723,131 @@ def _revision_indicios(args: argparse.Namespace) -> int:
     return 1 if any(listing.failed for listing in listings) else 0
 
 
+def build_transfer_reviews_use_case(
+    *,
+    curated_dir: Path,
+    previous_published: Path,
+    previous_revisables: Path | None,
+    new_published: Path,
+    new_revisables: Path | None,
+    previous_candidates: Path | None,
+    new_candidates: Path | None,
+    date: str,
+    commit: str | None,
+) -> TransferReviews:
+    """Composition root de `trasladar-revisiones` (historia #847, ADR 0148). Solo ficheros
+    locales: lee lo publicado y lo revisable de antes y de ahora, los candidatos de antes y de
+    ahora y `curated/`, y escribe solo `curated/<colección>/<ine>/traslados/`."""
+    return TransferReviews(
+        old_indicios=build_indicio_source(previous_published, previous_revisables),
+        new_indicios=build_indicio_source(new_published, new_revisables),
+        old_candidates=(
+            GeoJsonCutCandidateReader(previous_candidates)
+            if previous_candidates is not None
+            else None
+        ),
+        new_candidates=(
+            GeoJsonCutCandidateReader(new_candidates) if new_candidates is not None else None
+        ),
+        indicio_reviews=CuratedIndicioReviewFiles(
+            curated_dir / "indicios", curated_dir / "candidatos" / "revisoras.json"
+        ),
+        candidate_reviews=CuratedCandidateReviewFiles(curated_dir / "candidatos"),
+        field_checks=CuratedFieldCheckFiles(curated_dir / "campo", curated_dir),
+        sink=CuratedReviewTransferFiles(curated_dir),
+        date=date,
+        commit=commit,
+        previous_candidates=_shown_path(previous_candidates),
+    )
+
+
+def _shown_path(path: Path | None) -> str | None:
+    """La ruta tal como se escribe en la procedencia: relativa al directorio de trabajo si se
+    puede y, si no, solo su nombre (nunca una ruta absoluta del equipo)."""
+    if path is None:
+        return None
+    try:
+        return path.resolve().relative_to(Path.cwd().resolve()).as_posix()
+    except ValueError:
+        return path.name or None
+
+
+def _git_commit(path: Path) -> str | None:
+    """Último commit que tocó `path` (best effort: None sin git o fuera de un repo)."""
+    import subprocess
+
+    try:
+        result = subprocess.run(
+            ["git", "log", "-1", "--format=%H", "--", str(path)],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    value = result.stdout.strip()
+    return value if result.returncode == 0 and re.fullmatch(r"[0-9a-f]{40}", value) else None
+
+
+def _print_transfer_result(result: MunicipalTransferResult, *, list_pending: bool) -> None:
+    """Resumen por municipio y colección con recuentos por motivo; en local, la lista de los
+    no trasladados para el fundador (ids públicos, sin notas ni personas)."""
+    code = result.municipality_code
+    if result.outcome == "fallo":
+        shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
+        print(f"FALLO {shown}: {result.error}", file=sys.stderr)
+        return
+    if result.outcome == "sin_cambios":
+        print(f"{code}: nada que trasladar")
+        return
+    for summary, file in zip(result.summaries(), result.files, strict=True):
+        reasons = ", ".join(f"{reason} {n}" for reason, n in summary.by_reason) or "ninguno"
+        print(
+            f"{code} {summary.collection}: {summary.transferred} trasladados, "
+            f"{summary.not_transferred} sin traslado ({reasons})"
+        )
+        if list_pending:
+            for item in file.no_transfers:
+                related = f" -> {', '.join(item.related)}" if item.related else ""
+                print(f"  sin traslado {item.origin_id}: {item.reason}{related}")
+    for path in result.written:
+        print(f"  escrito curated/{path}")
+
+
+def _trasladar_revisiones(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 1
+    if any(not re.fullmatch(r"[0-9]{5}", code) for code in codes):
+        print("Código INE no válido: 5 dígitos.", file=sys.stderr)
+        return 1
+    if args.fecha is not None and not re.fullmatch(r"20[0-9]{2}-[01][0-9]-[0-3][0-9]", args.fecha):
+        print("--fecha debe tener la forma AAAA-MM-DD.", file=sys.stderr)
+        return 1
+    commit = args.commit_anterior
+    if commit is not None and not re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        print("--commit-anterior debe ser un hash de git en hex.", file=sys.stderr)
+        return 1
+    use_case = build_transfer_reviews_use_case(
+        curated_dir=args.curated,
+        previous_published=args.anterior_indicios,
+        previous_revisables=args.anterior_revisables,
+        new_published=args.nuevo_indicios,
+        new_revisables=args.nuevo_revisables,
+        previous_candidates=args.anterior_candidatos,
+        new_candidates=args.nuevo_candidatos,
+        date=args.fecha or date.today().isoformat(),
+        commit=commit if commit is not None else _git_commit(args.anterior_indicios),
+    )
+    results = use_case.execute(codes)
+    for result in results:
+        _print_transfer_result(result, list_pending=not args.sin_lista)
+    return 1 if any(result.outcome == "fallo" for result in results) else 0
+
+
 def build_field_check_use_case(
     curated_dir: Path,
     published_dir: Path,
@@ -5732,6 +5859,8 @@ def build_publish_candidates_use_case(
             appears_min_fraction=appears_min_fraction,
         ),
         observations=CuratedYearObservationFiles(curated_dir),
+        # Solo para validar los traslados de #847: `curated/campo` junto a `curated/candidatos`.
+        field_checks=CuratedFieldCheckFiles(curated_dir.parent / "campo"),
     )
 
 
@@ -9215,6 +9344,81 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Lista solo los tramos aprobados con ese calificativo vigente (interno; #760)",
     )
     revision_indicios_parser.set_defaults(func=_revision_indicios)
+
+    trasladar_parser = subparsers.add_parser(
+        "trasladar-revisiones",
+        help="Traslada las revisiones y comprobaciones de campo vigentes al tramo o candidato "
+        "equivalente tras un cambio de criterio (#847, ADR 0148; solo local; escribe "
+        "curated/<colección>/<ine>/traslados/)",
+    )
+    trasladar_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    trasladar_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    trasladar_parser.add_argument(
+        "--anterior-indicios",
+        type=Path,
+        default=Path("site/datos"),
+        help="Capas publicadas ANTES de regenerar (solo lectura): discrepancias/<ine>.geojson",
+    )
+    trasladar_parser.add_argument(
+        "--anterior-revisables",
+        type=Path,
+        default=DEFAULT_REVISABLES_DIR,
+        help="Colección revisable interna ANTERIOR (#870): lo publicado más lo retirado por "
+        "revisión, para que los rechazos de los tramos retirados también se trasladen",
+    )
+    trasladar_parser.add_argument(
+        "--nuevo-indicios",
+        type=Path,
+        required=True,
+        help="Publicación NUEVA en un directorio temporal (publicar-discrepancias --salida)",
+    )
+    trasladar_parser.add_argument(
+        "--nuevo-revisables",
+        type=Path,
+        required=True,
+        help="Colección revisable NUEVA en un temporal (publicar-discrepancias --revisables)",
+    )
+    trasladar_parser.add_argument(
+        "--anterior-candidatos",
+        type=Path,
+        default=None,
+        help="Copia de data/derived/candidatos/interno ANTES de regenerar. Sin ella, no se "
+        "trasladan candidatos",
+    )
+    trasladar_parser.add_argument(
+        "--nuevo-candidatos",
+        type=Path,
+        default=DEFAULT_INTERNAL_CANDIDATES,
+        help="Candidatos internos regenerados. Por defecto data/derived/candidatos/interno",
+    )
+    trasladar_parser.add_argument(
+        "--curated",
+        type=Path,
+        default=Path("curated"),
+        help="Raíz de curated/: lee indicios/, candidatos/ y campo/; escribe solo traslados/",
+    )
+    trasladar_parser.add_argument(
+        "--fecha", default=None, help="Fecha de la pasada AAAA-MM-DD (por defecto, hoy)"
+    )
+    trasladar_parser.add_argument(
+        "--commit-anterior",
+        default=None,
+        help="Commit de site/datos usado como lado anterior (por defecto, el último que tocó "
+        "--anterior-indicios)",
+    )
+    trasladar_parser.add_argument(
+        "--sin-lista",
+        action="store_true",
+        help="Solo los recuentos, sin la lista de los no trasladados",
+    )
+    trasladar_parser.set_defaults(func=_trasladar_revisiones)
 
     revision_campo_parser = subparsers.add_parser(
         "revision-campo",

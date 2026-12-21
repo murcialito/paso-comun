@@ -2786,6 +2786,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Al añadir una regla que depende de un atributo derivado, comprobar con datos reales (fixture leída del disco por el lector) que la regla se dispara; un test con objetos de dominio a mano no lo demuestra. Un valor ausente no es el valor por defecto: el modelo lo distingue (`None`) y quien lo lee decide.
 - Un error de formato por valor desconocido lleva mensaje fijo, sin el valor ni el id del elemento.
   - **Aplica a**: `adapters/trail_layers/geojson_reader.py`, `livestock_trail_writer.py`, reglas de política de `discrepancy_policy.py`.
+## Trasladar revisiones sin tocar los ficheros revisados (#847)
+
+- Para mover decisiones humanas a un elemento con id nuevo, no reescribas el fichero de revisiones: mete los traslados en el mismo set que devuelve el port (`IndicioReviewSet.transfers`, `CandidateReviewSet.transfers`, `FieldCheckSet.transfers`). Así todo lo que ya resuelve revisiones (publicación, listados, importadores, `republicar-decisiones`) ve el traslado sin ports nuevos ni cambios en cada caso de uso.
+- Copia la revisión entera con `dataclasses.replace` y cambia solo los campos que dependen del elemento (id, indicio, huella). Una lista cerrada de campos se queda vieja en cuanto una decisión gana uno (los calificativos de candidatos de #839).
+- Un módulo de dominio que importan a la vez `candidate_review` e `indicio_review` no puede importar `indicio_package` ni `candidate_review`: `indicio_package` → `evidence_package` → `candidate_review` cierra un ciclo. Separa las vistas que necesitan esas entidades (`review_transfer_elements.py`) del núcleo (`review_transfer.py`).
+- El lado «anterior» de un cambio de criterio debe leer lo publicado más lo retirado (`RevisableIndicioFileReader`): con solo lo publicado, los rechazos de los tramos retirados no viajan y esos tramos vuelven al mapa.
+- Los ayudantes de fixture que generan geometría por posición rompen la casación publicado/revisable (`huella_indicio@1` lleva la geometría): derívala del id.
+  - **Aplica a**: `domain/review_transfer.py`, `indicio_review.py`, `candidate_review.py`, `field_check.py`, `adapters/curated_*`, `tests/fixtures/traslados/`.
 ## La nota de un rechazo no llega a `curated/` (#839)
 
 - `to_candidate_review` escribe siempre el texto fijo «Motivo en el registro privado del backoffice (decisión …)»: la nota libre de un rechazo solo vive en R2. Un comando del CLI sobre `curated/` no puede encontrar un criterio provisional escrito en la nota; la búsqueda tiene que hacerse en el backoffice, con `GET /api/mi-nota` (solo la nota propia, ADR 0089), y la nota se evalúa y se descarta sin pintarla ni guardarla.
