@@ -1,4 +1,4 @@
-// Modos del visor (historia #856, ADR 0153). Módulo puro: sin DOM, sin imports y sin globales.
+// Modos del visor (historia #856, ADR 0154). Módulo puro: sin DOM, sin imports y sin globales.
 // Lo importa solo app.js, que lo inyecta en el controlador (el controlador no importa nada).
 //
 // Un modo es una entrada de `MODOS`; la barra de modos se construye solo con lo que hay aquí

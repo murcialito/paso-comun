@@ -1,6 +1,6 @@
 # Modos del visor: barra de modos y modo Caminos
 
-Historia #856 (cierra #821). Decisiones técnicas en el [ADR 0153](../adr/0153-el-visor-se-organiza-por-modos-tabla-modos-pura-barra-solo-con-los-modos-que-existen-hoja-mas-n-y-paleta-hilo-roto.md). Capturas en [`capturas/modos-856/`](capturas/modos-856/).
+Historia #856 (cierra #821). Decisiones técnicas en el [ADR 0154](../adr/0154-el-visor-se-organiza-por-modos-tabla-modos-pura-barra-solo-con-los-modos-que-existen-hoja-mas-n-y-paleta-hilo-roto.md). Capturas en [`capturas/modos-856/`](capturas/modos-856/).
 
 ## Problemas del visor anterior
 
@@ -56,7 +56,7 @@ Historia #856 (cierra #821). Decisiones técnicas en el [ADR 0153](../adr/0153-e
 | CA10 teclado y lector | botones nativos, orden del DOM, `#anuncio-modo` |
 | CA11 escritorio | dock en el panel, sin desbordes a 375 ni a 1280 px |
 | CA12 capturas | `capturas/modos-856/` |
-| CA13–CA15 | ver el ADR 0153 y `tests/acceptance/test_historia_856.py` |
+| CA13–CA15 | ver el ADR 0154 y `tests/acceptance/test_historia_856.py` |
 
 ## Pendiente o a revisar
 

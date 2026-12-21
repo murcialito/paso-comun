@@ -96,7 +96,7 @@ export const CONFIG = Object.freeze({
   ]),
   // Fondo de la vista de España; al entrar en un municipio se pasa a `fondoMunicipio` salvo que
   // la persona haya elegido uno (decisión del fundador, 2026-11-27).
-  // Historia #856 (ADR 0153, enmienda del ADR 0051 §3): con modos, el fondo automático es el del
+  // Historia #856 (ADR 0154, enmienda del ADR 0051 §3): con modos, el fondo automático es el del
   // modo activo (`fondo` en modos.js), en España y en un municipio; estos dos quedan para el
   // controlador sin modos (los tests de historias anteriores).
   fondoInicial: "mapa",
@@ -145,7 +145,7 @@ export const CONFIG = Object.freeze({
   // parar el movimiento antes de cargar.
   zona: Object.freeze({ margen: 0.1, retardoMs: 300 }),
 
-  // Historia #856 (ADR 0153): grupos de la hoja «+N», en este orden. Un grupo sin capas ofrecidas
+  // Historia #856 (ADR 0154): grupos de la hoja «+N», en este orden. Un grupo sin capas ofrecidas
   // no se muestra (hoy «historicas» no tiene ninguna y no está en index.html). Las capas de
   // «contexto» no pertenecen a ningún modo: solo se encienden desde la hoja (decisión del fundador).
   grupos: Object.freeze([
@@ -721,7 +721,7 @@ export const CONFIG = Object.freeze({
   }),
 
   textos: Object.freeze({
-    // Historia #856 (ADR 0153): barra de modos, fila de ajustes y hoja «+N».
+    // Historia #856 (ADR 0154): barra de modos, fila de ajustes y hoja «+N».
     modos: "Modos del mapa",
     modoActivo: "Modo {nombre}",
     ajustes: "Ajustes del modo",

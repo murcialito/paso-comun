@@ -128,7 +128,7 @@ const mapa = crearMapa(document.getElementById("mapa"), {
 });
 consulta?.addEventListener?.("change", () => mapa.ponerTema(temaActual()));
 
-// Historia #856 (ADR 0153): la tabla de modos se valida al arrancar; si no cuadra se avisa en
+// Historia #856 (ADR 0154): la tabla de modos se valida al arrancar; si no cuadra se avisa en
 // consola y el visor sigue sin modos (como antes), nunca se cae.
 let modosValidos = null;
 try {

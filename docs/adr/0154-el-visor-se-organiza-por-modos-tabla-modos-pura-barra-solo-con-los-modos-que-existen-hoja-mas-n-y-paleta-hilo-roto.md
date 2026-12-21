@@ -1,9 +1,9 @@
-# ADR 0153 — El visor se organiza por modos: tabla `MODOS` pura, barra solo con los modos que existen, hoja «+N» con las capas agrupadas y paleta «hilo roto» del modo Caminos
+# ADR 0154 — El visor se organiza por modos: tabla `MODOS` pura, barra solo con los modos que existen, hoja «+N» con las capas agrupadas y paleta «hilo roto» del modo Caminos
 
 - Estado: propuesta (la acepta el fundador al aprobar la PR de #856)
 - Fecha: 2026-12-21
 - Historias: #856 (cierra #821). Hermanas que la amplían: #864 (Historia), #865 (Ruta), #866 (Evidencia). Enmienda el ADR 0051 §3 y amplía los ADR 0046 y 0145 §7. Diseño: [`docs/diseno/modos-visor.md`](../diseno/modos-visor.md).
-- Número: 0147–0151 están reservados por issues abiertas y #860 creará otro; se toma el 0153 para no chocar.
+- Número: 0147–0151 están reservados por issues abiertas; el 0152 lo usa #860 (PR #869) y el 0153 la historia #870 (PR #873); se toma el 0154.
 
 ## Contexto
 

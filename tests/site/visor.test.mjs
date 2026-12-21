@@ -9649,7 +9649,7 @@ test("H825 CA7: los textos de la capa no llevan palabras vetadas, «corte», «d
 });
 }
 
-// --- Historia #856: modos del visor (barra de modos y modo Caminos, ADR 0153) ---------------
+// --- Historia #856: modos del visor (barra de modos y modo Caminos, ADR 0154) ---------------
 
 const modosMod = await importar("modos.js");
 const { MODOS, MODO_POR_DEFECTO, validarModos, modoDe, visiblesDelModo, contarMas, estadoAjustes, leyendaDe } = modosMod;

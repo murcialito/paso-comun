@@ -216,7 +216,7 @@ export function crearVista(documento, textos) {
     }
   }
 
-  // --- modos (historia #856, ADR 0153) ---------------------------------------------------
+  // --- modos (historia #856, ADR 0154) ---------------------------------------------------
   // Descendientes de `raiz` con el atributo `nombre` (y valor, si se da). Recorre `children`, sin
   // selectores CSS (los valores vienen de la tabla de modos, nunca se interpolan en un selector).
   function conAtributo(raiz, nombre, valor) {

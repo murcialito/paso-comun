@@ -45,7 +45,7 @@ Las páginas de texto no llevan JavaScript; el menú se abre y se cierra con el 
 
 ## Modos del visor
 
-Componentes añadidos en `site/estilo.css` por la historia #856 (ADR 0153). No están en el paquete original. Diseño: [`../diseno/modos-visor.md`](../diseno/modos-visor.md).
+Componentes añadidos en `site/estilo.css` por la historia #856 (ADR 0154). No están en el paquete original. Diseño: [`../diseno/modos-visor.md`](../diseno/modos-visor.md).
 
 - `pc-dock`: barra de modos, fila de ajustes y leyenda. En escritorio va en la tarjeta del panel, bajo el buscador; en móvil, abajo y a todo lo ancho (al alcance del pulgar), con la barra de modos en el borde inferior y el área segura del dispositivo.
 - `pc-modos` y `pc-modos__boton`: un botón por modo con `aria-pressed`, en forma de pestaña (barra de 3 px de `--color-accent` en el pulsado). Mínimo `--tap` × `--tap`.

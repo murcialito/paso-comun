@@ -514,7 +514,7 @@ body[data-ficha="abierta"] .leaflet-container .leaflet-right .leaflet-control-at
   .pc-switch:checked { background: Highlight; }
 }
 
-/* --- Modos (historia #856, ADR 0153) ---------------------------------------------------------
+/* --- Modos (historia #856, ADR 0154) ---------------------------------------------------------
    Barra de modos, fila de ajustes del modo con su «+N» y leyenda compacta. En escritorio van en el
    panel, tras la cabecera; en móvil, en un dock fijo abajo (ver la sección de móvil). Objetivos de
    --tap, bordes de control en --color-muted (3:1, lección de #114) y el foco del sistema. */

@@ -912,7 +912,7 @@ export function crearControlador({
     poner: (fn, ms) => setTimeout(fn, ms),
     quitar: (id) => clearTimeout(id),
   },
-  // Historia #856 (ADR 0153): `{ lista, porDefecto, modoDe, visiblesDelModo, contarMas,
+  // Historia #856 (ADR 0154): `{ lista, porDefecto, modoDe, visiblesDelModo, contarMas,
   // estadoAjustes, leyendaDe }` de modos.js, inyectado por app.js (este módulo no importa). Sin él,
   // el visor se comporta como antes de los modos (los tests de historias anteriores).
   modos = null,
@@ -991,7 +991,7 @@ export function crearControlador({
     refrescarModo(); // #856: se llama tras cada cambio de capa visible, cargada o de fondo
   }
 
-  // --- modos (historia #856, ADR 0153) -----------------------------------------------------
+  // --- modos (historia #856, ADR 0154) -----------------------------------------------------
   const modoActual = () => (modos === null || estado.modo === null ? null : modos.modoDe(modos.lista, estado.modo, modos.porDefecto));
   // Fondo automático: el del modo activo; sin modos, el de antes (ADR 0051 §3).
   const fondoAutomatico = (enMunicipio) => modoActual()?.fondo ?? (enMunicipio ? config.fondoMunicipio : config.fondoInicial);

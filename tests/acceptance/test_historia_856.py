@@ -1,4 +1,4 @@
-"""Historia #856: el visor se organiza por modos (barra de modos y modo Caminos, ADR 0153).
+"""Historia #856: el visor se organiza por modos (barra de modos y modo Caminos, ADR 0154).
 
 Visor: tests de módulo de `tests/site/visor.test.mjs` con el prefijo «H856 CAn» (controlador con la
 tabla `MODOS` inyectada, vista con un documento falso, `mapa.js` con el Leaflet falso), más
@@ -158,7 +158,7 @@ def test_ca3_base_casi_monocroma_camino_en_color_y_hueco_ambar_con_etiqueta(tmp_
     # La atribución de Leaflet sube por encima del dock en móvil (nunca queda tapada).
     assert "--modos-alto" in _movil(css)
     assert ".leaflet-tooltip.pc-etiqueta-indicio" in css
-    adr = next((RAIZ / "docs" / "adr").glob("0153-*.md")).read_text(encoding="utf-8")
+    adr = next((RAIZ / "docs" / "adr").glob("0154-el-visor-*.md")).read_text(encoding="utf-8")
     assert "#0072b2" in adr and "#e69f00" in adr
 
 

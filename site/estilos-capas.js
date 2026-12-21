@@ -85,7 +85,7 @@ export const BASE = congelar({
   seleccionHalo: { claro: "#ffffff", oscuro: "#e8ebe8" },
 });
 
-// Paletas de los modos (historia #856, ADR 0153). Sustituciones parciales por clave sobre `BASE`:
+// Paletas de los modos (historia #856, ADR 0154). Sustituciones parciales por clave sobre `BASE`:
 // solo `color`, `opacity`, `halo.color` y `halo.opacity`, nunca el patrón ni el grosor, para que la
 // diferencia entre capas siga sin depender solo del color. `base` es `BASE` tal cual.
 // «hiloRoto» (modo Caminos): el camino (vía pecuaria) es el único color, en azul; lo que falta
