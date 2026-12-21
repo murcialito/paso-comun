@@ -595,9 +595,12 @@ test("H760 CA20: con «Rechazar» y el calificativo marcado no se envía nada y 
   assert.equal(prepararDecision({ decision: "aprobado", calificativos: [], municipio: INE, candidato: TRAMO_A, huella: "x" }).peticion.calificativos, undefined);
 });
 
-test("H760 CA20: la ficha del tramo a verificar no ofrece calificativo", async () => {
+test("H760 CA20 (cambiado por #839): la ficha del tramo a verificar ofrece solo los calificativos del rechazo", async () => {
   const { raiz } = await ficha.pintar();
-  assert.equal(porAtributo(raiz, "data-calificativo").length, 0);
+  assert.deepEqual(
+    porAtributo(raiz, "data-calificativo").map((n) => n.getAttribute("data-calificativo")),
+    ["desplazado_transitable", "acceso_dificil_sin_ocupacion", "desdibujado_sin_ocupacion"],
+  );
 });
 
 test("H760 CA20: «Tu decisión» muestra el calificativo que trae mis-decisiones", async () => {

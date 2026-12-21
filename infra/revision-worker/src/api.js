@@ -285,7 +285,7 @@ export function crearApi({ ahoraMs, aleatorio }) {
         if (objeto === null || objeto === undefined) return error(503, "no_disponible");
         const doc = JSON.parse(await objeto.text());
         if (
-          doc?.esquema !== col.esquemaDecision ||
+          !col.esquemasDecisionLeidos.includes(doc?.esquema) ||
           typeof doc.revisora !== "string" ||
           doc.revisora.toLowerCase() !== revisora.alias.toLowerCase() ||
           notaProblema(doc.nota) !== null

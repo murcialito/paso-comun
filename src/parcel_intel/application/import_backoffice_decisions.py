@@ -21,6 +21,7 @@ from parcel_intel.domain.backoffice_export import (
     to_candidate_review,
 )
 from parcel_intel.domain.candidate_review import (
+    CANDIDATE_QUALIFIERS,
     CandidateReview,
     CandidateReviewSet,
     InvalidCandidateReviewError,
@@ -57,8 +58,8 @@ class MunicipalImport:
     warnings: tuple[str, ...]  # sin valores libres (CA6, CA10)
     stale: tuple[str, ...] = ()  # candidate_id de decisiones saltadas por huella caducada (#709)
     missing: tuple[str, ...] = ()  # candidate_id de decisiones de candidatos que ya no existen
-    # Por calificativo de la lista cerrada, cuántas decisiones importadas lo llevan (#760; solo
-    # indicios: vacío en los candidatos, cuya salida no cambia).
+    # Por calificativo de la lista cerrada, cuántas decisiones importadas lo llevan (#760 en
+    # indicios; #839 en candidatos, con `CANDIDATE_QUALIFIERS`).
     qualifiers: tuple[tuple[str, int], ...] = ()
 
 
@@ -232,6 +233,9 @@ class ImportBackofficeDecisionsUseCase:
             warnings=tuple(warnings),
             stale=split.stale if stale_policy == "informar" else (),
             missing=split.missing if stale_policy == "informar" else (),
+            qualifiers=tuple(
+                (q, sum(1 for d in decisions if q in d.qualifiers)) for q in CANDIDATE_QUALIFIERS
+            ),
         )
 
     @staticmethod

@@ -224,7 +224,8 @@ test("H760 CA20: 400 y nada guardado con rechazado, valor fuera de lista, repeti
 
 test("H760 CA20: reglas puras del calificativo", () => {
   assert.deepEqual(INDICIOS.calificativos, CALIFICATIVOS_INDICIOS);
-  assert.equal(CANDIDATOS.calificativos, undefined);
+  // #839: los tramos a verificar tienen sus calificativos, solo con «rechazado».
+  assert.deepEqual(CANDIDATOS.calificativos, ["desplazado_transitable", "acceso_dificil_sin_ocupacion", "desdibujado_sin_ocupacion"]);
   assert.deepEqual(calificativosValidos([CAL], "aprobado", INDICIOS), [CAL]);
   assert.equal(calificativosValidos([CAL], "aprobado", CANDIDATOS), null);
   assert.equal(calificativosValidos([CAL], "rechazado", INDICIOS), null);
