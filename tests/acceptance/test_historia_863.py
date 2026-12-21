@@ -18,17 +18,18 @@ ADR = next((ROOT / "docs/adr").glob("0146-*.md"))
 
 
 def _doc() -> dict[Any, Any]:
-    return yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    doc: dict[Any, Any] = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    return doc
 
 
 def _on() -> dict[Any, Any]:
     d = _doc()
-    return d.get("on", d.get(True))
+    return dict(d.get("on") or d[True])
 
 
 def _paso_clave() -> str:
     pasos = _doc()["jobs"]["clave"]["steps"]
-    return next(p["run"] for p in pasos if p.get("id") == "clave")
+    return str(next(p["run"] for p in pasos if p.get("id") == "clave"))
 
 
 def test_ca1_on_con_schedule_de_cuatro_cron() -> None:
