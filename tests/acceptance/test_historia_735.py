@@ -205,7 +205,9 @@ def indicio_sha_of(item: Any) -> str:
 def test_ca3_rechazado_sigue_publicado_como_sin_confirmar_sin_motivo(
     base: dict[str, Any], tmp_path: Path, texts_ok: TextValidation
 ) -> None:
-    """CA3. Dado un tramo resuelto `rechazado` y todas las decisiones que lo fijan con huella igual a la actual cuando se publica entonces sigue publicado, con `revision = {"estado": "sin_confirmar", "texto": UNCONFIRMED_MARK_TEXT}`; ni el motivo, ni la nota, ni el revisor, ni la modalidad salen al fichero. Un rechazo con alguna decisión sin huella o con huella distinta no da marca (CA2)."""
+    """CA3. Dado un tramo resuelto `rechazado` y todas las decisiones que lo fijan con huella igual a la actual cuando se publica entonces sigue publicado, con `revision = {"estado": "sin_confirmar", "texto": UNCONFIRMED_MARK_TEXT}`; ni el motivo, ni la nota, ni el revisor, ni la modalidad salen al fichero. Un rechazo con alguna decisión sin huella o con huella distinta no da marca (CA2).
+
+    Enmendado por #871 (ADR 0153): ese tramo ya no se publica; los otros dos, sin marca."""
     a, b, c, _ = base["items"]
     reviews = IndicioReviewSet(
         (
@@ -216,13 +218,10 @@ def test_ca3_rechazado_sigue_publicado_como_sin_confirmar_sin_motivo(
     )
     out = _publish(tmp_path, "m", reviews=_Reviews(reviews))
     by_id = out.by_id()
-    assert by_id[a.tramo_id]["properties"]["revision"] == {
-        "estado": "sin_confirmar",
-        "texto": review_texts.UNCONFIRMED_MARK_TEXT,
-    }
+    assert a.tramo_id not in by_id  # #871: se retira
     assert "revision" not in by_id[b.tramo_id]["properties"]
     assert "revision" not in by_id[c.tramo_id]["properties"]
-    assert len(by_id) == 4  # nunca se oculta
+    assert len(by_id) == 3
     for secret in (SECRET_NOTE, ALIAS_A, "simple", "doble", "desempate"):
         assert secret not in out.text and secret not in out.sidecar_text
 
@@ -233,16 +232,17 @@ def test_ca3_rechazado_sigue_publicado_como_sin_confirmar_sin_motivo(
 def test_ca4_marca_de_campo_solo_vigente_y_comprobado(
     base: dict[str, Any], tmp_path: Path, texts_ok: TextValidation
 ) -> None:
-    """CA4. Dado un tramo con una comprobación vigente `comprobado_en_campo` cuando se publica entonces lleva `campo = {"valor": "comprobado_en_campo", "mes": "AAAA-MM", "texto": "Comprobado sobre el terreno, <mes> de <año>"}` (`public_field_mark`, ADR 0123 §8), sin día, notas, fotos ni alias. `no_comprobable`, caducadas y huérfanas no dan marca. En un tramo `sin_confirmar` la marca de campo solo sale si `FIELD_MARK_ON_UNCONFIRMED` es `True` (por defecto `False`)."""
+    """CA4. Dado un tramo con una comprobación vigente `comprobado_en_campo` cuando se publica entonces lleva `campo = {"valor": "comprobado_en_campo", "mes": "AAAA-MM", "texto": "Comprobado sobre el terreno, <mes> de <año>"}` (`public_field_mark`, ADR 0123 §8), sin día, notas, fotos ni alias. `no_comprobable`, caducadas y huérfanas no dan marca. En un tramo `sin_confirmar` la marca de campo solo sale si `FIELD_MARK_ON_UNCONFIRMED` es `True` (por defecto `False`).
+
+    Enmendado por #871 (ADR 0153): el tramo rechazado no se publica, con o sin campo."""
     a, b, c, d = base["items"]
     assert FIELD_CHECK_TEXT_VALIDATION is not None
-    assert review_texts.FIELD_MARK_ON_UNCONFIRMED is False
     checks = FieldCheckSet(
         (
             _checked(a),
             _checked(b, result="no_comprobable"),
             _checked(c, sha="5" * 64),  # caducada
-            _checked(d),  # tramo sin confirmar: no sale
+            _checked(d),  # tramo con rechazo vigente: no se publica (#871)
         )
     )
     reviews = IndicioReviewSet((_reject(d, indicio_sha_of(d)),))
@@ -253,23 +253,10 @@ def test_ca4_marca_de_campo_solo_vigente_y_comprobado(
         "mes": "2026-12",
         "texto": "Comprobado sobre el terreno, diciembre de 2026",
     }
-    for other in (b, c, d):
+    for other in (b, c):
         assert "campo" not in by_id[other.tramo_id]["properties"]
+    assert d.tramo_id not in by_id
     assert "campista-uno" not in out.text and "0123456789abcdef" not in out.text
-    # Con la constante a True (y su huella recalculada) sale también junto a «sin confirmar».
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(review_texts, "FIELD_MARK_ON_UNCONFIRMED", True)
-        patch.setattr(
-            review_texts,
-            "INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION",
-            TextValidation(
-                date(2026, 12, 9),
-                "https://example.invalid/sintetico",
-                review_texts.compute_indicio_public_review_text_hash(),
-            ),
-        )
-        flagged = _publish(tmp_path, "flag", reviews=_Reviews(reviews), checks=_Checks(checks))
-    assert "campo" in flagged.by_id()[d.tramo_id]["properties"]
 
 
 # --- CA5 ---------------------------------------------------------------------------------
@@ -288,12 +275,13 @@ def test_ca5_la_huella_la_confianza_y_los_textos_no_cambian(
     assert file is not None
     marked_items = reviewable_indicios(file)
     assert [indicio_fingerprint(i) for i in marked_items] == [
-        indicio_fingerprint(i) for i in base["items"]
+        indicio_fingerprint(i)
+        for i in base["items"]
+        if i is not b  # b se retira (#871)
     ]
     assert any("revision" in i.feature.properties for i in marked_items)
     new_texts = (
         review_texts.REVIEWED_MARK_TEXT,
-        review_texts.UNCONFIRMED_MARK_TEXT,
         review_texts.INDICIO_IMAGES_WARNING_REVIEWED,
     )
     for text in new_texts:
@@ -504,7 +492,9 @@ def test_ca8_kit_qfield_y_gpx_admiten_sin_exportar_y_el_paquete_no_los_lleva(
 def test_ca9_el_sidecar_lleva_el_bloque_revision_indicios_sin_ids_ni_alias(
     base: dict[str, Any], tmp_path: Path, texts_ok: TextValidation
 ) -> None:
-    """CA9. Dado un municipio con revisiones o comprobaciones cuando se publica entonces su `.procedencia.json` gana el bloque `revision_indicios` = `{metodo, criterio, textos, recuento: {revisados, sin_confirmar, sin_marca, comprobados_en_campo}}`, sin ids, alias ni fechas de decisión; `textos` lleva fecha, URL y huella de la marca de los textos."""
+    """CA9. Dado un municipio con revisiones o comprobaciones cuando se publica entonces su `.procedencia.json` gana el bloque `revision_indicios` = `{metodo, criterio, textos, recuento: {revisados, sin_confirmar, sin_marca, comprobados_en_campo}}`, sin ids, alias ni fechas de decisión; `textos` lleva fecha, URL y huella de la marca de los textos.
+
+    Enmendado por #871 (ADR 0153): `marca_revision_indicio@2` con `retirados_por_revision`."""
     a, b, c, d = base["items"]
     reviews = IndicioReviewSet((_approve(a), _reject(b, indicio_sha_of(b))))
     out = _publish(
@@ -512,10 +502,10 @@ def test_ca9_el_sidecar_lleva_el_bloque_revision_indicios_sin_ids_ni_alias(
     )
     block = out.sidecar["revision_indicios"]
     assert set(block) == {"metodo", "criterio", "textos", "recuento"}
-    assert block["metodo"] == "marca_revision_indicio@1"
+    assert block["metodo"] == "marca_revision_indicio@2"
     assert block["recuento"] == {
         "revisados": 1,
-        "sin_confirmar": 1,
+        "retirados_por_revision": 1,
         "sin_marca": 2,
         "comprobados_en_campo": 1,
     }
@@ -536,12 +526,15 @@ def test_ca9_el_sidecar_lleva_el_bloque_revision_indicios_sin_ids_ni_alias(
 def test_ca10_un_tramo_con_marca_de_revision_lleva_el_aviso_de_revisado(
     base: dict[str, Any], tmp_path: Path, texts_ok: TextValidation
 ) -> None:
-    """CA10. Dado un tramo con marca de revisión (`revisado` o `sin_confirmar`) cuando se publica entonces su `imagenes_comparacion.aviso` es `INDICIO_IMAGES_WARNING_REVIEWED` y no el aviso que dice «no ha sido revisado por una persona»; los demás tramos siguen con `INDICIO_IMAGES_WARNING`."""
+    """CA10. Dado un tramo con marca de revisión (`revisado` o `sin_confirmar`) cuando se publica entonces su `imagenes_comparacion.aviso` es `INDICIO_IMAGES_WARNING_REVIEWED` y no el aviso que dice «no ha sido revisado por una persona»; los demás tramos siguen con `INDICIO_IMAGES_WARNING`.
+
+    Enmendado por #871 (ADR 0153): el rechazado no se publica."""
     a, b, c, d = base["items"]
     reviews = IndicioReviewSet((_approve(a), _reject(b, indicio_sha_of(b))))
     out = _publish(tmp_path, "m", reviews=_Reviews(reviews))
     by_id = out.by_id()
-    for marked in (a, b):
+    assert b.tramo_id not in by_id
+    for marked in (a,):
         notice = by_id[marked.tramo_id]["properties"]["imagenes_comparacion"]["aviso"]
         assert notice == review_texts.INDICIO_IMAGES_WARNING_REVIEWED
         assert "no ha sido revisado" not in notice

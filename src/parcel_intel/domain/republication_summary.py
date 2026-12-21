@@ -1,4 +1,5 @@
-"""Resumen `republicacion@1` y cuerpo de la PR de republicación (historia #831, ADR 0146).
+"""Resumen `republicacion@2` y cuerpo de la PR de republicación (historia #831, ADR 0146;
+`@2` con `retirados_por_revision` desde el ADR 0153, #871).
 
 El resumen lleva por municipio estado, motivo y recuentos: ni ids de tramo ni rutas. El cuerpo
 es texto fijo con los recuentos y pasa la misma barrera que el de las decisiones. Solo stdlib."""
@@ -19,7 +20,7 @@ from parcel_intel.domain.republication import (
 _STATES: Final = ("republicado", "sin_cambios", "fallo")
 _COMMIT_RE: Final = re.compile(r"^[0-9a-f]{40}$")
 _CODE_RE: Final = re.compile(r"^\d{5}$")
-_COUNT_KEYS: Final = ("revisados", "sin_confirmar", "informativos", "campo", "tramos")
+_COUNT_KEYS: Final = ("revisados", "retirados_por_revision", "informativos", "campo", "tramos")
 
 
 class InvalidRepublicationSummaryError(ValueError):
@@ -46,7 +47,7 @@ def summary_document(items: Sequence[MunicipalRepublicationSummary]) -> bytes:
                 "ficheros": item.files,
                 "recuentos": {
                     "revisados": item.counts.reviewed,
-                    "sin_confirmar": item.counts.unconfirmed,
+                    "retirados_por_revision": item.counts.withdrawn,
                     "informativos": item.counts.informative,
                     "campo": item.counts.field_marks,
                     "tramos": item.counts.stretches,
@@ -106,7 +107,7 @@ def parse_summary(content: bytes) -> tuple[MunicipalRepublicationSummary, ...]:
                 _int(raw["ficheros"]),
                 RepublicationCounts(
                     reviewed=_int(counts["revisados"]),
-                    unconfirmed=_int(counts["sin_confirmar"]),
+                    withdrawn=_int(counts["retirados_por_revision"]),
                     informative=_int(counts["informativos"]),
                     field_marks=_int(counts["campo"]),
                     stretches=_int(counts["tramos"]),
@@ -135,7 +136,7 @@ def republication_pr_body(items: Sequence[MunicipalRepublicationSummary], commit
         else:
             line = (
                 f"{item.municipality_code}: republicado ({item.files} ficheros; "
-                f"revisados {counts.reviewed}, sin confirmar {counts.unconfirmed}, "
+                f"revisados {counts.reviewed}, retirados por revisión {counts.withdrawn}, "
                 f"informativos {counts.informative}, marcas de campo {counts.field_marks}, "
                 f"tramos a verificar {counts.stretches})"
             )

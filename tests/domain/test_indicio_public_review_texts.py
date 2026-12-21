@@ -42,30 +42,29 @@ def test_la_marca_vigente_del_modulo_se_lee_en_cada_llamada(
     assert texts.indicio_public_review_texts_approved() is True
 
 
-def test_la_huella_cubre_los_textos_y_el_valor_de_campo_en_sin_confirmar(
+def test_la_huella_cubre_los_textos_y_conserva_las_lineas_historicas(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    """#871, ADR 0153 §3: la huella no cambia ni un byte aunque «sin confirmar» ya no exista."""
     fingerprint = texts.indicio_public_review_text_fingerprint()
-    for text in (
-        texts.REVIEWED_MARK_TEXT,
-        texts.UNCONFIRMED_MARK_TEXT,
-        texts.INDICIO_IMAGES_WARNING_REVIEWED,
-    ):
-        assert text in fingerprint
-    assert fingerprint.endswith("CAMPO_EN_SIN_CONFIRMAR|false")
+    assert fingerprint == (
+        f"REVISADO|{texts.REVIEWED_MARK_TEXT}\n"
+        "SIN_CONFIRMAR|Revisado a mano: sin confirmar.\n"
+        f"AVISO_IMAGENES|{texts.INDICIO_IMAGES_WARNING_REVIEWED}\n"
+        "CAMPO_EN_SIN_CONFIRMAR|false"
+    )
     before = texts.compute_indicio_public_review_text_hash()
-    monkeypatch.setattr(texts, "FIELD_MARK_ON_UNCONFIRMED", True)
-    assert texts.compute_indicio_public_review_text_hash() != before
     monkeypatch.setattr(texts, "REVIEWED_MARK_TEXT", "Otro texto.")
     assert texts.indicio_public_review_texts_approved(_validation(before)) is False
 
 
+def test_ya_no_hay_marca_sin_confirmar() -> None:
+    for name in ("UNCONFIRMED_MARK_TEXT", "FIELD_MARK_ON_UNCONFIRMED"):
+        assert not hasattr(texts, name), name
+
+
 def test_los_textos_no_llevan_palabras_vetadas() -> None:
-    for text in (
-        texts.REVIEWED_MARK_TEXT,
-        texts.UNCONFIRMED_MARK_TEXT,
-        texts.INDICIO_IMAGES_WARNING_REVIEWED,
-    ):
+    for text in (texts.REVIEWED_MARK_TEXT, texts.INDICIO_IMAGES_WARNING_REVIEWED):
         assert banned_words_in(text) == ()
 
 

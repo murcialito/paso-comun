@@ -39,6 +39,8 @@ class RehearsalOutcome:
     no_approved_candidates: bool = False
     failure: str | None = None  # motivo fijo: `reloj` o `publicacion_fallida`
     counts: RepublicationCounts = field(default_factory=RepublicationCounts)
+    # Colección revisable interna del ensayo (#871, ADR 0153 §4); None si no la dejó.
+    revisable: bytes | None = None
 
 
 class PublicationRehearsal(Protocol):

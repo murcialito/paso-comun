@@ -1,14 +1,16 @@
 """Textos públicos de la marca de revisión de los indicios — historia #735, ADR 0129.
 
-Dos marcas cortas y neutras («Revisado a mano.» y «Revisado a mano: sin confirmar.») y el aviso
-de imágenes de un tramo revisado (el de siempre dice «no ha sido revisado por una persona» y
-se contradiría con la marca). Los valores son **propuestas**: los decide el fundador en la PR
-(lección de #567). El fundador dio la marca el 2026-12-09 (comentario de #735); si cambia un
-texto, la marca deja de valer y un municipio con una marca de revisión que dar no se publica.
+Una marca corta y neutra («Revisado a mano.») y el aviso de imágenes de un tramo revisado (el de
+siempre dice «no ha sido revisado por una persona» y se contradiría con la marca). Los valores
+son **propuestas**: los decide el fundador en la PR (lección de #567). El fundador dio la
+marca el 2026-12-09 (comentario de #735); si cambia un texto, la marca deja de valer y un
+municipio con una marca de revisión que dar no se publica.
 
-`FIELD_MARK_ON_UNCONFIRMED` entra en la huella: junto a «sin confirmar», «comprobado sobre el
-terreno» se leería como el motivo del rechazo; lo fija el fundador al dar la marca. No hay
-texto público para `no_comprobable`.
+Desde el ADR 0153 (#871) un tramo con rechazo vigente no se publica: ya no hay marca «sin
+confirmar» ni marca de campo sobre ella. Sus dos líneas siguen en la huella, tal cual y como
+histórico (`_LEGACY_FINGERPRINT_LINES`), para que la marca del fundador del 2026-12-09 siga
+valiendo sin pedirle otra para textos que no cambian. No hay texto público para
+`no_comprobable`.
 
 Solo stdlib y `domain`; puro y determinista.
 """
@@ -20,13 +22,16 @@ from typing import Final
 from parcel_intel.domain.public_card import TextValidation
 
 REVIEWED_MARK_TEXT: Final = "Revisado a mano."
-UNCONFIRMED_MARK_TEXT: Final = "Revisado a mano: sin confirmar."
 INDICIO_IMAGES_WARNING_REVIEWED: Final = (
     "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un "
     "corte del camino."
 )
-FIELD_MARK_ON_UNCONFIRMED: Final = False
-"""¿Sale la marca de campo en un tramo «sin confirmar»? Recomendación: no."""
+_LEGACY_FINGERPRINT_LINES: Final = (
+    "SIN_CONFIRMAR|Revisado a mano: sin confirmar.",
+    "CAMPO_EN_SIN_CONFIRMAR|false",
+)
+"""Histórico (ADR 0153 §3): las dos líneas de la marca «sin confirmar» y de su campo, que ya no
+se publican, byte a byte como las aprobó el fundador el 2026-12-09. Solo entran en la huella."""
 
 INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION: TextValidation | None = TextValidation(
     validated_by_founder=date(2026, 12, 21),
@@ -49,13 +54,15 @@ class UnapprovedIndicioPublicReviewTextError(Exception):
 
 
 def indicio_public_review_text_fingerprint() -> str:
-    """Texto canónico de lo que aprueba el fundador."""
+    """Texto canónico de lo que aprueba el fundador. Conserva las líneas históricas en su
+    sitio (ADR 0153 §3): la huella no cambia ni un byte."""
+    sin_confirmar, campo_en_sin_confirmar = _LEGACY_FINGERPRINT_LINES
     return "\n".join(
         (
             f"REVISADO|{REVIEWED_MARK_TEXT}",
-            f"SIN_CONFIRMAR|{UNCONFIRMED_MARK_TEXT}",
+            sin_confirmar,
             f"AVISO_IMAGENES|{INDICIO_IMAGES_WARNING_REVIEWED}",
-            f"CAMPO_EN_SIN_CONFIRMAR|{'true' if FIELD_MARK_ON_UNCONFIRMED else 'false'}",
+            campo_en_sin_confirmar,
         )
     )
 

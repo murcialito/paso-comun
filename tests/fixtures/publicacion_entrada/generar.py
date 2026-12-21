@@ -1,6 +1,7 @@
 """Fixture SINTÉTICA de la entrada de publicación (historia #830): derivados y lo publicado de
 un municipio inventado, escritos en `tmp_path`. Nada sale de datos reales."""
 
+import copy
 import json
 from pathlib import Path
 
@@ -32,24 +33,22 @@ def write_derived(root: Path, code: str = INE, *, optional: bool = True) -> None
 def feature(
     feature_id: str, *, review: bool = False, warning: str | None = None
 ) -> dict[str, object]:
-    properties: dict[str, object] = {
-        "tramo": feature_id,
-        "indicio": "estrechamiento",
-        "imagenes_comparacion": {
-            "aviso": warning or INDICIO_IMAGES_WARNING,
-            "ventanas": [{"alto_px": 1024}],
-        },
-    }
+    """Una feature de indicio válida (la de `backoffice_indicios`: #871 lee lo publicado como
+    colección de indicios); `t1` y `t2` son sus dos primeras."""
+    from tests.fixtures.backoffice_indicios.generar import discrepancias_document
+
+    features = discrepancias_document()["features"]
+    assert isinstance(features, list)
+    base = copy.deepcopy(features[{"t1": 0, "t2": 1}[feature_id]])
+    properties = base["properties"]
+    images = properties["imagenes_comparacion"]
+    images["aviso"] = warning or INDICIO_IMAGES_WARNING
     if review:
         properties["revision"] = {"estado": "revisado", "texto": "Revisado a mano."}
         properties["campo"] = {"resultado": "comprobado", "mes": "2026-11"}
         properties["informativo"] = True
-    return {
-        "type": "Feature",
-        "id": feature_id,
-        "geometry": {"type": "LineString", "coordinates": [[-3.5, 40.1], [-3.4, 40.2]]},
-        "properties": properties,
-    }
+    result: dict[str, object] = base
+    return result
 
 
 def discrepancies(*, review: bool = False, warning: str | None = None) -> dict[str, object]:

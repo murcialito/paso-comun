@@ -614,9 +614,10 @@ class PublishDiscrepanciesUseCase:
         return replace(build, publication=result.publication), result.warning
 
     def _mark(self, code: str, build: DiscrepancyLayerBuild) -> DiscrepancyLayerBuild:
-        """Marca de revisión y de campo de cada tramo (#735, ADR 0129). Sin lectores, o sin
-        colección que marcar (#416), la publicación sale tal cual; igual sin revisiones ni
-        comprobaciones (nada cambia)."""
+        """Marca de revisión y de campo de cada tramo (#735, ADR 0129) y retirada de los que
+        tienen un rechazo vigente (#871, ADR 0153). Sin lectores, o sin colección que marcar
+        (#416), la publicación sale tal cual; igual sin revisiones ni comprobaciones (nada
+        cambia)."""
         publication = build.publication
         if publication is None or (self._reviews is None and self._field_checks is None):
             return build
@@ -646,16 +647,16 @@ class PublishDiscrepanciesUseCase:
         except InvalidFieldCheckError as error:
             raise _MunicipalityFailed(f"{_FIELD}: {error}") from error
         try:
-            marks, notes = indicio_public_marks(review_state, field_state)
+            marking = indicio_public_marks(review_state, field_state)
         except (
             UnapprovedIndicioPublicReviewTextError,
             UnapprovedFieldCheckTextError,
             UnapprovedIndicioInformativeTextError,
         ) as error:
             raise _MunicipalityFailed(str(error)) from error
-        if notes is None:
+        if marking.notes is None:
             return build
-        return replace(build, publication=with_review_marks(publication, marks, notes))
+        return replace(build, publication=with_review_marks(publication, marking))
 
     def _indicio_stretches(
         self,

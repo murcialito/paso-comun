@@ -5,6 +5,7 @@
 - Historias: #823 (hijas A, B y C)
 - Enmienda: ADR 0055 §4 (tercera excepción a «de lo derivado interno no se copia nada» y copia de una fuente pública), ADR 0122 §2 (reparto local/CI) y ADR 0127 §6 (la PR de decisiones ya no es el último paso manual)
 - Relacionados: ADR 0048, 0129, 0131, 0145
+- Enmendado por: ADR 0153 (#871, 2026-12-21) en §1 y §2: `subir-entrada-publicacion` escribe `huella_publicado@2`, que no cuenta las features de `discrepancias/<ine>.geojson`; `republicar-decisiones` acepta `@1` o `@2` mientras queden entradas antiguas, y la guarda admite que desaparezca un tramo solo con su rechazo vigente sobre la colección revisable del ensayo. El resumen pasa a `republicacion@2` (`retirados_por_revision`).
 
 ## Contexto
 Tras fusionar las decisiones del backoffice hay que correr `publicar-candidatos` y `publicar-discrepancias` y abrir otra PR (#822, #829). Los dos leen derivados de la cadena de Catastro, que solo existen en el equipo donde se generó. El fundador decidió el 2026-12-17 que este paso no dependa de ningún equipo de desarrollo (opción B de #823). En #829 una capa derivada desactualizada cambió una `fecha_consulta` publicada: la automatización no puede publicar con derivados distintos de los ya publicados.

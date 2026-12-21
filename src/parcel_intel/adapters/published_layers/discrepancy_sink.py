@@ -45,6 +45,12 @@ fechas de las construcciones sin URLs de teselas, y recuentos; sin ids ni geomet
 retiran todos los indicios del municipio se publica una colección vacía con su
 `.procedencia.json`, que sustituye a la anterior; una colección vacía no tiene entrada en el
 índice (no tiene extensión).
+
+Retirada por revisión (#871, ADR 0153): un tramo con rechazo vigente no se escribe. Los
+agregados de la colección y de la procedencia (`procedencia`, `atribucion`, `fuentes`,
+`imagenes_comparacion`) cuentan también los retirados (`withdrawn_by_review`), sin nada por
+tramo: describen la tubería antes de la revisión y no cambian con una decisión. La única huella
+pública es `revision_indicios.recuento.retirados_por_revision`.
 """
 
 import json
@@ -99,7 +105,6 @@ from parcel_intel.adapters.published_layers.legal_status import (
 )
 from parcel_intel.adapters.published_layers.projection import DECIMALS, SOURCE_CRS, TARGET_CRS
 from parcel_intel.adapters.road_layer_files.common import write_atomic
-from parcel_intel.domain import indicio_public_review_texts as review_texts
 from parcel_intel.domain import indicio_union_texts as union_texts
 from parcel_intel.domain.field_check import MONTH_RE
 from parcel_intel.domain.field_check_texts import (
@@ -126,7 +131,6 @@ from parcel_intel.domain.indicio_public_marks import IndicioReviewNotes
 from parcel_intel.domain.indicio_public_review_texts import (
     INDICIO_IMAGES_WARNING_REVIEWED,
     REVIEWED_MARK_TEXT,
-    UNCONFIRMED_MARK_TEXT,
     indicio_public_review_texts_approved,
 )
 from parcel_intel.domain.indicio_stretches import (
@@ -463,14 +467,14 @@ def planning_sidecar(notes: PlanningContextNotes) -> dict[str, object]:
 
 
 REVIEW_SIDECAR_KEYS = ("metodo", "criterio", "textos", "recuento")
-REVIEW_COUNT_KEYS = ("revisados", "sin_confirmar", "sin_marca", "comprobados_en_campo")
-REVIEW_METHOD = "marca_revision_indicio@1"
+REVIEW_COUNT_KEYS = ("revisados", "retirados_por_revision", "sin_marca", "comprobados_en_campo")
+REVIEW_METHOD = "marca_revision_indicio@2"
 REVIEW_CRITERION = (
-    "Doble revisión del ADR 0068 sobre la huella huella_indicio@1 del tramo publicado; solo "
-    "marcan las decisiones vigentes; las caducadas y huérfanas no dan marca."
+    "Doble revisión del ADR 0068 sobre la huella huella_indicio@1 del tramo; solo cuentan las "
+    "decisiones vigentes; un tramo con un rechazo vigente no se publica."
 )
 """Listas cerradas de los bloques `revision` y `campo` de cada feature y del bloque
-`revision_indicios` del `.procedencia.json` (#735, ADR 0129)."""
+`revision_indicios` del `.procedencia.json` (#735, ADR 0129; `@2` desde el ADR 0153, #871)."""
 
 
 def review_sidecar(notes: IndicioReviewNotes) -> dict[str, object]:
@@ -490,7 +494,7 @@ def review_sidecar(notes: IndicioReviewNotes) -> dict[str, object]:
         ),
         "recuento": {
             "revisados": notes.reviewed,
-            "sin_confirmar": notes.unconfirmed,
+            "retirados_por_revision": notes.withdrawn,
             "sin_marca": notes.unmarked,
             "comprobados_en_campo": notes.field_marks,
         },
@@ -729,12 +733,18 @@ def union_sidecar(notes: UnionNotes) -> dict[str, object]:
     }
 
 
+def _all_items(publication: DiscrepancyLayerPublication) -> tuple[PublishedDiscrepancy, ...]:
+    """Las publicadas y las retiradas por revisión (#871): de aquí salen los agregados, que no
+    cambian con una decisión (ADR 0153 §3)."""
+    return publication.content.items + publication.withdrawn_by_review
+
+
 def _has_planning(publication: DiscrepancyLayerPublication) -> bool:
-    return any(item.planning_context is not None for item in publication.content.items)
+    return any(item.planning_context is not None for item in _all_items(publication))
 
 
 def _cites_street(publication: DiscrepancyLayerPublication) -> bool:
-    return any(item.street_citation is not None for item in publication.content.items)
+    return any(item.street_citation is not None for item in _all_items(publication))
 
 
 def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
@@ -789,11 +799,11 @@ def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
 
 
 def _sources(publication: DiscrepancyLayerPublication) -> list[PublicSource]:
-    return [source for item in publication.content.items for source in item.card.sources]
+    return [source for item in _all_items(publication) for source in item.card.sources]
 
 
 def _published_images(publication: DiscrepancyLayerPublication) -> list[PublishedImage]:
-    return [image for item in publication.content.items for image in item.images.images()]
+    return [image for item in _all_items(publication) for image in item.images.images()]
 
 
 def _recorrido_images(publication: DiscrepancyLayerPublication) -> list[PublishedImage]:
@@ -812,12 +822,12 @@ def layer_provenance(publication: DiscrepancyLayerPublication, repository_url: s
     """Procedencia de la capa publicada: Parcel Intel, CC BY 4.0 (ADR 0035 §2), con la
     fecha de descarga más reciente de la evidencia citada y de las imágenes publicadas."""
     sources = _sources(publication)
-    if not sources and not (publication.withdrawal_notes and not publication.content.items):
+    if not sources and not (publication.withdrawal_notes and not _all_items(publication)):
         raise PublishedLayerError(
             f"{DISCREPANCY_LAYER_ID}/{publication.municipality_code}: indicios sin evidencia"
         )
     dates = [source.retrieved_at for source in sources]
-    if not publication.content.items and publication.withdrawal_notes is not None:
+    if not _all_items(publication) and publication.withdrawal_notes is not None:
         # Colección vacía (#416, CA3): la fecha de las señales que retiraron todo.
         withdrawal = publication.withdrawal_notes.sources
         if withdrawal.built_zone_retrieved is not None:
@@ -1095,8 +1105,7 @@ class GeoJsonPublishedDiscrepancySink:
                 f"{label}: revisión de indicios: aviso de imágenes incoherente"
             )
         if mark is not None:
-            expected = {"revisado": REVIEWED_MARK_TEXT, "sin_confirmar": UNCONFIRMED_MARK_TEXT}
-            if expected.get(mark.estado) != mark.texto:
+            if mark.estado != "revisado" or mark.texto != REVIEWED_MARK_TEXT:
                 raise PublishedLayerError(f"{label}: revisión de indicios: {_INVALID_KEYS}")
             if not indicio_public_review_texts_approved():
                 raise PublishedLayerError(f"{label}: revisión de indicios: textos sin aprobar")
@@ -1122,14 +1131,6 @@ class GeoJsonPublishedDiscrepancySink:
                 raise PublishedLayerError(f"{label}: comprobación de campo: {_INVALID_KEYS}")
             if not field_check_texts_approved():
                 raise PublishedLayerError(f"{label}: comprobación de campo: textos sin aprobar")
-            if (
-                mark is not None
-                and mark.estado == "sin_confirmar"
-                and not review_texts.FIELD_MARK_ON_UNCONFIRMED
-            ):
-                raise PublishedLayerError(
-                    f"{label}: comprobación de campo: no se publica en un tramo sin confirmar"
-                )
 
     @staticmethod
     def _check_recorrido(
@@ -1322,6 +1323,11 @@ class GeoJsonPublishedDiscrepancySink:
         ):
             raise PublishedLayerError(f"{label}: contexto retirado: {_INVALID_KEYS}")
         sidecar = dump_provenance(sidecar_doc)
+        withdrawn = publication.withdrawn_by_review
+        if withdrawn and (
+            publication.review_notes is None or publication.review_notes.withdrawn != len(withdrawn)
+        ):  # #871, ADR 0153: el número publicado cuadra con lo retirado
+            raise PublishedLayerError(f"{label}: revisión de indicios: retirada incoherente")
         # Única excepción a las palabras vetadas: el literal aprobado de la cita (#625), que solo
         # va en el fichero de la capa; el .procedencia.json se mira entero.
         for name, content, swept in (
