@@ -32,6 +32,7 @@ from parcel_intel.adapters.curated_candidates.files import (
     check_keys,
     object_of,
 )
+from parcel_intel.adapters.curated_candidates.transfers import read_transfers
 from parcel_intel.domain.archive_citation import archive_text_problem
 from parcel_intel.domain.field_check import (
     FIELD_COLLECTIONS,
@@ -44,7 +45,8 @@ from parcel_intel.domain.field_check import (
     is_field_id,
 )
 from parcel_intel.domain.human_review import github_user_key, is_github_user
-from parcel_intel.ports.errors import FieldCheckFileError
+from parcel_intel.domain.review_transfer import ReviewTransfer
+from parcel_intel.ports.errors import FieldCheckFileError, ReviewTransferFileError
 
 FIELD_CHECK_FORMAT = "campo@1"
 MAX_FILE_BYTES = 2_000_000
@@ -232,8 +234,10 @@ def _read(path: Path, shown: str) -> str:
 class CuratedFieldCheckFiles:
     """Implementa `FieldCheckSource` sobre `<root>/<ine>/<alias>.json`."""
 
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, transfers_root: Path | None = None) -> None:
         self._root = root
+        # Los traslados viven junto a las revisiones: `curated/{indicios,candidatos}/<ine>/`.
+        self._transfers_root = transfers_root if transfers_root is not None else root.parent
 
     def directory(self, municipality_code: str) -> Path:
         return self._root / municipality_code
@@ -261,4 +265,15 @@ class CuratedFieldCheckFiles:
                 found.extend(parse_field_checks(_read(entry, shown), municipality_code, entry.stem))
             except InvalidReviewFile as exc:
                 raise FieldCheckFileError(str(entry), f"{shown}: {exc}") from exc
-        return FieldCheckSet(tuple(found))
+        return FieldCheckSet(tuple(found), self._transfers(municipality_code))
+
+    def _transfers(self, municipality_code: str) -> tuple[ReviewTransfer, ...]:
+        """Traslados de las dos colecciones (#847, ADR 0148), indicios primero."""
+        found: list[ReviewTransfer] = []
+        for collection in ("indicios", "candidatos"):
+            directory = self._transfers_root / collection / municipality_code
+            try:
+                found.extend(read_transfers(directory, collection, municipality_code))
+            except ReviewTransferFileError as exc:
+                raise FieldCheckFileError(exc.path, exc.detail) from exc
+        return tuple(found)

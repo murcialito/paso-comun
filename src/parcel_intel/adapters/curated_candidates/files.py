@@ -20,6 +20,7 @@ declara las revisoras activas:
 Cualquier clave, valor o texto fuera de lo declarado rechaza el fichero entero.
 Con stdlib `json`, no pydantic: sus errores repiten el valor de entrada, y aquí
 ningún mensaje puede repetirlo (podría ser una referencia catastral o un nombre).
+Los traslados de `<root>/<ine>/traslados/` (historia #847, ADR 0148) entran en el set.
 Los mensajes solo nombran campos, posiciones («revisión 3») y `candidate_id` ya
 validados; las claves desconocidas se cuentan sin nombrarlas.
 """
@@ -29,6 +30,7 @@ import re
 from datetime import date, datetime
 from pathlib import Path
 
+from parcel_intel.adapters.curated_candidates.transfers import read_transfers
 from parcel_intel.domain.candidate_review import (
     TRANSITION,
     CandidateReview,
@@ -41,7 +43,7 @@ from parcel_intel.domain.candidate_review import (
 from parcel_intel.domain.historic_trail import ReviewStatus
 from parcel_intel.domain.human_review import github_user_key, is_github_user
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
-from parcel_intel.ports.errors import CandidateReviewFileError
+from parcel_intel.ports.errors import CandidateReviewFileError, ReviewTransferFileError
 
 FILE_NAME = "revision.json"
 REVIEWERS_DIRECTORY = "revisiones"
@@ -242,7 +244,13 @@ class CuratedCandidateReviewFiles:
         roster = self._roster()
         inherited = self._inherited(municipality_code)
         by_reviewer = self._by_reviewer(municipality_code, inherited)
-        return CandidateReviewSet(inherited + by_reviewer, roster)
+        try:
+            transfers = read_transfers(
+                self._root / municipality_code, "candidatos", municipality_code
+            )
+        except ReviewTransferFileError as exc:
+            raise CandidateReviewFileError(exc.path, exc.detail) from exc
+        return CandidateReviewSet(inherited + by_reviewer, roster, transfers)
 
     def _roster(self) -> ReviewerRoster:
         path = self.roster_path()
