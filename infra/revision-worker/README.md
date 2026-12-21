@@ -19,7 +19,7 @@ Nada llama a un LLM, no hay ningún `console.` y la observabilidad está apagada
 | `src/revisoras.js` | Lectura estricta del secreto `REVISORAS` y búsqueda por la huella del correo. |
 | `src/respuestas.js` | Cabeceras comunes (`Cache-Control: private, no-store`, `X-Robots-Tag: noindex`, CSP…) y respuestas vacías. |
 | `src/rutas.js` | Rutas reservadas y `/api`. |
-| `src/api.js` | API de decisiones (#463, ADR 0089): `POST /api/decisiones`, `GET /api/mis-decisiones` y `GET /api/exportar`. Solo toca `ASSETS` y `DECISIONES`, con tope de 20 operaciones por petición. |
+| `src/api.js` | API de decisiones (#463, ADR 0089): `POST /api/decisiones`, `GET /api/mis-decisiones` y `GET /api/exportar`. Solo toca `ASSETS` y `DECISIONES`, con tope de 20 operaciones por petición. Desde #839 (ADR 0156) las decisiones nuevas de tramos son `decision@2`: `decision@1` más `calificativos` opcional (`desplazado_transitable`, `acceso_dificil_sin_ocupacion`, `desdibujado_sin_ocupacion`, en ese orden y sin repetir), solo con `rechazado`, en el cuerpo y en `customMetadata.calificativos` («a,b»); con otra decisión, fuera de la lista, repetidos o lista vacía, 400 sin guardar. `mi-nota` lee `decision@1` y `decision@2`; `mis_decisiones@1`, `mi_nota@1` y `exportacion@1` ganan la clave opcional sin cambiar de esquema. Cada colección declara `decisionCalificable` (indicios `aprobado`, tramos `rechazado`, franjas ninguna). |
 | `src/decisiones.js` | Reglas puras: validación del cuerpo y de la nota, claves de R2 y resolución de la doble revisión, parametrizadas por colección. Sus constantes se comparan por test con las de Python. |
 | `src/colecciones.js` | Las dos colecciones revisables (#564): `CANDIDATOS` e `INDICIOS` (prefijo de R2, regex del id, índice desplegado, nombres de campos, decisiones admitidas y esquemas). |
 
@@ -60,6 +60,7 @@ Páginas estáticas en `public/`, servidas por el mismo Worker (que no cambia) d
 | `config.js` | Solo datos: `MUNICIPIOS`, fondos (copia de `site/config.js`), textos, `ROTULOS_SENAL`, `CORTES_CONFIANZA`. |
 | `paquete.js` | Puro: valida parámetros, paquete e índice; `HOSTS_IMAGEN` (= `img-src` de la CSP); `SECCIONES`; modelo de la ficha. |
 | `cola.js`, `decision.js` | Puros (#464): estado de cada candidato para quien mira (`mis_decisiones@1` + índice) y validación de la decisión antes de enviar. |
+| `rechazos-provisionales.js` | Puro (#839, ADR 0156 §7): el botón «Buscar mis rechazos provisionales» de la cola de tramos pide `GET /api/mi-nota` por cada rechazo propio sin calificativo (3 a la vez como mucho; 2 operaciones de R2 cada una), marca los de nota con «desplazado» y «transitable» y activa el filtro «Solo rechazos provisionales». No pinta ni guarda la nota. |
 | `vista-ficha.js`, `vista-cola.js`, `vista-decision.js` | Pintan el modelo con `createElement` y `textContent` (documento inyectado). |
 | `mapa-ficha.js` | Mapa con Leaflet inyectado; tooltips como nodos y atribuciones escapadas. |
 | `pagina-ficha.js`, `pagina-cola.js`, `pagina-decision.js` | Flujo de cada página y de «Tu decisión», con `pedir(ruta, init)` inyectado. |

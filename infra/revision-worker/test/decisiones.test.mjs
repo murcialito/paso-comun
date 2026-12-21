@@ -76,7 +76,7 @@ const claves_ = (e) => [...e.decisiones.objetos.keys()];
 
 // --- CA1 ----------------------------------------------------------------------------------------
 
-test("H463 CA1: una decisión válida da 201 y deja un objeto decision@2 (desde #839) con el alias y el reloj del Worker", async () => {
+test("H463 CA1: una decisión válida da 201 y deja un objeto decision@2 con el alias y el reloj del Worker", async () => {
   const { e, yo } = await montar();
   const r = await yo("pc-1").decidir(cuerpoDe(C1, "aprobado", { nota: NOTA }));
   assert.equal(r.status, 201);

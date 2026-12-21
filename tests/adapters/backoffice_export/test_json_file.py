@@ -168,3 +168,51 @@ def test_fichero_ausente(tmp_path: Path) -> None:
         BackofficeExportFiles().read(str(tmp_path / f"{SENTINEL}.json"))
     assert SENTINEL not in str(raised.value)
     assert raised.value.entry.endswith(f"{SENTINEL}.json")
+
+
+# --- Historia #839 (ADR 0156): `calificativos` opcional, solo con «rechazado» -----------------
+
+_DESPL = "desplazado_transitable"
+_DESDIB = "desdibujado_sin_ocupacion"
+
+
+def _read(tmp_path: Path, document: dict[str, Any]) -> Any:
+    path = tmp_path / "exportacion.json"
+    path.write_bytes(_encode(document))
+    return BackofficeExportFiles().read(str(path))
+
+
+def test_un_rechazo_con_calificativos_se_lee_y_sin_ellos_queda_vacio(tmp_path: Path) -> None:
+    document = _document()
+    document["decisiones"][3]["calificativos"] = [_DESPL, _DESDIB]
+    export = _read(tmp_path, document)
+    assert export.decisions[3].qualifiers == (_DESPL, _DESDIB)
+    assert all(d.qualifiers == () for i, d in enumerate(export.decisions) if i != 3)
+
+
+QUALIFIER_CASES: dict[str, tuple[object, int, str]] = {
+    "con_aprobado": ([_DESPL], 0, "calificativos solo con una revisión rechazado"),
+    "fuera_de_lista": ([SENTINEL], 3, "calificativo fuera de la lista cerrada"),
+    "estrechamiento": (["estrechamiento_requiere_deslinde"], 3, "calificativo fuera de la lista"),
+    "repetido": ([_DESPL, _DESPL], 3, "calificativo repetido"),
+    "desordenado": ([_DESDIB, _DESPL], 3, "calificativos fuera de orden"),
+    "vacia": ([], 3, "calificativos debe ser una lista de textos no vacía"),
+    "no_lista": (SENTINEL, 3, "calificativos debe ser una lista de textos no vacía"),
+}
+
+
+@pytest.mark.parametrize("case", sorted(QUALIFIER_CASES))
+def test_calificativos_no_validos_rechazan_sin_repetir_el_valor(case: str, tmp_path: Path) -> None:
+    value, position, reason = QUALIFIER_CASES[case]
+    document = _document()
+    document["decisiones"][position]["calificativos"] = value
+    with pytest.raises(BackofficeExportFileError) as raised:
+        _read(tmp_path, document)
+    assert f"decisión {position + 1}: {reason}" in raised.value.detail
+    assert SENTINEL not in str(raised.value)
+
+
+def test_las_exportaciones_antiguas_siguen_leyendose() -> None:
+    for name in gen.texts():
+        export = BackofficeExportFiles().read(str(EXPORTS / name))
+        assert all(d.qualifiers == () for d in export.decisions)

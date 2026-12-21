@@ -59,8 +59,16 @@ class MunicipalImport:
     stale: tuple[str, ...] = ()  # candidate_id de decisiones saltadas por huella caducada (#709)
     missing: tuple[str, ...] = ()  # candidate_id de decisiones de candidatos que ya no existen
     # Por calificativo de la lista cerrada, cuántas decisiones importadas lo llevan (#760 en
-    # indicios; #839 en candidatos, con `CANDIDATE_QUALIFIERS`).
+    # indicios, todos; #839 en candidatos, solo los que aparecen: sin calificativos la salida de
+    # siempre).
     qualifiers: tuple[tuple[str, int], ...] = ()
+
+
+def _qualifier_counts(decisions: Sequence[ExportedDecision]) -> tuple[tuple[str, int], ...]:
+    """(calificativo, decisiones importadas que lo llevan), en el orden de la lista cerrada y
+    solo los que aparecen (#839)."""
+    counts = ((q, sum(1 for d in decisions if q in d.qualifiers)) for q in CANDIDATE_QUALIFIERS)
+    return tuple((q, n) for q, n in counts if n)
 
 
 @dataclass(frozen=True)
@@ -233,9 +241,7 @@ class ImportBackofficeDecisionsUseCase:
             warnings=tuple(warnings),
             stale=split.stale if stale_policy == "informar" else (),
             missing=split.missing if stale_policy == "informar" else (),
-            qualifiers=tuple(
-                (q, sum(1 for d in decisions if q in d.qualifiers)) for q in CANDIDATE_QUALIFIERS
-            ),
+            qualifiers=_qualifier_counts(decisions),
         )
 
     @staticmethod

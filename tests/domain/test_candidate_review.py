@@ -11,6 +11,7 @@ from parcel_intel.domain.candidate_review import (
     MAX_NOTE_LENGTH,
     TRANSITION,
     CandidateFingerprints,
+    CandidateQualifier,
     CandidateReview,
     CandidateReviewSet,
     InvalidCandidateReviewError,
@@ -440,3 +441,43 @@ def test_resolve_reviews_coincide_con_reconcile_y_lanza_las_mismas_excepciones()
     with pytest.raises(InvalidCandidateReviewError) as found:
         resolve_reviews(fingerprints_of(report), twice)
     assert str(found.value) == str(expected.value)
+
+
+# --- Historia #839 (ADR 0156): calificativos informativos del rechazo -------------------------
+
+DESPL: CandidateQualifier = "desplazado_transitable"
+
+
+def test_calificativos_solo_en_un_rechazo_por_revisora() -> None:
+    rejected = _by("revisora-a", "rejected", qualifiers=(DESPL,))
+    assert rejected.qualifiers == (DESPL,)
+    with pytest.raises(InvalidCandidateReviewError, match="solo con una revisión rechazado"):
+        _by("revisora-a", qualifiers=(DESPL,))
+    with pytest.raises(InvalidCandidateReviewError, match="solo en una revisión por revisora"):
+        dataclasses.replace(rejected, origin="heredada")
+    for qualifiers, reason in (
+        (("estrechamiento_requiere_deslinde",), "fuera de la lista cerrada"),
+        ((DESPL, DESPL), "calificativo repetido"),
+        (("desdibujado_sin_ocupacion", DESPL), "fuera de orden"),
+    ):
+        with pytest.raises(InvalidCandidateReviewError, match=reason) as error:
+            _by("revisora-a", "rejected", qualifiers=qualifiers)
+        assert "estrechamiento" not in str(error.value)
+
+
+def test_dos_rechazos_con_y_sin_calificativo_resuelven_rejected_en_doble() -> None:
+    item = _one(_by("revisora-a", "rejected", qualifiers=(DESPL,)), _by("revisora-b", "rejected"))
+    assert (item.status, item.mode) == ("rejected", "doble")
+    assert item.qualifiers == (DESPL,)
+    plain = _one(_by("revisora-a", "rejected"), _by("revisora-b", "rejected"))
+    assert (plain.status, plain.mode) == (item.status, item.mode)
+    assert plain.qualifiers == ()
+
+
+def test_estado_cuenta_y_lista_por_calificativo() -> None:
+    reviews = CandidateReviewSet((_by("revisora-a", "rejected", qualifiers=(DESPL,)),), TRANSITION)
+    state = reconcile(generar.report(), reviews)
+    assert state.with_qualifier(DESPL) == (CID,)
+    assert state.count_qualifier(DESPL) == 1
+    assert state.count_qualifier("desdibujado_sin_ocupacion") == 0
+    assert CID not in [c.candidate_id for c in state.approved()]
