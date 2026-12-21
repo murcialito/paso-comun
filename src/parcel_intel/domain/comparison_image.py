@@ -64,8 +64,10 @@ def _idem(vintage: HistoricalVintage, period: str) -> FlightInfo:
     return FlightInfo(vintage, period, 0.5, IDEM_ATTRIBUTION, IDEM_COMPARISON_SOURCE, IDEM_NOTICE)
 
 
-# Los vuelos de la serie (ADR 0042 §3, ampliado en #208). `CM_1956` no entra: el adapter de
-# la IDEM lo sabe pedir, pero queda fuera hasta confirmar la licencia del CECAF.
+# Los vuelos de la serie (ADR 0042 §3, ampliado en #208 y en #860, ADR 0152). `CM_1956` no
+# entra: el adapter de la IDEM lo sabe pedir, pero queda fuera hasta confirmar la licencia del
+# CECAF. Los de Castilla-La Mancha (2012, 2015, 2018, 2021 y 2024) solo los usa la serie v3
+# (`comparison_series.py`): `COMPARISON_SLOTS` no los nombra.
 FLIGHTS: dict[HistoricalVintage, FlightInfo] = {
     f.vintage: f
     for f in (
@@ -82,10 +84,15 @@ FLIGHTS: dict[HistoricalVintage, FlightInfo] = {
         _pnoa(2006, 0.5),
         _pnoa(2009, 0.5),
         _pnoa(2011, 0.25),
+        _pnoa(2012, 0.5),  # Castilla-La Mancha (#860): solo cubre parte del ámbito
         _pnoa(2014, 0.25),
+        _pnoa(2015, 0.5),  # Castilla-La Mancha (#860)
         _pnoa(2017, 0.25),
+        _pnoa(2018, 0.25),  # Castilla-La Mancha (#860)
         _pnoa(2020, 0.25),
+        _pnoa(2021, 0.25),  # Castilla-La Mancha (#860)
         _pnoa(RECENT_FLIGHT_YEAR, 0.25),
+        _pnoa(2024, 0.25),  # Castilla-La Mancha (#860)
     )
 }
 

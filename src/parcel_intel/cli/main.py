@@ -61,6 +61,7 @@ from parcel_intel.adapters.comparison_files import (
     JsonComparisonAvailabilityReader,
     JsonComparisonManifestReader,
     JsonComparisonManifestWriter,
+    JsonComparisonSeriesWriter,
     ManifestTooLargeError,
     StretchFileFormatError,
     read_stretches,
@@ -359,8 +360,16 @@ from parcel_intel.application.author_rule_proposal import AuthorRuleProposalUseC
 from parcel_intel.application.barrier_signal import ComputeBarrierSignalUseCase
 from parcel_intel.application.build_cadastral_road_layer import BuildCadastralRoadLayerUseCase
 from parcel_intel.application.build_comparison_images import BuildComparisonImagesUseCase
+from parcel_intel.application.build_comparison_series import (
+    BuildComparisonSeriesUseCase,
+    SeriesFailuresError,
+    SeriesRequestLimitError,
+)
 from parcel_intel.application.build_convergence_tables import BuildConvergenceTablesUseCase
 from parcel_intel.application.build_evidence_packages import BuildEvidencePackagesUseCase
+from parcel_intel.application.build_indicio_comparison_series import (
+    BuildIndicioComparisonSeriesUseCase,
+)
 from parcel_intel.application.build_indicio_comparisons import BuildIndicioComparisonsUseCase
 from parcel_intel.application.build_indicio_legal_statuses import (
     BuildIndicioLegalStatusesUseCase,
@@ -567,6 +576,7 @@ from parcel_intel.domain.candidate_evaluation import (
 from parcel_intel.domain.candidate_inventory import CandidateInventoryState
 from parcel_intel.domain.candidate_review import ReviewedCandidate
 from parcel_intel.domain.comparison_image import DegenerateStretchError, StretchComparison
+from parcel_intel.domain.comparison_series import SeriesManifest
 from parcel_intel.domain.convergence import (
     APPEARS_MIN_FRACTION,
     InvalidConvergenceStretchError,
@@ -6539,13 +6549,25 @@ def build_comparison_use_case(
     Los vuelos `CM_*` van a la IDEM y el resto al IGN (historia #208), con un único
     fetcher (misma caché y pausa). Con `offline=True` nada llama a la red. Nada se escribe
     en `site/`."""
-    fetcher = CachedRawFetcher(http_get, cache_dir, today, sleep=sleep, offline=offline)
-    windows = FlightRoutedWindowAdapter(
-        ign=PnoaWindowAdapter(fetcher), idem=IdemVuelosWindowAdapter(fetcher)
-    )
+    windows = _comparison_windows_port(cache_dir, offline, http_get, today, sleep)
     return BuildMunicipalComparisonsUseCase(
         builder=BuildComparisonImagesUseCase(windows),
         sink=JsonComparisonManifestWriter(output_dir),
+    )
+
+
+def _comparison_windows_port(
+    cache_dir: Path,
+    offline: bool,
+    http_get: HttpGet,
+    today: Callable[[], date],
+    sleep: Callable[[float], None],
+) -> FlightRoutedWindowAdapter:
+    """Ventanas de ortofoto de `imagenes-comparacion` y de `imagenes-serie` (#860): un único
+    `CachedRawFetcher` (caché cruda, pausa, User-Agent) para el IGN y la IDEM."""
+    fetcher = CachedRawFetcher(http_get, cache_dir, today, sleep=sleep, offline=offline)
+    return FlightRoutedWindowAdapter(
+        ign=PnoaWindowAdapter(fetcher), idem=IdemVuelosWindowAdapter(fetcher)
     )
 
 
@@ -6647,6 +6669,129 @@ def _imagenes_comparacion_indicios(args: argparse.Namespace) -> int:
         else:
             _print_comparisons(results)
             print(f"{code}: {len(results)} indicios -> {args.salida / (code + '.json')}")
+    return 1 if failed else 0
+
+
+def build_series_use_case(
+    cache_dir: Path,
+    output_dir: Path,
+    offline: bool,
+    http_get: HttpGet = pnoa_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> BuildComparisonSeriesUseCase:
+    """Composition root de `imagenes-serie` (historia #860, ADR 0152).
+
+    El mismo enrutado, caché cruda y pausa que `imagenes-comparacion`: los vuelos que el v2
+    ya pidió no se vuelven a pedir. El manifiesto v3 va a `output_dir`; nada va a `site/`."""
+    return BuildComparisonSeriesUseCase(
+        orthophotos=_comparison_windows_port(cache_dir, offline, http_get, today, sleep),
+        sink=JsonComparisonSeriesWriter(output_dir),
+    )
+
+
+def build_indicio_series_use_case(
+    input_dir: Path,
+    cache_dir: Path,
+    output_dir: Path,
+    offline: bool,
+    http_get: HttpGet = pnoa_client.default_http_getter,
+    today: Callable[[], date] = _today,
+    sleep: Callable[[float], None] = time.sleep,
+) -> BuildIndicioComparisonSeriesUseCase:
+    """Composition root de `imagenes-serie-indicios` (historia #860, ADR 0152): los tramos de
+    `imagenes-comparacion-indicios` con la serie completa."""
+    return BuildIndicioComparisonSeriesUseCase(
+        reports=GeoJsonDiscrepancyReportReader(input_dir),
+        series=build_series_use_case(cache_dir, output_dir, offline, http_get, today, sleep),
+    )
+
+
+def _print_series(manifest: SeriesManifest, output: Path, noun: str) -> None:
+    for stretch in manifest.stretches:
+        entries = [f for window in stretch.windows for f in window.flights]
+        uncovered = sum(1 for f in entries if f.image is None)
+        print(
+            f"{stretch.stretch_id}: {stretch.status}; {len(stretch.windows)} ventanas, "
+            f"{len(entries) - uncovered} imágenes, sin_cobertura={uncovered}"
+        )
+    excluded = manifest.series.excluded
+    reasons = sorted({flight.reason for flight in excluded})
+    detail = (
+        ", ".join(str(flight.vintage) for flight in excluded) + f" ({', '.join(reasons)})"
+        if excluded
+        else "ninguno"
+    )
+    print(
+        f"{manifest.municipality_code}: {len(manifest.stretches)} {noun}, "
+        f"{manifest.window_count} ventanas; serie de {len(manifest.series.flights)} vuelos; "
+        f"excluidos: {detail} -> {output / (manifest.municipality_code + '.json')}"
+    )
+
+
+def _series_failures(code: str, error: SeriesFailuresError) -> None:
+    for stretch_id, vintage, error_type in error.failures:
+        print(f"FALLO {stretch_id} vuelo {vintage}: {error_type}", file=sys.stderr)
+    print(f"No se ha escrito el manifiesto de {code}.", file=sys.stderr)
+
+
+def _imagenes_serie(args: argparse.Namespace) -> int:
+    code: str = args.municipio
+    try:
+        requests_ = read_stretches(args.tramos, code)
+    except StretchFileFormatError as error:
+        print(f"ERROR {error}", file=sys.stderr)
+        return 1
+    use_case = build_series_use_case(args.cache, args.salida, args.sin_red)
+    try:
+        manifest = use_case.execute(code, requests_)
+    except (MunicipalWindowLimitError, SeriesRequestLimitError) as error:
+        print(f"ERROR {code}: {error}; no se ha pedido ni escrito nada", file=sys.stderr)
+        return 1
+    except DegenerateStretchError as error:
+        print(f"ERROR {code}: tramo sin segmento medible: {error}", file=sys.stderr)
+        return 1
+    except SeriesFailuresError as error:
+        _series_failures(code, error)
+        return 1
+    except (ManifestTooLargeError, OSError) as error:
+        print(f"ERROR {code}: {error}; no se ha escrito el manifiesto", file=sys.stderr)
+        return 1
+    _print_series(manifest, args.salida, "tramos")
+    return 0
+
+
+def _imagenes_serie_indicios(args: argparse.Namespace) -> int:
+    codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
+    codes.extend(code for code in args.municipio if code not in codes)
+    if not codes:
+        print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
+        return 2
+    use_case = build_indicio_series_use_case(args.entrada, args.cache, args.salida, args.sin_red)
+    failed = False
+    for code in codes:
+        try:
+            manifest = use_case.execute(code)
+        except (MunicipalWindowLimitError, SeriesRequestLimitError) as error:
+            print(f"ERROR {code}: {error}; no se ha pedido ni escrito nada", file=sys.stderr)
+            failed = True
+        except (InternalReportRequiredError, DiscrepancyReportUnavailableError) as error:
+            print(f"ERROR {error}; no se ha escrito nada", file=sys.stderr)
+            failed = True
+        except DiscrepancyFileFormatError as error:
+            print(f"ERROR {code}: fichero corrupto {error.path}: {error.detail}", file=sys.stderr)
+            failed = True
+        except (DegenerateStretchError, InvalidConvergenceStretchError) as error:
+            print(f"ERROR {code}: indicio sin trazo medible: {error}", file=sys.stderr)
+            failed = True
+        except SeriesFailuresError as error:
+            _series_failures(code, error)
+            failed = True
+        except (ManifestTooLargeError, OSError) as error:
+            print(f"ERROR {code}: {error}; no se ha escrito el manifiesto", file=sys.stderr)
+            failed = True
+        else:
+            _print_series(manifest, args.salida, "indicios")
     return 1 if failed else 0
 
 
@@ -10135,6 +10280,64 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Directorio de los manifiestos <codigo_ine>.json (interno, no se publica)",
     )
     indicios_parser.set_defaults(func=_imagenes_comparacion_indicios)
+
+    serie_parser = subparsers.add_parser(
+        "imagenes-serie",
+        help="Serie completa de vuelos de los tramos de un municipio y su manifiesto interno v3",
+    )
+    serie_parser.add_argument(
+        "--municipio", type=_municipality_code, required=True, help="Código INE de 5 dígitos"
+    )
+    serie_parser.add_argument(
+        "--tramos", type=Path, required=True, help="GeoJSON de tramos en EPSG:25830, con id opaco"
+    )
+    serie_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo la caché cruda; un hueco es un fallo"
+    )
+    serie_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    serie_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/comparacion_serie"),
+        help="Directorio de los manifiestos v3 <codigo_ine>.json (interno, no se publica)",
+    )
+    serie_parser.set_defaults(func=_imagenes_serie)
+
+    serie_indicios_parser = subparsers.add_parser(
+        "imagenes-serie-indicios",
+        help="Serie completa de vuelos de los indicios publicables y su manifiesto interno v3",
+    )
+    serie_indicios_parser.add_argument(
+        "--municipio",
+        type=_municipality_code,
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible)",
+    )
+    serie_indicios_parser.add_argument(
+        "--ambito", action="store_true", help="Los 7 municipios del primer hito"
+    )
+    serie_indicios_parser.add_argument(
+        "--entrada",
+        type=Path,
+        default=Path("data/derived/discrepancias/interno"),
+        help="Directorio del informe INTERNO de discrepancias (<ine>.geojson)",
+    )
+    serie_indicios_parser.add_argument(
+        "--sin-red", action="store_true", help="Solo la caché cruda; un hueco es un fallo"
+    )
+    serie_indicios_parser.add_argument(
+        "--cache", type=Path, default=Path("data/raw"), help="Directorio de la caché cruda"
+    )
+    serie_indicios_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/comparacion_serie_indicios"),
+        help="Directorio de los manifiestos v3 <codigo_ine>.json (interno, no se publica)",
+    )
+    serie_indicios_parser.set_defaults(func=_imagenes_serie_indicios)
 
     fotogramas_parser = subparsers.add_parser(
         "fotogramas-candidatos",
