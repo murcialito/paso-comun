@@ -30,7 +30,7 @@ from parcel_intel.domain.provenance import Provenance, Redistribution
 
 C = PlanningContextCategory
 R1, R2 = "1" * 16, "2" * 16
-CRITERION = "discrepancia_trazados@3"
+CRITERION = "discrepancia_trazados@4"
 EXPECTED = [(R1, (100.0, 50.0)), (R2, (30.0,))]
 PROV = Provenance(
     "cat",

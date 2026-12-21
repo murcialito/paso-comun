@@ -2703,3 +2703,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - El `bbox` de un municipio en `site/datos/indice.json` une todas sus capas, candidatos incluidos: una decisión que añade o quita tramos a verificar lo cambia. Si entrara en `huella_publicado@1`, la guarda bloquearía una republicación legítima y, tras fusionarla, la entrada quedaría desactualizada. `normalize_published` lo quita de la entrada del municipio, y `check_republication` solo admite que cambie si cambia un fichero de `candidatos/`.
 - Una cobertura histórica sin unidades aceptadas pide `today()` para la fecha de su procedencia: el reloj que lanza de la republicación hace fallar esos municipios con `reloj`. Es lo que se quiere (una fecha de hoy en lo publicado es el riesgo de #829); los tests del ensayo inyectan una cobertura vacía de fecha fija.
 - El ensayo copia todo `site/datos` (17 MB): `publicar-*` regeneran `indice.json` entero leyendo las capas ya publicadas, así que un temporal con solo los ficheros del municipio daría un índice sin los demás.
+
+## Lección de #846: el pseudo-eje con holgura y los vértices agudos
+
+- Un rayo por la normal interior desde un **vértice** cuya arista vecina forma menos de 90° con la de la pieza sale del polígono nada más empezar: no corta nada (o corta lejos, en un polígono no convexo) y una regla «sin corte → `h`» deja ese extremo `h` fuera de la franja. En el triángulo de 60 × 200 m del CA1 eran 12 m. La regla de los rayos solo vale en el interior de las aristas; en un vértice agudo hay que medir la distancia real del punto desplazado al borde.
+  - **Aplica a**: `domain/strip_pseudo_axis.py` y cualquier medida de ancho local por rayos desde el borde (#844).
+- Antes de crear el módulo que nombra un diseño, comprobar que no existe: `domain/strip_axis.py` ya era el eje de Voronoi del ADR 0091 y `Write` lo sobrescribió sin avisar (se restauró con `git checkout`). El recorrido de piezas vive en `strip_pseudo_axis.py`.
+  - **Aplica a**: desarrollo; arquitecto al proponer nombres de módulo.
+- Para que un predecesor sea el id **publicado**, las muestras del pseudo-eje anterior se grabaron en una fixture con el código de `main` antes de tocarlo (`tests/fixtures/historia_846/`), y el id @3 de un escenario sintético se calculó igual. Copiar el algoritmo viejo a mano en el test no prueba nada si la copia ya tiene el cambio.
+  - **Aplica a**: cualquier cambio de versión de un criterio que deba conservar ids anteriores.

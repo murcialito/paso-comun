@@ -725,7 +725,7 @@ class _Untouchable:
 
 def test_ca7_municipio_sin_indicios_publicables_no_lee_el_fichero_de_tramos() -> None:
     """CA7 (municipio vacío): sale como vacío sin leer el fichero de tramos."""
-    empty = MunicipalDiscrepancyReport(INE, "discrepancia_trazados@3", (), (), True, NAME)
+    empty = MunicipalDiscrepancyReport(INE, "discrepancia_trazados@4", (), (), True, NAME)
     stretches = FakeStretchSource()
     internal = _Reports(empty)
     use_case = PublishDiscrepanciesUseCase(

@@ -2,7 +2,7 @@
   "tipo": "prioridad_red_interna",
   "crs": "EPSG:25830",
   "municipio": "28043",
-  "metodo": "prioridad_red/1",
+  "metodo": "prioridad_red/2",
   "metodo_candidatos": "candidato_corte/1",
   "estado": "calculada",
   "motivo": null,

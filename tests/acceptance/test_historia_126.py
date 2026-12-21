@@ -97,7 +97,7 @@ def _record(
 
 
 def _report(*records: DiscrepancyRecord, redacted: bool = False) -> MunicipalDiscrepancyReport:
-    return MunicipalDiscrepancyReport("28043", "discrepancia_trazados@3", (), records, redacted)
+    return MunicipalDiscrepancyReport("28043", "discrepancia_trazados@4", (), records, redacted)
 
 
 def _reading(

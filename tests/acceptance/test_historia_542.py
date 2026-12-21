@@ -59,7 +59,6 @@ from parcel_intel.domain.discrepancy_criterion import (
     STRIP_COVER_MIN_ALIGNED_M,
     strip_border_margin_m,
 )
-from parcel_intel.domain.discrepancy_criterion import PREVIOUS_CRITERION as CRITERION
 from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport
 from parcel_intel.domain.geometry import Geometry, MultiLineGeometry, Point
 from parcel_intel.domain.municipality import HITO_MUNICIPALITY_CODES
@@ -76,11 +75,11 @@ from tests.fixtures.historia_542.criterio_v1 import compare_trail_v1
 
 pytestmark = pytest.mark.acceptance
 
-# Desde #703 (ADR 0126) el criterio actual es @3: @2, el de esta historia, es
-# `TrailComparison.previous`, y @1 es `ancestors[0]`. Aquí `CRITERION` es @2 y
-# `PREVIOUS_CRITERION` es @1, y `_compare`/`_layer_comparison` devuelven la vista @2 frente a
-# @1 (`_v2_view`). Los tests que pasan por la CLI ven el informe @3.
-PREVIOUS_CRITERION = ANCESTOR_CRITERIA[0]
+# Desde #846 (ADR 0147) el criterio actual es @4: @2, el de esta historia, es `ancestors[0]` y
+# @1 es `ancestors[1]` (antes, desde #703, `previous` y `ancestors[0]`). Aquí `CRITERION` es @2
+# y `PREVIOUS_CRITERION` es @1, y `_compare`/`_layer_comparison` devuelven la vista @2 frente a
+# @1 (`_v2_view`). Los tests que pasan por la CLI ven el informe @4.
+CRITERION, PREVIOUS_CRITERION = ANCESTOR_CRITERIA
 
 ROOT = Path(__file__).resolve().parents[2]
 DERIVED = ROOT / "data" / "derived"
@@ -140,8 +139,8 @@ def _compare(
 def _v2_view(comparison: TrailComparison) -> TrailComparison:
     """@2 (el criterio de #542) como `current` y @1 como `previous` (ver arriba)."""
     return TrailComparison(
-        current=comparison.previous,
-        previous=comparison.ancestors[0] if comparison.ancestors else None,
+        current=comparison.ancestors[0] if comparison.ancestors else None,
+        previous=comparison.ancestors[1] if comparison.ancestors else None,
         unpaved_strip_m=comparison.unpaved_strip_m,
     )
 
@@ -346,10 +345,11 @@ def test_ca4_los_dos_casos_de_la_issue_por_la_cli(
     # en #542) y se contaba aparte...
     assert sur.current == _as_current(sur.previous)
     # ...y desde #703 (ADR 0126, decisión del fundador del 2026-12-08) el camino de tierra
-    # también cubre la franja de una vía pecuaria: con @3 ninguno de los dos sale.
-    assert "cambio de criterio discrepancia_trazados@2 → discrepancia_trazados@3" in printed
+    # también cubre la franja de una vía pecuaria: con @3 ninguno de los dos sale. Desde #846 el
+    # informe es @4 (mismo resultado en estas franjas rectangulares) y compara @3 con @4.
+    assert "cambio de criterio discrepancia_trazados@3 → discrepancia_trazados@4" in printed
     report = read_report(out / "interno" / f"{fx.INE}.geojson")
-    assert report.criterion_id == "discrepancia_trazados@3"
+    assert report.criterion_id == "discrepancia_trazados@4"
     subjects = {
         r.discrepancy.subject.trail_id
         for r in report.records
@@ -358,22 +358,18 @@ def test_ca4_los_dos_casos_de_la_issue_por_la_cli(
     assert fx.TAJO_ID not in subjects and fx.SUR_ID not in subjects
     change = report.criterion_change
     assert change is not None
-    [row] = [
+    rows = [
         r
         for r in change.rows
         if r.source_a == "via_pecuaria_oficial" and r.source_b == "ign_red_transporte"
     ]
-    # @2 → @3: el sur, el único que quedaba con @2, desaparece; ya no se cuenta aparte.
-    assert (row.previous_kind, row.previous_count, row.disappeared, row.unchanged) == (
-        "SOLAPE",
-        1,
-        1,
-        0,
-    )
+    # @2 → @3: el sur, el único que quedaba con @2, desaparecía. Desde #846 el bloque es @3 → @4
+    # y en @3 ya no salía ninguno de los dos: no hay fila de vía → IGN que desaparezca.
+    assert all(row.disappeared == 0 for row in rows)
     assert change.unpaved_inside == ()
     document = json.loads((out / "publicable" / f"{fx.INE}.geojson").read_text(encoding="utf-8"))
     block = document["properties"]["cambio_criterio"]
-    assert block["criterio_anterior"] == "discrepancia_trazados@2"
+    assert block["criterio_anterior"] == "discrepancia_trazados@3"
     assert block["camino_sin_asfaltar_en_franja"] == []
 
 
@@ -463,7 +459,7 @@ def test_ca6_predecesor_ids_anteriores_y_colisiones(
 ) -> None:
     """CA6. Dado el cambio de criterio, cuando se publican los indicios, entonces `criterio` pasa a `discrepancia_trazados@2` y, según el ADR 0097 y el nuevo (Diseño, §5): el id público del mismo indicio con el criterio anterior (misma fuente A, trazado A y fuente B) está en `ids_anteriores` de todas sus features (con y sin eje); un indicio anterior que desaparece no está en ningún `ids_anteriores` (el visor muestra «tramo no publicado», no otro indicio); un id anterior que colisionaba no se hereda; y ningún id anterior está en los `ids_anteriores` de dos indicios distintos (si pasara, falla el municipio)."""
     report = tajo_report
-    assert report.criterion_id == "discrepancia_trazados@3"
+    assert report.criterion_id == "discrepancia_trazados@4"
     vias = [
         r for r in report.records if r.discrepancy.subject.source.kind == "via_pecuaria_oficial"
     ]
@@ -501,7 +497,7 @@ def test_ca6_predecesor_ids_anteriores_y_colisiones(
     assert build.publication is not None
     [item] = build.publication.content.items
     assert item.previous_ids == ("0123456789abcdef",)
-    assert item.card.criterion == "discrepancia_trazados v3"
+    assert item.card.criterion == "discrepancia_trazados v4"
 
     # Un mismo id anterior en dos indicios distintos hace fallar el municipio.
     shared = dataclasses.replace(
@@ -624,12 +620,13 @@ def test_ca7_aparece_en_el_informe() -> None:
     appears = _compare(_strip(WIDE), ROAD_INSIDE)
     assert appears.previous is not None and appears.previous.kind == "DESPLAZAMIENTO"
     assert appears.current is not None and appears.current.kind == "SOLAPE"
-    # ...y desde #703 el informe compara @2 con @3: ya salía con @2, así que no «aparece»; su
-    # predecesor es el @2 y no hay @1 (era un DESPLAZAMIENTO, que no se conserva).
+    # ...y desde #703 el informe compara el anterior con el actual: ya salía, así que no
+    # «aparece». Desde #846 su predecesor es el @3, `predecesores_anteriores` lleva el @2 y no hay
+    # @1 (era un DESPLAZAMIENTO, que no se conserva).
     assert report.criterion_change.appeared == ()
     [record] = [r for r in report.records if r.discrepancy.subject.trail_id == "VP-1"]
     assert record.predecessor_public_id is not None
-    assert record.earlier_public_ids == ()
+    assert len(record.earlier_public_ids) == 1
 
 
 # --- CA8, CA9, CA10, CA12, CA13 (pasada real, local) ---------------------------------------
@@ -774,7 +771,7 @@ def test_ca13_previous_coincide_con_la_implementacion_anterior() -> None:
                 compare_trail_versions(subject, b, counterparts)
             continue
         versions = compare_trail_versions(subject, b, counterparts)
-        assert (versions.ancestors[0] if versions.ancestors else None) == expected
+        assert (versions.ancestors[-1] if versions.ancestors else None) == expected  # @1
         assert compare_trail(subject, b, counterparts) == versions.current
 
 
