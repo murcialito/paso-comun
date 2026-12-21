@@ -383,20 +383,15 @@ def test_ca4_sin_ninguna_con_las_dos_la_mas_larga_con_la_omision_declarada(
 
 
 def test_ca5_aviso_aprobado_literal_con_validacion_y_huella(published: dict[str, Any]) -> None:
-    """CA5. Dado el bloque publicado, entonces lleva el aviso aprobado por el fundador, literal:
-    «Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, se
-    mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; no
-    prueban nada.» (constante con su validación y huella; cambiarlo exige visto bueno nuevo)."""
-    literal = (
-        "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, "
-        "se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; "
-        "no prueban nada."
-    )
-    assert INDICIO_IMAGES_WARNING == literal
+    """CA5. Dado el bloque publicado, entonces lleva el aviso aprobado por el fundador, literal
+    (constante con su validación y huella; cambiarlo exige visto bueno nuevo). Desde #880 el
+    texto vigente es el aprobado el 2026-12-21 (lección de #515: el test lee la constante)."""
+    literal = INDICIO_IMAGES_WARNING
+    assert literal.startswith("Este indicio no ha sido revisado por una persona.")
     assert compute_indicio_images_text_hash() == INDICIO_IMAGES_TEXT_VALIDATION.text_hash
-    assert INDICIO_IMAGES_TEXT_VALIDATION.validated_by_founder.isoformat() == "2026-12-01"
+    assert INDICIO_IMAGES_TEXT_VALIDATION.validated_by_founder.isoformat() == "2026-12-21"
     assert INDICIO_IMAGES_TEXT_VALIDATION.validation_url == (
-        "https://github.com/murcialito/paso-comun/issues/447#issuecomment-7302918105"
+        "https://github.com/murcialito/paso-comun/issues/861#issuecomment-7912241745"
     )
     for feature in published["document"]["features"]:
         assert _block(feature)["aviso"] == literal
@@ -524,9 +519,11 @@ def test_ca7_procedencia_con_el_bloque_sin_alojar_imagenes_peso_y_reproducible(
     assert set(attributions) <= set(published["document"]["properties"]["atribucion"])
     # Una fuente por vuelo publicado, como los candidatos (ADR 0049 §8).
     image_sources = [f for f in sidecar["fuentes"] if "periodo" in f]
-    assert [(f["url"], f["periodo"]) for f in image_sources] == [
-        ("https://www.ign.es/wms/pnoa-historico", period) for period in PERIODS
-    ]
+    # Desde #880 (ADR 0155 §5) `fuentes` cuenta también los vuelos del recorrido: las dos épocas
+    # de «antes y ahora» siguen estando, una vez cada una.
+    pairs = [(f["url"], f["periodo"]) for f in image_sources]
+    assert len(pairs) == len(set(pairs))
+    assert {("https://www.ign.es/wms/pnoa-historico", period) for period in PERIODS} <= set(pairs)
     assert all(f["licencia"] == "CC BY 4.0" for f in image_sources)
     # Bloque `comparacion` de la colección.
     assert published["document"]["properties"]["comparacion"] == {

@@ -429,6 +429,7 @@ _INDICIO_PROPS = {
     "union",  # #759 (ADR 0133): tramo unido por fuente de contraste, con la huella de cada origen
     "revision",  # ADR 0129: marca pública de la revisión (estado y texto; nunca quién revisó)
     "informativo",  # #825 (ADR 0145): textos aprobados de la capa informativa, sin calificativo
+    "recorrido",  # #880 (ADR 0155): serie de vuelos de la ventana, sin estado por vuelo
 }
 # Lista blanca de la capa de tramos a verificar (#170/#171, ADR 0048): la ficha de los indicios
 # (ADR 0044) sin criterio ni tramo, más la modalidad de revisión de #244 (nunca quién revisó).

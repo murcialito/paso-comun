@@ -732,9 +732,10 @@ export const CONFIG = Object.freeze({
     mostrarTrazo: "Mostrar el trazo sobre las imágenes",
     imagenNoDisponible: "Imagen no disponible",
     // Historia #457: aviso aprobado por el fundador (INDICIO_IMAGES_WARNING, #456, ADR 0092); el
-    // visor solo pinta el bloque de un indicio si el fichero trae exactamente este texto.
+    // visor solo pinta el bloque de un indicio si el fichero trae exactamente este texto. Texto
+    // nuevo desde #880 (ADR 0155 §4), aprobado el 2026-12-21 (comentario de #861).
     avisoImagenesLimitadas:
-      "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; no prueban nada.",
+      "Este indicio no ha sido revisado por una persona. Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un corte del camino.",
     fichaNoDisponible: "ficha no disponible",
     // Historia #736 (#515 §7, #735): marcas de revisión y de campo de los indicios. `revisado` y
     // `avisoImagenes` los aprobó el fundador el 2026-12-09 (comentario de #735) y son copia literal de
@@ -742,8 +743,9 @@ export const CONFIG = Object.freeze({
     // Historia #871 (ADR 0153): un tramo rechazado ya no se publica; no hay marca «sin confirmar».
     revisionIndicios: Object.freeze({
       revisado: "Revisado a mano.",
+      // `avisoImagenes`: texto nuevo desde #880 (ADR 0155 §4), aprobado el 2026-12-21.
       avisoImagenes:
-        "Imágenes limitadas: solo se muestran dos épocas de este tramo. Las imágenes muestran el terreno; no prueban nada.",
+        "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un corte del camino.",
       campo: Object.freeze({
         plantilla: "Comprobado sobre el terreno, {mes} de {anio}",
         meses: Object.freeze(["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]),

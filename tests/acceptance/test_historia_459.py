@@ -118,8 +118,15 @@ FEATURE_KEYS = {
     "indicio",
     "ids_anteriores",
     "tramo",
+    "recorrido",  # #880, ADR 0155
 }
-INHERITED_KEYS = FEATURE_KEYS - {"imagenes_comparacion", "indicio", "ids_anteriores", "tramo"}
+INHERITED_KEYS = FEATURE_KEYS - {
+    "imagenes_comparacion",
+    "indicio",
+    "ids_anteriores",
+    "tramo",
+    "recorrido",
+}
 COLLECTION_KEYS = {
     "capa",
     "municipio",
@@ -130,6 +137,7 @@ COLLECTION_KEYS = {
     "comparacion",
     "atribucion",
     "procedencia",
+    "recorrido",  # #880, ADR 0155: tabla de vuelos
 }
 NO_AXIS_REASONS: tuple[NoAxisReason, ...] = tuple(
     reason for reason in get_args(NoAxisReason) if reason != "sin_tramos_en_municipio"
@@ -735,6 +743,7 @@ def test_ca7_municipio_sin_indicios_publicables_no_lee_el_fichero_de_tramos() ->
         convergence=_Untouchable(),  # type: ignore[arg-type]
         legal_statuses=_Untouchable(),  # type: ignore[arg-type]
         comparisons=_Untouchable(),
+        series=_Untouchable(),
         stretches=stretches,
         street_citations=_Untouchable(),  # type: ignore[arg-type]
     )

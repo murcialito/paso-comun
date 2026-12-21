@@ -58,6 +58,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import cast
 
 from parcel_intel.adapters.published_indicios.reader import parse_published_indicio_document
 from parcel_intel.adapters.published_layers.comparison import (
@@ -65,7 +66,13 @@ from parcel_intel.adapters.published_layers.comparison import (
     OMISSION_KEYS,
     OPTIONAL_IMAGE_KEYS,
     WINDOW_KEYS,
+    check_recorrido_feature,
+    check_recorrido_table,
     image_sources,
+    recorrido_document,
+    recorrido_published_images,
+    recorrido_sidecar,
+    recorrido_table_document,
     server_of,
     window_document,
 )
@@ -759,6 +766,7 @@ def _feature(item: PublishedDiscrepancy) -> dict[str, object]:
         "aviso_omision": card.omission_notice,
         "convergencia": convergence,
         "imagenes_comparacion": indicio_images_document(item.images),
+        **({"recorrido": recorrido_document(item.recorrido)} if item.recorrido is not None else {}),
         "indicio": item.indicio_id,
         "ids_anteriores": list(item.previous_ids),
         "tramo": stretch_document(item.placement),
@@ -798,6 +806,18 @@ def _published_images(publication: DiscrepancyLayerPublication) -> list[Publishe
     return [image for item in _all_items(publication) for image in item.images.images()]
 
 
+def _recorrido_images(publication: DiscrepancyLayerPublication) -> list[PublishedImage]:
+    notes = publication.recorrido_notes
+    if notes is None:
+        return []
+    return [
+        image
+        for item in publication.content.items
+        if item.recorrido is not None
+        for image in recorrido_published_images(item.recorrido, notes)
+    ]
+
+
 def layer_provenance(publication: DiscrepancyLayerPublication, repository_url: str) -> Provenance:
     """Procedencia de la capa publicada: Parcel Intel, CC BY 4.0 (ADR 0035 §2), con la
     fecha de descarga más reciente de la evidencia citada y de las imágenes publicadas."""
@@ -820,6 +840,7 @@ def layer_provenance(publication: DiscrepancyLayerPublication, repository_url: s
                 "fecha de las señales de retirada"
             )
     dates += [image.retrieved_at for image in _published_images(publication)]
+    dates += [image.retrieved_at for image in _recorrido_images(publication)]
     notes = publication.street_citation_notes
     if notes is not None and _cites_street(publication):
         dates.append(notes.provenance.retrieved_at)
@@ -841,6 +862,7 @@ def _attributions(publication: DiscrepancyLayerPublication) -> list[str]:
         for _, attributions, _ in publication.convergence_notes.sources:
             found.update(attributions)
     found |= {image.attribution for image in _published_images(publication)}
+    found |= {image.attribution for image in _recorrido_images(publication)}
     if _cites_street(publication):
         found.add(STREET_DIRECTORY_ATTRIBUTION)
     if _has_planning(publication):
@@ -887,6 +909,8 @@ def layer_document(
         "formato": PUBLISHED_FORMAT,
         "comparacion": _comparison_notes(publication.images_notes),
     }
+    if publication.recorrido_notes is not None:  # tabla de vuelos del recorrido (#880)
+        properties["recorrido"] = recorrido_table_document(publication.recorrido_notes)
     if publication.withdrawn_context is not None:  # #730: solo con la marca del fundador
         properties["contexto_retirado"] = withdrawn_context_document(publication.withdrawn_context)
     properties["atribucion"] = _attributions(publication)
@@ -922,7 +946,7 @@ def sidecar_document(
             }
             for origin, url, retrieved_at, license, attribution in sorted(sources)
         ]
-        + image_sources(_published_images(publication))
+        + image_sources(_published_images(publication) + _recorrido_images(publication))
         + _street_sources(publication),
         "imagenes_comparacion": _images_sidecar(publication),
         "tramos": stretches_sidecar(publication.stretch_notes),
@@ -933,6 +957,8 @@ def sidecar_document(
             "simplificacion": None,
         },
     }
+    if publication.recorrido_notes is not None:  # serie completa de vuelos (#880, ADR 0155 §5)
+        document["recorrido"] = recorrido_sidecar(publication.recorrido_notes)
     if publication.convergence_notes is not None:  # None solo en la colección vacía (#416)
         document["convergencia"] = convergence_sidecar(publication.convergence_notes)
     if publication.legal_status_notes is not None:  # solo si algún indicio lo lleva (#399)
@@ -1107,6 +1133,37 @@ class GeoJsonPublishedDiscrepancySink:
                 raise PublishedLayerError(f"{label}: comprobación de campo: textos sin aprobar")
 
     @staticmethod
+    def _check_recorrido(
+        label: str, publication: DiscrepancyLayerPublication, document: dict[str, object]
+    ) -> None:
+        """Última barrera del bloque `recorrido` (ADR 0155 §7), sobre lo que se va a escribir:
+        la tabla de la colección y, por feature, sus ventanas alineadas con las de
+        `imagenes_comparacion` (0 o 1)."""
+        notes = publication.recorrido_notes
+        if notes is None:
+            return
+        properties = cast(dict[str, object], document["properties"])
+        table = cast(dict[str, object], properties["recorrido"])
+        try:
+            check_recorrido_table(table, notes)
+            flights = cast(list[dict[str, object]], table["vuelos"])
+            features = cast(list[dict[str, object]], document["features"])
+            for item, feature in zip(publication.content.items, features, strict=True):
+                feature_properties = cast(dict[str, object], feature["properties"])
+                if item.recorrido is None:
+                    raise PublishedLayerError("recorrido: falta en un tramo; no se publica nada")
+                images_block = cast(dict[str, object], feature_properties["imagenes_comparacion"])
+                check_recorrido_feature(
+                    feature_properties.get("recorrido", []),
+                    item.recorrido,
+                    notes,
+                    flights,
+                    cast(list[dict[str, object]], images_block["ventanas"]),
+                )
+        except PublishedLayerError as error:
+            raise PublishedLayerError(f"{label}: {error}") from error
+
+    @staticmethod
     def _check_union(label: str, item: PublishedDiscrepancy) -> None:
         """Última barrera del bloque `union` (#759): lista cerrada, orígenes con forma de id y de
         huella, el primero es la propia feature y, en un `AUSENTE_EN_FUENTE`, la marca vigente."""
@@ -1199,6 +1256,7 @@ class GeoJsonPublishedDiscrepancySink:
                 )
         provenance = layer_provenance(publication, self._repository_url)
         document = layer_document(publication, provenance)
+        self._check_recorrido(label, publication, document)
         text = dump_compact(document)
         sidecar_doc = sidecar_document(publication, provenance)
         stretches_block = sidecar_doc["tramos"]

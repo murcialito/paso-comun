@@ -2780,6 +2780,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - `console.error` de una forma desconocida se registra una vez por objeto de propiedades (`WeakSet`): un test que cuenta avisos debe usar un objeto nuevo, o el aviso ya lo gastó un test anterior.
   - **Aplica a**: `discrepancy_sink.py`, `domain/republication.py`, tests del visor con `registrando`.
 
+## Lección de #880: el recorrido de los indicios toca más sitios que `publicar-discrepancias`
+
+- **Lección**: una propiedad nueva en la capa `discrepancias` (`recorrido`) obliga a admitirla también en `ALLOWED_PROPERTIES["discrepancias"]` (`domain/kit_campo.py`), en `site/gpx.js` y, **excluida**, en `PACKAGE_EXCLUDED_KEYS` del paquete del backoffice (la revisión no ve la serie de vuelos); y a seguir a `images_origin` en la unión por fuente de contraste (`indicio_union._merge`), o una feature unida llevaría el recorrido de otra ventana que sus imágenes.
+  - **Aplica a**: `domain/indicio_union.py`, `domain/indicio_package.py`, `domain/kit_campo.py`, `site/gpx.js`.
+- **Lección**: al cambiar el texto de un aviso aprobado, los tests viejos que fijaban el literal (#456, #860 CA4/CA11) se relajan a «es el aprobado vigente» y los hashes byte a byte de #860 se recalculan deshaciendo solo lo nuevo (recorrido y aviso) en el propio test (lección de #515). Las marcas nuevas (fecha, URL, huella) las dan los comentarios del fundador, no un agente.
+  - **Aplica a**: `tests/acceptance/test_historia_860.py`, `tests/acceptance/test_historia_456.py`, `indicio_images.py`, `indicio_public_review_texts.py`.
+- **Lección**: el doble `FakeSeriesSource(comparisons)` lee el manifiesto v2 del mismo doble y cuenta como una llamada más: los tests que cuentan lecturas (`comparisons.calls`) le dan una copia.
+  - **Aplica a**: `tests/application/test_publish_discrepancies.py`.
 ## Trasladar revisiones sin tocar los ficheros revisados (#847)
 
 - Para mover decisiones humanas a un elemento con id nuevo, no reescribas el fichero de revisiones: mete los traslados en el mismo set que devuelve el port (`IndicioReviewSet.transfers`, `CandidateReviewSet.transfers`, `FieldCheckSet.transfers`). Así todo lo que ya resuelve revisiones (publicación, listados, importadores, `republicar-decisiones`) ve el traslado sin ports nuevos ni cambios en cada caso de uso.
