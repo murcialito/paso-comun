@@ -781,7 +781,7 @@ export const CONFIG = Object.freeze({
     // Historia #185: rediseño (buscador, cobertura, ficha en panel).
     sinMunicipio: "elige un municipio",
     // Historia #878: aviso neutro por capa cuando el zoom deja sin pedir los municipios vecinos.
-    // Texto pendiente de validar por el fundador (PR de #878).
+    // Texto aprobado por el fundador el 2026-12-21 en la PR #890 (sin huella de validación propia).
     zonaLejos: Object.freeze({
       camino_actual: "Acerca el mapa para ver el camino actual de los municipios vecinos",
     }),
