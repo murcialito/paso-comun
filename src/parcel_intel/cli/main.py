@@ -7575,7 +7575,7 @@ def _republicar_decisiones(args: argparse.Namespace) -> int:
 
 
 def _cuerpo_pr_republicacion(args: argparse.Namespace) -> int:
-    """`cuerpo-pr-republicacion` (historia #831): `republicacion@1` -> cuerpo de la PR. Texto
+    """`cuerpo-pr-republicacion` (historia #831): `republicacion@2` (#871) -> cuerpo de la PR. Texto
     fijo y recuentos; sin red ni guarda de entorno."""
     from parcel_intel.domain.republication_summary import (
         InvalidRepublicationSummaryError,
@@ -10908,13 +10908,13 @@ def _build_parser() -> argparse.ArgumentParser:
     republicar_parser.add_argument("--publicado", type=Path, default=Path("site/datos"))
     republicar_parser.add_argument("--curated", type=Path, default=Path("curated"))
     republicar_parser.add_argument(
-        "--resumen", type=Path, default=None, help="Escribe el republicacion@1 (sin ids ni rutas)"
+        "--resumen", type=Path, default=None, help="Escribe el republicacion@2 (sin ids ni rutas)"
     )
     republicar_parser.set_defaults(func=_republicar_decisiones)
 
     cuerpo_rep_parser = subparsers.add_parser(
         "cuerpo-pr-republicacion",
-        help="Cuerpo de la PR de republicación desde el republicacion@1 (historia #831)",
+        help="Cuerpo de la PR de republicación desde el republicacion@2 (historias #831 y #871)",
     )
     cuerpo_rep_parser.add_argument("--resumen", type=Path, required=True)
     cuerpo_rep_parser.add_argument("--commit", required=True, help="Commit de main (40 hex)")

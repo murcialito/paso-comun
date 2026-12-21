@@ -3,9 +3,9 @@ ADR 0146).
 
 Solo stdlib. La entrada es un espejo de `data/derived/` con los ficheros de un municipio que
 leen `publicar-candidatos` y `publicar-discrepancias`; su manifiesto `entrada_publicacion@1`
-lleva la huella `huella_publicado@1`: el sha256 de lo publicado en `site/datos` sin lo que
-depende de las decisiones (revisión, campo, informativo, aviso de imágenes entre sus dos textos
-aprobados y los bloques de revisión de la procedencia). Los mensajes de error son fijos.
+lleva la huella `huella_publicado` (`@2` desde #871): el sha256 de lo publicado en `site/datos`
+sin lo que depende de las decisiones (revisión, campo, informativo, aviso de imágenes entre sus
+dos textos aprobados y los bloques de revisión de la procedencia). Los mensajes de error son fijos.
 
 `huella_publicado@2` (#871, ADR 0153 §4, enmienda del ADR 0146 §1 y §2) no cuenta las features
 de `discrepancias/<ine>.geojson`, como ya no contaba las de `candidatos`: un tramo retirado por

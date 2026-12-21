@@ -275,7 +275,9 @@ def test_ca5_la_huella_la_confianza_y_los_textos_no_cambian(
     assert file is not None
     marked_items = reviewable_indicios(file)
     assert [indicio_fingerprint(i) for i in marked_items] == [
-        indicio_fingerprint(i) for i in base["items"] if i is not b  # b se retira (#871)
+        indicio_fingerprint(i)
+        for i in base["items"]
+        if i is not b  # b se retira (#871)
     ]
     assert any("revision" in i.feature.properties for i in marked_items)
     new_texts = (
