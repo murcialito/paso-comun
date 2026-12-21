@@ -451,7 +451,19 @@ export const TEXTOS_NAVEGACION = Object.freeze({
   que_significa: "Qué significa «{termino}»",
   volver_al_municipio: "Volver al municipio",
   calificativo_con_rechazo: "El calificativo solo vale al aprobar: desmárcalo para rechazar.",
+  // Motivos rápidos de rechazo (#848): rellenan la nota; no guardan nada solos.
+  motivos_rapidos_leyenda: "Motivos rápidos de rechazo",
+  motivos_rapidos_ayuda: "Rellena la nota; confirma con Rechazar.",
+  motivos_rapidos: Object.freeze({
+    transitable: "Transitable",
+    va_por_carretera: "Va por carretera",
+    cruce_o_glorieta: "Cruce o glorieta",
+    artefacto_geometria: "Artefacto de geometría",
+  }),
 });
+
+// Lista cerrada y ordenada de motivos rápidos de rechazo (#848).
+export const MOTIVOS_RAPIDOS = Object.freeze(Object.keys(TEXTOS_NAVEGACION.motivos_rapidos));
 
 // Calificativos informativos (#820): prioridad baja; en la cola van al final. Subconjunto de la lista
 // de abajo; un test lo compara con `INFORMATIVE_QUALIFIERS` del dominio.

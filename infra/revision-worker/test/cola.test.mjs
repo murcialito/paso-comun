@@ -163,7 +163,7 @@ test("H464 CA2: aprobar envía la huella del paquete abierto y, tras 201, muestr
 
 test("H464 CA2: los tres botones existen con su texto y la nota cuenta sus caracteres", async () => {
   const { raiz, resultado } = await fichaConEnvio(crear(201, { decision_id: "0123456789abcdef", decidido_en: "2026-12-01T10:05:30Z" }));
-  const botones = porEtiqueta(seccion(raiz, "decision"), "button");
+  const botones = porEtiqueta(seccion(raiz, "decision"), "button").filter((b) => b.hasAttribute("data-decision"));
   assert.deepEqual(botones.map(textoDe), [TEXTOS.aprobar, TEXTOS.rechazar, TEXTOS.dudoso]);
   const campo = resultado.vistaDecision.campoNota;
   campo.value = "x".repeat(37);
@@ -277,7 +277,7 @@ test("H464 CA3: una decisión caducada se ve como tal y se puede volver a decidi
   const { raiz } = await fichaConEnvio(crear(201, {}), mis({ decisiones: [propia(DOS_PARTES, "rechazado", false)] }));
   const texto = textoDe(seccion(raiz, "decision"));
   assert.ok(texto.includes(TEXTOS.decisionPropiaCaducada));
-  assert.equal(porEtiqueta(seccion(raiz, "decision"), "button").length, 3);
+  assert.equal(porEtiqueta(seccion(raiz, "decision"), "button").filter((b) => b.hasAttribute("data-decision")).length, 3);
 });
 
 // --- CA4 ------------------------------------------------------------------------------------
@@ -294,7 +294,7 @@ test("H464 CA4: la cola y la ficha solo piden `mis-decisiones` y nunca pintan de
   assert.ok(f.pedir.llamadas.every((r) => r.startsWith("/paquetes/") || r === RUTA_MIS));
   const decision = textoDe(seccion(f.raiz, "decision"));
   assert.ok(decision.includes(TEXTOS.cerradoTexto));
-  assert.equal(porEtiqueta(seccion(f.raiz, "decision"), "button").filter((b) => !b.hasAttribute("hidden")).length, 3);
+  assert.equal(porEtiqueta(seccion(f.raiz, "decision"), "button").filter((b) => b.hasAttribute("data-decision") && !b.hasAttribute("hidden")).length, 3);
 });
 
 test("H464 CA4: solo el bloque `disputas` de la API se pinta, y solo al desempate", async () => {

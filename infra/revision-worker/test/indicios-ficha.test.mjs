@@ -303,7 +303,7 @@ test("H567 CA4: solo hay dos botones, Aprobar y Rechazar, y ninguno dice «Dudos
   const { raiz } = await pintarFichaIndicio();
   const botones = botonesDe(raiz);
   assert.deepEqual(botones.map((b) => b.getAttribute("data-decision")), ["aprobado", "rechazado"]);
-  const otros = todosLosBotones(raiz).filter((b) => !b.hasAttribute("data-decision"));
+  const otros = todosLosBotones(raiz).filter((b) => !b.hasAttribute("data-decision") && !b.hasAttribute("data-motivo-rapido"));
   assert.ok(otros.every((b) => b.className === "pc-guia__boton" && b.textContent === "?"));
   assert.ok(!textoDe(seccion(raiz, "decision")).includes("Dudoso"));
   assert.deepEqual(DECISIONES_INDICIOS, ["aprobado", "rechazado"]);
