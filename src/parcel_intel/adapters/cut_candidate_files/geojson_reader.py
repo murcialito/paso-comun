@@ -3,7 +3,8 @@
 Reconstruye exactamente el `MunicipalCutCandidateReport` que escribió
 `GeoJsonCutCandidateWriter`. Sin fichero: `None` («sin capas»). Fichero con cero
 features: informe sin candidatos («municipio evaluable»). Fichero ilegible, con
-otro formato o con un CRS distinto de EPSG:25830: `CutCandidateFileError`.
+otro formato, con un CRS distinto de EPSG:25830 o con un `criterio_discrepancias` distinto
+del actual (historia #846: sus `registros_base` ya no existen): `CutCandidateFileError`.
 """
 
 import json
@@ -30,11 +31,15 @@ from parcel_intel.domain.cut_candidate import (
 )
 from parcel_intel.domain.discrepancy import Measurement, SourceRef, TrailRef
 from parcel_intel.domain.discrepancy_criterion import METRIC_SRID, CriterionRef
+from parcel_intel.domain.discrepancy_detection import criterion_label
 from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.ports.errors import CutCandidateFileError
 
 _MUNICIPALITY_RE = re.compile(r"\d{5}")
+OTHER_CRITERION_MESSAGE = (
+    "fichero de candidatos de otro criterio de discrepancia; regenera con `candidatos-corte`"
+)
 
 
 def _provenance(model: ProvenanceModel) -> Provenance:
@@ -123,6 +128,8 @@ def read_report(path: Path) -> MunicipalCutCandidateReport:
         raise CutCandidateFileError(
             where, f"CRS {model.crs.properties.name!r}; solo se admite EPSG:25830"
         )
+    if model.properties.criterio_discrepancias != criterion_label():
+        raise CutCandidateFileError(where, OTHER_CRITERION_MESSAGE)
     candidates: list[CutCandidate] = []
     for feature in model.features:
         try:
