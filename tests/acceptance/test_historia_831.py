@@ -273,8 +273,9 @@ def test_ca5_resumen_y_cuerpo_sin_ids_ni_arrobas(
     world: _World, tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """CA5. `--resumen` escribe `republicacion@1` (por municipio: estado, motivo, recuentos; sin
-    ids ni rutas; `@2` desde #871). `cuerpo-pr-republicacion --resumen --commit --salida` escribe texto fijo con
-    recuentos; no lleva `@`, ids de tramo ni nada con forma de referencia catastral."""
+    ids ni rutas; `@2` desde #871). `cuerpo-pr-republicacion --resumen --commit --salida`
+    escribe texto fijo con recuentos; no lleva `@`, ids de tramo ni nada con forma de referencia
+    catastral."""
     resumen = tmp_path / "salida" / "resumen.json"
     assert _run(world, "--resumen", str(resumen), codes=(INE, OTHER_INE)) == 1
     document = json.loads(resumen.read_text())

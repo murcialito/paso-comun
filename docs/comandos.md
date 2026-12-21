@@ -358,14 +358,16 @@ uv run python -m parcel_intel.cli.main publicar-inventario --municipio 28043 [--
 # método» y uno @2 sin la señal, con «no válido». La línea de resumen añade `infraestructura: N cruces, M m, K sin proyección`.
 # Marca de revisión y de campo de cada tramo (historia #735, ADR 0129): al final (orden: … → planeamiento → revisión → campo) pide al sink la colección que escribiría
 # (`render`), calcula la huella `huella_indicio@1` de cada tramo sobre ella y cruza `--revisiones-indicios` (con el régimen de `--revisoras`) y `--campo` (solo la
-# colección `indicios`; solo lectura). `aprobado` vigente → `revision = {estado: revisado, texto}`; `rechazado` con todas sus decisiones sobre la huella actual → `sin_confirmar`
-# (sigue publicado; ni motivo, nota, revisora ni modalidad salen); `comprobado_en_campo` vigente → `campo = {valor, mes, texto}` (nunca en un `sin_confirmar` salvo
-# `FIELD_MARK_ON_UNCONFIRMED`). Un tramo con `revision` lleva el aviso de imágenes de revisado. `confianza`, `convergencia` e `indicio_fingerprint` no cambian. Sin una marca de
+# colección `indicios`; solo lectura). `aprobado` vigente → `revision = {estado: revisado, texto}`; `rechazado` con todas sus decisiones sobre la huella actual (o la de su origen unido) → **no se publica**
+# (historia #871, ADR 0153: queda solo en la colección revisable interna de `--revisables`; ni id, motivo, nota, revisora ni modalidad salen; los agregados de la colección y de la
+# procedencia —`procedencia`, `atribucion`, `fuentes`, `imagenes_comparacion` y los bloques de método— cuentan también los retirados y no cambian; si se retiran todos, colección vacía
+# sin entrada en el índice); `comprobado_en_campo` vigente → `campo = {valor, mes, texto}`. Un tramo con `revision` lleva el aviso de imágenes de revisado. `confianza`, `convergencia` e `indicio_fingerprint` no cambian. Sin una marca de
 # revisión que dar no mira `INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION` (ni `FIELD_CHECK_TEXT_VALIDATION` sin marca de campo); con ella y sin la huella vigente sale con 1 sin
 # escribir. Un fichero no válido falla el municipio; las aprobaciones caducadas y las revisiones o comprobaciones huérfanas no: el tramo sale sin marca y se imprime
 # `<ine>: revisión no vigente: caducadas=C huérfanas=H; campo no vigente: caducadas=C2 huérfanas=H2; ejecuta revision-indicios y revision-campo` (salida 0). Resumen por
-# municipio: `<ine>: revisión: revisados=N sin_confirmar=M marcas_campo=F`. El `.procedencia.json` gana `revision_indicios` {metodo, criterio, textos, recuento}. Sin
-# revisiones ni comprobaciones, el fichero y su `.procedencia.json` no cambian.
+# municipio: `<ine>: revisión: revisados=N retirados_por_revision=M marcas_campo=F`. El `.procedencia.json` gana `revision_indicios` {metodo (`marca_revision_indicio@2`),
+# criterio, textos (`null` sin ningún `revisado`), recuento {revisados, retirados_por_revision, sin_marca, comprobados_en_campo}}. Sin revisiones ni comprobaciones, el
+# fichero y su `.procedencia.json` no cambian.
 # Capa informativa (historia #825, ADR 0145): un tramo `revisado` cuya aprobación vigente lleva calificativos informativos de #820 (`desplazado_transitable`,
 # `acceso_dificil_sin_ocupacion`, `desdibujado_sin_ocupacion`) gana la clave opcional `informativo = {textos: [...]}` con el texto aprobado de cada uno, en el orden
 # de `INDICIO_QUALIFIERS`; nunca el identificador del calificativo ni `estrechamiento_requiere_deslinde`. Caducada, en disputa, sin resolver o rechazada: sin clave.
@@ -984,10 +986,10 @@ uv run python -m parcel_intel.cli.main datos-privados subir-cruces --municipio 2
 # Subir la entrada de publicación de un municipio al repo privado (historia #830, hija A de #823; ADR 0146): arma `publicacion-entrada-<ine>-<AAAAMMDD>-<sha8>.tar.gz` reproducible (misma pieza que
 # `subir-paquetes`: miembros ordenados, mtime 0, uid/gid 0, modo 0644, gzip sin nombre ni fecha) cuyo árbol es un espejo de `data/derived/` con los miembros de `PUBLICATION_INPUT_MEMBERS(<ine>)` presentes
 # (lista cerrada en `domain/republication.py`; los obligatorios son los de `required_input_members`, los opcionales solo si existen: `candidatos/interno`, `comparacion` y `validacion/medicion.json`) y un
-# `manifiesto.json` (`entrada_publicacion@1`: municipio, commit, fecha, miembros con sha256 y bytes, `huella_publicado`). `huella_publicado` (`huella_publicado@1`) es el sha256 de lo publicado en
+# `manifiesto.json` (`entrada_publicacion@1`: municipio, commit, fecha, miembros con sha256 y bytes, `huella_publicado`). `huella_publicado` (`huella_publicado@2` desde #871; antes `@1`) es el sha256 de lo publicado en
 # `--publicado` (`candidatos/<ine>.geojson[.procedencia.json]`, `discrepancias/<ine>.geojson[.procedencia.json]` y la entrada del municipio en `indice.json`) sin lo que depende de las decisiones
 # (`revision`, `campo`, `informativo`, el aviso de imágenes entre sus dos textos aprobados, los bloques `revision_indicios`/`indicios_informativos`, la lista de tramos de candidatos y su recuento
-# `revision`, las capas `candidatos`/`discrepancias` de la entrada del índice y los otros municipios). Orden de escritura y reglas como `subir-paquetes`: release en borrador, adjunto, publicar,
+# `revision`, las features de `discrepancias/<ine>.geojson` (solo `@2`: un tramo retirado por revisión depende de las decisiones, ADR 0153), las capas `candidatos`/`discrepancias` de la entrada del índice y los otros municipios). Orden de escritura y reglas como `subir-paquetes`: release en borrador, adjunto, publicar,
 # procedencia y por último `catalogo/publicacion_entradas.json` (destino `derived/publicacion_entrada/<ine>`); la entrada vigente anterior pasa a `sustituido_por`; mismo sha256 imprime
 # `<ine>: sin cambios` y no escribe (el manifiesto lleva commit y fecha, así que otro commit o día es otra entrada). Falta un miembro obligatorio: `FALLO <ine>: entrada incompleta` (texto fijo, sin
 # rutas) y no sube nada. Con `--historico` sube también `data/raw/ign_planimetrias` como `publicacion-historico-<AAAAMMDD>-<sha8>.tar.gz` (catálogo `publicacion_historico`, destino
@@ -1063,14 +1065,16 @@ uv run python -m parcel_intel.cli.main importar-campo --municipio 28043 [--munic
 uv run python -m parcel_intel.cli.main cuerpo-pr-decisiones --resumen resumen-candidatos.json [--resumen ...] --commit <40 hex de main> --salida cuerpo-pr.md
 
 # Republicar tras las decisiones (historia #831, hija B de #823, ADR 0146): por municipio y EN SECUENCIA (comparten `indice.json`) comprueba la entrada de publicación (`<entradas>/<ine>/` con `manifiesto.json` y el espejo de
-# `data/derived/`, de `subir-entrada-publicacion`; miembros y sha256), compara `huella_publicado@1` del manifiesto con `site/datos`, ensaya `publicar-candidatos` (solo si el municipio es `verificado` en
+# `data/derived/`, de `subir-entrada-publicacion`; miembros y sha256), compara `huella_publicado` del manifiesto con `site/datos` (vale `@2` o, para entradas antiguas, `@1`), ensaya `publicar-candidatos` (solo si el municipio es `verificado` en
 # `CADASTRE_MUNICIPALITIES` y la entrada trae `candidatos/interno`) y `publicar-discrepancias` sobre una COPIA de `site/datos` en un temporal (con `--cruces` y `--retirados` también en el temporal: `data/derived/` no
 # cambia; `curated/` del checkout), y solo escribe en `site/datos` la lista blanca: `revision`, `campo`, `informativo`, el aviso de imágenes entre sus dos textos aprobados, los bloques `revision_indicios` e
 # `indicios_informativos` de la procedencia, altas y bajas de tramos a verificar (los que siguen, iguales salvo `revision`), el borrado de `candidatos/<ine>.geojson[.procedencia.json]` sin aprobados (`no_approved`) y las
-# entradas del municipio en `indice.json` (su `bbox` no cuenta: lo cambian los candidatos). Reloj inyectado que lanza: un `today()` hace fallar el municipio con `reloj`. Salida: `<ine>: republicado (N ficheros; revisados R,
-# sin confirmar S, informativos I, marcas de campo F, tramos a verificar T)`, `<ine>: sin cambios` o, en stderr, `FALLO <ine>: derivados distintos de los publicados (<motivo>)` con motivo `entrada_ausente`,
+# entradas del municipio en `indice.json` (su `bbox` no cuenta: lo cambian los candidatos o el conjunto de indicios). Indicios (historia #871, ADR 0153 §4): con la colección revisable del ensayo
+# y los rechazos vigentes de `<curated>/indicios` sobre ella, admite que desaparezca un tramo solo con su rechazo vigente y que reaparezca uno cuyo rechazo dejó de estarlo; lo publicado antes y
+# después es la revisable menos `retirados_por_revision` tramos con la misma huella (si no, `huella_distinta`); las que siguen, iguales y en su orden (si no, `fuera_de_lista_blanca`). Reloj inyectado que lanza: un `today()` hace fallar el municipio con `reloj`. Salida: `<ine>: republicado (N ficheros; revisados R,
+# retirados por revisión W, informativos I, marcas de campo F, tramos a verificar T)`, `<ine>: sin cambios` o, en stderr, `FALLO <ine>: derivados distintos de los publicados (<motivo>)` con motivo `entrada_ausente`,
 # `entrada_incompleta`, `entrada_desactualizada`, `publicacion_fallida`, `huella_distinta`, `fuera_de_lista_blanca`, `fecha_consulta` o `reloj`. Un fallo no frena a los demás (esos sí se escriben); sale con 1 si falla alguno.
-# `--resumen` escribe `republicacion@1` (por municipio: estado, motivo, ficheros y recuentos; sin ids ni rutas; no puede estar bajo `site/` ni `curated/`). Sin red, privado, LLM ni guarda de entorno.
+# `--resumen` escribe `republicacion@2` (por municipio: estado, motivo, ficheros y recuentos; sin ids ni rutas; no puede estar bajo `site/` ni `curated/`). Sin red, privado, LLM ni guarda de entorno.
 uv run python -m parcel_intel.cli.main republicar-decisiones --municipio 28043 [--municipio ...] [--entradas data/derived/publicacion_entrada] [--cache-historico data/raw/ign_planimetrias] [--publicado site/datos] [--curated curated] [--resumen FICHERO]
 # Cuerpo de la PR de republicación: texto fijo y recuentos con la misma barrera que `cuerpo-pr-decisiones` (sin `@`, referencias catastrales, localizadores ni ids). Sale con 1 si el resumen no vale o las rutas caen bajo `site/` o `curated/`.
 uv run python -m parcel_intel.cli.main cuerpo-pr-republicacion --resumen resumen.json --commit <40 hex de main> --salida cuerpo-pr.md

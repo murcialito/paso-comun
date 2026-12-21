@@ -224,3 +224,33 @@ def test_recuentos_de_lo_ensayado() -> None:
 def test_codigo_no_valido(code: str) -> None:
     with pytest.raises(ValueError):
         check_republication(code, [], False)
+
+
+# --- Retirada por revisión (historia #871, ADR 0153 §4) -------------------------------------
+
+
+def test_871_withdrawn_count_lee_el_recuento_o_cero() -> None:
+    from parcel_intel.domain.republication import withdrawn_count
+
+    side = {"revision_indicios": {"recuento": {"retirados_por_revision": 3}}}
+    assert withdrawn_count(raw(side)) == 3
+    assert withdrawn_count(None) == 0
+    assert withdrawn_count(b"no es json") == 0
+    assert withdrawn_count(raw({"revision_indicios": {"recuento": {}}})) == 0
+
+
+def test_871_sin_cambio_en_la_coleccion_el_recuento_no_puede_moverse() -> None:
+    from parcel_intel.domain.republication import IndicioWithdrawalCheck
+
+    check = IndicioWithdrawalCheck((), frozenset(), withdrawn_before=0, withdrawn_after=1)
+    verdict = check_republication(INE, [], False, check)
+    assert (verdict.allowed, verdict.reason) == (False, "huella_distinta")
+    assert check_republication(INE, [], False, IndicioWithdrawalCheck((), frozenset())).allowed
+
+
+def test_871_coleccion_ilegible_es_huella_distinta() -> None:
+    from parcel_intel.domain.republication import IndicioWithdrawalCheck
+
+    bad = PublishedChange(DISC, b'{"features": [{"id": "x"}]}', raw(disc()))
+    verdict = check_republication(INE, [bad], False, IndicioWithdrawalCheck((), frozenset()))
+    assert (verdict.allowed, verdict.reason) == (False, "huella_distinta")

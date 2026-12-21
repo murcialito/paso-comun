@@ -128,3 +128,20 @@ def test_cruces_retirados_y_revisables_van_a_un_temporal(world: SimpleNamespace)
 def test_los_ficheros_ensayados_son_los_publicados(world: SimpleNamespace) -> None:
     outcome = world.rehearsal.rehearse(INE, {})
     assert set(outcome.files) == {*published_paths(INE), "indice.json.procedencia.json"}
+
+
+def test_el_ensayo_devuelve_la_coleccion_revisable(
+    world: SimpleNamespace, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#871, ADR 0153 §4: la guarda recibe la revisable que deja el ensayo en su temporal."""
+    assert world.rehearsal.rehearse(INE, {}).revisable is None  # sin revisable: None
+
+    def writing(*args: Any, **kwargs: Any) -> Any:
+        target = Path(kwargs["revisables_dir"]) / f"{INE}.geojson"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(b'{"features": []}')
+        return SimpleNamespace(execute=lambda codes: SimpleNamespace(failures=()))
+
+    monkeypatch.setattr(main, "build_publish_discrepancies_use_case", writing)
+    outcome = world.rehearsal.rehearse(INE, {})
+    assert outcome.failure is None and outcome.revisable == b'{"features": []}'

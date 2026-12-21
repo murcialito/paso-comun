@@ -5,6 +5,7 @@
 - Historias: #515 (feature #503, épica #5). Hijas: #735 (contrato de publicación; crea este ADR) y #736 (visor).
 - Aplica los ADR 0044, 0068, 0092, 0097, 0107 (ADR de #513), 0123 (ADR de #514) y 0128.
 - Numeración: el siguiente al mayor de `main` y de las PR abiertas al crearlo.
+- Enmendado por: ADR 0153 (#871, 2026-12-21) en §2, §3, §5, §8 y §9 y en la alternativa descartada «ocultar los rechazados». Un tramo con rechazo vigente (lo que aquí se marcaba «sin confirmar») ya no se publica: desaparecen la marca «sin confirmar», su leyenda, su estilo, `FIELD_MARK_ON_UNCONFIRMED` y `REVISION_INDICIOS_VALIDACION`; `revision.estado` solo admite `revisado`, y `revision_indicios` pasa a `marca_revision_indicio@2` con `retirados_por_revision`. La huella de los textos de la marca se conserva byte a byte. Lo que sigue describe la decisión de 2026-12-09.
 
 ## Contexto
 Los tramos de indicio publicados se revisan en el backoffice (ADR 0107) y se comprueban en campo (ADR 0123); los resultados llegan a `curated/indicios/` y `curated/campo/`. El visor no lo muestra. El fundador decidió en #503 (2026-12-02) que un indicio rechazado no se oculta (ocultarlo se leería como «no se detectó»): se muestra atenuado con la marca neutra «revisado a mano: sin confirmar», sin motivo. La huella `huella_indicio@1` se calcula sobre la feature publicada; la marca que se publica tiene que corresponder a lo que vio quien decidió.

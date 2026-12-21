@@ -2752,3 +2752,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Los bytes en disco no dicen lo que baja el navegador: Pages/Cloudflare sirven gzip y las capas bajan al 11-25 %. `scripts/comprobar_peso_sitio.py` mide gzip nivel 6 (`mtime=0`, determinista) y disco, con dos juegos de umbrales, y suma además la «vista amplia» (`camino_actual` + `discrepancias` de los N municipios más pesados, N = `maxMunicipios` de `config.js` o `--max-municipios`).
 - En los tests, `b"x" * n` comprime a nada: para ejercitar un umbral de red hay que escribir bytes aleatorios (`os.urandom`).
   - **Aplica a**: cambios en el control de peso o en las capas por zona del visor (#875).
+
+## Retirar un tramo publicado sin mover los agregados (#871)
+
+- Quitar una feature de `content.items` cambia todo lo que se agrega sobre ellas en el sink (`_sources`, `_published_images`, `_cites_street`, `_has_planning` y la fecha de la `procedencia`). Si la retirada depende de una decisión, los agregados se calculan sobre las publicadas **más** las retiradas (`withdrawn_by_review`): si no, cada decisión movería `fuentes`, `atribucion` y fechas, la guarda de la republicación lo negaría y la huella de la entrada quedaría vieja (lección de #830).
+- Una huella que cuenta features (`huella_publicado@1`) se desactualiza con cualquier retirada; la de las entradas pasa a `@2` y la guarda mira las features aparte, contra la colección revisable del ensayo. Al cambiar un método de huella, la comparación acepta el anterior mientras queden entradas subidas con él.
+- Los fixtures sintéticos de la republicación (`publicacion_entrada/generar.py`) tenían features que no eran indicios: en cuanto la guarda lee la colección como indicios hay que darles features válidas (se reutilizan las de `backoffice_indicios`).
+- `console.error` de una forma desconocida se registra una vez por objeto de propiedades (`WeakSet`): un test que cuenta avisos debe usar un objeto nuevo, o el aviso ya lo gastó un test anterior.
+  - **Aplica a**: `discrepancy_sink.py`, `domain/republication.py`, tests del visor con `registrando`.
