@@ -1,4 +1,4 @@
-"""Lector de los indicios revisables: lo publicado más la colección interna (#870, ADR 0152)."""
+"""Lector de los indicios revisables: lo publicado más la colección interna (#870, ADR 0153)."""
 
 import json
 from pathlib import Path

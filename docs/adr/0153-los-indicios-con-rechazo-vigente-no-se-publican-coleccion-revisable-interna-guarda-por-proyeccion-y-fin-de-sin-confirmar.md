@@ -1,4 +1,4 @@
-# ADR 0152 — Los indicios con rechazo vigente no se publican: colección revisable interna, guarda por proyección y fin de «sin confirmar»
+# ADR 0153 — Los indicios con rechazo vigente no se publican: colección revisable interna, guarda por proyección y fin de «sin confirmar»
 
 - Estado: propuesta (la acepta el fundador al aprobar la PR)
 - Fecha: 2026-12-21

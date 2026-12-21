@@ -1,5 +1,5 @@
 """Lector de los indicios revisables: lo publicado más la colección revisable interna
-(historia #870, ADR 0152).
+(historia #870, ADR 0153).
 
 Implementa `PublishedIndicioSource` sin cambiarlo. Lee `site/datos/discrepancias/<ine>.geojson`
 con `PublishedIndicioFileReader`, el recuento `retirados_por_revision` de su procedencia y, si

@@ -1,4 +1,4 @@
-"""Historia #870 — colección revisable interna de los indicios (hija A de #868, ADR 0152).
+"""Historia #870 — colección revisable interna de los indicios (hija A de #868, ADR 0153).
 
 Todo con fixtures SINTÉTICAS en `tmp_path`: la de #563 (`backoffice_indicios`), el escenario de
 #459 para `publicar-discrepancias` y los escenarios del Worker (#564, #657) para los importadores.

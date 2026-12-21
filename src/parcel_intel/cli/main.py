@@ -3554,7 +3554,7 @@ def _revision_franja(args: argparse.Namespace) -> int:
 def build_indicio_source(
     published_dir: Path, revisables_dir: Path | None = None
 ) -> PublishedIndicioFileReader | RevisableIndicioFileReader:
-    """Lector de los indicios revisables (#870, ADR 0152): lo publicado y, con `revisables_dir`,
+    """Lector de los indicios revisables (#870, ADR 0153): lo publicado y, con `revisables_dir`,
     la colección revisable interna que lo completa. Sin ella, solo lo publicado."""
     if revisables_dir is None:
         return PublishedIndicioFileReader(published_dir)
@@ -5306,7 +5306,7 @@ def build_publish_discrepancies_use_case(
     `withdrawn_dir`, deja igual los trozos retirados por #416 (`trozos_retirados@1`, #772, ADR
     0136) con los que `publicar-franja` recorta; sin él, no los guarda. Con `revisables_dir`,
     deja la colección revisable interna de cada municipio, lo que se publicaría sin aplicar
-    decisiones (#870, ADR 0152); sin él, no la guarda."""
+    decisiones (#870, ADR 0153); sin él, no la guarda."""
     comparisons = JsonComparisonManifestReader(comparison_dir)
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),
@@ -5366,7 +5366,7 @@ DEFAULT_STRIP_PUBLISHED_DIR = Path("site/datos")
 """Capas publicadas que lee `paquete-franjas` (#784) para casar la huella de los trozos."""
 DEFAULT_CROSSINGS_DIR = Path("data/derived/cruces_infraestructura/interno")
 DEFAULT_REVISABLES_DIR = Path("data/derived/discrepancias/revisables")
-"""Colección revisable interna de los indicios (#870, ADR 0152): destino de `publicar-discrepancias
+"""Colección revisable interna de los indicios (#870, ADR 0153): destino de `publicar-discrepancias
 --revisables` y origen de los comandos que revisan, importan o empaquetan indicios. Constante de
 módulo: los tests la apuntan a un directorio temporal."""
 DEFAULT_BACKOFFICE_CROSSINGS_DIR = Path("data/derived/backoffice/cruces_infraestructura")
@@ -9809,7 +9809,7 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=DEFAULT_REVISABLES_DIR,
         help="Directorio de la colección INTERNA <ine>.geojson de los indicios revisables: lo "
-        "que se publicaría sin aplicar decisiones (nunca bajo site/; historia #870, ADR 0152). "
+        "que se publicaría sin aplicar decisiones (nunca bajo site/; historia #870, ADR 0153). "
         "Por defecto data/derived/discrepancias/revisables",
     )
     indicios_parser.add_argument(

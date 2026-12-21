@@ -1,4 +1,4 @@
-"""Unión de lo publicado y la colección revisable (historia #870, ADR 0152)."""
+"""Unión de lo publicado y la colección revisable (historia #870, ADR 0153)."""
 
 import copy
 import dataclasses

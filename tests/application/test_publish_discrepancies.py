@@ -794,7 +794,7 @@ def test_735_los_candidatos_de_campo_no_cuentan_como_huerfanos(approved_texts: N
     assert result.failures == () and result.review_counts == ()
 
 
-# --- #870: colección revisable interna (ADR 0152) -------------------------------------
+# --- #870: colección revisable interna (ADR 0153) -------------------------------------
 
 
 class _Revisables:

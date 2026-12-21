@@ -1395,4 +1395,4 @@ class StripPackageWriteError(Exception):
 
 class RevisableIndicioWriteError(Exception):
     """No se pudo escribir ni borrar la colección revisable interna de un municipio -- historia
-    #870, ADR 0152. Texto fijo, sin rutas ni valores."""
+    #870, ADR 0153. Texto fijo, sin rutas ni valores."""

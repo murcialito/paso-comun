@@ -140,7 +140,7 @@ def test_el_indice_lleva_centro_sin_cambiar_huellas_ni_ids(tmp_path: Path) -> No
     ]
 
 
-# --- #870: tramos retirados por revisión (ADR 0152) ----------------------------------
+# --- #870: tramos retirados por revisión (ADR 0153) ----------------------------------
 
 
 class _Crossings:

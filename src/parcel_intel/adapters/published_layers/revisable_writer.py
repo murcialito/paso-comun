@@ -1,4 +1,4 @@
-"""Escritor de la colección revisable interna de los indicios (historia #870, ADR 0152).
+"""Escritor de la colección revisable interna de los indicios (historia #870, ADR 0153).
 
 `<directorio>/<ine>.geojson`, escritura atómica. Interno: el composition root rechaza un
 directorio bajo `site/`. Sin red ni dependencias nuevas."""

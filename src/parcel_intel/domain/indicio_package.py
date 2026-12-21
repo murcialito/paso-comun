@@ -106,7 +106,7 @@ class PublishedIndicioFile:
     attribution: tuple[str, ...]
     provenance: Mapping[str, object]
     features: tuple[PublishedIndicioFeature, ...]
-    # `tramo_id` que vienen solo de la colección revisable interna (#870, ADR 0152): no están
+    # `tramo_id` que vienen solo de la colección revisable interna (#870, ADR 0153): no están
     # publicados. Quien necesite «lo publicado» (cruces, huella de publicación) los filtra.
     retired_by_review: frozenset[str] = frozenset()
 

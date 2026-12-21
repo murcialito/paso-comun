@@ -2,7 +2,7 @@ from typing import Protocol
 
 
 class RevisableIndicioSink(Protocol):
-    """Capacidad: guardar la colección revisable interna de un municipio (#870, ADR 0152): lo
+    """Capacidad: guardar la colección revisable interna de un municipio (#870, ADR 0153): lo
     que se publicaría sin aplicar decisiones. INTERNA: nunca bajo `site/`."""
 
     def write(self, municipality_code: str, text: str) -> None:

@@ -17,7 +17,7 @@ class PublishedDiscrepancySink(Protocol):
 
     def layer_text(self, publication: DiscrepancyLayerPublication) -> str:
         """El texto exacto que `publish` escribiría para `discrepancias/<ine>.geojson`, con las
-        mismas barreras (#870, ADR 0152). No escribe nada."""
+        mismas barreras (#870, ADR 0153). No escribe nada."""
         ...
 
     def publish(

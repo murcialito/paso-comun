@@ -450,7 +450,7 @@ class PublishDiscrepanciesUseCase:
         self, texts: Sequence[tuple[str, str]], empty: Sequence[str]
     ) -> str | None:
         """La colección revisable de cada municipio publicado; la de un municipio que no publica
-        se borra (#870, ADR 0152). Texto fijo si falla."""
+        se borra (#870, ADR 0153). Texto fijo si falla."""
         if self._revisables is None:
             return None
         try:

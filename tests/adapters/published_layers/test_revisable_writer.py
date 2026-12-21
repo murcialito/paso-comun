@@ -1,4 +1,4 @@
-"""Escritor de la colección revisable interna (#870, ADR 0152)."""
+"""Escritor de la colección revisable interna (#870, ADR 0153)."""
 
 from pathlib import Path
 

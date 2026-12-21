@@ -1,4 +1,4 @@
-"""Colección revisable interna de los indicios (historia #870, ADR 0152).
+"""Colección revisable interna de los indicios (historia #870, ADR 0153).
 
 Lo que la tubería publicaría sin aplicar ninguna decisión. Lo publicado es la revisable menos
 los tramos con rechazo vigente (hija B, #871); mientras no se retire ninguno, son las mismas
