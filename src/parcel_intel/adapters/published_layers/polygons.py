@@ -151,3 +151,26 @@ def valid_polygon_parts_geojson(
             f"{label}: polígono no válido tras reparar: {explain_validity(check)}"
         )
     return repaired, True
+
+
+def _dedupe_ring(ring: list[_Position]) -> list[_Position]:
+    out: list[_Position] = []
+    for position in ring:
+        if not out or out[-1] != position:
+            out.append(position)
+    # Un anillo válido tiene al menos 4 posiciones; si quedara menos, no se toca.
+    return out if len(out) >= 4 else ring
+
+
+def drop_repeated_vertices(geometry: dict[str, object]) -> dict[str, object]:
+    """Quita los vértices consecutivos idénticos de cada anillo (historia #877): sin
+    pérdida, la figura, el área y el conjunto de vértices únicos son los mismos."""
+    coordinates = geometry["coordinates"]
+    if geometry["type"] == "Polygon":
+        rings = cast("list[list[_Position]]", coordinates)
+        return {"type": "Polygon", "coordinates": [_dedupe_ring(r) for r in rings]}
+    polygons = cast("list[list[list[_Position]]]", coordinates)
+    return {
+        "type": "MultiPolygon",
+        "coordinates": [[_dedupe_ring(r) for r in rings] for rings in polygons],
+    }

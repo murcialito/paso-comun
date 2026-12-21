@@ -24,6 +24,7 @@ from parcel_intel.adapters.published_layers.index import (
     read_existing_entries,
 )
 from parcel_intel.adapters.published_layers.polygons import (
+    drop_repeated_vertices,
     valid_polygon_geojson,
     valid_polygon_parts_geojson,
 )
@@ -91,17 +92,24 @@ def _geometry(trail: Trail) -> dict[str, object]:
     return shape_to_geojson(trail.geometry, f"trazado {trail.identifier!r}")
 
 
-def _feature(trail: Trail) -> dict[str, object]:
+LAYERS_WITHOUT_FEATURE_PROVENANCE = frozenset({"camino_actual"})
+"""Capas cuyo rasgo no repite la procedencia (historia #877): va en la colección y en el
+`.procedencia.json`, que es lo que leen el visor, el GPX y el kit de campo."""
+
+
+def _feature(trail: Trail, with_provenance: bool = True) -> dict[str, object]:
+    properties: dict[str, object] = {
+        "nombre": trail.name,
+        "tipo": trail.trail_type,
+        "fecha_dato": trail.data_date.isoformat() if trail.data_date is not None else None,
+    }
+    if with_provenance:
+        properties["procedencia"] = provenance_document(trail.provenance)
     return {
         "type": "Feature",
         "id": trail.identifier,
         "geometry": _geometry(trail),
-        "properties": {
-            "nombre": trail.name,
-            "tipo": trail.trail_type,
-            "fecha_dato": trail.data_date.isoformat() if trail.data_date is not None else None,
-            "procedencia": provenance_document(trail.provenance),
-        },
+        "properties": properties,
     }
 
 
@@ -239,7 +247,13 @@ def layer_document(
     return {
         "type": "FeatureCollection",
         "properties": _collection_properties(publication),
-        "features": [_feature(trail) for trail in trails],
+        "features": [
+            _feature(
+                trail,
+                with_provenance=publication.spec.layer_id not in LAYERS_WITHOUT_FEATURE_PROVENANCE,
+            )
+            for trail in trails
+        ],
     }
 
 
@@ -284,7 +298,7 @@ def easement_layer_document(
         )
         if was_repaired:
             repaired.append(piece.identifier)
-        features.append(_easement_feature(piece, geometry, card))
+        features.append(_easement_feature(piece, drop_repeated_vertices(geometry), card))
     document: dict[str, object] = {
         "type": "FeatureCollection",
         "properties": _collection_properties(publication),
@@ -307,7 +321,7 @@ def planning_layer_document(
         )
         if was_repaired:
             repaired.append(zone.identifier)
-        features.append(_planning_feature(zone, geometry))
+        features.append(_planning_feature(zone, drop_repeated_vertices(geometry)))
     document: dict[str, object] = {
         "type": "FeatureCollection",
         "properties": _collection_properties(publication),
