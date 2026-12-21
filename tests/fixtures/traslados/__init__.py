@@ -39,7 +39,7 @@ class Spec:
 
 def document(specs: list[Spec], criterion: str) -> dict[str, Any]:
     """Colección publicada con un tramo por `Spec`, en orden."""
-    base = bo.discrepancias_document()
+    base: dict[str, Any] = bo.discrepancias_document()
     template = base["features"][0]
     features = []
     for spec in specs:
