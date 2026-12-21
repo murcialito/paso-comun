@@ -189,7 +189,7 @@ export function crearVista(documento, textos) {
 
   function ponerEstadoCapa(id, estado) {
     const elemento = porId(`estado-${id}`);
-    const texto = TEXTO_ESTADO[estado] ?? "";
+    const texto = (estado === "lejos" ? textos.zonaLejos?.[id] : TEXTO_ESTADO[estado]) ?? "";
     elemento.replaceChildren();
     // En carga, una barra decorativa (`aria-hidden`) antes del texto (historia #166, CA4).
     if (estado === "cargando") {

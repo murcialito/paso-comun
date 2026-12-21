@@ -947,6 +947,8 @@ export function crearControlador({
     zonaFallida: new Map(), // `capa|ine` -> mensaje de error
     zonaConservar: new Set(), // ine cuyas cargas se aceptan y se conservan
     zonaVista: new Set(), // ine que cortaban el encuadre en la última pasada
+    zonaLejos: false, // aviso de zoom bajo mostrado (#878)
+    zonaOmitidos: new Set(), // ine en pantalla sin pedir por el zoom o el tope (#878)
     procedencias: new Map(), // `capa|ine` -> `.procedencia.json` válida o null (#412)
     erroresMunicipio: [], // fallos de las capas por municipio elegido (montes, cauces, tramos)
     temporizador: null,
@@ -972,6 +974,13 @@ export function crearControlador({
   const capasPorMunicipio = config.capas.filter((c) => !esGlobal(c) && !esZona(c));
   const margenZona = config.zona?.margen ?? 0.1;
   const retardoZona = config.zona?.retardoMs ?? 300;
+  // Historia #878: límites de carga. Sin `zoomMinimo` o sin zoom del mapa no se limita por zoom.
+  const zoomMinimoZona = config.zona?.zoomMinimo ?? null;
+  const maxMunicipiosZona = config.zona?.maxMunicipios ?? Infinity;
+  // Una capa por zona se pide solo si ella, o una derivada de su fichero, está encendida.
+  const soloEncendidas = config.zona?.soloEncendidas ?? true;
+  const quiereCapaZona = (capa) =>
+    !soloEncendidas || estado.capas[capa.id].visible || derivadasDe(capa).some((d) => estado.capas[d.id].visible);
   const claveZona = (capaId, ine) => `${capaId}|${ine}`;
   // Historia #825: una capa derivada (`datosDe`) no tiene fichero propio; se alimenta del de su
   // fuente. `ficheroDe` es la capa cuyo fichero se pide; `derivadasDe`, las que reparten el suyo.
@@ -1548,6 +1557,13 @@ export function crearControlador({
     else if (fallos) valor = total > 0 ? "error_parcial" : "error";
     else if (total === 0) valor = estadoVacio(capa);
     else valor = "ok";
+    // #878: una capa apagada y sin pedir no está «vacía»: simplemente no se ha descargado.
+    if (!estado.zonaCargada.has(delElegido) && !fallos && !quiereCapaZona(capa)) valor = "ok";
+    // #878: aviso neutro junto a la capa cuando el zoom deja fuera a los vecinos en pantalla.
+    if (
+      valor !== "cargando" && valor !== "error" && estado.zonaLejos && estado.capas[capa.id].visible &&
+      config.textos.zonaLejos?.[capa.id] !== undefined
+    ) valor = "lejos";
     vista.ponerEstadoCapa(capa.id, valor);
   }
 
@@ -1691,12 +1707,27 @@ export function crearControlador({
   async function cargarZona(bbox) {
     const elegido = estado.municipios.find((m) => m.ine === estado.actual);
     if (!elegido) return;
-    const enZona = municipiosEnZona(estado.municipios, bbox, margenZona).map((m) => m.ine);
-    const quiere = [elegido.ine, ...enZona.filter((ine) => ine !== elegido.ine)];
+    const enZona = municipiosEnZona(estado.municipios, bbox, margenZona);
     const vecinos = municipiosEnZona(estado.municipios, elegido.bbox, margenZona).map((m) => m.ine);
-    estado.zonaConservar = new Set([...quiere, ...vecinos]);
+    // Historia #878: bajo el zoom mínimo solo se pide el elegido (lo ya cargado se conserva);
+    // por encima, como mucho `maxMunicipios`: el elegido y los más cercanos al centro del encuadre.
+    const zoom = mapa.zoomActual?.();
+    const lejos = zoomMinimoZona !== null && typeof zoom === "number" && zoom < zoomMinimoZona;
+    const centro = [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2];
+    const distancia = (m) =>
+      Math.hypot((m.bbox[0] + m.bbox[2]) / 2 - centro[0], (m.bbox[1] + m.bbox[3]) / 2 - centro[1]);
+    const candidatos = enZona
+      .filter((m) => m.ine !== elegido.ine)
+      .sort((a, b) => distancia(a) - distancia(b))
+      .map((m) => m.ine);
+    const quiere = lejos
+      ? [elegido.ine]
+      : [elegido.ine, ...candidatos].slice(0, Math.max(1, maxMunicipiosZona));
+    estado.zonaOmitidos = new Set(candidatos.filter((ine) => !quiere.includes(ine)));
+    estado.zonaLejos = lejos && estado.zonaOmitidos.size > 0;
+    estado.zonaConservar = new Set([...quiere, ...vecinos, ...(lejos ? estado.zonaConservar : [])]);
     const previos = estado.zonaVista;
-    estado.zonaVista = new Set(enZona);
+    estado.zonaVista = new Set(quiere); // lo omitido cuenta como fuera de pantalla (reintento al volver)
     soltarZona();
 
     const cargas = [];
@@ -1705,6 +1736,7 @@ export function crearControlador({
       for (const capa of capasZona) {
         // Una capa derivada (#825) no se pide: llega con el fichero de su fuente.
         if (capa.datosDe !== undefined || !(capa.id in municipio.capas)) continue;
+        if (!quiereCapaZona(capa)) continue; // #878: apagada, no se descarga
         const clave = claveZona(capa.id, ine);
         if (estado.zonaCargada.has(clave) || estado.zonaEnCurso.has(clave)) continue;
         if (estado.zonaFallida.has(clave) && previos.has(ine)) continue; // sigue en pantalla
@@ -1723,6 +1755,8 @@ export function crearControlador({
     estado.zonaFallida.clear();
     estado.zonaConservar = new Set();
     estado.zonaVista = new Set();
+    estado.zonaOmitidos = new Set();
+    estado.zonaLejos = false;
     for (const capa of capasZona) quitarCapaZona(capa);
   }
 
@@ -2020,6 +2054,14 @@ export function crearControlador({
     if (e.cargada) mapa.mostrarCapa(id, e.visible);
     if (!e.visible && estado.seleccion?.capaId === id) cerrarFicha();
     actualizarAtribuciones();
+    // Historia #878: al encender una capa por zona se carga lo que toque al encuadre actual.
+    const capa = capaPorId(id);
+    if (e.visible && capa && esZona(capa) && estado.actual !== null) {
+      const municipio = estado.municipios.find((m) => m.ine === estado.actual);
+      const encuadre = mapa.encuadreActual?.() ?? municipio?.bbox;
+      if (encuadre) cargarZona(encuadre);
+    }
+    if (capa && esZona(capa)) for (const c of capasZona) actualizarVistaZona(c);
   }
 
   function buscar(texto) {

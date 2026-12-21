@@ -2786,3 +2786,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Al añadir una regla que depende de un atributo derivado, comprobar con datos reales (fixture leída del disco por el lector) que la regla se dispara; un test con objetos de dominio a mano no lo demuestra. Un valor ausente no es el valor por defecto: el modelo lo distingue (`None`) y quien lo lee decide.
 - Un error de formato por valor desconocido lleva mensaje fijo, sin el valor ni el id del elemento.
   - **Aplica a**: `adapters/trail_layers/geojson_reader.py`, `livestock_trail_writer.py`, reglas de política de `discrepancy_policy.py`.
+## Límites de carga de las capas por zona del visor (#878)
+
+- `cargarZona` pide solo las capas por zona **encendidas** (una derivada cuenta con el fichero de su fuente), y a zoom bajo `CONFIG.zona.zoomMinimo` solo el municipio elegido; por encima, como mucho `maxMunicipios` (elegido y los más cercanos al centro del encuadre). Lo ya cargado se conserva (`zonaConservar` crece con lo anterior a zoom bajo). Lo omitido por el tope no entra en `zonaVista`, así que al volver se reintenta como un municipio que entra.
+- Una capa apagada y sin pedir no está «vacía»: `actualizarVistaZona` la deja en blanco, no en «sin trazados». Al encenderla, `cambiarCapa` llama a `cargarZona` con el encuadre actual.
+- El mapa expone `zoomActual()`; si falta (dobles de prueba) no se limita por zoom. `scripts/comprobar_peso_sitio.py` lee `maxMunicipios` con una expresión regular de `config.js`: no lo calcules ni lo pongas en otra forma.
+- Los tests del visor anteriores a #878 daban por hecho que las capas apagadas se cargan; usan `CONFIG_HEREDADA` (`soloEncendidas: false`, sin zoom mínimo ni tope). Las nuevas pruebas de carga usan `CONFIG`.
+  - **Aplica a**: `site/controlador.js`, `site/config.js` (`zona`), `tests/site/visor.test.mjs`.
