@@ -186,7 +186,7 @@ jobs:
     outputs:
       cambia: ${{ steps.rutas.outputs.cambia }}
       fallos: ${{ steps.importacion.outputs.fallos }}
-      fase: ${{ steps.cuerpo.outputs.fase || steps.rutas.outputs.fase || steps.comprobacion.outputs.fase || steps.importacion.outputs.fase || steps.sincronizacion.outputs.fase }}
+      fase: ${{ steps.cuerpo.outputs.fase || steps.rutas.outputs.fase || steps.comprobacion.outputs.fase || steps.importacion.outputs.fase || steps.sincronizacion.outputs.fase || steps.revisables.outputs.fase }}
     steps:
       - name: Checkout del repo privado
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -220,6 +220,25 @@ jobs:
           echo "fase=sincronizacion" >> "$GITHUB_OUTPUT"
           uv sync --frozen --extra dev
           uv run python -m parcel_intel.cli.main datos-privados sincronizar --fuente backoffice_paquetes
+
+      - name: Bajar los indicios revisables
+        id: revisables
+        working-directory: publico
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "fase=sincronizacion" >> "$GITHUB_OUTPUT"
+          # Colección revisable interna de los indicios (historia #870, ADR 0152): viaja en la entrada
+          # de publicación. Sin catálogo de entradas, o un municipio sin ese miembro, no falla: sin
+          # revisable los comandos leen lo publicado, y fallan solo si hay tramos retirados.
+          if [ -f ../privado/catalogo/publicacion_entradas.json ]; then
+            uv run python -m parcel_intel.cli.main datos-privados sincronizar --fuente publicacion_entradas
+            mkdir -p data/derived/discrepancias/revisables
+            for fichero in data/derived/publicacion_entrada/*/discrepancias/revisables/*.geojson; do
+              [ -f "$fichero" ] || continue
+              cp "$fichero" data/derived/discrepancias/revisables/
+            done
+          fi
 
       - name: Importar las decisiones
         id: importacion

@@ -1391,3 +1391,8 @@ class StripPackageWriteError(Exception):
         )
         self.municipality_code = municipality_code
         self.detail = detail
+
+
+class RevisableIndicioWriteError(Exception):
+    """No se pudo escribir ni borrar la colección revisable interna de un municipio -- historia
+    #870, ADR 0152. Texto fijo, sin rutas ni valores."""

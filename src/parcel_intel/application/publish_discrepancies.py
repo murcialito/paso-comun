@@ -114,6 +114,7 @@ from parcel_intel.domain.indicio_review import (
     InvalidIndicioReviewError,
     reconcile_indicios,
 )
+from parcel_intel.domain.indicio_revisable import REVISABLES_NOT_WRITTEN
 from parcel_intel.domain.indicio_stretches import (
     STRETCH_FILE_INVALID,
     STRETCH_FILE_MISSING,
@@ -175,6 +176,7 @@ from parcel_intel.ports.errors import (
     IndicioReviewFileError,
     IndicioStretchFileUnreadableError,
     InfrastructureCrossingWriteError,
+    RevisableIndicioWriteError,
     TrailLayerFileError,
     WithdrawnPiecesWriteError,
 )
@@ -183,6 +185,7 @@ from parcel_intel.ports.indicio_review_source import IndicioReviewSource
 from parcel_intel.ports.indicio_stretch_source import IndicioStretchSource
 from parcel_intel.ports.infrastructure_crossing_store import InfrastructureCrossingSink
 from parcel_intel.ports.published_discrepancy_sink import PublishedDiscrepancySink
+from parcel_intel.ports.revisable_indicio_sink import RevisableIndicioSink
 from parcel_intel.ports.withdrawn_pieces_store import WithdrawnPiecesSink
 
 INDICIO_COMPARISON_COMMAND = "imagenes-comparacion-indicios"
@@ -241,6 +244,7 @@ class _Built:
     build: DiscrepancyLayerBuild
     crossings: _CrossingInputs | None = None
     union_warning: str | None = None
+    unmarked: DiscrepancyLayerPublication | None = None  # la unida y sin marcar (#870)
 
 
 class _MunicipalityFailed(Exception):
@@ -266,6 +270,7 @@ class PublishDiscrepanciesUseCase:
         field_checks: FieldCheckSource | None = None,
         crossings: InfrastructureCrossingSink | None = None,
         withdrawn: WithdrawnPiecesSink | None = None,
+        revisables: RevisableIndicioSink | None = None,
     ) -> None:
         """`planning_contexts` None: sin contexto de planeamiento ni su bloque (solo tests
         anteriores a #403; la CLI lo inyecta siempre). `withdrawals` None: no se retira ningún
@@ -288,6 +293,7 @@ class PublishDiscrepanciesUseCase:
         self._field_checks = field_checks
         self._crossings = crossings
         self._withdrawn = withdrawn
+        self._revisables = revisables
 
     def execute(self, municipality_codes: Sequence[str]) -> DiscrepancyPublicationResult:
         publications: list[DiscrepancyLayerPublication] = []
@@ -296,12 +302,19 @@ class PublishDiscrepanciesUseCase:
         failures: list[DiscrepancyPublicationFailure] = []
         stored: list[MunicipalInfrastructureCrossings] = []
         stored_withdrawn: list[MunicipalWithdrawnPieces] = []
+        revisable_texts: list[tuple[str, str]] = []
         union_warning: str | None = None
         for code in municipality_codes:
             try:
                 built = self._build(code)
                 build = built.build
                 union_warning = union_warning or built.union_warning
+                if (
+                    self._revisables is not None
+                    and build.publication is not None
+                    and built.unmarked is not None
+                ):
+                    revisable_texts.append((code, self._sink.layer_text(built.unmarked)))
                 if built.crossings is not None and build.publication is not None:
                     items = self._published_items(build.publication)
                     if self._crossings is not None:
@@ -323,6 +336,7 @@ class PublishDiscrepanciesUseCase:
         published = self._sink.publish(publications) if publications else ()
         crossings_failure = self._write_crossings(stored)
         withdrawn_failure = self._write_withdrawn(stored_withdrawn)
+        revisables_failure = self._write_revisables(revisable_texts, empty)
         return DiscrepancyPublicationResult(
             published=published,
             empty=tuple(empty),
@@ -386,6 +400,7 @@ class PublishDiscrepanciesUseCase:
                 (item.municipality_code, len(item.pieces)) for item in stored_withdrawn
             ),
             withdrawn_pieces_failure=withdrawn_failure,
+            revisables_failure=revisables_failure,
             union_counts=tuple(
                 (p.municipality_code, p.union_notes)
                 for p in publications
@@ -430,6 +445,22 @@ class PublishDiscrepanciesUseCase:
         return municipal_withdrawn_pieces(
             code, inputs.stretches, inputs.withdrawals, inputs.zones, items
         )
+
+    def _write_revisables(
+        self, texts: Sequence[tuple[str, str]], empty: Sequence[str]
+    ) -> str | None:
+        """La colección revisable de cada municipio publicado; la de un municipio que no publica
+        se borra (#870, ADR 0152). Texto fijo si falla."""
+        if self._revisables is None:
+            return None
+        try:
+            for code, text in texts:
+                self._revisables.write(code, text)
+            for code in empty:
+                self._revisables.remove(code)
+        except RevisableIndicioWriteError:
+            return REVISABLES_NOT_WRITTEN
+        return None
 
     def _write_withdrawn(self, stored: Sequence[MunicipalWithdrawnPieces]) -> str | None:
         if self._withdrawn is None or not stored:
@@ -537,7 +568,7 @@ class PublishDiscrepanciesUseCase:
                 zones={rid: internal_by_id[rid].discrepancy.zone for rid, _ in in_municipality},
             )
         merged, warning = self._merge(build)
-        return _Built(self._mark(code, merged), inputs, warning)
+        return _Built(self._mark(code, merged), inputs, warning, merged.publication)
 
     def _merge(self, build: DiscrepancyLayerBuild) -> tuple[DiscrepancyLayerBuild, str | None]:
         """Une los tramos que solo difieren en la fuente de contraste (#759, ADR 0133), antes de

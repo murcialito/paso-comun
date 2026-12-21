@@ -42,6 +42,7 @@ from parcel_intel.domain.indicio_package import (
     reviewable_indicios,
 )
 from parcel_intel.domain.indicio_review import IndicioReview, IndicioReviewSet
+from parcel_intel.domain.indicio_revisable import REVISABLES_NOT_WRITTEN
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.public_card import TextValidation
 from parcel_intel.domain.published_comparison import (
@@ -66,6 +67,7 @@ from parcel_intel.ports.errors import (
     FieldCheckFileError,
     HistoricCoverageError,
     IndicioReviewFileError,
+    RevisableIndicioWriteError,
     TrailLayerFileError,
 )
 from parcel_intel.ports.field_check_source import FieldCheckSource
@@ -184,6 +186,11 @@ class _Sink:
             publication
         )
 
+    def layer_text(self, publication: DiscrepancyLayerPublication) -> str:
+        return GeoJsonPublishedDiscrepancySink(
+            Path("."), "https://example.invalid/repo"
+        ).layer_text(publication)
+
     def publish(
         self, publications: Sequence[DiscrepancyLayerPublication]
     ) -> tuple[PublishedFile, ...]:
@@ -235,6 +242,7 @@ class _Setup:
         reviews: IndicioReviewSource | None = None,
         field_checks: FieldCheckSource | None = None,
         sink: Any = None,
+        revisables: Any = None,
     ) -> None:
         self.reports = _Reports({p.municipality_code: p for p, _ in pairs})
         # Callejero de #625: por defecto, una capa vacía (ningún indicio lleva la cita).
@@ -272,6 +280,7 @@ class _Setup:
             street_citations=self.street_citations,
             reviews=reviews,
             field_checks=field_checks,
+            revisables=revisables,
         )
 
     def reads(self) -> int:
@@ -783,3 +792,84 @@ def test_735_los_candidatos_de_campo_no_cuentan_como_huerfanos(approved_texts: N
     setup = _Setup(PAIRS, field_checks=_Checks(FieldCheckSet((candidate,))))
     result = setup.use_case.execute(["28043"])
     assert result.failures == () and result.review_counts == ()
+
+
+# --- #870: colección revisable interna (ADR 0152) -------------------------------------
+
+
+class _Revisables:
+    def __init__(self, fail: bool = False) -> None:
+        self.written: dict[str, str] = {}
+        self.removed: list[str] = []
+        self.fail = fail
+
+    def write(self, municipality_code: str, text: str) -> None:
+        if self.fail:
+            raise RevisableIndicioWriteError("no se ha podido escribir")
+        self.written[municipality_code] = text
+
+    def remove(self, municipality_code: str) -> None:
+        self.removed.append(municipality_code)
+
+
+def test_870_la_revisable_es_el_texto_antes_de_las_marcas(approved_texts: None) -> None:
+    plain_sink = _Sink()
+    plain = _Setup(PAIRS, sink=plain_sink)
+    plain.use_case.execute(["28043"])
+    plain_text = plain_sink.layer_text(plain_sink.calls[0][0])
+    (first, *_) = _published_items(PAIRS)
+    revisables = _Revisables()
+    marked = _Setup(
+        PAIRS,
+        reviews=_Reviews(IndicioReviewSet((_approve(first),))),
+        field_checks=_Checks(FieldCheckSet((_checked(first),))),
+        revisables=revisables,
+    )
+    result = marked.use_case.execute(["28043"])
+    assert result.revisables_failure is None
+    assert revisables.written == {"28043": plain_text}
+    marked_text = marked.sink.layer_text(marked.sink.calls[0][0])
+    assert marked_text != plain_text and '"revision"' in marked_text
+    assert '"revision"' not in revisables.written["28043"]
+    assert '"campo"' not in revisables.written["28043"]
+
+
+def test_870_sin_marcas_la_revisable_es_igual_a_lo_publicado() -> None:
+    revisables = _Revisables()
+    setup = _Setup(
+        PAIRS,
+        reviews=_Reviews(IndicioReviewSet()),
+        field_checks=_Checks(FieldCheckSet()),
+        revisables=revisables,
+    )
+    setup.use_case.execute(["28043"])
+    assert revisables.written["28043"] == setup.sink.layer_text(setup.sink.calls[0][0])
+
+
+def test_870_un_municipio_que_no_publica_borra_su_revisable() -> None:
+    colmenar = _pair("28043", _record(), _record(ID_B, "catastro_vt", offset=300.0))
+    vacio = _pair("28045", _record(ID_C, "catastro_vt"))
+    revisables = _Revisables()
+    setup = _Setup([colmenar, vacio], revisables=revisables)
+    setup.use_case.execute(["28043", "28045"])
+    assert list(revisables.written) == ["28043"] and revisables.removed == ["28045"]
+
+
+def test_870_si_falla_un_municipio_no_se_escribe_ninguna_revisable() -> None:
+    revisables = _Revisables()
+    setup = _Setup(PAIRS, revisables=revisables)
+    result = setup.use_case.execute(["28043", "28999"])
+    assert result.failures and revisables.written == {} and revisables.removed == []
+
+
+def test_870_fallo_al_escribir_la_revisable_da_un_texto_fijo_sin_rutas() -> None:
+    setup = _Setup(PAIRS, revisables=_Revisables(fail=True))
+    result = setup.use_case.execute(["28043"])
+    assert result.published and result.failures == ()
+    assert result.revisables_failure == REVISABLES_NOT_WRITTEN
+    assert "/" not in REVISABLES_NOT_WRITTEN
+
+
+def test_870_sin_revisables_no_escribe_nada() -> None:
+    setup = _Setup(PAIRS)
+    assert setup.use_case.execute(["28043"]).revisables_failure is None

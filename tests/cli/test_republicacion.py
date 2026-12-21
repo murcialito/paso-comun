@@ -116,10 +116,10 @@ def test_la_cobertura_vacia_de_produccion_no_pide_el_reloj(
     assert outcome.failure is None
 
 
-def test_cruces_y_retirados_van_a_un_temporal(world: SimpleNamespace) -> None:
+def test_cruces_retirados_y_revisables_van_a_un_temporal(world: SimpleNamespace) -> None:
     world.rehearsal.rehearse(INE, {})
     kwargs = world.calls[0]
-    for key in ("crossings_dir", "withdrawn_dir"):
+    for key in ("crossings_dir", "withdrawn_dir", "revisables_dir"):
         path = Path(kwargs[key]).resolve()
         assert world.tmp not in path.parents and "data" not in path.parts[-3:]
         assert not path.exists()  # el temporal ya se borró

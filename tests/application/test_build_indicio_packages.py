@@ -6,8 +6,24 @@ from pathlib import Path
 from parcel_intel.adapters.evidence_packages.indicio_json_sink import JsonIndicioPackageSink
 from parcel_intel.adapters.kit_campo import PublishedLayerFileReader
 from parcel_intel.adapters.published_indicios.reader import PublishedIndicioFileReader
-from parcel_intel.application.build_indicio_packages import BuildIndicioPackagesUseCase
-from tests.fixtures.backoffice_indicios.generar import ID_A, ID_C, INE, mutated, write_published
+from parcel_intel.adapters.published_indicios.revisable_reader import RevisableIndicioFileReader
+from parcel_intel.application.build_indicio_packages import (
+    CROSSINGS_OTHER_PUBLICATION,
+    BuildIndicioPackagesUseCase,
+)
+from parcel_intel.domain.indicio_package import reviewable_indicios
+from parcel_intel.domain.infrastructure_crossing import (
+    StoredInfrastructureCrossings,
+    publication_fingerprint,
+)
+from tests.fixtures.backoffice_indicios.generar import (
+    ID_A,
+    ID_C,
+    INE,
+    discrepancias_document,
+    mutated,
+    write_published,
+)
 
 
 def _use_case(published: Path, out: Path) -> BuildIndicioPackagesUseCase:
@@ -122,3 +138,73 @@ def test_el_indice_lleva_centro_sin_cambiar_huellas_ni_ids(tmp_path: Path) -> No
     assert [(e["tramo_id"], e["tramo_sha256"]) for e in entries] == [
         (e["tramo_id"], e["tramo_sha256"]) for e in old
     ]
+
+
+# --- #870: tramos retirados por revisión (ADR 0152) ----------------------------------
+
+
+class _Crossings:
+    def __init__(self, fingerprint: str) -> None:
+        self._fingerprint = fingerprint
+
+    def read(self, municipality_code: str) -> StoredInfrastructureCrossings:
+        return StoredInfrastructureCrossings(
+            municipality_code, "retirada_trozos@1", self._fingerprint, 0, ()
+        )
+
+
+def _with_retired(tmp_path: Path) -> tuple[Path, Path]:
+    document = discrepancias_document()
+    features = document["features"]
+    assert isinstance(features, list)
+    write_published(
+        tmp_path / "pub",
+        {**document, "features": [f for f in features if f["id"] != ID_A]},
+        with_vias=False,
+    )
+    revisables = tmp_path / "revisables"
+    revisables.mkdir()
+    (revisables / f"{INE}.geojson").write_text(json.dumps(document), encoding="utf-8")
+    sidecar = tmp_path / "pub" / "discrepancias" / f"{INE}.geojson.procedencia.json"
+    sidecar.write_text(
+        json.dumps({"revision_indicios": {"recuento": {"retirados_por_revision": 1}}}),
+        encoding="utf-8",
+    )
+    return tmp_path / "pub", revisables
+
+
+def test_870_el_paquete_del_retirado_sale_al_final_del_indice(tmp_path: Path) -> None:
+    pub, revisables = _with_retired(tmp_path)
+    use_case = BuildIndicioPackagesUseCase(
+        RevisableIndicioFileReader(pub, revisables),
+        PublishedLayerFileReader(pub),
+        JsonIndicioPackageSink(tmp_path / "out"),
+    )
+    (result,) = use_case.execute([INE])
+    assert result.outcome == "escrito" and result.packages == 4
+    index = _load(tmp_path / "out" / INE / "indice.json")
+    entries = index["indicios"]
+    assert isinstance(entries, list)
+    assert [e["tramo_id"] for e in entries][-1] == ID_A and len(entries) == 4
+    assert (tmp_path / "out" / INE / f"{ID_A}.json").is_file()
+
+
+def test_870_la_casacion_de_cruces_solo_cuenta_lo_publicado(tmp_path: Path) -> None:
+    pub, revisables = _with_retired(tmp_path)
+    reader = RevisableIndicioFileReader(pub, revisables)
+    published = PublishedIndicioFileReader(pub).read(INE)
+    assert published is not None
+    fingerprint = publication_fingerprint(reviewable_indicios(published))
+    for stored, warning in ((fingerprint, "casa"), ("0" * 64, "otra")):
+        use_case = BuildIndicioPackagesUseCase(
+            reader,
+            PublishedLayerFileReader(pub),
+            JsonIndicioPackageSink(tmp_path / f"out_{warning}"),
+            crossings=_Crossings(stored),
+        )
+        (result,) = use_case.execute([INE])
+        assert result.outcome == "escrito"
+        if warning == "otra":
+            assert result.crossings_warning == CROSSINGS_OTHER_PUBLICATION
+        else:
+            assert result.crossings_warning is None
