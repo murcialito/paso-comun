@@ -2712,6 +2712,20 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `tests/conftest.py`, cualquier historia que añada un `--<algo>` interno con directorio por defecto.
 - **Lección** (#870): un miembro nuevo de la entrada de publicación (ADR 0146) basta con añadirlo a `optional_input_members`; `subir-entrada-publicacion`, el manifiesto y el ensayo lo recogen solos. Hay que actualizar el test que cuenta los miembros (`len(members) == 16`) y, en el ensayo de `republicar-decisiones`, apuntar el directorio nuevo a un temporal (`work / "revisables"`) para que `data/derived/` del checkout no cambie.
   - **Aplica a**: `domain/republication.py`, `cli/republicacion.py`.
+## Lección de #856: modos del visor (campos nuevos en `config.js`, colores literales y capturas sin Playwright)
+
+- Varios tests de aceptación leen `site/config.js` con expresiones regulares que suponen `id:` seguido de `titulo:` (#166 CA1, #171 CA8). Un campo nuevo en una capa va **después de `titulo`/`nombre`** (aquí, `grupo` y `muestra` justo antes de `orden`), o esos tests dejan de encontrar las capas sin dar un error claro.
+  - **Aplica a**: `site/config.js` (capas).
+- `site/estilo.css` no admite colores literales (#166 CA5): una paleta nueva (aquí «hilo roto») se escribe como tokens en `site/css/tokens.css` y en su copia idéntica `docs/design-system/site/css/tokens.css` (#114 CA4), en claro y en los dos bloques de oscuro, y `estilo.css` solo los reasigna con `var()`.
+  - **Aplica a**: `site/estilo.css`, tokens del sistema de diseño.
+- `site/css/tokens.css` tiene una tercera copia byte a byte en `infra/revision-worker/public/css/tokens.css` (#394 CA12): se actualiza a la vez; lo mismo `site/estilos-capas.js` con `infra/revision-worker/public/js/estilos-capas.js`.
+  - **Aplica a**: tokens del visor y del backoffice.
+- `test_historia_185.py` CA6 cuenta todos los PNG de `docs/diseno/capturas/` (como mucho 8): las capturas de otra historia van en una subcarpeta (`capturas/modos-856/`).
+  - **Aplica a**: capturas del agente diseñador.
+- `vista.js` se prueba con un documento falso sin `querySelector`: para buscar botones por `data-*` dentro de un contenedor, se recorren los `children` (además, así ningún valor de la tabla se interpola en un selector).
+  - **Aplica a**: `site/vista.js`, `tests/site/visor.test.mjs`.
+- Sin Playwright instalado, las capturas se pueden hacer con el Chrome del equipo en modo sin interfaz por el protocolo de depuración (CDP) y el `WebSocket` global de Node 22, sirviendo `site/` con un servidor estático propio. Las de escritorio de un municipio con muchos trazados pasan de 400 KB en PNG: se reducen a 960 px de ancho y 256 colores con Pillow.
+  - **Aplica a**: capturas de `docs/diseno/capturas/`.
 ## Lección de #860: una serie nueva junto a la vieja se prueba contra los bytes de antes
 
 - **Lección**: para ampliar una serie de la que dependen ficheros publicados (aquí, `FLIGHTS` y las imágenes de comparación), se escribe un manifiesto aparte con su propia política (v3) y se calculan **antes de tocar nada** los sha256 de lo publicado con las fixtures de las historias que lo cubren (#172, #456). El test los compara después del cambio. Conviene comprobar también que no dependen de la fecha del día: se calcularon con dos fechas distintas y dieron lo mismo.

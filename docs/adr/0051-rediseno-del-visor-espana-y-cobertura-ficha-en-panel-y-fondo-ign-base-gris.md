@@ -2,6 +2,7 @@
 
 - Estado: aceptada
 - Fecha: 2026-11-27
+- Enmendado por el ADR 0154 (§3: al entrar en un municipio el fondo es el del modo; el modo Caminos se queda en «Mapa»).
 - Historia: #185 (rol diseñador, trabajada en local con el fundador). Amplía el ADR 0037 (visor estático con Leaflet). Diseño: [`docs/diseno/rediseno-visor.md`](../diseno/rediseno-visor.md).
 
 ## Contexto

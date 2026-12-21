@@ -257,6 +257,7 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
         "gpx.js",  # historia #412: GPX de un tramo (módulo puro, sin DOM ni red)
         "mapa.js",
         "medicion.js",  # historia #480: medición de visitas (módulo puro, sin DOM ni red)
+        "modos.js",  # historia #856: tabla de modos del visor (módulo puro, sin DOM ni red)
         "recorrer-aviso.js",  # historia #410: aviso del modo recorrer (módulo puro, sin DOM ni red)
         "recorrer.js",  # historia #408: modo recorrer (módulo puro, sin DOM ni red)
         "recorte.js",  # historia #411: recorte de la franja por zonas de planeamiento (puro)
@@ -703,12 +704,17 @@ def test_ca15_accesibilidad_de_index_html() -> None:
     # Historia #408: además, el botón «Recorrer» (con texto visible). Historia #410: «Aviso de
     # respeto», y en el aviso, cerrar, enviar un aviso y «Entendido» (todos con texto o aria-label).
     # Historia #541: el control de los avisos guardados y el cerrar de su diálogo.
-    assert len(botones) == 11, botones
+    # Historia #856: el «+N capas» que abre la hoja de capas (los botones de modo y de ajuste los
+    # crea vista.js; los prueba test_historia_856.py).
+    assert len(botones) == 12, botones
     for attrs in botones:
         assert attrs.get("type") == "button", attrs
     html = (SITE / "index.html").read_text(encoding="utf-8")
     for ident in ("ficha-ampliar", "ficha-cerrar"):
         assert re.search(rf'id="{ident}"[^>]*aria-label="[^"]+"', html), ident
+    assert re.search(
+        r'id="mas-capas"[^>]*aria-expanded="false"[^>]*aria-controls="panel-contenido"', html
+    )
     # Ningún control falso (div con onclick o role=button). La única lista de opciones es la
     # del combobox (patrón ARIA), referida por su aria-controls.
     for tag, attrs in tags:

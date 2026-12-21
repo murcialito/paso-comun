@@ -246,17 +246,38 @@ def test_ca1_panel_de_capas_con_muestra_nombre_descripcion_e_interruptor() -> No
                 assert nivel in item.contenido().lower()
         else:
             assert niveles == []
+    # #856: filas agrupadas (Oficiales, Actuales, Indicios, Contexto); mismas filas, otro orden.
     assert visto == [
         "vias_pecuarias",
         "camino_actual",
+        "discrepancias",
+        "discrepancias_informativas",  # #825
+        "candidatos",
         "montes_utilidad_publica",
         "servidumbre_cauces",
         "planeamiento",
         "nomenclator_ngbe",
-        "discrepancias",
-        "discrepancias_informativas",  # #825
-        "candidatos",
     ]
+    grupos = {
+        f.attrs.get("data-grupo"): [
+            (n.attrs.get("id") or "").removeprefix("capa-")
+            for n in f.descendientes()
+            if n.tag == "input"
+        ]
+        for f in raiz.descendientes()
+        if f.tag == "fieldset" and f.attrs.get("data-grupo")
+    }
+    assert grupos == {
+        "oficiales": ["vias_pecuarias"],
+        "actuales": ["camino_actual"],
+        "indicios": ["discrepancias", "discrepancias_informativas", "candidatos"],
+        "contexto": [
+            "montes_utilidad_publica",
+            "servidumbre_cauces",
+            "planeamiento",
+            "nomenclator_ngbe",
+        ],
+    }
     html = INDEX.read_text(encoding="utf-8")
     assert "historico" not in html.lower() and "histórico" not in html.lower()
     # Controles nativos con su <label for> (#85 CA15). #185: buscador, cuatro interruptores y
