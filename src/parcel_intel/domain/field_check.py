@@ -7,9 +7,10 @@ publicado (`tramo_id`, huella `indicio_fingerprint`) o un candidato a corte (`ca
 huella `candidate_fingerprint`).
 
 Una comprobación **caduca** si su huella no es la actual del elemento; queda **huérfana** si el
-elemento ya no está, con motivo cerrado. Ninguna se borra ni se traslada. A `curated/campo/`
-(git público) solo llega resultado, **mes**, huella, alias, `registrado_en` y `registro_id`:
-nunca notas, fotos ni el día (esos viven en el registro privado del backoffice).
+elemento ya no está, con motivo cerrado. Ninguna se borra; solo pasa a otro elemento con un
+traslado explícito de `curated/<colección>/<ine>/traslados/` (historia #847, ADR 0148).
+A `curated/campo/` (git público) solo llega resultado, **mes**, huella, alias, `registrado_en`
+y `registro_id`: nunca notas, fotos ni el día (esos viven en el registro privado del backoffice).
 
 Los mensajes de error empiezan por el id ya validado y nunca repiten el valor rechazado.
 Solo stdlib y `domain`.
@@ -17,7 +18,7 @@ Solo stdlib y `domain`.
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Final, Literal, get_args
 
@@ -35,6 +36,7 @@ from parcel_intel.domain.human_review import github_user_key, is_github_user
 from parcel_intel.domain.indicio_package import ReviewableIndicio, indicio_fingerprint
 from parcel_intel.domain.indicio_review import is_tramo_id, orphan_reason
 from parcel_intel.domain.public_card import TextValidation
+from parcel_intel.domain.review_transfer import ReviewTransfer, carry
 
 FieldCollection = Literal["indicios", "candidatos"]
 FieldResult = Literal["comprobado_en_campo", "no_comprobable"]
@@ -142,6 +144,9 @@ class FieldCheckSet:
     """Lo que devuelve el port: las comprobaciones de un municipio, de todas las revisoras."""
 
     checks: tuple[FieldCheck, ...] = ()
+    # Traslados de las dos colecciones, en orden de fichero (#847, ADR 0148); al final, con
+    # defecto (lección de #463).
+    transfers: tuple[ReviewTransfer, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -187,6 +192,59 @@ def _by_alias(checks: Sequence[FieldCheck]) -> tuple[FieldCheck, ...]:
     return tuple(sorted(checks, key=lambda c: github_user_key(c.checked_by)))
 
 
+def _accept(check: FieldCheck, transfer: ReviewTransfer) -> bool:
+    """Viaja una comprobación vigente sobre el origen (su huella es la del origen)."""
+    return (
+        check.collection == transfer.collection
+        and check.indicio == transfer.origin_indicio
+        and check.fingerprint == transfer.origin_fingerprint
+    )
+
+
+def _move(check: FieldCheck, transfer: ReviewTransfer) -> FieldCheck:
+    """La comprobación entera (resultado y mes) sobre el destino: cambian id, indicio y huella."""
+    return replace(
+        check,
+        element_id=transfer.target_id,
+        indicio=transfer.target_indicio,
+        fingerprint=transfer.target_fingerprint,
+    )
+
+
+def transferred_field_checks(
+    checks: FieldCheckSet,
+) -> dict[tuple[str, str], list[tuple[FieldCheck, FieldCheck]]]:
+    """Por (colección, id de destino), las comprobaciones que le llegan por traslado."""
+    found: dict[tuple[str, str], list[tuple[FieldCheck, FieldCheck]]] = {}
+    for collection in FIELD_COLLECTIONS:
+        transfers = tuple(t for t in checks.transfers if t.collection == collection)
+        if not transfers:
+            continue
+        direct: dict[str, list[FieldCheck]] = {}
+        for check in checks.checks:
+            if check.collection == collection:
+                direct.setdefault(check.element_id, []).append(check)
+        carried = carry(
+            transfers, direct, lambda c: c.checked_by, lambda c: c.registered_at, _accept, _move
+        )
+        for target, pairs in carried.items():
+            found[(collection, target)] = pairs
+    return found
+
+
+def _with_transferred(
+    direct: Sequence[FieldCheck], copies: Sequence[FieldCheck]
+) -> list[FieldCheck]:
+    """Por alias, la directa o la trasladada más reciente (en empate, la directa)."""
+    chosen: dict[str, FieldCheck] = {github_user_key(c.checked_by): c for c in direct}
+    for check in copies:
+        key = github_user_key(check.checked_by)
+        current = chosen.get(key)
+        if current is None or check.registered_at > current.registered_at:
+            chosen[key] = check
+    return list(chosen.values())
+
+
 def reconcile_field_checks(
     municipality_code: str,
     indicios: Sequence[ReviewableIndicio],
@@ -225,6 +283,21 @@ def reconcile_field_checks(
                 f"{element_id}: indicio no coincide con el tramo publicado"
             )
 
+    incoming = transferred_field_checks(checks)
+    carried: set[int] = set()
+    for key, pairs in incoming.items():
+        present = key[1] in published if key[0] == "indicios" else key[1] in candidate_ids
+        if not present:
+            continue
+        if key[0] == "indicios" and any(
+            copy.indicio != published[key[1]].indicio for copy, _ in pairs
+        ):
+            raise InvalidFieldCheckError(
+                f"{key[1]}: el indicio de un traslado no es el del tramo publicado"
+            )
+        carried.update(id(root) for _, root in pairs)
+        grouped[key] = _with_transferred(grouped.get(key, []), [copy for copy, _ in pairs])
+
     elements: list[CheckedElement] = []
     for item in indicios:
         found = grouped.get(("indicios", item.tramo_id))
@@ -246,6 +319,8 @@ def reconcile_field_checks(
         checks.checks,
         key=lambda c: (c.collection != "indicios", c.element_id, github_user_key(c.checked_by)),
     ):
+        if id(check) in carried:
+            continue
         if check.collection == "indicios":
             if check.element_id in published:
                 continue

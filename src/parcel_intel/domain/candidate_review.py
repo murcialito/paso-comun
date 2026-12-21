@@ -23,7 +23,7 @@ import hashlib
 import json
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime
 from typing import Final, Literal, get_args
 
@@ -46,6 +46,7 @@ from parcel_intel.domain.review_resolution import (
 from parcel_intel.domain.review_resolution import (
     resolve_reviews as resolve_review_table,
 )
+from parcel_intel.domain.review_transfer import ReviewTransfer, carry
 
 MAX_NOTE_LENGTH = 500
 FINGERPRINT_DECIMALS = 3
@@ -286,6 +287,9 @@ class CandidateReviewSet:
 
     reviews: tuple[CandidateReview, ...] = ()
     roster: ReviewerRoster = TRANSITION
+    # Traslados de `curated/candidatos/<ine>/traslados/` en orden de fichero (#847, ADR 0148);
+    # al final, con defecto (lección de #463).
+    transfers: tuple[ReviewTransfer, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -454,21 +458,89 @@ def _as_review_set(
     )
 
 
+def _accept(review: CandidateReview, transfer: ReviewTransfer) -> bool:
+    """Viaja una decisión: un rechazo siempre; una aprobación solo con la huella del origen.
+    Una `propuesto` no es una decisión y no viaja."""
+    if transfer.collection != "candidatos" or review.status == "proposed":
+        return False
+    return review.status == "rejected" or review.candidate_sha256 == transfer.origin_fingerprint
+
+
+def _move(review: CandidateReview, transfer: ReviewTransfer) -> CandidateReview:
+    """La revisión entera sobre el destino (todos sus campos, también los que añadan historias
+    posteriores): solo cambian el id y la huella."""
+    return replace(
+        review, candidate_id=transfer.target_id, candidate_sha256=transfer.target_fingerprint
+    )
+
+
+def transferred_candidate_reviews(
+    review_set: CandidateReviewSet,
+) -> dict[str, list[tuple[CandidateReview, CandidateReview]]]:
+    """Por candidato de destino, las revisiones que le llegan por traslado: (copia, original)."""
+    transfers = tuple(t for t in review_set.transfers if t.collection == "candidatos")
+    if not transfers:
+        return {}
+    return carry(
+        transfers,
+        _group(review_set.reviews),
+        _reviewer_key,
+        lambda r: r.reviewed_at,
+        _accept,
+        _move,
+    )
+
+
+def _with_transferred(
+    direct: Sequence[CandidateReview], copies: Sequence[CandidateReview]
+) -> tuple[CandidateReview, ...]:
+    """Por persona, la decisión más reciente entre las directas y las trasladadas; en empate,
+    la directa. Las `propuesto` directas se quedan."""
+    chosen: dict[str, CandidateReview] = {}
+    proposals: list[CandidateReview] = []
+    for review in direct:
+        if review.reviewed_by is None:
+            proposals.append(review)
+        else:
+            chosen[_reviewer_key(review)] = review
+    for review in copies:
+        key = _reviewer_key(review)
+        current = chosen.get(key)
+        if current is None or (
+            review.reviewed_at is not None
+            and current.reviewed_at is not None
+            and review.reviewed_at > current.reviewed_at
+        ):
+            chosen[key] = review
+    return tuple(proposals) + tuple(chosen.values())
+
+
 def _resolve_all(
     pairs: Sequence[tuple[str, str]], review_set: CandidateReviewSet
 ) -> tuple[tuple[_Resolved, ...], tuple[CandidateReview, ...]]:
     """Núcleo común de `reconcile` y `resolve_reviews`: por candidato (ordenado por id), su
-    huella, estado, revisiones y modalidad; y las revisiones huérfanas."""
+    huella, estado, revisiones y modalidad; y las revisiones huérfanas. Las que llegan por
+    traslado (#847, ADR 0148) se resuelven sobre el destino y no son huérfanas."""
     by_id = _group(review_set.reviews)
+    incoming = transferred_candidate_reviews(review_set)
+    carried: set[int] = set()
     resolved: list[_Resolved] = []
     for candidate_id, fingerprint in sorted(pairs, key=lambda pair: pair[0]):
         found = tuple(by_id.get(candidate_id, ()))
+        arrived = incoming.get(candidate_id, ())
+        if arrived:
+            carried.update(id(root) for _, root in arrived)
+            found = _with_transferred(found, [copy for copy, _ in arrived])
         status, used, mode = _resolve(candidate_id, found, fingerprint, review_set.roster)
         resolved.append(_Resolved(candidate_id, fingerprint, status, found, used, mode))
     present = {candidate_id for candidate_id, _ in pairs}
     orphans = tuple(
         sorted(
-            (r for r in review_set.reviews if r.candidate_id not in present),
+            (
+                r
+                for r in review_set.reviews
+                if r.candidate_id not in present and id(r) not in carried
+            ),
             key=lambda r: (r.candidate_id, _reviewer_key(r)),
         )
     )
