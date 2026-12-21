@@ -25,11 +25,17 @@ from parcel_intel.adapters.trail_layers.models import (
 )
 from parcel_intel.domain.discrepancy_report import TrailLayer
 from parcel_intel.domain.geometry import Geometry, Line, MultiLineGeometry, Ring, TrailShape
+from parcel_intel.domain.livestock_trail import (
+    UnknownLivestockTrailTypeError,
+    livestock_trail_role,
+)
 from parcel_intel.domain.provenance import Provenance, Redistribution
-from parcel_intel.domain.trail import METRIC_SRID, InvalidTrailError, SourceKind, Trail
+from parcel_intel.domain.trail import METRIC_SRID, InvalidTrailError, SourceKind, Trail, TrailRole
 from parcel_intel.ports.errors import TrailLayerFileError, TrailLayerUnavailableError
 
 _MUNICIPALITY_RE = re.compile(r"\d{5}")
+_LIVESTOCK_SOURCE = "via_pecuaria_oficial"
+_UNKNOWN_TYPE_DETAIL = "tipo de vía pecuaria fuera de la tabla cerrada de papeles"
 _DEFAULT_CHARACTER = "capa derivada sin carácter declarado"
 
 
@@ -213,7 +219,7 @@ class GeoJsonTrailLayerReader:
                     Trail(
                         identifier=str(feature.id),
                         source=source,
-                        role=feature.properties.papel,
+                        role=_role(source, feature),
                         name=feature.properties.nombre or None,
                         trail_type=feature.properties.tipo or None,
                         municipality_code=municipality_code,
@@ -228,6 +234,8 @@ class GeoJsonTrailLayerReader:
                         source_mean_width_m=feature.properties.anchura_media_via_m,
                     )
                 )
+            except UnknownLivestockTrailTypeError as error:
+                raise TrailLayerFormatError(source, path, _UNKNOWN_TYPE_DETAIL) from error
             except (ValueError, InvalidTrailError) as error:
                 raise TrailLayerFormatError(
                     source, path, f"feature {feature.id!r}: {error}"
@@ -244,6 +252,18 @@ class GeoJsonTrailLayerReader:
                 else None
             ),
         )
+
+
+def _role(source: str, feature: FeatureModel) -> TrailRole:
+    """`papel` explícito; si falta y la fuente es la de vías pecuarias, el de la tabla cerrada
+    del `tipo` (ADR 0029; el escritor no escribe `papel`); si no, `via` (#853)."""
+    declared = feature.properties.papel
+    if declared is not None:
+        return declared
+    trail_type = feature.properties.tipo
+    if source == _LIVESTOCK_SOURCE and trail_type:
+        return livestock_trail_role(trail_type, "")
+    return "via"
 
 
 def _check_surface(source: str, path: Path, model: LayerFileModel, expected: str) -> None:
