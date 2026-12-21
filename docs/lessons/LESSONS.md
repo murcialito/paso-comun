@@ -2714,3 +2714,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `imagenes-serie`, `imagenes-serie-indicios`, `REGISTRY.md` (PNOA — vuelos reales sobre el ámbito).
 - **Lección**: el cliente WMS del PNOA no mandaba User-Agent propio (solo `Accept-Encoding: identity`), aunque la lección de #17 lo pide para el IGN. Antes de afirmar en un criterio que un comando usa «el User-Agent del proyecto», se comprueba en el cliente que de verdad lo manda.
   - **Aplica a**: `adapters/pnoa/client.py`.
+## Lección de #863: el sondeo del privado compara entradas, no el commit de `main`
+
+- Un `schedule` que usara la clave completa (empieza por el commit de `main` del público) lanzaría una republicación completa con cada PR de código fusionada o con la propia PR de republicación. En un sondeo solo cuentan las posiciones 2-4 y 8-9 de la clave (`curated/{candidatos,indicios,campo}` y los dos catálogos); `site/datos` y el commit no.
+- Sin clave previa un sondeo da trabajo (`-n "$previa"` se comprueba aparte): el primer intento nunca se salta.
+  - **Aplica a**: plantillas de workflows del privado con `schedule`; cambios en la composición de la clave (si se reordena, actualizar `cut -f`).

@@ -109,7 +109,7 @@ def test_ca1_disparo_concurrencia_y_jobs() -> None:
         "catalogo/publicacion_historico.json",
     ]
     assert disparos["workflow_dispatch"]["inputs"]["forzar"]["type"] == "boolean"
-    assert "schedule" not in disparos
+    assert "schedule" in disparos  # sondeo añadido en #863
     assert not re.search(r"^\s*pull_request", _texto(), re.MULTILINE)
     assert doc["concurrency"] == {"group": "republicar-decisiones", "cancel-in-progress": False}
     assert doc["permissions"] == {}

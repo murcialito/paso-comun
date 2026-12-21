@@ -13,8 +13,13 @@
 #   etiqueta  republicar-decisiones.
 # Aquí no hay ningún valor real.
 #
-# Disparo sin sondeo propio (cuesta minutos de Actions): al terminar «Exportar decisiones» (4 al día),
-# con cada subida de un catálogo de entradas de publicación y a mano.
+# Disparo (historia #863): al terminar «Exportar decisiones», con cada subida de un catálogo de entradas
+# de publicación, a mano y con un sondeo `schedule` de 4 al día (`41 3,9,15,21 * * *`, desfasado 3 h de la
+# exportación `41 */6 * * *`, sin minuto :00). El privado no puede enterarse de una fusión en el público
+# de otro modo (ningún workflow del público lo avisa). Un sondeo sin trabajo es solo el job `clave`
+# (≈ 1 min facturado, ≈ 120 min/mes). El sondeo compara solo las ENTRADAS (hashes de curated/candidatos,
+# indicios, campo y los dos catálogos), no el commit de main ni site/datos: así una PR de código o la propia
+# PR de republicación no lanzan una republicación completa. Los demás eventos usan la clave completa.
 #
 # Reparto de poderes:
 #   clave      sin credenciales; no ejecuta código del público ni Python.
@@ -35,6 +40,8 @@ on:
     paths:
       - catalogo/publicacion_entradas.json
       - catalogo/publicacion_historico.json
+  schedule:
+    - cron: "41 3,9,15,21 * * *"
   workflow_dispatch:
     inputs:
       forzar:
@@ -127,6 +134,9 @@ jobs:
           trabajo=si
           if [ -z "$municipios" ]; then
             echo "Sin entradas de publicación vigentes: no hay nada que republicar."
+            trabajo=no
+          elif [ "$EVENTO" = schedule ] && [ "$(printf '%s' "$clave" | cut -d' ' -f2-4,8-9)" = "$(printf '%s' "$previa" | cut -d' ' -f2-4,8-9)" ] && [ -n "$previa" ]; then
+            echo "Sondeo: las entradas son las del último intento, no hay nada que hacer."
             trabajo=no
           elif [ "$clave" = "$previa" ] && { [ "$EVENTO" != workflow_dispatch ] || [ "$FORZAR" != true ]; }; then
             echo "Misma clave que el último intento: no hay nada que hacer."
