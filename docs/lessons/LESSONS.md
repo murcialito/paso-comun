@@ -2802,3 +2802,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - El mapa expone `zoomActual()`; si falta (dobles de prueba) no se limita por zoom. `scripts/comprobar_peso_sitio.py` lee `maxMunicipios` con una expresión regular de `config.js`: no lo calcules ni lo pongas en otra forma.
 - Los tests del visor anteriores a #878 daban por hecho que las capas apagadas se cargan; usan `CONFIG_HEREDADA` (`soloEncendidas: false`, sin zoom mínimo ni tope). Las nuevas pruebas de carga usan `CONFIG`.
   - **Aplica a**: `site/controlador.js`, `site/config.js` (`zona`), `tests/site/visor.test.mjs`.
+
+## [2026-12-21] Historia #843 — tramos de indicio de longitud no significativa
+
+- **Lección** (#843): una causa nueva de «no publicar» un indicio se añade a `UNPUBLISHED_NO_AXIS_REASONS` y todos los filtros usan `stretches_unpublished(entry)`; comparar con un motivo literal fuera de `indicio_stretches.py` es el error de #793 repetido. El único sitio que sigue mirando los motivos por separado es el recuento (`build_discrepancy_layer`, resumen de la CLI), y lo hace a propósito.
+- **Lección** (#843): al añadir claves a un fichero interno versionado, el lector pydantic las declara opcionales («ausente en @3») y el umbral nuevo se excluye con `exclude_none` al pasar los umbrales al dominio: así un fichero viejo falla por `STRETCH_FILE_METHOD` y no por `STRETCH_FILE_INVALID`.
+- **Lección** (#843): `ReviewableIndicio.stretch` no lleva `longitud_m` (alimenta la huella); para leer la longitud publicada hay que ir a `item.feature.properties["tramo"]`. Y la fixture de #316 no tiene tramos `con_eje`: para un caso con tramos publicados usa el escenario de #459.
+  - **Aplica a**: `src/parcel_intel/domain/indicio_stretches.py`, `src/parcel_intel/adapters/indicio_stretch_files/`, `src/parcel_intel/domain/review_transfer_elements.py`, `tests/acceptance/test_historia_843.py`.
