@@ -42,10 +42,11 @@ def document(specs: list[Spec], criterion: str) -> dict[str, Any]:
     base = bo.discrepancias_document()
     template = base["features"][0]
     features = []
-    for position, spec in enumerate(specs):
+    for spec in specs:
         feature = copy.deepcopy(template)
         feature["id"] = spec.tramo
-        feature["geometry"] = bo._line(0.01 * position)
+        # Geometría estable por id: la misma feature casa entre lo publicado y lo revisable.
+        feature["geometry"] = bo._line(0.01 * (int(spec.tramo[-4:], 16) % 64))
         props = feature["properties"]
         props.pop("estado_juridico", None)
         props["indicio"] = spec.indicio

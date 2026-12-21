@@ -15,7 +15,8 @@ un fichero por revisora:
 `archive_text_problem` (referencia catastral, localizador, DNI/NIE/NIF, correo, sociedad)
 se pasa a toda cadena salvo el valor de `formato`, **antes** de la forma de cada campo
 (lección de #623). Una sola entrada por (colección, id). Sin directorio del municipio: sin
-comprobaciones (transición). No lee `curated/candidatos/` ni `curated/indicios/`.
+comprobaciones (transición). De `curated/candidatos/` y `curated/indicios/` solo lee
+`<ine>/traslados/` (historia #847, ADR 0148): los traslados entran en el set.
 
 Con stdlib `json`, no pydantic: sus errores repiten el valor de entrada, y aquí ningún mensaje
 puede repetirlo. Los mensajes solo nombran campos, posiciones («comprobación 3») e ids ya

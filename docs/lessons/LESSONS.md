@@ -2779,3 +2779,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Los fixtures sintéticos de la republicación (`publicacion_entrada/generar.py`) tenían features que no eran indicios: en cuanto la guarda lee la colección como indicios hay que darles features válidas (se reutilizan las de `backoffice_indicios`).
 - `console.error` de una forma desconocida se registra una vez por objeto de propiedades (`WeakSet`): un test que cuenta avisos debe usar un objeto nuevo, o el aviso ya lo gastó un test anterior.
   - **Aplica a**: `discrepancy_sink.py`, `domain/republication.py`, tests del visor con `registrando`.
+
+## Trasladar revisiones sin tocar los ficheros revisados (#847)
+
+- Para mover decisiones humanas a un elemento con id nuevo, no reescribas el fichero de revisiones: mete los traslados en el mismo set que devuelve el port (`IndicioReviewSet.transfers`, `CandidateReviewSet.transfers`, `FieldCheckSet.transfers`). Así todo lo que ya resuelve revisiones (publicación, listados, importadores, `republicar-decisiones`) ve el traslado sin ports nuevos ni cambios en cada caso de uso.
+- Copia la revisión entera con `dataclasses.replace` y cambia solo los campos que dependen del elemento (id, indicio, huella). Una lista cerrada de campos se queda vieja en cuanto una decisión gana uno (los calificativos de candidatos de #839).
+- Un módulo de dominio que importan a la vez `candidate_review` e `indicio_review` no puede importar `indicio_package` ni `candidate_review`: `indicio_package` → `evidence_package` → `candidate_review` cierra un ciclo. Separa las vistas que necesitan esas entidades (`review_transfer_elements.py`) del núcleo (`review_transfer.py`).
+- El lado «anterior» de un cambio de criterio debe leer lo publicado más lo retirado (`RevisableIndicioFileReader`): con solo lo publicado, los rechazos de los tramos retirados no viajan y esos tramos vuelven al mapa.
+- Los ayudantes de fixture que generan geometría por posición rompen la casación publicado/revisable (`huella_indicio@1` lleva la geometría): derívala del id.
+  - **Aplica a**: `domain/review_transfer.py`, `indicio_review.py`, `candidate_review.py`, `field_check.py`, `adapters/curated_*`, `tests/fixtures/traslados/`.
