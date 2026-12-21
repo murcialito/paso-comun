@@ -202,6 +202,7 @@ from parcel_intel.adapters.private_data.publication_input_files import LocalPubl
 from parcel_intel.adapters.public_utility_forests import client as forest_client
 from parcel_intel.adapters.public_utility_forests.adapter import PublicUtilityForestAdapter
 from parcel_intel.adapters.published_indicios.reader import PublishedIndicioFileReader
+from parcel_intel.adapters.published_indicios.revisable_reader import RevisableIndicioFileReader
 from parcel_intel.adapters.published_layers import (
     GeoJsonCoverageSink,
     GeoJsonPublishedCandidateSink,
@@ -212,6 +213,7 @@ from parcel_intel.adapters.published_layers import (
 )
 from parcel_intel.adapters.published_layers.inventory_sink import InventoryStatusJsonSink
 from parcel_intel.adapters.published_layers.projection import PyprojMetricProjection
+from parcel_intel.adapters.published_layers.revisable_writer import GeoJsonRevisableIndicioWriter
 from parcel_intel.adapters.published_layers.route_sink import JsonLivestockTrailRouteSink
 from parcel_intel.adapters.published_layers.strip_sink import GeoJsonPublishedStripSink
 from parcel_intel.adapters.published_layers.trail_geometry_source import (
@@ -3559,13 +3561,26 @@ def _revision_franja(args: argparse.Namespace) -> int:
     return 1 if any(listing.failed for listing in listings) else 0
 
 
+def build_indicio_source(
+    published_dir: Path, revisables_dir: Path | None = None
+) -> PublishedIndicioFileReader | RevisableIndicioFileReader:
+    """Lector de los indicios revisables (#870, ADR 0153): lo publicado y, con `revisables_dir`,
+    la colección revisable interna que lo completa. Sin ella, solo lo publicado."""
+    if revisables_dir is None:
+        return PublishedIndicioFileReader(published_dir)
+    return RevisableIndicioFileReader(published_dir, revisables_dir)
+
+
 def build_indicio_review_use_case(
-    curated_dir: Path, roster_path: Path, published_dir: Path
+    curated_dir: Path,
+    roster_path: Path,
+    published_dir: Path,
+    revisables_dir: Path | None = None,
 ) -> ListIndicioReviewsUseCase:
     """Composition root de `revision-indicios` (historia #565, ADR de #513). Solo lectores de
     ficheros: nada con red, base de datos ni LLM, y nada que escriba."""
     return ListIndicioReviewsUseCase(
-        source=PublishedIndicioFileReader(published_dir),
+        source=build_indicio_source(published_dir, revisables_dir),
         reviews=CuratedIndicioReviewFiles(curated_dir, roster_path),
     )
 
@@ -3667,7 +3682,9 @@ def _revision_indicios(args: argparse.Namespace) -> int:
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
-    use_case = build_indicio_review_use_case(args.curated, args.revisoras, args.publicado)
+    use_case = build_indicio_review_use_case(
+        args.curated, args.revisoras, args.publicado, args.revisables
+    )
     listings = use_case.execute(codes)
     for listing in listings:
         if args.calificativo is not None:
@@ -3678,12 +3695,15 @@ def _revision_indicios(args: argparse.Namespace) -> int:
 
 
 def build_field_check_use_case(
-    curated_dir: Path, published_dir: Path, candidates_dir: Path
+    curated_dir: Path,
+    published_dir: Path,
+    candidates_dir: Path,
+    revisables_dir: Path | None = None,
 ) -> ListFieldChecksUseCase:
     """Composition root de `revision-campo` (historia #655, ADR 0123). Solo lectores de
     ficheros: nada con red, base de datos ni LLM, y nada que escriba."""
     return ListFieldChecksUseCase(
-        published=PublishedIndicioFileReader(published_dir),
+        published=build_indicio_source(published_dir, revisables_dir),
         candidates=GeoJsonCutCandidateReader(candidates_dir),
         checks=CuratedFieldCheckFiles(curated_dir),
     )
@@ -3738,7 +3758,9 @@ def _revision_campo(args: argparse.Namespace) -> int:
     if not codes:
         print("Indica --municipio <INE> (repetible) o --ambito.", file=sys.stderr)
         return 1
-    use_case = build_field_check_use_case(args.curated, args.publicado, args.entrada_candidatos)
+    use_case = build_field_check_use_case(
+        args.curated, args.publicado, args.entrada_candidatos, args.revisables
+    )
     listings = use_case.execute(codes)
     for listing in listings:
         _print_field_check_listing(listing)
@@ -5267,6 +5289,7 @@ def build_publish_discrepancies_use_case(
     field_dir: Path = Path("curated/campo"),
     crossings_dir: Path | None = None,
     withdrawn_dir: Path | None = None,
+    revisables_dir: Path | None = None,
 ) -> PublishDiscrepanciesUseCase:
     """Composition root de `publicar-discrepancias` (historias #94, #316 y #399, ADR 0044,
     0057 y 0088).
@@ -5291,7 +5314,9 @@ def build_publish_discrepancies_use_case(
     en cada llamada. Con `crossings_dir`, deja los cruces con suelo de infraestructuras (#706) en
     `<ine>.json` de ese directorio, INTERNO (#745, ADR 0131); sin él, no los guarda. Con
     `withdrawn_dir`, deja igual los trozos retirados por #416 (`trozos_retirados@1`, #772, ADR
-    0136) con los que `publicar-franja` recorta; sin él, no los guarda."""
+    0136) con los que `publicar-franja` recorta; sin él, no los guarda. Con `revisables_dir`,
+    deja la colección revisable interna de cada municipio, lo que se publicaría sin aplicar
+    decisiones (#870, ADR 0153); sin él, no la guarda."""
     comparisons = JsonComparisonManifestReader(comparison_dir)
     return PublishDiscrepanciesUseCase(
         reports=GeoJsonDiscrepancyReportReader(input_dir),
@@ -5338,6 +5363,9 @@ def build_publish_discrepancies_use_case(
             JsonInfrastructureCrossingSink(crossings_dir) if crossings_dir is not None else None
         ),
         withdrawn=JsonWithdrawnPiecesSink(withdrawn_dir) if withdrawn_dir is not None else None,
+        revisables=(
+            GeoJsonRevisableIndicioWriter(revisables_dir) if revisables_dir is not None else None
+        ),
     )
 
 
@@ -5347,10 +5375,19 @@ DEFAULT_WITHDRAWN_DIR = Path("data/derived/retirada/interno")
 DEFAULT_STRIP_PUBLISHED_DIR = Path("site/datos")
 """Capas publicadas que lee `paquete-franjas` (#784) para casar la huella de los trozos."""
 DEFAULT_CROSSINGS_DIR = Path("data/derived/cruces_infraestructura/interno")
+DEFAULT_REVISABLES_DIR = Path("data/derived/discrepancias/revisables")
+"""Colección revisable interna de los indicios (#870, ADR 0153): destino de `publicar-discrepancias
+--revisables` y origen de los comandos que revisan, importan o empaquetan indicios. Constante de
+módulo: los tests la apuntan a un directorio temporal."""
 DEFAULT_BACKOFFICE_CROSSINGS_DIR = Path("data/derived/backoffice/cruces_infraestructura")
 DEFAULT_BACKOFFICE_STRIP_PACKAGES_DIR = Path("data/derived/backoffice/paquetes_franjas")
 """Destino por defecto de `publicar-discrepancias --cruces` (#745). Constante de módulo: los
 tests la apuntan a un directorio temporal para no escribir en `data/`."""
+
+REVISABLES_UNDER_SITE = (
+    "ERROR --revisables: la colección revisable es interna; nunca bajo site/. "
+    "No se ha escrito nada."
+)
 
 _INDICIO_KINDS: tuple[DiscrepancyKind, ...] = ("AUSENTE_EN_FUENTE", "DESPLAZAMIENTO", "SOLAPE")
 
@@ -5389,6 +5426,9 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
     except ValueError:
         print("ERROR --umbral-aparece: debe estar en (0, 1]", file=sys.stderr)
         return 1
+    if is_under_site(args.revisables):
+        print(REVISABLES_UNDER_SITE, file=sys.stderr)
+        return 1
     codes: list[str] = list(AMBITO_HITO_INE) if args.ambito else []
     codes.extend(code for code in args.municipio if code not in codes)
     if not codes:
@@ -5412,6 +5452,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         field_dir=args.campo,
         crossings_dir=args.cruces if args.cruces is not None else DEFAULT_CROSSINGS_DIR,
         withdrawn_dir=args.retirados if args.retirados is not None else DEFAULT_WITHDRAWN_DIR,
+        revisables_dir=args.revisables,
     )
     try:
         result = use_case.execute(codes)
@@ -5525,7 +5566,13 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         print(f"ERROR {result.withdrawn_pieces_failure}", file=sys.stderr)
     if result.crossings_failure is not None:
         print(f"ERROR {result.crossings_failure}", file=sys.stderr)
-    if result.crossings_failure is not None or result.withdrawn_pieces_failure is not None:
+    if result.revisables_failure is not None:
+        print(f"ERROR {result.revisables_failure}", file=sys.stderr)
+    if (
+        result.crossings_failure is not None
+        or result.withdrawn_pieces_failure is not None
+        or result.revisables_failure is not None
+    ):
         return 1
     return 0
 
@@ -5834,13 +5881,16 @@ def _paquete_evidencia(args: argparse.Namespace) -> int:
 
 
 def build_indicio_packages_use_case(
-    published_dir: Path, output_dir: Path, crossings_dir: Path | None = None
+    published_dir: Path,
+    output_dir: Path,
+    crossings_dir: Path | None = None,
+    revisables_dir: Path | None = None,
 ) -> BuildIndicioPackagesUseCase:
     """Composition root de `paquete-indicios` (historia #563). Solo ficheros publicados
     (`site/datos`, solo lectura) y, con `crossings_dir`, el fichero interno de cruces con
     infraestructura (#746, ADR 0131): sin red, base de datos ni LLM."""
     return BuildIndicioPackagesUseCase(
-        source=PublishedIndicioFileReader(published_dir),
+        source=build_indicio_source(published_dir, revisables_dir),
         layers=PublishedLayerFileReader(published_dir),
         sink=JsonIndicioPackageSink(output_dir),
         crossings=(
@@ -5864,7 +5914,9 @@ def _paquete_indicios(args: argparse.Namespace) -> int:
     if is_under_site(args.salida):
         print("ERROR --salida: los paquetes son internos; nunca bajo site/", file=sys.stderr)
         return 1
-    use_case = build_indicio_packages_use_case(args.publicado, args.salida, args.cruces)
+    use_case = build_indicio_packages_use_case(
+        args.publicado, args.salida, args.cruces, args.revisables
+    )
     failed = False
     for result in use_case.execute(codes):
         code = result.municipality_code
@@ -6064,6 +6116,7 @@ def build_prepare_backoffice_release(
     state_path: Path | None,
     crossings_dir: Path | None = None,
     strip_packages_dir: Path = DEFAULT_BACKOFFICE_STRIP_PACKAGES_DIR,
+    revisables_dir: Path | None = None,
 ) -> PrepareBackofficeReleaseUseCase:
     """Composition root de `preparar-despliegue-backoffice` (historia #651, ADR de #649). Solo
     ficheros: sin red, Wrangler, Cloudflare ni LLM; nunca despliega."""
@@ -6076,7 +6129,7 @@ def build_prepare_backoffice_release(
     )
     return PrepareBackofficeReleaseUseCase(
         indicio_packages=build_indicio_packages_use_case(
-            published_dir, indicio_packages_dir, crossings_dir
+            published_dir, indicio_packages_dir, crossings_dir, revisables_dir
         ),
         assembler=AssembleBackofficeDeploymentUseCase(directory),
         directory=directory,
@@ -6131,6 +6184,7 @@ def _preparar_despliegue_backoffice(args: argparse.Namespace) -> int:
         args.estado,
         args.cruces,
         args.paquetes_franjas,
+        revisables_dir=args.revisables,
     )
     result = use_case.execute(candidate_codes, indicio_codes)
     if result.phase == "generacion":
@@ -7618,12 +7672,15 @@ def _importar_decisiones(args: argparse.Namespace) -> int:
 
 
 def build_import_indicio_decisions(
-    curated: Path, roster_path: Path, published_dir: Path
+    curated: Path,
+    roster_path: Path,
+    published_dir: Path,
+    revisables_dir: Path | None = None,
 ) -> ImportIndicioDecisionsUseCase:
     """Composition root de `importar-decisiones-indicios` (historia #566, ADR de #513 §9)."""
     return ImportIndicioDecisionsUseCase(
         exports=IndicioExportFiles(),
-        published=PublishedIndicioFileReader(published_dir),
+        published=build_indicio_source(published_dir, revisables_dir),
         reviews=CuratedIndicioReviewFiles(curated, roster_path),
         sink=CuratedIndicioReviewerFilesWriter(curated),
     )
@@ -7652,7 +7709,9 @@ def _importar_decisiones_indicios(args: argparse.Namespace) -> int:
     if args.resumen is not None and _under_protected_dir(args.resumen, args.curated):
         print(SUMMARY_UNDER_PROTECTED, file=sys.stderr)
         return 1
-    use_case = build_import_indicio_decisions(args.curated, args.revisoras, args.publicado)
+    use_case = build_import_indicio_decisions(
+        args.curated, args.revisoras, args.publicado, args.revisables
+    )
     result = use_case.execute(args.municipio, args.entrada, args.caducadas)
     _print_import_result(result, args.curated, args.caducadas)
     _write_import_summary(
@@ -7779,11 +7838,12 @@ def build_import_field_checks(
     published_dir: Path,
     candidates_dir: Path | None,
     packages_dir: Path | None = None,
+    revisables_dir: Path | None = None,
 ) -> ImportFieldChecksUseCase:
     """Composition root de `importar-campo` (historia #658, ADR 0123 §6)."""
     return ImportFieldChecksUseCase(
         exports=FieldCheckExportFiles(),
-        published=PublishedIndicioFileReader(published_dir),
+        published=build_indicio_source(published_dir, revisables_dir),
         candidates=build_candidate_fingerprints(candidates_dir, packages_dir),
         checks=CuratedFieldCheckFiles(curated),
         sink=CuratedFieldCheckFilesWriter(curated),
@@ -7847,7 +7907,11 @@ def _importar_campo(args: argparse.Namespace) -> int:
         print(SUMMARY_UNDER_PROTECTED, file=sys.stderr)
         return 1
     use_case = build_import_field_checks(
-        args.curated, args.publicado, args.entrada_candidatos, args.paquetes_candidatos
+        args.curated,
+        args.publicado,
+        args.entrada_candidatos,
+        args.paquetes_candidatos,
+        args.revisables,
     )
     result = use_case.execute(args.municipio, args.entrada, args.caducadas)
     _print_field_import_result(result, args.curated, args.caducadas)
@@ -9095,6 +9159,13 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Capas publicadas (solo lectura): usa discrepancias/<ine>.geojson",
     )
     revision_indicios_parser.add_argument(
+        "--revisables",
+        type=Path,
+        default=DEFAULT_REVISABLES_DIR,
+        help="Colección revisable interna de los indicios (solo lectura; #870): lo publicado "
+        "más los tramos retirados por revisión. Sin fichero, solo lo publicado",
+    )
+    revision_indicios_parser.add_argument(
         "--calificativo",
         choices=INDICIO_QUALIFIERS,
         default=None,
@@ -9127,6 +9198,13 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("site/datos"),
         help="Capas publicadas (solo lectura): usa discrepancias/<ine>.geojson",
+    )
+    revision_campo_parser.add_argument(
+        "--revisables",
+        type=Path,
+        default=DEFAULT_REVISABLES_DIR,
+        help="Colección revisable interna de los indicios (solo lectura; #870): lo publicado "
+        "más los tramos retirados por revisión. Sin fichero, solo lo publicado",
     )
     revision_campo_parser.add_argument(
         "--entrada-candidatos",
@@ -9872,6 +9950,14 @@ def _build_parser() -> argparse.ArgumentParser:
         "defecto data/derived/retirada/interno",
     )
     indicios_parser.add_argument(
+        "--revisables",
+        type=Path,
+        default=DEFAULT_REVISABLES_DIR,
+        help="Directorio de la colección INTERNA <ine>.geojson de los indicios revisables: lo "
+        "que se publicaría sin aplicar decisiones (nunca bajo site/; historia #870, ADR 0153). "
+        "Por defecto data/derived/discrepancias/revisables",
+    )
+    indicios_parser.add_argument(
         "--umbral-aparece",
         # Sin validar aquí: argparse saldría con 2 y el criterio pide 1 (#315, #316).
         type=float,
@@ -10063,6 +10149,13 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("site/datos"),
         help="Capas publicadas (solo lectura): discrepancias, vias_pecuarias y camino_actual",
+    )
+    indicios_parser.add_argument(
+        "--revisables",
+        type=Path,
+        default=DEFAULT_REVISABLES_DIR,
+        help="Colección revisable interna de los indicios (solo lectura; #870): lo publicado "
+        "más los tramos retirados por revisión. Sin fichero, solo lo publicado",
     )
     indicios_parser.add_argument(
         "--salida",
@@ -10656,6 +10749,13 @@ def _build_parser() -> argparse.ArgumentParser:
         "deben ser las de este fichero)",
     )
     importar_indicios_parser.add_argument(
+        "--revisables",
+        type=Path,
+        default=DEFAULT_REVISABLES_DIR,
+        help="Colección revisable interna de los indicios (solo lectura; #870): lo publicado "
+        "más los tramos retirados por revisión. Sin fichero, solo lo publicado",
+    )
+    importar_indicios_parser.add_argument(
         "--caducadas",
         choices=("fallar", "informar"),
         default="fallar",
@@ -10861,6 +10961,13 @@ def _build_parser() -> argparse.ArgumentParser:
         "indicios deben ser las de este fichero)",
     )
     importar_campo_parser.add_argument(
+        "--revisables",
+        type=Path,
+        default=DEFAULT_REVISABLES_DIR,
+        help="Colección revisable interna de los indicios (solo lectura; #870): lo publicado "
+        "más los tramos retirados por revisión. Sin fichero, solo lo publicado",
+    )
+    importar_campo_parser.add_argument(
         "--entrada-candidatos",
         type=Path,
         default=None,
@@ -10977,6 +11084,13 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     preparar_parser.add_argument(
         "--publicado", type=Path, default=Path("site/datos"), help="Directorio publicado (lectura)"
+    )
+    preparar_parser.add_argument(
+        "--revisables",
+        type=Path,
+        default=DEFAULT_REVISABLES_DIR,
+        help="Colección revisable interna de los indicios (solo lectura; #870): lo publicado "
+        "más los tramos retirados por revisión. Sin fichero, solo lo publicado",
     )
     preparar_parser.add_argument(
         "--paquetes", type=Path, default=Path("data/derived/backoffice/paquetes")

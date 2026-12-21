@@ -1015,15 +1015,17 @@ class GeoJsonPublishedDiscrepancySink:
     def render(self, publication: DiscrepancyLayerPublication) -> PublishedIndicioFile:
         """La colección que `publish` escribiría, leída como la lee `PublishedIndicioSource`
         (#735, ADR 0129). No escribe nada."""
-        serialized = self._serialize(publication)
+        text = self.layer_text(publication)
         try:
-            return parse_published_indicio_document(
-                json.loads(serialized.text), publication.municipality_code
-            )
+            return parse_published_indicio_document(json.loads(text), publication.municipality_code)
         except PublishedIndicioFileError as error:
             raise PublishedLayerError(
                 f"{DISCREPANCY_LAYER_ID}/{publication.municipality_code}: {error}"
             ) from error
+
+    def layer_text(self, publication: DiscrepancyLayerPublication) -> str:
+        """El texto de `discrepancias/<ine>.geojson` tal como lo escribiría `publish` (#870)."""
+        return self._serialize(publication).text
 
     def publish(
         self, publications: Sequence[DiscrepancyLayerPublication]

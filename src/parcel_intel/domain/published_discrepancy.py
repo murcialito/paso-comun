@@ -262,6 +262,8 @@ class DiscrepancyPublicationResult:
     union_counts: tuple[tuple[str, UnionNotes], ...] = ()
     # Aviso fijo si los textos de la unión no tienen la marca y había algo que unir (#759, CA10).
     union_warning: str | None = None
+    # Texto fijo si la publicación se escribió y la colección revisable interna no (#870, CA2).
+    revisables_failure: str | None = None
 
 
 def public_indicio_id(discrepancy: Discrepancy) -> str:
