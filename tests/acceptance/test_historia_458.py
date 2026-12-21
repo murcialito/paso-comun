@@ -320,9 +320,10 @@ def test_ca5_sin_eje_conserva_sus_trozos_con_motivo(
     ramificada = _by_route(result, "vp-2804301")
     assert (ramificada["motivo"], ramificada["detalle"]) == ("sin_eje_no_ordenable", "ramificado")
     assert not [i for i in result["indicios"] if i["via"] in ("vp-2801309", "vp-2817001")]
-    anejo = _by_route(result, "vp-280430B")
-    assert anejo["motivo"] == "sin_eje_anejo"
-    for indicio in (ramificada, anejo):
+    # Desde #853 el abrevadero real (280430B) es `anejo` al leer la capa y ya no es sujeto: sin
+    # indicio. `sin_eje_anejo` sigue vivo para informes que lo contengan (test unitario).
+    assert not [i for i in result["indicios"] if i["via"] == "vp-280430B"]
+    for indicio in (ramificada,):
         assert indicio["tramos"] == []
         assert indicio["trozos"] and all(
             p["motivo"] == "indicio_sin_eje" and p["tramo"] is None for p in indicio["trozos"]

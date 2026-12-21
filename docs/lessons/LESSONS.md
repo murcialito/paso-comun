@@ -2780,6 +2780,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - `console.error` de una forma desconocida se registra una vez por objeto de propiedades (`WeakSet`): un test que cuenta avisos debe usar un objeto nuevo, o el aviso ya lo gastó un test anterior.
   - **Aplica a**: `discrepancy_sink.py`, `domain/republication.py`, tests del visor con `registrando`.
 
+## Una regla de política muerta por un valor por defecto (#853)
+
+- `kinds_kept(..., subject_is_anejo=...)` y `is_network_trail` ya excluían a los anejos de las vías pecuarias, pero ningún trazado real llegaba con `role == "anejo"`: el lector ponía `via` por defecto porque el escritor no escribía `papel`. Los tests con `Trail` construidos a mano pasaban; la regla era código muerto durante meses y 19 indicios publicados eran de abrevaderos.
+- Al añadir una regla que depende de un atributo derivado, comprobar con datos reales (fixture leída del disco por el lector) que la regla se dispara; un test con objetos de dominio a mano no lo demuestra. Un valor ausente no es el valor por defecto: el modelo lo distingue (`None`) y quien lo lee decide.
+- Un error de formato por valor desconocido lleva mensaje fijo, sin el valor ni el id del elemento.
+  - **Aplica a**: `adapters/trail_layers/geojson_reader.py`, `livestock_trail_writer.py`, reglas de política de `discrepancy_policy.py`.
 ## Lección de #880: el recorrido de los indicios toca más sitios que `publicar-discrepancias`
 
 - **Lección**: una propiedad nueva en la capa `discrepancias` (`recorrido`) obliga a admitirla también en `ALLOWED_PROPERTIES["discrepancias"]` (`domain/kit_campo.py`), en `site/gpx.js` y, **excluida**, en `PACKAGE_EXCLUDED_KEYS` del paquete del backoffice (la revisión no ve la serie de vuelos); y a seguir a `images_origin` en la unión por fuente de contraste (`indicio_union._merge`), o una feature unida llevaría el recorrido de otra ventana que sus imágenes.
