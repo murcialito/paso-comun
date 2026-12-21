@@ -62,6 +62,7 @@ from parcel_intel.domain.published_convergence import ConvergenceNotPublishableE
 from parcel_intel.domain.published_layers import PublishedFile
 from parcel_intel.ports.candidate_review_source import CandidateReviewSource
 from parcel_intel.ports.comparison_manifest_source import ComparisonManifestSource
+from parcel_intel.ports.comparison_series import ComparisonSeriesSource
 from parcel_intel.ports.cut_candidate_source import CutCandidateSource
 from parcel_intel.ports.errors import (
     CandidateReviewFileError,
@@ -162,6 +163,7 @@ class PublishCandidatesUseCase:
         comparisons: ComparisonManifestSource,
         sink: PublishedCandidateSink,
         convergence: BuildConvergenceTablesUseCase,
+        series: ComparisonSeriesSource,
         observations: YearObservationSource | None = None,
     ) -> None:
         self._measurement = measurement
@@ -170,6 +172,7 @@ class PublishCandidatesUseCase:
         self._candidates = candidates
         self._reviews = reviews
         self._comparisons = comparisons
+        self._series = series
         self._sink = sink
 
     def execute(self, municipality_codes: Sequence[str]) -> CandidatePublicationResult:
@@ -237,14 +240,19 @@ class PublishCandidatesUseCase:
                 raise _MunicipalityFailed(
                     "sin manifiesto de imágenes de comparación; ejecuta imagenes-comparacion"
                 )
+            series = self._series.get_series(code)
+            if series is None:
+                raise _MunicipalityFailed(
+                    "sin manifiesto de la serie de vuelos; ejecuta imagenes-serie"
+                )
             summary = summarize_measurement(measurement, report.method)
             state = reconcile(report, self._reviews.reviews(code))
             # Lo de #170 y #172 primero, sin leer capas ni curated/historico (CA12 de #315).
-            check_approved_publishable(state, manifest)
+            check_approved_publishable(state, manifest, series)
             tables, failures = self._tables(code, state)
             observations = self._observations.observations(code) if self._observations else ()
             return build_candidate_layer(
-                state, summary, name, manifest, tables, failures, observations
+                state, summary, name, manifest, tables, failures, observations, series
             )
         except (
             CutCandidateFileError,

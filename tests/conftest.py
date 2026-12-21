@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from typing import Any
 
 import psycopg
 import pytest
@@ -46,6 +47,29 @@ def _withdrawn_default_in_tmp(tmp_path_factory: pytest.TempPathFactory) -> Itera
     )
     yield
     patch.undo()
+
+
+@pytest.fixture(autouse=True)
+def _serie_sintetica_en_publicar_candidatos(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`publicar-candidatos` exige el manifiesto v3 (#879, ADR 0155). Las fixtures de las
+    historias anteriores solo tienen el v2: si el v3 no existe, un doble **sintético** lo
+    deriva del v2 (`tests/series_support.py`). Los tests que prueban la ausencia del v3 llevan
+    `@pytest.mark.serie_real`."""
+    if request.node.get_closest_marker("serie_real") is not None:
+        return
+    from parcel_intel.cli import main
+    from tests.series_support import FallbackSeriesSource
+
+    real = main.build_publish_candidates_use_case
+
+    def con_serie_sintetica(*args: Any, **kwargs: Any) -> Any:
+        use_case = real(*args, **kwargs)
+        use_case._series = FallbackSeriesSource(use_case._series, use_case._comparisons)
+        return use_case
+
+    monkeypatch.setattr(main, "build_publish_candidates_use_case", con_serie_sintetica)
 
 
 @pytest.hookimpl(tryfirst=True)

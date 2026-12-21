@@ -61,6 +61,7 @@ from parcel_intel.adapters.comparison_files import (
     JsonComparisonAvailabilityReader,
     JsonComparisonManifestReader,
     JsonComparisonManifestWriter,
+    JsonComparisonSeriesReader,
     JsonComparisonSeriesWriter,
     ManifestTooLargeError,
     StretchFileFormatError,
@@ -5630,14 +5631,15 @@ def build_publish_candidates_use_case(
     candidates_dir: Path,
     curated_dir: Path,
     comparison_dir: Path,
+    series_dir: Path,
     output_dir: Path,
     derived_dir: Path,
     historic: HistoricCoverageSource,
     appears_min_fraction: float = APPEARS_MIN_FRACTION,
     size_threshold_bytes: int = PUBLISH_SIZE_THRESHOLD_BYTES,
 ) -> PublishCandidatesUseCase:
-    """Composition root de `publicar-candidatos` (historias #170, #172 y #315, ADR 0048,
-    0049 y 0057). Solo ficheros: nada con red, base de datos ni LLM. La tabla de
+    """Composition root de `publicar-candidatos` (historias #170, #172, #315 y #879, ADR 0048,
+    0049, 0057 y 0155). Solo ficheros: nada con red, base de datos ni LLM. La tabla de
     convergencia lee las capas derivadas de `derived_dir` y la cobertura de `historic`."""
     comparisons = JsonComparisonManifestReader(comparison_dir)
     return PublishCandidatesUseCase(
@@ -5645,6 +5647,7 @@ def build_publish_candidates_use_case(
         candidates=GeoJsonCutCandidateReader(candidates_dir),
         reviews=CuratedCandidateReviewFiles(curated_dir),
         comparisons=comparisons,
+        series=JsonComparisonSeriesReader(series_dir),
         sink=GeoJsonPublishedCandidateSink(
             output_dir, REPOSITORY_URL, size_threshold_bytes=size_threshold_bytes
         ),
@@ -5676,6 +5679,7 @@ def _publicar_candidatos(args: argparse.Namespace) -> int:
         args.entrada,
         args.curated,
         args.comparacion,
+        args.serie,
         args.salida,
         args.capas,
         historic,
@@ -9969,6 +9973,12 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("data/derived/comparacion"),
         help="Directorio con los manifiestos <ine>.json de `imagenes-comparacion`",
+    )
+    tramos_parser.add_argument(
+        "--serie",
+        type=Path,
+        default=Path("data/derived/comparacion_serie"),
+        help="Directorio con los manifiestos v3 <ine>.json de `imagenes-serie` (recorrido)",
     )
     tramos_parser.add_argument(
         "--salida",

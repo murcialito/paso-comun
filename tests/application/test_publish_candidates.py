@@ -27,6 +27,7 @@ from parcel_intel.domain.orthophoto import HistoricalVintage
 from parcel_intel.domain.published_candidate import CandidateLayerPublication, MeasurementReport
 from parcel_intel.domain.published_layers import PublishedFile
 from parcel_intel.domain.trail import SourceKind
+from parcel_intel.ports.comparison_series import ComparisonSeriesSource
 from parcel_intel.ports.errors import (
     CandidateReviewFileError,
     ComparisonManifestFileError,
@@ -39,6 +40,7 @@ from parcel_intel.ports.errors import (
 from tests.convergence_support import FakeHistoric, FakeLayers
 from tests.fixtures.candidatos_publicar import generar as publicar
 from tests.fixtures.candidatos_revision import generar
+from tests.series_support import FakeSeriesSource
 
 INE = "28043"
 MEASUREMENT = MeasurementReport(
@@ -146,6 +148,7 @@ def _use_case(
     layers: FakeLayers | None = None,
     historic: FakeHistoric | None = None,
     observations: "tuple[YearObservation, ...] | Exception | None" = None,
+    series: ComparisonSeriesSource | None = None,
 ) -> tuple[PublishCandidatesUseCase, _Candidates, _Sink]:
     candidates = _Candidates({INE: generar.report()} if reports is None else reports)
     sink = _Sink()
@@ -160,6 +163,7 @@ def _use_case(
         comparisons,
         sink,
         convergence,
+        FakeSeriesSource(comparisons) if series is None else series,
         None if observations is None else _Observations(observations),
     )
     return use_case, candidates, sink
@@ -304,7 +308,13 @@ def test_sin_fichero_de_candidatos_no_mira_el_manifiesto() -> None:
     comparisons = _Comparisons(MANIFEST)
     convergence = BuildConvergenceTablesUseCase(FakeLayers(), FakeHistoric(), comparisons)
     use_case = PublishCandidatesUseCase(
-        _Measurement(MEASUREMENT), _Candidates({}), _Reviews(()), comparisons, _Sink(), convergence
+        _Measurement(MEASUREMENT),
+        _Candidates({}),
+        _Reviews(()),
+        comparisons,
+        _Sink(),
+        convergence,
+        FakeSeriesSource(comparisons),
     )
     assert "sin fichero de candidatos" in use_case.execute([INE]).failures[0].reason
     assert comparisons.calls == []
@@ -398,6 +408,7 @@ def test_aprobado_sin_tabla_nombra_su_id() -> None:
         _Comparisons(MANIFEST),
         _Sink(),
         convergence,
+        FakeSeriesSource(_Comparisons(MANIFEST)),
     )
     (failure,) = use_case.execute([INE]).failures
     assert failure.reason == (

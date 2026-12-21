@@ -130,6 +130,7 @@ class CommandPublicationRehearsal:
             mirror / "candidatos" / "interno",
             self._curated / "candidatos",
             mirror / "comparacion",
+            mirror / "comparacion_serie",
             site,
             mirror,
             historic,
