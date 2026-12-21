@@ -451,6 +451,16 @@ export const TEXTOS_NAVEGACION = Object.freeze({
   que_significa: "Qué significa «{termino}»",
   volver_al_municipio: "Volver al municipio",
   calificativo_con_rechazo: "El calificativo solo vale al aprobar: desmárcalo para rechazar.",
+  // Calificativos informativos de un rechazo de tramo a verificar (#839, ADR 0156).
+  calificativo_leyenda_rechazo: "Calificativo del rechazo",
+  calificativo_solo_rechazar: "Solo se guarda si rechazas. Para aprobar o marcar dudoso, desmárcalo.",
+  calificativo_sin_rechazo: "El calificativo solo vale al rechazar: desmárcalo para aprobar o marcar dudoso.",
+  // Búsqueda de rechazos provisionales (#839, ADR 0156 §7): solo lee tus notas; no guarda nada.
+  rechazos_provisionales_buscar: "Buscar mis rechazos provisionales",
+  rechazos_provisionales_solo: "Solo rechazos provisionales",
+  rechazos_provisionales_n: "{n} rechazos provisionales",
+  rechazos_provisionales_buscando: "Buscando tus rechazos provisionales…",
+  rechazos_provisionales_error: "No se pudieron leer todas tus notas; el recuento es solo de las leídas.",
   // Motivos rápidos de rechazo (#848): rellenan la nota; no guardan nada solos.
   motivos_rapidos_leyenda: "Motivos rápidos de rechazo",
   motivos_rapidos_ayuda: "Rellena la nota; confirma con Rechazar.",
@@ -472,6 +482,10 @@ export const CALIFICATIVOS_INFORMATIVOS = Object.freeze(["desplazado_transitable
 // Lista cerrada de calificativos de una aprobación de indicio (#760, ADR 0134 §3). Un test la
 // compara con `INDICIO_QUALIFIERS` del dominio y con `CALIFICATIVOS_INDICIOS` del Worker.
 export const CALIFICATIVOS_INDICIOS = Object.freeze(["estrechamiento_requiere_deslinde", "desplazado_transitable", "acceso_dificil_sin_ocupacion", "desdibujado_sin_ocupacion"]);
+
+// Calificativos de un rechazo de tramo a verificar (#839, ADR 0156): los informativos, en su orden.
+// Un test la compara con `CANDIDATE_QUALIFIERS` del dominio y `CALIFICATIVOS_CANDIDATOS` del Worker.
+export const CALIFICATIVOS_CANDIDATOS = Object.freeze(["desplazado_transitable", "acceso_dificil_sin_ocupacion", "desdibujado_sin_ocupacion"]);
 
 // Glosario de términos técnicos y avisos de las imágenes de revisión (CA10, CA14). Explican la
 // evidencia, así que llevan marca del fundador por huella (`textoCanonicoGuia()`, patrón de #510)

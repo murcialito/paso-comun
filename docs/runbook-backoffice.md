@@ -587,6 +587,24 @@ un máximo de nubes del 30 %).
   `ENLACES_EXTERNOS_VALIDADOS = true` en `infra/revision-worker/public/js/config.js`; un test exige que las
   dos vayan a la par.
 
+### Reconvertir un rechazo provisional con calificativo (historia #839, ADR 0156)
+
+Antes de #839, un tramo que no era un corte pero sí «trazado desplazado, transitable» se rechazaba
+con esa nota. La nota solo está en R2 (a `curated/` llega un texto fijo), así que se buscan desde el
+backoffice:
+
+1. En la pestaña «Tramos a verificar» del municipio, pulsa «Buscar mis rechazos provisionales». El
+   front lee tus notas con `GET /api/mi-nota` (solo las tuyas), cuenta las que dicen «desplazado» y
+   «transitable» y activa el filtro «Solo rechazos provisionales». No se pinta ni se guarda ninguna nota.
+2. Abre la ficha de cada uno y vuelve a rechazar marcando el calificativo que corresponda en
+   «Calificativo del rechazo» (la nota sigue siendo obligatoria). Es una decisión nueva y posterior:
+   nada de `curated/` se reescribe a mano.
+3. Exporta e importa como siempre (`exportar-decisiones` del privado o a mano con `importar-decisiones`):
+   la entrada de `revisiones/<alias>.json` lleva `calificativos` como última clave y la salida dice
+   «N con calificativo X». `revision-candidatos --calificativo <id>` lista lo reconvertido.
+
+Un tramo rechazado con calificativo no se publica en ninguna capa (tampoco en la informativa del ADR 0145).
+
 ## 12. El backoffice no carga durante un partido (posible bloqueo de IPs)
 
 Historia #533, ADR 0109.

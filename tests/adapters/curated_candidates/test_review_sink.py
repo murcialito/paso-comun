@@ -190,3 +190,28 @@ def test_rechaza_municipio_y_revisoras_repetidas(tmp_path: Path) -> None:
     with pytest.raises(CandidateReviewSinkError):
         writer.write_reviewer_files(INE, [file, file])
     assert list(tmp_path.iterdir()) == []
+
+
+def test_calificativos_van_como_ultima_clave_y_vuelven_igual() -> None:
+    """Historia #839 (ADR 0156): `calificativos` es la última clave, solo si no está vacía."""
+    from dataclasses import replace
+
+    rejected = replace(
+        _review(CID_2, "rejected"),
+        qualifiers=("desplazado_transitable", "desdibujado_sin_ocupacion"),
+    )
+    file = ReviewerFile("ana-r", (_review(CID_1), rejected))
+    text = serialize_reviewer_file(INE, file)
+    assert text.endswith(
+        '(decisión d000000000000001).",\n'
+        '      "calificativos": [\n'
+        '        "desplazado_transitable",\n'
+        '        "desdibujado_sin_ocupacion"\n'
+        "      ]\n"
+        "    }\n"
+        "  ]\n"
+        "}\n"
+    )
+    assert parse_reviewer_reviews(text, INE, "ana-r") == file.reviews
+    plain = ReviewerFile("ana-r", (_review(CID_1), _review(CID_2, "rejected")))
+    assert "calificativos" not in serialize_reviewer_file(INE, plain)

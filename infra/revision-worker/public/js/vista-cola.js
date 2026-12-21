@@ -4,7 +4,9 @@
 
 import { crearFiltros } from "./filtro-pendientes.js";
 
-export function crearVistaCola(documento, textos, almacen = null) {
+// `nav` (#839): `TEXTOS_NAVEGACION`, para el calificativo del rechazo (recuento, filtro y sufijo) y
+// el botón «Buscar mis rechazos provisionales». Sin `nav`, la vista es la de antes.
+export function crearVistaCola(documento, textos, almacen = null, nav = null) {
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -22,12 +24,60 @@ export function crearVistaCola(documento, textos, almacen = null) {
       li.appendChild(el("span", null, ` ${textos.estadosCortos[r.estado]}`));
       lista.appendChild(li);
     }
+    if (nav) {
+      const li = el("li", "pc-cola-resumen__estado pc-estado pc-estado--calificativo");
+      li.setAttribute("data-estado", "calificativo");
+      li.appendChild(el("strong", null, String(modelo.conCalificativo ?? 0)));
+      li.appendChild(el("span", null, ` ${nav.con_calificativo.toLowerCase()}`));
+      lista.appendChild(li);
+    }
     return lista;
   }
 
-  // Casillas de filtro (historia #841): ver `filtro-pendientes.js`.
-  function filtros(filas, id) {
-    return crearFiltros({ documento, textos, almacen, tipo: "tramos", filas, id });
+  // Casillas de filtro (historia #841): ver `filtro-pendientes.js`. Con `nav` (#839), «Solo con
+  // calificativo» y, tras buscar, «Solo rechazos provisionales».
+  function filtros(filas, id, conProvisionales = false) {
+    const extra = [];
+    if (nav) extra.push([(f) => f.calificativo, "-calificativo", nav.solo_calificativo]);
+    if (nav && conProvisionales) extra.push([(f) => f.provisional, "-provisionales", nav.rechazos_provisionales_solo]);
+    return crearFiltros({ documento, textos, almacen, tipo: "tramos", filas, id, extra });
+  }
+
+  // Botón «Buscar mis rechazos provisionales» (#839, ADR 0156 §7). `buscar()` devuelve
+  // `{ provisionales: Set, leidos, fallidos }`. Nunca se pinta una nota: solo el recuento.
+  function buscador(filas, idFiltros, buscar, reemplazarFiltros) {
+    const caja = el("div", "pc-cola-provisionales");
+    caja.setAttribute("data-provisionales", "");
+    const boton = el("button", "pc-boton", nav.rechazos_provisionales_buscar);
+    boton.setAttribute("type", "button");
+    const estado = el("p", "pc-ficha-nota");
+    estado.setAttribute("role", "status");
+    estado.setAttribute("hidden", "");
+    const aviso = el("p", "pc-ficha-error", nav.rechazos_provisionales_error);
+    aviso.setAttribute("role", "alert");
+    aviso.setAttribute("hidden", "");
+    boton.addEventListener("click", async () => {
+      boton.setAttribute("disabled", "");
+      estado.textContent = nav.rechazos_provisionales_buscando;
+      estado.removeAttribute("hidden");
+      let r;
+      try {
+        r = await buscar();
+      } catch {
+        r = { provisionales: new Set(), leidos: 0, fallidos: 1 };
+      }
+      for (const f of filas) f.provisional = r.provisionales.has(f.candidato);
+      estado.textContent = nav.rechazos_provisionales_n.replace("{n}", String(r.provisionales.size));
+      estado.setAttribute("data-provisionales-n", String(r.provisionales.size));
+      if (r.fallidos > 0) aviso.removeAttribute("hidden");
+      else aviso.setAttribute("hidden", "");
+      reemplazarFiltros(filtros(filas, idFiltros, true));
+      boton.removeAttribute("disabled");
+    });
+    caja.appendChild(boton);
+    caja.appendChild(estado);
+    caja.appendChild(aviso);
+    return caja;
   }
 
   // Aviso con recuento (sin ids) de decisiones propias cuyo elemento ya no está en el índice.
@@ -61,14 +111,18 @@ export function crearVistaCola(documento, textos, almacen = null) {
     tr.appendChild(celda(el("td", null, f.longitud), rotulos, 4));
     tr.appendChild(celda(el("td", null, f.condiciones), rotulos, 5));
     const celdaEstado = celda(el("td"), rotulos, 6);
-    celdaEstado.appendChild(el("span", `pc-estado pc-estado--${clave}`, f.estadoTexto));
+    // #839: el rótulo corto del calificativo del rechazo, tras el estado.
+    const extras = nav ? (f.calificativos ?? []).map((c) => ` · ${nav.calificativos_cortos[c]}`).join("") : "";
+    celdaEstado.appendChild(el("span", `pc-estado pc-estado--${clave}`, f.estadoTexto + extras));
     tr.appendChild(celdaEstado);
     return tr;
   }
 
   // `modelo` es el de `modeloCola`, o `null` si el índice falta o no vale.
   // `conTitulo` (#760): la página del municipio ya lo nombra; su pestaña rotula la sección.
-  function seccionMunicipio(municipio, modelo, { conTitulo = true } = {}) {
+  // `buscarProvisionales` (#839): función sin argumentos que busca los rechazos provisionales; con
+  // ella y `nav`, la sección lleva el botón.
+  function seccionMunicipio(municipio, modelo, { conTitulo = true, buscarProvisionales = null } = {}) {
     const s = el("section", "pc-ficha-seccion");
     s.setAttribute("data-municipio", municipio);
     if (conTitulo) s.appendChild(el("h2", "pc-ficha-seccion__titulo", `${textos.municipio} ${municipio}`));
@@ -104,11 +158,27 @@ export function crearVistaCola(documento, textos, almacen = null) {
     }
     cabeza.appendChild(fila);
     const cuerpo = el("tbody");
-    const filas = modelo.filas.map((f) => ({ nodo: filaDe(f, columnas), estado: f.estado }));
+    const filas = modelo.filas.map((f) => ({
+      nodo: filaDe(f, columnas),
+      estado: f.estado,
+      candidato: f.candidato,
+      calificativo: (f.calificativos ?? []).length > 0,
+      provisional: false,
+    }));
     for (const f of filas) cuerpo.appendChild(f.nodo);
     tabla.appendChild(cabeza);
     tabla.appendChild(cuerpo);
-    if (modelo.decisionesDisponibles) s.appendChild(filtros(filas, `solo-pendientes-${municipio}`));
+    if (modelo.decisionesDisponibles) {
+      const idFiltros = `solo-pendientes-${municipio}`;
+      const nodoFiltros = filtros(filas, idFiltros);
+      if (nav && buscarProvisionales) {
+        // Tras buscar, las casillas se rehacen con «Solo rechazos provisionales» en su ranura.
+        const ranura = el("div", "pc-cola-filtros-ranura");
+        ranura.appendChild(nodoFiltros);
+        s.appendChild(buscador(filas, idFiltros, buscarProvisionales, (nuevo) => ranura.replaceChildren(nuevo)));
+        s.appendChild(ranura);
+      } else s.appendChild(nodoFiltros);
+    }
     const contenedor = el("div", "pc-ficha-tabla");
     contenedor.appendChild(tabla);
     s.appendChild(contenedor);
@@ -119,13 +189,13 @@ export function crearVistaCola(documento, textos, almacen = null) {
     raiz.replaceChildren(el("p", "pc-ficha-aviso", textos.aviso), el("p", "pc-ficha-cargando", textos.colaCargando));
   }
 
-  // `municipios`: [{ municipio, modelo | null }].
+  // `municipios`: [{ municipio, modelo | null, buscarProvisionales? }].
   function pintarCola(raiz, municipios) {
     raiz.replaceChildren(
       el("p", "pc-ficha-aviso", textos.aviso),
       el("h1", "pc-ficha-titulo", textos.listaTitulo),
       el("p", "pc-ficha-nota", textos.listaNota),
-      ...municipios.map(({ municipio, modelo }) => seccionMunicipio(municipio, modelo)),
+      ...municipios.map(({ municipio, modelo, buscarProvisionales = null }) => seccionMunicipio(municipio, modelo, { buscarProvisionales })),
     );
   }
 
