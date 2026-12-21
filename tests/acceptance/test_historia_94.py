@@ -98,6 +98,7 @@ FEATURE_KEYS = {
     "tramo",  # #459: el tramo sobre el eje de la vía, o sin eje y su motivo
     "planeamiento",  # #403: contexto de planeamiento del tramo (ADR 0124)
     "union",  # #759: orígenes de un tramo unido por fuente de contraste (ADR 0133)
+    "recorrido",  # #880: ventana de la serie de vuelos de la ventana de imágenes (ADR 0155)
     "revision",  # ADR 0129: marca pública de la revisión (estado y texto; nunca quién revisó)
     "informativo",  # #825: textos aprobados de la capa informativa (ADR 0145)
 }
@@ -329,7 +330,15 @@ def test_ca3_ni_confianza_numerica_ni_referencias_ni_ids_ni_catastro(
         for kind, value in _walk(properties):
             if kind == "valor" and not isinstance(value, str | type(None)):
                 assert isinstance(value, int) and not isinstance(value, bool), value
-    for kind, value in _walk(document["properties"]):
+    # La tabla `recorrido` de la colección (#880, ADR 0155) lleva la resolución del vuelo
+    # (`resolucion_m`, p. ej. 0.5): una medida del vuelo, no una confianza. Se acota a ese único
+    # campo numérico; el resto de la colección sigue sin números.
+    collection = dict(document["properties"])
+    table = collection.pop("recorrido", {"vuelos": []})
+    for flight in table["vuelos"]:
+        for key, value in flight.items():
+            assert key == "resolucion_m" or not isinstance(value, int | float), (key, value)
+    for kind, value in _walk(collection):
         assert kind == "clave" or isinstance(value, str), value
 
     # Ni el id de ningún trazado de la entrada, ni el record_id, ni referencias.
@@ -443,7 +452,11 @@ def test_ca5_procedencia_publicable_con_atribuciones_e_indice(pipeline: dict[str
         "SINTÉTICO capa de camino actual",
         "SINTÉTICO capa de caminos de Catastro",
     }
-    assert {f["origen"] for f in sidecar["fuentes"] if "periodo" in f} == {"pnoa-historico"}
+    # Desde #880 (ADR 0155 §5) `fuentes` cuenta también los vuelos del recorrido, entre ellos los
+    # de la IDEM (`idem-vuelos…`), que es una fuente de imágenes de comparación publicable.
+    origins = {f["origen"] for f in sidecar["fuentes"] if "periodo" in f}
+    assert "pnoa-historico" in origins
+    assert all(o == "pnoa-historico" or o.startswith("idem-vuelos") for o in origins), origins
     index = _load(site / "indice.json")
     (entry,) = [m for m in index["municipios"] if m["ine"] == "28043"]
     assert entry["capas"]["discrepancias"] == "discrepancias/28043.geojson"
@@ -735,6 +748,7 @@ def test_ca15_datos_reales_de_colmenar_en_el_repo() -> None:
             "union",  # #759: solo en un tramo unido por fuente de contraste
             "revision",  # ADR 0129: solo con una decisión vigente
             "informativo",  # #825: solo con un calificativo informativo vigente
+            "recorrido",  # #880: hasta la regeneración local con el lote real
         }
         assert FEATURE_KEYS - optional <= set(feature["properties"]) <= FEATURE_KEYS
         assert feature["properties"]["texto"].startswith("Indicio a verificar:")

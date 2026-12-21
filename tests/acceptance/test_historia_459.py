@@ -118,8 +118,15 @@ FEATURE_KEYS = {
     "indicio",
     "ids_anteriores",
     "tramo",
+    "recorrido",  # #880, ADR 0155
 }
-INHERITED_KEYS = FEATURE_KEYS - {"imagenes_comparacion", "indicio", "ids_anteriores", "tramo"}
+INHERITED_KEYS = FEATURE_KEYS - {
+    "imagenes_comparacion",
+    "indicio",
+    "ids_anteriores",
+    "tramo",
+    "recorrido",
+}
 COLLECTION_KEYS = {
     "capa",
     "municipio",
@@ -130,6 +137,7 @@ COLLECTION_KEYS = {
     "comparacion",
     "atribucion",
     "procedencia",
+    "recorrido",  # #880, ADR 0155: tabla de vuelos
 }
 NO_AXIS_REASONS: tuple[NoAxisReason, ...] = tuple(
     reason for reason in get_args(NoAxisReason) if reason != "sin_tramos_en_municipio"
