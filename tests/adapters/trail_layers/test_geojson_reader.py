@@ -213,3 +213,27 @@ def test_una_anchura_de_la_via_negativa_es_error_de_formato(tmp_path: Path) -> N
     _write(tmp_path, [_feature("A", square, anchura_media_via_m=-1.0)])
     with pytest.raises(TrailLayerFormatError):
         GeoJsonTrailLayerReader({VIA: tmp_path}).get_layer(VIA, "28043")
+
+
+def test_papel_se_deriva_del_tipo_solo_en_vias_pecuarias_y_el_explicito_manda(
+    tmp_path: Path,
+) -> None:
+    square = {"type": "Polygon", "coordinates": [[[0, 0], [9, 0], [9, 9], [0, 9], [0, 0]]]}
+    layer = _layer(
+        tmp_path,
+        [
+            _feature("A", square, tipo="Abrevadero"),
+            _feature("B", square, tipo="Colada-Abrevadero"),
+            _feature("C", square, tipo="Descansadero", papel="via"),
+            _feature("D", square),
+        ],
+    )
+    assert [t.role for t in layer.trails] == ["anejo", "via", "via", "via"]
+
+
+def test_tipo_de_via_pecuaria_desconocido_falla_sin_valores_ni_ids(tmp_path: Path) -> None:
+    square = {"type": "Polygon", "coordinates": [[[0, 0], [9, 0], [9, 9], [0, 9], [0, 0]]]}
+    _write(tmp_path, [_feature("ID-SECRETO", square, tipo="Marciano")])
+    with pytest.raises(TrailLayerFormatError) as error:
+        GeoJsonTrailLayerReader({VIA: tmp_path}).get_layer(VIA, "28043")
+    assert "Marciano" not in str(error.value) and "ID-SECRETO" not in str(error.value)

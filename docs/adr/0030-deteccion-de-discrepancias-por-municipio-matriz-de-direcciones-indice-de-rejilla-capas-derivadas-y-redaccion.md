@@ -37,3 +37,7 @@ Están razonados, pero deciden lo que verá el usuario. Se pueden cambiar sin to
 - La rejilla asume trazados de tamaño parecido a la celda. Un trazado muy largo (una cañada de decenas de km) ocupa muchas celdas, lo que es correcto pero más lento. Medido: 4 fuentes × 1.500 trazados sintéticos en un área de 10 × 10 km tardan unos 7 s. Si con datos reales se acerca al límite, el siguiente paso es partir los trazados largos antes de indexar, no cambiar de librería.
 - La zona de un registro redactado se representa con una geometría sin partes (`rings=()`) y `zone_redacted=True`; el escritor la saca como `geometry: null`.
 - Ningún LLM interviene. Las medidas y la confianza son deterministas (ADR 0025).
+
+## Nota (#853): la regla del anejo se aplica desde #853
+
+La regla de sujeto (un anejo no es sujeto de ausencia ni de solape) estaba escrita y no se ejecutaba: el escritor de la capa de vías no escribía `papel` y el lector lo daba siempre por `via`. Desde #853 el lector deriva el papel del `tipo` con la tabla cerrada de `domain/livestock_trail.py` (ADR 0029) cuando falta `papel` en la capa de la fuente `via_pecuaria_oficial`; un `papel` explícito manda y un `tipo` fuera de la tabla falla. La regla no cambia; el cambio entra en `discrepancia_trazados@4` y `prioridad_red@2` (ADR 0147), sin versión propia.

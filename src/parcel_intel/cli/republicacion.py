@@ -191,6 +191,7 @@ class CommandPublicationRehearsal:
             crossings_dir=work / "cruces",
             withdrawn_dir=work / "retirada",
             revisables_dir=work / "revisables",
+            series_dir=mirror / "comparacion_serie_indicios",
         )
         result = use_case.execute([code])
         if result.failures:

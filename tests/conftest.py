@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 
 import psycopg
@@ -141,3 +142,48 @@ def repository(db_connection: psycopg.Connection) -> PostgisParcelRepository:
 @pytest.fixture
 def rule_repository(db_connection: psycopg.Connection) -> PostgisRuleRepository:
     return PostgisRuleRepository(db_connection)
+
+
+_SERIE_REAL_DE_INDICIOS = {"activa": False}
+
+
+@pytest.fixture(autouse=True)
+def _marca_serie_real_en_indicios(request: pytest.FixtureRequest) -> Iterator[None]:
+    """Anota si el test lleva `@pytest.mark.serie_real` (ver `_serie_sintetica_en_publicar_
+    discrepancias`)."""
+    _SERIE_REAL_DE_INDICIOS["activa"] = request.node.get_closest_marker("serie_real") is not None
+    yield
+    _SERIE_REAL_DE_INDICIOS["activa"] = False
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _serie_sintetica_en_publicar_discrepancias() -> Iterator[None]:
+    """`publicar-discrepancias` exige el manifiesto v3 de los indicios (#880, ADR 0155). Las
+    fixtures de las historias anteriores solo tienen el v2: si el v3 no existe, un doble
+    **sintético** lo deriva del v2 (`tests/series_support.py`). Es de sesión porque hay fixtures
+    de módulo que publican; los tests que prueban la ausencia del v3 llevan
+    `@pytest.mark.serie_real` (el cambio de comportamiento lo marca `_SERIE_REAL_DE_INDICIOS`)."""
+    from parcel_intel.adapters.comparison_files import (
+        JsonComparisonManifestReader,
+        JsonComparisonSeriesReader,
+    )
+    from parcel_intel.cli import main
+    from tests.series_support import FallbackSeriesSource
+
+    real = main.build_publish_discrepancies_use_case
+
+    def con_serie_sintetica(*args: Any, **kwargs: Any) -> Any:
+        if not _SERIE_REAL_DE_INDICIOS["activa"]:
+            # Posicionales: entrada, interno, comparación, ...
+            comparison_dir = args[2] if len(args) > 2 else kwargs["comparison_dir"]
+            series_dir = kwargs.get("series_dir", Path("data/derived/comparacion_serie_indicios"))
+            kwargs["series"] = FallbackSeriesSource(
+                JsonComparisonSeriesReader(series_dir),
+                JsonComparisonManifestReader(comparison_dir),
+            )
+        return real(*args, **kwargs)
+
+    patch = pytest.MonkeyPatch()
+    patch.setattr(main, "build_publish_discrepancies_use_case", con_serie_sintetica)
+    yield
+    patch.undo()

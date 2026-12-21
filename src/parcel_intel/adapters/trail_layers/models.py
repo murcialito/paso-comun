@@ -58,7 +58,7 @@ GeometryModel = Annotated[
 class FeaturePropertiesModel(_Model):
     procedencia: ProvenanceModel | None = None
     fecha_dato: date | None = None
-    papel: Literal["via", "anejo"] = "via"
+    papel: Literal["via", "anejo"] | None = None  # ausente ≠ «via» (#853)
     nombre: str | None = None
     tipo: str | None = None
     superficie: Literal["unpaved", "paved"] | None = None  # red del IGN (#183)

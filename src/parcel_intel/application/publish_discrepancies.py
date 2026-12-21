@@ -90,10 +90,12 @@ from parcel_intel.domain.field_check import (
 from parcel_intel.domain.field_check_texts import UnapprovedFieldCheckTextError
 from parcel_intel.domain.geometry import MultiLineGeometry, TrailShape
 from parcel_intel.domain.indicio_images import (
+    INDICIO_IMAGE_ALT_TEXT,
     IndicioImages,
     IndicioImagesNotes,
     build_indicio_images,
     indicio_images_notes,
+    indicio_window_choice,
 )
 from parcel_intel.domain.indicio_informative_texts import (
     UnapprovedIndicioInformativeTextError,
@@ -140,6 +142,7 @@ from parcel_intel.domain.piece_withdrawal import (
 )
 from parcel_intel.domain.publication import NotRedistributableError
 from parcel_intel.domain.published_comparison import (
+    NOT_IN_MANIFEST,
     ComparisonManifestNotUsableError,
     ComparisonNotPublishableError,
     check_comparison_manifest,
@@ -161,6 +164,13 @@ from parcel_intel.domain.published_discrepancy import (
     with_review_marks,
 )
 from parcel_intel.domain.published_legal_status import LegalStatusNotPublishableError
+from parcel_intel.domain.published_series import (
+    PublishedRecorrido,
+    RecorridoNotes,
+    build_recorrido,
+    check_series_manifest,
+    select_recorrido,
+)
 from parcel_intel.domain.published_stretches import StretchNotPublishableError
 from parcel_intel.domain.review_transfer import transfer_problem
 from parcel_intel.domain.street_directory_citation import StreetCitationNotPublishableError
@@ -169,6 +179,7 @@ from parcel_intel.domain.withdrawn_pieces import (
     municipal_withdrawn_pieces,
 )
 from parcel_intel.ports.comparison_manifest_source import ComparisonManifestSource
+from parcel_intel.ports.comparison_series import ComparisonSeriesSource
 from parcel_intel.ports.discrepancy_report_source import DiscrepancyReportSource
 from parcel_intel.ports.errors import (
     ComparisonManifestFileError,
@@ -194,6 +205,8 @@ INDICIO_COMPARISON_COMMAND = "imagenes-comparacion-indicios"
 INDICIO_NO_MANIFEST = (
     f"sin manifiesto de imágenes de comparación; ejecuta {INDICIO_COMPARISON_COMMAND}"
 )
+INDICIO_SERIES_COMMAND = "imagenes-serie-indicios"
+INDICIO_NO_SERIES = f"sin manifiesto de la serie de vuelos; ejecuta {INDICIO_SERIES_COMMAND}"
 _TABLE = "tabla de convergencia"
 _IMAGES = "imágenes de comparación"
 _LEGAL_STATUS = "estado jurídico"
@@ -205,7 +218,12 @@ _REVIEW = "revisión de indicios"
 _FIELD = "comprobaciones de campo"
 NOT_REVIEWABLE = f"{_REVIEW}: el fichero que se publicaría no es revisable"
 _INVALID_ROW = "fila no válida"
-_RERUN_SUFFIXES = ("ejecuta imagenes-comparacion", "ejecutar imagenes-comparacion")
+_RERUN_SUFFIXES = (
+    "ejecuta imagenes-comparacion",
+    "ejecutar imagenes-comparacion",
+    "ejecuta imagenes-serie",
+    "ejecutar imagenes-serie",
+)
 
 
 def _for_indicios(reason: str) -> str:
@@ -266,6 +284,7 @@ class PublishDiscrepanciesUseCase:
         comparisons: ComparisonManifestSource,
         stretches: IndicioStretchSource,
         street_citations: BuildStreetCitationsUseCase,
+        series: ComparisonSeriesSource,
         planning_contexts: BuildIndicioPlanningContextsUseCase | None = None,
         withdrawals: DecidePieceWithdrawalsUseCase | None = None,
         reviews: IndicioReviewSource | None = None,
@@ -287,6 +306,7 @@ class PublishDiscrepanciesUseCase:
         self._convergence = convergence
         self._legal_statuses = legal_statuses
         self._comparisons = comparisons
+        self._series = series
         self._stretches = stretches
         self._street_citations = street_citations
         self._planning_contexts = planning_contexts
@@ -523,7 +543,9 @@ class PublishDiscrepanciesUseCase:
             if indicio_kept(stretches[record_id], by_record.get(record_id))
         )
         tables = self._tables(code, report, internal, kept, by_record)
-        images, images_notes = self._images(code, report, internal, ids, stretches, by_record)
+        images, images_notes, recorridos, recorrido_notes = self._images(
+            code, report, internal, ids, stretches, by_record
+        )
         kept_ids = {record_id for record_id, _ in kept}
         livestock = tuple(
             entry for entry in indicio_livestock_trail_ids(report, internal) if entry[0] in kept_ids
@@ -542,6 +564,8 @@ class PublishDiscrepanciesUseCase:
                 statuses,
                 images=images,
                 images_notes=images_notes,
+                recorridos=recorridos,
+                recorrido_notes=recorrido_notes,
                 stretches=stretches,
                 street_citations=citations.matches,
                 street_citation_snapshot=citations.snapshot,
@@ -815,10 +839,17 @@ class PublishDiscrepanciesUseCase:
         ids: tuple[tuple[str, str], ...],
         stretches: dict[str, IndicioStretches],
         by_record: Mapping[str, IndicioWithdrawal],
-    ) -> tuple[dict[str, tuple[IndicioImages, ...]], IndicioImagesNotes]:
+    ) -> tuple[
+        dict[str, tuple[IndicioImages, ...]],
+        IndicioImagesNotes,
+        dict[str, tuple[PublishedRecorrido, ...]],
+        RecorridoNotes,
+    ]:
         """Imágenes «antes y ahora» de cada indicio, por `record_id`: una por tramo (la
         ventana que mejor cubre ese tramo, #459) o una sola si no tiene eje; y sus notas
-        (#456). Precondición: `check_internal_report` ya pasó."""
+        (#456). Con ellas, el recorrido de cada feature (#880, ADR 0155 §3): la serie
+        completa de vuelos en esa misma ventana. Precondición: `check_internal_report` ya
+        pasó."""
         try:
             manifest = self._comparisons.get_manifest(code)
         except ComparisonManifestFileError as error:
@@ -829,8 +860,19 @@ class PublishDiscrepanciesUseCase:
             notes = check_comparison_manifest(manifest, code)
         except ComparisonManifestNotUsableError as error:
             raise _MunicipalityFailed(f"{_IMAGES}: {_for_indicios(error.reason)}") from error
+        try:
+            series = self._series.get_series(code)
+        except ComparisonManifestFileError as error:
+            raise _MunicipalityFailed(f"{error}; ejecuta {INDICIO_SERIES_COMMAND}") from error
+        if series is None:
+            raise _MunicipalityFailed(INDICIO_NO_SERIES)
+        try:
+            recorrido_notes = check_series_manifest(series, code, INDICIO_IMAGE_ALT_TEXT)
+        except ComparisonManifestNotUsableError as error:
+            raise _MunicipalityFailed(f"{_IMAGES}: {_for_indicios(error.reason)}") from error
         convergence = indicio_stretches(report, internal)
         images: dict[str, tuple[IndicioImages, ...]] = {}
+        recorridos: dict[str, tuple[PublishedRecorrido, ...]] = {}
         for (record_id, public_id), stretch in zip(ids, convergence, strict=True):
             entry = stretches[record_id]
             withdrawal = by_record.get(record_id)
@@ -838,25 +880,30 @@ class PublishDiscrepanciesUseCase:
                 continue  # retirado entero (#416, CA3)
             axis = image_axis(stretch.shape)
             comparison = manifest.stretch(record_id)
+            selections = (
+                tuple(
+                    MultiLineGeometry((s.stretch.line,), axis.srid)
+                    for s in remaining_stretches(entry, withdrawal)
+                )
+                if entry.stretches
+                else (measured_selection(stretch.shape, withdrawal),)
+            )
             try:
-                if entry.stretches:
-                    images[record_id] = tuple(
-                        build_indicio_images(
-                            axis, comparison, MultiLineGeometry((s.stretch.line,), axis.srid)
-                        )
-                        for s in remaining_stretches(entry, withdrawal)
-                    )
-                else:
-                    images[record_id] = (
-                        build_indicio_images(
-                            axis, comparison, measured_selection(stretch.shape, withdrawal)
-                        ),
-                    )
+                images[record_id] = tuple(
+                    build_indicio_images(axis, comparison, selection) for selection in selections
+                )
+                if comparison is None:  # ya lo habría dicho `build_indicio_images`
+                    raise ComparisonNotPublishableError(NOT_IN_MANIFEST)
+                full = build_recorrido(comparison, series.stretch(record_id), recorrido_notes)
+                recorridos[record_id] = tuple(
+                    select_recorrido(full, indicio_window_choice(axis, comparison, selection))
+                    for selection in selections
+                )
             except ComparisonNotPublishableError as error:
                 raise _MunicipalityFailed(
                     f"indicio {public_id}: {_IMAGES}: {_for_indicios(error.reason)}"
                 ) from error
-        return images, indicio_images_notes(notes)
+        return images, indicio_images_notes(notes), recorridos, recorrido_notes
 
 
 def feature_lines(

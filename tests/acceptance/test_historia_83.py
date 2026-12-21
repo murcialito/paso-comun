@@ -14,7 +14,7 @@ from parcel_intel.adapters.trail_layers import GeoJsonTrailLayerReader
 from parcel_intel.cli import main as cli
 from parcel_intel.cli.main import AMBITO_HITO_INE, build_municipal_layers
 from parcel_intel.domain.geometry import Geometry
-from parcel_intel.domain.livestock_trail import LIVESTOCK_TRAIL_CHARACTER
+from parcel_intel.domain.livestock_trail import LIVESTOCK_TRAIL_CHARACTER, livestock_trail_role
 from parcel_intel.domain.municipal_livestock_trails import MunicipalLivestockTrailLayer
 from parcel_intel.ports.errors import TrailLayerUnavailableError
 from tests.municipal_layer_fixtures import NoNetwork, prepare_cache
@@ -82,7 +82,8 @@ def test_ca2_el_lector_real_lee_el_fichero_sin_perder_piezas_ni_partes(
     """Dado ese fichero, cuando se pasa por `GeoJsonTrailLayerReader.get_layer(
     "via_pecuaria_oficial", "28043")`, entonces se lee sin error, con el mismo número de
     trazados que piezas tenía la capa, y cada uno con geometría (`Polygon` o `MultiPolygon` si
-    la pieza tiene varias partes, sin perder ninguna) y `role="via"`."""
+    la pieza tiene varias partes, sin perder ninguna)
+    el `role` que da su `tipo` (`via` o `anejo`, #853)."""
     _, layers = prepared
     layer = _layer(layers, "28043")
     _write(layer, tmp_path)
@@ -96,7 +97,8 @@ def test_ca2_el_lector_real_lee_el_fichero_sin_perder_piezas_ni_partes(
     for piece, trail in zip(layer.trails, read.trails, strict=True):
         assert isinstance(trail.geometry, Geometry)
         assert len(trail.geometry.rings) == len(piece.geometry.rings)
-        assert trail.role == "via"
+        # Desde #853 el papel se deriva del `tipo` (abrevaderos y descansaderos son `anejo`).
+        assert trail.role == livestock_trail_role(piece.source.trail_type, piece.source.trail_code)
 
 
 def test_ca3_cada_feature_lleva_id_estable_propiedades_y_procedencia_propia(
