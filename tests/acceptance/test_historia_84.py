@@ -155,18 +155,25 @@ def test_ca2_epsg4326_mismas_features_id_y_propiedades_publicas(
         for feature, trail in zip(published["features"], layer.trails, strict=True):
             assert feature["id"] == trail.identifier
             props = feature["properties"]
-            assert set(props) == {"nombre", "tipo", "fecha_dato", "procedencia"}
+            if layer_id == "camino_actual":  # #877: la procedencia va en la colección
+                assert set(props) == {"nombre", "tipo", "fecha_dato"}
+            else:
+                assert set(props) == {"nombre", "tipo", "fecha_dato", "procedencia"}
             assert props["nombre"] == trail.name
             assert props["tipo"] == trail.trail_type
             expected_date = trail.data_date.isoformat() if trail.data_date else None
             assert props["fecha_dato"] == expected_date
-            assert props["procedencia"] == {
+            expected_provenance = {
                 "fuente": trail.provenance.source,
                 "url": trail.provenance.url,
                 "fecha_descarga": trail.provenance.retrieved_at.isoformat(),
                 "licencia": trail.provenance.license,
                 "redistribucion": "publicable",
             }
+            if layer_id == "camino_actual":
+                assert published["properties"]["procedencia"] == expected_provenance
+            else:
+                assert props["procedencia"] == expected_provenance
             for lon, lat in _positions(feature["geometry"]["coordinates"]):
                 assert LON_MIN <= lon <= LON_MAX
                 assert LAT_MIN <= lat <= LAT_MAX
@@ -515,8 +522,11 @@ def test_ca9_solo_claves_de_la_lista_blanca_y_nada_de_catastro(
             _check_provenance_keys(document["properties"]["procedencia"], _PROVENANCE_KEYS)
             for feature in document["features"]:
                 assert set(feature) == _FEATURE_KEYS
-                assert set(feature["properties"]) == _PROPERTY_KEYS
-                _check_provenance_keys(feature["properties"]["procedencia"], _PROVENANCE_KEYS)
+                if path.parent.name == "camino_actual":  # #877
+                    assert set(feature["properties"]) == _PROPERTY_KEYS - {"procedencia"}
+                else:
+                    assert set(feature["properties"]) == _PROPERTY_KEYS
+                    _check_provenance_keys(feature["properties"]["procedencia"], _PROVENANCE_KEYS)
         text = path.read_text(encoding="utf-8").lower()
         for word in ("propiet", "titular", "owner", "catastr", "refcat"):
             assert word not in text, (path, word)
