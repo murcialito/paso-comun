@@ -17,6 +17,8 @@
 //   Mapa.ponerCobertura(geojson, { etiqueta, zoomEtiqueta, alPulsarMunicipio, alPulsarEtiqueta })
 //   Mapa.resaltarMunicipio(ine | null)
 //   Mapa.ponerTema("claro" | "oscuro")
+//   Mapa.ponerPaleta(id)              // #856: una clave de PALETAS; repinta sin recrear capas
+//   Mapa.ponerEtiquetas({ capaId: texto })  // #856: rótulo fijo, no interactivo, desde `etiquetasZoomMin`
 //   Mapa.quitarCapa(id)
 //   Mapa.mostrarCapa(id, visible)
 //   Mapa.encuadrar([oeste, sur, este, norte])           // lon/lat EPSG:4326
@@ -99,6 +101,8 @@ export function crearMapa(contenedor, opciones) {
     alTerminarMovimiento,
     relleno = () => ({ arriba: 0, derecha: 0, abajo: 0, izquierda: 0 }),
     animar = true,
+    // Historia #856: zoom desde el que se ven los rótulos de `ponerEtiquetas`.
+    etiquetasZoomMin = 15,
   } = opciones;
 
   const mapa = L.map(contenedor, {
@@ -199,6 +203,7 @@ export function crearMapa(contenedor, opciones) {
   // --- capas de trazados ----------------------------------------------------------------
   const capas = new Map();
   let tema = temaInicial;
+  let paleta = "base"; // historia #856: paleta del modo activo (`PALETAS` de estilos-capas.js)
   let seleccionado = null; // selección única de todo el mapa
 
   // Modo recorrer (historia #409): la capa de vías pecuarias se pinta con el estilo de franja y una
@@ -212,8 +217,8 @@ export function crearMapa(contenedor, opciones) {
     trazado.estado = estado;
     const enRecorrer = estado === "normal" && recorrerCapa !== null && trazado.capaId === recorrerCapa;
     const estilos = enRecorrer
-      ? estiloFranjaRecorrer(trazado.id !== null && trazado.id === recorrerDestacada, tema, trazado.poligono)
-      : estiloTrazado(trazado.clave, estado, tema, trazado.poligono || trazado.punto, trazado.atenuado === true);
+      ? estiloFranjaRecorrer(trazado.id !== null && trazado.id === recorrerDestacada, tema, trazado.poligono, paleta)
+      : estiloTrazado(trazado.clave, estado, tema, trazado.poligono || trazado.punto, trazado.atenuado === true, paleta);
     trazado.halo.setStyle(estilos.halo);
     trazado.linea.setStyle(estilos.linea);
     if (trazado.punto && typeof trazado.linea.setRadius === "function") {
@@ -274,7 +279,7 @@ export function crearMapa(contenedor, opciones) {
       interactive: false,
       pointToLayer: pointToLayerDe(pane, true),
       style: (feature) =>
-        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature) || esPunto(feature), atenuadoDe(feature)).halo,
+        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature) || esPunto(feature), atenuadoDe(feature), paleta).halo,
       onEachFeature: (feature, layer) => halos.set(feature, layer),
     });
     // Un feature `Multi*` es un único layer: una sola selección para todas sus partes.
@@ -282,7 +287,7 @@ export function crearMapa(contenedor, opciones) {
       pane,
       pointToLayer: pointToLayerDe(pane, false),
       style: (feature) =>
-        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature) || esPunto(feature), atenuadoDe(feature)).linea,
+        estiloTrazado(claveDeFeature(feature), "normal", tema, esPoligono(feature) || esPunto(feature), atenuadoDe(feature), paleta).linea,
       onEachFeature: (feature, layer) => {
         const trazado = {
           capaId: id,
@@ -334,6 +339,7 @@ export function crearMapa(contenedor, opciones) {
     const grupo = L.layerGroup(capaDiana ? [capaHalo, capaLinea, capaDiana] : [capaHalo, capaLinea]);
     capas.set(id, { grupo, trazados, porId });
     grupo.addTo(mapa);
+    actualizarEtiquetas();
     if (recorrerCapa === id) {
       recortarTrazados(id);
       for (const trazado of trazados) pintar(trazado, trazado.estado);
@@ -370,6 +376,7 @@ export function crearMapa(contenedor, opciones) {
       trazado.atenuado = nuevo;
       pintar(trazado, trazado.estado);
     }
+    actualizarEtiquetas();
   }
 
   // Activa (`capaId`) o desactiva (`null`) el estilo de franja de recorrer; al desactivar todo
@@ -455,7 +462,7 @@ export function crearMapa(contenedor, opciones) {
       {
         pane,
         interactive: false,
-        style: () => estiloTrazado(trazados[0].clave, "seleccionado", tema, trazados[0].poligono).linea,
+        style: () => estiloTrazado(trazados[0].clave, "seleccionado", tema, trazados[0].poligono, false, paleta).linea,
       },
     );
     viaResaltada = unidos;
@@ -473,7 +480,7 @@ export function crearMapa(contenedor, opciones) {
 
   let marcaPunto = null;
   function estiloMarca() {
-    const { linea } = estiloTrazado(CLAVE_MARCA_PUNTO, "seleccionado", tema, false);
+    const { linea } = estiloTrazado(CLAVE_MARCA_PUNTO, "seleccionado", tema, false, false, paleta);
     return { radius: 9, color: linea.color, weight: 3, opacity: 1, fillColor: linea.color, fillOpacity: 0.35 };
   }
   function ponerMarcaPunto(lonlat) {
@@ -554,6 +561,70 @@ export function crearMapa(contenedor, opciones) {
 
   const geometriaDe = (capaId, idRasgo) => trazadoDe(capaId, idRasgo)?.geometria ?? null;
 
+  // Historia #856: la paleta del modo. Repinta como `ponerTema`, sin recrear capas ni tocar la
+  // selección; una paleta desconocida da error en `estiloTrazado` antes de cambiar nada.
+  function ponerPaleta(nueva) {
+    estiloTrazado("viasPecuarias", "normal", tema, false, false, nueva);
+    paleta = nueva;
+    ponerTema(tema);
+  }
+
+  // --- rótulos de los indicios (historia #856) ------------------------------------------
+  // `{ capaId: texto }`: un rótulo fijo y no interactivo sobre cada rasgo de esas capas, solo desde
+  // `etiquetasZoomMin` y no en los atenuados (vecinos). El texto entra como nodo con `textContent`
+  // (nunca HTML). Como el rótulo va en el rasgo, desaparece con su capa al apagarla.
+  let etiquetas = new Map();
+  function contenidoEtiqueta(texto) {
+    const nodo = L.DomUtil?.create?.("span", "pc-etiqueta-indicio__texto");
+    if (!nodo) return escaparTexto(texto);
+    nodo.textContent = texto;
+    return nodo;
+  }
+  // Separación mínima (px) entre dos rótulos: un tramo partido en trozos cortos daría rótulos
+  // apilados; se rotula el primero y se omiten los que caerían encima.
+  const ETIQUETA_SEPARACION = { x: 150, y: 40 };
+  function actualizarEtiquetas() {
+    const zoom = typeof mapa.getZoom === "function" ? mapa.getZoom() : 0;
+    const proyectar = typeof mapa.latLngToContainerPoint === "function";
+    const colocados = [];
+    for (const [capaId, capa] of capas) {
+      const texto = etiquetas.get(capaId) ?? null;
+      const ver = texto !== null && zoom >= etiquetasZoomMin && mapa.hasLayer(capa.grupo);
+      for (const trazado of capa.trazados) {
+        let quiere = ver && !trazado.atenuado;
+        if (quiere && proyectar) {
+          const centro = trazado.linea.getBounds?.()?.getCenter?.();
+          const punto = centro ? mapa.latLngToContainerPoint(centro) : null;
+          if (punto) {
+            const choca = colocados.some(
+              (p) => Math.abs(p.x - punto.x) < ETIQUETA_SEPARACION.x && Math.abs(p.y - punto.y) < ETIQUETA_SEPARACION.y,
+            );
+            if (choca) quiere = false;
+            else colocados.push(punto);
+          }
+        }
+        if (quiere && trazado.etiqueta !== texto) {
+          if (trazado.etiqueta) trazado.linea.unbindTooltip?.();
+          trazado.linea.bindTooltip?.(contenidoEtiqueta(texto), {
+            permanent: true,
+            interactive: false,
+            direction: "top",
+            className: "pc-etiqueta-indicio",
+          });
+          trazado.etiqueta = texto;
+        } else if (!quiere && trazado.etiqueta) {
+          trazado.linea.unbindTooltip?.();
+          trazado.etiqueta = null;
+        }
+      }
+    }
+  }
+  function ponerEtiquetas(porCapa) {
+    etiquetas = new Map(Object.entries(porCapa ?? {}).filter(([, texto]) => typeof texto === "string" && texto !== ""));
+    actualizarEtiquetas();
+  }
+  mapa.on?.("zoomend", () => actualizarEtiquetas());
+
   function ponerTema(nuevo) {
     tema = nuevo;
     marcaPunto?.setStyle?.(estiloMarca());
@@ -572,6 +643,7 @@ export function crearMapa(contenedor, opciones) {
       if (seleccionado && seleccionado.capaId === id) deseleccionar();
       mapa.removeLayer(capa.grupo);
     }
+    if (visible !== presente) actualizarEtiquetas(); // #856: libera o reserva el sitio de sus rótulos
   }
 
   function encuadrar([oeste, sur, este, norte]) {
@@ -673,6 +745,8 @@ export function crearMapa(contenedor, opciones) {
     anadirCapa,
     reestilar,
     ponerTema,
+    ponerPaleta,
+    ponerEtiquetas,
     quitarCapa,
     mostrarCapa,
     encuadrar,
