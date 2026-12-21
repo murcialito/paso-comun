@@ -943,7 +943,8 @@ def test_ca8_lote_sin_capa_de_minutas_igual_que_antes(tmp_path: Path) -> None:
         }
         if variant == "publicable":
             continue  # la zona redactada no permite recalcular el id (se calculó antes)
-        # #542, #703 y #846: con los criterios anteriores, los mismos registros dan los ids de antes.
+        # #542, #703 y #846: con los criterios anteriores, los mismos registros dan los ids
+        # de antes.
         report = read_report(out / variant / "28043.geojson")
         assert {
             record_id(dataclasses.replace(r.discrepancy, criterion=PREVIOUS_CRITERION))  # @3

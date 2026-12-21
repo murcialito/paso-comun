@@ -438,8 +438,8 @@ def _tip_report() -> MunicipalDiscrepancyReport:
 
 def test_ca8_predecesor_es_el_id_v3_publicado() -> None:
     """CA8. Dado un sujeto franja cuyas muestras se mueven, cuando se corre `discrepancias`, entonces su `predecesor` es el id público que daba el criterio `@3` con el pseudo-eje anterior (el que está publicado) y `predecesores_anteriores` lleva los de `@2` y `@1` con el pseudo-eje anterior; `ids_anteriores` del indicio publicado contiene el id `@3` publicado. Test: el id `@3` calculado con el código anterior (copiado en la fixture) coincide con `predecesor`."""
-    from parcel_intel.domain.published_discrepancy import build_discrepancy_layer
     from parcel_intel.domain.discrepancy_policy import redact_for_publication
+    from parcel_intel.domain.published_discrepancy import build_discrepancy_layer
     from tests.convergence_support import indicio_images, indicio_tables, no_axis_stretches
 
     report = _tip_report()
