@@ -5,7 +5,7 @@
 // Orden (CA9): parámetros → (solo si valen) paquete e índice → esquema, identificadores y bloques
 // → entrada del índice con la misma huella → pintar. Cualquier fallo: mensaje fijo, nada más.
 
-import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES, TEXTOS, TEXTOS_ENLACES_EXTERNOS, TEXTOS_NAVEGACION } from "./config.js";
+import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES, TEXTOS, TEXTOS_ENLACES_EXTERNOS, TEXTOS_NAVEGACION, MOTIVOS_RAPIDOS } from "./config.js";
 import { validarMisDecisiones } from "./cola.js";
 import { crearMapaFicha } from "./mapa-ficha.js";
 import { guiaDeLaFicha } from "./guia.js";
@@ -62,7 +62,7 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
 
   const modelo = modeloFicha(paquete.paquete, entrada);
   // Tu decisión (#464): la huella enviada es la del paquete abierto, no la del índice de ahora.
-  const vistaDecision = crearVistaDecision(documento, TEXTOS, undefined, { nav: TEXTOS_NAVEGACION });
+  const vistaDecision = crearVistaDecision(documento, TEXTOS, undefined, { nav: TEXTOS_NAVEGACION, motivosRapidos: MOTIVOS_RAPIDOS });
   const decision = crearControlDecision({
     vista: vistaDecision,
     pedir,

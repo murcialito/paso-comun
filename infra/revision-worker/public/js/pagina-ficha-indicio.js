@@ -6,7 +6,7 @@
 // blanca y huella contra el índice → pintar. Cualquier fallo: mensaje fijo, nada más. Es ciega:
 // solo pide `GET /api/indicios/mis-decisiones` (CA3).
 
-import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_ENLACES_EXTERNOS, TEXTOS_INDICIOS, TEXTOS_NAVEGACION, CALIFICATIVOS_INDICIOS } from "./config.js";
+import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_ENLACES_EXTERNOS, TEXTOS_INDICIOS, TEXTOS_NAVEGACION, CALIFICATIVOS_INDICIOS, MOTIVOS_RAPIDOS } from "./config.js";
 import { validarMisDecisionesIndicios } from "./cola-indicios.js";
 import { crucesDelIndicio, rutaCruces, validarCruces } from "./cruces.js";
 import { DECISIONES_INDICIOS } from "./decision.js";
@@ -72,6 +72,7 @@ export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = nul
   // El calificativo (#760, CA20) solo en la ficha de un indicio, con su «?» si la guía está activa.
   const vistaDecision = crearVistaDecision(documento, TEXTOS, DECISIONES_INDICIOS, {
     nav: TEXTOS_NAVEGACION,
+    motivosRapidos: MOTIVOS_RAPIDOS,
     calificativos: CALIFICATIVOS_INDICIOS,
     ayuda: crearGuia(documento, guia).ayuda,
   });

@@ -9,7 +9,7 @@
 
 import { validarMisDecisionesFranjas } from "./cola-franjas.js";
 import { DECISIONES_INDICIOS } from "./decision.js";
-import { ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_FRANJAS, TEXTOS, TEXTOS_ENLACES_EXTERNOS, TEXTOS_FRANJAS, TEXTOS_NAVEGACION } from "./config.js";
+import { ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_FRANJAS, TEXTOS, TEXTOS_ENLACES_EXTERNOS, TEXTOS_FRANJAS, TEXTOS_NAVEGACION, MOTIVOS_RAPIDOS } from "./config.js";
 import { crearMapaFicha } from "./mapa-ficha.js";
 import { crearControlDecision, RUTA_DECISIONES_FRANJAS, rutaMiNotaFranja, rutaMisDecisionesFranjas } from "./pagina-decision.js";
 import { pedirJson } from "./pagina-ficha.js";
@@ -79,7 +79,7 @@ export async function arrancarFichaFranja({ documento, pedir, busqueda, L = null
 
   const modelo = retirado ? modeloFichaRetirado(paquete.paquete, entrada) : modeloFichaFranja(paquete.paquete, entrada);
   // Tu decisión: la huella enviada es la del paquete abierto, no la del índice de ahora.
-  const vistaDecision = crearVistaDecision(documento, textosDecision, DECISIONES_INDICIOS, { nav: TEXTOS_NAVEGACION });
+  const vistaDecision = crearVistaDecision(documento, textosDecision, DECISIONES_INDICIOS, { nav: TEXTOS_NAVEGACION, motivosRapidos: MOTIVOS_RAPIDOS });
   const decision = crearControlDecision({
     vista: vistaDecision,
     pedir,

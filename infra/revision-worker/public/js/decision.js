@@ -73,3 +73,11 @@ export function horaTexto(iso) {
 }
 
 export const contadorTexto = (n) => TEXTOS.notaContador.replace("{n}", String(n));
+
+// Nota que resulta de pulsar un motivo rápido (#848): vacía o ya un motivo rápido → lo sustituye;
+// con texto propio → lo añade en una línea nueva. `null` si pasaría de `MAX_NOTA` (no cambia nada).
+export function notaConMotivo(actual, motivo, motivos = []) {
+  const limpia = notaLimpia(actual);
+  const nueva = limpia === null || motivos.includes(limpia) ? motivo : `${limpia}\n${motivo}`;
+  return nueva.length > MAX_NOTA ? null : nueva;
+}
