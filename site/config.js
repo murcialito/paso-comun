@@ -106,6 +106,11 @@ export const CONFIG = Object.freeze({
   espana: Object.freeze([-9.6, 35.9, 4.4, 43.9]),
 
   // Cobertura (historia #185): contornos de los municipios con datos, de `publicar-cobertura`.
+  // Historia #886: con las dos capas encendidas, sus dos frases se leen como una sola.
+  atribucionUnida: Object.freeze({
+    ids: Object.freeze(["discrepancias", "candidatos"]),
+    texto: "Indicios y tramos a verificar elaborados por Paso Común a partir de las fuentes que cita cada ficha",
+  }),
   cobertura: Object.freeze({
     ruta: "datos/cobertura.geojson",
     atribucion: "CC BY 4.0 ign.es",
