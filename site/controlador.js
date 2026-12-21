@@ -157,11 +157,11 @@ export function modeloKit(entrada, municipio, config) {
   };
 }
 
-// Historia #886: función pura. Si la lista trae las frases de todas las capas de `unida.capas`,
+// Historia #886: función pura. Si la lista trae las frases de todas las capas de `unida.ids`,
 // las sustituye por `unida.texto` en el lugar de la primera; si falta alguna, no toca nada.
 export function unirAtribuciones(lista, config, unida) {
   if (!unida) return lista;
-  const frases = unida.capas.map((id) => config.capas.find((c) => c.id === id)?.atribucion);
+  const frases = unida.ids.map((id) => config.capas.find((c) => c.id === id)?.atribucion);
   if (frases.some((f) => f === undefined || !lista.includes(f))) return lista;
   const primera = lista.findIndex((t) => frases.includes(t));
   return lista.flatMap((t, i) => (i === primera ? [unida.texto] : frases.includes(t) ? [] : [t]));

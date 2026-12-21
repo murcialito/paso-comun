@@ -108,7 +108,7 @@ export const CONFIG = Object.freeze({
   // Cobertura (historia #185): contornos de los municipios con datos, de `publicar-cobertura`.
   // Historia #886: con las dos capas encendidas, sus dos frases se leen como una sola.
   atribucionUnida: Object.freeze({
-    capas: Object.freeze(["discrepancias", "candidatos"]),
+    ids: Object.freeze(["discrepancias", "candidatos"]),
     texto: "Indicios y tramos a verificar elaborados por Paso Común a partir de las fuentes que cita cada ficha",
   }),
   cobertura: Object.freeze({
