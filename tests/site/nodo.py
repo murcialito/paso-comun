@@ -43,6 +43,7 @@ MODULOS = (
     "gpx.js",
     "mapa.js",
     "medicion.js",
+    "modos.js",  # historia #856: tabla de modos (pura)
     "recorrer-aviso.js",
     "recorrer.js",
     "recorte.js",

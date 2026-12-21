@@ -293,7 +293,9 @@ def test_ca4_peso_de_discrepancias_se_cuenta_y_falla_nombrando_fichero(tmp_path:
 
     total = tmp_path / "total"
     for i in range(13):
-        write(total, f"datos/discrepancias/280{i:02d}.geojson", 2_900_000)
+        # Capa que no es de vista amplia (#876): 13 municipios de discrepancias dispararían
+        # la comprobación nueva de vista amplia, ajena a lo que prueba este CA.
+        write(total, f"datos/otra/280{i:02d}.geojson", 2_900_000)
     assert peso.comprobar(total) == []  # 37.7 MB: bajo el umbral del sitio
     write(total, "datos/discrepancias/28099.geojson", 2_900_000)
     errors = peso.comprobar(total)  # 40.6 MB: el fichero de discrepancias cuenta en el total

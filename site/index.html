@@ -115,22 +115,22 @@
       </details>
     </header>
 
+    <div class="pc-dock" id="dock">
+      <div class="pc-modos" role="toolbar" aria-label="Modos del mapa" id="modos"></div>
+      <div class="pc-ajustes" id="ajustes" role="group" aria-label="Ajustes del modo">
+        <button type="button" class="pc-mas" id="mas-capas" aria-expanded="false" aria-controls="panel-contenido">Más capas</button>
+      </div>
+      <ul class="pc-leyenda" id="leyenda" aria-label="Leyenda" hidden></ul>
+    </div>
+    <p id="anuncio-modo" class="pc-oculto" role="status" aria-live="polite"></p>
+
     <section class="pc-cuerpo" aria-label="Capas y leyenda">
       <button type="button" class="pc-cuerpo__asa" id="plegar" aria-expanded="false" aria-controls="panel-contenido"><span class="pc-cuerpo__tirador" aria-hidden="true"></span><span>Capas y leyenda</span></button>
       <div class="pc-cuerpo__contenido" id="panel-contenido">
-        <div class="pc-ambito">
-          <p class="pc-ambito__nombre" id="ambito-nombre">España</p>
-          <p class="pc-ambito__resumen" id="ambito-resumen"></p>
-          <div class="pc-ambito__inventario" id="ambito-inventario" hidden></div>
-          <button type="button" class="pc-boton pc-boton--texto" id="ver-espana" hidden>Ver toda España</button>
-        </div>
-
-        <div id="mensaje" class="mensaje" role="status" aria-live="polite"></div>
-        <div id="aviso-base" class="aviso-base" role="status" aria-live="polite"></div>
-
+        <!-- Historia #856: los interruptores van primero; se abren desde «+N». -->
         <form class="controles" autocomplete="off">
-          <fieldset class="pc-grupo">
-            <legend>Capas</legend>
+          <fieldset class="pc-grupo pc-grupo--capas" data-grupo="oficiales">
+            <legend>Oficiales</legend>
             <ul class="pc-capas">
         <li class="pc-capa">
           <label for="capa-vias_pecuarias" class="pc-capa__fila">
@@ -140,6 +140,12 @@
           </label>
           <div class="pc-capa__estado" id="estado-vias_pecuarias"></div>
         </li>
+            </ul>
+          </fieldset>
+
+          <fieldset class="pc-grupo pc-grupo--capas" data-grupo="actuales">
+            <legend>Actuales</legend>
+            <ul class="pc-capas">
         <li class="pc-capa">
           <label for="capa-camino_actual" class="pc-capa__fila">
             <svg class="pc-muestra pc-muestra--camino" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg>
@@ -148,6 +154,45 @@
           </label>
           <div class="pc-capa__estado" id="estado-camino_actual"></div>
         </li>
+            </ul>
+          </fieldset>
+
+          <fieldset class="pc-grupo pc-grupo--capas" data-grupo="indicios">
+            <legend>Indicios</legend>
+            <ul class="pc-capas">
+        <li class="pc-capa">
+          <label for="capa-discrepancias" class="pc-capa__fila">
+            <svg class="pc-muestra pc-muestra--indicio pc-muestra--media" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg>
+            <span class="pc-capa__texto"><span class="pc-capa__nombre">Indicios a verificar (no son un dictamen)</span> <span class="pc-capa__recuento" id="recuento-discrepancias"></span><span class="pc-capa__desc">Punteada · a verificar sobre el terreno</span></span>
+            <input type="checkbox" role="switch" class="pc-switch" id="capa-discrepancias" name="discrepancias">
+          </label>
+          <div class="pc-capa__estado" id="estado-discrepancias"></div>
+          <p class="pc-capa__niveles"><span>Confianza:</span> <span class="pc-nivel"><svg class="pc-muestra pc-muestra--indicio pc-muestra--baja" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg> baja</span> <span class="pc-nivel"><svg class="pc-muestra pc-muestra--indicio pc-muestra--media" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg> media</span> <span class="pc-nivel"><svg class="pc-muestra pc-muestra--indicio pc-muestra--alta" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg> alta</span></p>
+          <p class="pc-capa__niveles pc-capa__niveles--revision"><span class="pc-nivel"><svg class="pc-muestra pc-muestra--sinconfirmar" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg> Revisado a mano: sin confirmar</span></p>
+        </li>
+        <li class="pc-capa">
+          <label for="capa-discrepancias_informativas" class="pc-capa__fila">
+            <svg class="pc-muestra pc-muestra--informativo" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg>
+            <span class="pc-capa__texto"><span class="pc-capa__nombre">Trazados informativos (prioridad baja)</span> <span class="pc-capa__recuento" id="recuento-discrepancias_informativas"></span><span class="pc-capa__desc">Tramos revisados por una persona que difieren del trazado oficial pero no impiden el paso. Son informativos: no son cortes ni indican ninguna irregularidad. Pueden interesar al ayuntamiento para aclarar el trazado.</span></span>
+            <input type="checkbox" role="switch" class="pc-switch" id="capa-discrepancias_informativas" name="discrepancias_informativas">
+          </label>
+          <div class="pc-capa__estado" id="estado-discrepancias_informativas"></div>
+        </li>
+        <li class="pc-capa">
+          <label for="capa-candidatos" class="pc-capa__fila">
+            <svg class="pc-muestra pc-muestra--candidato" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg>
+            <span class="pc-capa__texto"><span class="pc-capa__nombre">Tramos a verificar (no son un dictamen)</span> <span class="pc-capa__recuento" id="recuento-candidatos"></span><span class="pc-capa__desc">Raya y punto · revisados a mano</span></span>
+            <input type="checkbox" role="switch" class="pc-switch" id="capa-candidatos" name="candidatos">
+          </label>
+          <div class="pc-capa__estado" id="estado-candidatos"></div>
+          <div class="pc-capa__resumen" id="resumen-candidatos"></div>
+        </li>
+            </ul>
+          </fieldset>
+
+          <fieldset class="pc-grupo pc-grupo--capas" data-grupo="contexto">
+            <legend>Contexto</legend>
+            <ul class="pc-capas">
         <li class="pc-capa">
           <label for="capa-montes_utilidad_publica" class="pc-capa__fila">
             <svg class="pc-muestra pc-muestra--monte" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg>
@@ -180,33 +225,6 @@
           </label>
           <div class="pc-capa__estado" id="estado-nomenclator_ngbe"></div>
         </li>
-        <li class="pc-capa">
-          <label for="capa-discrepancias" class="pc-capa__fila">
-            <svg class="pc-muestra pc-muestra--indicio pc-muestra--media" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg>
-            <span class="pc-capa__texto"><span class="pc-capa__nombre">Indicios a verificar (no son un dictamen)</span> <span class="pc-capa__recuento" id="recuento-discrepancias"></span><span class="pc-capa__desc">Punteada · a verificar sobre el terreno</span></span>
-            <input type="checkbox" role="switch" class="pc-switch" id="capa-discrepancias" name="discrepancias">
-          </label>
-          <div class="pc-capa__estado" id="estado-discrepancias"></div>
-          <p class="pc-capa__niveles"><span>Confianza:</span> <span class="pc-nivel"><svg class="pc-muestra pc-muestra--indicio pc-muestra--baja" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg> baja</span> <span class="pc-nivel"><svg class="pc-muestra pc-muestra--indicio pc-muestra--media" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg> media</span> <span class="pc-nivel"><svg class="pc-muestra pc-muestra--indicio pc-muestra--alta" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg> alta</span></p>
-          <p class="pc-capa__niveles pc-capa__niveles--revision"><span class="pc-nivel"><svg class="pc-muestra pc-muestra--sinconfirmar" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg> Revisado a mano: sin confirmar</span></p>
-        </li>
-        <li class="pc-capa">
-          <label for="capa-discrepancias_informativas" class="pc-capa__fila">
-            <svg class="pc-muestra pc-muestra--informativo" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg>
-            <span class="pc-capa__texto"><span class="pc-capa__nombre">Trazados informativos (prioridad baja)</span> <span class="pc-capa__recuento" id="recuento-discrepancias_informativas"></span><span class="pc-capa__desc">Tramos revisados por una persona que difieren del trazado oficial pero no impiden el paso. Son informativos: no son cortes ni indican ninguna irregularidad. Pueden interesar al ayuntamiento para aclarar el trazado.</span></span>
-            <input type="checkbox" role="switch" class="pc-switch" id="capa-discrepancias_informativas" name="discrepancias_informativas">
-          </label>
-          <div class="pc-capa__estado" id="estado-discrepancias_informativas"></div>
-        </li>
-        <li class="pc-capa">
-          <label for="capa-candidatos" class="pc-capa__fila">
-            <svg class="pc-muestra pc-muestra--candidato" aria-hidden="true" viewBox="0 0 44 16"><line class="h" x1="4" y1="8" x2="40" y2="8"/><line class="l" x1="4" y1="8" x2="40" y2="8"/></svg>
-            <span class="pc-capa__texto"><span class="pc-capa__nombre">Tramos a verificar (no son un dictamen)</span> <span class="pc-capa__recuento" id="recuento-candidatos"></span><span class="pc-capa__desc">Raya y punto · revisados a mano</span></span>
-            <input type="checkbox" role="switch" class="pc-switch" id="capa-candidatos" name="candidatos">
-          </label>
-          <div class="pc-capa__estado" id="estado-candidatos"></div>
-          <div class="pc-capa__resumen" id="resumen-candidatos"></div>
-        </li>
             </ul>
           </fieldset>
 
@@ -218,6 +236,16 @@
             </div>
           </fieldset>
         </form>
+
+        <div class="pc-ambito">
+          <p class="pc-ambito__nombre" id="ambito-nombre">España</p>
+          <p class="pc-ambito__resumen" id="ambito-resumen"></p>
+          <div class="pc-ambito__inventario" id="ambito-inventario" hidden></div>
+          <button type="button" class="pc-boton pc-boton--texto" id="ver-espana" hidden>Ver toda España</button>
+        </div>
+
+        <div id="mensaje" class="mensaje" role="status" aria-live="polite"></div>
+        <div id="aviso-base" class="aviso-base" role="status" aria-live="polite"></div>
 
         <div class="pc-grupo pc-kit" id="kit-campo" role="group" aria-labelledby="kit-titulo" hidden>
           <h2 class="pc-kit__titulo" id="kit-titulo">Kit de campo</h2>
