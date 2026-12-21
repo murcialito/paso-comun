@@ -103,13 +103,15 @@ test("H464 CA1: el filtro «solo pendientes» oculta el resto y se puede quitar"
   const [caja] = porEtiqueta(raiz, "input");
   assert.equal(caja.getAttribute("type"), "checkbox");
   const ocultas = () => filasDe(raiz).filter((tr) => tr.hasAttribute("hidden")).length;
-  assert.equal(ocultas(), 0);
-  caja.checked = true;
-  caja.disparar("change");
+  // #841: marcada por defecto, las decididas salen ocultas.
+  assert.equal(caja.checked, true);
   assert.equal(ocultas(), 1);
   caja.checked = false;
   caja.disparar("change");
   assert.equal(ocultas(), 0);
+  caja.checked = true;
+  caja.disparar("change");
+  assert.equal(ocultas(), 1);
   assert.ok(textoDe(raiz).includes(TEXTOS.soloPendientes));
 });
 
@@ -395,16 +397,21 @@ test("H712 CA4: el filtro «Solo a revisar de nuevo» muestra solo las filas cad
   assert.equal(cajas.length, 2);
   assert.ok(textoDe(raiz).includes(TEXTOS.soloRevisar));
   const visibles = () => filasDe(raiz).filter((tr) => !tr.hasAttribute("hidden")).map((tr) => tr.getAttribute("data-estado"));
+  cajas[0].checked = false;
+  cajas[0].disparar("change");
   cajas[1].checked = true;
   cajas[1].disparar("change");
   assert.deepEqual(visibles(), ["caducada"]);
   cajas[1].checked = false;
   cajas[1].disparar("change");
-  assert.equal(visibles().length, filasDe(raiz).length);
+  // #841: al soltarla vuelve la preferencia de «Solo pendientes» (marcada por defecto).
+  assert.equal(cajas[0].checked, true);
 
   const { raiz: r2 } = await pintarColaIndicios({ respuestas: { [RUTA_MIS_INDICIOS]: misIndicios({ decisiones: [propiaIndicio(TRAMO_A, "aprobado", false)] }) } });
   const c2 = porEtiqueta(r2, "input");
   assert.equal(c2.length, 2);
+  c2[0].checked = false;
+  c2[0].disparar("change");
   c2[1].checked = true;
   c2[1].disparar("change");
   const v2 = porEtiqueta(r2, "tr").filter((tr) => tr.getAttribute("data-estado") && !tr.hasAttribute("hidden"));

@@ -20,7 +20,7 @@ ella**. La ficha le deja decidir con tres botones y una nota.
   `completo` y, solo para quien puede desempatar, `en_disputa`.
 - Orden de precedencia (`cola.js`, `estadoDe`): su última decisión vigente > caducada > en disputa >
   completo > pendiente.
-- Arriba, un recuento por estado y la casilla «Solo pendientes».
+- Arriba, un recuento por estado y la casilla «Solo pendientes», marcada por defecto (pendiente y caducada; historia #841) y recordada por navegador y tipo de lista (`pc-solo-pendientes-<tramos|indicios|franjas>`, solo el booleano), con un recuento «N pendientes de M» y un texto cuando no queda nada pendiente.
 - Si la API no responde, la cola sigue saliendo (el índice es estático) con «estado no disponible»
   y un aviso: no se inventan estados.
 

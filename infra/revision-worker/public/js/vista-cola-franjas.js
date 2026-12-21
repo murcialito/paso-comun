@@ -3,7 +3,9 @@
 // color. Los textos propios de las franjas llegan en `nuevos` (`TEXTOS_FRANJAS`); los compartidos
 // con los candidatos, en `textos`.
 
-export function crearVistaColaFranjas(documento, textos, nuevos) {
+import { crearFiltros } from "./filtro-pendientes.js";
+
+export function crearVistaColaFranjas(documento, textos, nuevos, almacen = null) {
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -27,34 +29,9 @@ export function crearVistaColaFranjas(documento, textos, nuevos) {
     return lista;
   }
 
-  // Casillas de filtro: «solo pendientes» y «solo a revisar de nuevo» (filas «caducada»).
+  // Casillas de filtro (historia #841): ver `filtro-pendientes.js`.
   function filtros(filas, id) {
-    const contenedor = el("div", "pc-cola-filtros");
-    const cajas = [];
-    const aplicar = () => {
-      const activos = cajas.filter((c) => c.caja.checked).map((c) => c.pasa);
-      for (const fila of filas) {
-        if (activos.length > 0 && !activos.some((pasa) => pasa(fila))) fila.nodo.setAttribute("hidden", "");
-        else fila.nodo.removeAttribute("hidden");
-      }
-    };
-    for (const [pasa, sufijo, texto] of [
-      [(f) => f.estado === "pendiente", "", textos.soloPendientes],
-      [(f) => f.estado === "caducada", "-revisar", textos.soloRevisar],
-    ]) {
-      const etiqueta = el("label", "pc-ficha-opcion");
-      const caja = el("input");
-      caja.setAttribute("type", "checkbox");
-      caja.setAttribute("id", id + sufijo);
-      hijos(etiqueta, caja, el("span", null, texto));
-      caja.addEventListener("change", () => {
-        if (caja.checked) for (const c of cajas) if (c.caja !== caja) c.caja.checked = false;
-        aplicar();
-      });
-      cajas.push({ caja, pasa });
-      contenedor.appendChild(etiqueta);
-    }
-    return contenedor;
+    return crearFiltros({ documento, textos, almacen, tipo: "franjas", filas, id });
   }
 
   const celda = (nodo, rotulos, i) => {

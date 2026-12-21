@@ -9,6 +9,7 @@ import { CONFIG, MUNICIPIOS_INDICIOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRU
 import { rutaMisDecisionesIndicios } from "./pagina-decision.js";
 import { pedirJson } from "./pagina-ficha.js";
 import { rutaIndiceIndicios, validarIndiceIndicios } from "./paquete-indicio.js";
+import { almacenNavegador } from "./filtro-pendientes.js";
 import { crearVistaColaIndicios } from "./vista-cola-indicios.js";
 
 // Índice y decisiones propias de un municipio (también lo usa la página del municipio, #760).
@@ -21,9 +22,9 @@ export async function cargarColaIndiciosMunicipio(pedir, municipio) {
   return { municipio, modelo: modeloColaIndicios(indice.indice, mis) };
 }
 
-export async function arrancarInicioIndicios({ documento, pedir, municipios = MUNICIPIOS_INDICIOS, crucesActivo = CONFIG.cruces.activo }) {
+export async function arrancarInicioIndicios({ documento, pedir, municipios = MUNICIPIOS_INDICIOS, crucesActivo = CONFIG.cruces.activo, almacen = almacenNavegador() }) {
   const raiz = documento.getElementById("lista");
-  const vista = crearVistaColaIndicios(documento, TEXTOS, TEXTOS_INDICIOS, crucesActivo ? TEXTOS_CRUCES : null);
+  const vista = crearVistaColaIndicios(documento, TEXTOS, TEXTOS_INDICIOS, crucesActivo ? TEXTOS_CRUCES : null, null, almacen);
   vista.pintarCargando(raiz);
   const resultados = await Promise.all(municipios.map((municipio) => cargarColaIndiciosMunicipio(pedir, municipio)));
   vista.pintarCola(raiz, resultados);

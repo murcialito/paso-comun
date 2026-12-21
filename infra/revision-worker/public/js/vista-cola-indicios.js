@@ -4,9 +4,10 @@
 // indicio llegan en `nuevos` (`TEXTOS_INDICIOS`); los compartidos con los candidatos, en `textos`.
 
 import { enlacePaginaCruces } from "./cruces.js";
+import { crearFiltros } from "./filtro-pendientes.js";
 
 // `nav` (#760): `TEXTOS_NAVEGACION`, para el calificativo (recuento, filtro y texto del estado).
-export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos = null, nav = null) {
+export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos = null, nav = null, almacen = null) {
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -34,39 +35,11 @@ export function crearVistaColaIndicios(documento, textos, nuevos, crucesTextos =
     return lista;
   }
 
-  // Casillas de filtro: «solo pendientes» y «solo a revisar de nuevo» (filas «caducada»). Cada una
-  // oculta con `hidden` las filas de otro estado; marcar una desmarca la otra (nunca se ocultan todas).
+  // Casillas de filtro (historia #841): ver `filtro-pendientes.js`. #760 (CA20): «Solo con
+  // calificativo», las aprobaciones propias vigentes con calificativo.
   function filtros(filas, id) {
-    const contenedor = el("div", "pc-cola-filtros");
-    const cajas = [];
-    const aplicar = () => {
-      const activos = cajas.filter((c) => c.caja.checked).map((c) => c.pasa);
-      for (const fila of filas) {
-        if (activos.length > 0 && !activos.some((pasa) => pasa(fila))) fila.nodo.setAttribute("hidden", "");
-        else fila.nodo.removeAttribute("hidden");
-      }
-    };
-    const opciones = [
-      [(f) => f.estado === "pendiente", "", textos.soloPendientes],
-      [(f) => f.estado === "caducada", "-revisar", textos.soloRevisar],
-    ];
-    // #760 (CA20): «Solo con calificativo», las aprobaciones propias vigentes con calificativo.
-    if (nav) opciones.push([(f) => f.calificativo, "-calificativo", nav.solo_calificativo]);
-    for (const [pasa, sufijo, texto] of opciones) {
-      const etiqueta = el("label", "pc-ficha-opcion");
-      const caja = el("input");
-      caja.setAttribute("type", "checkbox");
-      caja.setAttribute("id", id + sufijo);
-      etiqueta.appendChild(caja);
-      etiqueta.appendChild(el("span", null, texto));
-      caja.addEventListener("change", () => {
-        if (caja.checked) for (const c of cajas) if (c.caja !== caja) c.caja.checked = false;
-        aplicar();
-      });
-      cajas.push({ caja, pasa });
-      contenedor.appendChild(etiqueta);
-    }
-    return contenedor;
+    const extra = nav ? [[(f) => f.calificativo, "-calificativo", nav.solo_calificativo]] : [];
+    return crearFiltros({ documento, textos, almacen, tipo: "indicios", filas, id, extra });
   }
 
   // Aviso con recuento (sin ids) de decisiones propias cuyo elemento ya no está en el índice.

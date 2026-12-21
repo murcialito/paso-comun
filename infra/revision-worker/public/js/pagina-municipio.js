@@ -15,6 +15,7 @@ import { cargarColaMunicipio } from "./pagina-cola.js";
 import { cargarColaFranjasMunicipio } from "./pagina-cola-franjas.js";
 import { enlaceColaFranjas } from "./paquete-franja.js";
 import { cargarColaIndiciosMunicipio } from "./pagina-cola-indicios.js";
+import { almacenNavegador } from "./filtro-pendientes.js";
 import { crearVistaCola } from "./vista-cola.js";
 import { crearVistaColaIndicios } from "./vista-cola-indicios.js";
 import { crearVistaMunicipio } from "./vista-municipio.js";
@@ -49,6 +50,7 @@ export async function arrancarMunicipio({
   L = null,
   municipios = MUNICIPIOS_AMBITO,
   crucesActivo = CONFIG.cruces.activo,
+  almacen = almacenNavegador(),
 }) {
   const raiz = documento.getElementById("municipio");
   const vista = crearVistaMunicipio(documento, TEXTOS, TEXTOS_NAVEGACION);
@@ -80,8 +82,8 @@ export async function arrancarMunicipio({
     indicios: modelos.indicios?.filas.length ?? null,
     candidatos: modelos.candidatos?.filas.length ?? null,
   };
-  const vistaIndicios = crearVistaColaIndicios(documento, TEXTOS, TEXTOS_INDICIOS, crucesActivo ? TEXTOS_CRUCES : null, TEXTOS_NAVEGACION);
-  const vistaCandidatos = crearVistaCola(documento, TEXTOS);
+  const vistaIndicios = crearVistaColaIndicios(documento, TEXTOS, TEXTOS_INDICIOS, crucesActivo ? TEXTOS_CRUCES : null, TEXTOS_NAVEGACION, almacen);
+  const vistaCandidatos = crearVistaCola(documento, TEXTOS, almacen);
 
   const escribirUrl = () => historial?.replaceState(null, "", urlMunicipio(estado));
   let mapa = null;
