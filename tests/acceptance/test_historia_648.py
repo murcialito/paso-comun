@@ -128,7 +128,11 @@ def test_ca6_orden_filtro_y_textos_intactos() -> None:
     sigue con `hidden` y los tests de textos, orden y huellas existentes pasan."""
     for vista in VISTAS:
         codigo = _vista(vista)
-        assert 'setAttribute("hidden", "")' in codigo
+        # Desde #841 el filtro vive en `filtro-pendientes.js`, común a las colas.
+        assert 'setAttribute("hidden", "")' in codigo or (
+            "filtro-pendientes.js" in codigo
+            and 'setAttribute("hidden", "")' in _vista("filtro-pendientes.js")
+        )
         assert "celda(" in codigo and "data-etiqueta" in codigo
     resultado = run_node_tests("^(H464 CA|H567 CA1|H567 CA5)")
     assert resultado.returncode == 0 and not resultado.failed, resultado.output
