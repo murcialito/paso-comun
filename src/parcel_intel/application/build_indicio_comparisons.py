@@ -8,6 +8,7 @@ mismo que usará la tabla de convergencia."""
 from parcel_intel.application.build_municipal_comparisons import BuildMunicipalComparisonsUseCase
 from parcel_intel.domain.comparison_image import StretchComparison, StretchRequest
 from parcel_intel.domain.convergence import image_axis, stretch_from_discrepancy
+from parcel_intel.domain.discrepancy_report import MunicipalDiscrepancyReport
 from parcel_intel.domain.published_discrepancy import is_publishable_indicio
 from parcel_intel.ports.discrepancy_report_source import DiscrepancyReportSource
 from parcel_intel.ports.errors import InternalReportRequiredError
@@ -26,15 +27,25 @@ class BuildIndicioComparisonsUseCase:
         `DiscrepancyReportUnavailableError`, `MunicipalWindowLimitError`,
         `ComparisonFailuresError`, etc."""
         report = self._reports.get_report(municipality_code)
-        if report.redacted:
-            raise InternalReportRequiredError(municipality_code)
-        requests = tuple(
-            StretchRequest(
-                record.record_id,
-                municipality_code,
-                image_axis(stretch_from_discrepancy(record, municipality_code).shape),
-            )
-            for record in report.records
-            if is_publishable_indicio(record.discrepancy)
+        return self._comparisons.execute(
+            municipality_code, indicio_stretch_requests(report, municipality_code)
         )
-        return self._comparisons.execute(municipality_code, requests)
+
+
+def indicio_stretch_requests(
+    report: MunicipalDiscrepancyReport, municipality_code: str
+) -> tuple[StretchRequest, ...]:
+    """Un tramo por indicio publicable del informe INTERNO, de id `record_id` y trazo
+    `image_axis`. `InternalReportRequiredError` si el informe es el publicable (redactado).
+    Lo comparten la serie v2 y la v3 (historia #860)."""
+    if report.redacted:
+        raise InternalReportRequiredError(municipality_code)
+    return tuple(
+        StretchRequest(
+            record.record_id,
+            municipality_code,
+            image_axis(stretch_from_discrepancy(record, municipality_code).shape),
+        )
+        for record in report.records
+        if is_publishable_indicio(record.discrepancy)
+    )

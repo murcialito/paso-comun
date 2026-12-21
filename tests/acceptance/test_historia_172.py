@@ -61,7 +61,7 @@ from parcel_intel.adapters.published_layers import (
 )
 from parcel_intel.cli import main
 from parcel_intel.domain.candidate_review import candidate_fingerprint, reconcile
-from parcel_intel.domain.comparison_image import FLIGHTS, attribution_for
+from parcel_intel.domain.comparison_image import COMPARISON_SLOTS, FLIGHTS, attribution_for
 from parcel_intel.domain.convergence import prepare_layer
 from parcel_intel.domain.cut_candidate import CutCandidate
 from parcel_intel.domain.orthophoto import OrthophotoWindow
@@ -775,8 +775,11 @@ def test_ca10_procedencia_atribucion_notice_e_indice(published: dict[str, Any]) 
     notice = NOTICE.read_text(encoding="utf-8")
     section = notice.split("### IGN/CNIG — imágenes de comparación de los tramos a verificar")[1]
     section = section.split("\n### ")[0]
+    # Desde #860 `FLIGHTS` también tiene los vuelos de la serie v3, que no se publican (aún):
+    # NOTICE recoge los de la serie publicada, la de `COMPARISON_SLOTS` (ADR 0152).
+    published_vintages = {v for slot in COMPARISON_SLOTS for v in slot.vintages}
     for vintage, flight in FLIGHTS.items():
-        if flight.source == "pnoa-historico":
+        if flight.source == "pnoa-historico" and vintage in published_vintages:
             assert f"`{attribution_for(vintage)}`" in section, vintage
     assert "se sirven desde el WMS histórico del" in section
     assert "nunca aloja las imágenes" in section.replace("\n  ", " ")

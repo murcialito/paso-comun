@@ -31,6 +31,7 @@ from parcel_intel.domain.comparison_image import (
     OmittedSlot,
     StretchComparison,
 )
+from parcel_intel.domain.comparison_series import SERIES_POLICY
 from parcel_intel.domain.discrepancy_criterion import CriterionRef
 from parcel_intel.domain.orthophoto import HistoricalVintage, OrthophotoWindow
 from parcel_intel.domain.provenance import Provenance, Redistribution
@@ -170,8 +171,25 @@ def _comparison_window(model: _WindowModel, where: str) -> ComparisonWindow:
     )
 
 
+def _reject_series(document: object) -> None:
+    """Un manifiesto v3 (serie completa, historia #860) no se lee aquí: lo lee
+    `JsonComparisonSeriesReader`. Se dice con el motivo, no con el primer campo que sobra."""
+    if not isinstance(document, dict) or not isinstance(document.get("politica"), dict):
+        return
+    politica = document["politica"]
+    if (politica.get("id"), politica.get("version")) == (
+        SERIES_POLICY.identifier,
+        SERIES_POLICY.version,
+    ):
+        raise ValueError(
+            f"politica: el manifiesto es de {SERIES_POLICY.identifier} v{SERIES_POLICY.version} "
+            "(serie completa de vuelos); este lector solo lee el de franjas (v2)"
+        )
+
+
 def parse_manifest(document: object, municipality_code: str) -> ComparisonManifest:
     """Manifiesto del municipio, o `ValueError` con el campo que falla."""
+    _reject_series(document)
     try:
         model = _ManifestModel.model_validate(document)
     except ValidationError as error:

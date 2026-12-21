@@ -11,6 +11,14 @@ from parcel_intel.adapters.comparison_files.manifest_writer import (
     ManifestTooLargeError,
     manifest_text,
 )
+from parcel_intel.adapters.comparison_files.series_reader import (
+    JsonComparisonSeriesReader,
+    parse_series,
+)
+from parcel_intel.adapters.comparison_files.series_writer import (
+    JsonComparisonSeriesWriter,
+    series_text,
+)
 from parcel_intel.adapters.comparison_files.stretch_reader import (
     StretchFileFormatError,
     read_stretches,
@@ -21,9 +29,13 @@ __all__ = [
     "JsonComparisonAvailabilityReader",
     "JsonComparisonManifestReader",
     "JsonComparisonManifestWriter",
+    "JsonComparisonSeriesReader",
+    "JsonComparisonSeriesWriter",
     "ManifestTooLargeError",
     "StretchFileFormatError",
     "manifest_text",
     "parse_manifest",
+    "parse_series",
     "read_stretches",
+    "series_text",
 ]

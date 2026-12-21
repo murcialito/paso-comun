@@ -2704,6 +2704,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Una cobertura histórica sin unidades aceptadas pide `today()` para la fecha de su procedencia: el reloj que lanza de la republicación hace fallar esos municipios con `reloj`. Es lo que se quiere (una fecha de hoy en lo publicado es el riesgo de #829); los tests del ensayo inyectan una cobertura vacía de fecha fija.
 - El ensayo copia todo `site/datos` (17 MB): `publicar-*` regeneran `indice.json` entero leyendo las capas ya publicadas, así que un temporal con solo los ficheros del municipio daría un índice sin los demás.
 
+## Lección de #860: una serie nueva junto a la vieja se prueba contra los bytes de antes
+
+- **Lección**: para ampliar una serie de la que dependen ficheros publicados (aquí, `FLIGHTS` y las imágenes de comparación), se escribe un manifiesto aparte con su propia política (v3) y se calculan **antes de tocar nada** los sha256 de lo publicado con las fixtures de las historias que lo cubren (#172, #456). El test los compara después del cambio. Conviene comprobar también que no dependen de la fecha del día: se calcularon con dos fechas distintas y dieron lo mismo.
+  - **Aplica a**: `domain/comparison_image.py` (`FLIGHTS`), `domain/comparison_series.py`, cualquier ampliación de una lista blanca que lean los publicadores.
+- **Lección**: un lector con `extra="forbid"` ya rechaza el manifiesto de la otra política, pero con un motivo engañoso (el primer campo que sobra o falta, p. ej. `imagenes: Field required`). Se mira la política antes de validar y se dice cuál es.
+  - **Aplica a**: `adapters/comparison_files/manifest_reader.py` y `series_reader.py`.
+- **Lección**: `infoVuelos` (`GetFeatureInfo` del WMS histórico del IGN) dejó de dar la lista de vuelos en diciembre de 2026: solo da el más reciente. La serie válida de un municipio se calcula por `GetMap` con la detección de blanco, ventana a ventana; un vuelo de Castilla-La Mancha puede cubrir solo una parte de Aranjuez.
+  - **Aplica a**: `imagenes-serie`, `imagenes-serie-indicios`, `REGISTRY.md` (PNOA — vuelos reales sobre el ámbito).
+- **Lección**: el cliente WMS del PNOA no mandaba User-Agent propio (solo `Accept-Encoding: identity`), aunque la lección de #17 lo pide para el IGN. Antes de afirmar en un criterio que un comando usa «el User-Agent del proyecto», se comprueba en el cliente que de verdad lo manda.
+  - **Aplica a**: `adapters/pnoa/client.py`.
 ## Lección de #863: el sondeo del privado compara entradas, no el commit de `main`
 
 - Un `schedule` que usara la clave completa (empieza por el commit de `main` del público) lanzaría una republicación completa con cada PR de código fusionada o con la propia PR de republicación. En un sondeo solo cuentan las posiciones 2-4 y 8-9 de la clave (`curated/{candidatos,indicios,campo}` y los dos catálogos); `site/datos` y el commit no.
