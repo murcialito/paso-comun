@@ -2743,3 +2743,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: la plantilla de URL (`comparison_url_template`) se obtiene de los mismos `window_params` que la URL canónica, sustituyendo `bbox`, `width` y `height` y deshaciendo el `%7B…%7D`; así no se duplica en JavaScript la tabla de capas y el sink puede comprobar la igualdad exacta con `comparison_window_url`.
   - **Aplica a**: `adapters/comparison_windows/router.py`, `adapters/published_layers/comparison.py`.
 
+## El control de peso del sitio mide red (gzip) y disco por separado (#876)
+
+- Los bytes en disco no dicen lo que baja el navegador: Pages/Cloudflare sirven gzip y las capas bajan al 11-25 %. `scripts/comprobar_peso_sitio.py` mide gzip nivel 6 (`mtime=0`, determinista) y disco, con dos juegos de umbrales, y suma además la «vista amplia» (`camino_actual` + `discrepancias` de los N municipios más pesados, N = `maxMunicipios` de `config.js` o `--max-municipios`).
+- En los tests, `b"x" * n` comprime a nada: para ejercitar un umbral de red hay que escribir bytes aleatorios (`os.urandom`).
+  - **Aplica a**: cambios en el control de peso o en las capas por zona del visor (#875).
