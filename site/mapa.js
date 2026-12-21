@@ -88,6 +88,47 @@ export function veloCobertura(geojson) {
 // Ancho mínimo (px) del trazo invisible que recibe el clic o el toque de un rasgo atenuado (#478).
 const DIANA_MIN = 10;
 
+// Botón «Fuentes» (#884): pliega y despliega el control de atribución. Los textos de atribución
+// no cambian; solo se muestran tras un toque en pantallas estrechas. Usa `L` aquí (ADR 0037).
+function crearBotonFuentes(L, mapa, atribucion) {
+  const Boton = L.Control?.extend?.({
+    options: { position: "bottomright" },
+    onAdd() {
+      const div = L.DomUtil.create("div", "pc-atrib-control");
+      const boton = L.DomUtil.create("button", "pc-atrib-boton", div);
+      boton.type = "button";
+      boton.setAttribute("aria-expanded", "false");
+      const icono = L.DomUtil.create("span", "", boton);
+      icono.setAttribute("aria-hidden", "true");
+      icono.textContent = "ⓘ";
+      boton.append(" Fuentes");
+      L.DomEvent?.disableClickPropagation?.(div);
+      return div;
+    },
+  });
+  if (!Boton) return { vincular() {} };
+  const control = new Boton();
+  control.addTo(mapa);
+  return {
+    vincular() {
+      const caja = atribucion.getContainer?.();
+      const boton = control.getContainer?.()?.querySelector?.("button");
+      if (!caja || !boton) return;
+      caja.id = "pc-atribucion";
+      boton.setAttribute("aria-controls", "pc-atribucion");
+      const poner = (abierta) => {
+        caja.classList.toggle("pc-atrib--plegada", !abierta);
+        boton.setAttribute("aria-expanded", String(abierta));
+      };
+      poner(false);
+      boton.addEventListener("click", () => poner(boton.getAttribute("aria-expanded") !== "true"));
+      mapa.on("click movestart", () => poner(false));
+      caja.addEventListener("keydown", (e) => { if (e.key === "Escape") { poner(false); boton.focus(); } });
+      boton.addEventListener("keydown", (e) => { if (e.key === "Escape") poner(false); });
+    },
+  };
+}
+
 export function crearMapa(contenedor, opciones) {
   const L = globalThis.L;
   if (!L) throw new Error("La librería de mapas no está cargada");
@@ -113,8 +154,14 @@ export function crearMapa(contenedor, opciones) {
     markerZoomAnimation: animar,
   });
   L.control?.zoom?.({ position: "bottomright" })?.addTo(mapa);
+  // Historia #884: en pantallas estrechas la atribución sale plegada tras el botón «Fuentes»
+  // (el CSS solo pliega bajo 900 px; en escritorio el botón no se ve y el texto sigue a la vista).
+  // Se añade antes el botón: en la esquina inferior Leaflet apila lo último encima, y así el texto
+  // desplegado queda sobre el botón.
   const control = L.control.attribution({ prefix: false, position: "bottomright" });
+  const botonFuentes = crearBotonFuentes(L, mapa, control);
   control.addTo(mapa);
+  botonFuentes.vincular();
   // Modo punto (historia #369): el siguiente clic, sobre el fondo o sobre un trazado, da el punto.
   let alPulsarPunto = null;
   const elementoMapa = () => mapa.getContainer?.() ?? null;

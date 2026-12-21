@@ -2751,6 +2751,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección**: la plantilla de URL (`comparison_url_template`) se obtiene de los mismos `window_params` que la URL canónica, sustituyendo `bbox`, `width` y `height` y deshaciendo el `%7B…%7D`; así no se duplica en JavaScript la tabla de capas y el sink puede comprobar la igualdad exacta con `comparison_window_url`.
   - **Aplica a**: `adapters/comparison_windows/router.py`, `adapters/published_layers/comparison.py`.
 
+## Aligerar capas publicadas (#877)
+
+- `camino_actual` ya no lleva `procedencia` por rasgo: va en la colección y en `.procedencia.json`, que es lo único que leen el visor (`controlador.js`), el GPX y el kit de campo (`procedencia` sigue en su lista blanca, pero es opcional). `vias_pecuarias` y montes la conservan. Antes de quitar un campo publicado, `grep` en `site/`, `kit_campo/` y `published_layers/`.
+- `servidumbre_cauces` y `planeamiento` pasan por `drop_repeated_vertices` (solo vértices consecutivos idénticos tras redondear a 6 decimales; sin pérdida). Ganan poco (1-2 %): el peso está en la geometría y reducirlo más exige ADR.
+- Sin `data/` en un worktree se puede republicar transformando los GeoJSON ya publicados con las mismas funciones del sink, comprobando antes que `dump_compact(json.loads(x)) == x`.
 ## El control de peso del sitio mide red (gzip) y disco por separado (#876)
 
 - Los bytes en disco no dicen lo que baja el navegador: Pages/Cloudflare sirven gzip y las capas bajan al 11-25 %. `scripts/comprobar_peso_sitio.py` mide gzip nivel 6 (`mtime=0`, determinista) y disco, con dos juegos de umbrales, y suma además la «vista amplia» (`camino_actual` + `discrepancias` de los N municipios más pesados, N = `maxMunicipios` de `config.js` o `--max-municipios`).
