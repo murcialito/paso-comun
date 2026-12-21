@@ -2752,6 +2752,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Sin clave previa un sondeo da trabajo (`-n "$previa"` se comprueba aparte): el primer intento nunca se salta.
   - **Aplica a**: plantillas de workflows del privado con `schedule`; cambios en la composición de la clave (si se reordena, actualizar `cut -f`).
 
+## Lección de #879: una entrada obligatoria nueva en `publicar-candidatos` rompe más tests de los que parece
+
+- **Lección**: hacer obligatorio el manifiesto v3 en `PublishCandidatesUseCase` rompió, además de los tests del caso de uso, las listas blancas de propiedades de #170 y #315, el kit de campo y el GPX (#253, #456: `site/gpx.js` es espejo de `ALLOWED_PROPERTIES`), el recuento de miembros de la entrada de republicación y las fixtures generadas (`tests/fixtures/historia_456/esperado/`, `candidatos_comparacion_idem_28043.geojson`). Un doble **declarado sintético** (`tests/series_support.py`: `derive_series`, `FallbackSeriesSource`) y una fixture automática de `tests/conftest.py` que lo pone solo si no hay v3 arreglan el resto sin tocar sus aserciones; los tests que prueban la ausencia llevan `@pytest.mark.serie_real`. Los generadores de fixtures escriben el v3 sintético y pasan `--serie`.
+  - **Aplica a**: `publicar-candidatos`, `tests/conftest.py`, `tests/fixtures/historia_456/generar.py`, `tests/fixtures/candidatos_publicar/generar_idem.py`, `domain/kit_campo.py` y `site/gpx.js` (cualquier propiedad nueva de la capa `candidatos`).
+- **Lección**: para el oráculo «igual que en `main` salvo lo nuevo», las fixtures versionadas de #456 (`esperado/`) ya eran la salida de `main`: se calcula el sha256 de su versión sin `recorrido`, `atribucion`, `fuentes` y `fecha_descarga` (volcado con claves ordenadas) antes de regenerarlas y se anota en el test. El diff de la regeneración solo añade `recorrido` y las fuentes de los vuelos nuevos.
+  - **Aplica a**: `tests/acceptance/test_historia_879.py`, cualquier historia que amplíe un fichero publicado.
+- **Lección**: la plantilla de URL (`comparison_url_template`) se obtiene de los mismos `window_params` que la URL canónica, sustituyendo `bbox`, `width` y `height` y deshaciendo el `%7B…%7D`; así no se duplica en JavaScript la tabla de capas y el sink puede comprobar la igualdad exacta con `comparison_window_url`.
+  - **Aplica a**: `adapters/comparison_windows/router.py`, `adapters/published_layers/comparison.py`.
+
 ## Aligerar capas publicadas (#877)
 
 - `camino_actual` ya no lleva `procedencia` por rasgo: va en la colección y en `.procedencia.json`, que es lo único que leen el visor (`controlador.js`), el GPX y el kit de campo (`procedencia` sigue en su lista blanca, pero es opcional). `vias_pecuarias` y montes la conservan. Antes de quitar un campo publicado, `grep` en `site/`, `kit_campo/` y `published_layers/`.

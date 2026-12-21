@@ -40,6 +40,7 @@ from parcel_intel.adapters.comparison_files import (
 from parcel_intel.adapters.comparison_windows.router import comparison_window_url
 from parcel_intel.adapters.pnoa import client as pnoa_client
 from parcel_intel.adapters.pnoa.window import PnoaWindowAdapter
+from parcel_intel.adapters.published_layers.geojson_sink import dump_compact, dump_provenance
 from parcel_intel.adapters.raw_cache import CachedRawFetcher
 from parcel_intel.application import build_comparison_series
 from parcel_intel.application.build_comparison_series import (
@@ -560,8 +561,22 @@ def test_ca4_lo_publicado_no_cambia_ni_un_byte(
     site = tmp_path / "site" / "datos"
     assert historia_172._publicar(site) == 0
     candidatos = site / "candidatos"
-    assert _sha(candidatos / f"{INE}.geojson") == BEFORE["candidatos.geojson"]
-    assert _sha(candidatos / f"{INE}.geojson.procedencia.json") == BEFORE["candidatos.procedencia"]
+    # Desde #879 (ADR 0155) los tramos llevan `recorrido`: sin él, lo publicado es idéntico byte
+    # a byte a lo de antes (el v3 sintético de las fixtures tiene los mismos vuelos que el v2).
+    layer_document = json.loads((candidatos / f"{INE}.geojson").read_text(encoding="utf-8"))
+    layer_document["properties"].pop("recorrido")
+    for feature in layer_document["features"]:
+        feature["properties"].pop("recorrido")
+    layer_text = dump_compact(layer_document)
+    assert hashlib.sha256(layer_text.encode("utf-8")).hexdigest() == BEFORE["candidatos.geojson"]
+    sidecar_document = json.loads(
+        (candidatos / f"{INE}.geojson.procedencia.json").read_text(encoding="utf-8")
+    )
+    sidecar_document.pop("recorrido")
+    sidecar_text = dump_provenance(sidecar_document)
+    assert (
+        hashlib.sha256(sidecar_text.encode("utf-8")).hexdigest() == BEFORE["candidatos.procedencia"]
+    )
     # `imagenes-comparacion` (productor real de la fixture de #172) da el mismo manifiesto v2.
     regenerated = generar.manifest_text_for(historia_172.CANDIDATES_DIR / f"{INE}.geojson")
     assert hashlib.sha256(regenerated.encode("utf-8")).hexdigest() == BEFORE["comparacion_v2"]

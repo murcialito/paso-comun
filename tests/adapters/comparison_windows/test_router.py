@@ -85,3 +85,27 @@ def test_un_vuelo_desconocido_va_al_ign() -> None:
         "Nacional_1981-1986",
     )
     assert image.provenance.source == "ign" and idem.calls == []
+
+
+# --- plantilla de URL (historia #879, ADR 0155) ----------------------------------------
+
+
+def test_plantilla_y_url_rellena_dan_la_url_canonica() -> None:
+    from parcel_intel.adapters.comparison_windows.router import (
+        COMPARISON_SERVERS,
+        comparison_url_template,
+        fill_url_template,
+        frame_text,
+    )
+
+    assert frame_text(WINDOW) == "463638%2C4437138%2C463862%2C4437362"
+    for vintage in (2006, 2012, 2024, "CM_1975", "CM_1991", "AMS_1956-1957", "SIGPAC"):
+        template = comparison_url_template(vintage)
+        assert template.count("{encuadre}") == template.count("{ancho}") == 1
+        assert template.count("{alto}") == 1 and "%7B" not in template
+        filled = fill_url_template(template, frame_text(WINDOW), 448, 448)
+        assert filled == comparison_window_url(WINDOW, vintage)
+        assert filled.split("?", 1)[0] in COMPARISON_SERVERS
+    assert comparison_url_template("CM_1975") == IDEM_1975_URL.replace(
+        "463638%2C4437138%2C463862%2C4437362", "{encuadre}"
+    ).replace("height=448", "height={alto}").replace("width=448", "width={ancho}")
