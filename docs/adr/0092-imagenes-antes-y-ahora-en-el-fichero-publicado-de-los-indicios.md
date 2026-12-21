@@ -80,3 +80,6 @@ indicios (#314) ya existe y `publicar-discrepancias` ya lo lee para la tabla.
 - Los ficheros de indicios crecen unos 2–4 kB por indicio; el tope de 3.000.000 bytes no cambia.
 - El visor ignora el bloque hasta #457 (`fichaComparacion` exige una lista).
 - Sin dependencias nuevas, sin proveedor nuevo, sin coste recurrente, sin red al publicar y sin LLM.
+
+## Enmienda del 2026-12-21 (historia #860)
+El ADR [0152](0152-serie-completa-de-vuelos-en-las-imagenes-de-comparacion-manifiesto-v3-y-enmienda-del-adr-0092.md) (`0152-serie-completa-de-vuelos-en-las-imagenes-de-comparacion-manifiesto-v3-y-enmienda-del-adr-0092.md`) sustituye el principio «en el indicio, pocas imágenes; todo lo disponible, solo tras revisión humana»: por decisión del fundador del 2026-12-21 (#859), la serie completa de vuelos se publicará en todos los tramos, revisados o no. Se mantiene todo lo demás de este ADR (validación de cada imagen, listas blancas, todo o nada, `alojadas_en_el_sitio: false`, `ventana_antes_ahora`). La historia #860 no cambia los bytes de ningún fichero publicado ni el aviso `INDICIO_IMAGES_WARNING` ni su huella; el recorrido no se puede publicar en un indicio sin revisar (#861) hasta que haya un aviso nuevo aprobado por el fundador. Detalle en la sección «Enmienda del ADR 0092» del ADR 0152.

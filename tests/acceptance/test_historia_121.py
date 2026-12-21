@@ -327,7 +327,9 @@ def test_ca10_atribuciones_literales_en_el_registro() -> None:
     """Dado `FLIGHTS`, cuando se compara con `REGISTRY.md`, entonces cada cadena de
     atribución del ADR §3 aparece literal en el registro (test de coherencia)."""
     text = REGISTRY.read_text(encoding="utf-8")
-    assert len(FLIGHTS) == 12  # con CM_1975 y CM_1991 desde la v2 (#208)
+    # 12 con CM_1975 y CM_1991 desde la v2 (#208); 17 desde #860 (2012, 2015, 2018, 2021 y
+    # 2024 de Castilla-La Mancha, solo para la serie v3, ADR 0152).
+    assert len(FLIGHTS) == 17
     for flight in FLIGHTS.values():
         assert flight.attribution in text, flight.attribution
 
