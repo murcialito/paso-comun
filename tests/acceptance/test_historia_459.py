@@ -735,7 +735,7 @@ def test_ca7_municipio_sin_indicios_publicables_no_lee_el_fichero_de_tramos() ->
         convergence=_Untouchable(),  # type: ignore[arg-type]
         legal_statuses=_Untouchable(),  # type: ignore[arg-type]
         comparisons=_Untouchable(),
-        series=_Untouchable(),  # type: ignore[arg-type]
+        series=_Untouchable(),
         stretches=stretches,
         street_citations=_Untouchable(),  # type: ignore[arg-type]
     )

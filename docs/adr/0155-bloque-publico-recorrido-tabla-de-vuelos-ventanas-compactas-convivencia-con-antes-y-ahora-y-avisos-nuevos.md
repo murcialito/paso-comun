@@ -74,3 +74,9 @@ El peso importa (#875 y sus hijas #876–#878). Medido el 2026-12-21: hoy cada i
 ## Alcance de cada hija
 - **#879** implementa §1, §2 (sin tocar nada), §5, §6, §7 y §8 para los tramos a verificar (`publicar-candidatos`), el `NOTICE` y el miembro `comparacion_serie` de la entrada. También admite `recorrido` en la lista de propiedades de la capa `candidatos` del kit de campo y del GPX (`domain/kit_campo.py`, `site/gpx.js`): se admite y no se exporta.
 - **#880** implementa §3 y §4 para los indicios (`publicar-discrepancias`), los dos avisos nuevos, `site/config.js`, el miembro `comparacion_serie_indicios` y el lote real con la medición del peso.
+
+## Precisiones de #880 (indicios)
+- En una feature unida por fuente de contraste (ADR 0133), el `recorrido` sigue a las imágenes (`images_origin`): misma ventana que su «antes y ahora».
+- `recorrido` se admite en la lista blanca del kit de campo y del GPX (no se exporta) y se excluye del paquete del backoffice: la revisión es ciega a la serie de vuelos.
+- Los motivos de error del v3 de indicios se reescriben a `imagenes-serie-indicios` (`_for_indicios`); un fichero v3 ilegible añade «ejecuta imagenes-serie-indicios».
+- El lote real (`imagenes-serie --ambito` e `imagenes-serie-indicios --ambito`), la regeneración de `site/datos` y la medida de peso (≤ 150 kB) quedan para el paso local; el orden exacto está en `docs/comandos.md` (`publicar-discrepancias`).

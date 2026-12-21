@@ -73,15 +73,21 @@ from tests.acceptance.test_historia_735 import (  # noqa: F401  (fixtures y dobl
 )
 from tests.acceptance.test_historia_735 import (  # noqa: F401
     _reject,
-    base,
     indicio_sha_of,
-    texts_ok,
+)
+from tests.acceptance.test_historia_735 import (
+    base as _base_735,
+)
+from tests.acceptance.test_historia_735 import (
+    texts_ok as _texts_ok_735,
 )
 from tests.application.test_publish_discrepancies import _approve, _Reviews
 from tests.indicio_comparison_support import line
 from tests.indicio_publication_support import indicio_publication_options
 from tests.series_support import derive_series
 
+texts_ok = _texts_ok_735
+base = _base_735  # la fixture de #735 con el nombre que usa su test
 pytestmark = [pytest.mark.acceptance, pytest.mark.serie_real]
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -114,8 +120,8 @@ def _sin_union_por_fuente_de_contraste(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(indicio_union_texts, "UNION_TEXT_VALIDATION", None)
 
 
-def _v2(base: Path) -> Any:
-    manifest = JsonComparisonManifestReader(base / "comparacion_indicios").get_manifest(INE)
+def _v2(directory: Path) -> Any:
+    manifest = JsonComparisonManifestReader(directory / "comparacion_indicios").get_manifest(INE)
     assert manifest is not None
     return manifest
 
@@ -241,12 +247,13 @@ def test_ca1_revisado_o_no_el_recorrido_es_el_mismo(
     marked = out.by_id()
     table = json.loads(out.text)["properties"]["recorrido"]
     assert table == json.loads(base["out"].text)["properties"]["recorrido"]
-    for item in (a, b, c, d):
+    assert b.tramo_id not in marked  # #871: el rechazado no se publica
+    for item in (a, c, d):
         before = plain[item.tramo_id]["properties"]
         after = marked[item.tramo_id]["properties"]
         assert after["recorrido"] == before["recorrido"]
         assert len(after["recorrido"]) == len(after["imagenes_comparacion"]["ventanas"])
-    for item in (a, b):
+    for item in (a,):
         notice = marked[item.tramo_id]["properties"]["imagenes_comparacion"]["aviso"]
         assert notice == INDICIO_IMAGES_WARNING_REVIEWED
 

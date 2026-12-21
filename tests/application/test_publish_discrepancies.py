@@ -279,7 +279,11 @@ class _Setup:
             ),
             legal_statuses=legal_statuses_use_case(self.pieces),
             comparisons=self.comparisons,  # el MISMO lector que la tabla (#456)
-            series=FakeSeriesSource(self.comparisons) if series is None else series,
+            series=(
+                FakeSeriesSource(FakeComparisons(self.comparisons.manifest))
+                if series is None
+                else series
+            ),
             stretches=self.stretches,
             street_citations=self.street_citations,
             reviews=reviews,

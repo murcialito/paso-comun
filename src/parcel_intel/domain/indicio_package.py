@@ -65,9 +65,10 @@ REVIEW_OUTPUT_KEYS: Final = frozenset({"revision", "campo", "informativo"})
 """Propiedades con el resultado de la revisión o del campo (#735, ADR 0129) y la capa
 informativa que sale de la revisión (#825, ADR 0145): fuera del paquete del backoffice, para
 que la revisión siga siendo ciega."""
-PACKAGE_EXCLUDED_KEYS: Final = REVIEW_OUTPUT_KEYS | {UNION_PROPERTY}
+PACKAGE_EXCLUDED_KEYS: Final = REVIEW_OUTPUT_KEYS | {UNION_PROPERTY, "recorrido"}
 """Propiedades que no van a `propiedades` del paquete: las de #735 y el bloque `union` de un
-tramo unido (#759, ADR 0133 §5), que va al índice como `origenes`."""
+tramo unido (#759, ADR 0133 §5), que va al índice como `origenes`, y el `recorrido` (#880, ADR
+0155): la serie de vuelos es del reproductor del visor, no de la revisión."""
 
 TRAMO_ID_RE: Final = re.compile(r"^[0-9a-f]{16}(-[1-9][0-9]*)?$")
 """Forma de un `tramo_id` (y de un id público de indicio): 16 hex y, si lo lleva, `-N`."""
