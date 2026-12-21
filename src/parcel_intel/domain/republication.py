@@ -117,6 +117,11 @@ def published_paths(municipality_code: str) -> tuple[str, ...]:
     )
 
 
+def indicio_sidecar_path(municipality_code: str) -> str:
+    """`.procedencia.json` de los indicios del municipio, relativo a `site/datos` (#871)."""
+    return published_paths(municipality_code)[3]
+
+
 def _normalize_images_warning(value: object) -> object:
     """Cambia el aviso de imágenes por una marca solo si es uno de los dos textos aprobados."""
     if isinstance(value, dict):

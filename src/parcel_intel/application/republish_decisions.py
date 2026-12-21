@@ -27,6 +27,7 @@ from parcel_intel.domain.republication import (
     RepublicationReason,
     check_republication,
     collection_indicios,
+    indicio_sidecar_path,
     published_fingerprint,
     published_paths,
     withdrawn_count,
@@ -118,7 +119,7 @@ class RepublishDecisionsUseCase:
         )
         indicios: IndicioWithdrawalCheck | None = None
         if self._reviews is not None:
-            sidecar = f"discrepancias/{code}.geojson.procedencia.json"
+            sidecar = indicio_sidecar_path(code)
             revisable = collection_indicios(code, outcome.revisable)
             if revisable is None:
                 return self._fail(code, "publicacion_fallida")

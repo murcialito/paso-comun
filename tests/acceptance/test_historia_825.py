@@ -134,7 +134,11 @@ def test_ca2_solo_decisiones_vigentes_y_ningun_identificador_publicado(
     for name, reviews in cases.items():
         out = _publish(tmp_path, name, reviews=reviews)
         assert out.result.failures == (), name
-        assert "informativo" not in out.by_id()[first.tramo_id]["properties"], name
+        feature = out.by_id().get(first.tramo_id)
+        if name == "rechazado":  # #871 (ADR 0153): el rechazado ya no se publica
+            assert feature is None, name
+        else:
+            assert feature is not None and "informativo" not in feature["properties"], name
         if name != "sin_resolver":
             assert "indicios_informativos" not in out.sidecar, name
     both = _publish(tmp_path, "ambos", reviews=_reviews(_con(first, ESTRECHAMIENTO, DESPLAZADO)))
