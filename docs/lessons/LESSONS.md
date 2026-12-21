@@ -2703,3 +2703,18 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - El `bbox` de un municipio en `site/datos/indice.json` une todas sus capas, candidatos incluidos: una decisión que añade o quita tramos a verificar lo cambia. Si entrara en `huella_publicado@1`, la guarda bloquearía una republicación legítima y, tras fusionarla, la entrada quedaría desactualizada. `normalize_published` lo quita de la entrada del municipio, y `check_republication` solo admite que cambie si cambia un fichero de `candidatos/`.
 - Una cobertura histórica sin unidades aceptadas pide `today()` para la fecha de su procedencia: el reloj que lanza de la republicación hace fallar esos municipios con `reloj`. Es lo que se quiere (una fecha de hoy en lo publicado es el riesgo de #829); los tests del ensayo inyectan una cobertura vacía de fecha fija.
 - El ensayo copia todo `site/datos` (17 MB): `publicar-*` regeneran `indice.json` entero leyendo las capas ya publicadas, así que un temporal con solo los ficheros del municipio daría un índice sin los demás.
+
+## Lección de #856: modos del visor (campos nuevos en `config.js`, colores literales y capturas sin Playwright)
+
+- Varios tests de aceptación leen `site/config.js` con expresiones regulares que suponen `id:` seguido de `titulo:` (#166 CA1, #171 CA8). Un campo nuevo en una capa va **después de `titulo`/`nombre`** (aquí, `grupo` y `muestra` justo antes de `orden`), o esos tests dejan de encontrar las capas sin dar un error claro.
+  - **Aplica a**: `site/config.js` (capas).
+- `site/estilo.css` no admite colores literales (#166 CA5): una paleta nueva (aquí «hilo roto») se escribe como tokens en `site/css/tokens.css` y en su copia idéntica `docs/design-system/site/css/tokens.css` (#114 CA4), en claro y en los dos bloques de oscuro, y `estilo.css` solo los reasigna con `var()`.
+  - **Aplica a**: `site/estilo.css`, tokens del sistema de diseño.
+- `site/css/tokens.css` tiene una tercera copia byte a byte en `infra/revision-worker/public/css/tokens.css` (#394 CA12): se actualiza a la vez; lo mismo `site/estilos-capas.js` con `infra/revision-worker/public/js/estilos-capas.js`.
+  - **Aplica a**: tokens del visor y del backoffice.
+- `test_historia_185.py` CA6 cuenta todos los PNG de `docs/diseno/capturas/` (como mucho 8): las capturas de otra historia van en una subcarpeta (`capturas/modos-856/`).
+  - **Aplica a**: capturas del agente diseñador.
+- `vista.js` se prueba con un documento falso sin `querySelector`: para buscar botones por `data-*` dentro de un contenedor, se recorren los `children` (además, así ningún valor de la tabla se interpola en un selector).
+  - **Aplica a**: `site/vista.js`, `tests/site/visor.test.mjs`.
+- Sin Playwright instalado, las capturas se pueden hacer con el Chrome del equipo en modo sin interfaz por el protocolo de depuración (CDP) y el `WebSocket` global de Node 22, sirviendo `site/` con un servidor estático propio. Las de escritorio de un municipio con muchos trazados pasan de 400 KB en PNG: se reducen a 960 px de ancho y 256 colores con Pillow.
+  - **Aplica a**: capturas de `docs/diseno/capturas/`.

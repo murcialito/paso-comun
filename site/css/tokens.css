@@ -84,6 +84,9 @@
   --capa-planeamiento: #7a6a99; --capa-planeamiento-halo: #1a1524;
   --capa-seleccion-halo: #ffffff;
   --capa-cobertura: #2f6b3f; --capa-cobertura-velo: rgb(46 52 48 / .22);
+  /* Paleta «hilo roto» del modo Caminos (historia #856, ADR 0153): camino en azul, indicios en ámbar. */
+  --capa-hilo-camino: #0072b2; --capa-hilo-camino-halo: #0b1e2c;
+  --capa-hilo-indicio: #e69f00; --capa-hilo-indicio-halo: #1b1408;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -99,6 +102,7 @@
     --capa-seleccion-halo: #e8ebe8;
     --map-mapa-filter: brightness(.88) contrast(.92);
     --capa-cobertura: #7cc290; --capa-cobertura-velo: rgb(0 0 0 / .28);
+    --capa-hilo-camino: #56b4e9; --capa-hilo-indicio: #f2b33d;
   }
 }
 :root[data-tema="oscuro"] {
@@ -113,6 +117,7 @@
   --capa-seleccion-halo: #e8ebe8;
   --map-mapa-filter: brightness(.88) contrast(.92);
   --capa-cobertura: #7cc290; --capa-cobertura-velo: rgb(0 0 0 / .28);
+  --capa-hilo-camino: #56b4e9; --capa-hilo-indicio: #f2b33d;
   color-scheme: dark;
 }
 :root[data-tema="claro"] { color-scheme: light; }

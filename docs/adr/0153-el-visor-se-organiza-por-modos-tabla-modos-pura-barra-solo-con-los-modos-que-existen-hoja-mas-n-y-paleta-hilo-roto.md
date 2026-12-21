@@ -1,0 +1,50 @@
+# ADR 0153 — El visor se organiza por modos: tabla `MODOS` pura, barra solo con los modos que existen, hoja «+N» con las capas agrupadas y paleta «hilo roto» del modo Caminos
+
+- Estado: propuesta (la acepta el fundador al aprobar la PR de #856)
+- Fecha: 2026-12-21
+- Historias: #856 (cierra #821). Hermanas que la amplían: #864 (Historia), #865 (Ruta), #866 (Evidencia). Enmienda el ADR 0051 §3 y amplía los ADR 0046 y 0145 §7. Diseño: [`docs/diseno/modos-visor.md`](../diseno/modos-visor.md).
+- Número: 0147–0151 están reservados por issues abiertas y #860 creará otro; se toma el 0153 para no chocar.
+
+## Contexto
+
+La lista de interruptores del visor crece con cada fuente (nueve capas más el fondo) y en el móvil se come el mapa (#821). El fundador quiere elegir qué ver con un modo: Caminos, Historia, Ruta y Evidencia. El 21-12-2026 decidió: la barra muestra solo los modos que existen; las capas de contexto no pertenecen a ningún modo y solo se encienden desde la hoja «+N»; el modo Caminos enciende vías pecuarias, camino actual e indicios (`discrepancias` y `candidatos`). Ese mismo día aceptó los dos cambios visuales: en Caminos la vía pecuaria pasa a azul y los tramos e indicios a ámbar, y el fondo sigue en «Mapa» al entrar en un municipio.
+
+## Decisión
+
+1. **Tabla pura.** `site/modos.js` (sin DOM ni imports) define `MODOS` y `MODO_POR_DEFECTO = "caminos"`. Cada entrada: `id`, `nombre`, `capas` que enciende, `ajustes` de la fila, `fondo`, `paleta` y `etiquetas`. La barra se construye desde la tabla: un modo existe cuando tiene entrada. `validarModos` prohíbe capas de grupo `contexto` en cualquier modo, ajustes que nombran capas que el modo no enciende y fondos o paletas inexistentes. `app.js` la valida al arrancar (si falla, solo `console.error` y el visor sigue sin modos) y la inyecta en el controlador.
+2. **Modo y cambios de la persona.** Elegir un modo aplica sus capas por la misma vía que el interruptor, su fondo, su paleta y sus rótulos. Lo que la persona cambie en la hoja o en la fila se conserva mientras no cambie de modo; al cambiar, se vuelve a lo del modo. Sin memoria entre sesiones.
+3. **Fila y «+N».** Cada modo declara dos o tres ajustes (en Caminos: «Indicios a verificar», que enciende y apaga `discrepancias` y `candidatos` a la vez; «Camino actual»; y Mapa/Ortofoto). N = capas ofrecidas sin ajuste en la fila; no cambia al encender o apagar.
+4. **Hoja de capas.** Es el panel `.pc-cuerpo` de siempre, HTML estático, con los interruptores agrupados por `grupo` (Oficiales, Actuales, Históricas, Indicios, Contexto; un grupo sin capas ofrecidas no se muestra; Históricas no tiene capas hoy y no está en el HTML). Ids, textos, recuentos y estados de cada fila no cambian; el formulario de capas pasa al principio de la hoja. En móvil la hoja plegada no se ve y se abre desde «+N»; en escritorio el panel sigue visible y solo se pliegan los interruptores.
+5. **Leyenda** compacta fuera de la hoja: solo las capas visibles y cargadas, con la muestra de su fila.
+6. **Enlace.** `modo=<id>` solo si no es el de por defecto; uno desconocido abre el de por defecto y el enlace se reescribe sin él. Sin `modo`, el enlace es el de siempre, byte a byte. La medición de visitas no lo lee.
+7. **Paleta «hilo roto».** `estilos-capas.js` gana `PALETAS` (sustituciones de color y opacidad por clave; nunca de patrón ni grosor), y `BASE` sigue siendo la del sistema de diseño. En `hiloRoto` el camino (vía pecuaria) es el único color y lo que falta (indicios y tramos a verificar) es ámbar con su patrón de siempre; ningún color con croma ≥ 0,25 tiene tono < 35° o ≥ 330° (croma y tono de HSV, como el test). El ámbar (35°–75°) es solo de indicios y tramos. Las muestras de la hoja, la leyenda y la ficha siguen la paleta: `body[data-paleta="hiloRoto"]` de `estilo.css` reasigna `--capa-vias`, `--capa-indicio` y `--capa-candidato` (y sus halos) a cuatro tokens nuevos, `--capa-hilo-camino`, `--capa-hilo-camino-halo`, `--capa-hilo-indicio` y `--capa-hilo-indicio-halo`, en claro y oscuro, añadidos también al original de `docs/design-system/site/css/tokens.css` (copia idéntica, #114 CA4). Los demás tokens no cambian. Rótulo «Indicio a verificar» / «Tramo a verificar» en el mapa desde el zoom 15, no interactivo, uno por zona (se omiten los que caerían encima de otro) y no en los rasgos atenuados de los municipios vecinos.
+8. **Fondo por modo (enmienda del ADR 0051 §3).** El fondo automático es el del modo, en España y en un municipio; en Caminos, «Mapa» (`IGNBase-gris`) al 72 % de opacidad sobre el fondo neutro, por CSS. La elección de la persona manda hasta cambiar de modo. Sin capa de fondo ni atribución nuevas.
+9. **Accesibilidad.** Botones de modo con `aria-pressed` en un `role="toolbar"`; ajustes `role="switch"` con `aria-checked`; segmento de fondo con `aria-pressed`; objetivos ≥ 44 × 44 px; foco a la hoja al abrir (asa en móvil, primer interruptor en escritorio) y de vuelta a «+N» al cerrar; Escape cierra la hoja antes que la ficha; tocar fuera la cierra en móvil; el cambio de modo se anuncia en una región `aria-live` fuera de la hoja. Orden del DOM: modos, ajustes, leyenda (en móvil se pintan de abajo arriba).
+10. **Hexagonal y aislamiento.** Solo `site/`. `mapa.js` sigue siendo el único que usa Leaflet; `controlador.js` y `config.js` no importan nada.
+
+## Consecuencias
+
+- Coste 0 €: sin datos, red, dependencias ni ficheros publicados nuevos.
+- En el modo Caminos los indicios se ven de entrada (antes nacían apagados, #95): `visibleInicial` sigue `false` y el HTML sin `checked`; lo que los enciende es el modo. Las vías pecuarias pasan de ámbar a azul y los tramos a verificar de bermellón a ámbar solo en esa paleta; el kit, el GPX y QField no cambian.
+- Al entrar en un municipio ya no se pasa solo a ortofoto en Caminos.
+- El panel de escritorio pasa de 22rem a 23,5rem para que la fila quepa en dos líneas, como en el móvil.
+- Un modo nuevo es una entrada en `MODOS` y, si hace falta, su paleta en `PALETAS` y su componente. Un campo nuevo de la tabla lo añade la historia que lo usa.
+- Los tests de marcado de #85, #95, #114, #165, #166, #171, #185, #226, #355, #402, #633 y #825 se reescriben sobre la estructura nueva sin relajarlos.
+
+## Alternativas descartadas
+
+- Mostrar los cuatro modos con «próximamente»: botones vacíos en un sitio público (decisión del fundador).
+- Capas de contexto dentro de un modo: la barra crecería con cada fuente.
+- Generar el panel desde `CONFIG.capas`: rompe la lección de #825 y decenas de tests sin ganar nada; el panel sigue estático.
+- Cambiar `BASE`: rompería la copia fiel del sistema de diseño (#165) y cambiaría el aspecto de los modos futuros.
+- `role="tablist"`: no hay paneles de pestaña; `aria-pressed` es más simple y correcto. Se pinta como pestañas, pero se anuncia como botones conmutables.
+- Una capa de fondo monocroma nueva: proveedor y atribución nuevos para lo que ya da `IGNBase-gris`.
+- Fila de ajustes con desplazamiento horizontal en el móvil: ocultaba el segmento de fondo; se prefiere que la fila salte a dos líneas.
+
+## Valores iniciales a revisar con el fundador
+
+No bloquean; cambiarlos es tocar una constante y anotarlo aquí.
+- Colores de `hiloRoto` (azul `#0072b2`/`#56b4e9` para la vía pecuaria, ámbar `#e69f00`/`#f2b33d` para indicios y tramos) y la atenuación del fondo «Mapa» (opacidad 0,72).
+- Zoom 15 para los rótulos del mapa y separación mínima entre rótulos (150 × 30 px).
+- Qué muestra la tarjeta mínima en móvil (hoy, el aviso fijo).
+- Ancho del panel de escritorio (23,5rem).

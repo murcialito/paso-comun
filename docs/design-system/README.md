@@ -42,3 +42,15 @@ Componentes añadidos por la historia #602 (ADR 0108) en `site/css/paginas.css`,
 - `pc-sitio-pie`: entidad, lema, los seis enlaces, correo, GitHub y licencias, en `--color-muted` sobre `--color-surface`.
 
 Las páginas de texto no llevan JavaScript; el menú se abre y se cierra con el propio `<details>`. En el visor, Escape lo cierra y devuelve el foco al botón, y una pulsación fuera también lo cierra.
+
+## Modos del visor
+
+Componentes añadidos en `site/estilo.css` por la historia #856 (ADR 0153). No están en el paquete original. Diseño: [`../diseno/modos-visor.md`](../diseno/modos-visor.md).
+
+- `pc-dock`: barra de modos, fila de ajustes y leyenda. En escritorio va en la tarjeta del panel, bajo el buscador; en móvil, abajo y a todo lo ancho (al alcance del pulgar), con la barra de modos en el borde inferior y el área segura del dispositivo.
+- `pc-modos` y `pc-modos__boton`: un botón por modo con `aria-pressed`, en forma de pestaña (barra de 3 px de `--color-accent` en el pulsado). Mínimo `--tap` × `--tap`.
+- `pc-ajuste`: interruptor de capas del modo (`role="switch"`), píldora con borde `--color-muted` (3:1) y marca `pc-ajuste__marca` cuando está activo. `pc-ajuste-fondo` y `pc-ajuste-fondo__opcion`: el segmento Mapa/Ortofoto con `aria-pressed`. `pc-mas`: el «+N capas» que abre la hoja (`aria-expanded`, `aria-controls`).
+- `pc-leyenda` y `pc-leyenda__item`: leyenda compacta de las capas encendidas, con la muestra de la hoja.
+- `pc-grupo--capas`: grupo de la hoja de capas (Oficiales, Actuales, Indicios, Contexto) con su `<legend>`.
+- `pc-etiqueta-indicio`: rótulo «Indicio a verificar» del mapa (tooltip permanente de Leaflet, no interactivo, borde discontinuo de `--capa-indicio`).
+- Paleta «hilo roto»: tokens `--capa-hilo-camino`, `--capa-hilo-camino-halo`, `--capa-hilo-indicio` y `--capa-hilo-indicio-halo` en `site/css/tokens.css` (claro y oscuro). `body[data-paleta="hiloRoto"]` los asigna a `--capa-vias`, `--capa-indicio` y `--capa-candidato`. Sin rojo ni bermellón; el ámbar es solo de indicios y tramos.

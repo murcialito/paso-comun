@@ -85,6 +85,40 @@ export const BASE = congelar({
   seleccionHalo: { claro: "#ffffff", oscuro: "#e8ebe8" },
 });
 
+// Paletas de los modos (historia #856, ADR 0153). Sustituciones parciales por clave sobre `BASE`:
+// solo `color`, `opacity`, `halo.color` y `halo.opacity`, nunca el patrón ni el grosor, para que la
+// diferencia entre capas siga sin depender solo del color. `base` es `BASE` tal cual.
+// «hiloRoto» (modo Caminos): el camino (vía pecuaria) es el único color, en azul; lo que falta
+// (indicios y tramos a verificar) va en ámbar con su punteado de siempre. Sin rojo ni bermellón
+// (test de tono de #856). Valores iniciales aceptados por el fundador (21-12-2026), a revisar.
+const AMBAR = { claro: "#e69f00", oscuro: "#f2b33d" };
+const HALO_AMBAR = "#1b1408";
+const ambar = (tema) => ({ color: AMBAR[tema], halo: { color: HALO_AMBAR } });
+const hiloRoto = (tema) => ({
+  viasPecuarias: { color: tema === "claro" ? "#0072b2" : "#56b4e9", halo: { color: "#0b1e2c" } },
+  indicioBaja: ambar(tema),
+  indicioMedia: ambar(tema),
+  indicioAlta: ambar(tema),
+  candidato: ambar(tema),
+});
+export const PALETAS = congelar({
+  base: { claro: {}, oscuro: {} },
+  hiloRoto: { claro: hiloRoto("claro"), oscuro: hiloRoto("oscuro") },
+});
+
+const CAMPOS_PALETA = Object.freeze(["color", "opacity"]);
+// La entrada de `BASE` de una clave con la paleta aplicada (copia; `BASE` no cambia).
+function basePaleta(clave, tema, paleta) {
+  if (!Object.hasOwn(PALETAS, paleta)) throw new Error(`Paleta desconocida: ${paleta}`);
+  const b = BASE[tema][clave];
+  const s = PALETAS[paleta][tema][clave];
+  if (s === undefined) return b;
+  const r = { ...b, halo: { ...b.halo } };
+  for (const campo of CAMPOS_PALETA) if (s[campo] !== undefined) r[campo] = s[campo];
+  for (const campo of CAMPOS_PALETA) if (s.halo?.[campo] !== undefined) r.halo[campo] = s.halo[campo];
+  return r;
+}
+
 // Opacidad del relleno de los polígonos (decisión de producto de #165, ADR 0046).
 export const RELLENO = congelar({
   viasPecuarias: 0.15,
@@ -115,11 +149,12 @@ const redondear = (n) => Math.round(n * 100) / 100;
 // Devuelve { halo, linea } nuevos en cada llamada. Error si clave, estado o tema no existen.
 // `atenuado` (#478): línea y halo más finos y translúcidos; la diferencia entre capas (patrón y
 // grosor relativo) se conserva porque el factor es el mismo para todas.
-export function estilo(clave, estado = "normal", tema = "claro", atenuado = false) {
+// `paleta` (#856): una clave de `PALETAS`, aplicada antes del atenuado; error si no existe.
+export function estilo(clave, estado = "normal", tema = "claro", atenuado = false, paleta = "base") {
   if (!TEMAS.includes(tema)) throw new Error(`Tema desconocido: ${tema}`);
   if (!ESTADOS.includes(estado)) throw new Error(`Estado desconocido: ${estado}`);
   if (!CLAVES.includes(clave)) throw new Error(`Capa desconocida: ${clave}`);
-  const b = BASE[tema][clave];
+  const b = basePaleta(clave, tema, paleta);
   const linea = { color: b.color, weight: b.weight, opacity: b.opacity, dashArray: b.dashArray, lineCap: b.lineCap, lineJoin: "round" };
   const halo = { color: b.halo.color, weight: b.weight + b.halo.extra, opacity: b.halo.opacity, dashArray: b.halo.dashArray || null, lineCap: b.lineCap, lineJoin: "round", interactive: false };
   if (atenuado === true && estado === "normal") {
@@ -158,8 +193,8 @@ export const ESTILOS = congelar(
 
 // Estilo de un trazado concreto. El halo es solo contorno; la línea de un polígono lleva además
 // un relleno tenue del color de la línea si la capa tiene `RELLENO` (CA7).
-export function estiloTrazado(clave, estado, tema, poligono, atenuado = false) {
-  const { halo, linea } = estilo(clave, estado, tema, atenuado);
+export function estiloTrazado(clave, estado, tema, poligono, atenuado = false, paleta = "base") {
+  const { halo, linea } = estilo(clave, estado, tema, atenuado, paleta);
   halo.fill = false;
   const relleno = Object.hasOwn(RELLENO, clave) ? RELLENO[clave] : null;
   if (poligono && relleno !== null) {
@@ -190,8 +225,8 @@ export const RECORRER = congelar({
 // { halo, linea } de un trazado de vía pecuaria con el modo recorrer activo (`destacada`: la más
 // cercana). Parte del estilo normal de la capa y solo cambia relleno, grosor y, si está
 // destacada, color. Los demás estados (hover, seleccionado) siguen mandando sobre este.
-export function estiloFranjaRecorrer(destacada, tema, poligono = true) {
-  const { halo, linea } = estiloTrazado("viasPecuarias", "normal", tema, poligono);
+export function estiloFranjaRecorrer(destacada, tema, poligono = true, paleta = "base") {
+  const { halo, linea } = estiloTrazado("viasPecuarias", "normal", tema, poligono, false, paleta);
   const r = RECORRER[tema][destacada ? "cercana" : "general"];
   linea.weight = r.weight;
   linea.opacity = r.opacity;

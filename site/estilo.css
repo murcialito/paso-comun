@@ -6,7 +6,7 @@
 /* Variables locales que los tokens no definen. */
 :root {
   --fondo-mapa: var(--color-surface-2); /* fondo neutro si fallan las teselas (CA10 de #85) */
-  --panel-ancho: 22rem;
+  --panel-ancho: 23.5rem; /* #856: cabe la fila de ajustes del modo en dos líneas */
   --ficha-ancho: 26rem;
   --hueco: var(--space-3);
   --asa-alto: 3.25rem;
@@ -514,6 +514,87 @@ body[data-ficha="abierta"] .leaflet-container .leaflet-right .leaflet-control-at
   .pc-switch:checked { background: Highlight; }
 }
 
+/* --- Modos (historia #856, ADR 0153) ---------------------------------------------------------
+   Barra de modos, fila de ajustes del modo con su «+N» y leyenda compacta. En escritorio van en el
+   panel, tras la cabecera; en móvil, en un dock fijo abajo (ver la sección de móvil). Objetivos de
+   --tap, bordes de control en --color-muted (3:1, lección de #114) y el foco del sistema. */
+.pc-dock { flex: none; display: flex; flex-direction: column; gap: var(--space-3); padding: 0 var(--space-4) var(--space-3); border-bottom: 1px solid var(--color-line); }
+/* Barra de modos como pestañas: el modo activo lleva el texto y una barra de 3 px en acento (no
+   depende solo del color: también grosor). Con un solo modo hay una sola pestaña. */
+.pc-modos { display: flex; gap: var(--space-1); margin: 0 calc(-1 * var(--space-4)); padding: 0 var(--space-3); border-bottom: 1px solid var(--color-line); }
+.pc-modos:empty { display: none; }
+.pc-modos__boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: var(--weight-bold);
+  color: var(--color-muted);
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  margin-bottom: -1px;
+  cursor: pointer;
+}
+.pc-modos__boton:hover { color: var(--color-fg); }
+.pc-modos__boton[aria-pressed="true"] { color: var(--color-accent); border-bottom-color: var(--color-accent); }
+.pc-modos__boton:focus-visible { outline-offset: -3px; }
+.pc-ajustes { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.pc-ajuste, .pc-mas {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  min-width: var(--tap);
+  padding: 0 var(--space-3);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: var(--leading-tight);
+  color: var(--color-fg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pc-ajuste { padding-left: var(--space-2); }
+.pc-ajuste:hover, .pc-mas:hover { background: var(--color-surface-2); }
+.pc-ajuste__marca { position: relative; flex: none; width: 20px; height: 20px; border: 2px solid var(--color-muted); border-radius: 50%; background: var(--color-surface); }
+.pc-ajuste[aria-checked="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); }
+.pc-ajuste[aria-checked="true"] .pc-ajuste__marca { background: var(--color-accent); border-color: var(--color-accent); }
+.pc-ajuste[aria-checked="true"] .pc-ajuste__marca::after { content: ""; position: absolute; left: 5px; top: 1px; width: 5px; height: 10px; border: solid var(--color-on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.pc-mas[aria-expanded="true"] { background: var(--color-accent-soft); border-color: var(--color-accent); }
+.pc-ajuste-fondo { display: inline-flex; background: var(--color-surface-2); border: 1px solid var(--color-muted); border-radius: var(--radius-pill); overflow: hidden; }
+.pc-ajuste-fondo__opcion { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--space-3); font: inherit; font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-muted); background: transparent; border: 0; border-radius: var(--radius-pill); cursor: pointer; }
+.pc-ajuste-fondo__opcion[aria-pressed="true"] { color: var(--color-fg); background: var(--color-surface); box-shadow: inset 0 0 0 1px var(--color-muted); }
+.pc-ajuste-fondo__opcion:focus-visible { outline-offset: -3px; }
+.pc-leyenda { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--text-sm); line-height: var(--leading-tight); color: var(--color-fg); }
+.pc-leyenda__item { display: inline-flex; align-items: center; gap: var(--space-1); }
+.pc-leyenda .pc-muestra { width: 28px; flex: none; }
+/* La hoja de capas agrupada (Oficiales, Actuales, Indicios, Contexto): un `fieldset` por grupo. */
+.pc-grupo--capas { margin-bottom: var(--space-2); }
+/* En escritorio los interruptores se pliegan tras «+N»; el ámbito, el kit, el aviso y el pie siguen. */
+@media (min-width: 900px) {
+  body:not([data-panel="abierto"]) .controles { display: none; }
+  /* Con la ficha abierta, el aviso del mapa sube arriba: abajo chocaba con «Recorrer». */
+  body[data-ficha="abierta"] .pc-avisos { top: var(--hueco); bottom: auto; right: calc(var(--ficha-ancho) + 2 * var(--hueco)); max-width: none; justify-items: start; }
+}
+
+/* Paleta «hilo roto» del modo Caminos (estilos-capas.js, PALETAS.hiloRoto): las muestras de la hoja,
+   de la leyenda y de la ficha siguen al mapa. Solo en este modo; los tokens no cambian. */
+body[data-paleta="hiloRoto"] { --capa-vias: var(--capa-hilo-camino); --capa-vias-halo: var(--capa-hilo-camino-halo); --capa-indicio: var(--capa-hilo-indicio); --capa-indicio-halo: var(--capa-hilo-indicio-halo); --capa-candidato: var(--capa-hilo-indicio); --capa-candidato-halo: var(--capa-hilo-indicio-halo); }
+/* Base casi monocroma: el mapa gris del IGN algo atenuado para que el camino sea el único color. */
+body[data-modo="caminos"] #mapa .pc-fondo--mapa { opacity: 0.72; }
+/* Rótulo «Indicio a verificar» / «Tramo a verificar» en el mapa (zoom ≥ 15): no recibe toques. */
+.leaflet-tooltip.pc-etiqueta-indicio { padding: 1px var(--space-2); font: var(--weight-bold) var(--text-xs)/1.3 var(--font-sans); color: var(--color-fg); background: var(--color-surface); border: 2px dashed var(--capa-indicio); border-radius: var(--radius-pill); box-shadow: var(--shadow-1); pointer-events: none; }
+.leaflet-tooltip.pc-etiqueta-indicio::before { display: none; }
+
 /* --- Escritorio estrecho (900–1199 px): paneles más estrechos y el aviso arriba, para que la
    atribución de abajo no lo pise. --------------------------------------------------------- */
 @media (min-width: 900px) and (max-width: 1199px) {
@@ -564,10 +645,11 @@ body[data-ficha="abierta"] .leaflet-container .leaflet-right .leaflet-control-at
     border-bottom: 0;
     box-shadow: var(--shadow-map);
   }
-  .pc-cuerpo { z-index: var(--z-panel); max-height: 72%; background: var(--color-surface); border: 1px solid var(--color-line); }
+  .pc-cuerpo { z-index: var(--z-sheet); max-height: 72%; background: var(--color-surface); border: 1px solid var(--color-line); }
+  /* #856: plegada, la hoja de capas no se ve; se abre desde «+N» y se cierra con su asa. */
+  body:not([data-panel="abierto"]) .pc-cuerpo { display: none; }
   .pc-cuerpo__asa { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); width: 100%; min-height: var(--asa-alto); padding: var(--space-1) var(--space-4) var(--space-2); font: inherit; font-weight: var(--weight-bold); color: var(--color-fg); background: none; border: 0; cursor: pointer; }
   .pc-cuerpo__tirador { display: block; width: 36px; height: 4px; border-radius: var(--radius-pill); background: var(--color-muted); }
-  body:not([data-panel="abierto"]) .pc-cuerpo__contenido { display: none; }
   .pc-cuerpo__contenido { padding-top: 0; }
   .pc-ficha { max-height: 55%; }
   .pc-ficha[data-ampliada="true"] { max-height: calc(100% - 64px); }
@@ -580,7 +662,30 @@ body[data-ficha="abierta"] .leaflet-container .leaflet-right .leaflet-control-at
   .pc-hoja__atribucion { display: block; flex: none; margin: 0; padding: var(--space-1) var(--space-4) calc(var(--space-1) + env(safe-area-inset-bottom)); font-size: var(--text-xs); line-height: 1.4; color: var(--color-fg); background: var(--color-surface-2); border-top: 1px solid var(--color-line); }
   body:not([data-panel="abierto"]) #panel-atribucion { display: none; }
   .pc-avisos { left: var(--hueco); right: var(--hueco); bottom: auto; top: calc(var(--hueco) + 60px); max-width: none; }
-  .leaflet-bottom { bottom: var(--asa-alto); }
+  /* La atribución sube por encima del dock de modos (app.js mide su alto en --modos-alto). */
+  .leaflet-bottom { bottom: var(--modos-alto, var(--asa-alto)); }
+  /* Dock de modos (#856): barra de modos abajo, al alcance del pulgar; la fila de ajustes y la
+     leyenda encima. El orden del DOM (modos, ajustes, leyenda) es el de tabulación. */
+  .pc-dock {
+    position: absolute;
+    z-index: var(--z-panel);
+    left: 0;
+    right: 0;
+    bottom: 0;
+    flex-direction: column-reverse;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-2) env(safe-area-inset-bottom);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-bottom: 0;
+    border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    box-shadow: var(--shadow-map);
+  }
+  .pc-modos { margin: 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2); border-top: 1px solid var(--color-line); border-bottom: 0; }
+  .pc-modos__boton { margin: -1px 0 0; border-bottom: 0; border-top: 3px solid transparent; }
+  .pc-modos__boton[aria-pressed="true"] { border-top-color: var(--color-accent); }
+  .pc-leyenda { padding: var(--space-1) var(--space-1) 0; font-size: var(--text-xs); }
+  .pc-leyenda .pc-muestra { width: 24px; }
   .leaflet-container .leaflet-control-zoom { display: none; }
   body[data-ficha="abierta"] .leaflet-right { right: 0; }
   .leaflet-container .leaflet-right .leaflet-control-attribution,

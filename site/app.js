@@ -35,9 +35,10 @@ import {
 import { AVISOS_ABIERTOS, CONFIG, MEDICION_ACTIVA } from "./config.js";
 import { crearControlador } from "./controlador.js";
 import { escribirEnlace, leerEnlace } from "./enlace.js";
-import { temaDe } from "./estilos-capas.js";
+import { PALETAS, temaDe } from "./estilos-capas.js";
 import { crearMapa } from "./mapa.js";
 import { crearMedidor } from "./medicion.js";
+import * as modos from "./modos.js";
 import { crearGpx, crearGpxVia, procedenciaUtil } from "./gpx.js";
 import { crearRecorrido } from "./recorrer.js";
 import { crearAvisoRecorrer } from "./recorrer-aviso.js";
@@ -62,7 +63,13 @@ function relleno() {
   const caja = (selector) => document.querySelector(selector)?.getBoundingClientRect();
   if (esMovil()) {
     const barra = caja(".pc-barra");
-    const hoja = document.body.dataset.ficha === "abierta" ? caja(".pc-ficha") : caja(".pc-cuerpo");
+    // #856: con la hoja de capas plegada, lo que tapa abajo es la barra de modos y su fila.
+    const hoja =
+      document.body.dataset.ficha === "abierta"
+        ? caja(".pc-ficha")
+        : document.body.dataset.panel === "abierto"
+          ? caja(".pc-cuerpo")
+          : caja(".pc-dock");
     return {
       arriba: barra ? barra.bottom : 0,
       abajo: hoja ? Math.max(0, globalThis.innerHeight - hoja.top) : 0,
@@ -117,14 +124,26 @@ const mapa = crearMapa(document.getElementById("mapa"), {
   tema: temaActual(),
   relleno,
   animar: !sinMovimiento,
+  etiquetasZoomMin: CONFIG.etiquetas.zoomMin,
 });
 consulta?.addEventListener?.("change", () => mapa.ponerTema(temaActual()));
+
+// Historia #856 (ADR 0153): la tabla de modos se valida al arrancar; si no cuadra se avisa en
+// consola y el visor sigue sin modos (como antes), nunca se cae.
+let modosValidos = null;
+try {
+  modos.validarModos(modos.MODOS, CONFIG.capas, CONFIG.fondos, PALETAS);
+  modosValidos = { ...modos, lista: modos.MODOS, porDefecto: modos.MODO_POR_DEFECTO };
+} catch (error) {
+  console.error("Modos del visor no válidos:", error?.message ?? error);
+}
 
 controlador = crearControlador({
   mapa,
   cargarJson,
   vista,
   config: CONFIG,
+  modos: modosValidos,
   gpx: { crear: crearGpx, crearVia: crearGpxVia, procedenciaUtil, hoy: fechaDeHoy, entregar: descargarFichero },
   avisos: {
     abiertos: AVISOS_ABIERTOS,
@@ -167,6 +186,10 @@ vista.conectar({
     }
   },
   alElegirTramo: (id) => controlador.elegirTramo(id),
+  // Historia #856: barra de modos y fila de ajustes.
+  alElegirModo: (id) => controlador.elegirModo(id),
+  alCambiarAjuste: (id) => controlador.cambiarAjuste(id),
+  alCambiarFondo: (id) => controlador.cambiarFondo(id),
   alAvisar: () => avisos?.abrir(),
   alContarUso: () => avisos?.abrirUso(),
   alDescargarGpx: () => controlador.descargarGpx(),
@@ -185,10 +208,49 @@ entrada.form.addEventListener("submit", (evento) => evento.preventDefault());
 // --- panel, capas y fondo -----------------------------------------------------------------
 document.getElementById("ver-espana").addEventListener("click", () => controlador.verEspana());
 const plegar = document.getElementById("plegar");
+const masCapas = document.getElementById("mas-capas");
+const panelAbierto = () => document.body.dataset.panel === "abierto";
+// Historia #856: la hoja de capas se abre desde «+N»; el foco entra en ella (en móvil, a su asa;
+// en escritorio, al primer interruptor) y vuelve a «+N» al cerrarla (asa, Escape, tocar fuera).
+function abrirHojaCapas() {
+  vista.plegarPanel(true);
+  if (esMovil()) plegar.focus();
+  else document.querySelector(".controles fieldset:not([hidden]) .pc-switch")?.focus();
+}
+function cerrarHojaCapas({ devolverFoco = true } = {}) {
+  if (!panelAbierto()) return false;
+  vista.plegarPanel(false);
+  if (devolverFoco) masCapas.focus();
+  return true;
+}
 plegar.addEventListener("click", () => {
-  vista.plegarPanel(plegar.getAttribute("aria-expanded") !== "true");
+  if (panelAbierto()) cerrarHojaCapas();
+  else abrirHojaCapas();
+});
+masCapas.addEventListener("click", () => {
+  if (panelAbierto()) cerrarHojaCapas();
+  else abrirHojaCapas();
 });
 vista.plegarPanel(false);
+// En móvil, tocar fuera de la hoja (en el mapa o en la barra) la cierra; el «+N» ya la alterna.
+document.addEventListener("pointerdown", (evento) => {
+  if (!esMovil() || !panelAbierto()) return;
+  const destino = evento.target;
+  if (destino?.closest?.(".pc-cuerpo") || destino?.closest?.("#mas-capas")) return;
+  cerrarHojaCapas({ devolverFoco: false });
+});
+// Una hoja a la vez en móvil: abrir una ficha pliega la de capas.
+new MutationObserver(() => {
+  if (document.body.dataset.ficha === "abierta" && esMovil()) cerrarHojaCapas({ devolverFoco: false });
+}).observe(document.body, { attributes: true, attributeFilter: ["data-ficha"] });
+// La atribución de Leaflet sube por encima de la barra de modos y su fila (`--modos-alto`).
+const dock = document.getElementById("dock");
+const medirDock = () => {
+  const alto = esMovil() ? Math.ceil(dock.getBoundingClientRect().height) : 0;
+  document.documentElement.style.setProperty("--modos-alto", `${alto}px`);
+};
+globalThis.ResizeObserver ? new ResizeObserver(medirDock).observe(dock) : medirDock();
+globalThis.addEventListener?.("resize", medirDock);
 
 for (const capa of CONFIG.capas) {
   const casilla = document.getElementById(`capa-${capa.id}`);
@@ -225,6 +287,7 @@ document.addEventListener("keydown", (evento) => {
     return;
   }
   if (avisos?.cancelarPunto()) return; // Escape primero cancela el modo punto
+  if (cerrarHojaCapas()) return; // y pliega la hoja de capas antes que la ficha (#856)
   if (document.body.dataset.ficha === "abierta") controlador.cerrarFicha();
 });
 
