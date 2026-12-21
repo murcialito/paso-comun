@@ -386,7 +386,7 @@ def test_ca6_informe_v3_predecesores_y_cadena_de_ids(tmp_path: Path) -> None:
     assert by_subject["VP-1"]["predecesores_anteriores"] == [v2_id, v1_id]
     assert report_to_geojson_text(read_report(path)) == path.read_text(encoding="utf-8")
 
-    # `cambio_criterio`: @2 → @3, sin ids; el camino de tierra solo se cuenta en Catastro VT.
+    # `cambio_criterio`: @3 → @4, sin ids; el camino de tierra solo se cuenta en Catastro VT.
     change = report.criterion_change
     assert change is not None and change.previous_criterion == "discrepancia_trazados@3"
     block = json.dumps(document["properties"]["cambio_criterio"])

@@ -364,8 +364,9 @@ def test_ca4_los_dos_casos_de_la_issue_por_la_cli(
         if r.source_a == "via_pecuaria_oficial" and r.source_b == "ign_red_transporte"
     ]
     # @2 → @3: el sur, el único que quedaba con @2, desaparecía. Desde #846 el bloque es @3 → @4
-    # y en @3 ya no salía ninguno de los dos: no hay fila de vía → IGN que desaparezca.
-    assert all(row.disappeared == 0 for row in rows)
+    # y en @3 ya no salía ninguno de los dos: ni @3 ni @4 tienen indicios vía → IGN, así que el
+    # bloque no lleva esa fila (comprobarlo con `all` sobre una lista vacía no probaría nada).
+    assert rows == []
     assert change.unpaved_inside == ()
     document = json.loads((out / "publicable" / f"{fx.INE}.geojson").read_text(encoding="utf-8"))
     block = document["properties"]["cambio_criterio"]
