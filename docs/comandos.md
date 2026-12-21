@@ -674,6 +674,22 @@ uv run python -m parcel_intel.cli.main revision-franja --municipio 28043 [--muni
 # antes. La casación del fichero de cruces de `paquete-indicios` solo cuenta las features publicadas. En el repo privado, `exportar-decisiones` y `desplegar-backoffice` copian el miembro de la entrada de publicación a ese directorio antes de importar o preparar.
 uv run python -m parcel_intel.cli.main revision-indicios --municipio 28043 [--municipio ...] [--ambito] [--curated curated/indicios] [--revisoras curated/candidatos/revisoras.json] [--publicado site/datos] [--revisables data/derived/discrepancias/revisables]
 
+# Traslado de revisiones tras un cambio de criterio (historia #847, ADR 0148; SOLO LOCAL, lo lanza el fundador en la pasada de un criterio nuevo). Las revisiones y comprobaciones de
+# campo VIGENTES (rechazo siempre; aprobación o comprobación con la huella del elemento viejo) de un tramo o candidato cuyo id ya no existe pasan al ÚNICO elemento nuevo equivalente:
+# indicios, tramo con el indicio viejo en `ids_anteriores` (o el mismo indicio), mismo tipo, misma vía (o los dos sin eje) y solape de km >= 0,5 sobre la mayor longitud; candidatos, mismo
+# trazado y fuente y solape mutuo >= 0,5 a 2 m. Solo 1->1. Los demás van a `sin_traslado` con motivo cerrado (`ambiguo_varios_destinos`, `ambiguo_varios_origenes`, `sin_pareja`,
+# `solape_insuficiente`, `tipo_distinto`, `via_distinta`, `no_vigente`) y siguen huérfanos. El lado anterior de los indicios es lo publicado MÁS la colección revisable (#870): así viajan
+# también los rechazos de los tramos retirados. Escribe SOLO `curated/<indicios|candidatos>/<ine>/traslados/<AAAA-MM-DD>-<criterio_destino>.json` (`traslado_revision@1`: método,
+# criterios, umbral, procedencia con el commit de --anterior-indicios y la ruta relativa de --anterior-candidatos, traslados con huellas de origen y destino y solape, y `sin_traslado`);
+# nunca edita uno existente (FALLO) ni toca `revisiones/`. Lo leen los lectores de revisiones de indicios y candidatos y de `curated/campo` (que mira `../indicios` y `../candidatos`): la
+# revisión original, entera, se resuelve sobre el destino. `publicar-discrepancias` y `publicar-candidatos` fallan el municipio con un mensaje fijo si un traslado tiene origen sin
+# revisión ni comprobación, destino no publicado (salvo cadena), indicio de destino distinto o destino repetido. Salida: `<ine> <colección>: N trasladados, M sin traslado (<motivo> n, …)`
+# y, salvo --sin-lista, `  sin traslado <id>: <motivo>[ -> <ids>]`; `<ine>: nada que trasladar`; `FALLO <ine>: <motivo>` (sale con 1). Pasada (orden obligatorio): 1) exportar e importar
+# las decisiones pendientes del backoffice (fusiona el fundador); 2) copiar data/derived/candidatos/interno/ aparte; 3) regenerar con el criterio nuevo; 4) `publicar-discrepancias
+# --salida <tmp> --revisables <tmp>/revisables`; 5) `trasladar-revisiones`; 6) `publicar-discrepancias` y `publicar-candidatos` sobre site/datos; 7) subir la entrada de publicación.
+# `curated/…/traslados/` y `site/datos/` van en una PR que fusiona el fundador. Ningún workflow lo ejecuta.
+uv run python -m parcel_intel.cli.main trasladar-revisiones --municipio 28043 [--municipio ...] [--ambito] --nuevo-indicios <tmp> --nuevo-revisables <tmp>/revisables [--anterior-indicios site/datos] [--anterior-revisables data/derived/discrepancias/revisables] [--anterior-candidatos <copia>] [--nuevo-candidatos data/derived/candidatos/interno] [--curated curated] [--fecha AAAA-MM-DD] [--commit-anterior <hash>] [--sin-lista]
+
 # Comprobaciones de campo de indicios y candidatos (historia #655, ADR 0123): dato APARTE de la revisión (`comprobado_en_campo` | `no_comprobable`; sin registro = «sin comprobar»); no cambia
 # `confianza`, el estado de revisión, su huella ni `revisiones/<alias>.json`. Lee curated/campo/<ine>/<alias>.json (formato `campo@1`, entrada humana bajo la guardia de curated/**: la escribe
 # `importar-campo` (#658) en una PR del fundador; ningún agente escribe registros reales; un fichero por revisora; solo resultado, MES `AAAA-MM`, huella, alias = nombre del fichero,

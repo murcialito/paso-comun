@@ -424,11 +424,13 @@ def test_ca9_las_tres_constantes_son_iguales() -> None:
 
 def test_ca10_un_traslado_conserva_los_calificativos() -> None:
     """CA10. Si #847 (`trasladar-revisiones`) ya está en main al desarrollar esta historia, entonces un test comprueba que el traslado de un rechazo de candidato conserva `qualifiers`. Si no lo está, se anota en #847 como requisito."""
-    # #847 no estaba en main al desarrollar #839 (se anota en #847). Su diseño copia la revisión
-    # entera con `dataclasses.replace` y solo cambia el id y la huella: se comprueba que esa
-    # operación conserva los calificativos.
+    # #847 ya está en main: el traslado resuelve la revisión original entera sobre el candidato
+    # nuevo (`dataclasses.replace`, solo cambian id y huella) y conserva los calificativos.
+    from parcel_intel.domain.candidate_review import candidate_fingerprint, reconcile
+    from parcel_intel.domain.review_transfer import ReviewTransfer
+
     original = CandidateReview(
-        _cid("rechazado"),
+        "f000000000000001",
         "rejected",
         reviewed_by=A,
         reviewed_at=_when(),
@@ -437,16 +439,19 @@ def test_ca10_un_traslado_conserva_los_calificativos() -> None:
         origin="por_revisora",
         qualifiers=(DESPL,),
     )
-    movida = dataclasses.replace(
-        original, candidate_id=_cid("propuesto"), candidate_sha256="b" * 64
+    target = revision.candidates()["propuesto"]
+    transfer = ReviewTransfer(
+        "candidatos", original.candidate_id, None, "a" * 64, target.candidate_id, None,
+        candidate_fingerprint(target), 1.0,
+    )  # fmt: skip
+    state = reconcile(revision.report(), CandidateReviewSet((original,), transfers=(transfer,)))
+    (moved,) = (c for c in state.candidates if c.candidate.candidate_id == target.candidate_id)
+    assert moved.status == "rejected" and state.orphans == ()
+    (used,) = moved.used
+    assert used.qualifiers == (DESPL,)
+    assert used == dataclasses.replace(
+        original, candidate_id=target.candidate_id, candidate_sha256=candidate_fingerprint(target)
     )
-    assert movida.qualifiers == (DESPL,)
-    if hasattr(CandidateReviewSet, "transfers"):  # #847 ya en main
-        from parcel_intel.domain.candidate_review import (  # type: ignore[attr-defined]
-            _move,
-        )
-
-        assert "replace(" in _source(_move)
 
 
 # --- CA11 -----------------------------------------------------------------------------------

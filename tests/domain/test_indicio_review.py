@@ -12,6 +12,7 @@ from parcel_intel.domain.indicio_review import (
     ReviewedIndicio,
     reconcile_indicios,
 )
+from parcel_intel.domain.review_transfer import ReviewTransfer
 from tests.fixtures.indicios_revision import (
     ID_A,
     ID_B,
@@ -331,3 +332,59 @@ def test_820_una_aprobacion_caducada_no_baja_la_prioridad() -> None:
     )
     state = _state(stale)
     assert [i.tramo_id for i in state.by_priority()] == [ID_A, ID_B, ID_C, ID_D]
+
+
+# -- Traslados (historia #847, ADR 0148) ------------------------------------------------------
+
+OLD_TRAMO, OLD_INDICIO = "a000000000000001", "c000000000000001"
+
+
+def _moved(target_id: str = ID_A, target_indicio: str = INDICIO_AB) -> ReviewTransfer:
+    return ReviewTransfer(
+        "indicios", OLD_TRAMO, OLD_INDICIO, "1" * 64, target_id, target_indicio,
+        fingerprint_of(target_id) if target_id in (ID_A, ID_B, ID_C, ID_D) else "2" * 64, 1.0,
+    )  # fmt: skip
+
+
+def _old(status: str = "approved", sha: str | None = "1" * 64) -> IndicioReview:
+    return _review(
+        OLD_TRAMO, OLD_INDICIO, "ana", status=status, sha=sha,
+        note="Motivo." if status == "rejected" else None,
+    )  # fmt: skip
+
+
+def _with(*reviews: IndicioReview, transfers: tuple[ReviewTransfer, ...]) -> IndicioReviewState:
+    return reconcile_indicios(
+        INE, reviewables(), IndicioReviewSet(tuple(reviews), transfers=transfers)
+    )
+
+
+def test_traslado_vigente_aprueba_el_destino_y_no_deja_huerfana() -> None:
+    state = _with(_old(), transfers=(_moved(),))
+    item = _by_id(state)[ID_A]
+    assert item.status == "approved" and len(item.transferred) == 1
+    assert item.transferred[0].tramo_id == ID_A and item.transferred[0].reviewed_by == "ana"
+    assert state.orphans == ()
+
+
+def test_aprobacion_caducada_en_el_origen_no_viaja_y_sigue_huerfana() -> None:
+    state = _with(_old(sha="7" * 64), transfers=(_moved(),))
+    assert _by_id(state)[ID_A].status == "proposed"
+    assert [o.review.tramo_id for o in state.orphans] == [OLD_TRAMO]
+
+
+def test_rechazo_viaja_con_su_nota_aunque_no_tenga_huella() -> None:
+    state = _with(_old("rejected", sha=None), transfers=(_moved(),))
+    item = _by_id(state)[ID_A]
+    assert item.status == "rejected" and item.used[0].review_note == "Motivo."
+
+
+def test_destino_no_publicado_deja_la_original_huerfana() -> None:
+    state = _with(_old(), transfers=(_moved("f000000000000001", "f000000000000001"),))
+    assert [o.review.tramo_id for o in state.orphans] == [OLD_TRAMO]
+
+
+def test_indicio_de_destino_distinto_del_publicado_falla_sin_valores() -> None:
+    with pytest.raises(InvalidIndicioReviewError) as error:
+        _with(_old(), transfers=(_moved(ID_A, "f000000000000001"),))
+    assert "f000000000000001" not in str(error.value)

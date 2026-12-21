@@ -171,6 +171,7 @@ from parcel_intel.domain.published_series import (
     select_recorrido,
 )
 from parcel_intel.domain.published_stretches import StretchNotPublishableError
+from parcel_intel.domain.review_transfer import transfer_problem
 from parcel_intel.domain.street_directory_citation import StreetCitationNotPublishableError
 from parcel_intel.domain.withdrawn_pieces import (
     MunicipalWithdrawnPieces,
@@ -639,8 +640,12 @@ class PublishDiscrepanciesUseCase:
             own = FieldCheckSet(
                 tuple(c for c in checks.checks if c.collection == "indicios")
                 if checks is not None
-                else ()
+                else (),
+                tuple(t for t in checks.transfers if t.collection == "indicios")
+                if checks is not None
+                else (),
             )
+            self._check_transfers(items, review_set, own)
             field_state = reconcile_field_checks(code, items, None, own)
         except FieldCheckFileError as error:
             raise _MunicipalityFailed(f"{_FIELD}: {error.detail}") from error  # sin la ruta
@@ -657,6 +662,26 @@ class PublishDiscrepanciesUseCase:
         if marking.notes is None:
             return build
         return replace(build, publication=with_review_marks(publication, marking))
+
+    @staticmethod
+    def _check_transfers(
+        items: Sequence[ReviewableIndicio],
+        review_set: IndicioReviewSet | None,
+        checks: FieldCheckSet,
+    ) -> None:
+        """Traslados de indicios válidos ante lo que se va a publicar, antes de retirar (#847,
+        ADR 0148, CA6). Los de revisiones y los de campo salen de los mismos ficheros."""
+        found = review_set.transfers if review_set is not None else ()
+        transfers = tuple(t for t in found or checks.transfers if t.collection == "indicios")
+        if not transfers:
+            return
+        origins = {c.element_id for c in checks.checks}
+        if review_set is not None:
+            origins |= {r.tramo_id for r in review_set.reviews}
+        present: dict[str, str | None] = {item.tramo_id: item.indicio for item in items}
+        problem = transfer_problem(transfers, present, origins)
+        if problem is not None:
+            raise _MunicipalityFailed(f"{_REVIEW}: {problem}")
 
     def _indicio_stretches(
         self,
