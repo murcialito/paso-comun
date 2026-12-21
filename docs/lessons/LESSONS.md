@@ -2719,3 +2719,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un `schedule` que usara la clave completa (empieza por el commit de `main` del público) lanzaría una republicación completa con cada PR de código fusionada o con la propia PR de republicación. En un sondeo solo cuentan las posiciones 2-4 y 8-9 de la clave (`curated/{candidatos,indicios,campo}` y los dos catálogos); `site/datos` y el commit no.
 - Sin clave previa un sondeo da trabajo (`-n "$previa"` se comprueba aparte): el primer intento nunca se salta.
   - **Aplica a**: plantillas de workflows del privado con `schedule`; cambios en la composición de la clave (si se reordena, actualizar `cut -f`).
+
+## Aligerar capas publicadas (#877)
+
+- `camino_actual` ya no lleva `procedencia` por rasgo: va en la colección y en `.procedencia.json`, que es lo único que leen el visor (`controlador.js`), el GPX y el kit de campo (`procedencia` sigue en su lista blanca, pero es opcional). `vias_pecuarias` y montes la conservan. Antes de quitar un campo publicado, `grep` en `site/`, `kit_campo/` y `published_layers/`.
+- `servidumbre_cauces` y `planeamiento` pasan por `drop_repeated_vertices` (solo vértices consecutivos idénticos tras redondear a 6 decimales; sin pérdida). Ganan poco (1-2 %): el peso está en la geometría y reducirlo más exige ADR.
+- Sin `data/` en un worktree se puede republicar transformando los GeoJSON ya publicados con las mismas funciones del sink, comprobando antes que `dump_compact(json.loads(x)) == x`.
