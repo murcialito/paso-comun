@@ -2704,6 +2704,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Una cobertura histórica sin unidades aceptadas pide `today()` para la fecha de su procedencia: el reloj que lanza de la republicación hace fallar esos municipios con `reloj`. Es lo que se quiere (una fecha de hoy en lo publicado es el riesgo de #829); los tests del ensayo inyectan una cobertura vacía de fecha fija.
 - El ensayo copia todo `site/datos` (17 MB): `publicar-*` regeneran `indice.json` entero leyendo las capas ya publicadas, así que un temporal con solo los ficheros del municipio daría un índice sin los demás.
 
+## Lección de #846: el pseudo-eje con holgura y los vértices agudos
+
+- Un rayo por la normal interior desde un **vértice** cuya arista vecina forma menos de 90° con la de la pieza sale del polígono nada más empezar: no corta nada (o corta lejos, en un polígono no convexo) y una regla «sin corte → `h`» deja ese extremo `h` fuera de la franja. En el triángulo de 60 × 200 m del CA1 eran 12 m. La regla de los rayos solo vale en el interior de las aristas; en un vértice agudo hay que medir la distancia real del punto desplazado al borde.
+  - **Aplica a**: `domain/strip_pseudo_axis.py` y cualquier medida de ancho local por rayos desde el borde (#844).
+- Antes de crear el módulo que nombra un diseño, comprobar que no existe: `domain/strip_axis.py` ya era el eje de Voronoi del ADR 0091 y `Write` lo sobrescribió sin avisar (se restauró con `git checkout`). El recorrido de piezas vive en `strip_pseudo_axis.py`.
+  - **Aplica a**: desarrollo; arquitecto al proponer nombres de módulo.
+- Para que un predecesor sea el id **publicado**, las muestras del pseudo-eje anterior se grabaron en una fixture con el código de `main` antes de tocarlo (`tests/fixtures/historia_846/`), y el id @3 de un escenario sintético se calculó igual. Copiar el algoritmo viejo a mano en el test no prueba nada si la copia ya tiene el cambio.
+  - **Aplica a**: cualquier cambio de versión de un criterio que deba conservar ids anteriores.
+- Al rechazar en el lector de candidatos un `criterio_discrepancias` distinto del actual, caen todas las fixtures que escribían un criterio inventado (`"x"`, `"c"`, `criterio_sintetico@1`): se regeneran con su generador o se pone el criterio real. Y los prefijos de `record_id` fijados a mano en `test_historia_416.py` (los usan 706, 730, 748 y 772) cambian con cada versión del criterio: se sacan del escenario de #459 con el código nuevo, por orden de registro.
+  - **Aplica a**: cualquier subida de `discrepancia_trazados`.
 ## [2026-12-21] Historia #870 — colección revisable interna de los indicios (hija A de #868)
 
 - **Lección** (#870): cuando una comprobación lee «lo publicado» y lo publicado va a depender de decisiones, la colección que se revisa tiene que salir de la tubería **antes** de aplicar las decisiones (`layer_text` de la publicación unida y sin marcar), no de `site/datos`. Así retirar un tramo del mapa no deja huérfana su revisión. Lo publicado es la revisable menos los retirados; el lector del dominio (`merge_revisable`) lo verifica con la huella `huella_indicio@1` y con un recuento público (`retirados_por_revision`), sin publicar ids.

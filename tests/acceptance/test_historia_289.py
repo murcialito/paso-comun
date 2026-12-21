@@ -9,7 +9,8 @@ Adaptaciones anotadas:
 - CSS: el diseño ponía las reglas nuevas en `DOSSIER_CSS`, pero CA1 exige que un dossier
   sin ficha de inventario sea byte a byte el de #190. Van en `INVENTORY_CSS`, que la
   plantilla solo añade a `<style>` si hay ficha. Las huellas `HTML_190` se calcularon con
-  el código de `main` (efc019c) sobre las mismas variantes sintéticas, antes de #289.
+  el código de `main` (efc019c) sobre las mismas variantes sintéticas, antes de #289. Las
+  cuatro de la ficha de discrepancia se recalcularon en #846: solo cambia «v3» por «v4».
 - Redondeo (fe de erratas del arquitecto en la issue): 12,35 da «12,3» con
   `floor(v * 10 + 0.5)` sobre el `float`; los ejemplos del test son 0,04, 1234,5 y el
   trazado de tres partes.
@@ -116,15 +117,15 @@ HTML_190: dict[tuple[str, str, str], str] = {
         "15330c11b979a6018738e692d0236c46aeff3baa6cfd94b59bed73e8afd414ff"
     ),
     ("disc", "sin_img", "sin_norm"): (
-        "4bf0c0421c0d8a9bc3821fe7c5155c231b9db116bbd375fe3c65b624c294a1c5"
+        "10c88c266d0320b4556bda4d9f899b2bbe41245f386f5241ebe37473e94aa97d"
     ),
     ("disc", "sin_img", "norm"): (
-        "01793b2d6425592de69f9dbb8ab3e1d596cce5742dbffe9301971153811729ea"
+        "d01f88fed2c755971ca20fdfd01dd4a729855aea80e4154ef24049c2b3150931"
     ),
     ("disc", "img", "sin_norm"): (
-        "b0eacaa385bf4e187daf2f23fc0877707514b04095ca96134cefbfd822454eef"
+        "14ab75f7b7b39f4f0c9b2a995319cb2e72a3d8c13b91500799d00d71df500e22"
     ),
-    ("disc", "img", "norm"): ("0fb140762b139f241b4778fa144d825a578a2b69cc7178776331d51a27f4dd12"),
+    ("disc", "img", "norm"): ("ccc83ffbb703632769ab2bcc7bc410e6ceec4295b37a982c393da65d4fa71183"),
 }
 """sha256 del HTML que producía #190 (código de `main` en efc019c) por variante. Las cuatro
 `disc` se recalcularon en #542: la ficha de discrepancia cita el criterio, que pasó a

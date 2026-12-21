@@ -94,7 +94,7 @@ def test_formato_y_claves(tmp_path: Path) -> None:
     ]
     assert document["tipo"] == "prioridad_red_interna"
     assert document["crs"] == "EPSG:25830"
-    assert document["metodo"] == "prioridad_red/1"
+    assert document["metodo"] == "prioridad_red/2"
     assert document["pesos"] == {"une_partes": 2, "fondo_de_saco": 1}
     first = document["prioridades"][0]
     assert first["resultado"] == "une_partes" and first["puntuacion"] == 3

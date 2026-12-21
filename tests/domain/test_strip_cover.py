@@ -19,6 +19,7 @@ from parcel_intel.domain.geometry import (
     ring_signed_area,
 )
 from parcel_intel.domain.strip_cover import strip_cover, strip_parts, strip_sections
+from parcel_intel.domain.strip_pseudo_axis import strip_axis_pieces
 
 
 def _rect(x0: float, y0: float, x1: float, y1: float) -> tuple[Point, ...]:
@@ -46,10 +47,12 @@ MESSY = Geometry(
 
 
 def test_las_secciones_van_alineadas_con_las_muestras_del_pseudo_eje() -> None:
-    """Misma cantidad y mismo orden que `trail_samples`; `border + h·ν == sample.point`,
-    peso = 0,5 × la longitud de la pieza y la misma parte, también con hueco, anillo
+    """Misma cantidad y mismo orden que `trail_samples`; `border + mid_offset_m·ν ==
+    sample.point` (historia #846; antes `border + h·ν`, que sigue valiendo donde la pieza no se
+    mueve), peso = 0,5 × la longitud de la pieza y la misma parte, también con hueco, anillo
     degenerado y arista de longitud 0."""
     samples = trail_samples(MESSY)
+    pieces = strip_axis_pieces(MESSY)
     sections = strip_sections(MESSY)
     parts = strip_parts(MESSY)
     assert len(sections) == len(samples) == len(parts)
@@ -61,14 +64,17 @@ def test_las_secciones_van_alineadas_con_las_muestras_del_pseudo_eje() -> None:
         for part in (0, 1, 2)
     }
     with_section = 0
-    for sample, section in zip(samples, sections, strict=True):
+    for sample, section, piece in zip(samples, sections, pieces, strict=True):
         if section is None:
             continue
         with_section += 1
         h = half_width[sample.part]
+        assert piece.half_width_m == h
+        offset = piece.mid_offset_m
+        assert offset == h or offset < h
         bx, by = section.border
         nx, ny = section.normal
-        assert (bx + h * nx, by + h * ny) == pytest.approx(sample.point, abs=1e-9)
+        assert (bx + offset * nx, by + offset * ny) == pytest.approx(sample.point, abs=1e-9)
         assert 0.5 * section.piece_length_m == pytest.approx(sample.weight, abs=1e-12)
         assert math.hypot(nx, ny) == pytest.approx(1.0)
         assert 0.0 < section.width_m <= STRIP_SECTION_MAX_M

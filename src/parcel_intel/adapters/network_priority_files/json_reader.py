@@ -2,7 +2,9 @@
 
 Reconstruye exactamente el `MunicipalNetworkPriorityReport` que escribió
 `JsonNetworkPriorityWriter`. Sin fichero: `None`. JSON ilegible, forma inválida, CRS
-distinto de EPSG:25830 o un informe incoherente: `NetworkPriorityFileError`.
+distinto de EPSG:25830, un método distinto de `NETWORK_PRIORITY_METHOD` (historia #846: un
+informe `prioridad_red@1` no se mezcla con el pseudo-eje nuevo) o un informe incoherente:
+`NetworkPriorityFileError`.
 """
 
 import json
@@ -21,6 +23,7 @@ from parcel_intel.adapters.network_priority_files.models import (
 from parcel_intel.domain.discrepancy import Measurement
 from parcel_intel.domain.discrepancy_criterion import CriterionRef
 from parcel_intel.domain.network_priority import (
+    NETWORK_PRIORITY_METHOD,
     NETWORK_PRIORITY_WEIGHTS,
     AppliedWeight,
     IsolatedPart,
@@ -33,6 +36,7 @@ from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.ports.errors import NetworkPriorityFileError
 
 _MUNICIPALITY_RE = re.compile(r"\d{5}")
+OTHER_METHOD_MESSAGE = "informe de prioridad de otro método; regenera con `prioridad-red`"
 
 
 def _provenance(model: ProvenanceModel) -> Provenance:
@@ -96,6 +100,8 @@ def read_report(path: Path) -> MunicipalNetworkPriorityReport:
     if model.pesos != dict(NETWORK_PRIORITY_WEIGHTS):
         raise NetworkPriorityFileError(where, "pesos distintos de los del método")
     method = _method(model.metodo)
+    if method != NETWORK_PRIORITY_METHOD:
+        raise NetworkPriorityFileError(where, OTHER_METHOD_MESSAGE)
     try:
         return MunicipalNetworkPriorityReport(
             municipality_code=model.municipio,

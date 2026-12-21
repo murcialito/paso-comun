@@ -175,17 +175,19 @@ def test_versiones_con_antecesor_v1() -> None:
     dirt = ComparableTrail(TrailRef("r", ign), _line((-10.0, 51.5), (410.0, 51.5)))
     result = compare_trail_versions(_trail("v", "via_pecuaria_oficial", _canada()), ign, [dirt])
     assert result.current is not None and result.previous is not None
-    [ancestor] = result.ancestors
-    assert ancestor is not None
-    assert (result.current.criterion, result.previous.criterion, ancestor.criterion) == (
+    v2, v1 = result.ancestors
+    assert v2 is not None and v1 is not None
+    assert (result.current.criterion, result.previous.criterion, v2.criterion, v1.criterion) == (
         CRITERION,
         PREVIOUS_CRITERION,
-        ANCESTOR_CRITERIA[0],
+        *ANCESTOR_CRITERIA,
     )
     # Sin carretera asfaltada, @2 = @1; @3 cubre el lado largo por franja.
-    assert result.previous.evidence == ancestor.evidence
-    assert result.current.measurement("longitud_cubierta_por_franja_m") == pytest.approx(200.0)
-    assert result.newly_covered_bbox is not None
+    assert v2.evidence == v1.evidence
+    assert result.previous.measurement("longitud_cubierta_por_franja_m") == pytest.approx(200.0)
+    # Franja sin piezas movidas (historia #846): @4 = @3 salvo el criterio, y nada nuevo cubierto.
+    assert result.current.evidence == result.previous.evidence
+    assert result.newly_covered_bbox is None
     assert result.unpaved_strip_m == 0.0  # en vías pecuarias ya no se cuenta aparte
 
     # Sin discrepancia con @1, ninguna versión la tiene y no hay antecesores.

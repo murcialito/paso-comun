@@ -57,7 +57,7 @@ KNOWN_INDICIO = Discrepancy(
     counterpart_trails=(),
     confidence=0.5,
     evidence=(Measurement("longitud_no_coincidente_m", 730.25, "m"),),
-    criterion=ANCESTOR_CRITERIA[0],
+    criterion=ANCESTOR_CRITERIA[-1],  # @1
 )
 KNOWN_INDICIO_ID = "eeaa9ac3e1ec2182"
 

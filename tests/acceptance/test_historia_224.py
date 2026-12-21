@@ -586,7 +586,7 @@ def _discrepancy_publication() -> DiscrepancyLayerPublication:
     )
     report = MunicipalDiscrepancyReport(
         "28043",
-        "discrepancia_trazados@3",
+        "discrepancia_trazados@4",
         (),
         (DiscrepancyRecord("00000000000000a1", discrepancy, (), False),),
         True,

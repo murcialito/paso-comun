@@ -12,7 +12,10 @@ Precisión conocida del método: la fracción solapada tiene un error de hasta
 una franja se estima como área/perímetro (en un rectángulo 200 × 20 m sale
 9,09 m, no 10), así que un desplazamiento medido contra una franja se
 subestima en torno a un metro. Franjas muy curvas o de anchura irregular
-alejan el pseudo-eje del eje real.
+alejan el pseudo-eje del eje real. Desde el criterio @4 (historia #846, ADR 0147) el
+pseudo-eje no sale de la franja: donde la sección es más estrecha que `h` más una holgura
+(puntas, cabeceras recortadas) el punto se queda a esa holgura del borde opuesto
+(`strip_pseudo_axis.py`). Fuera de las puntas sigue a `h` del borde aunque la vía se estreche.
 """
 
 import math
@@ -54,7 +57,8 @@ from parcel_intel.domain.geometry import (
     shape_segments,
 )
 from parcel_intel.domain.provenance import Provenance
-from parcel_intel.domain.strip_cover import strip_cover, strip_sections
+from parcel_intel.domain.strip_cover import strip_cover, strip_sections_of
+from parcel_intel.domain.strip_pseudo_axis import AxisPiece, shifted, strip_axis_pieces
 
 DiscrepancyKind = Literal["AUSENTE_EN_FUENTE", "DESPLAZAMIENTO", "SOLAPE"]
 
@@ -164,23 +168,51 @@ def _pieces(
     return samples
 
 
+def _line_samples(shape: MultiLineGeometry) -> tuple[TrailSample, ...]:
+    samples: list[TrailSample] = []
+    for part, line in enumerate(shape.lines):
+        if len(line) < 2:
+            continue
+        for a, b in zip(line, line[1:], strict=False):
+            samples.extend(_pieces(a, b, (0.0, 0.0), 1.0, part))
+    return tuple(samples)
+
+
+def axis_samples(pieces: Sequence[AxisPiece]) -> tuple[TrailSample, ...]:
+    """Muestras de las piezas del pseudo-eje con holgura (`strip_axis_pieces`)."""
+    return tuple(
+        TrailSample(
+            point=shifted(piece.border_mid, piece.normal, piece.mid_offset_m),
+            weight=0.5 * piece.edge_length_m / piece.pieces_in_edge,
+            part=piece.part,
+            start=shifted(piece.border_start, piece.normal, piece.start_offset_m),
+            end=shifted(piece.border_end, piece.normal, piece.end_offset_m),
+        )
+        for piece in pieces
+    )
+
+
 def trail_samples(shape: TrailShape) -> tuple[TrailSample, ...]:
     """Muestras ordenadas y deterministas del trazado sujeto (§1c, paso 3).
 
-    Polilíneas: cada segmento troceado, peso L/n. Franjas: pseudo-eje por
-    desplazamiento interior del borde una semianchura media
-    `h = |área| / perímetro`, peso 0,5·L/n (la longitud total del sujeto es
-    el semiperímetro). Anillos de < 3 puntos o área 0 y líneas de < 2 puntos
-    no aportan muestras."""
-    samples: list[TrailSample] = []
+    Polilíneas: cada segmento troceado, peso L/n. Franjas: pseudo-eje con holgura al borde
+    opuesto (`strip_pseudo_axis.py`, ADR 0147): cada punto se desplaza por la normal interior la
+    semianchura media `h = |área| / perímetro`, salvo donde la sección es más estrecha que
+    `h + STRIP_AXIS_CLEARANCE_M`; peso 0,5·L/n (la longitud total del sujeto es el
+    semiperímetro). Anillos de < 3 puntos o área 0 y líneas de < 2 puntos no aportan
+    muestras."""
     if isinstance(shape, MultiLineGeometry):
-        for part, line in enumerate(shape.lines):
-            if len(line) < 2:
-                continue
-            for a, b in zip(line, line[1:], strict=False):
-                samples.extend(_pieces(a, b, (0.0, 0.0), 1.0, part))
-        return tuple(samples)
+        return _line_samples(shape)
+    return axis_samples(strip_axis_pieces(shape))
 
+
+def legacy_trail_samples(shape: TrailShape) -> tuple[TrailSample, ...]:
+    """El pseudo-eje anterior a la historia #846 (desplazamiento `h` en todo el anillo), tal
+    cual. Solo para los predecesores del ADR 0147; ningún criterio nuevo lo usa."""
+    if isinstance(shape, MultiLineGeometry):
+        return _line_samples(shape)
+
+    samples: list[TrailSample] = []
     for part, ring in enumerate(shape.rings):
         if len(ring) < 3:
             continue
@@ -253,7 +285,8 @@ def _rounded(value: float) -> float:
 
 @dataclass(frozen=True)
 class _Context:
-    """Pasos 1-5 del criterio, comunes a @1, @2 y @3: se calculan una sola vez."""
+    """Pasos 1-5 del criterio, comunes a los criterios que comparten pseudo-eje: se calculan
+    una vez por pseudo-eje (ADR 0147 §4)."""
 
     subject: ComparableTrail
     counterpart_source: SourceRef
@@ -265,11 +298,11 @@ class _Context:
     nearest: tuple[int | None, ...]
 
 
-def _context(
+def _check_inputs(
     subject: ComparableTrail,
     counterpart_source: SourceRef,
     counterpart_trails: Sequence[ComparableTrail],
-) -> _Context | None:
+) -> None:
     # 1. CRS.
     _check_crs(subject.shape)
     for trail in counterpart_trails:
@@ -281,12 +314,20 @@ def _context(
                 f"({counterpart_source.kind})."
             )
 
+
+def _context(
+    subject: ComparableTrail,
+    counterpart_source: SourceRef,
+    counterpart_trails: Sequence[ComparableTrail],
+    samples: tuple[TrailSample, ...],
+) -> _Context | None:
+    """Pasos 2-5 con las muestras `samples` del sujeto (paso 3: del pseudo-eje actual o, para
+    los predecesores, del anterior). `None` si no hay muestras."""
     # 2. Tolerancia y radio.
     tolerance = pair_tolerance_m(subject.ref.source.kind, counterpart_source.kind)
     radius = search_radius_m(tolerance)
 
     # 3. Muestreo del sujeto.
-    samples = trail_samples(subject.shape)
     if not samples:
         return None
 
@@ -437,19 +478,22 @@ def _classify(
 
 @dataclass(frozen=True)
 class TrailComparison:
-    """Un sujeto con el criterio actual, el anterior y los antecesores (ADR 0102, ADR 0126)."""
+    """Un sujeto con el criterio actual, el anterior y los antecesores (ADR 0102, ADR 0126,
+    ADR 0147)."""
 
-    current: Discrepancy | None  # criterio CRITERION (@3)
-    previous: Discrepancy | None  # criterio PREVIOUS_CRITERION (@2), idéntico al de antes
-    # Bbox (EPSG:25830) de las piezas que pasan a cubiertas con @3 frente a @2; None si ninguna.
+    current: Discrepancy | None  # criterio CRITERION (@4)
+    # Criterio PREVIOUS_CRITERION (@3), idéntico al de antes: con el pseudo-eje anterior.
+    previous: Discrepancy | None
+    # Bbox (EPSG:25830) de las piezas del pseudo-eje actual cubiertas con @4 y no con @3;
+    # None si ninguna.
     newly_covered_bbox: BBox | None = None
-    # Metros (pesos 0,5·L/n) que siguen sin cubrir con @3 pero que un camino SIN asfaltar
+    # Metros (pesos 0,5·L/n) que siguen sin cubrir con @4 pero que un camino SIN asfaltar
     # recorre por dentro de la franja: solo se cuentan, nunca tapan el indicio (decisión del
     # fundador en #542). Solo en sujetos fuera de `STRIP_COVER_UNPAVED_SUBJECTS` (#703); 0 si
     # no aplica.
     unpaved_strip_m: float = 0.0
-    # Un resultado por criterio de `ANCESTOR_CRITERIA` (hoy @1), en su orden; vacío si no hay
-    # muestras o si @1 no ve discrepancia (ADR 0126 §5).
+    # Un resultado por criterio de `ANCESTOR_CRITERIA` (@2, @1), en su orden y con el
+    # pseudo-eje anterior; vacío si no hay muestras o si @1 no ve discrepancia (ADR 0126 §5).
     ancestors: tuple[Discrepancy | None, ...] = ()
 
 
@@ -505,34 +549,56 @@ def compare_trail_versions(
     counterpart_source: SourceRef,
     counterpart_trails: Sequence[ComparableTrail],
 ) -> TrailComparison:
-    """El criterio actual (@3), el anterior (@2) y los antecesores (@1) con las mismas
-    distancias y secciones (ADR 0102 §4, ADR 0126 §3).
+    """El criterio actual (@4), el anterior (@3) y los antecesores (@2, @1) con las mismas
+    secciones (ADR 0102 §4, ADR 0126 §3, ADR 0147 §4).
 
     @1 = ADR 0025 tal cual. @2 = @1 más el cubrimiento por franja (`strip_cover`) de las
     contrapartes `paved_road`, solo si `strip_cover_applies`. @3 = @2, salvo que en los sujetos de
     `STRIP_COVER_UNPAVED_SUBJECTS` la franja se forma con todas las contrapartes a la vez,
-    asfaltadas o no (una racha mixta cuenta entera). `strip_cover` es monótona en las
-    contrapartes, así que @3 contiene a @2. Si @1 no ve discrepancia, ninguno la ve (la cobertura
-    solo crece) y no se calculan secciones."""
-    ctx = _context(subject, counterpart_source, counterpart_trails)
+    asfaltadas o no (una racha mixta cuenta entera). @4 = la regla de @3 con el pseudo-eje con
+    holgura (`trail_samples`); @3, @2 y @1 se calculan con el pseudo-eje anterior
+    (`legacy_trail_samples`), así que el predecesor es el id publicado. Si ninguna pieza se
+    mueve (o el sujeto es una línea) los dos pseudo-ejes coinciden y las distancias se calculan
+    una sola vez. Las secciones y el cubrimiento por franja dependen del borde, no del eje:
+    se calculan una vez. Si @1 no ve discrepancia con ninguno de los dos pseudo-ejes, ninguno
+    la ve (la cobertura solo crece) y no se calculan secciones."""
+    _check_inputs(subject, counterpart_source, counterpart_trails)
+    shape = subject.shape
+    pieces: tuple[AxisPiece, ...] = ()
+    if isinstance(shape, Geometry):
+        pieces = strip_axis_pieces(shape)
+        samples = axis_samples(pieces)
+        moved = any(piece.moved for piece in pieces)
+        legacy = legacy_trail_samples(shape) if moved else samples
+    else:
+        samples = legacy = trail_samples(shape)
+        moved = False
+    ctx = _context(subject, counterpart_source, counterpart_trails, samples)
     if ctx is None:
         return TrailComparison(current=None, previous=None)
-    covered_v1 = [d <= ctx.tolerance for d in ctx.distances]
-    ancestor_criterion, *later_ancestors = ANCESTOR_CRITERIA
-    base = _classify(ctx, covered_v1, ancestor_criterion, None)
-    if base is None:
+    old = _context(subject, counterpart_source, counterpart_trails, legacy) if moved else ctx
+    assert old is not None  # mismo número de muestras que `ctx`
+
+    v1_new = [d <= ctx.tolerance for d in ctx.distances]
+    v1_old = v1_new if old is ctx else [d <= old.tolerance for d in old.distances]
+    v2_criterion, v1_criterion = ANCESTOR_CRITERIA
+    base = _classify(old, v1_old, v1_criterion, None)
+    if base is None and (old is ctx or _classify(ctx, v1_new, v1_criterion, None) is None):
         return TrailComparison(current=None, previous=None)
-    ancestors = (base, *(_classify(ctx, covered_v1, c, None) for c in later_ancestors))
-    if not isinstance(subject.shape, Geometry) or not strip_cover_applies(
-        subject, counterpart_source
-    ):
+
+    def ancestors_of(v2: Discrepancy | None) -> tuple[Discrepancy | None, ...]:
+        return () if base is None else (v2, base)
+
+    if not isinstance(shape, Geometry) or not strip_cover_applies(subject, counterpart_source):
         return TrailComparison(
-            current=_classify(ctx, covered_v1, CRITERION, None),
-            previous=_classify(ctx, covered_v1, PREVIOUS_CRITERION, None),
-            ancestors=ancestors,
+            current=_classify(ctx, v1_new, CRITERION, None),
+            previous=None if base is None else _classify(old, v1_old, PREVIOUS_CRITERION, None),
+            ancestors=ancestors_of(
+                None if base is None else _classify(old, v1_old, v2_criterion, None)
+            ),
         )
 
-    sections = strip_sections(subject.shape)
+    sections = strip_sections_of(pieces)
     parts = [sample.part for sample in ctx.samples]
     margin = strip_border_margin_m(counterpart_source.kind)
     paved = [(i, c.shape) for i, c in enumerate(ctx.candidates) if c.paved_road]
@@ -546,29 +612,37 @@ def compare_trail_versions(
         return result.covered, result.counterpart_indices
 
     paved_cover = cover_of(paved)
-    covered_v2, strip_v2 = _with_strip(ctx, covered_v1, *paved_cover, margin)
-    previous = _classify(ctx, covered_v2, PREVIOUS_CRITERION, strip_v2)
-
     with_unpaved = unpaved_strip_cover_applies(subject, counterpart_source)
     all_cover = cover_of(paved + unpaved) if with_unpaved and unpaved else paved_cover
-    covered_v3, strip_v3 = _with_strip(ctx, covered_v1, *all_cover, margin)
-    current = _classify(ctx, covered_v3, CRITERION, strip_v3)
+
+    previous: Discrepancy | None = None
+    v2: Discrepancy | None = None
+    covered_v3 = v1_old
+    if base is not None:
+        covered_v2, strip_v2 = _with_strip(old, v1_old, *paved_cover, margin)
+        v2 = _classify(old, covered_v2, v2_criterion, strip_v2)
+        covered_v3, strip_v3 = _with_strip(old, v1_old, *all_cover, margin)
+        previous = _classify(old, covered_v3, PREVIOUS_CRITERION, strip_v3)
+    else:
+        covered_v3, _ = _with_strip(old, v1_old, *all_cover, margin)
+    covered_v4, strip_v4 = _with_strip(ctx, v1_new, *all_cover, margin)
+    current = _classify(ctx, covered_v4, CRITERION, strip_v4)
     newly = _samples_bbox(
-        ctx.samples, [c3 and not c2 for c2, c3 in zip(covered_v2, covered_v3, strict=True)]
+        ctx.samples, [c4 and not c3 for c3, c4 in zip(covered_v3, covered_v4, strict=True)]
     )
 
     unpaved_m = 0.0
     if current is not None and unpaved and not with_unpaved:
         dirt, _ = cover_of(unpaved)
         unpaved_m = math.fsum(
-            s.weight for s, c, d in zip(ctx.samples, covered_v3, dirt, strict=True) if d and not c
+            s.weight for s, c, d in zip(ctx.samples, covered_v4, dirt, strict=True) if d and not c
         )
     return TrailComparison(
         current=current,
         previous=previous,
         newly_covered_bbox=newly,
         unpaved_strip_m=_rounded(unpaved_m),
-        ancestors=ancestors,
+        ancestors=ancestors_of(v2),
     )
 
 

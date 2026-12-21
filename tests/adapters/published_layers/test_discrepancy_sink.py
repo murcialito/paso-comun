@@ -4,6 +4,7 @@ de peso e índice compartido. Datos SINTÉTICOS."""
 
 import dataclasses
 import json
+import re
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -88,7 +89,7 @@ def _publication(url: str = "https://example.invalid/vias") -> DiscrepancyLayerP
     )
     report = MunicipalDiscrepancyReport(
         "28043",
-        "discrepancia_trazados@3",
+        "discrepancia_trazados@4",
         (),
         (DiscrepancyRecord("00000000000000a1", discrepancy, (), False),),
         True,
@@ -128,7 +129,7 @@ def test_publica_la_lista_blanca_con_anillos_cerrados_y_procedencia(tmp_path: Pa
         "licencia": "CC BY 4.0",
         "redistribucion": "publicable",
     }
-    assert props["criterio"] == "discrepancia_trazados v3"
+    assert props["criterio"] == "discrepancia_trazados v4"
     assert props["comparacion"] == {
         "politica": "imagenes_comparacion v2",
         "seleccion": "ventana_antes_ahora v2",  # v2 desde #459
@@ -168,7 +169,9 @@ def test_publica_la_lista_blanca_con_anillos_cerrados_y_procedencia(tmp_path: Pa
     assert [i["franja"] for i in window["imagenes"]] == list(INDICIO_IMAGE_SLOTS)
     assert set(feature["properties"]["convergencia"]) == set(TABLE_KEYS)
     text = (tmp_path / published.path).read_text(encoding="utf-8")
-    assert "VP-2" not in text and "33.541" not in text and "0.7" not in text
+    # La confianza (0.7) no sale; un «410.7» de una coordenada del tramo no cuenta (#846).
+    assert "VP-2" not in text and "33.541" not in text
+    assert not re.search(r"(?<![\d.])0\.7(?!\d)", text)
     assert "00000000000000a1" not in text  # el record_id no sale
     sidecar = _load(tmp_path / "discrepancias" / "28043.geojson.procedencia.json")
     assert sidecar["redistribucion"] == "publicable"

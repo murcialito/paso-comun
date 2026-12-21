@@ -100,21 +100,24 @@ class CriterionRef:
     version: int
 
 
-CRITERION = CriterionRef(identifier="discrepancia_trazados", version=3)
-"""@3 (historia #703, ADR 0126): en las vías pecuarias, también un camino sin asfaltar del IGN que
-recorre la franja por dentro la cubre. @2 (historia #542, ADR 0102): una carretera asfaltada que
-recorre la franja por dentro la cubre. @1: solo la distancia al pseudo-eje (ADR 0025)."""
+CRITERION = CriterionRef(identifier="discrepancia_trazados", version=4)
+"""@4 (historia #846, ADR 0147): el @3 con el pseudo-eje de franja con holgura al borde opuesto
+(`strip_pseudo_axis.py`). @3 (historia #703, ADR 0126): en las vías pecuarias, también un camino sin
+asfaltar del IGN que recorre la franja por dentro la cubre. @2 (historia #542, ADR 0102): una
+carretera asfaltada que recorre la franja por dentro la cubre. @1: solo la distancia al
+pseudo-eje (ADR 0025)."""
 
-PREVIOUS_CRITERION = CriterionRef(identifier="discrepancia_trazados", version=2)
+PREVIOUS_CRITERION = CriterionRef(identifier="discrepancia_trazados", version=3)
 """Solo para calcular el predecesor de cada indicio y el bloque `cambio_criterio` (ADR 0102,
-ADR 0126)."""
+ADR 0126). Se calcula con el pseudo-eje anterior (`legacy_trail_samples`, ADR 0147 §4)."""
 
 ANCESTOR_CRITERIA: tuple[CriterionRef, ...] = (
+    CriterionRef(identifier="discrepancia_trazados", version=2),
     CriterionRef(identifier="discrepancia_trazados", version=1),
 )
 """Criterios anteriores al anterior cuyos ids públicos pueden seguir enlazados fuera (la capa
 publicada seguía en @1 al pasar a @3). Solo se usan para `predecesores_anteriores`, nunca en
-`cambio_criterio` (ADR 0126 §5)."""
+`cambio_criterio` (ADR 0126 §5). En este orden y con el pseudo-eje anterior (ADR 0147 §4)."""
 
 # --- Cubrimiento por franja (historia #542, ADR 0102; #703, ADR 0126). Razonados, no calibrados.
 STRIP_COVER_COUNTERPARTS: frozenset[SourceKind] = frozenset({"ign_red_transporte"})
@@ -131,6 +134,9 @@ STRIP_COVER_UNPAVED_SUBJECTS: frozenset[SourceKind] = frozenset({"via_pecuaria_o
 STRIP_SECTION_MAX_M = 150.0  # sección transversal más larga: más que la cañada (75 m)
 STRIP_COVER_MAX_ANGLE_DEG = 30.0  # ángulo máximo entre la contraparte y el borde (alineada)
 STRIP_COVER_MIN_ALIGNED_M = 25.0  # longitud mínima alineada de una racha (ruido)
+# Holgura mínima del pseudo-eje al borde opuesto (historia #846, ADR 0147). Razonada, no
+# calibrada: el mismo metro de margen con el que se mide que un tramo va dentro de la vía.
+STRIP_AXIS_CLEARANCE_M = 1.0
 
 
 def strip_border_margin_m(counterpart: SourceKind) -> float:
