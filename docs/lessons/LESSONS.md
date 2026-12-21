@@ -2718,3 +2718,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `site/vista.js`, `tests/site/visor.test.mjs`.
 - Sin Playwright instalado, las capturas se pueden hacer con el Chrome del equipo en modo sin interfaz por el protocolo de depuración (CDP) y el `WebSocket` global de Node 22, sirviendo `site/` con un servidor estático propio. Las de escritorio de un municipio con muchos trazados pasan de 400 KB en PNG: se reducen a 960 px de ancho y 256 colores con Pillow.
   - **Aplica a**: capturas de `docs/diseno/capturas/`.
+## Lección de #863: el sondeo del privado compara entradas, no el commit de `main`
+
+- Un `schedule` que usara la clave completa (empieza por el commit de `main` del público) lanzaría una republicación completa con cada PR de código fusionada o con la propia PR de republicación. En un sondeo solo cuentan las posiciones 2-4 y 8-9 de la clave (`curated/{candidatos,indicios,campo}` y los dos catálogos); `site/datos` y el commit no.
+- Sin clave previa un sondeo da trabajo (`-n "$previa"` se comprueba aparte): el primer intento nunca se salta.
+  - **Aplica a**: plantillas de workflows del privado con `schedule`; cambios en la composición de la clave (si se reordena, actualizar `cut -f`).
