@@ -2887,6 +2887,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - `capturar_visor.mjs` anota como «petición fallida» las teselas que Leaflet cancela al saltar de la vista de España al municipio; es intermitente también en `?municipio=` de `main`. Repite la captura antes de buscar un fallo propio. Para reducir las capturas de escritorio por debajo de 400 KB sin perder el ámbar, cuantiza con Pillow `FASTOCTREE` a 256 colores sin tramado (`MEDIANCUT` a 64 lo vuelve gris).
   - **Aplica a**: capturas del diseñador.
 
+## [2026-12-22] Historia #905 — Publicar los ejes secundarios y trasladar sus revisiones
+
+- Un oráculo de «mismos bytes que `main`» para la capa publicada se genera con un `git worktree` de `HEAD` y un test sintético ejecutado allí con `PYTHONPATH=<worktree>/src:<worktree>`: así se obtiene el sha256 antes de tocar el código. Los tests de publicación necesitan `tests/conftest.py` (cambia la fuente de series por una fixture): fuera de pytest dan «sin manifiesto de la serie de vuelos».
+  - **Aplica a**: `tests/acceptance/test_historia_905.py`, historias que prometen «no cambia ningún byte».
+- Un campo opcional que no debe mover la huella de lo ya publicado se añade al diccionario de la huella solo si está presente (aquí `eje_n`, `eje_tipo`…), y a los sidecars solo si su recuento es > 0. Si no, la «no regresión» falla por una clave a 0.
+  - **Aplica a**: `src/parcel_intel/domain/indicio_package.py`, `src/parcel_intel/adapters/published_layers/discrepancy_sink.py`.
+- Al sustituir una guarda temporal de una hija anterior, quita también su rastro en la salida del CLI y en `docs/comandos.md`, y cambia sus tests al comportamiento nuevo (recuentos, orden y claves), no los relajes.
+  - **Aplica a**: `tests/acceptance/test_historia_459.py`, `docs/comandos.md`.
+- El paso de unidad a tramos del traslado no puede reutilizar la comprobación `old.route != new.route` (la clave de vía incluye el eje): se compara la vía base y se omite esa comprobación solo en ese caso.
+  - **Aplica a**: `src/parcel_intel/domain/review_transfer.py`.
 - **Lección**: una página pública que espera revisión jurídica se protege con una puerta por huella (ADR 0047) y un interruptor en `site/config.js` atado por test a la existencia del fichero (patrón de `inventario`, #238): sin revisión no hay página, no hay enlace y no hay 404. La huella cubre texto, aviso y rótulo del enlace, de modo que cambiar cualquiera caduca la revisión; el comando retira la página ya generada si la revisión falta o caduca. El fichero de revisión no guarda el nombre de quien revisa (historia #249).
   - **Aplica a**: implementación (páginas estáticas gated por revisión humana).
 ## [2026-12-22] Historia #864 — Modo Historia (cortina entre un vuelo antiguo y la ortofoto)

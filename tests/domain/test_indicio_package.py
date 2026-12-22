@@ -460,3 +460,43 @@ def test_760_imagenes_revision_en_lista_blanca_y_metodo() -> None:
     assert "imagenes_revision.extra: clave fuera de la lista blanca" in indicio_package_problems(
         document, "paquete"
     )
+
+
+_AXIS_BLOCK = {"n": 1, "tipo": "ramal", "sale_de": 0, "km_empalme_m": 1234}
+
+
+def test_905_el_eje_del_tramo_solo_cambia_la_huella_si_esta_presente(tmp_path: Path) -> None:
+    """#905, CA7: el bloque `tramo.eje` es opcional; con él la huella cambia, y la barrera y el
+    paquete lo admiten. Sin él, la huella de referencia no cambia."""
+    path: list[str | int] = ["features", 0, "properties", "tramo", "eje"]
+    base = _sha(tmp_path / "a", mutated(["type"], "FeatureCollection"))
+    assert base == "6bd4fa8ef79b3e53a6f5e05996ed097ed3df74470f2431f36646f9b086db4720"
+    branch = _sha(tmp_path / "b", mutated(path, _AXIS_BLOCK))
+    assert branch != base
+    other = _sha(tmp_path / "c", mutated(path, {**_AXIS_BLOCK, "n": 2}))
+    assert other not in (base, branch)
+    part = _sha(
+        tmp_path / "d",
+        mutated(path, {"n": 2, "tipo": "parte", "sale_de": None, "km_empalme_m": None}),
+    )
+    assert part not in (base, branch, other)
+    file = _file(tmp_path / "e", mutated(path, _AXIS_BLOCK))
+    item = reviewable_indicios(file)[0]
+    entorno = {"vias_pecuarias": {"estado": "sin_datos", "motivo": "capa sin publicar"}}
+    entorno["camino_actual"] = entorno["vias_pecuarias"]
+    package = build_indicio_package(file, item, entorno)
+    assert indicio_package_problems(package, "paquete") == ()
+    properties = package["propiedades"]
+    assert isinstance(properties, dict) and properties["tramo"]["eje"] == _AXIS_BLOCK
+
+
+def test_905_un_eje_fuera_de_la_lista_blanca_se_rechaza(tmp_path: Path) -> None:
+    file = _file(tmp_path, mutated(["features", 0, "properties", "tramo", "eje"], _AXIS_BLOCK))
+    item = reviewable_indicios(file)[0]
+    entorno = {"vias_pecuarias": {"estado": "sin_datos", "motivo": "capa sin publicar"}}
+    entorno["camino_actual"] = entorno["vias_pecuarias"]
+    package = build_indicio_package(file, item, entorno)
+    properties = package["propiedades"]
+    assert isinstance(properties, dict)
+    properties["tramo"]["eje"] = {**_AXIS_BLOCK, "propietario": "x"}
+    assert indicio_package_problems(package, "paquete") != ()

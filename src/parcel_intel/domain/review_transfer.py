@@ -110,7 +110,7 @@ class TransferElement:
     indicio: str | None  # indicio_id (None en candidatos)
     previous_ids: tuple[str, ...]  # ids_anteriores del indicio (vacío en candidatos)
     kind: str  # tipo del indicio; en candidatos, fuente y trazado
-    route: str | None  # tramo.via (None sin eje y en candidatos)
+    route: str | None  # axis_key(tramo.via, tramo.eje) (None sin vía y en candidatos; ADR 0160 §7)
     interval_km: tuple[float, float] | None  # km_inicio, km_fin si con_eje
     lines: tuple[Line, ...]  # tramo de candidato en EPSG:25830 (vacío en indicios)
     fingerprint: str  # huella vigente (indicio_fingerprint / candidate_fingerprint)
@@ -211,6 +211,11 @@ def km_overlap(a: tuple[float, float] | None, b: tuple[float, float] | None) -> 
     return shared / length if length > 0 else 0.0
 
 
+def base_route(route: str) -> str:
+    """La vía de una clave de eje (`vp-…~n` → `vp-…`; el principal, tal cual; ADR 0160 §4)."""
+    return route.split("~", 1)[0]
+
+
 def _covered_fraction(lines: Sequence[Line], other: MultiLineGeometry, tolerance: float) -> float:
     total = 0.0
     covered = 0.0
@@ -255,12 +260,20 @@ def _pair(
         )
         if not known:
             return "sin_pareja", 0.0
-        overlap = km_overlap(old.interval_km, new.interval_km)
+        unit_to_stretches = old.interval_km is None and new.interval_km is not None
+        if unit_to_stretches:
+            # De unidad a tramos (ADR 0160 §7): el indicio viejo, sin eje, y un tramo nuevo de la
+            # misma vía base (sea del eje que sea) se emparejan con solape 1. La regla 1→1 de
+            # siempre decide después si se traslada (un solo tramo) o es ambiguo.
+            same_route = old.route is not None and new.route is not None
+            overlap = 1.0 if same_route and old.route == base_route(str(new.route)) else 0.0
+        else:
+            overlap = km_overlap(old.interval_km, new.interval_km)
         if overlap < TRANSFER_MIN_OVERLAP:
             return "solape_insuficiente", overlap
         if old.kind != new.kind:
             return "tipo_distinto", overlap
-        if old.route != new.route:
+        if (old.route != new.route) and not unit_to_stretches:
             return "via_distinta", overlap
         return None, overlap
     if old.kind != new.kind:
