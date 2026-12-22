@@ -274,6 +274,7 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa nomenclator_ngbe --
 # municipio sin fichero no es error (sus vías salen con null; el resumen lo dice en `longitud del eje: N de M vías; municipios sin fichero de tramos-indicio: …`);
 # un fichero ilegible, de otro `metodo_eje` o con dos longitudes distintas para una vía sale con 1 y no escribe. El .procedencia.json gana `longitud_eje` {metodo, origen}.
 # Orden: `tramos-indicio` → `publicar-vias`. Los tests que llaman al comando pasan un --tramos-indicio inexistente para no leer data/.
+# Desde #906 (ADR 0160 §12) una vía con ejes secundarios (ramales y partes separadas del fichero interno `@4`) lleva además `ejes_secundarios: [{n, tipo, sale_de, km_empalme_m, longitud_eje_m}]` (por número, 2 decimales, sin recalcular); las demás vías no cambian de bytes. `longitud_eje_m` sigue siendo la del eje principal. El resumen añade cuántas vías tienen ejes secundarios.
 uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos] [--curated-vias curated/vias_pecuarias] [--curated-normativa curated/normativa] [--tramos-indicio data/derived/tramos_indicio/interno]
 
 # Publicar la cobertura del visor (historia #185, ADR 0051): contornos de los municipios con datos en site/datos/cobertura.geojson

@@ -65,6 +65,17 @@ class SecondaryAxis:
 
 
 @dataclass(frozen=True)
+class SecondaryAxisSummary:
+    """Lo que `vias.json` publica de un eje secundario, sin geometría (historia #906)."""
+
+    number: int  # ≥ 1, único en la vía
+    kind: SecondaryAxisKind
+    parent: int | None  # None en "parte"
+    junction_km_m: float | None  # None en "parte"
+    length_m: float
+
+
+@dataclass(frozen=True)
 class StripAxis:
     """Eje de una vía. Los campos de siempre son los del eje principal (número 0)."""
 

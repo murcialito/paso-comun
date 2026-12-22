@@ -18,6 +18,8 @@ Los indicios publicados ya llevan su tramo sobre el eje de la vía (`properties.
 7. **Dato publicado.** `publicar-vias --tramos-indicio <dir>` añade a cada vía `longitud_eje_m` (2 decimales o `null`) leída del bloque `ejes` del fichero interno de cada municipio, sin recalcular; una vía con dos longitudes distintas o un `metodo_eje` distinto de `eje_franja_voronoi@1` es error y no se escribe nada. La procedencia gana `longitud_eje` {metodo, origen}. `vias.json` sube ~1 KB.
 8. **Textos.** Los de la propuesta de la issue, tal cual (`CONFIG.textos.ruta`); el aviso de km es copia literal de `STRETCH_KM_WARNING` (aprobado el 2026-12-01, #459), comprobada por un test.
 
+9. **Ejes secundarios (#906, enmienda).** La cinta de una vía con ramales o partes separadas deja de ser una sola: el principal marca cada empalme y cada eje secundario lleva su cinta debajo (ADR 0160 §12). `vias.json` gana `ejes_secundarios` solo en esas vías; `longitud_eje_m` sigue siendo la del principal. Sin la marca de sus rótulos, nada de esto se dibuja.
+
 ## Consecuencias
 - Hoy solo 32 vías tienen eje: `tramos-indicio` calcula el eje solo de las vías con algún indicio (la issue suponía 59 de 67). Las demás no salen en el buscador. Calcular el eje de todas es una historia aparte.
 - Sin red, backend ni capas nuevas; coste 0 €. Peso del sitio en verde.

@@ -743,7 +743,7 @@ from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
 from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
 from parcel_intel.domain.street_directory import MunicipalStreetRoadLayer
-from parcel_intel.domain.strip_axis import StripAxis
+from parcel_intel.domain.strip_axis import SecondaryAxisSummary, StripAxis
 from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
 from parcel_intel.domain.strip_package import queue_signals
 from parcel_intel.domain.strip_parcel_sources import StripSignalName
@@ -5323,8 +5323,9 @@ def publish_livestock_trail_routes(
     del eje de cada vía (`longitud_eje_m`) sale de los ficheros internos de `tramos-indicio` en
     `stretches_dir`; sin directorio, todas `null`."""
     missing_axes: list[str] = []
+    secondary_axes: dict[str, tuple[SecondaryAxisSummary, ...]] = {}
     try:
-        axis_lengths = _route_axis_lengths(stretches_dir, missing_axes)
+        axis_lengths = _route_axis_lengths(stretches_dir, missing_axes, secondary_axes)
     except IndicioStretchFileUnreadableError as error:
         print(
             f"ERROR {error.municipality_code}: el fichero interno de tramos-indicio no se puede "
@@ -5354,7 +5355,7 @@ def publish_livestock_trail_routes(
         return 1
     use_case = PublishLivestockTrailRoutesUseCase(
         published=PublishedTrailGeometrySource(published_dir),
-        sink=JsonLivestockTrailRouteSink(output_dir, axis_lengths),
+        sink=JsonLivestockTrailRouteSink(output_dir, axis_lengths, secondary_axes),
         legal_widths=CuratedLegalWidthCatalog(curated_dir),
         legal_statuses=AssociateLegalStatusesUseCase(
             CuratedLegalStatusCatalog(curated_dir, curated_dir.parent / "bocm_historico"),
@@ -5398,19 +5399,26 @@ def publish_livestock_trail_routes(
     for line in _route_summary(routes):
         print(line)
     with_axis = sum(1 for r in routes.routes if axis_lengths.get(r.route_id) is not None)
+    with_secondary = sum(1 for r in routes.routes if secondary_axes.get(r.route_id))
     print(
-        f"longitud del eje: {with_axis} de {len(routes.routes)} vías; municipios sin fichero "
+        f"longitud del eje: {with_axis} de {len(routes.routes)} vías "
+        f"({with_secondary} con ejes secundarios); municipios sin fichero "
         f"de tramos-indicio: {', '.join(missing_axes) or 'ninguno'}"
     )
     print(f"fichero: {output_dir / published.path} ({published.size_bytes} bytes)")
     return 0
 
 
-def _route_axis_lengths(stretches_dir: Path | None, missing: list[str]) -> dict[str, float | None]:
-    """{vía: longitud del eje} de los 7 municipios (#865). Una vía de dos municipios aparece en
-    los dos ficheros con el mismo eje: se toma una vez y se comprueba que coincide. Un municipio
-    sin fichero va a `missing` y el resumen lo dice (sus vías quedan con `null` si ningún otro
-    fichero las trae): no es un error, para no exigir `tramos-indicio` a quien solo publica."""
+def _route_axis_lengths(
+    stretches_dir: Path | None,
+    missing: list[str],
+    secondary: dict[str, tuple[SecondaryAxisSummary, ...]] | None = None,
+) -> dict[str, float | None]:
+    """{vía: longitud del eje} de los 7 municipios (#865; con `secondary`, #906 rellena también
+    sus ejes secundarios). Una vía de dos municipios aparece en los dos ficheros con el mismo
+    eje: se toma una vez y se comprueba que coincide. Un municipio sin fichero va a `missing` y
+    el resumen lo dice (sus vías quedan con `null` si ningún otro fichero las trae): no es un
+    error, para no exigir `tramos-indicio` a quien solo publica."""
     if stretches_dir is None:
         return {}
     reader = JsonRouteAxisLengthReader(stretches_dir)
@@ -5424,6 +5432,11 @@ def _route_axis_lengths(stretches_dir: Path | None, missing: list[str]) -> dict[
             if route_id in lengths and lengths[route_id] != value:
                 raise IndicioStretchFileUnreadableError(code)
             lengths[route_id] = value
+        if secondary is not None:
+            for route_id, axes in (reader.secondary_axes(code) or {}).items():
+                if route_id in secondary and secondary[route_id] != axes:
+                    raise IndicioStretchFileUnreadableError(code)
+                secondary[route_id] = axes
     return lengths
 
 

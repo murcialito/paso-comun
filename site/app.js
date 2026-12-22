@@ -41,6 +41,8 @@ import {
   RECORRIDO_TEXTOS_VALIDACION,
   RUTA_PENDIENTES,
   RUTA_PENDIENTES_VALIDACION,
+  RUTA_EJES_SECUNDARIOS,
+  RUTA_EJES_SECUNDARIOS_VALIDACION,
 } from "./config.js";
 import * as cinta from "./cinta.js";
 import { modeloCortina, posicionAClip, valorDeCortina } from "./cortina.js";
@@ -210,6 +212,9 @@ const textosRuta = Object.freeze({
   sinSituar: RUTA_PENDIENTES_VALIDACION === null ? null : RUTA_PENDIENTES.sinSituar,
   sinSituarUno: RUTA_PENDIENTES_VALIDACION === null ? null : RUTA_PENDIENTES.sinSituarUno,
   sinResultados: RUTA_PENDIENTES_VALIDACION === null ? null : RUTA_PENDIENTES.sinResultados,
+  // #906: rótulos de las cintas de los ejes secundarios, solo con su marca.
+  ramal: RUTA_EJES_SECUNDARIOS_VALIDACION === null ? null : RUTA_EJES_SECUNDARIOS.ramal,
+  parte: RUTA_EJES_SECUNDARIOS_VALIDACION === null ? null : RUTA_EJES_SECUNDARIOS.parte,
 });
 const raizRuta = document.getElementById("ruta");
 const vistaRuta = raizRuta

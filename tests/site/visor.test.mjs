@@ -11464,6 +11464,140 @@ test("H865 CA3: el buscador de vías filtra por nombre sin tildes y elige con te
   assert.equal(doc.raiz.getAttribute("hidden"), "");
 });
 
+// --- Historia #906: cintas de los ejes secundarios del modo Ruta ---------------------------------
+// Datos sintéticos: una vía de 7 km con un ramal (km 2,1 del principal), una parte separada y un
+// ramal del ramal 1.
+const configMod906 = await importar("config.js");
+const TEXTOS_EJES_906 = { ...TEXTOS_RUTA_865, ...configMod906.RUTA_EJES_SECUNDARIOS };
+const VIA_906 = {
+  id: "vp-9060601", nombre: "Vereda sintética con ramal", tipo: "Vereda", longitud_eje_m: 7000, municipios: [R_A.ine],
+  ejes_secundarios: [
+    { n: 1, tipo: "ramal", sale_de: 0, km_empalme_m: 2100, longitud_eje_m: 800 },
+    { n: 2, tipo: "parte", sale_de: null, km_empalme_m: null, longitud_eje_m: 400 },
+    { n: 3, tipo: "ramal", sale_de: 1, km_empalme_m: 300, longitud_eje_m: 150 },
+  ],
+};
+const f906 = (id, extra, ini, fin) => ({ id, properties: { etiqueta: `r-${id}`, tramo: { via: VIA_906.id, estado: "con_eje", km_inicio: ini, km_fin: fin, muy_corto: false, ...extra } } });
+const FEATURES_906 = [
+  f906("t0", {}, 1, 1.5),
+  f906("r1", { eje: { n: 1, tipo: "ramal", sale_de: 0, km_empalme_m: 2100 } }, 0.1, 0.3),
+  f906("r3", { eje: { n: 3, tipo: "ramal", sale_de: 1, km_empalme_m: 300 } }, 0.0, 0.1),
+  f906("p2", { eje: { n: 2, tipo: "parte", sale_de: null, km_empalme_m: null } }, 0.1, 0.2),
+];
+
+test("unidad: H906 ejesSecundarios valida y ordena los ejes de vias.json", () => {
+  const { ejesSecundarios } = cintaMod;
+  assert.deepEqual(ejesSecundarios(VIA_906).map((e) => [e.n, e.tipo, e.saleDe, e.kmEmpalme, e.longitudKm]), [
+    [1, "ramal", 0, 2.1, 0.8],
+    [2, "parte", null, null, 0.4],
+    [3, "ramal", 1, 0.3, 0.15],
+  ]);
+  assert.deepEqual(ejesSecundarios({ ...VIA_906, ejes_secundarios: undefined }), []);
+  assert.deepEqual(ejesSecundarios({ ...VIA_906, longitud_eje_m: null }), []);
+  const malos = [
+    { n: 1, tipo: "ramal", sale_de: 0, km_empalme_m: 9000, longitud_eje_m: 10 }, // empalme fuera del padre
+    { n: 2, tipo: "ramal", sale_de: 5, km_empalme_m: 1, longitud_eje_m: 10 }, // padre inexistente
+    { n: 3, tipo: "ramal", sale_de: 0, km_empalme_m: 1, longitud_eje_m: 0 }, // longitud no válida
+    { n: 4, tipo: "otro", sale_de: 0, km_empalme_m: 1, longitud_eje_m: 10 },
+    { n: 0, tipo: "parte", sale_de: null, km_empalme_m: null, longitud_eje_m: 10 },
+    { n: 5, tipo: "parte", sale_de: null, km_empalme_m: null, longitud_eje_m: 10 },
+    { n: 5, tipo: "parte", sale_de: null, km_empalme_m: null, longitud_eje_m: 20 }, // repetido
+    null,
+  ];
+  assert.deepEqual(ejesSecundarios({ ...VIA_906, ejes_secundarios: malos }).map((e) => e.n), [5]);
+});
+
+test("unidad: H906 tramosDeCinta reparte los tramos por eje y nunca pinta uno de eje secundario en el principal", () => {
+  const { tramosDeCinta } = cintaMod;
+  const r = tramosDeCinta(VIA_906, FEATURES_906, { ejesSecundarios: true });
+  assert.deepEqual(r.tramos.filter((t) => t.tipo === "indicio").map((t) => t.ids), [["t0"]]);
+  assert.deepEqual(r.empalmes, [{ n: 1, km: 2.1 }]);
+  assert.deepEqual(r.secundarios.map((e) => [e.n, e.tipo, e.longitudKm]), [[1, "ramal", 0.8], [2, "parte", 0.4], [3, "ramal", 0.15]]);
+  const indicios = (e) => e.tramos.filter((t) => t.tipo === "indicio").map((t) => [t.kmInicio, t.kmFin, t.ids]);
+  assert.deepEqual(indicios(r.secundarios[0]), [[0.1, 0.3, ["r1"]]]);
+  assert.deepEqual(r.secundarios[0].empalmes, [{ n: 3, km: 0.3 }]);
+  assert.deepEqual(indicios(r.secundarios[1]), [[0.1, 0.2, ["p2"]]]);
+  assert.deepEqual(r.secundarios[1].empalmes, []);
+  assert.deepEqual(indicios(r.secundarios[2]), [[0.0, 0.1, ["r3"]]]);
+  assert.deepEqual(r.sinSituar, []);
+  for (const e of [r, ...r.secundarios]) {
+    assert.equal(e.tramos[0].kmInicio, 0);
+    assert.equal(e.tramos.at(-1).kmFin, e.longitudKm);
+  }
+  // Un tramo de un eje que no existe o que se sale de su eje no se puede situar (nunca va al principal).
+  const raro = [f906("x1", { eje: { n: 9 } }, 0, 0.1), f906("x2", { eje: { n: 1 } }, 0.7, 0.95), f906("x3", { eje: "no" }, 1, 2)];
+  const r2 = tramosDeCinta(VIA_906, raro, { ejesSecundarios: true });
+  assert.deepEqual(r2.sinSituar.map((x) => x.id), ["x1", "x2"]);
+  assert.deepEqual(r2.tramos.filter((t) => t.tipo === "indicio").map((t) => t.ids), [["x3"]]);
+});
+
+test("unidad: H906 sin los rótulos aprobados no hay cintas secundarias y sus tramos van a «sin situar»", () => {
+  const { tramosDeCinta } = cintaMod;
+  for (const opciones of [undefined, { ejesSecundarios: false }]) {
+    const r = tramosDeCinta(VIA_906, FEATURES_906, opciones);
+    assert.deepEqual(r.secundarios, []);
+    assert.deepEqual(r.empalmes, []);
+    assert.deepEqual(r.sinSituar.map((x) => x.id), ["r1", "r3", "p2"]);
+    assert.deepEqual(r.tramos.filter((t) => t.tipo === "indicio").map((t) => t.ids), [["t0"]]);
+  }
+  // modeloRuta: la opción sale de los textos (`ramal` y `parte`); sin ellos y sin el aviso de «sin situar», la cinta se oculta.
+  const base = { vias: new Map([[VIA_906.id, VIA_906]]), municipios: [R_A], via: VIA_906, features: FEATURES_906 };
+  const sin = controladorMod.modeloRuta({ ...base, textos: TEXTOS_RUTA_865 }, cintaMod).elegida;
+  assert.equal(sin.secundarios.length, 0);
+  assert.equal(sin.ocultarCinta, true);
+  const con = controladorMod.modeloRuta({ ...base, textos: TEXTOS_EJES_906 }, cintaMod).elegida;
+  assert.equal(con.secundarios.length, 3);
+  assert.equal(con.sinSituar.length, 0);
+  assert.equal(con.ocultarCinta, false);
+  // Con el texto de «sin situar» pero sin rótulos, se dibuja el principal y se avisa de los tres.
+  const aviso = controladorMod.modeloRuta({ ...base, textos: { ...TEXTOS_RUTA_865, sinSituar: "{n} indicios de esta vía no se pueden situar en la cinta" } }, cintaMod).elegida;
+  assert.equal(aviso.ocultarCinta, false);
+  assert.equal(aviso.sinSituar.length, 3);
+});
+
+test("H906: rotuloDeEje rellena las plantillas aprobadas y la marca cubre sus textos", async () => {
+  const { rotuloDeEje } = cintaMod;
+  const [ramal, parte] = cintaMod.ejesSecundarios(VIA_906);
+  assert.equal(rotuloDeEje(ramal, TEXTOS_EJES_906), "Ramal 1 · sale del km 2,1");
+  assert.equal(rotuloDeEje(parte, TEXTOS_EJES_906), "Parte 2 · separada del resto de la vía");
+  assert.equal(rotuloDeEje(ramal, TEXTOS_RUTA_865), null);
+  const { createHash } = await import("node:crypto");
+  const huella = createHash("sha256").update(JSON.stringify(Object.fromEntries(Object.entries(configMod906.RUTA_EJES_SECUNDARIOS).sort(([a], [b]) => (a < b ? -1 : 1))))).digest("hex");
+  assert.equal(configMod906.RUTA_EJES_SECUNDARIOS_VALIDACION.sha256, huella);
+  assert.doesNotMatch(configMod906.RUTA_EJES_SECUNDARIOS_VALIDACION.comentario, /github\.com/);
+});
+
+test("H906 CA10: la vista pinta una cinta por eje secundario, en orden, y el principal marca cada empalme", () => {
+  const modelo = cintaMod.tramosDeCinta(VIA_906, FEATURES_906, { ejesSecundarios: true });
+  const poner = (textos, m) => {
+    const v = vistaRutaFalsa(textos);
+    v.vr.poner({ lista: [], seleccion: null, elegida: { id: VIA_906.id, nombre: VIA_906.nombre, tipo: "Vereda", municipios: ["A"], ...m, cargando: false, error: false, ocultarCinta: false } });
+    return v;
+  };
+  const { doc, acciones } = poner(TEXTOS_EJES_906, modelo);
+  const pistas = todos(doc.raiz, (n) => n.className === "pc-cinta__pista");
+  assert.deepEqual(pistas.map((p) => p.getAttribute("aria-label")), [VIA_906.nombre, "Ramal 1 · sale del km 2,1", "Parte 2 · separada del resto de la vía", "Ramal 3 · sale del km 0,3"]);
+  const rotulos = todos(doc.raiz, (n) => n.className === "pc-cinta-eje__rotulo").map((n) => n.textContent);
+  assert.deepEqual(rotulos, ["1Ramal 1 · sale del km 2,1", "2Parte 2 · separada del resto de la vía", "3Ramal 3 · sale del km 0,3"]);
+  // Marcas de empalme: una en el principal (ramal 1 al km 2,1 de 7: 30 %) y otra en la cinta del ramal 1.
+  const empalmes = todos(doc.raiz, (n) => n.className === "pc-cinta__empalmes");
+  assert.equal(empalmes.length, 2);
+  assert.equal(empalmes[0].getAttribute("aria-hidden"), "true");
+  assert.deepEqual(empalmes[0].children.map((i) => [i.textContent, i.style.left]), [["1", "30.00%"]]);
+  assert.deepEqual(empalmes[1].children.map((i) => [i.textContent, i.style.left]), [["3", "37.50%"]]);
+  // Cada tramo ámbar de cualquier cinta abre su ficha; el principal solo lleva el suyo.
+  const botones = todos(doc.raiz, (n) => n.tagName === "button").map((b) => b.getAttribute("data-id"));
+  assert.deepEqual(botones, ["t0", "r1", "p2", "r3"]);
+  assert.equal(todos(pistas[0], (n) => n.tagName === "button").length, 1);
+  todos(pistas[1], (n) => n.tagName === "button")[0].disparar("click");
+  assert.deepEqual(acciones.abiertos, ["r1"]);
+  // Sin los rótulos aprobados (o sin ejes) la vista es la de siempre: una sola cinta y sin marcas.
+  const sin = poner(TEXTOS_RUTA_865, cintaMod.tramosDeCinta(VIA_906, FEATURES_906));
+  assert.equal(todos(sin.doc.raiz, (n) => n.className === "pc-cinta__pista").length, 1);
+  assert.equal(todos(sin.doc.raiz, (n) => n.className === "pc-cinta__empalmes").length, 0);
+  assert.equal(todos(sin.doc.raiz, (n) => n.className === "pc-cinta-eje__rotulo").length, 0);
+});
+
 // --- Historia #864: modo Historia (cortina entre un vuelo antiguo y la ortofoto actual) -----------
 const cortinaMod = await importar("cortina.js");
 const { crearVistaHistoria } = await importar("vista-cortina.js");

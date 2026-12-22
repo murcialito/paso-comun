@@ -2922,3 +2922,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `site/mapa.js`, `site/controlador.js`, `site/vista-cortina.js`, `site/config.js`.
 - Con el sitio de `site/datos/` no hay tabla de vuelos: para capturar el modo Historia se sirve una copia de `site/` con `tests/fixtures/site/candidatos_comparacion_idem_28043.geojson` como `candidatos/28043.geojson`. Sin Playwright instalado se puede usar Chrome en `--headless=new` con `--remote-debugging-port` y `Fetch.failRequest` (CDP) para bloquear solo `/wms/pnoa-historico` (un bloqueo por host tira también la ortofoto, que es del mismo host). Para que se pida alguna tesela hay que acercar con el botón + y arrastrar hasta que el rectángulo del municipio esté a la vista.
   - **Aplica a**: capturas del diseñador.
+
+## [2026-12-22] Historia #906 — Cintas de los ejes secundarios en el modo Ruta
+
+- Un campo nuevo de `vias.json` que solo existe en algunas vías se valida con la lista blanca base más una clave opcional (`ROUTE_KEYS` no cambia): así las vías sin él conservan los mismos bytes y los tests antiguos de «clave igual a `ROUTE_KEYS`» siguen valiendo.
+  - **Aplica a**: `adapters/published_layers/route_sink.py` y su test.
+- La marca de un texto del visor es propia (sha256 del JSON de sus textos con claves ordenadas), aunque el dominio ya selle los mismos textos con otra forma de huella: se comparan los textos entre sí en un test, no las huellas.
+  - **Aplica a**: `site/config.js`, `tests/acceptance/test_historia_906.py`.
+- Para capturar una vía con ramal sin dato publicado se sirve una copia de `site/` (en `/tmp`) con `vias.json` y `discrepancias/<ine>.geojson` parcheados (ejes secundarios y tramos clonados con `tramo.eje`). Con el Chromium en caché de otra revisión que la de `playwright` se pasa `executablePath` a `chromium.launch`. Las capturas de escritorio de más de 400 KB se recortan al panel con `sips -c`.
+  - **Aplica a**: capturas del diseñador.

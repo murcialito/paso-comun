@@ -38,7 +38,12 @@ from parcel_intel.domain.indicio_stretches import (
     PieceReason,
     SecondaryAxisRef,
 )
-from parcel_intel.domain.strip_axis import AXIS_METHOD, AxisDetail, SecondaryAxisKind
+from parcel_intel.domain.strip_axis import (
+    AXIS_METHOD,
+    AxisDetail,
+    SecondaryAxisKind,
+    SecondaryAxisSummary,
+)
 from parcel_intel.domain.trail import SourceKind
 from parcel_intel.ports.errors import IndicioStretchFileUnreadableError
 
@@ -317,6 +322,35 @@ def parse_axis_lengths(text: str, municipality_code: str) -> dict[str, float | N
     return lengths
 
 
+def parse_secondary_axes(
+    text: str, municipality_code: str
+) -> dict[str, tuple[SecondaryAxisSummary, ...]]:
+    """{id de vía: ejes secundarios por número} del bloque `ejes` (historia #906), tal cual del
+    fichero y sin recalcular; solo las vías que los tienen. Mismas condiciones de lectura que
+    `parse_axis_lengths`."""
+    try:
+        model = _FileModel.model_validate(json.loads(text))
+        _secondary_axes(model.ejes)
+    except (ValueError, ValidationError) as error:
+        raise IndicioStretchFileUnreadableError(municipality_code) from error
+    if model.metodo_eje != AXIS_METHOD:
+        raise IndicioStretchFileUnreadableError(municipality_code)
+    return {
+        axis.via: tuple(
+            SecondaryAxisSummary(
+                number=s.n,
+                kind=s.tipo,
+                parent=s.sale_de,
+                junction_km_m=None if s.km_empalme_m is None else float(s.km_empalme_m),
+                length_m=float(s.longitud_eje_m),
+            )
+            for s in axis.ejes_secundarios
+        )
+        for axis in model.ejes
+        if axis.eje == "si" and axis.ejes_secundarios
+    }
+
+
 class JsonRouteAxisLengthReader:
     """Longitudes del eje por vía de los ficheros internos `<directory>/<ine>.json` (#865)."""
 
@@ -334,10 +368,24 @@ class JsonRouteAxisLengthReader:
             raise IndicioStretchFileUnreadableError(municipality_code) from error
         return parse_axis_lengths(text, municipality_code)
 
+    def secondary_axes(
+        self, municipality_code: str
+    ) -> dict[str, tuple[SecondaryAxisSummary, ...]] | None:
+        """Ejes secundarios por vía (#906); `None` si el municipio no tiene fichero."""
+        path = self._directory / f"{municipality_code}.json"
+        if not path.is_file():
+            return None
+        try:
+            text = path.read_text("utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            raise IndicioStretchFileUnreadableError(municipality_code) from error
+        return parse_secondary_axes(text, municipality_code)
+
 
 __all__ = [
     "JsonIndicioStretchReader",
     "JsonRouteAxisLengthReader",
     "parse_axis_lengths",
+    "parse_secondary_axes",
     "parse_stretch_file",
 ]

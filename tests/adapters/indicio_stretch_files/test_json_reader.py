@@ -168,3 +168,30 @@ def test_longitudes_del_eje_del_bloque_ejes(tmp_path: Path) -> None:
         doble["ejes"] = [*ejes, otra]
         with pytest.raises(IndicioStretchFileUnreadableError):
             parse_axis_lengths(json.dumps(doble), "28043")
+
+
+def test_ejes_secundarios_del_bloque_ejes(tmp_path: Path) -> None:
+    """Historia #906: {vía: ejes secundarios} tal cual del fichero, solo las vías con ellos."""
+    from parcel_intel.adapters.indicio_stretch_files.json_reader import (
+        JsonRouteAxisLengthReader,
+        parse_secondary_axes,
+    )
+
+    document = _with_secondary()
+    found = parse_secondary_axes(json.dumps(document), "28043")
+    assert [
+        (a.number, a.kind, a.parent, a.junction_km_m, a.length_m) for a in found["vp-2804399"]
+    ] == [
+        (1, "ramal", 0, 12.5, 80.0),
+        (2, "parte", None, None, 40.0),
+        (3, "ramal", 1, 5.0, 30.0),
+    ]
+    assert parse_secondary_axes(report_to_json_text(report()), "28043") == {}
+    (tmp_path / "28043.json").write_text(json.dumps(document), encoding="utf-8")
+    assert JsonRouteAxisLengthReader(tmp_path).secondary_axes("28043") == found
+    assert JsonRouteAxisLengthReader(tmp_path).secondary_axes("28019") is None
+    with pytest.raises(IndicioStretchFileUnreadableError):
+        parse_secondary_axes("{}", "28043")
+    document["ejes"][0]["ejes_secundarios"][0]["n"] = 2  # type: ignore[index]
+    with pytest.raises(IndicioStretchFileUnreadableError):
+        parse_secondary_axes(json.dumps(document), "28043")

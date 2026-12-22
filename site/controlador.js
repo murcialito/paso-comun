@@ -769,7 +769,8 @@ export function modeloRuta({ vias, municipios, via, features, cargando, error, s
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es") || a.id.localeCompare(b.id));
   let elegida = null;
   if (via) {
-    const resultado = cinta.tramosDeCinta(via, features);
+    // #906: las cintas de los ejes secundarios solo con los rótulos aprobados (`ramal` y `parte`).
+    const resultado = cinta.tramosDeCinta(via, features, { ejesSecundarios: Boolean(textos?.ramal && textos?.parte) });
     elegida = {
       id: via.id,
       nombre: typeof via.nombre === "string" ? via.nombre.trim() : via.id,

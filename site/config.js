@@ -74,6 +74,24 @@ export const RUTA_PENDIENTES_VALIDACION = Object.freeze({
   sha256: "3dee44b3e2462b5c43c0abac1f8e4299d774df8febcb08e981e6f2572c5ff3bf",
 });
 
+// Historia #906 (ADR 0160 §6 y §8): rótulos de las cintas de los ejes secundarios del modo Ruta
+// (`{n}` = número del eje, `{km}` = km del eje del que sale, con coma decimal). Copia literal de
+// `SECONDARY_RIBBON_BRANCH_TEMPLATE` y `SECONDARY_RIBBON_PART_TEMPLATE` (domain/published_stretches.py,
+// marca `SECONDARY_STRETCH_TEXT_VALIDATION`). Aprobados tal cual por el fundador el 2026-12-22 (comentario
+// de #902). La marca lleva el sha256 del JSON de `RUTA_EJES_SECUNDARIOS` con claves ordenadas, sin
+// espacios y sin escapar lo no ASCII: cambiar un texto sin renovarla hace fallar el test de CA10 de #906.
+// Mientras sea `null`, app.js no entrega los rótulos: no se dibujan las cintas de los ejes secundarios
+// ni sus tramos (van a «no se pueden situar»).
+export const RUTA_EJES_SECUNDARIOS = Object.freeze({
+  parte: "Parte {n} · separada del resto de la vía",
+  ramal: "Ramal {n} · sale del km {km}",
+});
+export const RUTA_EJES_SECUNDARIOS_VALIDACION = Object.freeze({
+  fecha: "2026-12-22",
+  comentario: "comentario del fundador en la issue #902 (issuecomment-7949059347)",
+  sha256: "5e08c8306acc53a6df7d5872f3a60eca30a71a73187c1e27fb5d73b1accab83c",
+});
+
 // Historia #864 (ADR 0161): marca de validación del fundador de `CONFIG.textos.historia` (fecha,
 // comentario y sha256 del JSON con claves ordenadas, sin espacios y sin escapar lo no ASCII, como
 // `RECORRIDO_TEXTOS_VALIDACION`). Mientras sea `null`, app.js no pone el modo Historia en la barra

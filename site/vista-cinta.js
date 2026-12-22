@@ -9,7 +9,7 @@
 // está abierta. Los grises no son interactivos.
 
 export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} }) {
-  const { cajaDeTramo, marcasKm, textoDeTramo, kmLegible } = logica;
+  const { cajaDeTramo, marcasKm, textoDeTramo, kmLegible, rotuloDeEje } = logica;
   let modelo = null;
   let firma = null;
   let opciones = []; // vías que casan con lo escrito
@@ -155,42 +155,54 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
   });
 
   // --- cinta ------------------------------------------------------------------------------
+  // Una cinta por eje (historia #906): la del principal y, debajo, la de cada ramal o parte separada.
   const MINIMO_PX = 8;
   const UMBRAL_PX = 4;
-  let pista = null;
-  let marcasNodo = null;
-  let tramosDibujados = []; // { nodo, boton|null, tramo }
+  let cintas = []; // { pista, marcas, empalmes|null, largo, tramos: [{ nodo, boton|null, tramo }] }
 
-  function anchoPista() {
+  function anchoPista(pista) {
     const w = pista?.clientWidth;
     return typeof w === "number" && w > 0 ? w : 300;
   }
 
   // Coloca los tramos y las marcas en px con el ancho actual (al pintar y al cambiar de tamaño).
   function colocar() {
-    if (pista === null || !modelo?.elegida || modelo.elegida.longitudKm === null) return;
-    const largo = modelo.elegida.longitudKm;
-    const ancho = anchoPista();
-    for (const { nodo, tramo } of tramosDibujados) {
-      if (!nodo.style) continue;
-      const caja = cajaDeTramo(tramo, largo, ancho, { minimo: MINIMO_PX, umbral: UMBRAL_PX });
-      nodo.style.left = `${caja.x.toFixed(1)}px`;
-      nodo.style.width = `${Math.max(caja.ancho, 0).toFixed(1)}px`;
-      if (caja.ampliada) nodo.setAttribute("data-ampliado", "");
-      else nodo.removeAttribute("data-ampliado");
-    }
-    for (const span of Array.from(marcasNodo?.children ?? [])) {
-      if (span.style) span.style.left = `${((Number(span.dataset.km) / largo) * 100).toFixed(2)}%`;
+    for (const { pista, marcas, empalmes, largo, tramos } of cintas) {
+      const ancho = anchoPista(pista);
+      for (const { nodo, tramo } of tramos) {
+        if (!nodo.style) continue;
+        const caja = cajaDeTramo(tramo, largo, ancho, { minimo: MINIMO_PX, umbral: UMBRAL_PX });
+        nodo.style.left = `${caja.x.toFixed(1)}px`;
+        nodo.style.width = `${Math.max(caja.ancho, 0).toFixed(1)}px`;
+        if (caja.ampliada) nodo.setAttribute("data-ampliado", "");
+        else nodo.removeAttribute("data-ampliado");
+      }
+      for (const span of [...Array.from(marcas?.children ?? []), ...Array.from(empalmes?.children ?? [])]) {
+        if (span.style) span.style.left = `${((Number(span.dataset.km) / largo) * 100).toFixed(2)}%`;
+      }
     }
   }
 
-  function nodoCinta(elegida) {
+  // Una cinta: `eje` = { longitudKm, tramos, empalmes }; `nombre` = su `aria-label`.
+  function nodoCinta(eje, nombre) {
     const contenedor = crear("div", "pc-cinta");
-    pista = crear("ol", "pc-cinta__pista");
+    // Marcas de empalme (solo con los rótulos aprobados): el número del ramal que sale de aquí.
+    let empalmes = null;
+    if (eje.empalmes.length > 0) {
+      empalmes = crear("div", "pc-cinta__empalmes");
+      empalmes.setAttribute("aria-hidden", "true");
+      for (const e of eje.empalmes) {
+        const insignia = crear("span", "pc-cinta__insignia pc-cinta__insignia--empalme", String(e.n));
+        insignia.dataset.km = String(e.km);
+        empalmes.appendChild(insignia);
+      }
+      contenedor.appendChild(empalmes);
+    }
+    const pista = crear("ol", "pc-cinta__pista");
     pista.setAttribute("role", "list");
-    pista.setAttribute("aria-label", elegida.nombre);
-    tramosDibujados = [];
-    for (const tramo of elegida.tramos) {
+    pista.setAttribute("aria-label", nombre);
+    const dibujados = [];
+    for (const tramo of eje.tramos) {
       const li = crear("li", `pc-cinta__tramo pc-cinta__tramo--${tramo.tipo === "indicio" ? "indicio" : "sin"}`);
       const texto = textoDeTramo(tramo, textos);
       let boton = null;
@@ -208,20 +220,35 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
         li.appendChild(crear("span", "pc-oculto", texto));
       }
       pista.appendChild(li);
-      tramosDibujados.push({ nodo: li, boton, tramo });
+      dibujados.push({ nodo: li, boton, tramo });
     }
     contenedor.appendChild(pista);
     const marcas = crear("div", "pc-cinta__marcas");
     marcas.setAttribute("aria-hidden", "true");
-    for (const m of marcasKm(elegida.longitudKm)) {
+    for (const m of marcasKm(eje.longitudKm)) {
       const texto = m.final ? `${kmLegible(m.km)} km` : Number.isInteger(m.km) ? String(m.km) : kmLegible(m.km);
       const span = crear("span", m.final ? "pc-cinta__marca pc-cinta__marca--final" : "pc-cinta__marca", texto);
       span.dataset.km = String(m.km);
       marcas.appendChild(span);
     }
     contenedor.appendChild(marcas);
-    marcasNodo = marcas;
+    cintas.push({ pista, marcas, empalmes, largo: eje.longitudKm, tramos: dibujados });
     return contenedor;
+  }
+
+  // La cinta de un eje secundario: su rótulo aprobado («Ramal 1 · sale del km 2,1») con el número
+  // en una insignia (la misma que marca el empalme en la cinta de la que sale) y su propia cinta.
+  function nodoEjeSecundario(eje) {
+    const rotulo = rotuloDeEje(eje, textos);
+    const bloque = crear("div", `pc-cinta-eje pc-cinta-eje--${eje.tipo}`);
+    const titulo = crear("p", "pc-cinta-eje__rotulo");
+    const insignia = crear("span", "pc-cinta__insignia", String(eje.n));
+    insignia.setAttribute("aria-hidden", "true");
+    titulo.appendChild(insignia);
+    titulo.appendChild(crear("span", "", rotulo));
+    bloque.appendChild(titulo);
+    bloque.appendChild(nodoCinta(eje, rotulo));
+    return bloque;
   }
 
   // Sin ningún indicio en la cinta, solo la clave gris (la cinta es toda gris).
@@ -273,9 +300,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
 
   function pintarVia() {
     const elegida = modelo?.elegida ?? null;
-    pista = null;
-    marcasNodo = null;
-    tramosDibujados = [];
+    cintas = [];
     if (elegida === null) {
       cuerpo.replaceChildren();
       cuerpo.setAttribute("hidden", "");
@@ -292,8 +317,10 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     } else if (elegida.cargando) {
       nodos.push(crear("p", "pc-ruta__estado", textos.cargando));
     } else if (!elegida.ocultarCinta) {
-      nodos.push(nodoCinta(elegida));
-      nodos.push(nodoLeyenda(elegida.tramos.some((t) => t.tipo === "indicio")));
+      const secundarios = Array.isArray(elegida.secundarios) ? elegida.secundarios : [];
+      nodos.push(nodoCinta({ longitudKm: elegida.longitudKm, tramos: elegida.tramos, empalmes: elegida.empalmes ?? [] }, elegida.nombre));
+      for (const eje of secundarios) nodos.push(nodoEjeSecundario(eje));
+      nodos.push(nodoLeyenda([elegida, ...secundarios].some((e) => e.tramos.some((t) => t.tipo === "indicio"))));
       if (elegida.sinSituar.length > 0) nodos.push(nodoSinSituar(elegida));
       nodos.push(nodoNota());
     }
@@ -305,7 +332,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
   const firmaDe = (m) =>
     JSON.stringify([
       m.lista.map((v) => v.id),
-      m.elegida && [m.elegida.id, m.elegida.sinEje, m.elegida.cargando, m.elegida.error, m.elegida.ocultarCinta, m.elegida.tramos, m.elegida.sinSituar],
+      m.elegida && [m.elegida.id, m.elegida.sinEje, m.elegida.cargando, m.elegida.error, m.elegida.ocultarCinta, m.elegida.tramos, m.elegida.sinSituar, m.elegida.empalmes, m.elegida.secundarios],
     ]);
 
   // `null` oculta la tarjeta (otro modo). Si nada ha cambiado no se repinta (el foco no se pierde).
@@ -336,8 +363,10 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
   // Marca en la cinta el tramo cuya ficha está abierta (id del mapa) o ninguno con `null`.
   function marcar(id) {
     seleccion = id ?? null;
-    for (const { boton, tramo } of tramosDibujados) {
-      if (boton) boton.setAttribute("aria-pressed", String(seleccion !== null && tramo.ids.includes(seleccion)));
+    for (const { tramos } of cintas) {
+      for (const { boton, tramo } of tramos) {
+        if (boton) boton.setAttribute("aria-pressed", String(seleccion !== null && tramo.ids.includes(seleccion)));
+      }
     }
   }
 
