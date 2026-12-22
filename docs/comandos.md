@@ -290,6 +290,13 @@ uv run python -m parcel_intel.cli.main publicar-cobertura --municipio 28043 [--m
 uv run python -m parcel_intel.cli.main publicar-inventario --ambito
 uv run python -m parcel_intel.cli.main publicar-inventario --municipio 28043 [--municipio ...] [--curated curated/inventario/estado.json] [--salida site/datos]
 
+# Modelo de solicitud del inventario de caminos (historia #249): genera site/modelo-solicitud-inventario.html (autosuficiente, sin red, sin formulario)
+# solo si curated/inventario/solicitud/revision_juridica.json (`revisado`, `fecha`, `huella_texto`; ver LEEME.md) trae `revisado: true` y la huella sha256 del
+# texto vigente (`inventory_request_template.text_hash()`). Sin fichero o con `revisado: false`: no genera nada y retira la página si existía (sale con 0). Con
+# otra huella: `ERROR: … texto modificado tras la revisión` (sale con 1). Quien la publique pone `solicitudInventario.publicado: true` en site/config.js (un test lo ata
+# a la existencia de la página) y el visor enlaza la página desde la ficha del inventario.
+uv run python -m parcel_intel.cli.main publicar-solicitud-inventario [--revision curated/inventario/solicitud/revision_juridica.json] [--salida site]
+
 # Publicar los indicios de discrepancia en site/datos/discrepancias/<ine>.geojson con la ficha de #16 (historia #94, ADR 0044): lee
 # data/derived/discrepancias/publicable/<ine>.geojson (regenerarlo con `discrepancias` si es anterior a #94), EPSG:4326, cada fichero con su
 # .procedencia.json, y el índice. Sin red. Todo o nada: sale con 1 y no escribe si un municipio falta o no es publicable; uno sin indicios publicables se informa como vacío.

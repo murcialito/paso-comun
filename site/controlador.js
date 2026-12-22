@@ -1231,7 +1231,8 @@ export function crearControlador({
     const inventario = await cargarInventario();
     if (estado.actual !== ine) return; // otra elección más reciente manda
     const entrada = inventario?.entradas.get(ine) ?? null;
-    vista.ponerInventario?.(entrada, inventario?.cabecera);
+    const solicitud = config.solicitudInventario?.publicado ? config.solicitudInventario : null;
+    vista.ponerInventario?.(entrada, inventario?.cabecera, solicitud);
   }
 
   // Se enlazan los indicios y tramos y, desde #405, los trozos de vía pecuaria (con su id de trozo).

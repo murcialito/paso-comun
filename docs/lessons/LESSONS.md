@@ -2887,6 +2887,8 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - `capturar_visor.mjs` anota como «petición fallida» las teselas que Leaflet cancela al saltar de la vista de España al municipio; es intermitente también en `?municipio=` de `main`. Repite la captura antes de buscar un fallo propio. Para reducir las capturas de escritorio por debajo de 400 KB sin perder el ámbar, cuantiza con Pillow `FASTOCTREE` a 256 colores sin tramado (`MEDIANCUT` a 64 lo vuelve gris).
   - **Aplica a**: capturas del diseñador.
 
+- **Lección**: una página pública que espera revisión jurídica se protege con una puerta por huella (ADR 0047) y un interruptor en `site/config.js` atado por test a la existencia del fichero (patrón de `inventario`, #238): sin revisión no hay página, no hay enlace y no hay 404. La huella cubre texto, aviso y rótulo del enlace, de modo que cambiar cualquiera caduca la revisión; el comando retira la página ya generada si la revisión falta o caduca. El fichero de revisión no guarda el nombre de quien revisa (historia #249).
+  - **Aplica a**: implementación (páginas estáticas gated por revisión humana).
 ## [2026-12-22] Historia #864 — Modo Historia (cortina entre un vuelo antiguo y la ortofoto)
 
 - Que un WMS responda a un `GetMap` en `EPSG:3857` no basta: la IDEM da imagen en 3857 sin declararlo en su `GetCapabilities`. Mira las dos cosas (y el peso de la tesela) antes de meter un servidor en una capa de teselas; anótalo en `REGISTRY.md`.
