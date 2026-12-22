@@ -707,6 +707,99 @@ body[data-modo="evidencia"] #mapa .pc-fondo--mapa { opacity: 0.72; }
   .pc-toast { top: calc(var(--hueco) + 120px); }
 }
 
+/* --- Recorrido por los vuelos (historia #862, ADR 0157) ---------------------------------------
+   Escenario a pantalla completa: cabecera (partes, trazo, cerrar), el fotograma del vuelo con el
+   trazo encima, la franja del aviso de un indicio, el pie con la atribución del vuelo y la tarjeta
+   (año, vuelo n de N, reproducir y el deslizador a distancia fija). Solo tokens; el ámbar solo en
+   el trazo y en el cierre. El aviso fijo del visor sube encima del escenario. */
+.pc-recorrido { --recorrido-ancho: 52rem; --recorrido-lado: max(var(--hueco), calc((100% - var(--recorrido-ancho)) / 2)); --pulgar: 24px; --recorrido-aviso: 4.5rem; position: absolute; inset: 0; z-index: var(--z-modal); display: flex; flex-direction: column; color: var(--color-fg); background: var(--color-surface-2); }
+.pc-recorrido__cabecera { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-1) var(--space-2); min-height: calc(var(--tap) + 2 * var(--space-2)); padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--recorrido-lado) var(--space-2); background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
+.pc-recorrido__titulo { display: none; margin: 0 var(--space-3) 0 0; font-size: var(--text-base); line-height: var(--leading-tight); }
+.pc-recorrido__titulo:has(+ .pc-recorrido__partes[hidden]) { margin-right: auto; }
+.pc-recorrido__partes { display: flex; align-items: center; gap: var(--space-1); margin-right: auto; }
+.pc-recorrido__parte { margin: 0; padding: 0 var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-bold); white-space: nowrap; }
+.pc-recorrido .pc-boton--icono:disabled { opacity: 0.4; cursor: default; }
+.pc-recorrido__boton-trazo { padding: 0 var(--space-3); }
+.pc-recorrido__boton-trazo[aria-pressed="true"] { border-color: var(--color-accent); }
+.pc-recorrido__cerrar { border-color: var(--color-muted); background: var(--color-surface); }
+/* Arriba queda sitio para el aviso fijo del visor, que flota encima: no tapa el fotograma. */
+.pc-recorrido__escena { position: relative; flex: 1 1 auto; min-height: 0; padding: var(--recorrido-aviso) var(--recorrido-lado) var(--space-2); }
+.pc-recorrido__lienzo { position: relative; width: 100%; height: 100%; container-type: size; }
+.pc-recorrido__marco { position: absolute; inset: 0; }
+/* Imagen y trazo llenan la misma caja y se ajustan igual (contain / meet): el trazo queda exacto. */
+.pc-recorrido__img { display: block; width: 100%; height: 100%; object-fit: contain; transition: opacity var(--dur) var(--ease); }
+.pc-recorrido__img--entra { animation: pc-fundido calc(2 * var(--dur)) var(--ease); }
+@keyframes pc-fundido { from { opacity: 0.3; } to { opacity: 1; } }
+.pc-recorrido__lienzo[data-estado="pendiente"] .pc-recorrido__img { opacity: 0.55; }
+.pc-recorrido__trazo { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.pc-recorrido__trazo polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.pc-recorrido__halo { stroke: var(--capa-hilo-indicio-halo); stroke-width: 8; stroke-opacity: 0.85; }
+.pc-recorrido__linea-trazo { stroke: var(--capa-hilo-indicio); stroke-width: 4; }
+/* Sin imagen: un recuadro del tamaño que tendría el fotograma (cuadrado, ajustado al lado menor). */
+.pc-recorrido__no-disponible { position: absolute; top: 50%; left: 50%; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; margin: 0; padding: var(--space-4); font-weight: var(--weight-bold); text-align: center; color: var(--color-muted); border: 2px dashed var(--color-line-strong); border-radius: var(--radius-md); }
+.pc-recorrido__progreso { position: absolute; top: 0; left: 0; right: 0; margin: 0; }
+/* Cierre fijo del último paso: sello sobre el fotograma, abajo y centrado. */
+.pc-recorrido__cierre { position: absolute; left: 50%; bottom: var(--space-4); transform: translateX(-50%); margin: 0; padding: var(--space-1) var(--space-3); font-size: var(--text-sm); font-weight: var(--weight-bold); white-space: nowrap; color: var(--color-nota-fg); background: var(--color-nota-bg); border: 2px dashed var(--capa-hilo-indicio); border-radius: var(--radius-pill); box-shadow: var(--shadow-2); }
+.pc-recorrido__aviso { flex: none; margin: 0; padding-left: var(--recorrido-lado); padding-right: var(--recorrido-lado); border-width: 1px 0 0; border-radius: 0; }
+.pc-recorrido__pie { flex: none; padding: var(--space-1) var(--recorrido-lado); font-size: var(--text-xs); line-height: 1.35; background: var(--color-surface); border-top: 1px solid var(--color-line); }
+.pc-recorrido__pie p { margin: 0; overflow-wrap: anywhere; }
+.pc-recorrido__aviso-fuente { color: var(--color-muted); }
+.pc-recorrido__tarjeta { flex: none; display: grid; grid-template-columns: var(--tap) minmax(0, 1fr); grid-template-areas: "info info" "boton control"; column-gap: var(--space-2); padding: var(--space-1) var(--recorrido-lado) calc(var(--space-2) + env(safe-area-inset-bottom)); background: var(--color-surface); border-top: 1px solid var(--color-line); }
+.pc-recorrido__info { grid-area: info; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-3); min-width: 0; }
+.pc-recorrido__anio { margin: 0; font-size: var(--text-md); font-weight: var(--weight-bold); line-height: var(--leading-tight); font-variant-numeric: tabular-nums; }
+.pc-recorrido__linea { margin: 0; font-size: var(--text-xs); color: var(--color-muted); }
+.pc-recorrido__reproducir { grid-area: boton; align-self: center; color: var(--color-on-accent); background: var(--color-accent); border-color: var(--color-accent); border-radius: 50%; }
+.pc-recorrido__reproducir:hover { background: var(--color-accent-hover); }
+.pc-recorrido__reproducir svg { width: 22px; height: 22px; }
+.pc-recorrido__reproducir polygon, .pc-recorrido__reproducir rect { fill: currentColor; stroke: none; }
+.pc-recorrido__reproducir path, .pc-recorrido__reproducir polyline { stroke-width: 2.5; }
+.pc-recorrido__control { grid-area: control; display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.pc-recorrido__paso { display: none; flex: none; }
+/* Pista: el deslizador nativo ocupa toda la altura táctil; las marcas, debajo, a distancia fija. */
+.pc-recorrido__pista { position: relative; flex: 1 1 auto; min-width: 0; height: var(--tap); }
+.pc-recorrido__marcas { position: absolute; left: calc(var(--pulgar) / 2); right: calc(var(--pulgar) / 2); top: 50%; height: 10px; margin-top: -5px; display: flex; pointer-events: none; }
+.pc-recorrido__marcas::before, .pc-recorrido__tramo::after { content: ""; position: absolute; top: 1px; width: 8px; height: 8px; border-radius: 50%; background: var(--color-muted); }
+.pc-recorrido__marcas::before { left: -4px; background: var(--color-accent); }
+.pc-recorrido__tramo { --tramo: var(--color-muted); position: relative; flex: 1 1 0; height: 10px; background: linear-gradient(var(--tramo), var(--tramo)) center / 100% 3px no-repeat; }
+.pc-recorrido__tramo::after { right: -4px; background: var(--tramo); }
+.pc-recorrido__tramo--pasado { --tramo: var(--color-accent); }
+/* Corte visual entre los vuelos antiguos y la serie reciente: un hueco en la línea. */
+.pc-recorrido__tramo--corte { background: linear-gradient(to right, var(--tramo) 0 30%, transparent 30% 70%, var(--tramo) 70%) center / 100% 3px no-repeat; }
+.pc-recorrido__tramo--corte::before { content: ""; position: absolute; left: 50%; top: -3px; width: 2px; height: 16px; margin-left: -4px; background: var(--color-muted); box-shadow: 6px 0 0 var(--color-muted); transform: skewX(-20deg); }
+.pc-recorrido__deslizador { position: relative; display: block; width: 100%; height: var(--tap); margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.pc-recorrido__deslizador:disabled { cursor: default; }
+.pc-recorrido__deslizador::-webkit-slider-runnable-track { height: var(--tap); background: transparent; }
+.pc-recorrido__deslizador::-moz-range-track { height: var(--tap); background: transparent; }
+.pc-recorrido__deslizador::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: var(--pulgar); height: var(--pulgar); margin-top: calc((var(--tap) - var(--pulgar)) / 2); border-radius: 50%; background: var(--color-accent); border: 3px solid var(--color-surface); box-shadow: 0 0 0 1px var(--color-accent), var(--shadow-1); }
+.pc-recorrido__deslizador::-moz-range-thumb { width: var(--pulgar); height: var(--pulgar); box-sizing: border-box; border-radius: 50%; background: var(--color-accent); border: 3px solid var(--color-surface); box-shadow: 0 0 0 1px var(--color-accent); }
+.pc-recorrido__deslizador:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 0; border-radius: var(--radius-md); }
+/* Móvil estrecho: con varias partes, el selector baja a su propia fila y los botones quedan arriba. */
+@media (max-width: 479px) {
+  .pc-recorrido__partes { order: 2; flex-basis: 100%; }
+}
+@media (min-width: 600px) {
+  .pc-recorrido { --recorrido-aviso: 3.25rem; }
+  .pc-recorrido__paso { display: inline-flex; }
+  .pc-recorrido__titulo { display: block; }
+  .pc-recorrido__anio { font-size: var(--text-xl); }
+  .pc-recorrido__linea { font-size: var(--text-sm); }
+}
+/* Botón de la ficha que abre el recorrido: con un triángulo de reproducir delante. */
+.pc-ficha__recorrido { margin: var(--space-2) 0 var(--space-1); }
+.pc-ficha__recorrido::before { content: ""; width: 0; height: 0; border-style: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent var(--color-accent); }
+/* Con el reproductor abierto, el aviso fijo del visor queda a la vista, sobre el fotograma. */
+body[data-recorrido="abierto"] .pc-avisos { z-index: calc(var(--z-modal) + 1); top: calc(var(--tap) + 3 * var(--space-2) + env(safe-area-inset-top)); bottom: auto; left: var(--hueco); right: var(--hueco); max-width: none; justify-items: start; }
+@media (max-width: 479px) {
+  body[data-recorrido="abierto"]:has(.pc-recorrido__partes:not([hidden])) .pc-avisos { top: calc(2 * var(--tap) + 3 * var(--space-2) + var(--space-1) + env(safe-area-inset-top)); }
+}
+@media (min-width: 600px) {
+  body[data-recorrido="abierto"] .pc-avisos { left: max(var(--hueco), calc((100% - 52rem) / 2)); right: auto; }
+}
+@media (forced-colors: active) {
+  .pc-recorrido__linea-trazo { stroke: Highlight; }
+  .pc-recorrido__tramo { --tramo: CanvasText; }
+}
+
 /* --- Modo recorrer (historia #408) ---------------------------------------------------------- */
 .pc-recorrer { position: absolute; z-index: var(--z-map-controls); right: var(--hueco); bottom: var(--hueco); display: flex; flex-direction: column-reverse; align-items: flex-end; gap: var(--space-2); max-width: min(24rem, calc(100% - 2 * var(--hueco))); pointer-events: none; }
 .pc-recorrer > * { pointer-events: auto; }
@@ -753,3 +846,4 @@ body[data-ficha="abierta"] .pc-recorrer { right: calc(var(--ficha-ancho) + 2 * v
 .pc-envio__conexion, .pc-envio__guardar { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .pc-envio__conexion { padding: var(--space-2) var(--space-3); border: 1px solid var(--color-nota-border); border-left-width: 3px; border-radius: var(--radius-md); background: var(--color-nota-bg); color: var(--color-nota-fg); font-size: var(--text-sm); }
 .pc-envio__guardar .pc-boton { align-self: flex-start; }
+

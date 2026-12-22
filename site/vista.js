@@ -931,6 +931,7 @@ export function crearVista(documento, textos) {
     tramo = null,
     marcas = null,
     hebras = null,
+    recorrido = false,
   ) {
     const nodo = crear("div", "ficha ficha-indicio");
     if (tramo !== null) nodo.appendChild(nodoTramoCabecera(tramo));
@@ -969,6 +970,8 @@ export function crearVista(documento, textos) {
     }
     nodo.appendChild(nodoAcciones(avisable));
     if (convergencia !== null) nodo.appendChild(nodoConvergencia(convergencia, hebras));
+    // Historia #862: botón del recorrido, arriba de las imágenes, solo con un recorrido válido.
+    if (recorrido === true && typeof textos.recorrido?.boton === "string") nodo.appendChild(nodoBotonRecorrido());
     if (comparacion !== null) {
       // Indicios (#457): el aviso va fuera del desplegable, siempre visible junto a las imágenes.
       if (typeof comparacion.aviso === "string" && comparacion.aviso !== "") {
@@ -989,8 +992,26 @@ export function crearVista(documento, textos) {
     return nodo;
   }
 
+  // Historia #862: «Ver cómo ha cambiado» abre el reproductor; el foco vuelve aquí al cerrarlo.
+  let botonRecorrido = null;
+  function nodoBotonRecorrido() {
+    const b = crear("button", "pc-boton pc-ficha__recorrido", textos.recorrido.boton);
+    b.setAttribute("type", "button");
+    b.addEventListener("click", () => acciones.alVerRecorrido?.());
+    botonRecorrido = b;
+    return b;
+  }
+
+  // Al cerrar el reproductor: al botón de la ficha o, si se abrió por enlace, a la propia ficha.
+  function enfocarTrasRecorrido(desdeEnlace = false) {
+    const panel = documento.getElementById("ficha");
+    if (!desdeEnlace && botonRecorrido !== null) botonRecorrido.focus?.({ preventScroll: true });
+    else panel?.focus?.({ preventScroll: true });
+  }
+
   // Abre el panel (escritorio) u hoja inferior (móvil) con la ficha del modelo del controlador.
   function abrirFicha(modelo) {
+    botonRecorrido = null;
     const panel = porId("ficha");
     porId("ficha-tipo").textContent = modelo.nombreCapa;
     let titulo;
@@ -1021,6 +1042,7 @@ export function crearVista(documento, textos) {
           informativo: modelo.informativo ?? null,
         },
         modelo.hebras ?? null,
+        modelo.recorrido === true,
       );
     }
     porId("ficha-titulo").textContent = titulo;
@@ -1229,6 +1251,7 @@ export function crearVista(documento, textos) {
     ponerGpx,
     ponerGpxVia,
     cerrarFicha,
+    enfocarTrasRecorrido,
     ampliarFicha,
     plegarPanel,
     cerrarMenu,

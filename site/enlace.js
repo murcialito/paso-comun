@@ -1,5 +1,6 @@
 // Estado del visor en el enlace (historia #185): `?municipio=<ine>&tramo=<id>`; desde #856,
-// también `modo=<id>` si no es el de por defecto. Puro: sin DOM ni `location`; app.js le pasa la
+// también `modo=<id>` si no es el de por defecto; desde #862, `historia=1` con un tramo (el
+// reproductor del recorrido abierto). Puro: sin DOM ni `location`; app.js le pasa la
 // cadena de búsqueda y escribe el resultado en el historial.
 // Lo que no tiene la forma esperada se ignora, nunca llega al controlador.
 
@@ -18,22 +19,32 @@ export function leerEnlace(busqueda) {
   const tramo = parametros.get("tramo");
   const modo = parametros.get("modo");
   const municipioValido = municipio !== null && INE.test(municipio) ? municipio : null;
+  const tramoValido = municipioValido !== null && tramo !== null && TRAMO.test(tramo) ? tramo : null;
+  // Historia #862: `historia=1` solo vale con un tramo; sin él, la clave ni aparece (los enlaces
+  // de antes se leen igual, también con `deepEqual`).
+  const historia = tramoValido !== null && parametros.get("historia") === "1";
   return {
     municipio: municipioValido,
-    tramo: municipioValido !== null && tramo !== null && TRAMO.test(tramo) ? tramo : null,
+    tramo: tramoValido,
     modo: modo !== null && MODO.test(modo) ? modo : null,
+    ...(historia ? { historia: true } : {}),
   };
 }
 
-// Cadena de búsqueda («?…» o «» para la vista de España). Orden: municipio, tramo, modo; sin
-// `modo` la salida es byte a byte la de antes de #856.
-export function escribirEnlace({ municipio = null, tramo = null, modo = null } = {}) {
+// Cadena de búsqueda («?…» o «» para la vista de España). Orden: municipio, tramo, modo,
+// historia; sin `modo` ni `historia` la salida es byte a byte la de antes de #856.
+export function escribirEnlace({ municipio = null, tramo = null, modo = null, historia = false } = {}) {
   const parametros = new URLSearchParams();
+  let conTramo = false;
   if (municipio !== null && INE.test(municipio)) {
     parametros.set("municipio", municipio);
-    if (tramo !== null && TRAMO.test(tramo)) parametros.set("tramo", tramo);
+    if (tramo !== null && TRAMO.test(tramo)) {
+      parametros.set("tramo", tramo);
+      conTramo = true;
+    }
   }
   if (modo !== null && MODO.test(modo)) parametros.set("modo", modo);
+  if (historia === true && conTramo) parametros.set("historia", "1");
   const texto = parametros.toString();
   return texto === "" ? "" : `?${texto}`;
 }

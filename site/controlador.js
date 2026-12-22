@@ -953,6 +953,11 @@ export function crearControlador({
   // estadoAjustes, leyendaDe }` de modos.js, inyectado por app.js (este módulo no importa). Sin él,
   // el visor se comporta como antes de los modos (los tests de historias anteriores).
   modos = null,
+  // Historia #862 (ADR 0157): `{ ficha, abrir }`, inyectado por app.js. `ficha(propiedades,
+  // coleccion, config)` es `fichaRecorrido` de reproductor.js; `abrir(recorrido, { alCerrar,
+  // desdeEnlace })` monta el reproductor y devuelve `{ cerrar }`. Sin él (o sin la marca de los
+  // textos), no hay botón ni `historia=1`: la ficha es la de siempre.
+  recorridos = null,
 }) {
   const estado = {
     municipios: [],
@@ -987,6 +992,8 @@ export function crearControlador({
     // Historia #856: modo activo (id) y capas ofrecidas (las de `ocultarSiAusente` sin datos salen).
     modo: null,
     disponibles: new Set(config.capas.map((c) => c.id)),
+    // Historia #862: reproductor del recorrido abierto (`{ cerrar }`) o null.
+    reproductor: null,
   };
   for (const capa of config.capas) {
     estado.capas[capa.id] = { cargada: false, visible: capa.visibleInicial ?? true };
@@ -1184,12 +1191,14 @@ export function crearControlador({
     }
     // #856: el modo solo va en el enlace si no es el de por defecto.
     // Sin modos (tests de historias anteriores) el estado es el de siempre, sin la clave `modo`.
+    // #862: `historia` solo con el reproductor abierto (y un tramo); si no, la clave ni aparece.
+    const historia = estado.reproductor !== null && tramo !== null ? { historia: true } : {};
     if (modos === null) {
-      alCambiarEnlace({ municipio: estado.actual, tramo });
+      alCambiarEnlace({ municipio: estado.actual, tramo, ...historia });
       return;
     }
     const modo = estado.modo !== null && estado.modo !== modos.porDefecto ? estado.modo : null;
-    alCambiarEnlace({ municipio: estado.actual, tramo, modo });
+    alCambiarEnlace({ municipio: estado.actual, tramo, modo, ...historia });
   }
 
   function ponerFondo(id, porPersona = false) {
@@ -1277,6 +1286,47 @@ export function crearControlador({
     };
   }
 
+  // --- recorrido por los vuelos (historia #862, ADR 0157) ------------------------------------
+  // Las `properties` de la colección del tramo: en una capa por zona, las del fichero de su
+  // municipio; en las demás, las del fichero cargado.
+  function coleccionDe(capa, idMapa) {
+    if (esZona(capa)) return estado.zonaPropiedades.get(claveZona(ficheroDe(capa), origenDe(capa.id, idMapa).ine)) ?? null;
+    return estado.datos[capa.id]?.properties ?? null;
+  }
+
+  function recorridoDe(capa, propiedades, idMapa) {
+    if (recorridos === null || !esIndicio(capa)) return null;
+    return recorridos.ficha(propiedades, coleccionDe(capa, idMapa), config);
+  }
+
+  // Abre el reproductor del tramo de la ficha abierta. Devuelve false si no tiene recorrido válido.
+  function abrirRecorrido({ desdeEnlace = false } = {}) {
+    if (estado.reproductor !== null) return true;
+    const elegida = featureSeleccionada();
+    if (elegida === null) return false;
+    const recorrido = recorridoDe(elegida.capa, elegida.feature.properties ?? {}, estado.seleccion.id);
+    if (recorrido === null) return false;
+    const handle = recorridos.abrir(recorrido, {
+      desdeEnlace,
+      alCerrar: () => {
+        estado.reproductor = null;
+        avisarEnlace();
+      },
+    });
+    if (!handle) return false;
+    estado.reproductor = handle;
+    avisarEnlace();
+    return true;
+  }
+
+  // Cierra el reproductor si está abierto (Escape lo cierra antes que la ficha). True si lo cerró.
+  function cerrarRecorrido() {
+    if (estado.reproductor === null) return false;
+    estado.reproductor.cerrar();
+    estado.reproductor = null; // por si `cerrar` no avisa
+    return true;
+  }
+
   function modeloFicha(capa, json, propiedades, id) {
     if (esIndicio(capa)) {
       const notas = notasComparacion(json?.properties);
@@ -1300,6 +1350,8 @@ export function crearControlador({
         campo: esCandidato(capa) ? null : marcaCampo(propiedades, config),
         informativo: esCandidato(capa) ? null : informativoIndicio(propiedades, config),
         tramo: modeloTramo(capa, json, propiedades, id),
+        // #862: solo con un recorrido válido; sin él, el modelo es el de siempre (sin la clave).
+        ...(recorridoDe(capa, propiedades, id) !== null ? { recorrido: true } : {}),
       };
     }
     // Capa global (#406): el id del mapa lleva el municipio; la ficha recibe el id del fichero
@@ -1358,6 +1410,7 @@ export function crearControlador({
   }
 
   function abrirFicha(capa, propiedades, id) {
+    cerrarRecorrido();
     avisos.alCambiarFicha?.();
     quitarResaltadoVia();
     estado.seleccion = { capaId: capa.id, id };
@@ -1490,6 +1543,7 @@ export function crearControlador({
 
   function cerrarFicha() {
     if (estado.seleccion === null) return;
+    cerrarRecorrido();
     avisos.alCambiarFicha?.();
     quitarResaltadoVia();
     estado.seleccion = null;
@@ -1849,7 +1903,7 @@ export function crearControlador({
   }
 
   // `tramo`: id de un indicio o tramo a verificar que abrir al terminar de cargar (enlace).
-  async function elegirMunicipio(ine, { tramo = null } = {}) {
+  async function elegirMunicipio(ine, { tramo = null, historia = false } = {}) {
     const municipio = estado.municipios.find((m) => m.ine === ine);
     if (!municipio) return;
     if (estado.actual === municipio.ine && tramo === null) {
@@ -1934,7 +1988,9 @@ export function crearControlador({
       // Un enlace a un trozo de vía abre su ficha de vía: espera a `vias.json` (#405, CA6).
       await viasPendiente;
       if (peticion !== estado.peticion) return;
-      abrirTramo(tramo);
+      // #862: con `historia=1`, el reproductor; sin recorrido válido, la ficha de siempre y el
+      // enlace ya se reescribió sin `historia` (lo hace abrirFicha).
+      if (abrirTramo(tramo) === true && historia === true) abrirRecorrido({ desdeEnlace: true });
     }
   }
 
@@ -2035,7 +2091,7 @@ export function crearControlador({
   // `modo` (#856): id leído del enlace; uno desconocido o `null` abre el de por defecto. Se aplica
   // antes de abrir el municipio: así un tramo enlazado de una capa que el modo no enciende la
   // enciende encima, como un cambio de la persona (ADR 0051 §8).
-  async function iniciar({ municipio = null, tramo = null, modo = null } = {}) {
+  async function iniciar({ municipio = null, tramo = null, modo = null, historia = false } = {}) {
     if (modos !== null) elegirModo(modo ?? modos.porDefecto, { forzar: true });
     actualizarAtribuciones();
     const kitCargado = cargarKit(); // en paralelo al índice; nunca rechaza
@@ -2059,7 +2115,7 @@ export function crearControlador({
     await kitCargado;
     await globalesCargadas;
     if (municipio !== null && municipios.some((m) => m.ine === municipio)) {
-      await elegirMunicipio(municipio, { tramo });
+      await elegirMunicipio(municipio, historia === true ? { tramo, historia } : { tramo });
     } else {
       verEspana();
     }
@@ -2123,6 +2179,8 @@ export function crearControlador({
     elegirModo: (id) => elegirModo(id),
     cambiarAjuste,
     cerrarFicha,
+    abrirRecorrido: () => abrirRecorrido(),
+    cerrarRecorrido,
     abrirAviso,
     puedeAvisar,
     cerrarAviso,
