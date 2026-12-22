@@ -1,10 +1,11 @@
 """Escritor del fichero INTERNO de cruces con infraestructura (historia #745, ADR 0131).
 
-`<directorio>/<ine>.json` (`cruces_infraestructura@1`): UTF-8, claves ordenadas, `indent=1`,
+`<directorio>/<ine>.json` (`cruces_infraestructura@2`): UTF-8, claves ordenadas, `indent=1`,
 sin fecha de generación y con `\\n` final (escribir dos veces da los mismos bytes). Un elemento
-por cruce aplicado con el id público del indicio, la vía, los km sobre el eje, los metros y un
-punto en EPSG:25830 (2 decimales). Ningún `record_id`, id `ti-…`, referencia catastral ni
-geometría de planeamiento: la lista de claves es cerrada y los ids se validan antes de
+por cruce aplicado con el id público del indicio, su origen (`planeamiento` o `red_ign`), sus
+ids anteriores, la vía, los km sobre el eje, los metros y un punto en EPSG:25830 (2 decimales).
+Ningún `record_id`, id `ti-…`, referencia catastral ni geometría de planeamiento: la lista de
+claves es cerrada y los ids se validan antes de
 escribir. Todo o nada: se serializan y validan todos los municipios en memoria, se escriben
 todos a ficheros temporales y solo entonces se renombran. Se niega a escribir bajo `site/`.
 """
@@ -31,6 +32,7 @@ ROUTE_ID_RE = re.compile(r"^vp-[A-Za-z0-9_.-]+(?:~[1-9][0-9]*)?$")
 """Clave de eje (`axis_key`, ADR 0160 §4): la vía o, en un eje secundario, `<vía>~<n>`."""
 MUNICIPALITY_RE = re.compile(r"^[0-9]{5}$")
 FINGERPRINT_RE = re.compile(r"^[0-9a-f]{64}$")
+CROSSING_ORIGINS = ("planeamiento", "red_ign")
 
 INVALID = "fichero interno de cruces: datos no válidos; no se ha escrito nada"
 UNDER_SITE = "fichero interno de cruces: no se escribe bajo site/; no se ha escrito nada"
@@ -57,8 +59,14 @@ def _crossing(record: InfrastructureCrossingRecord) -> dict[str, object]:
         raise _invalid()
     if not record.length_m > 0:
         raise _invalid()
+    if record.origin not in CROSSING_ORIGINS or any(
+        PUBLIC_ID_RE.fullmatch(value) is None for value in record.previous_ids
+    ):
+        raise _invalid()
     return {
         "indicio": record.indicio_id,
+        "origen": record.origin,
+        "ids_anteriores": list(record.previous_ids),
         "via": record.route_id,
         "km": km,
         "metros": _number(record.length_m),
@@ -71,6 +79,7 @@ def crossings_to_json_text(crossings: MunicipalInfrastructureCrossings) -> str:
         MUNICIPALITY_RE.fullmatch(crossings.municipality_code) is None
         or FINGERPRINT_RE.fullmatch(crossings.publication_fingerprint) is None
         or crossings.unmapped < 0
+        or crossings.road_partial < 0
     ):
         raise _invalid()
     document = {
@@ -79,6 +88,7 @@ def crossings_to_json_text(crossings: MunicipalInfrastructureCrossings) -> str:
         "metodo_retirada": crossings.withdrawal_method,
         "huella_publicacion": crossings.publication_fingerprint,
         "sin_proyeccion": crossings.unmapped,
+        "red_ign_parciales": crossings.road_partial,
         "aviso": WARNING,
         "cruces": [_crossing(record) for record in crossings.crossings],
     }

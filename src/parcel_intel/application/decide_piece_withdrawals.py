@@ -4,7 +4,9 @@ ADR 0128).
 Lee el informe INTERNO de zona edificada (#414) y el de planeamiento por trozo (#415), y el
 sha256 de la capa derivada de planeamiento de hoy; comprueba que los dos ficheros son los del
 informe interno publicado (CA14) y decide, trozo a trozo, si se retira. Primero la zona
-edificada, después el planeamiento por trozo. Sin red ni LLM. Ningún motivo lleva un id.
+edificada, después el planeamiento por trozo y, desde #844 (ADR 0150), los cruces con la red
+asfaltada del IGN (`red-ign-trozos`, con el sha256 de su capa). Sin red ni LLM. Ningún motivo
+lleva un id.
 """
 
 from collections.abc import Mapping, Sequence
@@ -13,11 +15,13 @@ from dataclasses import dataclass
 from parcel_intel.domain.piece_withdrawal import (
     BUILT_ZONE_INVALID,
     PLANNING_STRETCH_INVALID,
+    ROAD_CROSSING_INVALID,
     IndicioWithdrawal,
     SignalFileMismatchError,
     WithdrawalSources,
     check_built_zone_file,
     check_planning_stretch_file,
+    check_road_crossing_file,
     decide_withdrawals,
     withdrawal_sources,
 )
@@ -25,14 +29,18 @@ from parcel_intel.ports.built_zone_source import BuiltZoneSource
 from parcel_intel.ports.errors import (
     BuiltZoneFileUnreadableError,
     PlanningStretchFileUnreadableError,
+    RoadCrossingFileUnreadableError,
 )
+from parcel_intel.ports.paved_road_layer_source import PavedRoadLayerSource
 from parcel_intel.ports.planning_layer_digest import PlanningLayerDigest
 from parcel_intel.ports.planning_stretch_source import PlanningStretchSource
+from parcel_intel.ports.road_crossing_store import RoadCrossingSource
 
 
 class WithdrawalError(Exception):
     """Un fichero de señal ausente, ilegible o que no casa: el municipio falla entero.
-    `reason` es fijo, sin ids, y manda a `zona-edificada` o a `planeamiento-trozos`."""
+    `reason` es fijo, sin ids, y manda a `zona-edificada`, a `planeamiento-trozos` o a
+    `red-ign-trozos`."""
 
     def __init__(self, reason: str) -> None:
         super().__init__(reason)
@@ -51,10 +59,14 @@ class DecidePieceWithdrawalsUseCase:
         built: BuiltZoneSource,
         planning: PlanningStretchSource,
         digest: PlanningLayerDigest,
+        road: RoadCrossingSource,
+        road_layer: PavedRoadLayerSource,
     ) -> None:
         self._built = built
         self._planning = planning
         self._digest = digest
+        self._road = road
+        self._road_layer = road_layer
 
     def execute(
         self,
@@ -86,7 +98,21 @@ class DecidePieceWithdrawalsUseCase:
             )
         except SignalFileMismatchError as error:
             raise WithdrawalError(error.reason) from error
+        try:
+            road_file = self._road.get_report(municipality_code)
+        except RoadCrossingFileUnreadableError as error:
+            raise WithdrawalError(ROAD_CROSSING_INVALID) from error
+        try:
+            road = check_road_crossing_file(
+                road_file,
+                self._road_layer.sha256(municipality_code),
+                municipality_code,
+                criterion_id,
+                published,
+            )
+        except SignalFileMismatchError as error:
+            raise WithdrawalError(error.reason) from error
         return PieceWithdrawals(
-            by_record=decide_withdrawals(built, planning, published),
-            sources=withdrawal_sources(built, planning),
+            by_record=decide_withdrawals(built, planning, road, published),
+            sources=withdrawal_sources(built, planning, road),
         )

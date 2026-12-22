@@ -46,3 +46,5 @@ No bloquean.
 ## No verificado
 - Que la sincronización del privado acepte una entrada `fichero` con destino `.json` dentro de `derived/backoffice/` en el CI (lo prueban los tests de `private_catalog`; no se ha ejecutado en el privado).
 - El fichero interno con datos reales de los 7 municipios (28052 es el único con la clase de infraestructuras): los tests usan fixtures sintéticas de #706.
+
+## Enmienda 2026-12-21 (historia #844): ver ADR 0150

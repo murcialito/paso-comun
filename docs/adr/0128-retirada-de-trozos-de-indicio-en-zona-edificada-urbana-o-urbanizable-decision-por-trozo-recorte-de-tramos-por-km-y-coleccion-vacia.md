@@ -33,3 +33,5 @@ Un indicio que cruza una urbanización dibuja una línea sobre casas con número
 
 ## Actualización (#706)
 Enmendado por el ADR 0130: cruces con suelo de infraestructuras del planeamiento (intervalos por trozo en `planeamiento_trozo@2` y recorte propio en `retirada_trozos@2`).
+
+## Enmienda 2026-12-21 (historia #844): ver ADR 0150

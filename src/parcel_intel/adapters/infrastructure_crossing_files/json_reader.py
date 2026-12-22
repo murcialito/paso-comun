@@ -13,6 +13,7 @@ from pathlib import Path
 from pydantic import BaseModel, ConfigDict, StrictFloat, StrictInt, StrictStr, ValidationError
 
 from parcel_intel.adapters.infrastructure_crossing_files.json_writer import (
+    CROSSING_ORIGINS,
     FINGERPRINT_RE,
     MUNICIPALITY_RE,
     PUBLIC_ID_RE,
@@ -20,6 +21,7 @@ from parcel_intel.adapters.infrastructure_crossing_files.json_writer import (
 )
 from parcel_intel.adapters.published_layers.projection import to_lonlat
 from parcel_intel.domain.infrastructure_crossing import (
+    CROSSINGS_OTHER_FORMAT,
     INFRASTRUCTURE_CROSSINGS_FORMAT,
     StoredInfrastructureCrossing,
     StoredInfrastructureCrossings,
@@ -28,7 +30,7 @@ from parcel_intel.ports.errors import InfrastructureCrossingFileError
 
 UNREADABLE = "fichero interno de cruces: no se puede leer"
 NOT_JSON = "fichero interno de cruces: no es JSON"
-OTHER_FORMAT = "fichero interno de cruces: formato distinto"
+OTHER_FORMAT = CROSSINGS_OTHER_FORMAT
 OTHER_MUNICIPALITY = "fichero interno de cruces: es de otro municipio"
 MALFORMED = "fichero interno de cruces: estructura no válida"
 
@@ -41,6 +43,8 @@ class _Model(BaseModel):
 
 class _CrossingModel(_Model):
     indicio: StrictStr
+    origen: StrictStr
+    ids_anteriores: list[StrictStr]
     via: StrictStr | None
     km: list[tuple[_Number, _Number]]
     metros: _Number
@@ -53,6 +57,7 @@ class _DocumentModel(_Model):
     metodo_retirada: StrictStr
     huella_publicacion: StrictStr
     sin_proyeccion: StrictInt
+    red_ign_parciales: StrictInt
     aviso: StrictStr
     cruces: list[_CrossingModel]
 
@@ -91,10 +96,15 @@ def _convert(document: _DocumentModel, code: str) -> StoredInfrastructureCrossin
         MUNICIPALITY_RE.fullmatch(code) is None
         or FINGERPRINT_RE.fullmatch(document.huella_publicacion) is None
         or document.sin_proyeccion < 0
+        or document.red_ign_parciales < 0
     ):
         raise InfrastructureCrossingFileError(MALFORMED)
     for item in document.cruces:
         if PUBLIC_ID_RE.fullmatch(item.indicio) is None:
+            raise InfrastructureCrossingFileError(MALFORMED)
+        if item.origen not in CROSSING_ORIGINS or any(
+            PUBLIC_ID_RE.fullmatch(value) is None for value in item.ids_anteriores
+        ):
             raise InfrastructureCrossingFileError(MALFORMED)
         if item.via is not None and ROUTE_ID_RE.fullmatch(item.via) is None:
             raise InfrastructureCrossingFileError(MALFORMED)
@@ -106,6 +116,7 @@ def _convert(document: _DocumentModel, code: str) -> StoredInfrastructureCrossin
         withdrawal_method=document.metodo_retirada,
         publication_fingerprint=document.huella_publicacion,
         unmapped=document.sin_proyeccion,
+        road_partial=document.red_ign_parciales,
         crossings=tuple(
             StoredInfrastructureCrossing(
                 indicio_id=item.indicio,
@@ -113,6 +124,8 @@ def _convert(document: _DocumentModel, code: str) -> StoredInfrastructureCrossin
                 km=tuple((float(a), float(b)) for a, b in item.km),
                 length_m=float(item.metros),
                 lonlat=(point[0], point[1]),
+                origin="red_ign" if item.origen == "red_ign" else "planeamiento",
+                previous_ids=tuple(item.ids_anteriores),
             )
             for item, point in zip(document.cruces, points, strict=True)
         ),

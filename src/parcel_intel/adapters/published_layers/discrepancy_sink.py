@@ -152,6 +152,7 @@ from parcel_intel.domain.piece_withdrawal import (
     WITHDRAWAL_THRESHOLDS_NOTE,
     WithdrawalNotes,
     infrastructure_rule,
+    road_crossing_rule,
     withdrawal_thresholds,
 )
 from parcel_intel.domain.planning_polygon import PLANNING_LICENSE
@@ -555,6 +556,7 @@ WITHDRAWAL_SIDECAR_KEYS = (
     "politica",
     "umbrales",
     "infraestructura",
+    "red_ign",
     "metodos_senales",
     "capa_planeamiento",
     "construcciones",
@@ -573,6 +575,10 @@ WITHDRAWAL_COUNT_KEYS = (
     "cruces_infraestructura",
     "metros_infraestructura",
     "cruces_infraestructura_sin_proyeccion",
+    "cruces_red_ign",
+    "metros_red_ign",
+    "cruces_red_ign_parciales",
+    "cruces_red_ign_sin_km",
 )
 
 
@@ -581,12 +587,28 @@ def withdrawal_sidecar(notes: WithdrawalNotes) -> dict[str, object]:
     teselas de Catastro (solo origen, licencia y fechas de las construcciones)."""
     sources = notes.sources
     layer = sources.planning_provenance
+    road = sources.road_provenance
     retrieved = sources.built_zone_retrieved
     return {
         "metodo": WITHDRAWAL_METHOD,
         "politica": WITHDRAWAL_POLICY,
         "umbrales": {**withdrawal_thresholds(), "nota": WITHDRAWAL_THRESHOLDS_NOTE},
         "infraestructura": infrastructure_rule(),  # #706: sin la nota interna
+        "red_ign": {  # #844, ADR 0150: regla, umbrales y fuente; sin ids ni geometría
+            **road_crossing_rule(),
+            "fuente": (
+                {
+                    "origen": road.source,
+                    "url": road.url,
+                    "fecha_descarga": road.retrieved_at.isoformat(),
+                    "licencia": road.license,
+                    "atribucion": sources.road_attribution,
+                    "sha256": sources.road_sha256,
+                }
+                if road is not None
+                else None
+            ),
+        },
         "metodos_senales": {
             **SIGNAL_METHODS,
             "zona_edificada": sources.built_zone_method,
@@ -623,6 +645,10 @@ def withdrawal_sidecar(notes: WithdrawalNotes) -> dict[str, object]:
             "cruces_infraestructura": notes.infrastructure_crossings,
             "metros_infraestructura": notes.infrastructure_metres,
             "cruces_infraestructura_sin_proyeccion": notes.infrastructure_unmapped,
+            "cruces_red_ign": notes.road_crossings,
+            "metros_red_ign": notes.road_metres,
+            "cruces_red_ign_parciales": notes.road_partial,
+            "cruces_red_ign_sin_km": notes.road_unmapped,
         },
     }
 

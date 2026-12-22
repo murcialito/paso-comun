@@ -98,6 +98,7 @@ from parcel_intel.domain.published_stretches import (
     PublishedStretch,
     StretchNotes,
     StretchNotPublishableError,
+    metres,
     public_stretch_id,
     publish_stretch,
     secondary_texts_approved,
@@ -422,6 +423,30 @@ def indicio_livestock_trail_ids(
         if ids:
             found.append((record.record_id, public_id, tuple(sorted(ids))))
     return tuple(found)
+
+
+def indicio_previous_ids(
+    report: MunicipalDiscrepancyReport, entries: Mapping[str, IndicioStretches]
+) -> dict[str, tuple[str, ...]]:
+    """Por `record_id`, los ids públicos con los que un indicio sale hoy o saldría sin recortes
+    (#844, ADR 0150): el suyo, los de los criterios anteriores (como `previous_ids` de
+    `_indicio_items`) y el de cada tramo original (sin eje no hay más). Se calculan también para
+    los indicios que se retiran enteros. Sin repetidos, en ese orden."""
+    found: dict[str, tuple[str, ...]] = {}
+    for _, record, public_id in _publishable_records(report):
+        chain = (
+            *((record.predecessor_public_id,) if record.predecessor_public_id is not None else ()),
+            *record.earlier_public_ids,
+        )
+        ids = [public_id, *(value for value in chain if value != public_id)]
+        entry = entries.get(record.record_id)
+        if entry is not None and entry.route_id is not None:
+            ids.extend(
+                public_stretch_id(public_id, entry.route_id, metres(s.km_start), metres(s.km_end))
+                for s in entry.stretches
+            )
+        found[record.record_id] = tuple(dict.fromkeys(ids))
+    return found
 
 
 def _indicio_items(

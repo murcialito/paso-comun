@@ -100,11 +100,11 @@ CANDIDATE_PACKAGES: Final = UploadKind(
 INFRASTRUCTURE_CROSSINGS: Final = UploadKind(
     source=CROSSINGS_SOURCE,
     product="cruces_infraestructura",
-    schema_name="cruces_infraestructura@1",
+    schema_name="cruces_infraestructura@2",
     destination_prefix=CROSSINGS_DESTINATION_PREFIX,
     layout=EntryLayout.FILE,
     license_text=(
-        "Obra transformada propia (cruces_infraestructura@1, ADR 0131); lo que deriva de "
+        "Obra transformada propia (cruces_infraestructura@2, ADR 0131); lo que deriva de "
         "Catastro está sujeto a la licencia INSPIRE de la DGC de 2016"
     ),
     use_restrictions=USE_RESTRICTIONS,

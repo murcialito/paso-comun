@@ -2916,6 +2916,17 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un trozo de 20 m que cruza una carretera acaba a 10 m de ella: la prueba «todos los puntos a <= 10 m» es un caso frontera. Los casos sintéticos usan 9,99 m para no depender del redondeo de coma flotante.
   - **Aplica a**: `domain/road_crossing.py::short_crossing` y sus pruebas.
 
+
+## [2026-12-22] Historia #851 — Retirar los cruces con la red del IGN (`retirada_trozos@3`)
+
+- Una señal nueva de retirada entra en la tubería por tres sitios que los tests de otras historias llaman a ciegas: el constructor `build_publish_discrepancies_use_case`, las opciones de `indicio_publication_options` y la entrada de `republicar-decisiones`. Al añadir un fichero obligatorio, el ayudante de tests (`write_no_withdrawal_signal_files`) escribe también su versión sintética (`no_road_signal_report`, sin trozos con isleta) y los tests que montan el caso de uso a mano pasan el directorio nuevo (`road_crossings_dir`).
+  - **Aplica a**: `tests/indicio_publication_support.py`, `tests/acceptance/test_historia_{316,403,459}.py`, `tests/cli/test_republicacion_real.py`.
+- La regla «un cruce con eje solo se aplica si deja el tramo vacío» se decide por tramo del corte de hoy y con todos los cruces que lo tocan a la vez (dos isletas contiguas pueden vaciar lo que ninguna vacía sola). La función de partes (`_stretch_parts`) se comparte con `_cut` para que la decisión y el recorte final no diverjan; el test que las ata compara las dos sobre el mismo caso.
+  - **Aplica a**: `domain/piece_withdrawal.py::_apply_road_crossings` y `_cut`.
+- `infrastructure_routes`, `infrastructure_crossings` e `infrastructure_metres` cuentan solo `origen == "planeamiento"`: su texto público habla del suelo de infraestructuras del planeamiento (ADR 0132). Un cruce de la red del IGN con el origen mal filtrado cambiaría un texto aprobado por el fundador.
+  - **Aplica a**: `_crossing_counts`, `withdrawn_context_notes`.
+- Subir la versión de un fichero interno (`cruces_infraestructura@2`) obliga a revisar los tests que usaban la versión vieja como valor «distinto» y las comprobaciones `endswith("@1")`; el motivo «de otro formato» sale de una constante del dominio para que el caso de uso de subida lo distinga del fichero ilegible sin importar un adapter.
+  - **Aplica a**: `domain/infrastructure_crossing.py::CROSSINGS_OTHER_FORMAT`, `application/upload_infrastructure_crossings.py`.
 ## [2026-12-22] Historia #912 — Aviso cuando la cortina no carga el vuelo
 
 - Si falla una capa añadida sobre un fondo sano (la cortina sobre la ortofoto), el aviso del fondo («las capas se dibujan sobre fondo neutro») es falso: la capa tiene su propio `tileerror`, su propio texto y su propio estado (`estado.cortina.fallo`, una vez por capa), y una capa ya quitada no avisa. El texto va fuera del objeto sellado por otra marca (la huella de `CONFIG.textos.historia` no cambia) y tras su propia marca; con la marca a `null` ni se lee.

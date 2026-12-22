@@ -15,6 +15,7 @@ from datetime import date
 from pathlib import Path
 
 from parcel_intel.application.upload_evidence_packages import MunicipalUpload
+from parcel_intel.domain.infrastructure_crossing import CROSSINGS_OTHER_FORMAT
 from parcel_intel.domain.package_upload import (
     INFRASTRUCTURE_CROSSINGS,
     build_package_upload,
@@ -32,6 +33,9 @@ from parcel_intel.ports.private_data_publisher import PrivateDataPublisher
 
 REASON_NO_FILE = "no hay fichero interno de cruces"
 REASON_INVALID = "el fichero interno de cruces no es válido"
+REASON_OTHER_FORMAT = (
+    "el fichero interno de cruces es de otro formato; vuelve a ejecutar publicar-discrepancias"
+)
 REASON_CATALOG = "el catálogo del repo privado no es válido"
 REASON_LOCAL_IO = "no se pudo preparar el fichero"
 _KIND = INFRASTRUCTURE_CROSSINGS
@@ -60,8 +64,11 @@ class UploadInfrastructureCrossingsUseCase:
     def _upload(self, code: str, day: date, commit: str, repository_url: str) -> MunicipalUpload:
         try:
             stored = self._source.read(code)
-        except InfrastructureCrossingFileError:
-            return MunicipalUpload(code, "fallo", reason=REASON_INVALID)
+        except InfrastructureCrossingFileError as error:
+            other = error.reason == CROSSINGS_OTHER_FORMAT
+            return MunicipalUpload(
+                code, "fallo", reason=REASON_OTHER_FORMAT if other else REASON_INVALID
+            )
         if stored is None:
             return MunicipalUpload(code, "fallo", reason=REASON_NO_FILE)
         source_file = self._crossings_root / f"{code}.json"

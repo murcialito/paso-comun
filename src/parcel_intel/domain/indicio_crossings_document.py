@@ -1,7 +1,7 @@
 """Documento `cruces_backoffice@1`: los cruces con infraestructura de un municipio para la ficha
 del backoffice (historia #746, ADR 0131 §2).
 
-Convierte el fichero interno `cruces_infraestructura@1` (#745) en `cruces.json`, que va junto al
+Convierte el fichero interno `cruces_infraestructura@2` (#745) en `cruces.json`, que va junto al
 índice de los paquetes de indicios. Solo ids públicos (ADR 0044), km y metros enteros
 (`floor(x + 0,5)`) y el punto en EPSG:4326. La barrera `indicio_crossings_problems` es de lista
 blanca y sus mensajes llevan la ruta de la clave, nunca el valor. Solo stdlib.

@@ -37,7 +37,7 @@ def world(tmp_path: Path) -> dict[str, Path]:
     shutil.copytree(derived / "publicable", mirror / "discrepancias" / "publicable")
     shutil.copytree(derived / "interno", mirror / "discrepancias" / "interno")
     shutil.copytree(work / "comparacion_indicios", mirror / "comparacion_indicios")
-    for name in ("tramos_indicio", "zona_edificada", "planeamiento_trozos"):
+    for name in ("tramos_indicio", "zona_edificada", "planeamiento_trozos", "red_ign_trozos"):
         shutil.copytree(work / name, mirror / name / "interno")
     direct = tmp_path / "directo"
     options[options.index("--curated-historico") + 1] = str(curated / "historico")

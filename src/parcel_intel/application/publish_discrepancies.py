@@ -48,7 +48,7 @@ Ningún mensaje lleva un `record_id`: solo el `public_id`, que ya es público.
 """
 
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 from parcel_intel.application.build_convergence_tables import (
     NO_MANIFEST,
@@ -159,6 +159,7 @@ from parcel_intel.domain.published_discrepancy import (
     build_discrepancy_layer,
     check_internal_report,
     indicio_livestock_trail_ids,
+    indicio_previous_ids,
     indicio_stretches,
     published_indicio_ids,
     with_review_marks,
@@ -257,6 +258,7 @@ class _CrossingInputs:
     stretches: Mapping[str, IndicioStretches]
     withdrawals: Mapping[str, IndicioWithdrawal]
     zones: Mapping[str, TrailShape]
+    previous: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -455,7 +457,13 @@ class PublishDiscrepanciesUseCase:
     ) -> MunicipalInfrastructureCrossings:
         """Los cruces del municipio con la huella de la colección que se escribiría."""
         return municipal_crossings(
-            code, inputs.ids, inputs.stretches, inputs.withdrawals, inputs.zones, items
+            code,
+            inputs.ids,
+            inputs.stretches,
+            inputs.withdrawals,
+            inputs.zones,
+            items,
+            inputs.previous,
         )
 
     def _withdrawn_file(
@@ -594,6 +602,7 @@ class PublishDiscrepanciesUseCase:
                 stretches=stretches,
                 withdrawals=by_record,
                 zones={rid: internal_by_id[rid].discrepancy.zone for rid, _ in in_municipality},
+                previous=indicio_previous_ids(report, stretches),
             )
         merged, warning = self._merge(build)
         return _Built(self._mark(code, merged), inputs, warning, merged.publication)

@@ -27,6 +27,11 @@ from parcel_intel.domain.planning_stretch import (
     stretch_planning_unavailable,
 )
 from parcel_intel.domain.provenance import Provenance, Redistribution
+from parcel_intel.domain.road_crossing import (
+    ROAD_CROSSING_METHOD,
+    MunicipalRoadCrossingReport,
+    stretch_road_crossing,
+)
 from tests.km_support import k0
 
 C = PlanningContextCategory
@@ -89,10 +94,32 @@ def _planning(
     )
 
 
+def _road(
+    island: dict[tuple[str, int], list[tuple[float, float]]] | None = None,
+    short: tuple[tuple[str, int], ...] = (),
+    sha: str | None = "b" * 64,
+) -> MunicipalRoadCrossingReport:
+    island = island or {}
+    stretches = [
+        stretch_road_crossing(record, k, length, island.get((record, k), []), (record, k) in short)
+        for record, lengths in EXPECTED
+        for k, length in enumerate(lengths)
+    ]
+    return MunicipalRoadCrossingReport(
+        ROAD_CROSSING_METHOD,
+        "28043",
+        CRITERION,
+        sha,
+        LAYER if sha else None,
+        (("0-20", 0), ("20-40", 0), ("40-60", 0)),
+        tuple(stretches),
+    )
+
+
 def test_decision_y_sin_datos() -> None:
     built = _built({(R1, 0): "si", (R1, 1): "sin_datos"})
     planning = _planning({(R1, 1): C.SUELO_URBANIZABLE_SIN_PRECISAR, (R2, 0): None})
-    decided = pw.decide_withdrawals(built, planning, EXPECTED)
+    decided = pw.decide_withdrawals(built, planning, _road(), EXPECTED)
     assert [p.reason for p in decided[R1].pieces] == ["zona_edificada", "suelo_urbanizable"]
     assert decided[R1].pieces[1].built_zone_missing
     assert decided[R2].pieces[0].reason is None and decided[R2].pieces[0].planning_missing
@@ -204,7 +231,7 @@ def test_recorte_intacto_parte_y_residuo() -> None:
     assert [(p.stretch.km_start, p.stretch.km_end) for p in kept] == [(0.0, 380.0)]
     assert not pw.indicio_kept(entry, _w(0, 1, 2, n=3))
     notes = pw.withdrawal_notes(
-        {R1: _w(1, n=3)}, {R1: entry}, pw.withdrawal_sources(_built(), _planning())
+        {R1: _w(1, n=3)}, {R1: entry}, pw.withdrawal_sources(_built(), _planning(), _road())
     )
     assert (notes.indicios_cut, notes.stretches_cut, notes.slivers_withdrawn) == (1, 1, 0)
     assert dict(notes.pieces_by_reason)["suelo_urbano"] == 1
@@ -261,7 +288,7 @@ def test_km_de_un_cruce_y_recorte() -> None:
         (450.0, 1000.0),
     ]
     notes = pw.withdrawal_notes(
-        {R1: resolved}, {R1: entry}, pw.withdrawal_sources(_built(), _planning())
+        {R1: resolved}, {R1: entry}, pw.withdrawal_sources(_built(), _planning(), _road())
     )
     assert (notes.infrastructure_crossings, notes.infrastructure_metres) == (1, 50)
     assert dict(notes.pieces_by_reason)["suelo_urbano"] == 0

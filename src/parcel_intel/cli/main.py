@@ -236,6 +236,7 @@ from parcel_intel.adapters.raw_cache import (
     RawCacheCorruptError,
     RawCacheMissError,
 )
+from parcel_intel.adapters.road_crossing_files.json_reader import JsonRoadCrossingReader
 from parcel_intel.adapters.road_crossing_files.json_writer import JsonRoadCrossingWriter
 from parcel_intel.adapters.road_layer_files import (
     GeoJsonLivestockTrailLayerWriter,
@@ -5618,6 +5619,7 @@ def build_publish_discrepancies_use_case(
     stretches_dir: Path = Path("data/derived/tramos_indicio/interno"),
     built_zone_dir: Path = Path("data/derived/zona_edificada/interno"),
     planning_stretches_dir: Path = Path("data/derived/planeamiento_trozos/interno"),
+    road_crossings_dir: Path = Path("data/derived/red_ign_trozos/interno"),
     indicio_reviews_dir: Path = Path("curated/indicios"),
     roster_path: Path = Path("curated/candidatos/revisoras.json"),
     field_dir: Path = Path("curated/campo"),
@@ -5644,7 +5646,9 @@ def build_publish_discrepancies_use_case(
     con la marca vigente de sus textos (leída en cada llamada: los tests la cambian). La
     retirada de trozos (#416, ADR 0128) lee los ficheros INTERNOS de `zona-edificada` en
     `built_zone_dir` y de `planeamiento-trozos` en `planning_stretches_dir`, y el sha256 de la
-    capa derivada de `derived_dir / "planeamiento"`. La marca de revisión y de campo (#735,
+    capa derivada de `derived_dir / "planeamiento"`. Desde #844 (ADR 0150) también el fichero
+    interno de `red-ign-trozos` en `road_crossings_dir` y el sha256 de la capa de
+    `derived_dir / "camino_asfaltado"`. La marca de revisión y de campo (#735,
     ADR 0129) lee `curated/indicios/` (`indicio_reviews_dir`, con el régimen de
     `roster_path`) y `curated/campo/` (`field_dir`); la marca de sus textos se lee del módulo
     en cada llamada. Con `crossings_dir`, deja los cruces con suelo de infraestructuras (#706) en
@@ -5695,6 +5699,8 @@ def build_publish_discrepancies_use_case(
             JsonBuiltZoneReader(built_zone_dir),
             JsonPlanningStretchReader(planning_stretches_dir),
             FilePlanningLayerDigest(derived_dir / "planeamiento"),
+            JsonRoadCrossingReader(road_crossings_dir),
+            GeoJsonPavedRoadReader(derived_dir / "camino_asfaltado"),
         ),
         reviews=CuratedIndicioReviewFiles(indicio_reviews_dir, roster_path),
         field_checks=CuratedFieldCheckFiles(field_dir),
@@ -5786,6 +5792,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
         stretches_dir=args.tramos,
         built_zone_dir=args.zona_edificada,
         planning_stretches_dir=args.planeamiento_trozos,
+        road_crossings_dir=args.red_ign_trozos,
         indicio_reviews_dir=args.revisiones_indicios,
         roster_path=args.revisoras,
         field_dir=args.campo,
@@ -5961,7 +5968,9 @@ def _withdrawal_summary(code: str, notes: WithdrawalNotes) -> tuple[str, str | N
         + f"; sin datos: zona edificada {missing['zona_edificada']}, "
         f"planeamiento {missing['planeamiento']}; infraestructura: "
         f"{notes.infrastructure_crossings} cruces, {notes.infrastructure_metres} m, "
-        f"{notes.infrastructure_unmapped} sin proyección"
+        f"{notes.infrastructure_unmapped} sin proyección; red IGN: "
+        f"{notes.road_crossings} cruces, {notes.road_metres} m, {notes.road_partial} parciales, "
+        f"{notes.road_unmapped} sin km"
     )
     if not missing["zona_edificada"] and not missing["planeamiento"]:
         return line, None
@@ -10418,6 +10427,13 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path("data/derived/planeamiento_trozos/interno"),
         help="Directorio con los ficheros internos <ine>.json de `planeamiento-trozos` "
         "(nunca se publican; historia #416)",
+    )
+    indicios_parser.add_argument(
+        "--red-ign-trozos",
+        type=Path,
+        default=DEFAULT_ROAD_CROSSING_DIR,
+        help="Directorio con los ficheros internos <ine>.json de `red-ign-trozos` "
+        "(nunca se publican; historia #844)",
     )
     indicios_parser.add_argument(
         "--revisiones-indicios",

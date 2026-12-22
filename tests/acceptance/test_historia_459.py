@@ -198,6 +198,7 @@ def pipeline(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
         "comparacion": comparacion,
         "zona_edificada": base / "zona_edificada",
         "planeamiento_trozos": base / "planeamiento_trozos",
+        "red_ign_trozos": base / "red_ign_trozos",
     }
 
 
@@ -213,6 +214,7 @@ def _publish_argv(p: dict[str, Path], salida: Path, **changes: Path) -> list[str
         "--tramos": p["tramos"],
         "--zona-edificada": p["zona_edificada"],
         "--planeamiento-trozos": p["planeamiento_trozos"],
+        "--red-ign-trozos": p["red_ign_trozos"],
         "--salida": salida,
     }
     for key, value in changes.items():
@@ -737,6 +739,7 @@ def test_ca7_por_encima_de_3_000_000_bytes_falla_y_no_escribe(
         stretches_dir=pipeline["tramos"],
         built_zone_dir=pipeline["zona_edificada"],
         planning_stretches_dir=pipeline["planeamiento_trozos"],
+        road_crossings_dir=pipeline["red_ign_trozos"],
     )
     with pytest.raises(PublishedLayerError):
         use_case.execute([INE])

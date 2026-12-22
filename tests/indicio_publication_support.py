@@ -41,6 +41,8 @@ from parcel_intel.adapters.indicio_stretch_files.json_writer import JsonIndicioS
 from parcel_intel.adapters.planning_stretch_files import JsonPlanningStretchWriter
 from parcel_intel.adapters.planning_stretch_files.layer_digest import FilePlanningLayerDigest
 from parcel_intel.adapters.raw_cache import HttpGet
+from parcel_intel.adapters.road_crossing_files.json_writer import JsonRoadCrossingWriter
+from parcel_intel.adapters.road_layer_files.paved_road_reader import GeoJsonPavedRoadReader
 from parcel_intel.adapters.road_layer_files.street_directory_writer import (
     GeoJsonStreetRoadLayerWriter,
 )
@@ -65,6 +67,11 @@ from parcel_intel.domain.planning_stretch import (
 )
 from parcel_intel.domain.provenance import Provenance, Redistribution
 from parcel_intel.domain.published_discrepancy import is_publishable_indicio
+from parcel_intel.domain.road_crossing import (
+    ROAD_CROSSING_METHOD,
+    MunicipalRoadCrossingReport,
+    stretch_road_crossing,
+)
 from parcel_intel.domain.street_directory import MunicipalStreetRoadLayer
 from tests.convergence_support import no_axis_stretches
 from tests.fixtures.candidatos_publicar.generar_idem import FakeServers
@@ -233,8 +240,36 @@ def no_withdrawal_signal_reports(
     return built_report, planning_report
 
 
+def no_road_signal_report(
+    report: MunicipalDiscrepancyReport, layer_sha256: str | None
+) -> MunicipalRoadCrossingReport:
+    """Señal de la red del IGN SINTÉTICA (historia #844): ningún trozo con isleta ni cruce
+    corto, así que no cambia nada. `layer_sha256` es el de la capa `camino_asfaltado` de hoy
+    (None si no hay)."""
+    stretches = []
+    for record in (r for r in report.records if is_publishable_indicio(r.discrepancy)):
+        for k, piece in enumerate(indicio_pieces(record.discrepancy.zone)):
+            stretches.append(
+                stretch_road_crossing(record.record_id, k, line_length(piece), (), False)
+            )
+    return MunicipalRoadCrossingReport(
+        method=ROAD_CROSSING_METHOD,
+        municipality_code=report.municipality_code,
+        discrepancy_criterion_id=report.criterion_id,
+        layer_sha256=layer_sha256,
+        layer_provenance=SYNTHETIC_BOUNDARY_PROVENANCE if layer_sha256 is not None else None,
+        islands_by_radius=(("0-20", 0), ("20-40", 0), ("40-60", 0)),
+        stretches=tuple(stretches),
+    )
+
+
 def write_no_withdrawal_signal_files(
-    internal: Path, built_zone: Path, planning_stretches: Path, capas: Path, codes: Sequence[str]
+    internal: Path,
+    built_zone: Path,
+    planning_stretches: Path,
+    capas: Path,
+    codes: Sequence[str],
+    road_crossings: Path | None = None,
 ) -> None:
     """Escribe con los escritores reales de #414 y #415 las señales SINTÉTICAS de
     `no_withdrawal_signal_reports` de cada municipio de `codes` (historia #416). El sha256 de
@@ -245,6 +280,11 @@ def write_no_withdrawal_signal_files(
         built, planning = no_withdrawal_signal_reports(reader.get_report(code), digest.sha256(code))
         JsonBuiltZoneWriter(built_zone).write(built)
         JsonPlanningStretchWriter(planning_stretches).write(planning)
+        road_dir = road_crossings or planning_stretches.parent / "red_ign_trozos"
+        road_sha = GeoJsonPavedRoadReader(capas / "camino_asfaltado").sha256(code)
+        JsonRoadCrossingWriter(road_dir).write(
+            no_road_signal_report(reader.get_report(code), road_sha)
+        )
 
 
 def indicio_publication_options(
@@ -293,6 +333,8 @@ def indicio_publication_options(
         str(base / "zona_edificada"),
         "--planeamiento-trozos",
         str(base / "planeamiento_trozos"),
+        "--red-ign-trozos",
+        str(base / "red_ign_trozos"),
         # Historia #735: ni revisiones, ni régimen, ni comprobaciones de campo reales.
         "--revisiones-indicios",
         str(base / "sin_revisiones_indicios"),

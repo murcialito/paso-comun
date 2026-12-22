@@ -84,10 +84,11 @@ FILE_KEYS = {
     "metodo_retirada",
     "huella_publicacion",
     "sin_proyeccion",
+    "red_ign_parciales",
     "aviso",
     "cruces",
 }
-CROSSING_KEYS = {"indicio", "via", "km", "metros", "punto"}
+CROSSING_KEYS = {"indicio", "origen", "ids_anteriores", "via", "km", "metros", "punto"}
 REFERENCIA_CATASTRAL = re.compile(r"\b[0-9]{7}[A-Z]{2}[0-9]{4}[A-Z][0-9]{4}[A-Z]{2}\b")
 
 
@@ -159,10 +160,10 @@ def test_ca1_fichero_interno_con_un_elemento_por_cruce(
     published: Any,  # noqa: F811
     run: dict[str, Any],
 ) -> None:
-    """CA1. Dado un municipio publicado con un cruce que se recorta, cuando se ejecuta `publicar-discrepancias`, entonces se escribe `data/derived/cruces_infraestructura/interno/<ine>.json` (`formato: cruces_infraestructura@1`) con un elemento por cruce aplicado: `indicio` (id público del indicio, ADR 0044), `via` (`vp-…` o `null`), `km` (intervalos en metros sobre el eje, 2 decimales; `[]` sin eje), `metros` (la `length_m` del cruce) y `punto` (EPSG:25830, 2 decimales). Orden: el del informe, luego trozo y luego inicio del cruce."""
+    """CA1. Dado un municipio publicado con un cruce que se recorta, cuando se ejecuta `publicar-discrepancias`, entonces se escribe `data/derived/cruces_infraestructura/interno/<ine>.json` (`formato: cruces_infraestructura@2`) con un elemento por cruce aplicado: `indicio` (id público del indicio, ADR 0044), `via` (`vp-…` o `null`), `km` (intervalos en metros sobre el eje, 2 decimales; `[]` sin eje), `metros` (la `length_m` del cruce) y `punto` (EPSG:25830, 2 decimales). Orden: el del informe, luego trozo y luego inicio del cruce."""
     document = _document(run)
     assert set(document) == FILE_KEYS
-    assert document["formato"] == INFRASTRUCTURE_CROSSINGS_FORMAT == "cruces_infraestructura@1"
+    assert document["formato"] == INFRASTRUCTURE_CROSSINGS_FORMAT == "cruces_infraestructura@2"
     assert document["municipio"] == INE and document["metodo_retirada"] == WITHDRAWAL_METHOD
     assert document["sin_proyeccion"] == 0
     found = document["cruces"]
@@ -257,7 +258,7 @@ def test_ca4_sin_cruces_fichero_vacio_y_publicado_igual(
         assert _run(_publish_argv(pipeline, tmp_path / "site", cruces=tmp_path / "cruces")) == 0
     empty: dict[str, Any] = _load(tmp_path / "cruces" / f"{INE}.json")
     assert (
-        empty["cruces"] == [] and empty["sin_proyeccion"] == 0 and empty["formato"].endswith("@1")
+        empty["cruces"] == [] and empty["sin_proyeccion"] == 0 and empty["formato"].endswith("@2")
     )
     # El fichero no cambia lo publicado: igual que con un sink que no escribe nada (el caso de
     # uso sin sink es el de `main`), también con cruces que se recortan.
