@@ -9703,7 +9703,8 @@ test("unidad: H856 la tabla MODOS es válida y nombra capas, fondos y paletas re
   assert.equal(validarModos(MODOS, CONFIG.capas, CONFIG.fondos, PALETAS), true);
   assert.equal(MODO_POR_DEFECTO, "caminos");
   // #866: Evidencia es la segunda entrada real (antes solo Caminos).
-  assert.deepEqual(MODOS.map((m) => m.id), ["caminos", "evidencia"], "solo los modos que existen (decisión del fundador)");
+  // #865: Ruta es la tercera.
+  assert.deepEqual(MODOS.map((m) => m.id), ["caminos", "evidencia", "ruta"], "solo los modos que existen (decisión del fundador)");
   assert.equal(validarModos([...MODOS, MODO_PRUEBA], CONFIG.capas, CONFIG.fondos, PALETAS), true);
   const malos = [
     [{ ...MODO_PRUEBA, id: "Prueba" }, /mal formado/],
@@ -9740,7 +9741,7 @@ test("unidad: H856 modoDe, visiblesDelModo, contarMas, estadoAjustes y leyendaDe
 
 test("H856 CA1: la barra de modos tiene un botón por modo con aria-pressed y el de por defecto pulsado", async () => {
   const { vista } = await conModos();
-  assert.deepEqual(vista.modos, [{ id: "caminos", nombre: "Caminos" }, { id: "evidencia", nombre: "Evidencia" }]);
+  assert.deepEqual(vista.modos, [{ id: "caminos", nombre: "Caminos" }, { id: "evidencia", nombre: "Evidencia" }, { id: "ruta", nombre: "Ruta" }]); // #865
   assert.equal(vista.modoActivo, "caminos");
   // En la vista real: botones nativos con su texto visible como nombre y aria-pressed.
   const doc = documentoFalso();
@@ -9948,7 +9949,7 @@ test("H856 CA10: el cambio de modo se anuncia en una región aria-live", async (
 test("H856 CA13: la tabla manda: un botón por entrada, cada modo sus capas, fondo y paleta; modo= desconocido o por defecto abre el de por defecto sin modo", async () => {
   const lista = [...MODOS, MODO_PRUEBA];
   const { ctl, vista, mapa, enlaces } = await conModos({ lista });
-  assert.deepEqual(vista.modos.map((m) => m.id), ["caminos", "evidencia", "prueba"]);
+  assert.deepEqual(vista.modos.map((m) => m.id), ["caminos", "evidencia", "ruta", "prueba"]); // #865
   ctl.elegirModo("prueba");
   const v = visiblesDe(ctl);
   assert.deepEqual(Object.keys(v).filter((id) => v[id]).sort(), ["discrepancias_informativas", "vias_pecuarias"]);
@@ -10039,10 +10040,11 @@ const CONV_HEBRAS = {
 };
 
 test("H866 CA1: la barra tiene Caminos y Evidencia en ese orden; ?modo=evidencia la abre y es el único valor nuevo", async () => {
-  assert.deepEqual(MODOS.map((m) => [m.id, m.nombre]), [["caminos", "Caminos"], ["evidencia", "Evidencia"]]);
+  // #865: Ruta va detrás; este criterio sigue fijando las dos primeras y su orden.
+  assert.deepEqual(MODOS.slice(0, 2).map((m) => [m.id, m.nombre]), [["caminos", "Caminos"], ["evidencia", "Evidencia"]]);
   assert.equal(MODO_POR_DEFECTO, "caminos");
   const { vista, enlaces } = await conModos();
-  assert.deepEqual(vista.modos.map((m) => m.nombre), ["Caminos", "Evidencia"]);
+  assert.deepEqual(vista.modos.map((m) => m.nombre).slice(0, 2), ["Caminos", "Evidencia"]); // #865: luego Ruta
   assert.equal(vista.modoActivo, "caminos");
   assert.equal(ultima(enlaces).modo, null, "sin modo= el enlace es el de hoy");
   assert.equal(escribirEnlace({ municipio: "28043", tramo: "4bb7d47423d242f7", modo: null }), "?municipio=28043&tramo=4bb7d47423d242f7");
@@ -10268,7 +10270,7 @@ test("H866 CA9: botón pulsado, anuncio «Modo Evidencia» y muestras con su tex
   doc.elementos.leyenda = new ElementoFalso("ul");
   const v = crearVista(doc, CONFIG.textos);
   v.ponerModos(vista.modos, "evidencia");
-  assert.deepEqual(doc.elementos.modos.children.map((b) => [b.textContent, b.getAttribute("aria-pressed")]), [["Caminos", "false"], ["Evidencia", "true"]]);
+  assert.deepEqual(doc.elementos.modos.children.map((b) => [b.textContent, b.getAttribute("aria-pressed")]), [["Caminos", "false"], ["Evidencia", "true"], ["Ruta", "false"]]); // #865
   v.ponerLeyenda(leyendaDe(CONFIG.capas, Object.fromEntries(EVIDENCIA.capas.map((id) => [id, { visible: true, cargada: true }]))), LC);
   for (const item of doc.elementos.leyenda.children) {
     if (item.className === "pc-leyenda__item") assert.ok(item.textContent.trim() !== "", "cada muestra lleva el nombre de su fuente");
@@ -10982,4 +10984,444 @@ test("H862 CA15: el reproductor se abre con un recorrido validado, sin ficha ni 
   assert.equal(uno862(t.raiz, "pc-recorrido__anio").textContent, "1956-1957");
   t.r.cerrar();
   assert.equal(t.r.estaAbierto(), false);
+});
+
+// --- historia #865: modo Ruta (vía pecuaria con nombre y cinta de tramos) ---------------------
+// Los nombres empiezan por "H865 CA<n>:" o "unidad: H865" para filtrarlos desde
+// tests/acceptance/test_historia_865.py. Escenario sintético: dos municipios (A y B), una vía con
+// eje que cruza los dos, una sin eje y una con eje y sin indicios.
+
+const cintaMod = await importar("cinta.js");
+const { crearVistaRuta } = await importar("vista-cinta.js");
+const R_A = { ine: "99101", nombre: "Sintético Ruta A", bbox: [-3.5, 40.0, -3.4, 40.1] };
+const R_B = { ine: "99102", nombre: "Sintético Ruta B", bbox: [-3.4, 40.0, -3.3, 40.1] };
+const R_C = { ine: "99103", nombre: "Sintético Ruta C", bbox: [-3.0, 41.0, -2.9, 41.1] };
+const VIA_EJE = "vp-9910101";
+const VIA_SIN_EJE = "vp-9910102";
+const VIA_SIN_INDICIOS = "vp-9910103";
+const ID1 = "a1a1a1a1a1a1a1a1";
+const ID2 = "b2b2b2b2b2b2b2b2";
+const ID3 = "c3c3c3c3c3c3c3c3";
+const ID4 = "d4d4d4d4d4d4d4d4";
+const trozo = (municipio, id) => ({ municipio, id, astilla: false });
+const VIAS_865 = {
+  metodo: CONFIG.fichaVia.metodo,
+  aviso: "cartografía informativa, no deslinde",
+  vias: [
+    { id: VIA_EJE, codigo_via: "9910101", nombre: "Vereda sintética del Norte", tipo: "Vereda", longitud_eje_m: 5000, municipios: [R_A.ine, R_B.ine], trozos: [trozo(R_A.ine, "9910101"), trozo(R_B.ine, "9910101")] },
+    { id: VIA_SIN_EJE, codigo_via: "9910102", nombre: "Cañada sintética Sin Eje", tipo: "Cañada", longitud_eje_m: null, municipios: [R_A.ine], trozos: [trozo(R_A.ine, "9910102")] },
+    { id: VIA_SIN_INDICIOS, codigo_via: "9910103", nombre: "Colada sintética Abierta", tipo: "Colada", longitud_eje_m: 1200, municipios: [R_B.ine], trozos: [trozo(R_B.ine, "9910103")] },
+    { id: "vp-9910104", codigo_via: "9910104", nombre: "Ánade sintético fuera", tipo: "Cordel", longitud_eje_m: 900, municipios: ["99999"], trozos: [] },
+  ],
+};
+const lineaR = (id, x, props) => ({ type: "Feature", id, properties: props, geometry: { type: "LineString", coordinates: [[x, 40.05], [x + 0.01, 40.05]] } });
+const viaR = (id, x) => ({ type: "Feature", id, properties: { nombre: "sintética" }, geometry: { type: "Polygon", coordinates: [[[x, 40.05], [x + 0.01, 40.05], [x + 0.01, 40.06], [x, 40.05]]] } });
+const tramoR = (via, ini, fin, extra = {}) => ({ via, estado: "con_eje", km_inicio: ini, km_fin: fin, muy_corto: false, aviso: CONFIG.textos.ruta.avisoKm, rotulo: "km sintético", ...extra });
+const DISC_865 = {
+  [R_A.ine]: [
+    lineaR(ID1, -3.45, propsIndicio({ tramo: tramoR(VIA_EJE, 1.0, 1.5) })),
+    lineaR(ID2, -3.44, propsIndicio({ tramo: { via: VIA_SIN_EJE, estado: "sin_eje", motivo: "sin_eje_no_ordenable" } })),
+  ],
+  [R_B.ine]: [
+    lineaR(ID3, -3.35, propsIndicio({ tramo: tramoR(VIA_EJE, 3.0, 3.001, { muy_corto: true }) })),
+    lineaR(ID1, -3.4, propsIndicio({ tramo: tramoR(VIA_EJE, 1.0, 1.5) })), // el mismo tramo, en la linde
+  ],
+  [R_C.ine]: [lineaR(ID4, -2.95, propsIndicio({ tramo: tramoR("vp-9910199", 0.1, 0.2) }))],
+};
+const INDICE_865 = {
+  municipios: [R_A, R_B, R_C].map((m) => ({
+    ...m,
+    capas: { vias_pecuarias: `vias_pecuarias/${m.ine}.geojson`, camino_actual: `camino_actual/${m.ine}.geojson`, discrepancias: `discrepancias/${m.ine}.geojson`, candidatos: `candidatos/${m.ine}.geojson` },
+  })),
+};
+function cargador865() {
+  const pedidas = [];
+  const cargar = async (ruta) => {
+    const rel = ruta.replace(/^datos\//, "");
+    pedidas.push(rel);
+    if (rel === "indice.json") return INDICE_865;
+    if (rel === "vias.json") return VIAS_865;
+    if (rel === "cobertura.geojson") return { type: "FeatureCollection", features: [] };
+    if (rel.startsWith("kit/") || rel.startsWith("inventario")) throw new Error("HTTP 404");
+    const ine = rel.match(/(\d{5})\.geojson$/)?.[1];
+    if (rel.startsWith("vias_pecuarias/")) {
+      const ids = VIAS_865.vias.flatMap((v) => v.trozos.filter((t) => t.municipio === ine).map((t) => t.id));
+      return { type: "FeatureCollection", features: ids.map((id, i) => viaR(id, -3.5 + i * 0.02)) };
+    }
+    if (rel.startsWith("discrepancias/")) return { type: "FeatureCollection", features: DISC_865[ine] ?? [] };
+    return { type: "FeatureCollection", features: [] };
+  };
+  return { cargar, pedidas };
+}
+const TEXTOS_RUTA_865 = Object.freeze({ ...CONFIG.textos.ruta, cargando: CONFIG.textos.cargando, error: CONFIG.textos.errorCapa, sinSituar: null, sinSituarUno: null, sinResultados: null });
+
+async function conRuta({ enlace = {}, textos = TEXTOS_RUTA_865 } = {}) {
+  const { cargar, pedidas } = cargador865();
+  const mapa = crearMapaDoble();
+  mapa.ponerPaleta = (p) => (mapa.r.paletas = [...(mapa.r.paletas ?? []), p]);
+  mapa.ponerEtiquetas = (e) => (mapa.r.etiquetas = e);
+  mapa.encuadreActual = () => null;
+  mapa.resaltarVia = (capaId, ids, opciones = {}) => {
+    mapa.r.vias = [...(mapa.r.vias ?? []), [capaId, [...ids], opciones.encuadrar !== false]];
+    return true;
+  };
+  const vista = crearVistaDoble();
+  Object.assign(vista, { anuncios: [], anunciar: (t) => vista.anuncios.push(t) });
+  const ruta = { modelos: [], marcas: [] };
+  ruta.vista = { poner: (m) => ruta.modelos.push(m), marcar: (id) => ruta.marcas.push(id) };
+  const enlaces = [];
+  const config = { ...CONFIG, zona: Object.freeze({ ...CONFIG.zona, zoomMinimo: null }) };
+  const ctl = crearControlador({
+    mapa, cargarJson: cargar, vista, config, modos: modosDe(MODOS),
+    ruta: { tramosDeCinta: cintaMod.tramosDeCinta, longitudKm: cintaMod.longitudKm, vista: ruta.vista, textos },
+    alCambiarEnlace: (e) => enlaces.push(e),
+  });
+  await ctl.iniciar(enlace);
+  return { mapa, vista, ctl, enlaces, ruta, pedidas, ultimo: () => ruta.modelos.at(-1) };
+}
+const esperar = () => new Promise((r) => setTimeout(r, 0));
+
+test("unidad: H865 tramosDeCinta ordena, funde solapes, rellena huecos y aparta lo que no se sitúa", () => {
+  const { tramosDeCinta, longitudKm } = cintaMod;
+  const via = { id: "vp-1", longitud_eje_m: 5000 };
+  const f = (id, tramo) => ({ id, properties: { tramo, etiqueta: "rótulo" } });
+  const r = tramosDeCinta(via, [
+    f("b", { via: "vp-1", estado: "con_eje", km_inicio: 3, km_fin: 3.5 }),
+    f("a", { via: "vp-1", estado: "con_eje", km_inicio: 1, km_fin: 2, muy_corto: false }),
+    f("c", { via: "vp-1", estado: "con_eje", km_inicio: 1.8, km_fin: 2.4 }), // se solapa con a
+    f("a", { via: "vp-1", estado: "con_eje", km_inicio: 1, km_fin: 2 }), // repetido
+    f("d", { via: "vp-1", estado: "sin_eje" }),
+    f("e", { via: "vp-1", estado: "con_eje", km_inicio: 6, km_fin: 7 }), // fuera del eje
+    f("g", { via: "vp-1", estado: "con_eje", km_inicio: Number.NaN, km_fin: 1 }),
+    f("h", { via: "vp-2", estado: "con_eje", km_inicio: 1, km_fin: 2 }), // otra vía
+  ]);
+  assert.equal(r.sinEje, false);
+  assert.equal(r.longitudKm, 5);
+  assert.deepEqual(r.tramos.map((t) => [t.tipo, t.kmInicio, t.kmFin, t.ids]), [
+    ["sin_indicio", 0, 1, []],
+    ["indicio", 1, 2.4, ["a", "c"]],
+    ["sin_indicio", 2.4, 3, []],
+    ["indicio", 3, 3.5, ["b"]],
+    ["sin_indicio", 3.5, 5, []],
+  ]);
+  assert.deepEqual(r.sinSituar.map((s) => s.id), ["d", "e", "g"]);
+  // Continuidad: de 0 a la longitud sin huecos ni solapes.
+  r.tramos.forEach((t, i) => assert.equal(t.kmInicio, i === 0 ? 0 : r.tramos[i - 1].kmFin));
+  // Sin indicios: toda gris. Sin eje: ninguna cinta y todo sin situar.
+  assert.deepEqual(tramosDeCinta(via, []).tramos.map((t) => [t.tipo, t.kmInicio, t.kmFin]), [["sin_indicio", 0, 5]]);
+  const sinEje = tramosDeCinta({ id: "vp-1", longitud_eje_m: null }, [f("a", { via: "vp-1", estado: "con_eje", km_inicio: 1, km_fin: 2 })]);
+  assert.deepEqual([sinEje.sinEje, sinEje.tramos, sinEje.sinSituar.map((s) => s.id)], [true, [], ["a"]]);
+  assert.equal(longitudKm({ longitud_eje_m: 0 }), null);
+  assert.equal(longitudKm({ longitud_eje_m: "5000" }), null);
+  // Un hueco de menos de 10 m no se pinta gris.
+  const pegados = tramosDeCinta(via, [f("a", { via: "vp-1", estado: "con_eje", km_inicio: 0.005, km_fin: 1 }), f("b", { via: "vp-1", estado: "con_eje", km_inicio: 1.004, km_fin: 4.995 })]);
+  assert.deepEqual(pegados.tramos.map((t) => [t.tipo, t.kmInicio, t.kmFin]), [["indicio", 0, 1], ["indicio", 1, 5]]);
+});
+
+test("unidad: H865 posicion, cajaDeTramo con mínimo tocable y marcas de km", () => {
+  const { posicion, cajaDeTramo, marcasKm, textoDeTramo, intervaloKm } = cintaMod;
+  assert.equal(posicion(0, 5, 300), 0);
+  assert.equal(posicion(2.5, 5, 300), 150);
+  assert.equal(posicion(9, 5, 300), 300);
+  assert.equal(posicion(1, 0, 300), 0);
+  const ancho = cajaDeTramo({ tipo: "indicio", kmInicio: 1, kmFin: 2 }, 5, 300);
+  assert.deepEqual(ancho, { x: 60, ancho: 60, ampliada: false });
+  const corto = cajaDeTramo({ tipo: "indicio", kmInicio: 2.5, kmFin: 2.501 }, 5, 300);
+  assert.equal(corto.ancho, 8);
+  assert.equal(corto.ampliada, true);
+  assert.ok(Math.abs(corto.x + 4 - 150.03) < 0.1, "centrado en su posición");
+  assert.deepEqual(cajaDeTramo({ tipo: "indicio", kmInicio: 0, kmFin: 0 }, 5, 300).x, 0, "no se sale por la izquierda");
+  assert.equal(cajaDeTramo({ tipo: "indicio", kmInicio: 5, kmFin: 5 }, 5, 300).x, 292, "ni por la derecha");
+  assert.equal(cajaDeTramo({ tipo: "sin_indicio", kmInicio: 2.5, kmFin: 2.501 }, 5, 300).ampliada, false, "el gris no se amplía");
+  assert.deepEqual(marcasKm(7.0085).map((m) => m.km), [0, 2, 4, 7.0085], "sin el 6: la última marca interior deja sitio al final");
+  assert.deepEqual(marcasKm(1.85).map((m) => m.km), [0, 0.5, 1, 1.5, 1.85]);
+  assert.equal(marcasKm(1.85).at(-1).final, true);
+  assert.deepEqual(marcasKm(0), []);
+  assert.equal(intervaloKm(2.1, 2.8), "2,1–2,8");
+  assert.equal(intervaloKm(2.115, 2.12), "2,115–2,120");
+  const textos = CONFIG.textos.ruta;
+  assert.equal(textoDeTramo({ tipo: "indicio", kmInicio: 2.1, kmFin: 2.8 }, textos), "km 2,1–2,8: indicio a verificar");
+  assert.equal(textoDeTramo({ tipo: "sin_indicio", kmInicio: 0, kmFin: 2.1 }, textos), "km 0,0–2,1: sin indicios en las fuentes consultadas");
+});
+
+test("H865 CA1: la barra lleva Ruta tras Caminos y Evidencia; ?modo=ruta la abre; Caminos sigue por defecto", async () => {
+  assert.deepEqual(MODOS.map((m) => [m.id, m.nombre]), [["caminos", "Caminos"], ["evidencia", "Evidencia"], ["ruta", "Ruta"]]);
+  assert.equal(MODO_POR_DEFECTO, "caminos");
+  const { vista, ctl } = await conModos({ elegir: false });
+  assert.deepEqual(vista.modos.map((m) => m.nombre), ["Caminos", "Evidencia", "Ruta"]);
+  assert.equal(ctl.estado.modo, "caminos");
+  assert.equal(leerEnlace("?modo=ruta").modo, "ruta");
+  const { ctl: abierto } = await conModos({ enlace: { modo: "ruta" }, elegir: false });
+  assert.equal(abierto.estado.modo, "ruta");
+  const { ctl: raro } = await conModos({ enlace: { modo: "rutas" }, elegir: false });
+  assert.equal(raro.estado.modo, "caminos");
+  // Botón de 44 × 44 px con aria-pressed (vista real).
+  const doc = documentoFalso();
+  doc.elementos.modos = new ElementoFalso("div");
+  crearVista(doc, CONFIG.textos).ponerModos(MODOS.map((m) => ({ id: m.id, nombre: m.nombre })), "ruta");
+  assert.deepEqual(doc.elementos.modos.children.map((b) => [b.textContent, b.getAttribute("aria-pressed")]), [["Caminos", "false"], ["Evidencia", "false"], ["Ruta", "true"]]);
+});
+
+test("H865 CA2: sin vía, la tarjeta ofrece las vías con eje por nombre, con municipio y tipo, y ninguna cinta", async () => {
+  const { ultimo, ctl, mapa } = await conRuta({ enlace: { modo: "ruta" } });
+  const m = ultimo();
+  assert.equal(m.elegida, null);
+  assert.deepEqual(m.lista.map((v) => [v.id, v.nombre, v.tipo, v.municipios]), [
+    [VIA_SIN_INDICIOS, "Colada sintética Abierta", "Colada", [R_B.nombre]],
+    [VIA_EJE, "Vereda sintética del Norte", "Vereda", [R_A.nombre, R_B.nombre]],
+  ], "solo con eje y con algún municipio con datos, por nombre");
+  assert.equal(ctl.estado.capas.vias_pecuarias.visible, true);
+  assert.ok(mapa.r.anadidas.some((a) => a.id === "vias_pecuarias"), "las vías pecuarias se ven en el mapa");
+  // En otro modo no hay tarjeta.
+  ctl.elegirModo("caminos");
+  assert.equal(ultimo(), null);
+});
+
+test("H865 CA3: elegir una vía carga sus municipios, la resalta, atenúa el resto y escribe ?modo=ruta&via=", async () => {
+  const r = await conRuta({ enlace: { modo: "ruta" } });
+  assert.equal(await r.ctl.elegirVia(VIA_EJE), true);
+  await esperar();
+  assert.ok(r.pedidas.includes(`discrepancias/${R_A.ine}.geojson`) && r.pedidas.includes(`discrepancias/${R_B.ine}.geojson`), "los dos municipios de la vía");
+  assert.ok(!r.pedidas.includes(`discrepancias/${R_C.ine}.geojson`), "y ninguno más");
+  assert.deepEqual(r.mapa.r.vias.at(-1).slice(0, 2), ["vias_pecuarias", [`${R_A.ine}:9910101`, `${R_B.ine}:9910101`]]);
+  const atenuarVias = r.mapa.r.reestiladas.filter((x) => x.id === "vias_pecuarias").at(-1).atenuar;
+  assert.equal(atenuarVias({ id: `${R_A.ine}:9910102` }), true, "las demás vías, atenuadas");
+  assert.equal(atenuarVias({ id: `${R_B.ine}:9910101` }), false);
+  assert.deepEqual(r.enlaces.at(-1), { municipio: null, tramo: null, modo: "ruta", via: VIA_EJE });
+  assert.equal(escribirEnlace(r.enlaces.at(-1)), `?modo=ruta&via=${VIA_EJE}`);
+  assert.deepEqual(r.vista.anuncios.at(-1), "Vereda sintética del Norte");
+  const m = r.ultimo();
+  assert.equal(m.elegida.id, VIA_EJE);
+  assert.equal(m.elegida.cargando, false);
+  // Los indicios de otra vía se atenúan, los de esta no (aunque sean del otro municipio).
+  const atenuarInd = r.mapa.r.reestiladas.filter((x) => x.id === "discrepancias").at(-1).atenuar;
+  assert.equal(atenuarInd({ id: `${R_A.ine}:${ID2}` }), true);
+  assert.equal(atenuarInd({ id: `${R_B.ine}:${ID3}` }), false);
+  // Abrir el enlace restaura la vía; una desconocida o fuera de Ruta se ignora.
+  const restaurado = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  assert.equal(restaurado.ctl.estado.via, VIA_EJE);
+  assert.equal(restaurado.ultimo().elegida.id, VIA_EJE);
+  const desconocida = await conRuta({ enlace: leerEnlace("?modo=ruta&via=vp-9999999") });
+  assert.equal(desconocida.ctl.estado.via, null);
+  assert.equal(desconocida.ultimo().elegida, null);
+  assert.deepEqual(leerEnlace(`?modo=caminos&via=${VIA_EJE}`), { municipio: null, tramo: null, modo: "caminos" });
+  // Un `?via=` sin `modo=ruta` se ignora: los enlaces por municipio y trozo de #530 no cambian.
+  assert.deepEqual(leerEnlace(`?via=${VIA_EJE}`), { municipio: null, tramo: null, modo: null });
+  assert.deepEqual(leerEnlace(`?municipio=28013&tramo=2801301&via=${VIA_EJE}`), { municipio: "28013", tramo: "2801301", modo: null });
+  assert.deepEqual(leerEnlace("?modo=ruta&via=vp-<x>"), { municipio: null, tramo: null, modo: "ruta" });
+  assert.equal(leerEnlace("?modo=ruta&via=vp-2805201-1").via, "vp-2805201-1");
+  assert.equal(escribirEnlace({ modo: "caminos", via: VIA_EJE }), "?modo=caminos", "via solo con Ruta");
+  // Pulsar en el mapa otra vía la elige; pulsar la elegida abre su ficha.
+  const pulsada = await conRuta({ enlace: { modo: "ruta" } });
+  const capaVias = pulsada.mapa.r.anadidas.filter((a) => a.id === "vias_pecuarias").at(-1);
+  capaVias.opciones.alPulsar({}, `${R_A.ine}:9910101`);
+  await esperar();
+  await esperar();
+  assert.equal(pulsada.ctl.estado.via, VIA_EJE);
+  assert.equal(pulsada.vista.ficha, null, "la primera pulsación elige, no abre ficha");
+  capaVias.opciones.alPulsar({}, `${R_A.ine}:9910101`);
+  assert.notEqual(pulsada.vista.ficha, null, "la segunda abre la ficha de siempre");
+  // Al cambiar de modo, la vía se suelta y nada queda resaltado.
+  pulsada.ctl.elegirModo("caminos");
+  assert.equal(pulsada.ctl.estado.via, null);
+  assert.equal(pulsada.mapa.r.reestiladas.filter((x) => x.id === "vias_pecuarias").at(-1).atenuar, null);
+});
+
+test("H865 CA4: una sola cinta de 0 a la longitud del eje, los indicios en su km y los muy cortos marcados", async () => {
+  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  const e = r.ultimo().elegida;
+  assert.equal(e.longitudKm, 5);
+  assert.deepEqual(e.tramos.map((t) => [t.tipo, t.kmInicio, t.kmFin, t.muyCorto]), [
+    ["sin_indicio", 0, 1, false],
+    ["indicio", 1, 1.5, false],
+    ["sin_indicio", 1.5, 3, false],
+    ["indicio", 3, 3.001, true],
+    ["sin_indicio", 3.001, 5, false],
+  ], "el tramo de la linde cuenta una vez");
+  // Vista: lista con los tramos, nombre y tipo encima, botón mínimo de 8 px para el corto.
+  const { doc, vr, acciones } = vistaRutaFalsa();
+  vr.poner(r.ultimo());
+  const pista = buscar(doc.raiz, (n) => n.className === "pc-cinta__pista");
+  assert.equal(pista.getAttribute("role"), "list");
+  assert.equal(pista.getAttribute("aria-label"), "Vereda sintética del Norte");
+  assert.match(buscar(doc.raiz, (n) => n.className === "pc-ruta__meta").textContent, /^Vereda · Sintético Ruta A, Sintético Ruta B · 5,0 km$/);
+  const items = pista.children;
+  assert.equal(items.length, 5);
+  assert.equal(items[3].getAttribute("data-muy-corto"), "");
+  assert.equal(items[3].style.width, "8.0px");
+  assert.equal(items[3].getAttribute("data-ampliado"), "");
+  assert.equal(items[1].style.left, "60.0px");
+  assert.equal(items[1].style.width, "30.0px");
+  assert.ok(acciones);
+});
+
+function buscar(nodo, f) {
+  if (f(nodo)) return nodo;
+  for (const h of nodo.children ?? []) {
+    const x = buscar(h, f);
+    if (x) return x;
+  }
+  return null;
+}
+const todos = (nodo, f) => [...(f(nodo) ? [nodo] : []), ...(nodo.children ?? []).flatMap((h) => todos(h, f))];
+function vistaRutaFalsa(textos = TEXTOS_RUTA_865) {
+  const doc = documentoFalso();
+  const crearConEstilo = doc.createElement;
+  doc.createElement = (tag) => Object.assign(crearConEstilo(tag), { style: {}, clientWidth: 300 });
+  doc.raiz = doc.createElement("section");
+  doc.body = doc.createElement("body");
+  const acciones = { elegidas: [], abiertos: [] };
+  const vr = crearVistaRuta({
+    documento: doc,
+    raiz: doc.raiz,
+    textos,
+    logica: cintaMod,
+    acciones: { alElegirVia: (id) => acciones.elegidas.push(id), alAbrirIndicio: (id) => acciones.abiertos.push(id) },
+  });
+  return { doc, vr, acciones };
+}
+
+test("H865 CA5: un tramo ámbar abre la ficha de siempre y queda marcado; uno gris no abre nada", async () => {
+  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  const { doc, vr, acciones } = vistaRutaFalsa();
+  vr.poner(r.ultimo());
+  const pista = buscar(doc.raiz, (n) => n.className === "pc-cinta__pista");
+  const boton = buscar(pista.children[1], (n) => n.tagName === "button");
+  assert.equal(boton.getAttribute("type"), "button", "botón nativo: Intro y Espacio lo activan");
+  boton.disparar("click");
+  assert.deepEqual(acciones.abiertos, [`${R_A.ine}:${ID1}`]);
+  assert.equal(buscar(pista.children[0], (n) => n.tagName === "button"), null, "el gris no es interactivo");
+  // Controlador: centra el indicio y abre su ficha de siempre; la cinta lo marca.
+  assert.equal(r.ctl.abrirIndicioDeRuta(`${R_A.ine}:${ID1}`), true);
+  assert.notEqual(r.vista.ficha, null);
+  assert.deepEqual(r.mapa.r.encuadresRasgo.at(-1), ["discrepancias", `${R_A.ine}:${ID1}`]);
+  assert.deepEqual(r.mapa.r.selecciones.at(-1), ["discrepancias", `${R_A.ine}:${ID1}`]);
+  assert.equal(r.ruta.marcas.at(-1), `${R_A.ine}:${ID1}`);
+  assert.deepEqual(r.enlaces.at(-1), { municipio: R_A.ine, tramo: ID1, modo: "ruta", via: VIA_EJE });
+  vr.marcar(`${R_A.ine}:${ID1}`);
+  assert.equal(boton.getAttribute("aria-pressed"), "true");
+  // La ficha es la misma que desde el mapa.
+  const desdeMapa = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  const capa = desdeMapa.mapa.r.anadidas.filter((a) => a.id === "discrepancias").at(-1);
+  const f = capa.geojson.features.find((x) => x.id === `${R_A.ine}:${ID1}`);
+  capa.opciones.alPulsar(f.properties, f.id);
+  assert.deepEqual(plano(desdeMapa.vista.ficha), plano(r.vista.ficha));
+  r.ctl.cerrarFicha();
+  assert.equal(r.ruta.marcas.at(-1), null);
+});
+
+test("H865 CA6: la cinta es una lista con el texto de cada tramo, el aviso de km y la nota fija", async () => {
+  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  const { doc, vr } = vistaRutaFalsa();
+  vr.poner(r.ultimo());
+  const pista = buscar(doc.raiz, (n) => n.className === "pc-cinta__pista");
+  assert.deepEqual(pista.children.map((li) => li.textContent), [
+    "km 0,0–1,0: sin indicios en las fuentes consultadas",
+    "km 1,0–1,5: indicio a verificar",
+    "km 1,5–3,0: sin indicios en las fuentes consultadas",
+    "km 3,000–3,001: indicio a verificar",
+    "km 3,0–5,0: sin indicios en las fuentes consultadas",
+  ]);
+  const texto = doc.raiz.textContent;
+  assert.ok(texto.includes(CONFIG.textos.ruta.avisoKm));
+  assert.ok(texto.includes(CONFIG.textos.ruta.nota));
+  assert.ok(/orientativos/.test(CONFIG.textos.ruta.avisoKm));
+});
+
+test("H865 CA7: paleta «hilo roto», ajustes «Indicios a verificar» y Mapa/Ortofoto, y «+N»", async () => {
+  const { ctl, vista, mapa } = await conModos({ enlace: { modo: "ruta" }, elegir: false });
+  assert.equal(vista.dataPaleta, "hiloRoto");
+  assert.equal(mapa.r.paletas.at(-1), "hiloRoto");
+  assert.deepEqual(vista.ajustes.map((a) => (a.tipo === "fondo" ? "fondo" : a.texto)), ["Indicios a verificar", "fondo"]);
+  assert.equal(ctl.estado.fondo, "mapa");
+  assert.ok(vista.masN > 0, "el «+N» abre la hoja de siempre");
+  assert.ok(vista.atribuciones.length > 0);
+});
+
+test("H865 CA8: sin eje, con indicios sin situar o sin indicios", async () => {
+  const sinEje = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_SIN_EJE}`) });
+  const e = sinEje.ultimo().elegida;
+  assert.deepEqual([e.sinEje, e.tramos], [true, []]);
+  const { doc, vr } = vistaRutaFalsa();
+  vr.poner(sinEje.ultimo());
+  assert.ok(doc.raiz.textContent.includes("Esta vía no tiene eje calculado: no podemos dibujar su cinta"));
+  assert.equal(buscar(doc.raiz, (n) => n.className === "pc-cinta__pista"), null);
+  // Sin indicios: toda gris con su texto, y solo la clave gris en la leyenda.
+  const sinInd = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_SIN_INDICIOS}`) });
+  const v2 = vistaRutaFalsa();
+  v2.vr.poner(sinInd.ultimo());
+  const pista = buscar(v2.doc.raiz, (n) => n.className === "pc-cinta__pista");
+  assert.deepEqual(pista.children.map((li) => li.textContent), ["km 0,0–1,2: sin indicios en las fuentes consultadas"]);
+  assert.equal(todos(v2.doc.raiz, (n) => n.className === "pc-cinta__clave").length, 1);
+  // Con indicios sin situar: aviso y lista enlazada, solo con la marca del fundador; sin ella la
+  // cinta no se dibuja (no diría «sin indicios» callando los que no tienen km).
+  const modelo = cintaMod.tramosDeCinta({ id: VIA_EJE, longitud_eje_m: 5000 }, [
+    { id: "x:1", properties: { tramo: { via: VIA_EJE, estado: "sin_eje" }, etiqueta: "Rótulo sintético" } },
+    { id: "x:2", properties: { tramo: { via: VIA_EJE, estado: "sin_eje" }, etiqueta: "Otro rótulo" } },
+  ]);
+  const base = { lista: [], seleccion: null, elegida: { id: VIA_EJE, nombre: "V", tipo: "", municipios: [], ...modelo, cargando: false, error: false } };
+  const sinMarca = vistaRutaFalsa();
+  sinMarca.vr.poner({ ...base, elegida: { ...base.elegida, ocultarCinta: true } });
+  assert.equal(buscar(sinMarca.doc.raiz, (n) => n.className === "pc-cinta__pista"), null);
+  const conMarca = vistaRutaFalsa({ ...TEXTOS_RUTA_865, sinSituar: "{n} indicios de esta vía no se pueden situar en la cinta", sinSituarUno: "1 indicio" });
+  conMarca.vr.poner({ ...base, elegida: { ...base.elegida, ocultarCinta: false } });
+  assert.ok(conMarca.doc.raiz.textContent.includes("2 indicios de esta vía no se pueden situar en la cinta"));
+  const enlaces = todos(buscar(conMarca.doc.raiz, (n) => n.className === "pc-ruta__sin-situar"), (n) => n.tagName === "button");
+  assert.deepEqual(enlaces.map((b) => b.textContent), ["Rótulo sintético", "Otro rótulo"]);
+  enlaces[0].disparar("click");
+  assert.deepEqual(conMarca.acciones.abiertos, ["x:1"]);
+  // El controlador oculta la cinta solo si hay sin situar y no hay texto aprobado.
+  const sinTexto = controladorMod.modeloRuta({ vias: new Map([[VIA_EJE, VIAS_865.vias[0]]]), municipios: INDICE_865.municipios, via: VIAS_865.vias[0], features: [{ id: "x:1", properties: { tramo: { via: VIA_EJE, estado: "sin_eje" } } }], textos: TEXTOS_RUTA_865 }, cintaMod);
+  assert.equal(sinTexto.elegida.ocultarCinta, true);
+});
+
+test("H865 CA9: los candidatos no entran en la cinta ni los enciende el modo", async () => {
+  const ruta = MODOS.find((m) => m.id === "ruta");
+  assert.deepEqual([...ruta.capas], ["vias_pecuarias", "camino_actual", "discrepancias"]);
+  const r = await conRuta({ enlace: leerEnlace(`?modo=ruta&via=${VIA_EJE}`) });
+  assert.equal(r.ctl.estado.capas.candidatos.visible, false);
+  r.ctl.cambiarCapa("candidatos", true);
+  await esperar();
+  const ids = r.ultimo().elegida.tramos.flatMap((t) => t.ids);
+  assert.deepEqual(ids.sort(), [`${R_A.ine}:${ID1}`, `${R_B.ine}:${ID3}`].sort());
+});
+
+test("H865 CA12: validarModos acepta el modo y exige que «cinta» sea booleano y con sus capas; el cambio se anuncia", async () => {
+  assert.equal(validarModos(MODOS, CONFIG.capas, CONFIG.fondos, estilosMod.PALETAS), true);
+  const ruta = MODOS.find((m) => m.id === "ruta");
+  assert.equal(ruta.cinta, true);
+  assert.throws(() => validarModos([...MODOS.filter((m) => m.id !== "ruta"), { ...ruta, cinta: "sí" }], CONFIG.capas, CONFIG.fondos, estilosMod.PALETAS), /cinta/);
+  assert.throws(
+    () => validarModos([...MODOS.filter((m) => m.id !== "ruta"), { ...ruta, capas: ["camino_actual", "discrepancias"] }], CONFIG.capas, CONFIG.fondos, estilosMod.PALETAS),
+    /cinta/,
+  );
+  const r = await conRuta();
+  r.ctl.elegirModo("ruta");
+  assert.deepEqual(r.vista.anuncios, ["Modo Ruta"]);
+  await r.ctl.elegirVia(VIA_EJE);
+  assert.deepEqual(r.vista.anuncios, ["Modo Ruta", "Vereda sintética del Norte"]);
+  // Fuera de Ruta, elegirVia no hace nada.
+  r.ctl.elegirModo("caminos");
+  assert.equal(await r.ctl.elegirVia(VIA_EJE), false);
+});
+
+test("H865 CA3: el buscador de vías filtra por nombre sin tildes y elige con teclado", () => {
+  const { doc, vr, acciones } = vistaRutaFalsa();
+  const lista = [
+    { id: "vp-1", nombre: "Cañada Real", tipo: "Cañada", municipios: ["A"], km: 2 },
+    { id: "vp-2", nombre: "Vereda del Río", tipo: "Vereda", municipios: ["B"], km: 1.2 },
+  ];
+  vr.poner({ lista, elegida: null, seleccion: null });
+  assert.equal(doc.raiz.getAttribute("hidden"), null);
+  const entrada = buscar(doc.raiz, (n) => n.getAttribute?.("id") === "ruta-buscar");
+  assert.equal(entrada.getAttribute("role"), "combobox");
+  entrada.value = "canada";
+  entrada.disparar("input");
+  const opciones = buscar(doc.raiz, (n) => n.getAttribute?.("id") === "ruta-opciones");
+  assert.deepEqual(opciones.children.map((li) => li.textContent), ["Cañada RealCañada · A · 2,0 km"]);
+  entrada.oyentes.keydown({ key: "ArrowDown", preventDefault() {} });
+  entrada.oyentes.keydown({ key: "Enter", preventDefault() {} });
+  assert.deepEqual(acciones.elegidas, ["vp-1"]);
+  vr.poner(null);
+  assert.equal(doc.raiz.getAttribute("hidden"), "");
 });

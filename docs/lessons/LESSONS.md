@@ -2874,3 +2874,15 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `piece_withdrawal`, `withdrawn_pieces`, `infrastructure_crossing` y cualquier lector de intervalos de km.
 - En una «Y», el camino más largo entre hojas puede ser el de brazo a brazo: el tronco queda como ramal. Un test que da por hecho qué rama es la principal se dibuja con las longitudes que lo deciden.
   - **Aplica a**: tests de ejes con ramales.
+## [2026-12-22] Historia #865 — Modo Ruta (vía pecuaria y cinta de tramos)
+
+- Al meter una línea dentro de un `if (…) {…} else {…}` existente en `controlador.js`, comprueba que no queda entre el `}` y el `else`: un `if` suelto añadido tras el bloque «roba» el `else` y el fallo sale lejos (en `featuresDeZona is not a function or its return value is not iterable`).
+  - **Aplica a**: `site/controlador.js`.
+- Un comando que gana una opción con valor por defecto en `data/` (aquí `publicar-vias --tramos-indicio`) hace no herméticos a todos los tests que lo llaman sin ella: en el portátil leen el `data/` real y el resultado cambia. Los tests de aceptación que lo invocan pasan un directorio inexistente; y un aviso nuevo va al resumen en stdout, no a stderr, porque los tests de error esperan que stderr empiece por `ERROR`.
+  - **Aplica a**: `src/parcel_intel/cli/main.py`, `tests/acceptance/test_historia_404.py`, `_469`, `_522`.
+- Los números de una issue sobre datos internos se comprueban antes de diseñar: «59 de 67 vías con eje» era falso (el fichero de `tramos-indicio` solo guarda ejes de vías con algún indicio: 32 de 38 vías listadas) y el patrón `^vp-[0-9]{7}$` no casaba con ids publicados como `vp-280430C` o `vp-2805201-1`. Mira `site/datos/` y el fichero interno, no la issue.
+  - **Aplica a**: historias del visor que leen `vias.json` o los ficheros de tramos-indicio.
+- Los tests de aceptación de una historia que «no cambia `site/datos/`» comparan con `origin/main`: la siguiente historia que sí publica un campo nuevo los rompe en su rama. Se excluye ese fichero con un comentario que nombra la historia, sin quitar la comprobación.
+  - **Aplica a**: `tests/acceptance/test_historia_862.py`, `_866`, `_878`.
+- `capturar_visor.mjs` anota como «petición fallida» las teselas que Leaflet cancela al saltar de la vista de España al municipio; es intermitente también en `?municipio=` de `main`. Repite la captura antes de buscar un fallo propio. Para reducir las capturas de escritorio por debajo de 400 KB sin perder el ámbar, cuantiza con Pillow `FASTOCTREE` a 256 colores sin tramado (`MEDIANCUT` a 64 lo vuelve gris).
+  - **Aplica a**: capturas del diseñador.

@@ -37,7 +37,7 @@ from parcel_intel.domain.indicio_stretches import (
     PieceMapping,
     PieceReason,
 )
-from parcel_intel.domain.strip_axis import AxisDetail, SecondaryAxisKind
+from parcel_intel.domain.strip_axis import AXIS_METHOD, AxisDetail, SecondaryAxisKind
 from parcel_intel.domain.trail import SourceKind
 from parcel_intel.ports.errors import IndicioStretchFileUnreadableError
 
@@ -273,4 +273,49 @@ class JsonIndicioStretchReader:
         return parse_stretch_file(text, municipality_code)
 
 
-__all__ = ["JsonIndicioStretchReader", "parse_stretch_file"]
+def parse_axis_lengths(text: str, municipality_code: str) -> dict[str, float | None]:
+    """{id de vía: `longitud_eje_m` o `None` si no tiene eje} del bloque `ejes` (historia #865).
+    El fichero se valida entero, como en `parse_stretch_file`; el valor se toma tal cual, sin
+    recalcular. `IndicioStretchFileUnreadableError` si no es JSON, no cumple el formato, su eje es
+    de otro método (`AXIS_METHOD`) o repite una vía con longitudes distintas."""
+    try:
+        model = _FileModel.model_validate(json.loads(text))
+    except (ValueError, ValidationError) as error:
+        raise IndicioStretchFileUnreadableError(municipality_code) from error
+    if model.metodo_eje != AXIS_METHOD:
+        raise IndicioStretchFileUnreadableError(municipality_code)
+    lengths: dict[str, float | None] = {}
+    for axis in model.ejes:
+        value = (
+            None if axis.eje == "no" or axis.longitud_eje_m is None else float(axis.longitud_eje_m)
+        )
+        if axis.via in lengths and lengths[axis.via] != value:
+            raise IndicioStretchFileUnreadableError(municipality_code)
+        lengths[axis.via] = value
+    return lengths
+
+
+class JsonRouteAxisLengthReader:
+    """Longitudes del eje por vía de los ficheros internos `<directory>/<ine>.json` (#865)."""
+
+    def __init__(self, directory: Path) -> None:
+        self._directory = directory
+
+    def axis_lengths(self, municipality_code: str) -> dict[str, float | None] | None:
+        """`None` si el municipio no tiene fichero (no se ha ejecutado `tramos-indicio`)."""
+        path = self._directory / f"{municipality_code}.json"
+        if not path.is_file():
+            return None
+        try:
+            text = path.read_text("utf-8")
+        except (OSError, UnicodeDecodeError) as error:
+            raise IndicioStretchFileUnreadableError(municipality_code) from error
+        return parse_axis_lengths(text, municipality_code)
+
+
+__all__ = [
+    "JsonIndicioStretchReader",
+    "JsonRouteAxisLengthReader",
+    "parse_axis_lengths",
+    "parse_stretch_file",
+]

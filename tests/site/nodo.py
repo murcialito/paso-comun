@@ -37,6 +37,7 @@ DISENO = ROOT / "docs" / "design-system" / "site" / "js" / "estilos-capas.js"
 MODULOS = (
     "avisos.js",
     "borradores-avisos.js",  # historia #541: borrador del aviso en el dispositivo (puro)
+    "cinta.js",  # historia #865: cinta de tramos del modo Ruta (pura)
     "config.js",
     "controlador.js",
     "enlace.js",
@@ -51,6 +52,7 @@ MODULOS = (
     "reproductor.js",  # historia #862: recorrido por los vuelos (puro)
     "vista-avisos.js",
     "vista-reproductor.js",  # historia #862: el reproductor (DOM inyectado)
+    "vista-cinta.js",  # historia #865: tarjeta del modo Ruta
     "vista.js",
 )
 # Historia #369: el contrato y el inspector de JPEG del Worker, para la comprobación cruzada (CA12).

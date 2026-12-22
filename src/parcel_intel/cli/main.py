@@ -157,7 +157,10 @@ from parcel_intel.adapters.ign_historic import HttpGet as HistoricHttpGet
 from parcel_intel.adapters.ign_historic import IgnHistoricImageAdapter
 from parcel_intel.adapters.ign_historic import default_http_get as historic_default_http_get
 from parcel_intel.adapters.image_redaction import PillowPhotoRedactor
-from parcel_intel.adapters.indicio_stretch_files.json_reader import JsonIndicioStretchReader
+from parcel_intel.adapters.indicio_stretch_files.json_reader import (
+    JsonIndicioStretchReader,
+    JsonRouteAxisLengthReader,
+)
 from parcel_intel.adapters.indicio_stretch_files.json_writer import JsonIndicioStretchWriter
 from parcel_intel.adapters.infrastructure_crossing_files import (
     JsonInfrastructureCrossingReader,
@@ -756,6 +759,7 @@ from parcel_intel.ports.errors import (
     HistoricFrameManifestError,
     ImportSummaryFileError,
     IncompleteWfsResponseError,
+    IndicioStretchFileUnreadableError,
     InternalReportRequiredError,
     InvalidLlmProposalError,
     InvalidRuleLayerError,
@@ -5211,11 +5215,25 @@ def publish_livestock_trail_routes(
     idem_http_get: HttpGet = livestock_client.default_http_getter,
     curated_dir: Path = Path("curated/vias_pecuarias"),
     normative_dir: Path = Path("curated/normativa"),
+    stretches_dir: Path | None = None,
 ) -> int:
     """Composition root de `publicar-vias` (historia #404, ADR 0083). Siempre los 7
     municipios y siempre sin red: la caché cruda se lee con `offline=True`, fijo. Desde #469
     (ADR 0093) inyecta la anchura legal curada de `curated_dir` y desde #522 (ADR 0100) el
-    catálogo normativo de `normative_dir` para la divulgación del tipo."""
+    catálogo normativo de `normative_dir` para la divulgación del tipo. Desde #865, la longitud
+    del eje de cada vía (`longitud_eje_m`) sale de los ficheros internos de `tramos-indicio` en
+    `stretches_dir`; sin directorio, todas `null`."""
+    missing_axes: list[str] = []
+    try:
+        axis_lengths = _route_axis_lengths(stretches_dir, missing_axes)
+    except IndicioStretchFileUnreadableError as error:
+        print(
+            f"ERROR {error.municipality_code}: el fichero interno de tramos-indicio no se puede "
+            "leer o da longitudes de eje distintas; vuelve a ejecutar tramos-indicio; "
+            "no se ha publicado nada",
+            file=sys.stderr,
+        )
+        return 1
     try:
         layers = build_municipal_layers(
             cache_dir, offline=True, ign_http_get=ign_http_get, idem_http_get=idem_http_get
@@ -5237,7 +5255,7 @@ def publish_livestock_trail_routes(
         return 1
     use_case = PublishLivestockTrailRoutesUseCase(
         published=PublishedTrailGeometrySource(published_dir),
-        sink=JsonLivestockTrailRouteSink(output_dir),
+        sink=JsonLivestockTrailRouteSink(output_dir, axis_lengths),
         legal_widths=CuratedLegalWidthCatalog(curated_dir),
         legal_statuses=AssociateLegalStatusesUseCase(
             CuratedLegalStatusCatalog(curated_dir, curated_dir.parent / "bocm_historico"),
@@ -5280,8 +5298,34 @@ def publish_livestock_trail_routes(
         return 1
     for line in _route_summary(routes):
         print(line)
+    with_axis = sum(1 for r in routes.routes if axis_lengths.get(r.route_id) is not None)
+    print(
+        f"longitud del eje: {with_axis} de {len(routes.routes)} vías; municipios sin fichero "
+        f"de tramos-indicio: {', '.join(missing_axes) or 'ninguno'}"
+    )
     print(f"fichero: {output_dir / published.path} ({published.size_bytes} bytes)")
     return 0
+
+
+def _route_axis_lengths(stretches_dir: Path | None, missing: list[str]) -> dict[str, float | None]:
+    """{vía: longitud del eje} de los 7 municipios (#865). Una vía de dos municipios aparece en
+    los dos ficheros con el mismo eje: se toma una vez y se comprueba que coincide. Un municipio
+    sin fichero va a `missing` y el resumen lo dice (sus vías quedan con `null` si ningún otro
+    fichero las trae): no es un error, para no exigir `tramos-indicio` a quien solo publica."""
+    if stretches_dir is None:
+        return {}
+    reader = JsonRouteAxisLengthReader(stretches_dir)
+    lengths: dict[str, float | None] = {}
+    for code in AMBITO_HITO_INE:
+        found = reader.axis_lengths(code)
+        if found is None:
+            missing.append(code)
+            continue
+        for route_id, value in found.items():
+            if route_id in lengths and lengths[route_id] != value:
+                raise IndicioStretchFileUnreadableError(code)
+            lengths[route_id] = value
+    return lengths
 
 
 def _route_summary(routes: RouteSet) -> list[str]:
@@ -5353,6 +5397,7 @@ def _publicar_vias(args: argparse.Namespace) -> int:
         args.salida,
         curated_dir=args.curated_vias,
         normative_dir=args.curated_normativa,
+        stretches_dir=args.tramos_indicio,
     )
 
 
@@ -10060,6 +10105,12 @@ def _build_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("curated/normativa"),
         help="Directorio del catálogo normativo (catalogo.json; divulgación del tipo, #522)",
+    )
+    vias_parser.add_argument(
+        "--tramos-indicio",
+        type=Path,
+        default=Path("data/derived/tramos_indicio/interno"),
+        help="Ficheros internos <ine>.json de `tramos-indicio`: longitud del eje (#865)",
     )
     vias_parser.set_defaults(func=_publicar_vias)
 

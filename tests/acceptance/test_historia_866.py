@@ -21,6 +21,8 @@ from tests.site.nodo import assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
 
+VIAS_865 = ("site/datos/vias.json", "site/datos/vias.json.procedencia.json")
+
 RAIZ = Path(__file__).resolve().parents[2]
 SITE = RAIZ / "site"
 ESTILO = SITE / "estilo.css"
@@ -48,13 +50,17 @@ def _bloque_modo(ident: str) -> str:
 
 
 def test_ca1_barra_con_caminos_y_evidencia_y_enlace_de_hoy(tmp_path: Path) -> None:
-    """CA1. Dado el visor abierto, cuando carga, entonces la barra de modos tiene dos botones,
-    Caminos y Evidencia (en ese orden, tabla `MODOS`), el de por defecto sigue siendo Caminos y un
-    enlace sin `modo=` es byte a byte el de hoy; `?modo=evidencia` abre Evidencia y es el único
-    valor nuevo que se escribe."""
+    """CA1. Dado el visor abierto, cuando carga, entonces la barra de modos tiene exactamente
+    Caminos, Evidencia y (desde #865) Ruta, en ese orden (tabla `MODOS`); el de por defecto sigue
+    siendo Caminos y un enlace sin `modo=` es byte a byte el de hoy; `?modo=evidencia` abre
+    Evidencia y es el único valor nuevo que escribe esta historia."""
     assert_node_tests_pass("H866 CA1:", tmp_path)
     modos = (SITE / "modos.js").read_text(encoding="utf-8")
-    assert re.findall(r'^    id: "([a-z]+)"', modos, re.MULTILINE) == ["caminos", "evidencia"]
+    assert re.findall(r'^    id: "([a-z]+)"', modos, re.MULTILINE) == [
+        "caminos",
+        "evidencia",
+        "ruta",  # historia #865
+    ]
     assert 'MODO_POR_DEFECTO = "caminos"' in modos
     # El contrato del enlace no cambia (solo valida el formato).
     assert "[a-z]{1,20}" in (SITE / "enlace.js").read_text(encoding="utf-8")
@@ -170,7 +176,8 @@ def test_ca8_sin_numeros_vetadas_ni_datos_nuevos(tmp_path: Path) -> None:
             text=True,
             check=True,
         ).stdout.strip()
-        assert cambio == "", cambio
+        # #865 CA10 añade `longitud_eje_m` a vias.json a propósito: no cuenta aquí.
+        assert [f for f in cambio.split() if f not in VIAS_865] == [], cambio
 
 
 def test_ca9_teclado_lector_y_hebras_sin_color(tmp_path: Path) -> None:

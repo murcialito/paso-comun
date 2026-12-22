@@ -605,6 +605,90 @@ body[data-modo="evidencia"] #mapa .pc-fondo--mapa { opacity: 0.72; }
 .leaflet-tooltip.pc-etiqueta-indicio { padding: 1px var(--space-2); font: var(--weight-bold) var(--text-xs)/1.3 var(--font-sans); color: var(--color-fg); background: var(--color-surface); border: 2px dashed var(--capa-indicio); border-radius: var(--radius-pill); box-shadow: var(--shadow-1); pointer-events: none; }
 .leaflet-tooltip.pc-etiqueta-indicio::before { display: none; }
 
+/* --- Modo Ruta (historia #865): selector de vía y cinta de tramos ---------------------------
+   La cinta es una línea fina gris (sin indicios en las fuentes consultadas) con bloques ámbar más
+   altos y con borde oscuro (indicio a verificar): se distinguen por forma, no solo por color. Sin
+   rojo. Los tramos de menos de 4 px se dibujan de 8 px (vista-cinta.js). */
+body[data-modo="ruta"] #mapa .pc-fondo--mapa { opacity: 0.72; }
+.pc-ruta { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-1); }
+.pc-ruta[hidden] { display: none; }
+.pc-ruta__buscador { display: flex; flex-direction: column; gap: var(--space-1); }
+.pc-ruta__titulo { font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-fg); }
+.pc-ruta__campo { position: relative; }
+.pc-ruta__entrada {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--tap);
+  padding: var(--space-2) var(--space-3);
+  font: inherit;
+  color: var(--color-fg);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-muted);
+  border-radius: var(--radius-md);
+}
+.pc-ruta__entrada:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 1px; background: var(--color-surface); }
+.pc-ruta__opciones {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+  max-height: min(21rem, 50vh);
+  overflow-y: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-2);
+}
+.pc-ruta__opcion { display: flex; flex-direction: column; justify-content: center; min-height: var(--tap); padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm); cursor: pointer; }
+.pc-ruta__opcion:hover, .pc-ruta__opcion[aria-selected="true"] { background: var(--color-accent-soft); }
+.pc-ruta__opcion-nombre { font-weight: var(--weight-bold); line-height: var(--leading-tight); }
+.pc-ruta__opcion-meta { font-size: var(--text-xs); color: var(--color-muted); }
+.pc-ruta__vacio { padding: var(--space-2) var(--space-3); color: var(--color-muted); font-size: var(--text-sm); }
+.pc-ruta__via { display: flex; flex-direction: column; gap: var(--space-2); }
+.pc-ruta__via[hidden] { display: none; }
+.pc-ruta__meta { margin: 0; font-size: var(--text-xs); color: var(--color-muted); }
+/* Con una vía elegida, el campo hace de título de la cinta. */
+body[data-ruta="via"] .pc-ruta__entrada { font-weight: var(--weight-bold); }
+.pc-ruta__estado { margin: 0; font-size: var(--text-sm); color: var(--color-muted); }
+.pc-cinta { padding: 0 var(--space-1); }
+.pc-cinta__pista { position: relative; height: 28px; margin: 0; padding: 0; list-style: none; }
+/* Base gris de toda la vía: la línea sin indicios en las fuentes consultadas. */
+.pc-cinta__pista::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 4px; margin-top: -2px; background: var(--color-muted); border-radius: var(--radius-pill); }
+.pc-cinta__tramo { position: absolute; top: 0; height: 100%; }
+.pc-cinta__tramo--sin { pointer-events: none; }
+.pc-cinta__tramo--indicio { z-index: 1; }
+.pc-cinta__boton { display: block; width: 100%; height: 100%; padding: 0; background: transparent; border: 0; cursor: pointer; }
+.pc-cinta__boton::before { content: ""; position: absolute; inset: 4px 0; background: var(--capa-indicio); border: 2px solid var(--capa-indicio-halo); border-radius: var(--radius-sm); }
+.pc-cinta__boton:hover::before { inset: 2px 0; }
+.pc-cinta__boton[aria-pressed="true"]::before { inset: 0; border-width: 3px; box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--color-fg); }
+.pc-cinta__boton:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; border-radius: var(--radius-sm); }
+/* Tramo muy corto (`muy_corto` del dato): una marca encima, para que no pase por una mota. */
+.pc-cinta__tramo[data-muy-corto]::after { content: ""; position: absolute; left: 50%; top: -6px; width: 0; height: 0; margin-left: -4px; border: 4px solid transparent; border-top-color: var(--color-fg); pointer-events: none; }
+.pc-cinta__marcas { position: relative; height: 1.1rem; margin-top: 2px; font-size: var(--text-xs); color: var(--color-muted); font-variant-numeric: tabular-nums; }
+.pc-cinta__marca { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.pc-cinta__marca:first-child { transform: none; }
+.pc-cinta__marca--final { transform: translateX(-100%); color: var(--color-fg); font-weight: var(--weight-bold); }
+.pc-cinta__leyenda { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: 0; padding: 0; list-style: none; font-size: var(--text-xs); }
+.pc-cinta__clave { display: inline-flex; align-items: center; gap: var(--space-1); }
+.pc-cinta__muestra { display: inline-block; width: 18px; flex: none; }
+.pc-cinta__muestra--indicio { height: 12px; background: var(--capa-indicio); border: 2px solid var(--capa-indicio-halo); border-radius: 2px; box-sizing: border-box; }
+.pc-cinta__muestra--sin { height: 4px; background: var(--color-muted); border-radius: var(--radius-pill); }
+.pc-cinta__notas { margin: 0; }
+.pc-cinta__nota { font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: var(--leading-tight); cursor: pointer; }
+.pc-cinta__nota:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 2px; }
+.pc-cinta__aviso { margin: var(--space-1) 0 0; font-size: var(--text-xs); color: var(--color-muted); }
+.pc-ruta__sin-situar { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-sm); }
+.pc-ruta__sin-situar p, .pc-ruta__sin-situar ul { margin: 0; }
+.pc-ruta__sin-situar ul { padding: 0; list-style: none; }
+@media (forced-colors: active) {
+  .pc-cinta__pista::before, .pc-cinta__muestra--sin { background: CanvasText; }
+  .pc-cinta__boton::before, .pc-cinta__muestra--indicio { background: Highlight; border-color: CanvasText; }
+}
+
 /* --- Escritorio estrecho (900–1199 px): paneles más estrechos y el aviso arriba, para que la
    atribución de abajo no lo pise. --------------------------------------------------------- */
 @media (min-width: 900px) and (max-width: 1199px) {
@@ -695,6 +779,12 @@ body[data-modo="evidencia"] #mapa .pc-fondo--mapa { opacity: 0.72; }
   .pc-modos__boton { margin: -1px 0 0; border-bottom: 0; border-top: 3px solid transparent; }
   .pc-modos__boton[aria-pressed="true"] { border-top-color: var(--color-accent); }
   .pc-leyenda { padding: var(--space-1) var(--space-1) 0; font-size: var(--text-xs); }
+  /* #865: en el dock de abajo, la lista de vías se abre hacia arriba, sobre el mapa. */
+  .pc-ruta { padding: 0 var(--space-1); }
+  .pc-ruta__opciones { top: auto; bottom: calc(100% + var(--space-1)); max-height: min(21rem, 45vh); }
+  /* Con una vía elegida, el rótulo del campo solo lo lee el lector de pantalla: el campo lleva el nombre. */
+  body[data-ruta="via"] .pc-ruta__titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .pc-ruta__titulo { font-size: var(--text-xs); }
   .pc-leyenda .pc-muestra { width: 24px; }
   .leaflet-container .leaflet-control-zoom { display: none; }
   body[data-ficha="abierta"] .leaflet-right { right: 0; }

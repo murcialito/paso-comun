@@ -65,6 +65,7 @@ ROUTE_KEYS = {
     "anchura_legal",  # historia #469 (ADR 0093): clave aditiva; su contenido lo prueba #469
     "estado_juridico",  # historia #523 (ADR 0103): clave aditiva; su contenido lo prueba #523
     "divulgacion_tipo",  # historia #522 (ADR 0100): clave aditiva; su contenido lo prueba #522
+    "longitud_eje_m",  # historia #865: clave aditiva; su contenido lo prueba #865
 }
 PIECE_KEYS = {"municipio", "id", "area_m2", "parte_del_tramo", "astilla", "procedencia"}
 PIECE_PROVENANCE_KEYS = {"fuente", "url", "fecha_descarga", "licencia"}
@@ -162,6 +163,7 @@ class Ambito:
         self.code, self.stdout, self.stderr = _run(
             ["publicar-vias", "--cache", str(self.raw), "--publicado", str(self.pub)]
             + ["--salida", str(self.pub)]
+            + ["--tramos-indicio", str(self.raw / "sin_tramos_indicio")]  # #865: hermético
         )
         self.document = _load(self.pub / "vias.json")
         self.sidecar = _load(self.pub / "vias.json.procedencia.json")
@@ -191,6 +193,7 @@ def _copy(ambito: Ambito, tmp_path: Path) -> tuple[Path, Path]:
 def _publish(raw: Path, pub: Path) -> tuple[int, str, str]:
     return _run(
         ["publicar-vias", "--cache", str(raw), "--publicado", str(pub), "--salida", str(pub)]
+        + ["--tramos-indicio", str(raw / "sin_tramos_indicio")]  # #865: hermético
     )
 
 
@@ -429,7 +432,8 @@ def test_ca3_los_enlaces_y_los_ficheros_actuales_no_cambian(ambito: Ambito) -> N
         assert not PIECE_ID_RE.match(route_id)
         assert route_id not in feature_ids
     # Las fuentes del visor no usan los ids de vía (`vp-…`): `?tramo=` lleva el id del trozo. Desde
-    # #405 el visor sí lee `vias.json` (ficha de la vía), pero nunca escribe ni enlaza esos ids.
+    # #405 el visor sí lee `vias.json` (ficha de la vía); desde #865 el modo Ruta los lleva en
+    # `via=` (nunca en `tramo=`), pero ningún id de vía está escrito en las fuentes.
     for path in [*SITE.glob("*.js"), SITE / "index.html"]:
         assert not re.search(r"\bvp-\d", path.read_text(encoding="utf-8")), path
 
