@@ -75,11 +75,14 @@ def test_ca1_cada_trozo_lleva_sus_intervalos_km(pipeline: dict[str, Path]) -> No
                 continue
             mapped += 1
             assert intervals
-            previous = None
-            for start, end in intervals:
+            # Desde #904 (ADR 0160) cada intervalo es `[eje, inicio, fin]`, ordenados por (eje,
+            # km); el orden y los solapes se miran dentro de cada eje.
+            assert intervals == sorted(intervals)
+            previous: dict[int, float] = {}
+            for axis, start, end in intervals:
                 assert start < end and round(start, 2) == start and round(end, 2) == end
-                assert previous is None or previous + st.STRETCH_MERGE_GAP_M < start
-                previous = end
+                assert axis not in previous or previous[axis] + st.STRETCH_MERGE_GAP_M < start
+                previous[axis] = end
     assert mapped > 0
     # Sintético: un trozo con dos segmentos a 25 m exactos se funde; a 25,5 m no.
     gap = st.STRETCH_MERGE_GAP_M
@@ -174,17 +177,18 @@ def _first_piece(data: dict[str, Any], mapped: bool) -> dict[str, Any]:
 def _mutation(name: str) -> Callable[[dict[str, Any]], None]:
     def change(data: dict[str, Any]) -> None:
         trozo = _first_piece(data, name != "con motivo")
-        start, end = trozo["intervalos_km"][0] if trozo["intervalos_km"] else (0.0, 1.0)
+        # Desde #904 (ADR 0160) los intervalos son ternas `[eje, inicio, fin]`.
+        a, start, end = trozo["intervalos_km"][0] if trozo["intervalos_km"] else (0, 0.0, 1.0)
         if name == "desordenados":
-            trozo["intervalos_km"] = [[end + 100.0, end + 110.0], [start, end]]
+            trozo["intervalos_km"] = [[a, end + 100.0, end + 110.0], [a, start, end]]
         elif name == "solapados":
-            trozo["intervalos_km"] = [[start, end], [start + 0.01, end + 0.02]]
+            trozo["intervalos_km"] = [[a, start, end], [a, start + 0.01, end + 0.02]]
         elif name == "inicio mayor":
-            trozo["intervalos_km"] = [[end, start]]
+            trozo["intervalos_km"] = [[a, end, start]]
         elif name == "inicio igual":
-            trozo["intervalos_km"] = [[start, start]]
+            trozo["intervalos_km"] = [[a, start, start]]
         elif name == "fuera de tramos":
-            trozo["intervalos_km"] = [[1e6, 1e6 + 1.0]]
+            trozo["intervalos_km"] = [[a, 1e6, 1e6 + 1.0]]
         else:
             trozo["intervalos_km"] = [[0.0, 1.0]]
 

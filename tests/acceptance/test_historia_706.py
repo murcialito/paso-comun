@@ -251,7 +251,7 @@ def test_ca2_publicado_sin_el_intervalo_del_cruce(
         if feature["id"] in changed:
             assert old_ids & set(feature["properties"]["ids_anteriores"])
     # El hueco entre las dos partes nuevas está dentro de la ventana del trozo cruzado.
-    window = entry.pieces[crossed["piece"]].km_intervals
+    window = pairs(entry.pieces[crossed["piece"]].km_intervals)
     parts = sorted(_km_m(f) for f in after if f["id"] in changed)
     gaps = [(a[1], b[0]) for a, b in zip(parts, parts[1:], strict=False) if b[0] - a[1] > 1]
     assert gaps and any(w0 - 1 <= g0 and g1 <= w1 + 1 for g0, g1 in gaps for w0, w1 in window)
