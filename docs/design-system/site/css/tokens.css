@@ -87,6 +87,8 @@
   /* Paleta «hilo roto» del modo Caminos (historia #856, ADR 0154): camino en azul, indicios en ámbar. */
   --capa-hilo-camino: #0072b2; --capa-hilo-camino-halo: #0b1e2c;
   --capa-hilo-indicio: #e69f00; --capa-hilo-indicio-halo: #1b1408;
+  /* Paleta «hebras» del modo Evidencia (historia #866): el Camino actual (IGN) en violeta. */
+  --capa-hebra-camino: #8f33ff; --capa-hebra-camino-halo: #1b1b17;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -103,6 +105,7 @@
     --map-mapa-filter: brightness(.88) contrast(.92);
     --capa-cobertura: #7cc290; --capa-cobertura-velo: rgb(0 0 0 / .28);
     --capa-hilo-camino: #56b4e9; --capa-hilo-indicio: #f2b33d;
+    --capa-hebra-camino: #ad33ff;
   }
 }
 :root[data-tema="oscuro"] {
@@ -118,6 +121,7 @@
   --map-mapa-filter: brightness(.88) contrast(.92);
   --capa-cobertura: #7cc290; --capa-cobertura-velo: rgb(0 0 0 / .28);
   --capa-hilo-camino: #56b4e9; --capa-hilo-indicio: #f2b33d;
+  --capa-hebra-camino: #ad33ff;
   color-scheme: dark;
 }
 :root[data-tema="claro"] { color-scheme: light; }

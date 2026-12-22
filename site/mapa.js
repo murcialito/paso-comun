@@ -19,6 +19,7 @@
 //   Mapa.ponerTema("claro" | "oscuro")
 //   Mapa.ponerPaleta(id)              // #856: una clave de PALETAS; repinta sin recrear capas
 //   Mapa.ponerEtiquetas({ capaId: texto })  // #856: rótulo fijo, no interactivo, desde `etiquetasZoomMin`
+//                                           // #866: texto o función (propiedades del rasgo) -> texto
 //   Mapa.quitarCapa(id)
 //   Mapa.mostrarCapa(id, visible)
 //   Mapa.encuadrar([oeste, sur, este, norte])           // lon/lat EPSG:4326
@@ -350,6 +351,7 @@ export function crearMapa(contenedor, opciones) {
           poligono: esPoligono(feature),
           punto: esPunto(feature),
           geometria: feature.geometry ?? null,
+          propiedades: feature.properties ?? {}, // #866: el rótulo con confianza la lee
           estado: "normal",
           atenuado: atenuadoDe(feature),
           halo: halos.get(feature),
@@ -642,10 +644,12 @@ export function crearMapa(contenedor, opciones) {
     const proyectar = typeof mapa.latLngToContainerPoint === "function";
     const colocados = [];
     for (const [capaId, capa] of capas) {
-      const texto = etiquetas.get(capaId) ?? null;
-      const ver = texto !== null && zoom >= etiquetasZoomMin && mapa.hasLayer(capa.grupo);
+      const rotulo = etiquetas.get(capaId) ?? null;
+      const ver = rotulo !== null && zoom >= etiquetasZoomMin && mapa.hasLayer(capa.grupo);
       for (const trazado of capa.trazados) {
-        let quiere = ver && !trazado.atenuado;
+        // #866: el rótulo puede ser una función de las propiedades del rasgo (confianza en palabras).
+        const texto = typeof rotulo === "function" ? rotulo(trazado.propiedades ?? {}) : rotulo;
+        let quiere = ver && !trazado.atenuado && typeof texto === "string" && texto !== "";
         if (quiere && proyectar) {
           const centro = trazado.linea.getBounds?.()?.getCenter?.();
           const punto = centro ? mapa.latLngToContainerPoint(centro) : null;
@@ -674,7 +678,9 @@ export function crearMapa(contenedor, opciones) {
     }
   }
   function ponerEtiquetas(porCapa) {
-    etiquetas = new Map(Object.entries(porCapa ?? {}).filter(([, texto]) => typeof texto === "string" && texto !== ""));
+    etiquetas = new Map(
+      Object.entries(porCapa ?? {}).filter(([, texto]) => (typeof texto === "string" && texto !== "") || typeof texto === "function"),
+    );
     actualizarEtiquetas();
   }
   mapa.on?.("zoomend", () => actualizarEtiquetas());

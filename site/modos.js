@@ -2,8 +2,8 @@
 // Lo importa solo app.js, que lo inyecta en el controlador (el controlador no importa nada).
 //
 // Un modo es una entrada de `MODOS`; la barra de modos se construye solo con lo que hay aquí
-// (decisión del fundador, 21-12-2026: sin botones «próximamente»). Un modo nuevo (Historia, Ruta,
-// Evidencia) añade su entrada y, si hace falta, su paleta en `PALETAS` de estilos-capas.js.
+// (decisión del fundador, 21-12-2026: sin botones «próximamente»). Un modo nuevo (Historia, Ruta)
+// añade su entrada y, si hace falta, su paleta en `PALETAS` de estilos-capas.js.
 
 export const MODO_POR_DEFECTO = "caminos";
 
@@ -26,6 +26,29 @@ export const MODOS = Object.freeze([
     fondo: "mapa", // en España y en un municipio (enmienda del ADR 0051 §3)
     paleta: "hiloRoto",
     etiquetas: Object.freeze(["discrepancias", "candidatos"]), // rótulo en el mapa = capa.nombre
+  }),
+  // Historia #866: «¿en qué se apoya esto?». Las mismas capas que Caminos; cada fuente del mapa (vía
+  // pecuaria oficial, Camino actual del IGN) es una hebra con color propio y el indicio, lo único
+  // ámbar, lleva su confianza en palabras en el rótulo, la leyenda y la tabla de la ficha.
+  Object.freeze({
+    id: "evidencia",
+    nombre: "Evidencia",
+    capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]),
+    ajustes: Object.freeze([
+      Object.freeze({ id: "fuentes", tipo: "capas", texto: "Fuentes del mapa", capas: Object.freeze(["vias_pecuarias", "camino_actual"]) }),
+      Object.freeze({
+        id: "indicios",
+        tipo: "capas",
+        texto: "Indicios a verificar",
+        capas: Object.freeze(["discrepancias", "candidatos"]),
+      }),
+      Object.freeze({ id: "fondo", tipo: "fondo" }),
+    ]),
+    fondo: "mapa",
+    paleta: "hebras",
+    etiquetas: Object.freeze(["discrepancias", "candidatos"]),
+    // Campo de #866: el rótulo lleva «· confianza alta|media|baja» y la leyenda, su bloque de confianza.
+    confianza: true,
   }),
 ]);
 
@@ -87,6 +110,9 @@ export function validarModos(modos, capas, fondos, paletas, porDefecto = MODO_PO
       if (!modo.capas.includes(id)) {
         throw new Error(`El modo ${modo.id} rotula una capa que no enciende: ${id}`);
       }
+    }
+    if (modo.confianza !== undefined && typeof modo.confianza !== "boolean") {
+      throw new Error(`El modo ${modo.id} declara «confianza» sin ser booleano`);
     }
     if (!idsFondo.has(modo.fondo)) throw new Error(`El modo ${modo.id} usa un fondo que no existe: ${modo.fondo}`);
     if (!Object.hasOwn(paletas ?? {}, modo.paleta)) {
@@ -154,4 +180,12 @@ export function leyendaDe(capas, estados) {
     .filter((c) => estados[c.id]?.visible === true && estados[c.id]?.cargada === true)
     .sort((a, b) => (b.orden ?? 0) - (a.orden ?? 0))
     .map((c) => ({ id: c.id, texto: c.nombre ?? c.titulo, muestra: c.muestra ?? null }));
+}
+
+// Historia #866: el bloque «Confianza del indicio» de la leyenda solo va en un modo con
+// `confianza: true` y con la capa de indicios (`discrepancias`, la que varía el punteado con la
+// confianza) encendida y cargada.
+export const CAPA_CONFIANZA = "discrepancias";
+export function confianzaEnLeyenda(modo, estados) {
+  return modo?.confianza === true && estados[CAPA_CONFIANZA]?.visible === true && estados[CAPA_CONFIANZA]?.cargada === true;
 }

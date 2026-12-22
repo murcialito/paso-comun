@@ -723,6 +723,15 @@ export const CONFIG = Object.freeze({
     leyenda: "Leyenda",
     masCapas: "+{n} capas",
     masCapa: "+1 capa",
+    // Historia #866 (modo Evidencia): textos PROPUESTOS, los aprueba el fundador con la PR. El
+    // rótulo usa el nombre de la capa y la confianza en palabras tal cual la publica la ficha.
+    rotuloConfianza: "{nombre} · confianza {nivel}",
+    leyendaConfianza: Object.freeze({
+      titulo: "Confianza del indicio",
+      // Comprobada contra `descripcion_criterio` y la metodología publicada (ADR 0154, enmienda #866).
+      frase: "La confianza indica cuánta evidencia respalda el indicio. No es un dictamen.",
+      niveles: Object.freeze(["alta", "media", "baja"]),
+    }),
     sinIndicios: "sin indicios publicados",
     sinCandidatos: "sin tramos a verificar publicados",
     anioNoDeclarado: "año no declarado",

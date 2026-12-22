@@ -2824,6 +2824,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Para medir el efecto en local desde un worktree sin enlazar `data/`: `discrepancias --entrada <checkout>/data/derived --salida <scratch>`, una vez con el código de la rama y otra con un `git worktree` de `origin/main` (`PYTHONPATH=src`), y comparar los dos directorios.
   - **Aplica a**: `domain/discrepancy.py` (`_with_road`), `domain/discrepancy_detection.py`, `adapters/discrepancy_files/`, `domain/review_transfer.py`.
 
+## Lección de #866: una paleta de modo y un dato por fila sin tocar las listas blancas
+
+- `fichaConvergencia` tiene lista blanca de claves fija (#248 CA6 la compara con `deepEqual`): para dar a cada fila algo nuevo (aquí, la hebra de su fuente) se calcula aparte con el mismo filtro y se pasa alineado (`hebrasConvergencia`), en vez de añadir una clave al modelo de la tabla.
+  - **Aplica a**: `site/controlador.js` (modelos de ficha con lista blanca).
+- Una muestra que solo debe verse en un modo se pinta siempre y se oculta por CSS con `body[data-paleta=…]`: así no hay que repintar la ficha abierta al cambiar de modo y el texto de la tabla queda idéntico en todos (`textContent` no cambia con un `svg` decorativo).
+  - **Aplica a**: `site/vista.js`, `site/estilo.css`.
+- `estilos-capas.js` y `css/tokens.css` tienen copia byte a byte en `infra/revision-worker/public/` (y los tokens, en `docs/design-system/`): una paleta nueva toca las tres copias aunque la issue no las nombre en `Toca`.
+  - **Aplica a**: paletas y tokens del visor.
+- El script de capturas por CDP (lección de #856) debe partir `nombre=ruta` por el primer `=`: la ruta lleva `?municipio=…&modo=…` y un `split("=")` la corta y captura la portada sin avisar.
+  - **Aplica a**: capturas del diseñador sin Playwright.
 ## [2026-12-21] Historia #857 — exportar-decisiones importa también las franjas
 
 - `exportar-decisiones` pide `/api/franjas/exportar` para todos los municipios de `campo` solo si el privado tiene `catalogo/backoffice_franjas.json` (`estado/backoffice.json` no lista municipios de franjas). Solo en franjas, un 404 con el cuerpo exacto `{"error":"municipio_desconocido"}` es «sin franjas»: se borra el fichero y el municipio no entra en la salida `franjas`; cualquier otro código o cuerpo falla la fase `exportacion`. No generalices esa tolerancia a las otras exportaciones.
