@@ -74,6 +74,7 @@ def test_ca1_boton_ruta_y_enlace_modo_ruta(tmp_path: Path) -> None:
         "caminos",
         "evidencia",
         "ruta",
+        "historia",  # historia #864
     ]
     assert 'nombre: "Ruta"' in _bloque_modo("ruta")
     assert 'MODO_POR_DEFECTO = "caminos"' in modos

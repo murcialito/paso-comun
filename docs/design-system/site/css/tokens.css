@@ -89,6 +89,9 @@
   --capa-hilo-indicio: #e69f00; --capa-hilo-indicio-halo: #1b1408;
   /* Paleta «hebras» del modo Evidencia (historia #866): el Camino actual (IGN) en violeta. */
   --capa-hebra-camino: #8f33ff; --capa-hebra-camino-halo: #1b1b17;
+  /* Cortina del modo Historia (historia #864, ADR 0161): línea clara con halo oscuro y tirador oscuro
+     con borde claro, iguales en los dos temas: van sobre fotos aéreas, no sobre la interfaz. */
+  --cortina-linea: #ffffff; --cortina-halo: rgb(0 0 0 / .6); --cortina-tirador: #1f2421;
 }
 
 @media (prefers-color-scheme: dark) {

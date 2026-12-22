@@ -249,6 +249,7 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
     assert importados == {
         "avisos.js",
         "cinta.js",  # historia #865: cinta de tramos del modo Ruta (puro, sin DOM ni red)
+        "cortina.js",  # historia #864: cortina del modo Historia (puro, sin DOM ni red)
         "borradores-avisos.js",  # historia #541: borrador del aviso en el dispositivo (puro)
         "vista-avisos.js",
         "config.js",
@@ -265,6 +266,7 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
         "reproductor.js",  # historia #862: recorrido por los vuelos (puro, sin DOM ni red)
         "vista-reproductor.js",  # historia #862: el reproductor (DOM inyectado, sin red)
         "vista-cinta.js",  # historia #865: tarjeta del modo Ruta (DOM inyectado, sin red)
+        "vista-cortina.js",  # historia #864: tarjeta del modo Historia (DOM inyectado, sin red)
         "vista.js",
     }, importados
 

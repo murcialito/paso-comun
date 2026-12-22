@@ -53,3 +53,22 @@ def test_solo_app_js_usa_fetch_y_document_global() -> None:
 def test_site_no_lleva_package_json() -> None:
     # Sería un `.json` sin procedencia y rompería construir_sitio.py (CA8).
     assert not (SITE / "package.json").exists()
+
+
+def test_cortina_y_su_vista_no_importan_nada_y_solo_app_js_las_importa() -> None:
+    # Historia #864 (ADR 0037): cortina.js es pura (sin DOM); vista-cortina.js recibe el DOM
+    # inyectado. Las dos sin imports; solo app.js las importa; mapa.js sigue siendo el único
+    # módulo con la librería de mapas.
+    for nombre in ("cortina.js", "vista-cortina.js"):
+        codigo = _sin_comentarios((SITE / nombre).read_text(encoding="utf-8"))
+        assert not re.search(r"^\s*import\b", codigo, re.MULTILINE), nombre
+        assert not re.search(r"\bdocument\b|\bwindow\b|\bL\.", codigo), nombre
+    assert "document" not in _sin_comentarios((SITE / "cortina.js").read_text(encoding="utf-8"))
+    for fichero in PROPIOS:
+        texto = fichero.read_text(encoding="utf-8")
+        if fichero.name != "app.js":
+            assert '"./cortina.js"' not in texto and '"./vista-cortina.js"' not in texto, (
+                fichero.name
+            )
+        if fichero.name != "mapa.js":
+            assert "tileLayer" not in _sin_comentarios(texto), fichero.name
