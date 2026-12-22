@@ -376,7 +376,7 @@ export function crearVista(documento, textos) {
   // --- inventario de caminos (historia #238) ------------------------------------------
   // Título, texto del estado y aviso del fichero publicado, tal cual con textContent; el enlace
   // solo si el estado es `publicado` y la URL es https. `null` oculta y vacía la sección.
-  function ponerInventario(entrada, cabecera) {
+  function ponerInventario(entrada, cabecera, solicitud = null) {
     const seccion = porId("ambito-inventario");
     seccion.replaceChildren();
     if (!entrada || !cabecera) {
@@ -390,6 +390,13 @@ export function crearVista(documento, textos) {
       enlace.setAttribute("href", entrada.enlace);
       enlace.setAttribute("target", "_blank");
       enlace.setAttribute("rel", "noopener noreferrer");
+      const p = parrafo("pc-ambito__inventario-texto");
+      p.appendChild(enlace);
+      seccion.appendChild(p);
+    }
+    if (solicitud && typeof solicitud.ruta === "string" && typeof solicitud.rotulo === "string") {
+      const enlace = crear("a", "pc-ambito__inventario-enlace", solicitud.rotulo);
+      enlace.setAttribute("href", solicitud.ruta);
       const p = parrafo("pc-ambito__inventario-texto");
       p.appendChild(enlace);
       seccion.appendChild(p);
