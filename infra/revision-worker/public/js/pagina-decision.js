@@ -129,20 +129,28 @@ export function crearControlDecision({ vista, pedir, municipio, candidato, huell
     boton.addEventListener("click", () => decidir(id));
   }
   // Motivos rápidos (#848): solo rellenan la nota; confirmar es el botón de siempre.
+  // Texto propuesto (#840, ADR 0158): igual que un motivo; un motivo o un texto propuesto sin tocar
+  // se sustituyen, un texto propio se conserva y el nuevo va en otra línea.
   const textosMotivo = Object.keys(vista.botonesMotivo ?? {}).map((id) => vista.textoMotivo(id));
-  for (const [id, boton] of Object.entries(vista.botonesMotivo ?? {})) {
-    boton.addEventListener("click", () => {
-      if (estado.enviando) return;
-      const nueva = notaConMotivo(vista.leerNota(), vista.textoMotivo(id), textosMotivo);
-      if (nueva === null) {
-        estado.mensaje = { tipo: "error", texto: TEXTOS.notaLarga };
-        pintar();
-        return;
-      }
-      estado.mensaje = null;
-      vista.ponerNota(nueva);
+  const textosPropuestos = Object.keys(vista.botonesPropuesta ?? {}).map((id) => vista.textoPropuesto(id));
+  const sustituibles = [...textosMotivo, ...textosPropuestos];
+  function rellenar(texto, foco) {
+    if (estado.enviando) return;
+    const nueva = notaConMotivo(vista.leerNota(), texto, sustituibles);
+    if (nueva === null) {
+      estado.mensaje = { tipo: "error", texto: TEXTOS.notaLarga };
       pintar();
-    });
+      return;
+    }
+    estado.mensaje = null;
+    vista.ponerNota(nueva, foco);
+    pintar();
+  }
+  for (const [id, boton] of Object.entries(vista.botonesMotivo ?? {})) {
+    boton.addEventListener("click", () => rellenar(vista.textoMotivo(id), "rechazado"));
+  }
+  for (const [id, boton] of Object.entries(vista.botonesPropuesta ?? {})) {
+    boton.addEventListener("click", () => rellenar(vista.textoPropuesto(id), id));
   }
   vista.campoNota.addEventListener("input", () => vista.contarNota(vista.leerNota().length));
   pintar();

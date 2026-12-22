@@ -63,6 +63,12 @@ from parcel_intel.domain.public_card import banned_words_in
 from parcel_intel.domain.published_candidate import MeasurementSummary
 from parcel_intel.domain.published_comparison import PublishedComparison
 from parcel_intel.domain.published_convergence import PublishedConvergence
+from parcel_intel.domain.review_note_proposal import (
+    NOTE_PROPOSAL_KEY,
+    NoteProposal,
+    ProposalSignal,
+    propose_notes,
+)
 from parcel_intel.domain.strip_parcel_sources import (
     Coincidence,
     SourceReading,
@@ -394,6 +400,9 @@ class EvidencePackage:
     disappearance: PublishedDisappearance | NoData
     connections: tuple[InventoryConnection, ...] | NoData
     renovation_sheets: NoData  # RENOVATION_SHEETS_PENDING
+    # Texto de nota propuesto (#840, ADR 0158): fuera de la huella del candidato; `None` en los
+    # paquetes construidos a mano (tests) y en los antiguos.
+    note_proposal: NoteProposal | None = None
 
     def __post_init__(self) -> None:
         if not is_candidate_id(self.candidate_id):
@@ -556,6 +565,22 @@ def build_evidence_package(
     ):
         raise InvalidEvidencePackageError("la prioridad es de otro candidato")
     source = candidate.subject.source
+    paved = layers["camino_asfaltado"]
+    note_proposal = propose_notes(
+        stretch=candidate.stretch,
+        length_m=_stretch_length_m(candidate.evidence, candidate.stretch),
+        conditions=candidate.conditions,
+        signals=tuple(
+            ProposalSignal(s.signal.identifier, s.signal.condition, s.support_fraction)
+            for s in candidate.signals
+        ),
+        paved=None if isinstance(paved, NoData) else tuple(e.shape for e in paved.elements),
+        road_connection=(
+            None
+            if isinstance(connections, NoData)
+            else any(c.kind == "red_ign" for c in connections)
+        ),
+    )
     return EvidencePackage(
         candidate_id=candidate.candidate_id,
         municipality_code=candidate.municipality_code,
@@ -591,18 +616,23 @@ def build_evidence_package(
         disappearance=disappearance,
         connections=connections,
         renovation_sheets=NoData(RENOVATION_SHEETS_PENDING),
+        note_proposal=note_proposal,
     )
 
 
-def _length_m(package: EvidencePackage) -> float:
-    for measurement in package.evidence:
+def _stretch_length_m(evidence: tuple[Measurement, ...], stretch: MultiLineGeometry) -> float:
+    for measurement in evidence:
         if measurement.name == "longitud_tramo_m":
             return measurement.value
     total = 0.0
-    for line in package.stretch.lines:
+    for line in stretch.lines:
         for (x1, y1), (x2, y2) in zip(line, line[1:], strict=False):
             total += math.hypot(x2 - x1, y2 - y1)
     return round(total, 3)
+
+
+def _length_m(package: EvidencePackage) -> float:
+    return _stretch_length_m(package.evidence, package.stretch)
 
 
 def build_evidence_index(
@@ -906,10 +936,15 @@ PACKAGE_KEYS: Final[_Schema] = _Obj(
             )
         ),
         "hojas_renovacion": _Block(_Obj({"estado": _STR})),
+        # #840, ADR 0158: opcional; fuera de la huella del candidato.
+        NOTE_PROPOSAL_KEY: _Obj(
+            {"metodo": _STR, "aprobado": _STR, "rechazado": _STR, "dudoso": _STR}
+        ),
     }
 )
 """Árbol de lista blanca de `paquete@2`. `historia` y `hojas_renovacion` solo admiten
-«sin datos» en esta versión (su objeto con datos no tiene más clave que `estado`)."""
+«sin datos» en esta versión (su objeto con datos no tiene más clave que `estado`).
+`nota_propuesta` es opcional (paquetes antiguos sin ella siguen valiendo, ADR 0158)."""
 
 INDEX_KEYS: Final[_Schema] = _Obj(
     {
