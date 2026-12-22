@@ -10077,10 +10077,17 @@ test("H866 CA3: cada hebra con color propio, patrón y grosor de siempre; ámbar
   for (const tema of ["claro", "oscuro"]) {
     const color = (clave) => estiloTrazado(clave, "normal", tema, false, false, "hebras").linea.color;
     assert.equal(color("viasPecuarias"), tema === "claro" ? "#0072b2" : "#56b4e9");
-    assert.equal(color("caminoActual"), tema === "claro" ? "#009e73" : "#2fc3a0");
+    assert.equal(color("caminoActual"), tema === "claro" ? "#8f33ff" : "#ad33ff");
     const ambarTema = tema === "claro" ? "#e69f00" : "#f2b33d";
     for (const k of ["indicioBaja", "indicioMedia", "indicioAlta", "candidato"]) assert.equal(color(k), ambarTema, k);
     assert.equal(new Set([color("viasPecuarias"), color("caminoActual"), ambarTema]).size, 3, "tres colores distintos");
+    // Decisión del fundador (22-12-2026): el Camino actual no puede leerse como el verde de la
+    // cobertura ni el de los montes: tono a más de 90° de los dos y del azul de la vía.
+    const tonoCamino = cromaTono(color("caminoActual")).tono;
+    for (const otro of [estilosMod.COBERTURA[tema].borde.color, BASE[tema].montesUtilidadPublica.color, color("viasPecuarias")]) {
+      const d = Math.abs(tonoCamino - cromaTono(otro).tono);
+      assert.ok(Math.min(d, 360 - d) >= 60, `${tema}: tono del camino ${tonoCamino.toFixed(0)}° cerca de ${otro}`);
+    }
     for (const clave of CLAVES) {
       const { linea, halo } = estilo(clave, "normal", tema, false, "hebras");
       assert.equal(linea.dashArray, BASE[tema][clave].dashArray, `${clave}: patrón`);
@@ -10217,7 +10224,9 @@ test("H866 CA6: el modelo de la ficha de un indicio lleva sus hebras", async () 
 test("H866 CA7: Fuentes, Indicios a verificar y Mapa/Ortofoto; Fuentes enciende y apaga las dos hebras", async () => {
   const { ctl, vista } = await conModos();
   ctl.elegirModo("evidencia");
-  assert.deepEqual(vista.ajustes.map((a) => a.texto ?? a.tipo), ["Fuentes", "Indicios a verificar", "fondo"]);
+  assert.deepEqual(vista.ajustes.map((a) => a.texto ?? a.tipo), ["Fuentes del mapa", "Indicios a verificar", "fondo"]);
+  // No repite el nombre del botón «Fuentes» de la atribución plegada (#884), que es otro control.
+  assert.ok(!vista.ajustes.some((a) => a.texto === "Fuentes"));
   assert.equal(vista.masN, 1, "en la fixture solo vías y camino: la hoja ofrece una capa sin ajuste");
   ctl.cambiarAjuste("fuentes");
   assert.equal(ctl.estado.capas.vias_pecuarias.visible || ctl.estado.capas.camino_actual.visible, false);

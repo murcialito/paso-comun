@@ -103,11 +103,12 @@ const hiloRoto = (tema) => ({
 });
 // «hebras» (modo Evidencia, historia #866): cada fuente que el mapa dibuja es una hebra con color
 // propio, igual en el mapa, la leyenda y la tabla de la ficha: la vía pecuaria en el azul de
-// `hiloRoto` y el Camino actual (IGN) en verde azulado (Okabe-Ito, distinguible con daltonismo).
-// El ámbar sigue siendo solo de indicios y tramos a verificar. Valores iniciales, a revisar.
+// `hiloRoto` y el Camino actual (IGN) en violeta: lejos del verde de la cobertura y de los montes, del
+// azul de la vía y del ámbar, también simulando deuteranopía, protanopía y tritanopía (decisión del
+// fundador, 22-12-2026: el verde azulado inicial se confundía con la cobertura a poco zoom).
 const hebras = (tema) => ({
   ...hiloRoto(tema),
-  caminoActual: { color: tema === "claro" ? "#009e73" : "#2fc3a0" },
+  caminoActual: { color: tema === "claro" ? "#8f33ff" : "#ad33ff" },
 });
 export const PALETAS = congelar({
   base: { claro: {}, oscuro: {} },

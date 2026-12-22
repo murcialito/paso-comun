@@ -33,7 +33,7 @@ TOKENS = (
 LITERALES = (
     "Evidencia",
     "Modo {nombre}",
-    "Fuentes",
+    "Fuentes del mapa",
     "{nombre} · confianza {nivel}",
     "Confianza del indicio",
     "La confianza indica cuánta evidencia respalda el indicio. No es un dictamen.",
@@ -81,7 +81,7 @@ def test_ca3_hebras_con_color_propio_ambar_solo_en_indicios_y_sin_rojo(tmp_path:
     # Las muestras siguen a la paleta con tokens del sistema de diseño (tres copias idénticas).
     copias = [ruta.read_text(encoding="utf-8") for ruta in TOKENS]
     assert copias[0] == copias[1] == copias[2]
-    for valor in ("#009e73", "#2fc3a0"):
+    for valor in ("#8f33ff", "#ad33ff"):
         assert f"--capa-hebra-camino: {valor}" in copias[0]
     css = ESTILO.read_text(encoding="utf-8")
     regla = re.search(r'body\[data-paleta="hebras"\] \{([^}]*)\}', css)
@@ -126,10 +126,14 @@ def test_ca6_tabla_de_convergencia_con_la_muestra_de_cada_hebra(tmp_path: Path) 
 
 def test_ca7_tres_ajustes_y_mas_n(tmp_path: Path) -> None:
     """CA7. Dado el modo Evidencia, cuando se mira la fila de ajustes, entonces hay tres ajustes:
-    «Fuentes» (enciende y apaga `vias_pecuarias` y `camino_actual` a la vez), «Indicios a
+    «Fuentes del mapa» (enciende y apaga `vias_pecuarias` y `camino_actual` a la vez), «Indicios a
     verificar» y Mapa/Ortofoto; y el «+N» abre la hoja agrupada de siempre. Cambiar de modo y
     volver aplica la regla de #856 CA6."""
     assert_node_tests_pass("H866 CA7:", tmp_path)
+    # «Fuentes del mapa» no choca con el botón «Fuentes» de la atribución plegada (#884).
+    assert 'boton.append(" Fuentes")' in (SITE / "mapa.js").read_text(encoding="utf-8")
+    assert 'texto: "Fuentes del mapa"' in _bloque_modo("evidencia")
+    assert 'texto: "Fuentes",' not in _bloque_modo("evidencia")
     assert_node_tests_pass("H856 CA5:|H856 CA6:", tmp_path, minimum=2)
 
 

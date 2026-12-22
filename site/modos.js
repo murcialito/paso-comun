@@ -35,7 +35,7 @@ export const MODOS = Object.freeze([
     nombre: "Evidencia",
     capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]),
     ajustes: Object.freeze([
-      Object.freeze({ id: "fuentes", tipo: "capas", texto: "Fuentes", capas: Object.freeze(["vias_pecuarias", "camino_actual"]) }),
+      Object.freeze({ id: "fuentes", tipo: "capas", texto: "Fuentes del mapa", capas: Object.freeze(["vias_pecuarias", "camino_actual"]) }),
       Object.freeze({
         id: "indicios",
         tipo: "capas",
