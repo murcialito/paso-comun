@@ -1658,7 +1658,7 @@ export function crearControlador({
     const municipio = estado.municipios.find((m) => m.ine === estado.actual);
     if (!municipio) return;
     estado.cortina = { periodo: vuelo.periodo, capa: vuelo.capa, atribucion: vuelo.atribucion, ine: municipio.ine };
-    mapa.ponerCortina?.({ servidor: historia.servidor, capaWms: vuelo.capa, limites: municipio.bbox, zoomMinimo: historia.zoomMinimo });
+    mapa.ponerCortina?.({ servidor: vuelo.servidor, capaWms: vuelo.capa, limites: municipio.bbox, zoomMinimo: historia.zoomMinimo });
     actualizarAtribuciones();
   }
   // El selector de la tarjeta: el vuelo de la izquierda (y del enlace).

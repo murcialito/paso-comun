@@ -115,10 +115,6 @@ export const CONFIG = Object.freeze({
       // en un municipio (PNG transparente; verificado 2026-11-27, REGISTRY.md «IGN-Base»).
       rotulos:
         "https://www.ign.es/wmts/ign-base?service=WMTS&request=GetTile&version=1.0.0&layer=IGNBaseOrto&style=default&tilematrixset=GoogleMapsCompatible&format=image/png&tilematrix={z}&tilerow={y}&tilecol={x}",
-      // Historia #864: a zoom 5 y 6 el IGN responde 400 (XML) a las teselas de rótulos del borde de
-      // la vista de España (mar, Francia, África); el navegador las bloquea y salen como peticiones
-      // fallidas. Desde el 7 se piden solo sobre lo que se ve de cerca. Medido el 2026-12-22.
-      rotulosMinZoom: 7,
       atribuciones: Object.freeze([
         "PNOA 2023 CC-BY 4.0 scne.es",
         "MosaicoSentinel2 2018-2026 CC-BY 4.0 ign.es",

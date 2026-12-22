@@ -11435,7 +11435,8 @@ test("H865 CA3: el buscador de vías filtra por nombre sin tildes y elige con te
 // --- Historia #864: modo Historia (cortina entre un vuelo antiguo y la ortofoto actual) -----------
 const cortinaMod = await importar("cortina.js");
 const { crearVistaHistoria } = await importar("vista-cortina.js");
-const { SERVIDOR_CORTINA, capaDePlantilla, atribucionLiteral, vuelosDeCortina, vueloInicial, posicionAClip, modeloCortina, lineaDeCortina, valorDeCortina } = cortinaMod;
+const SERVIDOR_CORTINA = "https://www.ign.es/wms/pnoa-historico";
+const { capaDePlantilla, atribucionLiteral, vuelosDeCortina, vueloInicial, posicionAClip, modeloCortina, lineaDeCortina, valorDeCortina } = cortinaMod;
 const TEXTOS_864 = Object.freeze({ ...CONFIG.textos.historia, cargando: CONFIG.textos.cargando });
 const HISTORIA_864 = MODOS.find((m) => m.id === "historia");
 const TABLA_864 = COL_862.properties.recorrido; // IGN (1956-1957, 1997-2003, 2009, 2017, 2023) e IDEM (1975, 1991)
@@ -11468,7 +11469,7 @@ async function conHistoria({ enlace = {}, col = COL_862, zoom = 15, conHistoriaI
   };
   const tarjeta = { modelos: [] };
   const historia = conHistoriaInyectada
-    ? { modelo: modeloCortina, servidor: SERVIDOR_CORTINA, zoomMinimo: CONFIG.historia.zoomMinimo, textos: TEXTOS_864, vista: { poner: (m) => tarjeta.modelos.push(m) } }
+    ? { modelo: modeloCortina, zoomMinimo: CONFIG.historia.zoomMinimo, textos: TEXTOS_864, vista: { poner: (m) => tarjeta.modelos.push(m) } }
     : null;
   const enlaces = [];
   const config = { ...CONFIG, zona: Object.freeze({ ...CONFIG.zona, zoomMinimo: null }) };
@@ -11524,8 +11525,9 @@ test("H864 CA10: vuelosDeCortina saca de la tabla solo los vuelos del IGN y es e
   assert.equal(vueloInicial(vuelos, "2009").periodo, "2009");
   assert.equal(vueloInicial(vuelos, "1975").periodo, "1956-1957", "uno que no está, el más antiguo");
   assert.equal(vueloInicial([], "2009"), null);
-  // config.js no gana ninguna URL: el servidor sale de cortina.js y coincide con la lista blanca.
-  assert.equal(SERVIDOR_CORTINA, "https://www.ign.es/wms/pnoa-historico");
+  // config.js no gana ninguna URL: el servidor sale de la plantilla validada.
+  assert.ok(vuelos.every((v) => v.servidor === SERVIDOR_CORTINA));
+  assert.ok(!("SERVIDOR_CORTINA" in cortinaMod));
   assert.ok(!JSON.stringify(CONFIG.historia).includes("http"));
 });
 
@@ -11738,6 +11740,7 @@ test("H864 CA3: mapa.js pone una sola capa WMS del vuelo, recortada hasta la lí
   crearMapa("c", { fondos: CONFIG.fondos, fondoInicial: "mapa", alFallarTesela: () => fallos.push(1) });
   const rotulos = reg2.tiles.find((t) => t.datos === CONFIG.fondos.find((f) => f.id === "ortofoto").rotulos);
   assert.equal(rotulos.eventos.tileerror, undefined);
+  assert.equal(rotulos.opciones.minZoom, 7, "los rótulos, desde el zoom 7 (400 del IGN a 5–6 en los bordes)");
 });
 
 test("H864 CA9: orden de tabulación selector, cortina, botón; el botón sin tramo sigue enfocable con su pista", () => {

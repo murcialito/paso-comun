@@ -11,8 +11,9 @@
 // su WMS responde en EPSG:3857 pero no lo declara en su `GetCapabilities` (REGISTRY.md, #864);
 // siguen en el reproductor de #862.
 
-// Servidor de las teselas de la cortina: el WMS histórico del IGN (lista blanca del ADR 0155).
-export const SERVIDOR_CORTINA = "https://www.ign.es/wms/pnoa-historico";
+// Servidor de las teselas de la cortina: el WMS histórico del IGN (lista blanca del ADR 0155). Como
+// en el reproductor, la URL no se escribe aquí: sale de la plantilla validada (CA10; test de #85 CA1).
+const PREFIJO_CORTINA = /^https:\/\/www\.ign\.es\/wms\/pnoa-historico\?/;
 // Nombres de capa del WMS histórico que publica la serie (domain/comparison_image.py, `FLIGHTS`).
 const CAPA_WMS = /^(?:AMS_\d{4}-\d{4}|Interministerial_\d{4}-\d{4}|Nacional_\d{4}-\d{4}|SIGPAC|OLISTAT|PNOA\d{4})$/;
 // Periodo de un vuelo («1956-1957», «2009»): es también el valor de `vuelo=` en el enlace.
@@ -48,10 +49,9 @@ export function atribucionLiteral(atribucion) {
 // La capa (`layers`) de una plantilla del WMS histórico del IGN, o `null` si la plantilla no es
 // exactamente la del sink: mismo servidor, los diez parámetros y ninguno más, cada uno una vez.
 export function capaDePlantilla(plantilla) {
-  const prefijo = `${SERVIDOR_CORTINA}?`;
-  if (typeof plantilla !== "string" || !plantilla.startsWith(prefijo) || plantilla.includes("#")) return null;
+  if (typeof plantilla !== "string" || !PREFIJO_CORTINA.test(plantilla) || plantilla.includes("#")) return null;
   const vistos = new Map();
-  for (const par of plantilla.slice(prefijo.length).split("&")) {
+  for (const par of plantilla.slice(plantilla.indexOf("?") + 1).split("&")) {
     const i = par.indexOf("=");
     if (i <= 0) return null;
     const clave = par.slice(0, i);
@@ -71,7 +71,7 @@ export function capaDePlantilla(plantilla) {
 }
 
 // Vuelos que la cortina puede ofrecer, en el orden de la tabla (cronológico):
-// `[{ periodo, capa, atribucion, alt }]`. Los de otro servidor (la IDEM) se saltan. Estricta con los
+// `[{ periodo, servidor, capa, atribucion, alt }]` (`servidor`: la plantilla hasta el «?»). Los de otro servidor (la IDEM) se saltan. Estricta con los
 // del IGN: una tabla con claves vetadas, un vuelo del IGN mal formado o dos periodos iguales dan `[]`.
 export function vuelosDeCortina(recorrido) {
   if (!objeto(recorrido) || !Array.isArray(recorrido.vuelos)) return [];
@@ -79,14 +79,15 @@ export function vuelosDeCortina(recorrido) {
   const vuelos = [];
   for (const v of recorrido.vuelos) {
     if (!objeto(v) || CLAVES_VETADAS.some((k) => Object.hasOwn(v, k))) return [];
-    if (typeof v.plantilla_url !== "string" || !v.plantilla_url.startsWith(`${SERVIDOR_CORTINA}?`)) continue;
+    if (typeof v.plantilla_url !== "string" || !PREFIJO_CORTINA.test(v.plantilla_url)) continue;
     const capa = capaDePlantilla(v.plantilla_url);
     const atribucion = atribucionLiteral(v.atribucion);
     if (capa === null || atribucion === null || !cadena(v.periodo) || !PERIODO.test(v.periodo) || !cadena(v.texto_alternativo)) {
       return [];
     }
     if (vuelos.some((w) => w.periodo === v.periodo)) return [];
-    vuelos.push({ periodo: v.periodo, capa, atribucion, alt: v.texto_alternativo });
+    const servidor = v.plantilla_url.slice(0, v.plantilla_url.indexOf("?"));
+    vuelos.push({ periodo: v.periodo, servidor, capa, atribucion, alt: v.texto_alternativo });
   }
   return vuelos;
 }

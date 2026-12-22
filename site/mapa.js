@@ -40,6 +40,8 @@
 
 import { CLAVES, COBERTURA, RADIO_PUNTO, estiloFranjaRecorrer, estiloTrazado } from "./estilos-capas.js";
 
+// Zoom desde el que se piden los rótulos de la ortofoto (historia #864).
+const ROTULOS_ZOOM_MINIMO = 7;
 // Marca del punto de un aviso: el estilo del tramo seleccionado, en círculo (historia #369).
 const CLAVE_MARCA_PUNTO = "candidato";
 
@@ -243,8 +245,13 @@ export function crearMapa(contenedor, opciones) {
   };
   for (const fondo of fondos) {
     const capas = [capaTeselas(fondo.url, fondo, fondo.id, 1)];
-    // #864: los rótulos pueden empezar más tarde que la imagen (`rotulosMinZoom`).
-    if (fondo.rotulos) capas.push(capaTeselas(fondo.rotulos, { ...fondo, minZoom: fondo.rotulosMinZoom ?? fondo.minZoom }, "rotulos", 2));
+    // #864: a zoom 5 y 6 el IGN responde 400 (XML) a las teselas de rótulos del borde de la vista de
+    // España (mar, Francia, África) y el navegador las bloquea; los rótulos se piden desde el 7
+    // (medido el 2026-12-22, REGISTRY.md). La imagen de la ortofoto no cambia.
+    if (fondo.rotulos) {
+      const minZoom = Math.max(ROTULOS_ZOOM_MINIMO, fondo.minZoom ?? 0);
+      capas.push(capaTeselas(fondo.rotulos, { ...fondo, minZoom }, "rotulos", 2));
+    }
     teselas.set(fondo.id, capas);
   }
 

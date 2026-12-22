@@ -760,7 +760,7 @@ body[data-modo="historia"] fieldset.pc-fondo { display: none; }
 }
 .pc-cortina__control:focus-visible { outline: none; }
 /* Periodo del vuelo a la izquierda del tirador (la izquierda es el vuelo). */
-.pc-cortina__vuelo { position: absolute; top: 50%; right: calc((1 - var(--cortina-f)) * 100% + var(--tap) / 2 + var(--space-2)); transform: translateY(-50%); padding: 2px var(--space-2); font: var(--weight-bold) var(--text-sm)/1.3 var(--font-sans); color: #ffffff; white-space: nowrap; background: var(--cortina-tirador); border: 1px solid var(--cortina-linea); border-radius: var(--radius-pill); box-shadow: var(--shadow-1); pointer-events: none; }
+.pc-cortina__vuelo { position: absolute; top: 50%; right: calc((1 - var(--cortina-f)) * 100% + var(--tap) / 2 + var(--space-2)); transform: translateY(-50%); padding: 2px var(--space-2); font: var(--weight-bold) var(--text-sm)/1.3 var(--font-sans); color: var(--cortina-linea); white-space: nowrap; background: var(--cortina-tirador); border: 1px solid var(--cortina-linea); border-radius: var(--radius-pill); box-shadow: var(--shadow-1); pointer-events: none; }
 .pc-cortina__vuelo:empty { display: none; }
 .pc-cortina__control::-webkit-slider-runnable-track { height: var(--tap); background: transparent; border: 0; }
 .pc-cortina__control::-moz-range-track { height: var(--tap); background: transparent; border: 0; }

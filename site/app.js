@@ -42,7 +42,7 @@ import {
   RUTA_PENDIENTES_VALIDACION,
 } from "./config.js";
 import * as cinta from "./cinta.js";
-import { SERVIDOR_CORTINA, modeloCortina, posicionAClip, valorDeCortina } from "./cortina.js";
+import { modeloCortina, posicionAClip, valorDeCortina } from "./cortina.js";
 import { crearControlador } from "./controlador.js";
 import { escribirEnlace, leerEnlace } from "./enlace.js";
 import { PALETAS, temaDe } from "./estilos-capas.js";
@@ -252,7 +252,6 @@ controlador = crearControlador({
       ? null
       : {
           modelo: modeloCortina,
-          servidor: SERVIDOR_CORTINA,
           zoomMinimo: CONFIG.historia.zoomMinimo,
           textos: { ...CONFIG.textos.historia, cargando: CONFIG.textos.cargando },
           vista: vistaHistoria,

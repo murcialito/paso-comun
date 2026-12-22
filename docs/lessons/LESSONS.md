@@ -2893,7 +2893,7 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: capas WMS del visor.
 - Una cortina sobre Leaflet se hace con **una sola** capa de teselas y `clip-path: polygon(...)` en su contenedor, en coordenadas de capa (`containerPointToLayerPoint`), recalculado en `move zoom zoomend viewreset resize`; con `clip` o con coordenadas del contenedor se desplaza al arrastrar. `bounds` y `minZoom` en la capa bastan para no pedir nada fuera del municipio ni de lejos.
   - **Aplica a**: `site/mapa.js`.
-- Las teselas de rótulos `IGNBaseOrto` del borde de la vista de España (zoom 5–6) dan 400 y salen en `errores.txt` como `ERR_BLOCKED_BY_ORB`, y su `tileerror` mostraba «Mapa base no disponible». Los rótulos no son la base: su fallo no avisa y se piden desde el zoom 7 (`rotulosMinZoom`).
+- Las teselas de rótulos `IGNBaseOrto` del borde de la vista de España (zoom 5–6) dan 400 y salen en `errores.txt` como `ERR_BLOCKED_BY_ORB`, y su `tileerror` mostraba «Mapa base no disponible». Los rótulos no son la base: su fallo no avisa y se piden desde el zoom 7 (`ROTULOS_ZOOM_MINIMO` de `mapa.js`).
   - **Aplica a**: `site/mapa.js`, `site/config.js`, capturas del diseñador.
 - El controlador no sabe que «no hay tabla de vuelos» hasta que han terminado **todas** las fuentes que la pueden traer (indicios por zona y candidatos del municipio): decidir con la primera que falta deja el vuelo del enlace por el más antiguo y reescribe el enlace sin él.
   - **Aplica a**: `site/controlador.js`.
