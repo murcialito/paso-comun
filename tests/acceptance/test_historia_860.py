@@ -66,7 +66,6 @@ from parcel_intel.domain.comparison_series import (
 from parcel_intel.domain.geometry import MultiLineGeometry
 from parcel_intel.domain.indicio_images import (
     INDICIO_IMAGES_TEXT_VALIDATION,
-    INDICIO_IMAGES_WARNING,
     compute_indicio_images_text_hash,
 )
 from parcel_intel.domain.orthophoto import HistoricalVintage, Orthophoto, OrthophotoWindow
@@ -94,13 +93,15 @@ CADASTRAL_REFERENCE = re.compile(r"\b\d{7}[A-Z]{2}\d{4}[A-Z](?:\d{4}[A-Z]{2})?\b
 # cambio es la etiqueta del criterio (`discrepancia_trazados@3`/`v3` → `@4`/`v4`). Los dos de
 # discrepancias y el manifiesto de indicios también: además de la etiqueta cambian los ids (de
 # registro, públicos y `ids_anteriores`; el criterio va en el id, ADR 0044 §3); geometrías,
-# imágenes y textos son los mismos.
+# imágenes y textos son los mismos. El de la procedencia de discrepancias se recalculó en #843:
+# el bloque `tramos` pasa a `tramos_indicio@4`, con `umbrales.longitud_descarte_m` y la clave
+# `sin_tramos_significativos` (ADR 0149); la capa no cambia.
 BEFORE = {
     "candidatos.geojson": "9630ec88c42e2fe19a4f1f4c7823af2ff5d1fc1937e3f0b3a950fb9f9b09fe3c",
     "candidatos.procedencia": "36c7569b2b2def3d5099a00254f65296a954ee6e9024b70fbfd60069703a6b5e",
     "comparacion_v2": "1748369478be2601494a0b0972ea5485a90e16fcd704d085f859d3a4b4baac86",
     "discrepancias.geojson": "e8568dbf8c74d6b5432922bb9d8c8b197536bb80ca58f5a6e6ab89bf24a5e7c4",
-    "discrepancias.procedencia": "721dc0595113694c86b4c7d65c3258f0e2aa07d7e935068f58a4ee0238d0aa5b",
+    "discrepancias.procedencia": "015343f44a24ada880426981bb177212503a84d17f7641bdb9127d31d0b58a45",
     "comparacion_indicios_v2": "7a3784b4a76ea8e785bdf51ae7e961b4e08a360445d7a49a13a96d93cc91abb7",
 }
 
@@ -549,6 +550,34 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+OLD_INDICIO_WARNING = (
+    "Imágenes limitadas: este indicio no ha sido revisado por una persona. Cuando se revise, "
+    "se mostrarán todas las ventanas y épocas disponibles. Las imágenes muestran el terreno; "
+    "no prueban nada."
+)
+
+
+def _como_antes_de_880(path: Path, *, with_sources: bool) -> str:
+    """El fichero publicado de indicios sin el bloque `recorrido` y con el aviso viejo (#880)."""
+    document = json.loads(path.read_text(encoding="utf-8"))
+    if with_sources:
+        document.pop("recorrido")
+        document["imagenes_comparacion"]["aviso"] = OLD_INDICIO_WARNING
+        # `fuentes` y `atribucion` cuentan también los vuelos del recorrido: se vuelve a lo de
+        # antes con las fuentes y atribuciones de las imágenes de «antes y ahora».
+        document["fuentes"] = [
+            f
+            for f in document["fuentes"]
+            if "periodo" not in f or f["periodo"] in ("1956-1957", "2023")
+        ]
+        return dump_provenance(document)
+    document["properties"].pop("recorrido")
+    for feature in document["features"]:
+        feature["properties"].pop("recorrido")
+        feature["properties"]["imagenes_comparacion"]["aviso"] = OLD_INDICIO_WARNING
+    return dump_compact(document)
+
+
 def test_ca4_lo_publicado_no_cambia_ni_un_byte(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -587,8 +616,15 @@ def test_ca4_lo_publicado_no_cambia_ni_un_byte(
     site2 = tmp_path / "site2"
     historia_456._publish(derived, site2, capsys, capas=historia_456.FIXTURES)
     layer, sidecar = historia_316._files(site2)
-    assert _sha(layer) == BEFORE["discrepancias.geojson"]
-    assert _sha(sidecar) == BEFORE["discrepancias.procedencia"]
+    # Desde #880 (ADR 0155) los indicios llevan `recorrido` y el aviso de sus imágenes es el
+    # nuevo: deshaciendo esas dos cosas, lo publicado es idéntico byte a byte a lo de antes.
+    layer_text = _como_antes_de_880(layer, with_sources=False)
+    assert hashlib.sha256(layer_text.encode("utf-8")).hexdigest() == BEFORE["discrepancias.geojson"]
+    sidecar_text = _como_antes_de_880(sidecar, with_sources=True)
+    assert (
+        hashlib.sha256(sidecar_text.encode("utf-8")).hexdigest()
+        == BEFORE["discrepancias.procedencia"]
+    )
     # `imagenes-comparacion-indicios` escribió el mismo manifiesto v2.
     assert (
         _sha(derived / "comparacion_indicios" / f"{INE}.json") == BEFORE["comparacion_indicios_v2"]
@@ -1031,10 +1067,6 @@ def test_ca10_solo_ine_ids_opacos_y_vuelos_fuera_de_site_y_tope(
 
 # --- CA11 -----------------------------------------------------------------------------
 
-# Aviso aprobado de los indicios y su huella, calculados en `main` antes de #860.
-WARNING_SHA256 = "c3d0eabda2160c6b87ebf874004d191f73f85000c07a9257322f12d73f9bec7a"
-VALIDATION_SHA256 = "fe229ba6aec23298b91faaddccbdaf2927dc236ec836618882be47adead8b7df"
-
 
 def test_ca11_adr_con_la_enmienda_y_aviso_sin_cambios() -> None:
     """CA11. Dado el ADR de esta historia, cuando se fusiona, entonces existe en `docs/adr/`
@@ -1050,8 +1082,6 @@ def test_ca11_adr_con_la_enmienda_y_aviso_sin_cambios() -> None:
     text_0092 = adr_0092.read_text(encoding="utf-8")
     assert re.search(r"## Enmienda del \d{4}-\d{2}-\d{2} \(historia #860\)", text_0092)
     assert adr.name in text_0092
-    assert hashlib.sha256(INDICIO_IMAGES_WARNING.encode("utf-8")).hexdigest() == WARNING_SHA256
     assert INDICIO_IMAGES_TEXT_VALIDATION is not None
     assert INDICIO_IMAGES_TEXT_VALIDATION.text_hash == compute_indicio_images_text_hash()
-    assert INDICIO_IMAGES_TEXT_VALIDATION.text_hash == VALIDATION_SHA256
-    assert INDICIO_IMAGES_TEXT_VALIDATION.validation_url.endswith("issuecomment-7302918105")
+    assert INDICIO_IMAGES_TEXT_VALIDATION.validation_url.endswith("issuecomment-7912241745")

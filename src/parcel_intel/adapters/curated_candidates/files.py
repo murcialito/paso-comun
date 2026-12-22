@@ -20,6 +20,7 @@ declara las revisoras activas:
 Cualquier clave, valor o texto fuera de lo declarado rechaza el fichero entero.
 Con stdlib `json`, no pydantic: sus errores repiten el valor de entrada, y aquí
 ningún mensaje puede repetirlo (podría ser una referencia catastral o un nombre).
+Los traslados de `<root>/<ine>/traslados/` (historia #847, ADR 0148) entran en el set.
 Los mensajes solo nombran campos, posiciones («revisión 3») y `candidate_id` ya
 validados; las claves desconocidas se cuentan sin nombrarlas.
 """
@@ -28,9 +29,12 @@ import json
 import re
 from datetime import date, datetime
 from pathlib import Path
+from typing import cast
 
+from parcel_intel.adapters.curated_candidates.transfers import read_transfers
 from parcel_intel.domain.candidate_review import (
     TRANSITION,
+    CandidateQualifier,
     CandidateReview,
     CandidateReviewSet,
     InvalidCandidateReviewError,
@@ -41,7 +45,7 @@ from parcel_intel.domain.candidate_review import (
 from parcel_intel.domain.historic_trail import ReviewStatus
 from parcel_intel.domain.human_review import github_user_key, is_github_user
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE, PARCEL_LOCATOR_RE
-from parcel_intel.ports.errors import CandidateReviewFileError
+from parcel_intel.ports.errors import CandidateReviewFileError, ReviewTransferFileError
 
 FILE_NAME = "revision.json"
 REVIEWERS_DIRECTORY = "revisiones"
@@ -52,6 +56,8 @@ _TOP_KEYS = frozenset({"municipio", "revisiones"})
 _ROSTER_KEYS = frozenset({"revisoras", "vigente_desde"})
 _REQUIRED_KEYS = frozenset({"candidate_id", "review"})
 _OPTIONAL_KEYS = frozenset({"reviewed_by", "reviewed_at", "candidate_sha256", "review_note"})
+# Solo en `revisiones/<usuario>.json` (#839, ADR 0156); en `revision.json` es desconocida.
+_QUALIFIERS_KEY = "calificativos"
 _REVIEW_STATES: dict[str, ReviewStatus] = {
     "propuesto": "proposed",
     "aprobado": "approved",
@@ -97,12 +103,15 @@ def _parse_review(
 ) -> CandidateReview:
     where = f"revisión {position}"
     data = _object(raw, where)
+    allowed = _REQUIRED_KEYS | _OPTIONAL_KEYS
+    if origin == "por_revisora":
+        allowed = allowed | {_QUALIFIERS_KEY}
     candidate_id = data.get("candidate_id")
     if not is_candidate_id(candidate_id):
-        _check_keys(data, _REQUIRED_KEYS, _REQUIRED_KEYS | _OPTIONAL_KEYS, where)
+        _check_keys(data, _REQUIRED_KEYS, allowed, where)
         raise _Invalid(f"{where}: candidate_id no cumple ^[0-9a-f]{{16}}$")
     assert isinstance(candidate_id, str)  # garantizado por is_candidate_id
-    _check_keys(data, _REQUIRED_KEYS, _REQUIRED_KEYS | _OPTIONAL_KEYS, candidate_id)
+    _check_keys(data, _REQUIRED_KEYS, allowed, candidate_id)
     review = data["review"]
     if not isinstance(review, str) or review not in _REVIEW_STATES:
         raise _Invalid(
@@ -129,9 +138,21 @@ def _parse_review(
             review_note=_optional_text(data, "review_note", candidate_id),
             candidate_sha256=_optional_text(data, "candidate_sha256", candidate_id),
             origin=origin,
+            qualifiers=_qualifiers(data, candidate_id),
         )
     except InvalidCandidateReviewError as exc:
         raise _Invalid(str(exc)) from exc
+
+
+def _qualifiers(data: dict[str, object], where: str) -> tuple[CandidateQualifier, ...]:
+    """`calificativos` opcional (#839): presente, lista no vacía de textos; el dominio valida
+    la lista cerrada, el orden, los repetidos y que vaya con un rechazo. Sin valores."""
+    if _QUALIFIERS_KEY not in data:
+        return ()
+    raw = data[_QUALIFIERS_KEY]
+    if not isinstance(raw, list) or not raw or not all(isinstance(q, str) for q in raw):
+        raise _Invalid(f"{where}: calificativos debe ser una lista de textos no vacía")
+    return cast(tuple[CandidateQualifier, ...], tuple(raw))
 
 
 def _load(text: str) -> object:
@@ -242,7 +263,13 @@ class CuratedCandidateReviewFiles:
         roster = self._roster()
         inherited = self._inherited(municipality_code)
         by_reviewer = self._by_reviewer(municipality_code, inherited)
-        return CandidateReviewSet(inherited + by_reviewer, roster)
+        try:
+            transfers = read_transfers(
+                self._root / municipality_code, "candidatos", municipality_code
+            )
+        except ReviewTransferFileError as exc:
+            raise CandidateReviewFileError(exc.path, exc.detail) from exc
+        return CandidateReviewSet(inherited + by_reviewer, roster, transfers)
 
     def _roster(self) -> ReviewerRoster:
         path = self.roster_path()

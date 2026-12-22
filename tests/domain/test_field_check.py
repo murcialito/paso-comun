@@ -282,3 +282,30 @@ def test_textos_y_huella() -> None:
     assert field_check_texts_approved(APPROVED)
     for banned in ("público", "ilegal", "titular", "propiedad"):
         assert banned not in field_check_text_fingerprint().lower()
+
+
+# -- Traslados (historia #847, ADR 0148) ------------------------------------------------------
+
+
+def test_comprobacion_vigente_viaja_con_el_tramo_trasladado() -> None:
+    from parcel_intel.domain.review_transfer import ReviewTransfer
+
+    old = _check("a000000000000001", "c000000000000001", sha="1" * 64, month="2026-10")
+    stale = _check("a000000000000002", "c000000000000002", sha="7" * 64, alias="bea")
+    transfers = (
+        ReviewTransfer(
+            "indicios", "a000000000000001", "c000000000000001", "1" * 64, ID_A, INDICIO_AB,
+            fingerprint_of(ID_A), 1.0,
+        ),
+        ReviewTransfer(
+            "indicios", "a000000000000002", "c000000000000002", "1" * 64, ID_B, INDICIO_AB,
+            fingerprint_of(ID_B), 1.0,
+        ),
+    )  # fmt: skip
+    state = reconcile_field_checks(INE, reviewables(), None, FieldCheckSet((old, stale), transfers))
+    elements = {e.element_id: e for e in state.elements}
+    (moved,) = elements[ID_A].current()
+    assert (moved.result, moved.month, moved.element_id) == ("comprobado_en_campo", "2026-10", ID_A)
+    # La caducada en el origen no viaja y sigue huérfana.
+    assert ID_B not in elements
+    assert [o.check.element_id for o in state.orphans] == ["a000000000000002"]

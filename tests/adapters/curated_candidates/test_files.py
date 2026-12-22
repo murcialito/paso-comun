@@ -273,3 +273,43 @@ def test_ficheros_por_revisora_no_utf8_y_referencia(tmp_path: Path) -> None:
     with pytest.raises(CandidateReviewFileError, match="no es UTF-8") as error:
         CuratedCandidateReviewFiles(tmp_path).reviews(INE)
     assert error.value.path.endswith("revisoras.json")
+
+
+# --- Historia #839 (ADR 0156): `calificativos` solo en `revisiones/<usuario>.json` -----------
+
+_REJECTED = {"review": "rechazado", "review_note": "n"}
+
+
+def test_calificativos_en_revisiones_por_revisora() -> None:
+    entry = _entry(**_REJECTED, calificativos=["desplazado_transitable"])
+    (review,) = parse_reviewer_reviews(json.dumps(_doc(entry)), INE, "revisora-a")
+    assert review.qualifiers == ("desplazado_transitable",)
+    (plain,) = parse_reviewer_reviews(json.dumps(_doc(_entry())), INE, "revisora-a")
+    assert plain.qualifiers == ()
+
+
+@pytest.mark.parametrize(
+    ("changes", "expected"),
+    [
+        ({"calificativos": ["desplazado_transitable"]}, "calificativos solo con una revisión rech"),
+        ({**_REJECTED, "calificativos": ["CENTINELA839"]}, "calificativo fuera de la lista"),
+        ({**_REJECTED, "calificativos": ["desplazado_transitable"] * 2}, "calificativo repetido"),
+        (
+            {**_REJECTED, "calificativos": ["desdibujado_sin_ocupacion", "desplazado_transitable"]},
+            "calificativos fuera de orden",
+        ),
+        ({**_REJECTED, "calificativos": []}, "calificativos debe ser una lista de textos no vacía"),
+        ({**_REJECTED, "calificativos": "CENTINELA839"}, "calificativos debe ser una lista"),
+    ],
+)
+def test_calificativos_no_validos_en_revisiones(changes: dict[str, object], expected: str) -> None:
+    with pytest.raises(Exception, match=expected) as error:
+        parse_reviewer_reviews(json.dumps(_doc(_entry(**changes))), INE, "revisora-a")
+    assert "CENTINELA839" not in str(error.value)
+
+
+def test_calificativos_en_revision_json_es_clave_desconocida(tmp_path: Path) -> None:
+    entry = _entry(**_REJECTED, calificativos=["desplazado_transitable"])
+    files = _write(tmp_path, _doc(entry))
+    with pytest.raises(CandidateReviewFileError, match="1 claves desconocidas"):
+        files.reviews(INE)

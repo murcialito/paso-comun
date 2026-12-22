@@ -1,0 +1,237 @@
+"""Traslado de revisiones en el dominio (historia #847, ADR 0148). Datos sintéticos."""
+
+from dataclasses import replace
+from datetime import UTC, datetime
+
+import pytest
+
+from parcel_intel.domain.review_transfer import (
+    BAD_FINGERPRINT,
+    ORIGIN_WITHOUT_REVIEW,
+    TARGET_INDICIO_MISMATCH,
+    TARGET_NOT_PUBLISHED,
+    TARGET_REPEATED,
+    UNKNOWN_REASON,
+    InvalidReviewTransferError,
+    NoTransfer,
+    ReviewTransfer,
+    ReviewTransferFile,
+    TransferElement,
+    carry,
+    km_overlap,
+    match_elements,
+    stretch_overlap,
+    transfer_problem,
+)
+from parcel_intel.domain.review_transfer_elements import candidate_element, indicio_element
+from tests.fixtures import traslados as tr
+
+SHA_O, SHA_N = "1" * 64, "2" * 64
+
+
+def _element(
+    element_id: str,
+    indicio: str | None = "c000000000000001",
+    previous: tuple[str, ...] = (),
+    kind: str = "solape_parcial",
+    route: str | None = "vp",
+    km: tuple[float, float] | None = (0.0, 1.0),
+    lines: tuple[tuple[tuple[float, float], ...], ...] = (),
+) -> TransferElement:
+    return TransferElement(element_id, indicio, previous, kind, route, km, lines, SHA_O)
+
+
+def _transfer(origin: str, target: str, collection: str = "indicios") -> ReviewTransfer:
+    indicio = "c000000000000001" if collection == "indicios" else None
+    return ReviewTransfer(
+        collection,  # type: ignore[arg-type]
+        origin, indicio, SHA_O, target, indicio, SHA_N, 1.0,
+    )  # fmt: skip
+
+
+def test_solape_de_km_sobre_la_mayor_longitud() -> None:
+    assert km_overlap((0.0, 1.0), (0.5, 1.5)) == pytest.approx(0.5)
+    assert km_overlap((0.0, 1.0), (0.0, 2.0)) == pytest.approx(0.5)
+    assert km_overlap((0.0, 1.0), (2.0, 3.0)) == 0.0
+    assert km_overlap(None, None) == 1.0
+    assert km_overlap(None, (0.0, 1.0)) == 0.0
+    # Por debajo de 1 m los dos: solo si son iguales.
+    assert km_overlap((1.0, 1.0005), (1.0, 1.0005)) == 1.0
+    assert km_overlap((1.0, 1.0005), (1.0001, 1.0006)) == 0.0
+
+
+def test_solape_mutuo_de_polilineas_a_2_m() -> None:
+    a = (((0.0, 0.0), (100.0, 0.0)),)
+    assert stretch_overlap(a, a) == pytest.approx(1.0)
+    assert stretch_overlap(a, (((0.0, 1.5), (100.0, 1.5)),)) == pytest.approx(1.0)
+    assert stretch_overlap(a, (((0.0, 3.0), (100.0, 3.0)),)) == 0.0
+    # La mitad del más largo: el mínimo de los dos cocientes.
+    assert stretch_overlap(a, (((0.0, 0.0), (50.0, 0.0)),)) == pytest.approx(0.52, abs=0.03)
+    assert stretch_overlap(a, ()) == 0.0
+
+
+def test_correspondencia_1_a_1_y_motivos_en_el_orden_del_ca2() -> None:
+    old = [
+        _element("a000000000000001", "c000000000000001"),
+        _element("a000000000000002", "c000000000000002"),
+        _element("a000000000000003", "c000000000000003"),
+    ]
+    new = [
+        _element("b000000000000001", "d000000000000001", previous=("c000000000000001",)),
+        # Con el predecesor, pero de otra vía y además sin solape: cuenta el primero que falla.
+        _element(
+            "b000000000000002",
+            "d000000000000002",
+            previous=("c000000000000002",),
+            route="otra",
+            km=(5.0, 6.0),
+        ),
+        _element(
+            "b000000000000003",
+            "d000000000000003",
+            previous=("c000000000000003",),
+            route="otra",
+        ),
+    ]
+    transfers, missing = match_elements(
+        "indicios", old, new, {e.element_id for e in old} | {"a00000000000000f"}
+    )
+    (only,) = transfers
+    assert (only.origin_id, only.target_id, only.overlap) == (
+        "a000000000000001",
+        "b000000000000001",
+        1.0,
+    )
+    assert [(n.origin_id, n.reason) for n in missing] == [
+        ("a000000000000002", "solape_insuficiente"),
+        ("a000000000000003", "via_distinta"),
+    ]
+
+
+def test_solo_los_revisados_y_el_mismo_id_de_indicio_cuenta() -> None:
+    old = [_element("a000000000000001"), _element("a000000000000002")]
+    new = [_element("b000000000000001")]  # mismo indicio, sin ids_anteriores
+    transfers, missing = match_elements("indicios", old, new, {"a000000000000001"})
+    assert [t.origin_id for t in transfers] == ["a000000000000001"] and missing == ()
+
+
+def test_candidatos_por_trazado_y_solape() -> None:
+    old_c = tr.candidate("VP-1", 0, 0, 200)
+    new_c = tr.candidate("VP-1", 0, 1.0, 180)
+    other = tr.candidate("VP-2", 0, 0, 200)
+    old = [candidate_element(old_c, SHA_O)]
+    transfers, missing = match_elements(
+        "candidatos", old, [candidate_element(new_c, SHA_N)], {old_c.candidate_id}
+    )
+    assert transfers[0].target_id == new_c.candidate_id and transfers[0].origin_indicio is None
+    transfers, missing = match_elements(
+        "candidatos", old, [candidate_element(other, SHA_N)], {old_c.candidate_id}
+    )
+    assert transfers == () and missing[0].reason == "sin_pareja"
+
+
+def test_vista_de_un_indicio() -> None:
+    (item,) = tr.items([tr.Spec("a000000000000001", "c000000000000001", (1.0, 0.5))])
+    element = indicio_element(item)
+    assert element.interval_km == (0.5, 1.0) and element.route == tr.VIA
+    (no_axis,) = tr.items([tr.Spec("a000000000000001", "c000000000000001", None)])
+    assert indicio_element(no_axis).interval_km is None
+
+
+def test_invariantes_con_mensajes_fijos() -> None:
+    good = _transfer("a000000000000001", "b000000000000001")
+    with pytest.raises(InvalidReviewTransferError, match=BAD_FINGERPRINT):
+        replace(good, target_fingerprint="XYZ")
+    with pytest.raises(InvalidReviewTransferError) as error:
+        replace(good, target_id="ID-SECRETO")
+    assert "SECRETO" not in str(error.value)
+    with pytest.raises(InvalidReviewTransferError, match=UNKNOWN_REASON):
+        NoTransfer("indicios", "a000000000000001", "otro")  # type: ignore[arg-type]
+    with pytest.raises(InvalidReviewTransferError):
+        replace(good, overlap=1.5)
+    with pytest.raises(InvalidReviewTransferError, match=TARGET_REPEATED):
+        ReviewTransferFile(
+            "indicios", "28043", "2026-12-21", "v3", "v4", 0.5, None, None,
+            (good, replace(good, origin_id="a000000000000002")), (),
+        )  # fmt: skip
+
+
+def test_validacion_ante_lo_publicado() -> None:
+    t1 = _transfer("a000000000000001", "b000000000000001")
+    present = {"b000000000000001": "c000000000000001"}
+    assert transfer_problem((t1,), present, {"a000000000000001"}) is None
+    assert transfer_problem((t1,), present, set()) == ORIGIN_WITHOUT_REVIEW
+    assert transfer_problem((t1,), {}, {"a000000000000001"}) == TARGET_NOT_PUBLISHED
+    assert (
+        transfer_problem((t1,), {"b000000000000001": "x"}, {"a000000000000001"})
+        == TARGET_INDICIO_MISMATCH
+    )
+    assert (
+        transfer_problem(
+            (t1, replace(t1, origin_id="a000000000000002")),
+            present,
+            {"a000000000000001", "a000000000000002"},
+        )
+        == TARGET_REPEATED
+    )
+    # Cadena: el destino intermedio no se publica, pero es origen de uno posterior.
+    t2 = _transfer("b000000000000001", "b000000000000002")
+    chain = {"b000000000000002": "c000000000000001"}
+    assert transfer_problem((t1, t2), chain, {"a000000000000001"}) is None
+
+
+def test_carry_encadena_y_por_persona_gana_la_mas_reciente() -> None:
+    when = datetime(2026, 12, 1, tzinfo=UTC)
+    reviews = {
+        "a000000000000001": [("ana", when, "ok")],
+        "b000000000000001": [("ana", datetime(2026, 11, 1, tzinfo=UTC), "vieja")],
+    }
+    t1 = _transfer("a000000000000001", "b000000000000001")
+    t2 = _transfer("b000000000000001", "b000000000000002")
+    carried = carry(
+        (t1, t2),
+        reviews,
+        lambda r: r[0],
+        lambda r: r[1],
+        lambda r, t: r[2] != "no",
+        lambda r, t: (r[0], r[1], f"{r[2]}->{t.target_id[-1]}"),
+    )
+    # En el destino intermedio gana la trasladada (más reciente) sobre la directa vieja.
+    assert [copy for copy, _ in carried["b000000000000002"]] == [("ana", when, "ok->1->2")]
+    (_, root) = carried["b000000000000002"][0]
+    assert root == ("ana", when, "ok")
+
+
+def test_tramo_viejo_corto_sin_traslado_es_no_significativo() -> None:
+    """#843, ADR 0149: bajo `STRETCH_DISCARD_BELOW_M`, `sin_pareja` y `solape_insuficiente`
+    pasan a `tramo_no_significativo`; los demás motivos y los traslados no cambian."""
+    short = "a000000000000001"
+    old = [
+        replace(_element(short), length_m=8.0),
+        replace(_element("a000000000000002"), length_m=10.0),
+        replace(_element("a000000000000003", indicio="c000000000000003"), length_m=8.0),
+        replace(_element("a000000000000004", indicio="c000000000000004"), length_m=8.0),
+    ]
+    new = [
+        _element("b000000000000003", indicio="c000000000000003", km=(0.8, 2.0)),
+        _element("b000000000000004", indicio="c000000000000004", kind="otro"),
+    ]
+    transfers, missing = match_elements("indicios", old, new, {o.element_id for o in old})
+    assert transfers == ()
+    assert {n.origin_id: n.reason for n in missing} == {
+        short: "tramo_no_significativo",  # sin pareja y 8 m
+        "a000000000000002": "sin_pareja",  # 10 m: la regla del ADR 0148 sin cambios
+        "a000000000000003": "tramo_no_significativo",  # solape insuficiente y 8 m
+        "a000000000000004": "tipo_distinto",
+    }
+    # Con pareja única se traslada aunque sea corto (no se adelanta al emparejamiento).
+    pair = [_element("b000000000000001", km=(0.0, 1.2))]
+    transfers, missing = match_elements("indicios", old[:1], pair, {short})
+    assert [t.target_id for t in transfers] == ["b000000000000001"] and missing == ()
+
+
+def test_vista_de_un_indicio_lleva_su_longitud() -> None:
+    (item,) = tr.items([tr.Spec("a000000000000001", "c000000000000001", (0.0, 0.008))])
+    assert indicio_element(item).length_m == 8.0
+    (no_axis,) = tr.items([tr.Spec("a000000000000001", "c000000000000001", None)])
+    assert indicio_element(no_axis).length_m is None

@@ -315,8 +315,14 @@ def test_ca5_contrato_marca_revision_indicio_2_sin_sin_confirmar(
 def test_ca6_huella_de_los_textos_intacta_y_sin_constantes_de_sin_confirmar() -> None:
     """CA6. La huella de los textos de la marca (`indicio_public_review_text_fingerprint`) no cambia ni un byte y la marca del fundador del 2026-12-09 sigue valiendo. Ya no existen `UNCONFIRMED_MARK_TEXT`, `FIELD_MARK_ON_UNCONFIRMED` ni el estado público `sin_confirmar`."""
     mark = review_texts.INDICIO_PUBLIC_REVIEW_TEXT_VALIDATION
-    assert mark is not None and mark.validated_by_founder == date(2026, 12, 9)
-    assert mark.text_hash == "35ab3ed6bf7cb29e5b33217f3793051353edfef313c3c70b6ea5a03f7f1bc96f"
+    # #880 (ADR 0155 §4): el aviso de imágenes de los revisados es el aprobado el 2026-12-21, y
+    # la marca del conjunto es la de esa fecha. Los textos de la marca de revisión no cambian.
+    assert mark is not None and mark.validated_by_founder == date(2026, 12, 21)
+    assert mark.validation_url.endswith("issuecomment-7915886867")
+    assert review_texts.REVIEWED_MARK_TEXT == "Revisado a mano."
+    assert review_texts.indicio_public_review_text_fingerprint().splitlines()[0] == (
+        "REVISADO|Revisado a mano."
+    )
     assert review_texts.compute_indicio_public_review_text_hash() == mark.text_hash
     assert review_texts.indicio_public_review_texts_approved()
     assert not hasattr(review_texts, "UNCONFIRMED_MARK_TEXT")

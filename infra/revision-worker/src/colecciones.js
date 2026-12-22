@@ -10,6 +10,9 @@
 export const DECISIONES_CANDIDATOS = Object.freeze(["aprobado", "rechazado", "dudoso"]);
 export const DECISIONES_INDICIOS = Object.freeze(["aprobado", "rechazado"]);
 export const CALIFICATIVOS_INDICIOS = Object.freeze(["estrechamiento_requiere_deslinde", "desplazado_transitable", "acceso_dificil_sin_ocupacion", "desdibujado_sin_ocupacion"]);
+// Historia #839 (ADR 0156): calificativos informativos de un rechazo de tramo a verificar. Copia
+// de `CANDIDATE_QUALIFIERS` de `domain/candidate_review.py` (un test las compara).
+export const CALIFICATIVOS_CANDIDATOS = Object.freeze(["desplazado_transitable", "acceso_dificil_sin_ocupacion", "desdibujado_sin_ocupacion"]);
 
 // Motivos por los que un elemento no sale en la exportación, en este orden.
 export const MOTIVOS = Object.freeze([
@@ -66,14 +69,20 @@ export const CANDIDATOS = Object.freeze({
   campoId: "candidate_id",
   campoHuella: "candidate_sha256",
   decisiones: DECISIONES_CANDIDATOS,
-  clavesCuerpo: Object.freeze(["candidate_id", "candidate_sha256", "decision", "municipio", "nota"]),
-  esquemaDecision: "decision@1",
+  clavesCuerpo: Object.freeze(["calificativos", "candidate_id", "candidate_sha256", "decision", "municipio", "nota"]),
+  // Historia #839 (ADR 0156): las decisiones nuevas son `decision@2` (`decision@1` más
+  // `calificativos` opcional); `mi-nota` lee las dos.
+  esquemaDecision: "decision@2",
+  esquemasDecisionLeidos: Object.freeze(["decision@1", "decision@2"]),
   esquemaMis: "mis_decisiones@1",
   esquemaNota: "mi_nota@1",
   esquemaExportacion: "exportacion@1",
   resumenConDecisiones: "candidatos_con_decisiones",
   resumenExportados: "candidatos_exportados",
   motivos: MOTIVOS,
+  // Historia #839 (ADR 0156): calificativos informativos, solo con «rechazado».
+  calificativos: CALIFICATIVOS_CANDIDATOS,
+  decisionCalificable: "rechazado",
 });
 
 export const INDICIOS = Object.freeze({
@@ -91,6 +100,7 @@ export const INDICIOS = Object.freeze({
   decisiones: DECISIONES_INDICIOS,
   clavesCuerpo: Object.freeze(["calificativos", "decision", "municipio", "nota", "tramo_id", "tramo_sha256"]),
   esquemaDecision: "decision_indicio@1",
+  esquemasDecisionLeidos: Object.freeze(["decision_indicio@1"]),
   esquemaMis: "mis_decisiones_indicios@1",
   esquemaNota: "mi_nota_indicio@1",
   esquemaExportacion: "exportacion_indicios@1",
@@ -103,6 +113,7 @@ export const INDICIOS = Object.freeze({
   // Historia #760 (ADR 0134 §7): calificativos cerrados de una aprobación de indicio. Copia de
   // `INDICIO_QUALIFIERS` de `domain/indicio_review.py` (un test las compara).
   calificativos: CALIFICATIVOS_INDICIOS,
+  decisionCalificable: "aprobado",
 });
 
 // Historia #773 (ADR 0135 §4): indicios de franja. Mismas reglas que `indicios`, sin calificativos
@@ -124,6 +135,7 @@ export const FRANJAS = Object.freeze({
   decisiones: DECISIONES_INDICIOS,
   clavesCuerpo: Object.freeze(["decision", "franja_id", "franja_sha256", "municipio", "nota"]),
   esquemaDecision: "decision_franja@1",
+  esquemasDecisionLeidos: Object.freeze(["decision_franja@1"]),
   esquemaMis: "mis_decisiones_franjas@1",
   esquemaNota: "mi_nota_franja@1",
   esquemaExportacion: "exportacion_franjas@1",

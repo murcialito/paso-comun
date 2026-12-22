@@ -5,7 +5,7 @@
 // Orden (CA9): parámetros → (solo si valen) paquete e índice → esquema, identificadores y bloques
 // → entrada del índice con la misma huella → pintar. Cualquier fallo: mensaje fijo, nada más.
 
-import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES, TEXTOS, TEXTOS_ENLACES_EXTERNOS, TEXTOS_NAVEGACION, MOTIVOS_RAPIDOS } from "./config.js";
+import { CALIFICATIVOS_CANDIDATOS, CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES, TEXTOS, TEXTOS_ENLACES_EXTERNOS, TEXTOS_NAVEGACION, MOTIVOS_RAPIDOS } from "./config.js";
 import { validarMisDecisiones } from "./cola.js";
 import { crearMapaFicha } from "./mapa-ficha.js";
 import { guiaDeLaFicha } from "./guia.js";
@@ -62,7 +62,17 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
 
   const modelo = modeloFicha(paquete.paquete, entrada);
   // Tu decisión (#464): la huella enviada es la del paquete abierto, no la del índice de ahora.
-  const vistaDecision = crearVistaDecision(documento, TEXTOS, undefined, { nav: TEXTOS_NAVEGACION, motivosRapidos: MOTIVOS_RAPIDOS });
+  // Calificativo del rechazo (#839, ADR 0156): las casillas siguen a los motivos rápidos y solo
+  // valen con «Rechazar».
+  const vistaDecision = crearVistaDecision(documento, TEXTOS, undefined, {
+    nav: TEXTOS_NAVEGACION,
+    motivosRapidos: MOTIVOS_RAPIDOS,
+    calificativos: CALIFICATIVOS_CANDIDATOS,
+    textosCalificativo: {
+      leyenda: TEXTOS_NAVEGACION.calificativo_leyenda_rechazo,
+      nota: TEXTOS_NAVEGACION.calificativo_solo_rechazar,
+    },
+  });
   const decision = crearControlDecision({
     vista: vistaDecision,
     pedir,
@@ -70,6 +80,7 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
     candidato,
     huella: paquete.paquete.candidate_sha256,
     mis: validarMisDecisiones(jsonMis, municipio),
+    coleccion: { calificable: "rechazado" },
   });
   // Comprobación de campo (#657): con el interruptor apagado no se pinta ni se pide nada.
   const campo = campoActivo

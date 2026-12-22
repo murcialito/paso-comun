@@ -174,6 +174,9 @@ class StretchNotes:
     previous_ids: int  # ids anteriores distintos
     outside_municipality: int = 0
     """Indicios que no se publican porque todos sus tramos caen fuera del municipio (#793)."""
+    not_significant: int = 0
+    """Indicios que no se publican porque todos sus tramos miden menos de
+    `STRETCH_DISCARD_BELOW_M` (`sin_tramos_significativos`, #843, ADR 0149)."""
 
 
 __all__ = [

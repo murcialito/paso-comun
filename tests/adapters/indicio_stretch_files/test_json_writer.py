@@ -63,7 +63,7 @@ def test_documento_determinista_y_con_su_forma(tmp_path: Path) -> None:
     assert first.endswith(b"}\n")
     assert sorted(p.name for p in tmp_path.iterdir()) == ["28043.json"]
     data = json.loads(first)
-    assert data["metodo"] == "tramos_indicio@3" and data["metodo_eje"] == "eje_franja_voronoi@1"
+    assert data["metodo"] == "tramos_indicio@4" and data["metodo_eje"] == "eje_franja_voronoi@1"
     assert data["uso"] == "solo_uso_interno"
     assert data["procedencia_vias"] == [
         {
@@ -87,7 +87,10 @@ def test_documento_determinista_y_con_su_forma(tmp_path: Path) -> None:
         "muy_cortos": 0,
         "trozos": 2,
         "trozos_sin_tramo": {"indicio_sin_eje": 1},
+        "tramos_descartados": 0,
     }
+    assert [i["tramos_descartados_km"] for i in data["indicios"]] == [[], []]
+    assert data["umbrales"]["longitud_descarte_m"] == 10.0
 
 
 def test_lista_blanca_y_barrera_de_referencias() -> None:

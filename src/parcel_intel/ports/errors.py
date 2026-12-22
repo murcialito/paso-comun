@@ -1396,3 +1396,15 @@ class StripPackageWriteError(Exception):
 class RevisableIndicioWriteError(Exception):
     """No se pudo escribir ni borrar la colección revisable interna de un municipio -- historia
     #870, ADR 0153. Texto fijo, sin rutas ni valores."""
+
+
+class ReviewTransferFileError(Exception):
+    """Un fichero de traslado de revisiones no cumple el formato o no se puede escribir --
+    historia #847, ADR 0148: `curated/<colección>/<ine>/traslados/<fecha>-<criterio>.json`.
+    Los lectores de revisiones y de campo lo convierten en su propio error. El detalle es fijo;
+    nunca repite un valor."""
+
+    def __init__(self, path: str, detail: str) -> None:
+        super().__init__(f"Fichero de traslado de revisiones no válido {path}: {detail}")
+        self.path = path
+        self.detail = detail

@@ -4,15 +4,16 @@ que aplica el patrón de #534 (`strip_review`) y la tabla común `review_resolut
 El elemento revisable es la feature publicada de `site/datos/discrepancias/<ine>.geojson`
 (`tramo_id`). Una aprobación vale para lo que vio quien aprobó: la **huella**
 (`indicio_fingerprint`, `huella_indicio@1`). Si cambia, la aprobación está **caducada**; si el
-tramo ya no está publicado, la revisión queda **huérfana** con un motivo cerrado y nunca se
-traslada a otro tramo.
+tramo ya no está publicado, la revisión queda **huérfana** con un motivo cerrado. Solo pasa a
+otro tramo por un traslado explícito de `curated/indicios/<ine>/traslados/` (historia #847,
+ADR 0148): la revisión original no cambia y se presenta sobre el tramo de destino.
 
 La revisión vive en un fichero público de git: los mensajes de error empiezan por el `tramo_id`
 (ya validado con `TRAMO_ID_RE`) y nunca repiten el valor rechazado. Solo stdlib.
 """
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Final, Literal, get_args
 
@@ -34,6 +35,7 @@ from parcel_intel.domain.review_resolution import (
     ReviewResolutionError,
     resolve_reviews,
 )
+from parcel_intel.domain.review_transfer import ReviewTransfer, carry
 
 IndicioReviewStatus = Literal["approved", "rejected"]
 OrphanReason = Literal["tramo_sustituido", "id_anterior", "indicio_retirado"]
@@ -139,6 +141,9 @@ class IndicioReviewSet:
 
     reviews: tuple[IndicioReview, ...] = ()
     roster: ReviewerRoster = TRANSITION
+    # Traslados de `curated/indicios/<ine>/traslados/` en orden de fichero (#847, ADR 0148); al
+    # final, con defecto (lección de #463).
+    transfers: tuple[ReviewTransfer, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -155,6 +160,9 @@ class ReviewedIndicio:
     inherited: tuple[IndicioReview, ...] = ()
     # Otro origen tiene una aprobación con su huella de origen (#759, ADR 0133 §7, CA12).
     origin_conflict: bool = False
+    # Revisiones que llegan por traslado (#847, ADR 0148), ya sobre este tramo; entran en
+    # `reviews`. Solo para la ficha interna y el informe.
+    transferred: tuple[IndicioReview, ...] = ()
 
     @property
     def tramo_id(self) -> str:
@@ -315,6 +323,42 @@ def _inherited(
     return tuple(rejected), conflict
 
 
+def _accept(review: IndicioReview, transfer: ReviewTransfer) -> bool:
+    """Viaja la decisión sobre el indicio de origen: un rechazo siempre; una aprobación solo si
+    su huella es la del origen (vigente)."""
+    if transfer.collection != "indicios" or review.indicio != transfer.origin_indicio:
+        return False
+    return review.status == "rejected" or review.indicio_sha256 == transfer.origin_fingerprint
+
+
+def _move(review: IndicioReview, transfer: ReviewTransfer) -> IndicioReview:
+    """La revisión entera sobre el destino: solo cambian los campos que dependen del tramo."""
+    assert transfer.target_indicio is not None  # garantizado en la colección indicios
+    return replace(
+        review,
+        tramo_id=transfer.target_id,
+        indicio=transfer.target_indicio,
+        indicio_sha256=transfer.target_fingerprint,
+    )
+
+
+def transferred_indicio_reviews(
+    reviews: IndicioReviewSet,
+) -> dict[str, list[tuple[IndicioReview, IndicioReview]]]:
+    """Por tramo de destino, las revisiones que le llegan por traslado: (copia, original)."""
+    transfers = tuple(t for t in reviews.transfers if t.collection == "indicios")
+    if not transfers:
+        return {}
+    return carry(
+        transfers,
+        _group(reviews.reviews),
+        lambda r: r.reviewed_by,
+        lambda r: r.reviewed_at,
+        _accept,
+        _move,
+    )
+
+
 def reconcile_indicios(
     municipality_code: str, reviewables: Sequence[ReviewableIndicio], reviews: IndicioReviewSet
 ) -> IndicioReviewState:
@@ -335,15 +379,25 @@ def reconcile_indicios(
             raise InvalidIndicioReviewError(
                 f"{tramo_id}: indicio no coincide con el tramo publicado"
             )
+    incoming = transferred_indicio_reviews(reviews)
     reviewed: list[ReviewedIndicio] = []
-    heirs: set[int] = set()  # id() de las revisiones heredadas: no son huérfanas
+    heirs: set[int] = set()  # id() de las revisiones heredadas o trasladadas: no son huérfanas
     for item in reviewables:
         fingerprint = indicio_fingerprint(item)
         direct = tuple(by_id.get(item.tramo_id, ()))
         candidates, conflict = _inherited(item, by_id)
         heirs.update(id(r) for r in candidates)
-        found = _latest_per_person(direct, candidates) if candidates else direct
+        arrived = incoming.get(item.tramo_id, ())
+        if any(copy.indicio != item.indicio for copy, _ in arrived):
+            raise InvalidIndicioReviewError(
+                f"{item.tramo_id}: el indicio de un traslado no es el del tramo publicado"
+            )
+        heirs.update(id(root) for _, root in arrived)
+        copies = tuple(copy for copy, _ in arrived)
+        extra = candidates + copies
+        found = _latest_per_person(direct, extra) if extra else direct
         inherited = tuple(r for r in found if any(r is c for c in candidates))
+        transferred = tuple(r for r in found if any(r is c for c in copies))
         try:
             status, used, mode = resolve_reviews(found, fingerprint, reviews.roster)
         except ReviewResolutionError as error:
@@ -359,6 +413,7 @@ def reconcile_indicios(
                 mode,
                 inherited=inherited,
                 origin_conflict=conflict,
+                transferred=transferred,
             )
         )
     orphans = tuple(

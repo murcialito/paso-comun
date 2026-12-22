@@ -6,9 +6,13 @@ import { contadorTexto, horaTexto } from "./decision.js";
 
 // `decisiones` (historia #567): los botones que lleva; los indicios no tienen «dudoso».
 // `extra` (#760): `nav` (`TEXTOS_NAVEGACION`), `calificativos` (los de la lista cerrada que se
-// ofrecen; solo indicios), `motivosRapidos` (claves de los motivos de rechazo rápido, #848) y `ayuda(clave)` del glosario (o una función que devuelve `null`).
+// ofrecen; indicios, y tramos desde #839), `motivosRapidos` (claves de los motivos de rechazo rápido, #848) y `ayuda(clave)` del glosario (o una función que devuelve `null`).
+// `textosCalificativo` (#839): `{leyenda, nota}` del grupo; por defecto, los de la aprobación de un
+// indicio. En los tramos son los del rechazo y el grupo sigue a los motivos rápidos de rechazo.
 export function crearVistaDecision(documento, textos, decisiones = ["aprobado", "rechazado", "dudoso"], extra = {}) {
-  const { nav = null, calificativos = [], motivosRapidos = [], ayuda = () => null } = extra;
+  const { nav = null, calificativos = [], motivosRapidos = [], ayuda = () => null, textosCalificativo = null } = extra;
+  const leyendaCalificativo = textosCalificativo?.leyenda ?? nav?.calificativo_leyenda;
+  const notaDelCalificativo = textosCalificativo?.nota ?? nav?.calificativo_solo_aprobar;
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -67,12 +71,13 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
   const mensaje = el("p", "pc-decision__mensaje");
   mensaje.setAttribute("role", "alert");
 
-  // Calificativos de la aprobación (#760, CA20): casillas de la lista cerrada, con su «?».
+  // Calificativos de la aprobación (#760, CA20) o del rechazo de un tramo (#839): casillas de la
+  // lista cerrada; solo el estrechamiento lleva «?».
   const cajas = [];
   let grupoCalificativos = null;
   if (calificativos.length > 0 && nav) {
     grupoCalificativos = el("fieldset", "pc-decision__calificativos");
-    grupoCalificativos.appendChild(el("legend", null, nav.calificativo_leyenda));
+    grupoCalificativos.appendChild(el("legend", null, leyendaCalificativo));
     for (const id of calificativos) {
       const fila = el("div", "pc-decision__calificativo");
       const etiquetaCaja = el("label", "pc-ficha-opcion");
@@ -91,7 +96,7 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
       grupoCalificativos.appendChild(fila);
       cajas.push(caja);
     }
-    const notaCalificativo = el("p", "pc-ficha-nota", nav.calificativo_solo_aprobar);
+    const notaCalificativo = el("p", "pc-ficha-nota", notaDelCalificativo);
     notaCalificativo.setAttribute("id", "calificativo-nota");
     grupoCalificativos.appendChild(notaCalificativo);
   }

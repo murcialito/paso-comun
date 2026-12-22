@@ -57,7 +57,7 @@ from parcel_intel.domain.indicio_public_marks import (
     PublicReviewMark,
 )
 from parcel_intel.domain.indicio_public_review_texts import INDICIO_IMAGES_WARNING_REVIEWED
-from parcel_intel.domain.indicio_stretches import IndicioStretches
+from parcel_intel.domain.indicio_stretches import IndicioStretches, stretches_unpublished
 from parcel_intel.domain.indicio_union_types import PublishedUnion, UnionNotes
 from parcel_intel.domain.parcel_identifiers import (
     CADASTRAL_REFERENCE_RE as CADASTRAL_REFERENCE_RE,
@@ -86,6 +86,7 @@ from parcel_intel.domain.published_legal_status import (
     PublishedLegalStatus,
     legal_status_notes,
 )
+from parcel_intel.domain.published_series import PublishedRecorrido, RecorridoNotes
 from parcel_intel.domain.published_stretches import (
     STRETCH_TEXTS_NOT_APPROVED,
     PublishedNoStretch,
@@ -173,6 +174,8 @@ class PublishedDiscrepancy:
     counterpart_kind: SourceKind | None = None
     # Bloque `union` de una feature unida por fuente de contraste (#759, ADR 0133); None si no.
     union: PublishedUnion | None = None
+    # Serie completa de vuelos de la ventana de `images` (0 o 1 ventana; #880, ADR 0155 §3).
+    recorrido: PublishedRecorrido | None = None
 
 
 @dataclass(frozen=True)
@@ -217,6 +220,19 @@ class DiscrepancyLayerPublication:
     # orden de la colección. No se publican; solo cuentan en los agregados de la procedencia,
     # que describen la tubería antes de la revisión.
     withdrawn_by_review: tuple[PublishedDiscrepancy, ...] = ()
+    # Tabla de vuelos del recorrido (#880, ADR 0155); None solo sin recorrido en ningún indicio.
+    recorrido_notes: RecorridoNotes | None = None
+
+    def __post_init__(self) -> None:
+        """O todas las features llevan recorrido y hay notas, o ninguna (ADR 0155 §1); con la
+        ventana de `images` (0 o 1), ni una más."""
+        for item in self.content.items:
+            if (item.recorrido is None) != (self.recorrido_notes is None):
+                raise ValueError("el recorrido y su tabla de vuelos van juntos o no van")
+            if item.recorrido is not None and len(item.recorrido.windows) != (
+                0 if item.images.window is None else 1
+            ):
+                raise ValueError("el recorrido debe tener la ventana de las imágenes, o ninguna")
 
 
 @dataclass(frozen=True)
@@ -242,8 +258,10 @@ class DiscrepancyPublicationResult:
     # Por municipio publicado: (features con imágenes, sin imágenes).
     image_counts: tuple[tuple[str, int, int], ...] = ()
     # Por municipio publicado: (indicios con tramos, tramos, muy cortos, sin eje por motivo,
-    # indicios fuera del municipio, #793).
-    stretch_counts: tuple[tuple[str, int, int, int, tuple[tuple[str, int], ...], int], ...] = ()
+    # indicios fuera del municipio, #793; indicios sin tramos significativos, #843).
+    stretch_counts: tuple[
+        tuple[str, int, int, int, tuple[tuple[str, int], ...], int, int], ...
+    ] = ()
     # Por municipio publicado: (features con la cita del callejero, sin cita) (#625).
     street_citation_counts: tuple[tuple[str, int, int], ...] = ()
     # Por municipio publicado: notas del contexto de planeamiento (#403).
@@ -412,6 +430,7 @@ def _indicio_items(
     legal_status: tuple[PublishedLegalStatus, ...],
     citations: tuple[PublishedStreetCitation | None, ...] | None,
     planning: tuple[PublishedPlanningContext | None, ...] | None = None,
+    recorridos: tuple[PublishedRecorrido, ...] | None = None,
 ) -> list[PublishedDiscrepancy]:
     """Features de un indicio: una por tramo o, sin eje, una con su zona (ADR 0097 §1).
     Ficha, tabla y estado jurídico son los del indicio, iguales en cada tramo (CA6)."""
@@ -434,6 +453,8 @@ def _indicio_items(
             raise ValueError("build_discrepancy_layer: citas del callejero incoherentes")
         if planning is not None and len(planning) != 1:
             raise ValueError("build_discrepancy_layer: contexto de planeamiento incoherente")
+        if recorridos is not None and len(recorridos) != 1:
+            raise ValueError("build_discrepancy_layer: recorridos incoherentes")
         return [
             PublishedDiscrepancy(
                 public_id=public_id,
@@ -451,6 +472,7 @@ def _indicio_items(
                 street_citation=citations[0] if citations is not None else None,
                 planning_context=planning[0] if planning is not None else None,
                 counterpart_kind=counterpart,
+                recorrido=recorridos[0] if recorridos is not None else None,
             )
         ]
     remaining: tuple[RemainingStretch, ...] = remaining_stretches(entry, withdrawal)
@@ -460,13 +482,16 @@ def _indicio_items(
         raise ValueError("build_discrepancy_layer: citas del callejero incoherentes")
     if planning is not None and len(planning) != len(remaining):
         raise ValueError("build_discrepancy_layer: contexto de planeamiento incoherente")
+    if recorridos is not None and len(recorridos) != len(remaining):
+        raise ValueError("build_discrepancy_layer: recorridos incoherentes")
     if not stretch_texts_approved():
         raise StretchNotPublishableError(STRETCH_TEXTS_NOT_APPROVED)
     items: list[PublishedDiscrepancy] = []
     per_stretch = citations if citations is not None else (None,) * len(remaining)
     per_planning = planning if planning is not None else (None,) * len(remaining)
-    for part, stretch_images, citation, context in zip(
-        remaining, images, per_stretch, per_planning, strict=True
+    per_recorrido = recorridos if recorridos is not None else (None,) * len(remaining)
+    for part, stretch_images, citation, context, recorrido in zip(
+        remaining, images, per_stretch, per_planning, per_recorrido, strict=True
     ):
         stretch = part.stretch
         placement = publish_stretch(stretch, entry.route_id, discrepancy.kind, name)
@@ -497,6 +522,7 @@ def _indicio_items(
                 street_citation=citation,
                 planning_context=context,
                 counterpart_kind=counterpart,
+                recorrido=recorrido,
             )
         )
     return items
@@ -527,7 +553,9 @@ def check_feature_ids(items: Sequence[PublishedDiscrepancy]) -> None:
 
 
 def stretch_notes(
-    items: Sequence[PublishedDiscrepancy], outside_municipality: int = 0
+    items: Sequence[PublishedDiscrepancy],
+    outside_municipality: int = 0,
+    not_significant: int = 0,
 ) -> StretchNotes:
     """Recuentos del bloque `tramos` del `.procedencia.json` (sin ids)."""
     placements = [item.placement for item in items]
@@ -542,6 +570,7 @@ def stretch_notes(
         too_short=sum(1 for s in stretches if s.too_short),
         previous_ids=len({prev for item in items for prev in item.previous_ids}),
         outside_municipality=outside_municipality,
+        not_significant=not_significant,
     )
 
 
@@ -559,6 +588,8 @@ def build_discrepancy_layer(
     planning_notes: PlanningContextNotes | None = None,
     withdrawals: Mapping[str, IndicioWithdrawal] | None = None,
     withdrawal_notes: WithdrawalNotes | None = None,
+    recorridos: Mapping[str, tuple[PublishedRecorrido, ...]] | None = None,
+    recorrido_notes: RecorridoNotes | None = None,
 ) -> DiscrepancyLayerBuild:
     """Indicios publicables de `report`, cada uno con su tabla de convergencia (`tables`, por
     `record_id`), sus tramos de #458 (`stretches`, por `record_id`; #459), las imágenes «antes
@@ -590,6 +621,10 @@ def build_discrepancy_layer(
     hace fallar la puerta `PublishableLayer` (`NotRedistributableError`). Sin indicios no mira
     `tables`, `images`, `images_notes` ni `stretches`; con indicios y `images_notes` None es un
     error de programación (`ValueError`).
+
+    Con `recorridos` (por `record_id`, uno por feature en el orden de `images`; #880, ADR 0155)
+    y sus `recorrido_notes`, cada feature lleva su recorrido y la capa su tabla de vuelos; sin
+    ellos, ninguna.
     """
     name = _check_publishable_report(report)
     code = report.municipality_code
@@ -608,12 +643,15 @@ def build_discrepancy_layer(
     used: list[ConvergenceTable] = []
     statuses: list[tuple[PublishedLegalStatus, ...]] = []
     outside = 0
+    not_significant = 0
     if (street_citations is None) != (street_citation_snapshot is None):
         raise ValueError("build_discrepancy_layer: citas del callejero sin su capa o al revés")
     if (planning_contexts is None) != (planning_notes is None):
         raise ValueError("build_discrepancy_layer: planeamiento sin sus notas o al revés")
     if (withdrawals is None) != (withdrawal_notes is None):
         raise ValueError("build_discrepancy_layer: retirada sin sus notas o al revés")
+    if (recorridos is None) != (recorrido_notes is None):
+        raise ValueError("build_discrepancy_layer: recorrido sin su tabla de vuelos o al revés")
     citation_row: PublishedStreetCitation | None = None
     if street_citations is not None and street_citation_snapshot is not None:
         if any(match is not None for found in street_citations.values() for match in found):
@@ -621,8 +659,13 @@ def build_discrepancy_layer(
     for _, record, public_id in selected:
         withdrawal = withdrawals.get(record.record_id) if withdrawals is not None else None
         entry = stretches.get(record.record_id)
-        if entry is not None and entry.no_axis_reason == "sin_tramos_en_municipio":
-            outside += 1  # todos sus tramos caen fuera del municipio (#793): no se publica
+        if entry is not None and stretches_unpublished(entry):
+            # Todos sus tramos caen fuera del municipio (#793) o miden menos del mínimo (#843):
+            # no se publica; cada causa con su recuento.
+            if entry.no_axis_reason == "sin_tramos_en_municipio":
+                outside += 1
+            else:
+                not_significant += 1
             continue
         if withdrawal is not None and withdrawal.affects_publication:
             if entry is None:
@@ -651,6 +694,11 @@ def build_discrepancy_layer(
             planning = planning_contexts.get(record.record_id)
             if planning is None:
                 raise ValueError("build_discrepancy_layer: indicio sin su contexto de planeamiento")
+        indicio_recorridos: tuple[PublishedRecorrido, ...] | None = None
+        if recorridos is not None:
+            indicio_recorridos = recorridos.get(record.record_id)
+            if indicio_recorridos is None:
+                raise ValueError("build_discrepancy_layer: indicio sin su recorrido")
         found = _indicio_items(
             name,
             record,
@@ -663,6 +711,7 @@ def build_discrepancy_layer(
             legal_status,
             citations,
             planning,
+            indicio_recorridos,
         )
         (with_axis if entry.stretches else without_axis).extend(found)
     items = sorted(with_axis, key=stretch_key) + without_axis
@@ -682,7 +731,8 @@ def build_discrepancy_layer(
             content=content,
             convergence_notes=convergence_notes(used) if used else None,
             images_notes=images_notes,
-            stretch_notes=stretch_notes(items, outside),
+            recorrido_notes=recorrido_notes,
+            stretch_notes=stretch_notes(items, outside, not_significant),
             legal_status_notes=legal_status_notes(statuses),
             street_citation_notes=citation_notes,
             planning_notes=planning_notes,

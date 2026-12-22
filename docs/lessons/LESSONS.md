@@ -2780,6 +2780,35 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - `console.error` de una forma desconocida se registra una vez por objeto de propiedades (`WeakSet`): un test que cuenta avisos debe usar un objeto nuevo, o el aviso ya lo gastó un test anterior.
   - **Aplica a**: `discrepancy_sink.py`, `domain/republication.py`, tests del visor con `registrando`.
 
+## Una regla de política muerta por un valor por defecto (#853)
+
+- `kinds_kept(..., subject_is_anejo=...)` y `is_network_trail` ya excluían a los anejos de las vías pecuarias, pero ningún trazado real llegaba con `role == "anejo"`: el lector ponía `via` por defecto porque el escritor no escribía `papel`. Los tests con `Trail` construidos a mano pasaban; la regla era código muerto durante meses y 19 indicios publicados eran de abrevaderos.
+- Al añadir una regla que depende de un atributo derivado, comprobar con datos reales (fixture leída del disco por el lector) que la regla se dispara; un test con objetos de dominio a mano no lo demuestra. Un valor ausente no es el valor por defecto: el modelo lo distingue (`None`) y quien lo lee decide.
+- Un error de formato por valor desconocido lleva mensaje fijo, sin el valor ni el id del elemento.
+  - **Aplica a**: `adapters/trail_layers/geojson_reader.py`, `livestock_trail_writer.py`, reglas de política de `discrepancy_policy.py`.
+## Lección de #880: el recorrido de los indicios toca más sitios que `publicar-discrepancias`
+
+- **Lección**: una propiedad nueva en la capa `discrepancias` (`recorrido`) obliga a admitirla también en `ALLOWED_PROPERTIES["discrepancias"]` (`domain/kit_campo.py`), en `site/gpx.js` y, **excluida**, en `PACKAGE_EXCLUDED_KEYS` del paquete del backoffice (la revisión no ve la serie de vuelos); y a seguir a `images_origin` en la unión por fuente de contraste (`indicio_union._merge`), o una feature unida llevaría el recorrido de otra ventana que sus imágenes.
+  - **Aplica a**: `domain/indicio_union.py`, `domain/indicio_package.py`, `domain/kit_campo.py`, `site/gpx.js`.
+- **Lección**: al cambiar el texto de un aviso aprobado, los tests viejos que fijaban el literal (#456, #860 CA4/CA11) se relajan a «es el aprobado vigente» y los hashes byte a byte de #860 se recalculan deshaciendo solo lo nuevo (recorrido y aviso) en el propio test (lección de #515). Las marcas nuevas (fecha, URL, huella) las dan los comentarios del fundador, no un agente.
+  - **Aplica a**: `tests/acceptance/test_historia_860.py`, `tests/acceptance/test_historia_456.py`, `indicio_images.py`, `indicio_public_review_texts.py`.
+- **Lección**: el doble `FakeSeriesSource(comparisons)` lee el manifiesto v2 del mismo doble y cuenta como una llamada más: los tests que cuentan lecturas (`comparisons.calls`) le dan una copia.
+  - **Aplica a**: `tests/application/test_publish_discrepancies.py`.
+## Trasladar revisiones sin tocar los ficheros revisados (#847)
+
+- Para mover decisiones humanas a un elemento con id nuevo, no reescribas el fichero de revisiones: mete los traslados en el mismo set que devuelve el port (`IndicioReviewSet.transfers`, `CandidateReviewSet.transfers`, `FieldCheckSet.transfers`). Así todo lo que ya resuelve revisiones (publicación, listados, importadores, `republicar-decisiones`) ve el traslado sin ports nuevos ni cambios en cada caso de uso.
+- Copia la revisión entera con `dataclasses.replace` y cambia solo los campos que dependen del elemento (id, indicio, huella). Una lista cerrada de campos se queda vieja en cuanto una decisión gana uno (los calificativos de candidatos de #839).
+- Un módulo de dominio que importan a la vez `candidate_review` e `indicio_review` no puede importar `indicio_package` ni `candidate_review`: `indicio_package` → `evidence_package` → `candidate_review` cierra un ciclo. Separa las vistas que necesitan esas entidades (`review_transfer_elements.py`) del núcleo (`review_transfer.py`).
+- El lado «anterior» de un cambio de criterio debe leer lo publicado más lo retirado (`RevisableIndicioFileReader`): con solo lo publicado, los rechazos de los tramos retirados no viajan y esos tramos vuelven al mapa.
+- Los ayudantes de fixture que generan geometría por posición rompen la casación publicado/revisable (`huella_indicio@1` lleva la geometría): derívala del id.
+  - **Aplica a**: `domain/review_transfer.py`, `indicio_review.py`, `candidate_review.py`, `field_check.py`, `adapters/curated_*`, `tests/fixtures/traslados/`.
+## La nota de un rechazo no llega a `curated/` (#839)
+
+- `to_candidate_review` escribe siempre el texto fijo «Motivo en el registro privado del backoffice (decisión …)»: la nota libre de un rechazo solo vive en R2. Un comando del CLI sobre `curated/` no puede encontrar un criterio provisional escrito en la nota; la búsqueda tiene que hacerse en el backoffice, con `GET /api/mi-nota` (solo la nota propia, ADR 0089), y la nota se evalúa y se descarta sin pintarla ni guardarla.
+- Un calificativo que va con «rechazado» falla hacia no publicar: la publicación de candidatos solo lee `approved`. Por eso `decisionCalificable` es por colección (indicios «aprobado», tramos «rechazado») y el lector de la exportación rechaza calificativos desordenados en vez de ordenarlos (el de indicios los ordena).
+- Cambiar la salida de un importador compartido con muchas historias (`  N con calificativo X`) rompe tests que comparan la salida entera: en candidatos se imprimen solo los calificativos que aparecen, y sin calificativos la salida es la de siempre.
+- Para probar «la exportación sin calificativos es la misma, byte a byte, que antes», se grabó la salida del arnés `escenarios-exportacion.mjs` con el código de `origin/main` (`git archive` a un directorio temporal; los dobles son deterministas) como fixture.
+  - **Aplica a**: `domain/backoffice_export.py`, `adapters/backoffice_export/json_file.py`, `infra/revision-worker/src/colecciones.js`, `public/js/rechazos-provisionales.js`.
 ## Límites de carga de las capas por zona del visor (#878)
 
 - `cargarZona` pide solo las capas por zona **encendidas** (una derivada cuenta con el fichero de su fuente), y a zoom bajo `CONFIG.zona.zoomMinimo` solo el municipio elegido; por encima, como mucho `maxMunicipios` (elegido y los más cercanos al centro del encuadre). Lo ya cargado se conserva (`zonaConservar` crece con lo anterior a zoom bajo). Lo omitido por el tope no entra en `zonaVista`, así que al volver se reintenta como un municipio que entra.
@@ -2794,3 +2823,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Las huellas de franjas salen de `franja_sha256` del `indice.json` de los paquetes (`strip_index_fingerprints.py`), no del criterio de tramos de #846: no cambian con él.
 - La barrera de rutas admite `curated/franjas/<ine>/(revisiones|retirados)/<alias>.json` y nada más bajo `curated/franjas/`. `republicar-decisiones` y su barrera NO la incluyen: una PR de franjas no debe disparar una republicación vacía (la publicación de franjas sigue siendo la tubería local).
   - **Aplica a**: `docs/plantillas/paso-comun-datos/exportar-decisiones.yml`, `comprobar-rutas-decisiones.sh`, `tests/acceptance/test_historia_857.py`.
+## [2026-12-21] Historia #843 — tramos de indicio de longitud no significativa
+
+- **Lección** (#843): una causa nueva de «no publicar» un indicio se añade a `UNPUBLISHED_NO_AXIS_REASONS` y todos los filtros usan `stretches_unpublished(entry)`; comparar con un motivo literal fuera de `indicio_stretches.py` es el error de #793 repetido. El único sitio que sigue mirando los motivos por separado es el recuento (`build_discrepancy_layer`, resumen de la CLI), y lo hace a propósito.
+- **Lección** (#843): al añadir claves a un fichero interno versionado, el lector pydantic las declara opcionales («ausente en @3») y el umbral nuevo se excluye con `exclude_none` al pasar los umbrales al dominio: así un fichero viejo falla por `STRETCH_FILE_METHOD` y no por `STRETCH_FILE_INVALID`.
+- **Lección** (#843): `ReviewableIndicio.stretch` no lleva `longitud_m` (alimenta la huella); para leer la longitud publicada hay que ir a `item.feature.properties["tramo"]`. Y la fixture de #316 no tiene tramos `con_eje`: para un caso con tramos publicados usa el escenario de #459.
+  - **Aplica a**: `src/parcel_intel/domain/indicio_stretches.py`, `src/parcel_intel/adapters/indicio_stretch_files/`, `src/parcel_intel/domain/review_transfer_elements.py`, `tests/acceptance/test_historia_843.py`.
