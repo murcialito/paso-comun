@@ -12,6 +12,7 @@ from parcel_intel.domain.disappearance import (
     NoChange,
     NotObserved,
 )
+from parcel_intel.domain.dossier_inventory import InventoryConnection
 from parcel_intel.domain.evidence_package import (
     CATASTRO_CITATION,
     CATASTRO_WMS_DATES,
@@ -339,3 +340,44 @@ def test_760_centro_opcional_en_el_indice_de_candidatos() -> None:
     assert package_document_problems(document, "indice") == (
         "candidatos[0].centro: fuera de rango",
     )
+
+
+# --- #840 (ADR 0158): texto de nota propuesto ----------------------------------------------
+
+
+def _paved_layer(shape: MultiLineGeometry) -> PackageLayer:
+    provenance = package_provenance(
+        Provenance("ign_red_transporte", "https://x.invalid", date(2026, 1, 1), "CC BY 4.0")
+    )
+    element = PackageLayerElement("via", None, None, shape, None)
+    return PackageLayer("ign_red_transporte", True, (element,), provenance)
+
+
+def _with_paved(candidate_role: str) -> dict[str, object]:
+    stretch = generar.candidates()[candidate_role].stretch
+    layers: dict[str, object] = dict(_no_layers())
+    layers["camino_asfaltado"] = _paved_layer(stretch)
+    return layers
+
+
+def test_840_paquete_lleva_nota_propuesta_sin_cambiar_la_huella() -> None:
+    candidate = generar.candidates()["simple"]
+    plain = _package("simple")
+    paved = _package("simple", layers=_with_paved("simple"))
+    assert plain.note_proposal is not None and paved.note_proposal is not None
+    assert plain.note_proposal.reject_rule is None
+    assert paved.note_proposal.reject_rule == "va_por_carretera"
+    assert paved.note_proposal.rejected.startswith("Va por carretera: el 100 % del tramo")
+    assert plain.candidate_sha256 == paved.candidate_sha256 == candidate_fingerprint(candidate)
+    assert _package("simple") == plain  # determinista
+
+
+def test_840_conexion_con_la_red_del_ign_solo_si_hay_datos() -> None:
+    connection = InventoryConnection(kind="red_ign", description="Conecta con la red del IGN.")
+    with_road = _package("simple", connections=(connection,))
+    without = _package("simple")
+    assert with_road.note_proposal is not None and without.note_proposal is not None
+    length = next(m.value for m in with_road.evidence if m.name == "longitud_tramo_m")
+    expected = "cruce_o_glorieta" if length <= 60 else None
+    assert with_road.note_proposal.reject_rule == expected
+    assert without.note_proposal.reject_rule != "cruce_o_glorieta"

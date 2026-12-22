@@ -296,7 +296,10 @@ def test_ca7_cobertura_del_paquete() -> None:
     assert isinstance(secciones, list) and isinstance(cabecera, list)
     assert tuple(cabecera) == CABECERA
     assert len(secciones) + len(cabecera) == len(set(secciones) | set(cabecera))
-    assert set(secciones) | set(cabecera) == set(PACKAGE_KEYS.fields)
+    # Las claves opcionales (#840, ADR 0158) no son secciones de la ficha.
+    opcionales = _js("paquete.CLAVES_OPCIONALES_PAQUETE")
+    assert opcionales == ["nota_propuesta"]
+    assert set(secciones) | set(cabecera) | set(opcionales) == set(PACKAGE_KEYS.fields)
 
 
 def test_ca8_sin_datos_siempre_visible() -> None:

@@ -132,3 +132,46 @@ def test_nunca_bajo_site(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Non
             JsonEvidencePackageSink(target)
     assert not is_under_site(tmp_path / "sitio")
     assert not is_under_site(tmp_path / "data" / "site")
+
+
+# --- #840 (ADR 0158): nota_propuesta ---------------------------------------------------------
+
+
+def _document_with(block: object) -> dict[str, object]:
+    document = package_document(_packages(("simple",)).packages[0])
+    document["nota_propuesta"] = block
+    return document
+
+
+def test_840_serializa_nota_propuesta_y_la_omite_sin_ella() -> None:
+    package = _packages(("simple",)).packages[0]
+    proposal = package.note_proposal
+    assert proposal is not None
+    document = package_document(package)
+    assert document["nota_propuesta"] == {
+        "metodo": "nota_propuesta@1",
+        "aprobado": proposal.approved,
+        "rechazado": proposal.rejected,
+        "dudoso": proposal.doubtful,
+    }
+    assert "nota_propuesta" not in package_document(replace(package, note_proposal=None))
+
+
+def test_840_lista_blanca_de_nota_propuesta() -> None:
+    document = package_document(_packages(("simple",)).packages[0])
+    assert package_document_problems(document, "paquete") == ()
+    del document["nota_propuesta"]
+    assert package_document_problems(document, "paquete") == ()  # opcional
+    ok = {"metodo": "nota_propuesta@1", "aprobado": "a", "rechazado": "r", "dudoso": "d"}
+    referencia = _document_with({**ok, "rechazado": "Ver 28043A00100001."})
+    assert package_document_problems(referencia, "paquete") == (
+        "nota_propuesta.rechazado: tiene la forma de una referencia catastral",
+    )
+    localizador = _document_with({**ok, "aprobado": "https://x/?parcela=1"})
+    assert package_document_problems(localizador, "paquete") == (
+        "nota_propuesta.aprobado: lleva un localizador de parcela",
+    )
+    extra = _document_with({**ok, "autor": "x"})
+    assert package_document_problems(extra, "paquete") == (
+        "nota_propuesta.autor: clave fuera de la lista blanca",
+    )

@@ -462,8 +462,14 @@ def test_ca7_revision_ciega(capsys: pytest.CaptureFixture[str], tmp_path: Path) 
         text = data.decode("utf-8")
         for secret in secrets:
             assert secret not in text
+        # #840 (ADR 0158): las claves `aprobado`/`rechazado` de `nota_propuesta` son el nombre de
+        # la decisión a la que se propone cada texto, no un estado de revisión; sus textos sí se
+        # revisan.
+        document = json.loads(text)
+        proposal = document.pop("nota_propuesta", {})
+        scanned = json.dumps(document, ensure_ascii=False) + " ".join(proposal.values())
         for word in ("reviewed_", "revisora", "aprobado", "rechazado", "inventario", "COL-"):
-            assert word not in text
+            assert word not in scanned
 
 
 def test_ca8_huella_es_candidate_fingerprint(
