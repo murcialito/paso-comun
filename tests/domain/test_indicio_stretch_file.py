@@ -8,6 +8,7 @@ from parcel_intel.domain import indicio_stretches as st
 from parcel_intel.domain.discrepancy import DiscrepancyKind
 from parcel_intel.domain.strip_axis import AXIS_METHOD, StripAxis
 from parcel_intel.domain.trail import SourceKind
+from tests.km_support import k0
 
 WORLD = (((-1e9, -1e9), (1e9, -1e9), (1e9, 1e9), (-1e9, 1e9)),)  # lo contiene todo
 
@@ -147,17 +148,17 @@ def _short_file() -> st.IndicioStretchFile:
 def test_tramos_descartados_coherentes_pasan_y_los_incoherentes_no() -> None:
     file = _short_file()
     indicio = file.indicios[0]
-    assert indicio.discarded_km == ((10.0, 15.0),)
+    assert indicio.discarded_km == k0((10.0, 15.0))
     _check(file)
 
     def with_first(**changes: object) -> st.IndicioStretchFile:
         return replace(file, indicios=(replace(indicio, **changes), file.indicios[1]))  # type: ignore[arg-type]
 
     for bad in (
-        ((15.0, 10.0),),  # al revés
-        ((10.0, 20.0),),  # no es corto
-        ((10.0, 15.0), (12.0, 14.0)),  # solapados o desordenados
-        ((550.0, 555.0),),  # encima de un tramo
+        k0((15.0, 10.0)),  # al revés
+        k0((10.0, 20.0)),  # no es corto
+        k0((10.0, 15.0), (12.0, 14.0)),  # solapados o desordenados
+        k0((550.0, 555.0)),  # encima de un tramo
     ):
         assert _reason(with_first(discarded_km=bad)) == st.STRETCH_FILE_INVALID
     # Un trozo `tramo_no_significativo` sin km descartados no es coherente.

@@ -74,6 +74,7 @@ from tests.acceptance.test_historia_706 import (
     _middle,
     _piece_lengths,
 )
+from tests.km_support import k0, pairs
 
 pytestmark = pytest.mark.acceptance
 
@@ -207,7 +208,7 @@ def test_ca2_indicio_retirado_entero_con_su_id_publico() -> None:
         [("a" * 16, "0123456789abcdef-2")], {"a" * 16: entry}, {"a" * 16: every}, {"a" * 16: zone}
     )
     assert [r.indicio_id for r in records] == ["0123456789abcdef-2"] * 3
-    assert [r.km for r in records] == [p.km_intervals for p in entry.pieces]
+    assert [r.km for r in records] == [pairs(p.km_intervals) for p in entry.pieces]
 
 
 def test_ca3_ningun_valor_es_un_id_interno_ni_una_referencia(
@@ -289,7 +290,12 @@ def test_ca5_cruce_sin_proyeccion_solo_cuenta() -> None:
         entry,
         pieces=(
             replace(entry.pieces[0], km_intervals=(), reason="fuera_del_eje", stretch_id=None),
-            replace(entry.pieces[1], km_intervals=((2000.0, 2100.0),)),  # no proyecta
+            replace(
+                entry.pieces[1],
+                km_intervals=k0(
+                    (2000.0, 2100.0),
+                ),
+            ),  # no proyecta
             entry.pieces[2],
         ),
     )

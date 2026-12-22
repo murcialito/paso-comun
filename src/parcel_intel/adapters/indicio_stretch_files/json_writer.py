@@ -5,6 +5,9 @@ escribir dos veces da los mismos bytes. Escritura atómica (temporal en el mismo
 `os.replace`). Uso interno: cuelga del informe interno de discrepancias y lleva `record_id`;
 **nunca se publica**. Antes de escribir comprueba la lista blanca de claves y que ningún
 texto tenga forma de referencia catastral; si falla, no escribe nada.
+
+Ejes secundarios (#904, ADR 0160 §5): cada entrada de `ejes` lleva `ejes_secundarios`, cada
+tramo su `eje` (0 = principal) y los intervalos de km son ternas `[eje, inicio, fin]`.
 """
 
 import json
@@ -37,6 +40,7 @@ from parcel_intel.domain.strip_axis import (
     AXIS_SPUR_FACTOR,
     AXIS_SPUR_MIN_M,
     AxisFailure,
+    SecondaryAxis,
     StripAxis,
 )
 
@@ -92,6 +96,10 @@ ALLOWED_KEYS = frozenset(
         "partes_descartadas",
         "huecos_m",
         "detalle",
+        "ejes_secundarios",
+        "n",
+        "sale_de",
+        "km_empalme_m",
         # resumen
         "con_eje",
         "sin_eje",
@@ -100,6 +108,8 @@ ALLOWED_KEYS = frozenset(
         "trozos",
         "trozos_sin_tramo",
         "tramos_descartados",
+        "vias_con_ejes_secundarios",
+        "tramos_en_ejes_secundarios",
         # indicios, tramos y trozos
         "indicio",
         "tipo",
@@ -143,6 +153,16 @@ def _provenance(provenance: Provenance) -> dict[str, object]:
     }
 
 
+def _secondary(axis: SecondaryAxis) -> dict[str, object]:
+    return {
+        "n": axis.number,
+        "tipo": axis.kind,
+        "sale_de": axis.parent,
+        "km_empalme_m": None if axis.junction_km_m is None else _metres(axis.junction_km_m),
+        "longitud_eje_m": _metres(axis.length_m),
+    }
+
+
 def _axis(axis: StripAxis | AxisFailure) -> dict[str, object]:
     if isinstance(axis, AxisFailure):
         return {
@@ -154,6 +174,7 @@ def _axis(axis: StripAxis | AxisFailure) -> dict[str, object]:
             "partes_descartadas": None,
             "huecos_m": [],
             "detalle": axis.detail,
+            "ejes_secundarios": [],
         }
     return {
         "via": axis.route_id,
@@ -164,6 +185,7 @@ def _axis(axis: StripAxis | AxisFailure) -> dict[str, object]:
         "partes_descartadas": axis.parts_discarded,
         "huecos_m": [_metres(g) for g in axis.gaps_m],
         "detalle": None,
+        "ejes_secundarios": [_secondary(s) for s in axis.secondary],
     }
 
 
@@ -178,6 +200,7 @@ def _stretch(stretch: IndicioStretch) -> dict[str, object]:
         "municipio": stretch.municipality_code,
         "municipios_via": list(stretch.route_municipalities),
         "geometria": [[_metres(x), _metres(y)] for x, y in stretch.line],
+        "eje": stretch.axis,
     }
 
 
@@ -188,7 +211,7 @@ def _piece(piece: PieceMapping) -> dict[str, object]:
         "tramo": piece.stretch_id,
         "otros_tramos": list(piece.other_stretch_ids),
         "motivo": piece.reason,
-        "intervalos_km": [[a, b] for a, b in piece.km_intervals],
+        "intervalos_km": [[i.axis, i.start, i.end] for i in piece.km_intervals],
     }
 
 
@@ -202,7 +225,7 @@ def _indicio(indicio: IndicioStretches) -> dict[str, object]:
         "detalle": indicio.no_axis_detail,
         "tramos": [_stretch(s) for s in indicio.stretches],
         "trozos": [_piece(p) for p in indicio.pieces],
-        "tramos_descartados_km": [[a, b] for a, b in indicio.discarded_km],
+        "tramos_descartados_km": [[i.axis, i.start, i.end] for i in indicio.discarded_km],
     }
 
 
@@ -219,6 +242,11 @@ def summary(report: MunicipalIndicioStretchReport) -> dict[str, object]:
         "trozos": sum(len(i.pieces) for i in report.indicios),
         "trozos_sin_tramo": dict(sorted(unmapped.items())),
         "tramos_descartados": sum(len(i.discarded_km) for i in report.indicios),
+        "vias_con_ejes_secundarios": sum(
+            1 for a in report.axes if isinstance(a, StripAxis) and a.secondary
+        ),
+        "ejes_secundarios": sum(len(a.secondary) for a in report.axes if isinstance(a, StripAxis)),
+        "tramos_en_ejes_secundarios": sum(1 for s in stretches if s.axis != 0),
     }
 
 

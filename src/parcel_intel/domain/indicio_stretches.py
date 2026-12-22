@@ -6,6 +6,10 @@ intervalos del indicio se unen y se funden con huecos de hasta `STRETCH_MERGE_GA
 bordes de una franja y el anillo del pseudo-eje caen sobre el mismo intervalo y se unifican
 solos. Una tabla lleva cada trozo (record_id, k) a su tramo.
 
+Desde #904 (ADR 0160) una vía puede tener ejes secundarios (ramales y partes separadas): cada
+pieza se proyecta sobre el eje más cercano que la admite y todo (intervalos, tramos, grupos
+descartados) va por eje. En una vía sin ejes secundarios nada cambia.
+
 Puro y determinista: solo stdlib y `domain`. Sin red, sin LLM.
 """
 
@@ -13,8 +17,8 @@ import bisect
 import hashlib
 import math
 import re
-from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from typing import Final, Literal
 
 from parcel_intel.domain.discrepancy import DiscrepancyKind
@@ -32,6 +36,7 @@ from parcel_intel.domain.strip_axis import (
     AxisDetail,
     AxisFailure,
     StripAxis,
+    axis_key,
 )
 
 STRETCH_METHOD = "tramos_indicio@4"
@@ -92,6 +97,15 @@ RING_BAND_M = 50.0
 """Alto de las bandas de y del índice de aristas del límite municipal."""
 
 
+@dataclass(frozen=True, order=True)
+class KmInterval:
+    """Intervalo de km (0,01 m) sobre un eje de la vía: 0 = principal (ADR 0160 §3)."""
+
+    axis: int
+    start: float
+    end: float
+
+
 @dataclass(frozen=True)
 class IndicioStretch:
     stretch_id: str
@@ -105,6 +119,9 @@ class IndicioStretch:
     share_in_municipality: float = 1.0
     """Parte de la longitud del tramo dentro del límite del municipio (0–1, 3 decimales;
     ADR 0091, enmienda #793). Un tramo escrito nunca tiene 0."""
+    axis: int = 0
+    """Eje de la vía sobre el que va el tramo (0 = principal; ADR 0160). Un tramo nunca pasa
+    de un eje a otro."""
 
 
 @dataclass(frozen=True)
@@ -114,9 +131,10 @@ class PieceMapping:
     stretch_id: str | None
     other_stretch_ids: tuple[str, ...]
     reason: PieceReason | None
-    km_intervals: tuple[tuple[float, float], ...] = ()
-    """Km del eje que cubre el trozo: unión de sus piezas válidas fundida a
-    `STRETCH_MERGE_GAP_M`, a 0,01 m, ordenada y sin solapes. `()` si lleva motivo."""
+    km_intervals: tuple[KmInterval, ...] = ()
+    """Km de los ejes que cubre el trozo: unión de sus piezas válidas fundida a
+    `STRETCH_MERGE_GAP_M` dentro de cada eje, a 0,01 m, por (eje, inicio) y sin solapes en un
+    mismo eje. `()` si lleva motivo."""
 
 
 @dataclass(frozen=True)
@@ -127,11 +145,70 @@ class IndicioStretches:
     route_id: str | None
     no_axis_reason: NoAxisReason | None
     no_axis_detail: AxisDetail | None
-    stretches: tuple[IndicioStretch, ...]  # por km_start
+    stretches: tuple[IndicioStretch, ...]  # por (axis, km_start)
     pieces: tuple[PieceMapping, ...]  # uno por trozo de indicio_pieces, por k
-    discarded_km: tuple[tuple[float, float], ...] = ()
+    discarded_km: tuple[KmInterval, ...] = ()
     """Km (0,01 m) de los grupos descartados por medir < `STRETCH_DISCARD_BELOW_M`, por
-    inicio (ADR 0149). Solo para el rastro y los recuentos: nunca se publica."""
+    (eje, inicio) (ADR 0149). Solo para el rastro y los recuentos: nunca se publica."""
+
+
+def dominant_axis(intervals: Sequence[KmInterval]) -> int:
+    """Eje con más km de `intervals` (empate: el número menor; 0 si no hay ninguno). Para los
+    registros de un solo eje de los ficheros de revisión (#904, ADR 0160)."""
+    totals: dict[int, float] = {}
+    for interval in intervals:
+        totals[interval.axis] = totals.get(interval.axis, 0.0) + interval.end - interval.start
+    return min(totals, key=lambda axis: (-totals[axis], axis)) if totals else 0
+
+
+def principal_axis_only(entry: IndicioStretches) -> tuple[IndicioStretches, int]:
+    """Guarda de publicación de la hija A de #902 (#904, ADR 0160 §6 y §10): hasta que la #905
+    publique los ejes secundarios con sus textos y su marca, `publicar-discrepancias` solo ve
+    el eje principal. Quita los tramos con `axis != 0`, los km de otros ejes de cada trozo y
+    de los descartados; un trozo que solo caía en tramos quitados pasa a `fuera_del_eje`, y un
+    indicio que se queda sin tramos (y sin motivo) pasa a `sin_tramos_sobre_eje`: se publica
+    entero, como antes de #904. Devuelve la entrada y cuántos tramos ha quitado. Una entrada sin
+    nada fuera del eje principal sale tal cual, el mismo objeto."""
+    dropped = {s.stretch_id for s in entry.stretches if s.axis != 0}
+    if not dropped and all(
+        i.axis == 0
+        for i in (*entry.discarded_km, *(k for p in entry.pieces for k in p.km_intervals))
+    ):
+        return entry, 0
+    pieces = []
+    for piece in entry.pieces:
+        kept = [i for i in (piece.stretch_id, *piece.other_stretch_ids) if i not in dropped]
+        if piece.stretch_id is not None and not kept:
+            pieces.append(
+                replace(
+                    piece,
+                    stretch_id=None,
+                    other_stretch_ids=(),
+                    reason="fuera_del_eje",
+                    km_intervals=(),
+                )
+            )
+            continue
+        pieces.append(
+            replace(
+                piece,
+                stretch_id=kept[0] if kept else None,
+                other_stretch_ids=tuple(i for i in kept[1:] if i is not None),
+                km_intervals=tuple(i for i in piece.km_intervals if i.axis == 0),
+            )
+        )
+    stretches = tuple(s for s in entry.stretches if s.axis == 0)
+    reason = entry.no_axis_reason
+    if not stretches and reason is None:
+        reason = "sin_tramos_sobre_eje"
+    guarded = replace(
+        entry,
+        no_axis_reason=reason,
+        stretches=stretches,
+        pieces=tuple(pieces),
+        discarded_km=tuple(i for i in entry.discarded_km if i.axis == 0),
+    )
+    return guarded, len(dropped)
 
 
 def stretches_unpublished(entry: IndicioStretches) -> bool:
@@ -263,15 +340,17 @@ def _length(line: Line) -> float:
 
 
 class AxisProjector:
-    """Proyección de puntos sobre la polilínea del eje (índice de rejilla de sus segmentos)."""
+    """Proyección de puntos sobre la polilínea del eje (índice de rejilla de sus segmentos).
+    Con un `StripAxis`, la de su eje principal; con una `Line`, la de esa línea."""
 
-    def __init__(self, axis: StripAxis) -> None:
-        self.line = axis.line
+    def __init__(self, axis: StripAxis | Line) -> None:
+        line = axis.line if isinstance(axis, StripAxis) else axis
+        self.line = line
         self.cumulative: list[float] = [0.0]
-        for a, b in zip(axis.line, axis.line[1:], strict=False):
+        for a, b in zip(line, line[1:], strict=False):
             self.cumulative.append(self.cumulative[-1] + math.dist(a, b))
         items: list[tuple[BBox, int]] = []
-        for i, (a, b) in enumerate(zip(axis.line, axis.line[1:], strict=False)):
+        for i, (a, b) in enumerate(zip(line, line[1:], strict=False)):
             items.append(((min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])), i))
         self.index: GridIndex[int] = GridIndex.build(items, AXIS_INDEX_CELL_M)
 
@@ -300,6 +379,56 @@ class AxisProjector:
 
     def point_at(self, m: float) -> Point:
         return _point_at(self.line, self.cumulative, m)
+
+
+class AxisSetProjector:
+    """Un `AxisProjector` por eje de la vía (0 = principal y los secundarios por número) y la
+    regla de elección de eje de una pieza (ADR 0160 §3)."""
+
+    def __init__(self, axis: StripAxis) -> None:
+        self.axis = axis
+        self.numbers: tuple[int, ...] = (0, *(s.number for s in axis.secondary))
+        self._projectors: dict[int, AxisProjector] = {0: AxisProjector(axis.line)}
+        self._parents: dict[int, int] = {}
+        for secondary in axis.secondary:
+            self._projectors[secondary.number] = AxisProjector(secondary.line)
+            if secondary.kind == "ramal" and secondary.parent is not None:
+                self._parents[secondary.number] = secondary.parent
+
+    def project(self, point: Point, radius_m: float) -> tuple[tuple[float, float], ...]:
+        """(m, distancia) del punto sobre cada eje, en el orden de `numbers`."""
+        return tuple(self._projectors[n].project(point, radius_m) for n in self.numbers)
+
+    def choose(
+        self,
+        at_a: Sequence[tuple[float, float]],
+        at_b: Sequence[tuple[float, float]],
+        radius_m: float,
+    ) -> int | None:
+        """Posición (en `numbers`) del eje de una pieza con extremos proyectados `at_a` y
+        `at_b`; None si ningún eje la admite. Candidatos: los ejes con los dos extremos a
+        ≤ `radius_m`. Un ramal deja de serlo si algún extremo cae a menos de `radius_m` de su
+        km 0 y su padre también es candidato (zona de empalme). Gana la menor distancia
+        máxima de los dos extremos; empate, el número menor."""
+        candidates = {
+            i for i in range(len(self.numbers)) if at_a[i][1] <= radius_m and at_b[i][1] <= radius_m
+        }
+        index = {n: i for i, n in enumerate(self.numbers)}
+        kept = [
+            i
+            for i in sorted(candidates)
+            if not (
+                self.numbers[i] in self._parents
+                and index[self._parents[self.numbers[i]]] in candidates
+                and min(at_a[i][0], at_b[i][0]) < radius_m
+            )
+        ]
+        if not kept:
+            return None
+        return min(kept, key=lambda i: (max(at_a[i][1], at_b[i][1]), self.numbers[i]))
+
+    def sub_line(self, axis: int, start: float, end: float) -> Line:
+        return self._projectors[axis].sub_line(start, end)
 
 
 def _cumulative(line: Line) -> list[float]:
@@ -404,65 +533,78 @@ def compute_stretches(
     municipality_code: str,
     route_municipalities: tuple[str, ...],
     municipality_rings: tuple[Ring, ...] | MunicipalityRings,
-    projector: AxisProjector | None = None,
+    projector: AxisSetProjector | None = None,
 ) -> IndicioStretches:
-    """Tramos de un indicio sobre el eje de su vía y la tabla trozo → tramo (ADR 0091 §5).
+    """Tramos de un indicio sobre los ejes de su vía y la tabla trozo → tramo (ADR 0091 §5;
+    ejes secundarios, ADR 0160 §3).
 
-    Cada tramo mide su `share_in_municipality` contra `municipality_rings` (el límite del
-    informe); el de parte 0 no se escribe y sus trozos llevan `tramo_fuera_del_municipio`;
-    sin ningún tramo que quede, el indicio es `sin_tramos_en_municipio` (enmienda #793). Un
-    grupo dentro que mide < `STRETCH_DISCARD_BELOW_M` tampoco se escribe: sus km van a
-    `discarded_km`, sus trozos llevan `tramo_no_significativo` y, sin otro tramo ni grupo
-    fuera, el indicio es `sin_tramos_significativos` (ADR 0149)."""
+    Cada pieza va al eje que elige `AxisSetProjector.choose`; los intervalos se funden, se
+    miden y se descartan dentro de cada eje. Cada tramo mide su `share_in_municipality`
+    contra `municipality_rings` (el límite del informe); el de parte 0 no se escribe y sus
+    trozos llevan `tramo_fuera_del_municipio`; sin ningún tramo que quede, el indicio es
+    `sin_tramos_en_municipio` (enmienda #793). Un grupo dentro que mide <
+    `STRETCH_DISCARD_BELOW_M` tampoco se escribe: sus km van a `discarded_km`, sus trozos
+    llevan `tramo_no_significativo` y, sin otro tramo ni grupo fuera, el indicio es
+    `sin_tramos_significativos` (ADR 0149)."""
     rings = (
         municipality_rings
         if isinstance(municipality_rings, MunicipalityRings)
         else MunicipalityRings(municipality_rings)
     )
-    projector = projector if projector is not None else AxisProjector(axis)
+    projector = projector if projector is not None else AxisSetProjector(axis)
+    numbers = projector.numbers
     radius = max_offset_m(element_mean_width_m)
-    cache: dict[Point, tuple[float, float]] = {}
+    cache: dict[Point, tuple[tuple[float, float], ...]] = {}
 
-    def project(point: Point) -> tuple[float, float]:
+    def project(point: Point) -> tuple[tuple[float, float], ...]:
         found = cache.get(point)
         if found is None:
             found = projector.project(point, radius)
             cache[point] = found
         return found
 
-    # Por trozo: lista de (inicio, fin) de sus piezas válidas, y si alguna estaba dentro.
-    per_piece: list[list[tuple[float, float]]] = []
+    # Por trozo: lista de (eje, inicio, fin) de sus piezas válidas, y si alguna estaba dentro.
+    per_piece: list[list[tuple[int, float, float]]] = []
     any_inside: list[bool] = []
     for piece in pieces:
-        intervals: list[tuple[float, float]] = []
+        intervals: list[tuple[int, float, float]] = []
         inside = False
         for a, b in _sub_pieces(piece):
-            m_a, d_a = project(a)
-            m_b, d_b = project(b)
-            if d_a > radius or d_b > radius:
+            at_a, at_b = project(a), project(b)
+            chosen = projector.choose(at_a, at_b, radius)
+            if chosen is None:
                 continue
             inside = True
+            m_a, m_b = at_a[chosen][0], at_b[chosen][0]
             if abs(m_b - m_a) > STRETCH_MAX_JUMP_M:
                 continue
-            intervals.append((min(m_a, m_b), max(m_a, m_b)))
+            intervals.append((numbers[chosen], min(m_a, m_b), max(m_a, m_b)))
         per_piece.append(intervals)
         any_inside.append(inside)
 
-    groups = _merge_intervals(interval for intervals in per_piece for interval in intervals)
+    groups: list[tuple[int, float, float]] = []
+    for number in numbers:
+        merged = _merge_intervals(
+            (start, end)
+            for intervals in per_piece
+            for axis_number, start, end in intervals
+            if axis_number == number
+        )
+        groups.extend((number, start, end) for start, end in merged)
 
     stretches: list[IndicioStretch] = []
     group_stretch: list[int | None] = []
     outside_groups: set[int] = set()  # grupos con tramo, descartado por caer fuera del municipio
     short_groups: set[int] = set()  # grupos dentro, descartados por cortos (ADR 0149)
-    discarded_km: list[tuple[float, float]] = []
-    for group_index, (start, end) in enumerate(groups):
+    discarded_km: list[KmInterval] = []
+    for group_index, (number, start, end) in enumerate(groups):
         km_start = round(start, _DECIMALS) + 0.0
         km_end = round(end, _DECIMALS) + 0.0
         if not km_start < km_end:
             group_stretch.append(None)
             continue
         length = round(km_end - km_start, _DECIMALS) + 0.0
-        line = projector.sub_line(km_start, km_end)
+        line = projector.sub_line(number, km_start, km_end)
         share = round(line_share_inside(line, rings), _SHARE_DECIMALS) + 0.0
         if share == 0.0:
             group_stretch.append(None)
@@ -471,12 +613,12 @@ def compute_stretches(
         if length < STRETCH_DISCARD_BELOW_M:
             group_stretch.append(None)
             short_groups.add(group_index)
-            discarded_km.append((km_start, km_end))
+            discarded_km.append(KmInterval(number, km_start, km_end))
             continue
         group_stretch.append(len(stretches))
         stretches.append(
             IndicioStretch(
-                stretch_id=stretch_id(record_id, axis.route_id, start, end),
+                stretch_id=stretch_id(record_id, axis_key(axis.route_id, number), start, end),
                 km_start=km_start,
                 km_end=km_end,
                 length_m=length,
@@ -485,20 +627,25 @@ def compute_stretches(
                 route_municipalities=route_municipalities,
                 line=line,
                 share_in_municipality=share,
+                axis=number,
             )
         )
     if len({s.stretch_id for s in stretches}) != len(stretches):
         raise ValueError("dos tramos del mismo indicio darían el mismo id")
 
-    starts = [g[0] for g in groups]
+    starts: dict[int, list[tuple[float, int]]] = {}
+    for group_index, (number, start, _) in enumerate(groups):
+        starts.setdefault(number, []).append((start, group_index))
     mappings: list[PieceMapping] = []
     for k, piece in enumerate(pieces):
         weights: dict[int, tuple[float, int]] = {}
-        kept_intervals: list[tuple[float, float]] = []
+        kept_intervals: dict[int, list[tuple[float, float]]] = {}
         in_outside = False
         in_short = False
-        for start, end in per_piece[k]:
-            group = bisect.bisect_right(starts, start) - 1
+        for number, start, end in per_piece[k]:
+            axis_starts = starts[number]
+            position_in_axis = bisect.bisect_right(axis_starts, (start, math.inf)) - 1
+            group = axis_starts[position_in_axis][1]
             if group in outside_groups:
                 in_outside = True
                 continue
@@ -508,15 +655,16 @@ def compute_stretches(
             position = group_stretch[group]
             if position is None:
                 continue
-            kept_intervals.append((start, end))
+            kept_intervals.setdefault(number, []).append((start, end))
             length, count = weights.get(position, (0.0, 0))
             weights[position] = (length + (end - start), count + 1)
         piece_length = round(_length(piece), _DECIMALS) + 0.0
-        km_intervals: list[tuple[float, float]] = []
-        for start, end in _merge_intervals(kept_intervals):
-            km_a, km_b = round(start, _DECIMALS) + 0.0, round(end, _DECIMALS) + 0.0
-            if km_a < km_b:
-                km_intervals.append((km_a, km_b))
+        km_intervals: list[KmInterval] = []
+        for number in sorted(kept_intervals):
+            for start, end in _merge_intervals(kept_intervals[number]):
+                km_a, km_b = round(start, _DECIMALS) + 0.0, round(end, _DECIMALS) + 0.0
+                if km_a < km_b:
+                    km_intervals.append(KmInterval(number, km_a, km_b))
         if not weights:
             reason: PieceReason
             if in_outside:
@@ -632,6 +780,9 @@ class IndicioStretchFile:
     axis_method: str  # debe ser AXIS_METHOD
     thresholds: tuple[tuple[str, float], ...]  # `umbrales` del fichero, por clave
     indicios: tuple[IndicioStretches, ...]  # orden del fichero = orden del informe
+    secondary_axes: tuple[tuple[str, tuple[int, ...]], ...] = ()
+    """(vía, números de sus ejes secundarios) de las entradas de `ejes` con eje, por vía
+    (ADR 0160 §5). Un tramo o un intervalo de un eje que no está aquí no es válido."""
 
 
 class StretchFileMismatchError(ValueError):
@@ -642,8 +793,14 @@ class StretchFileMismatchError(ValueError):
         self.reason = reason
 
 
-def _check_indicio_stretches(indicio: IndicioStretches, municipality_code: str) -> None:
-    """Invariantes de un indicio del fichero; `STRETCH_FILE_INVALID` si no se cumplen."""
+def _check_indicio_stretches(
+    indicio: IndicioStretches,
+    municipality_code: str,
+    secondary_axes: Mapping[str, tuple[int, ...]] | None = None,
+) -> None:
+    """Invariantes de un indicio del fichero; `STRETCH_FILE_INVALID` si no se cumplen. Todo se
+    comprueba dentro de cada eje (ADR 0160 §5): tramos por (eje, km) sin solapes en un eje,
+    intervalos de trozo dentro de un tramo del mismo eje y ejes que existen en la vía."""
     invalid = StretchFileMismatchError(STRETCH_FILE_INVALID)
     if indicio.no_axis_reason is not None and indicio.no_axis_reason not in _NO_AXIS_REASONS:
         raise invalid
@@ -653,31 +810,38 @@ def _check_indicio_stretches(indicio: IndicioStretches, municipality_code: str) 
         indicio.route_id is None or not _ROUTE_ID_RE.fullmatch(indicio.route_id)
     ):
         raise invalid
-    previous_end: float | None = None
+    known = {0, *(secondary_axes or {}).get(indicio.route_id or "", ())}
+    previous: tuple[int, float] | None = None
     ids: set[str] = set()
     for stretch in indicio.stretches:
         if (
-            not STRETCH_ID_RE.fullmatch(stretch.stretch_id)
+            stretch.axis not in known
+            or not STRETCH_ID_RE.fullmatch(stretch.stretch_id)
             or stretch.stretch_id in ids
             or not stretch.km_start < stretch.km_end
-            or (previous_end is not None and not previous_end < stretch.km_start)
+            or (previous is not None and not previous < (stretch.axis, stretch.km_start))
             or len(stretch.line) < 2
             or not 0.0 < stretch.share_in_municipality <= 1.0
             or stretch.municipality_code != municipality_code
         ):
             raise invalid
         ids.add(stretch.stretch_id)
-        previous_end = stretch.km_end
-    previous_discarded: float | None = None
-    for km_a, km_b in indicio.discarded_km:
+        previous = (stretch.axis, stretch.km_end)
+    previous = None
+    for discarded in indicio.discarded_km:
+        km_a, km_b = discarded.start, discarded.end
         if (
-            not km_a < km_b
+            discarded.axis not in known
+            or not km_a < km_b
             or not km_b - km_a < STRETCH_DISCARD_BELOW_M
-            or (previous_discarded is not None and not previous_discarded < km_a)
-            or any(km_a < s.km_end and s.km_start < km_b for s in indicio.stretches)
+            or (previous is not None and not previous < (discarded.axis, km_a))
+            or any(
+                s.axis == discarded.axis and km_a < s.km_end and s.km_start < km_b
+                for s in indicio.stretches
+            )
         ):
             raise invalid
-        previous_discarded = km_b
+        previous = (discarded.axis, km_b)
     if indicio.no_axis_reason == "sin_tramos_significativos" and not indicio.discarded_km:
         raise invalid
     for piece in indicio.pieces:
@@ -687,18 +851,22 @@ def _check_indicio_stretches(indicio: IndicioStretches, municipality_code: str) 
             raise invalid
         if piece.reason is not None and piece.km_intervals:
             raise invalid  # un trozo con motivo no cubre km
-        previous_km: float | None = None
-        for km_a, km_b in piece.km_intervals:
+        previous = None
+        for interval in piece.km_intervals:
+            km_a, km_b = interval.start, interval.end
             if (
-                not km_a < km_b
-                or (previous_km is not None and not previous_km < km_a)
+                interval.axis not in known
+                or not km_a < km_b
+                or (previous is not None and not previous < (interval.axis, km_a))
                 or not any(
-                    s.km_start - _KM_TOLERANCE <= km_a and km_b <= s.km_end + _KM_TOLERANCE
+                    s.axis == interval.axis
+                    and s.km_start - _KM_TOLERANCE <= km_a
+                    and km_b <= s.km_end + _KM_TOLERANCE
                     for s in indicio.stretches
                 )
             ):
                 raise invalid
-            previous_km = km_b
+            previous = (interval.axis, km_b)
         if (piece.stretch_id is None) == (piece.reason is None):
             raise invalid  # un trozo va a un tramo o lleva motivo, nunca las dos cosas
         if piece.stretch_id is not None and piece.stretch_id not in ids:
@@ -742,5 +910,6 @@ def check_stretch_file(
             or tuple(p.piece_index for p in indicio.pieces) != tuple(range(piece_count))
         ):
             raise StretchFileMismatchError(STRETCH_FILE_MISMATCH)
+    secondary = dict(file.secondary_axes)
     for indicio in file.indicios:
-        _check_indicio_stretches(indicio, municipality_code)
+        _check_indicio_stretches(indicio, municipality_code, secondary)

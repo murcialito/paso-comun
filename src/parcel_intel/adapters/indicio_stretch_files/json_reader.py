@@ -7,6 +7,10 @@ detalles con los `Literal` del dominio) y construye las entidades de
 se validan; los umbrales se pasan al dominio, que decide si el fichero es de otro método. Sin
 red. Un fichero ilegible o fuera de forma lanza `IndicioStretchFileUnreadableError`, sin la
 ruta ni ningún valor (lección de #128): nunca `None`.
+
+Ejes secundarios (#904, ADR 0160 §5): los números de `ejes_secundarios` de cada vía con eje
+pasan al dominio (`IndicioStretchFile.secondary_axes`), que rechaza un tramo o un intervalo
+de un eje que no existe. Los intervalos son ternas `[eje, inicio, fin]`.
 """
 
 import json
@@ -28,11 +32,12 @@ from parcel_intel.domain.indicio_stretches import (
     IndicioStretch,
     IndicioStretches,
     IndicioStretchFile,
+    KmInterval,
     NoAxisReason,
     PieceMapping,
     PieceReason,
 )
-from parcel_intel.domain.strip_axis import AXIS_METHOD, AxisDetail
+from parcel_intel.domain.strip_axis import AXIS_METHOD, AxisDetail, SecondaryAxisKind
 from parcel_intel.domain.trail import SourceKind
 from parcel_intel.ports.errors import IndicioStretchFileUnreadableError
 
@@ -71,6 +76,14 @@ class _ProvenanceModel(_Model):
     licencia: str | None
 
 
+class _SecondaryAxisModel(_Model):
+    n: StrictInt = Field(ge=1)
+    tipo: SecondaryAxisKind
+    sale_de: StrictInt | None = Field(ge=0)
+    km_empalme_m: _Number | None
+    longitud_eje_m: _Number
+
+
 class _AxisModel(_Model):
     via: str = Field(min_length=1)
     eje: Literal["si", "no"]
@@ -80,6 +93,7 @@ class _AxisModel(_Model):
     partes_descartadas: StrictInt | None
     huecos_m: list[_Number]
     detalle: AxisDetail | None
+    ejes_secundarios: list[_SecondaryAxisModel] = []  # ausente con `eje_franja_voronoi@1`
 
 
 class _SummaryModel(_Model):
@@ -91,6 +105,9 @@ class _SummaryModel(_Model):
     trozos: StrictInt
     trozos_sin_tramo: dict[PieceReason, StrictInt]
     tramos_descartados: StrictInt | None = None  # ausente en @3: lo rechaza el dominio
+    vias_con_ejes_secundarios: StrictInt | None = None  # ausentes con el eje @1: lo rechaza
+    ejes_secundarios: StrictInt | None = None  # el dominio por `metodo_eje`
+    tramos_en_ejes_secundarios: StrictInt | None = None
 
 
 class _StretchModel(_Model):
@@ -103,6 +120,7 @@ class _StretchModel(_Model):
     municipio: str = Field(pattern=r"^[0-9]{5}$")
     municipios_via: list[str]
     geometria: list[tuple[_Number, _Number]]
+    eje: StrictInt = Field(default=0, ge=0)  # ausente con el eje @1: lo rechaza el método
 
 
 class _PieceModel(_Model):
@@ -111,7 +129,9 @@ class _PieceModel(_Model):
     tramo: str | None
     otros_tramos: list[str]
     motivo: PieceReason | None
-    intervalos_km: list[tuple[_Number, _Number]] = []  # ausente en @1: lo rechaza el dominio
+    intervalos_km: list[tuple[StrictInt, _Number, _Number] | tuple[_Number, _Number]] = []
+    """Ternas `[eje, inicio, fin]`; pares en ficheros anteriores (`eje_franja_voronoi@1`),
+    que el dominio rechaza por el método. Ausente en @1."""
 
 
 class _IndicioModel(_Model):
@@ -123,7 +143,8 @@ class _IndicioModel(_Model):
     detalle: AxisDetail | None
     tramos: list[_StretchModel]
     trozos: list[_PieceModel]
-    tramos_descartados_km: list[tuple[_Number, _Number]] = []  # ausente en @3: lo rechaza el método
+    tramos_descartados_km: list[tuple[StrictInt, _Number, _Number] | tuple[_Number, _Number]] = []
+    """Ternas; pares (eje @1) o ausente (@3): lo rechaza el método."""
 
 
 class _FileModel(_Model):
@@ -151,7 +172,18 @@ def _stretch(model: _StretchModel) -> IndicioStretch:
         route_municipalities=tuple(model.municipios_via),
         line=tuple((float(x), float(y)) for x, y in model.geometria),
         share_in_municipality=float(model.parte_en_municipio),
+        axis=model.eje,
     )
+
+
+def _interval(
+    value: tuple[int, int | float, int | float] | tuple[int | float, int | float],
+) -> KmInterval:
+    """Una terna `[eje, inicio, fin]`; un par (fichero del eje @1) cuenta como eje 0 y el
+    dominio rechaza el fichero por su `metodo_eje`."""
+    if len(value) == 3:
+        return KmInterval(value[0], float(value[1]), float(value[2]))
+    return KmInterval(0, float(value[0]), float(value[1]))
 
 
 def _indicio(model: _IndicioModel) -> IndicioStretches:
@@ -170,11 +202,11 @@ def _indicio(model: _IndicioModel) -> IndicioStretches:
                 stretch_id=p.tramo,
                 other_stretch_ids=tuple(p.otros_tramos),
                 reason=p.motivo,
-                km_intervals=tuple((float(a), float(b)) for a, b in p.intervalos_km),
+                km_intervals=tuple(_interval(i) for i in p.intervalos_km),
             )
             for p in model.trozos
         ),
-        discarded_km=tuple((float(a), float(b)) for a, b in model.tramos_descartados_km),
+        discarded_km=tuple(_interval(i) for i in model.tramos_descartados_km),
     )
 
 
@@ -182,6 +214,7 @@ def parse_stretch_file(text: str, municipality_code: str) -> IndicioStretchFile:
     """`IndicioStretchFileUnreadableError` si no es JSON o no cumple el formato."""
     try:
         model = _FileModel.model_validate(json.loads(text))
+        secondary_axes = _secondary_axes(model.ejes)
     except (ValueError, ValidationError) as error:
         raise IndicioStretchFileUnreadableError(municipality_code) from error
     thresholds = model.umbrales.model_dump(exclude={"nota"}, exclude_none=True)
@@ -192,7 +225,35 @@ def parse_stretch_file(text: str, municipality_code: str) -> IndicioStretchFile:
         axis_method=model.metodo_eje,
         thresholds=tuple(sorted((key, float(value)) for key, value in thresholds.items())),
         indicios=tuple(_indicio(i) for i in model.indicios),
+        secondary_axes=secondary_axes,
     )
+
+
+class _SecondaryAxesError(ValueError):
+    """`ejes_secundarios` fuera de forma: el fichero es ilegible."""
+
+
+def _secondary_axes(axes: list[_AxisModel]) -> tuple[tuple[str, tuple[int, ...]], ...]:
+    """Números de los ejes secundarios de cada vía con eje, por vía. Una vía repetida,
+    números que no son 1…n, un ramal sin padre o sin km de empalme (o una parte con ellos) o
+    un padre que no es anterior hacen el fichero ilegible."""
+    found: dict[str, tuple[int, ...]] = {}
+    for axis in axes:
+        if axis.eje != "si":
+            continue
+        numbers = tuple(s.n for s in axis.ejes_secundarios)
+        if numbers != tuple(range(1, len(numbers) + 1)) or axis.via in found:
+            raise _SecondaryAxesError
+        for secondary in axis.ejes_secundarios:
+            is_branch = secondary.tipo == "ramal"
+            if (
+                (secondary.sale_de is None) == is_branch
+                or (secondary.km_empalme_m is None) == is_branch
+                or (secondary.sale_de is not None and secondary.sale_de >= secondary.n)
+            ):
+                raise _SecondaryAxesError
+        found[axis.via] = numbers
+    return tuple(sorted(found.items()))
 
 
 class JsonIndicioStretchReader:

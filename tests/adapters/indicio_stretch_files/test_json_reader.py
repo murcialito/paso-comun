@@ -102,6 +102,49 @@ def test_motivo_fuera_de_la_lista_cerrada_no_se_lee() -> None:
         parse_stretch_file(json.dumps(document), "28043")
 
 
+# --- Ejes secundarios (historia #904, ADR 0160 §5) ----------------------------------------
+
+
+def _with_secondary() -> dict[str, object]:
+    document: dict[str, object] = json.loads(report_to_json_text(report()))
+    axes = document["ejes"]
+    assert isinstance(axes, list)
+    axes[0]["ejes_secundarios"] = [
+        {"n": 1, "tipo": "ramal", "sale_de": 0, "km_empalme_m": 12.5, "longitud_eje_m": 80.0},
+        {"n": 2, "tipo": "parte", "sale_de": None, "km_empalme_m": None, "longitud_eje_m": 40.0},
+        {"n": 3, "tipo": "ramal", "sale_de": 1, "km_empalme_m": 5.0, "longitud_eje_m": 30.0},
+    ]
+    return document
+
+
+def test_ejes_secundarios_y_ternas_pasan_al_dominio() -> None:
+    document = _with_secondary()
+    read = parse_stretch_file(json.dumps(document), "28043")
+    assert read.secondary_axes == (("vp-2804399", (1, 2, 3)),)
+    [piece] = read.indicios[0].pieces
+    assert all(isinstance(i, st.KmInterval) and i.axis == 0 for i in piece.km_intervals)
+    assert [s.axis for s in read.indicios[0].stretches] == [0]
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda s: s[0].update(n=2),  # no empieza en 1
+        lambda s: s[1].update(sale_de=0),  # una parte con padre
+        lambda s: s[0].update(km_empalme_m=None),  # un ramal sin km de empalme
+        lambda s: s[2].update(sale_de=3),  # el padre no es anterior
+        lambda s: s[0].update(tipo="otro"),
+    ],
+)
+def test_ejes_secundarios_fuera_de_forma_no_se_leen(change: object) -> None:
+    document = _with_secondary()
+    axes = document["ejes"]
+    assert isinstance(axes, list) and callable(change)
+    change(axes[0]["ejes_secundarios"])
+    with pytest.raises(IndicioStretchFileUnreadableError):
+        parse_stretch_file(json.dumps(document), "28043")
+
+
 def test_longitudes_del_eje_del_bloque_ejes(tmp_path: Path) -> None:
     """Historia #865: {vía: longitud_eje_m} tal cual del fichero; sin fichero, `None`."""
     from parcel_intel.adapters.indicio_stretch_files.json_reader import (

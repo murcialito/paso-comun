@@ -728,6 +728,7 @@ from parcel_intel.domain.road_segment import ROAD_SURFACES, RoadSurface
 from parcel_intel.domain.rule import Rule, WithinDistanceCondition
 from parcel_intel.domain.sigpac_enclosure import MunicipalSigpacEnclosures, SigpacLayerBatch
 from parcel_intel.domain.street_directory import MunicipalStreetRoadLayer
+from parcel_intel.domain.strip_axis import StripAxis
 from parcel_intel.domain.strip_occupation import MunicipalOccupationReport
 from parcel_intel.domain.strip_package import queue_signals
 from parcel_intel.domain.strip_parcel_sources import StripSignalName
@@ -2978,7 +2979,7 @@ STRETCH_LENGTH_BINS: tuple[tuple[str, float, float], ...] = (
 
 def _format_indicio_stretch_report(
     code: str, report: MunicipalIndicioStretchReport, output_dir: Path
-) -> tuple[str, str]:
+) -> tuple[str, str, str]:
     without = Counter(str(i.no_axis_reason) for i in report.indicios if i.no_axis_reason)
     unmapped = Counter(str(p.reason) for i in report.indicios for p in i.pieces if p.reason)
     stretches = [s for i in report.indicios for s in i.stretches]
@@ -3006,7 +3007,17 @@ def _format_indicio_stretch_report(
         f"{label}={sum(1 for s in stretches if low <= s.length_m < high)}"
         for label, low, high in STRETCH_LENGTH_BINS
     )
-    return line, f"{code}: longitudes de tramo: {bins}"
+    with_secondary = [a for a in report.axes if isinstance(a, StripAxis) and a.secondary]
+    kinds = Counter(x.kind for a in with_secondary for x in a.secondary)
+    routes = {a.route_id for a in with_secondary}
+    secondary = (
+        f"{code}: ejes secundarios (#904): vias={len(with_secondary)}, "
+        f"ejes={sum(kinds.values())} (ramal={kinds['ramal']}, parte={kinds['parte']}), "
+        f"tramos={sum(1 for s in stretches if s.axis != 0)}, "
+        f"indicios={sum(1 for i in report.indicios if i.route_id in routes)} "
+        f"(con tramos={sum(1 for i in report.indicios if i.route_id in routes and i.stretches)})"
+    )
+    return line, f"{code}: longitudes de tramo: {bins}", secondary
 
 
 def _tramos_indicio(args: argparse.Namespace) -> int:
@@ -5709,6 +5720,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
     kinds = dict(result.kinds)
     images = {code: (with_, without) for code, with_, without in result.image_counts}
     stretch_counts = {entry[0]: entry[1:] for entry in result.stretch_counts}
+    secondary_omitted = dict(result.secondary_stretches_omitted)
     street_counts = {
         code: (with_, without) for code, with_, without in result.street_citation_counts
     }
@@ -5744,6 +5756,12 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
                 + (f" ({motivos})" if motivos else "")
                 + f"; {outside} fuera del municipio"
                 + f"; {not_significant} sin tramos significativos"
+            )
+        secondary = secondary_omitted.get(published.municipality_code)
+        if secondary:
+            print(
+                f"{published.municipality_code}: {secondary} tramos de ejes secundarios sin "
+                "publicar (pendiente de #905, ADR 0160)"
             )
         street = street_counts.get(published.municipality_code)
         if street is not None:

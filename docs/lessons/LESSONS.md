@@ -2866,6 +2866,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Textos públicos nuevos sin aprobar: van en `config.js` con una marca de validación `null` y `app.js` no inyecta la función mientras lo sea; el test exige que la huella cuadre en cuanto la marca exista. Las capturas sirven una copia de `config.js` con una marca sintética (lección de #825), y las imágenes de terceros de las capturas se sustituyen por dibujos sintéticos con Playwright (`page.route`), con su rótulo «IMAGEN SINTÉTICA».
   - **Aplica a**: historias del diseñador con textos pendientes.
 
+## [2026-12-22] Historia #904 — Ejes secundarios de una vía (ramales y partes)
+
+- Un oráculo «igual que `main`» que depende del Voronoi (GEOS) puede variar entre macOS y Linux. Para fijar que una historia no cambia nada en las vías de siempre, el oráculo se genera con un esqueleto doble fijo (el eje de cada franja: `FixedSkeleton` de `tests/fixtures/tramos_indicio/sin_ejes_secundarios.py`) y se graba **desde un worktree de `origin/main`** (`git worktree add --detach … origin/main`, copiar solo el módulo de la fixture y ejecutar `golden_text()`), no desde la rama ya cambiada. La comparación con el Voronoi real (escenario de Colmenar y Bloque 0) se hace aparte, en local, y se anota en el ADR.
+  - **Aplica a**: regresiones de `strip_axis`, `indicio_stretches` y cualquier cambio de método «plegado».
+- Cambiar el tipo de un campo compartido (`km_intervals: tuple[KmInterval, ...]` en vez de pares) es la forma de que mypy encuentre todos los consumidores que tienen que llevar el eje; los tests anteriores se adaptan con `tests/km_support.py` (`k0`, `pairs`), sin cambiar lo que comprueban.
+  - **Aplica a**: `piece_withdrawal`, `withdrawn_pieces`, `infrastructure_crossing` y cualquier lector de intervalos de km.
+- En una «Y», el camino más largo entre hojas puede ser el de brazo a brazo: el tronco queda como ramal. Un test que da por hecho qué rama es la principal se dibuja con las longitudes que lo deciden.
+  - **Aplica a**: tests de ejes con ramales.
 ## [2026-12-22] Historia #865 — Modo Ruta (vía pecuaria y cinta de tramos)
 
 - Al meter una línea dentro de un `if (…) {…} else {…}` existente en `controlador.js`, comprueba que no queda entre el `}` y el `else`: un `if` suelto añadido tras el bloque «roba» el `else` y el fallo sale lejos (en `featuresDeZona is not a function or its return value is not iterable`).
