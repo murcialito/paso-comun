@@ -32,8 +32,17 @@ import {
   resumenBorrador,
   rotularResumen,
 } from "./borradores-avisos.js";
-import { AVISOS_ABIERTOS, CONFIG, MEDICION_ACTIVA, RECORRIDO_TEXTOS_VALIDACION, RUTA_PENDIENTES, RUTA_PENDIENTES_VALIDACION } from "./config.js";
+import {
+  AVISOS_ABIERTOS,
+  CONFIG,
+  HISTORIA_TEXTOS_VALIDACION,
+  MEDICION_ACTIVA,
+  RECORRIDO_TEXTOS_VALIDACION,
+  RUTA_PENDIENTES,
+  RUTA_PENDIENTES_VALIDACION,
+} from "./config.js";
 import * as cinta from "./cinta.js";
+import { modeloCortina, posicionAClip, valorDeCortina } from "./cortina.js";
 import { crearControlador } from "./controlador.js";
 import { escribirEnlace, leerEnlace } from "./enlace.js";
 import { PALETAS, temaDe } from "./estilos-capas.js";
@@ -56,6 +65,7 @@ import { crearFormularioAviso, crearFormularioUso, crearListaBorradores } from "
 import { crearVista } from "./vista.js";
 import { crearReproductor } from "./vista-reproductor.js";
 import { crearVistaRuta } from "./vista-cinta.js";
+import { crearVistaHistoria } from "./vista-cortina.js";
 
 async function cargarJson(ruta) {
   const respuesta = await fetch(ruta);
@@ -137,6 +147,7 @@ const mapa = crearMapa(document.getElementById("mapa"), {
   relleno,
   animar: !sinMovimiento,
   etiquetasZoomMin: CONFIG.etiquetas.zoomMin,
+  posicionCortina: posicionAClip, // #864
 });
 consulta?.addEventListener?.("change", () => mapa.ponerTema(temaActual()));
 
@@ -145,7 +156,10 @@ consulta?.addEventListener?.("change", () => mapa.ponerTema(temaActual()));
 let modosValidos = null;
 try {
   modos.validarModos(modos.MODOS, CONFIG.capas, CONFIG.fondos, PALETAS);
-  modosValidos = { ...modos, lista: modos.MODOS, porDefecto: modos.MODO_POR_DEFECTO };
+  // Historia #864: el modo con cortina (Historia) solo entra con la marca de sus textos; sin ella,
+  // la tabla es la de antes y la barra no cambia.
+  const lista = HISTORIA_TEXTOS_VALIDACION === null ? modos.MODOS.filter((m) => m.cortina !== true) : modos.MODOS;
+  modosValidos = { ...modos, lista, porDefecto: modos.MODO_POR_DEFECTO };
 } catch (error) {
   console.error("Modos del visor no válidos:", error?.message ?? error);
 }
@@ -210,9 +224,38 @@ const vistaRuta = raizRuta
     })
   : null;
 
+// --- modo Historia (historia #864, ADR 0161) -------------------------------------------------
+// Tarjeta con el selector de vuelo, la cortina y el botón del reproductor. Solo con la marca de sus
+// textos (sin ella el modo ni está en la barra). La posición de la cortina no pasa por el
+// controlador: va de la vista al mapa.
+const raizHistoria = document.getElementById("historia");
+const vistaHistoria =
+  HISTORIA_TEXTOS_VALIDACION === null || !raizHistoria
+    ? null
+    : crearVistaHistoria({
+        documento: document,
+        raiz: raizHistoria,
+        textos: CONFIG.textos.historia,
+        logica: { valorDeCortina },
+        acciones: {
+          alElegirVuelo: (periodo) => controlador?.elegirVuelo(periodo),
+          alMoverCortina: (fraccion) => mapa.moverCortina(fraccion),
+          alVerRecorrido: () => controlador?.abrirRecorrido(),
+        },
+      });
+
 controlador = crearControlador({
   mapa,
   recorridos,
+  historia:
+    vistaHistoria === null
+      ? null
+      : {
+          modelo: modeloCortina,
+          zoomMinimo: CONFIG.historia.zoomMinimo,
+          textos: { ...CONFIG.textos.historia, cargando: CONFIG.textos.cargando },
+          vista: vistaHistoria,
+        },
   ruta: vistaRuta === null ? null : { tramosDeCinta: cinta.tramosDeCinta, longitudKm: cinta.longitudKm, vista: vistaRuta, textos: textosRuta },
   cargarJson,
   vista,
@@ -323,7 +366,20 @@ const dock = document.getElementById("dock");
 const medirDock = () => {
   const alto = esMovil() ? Math.ceil(dock.getBoundingClientRect().height) : 0;
   document.documentElement.style.setProperty("--modos-alto", `${alto}px`);
+  medirCortina();
 };
+// Historia #864: la franja de la cortina ocupa lo que no tapan los paneles, como su recorte en el
+// mapa (los dos salen de `relleno()`); al cambiar los paneles se recolocan las dos.
+function medirCortina() {
+  if (vistaHistoria === null) return;
+  const r = relleno();
+  const raiz = document.documentElement.style;
+  for (const lado of ["arriba", "abajo", "izquierda", "derecha"]) raiz.setProperty(`--cortina-${lado}`, `${Math.round(r[lado])}px`);
+  mapa.moverCortina();
+}
+if (vistaHistoria !== null) {
+  new MutationObserver(medirCortina).observe(document.body, { attributes: true, attributeFilter: ["data-ficha", "data-panel", "data-cortina"] });
+}
 globalThis.ResizeObserver ? new ResizeObserver(medirDock).observe(dock) : medirDock();
 globalThis.addEventListener?.("resize", medirDock);
 

@@ -4,7 +4,7 @@
 // Un modo es una entrada de `MODOS`; la barra de modos se construye solo con lo que hay aquí
 // (decisión del fundador, 21-12-2026: sin botones «próximamente»). Un modo nuevo (Historia, Ruta)
 // añade su entrada y, si hace falta, su paleta en `PALETAS` de estilos-capas.js. Un campo opcional
-// (`confianza` de #866, `cinta` de #865) lo valida `validarModos` y lo lee la vista o el controlador.
+// (`confianza` de #866, `cinta` de #865, `cortina` y `apagadas` de #864) lo valida `validarModos` y lo lee la vista o el controlador.
 
 export const MODO_POR_DEFECTO = "caminos";
 
@@ -68,7 +68,36 @@ export const MODOS = Object.freeze([
     // Campo de #865: la vista muestra la tarjeta del modo con el selector de vía y la cinta.
     cinta: true,
   }),
+  // Historia #864 (ADR 0161): «¿cómo era antes?». La base es la ortofoto actual y la cortina deja ver
+  // a su izquierda un vuelo antiguo del IGN. Los trazados van en trazo fino (paleta `hiloFino`) para
+  // que se lea la imagen; los indicios se ofrecen en un ajuste, apagado al entrar. Sin ajuste de
+  // fondo: la base la fija el modo. Solo entra en la barra con sus textos validados (app.js).
+  Object.freeze({
+    id: "historia",
+    nombre: "Historia",
+    capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias", "candidatos"]),
+    ajustes: Object.freeze([
+      Object.freeze({ id: "vias", tipo: "capas", texto: "Vías pecuarias", capas: Object.freeze(["vias_pecuarias"]) }),
+      Object.freeze({ id: "camino", tipo: "capas", texto: "Camino actual", capas: Object.freeze(["camino_actual"]) }),
+      Object.freeze({
+        id: "indicios",
+        tipo: "capas",
+        texto: "Indicios a verificar",
+        capas: Object.freeze(["discrepancias", "candidatos"]),
+      }),
+    ]),
+    // Campo de #864: capas del modo que nacen apagadas (se encienden con su ajuste).
+    apagadas: Object.freeze(["discrepancias", "candidatos"]),
+    fondo: "ortofoto",
+    paleta: "hiloFino",
+    etiquetas: Object.freeze(["discrepancias", "candidatos"]),
+    // Campo de #864: la vista muestra la tarjeta con el selector de vuelo y la cortina.
+    cortina: true,
+  }),
 ]);
+
+// Historia #864: fondo que exige un modo con cortina (la derecha de la cortina es la ortofoto actual).
+export const FONDO_CORTINA = "ortofoto";
 
 const ID = /^[a-z]{1,20}$/;
 const GRUPO_CONTEXTO = "contexto";
@@ -139,6 +168,27 @@ export function validarModos(modos, capas, fondos, paletas, porDefecto = MODO_PO
     if (modo.cinta === true && !(modo.capas.includes(CAPA_VIAS) && modo.capas.includes(CAPA_CONFIANZA))) {
       throw new Error(`El modo ${modo.id} tiene cinta sin encender ${CAPA_VIAS} y ${CAPA_CONFIANZA}`);
     }
+    // #864: `apagadas` son capas del modo que nacen apagadas; cada una tiene que tener su ajuste.
+    if (modo.apagadas !== undefined) {
+      if (!Array.isArray(modo.apagadas)) throw new Error(`El modo ${modo.id} declara «apagadas» sin ser lista`);
+      const enAjustes = new Set(capasDeAjustes(modo));
+      for (const id of modo.apagadas) {
+        if (!modo.capas.includes(id)) throw new Error(`El modo ${modo.id} apaga una capa que no enciende: ${id}`);
+        if (!enAjustes.has(id)) throw new Error(`El modo ${modo.id} apaga una capa sin ajuste: ${id}`);
+      }
+    }
+    if (modo.cortina !== undefined && typeof modo.cortina !== "boolean") {
+      throw new Error(`El modo ${modo.id} declara «cortina» sin ser booleano`);
+    }
+    // #864: la cortina compara un vuelo con la ortofoto actual: el modo fija ese fondo, no deja
+    // cambiarlo desde la fila y dibuja algo encima.
+    if (modo.cortina === true) {
+      if (modo.capas.length === 0) throw new Error(`El modo ${modo.id} tiene cortina sin capas`);
+      if (modo.fondo !== FONDO_CORTINA) throw new Error(`El modo ${modo.id} tiene cortina sin el fondo ${FONDO_CORTINA}`);
+      if (modo.ajustes.some((a) => a.tipo === "fondo")) {
+        throw new Error(`El modo ${modo.id} tiene cortina y un ajuste de fondo`);
+      }
+    }
     if (!idsFondo.has(modo.fondo)) throw new Error(`El modo ${modo.id} usa un fondo que no existe: ${modo.fondo}`);
     if (!Object.hasOwn(paletas ?? {}, modo.paleta)) {
       throw new Error(`El modo ${modo.id} usa una paleta que no existe: ${modo.paleta}`);
@@ -153,9 +203,11 @@ export function modoDe(modos, id, porDefecto = MODO_POR_DEFECTO) {
   return modos.find((m) => m.id === id) ?? modos.find((m) => m.id === porDefecto) ?? modos[0];
 }
 
-// { id de capa: visible } para todas las capas: solo las del modo encendidas.
+// { id de capa: visible } para todas las capas: solo las del modo encendidas (#864: menos las que el
+// modo declara `apagadas`, que se encienden con su ajuste).
 export function visiblesDelModo(modo, capas) {
-  return Object.fromEntries(capas.map((c) => [c.id, modo.capas.includes(c.id)]));
+  const apagadas = modo.apagadas ?? [];
+  return Object.fromEntries(capas.map((c) => [c.id, modo.capas.includes(c.id) && !apagadas.includes(c.id)]));
 }
 
 // Ids de las capas que cubren los ajustes de la fila (sin repetir, en orden de aparición).

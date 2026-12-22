@@ -74,6 +74,18 @@ export const RUTA_PENDIENTES_VALIDACION = Object.freeze({
   sha256: "3dee44b3e2462b5c43c0abac1f8e4299d774df8febcb08e981e6f2572c5ff3bf",
 });
 
+// Historia #864 (ADR 0161): marca de validación del fundador de `CONFIG.textos.historia` (fecha,
+// comentario y sha256 del JSON con claves ordenadas, sin espacios y sin escapar lo no ASCII, como
+// `RECORRIDO_TEXTOS_VALIDACION`). Mientras sea `null`, app.js no pone el modo Historia en la barra
+// (la tabla que recibe el controlador es la de antes). Aprobados tal cual por el fundador el
+// 2026-12-22 (comentario de la issue #864). Cambiar un texto sin renovar la huella hace fallar el
+// test de CA11 de #864.
+export const HISTORIA_TEXTOS_VALIDACION = Object.freeze({
+  fecha: "2026-12-22",
+  comentario: "comentario del fundador en la issue #864 (issuecomment-7954857958)",
+  sha256: "a3fda631dc69da2644266bfbd347563b3356b9817032650c874e0d6d82726c85",
+});
+
 export const CONFIG = Object.freeze({
   // Índice de municipios publicado por `publicar-capas` (#84). Rutas relativas al sitio.
   indice: "datos/indice.json",
@@ -755,6 +767,11 @@ export const CONFIG = Object.freeze({
     precarga: 1,
   }),
 
+  // Historia #864 (ADR 0161): cortina del modo Historia. Por debajo de este zoom no se dibuja ni se
+  // pide ninguna tesela del vuelo (a menos zoom un vuelo antiguo no deja leer los caminos y cada
+  // pantalla serían decenas de `GetMap`). Valor inicial del diseñador, a revisar con el uso.
+  historia: Object.freeze({ zoomMinimo: 13 }),
+
   textos: Object.freeze({
     // Historia #856 (ADR 0154): barra de modos, fila de ajustes y hoja «+N».
     modos: "Modos del mapa",
@@ -797,6 +814,23 @@ export const CONFIG = Object.freeze({
       fin: "Fin del recorrido",
       cerrado: "Recorrido cerrado",
       cierre: Object.freeze({ indicio: "Indicio a verificar", tramo: "Tramo a verificar" }),
+    }),
+    // Historia #864 (modo Historia): literales del comentario del refinador en la issue (#864,
+    // issuecomment-7954284055), aprobados tal cual por el fundador el 2026-12-22 (marca
+    // `HISTORIA_TEXTOS_VALIDACION`). `boton` es copia de `recorrido.boton` (aprobado en #862) y
+    // `aviso`, de `revisionIndicios.avisoImagenes` (aprobado el 2026-12-21, ADR 0155 §4): un test
+    // compara las copias.
+    historia: Object.freeze({
+      titulo: "¿Cómo era antes?",
+      linea: "Izquierda: {periodo}. Derecha: ortofoto actual.",
+      selector: "Vuelo de la izquierda",
+      cortina: "Posición de la cortina",
+      valor: "{p} % con {periodo}",
+      sinDatos: "Acércate a un municipio con datos para comparar vuelos.",
+      lejos: "Acércate más para ver la cortina.",
+      boton: "Ver cómo ha cambiado",
+      sinTramo: "Elige un tramo en el mapa para ver cómo ha cambiado.",
+      aviso: "Las imágenes muestran el terreno en cada vuelo disponible; no prueban por sí solas un corte del camino.",
     }),
     // Historia #865 (modo Ruta): literales del comentario del refinador en la issue (#865),
     // recomendados tal cual; los confirma el fundador al aprobar la PR. `avisoKm` es copia literal

@@ -31,12 +31,17 @@
 //   Mapa.cancelarPunto()            // sale del modo punto sin llamar a nada (Escape, en app.js)
 //   Mapa.ponerMarcaPunto([lon, lat] | null)
 //   Mapa.geometriaDe(capaId, idRasgo) -> geometría GeoJSON | null
+//   Mapa.ponerCortina({ servidor, capaWms, limites, zoomMinimo })  // #864: vuelo WMS a la izquierda
+//   Mapa.moverCortina(fraccion)     // 0..1 de lo que no tapan los paneles; sin argumento, recoloca
+//   Mapa.quitarCortina()            // quita la capa y cancela sus teselas
 //
 // Sin popups: al pulsar un trazado se llama a `alPulsar` y la ficha la pinta la vista en su
 // panel (historia #185).
 
 import { CLAVES, COBERTURA, RADIO_PUNTO, estiloFranjaRecorrer, estiloTrazado } from "./estilos-capas.js";
 
+// Zoom desde el que se piden los rótulos de la ortofoto (historia #864).
+const ROTULOS_ZOOM_MINIMO = 7;
 // Marca del punto de un aviso: el estilo del tramo seleccionado, en círculo (historia #369).
 const CLAVE_MARCA_PUNTO = "candidato";
 
@@ -146,6 +151,8 @@ export function crearMapa(contenedor, opciones) {
     animar = true,
     // Historia #856: zoom desde el que se ven los rótulos de `ponerEtiquetas`.
     etiquetasZoomMin = 15,
+    // Historia #864: `posicionAClip(fraccion, ancho, relleno)` de cortina.js (la inyecta app.js).
+    posicionCortina = (f, ancho, r) => r.izquierda + f * (ancho - r.izquierda - r.derecha),
   } = opciones;
 
   const mapa = L.map(contenedor, {
@@ -226,15 +233,25 @@ export function crearMapa(contenedor, opciones) {
       className: `pc-fondo pc-fondo--${clase}`,
       zIndex,
     });
-    // Un fallo de tesela no toca las capas vectoriales: solo se avisa (CA10 de #85).
-    capa.on("tileerror", () => {
-      if (typeof alFallarTesela === "function") alFallarTesela();
-    });
+    // Un fallo de tesela no toca las capas vectoriales: solo se avisa (CA10 de #85). #864: los
+    // rótulos no cuentan: el IGN no sirve teselas de rótulos sobre el mar a poco zoom y la base
+    // (la imagen) sigue a la vista; el modo Historia entra con la ortofoto también en España.
+    if (clase !== "rotulos") {
+      capa.on("tileerror", () => {
+        if (typeof alFallarTesela === "function") alFallarTesela();
+      });
+    }
     return capa;
   };
   for (const fondo of fondos) {
     const capas = [capaTeselas(fondo.url, fondo, fondo.id, 1)];
-    if (fondo.rotulos) capas.push(capaTeselas(fondo.rotulos, fondo, "rotulos", 2));
+    // #864: a zoom 5 y 6 el IGN responde 400 (XML) a las teselas de rótulos del borde de la vista de
+    // España (mar, Francia, África) y el navegador las bloquea; los rótulos se piden desde el 7
+    // (medido el 2026-12-22, REGISTRY.md). La imagen de la ortofoto no cambia.
+    if (fondo.rotulos) {
+      const minZoom = Math.max(ROTULOS_ZOOM_MINIMO, fondo.minZoom ?? 0);
+      capas.push(capaTeselas(fondo.rotulos, { ...fondo, minZoom }, "rotulos", 2));
+    }
     teselas.set(fondo.id, capas);
   }
 
@@ -245,6 +262,63 @@ export function crearMapa(contenedor, opciones) {
     if (fondoActual !== null) for (const capa of teselas.get(fondoActual)) mapa.removeLayer(capa);
     for (const capa of nuevas) capa.addTo(mapa);
     fondoActual = id;
+  }
+
+  // --- cortina del modo Historia (historia #864, ADR 0161) -----------------------------------
+  // Una sola capa WMS a la vez, encima de la ortofoto y de sus rótulos (a la izquierda se ve solo el
+  // vuelo), recortada con `clip-path` hasta la línea. El recorte se expresa en coordenadas de capa
+  // (las del contenedor de la capa) y se rehace en cada movimiento, zoom o cambio de tamaño. La
+  // línea es un elemento del contenedor del mapa, debajo de los controles y de los avisos.
+  let cortina = null; // { capa, linea }
+  let fraccionCortina = 0.5;
+  function recortarCortina() {
+    if (cortina === null) return;
+    const tam = mapa.getSize();
+    const x = posicionCortina(fraccionCortina, tam.x, relleno());
+    const nw = mapa.containerPointToLayerPoint([0, 0]);
+    const se = mapa.containerPointToLayerPoint([tam.x, tam.y]);
+    const cx = nw.x + x;
+    const contenedor = cortina.capa.getContainer?.();
+    if (contenedor) {
+      contenedor.style.clipPath = `polygon(${nw.x}px ${nw.y}px, ${cx}px ${nw.y}px, ${cx}px ${se.y}px, ${nw.x}px ${se.y}px)`;
+    }
+    cortina.linea.style.left = `${x}px`;
+  }
+  mapa.on?.("move zoom zoomend viewreset resize", recortarCortina);
+  function quitarCortina() {
+    if (cortina === null) return;
+    mapa.removeLayer(cortina.capa); // Leaflet cancela las teselas pendientes
+    cortina.linea.remove();
+    cortina = null;
+  }
+  function ponerCortina({ servidor, capaWms, limites, zoomMinimo }) {
+    quitarCortina();
+    const [oeste, sur, este, norte] = limites;
+    const capa = L.tileLayer.wms(servidor, {
+      layers: capaWms,
+      styles: "",
+      format: "image/jpeg",
+      transparent: false,
+      version: "1.3.0",
+      tileSize: 256,
+      crossOrigin: false,
+      minZoom: zoomMinimo,
+      maxZoom: 19,
+      // Solo el rectángulo del municipio: fuera de él no se pide nada (ADR 0161).
+      bounds: L.latLngBounds([sur, oeste], [norte, este]),
+      className: "pc-fondo pc-fondo--ortofoto pc-fondo--cortina",
+      zIndex: 3,
+    });
+    const linea = L.DomUtil.create("div", "pc-cortina-linea", mapa.getContainer());
+    linea.setAttribute("aria-hidden", "true");
+    cortina = { capa, linea };
+    capa.on("add", recortarCortina);
+    capa.addTo(mapa);
+    recortarCortina();
+  }
+  function moverCortina(fraccion) {
+    if (Number.isFinite(fraccion)) fraccionCortina = Math.min(1, Math.max(0, fraccion));
+    recortarCortina();
   }
 
   // --- atribuciones ---------------------------------------------------------------------
@@ -831,5 +905,8 @@ export function crearMapa(contenedor, opciones) {
     ponerZonasRecorrer,
     destacarViaRecorrer,
     geometriaDe,
+    ponerCortina,
+    moverCortina,
+    quitarCortina,
   };
 }

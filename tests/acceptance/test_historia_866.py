@@ -60,6 +60,7 @@ def test_ca1_barra_con_caminos_y_evidencia_y_enlace_de_hoy(tmp_path: Path) -> No
         "caminos",
         "evidencia",
         "ruta",  # historia #865
+        "historia",  # historia #864
     ]
     assert 'MODO_POR_DEFECTO = "caminos"' in modos
     # El contrato del enlace no cambia (solo valida el formato).

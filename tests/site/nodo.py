@@ -40,6 +40,7 @@ MODULOS = (
     "cinta.js",  # historia #865: cinta de tramos del modo Ruta (pura)
     "config.js",
     "controlador.js",
+    "cortina.js",  # historia #864: cortina del modo Historia (pura)
     "enlace.js",
     "estilos-capas.js",
     "gpx.js",
@@ -53,6 +54,7 @@ MODULOS = (
     "vista-avisos.js",
     "vista-reproductor.js",  # historia #862: el reproductor (DOM inyectado)
     "vista-cinta.js",  # historia #865: tarjeta del modo Ruta
+    "vista-cortina.js",  # historia #864: tarjeta del modo Historia
     "vista.js",
 )
 # Historia #369: el contrato y el inspector de JPEG del Worker, para la comprobación cruzada (CA12).
