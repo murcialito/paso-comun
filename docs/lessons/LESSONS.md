@@ -2897,3 +2897,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `site/mapa.js`, `site/config.js`, capturas del diseñador.
 - El controlador no sabe que «no hay tabla de vuelos» hasta que han terminado **todas** las fuentes que la pueden traer (indicios por zona y candidatos del municipio): decidir con la primera que falta deja el vuelo del enlace por el más antiguo y reescribe el enlace sin él.
   - **Aplica a**: `site/controlador.js`.
+## [2026-12-22] Historia #850 — Isletas y cruces cortos con la red asfaltada del IGN
+
+- `shapely.polygonize(unary_union(líneas))` solo cierra caras si las líneas se tocan en nodos: `unary_union` los crea al partir las líneas en los cruces, así que un anillo hecho de varias líneas (tramos reales y `fictitious`) cierra aunque cada tramo suelto no. Las pruebas sintéticas de glorieta deben poner los vértices del anillo sobre el eje del trozo (n par) para que el intervalo salga exacto a 0,05 m.
+  - **Aplica a**: `adapters/shapely_geometry/enclosed_faces.py` y cualquier prueba con círculos aproximados por polígonos.
+- Un trozo de 20 m que cruza una carretera acaba a 10 m de ella: la prueba «todos los puntos a <= 10 m» es un caso frontera. Los casos sintéticos usan 9,99 m para no depender del redondeo de coma flotante.
+  - **Aplica a**: `domain/road_crossing.py::short_crossing` y sus pruebas.
+

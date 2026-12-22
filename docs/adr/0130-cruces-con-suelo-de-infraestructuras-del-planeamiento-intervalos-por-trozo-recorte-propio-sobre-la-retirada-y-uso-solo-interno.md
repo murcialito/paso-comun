@@ -29,3 +29,5 @@ Revisando indicios en el backoffice (2026-12-08), el fundador vio trozos que sol
 - Medir las líneas de los tramos publicados contra los polígonos en `publicar-discrepancias`: dejaría de ser una señal por trozo y no serviría sin eje (ADR 0128, alternativas).
 - Calcular los km en `tramos-indicio`: acopla un fichero interno a la política de publicación (ADR 0128).
 - Dar prioridad a los polígonos de infraestructuras en el reparto: cambiaría los metros de las 7 categorías y la retirada de #416.
+
+## Enmienda 2026-12-21 (historia #844): ver ADR 0150

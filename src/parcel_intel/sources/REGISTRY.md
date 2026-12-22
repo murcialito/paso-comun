@@ -1285,6 +1285,8 @@ Conclusión de la cadena: la licencia CC BY 4.0 la declara el documento que el p
 
 ---
 
+**Uso nuevo, sin fuente nueva (historia #850, ADR 0150, 2026-12-22).** La capa derivada `camino_asfaltado` (tramos de `roadlink`, ficticios incluidos, CC BY 4.0, atribución del IGN) alimenta `red-ign-trozos`: isletas de glorieta y cruces cortos por trozo de indicio, en un fichero interno. No se publica nada derivado de ella en esta historia y la capa no cambia.
+
 ## Capa de camino actual por municipio — roadlink (historia #27)
 
 Consulta real del **2026-11-26**, `https://api-features.idee.es/collections/roadlink/items` con `bbox` del término (límite del IGN, margen 2 m) en EPSG:25830, `bbox-crs` y `crs` EPSG:25830. Estado: `confirmado`. ADR 0034.
