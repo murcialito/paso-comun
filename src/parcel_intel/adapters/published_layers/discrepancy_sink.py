@@ -367,7 +367,7 @@ def stretches_sidecar(notes: StretchNotes) -> dict[str, object]:
         "muy_cortos": notes.too_short,
         "ids_anteriores": notes.previous_ids,
     }
-    if notes.secondary_stretches:  # solo si los hay: sin ejes secundarios, mismos bytes
+    if notes.secondary_stretches:  # solo si los hay: sin ejes secundarios, la salida de siempre
         document[SECONDARY_STRETCHES_SIDECAR_KEY] = notes.secondary_stretches
     return document
 
