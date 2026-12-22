@@ -462,6 +462,11 @@ export const TEXTOS_NAVEGACION = Object.freeze({
   rechazos_provisionales_buscando: "Buscando tus rechazos provisionales…",
   rechazos_provisionales_error: "No se pudieron leer todas tus notas; el recuento es solo de las leídas.",
   // Motivos rápidos de rechazo (#848): rellenan la nota; no guardan nada solos.
+  // Texto propuesto (#840, ADR 0158): rellena la nota con el texto del paquete; no envía nada.
+  notas_propuestas_leyenda: "Texto propuesto",
+  nota_propuesta_aprobar: "Texto propuesto: aprobar",
+  nota_propuesta_rechazar: "Texto propuesto: rechazar",
+  notas_propuestas_ayuda: "Rellena la nota con un texto calculado de la evidencia; revísalo y confirma con Aprobar o Rechazar.",
   motivos_rapidos_leyenda: "Motivos rápidos de rechazo",
   motivos_rapidos_ayuda: "Rellena la nota; confirma con Rechazar.",
   motivos_rapidos: Object.freeze({

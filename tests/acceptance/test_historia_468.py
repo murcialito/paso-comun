@@ -259,7 +259,8 @@ def test_ca5_paquete_2_y_ficha(capsys: pytest.CaptureFixture[str], tmp_path: Pat
     schema = PACKAGE_KEYS
     assert isinstance(schema, _Obj)
     cabecera = _js("paquete.CABECERA")
-    assert set(sections) | set(cabecera) == set(schema.fields)
+    opcionales = _js("paquete.CLAVES_OPCIONALES_PAQUETE")  # #840, ADR 0158
+    assert set(sections) | set(cabecera) | set(opcionales) == set(schema.fields)
     # Los rótulos de la ficha cubren los valores y coincidencias del dominio.
     valores = _js("Object.keys(config.TEXTOS.franja.valores)")
     assert sorted(valores) == sorted(get_args(SourceValue))

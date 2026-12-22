@@ -9,8 +9,10 @@ import { contadorTexto, horaTexto } from "./decision.js";
 // ofrecen; indicios, y tramos desde #839), `motivosRapidos` (claves de los motivos de rechazo rápido, #848) y `ayuda(clave)` del glosario (o una función que devuelve `null`).
 // `textosCalificativo` (#839): `{leyenda, nota}` del grupo; por defecto, los de la aprobación de un
 // indicio. En los tramos son los del rechazo y el grupo sigue a los motivos rápidos de rechazo.
+// `notasPropuestas` (#840, ADR 0158): `{aprobado, rechazado}` del paquete (`notaPropuesta`) o `null`;
+// con valor, dos botones que rellenan la nota con ese texto; no envían nada.
 export function crearVistaDecision(documento, textos, decisiones = ["aprobado", "rechazado", "dudoso"], extra = {}) {
-  const { nav = null, calificativos = [], motivosRapidos = [], ayuda = () => null, textosCalificativo = null } = extra;
+  const { nav = null, calificativos = [], motivosRapidos = [], ayuda = () => null, textosCalificativo = null, notasPropuestas = null } = extra;
   const leyendaCalificativo = textosCalificativo?.leyenda ?? nav?.calificativo_leyenda;
   const notaDelCalificativo = textosCalificativo?.nota ?? nav?.calificativo_solo_aprobar;
   function el(tag, clase = null, texto = null) {
@@ -118,8 +120,27 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
     grupoMotivos.appendChild(fila);
     grupoMotivos.appendChild(el("p", "pc-ficha-nota", nav.motivos_rapidos_ayuda));
   }
-  const botonesTodos = [...todos, ...Object.values(botonesMotivo)];
-  for (const n of [etiqueta, nota, contador, grupoMotivos, grupoCalificativos, botones, mensaje]) if (n) formulario.appendChild(n);
+  // Texto propuesto (#840): un botón por decisión con texto; van antes de los motivos rápidos.
+  const botonesPropuesta = {};
+  let grupoPropuestas = null;
+  if (notasPropuestas !== null && nav) {
+    grupoPropuestas = el("fieldset", "pc-decision__motivos-rapidos pc-decision__notas-propuestas");
+    grupoPropuestas.setAttribute("data-notas-propuestas", "");
+    grupoPropuestas.appendChild(el("legend", null, nav.notas_propuestas_leyenda));
+    const fila = el("div", "pc-decision__motivos-botones");
+    const rotulos = { aprobado: nav.nota_propuesta_aprobar, rechazado: nav.nota_propuesta_rechazar };
+    for (const id of ["aprobado", "rechazado"]) {
+      const b = el("button", "pc-boton pc-boton--motivo", rotulos[id]);
+      b.setAttribute("type", "button");
+      b.setAttribute("data-nota-propuesta", id);
+      botonesPropuesta[id] = b;
+      fila.appendChild(b);
+    }
+    grupoPropuestas.appendChild(fila);
+    grupoPropuestas.appendChild(el("p", "pc-ficha-nota", nav.notas_propuestas_ayuda));
+  }
+  const botonesTodos = [...todos, ...Object.values(botonesPropuesta), ...Object.values(botonesMotivo)];
+  for (const n of [etiqueta, nota, contador, grupoPropuestas, grupoMotivos, grupoCalificativos, botones, mensaje]) if (n) formulario.appendChild(n);
 
   for (const n of [titulo, intro, estado, motivo, cerrado, desempate, formulario]) raiz.appendChild(n);
   ocultar(motivo, true);
@@ -172,11 +193,14 @@ export function crearVistaDecision(documento, textos, decisiones = ["aprobado", 
     botones: Object.fromEntries(todos.map((b) => [b.getAttribute("data-decision"), b])),
     botonesMotivo,
     textoMotivo: (id) => nav?.motivos_rapidos[id] ?? null,
-    // Escribe la nota, actualiza el contador y deja el foco en «Rechazar».
-    ponerNota: (texto) => {
+    botonesPropuesta,
+    textoPropuesto: (id) => notasPropuestas?.[id] ?? null,
+    // Escribe la nota, actualiza el contador y deja el foco en el botón de `foco` (por defecto,
+    // «Rechazar»; el texto propuesto de aprobar lo deja en «Aprobar», #840).
+    ponerNota: (texto, foco = "rechazado") => {
       nota.value = texto;
       contador.textContent = contadorTexto(texto.length);
-      rechazar.focus?.();
+      (foco === "aprobado" ? aprobar : rechazar).focus?.();
     },
     campoNota: nota,
     leerNota: () => nota.value ?? "",

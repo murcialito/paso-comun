@@ -2846,6 +2846,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - **Lección** (#843): al añadir claves a un fichero interno versionado, el lector pydantic las declara opcionales («ausente en @3») y el umbral nuevo se excluye con `exclude_none` al pasar los umbrales al dominio: así un fichero viejo falla por `STRETCH_FILE_METHOD` y no por `STRETCH_FILE_INVALID`.
 - **Lección** (#843): `ReviewableIndicio.stretch` no lleva `longitud_m` (alimenta la huella); para leer la longitud publicada hay que ir a `item.feature.properties["tramo"]`. Y la fixture de #316 no tiene tramos `con_eje`: para un caso con tramos publicados usa el escenario de #459.
   - **Aplica a**: `src/parcel_intel/domain/indicio_stretches.py`, `src/parcel_intel/adapters/indicio_stretch_files/`, `src/parcel_intel/domain/review_transfer_elements.py`, `tests/acceptance/test_historia_843.py`.
+## [2026-12-22] Historia #840 — texto de nota propuesto en el paquete de revisión
+
+- **Lección** (#840): una clave opcional nueva de primer nivel en `paquete@2` rompe tres cruces que suponían «claves de primer nivel = `CABECERA` ∪ `SECCIONES`» (`test_historia_394` CA7, `test_historia_468` CA5 y `ficha.test.mjs` H394 CA7) y el test de revisión ciega de #393, que buscaba `aprobado`/`rechazado` en el texto. Declara la clave en `CLAVES_OPCIONALES_PAQUETE` de `paquete.js` y haz que los cruces la sumen, en vez de añadirla a `SECCIONES` (no es una sección que se pinte).
+  - **Aplica a**: `infra/revision-worker/public/js/paquete.js`, `domain/evidence_package.py` (`PACKAGE_KEYS`), tests de las historias #393, #394 y #468.
+- **Lección** (#840): con `overlap_fraction` (piezas de 1 m, punto medio, `<=`), un caso frontera «49 %» se fija a mano con la línea de referencia sobre el propio tramo y terminada 10 m antes del punto medio 49: tramo 0..100, referencia 0..39 → cubiertos 0,5..48,5 = 49 %; con 0..40, 50 %. A 10 m exactos en paralelo cuenta como cubierto; a 11 m, no.
+  - **Aplica a**: tests de reglas por distancia a una capa lineal.
 
 ## [2026-12-22] Historia #862 — Reproductor del recorrido por los vuelos
 

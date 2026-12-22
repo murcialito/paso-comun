@@ -7,6 +7,7 @@
 // página son fijos y nunca repiten un valor leído (CA9).
 
 import { CORTES_CONFIANZA, ROTULOS_SENAL, TEXTOS } from "./config.js";
+import { MAX_NOTA } from "./decision.js";
 import { enlacesExternos } from "./enlaces-externos.js";
 
 export const ESQUEMA_PAQUETE = "paquete@2";
@@ -46,6 +47,11 @@ export const SECCIONES = Object.freeze([
   "conexiones",
   "hojas_renovacion",
 ]);
+
+// Claves opcionales de primer nivel (#840, ADR 0158): un paquete antiguo sin ellas vale y un bloque
+// mal formado no hace fallar la ficha (solo deja sin sus controles). No son secciones de la ficha.
+export const CLAVES_OPCIONALES_PAQUETE = Object.freeze(["nota_propuesta"]);
+export const METODO_NOTA_PROPUESTA = "nota_propuesta@1";
 
 export const CAPAS = Object.freeze(["vias_pecuarias", "camino_actual", "camino_asfaltado"]);
 
@@ -163,7 +169,9 @@ const CONTENIDO = Object.freeze({
 export function validarPaquete(json, { municipio, candidato }) {
   try {
     if (!esObjeto(json)) return { ok: false };
-    const claves = Object.keys(json).sort();
+    const claves = Object.keys(json)
+      .filter((c) => !CLAVES_OPCIONALES_PAQUETE.includes(c))
+      .sort();
     const esperadas = [...CABECERA, ...SECCIONES].sort();
     if (claves.length !== esperadas.length || claves.some((c, i) => c !== esperadas[i])) return { ok: false };
     if (json.esquema !== ESQUEMA_PAQUETE) return { ok: false };
@@ -189,6 +197,21 @@ export function validarPaquete(json, { municipio, candidato }) {
     return { ok: true, paquete: json };
   } catch {
     return { ok: false };
+  }
+}
+
+// Texto de nota propuesto (#840, ADR 0158): `{aprobado, rechazado}` o `null` si falta, no es un
+// objeto, el método no es `nota_propuesta@1` o algún texto está vacío o pasa de `MAX_NOTA`. Solo
+// lee el paquete ya descargado: igual para toda revisora (ADR 0089).
+export function notaPropuesta(paquete) {
+  try {
+    const bloque = esObjeto(paquete) ? paquete.nota_propuesta : undefined;
+    if (!esObjeto(bloque) || bloque.metodo !== METODO_NOTA_PROPUESTA) return null;
+    const vale = (t) => esTextoNoVacio(t) && t.length <= MAX_NOTA;
+    if (!vale(bloque.aprobado) || !vale(bloque.rechazado)) return null;
+    return { aprobado: bloque.aprobado, rechazado: bloque.rechazado };
+  } catch {
+    return null;
   }
 }
 

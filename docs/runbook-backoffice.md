@@ -338,6 +338,12 @@ uv run python -m parcel_intel.cli.main datos-privados subir-paquetes --municipio
 - Los paquetes de candidatos reflejan lo publicado cuando se generaron. Para actualizarlos hay que
   regenerar y volver a subir; una decisión sobre un paquete viejo no se cuela (`409 huella_caducada`).
 - Lo publicado (los indicios) llega al backoffice en una hora como mucho, sin hacer nada.
+- **Texto de nota propuesto (historia #840, ADR 0158).** Los paquetes generados antes de #840 no
+  llevan `nota_propuesta` y la ficha no muestra los botones «Texto propuesto». Para que aparezcan hay
+  que regenerar con `paquete-evidencia` y volver a subir con `datos-privados subir-paquetes`. Orden:
+  primero se fusiona la PR de #840 en `main` (el front que admite la clave opcional) y después se
+  regeneran y suben los paquetes, que disparan el despliegue. Al revés, un front anterior a #840
+  rechazaría los paquetes nuevos por llevar una clave desconocida y la ficha daría error.
 
 ### Decisiones a `curated/` automáticas (historia #711, ADR 0127)
 

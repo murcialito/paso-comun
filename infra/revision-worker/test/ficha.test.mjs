@@ -11,6 +11,7 @@ import { FONDOS, ROTULOS_SENAL, TEXTOS } from "../public/js/config.js";
 import { escaparTexto } from "../public/js/mapa-ficha.js";
 import {
   CABECERA,
+  CLAVES_OPCIONALES_PAQUETE,
   HOSTS_IMAGEN,
   SECCIONES,
   esUrlImagenAdmitida,
@@ -389,7 +390,10 @@ test("H394 CA5: el aviso del paquete va arriba en la ficha, en la carga y en el 
 // --- CA7: cobertura del paquete -----------------------------------------------------------------
 
 test("H394 CA7: SECCIONES y CABECERA cubren todas las claves de primer nivel del paquete", () => {
-  const claves = Object.keys(paqueteDe("completa", DOS_PARTES)).sort();
+  // Las claves opcionales (#840, ADR 0158) no son secciones: se quitan antes de comparar.
+  const claves = Object.keys(paqueteDe("completa", DOS_PARTES))
+    .filter((c) => !CLAVES_OPCIONALES_PAQUETE.includes(c))
+    .sort();
   assert.deepEqual([...CABECERA, ...SECCIONES].sort(), claves);
   assert.equal(new Set([...CABECERA, ...SECCIONES]).size, claves.length);
 });
