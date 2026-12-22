@@ -15,7 +15,7 @@ import math
 import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from typing import Literal
+from typing import Final, Literal
 
 from parcel_intel.domain.discrepancy import DiscrepancyKind
 from parcel_intel.domain.discrepancy_criterion import SourceKind
@@ -34,7 +34,7 @@ from parcel_intel.domain.strip_axis import (
     StripAxis,
 )
 
-STRETCH_METHOD = "tramos_indicio@3"
+STRETCH_METHOD = "tramos_indicio@4"
 STRETCH_ID_KEY = "tramos_indicio@1"
 """Clave del hash del id `ti-`: fija desde @1 para que los ids no cambien al subir de método."""
 STRETCH_ID_PREFIX = "ti-"
@@ -53,6 +53,10 @@ STRETCH_MERGE_GAP_M = 25.0
 """Huecos ≤ esto entre intervalos se funden (inclusivo)."""
 STRETCH_MIN_LENGTH_M = 50.0
 """Un tramo más corto que esto (estricto) es `muy_corto`: se marca y se cuenta."""
+STRETCH_DISCARD_BELOW_M = 10.0
+"""Un grupo de km más corto que esto (estricto) no es tramo: no se escribe ni se publica
+(ADR 0149, historia #843). Valor inicial NO validado: la incertidumbre del propio método
+(`STRETCH_MAX_OFFSET_MIN_M`, `STRETCH_MAX_JUMP_M`). Cambiarlo sube `STRETCH_METHOD`."""
 
 AXIS_INDEX_CELL_M = 50.0
 
@@ -64,6 +68,7 @@ NoAxisReason = Literal[
     "sin_eje_no_ordenable",
     "sin_tramos_sobre_eje",
     "sin_tramos_en_municipio",
+    "sin_tramos_significativos",
 ]
 PieceReason = Literal[
     "indicio_sin_eje",
@@ -71,7 +76,13 @@ PieceReason = Literal[
     "salto_de_proyeccion",
     "sin_longitud_sobre_eje",
     "tramo_fuera_del_municipio",
+    "tramo_no_significativo",
 ]
+
+UNPUBLISHED_NO_AXIS_REASONS: Final[frozenset[str]] = frozenset(
+    {"sin_tramos_en_municipio", "sin_tramos_significativos"}
+)
+"""Motivos de indicio sin tramos que lo dejan fuera de la publicación (#793, #843)."""
 
 _DECIMALS = 2
 _SHARE_DECIMALS = 3
@@ -118,6 +129,15 @@ class IndicioStretches:
     no_axis_detail: AxisDetail | None
     stretches: tuple[IndicioStretch, ...]  # por km_start
     pieces: tuple[PieceMapping, ...]  # uno por trozo de indicio_pieces, por k
+    discarded_km: tuple[tuple[float, float], ...] = ()
+    """Km (0,01 m) de los grupos descartados por medir < `STRETCH_DISCARD_BELOW_M`, por
+    inicio (ADR 0149). Solo para el rastro y los recuentos: nunca se publica."""
+
+
+def stretches_unpublished(entry: IndicioStretches) -> bool:
+    """El indicio no se publica: no le queda ningún tramo dentro del municipio o con
+    longitud significativa (#793, #843)."""
+    return entry.no_axis_reason in UNPUBLISHED_NO_AXIS_REASONS
 
 
 @dataclass(frozen=True)
@@ -390,7 +410,10 @@ def compute_stretches(
 
     Cada tramo mide su `share_in_municipality` contra `municipality_rings` (el límite del
     informe); el de parte 0 no se escribe y sus trozos llevan `tramo_fuera_del_municipio`;
-    sin ningún tramo que quede, el indicio es `sin_tramos_en_municipio` (enmienda #793)."""
+    sin ningún tramo que quede, el indicio es `sin_tramos_en_municipio` (enmienda #793). Un
+    grupo dentro que mide < `STRETCH_DISCARD_BELOW_M` tampoco se escribe: sus km van a
+    `discarded_km`, sus trozos llevan `tramo_no_significativo` y, sin otro tramo ni grupo
+    fuera, el indicio es `sin_tramos_significativos` (ADR 0149)."""
     rings = (
         municipality_rings
         if isinstance(municipality_rings, MunicipalityRings)
@@ -430,6 +453,8 @@ def compute_stretches(
     stretches: list[IndicioStretch] = []
     group_stretch: list[int | None] = []
     outside_groups: set[int] = set()  # grupos con tramo, descartado por caer fuera del municipio
+    short_groups: set[int] = set()  # grupos dentro, descartados por cortos (ADR 0149)
+    discarded_km: list[tuple[float, float]] = []
     for group_index, (start, end) in enumerate(groups):
         km_start = round(start, _DECIMALS) + 0.0
         km_end = round(end, _DECIMALS) + 0.0
@@ -442,6 +467,11 @@ def compute_stretches(
         if share == 0.0:
             group_stretch.append(None)
             outside_groups.add(group_index)
+            continue
+        if length < STRETCH_DISCARD_BELOW_M:
+            group_stretch.append(None)
+            short_groups.add(group_index)
+            discarded_km.append((km_start, km_end))
             continue
         group_stretch.append(len(stretches))
         stretches.append(
@@ -466,10 +496,14 @@ def compute_stretches(
         weights: dict[int, tuple[float, int]] = {}
         kept_intervals: list[tuple[float, float]] = []
         in_outside = False
+        in_short = False
         for start, end in per_piece[k]:
             group = bisect.bisect_right(starts, start) - 1
             if group in outside_groups:
                 in_outside = True
+                continue
+            if group in short_groups:
+                in_short = True
                 continue
             position = group_stretch[group]
             if position is None:
@@ -487,6 +521,8 @@ def compute_stretches(
             reason: PieceReason
             if in_outside:
                 reason = "tramo_fuera_del_municipio"
+            elif in_short:
+                reason = "tramo_no_significativo"
             elif not _sub_pieces(piece):
                 reason = "sin_longitud_sobre_eje"
             elif not any_inside[k]:
@@ -513,7 +549,12 @@ def compute_stretches(
 
     no_axis_reason: NoAxisReason | None = None
     if not stretches:
-        no_axis_reason = "sin_tramos_en_municipio" if outside_groups else "sin_tramos_sobre_eje"
+        if outside_groups:
+            no_axis_reason = "sin_tramos_en_municipio"
+        elif short_groups:
+            no_axis_reason = "sin_tramos_significativos"
+        else:
+            no_axis_reason = "sin_tramos_sobre_eje"
     return IndicioStretches(
         record_id=record_id,
         kind=kind,
@@ -523,6 +564,7 @@ def compute_stretches(
         no_axis_detail=None,
         stretches=tuple(stretches),
         pieces=tuple(mappings),
+        discarded_km=tuple(discarded_km),
     )
 
 
@@ -545,6 +587,7 @@ _NO_AXIS_REASONS: frozenset[str] = frozenset(
         "sin_eje_no_ordenable",
         "sin_tramos_sobre_eje",
         "sin_tramos_en_municipio",
+        "sin_tramos_significativos",
     }
 )
 _PIECE_REASONS: frozenset[str] = frozenset(
@@ -554,6 +597,7 @@ _PIECE_REASONS: frozenset[str] = frozenset(
         "salto_de_proyeccion",
         "sin_longitud_sobre_eje",
         "tramo_fuera_del_municipio",
+        "tramo_no_significativo",
     }
 )
 
@@ -573,6 +617,7 @@ def stretch_thresholds() -> dict[str, float]:
         "salto_max_m": STRETCH_MAX_JUMP_M,
         "hueco_fusion_m": STRETCH_MERGE_GAP_M,
         "longitud_minima_m": STRETCH_MIN_LENGTH_M,
+        "longitud_descarte_m": STRETCH_DISCARD_BELOW_M,
     }
 
 
@@ -623,8 +668,22 @@ def _check_indicio_stretches(indicio: IndicioStretches, municipality_code: str) 
             raise invalid
         ids.add(stretch.stretch_id)
         previous_end = stretch.km_end
+    previous_discarded: float | None = None
+    for km_a, km_b in indicio.discarded_km:
+        if (
+            not km_a < km_b
+            or not km_b - km_a < STRETCH_DISCARD_BELOW_M
+            or (previous_discarded is not None and not previous_discarded < km_a)
+            or any(km_a < s.km_end and s.km_start < km_b for s in indicio.stretches)
+        ):
+            raise invalid
+        previous_discarded = km_b
+    if indicio.no_axis_reason == "sin_tramos_significativos" and not indicio.discarded_km:
+        raise invalid
     for piece in indicio.pieces:
         if piece.reason is not None and piece.reason not in _PIECE_REASONS:
+            raise invalid
+        if piece.reason == "tramo_no_significativo" and not indicio.discarded_km:
             raise invalid
         if piece.reason is not None and piece.km_intervals:
             raise invalid  # un trozo con motivo no cubre km

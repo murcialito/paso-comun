@@ -52,6 +52,7 @@ from parcel_intel.domain.indicio_stretches import (
     STRETCH_FILE_MISMATCH,
     STRETCH_FILE_MISSING,
     STRETCH_ID_RE,
+    UNPUBLISHED_NO_AXIS_REASONS,
     IndicioStretch,
     IndicioStretches,
     MunicipalIndicioStretchReport,
@@ -141,8 +142,8 @@ COLLECTION_KEYS = {
     "recorrido",  # #880, ADR 0155: tabla de vuelos
 }
 NO_AXIS_REASONS: tuple[NoAxisReason, ...] = tuple(
-    reason for reason in get_args(NoAxisReason) if reason != "sin_tramos_en_municipio"
-)  # #793: ese motivo no se publica (test_historia_793)
+    reason for reason in get_args(NoAxisReason) if reason not in UNPUBLISHED_NO_AXIS_REASONS
+)  # #793 y #843: esos motivos no se publican (test_historia_793, test_historia_843)
 
 
 # --- Utilidades -----------------------------------------------------------------------
@@ -414,7 +415,7 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
     block = published["sidecar"]["tramos"]
     assert set(block) == set(STRETCHES_SIDECAR_KEYS)
     assert block["formato"] == PUBLISHED_FORMAT == "indicios_por_tramo@1"
-    assert block["metodo"] == "tramos_indicio@3"
+    assert block["metodo"] == "tramos_indicio@4"
     assert block["metodo_eje"] == "eje_franja_voronoi@1"
     assert block["id_publico"] == "tramo_publico@1"
     assert block["umbrales"]["nota"] == "valores iniciales no validados"

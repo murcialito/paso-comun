@@ -142,9 +142,9 @@ def test_ca5_metodo_3_con_id_estable_y_el_2_se_rechaza(
 ) -> None:
     """CA5. `STRETCH_METHOD` pasa a `tramos_indicio@3` (`STRETCH_ID_KEY` sigue en @1); un
     fichero de tramos @2 falla en `publicar-discrepancias` con `STRETCH_FILE_METHOD`."""
-    assert st.STRETCH_METHOD == "tramos_indicio@3" and st.STRETCH_ID_KEY == "tramos_indicio@1"
+    assert st.STRETCH_METHOD == "tramos_indicio@4" and st.STRETCH_ID_KEY == "tramos_indicio@1"
     data = _load(pipeline["tramos"] / f"{INE}.json")
-    assert data["metodo"] == "tramos_indicio@3"
+    assert data["metodo"] == "tramos_indicio@4"
     data["metodo"] = "tramos_indicio@2"
     for indicio in data["indicios"]:
         for stretch in indicio["tramos"]:

@@ -200,3 +200,38 @@ def test_carry_encadena_y_por_persona_gana_la_mas_reciente() -> None:
     assert [copy for copy, _ in carried["b000000000000002"]] == [("ana", when, "ok->1->2")]
     (_, root) = carried["b000000000000002"][0]
     assert root == ("ana", when, "ok")
+
+
+def test_tramo_viejo_corto_sin_traslado_es_no_significativo() -> None:
+    """#843, ADR 0149: bajo `STRETCH_DISCARD_BELOW_M`, `sin_pareja` y `solape_insuficiente`
+    pasan a `tramo_no_significativo`; los demás motivos y los traslados no cambian."""
+    short = "a000000000000001"
+    old = [
+        replace(_element(short), length_m=8.0),
+        replace(_element("a000000000000002"), length_m=10.0),
+        replace(_element("a000000000000003", indicio="c000000000000003"), length_m=8.0),
+        replace(_element("a000000000000004", indicio="c000000000000004"), length_m=8.0),
+    ]
+    new = [
+        _element("b000000000000003", indicio="c000000000000003", km=(0.8, 2.0)),
+        _element("b000000000000004", indicio="c000000000000004", kind="otro"),
+    ]
+    transfers, missing = match_elements("indicios", old, new, {o.element_id for o in old})
+    assert transfers == ()
+    assert {n.origin_id: n.reason for n in missing} == {
+        short: "tramo_no_significativo",  # sin pareja y 8 m
+        "a000000000000002": "sin_pareja",  # 10 m: la regla del ADR 0148 sin cambios
+        "a000000000000003": "tramo_no_significativo",  # solape insuficiente y 8 m
+        "a000000000000004": "tipo_distinto",
+    }
+    # Con pareja única se traslada aunque sea corto (no se adelanta al emparejamiento).
+    pair = [_element("b000000000000001", km=(0.0, 1.2))]
+    transfers, missing = match_elements("indicios", old[:1], pair, {short})
+    assert [t.target_id for t in transfers] == ["b000000000000001"] and missing == ()
+
+
+def test_vista_de_un_indicio_lleva_su_longitud() -> None:
+    (item,) = tr.items([tr.Spec("a000000000000001", "c000000000000001", (0.0, 0.008))])
+    assert indicio_element(item).length_m == 8.0
+    (no_axis,) = tr.items([tr.Spec("a000000000000001", "c000000000000001", None)])
+    assert indicio_element(no_axis).length_m is None
