@@ -6,7 +6,7 @@ import pytest
 
 from parcel_intel.domain import indicio_stretches as st
 from parcel_intel.domain.geometry import Line
-from parcel_intel.domain.strip_axis import StripAxis
+from parcel_intel.domain.strip_axis import SecondaryAxis, StripAxis
 from tests.km_support import k0
 
 WORLD = (((-1e9, -1e9), (1e9, -1e9), (1e9, 1e9), (-1e9, 1e9)),)  # lo contiene todo
@@ -157,3 +157,59 @@ def test_descarte_bajo_el_minimo_estricto_y_tras_fundir() -> None:
     assert only.no_axis_reason == "sin_tramos_significativos"
     assert st.stretches_unpublished(only)
     assert not st.stretches_unpublished(short)
+
+
+# --- Ejes secundarios (historia #904, ADR 0160) -------------------------------------------
+
+
+def _t_axis() -> StripAxis:
+    return StripAxis(
+        "vp-2804399",
+        ((X, Y), (X + 1000.0, Y)),
+        1000.0,
+        1,
+        0,
+        (),
+        2000.0,
+        (SecondaryAxis(1, "ramal", 0, 500.0, ((X + 500.0, Y), (X + 500.0, Y + 300.0)), 300.0),),
+    )
+
+
+def test_axis_set_projector_zona_de_empalme_y_empate() -> None:
+    projector = st.AxisSetProjector(_t_axis())
+    assert projector.numbers == (0, 1)
+    a = projector.project((X + 500.0, Y + 4.0), 10.0)
+    b = projector.project((X + 500.0, Y + 6.0), 10.0)
+    assert projector.choose(a, b, 10.0) == 0  # a 4 y 6 m del km 0 del ramal: zona de empalme
+    a = projector.project((X + 500.0, Y + 20.0), 10.0)
+    b = projector.project((X + 500.0, Y + 21.0), 10.0)
+    assert projector.choose(a, b, 10.0) == 1
+    assert projector.sub_line(1, 20.0, 21.0) == ((X + 500.0, Y + 20.0), (X + 500.0, Y + 21.0))
+    # Una parte no tiene zona de empalme; con la misma distancia, gana el número menor.
+    part = StripAxis(
+        "vp-2804399",
+        ((X, Y), (X + 100.0, Y)),
+        100.0,
+        2,
+        0,
+        (),
+        1.0,
+        (SecondaryAxis(1, "parte", None, None, ((X, Y + 4.0), (X + 100.0, Y + 4.0)), 100.0),),
+    )
+    projector = st.AxisSetProjector(part)
+    a = projector.project((X + 50.0, Y + 2.0), 10.0)
+    b = projector.project((X + 51.0, Y + 2.0), 10.0)
+    assert projector.choose(a, b, 10.0) == 0
+    a = projector.project((X + 1.0, Y + 3.0), 10.0)
+    b = projector.project((X + 2.0, Y + 3.0), 10.0)
+    assert projector.choose(a, b, 10.0) == 1
+
+
+def test_eje_dominante() -> None:
+    assert st.dominant_axis(()) == 0
+    intervals = (
+        st.KmInterval(0, 0.0, 10.0),
+        st.KmInterval(1, 0.0, 30.0),
+        st.KmInterval(2, 0.0, 30.0),
+    )
+    assert st.dominant_axis(intervals) == 1

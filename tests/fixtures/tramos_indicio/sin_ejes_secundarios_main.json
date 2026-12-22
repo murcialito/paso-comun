@@ -5,7 +5,7 @@
    "detalle": null,
    "eje": "si",
    "huecos_m": [],
-   "longitud_eje_m": 1402.43,
+   "longitud_eje_m": 1400.0,
    "longitud_idem_m": 1000.0,
    "partes": 1,
    "partes_descartadas": 0,
@@ -15,7 +15,7 @@
    "detalle": null,
    "eje": "si",
    "huecos_m": [],
-   "longitud_eje_m": 2005.46,
+   "longitud_eje_m": 2000.0,
    "longitud_idem_m": 1000.0,
    "partes": 1,
    "partes_descartadas": 0,
@@ -25,9 +25,9 @@
    "detalle": null,
    "eje": "si",
    "huecos_m": [
-    202.0
+    200.0
    ],
-   "longitud_eje_m": 1812.91,
+   "longitud_eje_m": 1800.0,
    "longitud_idem_m": 1000.0,
    "partes": 2,
    "partes_descartadas": 0,
@@ -37,7 +37,7 @@
    "detalle": null,
    "eje": "si",
    "huecos_m": [],
-   "longitud_eje_m": 1505.46,
+   "longitud_eje_m": 1500.0,
    "longitud_idem_m": 1000.0,
    "partes": 1,
    "partes_descartadas": 0,
@@ -47,7 +47,7 @@
    "detalle": null,
    "eje": "si",
    "huecos_m": [],
-   "longitud_eje_m": 1005.46,
+   "longitud_eje_m": 1000.0,
    "longitud_idem_m": 1000.0,
    "partes": 1,
    "partes_descartadas": 0,
@@ -65,38 +65,22 @@
     {
      "geometria": [
       [
-       460005.0,
-       4435995.0
-      ],
-      [
-       460010.0,
+       460000.0,
        4436000.0
       ],
       [
-       460791.0,
+       460800.0,
        4436000.0
       ],
       [
-       460798.29,
-       4436001.71
-      ],
-      [
        460800.0,
-       4436009.0
-      ],
-      [
-       460800.0,
-       4436590.0
-      ],
-      [
-       460795.0,
-       4436595.0
+       4436600.0
       ]
      ],
-     "id": "ti-b9efb85d851b7f26",
-     "km_fin": 1396.77,
-     "km_inicio": 5.66,
-     "longitud_m": 1391.11,
+     "id": "ti-00417784e97ad142",
+     "km_fin": 1400.0,
+     "km_inicio": 0.0,
+     "longitud_m": 1400.0,
      "municipio": "28043",
      "municipios_via": [
       "28043"
@@ -110,14 +94,14 @@
     {
      "intervalos_km": [
       [
-       5.66,
-       1396.77
+       0.0,
+       1400.0
       ]
      ],
      "longitud_m": 1400.0,
      "motivo": null,
      "otros_tramos": [],
-     "tramo": "ti-b9efb85d851b7f26",
+     "tramo": "ti-00417784e97ad142",
      "trozo": 0
     }
    ],
@@ -133,26 +117,18 @@
     {
      "geometria": [
       [
-       460004.95,
-       4434994.95
-      ],
-      [
-       460010.0,
+       460000.0,
        4435000.0
       ],
       [
-       461990.0,
+       462000.0,
        4435000.0
-      ],
-      [
-       461995.05,
-       4434994.95
       ]
      ],
-     "id": "ti-efaafb6b5cf741cf",
-     "km_fin": 1999.87,
-     "km_inicio": 5.59,
-     "longitud_m": 1994.28,
+     "id": "ti-8cb08c649fe3ba47",
+     "km_fin": 2000.0,
+     "km_inicio": 0.0,
+     "longitud_m": 2000.0,
      "municipio": "28043",
      "municipios_via": [
       "28043"
@@ -166,14 +142,14 @@
     {
      "intervalos_km": [
       [
-       5.59,
-       1999.87
+       0.0,
+       2000.0
       ]
      ],
      "longitud_m": 4096.01,
      "motivo": null,
      "otros_tramos": [],
-     "tramo": "ti-efaafb6b5cf741cf",
+     "tramo": "ti-8cb08c649fe3ba47",
      "trozo": 0
     }
    ],
@@ -197,9 +173,9 @@
        4435000.0
       ]
      ],
-     "id": "ti-5cc2164fb0e9049e",
-     "km_fin": 802.73,
-     "km_inicio": 202.73,
+     "id": "ti-103fe904cbae5de9",
+     "km_fin": 800.0,
+     "km_inicio": 200.0,
      "longitud_m": 600.0,
      "municipio": "28043",
      "municipios_via": [
@@ -214,27 +190,27 @@
     {
      "intervalos_km": [
       [
-       202.73,
-       802.73
+       200.0,
+       800.0
       ]
      ],
      "longitud_m": 600.0,
      "motivo": null,
      "otros_tramos": [],
-     "tramo": "ti-5cc2164fb0e9049e",
+     "tramo": "ti-103fe904cbae5de9",
      "trozo": 0
     },
     {
      "intervalos_km": [
       [
-       202.73,
-       802.73
+       200.0,
+       800.0
       ]
      ],
      "longitud_m": 600.0,
      "motivo": null,
      "otros_tramos": [],
-     "tramo": "ti-5cc2164fb0e9049e",
+     "tramo": "ti-103fe904cbae5de9",
      "trozo": 1
     }
    ],
@@ -258,9 +234,9 @@
        4435000.0
       ]
      ],
-     "id": "ti-a187afc3ab1ecd2c",
-     "km_fin": 402.73,
-     "km_inicio": 102.73,
+     "id": "ti-e63ec4d2afbbeb87",
+     "km_fin": 400.0,
+     "km_inicio": 100.0,
      "longitud_m": 300.0,
      "municipio": "28043",
      "municipios_via": [
@@ -280,9 +256,9 @@
        4435000.0
       ]
      ],
-     "id": "ti-22b328838f624743",
-     "km_fin": 1302.73,
-     "km_inicio": 1002.73,
+     "id": "ti-ffbc4fd3814dc98d",
+     "km_fin": 1300.0,
+     "km_inicio": 1000.0,
      "longitud_m": 300.0,
      "municipio": "28043",
      "municipios_via": [
@@ -297,14 +273,14 @@
     {
      "intervalos_km": [
       [
-       102.73,
-       402.73
+       100.0,
+       400.0
       ]
      ],
      "longitud_m": 300.0,
      "motivo": null,
      "otros_tramos": [],
-     "tramo": "ti-a187afc3ab1ecd2c",
+     "tramo": "ti-e63ec4d2afbbeb87",
      "trozo": 0
     },
     {
@@ -318,33 +294,33 @@
     {
      "intervalos_km": [
       [
-       1002.73,
-       1302.73
+       1000.0,
+       1300.0
       ]
      ],
      "longitud_m": 300.0,
      "motivo": null,
      "otros_tramos": [],
-     "tramo": "ti-22b328838f624743",
+     "tramo": "ti-ffbc4fd3814dc98d",
      "trozo": 2
     },
     {
      "intervalos_km": [
       [
-       202.73,
-       402.73
+       200.0,
+       400.0
       ],
       [
-       1102.73,
-       1252.73
+       1100.0,
+       1250.0
       ]
      ],
      "longitud_m": 1246.0,
      "motivo": null,
      "otros_tramos": [
-      "ti-22b328838f624743"
+      "ti-ffbc4fd3814dc98d"
      ],
-     "tramo": "ti-a187afc3ab1ecd2c",
+     "tramo": "ti-e63ec4d2afbbeb87",
      "trozo": 3
     }
    ],
@@ -364,30 +340,14 @@
        4434000.0
       ],
       [
-       460790.0,
-       4434000.0
-      ],
-      [
-       460799.0,
-       4433991.0
-      ],
-      [
-       461001.0,
-       4433991.0
-      ],
-      [
-       461010.0,
-       4434000.0
-      ],
-      [
        461700.0,
        4434000.0
       ]
      ],
-     "id": "ti-246a8423c9061602",
-     "km_fin": 1710.18,
-     "km_inicio": 102.73,
-     "longitud_m": 1607.45,
+     "id": "ti-76ff601b504eade4",
+     "km_fin": 1700.0,
+     "km_inicio": 100.0,
+     "longitud_m": 1600.0,
      "municipio": "28043",
      "municipios_via": [
       "28043"
@@ -401,14 +361,14 @@
     {
      "intervalos_km": [
       [
-       102.73,
-       1710.18
+       100.0,
+       1700.0
       ]
      ],
      "longitud_m": 1600.0,
      "motivo": null,
      "otros_tramos": [],
-     "tramo": "ti-246a8423c9061602",
+     "tramo": "ti-76ff601b504eade4",
      "trozo": 0
     }
    ],
@@ -423,8 +383,8 @@
    "tramos": [],
    "tramos_descartados_km": [
     [
-     702.73,
-     708.73
+     700.0,
+     706.0
     ]
    ],
    "trozos": [
@@ -457,9 +417,9 @@
        4433000.0
       ]
      ],
-     "id": "ti-e395bb6eea16ef74",
-     "km_fin": 402.73,
-     "km_inicio": 102.73,
+     "id": "ti-3cd46596ecde9030",
+     "km_fin": 400.0,
+     "km_inicio": 100.0,
      "longitud_m": 300.0,
      "municipio": "28043",
      "municipios_via": [
@@ -471,22 +431,22 @@
    ],
    "tramos_descartados_km": [
     [
-     902.73,
-     907.73
+     900.0,
+     905.0
     ]
    ],
    "trozos": [
     {
      "intervalos_km": [
       [
-       102.73,
-       402.73
+       100.0,
+       400.0
       ]
      ],
      "longitud_m": 300.0,
      "motivo": null,
      "otros_tramos": [],
-     "tramo": "ti-e395bb6eea16ef74",
+     "tramo": "ti-3cd46596ecde9030",
      "trozo": 0
     },
     {

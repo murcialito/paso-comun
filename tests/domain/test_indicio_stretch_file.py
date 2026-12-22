@@ -155,10 +155,10 @@ def test_tramos_descartados_coherentes_pasan_y_los_incoherentes_no() -> None:
         return replace(file, indicios=(replace(indicio, **changes), file.indicios[1]))  # type: ignore[arg-type]
 
     for bad in (
-        ((15.0, 10.0),),  # al revés
-        ((10.0, 20.0),),  # no es corto
-        ((10.0, 15.0), (12.0, 14.0)),  # solapados o desordenados
-        ((550.0, 555.0),),  # encima de un tramo
+        k0((15.0, 10.0)),  # al revés
+        k0((10.0, 20.0)),  # no es corto
+        k0((10.0, 15.0), (12.0, 14.0)),  # solapados o desordenados
+        k0((550.0, 555.0)),  # encima de un tramo
     ):
         assert _reason(with_first(discarded_km=bad)) == st.STRETCH_FILE_INVALID
     # Un trozo `tramo_no_significativo` sin km descartados no es coherente.
