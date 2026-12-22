@@ -48,6 +48,11 @@ from parcel_intel.domain.evidence_package import (
 )
 from parcel_intel.domain.geometry import TrailShape
 from parcel_intel.domain.package_marker import MARKER_DECIMALS, marker_point
+from parcel_intel.domain.review_note_proposal import (
+    NOTE_PROPOSAL_KEY,
+    NOTE_PROPOSAL_METHOD,
+    NoteProposal,
+)
 from parcel_intel.domain.strip_parcel_sources import SourceReading
 from parcel_intel.ports.errors import EvidencePackageRejectedError, EvidencePackageWriteError
 from parcel_intel.ports.evidence_package_sink import WrittenPackages
@@ -222,7 +227,7 @@ def package_document(package: EvidencePackage) -> dict[str, object]:
                 {"tipo": c.kind, "descripcion": c.description} for c in package.connections
             ],
         }
-    return {
+    document: dict[str, object] = {
         "esquema": EVIDENCE_PACKAGE_SCHEMA,
         "aviso": PACKAGE_NOTICE,
         "municipio": package.municipality_code,
@@ -295,6 +300,19 @@ def package_document(package: EvidencePackage) -> dict[str, object]:
         ),
         "conexiones": connections,
         "hojas_renovacion": _no_data(package.renovation_sheets),
+    }
+    # #840, ADR 0158: clave opcional, solo si el paquete trae texto propuesto.
+    if package.note_proposal is not None:
+        document[NOTE_PROPOSAL_KEY] = _note_proposal(package.note_proposal)
+    return document
+
+
+def _note_proposal(proposal: NoteProposal) -> dict[str, object]:
+    return {
+        "metodo": NOTE_PROPOSAL_METHOD,
+        "aprobado": proposal.approved,
+        "rechazado": proposal.rejected,
+        "dudoso": proposal.doubtful,
     }
 
 

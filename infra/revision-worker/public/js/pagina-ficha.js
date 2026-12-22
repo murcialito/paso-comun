@@ -15,6 +15,7 @@ import { crearControlDecision, rutaMisDecisiones } from "./pagina-decision.js";
 import {
   entradaDelIndice,
   modeloFicha,
+  notaPropuesta,
   rutaIndice,
   rutaPaquete,
   validarIndice,
@@ -66,6 +67,8 @@ export async function arrancarFicha({ documento, pedir, busqueda, L = null, abie
   // valen con «Rechazar».
   const vistaDecision = crearVistaDecision(documento, TEXTOS, undefined, {
     nav: TEXTOS_NAVEGACION,
+    // Texto propuesto (#840, ADR 0158): sale del paquete ya descargado; ni una petición más.
+    notasPropuestas: notaPropuesta(paquete.paquete),
     motivosRapidos: MOTIVOS_RAPIDOS,
     calificativos: CALIFICATIVOS_CANDIDATOS,
     textosCalificativo: {
