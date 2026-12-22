@@ -261,6 +261,8 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
         "recorrer-aviso.js",  # historia #410: aviso del modo recorrer (módulo puro, sin DOM ni red)
         "recorrer.js",  # historia #408: modo recorrer (módulo puro, sin DOM ni red)
         "recorte.js",  # historia #411: recorte de la franja por zonas de planeamiento (puro)
+        "reproductor.js",  # historia #862: recorrido por los vuelos (puro, sin DOM ni red)
+        "vista-reproductor.js",  # historia #862: el reproductor (DOM inyectado, sin red)
         "vista.js",
     }, importados
 

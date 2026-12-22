@@ -94,6 +94,9 @@ export function crearReproductor({
 
   // --- marcado --------------------------------------------------------------------------------
   const cabecera = crear("div", "pc-recorrido__cabecera");
+  // Título visible desde 600 px (en móvil no cabe; el escenario ya lo lleva como nombre).
+  const titulo = crear("h2", "pc-recorrido__titulo", textos.nombre);
+  titulo.setAttribute("aria-hidden", "true");
   const partes = crear("div", "pc-recorrido__partes");
   const parteAnterior = boton("pc-boton--icono pc-recorrido__parte-boton", { etiqueta: textos.parteAnterior, icono: "anterior" });
   const parteTexto = crear("p", "pc-recorrido__parte");
@@ -102,7 +105,7 @@ export function crearReproductor({
   const botonTrazo = boton("pc-recorrido__boton-trazo", { texto: textos.ocultarTrazo });
   botonTrazo.setAttribute("aria-pressed", "false");
   const botonCerrar = boton("pc-boton--icono pc-recorrido__cerrar", { etiqueta: textos.cerrar, icono: "cerrar" });
-  for (const e of [partes, botonTrazo, botonCerrar]) cabecera.appendChild(e);
+  for (const e of [titulo, partes, botonTrazo, botonCerrar]) cabecera.appendChild(e);
 
   const escena = crear("div", "pc-recorrido__escena");
   const lienzo = crear("div", "pc-recorrido__lienzo");

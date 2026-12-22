@@ -714,6 +714,8 @@ body[data-modo="evidencia"] #mapa .pc-fondo--mapa { opacity: 0.72; }
    el trazo y en el cierre. El aviso fijo del visor sube encima del escenario. */
 .pc-recorrido { --recorrido-ancho: 52rem; --recorrido-lado: max(var(--hueco), calc((100% - var(--recorrido-ancho)) / 2)); --pulgar: 24px; --recorrido-aviso: 4.5rem; position: absolute; inset: 0; z-index: var(--z-modal); display: flex; flex-direction: column; color: var(--color-fg); background: var(--color-surface-2); }
 .pc-recorrido__cabecera { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-1) var(--space-2); min-height: calc(var(--tap) + 2 * var(--space-2)); padding: calc(var(--space-2) + env(safe-area-inset-top)) var(--recorrido-lado) var(--space-2); background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
+.pc-recorrido__titulo { display: none; margin: 0 var(--space-3) 0 0; font-size: var(--text-base); line-height: var(--leading-tight); }
+.pc-recorrido__titulo:has(+ .pc-recorrido__partes[hidden]) { margin-right: auto; }
 .pc-recorrido__partes { display: flex; align-items: center; gap: var(--space-1); margin-right: auto; }
 .pc-recorrido__parte { margin: 0; padding: 0 var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-bold); white-space: nowrap; }
 .pc-recorrido .pc-boton--icono:disabled { opacity: 0.4; cursor: default; }
@@ -722,7 +724,7 @@ body[data-modo="evidencia"] #mapa .pc-fondo--mapa { opacity: 0.72; }
 .pc-recorrido__cerrar { border-color: var(--color-muted); background: var(--color-surface); }
 /* Arriba queda sitio para el aviso fijo del visor, que flota encima: no tapa el fotograma. */
 .pc-recorrido__escena { position: relative; flex: 1 1 auto; min-height: 0; padding: var(--recorrido-aviso) var(--recorrido-lado) var(--space-2); }
-.pc-recorrido__lienzo { position: relative; width: 100%; height: 100%; }
+.pc-recorrido__lienzo { position: relative; width: 100%; height: 100%; container-type: size; }
 .pc-recorrido__marco { position: absolute; inset: 0; }
 /* Imagen y trazo llenan la misma caja y se ajustan igual (contain / meet): el trazo queda exacto. */
 .pc-recorrido__img { display: block; width: 100%; height: 100%; object-fit: contain; transition: opacity var(--dur) var(--ease); }
@@ -733,7 +735,8 @@ body[data-modo="evidencia"] #mapa .pc-fondo--mapa { opacity: 0.72; }
 .pc-recorrido__trazo polyline { fill: none; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
 .pc-recorrido__halo { stroke: var(--capa-hilo-indicio-halo); stroke-width: 8; stroke-opacity: 0.85; }
 .pc-recorrido__linea-trazo { stroke: var(--capa-hilo-indicio); stroke-width: 4; }
-.pc-recorrido__no-disponible { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; padding: var(--space-4); font-weight: var(--weight-bold); text-align: center; color: var(--color-muted); border: 2px dashed var(--color-line-strong); border-radius: var(--radius-md); }
+/* Sin imagen: un recuadro del tamaño que tendría el fotograma (cuadrado, ajustado al lado menor). */
+.pc-recorrido__no-disponible { position: absolute; top: 50%; left: 50%; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); transform: translate(-50%, -50%); display: flex; align-items: center; justify-content: center; margin: 0; padding: var(--space-4); font-weight: var(--weight-bold); text-align: center; color: var(--color-muted); border: 2px dashed var(--color-line-strong); border-radius: var(--radius-md); }
 .pc-recorrido__progreso { position: absolute; top: 0; left: 0; right: 0; margin: 0; }
 /* Cierre fijo del último paso: sello sobre el fotograma, abajo y centrado. */
 .pc-recorrido__cierre { position: absolute; left: 50%; bottom: var(--space-4); transform: translateX(-50%); margin: 0; padding: var(--space-1) var(--space-3); font-size: var(--text-sm); font-weight: var(--weight-bold); white-space: nowrap; color: var(--color-nota-fg); background: var(--color-nota-bg); border: 2px dashed var(--capa-hilo-indicio); border-radius: var(--radius-pill); box-shadow: var(--shadow-2); }
@@ -777,6 +780,7 @@ body[data-modo="evidencia"] #mapa .pc-fondo--mapa { opacity: 0.72; }
 @media (min-width: 600px) {
   .pc-recorrido { --recorrido-aviso: 3.25rem; }
   .pc-recorrido__paso { display: inline-flex; }
+  .pc-recorrido__titulo { display: block; }
   .pc-recorrido__anio { font-size: var(--text-xl); }
   .pc-recorrido__linea { font-size: var(--text-sm); }
 }
