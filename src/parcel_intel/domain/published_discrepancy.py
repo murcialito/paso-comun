@@ -57,7 +57,11 @@ from parcel_intel.domain.indicio_public_marks import (
     PublicReviewMark,
 )
 from parcel_intel.domain.indicio_public_review_texts import INDICIO_IMAGES_WARNING_REVIEWED
-from parcel_intel.domain.indicio_stretches import IndicioStretches, stretches_unpublished
+from parcel_intel.domain.indicio_stretches import (
+    IndicioStretches,
+    SecondaryAxisRef,
+    stretches_unpublished,
+)
 from parcel_intel.domain.indicio_union_types import PublishedUnion, UnionNotes
 from parcel_intel.domain.parcel_identifiers import (
     CADASTRAL_REFERENCE_RE as CADASTRAL_REFERENCE_RE,
@@ -88,6 +92,7 @@ from parcel_intel.domain.published_legal_status import (
 )
 from parcel_intel.domain.published_series import PublishedRecorrido, RecorridoNotes
 from parcel_intel.domain.published_stretches import (
+    SECONDARY_TEXTS_NOT_APPROVED,
     STRETCH_TEXTS_NOT_APPROVED,
     PublishedNoStretch,
     PublishedStretch,
@@ -95,6 +100,7 @@ from parcel_intel.domain.published_stretches import (
     StretchNotPublishableError,
     public_stretch_id,
     publish_stretch,
+    secondary_texts_approved,
     stretch_texts_approved,
 )
 from parcel_intel.domain.street_directory_citation import (
@@ -278,8 +284,6 @@ class DiscrepancyPublicationResult:
     crossings_failure: str | None = None
     # Por municipio con fichero interno de trozos retirados (#772): trozos con motivo de #416.
     withdrawn_piece_counts: tuple[tuple[str, int], ...] = ()
-    # Tramos de ejes secundarios que no se publican hasta la #905 (#904, ADR 0160 §10).
-    secondary_stretches_omitted: tuple[tuple[str, int], ...] = ()
     # Texto fijo si la publicación se escribió y el fichero de trozos retirados no (#772, CA1).
     withdrawn_pieces_failure: str | None = None
     # Por municipio con grupos de unión por fuente de contraste: sus recuentos (#759).
@@ -488,6 +492,9 @@ def _indicio_items(
         raise ValueError("build_discrepancy_layer: recorridos incoherentes")
     if not stretch_texts_approved():
         raise StretchNotPublishableError(STRETCH_TEXTS_NOT_APPROVED)
+    if any(part.stretch.axis != 0 for part in remaining) and not secondary_texts_approved():
+        raise StretchNotPublishableError(SECONDARY_TEXTS_NOT_APPROVED)
+    axes = {ref.number: ref for ref in entry.axes}
     items: list[PublishedDiscrepancy] = []
     per_stretch = citations if citations is not None else (None,) * len(remaining)
     per_planning = planning if planning is not None else (None,) * len(remaining)
@@ -496,16 +503,17 @@ def _indicio_items(
         remaining, images, per_stretch, per_planning, per_recorrido, strict=True
     ):
         stretch = part.stretch
-        placement = publish_stretch(stretch, entry.route_id, discrepancy.kind, name)
+        ref = _secondary_ref(axes, stretch.axis)
+        placement = publish_stretch(stretch, entry.route_id, discrepancy.kind, name, ref)
         feature_id = public_stretch_id(
-            public_id, entry.route_id, placement.km_start_m, placement.km_end_m
+            public_id, placement.axis_key, placement.km_start_m, placement.km_end_m
         )
         previous = (public_id, *inherited)
         if part.original is not None:
             # ADR 0128 §2: un enlace al tramo original abre sus partes (la primera en el orden).
-            original = publish_stretch(part.original, entry.route_id, discrepancy.kind, name)
+            original = publish_stretch(part.original, entry.route_id, discrepancy.kind, name, ref)
             original_id = public_stretch_id(
-                public_id, entry.route_id, original.km_start_m, original.km_end_m
+                public_id, original.axis_key, original.km_start_m, original.km_end_m
             )
             if original_id != feature_id and original_id not in previous:
                 previous = (*previous, original_id)
@@ -530,11 +538,29 @@ def _indicio_items(
     return items
 
 
-def stretch_key(item: PublishedDiscrepancy) -> tuple[str, int, int, str]:
+def _secondary_ref(axes: Mapping[int, SecondaryAxisRef], number: int) -> SecondaryAxisRef | None:
+    """Datos del eje secundario `number` (None en el principal). `ValueError` si el tramo va
+    sobre un eje del que el fichero de tramos no trae datos."""
+    if number == 0:
+        return None
+    ref = axes.get(number)
+    if ref is None:
+        raise ValueError("build_discrepancy_layer: tramo sobre un eje secundario sin datos")
+    return ref
+
+
+def stretch_key(item: PublishedDiscrepancy) -> tuple[str, int, int, int, str]:
+    """Orden de los tramos publicados: (vía, eje, km inicio, km fin, id) (ADR 0160 §4)."""
     placement = item.placement
     if not isinstance(placement, PublishedStretch):  # pragma: no cover - invariante
         raise TypeError("solo se ordenan tramos con eje")
-    return (placement.route_id, placement.km_start_m, placement.km_end_m, item.public_id)
+    return (
+        placement.route_id,
+        0 if placement.axis is None else placement.axis.number,
+        placement.km_start_m,
+        placement.km_end_m,
+        item.public_id,
+    )
 
 
 def check_feature_ids(items: Sequence[PublishedDiscrepancy]) -> None:
@@ -570,6 +596,7 @@ def stretch_notes(
         indicios_without_stretches=tuple(sorted(without.items())),
         stretches=len(stretches),
         too_short=sum(1 for s in stretches if s.too_short),
+        secondary_stretches=sum(1 for s in stretches if s.axis is not None),
         previous_ids=len({prev for item in items for prev in item.previous_ids}),
         outside_municipality=outside_municipality,
         not_significant=not_significant,

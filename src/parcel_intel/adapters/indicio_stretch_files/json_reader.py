@@ -36,6 +36,7 @@ from parcel_intel.domain.indicio_stretches import (
     NoAxisReason,
     PieceMapping,
     PieceReason,
+    SecondaryAxisRef,
 )
 from parcel_intel.domain.strip_axis import AXIS_METHOD, AxisDetail, SecondaryAxisKind
 from parcel_intel.domain.trail import SourceKind
@@ -186,7 +187,9 @@ def _interval(
     return KmInterval(0, float(value[0]), float(value[1]))
 
 
-def _indicio(model: _IndicioModel) -> IndicioStretches:
+def _indicio(
+    model: _IndicioModel, refs: dict[str, tuple[SecondaryAxisRef, ...]]
+) -> IndicioStretches:
     return IndicioStretches(
         record_id=model.indicio,
         kind=model.tipo,
@@ -207,6 +210,7 @@ def _indicio(model: _IndicioModel) -> IndicioStretches:
             for p in model.trozos
         ),
         discarded_km=tuple(_interval(i) for i in model.tramos_descartados_km),
+        axes=refs.get(model.via or "", ()),
     )
 
 
@@ -215,6 +219,7 @@ def parse_stretch_file(text: str, municipality_code: str) -> IndicioStretchFile:
     try:
         model = _FileModel.model_validate(json.loads(text))
         secondary_axes = _secondary_axes(model.ejes)
+        refs = _axis_refs(model.ejes)
     except (ValueError, ValidationError) as error:
         raise IndicioStretchFileUnreadableError(municipality_code) from error
     thresholds = model.umbrales.model_dump(exclude={"nota"}, exclude_none=True)
@@ -224,9 +229,26 @@ def parse_stretch_file(text: str, municipality_code: str) -> IndicioStretchFile:
         method=model.metodo,
         axis_method=model.metodo_eje,
         thresholds=tuple(sorted((key, float(value)) for key, value in thresholds.items())),
-        indicios=tuple(_indicio(i) for i in model.indicios),
+        indicios=tuple(_indicio(i, refs) for i in model.indicios),
         secondary_axes=secondary_axes,
     )
+
+
+def _axis_refs(axes: list[_AxisModel]) -> dict[str, tuple[SecondaryAxisRef, ...]]:
+    """Datos de los ejes secundarios de cada vía con eje (ya validados por `_secondary_axes`)."""
+    return {
+        axis.via: tuple(
+            SecondaryAxisRef(
+                s.n,
+                s.tipo,
+                s.sale_de,
+                None if s.km_empalme_m is None else float(s.km_empalme_m),
+            )
+            for s in axis.ejes_secundarios
+        )
+        for axis in axes
+        if axis.eje == "si" and axis.ejes_secundarios
+    }
 
 
 class _SecondaryAxesError(ValueError):

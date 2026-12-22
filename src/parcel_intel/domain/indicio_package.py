@@ -149,6 +149,10 @@ def _number(value: object, position: int, reason: str) -> float:
     return float(value)
 
 
+def _number_or_none(value: object, position: int, reason: str) -> float | None:
+    return None if value is None else _number(value, position, reason)
+
+
 def _scalar(value: object, position: int, reason: str) -> Scalar:
     if value is None or isinstance(value, str | bool):
         return value
@@ -243,13 +247,24 @@ def _stretch(properties: Mapping[str, object], position: int) -> Mapping[str, Sc
     block = _object(properties.get("tramo"), position, "falta el bloque tramo")
     state = _string(block.get("estado"), position, "tramo sin estado")
     if state == "con_eje":
-        return {
+        found: dict[str, Scalar] = {
             "estado": state,
             "via": _string_or_none(block.get("via"), position, "tramo con vía no válida"),
             "km_inicio": _number(block.get("km_inicio"), position, "tramo sin km_inicio"),
             "km_fin": _number(block.get("km_fin"), position, "tramo sin km_fin"),
             "muy_corto": _bool(block.get("muy_corto"), position),
         }
+        if "eje" in block:  # solo en un eje secundario (ADR 0160 §6): sin él, la huella no cambia
+            axis = _object(block.get("eje"), position, "tramo con eje no válido")
+            found["eje_n"] = _number(axis.get("n"), position, "tramo con eje sin n")
+            found["eje_tipo"] = _string(axis.get("tipo"), position, "tramo con eje sin tipo")
+            found["eje_sale_de"] = _number_or_none(
+                axis.get("sale_de"), position, "tramo con eje no válido"
+            )
+            found["eje_km_empalme_m"] = _number_or_none(
+                axis.get("km_empalme_m"), position, "tramo con eje no válido"
+            )
+        return found
     if state == "sin_eje":
         return {
             "estado": state,
@@ -757,6 +772,8 @@ _PROPERTIES: Final = {
         "aviso": "s",
         "motivo": "s",
         "detalle": "sn",
+        # Solo en un tramo de eje secundario (ADR 0160 §6, #905).
+        "eje": {"n": "n", "tipo": "s", "sale_de": "nn", "km_empalme_m": "nn"},
     },
     "estado_juridico": [
         {

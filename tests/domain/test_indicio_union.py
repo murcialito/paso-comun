@@ -322,3 +322,25 @@ def test_casi_igual_imagenes_del_origen_que_conserva_la_geometria(
     (merged,) = merge_contrast_sources(pub, fingerprints(pub)).publication.content.items
     assert merged.zone == catastro.zone
     assert merged.images == ign.images
+
+
+def test_905_no_se_unen_tramos_de_ejes_distintos(monkeypatch: pytest.MonkeyPatch) -> None:
+    """ADR 0160 §6: la clave de vía de la unión incluye el eje; los mismos km y la misma zona
+    en el principal y en un ramal no se unen."""
+    from parcel_intel.domain.published_stretches import PublishedAxis
+
+    approve_union_texts(monkeypatch)
+    pub = on_axis(_pair())
+    assert len(merge_contrast_sources(pub, fingerprints(pub)).publication.content.items) == 1
+    items = list(pub.content.items)
+    ign_index = next(n for n, i in enumerate(items) if i.counterpart_kind == "ign_red_transporte")
+    placement = items[ign_index].placement
+    assert isinstance(placement, PublishedStretch)
+    items[ign_index] = dataclasses.replace(
+        items[ign_index],
+        placement=dataclasses.replace(placement, axis=PublishedAxis(1, "ramal", 0, 1234)),
+    )
+    split = _replace_items(pub, items)
+    result = merge_contrast_sources(split, fingerprints(split))
+    assert len(result.publication.content.items) == 2
+    assert all(i.union is None for i in result.publication.content.items)

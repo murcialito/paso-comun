@@ -19,9 +19,13 @@ from types import MappingProxyType
 from typing import Final
 
 from parcel_intel.domain.discrepancy import DiscrepancyKind
-from parcel_intel.domain.indicio_stretches import IndicioStretch, NoAxisReason
+from parcel_intel.domain.indicio_stretches import (
+    IndicioStretch,
+    NoAxisReason,
+    SecondaryAxisRef,
+)
 from parcel_intel.domain.public_card import KIND_LABEL, TextValidation
-from parcel_intel.domain.strip_axis import AxisDetail
+from parcel_intel.domain.strip_axis import AxisDetail, SecondaryAxisKind, axis_key
 
 PUBLIC_STRETCH_ID_METHOD: Final = "tramo_publico@1"
 PUBLISHED_FORMAT: Final = "indicios_por_tramo@1"
@@ -50,6 +54,46 @@ STRETCH_TEXT_VALIDATION: Final = TextValidation(
 de `compute_stretch_text_hash()`). Si no coincide, no se publica ningún tramo (CA12)."""
 
 STRETCH_TEXTS_NOT_APPROVED: Final = "el rótulo de los tramos no tiene el visto bueno del fundador"
+
+SECONDARY_STRETCH_LABEL_TEMPLATES: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "ramal": "ramal {n} · km {inicio}–{fin} · {tipo} · {municipio}",
+        "parte": "parte {n} · km {inicio}–{fin} · {tipo} · {municipio}",
+    }
+)
+"""Rótulo de un tramo de eje secundario, por tipo de eje (ADR 0160 §6, #905)."""
+SECONDARY_STRETCH_KM_WARNING: Final = (
+    "Los km se miden sobre un eje calculado a partir de la vía pecuaria completa de la "
+    "cartografía de la Comunidad de Madrid (IDEM). En un ramal, desde el punto en que sale del "
+    "eje del que nace; en una parte separada del resto de la vía, desde su extremo oeste. Son "
+    "orientativos: no son un deslinde ni corresponden a hitos sobre el terreno."
+)
+SECONDARY_RIBBON_BRANCH_TEMPLATE: Final = "Ramal {n} · sale del km {km}"
+SECONDARY_RIBBON_PART_TEMPLATE: Final = "Parte {n} · separada del resto de la vía"
+"""Rótulos de la cinta del modo Ruta (los usa la #906; aprobados junto con los demás)."""
+SECONDARY_STRETCH_TEXTS: Final[Mapping[str, str]] = MappingProxyType(
+    {
+        "SECONDARY_LABEL_BRANCH": SECONDARY_STRETCH_LABEL_TEMPLATES["ramal"],
+        "SECONDARY_LABEL_PART": SECONDARY_STRETCH_LABEL_TEMPLATES["parte"],
+        "SECONDARY_RIBBON_BRANCH": SECONDARY_RIBBON_BRANCH_TEMPLATE,
+        "SECONDARY_RIBBON_PART": SECONDARY_RIBBON_PART_TEMPLATE,
+        "SECONDARY_STRETCH_KM_WARNING": SECONDARY_STRETCH_KM_WARNING,
+    }
+)
+"""Textos de los ejes secundarios aprobados por el fundador, por nombre de constante."""
+
+SECONDARY_STRETCH_TEXT_VALIDATION: Final = TextValidation(
+    validated_by_founder=date(2026, 12, 22),
+    validation_url="#902 issuecomment-7949059347",
+    text_hash="68a790cbaa9ad65b25c00c7c1adb353b3e9dfc8fedc4d31ba7243c7811018eb0",
+)
+"""Marca de aprobación del fundador de `SECONDARY_STRETCH_TEXTS` (fecha, referencia al comentario
+de #902 y huella de `compute_secondary_text_hash()`). Si no coincide, el municipio con algún
+tramo de eje secundario no se publica (ADR 0160 §6, CA9 de #905)."""
+
+SECONDARY_TEXTS_NOT_APPROVED: Final = (
+    "el rótulo y el aviso de los tramos de ejes secundarios no tienen el visto bueno del fundador"
+)
 
 ID_RULE_TEXT: Final = (
     "ids públicos del indicio con ADR 0044 §3 y, si los hay, los del mismo indicio (misma "
@@ -87,15 +131,33 @@ def stretch_texts_approved() -> bool:
     return STRETCH_TEXT_VALIDATION.text_hash == compute_stretch_text_hash()
 
 
+def secondary_text_fingerprint() -> str:
+    """Texto canónico de los textos de los ejes secundarios: líneas `CLAVE|texto` por clave."""
+    return "\n".join(
+        f"{key}|{SECONDARY_STRETCH_TEXTS[key]}" for key in sorted(SECONDARY_STRETCH_TEXTS)
+    )
+
+
+def compute_secondary_text_hash() -> str:
+    return hashlib.sha256(secondary_text_fingerprint().encode("utf-8")).hexdigest()
+
+
+def secondary_texts_approved() -> bool:
+    """La huella de la marca es la de los textos actuales de los ejes secundarios."""
+    return SECONDARY_STRETCH_TEXT_VALIDATION.text_hash == compute_secondary_text_hash()
+
+
 def metres(km_m: float) -> int:
     """Metros enteros de un km de #458 (en metros, a 0,01): `floor(x + 0,5)`, no `round`."""
     return math.floor(km_m + 0.5)
 
 
-def public_stretch_id(indicio_public_id: str, route_id: str, km_start_m: int, km_end_m: int) -> str:
-    """16 hex del sha256 de `tramo_publico@1|<id público del indicio>|<vp-…>|<ini>|<fin>`.
-    Solo datos ya públicos (ADR 0044 §3): nunca el `record_id` ni el id `ti-…`."""
-    key = f"{PUBLIC_STRETCH_ID_METHOD}|{indicio_public_id}|{route_id}|{km_start_m}|{km_end_m}"
+def public_stretch_id(indicio_public_id: str, axis_key: str, km_start_m: int, km_end_m: int) -> str:
+    """16 hex del sha256 de `tramo_publico@1|<id público del indicio>|<axis_key>|<ini>|<fin>`,
+    con `axis_key` = `vp-…` en el eje principal (los ids de siempre) y `vp-…~n` en un eje
+    secundario (ADR 0160 §4). Solo datos ya públicos (ADR 0044 §3): nunca el `record_id` ni
+    el id `ti-…`."""
+    key = f"{PUBLIC_STRETCH_ID_METHOD}|{indicio_public_id}|{axis_key}|{km_start_m}|{km_end_m}"
     return hashlib.sha256(key.encode("utf-8")).hexdigest()[:16]
 
 
@@ -127,6 +189,16 @@ def stretch_label(start_m: int, end_m: int, kind: DiscrepancyKind, municipality_
 
 
 @dataclass(frozen=True)
+class PublishedAxis:
+    """Bloque `tramo.eje` de un tramo de eje secundario: metros enteros (ADR 0160 §6)."""
+
+    number: int
+    kind: SecondaryAxisKind
+    parent: int | None  # None en "parte"
+    junction_km_m: int | None  # None en "parte"
+
+
+@dataclass(frozen=True)
 class PublishedStretch:
     """Bloque `tramo` de un tramo con eje."""
 
@@ -136,7 +208,14 @@ class PublishedStretch:
     length_m: int  # km_end_m - km_start_m
     too_short: bool  # el `muy_corto` de #458, tal cual
     label: str
-    warning: str  # STRETCH_KM_WARNING
+    warning: str  # STRETCH_KM_WARNING o, en un eje secundario, SECONDARY_STRETCH_KM_WARNING
+    axis: PublishedAxis | None = None
+    """None en el eje principal: su bloque, sus bytes y su huella no cambian."""
+
+    @property
+    def axis_key(self) -> str:
+        """Clave de eje para el id público y el orden (`vp-…` o `vp-…~n`)."""
+        return axis_key(self.route_id, 0 if self.axis is None else self.axis.number)
 
 
 @dataclass(frozen=True)
@@ -148,18 +227,50 @@ class PublishedNoStretch:
     detail: AxisDetail | None
 
 
+def secondary_stretch_label(
+    axis: SecondaryAxisRef, start_m: int, end_m: int, kind: DiscrepancyKind, municipality_name: str
+) -> str:
+    """Rótulo de un tramo de eje secundario: la plantilla de su tipo (`ramal` o `parte`)."""
+    start, end = km_text(start_m, end_m)
+    return SECONDARY_STRETCH_LABEL_TEMPLATES[axis.kind].format(
+        n=axis.number, inicio=start, fin=end, tipo=KIND_LABEL[kind], municipio=municipality_name
+    )
+
+
 def publish_stretch(
-    stretch: IndicioStretch, route_id: str, kind: DiscrepancyKind, municipality_name: str
+    stretch: IndicioStretch,
+    route_id: str,
+    kind: DiscrepancyKind,
+    municipality_name: str,
+    axis: SecondaryAxisRef | None = None,
 ) -> PublishedStretch:
+    """Bloque `tramo` de un tramo. `axis` es el eje secundario sobre el que va (None en el
+    principal, donde nada cambia). Un eje secundario exige que `stretch.axis` sea su número."""
     start, end = metres(stretch.km_start), metres(stretch.km_end)
+    if axis is None:
+        return PublishedStretch(
+            route_id=route_id,
+            km_start_m=start,
+            km_end_m=end,
+            length_m=end - start,
+            too_short=stretch.too_short,
+            label=stretch_label(start, end, kind, municipality_name),
+            warning=STRETCH_KM_WARNING,
+        )
     return PublishedStretch(
         route_id=route_id,
         km_start_m=start,
         km_end_m=end,
         length_m=end - start,
         too_short=stretch.too_short,
-        label=stretch_label(start, end, kind, municipality_name),
-        warning=STRETCH_KM_WARNING,
+        label=secondary_stretch_label(axis, start, end, kind, municipality_name),
+        warning=SECONDARY_STRETCH_KM_WARNING,
+        axis=PublishedAxis(
+            number=axis.number,
+            kind=axis.kind,
+            parent=axis.parent,
+            junction_km_m=None if axis.junction_km_m is None else metres(axis.junction_km_m),
+        ),
     )
 
 
@@ -177,6 +288,8 @@ class StretchNotes:
     not_significant: int = 0
     """Indicios que no se publican porque todos sus tramos miden menos de
     `STRETCH_DISCARD_BELOW_M` (`sin_tramos_significativos`, #843, ADR 0149)."""
+    secondary_stretches: int = 0
+    """Tramos publicados sobre ejes secundarios (#905, ADR 0160 §6)."""
 
 
 __all__ = [
@@ -184,20 +297,32 @@ __all__ = [
     "ID_RULE_TEXT",
     "PUBLIC_STRETCH_ID_METHOD",
     "PUBLISHED_FORMAT",
+    "SECONDARY_RIBBON_BRANCH_TEMPLATE",
+    "SECONDARY_RIBBON_PART_TEMPLATE",
+    "SECONDARY_STRETCH_KM_WARNING",
+    "SECONDARY_STRETCH_LABEL_TEMPLATES",
+    "SECONDARY_STRETCH_TEXTS",
+    "SECONDARY_STRETCH_TEXT_VALIDATION",
+    "SECONDARY_TEXTS_NOT_APPROVED",
     "STRETCH_KM_WARNING",
     "STRETCH_LABEL_TEMPLATE",
     "STRETCH_TEXTS",
     "STRETCH_TEXTS_NOT_APPROVED",
     "STRETCH_TEXT_VALIDATION",
+    "PublishedAxis",
     "PublishedNoStretch",
     "PublishedStretch",
     "StretchNotPublishableError",
     "StretchNotes",
+    "compute_secondary_text_hash",
     "compute_stretch_text_hash",
     "km_text",
     "metres",
     "public_stretch_id",
     "publish_stretch",
+    "secondary_stretch_label",
+    "secondary_text_fingerprint",
+    "secondary_texts_approved",
     "stretch_label",
     "stretch_text_fingerprint",
     "stretch_texts_approved",

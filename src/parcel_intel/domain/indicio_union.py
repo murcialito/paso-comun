@@ -72,7 +72,7 @@ class UnionResult:
 def _route_key(item: PublishedDiscrepancy) -> tuple[object, ...]:
     placement = item.placement
     if isinstance(placement, PublishedStretch):
-        return ("eje", placement.route_id)
+        return ("eje", placement.axis_key)  # no se unen tramos de ejes distintos (ADR 0160 §6)
     return ("sin_eje", placement.route_id, placement.reason, placement.detail)
 
 
