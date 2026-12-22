@@ -32,7 +32,7 @@ Desde #879 y #880 cada tramo a verificar e indicio publicado puede llevar su rec
 - **Reproductor siempre disponible sin marca de textos**: publicaría textos sin aprobar.
 
 ## Consecuencias
-- El sitio gana dos módulos (≈ 20 kB sin comprimir entre JS y CSS). No hay ficheros de datos, capas ni peticiones nuevas al abrir el mapa; `scripts/comprobar_peso_sitio.py` y los límites de #878 no cambian.
+- El sitio gana dos módulos (≈ 28 kB de JS y ≈ 10 kB de CSS sin comprimir). No hay ficheros de datos, capas ni peticiones nuevas al abrir el mapa; `scripts/comprobar_peso_sitio.py` y los límites de #878 no cambian.
 - Hasta que el lote real contra el IGN publique `recorrido` en `site/datos` (#880) y el fundador apruebe los textos, el visor se ve como antes.
 - #864 (modo Historia) solo tendrá que llamar a `crearReproductor` con un recorrido validado.
 - Sin dependencias, sin proveedor nuevo, sin LLM y sin red al publicar.

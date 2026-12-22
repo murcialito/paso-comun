@@ -49,10 +49,14 @@ export const INFORMATIVOS_VALIDACION = Object.freeze({
 
 // Historia #862 (ADR 0157): marca de validación del fundador de `CONFIG.textos.recorrido`
 // (fecha, comentario y sha256 del JSON con claves ordenadas, sin espacios y sin escapar lo no
-// ASCII). Mientras sea `null`, app.js no ofrece el reproductor: los textos están propuestos en la
-// issue y en la PR, pendientes de aprobación. Cambiar un texto sin renovar la huella hace fallar
+// ASCII). Mientras sea `null`, app.js no ofrece el reproductor. Aprobados por el fundador el
+// 2026-12-22 (comentario de la PR #898). Cambiar un texto sin renovar la huella hace fallar
 // el test de CA10 de #862.
-export const RECORRIDO_TEXTOS_VALIDACION = null;
+export const RECORRIDO_TEXTOS_VALIDACION = Object.freeze({
+  fecha: "2026-12-22",
+  comentario: "comentario del fundador en la PR #898 (issuecomment-7943728967)",
+  sha256: "e6d898f0fc937401065849ddb25563619e89f8ecb5d7a1bcde353f153347a8d7",
+});
 
 export const CONFIG = Object.freeze({
   // Índice de municipios publicado por `publicar-capas` (#84). Rutas relativas al sitio.
@@ -753,8 +757,8 @@ export const CONFIG = Object.freeze({
       frase: "La confianza indica cuánta evidencia respalda el indicio. No es un dictamen.",
       niveles: Object.freeze(["alta", "media", "baja"]),
     }),
-    // Historia #862 (ADR 0157): reproductor del recorrido. Textos PROPUESTOS en la issue
-    // (comentario de refinamiento), pendientes de la marca `RECORRIDO_TEXTOS_VALIDACION`. Los dos
+    // Historia #862 (ADR 0157): reproductor del recorrido. Textos aprobados el 2026-12-22
+    // (marca `RECORRIDO_TEXTOS_VALIDACION`). Los dos
     // cierres son copia de rótulos ya aprobados (`nombre` de las capas de indicios y de tramos).
     recorrido: Object.freeze({
       boton: "Ver cómo ha cambiado",
