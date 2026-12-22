@@ -183,7 +183,9 @@ export function atribucionesVisibles(config, estado) {
     })
     .map((capa) => capa.atribucion);
   const cobertura = estado.cobertura ? [config.cobertura.atribucion] : [];
-  return unirAtribuciones([...fondo.atribuciones, ...cobertura, ...deCapas], config, config.atribucionUnida);
+  // Historia #864: la del vuelo de la cortina, literal del SCNE, junto a la del fondo (la ortofoto).
+  const cortina = typeof estado.cortina?.atribucion === "string" ? [estado.cortina.atribucion] : [];
+  return unirAtribuciones([...cortina, ...fondo.atribuciones, ...cobertura, ...deCapas], config, config.atribucionUnida);
 }
 
 // Texto sin tildes ni mayúsculas, para buscar «chinchon» y encontrar «Chinchón».
@@ -998,6 +1000,10 @@ export function crearControlador({
   // Historia #865 (modo Ruta): `{ tramosDeCinta, longitudKm, vista: { poner(modelo), marcar(id) } }`
   // de cinta.js y vista-cinta.js, inyectado por app.js. Sin él no hay tarjeta ni cinta.
   ruta = null,
+  // Historia #864 (modo Historia, ADR 0161): `{ modelo, textos, zoomMinimo, vista: { poner(modelo) } }`
+  // con `modelo` = `modeloCortina` de cortina.js y la vista de vista-cortina.js, inyectado por app.js.
+  // Sin él (o sin la marca de sus textos) no hay tarjeta ni cortina.
+  historia = null,
 }) {
   const estado = {
     municipios: [],
@@ -1037,6 +1043,11 @@ export function crearControlador({
     // Historia #865: vía elegida en el modo Ruta (id `vp-…`) o null.
     via: null,
     rutaIds: new Set(), // ids del mapa de los indicios de la vía elegida (atenuado del resto)
+    // Historia #864: periodo del vuelo de la izquierda elegido (o del enlace) y vuelo de la cortina
+    // dibujada (`{ periodo, capa, atribucion, ine }`) o null.
+    vuelo: null,
+    cortina: null,
+    capasMunicipioListas: null, // ine cuyas capas por municipio ya terminaron de cargar (o fallar)
   };
   for (const capa of config.capas) {
     estado.capas[capa.id] = { cargada: false, visible: capa.visibleInicial ?? true };
@@ -1062,7 +1073,7 @@ export function crearControlador({
   // los necesita (sin ellos diría «sin indicios» donde no lo sabe).
   const quiereCapaZona = (capa) =>
     !soloEncendidas || estado.capas[capa.id].visible || derivadasDe(capa).some((d) => estado.capas[d.id].visible) ||
-    (capa.id === CAPA_INDICIOS_RUTA && rutaConVia());
+    (capa.id === CAPA_INDICIOS_RUTA && (rutaConVia() || enHistoria())); // #864: su tabla `recorrido`
   const claveZona = (capaId, ine) => `${capaId}|${ine}`;
   // Historia #825: una capa derivada (`datosDe`) no tiene fichero propio; se alimenta del de su
   // fuente. `ficheroDe` es la capa cuyo fichero se pide; `derivadasDe`, las que reparten el suyo.
@@ -1122,6 +1133,7 @@ export function crearControlador({
     if (modo.id === estado.modo && !forzar) return;
     const cambia = estado.modo !== null && modo.id !== estado.modo;
     if (modo.cinta !== true) soltarVia(); // #865
+    if (modo.cortina !== true) estado.vuelo = null; // #864: el vuelo elegido es del modo Historia
     estado.modo = modo.id;
     const quiere = modos.visiblesDelModo(modo, config.capas);
     for (const capa of config.capas) {
@@ -1146,6 +1158,14 @@ export function crearControlador({
     ponerMas();
     refrescarModo();
     refrescarRuta(); // #865: tarjeta del modo Ruta (o nada en los demás)
+    // #864: tarjeta y cortina del modo Historia (o nada en los demás). Su tabla de vuelos va en el
+    // fichero de indicios del municipio, que se pide aunque el ajuste esté apagado.
+    refrescarHistoria();
+    if (enHistoria() && estado.actual !== null) {
+      const municipio = estado.municipios.find((m) => m.ine === estado.actual);
+      const encuadre = mapa.encuadreActual?.() ?? municipio?.bbox;
+      if (encuadre) cargarZona(encuadre);
+    }
     if (cambia) vista.anunciar?.(config.textos.modoActivo.replaceAll("{nombre}", modo.nombre));
     if (!forzar) avisarEnlace();
   }
@@ -1252,11 +1272,15 @@ export function crearControlador({
       alCambiarEnlace({ municipio: tramo === null ? null : estado.actual, tramo, modo, ...historia, via: estado.via });
       return;
     }
-    alCambiarEnlace({ municipio: estado.actual, tramo, modo, ...historia });
+    // #864: en Historia, `vuelo=` con el periodo elegido (validado contra la tabla al cargarla).
+    const vuelo = enHistoria() && estado.vuelo !== null ? { vuelo: estado.vuelo } : {};
+    alCambiarEnlace({ municipio: estado.actual, tramo, modo, ...historia, ...vuelo });
   }
 
   function ponerFondo(id, porPersona = false) {
     if (!config.fondos.some((f) => f.id === id)) return;
+    // #864: en un modo con cortina la base la fija el modo (la derecha es la ortofoto actual).
+    if (porPersona && modoActual()?.cortina === true && id !== modoActual().fondo) return;
     if (porPersona) estado.fondoElegido = true;
     estado.fondo = id;
     mapa.ponerFondo(id);
@@ -1569,6 +1593,82 @@ export function crearControlador({
     mapa.reestilar?.(config.fichaVia.capaId, null);
     mapa.reestilar?.(CAPA_INDICIOS_RUTA, atenuadoZona(CAPA_INDICIOS_RUTA));
   }
+  // --- modo Historia (historia #864, ADR 0161) ----------------------------------------------
+  // La cortina enseña a la izquierda un vuelo antiguo del IGN de la tabla `recorrido` del municipio
+  // abierto (la de su fichero de indicios; si aún no está, la de sus tramos a verificar) y a la
+  // derecha la ortofoto actual. Sin municipio, sin tabla o sin zoom suficiente no hay capa ni
+  // teselas. Una sola capa a la vez; salir del modo la quita.
+  function enHistoria() {
+    return historia !== null && modoActual()?.cortina === true;
+  }
+  // `undefined` mientras no se sabe (cargando), `null` si el municipio no tiene tabla.
+  function tablaDeVuelos() {
+    if (estado.actual === null) return null;
+    const clave = claveZona(CAPA_INDICIOS_RUTA, estado.actual);
+    const indicios = estado.zonaPropiedades.get(clave);
+    if (indicios?.recorrido !== undefined) return indicios.recorrido;
+    const candidatos = estado.datos.candidatos?.properties?.recorrido;
+    if (candidatos !== undefined) return candidatos;
+    const municipio = estado.municipios.find((m) => m.ine === estado.actual);
+    if (!municipio) return null;
+    // Sin tabla en lo cargado: se espera a lo que falta; con todo cargado (o fallido), no hay vuelos.
+    const indiciosPendientes =
+      CAPA_INDICIOS_RUTA in municipio.capas && !estado.zonaCargada.has(clave) && !estado.zonaFallida.has(clave);
+    const candidatosPendientes = "candidatos" in municipio.capas && estado.capasMunicipioListas !== estado.actual;
+    return indiciosPendientes || candidatosPendientes ? undefined : null;
+  }
+  function refrescarHistoria() {
+    if (historia === null) return;
+    if (!enHistoria()) {
+      historia.vista.poner(null);
+      ponerCortina(null);
+      return;
+    }
+    const elegida = estado.seleccion === null ? null : featureSeleccionada();
+    const conRecorrido = elegida !== null && recorridoDe(elegida.capa, elegida.feature.properties ?? {}, estado.seleccion.id) !== null;
+    const tabla = tablaDeVuelos();
+    const modelo = historia.modelo({
+      municipio: estado.actual !== null,
+      tabla,
+      zoom: mapa.zoomActual?.() ?? null,
+      zoomMinimo: historia.zoomMinimo,
+      pedido: estado.vuelo,
+      conRecorrido,
+      textos: historia.textos,
+    });
+    // CA8: un vuelo del enlace (o elegido) que no está en la tabla ya cargada se olvida.
+    if (estado.vuelo !== null && tabla !== undefined && !modelo.vuelos.some((v) => v.periodo === estado.vuelo)) {
+      estado.vuelo = null;
+      avisarEnlace();
+    }
+    historia.vista.poner(modelo);
+    ponerCortina(modelo.estado === "lista" ? modelo.vuelo : null);
+  }
+  // Pone (o quita, con `null`) la capa del vuelo; la atribución del vuelo entra con la capa.
+  function ponerCortina(vuelo) {
+    const actual = estado.cortina;
+    if (vuelo === null) {
+      if (actual === null) return;
+      estado.cortina = null;
+      mapa.quitarCortina?.();
+      actualizarAtribuciones();
+      return;
+    }
+    if (actual !== null && actual.capa === vuelo.capa && actual.ine === estado.actual) return;
+    const municipio = estado.municipios.find((m) => m.ine === estado.actual);
+    if (!municipio) return;
+    estado.cortina = { periodo: vuelo.periodo, capa: vuelo.capa, atribucion: vuelo.atribucion, ine: municipio.ine };
+    mapa.ponerCortina?.({ servidor: historia.servidor, capaWms: vuelo.capa, limites: municipio.bbox, zoomMinimo: historia.zoomMinimo });
+    actualizarAtribuciones();
+  }
+  // El selector de la tarjeta: el vuelo de la izquierda (y del enlace).
+  function elegirVuelo(periodo) {
+    if (!enHistoria() || typeof periodo !== "string") return;
+    estado.vuelo = periodo;
+    refrescarHistoria();
+    avisarEnlace();
+  }
+
   // En Ruta, pulsar una vía pecuaria en el mapa la elige; pulsar la ya elegida abre su ficha.
   function viaPulsadaEnRuta(capa, id) {
     if (!enRuta() || capa.id !== config.fichaVia.capaId || !estado.vias) return false;
@@ -1602,6 +1702,7 @@ export function crearControlador({
     estado.seleccion = { capaId: capa.id, id };
     vista.abrirFicha(modeloFicha(capa, estado.datos[capa.id], propiedades, id));
     ruta?.vista.marcar?.(capa.id === CAPA_INDICIOS_RUTA ? String(id) : null);
+    refrescarHistoria(); // #864: el botón del reproductor de la tarjeta
     avisarEnlace();
     prepararGpx(capa, id);
   }
@@ -1737,6 +1838,7 @@ export function crearControlador({
     mapa.deseleccionar();
     vista.cerrarFicha();
     ruta?.vista.marcar?.(null);
+    refrescarHistoria(); // #864
     avisarEnlace();
   }
 
@@ -1932,7 +2034,10 @@ export function crearControlador({
     actualizarRecuentoZona(capa);
     actualizarVistaZona(capa);
     actualizarAtribuciones();
-    if (capa.id === CAPA_INDICIOS_RUTA) refrescarRuta();
+    if (capa.id === CAPA_INDICIOS_RUTA) {
+      refrescarRuta();
+      refrescarHistoria(); // #864: llega la tabla de vuelos del municipio
+    }
   }
 
   async function cargarClaveZona(capa, municipio) {
@@ -2051,6 +2156,7 @@ export function crearControlador({
   // pasado un pequeño retardo (varios movimientos seguidos dan una sola carga).
   function alTerminarMovimiento() {
     if (estado.temporizador !== null) reloj.quitar(estado.temporizador);
+    refrescarHistoria(); // #864: la cortina depende del zoom (y no espera al retardo de la zona)
     estado.temporizador = reloj.poner(() => {
       estado.temporizador = null;
       if (estado.actual === null) return;
@@ -2083,6 +2189,7 @@ export function crearControlador({
     if (!estado.fondoElegido) ponerFondo(fondoAutomatico(false));
     actualizarAtribuciones();
     mapa.encuadrar(config.espana);
+    refrescarHistoria(); // #864: sin municipio no hay cortina
     avisarEnlace();
   }
 
@@ -2132,6 +2239,7 @@ export function crearControlador({
     if (!estado.fondoElegido) ponerFondo(fondoAutomatico(true));
     actualizarAtribuciones();
     mapa.encuadrar(municipio.bbox);
+    refrescarHistoria(); // #864: otro municipio, otra tabla de vuelos (y otro rectángulo)
     avisarEnlace();
 
     const pendientes = capasPorMunicipio.filter((capa) => capa.id in municipio.capas);
@@ -2180,6 +2288,8 @@ export function crearControlador({
       mostrarErroresGlobales(errores);
     }
     actualizarAtribuciones();
+    estado.capasMunicipioListas = municipio.ine;
+    refrescarHistoria(); // #864: la tabla de los tramos a verificar, si la de indicios aún no está
     if (tramo !== null) {
       // Un enlace a un trozo de vía abre su ficha de vía: espera a `vias.json` (#405, CA6).
       await viasPendiente;
@@ -2290,8 +2400,11 @@ export function crearControlador({
   // `via` (#865): id de una vía pecuaria del enlace; solo se usa en un modo con cinta (Ruta). Una
   // desconocida o sin municipios con datos se ignora. Con municipio y tramo, la ficha del tramo
   // se abre como siempre y la vía se resalta sin volver a encuadrar.
-  async function iniciar({ municipio = null, tramo = null, modo = null, historia = false, via = null } = {}) {
+  // `vuelo` (#864): periodo del vuelo de la izquierda del enlace; solo en un modo con cortina. Si no
+  // está en la tabla del municipio, se ignora al cargarla y el enlace se reescribe sin él.
+  async function iniciar({ municipio = null, tramo = null, modo = null, historia = false, via = null, vuelo = null } = {}) {
     if (modos !== null) elegirModo(modo ?? modos.porDefecto, { forzar: true });
+    if (vuelo !== null && enHistoria()) estado.vuelo = vuelo;
     actualizarAtribuciones();
     const kitCargado = cargarKit(); // en paralelo al índice; nunca rechaza
     let municipios;
@@ -2404,6 +2517,7 @@ export function crearControlador({
     descargarGpxVia,
     verViaEntera,
     elegirVia: (id) => elegirVia(id), // #865
+    elegirVuelo, // #864
     abrirIndicioDeRuta, // #865
     elegirTramo,
     acercarSeleccion,

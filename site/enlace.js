@@ -1,7 +1,7 @@
 // Estado del visor en el enlace (historia #185): `?municipio=<ine>&tramo=<id>`; desde #856,
 // también `modo=<id>` si no es el de por defecto; desde #862, `historia=1` con un tramo (el
-// reproductor del recorrido abierto). Puro: sin DOM ni `location`; app.js le pasa la
-// cadena de búsqueda y escribe el resultado en el historial.
+// reproductor del recorrido abierto); desde #864, `vuelo=<periodo>` con `modo=historia`. Puro:
+// sin DOM ni `location`; app.js le pasa la cadena de búsqueda y escribe el resultado en el historial.
 // Lo que no tiene la forma esperada se ignora, nunca llega al controlador.
 
 const INE = /^\d{5}$/;
@@ -16,6 +16,11 @@ const MODO = /^[a-z]{1,20}$/;
 // como en `vias.json`). Solo con `modo=ruta`: en otro modo no significa nada y no se lee ni se escribe.
 const VIA = /^vp-[0-9A-Z]{7}(?:-\d{1,2})?$/;
 const MODO_RUTA = "ruta";
+// Historia #864: periodo del vuelo de la izquierda de la cortina («1956-1957», «2009»). Solo con
+// `modo=historia`; si no está en la tabla del municipio, el controlador lo ignora y el enlace se
+// reescribe sin él. La posición de la cortina no va al enlace.
+const VUELO = /^\d{4}(?:-\d{4})?$/;
+const MODO_HISTORIA = "historia";
 
 export function leerEnlace(busqueda) {
   const parametros = new URLSearchParams(typeof busqueda === "string" ? busqueda : "");
@@ -32,18 +37,21 @@ export function leerEnlace(busqueda) {
   // Historia #865: sin `via` válida (o fuera de Ruta) la clave ni aparece: los enlaces de antes se
   // leen igual.
   const viaValida = modoValido === MODO_RUTA && via !== null && VIA.test(via) ? via : null;
+  const vuelo = parametros.get("vuelo");
+  const vueloValido = modoValido === MODO_HISTORIA && vuelo !== null && VUELO.test(vuelo) ? vuelo : null;
   return {
     municipio: municipioValido,
     tramo: tramoValido,
     modo: modoValido,
     ...(historia ? { historia: true } : {}),
     ...(viaValida !== null ? { via: viaValida } : {}),
+    ...(vueloValido !== null ? { vuelo: vueloValido } : {}),
   };
 }
 
-// Cadena de búsqueda («?…» o «» para la vista de España). Orden: municipio, tramo, modo,
-// historia, via; sin `modo`, `historia` ni `via` la salida es byte a byte la de antes de #856.
-export function escribirEnlace({ municipio = null, tramo = null, modo = null, historia = false, via = null } = {}) {
+// Cadena de búsqueda («?…» o «» para la vista de España). Orden: municipio, tramo, modo, vuelo,
+// historia, via; sin `modo`, `vuelo`, `historia` ni `via` la salida es byte a byte la de antes de #856.
+export function escribirEnlace({ municipio = null, tramo = null, modo = null, historia = false, via = null, vuelo = null } = {}) {
   const parametros = new URLSearchParams();
   let conTramo = false;
   if (municipio !== null && INE.test(municipio)) {
@@ -54,6 +62,7 @@ export function escribirEnlace({ municipio = null, tramo = null, modo = null, hi
     }
   }
   if (modo !== null && MODO.test(modo)) parametros.set("modo", modo);
+  if (modo === MODO_HISTORIA && vuelo !== null && VUELO.test(vuelo)) parametros.set("vuelo", vuelo); // #864
   if (historia === true && conTramo) parametros.set("historia", "1");
   if (modo === MODO_RUTA && via !== null && VIA.test(via)) parametros.set("via", via); // #865
   const texto = parametros.toString();
