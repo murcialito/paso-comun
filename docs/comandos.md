@@ -192,6 +192,12 @@ uv run python -m parcel_intel.cli.main catastro-shapefile-informe --entrada data
 # `predecesor` es el id @3 calculado con el pseudo-eje anterior (el publicado) y `predecesores_anteriores` los @2 y @1, también con el anterior; `cambio_criterio`
 # y la línea del resumen comparan @3 con @4 (`cambio de criterio discrepancia_trazados@3 → discrepancia_trazados@4: …`). Un informe @3 ya no se lee: regenerar
 # la cadena entera en el mismo orden (también `candidatos-corte` → `prioridad-red` → `medir-candidatos` → `revision-candidatos`).
+# Cobertura de un tercero (historia #845, ADR 0151, dentro del mismo @4): en el par vía pecuaria → Catastro `VT`, una carretera ASFALTADA del IGN (`camino_asfaltado`) que recorre la
+# franja por dentro la cubre con la regla de franja de #542 y el margen del IGN (5 m desde el borde); los caminos de tierra no. Nunca convierte una ausencia o un desplazamiento en
+# `SOLAPE` (solo los quita si cubre todo) y `fraccion_solapada` cuenta solo Catastro. El registro afectado lleva `margen_borde_red_ign_m`, `longitud_cubierta_por_red_ign_m` y
+# `trazados_cobertura` (tramos del IGN con procedencia; interno, no se publica); `cambio_criterio` lleva `cubierto_por_red_ign` (por par y tipo sin la carretera) e
+# `ids_anteriores_cubiertos_por_red_ign` (ids públicos base anteriores), los dos solo si no están vacíos. El resumen termina en `; N indicios cubiertos por la red asfaltada del IGN
+# frente a Catastro (M m)`. Las cabeceras de una franja (½·anchura cada una) nunca las cubre la carretera.
 uv run python -m parcel_intel.cli.main discrepancias --municipio 28043 [--municipio ...]
 uv run python -m parcel_intel.cli.main discrepancias --ambito                # los 7 municipios del primer hito
 
@@ -678,7 +684,9 @@ uv run python -m parcel_intel.cli.main revision-indicios --municipio 28043 [--mu
 # campo VIGENTES (rechazo siempre; aprobación o comprobación con la huella del elemento viejo) de un tramo o candidato cuyo id ya no existe pasan al ÚNICO elemento nuevo equivalente:
 # indicios, tramo con el indicio viejo en `ids_anteriores` (o el mismo indicio), mismo tipo, misma vía (o los dos sin eje) y solape de km >= 0,5 sobre la mayor longitud; candidatos, mismo
 # trazado y fuente y solape mutuo >= 0,5 a 2 m. Solo 1->1. Los demás van a `sin_traslado` con motivo cerrado (`ambiguo_varios_destinos`, `ambiguo_varios_origenes`, `sin_pareja`,
-# `solape_insuficiente`, `tipo_distinto`, `via_distinta`, `no_vigente`) y siguen huérfanos. El lado anterior de los indicios es lo publicado MÁS la colección revisable (#870): así viajan
+# `solape_insuficiente`, `tipo_distinto`, `via_distinta`, `no_vigente`, `cubierto_por_red_ign`) y siguen huérfanos. `cubierto_por_red_ign` (#845, ADR 0151): un indicio sin pareja cuyo id
+# está en `ids_anteriores_cubiertos_por_red_ign` del informe interno nuevo (--discrepancias, por defecto data/derived/discrepancias/interno; sin informe del municipio, FALLO con
+# mensaje fijo). El lado anterior de los indicios es lo publicado MÁS la colección revisable (#870): así viajan
 # también los rechazos de los tramos retirados. Escribe SOLO `curated/<indicios|candidatos>/<ine>/traslados/<AAAA-MM-DD>-<criterio_destino>.json` (`traslado_revision@1`: método,
 # criterios, umbral, procedencia con el commit de --anterior-indicios y la ruta relativa de --anterior-candidatos, traslados con huellas de origen y destino y solape, y `sin_traslado`);
 # nunca edita uno existente (FALLO) ni toca `revisiones/`. Lo leen los lectores de revisiones de indicios y candidatos y de `curated/campo` (que mira `../indicios` y `../candidatos`): la
@@ -688,7 +696,7 @@ uv run python -m parcel_intel.cli.main revision-indicios --municipio 28043 [--mu
 # las decisiones pendientes del backoffice (fusiona el fundador); 2) copiar data/derived/candidatos/interno/ aparte; 3) regenerar con el criterio nuevo; 4) `publicar-discrepancias
 # --salida <tmp> --revisables <tmp>/revisables`; 5) `trasladar-revisiones`; 6) `publicar-discrepancias` y `publicar-candidatos` sobre site/datos; 7) subir la entrada de publicación.
 # `curated/…/traslados/` y `site/datos/` van en una PR que fusiona el fundador. Ningún workflow lo ejecuta.
-uv run python -m parcel_intel.cli.main trasladar-revisiones --municipio 28043 [--municipio ...] [--ambito] --nuevo-indicios <tmp> --nuevo-revisables <tmp>/revisables [--anterior-indicios site/datos] [--anterior-revisables data/derived/discrepancias/revisables] [--anterior-candidatos <copia>] [--nuevo-candidatos data/derived/candidatos/interno] [--curated curated] [--fecha AAAA-MM-DD] [--commit-anterior <hash>] [--sin-lista]
+uv run python -m parcel_intel.cli.main trasladar-revisiones --municipio 28043 [--municipio ...] [--ambito] --nuevo-indicios <tmp> --nuevo-revisables <tmp>/revisables [--anterior-indicios site/datos] [--anterior-revisables data/derived/discrepancias/revisables] [--anterior-candidatos <copia>] [--nuevo-candidatos data/derived/candidatos/interno] [--curated curated] [--fecha AAAA-MM-DD] [--commit-anterior <hash>] [--discrepancias data/derived/discrepancias/interno] [--sin-lista]
 
 # Comprobaciones de campo de indicios y candidatos (historia #655, ADR 0123): dato APARTE de la revisión (`comprobado_en_campo` | `no_comprobable`; sin registro = «sin comprobar»); no cambia
 # `confianza`, el estado de revisión, su huella ni `revisiones/<alias>.json`. Lee curated/campo/<ine>/<alias>.json (formato `campo@1`, entrada humana bajo la guardia de curated/**: la escribe

@@ -335,7 +335,7 @@ def _load(directory: Path, code: str) -> dict[str, Any] | None:
 
 @pytest.mark.integration
 @pytest.mark.fuera_de_ci
-def test_ca7_medida_en_los_datos_del_piloto(capsys: pytest.CaptureFixture[str]) -> None:
+def test_ca7_medida_en_los_datos_del_piloto() -> None:
     """CA7. [integración, datos locales] Con los datos del piloto, cuando se regenera, entonces el informe del desarrollador da por municipio, antes y después, sin identificadores ni nombres de vías:
     - tramos y metros que dejan de ser indicio solo por la red del IGN, del bloque `cubierto_por_red_ign` de `cambio_criterio` (esperable del orden de la tabla de arriba);
     - tramos que cambian de zona;
@@ -382,7 +382,6 @@ def test_ca7_medida_en_los_datos_del_piloto(capsys: pytest.CaptureFixture[str]) 
         )
         assert ka.keys() - kb.keys() == set()  # la carretera solo quita
     assert measured > 0
-    capsys.readouterr()
 
 
 # --- CA8 -----------------------------------------------------------------------------------

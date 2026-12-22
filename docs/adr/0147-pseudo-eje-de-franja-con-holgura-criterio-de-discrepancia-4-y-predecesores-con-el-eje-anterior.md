@@ -36,3 +36,7 @@ Una semianchura local `min(h, t/2)` movía del 40 al 60 % de las muestras y camb
 ## Límites conocidos
 
 Donde la franja tiene menos de 2 m de ancho, el pseudo-eje va por la mitad de la sección. Fuera de las puntas, el eje sigue a `h` del borde aunque la vía se estreche (ancho entre `h + 1` y `2h`). Las secciones de más de 150 m siguen sin franja.
+
+## Enmienda (historia #845, ADR 0151, 2026-12-22)
+
+El `@4` incluye también la cobertura de un tercero del ADR 0151: en el par vía pecuaria → Catastro `VT`, una carretera asfaltada del IGN que recorre la franja por dentro la cubre. Se pliega aquí en lugar de subir a `@5` porque ni `@4` ni `prioridad_red@2` se llegaron a publicar.
