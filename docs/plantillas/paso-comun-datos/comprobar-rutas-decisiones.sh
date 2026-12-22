@@ -14,6 +14,8 @@
 #   curated/candidatos/<ine>/revisiones/<alias>.json
 #   curated/indicios/<ine>/revisiones/<alias>.json
 #   curated/campo/<ine>/<alias>.json
+#   curated/franjas/<ine>/revisiones/<alias>.json
+#   curated/franjas/<ine>/retirados/<alias>.json
 # con <ine> de cinco dígitos y <alias> de letras, dígitos y guiones. No imprime la ruta rechazada
 # (basta con el código de salida y un texto fijo).
 set -u
@@ -23,7 +25,7 @@ if [ "${1:-}" = "--rutas" ]; then
   modo=rutas
 fi
 
-permitida='^curated/(candidatos|indicios)/[0-9]{5}/revisiones/[A-Za-z0-9-]+\.json$|^curated/campo/[0-9]{5}/[A-Za-z0-9-]+\.json$'
+permitida='^curated/(candidatos|indicios)/[0-9]{5}/revisiones/[A-Za-z0-9-]+\.json$|^curated/franjas/[0-9]{5}/(revisiones|retirados)/[A-Za-z0-9-]+\.json$|^curated/campo/[0-9]{5}/[A-Za-z0-9-]+\.json$'
 total=0
 while IFS= read -r -d '' entrada; do
   total=$((total + 1))
