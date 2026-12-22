@@ -2852,3 +2852,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `infra/revision-worker/public/js/paquete.js`, `domain/evidence_package.py` (`PACKAGE_KEYS`), tests de las historias #393, #394 y #468.
 - **Lección** (#840): con `overlap_fraction` (piezas de 1 m, punto medio, `<=`), un caso frontera «49 %» se fija a mano con la línea de referencia sobre el propio tramo y terminada 10 m antes del punto medio 49: tramo 0..100, referencia 0..39 → cubiertos 0,5..48,5 = 49 %; con 0..40, 50 %. A 10 m exactos en paralelo cuenta como cubierto; a 11 m, no.
   - **Aplica a**: tests de reglas por distancia a una capa lineal.
+
+## [2026-12-22] Historia #862 — Reproductor del recorrido por los vuelos
+
+- `H410 CA6` toma `estilo.css` desde «Aviso de seguridad y respeto del modo recorrer» **hasta el final** y prohíbe ahí `animation`, `transition` y cualquier `#` seguido de 3–6 hexadecimales (sus comentarios multilínea no se quitan: un «#862» en un comentario cuenta como color). Un bloque nuevo de CSS con movimiento va **antes** de la sección «Modo recorrer (historia #408)», no al final del fichero.
+  - **Aplica a**: `site/estilo.css`.
+- Para que un trazo SVG quede exacto sobre una imagen ajustada con `object-fit: contain`, basta que los dos llenen la misma caja y que el SVG lleve el `viewBox` en píxeles de la imagen: `preserveAspectRatio` por defecto (`xMidYMid meet`) hace el mismo ajuste que `contain`. No hace falta calcular proporciones en JS.
+  - **Aplica a**: imágenes con trazo en el visor y en el backoffice.
+- Un `input type="range"` con marcas dibujadas debajo coincide con las posiciones del control nativo si el contenedor de las marcas tiene de margen medio pulgar a cada lado y las marcas se reparten en N−1 tramos iguales (`flex: 1 1 0`). Un corte visual se dibuja como hueco dentro de un tramo, no como un tramo más: así no se rompe la distancia fija.
+  - **Aplica a**: deslizadores del visor.
+- En el documento falso de `visor.test.mjs`, `ElementoFalso` inicializa `className = ""`, así que `n.className ?? n.atributos?.class` nunca llega a la clase de un `svg` creado con `createElementNS` y `setAttribute("class")`: hay que mirar las dos.
+  - **Aplica a**: `tests/site/visor.test.mjs`.
+- Textos públicos nuevos sin aprobar: van en `config.js` con una marca de validación `null` y `app.js` no inyecta la función mientras lo sea; el test exige que la huella cuadre en cuanto la marca exista. Las capturas sirven una copia de `config.js` con una marca sintética (lección de #825), y las imágenes de terceros de las capturas se sustituyen por dibujos sintéticos con Playwright (`page.route`), con su rótulo «IMAGEN SINTÉTICA».
+  - **Aplica a**: historias del diseñador con textos pendientes.

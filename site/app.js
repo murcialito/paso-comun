@@ -32,7 +32,7 @@ import {
   resumenBorrador,
   rotularResumen,
 } from "./borradores-avisos.js";
-import { AVISOS_ABIERTOS, CONFIG, MEDICION_ACTIVA } from "./config.js";
+import { AVISOS_ABIERTOS, CONFIG, MEDICION_ACTIVA, RECORRIDO_TEXTOS_VALIDACION } from "./config.js";
 import { crearControlador } from "./controlador.js";
 import { escribirEnlace, leerEnlace } from "./enlace.js";
 import { PALETAS, temaDe } from "./estilos-capas.js";
@@ -42,8 +42,18 @@ import * as modos from "./modos.js";
 import { crearGpx, crearGpxVia, procedenciaUtil } from "./gpx.js";
 import { crearRecorrido } from "./recorrer.js";
 import { crearAvisoRecorrer } from "./recorrer-aviso.js";
+import {
+  corteVisual,
+  fichaRecorrido,
+  pasosDeVentana,
+  pausaDelPaso,
+  textoDeParte,
+  textoDePaso,
+  textoPausado,
+} from "./reproductor.js";
 import { crearFormularioAviso, crearFormularioUso, crearListaBorradores } from "./vista-avisos.js";
 import { crearVista } from "./vista.js";
+import { crearReproductor } from "./vista-reproductor.js";
 
 async function cargarJson(ruta) {
   const respuesta = await fetch(ruta);
@@ -138,8 +148,44 @@ try {
   console.error("Modos del visor no válidos:", error?.message ?? error);
 }
 
+// --- recorrido por los vuelos (historia #862, ADR 0157) -------------------------------------
+// Solo con la marca de validación de sus textos: sin ella no hay botón ni `historia=1`.
+const anuncioRecorrido = document.getElementById("anuncio-recorrido");
+const recorridos =
+  RECORRIDO_TEXTOS_VALIDACION === null
+    ? null
+    : {
+        ficha: fichaRecorrido,
+        abrir: (recorrido, { alCerrar, desdeEnlace }) =>
+          crearReproductor({
+            documento: document,
+            raiz: document.getElementById("recorrido"),
+            recorrido,
+            textos: CONFIG.textos.recorrido,
+            noDisponible: CONFIG.textos.imagenNoDisponible,
+            ritmo: CONFIG.recorrido,
+            logica: { pasosDeVentana, pausaDelPaso, corteVisual, textoDePaso, textoDeParte, textoPausado },
+            movimientoReducido: () => globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true,
+            anunciar: (texto) => {
+              anuncioRecorrido.textContent = texto;
+            },
+            // Mientras está abierto, lo demás queda inerte (el dock de modos incluido).
+            inertes: [
+              document.getElementById("mapa"),
+              document.querySelector(".pc-panel"),
+              document.getElementById("ficha"),
+              document.querySelector(".pc-recorrer"),
+            ],
+            alCerrar: () => {
+              alCerrar();
+              vista.enfocarTrasRecorrido(desdeEnlace);
+            },
+          }),
+      };
+
 controlador = crearControlador({
   mapa,
+  recorridos,
   cargarJson,
   vista,
   config: CONFIG,
@@ -186,6 +232,7 @@ vista.conectar({
     }
   },
   alElegirTramo: (id) => controlador.elegirTramo(id),
+  alVerRecorrido: () => controlador.abrirRecorrido(), // #862
   // Historia #856: barra de modos y fila de ajustes.
   alElegirModo: (id) => controlador.elegirModo(id),
   alCambiarAjuste: (id) => controlador.cambiarAjuste(id),
@@ -277,6 +324,7 @@ ampliar.addEventListener("click", () => {
 });
 document.addEventListener("keydown", (evento) => {
   if (evento.key !== "Escape") return;
+  if (controlador.cerrarRecorrido()) return; // #862: el reproductor, antes que todo lo demás
   if (vista.cerrarMenu()) return; // Escape cierra primero el menú del sitio (#602)
   if (avisoRecorrer.estaAbierto()) {
     avisoRecorrer.cerrar(); // Escape cierra primero el aviso del modo recorrer

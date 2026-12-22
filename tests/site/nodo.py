@@ -17,6 +17,7 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from parcel_intel.domain.comparison_image import FLIGHTS
 from parcel_intel.domain.notice import MONTH_NAMES, PUBLIC_TEMPLATES
 from parcel_intel.domain.public_card import BANNED_WORDS
 from parcel_intel.domain.published_discrepancy import CADASTRAL_REFERENCE_RE
@@ -47,7 +48,9 @@ MODULOS = (
     "recorrer-aviso.js",
     "recorrer.js",
     "recorte.js",
+    "reproductor.js",  # historia #862: recorrido por los vuelos (puro)
     "vista-avisos.js",
+    "vista-reproductor.js",  # historia #862: el reproductor (DOM inyectado)
     "vista.js",
 )
 # Historia #369: el contrato y el inspector de JPEG del Worker, para la comprobación cruzada (CA12).
@@ -103,6 +106,8 @@ def run_node_tests(pattern: str, workdir: Path) -> NodeResult:
         ),
         "VISOR_MESES": json.dumps(list(MONTH_NAMES), ensure_ascii=False),
         "VISOR_AVISOS_FIXTURES": str(AVISOS_FIXTURES),
+        # Historia #862: periodos reales de la serie de vuelos, en su orden (ritmo del reproductor).
+        "VISOR_VUELOS": json.dumps([f.period for f in FLIGHTS.values()], ensure_ascii=False),
     }
     proceso = subprocess.run(
         [
