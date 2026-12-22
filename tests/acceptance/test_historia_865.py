@@ -9,6 +9,7 @@ tramos-indicio (ADR 0091), sin recalcular. ADR 0159.
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import re
@@ -26,7 +27,7 @@ from parcel_intel.domain.published_stretches import STRETCH_KM_WARNING
 from tests.acceptance.test_historia_404 import Ambito, _load, _run
 from tests.acceptance.test_historia_856 import _movil
 from tests.adapters.indicio_stretch_files.test_json_writer import report
-from tests.site.nodo import assert_node_tests_pass
+from tests.site.nodo import _node_json, assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
 
@@ -44,7 +45,7 @@ LITERALES = (
     "Esto no dice si se puede o no pasar: señala qué partes conviene comprobar",
     "Esta vía no tiene eje calculado: no podemos dibujar su cinta",
 )
-# Pendientes de aprobación del fundador: apagados tras `RUTA_PENDIENTES_VALIDACION = null`.
+# Textos que no venían en la issue, aprobados por el fundador el 2026-12-22 (`RUTA_PENDIENTES`).
 PENDIENTES = (
     "{n} indicios de esta vía no se pueden situar en la cinta",
     "1 indicio de esta vía no se puede situar en la cinta",
@@ -151,13 +152,28 @@ def test_ca7_paleta_ajustes_y_atribuciones(tmp_path: Path) -> None:
 
 def test_ca8_sin_eje_sin_situar_y_sin_indicios(tmp_path: Path) -> None:
     """CA8. Dada una vía sin eje, entonces se dice «Esta vía no tiene eje calculado: no podemos
-    dibujar su cinta»; los indicios sin km se avisan con su lista (texto pendiente del fundador:
-    mientras tanto la cinta no se dibuja para no callarlos); sin indicios, toda gris."""
+    dibujar su cinta»; los indicios sin km se avisan con su lista; sin indicios, toda gris. Los
+    textos que no venían en la issue (`RUTA_PENDIENTES`) solo se entregan con la marca de
+    validación del fundador (aprobados el 2026-12-22), cuya huella debe cuadrar con ellos."""
     assert_node_tests_pass("H865 CA8:", tmp_path)
-    config = _config()
-    assert "export const RUTA_PENDIENTES_VALIDACION = null;" in config
-    for texto in PENDIENTES:
-        assert f'"{texto}"' in config
+    guion = (
+        'import { RUTA_PENDIENTES, RUTA_PENDIENTES_VALIDACION } from "./config.js";'
+        "console.log(JSON.stringify("
+        "{ textos: RUTA_PENDIENTES, marca: RUTA_PENDIENTES_VALIDACION }));"
+    )
+    datos: Any = _node_json(tmp_path, guion)
+    assert sorted(datos["textos"].values()) == sorted(PENDIENTES)
+    huella = hashlib.sha256(
+        json.dumps(
+            datos["textos"], sort_keys=True, separators=(",", ":"), ensure_ascii=False
+        ).encode()
+    ).hexdigest()
+    marca = datos["marca"]
+    assert marca is not None, "textos aprobados el 2026-12-22: falta la marca"
+    assert marca["sha256"] == huella, "textos cambiados sin renovar la marca"
+    assert marca["fecha"] == "2026-12-22"
+    assert "github.com" not in marca["comentario"]
+    # Sin marca, app.js no los entrega (la cinta con indicios sin situar no se dibuja).
     app = (SITE / "app.js").read_text(encoding="utf-8")
     assert app.count("RUTA_PENDIENTES_VALIDACION === null ? null") == 3
 
