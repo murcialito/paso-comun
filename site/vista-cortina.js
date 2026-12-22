@@ -50,6 +50,11 @@ export function crearVistaHistoria({ documento, raiz, textos, logica, acciones =
   deslizador.setAttribute("step", "1");
   deslizador.setAttribute("aria-label", textos.cortina);
   deslizador.value = "50";
+  // Rótulo del vuelo junto al tirador, del lado del vuelo: el mismo periodo que dice el selector
+  // (dato, no texto nuevo). Para el lector ya está en el valor del deslizador.
+  const rotulo = crear("span", "pc-cortina__vuelo");
+  rotulo.setAttribute("aria-hidden", "true");
+  franja.appendChild(rotulo);
   franja.appendChild(deslizador);
 
   const boton = crear("button", "pc-boton pc-historia__boton", textos.boton);
@@ -122,6 +127,7 @@ export function crearVistaHistoria({ documento, raiz, textos, logica, acciones =
     ponerVuelos(nuevo.vuelos, nuevo.vuelo?.periodo);
     campo.toggleAttribute("hidden", nuevo.vuelos.length === 0);
     franja.toggleAttribute("hidden", !lista);
+    rotulo.textContent = lista ? nuevo.vuelo.periodo : "";
     if (lista) {
       colocar();
       valorEnPalabras();

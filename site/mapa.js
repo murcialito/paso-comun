@@ -243,7 +243,8 @@ export function crearMapa(contenedor, opciones) {
   };
   for (const fondo of fondos) {
     const capas = [capaTeselas(fondo.url, fondo, fondo.id, 1)];
-    if (fondo.rotulos) capas.push(capaTeselas(fondo.rotulos, fondo, "rotulos", 2));
+    // #864: los rótulos pueden empezar más tarde que la imagen (`rotulosMinZoom`).
+    if (fondo.rotulos) capas.push(capaTeselas(fondo.rotulos, { ...fondo, minZoom: fondo.rotulosMinZoom ?? fondo.minZoom }, "rotulos", 2));
     teselas.set(fondo.id, capas);
   }
 
