@@ -28,6 +28,7 @@ from parcel_intel.application.list_candidate_reviews import (
 from parcel_intel.domain.candidate_review import (
     InvalidCandidateReviewError,
     ReviewedCandidate,
+    is_provisional_review,
     reconcile,
 )
 from parcel_intel.domain.convergence import (
@@ -82,6 +83,11 @@ LegalStatusesFn = Callable[
 ]
 """`BuildIndicioLegalStatusesUseCase(...).execute`: (record_id, id público, piezas)."""
 
+PROVISIONAL_REVIEW_REASON = (
+    "la revisión es provisional (de prueba): rehaz la revisión antes de generar"
+)
+"""El texto de `generate_dossier` para una revisión de prueba (#571, CA8)."""
+
 OutcomeStatus = Literal["informes", "sin_tramos_aprobados", "fallo"]
 
 
@@ -91,6 +97,9 @@ class MunicipalReportOutcome:
     status: OutcomeStatus
     reports: tuple[Report, ...] = ()  # solo con "informes", por `recipient_id`
     error: str | None = None  # solo con "fallo"; un motivo fijo
+    assignments: tuple[RecipientAssignment, ...] = ()
+    """Alineadas con `reports` (mismo orden y mismo principal). La carta (#571) necesita los
+    nombres de las copias informativas, que `Report` solo guarda como ids."""
 
 
 @dataclass(frozen=True)
@@ -143,11 +152,13 @@ class BuildMunicipalReportUseCase:
                     catalog = self._load_catalog()
                 if isinstance(catalog, _Failure):
                     raise catalog
-                reports = self._reports(code, approved, catalog)
+                reports, assignments = self._reports(code, approved, catalog)
             except _Failure as failure:
                 outcomes.append(MunicipalReportOutcome(code, "fallo", error=failure.reason))
                 continue
-            outcomes.append(MunicipalReportOutcome(code, "informes", reports=reports))
+            outcomes.append(
+                MunicipalReportOutcome(code, "informes", reports=reports, assignments=assignments)
+            )
         reports_all = tuple(r for o in outcomes for r in o.reports)
         return MunicipalReportsResult(tuple(outcomes), build_indexes(reports_all))
 
@@ -175,11 +186,16 @@ class BuildMunicipalReportUseCase:
             raise _Failure(f"revisión no válida: {error}") from error
         if any(item.status == "stale" for item in state.candidates):
             raise _Failure("hay aprobaciones caducadas: la huella del candidato ya no coincide")
-        return tuple(item for item in state.candidates if item.status == "approved")
+        approved = tuple(item for item in state.candidates if item.status == "approved")
+        # #571 (CA8): una revisión de prueba no entra en un documento para la administración;
+        # el mismo motivo que el dossier (#192, #237).
+        if any(is_provisional_review(r.review_note) for item in approved for r in item.used):
+            raise _Failure(PROVISIONAL_REVIEW_REASON)
+        return approved
 
     def _reports(
         self, code: str, approved: tuple[ReviewedCandidate, ...], catalog: RecipientCatalog
-    ) -> tuple[Report, ...]:
+    ) -> tuple[tuple[Report, ...], tuple[RecipientAssignment, ...]]:
         tables = self._tables(code, approved)
         legal = self._legal(code, approved)
         priorities = self._priority_by_id(code)
@@ -213,7 +229,7 @@ class BuildMunicipalReportUseCase:
             groups.setdefault(principal, []).append(stretch)
             meta.setdefault(principal, assignment)
         try:
-            return tuple(
+            reports = tuple(
                 build_report(
                     recipient_id=rid,
                     recipient_name=meta[rid].principal.name,
@@ -225,6 +241,7 @@ class BuildMunicipalReportUseCase:
             )
         except InvalidMunicipalReportError as error:
             raise _Failure(f"informe: {error}") from error
+        return reports, tuple(meta[rid] for rid in sorted(groups))
 
     def _tables(
         self, code: str, approved: tuple[ReviewedCandidate, ...]

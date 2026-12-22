@@ -4,7 +4,14 @@ import dataclasses
 import re
 
 from parcel_intel.domain.dossier import DOSSIER_MAX_BYTES, DossierImageSeries, DossierImageWindow
-from parcel_intel.domain.dossier_render import DOSSIER_CSS, INVENTORY_CSS, render_dossier
+from parcel_intel.domain.dossier_render import (
+    DOSSIER_CSS,
+    INVENTORY_CSS,
+    evidence_section,
+    identification_section,
+    inventory_section,
+    render_dossier,
+)
 from tests.fixtures.dossier.sintetico import (
     dossier_sintetico,
     identificacion_sintetica,
@@ -142,3 +149,25 @@ def test_documentacion_repite_fuentes_sin_url() -> None:
     for source in dossier.card.sources:
         assert source.url not in section.group(1)
         assert source.source in section.group(1)
+
+
+def test_secciones_publicas_con_prefijo_y_titulo_571() -> None:
+    """#571: con prefijo y otro nivel de título cambian solo los ids y el título; con los
+    valores por defecto, lo mismo que dentro de `render_dossier`."""
+    dossier = dossier_sintetico(
+        identification=identificacion_sintetica(map=mapa_sintetico()),
+        inventory=inventario_completo(),
+    )
+    document = render_dossier(dossier)
+    sheet = dossier.inventory
+    assert sheet is not None
+    for section in (
+        identification_section(dossier),
+        evidence_section(dossier),
+        inventory_section(dossier, sheet),
+    ):
+        assert "\n".join(section) in document
+    prefixed = "\n".join(identification_section(dossier, "t2-", "h3"))
+    assert prefixed.startswith('<section id="t2-identificacion">\n<h3>')
+    aerial = "\n".join(inventory_section(dossier, sheet, "t2-", "h3", aerial_text="Otro texto."))
+    assert "<p>Otro texto.</p>" in aerial and 'id="t2-inventario"' in aerial

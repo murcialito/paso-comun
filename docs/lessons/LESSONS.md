@@ -2953,5 +2953,16 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `domain/review_transfer.py`.
 - Si falta el fichero de cruces de un municipio, `trasladar-revisiones` no falla: el motivo sale como antes y el resumen lo avisa por stderr (`MunicipalTransferResult.notes`).
   - **Aplica a**: `application/transfer_reviews.py`, `cli/main.py`.
+
+## [2026-12-22] Historia #571 — Informe por destinatario en HTML con anexos
+
+- Para reutilizar las secciones del dossier en otro documento, hazlas públicas con parámetros que por defecto dan la salida de antes (`id_prefix=""`, `heading="h2"`, `aerial_text=None`) y saca antes, en `main`, las huellas sha256 de todas las variantes de las fixtures (ficha × mapa × inventario × imágenes × normativa, 56 en #571). Compáralas tras cada cambio: así una extracción no cambia ni un byte del dossier sin que lo veas.
+  - **Aplica a**: `domain/dossier_render.py`, `tests/acceptance/test_historia_571.py` (CA11).
+- Un texto reutilizado puede afirmar algo falso en su nuevo sitio: la ficha de inventario dice que las imágenes están «en este documento», y en el cuerpo del informe están en el anexo. Revisa el texto fijo de cada sección que reutilizas y, si hace falta, pásale el texto del documento nuevo como parámetro.
+  - **Aplica a**: `domain/dossier_render.py` (`inventory_section`), `domain/report_render.py`.
+- Para probar un tope de tamaño de forma realista, infla un campo libre que ya admite el modelo (un motivo de prioridad de más de 8 MB) o el HTML ya preparado de un anexo. No bajes la constante del módulo: si la lees en otro sitio, el parche no llega. El índice, que siempre es pequeño, sí necesita rebajar el tope, pero solo mientras se pinta.
+  - **Aplica a**: `tests/acceptance/test_historia_571.py` (CA5), `domain/report_render.py` (`check_report_size`).
+- Un sink atómico que aparta el directorio anterior tiene que poder devolverlo a su sitio. En los tests, haz que el renombrado simulado falle solo la primera vez: si falla siempre, también falla al deshacer y el test culpa al sink.
+  - **Aplica a**: `adapters/files/report_sink.py`, `tests/adapters/files/test_report_sink.py`.
 - Las listas fijas de municipios en los tests de integración se desfasan (el CA10 de #880 medía cinco códigos y solo tres existían): mejor leer lo publicado (`site/datos/.../*.geojson`).
   - **Aplica a**: `tests/acceptance/`, `tests/integration/`.

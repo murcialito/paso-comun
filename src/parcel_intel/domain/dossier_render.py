@@ -252,7 +252,11 @@ def _dl(rows: Iterable[tuple[str, str]]) -> list[str]:
 
 
 def _header(dossier: Dossier) -> list[str]:
-    day = dossier.generated_on
+    return header_section(dossier.generated_on)
+
+
+def header_section(day: date) -> list[str]:
+    """Cabecera validada (sitio, enlace, fecha y línea fija). Pública desde #571."""
     return [
         '<header class="cabecera">',
         f"<h1>{_e(DOSSIER_SITE_NAME)}</h1>",
@@ -286,9 +290,14 @@ def _map(item: DossierMap) -> list[str]:
     return lines
 
 
-def _identification(dossier: Dossier) -> list[str]:
+def identification_section(dossier: Dossier, id_prefix: str = "", heading: str = "h2") -> list[str]:
+    """Identificación del tramo con su mapa. Pública desde #571: el informe la reutiliza con
+    un prefijo de id y otro nivel de título; con los valores por defecto es la del dossier."""
     ident = dossier.identification
-    lines = ['<section id="identificacion">', f"<h2>{_e(SECTION_IDENTIFICATION)}</h2>"]
+    lines = [
+        f'<section id="{id_prefix}identificacion">',
+        f"<{heading}>{_e(SECTION_IDENTIFICATION)}</{heading}>",
+    ]
     day = dossier.generated_on
     lines.extend(
         _dl(
@@ -312,11 +321,12 @@ def _identification(dossier: Dossier) -> list[str]:
     return lines
 
 
-def _evidence(dossier: Dossier) -> list[str]:
+def evidence_section(dossier: Dossier, id_prefix: str = "", heading: str = "h2") -> list[str]:
+    """Ficha de evidencia (sin el aviso, que va aparte). Pública desde #571."""
     card = dossier.card
     lines = [
-        '<section id="ficha">',
-        f"<h2>{_e(SECTION_EVIDENCE)}</h2>",
+        f'<section id="{id_prefix}ficha">',
+        f"<{heading}>{_e(SECTION_EVIDENCE)}</{heading}>",
         f'<p class="etiqueta">{_e(card.label)}</p>',
         f"<p>{_e(card.text)}</p>",
     ]
@@ -397,7 +407,15 @@ def _official_width(width: InventoryWidth) -> str:
     return "".join(parts)
 
 
-def _inventory(dossier: Dossier, sheet: InventorySheet) -> list[str]:
+def inventory_section(
+    dossier: Dossier,
+    sheet: InventorySheet,
+    id_prefix: str = "",
+    heading: str = "h2",
+    aerial_text: str | None = None,
+) -> list[str]:
+    """Ficha de inventario (#289). Pública desde #571; los bloques siguen en `h3`. El informe
+    pasa `aerial_text` porque su serie de imágenes está en el anexo, no en el documento."""
     ident = dossier.identification
     code = (
         f"<code>{_e(sheet.inventory_code)}</code>"
@@ -415,14 +433,15 @@ def _inventory(dossier: Dossier, sheet: InventorySheet) -> list[str]:
     )
     width = sheet.official_width
     official_width = _official_width(width) if width is not None else _e(NO_DATA_TEXT)
-    aerial = (
-        AERIAL_TEXT.format(seccion=SECTION_IMAGES)
-        if dossier.images is not None
-        else NO_IMAGE_SERIES_TEXT
-    )
+    if aerial_text is not None:
+        aerial = aerial_text
+    elif dossier.images is not None:
+        aerial = AERIAL_TEXT.format(seccion=SECTION_IMAGES)
+    else:
+        aerial = NO_IMAGE_SERIES_TEXT
     lines = [
-        '<section id="inventario">',
-        f"<h2>{_e(SECTION_INVENTORY)}</h2>",
+        f'<section id="{id_prefix}inventario">',
+        f"<{heading}>{_e(SECTION_INVENTORY)}</{heading}>",
         f"<p>{_e(INVENTORY_INTRO)}</p>",
         f"<h3>{_e(BLOCK_BASIC)}</h3>",
     ]
@@ -600,7 +619,8 @@ def _warning(dossier: Dossier) -> list[str]:
     ]
 
 
-def _card_source(item: PublicSource) -> list[str]:
+def card_source_item(item: PublicSource) -> list[str]:
+    """Una fuente de la ficha en la lista de procedencia. Pública desde #571."""
     year = str(item.data_year) if item.data_year is not None else UNKNOWN_YEAR
     lines = ["<li>", f"<p>{_e(item.label)}</p>"]
     lines.extend(
@@ -646,7 +666,7 @@ def _provenance(dossier: Dossier) -> list[str]:
         '<ul class="fuentes">',
     ]
     for item in dossier.card.sources:
-        lines.extend(_card_source(item))
+        lines.extend(card_source_item(item))
     if dossier.images is not None:
         for window in dossier.images.windows:
             for image in _chronological(window):
@@ -678,10 +698,10 @@ def render_dossier(dossier: Dossier) -> str:
     ]
     lines.extend(_header(dossier))
     lines.append("<main>")
-    lines.extend(_identification(dossier))
-    lines.extend(_evidence(dossier))
+    lines.extend(identification_section(dossier))
+    lines.extend(evidence_section(dossier))
     if dossier.inventory is not None:  # sin contenido, no hay sección (lección de #189)
-        lines.extend(_inventory(dossier, dossier.inventory))
+        lines.extend(inventory_section(dossier, dossier.inventory))
     lines.extend(_images(dossier.images))
     if dossier.historic_frames is not None:  # sin marca de textos, la sección se omite (#628)
         lines.extend(_historic_frames(dossier.historic_frames))

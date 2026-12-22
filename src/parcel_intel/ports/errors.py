@@ -685,6 +685,15 @@ class DossierSinkError(Exception):
         self.reason = reason
 
 
+class ReportSinkError(Exception):
+    """No se pudo escribir un informe por destinatario o su índice -- historia #571. El
+    mensaje no incluye rutas ni contenido, solo el motivo."""
+
+    def __init__(self, reason: str) -> None:
+        super().__init__(f"No se pudo escribir el informe: {reason}")
+        self.reason = reason
+
+
 class SigpacSourceUnavailableError(Exception):
     """Un recurso SIGPAC no está en la caché cruda con el modo sin red -- historia #239.
     `resource` es «feed de servicio», «feed del municipio» o «ZIP»; el mensaje dice cuál falta
