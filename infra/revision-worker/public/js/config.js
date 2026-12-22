@@ -320,10 +320,10 @@ export const CONFIG = Object.freeze({
   // `CROSSING_REVIEW_TEXT_VALIDATION` del fundador (2026-12-10); un test comprueba que van a la par.
   cruces: Object.freeze({
     activo: true,
-    // Cruces con la red del IGN (historia #852, ADR 0150 §5): apagado hasta la marca
-    // `CROSSING_ORIGIN_TEXT_VALIDATION` del fundador; un test comprueba que van a la par. Apagado,
-    // los cruces `red_ign` ni se pintan ni se cuentan.
-    redIgn: Object.freeze({ activo: false }),
+    // Cruces con la red del IGN (historia #852, ADR 0150 §5): encendido con la marca
+    // `CROSSING_ORIGIN_TEXT_VALIDATION` del fundador (2026-12-22); un test comprueba que van a la
+    // par. Apagado, los cruces `red_ign` ni se pintan ni se cuentan.
+    redIgn: Object.freeze({ activo: true }),
   }),
 });
 

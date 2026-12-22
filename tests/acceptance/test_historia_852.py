@@ -141,10 +141,11 @@ def test_ca2_la_ficha_y_la_pagina_muestran_los_cruces_red_ign(
     _casos(2)
 
 
-def test_ca3_sin_la_marca_los_cruces_red_ign_no_se_pintan_ni_se_cuentan() -> None:
+def test_ca3_sin_la_marca_los_cruces_red_ign_no_se_pintan_ni_se_cuentan(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """CA3. Sin esa marca (`None`, el valor que se entrega), los cruces `red_ign` no se pintan ni se cuentan en la ficha ni en la página. El árbol de la ficha y el de la página son idénticos a los de antes con un fichero solo de planeamiento y con uno mixto (patrón de tres árboles de #747). La huella de `CROSSING_REVIEW_TEXTS` no cambia y su marca sigue vigente."""
-    assert texts.CROSSING_ORIGIN_TEXT_VALIDATION is None
-    assert _interruptor() is False
+    monkeypatch.setattr(texts, "CROSSING_ORIGIN_TEXT_VALIDATION", None)
     with pytest.raises(CrossingReviewTextsError):
         check_crossing_origin_texts()
     _casos(3)
