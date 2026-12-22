@@ -158,7 +158,8 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
   const MINIMO_PX = 8;
   const UMBRAL_PX = 4;
   let pista = null;
-  let tramosDibujados = [];
+  let marcasNodo = null;
+  let tramosDibujados = []; // { nodo, boton|null, tramo }
 
   function anchoPista() {
     const w = pista?.clientWidth;
@@ -171,16 +172,15 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     const largo = modelo.elegida.longitudKm;
     const ancho = anchoPista();
     for (const { nodo, tramo } of tramosDibujados) {
+      if (!nodo.style) continue;
       const caja = cajaDeTramo(tramo, largo, ancho, { minimo: MINIMO_PX, umbral: UMBRAL_PX });
       nodo.style.left = `${caja.x.toFixed(1)}px`;
       nodo.style.width = `${Math.max(caja.ancho, 0).toFixed(1)}px`;
       if (caja.ampliada) nodo.setAttribute("data-ampliado", "");
       else nodo.removeAttribute("data-ampliado");
     }
-    const marcas = raiz.querySelector?.(".pc-cinta__marcas");
-    for (const span of Array.from(marcas?.children ?? [])) {
-      const km = Number(span.dataset.km);
-      span.style.left = `${((km / largo) * 100).toFixed(2)}%`;
+    for (const span of Array.from(marcasNodo?.children ?? [])) {
+      if (span.style) span.style.left = `${((Number(span.dataset.km) / largo) * 100).toFixed(2)}%`;
     }
   }
 
@@ -193,8 +193,9 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
     for (const tramo of elegida.tramos) {
       const li = crear("li", `pc-cinta__tramo pc-cinta__tramo--${tramo.tipo === "indicio" ? "indicio" : "sin"}`);
       const texto = textoDeTramo(tramo, textos);
+      let boton = null;
       if (tramo.tipo === "indicio") {
-        const boton = crear("button", "pc-cinta__boton");
+        boton = crear("button", "pc-cinta__boton");
         boton.setAttribute("type", "button");
         boton.setAttribute("data-id", tramo.ids[0]);
         boton.setAttribute("aria-pressed", String(tramo.ids.includes(seleccion)));
@@ -207,7 +208,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
         li.appendChild(crear("span", "pc-oculto", texto));
       }
       pista.appendChild(li);
-      tramosDibujados.push({ nodo: li, tramo });
+      tramosDibujados.push({ nodo: li, boton, tramo });
     }
     contenedor.appendChild(pista);
     const marcas = crear("div", "pc-cinta__marcas");
@@ -219,6 +220,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
       marcas.appendChild(span);
     }
     contenedor.appendChild(marcas);
+    marcasNodo = marcas;
     return contenedor;
   }
 
@@ -272,6 +274,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
   function pintarVia() {
     const elegida = modelo?.elegida ?? null;
     pista = null;
+    marcasNodo = null;
     tramosDibujados = [];
     if (elegida === null) {
       cuerpo.replaceChildren();
@@ -333,8 +336,7 @@ export function crearVistaRuta({ documento, raiz, textos, logica, acciones = {} 
   // Marca en la cinta el tramo cuya ficha está abierta (id del mapa) o ninguno con `null`.
   function marcar(id) {
     seleccion = id ?? null;
-    for (const { nodo, tramo } of tramosDibujados) {
-      const boton = nodo.querySelector?.("button");
+    for (const { boton, tramo } of tramosDibujados) {
       if (boton) boton.setAttribute("aria-pressed", String(seleccion !== null && tramo.ids.includes(seleccion)));
     }
   }

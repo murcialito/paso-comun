@@ -8,8 +8,9 @@
 
 // Holgura al comparar km con la longitud del eje (los km publicados van redondeados a metros).
 const HOLGURA_KM = 0.002;
-// Huecos menores que esto entre dos tramos con indicio no se pintan como tramo sin indicios.
-const HUECO_MINIMO_KM = 0.0005;
+// Huecos de menos de 10 m (al principio o entre dos indicios) no se pintan como tramo sin indicios:
+// los km publicados son orientativos y un gris de unos metros solo sería ruido.
+const HUECO_MINIMO_KM = 0.01;
 
 const numeroFinito = (v) => typeof v === "number" && Number.isFinite(v);
 
