@@ -2886,3 +2886,11 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `tests/acceptance/test_historia_862.py`, `_866`, `_878`.
 - `capturar_visor.mjs` anota como «petición fallida» las teselas que Leaflet cancela al saltar de la vista de España al municipio; es intermitente también en `?municipio=` de `main`. Repite la captura antes de buscar un fallo propio. Para reducir las capturas de escritorio por debajo de 400 KB sin perder el ámbar, cuantiza con Pillow `FASTOCTREE` a 256 colores sin tramado (`MEDIANCUT` a 64 lo vuelve gris).
   - **Aplica a**: capturas del diseñador.
+
+## [2026-12-22] Historia #850 — Isletas y cruces cortos con la red asfaltada del IGN
+
+- `shapely.polygonize(unary_union(líneas))` solo cierra caras si las líneas se tocan en nodos: `unary_union` los crea al partir las líneas en los cruces, así que un anillo hecho de varias líneas (tramos reales y `fictitious`) cierra aunque cada tramo suelto no. Las pruebas sintéticas de glorieta deben poner los vértices del anillo sobre el eje del trozo (n par) para que el intervalo salga exacto a 0,05 m.
+  - **Aplica a**: `adapters/shapely_geometry/enclosed_faces.py` y cualquier prueba con círculos aproximados por polígonos.
+- Un trozo de 20 m que cruza una carretera acaba a 10 m de ella: la prueba «todos los puntos a <= 10 m» es un caso frontera. Los casos sintéticos usan 9,99 m para no depender del redondeo de coma flotante.
+  - **Aplica a**: `domain/road_crossing.py::short_crossing` y sus pruebas.
+
