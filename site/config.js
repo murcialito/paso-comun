@@ -47,6 +47,16 @@ export const INFORMATIVOS_VALIDACION = Object.freeze({
   sha256: "e1ff13412f40e2a8cdd15fe8158d891c9048a689913c7fcf46641a0d58f34368",
 });
 
+// Historia #862 (ADR 0157): marca de validación del fundador de `CONFIG.textos.recorrido`
+// (fecha, comentario y sha256 del JSON con claves ordenadas, sin espacios y sin escapar lo no
+// ASCII). Mientras sea `null`, app.js no ofrece el reproductor. Aprobados por el fundador el
+// 2026-12-22 (comentario de la PR #898). Cambiar un texto sin renovar la huella hace fallar
+// el test de CA10 de #862.
+export const RECORRIDO_TEXTOS_VALIDACION = Object.freeze({
+  fecha: "2026-12-22",
+  comentario: "comentario del fundador en la PR #898 (issuecomment-7943728967)",
+  sha256: "e6d898f0fc937401065849ddb25563619e89f8ecb5d7a1bcde353f153347a8d7",
+});
 // Historia #865 (modo Ruta): textos que NO están en la propuesta comentada en la issue (los pide el
 // CA8 o el selector) y esperan la aprobación expresa del fundador. Mientras la marca sea `null`,
 // app.js no los entrega: sin «N indicios … no se pueden situar» no se dibuja la cinta de una vía con
@@ -725,6 +735,20 @@ export const CONFIG = Object.freeze({
     }),
   }),
 
+  // Historia #862 (ADR 0157): ritmo del reproductor del recorrido. Valores iniciales, a ajustar
+  // con el ritmo real del IGN; la pausa es función pura de los años (`pausaDelPaso`).
+  recorrido: Object.freeze({
+    pausaBaseMs: 900,
+    porAnioMs: 120,
+    topeMs: 2200,
+    primeroMs: 1800,
+    ultimoMs: 3500,
+    // Al arrastrar el deslizador, la imagen se pide cuando el dedo se detiene.
+    esperaArrastreMs: 150,
+    // Peticiones de imagen a la vez como mucho: la del paso y la precarga del siguiente.
+    precarga: 1,
+  }),
+
   textos: Object.freeze({
     // Historia #856 (ADR 0154): barra de modos, fila de ajustes y hoja «+N».
     modos: "Modos del mapa",
@@ -742,6 +766,31 @@ export const CONFIG = Object.freeze({
       // Comprobada contra `descripcion_criterio` y la metodología publicada (ADR 0154, enmienda #866).
       frase: "La confianza indica cuánta evidencia respalda el indicio. No es un dictamen.",
       niveles: Object.freeze(["alta", "media", "baja"]),
+    }),
+    // Historia #862 (ADR 0157): reproductor del recorrido. Textos aprobados el 2026-12-22
+    // (marca `RECORRIDO_TEXTOS_VALIDACION`). Los dos
+    // cierres son copia de rótulos ya aprobados (`nombre` de las capas de indicios y de tramos).
+    recorrido: Object.freeze({
+      boton: "Ver cómo ha cambiado",
+      nombre: "Recorrido por los vuelos de este tramo",
+      reproducir: "Reproducir",
+      pausar: "Pausar",
+      repetir: "Repetir",
+      cerrar: "Cerrar recorrido",
+      anterior: "Vuelo anterior",
+      siguiente: "Vuelo siguiente",
+      parteAnterior: "Parte anterior",
+      parteSiguiente: "Parte siguiente",
+      ocultarTrazo: "Ocultar trazo",
+      lineaVuelo: "Vuelo {n} de {N} · {r} m por píxel",
+      parte: "Parte {k} de {n}",
+      deslizador: "Vuelo",
+      valorDeslizador: "{periodo}, vuelo {n} de {N}",
+      abierto: "Recorrido abierto",
+      pausado: "Pausado en {periodo}",
+      fin: "Fin del recorrido",
+      cerrado: "Recorrido cerrado",
+      cierre: Object.freeze({ indicio: "Indicio a verificar", tramo: "Tramo a verificar" }),
     }),
     // Historia #865 (modo Ruta): literales del comentario del refinador en la issue (#865),
     // recomendados tal cual; los confirma el fundador al aprobar la PR. `avisoKm` es copia literal

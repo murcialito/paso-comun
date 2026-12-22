@@ -10457,6 +10457,535 @@ test("H878 CA4: la vista pinta el aviso de zoom junto a la capa, con el texto de
   assert.equal(doc.elementos["estado-camino_actual"].textContent, CONFIG.textos.zonaLejos.camino_actual);
 });
 
+// --- Historia #862: reproductor del recorrido por los vuelos («H862 CA<n>:») ---------------------
+const reproductorMod = await importar("reproductor.js");
+const { crearReproductor } = await importar("vista-reproductor.js");
+const { fichaRecorrido, pausaDelPaso, corteVisual, pasosDeVentana, anioDeInicio, RITMO } = reproductorMod;
+const LOGICA_862 = {
+  pasosDeVentana,
+  pausaDelPaso,
+  corteVisual,
+  textoDePaso: reproductorMod.textoDePaso,
+  textoDeParte: reproductorMod.textoDeParte,
+  textoPausado: reproductorMod.textoPausado,
+};
+const TR = CONFIG.textos.recorrido;
+const VUELOS_REALES = JSON.parse(process.env.VISOR_VUELOS ?? "[]");
+const COL_862 = PUBLICADO_IDEM; // tramos a verificar con `recorrido` (#879): dos ventanas
+const TRAMO_862 = COL_862.features[0];
+const clases862 = (n) => `${n.className ?? ""} ${n.atributos?.class ?? ""}`.split(" ").filter(Boolean);
+const porClase862 = (nodo, clase) => hijos(nodo).filter((n) => clases862(n).includes(clase));
+const uno862 = (nodo, clase) => porClase862(nodo, clase)[0];
+const oculto862 = (n) => n.getAttribute("hidden") !== null;
+
+// Indicio sin revisar (#880): el de la fixture de #736 con la ventana de su «antes y ahora».
+const REV_862 = JSON.parse(await readFile(process.env.VISOR_INDICIOS_REVISION, "utf8"));
+function indicio862() {
+  const col = copia(REV_862);
+  col.properties.recorrido = copia(COL_862.properties.recorrido);
+  const f = col.features[0];
+  f.properties.recorrido = [{ encuadre: "455702%2C4433147%2C456214%2C4433659", vuelos: [0, 1, 2, 4, 6] }];
+  return { col, f };
+}
+
+function relojFalso() {
+  const pendientes = new Map();
+  let siguiente = 1;
+  return {
+    pendientes,
+    poner(fn, ms) {
+      const id = siguiente++;
+      pendientes.set(id, { fn, ms });
+      return id;
+    },
+    quitar(id) {
+      pendientes.delete(id);
+    },
+    // Ejecuta el temporizador más antiguo; devuelve su espera (o null si no hay).
+    correr() {
+      const [id, t] = [...pendientes.entries()][0] ?? [];
+      if (id === undefined) return null;
+      pendientes.delete(id);
+      t.fn();
+      return t.ms;
+    },
+  };
+}
+
+// Reproductor con un documento falso que registra cada imagen pedida (`src`) y cada cancelación.
+function reproductor862(recorrido, opciones = {}) {
+  const doc = documentoFalso();
+  const imgs = [];
+  const crearOriginal = doc.createElement;
+  doc.createElement = (tag) => {
+    const e = crearOriginal(tag);
+    if (tag === "img") {
+      e.pedidas = [];
+      const set = e.setAttribute.bind(e);
+      e.setAttribute = (n, v) => {
+        if (n === "src") e.pedidas.push(String(v));
+        set(n, v);
+      };
+      e.focus = () => {};
+      imgs.push(e);
+    }
+    if (tag === "button") e.focus = () => (doc.activo = e);
+    return e;
+  };
+  const raiz = new ElementoFalso("div");
+  raiz.setAttribute("hidden", "");
+  const reloj = relojFalso();
+  const anuncios = [];
+  const inerte = new ElementoFalso("div");
+  let cerrado = 0;
+  const r = crearReproductor({
+    documento: doc,
+    raiz,
+    recorrido,
+    textos: TR,
+    noDisponible: CONFIG.textos.imagenNoDisponible,
+    ritmo: CONFIG.recorrido,
+    logica: LOGICA_862,
+    reloj,
+    movimientoReducido: () => opciones.reducido === true,
+    anunciar: (t) => anuncios.push(t),
+    inertes: [inerte],
+    alCerrar: () => (cerrado += 1),
+  });
+  // Imagen en curso (la última pedida con `src` vivo) y cuántas hay pendientes de verdad.
+  const pendientesImg = () => imgs.filter((i) => i.getAttribute("src") !== null && !i.asentada);
+  const asentar = (img, tipo = "load") => {
+    img.asentada = true;
+    img.disparar(tipo);
+  };
+  const asentarActual = (tipo = "load") => {
+    const url = r.estado();
+    const pendiente = pendientesImg().find((i) => i.getAttribute("src") === urlDe(recorrido, r));
+    if (pendiente) asentar(pendiente, tipo);
+    return url;
+  };
+  return { r, doc, raiz, reloj, anuncios, imgs, inerte, pendientesImg, asentar, asentarActual, cerrados: () => cerrado };
+}
+const urlDe = (recorrido, r) => {
+  const { k, i } = r.estado();
+  return recorrido.ventanas[k].pasos[i].url;
+};
+
+const REC_TRAMO = fichaRecorrido(TRAMO_862.properties, COL_862.properties, CONFIG);
+
+test("unidad: H862 la ficha del recorrido rellena la plantilla y alinea con imagenes_comparacion", () => {
+  assert.ok(REC_TRAMO !== null);
+  assert.equal(REC_TRAMO.tipoCierre, "tramo");
+  assert.equal(REC_TRAMO.ventanas.length, 2);
+  assert.equal(REC_TRAMO.ventanas[0].pasos.length, 7);
+  assert.equal(REC_TRAMO.ventanas[1].pasos.length, 6);
+  // La URL de cada paso es la misma que publica «antes y ahora» para ese vuelo y ventana.
+  const publicadas = TRAMO_862.properties.imagenes_comparacion.flatMap((v) => v.imagenes.map((i) => i.url));
+  for (const v of REC_TRAMO.ventanas) for (const p of v.pasos) assert.ok(publicadas.includes(p.url), p.url);
+  assert.equal(REC_TRAMO.ventanas[0].ancho, TRAMO_862.properties.imagenes_comparacion[0].ancho_px);
+  assert.ok(REC_TRAMO.ventanas[0].partes.length >= 1);
+  assert.equal(anioDeInicio("1956-1957"), 1956);
+  assert.ok(Number.isNaN(anioDeInicio("sin año")));
+});
+
+test("H862 CA1: historia=1 en el enlace, solo con tramo, y sin él el enlace es el de siempre", () => {
+  const id = TRAMO_862.id;
+  assert.deepEqual(leerEnlace(`?municipio=28043&tramo=${id}&historia=1`), { municipio: "28043", tramo: id, modo: null, historia: true });
+  assert.deepEqual(leerEnlace(`?municipio=28043&tramo=${id}`), { municipio: "28043", tramo: id, modo: null });
+  assert.deepEqual(leerEnlace("?municipio=28043&historia=1"), { municipio: "28043", tramo: null, modo: null }, "sin tramo no vale");
+  assert.deepEqual(leerEnlace(`?municipio=28043&tramo=${id}&historia=si`), { municipio: "28043", tramo: id, modo: null });
+  assert.equal(escribirEnlace({ municipio: "28043", tramo: id }), `?municipio=28043&tramo=${id}`);
+  assert.equal(escribirEnlace({ municipio: "28043", tramo: id, historia: false }), `?municipio=28043&tramo=${id}`);
+  assert.equal(escribirEnlace({ municipio: "28043", tramo: id, modo: "evidencia", historia: true }), `?municipio=28043&tramo=${id}&modo=evidencia&historia=1`);
+  assert.equal(escribirEnlace({ municipio: "28043", historia: true }), "?municipio=28043", "sin tramo no se escribe");
+});
+
+// Controlador con el tramo de #879 en el municipio A y un reproductor doble.
+async function controlador862({ col = COL_862, historia = false, conTramo = true, cargador = cargadorCandidatos, capa = "candidatos" } = {}) {
+  const { cargar } = cargador(copia(col));
+  const mapa = crearMapaDoble();
+  const doc = documentoFalso();
+  const vista = crearVista(doc, CONFIG.textos);
+  const enlacesEscritos = [];
+  const abiertos = [];
+  const recorridos = {
+    ficha: fichaRecorrido,
+    abrir: (recorrido, opciones) => {
+      const h = { recorrido, opciones, cerrado: false, cerrar: () => ((h.cerrado = true), opciones.alCerrar()) };
+      abiertos.push(h);
+      return h;
+    },
+  };
+  const ctl = crearControlador({ mapa, cargarJson: cargar, vista, config: CONFIG_HEREDADA, recorridos, alCambiarEnlace: (e) => enlacesEscritos.push(e) });
+  vista.conectar({ alVerRecorrido: () => ctl.abrirRecorrido() });
+  const tramo = conTramo ? String(col.features.find((f) => f.properties.recorrido !== undefined)?.id ?? col.features[0].id) : null;
+  await ctl.iniciar({ municipio: INDICE.municipios[0].ine, tramo, ...(historia ? { historia: true } : {}) });
+  return { ctl, doc, mapa, enlacesEscritos, abiertos, capa };
+}
+
+test("H862 CA1: con historia=1 y un tramo con recorrido se abre el reproductor; sin recorrido, la ficha de siempre", async () => {
+  const con = await controlador862({ historia: true });
+  assert.equal(con.abiertos.length, 1, "se abre el reproductor");
+  assert.equal(con.abiertos[0].opciones.desdeEnlace, true);
+  assert.deepEqual(con.enlacesEscritos.at(-1), { municipio: INDICE.municipios[0].ine, tramo: TRAMO_862.id, historia: true });
+  // Sin el parámetro: ficha abierta, reproductor cerrado y enlace sin la clave.
+  const sin = await controlador862();
+  assert.equal(sin.abiertos.length, 0);
+  assert.deepEqual(sin.enlacesEscritos.at(-1), { municipio: INDICE.municipios[0].ine, tramo: TRAMO_862.id });
+  // Con un recorrido inválido: ficha de siempre y el enlace se reescribe sin `historia`.
+  const malo = copia(COL_862);
+  malo.features[0].properties.recorrido[0].encuadre = "1,2,3,4";
+  const roto = await controlador862({ col: malo, historia: true });
+  assert.equal(roto.abiertos.length, 0);
+  assert.ok(roto.doc.elementos.ficha.getAttribute("hidden") === null, "la ficha está abierta");
+  assert.ok(!("historia" in roto.enlacesEscritos.at(-1)));
+  // Sin tramo: nada que reproducir.
+  const sinTramo = await controlador862({ historia: true, conTramo: false });
+  assert.equal(sinTramo.abiertos.length, 0);
+});
+
+test("H862 CA2: botón «Ver cómo ha cambiado» en la ficha con recorrido; abre, pone historia y al cerrar la quita", async () => {
+  const c = await controlador862();
+  const boton = porClase862(c.doc.elementos["ficha-cuerpo"], "pc-ficha__recorrido");
+  assert.equal(boton.length, 1);
+  assert.equal(boton[0].textContent, "Ver cómo ha cambiado");
+  assert.equal(boton[0].tagName, "button");
+  assert.ok(clases862(boton[0]).includes("pc-boton"), "objetivo táctil de .pc-boton (--tap)");
+  // Arriba de la sección de comparación.
+  const cuerpo = hijos(c.doc.elementos["ficha-cuerpo"]);
+  assert.ok(cuerpo.indexOf(boton[0]) < cuerpo.findIndex((n) => clases862(n).includes("pc-comparacion")));
+  boton[0].disparar("click");
+  assert.equal(c.abiertos.length, 1);
+  assert.equal(c.enlacesEscritos.at(-1).historia, true);
+  assert.equal(c.ctl.cerrarRecorrido(), true);
+  assert.ok(!("historia" in c.enlacesEscritos.at(-1)));
+  assert.equal(c.ctl.cerrarRecorrido(), false, "ya estaba cerrado");
+  // Sin recorrido válido: sin botón y el modelo de la ficha no lleva la clave.
+  const sinRec = copia(COL_862);
+  delete sinRec.properties.recorrido;
+  const s = await controlador862({ col: sinRec });
+  assert.equal(porClase862(s.doc.elementos["ficha-cuerpo"], "pc-ficha__recorrido").length, 0);
+  // Sin `recorridos` inyectado (sin la marca de los textos) tampoco hay botón.
+  const ficha = await fichaPulsada(COL_862, copia(TRAMO_862.properties));
+  assert.equal(porClase862(ficha, "pc-ficha__recorrido").length, 0);
+});
+
+test("H862 CA3: un paso por vuelo con imagen, a distancia fija, y el corte antes de la serie reciente", () => {
+  const t = reproductor862(REC_TRAMO, { reducido: true });
+  const deslizador = hijos(t.raiz).find((n) => n.tagName === "input");
+  assert.equal(deslizador.getAttribute("type"), "range");
+  assert.equal(deslizador.getAttribute("min"), "0");
+  assert.equal(deslizador.getAttribute("max"), "6", "7 vuelos en la ventana 0");
+  assert.equal(deslizador.getAttribute("step"), "1");
+  const tramos = porClase862(t.raiz, "pc-recorrido__tramo");
+  assert.equal(tramos.length, 6, "un tramo entre cada par de marcas: N marcas");
+  const cortes = tramos.filter((n) => clases862(n).includes("pc-recorrido__tramo--corte"));
+  assert.equal(cortes.length, 1);
+  assert.equal(tramos.indexOf(cortes[0]) + 1, 4, "justo antes de 2009, el primero ≥ 2004");
+  assert.equal(corteVisual(["1956-1957", "1975"]), -1, "sin serie reciente no hay corte");
+  assert.equal(corteVisual(["2009", "2017"]), -1, "sin vuelos antiguos no hay corte");
+  assert.equal(corteVisual(VUELOS_REALES), VUELOS_REALES.indexOf("2006"));
+  // Saltar con el deslizador: el año cambia al instante y la imagen se pide al detenerse.
+  deslizador.value = "5";
+  deslizador.disparar("input");
+  assert.equal(uno862(t.raiz, "pc-recorrido__anio").textContent, "2017");
+  const antes = t.imgs.length;
+  assert.equal(t.reloj.correr(), CONFIG.recorrido.esperaArrastreMs);
+  assert.equal(t.imgs.length, antes + 1);
+  assert.equal(t.imgs.at(-1).getAttribute("src"), REC_TRAMO.ventanas[0].pasos[5].url);
+  // La ventana 1 no tiene 1991: sin marca.
+  t.r.cambiarParte(1);
+  assert.equal(deslizador.getAttribute("max"), "5");
+  assert.ok(!pasosDeVentana(REC_TRAMO, 1).some((p) => p.periodo === "1991"));
+});
+
+test("H862 CA4: ritmo calculado con los años, espera a la imagen, cierre fijo y «Repetir»; sin estado por vuelo", () => {
+  assert.ok(VUELOS_REALES.length >= 15, "los periodos reales de FLIGHTS");
+  const pausas = VUELOS_REALES.map((_, i) => pausaDelPaso(VUELOS_REALES, i, CONFIG.recorrido));
+  assert.equal(pausas[0], 1800);
+  assert.equal(pausas.at(-1), 3500);
+  assert.equal(pausas[1], Math.min(2200, 900 + 120 * (1975 - 1956)), "1956 → 1975: salto largo, con tope");
+  for (const [i, p] of pausas.entries()) {
+    if (i === 0 || i === pausas.length - 1) continue;
+    const salto = Math.max(0, anioDeInicio(VUELOS_REALES[i]) - anioDeInicio(VUELOS_REALES[i - 1]));
+    assert.equal(p, Math.min(2200, 900 + 120 * salto), VUELOS_REALES[i]);
+    assert.ok(p >= 900 && p <= 2200);
+  }
+  assert.deepEqual(RITMO, { pausaBaseMs: 900, porAnioMs: 120, topeMs: 2200, primeroMs: 1800, ultimoMs: 3500 });
+  // Reproducción: nada cuenta hasta que la imagen carga o falla.
+  const t = reproductor862(REC_TRAMO);
+  assert.equal(t.r.estado().reproduciendo, true);
+  assert.equal(t.reloj.pendientes.size, 0, "esperando la imagen");
+  t.asentarActual("load");
+  assert.equal([...t.reloj.pendientes.values()][0].ms, 1800);
+  const boton = uno862(t.raiz, "pc-recorrido__reproducir");
+  assert.equal(boton.getAttribute("aria-label"), "Pausar");
+  for (let i = 1; i < 7; i++) {
+    t.reloj.correr();
+    assert.equal(t.r.estado().i, i);
+    assert.equal(t.reloj.pendientes.size, 0, `paso ${i}: espera a la imagen`);
+    t.asentarActual(i === 3 ? "error" : "load"); // una imagen que falla también cuenta
+    const cierre = uno862(t.raiz, "pc-recorrido__cierre");
+    assert.equal(oculto862(cierre), i !== 6, "el cierre solo en el último paso");
+  }
+  assert.equal(uno862(t.raiz, "pc-recorrido__cierre").textContent, "Tramo a verificar");
+  assert.equal(t.reloj.correr(), 3500);
+  assert.equal(t.r.estado().terminado, true);
+  assert.equal(t.r.estado().i, 6, "se queda en el último fotograma");
+  assert.equal(boton.getAttribute("aria-label"), "Repetir");
+  assert.ok(t.anuncios.includes("Fin del recorrido"));
+  // Repetir vuelve al primero y reproduce.
+  boton.disparar("click");
+  assert.equal(t.r.estado().i, 0);
+  assert.equal(t.r.estado().reproduciendo, true);
+  // Un indicio cierra con «Indicio a verificar».
+  const { col, f } = indicio862();
+  const rec = fichaRecorrido(f.properties, col.properties, CONFIG);
+  assert.equal(rec.tipoCierre, "indicio");
+  assert.equal(reproductor862(rec).raiz.textContent.includes("Indicio a verificar"), true);
+  assert.equal(TR.cierre.indicio, CONFIG.capas.find((c) => c.id === "discrepancias").nombre);
+  assert.equal(TR.cierre.tramo, CONFIG.capas.find((c) => c.id === "candidatos").nombre);
+});
+
+test("H862 CA5: el pie lleva la atribución y el aviso de fuente de ese vuelo; alt del vuelo", () => {
+  const t = reproductor862(REC_TRAMO, { reducido: true });
+  const pasos = pasosDeVentana(REC_TRAMO, 0);
+  for (let i = 0; i < pasos.length; i++) {
+    t.r.irA(i);
+    const atrib = uno862(t.raiz, "pc-recorrido__atribucion");
+    const aviso = uno862(t.raiz, "pc-recorrido__aviso-fuente");
+    assert.equal(atrib.textContent, pasos[i].atribucion);
+    assert.ok(atrib.textContent.startsWith("Obra derivada de "));
+    assert.equal(oculto862(aviso), pasos[i].aviso === "");
+    if (pasos[i].periodo === "1975") assert.equal(aviso.textContent, AVISO_IDEM);
+    const img = t.imgs.find((x) => x.getAttribute("src") === pasos[i].url);
+    assert.equal(img.getAttribute("alt"), pasos[i].alt);
+    assert.equal(img.getAttribute("alt"), COL_862.properties.recorrido.vuelos[pasos[i].vuelo].texto_alternativo);
+  }
+  // También al saltar con el deslizador.
+  const deslizador = hijos(t.raiz).find((n) => n.tagName === "input");
+  deslizador.value = "1";
+  deslizador.disparar("input");
+  assert.equal(uno862(t.raiz, "pc-recorrido__atribucion").textContent, pasos[1].atribucion);
+});
+
+test("H862 CA6: fichaRecorrido es estricta y devuelve null ante cualquier forma inesperada", () => {
+  const caso = (cambiar, col = COL_862) => {
+    const c = copia(col);
+    cambiar(c.properties, c.features[0].properties);
+    return fichaRecorrido(c.features[0].properties, c.properties, CONFIG);
+  };
+  assert.ok(caso(() => {}) !== null);
+  const v0 = (t) => t.recorrido.vuelos[0];
+  assert.equal(caso((t) => (v0(t).plantilla_url = v0(t).plantilla_url.replace("{alto}", "1024"))), null, "sin {alto}");
+  assert.equal(caso((t) => (v0(t).plantilla_url = v0(t).plantilla_url.replace("https://www.ign.es/wms/pnoa-historico", "https://ejemplo.org/wms"))), null, "servidor fuera de la lista");
+  assert.equal(caso((t) => (v0(t).plantilla_url = v0(t).plantilla_url.replace("https://", "http://"))), null);
+  assert.equal(caso((_, f) => (f.recorrido[0].encuadre = "459949,4438244,460461,4438756")), null, "encuadre sin %2C");
+  assert.equal(caso((_, f) => (f.recorrido[0].encuadre = "459949%2C4438244%2C460461")), null, "tres números");
+  assert.equal(caso((_, f) => (f.recorrido[0].encuadre = "4599.5%2C4438244%2C460461%2C4438756")), null);
+  assert.equal(caso((_, f) => (f.recorrido[0].vuelos = [0, 2, 1])), null, "no crecientes");
+  assert.equal(caso((_, f) => (f.recorrido[0].vuelos = [0, 0, 1])), null, "repetidos");
+  assert.equal(caso((_, f) => (f.recorrido[0].vuelos = [0, 99])), null, "fuera de rango");
+  assert.equal(caso((_, f) => (f.recorrido[0].vuelos = [0, 1.5])), null, "no enteros");
+  assert.equal(caso((_, f) => f.recorrido.push({ encuadre: "1%2C2%2C3%2C4", vuelos: [0] })), null, "ventana sin imagenes_comparacion");
+  assert.equal(caso((t) => (v0(t).atribucion = "Orto-AMS 1956-1957")), null, "sin «Obra derivada de »");
+  for (const clave of ["estado", "nota", "usuario", "fecha"]) {
+    assert.equal(caso((t) => (v0(t)[clave] = "x")), null, `clave ${clave} por vuelo`);
+    assert.equal(caso((_, f) => (f.recorrido[0][clave] = "x")), null, `clave ${clave} por ventana`);
+  }
+  assert.equal(caso((t) => delete t.recorrido), null, "sin tabla");
+  assert.equal(caso((_, f) => delete f.recorrido), null, "sin ventanas");
+  // Indicio: solo con uno de los dos avisos aprobados, literal.
+  const { col, f } = indicio862();
+  assert.ok(fichaRecorrido(f.properties, col.properties, CONFIG) !== null);
+  const g = copia(f.properties);
+  g.imagenes_comparacion.aviso = `${g.imagenes_comparacion.aviso} `;
+  assert.equal(fichaRecorrido(g, col.properties, CONFIG), null, "aviso no literal");
+  const h = copia(f.properties);
+  h.imagenes_comparacion.aviso = CONFIG.textos.revisionIndicios.avisoImagenes;
+  assert.ok(fichaRecorrido(h, col.properties, CONFIG) !== null, "el aviso de un indicio revisado también vale");
+  const dos = copia(f.properties);
+  dos.recorrido.push(copia(dos.recorrido[0]));
+  assert.equal(fichaRecorrido(dos, col.properties, CONFIG), null, "un indicio tiene 0 o 1 ventana");
+  // El visor no compone el GetMap: la URL es la plantilla rellenada, nada más.
+  const w = COL_862.features[0].properties.recorrido[0];
+  const vuelo = COL_862.properties.recorrido.vuelos[w.vuelos[0]];
+  assert.equal(REC_TRAMO.ventanas[0].pasos[0].url, vuelo.plantilla_url.replaceAll("{encuadre}", w.encuadre).replaceAll("{ancho}", "1024").replaceAll("{alto}", "1024"));
+});
+
+test("H862 CA7: varias ventanas: se reproduce la 0 y «Parte 1 de N» cambia conservando el año", () => {
+  const t = reproductor862(REC_TRAMO, { reducido: true });
+  const partes = uno862(t.raiz, "pc-recorrido__partes");
+  assert.equal(oculto862(partes), false);
+  assert.equal(uno862(t.raiz, "pc-recorrido__parte").textContent, "Parte 1 de 2");
+  const [anterior, siguiente] = porClase862(partes, "pc-recorrido__parte-boton");
+  assert.equal(anterior.getAttribute("aria-label"), "Parte anterior");
+  assert.equal(siguiente.getAttribute("aria-label"), "Parte siguiente");
+  assert.equal(t.r.estado().k, 0);
+  t.r.irA(4); // 2009, que existe en la ventana 1
+  siguiente.disparar("click");
+  assert.equal(t.r.estado().k, 1);
+  assert.equal(uno862(t.raiz, "pc-recorrido__parte").textContent, "Parte 2 de 2");
+  assert.equal(uno862(t.raiz, "pc-recorrido__anio").textContent, "2009", "conserva el año");
+  anterior.disparar("click");
+  t.r.irA(2); // 1991, que no existe en la ventana 1
+  siguiente.disparar("click");
+  assert.equal(t.r.estado().i, 0, "si no existe, el primero");
+  // Indicio (una ventana): sin selector.
+  const { col, f } = indicio862();
+  const u = reproductor862(fichaRecorrido(f.properties, col.properties, CONFIG), { reducido: true });
+  assert.equal(oculto862(uno862(u.raiz, "pc-recorrido__partes")), true);
+});
+
+test("H862 CA8: el aviso literal del indicio queda a la vista durante toda la reproducción", () => {
+  const { col, f } = indicio862();
+  const rec = fichaRecorrido(f.properties, col.properties, CONFIG);
+  const t = reproductor862(rec);
+  const aviso = uno862(t.raiz, "pc-recorrido__aviso");
+  assert.equal(aviso.textContent, CONFIG.textos.avisoImagenesLimitadas);
+  for (let i = 0; i < 5; i++) {
+    assert.equal(oculto862(aviso), false, `paso ${i}`);
+    t.asentarActual();
+    t.reloj.correr();
+  }
+  assert.equal(oculto862(aviso), false);
+  // Va fuera de la tarjeta y del pie (franja propia), antes de ellos.
+  const orden = t.raiz.children.map((n) => clases862(n).find((c) => c.startsWith("pc-recorrido__")));
+  assert.deepEqual(orden, ["pc-recorrido__cabecera", "pc-recorrido__escena", "pc-recorrido__aviso", "pc-recorrido__pie", "pc-recorrido__tarjeta"]);
+  // Un tramo a verificar no lleva franja.
+  assert.equal(oculto862(uno862(reproductor862(REC_TRAMO).raiz, "pc-recorrido__aviso")), true);
+});
+
+test("H862 CA9: con movimiento reducido abre pausado en el primer vuelo y sin fundido", () => {
+  const t = reproductor862(REC_TRAMO, { reducido: true });
+  assert.equal(t.r.estado().reproduciendo, false);
+  assert.equal(t.r.estado().i, 0);
+  t.asentarActual();
+  assert.equal(t.reloj.pendientes.size, 0, "nada avanza solo");
+  assert.ok(!clases862(t.imgs[0]).includes("pc-recorrido__img--entra"), "sin fundido");
+  const boton = uno862(t.raiz, "pc-recorrido__reproducir");
+  assert.equal(boton.getAttribute("aria-label"), "Reproducir");
+  t.r.tecla({ key: "ArrowRight", target: t.raiz });
+  assert.equal(t.r.estado().i, 1, "avanza a mano");
+  boton.disparar("click");
+  assert.equal(t.r.estado().reproduciendo, true, "Reproducir sigue a petición");
+  // Sin movimiento reducido, la imagen entra con fundido.
+  const u = reproductor862(REC_TRAMO);
+  u.asentarActual();
+  assert.ok(clases862(u.imgs[0]).includes("pc-recorrido__img--entra"));
+});
+
+test("H862 CA10: controles nativos con nombre, teclado, foco, anuncios y Escape antes que la ficha", async () => {
+  const t = reproductor862(REC_TRAMO);
+  assert.equal(t.raiz.getAttribute("aria-label"), "Recorrido por los vuelos de este tramo");
+  assert.equal(t.raiz.getAttribute("hidden"), null);
+  const botones = hijos(t.raiz).filter((n) => n.tagName === "button");
+  for (const b of botones) {
+    assert.equal(b.getAttribute("type"), "button");
+    const nombre = b.getAttribute("aria-label") ?? b.textContent;
+    assert.ok(nombre !== "", "con nombre");
+    // Con texto visible, el nombre es ese texto (sin aria-label que lo contradiga).
+    if (b.textContent !== "") assert.equal(b.getAttribute("aria-label"), null, b.textContent);
+    assert.ok(clases862(b).includes("pc-boton"), "objetivo de --tap");
+  }
+  assert.deepEqual(
+    botones.map((b) => b.getAttribute("aria-label") ?? b.textContent),
+    ["Parte anterior", "Parte siguiente", "Ocultar trazo", "Cerrar recorrido", "Pausar", "Vuelo anterior", "Vuelo siguiente"],
+  );
+  const trazo = botones[2];
+  assert.equal(trazo.getAttribute("aria-pressed"), "false");
+  trazo.disparar("click");
+  assert.equal(trazo.getAttribute("aria-pressed"), "true");
+  assert.equal(oculto862(uno862(t.raiz, "pc-recorrido__trazo")), true);
+  const deslizador = hijos(t.raiz).find((n) => n.tagName === "input");
+  assert.equal(deslizador.getAttribute("aria-label"), "Vuelo");
+  assert.equal(deslizador.getAttribute("aria-valuetext"), "1956-1957, vuelo 1 de 7");
+  assert.equal(t.doc.activo, botones[4], "el foco entra en reproducir/pausar");
+  assert.deepEqual(t.anuncios, ["Recorrido abierto"]);
+  // Espacio fuera de un botón: pausa y anuncia; no se anuncia cada paso.
+  t.asentarActual();
+  t.r.tecla({ key: " ", target: t.raiz, preventDefault() {} });
+  assert.equal(t.r.estado().reproduciendo, false);
+  assert.deepEqual(t.anuncios, ["Recorrido abierto", "Pausado en 1956-1957"]);
+  t.r.tecla({ key: "ArrowRight", target: t.raiz, preventDefault() {} });
+  t.r.tecla({ key: "End", target: t.raiz, preventDefault() {} });
+  assert.equal(t.r.estado().i, 6);
+  t.r.tecla({ key: "Home", target: t.raiz, preventDefault() {} });
+  assert.equal(t.r.estado().i, 0);
+  assert.equal(t.r.tecla({ key: "ArrowRight", target: deslizador }), false, "en el deslizador manda el control nativo");
+  assert.equal(t.r.tecla({ key: " ", target: botones[4] }), false, "en un botón, Espacio lo pulsa el navegador");
+  assert.deepEqual(t.anuncios, ["Recorrido abierto", "Pausado en 1956-1957"], "los pasos no se anuncian");
+  assert.equal(t.inerte.getAttribute("inert"), "", "lo demás queda inerte (el dock)");
+  t.r.cerrar();
+  assert.equal(t.anuncios.at(-1), "Recorrido cerrado");
+  assert.equal(t.inerte.getAttribute("inert"), null);
+  assert.equal(t.raiz.getAttribute("hidden"), "");
+  assert.equal(t.cerrados(), 1);
+  // Escape: el controlador cierra antes el reproductor y la ficha sigue abierta.
+  const c = await controlador862({ historia: true });
+  assert.equal(c.ctl.cerrarRecorrido(), true);
+  assert.equal(c.doc.elementos.ficha.getAttribute("hidden"), null, "la ficha sigue abierta");
+  // El foco vuelve al botón de la ficha (o a la ficha si se abrió por enlace).
+  const doc = documentoFalso();
+  const vista = crearVista(doc, CONFIG.textos);
+  let enfocado = null;
+  doc.elementos.ficha.focus = () => (enfocado = "ficha");
+  vista.abrirFicha({ tipo: "candidato", capaId: "candidatos", id: TRAMO_862.id, nombreCapa: "Tramo a verificar", ficha: fichaIndicio(TRAMO_862.properties, CONFIG), comparacion: null, recorrido: true });
+  const b = porClase862(doc.elementos["ficha-cuerpo"], "pc-ficha__recorrido")[0];
+  b.focus = () => (enfocado = "boton");
+  vista.enfocarTrasRecorrido(false);
+  assert.equal(enfocado, "boton");
+  vista.enfocarTrasRecorrido(true);
+  assert.equal(enfocado, "ficha");
+});
+
+test("H862 CA11: como mucho dos imágenes a la vez, solo de la lista blanca, y cerrar cancela", () => {
+  const t = reproductor862(REC_TRAMO);
+  const maximo = () => t.pendientesImg().length;
+  let pico = maximo();
+  for (let i = 0; i < 6; i++) {
+    t.asentarActual();
+    pico = Math.max(pico, maximo());
+    t.reloj.correr();
+    pico = Math.max(pico, maximo());
+  }
+  assert.ok(pico <= 2, `pico ${pico}`);
+  // Arrastrar el deslizador: el año cambia sin pedir; al detenerse, una petición.
+  const deslizador = hijos(t.raiz).find((n) => n.tagName === "input");
+  const antes = t.imgs.filter((x) => x.pedidas.length > 0).length;
+  for (const v of ["0", "1", "2", "3", "2", "1"]) {
+    deslizador.value = v;
+    deslizador.disparar("input");
+  }
+  assert.equal(t.imgs.filter((x) => x.pedidas.length > 0).length, antes, "nada mientras se arrastra");
+  t.reloj.correr();
+  assert.ok(t.pendientesImg().length <= 2);
+  const todas = t.imgs.flatMap((x) => x.pedidas);
+  for (const u of todas) assert.match(u, /^https:\/\/(www\.ign\.es\/wms\/pnoa-historico\?|idem\.comunidad\.madrid\/)/);
+  assert.ok(todas.length <= REC_TRAMO.ventanas[0].pasos.length + 2, `${todas.length} peticiones`);
+  // Cerrar cancela las pendientes (sin `src`).
+  assert.ok(t.pendientesImg().length >= 1);
+  t.r.cerrar();
+  assert.equal(t.pendientesImg().length, 0);
+  assert.equal(t.reloj.pendientes.size, 0, "ningún temporizador vivo");
+});
+
+test("H862 CA14: historia=1 no llega a la medición", () => {
+  const { eventoDeEstado } = medicionMod;
+  const base = { municipio: "28043", tramo: TRAMO_862.id };
+  assert.equal(eventoDeEstado({ ...base, historia: true }), eventoDeEstado(base));
+  assert.equal(eventoDeEstado({ ...base, historia: true, modo: "evidencia" }), `ficha-${TRAMO_862.id}`);
+});
+
+test("H862 CA15: el reproductor se abre con un recorrido validado, sin ficha ni enlace", () => {
+  // Sin controlador, sin vista de la ficha y sin enlace: solo el recorrido y sus dependencias.
+  const t = reproductor862(REC_TRAMO, { reducido: true });
+  assert.equal(t.r.estaAbierto(), true);
+  assert.equal(uno862(t.raiz, "pc-recorrido__anio").textContent, "1956-1957");
+  t.r.cerrar();
+  assert.equal(t.r.estaAbierto(), false);
+});
+
 // --- historia #865: modo Ruta (vía pecuaria con nombre y cinta de tramos) ---------------------
 // Los nombres empiezan por "H865 CA<n>:" o "unidad: H865" para filtrarlos desde
 // tests/acceptance/test_historia_865.py. Escenario sintético: dos municipios (A y B), una vía con

@@ -54,3 +54,14 @@ Componentes añadidos en `site/estilo.css` por la historia #856 (ADR 0154). No e
 - `pc-grupo--capas`: grupo de la hoja de capas (Oficiales, Actuales, Indicios, Contexto) con su `<legend>`.
 - `pc-etiqueta-indicio`: rótulo «Indicio a verificar» del mapa (tooltip permanente de Leaflet, no interactivo, borde discontinuo de `--capa-indicio`).
 - Paleta «hilo roto»: tokens `--capa-hilo-camino`, `--capa-hilo-camino-halo`, `--capa-hilo-indicio` y `--capa-hilo-indicio-halo` en `site/css/tokens.css` (claro y oscuro). `body[data-paleta="hiloRoto"]` los asigna a `--capa-vias`, `--capa-indicio` y `--capa-candidato`. Sin rojo ni bermellón; el ámbar es solo de indicios y tramos.
+
+## Recorrido por los vuelos
+
+Componentes de `site/estilo.css` añadidos por la historia #862 (ADR 0157). Diseño: [`../diseno/recorrido-vuelos.md`](../diseno/recorrido-vuelos.md). Sin tokens nuevos.
+
+- `pc-recorrido`: escenario a pantalla completa (`--z-modal`) sobre `--color-surface-2`, con una columna centrada de 52 rem como mucho (`--recorrido-lado`). Cabecera, pie y tarjeta sobre `--color-surface`.
+- `pc-recorrido__lienzo`, `pc-recorrido__img` y `pc-recorrido__trazo`: imagen (`object-fit: contain`) y trazo SVG en la misma caja. Trazo en `--capa-hilo-indicio` con halo `--capa-hilo-indicio-halo`, como el ámbar de los indicios.
+- `pc-recorrido__cierre`: sello del último paso, píldora con borde discontinuo `--capa-hilo-indicio` y texto `--color-nota-fg` sobre `--color-nota-bg`.
+- `pc-recorrido__tarjeta`: año (`--text-md`, `--text-xl` desde 600 px), línea del vuelo en `--color-muted`, botón de reproducir en `--color-accent` (44 px) y deslizador.
+- `pc-recorrido__deslizador`, `pc-recorrido__marcas` y `pc-recorrido__tramo`: `input type="range"` transparente de 44 px de alto sobre las marcas (`--color-muted`; las ya vistas, `--color-accent`). `pc-recorrido__tramo--corte` es el hueco con dos rayas oblicuas antes de la serie reciente.
+- `pc-ficha__recorrido`: botón de la ficha «Ver cómo ha cambiado», `pc-boton` con un triángulo de reproducir en `--color-accent`.
