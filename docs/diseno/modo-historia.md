@@ -35,7 +35,7 @@ Decisiones técnicas en el [ADR 0161](../adr/0161-modo-historia-cortina-entre-vu
 | Lista | Línea, tirador, selector con los vuelos del IGN, botón activo si hay tramo abierto. |
 | Sin tramo | Botón con `aria-disabled` y la pista «Elige un tramo en el mapa para ver cómo ha cambiado.» |
 | Reproductor abierto | La franja se oculta; al cerrar vuelve. |
-| Error de teselas | Las del vuelo fallidas dejan ver la ortofoto (no hay aviso propio); los rótulos fallidos no avisan. |
+| Error de teselas | Las del vuelo fallidas dejan ver la ortofoto; desde #912, una línea `role="status"` en la tarjeta (tras la línea izquierda/derecha, sin toast ni bloqueo) dice «No se ha podido cargar el vuelo de la izquierda ahora mismo. La ortofoto actual sigue a la derecha.», una vez por capa y solo con la marca `HISTORIA_AVISO_VUELO_VALIDACION`; se oculta al cambiar de vuelo, modo o municipio. Los rótulos fallidos no avisan. Capturas: `capturas/aviso-vuelo-912/`. |
 
 ## Qué resuelve de la issue
 - CA1–CA2: cuarto modo, ortofoto de base y vuelo más antiguo por defecto, línea izquierda/derecha.

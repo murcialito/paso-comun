@@ -30,6 +30,10 @@ export function crearVistaHistoria({ documento, raiz, textos, logica, acciones =
   linea.setAttribute("id", "historia-linea");
   const estado = crear("p", "pc-historia__estado");
   estado.setAttribute("role", "status");
+  // Historia #912: aviso de que el vuelo de la cortina no ha cargado; oculto salvo fallo.
+  const avisoVuelo = crear("p", "pc-historia__aviso-vuelo");
+  avisoVuelo.setAttribute("role", "status");
+  avisoVuelo.setAttribute("hidden", "");
 
   const campo = crear("div", "pc-historia__campo");
   const etiqueta = crear("label", "pc-historia__etiqueta", textos.selector);
@@ -70,7 +74,7 @@ export function crearVistaHistoria({ documento, raiz, textos, logica, acciones =
   controles.appendChild(campo);
   controles.appendChild(franja);
   controles.appendChild(boton);
-  raiz.replaceChildren(titulo, linea, estado, controles, pista, aviso);
+  raiz.replaceChildren(titulo, linea, estado, avisoVuelo, controles, pista, aviso);
 
   const porcentaje = () => Number(deslizador.value);
   function valorEnPalabras() {
@@ -139,5 +143,11 @@ export function crearVistaHistoria({ documento, raiz, textos, logica, acciones =
     else boton.removeAttribute("aria-describedby");
   }
 
-  return { poner, fraccion: () => porcentaje() / 100 };
+  // `texto`: el aviso de fallo del vuelo, o `null` para ocultarlo.
+  function avisarVuelo(texto) {
+    avisoVuelo.textContent = typeof texto === "string" ? texto : "";
+    avisoVuelo.toggleAttribute("hidden", typeof texto !== "string");
+  }
+
+  return { poner, avisarVuelo, fraccion: () => porcentaje() / 100 };
 }

@@ -711,6 +711,7 @@ body[data-modo="historia"] fieldset.pc-fondo { display: none; }
 .pc-historia__titulo { margin: 0; font-size: var(--text-base); line-height: var(--leading-tight); color: var(--color-fg); }
 .pc-historia__linea { margin: 0; font-size: var(--text-sm); line-height: 1.4; color: var(--color-fg); }
 .pc-historia__estado { margin: 0; font-size: var(--text-sm); line-height: 1.4; color: var(--color-muted); }
+.pc-historia__aviso-vuelo { margin: 0; padding: var(--space-1) var(--space-2); font-size: var(--text-sm); line-height: 1.4; color: var(--color-fg); background: var(--color-surface-2, var(--color-surface)); border-left: 3px solid var(--color-focus); border-radius: var(--radius-sm, 4px); }
 .pc-historia__controles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2); }
 .pc-historia__campo { display: flex; flex-direction: column; gap: var(--space-1); flex: 1 1 9rem; min-width: 0; }
 .pc-historia__etiqueta { font-size: var(--text-xs); font-weight: var(--weight-bold); color: var(--color-fg); }
@@ -884,7 +885,7 @@ body[data-recorrido="abierto"] .pc-cortina { display: none; }
      con el tirador abajo, al alcance del pulgar, por encima de «Fuentes» y sin tocar el dock. */
   .pc-historia { gap: var(--space-1); padding: 0 var(--space-1); }
   .pc-historia__titulo { font-size: var(--text-sm); }
-  .pc-historia__linea, .pc-historia__estado { font-size: var(--text-xs); }
+  .pc-historia__linea, .pc-historia__estado, .pc-historia__aviso-vuelo { font-size: var(--text-xs); }
   .pc-historia__campo { flex-basis: 7.5rem; }
   .pc-cortina { top: auto; bottom: calc(var(--cortina-abajo, 0px) + 64px); }
   .pc-leyenda .pc-muestra { width: 24px; }
