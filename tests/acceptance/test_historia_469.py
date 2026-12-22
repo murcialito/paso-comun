@@ -146,6 +146,7 @@ def _copy(ambito: Ambito, tmp_path: Path) -> tuple[Path, Path, Path]:
 def _publish(raw: Path, pub: Path, curated: Path) -> tuple[int, str, str]:
     return _run(
         ["publicar-vias", "--cache", str(raw), "--publicado", str(pub), "--salida", str(pub)]
+        + ["--tramos-indicio", str(raw / "sin_tramos_indicio")]  # #865: hermético
         + ["--curated-vias", str(curated)]
     )
 

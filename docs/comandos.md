@@ -269,7 +269,12 @@ uv run python -m parcel_intel.cli.main publicar-capas --capa nomenclator_ngbe --
 # null, sin inferir y sin fallar. Las cifras (75, 37,5 y 20 m) se atan a la línea literal de LAW_PHRASES, que debe estar entera en el catálogo; sin varas (opción A).
 # Todo o nada: catálogo ausente o no válido, sin la cita, sin la línea o textos sin aprobar salen con 1 (`ERROR: divulgación del tipo: …; no se ha publicado nada`).
 # El .procedencia.json gana el bloque `divulgacion_tipo` (metodo divulgacion_tipo_via@1, marca de los textos y la cita completa). El resumen añade los recuentos por clase.
-uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos] [--curated-vias curated/vias_pecuarias] [--curated-normativa curated/normativa]
+# Longitud del eje en vias.json (historia #865, ADR 0159): cada vía lleva `longitud_eje_m` (metros, 2 decimales) tal cual del bloque `ejes` del fichero interno de
+# `tramos-indicio` (ADR 0091) de cada municipio en --tramos-indicio, sin recalcular; `null` si la vía no tiene eje (sin indicios con tramo, o eje no ordenable). Un
+# municipio sin fichero no es error (sus vías salen con null; el resumen lo dice en `longitud del eje: N de M vías; municipios sin fichero de tramos-indicio: …`);
+# un fichero ilegible, de otro `metodo_eje` o con dos longitudes distintas para una vía sale con 1 y no escribe. El .procedencia.json gana `longitud_eje` {metodo, origen}.
+# Orden: `tramos-indicio` → `publicar-vias`. Los tests que llaman al comando pasan un --tramos-indicio inexistente para no leer data/.
+uv run python -m parcel_intel.cli.main publicar-vias [--cache data/raw] [--publicado site/datos] [--salida site/datos] [--curated-vias curated/vias_pecuarias] [--curated-normativa curated/normativa] [--tramos-indicio data/derived/tramos_indicio/interno]
 
 # Publicar la cobertura del visor (historia #185, ADR 0051): contornos de los municipios con datos en site/datos/cobertura.geojson
 # (EPSG:4326, solo ine y nombre, simplificados a 15 m) con su .procedencia.json, desde la caché cruda de límites del IGN. Volver a

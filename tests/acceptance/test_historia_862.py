@@ -25,6 +25,8 @@ from tests.site.nodo import _node_json, assert_node_tests_pass
 
 pytestmark = pytest.mark.acceptance
 
+VIAS_865 = ("site/datos/vias.json", "site/datos/vias.json.procedencia.json")
+
 RAIZ = Path(__file__).resolve().parents[2]
 SITE = RAIZ / "site"
 ESTILO = SITE / "estilo.css"
@@ -287,7 +289,8 @@ def test_ca11_sin_capas_ni_datos_nuevos_y_peticiones_acotadas(tmp_path: Path) ->
         check=False,
     )
     if cambios.returncode == 0:
-        assert cambios.stdout.strip() == ""
+        # #865 CA10 añade `longitud_eje_m` a vias.json a propósito: no cuenta aquí.
+        assert [f for f in cambios.stdout.split() if f not in VIAS_865] == []
     spec = importlib.util.spec_from_file_location(
         "peso_862", RAIZ / "scripts" / "comprobar_peso_sitio.py"
     )

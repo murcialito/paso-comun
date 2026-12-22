@@ -3,7 +3,8 @@
 //
 // Un modo es una entrada de `MODOS`; la barra de modos se construye solo con lo que hay aquí
 // (decisión del fundador, 21-12-2026: sin botones «próximamente»). Un modo nuevo (Historia, Ruta)
-// añade su entrada y, si hace falta, su paleta en `PALETAS` de estilos-capas.js.
+// añade su entrada y, si hace falta, su paleta en `PALETAS` de estilos-capas.js. Un campo opcional
+// (`confianza` de #866, `cinta` de #865) lo valida `validarModos` y lo lee la vista o el controlador.
 
 export const MODO_POR_DEFECTO = "caminos";
 
@@ -49,6 +50,23 @@ export const MODOS = Object.freeze([
     etiquetas: Object.freeze(["discrepancias", "candidatos"]),
     // Campo de #866: el rótulo lleva «· confianza alta|media|baja» y la leyenda, su bloque de confianza.
     confianza: true,
+  }),
+  // Historia #865: «¿qué partes de este camino conviene comprobar?». El camino con nombre es la vía
+  // pecuaria oficial; la cinta (cinta.js) la pinta de 0 a la longitud de su eje con los indicios en
+  // su km. Sin candidatos (no tienen vía ni km): se pueden encender desde «+N».
+  Object.freeze({
+    id: "ruta",
+    nombre: "Ruta",
+    capas: Object.freeze(["vias_pecuarias", "camino_actual", "discrepancias"]),
+    ajustes: Object.freeze([
+      Object.freeze({ id: "indicios", tipo: "capas", texto: "Indicios a verificar", capas: Object.freeze(["discrepancias"]) }),
+      Object.freeze({ id: "fondo", tipo: "fondo" }),
+    ]),
+    fondo: "mapa",
+    paleta: "hiloRoto",
+    etiquetas: Object.freeze(["discrepancias"]),
+    // Campo de #865: la vista muestra la tarjeta del modo con el selector de vía y la cinta.
+    cinta: true,
   }),
 ]);
 
@@ -113,6 +131,13 @@ export function validarModos(modos, capas, fondos, paletas, porDefecto = MODO_PO
     }
     if (modo.confianza !== undefined && typeof modo.confianza !== "boolean") {
       throw new Error(`El modo ${modo.id} declara «confianza» sin ser booleano`);
+    }
+    if (modo.cinta !== undefined && typeof modo.cinta !== "boolean") {
+      throw new Error(`El modo ${modo.id} declara «cinta» sin ser booleano`);
+    }
+    // #865: la cinta coloca indicios sobre vías pecuarias; sin esas dos capas no tiene sentido.
+    if (modo.cinta === true && !(modo.capas.includes(CAPA_VIAS) && modo.capas.includes(CAPA_CONFIANZA))) {
+      throw new Error(`El modo ${modo.id} tiene cinta sin encender ${CAPA_VIAS} y ${CAPA_CONFIANZA}`);
     }
     if (!idsFondo.has(modo.fondo)) throw new Error(`El modo ${modo.id} usa un fondo que no existe: ${modo.fondo}`);
     if (!Object.hasOwn(paletas ?? {}, modo.paleta)) {
@@ -186,6 +211,8 @@ export function leyendaDe(capas, estados) {
 // `confianza: true` y con la capa de indicios (`discrepancias`, la que varía el punteado con la
 // confianza) encendida y cargada.
 export const CAPA_CONFIANZA = "discrepancias";
+// Historia #865: capa de las vías pecuarias (pulsar una en el modo Ruta la elige).
+export const CAPA_VIAS = "vias_pecuarias";
 export function confianzaEnLeyenda(modo, estados) {
   return modo?.confianza === true && estados[CAPA_CONFIANZA]?.visible === true && estados[CAPA_CONFIANZA]?.cargada === true;
 }

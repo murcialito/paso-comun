@@ -100,3 +100,28 @@ def test_motivo_fuera_de_la_lista_cerrada_no_se_lee() -> None:
     document["indicios"][1]["motivo"] = "inventado"
     with pytest.raises(IndicioStretchFileUnreadableError):
         parse_stretch_file(json.dumps(document), "28043")
+
+
+def test_longitudes_del_eje_del_bloque_ejes(tmp_path: Path) -> None:
+    """Historia #865: {vía: longitud_eje_m} tal cual del fichero; sin fichero, `None`."""
+    from parcel_intel.adapters.indicio_stretch_files.json_reader import (
+        JsonRouteAxisLengthReader,
+        parse_axis_lengths,
+    )
+
+    original = report()
+    text = report_to_json_text(original)
+    lengths = parse_axis_lengths(text, "28043")
+    ejes = json.loads(text)["ejes"]
+    assert lengths == {e["via"]: e["longitud_eje_m"] for e in ejes}
+    JsonIndicioStretchWriter(tmp_path).write(original)
+    assert JsonRouteAxisLengthReader(tmp_path).axis_lengths("28043") == lengths
+    assert JsonRouteAxisLengthReader(tmp_path).axis_lengths("28019") is None
+    with pytest.raises(IndicioStretchFileUnreadableError):
+        parse_axis_lengths("{}", "28043")
+    if ejes:
+        doble = json.loads(text)
+        otra = dict(ejes[0], eje="si", longitud_eje_m=(ejes[0]["longitud_eje_m"] or 1.0) + 1)
+        doble["ejes"] = [*ejes, otra]
+        with pytest.raises(IndicioStretchFileUnreadableError):
+            parse_axis_lengths(json.dumps(doble), "28043")

@@ -190,7 +190,11 @@ def test_ca5_enlaces_al_visor_por_municipio_y_tramo() -> None:
     municipio, sin tocar el visor)."""
     enlace_js = (RAIZ / "site" / "enlace.js").read_text(encoding="utf-8")
     assert 'parametros.get("municipio")' in enlace_js and 'parametros.get("tramo")' in enlace_js
-    assert 'get("via")' not in enlace_js
+    # Cuando se escribió no había `?via=`: la página enlaza por municipio y trozo. Desde #865
+    # el visor lee `via` solo con `modo=ruta`; un `?via=` suelto se sigue ignorando, así que los
+    # enlaces de la página son los correctos y no cambian (su texto lleva marca del fundador).
+    assert enlace_js.count('get("via")') == 1
+    assert "modoValido === MODO_RUTA && via !== null && VIA.test(via)" in enlace_js
     enlaces = [e.split("|", 1)[1] for e in dv.leer_pagina(PAGINA).eventos if e.startswith("A|")]
     visor = [e for e in enlaces if e.startswith("../?municipio=")]
     vias = _vias()

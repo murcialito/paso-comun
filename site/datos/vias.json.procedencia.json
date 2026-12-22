@@ -247,6 +247,10 @@
  "fecha_descarga": "2026-12-01",
  "fuente": "idem",
  "licencia": "CC BY 4.0 Comunidad de Madrid",
+ "longitud_eje": {
+  "metodo": "eje_franja_voronoi@1",
+  "origen": "tramos-indicio (ADR 0091): longitud del eje calculado de la vía completa"
+ },
  "metodo": "via_por_cd_vp@1",
  "procedencia_limites": {
   "28013": {

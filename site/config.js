@@ -57,6 +57,22 @@ export const RECORRIDO_TEXTOS_VALIDACION = Object.freeze({
   comentario: "comentario del fundador en la PR #898 (issuecomment-7943728967)",
   sha256: "e6d898f0fc937401065849ddb25563619e89f8ecb5d7a1bcde353f153347a8d7",
 });
+// Historia #865 (modo Ruta): textos que NO estaban en la propuesta comentada en la issue (los pide el
+// CA8 o el selector). Con la marca a `null`, app.js no los entrega: sin «N indicios … no se pueden
+// situar» no se dibuja la cinta de una vía con indicios sin km (se callaría), y el selector sin
+// coincidencias no dice nada. Aprobados tal cual por el fundador el 2026-12-22 (comentario de la PR
+// #901). La marca lleva el sha256 del JSON de `RUTA_PENDIENTES` con claves ordenadas, sin espacios y
+// sin escapar lo no ASCII: cambiar un texto sin renovarla hace fallar el test de CA8 de #865.
+export const RUTA_PENDIENTES = Object.freeze({
+  sinSituar: "{n} indicios de esta vía no se pueden situar en la cinta",
+  sinSituarUno: "1 indicio de esta vía no se puede situar en la cinta",
+  sinResultados: "Ninguna vía pecuaria con ese nombre",
+});
+export const RUTA_PENDIENTES_VALIDACION = Object.freeze({
+  fecha: "2026-12-22",
+  comentario: "comentario del fundador en la PR #901 (issuecomment-7948883534)",
+  sha256: "3dee44b3e2462b5c43c0abac1f8e4299d774df8febcb08e981e6f2572c5ff3bf",
+});
 
 export const CONFIG = Object.freeze({
   // Índice de municipios publicado por `publicar-capas` (#84). Rutas relativas al sitio.
@@ -781,6 +797,19 @@ export const CONFIG = Object.freeze({
       fin: "Fin del recorrido",
       cerrado: "Recorrido cerrado",
       cierre: Object.freeze({ indicio: "Indicio a verificar", tramo: "Tramo a verificar" }),
+    }),
+    // Historia #865 (modo Ruta): literales del comentario del refinador en la issue (#865),
+    // recomendados tal cual; los confirma el fundador al aprobar la PR. `avisoKm` es copia literal
+    // de `STRETCH_KM_WARNING` (domain/published_stretches.py, aprobado el 2026-12-01 en #459): el
+    // mismo aviso que ya lleva cada tramo publicado. Un test compara las dos copias.
+    ruta: Object.freeze({
+      titulo: "Elige una vía pecuaria",
+      indicio: "Indicio a verificar",
+      sinIndicio: "Sin indicios en las fuentes consultadas",
+      nota: "Esto no dice si se puede o no pasar: señala qué partes conviene comprobar",
+      sinEje: "Esta vía no tiene eje calculado: no podemos dibujar su cinta",
+      avisoKm:
+        "Los km se miden sobre un eje calculado a partir de la vía pecuaria completa de la cartografía de la Comunidad de Madrid (IDEM), desde su extremo oeste. Son orientativos: no son un deslinde ni corresponden a hitos sobre el terreno.",
     }),
     sinIndicios: "sin indicios publicados",
     sinCandidatos: "sin tramos a verificar publicados",

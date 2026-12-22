@@ -32,7 +32,8 @@ import {
   resumenBorrador,
   rotularResumen,
 } from "./borradores-avisos.js";
-import { AVISOS_ABIERTOS, CONFIG, MEDICION_ACTIVA, RECORRIDO_TEXTOS_VALIDACION } from "./config.js";
+import { AVISOS_ABIERTOS, CONFIG, MEDICION_ACTIVA, RECORRIDO_TEXTOS_VALIDACION, RUTA_PENDIENTES, RUTA_PENDIENTES_VALIDACION } from "./config.js";
+import * as cinta from "./cinta.js";
 import { crearControlador } from "./controlador.js";
 import { escribirEnlace, leerEnlace } from "./enlace.js";
 import { PALETAS, temaDe } from "./estilos-capas.js";
@@ -54,6 +55,7 @@ import {
 import { crearFormularioAviso, crearFormularioUso, crearListaBorradores } from "./vista-avisos.js";
 import { crearVista } from "./vista.js";
 import { crearReproductor } from "./vista-reproductor.js";
+import { crearVistaRuta } from "./vista-cinta.js";
 
 async function cargarJson(ruta) {
   const respuesta = await fetch(ruta);
@@ -183,9 +185,35 @@ const recorridos =
           }),
       };
 
+// --- modo Ruta (historia #865) ---------------------------------------------------------------
+// Tarjeta con el selector de vía y la cinta. Los textos que aún no ha aprobado el fundador
+// (`RUTA_PENDIENTES`) solo se entregan con su marca de validación; sin ella, `null`.
+const textosRuta = Object.freeze({
+  ...CONFIG.textos.ruta,
+  cargando: CONFIG.textos.cargando,
+  error: CONFIG.textos.errorCapa,
+  sinSituar: RUTA_PENDIENTES_VALIDACION === null ? null : RUTA_PENDIENTES.sinSituar,
+  sinSituarUno: RUTA_PENDIENTES_VALIDACION === null ? null : RUTA_PENDIENTES.sinSituarUno,
+  sinResultados: RUTA_PENDIENTES_VALIDACION === null ? null : RUTA_PENDIENTES.sinResultados,
+});
+const raizRuta = document.getElementById("ruta");
+const vistaRuta = raizRuta
+  ? crearVistaRuta({
+      documento: document,
+      raiz: raizRuta,
+      textos: textosRuta,
+      logica: cinta,
+      acciones: {
+        alElegirVia: (id) => controlador?.elegirVia(id),
+        alAbrirIndicio: (id) => controlador?.abrirIndicioDeRuta(id),
+      },
+    })
+  : null;
+
 controlador = crearControlador({
   mapa,
   recorridos,
+  ruta: vistaRuta === null ? null : { tramosDeCinta: cinta.tramosDeCinta, longitudKm: cinta.longitudKm, vista: vistaRuta, textos: textosRuta },
   cargarJson,
   vista,
   config: CONFIG,
