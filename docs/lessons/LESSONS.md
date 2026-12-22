@@ -2823,3 +2823,10 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Campos nuevos opcionales del informe (`trazados_cobertura`, `cubierto_por_red_ign`): escribirlos solo si no están vacíos deja byte a byte iguales todos los ficheros y fixtures sin cobertura, y la ida y vuelta sigue siendo idéntica (el lector los toma como `[]`).
 - Para medir el efecto en local desde un worktree sin enlazar `data/`: `discrepancias --entrada <checkout>/data/derived --salida <scratch>`, una vez con el código de la rama y otra con un `git worktree` de `origin/main` (`PYTHONPATH=src`), y comparar los dos directorios.
   - **Aplica a**: `domain/discrepancy.py` (`_with_road`), `domain/discrepancy_detection.py`, `adapters/discrepancy_files/`, `domain/review_transfer.py`.
+
+## [2026-12-21] Historia #843 — tramos de indicio de longitud no significativa
+
+- **Lección** (#843): una causa nueva de «no publicar» un indicio se añade a `UNPUBLISHED_NO_AXIS_REASONS` y todos los filtros usan `stretches_unpublished(entry)`; comparar con un motivo literal fuera de `indicio_stretches.py` es el error de #793 repetido. El único sitio que sigue mirando los motivos por separado es el recuento (`build_discrepancy_layer`, resumen de la CLI), y lo hace a propósito.
+- **Lección** (#843): al añadir claves a un fichero interno versionado, el lector pydantic las declara opcionales («ausente en @3») y el umbral nuevo se excluye con `exclude_none` al pasar los umbrales al dominio: así un fichero viejo falla por `STRETCH_FILE_METHOD` y no por `STRETCH_FILE_INVALID`.
+- **Lección** (#843): `ReviewableIndicio.stretch` no lleva `longitud_m` (alimenta la huella); para leer la longitud publicada hay que ir a `item.feature.properties["tramo"]`. Y la fixture de #316 no tiene tramos `con_eje`: para un caso con tramos publicados usa el escenario de #459.
+  - **Aplica a**: `src/parcel_intel/domain/indicio_stretches.py`, `src/parcel_intel/adapters/indicio_stretch_files/`, `src/parcel_intel/domain/review_transfer_elements.py`, `tests/acceptance/test_historia_843.py`.

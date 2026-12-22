@@ -166,3 +166,5 @@ Alternativas descartadas.
 - Un umbral de parte mínima distinto de 0: sin datos para fijarlo; queda para cuando haya casos.
 
 Consecuencias. Algunos tramos dibujados siguen cruzando un poco el límite. Las revisiones sobre un indicio que deja de publicarse salen huérfanas `indicio_retirado` (mecanismo existente). Un indicio retirado así no cuenta como retirado por #416.
+
+## Enmienda 2026-12-21 (historia #843): ver ADR 0149

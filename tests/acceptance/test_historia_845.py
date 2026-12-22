@@ -14,8 +14,8 @@ de `main` antes de esta historia) y donde dicen «`@3`» sigue siendo el publica
   como ya hacía #846.
 - **CA7** es la pasada local: el test `fuera_de_ci` mide el directorio de `PASO_COMUN_845_ANTES`
   (informe sin la carretera) frente al de `PASO_COMUN_845_DESPUES` y se salta si no existen.
-- **CA11**: `tramo_no_significativo` (#843) aún no está en `main`; su prioridad sobre
-  `cubierto_por_red_ign` se resuelve al integrar #843 (la comprobación de #843 va después).
+- **CA11**: `tramo_no_significativo` (#843) gana sobre `cubierto_por_red_ign` (se comprueba
+  antes en `match_elements`).
 """
 
 # ruff: noqa: E501
@@ -542,6 +542,10 @@ def test_ca11_revision_huerfana_por_la_red_ign(
     )
     reasons = {n.origin_id: n.reason for n in no_transfers}
     assert reasons == {"a" * 16: "cubierto_por_red_ign"}  # el otro sí se traslada
+    # Un tramo de menos de 10 m: gana `tramo_no_significativo` (#843, ADR 0149).
+    short = [dataclasses.replace(old[0], length_m=5.0)]
+    _, short_missing = match_elements("indicios", short, new, {"a" * 16}, road_covered={"c" * 16})
+    assert [n.reason for n in short_missing] == ["tramo_no_significativo"]
     _, plain = match_elements("indicios", old, new, {"a" * 16})
     assert [n.reason for n in plain] == ["sin_pareja"]
 
