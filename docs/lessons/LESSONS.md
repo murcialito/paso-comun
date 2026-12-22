@@ -2942,3 +2942,14 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `site/config.js`, `tests/acceptance/test_historia_906.py`.
 - Para capturar una vía con ramal sin dato publicado se sirve una copia de `site/` (en `/tmp`) con `vias.json` y `discrepancias/<ine>.geojson` parcheados (ejes secundarios y tramos clonados con `tramo.eje`). Con el Chromium en caché de otra revisión que la de `playwright` se pasa `executablePath` a `chromium.launch`. Las capturas de escritorio de más de 400 KB se recortan al panel con `sips -c`.
   - **Aplica a**: capturas del diseñador.
+
+## [2026-12-22] Historia #852 — Cruces con la red del IGN en el backoffice y `retirado_por_cruce`
+
+- Un texto nuevo de una pantalla ya validada va en un diccionario propio con su marca propia (`CROSSING_ORIGIN_TEXTS`), no en el que ya tiene la huella del fundador: así la marca vigente no caduca. Con la marca en `None`, el filtro por origen va antes de pintar y de contar (no solo antes de pintar), y un test compara los árboles del fichero solo de planeamiento y del mixto.
+  - **Aplica a**: `domain/crossing_review_texts.py`, `infra/revision-worker/public/js/{cruces,vista-cruces,pagina-cruces}.js`.
+- Al subir de versión un documento del backoffice (`cruces_backoffice@1` a `@2`) se actualizan a la vez el dominio, la copia del Worker, el helper de los tests de Node y las aserciones literales de los tests antiguos (`test_historia_746`): el Worker rechaza la versión vieja, y un despliegue con paquetes viejos sale como «fichero de cruces no válido».
+  - **Aplica a**: `domain/indicio_crossings_document.py`, `infra/revision-worker/test/cruces.test.mjs`.
+- Los km de un cruce vienen en metros y los del tramo publicado en km: la regla de `retirado_por_cruce` pasa todo a km y mide la unión de intervalos (dos cruces solapados no cuentan dos veces). El motivo va después de `tramo_no_significativo` y solo refina `sin_pareja` y `solape_insuficiente`.
+  - **Aplica a**: `domain/review_transfer.py`.
+- Si falta el fichero de cruces de un municipio, `trasladar-revisiones` no falla: el motivo sale como antes y el resumen lo avisa por stderr (`MunicipalTransferResult.notes`).
+  - **Aplica a**: `application/transfer_reviews.py`, `cli/main.py`.

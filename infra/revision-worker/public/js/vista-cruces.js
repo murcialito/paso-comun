@@ -5,7 +5,10 @@
 
 import { pintarEnlacesExternos } from "./vista-enlaces-externos.js";
 
-export function crearVistaCruces(documento, textos, enlacesTextos = null) {
+export function crearVistaCruces(documento, textos, enlacesTextos = null, textosOrigen = null) {
+  // Con `textosOrigen` (red del IGN encendida, #852) los cruces `red_ign` llevan su rótulo y su
+  // nota; los de planeamiento no cambian de nodo. Sin él no hay cruces `red_ign` que pintar.
+  const esRedIgn = (c) => textosOrigen !== null && c.origen === "red_ign";
   function el(tag, clase = null, texto = null) {
     const nodo = documento.createElement(tag);
     if (clase) nodo.className = clase;
@@ -28,8 +31,9 @@ export function crearVistaCruces(documento, textos, enlacesTextos = null) {
   function bloqueCruce(c, { conNota }) {
     const bloque = el("div", "pc-ficha-bloque pc-cruce");
     bloque.setAttribute("data-cruce", c.indicio);
+    if (esRedIgn(c)) bloque.appendChild(el("p", "pc-cruce__origen", textosOrigen.origen_red_ign));
     hijos(bloque, datosDeCruce(c));
-    if (conNota) bloque.appendChild(el("p", "pc-ficha-nota", textos.nota));
+    if (conNota) bloque.appendChild(el("p", "pc-ficha-nota", esRedIgn(c) ? textosOrigen.nota_red_ign : textos.nota));
     hijos(bloque, pintarEnlacesExternos(documento, c.enlaces, enlacesTextos));
     return bloque;
   }
@@ -66,6 +70,10 @@ export function crearVistaCruces(documento, textos, enlacesTextos = null) {
     };
     const via = celda(el("th", null, c.via ?? textos.sin_via), 0);
     via.setAttribute("scope", "row");
+    if (esRedIgn(c)) {
+      via.appendChild(el("span", "pc-cruce__origen", textosOrigen.origen_red_ign));
+      via.appendChild(el("span", "pc-ficha-nota", textosOrigen.nota_red_ign));
+    }
     const km = celda(el("td", null, c.km ?? "—"), 1);
     const metros = celda(el("td", null, c.metros), 2);
     const tramos = celda(el("td"), 3);

@@ -116,3 +116,59 @@ def check_crossing_review_texts(
             "textos de los cruces con infraestructura distintos de los aprobados: "
             "pide un visto bueno nuevo"
         )
+
+
+CROSSING_ORIGIN_TEXTS: Final[dict[str, str]] = {
+    "origen_red_ign": "Cruce con infraestructura (red del IGN)",
+    "nota_red_ign": (
+        "Parte del indicio dentro de una glorieta o en un cruce corto con una carretera de la "
+        "red de transporte del IGN. Se retiró del visor y solo se ve aquí: revisar si hay paso "
+        "habilitado."
+    ),
+    "origen_planeamiento": "Suelo de infraestructuras del planeamiento",
+}
+"""Textos del origen de cada cruce (#852, ADR 0150 §5), en su propio diccionario para no caducar
+la marca de `CROSSING_REVIEW_TEXTS`. `TEXTOS_CRUCES_ORIGEN` de `config.js` es su copia."""
+
+CROSSING_ORIGIN_TEXT_VALIDATION: TextValidation | None = None
+"""Marca de aprobación del fundador de `CROSSING_ORIGIN_TEXTS`. La pone el fundador tras ver los
+textos exactos en la PR de #852 (lección de #567). Mientras sea `None`,
+`CONFIG.cruces.redIgn.activo` de `config.js` tiene que seguir en `false` (un test lo comprueba) y
+los cruces `red_ign` no se pintan ni se cuentan."""
+
+
+def crossing_origin_text_fingerprint() -> str:
+    """Texto canónico de los textos de origen: líneas `clave|texto` ordenadas por clave."""
+    return "\n".join(f"{key}|{CROSSING_ORIGIN_TEXTS[key]}" for key in sorted(CROSSING_ORIGIN_TEXTS))
+
+
+def compute_crossing_origin_text_hash() -> str:
+    return hashlib.sha256(crossing_origin_text_fingerprint().encode("utf-8")).hexdigest()
+
+
+def crossing_origin_text_problems() -> tuple[str, ...]:
+    """Claves de los textos de origen con una palabra vetada; nunca el texto."""
+    return tuple(
+        f"{key}: texto con una palabra vetada"
+        for key in sorted(CROSSING_ORIGIN_TEXTS)
+        if banned_words_in(CROSSING_ORIGIN_TEXTS[key])
+    )
+
+
+def check_crossing_origin_texts(
+    validation: TextValidation | None | _Current = _CURRENT,
+) -> None:
+    """`CrossingReviewTextsError` si los textos de origen llevan una palabra vetada, no hay marca
+    o su huella no es la de los textos. Sin argumento lee la marca del módulo al llamar."""
+    problems = crossing_origin_text_problems()
+    if problems:
+        raise CrossingReviewTextsError(problems[0])
+    mark = CROSSING_ORIGIN_TEXT_VALIDATION if isinstance(validation, _Current) else validation
+    if mark is None:
+        raise CrossingReviewTextsError(
+            "textos del origen de los cruces sin marca de validación del fundador"
+        )
+    if mark.text_hash != compute_crossing_origin_text_hash():
+        raise CrossingReviewTextsError(
+            "textos del origen de los cruces distintos de los aprobados: pide un visto bueno nuevo"
+        )

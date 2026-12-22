@@ -7,8 +7,16 @@ from parcel_intel.domain.candidate_review import CandidateReviewSet
 from parcel_intel.domain.field_check import FieldCheckSet
 from parcel_intel.domain.indicio_package import PublishedIndicioFile
 from parcel_intel.domain.indicio_review import IndicioReview, IndicioReviewSet
+from parcel_intel.domain.infrastructure_crossing import (
+    StoredInfrastructureCrossing,
+    StoredInfrastructureCrossings,
+)
 from parcel_intel.domain.review_transfer import ReviewTransferFile
-from parcel_intel.ports.errors import IndicioReviewFileError, ReviewTransferFileError
+from parcel_intel.ports.errors import (
+    IndicioReviewFileError,
+    InfrastructureCrossingFileError,
+    ReviewTransferFileError,
+)
 from tests.fixtures import traslados as tr
 from tests.fixtures.indicios_revision import published_file
 from tests.fixtures.traslados import NEW_CRITERION, OLD_CRITERION, Spec
@@ -59,7 +67,11 @@ class _Sink:
 
 
 def _use_case(
-    old: list[Spec], new: list[Spec], reviews: Any, sink: _Sink | None = None
+    old: list[Spec],
+    new: list[Spec],
+    reviews: Any,
+    sink: _Sink | None = None,
+    crossings: Any = None,
 ) -> tuple[TransferReviews, _Sink]:
     sink = sink or _Sink()
     use_case = TransferReviews(
@@ -72,6 +84,7 @@ def _use_case(
         field_checks=_Checks(),
         sink=sink,
         date="2026-12-21",
+        crossings=crossings,
     )
     return use_case, sink
 
@@ -120,3 +133,75 @@ def test_fallos_con_el_detalle_sin_ruta() -> None:
     )
     (result,) = use_case.execute([INE])
     assert result.outcome == "fallo" and result.error is not None and "/ruta" not in result.error
+
+
+class _Crossings:
+    def __init__(self, result: StoredInfrastructureCrossings | Exception | None) -> None:
+        self._result = result
+
+    def read(self, municipality_code: str) -> StoredInfrastructureCrossings | None:
+        if isinstance(self._result, Exception):
+            raise self._result
+        return self._result
+
+
+def _stored(*crossings: StoredInfrastructureCrossing) -> StoredInfrastructureCrossings:
+    return StoredInfrastructureCrossings(INE, "retirada_trozos@3", "a" * 64, 0, crossings)
+
+
+def _crossing(
+    indicio: str, route: str | None, km: tuple[tuple[float, float], ...], origin: str = "red_ign"
+) -> StoredInfrastructureCrossing:
+    return StoredInfrastructureCrossing(
+        indicio,
+        route,
+        km,
+        50.0,
+        (-3.4, 40.1),
+        origin=origin,  # type: ignore[arg-type]
+        previous_ids=(I1, I2),
+    )
+
+
+def test_852_retirado_por_cruce_con_y_sin_eje_y_sin_tocar_las_revisiones() -> None:
+    """CA5 y CA6 de #852: con eje, la mitad de los km en un cruce de cualquier origen; sin eje,
+    el indicio nuevo con cruce que no se publica."""
+    old = [Spec(A1, I1, km=(0.0, 1.0)), Spec(A2, I2, km=None, via=None)]
+    new = [Spec(B1, J1, previous=(I1,), km=(5.0, 6.0))]
+    reviews = IndicioReviewSet((_approval(old[0]), _approval(old[1])))
+    stored = _stored(
+        _crossing(J1, tr.VIA, ((0.0, 600.0),), origin="planeamiento"),
+        _crossing("d000000000000002", None, (), origin="red_ign"),
+    )
+    use_case, sink = _use_case(old, new, reviews, crossings=_Crossings(stored))
+    (result,) = use_case.execute([INE])
+    (summary,) = result.summaries()
+    assert summary.by_reason == (("retirado_por_cruce", 2),)
+    assert {n.origin_id: n.reason for n in sink.written[0].no_transfers} == {
+        A1: "retirado_por_cruce",
+        A2: "retirado_por_cruce",
+    }
+    # Con el indicio sin eje publicado en la colección nueva, vuelve el motivo de siempre.
+    published = [*new, Spec("b000000000000002", "d000000000000002", km=None, via=None)]
+    use_case, sink = _use_case(old, published, reviews, crossings=_Crossings(stored))
+    use_case.execute([INE])
+    assert {n.origin_id: n.reason for n in sink.written[0].no_transfers} == {
+        A1: "retirado_por_cruce",
+        A2: "sin_pareja",
+    }
+
+
+def test_852_sin_fichero_de_cruces_el_motivo_es_el_de_antes_y_se_avisa() -> None:
+    old = [Spec(A1, I1)]
+    new = [Spec(B1, J1, previous=(I1,), km=(5.0, 6.0))]
+    reviews = IndicioReviewSet((_approval(old[0]),))
+    use_case, sink = _use_case(old, new, reviews, crossings=_Crossings(None))
+    (result,) = use_case.execute([INE])
+    assert [n.reason for n in sink.written[0].no_transfers] == ["solape_insuficiente"]
+    assert len(result.notes) == 1 and "retirado_por_cruce" in result.notes[0]
+    use_case, _ = _use_case(old, new, reviews)  # sin fuente: sin aviso
+    assert use_case.execute([INE])[0].notes == ()
+    bad = InfrastructureCrossingFileError("fichero de cruces: de otro formato")
+    use_case, _ = _use_case(old, new, reviews, crossings=_Crossings(bad))
+    (result,) = use_case.execute([INE])
+    assert (result.outcome, result.error) == ("fallo", "fichero de cruces: de otro formato")

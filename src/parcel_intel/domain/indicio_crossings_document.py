@@ -1,4 +1,4 @@
-"""Documento `cruces_backoffice@1`: los cruces con infraestructura de un municipio para la ficha
+"""Documento `cruces_backoffice@2`: los cruces con infraestructura de un municipio para la ficha
 del backoffice (historia #746, ADR 0131 §2).
 
 Convierte el fichero interno `cruces_infraestructura@2` (#745) en `cruces.json`, que va junto al
@@ -19,11 +19,14 @@ from parcel_intel.domain.indicio_package import (
     _text_problems,
 )
 from parcel_intel.domain.infrastructure_crossing import StoredInfrastructureCrossings
-from parcel_intel.domain.piece_withdrawal import INFRASTRUCTURE_MIN_RUN_M
+from parcel_intel.domain.piece_withdrawal import INFRASTRUCTURE_MIN_RUN_M, ROAD_ISLAND_MIN_RUN_M
 from parcel_intel.domain.planning_stretch import INFRASTRUCTURE_DETAIL_CLASSES
 from parcel_intel.domain.published_stretches import metres
 
-INDICIO_CROSSINGS_SCHEMA: Final = "cruces_backoffice@1"
+INDICIO_CROSSINGS_SCHEMA: Final = "cruces_backoffice@2"
+"""`@2` (#852, ADR 0150 §5): cada cruce lleva su `origen` y la regla, `umbral_red_ign_m`. Un
+documento `@1` no vale."""
+CROSSING_ORIGINS: Final = ("planeamiento", "red_ign")
 INDICIO_CROSSINGS_FILE_NAME: Final = "cruces.json"
 INDICIO_CROSSINGS_MAX_BYTES: Final = 2_000_000
 
@@ -33,8 +36,8 @@ LAT_RANGE: Final = (35.0, 44.5)
 
 _KEY_RE: Final = re.compile(r"[a-z_]{1,30}")
 _DOCUMENT_KEYS: Final = ("esquema", "municipio", "nombre_municipio", "regla", "cruces")
-_RULE_KEYS: Final = ("metodo", "umbral_m", "clases_planeamiento")
-_CROSSING_KEYS: Final = ("indicio", "via", "km", "metros", "punto", "tramos")
+_RULE_KEYS: Final = ("metodo", "umbral_m", "umbral_red_ign_m", "clases_planeamiento")
+_CROSSING_KEYS: Final = ("indicio", "origen", "via", "km", "metros", "punto", "tramos")
 
 
 def build_indicio_crossings(
@@ -60,6 +63,7 @@ def build_indicio_crossings(
     for crossing in stored.crossings:
         entry: dict[str, object] = {
             "indicio": crossing.indicio_id,
+            "origen": crossing.origin,
             "via": crossing.route_id,
             "km": [[metres(start), metres(end)] for start, end in crossing.km],
             "metros": metres(crossing.length_m),
@@ -67,7 +71,7 @@ def build_indicio_crossings(
             "tramos": list(published.get(crossing.indicio_id, [])),
         }
         if entry["tramos"]:
-            key = repr([entry[k] for k in ("via", "km", "metros", "punto", "tramos")])
+            key = repr([entry[k] for k in ("origen", "via", "km", "metros", "punto", "tramos")])
             if key in seen:
                 continue
             seen.add(key)
@@ -79,6 +83,7 @@ def build_indicio_crossings(
         "regla": {
             "metodo": stored.withdrawal_method,
             "umbral_m": float(INFRASTRUCTURE_MIN_RUN_M),
+            "umbral_red_ign_m": float(ROAD_ISLAND_MIN_RUN_M),
             "clases_planeamiento": list(INFRASTRUCTURE_DETAIL_CLASSES),
         },
         "cruces": crossings,
@@ -156,6 +161,8 @@ def _crossing_problems(value: object, path: str) -> list[str]:
     if "indicio" in value:
         if not (isinstance(indicio, str) and TRAMO_ID_RE.fullmatch(indicio)):
             found.append(f"{where}: no tiene la forma de un id de indicio")
+    if "origen" in value and value["origen"] not in CROSSING_ORIGINS:
+        found.append(_join(path, "origen") + ": origen desconocido")
     if "via" in value and value["via"] is not None:
         found += _string(value["via"], _join(path, "via"))
     if "km" in value:
@@ -185,6 +192,8 @@ def _rule_problems(value: object, path: str) -> list[str]:
         found += _string(value["metodo"], _join(path, "metodo"))
     if "umbral_m" in value and not _is_number(value["umbral_m"]):
         found.append(_join(path, "umbral_m") + ": debe ser un número")
+    if "umbral_red_ign_m" in value and not _is_number(value["umbral_red_ign_m"]):
+        found.append(_join(path, "umbral_red_ign_m") + ": debe ser un número")
     if "clases_planeamiento" in value:
         classes = value["clases_planeamiento"]
         if not isinstance(classes, list):
@@ -205,7 +214,7 @@ def indicio_crossings_problems(document: object) -> list[str]:
     if not isinstance(document, dict):
         return found
     if document.get("esquema") != INDICIO_CROSSINGS_SCHEMA:
-        found.append(_join(path, "esquema") + ": debe ser {INDICIO_CROSSINGS_SCHEMA}")
+        found.append(_join(path, "esquema") + ": debe ser " + INDICIO_CROSSINGS_SCHEMA)
     municipality = document.get("municipio")
     if not (isinstance(municipality, str) and len(municipality) == 5 and municipality.isdigit()):
         found.append(_join(path, "municipio") + ": debe ser un código INE de 5 dígitos")

@@ -47,6 +47,7 @@ NoTransferReason = Literal[
     "no_vigente",
     "tramo_no_significativo",
     "cubierto_por_red_ign",
+    "retirado_por_cruce",
 ]
 TRANSFER_COLLECTIONS: Final[tuple[str, ...]] = get_args(TransferCollection)
 NO_TRANSFER_REASONS: Final[tuple[str, ...]] = get_args(NoTransferReason)
@@ -116,6 +117,17 @@ class TransferElement:
     fingerprint: str  # huella vigente (indicio_fingerprint / candidate_fingerprint)
     length_m: float | None = None
     """`longitud_m` publicada del tramo (None sin eje y en candidatos; ADR 0149)."""
+
+
+@dataclass(frozen=True)
+class CrossingFootprint:
+    """Vista mínima de un registro de `cruces_infraestructura@2` (#852, ADR 0150 §6)."""
+
+    indicio: str  # id público nuevo
+    previous_ids: tuple[str, ...]
+    route: str | None
+    km: tuple[tuple[float, float], ...]  # metros sobre el eje de `route`, como en el fichero
+    indicio_published: bool  # ¿sale alguna feature del indicio nuevo?
 
 
 @dataclass(frozen=True)
@@ -290,6 +302,7 @@ def match_elements(
     new: Sequence[TransferElement],
     reviewed: Collection[str],
     road_covered: Collection[str] = (),
+    crossings: Sequence[CrossingFootprint] = (),
 ) -> tuple[tuple[ReviewTransfer, ...], tuple[NoTransfer, ...]]:
     """Regla de correspondencia del ADR 0148 §1, solo para los elementos viejos de `reviewed`.
     Se traslada si el viejo tiene exactamente un candidato nuevo y ese nuevo lo es de un solo
@@ -329,6 +342,12 @@ def match_elements(
             elif (
                 collection == "indicios"
                 and reason in ("sin_pareja", "solape_insuficiente")
+                and removed_by_crossing(origin, crossings)
+            ):
+                reason = "retirado_por_cruce"  # lo retiró un cruce con infraestructura (ADR 0150)
+            elif (
+                collection == "indicios"
+                and reason in ("sin_pareja", "solape_insuficiente")
                 and origin.indicio in road_covered
             ):
                 reason = "cubierto_por_red_ign"  # lo cubre la carretera del IGN (ADR 0151)
@@ -361,6 +380,42 @@ def match_elements(
             )
         )
     return tuple(transfers), tuple(no_transfers)
+
+
+def _union_overlap_km(
+    interval: tuple[float, float], metres: Sequence[tuple[float, float]]
+) -> float:
+    """Longitud, en km, de `interval` (km) que cae en la unión de los intervalos `metres`."""
+    start, end = interval
+    spans = sorted(
+        (max(start, a / 1000.0), min(end, b / 1000.0))
+        for a, b in metres
+        if min(end, b / 1000.0) > max(start, a / 1000.0)
+    )
+    total = 0.0
+    reached = start
+    for low, high in spans:
+        low = max(low, reached)
+        if high > low:
+            total += high - low
+            reached = high
+    return total
+
+
+def removed_by_crossing(origin: TransferElement, crossings: Sequence[CrossingFootprint]) -> bool:
+    """¿Retiró un cruce el tramo viejo? Con eje, si al menos `TRANSFER_MIN_OVERLAP` de su
+    longitud cae en los km de cruces de su vía de un indicio que lo lleva en `ids_anteriores` (o
+    es el mismo); sin eje, si ese indicio tiene algún cruce y ya no se publica (ADR 0150 §6)."""
+    if origin.indicio is None:
+        return False
+    own = [c for c in crossings if origin.indicio == c.indicio or origin.indicio in c.previous_ids]
+    if origin.interval_km is None:
+        return any(not c.indicio_published for c in own)
+    start, end = origin.interval_km
+    if end <= start:
+        return False
+    km = [pair for c in own if c.route == origin.route for pair in c.km]
+    return _union_overlap_km((start, end), km) >= TRANSFER_MIN_OVERLAP * (end - start)
 
 
 # --- Resolución con traslados ----------------------------------------------------------------
