@@ -202,7 +202,7 @@ def test_note_proposal_rejects_bad_texts() -> None:
     with pytest.raises(InvalidNoteProposalError):
         NoteProposal("x" * (MAX_PROPOSED_NOTE + 1), ok, ok, None)
     with pytest.raises(InvalidNoteProposalError):
-        NoteProposal(ok, "Ver 28043A00100001.", ok, None)
+        NoteProposal(ok, "Ver 99999A00109101.", ok, None)
     with pytest.raises(InvalidNoteProposalError):
         NoteProposal(ok, ok, "https://x/?parcela=1", None)
     with pytest.raises(InvalidNoteProposalError):

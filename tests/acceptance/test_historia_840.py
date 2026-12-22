@@ -229,7 +229,7 @@ def test_ca5_sin_titularidad_ni_referencias() -> None:
     assert package_document_problems(document, "paquete") == ()
     block = dict(document["nota_propuesta"])  # type: ignore[call-overload]
     for key, bad, reason in (
-        ("rechazado", "Ver 28043A00100001.", "referencia catastral"),
+        ("rechazado", "Ver 99999A00109101.", "referencia catastral"),
         ("aprobado", "https://x/?parcela=1", "localizador de parcela"),
         ("dudoso", "Lo dijo el propietario.", "palabra vetada"),
     ):

@@ -163,7 +163,7 @@ def test_840_lista_blanca_de_nota_propuesta() -> None:
     del document["nota_propuesta"]
     assert package_document_problems(document, "paquete") == ()  # opcional
     ok = {"metodo": "nota_propuesta@1", "aprobado": "a", "rechazado": "r", "dudoso": "d"}
-    referencia = _document_with({**ok, "rechazado": "Ver 28043A00100001."})
+    referencia = _document_with({**ok, "rechazado": "Ver 99999A00109101."})
     assert package_document_problems(referencia, "paquete") == (
         "nota_propuesta.rechazado: tiene la forma de una referencia catastral",
     )
