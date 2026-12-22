@@ -87,7 +87,8 @@ def test_salto_de_proyeccion_y_fuera_del_eje() -> None:
         (),
         WORLD,
     )
-    assert jump.pieces[0].reason in {"salto_de_proyeccion", None}
+    # Si las piezas válidas dan un grupo, mide < 10 m y se descarta (#843, ADR 0149).
+    assert jump.pieces[0].reason in {"salto_de_proyeccion", "tramo_no_significativo"}
 
 
 def test_trozo_sin_longitud() -> None:
@@ -138,3 +139,20 @@ def test_id_de_tramo() -> None:
     assert st.STRETCH_ID_RE.fullmatch(value)
     assert value == st.stretch_id(RID, "vp-2804399", 100.4, 199.5)
     assert value != st.stretch_id("b" * 16, "vp-2804399", 100.0, 200.0)
+
+
+def test_descarte_bajo_el_minimo_estricto_y_tras_fundir() -> None:
+    """#843, ADR 0149: un grupo < `STRETCH_DISCARD_BELOW_M` no es tramo; el descarte va tras
+    fundir, así que dos piezas cortas a ≤ 25 m forman un tramo que se conserva."""
+    short = compute(((X + 100, Y), (X + 109, Y)), ((X + 500, Y), (X + 600, Y)))
+    assert [(s.km_start, s.km_end) for s in short.stretches] == [(500.0, 600.0)]
+    assert short.discarded_km == ((100.0, 109.0),)
+    assert [p.reason for p in short.pieces] == ["tramo_no_significativo", None]
+    exact = compute(((X + 100, Y), (X + 110, Y)))
+    assert [s.length_m for s in exact.stretches] == [10.0] and exact.discarded_km == ()
+    merged = compute(((X + 100, Y), (X + 104, Y)), ((X + 120, Y), (X + 124, Y)))
+    assert [s.length_m for s in merged.stretches] == [24.0]
+    only = compute(((X + 100, Y), (X + 105, Y)))
+    assert only.no_axis_reason == "sin_tramos_significativos"
+    assert st.stretches_unpublished(only)
+    assert not st.stretches_unpublished(short)

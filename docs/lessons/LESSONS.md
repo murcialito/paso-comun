@@ -2780,6 +2780,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - `console.error` de una forma desconocida se registra una vez por objeto de propiedades (`WeakSet`): un test que cuenta avisos debe usar un objeto nuevo, o el aviso ya lo gastó un test anterior.
   - **Aplica a**: `discrepancy_sink.py`, `domain/republication.py`, tests del visor con `registrando`.
 
+## Una regla de política muerta por un valor por defecto (#853)
+
+- `kinds_kept(..., subject_is_anejo=...)` y `is_network_trail` ya excluían a los anejos de las vías pecuarias, pero ningún trazado real llegaba con `role == "anejo"`: el lector ponía `via` por defecto porque el escritor no escribía `papel`. Los tests con `Trail` construidos a mano pasaban; la regla era código muerto durante meses y 19 indicios publicados eran de abrevaderos.
+- Al añadir una regla que depende de un atributo derivado, comprobar con datos reales (fixture leída del disco por el lector) que la regla se dispara; un test con objetos de dominio a mano no lo demuestra. Un valor ausente no es el valor por defecto: el modelo lo distingue (`None`) y quien lo lee decide.
+- Un error de formato por valor desconocido lleva mensaje fijo, sin el valor ni el id del elemento.
+  - **Aplica a**: `adapters/trail_layers/geojson_reader.py`, `livestock_trail_writer.py`, reglas de política de `discrepancy_policy.py`.
 ## Lección de #880: el recorrido de los indicios toca más sitios que `publicar-discrepancias`
 
 - **Lección**: una propiedad nueva en la capa `discrepancias` (`recorrido`) obliga a admitirla también en `ALLOWED_PROPERTIES["discrepancias"]` (`domain/kit_campo.py`), en `site/gpx.js` y, **excluida**, en `PACKAGE_EXCLUDED_KEYS` del paquete del backoffice (la revisión no ve la serie de vuelos); y a seguir a `images_origin` en la unión por fuente de contraste (`indicio_union._merge`), o una feature unida llevaría el recorrido de otra ventana que sus imágenes.
@@ -2821,3 +2827,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: paletas y tokens del visor.
 - El script de capturas por CDP (lección de #856) debe partir `nombre=ruta` por el primer `=`: la ruta lleva `?municipio=…&modo=…` y un `split("=")` la corta y captura la portada sin avisar.
   - **Aplica a**: capturas del diseñador sin Playwright.
+## [2026-12-21] Historia #843 — tramos de indicio de longitud no significativa
+
+- **Lección** (#843): una causa nueva de «no publicar» un indicio se añade a `UNPUBLISHED_NO_AXIS_REASONS` y todos los filtros usan `stretches_unpublished(entry)`; comparar con un motivo literal fuera de `indicio_stretches.py` es el error de #793 repetido. El único sitio que sigue mirando los motivos por separado es el recuento (`build_discrepancy_layer`, resumen de la CLI), y lo hace a propósito.
+- **Lección** (#843): al añadir claves a un fichero interno versionado, el lector pydantic las declara opcionales («ausente en @3») y el umbral nuevo se excluye con `exclude_none` al pasar los umbrales al dominio: así un fichero viejo falla por `STRETCH_FILE_METHOD` y no por `STRETCH_FILE_INVALID`.
+- **Lección** (#843): `ReviewableIndicio.stretch` no lleva `longitud_m` (alimenta la huella); para leer la longitud publicada hay que ir a `item.feature.properties["tramo"]`. Y la fixture de #316 no tiene tramos `con_eje`: para un caso con tramos publicados usa el escenario de #459.
+  - **Aplica a**: `src/parcel_intel/domain/indicio_stretches.py`, `src/parcel_intel/adapters/indicio_stretch_files/`, `src/parcel_intel/domain/review_transfer_elements.py`, `tests/acceptance/test_historia_843.py`.

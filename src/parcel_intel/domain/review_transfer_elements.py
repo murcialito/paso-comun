@@ -20,7 +20,14 @@ def indicio_element(item: ReviewableIndicio) -> TransferElement:
     stretch = item.stretch
     route = stretch.get("via")
     interval: tuple[float, float] | None = None
+    length: float | None = None
     if stretch.get("estado") == "con_eje":
+        # `longitud_m` no entra en `item.stretch` (que alimenta la huella): se lee del bloque
+        # publicado de la feature (ADR 0149).
+        block = item.feature.properties.get("tramo")
+        raw_length = block.get("longitud_m") if isinstance(block, dict) else None
+        if isinstance(raw_length, int | float) and not isinstance(raw_length, bool):
+            length = float(raw_length)
         start, end = stretch.get("km_inicio"), stretch.get("km_fin")
         if isinstance(start, int | float) and isinstance(end, int | float):
             interval = (float(min(start, end)), float(max(start, end)))
@@ -33,6 +40,7 @@ def indicio_element(item: ReviewableIndicio) -> TransferElement:
         interval_km=interval,
         lines=(),
         fingerprint=indicio_fingerprint(item),
+        length_m=length,
     )
 
 

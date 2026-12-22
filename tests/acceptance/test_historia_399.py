@@ -638,7 +638,11 @@ def test_ca5_nada_se_degrada_a_sin_datos(
     case("conflicto", pls.REASON_TRAMO_CONFLICT_PUBLIC, pieces=conflict)
     # DS_TIPO desconocido en un tramo del ámbito.
     unknown = {"VP-2": {**ASPERILLAS_1, "tipo": "Tipo-Inventado"}, "VP-3": MESA}
-    case("tipo", pls.REASON_UNKNOWN_TYPE, pieces=unknown)
+    # Desde #853 el lector de capas rechaza antes un `tipo` fuera de la tabla cerrada (ADR 0029):
+    # el municipio sigue fallando entero, ahora con el error de capa no válida de la convergencia.
+    err = _fails(derived, tmp_path / "tipo", capsys, unknown)
+    assert "ERROR 28043: tabla de convergencia: capa via_pecuaria_oficial no válida" in err
+    assert "Tipo-Inventado" not in err
     # Deslinde sin tramo asignado sin resolución aprobada.
     villarejo = document()
     asperillas = acts(villarejo, 2)

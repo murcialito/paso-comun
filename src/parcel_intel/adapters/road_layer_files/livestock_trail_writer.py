@@ -13,9 +13,9 @@ Reglas propias de esta capa:
 - `fecha_dato`: IDEM no publica fecha del dato; se escribe `null` (no se inventa).
 - `municipio_tramo` (#399): el `CD_MUNI` del tramo de la IDEM, que puede ser de un municipio
   vecino. Una capa sin él es anterior a #399.
-- `papel` no se escribe: el lector lo toma como `via` (CA2). El `tipo` va en cada feature;
-  clasificar abrevaderos/descansaderos como `anejo` queda pendiente (la tabla de dominio ya
-  cubre todos los valores reales observados, también 'Colada-Abrevadero' como `via`, #477).
+- `papel` no se escribe: el lector lo deriva del `tipo` con la tabla cerrada de dominio
+  (abrevaderos y descansaderos son `anejo`, 'Colada-Abrevadero' es `via`, #477; #853). El `tipo`
+  va en cada feature.
 """
 
 from pathlib import Path

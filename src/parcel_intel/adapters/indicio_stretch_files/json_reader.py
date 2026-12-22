@@ -55,6 +55,7 @@ class _ThresholdsModel(_Model):
     salto_max_m: _Number
     hueco_fusion_m: _Number
     longitud_minima_m: _Number
+    longitud_descarte_m: _Number | None = None  # ausente en @3: lo rechaza el dominio por el método
     nota: str
 
 
@@ -89,6 +90,7 @@ class _SummaryModel(_Model):
     muy_cortos: StrictInt
     trozos: StrictInt
     trozos_sin_tramo: dict[PieceReason, StrictInt]
+    tramos_descartados: StrictInt | None = None  # ausente en @3: lo rechaza el dominio
 
 
 class _StretchModel(_Model):
@@ -121,6 +123,7 @@ class _IndicioModel(_Model):
     detalle: AxisDetail | None
     tramos: list[_StretchModel]
     trozos: list[_PieceModel]
+    tramos_descartados_km: list[tuple[_Number, _Number]] = []  # ausente en @3: lo rechaza el método
 
 
 class _FileModel(_Model):
@@ -171,6 +174,7 @@ def _indicio(model: _IndicioModel) -> IndicioStretches:
             )
             for p in model.trozos
         ),
+        discarded_km=tuple((float(a), float(b)) for a, b in model.tramos_descartados_km),
     )
 
 
@@ -180,7 +184,7 @@ def parse_stretch_file(text: str, municipality_code: str) -> IndicioStretchFile:
         model = _FileModel.model_validate(json.loads(text))
     except (ValueError, ValidationError) as error:
         raise IndicioStretchFileUnreadableError(municipality_code) from error
-    thresholds = model.umbrales.model_dump(exclude={"nota"})
+    thresholds = model.umbrales.model_dump(exclude={"nota"}, exclude_none=True)
     return IndicioStretchFile(
         municipality_code=model.municipio,
         discrepancy_criterion_id=model.informe_discrepancias.criterio,
