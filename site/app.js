@@ -35,6 +35,7 @@ import {
 import {
   AVISOS_ABIERTOS,
   CONFIG,
+  HISTORIA_AVISO_VUELO_VALIDACION,
   HISTORIA_TEXTOS_VALIDACION,
   MEDICION_ACTIVA,
   RECORRIDO_TEXTOS_VALIDACION,
@@ -255,6 +256,8 @@ controlador = crearControlador({
           zoomMinimo: CONFIG.historia.zoomMinimo,
           textos: { ...CONFIG.textos.historia, cargando: CONFIG.textos.cargando },
           vista: vistaHistoria,
+          // #912: sin la marca del aviso no se lee el texto.
+          avisoVuelo: HISTORIA_AVISO_VUELO_VALIDACION === null ? null : CONFIG.textos.vueloNoDisponible,
         },
   ruta: vistaRuta === null ? null : { tramosDeCinta: cinta.tramosDeCinta, longitudKm: cinta.longitudKm, vista: vistaRuta, textos: textosRuta },
   cargarJson,

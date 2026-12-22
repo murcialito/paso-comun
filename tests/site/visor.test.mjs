@@ -11444,7 +11444,7 @@ const PLANTILLA_864 = TABLA_864.vuelos[0].plantilla_url;
 const MUNI_864 = INDICE.municipios[0];
 
 // Controlador con modos, el reproductor doble de #862 y una tarjeta Historia doble.
-async function conHistoria({ enlace = {}, col = COL_862, zoom = 15, conHistoriaInyectada = true } = {}) {
+async function conHistoria({ enlace = {}, col = COL_862, zoom = 15, conHistoriaInyectada = true, avisoVuelo = null } = {}) {
   const { cargar, llamadas } = cargadorCandidatos(copia(col));
   const mapa = crearMapaDoble();
   const ctx = { zoom };
@@ -11467,9 +11467,9 @@ async function conHistoria({ enlace = {}, col = COL_862, zoom = 15, conHistoriaI
       return h;
     },
   };
-  const tarjeta = { modelos: [] };
+  const tarjeta = { modelos: [], avisos: [] };
   const historia = conHistoriaInyectada
-    ? { modelo: modeloCortina, zoomMinimo: CONFIG.historia.zoomMinimo, textos: TEXTOS_864, vista: { poner: (m) => tarjeta.modelos.push(m) } }
+    ? { modelo: modeloCortina, zoomMinimo: CONFIG.historia.zoomMinimo, textos: TEXTOS_864, avisoVuelo, vista: { poner: (m) => tarjeta.modelos.push(m), avisarVuelo: (t) => tarjeta.avisos.push(t) } }
     : null;
   const enlaces = [];
   const config = { ...CONFIG, zona: Object.freeze({ ...CONFIG.zona, zoomMinimo: null }) };
@@ -11538,7 +11538,9 @@ test("H864 CA2: con tabla, la base es la ortofoto, la cortina pone el vuelo más
   assert.equal(m.estado, "lista");
   assert.equal(m.vuelo.periodo, "1956-1957");
   assert.equal(m.linea, "Izquierda: 1956-1957. Derecha: ortofoto actual.");
-  assert.deepEqual(h.mapa.r.cortinas.at(-1), { servidor: SERVIDOR_CORTINA, capaWms: "AMS_1956-1957", limites: MUNI_864.bbox, zoomMinimo: CONFIG.historia.zoomMinimo });
+  const { alFallar, ...puesta } = h.mapa.r.cortinas.at(-1); // #912: el manejador de fallo, aparte
+  assert.equal(typeof alFallar, "function");
+  assert.deepEqual(puesta, { servidor: SERVIDOR_CORTINA, capaWms: "AMS_1956-1957", limites: MUNI_864.bbox, zoomMinimo: CONFIG.historia.zoomMinimo });
   assert.equal(h.mapa.r.paletas.at(-1), "hiloFino");
 });
 
@@ -11790,4 +11792,99 @@ test("H864 CA13: validarModos exige a un modo con cortina capas, el fondo ortofo
   assert.throws(con({ apagadas: ["montes_utilidad_publica"] }), /apaga/);
   assert.throws(con({ apagadas: "discrepancias" }), /lista/);
   assert.deepEqual(Object.entries(visiblesDelModo(HISTORIA_864, CONFIG.capas)).filter(([, v]) => v).map(([k]) => k).sort(), ["camino_actual", "vias_pecuarias"]);
+});
+
+
+// --- Historia #912: aviso cuando la cortina no puede cargar el vuelo --------------------------------
+const AVISO_VUELO_912 = CONFIG.textos.vueloNoDisponible;
+const ultimoAviso = (t) => t.avisos.at(-1);
+
+test("H912 CA1: un tileerror de la cortina muestra una vez el aviso (y mapa.js solo avisa si la capa sigue puesta)", async () => {
+  const { mapa, tarjeta, ctl } = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, avisoVuelo: AVISO_VUELO_912 });
+  assert.equal(mapa.r.cortinas.length, 1);
+  assert.equal(ultimoAviso(tarjeta), null, "al poner la cortina el aviso está oculto");
+  const { alFallar } = mapa.r.cortinas[0];
+  alFallar();
+  alFallar();
+  assert.equal(tarjeta.avisos.filter((t) => t === AVISO_VUELO_912).length, 1, "una vez por capa");
+  assert.equal(ultimoAviso(tarjeta), AVISO_VUELO_912);
+  assert.ok(ctl);
+  // mapa.js: el tileerror de la capa llama al manejador; el de una capa ya quitada, no.
+  const reg = instalarLFalso();
+  const wms = [];
+  globalThis.L.tileLayer.wms = (url, opciones) => {
+    const capa = { opciones, eventos: {}, on(e, f) { this.eventos[e] = f; return this; }, addTo(m) { m.addLayer(this); return this; }, getContainer: () => ({ style: {} }) };
+    wms.push(capa);
+    return capa;
+  };
+  globalThis.L.latLngBounds = (a, b) => ({ a, b });
+  globalThis.L.DomUtil = { create: () => ({ style: {}, setAttribute() {}, remove() {} }) };
+  const llamadas = [];
+  const mapaReal = crearMapa("contenedor", { fondos: CONFIG.fondos, fondoInicial: "ortofoto", posicionCortina: posicionAClip });
+  Object.assign(reg.mapas[0], { getSize: () => ({ x: 1440, y: 900 }), containerPointToLayerPoint: ([x, y]) => ({ x, y }), getContainer: () => ({}) });
+  mapaReal.ponerCortina({ servidor: SERVIDOR_CORTINA, capaWms: "AMS_1956-1957", limites: [-3.6, 40.0, -3.3, 40.2], zoomMinimo: 13, alFallar: () => llamadas.push("a") });
+  wms[0].eventos.tileerror({});
+  assert.deepEqual(llamadas, ["a"]);
+  mapaReal.quitarCortina();
+  wms[0].eventos.tileerror({});
+  assert.deepEqual(llamadas, ["a"], "capa quitada: no avisa");
+});
+
+test("H912 CA2: el aviso no quita la capa ni cambia el modelo de la cortina", async () => {
+  const { mapa, tarjeta } = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, avisoVuelo: AVISO_VUELO_912 });
+  const antes = JSON.stringify(tarjeta.modelos.at(-1));
+  mapa.r.cortinas[0].alFallar();
+  assert.equal(mapa.r.quitadasCortina, 0);
+  assert.equal(mapa.r.cortinas.length, 1);
+  assert.equal(JSON.stringify(tarjeta.modelos.at(-1)), antes);
+});
+
+test("H912 CA3: el fallo de la cortina no activa el aviso del mapa base ni al revés", async () => {
+  const { ctl, mapa, vista, tarjeta } = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, avisoVuelo: AVISO_VUELO_912 });
+  const base = [];
+  vista.mostrarAvisoBase = (t) => base.push(t);
+  mapa.r.cortinas[0].alFallar();
+  assert.deepEqual(base, [], "la cortina no activa el aviso base");
+  ctl.falloTesela();
+  assert.equal(base.length, 1, "el fondo sí, aparte");
+  assert.equal(tarjeta.avisos.filter((t) => t === AVISO_VUELO_912).length, 1);
+  const otro = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, avisoVuelo: AVISO_VUELO_912 });
+  otro.ctl.falloTesela();
+  assert.equal(otro.tarjeta.avisos.includes(AVISO_VUELO_912), false, "un fallo del fondo no activa el de la cortina");
+});
+
+test("H912 CA4: otro vuelo, salir del modo o cambiar de municipio oculta el aviso y la capa nueva puede volver a avisar", async () => {
+  const { ctl, mapa, tarjeta } = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, avisoVuelo: AVISO_VUELO_912 });
+  mapa.r.cortinas[0].alFallar();
+  assert.equal(ultimoAviso(tarjeta), AVISO_VUELO_912);
+  const otro = vuelosDeCortina(TABLA_864).find((v) => v.periodo !== mapa.r.cortinas[0].capaWms.replace("AMS_", "") && v.capa !== mapa.r.cortinas[0].capaWms);
+  ctl.elegirVuelo(otro.periodo);
+  assert.equal(mapa.r.cortinas.length, 2);
+  assert.equal(ultimoAviso(tarjeta), null, "otro vuelo: aviso oculto");
+  mapa.r.cortinas[0].alFallar();
+  assert.equal(ultimoAviso(tarjeta), null, "la capa vieja ya no avisa");
+  mapa.r.cortinas[1].alFallar();
+  assert.equal(ultimoAviso(tarjeta), AVISO_VUELO_912, "la capa nueva sí");
+  ctl.elegirModo("caminos");
+  assert.equal(ultimoAviso(tarjeta), null, "salir del modo: aviso oculto");
+});
+
+test("H912 CA5: sin la marca no se muestra ningún texto", async () => {
+  const { mapa, tarjeta } = await conHistoria({ enlace: { municipio: MUNI_864.ine, modo: "historia" }, avisoVuelo: null });
+  mapa.r.cortinas[0].alFallar();
+  assert.equal(tarjeta.avisos.some((t) => typeof t === "string"), false);
+});
+
+test("H912 vista: el aviso es un role=status oculto por defecto, con el texto como textContent", () => {
+  const { vh, porId, todos } = vistaHistoriaFalsa();
+  const aviso = todos().find((n) => n.className === "pc-historia__aviso-vuelo");
+  assert.equal(aviso.getAttribute("role"), "status");
+  assert.notEqual(aviso.getAttribute("hidden"), null);
+  vh.avisarVuelo(AVISO_VUELO_912);
+  assert.equal(aviso.textContent, AVISO_VUELO_912);
+  assert.equal(aviso.getAttribute("hidden"), null);
+  vh.avisarVuelo(null);
+  assert.notEqual(aviso.getAttribute("hidden"), null);
+  assert.equal(aviso.textContent, "");
+  assert.ok(porId);
 });

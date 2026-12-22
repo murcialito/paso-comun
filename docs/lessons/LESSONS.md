@@ -2904,3 +2904,9 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Un trozo de 20 m que cruza una carretera acaba a 10 m de ella: la prueba «todos los puntos a <= 10 m» es un caso frontera. Los casos sintéticos usan 9,99 m para no depender del redondeo de coma flotante.
   - **Aplica a**: `domain/road_crossing.py::short_crossing` y sus pruebas.
 
+## [2026-12-22] Historia #912 — Aviso cuando la cortina no carga el vuelo
+
+- Si falla una capa añadida sobre un fondo sano (la cortina sobre la ortofoto), el aviso del fondo («las capas se dibujan sobre fondo neutro») es falso: la capa tiene su propio `tileerror`, su propio texto y su propio estado (`estado.cortina.fallo`, una vez por capa), y una capa ya quitada no avisa. El texto va fuera del objeto sellado por otra marca (la huella de `CONFIG.textos.historia` no cambia) y tras su propia marca; con la marca a `null` ni se lee.
+  - **Aplica a**: `site/mapa.js`, `site/controlador.js`, `site/vista-cortina.js`, `site/config.js`.
+- Con el sitio de `site/datos/` no hay tabla de vuelos: para capturar el modo Historia se sirve una copia de `site/` con `tests/fixtures/site/candidatos_comparacion_idem_28043.geojson` como `candidatos/28043.geojson`. Sin Playwright instalado se puede usar Chrome en `--headless=new` con `--remote-debugging-port` y `Fetch.failRequest` (CDP) para bloquear solo `/wms/pnoa-historico` (un bloqueo por host tira también la ortofoto, que es del mismo host). Para que se pida alguna tesela hay que acercar con el botón + y arrastrar hasta que el rectángulo del municipio esté a la vista.
+  - **Aplica a**: capturas del diseñador.

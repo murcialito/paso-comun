@@ -31,7 +31,7 @@
 //   Mapa.cancelarPunto()            // sale del modo punto sin llamar a nada (Escape, en app.js)
 //   Mapa.ponerMarcaPunto([lon, lat] | null)
 //   Mapa.geometriaDe(capaId, idRasgo) -> geometría GeoJSON | null
-//   Mapa.ponerCortina({ servidor, capaWms, limites, zoomMinimo })  // #864: vuelo WMS a la izquierda
+//   Mapa.ponerCortina({ servidor, capaWms, limites, zoomMinimo, alFallar })  // #864: vuelo WMS a la izquierda
 //   Mapa.moverCortina(fraccion)     // 0..1 de lo que no tapan los paneles; sin argumento, recoloca
 //   Mapa.quitarCortina()            // quita la capa y cancela sus teselas
 //
@@ -291,7 +291,7 @@ export function crearMapa(contenedor, opciones) {
     cortina.linea.remove();
     cortina = null;
   }
-  function ponerCortina({ servidor, capaWms, limites, zoomMinimo }) {
+  function ponerCortina({ servidor, capaWms, limites, zoomMinimo, alFallar }) {
     quitarCortina();
     const [oeste, sur, este, norte] = limites;
     const capa = L.tileLayer.wms(servidor, {
@@ -313,6 +313,11 @@ export function crearMapa(contenedor, opciones) {
     linea.setAttribute("aria-hidden", "true");
     cortina = { capa, linea };
     capa.on("add", recortarCortina);
+    // Historia #912: el fallo de la cortina es suyo, no «mapa base no disponible»; una capa ya
+    // quitada no avisa.
+    capa.on("tileerror", () => {
+      if (cortina?.capa === capa && typeof alFallar === "function") alFallar();
+    });
     capa.addTo(mapa);
     recortarCortina();
   }

@@ -1002,7 +1002,8 @@ export function crearControlador({
   ruta = null,
   // Historia #864 (modo Historia, ADR 0161): `{ modelo, textos, zoomMinimo, vista: { poner(modelo) } }`
   // con `modelo` = `modeloCortina` de cortina.js y la vista de vista-cortina.js, inyectado por app.js.
-  // Sin él (o sin la marca de sus textos) no hay tarjeta ni cortina.
+  // Sin él (o sin la marca de sus textos) no hay tarjeta ni cortina. `avisoVuelo` (#912): el texto
+  // del aviso de fallo de la cortina, o `null` si su marca no está (no se muestra nada).
   historia = null,
 }) {
   const estado = {
@@ -1650,6 +1651,7 @@ export function crearControlador({
     if (vuelo === null) {
       if (actual === null) return;
       estado.cortina = null;
+      historia?.vista.avisarVuelo?.(null);
       mapa.quitarCortina?.();
       actualizarAtribuciones();
       return;
@@ -1657,8 +1659,16 @@ export function crearControlador({
     if (actual !== null && actual.capa === vuelo.capa && actual.ine === estado.actual) return;
     const municipio = estado.municipios.find((m) => m.ine === estado.actual);
     if (!municipio) return;
-    estado.cortina = { periodo: vuelo.periodo, capa: vuelo.capa, atribucion: vuelo.atribucion, ine: municipio.ine };
-    mapa.ponerCortina?.({ servidor: vuelo.servidor, capaWms: vuelo.capa, limites: municipio.bbox, zoomMinimo: historia.zoomMinimo });
+    const nueva = { periodo: vuelo.periodo, capa: vuelo.capa, atribucion: vuelo.atribucion, ine: municipio.ine, fallo: false };
+    estado.cortina = nueva;
+    historia.vista.avisarVuelo?.(null); // cortina nueva: el aviso de la anterior se va
+    // #912: una vez por capa y solo con el texto aprobado (`historia.avisoVuelo`, no nulo).
+    const alFallar = () => {
+      if (estado.cortina !== nueva || nueva.fallo || typeof historia.avisoVuelo !== "string") return;
+      nueva.fallo = true;
+      historia.vista.avisarVuelo?.(historia.avisoVuelo);
+    };
+    mapa.ponerCortina?.({ servidor: vuelo.servidor, capaWms: vuelo.capa, limites: municipio.bbox, zoomMinimo: historia.zoomMinimo, alFallar });
     actualizarAtribuciones();
   }
   // El selector de la tarjeta: el vuelo de la izquierda (y del enlace).
