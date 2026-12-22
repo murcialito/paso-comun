@@ -362,12 +362,16 @@ tiene el service token ni la clave de la App.
 **Qué hace cada pasada** (cada 6 horas, `41 */6 * * *`, o a mano)
 
 - `exportar` (el único con el service token): lee los municipios de `estado/backoffice.json`, descarga las
-  tres exportaciones de cada uno sin imprimir nunca el cuerpo y calcula la clave del intento (commit de
+  cuatro exportaciones (candidatos, indicios, campo y, si el catálogo `backoffice_franjas` existe, franjas
+  para todos los municipios de campo; un 404 `{"error":"municipio_desconocido"}` en franjas significa «sin
+  franjas» y se salta, cualquier otro código falla la fase) sin imprimir nunca el cuerpo y calcula la clave del intento (commit de
   `main` del público más la huella de las exportaciones sin su instante). En una pasada programada con la
   misma clave que la anterior, no hace nada.
-- `importar` (sin credenciales): baja los paquetes de candidatos, ejecuta los tres importadores con
-  `--caducadas informar` y `--resumen`, lanza `revision-indicios`, pasa la barrera de rutas (solo ficheros
-  nuevos o modificados bajo `curated/…/revisiones/` o `curated/campo/`) y compone el cuerpo de la PR. Una
+- `importar` (sin credenciales): baja los paquetes de candidatos (y los de franjas, si hay catálogo), ejecuta
+  los cuatro importadores (el de franjas, `importar-decisiones-franja`, solo para los municipios con franjas)
+  con `--caducadas informar` y `--resumen`, lanza `revision-indicios`, pasa la barrera de rutas (solo ficheros
+  nuevos o modificados bajo `curated/{candidatos,indicios}/<ine>/revisiones/`,
+  `curated/franjas/<ine>/{revisiones,retirados}/` o `curated/campo/`; fase `rutas` si hay otra) y compone el cuerpo de la PR. Una
   decisión caducada no frena a las demás: se ve en la PR.
 - `abrir-pr` (el único con la App): repite la barrera, comprueba que cada fichero es JSON de 2 MB como
   mucho y que el cuerpo no lleva `@` ni referencias catastrales, y deja un commit en la rama
@@ -386,7 +390,11 @@ del último intento).
 una clave nueva en los ajustes de la App, sustituir `DECISIONES_APP_PRIVATE_KEY` y borrar la vieja. Rotación
 no cambia nada en el repo público.
 
-Los apartados manuales de importar (candidatos, indicios y campo) siguen valiendo como emergencia.
+Las decisiones de franjas (#857) solo quedan registradas en `curated/franjas/`: `republicar-decisiones` no las
+considera (su sondeo no mira `curated/franjas/`); `revision-franja`, `publicar-discrepancias` y `publicar-franja`
+siguen siendo la tubería local.
+
+Los apartados manuales de importar (candidatos, indicios, campo y franjas) siguen valiendo como emergencia.
 
 ### Republicación tras decisiones (historia #832, ADR 0146)
 

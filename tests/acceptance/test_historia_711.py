@@ -147,18 +147,24 @@ def test_ca1_exportar_valida_y_clave_del_intento() -> None:
 
 
 def test_ca2_importadores_con_caducadas_informar_y_resumen() -> None:
-    """CA2. Los tres importadores se llaman con `--caducadas informar` y `--resumen`, con
-    `--paquetes-candidatos` en los de candidatos y campo."""
+    """CA2. Los tres importadores (desde #857, cuatro: el de franjas va el último) se llaman con
+    `--caducadas informar` y `--resumen`, con `--paquetes-candidatos` en los de candidatos y
+    campo."""
     run = _paso("importar", "importacion")["run"]
     assert '--caducadas informar --resumen "$resumenes/' in run
     llamadas = re.findall(r"importar (importar-[a-z-]+) ", run)
-    assert llamadas == ["importar-decisiones", "importar-decisiones-indicios", "importar-campo"]
+    assert llamadas == [
+        "importar-decisiones",
+        "importar-decisiones-indicios",
+        "importar-campo",
+        "importar-decisiones-franja",
+    ]
     bloques = re.split(r"for ine in", run)[1:]
-    assert len(bloques) == 3
+    assert len(bloques) == 4
     con_paquetes = [
         ("--paquetes-candidatos data/derived/backoffice/paquetes" in b) for b in bloques
     ]
-    assert con_paquetes == [True, False, True]
+    assert con_paquetes == [True, False, True, False]
     assert "revision-indicios" in _paso("importar", "comprobacion")["run"]
     assert "cuerpo-pr-decisiones" in _paso("importar", "cuerpo")["run"]
     assert (

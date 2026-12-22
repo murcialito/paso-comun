@@ -2817,6 +2817,12 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
 - Los tests del visor anteriores a #878 daban por hecho que las capas apagadas se cargan; usan `CONFIG_HEREDADA` (`soloEncendidas: false`, sin zoom mínimo ni tope). Las nuevas pruebas de carga usan `CONFIG`.
   - **Aplica a**: `site/controlador.js`, `site/config.js` (`zona`), `tests/site/visor.test.mjs`.
 
+## [2026-12-21] Historia #857 — exportar-decisiones importa también las franjas
+
+- `exportar-decisiones` pide `/api/franjas/exportar` para todos los municipios de `campo` solo si el privado tiene `catalogo/backoffice_franjas.json` (`estado/backoffice.json` no lista municipios de franjas). Solo en franjas, un 404 con el cuerpo exacto `{"error":"municipio_desconocido"}` es «sin franjas»: se borra el fichero y el municipio no entra en la salida `franjas`; cualquier otro código o cuerpo falla la fase `exportacion`. No generalices esa tolerancia a las otras exportaciones.
+- Las huellas de franjas salen de `franja_sha256` del `indice.json` de los paquetes (`strip_index_fingerprints.py`), no del criterio de tramos de #846: no cambian con él.
+- La barrera de rutas admite `curated/franjas/<ine>/(revisiones|retirados)/<alias>.json` y nada más bajo `curated/franjas/`. `republicar-decisiones` y su barrera NO la incluyen: una PR de franjas no debe disparar una republicación vacía (la publicación de franjas sigue siendo la tubería local).
+  - **Aplica a**: `docs/plantillas/paso-comun-datos/exportar-decisiones.yml`, `comprobar-rutas-decisiones.sh`, `tests/acceptance/test_historia_857.py`.
 ## [2026-12-21] Historia #843 — tramos de indicio de longitud no significativa
 
 - **Lección** (#843): una causa nueva de «no publicar» un indicio se añade a `UNPUBLISHED_NO_AXIS_REASONS` y todos los filtros usan `stretches_unpublished(entry)`; comparar con un motivo literal fuera de `indicio_stretches.py` es el error de #793 repetido. El único sitio que sigue mirando los motivos por separado es el recuento (`build_discrepancy_layer`, resumen de la CLI), y lo hace a propósito.
