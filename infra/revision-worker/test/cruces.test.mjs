@@ -297,7 +297,7 @@ test("H852 CA2: encendido, los cruces red_ign llevan su rótulo y su nota; los d
 });
 
 test("H852 CA3: con el interruptor de la red del IGN apagado, el árbol es el de un fichero solo de planeamiento", async () => {
-  assert.equal(CONFIG.cruces.redIgn.activo, false);
+  assert.equal(CONFIG.cruces.redIgn.activo, true);
   assert.ok(Object.isFrozen(CONFIG.cruces.redIgn));
   for (const id of [TRAMO_A, TRAMO_D, TRAMO_C]) {
     const solo = await ficha({ id, cruces: crucesDePrueba() });
@@ -312,7 +312,7 @@ test("H852 CA3: con el interruptor de la red del IGN apagado, el árbol es el de
   // La página: igual que la de solo planeamiento, y sin cruces si todos son de la red del IGN.
   const pintar = async (doc) => {
     const documento = documentoFalso();
-    const r = await arrancarPaginaCruces({ documento, pedir: pedirFalso({ [RUTA_CRUCES]: doc }), busqueda: `?municipio=${INE}`, crucesActivo: true });
+    const r = await arrancarPaginaCruces({ documento, pedir: pedirFalso({ [RUTA_CRUCES]: doc }), busqueda: `?municipio=${INE}`, crucesActivo: true , redIgnActivo: false });
     return { r, arbol: arbol(documento.elementos.lista) };
   };
   assert.equal((await pintar(crucesMixtos())).arbol, (await pintar(crucesDePrueba())).arbol);

@@ -130,11 +130,15 @@ CROSSING_ORIGIN_TEXTS: Final[dict[str, str]] = {
 """Textos del origen de cada cruce (#852, ADR 0150 §5), en su propio diccionario para no caducar
 la marca de `CROSSING_REVIEW_TEXTS`. `TEXTOS_CRUCES_ORIGEN` de `config.js` es su copia."""
 
-CROSSING_ORIGIN_TEXT_VALIDATION: TextValidation | None = None
-"""Marca de aprobación del fundador de `CROSSING_ORIGIN_TEXTS`. La pone el fundador tras ver los
-textos exactos en la PR de #852 (lección de #567). Mientras sea `None`,
-`CONFIG.cruces.redIgn.activo` de `config.js` tiene que seguir en `false` (un test lo comprueba) y
-los cruces `red_ign` no se pintan ni se cuentan."""
+CROSSING_ORIGIN_TEXT_VALIDATION: TextValidation | None = TextValidation(
+    validated_by_founder=date(2026, 12, 22),
+    validation_url="#852 issuecomment-7965339658",
+    text_hash="60d08cfe72e7a950d40f007b1610875836a417256e0d95a0f754d7e4e8085ece",
+)
+"""Marca de aprobación del fundador de `CROSSING_ORIGIN_TEXTS`: la dio el 2026-12-22 en el chat
+(constancia en la #852). `CONFIG.cruces.redIgn.activo` de `config.js` va a la par (un test lo
+comprueba): con la marca puesta, los cruces `red_ign` se pintan y se cuentan; si fuera `None`,
+tendría que estar en `false`."""
 
 
 def crossing_origin_text_fingerprint() -> str:
