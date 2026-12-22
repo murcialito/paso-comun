@@ -432,7 +432,8 @@ def test_ca3_los_enlaces_y_los_ficheros_actuales_no_cambian(ambito: Ambito) -> N
         assert not PIECE_ID_RE.match(route_id)
         assert route_id not in feature_ids
     # Las fuentes del visor no usan los ids de vía (`vp-…`): `?tramo=` lleva el id del trozo. Desde
-    # #405 el visor sí lee `vias.json` (ficha de la vía), pero nunca escribe ni enlaza esos ids.
+    # #405 el visor sí lee `vias.json` (ficha de la vía); desde #865 el modo Ruta los lleva en
+    # `via=` (nunca en `tramo=`), pero ningún id de vía está escrito en las fuentes.
     for path in [*SITE.glob("*.js"), SITE / "index.html"]:
         assert not re.search(r"\bvp-\d", path.read_text(encoding="utf-8")), path
 

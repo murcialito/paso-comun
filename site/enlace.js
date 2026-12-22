@@ -13,7 +13,7 @@ const TRAMO = /^(?:[0-9a-f]{16}(?:-[1-9]\d*)?|[0-9A-Z]{7}(?:,\d{1,2})?)$/;
 // desconocido al modo por defecto y el enlace se reescribe sin `modo`.
 const MODO = /^[a-z]{1,20}$/;
 // Historia #865: id de una vía pecuaria (`vp-` + CD_VP de 7 caracteres, con «-n» si la vía se parte,
-// como `vp-2805201-1`). Solo con `modo=ruta`: en otro modo no significa nada y no se lee ni se escribe.
+// como en `vias.json`). Solo con `modo=ruta`: en otro modo no significa nada y no se lee ni se escribe.
 const VIA = /^vp-[0-9A-Z]{7}(?:-\d{1,2})?$/;
 const MODO_RUTA = "ruta";
 

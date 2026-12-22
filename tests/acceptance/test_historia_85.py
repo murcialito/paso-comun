@@ -248,6 +248,7 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
     # Historia #369: app.js importa avisos.js (puro) y vista-avisos.js (formulario de avisos).
     assert importados == {
         "avisos.js",
+        "cinta.js",  # historia #865: cinta de tramos del modo Ruta (puro, sin DOM ni red)
         "borradores-avisos.js",  # historia #541: borrador del aviso en el dispositivo (puro)
         "vista-avisos.js",
         "config.js",
@@ -263,6 +264,7 @@ def test_ca1_recursos_locales_y_solo_teselas_ign_como_host_externo(tmp_path: Pat
         "recorte.js",  # historia #411: recorte de la franja por zonas de planeamiento (puro)
         "reproductor.js",  # historia #862: recorrido por los vuelos (puro, sin DOM ni red)
         "vista-reproductor.js",  # historia #862: el reproductor (DOM inyectado, sin red)
+        "vista-cinta.js",  # historia #865: tarjeta del modo Ruta (DOM inyectado, sin red)
         "vista.js",
     }, importados
 
