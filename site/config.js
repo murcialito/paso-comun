@@ -144,6 +144,16 @@ export const CONFIG = Object.freeze({
     formato: "inventario_caminos@1",
   }),
 
+  // Historia #249: página del modelo de solicitud del inventario (Ley 19/2013). Solo se enlaza si
+  // `publicado`; un test exige que coincida con la existencia de `site/modelo-solicitud-inventario.html`
+  // (que `publicar-solicitud-inventario` genera solo con revisión jurídica vigente) y que el rótulo
+  // sea el del texto con huella. Sin revisión: `false` y ningún enlace.
+  solicitudInventario: Object.freeze({
+    publicado: false,
+    ruta: "modelo-solicitud-inventario.html",
+    rotulo: "Modelo de solicitud del inventario de caminos (para presentar por la asociación)",
+  }),
+
   // Kit de campo (historia #223): índice publicado por `publicar-kit-campo` (#213). Solo se enlaza
   // una clave de `ficheros` que esté aquí; `{tamano}` es el tamaño legible. Rótulos aprobados por
   // el fundador el 2026-11-27. El de QField no lleva tamaño y solo sale si el índice trae la clave.

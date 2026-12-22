@@ -2878,3 +2878,6 @@ Lectura obligatoria antes de empezar cualquier historia. Lecciones accionables, 
   - **Aplica a**: `tests/acceptance/test_historia_862.py`, `_866`, `_878`.
 - `capturar_visor.mjs` anota como «petición fallida» las teselas que Leaflet cancela al saltar de la vista de España al municipio; es intermitente también en `?municipio=` de `main`. Repite la captura antes de buscar un fallo propio. Para reducir las capturas de escritorio por debajo de 400 KB sin perder el ámbar, cuantiza con Pillow `FASTOCTREE` a 256 colores sin tramado (`MEDIANCUT` a 64 lo vuelve gris).
   - **Aplica a**: capturas del diseñador.
+
+- **Lección**: una página pública que espera revisión jurídica se protege con una puerta por huella (ADR 0047) y un interruptor en `site/config.js` atado por test a la existencia del fichero (patrón de `inventario`, #238): sin revisión no hay página, no hay enlace y no hay 404. La huella cubre texto, aviso y rótulo del enlace, de modo que cambiar cualquiera caduca la revisión; el comando retira la página ya generada si la revisión falta o caduca. El fichero de revisión no guarda el nombre de quien revisa (historia #249).
+  - **Aplica a**: implementación (páginas estáticas gated por revisión humana).

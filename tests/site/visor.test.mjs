@@ -9312,6 +9312,38 @@ test("H238 CA6: al elegir un municipio con entrada se muestra título, texto y, 
   assert.equal(pintar238(null).getAttribute("hidden"), "");
 });
 
+test("H249 CA6: la ficha del inventario enlaza el modelo de solicitud solo si está publicado", async () => {
+  const doc = invDoc([invEntrada(B.ine)]);
+  const solicitud = { ruta: "modelo-solicitud-inventario.html", rotulo: "Modelo de solicitud" };
+  // Apagado (por defecto): el controlador no pasa nada y la ficha no lleva enlace.
+  const apagado = await iniciado238(conInventario(doc));
+  await apagado.ctl.elegirMunicipio(B.ine);
+  await soltar238();
+  assert.equal(CONFIG.solicitudInventario.publicado, false);
+  const sinEnlace = apagado.vista.inventarios.at(-1);
+  assert.equal(enlaces223(pintar238(sinEnlace.entrada, sinEnlace.cabecera)).length, 0);
+  // Encendido: un solo enlace relativo, sin target externo.
+  const encendido = CONFIG_HEREDADA && { ...CONFIG_HEREDADA, solicitudInventario: { publicado: true, ...solicitud } };
+  const recibidas = [];
+  const mapa = crearMapaDoble();
+  const vista = crearVistaDoble();
+  vista.ponerInventario = (entrada, cabecera, sol) => recibidas.push(sol ?? null);
+  const ctl = crearControlador({ mapa, cargarJson: conInventario(doc), vista, config: encendido });
+  await ctl.iniciar();
+  await ctl.elegirMunicipio(B.ine);
+  await soltar238();
+  assert.deepEqual(recibidas.at(-1), { publicado: true, ...solicitud });
+  const nodo = (() => {
+    const d = documentoFalso();
+    crearVista(d, CONFIG.textos).ponerInventario(invEntrada(B.ine), { titulo: "T", aviso: "A", rotuloEnlace: "Ver" }, solicitud);
+    return d.elementos["ambito-inventario"];
+  })();
+  const enlaces = enlaces223(nodo);
+  assert.equal(enlaces.length, 1);
+  assert.equal(enlaces[0].getAttribute("href"), "modelo-solicitud-inventario.html");
+  assert.equal(enlaces[0].getAttribute("target"), null);
+});
+
 test("H238 CA6: sin fichero, apagado o con un fichero que no valida, el visor funciona igual y no pide nada que dé 404", async () => {
   for (const doc of [new Error("HTTP 404 en datos/inventario.json"), new SyntaxError("JSON"), { formato: "otro" }, invDoc("no"), null]) {
     const { vista, mapa, ctl } = await iniciado238(conInventario(doc));

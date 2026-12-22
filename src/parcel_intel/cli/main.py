@@ -166,6 +166,11 @@ from parcel_intel.adapters.infrastructure_crossing_files import (
     JsonInfrastructureCrossingReader,
     JsonInfrastructureCrossingSink,
 )
+from parcel_intel.adapters.inventory_request.files import (
+    CuratedLegalReviewFile,
+    LegalReviewFileError,
+    StaticRequestPage,
+)
 from parcel_intel.adapters.kit_campo import (
     FileFieldKitSink,
     FileFieldProjectSink,
@@ -385,6 +390,10 @@ from parcel_intel.application.build_indicio_legal_statuses import (
 from parcel_intel.application.build_indicio_packages import BuildIndicioPackagesUseCase
 from parcel_intel.application.build_indicio_planning_contexts import (
     BuildIndicioPlanningContextsUseCase,
+)
+from parcel_intel.application.build_inventory_request_page import (
+    BuildInventoryRequestPageUseCase,
+    InventoryRequestTextInvalidError,
 )
 from parcel_intel.application.build_municipal_comparisons import (
     BuildMunicipalComparisonsUseCase,
@@ -652,6 +661,7 @@ from parcel_intel.domain.indicio_review import INDICIO_QUALIFIERS, IndicioQualif
 from parcel_intel.domain.indicio_stretches import MunicipalIndicioStretchReport
 from parcel_intel.domain.indicio_union_texts import compute_union_text_hash
 from parcel_intel.domain.indicio_union_types import UnionNotes
+from parcel_intel.domain.inventory_request_template import TextModifiedAfterReviewError
 from parcel_intel.domain.legal_status import (
     TRAIL_LEGAL_STATES,
     LegalStatusMatch,
@@ -5193,6 +5203,27 @@ def _publicar_inventario(args: argparse.Namespace) -> int:
         f"publicado {published.path} ({len(published.municipality_codes)} municipios, "
         f"{published.size_bytes} bytes)"
     )
+    return 0
+
+
+def _publicar_solicitud_inventario(args: argparse.Namespace) -> int:
+    """`publicar-solicitud-inventario` (historia #249): sin red; solo genera la página con la
+    revisión jurídica vigente y la huella del texto actual."""
+    use_case = BuildInventoryRequestPageUseCase(
+        CuratedLegalReviewFile(args.revision), StaticRequestPage(args.salida)
+    )
+    try:
+        path = use_case.execute()
+    except TextModifiedAfterReviewError as error:
+        print(f"ERROR: {error}; no se ha generado la página", file=sys.stderr)
+        return 1
+    except (LegalReviewFileError, InventoryRequestTextInvalidError, OSError) as error:
+        print(f"ERROR: {args.revision}: {error}; no se ha generado la página", file=sys.stderr)
+        return 1
+    if path is None:
+        print("sin revisión jurídica vigente: no se genera la página del modelo")
+    else:
+        print(f"generada {path}")
     return 0
 
 
@@ -10152,6 +10183,21 @@ def _build_parser() -> argparse.ArgumentParser:
         "--salida", type=Path, default=Path("site/datos"), help="Directorio publicado del sitio"
     )
     inventario_parser.set_defaults(func=_publicar_inventario)
+
+    solicitud_parser = subparsers.add_parser(
+        "publicar-solicitud-inventario",
+        help="Genera site/modelo-solicitud-inventario.html si la revisión jurídica lo autoriza",
+    )
+    solicitud_parser.add_argument(
+        "--revision",
+        type=Path,
+        default=Path("curated/inventario/solicitud/revision_juridica.json"),
+        help="Fichero curado de la revisión jurídica",
+    )
+    solicitud_parser.add_argument(
+        "--salida", type=Path, default=Path("site"), help="Directorio del sitio"
+    )
+    solicitud_parser.set_defaults(func=_publicar_solicitud_inventario)
 
     indicios_parser = subparsers.add_parser(
         "publicar-discrepancias",
