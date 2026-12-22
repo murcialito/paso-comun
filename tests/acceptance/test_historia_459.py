@@ -283,9 +283,12 @@ def test_ca1_una_feature_por_tramo_con_km_via_tipo_y_rotulo_ordenadas(published:
     stretch_file = published["stretch_file"]
     expected = sum(len(i["tramos"]) for i in stretch_file["indicios"])
     with_axis = _with_axis(document)
-    # 14 antes de #792 (astilla real 2817001); 15 desde #904 (ADR 0160): la 2804301 ramificada
-    # tiene ya eje principal y un ramal, con un tramo en cada uno.
-    assert len(with_axis) == expected == 15
+    # 14 antes de #792 (astilla real 2817001). Desde #904 (ADR 0160) la vía ramificada del
+    # escenario tiene eje principal y un ramal, con un tramo en cada uno; la guarda de §10 solo
+    # publica el del principal hasta la #905.
+    secondary = sum(1 for i in stretch_file["indicios"] for t in i["tramos"] if t["eje"] != 0)
+    assert secondary == 1
+    assert len(with_axis) == expected - secondary == 14
     for feature in with_axis:
         props = feature["properties"]
         tramo = props["tramo"]
@@ -326,16 +329,21 @@ def test_ca1_una_feature_por_tramo_con_km_via_tipo_y_rotulo_ordenadas(published:
     )
     short = [f for f in with_axis if f["properties"]["tramo"]["muy_corto"]]
     # #792: el único tramo muy corto del escenario era de la astilla real 2817001 (0,02 m), que
-    # ya no es sujeto; el rótulo de un tramo muy corto se comprueba con la función. Desde #904
-    # (ADR 0160) lo es el del ramal de la 2804301 (unos 24 m).
-    assert [f["properties"]["tramo"]["via"] for f in short] == ["vp-2804301"]
+    # ya no es sujeto; el rótulo de un tramo muy corto se comprueba con la función. El del ramal
+    # (#904, unos 24 m) no se publica por la guarda del ADR 0160 §10.
+    assert short == []
     assert stretch_label(811, 843, "AUSENTE_EN_FUENTE", NAME) == (
         "km 0,81–0,84 · Trazado en una fuente y no en otra · Colmenar de Oreja"
     )
     # El resumen de la CLI.
     assert (
-        f"{INE}: 12 indicios en 15 tramos (1 muy cortos); 1 sin tramos (sin_eje_via_no_pecuaria=1)"
+        f"{INE}: 12 indicios en 14 tramos (0 muy cortos); 1 sin tramos (sin_eje_via_no_pecuaria=1)"
     ) in published["out"]
+    # La guarda de #904 (ADR 0160 §10) cuenta lo que no publica.
+    assert (
+        f"{INE}: 1 tramos de ejes secundarios sin publicar (pendiente de #905, ADR 0160)"
+        in published["out"]
+    )
 
 
 # --- CA2 ------------------------------------------------------------------------------
@@ -423,13 +431,13 @@ def test_ca3_ids_anteriores_indicio_id_de_tramo_y_bloque_tramos(published: Any) 
     assert block["umbrales"]["nota"] == "valores iniciales no validados"
     assert (block["indicios_con_tramos"], block["tramos"], block["muy_cortos"]) == (
         12,
-        15,
-        1,
-    )  # #792: sin la astilla real con eje 2817001 (era uno muy corto); #904: +1 indicio, +2
-    # tramos (la 2804301 ramificada)
+        14,
+        0,
+    )  # #792: sin la astilla real con eje 2817001 (era uno muy corto); #904: +1 indicio y +1
+    # tramo (el principal de la vía ramificada; el del ramal no se publica, ADR 0160 §10)
     assert block["indicios_sin_tramos"] == {
         # `sin_eje_no_ordenable`: 2 antes de #792 (la 2801309 es astilla real) y 1 hasta #904
-        # (la 2804301 ramificada ya tiene eje).
+        # (la vía ramificada ya tiene eje).
         "sin_eje_via_no_pecuaria": 1,  # el registro SINTÉTICO del escenario (#792)
     }
     # 11 ids de indicio con eje (12 antes de #792) y, desde #542, el predecesor de cada indicio
@@ -534,8 +542,9 @@ def test_ca6_ficha_tabla_y_estado_juridico_heredados_del_indicio(published: Any)
     for feature in published["document"]["features"]:
         by_indicio.setdefault(feature["properties"]["indicio"], []).append(feature)
     multi = [features for features in by_indicio.values() if len(features) > 1]
-    # La Vereda de la Camera, la Vereda de la Mesa y, desde #904, la 2804301 (principal y ramal).
-    assert len(multi) == 3
+    # La Vereda de la Camera y la Vereda de la Mesa (la vía ramificada de #904 publica un solo
+    # tramo: el de su ramal no sale, ADR 0160 §10).
+    assert len(multi) == 2
     for features in by_indicio.values():
         inherited = {
             json.dumps({k: f["properties"].get(k) for k in INHERITED_KEYS}, sort_keys=True)

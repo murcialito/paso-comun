@@ -18,7 +18,7 @@ import hashlib
 import math
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Final, Literal
 
 from parcel_intel.domain.discrepancy import DiscrepancyKind
@@ -159,6 +159,56 @@ def dominant_axis(intervals: Sequence[KmInterval]) -> int:
     for interval in intervals:
         totals[interval.axis] = totals.get(interval.axis, 0.0) + interval.end - interval.start
     return min(totals, key=lambda axis: (-totals[axis], axis)) if totals else 0
+
+
+def principal_axis_only(entry: IndicioStretches) -> tuple[IndicioStretches, int]:
+    """Guarda de publicación de la hija A de #902 (#904, ADR 0160 §6 y §10): hasta que la #905
+    publique los ejes secundarios con sus textos y su marca, `publicar-discrepancias` solo ve
+    el eje principal. Quita los tramos con `axis != 0`, los km de otros ejes de cada trozo y
+    de los descartados; un trozo que solo caía en tramos quitados pasa a `fuera_del_eje`, y un
+    indicio que se queda sin tramos (y sin motivo) pasa a `sin_tramos_sobre_eje`: se publica
+    entero, como antes de #904. Devuelve la entrada y cuántos tramos ha quitado. Una entrada sin
+    nada fuera del eje principal sale tal cual, el mismo objeto."""
+    dropped = {s.stretch_id for s in entry.stretches if s.axis != 0}
+    if not dropped and all(
+        i.axis == 0
+        for i in (*entry.discarded_km, *(k for p in entry.pieces for k in p.km_intervals))
+    ):
+        return entry, 0
+    pieces = []
+    for piece in entry.pieces:
+        kept = [i for i in (piece.stretch_id, *piece.other_stretch_ids) if i not in dropped]
+        if piece.stretch_id is not None and not kept:
+            pieces.append(
+                replace(
+                    piece,
+                    stretch_id=None,
+                    other_stretch_ids=(),
+                    reason="fuera_del_eje",
+                    km_intervals=(),
+                )
+            )
+            continue
+        pieces.append(
+            replace(
+                piece,
+                stretch_id=kept[0] if kept else None,
+                other_stretch_ids=tuple(i for i in kept[1:] if i is not None),
+                km_intervals=tuple(i for i in piece.km_intervals if i.axis == 0),
+            )
+        )
+    stretches = tuple(s for s in entry.stretches if s.axis == 0)
+    reason = entry.no_axis_reason
+    if not stretches and reason is None:
+        reason = "sin_tramos_sobre_eje"
+    guarded = replace(
+        entry,
+        no_axis_reason=reason,
+        stretches=stretches,
+        pieces=tuple(pieces),
+        discarded_km=tuple(i for i in entry.discarded_km if i.axis == 0),
+    )
+    return guarded, len(dropped)
 
 
 def stretches_unpublished(entry: IndicioStretches) -> bool:

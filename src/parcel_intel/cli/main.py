@@ -5720,6 +5720,7 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
     kinds = dict(result.kinds)
     images = {code: (with_, without) for code, with_, without in result.image_counts}
     stretch_counts = {entry[0]: entry[1:] for entry in result.stretch_counts}
+    secondary_omitted = dict(result.secondary_stretches_omitted)
     street_counts = {
         code: (with_, without) for code, with_, without in result.street_citation_counts
     }
@@ -5755,6 +5756,12 @@ def _publicar_discrepancias(args: argparse.Namespace) -> int:
                 + (f" ({motivos})" if motivos else "")
                 + f"; {outside} fuera del municipio"
                 + f"; {not_significant} sin tramos significativos"
+            )
+        secondary = secondary_omitted.get(published.municipality_code)
+        if secondary:
+            print(
+                f"{published.municipality_code}: {secondary} tramos de ejes secundarios sin "
+                "publicar (pendiente de #905, ADR 0160)"
             )
         street = street_counts.get(published.municipality_code)
         if street is not None:
