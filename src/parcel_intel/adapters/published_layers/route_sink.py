@@ -25,12 +25,19 @@ Desde #865 (modo Ruta del visor) cada vía lleva `longitud_eje_m`: la longitud d
 por `tramos-indicio` (ADR 0091), en metros con 2 decimales, o `null` si la vía no tiene eje. La
 da el composition root (lector de los ficheros internos de `tramos-indicio`), sin recalcular. No
 es `longitud_idem_m`, que es el perímetro del polígono de la IDEM.
+
+Desde #906 (ADR 0160 §6 y §8) una vía con ejes secundarios (ramales y partes separadas) lleva
+además `ejes_secundarios: [{n, tipo, sale_de, km_empalme_m, longitud_eje_m}]`, por número, tal
+cual del fichero interno y sin recalcular. La clave solo existe en esas vías: el resto no cambia
+de bytes.
+`longitud_eje_m` sigue siendo la del eje principal.
 """
 
+import math
 import os
 import re
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
@@ -78,7 +85,7 @@ from parcel_intel.domain.published_type_text import (
     published_type_text,
     render_type_text,
 )
-from parcel_intel.domain.strip_axis import AXIS_METHOD
+from parcel_intel.domain.strip_axis import AXIS_METHOD, SecondaryAxisSummary
 
 AXIS_ORIGIN = "tramos-indicio (ADR 0091): longitud del eje calculado de la vía completa"
 FILENAME = "vias.json"
@@ -105,6 +112,8 @@ ROUTE_KEYS = frozenset(
         "divulgacion_tipo",
     }
 )
+SECONDARY_AXES_KEY = "ejes_secundarios"
+SECONDARY_AXIS_KEYS = frozenset({"n", "tipo", "sale_de", "km_empalme_m", "longitud_eje_m"})
 TYPE_TEXT_KEYS = frozenset({"tipo", "texto", "fuente"})
 TYPE_SOURCE_KEYS = frozenset({"norma", "articulo", "url"})
 TYPE_TEXT_SIDECAR_KEYS = frozenset({"metodo", "textos", "cita"})
@@ -239,7 +248,70 @@ def _axis_length(route_id: str, axis_lengths: Mapping[str, float | None]) -> flo
     return round(float(value), 2)
 
 
+def _secondary_axes(
+    route_id: str, axes: Sequence[SecondaryAxisSummary], main_length: float | None
+) -> list[dict[str, object]]:
+    """`ejes_secundarios` de una vía: por número 1…n, un ramal con padre anterior (0 = principal)
+    y km de empalme dentro del eje padre, una parte sin ellos. Los mensajes no repiten valores."""
+    where = f"vía {route_id}: ejes secundarios"
+    if main_length is None:
+        raise PublishedLayerError(f"{where} sin eje principal")
+    lengths = {0: main_length}
+    result: list[dict[str, object]] = []
+    for expected, axis in enumerate(axes, start=1):
+        if axis.number != expected or axis.kind not in ("ramal", "parte"):
+            raise PublishedLayerError(f"{where}: numeración o tipo no válidos")
+        length = axis.length_m
+        if (
+            isinstance(length, bool)
+            or not isinstance(length, int | float)
+            or not (math.isfinite(length) and 0 < length < 1e6)
+        ):
+            raise PublishedLayerError(f"{where}: longitud no válida")
+        junction = axis.junction_km_m
+        if axis.kind == "ramal":
+            parent = axis.parent
+            if (
+                parent is None
+                or isinstance(parent, bool)
+                or not 0 <= parent < expected
+                or junction is None
+                or isinstance(junction, bool)
+                or not math.isfinite(junction)
+                or not 0 <= junction <= lengths[parent] + 0.01
+            ):
+                raise PublishedLayerError(f"{where}: empalme no válido")
+            entry: dict[str, object] = {
+                "n": axis.number,
+                "tipo": axis.kind,
+                "sale_de": parent,
+                "km_empalme_m": round(float(junction), 2),
+            }
+        else:
+            if axis.parent is not None or junction is not None:
+                raise PublishedLayerError(f"{where}: una parte separada no sale de otro eje")
+            entry = {"n": axis.number, "tipo": axis.kind, "sale_de": None, "km_empalme_m": None}
+        entry["longitud_eje_m"] = round(float(length), 2)
+        lengths[axis.number] = float(length)
+        result.append(entry)
+    return result
+
+
 def _route(
+    route: LivestockTrailRoute,
+    axis_lengths: Mapping[str, float | None],
+    secondary_axes: Mapping[str, Sequence[SecondaryAxisSummary]],
+) -> dict[str, object]:
+    document = _route_base(route, axis_lengths)
+    axes = secondary_axes.get(route.route_id)
+    if axes:
+        document[SECONDARY_AXES_KEY] = _secondary_axes(
+            route.route_id, axes, _axis_length(route.route_id, axis_lengths)
+        )
+    return document
+
+
+def _route_base(
     route: LivestockTrailRoute, axis_lengths: Mapping[str, float | None]
 ) -> dict[str, object]:
     return {
@@ -287,7 +359,16 @@ def _check_keys(document: dict[str, object], routes: RouteSet) -> None:
     vias = document["vias"]
     assert isinstance(vias, list)
     for via in vias:
-        if set(via) != ROUTE_KEYS:
+        keys = set(via) - {SECONDARY_AXES_KEY}
+        secondary = via.get(SECONDARY_AXES_KEY)
+        if keys != ROUTE_KEYS or (
+            SECONDARY_AXES_KEY in via
+            and (
+                not isinstance(secondary, list)
+                or not secondary
+                or any(set(axis) != SECONDARY_AXIS_KEYS for axis in secondary)
+            )
+        ):
             raise PublishedLayerError(f"vía {via.get('id')}: claves fuera de la lista blanca")
         for trozo in via["trozos"]:
             if set(trozo) != PIECE_KEYS or set(trozo["procedencia"]) != PIECE_PROVENANCE_KEYS:
@@ -503,18 +584,22 @@ def _sidecar(routes: RouteSet) -> dict[str, object]:
 
 
 def routes_to_texts(
-    routes: RouteSet, axis_lengths: Mapping[str, float | None] | None = None
+    routes: RouteSet,
+    axis_lengths: Mapping[str, float | None] | None = None,
+    secondary_axes: Mapping[str, Sequence[SecondaryAxisSummary]] | None = None,
 ) -> tuple[str, str]:
     """(`vias.json`, `vias.json.procedencia.json`) serializados, sin escribir nada.
-    `axis_lengths`: {id de vía: longitud del eje en m o `None`} (#865); una vía ausente, `null`."""
+    `axis_lengths`: {id de vía: longitud del eje en m o `None`} (#865); una vía ausente, `null`.
+    `secondary_axes`: {id de vía: ejes secundarios} (#906); una vía ausente, sin la clave."""
     lengths: Mapping[str, float | None] = axis_lengths or {}
+    secondary: Mapping[str, Sequence[SecondaryAxisSummary]] = secondary_axes or {}
     document: dict[str, object] = {
         "metodo": routes.method,
         "criterio_astilla": _criterion(routes),
         "aviso": LIVESTOCK_TRAIL_CHARACTER,
         "atribucion": ATTRIBUTION,
         "municipios_ambito": list(routes.municipality_codes),
-        "vias": [_route(route, lengths) for route in routes.routes],
+        "vias": [_route(route, lengths, secondary) for route in routes.routes],
     }
     _check_keys(document, routes)
     sidecar = _sidecar(routes)
@@ -529,12 +614,18 @@ def routes_to_texts(
 class JsonLivestockTrailRouteSink:
     """Implementa `LivestockTrailRouteSink` sobre `root` (normalmente `site/datos`)."""
 
-    def __init__(self, root: Path, axis_lengths: Mapping[str, float | None] | None = None) -> None:
+    def __init__(
+        self,
+        root: Path,
+        axis_lengths: Mapping[str, float | None] | None = None,
+        secondary_axes: Mapping[str, Sequence[SecondaryAxisSummary]] | None = None,
+    ) -> None:
         self._root = root
         self._axis_lengths = axis_lengths
+        self._secondary_axes = secondary_axes
 
     def publish(self, routes: RouteSet) -> PublishedRouteFile:
-        text, sidecar = routes_to_texts(routes, self._axis_lengths)
+        text, sidecar = routes_to_texts(routes, self._axis_lengths, self._secondary_axes)
         self._root.mkdir(parents=True, exist_ok=True)
         temporaries: list[tuple[str, Path]] = []
         try:

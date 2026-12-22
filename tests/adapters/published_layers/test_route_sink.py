@@ -34,6 +34,7 @@ from parcel_intel.domain.published_type_text import (
     published_type_text,
     type_text_citation,
 )
+from parcel_intel.domain.strip_axis import SecondaryAxisSummary
 from tests.domain.test_livestock_trail_route import PROVENANCE, SLIVER, WIDE, layer, piece
 from tests.fixtures.inventario.sintetico import normativa_real
 
@@ -295,3 +296,55 @@ def test_longitud_del_eje_por_via_o_null(tmp_path: Path) -> None:
 def test_longitud_del_eje_no_valida_falla(valor: float) -> None:
     with pytest.raises(PublishedLayerError, match="longitud del eje"):
         routes_to_texts(_routes(), {"vp-2805203-2": valor})
+
+
+def _axes() -> tuple[SecondaryAxisSummary, ...]:
+    """Datos sintéticos: un ramal del principal, una parte separada y un ramal del ramal 1."""
+    return (
+        SecondaryAxisSummary(1, "ramal", 0, 2100.456, 800.0),
+        SecondaryAxisSummary(2, "parte", None, None, 400.0),
+        SecondaryAxisSummary(3, "ramal", 1, 300.0, 150.123),
+    )
+
+
+def test_ejes_secundarios_solo_en_las_vias_que_los_tienen(tmp_path: Path) -> None:
+    """Historia #906 (CA7): `ejes_secundarios` por número, tal cual del fichero (2 decimales);
+    `longitud_eje_m` sigue siendo la del principal; sin ellos, los mismos bytes que antes."""
+    lengths = {"vp-2805203-2": 7000.0}
+    sin = routes_to_texts(_routes(), lengths)
+    assert routes_to_texts(_routes(), lengths, {}) == sin
+    assert routes_to_texts(_routes(), lengths, {"vp-otra": _axes()}) == sin
+    document = json.loads(routes_to_texts(_routes(), lengths, {"vp-2805203-2": _axes()})[0])
+    (via,) = document["vias"]
+    assert via["longitud_eje_m"] == 7000.0
+    assert via["ejes_secundarios"] == [
+        {"n": 1, "tipo": "ramal", "sale_de": 0, "km_empalme_m": 2100.46, "longitud_eje_m": 800.0},
+        {"n": 2, "tipo": "parte", "sale_de": None, "km_empalme_m": None, "longitud_eje_m": 400.0},
+        {"n": 3, "tipo": "ramal", "sale_de": 1, "km_empalme_m": 300.0, "longitud_eje_m": 150.12},
+    ]
+    JsonLivestockTrailRouteSink(tmp_path, lengths, {"vp-2805203-2": _axes()}).publish(_routes())
+    escrito = json.loads((tmp_path / "vias.json").read_text(encoding="utf-8"))
+    assert escrito["vias"][0]["ejes_secundarios"] == via["ejes_secundarios"]
+
+
+@pytest.mark.parametrize(
+    "ejes",
+    [
+        (SecondaryAxisSummary(2, "parte", None, None, 400.0),),  # no empieza en 1
+        (SecondaryAxisSummary(1, "ramal", None, 5.0, 80.0),),  # ramal sin padre
+        (SecondaryAxisSummary(1, "ramal", 0, None, 80.0),),  # ramal sin km de empalme
+        (SecondaryAxisSummary(1, "ramal", 1, 5.0, 80.0),),  # el padre no es anterior
+        (SecondaryAxisSummary(1, "ramal", 0, 9000.0, 80.0),),  # empalme fuera del eje padre
+        (SecondaryAxisSummary(1, "parte", 0, None, 80.0),),  # una parte con padre
+        (SecondaryAxisSummary(1, "ramal", 0, 5.0, float("nan")),),  # longitud no válida
+        (SecondaryAxisSummary(1, "ramal", 0, 5.0, 0.0),),
+    ],
+)
+def test_ejes_secundarios_no_validos_fallan(ejes: tuple[SecondaryAxisSummary, ...]) -> None:
+    with pytest.raises(PublishedLayerError, match="ejes secundarios"):
+        routes_to_texts(_routes(), {"vp-2805203-2": 7000.0}, {"vp-2805203-2": ejes})
+
+
+def test_ejes_secundarios_sin_eje_principal_fallan() -> None:
+    with pytest.raises(PublishedLayerError, match="sin eje principal"):
+        routes_to_texts(_routes(), {}, {"vp-2805203-2": _axes()})

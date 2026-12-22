@@ -54,3 +54,14 @@ Quien defiende una vía pecuaria piensa en ella por su nombre («el Cordel de Ti
 | 10 | `publicar-vias --tramos-indicio` → `longitud_eje_m`. |
 | 11 | `comprobar_peso_sitio.py` en verde: dos módulos de ~20 KB y 32 números en `vias.json`. |
 | 12 | Capturas, anuncio `aria-live`, `validarModos`, tests puros de `cinta.js`. |
+
+## Ejes secundarios: una cinta por ramal o parte separada (historia #906)
+
+Decisiones técnicas en el [ADR 0160 §12](../adr/0160-ejes-secundarios-de-una-via-pecuaria.md). Capturas (vía sintética con un ramal y una parte separada; las de escritorio, recortadas al panel) en [`capturas/ejes-906/`](capturas/ejes-906/).
+
+- **Problema.** Una vía con ramales o partes separadas tiene varios ejes y una sola cinta no los puede situar: los km de cada tramo son los de su eje.
+- **Estructura.** Bajo la cinta del tronco, una cinta por eje secundario en orden de número, con su rótulo aprobado («Ramal 1 · sale del km 2,1», «Parte 2 · separada del resto de la vía») precedido de una insignia con el número. El tronco marca cada empalme con la misma insignia sobre su posición; un ramal de otro ramal la marca en la cinta de su padre. Cada cinta usa el ancho completo y su propia escala de km (la longitud del eje, en negrita, al final).
+- **Estados.** Sin los rótulos aprobados, o sin `ejes_secundarios` en `vias.json`, la vista es la de siempre y los tramos de ejes secundarios se avisan como «no se pueden situar». Un eje inválido se descarta y sus tramos pasan al mismo aviso. Nunca se pinta un tramo de eje secundario en la cinta del tronco.
+- **Móvil.** El dock se limita al 36 % del alto y se desplaza; el mapa sigue a la vista.
+- **Accesibilidad.** Cada cinta es una lista con su rótulo como `aria-label`; las insignias son decorativas (`aria-hidden`: el rótulo ya dice todo); en alto contraste usan los colores del sistema.
+

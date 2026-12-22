@@ -1,4 +1,4 @@
-// Cinta de tramos del modo Ruta (historia #865). Módulo puro: sin DOM, sin imports y sin globales.
+// Cinta de tramos del modo Ruta (historia #865; ejes secundarios, #906). Módulo puro: sin DOM, sin imports y sin globales.
 // Lo importa solo app.js, que lo inyecta en el controlador (el controlador no importa nada).
 //
 // La cinta es una línea de 0 a la longitud del eje de una vía pecuaria (`longitud_eje_m` de
@@ -29,36 +29,42 @@ function kmDelTramo(tramo, largo) {
   return { kmInicio: a, kmFin: Math.min(b, largo) };
 }
 
-// `via`: entrada de `vias.json`; `features`: rasgos de la capa de indicios (`discrepancias`) de los
-// municipios cargados, con `id` (el del mapa o el del fichero) y `properties.tramo`. Devuelve
-//   { sinEje, longitudKm, tramos: [{kmInicio, kmFin, tipo: "indicio"|"sin_indicio", ids, muyCorto}],
-//     sinSituar: [{id, rotulo}] }
-// Los tramos van en orden de km, sin huecos ni solapes, de 0 a la longitud: los indicios que se
-// solapan se funden en un solo tramo (con todos sus ids, el primero el de menor km) y los huecos se
-// rellenan con tramos sin indicio. Un rasgo repetido (mismo id) cuenta una vez. Los indicios de la
-// vía que no se pueden situar (`sin_eje`, km fuera del eje o no finitos) van a `sinSituar`.
-export function tramosDeCinta(via, features) {
-  const largo = longitudKm(via);
-  const idVia = typeof via?.id === "string" ? via.id : null;
-  const vistos = new Set();
-  const situables = [];
-  const sinSituar = [];
-  for (const f of Array.isArray(features) ? features : []) {
-    const tramo = f?.properties?.tramo;
-    if (idVia === null || tramo?.via !== idVia) continue;
-    const id = f?.id === undefined || f?.id === null ? null : String(f.id);
-    if (id === null || vistos.has(id)) continue;
-    vistos.add(id);
-    const km = largo === null ? null : kmDelTramo(tramo, largo);
-    if (km === null) {
-      const rotulo = typeof f.properties.etiqueta === "string" ? f.properties.etiqueta : null;
-      sinSituar.push({ id, rotulo });
-      continue;
-    }
-    situables.push({ ...km, id, muyCorto: tramo.muy_corto === true });
+// Ejes secundarios de una vía (historia #906, ADR 0160): ramales y partes separadas de `vias.json`
+// (`ejes_secundarios: [{n, tipo, sale_de, km_empalme_m, longitud_eje_m}]`). Devuelve los válidos en
+// orden de número: `n` entero ≥ 1 y único, tipo `ramal` o `parte`, longitud finita > 0; un ramal
+// sale de un eje anterior ya válido (0 = principal) en un km del eje padre. Lo que no cumple se
+// descarta (sus tramos no se pueden situar). `{n, tipo, saleDe, kmEmpalme, longitudKm}`.
+export function ejesSecundarios(via) {
+  const largoPrincipal = longitudKm(via);
+  const crudos = Array.isArray(via?.ejes_secundarios) ? via.ejes_secundarios : [];
+  if (largoPrincipal === null) return [];
+  const largos = new Map([[0, largoPrincipal]]);
+  const validos = [];
+  for (const e of [...crudos].filter((x) => x !== null && typeof x === "object").sort((x, y) => x.n - y.n)) {
+    if (!Number.isInteger(e.n) || e.n < 1 || largos.has(e.n) || !numeroFinito(e.longitud_eje_m) || e.longitud_eje_m <= 0) continue;
+    if (e.tipo === "parte") {
+      validos.push({ n: e.n, tipo: "parte", saleDe: null, kmEmpalme: null, longitudKm: e.longitud_eje_m / 1000 });
+    } else if (e.tipo === "ramal") {
+      const padre = largos.get(e.sale_de);
+      if (padre === undefined || !numeroFinito(e.km_empalme_m) || e.km_empalme_m < 0 || e.km_empalme_m / 1000 > padre + HOLGURA_KM) continue;
+      validos.push({ n: e.n, tipo: "ramal", saleDe: e.sale_de, kmEmpalme: Math.min(e.km_empalme_m / 1000, padre), longitudKm: e.longitud_eje_m / 1000 });
+    } else continue;
+    largos.set(e.n, e.longitud_eje_m / 1000);
   }
-  if (largo === null) return { sinEje: true, longitudKm: null, tramos: [], sinSituar };
+  return validos;
+}
 
+// Rótulo de la cinta de un eje secundario con las plantillas aprobadas («Ramal {n} · sale del km
+// {km}», «Parte {n} · separada del resto de la vía»), o `null` si faltan.
+export function rotuloDeEje(eje, textos) {
+  const plantilla = eje?.tipo === "ramal" ? textos?.ramal : eje?.tipo === "parte" ? textos?.parte : null;
+  if (typeof plantilla !== "string") return null;
+  return plantilla.replaceAll("{n}", String(eje.n)).replaceAll("{km}", eje.kmEmpalme === null ? "" : kmLegible(eje.kmEmpalme));
+}
+
+// Tramos de un eje de `largo` km, en orden de km y sin huecos ni solapes: los indicios que se solapan
+// se funden en uno (con todos sus ids, el primero el de menor km) y los huecos se rellenan.
+function tramosDeEje(largo, situables) {
   situables.sort((x, y) => x.kmInicio - y.kmInicio || x.kmFin - y.kmFin || (x.id < y.id ? -1 : 1));
   const indicios = [];
   for (const s of situables) {
@@ -88,7 +94,57 @@ export function tramosDeCinta(via, features) {
   } else {
     tramos.at(-1).kmFin = largo;
   }
-  return { sinEje: false, longitudKm: largo, tramos, sinSituar };
+  return tramos;
+}
+
+// Marcas de empalme de la cinta del eje `n`: los ramales que salen de él, por número.
+const empalmesDe = (n, ejes) => ejes.filter((e) => e.tipo === "ramal" && e.saleDe === n).map((e) => ({ n: e.n, km: e.kmEmpalme }));
+
+// `via`: entrada de `vias.json`; `features`: rasgos de la capa de indicios (`discrepancias`) de los
+// municipios cargados, con `id` (el del mapa o el del fichero) y `properties.tramo`. Devuelve
+//   { sinEje, longitudKm, tramos: [{kmInicio, kmFin, tipo: "indicio"|"sin_indicio", ids, muyCorto}],
+//     sinSituar: [{id, rotulo}], empalmes: [{n, km}],
+//     secundarios: [{n, tipo, saleDe, kmEmpalme, longitudKm, tramos, empalmes}] }
+// `tramos` es la cinta del eje principal. Los tramos van en orden de km, sin huecos ni solapes, de 0
+// a la longitud. Un rasgo repetido (mismo id) cuenta una vez. Los indicios de la vía que no se
+// pueden situar (`sin_eje`, km fuera del eje o no finitos) van a `sinSituar`.
+//
+// Historia #906: un indicio con `tramo.eje` (ramal o parte separada) nunca se pinta en la cinta del
+// principal: va a la de su eje, con los km de ese eje. Con `ejesSecundarios: true` (solo si están
+// aprobados los rótulos) hay una cinta por eje de `vias.json`, y el principal marca cada empalme;
+// sin ello (o si el eje no existe) esos indicios van a `sinSituar` y `secundarios` es `[]`.
+export function tramosDeCinta(via, features, { ejesSecundarios: conEjes = false } = {}) {
+  const largo = longitudKm(via);
+  const idVia = typeof via?.id === "string" ? via.id : null;
+  const ejes = conEjes ? ejesSecundarios(via) : [];
+  const porEje = new Map([[0, { largo, situables: [] }], ...ejes.map((e) => [e.n, { largo: e.longitudKm, situables: [] }])]);
+  const vistos = new Set();
+  const sinSituar = [];
+  for (const f of Array.isArray(features) ? features : []) {
+    const tramo = f?.properties?.tramo;
+    if (idVia === null || tramo?.via !== idVia) continue;
+    const id = f?.id === undefined || f?.id === null ? null : String(f.id);
+    if (id === null || vistos.has(id)) continue;
+    vistos.add(id);
+    const n = tramo.eje !== null && typeof tramo.eje === "object" ? tramo.eje.n : 0;
+    const destino = Number.isInteger(n) ? porEje.get(n) : undefined;
+    const km = destino === undefined || destino.largo === null ? null : kmDelTramo(tramo, destino.largo);
+    if (km === null) {
+      const rotulo = typeof f.properties.etiqueta === "string" ? f.properties.etiqueta : null;
+      sinSituar.push({ id, rotulo });
+      continue;
+    }
+    destino.situables.push({ ...km, id, muyCorto: tramo.muy_corto === true });
+  }
+  if (largo === null) return { sinEje: true, longitudKm: null, tramos: [], sinSituar, empalmes: [], secundarios: [] };
+  return {
+    sinEje: false,
+    longitudKm: largo,
+    tramos: tramosDeEje(largo, porEje.get(0).situables),
+    sinSituar,
+    empalmes: empalmesDe(0, ejes),
+    secundarios: ejes.map((e) => ({ ...e, tramos: tramosDeEje(e.longitudKm, porEje.get(e.n).situables), empalmes: empalmesDe(e.n, ejes) })),
+  };
 }
 
 // Posición en px de un km sobre una cinta de `ancho` px (0 a la izquierda, extremo oeste).
