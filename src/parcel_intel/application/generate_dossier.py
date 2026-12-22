@@ -110,6 +110,18 @@ class DossierOutcome:
 
 
 @dataclass(frozen=True)
+class PreparedDossier:
+    """Un tramo preparado sin escribir (#571): `dossier` y `html` (ya renderizado y con
+    `check_dossier` pasado) o `reason`, uno de los dos. `notes` como en `DossierOutcome`."""
+
+    candidate_id: str
+    dossier: Dossier | None = None
+    html: str | None = None
+    reason: str | None = None
+    notes: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class DossierBatchResult:
     outcomes: tuple[DossierOutcome, ...]
 
@@ -156,23 +168,38 @@ class GenerateDossierUseCase:
     def execute(
         self, municipality_code: str, candidate_ids: Sequence[str], generated_on: date
     ) -> DossierBatchResult:
+        prepared = self.prepare(municipality_code, candidate_ids, generated_on)
+        return DossierBatchResult(tuple(self._write(municipality_code, p) for p in prepared))
+
+    def prepare(
+        self, municipality_code: str, candidate_ids: Sequence[str], generated_on: date
+    ) -> tuple[PreparedDossier, ...]:
+        """Lo mismo que `execute` sin escribir nada (#571): por tramo, el dossier y su HTML
+        comprobado, o el motivo del fallo. Lo usa el informe por destinatario."""
         ids = list(dict.fromkeys(candidate_ids))
         name = CANDIDATE_PUBLISHABLE_MUNICIPALITIES.get(municipality_code)
         if name is None:
             reason = "solo hay dossier de municipios con código de Catastro verificado"
-            return DossierBatchResult(tuple(DossierOutcome(_shown(i), reason=reason) for i in ids))
+            return tuple(PreparedDossier(_shown(i), reason=reason) for i in ids)
         try:
             state = self._state(municipality_code)
         except _StateUnavailable as error:
-            return DossierBatchResult(
-                tuple(DossierOutcome(_shown(i), reason=error.reason) for i in ids)
-            )
+            return tuple(PreparedDossier(_shown(i), reason=error.reason) for i in ids)
         public_ids = public_candidate_ids(state.approved())
         codes = self._codes(state)
         manifest: ComparisonManifest | str = self._manifest(municipality_code)
-        return DossierBatchResult(
-            tuple(self._one(state, name, public_ids, manifest, codes, i, generated_on) for i in ids)
+        return tuple(
+            self._one(state, name, public_ids, manifest, codes, i, generated_on) for i in ids
         )
+
+    def _write(self, municipality_code: str, prepared: PreparedDossier) -> DossierOutcome:
+        if prepared.html is None:
+            return DossierOutcome(prepared.candidate_id, reason=prepared.reason)
+        try:
+            path = self._sink.write(municipality_code, prepared.candidate_id, prepared.html)
+        except DossierSinkError as error:
+            return DossierOutcome(prepared.candidate_id, reason=str(error))
+        return DossierOutcome(prepared.candidate_id, path=path, notes=prepared.notes)
 
     def _manifest(self, code: str) -> ComparisonManifest | str:
         """El manifiesto del municipio o el motivo (fijo) por el que no se puede usar."""
@@ -216,9 +243,9 @@ class GenerateDossierUseCase:
         codes: dict[str, str] | str,
         candidate_id: str,
         generated_on: date,
-    ) -> DossierOutcome:
+    ) -> PreparedDossier:
         if not is_candidate_id(candidate_id):
-            return DossierOutcome(_INVALID_ID, reason="el identificador no es de 16 hexadecimales")
+            return PreparedDossier(_INVALID_ID, reason="el identificador no es de 16 hexadecimales")
         reviewed = _find(state, candidate_id)
         if reviewed is None:
             if any(r.candidate_id == candidate_id for r in state.orphans):
@@ -276,11 +303,7 @@ class GenerateDossierUseCase:
         if violations:
             rules = ", ".join(sorted({v.rule for v in violations}))
             return _fail(candidate_id, f"el dossier incumple las comprobaciones de texto: {rules}")
-        try:
-            path = self._sink.write(state.municipality_code, candidate_id, html)
-        except DossierSinkError as error:
-            return _fail(candidate_id, str(error))
-        return DossierOutcome(candidate_id, path=path, notes=notes)
+        return PreparedDossier(candidate_id, dossier=dossier, html=html, notes=notes)
 
     def _historic_frames(
         self, candidate: CutCandidate
@@ -347,5 +370,5 @@ def _shown(candidate_id: str) -> str:
     return candidate_id if is_candidate_id(candidate_id) else _INVALID_ID
 
 
-def _fail(candidate_id: str, reason: str) -> DossierOutcome:
-    return DossierOutcome(candidate_id, reason=reason)
+def _fail(candidate_id: str, reason: str) -> PreparedDossier:
+    return PreparedDossier(candidate_id, reason=reason)

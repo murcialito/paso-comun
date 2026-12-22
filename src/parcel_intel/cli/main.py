@@ -93,6 +93,7 @@ from parcel_intel.adapters.curated_inventory import CuratedInventoryStatusFile
 from parcel_intel.adapters.curated_legal_status import CuratedLegalStatusCatalog
 from parcel_intel.adapters.curated_legal_widths import CuratedLegalWidthCatalog
 from parcel_intel.adapters.curated_normative import CuratedNormativeCatalogFile
+from parcel_intel.adapters.curated_recipients import CuratedRecipientCatalog
 from parcel_intel.adapters.curated_strips import (
     CuratedStripReviewFiles,
     CuratedWithdrawnStripReviewFiles,
@@ -133,6 +134,7 @@ from parcel_intel.adapters.evidence_packages.review_imagery import WmsReviewImag
 from parcel_intel.adapters.evidence_packages.strip_index_fingerprints import StripIndexFingerprints
 from parcel_intel.adapters.evidence_packages.strip_json_sink import JsonStripPackageSink
 from parcel_intel.adapters.files import FileDossierSink
+from parcel_intel.adapters.files.report_sink import FileReportSink
 from parcel_intel.adapters.fototeca_cnig import client as fototeca_client
 from parcel_intel.adapters.fototeca_cnig.footprints import FototecaFootprintAdapter
 from parcel_intel.adapters.fototeca_cnig.window import FototecaFrameWindowAdapter
@@ -417,6 +419,7 @@ from parcel_intel.application.build_municipal_planning_layers import (
 from parcel_intel.application.build_municipal_public_utility_forest_layers import (
     BuildMunicipalPublicUtilityForestLayersUseCase,
 )
+from parcel_intel.application.build_municipal_report import BuildMunicipalReportUseCase
 from parcel_intel.application.build_municipal_road_layers import BuildMunicipalRoadLayersUseCase
 from parcel_intel.application.build_municipal_sigpac_layers import (
     BuildMunicipalSigpacLayersUseCase,
@@ -471,6 +474,10 @@ from parcel_intel.application.fit_historic_frames import (
 )
 from parcel_intel.application.fit_renovation_sheet import FitRenovationSheets, SheetOutcome
 from parcel_intel.application.generate_dossier import GenerateDossierUseCase
+from parcel_intel.application.generate_municipal_report import (
+    GenerateMunicipalReportUseCase,
+    ReportGenerationResult,
+)
 from parcel_intel.application.historic_coverage import CuratedHistoricCoverageSource
 from parcel_intel.application.import_backoffice_decisions import (
     ImportBackofficeDecisionsUseCase,
@@ -559,6 +566,8 @@ from parcel_intel.domain import dossier_frames, field_case_texts
 from parcel_intel.domain import field_case as field_case_domain
 from parcel_intel.domain import indicio_planning_context as planning_context_module
 from parcel_intel.domain import inventory_status as inventory_status_module
+from parcel_intel.domain import report_document as report_document_module
+from parcel_intel.domain import report_letter as report_letter_module
 from parcel_intel.domain.archive_citation import (
     ARCHIVE_FUNDS,
     ArchiveCatalog,
@@ -737,6 +746,7 @@ from parcel_intel.domain.published_legal_width import PUBLISHED_WIDTH_OUTCOMES
 from parcel_intel.domain.published_type_text import TYPE_TEXT_CLASSES
 from parcel_intel.domain.renovation_sheet import accuracy_profile, other_crs
 from parcel_intel.domain.renovation_sheet_points import PointFitReport
+from parcel_intel.domain.report_document import ReportTextsNotApprovedError
 from parcel_intel.domain.review_agreement import NO_PAIRS, MunicipalAgreement
 from parcel_intel.domain.review_import import StalePolicy
 from parcel_intel.domain.road_crossing import MunicipalRoadCrossingReport
@@ -6872,6 +6882,116 @@ def _dossier(args: argparse.Namespace) -> int:
         print(DOSSIER_REMINDER, file=sys.stderr)
 
 
+REPORT_REMINDER = (
+    "Recordatorio: el informe no es un dictamen y solo debe presentarse tras una revisión "
+    "humana real."
+)
+REPORT_UNDER_PROTECTED = "ERROR --salida: el informe es interno; nunca bajo site/ ni curated/"
+
+
+def build_generate_municipal_report_use_case(
+    args: argparse.Namespace,
+) -> GenerateMunicipalReportUseCase:
+    """Composition root de `informe` (historia #571, ADR 0162). Solo ficheros: sin red, base
+    de datos ni LLM. Compone la agregación de #570 (candidatos, revisiones, prioridad de red,
+    catálogo de destinatarios, tabla de convergencia con la cobertura histórica offline y
+    estado jurídico curado, como `publicar-candidatos` y `publicar-discrepancias`) con el
+    dossier de #192 (`prepare`, sin escribir) y escribe solo bajo `--salida`. Las marcas de
+    la carta y de los textos se leen del módulo en cada llamada (los tests las cambian)."""
+    historic = build_historic_coverage_source(args.curated_historico, args.cache_historico)
+    comparisons = JsonComparisonManifestReader(args.comparacion)
+    curated_trails = args.curated_vias
+    build = BuildMunicipalReportUseCase(
+        candidates=GeoJsonCutCandidateReader(args.entrada),
+        reviews=CuratedCandidateReviewFiles(args.curated),
+        priorities=JsonNetworkPriorityReader(args.prioridad),
+        recipients=CuratedRecipientCatalog(args.curated_destinatarios),
+        convergence=BuildConvergenceTablesUseCase(
+            layers=_trail_layer_reader(args.derivado),
+            historic=historic,
+            comparisons=comparisons,
+            appears_min_fraction=APPEARS_MIN_FRACTION,
+        ).execute,
+        legal_statuses=BuildIndicioLegalStatusesUseCase(
+            GeoJsonLivestockTrailPiecesReader(args.derivado / "vias_pecuarias"),
+            AssociateLegalStatusesUseCase(
+                CuratedLegalStatusCatalog(curated_trails, curated_trails.parent / "bocm_historico"),
+                CuratedLegalWidthCatalog(curated_trails),
+            ),
+        ).execute,
+    )
+    dossier = build_generate_dossier_use_case(
+        args.entrada,
+        args.curated,
+        args.salida,  # el sink del dossier no se usa: `prepare` no escribe
+        args.comparacion,
+        args.cache,
+        args.publicado,
+        args.curated_anchuras,
+        args.curated_normativa,
+        args.fotogramas,
+    )
+    return GenerateMunicipalReportUseCase(
+        build_reports=build.execute,
+        prepare_dossiers=dossier.prepare,
+        sink=FileReportSink(args.salida),
+        letter_validation=report_letter_module.REPORT_LETTER_TEXT_VALIDATION,
+        text_validation=report_document_module.REPORT_TEXT_VALIDATION,
+    )
+
+
+def _informe(args: argparse.Namespace) -> int:
+    """Historia #571: informe por destinatario y municipio en HTML autocontenido, interno
+    (`data/derived/informes`, nunca `site/` ni `curated/`). Sin red, sin LLM."""
+    try:
+        codes = list(dict.fromkeys(args.municipio))
+        if not codes:
+            print("Indica --municipio <INE> (repetible).", file=sys.stderr)
+            return 1
+        if _under_protected_dir(args.salida, args.curated):
+            print(REPORT_UNDER_PROTECTED, file=sys.stderr)
+            return 1
+        use_case = build_generate_municipal_report_use_case(args)
+        try:
+            result = use_case.execute(codes, args.destinatario, _today())
+        except ReportTextsNotApprovedError as error:
+            print(f"ERROR {error}; no se genera ningún informe", file=sys.stderr)
+            return 1
+        _print_report_result(result)
+        return 1 if result.failed else 0
+    finally:
+        print(REPORT_REMINDER, file=sys.stderr)
+
+
+def _print_report_result(result: ReportGenerationResult) -> None:
+    for shown_id, reason in result.recipient_failures:
+        print(f"fallido destinatario {shown_id}: {reason}", file=sys.stderr)
+    written = failed = 0
+    for outcome in result.outcomes:
+        code, rid = outcome.municipality_code, outcome.recipient_id
+        if outcome.status == "escrito":
+            written += 1
+            print(f"escrito {rid} {code}: {outcome.path}")
+            for note in outcome.notes:
+                print(f"aviso {code} {note}", file=sys.stderr)
+        elif outcome.status == "sin_tramos_aprobados":
+            print(f"sin tramos aprobados {code}", file=sys.stderr)
+        else:
+            failed += 1
+            shown = code if re.fullmatch(r"[0-9]{5}", code) else "(no válido)"
+            who = "" if rid is None else f" {rid}"
+            print(f"fallido {shown}{who}: {outcome.reason}", file=sys.stderr)
+    for path in result.index_paths:
+        print(f"indice {Path(path).parent.name}: {path}")
+    for index_id, reason in result.index_failures:
+        print(f"indice no escrito {index_id}: {reason}", file=sys.stderr)
+    print(
+        f"resumen: {written} informes escritos, {failed} fallidos, "
+        f"{len(result.index_paths)} índices",
+        file=sys.stderr,
+    )
+
+
 def build_field_kit_use_case(input_dir: Path, output_dir: Path) -> PublishFieldKitUseCase:
     """Composition root de `publicar-kit-campo` (historia #213): lee lo ya publicado en
     `input_dir` (normalmente `site/datos`) y escribe en `output_dir`. Sin red ni LLM."""
@@ -10854,6 +10974,52 @@ def _build_parser() -> argparse.ArgumentParser:
         "la sección solo sale con los textos aprobados por el fundador",
     )
     dossier_parser.set_defaults(func=_dossier)
+
+    informe_parser = subparsers.add_parser(
+        "informe",
+        help="Genera en local el informe HTML por destinatario y municipio de los tramos "
+        "aprobados (interno; nunca en site/)",
+    )
+    informe_parser.add_argument(
+        "--municipio",
+        action="append",
+        default=[],
+        help="Código INE de 5 dígitos (repetible, obligatorio)",
+    )
+    informe_parser.add_argument(
+        "--destinatario",
+        action="append",
+        default=[],
+        help="recipient_id del catálogo (repetible); sin él, todos los destinatarios",
+    )
+    informe_parser.add_argument(
+        "--salida",
+        type=Path,
+        default=Path("data/derived/informes"),
+        help="Directorio de salida: <salida>/<destinatario>/<ine>.html, <ine>-anexos/ e "
+        "indice.html (nunca bajo site/ ni curated/)",
+    )
+    _informe_inputs = (
+        ("--entrada", "data/derived/candidatos/interno", "Ficheros internos de candidatos"),
+        ("--curated", "curated/candidatos", "Revisiones e inventario: <ine>/revision.json"),
+        ("--comparacion", "data/derived/comparacion", "Manifiestos de imagenes-comparacion"),
+        ("--cache", "data/raw", "Caché cruda con las imágenes (solo lectura)"),
+        ("--publicado", "site/datos", "Capas publicadas para la ficha de inventario"),
+        ("--curated-anchuras", "curated/vias_pecuarias", "Anchuras legales curadas"),
+        ("--curated-normativa", "curated/normativa", "Catálogo de citas normativas"),
+        ("--fotogramas", "data/derived/fotogramas", "Fotogramas históricos encajados"),
+        ("--derivado", "data/derived", "Capas derivadas de la tabla de convergencia"),
+        ("--curated-historico", "curated/historico", "Unidades históricas georreferenciadas"),
+        ("--cache-historico", "data/raw/ign_planimetrias", "Caché de las unidades históricas"),
+        ("--curated-destinatarios", "curated/informes", "Catálogo destinatarios.json"),
+        ("--curated-vias", "curated/vias_pecuarias", "Estado jurídico curado de las vías"),
+        ("--prioridad", "data/derived/prioridad_red/interno", "Informes de prioridad-red"),
+    )
+    for option, default, text in _informe_inputs:
+        informe_parser.add_argument(
+            option, type=Path, default=Path(default), help=f"{text} (solo lectura)"
+        )
+    informe_parser.set_defaults(func=_informe)
 
     comparacion_parser = subparsers.add_parser(
         "imagenes-comparacion",
