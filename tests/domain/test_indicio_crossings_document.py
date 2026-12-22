@@ -1,4 +1,4 @@
-"""`cruces_backoffice@1` (historia #746): documento y barrera."""
+"""`cruces_backoffice@2` (historia #746): documento y barrera."""
 
 from typing import Any
 
@@ -9,6 +9,7 @@ from parcel_intel.domain.indicio_crossings_document import (
 
 CRUCE: dict[str, Any] = {
     "indicio": "a1b2c3d4e5f60718",
+    "origen": "planeamiento",
     "via": None,
     "km": [],
     "metros": 40,
@@ -16,10 +17,15 @@ CRUCE: dict[str, Any] = {
     "tramos": [],
 }
 GOOD: dict[str, Any] = {
-    "esquema": "cruces_backoffice@1",
+    "esquema": "cruces_backoffice@2",
     "municipio": "28043",
     "nombre_municipio": "Colmenar de Oreja",
-    "regla": {"metodo": "retirada_trozos@2", "umbral_m": 25.0, "clases_planeamiento": ["x"]},
+    "regla": {
+        "metodo": "retirada_trozos@3",
+        "umbral_m": 25.0,
+        "umbral_red_ign_m": 5.0,
+        "clases_planeamiento": ["x"],
+    },
     "cruces": [CRUCE],
 }
 INDEX: dict[str, Any] = {"municipio": "28043", "indicios": []}
@@ -93,4 +99,50 @@ def test_759_el_indicio_absorbido_apunta_al_tramo_unido_y_no_duplica() -> None:
         (ABSORBED_INDICIO, [[300, 340]], [ID_D]),
         ("ffffffffffffffff", [[100, 140]], []),
     ]
+    assert indicio_crossings_problems(built) == []
+
+
+def test_852_origen_cerrado_y_esquema_arriba() -> None:
+    mixto = {**GOOD, "cruces": [CRUCE, {**CRUCE, "origen": "red_ign"}]}
+    assert indicio_crossings_problems(mixto) == []
+    desconocido = {**GOOD, "cruces": [{**CRUCE, "origen": "otro"}]}
+    assert indicio_crossings_problems(desconocido) == ["cruces[0].origen: origen desconocido"]
+    assert indicio_crossings_problems({**GOOD, "esquema": "cruces_backoffice@1"}) != []
+    sin_origen = {k: v for k, v in CRUCE.items() if k != "origen"}
+    assert indicio_crossings_problems({**GOOD, "cruces": [sin_origen]}) == [
+        "cruces[0].origen: falta"
+    ]
+
+
+def test_852_el_documento_lleva_el_origen_y_no_filtra_red_ign() -> None:
+    from parcel_intel.domain.indicio_crossings_document import build_indicio_crossings
+    from parcel_intel.domain.infrastructure_crossing import (
+        StoredInfrastructureCrossing,
+        StoredInfrastructureCrossings,
+    )
+    from tests.fixtures.indicios_revision import ID_D, INDICIO_D, published_file, reviewables
+    from tests.union_support import united_document
+
+    document = united_document()
+    stored = StoredInfrastructureCrossings(
+        "28043",
+        "retirada_trozos@3",
+        "a" * 64,
+        0,
+        tuple(
+            StoredInfrastructureCrossing(
+                INDICIO_D, "vp-28043001", ((100.0, 140.0),), 40.0, (-3.4, 40.1), origin=origin
+            )
+            for origin in ("planeamiento", "red_ign")
+        ),
+    )
+    built = build_indicio_crossings(published_file(document), reviewables(document), stored)
+    assert built is not None
+    rows = built["cruces"]
+    assert isinstance(rows, list)
+    assert [(r["origen"], r["tramos"]) for r in rows] == [
+        ("planeamiento", [ID_D]),
+        ("red_ign", [ID_D]),
+    ]
+    assert built["regla"]["umbral_red_ign_m"] == 5.0  # type: ignore[index]
     assert indicio_crossings_problems(built) == []

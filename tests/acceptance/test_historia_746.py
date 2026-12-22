@@ -141,9 +141,9 @@ def _document(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> dict[str, o
 def test_ca1_cruces_json_con_los_cruces_de_lo_publicado(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
-    """CA1. Dado un municipio con cruces cuyo fichero interno casa con lo publicado (`huella_publicacion` igual a `publication_fingerprint` del fichero publicado de hoy), cuando se ejecuta `paquete-indicios`, entonces se escribe `<salida>/<ine>/cruces.json` (`esquema: cruces_backoffice@1`) con `municipio`, `nombre_municipio`, `regla` y un elemento por cruce: `indicio`, `via`, `km` (metros enteros, `floor(x + 0,5)`), `metros` (entero), `punto` (`[lon, lat]`, 6 decimales) y `tramos` (los `tramo_id` publicados de ese indicio, en el orden del fichero publicado)."""
+    """CA1. Dado un municipio con cruces cuyo fichero interno casa con lo publicado (`huella_publicacion` igual a `publication_fingerprint` del fichero publicado de hoy), cuando se ejecuta `paquete-indicios`, entonces se escribe `<salida>/<ine>/cruces.json` (`esquema: cruces_backoffice@2`) con `municipio`, `nombre_municipio`, `regla` y un elemento por cruce: `indicio`, `via`, `km` (metros enteros, `floor(x + 0,5)`), `metros` (entero), `punto` (`[lon, lat]`, 6 decimales) y `tramos` (los `tramo_id` publicados de ese indicio, en el orden del fichero publicado)."""
     document = _document(tmp_path, capsys)
-    assert document["esquema"] == INDICIO_CROSSINGS_SCHEMA == "cruces_backoffice@1"
+    assert document["esquema"] == INDICIO_CROSSINGS_SCHEMA == "cruces_backoffice@2"
     assert document["municipio"] == INE and document["nombre_municipio"] == "Colmenar de Oreja"
     rule = document["regla"]
     assert isinstance(rule, dict) and rule["metodo"] == WITHDRAWAL_METHOD

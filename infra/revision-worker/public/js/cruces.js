@@ -1,7 +1,7 @@
 // Cruces con infraestructura del backoffice (historia #747, hija de #737). Módulo puro: sin DOM,
 // sin red y sin globales del navegador.
 //
-// La única fuente es `cruces_backoffice@1` (`<ine>/cruces.json`, lo coloca el armado de #746). Aquí
+// La única fuente es `cruces_backoffice@2` (`<ine>/cruces.json`, lo coloca el armado de #746). Aquí
 // no se mide ni se reproyecta nada: los km y los metros ya vienen en metros enteros y el punto en
 // EPSG:4326 (lon, lat). Toda validación devuelve `{ ok: false }` sin motivo: los mensajes de error
 // son fijos y nunca repiten un valor leído.
@@ -9,16 +9,19 @@
 import { enlacesExternos } from "./enlaces-externos.js";
 import { enlaceFichaIndicio, TRAMO_RE } from "./paquete-indicio.js";
 
-export const ESQUEMA_CRUCES = "cruces_backoffice@1";
+export const ESQUEMA_CRUCES = "cruces_backoffice@2";
 export const NOMBRE_FICHERO_CRUCES = "cruces.json";
 
 // Listas cerradas de claves (lista blanca de `indicio_crossings_problems` de #746): una clave nueva
 // hace que el documento no valga hasta que se pinte.
 export const CLAVES_CRUCES = Object.freeze({
   documento: Object.freeze(["esquema", "municipio", "nombre_municipio", "regla", "cruces"]),
-  regla: Object.freeze(["metodo", "umbral_m", "clases_planeamiento"]),
-  cruce: Object.freeze(["indicio", "via", "km", "metros", "punto", "tramos"]),
+  regla: Object.freeze(["metodo", "umbral_m", "umbral_red_ign_m", "clases_planeamiento"]),
+  cruce: Object.freeze(["indicio", "origen", "via", "km", "metros", "punto", "tramos"]),
 });
+
+// Lista cerrada de orígenes (#852). Un origen desconocido hace que el documento no valga.
+export const ORIGENES_CRUCES = Object.freeze(["planeamiento", "red_ign"]);
 
 const MUNICIPIO_RE = /^[0-9]{5}$/;
 
@@ -64,6 +67,7 @@ function cruceValido(c) {
     mismasClaves(c, CLAVES_CRUCES.cruce) &&
     esTexto(c.indicio) &&
     TRAMO_RE.test(c.indicio) &&
+    ORIGENES_CRUCES.includes(c.origen) &&
     (c.via === null || esTexto(c.via)) &&
     kmValido(c.km) &&
     esEntero(c.metros) &&
@@ -85,7 +89,7 @@ export function validarCruces(json, municipio) {
     if (!esTexto(json.nombre_municipio)) return { ok: false };
     const r = json.regla;
     if (!esObjeto(r) || !mismasClaves(r, CLAVES_CRUCES.regla)) return { ok: false };
-    if (!esTexto(r.metodo) || !esNumero(r.umbral_m) || !Array.isArray(r.clases_planeamiento) || !r.clases_planeamiento.every(esTexto)) {
+    if (!esTexto(r.metodo) || !esNumero(r.umbral_m) || !esNumero(r.umbral_red_ign_m) || !Array.isArray(r.clases_planeamiento) || !r.clases_planeamiento.every(esTexto)) {
       return { ok: false };
     }
     if (!Array.isArray(json.cruces) || !json.cruces.every(cruceValido)) return { ok: false };
@@ -122,6 +126,7 @@ function modeloCruce(c, municipio) {
   const [lon, lat] = c.punto;
   return {
     indicio: c.indicio,
+    origen: c.origen,
     via: c.via,
     km: c.km.length === 0 ? null : c.km.map(([a, b]) => kmTexto(a, b)).join(" · "),
     inicioKm: c.km.length === 0 ? null : c.km[0][0],
@@ -133,20 +138,26 @@ function modeloCruce(c, municipio) {
   };
 }
 
+// Con `redIgn` apagado (el valor que se entrega) los cruces `red_ign` se quitan antes de pintar o
+// contar: lo que sale es lo de antes de #852.
+const visibles = (doc, redIgn) => doc.cruces.filter((c) => redIgn || c.origen !== "red_ign");
+
 // Cruces de un indicio, ordenados por km de inicio (los sin eje, al final; el empate respeta el
 // orden del documento).
-export function crucesDelIndicio(doc, indicio) {
-  const propios = doc.cruces.map((c, i) => ({ c, i })).filter(({ c }) => c.indicio === indicio);
+export function crucesDelIndicio(doc, indicio, { redIgn = false } = {}) {
+  const propios = visibles(doc, redIgn)
+    .map((c, i) => ({ c, i }))
+    .filter(({ c }) => c.indicio === indicio);
   const clave = ({ c }) => (c.km.length === 0 ? Infinity : c.km[0][0]);
   propios.sort((a, b) => clave(a) - clave(b) || a.i - b.i);
   return propios.map(({ c }) => modeloCruce(c, doc.municipio));
 }
 
 // Todos los cruces del municipio, en el orden del documento, con el enlace a la ficha de cada tramo.
-export function modeloCruces(doc) {
+export function modeloCruces(doc, { redIgn = false } = {}) {
   return {
     municipio: doc.municipio,
     nombreMunicipio: doc.nombre_municipio,
-    cruces: doc.cruces.map((c) => modeloCruce(c, doc.municipio)),
+    cruces: visibles(doc, redIgn).map((c) => modeloCruce(c, doc.municipio)),
   };
 }

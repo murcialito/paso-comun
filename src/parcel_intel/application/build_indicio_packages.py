@@ -29,7 +29,6 @@ from parcel_intel.domain.indicio_package import (
     reviewable_indicios,
 )
 from parcel_intel.domain.infrastructure_crossing import (
-    planning_crossings_only,
     publication_fingerprint,
 )
 from parcel_intel.domain.published_stretches import PUBLISHED_FORMAT
@@ -158,6 +157,5 @@ class BuildIndicioPackagesUseCase:
         published = [item for item in items if item.tramo_id not in file.retired_by_review]
         if stored.publication_fingerprint != publication_fingerprint(published):
             return None, CROSSINGS_OTHER_PUBLICATION
-        # Hasta la hija C de #844 la ficha no pinta los cruces de la red del IGN: llevan el
-        # texto de planeamiento. Se filtran aquí, de forma explícita.
-        return build_indicio_crossings(file, published, planning_crossings_only(stored)), None
+        # Los dos orígenes van al documento (#852): el Worker decide qué pinta.
+        return build_indicio_crossings(file, published, stored), None

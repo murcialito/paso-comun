@@ -12,6 +12,7 @@ from parcel_intel.domain.review_transfer import (
     TARGET_NOT_PUBLISHED,
     TARGET_REPEATED,
     UNKNOWN_REASON,
+    CrossingFootprint,
     InvalidReviewTransferError,
     NoTransfer,
     ReviewTransfer,
@@ -270,3 +271,91 @@ def test_vista_de_un_indicio_lleva_su_longitud() -> None:
     assert indicio_element(item).length_m == 8.0
     (no_axis,) = tr.items([tr.Spec("a000000000000001", "c000000000000001", None)])
     assert indicio_element(no_axis).length_m is None
+
+
+def _footprint(
+    indicio: str = "c000000000000001",
+    previous: tuple[str, ...] = (),
+    route: str | None = "vp",
+    km: tuple[tuple[float, float], ...] = ((0.0, 1000.0),),
+    published: bool = True,
+) -> CrossingFootprint:
+    return CrossingFootprint(indicio, previous, route, km, published)
+
+
+def test_852_retirado_por_cruce_con_eje_mide_la_mitad_de_los_km() -> None:
+    """#852, ADR 0150 §6: con eje, si al menos la mitad de los km del tramo viejo cae en los km de
+    cruces de su vía de un indicio que lo lleva (o el mismo), de cualquier origen."""
+    old = [_element("a000000000000001", km=(0.0, 1.0))]
+    new = [_element("b000000000000001", indicio="d000000000000009", km=(5.0, 6.0))]
+    reviewed = {"a000000000000001"}
+
+    def reason(crossings: list[CrossingFootprint]) -> str:
+        transfers, missing = match_elements("indicios", old, new, reviewed, crossings=crossings)
+        assert transfers == ()
+        return missing[0].reason
+
+    assert reason([]) == "sin_pareja"
+    # La mitad exacta (500 de 1000 m): vale; dos cruces se unen sin contar dos veces lo solapado.
+    assert reason([_footprint(km=((0.0, 500.0),))]) == "retirado_por_cruce"
+    assert reason([_footprint(km=((0.0, 300.0), (200.0, 500.0)))]) == "retirado_por_cruce"
+    assert reason([_footprint(km=((0.0, 300.0), (200.0, 480.0)))]) == "sin_pareja"
+    assert reason([_footprint(km=((0.0, 499.0),))]) == "sin_pareja"
+    # Otra vía, otro indicio o un id anterior distinto no cuentan; el id anterior sí.
+    assert reason([_footprint(route="vp-2")]) == "sin_pareja"
+    assert reason([_footprint(indicio="c000000000000009")]) == "sin_pareja"
+    assert reason([_footprint(indicio="d000000000000009", previous=("c000000000000001",))]) == (
+        "retirado_por_cruce"
+    )
+    # Un cruce de la red del IGN y otro de planeamiento suman: no hay distinción de origen.
+    both = [_footprint(km=((0.0, 300.0),)), _footprint(km=((300.0, 600.0),))]
+    assert reason(both) == "retirado_por_cruce"
+
+
+def test_852_retirado_por_cruce_sin_eje_pide_indicio_no_publicado_con_cruce() -> None:
+    old = [_element("a000000000000001", km=None, route=None)]
+    new = [_element("b000000000000001", indicio="d000000000000009", km=(5.0, 6.0))]
+    for published, expected in ((False, "retirado_por_cruce"), (True, "sin_pareja")):
+        _, missing = match_elements(
+            "indicios",
+            old,
+            new,
+            {"a000000000000001"},
+            crossings=[_footprint(published=published, route=None, km=())],
+        )
+        assert missing[0].reason == expected
+
+
+def test_852_el_cruce_no_se_adelanta_a_lo_demas() -> None:
+    """Va después de `tramo_no_significativo` y solo refina `sin_pareja` y `solape_insuficiente`;
+    con pareja única se traslada y los candidatos no lo usan."""
+    crossings = [_footprint()]
+    short = replace(_element("a000000000000001", km=(0.0, 0.008)), length_m=8.0)
+    other = _element("a000000000000002", indicio="c000000000000002", kind="otro")
+    new = [_element("b000000000000002", indicio="d000000000000002", previous=("c000000000000002",))]
+    _, missing = match_elements(
+        "indicios", [short, other], new, {"a000000000000001", "a000000000000002"},
+        crossings=crossings + [_footprint(indicio="c000000000000002")],
+    )  # fmt: skip
+    assert {m.origin_id: m.reason for m in missing} == {
+        "a000000000000001": "tramo_no_significativo",
+        "a000000000000002": "tipo_distinto",
+    }
+    pair = [_element("b000000000000001", km=(0.0, 1.2))]
+    transfers, missing = match_elements(
+        "indicios", [_element("a000000000000001")], pair, {"a000000000000001"}, crossings=crossings
+    )
+    assert len(transfers) == 1 and missing == ()
+    old_c = tr.candidate("VP-1", 0, 0, 200)
+    other_c = tr.candidate("VP-2", 0, 0, 200)
+    _, missing = match_elements(
+        "candidatos",
+        [candidate_element(old_c, SHA_O)],
+        [candidate_element(other_c, SHA_N)],
+        {old_c.candidate_id},
+        crossings=crossings,
+    )
+    assert missing[0].reason == "sin_pareja"
+    assert NoTransfer("indicios", "a000000000000001", "retirado_por_cruce").reason == (
+        "retirado_por_cruce"
+    )

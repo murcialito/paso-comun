@@ -35,6 +35,7 @@ from parcel_intel.domain.indicio_review import InvalidIndicioReviewError, reconc
 from parcel_intel.domain.review_transfer import (
     NO_TRANSFER_REASONS,
     TRANSFER_MIN_OVERLAP,
+    CrossingFootprint,
     InvalidReviewTransferError,
     NoTransfer,
     ReviewTransferFile,
@@ -52,16 +53,22 @@ from parcel_intel.ports.errors import (
     DiscrepancyReportUnavailableError,
     FieldCheckFileError,
     IndicioReviewFileError,
+    InfrastructureCrossingFileError,
     PublishedIndicioFileError,
     ReviewTransferFileError,
 )
 from parcel_intel.ports.field_check_source import FieldCheckSource
 from parcel_intel.ports.indicio_review_source import IndicioReviewSource
+from parcel_intel.ports.infrastructure_crossing_store import InfrastructureCrossingSource
 from parcel_intel.ports.published_indicio_source import PublishedIndicioSource
 from parcel_intel.ports.review_transfer_sink import ReviewTransferSink
 
 TransferOutcome = Literal["trasladado", "sin_cambios", "fallo"]
 
+NO_CROSSINGS_FILE = (
+    "no hay fichero de cruces con infraestructura del municipio: los tramos retirados por un "
+    "cruce no llevan el motivo retirado_por_cruce (ejecuta publicar-discrepancias)"
+)
 NO_DISCREPANCY_REPORT = (
     "trasladar-revisiones: no hay informe de discrepancias nuevo del municipio; regenéralo con "
     "`discrepancias` (historia #845)"
@@ -88,6 +95,8 @@ class MunicipalTransferResult:
     files: tuple[ReviewTransferFile, ...] = ()
     written: tuple[str, ...] = ()
     error: str | None = None
+    notes: tuple[str, ...] = ()
+    """Avisos del municipio sin valores de ficheros (p. ej. falta el fichero de cruces)."""
 
     def summaries(self) -> tuple[CollectionTransferSummary, ...]:
         return tuple(_summary(f) for f in self.files)
@@ -127,6 +136,7 @@ class TransferReviews:
         commit: str | None = None,
         previous_candidates: str | None = None,
         discrepancies: DiscrepancyReportSource | None = None,
+        crossings: InfrastructureCrossingSource | None = None,
     ) -> None:
         self._old_indicios = old_indicios
         self._new_indicios = new_indicios
@@ -140,22 +150,26 @@ class TransferReviews:
         self._commit = commit
         self._previous_candidates = previous_candidates
         self._discrepancies = discrepancies
+        self._crossings = crossings
+        self._notes: list[str] = []
 
     def execute(self, codes: Sequence[str]) -> tuple[MunicipalTransferResult, ...]:
         return tuple(self._one(code) for code in codes)
 
     def _one(self, code: str) -> MunicipalTransferResult:
+        self._notes = []
         try:
             files = self._files(code)
         except _Failed as error:
             return MunicipalTransferResult(code, "fallo", error=str(error))
+        notes = tuple(self._notes)
         if not files:
-            return MunicipalTransferResult(code, "sin_cambios")
+            return MunicipalTransferResult(code, "sin_cambios", notes=notes)
         try:
             written = tuple(self._sink.write(f) for f in files)
         except ReviewTransferFileError as error:
-            return MunicipalTransferResult(code, "fallo", files, error=error.detail)
-        return MunicipalTransferResult(code, "trasladado", files, written)
+            return MunicipalTransferResult(code, "fallo", files, error=error.detail, notes=notes)
+        return MunicipalTransferResult(code, "trasladado", files, written, notes=notes)
 
     def _files(self, code: str) -> tuple[ReviewTransferFile, ...]:
         try:
@@ -171,7 +185,8 @@ class TransferReviews:
             files: list[ReviewTransferFile] = []
             if old_file is not None and new_file is not None:
                 road_covered = self._road_covered(code)
-                found = self._indicios(code, old_items, new_items, field, road_covered)
+                footprints = self._footprints(code, new_file.retired_by_review, new_items)
+                found = self._indicios(code, old_items, new_items, field, road_covered, footprints)
                 if found is not None:
                     files.append(found)
             if old_report is not None and new_report is not None:
@@ -186,6 +201,8 @@ class TransferReviews:
             CutCandidateFileError,
         ) as error:
             raise _Failed(error.detail) from error
+        except InfrastructureCrossingFileError as error:
+            raise _Failed(error.reason) from error
         except (
             PublishedIndicioFileError,
             InvalidIndicioError,
@@ -195,6 +212,34 @@ class TransferReviews:
             InvalidReviewTransferError,
         ) as error:
             raise _Failed(str(error)) from error
+
+    def _footprints(
+        self, code: str, retired: frozenset[str], new_items: Sequence[ReviewableIndicio]
+    ) -> tuple[CrossingFootprint, ...]:
+        """Huellas de los cruces del fichero interno `cruces_infraestructura@2` (ADR 0150 §6).
+        `indicio_published`: sale alguna feature del indicio nuevo (o la absorbe una unión). Sin
+        fuente no hay huellas; sin fichero del municipio tampoco, y se avisa en el resumen."""
+        if self._crossings is None:
+            return ()
+        stored = self._crossings.read(code)
+        if stored is None:
+            self._notes.append(NO_CROSSINGS_FILE)
+            return ()
+        published: set[str] = set()
+        for item in new_items:
+            if item.tramo_id not in retired:
+                published.add(item.indicio)
+                published.update(origin.indicio_id for origin in item.origins)
+        return tuple(
+            CrossingFootprint(
+                c.indicio_id,
+                c.previous_ids,
+                c.route_id,
+                c.km,
+                c.indicio_id in published,
+            )
+            for c in stored.crossings
+        )
 
     def _road_covered(self, code: str) -> frozenset[str]:
         """Ids anteriores que la red asfaltada del IGN cubre (`ids_anteriores_cubiertos_por_
@@ -220,6 +265,7 @@ class TransferReviews:
         new_items: Sequence[ReviewableIndicio],
         field: FieldCheckState,
         road_covered: frozenset[str] = frozenset(),
+        footprints: tuple[CrossingFootprint, ...] = (),
     ) -> ReviewTransferFile | None:
         state = reconcile_indicios(code, old_items, self._indicio_reviews.reviews(code))
         vigent: set[str] = set()
@@ -254,6 +300,7 @@ class TransferReviews:
             _criterion(new_items),
             union_only=inherited_only,
             road_covered=road_covered,
+            footprints=footprints,
         )
 
     def _candidates(
@@ -317,6 +364,7 @@ class TransferReviews:
         target_criterion: str,
         union_only: set[str] | None = None,
         road_covered: frozenset[str] = frozenset(),
+        footprints: tuple[CrossingFootprint, ...] = (),
     ) -> ReviewTransferFile | None:
         new_ids = {e.element_id for e in new_elements}
         # Feature unida con solo rechazos heredados de sus orígenes: no se traslada y se lista
@@ -325,7 +373,7 @@ class TransferReviews:
         # Un elemento cuyo id no cambia no necesita traslado (CA5).
         reviewed = vigent - new_ids
         transfers, no_transfers = match_elements(
-            collection, old_elements, new_elements, reviewed, road_covered
+            collection, old_elements, new_elements, reviewed, road_covered, footprints
         )
         stale = tuple(
             NoTransfer(collection, element_id, "no_vigente")

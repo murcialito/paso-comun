@@ -318,7 +318,13 @@ export const CONFIG = Object.freeze({
   campo: Object.freeze({ activo: false }),
   // Cruces con infraestructura (historia #747, hija de #737): encendido con la marca
   // `CROSSING_REVIEW_TEXT_VALIDATION` del fundador (2026-12-10); un test comprueba que van a la par.
-  cruces: Object.freeze({ activo: true }),
+  cruces: Object.freeze({
+    activo: true,
+    // Cruces con la red del IGN (historia #852, ADR 0150 §5): apagado hasta la marca
+    // `CROSSING_ORIGIN_TEXT_VALIDATION` del fundador; un test comprueba que van a la par. Apagado,
+    // los cruces `red_ign` ni se pintan ni se cuentan.
+    redIgn: Object.freeze({ activo: false }),
+  }),
 });
 
 // Copia de `FIELD_CHECK_REVIEW_TEXTS` de `domain/field_check_review_texts.py`; un test compara las dos.
@@ -380,6 +386,15 @@ export const TEXTOS_CRUCES = Object.freeze({
   ver_ficha: "Abrir la ficha del tramo",
   enlace_cola: "Cruces con infraestructura de este municipio",
   volver_a_indicios: "Volver a la lista de indicios",
+});
+
+// Copia de `CROSSING_ORIGIN_TEXTS` de `domain/crossing_review_texts.py` (marca propia
+// `CROSSING_ORIGIN_TEXT_VALIDATION`, historia #852); un test compara las dos. Con
+// `CONFIG.cruces.redIgn.activo` apagado no se usan.
+export const TEXTOS_CRUCES_ORIGEN = Object.freeze({
+  origen_red_ign: "Cruce con infraestructura (red del IGN)",
+  nota_red_ign: "Parte del indicio dentro de una glorieta o en un cruce corto con una carretera de la red de transporte del IGN. Se retiró del visor y solo se ve aquí: revisar si hay paso habilitado.",
+  origen_planeamiento: "Suelo de infraestructuras del planeamiento",
 });
 
 // --- Historia #760 (ADR 0134): portada por municipio, mapa, nota propia y glosario --------------

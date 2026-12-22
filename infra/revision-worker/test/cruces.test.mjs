@@ -1,11 +1,11 @@
 // Tests de los cruces con infraestructura del backoffice (historia #747, hija de #737). Sin red:
-// un `cruces.json` sintético (el formato cerrado `cruces_backoffice@1`; #745 y #746 aún no lo
+// un `cruces.json` sintético (el formato cerrado `cruces_backoffice@2`; #745 y #746 aún no lo
 // producen) y el documento falso. Los casos se llaman `H747 CA<n>: …` y pytest los cuenta por nombre.
 
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_ENLACES_EXTERNOS } from "../public/js/config.js";
+import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_CRUCES_ORIGEN, TEXTOS_ENLACES_EXTERNOS } from "../public/js/config.js";
 import { crucesDelIndicio, kmTexto, modeloCruces, rutaCruces, validarCruces } from "../public/js/cruces.js";
 import { arrancarFichaIndicio } from "../public/js/pagina-ficha-indicio.js";
 import { arrancarInicioIndicios } from "../public/js/pagina-cola-indicios.js";
@@ -21,19 +21,20 @@ const INDICIO_RETIRADO = "ee55ff6600770088"; // retirado entero: sin tramos publ
 // Cruces de prueba: el de km 2.000 va antes en el documento que el de km 1.200 (el orden se aplica).
 export function crucesDePrueba() {
   return {
-    esquema: "cruces_backoffice@1",
+    esquema: "cruces_backoffice@2",
     municipio: INE,
     nombre_municipio: "Colmenar de Oreja",
     regla: {
       metodo: "retirada_trozos@2",
       umbral_m: 25.0,
+      umbral_red_ign_m: 5.0,
       clases_planeamiento: ["Suelo No Urbanizable Protegido. Infraestructuras"],
     },
     cruces: [
-      { indicio: INDICIO_AB, via: "vp-2804301", km: [[2000, 2064]], metros: 64, punto: [-3.379, 40.1005], tramos: [TRAMO_A, TRAMO_B] },
-      { indicio: INDICIO_AB, via: "vp-2804301", km: [[1200, 1264]], metros: 64, punto: [-3.38, 40.1], tramos: [TRAMO_A, TRAMO_B] },
-      { indicio: INDICIO_D, via: null, km: [], metros: 30, punto: [-3.4, 40.2], tramos: [TRAMO_D] },
-      { indicio: INDICIO_RETIRADO, via: "vp-2804302", km: [[500, 600]], metros: 100, punto: [-3.41, 40.15], tramos: [] },
+      { indicio: INDICIO_AB, origen: "planeamiento", via: "vp-2804301", km: [[2000, 2064]], metros: 64, punto: [-3.379, 40.1005], tramos: [TRAMO_A, TRAMO_B] },
+      { indicio: INDICIO_AB, origen: "planeamiento", via: "vp-2804301", km: [[1200, 1264]], metros: 64, punto: [-3.38, 40.1], tramos: [TRAMO_A, TRAMO_B] },
+      { indicio: INDICIO_D, origen: "planeamiento", via: null, km: [], metros: 30, punto: [-3.4, 40.2], tramos: [TRAMO_D] },
+      { indicio: INDICIO_RETIRADO, origen: "planeamiento", via: "vp-2804302", km: [[500, 600]], metros: 100, punto: [-3.41, 40.15], tramos: [] },
     ],
   };
 }
@@ -49,12 +50,12 @@ function arbol(nodo) {
   );
 }
 
-async function ficha({ id = TRAMO_A, cruces, activo = true, respuestas = {} } = {}) {
+async function ficha({ id = TRAMO_A, cruces, activo = true, redIgn = false, respuestas = {} } = {}) {
   const documento = documentoFalso();
   const rs = { [RUTA_MIS]: mis(), ...respuestas };
   if (cruces !== undefined) rs[RUTA_CRUCES] = cruces;
   const pedir = pedirFalso(rs);
-  const resultado = await arrancarFichaIndicio({ documento, pedir, busqueda: busquedaDe(id), L: null, crucesActivo: activo });
+  const resultado = await arrancarFichaIndicio({ documento, pedir, busqueda: busquedaDe(id), L: null, crucesActivo: activo, redIgnActivo: redIgn });
   return { raiz: documento.elementos.ficha, pedir, resultado };
 }
 
@@ -242,4 +243,87 @@ test("H747 CA4: el documento de prueba vale y su modelo ordena y cuenta", () => 
   assert.deepEqual(crucesDelIndicio(v.doc, INDICIO_AB).map((c) => c.km), ["1,2–1,3", "2,0–2,1"]);
   assert.equal(modeloCruces(v.doc).cruces.length, 4);
   assert.equal(validarCruces(crucesDePrueba(), "28052").ok, false);
+});
+
+// --- H852: cruces con la red del IGN --------------------------------------------------------------
+
+const INDICIO_IGN = "99aabbccddeeff00";
+
+// Documento solo de planeamiento + uno mixto: el mixto añade un cruce `red_ign` en el indicio A/B,
+// uno en el indicio D y uno en un indicio solo con red del IGN (que no tiene tramos publicados).
+function crucesMixtos() {
+  const d = crucesDePrueba();
+  d.cruces.push(
+    { indicio: INDICIO_AB, origen: "red_ign", via: "vp-2804301", km: [[3000, 3040]], metros: 40, punto: [-3.37, 40.101], tramos: [TRAMO_A, TRAMO_B] },
+    { indicio: INDICIO_D, origen: "red_ign", via: null, km: [], metros: 20, punto: [-3.4, 40.2], tramos: [TRAMO_D] },
+    { indicio: INDICIO_IGN, origen: "red_ign", via: "vp-2804303", km: [[10, 60]], metros: 50, punto: [-3.42, 40.16], tramos: [] },
+  );
+  return d;
+}
+
+test("H852 CA1: el documento exige el esquema @2 y un origen conocido", () => {
+  assert.equal(validarCruces(crucesMixtos(), INE).ok, true);
+  const viejo = copia(crucesDePrueba());
+  viejo.esquema = "cruces_backoffice@1";
+  assert.equal(validarCruces(viejo, INE).ok, false);
+  const raro = copia(crucesMixtos());
+  raro.cruces[0].origen = "otro";
+  assert.equal(validarCruces(raro, INE).ok, false);
+  const sin = copia(crucesMixtos());
+  delete sin.cruces[0].origen;
+  assert.equal(validarCruces(sin, INE).ok, false);
+});
+
+test("H852 CA2: encendido, los cruces red_ign llevan su rótulo y su nota; los de planeamiento salen como antes", async () => {
+  const { raiz } = await ficha({ cruces: crucesMixtos(), redIgn: true });
+  const s = seccion(raiz, "cruces");
+  const bloques = todos(s).filter((n) => n.getAttribute?.("data-cruce") === INDICIO_AB);
+  assert.equal(bloques.length, 3);
+  const [ign] = bloques.filter((b) => textoDe(b).includes(TEXTOS_CRUCES_ORIGEN.origen_red_ign));
+  assert.ok(ign && textoDe(ign).includes(TEXTOS_CRUCES_ORIGEN.nota_red_ign));
+  assert.ok(!textoDe(ign).includes(TEXTOS_CRUCES.nota));
+  const planeamiento = bloques.filter((b) => !textoDe(b).includes(TEXTOS_CRUCES_ORIGEN.origen_red_ign));
+  assert.equal(planeamiento.length, 2);
+  assert.ok(planeamiento.every((b) => textoDe(b).includes(TEXTOS_CRUCES.nota) && !textoDe(b).includes(TEXTOS_CRUCES_ORIGEN.nota_red_ign)));
+  // La página: filas de los dos orígenes; el rótulo solo en las red_ign.
+  const documento = documentoFalso();
+  const pedir = pedirFalso({ [RUTA_CRUCES]: crucesMixtos() });
+  const r = await arrancarPaginaCruces({ documento, pedir, busqueda: `?municipio=${INE}`, crucesActivo: true, redIgnActivo: true });
+  assert.equal(r.estado, "pagina");
+  const filas = todos(documento.elementos.lista).filter((n) => n.tagName === "tr" && n.getAttribute("data-cruce"));
+  assert.equal(filas.length, 7);
+  assert.equal(filas.filter((f) => textoDe(f).includes(TEXTOS_CRUCES_ORIGEN.origen_red_ign)).length, 3);
+  for (const f of filas) assert.ok(!/ti-|[0-9]{7}[A-Z]{2}[0-9]{4}[A-Z]/.test(textoDe(f)));
+});
+
+test("H852 CA3: con el interruptor de la red del IGN apagado, el árbol es el de un fichero solo de planeamiento", async () => {
+  assert.equal(CONFIG.cruces.redIgn.activo, false);
+  assert.ok(Object.isFrozen(CONFIG.cruces.redIgn));
+  for (const id of [TRAMO_A, TRAMO_D, TRAMO_C]) {
+    const solo = await ficha({ id, cruces: crucesDePrueba() });
+    const mixto = await ficha({ id, cruces: crucesMixtos() });
+    assert.equal(arbol(mixto.raiz), arbol(solo.raiz), id);
+  }
+  // Un indicio que solo tiene cruces de la red del IGN no tiene sección.
+  const soloIgn = copia(crucesDePrueba());
+  soloIgn.cruces = [{ indicio: INDICIO_D, origen: "red_ign", via: null, km: [], metros: 20, punto: [-3.4, 40.2], tramos: [TRAMO_D] }];
+  const sinSeccion = await ficha({ id: TRAMO_D, cruces: soloIgn });
+  assert.equal(seccion(sinSeccion.raiz, "cruces"), null);
+  // La página: igual que la de solo planeamiento, y sin cruces si todos son de la red del IGN.
+  const pintar = async (doc) => {
+    const documento = documentoFalso();
+    const r = await arrancarPaginaCruces({ documento, pedir: pedirFalso({ [RUTA_CRUCES]: doc }), busqueda: `?municipio=${INE}`, crucesActivo: true });
+    return { r, arbol: arbol(documento.elementos.lista) };
+  };
+  assert.equal((await pintar(crucesMixtos())).arbol, (await pintar(crucesDePrueba())).arbol);
+  const vacio = await pintar(soloIgn);
+  assert.equal(vacio.r.estado, "pagina");
+  assert.equal(modeloCruces(soloIgn, { redIgn: false }).cruces.length, 0);
+  assert.equal(modeloCruces(soloIgn, { redIgn: true }).cruces.length, 1);
+  assert.equal(crucesDelIndicio(soloIgn, INDICIO_D).length, 0);
+});
+
+test("H852 CA4: TEXTOS_CRUCES_ORIGEN está congelado y trae las tres claves", () => {
+  assert.ok(Object.isFrozen(TEXTOS_CRUCES_ORIGEN));
+  assert.deepEqual(Object.keys(TEXTOS_CRUCES_ORIGEN).sort(), ["nota_red_ign", "origen_planeamiento", "origen_red_ign"]);
 });

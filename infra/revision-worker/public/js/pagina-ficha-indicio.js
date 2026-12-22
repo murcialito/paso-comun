@@ -6,7 +6,7 @@
 // blanca y huella contra el índice → pintar. Cualquier fallo: mensaje fijo, nada más. Es ciega:
 // solo pide `GET /api/indicios/mis-decisiones` (CA3).
 
-import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_ENLACES_EXTERNOS, TEXTOS_INDICIOS, TEXTOS_NAVEGACION, CALIFICATIVOS_INDICIOS, MOTIVOS_RAPIDOS } from "./config.js";
+import { CONFIG, ENLACES_EXTERNOS_VALIDADOS, FONDO_INICIAL, FONDOS, RUTA_PAQUETES_INDICIOS, TEXTOS, TEXTOS_CRUCES, TEXTOS_CRUCES_ORIGEN, TEXTOS_ENLACES_EXTERNOS, TEXTOS_INDICIOS, TEXTOS_NAVEGACION, CALIFICATIVOS_INDICIOS, MOTIVOS_RAPIDOS } from "./config.js";
 import { validarMisDecisionesIndicios } from "./cola-indicios.js";
 import { crucesDelIndicio, rutaCruces, validarCruces } from "./cruces.js";
 import { DECISIONES_INDICIOS } from "./decision.js";
@@ -39,7 +39,7 @@ export const COLECCION_INDICIOS = Object.freeze({
   esquemaNota: "mi_nota_indicio@1",
 });
 
-export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro", campoActivo = CONFIG.campo.activo, crucesActivo = CONFIG.cruces.activo, guia = guiaDeLaFicha(), ahora }) {
+export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = null, abiertas = true, tema = "claro", campoActivo = CONFIG.campo.activo, crucesActivo = CONFIG.cruces.activo, redIgnActivo = CONFIG.cruces.redIgn.activo, guia = guiaDeLaFicha(), ahora }) {
   const raiz = documento.getElementById("ficha");
   const vista = crearVistaFichaIndicio(documento, TEXTOS, TEXTOS_INDICIOS, ENLACES_EXTERNOS_VALIDADOS ? TEXTOS_ENLACES_EXTERNOS : null, { guia, nav: TEXTOS_NAVEGACION });
   const error = () => {
@@ -92,12 +92,12 @@ export async function arrancarFichaIndicio({ documento, pedir, busqueda, L = nul
   // Sin fichero (404) no hay sección; un fichero que no vale deja el error fijo y el resto igual.
   let cruces = null;
   if (crucesActivo && jsonCruces !== null) {
-    const vistaCruces = crearVistaCruces(documento, TEXTOS_CRUCES, ENLACES_EXTERNOS_VALIDADOS ? TEXTOS_ENLACES_EXTERNOS : null);
+    const vistaCruces = crearVistaCruces(documento, TEXTOS_CRUCES, ENLACES_EXTERNOS_VALIDADOS ? TEXTOS_ENLACES_EXTERNOS : null, redIgnActivo ? TEXTOS_CRUCES_ORIGEN : null);
     const valido = validarCruces(jsonCruces, municipio);
     if (!valido.ok) {
       cruces = vistaCruces.seccionError();
     } else {
-      const propios = crucesDelIndicio(valido.doc, paquete.paquete.indicio);
+      const propios = crucesDelIndicio(valido.doc, paquete.paquete.indicio, { redIgn: redIgnActivo });
       if (propios.length > 0) cruces = vistaCruces.seccionFicha(propios);
     }
   }

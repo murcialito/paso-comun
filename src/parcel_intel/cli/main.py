@@ -3835,11 +3835,13 @@ def build_transfer_reviews_use_case(
     date: str,
     commit: str | None,
     discrepancies: Path | None = None,
+    crossings: Path | None = None,
 ) -> TransferReviews:
     """Composition root de `trasladar-revisiones` (historia #847, ADR 0148). Solo ficheros
     locales: lee lo publicado y lo revisable de antes y de ahora, los candidatos de antes y de
-    ahora, el informe interno de discrepancias nuevo (motivo `cubierto_por_red_ign`, #845) y
-    `curated/`, y escribe solo `curated/<colección>/<ine>/traslados/`."""
+    ahora, el informe interno de discrepancias nuevo (motivo `cubierto_por_red_ign`, #845), los
+    cruces con infraestructura (motivo `retirado_por_cruce`, #852) y `curated/`, y escribe solo
+    `curated/<colección>/<ine>/traslados/`."""
     return TransferReviews(
         old_indicios=build_indicio_source(previous_published, previous_revisables),
         new_indicios=build_indicio_source(new_published, new_revisables),
@@ -3863,6 +3865,7 @@ def build_transfer_reviews_use_case(
         discrepancies=(
             GeoJsonDiscrepancyReportReader(discrepancies) if discrepancies is not None else None
         ),
+        crossings=JsonInfrastructureCrossingReader(crossings) if crossings is not None else None,
     )
 
 
@@ -3903,6 +3906,8 @@ def _print_transfer_result(result: MunicipalTransferResult, *, list_pending: boo
         shown = code if code.isascii() and code.isdigit() and len(code) == 5 else "(no válido)"
         print(f"FALLO {shown}: {result.error}", file=sys.stderr)
         return
+    for note in result.notes:
+        print(f"AVISO {code}: {note}", file=sys.stderr)
     if result.outcome == "sin_cambios":
         print(f"{code}: nada que trasladar")
         return
@@ -3947,6 +3952,7 @@ def _trasladar_revisiones(args: argparse.Namespace) -> int:
         date=args.fecha or date.today().isoformat(),
         commit=commit if commit is not None else _git_commit(args.anterior_indicios),
         discrepancies=args.discrepancias,
+        crossings=args.cruces,
     )
     results = use_case.execute(codes)
     for result in results:
@@ -9650,6 +9656,13 @@ def _build_parser() -> argparse.ArgumentParser:
         default=Path("data/derived/discrepancias/interno"),
         help="Informe interno de discrepancias NUEVO: sus ids anteriores cubiertos por la red "
         "asfaltada del IGN dan el motivo cubierto_por_red_ign (#845, ADR 0151)",
+    )
+    trasladar_parser.add_argument(
+        "--cruces",
+        type=Path,
+        default=DEFAULT_CROSSINGS_DIR,
+        help="Ficheros internos cruces_infraestructura@2 NUEVOS: un tramo sin traslado cuyos km "
+        "retiró un cruce sale con el motivo retirado_por_cruce (#852, ADR 0150 §6)",
     )
     trasladar_parser.add_argument(
         "--sin-lista",
