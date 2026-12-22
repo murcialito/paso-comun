@@ -29,3 +29,21 @@ def test_publicable() -> None:
     assert tpl.is_publishable(tpl.LegalReview(False, None, None)) is False
     with pytest.raises(tpl.TextModifiedAfterReviewError, match="texto modificado tras la revisión"):
         tpl.is_publishable(tpl.LegalReview(True, date(2026, 12, 1), "0" * 64))
+
+
+def test_cada_texto_publico_de_la_pagina_entra_en_la_huella(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from parcel_intel.adapters.inventory_request.files import render_page
+
+    base = tpl.text_hash()
+    for name in ("PAGE_TITLE", "NOTICE", "LINK_LABEL", "LICENSE_NOTE"):
+        monkeypatch.setattr(tpl, name, getattr(tpl, name) + " x")
+        assert tpl.text_hash() != base, name
+        monkeypatch.undo()
+    page = render_page()
+    fingerprint = tpl.text_fingerprint()
+    assert tpl.LICENSE_NOTE in fingerprint
+    for paragraph in tpl.BODY_PARAGRAPHS:
+        assert paragraph in fingerprint
+    assert tpl.LICENSE_NOTE.split(":")[0] in page

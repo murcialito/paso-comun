@@ -70,7 +70,7 @@ _PERSON_OR_COMPANY_RE = re.compile(
 
 
 def text_fingerprint() -> str:
-    return "\n".join((PAGE_TITLE, NOTICE, LINK_LABEL, *BODY_PARAGRAPHS))
+    return "\n".join((PAGE_TITLE, NOTICE, LINK_LABEL, *BODY_PARAGRAPHS, LICENSE_NOTE))
 
 
 def text_hash() -> str:
